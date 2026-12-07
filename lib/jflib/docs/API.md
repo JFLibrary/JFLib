@@ -129,7 +129,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
   <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
@@ -82422,6 +82422,14 @@ built from primitives, profiles and operations, checked, the same bits on every 
                  normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
                  tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
                  fields, roads) from an integer hash
+  subdiv         (GAME2 wave 2c) Cage: polygons with a UV per corner, a tag per face and creases; Catmull-Clark
+                 with sharp and semi-sharp creases and boundaries, limit positions, triangle meshes per tag;
+                 builders (box of quads, sheet, loft with caps, lathe), extrude a region along steps, solidify,
+                 soft moves, weld, mirror, select and tag faces, crease by box or along a tag's border
+  skin           (GAME2 wave 2c) Skeleton of bone segments with parents; weights per vertex (at most four,
+                 summing to 1) by bone heat with visibility, rules per region (only these bones, fixed to one),
+                 transfer to another mesh by the closest point, linear blend skinning for pictures and checks
+  shape          (GAME2 wave 2c) copies along a path, jitter of the points, a bend about Z; an ellipse profile
   math           Vec3, Aabb, Affine in f64; sqrt correctly rounded, sin / cos / atan2 from rt's portable
                  math, sin_cos_deg exact at multiples of 90 degrees
 
@@ -83413,6 +83421,326 @@ ROCK: usize = 3
 
 - **`fn noise2(x: f64, z: f64, seed: u32) -> f64`**
   value noise on the integer lattice, -1 .. 1, faded between the four corners
+
+### `geom/src/subdiv.rs`
+
+Source: [`lib/geom/src/subdiv.rs`](../lib/geom/src/subdiv.rs)
+
+```text
+subdiv -- (GAME2 wave 2c) subdivision surfaces for shaped forms: a cage of polygons (points, faces of three or
+more corners, a UV per corner, a tag per face, sharpness on edges) refined by Catmull-Clark with sharp and
+semi-sharp creases (DeRose, Kass and Truong 1998, the rules of OpenSubdiv without Chaikin's averaging: an edge
+of sharpness s is sharp for floor(s) levels, a fraction blends the smooth and the sharp rule, its children
+carry s - 1), boundaries as infinitely sharp creases whose corners (points of one face) stay where they are,
+and UV interpolated linearly in every face (seams stay seams).  limit() puts the points of an all-quad cage
+onto the limit surface; to_mesh() / to_mesh_tag() make triangle meshes with normals shared across every edge
+but the infinitely sharp ones (the normals are those of the whole surface, so the parts of two tags meet
+without a seam in the light).
+
+The builders are what a script models with: a box of quads, a sheet, a loft through rings with caps (a pole, a
+polygon, a grid), a lathe; extrude a region of faces along steps (box modelling: arms, legs and fingers out of a
+body), solidify a sheet into a shell with a rim, soft moves and scales of the points near a centre; transform,
+merge, weld, select faces by a box, tag them, crease edges by a box or along the border of a tag.
+
+Deterministic like the rest of the crate: + - * / and the correctly rounded square root, sums in a fixed order,
+sorting with unique keys, no hash maps.
+```
+
+```rust
+/// Sharpness at and above this is infinite: the crease never decays and normals split across it (stored as
+/// `f64::INFINITY`).
+SHARP: f64 = 10.0
+/// The most levels of one [`Cage::subdivide`].
+MAX_LEVELS: usize = 6
+/// The most faces a cage may have, a subdivided one included.
+MAX_FACES: usize = 1 << 22
+```
+
+- **`struct Crease`**
+  A crease: the edge between points `a` &lt; `b` and its sharpness (above 0; infinite at [`SHARP`] and above).
+  - `a: u32`
+  - `b: u32`
+  - `sharpness: f64`
+
+- **`enum Cap`**
+  How a loft closes an end of rings that are loops.
+  - `None` -- left open (a boundary)
+  - `Pole(f64)` -- a fan of triangles to a point at the ring's middle, moved outward by the value (metres)
+  - `Point(Vec3)` -- a fan of triangles to this point
+  - `Ngon` -- one polygon of all the ring's points
+  - `Grid(usize, f64)` -- a grid of quads a x b where the ring has 2 (a + b) points; its inner points lie on the Coons patch of the
+    ring, moved outward by up to the value in the middle (a dome)
+
+- **`struct Step`**
+  One step of [`Cage::extrude`]: the new ring is the region's boundary loop, scaled about the loop's middle by
+  `scale` along the world axes, turned by `twist` degrees about the path and by the rotation that carries the
+  region's normal into the path's direction, and moved to the loop's middle plus `offset`.
+  - `offset: Vec3`
+  - `scale: Vec3`
+  - `twist: f64`
+
+- **`struct Cage`**
+  A polygon mesh for subdivision: points, faces (corners of face `f` are `corners[starts[f] .. starts[f + 1]]`,
+  counter-clockwise from outside), a UV per corner, a tag per face (what it becomes: a material, a garment) and
+  creases (sorted by `(a, b)`, one per edge).  Every point is a corner of some face; every edge has one or two
+  faces, two in opposite directions; the faces around a point form one fan.
+  - `points: Vec<Vec3>`
+  - `starts: Vec<u32>`
+  - `corners: Vec<u32>`
+  - `uvs: Vec<[f64; 2]>`
+  - `tags: Vec<u32>`
+  - `creases: Vec<Crease>`
+
+**`impl Cage`**
+
+- **`fn new(points: Vec<Vec3>, faces: &[Vec<u32>]) -> Result<Cage, Error>`**
+  A cage of points and faces (lists of point indices, counter-clockwise from outside), UV 0, tag 0, no
+  creases; Err for a face of fewer than three corners or a repeated point, an index out of range, a point no
+  face uses, an edge of more than two faces or two faces running the same way along it, a point where two fans
+  of faces meet.
+- **`fn face_count(&self) -> usize`**
+  the number of faces
+- **`fn face(&self, f: usize) -> &[u32]`**
+  the corners of face `f`
+- **`fn face_center(&self, f: usize) -> Vec3`**
+  the mean of face `f`'s points
+- **`fn face_normal_sum(&self, f: usize) -> Vec3`**
+  the area-weighted normal of face `f` (Newell's sum, half its length is the area of a planar face)
+- **`fn bounds(&self) -> Option<Aabb>`**
+  the box around every point, None for no points
+- **`fn sharpness(&self, a: u32, b: u32) -> f64`**
+  the sharpness of the edge between points `a` and `b` (0 without a crease)
+- **`fn validate(&self) -> Result<(), Error>`**
+  whether the arrays fit together and the cage is a manifold (see [`Cage::new`])
+- **`fn subdivide(&self, levels: usize) -> Result<Cage, Error>`**
+  `levels` levels of Catmull-Clark (0 ..= [`MAX_LEVELS`]); after the first every face is a quad
+- **`fn limit(&self) -> Result<Cage, Error>`**
+  The points moved onto the limit surface (the masks of Halstead et al.: (n² v + 4 Σ e + Σ d) / (n (n + 5))
+  for a smooth point of valence n, (e₁ + 4 v + e₂) / 6 on a crease, corners stay).  Err unless every face is
+  a quad (subdivide once first).  Edges count as sharp when their sharpness is above 0.
+- **`fn to_mesh(&self) -> Result<Mesh, Error>`**
+  the triangle mesh of every face (see [`Cage::to_mesh_where`])
+- **`fn to_mesh_tag(&self, tag: u32) -> Result<Option<Mesh>, Error>`**
+  the triangle mesh of the faces of tag `tag` (None when it has none)
+- **`fn to_mesh_where(&self, keep: impl Fn(u32) -> bool) -> Result<Mesh, Error>`**
+  The triangle mesh of the faces whose tag passes `keep`: the points are the topology (a UV seam does not open
+  it), each corner its face's UV, normals shared across every edge but the infinitely sharp ones and the
+  boundary, weighted by the triangles' angles and computed over the whole surface (two tags meet without a seam
+  in the light).
+- **`fn transformed(&self, a: &Affine) -> Cage`**
+  The cage mapped by `a` (a map that mirrors turns every face round, so they stay outward)
+- **`fn flipped(&self) -> Cage`**
+  every face's corners in the other order (inside out)
+- **`fn merge(cages: &[&Cage]) -> Result<Cage, Error>`**
+  The cages as one (points, faces and creases of each after those before; parts stay apart until welded).
+- **`fn weld(&self, tolerance: f64) -> Result<Cage, Error>`**
+  Points at the same place joined into one (bit-equal for `tolerance` 0, else within `tolerance` on every axis,
+  through chains): a half and its mirror image welded along the plane between them are one surface.  A face
+  whose corners fall together loses the repeated ones (and goes with fewer than three); creases of edges that
+  join keep the larger sharpness.  Err when the result is no manifold.
+- **`fn faces_in(&self, b: &Aabb) -> Vec<u32>`**
+  the faces whose middle lies in `b` (bounds included), in order
+- **`fn faces_tagged(&self, tag: u32) -> Vec<u32>`**
+  the faces of tag `tag`, in order
+- **`fn tagged(&self, faces: &[u32], tag: u32) -> Result<Cage, Error>`**
+  the cage with these faces tagged `tag`; Err for a face out of range
+- **`fn creased(&self, pick: impl Fn(u32, u32) -> Option<f64>) -> Cage`**
+  the cage with the sharpness of every edge `pick(a, b)` chooses set (0 removes a crease, [`SHARP`] and above
+  is infinite)
+- **`fn crease_in(&self, b: &Aabb, sharpness: f64) -> Cage`**
+  every edge with both points in `b` creased with `sharpness`
+- **`fn crease_border(&self, tag: u32, sharpness: f64) -> Result<Cage, Error>`**
+  every edge between a face of tag `tag` and a face of another tag creased with `sharpness` (the border of a
+  garment, a cuff)
+- **`fn soft_move(&self, center: Vec3, radius: f64, offset: Vec3) -> Cage`**
+  The points near `center` moved by `offset` times a smooth falloff of their distance d: (1 - (d / radius)²)²
+  inside `radius`, 0 outside (a soft brush: a nose, a cheek, a sag)
+- **`fn soft_scale(&self, center: Vec3, radius: f64, scale: Vec3) -> Cage`**
+  The points near `center` scaled about it by `scale` (per axis), blended with the same falloff as
+  [`Cage::soft_move`]
+- **`fn extrude(&self, faces: &[u32], steps: &[Step], side_tag: Option<u32>, cap: Cap) -> Result<Cage, Error>`**
+  Extrude a region of faces (one piece without holes, inside the surface): its boundary loop is copied once
+  per step and the copies joined by quads (tagged `side_tag`, else as the region's first face); the region's
+  faces move to the last copy, carried with it (their inner points too), or, with `cap` a [`Cap::Grid`], are
+  replaced by a new grid of quads there (fingers out of a palm).  A step's ring is the loop scaled about the
+  loop's middle along the world axes, twisted about the path, turned with the path from the region's normal
+  (rotation-minimising frames) and moved by its offset from the loop's middle.
+- **`fn subset(&self, faces: &[u32]) -> Result<Cage, Error>`**
+  Only the faces `faces` (in their order), the points they use numbered again in order, the creases between them
+  kept: a piece of a surface to build on (hair from a head, a garment from a body).  Err for a face out of range or
+  none.
+- **`fn offset(&self, distance: f64) -> Cage`**
+  Every point moved by `distance` along its normal (the sum of its faces' Newell normals): a layer over a surface
+  (cloth over a body, hair over a head); negative moves inward
+- **`fn solidify(&self, thickness: f64, rim_sharpness: f64) -> Result<Cage, Error>`**
+  A shell of a sheet: the faces again, `thickness` behind them (along the points' normals, inward), turned
+  round, and a rim of quads along every boundary edge joining the two; the rim's edges creased with
+  `rim_sharpness` (0: none) so the edge of a garment or a brim stays crisp.  A closed cage gives two nested
+  shells.
+- **`fn cuboid(w: f64, h: f64, d: f64, nx: usize, ny: usize, nz: usize) -> Result<Cage, Error>`**
+  A box w x h x d (x, y, z) of quads, nx x ny x nz across its faces, standing on y = 0, centred over the
+  origin (as geom's box); UV in metres by face as [`Mesh::uv_box`] projects them.  The grid's coordinates are
+  symmetric about the middle bit for bit (a half and its mirror image weld).
+- **`fn sheet(w: f64, d: f64, nx: usize, nz: usize) -> Result<Cage, Error>`**
+  A sheet w x d on y = 0 facing +Y, nx x nz quads, centred over the origin, UV (x, -z) in metres; open (its
+  border is a boundary).
+- **`fn loft(rings: &[Vec<Vec3>], loops: bool, start: Cap, end: Cap) -> Result<Cage, Error>`**
+  A loft through `rings` (each a list of points, all of one length): quads between neighbouring rings; `loops`:
+  each ring closes on itself (a tube), else the rings are open lines (a strip with a boundary).  The faces
+  point outward: rings are taken counter-clockwise about the path (the way from the first ring's middle to the
+  last's), turned round otherwise.  Ends of loops close with `start` and `end`.  UV in metres: u along the
+  rings (their mean length), v along the path; the caps projected onto their plane.
+- **`fn lathe(profile: &[[f64; 2]], segments: usize) -> Result<Cage, Error>`**
+  A lathe: the profile `[[radius, y], ...]` turned about the Y axis in `segments` steps, as rings of a loft; a
+  first or last point on the axis (radius 0) closes that end with a pole there, otherwise the end stays open.
+
+**`impl Mesh`**
+
+- **`fn soft_move(&self, center: Vec3, radius: f64, offset: Vec3) -> Mesh`**
+  The vertices near `center` moved by `offset` times the falloff of [`Cage::soft_move`] (a sagging ridge, a
+  leaning wall); normals computed again within their smoothing groups
+
+### `geom/src/skin.rs`
+
+Source: [`lib/geom/src/skin.rs`](../lib/geom/src/skin.rs)
+
+```text
+skin -- (GAME2 wave 2c) skin weights from a skeleton: per vertex up to four joints whose weights sum to 1,
+smooth across the surface.  The method is the bone heat of Baran and Popović ("Automatic Rigging and Animation of
+3D Characters", 2007), as Blender's automatic weights use it: each bone is a heat source for the points it is the
+nearest visible bone of (the segment from the point to the bone crosses no triangle), with a strength c / d² for
+the distance d, and the heat spreads over the surface: (K + M H) w_b = M H p_b with the cotangent stiffness K
+(weights clamped to a small positive floor, an M-matrix), the lumped areas M, the strengths H and p_b = 1 where b
+is the nearest bone (shared on exact ties).  Every w_b lies in [0, 1] and they sum to 1 at every point (K has the
+constant in its kernel), joints blend over a width that follows the thickness of the limb, and parts of the
+surface that touch a bone only through another part (the inner thigh and the other leg) do not take its weight.
+Solved per bone by conjugate gradients with a Jacobi preconditioner, a fixed order of every sum: the same bits on
+every target.  Then per point the largest four (ties: the lower bone), normalised.
+
+Rules override it in a region of space (a box, a sphere): `only` keeps the heat and the weights to a list of bones
+(the jaw's region, a hand), `fixed` binds the points to one bone (an eyeball, a button).  transfer() carries the
+weights of one mesh to another by the closest point (a cap from the head, a waistcoat from the body: both then
+move as one); deform() applies matrices (linear blend skinning) for pictures and checks.  geom depends on rt only:
+the skeleton here is segments with parents; lib/anim drives the same bones by name.
+```
+
+```rust
+/// The most joints a vertex keeps (glTF's JOINTS_0 / WEIGHTS_0).
+MAX_INFLUENCES: usize = 4
+/// The most bones of a skeleton.
+MAX_BONES: usize = 1024
+```
+
+- **`struct Bone`**
+  A bone: a segment from `head` to `tail` (metres, in the pose the mesh was modelled in), its parent's index
+  (before it) and whether it takes weights (a root that only places the figure does not).
+  - `name: String`
+  - `parent: Option<usize>`
+  - `head: Vec3`
+  - `tail: Vec3`
+  - `deform: bool`
+
+- **`struct Skeleton`**
+  Bones in order, every parent before its children, names unique.
+  - `bones: Vec<Bone>`
+
+**`impl Skeleton`**
+
+- **`fn new(bones: Vec<Bone>) -> Result<Skeleton, Error>`**
+  Err for a parent after its child, a repeated or empty name, a point that is not finite, more than
+  [`MAX_BONES`]
+- **`fn find(&self, name: &str) -> Option<usize>`**
+  the index of the bone named `name`
+- **`fn transformed(&self, a: &Affine) -> Skeleton`**
+  the skeleton mapped by `a` (heads and tails)
+
+- **`enum Region`**
+  Where a rule applies.
+  - `All`
+  - `Box(Aabb)` -- bounds included
+  - `Sphere(Vec3, f64)` -- centre and radius
+
+**`impl Region`**
+
+- **`fn contains(&self, p: Vec3) -> bool`**
+
+- **`struct Rule`**
+  An override of the weights in a region: `only` (not empty) keeps the heat and the weights to these bones;
+  `fixed` binds the points to one bone with weight 1 (the heat around it then blends into it).
+  - `region: Region`
+  - `only: Vec<usize>`
+  - `fixed: Option<usize>`
+
+- **`struct Options`**
+  The options of [`weights`].
+  - `rules: Vec<Rule>` -- later rules win where regions overlap
+  - `influences: usize` -- joints per vertex, 1 ..= [`MAX_INFLUENCES`]
+  - `heat: f64` -- the heat constant c (Baran and Popović's 1): larger is sharper at the joints
+  - `min_weight: f64` -- weights below this go before the largest are normalised
+
+- **`struct Weights`**
+  Per vertex the joints (bone indices) and weights, the largest first, unused slots joint 0 weight 0; the weights
+  of a vertex sum to 1.
+  - `joints: Vec<[u16; 4]>`
+  - `weights: Vec<[f64; 4]>`
+
+**`impl Weights`**
+
+- **`fn of(&self, v: usize, b: usize) -> f64`**
+  the weight of bone `b` at vertex `v`
+- **`fn fingerprint(&self) -> u64`**
+  the weights as a whole (FNV-1a over the bits)
+- **`fn range(&self, from: usize, to: usize) -> Weights`**
+  the weights of the vertices [from, to) (a part of a merged mesh)
+
+- **`fn weights(mesh: &Mesh, skel: &Skeleton, opt: &Options) -> Result<Weights, Error>`**
+  Skin weights of `mesh` for `skel` (see the module comment); one entry per vertex (the vertices of a point get the
+  same).  Err without a deforming bone, for a rule's bone out of range or an influence count out of 1 ..= 4.
+
+- **`fn transfer(target: &Mesh, source: &Mesh, w: &Weights, influences: usize) -> Result<Weights, Error>`**
+  The weights of `source` (one entry per vertex) carried to `target` by the closest point of the source's surface
+  (the corners' weights blended by the barycentric weights there, the largest `influences` kept, normalised).
+
+- **`fn rigid(mesh: &Mesh, bone: usize) -> Weights`**
+  Every vertex bound to bone `bone` alone (a rigid part).
+
+- **`fn deform(mesh: &Mesh, w: &Weights, mats: &[Affine]) -> Result<Mesh, Error>`**
+  Linear blend skinning: each vertex moved by the weighted sum of its joints' matrices (`mats[b]`: the bone's pose
+  after the inverse of its rest), the normal by their linear parts, normalised.  Err when the counts differ or a
+  joint has no matrix.
+
+- **`fn bone_distance(p: Vec3, b: &Bone) -> f64`**
+  the distance of a point to a bone's segment (for checks and tools)
+
+### `geom/src/shape.rs`
+
+Source: [`lib/geom/src/shape.rs`](../lib/geom/src/shape.rs)
+
+```text
+shape -- (GAME2 wave 2c) more operations for shaped forms on meshes: copies along a path (tiles along a ridge,
+railings, spokes on a rim, setts along a kerb's curve), an irregular jitter of the points (hewn stones, crooked
+beams), a bend about an axis (a sagging beam, a curved mudguard) and the profiles game 2's models ask for
+(an ellipse, a moulding's cyma).  Deterministic as the rest: the jitter hashes the point's number and a seed.
+```
+
+**`impl Mesh`**
+
+- **`fn along(&self, path: &[Vec3], count: usize, up: Vec3) -> Result<Mesh, Error>`**
+  `count` copies placed at equal distances along the polyline `path` (the first at its start, the last at its
+  end; one copy: the middle), each turned so its +X runs along the path and its +Y stays as near `up` as the
+  path allows (its +Z across), then moved there.  Err for fewer than two path points, a path without length, a
+  count of 0 or too many triangles.
+- **`fn jitter(&self, amount: f64, seed: u64) -> Mesh`**
+  Every point moved by up to `amount` metres in each axis, a hash of its number and `seed` (the vertices of a
+  point move together, so hard edges stay closed); normals computed again within their groups.  A hewn stone, a
+  crooked beam: jitter a subdivided box a little.
+- **`fn bend(&self, radius: f64) -> Result<Mesh, Error>`**
+  Bent about the Z axis: a point at x keeps its distance along X as an arc of the circle through the origin
+  with radius `radius` around (0, `radius`, 0) (a positive radius bends the ends up, a sag is negative); y
+  stays the distance from that arc.  Normals computed again.  Err for a radius of 0 or not finite.
+
+- **`fn ellipse(rx: f64, ry: f64, n: usize) -> Vec<[f64; 2]>`**
+  An ellipse of `n` points about the origin with half axes rx, ry (counter-clockwise, the first at +x).
 
 ## netchan
 
