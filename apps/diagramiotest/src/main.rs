@@ -54,6 +54,9 @@
 //                                         engineering stencils, a pneumatic circuit and a part drawing
 //   diagramiotest --write-jd44-overview DIR [--folder F]   (JD44) every master of the building
 //                                         services stencils, all and in every variant (stencil_services.rs)
+//   diagramiotest --write-jd44-gegenprobe DIR   (JD44) the building services stencils, the templates
+//                                         hvac_plan, hvac_control and plumbing_plan, the probe sheet, every
+//                                         master and every variant for the Visio counter-check
 //   diagramiotest --write-jd44-probe DIR   (JD44) probeblatt-jd44.vsdx and a PNG per page: the building
 //                                         services stencils, a small air handling unit and a room at 1:50
 //   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
@@ -680,6 +683,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd44-overview") {
         // (JD44) <folder>-alle.png, -alle-kontrast.png, -varianten.png of the building services stencils
         return stencil_services::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd44-gegenprobe") {
+        // (JD44) the files of the Visio counter-check of the building services stencils
+        return stencil_services::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd44-probe") {
         // (JD44) probeblatt-jd44.vsdx and a PNG per page: the building services stencils

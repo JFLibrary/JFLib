@@ -18,6 +18,8 @@
 //
 //   diagramiotest --write-jd44-probe DIR   probeblatt-jd44.vsdx and a PNG per page: symbols of every
 //                       stencil and a small air handling unit at 1:1, a room at 1:50
+//   diagramiotest --write-jd44-gegenprobe DIR   the Visio counter-check: stencils, templates, drawings
+//                       from the starters, the probe sheet, every master, every variant
 //   diagramiotest --write-jd44-overview DIR [--folder F]   <folder>-alle.png, -alle-kontrast.png and
 //                       <folder>-varianten.png (with JFD_SOURCES_DIR the tables on disk)
 
@@ -917,4 +919,137 @@ fn variants_sheet(dir: &str, folder: &'static str) -> bool {
     }
     let _ = tx.commit();
     render_page(&mut doc, page, &format!("{dir}/{folder}-varianten.png"), 110.0)
+}
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+/// the stencils drawn in real sizes on a master page of 1:50 (their pages of every shape are 1:50 too)
+const SCALED: [&str; 3] = ["hvac_ducts", "hvac_diffusers", "sanitary"];
+/// the templates of JD44 (VL-62)
+const TEMPLATES: [&str; 3] = ["hvac_plan", "hvac_control", "plumbing_plan"];
+
+/// diagramiotest --write-jd44-gegenprobe DIR: schablonen/ (the ten stencils and the electrical
+/// installation with SH-175's symbols, metric and US), vorlagen/ (hvac_plan, hvac_control and
+/// plumbing_plan, both measures, blank and with their starters), a drawing made from each starter with a
+/// PNG, JD44-Probeblatt.vsdx, JD44-Alle-Shapes.vsdx (every master, a page per stencil, each page also as
+/// PNG) and JD44-Alle-Varianten.vsdx (every master once per context menu row, a page per stencil)
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    for folder in FOLDERS.iter().copied().chain(["electrical_install"]) {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for m in [Measure::Metric, Measure::Us] {
+        let Ok(st) = crate::templates::stencils(m) else {
+            out("error: the stencils do not build\n");
+            return 1;
+        };
+        for (folder, r) in crate::templates::build_all(m, &st) {
+            if !TEMPLATES.contains(&folder) {
+                continue;
+            }
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = diagram_io::vsdx::read(&bytes, &diagram_io::vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                let Some(page) = doc.pages().next() else { continue };
+                let name = format!("JD44-{folder}-{starter}");
+                ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+                ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 150.0);
+            }
+        }
+    }
+    match probe_doc() {
+        Some((doc, _)) => ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD44-Probeblatt.vsdx")),
+        None => ok = false,
+    }
+    let mut docs = all_built();
+    if let Ok(e) = crate::stencil_plans::built("electrical_install") {
+        docs.push(("electrical_install", e));
+    }
+    for (variants, name) in [(false, "JD44-Alle-Shapes"), (true, "JD44-Alle-Varianten")] {
+        let Some((mut doc, good)) = all_shapes_doc(&docs, variants) else { return 1 };
+        ok &= good;
+        ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+        if !variants {
+            let pages: Vec<PageRef> = doc.pages().collect();
+            for (k, &p) in pages.iter().enumerate() {
+                if let Some((f, _)) = docs.get(k) {
+                    ok &= render_page(&mut doc, p, &format!("{dir}/{name}-{f}.png"), 150.0);
+                }
+            }
+        }
+    }
+    if ok { 0 } else { 1 }
+}
+
+// every shown master of the stencils, a page per stencil (594 x 420 mm; the stencils in real sizes at
+// 1:50), ten to a row 55 mm apart on paper with its German name as text (1-D: a line 40 mm long on
+// paper); with `variants` each master once more per context menu row (run on it), the row's name as text
+fn all_shapes_doc(docs: &[(&str, Document)], variants: bool) -> Option<(Document, bool)> {
+    let mut ok = true;
+    let st = crate::stencil_business::built("standard").ok()?;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let mut pages = Vec::new();
+    for (k, (folder, src)) in docs.iter().enumerate() {
+        let title = String::from(diagram_core::instance::StencilTexts::of(src).name(0));
+        let scale = if SCALED.contains(folder) { 50.0 } else { 1.0 };
+        let Some(p) = add_page(&mut doc, k == 0, &title, 594.0, 420.0, scale) else { return None };
+        pages.push((p, scale));
+    }
+    netlab(&mut doc);
+    let mut tx = doc.transaction("Alle Shapes");
+    let mut eng = metrics_engine();
+    for ((_, src), &(page, f)) in docs.iter().zip(&pages) {
+        let mut i = 0usize;
+        for m in src.masters().filter(|&m| !hidden(src, m)) {
+            let t = MasterTexts::of(src, m);
+            let Some(ms) = master_shape(src, m) else { continue };
+            let rows = if variants { action_rows(src, ms) } else { Vec::new() };
+            for k in 0..=rows.len() {
+                if variants && k == 0 && !rows.is_empty() {
+                    continue;
+                }
+                let (x, y) = (30.0 + 55.0 * (i % 10) as f64, 390.0 - 42.0 * (i / 10) as f64);
+                i += 1;
+                let local = instance::import_master(&mut tx, src, m);
+                let Ok(s) = local.and_then(|l| instance::place(&mut tx, page, l, x * f * MM, y * f * MM, 0)) else {
+                    ok = false;
+                    continue;
+                };
+                recalc_shape(&mut tx, &mut eng, s);
+                if glue::is_one_d(tx.doc(), s) {
+                    let _ = glue::glue(&mut tx, &mut eng, s, End::Begin, [(x - 20.0) * f * MM, y * f * MM], Target::None);
+                    let _ = glue::glue(&mut tx, &mut eng, s, End::End, [(x + 20.0) * f * MM, y * f * MM], Target::None);
+                    let _ = glue::update(&mut tx, &mut eng, &[s]);
+                }
+                if k > 0 {
+                    act(&mut tx, &mut eng, s, &rows[k - 1]);
+                }
+                let cap = if k > 0 { format!("{} {}", t.names[0], rows[k - 1]) } else { t.names[0].clone() };
+                put(&mut tx, &st, page, "Text box", (x * f, (y - 18.0) * f), (52.0 * f, 5.0 * f), Some(&cap), &crate::stencil_business::centred);
+            }
+        }
+    }
+    let _ = tx.commit();
+    Some((doc, ok))
 }
