@@ -5,9 +5,11 @@
 # drinking water after DIN EN 806-1 / DIN 1988 (PWC cold, PWH warm, PWH-C circulation), heating flow
 # and return, drainage after DIN EN 12056 / DIN 1986-100 (waste water solid, rain water dashed),
 # gas.  The colours are the usual ones of building services drawings (a fixed colour is the meaning
-# here); without a medium the pipe takes the design's line.  Not a generator itself.
+# here); without a medium the pipe takes the design's line.  The label (code and size) can be switched
+# off (ShowLabel, HideText) where labels would crowd a dense plan.  Not a generator itself.
 
-from make_pid import T, Sym, Choice, Data
+import make_pid as P
+from make_pid import T, Sym, Choice, Data, cells5
 from sym_pipes import FLOW
 
 MEDIUM = Choice(
@@ -46,15 +48,51 @@ LINESIZE = Data("LineSize", T("Nennweite", "Nominal size", "Diámetro nominal", 
                   "Diametro nominale, ad es. DN 20", "Diamètre nominal, p. ex. DN 20"), '""')
 
 
+SHOW_L = T("Beschriftung anzeigen", "Show label", "Mostrar etiqueta", "Mostra etichetta", "Afficher l'étiquette")
+SHOW_P = T("Kürzel des Mediums und Nennweite als Text an der Leitung", "The medium's code and the nominal size as text on the line",
+           "Código del fluido y diámetro nominal como texto en la línea", "Codice del fluido e diametro nominale come testo sulla linea",
+           "Code du fluide et diamètre nominal en texte sur la ligne")
+SHOW = Data("ShowLabel", SHOW_L, SHOW_P, "TRUE", typ=3)
+
+
+class LabelledPipe:
+    """the pipe as make_pid writes it (write_pipe), with the context menu row ShowLabel (a yes/no with a
+    tick, as ducts.toggle_rows) that write_pipe has no place for: make_services writes what render()
+    returns (a master that is not a make_pid.Sym)"""
+
+    def __init__(self, sym):
+        self.sym = sym
+        self.file = sym.file
+        self.name_u = sym.nameu
+        self.kind = sym.kind
+
+    def render(self, _tag):
+        got = []
+        keep = P._write
+        P._write = lambda _folder, _file, text: got.append(text)
+        try:
+            P.write_pipe("", self.sym)
+        finally:
+            P._write = keep
+        row = ("ShowLabel:  Action = SETF(GETREF(Prop.ShowLabel),NOT(Prop.ShowLabel))\n"
+               "        Checked = User.ShowLabel=1\n" + cells5("Menu", SHOW_L))
+        text = got[0]
+        assert "\n[Actions]\n" in text
+        return text.replace("\n[Actions]\n", "\n[Actions]\n" + row, 1)
+
+
 def pipe(nameu, file, names, desc, keywords, comment, medium=0, categories="Building;Pipe"):
     ch = MEDIUM if medium == 0 else Choice(MEDIUM.name, MEDIUM.label, MEDIUM.prompt, MEDIUM.options, medium)
     codes = "".join(f'        Value.{l} = "{CODES[l]}"\n' if i else f'Codes:  Value.{l} = "{CODES[l]}"\n' for i, l in enumerate(("de", "en", "es", "it", "fr")))
-    return Sym(nameu, file, 0, 0, names, desc, keywords, [], [], kind="pipe", choices=[ch, FLOW], data=[LINESIZE], categories=categories,
-               extra_user=[codes.rstrip("\n")],
-               extra_shape=["# die Farbe und Linienart des Mediums (feste Farben = Bedeutung), sonst die des Designs",
-                            "LineColor = THEMEGUARD(" + _nested(COLORS, 'THEMEVAL("LineColor")') + ")",
-                            "LinePattern = " + _nested([str(p) for p in PATTERNS], "1"),
-                            "BeginArrow = IF(User.Flow=2,4,0)", "EndArrow = IF(User.Flow=1,4,0)", "BeginArrowSize = 2", "EndArrowSize = 2"],
-               fields=({l: "{fld 0}" for l in ("de", "en", "es", "it", "fr")},
-                       ['Value = TRIM(IF(User.Medium=0,"",INDEX(User.Medium,User.Codes))&" "&Prop.LineSize); Type = 0; Format = "@"']),
-               comment=comment)
+    return LabelledPipe(Sym(
+        nameu, file, 0, 0, names, desc, keywords, [], [], kind="pipe", choices=[ch, FLOW], data=[LINESIZE, SHOW], categories=categories,
+        extra_user=[codes.rstrip("\n"), "ShowLabel:  Value = IF(Prop.ShowLabel,1,0)"],
+        extra_shape=["# die Farbe und Linienart des Mediums (feste Farben = Bedeutung), sonst die des Designs",
+                     "LineColor = THEMEGUARD(" + _nested(COLORS, 'THEMEVAL("LineColor")') + ")",
+                     "LinePattern = " + _nested([str(p) for p in PATTERNS], "1"),
+                     "BeginArrow = IF(User.Flow=2,4,0)", "EndArrow = IF(User.Flow=1,4,0)", "BeginArrowSize = 2", "EndArrowSize = 2",
+                     "# die Beschriftung abschaltbar (Shape-Daten und Kontextmenü: ShowLabel)",
+                     "HideText = User.ShowLabel=0"],
+        fields=({l: "{fld 0}" for l in ("de", "en", "es", "it", "fr")},
+                ['Value = TRIM(IF(User.Medium=0,"",INDEX(User.Medium,User.Codes))&" "&Prop.LineSize); Type = 0; Format = "@"']),
+        comment=comment.rstrip() + "\nBeschriftung anzeigen (ShowLabel, Ja/Nein, Kontextmenü mit Haken): blendet den Text per HideText aus."))

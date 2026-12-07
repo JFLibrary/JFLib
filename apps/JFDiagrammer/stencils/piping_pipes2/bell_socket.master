@@ -1,0 +1,86 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Glockenmuffe (SH-202, Visio: Glockenförmige Ausweitung; DIN 2429-2, Deutung): das Rohr von links weitet sich
+# kegelig auf 5 mm und läuft 3 mm parallel weiter (die Muffe), das Spitzende von rechts steckt bis 5,5 mm darin.
+# Zum Unterschied von der Muffe (Klammer) und JD38s Muffenverbindung (Halbkreis).  Die Glocke am Rohrende
+# (Einlaufglocke) ist JD38s, in pid_valves.
+master: Building bell socket
+name.de: Glockenmuffe
+name.en: Bell socket
+name.es: Enchufe de campana
+name.it: Bicchiere a campana
+name.fr: Emboîtement à tulipe
+prompt.de: Glockenmuffe nach DIN 2429-2: das Rohrende weitet sich kegelig zur Muffe, das nächste Rohr steckt darin. Setzt sich in die Leitung, auf die es fällt.
+prompt.en: Bell socket to DIN 2429-2: the pipe end widens conically into a socket, the next pipe sits in it. Sits in the pipe it is dropped on.
+prompt.es: Enchufe de campana según DIN 2429-2: el extremo del tubo se ensancha en cono hasta el enchufe y el siguiente tubo entra en él. Se inserta en la tubería sobre la que cae.
+prompt.it: Bicchiere a campana secondo DIN 2429-2: l'estremità del tubo si allarga a cono nel bicchiere, il tubo successivo vi entra. Si inserisce nella tubazione su cui cade.
+prompt.fr: Emboîtement à tulipe selon DIN 2429-2 : le bout du tuyau s'évase en cône jusqu'à l'emboîtement, le tuyau suivant y entre. S'insère dans la tuyauterie sur laquelle il tombe.
+keywords.de: Glockenmuffe, Glockenförmige Ausweitung, Muffe, Steckmuffe, Muffenrohr
+keywords.en: bell socket, bell and spigot, bell end, socket
+keywords.es: enchufe de campana, campana y espiga
+keywords.it: bicchiere a campana, giunto a bicchiere
+keywords.fr: tulipe, emboîtement, bout mâle et femelle
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.25; Y = Height*0.5
+LineTo  X = Width*0.45; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height*0.75
+MoveTo  X = Width*0.25; Y = Height*0.5
+LineTo  X = Width*0.45; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.25
+MoveTo  X = Width*0.55; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

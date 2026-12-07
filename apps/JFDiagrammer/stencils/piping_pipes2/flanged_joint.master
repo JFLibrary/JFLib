@@ -1,4 +1,5 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-202, Visio: Geflanscht/geschraubt, Elektrisch verbunden, Elektrisch isoliert (im Kontextmenü).
 # Flanschverbindung (ISO 10628-2): zwei Striche 5 mm quer zur Leitung, 2 mm Abstand, die Leitung
 # läuft bis zu ihnen.  Elektrisch (Deutung): leitend überbrückt mit einem Bogen über die Flansche, an
 # beiden Seiten mit einem Punkt an der Leitung; isolierend mit der getönten Dichtung zwischen den
@@ -15,7 +16,7 @@ prompt.en: Flanged joint to ISO 10628: two short strokes across the pipe; sits i
 prompt.es: Unión con bridas según ISO 10628: dos trazos cortos transversales a la tubería; se inserta en la tubería. Variantes en el menú contextual.
 prompt.it: Giunzione flangiata secondo ISO 10628: due brevi tratti trasversali alla tubazione; si inserisce nella tubazione. Varianti nel menu contestuale.
 prompt.fr: Raccord à brides selon l'ISO 10628 : deux traits courts en travers de la tuyauterie ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
-keywords.de: Flansch, Flanschverbindung, Geflanscht, Rohrverbindung, leitend verbunden, elektrisch isoliert, Isolierflansch, ISO 10628
+keywords.de: Flansch, Flanschverbindung, Geflanscht, Rohrverbindung, leitend verbunden, elektrisch isoliert, Isolierflansch, ISO 10628, Geflanscht/geschraubt, Elektrisch verbunden, Elektrisch isoliert
 keywords.en: flange, flanged joint, flanged/bolted, pipe joint, electrically bonded, electrically insulated, insulating flange, ISO 10628
 keywords.es: brida, unión con bridas, unión de tubería, puente eléctrico, brida aislante, ISO 10628
 keywords.it: flangia, giunzione flangiata, giunzione di tubi, cavallotto elettrico, flangia isolante, ISO 10628

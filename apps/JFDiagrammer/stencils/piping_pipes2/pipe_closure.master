@@ -1,4 +1,5 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-202, Visio: Rohrverschluss 1 (Stopfen), 2 (Blindflansch), Rohrverschluss 3 = Rohrkappe (Kappe); die Form im Kontextmenü.
 # Verschlossenes Rohrende (ISO 10628-2; Deutung der drei Formen): Stopfen ein voller Block 2 x 3 mm am
 # Rohrende, Kappe ein getönter Halbkreis r 2,5 mm, Blindflansch ein Flanschstrich und die volle Scheibe
 # 1 x 5 mm im Flanschabstand 2 mm.  Ein Endstück: ein Verbindungspunkt links, kein Einsetzen in Leitungen.
@@ -15,7 +16,7 @@ prompt.en: Closed pipe end to ISO 10628: plug, cap or blind flange; the pipe glu
 prompt.es: Extremo de tubería cerrado según ISO 10628: tapón, casquete o brida ciega; la tubería se pega al punto de conexión a la izquierda. Variantes en el menú contextual.
 prompt.it: Estremità di tubazione chiusa secondo ISO 10628: tappo, calotta o flangia cieca; la tubazione si incolla al punto di connessione a sinistra. Varianti nel menu contestuale.
 prompt.fr: Extrémité de tuyauterie fermée selon l'ISO 10628 : bouchon, calotte ou bride pleine ; la tuyauterie se colle au point de connexion à gauche. Variantes dans le menu contextuel.
-keywords.de: Rohrverschluss, Rohrende, Stopfen, Kappe, Rohrkappe, Blindflansch, ISO 10628
+keywords.de: Rohrverschluss, Rohrende, Stopfen, Kappe, Rohrkappe, Blindflansch, ISO 10628, Rohrverschluss 1, Rohrverschluss 2, Rohrverschluss 3
 keywords.en: pipe closure, pipe end, plug, cap, pipe cap, blind flange, ISO 10628
 keywords.es: cierre de tubería, extremo de tubería, tapón, casquete, brida ciega, ISO 10628
 keywords.it: chiusura di tubazione, estremità, tappo, calotta, flangia cieca, ISO 10628

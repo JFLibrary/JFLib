@@ -1,4 +1,5 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-203, Visio: Rückschlagventil.
 # Rückschlagarmatur allgemein (ISO 10628-2): Durchgangsform, das Dreieck am Ausgang voll (Teil Ink;
 # Deutung, Fließrichtung links nach rechts).
 # Zeichnung geteilt mit JD38 (sym_valves: Check valve).
@@ -13,7 +14,7 @@ prompt.en: Check valve to ISO 10628: the straight-through form, the triangle on 
 prompt.es: Válvula de retención según ISO 10628: la forma de paso recto con el triángulo de salida lleno; flujo de izquierda a derecha; se inserta en la tubería.
 prompt.it: Valvola di ritegno secondo ISO 10628: la forma a passaggio diritto con il triangolo di uscita pieno; flusso da sinistra a destra; si inserisce nella tubazione.
 prompt.fr: Clapet anti-retour selon l'ISO 10628 : la forme droite, le triangle côté sortie plein ; écoulement de gauche à droite ; s'insère dans la tuyauterie.
-keywords.de: Rückschlagventil, Rückschlagklappe, Rückflussverhinderer, Rückschlagarmatur, ISO 10628
+keywords.de: Rückschlagventil, Rückschlagklappe, Rückflussverhinderer, Rückschlagarmatur, ISO 10628, Rückschlagventil
 keywords.en: check valve, non-return valve, backflow preventer, swing check valve, check flap, ISO 10628
 keywords.es: válvula de retención, válvula antirretorno, clapeta, válvula de no retorno, ISO 10628
 keywords.it: valvola di ritegno, valvola di non ritorno, valvola unidirezionale, clapet, ISO 10628

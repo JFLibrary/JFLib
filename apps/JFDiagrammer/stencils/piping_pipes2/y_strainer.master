@@ -1,4 +1,5 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-202, Visio: Y-Filter.
 # Schmutzfänger in Y-Form (ISO 10628-2; Deutung): der Siebstutzen 45 Grad schräg nach rechts unten, 3,5 mm
 # breit, an der Leitung offen, sein Deckel als Strich davor, das Sieb gestrichelt in der Mitte.
 # Visio: Y-Filter.
@@ -14,7 +15,7 @@ prompt.en: Y-strainer to ISO 10628: the slanted screen leg below the pipe with t
 prompt.es: Filtro en Y según ISO 10628: la rama inclinada bajo la tubería con el tamiz a trazos y la tapa; se inserta en la tubería.
 prompt.it: Filtro a Y secondo ISO 10628: il ramo inclinato sotto la tubazione con il cestello tratteggiato e il coperchio; si inserisce nella tubazione.
 prompt.fr: Filtre en Y selon l'ISO 10628 : la branche oblique sous la tuyauterie avec le tamis en tirets et son couvercle ; s'insère dans la tuyauterie.
-keywords.de: Schmutzfänger, Y-Filter, Y-Schmutzfänger, Siebfilter, Sieb, Filter, ISO 10628
+keywords.de: Schmutzfänger, Y-Filter, Y-Schmutzfänger, Siebfilter, Sieb, Filter, ISO 10628, Y-Filter
 keywords.en: Y-strainer, Y-type strainer, Y filter, strainer, screen, filter, ISO 10628
 keywords.es: filtro en Y, filtro colador, colador, tamiz, filtro, ISO 10628
 keywords.it: filtro a Y, filtro raccoglitore, raccoglitore di impurità, cestello, filtro, ISO 10628

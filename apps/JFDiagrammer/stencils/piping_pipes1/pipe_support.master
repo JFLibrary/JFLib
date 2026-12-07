@@ -1,0 +1,120 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Rohrstütze (SH-201, Visio: Stütze/Anker; Deutung): Stütze 3 mm auf schraffiertem Boden; Festpunkt (Kreuz 3 x 3 mm wie
+# der Festpunkt) an, abgeschaltet ein Gleitlager.
+master: Building pipe support
+name.de: Rohrstütze
+name.en: Pipe support
+name.es: Soporte de tubería
+name.it: Supporto del tubo
+name.fr: Support de tuyau
+prompt.de: Rohrstütze auf dem Boden, als Festpunkt mit dem Kreuz über der Leitung. Setzt sich in die Leitung, auf die es fällt. Varianten im Kontextmenü.
+prompt.en: Pipe support on the ground, as an anchor with the cross over the pipe. Sits in the pipe it is dropped on. Variants in the context menu.
+prompt.es: Soporte de tubería sobre el suelo, como punto fijo con la cruz sobre el tubo. Se inserta en la tubería sobre la que cae. Variantes en el menú contextual.
+prompt.it: Supporto del tubo a terra, come punto fisso con la croce sul tubo. Si inserisce nella tubazione su cui cade. Varianti nel menu contestuale.
+prompt.fr: Support de tuyau au sol, en point fixe avec la croix sur le tuyau. S'insère dans la tuyauterie sur laquelle il tombe. Variantes dans le menu contextuel.
+keywords.de: Rohrstütze, Stütze, Stütze/Anker, Festpunkt, Auflager, Gleitlager
+keywords.en: pipe support, support, anchor, sliding support
+keywords.es: soporte, punto fijo
+keywords.it: supporto, punto fisso
+keywords.fr: support, point fixe
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+JFD_InLine:  Value = TRUE
+Anchor:  Value = IF(Prop.Anchor,1,0)
+
+[Property]
+Anchor:  Type = 3
+        Label.de = "Festpunkt"
+        Label.en = "Anchor"
+        Label.es = "Punto fijo"
+        Label.it = "Punto fisso"
+        Label.fr = "Point fixe"
+        Prompt.de = "Die Stütze als Festpunkt (Kreuz) oder als Gleitlager"
+        Prompt.en = "The support as an anchor (cross) or as a sliding support"
+        Prompt.es = "El soporte como punto fijo (cruz) o deslizante"
+        Prompt.it = "Il supporto come punto fisso (croce) o scorrevole"
+        Prompt.fr = "Le support en point fixe (croix) ou glissant"
+        Value = TRUE
+
+[Actions]
+Anchor:  Action = SETF(GETREF(Prop.Anchor),NOT(Prop.Anchor))
+        Checked = User.Anchor=1
+        Menu.de = "Festpunkt"
+        Menu.en = "Anchor"
+        Menu.es = "Punto fijo"
+        Menu.it = "Punto fisso"
+        Menu.fr = "Point fixe"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.2
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.2
+MoveTo  X = Width*0.25; Y = Height*0.2
+LineTo  X = Width*0.15; Y = Height*0.1
+MoveTo  X = Width*0.4; Y = Height*0.2
+LineTo  X = Width*0.3; Y = Height*0.1
+MoveTo  X = Width*0.55; Y = Height*0.2
+LineTo  X = Width*0.45; Y = Height*0.1
+MoveTo  X = Width*0.7; Y = Height*0.2
+LineTo  X = Width*0.6; Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Anchor=1)
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.65; Y = Height*0.65
+MoveTo  X = Width*0.35; Y = Height*0.65
+LineTo  X = Width*0.65; Y = Height*0.35

@@ -885,7 +885,9 @@ fn variants_sheet(dir: &str, folder: &'static str) -> bool {
         let nu = MasterTexts::of(&src, m).name_u;
         let Some(ms) = master_shape(&src, m) else { continue };
         let one_d = glue::is_one_d(&src, ms);
-        let (w, h) = if one_d { (40.0, 10.0) } else { (num(&src, ms, "Width") / MM, num(&src, ms, "Height") / MM) };
+        // the stencils in real sizes at 1:50 come onto this page of 1:1 in paper size (Visio's range of eight)
+        let f = if SCALED.contains(&folder) { 50.0 } else { 1.0 };
+        let (w, h) = if one_d { (40.0, 10.0) } else { (num(&src, ms, "Width") / MM / f, num(&src, ms, "Height") / MM / f) };
         plan.push((nu, action_rows(&src, ms), w, h, one_d));
     }
     let cols = plan.iter().map(|p| p.1.len() + 1).max().unwrap_or(1);

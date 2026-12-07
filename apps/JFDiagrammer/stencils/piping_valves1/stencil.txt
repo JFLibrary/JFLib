@@ -9,5 +9,5 @@ name.es: Tuberías y válvulas – Válvulas 1
 name.it: Tubi e valvole – Valvole 1
 name.fr: Tuyaux et robinets – Robinets 1
 category: services
-masters: valve, gate_valve, globe_valve, ball_valve, check_valve, safety_valve
+masters: valve, gate_valve, globe_valve, ball_valve, check_valve, safety_valve, angle_valve, float_valve, flanged_valve, butterfly_valve, needle_valve, membrane_valve, plug_valve, control_valve, pressure_reducing_valve, three_way_valve, four_way_valve, screwed_valve
 quick: 4

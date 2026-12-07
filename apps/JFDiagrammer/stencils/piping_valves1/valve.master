@@ -1,4 +1,5 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-203, Visio: Reihen-Ventil (Durchgangsventil allgemein).
 # Absperrarmatur allgemein, Durchgangsform (ISO 10628-2): zwei Dreiecke 5 x 5 mm, Spitze an Spitze.
 # Visio: keine eigene Zeile (die Grundform); Visios Schieberventil ist der Absperrschieber.
 # Zeichnung geteilt mit JD38 (sym_valves: Valve).
@@ -13,7 +14,7 @@ prompt.en: Shut-off valve, straight-through, to ISO 10628: two triangles meeting
 prompt.es: Válvula de cierre de paso recto según ISO 10628: dos triángulos unidos por las puntas; arrastrada sobre una tubería se inserta en ella.
 prompt.it: Valvola di intercettazione a passaggio diritto secondo ISO 10628: due triangoli uniti per le punte; trascinata su una tubazione vi si inserisce.
 prompt.fr: Robinet d'arrêt droit selon l'ISO 10628 : deux triangles joints par leurs pointes ; glissé sur une tuyauterie, il s'y insère.
-keywords.de: Armatur, Absperrarmatur, Ventil, Durchgangsform, Absperrung, ISO 10628
+keywords.de: Armatur, Absperrarmatur, Ventil, Durchgangsform, Absperrung, ISO 10628, Reihen-Ventil
 keywords.en: valve, shut-off valve, straight-through, isolation, ISO 10628
 keywords.es: válvula, válvula de cierre, paso recto, aislamiento, ISO 10628
 keywords.it: valvola, valvola di intercettazione, passaggio diritto, isolamento, ISO 10628

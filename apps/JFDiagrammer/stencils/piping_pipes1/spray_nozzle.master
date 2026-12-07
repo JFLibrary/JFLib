@@ -1,0 +1,129 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Sprühdüse (SH-201, Visio: Sprühvorrichtung; ISO 10628-2, Deutung): die Leitung von oben (Punkt 1), die Düse als volles
+# Dreieck (Teil Ink), der Sprühkegel aus fünf gestrichelten Strahlen wie in JD38s Sprühturm.  Ein Endstück.
+master: Building spray nozzle
+name.de: Sprühdüse
+name.en: Spray nozzle
+name.es: Boquilla de pulverización
+name.it: Ugello spruzzatore
+name.fr: Buse de pulvérisation
+prompt.de: Sprühdüse am Ende einer Leitung nach ISO 10628-2: die volle Düse mit dem gestrichelten Sprühkegel; die Leitung klebt oben am Verbindungspunkt.
+prompt.en: Spray nozzle at the end of a pipe to ISO 10628-2: the solid nozzle with the dashed spray cone; the pipe glues to the connection point at the top.
+prompt.es: Boquilla de pulverización al final de una tubería según ISO 10628-2: la boquilla llena con el cono a trazos; la tubería se pega arriba.
+prompt.it: Ugello spruzzatore alla fine di una tubazione secondo ISO 10628-2: l'ugello pieno con il cono tratteggiato; il tubo si incolla in alto.
+prompt.fr: Buse de pulvérisation en bout de tuyauterie selon l'ISO 10628-2 : la buse pleine avec le cône en tirets ; le tuyau se colle en haut.
+keywords.de: Sprühdüse, Sprühvorrichtung, Düse, Sprinkler, Sprühkegel, ISO 10628
+keywords.en: spray nozzle, spray device, nozzle, sprinkler
+keywords.es: boquilla, pulverizador
+keywords.it: ugello, spruzzatore
+keywords.fr: buse, pulvérisateur
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+MoveTo  X = Width*0.5; Y = Height*0.45
+LineTo  X = Width*0.4434; Y = Height*0.3934
+MoveTo  X = Width*0.3855; Y = Height*0.3355
+LineTo  X = Width*0.3289; Y = Height*0.2789
+MoveTo  X = Width*0.2711; Y = Height*0.2211
+LineTo  X = Width*0.2145; Y = Height*0.1645
+MoveTo  X = Width*0.1566; Y = Height*0.1066
+LineTo  X = Width*0.1; Y = Height*0.05
+MoveTo  X = Width*0.5; Y = Height*0.45
+LineTo  X = Width*0.4642; Y = Height*0.3785
+MoveTo  X = Width*0.4179; Y = Height*0.2858
+LineTo  X = Width*0.3821; Y = Height*0.2142
+MoveTo  X = Width*0.3358; Y = Height*0.1216
+LineTo  X = Width*0.3; Y = Height*0.05
+MoveTo  X = Width*0.5; Y = Height*0.45
+LineTo  X = Width*0.5; Y = Height*0.37
+MoveTo  X = Width*0.5; Y = Height*0.29
+LineTo  X = Width*0.5; Y = Height*0.21
+MoveTo  X = Width*0.5; Y = Height*0.13
+LineTo  X = Width*0.5; Y = Height*0.05
+MoveTo  X = Width*0.5; Y = Height*0.45
+LineTo  X = Width*0.5358; Y = Height*0.3785
+MoveTo  X = Width*0.5821; Y = Height*0.2858
+LineTo  X = Width*0.6179; Y = Height*0.2142
+MoveTo  X = Width*0.6642; Y = Height*0.1216
+LineTo  X = Width*0.7; Y = Height*0.05
+MoveTo  X = Width*0.5; Y = Height*0.45
+LineTo  X = Width*0.5566; Y = Height*0.3934
+MoveTo  X = Width*0.6145; Y = Height*0.3355
+LineTo  X = Width*0.671; Y = Height*0.2789
+MoveTo  X = Width*0.7289; Y = Height*0.2211
+LineTo  X = Width*0.7855; Y = Height*0.1645
+MoveTo  X = Width*0.8434; Y = Height*0.1066
+LineTo  X = Width*0.9; Y = Height*0.05
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*0.65
+LineTo  X = Width*0.65; Y = Height*0.65
+LineTo  X = Width*0.5; Y = Height*0.45
+LineTo  X = Width*0.35; Y = Height*0.65

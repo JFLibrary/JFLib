@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Muffenerweiterung (SH-201, Visio: Muffenerweiterung; Deutung): eine lange Muffe 5 x 4 mm, links offen mit der
+# Stopfbuchse (zwei volle Packungen), das Rohrende von links bis 5,5 mm (2,5 mm Platz zur Dehnung).
+master: Building slip socket
+name.de: Muffenerweiterung
+name.en: Slip socket
+name.es: Manguito de dilatación
+name.it: Manicotto di dilatazione
+name.fr: Manchon de dilatation
+prompt.de: Muffenerweiterung (Gleitmuffe): das Rohrende gleitet in einer langen Muffe mit Stopfbuchse und hat Platz zur Dehnung. Setzt sich in die Leitung, auf die es fällt.
+prompt.en: Slip socket: the pipe end slides in a long socket with a gland and has room to expand. Sits in the pipe it is dropped on.
+prompt.es: Manguito de dilatación: el extremo del tubo se desliza en un manguito largo con prensaestopas y tiene espacio para dilatarse. Se inserta en la tubería sobre la que cae.
+prompt.it: Manicotto di dilatazione: l'estremità del tubo scorre in un manicotto lungo con premistoppa e ha spazio per dilatarsi. Si inserisce nella tubazione su cui cade.
+prompt.fr: Manchon de dilatation : le bout du tuyau glisse dans un long manchon à presse-étoupe et a la place de se dilater. S'insère dans la tuyauterie sur laquelle il tombe.
+keywords.de: Muffenerweiterung, Gleitmuffe, Schiebemuffe, Stopfbuchse, Dehnungsmuffe
+keywords.en: slip socket, slip joint, sliding sleeve, gland
+keywords.es: manguito deslizante, prensaestopas
+keywords.it: manicotto scorrevole, premistoppa
+keywords.fr: manchon glissant, presse-étoupe
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.55; Y = Height*0.5
+MoveTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.8; Y = Height*0.7
+LineTo  X = Width*0.8; Y = Height*0.3
+LineTo  X = Width*0.3; Y = Height*0.3
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.62
+LineTo  X = Width*0.39; Y = Height*0.62
+LineTo  X = Width*0.39; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.62
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.3
+LineTo  X = Width*0.39; Y = Height*0.3
+LineTo  X = Width*0.39; Y = Height*0.38
+LineTo  X = Width*0.3; Y = Height*0.38
+LineTo  X = Width*0.3; Y = Height*0.3

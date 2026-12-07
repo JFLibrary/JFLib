@@ -1,16 +1,17 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
-# Rohrführung (SH-201, Visio: Führungsschiene 1): zwei Schienen mit Haken beidseits der Leitung (Deutung).
+# Rohrführung (SH-201, Visio: Führungsschiene 1 / 2): Form 1 zwei Schienen mit Haken beidseits der Leitung, Form 2
+# ein Führungsbügel um die Leitung auf einem Auflager mit schraffiertem Boden (Deutung).
 master: Pipe guide
 name.de: Rohrführung
 name.en: Guide
 name.es: Guía
 name.it: Guida
 name.fr: Guide
-prompt.de: Führungslager der Rohrleitung nach ISO 6412-3: zwei Schienen beidseits der Leitung. Setzt sich in die Leitung, auf die es fällt.
-prompt.en: Pipe guide to ISO 6412-3: two rails on both sides of the pipe. Sits in the pipe it is dropped on.
-prompt.es: Guía de tubería según ISO 6412-3: dos carriles a ambos lados. Se inserta en la tubería sobre la que cae.
-prompt.it: Guida della tubazione secondo ISO 6412-3: due binari ai lati. Si inserisce nella tubazione su cui cade.
-prompt.fr: Guide de tuyauterie selon l'ISO 6412-3 : deux rails de chaque côté. S'insère dans la tuyauterie sur laquelle il tombe.
+prompt.de: Führungslager der Rohrleitung nach ISO 6412-3: zwei Schienen beidseits der Leitung. Setzt sich in die Leitung, auf die es fällt. Varianten im Kontextmenü.
+prompt.en: Pipe guide to ISO 6412-3: two rails on both sides of the pipe. Sits in the pipe it is dropped on. Variants in the context menu.
+prompt.es: Guía de tubería según ISO 6412-3: dos carriles a ambos lados. Se inserta en la tubería sobre la que cae. Variantes en el menú contextual.
+prompt.it: Guida della tubazione secondo ISO 6412-3: due binari ai lati. Si inserisce nella tubazione su cui cade. Varianti nel menu contestuale.
+prompt.fr: Guide de tuyauterie selon l'ISO 6412-3 : deux rails de chaque côté. S'insère dans la tuyauterie sur laquelle il tombe. Variantes dans le menu contextuel.
 keywords.de: Führung, Führungslager, Gleitlager, Rohrhalterung, ISO 6412
 keywords.en: guide, pipe guide, sliding support, ISO 6412
 keywords.es: guía, soporte deslizante
@@ -53,6 +54,48 @@ TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
 [User]
 msvShapeCategories:  Value = "Building;Pipe"
 JFD_InLine:  Value = TRUE
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Schienen beidseits der Leitung (1) oder Führungsbügel auf einem Auflager (2)"
+        Prompt.en = "Rails on both sides of the pipe (1) or a guide strap on a support (2)"
+        Prompt.es = "Carriles a ambos lados (1) o abrazadera de guía sobre un apoyo (2)"
+        Prompt.it = "Binari ai lati (1) o staffa di guida su un appoggio (2)"
+        Prompt.fr = "Rails de chaque côté (1) ou étrier de guidage sur un appui (2)"
+        Format.de = "Schienen (1);Bügel (2)"
+        Format.en = "Rails (1);Strap (2)"
+        Format.es = "Carriles (1);Abrazadera (2)"
+        Format.it = "Binari (1);Staffa (2)"
+        Format.fr = "Rails (1);Étrier (2)"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Schienen (1)"
+        Menu.en = "Rails (1)"
+        Menu.es = "Carriles (1)"
+        Menu.it = "Binari (1)"
+        Menu.fr = "Rails (1)"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Bügel (2)"
+        Menu.en = "Strap (2)"
+        Menu.es = "Abrazadera (2)"
+        Menu.it = "Staffa (2)"
+        Menu.fr = "Étrier (2)"
 
 [Controls]
 Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
@@ -73,6 +116,10 @@ Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
 NoFill = TRUE
 MoveTo  X = 0; Y = Height*0.5
 LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+NoFill = TRUE
 MoveTo  X = Width*0.2; Y = Height*0.75
 LineTo  X = Width*0.8; Y = Height*0.75
 MoveTo  X = Width*0.2; Y = Height*0.25
@@ -85,3 +132,25 @@ MoveTo  X = Width*0.2; Y = Height*0.25
 LineTo  X = Width*0.2; Y = Height*0.35
 MoveTo  X = Width*0.8; Y = Height*0.25
 LineTo  X = Width*0.8; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.75
+LineTo  X = Width*0.3; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.75
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.15
+MoveTo  X = Width*0.15; Y = Height*0.15
+LineTo  X = Width*0.85; Y = Height*0.15
+MoveTo  X = Width*0.2; Y = Height*0.15
+LineTo  X = Width*0.1; Y = Height*0.05
+MoveTo  X = Width*0.35; Y = Height*0.15
+LineTo  X = Width*0.25; Y = Height*0.05
+MoveTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.4; Y = Height*0.05
+MoveTo  X = Width*0.65; Y = Height*0.15
+LineTo  X = Width*0.55; Y = Height*0.05
+MoveTo  X = Width*0.8; Y = Height*0.15
+LineTo  X = Width*0.7; Y = Height*0.05

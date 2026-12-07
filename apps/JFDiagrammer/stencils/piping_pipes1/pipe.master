@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
 # Rohrleitung (SH-201, JD44): JD38s Verbinder mit dem Medium (Farbe, Linienart, Kürzel und Nennweite als Text).
 # Visio: die Leitungen von Rohre 1 ohne eigene Art.
+# Beschriftung anzeigen (ShowLabel, Ja/Nein, Kontextmenü mit Haken): blendet den Text per HideText aus.
 master: Building pipe
 name.de: Rohrleitung
 name.en: Pipe
@@ -64,6 +65,8 @@ BeginArrow = IF(User.Flow=2,4,0)
 EndArrow = IF(User.Flow=1,4,0)
 BeginArrowSize = 2
 EndArrowSize = 2
+# die Beschriftung abschaltbar (Shape-Daten und Kontextmenü: ShowLabel)
+HideText = User.ShowLabel=0
 
 [User]
 msvShapeCategories:  Value = "Building;Pipe"
@@ -74,6 +77,7 @@ Codes:  Value.de = ";PWC;PWH;PWH-C;HVL;HRL;SW;RW;G"
         Value.es = ";PWC;PWH;PWH-C;IC;RC;AR;AP;G"
         Value.it = ";PWC;PWH;PWH-C;MR;RR;AR;AP;G"
         Value.fr = ";PWC;PWH;PWH-C;DC;RC;EU;EP;G"
+ShowLabel:  Value = IF(Prop.ShowLabel,1,0)
 
 [Property]
 LineSize:  Type = 0
@@ -88,6 +92,18 @@ LineSize:  Type = 0
         Prompt.it = "Diametro nominale, ad es. DN 20"
         Prompt.fr = "Diamètre nominal, p. ex. DN 20"
         Value = ""
+ShowLabel:  Type = 3
+        Label.de = "Beschriftung anzeigen"
+        Label.en = "Show label"
+        Label.es = "Mostrar etiqueta"
+        Label.it = "Mostra etichetta"
+        Label.fr = "Afficher l'étiquette"
+        Prompt.de = "Kürzel des Mediums und Nennweite als Text an der Leitung"
+        Prompt.en = "The medium's code and the nominal size as text on the line"
+        Prompt.es = "Código del fluido y diámetro nominal como texto en la línea"
+        Prompt.it = "Codice del fluido e diametro nominale come testo sulla linea"
+        Prompt.fr = "Code du fluide et diamètre nominal en texte sur la ligne"
+        Value = TRUE
 Medium:  Type = 1
         Label.de = "Medium"
         Label.en = "Medium"
@@ -124,6 +140,13 @@ Flow:  Type = 1
         Value = INDEX(1,Prop.Flow.Format)
 
 [Actions]
+ShowLabel:  Action = SETF(GETREF(Prop.ShowLabel),NOT(Prop.ShowLabel))
+        Checked = User.ShowLabel=1
+        Menu.de = "Beschriftung anzeigen"
+        Menu.en = "Show label"
+        Menu.es = "Mostrar etiqueta"
+        Menu.it = "Mostra etichetta"
+        Menu.fr = "Afficher l'étiquette"
 Medium:  Action = 0
         Menu.de = "Medium"
         Menu.en = "Medium"

@@ -1,0 +1,100 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-203, Visio: Wegeventil.
+# Vierwegearmatur (ISO 10628-2): vier Dreiecke 5 x 5 mm, Spitze an Spitze; Punkt 3 unten, Punkt 4 oben.
+# Visio: Wegeventil (Deutung als Mehrwegearmatur; Wegeventile der Fluidtechnik nach ISO 1219 gehören
+# nicht in R&I-Fließbilder).
+# Zeichnung geteilt mit JD38 (sym_valves2: Four-way valve).
+master: Building four-way valve
+name.de: Vierwegearmatur
+name.en: Four-way valve
+name.es: Válvula de cuatro vías
+name.it: Valvola a quattro vie
+name.fr: Robinet quatre voies
+prompt.de: Vierwegearmatur nach ISO 10628: vier Dreiecke mit den Spitzen in der Mitte; setzt sich in die Leitung, der dritte Weg unten, der vierte oben.
+prompt.en: Four-way valve to ISO 10628: four triangles meeting at their tips; sits in the pipe, the third way below, the fourth above.
+prompt.es: Válvula de cuatro vías según ISO 10628: cuatro triángulos unidos por las puntas; se inserta en la tubería, la tercera vía abajo, la cuarta arriba.
+prompt.it: Valvola a quattro vie secondo ISO 10628: quattro triangoli uniti per le punte; si inserisce nella tubazione, la terza via in basso, la quarta in alto.
+prompt.fr: Robinet quatre voies selon l'ISO 10628 : quatre triangles joints par leurs pointes ; s'insère dans la tuyauterie, la troisième voie en bas, la quatrième en haut.
+keywords.de: Vierwegearmatur, Vierwegeventil, Vierwegehahn, Wegeventil, Umschaltventil, ISO 10628, Wegeventil
+keywords.en: four-way valve, four-way cock, directional valve, changeover valve, diverter, ISO 10628
+keywords.es: válvula de cuatro vías, válvula direccional, válvula de conmutación, válvula inversora, ISO 10628
+keywords.it: valvola a quattro vie, valvola deviatrice, valvola di commutazione, valvola di inversione, ISO 10628
+keywords.fr: robinet quatre voies, vanne quatre voies, distributeur, inverseur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Valve"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.25; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height

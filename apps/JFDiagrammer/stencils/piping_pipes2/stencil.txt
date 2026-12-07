@@ -9,5 +9,5 @@ name.es: Tuberías y válvulas – Tuberías 2
 name.it: Tubi e valvole – Tubi 2
 name.fr: Tuyaux et robinets – Tuyaux 2
 category: services
-masters: flanged_joint, pipe_closure, y_strainer, siphon, socket, sleeve
+masters: flanged_joint, pipe_closure, y_strainer, siphon, socket, sleeve, pipe_joint, bursting_disc, flame_arrester, pipe_filter, separator, silencer, drain_silencer, funnel, spectacle_blind, open_vent, hydrant, bell_socket, outlet
 quick: 4

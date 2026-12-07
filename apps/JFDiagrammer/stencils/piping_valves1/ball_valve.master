@@ -1,4 +1,5 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-203, Visio: Kugelhähne.
 # Kugelhahn (ISO 10628-2): Durchgangsform mit Kreis Ø 3,6 mm über den Spitzen (Teil Cover, getönt).
 # Zeichnung geteilt mit JD38 (sym_valves: Ball valve).
 master: Building ball valve
@@ -12,7 +13,7 @@ prompt.en: Ball valve to ISO 10628: the straight-through form with the circle of
 prompt.es: Válvula de bola según ISO 10628: la forma de paso recto con el círculo de la bola en el centro; se inserta en la tubería.
 prompt.it: Valvola a sfera secondo ISO 10628: la forma a passaggio diritto con il cerchio della sfera al centro; si inserisce nella tubazione.
 prompt.fr: Robinet à boisseau sphérique selon l'ISO 10628 : la forme droite avec le cercle de la sphère au milieu ; s'insère dans la tuyauterie.
-keywords.de: Kugelhahn, Hahn, Kugelventil, Armatur, ISO 10628
+keywords.de: Kugelhahn, Hahn, Kugelventil, Armatur, ISO 10628, Kugelhähne
 keywords.en: ball valve, cock, ball cock, valve, ISO 10628
 keywords.es: válvula de bola, válvula esférica, llave de bola, grifo, válvula, ISO 10628
 keywords.it: valvola a sfera, rubinetto a sfera, sfera, valvola di intercettazione, valvola, ISO 10628
