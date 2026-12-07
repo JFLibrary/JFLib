@@ -10,5 +10,5 @@ name.es: Fontanería y calefacción
 name.it: Sanitari e riscaldamento
 name.fr: Sanitaire et chauffage
 category: services
-masters: washbasin, wc, bathtub, shower, radiator
+masters: washbasin, wc, bathtub, shower, radiator, sink, shower_head, towel_rail, water_heater, circulating_pump, convector, radiant_panel, heater_cooler, coil, pipe_coil, tank, water_level
 quick: 4

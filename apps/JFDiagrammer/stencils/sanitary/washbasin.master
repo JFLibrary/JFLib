@@ -1,19 +1,20 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
-# Waschtisch (SH-205, Visio: Waschbecken): Platte 600 x 480 mm, das Becken als Loch, die Armatur als Loch.
-# Anschlüsse oben: Kaltwasser, Warmwasser, Abwasser.
+# Waschtisch (SH-205, Visio: Waschbecken, Waschbecken (seitl.)): Draufsicht 600 x 480 mm, Platte, Becken als Loch,
+# Armatur als Loch; Seitenansicht 480 x 400 mm (Wand links): Becken, Armatur und Röhrensiphon zur Wand.
+# Anschlüsse (DIN 1988, von vorn gesehen): 1 Kaltwasser rechts, 2 Warmwasser links, 3 Abwasser Mitte.
 master: Washbasin
 name.de: Waschtisch
 name.en: Washbasin
 name.es: Lavabo
 name.it: Lavabo
 name.fr: Lavabo
-prompt.de: Waschtisch in echter Größe (Draufsicht); die Wand oben, dort die Anschlüsse für Kalt-, Warmwasser und Abwasser.
-prompt.en: Washbasin in real size (plan view); the wall at the top, with the connections for cold and hot water and waste.
-prompt.es: Lavabo a tamaño real (vista en planta); la pared arriba, con las conexiones de agua fría, caliente y desagüe.
-prompt.it: Lavabo in grandezza reale (vista in pianta); la parete in alto, con gli attacchi di acqua fredda, calda e scarico.
-prompt.fr: Lavabo en taille réelle (vue en plan) ; le mur en haut, avec les raccords d'eau froide, chaude et d'évacuation.
-keywords.de: Waschtisch, Waschbecken, Handwaschbecken, Sanitär, Bad, Grundriss, DIN 1356
-keywords.en: washbasin, wash basin, sink, plumbing, bathroom, floor plan
+prompt.de: Waschtisch in echter Größe, Draufsicht oder Seitenansicht; Anschlüsse an der Wand (oben), von vorn gesehen: links Warmwasser, in der Mitte Abwasser, rechts Kaltwasser.
+prompt.en: Washbasin in real size, plan or side view; connections at the wall (top), seen from the front: hot water left, waste in the middle, cold water right.
+prompt.es: Lavabo a tamaño real, en planta o de lado; conexiones en la pared (arriba), vistas de frente: agua caliente a la izquierda, desagüe en el centro, agua fría a la derecha.
+prompt.it: Lavabo in grandezza reale, in pianta o di lato; attacchi alla parete (in alto), visti di fronte: acqua calda a sinistra, scarico al centro, acqua fredda a destra.
+prompt.fr: Lavabo en taille réelle, en plan ou de côté ; raccords au mur (en haut), vus de face : eau chaude à gauche, évacuation au milieu, eau froide à droite.
+keywords.de: Waschtisch, Waschbecken, Handwaschbecken, seitlich, Sanitär, Bad, Grundriss, DIN 1356
+keywords.en: washbasin, wash basin, lavatory, side view, plumbing, bathroom, floor plan
 keywords.es: lavabo, lavamanos, sanitario, baño, plano
 keywords.it: lavabo, lavandino, sanitari, bagno, pianta
 keywords.fr: lavabo, vasque, sanitaire, salle de bain, plan
@@ -30,14 +31,69 @@ Height.us = 19 in
 J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
    Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
 msvShapeCategories: Value = "Building;Sanitary"
+View: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Breite und Höhe jeder Ansicht (echte Maße, Konstanten: beim Ablegen außerhalb des Achterbereichs
+# mit dem Shape umgerechnet); BW und BH die der aktuellen, die das Kontextmenü einsetzt
+W0: Value = 600 mm
+    Value.us = 24 in
+H0: Value = 480 mm
+    Value.us = 19 in
+W1: Value = 480 mm
+    Value.us = 19 in
+H1: Value = 400 mm
+    Value.us = 16 in
+BW: Value = IF(User.View=0,User.W0,User.W1)
+BH: Value = IF(User.View=0,User.H0,User.H1)
+
+[Property]
+View: Type = 1
+      Label.de = "Ansicht"
+      Label.en = "View"
+      Label.es = "Vista"
+      Label.it = "Vista"
+      Label.fr = "Vue"
+      Prompt.de = "Draufsicht für den Grundriss, Seitenansicht für Schnitt und Ansicht"
+      Prompt.en = "Plan view for the floor plan, side view for sections and elevations"
+      Prompt.es = "Vista en planta para el plano, vista lateral para secciones y alzados"
+      Prompt.it = "Vista in pianta per la pianta, vista laterale per sezioni e prospetti"
+      Prompt.fr = "Vue en plan pour le plan, vue latérale pour coupes et élévations"
+      Format.de = "Draufsicht;Seitenansicht"
+      Format.en = "Plan view;Side view"
+      Format.es = "Vista en planta;Vista lateral"
+      Format.it = "Vista in pianta;Vista laterale"
+      Format.fr = "Vue en plan;Vue latérale"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+View: Action = 0
+      Menu.de = "Ansicht"
+      Menu.en = "View"
+      Menu.es = "Vista"
+      Menu.it = "Vista"
+      Menu.fr = "Vue"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.View=0; FlyoutChild = TRUE
+       Menu.de = "Draufsicht"
+       Menu.en = "Plan view"
+       Menu.es = "Vista en planta"
+       Menu.it = "Vista in pianta"
+       Menu.fr = "Vue en plan"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.View=1; FlyoutChild = TRUE
+       Menu.de = "Seitenansicht"
+       Menu.en = "Side view"
+       Menu.es = "Vista lateral"
+       Menu.it = "Vista laterale"
+       Menu.fr = "Vue latérale"
 
 [Connection]
-Row  X = Width*0.4; Y = Height; DirX = 0; DirY = -1
-Row  X = Width*0.6; Y = Height; DirX = 0; DirY = -1
-Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.View=1,0,Width*0.6); Y = IF(User.View=1,Height*0.22,Height); DirX = IF(User.View=1,1,0); DirY = IF(User.View=1,0,-1)
+Row  X = IF(User.View=1,0,Width*0.4); Y = IF(User.View=1,Height*0.3,Height); DirX = IF(User.View=1,1,0); DirY = IF(User.View=1,0,-1)
+Row  X = IF(User.View=1,0,Width*0.5); Y = IF(User.View=1,Height*0.1375,Height); DirX = IF(User.View=1,1,0); DirY = IF(User.View=1,0,-1)
 
-# Platte
+# Draufsicht: Platte
 [Geometry]
+NoShow = NOT(User.View=0)
 MoveTo  X = 0; Y = 0
 LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
@@ -46,12 +102,47 @@ LineTo  X = 0; Y = 0
 
 # Becken (Loch)
 [Geometry]
+NoShow = NOT(User.View=0)
 Ellipse  X = Width*0.5; Y = Height*0.42; A = Width*0.5+Width*0.38; B = Height*0.42; C = Width*0.5; D = Height*0.42+Height*0.32
 
 # Armatur (Loch)
 [Geometry]
+NoShow = NOT(User.View=0)
 MoveTo  X = Width*0.46; Y = Height*0.8
 LineTo  X = Width*0.54; Y = Height*0.8
 LineTo  X = Width*0.54; Y = Height*0.94
 LineTo  X = Width*0.46; Y = Height*0.94
 LineTo  X = Width*0.46; Y = Height*0.8
+
+# Seitenansicht: Becken
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = 0; Y = Height*0.375
+LineTo  X = Width*0.625; Y = Height*0.375
+LineTo  X = Width*0.9167; Y = Height*0.55
+LineTo  X = Width; Y = Height*0.65
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.375
+
+# Armatur
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.0833; Y = Height*0.75+User.J*1
+LineTo  X = Width*0.1667; Y = Height*0.75+User.J*1
+LineTo  X = Width*0.1667; Y = Height*0.875
+LineTo  X = Width*0.3333; Y = Height*0.875
+LineTo  X = Width*0.3333; Y = Height*0.95
+LineTo  X = Width*0.0833; Y = Height*0.95
+LineTo  X = Width*0.0833; Y = Height*0.75+User.J*1
+
+# Siphon zur Wand
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = 0; Y = Height*0.1
+LineTo  X = Width*0.5417; Y = Height*0.1
+LineTo  X = Width*0.5417; Y = Height*0.375-User.J*1
+LineTo  X = Width*0.4792; Y = Height*0.375-User.J*1
+LineTo  X = Width*0.4792; Y = Height*0.175
+LineTo  X = 0; Y = Height*0.175
+LineTo  X = 0; Y = Height*0.1

@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Telefonsteckdose (SH-E03): Fernmeldesteckdose mit „TP“ darüber (Telefon, auch TAE).
+# Visio (SH-175, Elektrik und Telekommunikation): Telefonanschluss.
 master: Telephone outlet
 name.de: Telefonsteckdose (TAE)
 name.en: Telephone outlet
@@ -11,8 +12,8 @@ prompt.en: Telephone outlet, telecommunication outlet marked TP after DIN EN 606
 prompt.es: Toma de teléfono, toma de telecomunicaciones con la marca TP según DIN EN 60617-11.
 prompt.it: Presa telefonica, presa di telecomunicazione con la sigla TP secondo DIN EN 60617-11.
 prompt.fr: Prise téléphonique, prise de télécommunication marquée TP selon DIN EN 60617-11.
-keywords.de: Telefonsteckdose, TAE, Telefon, TP, Anschlussdose, Fernmeldesteckdose, Kommunikation, Elektro, Installation
-keywords.en: telephone outlet, phone, TP, jack, telecommunication outlet, communication, electrical, installation
+keywords.de: Telefonsteckdose, TAE, Telefon, TP, Anschlussdose, Fernmeldesteckdose, Kommunikation, Elektro, Installation, Telefonanschluss
+keywords.en: telephone outlet, phone, TP, jack, telecommunication outlet, communication, electrical, installation, phone jack
 keywords.es: toma de teléfono, teléfono, TP, toma de telecomunicaciones, comunicación, instalación
 keywords.it: presa telefonica, telefono, TP, presa di telecomunicazione, comunicazione, impianto
 keywords.fr: prise téléphonique, téléphone, TP, prise de télécommunication, communication, installation

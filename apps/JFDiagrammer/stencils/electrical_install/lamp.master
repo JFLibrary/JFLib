@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Leuchte (SH-E03): Kreis, darin ein Kreuz in den Diagonalen.
+# Visio (SH-175, Elektrik und Telekommunikation): Deckenleuchte, Anbauleuchte; DIN EN 60617-11 zeichnet Decken- und Aufbauleuchte gleich.
 master: Light outlet
 name.de: Leuchte
 name.en: Light outlet
@@ -11,8 +12,8 @@ prompt.en: Light outlet after DIN EN 60617-11: circle with a cross.
 prompt.es: Punto de luz según DIN EN 60617-11: círculo con una cruz.
 prompt.it: Punto luce secondo DIN EN 60617-11: cerchio con croce.
 prompt.fr: Point lumineux selon DIN EN 60617-11 : cercle avec une croix.
-keywords.de: Leuchte, Lampe, Licht, Auslass, Elektro
-keywords.en: light, lamp, light outlet, luminaire, electrical
+keywords.de: Leuchte, Lampe, Licht, Auslass, Elektro, Deckenleuchte, Anbauleuchte, Aufbauleuchte
+keywords.en: light, lamp, light outlet, luminaire, electrical, ceiling light, surface-mounted luminaire
 keywords.es: luz, lámpara, punto de luz
 keywords.it: luce, lampada, punto luce
 keywords.fr: lumière, lampe, luminaire

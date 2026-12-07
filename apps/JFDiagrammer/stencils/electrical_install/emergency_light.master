@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Notleuchte (SH-E03): die Leuchtstofflampe mit einem Kreuz in der Mitte.
+# Visio (SH-175, Elektrik und Telekommunikation): Notbeleuchtung.
 master: Emergency luminaire
 name.de: Notleuchte
 name.en: Emergency luminaire
@@ -11,8 +12,8 @@ prompt.en: Luminaire for emergency lighting after DIN EN 60617-11.
 prompt.es: Luminaria de alumbrado de emergencia según DIN EN 60617-11.
 prompt.it: Apparecchio per illuminazione di emergenza secondo DIN EN 60617-11.
 prompt.fr: Luminaire d'éclairage de sécurité selon DIN EN 60617-11.
-keywords.de: Notleuchte, Sicherheitsleuchte, Notbeleuchtung, Rettungsweg, Leuchte, Licht, Elektro, Installation
-keywords.en: emergency luminaire, emergency lighting, escape route, luminaire, light, electrical, installation
+keywords.de: Notleuchte, Sicherheitsleuchte, Notbeleuchtung, Rettungsweg, Leuchte, Licht, Elektro, Installation, Notbeleuchtung
+keywords.en: emergency luminaire, emergency lighting, escape route, luminaire, light, electrical, installation, emergency light
 keywords.es: emergencia, alumbrado de emergencia, luminaria, luz, instalación
 keywords.it: emergenza, illuminazione di emergenza, lampada, luce, impianto
 keywords.fr: secours, éclairage de sécurité, BAES, luminaire, lumière, installation

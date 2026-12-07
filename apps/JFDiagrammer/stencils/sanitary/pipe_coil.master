@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Rohrschlange (SH-205, Visio: Rohrschlange): ein reines Linien-Shape (Linie aus der Verbinder-Liste, Stilregeln):
+# Mäander aus sechs Läufen in 1200 x 800 mm; Anfang und Ende oben an der Wand: 1 Vorlauf, 2 Rücklauf.
+master: Pipe coil
+name.de: Rohrschlange
+name.en: Pipe coil
+name.es: Serpentín de tubo
+name.it: Serpentina di tubo
+name.fr: Serpentin de tuyau
+prompt.de: Rohrschlange (Heizkreis einer Flächenheizung, Heizschlange) in echter Größe als Linie (Draufsicht); Anfang und Ende an der Wand oben.
+prompt.en: Pipe coil (circuit of a surface heating, heating coil) in real size as a line (plan view); start and end at the wall on top.
+prompt.es: Serpentín de tubo (circuito de suelo radiante) a tamaño real como línea (vista en planta); inicio y fin en la pared arriba.
+prompt.it: Serpentina di tubo (circuito di riscaldamento a pavimento) in grandezza reale come linea (vista in pianta); inizio e fine alla parete in alto.
+prompt.fr: Serpentin de tuyau (circuit de plancher chauffant) en taille réelle comme ligne (vue en plan) ; début et fin au mur en haut.
+keywords.de: Rohrschlange, Heizschlange, Fußbodenheizung, Flächenheizung, Heizkreis, Mäander, Heizung, Haustechnik, Grundriss
+keywords.en: pipe coil, heating coil, underfloor heating, circuit, meander, heating, building services, floor plan
+keywords.es: serpentín, suelo radiante, calefacción, instalaciones, plano
+keywords.it: serpentina, pavimento radiante, riscaldamento, impianti, pianta
+keywords.fr: serpentin, plancher chauffant, chauffage, CVC, plan
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = 1200 mm
+Width.us = 48 in
+Height = 800 mm
+Height.us = 32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Heating"
+
+[Connection]
+Row  X = Width*0.06; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.94; Y = Height; DirX = 0; DirY = -1
+
+# Rohrschlange
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.06; Y = Height
+LineTo  X = Width*0.06; Y = Height*0.06
+LineTo  X = Width*0.236; Y = Height*0.06
+LineTo  X = Width*0.236; Y = Height*0.88
+LineTo  X = Width*0.412; Y = Height*0.88
+LineTo  X = Width*0.412; Y = Height*0.06
+LineTo  X = Width*0.588; Y = Height*0.06
+LineTo  X = Width*0.588; Y = Height*0.88
+LineTo  X = Width*0.764; Y = Height*0.88
+LineTo  X = Width*0.764; Y = Height*0.06
+LineTo  X = Width*0.94; Y = Height*0.06
+LineTo  X = Width*0.94; Y = Height

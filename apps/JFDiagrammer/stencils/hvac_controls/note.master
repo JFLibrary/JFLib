@@ -1,0 +1,258 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Hinweis (SH-186, Visio: Beschriftung): JD38s Hinweisfeld mit Zeiger, Form und Schriftgröße im
+# Kontextmenü.  Name nicht „Beschriftung“ (ein Knopf der App-Tests heißt so).
+# Hinweis (eigene Darstellung): Feld 40 x 20 mm in sechs Formen mit Zeiger (JD10-Beschriftung); Schriftgröße
+# 6/8/10 pt.  Visio: Beschriftung 1-6, Text 6/8/10 Pt. mit Linie (Form „Nur Text“).
+# Zeichnung geteilt mit JD38 (sym_annotations2: Note).
+master: HVAC note
+name.de: Hinweis
+name.en: Note
+name.es: Nota
+name.it: Nota
+name.fr: Note
+prompt.de: Hinweisfeld mit Zeiger: ziehen Sie den gelben Punkt auf das Ziel; Form und Schriftgröße im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Note with a pointer: drag the yellow point onto the target; form and text size in the context menu. Variants in the context menu.
+prompt.es: Nota con puntero: arrastre el punto amarillo al objetivo; forma y tamaño del texto en el menú contextual. Variantes en el menú contextual.
+prompt.it: Nota con puntatore: trascinate il punto giallo sul bersaglio; forma e dimensione del testo nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Note avec pointeur : faites glisser le point jaune sur la cible ; forme et taille du texte dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Hinweis, Beschriftung, Anmerkung, Notiz, Zeiger, Bezugslinie
+keywords.en: note, label, callout, annotation, comment, pointer, leader
+keywords.es: nota, etiqueta, anotación, comentario, puntero
+keywords.it: nota, etichetta, annotazione, commento, puntatore
+keywords.fr: note, étiquette, annotation, commentaire, pointeur
+text.de: Hinweis
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Callout"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+Size:  Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+msvStructureType:  Value = "Callout"
+msvSDCalloutNoHighlight:  Value = FALSE
+# die Spitze des Zeigers und der nächste Punkt des Kastens
+Ax:  Value = Controls.Association
+Ay:  Value = Controls.Association.Y
+Out:  Value = OR(User.Ax<0,User.Ax>Width,User.Ay<0,User.Ay>Height)
+Px:  Value = MIN(MAX(User.Ax,0),Width)
+Py:  Value = MIN(MAX(User.Ay,0),Height)
+Dot:  Value = 0.8 mm
+      Value.us = 0.032 in
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Rechteck, Ellipse, Sechseck, Achteck, Raute oder nur Text"
+        Prompt.en = "Rectangle, ellipse, hexagon, octagon, diamond or text only"
+        Prompt.es = "Rectángulo, elipse, hexágono, octógono, rombo o solo texto"
+        Prompt.it = "Rettangolo, ellisse, esagono, ottagono, rombo o solo testo"
+        Prompt.fr = "Rectangle, ellipse, hexagone, octogone, losange ou texte seul"
+        Format.de = "Rechteck;Ellipse;Sechseck;Achteck;Raute;Nur Text"
+        Format.en = "Rectangle;Ellipse;Hexagon;Octagon;Diamond;Text only"
+        Format.es = "Rectángulo;Elipse;Hexágono;Octógono;Rombo;Solo texto"
+        Format.it = "Rettangolo;Ellisse;Esagono;Ottagono;Rombo;Solo testo"
+        Format.fr = "Rectangle;Ellipse;Hexagone;Octogone;Losange;Texte seul"
+        Value = INDEX(0,Prop.Form.Format)
+Size:  Type = 1
+        Label.de = "Schriftgröße"
+        Label.en = "Text size"
+        Label.es = "Tamaño del texto"
+        Label.it = "Dimensione del testo"
+        Label.fr = "Taille du texte"
+        Prompt.de = "6, 8 oder 10 pt"
+        Prompt.en = "6, 8 or 10 pt"
+        Prompt.es = "6, 8 o 10 pt"
+        Prompt.it = "6, 8 o 10 pt"
+        Prompt.fr = "6, 8 ou 10 pt"
+        Format.de = "6 pt;8 pt;10 pt"
+        Format.en = "6 pt;8 pt;10 pt"
+        Format.es = "6 pt;8 pt;10 pt"
+        Format.it = "6 pt;8 pt;10 pt"
+        Format.fr = "6 pt;8 pt;10 pt"
+        Value = INDEX(1,Prop.Size.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Rechteck"
+        Menu.en = "Rectangle"
+        Menu.es = "Rectángulo"
+        Menu.it = "Rettangolo"
+        Menu.fr = "Rectangle"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Ellipse"
+        Menu.en = "Ellipse"
+        Menu.es = "Elipse"
+        Menu.it = "Ellisse"
+        Menu.fr = "Ellipse"
+Form2:  Action = SETF(GETREF(Prop.Form),"INDEX(2,Prop.Form.Format)")
+        Checked = User.Form=2; FlyoutChild = TRUE
+        Menu.de = "Sechseck"
+        Menu.en = "Hexagon"
+        Menu.es = "Hexágono"
+        Menu.it = "Esagono"
+        Menu.fr = "Hexagone"
+Form3:  Action = SETF(GETREF(Prop.Form),"INDEX(3,Prop.Form.Format)")
+        Checked = User.Form=3; FlyoutChild = TRUE
+        Menu.de = "Achteck"
+        Menu.en = "Octagon"
+        Menu.es = "Octógono"
+        Menu.it = "Ottagono"
+        Menu.fr = "Octogone"
+Form4:  Action = SETF(GETREF(Prop.Form),"INDEX(4,Prop.Form.Format)")
+        Checked = User.Form=4; FlyoutChild = TRUE
+        Menu.de = "Raute"
+        Menu.en = "Diamond"
+        Menu.es = "Rombo"
+        Menu.it = "Rombo"
+        Menu.fr = "Losange"
+Form5:  Action = SETF(GETREF(Prop.Form),"INDEX(5,Prop.Form.Format)")
+        Checked = User.Form=5; FlyoutChild = TRUE
+        Menu.de = "Nur Text"
+        Menu.en = "Text only"
+        Menu.es = "Solo texto"
+        Menu.it = "Solo testo"
+        Menu.fr = "Texte seul"
+Size:  Action = 0
+        Menu.de = "Schriftgröße"
+        Menu.en = "Text size"
+        Menu.es = "Tamaño del texto"
+        Menu.it = "Dimensione del testo"
+        Menu.fr = "Taille du texte"
+Size0:  Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+        Checked = User.Size=0; FlyoutChild = TRUE
+        Menu.de = "6 pt"
+        Menu.en = "6 pt"
+        Menu.es = "6 pt"
+        Menu.it = "6 pt"
+        Menu.fr = "6 pt"
+Size1:  Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+        Checked = User.Size=1; FlyoutChild = TRUE
+        Menu.de = "8 pt"
+        Menu.en = "8 pt"
+        Menu.es = "8 pt"
+        Menu.it = "8 pt"
+        Menu.fr = "8 pt"
+Size2:  Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+        Checked = User.Size=2; FlyoutChild = TRUE
+        Menu.de = "10 pt"
+        Menu.en = "10 pt"
+        Menu.es = "10 pt"
+        Menu.it = "10 pt"
+        Menu.fr = "10 pt"
+
+[Character]
+Row  Size = IF(User.Size=0,6 pt,IF(User.Size=1,8 pt,10 pt))
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Controls]
+Association:  X = -10 mm; Y = -8 mm
+        X.us = -0.4 in; Y.us = -0.32 in
+        XDyn = User.Px; YDyn = User.Py
+        XCon = 2; YCon = 2; CanGlue = FALSE
+        Tip.de = "Zeiger auf das Ziel ziehen"
+        Tip.en = "Drag the pointer onto the target"
+        Tip.es = "Arrastre el puntero al objetivo"
+        Tip.it = "Trascinate il puntatore sul bersaglio"
+        Tip.fr = "Faites glisser le pointeur sur la cible"
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Form=2)
+MoveTo  X = Width*0.125; Y = 0
+LineTo  X = Width*0.875; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.875; Y = Height
+LineTo  X = Width*0.125; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.125; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Form=3)
+MoveTo  X = Width*0.15; Y = 0
+LineTo  X = Width*0.85; Y = 0
+LineTo  X = Width; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.7
+LineTo  X = Width*0.85; Y = Height
+LineTo  X = Width*0.15; Y = Height
+LineTo  X = 0; Y = Height*0.7
+LineTo  X = 0; Y = Height*0.3
+LineTo  X = Width*0.15; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Form=4)
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Out)
+Ellipse  X = User.Ax; Y = User.Ay; A = User.Ax+User.Dot; B = User.Ay; C = User.Ax; D = User.Ay+User.Dot
+
+[Geometry]
+NoShow = NOT(User.Out)
+NoFill = TRUE
+MoveTo  X = User.Px; Y = User.Py
+LineTo  X = User.Ax; Y = User.Ay

@@ -10,5 +10,5 @@ name.es: Control de climatización
 name.it: Regolazione HVAC
 name.fr: Régulation CVC
 category: services
-masters: temperature, humidity, pressure, flow, io_module, signal_line, wiring, pattern_electric
+masters: temperature, humidity, pressure, flow, voltage, current, velocity, speed, level, enthalpy, air_quality, smoke, light, vibration, general, on_off, limit_switch, timer, actuator, power_supply, io_module, signal_line, wiring, note, pattern_electric
 quick: 4

@@ -2,20 +2,21 @@
 # make_services.py, first part (probe sheet): the sensors and actuators of building automation as
 # measuring points after ISA 5.1 / IEC 62424 (JD38's instrument bubble: Kind and Place in the context
 # menu, letters and number from the shape data), each master with the letters of its measured
-# variable; the signal lines are JD38's.  Visio draws these as hexagons with a letter (an ASHRAE
-# habit); F14 asks for the DIN EN/IEC form.
+# variable.  Visio draws these as hexagons with a letter (an ASHRAE habit); F14 asks for the DIN EN/IEC
+# form.  The further sensors, the actuator, the I/O module and JD38's signal lines are in hs_controls2.py.
 
 import copy
 
-from make_pid import T, Sym, Data, rect, line
+from make_pid import T, Data
 import sym_instruments as I
-from make_services import share
 
 SYMBOLS = []
 CAT = "HVAC;Instrument"
 
 
-def sensor(nameu, file, letters, names, what, keywords, comment):
+def sensor(nameu, file, letters, names, what, keywords, comment, into=None):
+    """a measuring point with the letters of its measured variable (JD38's bubble); appended to
+    `into` (a module's SYMBOLS, this one's by default)"""
     base = next(s for s in I.SYMBOLS if s.nameu == "Instrument")
     s = copy.copy(base)
     s.nameu, s.file, s.names = nameu, file, names
@@ -24,7 +25,8 @@ def sensor(nameu, file, letters, names, what, keywords, comment):
     s.desc = {l: what[l] for l in what}
     s.keywords = keywords
     s.comment = comment + "\nZeichnung geteilt mit JD38 (sym_instruments: Instrument)."
-    SYMBOLS.append(s)
+    (SYMBOLS if into is None else into).append(s)
+    return s
 
 
 def kw(word):
@@ -69,29 +71,4 @@ sensor("Flow sensor", "flow", "FE", T("Strömungsfühler", "Flow sensor", "Senso
        kw(T("Strömung, Durchfluss, Volumenstrom, FE", "flow, flow rate, air flow, FE", "caudal, FE", "portata, FE", "débit, FE")),
        "Strömungsfühler (SH-186, Visio: Fluss): Messstelle mit FE.")
 
-# an input/output module: a box with E/A, terminals left and right
-SYMBOLS.append(Sym(
-    "IO module", "io_module", 20, 10,
-    T("E/A-Modul", "I/O module", "Módulo E/S", "Modulo I/O", "Module E/S"),
-    T("Ein-/Ausgabemodul der Gebäudeautomation: hier enden die Wirklinien der Fühler und Stellglieder.",
-      "Input/output module of building automation: the signal lines of sensors and actuators end here.",
-      "Módulo de entrada/salida de la automatización: aquí terminan las líneas de señal de sensores y actuadores.",
-      "Modulo di ingresso/uscita dell'automazione: qui terminano le linee di segnale di sensori e attuatori.",
-      "Module d'entrées/sorties de la GTB : les lignes de signal des sondes et actionneurs y aboutissent."),
-    T("E/A-Modul, Ein-/Ausgabe, DDC, Automationsstation, Regler, GA", "I/O module, input, output, DDC, controller, BMS",
-      "módulo E/S, controlador, DDC", "modulo I/O, regolatore, DDC", "module E/S, automate, DDC"),
-    [(0, 5, "L"), (20, 5, "R"), (5, 0, "D"), (10, 0, "D"), (15, 0, "D"), (5, 10, "U"), (10, 10, "U"), (15, 10, "U")],
-    [rect(0, 0, 20, 10)], text="inside", font=7, categories=CAT, objtype=1,
-    fields=(T("E/A", "I/O", "E/S", "I/O", "E/S"), []),
-    comment="E/A-Modul (SH-186, Visio: Ein-/Ausgabemodul): Kasten 20 x 10 mm mit Text, Anschlüsse rundum.",
-))
-
-SYMBOLS.append(share("sym_instruments", "Signal line", "HVAC signal line", file="signal_line", categories="HVAC;Signal",
-                     names=T("Wirklinie", "Signal line", "Línea de señal", "Linea di segnale", "Ligne de signal")))
-_el = share("sym_instruments", "Electric signal", "HVAC electric signal", file="wiring", categories="HVAC;Signal",
-            names=T("Elektrisches Signal", "Electric signal", "Señal eléctrica", "Segnale elettrico", "Signal électrique"))
-# its line pattern master under a NameU of its own (unique over all stencils), the same tile
-_el.extra_shape = [c.replace('USE("PID pattern electric")', 'USE("HVAC pattern electric")') for c in _el.extra_shape]
-SYMBOLS.append(_el)
-# the line pattern of the electric signal (hidden; the line names it in USE())
-SYMBOLS.append(share("sym_instruments", "PID pattern electric", "HVAC pattern electric", file="pattern_electric"))
+# the I/O module, the signal lines and the note follow the remaining sensors in hs_controls2.py
