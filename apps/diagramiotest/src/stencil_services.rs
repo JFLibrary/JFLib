@@ -2,6 +2,9 @@
 // Grundrisse › Haustechnik, SH-175, SH-184 to SH-187, SH-201 to SH-206), written by
 // stencils/make_services.py; own sources only
 //
+//   stencils/services/names   NameU unique in these stencils and against every other stencil
+//   stencils/services/<folder>/grid   (symbols on paper) every box a multiple of 10 mm, every connection
+//                       point on the 5 mm grid of the box
 //   stencils/services/<folder>/<measure>   both measures build; write -> read is the same; names and
 //                       QuickInfos in five languages, the category services; the engine keeps nothing
 //   stencils/services/drop   every master dropped in French and recalculated: no error values
@@ -43,10 +46,45 @@ const MM: f64 = 1.0 / 25.4;
 const G: &str = "stencils/services";
 
 /// the stencils of JD44 (folder names)
-pub(crate) const FOLDERS: [&str; 11] = [
-    "svc_electrical", "hvac_equipment", "hvac_ducts", "hvac_controls", "hvac_schematic", "piping_pipes1", "piping_pipes2", "piping_valves1",
+pub(crate) const FOLDERS: [&str; 10] = [
+    "hvac_equipment", "hvac_ducts", "hvac_controls", "hvac_schematic", "piping_pipes1", "piping_pipes2", "piping_valves1",
     "piping_valves2", "sanitary", "hvac_diffusers",
 ];
+
+/// the stencils of symbols on paper on the 5 mm grid (JD38's rules)
+const GRID: [&str; 6] = ["hvac_equipment", "hvac_controls", "piping_pipes1", "piping_pipes2", "piping_valves1", "piping_valves2"];
+
+// x rounded to the nearest whole number (no_std)
+fn rnd(x: f64) -> f64 {
+    if x >= 0.0 { (x + 0.5) as i64 as f64 } else { (x - 0.5) as i64 as f64 }
+}
+
+// every symbol's box a multiple of two grid steps, every connection point on the grid of the box
+// (hidden pattern masters and 1-D masters aside)
+fn grid(h: &mut H, doc: &Document, tag: &str, step: f64) {
+    let mut bad = Vec::new();
+    for m in doc.masters() {
+        let nu = MasterTexts::of(doc, m).name_u;
+        let Some(s) = master_shape(doc, m) else { continue };
+        if glue::is_one_d(doc, s) || hidden(doc, m) {
+            continue;
+        }
+        let (w, hh) = (num(doc, s, "Width"), num(doc, s, "Height"));
+        let on = |v: f64, k: f64| ((v / (step * k)) - rnd(v / (step * k))).abs() < 1e-6;
+        if !on(w, 2.0) || !on(hh, 2.0) {
+            bad.push(format!("{nu}: box {:.2} x {:.2}", w / step, hh / step));
+            continue;
+        }
+        let (px, py) = (num(doc, s, "PinX") - w * 0.5, num(doc, s, "PinY") - hh * 0.5);
+        for p in glue::connection_points(doc, s) {
+            let (x, y) = (p.at[0] - px, p.at[1] - py);
+            if !on(x, 1.0) || !on(y, 1.0) {
+                bad.push(format!("{nu}: point {} at {:.3}, {:.3} steps", p.row, x / step, y / step));
+            }
+        }
+    }
+    h.check(tag, bad.is_empty(), format!("off the grid: {bad:?}"));
+}
 
 fn built(folder: &'static str) -> Result<Document, String> {
     stencil::build(&files_of("stencils", folder), Measure::Metric).map(|b| b.doc).map_err(|e| format!("stencils/{folder}/{e}"))
@@ -195,6 +233,11 @@ pub fn run(h: &mut H) {
         return;
     }
     names(h, &docs);
+    for (folder, doc) in &docs {
+        if GRID.contains(folder) {
+            grid(h, doc, &format!("{G}/{folder}/grid"), 5.0 * MM);
+        }
+    }
     drop_all(h, &docs);
     variants(h, &docs);
     inline(h, &docs);
@@ -482,7 +525,6 @@ fn row(tx: &mut Transaction, eng: &mut Engine, st: &Document, page: PageRef, mar
 
 fn probe_doc() -> Option<(Document, Vec<ShapeRef>)> {
     let docs = all_built();
-    let el = find(&docs, "svc_electrical")?;
     let eq = find(&docs, "hvac_equipment")?;
     let du = find(&docs, "hvac_ducts")?;
     let co = find(&docs, "hvac_controls")?;
@@ -496,6 +538,7 @@ fn probe_doc() -> Option<(Document, Vec<ShapeRef>)> {
     let st = crate::stencil_business::built("standard").ok()?;
     let walls = crate::stencil_plans::built("walls").ok()?;
     let install = crate::stencil_plans::built("electrical_install").ok()?;
+    let el = &install;
     let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
     let pa = add_page(&mut doc, true, "Symbole", 594.0, 420.0, 1.0)?;
     let pb = add_page(&mut doc, false, "Haustechnik 1:50", 420.0, 297.0, 50.0)?;
@@ -506,7 +549,7 @@ fn probe_doc() -> Option<(Document, Vec<ShapeRef>)> {
     let mut tx = doc.transaction("probe");
     put(&mut tx, &st, pa, "Text box", (297.0, 412.0), (580.0, 8.0), Some("JD44 Probeblatt: Haustechnik im NetLab-Stil – gelbe Raute = Steuerpunkt, blauer Punkt = Verbindungspunkt; Normformen nach DIN EN/ISO, wo unsicher als Deutung markiert"), &none);
 
-    let x = row(&mut tx, eng, &st, pa, &mut marked, 10.0, 27.0, 375.0, "Elektrik und Telekommunikation (SH-175, nur was SH-E03 fehlt), HLK-Geräte (SH-184)", &[
+    let x = row(&mut tx, eng, &st, pa, &mut marked, 10.0, 27.0, 375.0, "Elektrik und Telekommunikation (SH-175, in SH-E03 aufgenommen), HLK-Geräte (SH-184)", &[
         (el, "Recessed luminaire", &[], "Einbauleuchte"),
         (el, "Light strip", &[], "Lichtband"),
         (el, "Room thermostat", &[], "Raumthermostat"),

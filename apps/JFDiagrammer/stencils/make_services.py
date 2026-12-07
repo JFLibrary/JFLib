@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # make_services.py -- (JD44) writes the masters of the building services stencils (Pläne und
-# Grundrisse › Haustechnik, FEATURES.md 4.8: SH-175, SH-184 to SH-187, SH-201 to SH-206) from the
+# Grundrisse › Haustechnik, FEATURES.md 4.8: SH-184 to SH-187, SH-201 to SH-206) from the
 # tables in svc_common/hs_*.py.  Deterministic; run it after a change there and commit what it
 # writes:
 #
@@ -8,7 +8,9 @@
 #
 # Do not edit the .master files of these folders by hand (their first line says so); stencil.txt is
 # written here as well.  With module names only their masters (and stencil.txt) are written.  The
-# rules every master follows are in stencils/README.md, "Haustechnik (JD44)".
+# rules every master follows are in stencils/README.md, "Haustechnik (JD44)".  SH-175 (Elektrik und
+# Telekommunikation) is not a stencil of its own: its symbols that SH-E03 lacked are in make_install.py
+# (the user's choice, 2026-12-07).
 #
 # Three families:
 #
@@ -82,21 +84,10 @@ def share(module, nameu, new_nameu, file=None, categories=None, defaults=None, *
 
 STENCILS = [
     {
-        "folder": "svc_electrical",
-        "stencil": "Electrical and Telecom",
-        "names": T("Elektrik und Telekommunikation", "Electrical and Telecom", "Electricidad y telecomunicaciones",
-                   "Elettricità e telecomunicazioni", "Électricité et télécommunications"),
-        "modules": ["hs_electrical"],
-        "quick": 4,
-        "comment": "Elektrik und Telekommunikation (SH-175, JD44): Installationsschaltzeichen nach DIN EN 60617-11, die\n"
-                   "es in Elektro-Hausinstallation (SH-E03) nicht gibt; dieselbe Zeichnung wie dort.\n"
-                   "Geschrieben von make_services.py aus svc_common/hs_electrical*.py.",
-    },
-    {
         "folder": "hvac_equipment",
         "stencil": "HVAC Equipment",
         "names": T("HLK-Geräte", "HVAC Equipment", "Equipos de climatización", "Apparecchiature HVAC", "Équipements CVC"),
-        "modules": ["hs_equipment"],
+        "modules": ["hs_equipment", "hs_equipment2"],
         "quick": 4,
         "comment": "HLK-Geräte (SH-184, JD44; Visio: HKL-Elemente): Pumpen, Ventilatoren, Verdichter und Geräte der\n"
                    "Lüftungs- und Klimatechnik als Symbole (ISO 10628-2, DIN EN 12792).\n"
@@ -106,7 +97,7 @@ STENCILS = [
         "folder": "hvac_ducts",
         "stencil": "HVAC Ductwork",
         "names": T("HLK-Kanäle", "HVAC Ductwork", "Conductos de climatización", "Canali HVAC", "Gaines CVC"),
-        "modules": ["hs_ducts"],
+        "modules": ["hs_ducts", "hs_ducts2"],
         "quick": 4,
         "comment": "HLK-Kanäle (SH-185, JD44; Visio: HKL-Rohre): Luftkanäle und Formstücke in echten Maßen (Seite 1:50);\n"
                    "Klappen und Volumenstromregler docken in den Kanal.  Geschrieben von make_services.py aus\n"
@@ -116,7 +107,7 @@ STENCILS = [
         "folder": "hvac_controls",
         "stencil": "HVAC Controls",
         "names": T("HLK-Regelung", "HVAC Controls", "Control de climatización", "Regolazione HVAC", "Régulation CVC"),
-        "modules": ["hs_controls"],
+        "modules": ["hs_controls", "hs_controls2"],
         "quick": 4,
         "comment": "HLK-Regelung (SH-186, JD44; Visio: HKL-Steuerungen): Fühler, Stellglieder und Wirklinien der\n"
                    "Gebäudeautomation als Messstellen nach ISA 5.1 / IEC 62424.  Geschrieben von make_services.py aus\n"
@@ -127,7 +118,7 @@ STENCILS = [
         "stencil": "HVAC Controls Equipment",
         "names": T("HLK-Anlagenschema", "HVAC Controls Equipment", "Esquema de climatización", "Schema impianto HVAC",
                    "Schéma d'installation CVC"),
-        "modules": ["hs_schematic"],
+        "modules": ["hs_schematic", "hs_schematic2"],
         "quick": 4,
         "comment": "HLK-Anlagenschema (SH-187, JD44; Visio: HKL-Steuerungszubehör): Kanäle und Bauteile einer\n"
                    "Lüftungsanlage nach DIN EN 12792, die in den Kanal docken; Wasserseite mit Pumpen und Ventilen.\n"
@@ -138,7 +129,7 @@ STENCILS = [
         "stencil": "Pipes and Valves - Pipes 1",
         "names": T("Rohre und Ventile – Rohre 1", "Pipes and Valves – Pipes 1", "Tuberías y válvulas – Tuberías 1",
                    "Tubi e valvole – Tubi 1", "Tuyaux et robinets – Tuyaux 1"),
-        "modules": ["hs_pipes1"],
+        "modules": ["hs_pipes1", "hs_pipes1b"],
         "quick": 4,
         "comment": "Rohre und Ventile – Rohre 1 (SH-201, JD44): Rohrleitungen nach Medium, Leitungsarten, Kreuzungen,\n"
                    "Abzweige und Rohrhalterungen (ISO 6412, ISO 10628).  Geschrieben von make_services.py aus\n"
@@ -149,7 +140,7 @@ STENCILS = [
         "stencil": "Pipes and Valves - Pipes 2",
         "names": T("Rohre und Ventile – Rohre 2", "Pipes and Valves – Pipes 2", "Tuberías y válvulas – Tuberías 2",
                    "Tubi e valvole – Tubi 2", "Tuyaux et robinets – Tuyaux 2"),
-        "modules": ["hs_pipes2"],
+        "modules": ["hs_pipes2", "hs_pipes2b"],
         "quick": 4,
         "comment": "Rohre und Ventile – Rohre 2 (SH-202, JD44): Rohrverbindungen und Rohrleitungsteile (DIN 2429,\n"
                    "ISO 6412).  Geschrieben von make_services.py aus svc_common/hs_pipes2*.py.",
@@ -159,7 +150,7 @@ STENCILS = [
         "stencil": "Pipes and Valves - Valves 1",
         "names": T("Rohre und Ventile – Ventile 1", "Pipes and Valves – Valves 1", "Tuberías y válvulas – Válvulas 1",
                    "Tubi e valvole – Valvole 1", "Tuyaux et robinets – Robinets 1"),
-        "modules": ["hs_valves1"],
+        "modules": ["hs_valves1", "hs_valves1b"],
         "quick": 4,
         "comment": "Rohre und Ventile – Ventile 1 (SH-203, JD44): Armaturen nach ISO 10628 und DIN 2429.\n"
                    "Geschrieben von make_services.py aus svc_common/hs_valves1*.py.",
@@ -169,7 +160,7 @@ STENCILS = [
         "stencil": "Pipes and Valves - Valves 2",
         "names": T("Rohre und Ventile – Ventile 2", "Pipes and Valves – Valves 2", "Tuberías y válvulas – Válvulas 2",
                    "Tubi e valvole – Valvole 2", "Tuyaux et robinets – Robinets 2"),
-        "modules": ["hs_valves2"],
+        "modules": ["hs_valves2", "hs_valves2b"],
         "quick": 4,
         "comment": "Rohre und Ventile – Ventile 2 (SH-204, JD44): Ventile mit ihren Antrieben (ISO 10628, ISA 5.1).\n"
                    "Geschrieben von make_services.py aus svc_common/hs_valves2*.py.",
@@ -179,7 +170,7 @@ STENCILS = [
         "stencil": "Plumbing",
         "names": T("Sanitär und Heizung", "Plumbing and Heating", "Fontanería y calefacción", "Sanitari e riscaldamento",
                    "Sanitaire et chauffage"),
-        "modules": ["hs_sanitary"],
+        "modules": ["hs_sanitary", "hs_sanitary2"],
         "quick": 4,
         "comment": "Sanitär und Heizung (SH-205, JD44; Visio: Sanitär): Sanitärobjekte und Heizkörper in echten Maßen\n"
                    "(Seite 1:50, DIN 1356), Speicher und Geräte.  Geschrieben von make_services.py aus\n"
@@ -190,7 +181,7 @@ STENCILS = [
         "stencil": "Registers Grills and Diffusers",
         "names": T("Luftdurchlässe und Gitter", "Air Terminals and Grilles", "Difusores y rejillas", "Diffusori e griglie",
                    "Diffuseurs et grilles"),
-        "modules": ["hs_diffusers"],
+        "modules": ["hs_diffusers", "hs_diffusers2"],
         "quick": 4,
         "comment": "Luftdurchlässe und Gitter (SH-206, JD44; Visio: Schieber, Gitter und Diffusoren): Zu- und\n"
                    "Abluftdurchlässe in echten Maßen (Seite 1:50) mit Luftart und Volumenstrom.\n"
