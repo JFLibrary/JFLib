@@ -435,6 +435,18 @@ pub(crate) struct Frame<'a> {
     /// the terrain's look (triplanar, normals) and its layers' scales, if it has one that wants look.wgsl
     pub terrain: Option<([bool; 2], [f64; 4])>,
     pub stage: &'a Buffer,
+    /// the pipelines its lists draw with
+    pub need: Need,
+}
+
+/// which of a variant's pipelines a scene draws with: the main pass's [double-sided][alpha class (opaque, MASK)][mirrored],
+/// the blended instances', the terrain's.  The renderer makes only these (each pipeline of look.wgsl is a large shader: a
+/// browser takes seconds to compile one), and the rest when a scene first needs them
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Need {
+    pub main: [[[bool; 2]; 2]; 2],
+    pub blend: bool,
+    pub terrain: bool,
 }
 
 /// 0 ..= 15 by a place in a 4 x 4 tile (hdr.wgsl bayer)
@@ -458,7 +470,7 @@ pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &
         Some(Variant::Plain)
     };
     let Some(variant) = l.variant else { return Ok(()) };
-    r.look_pipelines(variant, fr.terrain.is_some())?;
+    r.look_pipelines(variant, &fr.need)?;
     // the Look block
     let mut w = [0f32; (LOOK_BYTES / 4) as usize];
     if let Some(s) = &l.soft {
@@ -481,6 +493,9 @@ pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &
     if h > 1e-9 {
         w[20..23].copy_from_slice(&[(d[0] / h) as f32, 0.0, (d[2] / h) as f32]);
     }
+    // (the bounds of look_shade's loop over its textures and of terrain_look's over the layers: look.wgsl Look::terrain)
+    w[26] = 6.0;
+    w[27] = 4.0;
     if let Some((t, scales)) = fr.terrain {
         w[24] = t[0] as u32 as f32;
         w[25] = t[1] as u32 as f32;
@@ -607,10 +622,11 @@ pub(crate) fn lut_changed(l: &mut SceneLook) {
 // ---------------------------------------------------------------- the renderer's part
 
 /// the main pass's pipelines of a variant: [double-sided][alpha class (opaque, MASK)][mirrored]; the blended instances',
-/// the terrain's (made with the first terrain)
+/// the terrain's; each made when a scene first needs it (Need)
+#[derive(Default)]
 pub(crate) struct Pipes {
-    pub main: [[[RenderPipeline; 2]; 2]; 2],
-    pub blend: RenderPipeline,
+    pub main: [[[Option<RenderPipeline>; 2]; 2]; 2],
+    pub blend: Option<RenderPipeline>,
     pub terrain: Option<RenderPipeline>,
 }
 
@@ -703,8 +719,8 @@ impl RendererLook {
     /// the blended instances' pipeline of a variant (Split draws them after the composition, into the HDR image: Hdr's)
     pub(crate) fn blend(&self, v: Variant) -> Option<&RenderPipeline> {
         match v {
-            Variant::Plain => self.plain.as_ref().map(|p| &p.blend),
-            _ => self.hdr.as_ref().map(|p| &p.blend),
+            Variant::Plain => self.plain.as_ref().and_then(|p| p.blend.as_ref()),
+            _ => self.hdr.as_ref().and_then(|p| p.blend.as_ref()),
         }
     }
 }
@@ -780,8 +796,8 @@ pub(crate) fn prepare_details(r: &mut Renderer, resend: bool) -> Result<u64> {
 }
 
 impl Renderer {
-    /// (look) the pipelines a scene of this variant needs (and its terrain's), made with the first such scene
-    pub(crate) fn look_pipelines(&mut self, v: Variant, terrain: bool) -> Result<()> {
+    /// (look) the pipelines a scene of this variant needs (need), those the renderer does not have yet
+    pub(crate) fn look_pipelines(&mut self, v: Variant, need: &Need) -> Result<()> {
         if self.look.modules.is_none() {
             self.look.modules = Some(Box::new(modules(&self.dev)?));
         }
@@ -790,24 +806,34 @@ impl Renderer {
             self.look.post = Some(Box::new(crate::hdr::Post::new(self, m)?));
         }
         // (Split draws its blended instances with Hdr's pipeline)
-        let need = if v == Variant::Split { [Variant::Split, Variant::Hdr] } else { [v, v] };
-        for want in need {
-            let have = self.look.pipes(want).is_some_and(|p| p.terrain.is_some() || !terrain);
-            if have {
-                continue;
+        if v == Variant::Split {
+            self.make_pipes(Variant::Split, &Need { blend: false, ..*need })?;
+            if need.blend {
+                self.make_pipes(Variant::Hdr, &Need { blend: true, ..Need::default() })?;
             }
-            let pipes = self.make_pipes(want, terrain)?;
-            match want {
-                Variant::Plain => self.look.plain = Some(Box::new(pipes)),
-                Variant::Hdr => self.look.hdr = Some(Box::new(pipes)),
-                Variant::Split => self.look.split = Some(Box::new(pipes)),
-            }
+            return Ok(());
         }
-        Ok(())
+        self.make_pipes(v, need)
     }
 
-    fn make_pipes(&mut self, v: Variant, terrain: bool) -> Result<Pipes> {
-        if terrain {
+    /// the pipelines of variant v in need that the renderer does not have yet
+    fn make_pipes(&mut self, v: Variant, need: &Need) -> Result<()> {
+        let mut todo = *need;
+        if let Some(p) = self.look.pipes(v) {
+            for (d, row) in todo.main.iter_mut().enumerate() {
+                for (c, pair) in row.iter_mut().enumerate() {
+                    for (k, want) in pair.iter_mut().enumerate() {
+                        *want = *want && p.main[d][c][k].is_none();
+                    }
+                }
+            }
+            todo.blend = todo.blend && p.blend.is_none();
+            todo.terrain = todo.terrain && p.terrain.is_none();
+        }
+        if !todo.blend && !todo.terrain && todo.main.iter().flatten().flatten().all(|w| !*w) {
+            return Ok(());
+        }
+        if todo.terrain {
             self.terrain_pipelines()?;
         }
         let m = self.look.modules.as_deref().ok_or(GpuError::Invalid("look: no modules"))?;
@@ -836,11 +862,23 @@ impl Renderer {
             };
             look_pipeline(dev, &self.draw_pl, ShaderStage::new(&self.md.vs, "vs"), fragment, targets, double, front_cw)
         };
-        let side = |class: AlphaClass, double: bool| -> Result<[RenderPipeline; 2]> { Ok([pipe(class, false, double)?, pipe(class, true, double)?]) };
-        let main = [[side(AlphaClass::Opaque, false)?, side(AlphaClass::Mask, false)?], [side(AlphaClass::Opaque, true)?, side(AlphaClass::Mask, true)?]];
+        let mut main: [[[Option<RenderPipeline>; 2]; 2]; 2] = Default::default();
+        for (d, row) in main.iter_mut().enumerate() {
+            for (c, pair) in row.iter_mut().enumerate() {
+                for (k, slot) in pair.iter_mut().enumerate() {
+                    if todo.main[d][c][k] {
+                        let class = if c == 0 { AlphaClass::Opaque } else { AlphaClass::Mask };
+                        *slot = Some(pipe(class, k == 1, d == 1)?);
+                    }
+                }
+            }
+        }
         // the blended instances (premultiplied, the depth tested and not written); Split's are never drawn (Hdr's draw them)
         let benc: &[Constant] = if enc { &[Constant { id: 0, value: 1.0 }] } else { &[] };
-        let blend = dev.create_render_pipeline(&RenderPipelineDesc {
+        let blend = if !todo.blend {
+            None
+        } else {
+            Some(dev.create_render_pipeline(&RenderPipelineDesc {
             layout: &self.blend_pl,
             vertex: ShaderStage::new(&self.md.vs_blend, "vs_blend"),
             fragment: Some(ShaderStage { module: &m.fs_blend_look, entry: "fs_blend_look", constants: benc }),
@@ -850,8 +888,9 @@ impl Renderer {
             front_cw: false,
             targets: &[ColorTarget { format: color, blend: Some(Blend::PREMULTIPLIED), write_mask: 0xF }],
             depth: Some(DepthState { format: Format::Depth32Float, write: false, compare: Compare::Greater }),
-        })?;
-        let terrain = match (&self.terrain, terrain) {
+        })?)
+        };
+        let terrain = match (&self.terrain, todo.terrain) {
             (Some(t), true) => {
                 let tl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&t.layout, &self.textures.layout, &self.shadow.layout], push_constants: 4 })?;
                 let (module, entry) = if v == Variant::Split { (&m.fs_terrain_look_split, "fs_terrain_look_split") } else { (&m.fs_terrain_look, "fs_terrain_look") };
@@ -870,7 +909,28 @@ impl Renderer {
             }
             _ => None,
         };
-        Ok(Pipes { main, blend, terrain })
+        let slot = match v {
+            Variant::Plain => &mut self.look.plain,
+            Variant::Hdr => &mut self.look.hdr,
+            Variant::Split => &mut self.look.split,
+        };
+        let p = slot.get_or_insert_with(Default::default);
+        for (d, row) in main.into_iter().enumerate() {
+            for (c, pair) in row.into_iter().enumerate() {
+                for (k, made) in pair.into_iter().enumerate() {
+                    if made.is_some() {
+                        p.main[d][c][k] = made;
+                    }
+                }
+            }
+        }
+        if blend.is_some() {
+            p.blend = blend;
+        }
+        if terrain.is_some() {
+            p.terrain = terrain;
+        }
+        Ok(())
     }
 }
 

@@ -2107,8 +2107,15 @@ impl Scene {
             let first = d.layers[0].map_or(1.0, |l| l.scale as f64);
             ([d.triplanar, d.normals], core::array::from_fn(|k| d.layers[k].map_or(first, |l| l.scale as f64)))
         });
+        // (the look's pipelines its lists draw with: the renderer makes those it lacks)
+        let mut need = crate::look::Need { blend: self.blend_on, terrain: self.terrain.is_some(), ..Default::default() };
+        for run in &self.runs {
+            if run.class != AlphaClass::Blend {
+                need.main[run.double as usize][run.class.index().min(1)][run.mirrored as usize] = true;
+            }
+        }
         let fr = crate::look::Frame { camera: &self.camera, sun: &self.sun, origin: self.origin, time: self.time, viewmodel: self.viewmodel.is_some(),
-                                      tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage };
+                                      tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need };
         crate::look::prepare(&mut self.look, r, &fr, &mut lights)?;
         if let Some(t) = &mut self.terrain {
             t.look = self.look.variant;

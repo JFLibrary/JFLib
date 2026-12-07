@@ -1994,8 +1994,9 @@ impl Renderer {
                         continue;
                     }
                     let pipe = if let Some(p) = s.look.variant.and_then(|v| self.look.pipes(v)) {
-                        // (GAME2 wave 2b) look.wgsl's
-                        &p.main[double as usize][class.index()][mirrored as usize]
+                        // (GAME2 wave 2b) look.wgsl's (Scene::prepare made those of its runs)
+                        let Some(pipe) = &p.main[double as usize][class.index()][mirrored as usize] else { continue };
+                        pipe
                     } else if double {
                         // (a double-sided material made them)
                         let Some(d) = &self.draw_double else { continue };

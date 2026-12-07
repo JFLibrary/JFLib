@@ -7,51 +7,28 @@
 // (triplanar), and with look.terrain.y the layers' normal maps on each projection (the frame of each from its derivatives,
 // as bumped() does for a mesh).  fs_terrain_look_split: the light apart for the ambient occlusion (look_split).
 
-// a layer's colour and shading normal times its weight wl over the projections' weights tw (y: from above, x, z: the sides);
-// ty: the offset of its uv in y
-struct TerrainLayerLight {
-    color: vec3f,
-    normal: vec3f,
+// a layer k's projection p (0 from above, 1 along x, 2 along z) at world: its uv and their derivatives (s: the layer's scale,
+// o its offset in x and z, ty in y)
+struct TerrainUv {
+    uv: vec2f,
+    dx: vec2f,
+    dy: vec2f,
 }
 
-fn tl_layer(l: vec4u, ty: f32, wl: f32, tw: vec3f, world: vec3f, px: vec3f, py: vec3f, ng: vec3f) -> TerrainLayerLight {
-    var out: TerrainLayerLight;
-    out.color = vec3f(0.0);
-    out.normal = vec3f(0.0);
-    if !(wl > 0.0) {
-        return out;
+fn tl_uv(p: u32, s: f32, o: vec2f, ty: f32, world: vec3f, px: vec3f, py: vec3f) -> TerrainUv {
+    var out: TerrainUv;
+    out.uv = world.xz * s + o;
+    out.dx = px.xz * s;
+    out.dy = py.xz * s;
+    if p == 1u {
+        out.uv = vec2f(world.z * s + o.y, ty - world.y * s);
+        out.dx = vec2f(px.z, -px.y) * s;
+        out.dy = vec2f(py.z, -py.y) * s;
+    } else if p == 2u {
+        out.uv = vec2f(world.x * s + o.x, ty - world.y * s);
+        out.dx = vec2f(px.x, -px.y) * s;
+        out.dy = vec2f(py.x, -py.y) * s;
     }
-    let m = materials[l.x];
-    let s = bitcast<f32>(l.y);
-    let ox = bitcast<f32>(l.z);
-    let oz = bitcast<f32>(l.w);
-    let normals = look.terrain.y != 0.0 && m.textures.z != NO_TEXTURE;
-    for (var p = 0u; p < 3u; p++) {
-        let t = select(select(tw.z, tw.x, p == 1u), tw.y, p == 0u);
-        if t > 0.0 {
-            var uv = world.xz * s + vec2f(ox, oz);
-            var dx = px.xz * s;
-            var dy = py.xz * s;
-            if p == 1u {
-                uv = vec2f(world.z * s + oz, ty - world.y * s);
-                dx = vec2f(px.z, -px.y) * s;
-                dy = vec2f(py.z, -py.y) * s;
-            } else if p == 2u {
-                uv = vec2f(world.x * s + ox, ty - world.y * s);
-                dx = vec2f(px.x, -px.y) * s;
-                dy = vec2f(py.x, -py.y) * s;
-            }
-            out.color = out.color + base_color(m, uv, dx, dy).xyz * t;
-            if normals {
-                let tn = (sample_texture(m.textures.z, uv, dx, dy).xyz * 2.0 - 1.0) * vec3f(m.normal_scale, m.normal_scale, 1.0);
-                out.normal = out.normal + bumped(ng, tn, px, py, dx, dy) * t;
-            } else {
-                out.normal = out.normal + ng * t;
-            }
-        }
-    }
-    out.color = out.color * wl;
-    out.normal = out.normal * wl;
     return out;
 }
 
@@ -76,20 +53,38 @@ fn terrain_look(f: TerrainOut, px: vec3f, py: vec3f) -> LookLight {
         t = max(t / (t.x + t.y + t.z) - vec3f(0.02), vec3f(0.0));
         tw = t / (t.x + t.y + t.z);
     }
+    // the layers (look.terrain.w: 4) over their projections (1, or 3 for triplanar) in one loop: one copy of the texture
+    // lookups in the shader.  Each layer's colour and shading normal times its weight over the projections' weights tw
+    var c = vec3f(0.0);
+    var n = vec3f(0.0);
+    let np = select(1u, 3u, look.terrain.x != 0.0);
+    let count = u32(look.terrain.w) * np;
+    for (var i = 0u; i < count; i++) {
+        let k = i / np;
+        let p = i - k * np;
+        let wl = w[k];
+        let t = select(select(tw.z, tw.x, p == 1u), tw.y, p == 0u);
+        if !(wl > 0.0) || !(t > 0.0) {
+            continue;
+        }
+        let l = terrain.layers[k];
+        let m = materials[l.x];
+        let u = tl_uv(p, bitcast<f32>(l.y), vec2f(bitcast<f32>(l.z), bitcast<f32>(l.w)), look.terrain_y[k], f.world, px, py);
+        c = c + base_color(m, u.uv, u.dx, u.dy).xyz * t * wl;
+        if look.terrain.y != 0.0 && m.textures.z != NO_TEXTURE {
+            let tn = (sample_texture(m.textures.z, u.uv, u.dx, u.dy).xyz * 2.0 - 1.0) * vec3f(m.normal_scale, m.normal_scale, 1.0);
+            n = n + bumped(ng, tn, px, py, u.dx, u.dy) * t * wl;
+        } else {
+            n = n + ng * t * wl;
+        }
+    }
+    if !(dot(n, n) > 0.0) {
+        n = ng;
+    }
     let l0 = terrain.layers[0];
     let l1 = terrain.layers[1];
     let l2 = terrain.layers[2];
     let l3 = terrain.layers[3];
-    let ty = look.terrain_y;
-    let a0 = tl_layer(l0, ty.x, w.x, tw, f.world, px, py, ng);
-    let a1 = tl_layer(l1, ty.y, w.y, tw, f.world, px, py, ng);
-    let a2 = tl_layer(l2, ty.z, w.z, tw, f.world, px, py, ng);
-    let a3 = tl_layer(l3, ty.w, w.w, tw, f.world, px, py, ng);
-    let c = a0.color + a1.color + a2.color + a3.color;
-    var n = a0.normal + a1.normal + a2.normal + a3.normal;
-    if !(dot(n, n) > 0.0) {
-        n = ng;
-    }
     let m0 = materials[l0.x];
     let m1 = materials[l1.x];
     let m2 = materials[l2.x];
