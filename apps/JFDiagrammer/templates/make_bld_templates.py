@@ -332,7 +332,7 @@ def main():
                "Planos de situación a escala 1:200: parcela, edificios, accesos, puntos de interés y norte.",
                "Planimetrie in scala 1:200: lotto, edifici, accessi, punti di interesse e nord.",
                "Plans de masse à l'échelle 1:200 : parcelle, bâtiments, accès, points d'intérêt et nord."),
-            86, ["bld_structure", "bld_poi", "bld_resources pin", "bld_access", "bld_warehouse", "annotations"], "bld_poi", ["sample"], page(200, 0.0625),
+            86, ["bld_structure", "bld_poi", "bld_resources", "bld_access", "bld_warehouse", "annotations"], "bld_poi", ["sample"], page(200, 0.0625),
             "Lageplan (VL-63, JD45): A3 quer 1:200 (US: Tabloid, 1/16\" = 1'-0\"), Wände, Interessante Punkte, Ressourcen (Grenze),\n"
             "Zutritt (Schranke), Lager und Anmerkungen; die Außenanlagen folgen in einer späteren Welle."),
         "sample.starter": site_starter().render(),
