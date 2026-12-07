@@ -1,0 +1,19 @@
+// Die Figur der Stilprobe als eigenes Modell: ein Mann um 1912, in der Pose der Stilprobe (er tippt zum Gruß an die
+// Mütze).  modeltool figur.jfs --beauty --tex 1024
+//   --param pose=ruhe: die Ruhelage (A-Pose), in der die Gewichte gerechnet sind
+let mat = import("material.jfs")
+let ht = import("haus_teile.jfs")
+let fig = import("figur_bau.jfs")
+model.name("Figur: ein Mann um 1912")
+mat.all()
+let f = fig.bauen()
+ht.add(f.teile, fn(m) { return m })
+fig.skin(f.skelett)
+model.surface(["figur haut", "figur hemd", "figur weste", "figur hose"])
+if params.get("pose", "gruss") != "ruhe" {
+  model.pose(f.skelett, fig.pose_gruss())
+}
+model.budget(60000)
+model.expect_size(nil, 1.79, nil, 0.02)
+model.camera("close", [0.22, 1.7, 0.62], [0.0, 1.65, 0.0], 30)
+model.camera("haende", [0.75, 1.1, 0.55], [0.45, 0.95, 0.0], 35, 900, 700)

@@ -427,9 +427,40 @@ impl Analysis {
 /// measure a model
 pub fn analyse(model: &Model) -> Analysis {
     let t0 = plat::time_us();
-    let parts: Vec<Report> = model.parts.iter().map(|p| p.mesh.check()).collect();
-    let refs: Vec<&Mesh> = model.parts.iter().map(|p| &p.mesh).collect();
-    let whole = Mesh::merge(&refs).unwrap_or_default().check();
+    let mut parts: Vec<Report> = model.parts.iter().map(|p| p.mesh.check()).collect();
+    let whole = if model.surfaces.is_empty() {
+        let refs: Vec<&Mesh> = model.parts.iter().map(|p| &p.mesh).collect();
+        Mesh::merge(&refs).unwrap_or_default().check()
+    } else {
+        // (GAME2 wave 2c) the parts of one surface welded into one; each of them reported with the whole surface's
+        // closedness (its own open edges are the seams to the others)
+        let mut grouped = alloc::vec![usize::MAX; model.parts.len()];
+        let mut joined: Vec<Mesh> = Vec::new();
+        for (g, names) in model.surfaces.iter().enumerate() {
+            let ids: Vec<usize> = (0..model.parts.len()).filter(|&i| names.contains(&model.parts[i].name) && grouped[i] == usize::MAX).collect();
+            for &i in &ids {
+                grouped[i] = g;
+            }
+            let refs: Vec<&Mesh> = ids.iter().map(|&i| &model.parts[i].mesh).collect();
+            joined.push(Mesh::merge(&refs).unwrap_or_default().weld(0.0));
+        }
+        let reports: Vec<Report> = joined.iter().map(|m| m.check()).collect();
+        for (i, r) in parts.iter_mut().enumerate() {
+            if let Some(g) = reports.get(grouped[i]) {
+                r.open_edges = g.open_edges;
+                r.nonmanifold_edges = g.nonmanifold_edges;
+                r.flipped_edges = g.flipped_edges;
+                r.nonmanifold_points = g.nonmanifold_points;
+                r.inverted_components = g.inverted_components;
+                r.components = g.components;
+                r.euler = g.euler;
+                r.volume = g.volume;
+            }
+        }
+        let mut refs: Vec<&Mesh> = joined.iter().collect();
+        refs.extend((0..model.parts.len()).filter(|&i| grouped[i] == usize::MAX).map(|i| &model.parts[i].mesh));
+        Mesh::merge(&refs).unwrap_or_default().check()
+    };
     let size = whole.size();
     let expects = model
         .expects

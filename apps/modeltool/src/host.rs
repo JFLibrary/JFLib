@@ -40,7 +40,7 @@ use script::{Cx, Fail, Host, Object, Operator, Position, Value, Vm};
 
 /// (GAME2 wave 2c) cages, skeletons, skins, poses, cameras, textured materials
 mod cage;
-pub use cage::{CameraDef, LightDef, PartSkin, PoseDef, SkelObj, SkinMode, SkinReq, parts_named};
+pub use cage::{CameraDef, LightDef, PartSkin, PoseDef, PoseRot, SkelObj, SkinMode, SkinReq, parts_named};
 
 /// the most triangles of all meshes a run makes, intermediate ones included (also those freed since)
 pub const ARENA_TRIANGLES: usize = 4_000_000;
@@ -152,9 +152,10 @@ pub fn api() -> Api {
         .func("model.expect_size(size: vec | list, tolerance: float = 0.001): nil", "dasselbe mit einem vec oder einer Liste [x, y, z] (nil darin: diese Achse nicht prüfen)")
         .func("model.uv_scale(meters: float): nil", "Meter je UV-Einheit der Box-Projektion (ohne Aufruf 1)")
         .func("model.skin(skeleton: skeleton, parts: list<str>, options: map = {}): nil", "Gewichte der Teile (Namen) für das Skelett, nach dem Lauf gerechnet: die Teile zusammen als eine Fläche (Wärme der Knochen); options: {heat, influences, rules: [{min, max} oder {center, radius}, only: [Knochen], bone: Knochen]}, oder {from: [Teile]} (vom nächsten Punkt dieser Teile übernommen) oder {bone: Name} (starr)")
-        .func("model.pose(skeleton: skeleton, rotations: map, root?: vec | list): nil", "eine Pose für die Bilder: {knochen: [x, y, z]} Grad um die Achsen der Figur (erst x, dann y, dann z), root verschiebt die Wurzel")
+        .func("model.pose(skeleton: skeleton, rotations: map, root?: vec | list): nil", "eine Pose für die Bilder: {knochen: [x, y, z]} Grad um die Achsen der Figur relativ zum Elternknochen (erst x, dann y, dann z), oder {knochen: {aim: Richtung, twist: Grad}}: der Knochen zeigt in diese Richtung der Figur; root verschiebt die Wurzel")
         .func("model.camera(name: str, eye: vec | list, target: vec | list, fov: float = 40, width: int = 1600, height: int = 1000): nil", "eine Kamera der Schaubilder (--beauty): von eye auf target, fov Grad senkrecht")
         .func("model.sun(direction: vec | list, strength: float = 1, sky: float = 1): nil", "die Sonne der Schaubilder (zur Sonne hin), ihre Stärke und die des Himmelslichts")
+        .func("model.surface(parts: list<str>): nil", "diese Teile sind zusammen eine geschlossene Fläche (ein Körper, nach Kleidung geteilt): die Prüfungen nehmen sie verschweißt als ein Teil")
         .namespace("cage", "Käfige für Unterteilungsflächen (Catmull-Clark): Vierecke, Ringe, Kanten mit Schärfe; c.mesh(2) macht daraus ein glattes Mesh")
         .func("cage.box(w: float, h: float, d: float, nx: int = 1, ny: int = 1, nz: int = 1): cage", "Quader aus nx x ny x nz Vierecken je Seite, steht auf y = 0, mittig")
         .func("cage.sheet(w: float, d: float, nx: int = 1, nz: int = 1): cage", "eine offene Platte auf y = 0 (Normale +Y) aus nx x nz Vierecken")
@@ -192,6 +193,8 @@ pub fn api() -> Api {
                 .method("crease_border(tag: str, sharpness: float): cage", "die Kanten am Rand der Flächen mit diesem Namen scharf (Saum, Kante eines Kleidungsstücks)")
                 .method("extrude(faces: list<int>, steps: list<map>, tag?: str, cap?: str | map): cage", "die Flächen herausziehen: je Schritt {offset: vec (von der Mitte des Rands), scale: Zahl oder [sx, sy, sz] (Weltachsen), twist: Grad} ein Ring; die Flächen wandern ans Ende, oder cap {grid: a} macht dort ein neues Gitter (Finger aus einer Hand)")
                 .method("solidify(thickness: float, rim: float = 0): cage", "eine Platte mit Stärke: die Flächen nach innen versetzt, ein Rand an jeder offenen Kante (rim: dessen Schärfe)")
+                .method("keep(faces: list<int>): cage", "nur diese Flächen (ein Stück der Oberfläche: Haar von einem Kopf, ein Kleidungsstück von einem Körper)")
+                .method("offset(distance: float): cage", "jeder Punkt um distance entlang seiner Normale verschoben (eine Schicht über einer Fläche)")
                 .method("soft_move(center: vec | list, radius: float, offset: vec | list): cage", "Punkte nahe center weich verschoben (Nase, Wangen, Falten)")
                 .method("soft_scale(center: vec | list, radius: float, scale: float | vec | list): cage", "Punkte nahe center weich um center skaliert")
                 .method("point(i: int): vec", "der Punkt i")
@@ -307,6 +310,8 @@ pub struct Model {
     pub poses: Vec<PoseDef>,
     pub cameras: Vec<CameraDef>,
     pub light: Option<LightDef>,
+    /// (GAME2 wave 2c) parts that are one closed surface together (a body split by garments): checked welded
+    pub surfaces: Vec<Vec<String>>,
 }
 
 /// (--bench, bench.rs) what the host did in a run: its functions and the methods of a mesh or a vec by name with
@@ -1545,7 +1550,7 @@ impl ModelHost<'_> {
                 self.model.expects.push(Expect { size, tolerance: tol, at: cx.position() });
                 Ok(Value::Nil)
             }
-            "skin" | "pose" | "camera" | "sun" => self.model_extra(cx, name, f, args),
+            "skin" | "pose" | "camera" | "sun" | "surface" => self.model_extra(cx, name, f, args),
             "uv_scale" => {
                 let s = num(cx, name, args, 0, "meters")?;
                 if !(s > 0.0) {

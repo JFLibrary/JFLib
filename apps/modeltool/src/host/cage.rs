@@ -63,12 +63,21 @@ pub struct PartSkin {
     pub weights: skin::Weights,
 }
 
-/// what model.pose asked for: per bone a rotation in degrees about the figure's x, y, z (x first), and a move of
-/// the root
+/// a bone's part of a pose
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PoseRot {
+    /// degrees about the figure's x, y, z (x first), relative to the parent
+    Euler([f64; 3]),
+    /// the bone points along this direction of the figure's frame (whatever its parents did), turned about it by the
+    /// degrees
+    Aim(Vec3, f64),
+}
+
+/// what model.pose asked for: per bone its rotation, and a move of the root
 #[derive(Clone, Debug, PartialEq)]
 pub struct PoseDef {
     pub skel: usize,
-    pub rot: Vec<(usize, [f64; 3])>,
+    pub rot: Vec<(usize, PoseRot)>,
     pub root: Vec3,
 }
 
@@ -339,6 +348,14 @@ impl ModelHost<'_> {
                 };
                 let cap = cap_of(cx, name, arg(rest, 3), "cap")?;
                 self.cages[id].extrude(&faces, &steps, tag, cap)
+            }
+            "keep" => {
+                let faces = face_list(cx, name, arg(rest, 0))?;
+                self.cages[id].subset(&faces)
+            }
+            "offset" => {
+                let d = num(cx, name, rest, 0, "distance")?;
+                Ok(self.cages[id].offset(d))
             }
             "solidify" => {
                 let t = num(cx, name, rest, 0, "thickness")?;
@@ -629,11 +646,20 @@ impl ModelHost<'_> {
                 let mut rot = Vec::new();
                 for (k, v) in cx.map_entries(m) {
                     let b = self.bone_of(cx, name, sid, k)?;
+                    if matches!(v, Value::Map(_)) {
+                        let aim = cx.map_get_str(v, "aim").unwrap_or(Value::Nil);
+                        let Some(a) = point_of(cx, aim).filter(|a| a.length() > 0.0) else {
+                            return Err(throw(cx, name, "{aim: [x, y, z], twist: Grad}: aim muss eine Richtung sein"));
+                        };
+                        let tw = super::number_of(cx.map_get_str(v, "twist").unwrap_or(Value::Nil)).unwrap_or(0.0);
+                        rot.push((b, PoseRot::Aim(a, tw)));
+                        continue;
+                    }
                     let Some(r) = point_of(cx, v) else {
                         let s = shown(cx, v);
-                        return Err(throw(cx, name, &format!("die Drehung eines Knochens muss [x, y, z] in Grad sein, nicht {}", s)));
+                        return Err(throw(cx, name, &format!("die Drehung eines Knochens muss [x, y, z] in Grad oder {{aim, twist}} sein, nicht {}", s)));
                     };
-                    rot.push((b, [r.x, r.y, r.z]));
+                    rot.push((b, PoseRot::Euler([r.x, r.y, r.z])));
                 }
                 rot.sort_by(|a, b| a.0.cmp(&b.0));
                 let root = match arg(args, 2) {
@@ -660,6 +686,14 @@ impl ModelHost<'_> {
                 }
                 self.model.cameras.retain(|c| c.name != n);
                 self.model.cameras.push(CameraDef { name: n, eye, target, fov, width: w, height: h });
+                Ok(Value::Nil)
+            }
+            "surface" => {
+                let parts = self.names_of(cx, name, arg(args, 0), "parts")?;
+                if parts.len() < 2 {
+                    return Err(throw(cx, name, "eine Fläche aus mindestens zwei Teilen"));
+                }
+                self.model.surfaces.push(parts);
                 Ok(Value::Nil)
             }
             "sun" => {

@@ -1124,6 +1124,44 @@ impl Cage {
         Ok(out)
     }
 
+    /// Only the faces `faces` (in their order), the points they use numbered again in order, the creases between them
+    /// kept: a piece of a surface to build on (hair from a head, a garment from a body).  Err for a face out of range or
+    /// none.
+    pub fn subset(&self, faces: &[u32]) -> Result<Cage, Error> {
+        if faces.is_empty() {
+            return Err(Error::Param("subset braucht mindestens eine Fläche".into()));
+        }
+        let mut out = Cage { points: self.points.clone(), starts: vec![0], creases: self.creases.clone(), ..Cage::default() };
+        for &f in faces {
+            if f as usize >= self.face_count() {
+                return Err(Error::Param(format!("die Fläche {} gibt es nicht (es sind {})", f, self.face_count())));
+            }
+            let (s, e) = (self.starts[f as usize] as usize, self.starts[f as usize + 1] as usize);
+            out.corners.extend_from_slice(&self.corners[s..e]);
+            out.uvs.extend_from_slice(&self.uvs[s..e]);
+            out.tags.push(self.tags[f as usize]);
+            out.starts.push(out.corners.len() as u32);
+        }
+        out.drop_stray_creases();
+        let out = out.without_unused_points();
+        out.validate()?;
+        Ok(out)
+    }
+
+    /// Every point moved by `distance` along its normal (the sum of its faces' Newell normals): a layer over a surface
+    /// (cloth over a body, hair over a head); negative moves inward
+    pub fn offset(&self, distance: f64) -> Cage {
+        let mut nsum = vec![Vec3::ZERO; self.points.len()];
+        for f in 0..self.face_count() {
+            let n = self.face_normal_sum(f);
+            for &p in self.face(f) {
+                nsum[p as usize] += n;
+            }
+        }
+        let points = self.points.iter().zip(&nsum).map(|(&p, n)| (p + n.try_normalize().unwrap_or(Vec3::ZERO) * distance).unsigned_zeros()).collect();
+        Cage { points, ..self.clone() }
+    }
+
     /// the cage without the points no face uses (numbered again in order; creases follow)
     fn without_unused_points(&self) -> Cage {
         let np = self.points.len();

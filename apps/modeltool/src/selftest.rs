@@ -997,9 +997,9 @@ fn script(c: &mut Ctx) {
         }
     }
     let forms: usize = sigs.iter().map(|x| x.1.len()).sum();
-    // (S3: 65 with 82 forms; GAME2 wave 2c: 47 more with 51 forms, the cage, the skeleton, model.skin/pose/camera/sun,
+    // (S3: 65 with 82 forms; GAME2 wave 2c: 49 more with 53 forms, the cage, the skeleton, model.skin/pose/camera/sun,
     // geom.along, profile.ellipse, four methods of a mesh)
-    c.check(sigs.len() == 112 && forms == 133, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    c.check(sigs.len() == 114 && forms == 135, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");

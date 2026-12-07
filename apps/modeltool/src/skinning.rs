@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use geom::skin::{self, Weights};
 use geom::{Affine, Mesh, Vec3};
 
-use crate::host::{Model, PartSkin, SkelObj, SkinMode, parts_named};
+use crate::host::{Model, PartSkin, PoseRot, SkelObj, SkinMode, parts_named};
 
 /// the parts' weights for every model.skin, in order; Err(where, why)
 pub fn apply(model: &mut Model) -> Result<(), (script::Position, String)> {
@@ -93,18 +93,35 @@ pub fn euler(d: [f64; 3]) -> anim::Quat {
     qz.mul(qy.mul(qx))
 }
 
-/// the pose of the model's skeleton `k` as lib/anim's (the rest pose when the model has none for it)
+/// the pose of the model's skeleton `k` as lib/anim's (the rest pose when the model has none for it): Euler angles
+/// relative to the parent; an aim turns the bone (head to tail at rest) by the shortest arc into the direction, then
+/// about it by the twist, in the figure's frame, so the local rotation is the parent's posed rotation undone
 pub fn pose_of(model: &Model, k: usize, sk: &anim::Skeleton) -> anim::Pose {
     let mut pose = sk.rest_pose();
-    if let Some(p) = model.poses.iter().find(|p| p.skel == k) {
-        for &(b, rot) in &p.rot {
-            if b < pose.local.len() {
-                pose.local[b].rot = euler(rot);
+    let Some(p) = model.poses.iter().find(|p| p.skel == k) else { return pose };
+    let bones = &model.skeletons[k].local.bones;
+    // the posed world rotation of every bone, parents first
+    let mut world: Vec<anim::Quat> = Vec::with_capacity(bones.len());
+    for (b, bone) in bones.iter().enumerate() {
+        let parent = bone.parent.map_or(anim::Quat::IDENTITY, |q| world[q]);
+        let entry = p.rot.iter().find(|r| r.0 == b).map(|r| r.1);
+        let local = match entry {
+            Some(PoseRot::Euler(e)) => euler(e),
+            Some(PoseRot::Aim(dir, twist)) => {
+                let rest = pv(bone.tail - bone.head).normalize_or_zero();
+                let to = pv(dir).normalize_or_zero();
+                let arc = anim::Quat::from_rotation_arc(rest, to);
+                let tw = anim::Quat::from_axis_angle(to, twist * (core::f64::consts::PI / 180.0));
+                let want = tw.mul(arc);
+                parent.conjugate().mul(want)
             }
-        }
-        if !pose.local.is_empty() {
-            pose.local[0].pos = pose.local[0].pos + pv(p.root);
-        }
+            None => anim::Quat::IDENTITY,
+        };
+        pose.local[b].rot = local;
+        world.push(parent.mul(local));
+    }
+    if !pose.local.is_empty() {
+        pose.local[0].pos = pose.local[0].pos + pv(p.root);
     }
     pose
 }

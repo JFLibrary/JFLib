@@ -723,11 +723,12 @@ fn leather(s: &TexSpec, u: f64, v: f64) -> Px {
 fn skin(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let base = s.color.unwrap_or([0.86, 0.64, 0.5]);
+    // very soft: a seam of the UV must not show
     let blot = fbm(u, v, 4, 4, 3, seed);
     let red = smoothstep(0.55, 0.85, fbm(u, v, 3, 3, 3, seed ^ 1));
     let pore = vnoise(u * 192.0, v * 192.0, 192, 192, seed ^ 2);
-    let mut c = scale(base, 0.95 + 0.08 * (blot - 0.5));
-    c = mix(c, tint(base, 0.95, 1.25, 0.04), red * 0.35);
+    let mut c = scale(base, 0.985 + 0.03 * (blot - 0.5));
+    c = mix(c, tint(base, 0.97, 1.15, 0.02), red * 0.15);
     Px { c, h: 0.5 + 0.1 * (pore - 0.5) + 0.1 * (blot - 0.5), r: 0.55 + 0.1 * pore, m: 0.0, a: 1.0 }
 }
 
