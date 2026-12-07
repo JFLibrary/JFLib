@@ -16,7 +16,7 @@ expect tab:"HLK-Anlagenschema" selected
 expect button:"Zuluftkanal" exists
 drag button:"Zuluftkanal" 560,300
 wait 600
-expect listitem:"Zuluftkanal" exists
+expect button:"Länge: 80 mm  Winkel: 0°" exists
 shot build/JFDiagrammer-services-drop.png
 # the forms of VL-62
 click tab:"Datei"
