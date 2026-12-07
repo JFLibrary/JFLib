@@ -3,7 +3,7 @@
 # die Art (normal durchgezogen, optional gestrichelt, Untertyp dick) im Kontextmenü.  Begründete Ausnahme
 # von „keine Linienstärken im Master“: die Norm unterscheidet die dicke Untertyp-Linie (2.25 pt) von der
 # normalen (0.75 pt).
-master: Relationship
+master: EXPRESS-G relationship
 name.de: Normale Beziehung
 name.en: Relationship
 name.es: Relación

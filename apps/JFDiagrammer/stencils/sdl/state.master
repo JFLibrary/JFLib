@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Zustand (SH-020, Z.100): ein Kasten, dessen Seiten flache Bögen nach außen sind (Tiefe User.A).
-master: State
+master: SDL state
 name.de: Zustand
 name.en: State
 name.es: Estado

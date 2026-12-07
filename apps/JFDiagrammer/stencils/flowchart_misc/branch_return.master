@@ -1,77 +1,77 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
-# Zweig mit Rückkehr (SH-022, eigene Darstellung; Visio: Zweig: Rückkehr): zwei Blockpfeile übereinander, oben nach
-# rechts, unten zurück nach links (Spitze doppelt so hoch wie der Schaft); Text darunter.
+# Kopie von stencils/tqm/branch_return.master (gleicher NameU): Visio: Zweig: Rückkehr.
+# Zweig mit Rückkehr (SH-043, in Visio „Zweig: Rückkehr“): ein 1D-Shape mit aufrechtem Kasten; die Linie geht
+# vom Anfang hinauf, waagrecht weiter und hinunter zum Ende (Klammerform), Pfeilspitze des Designs am Ende.  Den
+# Abstand über dem höheren Ende setzt der Steuerpunkt (mindestens 2 mm).  Eigene Darstellung.
 master: Branch with return
 name.de: Zweig mit Rückkehr
 name.en: Branch with return
 name.es: Rama con retorno
 name.it: Ramo con ritorno
 name.fr: Branche avec retour
-prompt.de: Ein Sprung an eine andere Stelle, von der der Ablauf zurückkehrt.
-prompt.en: A jump to another place from which the flow returns.
-prompt.es: Un salto a otro lugar desde el que el flujo vuelve.
-prompt.it: Un salto a un altro punto da cui il flusso ritorna.
-prompt.fr: Un saut vers un autre endroit d'où le flux revient.
-keywords.de: Zweig, Sprung, Pfeil, Rückkehr, Aufruf
-keywords.en: branch, jump, arrow, return, call
-keywords.es: rama, salto, flecha, retorno, llamada
-keywords.it: ramo, salto, freccia, ritorno, chiamata
-keywords.fr: branche, saut, flèche, retour, appel
-line_style: Connector
+prompt.de: Ein Nebenweg, der seitlich abzweigt und weiter hinten zurückkehrt; die Enden ziehen, der gelbe Punkt bestimmt den Abstand.
+prompt.en: A side path that branches off and returns further on; drag the ends, the yellow handle sets the distance.
+prompt.es: Un camino lateral que se separa y vuelve más adelante; arrastre los extremos, el punto amarillo fija la distancia.
+prompt.it: Un percorso laterale che si dirama e rientra più avanti; trascina le estremità, il punto giallo regola la distanza.
+prompt.fr: Un chemin latéral qui bifurque et revient plus loin ; faites glisser les extrémités, la poignée jaune règle l'écart.
+keywords.de: Zweig, Rückkehr, Umgehung, Nebenweg, Schleife, Pfeil
+keywords.en: branch, return, bypass, side path, loop, arrow
+keywords.es: rama, retorno, desvío, camino lateral, flecha
+keywords.it: ramo, ritorno, deviazione, percorso laterale, freccia
+keywords.fr: branche, retour, contournement, dérivation, flèche
+style: Connector
 
 [Shape]
-Width = 36 mm
-Width.us = 1.5 in
-Height = 24 mm
-Height.us = 1 in
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 12 mm
+BeginY.us = 0.5 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 12 mm
+EndY.us = 0.5 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = THEMEVAL("ConnectorEnd",13)
+ObjType = 4
+GlueType = 2
 TxtWidth = 30 mm
-TxtWidth.us = 1.25 in
+TxtWidth.us = 1.2 in
 TxtHeight = 8 mm
 TxtHeight.us = 0.32 in
 TxtPinX = Width*0.5
-TxtPinY = 0 mm
-TxtPinY.us = 0 in
+TxtPinY = User.Y
 TxtLocPinX = TxtWidth*0.5
-TxtLocPinY = TxtHeight
-VerticalAlign = 0
-QuickStyleType = 3
-QuickStyleFontMatrix = 100
-QuickStyleFillMatrix = 100
-QuickStyleLineMatrix = 100
-ObjType = 1
-SelectMode = 0
-BeginArrow = 0
-EndArrow = 0
+TxtLocPinY = TxtHeight*0.5
 
 [User]
-msvShapeCategories: Value = "Flowchart"
-
-[Connection]
-Row  X = Width*0.5; Y = Height*0.18; DirX = 0; DirY = 1
-Row  X = Width; Y = Height*0.72; DirX = -1; DirY = 0
-Row  X = Width*0.5; Y = Height*0.82; DirX = 0; DirY = -1
-Row  X = 0; Y = Height*0.28; DirX = 1; DirY = 0
-Row  X = 0; Y = Height*0.72; DirX = 1; DirY = 0
-Row  X = Width; Y = Height*0.28; DirX = -1; DirY = 0
-
-[Part Body]
+# die Höhe des Nebenwegs
+Y: Value = MAX(Controls.Rise.Y,MAX(0,Height)+2 mm)
+   Value.us = MAX(Controls.Rise.Y,MAX(0,Height)+0.08 in)
 
 [Geometry]
-MoveTo  X = 0; Y = Height*0.62
-LineTo  X = Width*0.65; Y = Height*0.62
-LineTo  X = Width*0.65; Y = Height*0.52
-LineTo  X = Width; Y = Height*0.72
-LineTo  X = Width*0.65; Y = Height*0.92
-LineTo  X = Width*0.65; Y = Height*0.82
-LineTo  X = 0; Y = Height*0.82
-LineTo  X = 0; Y = Height*0.62
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = User.Y
+LineTo  X = Width; Y = User.Y
+LineTo  X = Width; Y = Height
 
-[Geometry]
-MoveTo  X = Width; Y = Height*0.18
-LineTo  X = Width*0.35; Y = Height*0.18
-LineTo  X = Width*0.35; Y = Height*0.08
-LineTo  X = 0; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0.48
-LineTo  X = Width*0.35; Y = Height*0.38
-LineTo  X = Width; Y = Height*0.38
-LineTo  X = Width; Y = Height*0.18
+[Controls]
+Rise: X = Width*0.5; Y = 8 mm
+      Y.us = 0.32 in
+      XDyn = Controls.Rise; YDyn = Controls.Rise.Y
+      XCon = 1; YCon = 2; CanGlue = FALSE
+      Tip.de = "Abstand ändern"
+      Tip.en = "Change the distance"
+      Tip.es = "Cambiar la distancia"
+      Tip.it = "Cambia la distanza"
+      Tip.fr = "Modifier l'écart"

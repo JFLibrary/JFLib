@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Block (SH-020, Z.100 „block reference“): ein Kasten mit dem Namen.
-master: Block
+master: SDL block
 name.de: Block
 name.en: Block
 name.es: Bloque

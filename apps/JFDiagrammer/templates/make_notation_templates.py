@@ -174,20 +174,20 @@ def sdl_starter():
     f = "sdl"
     st.at("frame", f, "Diagram frame", (105, 150), length("Width", 190, 7.5) + "; " + length("Height", 270, 10.5),
           *texts("Text", L5("PROCESS Zähler", "PROCESS Counter", "PROCESS Contador", "PROCESS Contatore", "PROCESS Compteur")))
-    st.at("dcl", f, "Text", (160, 258), length("Width", 50, 2) + "; " + length("Height", 16, 0.65),
+    st.at("dcl", f, "SDL text", (160, 258), length("Width", 50, 2) + "; " + length("Height", 16, 0.65),
           *texts("Text", L5("DCL n Integer := 0;", "DCL n Integer := 0;", "DCL n Integer := 0;", "DCL n Integer := 0;", "DCL n Integer := 0;")))
     x1, x2 = 60, 140
-    st.at("start", f, "Start", (100, 255))
-    st.at("ready", f, "State", (100, 230), *texts("Text", L5("Bereit", "Ready", "Listo", "Pronto", "Prêt")))
-    st.at("count", f, "Input", (x1, 200), *texts("Text", L5("Zählen", "Count", "Contar", "Conta", "Compter")))
-    st.at("reset", f, "Input", (x2, 200), *texts("Text", L5("Rücksetzen", "Reset", "Reiniciar", "Azzera", "Réinitialiser")))
-    st.at("inc", f, "Task", (x1, 175), *texts("Text", L5("n := n + 1", "n := n + 1", "n := n + 1", "n := n + 1", "n := n + 1")))
-    st.at("full", f, "Decision", (x1, 148), *texts("Text", L5("n > 9", "n > 9", "n > 9", "n > 9", "n > 9")))
-    st.at("out", f, "Output", (x1, 118), *texts("Text", L5("Voll", "Full", "Lleno", "Pieno", "Plein")))
-    st.at("next1", f, "State", (x1, 90), *texts("Text", L5("Bereit", "Ready", "Listo", "Pronto", "Prêt")))
-    st.at("next2", f, "State", (x1 + 40, 118), *texts("Text", L5("Bereit", "Ready", "Listo", "Pronto", "Prêt")))
+    st.at("start", f, "SDL start", (100, 255))
+    st.at("ready", f, "SDL state", (100, 230), *texts("Text", L5("Bereit", "Ready", "Listo", "Pronto", "Prêt")))
+    st.at("count", f, "SDL input", (x1, 200), *texts("Text", L5("Zählen", "Count", "Contar", "Conta", "Compter")))
+    st.at("reset", f, "SDL input", (x2, 200), *texts("Text", L5("Rücksetzen", "Reset", "Reiniciar", "Azzera", "Réinitialiser")))
+    st.at("inc", f, "SDL task", (x1, 175), *texts("Text", L5("n := n + 1", "n := n + 1", "n := n + 1", "n := n + 1", "n := n + 1")))
+    st.at("full", f, "SDL decision", (x1, 148), *texts("Text", L5("n > 9", "n > 9", "n > 9", "n > 9", "n > 9")))
+    st.at("out", f, "SDL output", (x1, 118), *texts("Text", L5("Voll", "Full", "Lleno", "Pieno", "Plein")))
+    st.at("next1", f, "SDL state", (x1, 90), *texts("Text", L5("Bereit", "Ready", "Listo", "Pronto", "Prêt")))
+    st.at("next2", f, "SDL state", (x1 + 40, 118), *texts("Text", L5("Bereit", "Ready", "Listo", "Pronto", "Prêt")))
     st.at("clear", f, "Procedure call", (x2, 175), *texts("Text", L5("Löschen", "Clear", "Borrar", "Cancella", "Effacer")))
-    st.at("next3", f, "State", (x2, 148), *texts("Text", L5("Bereit", "Ready", "Listo", "Pronto", "Prêt")))
+    st.at("next3", f, "SDL state", (x2, 148), *texts("Text", L5("Bereit", "Ready", "Listo", "Pronto", "Prêt")))
     F = "Flow line"
     for k, (a, b) in enumerate([("start", "ready"), ("ready", "count"), ("ready", "reset"), ("count", "inc"), ("inc", "full"),
                                 ("out", "next1"), ("reset", "clear"), ("clear", "next3")]):

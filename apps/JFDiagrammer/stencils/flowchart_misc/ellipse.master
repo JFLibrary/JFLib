@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Ellipse (SH-022, generisch).
-master: Ellipse
+master: Flowchart ellipse
 name.de: Ellipse
 name.en: Ellipse
 name.es: Elipse

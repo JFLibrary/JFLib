@@ -2,7 +2,7 @@
 # Kommentar (SH-020, Z.100): eine offene eckige Klammer links am Text, von ihrer Mitte eine gestrichelte Linie
 # zum Steuerpunkt Tip (auf das kommentierte Symbol ziehen); Linien aus der Verbinder-Liste.  Die Linie ist das
 # Teil Link mit eigenem Linienmuster.
-master: Comment
+master: SDL comment
 name.de: Kommentar
 name.en: Comment
 name.es: Comentario

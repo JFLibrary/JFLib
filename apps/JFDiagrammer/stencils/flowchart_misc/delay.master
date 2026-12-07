@@ -1,45 +1,55 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
-# Verzögerung (SH-022): die D-Form (links eckig, rechts ein Halbkreis über die ganze Höhe).
+# Kopie von stencils/tqm/delay.master (gleicher NameU): Visio: Verzögerung; die ASME-Form der TQM-Schablone.
+# Verzögerung (SH-043): das D der ASME-Arbeitsablaufsymbole, Text darunter.
 master: Delay
 name.de: Verzögerung
 name.en: Delay
-name.es: Retraso
-name.it: Ritardo
-name.fr: Délai
-prompt.de: Eine Wartezeit im Ablauf.
-prompt.en: A waiting time in the flow.
-prompt.es: Un tiempo de espera en el flujo.
-prompt.it: Un tempo di attesa nel flusso.
-prompt.fr: Un temps d'attente dans le flux.
-keywords.de: Verzögerung, Warten, Wartezeit, D-Form, Pause
-keywords.en: delay, wait, waiting time, D shape, pause
-keywords.es: retraso, espera, forma D, pausa
-keywords.it: ritardo, attesa, forma D, pausa
-keywords.fr: délai, attente, forme D, pause
+name.es: Demora
+name.it: Attesa
+name.fr: Attente
+prompt.de: Eine Wartezeit, bevor es weitergeht (ASME-Symbol).
+prompt.en: A wait before the work goes on (ASME symbol).
+prompt.es: Una espera antes de continuar (símbolo ASME).
+prompt.it: Un'attesa prima di proseguire (simbolo ASME).
+prompt.fr: Une attente avant de continuer (symbole ASME).
+keywords.de: Verzögerung, Wartezeit, Liegezeit, D, ASME, TQM
+keywords.en: delay, waiting, wait time, D, ASME, TQM
+keywords.es: demora, espera, D, ASME
+keywords.it: attesa, ritardo, D, ASME
+keywords.fr: attente, retard, D, ASME
 text.de: Verzögerung
 text.en: Delay
-text.es: Retraso
-text.it: Ritardo
-text.fr: Délai
+text.es: Demora
+text.it: Attesa
+text.fr: Attente
+line_style: Connector
 
 [Shape]
-Width = 36 mm
-Width.us = 1.5 in
-Height = 24 mm
-Height.us = 1 in
-TxtWidth = Width*0.81
-TxtHeight = Height
-TxtPinX = Width*0.445
-TxtPinY = Height*0.5
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
 TxtLocPinX = TxtWidth*0.5
-TxtLocPinY = TxtHeight*0.5
-ShapeSplit = 1
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
 ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
 
 [User]
-msvShapeCategories: Value = "Flowchart"
-# der Halbmesser des Bogens rechts
-R: Value = MIN(Height*0.5,Width*0.5)
+msvShapeCategories: Value = "TQM"
 
 [Connection]
 Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
@@ -47,9 +57,11 @@ Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
 Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
 Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
 
+[Part Body]
+
 [Geometry]
 MoveTo  X = 0; Y = 0
-LineTo  X = Width-User.R; Y = 0
-EllipticalArcTo  X = Width-User.R; Y = Height; A = Width; B = Height*0.5; C = 0 deg; D = User.R*2/Height
+LineTo  X = Width*0.5; Y = 0
+ArcTo  X = Width*0.5; Y = Height; A = Width*0.5
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0

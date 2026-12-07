@@ -407,13 +407,17 @@ pub fn run(h: &mut H) {
 }
 
 // NameU: unique in the twelve stencils (a master in two of them is the same drawing: the user icon) and
-// not the NameU of a master of any other stencil
+// not the NameU of a master of any other stencil -- (JD43) unless that one is a copy of ours (bp_common.Copy:
+// the same NameU, names and QuickInfos; the miscellaneous flowchart shapes copy the DFD symbols)
 fn names(h: &mut H, docs: &[(&str, Document)]) {
     use alloc::collections::BTreeMap;
     let mut ours: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    let mut texts: BTreeMap<String, ([String; 5], [String; 5])> = BTreeMap::new();
     for (folder, src) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)) {
         for m in src.masters() {
-            ours.entry(diagram_core::instance::MasterTexts::of(src, m).name_u).or_default().push(folder);
+            let t = diagram_core::instance::MasterTexts::of(src, m);
+            texts.insert(t.name_u.clone(), (t.names.clone(), t.prompts.clone()));
+            ours.entry(t.name_u).or_default().push(folder);
         }
     }
     let twice: Vec<String> = ours.iter().filter(|(n, f)| f.len() > 1 && n.as_str() != "User symbol").map(|(n, f)| format!("{n} {f:?}")).collect();
@@ -421,9 +425,10 @@ fn names(h: &mut H, docs: &[(&str, Document)]) {
     if let Ok(all) = crate::templates::stencils(Measure::Metric) {
         for b in all.iter().filter(|b| !FOLDERS.contains(&b.file.as_str())) {
             for m in b.doc.masters() {
-                let nu = diagram_core::instance::MasterTexts::of(&b.doc, m).name_u;
-                if ours.contains_key(&nu) {
-                    clash.push(format!("{nu} ({})", b.file));
+                let t = diagram_core::instance::MasterTexts::of(&b.doc, m);
+                let copy = texts.get(&t.name_u).is_some_and(|(n, p)| *n == t.names && *p == t.prompts);
+                if ours.contains_key(&t.name_u) && !copy {
+                    clash.push(format!("{} ({})", t.name_u, b.file));
                 }
             }
         }

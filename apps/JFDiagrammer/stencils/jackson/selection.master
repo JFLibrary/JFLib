@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Auswahl (SH-280, JSP): die Komponente mit dem Kreis o.
-master: Selection
+master: JSP selection
 name.de: Auswahl
 name.en: Selection
 name.es: Selección

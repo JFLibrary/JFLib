@@ -2,7 +2,7 @@
 # Titelblock (SH-017, IDEF0): der Fuß des Formblatts nach FIPS 183 mit den Feldern Knoten (links), Titel
 # (Mitte) und Nummer (rechts), drei Teile mit Fugen (Designs ohne Shape-Linien); oben links in jedem Feld
 # die kleine Überschrift, darunter der Wert aus den Shape-Daten (Titel leer: der Seitenname).
-master: Title block
+master: IDEF0 title block
 name.de: Titelblock
 name.en: Title block
 name.es: Bloque de título
