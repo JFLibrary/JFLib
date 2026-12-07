@@ -1417,6 +1417,9 @@ committen, die `.master`-Dateien nicht von Hand ändern; `make_building.py MODUL
 - **Was Visio anders liest** (Visio-Gegenprobe JD45): `ArcTo` wölbt bei positivem `A` nach rechts der Laufrichtung. Ein
   Feld mit einer Länge und `Unit = cm` zeigt Visio 16 nach dem Neurechnen in der Einheit der Zeichnung (mm: „17,5/350“, als die
   Steigungen geändert wurden); Längen in Texten stehen deshalb als reine Zahl (`Länge/(10 mm)`, US `/(1 in)`, `common.number_fields`).
+- **NameU eindeutig über alle Schablonen** (eine Zeichnung kann Master mehrerer Schablonen tragen): `make_building.py`
+  hängt den Kopien aus `make_walls.py` „ (structure)“ und jedem Pin „ pin“ an und gibt Namen, die andere Schablonen schon
+  führen, einen eigenen Begriff (`RENAME`, etwa „Surveillance camera“, „Point smoke detector“); Prüfung `stencils/bld/names`.
 - Vorlagen: `templates/ceiling_plan`, `site_plan`, `space_plan`, `plant_layout`, `security_plan` (VL-63), geschrieben von
   `templates/make_bld_templates.py`.
 - Prüfen: `diagramiotest --check --only stencils/bld` (Bauen, Ablegen, Kontextmenüs, Papier- und echte Größe, Blickfeld,
