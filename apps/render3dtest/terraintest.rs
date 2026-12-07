@@ -1241,6 +1241,8 @@ fn box_hit(o: V, d: V, lo: V, hi: V) -> Option<(f64, V)> {
 pub fn gallery_in(name: &str, r: &mut Renderer, format: Format) -> gpu::Result<Scene> {
     match name {
         "terrain" => terrain_gallery(r, &gallery_land()),
+        // (GAME2 wave 2b) the picture of style 1
+        "look" => crate::lookgallery::look_gallery(r),
         _ => later_gallery_in(name, r, format),
     }
 }

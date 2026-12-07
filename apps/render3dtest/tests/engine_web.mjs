@@ -22,7 +22,9 @@ const WIDTH=320, HEIGHT=180, NAMES=['mix','changed','far','tex','gltf','pbr','sh
   // (G7f part 2)
   'ortho','toon','outline','fxaa','particles','viewmodel',
   // (GAME2 wave 1c)
-  'terrain'];
+  'terrain',
+  // (GAME2 wave 2b) every part of the picture of style 1: occlusion, soft shadows, sky light, bloom, exposure, grading
+  'look'];
 // the images the browser draws into other targets: [its name, the gallery's image, the extension of the native dump]; (G7f) the
 // galleries of G7f only in an sRGB target (the program compares the shader's sRGB with float images: blending happens in the
 // target's codes, so a blended image does not match its float image)

@@ -1,9 +1,9 @@
-#!args --test all --except textures,srgb,pbr,alpha,occlusion,shadows,env,landscape,terrain --validate
+#!args --test all --except textures,srgb,pbr,alpha,occlusion,shadows,env,landscape,terrain,ao,soft,cascades,bloom,grading,exposure,detail,sky,look --validate
 #!timeout 1200
 # every test but the window once with VK_LAYER_KHRONOS_validation and synchronization validation: a
 # validation error fails; without the layer (no Vulkan SDK) as without --validate.  In four parts that the suite
 # runs side by side (build_rs.py, section "test-jobs"): this one has the rest of `all` (a new test lands here),
-# validate_textures.uis, validate_pbr.uis, validate_scenes.uis and (GAME2 wave 1c) validate_terrain.uis the long ones; landscape
-# has no GPU
+# validate_textures.uis, validate_pbr.uis, validate_scenes.uis, (GAME2 wave 1c) validate_terrain.uis and (wave 2b) validate_look.uis the long ones;
+# landscape and ao (its GPU part is in look) not here
 # (all four on llvmpipe in WSL 320 s on a quiet machine, about 1000 s while others build: every test on Voll and
 # Basis, in software, under the layer; the parts after the tests' own times without the layer)

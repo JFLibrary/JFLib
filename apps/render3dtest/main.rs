@@ -148,9 +148,10 @@ mod lighttest;
 mod occl;
 #[cfg(not(target_arch = "wasm32"))]
 mod lodtest;
-// (GAME2 wave 2b) the picture of style 1
+// (GAME2 wave 2b) the picture of style 1; its gallery image is the browser's too
 #[cfg(not(target_arch = "wasm32"))]
 mod looktest;
+mod lookgallery;
 #[cfg(not(target_arch = "wasm32"))]
 mod lookscene;
 #[cfg(not(target_arch = "wasm32"))]

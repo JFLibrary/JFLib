@@ -719,13 +719,13 @@ pub fn soft(t: &mut T) {
             let mean = gv.iter().zip(rv.iter()).map(|(a, b)| (a - b).abs()).sum::<f64>() / gv.len().max(1) as f64;
             let (gw, rw) = (width_10_90(&xs, &gv), width_10_90(&xs, &rv));
             let fine = match (gw, rw) {
-                (Some(g), Some(r)) => (g / r - 1.0).abs() <= 0.25,
+                (Some(g), Some(r)) => (g / r - 1.0).abs() <= 0.15,
                 _ => false,
             };
-            t.ok(xs.len() >= 40 && worst <= 0.15 && mean <= 0.04,
-                 &format!("{level}: a wall {hgt} m high, sun disc {:.1} degrees: the penumbra's profile in {} bins against a Monte-Carlo disc of 256 rays: mean difference {mean:.4} (at most 0.04), largest {worst:.4} (at most 0.15)",
+            t.ok(xs.len() >= 40 && worst <= 0.12 && mean <= 0.03,
+                 &format!("{level}: a wall {hgt} m high, sun disc {:.1} degrees: the penumbra's profile in {} bins against a Monte-Carlo disc of 256 rays: mean difference {mean:.4} (at most 0.03), largest {worst:.4} (at most 0.12)",
                           (2.0 * alpha).to_degrees(), xs.len()));
-            t.ok(fine, &format!("{level}: a wall {hgt} m high: the penumbra 10-90 % {:.4} m wide against the reference's {:.4} m (within 25 %)", gw.unwrap_or(-1.0), rw.unwrap_or(-1.0)));
+            t.ok(fine, &format!("{level}: a wall {hgt} m high: the penumbra 10-90 % {:.4} m wide against the reference's {:.4} m (within 15 %)", gw.unwrap_or(-1.0), rw.unwrap_or(-1.0)));
             widths.push(gw.unwrap_or(0.0));
         }
         if widths.len() == 2 {
@@ -1241,6 +1241,36 @@ pub fn look(t: &mut T) {
         let (m, _) = diff(&before, &mid);
         t.ok(n == 0 && m > 1000 && path == 3 && s.look_path() == 0,
              &format!("{level}: with every feature on the picture changes ({m} pixels, path {path}); off again it is the old one ({n} pixels differ, path {})", s.look_path()));
+        // the renderer makes a variant's pipelines as the scene's lists need them: on again, then instances that need others
+        // (blended, double-sided with a cutoff, mirrored), each drawn
+        let _ = s.set_ao(Some(&Ao::new(1.0)));
+        let _ = s.set_bloom(Some(&Bloom::new(0.3)));
+        let Some(again) = shot(t, dev, &mut off, &mut r, &mut s, "on again") else { return };
+        let more = (|| -> gpu::Result<()> {
+            let mesh = r.add_mesh(&cube().data())?;
+            let mut glass = Material::color(0.2, 0.5, 0.9);
+            glass.base_color[3] = 0.5;
+            let mut gd = MaterialDesc::new(glass);
+            gd.blend = true;
+            let mut cut = Material::color(0.9, 0.3, 0.2);
+            cut.alpha_cutoff = Some(0.5);
+            let mut cd = MaterialDesc::new(cut);
+            cd.double_sided = true;
+            let glass = r.add_material_desc(&gd)?;
+            let cut = r.add_material_desc(&cd)?;
+            let plain = r.add_material(&Material::color(0.3, 0.8, 0.3))?;
+            let place = |x: f64, k: f32| Transform { pos: [at[0] + x, 0.3, at[2] + 1.4], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.3 * k, 0.3, 0.3] };
+            s.add(Instance { mesh, material: glass, transform: place(-0.9, 1.0) })?;
+            s.add(Instance { mesh, material: cut, transform: place(0.0, 1.0) })?;
+            s.add(Instance { mesh, material: plain, transform: place(0.9, -1.0) })?;
+            Ok(())
+        })();
+        if t.res(more, "instances that need other pipelines").is_none() {
+            return;
+        }
+        let Some(with) = shot(t, dev, &mut off, &mut r, &mut s, "with them") else { return };
+        let (k, _) = diff(&again, &with);
+        t.ok(k > 600, &format!("{level}: a blended, a double-sided and a mirrored instance after the first frames: their pipelines made then, {k} pixels drawn"));
         // refusals
         let bad: [(&str, bool); 9] = [
             ("Ao radius 0", s.set_ao(Some(&Ao::new(0.0))).is_err()),

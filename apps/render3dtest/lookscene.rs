@@ -829,8 +829,8 @@ impl Street {
         let s = &mut self.s;
         s.set_camera(&Street::camera(view, aspect));
         let (sun, sky, ground, glow) = match light {
-            Daylight::Morning => (Sun { direction: [0.80, 0.45, 0.30], color: [3.3, 3.1, 2.8], ambient: [0.0; 3] }, [0.30, 0.36, 0.48], [0.18, 0.16, 0.13], [0.12, 0.09, 0.06]),
-            Daylight::Evening => (Sun { direction: [-0.82, 0.24, 0.40], color: [3.2, 1.95, 1.0], ambient: [0.0; 3] }, [0.19, 0.21, 0.31], [0.13, 0.10, 0.08], [0.20, 0.11, 0.05]),
+            Daylight::Morning => (Sun { direction: [0.80, 0.45, 0.30], color: [3.3, 3.1, 2.8], ambient: [0.0; 3] }, [0.22, 0.27, 0.37], [0.14, 0.12, 0.10], [0.07, 0.05, 0.035]),
+            Daylight::Evening => (Sun { direction: [-0.82, 0.24, 0.40], color: [3.2, 1.95, 1.0], ambient: [0.0; 3] }, [0.13, 0.14, 0.21], [0.10, 0.08, 0.06], [0.10, 0.06, 0.03]),
         };
         // without the sky light the old uniform ambient light: the sky's and the ground's mean
         let mut sn = sun;
@@ -842,7 +842,7 @@ impl Street {
         sl.glow = glow.map(|v: f64| v as f32);
         s.set_sky_light(if f.sky { Some(&sl) } else { None })?;
         s.set_shadows(Some(&Shadows { cascades: 4, size: 2048, distance: 90.0, split: 0.75, reach: 100.0 }))?;
-        let mut soft = SoftShadows::new(0.06);
+        let mut soft = SoftShadows::new(0.02);
         soft.taps = 24;
         soft.max_texels = 32.0;
         s.set_soft_shadows(if f.soft { Some(&soft) } else { None })?;
@@ -862,9 +862,10 @@ impl Street {
             b.threshold = 0.95;
             b.knee = 0.45;
             s.set_bloom(Some(&b))?;
-            let mut a = AutoExposure::new(0.32);
-            a.min = 0.7;
-            a.max = 1.6;
+            // (the evening a little darker than the morning: a lower key)
+            let mut a = AutoExposure::new(if light == Daylight::Evening { 0.28 } else { 0.36 });
+            a.min = 0.8;
+            a.max = 1.4;
             s.set_auto_exposure(Some(&a))?;
             let mut g = Grade::NEUTRAL;
             g.lift = [0.005, 0.004, 0.0];
@@ -909,7 +910,7 @@ impl Street {
 pub fn sky_clear(light: Daylight) -> [f32; 4] {
     match light {
         Daylight::Morning => [0.45, 0.62, 0.86, 1.0],
-        Daylight::Evening => [0.58, 0.50, 0.56, 1.0],
+        Daylight::Evening => [0.42, 0.38, 0.46, 1.0],
     }
 }
 
