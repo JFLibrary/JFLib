@@ -132,7 +132,8 @@ pub fn write_document(doc: &Document) -> Result<Vec<u8>> {
         return Err(Error::Unsupported(String::from("write_document: textures, images and lights are not written yet")));
     }
     // (G7i) skins, animations, morph targets and the nodes' skins and weights: refused rather than left out
-    if !doc.skins.is_empty() || !doc.animations.is_empty() || !doc.morphs.is_empty() || !doc.rigs.is_empty() {
+    // ((GAME2 wave 2a) and the vertices' joints and weights)
+    if !doc.skins.is_empty() || !doc.animations.is_empty() || !doc.morphs.is_empty() || !doc.rigs.is_empty() || !doc.vertex_skins.is_empty() {
         return Err(Error::Unsupported(String::from("write_document: skins, animations and morph targets are not written yet")));
     }
     let mut bin = Bin { data: Vec::new(), views: Vec::new(), accessors: Vec::new() };

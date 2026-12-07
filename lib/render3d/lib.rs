@@ -36,6 +36,10 @@
 //        heightfield as geometry clipmaps around the camera, levels of doubling spacing, their samples pulled from a
 //        TerrainSource as the camera moves, a morph towards each window's edge, four material layers blended by weights,
 //        in the camera's first pass and the sun's cascades (terrain.rs, terrain.wgsl)
+//   (GAME2 wave 2a, G7i) renderer.add_skinned_mesh(&MeshData, &SkinData), add_posed_mesh(skinned), scene.set_joints(id,
+//        &palette): skinning on the GPU, a compute pass at the start of the frame writes each posed mesh's vertices from the
+//        bind pose and its instance's joints (linear blend skinning, four joints per vertex); bounds from the posed joints
+//        (skin.rs, skin.wgsl)
 //
 // Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 // of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -80,6 +84,7 @@ pub use post::{Antialias, Outline};
 pub use quality::{GpuClass, Quality};
 pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
 pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
+pub use scene::skin::{SKIN_JOINTS_MAX, SkinData, SkinInfo, SkinStats};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
 
 /// what a depth attachment of this engine clears to (reverse Z: 0 is infinitely far)
@@ -159,6 +164,10 @@ pub const VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN;
 pub const FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH;
+/// (GAME2 wave 2a) the skinning pass (skin.wgsl): its WGSL, and its entry point compiled
+pub const SKIN_WGSL: &str = include_str!("skin.wgsl");
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_SKIN_SPV: &[u32] = spv::CS_SKIN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const CULL_VM_SPV: &[u32] = spv::CULL_VM;
 #[cfg(not(target_arch = "wasm32"))]
@@ -633,6 +642,8 @@ pub struct Renderer {
     depth_used: Cell<bool>,
     /// (GAME2 wave 1c) the terrains' layout and pipelines, made with the first terrain
     pub(crate) terrain: Option<alloc::boxed::Box<terrain::Pipelines>>,
+    /// (GAME2 wave 2a) skinned and posed meshes, the skinning pass (skin.rs)
+    pub(crate) skins: scene::skin::Skins,
 }
 
 struct Modules {
@@ -854,6 +865,7 @@ impl Renderer {
             depth: None,
             depth_used: Cell::new(false),
             terrain: None,
+            skins: scene::skin::Skins::default(),
             dev: dev.clone(),
             desc: *desc,
             multi,
@@ -1048,22 +1060,29 @@ impl Renderer {
             q.write_buffer(&self.indices16.buf, first as u64 * 2, &short)?;
         }
         let info = MeshInfo { first_index: first, indices: ni, base_vertex: base, vertices: nv, wide, center, radius: math::sqrt(r2) };
+        self.set_mesh_slot(slot, id, info, room);
+        Ok(MeshId(id))
+    }
+
+    /// a new mesh in its slot's tables (add_mesh; (GAME2 wave 2a) posed meshes, room 0: they hold no indices); its sphere
+    /// the info's
+    pub(crate) fn set_mesh_slot(&mut self, slot: usize, id: u32, info: MeshInfo, room: u32) {
+        let sphere = (info.center, info.radius);
         if slot == self.meshes.len() {
             self.meshes.push(info);
             self.lods.push(Vec::new());
-            self.bounds.push((center, math::sqrt(r2)));
+            self.bounds.push(sphere);
             self.index_room.push(room);
             self.lod_users.push(0);
         } else {
             // (G7f) a place a removed mesh left: the scenes' lists of it take the new mesh's draw records
             self.meshes[slot] = info;
             self.lods[slot].clear();
-            self.bounds[slot] = (center, math::sqrt(r2));
+            self.bounds[slot] = sphere;
             self.index_room[slot] = room;
             self.mesh_gen = self.mesh_gen.wrapping_add(1);
         }
         self.counts.reg.lock().set(Kind::Mesh, slot, id);
-        Ok(MeshId(id))
     }
 
     fn pool(&self, p: PoolOf) -> &Pool {
@@ -1135,6 +1154,8 @@ impl Renderer {
         if self.lod_users[m] > own {
             return Err(GpuError::Invalid("remove_mesh: another mesh takes it as a detail level"));
         }
+        // (GAME2 wave 2a) a skinned mesh stays while posed meshes take their vertices from it
+        self.skins.check_remove(m)?;
         // (before the shared table says it is gone: a failed submission changes nothing)
         let fence = self.stamp()?;
         {
@@ -1161,6 +1182,9 @@ impl Renderer {
             },
         }
         self.mesh_ids.kill(m);
+        // (GAME2 wave 2a) a skinned mesh's joints and weights come free after the same submission (a posed mesh's indices are
+        // its skinned mesh's: its room of them is 0)
+        self.skins.removed(m, fence);
         self.removals = self.removals.wrapping_add(1);
         self.mesh_gen = self.mesh_gen.wrapping_add(1);
         Ok(())
@@ -1201,6 +1225,10 @@ impl Renderer {
         let Some(m) = self.mesh_ids.get(mesh.0) else { return Err(GpuError::Invalid("set_lods: a mesh the renderer does not have")) };
         if lods.iter().any(|l| l.mesh.is_some_and(|x| self.mesh_ids.get(x.0).is_none())) {
             return Err(GpuError::Invalid("set_lods: a mesh the renderer does not have"));
+        }
+        // (GAME2 wave 2a) a posed mesh's vertices are its instance's: no detail levels for it, nor as one
+        if self.skins.posed_source(m).is_some() || lods.iter().any(|l| l.mesh.is_some_and(|x| self.skins.posed_source(slot(x.0)).is_some())) {
+            return Err(GpuError::Invalid("set_lods: posed meshes have no detail levels and are none"));
         }
         let falling = lods.windows(2).all(|w| w[1].below < w[0].below);
         if lods.len() > LODS_MAX || !falling || lods.iter().any(|l| !(l.below.is_finite() && l.below > 0.0)) {
@@ -1538,6 +1566,8 @@ impl Renderer {
         if let Some(t) = &s.terrain {
             t.copies(e, s.slot);
         }
+        // (GAME2 wave 2a) the skinning pass's jobs and palettes
+        self.skin_copies(e, s);
         for k in 0..cascades {
             e.copy_buffer(&f.stage, CASCADE_AT + k as u64 * CASCADE_STRIDE, &s.cascades[k].ubo, 0, VIEW_BYTES);
         }
@@ -1624,6 +1654,9 @@ impl Renderer {
         // reads them and before the vertex and fragment shaders read views, lights, instances and materials (and
         // before the stats copy phase 2's untouched records when it does not run)
         e.barrier(Access::COPY_WRITE | Access::COMPUTE_WRITE, Access::COMPUTE_READ | Access::COMPUTE_WRITE | Access::GRAPHICS_READ | Access::COPY_READ);
+        // (GAME2 wave 2a) the posed meshes' vertices (its time counts as the uploads'; the barrier after the visibility makes
+        // them visible to the vertex shaders, the one at the frame's start waited for the frame before's reads)
+        self.skin_dispatch(e, s);
         if let Some(ts) = ts {
             e.timestamp(ts, base + 1);
         }
