@@ -358,3 +358,40 @@ Laternen im Cluster-Shading (Welle 6), TAA statt FXAA (die Drehungen je Pixel de
 sich dann über Bilder mitteln), ferne Schatten, Reflexionen. (Das Skinning der Welle 2a braucht keine Varianten der
 Pipelines: Sein Pass schreibt die Ecken vor dem Zeichnen, ein posiertes Mesh geht danach durch die Wege 1 bis 3 wie
 jedes andere.)
+
+## Welle 2c: Modellieren im Ziel-Detail und die Stilprobe
+
+Stand 2026-12-07, Zweig `claude/g2w2-model` (Basis 02f8188d), noch nicht gemergt.
+
+- **`lib/geom`** (nur Ergänzungen, [GEOM.md](GEOM.md#unterteilungsflächen-game2-welle-2c)): Unterteilungsflächen
+  (`subdiv::Cage`: Catmull-Clark mit scharfen und halbscharfen Kanten nach DeRose, Ränder, UV linear je Fläche, Namen
+  der Flächen, Grenzfläche; Bausteine Quader, Platte, Loft mit Deckeln, Drehkörper; Ausziehen eines Bereichs entlang von
+  Schritten, Schale, Versatz, weiche Pinsel, Verschweißen), Gewichte aus einem Skelett von Knochenstrecken
+  (`skin::weights`: die Wärme der Knochen mit Sichtbarkeit, höchstens vier, Summe 1; Regeln je Bereich, Übertragen auf
+  ein anderes Mesh, Blend-Skinning), Kopien entlang eines Pfads, Zittern, Biegen.
+- **`modeltool`**: Käfige, Skelette, `model.skin` (nach dem Lauf auf den fertigen Teilen, Kleidung als eine Fläche),
+  `model.pose` (Euler oder Richtungen, über lib/anim), Kameras und Sonne der Schaubilder (`--beauty`, `--cameras`), ein
+  Textur-Erzeuger mit 24 Arten (gemalt wirkende Albedo, Normalen, Verdeckung/Rauheit/Metall, nahtlos, deterministisch,
+  in `tex/` geschrieben), glTF mit Texturen, Haut und Pose für das Skinning auf der GPU nach dem Merge.
+- **Die Stilprobe** in [`apps/game2/content/stilprobe`](../apps/game2/content/stilprobe/README.md): drei Fachwerkhäuser
+  (Eckhaus mit Erker auf einer Steinkonsole, schmales Giebelhaus, der Laden des Uhrmachers mit Schaufenstern und
+  Taschenuhr am Ausleger) und ein viertes in anderen Farben, Straße mit Bordstein, Rinne und Pflaster, eine Gaslaterne,
+  ein Mann um 1912 (56 Knochen, Gesicht, Hände mit Fingern, Hemd, Weste, Hose, Mütze, Stiefel; er grüßt), ein offener
+  Tourenwagen einer erfundenen Marke. Budgets und Maße je Modell im README dort; die Szene hat 186 792 Dreiecke.
+- **Bilder** für das Ja des Nutzers in `Documents\JFLib-wip-archiv\g2w2-model\` (Blätter je Modell, die Szene aus drei
+  Kameras, die Tafel der Materialien), gezeichnet mit dem heutigen render3d (PBR, Schatten der Sonne, Himmelslicht,
+  die Figur auf der CPU verformt). Das endgültige Bild (Umgebungsverdeckung, weiche Schatten, Bloom, Skinning auf der
+  GPU) folgt nach dem Merge der drei Zweige; wie die Szene dafür geladen wird, steht im README der Stilprobe.
+- **Tests** (`modeltool --test subdiv,skin,textures,stilprobe`, `tests/stilprobe.uis`): 6078 + 80 + 291 + 119
+  Prüfungen gegen unabhängige Referenzen (B-Spline-Flächen und -Kurven, die Ecke eines Würfels von Hand, Platten,
+  Zählungen; Röhren, ein symmetrischer Körper, Sichtbarkeit, Regeln; Periodizität und Ränder der Texturen; die Modelle
+  und das glTF der Figur gegen die Verformung auf der CPU). Bruchtests: eine Gewichtung der glatten Eckregel falsch
+  lässt 850 Prüfungen scheitern, die Sichtbarkeit aus die der Sichtbarkeit, eine falsche Periode des Rauschens 54. Die
+  erste Prüfsumme von modeltool ist unverändert (`ff9e060c8233c600`), die neue zweite Zeile steht unten.
+- **Prüfsummen.** `modeltool --checksum` druckt `modeltool checksum=ff9e060c8233c600 results=234941` (wie vor der
+  Welle) und `modeltool stilprobe checksum=71bfd63b5228dbd5 results=6526512`, beide gleich unter Windows (x86-64), Linux
+  (WSL Ubuntu 24.04), macOS auf dem M2 und in Node (die drei WebAssembly-Builds). Unter Windows wich die zweite Zeile
+  zuerst ab: die Skripte waren mit CRLF ausgecheckt, und das Laden der Module kostet nach ihrer Länge Treibstoff; seitdem
+  stehen sie in `.gitattributes` ohne Umwandlung wie die Beispiele. `modeltool --checksum-parts` zeigt, welcher Schritt
+  abweicht. Die neuen Gruppen bestehen überall (im Browser-Build `stilprobe` 116 statt 119 Prüfungen: das glTF gibt es
+  dort nicht).

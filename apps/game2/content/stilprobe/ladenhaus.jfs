@@ -1,0 +1,11 @@
+// Das Haus mit dem Laden des Uhrmachers als eigenes Modell.  modeltool ladenhaus.jfs --beauty --tex 1024
+let mat = import("material.jfs")
+let ht = import("haus_teile.jfs")
+let laden = import("ladenhaus_bau.jfs")
+model.name("Ladenhaus des Uhrmachers")
+mat.all()
+let m = laden.masse()
+ht.add(laden.bauen(), fn(x) { return x.move(-m.w / 2, 0, m.d / 2) })
+model.budget(40000)
+model.expect_size(8.96, 12.83, 11.08, 0.01)
+model.camera("close", [-1.4, 2.4, 6.4], [-1.4, 2.0, 4.3], 42)

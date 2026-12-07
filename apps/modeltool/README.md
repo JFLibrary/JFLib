@@ -20,6 +20,7 @@ build/win/modeltool.exe --watch kiste.jfs                              # a windo
 build/win/modeltool.exe --api                                          # the script's functions
 python build_rs.py test modeltool                                      # tests/*.uis
 build/win/modeltool.exe --checksum                                     # the determinism checksum
+build/win/modeltool.exe --checksum-parts                               # its style sample line step by step
 build/win/modeltool.exe --examples apps/modeltool/examples/out         # the examples' pictures and reports
 build/release/win/modeltool.exe --bench apps/modeltool/examples/siedlung.jfs --runs 7   # JFScript's speed target
 ```
@@ -109,6 +110,50 @@ a value for `geom.sweep`'s `closed` that is no bool, a second `model.name`, `mod
 error (`kiste.jfs:3:7: Warnung: model.name: …` with the source line), `report.json` lists them under
 `warnings` (file, line, column, message), the watch window in a bar of their own.
 
+## Shaped forms, skins and textures (game 2, wave 2c)
+
+For the style sample of game 2 ([GAME2.md](../../docs/GAME2.md), S10-S12; the assets in
+[apps/game2/content/stilprobe](../game2/content/stilprobe/README.md)) modeltool models in the target detail:
+
+```js
+// a cage: polygons for Catmull-Clark subdivision; boxes, sheets, lofts through rings, lathes
+let k = cage.box(0.34, 0.53, 0.21, 4, 6, 4).move(0, 0.93, 0)
+let arm = k.faces_in([0.16, 1.27, -0.2], [0.18, 1.46, 0.2])        // faces by a box
+k = k.extrude(arm, [{offset: [0.05, 0, 0], scale: [1, 0.5, 0.6]}, {offset: [0.2, -0.2, 0], scale: 0.4}], "haut")
+k = k.soft_move([0, 1.3, 0.12], 0.2, [0, 0.01, 0.02])              // a soft brush on the points
+k = k.tag_in([-0.2, 1.04, -1], [0.2, 1.47, 1], "weste").crease_border("weste", 1.5)
+model.add(k.mesh(2, "weste"), "weste", "figur weste")              // 2 levels, limit surface, one tag
+let sk = rig.skeleton([{name: "pelvis", head: [0, 0.95, 0], tail: [0, 1.06, 0]}, ...])
+model.skin(sk, ["figur haut", "figur weste"], {rules: [{min: [..], max: [..], only: ["head"]}]})
+model.pose(sk, {upperarm_r: {aim: [-0.1, 0.05, 0.2]}, head: [3, -10, 0]})
+model.material("putz", {texture: "plaster", color: "#ebdcb6", tile: 2.0, wear: 0.45})
+model.camera("markt", [8.5, 2.1, 16.5], [-6.5, 4.2, 0], 50, 1920, 1080)
+```
+
+- **Cages** (`cage.box`, `sheet`, `loft` with caps `"pole"`, `"ngon"`, `{grid: a, bulge}`, `{point}`, `lathe`, `ring`,
+  `merge`): `c.subdivide(n)`, `c.mesh(levels, tag?)` (subdivided, on the limit surface, triangles with their own UV
+  in metres, normals over the whole surface), `extrude(faces, steps, tag?, cap?)` (box modelling: the region's
+  faces move to the end and keep their numbers at the end of the list), `solidify(thickness, rim)`, `offset(d)`,
+  `keep(faces)`, `soft_move`, `soft_scale`, `weld`, transforms, `faces_in`, `faces_tagged`, `tag`, `tag_in`,
+  `crease(min, max, sharpness)` (1, 2, 3 levels sharp, from 10 always), `crease_border(tag, sharpness)`.
+- **Meshes**: `m.soft_move`, `m.jitter(amount, seed)`, `m.bend(radius)`, `m.uv(meters)` (box UV now, kept: the grain
+  of a beam follows it when it is turned), `geom.along(m, path, count, up)`, `profile.ellipse`.
+- **Skins** are computed after the run on the final meshes: `model.skin(sk, parts, {heat, influences, rules})` welds
+  the named parts into one surface (a body split by garments) and runs the bone heat; `{from: parts}` carries the
+  weights of other parts by the closest point; `{bone: name}` binds rigidly. `model.pose` (Euler degrees relative
+  to the parent, or `{aim, twist}` in the figure's frame) deforms the parts for the pictures through lib/anim.
+  `model.surface(parts)`: these parts are one closed surface, checked welded.
+- **Textures**: `model.material(name, {texture: kind, color, color2, seed, wear, tile, relief, roughness, count,
+  alpha})`; the kinds (`--api` lists them under the materials): brick, plaster, oak, boards, sett, cobble, slab,
+  granite, sandstone, ashlar, beaver_tile, slate, cast_iron, brass, zinc, glass, lacquer, rubber, wool, linen,
+  leather, skin, hair, paint. Generated on the CPU (`src/texgen.rs`), deterministic, seamless; written to
+  `DIR/tex/MATERIAL_{albedo,normal,orm}.png`.
+- **Pictures for people**: `--beauty` draws `beauty_front`, `_side`, `_34`, `_close` and `beauty_sheet.png` in
+  perspective with the textures, the pose, the sun's shadows and a sky (`model.sun`), plus every `model.camera`;
+  `--cameras` only the script's cameras; `--tex N` the textures' size (512).
+- **glTF**: a model with textures or skins is written by `src/export_rich.rs`: the maps as PNG in the file,
+  JOINTS_0/WEIGHTS_0, a skin per skeleton with its inverse bind matrices, the joints as nodes carrying the pose.
+
 ## Watch
 
 `modeltool --watch FILE.jfs [--param NAME=VALUE ...]` shows the model in a window and builds it again when
@@ -127,12 +172,18 @@ builds by hand, Ctrl+Q ends.
 | `src/render.rs` | the pictures offscreen through render3d; the cameras, grid and light the window shares |
 | `src/watch.rs`, `src/watch_ui.rs` | the observation mode: the watched files and the builds; the window |
 | `src/export.rs` | the model as glTF (lib/gltf's `write_document`) |
+| `src/host/cage.rs` | (game 2) cages, skeletons, skins, poses, cameras, the sun, textured materials, the new mesh methods |
+| `src/texgen.rs` | (game 2) the texture generator |
+| `src/skinning.rs` | (game 2) the skins after the run, poses through lib/anim, the CPU deformation |
+| `src/beauty.rs` | (game 2) `--beauty`: perspective pictures with textures, shadows, sky |
+| `src/export_rich.rs` | (game 2) glTF with textures, skins and the pose |
+| `src/stilprobe.rs`, `src/selftest_subdiv.rs` | (game 2) the style sample built in; the checks of subdivision, skins, textures and the assets |
 | `src/json.rs` | the report's JSON |
 | `src/selftest.rs`, `src/selftest_csg.rs`, `src/refs.rs` | the checks of `--check` (the Boolean operations and bevels in their own file) and their independent references |
 | `src/checksum.rs` | the determinism harness |
 | `src/examples.rs`, `examples/` | the reference scripts (crate, stairs, door, house from modules, column, tower) and in `examples/out/` their sheets and reports; `examples/siedlung.jfs` is the model of `--bench`, not a reference script |
 | `src/bench.rs` | `--bench`: JFScript's speed target (G6, S5), the run split up, the host functions by name, the small loops |
-| `tests/geom.uis`, `tests/csg.uis`, `tests/examples.uis` | the checks `build_rs.py test` runs |
+| `tests/geom.uis`, `tests/csg.uis`, `tests/examples.uis`, `tests/stilprobe.uis` | the checks `build_rs.py test` runs |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |
 | `PACKAGE`, `TARGETS`, `GLIBC` | name, version, app id; the targets; linked against glibc on Linux (the GPU) |

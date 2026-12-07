@@ -1,0 +1,11 @@
+// Das Eckhaus mit dem Erker als eigenes Modell.  modeltool eckhaus.jfs --beauty --tex 1024
+let mat = import("material.jfs")
+let ht = import("haus_teile.jfs")
+let eck = import("eckhaus_bau.jfs")
+model.name("Eckhaus mit Erker")
+mat.all()
+let m = eck.masse()
+ht.add(eck.bauen(), fn(x) { return x.move(-m.w / 2, 0, m.d / 2) })
+model.budget(60000)
+model.expect_size(11.32, 15.89, 12.3, 0.01)
+model.camera("close", [5.4, 4.4, 5.6], [3.9, 4.2, 0.8], 40)

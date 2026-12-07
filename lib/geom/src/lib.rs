@@ -25,6 +25,14 @@
 //                  normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
 //                  tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
 //                  fields, roads) from an integer hash
+//   subdiv         (GAME2 wave 2c) Cage: polygons with a UV per corner, a tag per face and creases; Catmull-Clark
+//                  with sharp and semi-sharp creases and boundaries, limit positions, triangle meshes per tag;
+//                  builders (box of quads, sheet, loft with caps, lathe), extrude a region along steps, solidify,
+//                  soft moves, weld, mirror, select and tag faces, crease by box or along a tag's border
+//   skin           (GAME2 wave 2c) Skeleton of bone segments with parents; weights per vertex (at most four,
+//                  summing to 1) by bone heat with visibility, rules per region (only these bones, fixed to one),
+//                  transfer to another mesh by the closest point, linear blend skinning for pictures and checks
+//   shape          (GAME2 wave 2c) copies along a path, jitter of the points, a bend about Z; an ellipse profile
 //   math           Vec3, Aabb, Affine in f64; sqrt correctly rounded, sin / cos / atan2 from rt's portable
 //                  math, sin_cos_deg exact at multiples of 90 degrees
 //
@@ -55,6 +63,13 @@ pub mod poly;
 pub mod region;
 /// (GAME2 wave 1c) heightfields and the test landscape
 pub mod height;
+mod bvh;
+/// (GAME2 wave 2c) subdivision surfaces: cages, Catmull-Clark with creases, the builders of shaped forms
+pub mod subdiv;
+/// (GAME2 wave 2c) skin weights from a skeleton of bone segments
+pub mod skin;
+/// (GAME2 wave 2c) copies along a path, jitter, bend; more profiles
+pub mod shape;
 
 pub use build::{DEFAULT_SMOOTH_DEG, arch, cone, cuboid, cylinder, extrude, lathe, prism, sphere, stairs, sweep, torus};
 pub use check::{DEGENERATE_RATIO, NORMAL_TOLERANCE, Report, fnum};
@@ -62,6 +77,7 @@ pub use csg::{MAX_CELLS, MAX_PLANES, Plane, Solid, WELD_RATIO, bevel, difference
 pub use height::{Heightfield, Landscape};
 pub use math::{Aabb, Affine, Axis, Vec3};
 pub use mesh::{Fnv, Mesh};
+pub use subdiv::{Cage, Cap, Crease, Step};
 
 use alloc::string::String;
 

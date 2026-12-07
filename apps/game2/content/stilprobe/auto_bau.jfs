@@ -1,0 +1,251 @@
+// Der Tourenwagen der Stilprobe: ein offener Doppelphaeton um 1912 der erfundenen Marke „Eider" (keine echte Marke, kein
+// Schriftzug; das Abzeichen am Kühler ist ein Flügelrad).  Holzspeichenräder mit Messingnaben und hellen Reifen,
+// Kotflügel, die in die Trittbretter laufen, ein Messingkühler mit Waben, eine Motorhaube mit Lüftungsschlitzen, eine
+// Spritzwand mit Windschutzscheibe im Messingrahmen, zwei Sitzbänke in rotem Leder, Türen hinten, außen Schalt- und
+// Bremshebel, rechts gelenkt, zwei Karbidscheinwerfer und zwei Petroleumlaternen aus Messing, eine Ballhupe mit
+// Schlangenrohr, ein Ersatzrad am Trittbrett, das Verdeck hinten zusammengelegt.  bauen() gibt die Teile: der Wagen
+// steht auf y = 0, mittig, die Front nach +z.
+
+let ht = import("haus_teile.jfs")
+
+let R = 0.43          // Radius der Räder (über dem Reifen)
+let ZV = 1.45         // Vorderachse
+let ZH = -1.45        // Hinterachse
+let SP = 0.69         // halbe Spurweite
+let YR = 0.62         // Oberkante des Rahmens
+
+fn masse() {
+  return {l: 4.15, w: 1.76, h: 1.72}
+}
+
+/// ein Holzspeichenrad (Achse entlang x, die Mitte im Ursprung): Reifen, Felge, zwölf Speichen, Nabe mit Kappe; Teile
+fn rad(seite) {
+  let t = []
+  let reifen = geom.torus(R - 0.055, 0.055, 40, 12).rotate_z(90).move(0, -0.055, 0)
+  t.push(ht.teil(reifen.uv(0.5), "gummi", "reifen"))
+  let felge = geom.lathe([[R - 0.1, -0.035], [R - 0.055, -0.035], [R - 0.055, 0.035], [R - 0.1, 0.035]], 40, 30).rotate_z(90)
+  t.push(ht.teil(felge.uv(0.5), "speichen", "felge"))
+  t.push(ht.teil(geom.lathe([[R - 0.06, -0.04], [R - 0.05, -0.04], [R - 0.05, 0.04], [R - 0.06, 0.04]], 40, 30).rotate_z(90), "eisen", "reifenband"))
+  // die Speichen: unten an der Nabe breit, außen schmal, etwas gestürzt
+  // eine Speiche entlang +x (von der Nabe zur Felge), zwölf um die Achse Y verteilt, dann die Achse nach x gedreht
+  let sp = geom.cone(0.026, R - 0.15, 8, 0.016).scale(1.5, 1, 1).move(0, 0.085, 0).rotate_z(-90)
+  t.push(ht.teil(sp.radial(12).rotate_z(90).uv(0.4), "speichen", "speichen"))
+  let nabe = geom.lathe([[0, -0.1], [0.07, -0.1], [0.09, -0.05], [0.09, 0.05], [0.06, 0.08], [0.045, 0.13], [0, 0.13]], 24, 35)
+  t.push(ht.teil(nabe.rotate_z(seite * 90 - 90 * 0).rotate_z(seite > 0 ? -90 : 90), "messing", "nabe"))
+  return t
+}
+
+/// ein Laternenkörper aus Messing (Trommel, Linse vorn nach +z, Kamin oben), Durchmesser d
+fn lampe(d, tief) {
+  let r = d / 2
+  let t = []
+  let koerper = geom.lathe([[0, 0], [r * 0.7, 0], [r, tief * 0.3], [r, tief * 0.85], [r * 1.08, tief], [r * 0.9, tief], [0, tief]], 24, 35)
+  t.push(ht.teil(koerper.rotate_x(90).move(0, r, -tief * 0.5), "messing", "lampe"))
+  t.push(ht.teil(geom.sphere(r * 0.92, 24).scale(1, 1, 0.3).move(0, r - r * 0.92, tief * 0.5), "laternenglas", "lampe glas"))
+  t.push(ht.teil(geom.cylinder(r * 0.82, 0.004, 24).rotate_x(90).move(0, r, tief * 0.45), "gluehstrumpf", "lampe spiegel"))
+  t.push(ht.teil(geom.merge(geom.cylinder(r * 0.22, r * 0.5, 12).move(0, r * 1.85, -tief * 0.1), geom.cone(r * 0.32, r * 0.25, 12).move(0, r * 2.3, -tief * 0.1)), "messing", "lampe kamin"))
+  return t
+}
+
+fn bauen() {
+  let t = []
+  // ---- die Räder
+  for z in [ZV, ZH] {
+    for s in [1, -1] {
+      let vh = z > 0 ? "v" : "h"
+      let lr = s > 0 ? "l" : "r"
+      for p in rad(s) {
+        t.push(ht.teil(p.m.move(s * SP, R, z), p.mat, "${p.name} ${vh}${lr}"))
+      }
+    }
+  }
+  // ---- Rahmen und Achsen (schwarz)
+  let rahmen = []
+  for s in [1, -1] {
+    rahmen.push(geom.box(0.07, 0.14, 3.7).move(s * 0.42, YR - 0.14, 0.0))
+  }
+  rahmen.push(geom.cylinder(0.035, 2 * SP, 12).rotate_z(90).move(SP, R, ZV))
+  rahmen.push(geom.cylinder(0.045, 2 * SP, 12).rotate_z(90).move(SP, R, ZH))
+  rahmen.push(geom.box(1.0, 0.12, 0.25).move(0, R - 0.06, ZH))
+  // Blattfedern über den Achsen
+  for z in [ZV, ZH] {
+    for s in [1, -1] {
+      rahmen.push(geom.box(0.06, 0.04, 0.9).bend(-2.2).move(s * 0.42, R + 0.05, z))
+    }
+  }
+  t.push(ht.teil(geom.merge(rahmen).uv(1), "lack_schwarz", "rahmen"))
+  // ---- der Kühler: ein Messingrahmen mit Waben, oben der Einfüllstutzen, vorn das Abzeichen (Flügelrad)
+  let kz = ZV + 0.32
+  let kw = 0.5
+  let kh = 0.62
+  let ky = YR + 0.02
+  let kuehler = geom.difference(geom.box(kw, kh, 0.12).bevel(0.025, 2).move(0, ky, kz), geom.box(kw - 0.09, kh - 0.11, 0.3).move(0, ky + 0.045, kz + 0.1))
+  t.push(ht.teil(kuehler, "messing", "kuehler"))
+  let waben = [geom.box(kw - 0.09, kh - 0.11, 0.02).move(0, ky + 0.045, kz + 0.02)]
+  t.push(ht.teil(waben[0], "eisen", "kuehlernetz"))
+  let gitter = []
+  let k = 0
+  while k < 14 {
+    gitter.push(geom.box(kw - 0.1, 0.006, 0.01).move(0, ky + 0.08 + k * 0.034, kz + 0.035))
+    k += 1
+  }
+  k = 0
+  while k < 12 {
+    gitter.push(geom.box(0.006, kh - 0.12, 0.01).move(-kw / 2 + 0.07 + k * 0.033, ky + 0.05, kz + 0.035))
+    k += 1
+  }
+  t.push(ht.teil(geom.merge(gitter), "messing", "waben"))
+  t.push(ht.teil(geom.merge(geom.cylinder(0.035, 0.05, 16).move(0, ky + kh, kz), geom.sphere(0.045, 16).scale(1, 0.5, 1).move(0, ky + kh + 0.04, kz)), "messing", "einfuellstutzen"))
+  let abzeichen = [geom.torus(0.04, 0.008, 24, 8).rotate_x(90)]
+  for s in [1, -1] {
+    abzeichen.push(geom.extrude([[0, 0], [0.08, 0.01], [0.13, 0.045], [0.1, 0.04], [0.05, 0.03], [0, 0.02]], 0.008).move(s > 0 ? 0.035 : -0.035, -0.005, 0).scale(s, 1, 1))
+  }
+  t.push(ht.teil(geom.merge(abzeichen).move(0, ky + kh - 0.08, kz + 0.07), "messing", "abzeichen"))
+  // ---- die Motorhaube: ein Profil mit gerundeten Kanten entlang z, Lüftungsschlitze an den Seiten, ein Scharnier oben
+  let hz0 = 0.72
+  let hz1 = kz - 0.06
+  let hb = 0.29
+  let profil = profile.rounded(2 * hb, 0.5, 0.09, 6)
+  let haube = geom.extrude(profile.move(profil, 0, 0.25), hz1 - hz0).move(0, YR, (hz0 + hz1) / 2)
+  t.push(ht.teil(haube.uv(1), "lack", "motorhaube"))
+  t.push(ht.teil(geom.cylinder(0.012, hz1 - hz0, 10).rotate_x(90).move(0, YR + 0.502, hz0), "messing", "haubenscharnier"))
+  let schlitze = []
+  for s in [1, -1] {
+    k = 0
+    while k < 10 {
+      schlitze.push(geom.box(0.012, 0.16, 0.035).bevel(0.004, 1).move(s * (hb + 0.004), YR + 0.2, hz0 + 0.12 + k * 0.065))
+      k += 1
+    }
+  }
+  t.push(ht.teil(geom.merge(schlitze), "lack_schwarz", "luftschlitze"))
+  // ---- Spritzwand, Armaturenbrett, Windschutzscheibe
+  let sw = geom.box(1.08, 0.58, 0.1).bevel(0.03, 2).move(0, YR, hz0 - 0.05)
+  t.push(ht.teil(sw.uv(1), "lack", "spritzwand"))
+  t.push(ht.teil(ht.holz(1.0, 0.18, 0.04).move(0, YR + 0.36, hz0 - 0.11), "eiche_hell", "armaturenbrett"))
+  for x in [-0.28, -0.12] {
+    t.push(ht.teil(geom.merge(geom.cylinder(0.035, 0.015, 20).rotate_x(90).move(x, YR + 0.45, hz0 - 0.09), geom.torus(0.035, 0.006, 20, 6).rotate_x(90).move(x, YR + 0.45, hz0 - 0.085)), "messing", "instrument"))
+  }
+  let wy = YR + 0.58
+  let wh = 0.5
+  let wrahmen = [geom.box(0.025, wh, 0.03).move(-0.52, wy, hz0 - 0.04), geom.box(0.025, wh, 0.03).move(0.52, wy, hz0 - 0.04),
+                 geom.box(1.06, 0.025, 0.03).move(0, wy + wh, hz0 - 0.04), geom.box(1.06, 0.025, 0.03).move(0, wy + wh * 0.5, hz0 - 0.04)]
+  for x in [-0.52, 0.52] {
+    wrahmen.push(geom.box(0.04, 0.12, 0.04).move(x, wy - 0.08, hz0 - 0.04))
+  }
+  t.push(ht.teil(geom.merge(wrahmen), "messing", "scheibenrahmen"))
+  t.push(ht.teil(geom.box(1.02, wh - 0.02, 0.008).move(0, wy + 0.01, hz0 - 0.04), "windschutz", "windschutzscheibe"))
+  // ---- die Karosserie: eine Wanne aus einem Käfig, die Seiten oben geschwungen, hinten rund; Kanten scharf
+  let wz0 = hz0 - 0.08
+  let wz1 = -1.78
+  let bw = 0.66
+  let tub = cage.box(2 * bw, 0.52, wz0 - wz1, 4, 2, 8).move(0, YR - 0.02, (wz0 + wz1) / 2)
+  // hinten breiter und gerundet (die Tulpenform des Tonneau), vorn an die Spritzwand
+  tub = tub.soft_scale([0, YR + 0.3, wz1], 0.6, [1.06, 1, 1])
+  tub = tub.soft_move([0, YR + 0.5, -1.2], 0.55, [0, 0.07, 0])
+  tub = tub.soft_move([0, YR + 0.5, -0.1], 0.35, [0, -0.04, 0])
+  tub = tub.crease([-2, YR + 0.4, -3], [2, YR + 0.7, 3], 2.5)
+  // oben offen: die Flächen der Oberseite weg, dann eine Wand mit Stärke
+  let top = tub.faces_in([-0.5, YR + 0.4, -3], [0.5, YR + 0.8, 3])
+  let rest = [f for f in 0..tub.faces if !top.contains(f)]
+  let wanne = tub.keep(rest).solidify(0.035, 6)
+  t.push(ht.teil(wanne.mesh(2), "lack", "karosserie"))
+  // die Türen hinten: Fugen und Griffe
+  for s in [1, -1] {
+    let x = s * (bw + 0.006)
+    let fugen = [geom.box(0.006, 0.46, 0.012).move(x, YR + 0.02, -0.55), geom.box(0.006, 0.46, 0.012).move(x, YR + 0.02, -1.15)]
+    t.push(ht.teil(geom.merge(fugen), "lack_schwarz", "tuerfugen"))
+    t.push(ht.teil(geom.box(0.03, 0.025, 0.12).bevel(0.008, 1).move(x + s * 0.012, YR + 0.42, -0.68), "messing", "tuergriff"))
+  }
+  // ---- die Sitze: Bänke in rotem Leder, Lehnen mit Pfeifen (Wülste)
+  for sz in [-0.05, -1.25] {
+    let bank = cage.box(1.16, 0.16, 0.52, 4, 1, 2).move(0, YR + 0.12, sz).crease([-1, YR + 0.27, -3], [1, YR + 0.3, 3], 1)
+    t.push(ht.teil(bank.mesh(2), "leder_rot", "sitz"))
+    let lehne = cage.box(1.16, 0.48, 0.14, 6, 2, 1).move(0, YR + 0.26, sz - 0.27).rotate_x(-12).move(0, 0.06, -0.05)
+    t.push(ht.teil(lehne.mesh(2), "leder_rot", "lehne"))
+    let pf = []
+    for k2 in 0..6 {
+      pf.push(geom.cylinder(0.035, 0.42, 12).move(-0.5 + k2 * 0.2, YR + 0.29, sz - 0.2).rotate_x(-12))
+    }
+    t.push(ht.teil(geom.merge(pf).uv(0.3), "leder_rot", "pfeifen"))
+  }
+  // ---- Lenkrad (rechts), Säule, Hebel außen rechts
+  let lz = hz0 - 0.36
+  let lx = -0.32
+  let lenk = [geom.torus(0.2, 0.018, 32, 8), geom.cylinder(0.03, 0.05, 12)]
+  for a in [0, 90, 180, 270] {
+    lenk.push(geom.box(0.18, 0.015, 0.02).move(0.09, 0.02, 0).rotate_y(a))
+  }
+  t.push(ht.teil(geom.merge(lenk).rotate_x(-55).move(lx, YR + 0.62, lz + 0.03), "speichen", "lenkrad"))
+  t.push(ht.teil(geom.sweep(profile.circle(0.022, 10), [[lx, YR + 0.6, lz + 0.02], [lx, YR + 0.18, hz0 + 0.05]], false, 40), "lack_schwarz", "lenksaeule"))
+  let hebel = []
+  for dz in [0.0, 0.14] {
+    hebel.push(geom.cylinder(0.014, 0.62, 8).rotate_x(-8 - dz * 40).move(-bw - 0.08, YR - 0.05, -0.15 + dz))
+    hebel.push(geom.sphere(0.03, 12).move(-bw - 0.08, YR + 0.56, -0.08 + dz * 0.4))
+  }
+  hebel.push(geom.box(0.04, 0.2, 0.3).bevel(0.01, 1).move(-bw - 0.06, YR - 0.05, -0.08))
+  t.push(ht.teil(geom.merge(hebel), "messing", "hebel"))
+  // ---- Kotflügel und Trittbretter: ein Profil (flach mit umgebogener Kante) entlang eines Bogens über dem Rad und weiter
+  for s in [1, -1] {
+    let xk = s * (SP + 0.02)
+    let kprofil = [[-0.16, -0.035], [-0.15, 0.0], [0.15, 0.0], [0.16, -0.035], [0.17, -0.03], [0.16, 0.015], [0.14, 0.03], [-0.14, 0.03], [-0.16, 0.015], [-0.17, -0.03]]
+    // vorn: vom Kühler über das Rad nach hinten hinunter zum Trittbrett
+    let bogen_v = [[xk, R + 0.12, ZV + 0.62]]
+    for a in list.linspace(150, 20, 9) {
+      bogen_v.push([xk, R + (R + 0.1) * math.sin_deg(a) * 0.95, ZV + (R + 0.1) * math.cos_deg(a) * -1.0])
+    }
+    bogen_v.push([xk, 0.44, ZV - 0.78])
+    bogen_v.push([xk, 0.43, ZV - 0.95])
+    t.push(ht.teil(geom.sweep(kprofil, [[p[0], p[1], p[2]] for p in bogen_v], false, 40).uv(1), "lack_schwarz", "kotfluegel v"))
+    let bogen_h = [[xk, 0.43, ZH + 0.95], [xk, 0.45, ZH + 0.7]]
+    for a in list.linspace(160, 15, 9) {
+      bogen_h.push([xk, R + (R + 0.1) * math.sin_deg(a) * 0.95, ZH + (R + 0.1) * math.cos_deg(a) * -1.0])
+    }
+    bogen_h.push([xk, R + 0.02, ZH - 0.6])
+    t.push(ht.teil(geom.sweep(kprofil, bogen_h, false, 40).uv(1), "lack_schwarz", "kotfluegel h"))
+    // das Trittbrett mit Gummibelag und Messingkante
+    let tb = geom.box(0.26, 0.03, ZV - ZH - 1.9).bevel(0.01, 1).move(xk, 0.415, (ZV + ZH) / 2)
+    t.push(ht.teil(tb.uv(1), "eiche_hell", "trittbrett"))
+    t.push(ht.teil(geom.box(0.24, 0.006, ZV - ZH - 1.92).move(xk, 0.445, (ZV + ZH) / 2), "gummi", "trittbrettbelag"))
+    t.push(ht.teil(geom.box(0.012, 0.035, ZV - ZH - 1.9).move(xk + s * 0.13, 0.41, (ZV + ZH) / 2), "messing", "trittbrettkante"))
+    // Halter zwischen Trittbrett und Rahmen
+    for z in [-0.6, 0.0, 0.5] {
+      t.push(ht.teil(geom.box(SP - 0.42, 0.03, 0.04).move(s * (0.42 + (SP - 0.42) / 2), 0.43, z), "lack_schwarz", "halter"))
+    }
+  }
+  // ---- das Ersatzrad links am Trittbrett, vor der Tür
+  // ---- das Ersatzrad hinten am Heck, aufrecht, mit einem Halter
+  for p in rad(1) {
+    t.push(ht.teil(p.m.rotate_y(90).move(0, YR + 0.2, wz1 - 0.16), p.mat, "ersatz ${p.name}"))
+  }
+  t.push(ht.teil(geom.box(0.5, 0.05, 0.2).move(0, YR - 0.02, wz1 - 0.08), "lack_schwarz", "ersatzhalter"))
+  // ---- Scheinwerfer vorn neben dem Kühler, Laternen an der Spritzwand, eine Schlussleuchte
+  for s in [1, -1] {
+    for p in lampe(0.24, 0.26) {
+      t.push(ht.teil(p.m.move(s * 0.42, YR + 0.42, kz + 0.02), p.mat, "scheinwerfer ${p.name}"))
+    }
+    t.push(ht.teil(geom.merge(geom.cylinder(0.015, 0.32, 8).rotate_z(s * 90).move(s * 0.1, YR + 0.42, kz), geom.cylinder(0.02, 0.12, 8).move(s * 0.42, YR + 0.32, kz)), "messing", "lampenhalter"))
+    for p in lampe(0.13, 0.15) {
+      t.push(ht.teil(p.m.move(s * (bw - 0.02 + 0.1), YR + 0.47, hz0 - 0.02), p.mat, "laterne ${p.name}"))
+    }
+  }
+  for p in lampe(0.1, 0.12) {
+    t.push(ht.teil(p.m.rotate_y(180).move(-0.56, YR + 0.12, wz1 - 0.08), p.mat, "schlussleuchte ${p.name}"))
+  }
+  // ---- die Hupe: ein Schalltrichter vorn, ein Schlangenrohr an der Seite, der Gummiball am Lenkrad
+  let horn = [[-bw - 0.05, YR + 0.5, hz0 + 0.05], [-bw - 0.09, YR + 0.5, hz0 + 0.3], [-bw - 0.04, YR + 0.56, hz0 + 0.48], [-bw - 0.1, YR + 0.6, hz0 + 0.62], [-bw - 0.06, YR + 0.62, hz0 + 0.82]]
+  t.push(ht.teil(geom.sweep(profile.circle(0.014, 10), horn, false, 50), "messing", "hupe rohr"))
+  t.push(ht.teil(geom.cone(0.07, 0.14, 20, 0.016).rotate_x(90).move(-bw - 0.06, YR + 0.62, hz0 + 0.82 + 0.13), "messing", "hupe trichter"))
+  t.push(ht.teil(geom.sphere(0.05, 16).move(-bw - 0.05, YR + 0.48, hz0 - 0.02), "gummi", "hupe ball"))
+  // ---- das Verdeck, hinten zusammengelegt: Spriegel als Bögen, das Tuch als weicher Wulst, ein Riemen
+  let vz = wz1 + 0.18
+  let verdeck = cage.box(1.3, 0.16, 0.3, 4, 1, 2).move(0, YR + 0.56, vz).soft_scale([0, YR + 0.64, vz], 0.4, [1, 1.2, 1.1])
+  t.push(ht.teil(verdeck.mesh(2), "verdeck", "verdeck"))
+  for dz in [-0.08, 0.0, 0.08] {
+    let bogen = [[(bw + 0.02) * math.cos_deg(a), YR + 0.52 + 0.12 * math.sin_deg(a), vz + dz] for a in list.linspace(0, 180, 13)]
+    t.push(ht.teil(geom.sweep(profile.rect(0.02, 0.035), bogen, false, 40), "eiche_hell", "spriegel"))
+  }
+  for s in [1, -1] {
+    t.push(ht.teil(geom.box(0.03, 0.04, 0.2).move(s * (bw - 0.02), YR + 0.5, vz + 0.12), "messing", "verdeckhalter"))
+  }
+  return t
+}

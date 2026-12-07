@@ -89,6 +89,17 @@ fn param_value(vm: &mut Vm, s: &str) -> Value {
     }
 }
 
+/// (GAME2 wave 2c) a mesh's UV divided by a tile (metres per unit in u and v)
+fn scale_uv(m: &Mesh, t: [f64; 2]) -> Mesh {
+    let mut out = m.clone();
+    if t != [1.0, 1.0] {
+        for uv in out.uvs.iter_mut() {
+            *uv = [uv[0] / t[0], uv[1] / t[1]];
+        }
+    }
+    out
+}
+
 /// the text with CR LF line ends as LF
 pub fn lf(s: &str) -> String {
     s.replace("\r\n", "\n")
@@ -322,11 +333,25 @@ pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loade
             trace: Vec::new(),
         });
     }
-    // the parts' UV in metres where they ended up
+    // the parts' UV in metres where they ended up; (GAME2 wave 2c) a part with its own UV keeps it, a textured
+    // material's tile divides it
     let tf = plat::time_us();
     let s = run.model.uv_scale;
+    let tiles: Vec<Option<[f64; 2]>> = run.model.materials.iter().map(|m| m.texture.as_ref().map(|t| t.tile)).collect();
     for p in run.model.parts.iter_mut() {
-        p.mesh = p.mesh.uv_box(s);
+        p.mesh = match (tiles[p.material], p.own_uv) {
+            (None, false) => p.mesh.uv_box(s),
+            (None, true) => scale_uv(&p.mesh, [s, s]),
+            (Some(t), false) => scale_uv(&p.mesh.uv_box(1.0), t),
+            (Some(t), true) => scale_uv(&p.mesh, t),
+        };
+    }
+    // (GAME2 wave 2c) the skins, on the final meshes
+    if run.problems.is_empty() {
+        if let Err((at, msg)) = crate::skinning::apply(&mut run.model) {
+            let f = if at.file.is_empty() { String::from(file) } else { at.file.clone() };
+            run.problems.push(Problem { file: f, line: at.line, col: at.col, message: msg, trace: Vec::new() });
+        }
     }
     run.key = cache_key(src, params, &run.imports);
     let end = plat::time_us();
@@ -402,9 +427,40 @@ impl Analysis {
 /// measure a model
 pub fn analyse(model: &Model) -> Analysis {
     let t0 = plat::time_us();
-    let parts: Vec<Report> = model.parts.iter().map(|p| p.mesh.check()).collect();
-    let refs: Vec<&Mesh> = model.parts.iter().map(|p| &p.mesh).collect();
-    let whole = Mesh::merge(&refs).unwrap_or_default().check();
+    let mut parts: Vec<Report> = model.parts.iter().map(|p| p.mesh.check()).collect();
+    let whole = if model.surfaces.is_empty() {
+        let refs: Vec<&Mesh> = model.parts.iter().map(|p| &p.mesh).collect();
+        Mesh::merge(&refs).unwrap_or_default().check()
+    } else {
+        // (GAME2 wave 2c) the parts of one surface welded into one; each of them reported with the whole surface's
+        // closedness (its own open edges are the seams to the others)
+        let mut grouped = alloc::vec![usize::MAX; model.parts.len()];
+        let mut joined: Vec<Mesh> = Vec::new();
+        for (g, names) in model.surfaces.iter().enumerate() {
+            let ids: Vec<usize> = (0..model.parts.len()).filter(|&i| names.contains(&model.parts[i].name) && grouped[i] == usize::MAX).collect();
+            for &i in &ids {
+                grouped[i] = g;
+            }
+            let refs: Vec<&Mesh> = ids.iter().map(|&i| &model.parts[i].mesh).collect();
+            joined.push(Mesh::merge(&refs).unwrap_or_default().weld(0.0));
+        }
+        let reports: Vec<Report> = joined.iter().map(|m| m.check()).collect();
+        for (i, r) in parts.iter_mut().enumerate() {
+            if let Some(g) = reports.get(grouped[i]) {
+                r.open_edges = g.open_edges;
+                r.nonmanifold_edges = g.nonmanifold_edges;
+                r.flipped_edges = g.flipped_edges;
+                r.nonmanifold_points = g.nonmanifold_points;
+                r.inverted_components = g.inverted_components;
+                r.components = g.components;
+                r.euler = g.euler;
+                r.volume = g.volume;
+            }
+        }
+        let mut refs: Vec<&Mesh> = joined.iter().collect();
+        refs.extend((0..model.parts.len()).filter(|&i| grouped[i] == usize::MAX).map(|i| &model.parts[i].mesh));
+        Mesh::merge(&refs).unwrap_or_default().check()
+    };
     let size = whole.size();
     let expects = model
         .expects
@@ -594,7 +650,7 @@ pub fn report(run: &Run, a: Option<&Analysis>, outputs: Option<&Outputs>, timing
             .zip(&a.parts)
             .map(|(p, r)| {
                 let b = r.bounds.unwrap_or(geom::Aabb::point(Vec3::ZERO));
-                J::obj(alloc::vec![
+                let mut fields = alloc::vec![
                     ("name", J::str(&p.name)),
                     ("material", J::str(&m.materials[p.material].name)),
                     ("ok", J::Bool(r.ok())),
@@ -607,8 +663,13 @@ pub fn report(run: &Run, a: Option<&Analysis>, outputs: Option<&Outputs>, timing
                     ("area", J::Num(r.area)),
                     ("volume", J::Num(r.volume)),
                     ("degenerate", J::Int(r.degenerate as i64)),
-                ])
-                .compact()
+                ];
+                // (GAME2 wave 2c) a skinned part: its skeleton, the most joints of a vertex, a fingerprint of its weights
+                if let Some(s) = &p.skin {
+                    let most = s.weights.weights.iter().map(|w| w.iter().filter(|x| **x > 0.0).count()).max().unwrap_or(0);
+                    fields.push(("skin", J::obj(alloc::vec![("skeleton", J::Int(s.skel as i64)), ("influences", J::Int(most as i64)), ("weights", J::Str(format!("{:016x}", s.weights.fingerprint())))])));
+                }
+                J::obj(fields).compact()
             })
             .collect();
         f.push(("parts", J::Arr(parts)));
@@ -648,13 +709,21 @@ pub fn report(run: &Run, a: Option<&Analysis>, outputs: Option<&Outputs>, timing
             .materials
             .iter()
             .map(|x| {
-                J::obj(alloc::vec![
+                let mut fields = alloc::vec![
                     ("name", J::str(&x.name)),
                     ("color", J::Str(hex(x.color))),
                     ("roughness", J::Num(x.roughness)),
                     ("metallic", J::Num(x.metallic)),
-                ])
-                .compact()
+                ];
+                // (GAME2 wave 2c) a generated texture, an opacity
+                if let Some(t) = &x.texture {
+                    fields.push(("texture", J::str(&t.kind)));
+                    fields.push(("tile", J::nums(&t.tile)));
+                }
+                if x.alpha < 1.0 {
+                    fields.push(("alpha", J::Num(x.alpha)));
+                }
+                J::obj(fields).compact()
             })
             .collect();
         f.push(("materials", J::Arr(mats)));
