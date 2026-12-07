@@ -1,0 +1,107 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Waschraum 1 (SH-180): 4,00 x 3,00 m; oben drei Kabinen mit WC (Türen nach innen in den Raum), unten drei Waschtische;
+# alles als Umrisse in einem Shape.
+master: Washroom 1
+name.de: Waschraum 1
+name.en: Washroom 1
+name.es: Aseos 1
+name.it: Servizi 1
+name.fr: Sanitaires 1
+prompt.de: Waschraum-Grundriss in echter Größe mit Kabinen, WCs, Urinalen und Waschtischen.
+prompt.en: Washroom layout in real size with cubicles, toilets, urinals and washbasins.
+prompt.es: Planta de aseos a tamaño real con cabinas, inodoros, urinarios y lavabos.
+prompt.it: Pianta dei servizi in scala reale con box, WC, orinatoi e lavabi.
+prompt.fr: Plan de sanitaires en taille réelle avec cabines, WC, urinoirs et lavabos.
+keywords.de: Waschraum, Toilettenanlage, WC-Anlage, Sanitärraum, Sanitär, Bad, WC-Anlage, Gebäudekern, DIN 18022
+keywords.en: washroom, restroom, toilets, sanitary room, sanitary, bathroom, washroom, building core
+keywords.es: aseos, servicios, sanitario, baño, aseos
+keywords.it: servizi igienici, bagni, sanitario, bagno, servizi
+keywords.fr: sanitaires, toilettes, sanitaire, salle de bains, toilettes
+scale: 1:50
+
+[Shape]
+Width = 4000 mm
+Width.us = 157.48031 in
+Height = 3000 mm
+Height.us = 118.11024 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Raum (Umriss)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Trennwände und Türen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04; Y = Height*0.5
+LineTo  X = Width*0.04; Y = Height*0.23
+EllipticalArcTo  X = Width*0.24; Y = Height*0.5; A = Width*0.18142; B = Height*0.30908; C = 0 deg; D = 1
+MoveTo  X = Width*0.33333; Y = Height*0.5
+LineTo  X = Width*0.33333; Y = Height
+MoveTo  X = Width*0.37333; Y = Height*0.5
+LineTo  X = Width*0.37333; Y = Height*0.23
+EllipticalArcTo  X = Width*0.57333; Y = Height*0.5; A = Width*0.51476; B = Height*0.30908; C = 0 deg; D = 1
+MoveTo  X = Width*0.66667; Y = Height*0.5
+LineTo  X = Width*0.66667; Y = Height
+MoveTo  X = Width*0.70667; Y = Height*0.5
+LineTo  X = Width*0.70667; Y = Height*0.23
+EllipticalArcTo  X = Width*0.90667; Y = Height*0.5; A = Width*0.84809; B = Height*0.30908; C = 0 deg; D = 1
+MoveTo  X = Width*0.27; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# WCs, Urinale, Waschtische (Umrisse)
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.16667; Y = Height*0.82; A = Width*0.16667+Width*0.06; B = Height*0.82; C = Width*0.16667; D = Height*0.82+Height*0.09
+MoveTo  X = Width*0.08667; Y = Height*0.93
+LineTo  X = Width*0.24667; Y = Height*0.93
+LineTo  X = Width*0.24667; Y = Height*0.99
+LineTo  X = Width*0.08667; Y = Height*0.99
+LineTo  X = Width*0.08667; Y = Height*0.93
+Ellipse  X = Width*0.5; Y = Height*0.82; A = Width*0.5+Width*0.06; B = Height*0.82; C = Width*0.5; D = Height*0.82+Height*0.09
+MoveTo  X = Width*0.42; Y = Height*0.93
+LineTo  X = Width*0.58; Y = Height*0.93
+LineTo  X = Width*0.58; Y = Height*0.99
+LineTo  X = Width*0.42; Y = Height*0.99
+LineTo  X = Width*0.42; Y = Height*0.93
+Ellipse  X = Width*0.83333; Y = Height*0.82; A = Width*0.83333+Width*0.06; B = Height*0.82; C = Width*0.83333; D = Height*0.82+Height*0.09
+MoveTo  X = Width*0.75333; Y = Height*0.93
+LineTo  X = Width*0.91333; Y = Height*0.93
+LineTo  X = Width*0.91333; Y = Height*0.99
+LineTo  X = Width*0.75333; Y = Height*0.99
+LineTo  X = Width*0.75333; Y = Height*0.93
+MoveTo  X = Width*0.17; Y = 0
+LineTo  X = Width*0.33; Y = 0
+LineTo  X = Width*0.33; Y = Height*0.15
+LineTo  X = Width*0.17; Y = Height*0.15
+LineTo  X = Width*0.17; Y = 0
+Ellipse  X = Width*0.25; Y = Height*0.07; A = Width*0.25+Width*0.05; B = Height*0.07; C = Width*0.25; D = Height*0.07+Height*0.05
+MoveTo  X = Width*0.42; Y = 0
+LineTo  X = Width*0.58; Y = 0
+LineTo  X = Width*0.58; Y = Height*0.15
+LineTo  X = Width*0.42; Y = Height*0.15
+LineTo  X = Width*0.42; Y = 0
+Ellipse  X = Width*0.5; Y = Height*0.07; A = Width*0.5+Width*0.05; B = Height*0.07; C = Width*0.5; D = Height*0.07+Height*0.05
+MoveTo  X = Width*0.67; Y = 0
+LineTo  X = Width*0.83; Y = 0
+LineTo  X = Width*0.83; Y = Height*0.15
+LineTo  X = Width*0.67; Y = Height*0.15
+LineTo  X = Width*0.67; Y = 0
+Ellipse  X = Width*0.75; Y = Height*0.07; A = Width*0.75+Width*0.05; B = Height*0.07; C = Width*0.75; D = Height*0.07+Height*0.05

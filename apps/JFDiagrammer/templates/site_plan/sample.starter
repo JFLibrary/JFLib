@@ -1,0 +1,77 @@
+# Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Betriebsgelände“ (VL-63, JD45): Grundstück 60 x 40 m (Grenze aus Ressourcen), ein Gebäude
+# 30 x 15 m (Außenwände), Zufahrt mit Schranke, Pins und Nordpfeil; Außenanlagen (Wege, Bäume, Parkplätze) folgen
+# in einer späteren Welle.
+starter: sample
+name.de: Beispiel: Betriebsgelände
+name.en: Sample: Company site
+name.es: Ejemplo: recinto
+name.it: Esempio: area aziendale
+name.fr: Exemple : site
+description.de: Ein Lageplan im Maßstab 1:200: Grundstück, Gebäude, Zufahrt mit Schranke, Pins für Eingang, Parken und Sammelstelle, Nordpfeil.
+description.en: A site plan at 1:200: plot, building, entrance with a barrier, pins for entrance, parking and assembly point, north arrow.
+description.es: Un plano de situación a escala 1:200: parcela, edificio, acceso, puntos de interés, norte.
+description.it: Una planimetria in scala 1:200: lotto, edificio, accesso, punti di interesse, nord.
+description.fr: Un plan de masse à l'échelle 1:200 : parcelle, bâtiment, accès, points d'intérêt, nord.
+
+[Shapes]
+plot: Stencil = "bld_resources"; Master = "Boundary"
+      PinX = 42000 mm; PinX.us = 1488.189 in; PinY = 31000 mm; PinY.us = 1098.425 in
+      Width = 60000 mm; Width.us = 2125.984 in; Height = 40000 mm; Height.us = 1417.323 in
+      Text.de = "Grundstück Flur 3, Nr. 117"
+      Text.en = "Plot 3/117"
+      Text.es = "Parcela 3/117"
+      Text.it = "Particella 3/117"
+      Text.fr = "Parcelle 3/117"
+wall1: Stencil = "bld_structure"; Master = "Wall (structure)"
+       BeginX = 27000 mm; BeginX.us = 956.693 in; BeginY = 25000 mm; BeginY.us = 885.827 in
+       EndX = 57000 mm; EndX.us = 2019.685 in; EndY = 25000 mm; EndY.us = 885.827 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall2: Stencil = "bld_structure"; Master = "Wall (structure)"
+       BeginX = 57000 mm; BeginX.us = 2019.685 in; BeginY = 25000 mm; BeginY.us = 885.827 in
+       EndX = 57000 mm; EndX.us = 2019.685 in; EndY = 40000 mm; EndY.us = 1417.323 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall3: Stencil = "bld_structure"; Master = "Wall (structure)"
+       BeginX = 57000 mm; BeginX.us = 2019.685 in; BeginY = 40000 mm; BeginY.us = 1417.323 in
+       EndX = 27000 mm; EndX.us = 956.693 in; EndY = 40000 mm; EndY.us = 1417.323 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall4: Stencil = "bld_structure"; Master = "Wall (structure)"
+       BeginX = 27000 mm; BeginX.us = 956.693 in; BeginY = 40000 mm; BeginY.us = 1417.323 in
+       EndX = 27000 mm; EndX.us = 956.693 in; EndY = 25000 mm; EndY.us = 885.827 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+entry: Stencil = "bld_structure"; Master = "Door (structure)"
+       BeginX = 30000 mm; BeginX.us = 1062.992 in; BeginY = 25000 mm; BeginY.us = 885.827 in
+       EndX = 32010 mm; EndX.us = 1134.213 in; EndY = 25000 mm; EndY.us = 885.827 in
+gate: Stencil = "bld_warehouse"; Master = "Roller shutter door"
+      BeginX = 48000 mm; BeginX.us = 1700.787 in; BeginY = 25000 mm; BeginY.us = 885.827 in
+      EndX = 53000 mm; EndX.us = 1877.953 in; EndY = 25000 mm; EndY.us = 885.827 in
+barrier: Stencil = "bld_access"; Master = "Barrier"
+         PinX = 20000 mm; PinX.us = 708.661 in; PinY = 13000 mm; PinY.us = 460.63 in
+pin_here: Stencil = "bld_poi"; Master = "You are here pin"
+          PinX = 30000 mm; PinX.us = 1062.992 in; PinY = 21500 mm; PinY.us = 761.811 in
+pin_parking: Stencil = "bld_poi"; Master = "Parking pin"
+             PinX = 18000 mm; PinX.us = 637.795 in; PinY = 22000 mm; PinY.us = 779.528 in
+pin_info: Stencil = "bld_poi"; Master = "Information pin"
+          PinX = 31000 mm; PinX.us = 1098.425 in; PinY = 26500 mm; PinY.us = 938.976 in
+pin_assembly: Stencil = "bld_poi"; Master = "First aid pin"
+              PinX = 36000 mm; PinX.us = 1275.591 in; PinY = 21500 mm; PinY.us = 761.811 in
+north: Stencil = "annotations"; Master = "North arrow 1"
+       PinX = 76000 mm; PinX.us = 2692.913 in; PinY = 52000 mm; PinY.us = 1842.52 in
+scale: Stencil = "annotations"; Master = "Drawing scale"
+       PinX = 70000 mm; PinX.us = 2480.315 in; PinY = 8000 mm; PinY.us = 283.465 in
+house: Stencil = "standard"; Master = "Text box"
+       PinX = 42000 mm; PinX.us = 1488.189 in; PinY = 32500 mm; PinY.us = 1151.575 in
+       Width = 12000 mm; Width.us = 425.197 in; Height = 1600 mm; Height.us = 56.693 in
+       Text.de = "Halle 1"
+       Text.en = "Hall 1"
+       Text.es = "Nave 1"
+       Text.it = "Capannone 1"
+       Text.fr = "Halle 1"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 40000 mm; PinX.us = 1417.323 in; PinY = 6000 mm; PinY.us = 212.598 in
+     Width = 30000 mm; Width.us = 1062.992 in; Height = 6000 mm; Height.us = 212.598 in
+     Text.de = "Tipp: Gebäude zeichnen Sie mit den Wänden, das Grundstück ist eine Grenze aus Ressourcen. Außenanlagen folgen in einer späteren Version. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: draw buildings with the walls; the plot is a boundary from Resources. Site works follow in a later version. You can delete this note."
+     Text.es = "Consejo: dibuje los edificios con los muros; la parcela es un límite de Recursos. Puede eliminar esta nota."
+     Text.it = "Suggerimento: disegnare gli edifici con i muri; il lotto è un confine di Risorse. È possibile eliminare questa nota."
+     Text.fr = "Astuce : dessinez les bâtiments avec les murs ; la parcelle est une limite de Ressources. Vous pouvez supprimer cette note."

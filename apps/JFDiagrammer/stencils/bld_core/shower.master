@@ -1,0 +1,63 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Dusche (SH-180; Visio: „Duschraum“): 90 x 90 cm, Duschtasse (Rand mit Fläche als Loch), Diagonalen zum Ablauf
+# (Gefälle) und der Ablauf.
+master: Shower
+name.de: Dusche
+name.en: Shower
+name.es: Ducha
+name.it: Doccia
+name.fr: Douche
+prompt.de: Duschtasse 90 x 90 cm mit Ablauf in der Mitte, in echter Größe.
+prompt.en: Shower tray 90 x 90 cm with the drain in the middle, in real size.
+prompt.es: Plato de ducha 90 x 90 cm, a tamaño real.
+prompt.it: Piatto doccia 90 x 90 cm, in scala reale.
+prompt.fr: Receveur de douche 90 x 90 cm, en taille réelle.
+keywords.de: Dusche, Duschtasse, Duschraum, Bad, Sanitär, Bad, WC-Anlage, Gebäudekern, DIN 18022
+keywords.en: shower, shower tray, bathroom, sanitary, bathroom, washroom, building core
+keywords.es: ducha, plato de ducha, sanitario, baño, aseos
+keywords.it: doccia, piatto doccia, sanitario, bagno, servizi
+keywords.fr: douche, receveur, sanitaire, salle de bains, toilettes
+scale: 1:50
+
+[Shape]
+Width = 900 mm
+Width.us = 35.43307 in
+Height = 900 mm
+Height.us = 35.43307 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Rand
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.06; Y = Height*0.06
+LineTo  X = Width*0.94; Y = Height*0.06
+LineTo  X = Width*0.94; Y = Height*0.94
+LineTo  X = Width*0.06; Y = Height*0.94
+LineTo  X = Width*0.06; Y = Height*0.06
+
+# Gefälle
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.06; Y = Height*0.06
+LineTo  X = Width*0.94; Y = Height*0.94
+MoveTo  X = Width*0.06; Y = Height*0.94
+LineTo  X = Width*0.94; Y = Height*0.06
+
+# Ablauf
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.06; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.06

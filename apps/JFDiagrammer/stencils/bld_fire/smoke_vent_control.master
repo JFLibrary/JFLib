@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# RWA-Bedienstelle (SH-163, Rauchabzug; Deutung nach der Art von DIN 14034-6): Rechteck mit innerem Rand und der
+# Abkürzung der Anlage: RWA, englisch SHEV (EN 12101), spanisch SCTEH, italienisch SENFC (UNI 9494), französisch DENFC.
+master: Smoke vent control point
+name.de: RWA-Bedienstelle
+name.en: Smoke vent control point
+name.es: Mando de control de humos
+name.it: Comando evacuazione fumo e calore
+name.fr: Commande de désenfumage
+prompt.de: RWA-Bedienstelle (RWA): Taster, der den Rauch- und Wärmeabzug öffnet (Rauchabzug).
+prompt.en: Smoke vent control point (SHEV): button that opens the smoke and heat exhaust ventilation.
+prompt.es: Mando de control de humos (SCTEH): pulsador que abre la evacuación de humos y calor.
+prompt.it: Comando evacuazione fumo e calore (SENFC): pulsante che apre l'evacuazione di fumo e calore.
+prompt.fr: Commande de désenfumage (DENFC): bouton qui ouvre le désenfumage.
+keywords.de: RWA, Rauchabzug, Rauch- und Wärmeabzug, RWA-Taster, Bedienstelle, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: smoke vent, SHEV, smoke and heat exhaust, control point, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: control de humos, SCTEH, evacuación de humos, sistema de detección de incendios, protección contra incendios
+keywords.it: evacuazione fumo e calore, SENFC, comando, impianto rivelazione incendi, antincendio
+keywords.fr: désenfumage, DENFC, commande, système de détection incendie, sécurité incendie
+text.de: RWA
+text.en: SHEV
+text.es: SCTEH
+text.it: SENFC
+text.fr: DENFC
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 7 pt; Style = 1; Color = #C1121C
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Feld (weiß, roter Rand)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# innerer Rand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.06; Y = Height*0.1
+LineTo  X = Width*0.94; Y = Height*0.1
+LineTo  X = Width*0.94; Y = Height*0.9
+LineTo  X = Width*0.06; Y = Height*0.9
+LineTo  X = Width*0.06; Y = Height*0.1

@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Hackbeil (SH-167): 30 x 10 cm, Griff oben am rechteckigen Blatt, im Blatt das Aufhängeloch; zwei Flächen mit Fuge.
+master: Cleaver
+name.de: Hackbeil
+name.en: Cleaver
+name.es: Cuchilla de carnicero
+name.it: Mannaia
+name.fr: Couperet
+prompt.de: Hackbeil mit breitem Blatt (Griff und Blatt), in echter Größe.
+prompt.en: Cleaver with a broad blade (handle and blade), in real size.
+prompt.es: Cuchilla de carnicero de hoja ancha, a tamaño real.
+prompt.it: Mannaia a lama larga, in scala reale.
+prompt.fr: Couperet à lame large, en taille réelle.
+keywords.de: Hackbeil, Fleischerbeil, Hackmesser, Klinge, Tatort, Beweismittel
+keywords.en: cleaver, meat cleaver, chopper, blade, crime scene, evidence
+keywords.es: cuchilla, macheta, hoja, escena del crimen, pruebas
+keywords.it: mannaia, coltellaccio, lama, scena del crimine, prove
+keywords.fr: couperet, hachoir, lame, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 300 mm
+Width.us = 11.81102 in
+Height = 100 mm
+Height.us = 3.93701 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Griff
+[Geometry]
+MoveTo  X = Width*0.01333; Y = Height*0.68
+LineTo  X = Width*0.38; Y = Height*0.68
+LineTo  X = Width*0.39333; Y = Height*0.72
+LineTo  X = Width*0.39333; Y = Height*0.88
+LineTo  X = Width*0.38; Y = Height*0.92
+LineTo  X = Width*0.01333; Y = Height*0.92
+LineTo  X = 0; Y = Height*0.88
+LineTo  X = 0; Y = Height*0.72
+LineTo  X = Width*0.01333; Y = Height*0.68
+
+# Blatt mit Loch
+[Geometry]
+MoveTo  X = Width*0.41333; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.41333; Y = Height
+LineTo  X = Width*0.41333; Y = 0
+MoveTo  X = Width*0.95; Y = Height*0.82
+LineTo  X = Width*0.94687; Y = Height*0.855
+LineTo  X = Width*0.93833; Y = Height*0.88062
+LineTo  X = Width*0.92667; Y = Height*0.89
+LineTo  X = Width*0.915; Y = Height*0.88062
+LineTo  X = Width*0.90646; Y = Height*0.855
+LineTo  X = Width*0.90333; Y = Height*0.82
+LineTo  X = Width*0.90646; Y = Height*0.785
+LineTo  X = Width*0.915; Y = Height*0.75938
+LineTo  X = Width*0.92667; Y = Height*0.75
+LineTo  X = Width*0.93833; Y = Height*0.75938
+LineTo  X = Width*0.94687; Y = Height*0.785
+LineTo  X = Width*0.95; Y = Height*0.82

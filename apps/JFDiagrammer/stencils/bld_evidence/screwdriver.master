@@ -1,0 +1,68 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Schraubendreher (SH-167): 25 x 3,2 cm, Griff mit Kragen und flache Klinge, nebeneinander mit Fuge.
+master: Screwdriver
+name.de: Schraubendreher
+name.en: Screwdriver
+name.es: Destornillador
+name.it: Cacciavite
+name.fr: Tournevis
+prompt.de: Schraubendreher (Griff und Klinge), in echter Größe.
+prompt.en: Screwdriver (handle and blade), in real size.
+prompt.es: Destornillador (mango y hoja), a tamaño real.
+prompt.it: Cacciavite (manico e lama), in scala reale.
+prompt.fr: Tournevis (manche et lame), en taille réelle.
+keywords.de: Schraubendreher, Schraubenzieher, Werkzeug, Einbruch, Tatort, Beweismittel
+keywords.en: screwdriver, tool, burglary tool, break-in, crime scene, evidence
+keywords.es: destornillador, herramienta, robo, escena del crimen, pruebas
+keywords.it: cacciavite, attrezzo, scasso, scena del crimine, prove
+keywords.fr: tournevis, outil, effraction, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 250 mm
+Width.us = 9.84252 in
+Height = 32 mm
+Height.us = 1.25984 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Griff
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1875
+LineTo  X = Width*0.024; Y = 0
+LineTo  X = Width*0.336; Y = 0
+LineTo  X = Width*0.336; Y = Height
+LineTo  X = Width*0.024; Y = Height
+LineTo  X = 0; Y = Height*0.8125
+LineTo  X = 0; Y = Height*0.1875
+
+# Kragen
+[Geometry]
+MoveTo  X = Width*0.36; Y = Height*0.125
+LineTo  X = Width*0.408; Y = Height*0.25
+LineTo  X = Width*0.408; Y = Height*0.75
+LineTo  X = Width*0.36; Y = Height*0.875
+LineTo  X = Width*0.36; Y = Height*0.125
+
+# Klinge
+[Geometry]
+MoveTo  X = Width*0.432; Y = Height*0.39062
+LineTo  X = Width*0.928; Y = Height*0.39062
+LineTo  X = Width*0.96; Y = Height*0.34375
+LineTo  X = Width; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.625
+LineTo  X = Width*0.96; Y = Height*0.65625
+LineTo  X = Width*0.928; Y = Height*0.60938
+LineTo  X = Width*0.432; Y = Height*0.60938
+LineTo  X = Width*0.432; Y = Height*0.39062

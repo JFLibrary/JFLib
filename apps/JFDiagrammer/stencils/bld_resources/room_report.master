@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Raumbericht (SH-200): Textfeld, das die App aus den Räumen (msvShapeCategories Room) der Seite füllt, eine Zeile je
+# Raum mit seinem Text (Name, Nummer, Fläche); Visio zeigt den zuletzt geschriebenen Text.
+master: Room report
+name.de: Raumbericht
+name.en: Room report
+name.es: Informe de espacios
+name.it: Rapporto locali
+name.fr: Rapport des pièces
+prompt.de: Raumbericht: Liste aller Räume der Seite mit Name, Nummer und Fläche; JFDiagrammer füllt sie beim Ablegen und Ändern.
+prompt.en: Room report: a list of all rooms on the page with name, number and area; JFDiagrammer fills it when shapes are dropped or changed.
+prompt.es: Informe de espacios: lista de todas las salas de la página; JFDiagrammer la rellena.
+prompt.it: Rapporto locali: elenco di tutti i locali della pagina; JFDiagrammer lo compila.
+prompt.fr: Rapport des pièces: liste de toutes les pièces de la page ; JFDiagrammer la remplit.
+keywords.de: Raumbericht, Bericht, Liste, Flächenplanung, Raumplan, Belegung, Inventar, Umzug
+keywords.en: Room report, report, list, space planning, room plan, occupancy, inventory, move
+keywords.es: Informe de espacios, informe, lista, planificación de espacios, inventario, mudanza
+keywords.it: Rapporto locali, rapporto, elenco, pianificazione degli spazi, inventario, trasloco
+keywords.fr: Rapport des pièces, rapport, liste, planification des espaces, inventaire, déménagement
+text.de: Raumbericht
+text.en: Room report
+text.es: Informe de espacios
+text.it: Rapporto locali
+text.fr: Rapport des pièces
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 60 mm
+Width.us = 2.4 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+ShdwPattern = 0
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+TxtHeight = Height
+TxtWidth = Width*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 1.5 mm
+TopMargin.us = 0.06 in
+LeftMargin = 2 mm
+LeftMargin.us = 0.08 in
+RightMargin = 2 mm
+RightMargin.us = 0.08 in
+BottomMargin = 0 pt
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+
+[User]
+msvShapeCategories: Value = "Report"
+# die App füllt die Liste (legend.rs, lists)
+JFD_List: Value = "Room"
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

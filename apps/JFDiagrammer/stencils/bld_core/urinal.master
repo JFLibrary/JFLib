@@ -1,0 +1,57 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Urinal (SH-180): 40 x 35 cm, eckige Schale an der Wand (oben).
+master: Urinal
+name.de: Urinal
+name.en: Urinal
+name.es: Urinario
+name.it: Orinatoio
+name.fr: Urinoir
+prompt.de: Urinal nach DIN 18022 in echter Größe (40 x 35 cm); die Wand oben.
+prompt.en: Urinal after DIN 18022 in real size (40 x 35 cm); wall at the top.
+prompt.es: Urinario según DIN 18022 a tamaño real (40 x 35 cm); la pared arriba.
+prompt.it: Orinatoio secondo DIN 18022 in scala reale (40 x 35 cm); parete in alto.
+prompt.fr: Urinoir selon DIN 18022 en taille réelle (40 x 35 cm) ; le mur en haut.
+keywords.de: Urinal, Pissoir, Sanitär, WC
+keywords.en: urinal, sanitary, toilet, WC
+keywords.es: urinario, sanitario, aseo
+keywords.it: orinatoio, sanitario, bagno
+keywords.fr: urinoir, sanitaire, WC
+scale: 1:50
+
+[Shape]
+Width = 400 mm
+Width.us = 15.74803 in
+Height = 350 mm
+Height.us = 13.77953 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Urinal
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.55
+LineTo  X = Width*0.8; Y = Height*0.12
+LineTo  X = Width*0.2; Y = Height*0.12
+LineTo  X = 0; Y = Height*0.55
+LineTo  X = 0; Y = Height
+
+# Schale
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.86
+LineTo  X = Width*0.82; Y = Height*0.86
+LineTo  X = Width*0.82; Y = Height*0.58
+LineTo  X = Width*0.66; Y = Height*0.28
+LineTo  X = Width*0.34; Y = Height*0.28
+LineTo  X = Width*0.18; Y = Height*0.58
+LineTo  X = Width*0.18; Y = Height*0.86

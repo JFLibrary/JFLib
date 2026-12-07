@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Torabdichtung (SH-191; Visio: „Verdichtung“, eine Fehlübersetzung von „Seal“): 3,50 x 0,60 m für ein Tor von 2,94 m; die
+# zwei Seitenpolster (0,28 m) als Flächen, das obere Polster über der Schnittebene gestrichelt (die Striche als
+# Geometrie); die Hallenwand oben (Verbindungspunkt 3).
+master: Dock seal
+name.de: Torabdichtung
+name.en: Dock seal
+name.es: Sellador de muelle
+name.it: Guarnizione per portone
+name.fr: Joint de quai
+prompt.de: Torabdichtung von oben: zwei Seitenpolster vor der Wand, das obere Polster gestrichelt; die Wand oben, in echter Größe.
+prompt.en: Dock seal from above: two side pads in front of the wall, the top pad dashed; the wall at the top, in real size.
+prompt.es: Sellador de muelle visto desde arriba: dos cojines laterales, el superior discontinuo; la pared arriba, a tamaño real.
+prompt.it: Guarnizione per portone vista dall'alto: due cuscini laterali, quello superiore tratteggiato; la parete in alto, in scala reale.
+prompt.fr: Joint de quai vu de dessus : deux coussins latéraux, celui du haut en tirets ; le mur en haut, en taille réelle.
+keywords.de: Torabdichtung, Torpolster, Verdichtung, Abdichtung, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: dock seal, door seal, cushion seal, warehouse, logistics, shipping, receiving, hall
+keywords.es: sellador de muelle, cojines, almacén, logística, expedición, recepción
+keywords.it: guarnizione, cuscini di tenuta, magazzino, logistica, spedizione, ricevimento
+keywords.fr: joint de quai, coussins d'étanchéité, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+Width = 3500 mm
+Width.us = 137.79528 in
+Height = 600 mm
+Height.us = 23.62205 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Seitenpolster links
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.08; Y = 0
+LineTo  X = Width*0.08; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Seitenpolster rechts
+[Geometry]
+MoveTo  X = Width*0.92; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.92; Y = Height
+LineTo  X = Width*0.92; Y = 0
+
+# oberes Polster (Vorderkante, gestrichelt)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.12
+LineTo  X = Width*0.14; Y = Height*0.12
+MoveTo  X = Width*0.16667; Y = Height*0.12
+LineTo  X = Width*0.20667; Y = Height*0.12
+MoveTo  X = Width*0.23333; Y = Height*0.12
+LineTo  X = Width*0.27333; Y = Height*0.12
+MoveTo  X = Width*0.3; Y = Height*0.12
+LineTo  X = Width*0.34; Y = Height*0.12
+MoveTo  X = Width*0.36667; Y = Height*0.12
+LineTo  X = Width*0.40667; Y = Height*0.12
+MoveTo  X = Width*0.43333; Y = Height*0.12
+LineTo  X = Width*0.47333; Y = Height*0.12
+MoveTo  X = Width*0.5; Y = Height*0.12
+LineTo  X = Width*0.54; Y = Height*0.12
+MoveTo  X = Width*0.56667; Y = Height*0.12
+LineTo  X = Width*0.60667; Y = Height*0.12
+MoveTo  X = Width*0.63333; Y = Height*0.12
+LineTo  X = Width*0.67333; Y = Height*0.12
+MoveTo  X = Width*0.7; Y = Height*0.12
+LineTo  X = Width*0.74; Y = Height*0.12
+MoveTo  X = Width*0.76667; Y = Height*0.12
+LineTo  X = Width*0.80667; Y = Height*0.12
+MoveTo  X = Width*0.83333; Y = Height*0.12
+LineTo  X = Width*0.87333; Y = Height*0.12

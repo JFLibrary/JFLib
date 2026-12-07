@@ -1,0 +1,91 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kreissäge (SH-199; Visio: „Sägemaschine“; Deutung: Tischkreissäge mit Schiebetisch): 1,40 x 1,00 m; Schiebetisch links,
+# der Tisch mit der Tischeinlage (Loch, darin das Sägeblatt als Linie), Parallelanschlag und Tischverbreiterung, vorn die
+# Anschlagschiene; nebeneinander mit Fugen. Vorschub von vorn nach hinten.
+master: Circular saw
+name.de: Kreissäge
+name.en: Circular saw
+name.es: Sierra circular
+name.it: Sega circolare
+name.fr: Scie circulaire
+prompt.de: Tischkreissäge von oben: Schiebetisch links, Tisch mit Sägeblatt, Parallelanschlag, Vorschub nach hinten, in echter Größe.
+prompt.en: Circular saw bench from above: sliding table on the left, table with the blade, rip fence, feed to the back, in real size.
+prompt.es: Sierra circular de mesa vista desde arriba: carro lateral, mesa con disco, guía paralela, a tamaño real.
+prompt.it: Sega circolare da banco vista dall'alto: carro scorrevole, piano con lama, guida parallela, in scala reale.
+prompt.fr: Scie circulaire sur table vue de dessus : chariot, table avec lame, guide parallèle, en taille réelle.
+keywords.de: Kreissäge, Tischkreissäge, Formatkreissäge, Sägemaschine, Maschine, Werkstatt, Fabrik, Fertigung, Fabrikplan
+keywords.en: circular saw, table saw, panel saw, saw bench, machine, workshop, plant, factory, production, plant layout
+keywords.es: sierra circular, sierra de mesa, escuadradora, máquina, taller, fábrica, producción
+keywords.it: sega circolare, squadratrice, sega da banco, macchina, officina, fabbrica, produzione
+keywords.fr: scie circulaire, scie sur table, scie à format, machine, atelier, usine, production
+scale: 1:50
+
+[Shape]
+Width = 1400 mm
+Width.us = 55.11811 in
+Height = 1000 mm
+Height.us = 39.37008 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Schiebetisch
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.21429; Y = 0
+LineTo  X = Width*0.21429; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Tisch mit Tischeinlage
+[Geometry]
+MoveTo  X = Width*0.23571; Y = Height*0.1
+LineTo  X = Width*0.59286; Y = Height*0.1
+LineTo  X = Width*0.59286; Y = Height*0.9
+LineTo  X = Width*0.23571; Y = Height*0.9
+LineTo  X = Width*0.23571; Y = Height*0.1
+MoveTo  X = Width*0.39286; Y = Height*0.26
+LineTo  X = Width*0.43571; Y = Height*0.26
+LineTo  X = Width*0.43571; Y = Height*0.74
+LineTo  X = Width*0.39286; Y = Height*0.74
+LineTo  X = Width*0.39286; Y = Height*0.26
+
+# Parallelanschlag
+[Geometry]
+MoveTo  X = Width*0.61429; Y = Height*0.1
+LineTo  X = Width*0.65714; Y = Height*0.1
+LineTo  X = Width*0.65714; Y = Height*0.9
+LineTo  X = Width*0.61429; Y = Height*0.9
+LineTo  X = Width*0.61429; Y = Height*0.1
+
+# Tischverbreiterung
+[Geometry]
+MoveTo  X = Width*0.67857; Y = Height*0.1
+LineTo  X = Width; Y = Height*0.1
+LineTo  X = Width; Y = Height*0.9
+LineTo  X = Width*0.67857; Y = Height*0.9
+LineTo  X = Width*0.67857; Y = Height*0.1
+
+# Anschlagschiene
+[Geometry]
+MoveTo  X = Width*0.23571; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.07
+LineTo  X = Width*0.23571; Y = Height*0.07
+LineTo  X = Width*0.23571; Y = 0
+
+# Sägeblatt
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.41429; Y = Height*0.28
+LineTo  X = Width*0.41429; Y = Height*0.72

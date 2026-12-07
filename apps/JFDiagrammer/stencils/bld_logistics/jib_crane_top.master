@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Säulenschwenkkran oben abgestützt (SH-198; Visio: „Obenverstr. Auslegerkran“): Ausladung 4,00 m, Fußplatte 0,80 x 0,80 m mit
+# der Säule (Kreis), der Ausleger (20 cm) mit dem Kettenzug, nebeneinander mit Fugen; die Zugstange von der Säulenspitze über
+# dem Ausleger als Linie (sichtbar).
+master: Pillar jib crane top braced
+name.de: Säulenschwenkkran oben abgestützt
+name.en: Pillar jib crane, top-braced
+name.es: Grúa de columna arriostrada arriba
+name.it: Gru a bandiera a colonna, tirante in alto
+name.fr: Potence sur colonne, haubanée en haut
+prompt.de: Säulenschwenkkran von oben: Fußplatte mit Säule, Ausleger mit Kettenzug nach rechts, die Zugstange über dem Ausleger, in echter Größe.
+prompt.en: Pillar jib crane from above: base plate with pillar, jib with chain hoist to the right, the tie rod above the jib, in real size.
+prompt.es: Grúa giratoria de columna vista desde arriba: placa, columna, pluma con polipasto, tirante encima, a tamaño real.
+prompt.it: Gru a bandiera a colonna vista dall'alto: piastra, colonna, braccio con paranco, tirante sopra, in scala reale.
+prompt.fr: Potence sur colonne vue de dessus : platine, colonne, flèche avec palan, tirant au-dessus, en taille réelle.
+keywords.de: Schwenkkran, Säulenschwenkkran, Auslegerkran, obenverstrebt, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: jib crane, pillar jib crane, slewing crane, top-braced, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: grúa giratoria, grúa de columna, pluma, almacén, logística interna, fábrica, nave
+keywords.it: gru a bandiera, gru a colonna, braccio, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: potence, grue pivotante, flèche, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 4400 mm
+Width.us = 173.22835 in
+Height = 800 mm
+Height.us = 31.49606 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Fußplatte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.18; Y = 0
+LineTo  X = Width*0.18; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Ausleger
+[Geometry]
+MoveTo  X = Width*0.19; Y = Height*0.375
+LineTo  X = Width*0.69; Y = Height*0.375
+LineTo  X = Width*0.69; Y = Height*0.625
+LineTo  X = Width*0.19; Y = Height*0.625
+LineTo  X = Width*0.19; Y = Height*0.375
+
+# Kettenzug
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0.19
+LineTo  X = Width*0.79; Y = Height*0.19
+LineTo  X = Width*0.79; Y = Height*0.81
+LineTo  X = Width*0.7; Y = Height*0.81
+LineTo  X = Width*0.7; Y = Height*0.19
+
+# Ausleger, Spitze
+[Geometry]
+MoveTo  X = Width*0.8; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.625
+LineTo  X = Width*0.8; Y = Height*0.625
+LineTo  X = Width*0.8; Y = Height*0.375
+
+# Säule
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.09; Y = Height*0.5; A = Width*0.09+Width*0.037; B = Height*0.5; C = Width*0.09; D = Height*0.5+Width*0.037
+
+# Zugstange über dem Ausleger
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.09; Y = Height*0.5
+LineTo  X = Width*0.62; Y = Height*0.5

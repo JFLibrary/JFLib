@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Ungleichflügelige Tür (SH-212): 1D quer über die Öffnung (1,26 m), Gangflügel 2/3 links, Standflügel 1/3 rechts, je mit
+# Viertelkreis (DIN 1356-1); Aufschlagseite im Kontextmenü.
+master: Unequal double door
+name.de: Ungleichflügelige Tür
+name.en: Unequal double door
+name.es: Puerta de hojas desiguales
+name.it: Porta a battenti disuguali
+name.fr: Porte à vantaux inégaux
+prompt.de: Zweiflügelige Tür mit Gang- und Standflügel (2/3 und 1/3) nach DIN 1356; rastet in eine Wand ein.
+prompt.en: Two-leaf door with an active and a passive leaf (2/3 and 1/3) after DIN 1356; snaps into a wall.
+prompt.es: Puerta de dos hojas desiguales (2/3 y 1/3) según DIN 1356; encaja en un muro.
+prompt.it: Porta a due battenti disuguali (2/3 e 1/3) secondo DIN 1356; si inserisce in un muro.
+prompt.fr: Porte à deux vantaux inégaux (2/3 et 1/3) selon DIN 1356 ; s'insère dans un mur.
+keywords.de: ungleichflügelig, Gangflügel, Standflügel, zweiflügelig, Tür, Öffnung, Grundriss, Rohbau, DIN 1356
+keywords.en: unequal leaves, active leaf, passive leaf, two-leaf, door, opening, floor plan, shell
+keywords.es: hojas desiguales, dos hojas, puerta, hueco, plano
+keywords.it: battenti disuguali, due ante, porta, vano, pianta
+keywords.fr: vantaux inégaux, deux vantaux, porte, baie, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1380 mm
+EndX.us = 56 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+F: Value = IF(Prop.OtherSide,0,Height)
+D: Value = IF(Prop.OtherSide,-1,1)
+
+[Property]
+OtherSide: Type = 3
+           Label.de = "Aufschlag gegenüber"
+           Label.en = "Opens to the other side"
+           Label.es = "Abre al otro lado"
+           Label.it = "Apre dall'altro lato"
+           Label.fr = "Ouvre de l'autre côté"
+           Prompt.de = "Ja: die Tür schlägt zur anderen Seite der Wand auf"
+           Prompt.en = "Yes: the door swings to the other side of the wall"
+           Prompt.es = "Sí: la puerta abre hacia el otro lado del muro"
+           Prompt.it = "Sì: la porta si apre verso l'altro lato del muro"
+           Prompt.fr = "Oui : la porte s'ouvre vers l'autre côté du mur"
+           Value = FALSE
+
+[Actions]
+OtherSide: Action = SETF(GETREF(Prop.OtherSide),NOT(Prop.OtherSide))
+           Checked = Prop.OtherSide
+           Menu.de = "Aufschlagseite wechseln"
+           Menu.en = "Swing to the other side"
+           Menu.es = "Abrir hacia el otro lado"
+           Menu.it = "Apri dall'altro lato"
+           Menu.fr = "Ouvrir de l'autre côté"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Gang- und Standflügel mit Aufschlag
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = User.F
+LineTo  X = 0; Y = User.F+User.D*Width*0.6667
+EllipticalArcTo  X = 0+(1)*Width*0.6667; Y = User.F; A = 0+(1)*Width*0.6667*0.70711; B = User.F+User.D*Width*0.6667*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width; Y = User.F
+LineTo  X = Width; Y = User.F+User.D*Width*0.3333
+EllipticalArcTo  X = Width+(-1)*Width*0.3333; Y = User.F; A = Width+(-1)*Width*0.3333*0.70711; B = User.F+User.D*Width*0.3333*0.70711; C = 0 deg; D = 1

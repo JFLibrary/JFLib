@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Vertikal-Bandsäge (SH-199): 1,00 x 0,80 m; das obere Radgehäuse quer über dem Tisch (die Räder stehen in seiner Ebene,
+# das Band darin gestrichelt, verdeckt; die Führungssäule über der Schnittstelle als Loch), der Tisch (0,60 x 0,60 m) um
+# das Gehäuse herum (eine Fläche in C-Form, der Tischschlitz als Linie in der Flucht des Bands), Untergestell vorn und Motor
+# hinten links; nebeneinander mit Fugen.
+master: Vertical band saw
+name.de: Vertikal-Bandsäge
+name.en: Vertical band saw
+name.es: Sierra de cinta vertical
+name.it: Segatrice a nastro verticale
+name.fr: Scie à ruban verticale
+prompt.de: Vertikal-Bandsäge von oben: oberes Radgehäuse quer über dem Tisch, Untergestell und Motor links, in echter Größe.
+prompt.en: Vertical band saw from above: upper wheel housing across the table, stand and motor on the left, in real size.
+prompt.es: Sierra de cinta vertical vista desde arriba: carcasa del volante superior sobre la mesa, bastidor y motor, a tamaño real.
+prompt.it: Segatrice a nastro verticale vista dall'alto: carter del volano superiore sopra il piano, basamento e motore, in scala reale.
+prompt.fr: Scie à ruban verticale vue de dessus : carter du volant supérieur au-dessus de la table, bâti et moteur, en taille réelle.
+keywords.de: Bandsäge, Vertikalbandsäge, Konturensäge, Maschine, Werkstatt, Fabrik, Fertigung, Fabrikplan
+keywords.en: band saw, vertical band saw, contour saw, machine, workshop, plant, factory, production, plant layout
+keywords.es: sierra de cinta, sierra vertical, máquina, taller, fábrica, producción
+keywords.it: sega a nastro, segatrice verticale, macchina, officina, fabbrica, produzione
+keywords.fr: scie à ruban, scie verticale, machine, atelier, usine, production
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 39.37008 in
+Height = 800 mm
+Height.us = 31.49606 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Oberes Radgehäuse mit Führungssäule (Loch)
+[Geometry]
+MoveTo  X = 0; Y = Height*0.4
+LineTo  X = Width*0.8; Y = Height*0.4
+LineTo  X = Width*0.8; Y = Height*0.65
+LineTo  X = 0; Y = Height*0.65
+LineTo  X = 0; Y = Height*0.4
+MoveTo  X = Width*0.68; Y = Height*0.49375
+LineTo  X = Width*0.73; Y = Height*0.49375
+LineTo  X = Width*0.73; Y = Height*0.55625
+LineTo  X = Width*0.68; Y = Height*0.55625
+LineTo  X = Width*0.68; Y = Height*0.49375
+
+# Tisch
+[Geometry]
+MoveTo  X = Width*0.4; Y = Height*0.125
+LineTo  X = Width; Y = Height*0.125
+LineTo  X = Width; Y = Height*0.875
+LineTo  X = Width*0.4; Y = Height*0.875
+LineTo  X = Width*0.4; Y = Height*0.6875
+LineTo  X = Width*0.83; Y = Height*0.6875
+LineTo  X = Width*0.83; Y = Height*0.3625
+LineTo  X = Width*0.4; Y = Height*0.3625
+LineTo  X = Width*0.4; Y = Height*0.125
+
+# Untergestell
+[Geometry]
+MoveTo  X = Width*0.06; Y = Height*0.125
+LineTo  X = Width*0.36; Y = Height*0.125
+LineTo  X = Width*0.36; Y = Height*0.35
+LineTo  X = Width*0.06; Y = Height*0.35
+LineTo  X = Width*0.06; Y = Height*0.125
+
+# Motor
+[Geometry]
+MoveTo  X = Width*0.06; Y = Height*0.7
+LineTo  X = Width*0.36; Y = Height*0.7
+LineTo  X = Width*0.36; Y = Height*0.975
+LineTo  X = Width*0.06; Y = Height*0.975
+LineTo  X = Width*0.06; Y = Height*0.7
+
+# Sägeband im Gehäuse (verdeckt, gestrichelt)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.525
+LineTo  X = Width*0.14971; Y = Height*0.525
+MoveTo  X = Width*0.18286; Y = Height*0.525
+LineTo  X = Width*0.23257; Y = Height*0.525
+MoveTo  X = Width*0.26571; Y = Height*0.525
+LineTo  X = Width*0.31543; Y = Height*0.525
+MoveTo  X = Width*0.34857; Y = Height*0.525
+LineTo  X = Width*0.39829; Y = Height*0.525
+MoveTo  X = Width*0.43143; Y = Height*0.525
+LineTo  X = Width*0.48114; Y = Height*0.525
+MoveTo  X = Width*0.51429; Y = Height*0.525
+LineTo  X = Width*0.564; Y = Height*0.525
+MoveTo  X = Width*0.59714; Y = Height*0.525
+LineTo  X = Width*0.64686; Y = Height*0.525
+
+# Tischschlitz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.83; Y = Height*0.525
+LineTo  X = Width; Y = Height*0.525

@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Brechstange (SH-167): 57,1 x 10,2 cm, Stange mit flachem Ende links und dem Kuhfuß rechts im Bogen zurück, eine Fläche.
+master: Crowbar
+name.de: Brechstange
+name.en: Crowbar
+name.es: Palanca
+name.it: Piede di porco
+name.fr: Pied-de-biche
+prompt.de: Brechstange mit Meißelende und Kuhfuß (Umriss), in echter Größe.
+prompt.en: Crowbar with a chisel end and a hooked claw (outline), in real size.
+prompt.es: Palanca con punta plana y uña curva, a tamaño real.
+prompt.it: Piede di porco con punta piatta e unghia curva, in scala reale.
+prompt.fr: Pied-de-biche avec bout plat et griffe, en taille réelle.
+keywords.de: Brechstange, Brecheisen, Kuhfuß, Einbruch, Werkzeug, Tatort, Beweismittel
+keywords.en: crowbar, pry bar, wrecking bar, break-in, tool, crime scene, evidence
+keywords.es: palanca, pata de cabra, robo, escena del crimen, pruebas
+keywords.it: piede di porco, palanchino, scasso, scena del crimine, prove
+keywords.fr: pied-de-biche, pince-monseigneur, effraction, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 571 mm
+Width.us = 22.48031 in
+Height = 102 mm
+Height.us = 4.01575 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Stange
+[Geometry]
+MoveTo  X = 0; Y = Height*0.15691
+LineTo  X = Width*0.07005; Y = Height*0.21576
+LineTo  X = Width*0.52539; Y = Height*0.21576
+LineTo  X = Width*0.90917; Y = Height*0.21543
+LineTo  X = Width*0.92638; Y = Height*0.22968
+LineTo  X = Width*0.94054; Y = Height*0.27008
+LineTo  X = Width*0.95177; Y = Height*0.333
+LineTo  X = Width*0.95899; Y = Height*0.41228
+LineTo  X = Width*0.96147; Y = Height*0.50017
+LineTo  X = Width*0.95899; Y = Height*0.58805
+LineTo  X = Width*0.95177; Y = Height*0.66734
+LineTo  X = Width*0.94054; Y = Height*0.73026
+LineTo  X = Width*0.92638; Y = Height*0.77065
+LineTo  X = Width*0.90917; Y = Height*0.78491
+LineTo  X = Width*0.82312; Y = Height*0.83361
+LineTo  X = Width*0.82312; Y = Height*0.9513
+LineTo  X = Width*0.91219; Y = Height
+LineTo  X = Width*0.93828; Y = Height*0.97585
+LineTo  X = Width*0.96318; Y = Height*0.90481
+LineTo  X = Width*0.98294; Y = Height*0.79416
+LineTo  X = Width*0.99563; Y = Height*0.65473
+LineTo  X = Width; Y = Height*0.50017
+LineTo  X = Width*0.99563; Y = Height*0.34561
+LineTo  X = Width*0.98294; Y = Height*0.20618
+LineTo  X = Width*0.96318; Y = Height*0.09552
+LineTo  X = Width*0.93828; Y = Height*0.02448
+LineTo  X = Width*0.91219; Y = Height*0.00033
+LineTo  X = Width*0.52539; Y = 0
+LineTo  X = Width*0.07005; Y = 0
+LineTo  X = 0; Y = Height*0.05884
+LineTo  X = 0; Y = Height*0.15691

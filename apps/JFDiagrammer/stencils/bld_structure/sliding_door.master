@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Schiebetür (SH-212): 1D quer über die Öffnung; das Türblatt (4 cm) vor der Wandfläche, halb über die Öffnung
+# geschoben, und ein Pfeil in Schieberichtung in Papiergröße.
+master: Sliding door
+name.de: Schiebetür
+name.en: Sliding door
+name.es: Puerta corredera
+name.it: Porta scorrevole
+name.fr: Porte coulissante
+prompt.de: Schiebetür vor der Wand nach DIN 1356; rastet in eine Wand ein. Der Pfeil zeigt die Schieberichtung.
+prompt.en: Sliding door in front of the wall after DIN 1356; snaps into a wall. The arrow shows the direction.
+prompt.es: Puerta corredera delante del muro según DIN 1356; encaja en un muro. La flecha indica el sentido.
+prompt.it: Porta scorrevole davanti al muro secondo DIN 1356; si inserisce in un muro. La freccia indica il verso.
+prompt.fr: Porte coulissante devant le mur selon DIN 1356 ; s'insère dans un mur. La flèche montre le sens.
+keywords.de: Schiebetür, Tür, Laufschiene, Grundriss
+keywords.en: sliding door, door, track, floor plan
+keywords.es: puerta corredera, puerta, riel, plano
+keywords.it: porta scorrevole, porta, binario, pianta
+keywords.fr: porte coulissante, porte, rail, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1130 mm
+EndX.us = 46 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Dicke des Türblatts
+L: Value = 40 mm
+   Value.us = 1.5 in
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Türblatt vor der Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.45; Y = Height
+LineTo  X = Width*1.45; Y = Height
+LineTo  X = Width*1.45; Y = Height+User.L
+LineTo  X = Width*0.45; Y = Height+User.L
+LineTo  X = Width*0.45; Y = Height
+
+# Pfeil (Schieberichtung)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height+User.L*2+1 mm*User.S
+LineTo  X = Width*0.4; Y = Height+User.L*2+1 mm*User.S
+MoveTo  X = Width*0.4-1.2 mm*User.S; Y = Height+User.L*2+1 mm*User.S+1.2 mm*User.S*0.5
+LineTo  X = Width*0.4; Y = Height+User.L*2+1 mm*User.S
+LineTo  X = Width*0.4-1.2 mm*User.S; Y = Height+User.L*2+1 mm*User.S-1.2 mm*User.S*0.5

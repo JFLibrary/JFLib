@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Brückenkran (SH-198): Spannweite 10 m (x), Fahrweg 6 m (y); die Kranbahnen links und rechts gestrichelt (über der
+# Schnittebene; die Striche als Geometrie), die Brücke quer als Fläche, in der Mitte die Katze mit dem Haken (Loch),
+# Brücke und Katze nebeneinander mit Fugen.
+master: Bridge crane
+name.de: Brückenkran
+name.en: Bridge crane
+name.es: Puente grúa
+name.it: Carroponte
+name.fr: Pont roulant
+prompt.de: Brückenkran von oben: Kranbahnen links und rechts, Brücke mit Katze und Haken, in echter Größe.
+prompt.en: Bridge crane from above: runways left and right, bridge with trolley and hook, in real size.
+prompt.es: Puente grúa visto desde arriba: carriles, puente, carro y gancho, a tamaño real.
+prompt.it: Carroponte visto dall'alto: vie di corsa, ponte, carrello e gancio, in scala reale.
+prompt.fr: Pont roulant vu de dessus : chemins de roulement, pont, chariot et crochet, en taille réelle.
+keywords.de: Brückenkran, Laufkran, Hallenkran, Kran, Katze, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: bridge crane, overhead crane, crane, trolley, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: puente grúa, grúa, almacén, logística interna, fábrica, nave
+keywords.it: carroponte, gru, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: pont roulant, grue, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 10000 mm
+Width.us = 393.70079 in
+Height = 6000 mm
+Height.us = 236.22047 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Brücke links
+[Geometry]
+MoveTo  X = Width*0.02; Y = Height*0.46
+LineTo  X = Width*0.44; Y = Height*0.46
+LineTo  X = Width*0.44; Y = Height*0.54
+LineTo  X = Width*0.02; Y = Height*0.54
+LineTo  X = Width*0.02; Y = Height*0.46
+
+# Brücke rechts
+[Geometry]
+MoveTo  X = Width*0.56; Y = Height*0.46
+LineTo  X = Width*0.98; Y = Height*0.46
+LineTo  X = Width*0.98; Y = Height*0.54
+LineTo  X = Width*0.56; Y = Height*0.54
+LineTo  X = Width*0.56; Y = Height*0.46
+
+# Katze mit Haken (Loch)
+[Geometry]
+MoveTo  X = Width*0.45; Y = Height*0.4
+LineTo  X = Width*0.55; Y = Height*0.4
+LineTo  X = Width*0.55; Y = Height*0.6
+LineTo  X = Width*0.45; Y = Height*0.6
+LineTo  X = Width*0.45; Y = Height*0.4
+MoveTo  X = Width*0.48; Y = Height*0.47
+LineTo  X = Width*0.52; Y = Height*0.47
+LineTo  X = Width*0.52; Y = Height*0.53
+LineTo  X = Width*0.48; Y = Height*0.53
+LineTo  X = Width*0.48; Y = Height*0.47
+
+# Kranbahnen (Striche)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.01
+LineTo  X = 0; Y = Height*0.07
+MoveTo  X = Width; Y = Height*0.01
+LineTo  X = Width; Y = Height*0.07
+MoveTo  X = 0; Y = Height*0.11
+LineTo  X = 0; Y = Height*0.17
+MoveTo  X = Width; Y = Height*0.11
+LineTo  X = Width; Y = Height*0.17
+MoveTo  X = 0; Y = Height*0.21
+LineTo  X = 0; Y = Height*0.27
+MoveTo  X = Width; Y = Height*0.21
+LineTo  X = Width; Y = Height*0.27
+MoveTo  X = 0; Y = Height*0.31
+LineTo  X = 0; Y = Height*0.37
+MoveTo  X = Width; Y = Height*0.31
+LineTo  X = Width; Y = Height*0.37
+MoveTo  X = 0; Y = Height*0.41
+LineTo  X = 0; Y = Height*0.47
+MoveTo  X = Width; Y = Height*0.41
+LineTo  X = Width; Y = Height*0.47
+MoveTo  X = 0; Y = Height*0.51
+LineTo  X = 0; Y = Height*0.57
+MoveTo  X = Width; Y = Height*0.51
+LineTo  X = Width; Y = Height*0.57
+MoveTo  X = 0; Y = Height*0.61
+LineTo  X = 0; Y = Height*0.67
+MoveTo  X = Width; Y = Height*0.61
+LineTo  X = Width; Y = Height*0.67
+MoveTo  X = 0; Y = Height*0.71
+LineTo  X = 0; Y = Height*0.77
+MoveTo  X = Width; Y = Height*0.71
+LineTo  X = Width; Y = Height*0.77
+MoveTo  X = 0; Y = Height*0.81
+LineTo  X = 0; Y = Height*0.87
+MoveTo  X = Width; Y = Height*0.81
+LineTo  X = Width; Y = Height*0.87
+MoveTo  X = 0; Y = Height*0.91
+LineTo  X = 0; Y = Height*0.97
+MoveTo  X = Width; Y = Height*0.91
+LineTo  X = Width; Y = Height*0.97

@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Auszugsregal (SH-198): 1,50 x 1,80 m; das Regal (0,90 m tief) mit dem Rahmen als Linie, davor die ausgezogene Lade
+# (Kranbeschickung von oben) mit den Auszugsschienen als Linien und einem Pfeil in Zugrichtung (Spitze in Papiergröße).
+master: Drawer rack
+name.de: Auszugsregal
+name.en: Drawer rack
+name.es: Estantería con bandejas extraíbles
+name.it: Scaffale a cassetti estraibili
+name.fr: Rayonnage à tiroirs
+prompt.de: Schwerlast-Auszugsregal von oben, eine Lade nach vorn ausgezogen (Pfeil), in echter Größe.
+prompt.en: Heavy-duty drawer rack from above, one drawer pulled out to the front (arrow), in real size.
+prompt.es: Estantería con bandejas extraíbles vista desde arriba, una bandeja fuera, a tamaño real.
+prompt.it: Scaffale a cassetti estraibili visto dall'alto, un cassetto estratto, in scala reale.
+prompt.fr: Rayonnage à tiroirs vu de dessus, un tiroir sorti, en taille réelle.
+keywords.de: Auszugsregal, Schubladenregal, Werkzeugregal, Kranbeschickung, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: drawer rack, roll-out rack, pull-out shelf, die storage, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: estantería extraíble, bandejas, almacén, logística interna, fábrica, nave
+keywords.it: scaffale estraibile, cassetti, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: rayonnage à tiroirs, tiroir extensible, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 1500 mm
+Width.us = 59.05512 in
+Height = 1800 mm
+Height.us = 70.86614 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Regal mit den Laden
+[Geometry]
+MoveTo  X = Width*0.03; Y = Height*0.51
+LineTo  X = Width*0.97; Y = Height*0.51
+LineTo  X = Width*0.97; Y = Height
+LineTo  X = Width*0.03; Y = Height
+LineTo  X = Width*0.03; Y = Height*0.51
+
+# ausgezogene Lade
+[Geometry]
+MoveTo  X = Width*0.07; Y = 0
+LineTo  X = Width*0.93; Y = 0
+LineTo  X = Width*0.93; Y = Height*0.48
+LineTo  X = Width*0.07; Y = Height*0.48
+LineTo  X = Width*0.07; Y = 0
+
+# Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.5
+
+# Auszugsschienen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04; Y = 0
+LineTo  X = Width*0.04; Y = Height*0.5
+MoveTo  X = Width*0.96; Y = 0
+LineTo  X = Width*0.96; Y = Height*0.5
+
+# Zugrichtung
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.42
+LineTo  X = Width*0.5; Y = Height*0.08
+MoveTo  X = Width*0.5+2 mm*User.S*0.45; Y = Height*0.08+2 mm*User.S
+LineTo  X = Width*0.5; Y = Height*0.08
+LineTo  X = Width*0.5-2 mm*User.S*0.45; Y = Height*0.08+2 mm*User.S

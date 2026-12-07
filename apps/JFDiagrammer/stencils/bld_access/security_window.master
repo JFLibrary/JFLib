@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Sicherheitsfenster (SH-160; Visio: „Sicherheitsf…“, überwachtes Fenster): unten ein Fenster in der Wand (Rahmen
+# und Glas), darüber ein gefülltes Schild mit einem Schlitz.  Deutung: das Schild steht für die Überwachung.
+master: Security window
+name.de: Sicherheitsfenster
+name.en: Security window
+name.es: Ventana de seguridad
+name.it: Finestra di sicurezza
+name.fr: Fenêtre de sécurité
+prompt.de: Sicherheitsfenster: Fenster, dessen Verschluss die Anlage überwacht; die Wand unten.
+prompt.en: Security window: window whose closing the system monitors; the wall at the bottom.
+prompt.es: Ventana de seguridad: ventana cuyo cierre vigila el sistema; la pared abajo.
+prompt.it: Finestra di sicurezza: finestra la cui chiusura è sorvegliata; la parete in basso.
+prompt.fr: Fenêtre de sécurité: fenêtre dont la fermeture est surveillée ; le mur en bas.
+keywords.de: Sicherheitsfenster, Fenster, Verschlussüberwachung, überwacht, Zutrittskontrolle, Zutritt, Sicherheit, Sicherheitsplan
+keywords.en: security window, window, monitored, lock monitoring, access control, access, security, security plan
+keywords.es: ventana de seguridad, ventana, vigilada, control de acceso, acceso, seguridad
+keywords.it: finestra di sicurezza, finestra, sorvegliata, controllo accessi, accesso, sicurezza
+keywords.fr: fenêtre de sécurité, fenêtre, surveillée, contrôle d'accès, accès, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung des Geräts im Plan (der Text unter dem Symbol)"
+      Prompt.en = "Label of the device in the plan (the text under the symbol)"
+      Prompt.es = "Nombre del equipo en el plano (texto bajo el símbolo)"
+      Prompt.it = "Nome del dispositivo nel piano (testo sotto il simbolo)"
+      Prompt.fr = "Nom de l'appareil sur le plan (texte sous le symbole)"
+      Value = "Z1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Fenster: Rahmen in der Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04; Y = 0
+LineTo  X = Width*0.96; Y = 0
+LineTo  X = Width*0.96; Y = Height*0.28
+LineTo  X = Width*0.04; Y = Height*0.28
+LineTo  X = Width*0.04; Y = 0
+
+# Glas
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04; Y = Height*0.14
+LineTo  X = Width*0.96; Y = Height*0.14
+
+# Schild (gefüllt, mit einem Schlitz)
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.94
+LineTo  X = Width*0.5; Y = Height*0.98
+LineTo  X = Width*0.7; Y = Height*0.94
+LineTo  X = Width*0.7; Y = Height*0.68
+LineTo  X = Width*0.64; Y = Height*0.54
+LineTo  X = Width*0.5; Y = Height*0.42
+LineTo  X = Width*0.36; Y = Height*0.54
+LineTo  X = Width*0.3; Y = Height*0.68
+LineTo  X = Width*0.3; Y = Height*0.94
+MoveTo  X = Width*0.46; Y = Height*0.56
+LineTo  X = Width*0.54; Y = Height*0.56
+LineTo  X = Width*0.54; Y = Height*0.84
+LineTo  X = Width*0.46; Y = Height*0.84
+LineTo  X = Width*0.46; Y = Height*0.56

@@ -1,0 +1,121 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Containerbrücke (SH-191; Visio: „Container-Kran“): Kaikran 85 x 27 m; die Fahrwerke mit den Portalstützen auf der land- und
+# der wasserseitigen Schiene (Spurweite 30 m, Flächen, unter dem Ausleger geteilt), die Portalriegel als Linien, der Ausleger
+# (6 m breit) quer mit dem Maschinenhaus links (Rückausleger) und der Laufkatze über dem Wasser (Spreader als Loch),
+# die Gelenklinie des Auslegers an der Wasserseite; alles nebeneinander mit Fugen.
+master: Container crane
+name.de: Containerbrücke
+name.en: Container crane
+name.es: Grúa portacontenedores
+name.it: Gru portacontainer
+name.fr: Portique à conteneurs
+prompt.de: Containerbrücke (Kaikran) von oben: Portal auf zwei Schienen, der Ausleger quer über die Kaikante mit Laufkatze, links das Maschinenhaus; die Wasserseite rechts, in echter Größe.
+prompt.en: Ship-to-shore container crane from above: portal on two rails, the boom across the quay edge with its trolley, the machinery house on the left; the water side on the right, in real size.
+prompt.es: Grúa portacontenedores de muelle vista desde arriba: pórtico sobre dos carriles, pluma con carro, sala de máquinas; el agua a la derecha, a tamaño real.
+prompt.it: Gru portacontainer di banchina vista dall'alto: portale su due rotaie, braccio con carrello, sala macchine; l'acqua a destra, in scala reale.
+prompt.fr: Portique à conteneurs de quai vu de dessus : portique sur deux rails, flèche avec chariot, salle des machines ; l'eau à droite, en taille réelle.
+keywords.de: Containerbrücke, Kaikran, Container-Kran, Portalkran, Hafen, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: container crane, ship-to-shore crane, STS crane, quay crane, port, warehouse, logistics, shipping, receiving, hall
+keywords.es: grúa de muelle, grúa STS, puerto, almacén, logística, expedición, recepción
+keywords.it: gru di banchina, gru STS, porto, magazzino, logistica, spedizione, ricevimento
+keywords.fr: portique de quai, grue STS, port, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+Width = 85000 mm
+Width.us = 3346.45669 in
+Height = 27000 mm
+Height.us = 1062.99213 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Fahrwerke mit Portalstützen (land- und wasserseitig), unter dem Ausleger geteilt
+[Geometry]
+MoveTo  X = Width*0.16471; Y = 0
+LineTo  X = Width*0.18824; Y = 0
+LineTo  X = Width*0.18824; Y = Height*0.38705
+LineTo  X = Width*0.16471; Y = Height*0.38705
+LineTo  X = Width*0.16471; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.16471; Y = Height*0.61295
+LineTo  X = Width*0.18824; Y = Height*0.61295
+LineTo  X = Width*0.18824; Y = Height
+LineTo  X = Width*0.16471; Y = Height
+LineTo  X = Width*0.16471; Y = Height*0.61295
+
+[Geometry]
+MoveTo  X = Width*0.51765; Y = 0
+LineTo  X = Width*0.54118; Y = 0
+LineTo  X = Width*0.54118; Y = Height*0.38705
+LineTo  X = Width*0.51765; Y = Height*0.38705
+LineTo  X = Width*0.51765; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.51765; Y = Height*0.61295
+LineTo  X = Width*0.54118; Y = Height*0.61295
+LineTo  X = Width*0.54118; Y = Height
+LineTo  X = Width*0.51765; Y = Height
+LineTo  X = Width*0.51765; Y = Height*0.61295
+
+# Maschinenhaus
+[Geometry]
+MoveTo  X = 0; Y = Height*0.36
+LineTo  X = Width*0.1; Y = Height*0.36
+LineTo  X = Width*0.1; Y = Height*0.64
+LineTo  X = 0; Y = Height*0.64
+LineTo  X = 0; Y = Height*0.36
+
+# Ausleger, landseitig
+[Geometry]
+MoveTo  X = Width*0.1006; Y = Height*0.3889
+LineTo  X = Width*0.5994; Y = Height*0.3889
+LineTo  X = Width*0.5994; Y = Height*0.6111
+LineTo  X = Width*0.1006; Y = Height*0.6111
+LineTo  X = Width*0.1006; Y = Height*0.3889
+
+# Laufkatze mit Spreader (Loch)
+[Geometry]
+MoveTo  X = Width*0.6; Y = Height*0.37
+LineTo  X = Width*0.66; Y = Height*0.37
+LineTo  X = Width*0.66; Y = Height*0.63
+LineTo  X = Width*0.6; Y = Height*0.63
+LineTo  X = Width*0.6; Y = Height*0.37
+MoveTo  X = Width*0.615; Y = Height*0.45
+LineTo  X = Width*0.645; Y = Height*0.45
+LineTo  X = Width*0.645; Y = Height*0.55
+LineTo  X = Width*0.615; Y = Height*0.55
+LineTo  X = Width*0.615; Y = Height*0.45
+
+# Ausleger, wasserseitig
+[Geometry]
+MoveTo  X = Width*0.6606; Y = Height*0.3889
+LineTo  X = Width; Y = Height*0.3889
+LineTo  X = Width; Y = Height*0.6111
+LineTo  X = Width*0.6606; Y = Height*0.6111
+LineTo  X = Width*0.6606; Y = Height*0.3889
+
+# Portalriegel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.18824; Y = Height*0.2
+LineTo  X = Width*0.51765; Y = Height*0.2
+MoveTo  X = Width*0.18824; Y = Height*0.8
+LineTo  X = Width*0.51765; Y = Height*0.8
+
+# Gelenk des Auslegers
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.54441; Y = Height*0.3889
+LineTo  X = Width*0.54441; Y = Height*0.6111

@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Langes Messer (SH-167): 32,5 x 2,5 cm, Griff und schmale Klinge nebeneinander mit Fuge, die Spitze oben rechts.
+master: Long knife
+name.de: Langes Messer
+name.en: Long knife
+name.es: Cuchillo largo
+name.it: Coltello lungo
+name.fr: Couteau long
+prompt.de: Langes Messer mit schmaler Klinge (Griff und Klinge), in echter Größe.
+prompt.en: Long knife with a narrow blade (handle and blade), in real size.
+prompt.es: Cuchillo largo de hoja estrecha, a tamaño real.
+prompt.it: Coltello lungo a lama stretta, in scala reale.
+prompt.fr: Couteau long à lame étroite, en taille réelle.
+keywords.de: Messer, langes Messer, Fleischmesser, Klinge, Stichwaffe, Tatort, Beweismittel
+keywords.en: knife, long knife, carving knife, blade, edged weapon, crime scene, evidence
+keywords.es: cuchillo, cuchillo largo, hoja, arma blanca, escena del crimen, pruebas
+keywords.it: coltello, coltello lungo, lama, arma bianca, scena del crimine, prove
+keywords.fr: couteau, couteau long, lame, arme blanche, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 325 mm
+Width.us = 12.79528 in
+Height = 25 mm
+Height.us = 0.98425 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Griff
+[Geometry]
+MoveTo  X = Width*0.00923; Y = Height*0.12
+LineTo  X = Width*0.36; Y = Height*0.12
+LineTo  X = Width*0.36923; Y = Height*0.24
+LineTo  X = Width*0.36923; Y = Height*0.72
+LineTo  X = Width*0.36; Y = Height*0.84
+LineTo  X = Width*0.00923; Y = Height*0.84
+LineTo  X = 0; Y = Height*0.72
+LineTo  X = 0; Y = Height*0.24
+LineTo  X = Width*0.00923; Y = Height*0.12
+
+# Klinge
+[Geometry]
+MoveTo  X = Width*0.38769; Y = 0
+LineTo  X = Width*0.80615; Y = 0
+LineTo  X = Width*0.92308; Y = Height*0.28
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.38769; Y = Height
+LineTo  X = Width*0.38769; Y = 0

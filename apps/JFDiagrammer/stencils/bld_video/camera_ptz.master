@@ -1,0 +1,166 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Schwenkkamera (SH-211): Kreis der Reichweite in echter Größe um die Kamera, die Kamera in Papiergröße mit einem
+# Bogen über ihr (Schwenkbereich).
+master: PTZ camera
+name.de: Schwenkkamera
+name.en: PTZ camera
+name.es: Cámara PTZ
+name.it: Telecamera PTZ
+name.fr: Caméra PTZ
+prompt.de: Schwenk-Neige-Kamera mit dem Kreis, den sie überblickt, in echter Größe (Reichweite in den Shape-Daten).
+prompt.en: Pan-tilt-zoom camera with the circle it covers in real size (range in the shape data).
+prompt.es: Cámara PTZ con el círculo que cubre a tamaño real (alcance en los datos).
+prompt.it: Telecamera PTZ con il cerchio che copre in scala reale (portata nei dati).
+prompt.fr: Caméra PTZ avec le cercle qu'elle couvre en taille réelle (portée dans les données).
+keywords.de: Schwenkkamera, PTZ, Dome-Kamera, Schwenk-Neige-Kamera, Videoüberwachung, Video, Sicherheit, Sicherheitsplan
+keywords.en: PTZ camera, pan tilt zoom, dome camera, video surveillance, CCTV, video, security, security plan
+keywords.es: cámara PTZ, domo, videovigilancia, CCTV, vídeo, seguridad
+keywords.it: telecamera PTZ, dome, videosorveglianza, TVCC, video, sicurezza
+keywords.fr: caméra PTZ, dôme, vidéosurveillance, vidéo, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+scale: 1:50
+
+[Shape]
+Width = GUARD(MAX(User.Rr*2,User.Cx))
+Height = GUARD(MAX(User.Rr*2,User.Cx))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegndTrans = 70%
+DisplayMode = 1
+SelectMode = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5-User.Cx*0.5-0.5 mm*User.S
+TxtWidth = 20 mm*User.S
+TxtWidth.us = 0.8 in*User.S
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+TxtAngle = -Angle
+VerticalAlign = 0
+LockWidth = 1
+LockHeight = 1
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Länge der Kamera auf dem Papier
+Cx: Value = 7 mm*User.S
+    Value.us = 0.28 in*User.S
+# Höhe der Kamera auf dem Papier
+Ch: Value = 4 mm*User.S
+    Value.us = 0.16 in*User.S
+# Reichweite, 0 ohne Blickfeld
+Rr: Value = IF(Prop.ShowView,Prop.Range,0 mm)
+    Value.us = IF(Prop.ShowView,Prop.Range,0 in)
+
+# Blickfeld: Kreis um die Kamera
+[Geometry]
+NoShow = NOT(Prop.ShowView)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.Rr; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.Rr
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung im Plan (der Text am Symbol)"
+      Prompt.en = "Label in the plan (the text at the symbol)"
+      Prompt.es = "Nombre en el plano"
+      Prompt.it = "Nome nel piano"
+      Prompt.fr = "Nom sur le plan"
+      Value = "K1"
+Range: Type = 2
+       Label.de = "Reichweite"
+       Label.en = "Range"
+       Label.es = "Alcance"
+       Label.it = "Portata"
+       Label.fr = "Portée"
+       Prompt.de = "Reichweite des Blickfelds"
+       Prompt.en = "Range of the field of view"
+       Prompt.es = "Alcance del campo de visión"
+       Prompt.it = "Portata del campo visivo"
+       Prompt.fr = "Portée du champ de vision"
+       Format = "0.# u"
+       Value = 10 m
+       Value.us = 30 ft
+ShowView: Type = 3
+          Label.de = "Blickfeld zeigen"
+          Label.en = "Show field of view"
+          Label.es = "Mostrar campo de visión"
+          Label.it = "Mostra campo visivo"
+          Label.fr = "Afficher le champ de vision"
+          Prompt.de = "Ja: das Blickfeld wird in echter Größe gezeichnet"
+          Prompt.en = "Yes: the field of view is drawn in real size"
+          Prompt.es = "Sí: el campo de visión se dibuja a tamaño real"
+          Prompt.it = "Sì: il campo visivo è disegnato in scala reale"
+          Prompt.fr = "Oui : le champ de vision est dessiné en taille réelle"
+          Value = TRUE
+
+[Actions]
+ShowView: Action = SETF(GETREF(Prop.ShowView),NOT(Prop.ShowView))
+          Checked = Prop.ShowView
+          Menu.de = "Blickfeld zeigen"
+          Menu.en = "Show field of view"
+          Menu.es = "Mostrar campo de visión"
+          Menu.it = "Mostra campo visivo"
+          Menu.fr = "Afficher le champ de vision"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+[Part Camera]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.Cx)
+Height = GUARD(Sheet.1!User.Cx)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("LineColor"))
+FillBkgnd = THEMEGUARD(THEMEVAL("LineColor"))
+FillPattern = 1
+
+# Gehäuse
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.18
+LineTo  X = Width*0.6; Y = Height*0.18
+LineTo  X = Width*0.6; Y = Height*0.82
+LineTo  X = 0; Y = Height*0.82
+LineTo  X = 0; Y = Height*0.18
+
+# Objektiv
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.65; Y = Height*0.34
+LineTo  X = Width; Y = Height*0.08
+LineTo  X = Width; Y = Height*0.92
+LineTo  X = Width*0.65; Y = Height*0.66
+LineTo  X = Width*0.65; Y = Height*0.34
+
+# Schwenkbereich (Doppelpfeil im Bogen)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.66373; Y = Height*0.81
+LineTo  X = Width*0.59698; Y = Height*0.93841
+LineTo  X = Width*0.51; Y = Height*1.03694
+LineTo  X = Width*0.4087; Y = Height*1.09887
+LineTo  X = Width*0.3; Y = Height*1.12
+LineTo  X = Width*0.1913; Y = Height*1.09887
+LineTo  X = Width*0.09; Y = Height*1.03694
+LineTo  X = Width*0.00302; Y = Height*0.93841
+LineTo  X = Width*-0.06373; Y = Height*0.81

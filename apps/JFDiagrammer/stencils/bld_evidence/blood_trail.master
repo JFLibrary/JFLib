@@ -1,0 +1,160 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Blutspur (SH-167): 56,3 x 3,2 cm, acht Tropfen in einer Reihe, abnehmend, jeder rund mit einer Spitze nach rechts
+# (Laufrichtung).
+master: Blood trail
+name.de: Blutspur
+name.en: Blood trail
+name.es: Rastro de sangre
+name.it: Scia di sangue
+name.fr: Traînée de sang
+prompt.de: Blutspur: Tropfen in einer Reihe, die Spitzen zeigen die Laufrichtung, in echter Größe.
+prompt.en: Blood trail: drops in a row, the tips show the direction, in real size.
+prompt.es: Rastro de sangre: gotas en fila, las puntas indican la dirección, a tamaño real.
+prompt.it: Scia di sangue: gocce in fila, le punte indicano la direzione, in scala reale.
+prompt.fr: Traînée de sang : gouttes en ligne, les pointes indiquent la direction, en taille réelle.
+keywords.de: Blut, Blutspur, Tropfen, Tropfspur, Blutstropfen, Tatort, Beweismittel
+keywords.en: blood, blood trail, drops, drip trail, blood drops, crime scene, evidence
+keywords.es: sangre, gotas, rastro de sangre, escena del crimen, pruebas
+keywords.it: sangue, gocce, scia di sangue, scena del crimine, prove
+keywords.fr: sang, gouttes, traînée de sang, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 563 mm
+Width.us = 22.16535 in
+Height = 32 mm
+Height.us = 1.25984 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Tropfen, die Spitze in Laufrichtung
+[Geometry]
+MoveTo  X = Width*0.03338; Y = Height*0.91129
+LineTo  X = Width*0.02401; Y = Height*0.93742
+LineTo  X = Width*0.01476; Y = Height*0.89984
+LineTo  X = Width*0.00698; Y = Height*0.80404
+LineTo  X = Width*0.00181; Y = Height*0.66395
+LineTo  X = 0; Y = Height*0.49999
+LineTo  X = Width*0.00181; Y = Height*0.33603
+LineTo  X = Width*0.00698; Y = Height*0.19594
+LineTo  X = Width*0.01476; Y = Height*0.10014
+LineTo  X = Width*0.02401; Y = Height*0.06257
+LineTo  X = Width*0.03338; Y = Height*0.08869
+LineTo  X = Width*0.08458; Y = Height*0.49999
+LineTo  X = Width*0.03338; Y = Height*0.91129
+
+[Geometry]
+MoveTo  X = Width*0.18366; Y = Height*0.97947
+LineTo  X = Width*0.17629; Y = Height
+LineTo  X = Width*0.16902; Y = Height*0.97048
+LineTo  X = Width*0.16291; Y = Height*0.8952
+LineTo  X = Width*0.15885; Y = Height*0.78514
+LineTo  X = Width*0.15743; Y = Height*0.65631
+LineTo  X = Width*0.15885; Y = Height*0.52748
+LineTo  X = Width*0.16291; Y = Height*0.41742
+LineTo  X = Width*0.16902; Y = Height*0.34214
+LineTo  X = Width*0.17629; Y = Height*0.31262
+LineTo  X = Width*0.18366; Y = Height*0.33315
+LineTo  X = Width*0.22388; Y = Height*0.65631
+LineTo  X = Width*0.18366; Y = Height*0.97947
+
+[Geometry]
+MoveTo  X = Width*0.32357; Y = Height*0.72747
+LineTo  X = Width*0.31553; Y = Height*0.74987
+LineTo  X = Width*0.3076; Y = Height*0.71767
+LineTo  X = Width*0.30094; Y = Height*0.63555
+LineTo  X = Width*0.29651; Y = Height*0.51547
+LineTo  X = Width*0.29495; Y = Height*0.37494
+LineTo  X = Width*0.29651; Y = Height*0.2344
+LineTo  X = Width*0.30094; Y = Height*0.11432
+LineTo  X = Width*0.3076; Y = Height*0.03221
+LineTo  X = Width*0.31553; Y = 0
+LineTo  X = Width*0.32357; Y = Height*0.0224
+LineTo  X = Width*0.36745; Y = Height*0.37494
+LineTo  X = Width*0.32357; Y = Height*0.72747
+
+[Geometry]
+MoveTo  X = Width*0.46531; Y = Height*0.85819
+LineTo  X = Width*0.45929; Y = Height*0.87498
+LineTo  X = Width*0.45334; Y = Height*0.85083
+LineTo  X = Width*0.44834; Y = Height*0.78924
+LineTo  X = Width*0.44502; Y = Height*0.69919
+LineTo  X = Width*0.44385; Y = Height*0.59378
+LineTo  X = Width*0.44502; Y = Height*0.48838
+LineTo  X = Width*0.44834; Y = Height*0.39832
+LineTo  X = Width*0.45334; Y = Height*0.33673
+LineTo  X = Width*0.45929; Y = Height*0.31258
+LineTo  X = Width*0.46531; Y = Height*0.32938
+LineTo  X = Width*0.49822; Y = Height*0.59378
+LineTo  X = Width*0.46531; Y = Height*0.85819
+
+[Geometry]
+MoveTo  X = Width*0.5967; Y = Height*0.63745
+LineTo  X = Width*0.59; Y = Height*0.65612
+LineTo  X = Width*0.58339; Y = Height*0.62928
+LineTo  X = Width*0.57784; Y = Height*0.56085
+LineTo  X = Width*0.57414; Y = Height*0.46079
+LineTo  X = Width*0.57285; Y = Height*0.34367
+LineTo  X = Width*0.57414; Y = Height*0.22656
+LineTo  X = Width*0.57784; Y = Height*0.1265
+LineTo  X = Width*0.58339; Y = Height*0.05806
+LineTo  X = Width*0.59; Y = Height*0.03123
+LineTo  X = Width*0.5967; Y = Height*0.04989
+LineTo  X = Width*0.63326; Y = Height*0.34367
+LineTo  X = Width*0.5967; Y = Height*0.63745
+
+[Geometry]
+MoveTo  X = Width*0.72991; Y = Height*0.76817
+LineTo  X = Width*0.72522; Y = Height*0.78123
+LineTo  X = Width*0.7206; Y = Height*0.76244
+LineTo  X = Width*0.71671; Y = Height*0.71454
+LineTo  X = Width*0.71413; Y = Height*0.6445
+LineTo  X = Width*0.71322; Y = Height*0.56252
+LineTo  X = Width*0.71413; Y = Height*0.48054
+LineTo  X = Width*0.71671; Y = Height*0.41049
+LineTo  X = Width*0.7206; Y = Height*0.36259
+LineTo  X = Width*0.72522; Y = Height*0.34381
+LineTo  X = Width*0.72991; Y = Height*0.35687
+LineTo  X = Width*0.75551; Y = Height*0.56252
+LineTo  X = Width*0.72991; Y = Height*0.76817
+
+[Geometry]
+MoveTo  X = Width*0.85277; Y = Height*0.67249
+LineTo  X = Width*0.84741; Y = Height*0.68742
+LineTo  X = Width*0.84212; Y = Height*0.66595
+LineTo  X = Width*0.83768; Y = Height*0.6112
+LineTo  X = Width*0.83472; Y = Height*0.53116
+LineTo  X = Width*0.83369; Y = Height*0.43746
+LineTo  X = Width*0.83472; Y = Height*0.34377
+LineTo  X = Width*0.83768; Y = Height*0.26372
+LineTo  X = Width*0.84212; Y = Height*0.20898
+LineTo  X = Width*0.84741; Y = Height*0.18751
+LineTo  X = Width*0.85277; Y = Height*0.20244
+LineTo  X = Width*0.88202; Y = Height*0.43746
+LineTo  X = Width*0.85277; Y = Height*0.67249
+
+[Geometry]
+MoveTo  X = Width*0.97806; Y = Height*0.80131
+LineTo  X = Width*0.97404; Y = Height*0.81251
+LineTo  X = Width*0.97008; Y = Height*0.79641
+LineTo  X = Width*0.96674; Y = Height*0.75535
+LineTo  X = Width*0.96453; Y = Height*0.69531
+LineTo  X = Width*0.96375; Y = Height*0.62505
+LineTo  X = Width*0.96453; Y = Height*0.55478
+LineTo  X = Width*0.96674; Y = Height*0.49474
+LineTo  X = Width*0.97008; Y = Height*0.45368
+LineTo  X = Width*0.97404; Y = Height*0.43758
+LineTo  X = Width*0.97806; Y = Height*0.44878
+LineTo  X = Width; Y = Height*0.62505
+LineTo  X = Width*0.97806; Y = Height*0.80131

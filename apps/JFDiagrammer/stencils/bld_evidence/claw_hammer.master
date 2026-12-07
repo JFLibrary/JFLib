@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Klauenhammer (SH-167): 33,8 x 14 cm, Stiel waagrecht, Kopf rechts quer: Bahn unten, Klaue oben zum Stiel gebogen;
+# zwei Flächen mit Fuge.
+master: Claw hammer
+name.de: Klauenhammer
+name.en: Claw hammer
+name.es: Martillo de carpintero
+name.it: Martello da carpentiere
+name.fr: Marteau arrache-clou
+prompt.de: Klauenhammer von der Seite (Stiel und Kopf), in echter Größe.
+prompt.en: Claw hammer from the side (handle and head), in real size.
+prompt.es: Martillo de carpintero de lado, a tamaño real.
+prompt.it: Martello da carpentiere di lato, in scala reale.
+prompt.fr: Marteau arrache-clou de profil, en taille réelle.
+keywords.de: Hammer, Klauenhammer, Schlagwerkzeug, Werkzeug, Tatort, Beweismittel
+keywords.en: hammer, claw hammer, tool, blunt weapon, crime scene, evidence
+keywords.es: martillo, herramienta, arma, escena del crimen, pruebas
+keywords.it: martello, attrezzo, arma, scena del crimine, prove
+keywords.fr: marteau, outil, arme, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 338 mm
+Width.us = 13.30709 in
+Height = 140 mm
+Height.us = 5.51181 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Stiel
+[Geometry]
+MoveTo  X = 0; Y = Height*0.37143
+LineTo  X = Width*0.83432; Y = Height*0.41429
+LineTo  X = Width*0.83432; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.62857
+LineTo  X = 0; Y = Height*0.37143
+
+# Kopf mit Bahn und Klaue
+[Geometry]
+MoveTo  X = Width*0.85207; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.32143
+LineTo  X = Width*0.97041; Y = Height*0.39286
+LineTo  X = Width*0.97041; Y = Height*0.71429
+LineTo  X = Width*0.94083; Y = Height*0.87143
+LineTo  X = Width*0.87278; Y = Height*0.97143
+LineTo  X = Width*0.76331; Y = Height
+LineTo  X = Width*0.6568; Y = Height*0.88571
+LineTo  X = Width*0.66864; Y = Height*0.81429
+LineTo  X = Width*0.76923; Y = Height*0.84286
+LineTo  X = Width*0.83432; Y = Height*0.75714
+LineTo  X = Width*0.85799; Y = Height*0.67857
+LineTo  X = Width*0.85799; Y = Height*0.39286
+LineTo  X = Width*0.8432; Y = Height*0.32143
+LineTo  X = Width*0.85207; Y = 0

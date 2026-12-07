@@ -1,0 +1,133 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kein Ausgang (SH-189): das Motiv „Ausgang“, ausgespart um den schrägen Verbotsbalken (helle Farbe, eigene Fläche).
+master: No exit pin
+name.de: Kein Ausgang
+name.en: No exit
+name.es: No es salida
+name.it: Non è un'uscita
+name.fr: Pas de sortie
+prompt.de: Kein Ausgang: hier ist kein Ausgang; die Spitze zeigt den Ort.
+prompt.en: No exit: this is not an exit; the tip marks the place.
+prompt.es: No es salida: aquí no hay salida; la punta marca el lugar.
+prompt.it: Non è un'uscita: qui non c'è uscita; la punta indica il luogo.
+prompt.fr: Pas de sortie : ce n'est pas une sortie ; la pointe marque le lieu.
+keywords.de: Kein Ausgang, kein Notausgang, Tür, Verbot, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: no exit, not an exit, door, prohibition, point of interest, POI, pin, map marker, site plan
+keywords.es: no es salida, sin salida, puerta, prohibición, punto de interés, pin, marcador, plano
+keywords.it: non è un'uscita, nessuna uscita, porta, divieto, punto di interesse, pin, segnaposto, mappa
+keywords.fr: pas de sortie, sortie interdite, porte, interdiction, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Türzarge und Sturz
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3261; Y = Height*0.78
+LineTo  X = Width*0.45; Y = Height*0.78
+LineTo  X = Width*0.45; Y = Height*0.6561
+LineTo  X = Width*0.51; Y = Height*0.5961
+LineTo  X = Width*0.51; Y = Height*0.84
+LineTo  X = Width*0.2661; Y = Height*0.84
+LineTo  X = Width*0.3261; Y = Height*0.78
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.16
+LineTo  X = Width*0.21; Y = Height*0.16
+LineTo  X = Width*0.21; Y = Height*0.6839
+LineTo  X = Width*0.45; Y = Height*0.4439
+LineTo  X = Width*0.45; Y = Height*0.16
+LineTo  X = Width*0.51; Y = Height*0.16
+LineTo  X = Width*0.51; Y = Height*0.3839
+LineTo  X = Width*0.15; Y = Height*0.7439
+LineTo  X = Width*0.15; Y = Height*0.16
+
+# offenes Türblatt
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.24; Y = Height*0.19
+LineTo  X = Width*0.36; Y = Height*0.24
+LineTo  X = Width*0.36; Y = Height*0.5339
+LineTo  X = Width*0.24; Y = Height*0.6539
+LineTo  X = Width*0.24; Y = Height*0.19
+
+# Pfeil hinaus
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.6811; Y = Height*0.425
+LineTo  X = Width*0.73; Y = Height*0.425
+LineTo  X = Width*0.73; Y = Height*0.3761
+LineTo  X = Width*0.7458; Y = Height*0.3602
+LineTo  X = Width*0.86; Y = Height*0.47
+LineTo  X = Width*0.73; Y = Height*0.595
+LineTo  X = Width*0.73; Y = Height*0.515
+LineTo  X = Width*0.5911; Y = Height*0.515
+LineTo  X = Width*0.6811; Y = Height*0.425
+
+# Verbotsbalken (eigene Fläche)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.1853; Y = Height*0.751
+LineTo  X = Width*0.751; Y = Height*0.1853
+LineTo  X = Width*0.8147; Y = Height*0.249
+LineTo  X = Width*0.249; Y = Height*0.8147
+LineTo  X = Width*0.1853; Y = Height*0.751

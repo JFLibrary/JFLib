@@ -1,0 +1,129 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Außenwand (SH-212): die Wand aus make_walls.py mit 36,5 cm Dicke (US 14 in); gleiche Achse, gleiche Darstellungen.
+master: Exterior wall
+name.de: Außenwand
+name.en: Exterior wall
+name.es: Muro exterior
+name.it: Muro esterno
+name.fr: Mur extérieur
+prompt.de: Außenwand auf ihrer Achse, 36,5 cm dick. Ziehen Sie die Enden an die Enden anderer Wände; Türen und Fenster rasten ein.
+prompt.en: Exterior wall on its axis, 36.5 cm thick. Drag the ends onto the ends of other walls; doors and windows snap in.
+prompt.es: Muro exterior sobre su eje, de 36,5 cm. Arrastre los extremos a los de otros muros; puertas y ventanas encajan.
+prompt.it: Muro esterno sul suo asse, spesso 36,5 cm. Trascina le estremità su quelle di altri muri; porte e finestre si inseriscono.
+prompt.fr: Mur extérieur sur son axe, épais de 36,5 cm. Faites glisser les extrémités sur celles d'autres murs ; portes et fenêtres s'insèrent.
+keywords.de: Außenwand, Wand, Mauerwerk, Fassade, Grundriss, Rohbau, DIN 1356
+keywords.en: exterior wall, outer wall, wall, masonry, facade, floor plan
+keywords.es: muro exterior, fachada, muro, mampostería, plano
+keywords.it: muro esterno, facciata, muro, muratura, pianta
+keywords.fr: mur extérieur, façade, mur, maçonnerie, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 300 mm
+BeginY.us = 12 in
+EndX = 4120 mm
+EndX.us = 162 in
+EndY = 300 mm
+EndY.us = 12 in
+Height = User.JFD_WallThickness
+FillForegnd = THEMEGUARD(IF(User.Mode=2,THEMEVAL("Light"),THEMEVAL("Dark")))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = IF(User.Mode=1,2,1)
+ShdwPattern = 0
+
+[User]
+# die Dicke (diagram_core::plan)
+JFD_WallThickness: Value = Prop.Thickness
+# Geometry2 ist die Achse
+JFD_WallAxis: Value = 2
+# 0 gefüllt, 1 schraffiert, 2 Umriss (Prop.Display, in der Sprache der Liste)
+Mode: Value = MAX(0,LOOKUP(Prop.Display,Prop.Display.Format))
+
+[Property]
+Thickness: Type = 2
+           Label.de = "Wanddicke"
+           Label.en = "Wall thickness"
+           Label.es = "Espesor del muro"
+           Label.it = "Spessore del muro"
+           Label.fr = "Épaisseur du mur"
+           Prompt.de = "Dicke der Wand"
+           Prompt.en = "Thickness of the wall"
+           Prompt.es = "Espesor del muro"
+           Prompt.it = "Spessore del muro"
+           Prompt.fr = "Épaisseur du mur"
+           Format = "0 u"
+           Format.us = "0.## u"
+           Value = 365 mm
+           Value.us = 14 in
+Display: Type = 1
+         Label.de = "Darstellung"
+         Label.en = "Display"
+         Label.es = "Representación"
+         Label.it = "Rappresentazione"
+         Label.fr = "Représentation"
+         Prompt.de = "Wie die Wand gezeichnet wird: gefüllt, schraffiert oder als Umriss"
+         Prompt.en = "How the wall is drawn: filled, hatched or as an outline"
+         Prompt.es = "Cómo se dibuja el muro: relleno, rayado o como contorno"
+         Prompt.it = "Come viene disegnato il muro: pieno, tratteggiato o come contorno"
+         Prompt.fr = "Comment le mur est dessiné : plein, hachuré ou en contour"
+         Format.de = "Gefüllt;Schraffiert;Umriss"
+         Format.en = "Filled;Hatched;Outline"
+         Format.es = "Relleno;Rayado;Contorno"
+         Format.it = "Pieno;Tratteggiato;Contorno"
+         Format.fr = "Plein;Hachuré;Contour"
+         Value = INDEX(0,Prop.Display.Format)
+
+[Actions]
+Display: Action = 0
+         Menu.de = "Darstellung"
+         Menu.en = "Display"
+         Menu.es = "Representación"
+         Menu.it = "Rappresentazione"
+         Menu.fr = "Représentation"
+Display0: Action = SETF(GETREF(Prop.Display),"INDEX(0,Prop.Display.Format)")
+          Checked = User.Mode=0; FlyoutChild = TRUE
+          Menu.de = "Gefüllt"
+          Menu.en = "Filled"
+          Menu.es = "Relleno"
+          Menu.it = "Pieno"
+          Menu.fr = "Plein"
+Display1: Action = SETF(GETREF(Prop.Display),"INDEX(1,Prop.Display.Format)")
+          Checked = User.Mode=1; FlyoutChild = TRUE
+          Menu.de = "Schraffiert"
+          Menu.en = "Hatched"
+          Menu.es = "Rayado"
+          Menu.it = "Tratteggiato"
+          Menu.fr = "Hachuré"
+Display2: Action = SETF(GETREF(Prop.Display),"INDEX(2,Prop.Display.Format)")
+          Checked = User.Mode=2; FlyoutChild = TRUE
+          Menu.de = "Umriss"
+          Menu.en = "Outline"
+          Menu.es = "Contorno"
+          Menu.it = "Contorno"
+          Menu.fr = "Contour"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = -Height*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = -Height*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = Width+Height*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width+Height*0.5; Y = Height; DirX = 0; DirY = 0
+
+# die Wand
+[Geometry]
+NoLine = User.Mode=0
+MoveTo  X = -Height*0.5; Y = 0
+LineTo  X = Width+Height*0.5; Y = 0
+LineTo  X = Width+Height*0.5; Y = Height
+LineTo  X = -Height*0.5; Y = Height
+LineTo  X = -Height*0.5; Y = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

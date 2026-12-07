@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Rasterursprung (SH-212; Visio: „Gitterursprung“): Papiergröße 12 x 12 mm; Kreis mit Kreuz in der unteren linken Ecke
+# (der Ursprung, LocPin), die beiden Achsen nach rechts und oben mit offenen Pfeilen (Deutung).
+master: Grid origin
+name.de: Rasterursprung
+name.en: Grid origin
+name.es: Origen de la retícula
+name.it: Origine della maglia
+name.fr: Origine de la trame
+prompt.de: Ursprung des Achsrasters: Kreis mit Kreuz und den beiden Achsrichtungen; an den Schnittpunkt der ersten Achsen legen.
+prompt.en: Origin of the structural grid: a circle with a cross and both axis directions; place it where the first axes meet.
+prompt.es: Origen de la retícula: círculo con cruz y las dos direcciones de los ejes.
+prompt.it: Origine della maglia: cerchio con croce e le due direzioni degli assi.
+prompt.fr: Origine de la trame : cercle avec croix et les deux directions des axes.
+keywords.de: Rasterursprung, Achsraster, Ursprung, Nullpunkt, Tragwerk
+keywords.en: grid origin, structural grid, origin, datum
+keywords.es: origen, retícula, ejes
+keywords.it: origine, maglia, assi
+keywords.fr: origine, trame, axes
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 12 mm
+Height.us = 0.48 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+LocPinX = Width*0.25
+LocPinY = Height*0.25
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.25; Y = Height*0.25; DirX = 0; DirY = 0
+
+# Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.25; Y = Height*0.25; A = Width*0.25+Width*0.1; B = Height*0.25; C = Width*0.25; D = Height*0.25+Height*0.1
+
+# Kreuz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.08; Y = Height*0.25
+LineTo  X = Width*0.42; Y = Height*0.25
+MoveTo  X = Width*0.25; Y = Height*0.08
+LineTo  X = Width*0.25; Y = Height*0.42
+
+# Achsrichtungen mit Pfeilen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.42; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = Width*0.9; Y = Height*0.31
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = Width*0.9; Y = Height*0.19
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = Width*0.25; Y = Height*0.42
+LineTo  X = Width*0.25; Y = Height
+MoveTo  X = Width*0.19; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height
+MoveTo  X = Width*0.31; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height

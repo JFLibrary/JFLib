@@ -59,6 +59,12 @@
 //                                         master and every variant for the Visio counter-check
 //   diagramiotest --write-jd44-probe DIR   (JD44) probeblatt-jd44.vsdx and a PNG per page: the building
 //                                         services stencils, a small air handling unit and a room at 1:50
+//   diagramiotest --write-jd45-overview DIR [--folder F]   (JD45) every master of the building, security
+//                                         and factory stencils (stencil_bld.rs)
+//   diagramiotest --write-jd45-gegenprobe DIR   (JD45) the stencils, the templates of VL-63, the probe sheet and
+//                                         every master for the Visio counter-check (stencil_bld.rs)
+//   diagramiotest --write-jd45-probe DIR   (JD45) probeblatt-jd45.vsdx and a PNG per page: things at 1:50,
+//                                         plan symbols, a floor plan at 1:100 (stencil_bld.rs)
 //   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
 //                                         stencils and a small circuit (stencil_electrical.rs)
 //   diagramiotest --write-jd35-overview DIR   (JD35) <folder>-alle.png of every electrical stencil
@@ -391,6 +397,8 @@ mod stencil_pid;
 mod stencil_mech;
 // (JD44) the building services stencils
 mod stencil_services;
+// (JD45) the building, security and factory stencils
+mod stencil_bld;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
@@ -692,6 +700,18 @@ fn run() -> i32 {
         // (JD44) probeblatt-jd44.vsdx and a PNG per page: the building services stencils
         return stencil_services::previews(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd45-overview") {
+        // (JD45) <folder>-alle.png and -alle-kontrast.png of the building stencils
+        return stencil_bld::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd45-gegenprobe") {
+        // (JD45) the files of the Visio counter-check of the building stencils
+        return stencil_bld::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd45-probe") {
+        // (JD45) probeblatt-jd45.vsdx and a PNG per page
+        return stencil_bld::probe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd30-probe") {
         // (JD30) probeblatt-jd30.png and .vsdx: the electrical stencils
         return stencil_electrical::previews(&dir);
@@ -901,6 +921,10 @@ fn run() -> i32 {
         // (JD44) the building services stencils
         if h.on("stencils/services") {
             stencil_services::run(&mut h);
+        }
+        // (JD45) the building, security and factory stencils
+        if h.on("stencils/bld") {
+            stencil_bld::run(&mut h);
         }
         // (JD30) the electrical stencils
         if h.on("stencils/electrical") {

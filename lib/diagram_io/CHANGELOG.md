@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Added
 
 - (JD44) Stencil category `services` (`stencil::CATEGORIES`): JFDiagrammer's building services stencils (ducts, air terminals, HVAC equipment and controls, pipes and valves, sanitary objects), the submenu Pläne und Grundrisse › Haustechnik
+- (JD45) Stencil category `building` (`stencil::CATEGORIES`): JFDiagrammer's building, security and factory stencils, the submenu Pläne und Grundrisse › Gebäude und Sicherheit
 - (JD41) Stencil category `mechanical` (`stencil::CATEGORIES`): JFDiagrammer's mechanical engineering stencils (fluid power, standard parts, tolerances, welding symbols), the submenu Konstruktion › Maschinenbau
 - (JD39) Stencil categories `wireframe` and `website` (`stencil::CATEGORIES`): JFDiagrammer's wireframe and website stencils, submenus of Software und Datenbank
 - (JD35) The stencil category `electrical` (`stencil::CATEGORIES`): JFDiagrammer's electrical stencils, a submenu of Konstruktion

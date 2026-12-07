@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Karusselltür (SH-212): 1D quer über die Öffnung; die Trommel ein Kreis mit dem Durchmesser der Öffnung um die Mitte
+# der Wand, die vier Flügel unter 45°, die Trommelwand als zwei Bögen (Deutung von DIN 1356-1: Drehtür).
+master: Revolving door
+name.de: Karusselltür
+name.en: Revolving door
+name.es: Puerta giratoria
+name.it: Porta girevole
+name.fr: Porte tambour
+prompt.de: Karusselltür (Drehtür) nach DIN 1356; rastet in eine Wand ein: Trommel und vier Flügel.
+prompt.en: Revolving door after DIN 1356; snaps into a wall: drum and four wings.
+prompt.es: Puerta giratoria según DIN 1356; encaja en un muro: tambor y cuatro hojas.
+prompt.it: Porta girevole secondo DIN 1356; si inserisce in un muro: tamburo e quattro ante.
+prompt.fr: Porte tambour selon DIN 1356 ; s'insère dans un mur : tambour et quatre vantaux.
+keywords.de: Karusselltür, Drehtür, Eingang, Tür, Grundriss
+keywords.en: revolving door, carousel door, entrance, door, floor plan
+keywords.es: puerta giratoria, entrada, puerta, plano
+keywords.it: porta girevole, ingresso, porta, pianta
+keywords.fr: porte tambour, porte tournante, entrée, porte, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 2120 mm
+EndX.us = 85 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Trommel
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.5
+
+# vier Flügel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-Width*0.5*0.70711; Y = Height*0.5-Width*0.5*0.70711
+LineTo  X = Width*0.5+Width*0.5*0.70711; Y = Height*0.5+Width*0.5*0.70711
+MoveTo  X = Width*0.5-Width*0.5*0.70711; Y = Height*0.5+Width*0.5*0.70711
+LineTo  X = Width*0.5+Width*0.5*0.70711; Y = Height*0.5-Width*0.5*0.70711

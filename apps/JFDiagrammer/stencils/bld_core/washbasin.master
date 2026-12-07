@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Waschtisch (SH-180): 60 x 50 cm, Platte, Becken (Ellipse) und Armatur (Kreis) an der Wand.
+master: Washbasin
+name.de: Waschtisch
+name.en: Washbasin
+name.es: Lavabo
+name.it: Lavabo
+name.fr: Lavabo
+prompt.de: Waschtisch nach DIN 18022 in echter Größe (60 x 50 cm); die Wand oben.
+prompt.en: Washbasin after DIN 18022 in real size (60 x 50 cm); wall at the top.
+prompt.es: Lavabo según DIN 18022 a tamaño real (60 x 50 cm); la pared arriba.
+prompt.it: Lavabo secondo DIN 18022 in scala reale (60 x 50 cm); parete in alto.
+prompt.fr: Lavabo selon DIN 18022 en taille réelle (60 x 50 cm) ; le mur en haut.
+keywords.de: Waschtisch, Waschbecken, Lavabo, Sanitär, Bad
+keywords.en: washbasin, sink, basin, sanitary, bathroom
+keywords.es: lavabo, lavamanos, sanitario
+keywords.it: lavabo, lavandino, sanitario
+keywords.fr: lavabo, vasque, sanitaire
+scale: 1:50
+
+[Shape]
+Width = 600 mm
+Width.us = 23.62205 in
+Height = 500 mm
+Height.us = 19.68504 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Waschtisch
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Becken
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.45; A = Width*0.5+Width*0.36; B = Height*0.45; C = Width*0.5; D = Height*0.45+Height*0.33
+
+# Armatur
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.88; A = Width*0.5+Width*0.04; B = Height*0.88; C = Width*0.5; D = Height*0.88+Width*0.04

@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Rollenbahnkurve (SH-198): 90°, Innenradius 0,76 m, Bahnbreite 0,64 m wie die gerade Rollenbahn (0,60 m) mit Wangen;
+# Innen- und Außenwange als Viertelringe (Bögen durch den 45°-Punkt), zwölf Rollen strahlenförmig als Linien; Ein- und
+# Auslauf an den Verbindungspunkten unten und links.
+master: Roller conveyor curve
+name.de: Rollenbahnkurve
+name.en: Roller conveyor curve
+name.es: Curva de rodillos
+name.it: Curva a rulli
+name.fr: Courbe à rouleaux
+prompt.de: Rollenbahnkurve 90° von oben, die Rollen strahlenförmig; Ein- und Auslauf unten und links, in echter Größe.
+prompt.en: 90° roller conveyor curve from above, the rollers radial; in and out at the bottom and on the left, in real size.
+prompt.es: Curva de rodillos de 90° vista desde arriba, rodillos radiales, a tamaño real.
+prompt.it: Curva a rulli a 90° vista dall'alto, rulli radiali, in scala reale.
+prompt.fr: Courbe à rouleaux à 90° vue de dessus, rouleaux rayonnants, en taille réelle.
+keywords.de: Rollenbahn, Kurve, Bogen, Fördertechnik, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: roller conveyor, curve, bend, materials handling, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: transportador, curva, rodillos, almacén, logística interna, fábrica, nave
+keywords.it: rulliera, curva, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: convoyeur, courbe, rouleaux, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 1460 mm
+Width.us = 57.48031 in
+Height = 1460 mm
+Height.us = 57.48031 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.76027; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*0.76027; DirX = 1; DirY = 0
+
+# Innenwange
+[Geometry]
+MoveTo  X = Width*0.52055; Y = 0
+LineTo  X = Width*0.56164; Y = 0
+EllipticalArcTo  X = 0; Y = Height*0.56164; A = Width*0.39714; B = Height*0.39714; C = 0 deg; D = Width/Height
+LineTo  X = 0; Y = Height*0.52055
+EllipticalArcTo  X = Width*0.52055; Y = 0; A = Width*0.36808; B = Height*0.36808; C = 0 deg; D = Width/Height
+
+# Außenwange
+[Geometry]
+MoveTo  X = Width*0.9589; Y = 0
+LineTo  X = Width; Y = 0
+EllipticalArcTo  X = 0; Y = Height; A = Width*0.70711; B = Height*0.70711; C = 0 deg; D = Width/Height
+LineTo  X = 0; Y = Height*0.9589
+EllipticalArcTo  X = Width*0.9589; Y = 0; A = Width*0.67805; B = Height*0.67805; C = 0 deg; D = Width/Height
+
+# Rollen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.57115; Y = Height*0.06935
+LineTo  X = Width*0.93831; Y = Height*0.11393
+MoveTo  X = Width*0.55862; Y = Height*0.13769
+LineTo  X = Width*0.91774; Y = Height*0.2262
+MoveTo  X = Width*0.53795; Y = Height*0.20402
+LineTo  X = Width*0.88378; Y = Height*0.33517
+MoveTo  X = Width*0.50944; Y = Height*0.26737
+LineTo  X = Width*0.83694; Y = Height*0.43926
+MoveTo  X = Width*0.4735; Y = Height*0.32683
+LineTo  X = Width*0.77789; Y = Height*0.53694
+MoveTo  X = Width*0.43065; Y = Height*0.38152
+LineTo  X = Width*0.7075; Y = Height*0.62679
+MoveTo  X = Width*0.38152; Y = Height*0.43065
+LineTo  X = Width*0.62679; Y = Height*0.7075
+MoveTo  X = Width*0.32683; Y = Height*0.4735
+LineTo  X = Width*0.53694; Y = Height*0.77789
+MoveTo  X = Width*0.26737; Y = Height*0.50944
+LineTo  X = Width*0.43926; Y = Height*0.83694
+MoveTo  X = Width*0.20402; Y = Height*0.53795
+LineTo  X = Width*0.33517; Y = Height*0.88378
+MoveTo  X = Width*0.13769; Y = Height*0.55862
+LineTo  X = Width*0.2262; Y = Height*0.91774
+MoveTo  X = Width*0.06935; Y = Height*0.57115
+LineTo  X = Width*0.11393; Y = Height*0.93831

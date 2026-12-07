@@ -1,0 +1,33 @@
+# Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
+# Sicherheits- und Zutrittsplan (VL-63, JD45): A3 quer 1:100 (US: Tabloid, 1/8" = 1'-0"), Zutritt, Video und
+# Brandmelder vorn, dazu Wände; ein Startdiagramm mit einem Bürogeschoss.
+template: Security and Access Plan
+file: security_plan
+name.de: Sicherheits- und Zutrittsplan
+name.en: Security and Access Plan
+name.es: Plano de seguridad y acceso
+name.it: Pianta di sicurezza e accessi
+name.fr: Plan de sûreté et d'accès
+description.de: Sicherheits- und Zutrittspläne im Maßstab 1:100: Kameras mit Blickfeld in echter Größe, Zutrittskontrolle, Einbruch- und Brandmelder auf dem Grundriss.
+description.en: Security and access plans at 1:100: cameras with their field of view in real size, access control, intruder and fire detectors on the floor plan.
+description.es: Planos de seguridad y acceso a escala 1:100: cámaras con campo de visión, control de acceso y detectores.
+description.it: Piante di sicurezza e accessi in scala 1:100: telecamere con campo visivo, controllo accessi e rivelatori.
+description.fr: Plans de sûreté et d'accès à l'échelle 1:100 : caméras avec champ de vision, contrôle d'accès et détecteurs.
+category: maps
+order: 89
+stencils: bld_access, bld_video, bld_fire, walls, bld_structure, annotations
+active: bld_access
+starters: sample
+
+[PageSheet]
+PageWidth = 42000 mm
+PageHeight = 29700 mm
+PageScale = 1 mm
+DrawingScale = 100 mm
+DrawingScaleType = 4
+PageWidth.us = 1632 in
+PageHeight.us = 1056 in
+PageScale.us = 0.125 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

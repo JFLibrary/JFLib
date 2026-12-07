@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kabeltrommel (SH-198; Visio: „Lagertrommel“): stehend, Ø 1,60 m, Breite 1,10 m, Achse in x; die zwei Flansche und das
+# Kabel dazwischen mit Fugen, die Windungen als Linien quer zur Achse.
+master: Cable drum
+name.de: Kabeltrommel
+name.en: Cable drum
+name.es: Bobina de cable
+name.it: Bobina per cavi
+name.fr: Touret de câble
+prompt.de: Stehende Kabeltrommel von oben (Achse waagrecht): zwei Flansche, dazwischen das Kabel, in echter Größe.
+prompt.en: Standing cable drum from above (axis horizontal): two flanges with the cable between, in real size.
+prompt.es: Bobina de cable de pie vista desde arriba: dos bridas y el cable, a tamaño real.
+prompt.it: Bobina per cavi in piedi vista dall'alto: due flange e il cavo, in scala reale.
+prompt.fr: Touret de câble debout vu de dessus : deux joues et le câble, en taille réelle.
+keywords.de: Kabeltrommel, Lagertrommel, Kabelrolle, Spule, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: cable drum, cable reel, drum, spool, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: bobina, carrete, almacén, logística interna, fábrica, nave
+keywords.it: bobina, tamburo, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: touret, bobine, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 1100 mm
+Width.us = 43.30709 in
+Height = 1600 mm
+Height.us = 62.99213 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Flansch
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.07; Y = 0
+LineTo  X = Width*0.07; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Kabel
+[Geometry]
+MoveTo  X = Width*0.115; Y = Height*0.06
+LineTo  X = Width*0.885; Y = Height*0.06
+LineTo  X = Width*0.885; Y = Height*0.94
+LineTo  X = Width*0.115; Y = Height*0.94
+LineTo  X = Width*0.115; Y = Height*0.06
+
+# Flansch
+[Geometry]
+MoveTo  X = Width*0.93; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.93; Y = Height
+LineTo  X = Width*0.93; Y = 0
+
+# Windungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.17917; Y = Height*0.06
+LineTo  X = Width*0.17917; Y = Height*0.94
+MoveTo  X = Width*0.24333; Y = Height*0.06
+LineTo  X = Width*0.24333; Y = Height*0.94
+MoveTo  X = Width*0.3075; Y = Height*0.06
+LineTo  X = Width*0.3075; Y = Height*0.94
+MoveTo  X = Width*0.37167; Y = Height*0.06
+LineTo  X = Width*0.37167; Y = Height*0.94
+MoveTo  X = Width*0.43583; Y = Height*0.06
+LineTo  X = Width*0.43583; Y = Height*0.94
+MoveTo  X = Width*0.5; Y = Height*0.06
+LineTo  X = Width*0.5; Y = Height*0.94
+MoveTo  X = Width*0.56417; Y = Height*0.06
+LineTo  X = Width*0.56417; Y = Height*0.94
+MoveTo  X = Width*0.62833; Y = Height*0.06
+LineTo  X = Width*0.62833; Y = Height*0.94
+MoveTo  X = Width*0.6925; Y = Height*0.06
+LineTo  X = Width*0.6925; Y = Height*0.94
+MoveTo  X = Width*0.75667; Y = Height*0.06
+LineTo  X = Width*0.75667; Y = Height*0.94
+MoveTo  X = Width*0.82083; Y = Height*0.06
+LineTo  X = Width*0.82083; Y = Height*0.94

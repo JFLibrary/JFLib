@@ -1,0 +1,68 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Falttür (SH-212): 1D quer über die Öffnung; vier Paneele im Zickzack zur Aufschlagseite, halb gefaltet.
+master: Folding door
+name.de: Falttür
+name.en: Folding door
+name.es: Puerta plegable
+name.it: Porta a soffietto
+name.fr: Porte accordéon
+prompt.de: Falttür nach DIN 1356; rastet in eine Wand ein: vier Paneele im Zickzack.
+prompt.en: Folding door after DIN 1356; snaps into a wall: four panels in a zigzag.
+prompt.es: Puerta plegable según DIN 1356; encaja en un muro: cuatro paneles en zigzag.
+prompt.it: Porta a soffietto secondo DIN 1356; si inserisce in un muro: quattro pannelli a zigzag.
+prompt.fr: Porte accordéon selon DIN 1356 ; s'insère dans un mur : quatre panneaux en zigzag.
+keywords.de: Falttür, Harmonikatür, Tür, Grundriss
+keywords.en: folding door, bifold door, door, floor plan
+keywords.es: puerta plegable, puerta, plano
+keywords.it: porta a soffietto, porta pieghevole, porta, pianta
+keywords.fr: porte accordéon, porte pliante, porte, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1130 mm
+EndX.us = 46 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# vier Paneele
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width*0.25; Y = Height+Width*0.18
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.75; Y = Height+Width*0.18
+LineTo  X = Width; Y = Height

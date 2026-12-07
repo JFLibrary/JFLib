@@ -1,0 +1,130 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Livemusik (SH-189): zwei Achtelnoten mit Balken, Köpfe (Ellipsen), Hälse und Balken eine Fläche.
+master: Live music pin
+name.de: Livemusik
+name.en: Live music
+name.es: Música en directo
+name.it: Musica dal vivo
+name.fr: Musique live
+prompt.de: Livemusik: ein Ort mit Livemusik; die Spitze zeigt den Ort.
+prompt.en: Live music: a live music venue; the tip marks the place.
+prompt.es: Música en directo: un local con música en directo; la punta marca el lugar.
+prompt.it: Musica dal vivo: un locale con musica dal vivo; la punta indica il luogo.
+prompt.fr: Musique live : un lieu de musique live ; la pointe marque le lieu.
+keywords.de: Livemusik, Musik, Konzert, Bühne, Noten, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: live music, music, concert, stage, notes, point of interest, POI, pin, map marker, site plan
+keywords.es: música en directo, música, concierto, escenario, punto de interés, pin, marcador, plano
+keywords.it: musica dal vivo, musica, concerto, palco, punto di interesse, pin, segnaposto, mappa
+keywords.fr: musique live, musique, concert, scène, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# zwei Achtelnoten mit Balken
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.395; Y = Height*0.3
+LineTo  X = Width*0.395; Y = Height*0.7432
+LineTo  X = Width*0.725; Y = Height*0.6868
+LineTo  X = Width*0.725; Y = Height*0.2954
+LineTo  X = Width*0.7027; Y = Height*0.3039
+LineTo  X = Width*0.678; Y = Height*0.3078
+LineTo  X = Width*0.6528; Y = Height*0.3069
+LineTo  X = Width*0.6288; Y = Height*0.3013
+LineTo  X = Width*0.6077; Y = Height*0.2913
+LineTo  X = Width*0.591; Y = Height*0.2778
+LineTo  X = Width*0.5799; Y = Height*0.2616
+LineTo  X = Width*0.5752; Y = Height*0.2438
+LineTo  X = Width*0.5771; Y = Height*0.2258
+LineTo  X = Width*0.5856; Y = Height*0.2088
+LineTo  X = Width*0.6; Y = Height*0.194
+LineTo  X = Width*0.6194; Y = Height*0.1824
+LineTo  X = Width*0.6424; Y = Height*0.1749
+LineTo  X = Width*0.6673; Y = Height*0.172
+LineTo  X = Width*0.6924; Y = Height*0.1739
+LineTo  X = Width*0.7159; Y = Height*0.1805
+LineTo  X = Width*0.7362; Y = Height*0.1912
+LineTo  X = Width*0.7518; Y = Height*0.2054
+LineTo  X = Width*0.7616; Y = Height*0.2221
+LineTo  X = Width*0.765; Y = Height*0.24
+LineTo  X = Width*0.765; Y = Height*0.77
+LineTo  X = Width*0.355; Y = Height*0.84
+LineTo  X = Width*0.355; Y = Height*0.3554
+LineTo  X = Width*0.3327; Y = Height*0.3639
+LineTo  X = Width*0.308; Y = Height*0.3678
+LineTo  X = Width*0.2828; Y = Height*0.3669
+LineTo  X = Width*0.2588; Y = Height*0.3613
+LineTo  X = Width*0.2377; Y = Height*0.3513
+LineTo  X = Width*0.221; Y = Height*0.3378
+LineTo  X = Width*0.2099; Y = Height*0.3216
+LineTo  X = Width*0.2052; Y = Height*0.3038
+LineTo  X = Width*0.2071; Y = Height*0.2858
+LineTo  X = Width*0.2156; Y = Height*0.2688
+LineTo  X = Width*0.23; Y = Height*0.254
+LineTo  X = Width*0.2494; Y = Height*0.2424
+LineTo  X = Width*0.2724; Y = Height*0.2349
+LineTo  X = Width*0.2973; Y = Height*0.232
+LineTo  X = Width*0.3224; Y = Height*0.2339
+LineTo  X = Width*0.3459; Y = Height*0.2405
+LineTo  X = Width*0.3662; Y = Height*0.2512
+LineTo  X = Width*0.3818; Y = Height*0.2654
+LineTo  X = Width*0.3916; Y = Height*0.2821
+LineTo  X = Width*0.395; Y = Height*0.3

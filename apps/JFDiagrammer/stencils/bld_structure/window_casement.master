@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Flügelfenster (SH-212; Visio: „Fensterflügel“): Fenster wie aus make_walls.py, dazu der Flügel nach innen mit
+# Viertelkreis (Deutung; DIN 1356-1 zeigt den Aufschlag nur, wo er gebraucht wird).
+master: Casement window
+name.de: Flügelfenster
+name.en: Casement window
+name.es: Ventana batiente
+name.it: Finestra a battente
+name.fr: Fenêtre à battant
+prompt.de: Drehflügelfenster: der Flügel schlägt nach innen auf (Viertelkreis); rastet in eine Wand ein.
+prompt.en: Casement window: the sash opens inwards (quarter circle); snaps into a wall.
+prompt.es: Ventana batiente: la hoja abre hacia dentro.
+prompt.it: Finestra a battente: l'anta si apre verso l'interno.
+prompt.fr: Fenêtre à battant : le vantail s'ouvre vers l'intérieur.
+keywords.de: Flügelfenster, Drehflügel, Fensterflügel, Fenster, Verglasung, Grundriss, DIN 1356
+keywords.en: casement window, sash, hinged window, window, glazing, floor plan
+keywords.es: ventana batiente, hoja, ventana, acristalamiento, plano
+keywords.it: finestra a battente, anta, finestra, vetrata, pianta
+keywords.fr: fenêtre à battant, vantail, fenêtre, vitrage, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1130 mm
+EndX.us = 46 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 2
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Window"
+# halber Abstand der Glaslinien, auf dem Papier 0,4 mm
+G: Value = 0.4 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.016 in*ThePage!DrawingScale/ThePage!PageScale
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Rahmen und Glas
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = Height*0.5+User.G
+LineTo  X = Width; Y = Height*0.5+User.G
+MoveTo  X = 0; Y = Height*0.5-User.G
+LineTo  X = Width; Y = Height*0.5-User.G
+
+# zwei Flügel nach innen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height+Width*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height; A = Width*0.5*0.70711; B = Height+Width*0.5*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height+Width*0.5
+EllipticalArcTo  X = Width-Width*0.5; Y = Height; A = Width-Width*0.5*0.70711; B = Height+Width*0.5*0.70711; C = 0 deg; D = 1

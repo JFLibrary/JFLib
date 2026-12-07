@@ -1,0 +1,168 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kartenleser mit Tastenfeld (SH-160): Gehäuse 8 x 8 mm, oben die Karte mit Magnetstreifen wie beim Kartenleser,
+# darunter neun Tasten (3 x 3, gefüllt).
+master: Card reader with keypad
+name.de: Kartenleser mit Tastenfeld
+name.en: Card reader with keypad
+name.es: Lector de tarjetas con teclado
+name.it: Lettore di badge con tastierino
+name.fr: Lecteur de badges avec clavier
+prompt.de: Kartenleser mit Tastenfeld: Karte und PIN an der Tür (zwei Merkmale); die flache Seite zur Wand.
+prompt.en: Card reader with keypad: card and PIN at the door (two factors); the flat side towards the wall.
+prompt.es: Lector de tarjetas con teclado: tarjeta y PIN junto a la puerta (dos factores); el lado plano hacia la pared.
+prompt.it: Lettore di badge con tastierino: badge e PIN alla porta (due fattori); il lato piatto verso la parete.
+prompt.fr: Lecteur de badges avec clavier: badge et code PIN à la porte (deux facteurs) ; le côté plat vers le mur.
+keywords.de: Kartenleser, Tastenfeld, PIN, Zwei-Faktor, Zutrittskontrolle, Zutritt, Sicherheit, Sicherheitsplan
+keywords.en: card reader, keypad, PIN, two-factor, access control, access, security, security plan
+keywords.es: lector de tarjetas, teclado, PIN, control de acceso, acceso, seguridad
+keywords.it: lettore di badge, tastierino, PIN, controllo accessi, accesso, sicurezza
+keywords.fr: lecteur de badges, clavier, code PIN, contrôle d'accès, accès, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung des Geräts im Plan (der Text unter dem Symbol)"
+      Prompt.en = "Label of the device in the plan (the text under the symbol)"
+      Prompt.es = "Nombre del equipo en el plano (texto bajo el símbolo)"
+      Prompt.it = "Nome del dispositivo nel piano (testo sotto il simbolo)"
+      Prompt.fr = "Nom de l'appareil sur le plan (texte sous le symbole)"
+      Value = "Z1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Gehäuse
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.04
+LineTo  X = Width*0.88; Y = Height*0.04
+LineTo  X = Width*0.88; Y = Height*0.96
+LineTo  X = Width*0.12; Y = Height*0.96
+LineTo  X = Width*0.12; Y = Height*0.04
+
+# Karte
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.28; Y = Height*0.62
+LineTo  X = Width*0.72; Y = Height*0.62
+LineTo  X = Width*0.72; Y = Height*0.88
+LineTo  X = Width*0.28; Y = Height*0.88
+LineTo  X = Width*0.28; Y = Height*0.62
+
+# Magnetstreifen
+[Geometry]
+MoveTo  X = Width*0.28; Y = Height*0.7864
+LineTo  X = Width*0.72; Y = Height*0.7864
+LineTo  X = Width*0.72; Y = Height*0.8332
+LineTo  X = Width*0.28; Y = Height*0.8332
+LineTo  X = Width*0.28; Y = Height*0.7864
+
+# neun Tasten
+[Geometry]
+MoveTo  X = Width*0.27; Y = Height*0.1
+LineTo  X = Width*0.38; Y = Height*0.1
+LineTo  X = Width*0.38; Y = Height*0.21
+LineTo  X = Width*0.27; Y = Height*0.21
+LineTo  X = Width*0.27; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.44; Y = Height*0.1
+LineTo  X = Width*0.55; Y = Height*0.1
+LineTo  X = Width*0.55; Y = Height*0.21
+LineTo  X = Width*0.44; Y = Height*0.21
+LineTo  X = Width*0.44; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.61; Y = Height*0.1
+LineTo  X = Width*0.72; Y = Height*0.1
+LineTo  X = Width*0.72; Y = Height*0.21
+LineTo  X = Width*0.61; Y = Height*0.21
+LineTo  X = Width*0.61; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.27; Y = Height*0.255
+LineTo  X = Width*0.38; Y = Height*0.255
+LineTo  X = Width*0.38; Y = Height*0.365
+LineTo  X = Width*0.27; Y = Height*0.365
+LineTo  X = Width*0.27; Y = Height*0.255
+
+[Geometry]
+MoveTo  X = Width*0.44; Y = Height*0.255
+LineTo  X = Width*0.55; Y = Height*0.255
+LineTo  X = Width*0.55; Y = Height*0.365
+LineTo  X = Width*0.44; Y = Height*0.365
+LineTo  X = Width*0.44; Y = Height*0.255
+
+[Geometry]
+MoveTo  X = Width*0.61; Y = Height*0.255
+LineTo  X = Width*0.72; Y = Height*0.255
+LineTo  X = Width*0.72; Y = Height*0.365
+LineTo  X = Width*0.61; Y = Height*0.365
+LineTo  X = Width*0.61; Y = Height*0.255
+
+[Geometry]
+MoveTo  X = Width*0.27; Y = Height*0.41
+LineTo  X = Width*0.38; Y = Height*0.41
+LineTo  X = Width*0.38; Y = Height*0.52
+LineTo  X = Width*0.27; Y = Height*0.52
+LineTo  X = Width*0.27; Y = Height*0.41
+
+[Geometry]
+MoveTo  X = Width*0.44; Y = Height*0.41
+LineTo  X = Width*0.55; Y = Height*0.41
+LineTo  X = Width*0.55; Y = Height*0.52
+LineTo  X = Width*0.44; Y = Height*0.52
+LineTo  X = Width*0.44; Y = Height*0.41
+
+[Geometry]
+MoveTo  X = Width*0.61; Y = Height*0.41
+LineTo  X = Width*0.72; Y = Height*0.41
+LineTo  X = Width*0.72; Y = Height*0.52
+LineTo  X = Width*0.61; Y = Height*0.52
+LineTo  X = Width*0.61; Y = Height*0.41

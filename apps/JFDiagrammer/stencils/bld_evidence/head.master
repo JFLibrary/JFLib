@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kopf (SH-167): 27 x 19,2 cm, Kopf von oben (Oval mit Ohren) und der Hals links als eine Umrisslinie; zum Zusammensetzen.
+master: Head outline
+name.de: Kopf
+name.en: Head
+name.es: Cabeza
+name.it: Testa
+name.fr: Tête
+prompt.de: Umriss eines Kopfs mit Hals (Linie), von oben, in echter Größe.
+prompt.en: Outline of a head with the neck (line), from above, in real size.
+prompt.es: Silueta de una cabeza con el cuello, a tamaño real.
+prompt.it: Sagoma di una testa con il collo, in scala reale.
+prompt.fr: Silhouette d'une tête avec le cou, en taille réelle.
+keywords.de: Kopf, Körperteil, Körperumriss, Leiche, Opfer, Tatort, Beweismittel
+keywords.en: head, body part, body outline, body, victim, crime scene, evidence
+keywords.es: cabeza, parte del cuerpo, silueta, cuerpo, víctima, escena del crimen, pruebas
+keywords.it: testa, parte del corpo, sagoma, corpo, vittima, scena del crimine, prove
+keywords.fr: tête, partie du corps, silhouette, corps, victime, scène de crime, preuves
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = 270 mm
+Width.us = 10.62992 in
+Height = 192 mm
+Height.us = 7.55906 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.33333; Y = Height*0.25
+LineTo  X = Width*0.36497; Y = Height*0.20852
+LineTo  X = Width*0.40117; Y = Height*0.17205
+LineTo  X = Width*0.44129; Y = Height*0.14123
+LineTo  X = Width*0.48466; Y = Height*0.11658
+LineTo  X = Width*0.53052; Y = Height*0.09853
+LineTo  X = Width*0.57808; Y = Height*0.08739
+LineTo  X = Width*0.58519; Y = 0
+LineTo  X = Width*0.68148; Y = 0
+LineTo  X = Width*0.68118; Y = Height*0.08739
+LineTo  X = Width*0.75457; Y = Height*0.10776
+LineTo  X = Width*0.82275; Y = Height*0.14446
+LineTo  X = Width*0.8829; Y = Height*0.19598
+LineTo  X = Width*0.93249; Y = Height*0.26016
+LineTo  X = Width*0.96947; Y = Height*0.33433
+LineTo  X = Width*0.99229; Y = Height*0.4154
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.99229; Y = Height*0.5846
+LineTo  X = Width*0.96947; Y = Height*0.66567
+LineTo  X = Width*0.93249; Y = Height*0.73984
+LineTo  X = Width*0.8829; Y = Height*0.80402
+LineTo  X = Width*0.82275; Y = Height*0.85554
+LineTo  X = Width*0.75457; Y = Height*0.89224
+LineTo  X = Width*0.68118; Y = Height*0.91261
+LineTo  X = Width*0.68148; Y = Height
+LineTo  X = Width*0.58519; Y = Height
+LineTo  X = Width*0.57808; Y = Height*0.91261
+LineTo  X = Width*0.53052; Y = Height*0.90147
+LineTo  X = Width*0.48466; Y = Height*0.88342
+LineTo  X = Width*0.44129; Y = Height*0.85877
+LineTo  X = Width*0.40117; Y = Height*0.82795
+LineTo  X = Width*0.36497; Y = Height*0.79148
+LineTo  X = Width*0.33333; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.33333; Y = Height*0.25

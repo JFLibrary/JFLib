@@ -1,0 +1,175 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# WLAN (SH-189): Punkt und drei Kreisbogen-Wellen darüber (je 96°), je mit Fuge.
+master: Wi-Fi pin
+name.de: WLAN
+name.en: Wi-Fi
+name.es: Wifi
+name.it: Wi-Fi
+name.fr: Wi-Fi
+prompt.de: WLAN: drahtloser Internetzugang; die Spitze zeigt den Ort.
+prompt.en: Wi-Fi: wireless internet access; the tip marks the place.
+prompt.es: Wifi: acceso inalámbrico a internet; la punta marca el lugar.
+prompt.it: Wi-Fi: accesso wireless a internet; la punta indica il luogo.
+prompt.fr: Wi-Fi : accès internet sans fil ; la pointe marque le lieu.
+keywords.de: WLAN, Wi-Fi, Internet, Funknetz, Hotspot, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: Wi-Fi, WLAN, wireless, internet, hotspot, point of interest, POI, pin, map marker, site plan
+keywords.es: wifi, inalámbrico, internet, hotspot, punto de interés, pin, marcador, plano
+keywords.it: Wi-Fi, wireless, internet, hotspot, punto di interesse, pin, segnaposto, mappa
+keywords.fr: Wi-Fi, sans fil, internet, hotspot, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Punkt
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.22; A = Width*0.5+Width*0.07; B = Height*0.22; C = Width*0.5; D = Height*0.22+Width*0.07
+
+# Wellen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.6672; Y = Height*0.3706
+LineTo  X = Width*0.6446; Y = Height*0.3924
+LineTo  X = Width*0.6192; Y = Height*0.4108
+LineTo  X = Width*0.5915; Y = Height*0.4255
+LineTo  X = Width*0.562; Y = Height*0.4363
+LineTo  X = Width*0.5313; Y = Height*0.4428
+LineTo  X = Width*0.5; Y = Height*0.445
+LineTo  X = Width*0.4687; Y = Height*0.4428
+LineTo  X = Width*0.438; Y = Height*0.4363
+LineTo  X = Width*0.4085; Y = Height*0.4255
+LineTo  X = Width*0.3808; Y = Height*0.4108
+LineTo  X = Width*0.3554; Y = Height*0.3924
+LineTo  X = Width*0.3328; Y = Height*0.3706
+LineTo  X = Width*0.3885; Y = Height*0.3204
+LineTo  X = Width*0.4036; Y = Height*0.3349
+LineTo  X = Width*0.4205; Y = Height*0.3472
+LineTo  X = Width*0.439; Y = Height*0.357
+LineTo  X = Width*0.4587; Y = Height*0.3642
+LineTo  X = Width*0.4791; Y = Height*0.3685
+LineTo  X = Width*0.5; Y = Height*0.37
+LineTo  X = Width*0.5209; Y = Height*0.3685
+LineTo  X = Width*0.5413; Y = Height*0.3642
+LineTo  X = Width*0.561; Y = Height*0.357
+LineTo  X = Width*0.5795; Y = Height*0.3472
+LineTo  X = Width*0.5964; Y = Height*0.3349
+LineTo  X = Width*0.6115; Y = Height*0.3204
+LineTo  X = Width*0.6672; Y = Height*0.3706
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.7675; Y = Height*0.4609
+LineTo  X = Width*0.7314; Y = Height*0.4958
+LineTo  X = Width*0.6908; Y = Height*0.5253
+LineTo  X = Width*0.6464; Y = Height*0.5489
+LineTo  X = Width*0.5992; Y = Height*0.5661
+LineTo  X = Width*0.5501; Y = Height*0.5765
+LineTo  X = Width*0.5; Y = Height*0.58
+LineTo  X = Width*0.4499; Y = Height*0.5765
+LineTo  X = Width*0.4008; Y = Height*0.5661
+LineTo  X = Width*0.3536; Y = Height*0.5489
+LineTo  X = Width*0.3092; Y = Height*0.5253
+LineTo  X = Width*0.2686; Y = Height*0.4958
+LineTo  X = Width*0.2325; Y = Height*0.4609
+LineTo  X = Width*0.2882; Y = Height*0.4107
+LineTo  X = Width*0.3168; Y = Height*0.4383
+LineTo  X = Width*0.349; Y = Height*0.4617
+LineTo  X = Width*0.3841; Y = Height*0.4804
+LineTo  X = Width*0.4214; Y = Height*0.494
+LineTo  X = Width*0.4603; Y = Height*0.5022
+LineTo  X = Width*0.5; Y = Height*0.505
+LineTo  X = Width*0.5397; Y = Height*0.5022
+LineTo  X = Width*0.5786; Y = Height*0.494
+LineTo  X = Width*0.6159; Y = Height*0.4804
+LineTo  X = Width*0.651; Y = Height*0.4617
+LineTo  X = Width*0.6832; Y = Height*0.4383
+LineTo  X = Width*0.7118; Y = Height*0.4107
+LineTo  X = Width*0.7675; Y = Height*0.4609
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.8679; Y = Height*0.5512
+LineTo  X = Width*0.8182; Y = Height*0.5992
+LineTo  X = Width*0.7623; Y = Height*0.6398
+LineTo  X = Width*0.7013; Y = Height*0.6722
+LineTo  X = Width*0.6364; Y = Height*0.6958
+LineTo  X = Width*0.5689; Y = Height*0.7102
+LineTo  X = Width*0.5; Y = Height*0.715
+LineTo  X = Width*0.4311; Y = Height*0.7102
+LineTo  X = Width*0.3636; Y = Height*0.6958
+LineTo  X = Width*0.2987; Y = Height*0.6722
+LineTo  X = Width*0.2377; Y = Height*0.6398
+LineTo  X = Width*0.1818; Y = Height*0.5992
+LineTo  X = Width*0.1321; Y = Height*0.5512
+LineTo  X = Width*0.1879; Y = Height*0.501
+LineTo  X = Width*0.23; Y = Height*0.5417
+LineTo  X = Width*0.2774; Y = Height*0.5762
+LineTo  X = Width*0.3292; Y = Height*0.6037
+LineTo  X = Width*0.3842; Y = Height*0.6237
+LineTo  X = Width*0.4415; Y = Height*0.6359
+LineTo  X = Width*0.5; Y = Height*0.64
+LineTo  X = Width*0.5585; Y = Height*0.6359
+LineTo  X = Width*0.6158; Y = Height*0.6237
+LineTo  X = Width*0.6708; Y = Height*0.6037
+LineTo  X = Width*0.7226; Y = Height*0.5762
+LineTo  X = Width*0.77; Y = Height*0.5417
+LineTo  X = Width*0.8121; Y = Height*0.501
+LineTo  X = Width*0.8679; Y = Height*0.5512

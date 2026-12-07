@@ -1,0 +1,133 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Leit- und Zugspindeldrehmaschine (SH-199; Visio: „Spitzendrehmaschine“): 2,50 x 1,00 m; Spindelstock mit dem
+# Vorschubgetriebe davor, Futter, Bett links und rechts vom Bettschlitten, der Bettschlitten mit Schürze und dem Stahlhalter
+# in einer Aussparung, Reitstock mit Pinole und Lagerbock, nebeneinander mit Fugen; Leit- und Zugspindel als Linien vorn.
+master: Engine lathe
+name.de: Leit- und Zugspindeldrehmaschine
+name.en: Engine lathe
+name.es: Torno paralelo
+name.it: Tornio parallelo
+name.fr: Tour parallèle
+prompt.de: Leit- und Zugspindeldrehmaschine von oben: Spindelstock mit Futter links, Bett mit Bettschlitten, Reitstock rechts, Leit- und Zugspindel vorn, in echter Größe.
+prompt.en: Engine lathe from above: headstock with chuck on the left, bed with carriage, tailstock on the right, lead screw and feed rod at the front, in real size.
+prompt.es: Torno paralelo visto desde arriba: cabezal con plato, bancada con carro, contrapunto, husillo y barra de cilindrar delante, a tamaño real.
+prompt.it: Tornio parallelo visto dall'alto: testa con mandrino, bancale con carro, contropunta, vite madre e barra al fronte, in scala reale.
+prompt.fr: Tour parallèle vu de dessus : poupée avec mandrin, banc avec chariot, contre-poupée, vis-mère et barre de chariotage devant, en taille réelle.
+keywords.de: Drehmaschine, Spitzendrehmaschine, Drehbank, Leitspindel, Maschine, Werkstatt, Fabrik, Fertigung, Fabrikplan
+keywords.en: lathe, centre lathe, engine lathe, lead screw, machine, workshop, plant, factory, production, plant layout
+keywords.es: torno, torno paralelo, husillo, máquina, taller, fábrica, producción
+keywords.it: tornio, tornio parallelo, vite madre, macchina, officina, fabbrica, produzione
+keywords.fr: tour, tour parallèle, vis-mère, machine, atelier, usine, production
+scale: 1:50
+
+[Shape]
+Width = 2500 mm
+Width.us = 98.4252 in
+Height = 1000 mm
+Height.us = 39.37008 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Spindelstock
+[Geometry]
+MoveTo  X = 0; Y = Height*0.38
+LineTo  X = Width*0.224; Y = Height*0.38
+LineTo  X = Width*0.224; Y = Height*0.96
+LineTo  X = 0; Y = Height*0.96
+LineTo  X = 0; Y = Height*0.38
+
+# Vorschubgetriebe
+[Geometry]
+MoveTo  X = 0; Y = Height*0.13
+LineTo  X = Width*0.224; Y = Height*0.13
+LineTo  X = Width*0.224; Y = Height*0.34
+LineTo  X = 0; Y = Height*0.34
+LineTo  X = 0; Y = Height*0.13
+
+# Futter
+[Geometry]
+MoveTo  X = Width*0.24; Y = Height*0.515
+LineTo  X = Width*0.288; Y = Height*0.515
+LineTo  X = Width*0.288; Y = Height*0.765
+LineTo  X = Width*0.24; Y = Height*0.765
+LineTo  X = Width*0.24; Y = Height*0.515
+
+# Bett, links vom Schlitten
+[Geometry]
+MoveTo  X = Width*0.304; Y = Height*0.45
+LineTo  X = Width*0.472; Y = Height*0.45
+LineTo  X = Width*0.472; Y = Height*0.83
+LineTo  X = Width*0.304; Y = Height*0.83
+LineTo  X = Width*0.304; Y = Height*0.45
+
+# Bettschlitten mit Schürze, Aussparung für den Stahlhalter
+[Geometry]
+MoveTo  X = Width*0.472; Y = Height*0.12
+LineTo  X = Width*0.616; Y = Height*0.12
+LineTo  X = Width*0.616; Y = Height*0.38
+LineTo  X = Width*0.6; Y = Height*0.38
+LineTo  X = Width*0.6; Y = Height*0.88
+LineTo  X = Width*0.488; Y = Height*0.88
+LineTo  X = Width*0.488; Y = Height*0.38
+LineTo  X = Width*0.472; Y = Height*0.38
+LineTo  X = Width*0.472; Y = Height*0.12
+MoveTo  X = Width*0.512; Y = Height*0.56
+LineTo  X = Width*0.576; Y = Height*0.56
+LineTo  X = Width*0.576; Y = Height*0.72
+LineTo  X = Width*0.512; Y = Height*0.72
+LineTo  X = Width*0.512; Y = Height*0.56
+
+# Stahlhalter
+[Geometry]
+MoveTo  X = Width*0.524; Y = Height*0.59
+LineTo  X = Width*0.564; Y = Height*0.59
+LineTo  X = Width*0.564; Y = Height*0.69
+LineTo  X = Width*0.524; Y = Height*0.69
+LineTo  X = Width*0.524; Y = Height*0.59
+
+# Bett, rechts vom Schlitten
+[Geometry]
+MoveTo  X = Width*0.616; Y = Height*0.45
+LineTo  X = Width*0.856; Y = Height*0.45
+LineTo  X = Width*0.856; Y = Height*0.83
+LineTo  X = Width*0.616; Y = Height*0.83
+LineTo  X = Width*0.616; Y = Height*0.45
+
+# Reitstock mit Pinole
+[Geometry]
+MoveTo  X = Width*0.872; Y = Height*0.6
+LineTo  X = Width*0.904; Y = Height*0.6
+LineTo  X = Width*0.904; Y = Height*0.48
+LineTo  X = Width*0.984; Y = Height*0.48
+LineTo  X = Width*0.984; Y = Height*0.8
+LineTo  X = Width*0.904; Y = Height*0.8
+LineTo  X = Width*0.904; Y = Height*0.68
+LineTo  X = Width*0.872; Y = Height*0.68
+LineTo  X = Width*0.872; Y = Height*0.6
+
+# Lagerbock
+[Geometry]
+MoveTo  X = Width*0.96; Y = Height*0.13
+LineTo  X = Width; Y = Height*0.13
+LineTo  X = Width; Y = Height*0.34
+LineTo  X = Width*0.96; Y = Height*0.34
+LineTo  X = Width*0.96; Y = Height*0.13
+
+# Leit- und Zugspindel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.224; Y = Height*0.2
+LineTo  X = Width*0.96; Y = Height*0.2
+MoveTo  X = Width*0.224; Y = Height*0.27
+LineTo  X = Width*0.96; Y = Height*0.27

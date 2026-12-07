@@ -1,0 +1,120 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Zimmerservice (SH-189; Visio: „Etagenkellner“): Speiseglocke (Halbkreis) mit Knauf auf einem Tablett, je mit
+# Fuge.
+master: Room service pin
+name.de: Zimmerservice
+name.en: Room service
+name.es: Servicio de habitaciones
+name.it: Servizio in camera
+name.fr: Service d'étage
+prompt.de: Zimmerservice: Speisen und Getränke auf das Zimmer; die Spitze zeigt den Ort.
+prompt.en: Room service: food and drinks served to the room; the tip marks the place.
+prompt.es: Servicio de habitaciones: comida y bebida servidas en la habitación; la punta marca el lugar.
+prompt.it: Servizio in camera: cibo e bevande serviti in camera; la punta indica il luogo.
+prompt.fr: Service d'étage : repas et boissons servis en chambre ; la pointe marque le lieu.
+keywords.de: Zimmerservice, Etagenkellner, Etagenservice, Speiseglocke, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: room service, floor waiter, cloche, in-room dining, point of interest, POI, pin, map marker, site plan
+keywords.es: servicio de habitaciones, camarero de piso, campana, punto de interés, pin, marcador, plano
+keywords.it: servizio in camera, cameriere di piano, cloche, punto di interesse, pin, segnaposto, mappa
+keywords.fr: service d'étage, service en chambre, cloche, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Glocke
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.19; Y = Height*0.38
+LineTo  X = Width*0.1938; Y = Height*0.4285
+LineTo  X = Width*0.2052; Y = Height*0.4758
+LineTo  X = Width*0.2238; Y = Height*0.5207
+LineTo  X = Width*0.2492; Y = Height*0.5622
+LineTo  X = Width*0.2808; Y = Height*0.5992
+LineTo  X = Width*0.3178; Y = Height*0.6308
+LineTo  X = Width*0.3593; Y = Height*0.6562
+LineTo  X = Width*0.4042; Y = Height*0.6748
+LineTo  X = Width*0.4515; Y = Height*0.6862
+LineTo  X = Width*0.5; Y = Height*0.69
+LineTo  X = Width*0.5485; Y = Height*0.6862
+LineTo  X = Width*0.5958; Y = Height*0.6748
+LineTo  X = Width*0.6407; Y = Height*0.6562
+LineTo  X = Width*0.6822; Y = Height*0.6308
+LineTo  X = Width*0.7192; Y = Height*0.5992
+LineTo  X = Width*0.7508; Y = Height*0.5622
+LineTo  X = Width*0.7762; Y = Height*0.5207
+LineTo  X = Width*0.7948; Y = Height*0.4758
+LineTo  X = Width*0.8062; Y = Height*0.4285
+LineTo  X = Width*0.81; Y = Height*0.38
+LineTo  X = Width*0.19; Y = Height*0.38
+
+# Knauf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.75; A = Width*0.5+Width*0.04; B = Height*0.75; C = Width*0.5; D = Height*0.75+Width*0.04
+
+# Tablett
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.28
+LineTo  X = Width*0.85; Y = Height*0.28
+LineTo  X = Width*0.85; Y = Height*0.345
+LineTo  X = Width*0.15; Y = Height*0.345
+LineTo  X = Width*0.15; Y = Height*0.28
