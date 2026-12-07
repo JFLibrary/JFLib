@@ -599,7 +599,9 @@ fn spec_length(t: &mut T) {
     let long = Value::object([("p".repeat(1000).as_str(), Value::string("x"))]);
     t.check("index definition: (a record with a field of that name)", s.put("c", "a", long.clone()).is_ok() && s.put("c", "z", rec(1)).is_ok() && s.compact().is_ok());
     drop(s);
-    t.check("index definition: ... kept as given", Store::open_with(&dir, opts()).is_ok_and(|s| s.index_names("c") == ["f"] && s.find("c", "f", &Key::from("x")).is_ok_and(|r| r == [(String::from("a"), long.clone())])));
+    // (the stored entry of "a" says nothing of the path read from the catalog: "b", put after the
+    // reopen, is indexed by that one)
+    t.check("index definition: ... kept as given", Store::open_with(&dir, opts()).is_ok_and(|s| s.index_names("c") == ["f"] && s.put("c", "b", long.clone()).is_ok() && s.find("c", "f", &Key::from("x")).is_ok_and(|r| r == [(String::from("a"), long.clone()), (String::from("b"), long.clone())])));
     rm(&dir);
 }
 
