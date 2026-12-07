@@ -421,6 +421,20 @@ pub(crate) fn old_snapshot(seq: u64, colls: &[(&str, Vec<(String, Value)>)]) -> 
     out
 }
 
+/// the same sealed, as 0.2 wrote it: "BCE1" | key id | seq | nonce | sealed(the snapshot), the
+/// header as AAD
+pub(crate) fn old_sealed(key: &[u8; 32], seq: u64, colls: &[(&str, Vec<(String, Value)>)]) -> Vec<u8> {
+    let d = |c: &str| crypto::blake3::derive_key(c, key);
+    let mut out = Vec::from(&b"BCE1"[..]);
+    out.extend_from_slice(&d("jflib datastore 1 key id")[..16]);
+    out.extend_from_slice(&seq.to_le_bytes());
+    let nonce = [9u8; 24];
+    let sealed = crypto::aead::x_seal(&d("jflib datastore 1 snapshot"), &nonce, &out[..28], &old_snapshot(seq, colls));
+    out.extend_from_slice(&nonce);
+    out.extend_from_slice(&sealed);
+    out
+}
+
 /// the names in a folder, sorted -- the run stops when it cannot be listed (an empty list would
 /// pass every check that a file is gone)
 pub(crate) fn files_of(dir: &str) -> Vec<String> {
@@ -471,16 +485,8 @@ fn legacy_sealed(t: &mut T) {
     let dir = tmp("store-legacy-sealed");
     let _ = plat::fs::mkdir_private(&dir);
     let key = [6u8; 32];
-    let d = |c: &str| crypto::blake3::derive_key(c, &key);
-    let (snapk, logk, id) = (d("jflib datastore 1 snapshot"), d("jflib datastore 1 log"), d("jflib datastore 1 key id"));
-    let plain = old_snapshot(2, &[("secrets", (0..2).map(|i| (format!("s{i}"), secret_rec(i))).collect())]);
-    let mut snap = Vec::from(&b"BCE1"[..]);
-    snap.extend_from_slice(&id[..16]);
-    snap.extend_from_slice(&2u64.to_le_bytes());
-    let nonce = [9u8; 24];
-    let sealed = crypto::aead::x_seal(&snapk, &nonce, &snap[..28], &plain);
-    snap.extend_from_slice(&nonce);
-    snap.extend_from_slice(&sealed);
+    let logk = crypto::blake3::derive_key("jflib datastore 1 log", &key);
+    let snap = old_sealed(&key, 2, &[("secrets", (0..2).map(|i| (format!("s{i}"), secret_rec(i))).collect())]);
     let _ = plat::write_file(&plat::fs::join(&dir, "snap-0000000000000002.bcs"), &snap);
     let mut aad = Vec::from(&b"BCW2"[..]);
     aad.extend_from_slice(&3u64.to_le_bytes());
@@ -535,8 +541,9 @@ fn limits(t: &mut T) {
     t.check("limits: a collection name of 256 bytes is too large", matches!(s.put(&"c".repeat(256), "a", rec(1)), Err(StoreError::TooLarge)) && matches!(s.add_index("c", &"n".repeat(256), Index::field("x")), Err(StoreError::TooLarge)));
     let _ = s.add_index("c", "name", Index::field("name"));
     let named = |n: usize| Value::object([("name", Value::string("n".repeat(n)))]);
-    t.check("limits: an index key of 1000 bytes", s.put("c", "a", named(1000)).is_ok() && s.find("c", "name", &Key::from("n".repeat(1000))).is_ok_and(|r| r.len() == 1));
-    t.check("limits: an index key over 1 KiB is too large", matches!(s.put("c", "b", named(1100)), Err(StoreError::TooLarge)) && s.get("c", "b").is_none());
+    // (an entry of 1 KiB: its mark, the key's type mark and end, the key, the id of one byte)
+    t.check("limits: a text key and its id of 1020 bytes", s.put("c", "a", named(1019)).is_ok() && s.find("c", "name", &Key::from("n".repeat(1019))).is_ok_and(|r| r.len() == 1));
+    t.check("limits: a text key and its id of 1021 bytes are too large", matches!(s.put("c", "b", named(1020)), Err(StoreError::TooLarge)) && s.get("c", "b").is_none());
     drop(s);
     rm(&dir);
 }
@@ -558,7 +565,8 @@ fn view(t: &mut T) {
         seen.push(view.contains("c", "b")? && !view.contains("c", "c")?);
         seen.push(view.count("c") == 2 && view.ids("c")? == ["a", "b"]);
         seen.push(view.find_one("c", "n", &Key::from(2u64))?.is_some_and(|(id, _)| id == "b"));
-        seen.push(view.range("c", "n", .., Order::Desc, 1)?.first().is_some_and(|(id, _)| id == "b"));
+        // (both match: the limit of 1 leaves exactly the last)
+        seen.push(view.range("c", "n", .., Order::Desc, 1)? == [(String::from("b"), rec(2))]);
         seen.push(view.list("c")? == [(String::from("a"), rec(1)), (String::from("b"), rec(2))]);
         // a scan whose callback reads through the view too; it sees a and b, not c
         let (mut inner, mut visited) = (true, Vec::new());

@@ -137,6 +137,21 @@ impl Keys {
         Ok((seq, plain))
     }
 
+    /// whether a snapshot whose magic or key id says otherwise was sealed with this key: the id
+    /// is this key's, or the rest authenticates under the header with the right magic and id
+    pub fn sealed_snapshot(&self, b: &[u8]) -> bool {
+        if b.len() < SNAP_HEAD + OVERHEAD {
+            return false;
+        }
+        let mut head = [0u8; SNAP_HEAD];
+        head[..4].copy_from_slice(SNAP_SEALED);
+        head[4..20].copy_from_slice(&self.id);
+        head[20..].copy_from_slice(&b[20..SNAP_HEAD]);
+        let mut nonce = [0u8; NONCE];
+        nonce.copy_from_slice(&b[SNAP_HEAD..SNAP_HEAD + NONCE]);
+        crypto::ct_eq(&b[4..20], &self.id) || aead::x_open(&self.snap, &nonce, &head, &b[SNAP_HEAD + NONCE..]).is_some()
+    }
+
     fn wal_aad(seq: u64) -> [u8; 12] {
         let mut aad = [0u8; 12];
         aad[..4].copy_from_slice(WAL_SEALED);

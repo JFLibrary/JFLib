@@ -26,6 +26,17 @@ fn say(s: &str) {
     plat::write_stdout(s.as_bytes());
 }
 
+/// whether a folder that cannot be listed is not there yet: made here, which fails for one that
+/// exists (its missing parents are made too)
+fn make_new(dir: &str) -> bool {
+    let up = plat::fs::parent(dir);
+    let name = dir[up.len()..].trim_matches(|c| c == '/' || (cfg!(windows) && c == '\\'));
+    let up = if up.is_empty() { "." } else { up };
+    // the store takes no folder others may write to: owner-only, or on Windows, where only the store
+    // makes one with an ACL of its own, left to it again
+    !name.is_empty() && plat::mkdir(up) && plat::fs::Dir::open(up).is_some_and(|d| d.mkdir(name) && if cfg!(windows) { d.remove(name) } else { d.set_mode(name, 0o700) })
+}
+
 fn rec(i: u64) -> Value {
     Value::object([
         ("owner", Value::u64(i % 1000)),
@@ -90,9 +101,18 @@ pub fn bench() -> i32 {
         let n = given.unwrap_or(1_000_000);
         // a new or empty folder only, checked before the open (which would convert a store of
         // 0.2 in it): records of an earlier load would stay, and this empties nothing
-        if plat::fs::read_dir(dir).is_some_and(|e| !e.is_empty()) {
-            say(&format!("ds-bench: {dir} is not empty: load into a new folder\n"));
-            return 2;
+        match plat::fs::read_dir(dir) {
+            Some(e) if e.is_empty() => {}
+            Some(_) => {
+                say(&format!("ds-bench: {dir} is not empty: load into a new folder\n"));
+                return 2;
+            }
+            // no listing: not there, or there and not readable -- made here, it is new
+            None if make_new(dir) => {}
+            None => {
+                say(&format!("ds-bench: {dir} cannot be listed or created: load into a new folder\n"));
+                return 2;
+            }
         }
         let t0 = plat::time_us();
         let s = match Store::open_with(dir, o) {

@@ -3223,7 +3223,7 @@ Crates, die einer JF-App folgen:
   neueste Meta-Seite gilt nur dann als Absturz beim Schreiben, wenn das WAL lückenlos an die vorige anschließt,
   sonst `Corrupt` (ein stilles Zurückfallen auf die vorige fand der erste Testlauf). Ein Speicher von 0.2 wird
   beim ersten Öffnen umgewandelt. Grenzen: ids bis 1000 Bytes, Namen bis 255, Pfad oder Version eines Index bis
-  1000, Indexschlüssel mit id bis 1 KiB, eine Transaktion bis 400 000 Datensätze und 4 Mio. JSON-Werte. Nach der
+  1000, ein Indexeintrag bis 1 KiB (Textschlüssel und id zusammen 1020), ein Datensatz bis 16 MiB JSON, 1 Mio. Werte und 200 000 je Array oder Objekt, eine Transaktion bis 400 000 Datensätze und 4 Mio. JSON-Werte. Nach der
   Review (CodeRabbit) behoben, je mit einem Test, der ohne den Fix fehlschlägt: eine abgebrochene Umwandlung
   hinterließ eine leere Meta-Seite, und das nächste Öffnen löschte die Dateien von 0.2; eine gewachsene
   Rahmenlänge galt als zerrissenes Ende und schnitt den letzten bestätigten Rahmen ab; eine Reparatur ohne
@@ -3293,13 +3293,18 @@ Crates, die einer JF-App folgen:
   (CodeRabbit): eine Freiliste mit einer belegten Seite fiel nicht auf, und der Checkpoint einer Reparatur überschrieb
   deren Datensätze (jetzt prüfen es `check()` und `repair`, dieses vor dem Einspielen; ein normales Öffnen nicht, es
   müsste dafür alle Bäume lesen); ein doppelter Schlüssel im Rückwärtseintrag verdeckte einen überzähligen Eintrag;
-  `legacy.keep` entstand erst nach dem Neuschreiben. Nicht begrenzt: eine Reparatur, die die Indizes neu baut, hält die
+  `legacy.keep` entstand erst nach dem Neuschreiben. Aus der sechzehnten Review (CodeRabbit): `check()` verglich die
+  Schlüssel eines `Index::field` nicht mit den Datensätzen (jetzt rechnet es sie neu aus; beim `Index::by` kennt sie
+  nur die Funktion); eine Umwandlung, die mit `repair` Datensätze auslässt, löschte das Log, das sie noch enthielt;
+  ein normales Öffnen räumte übrig gebliebene Dateien von 0.2 weg, ohne die umgewandelten Bäume zu lesen; ein
+  Snapshot von 0.2 mit beschädigter Magic oder Schlüssel-ID galt als falscher Schlüssel, und `repair` kam nie zum
+  älteren; ein Scan hielt zwei Stücke zugleich. Nicht begrenzt: eine Reparatur, die die Indizes neu baut, hält die
   Änderungen des Logs im Speicher (das Log liest das Öffnen ohnehin ganz).
-  Geprüft in `coretest --only datastore` (388, unter Wine 376: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Geprüft in `coretest --only datastore` (417, unter Wine 405: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
-  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (1725 Kills unter Linux, im Klartext und
-  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 135 unter Wine: nie eine bestätigte Transaktion verloren)
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (1845 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 145 unter Wine: nie eine bestätigte Transaktion verloren)
   und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
   etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
   Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem

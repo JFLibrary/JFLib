@@ -79,8 +79,10 @@ an `Index::by` not added since the open whose collection changed, which the chec
 build drops, as any checkpoint would). `find`,
 `find_one`, `range` and `count_key` read through them. `drop_index` is durable when it returns
 (with `Options::durable` off, once the system has written it).
-An index key and the id together are at most 1 KiB, the path of an `Index::field` and the version
-of an `Index::by` 1000 bytes.
+An index entry is at most 1 KiB as it is stored: an entry mark, the key with a type mark (a text
+also with its end, two bytes, and each NUL in it doubled) and the id, so a text key and the id
+together are at most 1020 bytes. The path of an `Index::field` and the version of an `Index::by` are
+at most 1000.
 
 ## Encryption
 
@@ -119,7 +121,9 @@ onto `data.jfs`; its meta page goes into both slots) and empties the log. A cras
 one after it under the new key. Where a rename deletes the target first (Android's documents,
 `content://`), a crash between the two leaves only `data.new`, which is whole by then: the next
 open renames it, and the store is under the new key. Keep both keys until an open with the new
-one succeeded. The old file is replaced, not wiped: on an SSD nothing promises that its blocks
+one succeeded -- with `Options::durable` off longer: nothing syncs the rename then, not the open after
+it either, and a power cut can bring back the old file, under the old key, until the system has
+written the folder. The old file is replaced, not wiped: on an SSD nothing promises that its blocks
 are gone. `Journal::rekey(dir, from, to)` rewrites the journals file by file and is run again with
 the same keys after an interruption.
 
@@ -144,14 +148,19 @@ made: after a power cut the page file may hold any mix of what was written, so a
 durable only with `durable` on). Every pointer to a page holds the page's
 check (in the clear xxHash64, twice, which finds damage and pages from another time but not a
 deliberate change; the tag of a sealed page, which finds that too): a damaged page, and one put
-back from an earlier state, are found when they are read. Opening reads the newest meta page, the
+back from an earlier state, are found when they are read from the disk (a page in the cache is not
+read again; `check()` empties the cache first). Opening reads the newest meta page, the
 catalog and the free list and replays the frames after the meta page, so its time grows with the
 number of collections and indexes, the length of the free list and the log (which a checkpoint
 empties once it passes its threshold; a checkpoint that failed leaves it longer), not with the
-records. A new store writes its first meta page into both slots: an empty slot beside a valid one
+records. Two opens do read every tree: one with `Options::repair`, and one that finds files of 0.2 an
+earlier conversion could not remove (below). A new store writes its first meta page into both slots: an empty slot beside a valid one
 is damage, or a first open that was cut off (then there is no `wal.log` yet).
 
-A frame torn by a crash at the very end of the log is cut off; other damage in the log stops the
+A frame at the very end of the log that does not check out is cut off, with and without
+`Options::repair`: a crash tore it while it was written. Damage to the last frame later looks the
+same, as no intact frame follows it, and then a confirmed transaction is lost; either way only
+`recovery().truncated_bytes` says that something was cut. Other damage in the log stops the
 open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log at the damage. A
 meta slot that does not check out -- the newest or the older one: nothing in it can be trusted,
 not even its generation -- is taken for a crash while it was written only when the log goes on
@@ -183,18 +192,22 @@ page covers already (a crash cut off the emptying of the log) empties the log be
 is written behind them. `writable()` says whether the store still takes commits. `check()` reads the pages of
 the current trees, both meta slots (the active one must hold the meta page the store runs on, the other no newer one and no other page of the same generation) and the stored free list from the disk (not the pages only
 the checkpoint before still holds for a repair); every index entry must name a record whose keys
-hold it, and no page may be used twice, or free and in use. `vacuum()`
+hold it, the keys of an `Index::field` must be those its records give (what an `Index::by` should
+hold only its function knows), and no page may be used twice, or free and in use. `vacuum()`
 writes the page file anew without its free pages, and `recovery()` reports what was found and
 repaired.
 
-A record may be up to 16 MiB of JSON, a transaction up to 64 MiB, 400 000 records and 4 000 000
+A record may be up to 16 MiB of JSON, 1 000 000 JSON values and 200 000 in one array or object, a
+transaction up to 64 MiB, 400 000 records and 4 000 000
 JSON values (what an open reads in one frame), an id up to 1000 bytes, the name of a collection or
 an index up to 255; a transaction may change at most 64 MiB of index entries (each forward key
 holds the record's id, so a small frame can make far more). The pages kept in memory are bounded by
-`Options::cache_bytes` (32 MiB), the changes since the last checkpoint by `Options::snapshot_bytes`
-(16 MiB): a checkpoint comes when the log or the index entries of the changes in memory pass it
-(the records' JSON is held as text, the index entries beside it). The exception is a repair that
-builds the indexes anew: it holds the log's changes until the store is written anew.
+`Options::cache_bytes` (32 MiB). `Options::snapshot_bytes`
+(16 MiB) is what calls for a checkpoint: it comes after the transaction with which the log or the
+index entries of the changes in memory pass it (the records' JSON is held as text, the index entries
+beside it). That is no hard bound on the changes in memory: one transaction may pass it by its own
+size, a checkpoint that fails leaves them there for the next try, and a repair that
+builds the indexes anew holds the log's changes until the store is written anew.
 
 An encrypted store seals each page and the payload of each frame; a frame's checksum stays outside
 the seal, so a torn frame is still found and cut without the key. The meta pages carry the key's id:
@@ -203,13 +216,17 @@ it tells a wrong key from damage.
 A store of 0.2 (snapshots `snap-*.bcs` and logs `wal-*.log`) is converted at its first open, which
 holds its records in memory once; the old files go only at the end of an open that succeeded,
 after the converted page file is durable (a conversion cut off is done again, one that fails
-changes no old file, and what could not be removed goes at the next open). With
+changes no old file, and what could not be removed goes at the next open, once that has read every
+tree of the converted store: with damage in them the old files stay, and a repair keeps them as
+`<name>.bad`). With
 `Options::durable` off nothing is synced: a power cut can then lose the old files and the
 converted ones -- convert with `durable` on. Either way, make a copy of the folder before the
 first open with 0.3: the conversion replaces the store of 0.2, which 0.2 can read again only from
 that copy. Ids over 1000 bytes, collection names over 255 and records over
-16 MiB of JSON, which 0.2 allowed, stop the conversion with `StoreError::TooLarge`; an open with
-`Options::repair` converts without them and names them in `recovery()`. A repair also converts
+16 MiB of JSON, over 1 000 000 JSON values or with over 200 000 in one array or object, which 0.2
+allowed, stop the conversion with `StoreError::TooLarge`; an open with
+`Options::repair` converts without them, names them in `recovery()` and keeps the files of 0.2 as
+`<name>.bad`. A repair also converts
 what it can read past a damaged snapshot or log and keeps the files it could not use as
 `<name>.bad` (`snap-….bcs.bad`, `wal-….log.bad`), which no later open removes: `legacy.keep`
 names them before the converted meta page is written, so an open after a crash keeps them too.

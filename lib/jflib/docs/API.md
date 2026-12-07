@@ -47233,12 +47233,15 @@ A transaction is one frame, written and fsynced (unless Options::durable is off)
 becomes visible; its changes also go into the overlay (per collection: id -> JSON or deleted, the count's change, the indexes'
 entries).  When the log outgrows Options::snapshot_bytes, a checkpoint writes the overlay into
 the trees by copy-on-write -- new pages only, the meta page last, into the other slot -- and
-empties the log.  Opening reads the meta page and replays the frames after its seq.  A torn
-frame at the very end (a crash during a write) is cut off; a damaged frame with intact data
-behind it stops the open with StoreError::Corrupt unless Options::repair is set (then the log
-is cut there).  A store opened with the wrong key, or one of the other kind, is
+empties the log.  Opening reads the meta page and replays the frames after its seq.  A frame
+at the very end that does not check out is cut off: a write a crash tore -- or damage to the last
+confirmed transaction, which looks the same when no intact frame follows it; Options::repair is
+not asked, Recovery::truncated_bytes is the only sign.  A damaged frame with intact data behind it
+stops the open with StoreError::Corrupt unless Options::repair is set (then the log is cut there).
+A store opened with the wrong key, or one of the other kind, is
 StoreError::Key, never repaired.  A page that does not match the check its pointer keeps is
-damage: the readers of Store leave it out (Store::scan and the View stop with Corrupt
+damage, found when it is read from the disk (one in the cache is not read again; check() empties
+the cache first): the readers of Store leave it out (Store::scan and the View stop with Corrupt
 instead), Store::damage names it and every later commit of this Store is refused; an open
 with repair saves what can be read, an open without it starts with no damage known until a
 read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
@@ -47269,7 +47272,9 @@ back).
 
 - **`struct Options`**
   - `snapshot_bytes: u64` -- write a checkpoint (the changes into the page file) and empty the log when the log grows
-    beyond this, or the index entries of the changes since the last one (held in memory)
+    beyond this, or the index entries of the changes since the last one (held in memory).  It
+    is asked after a transaction, so it is no hard bound: one transaction may pass it, and a
+    checkpoint that fails leaves the changes in memory for the next try
   - `repair: bool` -- cut a damaged log at the damage instead of refusing to open, and save what can be read of
     a damaged page file (damaged pages and the records on them are lost).  A page file with
     no valid meta page at all is kept as data.bad (data.bad.2, .3, ... when the name is
@@ -47280,9 +47285,10 @@ back).
     meta slots, nothing in them that claims more than the first generation and no wal.log in
     the folder (a new store cut off while its first meta page was written: wal.log comes
     after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
-    hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
-    named in Recovery::repaired; the files of 0.2 it could not use (a damaged snapshot, a log
-    cut and the logs after it) are kept as &lt;name>.bad.
+    hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON, over
+    1 000 000 JSON values or with over 200 000 in one array or object), named in
+    Recovery::repaired; the files of 0.2 it could not use whole (a damaged snapshot, a log cut
+    and the logs after it; all of them when it left records out) are kept as &lt;name>.bad.
     A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
     changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
     no checkpoint may go into a damaged file (the open reads the log whole anyway).
@@ -47296,7 +47302,9 @@ back).
   what open() found
   - `snapshot_seq: u64` -- the seq of the checkpoint the open started from
   - `frames_replayed: u64`
-  - `truncated_bytes: u64` -- bytes cut from the end of the log (a torn last write)
+  - `truncated_bytes: u64` -- bytes cut from the end of the log, with and without Options::repair: a last write a crash
+    tore -- or a last frame damaged later, which may have been a confirmed transaction (nothing
+    follows it that would tell the two apart)
   - `repaired: Option<String>` -- the damage that was cut away with Options::repair
   - `migrated: bool` -- the store was one of 0.2 (snapshots and logs) and is a page file now
 
@@ -47393,18 +47401,22 @@ back).
   read the pages of the current trees from the disk (not from the cache) and check them,
   both meta slots (the active one holds the meta page the store runs on, the other no newer
   one), the stored free list, the order of every tree, the counts and every index entry
-  against the records (each names a record whose keys hold it), and that no page is used twice
-  or free and in use -> Corrupt
+  against the records (each names a record whose keys hold it; the keys an Index::field holds
+  are computed again from the records, what an Index::by should hold only its function knows),
+  and that no page is used twice or free and in use -> Corrupt
   with what is wrong (then also damage()); Io when a read failed and nothing was found
-  damaged.  Pages only the checkpoint before still holds (for a repair) are not read
+  damaged.  Every record of a collection with an Index::field is parsed for it.  Pages only the
+  checkpoint before still holds (for a repair) are not read
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**
   encrypt the store with `key`, change its key, or (None) keep it in the clear again: the
   page file written anew under the new key (data.new, renamed onto data.jfs), the log
   emptied.  A crash before the rename leaves the store under the old key, one after it under
   the new key; where a rename deletes the target first (Android's documents), a crash
   between the two leaves data.new, which the next open takes: under the new key.  Keep both
-  keys until an open with the new one succeeded.  The old file is replaced, not wiped: on an
-  SSD nothing promises its blocks are gone
+  keys until an open with the new one succeeded -- with Options::durable off longer: nothing
+  syncs the rename then, not the open after it either, and a power cut can bring the old file
+  back, under the old key, until the system wrote the folder.  The old file is replaced, not
+  wiped: on an SSD nothing promises its blocks are gone
 - **`fn add_index(&self, coll: &str, name: &str, def: Index) -> StoreResult<()>`**
   index the records of a collection.  The index is stored and every commit keeps it up to
   date; an Index::field is there after every open without add_index (again with the same

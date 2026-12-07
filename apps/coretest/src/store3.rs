@@ -26,7 +26,9 @@
 // page file's name taken in another case; a log of 0.2 whose first frame shows its kind; a
 // repair's replay over a damaged overflow chain; check() of index entries against the records;
 // files whose checks hold and whose content does not (forge): index entries no record's keys
-// hold, a free list with a page in use
+// hold, keys that are not their record's, a free list with a page in use; a snapshot of 0.2 whose
+// magic or key id is damaged; the files of 0.2 kept when a conversion leaves records out or the
+// converted records are damaged
 
 use alloc::format;
 use alloc::string::String;
@@ -36,7 +38,7 @@ use agent_core::json::Value;
 use datastore::{Index, Key, Options, Store, StoreError};
 
 use crate::store::{opened, opts, raw_frame, rec, rm, secret_rec, tmp};
-use crate::store2::{data_of, files_of, old_snapshot};
+use crate::store2::{data_of, files_of, old_sealed, old_snapshot};
 use crate::T;
 
 pub fn run(t: &mut T) {
@@ -103,6 +105,7 @@ pub fn run(t: &mut T) {
     replay_over_damaged_chain(t);
     index_entries_checked(t);
     legacy_kept_on_lossy_repair(t);
+    legacy_snapshot_head(t);
     forged_index(t);
     forged_free(t);
 }
@@ -588,8 +591,10 @@ fn spec_length(t: &mut T) {
     let by = |v: &str| Index::by(|_, _| Vec::new()).version(v);
     t.check("index definition: 1000 bytes", s.add_index("c", "f", Index::field(&"p".repeat(1000))).is_ok() && s.add_index("c", "b", by(&"v".repeat(1000))).is_ok());
     t.check("index definition: 1001 bytes are too large", matches!(s.add_index("c", "f2", Index::field(&"p".repeat(1001))), Err(StoreError::TooLarge)) && matches!(s.add_index("c", "b2", by(&"v".repeat(1001))), Err(StoreError::TooLarge)));
+    let long = Value::object([("p".repeat(1000).as_str(), Value::string("x"))]);
+    t.check("index definition: (a record with a field of that name)", s.put("c", "a", long.clone()).is_ok() && s.put("c", "z", rec(1)).is_ok() && s.compact().is_ok());
     drop(s);
-    t.check("index definition: ... kept as given", Store::open_with(&dir, opts()).is_ok_and(|s| s.index_names("c") == ["f"]));
+    t.check("index definition: ... kept as given", Store::open_with(&dir, opts()).is_ok_and(|s| s.index_names("c") == ["f"] && s.find("c", "f", &Key::from("x")).is_ok_and(|r| r == [(String::from("a"), long.clone())])));
     rm(&dir);
 }
 
@@ -602,12 +607,19 @@ fn migrate_big_record(t: &mut T) {
     let big = "x".repeat(6 << 20);
     let mut log = raw_frame(b"BCW1", 1, br#"[["put","c","a",{"n":1}]]"#);
     log.extend(raw_frame(b"BCW1", 2, format!("[[\"put\",\"c\",\"big\",[\"{big}\",\"{big}\",\"{big}\"]]]").as_bytes()));
+    log.extend(raw_frame(b"BCW1", 3, format!("[[\"put\",\"c\",\"{}\",{{\"n\":2}}]]", "i".repeat(1001)).as_bytes()));
+    // (0.2 took up to 400 000 in one array, 0.3 takes 200 000)
+    log.extend(raw_frame(b"BCW1", 4, format!("[[\"put\",\"c\",\"wide\",[0{}]]]", ",0".repeat(200_000)).as_bytes()));
     let old = "wal-0000000000000001.log";
     let _ = plat::write_file(&plat::fs::join(&dir, old), &log);
     t.check("migrate a big record: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::TooLarge)) && has(&files_of(&dir), old));
     let s = Store::open_with(&dir, Options { repair: true, ..opts() });
-    t.check("migrate a big record: repair converts without it", s.as_ref().is_ok_and(|s| s.count("c") == 1 && s.get("c", "a").is_some() && s.get("c", "big").is_none() && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("16 MiB"))));
+    t.check("migrate a big record: repair converts without it", s.as_ref().is_ok_and(|s| s.count("c") == 1 && s.get("c", "a").is_some() && s.get("c", "big").is_none() && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("record big") && r.contains("record wide") && r.contains("over 1000 bytes"))));
     drop(s);
+    // the log read whole, and it alone holds what was left out
+    let kept = |dir: &str| plat::read_file(&plat::fs::join(dir, &format!("{old}.bad"))).is_some_and(|b| b == log) && !files_of(dir).iter().any(|f| datastore_legacy(f));
+    t.check("migrate a big record: ... and keeps the log as .bad", kept(&dir));
+    t.check("migrate a big record: ... also at the next open", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1) && kept(&dir));
     rm(&dir);
 }
 
@@ -1023,7 +1035,8 @@ fn done_drop_damaged(t: &mut T) {
 }
 
 /// the repair after a lost drop of a field index replays a record whose key that index could
-/// not hold: the record is saved, the index built anew without it
+/// not hold: the record is saved, the index -- which the rewrite cannot build either -- left out
+/// and named
 fn lost_drop_long_key(t: &mut T) {
     let dir = tmp("store3-lost-drop-key");
     {
@@ -1036,12 +1049,15 @@ fn lost_drop_long_key(t: &mut T) {
     }
     let path = data_of(&dir);
     let b = plat::read_file(&path).unwrap_or_default();
-    let generation = |slot: usize| b.get(slot * 4096 + 12..slot * 4096 + 20).map_or(0, |g| u64::from_le_bytes([g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]));
-    let newest = if generation(0) > generation(1) { 0 } else { 1 };
-    let _ = flip(&path, newest * 4096 + 64);
-    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
-    t.check("lost drop, long key: repair saves the record", s.as_ref().is_ok_and(|s| s.count("c") == 2 && s.get("c", "b").is_some() && s.check().is_ok()));
-    drop(s);
+    let lost = slot_generation(&b, 0) != slot_generation(&b, 1) && flip(&path, newest_slot(&b) * 4096 + 64);
+    t.check("lost drop, long key: (the newest meta page damaged)", lost);
+    if lost {
+        let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+        t.check("lost drop, long key: repair saves the record", s.as_ref().is_ok_and(|s| s.count("c") == 2 && s.get("c", "b").is_some() && s.check().is_ok()));
+        t.check("lost drop, long key: ... and names the index it left out", s.as_ref().is_ok_and(|s| s.index_names("c").is_empty() && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("index c.owner"))));
+        drop(s);
+        t.check("lost drop, long key: ... which stays out", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 2 && s.index_names("c").is_empty() && s.check().is_ok()));
+    }
     rm(&dir);
 }
 
@@ -1074,6 +1090,7 @@ fn rewrite_slots(t: &mut T, rekey: bool) {
     let what = if rekey { "rekey" } else { "vacuum" };
     let key = [5u8; 32];
     let dir = tmp("store3-rewrite-slots");
+    let seq;
     {
         let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
         for i in 0..40u64 {
@@ -1083,10 +1100,18 @@ fn rewrite_slots(t: &mut T, rekey: bool) {
         for i in 40..50u64 {
             let _ = s.put("c", &format!("r{i:02}"), rec(i));
         }
+        seq = s.seq();
         let r = if rekey { s.rekey(Some(&key)) } else { s.vacuum() };
         t.check(&format!("{what}, slots: done"), r.is_ok());
     }
     let (data, wal) = (plat::read_file(&data_of(&dir)).unwrap_or_default(), plat::read_file(&wal_of(&dir)).unwrap_or_default());
+    // the rewrite's own meta page, twice: of the seq it was written at (a slot of the generation
+    // before would pass the repairs below too, with the log it ends at).  In the clear the pages
+    // are the same; sealed each has a nonce of its own, and the generation and the seq stand in
+    // the header
+    let head = |slot: usize| if rekey { data.get(slot * 4096 + 4..slot * 4096 + 36) } else { data.get(slot * 4096..(slot + 1) * 4096) };
+    let at = if rekey { 28 } else { 20 };
+    t.check(&format!("{what}: one meta page in both slots"), head(0).is_some() && head(0) == head(1) && data.get(at..at + 8).is_some_and(|b| b == seq.to_le_bytes()));
     for slot in 0..2usize {
         let d = tmp("store3-rewrite-slot");
         let _ = plat::fs::mkdir_private(&d);
@@ -1118,15 +1143,8 @@ fn legacy_unconfirmed_key(t: &mut T, torn: bool) {
     let dir = tmp("store3-legacy-key");
     let _ = plat::fs::mkdir_private(&dir);
     let key = [6u8; 32];
-    let d = |c: &str| crypto::blake3::derive_key(c, &key);
-    let (snapk, logk, id) = (d("jflib datastore 1 snapshot"), d("jflib datastore 1 log"), d("jflib datastore 1 key id"));
-    let plain = old_snapshot(2, &[("secrets", (0..2).map(|i| (format!("s{i}"), secret_rec(i))).collect())]);
-    let mut snap = Vec::from(&b"BCE1"[..]);
-    snap.extend_from_slice(&id[..16]);
-    snap.extend_from_slice(&2u64.to_le_bytes());
-    let sealed = crypto::aead::x_seal(&snapk, &[9u8; 24], &snap[..28], &plain);
-    snap.extend_from_slice(&[9u8; 24]);
-    snap.extend_from_slice(&sealed);
+    let logk = crypto::blake3::derive_key("jflib datastore 1 log", &key);
+    let mut snap = old_sealed(&key, 2, &[("secrets", (0..2).map(|i| (format!("s{i}"), secret_rec(i))).collect())]);
     // the header damaged: its magic
     snap[1] ^= 0x10;
     let (snap_name, wal_name) = ("snap-0000000000000002.bcs", "wal-0000000000000003.log");
@@ -1896,6 +1914,36 @@ fn index_entries_checked(t: &mut T) {
     rm(&dir);
 }
 
+/// a snapshot of 0.2 whose first bytes say it is of the other kind, or of another key, while the
+/// rest is of the right one: a damaged snapshot, which a repair passes over for the one before --
+/// not StoreError::Key, which no repair gets past.  The other kind and another key stay Key
+fn legacy_snapshot_head(t: &mut T) {
+    let key = [6u8; 32];
+    let colls = |n: u64| [("c", (0..n).map(|i| (format!("s{i}"), secret_rec(i))).collect::<Vec<_>>())];
+    // (what, sealed, the byte damaged and how: BCE1 to BCS1, the key id, BCS1 to BCE1)
+    for (what, sealed, at, x) in [("sealed, its magic", true, 2usize, b'E' ^ b'S'), ("sealed, its key id", true, 9, 0x10), ("in the clear, its magic", false, 2, b'E' ^ b'S')] {
+        let dir = tmp("store3-legacy-head");
+        let snap = |seq: u64, n: u64| if sealed { old_sealed(&key, seq, &colls(n)) } else { old_snapshot(seq, &colls(n)) };
+        let (old, new) = ("snap-0000000000000002.bcs", "snap-0000000000000003.bcs");
+        let path = |n: &str| plat::fs::join(&dir, n);
+        let mut newest = snap(3, 3);
+        newest[at] ^= x;
+        let ok = plat::fs::mkdir_private(&dir) && plat::write_file(&path(old), &snap(2, 2)) && plat::write_file(&path(new), &newest);
+        let open = |repair: bool, k: Option<&[u8; 32]>| match k {
+            Some(k) => Store::open_encrypted(&dir, Options { repair, ..opts() }, k),
+            None => Store::open_with(&dir, Options { repair, ..opts() }),
+        };
+        let (right, other) = if sealed { (Some(&key), Some(&[7u8; 32])) } else { (None, Some(&key)) };
+        t.check(&format!("legacy snapshot, {what}: damage without repair"), ok && matches!(open(false, right), Err(StoreError::Corrupt(_))));
+        t.check(&format!("legacy snapshot, {what}: another key or kind is Key with repair too"), matches!(open(true, other), Err(StoreError::Key(_))) && (!sealed || matches!(open(true, None), Err(StoreError::Key(_)))));
+        let s = open(true, right);
+        t.check(&format!("legacy snapshot, {what}: repair takes the one before"), s.as_ref().is_ok_and(|s| s.recovery().migrated && s.recovery().repaired.is_some() && s.count("c") == 2 && s.get("c", "s1") == Some(secret_rec(1))));
+        drop(s);
+        t.check(&format!("legacy snapshot, {what}: ... and keeps the damaged one"), plat::read_file(&path(&format!("{new}.bad"))).is_some_and(|b| b == newest));
+        rm(&dir);
+    }
+}
+
 /// a conversion of 0.2 done, cut off before its old files went; the next open is a repair that
 /// leaves records of a damaged page out: the files of 0.2 still hold them, so they are kept as
 /// .bad instead of removed
@@ -1916,6 +1964,9 @@ fn legacy_kept_on_lossy_repair(t: &mut T) {
     let want: Vec<(String, Value)> = (0..200u64).filter(|i| !page.windows(4).any(|w| w == format!("r{i:03}").as_bytes())).map(|i| (format!("r{i:03}"), Value::object([("n", Value::u64(i)), ("pad", Value::string("p".repeat(100)))]))).collect();
     let damaged = converted && plat::write_file(&old, &log) && at.is_some_and(|at| flip(&path, at + 100)) && want.len() > 100 && want.len() < 200;
     t.check("legacy, lossy repair: (converted, the old log back, a record page damaged)", damaged);
+    let s = Store::open_with(&dir, opts());
+    t.check("legacy, lossy repair: an open without repair finds the damage and leaves the old log", s.as_ref().is_ok_and(|s| s.damage().is_some() && matches!(s.put("c", "r999", rec(1)), Err(StoreError::Corrupt(_)))) && plat::read_file(&old).is_some_and(|b| b == log));
+    drop(s);
     // legacy.keep cannot be written (a folder has its name): nothing is published, so the old
     // log is not left to an open that would remove it
     let (before, block) = (plat::read_file(&path), plat::fs::join(&dir, "legacy.keep"));
@@ -1970,35 +2021,46 @@ fn newest_slot(b: &[u8]) -> usize {
 /// there -- check() finds both (aa twice confirmed as many entries as there are)
 fn forged_index(t: &mut T) {
     let rev = b"\x30aa\x00\x00\x30bb\x00\x00";
-    for (what, change) in [("a key twice", 6usize), ("a key left out", 0)] {
+    let tagged = |name: &str, tags: &[&str]| Value::object([(name, Value::Array(tags.iter().map(|x| Value::string(*x)).collect()))]);
+    for what in ["a key twice", "a key left out", "another key both ways", "a record whose keys are missing"] {
         let dir = tmp("store3-forged-index");
         {
             let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
-            let ok = s.add_index("c", "tags", Index::field("tags")).is_ok() && s.put("c", "r1", Value::object([("tags", Value::Array(alloc::vec![Value::string("aa"), Value::string("bb")]))])).is_ok() && s.compact().is_ok() && s.check().is_ok();
-            t.check(&format!("forged index, {what}: (a record with two keys, intact)"), ok);
+            // (r2's field has another name: it has no keys)
+            let ok = s.add_index("c", "tags", Index::field("tags")).is_ok() && s.put("c", "r1", tagged("tags", &["aa", "bb"])).is_ok() && s.put("c", "r2", tagged("tagz", &["cc"])).is_ok() && s.compact().is_ok() && s.check().is_ok();
+            t.check(&format!("forged index, {what}: (a record with two keys, one with none, intact)"), ok);
         }
         let path = data_of(&dir);
         let mut b = plat::read_file(&path).unwrap_or_default();
-        let at = b.windows(rev.len()).position(|w| w == rev);
-        let forged = at.is_some_and(|at| {
-            let page = at / 4096;
+        let find = |b: &[u8], needle: &[u8]| b.windows(needle.len()).position(|w| w == needle);
+        // what is written over what, all in one page
+        let changes: Option<Vec<(usize, Vec<u8>)>> = match what {
+            "a key twice" => find(&b, rev).map(|at| alloc::vec![(at + 6, Vec::from(&b"aa"[..]))]),
+            // (the value's length before it: 5 of its 10 bytes)
+            "a key left out" => find(&b, rev).map(|at| alloc::vec![(at - 2, Vec::from(5u16.to_le_bytes()))]),
+            // the entry of r1 under bb and its reverse entry both say bc: they agree, r1 does not
+            "another key both ways" => find(&b, rev).zip(find(&b, b"\x01\x30bb\x00\x00r1")).map(|(r, f)| alloc::vec![(r + 6, Vec::from(&b"bc"[..])), (f + 2, Vec::from(&b"bc"[..]))]),
+            // r2's field becomes one the index reads: no entry of it is there
+            _ => find(&b, b"tagz").map(|at| alloc::vec![(at, Vec::from(&b"tags"[..]))]),
+        };
+        let forged = changes.is_some_and(|ch| {
+            let page = ch[0].0 / 4096;
             let old = page_check(page, &b);
-            if change > 0 {
-                b[at + change..at + change + 2].copy_from_slice(b"aa");
-            } else {
-                // (the value's length before it: 5 of its 10 bytes)
-                b[at - 2..at].copy_from_slice(&5u16.to_le_bytes());
+            for (at, bytes) in &ch {
+                b[*at..*at + bytes.len()].copy_from_slice(bytes);
             }
             forge(&mut b, page, old);
-            plat::write_file(&path, &b)
+            ch.iter().all(|(at, _)| at / 4096 == page) && plat::write_file(&path, &b)
         });
         // (the open reads it: the checks of the pages and the meta page hold)
         let s = Store::open_with(&dir, opts());
-        t.check(&format!("forged index, {what}: opens"), forged && s.as_ref().is_ok_and(|s| s.count("c") == 1));
-        t.check(&format!("forged index, {what}: check() finds it"), s.as_ref().is_ok_and(|s| matches!(s.check(), Err(StoreError::Corrupt(_)))));
+        t.check(&format!("forged index, {what}: opens"), forged && s.as_ref().is_ok_and(|s| s.count("c") == 2));
+        t.check(&format!("forged index, {what}: check() finds it"), s.as_ref().is_ok_and(|s| matches!(s.check(), Err(StoreError::Corrupt(e)) if e.contains("c.tags"))));
         drop(s);
         let s = Store::open_with(&dir, Options { repair: true, ..opts() });
-        t.check(&format!("forged index, {what}: repair builds it anew"), s.as_ref().is_ok_and(|s| s.check().is_ok() && s.find("c", "tags", &Key::from("bb")).is_ok_and(|r| r.len() == 1)));
+        let hits = |s: &Store, k: &str| s.find("c", "tags", &Key::from(k)).map(|r| r.into_iter().map(|(id, _)| id).collect::<Vec<_>>()).unwrap_or_default();
+        let cc: &[&str] = if what.contains("missing") { &["r2"] } else { &[] };
+        t.check(&format!("forged index, {what}: repair builds it anew"), s.as_ref().is_ok_and(|s| s.check().is_ok() && hits(s, "aa") == ["r1"] && hits(s, "bb") == ["r1"] && hits(s, "bc").is_empty() && hits(s, "cc") == cc));
         drop(s);
         rm(&dir);
     }

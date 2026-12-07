@@ -424,7 +424,7 @@ fn index(t: &mut T) {
     drop(s);
     let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
     t.check("index: a field index dropped stays dropped", matches!(s.find("users", "owner", &Key::from(2u64)), Err(StoreError::NoIndex(_))) && s.find_one("users", "email", &Key::from("bob@x")).is_ok_and(|r| r.is_some()));
-    t.check("index: ... also after a crash right after the drop", !s.index_names("users").contains(&String::from("name_u")) && s.get("users", "twin").is_some() && s.check().is_ok());
+    t.check("index: ... and the unique one still gone after another reopen", !s.index_names("users").contains(&String::from("name_u")) && s.get("users", "twin").is_some() && s.check().is_ok());
     drop(s);
     rm(&dir);
 }

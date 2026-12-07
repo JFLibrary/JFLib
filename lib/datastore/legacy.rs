@@ -9,7 +9,8 @@
 // load() is the open of 0.2: the newest snapshot that checks out, the frames after it; a torn
 // frame at the very end is cut off, other damage is StoreError::Corrupt unless Options::repair
 // cuts the log there (or falls back to an older snapshot).  A store opened with the wrong key,
-// or one of the other kind, is StoreError::Key, never repaired: without a snapshot that checks
+// or one of the other kind, is StoreError::Key, never repaired (a snapshot whose magic or key id
+// alone says so is damaged): without a snapshot that checks
 // the key, the logs' frames do (under another key every sealed frame looks damaged).  What a
 // repair could not use -- and, when nothing checked the key, every log -- is named for the
 // conversion, which keeps it as <name>.bad.  The frames
@@ -94,13 +95,16 @@ impl<'a> Reader<'a> {
 }
 
 /// a snapshot file -> its data, None when it is damaged; Err(Key) for one of the other kind
-/// (sealed without a key, plain with one) or sealed with another key
+/// (sealed without a key, plain with one) or sealed with another key.  The first bytes that say
+/// so may be what is damaged: one whose rest is of the right kind is a damaged one, which a
+/// repair passes over for the one before
 fn load_snapshot(b: &[u8], keys: Option<&Keys>) -> StoreResult<Option<(u64, Data)>> {
     match (b.get(..4), keys) {
-        (Some(m), None) if m == SNAP_SEALED => Err(StoreError::Key(String::from(ENCRYPTED))),
-        (Some(m), Some(_)) if m == SNAP_MAGIC => Err(StoreError::Key(String::from(NOT_ENCRYPTED))),
+        (Some(m), None) if m == SNAP_SEALED => if digest_holds(b) { Ok(None) } else { Err(StoreError::Key(String::from(ENCRYPTED))) },
+        (Some(m), Some(k)) if m == SNAP_MAGIC => if k.sealed_snapshot(b) { Ok(None) } else { Err(StoreError::Key(String::from(NOT_ENCRYPTED))) },
         (_, None) => Ok(decode_snapshot(b)),
         (_, Some(k)) => match k.open_snapshot(b) {
+            Err(Unseal::OtherKey) if k.sealed_snapshot(b) => Ok(None),
             Err(Unseal::OtherKey) => Err(StoreError::Key(String::from(OTHER_KEY))),
             Err(Unseal::Damaged) => Ok(None),
             // (the seq of the sealed header and of the snapshot inside agree)
@@ -109,14 +113,23 @@ fn load_snapshot(b: &[u8], keys: Option<&Keys>) -> StoreResult<Option<(u64, Data
     }
 }
 
-fn decode_snapshot(b: &[u8]) -> Option<(u64, Data)> {
-    if b.len() < 4 + 8 + 4 + 32 || &b[..4] != SNAP_MAGIC {
-        return None;
+/// whether a snapshot in the clear is whole but for its magic
+fn digest_holds(b: &[u8]) -> bool {
+    if b.len() < 4 + 8 + 4 + 32 {
+        return false;
     }
     let (body, sum) = b.split_at(b.len() - 32);
-    if !crypto::ct_eq(&crypto::blake3::hash(body), sum) {
+    let mut h = crypto::blake3::Blake3::new();
+    h.update(SNAP_MAGIC);
+    h.update(&body[4..]);
+    crypto::ct_eq(&h.finalize(), sum)
+}
+
+fn decode_snapshot(b: &[u8]) -> Option<(u64, Data)> {
+    if b.get(..4)? != SNAP_MAGIC || !digest_holds(b) {
         return None;
     }
+    let body = &b[..b.len() - 32];
     let mut r = Reader { b: body, i: 4 };
     let seq = r.u64()?;
     let colls = r.u32()?;

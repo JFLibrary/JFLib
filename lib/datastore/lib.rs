@@ -30,12 +30,15 @@
 // becomes visible; its changes also go into the overlay (per collection: id -> JSON or deleted, the count's change, the indexes'
 // entries).  When the log outgrows Options::snapshot_bytes, a checkpoint writes the overlay into
 // the trees by copy-on-write -- new pages only, the meta page last, into the other slot -- and
-// empties the log.  Opening reads the meta page and replays the frames after its seq.  A torn
-// frame at the very end (a crash during a write) is cut off; a damaged frame with intact data
-// behind it stops the open with StoreError::Corrupt unless Options::repair is set (then the log
-// is cut there).  A store opened with the wrong key, or one of the other kind, is
+// empties the log.  Opening reads the meta page and replays the frames after its seq.  A frame
+// at the very end that does not check out is cut off: a write a crash tore -- or damage to the last
+// confirmed transaction, which looks the same when no intact frame follows it; Options::repair is
+// not asked, Recovery::truncated_bytes is the only sign.  A damaged frame with intact data behind it
+// stops the open with StoreError::Corrupt unless Options::repair is set (then the log is cut there).
+// A store opened with the wrong key, or one of the other kind, is
 // StoreError::Key, never repaired.  A page that does not match the check its pointer keeps is
-// damage: the readers of Store leave it out (Store::scan and the View stop with Corrupt
+// damage, found when it is read from the disk (one in the cache is not read again; check() empties
+// the cache first): the readers of Store leave it out (Store::scan and the View stop with Corrupt
 // instead), Store::damage names it and every later commit of this Store is refused; an open
 // with repair saves what can be read, an open without it starts with no damage known until a
 // read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
@@ -70,7 +73,7 @@ pub use index::{Index, Key, Order};
 pub use journal::Journal;
 
 use btree::{Change, Faults, Walk, MAX_KEY};
-use index::IdxState;
+use index::{IdxState, Spec};
 use page::{Claim, Found, Meta, Pager, Ptr, PAGE, PTR};
 use seal::{Keys, WAL_SEALED};
 use wal::{Scan, MAX_FRAME, WAL_MAGIC};
@@ -164,7 +167,9 @@ pub type StoreResult<T> = Result<T, StoreError>;
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
     /// write a checkpoint (the changes into the page file) and empty the log when the log grows
-    /// beyond this, or the index entries of the changes since the last one (held in memory)
+    /// beyond this, or the index entries of the changes since the last one (held in memory).  It
+    /// is asked after a transaction, so it is no hard bound: one transaction may pass it, and a
+    /// checkpoint that fails leaves the changes in memory for the next try
     pub snapshot_bytes: u64,
     /// cut a damaged log at the damage instead of refusing to open, and save what can be read of
     /// a damaged page file (damaged pages and the records on them are lost).  A page file with
@@ -176,9 +181,10 @@ pub struct Options {
     /// meta slots, nothing in them that claims more than the first generation and no wal.log in
     /// the folder (a new store cut off while its first meta page was written: wal.log comes
     /// after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
-    /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON),
-    /// named in Recovery::repaired; the files of 0.2 it could not use (a damaged snapshot, a log
-    /// cut and the logs after it) are kept as <name>.bad.
+    /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON, over
+    /// 1 000 000 JSON values or with over 200 000 in one array or object), named in
+    /// Recovery::repaired; the files of 0.2 it could not use whole (a damaged snapshot, a log cut
+    /// and the logs after it; all of them when it left records out) are kept as <name>.bad.
     /// A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
     /// changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
     /// no checkpoint may go into a damaged file (the open reads the log whole anyway).
@@ -204,7 +210,9 @@ pub struct Recovery {
     /// the seq of the checkpoint the open started from
     pub snapshot_seq: u64,
     pub frames_replayed: u64,
-    /// bytes cut from the end of the log (a torn last write)
+    /// bytes cut from the end of the log, with and without Options::repair: a last write a crash
+    /// tore -- or a last frame damaged later, which may have been a confirmed transaction (nothing
+    /// follows it that would tell the two apart)
     pub truncated_bytes: u64,
     /// the damage that was cut away with Options::repair
     pub repaired: Option<String>,
@@ -1033,19 +1041,61 @@ impl State {
             // (a tree that met damage or an I/O error has an incomplete count)
             let before = (out.lost.len(), out.ios);
             let n = btree::verify(pager, c.root, out);
-            if (out.lost.len(), out.ios) == before && n != c.count {
+            let whole = (out.lost.len(), out.ios) == before;
+            if whole && n != c.count {
                 out.lost.push(format!("{}: {} records in the tree, {} in the catalog", name, n, c.count));
             }
+            let mut fields = Vec::new();
             for (iname, ix) in c.idx.iter() {
                 let before = (out.lost.len(), out.ios);
                 btree::verify(pager, ix.root, out);
                 // (its entries against the records only where both trees read whole)
-                if (out.lost.len(), out.ios) == before {
-                    verify_index(pager, c.root, ix.root, &format!("{}.{}", name, iname), out);
+                if !whole || (out.lost.len(), out.ios) != before {
+                    continue;
+                }
+                let label = format!("{}.{}", name, iname);
+                verify_index(pager, c.root, ix.root, &label, out);
+                if let (Spec::Field(_), Some(def), true) = (&ix.spec, &ix.def, (out.lost.len(), out.ios) == before) {
+                    fields.push((def, ix.root, label));
                 }
             }
+            verify_keys(pager, name, c.root, fields, out);
         }
         out.lost.dedup();
+    }
+}
+
+/// the keys an Index::field stores against the records of its collection's tree, both of the meta
+/// page in use: each record is read once for all `fields` (its definition, its tree, its name).
+/// What an Index::by should hold only its function knows: its entries are compared with each
+/// other and with the records' ids alone (verify_index)
+fn verify_keys(pg: &mut Pager, coll: &str, records: Option<Ptr>, mut fields: Vec<(&Index, Option<Ptr>, String)>, out: &mut Faults) {
+    let mut after: Option<Vec<u8>> = None;
+    while !fields.is_empty() {
+        let part = match chunk(pg, records, after.as_deref()) {
+            Ok(p) => p,
+            Err(e) => return out.push(e),
+        };
+        let Some(last) = part.last() else { return };
+        after = Some(last.0.clone());
+        for (id, t) in part {
+            let (Ok(id), Ok(t)) = (core::str::from_utf8(&id), core::str::from_utf8(&t)) else {
+                return out.lost.push(format!("{}: a record that is no UTF-8", coll));
+            };
+            let Ok(v) = parse(t) else { return out.lost.push(format!("{}: {} is no JSON", coll, id)) };
+            // (one finding per index is enough: it is built anew as a whole)
+            fields.retain(|(def, root, label)| match btree::get(pg, *root, &index::rev_key(id)) {
+                Ok(have) if have.as_deref().unwrap_or_default() == def.encs(id, &v) => true,
+                Ok(_) => {
+                    out.lost.push(format!("{}: the keys of {} are not those of its record", label, id));
+                    false
+                }
+                Err(e) => {
+                    out.push(e);
+                    false
+                }
+            });
+        }
     }
 }
 
@@ -1476,7 +1526,7 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
                 let t = match json::stringify_with_limits(&v, record_limits()) {
                     Ok(t) => t,
                     Err(_) if opts.repair => {
-                        left.push(format!("{}: record {:.40} is over 16 MiB of JSON", coll, id));
+                        left.push(format!("{}: record {:.40} is over the limits of a record (16 MiB of JSON, 1 000 000 values, 200 000 in one array or object)", coll, id));
                         continue;
                     }
                     Err(_) => return Err(StoreError::TooLarge),
@@ -1490,6 +1540,11 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
             }
         }
         let catalog = btree::apply(pager, None, &cat)?;
+        if !left.is_empty() {
+            // the old files hold what is left out: named in legacy.keep before the meta page, so
+            // they are kept as .bad
+            keep_legacy(dir, opts)?;
+        }
         pager.commit(seq, catalog)?;
         Ok(catalog)
     })();
@@ -1551,14 +1606,17 @@ fn keep_legacy(dir: &str, opts: &Options) -> StoreResult<()> {
     let path = join(dir, KEEP_FILE);
     let list = if names.iter().any(|n| n == KEEP_FILE) { plat::read_file(&path).ok_or_else(|| io("cannot read", &path))? } else { Vec::new() };
     let held = String::from_utf8_lossy(&list).into_owned();
-    let mut text = String::new();
+    let mut all = list;
     for n in names.iter().filter(|n| legacy::is_legacy(n) && !held.lines().any(|h| h == n.as_str())) {
-        text.push('\n');
-        text.push_str(n);
+        all.push(b'\n');
+        all.extend_from_slice(n.as_bytes());
     }
-    if !text.is_empty() {
+    // the whole list, also one that names them all already: an open without durable may have
+    // written it, or one whose sync failed -- then it can be read here and not be on the disk, and
+    // a sync alone need not write it again
+    if !all.is_empty() {
         let f = plat::File::open(&path, plat::FO_RW).ok_or_else(|| io("cannot open", &path))?;
-        if f.write_at(list.len() as u64, text.as_bytes()) != Some(text.len()) || (opts.durable && !f.sync()) {
+        if f.write_at(0, &all) != Some(all.len()) || (opts.durable && !f.sync()) {
             return Err(io("cannot write", &path));
         }
     }
@@ -1617,11 +1675,13 @@ fn scan_with(from: Bound<&str>, mut f: impl FnMut(&str, &Value) -> bool, mut nex
                 return Ok(());
             }
         }
-        let Some((last, _)) = part.last() else { return Ok(()) };
+        let Some((last, _)) = part.pop() else { return Ok(()) };
         if !more {
             return Ok(());
         }
-        (part, more) = next(Bound::Excluded(last))?;
+        // (gone before the next one is read: one part is held at a time)
+        drop(part);
+        (part, more) = next(Bound::Excluded(&last))?;
     }
 }
 
@@ -2056,12 +2116,24 @@ impl Store {
             // next commit if it fails)
             let _ = st.checkpoint();
         }
-        if clean_legacy || names.iter().any(|n| n == KEEP_FILE) {
+        // files of 0.2 an earlier open converted but did not remove may hold the only good copy of a
+        // record whose page is damaged since: they go once the converted trees read whole (a repair
+        // read them above; damage found here is what a read would have found, and is noted so)
+        let mut settle = clean_legacy || names.iter().any(|n| n == KEEP_FILE);
+        if legacy && !rec.migrated && !opts.repair {
+            let mut f = Faults::default();
+            st.verify(&mut f);
+            if let Some(first) = f.lost.first() {
+                st.damage.get_or_insert_with(|| first.clone());
+            }
+            settle = st.damage.is_none() && f.io.is_none();
+        }
+        if settle {
             // a converted store that opened: the files of 0.2 go now (a crash or a failure left
             // them behind, or the conversion was this open's), those its repair could not use
             // are kept as .bad
             let note = match settle_legacy(dir, &opts) {
-                Ok(kept) if !kept.is_empty() => Some(format!("the files of 0.2 the conversion could not use are kept as {}", kept.join(", "))),
+                Ok(kept) if !kept.is_empty() => Some(format!("the files of 0.2 the conversion could not use whole are kept as {}", kept.join(", "))),
                 Ok(_) => None,
                 Err(why) => rec.migrated.then_some(why),
             };
@@ -2269,10 +2341,12 @@ impl Store {
     /// read the pages of the current trees from the disk (not from the cache) and check them,
     /// both meta slots (the active one holds the meta page the store runs on, the other no newer
     /// one), the stored free list, the order of every tree, the counts and every index entry
-    /// against the records (each names a record whose keys hold it), and that no page is used twice
-    /// or free and in use -> Corrupt
+    /// against the records (each names a record whose keys hold it; the keys an Index::field holds
+    /// are computed again from the records, what an Index::by should hold only its function knows),
+    /// and that no page is used twice or free and in use -> Corrupt
     /// with what is wrong (then also damage()); Io when a read failed and nothing was found
-    /// damaged.  Pages only the checkpoint before still holds (for a repair) are not read
+    /// damaged.  Every record of a collection with an Index::field is parsed for it.  Pages only the
+    /// checkpoint before still holds (for a repair) are not read
     pub fn check(&self) -> StoreResult<()> {
         let mut st = self.st.lock();
         st.pager.drop_cache();
@@ -2297,8 +2371,10 @@ impl Store {
     /// emptied.  A crash before the rename leaves the store under the old key, one after it under
     /// the new key; where a rename deletes the target first (Android's documents), a crash
     /// between the two leaves data.new, which the next open takes: under the new key.  Keep both
-    /// keys until an open with the new one succeeded.  The old file is replaced, not wiped: on an
-    /// SSD nothing promises its blocks are gone
+    /// keys until an open with the new one succeeded -- with Options::durable off longer: nothing
+    /// syncs the rename then, not the open after it either, and a power cut can bring the old file
+    /// back, under the old key, until the system wrote the folder.  The old file is replaced, not
+    /// wiped: on an SSD nothing promises its blocks are gone
     pub fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()> {
         let mut st = self.st.lock();
         st.ready()?;
