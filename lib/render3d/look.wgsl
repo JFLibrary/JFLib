@@ -1,0 +1,496 @@
+
+// ---------------------------------------------------------------- the picture of style 1 (GAME2 wave 2b; look.rs, docs/RENDER3D.md "Das Bild von Stil 1")
+//
+// Appended to draw.wgsl (lib.rs LOOK_WGSL; with terrain.wgsl and look_terrain.wgsl for the terrain): View, Lights,
+// Material, the textures, direct(), env_ab(), sh_irradiance(), neutral(), bumped(), toon_step() and srgb_encode() are its.
+// draw.wgsl's own entry points do not change, word for word: a scene with none of the features here is drawn by them.
+//
+// fs_look, fs_look_mask shade as fs and fs_mask, and
+//   - soft shadows of the sun (sun_soft): a search for blockers in the cascade's map over the widest penumbra, the
+//     penumbra's radius from their mean distance and the sun's disc (PCSS, Fernando 2005), a comparison filter of that
+//     radius over a Vogel disc turned per pixel in a 4 x 4 tile, the depths of its taps on the receiver's plane (from the
+//     derivatives of the position); a band along a cascade's edge blends into the next cascade (beyond the last: sunlight)
+//   - the sky light: a hemisphere of sky above and of ground below, a glow around the sun's side, for the ambient light
+//   - detail textures: a material's second albedo (linear, 0.5 changes nothing) and normal map at a finer scale, fading
+//     with the distance
+// and give the light as fs does (tone mapped, encoded: look.taps.z 0) or linear times the exposure (1: the HDR passes of
+// hdr.wgsl follow).  fs_look_split, fs_look_split_mask give the direct light (sun, lights, emission) and the ambient light
+// apart, the normal in the two alphas (octahedral): the ambient occlusion acts on the latter only (hdr.wgsl fs_compose).
+// fs_blend_look: the blended instances' (premultiplied alpha, never split: they come after the occlusion).
+
+struct Look {
+    // x: soft shadows on, y: tan of the sun disc's angular radius, z: the widest filter radius (texels), w: the band of the
+    // cascades' blend (share of a map's usable half width)
+    soft: vec4f,
+    // x: filter taps, y: blocker search taps, z: 1 linear light times the exposure (HDR), w: detail textures on
+    taps: vec4f,
+    // the sky light (sky.w: on): the sky's and the ground's radiance, the glow's; the sun's horizontal direction
+    sky: vec4f,
+    ground: vec4f,
+    glow: vec4f,
+    sun_h: vec4f,
+    // the terrain: x triplanar on steep slopes, y its layers' normal maps; z, w: 6 and 4, the bounds of look_shade's loop
+    // over its textures and of terrain_look's over the layers (from the block, not constants: compilers unroll loops of
+    // a constant bound, and every copy of sample_texture, a large switch over the arrays, costs a browser seconds)
+    terrain: vec4f,
+    // per terrain layer the offset of its uv in y (the origin's place in the texture's repeat)
+    terrain_y: vec4f,
+    // 16 rotations (cos, sin) of the filter's disc by the pixel's place in a 4 x 4 tile, two to an entry
+    rot: array<vec4f, 8>,
+    // the filter's Vogel disc (32 points of unit radius), then the search's (16 points), two to an entry
+    disk: array<vec4f, 24>,
+}
+
+// a material's detail textures (look.rs: per slot of the material table; Material::flags 8 says it has them)
+struct Detail {
+    albedo: u32,
+    normal: u32,
+    scale: f32,
+    strength: f32,
+    normal_scale: f32,
+    fade0: f32,
+    fade1: f32,
+    reserved: f32,
+}
+
+@group(0) @binding(8) var<uniform> look: Look;
+@group(2) @binding(4) var<storage, read> details: array<Detail>;
+
+// Material::flags: detail textures
+const DETAIL: u32 = 8u;
+
+// what a point's shading gives: the light of the sun, the point and spot lights and the emission; the ambient light (or the
+// sky's) times the material's occlusion; the geometric normal (turned round on a back face) for the ambient occlusion
+struct LookLight {
+    direct: vec3f,
+    ambient: vec3f,
+    normal: vec3f,
+}
+
+// ---------------------------------------------------------------- soft shadows
+
+// a cascade's map coordinates (u, v, depth) of p (relative to the origin) moved NORMAL_BIAS texels along ng
+fn look_coords(k: u32, p: vec3f, ng: vec3f) -> vec3f {
+    let c = lights.cascades[k];
+    let q = vec4f(p + ng * (c.info.x * NORMAL_BIAS), 1.0);
+    return vec3f(dot(c.u, q), dot(c.v, q), dot(c.d, q));
+}
+
+// the map holds s with a margin of lo (in u and v) and its depth range
+fn look_inside(s: vec3f, lo: f32) -> bool {
+    return s.x >= lo && s.x <= 1.0 - lo && s.y >= lo && s.y <= 1.0 - lo && s.z >= 0.0 && s.z <= 1.0;
+}
+
+// point i of the discs (0 ..= 31 the filter's, 32 ..= 47 the search's), turned by rot (cos, sin)
+fn look_disk(i: u32, rot: vec2f) -> vec2f {
+    let e = look.disk[i >> 1u];
+    let d = select(e.xy, e.zw, (i & 1u) != 0u);
+    return vec2f(d.x * rot.x - d.y * rot.y, d.x * rot.y + d.y * rot.x);
+}
+
+// the receiver's plane in cascade k: the depth per unit of u and of v, from the derivatives of the position (px, py per
+// pixel); none where they say nothing, at most 8 world units of depth per world unit across
+fn look_plane(k: u32, px: vec3f, py: vec3f) -> vec2f {
+    let c = lights.cascades[k];
+    let ux = dot(c.u.xyz, px);
+    let vx = dot(c.v.xyz, px);
+    let zx = dot(c.d.xyz, px);
+    let uy = dot(c.u.xyz, py);
+    let vy = dot(c.v.xyz, py);
+    let zy = dot(c.d.xyz, py);
+    let det = ux * vy - uy * vx;
+    if !(abs(det) > 1e-24) {
+        return vec2f(0.0);
+    }
+    var g = vec2f(zx * vy - zy * vx, ux * zy - uy * zx) / det;
+    // (depth per world unit times world units per uv)
+    let lim = 8.0 * c.info.y * c.info.x * lights.shadow.y;
+    let l = length(g);
+    if l > lim {
+        g = g * (lim / l);
+    }
+    return g;
+}
+
+// how much of the sun's disc reaches the point at s of cascade k: the blockers' mean depth over the widest penumbra, the
+// penumbra's radius from their distance, the comparison filter of that radius (at least a texel); g: the receiver's plane
+fn look_soft_in(k: u32, s: vec3f, g: vec2f, rot: vec2f) -> f32 {
+    let c = lights.cascades[k];
+    let size = lights.shadow.y;
+    let texel = 1.0 / size;
+    // (towards the sun by DEPTH_BIAS texels, as sun_shadow)
+    let zr = s.z + c.info.x * c.info.y * DEPTH_BIAS;
+    let reach = look.soft.z * texel;
+    let ns = u32(look.taps.y);
+    let top = i32(size) - 1;
+    var blocked = 0.0;
+    var depth = 0.0;
+    for (var i = 0u; i < ns; i++) {
+        let o = look_disk(32u + i, rot) * reach;
+        let t = clamp(vec2i(floor((s.xy + o) * size)), vec2i(0), vec2i(top));
+        let z = textureLoad(shadow_map, t, k, 0);
+        let zt = zr + dot(g, o);
+        if z > zt {
+            blocked += 1.0;
+            depth += z - zt;
+        }
+    }
+    if blocked == 0.0 {
+        return 1.0;
+    }
+    // the blockers' mean distance (world units) times the disc's tan: the penumbra's radius, in texels
+    let dist = depth / (blocked * c.info.y);
+    let r = clamp(dist * look.soft.y / c.info.x, 1.0, look.soft.z) * texel;
+    let nt = u32(look.taps.x);
+    var sum = 0.0;
+    for (var i = 0u; i < nt; i++) {
+        let o = look_disk(i, rot) * r;
+        sum += textureSampleCompareLevel(shadow_map, shadow_cmp, s.xy + o, k, zr + dot(g, o));
+    }
+    return sum / f32(nt);
+}
+
+// the sun's light reaching p (relative to the origin) with geometric normal ng: the first cascade whose map holds it with
+// the widest filter's margin, softly filtered; along that map's edge (the band) blended into the next cascade that holds
+// it, or into sunlight beyond the last.  px, py: the derivatives of the position, pix: the pixel
+fn sun_soft(p: vec3f, ng: vec3f, px: vec3f, py: vec3f, pix: vec2f) -> f32 {
+    let n = u32(lights.shadow.x);
+    let texel = 1.0 / lights.shadow.y;
+    let lo = (look.soft.z + 2.0) * texel;
+    let band = look.soft.w;
+    let ri = (u32(pix.x) & 3u) + 4u * (u32(pix.y) & 3u);
+    let re = look.rot[ri >> 1u];
+    let rot = select(re.xy, re.zw, (ri & 1u) != 0u);
+    for (var k = 0u; k < n; k++) {
+        let s = look_coords(k, p, ng);
+        if look_inside(s, lo) {
+            let e = max(abs(s.x - 0.5), abs(s.y - 0.5)) / (0.5 - lo);
+            let inband = band > 0.0 && e > 1.0 - band;
+            // (in the band, what the point gets just beyond this map: the next cascade that holds it, else sunlight)
+            var j = n;
+            var sj = s;
+            if inband {
+                for (var i = k + 1u; i < n; i++) {
+                    let si = look_coords(i, p, ng);
+                    if look_inside(si, lo) {
+                        j = i;
+                        sj = si;
+                        break;
+                    }
+                }
+            }
+            // (both filters through one call: the filter is the shader's largest part, and browsers compile each copy)
+            var a = 1.0;
+            var b = 1.0;
+            let count = select(1u, 2u, j < n);
+            for (var q = 0u; q < count; q++) {
+                let kq = select(k, j, q == 1u);
+                let v = look_soft_in(kq, select(s, sj, q == 1u), look_plane(kq, px, py), rot);
+                if q == 0u {
+                    a = v;
+                } else {
+                    b = v;
+                }
+            }
+            if inband {
+                return mix(a, b, smoothstep(1.0 - band, 1.0, e));
+            }
+            return a;
+        }
+    }
+    return 1.0;
+}
+
+// the sun's shadow as the scene wants it: soft, or sun_shadow's 3 x 3 taps
+fn look_shadow(p: vec3f, ng: vec3f, px: vec3f, py: vec3f, pix: vec2f) -> f32 {
+    if look.soft.x != 0.0 {
+        return sun_soft(p, ng, px, py, pix);
+    }
+    return sun_shadow(p, ng);
+}
+
+// ---------------------------------------------------------------- the sky light
+
+// its irradiance over pi at a unit normal: a hemisphere of sky above and of ground below ((1 + n.y) / 2 of the sky,
+// cosine-weighted exactly), and a hemisphere of glow around the sun's horizontal direction
+fn sky_irradiance(n: vec3f) -> vec3f {
+    let up = 0.5 + 0.5 * n.y;
+    let side = 0.5 + 0.5 * dot(n, look.sun_h.xyz);
+    return look.sky.xyz * up + look.ground.xyz * (1.0 - up) + look.glow.xyz * side;
+}
+
+// its radiance along a reflection r: the horizon sharp for a smooth surface, as soft as the irradiance for a rough one
+fn sky_radiance(r: vec3f, roughness: f32) -> vec3f {
+    let w = max(roughness * roughness, 0.02);
+    let up = clamp(0.5 + 0.5 * r.y / w, 0.0, 1.0);
+    let side = clamp(0.5 + 0.5 * dot(r, look.sun_h.xyz) / w, 0.0, 1.0);
+    return look.sky.xyz * up + look.ground.xyz * (1.0 - up) + look.glow.xyz * side;
+}
+
+// ---------------------------------------------------------------- shading
+
+// shade's work, the light kept apart (direct, ambient).  mi: the material's slot (its detail textures); pix: the pixel
+fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: vec3f, dx: vec2f, dy: vec2f, px: vec3f, py: vec3f, back: bool, pix: vec2f) -> LookLight {
+    var c = c0.xyz;
+    var metallic = m.metallic;
+    var roughness = m.roughness;
+    var ng = normalize(normal);
+    var tn = vec3f(0.0, 0.0, 1.0);
+    var bump = false;
+    var ao = 1.0;
+    var emissive = m.emissive;
+    // the detail textures' weight, fading between fade0 and fade1 from the eye
+    var d: Detail;
+    var dw = 0.0;
+    if (m.flags & DETAIL) != 0u && look.taps.w != 0.0 {
+        d = details[mi];
+        dw = 1.0 - smoothstep(d.fade0, d.fade1, length(view.eye.xyz - world));
+    }
+    // the textures through one call of sample_texture (look.terrain.z: 6 slots): metallic and roughness, the normal map,
+    // the detail's albedo and normal map (at its scale), the occlusion, the emission
+    let slots = u32(look.terrain.z);
+    for (var q = 0u; q < slots; q++) {
+        var t = NO_TEXTURE;
+        switch q {
+            case 0u: { t = m.textures.y; }
+            case 1u: { t = m.textures.z; }
+            case 2u: { t = select(NO_TEXTURE, d.albedo, dw > 0.0); }
+            case 3u: { t = select(NO_TEXTURE, d.normal, dw > 0.0); }
+            case 4u: { t = m.textures.w; }
+            default: { t = m.emissive_texture; }
+        }
+        if t == NO_TEXTURE {
+            continue;
+        }
+        let k = select(1.0, d.scale, q == 2u || q == 3u);
+        let r = sample_texture(t, uv * k, dx * k, dy * k);
+        switch q {
+            case 0u: {
+                roughness = roughness * r.y;
+                metallic = metallic * r.z;
+            }
+            case 1u: {
+                tn = (r.xyz * 2.0 - 1.0) * vec3f(m.normal_scale, m.normal_scale, 1.0);
+                bump = true;
+            }
+            case 2u: {
+                c = c * (vec3f(1.0) + (r.xyz * 2.0 - 1.0) * (d.strength * dw));
+            }
+            case 3u: {
+                let t2 = r.xyz * 2.0 - 1.0;
+                tn = vec3f(tn.xy + t2.xy * (d.normal_scale * dw), tn.z);
+                bump = true;
+            }
+            case 4u: {
+                ao = 1.0 + m.occlusion * (r.x - 1.0);
+            }
+            default: {
+                emissive = emissive * r.xyz;
+            }
+        }
+    }
+    metallic = clamp(metallic, 0.0, 1.0);
+    roughness = clamp(roughness, 0.0, 1.0);
+    var n = ng;
+    if bump {
+        n = bumped(ng, tn, px, py, dx, dy);
+    }
+    if back {
+        n = -n;
+        ng = -ng;
+    }
+    var v = -view.dir.xyz;
+    if view.dir.w == 0.0 {
+        v = normalize(view.eye.xyz - world);
+    }
+    // the sun's shadow, once for both looks (one copy of the shadow's code in the shader)
+    var sun = 1.0;
+    if lights.shadow.x > 0.0 && dot(n, lights.sun_dir.xyz) > 0.0 {
+        sun = look_shadow(world, ng, px, py, pix);
+    }
+    var out: LookLight;
+    out.normal = ng;
+    if (m.flags & TOON) != 0u {
+        out = look_toon(m.toon, c, n, ng, v, world, ao, sun);
+        out.direct = out.direct + emissive;
+        out.normal = ng;
+        return out;
+    }
+    let c_diff = c * (1.0 - metallic);
+    let f0 = mix(vec3f(0.04), c, metallic);
+    let a = max(roughness * roughness, ALPHA_MIN);
+    // (direct() is 0 where the sun is behind the surface, where no shadow was looked up)
+    var light = direct(n, v, lights.sun_dir.xyz, c_diff, f0, a * a) * lights.sun_color.xyz * sun;
+    let count = u32(lights.shadow.z);
+    for (var i = 0u; i < count; i++) {
+        light = light + punctual_light(punctual[i], world, n, v, c_diff, f0, a * a);
+    }
+    let ab = env_ab(roughness, clamp(dot(n, v), 0.0, 1.0));
+    let spec = f0 * ab.x + ab.y;
+    var diffuse = lights.ambient.xyz;
+    var specular = lights.ambient.xyz;
+    if look.sky.w != 0.0 {
+        diffuse = sky_irradiance(n);
+        specular = sky_radiance(reflect(-v, n), roughness);
+    } else if lights.env.x > 0.0 {
+        diffuse = sh_irradiance(n) * lights.env.x;
+        specular = textureSampleLevel(env_cube, env_smp, reflect(-v, n), roughness * lights.env.y).xyz * lights.env.x;
+    }
+    out.direct = light + emissive;
+    out.ambient = (specular * spec + diffuse * c_diff * (1.0 - spec)) * ao;
+    return out;
+}
+
+// toon_light's look with soft shadows and the sky light, the light kept apart (the rim counts as direct); sun: the sun's
+// shadow (look_shade's)
+fn look_toon(w: u32, c: vec3f, n: vec3f, ng: vec3f, v: vec3f, world: vec3f, ao: f32, sun: f32) -> LookLight {
+    let bands = f32(w & 255u);
+    let soft = f32((w >> 8u) & 255u) * (1.0 / 255.0);
+    let nl = dot(n, lights.sun_dir.xyz);
+    var x = nl;
+    if lights.shadow.x > 0.0 && nl > 0.0 {
+        x = sun * (nl + 1.0) - 1.0;
+    }
+    var dl = lights.sun_color.xyz * toon_step(x, bands, soft);
+    let count = u32(lights.shadow.z);
+    for (var i = 0u; i < count; i++) {
+        let q = punctual[i];
+        let d = q.pos_range.xyz - world;
+        let dist2 = dot(d, d);
+        if dist2 > 0.0 {
+            var att = 1.0 / dist2;
+            let range = q.pos_range.w;
+            if range > 0.0 {
+                let r2 = dist2 / (range * range);
+                att = att * clamp(1.0 - r2 * r2, 0.0, 1.0);
+            }
+            let l = d * inverseSqrt(dist2);
+            if q.color_kind.w != 0.0 {
+                let t = clamp(dot(q.dir.xyz, -l) * q.cone.x + q.cone.y, 0.0, 1.0);
+                att = att * t * t;
+            }
+            dl = dl + q.color_kind.xyz * (att * toon_step(dot(n, l), bands, soft));
+        }
+    }
+    var ambient = lights.ambient.xyz;
+    if look.sky.w != 0.0 {
+        ambient = sky_irradiance(n);
+    } else if lights.env.x > 0.0 {
+        ambient = lights.sh[0].xyz * (0.282095 * lights.env.x);
+    }
+    let rim = f32((w >> 16u) & 255u) * (1.0 / 255.0);
+    let width = f32(w >> 24u) * (1.0 / 255.0);
+    let edge = 1.0 - width;
+    let e = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+    let r = rim * smoothstep(edge, edge + max(width * soft, 1e-4), e);
+    let white = lights.sun_color.xyz * (1.0 / PI) + ambient;
+    var out: LookLight;
+    out.direct = c * (dl * (1.0 / PI)) + white * r;
+    out.ambient = c * ambient * ao;
+    out.normal = ng;
+    return out;
+}
+
+// the light as it goes to a target: linear times the exposure (HDR), or as fs gives it (tone mapped, encoded)
+fn look_out(l: LookLight) -> vec4f {
+    var out = (l.direct + l.ambient) * lights.sun_dir.w;
+    if look.taps.z == 0.0 {
+        if lights.sun_color.w != 0.0 {
+            out = neutral(out);
+        }
+        if ENCODE_SRGB {
+            out = srgb_encode(out);
+        }
+    }
+    return vec4f(out, 1.0);
+}
+
+// a unit normal on the octahedron, folded into -1 ..= 1 squared
+fn oct_encode(n: vec3f) -> vec2f {
+    let a = n / (abs(n.x) + abs(n.y) + abs(n.z));
+    if a.z < 0.0 {
+        return (vec2f(1.0) - abs(a.yx)) * select(vec2f(-1.0), vec2f(1.0), a.xy >= vec2f(0.0));
+    }
+    return a.xy;
+}
+
+struct LookSplit {
+    @location(0) direct: vec4f,
+    @location(1) ambient: vec4f,
+}
+
+// the direct and the ambient light apart, linear times the exposure, the normal in their alphas
+fn look_split(l: LookLight) -> LookSplit {
+    let e = lights.sun_dir.w;
+    let o = oct_encode(l.normal);
+    var out: LookSplit;
+    out.direct = vec4f(l.direct * e, o.x);
+    out.ambient = vec4f(l.ambient * e, o.y);
+    return out;
+}
+
+@fragment
+fn fs_look(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {
+    let dx = dpdxFine(f.uv);
+    let dy = dpdyFine(f.uv);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let m = materials[f.material];
+    return look_out(look_shade(f.material, m, base_color(m, f.uv, dx, dy), f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+}
+
+@fragment
+fn fs_look_mask(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {
+    let dx = dpdxFine(f.uv);
+    let dy = dpdyFine(f.uv);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let m = materials[f.material];
+    let c = base_color(m, f.uv, dx, dy);
+    if c.w < m.alpha_cutoff {
+        discard;
+    }
+    return look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+}
+
+@fragment
+fn fs_look_split(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit {
+    let dx = dpdxFine(f.uv);
+    let dy = dpdyFine(f.uv);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let m = materials[f.material];
+    return look_split(look_shade(f.material, m, base_color(m, f.uv, dx, dy), f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+}
+
+@fragment
+fn fs_look_split_mask(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit {
+    let dx = dpdxFine(f.uv);
+    let dy = dpdyFine(f.uv);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let m = materials[f.material];
+    let c = base_color(m, f.uv, dx, dy);
+    if c.w < m.alpha_cutoff {
+        discard;
+    }
+    return look_split(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+}
+
+// blended instances as fs_blend draws them, shaded here (premultiplied alpha)
+@fragment
+fn fs_blend_look(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) vec4f {
+    let dx = dpdxFine(f.uv);
+    let dy = dpdyFine(f.uv);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let front = ccw != ((f.flags & 4u) != 0u);
+    if !front && (f.flags & 2u) == 0u {
+        discard;
+    }
+    let m = materials[f.material];
+    let c = base_color(m, f.uv, dx, dy);
+    let a = clamp(c.w, 0.0, 1.0);
+    let s = look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, !front, f.position.xy));
+    return vec4f(s.xyz * a, a);
+}

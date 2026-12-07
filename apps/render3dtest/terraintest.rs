@@ -1243,6 +1243,8 @@ pub fn gallery_in(name: &str, r: &mut Renderer, format: Format) -> gpu::Result<S
         "terrain" => terrain_gallery(r, &gallery_land()),
         // (GAME2 wave 2a) posed limbs (skinlimb.rs)
         "skin" => crate::skinlimb::skin_gallery(r),
+        // (GAME2 wave 2b) the picture of style 1
+        "look" => crate::lookgallery::look_gallery(r),
         _ => later_gallery_in(name, r, format),
     }
 }

@@ -76,6 +76,16 @@
 //                    swing (and a sphere too small cutting the limb), 300 posed meshes, 1e7, the occlusion test, frames in
 //                    flight, refusals; JOINTS_n and WEIGHTS_n of glTF files made here, broken ones, drawn (skintest.rs,
 //                    skingltf.rs, skinlimb.rs)
+//        ao          (GAME2 wave 2b) GTAO against ambient occlusion ray-traced on the CPU: a corner, a box on a plane, a row of
+//                    columns, the means of 16 x 16 cells, full and half resolution (looktest.rs)
+//        soft        (GAME2 wave 2b) the soft shadow's penumbra against a Monte-Carlo sun disc: profiles and 10-90 widths at two heights
+//        cascades    (GAME2 wave 2b) a shadow edge over the cascades' borders: no jump with the blend band, one without it
+//        bloom       (GAME2 wave 2b) the light's sum kept, nothing changed below the threshold, the light spread
+//        grading     (GAME2 wave 2b) a table of the identity changes nothing; a known table against the CPU's lookup
+//        exposure    (GAME2 wave 2b) the histogram's mean and goal against the CPU, the first frame, the approach frame by frame
+//        detail      (GAME2 wave 2b) detail albedo by distance against its fade
+//        sky         (GAME2 wave 2b) the sky light on a white ball against its hemispheres
+//        look        (GAME2 wave 2b) features off again = the old picture; refusals
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -99,6 +109,10 @@
 //                                            as PNGs (outlines of crease C: files NAME_outline.png)
 //   render3dtest --bench-terrain [--res 1080p] [--frames F] [--basis] [--block M] [--scene N]   (GAME2 wave 1c) GPU time of the
 //                                            terrain alone and with a scene of N boxes like game 1's (terraintest.rs)
+//   render3dtest --look-shots DIR [--res WxH] [--views 0,1]   (GAME2 wave 2b) the test street in the morning and the evening, without the
+//                                            picture's parts, with each alone, with all: DIR/{morning,evening}_{view}_{name}.png
+//   render3dtest --bench-look [--res 1080p] [--frames F] [--warmup W] [--basis]   (GAME2 wave 2b) the GPU time per frame of the test
+//                                            street with each part of the picture (lookscene.rs)
 //   render3dtest --shadow-shots DIR [--res WxH]   (G5e3) the shadow gallery on Basis, 4 x 2048 and the Basis default
 //                                            2 x 1024 (Shadows::for_level), as DIR/basis_4x2048.rgba and basis_2x1024.rgba
 //   In the browser: the same gallery, step by step as the browser answers (web.rs; tests/engine_web.mjs).
@@ -139,6 +153,12 @@ mod lighttest;
 mod occl;
 #[cfg(not(target_arch = "wasm32"))]
 mod lodtest;
+// (GAME2 wave 2b) the picture of style 1; its gallery image is the browser's too
+#[cfg(not(target_arch = "wasm32"))]
+mod looktest;
+mod lookgallery;
+#[cfg(not(target_arch = "wasm32"))]
+mod lookscene;
 #[cfg(not(target_arch = "wasm32"))]
 mod shadowtest;
 #[cfg(not(target_arch = "wasm32"))]

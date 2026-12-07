@@ -97,12 +97,17 @@ pub struct TerrainDesc {
     pub sharpness: f32,
     /// the layers; the first one is needed, a missing one is drawn as the first
     pub layers: [Option<TerrainLayer>; TERRAIN_LAYERS],
+    /// (GAME2 wave 2b) on steep slopes the layers' textures are projected from the sides too (along x and z), blended by the
+    /// normal (triplanar): rock faces without stretched texels.  Drawn with look.wgsl (look_terrain.wgsl)
+    pub triplanar: bool,
+    /// (GAME2 wave 2b) the layers' materials' normal maps (on each projection)
+    pub normals: bool,
 }
 
 impl TerrainDesc {
     /// one layer, the finest level 1 m, 6 levels of block 62 (windows of 250 m to 8 km), the morph over 31 cells
     pub const fn new(layer: TerrainLayer) -> TerrainDesc {
-        TerrainDesc { origin: [0.0; 3], spacing: 1.0, levels: 6, block: 62, morph: 0, sharpness: 0.0, layers: [Some(layer), None, None, None] }
+        TerrainDesc { origin: [0.0; 3], spacing: 1.0, levels: 6, block: 62, morph: 0, sharpness: 0.0, layers: [Some(layer), None, None, None], triplanar: false, normals: false }
     }
 
     /// (G7h) the block for a GPU's class, with as many levels as reach as far as before (see docs/RENDER3D.md "Gelände"):
@@ -245,6 +250,8 @@ pub(crate) struct Terrain {
     pub drawn: bool,
     patches_info: [u32; VIEWS],
     triangles: [u64; VIEWS],
+    /// (GAME2 wave 2b) how its scene is drawn this frame (look.rs): look.wgsl's pipeline of that variant in the camera's pass
+    pub look: Option<crate::look::Variant>,
 }
 
 /// the cells (w, h) of a kind of piece of block m and window s
@@ -414,6 +421,7 @@ impl Terrain {
             drawn: false,
             patches_info: [0; VIEWS],
             triangles: [0; VIEWS],
+            look: None,
         })
     }
 
@@ -599,7 +607,8 @@ impl Terrain {
             groups.push(r.dev.create_bind_group(&BindGroupDesc {
                 layout: &p.layout,
                 entries: &[e(0, u), e(2, lights), e(3, &r.material_buf), e(6, punctual), BindEntry { binding: 11, resource: Resource::Texture(&self.gpu.heights_view) },
-                           BindEntry { binding: 12, resource: Resource::Texture(&self.gpu.weights_view) }, e(13, &self.gpu.ubo), e(14, &self.gpu.patches)],
+                           BindEntry { binding: 12, resource: Resource::Texture(&self.gpu.weights_view) }, e(13, &self.gpu.ubo), e(14, &self.gpu.patches),
+                           crate::scene::look_entry(lights)],
             })?);
         }
         self.gpu.groups = groups;
@@ -721,7 +730,9 @@ impl Terrain {
             e.set_render_pipeline(&p.depth);
             e.set_bind_group(0, g);
         } else {
-            e.set_render_pipeline(&p.main);
+            // (GAME2 wave 2b) look.wgsl's for a scene with the picture of style 1
+            let main = self.look.and_then(|v| r.look.pipes(v)).and_then(|l| l.terrain.as_ref()).unwrap_or(&p.main);
+            e.set_render_pipeline(main);
             e.set_bind_group(0, g);
             e.set_bind_group(1, &r.textures.group);
             e.set_bind_group(2, &r.shadow.group);
@@ -779,6 +790,8 @@ impl Pipelines {
             b(12, BindingKind::Texture, v),
             b(13, BindingKind::UniformBuffer, v | f),
             b(14, BindingKind::StorageBufferRead, v),
+            // (GAME2 wave 2b) look.wgsl's Look
+            b(8, BindingKind::UniformBuffer, f),
         ])?;
         let (vs, fs, vd) = modules(dev)?;
         let main_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&layout, &r.textures.layout, &r.shadow.layout], push_constants: 4 })?;

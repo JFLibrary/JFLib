@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -22944,6 +22944,10 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        &palette): skinning on the GPU, a compute pass at the start of the frame writes each posed mesh's vertices from the
        bind pose and its instance's joints (linear blend skinning, four joints per vertex); bounds from the posed joints
        (skin.rs, skin.wgsl)
+  (GAME2 wave 2b) the picture of style 1, each part a scene's choice: scene.set_ao (GTAO on the ambient light),
+       set_soft_shadows (PCSS, cascades blended), set_bloom, set_auto_exposure, set_grading (a 3D table), set_sky_light;
+       MaterialDesc::detail, TerrainDesc::triplanar and normals (look.rs, look.wgsl, look_terrain.wgsl); a scene with AO,
+       bloom, an automatic exposure or grading is drawn in linear light and finished by the passes of hdr.rs, hdr.wgsl
 
 Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -22979,6 +22983,28 @@ POST_WGSL: &str = include_str!("post.wgsl")
 PARTICLES_WGSL: &str = include_str!("particles.wgsl")
 /// (GAME2 wave 1c) the terrain's shaders: draw.wgsl with terrain.wgsl appended (they shade as the instances do)
 TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+/// (GAME2 wave 2b) the picture of style 1: draw.wgsl with look.wgsl appended (the main pass's look); the terrain's (draw.wgsl,
+/// terrain.wgsl, look.wgsl, look_terrain.wgsl); the passes after a scene in linear light
+LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgs ...
+TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+HDR_WGSL: &str = include_str!("hdr.wgsl")
+FS_LOOK_SPV: &[u32] = spv::FS_LOOK
+FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK
+FS_LOOK_SPLIT_SPV: &[u32] = spv::FS_LOOK_SPLIT
+FS_LOOK_SPLIT_MASK_SPV: &[u32] = spv::FS_LOOK_SPLIT_MASK
+FS_BLEND_LOOK_SPV: &[u32] = spv::FS_BLEND_LOOK
+FS_TERRAIN_LOOK_SPV: &[u32] = spv::FS_TERRAIN_LOOK
+FS_TERRAIN_LOOK_SPLIT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT
+VS_HDR_SPV: &[u32] = spv::VS_HDR
+FS_AO_SPV: &[u32] = spv::FS_AO
+FS_AO_BLUR_SPV: &[u32] = spv::FS_AO_BLUR
+FS_COMPOSE_SPV: &[u32] = spv::FS_COMPOSE
+FS_DOWN0_SPV: &[u32] = spv::FS_DOWN0
+FS_DOWN_SPV: &[u32] = spv::FS_DOWN
+FS_UP_SPV: &[u32] = spv::FS_UP
+FS_FINAL_SPV: &[u32] = spv::FS_FINAL
+CS_HISTOGRAM_SPV: &[u32] = spv::CS_HISTOGRAM
+CS_EXPOSURE_SPV: &[u32] = spv::CS_EXPOSURE
 VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN
 FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN
 VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH
@@ -23136,6 +23162,8 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   - `double_sided: bool` -- glTF's doubleSided: back faces are not culled; they are lit with their normal turned round (the whole shading
     normal, as the glTF sample viewer turns the tangent frame).  Both sides cast shadows (every material does)
   - `toon: Option<Toon>` -- (G7f) the cartoon look in place of glTF's BRDF (None: PBR)
+  - `detail: Option<look::Detail>` -- (GAME2 wave 2b) detail textures at a finer scale, fading with distance (look.rs Detail; drawn by scenes with look.wgsl's
+    pipelines, which a renderer with such a material gives every scene)
 
 **`impl MaterialDesc`**
 
@@ -23393,6 +23421,203 @@ SkinnedFigure: from an anim pose).  upload draws such a node as any other, in it
   a primitive has none).  The nodes of `scene` (None: the file's) with a skin come back as figures.  Left out with a note: a
   primitive whose skin has more than SKIN_JOINTS_MAX joints.  Errors as add_skinned_mesh's
 
+### `render3d/look.rs`
+
+Source: [`lib/render3d/look.rs`](../lib/render3d/look.rs)
+
+```text
+look -- (GAME2 wave 2b) the picture of style 1 (docs/RENDER3D.md "Das Bild von Stil 1", docs/GAME2.md S10): soft light with
+ambient occlusion, soft shadows of the sun, a sky light, detail textures, and linear light with an exposure, bloom and
+grading after the scene.  Every part is a scene's choice: a scene with none of them is drawn by the pipelines it was drawn
+by before, word for word.
+
+  Scene::set_ao(Some(&Ao))                       GTAO from the depth buffer, on the ambient and sky light only (hdr.wgsl)
+  Scene::set_soft_shadows(Some(&SoftShadows))    the sun's shadows filtered by the penumbra its disc casts (PCSS), the
+                                                 cascades blended over a band along their edges (look.wgsl)
+  Scene::set_bloom(Some(&Bloom))                 the light above a threshold spread over a chain of halved images, its sum kept
+  Scene::set_auto_exposure(Some(&AutoExposure))  the exposure from a histogram of the luminance, approached over time
+  Scene::set_grading(Some(&Lut))                 a 3D table after the tone mapper (Lut::identity changes nothing; Grade)
+  Scene::set_sky_light(Some(&SkyLight))          a hemisphere of sky and ground and a glow towards the sun: the ambient light
+  MaterialDesc::detail                           a material's detail albedo and normal at a finer scale, fading with distance
+  TerrainDesc::triplanar, TerrainDesc::normals   the terrain's layers from the sides on steep slopes, their normal maps
+  Quality::ao, soft_shadows, bloom               what a GPU of a class affords of them
+
+How a scene is drawn (Variant, settled by prepare): with none of these by the old pipelines; with soft shadows, a sky
+light, detail materials or the terrain's options by look.wgsl's pipelines into the target as before (tone mapped in the
+fragment shader: Plain); with AO, bloom, an automatic exposure or grading in linear light into Rgba16Float images of the
+renderer's and then hdr.wgsl's passes into the target (Hdr; with AO the direct and the ambient light apart, two images:
+Split).  hdr.rs records those passes.
+```
+
+- **`struct Ao`**
+  (GAME2 wave 2b) ambient occlusion in screen space (Scene::set_ao): GTAO over the depth buffer, a blur over its noise that
+  keeps edges in depth, at full or half resolution, acting on the ambient light and the sky light only (not on the sun,
+  the point and spot lights or emission).  Made with `new` and changed field by field (it may grow)
+  - `radius: f32` -- how far an occluder reaches, world units (above 0)
+  - `falloff: f32` -- the last share of the radius over which an occluder fades out (0 &lt; falloff &lt;= 1)
+  - `strength: f32` -- 0 ..= 2: 1 as computed, 0 none, above 1 darker (1 - strength (1 - ao), not below 0)
+  - `slices: u32` -- planes through the view per pixel (1 ..= 4) and samples on either side in each (1 ..= 8)
+  - `steps: u32`
+  - `half: bool` -- computed at half the width and height and brought up by depth (about a quarter of the cost)
+  - `thickness: f32` -- 0 ..= 4: thin occluders' compensation (the screen sees only an occluder's front: GTAO takes it as infinitely thick;
+    with t > 0 a sample's distance in depth counts 1 + t times for the fade, so thin things in front of a point occlude
+    less); 0: none
+
+**`impl Ao`**
+
+- **`const fn new(radius: f32) -> Ao`**
+  reaching `radius` world units: falloff 0.4, strength 1, 3 slices of 5 steps, full resolution
+
+- **`struct SoftShadows`**
+  (GAME2 wave 2b) soft shadows of the sun (Scene::set_soft_shadows): the penumbra a disc of the sun casts, wider the farther
+  the blocker (a search for blockers in the cascade's map, then a filter of the penumbra's radius: PCSS), and the cascades
+  blended over a band along their edges.  None: the old 3 x 3 filter.  Made with `new` and changed field by field
+  - `sun_angle: f32` -- the sun's disc, its angle across in radians (the real sun 0.0093; a softer picture takes more)
+  - `taps: u32` -- the filter's taps (4 ..= 32) and the blocker search's (4 ..= 16)
+  - `search: u32`
+  - `max_texels: f32` -- the widest penumbra's radius in texels of a cascade's map (1 ..= 64): the search reaches this far, a wider penumbra
+    stays this wide
+  - `blend: f32` -- 0 ..= 0.5: the band along the edge of what a cascade's map holds (share of its half width) over which it blends into
+    the next one (beyond the last: into sunlight); 0: hard seams as with the old filter
+
+**`impl SoftShadows`**
+
+- **`const fn new(sun_angle: f32) -> SoftShadows`**
+  a sun disc of `sun_angle` radians: 16 taps, a search of 12, at most 24 texels, a band of 0.15
+
+- **`struct Bloom`**
+  (GAME2 wave 2b) bloom (Scene::set_bloom): the bright part of the image (after the exposure) spread over a chain of halved
+  images and back; in its place goes `strength` of it spread and the rest stays: the light's sum is kept, and below
+  threshold - knee nothing changes.  Made with `new` and changed field by field
+  - `threshold: f32` -- the luminance above which light spreads, and the soft knee below it (0 &lt;= knee &lt;= threshold)
+  - `knee: f32`
+  - `strength: f32` -- 0 ..= 1: the share of the bright part that spreads
+  - `radius: f32` -- 0 ..= 1: how much of each level comes from the coarser ones (more: wider)
+  - `levels: u32` -- halvings (2 ..= 7): how far it reaches
+
+**`impl Bloom`**
+
+- **`const fn new(strength: f32) -> Bloom`**
+  `strength` of the light above luminance 1 (knee 0.5) spreads, radius 0.7 over 6 levels
+
+- **`struct AutoExposure`**
+  (GAME2 wave 2b) the exposure from the image (Scene::set_auto_exposure): a histogram of the luminance (of the scene's
+  light times Scene::exposure), its mean log between the darkest and the brightest shares left out, the factor that brings
+  that mean to `key`, approached over the time Scene::set_time gives.  The first frame takes it at once.  Made with `new`
+  - `key: f32` -- the mean luminance the image is brought to (0.18: middle grey)
+  - `min: f32` -- the factor's bounds (0 &lt; min &lt;= max)
+  - `max: f32`
+  - `speed_up: f32` -- how fast it follows, per second, towards a brighter and towards a darker image (0: it keeps the first frame's)
+  - `speed_down: f32`
+  - `low: f32` -- shares of the darkest and the brightest samples left out (low + high &lt; 1)
+  - `high: f32`
+
+**`impl AutoExposure`**
+
+- **`const fn new(key: f32) -> AutoExposure`**
+  towards `key`: factors 1/64 ..= 64, 3 per second up and 1.5 down, the darkest 30 % and the brightest 5 % left out
+
+- **`struct Lut`**
+  (GAME2 wave 2b) a grading table (Scene::set_grading): n x n x n colours over 0 ..= 1 in each channel (r fastest), looked
+  up after the tone mapper, trilinear.  With n = 2^k + 1 (17, 33, 65) the identity is exact: Lut::identity changes no pixel
+
+**`impl Lut`**
+
+- **`const SIZE: u32 = 33`**
+  the size Grade::lut takes
+- **`fn new(size: u32, data: Vec<[f32; 3]>) -> Result<Lut>`**
+  n points a side, the colours (r fastest, then g, then b); Invalid for n outside 2 ..= 65, the wrong number of colours
+  or colours that are not finite
+- **`fn from_fn(size: u32, f: &dyn Fn([f32; 3]) -> [f32; 3]) -> Result<Lut>`**
+  the table of f at its points (f takes and gives linear colours in 0 ..= 1)
+- **`fn identity(size: u32) -> Result<Lut>`**
+  the identity: each point its own colour
+- **`fn size(&self) -> u32`**
+- **`fn data(&self) -> &[[f32; 3]]`**
+- **`fn apply(&self, c: [f32; 3]) -> [f32; 3]`**
+  the lookup as the GPU does it (hdr.wgsl grade: trilinear, a + t (b - a), the same order), for tools and tests
+
+- **`struct Grade`**
+  (GAME2 wave 2b) a colour grade made into a Lut (Grade::lut): lift, gamma and gain per channel (as in film grading:
+  gain (c + lift (1 - c)), then to the power 1 / gamma), contrast about mid grey and saturation on the sRGB-encoded values,
+  warmth (more red and less blue, or the other way).  On the tone mapper's output in 0 ..= 1.  NEUTRAL changes nothing
+  - `lift: [f32; 3]`
+  - `gamma: [f32; 3]`
+  - `gain: [f32; 3]`
+  - `contrast: f32` -- 1: none; above 1 more
+  - `saturation: f32`
+  - `warmth: f32` -- -1 ..= 1: towards blue, none, towards warm yellow-red
+
+**`impl Grade`**
+
+- **`const NEUTRAL: Grade = Grade { lift: [0.0; 3], gamma: [1.0; 3], gain: [1.0; 3], ...`**
+- **`fn color(&self, c: [f32; 3]) -> [f32; 3]`**
+  the grade of a linear colour in 0 ..= 1 (f64 on the CPU)
+- **`fn lut(&self, size: u32) -> Result<Lut>`**
+  the table of this grade, n points a side (Lut::SIZE)
+
+- **`struct SkyLight`**
+  (GAME2 wave 2b) a sky light (Scene::set_sky_light): the ambient light as a hemisphere of `sky` above and of `ground`
+  below (a face looking up sees the sky, a wall half of each), with a hemisphere of `glow` around the sun's side on top
+  (walls towards the sun's side brighter than those away from it).  Radiances, linear, before the exposure.  It takes the
+  place of Sun::ambient and of the environment for the diffuse and the specular ambient light.  Made with `new`
+  - `sky: [f32; 3]`
+  - `ground: [f32; 3]`
+  - `glow: [f32; 3]`
+
+**`impl SkyLight`**
+
+- **`const fn new(sky: [f32; 3], ground: [f32; 3]) -> SkyLight`**
+  sky above and ground below, no glow
+
+- **`struct Detail`**
+  (GAME2 wave 2b) a material's detail textures (MaterialDesc::detail): a second albedo and normal map at `scale` times the
+  material's uv, fading out between fade[0] and fade[1] from the eye.  The albedo is linear and multiplies the base colour
+  by 1 + strength (2 a - 1) (0.5 changes nothing); the normal map adds to the material's in its tangent space.  Drawn in a
+  scene with look.wgsl's pipelines (any feature of this file on, or a material with details in the renderer).  Made with
+  `new` and changed field by field
+  - `albedo: Option<TextureRef>`
+  - `normal: Option<TextureRef>`
+  - `scale: f32` -- the detail's uv: the material's times this (above 0)
+  - `strength: f32` -- 0 ..= 1: the albedo's strength
+  - `normal_scale: f32`
+  - `fade: [f32; 2]` -- where it begins to fade and where it is gone (0 &lt;= fade[0] &lt; fade[1])
+
+**`impl Detail`**
+
+- **`const fn new(scale: f32) -> Detail`**
+  at `scale` times the uv, full strength, fading out from 4 to 16 world units
+
+**`impl crate::Scene`**
+
+- **`fn set_ao(&mut self, ao: Option<&Ao>) -> Result<()>`**
+  (GAME2 wave 2b) ambient occlusion on the ambient and sky light (Ao); None: none.  The scene is then drawn in linear
+  light, the direct and the ambient light apart, and the HDR passes follow (docs/RENDER3D.md "Das Bild von Stil 1").
+  The depth attachment must be sampled (the renderer's own is); Invalid for values out of range
+- **`fn ao(&self) -> Option<Ao>`**
+- **`fn set_soft_shadows(&mut self, s: Option<&SoftShadows>) -> Result<()>`**
+  (GAME2 wave 2b) the sun's shadows soft (SoftShadows); None: the 3 x 3 filter as before
+- **`fn soft_shadows(&self) -> Option<SoftShadows>`**
+- **`fn set_bloom(&mut self, b: Option<&Bloom>) -> Result<()>`**
+  (GAME2 wave 2b) bloom (Bloom); None: none
+- **`fn bloom(&self) -> Option<Bloom>`**
+- **`fn set_auto_exposure(&mut self, a: Option<&AutoExposure>) -> Result<()>`**
+  (GAME2 wave 2b) the exposure from the image (AutoExposure), on top of Scene::exposure; None: that one alone.  A new
+  setting starts again from its first frame
+- **`fn auto_exposure(&self) -> Option<AutoExposure>`**
+- **`fn set_grading(&mut self, lut: Option<&Lut>) -> Result<()>`**
+  (GAME2 wave 2b) a grading table after the tone mapper (Lut, Grade::lut); None: none
+- **`fn grading(&self) -> Option<&Lut>`**
+- **`fn set_sky_light(&mut self, s: Option<&SkyLight>) -> Result<()>`**
+  (GAME2 wave 2b) the ambient light as a sky light (SkyLight); None: Sun::ambient or the environment as before
+- **`fn sky_light(&self) -> Option<SkyLight>`**
+- **`fn exposure_buffer(&self) -> Option<&Buffer>`**
+  (GAME2 wave 2b; tests) the automatic exposure's state on the GPU: f32 exposure, its goal, the mean log2 luminance, u32
+  frames seen, then 128 bins (zeroed after each frame), None before the first frame that had one
+- **`fn look_path(&self) -> u32`**
+  (GAME2 wave 2b; tests) how the last prepare draws the scene: 0 as before, 1 look.wgsl into the target, 2 in linear
+  light with the HDR passes, 3 the same with the light apart for ambient occlusion
+
 ### `render3d/math.rs`
 
 Source: [`lib/render3d/math.rs`](../lib/render3d/math.rs)
@@ -23559,6 +23784,9 @@ takes the hint for its "automatic" settings, and what Shadows::for_level gives s
                                Shadows::for_level of the device's level) and the scene's size against the target's
   Quality::for_adapter(&info, level), Quality::for_class(class, level)   the same without a device (tests, a choice
                                made before the device)
+  (GAME2 wave 2b) Quality::ao, soft_shadows, bloom: what the class affords of the picture of style 1 (look.rs): the
+                               occlusion's resolution and samples, the soft filter's taps, the bloom; the look's own values
+                               (radius, sun disc, strength) are a start an app sets to its taste, the costs stay
 
 The classes (measured with game 1 in 1080p, docs/GAME1.md "Messwerte"): Intel's HD and UHD Graphics (generations 9
 to 12 with up to 32 execution units) draw a frame of game 1 in 18 to 28 ms with 4 x 2048 shadows and reach 60 frames
@@ -23584,12 +23812,18 @@ time; discrete GPUs (an NVIDIA T500 at the low end) stay far above.
   - `shadows: Option<Shadows>` -- the sun's shadows (Scene::set_shadows; None: none)
   - `scale: f64` -- the scene's width and height against the target's (0 &lt; scale &lt;= 1; below 1 the app draws the scene into a
     smaller image and stretches it over the target, as game 1's setting "Auflösung" does)
+  - `ao: Option<Ao>` -- (GAME2 wave 2b) ambient occlusion (Scene::set_ao): High at full resolution, 3 slices of 4 steps; Medium at half, 2 of
+    3; Low and Software none
+  - `soft_shadows: Option<SoftShadows>` -- (GAME2 wave 2b) soft shadows (Scene::set_soft_shadows): High 16 taps and a search of 12, Medium 12 and 8, Low 8 and 6
+    (penumbras up to 12 texels), Software none (the 3 x 3 filter)
+  - `bloom: Option<Bloom>` -- (GAME2 wave 2b) bloom (Scene::set_bloom): High 6 levels, Medium 5, Low and Software none
 
 **`impl Quality`**
 
 - **`const fn for_class(class: GpuClass, level: Level) -> Quality`**
   the defaults of a class on a device of this level: High as Shadows::for_level (4 x 2048 on Voll, 2 x 1024 on
-  Basis), Medium 2 x 1024 (Shadows::BASIS), Low and Software 2 x 1024 at 75 %
+  Basis), Medium 2 x 1024 (Shadows::BASIS), Low and Software 2 x 1024 at 75 %; (GAME2 wave 2b) the picture's parts as
+  the fields say
 - **`fn for_adapter(info: &AdapterInfo, level: Level) -> Quality`**
   the defaults of an adapter on a device of this level
 - **`fn of(dev: &Device) -> Quality`**
@@ -24159,6 +24393,9 @@ TERRAIN_BLOCK_MIN: u32 = 4
   - `sharpness: f32` -- 0 ..= 1: how much of the strongest weight the other layers lose before the weights are normalised (0: the weights
     as they come, smooth; towards 1: the strongest layer alone, hard edges)
   - `layers: [Option<TerrainLayer>; TERRAIN_LAYERS]` -- the layers; the first one is needed, a missing one is drawn as the first
+  - `triplanar: bool` -- (GAME2 wave 2b) on steep slopes the layers' textures are projected from the sides too (along x and z), blended by the
+    normal (triplanar): rock faces without stretched texels.  Drawn with look.wgsl (look_terrain.wgsl)
+  - `normals: bool` -- (GAME2 wave 2b) the layers' materials' normal maps (on each projection)
 
 **`impl TerrainDesc`**
 
