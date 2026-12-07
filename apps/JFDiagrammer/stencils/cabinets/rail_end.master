@@ -23,8 +23,10 @@ text_style: Normal
 scale: 1:50
 
 [Shape]
-Width = SETATREF(Prop.Length)
-Height = SETATREF(Prop.Thickness)
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Thickness,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Thickness,SETATREFEVAL(SETATREFEXPR()+0 in))
 QuickStyleType = 3
 QuickStyleLineMatrix = 2
 QuickStyleLineColor = 100

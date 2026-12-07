@@ -413,13 +413,15 @@ fn sizes(h: &mut H, docs: &[(&str, Document)]) {
     let _ = eng.user_set(&mut tx, SheetRef::Shape(s), &hh, Input::Value(Value::Num(650.0 * MM), Some(Unit::Millimeters)));
     recalc(&mut tx, &mut eng, s);
     let (w2, p2, d2) = (num(tx.doc(), s, &w) / MM, num(tx.doc(), s, &pw) / MM, num(tx.doc(), s, &pd) / MM);
+    // the width written back keeps its unit (Visio counter-check: a plain SETATREF wrote bare inches)
+    let unit = tx.doc().resolve(SheetRef::Shape(s), &pw).unit();
     let formula = tx.doc().sheet(SheetRef::Shape(s)).map(|_| crate::stencil_plans::formula_of(tx.doc(), s, "Width")).unwrap_or_default();
     let _ = tx.commit();
     let near = |a: f64, b: f64| (a - b).abs() < 0.01;
     h.check(
         "stencils/furnishing/sizes",
-        near(w0, 600.0) && near(w1, 450.0) && near(w2, 900.0) && near(p2, 900.0) && near(d2, 650.0) && formula.contains("SETATREF"),
-        format!("width {w0} -> data 450: {w1} -> width 900: {w2}, data {p2}, depth data {d2}, formula {formula:?}"),
+        near(w0, 600.0) && near(w1, 450.0) && near(w2, 900.0) && near(p2, 900.0) && near(d2, 650.0) && formula.contains("SETATREF") && unit == Some(Unit::Millimeters),
+        format!("width {w0} -> data 450: {w1} -> width 900: {w2}, data {p2} {unit:?}, depth data {d2}, formula {formula:?}"),
     );
 }
 

@@ -9,7 +9,8 @@
 #
 # Sizes as shape data (JD46): a piece whose size one chooses (cabinets, appliances, devices,
 # workstations) has Prop.Width and Prop.Depth, lengths with a unit like the walls' Prop.Thickness
-# (Format "0 u"), and Width = SETATREF(Prop.Width), Height = SETATREF(Prop.Depth): typing a size into
+# (Format "0 u"), and Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm)), Height likewise from
+# Prop.Depth (sized(): the "+0 mm" keeps the unit of what Visio writes back): typing a size into
 # the shape data resizes the shape, dragging a handle writes the new size into the shape data.  Round
 # things have Prop.Diameter for both.  A piece whose size is fixed by what it is (people, plants, a
 # mouse) keeps constant Width and Height.
@@ -47,6 +48,13 @@ SIZE = {
 }
 
 
+def sized(prop):
+    """Width or Height from a length in the shape data, set back through it: SETATREF with "+0 mm" (US
+    "+0 in") so that the value Visio writes keeps its unit -- a plain SETATREF(Prop.X) gets a bare number
+    of inches when a program sets the result (Visio counter-check JD46: ResultIU 900 mm wrote 35.4331)"""
+    return (f"SETATREF(Prop.{prop},SETATREFEVAL(SETATREFEXPR()+0 mm))", f"SETATREF(Prop.{prop},SETATREFEVAL(SETATREFEXPR()+0 in))")
+
+
 class Piece(Master):
     """a furnishing master: real size at 1:50, geometry in mm on the nominal size (w x h)"""
 
@@ -61,11 +69,11 @@ class Piece(Master):
         if size is None:
             self.cells(Width=(pc.mm(w), pc.inch(w / 25.4)), Height=(pc.mm(h), pc.inch(h / 25.4)))
         elif size == "Diameter":
-            self.cells(Width="SETATREF(Prop.Diameter)", Height="SETATREF(Prop.Diameter)")
+            self.cells(Width=sized("Diameter"), Height=sized("Diameter"))
             self.size_prop("Diameter", w)
         else:
             a, b = size
-            self.cells(Width=f"SETATREF(Prop.{a})", Height=f"SETATREF(Prop.{b})")
+            self.cells(Width=sized(a), Height=sized(b))
             self.size_prop(a, w)
             self.size_prop(b, h)
 

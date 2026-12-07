@@ -20,8 +20,10 @@ keywords.fr: lampe de table, lampe, luminaire, lampe de chevet, éclairage
 scale: 1:50
 
 [Shape]
-Width = SETATREF(Prop.Diameter)
-Height = SETATREF(Prop.Diameter)
+Width = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 in))
 
 [User]
 # Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite

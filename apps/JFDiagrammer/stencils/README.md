@@ -1395,8 +1395,10 @@ Modulen `fu_office.py` (Bürogeräte, Zubehör, Personen), `fu_kitchen.py` (Küc
   Flächen. Löcher (Ausgabefach, Kochzonen, Becken) liegen ganz in ihrer Fläche, darin die Teile mit Fuge.
 - **Größe in den Shape-Daten:** Was man in seiner Größe wählt (Schränke, Geräte, Tische, Arbeitsplätze), hat
   `Prop.Width` und `Prop.Depth` als Längen wie die Wanddicke (`Format "0 u"`), runde Dinge `Prop.Diameter`, Lineares
-  `Prop.Length` und `Prop.Thickness`; `Width = SETATREF(Prop.Width)`, `Height = SETATREF(Prop.Depth)`: eine getippte Größe
-  ändert das Shape, Ziehen am Griff schreibt die neue Größe in die Shape-Daten. Auf einer Seite außerhalb von Visios
+  `Prop.Length` und `Prop.Thickness`; `Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))` (US `+0 in`),
+  `Height` ebenso aus `Prop.Depth`: eine getippte Größe ändert das Shape, Ziehen am Griff schreibt die neue Größe in die
+  Shape-Daten. Das `+0 mm` hält die Einheit: ein bloßes `SETATREF(Prop.Width)` bekommt in Visio 16 eine Zahl in Zoll ohne
+  Einheit, wenn ein Programm das Ergebnis setzt (Visio-Gegenprobe JD46; Ziehen und eine Formel behielten sie). Auf einer Seite außerhalb von Visios
   Achterbereich (1:1) skaliert `instance::place` die Shape-Daten mit, das Shape behält seine Papiergröße wie die P2-Möbel.
   Dinge fester Größe (Personen, Pflanzen, Maus, Telefon) haben feste Maße.
 - **Oberschränke** und alles, was oben an der Wand hängt (Blenden, Lichtleisten), liegen über der Schnittebene: gestrichelt

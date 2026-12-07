@@ -19,8 +19,10 @@ keywords.fr: meuble range-plateaux, range-plateaux, meuble bas, étroit, cuisine
 scale: 1:50
 
 [Shape]
-Width = SETATREF(Prop.Width)
-Height = SETATREF(Prop.Depth)
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
 
 [User]
 # Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
