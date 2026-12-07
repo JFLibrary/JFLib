@@ -309,9 +309,11 @@ fn variants(h: &mut H, docs: &[(&str, Document)]) {
             for row in action_rows(&doc0, s) {
                 n += 1;
                 let mut doc = doc0.clone();
-                let before = drawn(&mut doc, page, s);
+                // what is drawn, and whether the text is hidden (a switch of the label on an empty text
+                // draws the same but changes HideText)
+                let before = (drawn(&mut doc, page, s), num(&doc, s, "HideText").max(-1.0));
                 let ok = run_action(&mut doc, s, &row);
-                let after = drawn(&mut doc, page, s);
+                let after = (drawn(&mut doc, page, s), num(&doc, s, "HideText").max(-1.0));
                 let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
                 let (Some(sec), Some(r), Some(c)) = (doc0.sym("Actions"), doc0.sym(&row), doc0.sym("Checked")) else { continue };
                 let checked = doc0.resolve(SheetRef::Shape(s), &CellAddr::row(SecKey::one(sec), RowKey::Named(r), c)).num() == Some(1.0);
