@@ -428,7 +428,9 @@ build/win/modeltool.exe --stilprobe build/stilprobe --bench    # die Zeit der GP
 modeltools Verformung auf der CPU (Skript, Gewichte, Pose): höchstens 3,6 · 10⁻⁷ m daneben. Die Figur, auf der GPU
 gehäutet, gegen dieselbe Figur, hier in `f64` gehäutet und als feste Meshes gezeichnet (die Normalen wie im Pass von
 render3d über die Kofaktoren), die nahe Ansicht auf jedem der vier Wege von render3d (0: alt; 1: Himmelslicht und weiche
-Schatten; 2: dazu HDR; 3: dazu Verdeckung): 0 bis 2 von 2 073 600 Pixeln um mehr als 8 anders. Posierte Meshes gehen
+Schatten; 2: dazu HDR; 3: dazu Verdeckung): 0 bis 2 von 2 073 600 Pixeln um mehr als 8 anders. Klein (die nahe Ansicht
+in 480 × 270) laufen sie in der Suite (`apps/modeltool/tests/stilprobe_bild.uis`; unter Windows 4 s, unter Linux mit
+llvmpipe 10 s, dort die Wege 0 bis 2: die Klasse `Software` hat keine Verdeckung). Posierte Meshes gehen
 also ohne eigene Variante durch die Pipelines von `look.wgsl` (Welle 2b) wie jedes Mesh. Bruchtest: das vierte Gelenk
 der Referenz weg, alle fünf Prüfungen scheitern (0,95 m, 290 000 bis 312 000 Pixel). Nebenbei gefunden: modeltools
 Verformung mischt die gedrehten Normalen, render3d dreht mit den Kofaktoren der gemischten Matrix; an einer Ecke eines
