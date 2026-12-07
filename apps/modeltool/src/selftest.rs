@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe"];
 
 /// xorshift64*: the same numbers on every target
 pub struct Rng(pub u64);
@@ -95,6 +95,7 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "subdiv" => crate::selftest_subdiv::subdiv(&mut c),
             "skin" => crate::selftest_subdiv::skin_tests(&mut c),
             "textures" => crate::selftest_subdiv::textures(&mut c),
+            "stilprobe" => crate::selftest_subdiv::stilprobe(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -997,9 +998,9 @@ fn script(c: &mut Ctx) {
         }
     }
     let forms: usize = sigs.iter().map(|x| x.1.len()).sum();
-    // (S3: 65 with 82 forms; GAME2 wave 2c: 49 more with 53 forms, the cage, the skeleton, model.skin/pose/camera/sun,
+    // (S3: 65 with 82 forms; GAME2 wave 2c: 50 more with 54 forms, the cage, the skeleton, model.skin/pose/camera/sun/surface,
     // geom.along, profile.ellipse, four methods of a mesh)
-    c.check(sigs.len() == 114 && forms == 135, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    c.check(sigs.len() == 115 && forms == 136, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");

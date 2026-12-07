@@ -30,6 +30,8 @@ mod beauty;
 mod checksum;
 mod examples;
 mod export;
+#[cfg(not(target_arch = "wasm32"))]
+mod export_rich;
 mod host;
 mod json;
 mod refs;
@@ -40,6 +42,7 @@ mod selftest;
 mod selftest_csg;
 mod selftest_subdiv;
 mod skinning;
+mod stilprobe;
 mod texgen;
 // the observation mode (no files and no window in the browser)
 #[cfg(not(target_arch = "wasm32"))]
@@ -236,7 +239,8 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
     }
     let a = run::analyse(&r.model);
     let te = plat::time_us();
-    let glb = export::glb(&r.model);
+    let mut cache = texgen::TexCache::new();
+    let glb = glb_of(&r.model, &mut cache, o.tex);
     let export_us = plat::time_us().saturating_sub(te);
     match &glb {
         Ok(b) => {
@@ -247,7 +251,6 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
         Err(e) => err(&format!("modeltool: {}\n", e)),
     }
     let tr = plat::time_us();
-    let mut cache = texgen::TexCache::new();
     let (pics, render_error) = if o.no_images { (None, None) } else { pictures(&r.model, o, &mut cache) };
     let render_us = plat::time_us().saturating_sub(tr);
     let mut files: Vec<(&str, J)> = alloc::vec![("report", J::str("report.json")), ("glb", J::str("model.glb"))];
@@ -315,6 +318,17 @@ fn extras(model: &host::Model, dir: &str, o: &Options, cache: &mut texgen::TexCa
 #[cfg(target_arch = "wasm32")]
 fn extras(_: &host::Model, _: &str, _: &Options, _: &mut texgen::TexCache) {}
 
+/// the model's glTF: with textures, skins and the pose (export_rich.rs) when it has any, else lib/gltf's writer
+#[cfg(not(target_arch = "wasm32"))]
+fn glb_of(model: &host::Model, cache: &mut texgen::TexCache, tex: usize) -> Result<Vec<u8>, String> {
+    if export_rich::needed(model) { export_rich::glb(model, cache, tex) } else { export::glb(model) }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn glb_of(model: &host::Model, _: &mut texgen::TexCache, _: usize) -> Result<Vec<u8>, String> {
+    export::glb(model)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::type_complexity)]
 fn pictures(model: &host::Model, o: &Options, cache: &mut texgen::TexCache) -> (Option<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64, String)>, Option<String>) {
@@ -348,6 +362,9 @@ fn run_main() -> i32 {
     if has("--checksum") {
         let (sum, n) = checksum::run();
         out(&format!("modeltool checksum={:016x} results={}\n", sum, n));
+        // (GAME2 wave 2c) the style sample, subdivision, skins and textures: a line of its own, the first unchanged
+        let (sum, n) = checksum::stilprobe();
+        out(&format!("modeltool stilprobe checksum={:016x} results={}\n", sum, n));
         return 0;
     }
     let quick = has("--quick");

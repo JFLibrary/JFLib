@@ -609,3 +609,94 @@ pub fn textures(c: &mut Ctx) {
         c.check(r <= 2.5, || format!("{kind} 256: the seam jumps {r:.2} times"));
     }
 }
+
+// ---------------------------------------------------------------- the style sample
+
+/// every asset of the style sample (apps/game2/content/stilprobe): runs, passes geom's checks (closed, outward, no
+/// degenerate triangles, normals), stays in its budget, has the sizes its script states; the skins of the figure are a
+/// partition of unity of at most four joints on every part; (not in the browser) its glTF has the textures, skins and
+/// joints, and every joint's world matrix in the file times its inverse bind matrix is the CPU's skin matrix
+pub fn stilprobe(c: &mut Ctx) {
+    for &(name, src) in crate::stilprobe::ASSETS {
+        let mut loader = crate::stilprobe::loader;
+        let r = crate::run::run_script(name, src, &[], &mut loader);
+        let what = |m: &str| format!("{name}: {m}");
+        c.check(r.ok(), || what(&format!("does not run: {:?}", r.problems.first().map(|p| (p.line, p.message.clone())))));
+        if !r.ok() {
+            continue;
+        }
+        let a = crate::run::analyse(&r.model);
+        c.check(a.whole.closed() && a.whole.outward(), || what("not closed and outward"));
+        c.check(a.whole.degenerate == 0 && a.whole.bad_normals == 0, || what(&format!("{} degenerate, {} bad normals", a.whole.degenerate, a.whole.bad_normals)));
+        c.check(r.model.budget.is_some() && a.within_budget == Some(true), || what(&format!("budget {:?}, {} triangles", r.model.budget, a.whole.triangles)));
+        c.check(!r.model.expects.is_empty() && a.expects.iter().all(|e| e.0), || what("sizes not as stated"));
+        c.check(a.ok(), || what(&format!("{:?}", crate::run::findings(&r.model, &a))));
+        for p in &r.model.parts {
+            if let Some(s) = &p.skin {
+                let ok = s.weights.weights.len() == p.mesh.vertex_count()
+                    && s.weights.weights.iter().all(|w| geom::math::abs(w.iter().sum::<f64>() - 1.0) < 1e-12 && w.iter().all(|x| *x >= 0.0));
+                c.check(ok, || what(&format!("part {}: weights not a partition of unity", p.name)));
+            }
+        }
+        if name == "figur.jfs" {
+            c.check(r.model.skeletons.len() == 1 && r.model.skeletons[0].local.bones.len() == 56, || what("not one skeleton of 56 bones"));
+            c.check(r.model.parts.iter().filter(|p| p.skin.is_some()).count() == r.model.parts.len(), || what("a part without a skin"));
+            #[cfg(not(target_arch = "wasm32"))]
+            gltf_skin(c, &r.model);
+        }
+    }
+}
+
+/// the figure's glTF read back: counts, and joint world times inverse bind equals the CPU's skin matrix
+#[cfg(not(target_arch = "wasm32"))]
+fn gltf_skin(c: &mut Ctx, model: &crate::host::Model) {
+    let mut cache = crate::texgen::TexCache::new();
+    let bytes = match crate::export_rich::glb(model, &mut cache, 16) {
+        Ok(b) => b,
+        Err(e) => {
+            c.check(false, || format!("figure glTF: {e}"));
+            return;
+        }
+    };
+    let limits = gltf::Limits::default();
+    let doc = match gltf::load(&bytes, &mut |_| None, &limits) {
+        Ok(d) => d,
+        Err(e) => {
+            c.check(false, || format!("figure glTF does not load: {e:?}"));
+            return;
+        }
+    };
+    let textured = model.materials.iter().filter(|m| m.texture.is_some()).count();
+    c.check(doc.meshes.len() == model.parts.len() && doc.images.len() == 3 * textured && doc.materials.len() == model.materials.len(), || format!("figure glTF: {} meshes {} images {} materials", doc.meshes.len(), doc.images.len(), doc.materials.len()));
+    c.check(doc.animation_error.is_none() && doc.skins.len() == 1 && doc.skins[0].joints.len() == 56, || format!("figure glTF: skins {:?} error {:?}", doc.skins.iter().map(|s| s.joints.len()).collect::<Vec<_>>(), doc.animation_error));
+    let Some(cpu) = crate::skinning::skin_matrices(model, 0) else {
+        c.check(false, || String::from("figure: no pose"));
+        return;
+    };
+    let mut worst = 0.0f64;
+    for (j, &node) in doc.skins[0].joints.iter().enumerate() {
+        let w = doc.nodes[node].world;
+        let ib = doc.skins[0].inverse_bind[j];
+        // column-major products: m = w * ib, compared with the affine map of the CPU on a few points
+        let mul = |a: &[f64; 16], b: &[f64; 16]| -> [f64; 16] {
+            let mut o = [0.0; 16];
+            for col in 0..4 {
+                for row in 0..4 {
+                    let mut s = 0.0;
+                    for k in 0..4 {
+                        s += a[k * 4 + row] * b[col * 4 + k];
+                    }
+                    o[col * 4 + row] = s;
+                }
+            }
+            o
+        };
+        let m = mul(&w, &ib);
+        for p in [Vec3::new(0.0, 1.0, 0.0), Vec3::new(0.3, 1.5, 0.1), Vec3::new(-0.4, 0.2, -0.1)] {
+            let g = Vec3::new(m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12], m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13], m[2] * p.x + m[6] * p.y + m[10] * p.z + m[14]);
+            worst = worst.max((g - cpu[j].apply(p)).length());
+        }
+    }
+    // (the file holds f32: a few micrometres)
+    c.check(worst < 2e-5, || format!("figure glTF: joint world x inverse bind differs from the CPU's skin matrix by {worst:e} m"));
+}

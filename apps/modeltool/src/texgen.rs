@@ -603,8 +603,10 @@ fn beaver_tile(s: &TexSpec, u: f64, v: f64) -> Px {
 fn slate(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let rows = even_count(s.count, 8);
-    let row = floor(v * rows as f64) as i64;
-    let fy = v * rows as f64 - row as f64;
+    // (half a row down: the tile's border runs through the stones, not along an edge)
+    let vr = v * rows as f64 + 0.5;
+    let row = floor(vr) as i64;
+    let fy = vr - row as f64;
     let rw = wrap(row, rows);
     let per = 5i64;
     let xb = u * per as f64 + if rw % 2 == 1 { 0.5 } else { 0.0 };

@@ -39,9 +39,13 @@ Leveleditoren); `csg.rs` passt dafür nicht (siehe dort).
 | exakte Arithmetik: Erweiterungen nach Shewchuk, `orient2d`, Ebenen und ihre Schnittpunkte | [`exact.rs`](../lib/geom/src/exact.rs) |
 | ebene Regionen: Vereinigung, Schnitt, Differenz, XOR, Zerlegung, Schneider (Snap Rounding) | [`region.rs`](../lib/geom/src/region.rs), Tests in [`tests.rs`](../lib/geom/src/tests.rs) |
 | (GAME2 Welle 1c) Höhenfelder, die Testlandschaft von Spiel 2 | [`height.rs`](../lib/geom/src/height.rs), Tests in [`apps/render3dtest/terraintest.rs`](../apps/render3dtest/terraintest.rs) (`--test landscape`) |
+| (GAME2 Welle 2c) Unterteilungsflächen: Käfige, Catmull-Clark mit Kanten, Grenzfläche, Bausteine | [`subdiv.rs`](../lib/geom/src/subdiv.rs) |
+| (GAME2 Welle 2c) Gewichte aus dem Skelett: Wärme der Knochen, Regeln, Übertragen, Verformen | [`skin.rs`](../lib/geom/src/skin.rs), [`bvh.rs`](../lib/geom/src/bvh.rs) |
+| (GAME2 Welle 2c) Kopien entlang eines Pfads, Zittern, Biegen, Ellipse | [`shape.rs`](../lib/geom/src/shape.rs) |
 | die Prüfungen und ihr Bericht | [`check.rs`](../lib/geom/src/check.rs) |
 | glTF schreiben | [`lib/gltf/write.rs`](../lib/gltf/write.rs) |
-| die Skript-Funktionen, Materialien, `--api` | [`apps/modeltool/src/host.rs`](../apps/modeltool/src/host.rs) |
+| die Skript-Funktionen, Materialien, `--api` | [`apps/modeltool/src/host.rs`](../apps/modeltool/src/host.rs), (Welle 2c) [`host/cage.rs`](../apps/modeltool/src/host/cage.rs) |
+| (GAME2 Welle 2c) der Textur-Erzeuger, Gewichte nach dem Lauf und Posen, Schaubilder, glTF mit Haut | [`texgen.rs`](../apps/modeltool/src/texgen.rs), [`skinning.rs`](../apps/modeltool/src/skinning.rs), [`beauty.rs`](../apps/modeltool/src/beauty.rs), [`export_rich.rs`](../apps/modeltool/src/export_rich.rs) |
 | Skript laufen lassen, Fehler, Messungen, Bericht | [`run.rs`](../apps/modeltool/src/run.rs) |
 | Bilder über render3d (Kameras, Gitter und Licht teilt der Beobachtungsmodus) | [`render.rs`](../apps/modeltool/src/render.rs) |
 | der Beobachtungsmodus: der Kern ohne Fenster, das Fenster | [`watch.rs`](../apps/modeltool/src/watch.rs), [`watch_ui.rs`](../apps/modeltool/src/watch_ui.rs) |
@@ -662,6 +666,103 @@ kleinere Landschaft (die Tests nehmen 512 und 1024 m) ist dieselbe im Kleinen.
   die Landschaft zweimal gleich, ihr Flussbett unter dem Ufer, der Berg über seinem Fuß, Gewichte zu 255 (±5), das
   Bett als Weg, die zwei Prüfsummen.
 
+## Unterteilungsflächen (GAME2 Welle 2c)
+
+Für Spiel 2 (S10 bis S12 in [GAME2.md](GAME2.md): ausmodellierte Formen statt Quader, Figuren mit Gesichtern und
+Händen) modelliert ein Skript Käfige, die Catmull-Clark glättet. **`geom::subdiv::Cage`**: Punkte, Flächen aus drei und
+mehr Ecken (gegen den Uhrzeigersinn von außen), je Ecke eine UV, je Fläche ein Name (`tags`: ein Material, ein
+Kleidungsstück), Kanten mit Schärfe (`creases`, geordnet). Jeder Punkt gehört zu einer Fläche, jede Kante hat eine oder
+zwei Flächen (gegenläufig), um jeden Punkt liegt ein Fächer; sonst verweigert `Cage::new` mit dem Ort.
+
+- **Catmull-Clark** nach DeRose, Kass und Truong (1998), wie OpenSubdiv ohne Chaikins Mittelung: Flächen-, Kanten- und
+  Eckpunkte, eine Kante der Schärfe s ist für ⌊s⌋ Stufen scharf (Mittelpunkt), ein Bruchteil mischt die glatte und die
+  scharfe Regel, ihre Hälften tragen s − 1; ein Punkt nimmt die Regel seiner scharfen Kanten (glatt bei 0 oder 1,
+  Kante bei 2, Ecke ab 3), wechselt sie zwischen Eltern und Kind, mischt der mittlere Bruchteil der Kanten, die jetzt
+  glatt werden. Ab 10 (`SHARP`) ist eine Kante unendlich scharf und die Normalen trennen sich dort. Ränder sind
+  unendlich scharfe Kanten, Punkte einer einzigen Fläche bleiben stehen (die Ecken einer Platte). UV linear in jeder
+  Fläche (eine Naht bleibt Naht), Namen gehen auf die Kinder über. Nummerierung: erst die alten Punkte, dann die
+  Kanten in geordneter Folge, dann die Flächen; nach der ersten Stufe ist alles aus Vierecken.
+- **Grenzfläche** (`limit`): die Masken von Halstead u. a.: (n² v + 4 Σ e + Σ d) / (n (n + 5)) für einen glatten Punkt,
+  (e₁ + 4 v + e₂) / 6 auf einer Kante, Ecken bleiben. `to_mesh`, `to_mesh_tag`, `to_mesh_where`: Dreiecke (ein Viereck
+  entlang der kürzeren Diagonale), die Normalen über die ganze Fläche gemittelt (zwei Namen treffen sich ohne Naht im
+  Licht), getrennt nur an unendlich scharfen Kanten.
+- **Bausteine**: `cuboid` (ein Quader aus Vierecken, die Koordinaten symmetrisch Bit für Bit, damit eine Hälfte mit ihrem
+  Spiegelbild verschweißt), `sheet`, `loft` durch Ringe (die Flächen außen, Deckel als Pol, Vieleck oder Gitter a x b
+  mit Wölbung), `lathe`; `extrude` zieht einen Bereich von Flächen (ein Stück ohne Löcher) entlang von Schritten
+  heraus (Box-Modelling: Arme, Beine, Finger aus einem Rumpf): der Rand wird je Schritt kopiert, skaliert in den
+  Achsen der Welt, um den Pfad gedreht, mit rotationsminimierenden Rahmen gewendet; die Flächen des Bereichs wandern
+  ans Ende (ihre Nummern sind die letzten) oder werden durch ein neues Gitter ersetzt. `solidify` macht aus einer
+  Platte eine Schale mit Rand (die Kanten des Rands mit Schärfe: ein Saum, eine Krempe), `offset` verschiebt entlang
+  der Normalen, `subset` behält ein Stück, `soft_move` und `soft_scale` sind weiche Pinsel ((1 − (d/r)²)²), `weld`,
+  `merge`, `transformed`, `faces_in`, `tagged`, `creased`, `crease_in`, `crease_border`.
+
+## Gewichte aus dem Skelett (GAME2 Welle 2c)
+
+**`geom::skin`**: ein `Skeleton` aus Knochen als Strecken (Kopf, Ende) mit Eltern und der Angabe, ob sie Gewichte nehmen
+(eine Wurzel, die nur die Figur stellt, nicht); `lib/geom` hängt nicht an `lib/anim`, die Knochen tragen dieselben
+Namen. `weights(&Mesh, &Skeleton, &Options)` gibt je Ecke bis zu vier Gelenke mit Gewichten, die sich zu 1 summieren.
+
+- **Entschieden: die Wärme der Knochen** (Baran und Popović 2007, wie Blenders automatische Gewichte) statt Abständen mit
+  Glätten auf dem Graphen. Jeder Knochen ist eine Wärmequelle für die Punkte, deren nächster *sichtbarer* Knochen er
+  ist (die Strecke vom Punkt zum Knochen kreuzt kein Dreieck; ein Hüllkörperbaum, `bvh.rs`), mit der Stärke c / d²;
+  die Wärme verteilt sich über die Fläche: (K + M H) w = M H p mit der Kotangens-Steifigkeit K (Gewichte nach unten auf
+  0,02 begrenzt: eine M-Matrix, auch über stumpfe Dreiecke zusammenhängend), den Flächen M der Punkte und p = 1, wo
+  der Knochen der nächste ist (bei exakt gleichem Abstand geteilt: ein Punkt auf der Symmetrieebene). Jedes w liegt in
+  [0, 1], die Summe ist 1, das Gelenk mischt über eine Breite der Größenordnung des Radius des Glieds, und ein Teil, das
+  einen Knochen nur durch ein anderes Teil sieht (die Innenseite des Schenkels und das andere Bein), nimmt ihn nicht.
+  Abstände mit Glätten hätten das andere Bein mitgenommen und die Breite des Übergangs von der Zahl der Glättungen
+  abhängig gemacht. Gelöst je Knochen mit konjugierten Gradienten und Jacobi-Vorbedingung, jede Summe in fester Folge.
+  Ein Teil ohne Wärme (jeder Knochen verdeckt) nimmt sie vom nächsten Knochen. Danach je Punkt die größten vier (bei
+  Gleichstand der kleinere Knochen), Gewichte unter 0,005 fallen weg, normiert.
+- **Regeln** je Bereich (Quader oder Kugel; spätere gewinnen): `only` hält Wärme und Gewichte auf eine Liste von
+  Knochen (der Kopf nur auf Kopf, Hals, Kiefer), `fixed` bindet die Punkte an einen Knochen (ein Augapfel); die Wärme
+  um ihn herum mischt in ihn hinein.
+- **`transfer`** trägt die Gewichte eines Mesh auf ein anderes über den nächsten Punkt (die drei Ecken dort nach ihren
+  baryzentrischen Gewichten): Mütze, Bart, Knöpfe bewegen sich mit dem Körper. `rigid` bindet starr, `deform` verformt
+  (lineares Blend-Skinning) für Bilder und Prüfungen.
+- **In modeltool** werden die Gewichte nach dem Lauf auf den fertigen Meshes gerechnet (`model.skin`): die Teile einer
+  Anfrage zuerst zusammengefügt und verschweißt, so dass die Naht zweier Kleidungsstücke dieselben Gewichte bekommt.
+  Die Figur der Stilprobe (rund 28 000 Dreiecke im Körper, 56 Knochen) braucht dafür rund 1 s (Entwicklungs-Build,
+  Ryzen 5 3600).
+
+## Formen (GAME2 Welle 2c)
+
+`Mesh::along(path, count, up)`: Kopien in gleichen Abständen entlang eines Linienzugs, +X entlang des Pfads, +Y so nah an
+`up` wie möglich (Firstziegel, Speichen, Geländer). `Mesh::jitter(amount, seed)`: jeder Punkt um einen Hash seiner
+Nummer verschoben (die Ecken eines Punkts gemeinsam: harte Kanten bleiben zu). `Mesh::bend(radius)`: um Z gebogen (eine
+Blattfeder). `Mesh::soft_move`. `shape::ellipse`.
+
+## Texturen (modeltool, GAME2 Welle 2c)
+
+Der Textur-Erzeuger ([`texgen.rs`](../apps/modeltool/src/texgen.rs)) ist Code von modeltool, nicht von `lib/geom`: Er
+gehört zum Werkzeug der Inhalte. Ein Material nimmt `{texture: Art, color, color2, seed, wear, tile, relief, roughness,
+count}`; die Arten: brick, plaster, oak, boards, sett, cobble, slab, granite, sandstone, ashlar, beaver_tile, slate,
+cast_iron, brass, zinc, glass, lacquer, rubber, wool, linen, leather, skin, hair, paint. Jede baut aus einem Muster
+(Läuferverband, Reihen von Steinen, Doppeldeckung, Jahresringe, Bindungen von Stoff, Zellen) ein Höhenfeld und eine
+Albedo in sRGB mit den Mitteln eines gemalten Bilds: jedes Element seine eigene Farbe, weiche Verläufe darin, hellere
+Kanten, wo das Relief steigt, dunklere Fugen, große weiche Flecken, Verwitterung. Aus der Höhe die Normalenkarte (zentrale
+Differenzen über die Kachel in Metern, die Tiefe des Reliefs je Art) und die Verdeckung; die Karten: Albedo (sRGB, Alpha
+für Ausschnitte), Normalen (linear, glTFs Tangentenraum, +y oben im Bild) und „orm" (Verdeckung in R, Rauheit in G,
+Metall in B). Nahtlos: alles lebt auf dem Torus [0, 1)², Rauschen auf Gittern, deren Periode die Kachel teilt, ganze
+Elemente je Kachel, versetzte Reihen in gerader Zahl, Unschärfen und Differenzen laufen um. Deterministisch: ein
+ganzzahliger Hash, + − × ÷ und die korrekt gerundete Wurzel. `tile` ist die Größe der Kachel in Metern; modeltool teilt
+die UV in Metern der Teile durch sie. Die Karten stehen nach einem Bau in `DIR/tex/`.
+
+## Die Skriptseite der Welle 2c
+
+| Funktion | Was sie tut |
+| --- | --- |
+| `cage.box(w, h, d, nx, ny, nz)`, `cage.sheet(w, d, nx, nz)` | ein Käfig aus Vierecken |
+| `cage.loft(rings, loops, start, end)`, `cage.lathe(profile, segments)`, `cage.ring(center, rx, rz, n, normal, square, turn)` | Ringe verbinden; Drehkörper; Punkte eines Rings |
+| `c.subdivide(n)`, `c.mesh(levels, tag?)` | unterteilen; als Mesh (Grenzfläche, eigene UV) |
+| `c.extrude(faces, steps, tag?, cap?)`, `c.solidify(t, rim)`, `c.offset(d)`, `c.keep(faces)` | Box-Modelling, Schalen, Schichten, Stücke |
+| `c.soft_move`, `c.soft_scale`, `c.weld`, `c.faces_in`, `c.faces_tagged`, `c.tag`, `c.tag_in`, `c.crease`, `c.crease_border` | formen, wählen, benennen, schärfen |
+| `rig.skeleton(bones)`, `sk.move`, `sk.rotate_y`, `sk.head`, `sk.tail` | ein Skelett und wo es steht |
+| `model.skin(sk, parts, options)`, `model.pose(sk, rotations, root?)`, `model.surface(parts)` | Gewichte, eine Pose für die Bilder, eine geteilte Fläche |
+| `model.camera(name, eye, target, fov, w, h)`, `model.sun(direction, strength, sky)` | die Schaubilder (`--beauty`, `--cameras`) |
+| `m.soft_move`, `m.jitter`, `m.bend`, `m.uv`, `geom.along`, `profile.ellipse` | Formen auf Meshes |
+
+
 ## Was JFScript braucht
 
 Was in Teil 1 fehlte und wie `modeltool` sich behilft. Gebaut wird es im Repository von JFScript, nach einem Ja des
@@ -763,6 +864,16 @@ ihren Rasterdreiecken).
 | `watch` | der Kern des Beobachtungsmodus mit echten Dateien in einem temporären Ordner: der erste Bau, unverändert, gespeichert, ein Fehler (das alte Modell bleibt), ein Modul geändert und gelöscht, ein Import aus dem Ordner darüber, ein Skript, das fehlt (im Browser: keine Dateien, keine Prüfung); eine Warnung mit Ort und Zeile | 18 Prüfungen, 0 falsch |
 | `examples` | die sechs Beispiele: laufen, bestehen alle Prüfungen, ihr Bericht gleich dem in `examples/out` (ohne Schlüssel, Dateien, Ansichten, Zeiten) | 24 Prüfungen, 0 falsch |
 
+Dazu seit GAME2 Welle 2c die Gruppen der Unterteilungsflächen, der Gewichte, der Texturen und der Stilprobe
+(`tests/stilprobe.uis`), mit unabhängigen Referenzen:
+
+| Gruppe | Prüft | Ergebnis |
+| --- | --- | --- |
+| `subdiv` | 40 zufällige periodische Gitter (Torus, alle Punkte der Wertigkeit 4): die Grenzfläche nach 1 bis 3 Stufen an den Knoten und (Stufe 1) an den halben Knoten gegen die bikubische B-Spline-Fläche der Punkte (Basis in geschlossener Form, 10⁻¹²); die Ecke eines Würfels ±1: Grenzpunkt (½, ½, ½) (von Hand gerechnet: Stufe 1 gibt 5/9, die Maske 12/24), die Eckpunkte nähern sich ihm mit jeder Stufe; 20 Ringe mit unendlich scharfer Kante bleiben auf ihrer kubischen B-Spline-Kurve (Knoten und halbe Knoten), Schärfe ½ ist das Mittel von 0 und 1, Schärfe 2 ist zwei Stufen lang gleich unendlich und in der dritten nicht mehr; eine harte Kante trennt die Normalen; ebene gleichmäßige Platten geben das feinere Gitter mit UV = Lage, Ecken bleiben, offene Kanten wie erwartet; Zählungen (Punkte V + E + F, Flächen = Ecken, Euler bleibt, nur Vierecke); Quader, Lofts mit allen Deckeln in beiden Richtungen, Ausziehen, Gitterdeckel, Schalen (Volumen Fläche x Stärke), eine Hälfte mit Spiegelbild verschweißt: geschlossen, außen, nichts entartet, gute Normalen; die Normalen einer Kugel zeigen nach außen; was verweigert wird | 6078 Prüfungen, 0 falsch |
+| `skin` | Röhren mit zwei Knochen: Summe 1, höchstens vier, sortiert, entlang der Röhre fallend, rundum gleich (auf 5 · 10⁻³: das unterteilte Achteck), ab drei Radien vom Gelenk mindestens 0,95, der Übergang von 0,9 auf 0,1 zwischen einem Drittel Radius und fünf Radien, auf sich selbst übertragen gleich (10⁻⁹), Verformen mit der Einheit ändert nichts, eine starre Bewegung bewegt starr (10⁻¹²), ein gebeugter Unterarm folgt seinem Knochen; ein symmetrischer Körper (Hälfte und Spiegelbild, verschweißt): gespiegelte Gewichte gleich (10⁻⁶), kein Bein nimmt die Knochen des anderen, die Ecke an der Mitte jedes Knochens gehört ihm; ein verdeckter Knochen nimmt keine Gewichte; Regeln `fixed` und `only`; zweimal dieselben Bits; was verweigert wird | 80 Prüfungen, 0 falsch |
+| `textures` | jede der 24 Arten bei 64 Texeln: zweimal dieselben Bytes, eine Kachel weiter (und zwei hoch, eine zurück) dieselbe Textur (höchstens 12 von 1000 Bytes um mehr als 1 verschieden), der Sprung über den Rand höchstens 2,5-mal der mittlere innen (Muster mit einer Fuge am Rand machen ihn größer als 1), Normalen der Länge 1 nach außen, ein anderer Samen und eine andere Farbe ändern sie; fünf Arten bei 256 Texeln | 291 Prüfungen, 0 falsch |
+| `stilprobe` | die acht Skripte der Stilprobe: laufen, geschlossen und außen, nichts entartet, gute Normalen, im Budget, Maße wie im Skript; die Gewichte jedes Teils eine Teilung der Eins; die Figur: ein Skelett aus 56 Knochen, jedes Teil mit Haut; ihr glTF gelesen: Meshes, Bilder, Materialien, ein Skin aus 56 Gelenken, und je Gelenk Weltmatrix mal inverse Bindematrix gleich der Matrix der Verformung auf der CPU (2 · 10⁻⁵ m, die Datei hält f32) | 119 Prüfungen, 0 falsch |
+
 Zusammen 38 980 Prüfungen in rund 9 s (Entwicklungs-Build, Ryzen 5 3600; `bevel` und `csg` sind die längsten
 Gruppen). Dazu headless: `watch.uis` (die Kiste im Fenster, die vier Ansichten, ziehen und Rad in der
 freien Ansicht, Gitter aus, Neu bauen und F5) und `watch_fehler.uis` (ein Skript mit Fehler: der Balken, Ort und
@@ -810,6 +921,12 @@ rechnet überall in Software, die exakte Arithmetik der Booleschen Operationen n
 demselben Rechner 8,0 s mit S1 und 8,7 s mit S2 unter Windows (die 39 neuen Prüfungen, darunter 40 401 Meshes), 10 s
 in WSL und 12 bis 15 s in Node. Gezeichnet haben die RTX 2070 SUPER (Vulkan) und der M2 (Metal); die Release-Builds
 sind in Teil 2 nicht verglichen.
+
+**Die zweite Zeile (GAME2 Welle 2c).** `modeltool --checksum` druckt nach der ersten, unveränderten Zeile eine zweite:
+`modeltool stilprobe checksum=… results=…` über die Szene der Stilprobe und die Figur aus ihren Skripten (die Bits
+jedes Teils, sein Material, die Gewichte seiner Haut, die posierten Meshes der Bilder, die Prüfungen), jede Art des
+Textur-Erzeugers bei 64 Texeln (die Bytes der drei Karten) und Käfige, unterteilt mit Kanten, ausgezogen, zur Schale
+gemacht. Die Zahlen je Ziel stehen in [GAME2.md](GAME2.md#welle-2c-modellieren-im-ziel-detail-und-die-stilprobe).
 
 ## Messwerte
 
@@ -879,6 +996,12 @@ und die Befehle in [S5_MEASUREMENTS.md](S5_MEASUREMENTS.md).
   automatisch geprüft (Verknüpfungen anlegen braucht unter Windows Rechte).
 - Boolesche Operationen mit sehr vielen Zellen (über einige hundert), sehr feinen Kugeln (über 1000 Ebenen) und
   Merkmalen nahe der Toleranz (10⁻⁹ der Ausdehnung): Sie fallen zusammen oder bleiben, geprüft ist es nicht.
+
+- (GAME2 Welle 2c) Catmull-Clark auf nicht mannigfaltigen Käfigen (verweigert), Eckschärfe einzelner Punkte, glatte UV
+  im Inneren (linear in jeder Fläche: an Punkten anderer Wertigkeit verzerrt die Textur leicht), Grenzflächen mit
+  Restschärfe unter 1 (die Regel der letzten Stufe gilt); Gewichte auf sehr großen Meshes (eine Lösung je Knochen über
+  alle Punkte: rund 1 s für 15 000 Punkte und 50 Knochen), mit Löchern in der Sichtbarkeit (ein Strahl genau durch eine
+  Kante zählt als verdeckt: lieber ein Knochen zu wenig als ein Bein zu viel).
 
 ## Was nicht gebaut ist
 

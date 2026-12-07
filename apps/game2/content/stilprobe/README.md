@@ -1,0 +1,81 @@
+# Die Stilprobe von Spiel 2
+
+Eine Straßenecke am Markt einer erfundenen Kleinstadt im Sommer 1912 im Ziel-Detail von Stil 1 („stilisiert-detailliert",
+S10 bis S12 in [GAME2.md](../../../../docs/GAME2.md)), gebaut in Welle 2c. Hier liegt nur Inhalt: Skripte in JFScript, die
+[modeltool](../../../modeltool/README.md) baut, prüft und zeichnet; Spiel 2 selbst hat noch keinen Code.
+
+## Was hier ist
+
+| Datei | Modell | Dreiecke (Budget) | Maße (m) |
+| --- | --- | ---: | --- |
+| `eckhaus.jfs` (`eckhaus_bau.jfs`) | das Eckhaus: Erdgeschoss aus Sandsteinquadern mit rundbogiger Tür, zwei Fachwerkgeschosse mit ochsenblutroten Balken, vorkragend zur Straße und zur Gasse, ein achteckiger Erker auf der Ecke auf einer gedrehten Steinkonsole mit Schieferhelm, Giebel zur Gasse | 39 380 (60 000) | 11,32 x 15,89 x 12,3 |
+| `giebelhaus.jfs` (`giebelhaus_bau.jfs`) | das schmale Giebelhaus: verputztes Erdgeschoss mit Sandsteingewänden, zwei vorkragende Fachwerkgeschosse, Fachwerkgiebel, steiles Dach | 15 528 (20 000) | 6,24 x 13,54 x 10,94 |
+| `ladenhaus.jfs` (`ladenhaus_bau.jfs`) | der Laden des Uhrmachers: Ladenfront aus grünem Holz mit zwei Schaufenstern (Uhren darin), Schild mit goldenem Zifferblatt, eine Taschenuhr am schmiedeeisernen Ausleger, ein Fachwerkgeschoss, eine Gaube | 21 584 (40 000) | 8,96 x 12,83 x 11,08 |
+| `strasse.jfs` (`strasse_bau.jfs`) | Gehweg aus Sandsteinplatten, Bordstein aus Granit mit gerundeter Ecke, eine Rinne mit Gully, Kleinpflaster | 560 (12 000) | 14 x 0,27 x 14 (das Stück der Blätter) |
+| `laterne.jfs` (`laterne_bau.jfs`) | die Gaslaterne: gedrehter Fuß, kannelierter Schaft, Ringe, Leiterbügel, Ranken, sechseckiger Kopf mit Glas, Glühstrümpfen, Helm und Krone | 5 192 (8 000) | 0,97 x 5,17 x 0,62 |
+| `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe, Hebel außen, Ledersitze, Verdeck zusammengelegt, Ersatzrad hinten | 33 924 (40 000) | 1,76 x 1,78 x 4,16 |
+| `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern und Daumen), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt mit der Hand am Schirm | 55 096 (60 000) | Höhe 1,80 |
+| `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 186 792 (220 000) | 40,4 x 16,14 x 30 |
+| `haeuser.jfs` | die drei Häuser nebeneinander, ohne Straße | | |
+| `material.jfs`, `materialien.jfs` | die Palette (52 Materialien, die meisten mit erzeugten Texturen) und eine Tafel aller | | |
+| `haus_teile.jfs` | die Bauteile der Häuser: Balken, Fachwerkgeschosse mit Streben, Andreaskreuzen und halben Männern, Fenster mit Sprossen und Läden, Türen, Dächer aus Reihen von Biberschwänzen mit Firstziegeln, Rinnen, Fallrohre, Schornsteine, Auskragungen mit Balkenköpfen, Füllhölzern und Knaggen | | |
+
+Jedes Modell prüft modeltool: geschlossen (die Kleidung der Figur ist mit `model.surface` eine Fläche), Normalen außen,
+keine entarteten Dreiecke, das Budget, die Maße (`model.expect_size`). Die Gruppe `stilprobe` von `modeltool --check`
+baut alle acht; die zweite Zeile von `modeltool --checksum` faltet die Szene und die Figur.
+
+## Bauen und ansehen
+
+```sh
+python build_rs.py app modeltool
+cd apps/game2/content/stilprobe
+../../../../build/win/modeltool.exe figur.jfs --beauty --tex 1024 --size 900      # Blatt: vorn, Seite, schräg, nah
+../../../../build/win/modeltool.exe strassenecke.jfs --cameras --tex 1024          # die Ansichten der Szene
+../../../../build/win/modeltool.exe figur.jfs --param pose=ruhe --beauty           # die Ruhelage der Gewichte
+```
+
+`--beauty` zeichnet mit dem heutigen render3d: PBR mit den erzeugten Texturen, Schatten der Sonne aus Kaskaden, Licht
+eines Himmels; die Figur auf der CPU verformt (lib/anim stellt die Pose, `geom::skin::deform` mit den Gewichten). Die
+Texturen stehen danach in `OUT/tex/` (je Material Albedo, Normalen, Verdeckung/Rauheit/Metall).
+
+## Für das endgültige Bild nach dem Merge der Welle 2
+
+Die Szene so bauen, dass alles in einer Datei ist:
+
+```sh
+modeltool strassenecke.jfs --no-images --tex 1024 --out OUT
+```
+
+`OUT/model.glb` enthält dann (`apps/modeltool/src/export_rich.rs`) je Teil ein Mesh mit POSITION, NORMAL, TEXCOORD_0, bei
+der Figur JOINTS_0 und WEIGHTS_0, die Texturen als PNG, die Materialien (baseColor, metallicRoughness, normal, occlusion;
+Glas als BLEND), einen Skin mit 56 Gelenken und ihren inversen Bindematrizen, die Gelenke als Knoten mit der Pose als
+ihren Drehungen (die Ecken sind die Ruhelage). Mit dem Skinning auf der GPU (Welle 2a) lädt `render3d::gltf::upload` die
+Datei; die Pose kommt aus den Knoten (oder ein Programm stellt sie mit lib/anim: das Skelett heißt wie im Skript, jeder
+Knochen liegt in der Ruhe an seinem Kopf relativ zum Elternknochen und ist nicht gedreht). Das neue Licht (Welle 2b:
+Umgebungsverdeckung, weiche Schatten, Bloom) braucht nichts weiter. Die Kameras und die Sonne der Bilder:
+
+| Ansicht | Auge | Ziel | Sichtfeld | Größe |
+| --- | --- | --- | --- | --- |
+| `markt` | (8.5, 2.1, 16.5) | (-6.5, 4.2, 0) | 50° | 1920 x 1080 |
+| `ecke` | (3.6, 1.65, 7.8) | (-4.5, 2.4, 0.5) | 46° | 1920 x 1080 |
+| `figur` | (-1.6, 1.7, 3.6) | (-3.2, 1.35, 1.25) | 34° | 1200 x 1200 |
+| Sonne | zur Sonne (0.62, 0.62, 0.48), Stärke 1, Himmel 1 | | | |
+
+Die Bezüge der Szene: die Fronten der Erdgeschosse bei z = 0, die Ecke des Eckhauses bei x = 0, die Gasse rechts (+x),
+der Markt vorn (+z), der Gehweg oben bei y = 0, die Fahrbahn 15 cm tiefer. Die Figur steht bei (-3.2, 0, 1.25), um 28°
+gedreht; der Wagen bei (-10.2, -0.15, 4.05), nach -x gerichtet.
+
+## Das Skelett der Figur
+
+56 Knochen, Y oben, die Figur schaut nach +z, links ist +x: `root` (nimmt keine Gewichte), `pelvis`, `spine_01` bis
+`spine_03`, `neck`, `head`, `jaw`, `eye_l`, `eye_r`, je Seite `clavicle`, `upperarm`, `forearm`, `hand`, `thumb_01` bis
+`_03`, `index`, `middle`, `ring`, `pinky` je `_01` bis `_03`, `thigh`, `calf`, `foot`, `toe` (Endung `_l`, `_r`). Die
+Gewichte: der Körper (alle Kleidung zusammen) und der Kopf aus der Wärme der Knochen (der Kopf nur Kopf, Hals, Kiefer),
+die Augen starr, die Mütze starr am Kopf, Bart, Brauen, Lider, Haar vom Kopf übernommen, die Stiefel nur auf
+Unterschenkel, Fuß und Zehen, Ärmelwulst, Kragen, Knöpfe und Uhrkette vom Körper übernommen.
+
+## Wie gearbeitet wurde
+
+In der Schleife von G7g: bauen, die Bilder ansehen, gegen das Ziel kritisieren, ändern. Die Häuser in rund zehn Runden
+(Blöcke von Putz statt Ziegeln, Konsole, Läden, Quader), die Figur in rund acht (vom Kastenkopf zum Drehkörper, Hände aus
+Fäustlingen zu Fingern, der Gruß von vorn zur Seite, saubere Normalen an Daumen und Ellbogen), das Auto in drei.

@@ -43,6 +43,8 @@ fig.skin(sk)
 model.surface(["figur haut", "figur hemd", "figur weste", "figur hose"])
 model.pose(sk, fig.pose_gruss())
 
+model.budget(220000)
+model.expect_size(40.4, 16.14, 30.0, 0.01)
 model.camera("markt", [8.5, 2.1, 16.5], [-6.5, 4.2, 0.0], 50, 1920, 1080)
 model.camera("ecke", [3.6, 1.65, 7.8], [-4.5, 2.4, 0.5], 46, 1920, 1080)
 model.camera("figur", [-1.6, 1.7, 3.6], [-3.2, 1.35, 1.25], 34, 1200, 1200)
