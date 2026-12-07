@@ -250,3 +250,47 @@ Offen: ferne Schatten des Geländes über die Schattenweite hinaus, das Abschalt
 Umrisse über fernen Hängen (mit der Vorgabe `crease` 0,5 ziehen streifend gesehene Hänge in der Ferne dunkle Bänder,
 mit 3 kaum: siehe `*_outline.png`), Wasser, Löcher (Keller, Tunnel); die Kollision je Zelle (`Heightfield::mesh` in ein
 `physics::TriMesh`) und das Speisen aus Zellen (`TerrainSource`, `invalidate_terrain`) kommen mit Welle 2.
+
+## Welle 2b: das Bild von S10 (Stand 07.12.2026)
+
+Gebaut auf dem Zweig `claude/g2w2-look` (Basis 02f8188d), noch nicht gemergt; beschrieben in
+[RENDER3D.md, Das Bild von Stil 1](RENDER3D.md#das-bild-von-stil-1-game2-welle-2b):
+
+- **`render3d`**: was Stil 1 vom Cartoon-Bild aus Spiel 1 trennt, jedes Teil eine Wahl der Szene (eine Szene ohne sie
+  bleibt Byte für Byte das alte Bild, die Galerie in acht Formaten 320 von 320 Bildern gleich): Umgebungsverdeckung
+  (GTAO, nur auf Umgebungs- und Himmelslicht, voll oder halb aufgelöst), weiche Schatten der Sonne (PCSS: der
+  Halbschatten wächst mit dem Abstand zum Verdecker; die Kaskaden über ein Band überblendet), ein Himmelslicht (Himmel,
+  Boden und ein Glühen zur Sonnenseite), Detailtexturen je Material, die mit dem Abstand verblassen, Dreiplanar-Projektion
+  und Normalenkarten der Geländeschichten, ein HDR-Bild mit automatischer Belichtung (Histogramm), energieerhaltendem
+  Bloom und einer 3D-Tabelle für die Farbkorrektur (`Grade` macht sie aus Lift, Gamma, Gain, Kontrast, Sättigung, Wärme).
+  `Quality` sagt je Klasse der GPU, was davon sie sich leistet (High: Verdeckung voll; Medium: halb; Low: keine).
+  Voll, Basis und WebGPU, kein Teil braucht einen Ersatz.
+- **Tests** (`render3dtest --test ao`, `soft`, `cascades`, `bloom`, `grading`, `exposure`, `detail`, `sky`, `look`;
+  `ao.uis`, `look.uis`, `validate_look.uis`), gegen unabhängige Referenzen der CPU: GTAO gegen Strahlen (Mittel der
+  Zellen 0,009 bis 0,018 daneben), der Halbschatten gegen eine Sonnenscheibe aus 256 Strahlen (Breite 0,065 gegen
+  0,069 m und 0,203 gegen 0,206 m), keine Naht zwischen Kaskaden, Bloom erhält die Summe des Lichts (0,4 %), die Tabelle
+  der Identität ändert kein Byte, die Belichtung nähert sich wie die CPU (4 · 10⁻⁷), das Himmelslicht auf 0,25 %. Unter
+  der Validierung 0 Fehler. Die Bruchtests (je eine wesentliche Zeile eines Shaders aus) lassen
+  scheitern: weiche Schatten 10, Kaskaden 4, Bloom 2, Tabelle 10, Belichtung 2, Detail 2, Himmelslicht 2, Verdeckung 24
+  Prüfungen. Auf der RTX 2070 SUPER, dem M2 und unter Linux (WSL, llvmpipe) grün; im Browser (Chrome, alle drei
+  Bündel) das Bild mit allen Teilen gegen Vulkan 1 von 57 600 Pixeln um 1 anders.
+- **Messung** (1920 × 1080, die Teststraße, [RENDER3D.md](RENDER3D.md#game2-welle-2b-das-bild-von-stil-1)): alles mit
+  halber Verdeckung RTX 2,0 ms gegen 0,8 ms ohne, M2 10,3 gegen 2,5 ms (rund 97 Bilder/s); die volle Verdeckung kostet
+  auf dem M2 14,5 ms (RTX 1,3 ms), darum Medium halb. Iris Xe, T500 und HD 610 waren nicht erreichbar: ob die Iris Xe
+  mit `Quality` über 60 Bilder/s bleibt, ist offen.
+- **Browser**: Chrome übersetzte eine Pipeline von `look.wgsl` erst in 10,5 s (das Gelände 17 s), die Galerie stand zwei
+  Minuten; jetzt rund 2 s (die Texturen durch einen Aufruf von `sample_texture` in einer Schleife statt sieben Aufrufe), und der Renderer macht nur die
+  Pipelines, die eine Szene braucht.
+
+**Bilder** für den Nutzer in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2-look\` (1920 × 1080): eine Teststraße
+(drei Häuser mit Fachwerk, zurückgesetzten Fenstern, Läden und Ziegeldächern, ein Säulengang, ein Pflaster aus erfundenen
+Steinen, eine Figur aus Kugeln und Kapseln, eine Laterne, Hügel des Geländes dahinter) am Morgen (`morning_*`) und im
+tiefen Abendlicht (`evening_*`), aus zwei Blickwinkeln (`_0_`, `_1_`), je ohne die neuen Teile (`0_old`), mit jedem allein
+(`1_ao`, `2_soft`, `3_sky`, `4_detail`, `5_hdr`) und mit allen (`6_all`); in `try1` bis `try3` die Stufen davor. Häuser
+und Figur sind Platzhalter; die Modelle im Ziel-Detail kommen aus Welle 2c.
+
+Offen: das Zusammenspiel mit dem Skinning der Welle 2a (die Pipelines von `look.wgsl` nehmen die Vertex-Stufe als
+Parameter: beim Zusammenführen bekommen die gehäuteten Listen ihre Varianten), eine Mip-Kette der Tiefe für die
+Verdeckung (der M2), Messungen auf Iris Xe, T500 und HD 610, Lichter der Laternen im Cluster-Shading (Welle 6), TAA statt
+FXAA (die Drehungen je Pixel der Verdeckung und der Schatten würden sich dann über Bilder mitteln), ferne Schatten,
+Reflexionen.
