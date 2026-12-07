@@ -1365,7 +1365,11 @@ angesehen oder übernommen. Formen ohne sichere Normquelle stehen im Kopfkomment
   Formeln; Ziehen setzt Längen wie in Visio). Verbindungspunkte: 1 und 2 die Enden, dann je Rolle zwei (oben/unten bzw.
   links/rechts). Der Pflichtpunkt (Linienende 42) sitzt an der Rolle, wie in ORM 2/NORMA.
 - **Kopien** mit gleichem NameU (`bp_common.Copy`): die ISO-5807-Formen aus `audit`, `flowchart`, `fault_tree` und `sdl`
-  in `flowchart_misc` und `sdl`.
+  in `flowchart_misc` und `sdl`; in `flowchart_misc` außerdem die Datenfluss-Symbole aus `sw_dfd` und `sw_gane_sarson`
+  (JD42) und Visios gemeinsame Formen der TQM-Schablone (Verzögerung, Rückkopplung, Verbesserung, Zweige, externe
+  Steuerung). Sonst ist jeder NameU eindeutig über alle Schablonen (Visio ersetzte einen gleichnamigen Master in einer
+  Zeichnung): daher „SDL state“, „SDL input“ …, „EXPRESS-G entity“, „JSP iteration“, „ROOM port“,
+  „IDEF0 title block“, „Sort operation“, „Flowchart ellipse“.
 - Vorlagen (`templates/make_notation_templates.py`): `templates/idef0` (VL-24, A4/Letter quer, Startdiagramm A0 im
   Formblatt, Pfeile an den ICOM-Punkten) und `templates/sdl` (VL-25, A4/Letter hoch, Startdiagramm Prozess im Rahmen).
 - Prüfen: `diagramiotest --check --only stencils/notations` (beide Fassungen, fünf Sprachen, Engine, jedes Master auf

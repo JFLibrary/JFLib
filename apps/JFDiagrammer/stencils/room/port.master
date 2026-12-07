@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Port (SH-282, ROOM): ein kleines Quadrat, gefüllt in der Linienfarbe; konjugiert hohl, vervielfacht mit einem
 # zweiten Quadrat dahinter (Schalter); Art (Endport, Relaisport) im Kontextmenü.
-master: Port
+master: ROOM port
 name.de: Port
 name.en: Port
 name.es: Puerto

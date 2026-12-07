@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Kopie von stencils/sdl/input.master (gleicher NameU): Visio: Meldung v. Anwender.
 # Eingang (SH-020, Z.100): der Kasten mit einer V-Kerbe in der rechten Seite (Tiefe User.D, Spitze auf halber Höhe).
-master: Input
+master: SDL input
 name.de: Eingang
 name.en: Input
 name.es: Entrada

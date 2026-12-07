@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Start (SH-020, Z.100): ein Stadion (Halbkreise links und rechts), ohne Text.
-master: Start
+master: SDL start
 name.de: Start
 name.en: Start
 name.es: Inicio
