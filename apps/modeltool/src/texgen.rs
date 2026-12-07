@@ -72,7 +72,8 @@ impl TexSpec {
         TexSpec { kind: String::from(kind), color: None, color2: None, seed: 1, wear: 0.4, tile: [default_tile(kind); 2], relief: 1.0, roughness: None, count: 0 }
     }
 
-    /// a key for caches and file names: every field
+    /// a key for caches and file names: every field (the browser's build writes no maps)
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn key(&self) -> String {
         let c = |o: Option<[f64; 3]>| o.map_or(String::from("-"), |c| alloc::format!("{:016x}{:016x}{:016x}", c[0].to_bits(), c[1].to_bits(), c[2].to_bits()));
         alloc::format!(
@@ -111,6 +112,7 @@ pub fn default_tile(kind: &str) -> f64 {
 pub type TexCache = BTreeMap<String, TexMaps>;
 
 /// the maps of a texture at `size` texels, generated once per run
+#[cfg(not(target_arch = "wasm32"))]
 pub fn maps<'c>(cache: &'c mut TexCache, t: &TexSpec, size: usize) -> &'c TexMaps {
     let key = alloc::format!("{} {}", t.key(), size);
     cache.entry(key).or_insert_with(|| generate(t, size))
