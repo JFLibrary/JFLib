@@ -395,3 +395,90 @@ Stand 2026-12-07, Zweig `claude/g2w2-model` (Basis 02f8188d), noch nicht gemergt
   stehen sie in `.gitattributes` ohne Umwandlung wie die Beispiele. `modeltool --checksum-parts` zeigt, welcher Schritt
   abweicht. Die neuen Gruppen bestehen überall (im Browser-Build `stilprobe` 116 statt 119 Prüfungen: das glTF gibt es
   dort nicht).
+
+## Stilprobe (Stand 07.12.2026)
+
+Zusammengesetzt auf dem Zweig `claude/g2w2` (origin/main b7d746b4 mit den Zweigen der Wellen 2a, 2b und 2c), noch nicht
+gepusht. Die Straßenecke der Welle 2c, gezeichnet so, wie Spiel 2 sie zeigen wird.
+
+**Zeichnen.** `modeltool --stilprobe ORDNER` ([`sample_look.rs`](../apps/modeltool/src/sample_look.rs), [modeltool,
+README](../apps/modeltool/README.md)) baut die eingebaute Szene aus `strassenecke.jfs`, schreibt sie als .glb (Texturen
+1024, die Haut der Figur, ihre Pose als Drehungen der Gelenkknoten) und lädt sie, wie ein Spiel sie laden wird:
+`render3d::gltf::upload` für Meshes, Materialien und Texturen, `upload_skins` für die Figur; je Teil der Figur ein
+posiertes Mesh, das die GPU in jedem Bild häutet, die Gelenke rechnet `lib/anim` aus den Knoten der Datei
+(`Rig::from_skin`, `Skeleton::model`), keine Verformung auf der CPU. Gezeichnet in 1920 × 1080 mit FXAA und allem, was
+`Quality` der GPU gibt (auf der RTX 2070 SUPER `High`): Umgebungsverdeckung voll (3 Ebenen zu 4 Schritten, Radius
+1,2 m, Stärke 1,3), weiche Schatten (16 Abgriffe, Suche 12, Sonnenscheibe 0,02) auf vier Kaskaden zu 2048 über 70 m,
+überblendet, Himmelslicht, HDR mit automatischer Belichtung (Schlüssel 0,30 am Morgen, 0,26 am Abend), Bloom (sechs
+Stufen, 0,12) und eine sanfte Farbkorrektur (Sättigung 1,1, Kontrast 1,1, Wärme 0,06 und 0,12). Fünf Ansichten:
+`markt` (die Ecke vom Markt), `ecke` (die Ecke mit dem Erker von der Straße), `erker` (zum Erker hinauf), `figur` (der
+Mann nah), `auto` (der Wagen am Bordstein); jede am Morgen (Sonne von vorn links, 33° hoch) und im tiefen Abendlicht (aus
+der Gasse, 12°, orange), und jede noch einmal ohne all das als `*_alt.png` (der alte Weg: Sonne mit gleichmäßigem
+Umgebungslicht, der 3 × 3-Filter der Schatten). Licht, Belichtung, Farbkorrektur und Verdeckung lassen sich ohne neuen
+Build probieren (`--sun`, `--key`, `--warmth`, `--sat`, `--contrast`, `--ao`, `--ao-strength`, `--bloom`, eine eigene
+Kamera mit `--eye`, `--target`, `--fov`). Detailtexturen kommen nicht vor: Kein Material der Stilprobe hat welche.
+
+```sh
+python build_rs.py app modeltool
+build/win/modeltool.exe --stilprobe build/stilprobe            # 10 Bilder und ihre 10 alten, rund 70 s
+build/win/modeltool.exe --stilprobe build/stilprobe --bench    # die Zeit der GPU je Bild und Ansicht
+```
+
+**Prüfungen unterwegs** (Exit-Code 3, wenn eine scheitert): die Haut der Datei mit den Gelenken aus `lib/anim` gegen
+modeltools Verformung auf der CPU (Skript, Gewichte, Pose): höchstens 3,6 · 10⁻⁷ m daneben. Die Figur, auf der GPU
+gehäutet, gegen dieselbe Figur, hier in `f64` gehäutet und als feste Meshes gezeichnet (die Normalen wie im Pass von
+render3d über die Kofaktoren), die nahe Ansicht auf jedem der vier Wege von render3d (0: alt; 1: Himmelslicht und weiche
+Schatten; 2: dazu HDR; 3: dazu Verdeckung): 0 bis 2 von 2 073 600 Pixeln um mehr als 8 anders. Posierte Meshes gehen
+also ohne eigene Variante durch die Pipelines von `look.wgsl` (Welle 2b) wie jedes Mesh. Bruchtest: das vierte Gelenk
+der Referenz weg, alle fünf Prüfungen scheitern (0,95 m, 290 000 bis 312 000 Pixel). Nebenbei gefunden: modeltools
+Verformung mischt die gedrehten Normalen, render3d dreht mit den Kofaktoren der gemischten Matrix; an einer Ecke eines
+stark gebeugten Gelenks liegen sie bis 67° auseinander. Die Bilder von `--beauty` schattieren Beugen darum ein wenig
+anders als das Spiel; ein Fehler ist keines von beiden.
+
+**Die Figur** (zwei bekannte Fehler, behoben in `figur_bau.jfs`): Am Hals schaute der Bund des Hemds in Flecken durch die
+Haut (er war rund, der Hals ist breiter als tief: an den Seiten lag der Bund im Hals); jetzt ein Oval, das den Hals frei
+lässt, das Hemd reicht über die Schultern bis an den Bund, der Knopf sitzt auf ihm. Unter dem hochgekrempelten Ärmel war
+Hemd und über ihm Haut zu sehen (eine waagerechte Kiste schnitt den schrägen Unterarm entlang der Flächen des Käfigs);
+jetzt endet der Ärmel am Ring des Käfigs auf halbem Unterarm (die Flächen nach ihrer Lage auf der Achse Ellbogen –
+Handgelenk), der Wulst sitzt auf diesem Ring. Die zweite Prüfsumme von modeltool ist damit
+`modeltool stilprobe checksum=18c526f7e41bf11f results=6527260` (vorher `71bfd63b5228dbd5`), gleich unter Windows und
+Linux (WSL); die erste und die Gruppe `stilprobe` (119 Prüfungen) unverändert und grün.
+
+**Messung** (`--bench`: 240 Bilder nach 60, Morgen, 1920 × 1080, FXAA, zwei Bilder in Arbeit; die Zeit der GPU aus den
+Zeitstempeln, Median, zwei Runden; RTX 2070 SUPER, sonst ruhig (8 % ohne den Lauf), die CPU 25 bis 66 % von anderen
+Sitzungen; Entwicklungs-Build, was die GPU nicht ändert). Die Szene hat 186 792 Dreiecke, davon 55 096 in 33 posierten
+Meshes der Figur.
+
+| Ansicht | alles an (Weg 3) | 95. Perzentil | der alte Weg |
+| --- | ---: | ---: | ---: |
+| `markt` | 3,07 ms | 3,7–3,8 ms | 1,18 ms |
+| `ecke` | 4,3–4,5 ms | 5,1 ms | 1,70 ms |
+| `erker` | 3,4–3,6 ms | 4,1 ms | 1,36 ms |
+| `figur` | 4,6–4,9 ms | 5,4 ms | 1,92 ms |
+| `auto` | 4,2–4,5 ms | 5,0–5,2 ms | 1,65 ms |
+
+Mit allem an also 3,1 bis 4,9 ms je Bild (rund 200 bis 320 Bilder/s, das Ziel über 144 hält), 1,9 bis 2,9 ms mehr als
+der alte Weg; am teuersten sind die nahen Ansichten, in denen Verdeckung und weiche Schatten über viel Fläche laufen.
+Andere GPUs nicht gemessen (die Iris Xe, die T500 und die HD 610 waren schon für 2b nicht erreichbar).
+
+**Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2-stilprobe\`: die zehn Bilder und ihre zehn alten,
+`uebersicht.png` (alle zehn klein), die Figur vor der Korrektur (`figur_morgen_vor_der_korrektur.png`) und Hals und
+Ärmel aus sechs Blickwinkeln vorher und nachher (`figur_hals_aermel_vorher.png`, `_nachher.png`). Die besten fünf:
+`ecke_abend.png`, `auto_abend.png`, `erker_abend.png`, `markt_morgen.png`, `figur_abend.png`.
+
+**Was noch nicht stimmt** (Modelle unverändert gelassen, nur die Szene eingestellt):
+
+- **Die Figur**: das Gesicht bleibt schlicht (unter dem Bart kein Mund zu sehen, flache Wangen, kleine Augen im
+  Schatten des Schirms), die Hand am Schirm wirkt groß mit langen Fingern, der Hals lang, die Schultern schmal; neben den
+  Häusern ist sie das schwächste Modell.
+- **Das Pflaster** wiederholt sich sichtbar: Die Kachel von 1,8 m liegt in `markt` als Raster über der unteren
+  Bildhälfte. Helfen würde eine zweite, große Variation (eine Detailtextur mit Maßstab unter 1 oder Steine, die der
+  Erzeuger über mehrere Kacheln verschieden macht).
+- **Keine Detailtexturen**: Aus der Nähe (`figur`, `auto`) zeigen die Flächen die Kachel in 1024 Texeln, und die
+  gemalten Pinselstriche des Sandsteins lesen sich dort wie Holzmaserung. Detailtexturen für Putz, Stein und Holz
+  müsste der Erzeuger von modeltool erst machen.
+- **Der Rand der Welt**: Hinter dem Pflaster liegt eine einfarbige Platte bis zum Horizont, der Himmel ist eine Farbe;
+  ohne Luftperspektive und Nebel (Welle 6) steht die Kante hart (`markt`, `ecke`).
+- **Die Fenster** sind schwarz (keine Räume dahinter, nur die Sonne spiegelt) und wirken wie Löcher.
+- **Die Verdeckung** sieht man im Schatten (die Gasse am Morgen, unter Konsole und Vorkragungen), in der Sonne kaum: Sie
+  wirkt nur auf Himmels- und Umgebungslicht.
