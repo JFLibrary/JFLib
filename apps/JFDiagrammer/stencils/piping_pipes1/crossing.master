@@ -1,0 +1,167 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Kreuzung (SH-201, ISO 6412-1): waagrechte Leitung durch; ohne Verbindung die senkrechte 3 mm unterbrochen oder
+# mit einem Halbkreis r 2 mm über die waagrechte (Bogen, der ältere Brauch), mit Verbindung beide durch und ein
+# voller Punkt Ø 2,2 mm.  Visio: Kreuzungen (ohne Verbindung), Verbindung… (Kreuzung mit Verbindungspunkt).
+master: Pipe crossing
+name.de: Kreuzung
+name.en: Pipe crossing
+name.es: Cruce
+name.it: Incrocio
+name.fr: Croisement
+prompt.de: Kreuzung zweier Leitungen nach ISO 6412-1: ohne Verbindung die hintere Leitung unterbrochen (oder mit Bogen), mit Verbindung ein Punkt; vier Enden für die Leitungen. Varianten im Kontextmenü.
+prompt.en: Two pipes crossing to ISO 6412-1: without connection the pipe behind is broken (or hops over), connected with a dot; four ends for the pipes. Variants in the context menu.
+prompt.es: Cruce de dos tuberías según ISO 6412-1: sin conexión la de atrás se interrumpe (o salta), con conexión un punto; cuatro extremos. Variantes en el menú contextual.
+prompt.it: Incrocio di due tubazioni secondo ISO 6412-1: senza collegamento il tubo dietro è interrotto (o fa un ponte), collegate con un punto; quattro estremità. Varianti nel menu contestuale.
+prompt.fr: Croisement de deux tuyauteries selon l'ISO 6412-1 : sans raccordement la conduite arrière est interrompue (ou saute), raccordées par un point ; quatre extrémités. Variantes dans le menu contextuel.
+keywords.de: Kreuzung, Leitungskreuzung, ohne Verbindung, mit Verbindung, Verbindungspunkt, ISO 6412
+keywords.en: crossing, pipe crossing, no connection, connected, ISO 6412
+keywords.es: cruce, sin conexión, con conexión
+keywords.it: incrocio, senza collegamento, collegato
+keywords.fr: croisement, sans raccordement, raccordé
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Ohne Verbindung (unterbrochen oder mit Bogen) oder mit Verbindung (Punkt)"
+        Prompt.en = "Without connection (broken or with a hop) or connected (dot)"
+        Prompt.es = "Sin conexión (interrumpida o con salto) o con conexión (punto)"
+        Prompt.it = "Senza collegamento (interrotta o con ponte) o collegata (punto)"
+        Prompt.fr = "Sans raccordement (interrompu ou avec saut) ou raccordé (point)"
+        Format.de = "Ohne Verbindung;Ohne Verbindung, Bogen;Mit Verbindung"
+        Format.en = "Not connected;Not connected, hop;Connected"
+        Format.es = "Sin conexión;Sin conexión, salto;Con conexión"
+        Format.it = "Senza collegamento;Senza collegamento, ponte;Collegata"
+        Format.fr = "Sans raccordement;Sans raccordement, saut;Raccordé"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Verbindung"
+        Menu.en = "Not connected"
+        Menu.es = "Sin conexión"
+        Menu.it = "Senza collegamento"
+        Menu.fr = "Sans raccordement"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Ohne Verbindung, Bogen"
+        Menu.en = "Not connected, hop"
+        Menu.es = "Sin conexión, salto"
+        Menu.it = "Senza collegamento, ponte"
+        Menu.fr = "Sans raccordement, saut"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Mit Verbindung"
+        Menu.en = "Connected"
+        Menu.es = "Con conexión"
+        Menu.it = "Collegata"
+        Menu.fr = "Raccordé"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.35
+MoveTo  X = Width*0.5; Y = Height*0.65
+LineTo  X = Width*0.5; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+EllipticalArcTo  X = Width*0.5; Y = Height*0.7; A = Width*0.7; B = Height*0.5; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.61; B = Height*0.5; C = Width*0.5; D = Height*0.61

@@ -2,6 +2,7 @@
 # Leitung (SH-E03): 1D-Linie in Papiermaß; Prop.Concealed: Unterputz gestrichelt (LinePattern 2), sonst
 # durchgezogen; Prop.Conductors (0 bis 5): schräge Striche in der Mitte (gefüllte schmale Balken, damit
 # eine gestrichelte Leitung sie ganz zeigt).
+# Visio (SH-175, Elektrik und Telekommunikation): Kabelverbindung.
 master: Wiring
 name.de: Leitung
 name.en: Wiring
@@ -13,8 +14,8 @@ prompt.en: Electrical wiring between the symbols; concealed (dashed) and the num
 prompt.es: Línea eléctrica entre los símbolos; empotrada (discontinua) y el número de conductores en los datos de la forma.
 prompt.it: Linea elettrica tra i simboli; sotto traccia (tratteggiata) e il numero di conduttori nei dati della forma.
 prompt.fr: Ligne électrique entre les symboles ; encastrée (en tirets) et le nombre de conducteurs dans les données de la forme.
-keywords.de: Leitung, Kabel, Aufputz, Unterputz, Adern, Installationsleitung, Elektro, Installation, DIN EN 60617-11
-keywords.en: wiring, cable, line, concealed, surface, conductors, electrical, installation
+keywords.de: Leitung, Kabel, Aufputz, Unterputz, Adern, Installationsleitung, Elektro, Installation, DIN EN 60617-11, Kabelverbindung
+keywords.en: wiring, cable, line, concealed, surface, conductors, electrical, installation, cable connection
 keywords.es: línea, cable, empotrada, conductores, eléctrico, instalación
 keywords.it: linea, cavo, sotto traccia, conduttori, elettrico, impianto
 keywords.fr: ligne, câble, encastrée, conducteurs, électrique, installation

@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Revisionsöffnung (SH-201, Visio: Zugriffspunkt; Deutung): Stutzen 2 mm nach oben mit Flanschstrich und Deckel als
+# voller Blindflansch 3,5 x 1 mm (wie JD38s Rohrverschluss).
+master: Building access point
+name.de: Revisionsöffnung
+name.en: Access point
+name.es: Registro
+name.it: Ispezione
+name.fr: Regard
+prompt.de: Revisions- oder Reinigungsöffnung der Leitung: ein Stutzen mit Deckel (Blindflansch). Setzt sich in die Leitung, auf die es fällt.
+prompt.en: Access or cleaning opening of the pipe: a branch with a cover (blind flange). Sits in the pipe it is dropped on.
+prompt.es: Registro o abertura de limpieza: una tubuladura con tapa (brida ciega). Se inserta en la tubería sobre la que cae.
+prompt.it: Apertura di ispezione o pulizia: un tronchetto con coperchio (flangia cieca). Si inserisce nella tubazione su cui cade.
+prompt.fr: Regard ou ouverture de nettoyage : une tubulure avec couvercle (bride pleine). S'insère dans la tuyauterie sur laquelle il tombe.
+keywords.de: Revisionsöffnung, Reinigungsöffnung, Zugriffspunkt, Putzöffnung, Inspektion
+keywords.en: access point, cleanout, inspection opening
+keywords.es: registro, limpieza, inspección
+keywords.it: ispezione, pulizia
+keywords.fr: regard, trappe de visite, nettoyage
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.7
+MoveTo  X = Width*0.325; Y = Height*0.7
+LineTo  X = Width*0.675; Y = Height*0.7
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.325; Y = Height*0.8
+LineTo  X = Width*0.675; Y = Height*0.8
+LineTo  X = Width*0.675; Y = Height*0.9
+LineTo  X = Width*0.325; Y = Height*0.9
+LineTo  X = Width*0.325; Y = Height*0.8

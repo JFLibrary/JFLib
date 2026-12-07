@@ -1,0 +1,217 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Hosenstück (SH-185, Visio: Y-Verbindung; DIN EN 1505 Hosenstück): Stutzen Prop.Length x Prop.Width, zwei gerade
+# Hosenbeine Prop.BranchWidth breit unter ±Prop.Angle zur Achse, Prop.BranchLength vom Stutzenende bis zur Mitte des
+# Austritts; die Außenkanten vom Stutzen zum Austritt, die Innenkanten treffen sich im Zwickel auf der Achse.
+# Punkte: Eintritt, Austritt oben, Austritt unten.
+master: Duct wye
+name.de: Hosenstück
+name.en: Wye
+name.es: Pantalón
+name.it: Braghe
+name.fr: Culotte
+prompt.de: Hosenstück (Y-Stück) in echter Größe: der Eintritt teilt sich in zwei Hosenbeine; Breiten, Längen und Winkel in den Shape-Daten.
+prompt.en: Wye (trouser piece) in real size: the inlet divides into two legs; widths, lengths and angle in the shape data.
+prompt.es: Pantalón (pieza en Y) a tamaño real: la entrada se divide en dos ramas; anchos, longitudes y ángulo en los datos de forma.
+prompt.it: Braghe (raccordo a Y) in grandezza reale: l'ingresso si divide in due gambe; larghezze, lunghezze e angolo nei dati della forma.
+prompt.fr: Culotte (pièce en Y) en taille réelle : l'entrée se divise en deux jambes ; largeurs, longueurs et angle dans les données de forme.
+keywords.de: Hosenstück, Hosenrohr, Y-Stück, Y-Verbindung, Gabelstück, Verteiler, Formstück, Luftkanal, Lüftung, HLK
+keywords.en: wye, Y-branch, trouser piece, Y connection, breeches, fitting, duct, ventilation, HVAC
+keywords.es: pantalón, pieza en Y, bifurcación, accesorio, conducto, climatización
+keywords.it: braghe, raccordo a Y, biforcazione, raccordo, canale, ventilazione
+keywords.fr: culotte, pièce en Y, bifurcation, raccord, gaine, ventilation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = GUARD(User.Xi)
+Height = GUARD(2*User.Hh)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(IF(User.Air=1,RGB(214,236,206),IF(User.Air=2,RGB(207,225,246),IF(User.Air=3,RGB(250,237,178),IF(User.Air=4,RGB(228,212,195),IF(User.Air=5,RGB(252,221,190),MSOTINT(THEMEVAL(QuickStyleFillColor),85)))))))
+FillBkgnd = FillForegnd
+
+[User]
+W: Value = Prop.Width
+B: Value = Prop.BranchWidth
+C: Value = Prop.Length
+Lb: Value = Prop.BranchLength
+a: Value = MIN(75 deg,MAX(10 deg,Prop.Angle))
+# Mitte des oberen Austritts gegen den Eintritt; Ecken, Zwickel, halbe Höhe des Kastens
+Ox: Value = User.C+User.Lb*COS(User.a)
+Oy: Value = User.Lb*SIN(User.a)
+Yo: Value = User.Oy+User.B*0.5*COS(User.a)
+Iy: Value = MAX(User.Oy-User.B*0.5*COS(User.a),0 mm)
+Xo: Value = User.Ox-User.B*0.5*SIN(User.a)
+Xi: Value = User.Ox+User.B*0.5*SIN(User.a)
+Xc: Value = User.Xi-User.Iy/TAN(User.a)
+Hh: Value = MAX(User.W*0.5,User.Yo)
+Air: Value = MAX(0,LOOKUP(Prop.Air,Prop.Air.Format))
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Ancho"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Kanals (beim runden Kanal der Durchmesser)"
+       Prompt.en = "Width of the duct (the diameter of a round duct)"
+       Prompt.es = "Ancho del conducto (el diámetro de un conducto circular)"
+       Prompt.it = "Larghezza del canale (il diametro di un canale circolare)"
+       Prompt.fr = "Largeur de la gaine (le diamètre d'une gaine circulaire)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 400 mm
+       Value.us = 16 in
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge des Stutzens vor der Teilung"
+        Prompt.en = "Length of the collar before the split"
+        Prompt.es = "Longitud del cuello antes de la división"
+        Prompt.it = "Lunghezza del collare prima della divisione"
+        Prompt.fr = "Longueur du manchon avant la séparation"
+        Format = "0 u"
+        Format.us = "0.## u"
+        Value = 200 mm
+        Value.us = 8 in
+BranchWidth: Type = 2
+             Label.de = "Breite Abzweig"
+             Label.en = "Branch width"
+             Label.es = "Ancho de la derivación"
+             Label.it = "Larghezza derivazione"
+             Label.fr = "Largeur de la dérivation"
+             Prompt.de = "Breite des Abzweigs"
+             Prompt.en = "Width of the branch"
+             Prompt.es = "Ancho de la derivación"
+             Prompt.it = "Larghezza della derivazione"
+             Prompt.fr = "Largeur de la dérivation"
+             Format = "0 u"
+             Format.us = "0.## u"
+             Value = 250 mm
+             Value.us = 10 in
+BranchLength: Type = 2
+              Label.de = "Länge Abzweig"
+              Label.en = "Branch length"
+              Label.es = "Longitud de la derivación"
+              Label.it = "Lunghezza derivazione"
+              Label.fr = "Longueur de la dérivation"
+              Prompt.de = "Länge des Abzweigs ab dem Durchgang"
+              Prompt.en = "Length of the branch from the straight run"
+              Prompt.es = "Longitud de la derivación desde el paso"
+              Prompt.it = "Lunghezza della derivazione dal passaggio"
+              Prompt.fr = "Longueur de la dérivation depuis le passage"
+              Format = "0 u"
+              Format.us = "0.## u"
+              Value = 600 mm
+              Value.us = 24 in
+Angle: Type = 2
+       Label.de = "Winkel"
+       Label.en = "Angle"
+       Label.es = "Ángulo"
+       Label.it = "Angolo"
+       Label.fr = "Angle"
+       Prompt.de = "Winkel jedes Hosenbeins zur Achse (10° bis 75°)"
+       Prompt.en = "Angle of each leg to the axis (10° to 75°)"
+       Prompt.es = "Ángulo de cada rama con el eje (10° a 75°)"
+       Prompt.it = "Angolo di ogni gamba rispetto all'asse (da 10° a 75°)"
+       Prompt.fr = "Angle de chaque jambe par rapport à l'axe (10° à 75°)"
+       Format = "0°"
+       Value = 30 deg
+Air: Type = 1
+     Label.de = "Luftart"
+     Label.en = "Kind of air"
+     Label.es = "Tipo de aire"
+     Label.it = "Tipo di aria"
+     Label.fr = "Type d'air"
+     Prompt.de = "Luftart nach DIN EN 16798-3: färbt das Shape (Außenluft grün, Zuluft blau, Abluft gelb, Fortluft braun, Umluft orange) und stellt das Kürzel vor die Größe"
+     Prompt.en = "Kind of air to EN 16798-3: tints the shape (outdoor air green, supply blue, extract yellow, exhaust brown, recirculation orange) and puts its code before the size"
+     Prompt.es = "Tipo de aire según EN 16798-3: colorea la forma (exterior verde, impulsión azul, extracción amarillo, expulsión marrón, recirculado naranja) y antepone su código al tamaño"
+     Prompt.it = "Tipo di aria secondo EN 16798-3: colora la forma (esterna verde, mandata blu, ripresa giallo, espulsa marrone, ricircolo arancione) e premette il codice alla dimensione"
+     Prompt.fr = "Type d'air selon l'EN 16798-3 : colore la forme (air neuf vert, soufflé bleu, repris jaune, rejeté brun, recyclé orange) et place son code devant la taille"
+     Format.de = "Keine;Außenluft;Zuluft;Abluft;Fortluft;Umluft"
+     Format.en = "None;Outdoor air;Supply air;Extract air;Exhaust air;Recirculation air"
+     Format.es = "Ninguno;Aire exterior;Aire de impulsión;Aire de extracción;Aire de expulsión;Aire recirculado"
+     Format.it = "Nessuno;Aria esterna;Aria di mandata;Aria di ripresa;Aria espulsa;Aria di ricircolo"
+     Format.fr = "Aucun;Air neuf;Air soufflé;Air repris;Air rejeté;Air recyclé"
+     Value = INDEX(0,Prop.Air.Format)
+
+[Actions]
+Air: Action = 0
+     Menu.de = "Luftart"
+     Menu.en = "Kind of air"
+     Menu.es = "Tipo de aire"
+     Menu.it = "Tipo di aria"
+     Menu.fr = "Type d'air"
+Air0: Action = SETF(GETREF(Prop.Air),"INDEX(0,Prop.Air.Format)")
+      Checked = User.Air=0; FlyoutChild = TRUE
+      Menu.de = "Keine"
+      Menu.en = "None"
+      Menu.es = "Ninguno"
+      Menu.it = "Nessuno"
+      Menu.fr = "Aucun"
+Air1: Action = SETF(GETREF(Prop.Air),"INDEX(1,Prop.Air.Format)")
+      Checked = User.Air=1; FlyoutChild = TRUE
+      Menu.de = "Außenluft"
+      Menu.en = "Outdoor air"
+      Menu.es = "Aire exterior"
+      Menu.it = "Aria esterna"
+      Menu.fr = "Air neuf"
+Air2: Action = SETF(GETREF(Prop.Air),"INDEX(2,Prop.Air.Format)")
+      Checked = User.Air=2; FlyoutChild = TRUE
+      Menu.de = "Zuluft"
+      Menu.en = "Supply air"
+      Menu.es = "Aire de impulsión"
+      Menu.it = "Aria di mandata"
+      Menu.fr = "Air soufflé"
+Air3: Action = SETF(GETREF(Prop.Air),"INDEX(3,Prop.Air.Format)")
+      Checked = User.Air=3; FlyoutChild = TRUE
+      Menu.de = "Abluft"
+      Menu.en = "Extract air"
+      Menu.es = "Aire de extracción"
+      Menu.it = "Aria di ripresa"
+      Menu.fr = "Air repris"
+Air4: Action = SETF(GETREF(Prop.Air),"INDEX(4,Prop.Air.Format)")
+      Checked = User.Air=4; FlyoutChild = TRUE
+      Menu.de = "Fortluft"
+      Menu.en = "Exhaust air"
+      Menu.es = "Aire de expulsión"
+      Menu.it = "Aria espulsa"
+      Menu.fr = "Air rejeté"
+Air5: Action = SETF(GETREF(Prop.Air),"INDEX(5,Prop.Air.Format)")
+      Checked = User.Air=5; FlyoutChild = TRUE
+      Menu.de = "Umluft"
+      Menu.en = "Recirculation air"
+      Menu.es = "Aire recirculado"
+      Menu.it = "Aria di ricircolo"
+      Menu.fr = "Air recyclé"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = User.Ox; Y = User.Hh+User.Oy; DirX = -COS(User.a); DirY = -SIN(User.a)
+Row  X = User.Ox; Y = User.Hh-User.Oy; DirX = -COS(User.a); DirY = SIN(User.a)
+
+[Geometry]
+MoveTo  X = 0; Y = User.Hh-User.W*0.5
+LineTo  X = User.C; Y = User.Hh-User.W*0.5
+LineTo  X = User.Xo; Y = User.Hh-User.Yo
+LineTo  X = User.Xi; Y = User.Hh-User.Iy
+LineTo  X = User.Xc; Y = User.Hh
+LineTo  X = User.Xi; Y = User.Hh+User.Iy
+LineTo  X = User.Xo; Y = User.Hh+User.Yo
+LineTo  X = User.C; Y = User.Hh+User.W*0.5
+LineTo  X = 0; Y = User.Hh+User.W*0.5
+LineTo  X = 0; Y = User.Hh-User.W*0.5

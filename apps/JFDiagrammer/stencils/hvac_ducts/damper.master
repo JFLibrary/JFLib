@@ -1,0 +1,131 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Klappe (SH-185, Visio: Klappe): 1D längs im Kanal (Deutung nach DIN EN 12792): Flanschstriche an beiden
+# Enden, das Klappenblatt schräg mit dem Drehpunkt; Brandschutzklappe mit vollem Blatt.
+master: Damper
+name.de: Klappe
+name.en: Damper
+name.es: Compuerta
+name.it: Serranda
+name.fr: Registre
+prompt.de: Klappe im Luftkanal: auf einen Kanal gezogen dockt sie hinein und nimmt seine Breite an. Regel-, Absperr- oder Brandschutzklappe im Kontextmenü.
+prompt.en: Damper in a duct: dragged onto a duct it docks into it and takes its width. Control, shut-off or fire damper in the context menu.
+prompt.es: Compuerta en el conducto: arrastrada sobre un conducto se acopla y toma su ancho. Regulación, cierre o cortafuegos en el menú contextual.
+prompt.it: Serranda nel canale: trascinata su un canale vi si aggancia e ne prende la larghezza. Regolazione, chiusura o tagliafuoco nel menu contestuale.
+prompt.fr: Registre dans la gaine : glissé sur une gaine, il s'y insère et prend sa largeur. Réglage, arrêt ou coupe-feu dans le menu contextuel.
+keywords.de: Klappe, Regelklappe, Jalousieklappe, Absperrklappe, Brandschutzklappe, BSK, Luftkanal, HLK
+keywords.en: damper, control damper, shut-off damper, fire damper, duct, HVAC
+keywords.es: compuerta, regulación, cortafuegos, conducto
+keywords.it: serranda, regolazione, tagliafuoco, canale
+keywords.fr: registre, clapet, coupe-feu, gaine
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 300 mm
+BeginY.us = 12 in
+EndX = 250 mm
+EndX.us = 10 in
+EndY = 300 mm
+EndY.us = 12 in
+Height = 400 mm
+Height.us = 16 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Regelklappe, Absperrklappe oder Brandschutzklappe"
+      Prompt.en = "Control damper, shut-off damper or fire damper"
+      Prompt.es = "Compuerta de regulación, de cierre o cortafuegos"
+      Prompt.it = "Serranda di regolazione, di chiusura o tagliafuoco"
+      Prompt.fr = "Registre de réglage, d'arrêt ou coupe-feu"
+      Format.de = "Regelklappe;Absperrklappe;Brandschutzklappe"
+      Format.en = "Control damper;Shut-off damper;Fire damper"
+      Format.es = "Compuerta de regulación;Compuerta de cierre;Compuerta cortafuegos"
+      Format.it = "Serranda di regolazione;Serranda di chiusura;Serranda tagliafuoco"
+      Format.fr = "Registre de réglage;Registre d'arrêt;Clapet coupe-feu"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Art"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "Regelklappe"
+       Menu.en = "Control damper"
+       Menu.es = "Compuerta de regulación"
+       Menu.it = "Serranda di regolazione"
+       Menu.fr = "Registre de réglage"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "Absperrklappe"
+       Menu.en = "Shut-off damper"
+       Menu.es = "Compuerta de cierre"
+       Menu.it = "Serranda di chiusura"
+       Menu.fr = "Registre d'arrêt"
+Kind2: Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+       Checked = User.Kind=2; FlyoutChild = TRUE
+       Menu.de = "Brandschutzklappe"
+       Menu.en = "Fire damper"
+       Menu.es = "Compuerta cortafuegos"
+       Menu.it = "Serranda tagliafuoco"
+       Menu.fr = "Clapet coupe-feu"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind=2
+MoveTo  X = Width*0.2; Y = Height*0.12
+LineTo  X = Width*0.8; Y = Height*0.88
+
+# Brandschutzklappe: volles Blatt
+[Geometry]
+NoShow = User.Kind<>2
+MoveTo  X = Width*0.2; Y = Height*0.12
+LineTo  X = Width*0.27; Y = Height*0.08
+LineTo  X = Width*0.8; Y = Height*0.88
+LineTo  X = Width*0.73; Y = Height*0.92
+LineTo  X = Width*0.2; Y = Height*0.12
+
+# Drehpunkt (Regelklappe)
+[Geometry]
+NoShow = User.Kind=1
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+MIN(Width,Height)*0.08; B = Height*0.5; C = Width*0.5; D = Height*0.5+MIN(Width,Height)*0.08

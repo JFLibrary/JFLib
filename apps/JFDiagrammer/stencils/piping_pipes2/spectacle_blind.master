@@ -1,0 +1,175 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-202, Visio: Flüss.-Dicht. offen / geschl. (Stellung im Kontextmenü).
+# Brillensteckscheibe (ISO 10628-2): zwischen zwei Flanschstrichen 5 mm (Abstand 3,5 mm) die Scheibe Ø 2,4 mm
+# in der Leitung, darüber am Steg der Ring Ø 2,2 mm; geschlossen die Scheibe voll (Teil Ink) und der Ring
+# getönt oben, offen umgekehrt.  Visio: Flüss.-Dicht. offen / geschl. (Steckscheibe offen / geschlossen).
+# Zeichnung geteilt mit JD38 (sym_valves3: Spectacle blind).
+master: Building spectacle blind
+name.de: Brillensteckscheibe
+name.en: Spectacle blind
+name.es: Brida en ocho
+name.it: Disco a occhiale
+name.fr: Obturateur à lunette
+prompt.de: Brillensteckscheibe nach ISO 10628 zwischen zwei Flanschen: geschlossen die volle Scheibe in der Leitung, offen der Ring; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Spectacle blind to ISO 10628 between two flanges: closed with the solid disc in the line, open with the ring; sits in the pipe. Variants in the context menu.
+prompt.es: Brida en ocho según ISO 10628 entre dos bridas: cerrada con el disco lleno en la línea, abierta con el anillo; se inserta en la tubería. Variantes en el menú contextual.
+prompt.it: Disco a occhiale secondo ISO 10628 tra due flange: chiuso con il disco pieno nella linea, aperto con l'anello; si inserisce nella tubazione. Varianti nel menu contestuale.
+prompt.fr: Obturateur à lunette selon l'ISO 10628 entre deux brides : fermé avec le disque plein dans la ligne, ouvert avec l'anneau ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
+keywords.de: Brillensteckscheibe, Steckscheibe, Brille, Blindscheibe, Flüssigkeitsdichtung, Absperrung, ISO 10628, Flüss.-Dicht. offen, Flüss.-Dicht. geschl.
+keywords.en: spectacle blind, figure-8 blind, blind, line blind, paddle blind, liquid seal, ISO 10628
+keywords.es: brida en ocho, junta ciega, disco ciego, figura 8, ISO 10628
+keywords.it: disco a occhiale, disco cieco, otturatore, chiusura a 8, ISO 10628
+keywords.fr: obturateur à lunette, lunette, joint plein, disque plein, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+JFD_InLine:  Value = TRUE
+State:  Value = MAX(0,LOOKUP(Prop.State,Prop.State.Format))
+
+[Property]
+State:  Type = 1
+        Label.de = "Stellung"
+        Label.en = "Position"
+        Label.es = "Posición"
+        Label.it = "Posizione"
+        Label.fr = "Position"
+        Prompt.de = "Die volle Scheibe in der Leitung (geschlossen) oder der Ring (offen)"
+        Prompt.en = "The solid disc in the line (closed) or the ring (open)"
+        Prompt.es = "El disco lleno en la línea (cerrado) o el anillo (abierto)"
+        Prompt.it = "Il disco pieno nella linea (chiuso) o l'anello (aperto)"
+        Prompt.fr = "Le disque plein dans la ligne (fermé) ou l'anneau (ouvert)"
+        Format.de = "Geschlossen;Offen"
+        Format.en = "Closed;Open"
+        Format.es = "Cerrado;Abierto"
+        Format.it = "Chiuso;Aperto"
+        Format.fr = "Fermé;Ouvert"
+        Value = INDEX(0,Prop.State.Format)
+
+[Actions]
+State:  Action = 0
+        Menu.de = "Stellung"
+        Menu.en = "Position"
+        Menu.es = "Posición"
+        Menu.it = "Posizione"
+        Menu.fr = "Position"
+State0:  Action = SETF(GETREF(Prop.State),"INDEX(0,Prop.State.Format)")
+        Checked = User.State=0; FlyoutChild = TRUE
+        Menu.de = "Geschlossen"
+        Menu.en = "Closed"
+        Menu.es = "Cerrado"
+        Menu.it = "Chiuso"
+        Menu.fr = "Fermé"
+State1:  Action = SETF(GETREF(Prop.State),"INDEX(1,Prop.State.Format)")
+        Checked = User.State=1; FlyoutChild = TRUE
+        Menu.de = "Offen"
+        Menu.en = "Open"
+        Menu.es = "Abierto"
+        Menu.it = "Aperto"
+        Menu.fr = "Ouvert"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.325; Y = Height*0.5
+MoveTo  X = Width*0.325; Y = Height*0.25
+LineTo  X = Width*0.325; Y = Height*0.75
+MoveTo  X = Width*0.675; Y = Height*0.25
+LineTo  X = Width*0.675; Y = Height*0.75
+MoveTo  X = Width*0.675; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Part Cover]
+
+[Shape]
+# getönt und umrandet wie das Symbol, über dessen eigener Geometrie (Flächen, die andere überdecken)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = Sheet.1!LinePattern
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = Sheet.1!FillPattern
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.State=0)
+Ellipse  X = Width*0.5; Y = Height*0.86; A = Width*0.61; B = Height*0.86; C = Width*0.5; D = Height*0.97
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.State=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.62; B = Height*0.5; C = Width*0.5; D = Height*0.62
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.State=0)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.62; B = Height*0.5; C = Width*0.5; D = Height*0.62
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.State=1)
+Ellipse  X = Width*0.5; Y = Height*0.86; A = Width*0.61; B = Height*0.86; C = Width*0.5; D = Height*0.97

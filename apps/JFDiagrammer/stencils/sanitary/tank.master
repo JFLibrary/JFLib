@@ -1,0 +1,119 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Behälter (SH-205, Visio: Tank offen, Tank geschlossen): Ansicht 1000 x 1200 mm, die Wand 1,5 mm auf dem Papier;
+# offen ohne Deckel (U-Form), geschlossen als Rahmen; darin mit Fuge das Wasser bis 70 % der Höhe.  Anschlüsse:
+# 1 Zulauf links, 2 Ablauf unten, 3 Überlauf rechts.
+master: Plumbing tank
+name.de: Behälter
+name.en: Tank
+name.es: Depósito
+name.it: Serbatoio
+name.fr: Réservoir
+prompt.de: Behälter (Speicher, Ausdehnungsgefäß) in echter Größe als Ansicht, offen oder geschlossen, mit dem Wasser; Zulauf links, Ablauf unten, Überlauf rechts.
+prompt.en: Tank (storage tank, expansion vessel) in real size as an elevation, open or closed, with its water; inlet left, outlet below, overflow right.
+prompt.es: Depósito (acumulador, vaso de expansión) a tamaño real en alzado, abierto o cerrado, con el agua; entrada a la izquierda, salida abajo.
+prompt.it: Serbatoio (accumulo, vaso di espansione) in grandezza reale in prospetto, aperto o chiuso, con l'acqua; ingresso a sinistra, uscita in basso.
+prompt.fr: Réservoir (stockage, vase d'expansion) en taille réelle en élévation, ouvert ou fermé, avec l'eau ; arrivée à gauche, sortie en bas.
+keywords.de: Behälter, Tank, Tank offen, Tank geschlossen, Ausdehnungsgefäß, Wasserbehälter, Heizung, Haustechnik, Grundriss
+keywords.en: tank, open tank, closed tank, expansion vessel, water tank, heating, building services, floor plan
+keywords.es: depósito, tanque, vaso de expansión, calefacción, instalaciones, plano
+keywords.it: serbatoio, vasca, vaso di espansione, riscaldamento, impianti, pianta
+keywords.fr: réservoir, cuve, vase d'expansion, chauffage, CVC, plan
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 40 in
+Height = 1200 mm
+Height.us = 48 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Heating"
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Bauart"
+      Label.en = "Type"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Offen (ohne Deckel) oder geschlossen"
+      Prompt.en = "Open (no lid) or closed"
+      Prompt.es = "Abierto (sin tapa) o cerrado"
+      Prompt.it = "Aperto (senza coperchio) o chiuso"
+      Prompt.fr = "Ouvert (sans couvercle) ou fermé"
+      Format.de = "Offen;Geschlossen"
+      Format.en = "Open;Closed"
+      Format.es = "Abierto;Cerrado"
+      Format.it = "Aperto;Chiuso"
+      Format.fr = "Ouvert;Fermé"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Bauart"
+      Menu.en = "Type"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "Offen"
+       Menu.en = "Open"
+       Menu.es = "Abierto"
+       Menu.it = "Aperto"
+       Menu.fr = "Ouvert"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "Geschlossen"
+       Menu.en = "Closed"
+       Menu.es = "Cerrado"
+       Menu.it = "Chiuso"
+       Menu.fr = "Fermé"
+
+[Connection]
+Row  X = 0; Y = Height*0.85; DirX = 1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.8; DirX = -1; DirY = 0
+
+# offen: Wand und Boden (U-Form)
+[Geometry]
+NoShow = NOT(User.Kind=0)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width-User.J*1.5; Y = Height
+LineTo  X = Width-User.J*1.5; Y = User.J*1.5
+LineTo  X = User.J*1.5; Y = User.J*1.5
+LineTo  X = User.J*1.5; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# geschlossen: Außenkante
+[Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Innenraum (Loch)
+[Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = User.J*1.5; Y = User.J*1.5
+LineTo  X = Width-User.J*1.5; Y = User.J*1.5
+LineTo  X = Width-User.J*1.5; Y = Height-User.J*1.5
+LineTo  X = User.J*1.5; Y = Height-User.J*1.5
+LineTo  X = User.J*1.5; Y = User.J*1.5
+
+# Wasser (mit Fuge zur Wand)
+[Geometry]
+MoveTo  X = User.J*1.5+User.J; Y = User.J*1.5+User.J
+LineTo  X = Width-User.J*1.5-User.J; Y = User.J*1.5+User.J
+LineTo  X = Width-User.J*1.5-User.J; Y = Height*0.7
+LineTo  X = User.J*1.5+User.J; Y = Height*0.7
+LineTo  X = User.J*1.5+User.J; Y = User.J*1.5+User.J

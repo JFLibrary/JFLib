@@ -1,0 +1,234 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# WC (SH-205, Visio: Toilette 1, Toilette 2, Toilette (seitl.)): Bauart Stand-WC mit aufgesetztem Spülkasten
+# (Draufsicht 400 x 700 mm: Spülkasten, Becken mit Fuge, Öffnung als Loch; Seitenansicht 700 x 780 mm) oder
+# Wand-WC mit Unterputzspülkasten (Draufsicht 360 x 540 mm, Becken mit gerader Rückseite; Seitenansicht
+# 540 x 400 mm).  Anschlüsse: 1 Kaltwasser, 2 Abwasser.
+master: Toilet
+name.de: WC
+name.en: Toilet
+name.es: Inodoro
+name.it: WC
+name.fr: WC
+prompt.de: WC in echter Größe: Stand-WC mit Spülkasten oder Wand-WC, Draufsicht oder Seitenansicht; an der Wand Kaltwasser und Abwasser.
+prompt.en: Toilet in real size: floor-standing with cistern or wall-hung, plan or side view; cold water and waste at the wall.
+prompt.es: Inodoro a tamaño real: de pie con cisterna o suspendido, en planta o de lado; agua fría y desagüe en la pared.
+prompt.it: WC in grandezza reale: a pavimento con cassetta o sospeso, in pianta o di lato; acqua fredda e scarico alla parete.
+prompt.fr: WC en taille réelle : posé avec réservoir ou suspendu, en plan ou de côté ; eau froide et évacuation au mur.
+keywords.de: WC, Toilette, Klosett, Spülkasten, Wand-WC, Stand-WC, Sanitär, Bad, Grundriss, DIN 1356
+keywords.en: toilet, WC, water closet, cistern, wall-hung, plumbing, bathroom, floor plan
+keywords.es: inodoro, WC, váter, sanitario, baño, plano
+keywords.it: WC, vaso, gabinetto, sanitari, bagno, pianta
+keywords.fr: WC, toilettes, cuvette, sanitaire, salle de bain, plan
+scale: 1:50
+
+[Shape]
+Width = 400 mm
+Width.us = 16 in
+Height = 700 mm
+Height.us = 28 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Sanitary"
+Form: Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+View: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Breite und Höhe jeder Ansicht (echte Maße, Konstanten: beim Ablegen außerhalb des Achterbereichs
+# mit dem Shape umgerechnet); BW und BH die der aktuellen, die das Kontextmenü einsetzt
+W0: Value = 400 mm
+    Value.us = 16 in
+H0: Value = 700 mm
+    Value.us = 28 in
+W1: Value = 360 mm
+    Value.us = 14 in
+H1: Value = 540 mm
+    Value.us = 21 in
+W2: Value = 700 mm
+    Value.us = 28 in
+H2: Value = 780 mm
+    Value.us = 31 in
+W3: Value = 540 mm
+    Value.us = 21 in
+H3: Value = 400 mm
+    Value.us = 16 in
+BW: Value = IF(User.View*2+User.Form=0,User.W0,IF(User.View*2+User.Form=1,User.W1,IF(User.View*2+User.Form=2,User.W2,User.W3)))
+BH: Value = IF(User.View*2+User.Form=0,User.H0,IF(User.View*2+User.Form=1,User.H1,IF(User.View*2+User.Form=2,User.H2,User.H3)))
+
+[Property]
+Form: Type = 1
+      Label.de = "Bauart"
+      Label.en = "Type"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Stand-WC mit aufgesetztem Spülkasten oder Wand-WC (Spülkasten in der Vorwand)"
+      Prompt.en = "Floor-standing with close-coupled cistern or wall-hung (cistern in the wall)"
+      Prompt.es = "De pie con cisterna o suspendido (cisterna empotrada)"
+      Prompt.it = "A pavimento con cassetta o sospeso (cassetta incassata)"
+      Prompt.fr = "Posé avec réservoir ou suspendu (réservoir encastré)"
+      Format.de = "Stand-WC mit Spülkasten;Wand-WC"
+      Format.en = "Floor-standing with cistern;Wall-hung"
+      Format.es = "De pie con cisterna;Suspendido"
+      Format.it = "A pavimento con cassetta;Sospeso"
+      Format.fr = "Posé avec réservoir;Suspendu"
+      Value = INDEX(0,Prop.Form.Format)
+View: Type = 1
+      Label.de = "Ansicht"
+      Label.en = "View"
+      Label.es = "Vista"
+      Label.it = "Vista"
+      Label.fr = "Vue"
+      Prompt.de = "Draufsicht für den Grundriss, Seitenansicht für Schnitt und Ansicht"
+      Prompt.en = "Plan view for the floor plan, side view for sections and elevations"
+      Prompt.es = "Vista en planta para el plano, vista lateral para secciones y alzados"
+      Prompt.it = "Vista in pianta per la pianta, vista laterale per sezioni e prospetti"
+      Prompt.fr = "Vue en plan pour le plan, vue latérale pour coupes et élévations"
+      Format.de = "Draufsicht;Seitenansicht"
+      Format.en = "Plan view;Side view"
+      Format.es = "Vista en planta;Vista lateral"
+      Format.it = "Vista in pianta;Vista laterale"
+      Format.fr = "Vue en plan;Vue latérale"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+Form: Action = 0
+      Menu.de = "Bauart"
+      Menu.en = "Type"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Form0: Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.Form=0; FlyoutChild = TRUE
+       Menu.de = "Stand-WC mit Spülkasten"
+       Menu.en = "Floor-standing with cistern"
+       Menu.es = "De pie con cisterna"
+       Menu.it = "A pavimento con cassetta"
+       Menu.fr = "Posé avec réservoir"
+Form1: Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.Form=1; FlyoutChild = TRUE
+       Menu.de = "Wand-WC"
+       Menu.en = "Wall-hung"
+       Menu.es = "Suspendido"
+       Menu.it = "Sospeso"
+       Menu.fr = "Suspendu"
+View: Action = 0
+      Menu.de = "Ansicht"
+      Menu.en = "View"
+      Menu.es = "Vista"
+      Menu.it = "Vista"
+      Menu.fr = "Vue"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.View=0; FlyoutChild = TRUE
+       Menu.de = "Draufsicht"
+       Menu.en = "Plan view"
+       Menu.es = "Vista en planta"
+       Menu.it = "Vista in pianta"
+       Menu.fr = "Vue en plan"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.View=1; FlyoutChild = TRUE
+       Menu.de = "Seitenansicht"
+       Menu.en = "Side view"
+       Menu.es = "Vista lateral"
+       Menu.it = "Vista laterale"
+       Menu.fr = "Vue latérale"
+
+[Connection]
+Row  X = IF(User.View=1,0,Width*0.4); Y = IF(User.View=1,Height*IF(User.Form=0,0.9,0.95),Height); DirX = IF(User.View=1,1,0); DirY = IF(User.View=1,0,-1)
+Row  X = IF(User.View=1,0,Width*0.5); Y = IF(User.View=1,Height*IF(User.Form=0,0.2244,0.45),Height); DirX = IF(User.View=1,1,0); DirY = IF(User.View=1,0,-1)
+
+# Stand-WC, Draufsicht: Spülkasten
+[Geometry]
+NoShow = NOT(AND(User.View=0,User.Form=0))
+MoveTo  X = 0; Y = Height*0.78+User.J*0.5
+LineTo  X = Width; Y = Height*0.78+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.78+User.J*0.5
+
+# Becken
+[Geometry]
+NoShow = NOT(AND(User.View=0,User.Form=0))
+Ellipse  X = Width*0.5; Y = Height*0.4; A = Width*0.5+Width*0.44; B = Height*0.4; C = Width*0.5; D = Height*0.4+Height*0.38-User.J*0.5
+
+# Öffnung (Loch)
+[Geometry]
+NoShow = NOT(AND(User.View=0,User.Form=0))
+Ellipse  X = Width*0.5; Y = Height*0.38; A = Width*0.5+Width*0.28; B = Height*0.38; C = Width*0.5; D = Height*0.38+Height*0.24
+
+# Wand-WC, Draufsicht: Becken mit gerader Rückseite
+[Geometry]
+NoShow = NOT(AND(User.View=0,User.Form=1))
+MoveTo  X = Width*0.06; Y = Height
+LineTo  X = Width*0.06; Y = Height*0.45
+EllipticalArcTo  X = Width*0.94; Y = Height*0.45; A = Width*0.5; B = 0; C = 0 deg; D = Width/Height*0.9778
+LineTo  X = Width*0.94; Y = Height
+LineTo  X = Width*0.06; Y = Height
+
+# Öffnung (Loch)
+[Geometry]
+NoShow = NOT(AND(User.View=0,User.Form=1))
+Ellipse  X = Width*0.5; Y = Height*0.45; A = Width*0.5+Width*0.28; B = Height*0.45; C = Width*0.5; D = Height*0.45+Height*0.27
+
+# Stand-WC, Seitenansicht: Fuß und Becken
+[Geometry]
+NoShow = NOT(AND(User.View=1,User.Form=0))
+MoveTo  X = Width*0.1714; Y = 0
+LineTo  X = Width*0.5714; Y = 0
+LineTo  X = Width*0.6143; Y = Height*0.2308
+LineTo  X = Width*0.8857; Y = Height*0.3333
+LineTo  X = Width; Y = Height*0.4231
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.0571; Y = Height*0.5
+LineTo  X = Width*0.0571; Y = Height*0.3333
+LineTo  X = Width*0.1714; Y = Height*0.2564
+LineTo  X = Width*0.1714; Y = 0
+
+# Abgang zur Wand (an den Fuß gestoßen)
+[Geometry]
+NoShow = NOT(AND(User.View=1,User.Form=0))
+MoveTo  X = 0; Y = Height*0.1923
+LineTo  X = Width*0.1714; Y = Height*0.1923
+LineTo  X = Width*0.1714; Y = Height*0.2564
+LineTo  X = 0; Y = Height*0.2564
+LineTo  X = 0; Y = Height*0.1923
+
+# Sitz und Deckel
+[Geometry]
+NoShow = NOT(AND(User.View=1,User.Form=0))
+MoveTo  X = Width*0.0571; Y = Height*0.5+User.J*1
+LineTo  X = Width*0.9857; Y = Height*0.5+User.J*1
+LineTo  X = Width*0.9857; Y = Height*0.5385
+LineTo  X = Width*0.0571; Y = Height*0.5385
+LineTo  X = Width*0.0571; Y = Height*0.5+User.J*1
+
+# Spülkasten
+[Geometry]
+NoShow = NOT(AND(User.View=1,User.Form=0))
+MoveTo  X = 0; Y = Height*0.5385+User.J*1
+LineTo  X = Width*0.2857; Y = Height*0.5385+User.J*1
+LineTo  X = Width*0.2857; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.5385+User.J*1
+
+# Wand-WC, Seitenansicht: Becken, unten zur Wand hin ansteigend
+[Geometry]
+NoShow = NOT(AND(User.View=1,User.Form=1))
+MoveTo  X = 0; Y = Height*0.3
+LineTo  X = Width*0.3148; Y = Height*0.1
+LineTo  X = Width*0.6111; Y = Height*0.05
+LineTo  X = Width*0.8333; Y = Height*0.15
+LineTo  X = Width*0.9537; Y = Height*0.35
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = Width; Y = Height*0.875
+LineTo  X = 0; Y = Height*0.875
+LineTo  X = 0; Y = Height*0.3
+
+# Sitz und Deckel
+[Geometry]
+NoShow = NOT(AND(User.View=1,User.Form=1))
+MoveTo  X = Width*0.037; Y = Height*0.875+User.J*1
+LineTo  X = Width*0.9815; Y = Height*0.875+User.J*1
+LineTo  X = Width*0.9815; Y = Height
+LineTo  X = Width*0.037; Y = Height
+LineTo  X = Width*0.037; Y = Height*0.875+User.J*1

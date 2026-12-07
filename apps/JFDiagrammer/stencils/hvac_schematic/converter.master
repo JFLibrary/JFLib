@@ -1,0 +1,183 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Umformer (SH-187, Visio: Konverter): Deutung als Dampf-Wasser- bzw. Wasser-Wasser-Umformer (engl. converter), also ein
+# Rohrbündel-Wärmeübertrager.
+# Rohrbündel-Wärmeübertrager (ISO 10628-2): Mantel 30 x 15 mm zwischen zwei Hauben, zwei Rohre;
+# Mantelstutzen oben links und unten rechts (Deutung).  Variante U-Rohre: Vorkammer links mit Trennblech
+# und beiden Rohrstutzen (bei 5 und 15 mm), der Mantel rechts gewölbt.  Visio: Röhren-WA, Rohrbündel 1/2.
+# Zeichnung geteilt mit JD38 (sym_heat: Shell and tube heat exchanger).
+master: HVAC converter
+name.de: Umformer
+name.en: Converter
+name.es: Intercambiador vapor-agua
+name.it: Scambiatore vapore-acqua
+name.fr: Échangeur vapeur-eau
+prompt.de: Umformer (Dampf-Wasser- oder Wasser-Wasser-Wärmeübertrager der Heizzentrale) nach ISO 10628: Rohrbündel im Mantel; Rohrseite links und rechts, Mantelseite oben und unten. Varianten im Kontextmenü.
+prompt.en: Converter (steam-to-water or water-to-water heat exchanger of a plant room) to ISO 10628: tube bundle in a shell; tube side left and right, shell side top and bottom. Variants in the context menu.
+prompt.es: Intercambiador vapor-agua o agua-agua de la central según ISO 10628: haz de tubos en carcasa; lado de tubos a izquierda y derecha, carcasa arriba y abajo. Variantes en el menú contextual.
+prompt.it: Scambiatore vapore-acqua o acqua-acqua della centrale secondo ISO 10628: fascio tubiero nel mantello; lato tubi a sinistra e a destra, mantello in alto e in basso. Varianti nel menu contestuale.
+prompt.fr: Échangeur vapeur-eau ou eau-eau de la chaufferie selon l'ISO 10628 : faisceau de tubes dans une calandre ; côté tubes à gauche et à droite, calandre en haut et en bas. Variantes dans le menu contextuel.
+keywords.de: Umformer, Konverter, Dampf-Wasser-Umformer, Wärmeübertrager, Rohrbündel, Fernwärme, HLK
+keywords.en: converter, steam-to-water converter, heat exchanger, shell and tube, district heating, HVAC
+keywords.es: intercambiador vapor-agua, convertidor, haz tubular
+keywords.it: scambiatore vapore-acqua, convertitore, fascio tubiero
+keywords.fr: échangeur vapeur-eau, convertisseur, faisceau tubulaire
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "HVAC;Equipment"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Gerade Rohre zwischen festen Rohrböden (Haube an jedem Ende) oder U-Rohre (beide Rohrstutzen an der Vorkammer links)"
+        Prompt.en = "Straight tubes between fixed tube sheets (a head at each end) or U-tubes (both tube nozzles on the channel on the left)"
+        Prompt.es = "Tubos rectos entre placas fijas (un cabezal en cada extremo) o tubos en U (ambas tubuladuras en el canal de la izquierda)"
+        Prompt.it = "Tubi diritti tra piastre fisse (una testata a ogni estremità) o tubi a U (entrambi i bocchelli sulla testata a sinistra)"
+        Prompt.fr = "Tubes droits entre plaques fixes (une boîte à chaque extrémité) ou tubes en U (les deux piquages sur la boîte de gauche)"
+        Format.de = "Feste Rohrböden;U-Rohre"
+        Format.en = "Fixed tube sheets;U-tubes"
+        Format.es = "Placas fijas;Tubos en U"
+        Format.it = "Piastre fisse;Tubi a U"
+        Format.fr = "Plaques fixes;Tubes en U"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Feste Rohrböden"
+        Menu.en = "Fixed tube sheets"
+        Menu.es = "Placas fijas"
+        Menu.it = "Piastre fisse"
+        Menu.fr = "Plaques fixes"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "U-Rohre"
+        Menu.en = "U-tubes"
+        Menu.es = "Tubos en U"
+        Menu.it = "Tubi a U"
+        Menu.fr = "Tubes en U"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = IF(User.Kind=1,Height*0.25,Height*0.5); DirX = 1; DirY = 0
+Row  X = IF(User.Kind=1,0,Width); Y = IF(User.Kind=1,Height*0.75,Height*0.5); DirX = IF(User.Kind=1,1,-1); DirY = 0
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+MoveTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.875; Y = Height*0.125
+LineTo  X = Width*0.875; Y = Height*0.875
+LineTo  X = Width*0.125; Y = Height*0.875
+LineTo  X = Width*0.125; Y = Height*0.125
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.125; Y = Height*0.25
+LineTo  X = Width*0.125; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+MoveTo  X = Width*0.875; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width*0.875; Y = Height*0.75
+LineTo  X = Width*0.875; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.8125; Y = Height*0.125
+EllipticalArcTo  X = Width*0.8125; Y = Height*0.875; A = Width; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.875
+LineTo  X = Width*0.125; Y = Height*0.125
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = 0; Y = Height*0.125
+LineTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.125; Y = Height*0.875
+LineTo  X = 0; Y = Height*0.875
+LineTo  X = 0; Y = Height*0.125
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.375
+LineTo  X = Width*0.875; Y = Height*0.375
+MoveTo  X = Width*0.125; Y = Height*0.625
+LineTo  X = Width*0.875; Y = Height*0.625
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.875
+LineTo  X = Width*0.25; Y = Height
+MoveTo  X = Width*0.75; Y = Height*0.125
+LineTo  X = Width*0.75; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.5
+MoveTo  X = Width*0.125; Y = Height*0.375
+LineTo  X = Width*0.6875; Y = Height*0.375
+MoveTo  X = Width*0.125; Y = Height*0.625
+LineTo  X = Width*0.6875; Y = Height*0.625
+MoveTo  X = Width*0.6875; Y = Height*0.625
+EllipticalArcTo  X = Width*0.6875; Y = Height*0.375; A = Width*0.75; B = Height*0.5; C = 0 deg; D = Width/Height*0.5

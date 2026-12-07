@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Handtuchhalter (SH-205, Visio: Handtuchhalter): Stange 600 x 30 mm vorn, zwei Wandhalter mit Fuge dahinter
+# (Kasten 600 x 100 mm).
+master: Towel rail
+name.de: Handtuchhalter
+name.en: Towel rail
+name.es: Toallero
+name.it: Portasciugamani
+name.fr: Porte-serviettes
+prompt.de: Handtuchhalter in echter Größe (Draufsicht): Stange mit zwei Wandhaltern; die Wand oben.
+prompt.en: Towel rail in real size (plan view): a bar on two wall brackets; the wall at the top.
+prompt.es: Toallero a tamaño real (vista en planta): barra con dos soportes de pared; la pared arriba.
+prompt.it: Portasciugamani in grandezza reale (vista in pianta): barra con due supporti a muro; la parete in alto.
+prompt.fr: Porte-serviettes en taille réelle (vue en plan) : barre sur deux supports muraux ; le mur en haut.
+keywords.de: Handtuchhalter, Handtuchstange, Handtuchhaken, Zubehör, Sanitär, Bad, Grundriss, DIN 1356
+keywords.en: towel rail, towel bar, accessory, plumbing, bathroom, floor plan
+keywords.es: toallero, accesorio, sanitario, baño, plano
+keywords.it: portasciugamani, accessorio, sanitari, bagno, pianta
+keywords.fr: porte-serviettes, accessoire, sanitaire, salle de bain, plan
+scale: 1:50
+
+[Shape]
+Width = 600 mm
+Width.us = 24 in
+Height = 100 mm
+Height.us = 4 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Sanitary"
+
+# Stange
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.3
+LineTo  X = 0; Y = Height*0.3
+LineTo  X = 0; Y = 0
+
+# Wandhalter
+[Geometry]
+MoveTo  X = Width*0.03; Y = Height*0.3+User.J*1
+LineTo  X = Width*0.09; Y = Height*0.3+User.J*1
+LineTo  X = Width*0.09; Y = Height
+LineTo  X = Width*0.03; Y = Height
+LineTo  X = Width*0.03; Y = Height*0.3+User.J*1
+
+[Geometry]
+MoveTo  X = Width*0.91; Y = Height*0.3+User.J*1
+LineTo  X = Width*0.97; Y = Height*0.3+User.J*1
+LineTo  X = Width*0.97; Y = Height
+LineTo  X = Width*0.91; Y = Height
+LineTo  X = Width*0.91; Y = Height*0.3+User.J*1

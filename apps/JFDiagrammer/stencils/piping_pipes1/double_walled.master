@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Doppelwandiges Rohr (SH-201, Visio: Doppelwandig…; Deutung): Kasten 20 x 10 mm, die Leitung durch, die äußere Wand
+# 5 mm hoch, an den Enden schräg auf die Leitung geführt (ungefüllt, zum Unterschied vom Mantelrohr).
+master: Building double-walled pipe
+name.de: Doppelwandiges Rohr
+name.en: Double-walled pipe
+name.es: Tubería de doble pared
+name.it: Tubo a doppia parete
+name.fr: Tuyau à double paroi
+prompt.de: Doppelwandiges Rohr: die äußere Wand um die Leitung, an beiden Enden auf sie zusammengeführt. Setzt sich in die Leitung, auf die es fällt.
+prompt.en: Double-walled pipe: the outer wall round the pipe, closed onto it at both ends. Sits in the pipe it is dropped on.
+prompt.es: Tubería de doble pared: la pared exterior alrededor del tubo, cerrada sobre él en ambos extremos. Se inserta en la tubería sobre la que cae.
+prompt.it: Tubo a doppia parete: la parete esterna attorno al tubo, chiusa su di esso alle due estremità. Si inserisce nella tubazione su cui cade.
+prompt.fr: Tuyau à double paroi : la paroi extérieure autour du tuyau, refermée sur lui aux deux extrémités. S'insère dans la tuyauterie sur laquelle il tombe.
+keywords.de: Doppelwandig, Doppelrohr, Rohr im Rohr, doppelwandiges Rohr
+keywords.en: double-walled, double containment, pipe in pipe
+keywords.es: doble pared, tubo en tubo
+keywords.it: doppia parete, tubo nel tubo
+keywords.fr: double paroi, tube dans tube
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.075; Y = Height*0.5
+LineTo  X = Width*0.175; Y = Height*0.75
+LineTo  X = Width*0.825; Y = Height*0.75
+LineTo  X = Width*0.925; Y = Height*0.5
+LineTo  X = Width*0.825; Y = Height*0.25
+LineTo  X = Width*0.175; Y = Height*0.25
+LineTo  X = Width*0.075; Y = Height*0.5

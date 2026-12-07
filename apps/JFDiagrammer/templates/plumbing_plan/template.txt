@@ -1,0 +1,33 @@
+# Erzeugt von templates/make_svc_templates.py (JD44) -- nicht von Hand ändern.
+# Sanitär- und Rohrleitungsplan (VL-62, JD44): A3 quer 1:50 (US Tabloid, 1/4" = 1'-0"), Sanitär und Heizung vorn, dazu
+# Rohre und Ventile, Wände, Bemaßung, Anmerkungen und Titelblöcke; ein Startdiagramm mit Bad und Heizkörpern.
+template: Plumbing and Piping Plan
+file: plumbing_plan
+name.de: Sanitär- und Rohrleitungsplan
+name.en: Plumbing and Piping Plan
+name.es: Plano de fontanería y tuberías
+name.it: Pianta impianto idrico e tubazioni
+name.fr: Plan de plomberie et de tuyauterie
+description.de: Sanitär- und Heizungspläne im Maßstab 1:50: Sanitärobjekte und Heizkörper in echter Größe, Rohrleitungen nach Medium, Armaturen, die sich in die Leitung setzen.
+description.en: Plumbing and heating plans at a scale of 1:50: sanitary objects and radiators in real size, pipes by medium, valves that sit in the pipe.
+description.es: Planos de fontanería y calefacción a escala 1:50: aparatos sanitarios y radiadores a tamaño real, tuberías por fluido, válvulas que se insertan en la tubería.
+description.it: Piante idrauliche e di riscaldamento in scala 1:50: sanitari e radiatori in grandezza reale, tubazioni per fluido, valvole che si inseriscono nella tubazione.
+description.fr: Plans de plomberie et de chauffage à l'échelle 1:50 : appareils sanitaires et radiateurs en taille réelle, tuyauteries par fluide, robinets insérés dans la conduite.
+category: maps
+order: 87
+stencils: sanitary, piping_pipes1, piping_pipes2, piping_valves1, piping_valves2, walls, dimensions, annotations, title_blocks
+active: sanitary
+starters: sample
+
+[PageSheet]
+PageWidth = 21000 mm
+PageHeight = 14850 mm
+PageScale = 1 mm
+DrawingScale = 50 mm
+DrawingScaleType = 4
+PageWidth.us = 816 in
+PageHeight.us = 528 in
+PageScale.us = 0.25 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

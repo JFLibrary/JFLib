@@ -1,0 +1,151 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Drehbewegung (SH-201, Visio: Rotationsbewegung; ISO 10628-2, Deutung): Kreisbogen r 3,5 mm über 260 Grad mit voller
+# Pfeilspitze, im oder gegen den Uhrzeigersinn.  Ein Kennzeichen ohne Verbindungspunkte.
+master: Building rotation
+name.de: Drehbewegung
+name.en: Rotary motion
+name.es: Movimiento giratorio
+name.it: Moto rotatorio
+name.fr: Mouvement rotatif
+prompt.de: Kennzeichen einer Drehbewegung nach ISO 10628-2: ein Kreisbogen mit Pfeilspitze, rechts- oder linksdrehend. Varianten im Kontextmenü.
+prompt.en: Mark of a rotary motion to ISO 10628-2: a circular arc with an arrowhead, clockwise or counter-clockwise. Variants in the context menu.
+prompt.es: Marca de movimiento giratorio según ISO 10628-2: un arco con punta de flecha, horario o antihorario. Variantes en el menú contextual.
+prompt.it: Segno di moto rotatorio secondo ISO 10628-2: un arco con punta di freccia, orario o antiorario. Varianti nel menu contestuale.
+prompt.fr: Marque de mouvement rotatif selon l'ISO 10628-2 : un arc avec pointe de flèche, horaire ou antihoraire. Variantes dans le menu contextuel.
+keywords.de: Drehbewegung, Rotation, Rotationsbewegung, Drehrichtung, Drehsinn
+keywords.en: rotary motion, rotation, direction of rotation
+keywords.es: giro, rotación, sentido de giro
+keywords.it: rotazione, senso di rotazione
+keywords.fr: rotation, sens de rotation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+Direction:  Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction:  Type = 1
+        Label.de = "Drehsinn"
+        Label.en = "Direction"
+        Label.es = "Sentido"
+        Label.it = "Senso"
+        Label.fr = "Sens"
+        Prompt.de = "Im Uhrzeigersinn (rechts) oder gegen ihn (links)"
+        Prompt.en = "Clockwise or counter-clockwise"
+        Prompt.es = "Horario o antihorario"
+        Prompt.it = "Orario o antiorario"
+        Prompt.fr = "Horaire ou antihoraire"
+        Format.de = "Rechts;Links"
+        Format.en = "Clockwise;Counter-clockwise"
+        Format.es = "Horario;Antihorario"
+        Format.it = "Orario;Antiorario"
+        Format.fr = "Horaire;Antihoraire"
+        Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction:  Action = 0
+        Menu.de = "Drehsinn"
+        Menu.en = "Direction"
+        Menu.es = "Sentido"
+        Menu.it = "Senso"
+        Menu.fr = "Sens"
+Direction0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+        Checked = User.Direction=0; FlyoutChild = TRUE
+        Menu.de = "Rechts"
+        Menu.en = "Clockwise"
+        Menu.es = "Horario"
+        Menu.it = "Orario"
+        Menu.fr = "Horaire"
+Direction1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+        Checked = User.Direction=1; FlyoutChild = TRUE
+        Menu.de = "Links"
+        Menu.en = "Counter-clockwise"
+        Menu.es = "Antihorario"
+        Menu.it = "Antiorario"
+        Menu.fr = "Antihoraire"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Direction=0)
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.5
+EllipticalArcTo  X = Width*0.85; Y = Height*0.5; A = Width*0.5; B = Height*0.85; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5608; Y = Height*0.1553; A = Width*0.7681; B = Height*0.275; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Direction=1)
+NoFill = TRUE
+MoveTo  X = Width*0.85; Y = Height*0.5
+EllipticalArcTo  X = Width*0.15; Y = Height*0.5; A = Width*0.5; B = Height*0.85; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.4392; Y = Height*0.1553; A = Width*0.2319; B = Height*0.275; C = 0 deg; D = Width/Height
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Direction=0)
+MoveTo  X = Width*0.4229; Y = Height*0.131
+LineTo  X = Width*0.6338; Y = Height*0.0869
+LineTo  X = Width*0.606; Y = Height*0.2445
+LineTo  X = Width*0.4229; Y = Height*0.131
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Direction=1)
+MoveTo  X = Width*0.5771; Y = Height*0.131
+LineTo  X = Width*0.394; Y = Height*0.2445
+LineTo  X = Width*0.3662; Y = Height*0.0869
+LineTo  X = Width*0.5771; Y = Height*0.131

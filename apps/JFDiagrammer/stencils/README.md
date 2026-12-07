@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD44) `services` (Untermenü Pläne und Grundrisse › Haustechnik) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -1375,6 +1375,57 @@ angesehen oder übernommen. Formen ohne sichere Normquelle stehen im Kopfkomment
 - Prüfen: `diagramiotest --check --only stencils/notations` (beide Fassungen, fünf Sprachen, Engine, jedes Master auf
   Französisch abgelegt, jede Kontextmenü-Zeile, ICOM-Punkte, Rollen); Ansicht `--write-jd43-overview DIR`, Probeblatt
   `--write-jd43-probe DIR`, Visio-Gegenprobe `--write-jd43-gegenprobe DIR`.
+
+## Haustechnik (JD44)
+
+Zehn Schablonen der Kategorie `services` (Pläne und Grundrisse › Haustechnik, gelesen bei Bedarf wie Elektrotechnik;
+FEATURES 4.8): `hvac_equipment` „HLK-Geräte“ (SH-184, Visio: HKL-Elemente), `hvac_ducts` „HLK-Kanäle“ (SH-185, Visio:
+HKL-Rohre), `hvac_controls` „HLK-Regelung“ (SH-186, Visio: HKL-Steuerungen), `hvac_schematic` „HLK-Anlagenschema“ (SH-187,
+Visio: HKL-Steuerungszubehör), `piping_pipes1`, `piping_pipes2`, `piping_valves1`, `piping_valves2` „Rohre und Ventile –
+Rohre 1/2, Ventile 1/2“ (SH-201 bis SH-204), `sanitary` „Sanitär und Heizung“ (SH-205, Visio: Sanitär), `hvac_diffusers`
+„Luftdurchlässe und Gitter“ (SH-206, Visio: Schieber, Gitter und Diffusoren). SH-175 „Elektrik und Telekommunikation“ ist
+keine eigene Schablone (Entscheidung des Nutzers, 2026-12-07): seine Symbole, die SH-E03 fehlten, stehen in
+`electrical_install` (`make_install.py`, „Pläne und Grundrisse (JD31)“). Die Master schreibt `make_services.py` aus den
+Tabellen `svc_common/hs_*.py` (nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von
+Hand ändern; `make_services.py MODUL` schreibt nur dessen Master). Normsymbole nach DIN EN 12792, ISO 10628-2, ISO 6412,
+DIN 2429, DIN 1356 und ISA 5.1 / IEC 62424, neu gezeichnet (F2, F14); Formen, die nicht aus dem Normtext stammen, stehen im
+Kopfkommentar als „Deutung“, die abgedeckten Visio-Namen als „Visio: …“. Drei Familien:
+
+- **Symbole auf Papier** (Geräte, Fühler, Rohrteile, Armaturen): `make_pid.Sym` wie die Verfahrenstechnik (JD38): 5-mm-Raster,
+  Linien aus der Verbinder-Liste, Körper getönt, volle Normflächen im Teil `Ink`, Varianten in Shape-Daten und Kontextmenü.
+  Armaturen und Rohrteile setzen sich in die Rohrleitung, auf die sie fallen (`User.JFD_InLine`,
+  `diagram_core::autoconn::insert_inline`). Wo JD38 dieselbe Zeichnung hat, teilt `make_services.share()` sie unter eigener
+  NameU (Präfix „Building …“/„HVAC …“; ein geteiltes verborgenes Linienmuster ebenso, `USE("…")` der Linie wird umgeschrieben):
+  NameU sind über alle Schablonen eindeutig (`stencils/services/names`).
+- **Luftseite** (`svc_common/ducts.py`, `air.py`): Ein **Luftkanal** ist ein 1D-Shape auf seiner Achse wie die Wand (JD31):
+  `Height` = Breite aus `Prop.Width` (`User.JFD_WallThickness`), die Achse ein verborgener Geometrieabschnitt
+  (`User.JFD_WallAxis`), dazu `User.JFD_DockKind = 1`. Im Plan in echten Maßen auf einer Masterseite 1:50, im Anlagenschema
+  20 mm auf dem Papier. **Klappen, Volumenstromregler und die Bauteile einer Lüftungsanlage** (Filter, Register, Ventilator,
+  Befeuchter …) sind 1D-Shapes längs im Kanal mit `User.JFD_Opening = 3` und `User.JFD_DockKind = 1`: auf einen Kanal gezogen
+  docken sie hinein wie eine Tür in die Wand (`diagram_core::plan::dock`: beide Enden statisch an Punkte auf der Achse
+  geklebt, `Height = GUARD(Sheet.N!User.JFD_WallThickness)`), nehmen seine Breite an und wandern mit ihm, in JFDiagrammer wie
+  in Visio. Die Art trennt beide Welten: eine Tür dockt nie in einen Kanal, eine Klappe nie in eine Wand; Kanäle verbinden
+  sich untereinander nur Ende an Ende. **Formstücke** (Bogen, T-Stück, Übergang …) sind 2D-Shapes, deren Größe aus den
+  Shape-Daten kommt (`Width`/`Height` GUARD, gesperrt), mit Verbindungspunkten auf der Achse an ihren Enden (Richtung ins
+  Formstück): die Enden der Kanäle kleben dort. Die **Luftart** (Shape-Daten und Kontextmenü) tönt Kanal, Formstück und
+  Durchlass in der Farbe nach DIN EN 16798-3 (Außenluft grün, Zuluft blau, Abluft gelb, Fortluft braun, Umluft orange; feste
+  Farben = Bedeutung, begründete Ausnahme) und stellt ihr Kürzel vor den Querschnitt (AUL/ZUL/ABL/FOL/UML, sonst
+  ODA/SUP/ETA/EHA/RCA): der Text des Kanals sind vier Felder (Kürzel und Ø, Breite, ×, Höhe), die Längen als Felder mit
+  `Unit`, weil FORMAT einer Länge beim Bauen nicht gerechnet wird. **Luftdurchlässe** in echter Größe zeigen ihre Pfeile nach
+  der Luftart nach außen oder innen und den Volumenstrom darunter; das Wandgitter ist eine Öffnung in der Wand (JD31).
+- **Sanitärobjekte und Heizkörper** in echter Größe auf einer Masterseite 1:50 wie die Möbel (JD31): Formatvorlage Normal,
+  Flächen mit Fugen, kleine Innenformen als Löcher; die Wand oben, dort die Anschlüsse für die Rohrleitungen.
+
+- **Rohrleitung** (`svc_common/pipes.py`): JD38s Verbinder mit dem **Medium** in Shape-Daten und Kontextmenü (Trinkwasser
+  kalt/warm, Zirkulation, Heizung Vor-/Rücklauf, Schmutz-, Regenwasser, Gas): Farbe, Linienart und Kürzel (PWC, PWH, PWH-C …)
+  mit der Nennweite als Text; ohne Medium die Linie des Designs.
+- Vorlagen (`templates/make_svc_templates.py`): `templates/hvac_plan` (HLK-Plan), `templates/hvac_control`
+  (HLK-Steuerungslogik, A3 1:1) und `templates/plumbing_plan` (Sanitär- und Rohrleitungsplan), VL-62.
+- Prüfen: `diagramiotest --check --only stencils/services` (beide Fassungen, fünf Sprachen, Engine, NameU, Raster der
+  Papiersymbole, jedes Master auf Französisch abgelegt, jede Kontextmenü-Zeile, Einsetzen in die Rohrleitung, Andocken in
+  Kanal und Wand, Beschriftung des Kanals); Ansicht `--write-jd44-overview DIR [--folder F]` (mit
+  `JFD_SOURCES_DIR=apps/JFDiagrammer` die Quellen von der Platte), Probeblatt `--write-jd44-probe DIR`, Visio-Gegenprobe
+  `--write-jd44-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

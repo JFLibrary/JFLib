@@ -1,0 +1,138 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Konvektor (SH-205, Visio: Konvektor): Gehäuse 1200 x 200 mm, darin die Öffnung über dem Rippenrohr (Loch) mit
+# zwölf Lamellen quer (wieder gefüllt) -- Deutung; anders als der Heizkörper (Rechteck mit Gliedern).
+# Anschlüsse an den Enden: 1 Vorlauf links, 2 Rücklauf rechts.
+master: Convector
+name.de: Konvektor
+name.en: Convector
+name.es: Convector
+name.it: Convettore
+name.fr: Convecteur
+prompt.de: Konvektor (Wand- oder Unterflurkonvektor) in echter Größe (Draufsicht): Gehäuse mit Lamellengitter; Vor- und Rücklauf an den Enden.
+prompt.en: Convector (wall or trench convector) in real size (plan view): casing with a slatted grille; flow and return at its ends.
+prompt.es: Convector (de pared o de suelo) a tamaño real (vista en planta): carcasa con rejilla; ida y retorno en los extremos.
+prompt.it: Convettore (a parete o a pavimento) in grandezza reale (vista in pianta): involucro con griglia; mandata e ritorno alle estremità.
+prompt.fr: Convecteur (mural ou en caniveau) en taille réelle (vue en plan) : caisson avec grille ; départ et retour aux extrémités.
+keywords.de: Konvektor, Unterflurkonvektor, Bodenkonvektor, Heizkörper, Heizung, Haustechnik, Grundriss
+keywords.en: convector, trench convector, floor convector, heater, heating, building services, floor plan
+keywords.es: convector, convector de suelo, calefacción, instalaciones, plano
+keywords.it: convettore, convettore a pavimento, riscaldamento, impianti, pianta
+keywords.fr: convecteur, convecteur en caniveau, chauffage, CVC, plan
+scale: 1:50
+
+[Shape]
+Width = 1200 mm
+Width.us = 48 in
+Height = 200 mm
+Height.us = 8 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Heating"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+# Gehäuse
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Öffnung (Loch)
+[Geometry]
+MoveTo  X = Width*0.04; Y = Height*0.25
+LineTo  X = Width*0.96; Y = Height*0.25
+LineTo  X = Width*0.96; Y = Height*0.75
+LineTo  X = Width*0.04; Y = Height*0.75
+LineTo  X = Width*0.04; Y = Height*0.25
+
+# Lamellen (wieder gefüllt)
+[Geometry]
+MoveTo  X = Width*0.0783-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.0783+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.0783+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.0783-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.0783-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.155-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.155+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.155+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.155-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.155-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.2317-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.2317+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.2317+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.2317-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.2317-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.3083-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.3083+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.3083+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.3083-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.3083-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.385-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.385+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.385+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.385-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.385-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.4617-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.4617+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.4617+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.4617-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.4617-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.5383-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.5383+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.5383+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.5383-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.5383-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.615-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.615+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.615+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.615-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.615-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.6917-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.6917+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.6917+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.6917-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.6917-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.7683-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.7683+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.7683+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.7683-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.7683-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.845-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.845+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.845+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.845-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.845-User.J*0.3; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.9217-User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.9217+User.J*0.3; Y = Height*0.25
+LineTo  X = Width*0.9217+User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.9217-User.J*0.3; Y = Height*0.75
+LineTo  X = Width*0.9217-User.J*0.3; Y = Height*0.25

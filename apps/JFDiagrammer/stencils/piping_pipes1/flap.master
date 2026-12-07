@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Klappe (SH-201, Visio: Klappen; Deutung): zwischen zwei Flanschstrichen 5 mm die Klappe als Strich vom Gelenk oben
+# (voller Punkt) schräg nach unten; die Absperrklappe mit Scheibe ist JD38s, in Ventile 1.
+master: Building flap
+name.de: Klappe
+name.en: Flap
+name.es: Clapeta
+name.it: Clapet
+name.fr: Clapet
+prompt.de: Klappe in der Rohrleitung: die Klappe hängt an ihrem Gelenk im Gehäuse zwischen zwei Flanschen. Setzt sich in die Leitung, auf die es fällt.
+prompt.en: Flap in the pipe: the flap hangs from its hinge in the body between two flanges. Sits in the pipe it is dropped on.
+prompt.es: Clapeta en la tubería: la clapeta cuelga de su bisagra en el cuerpo entre dos bridas. Se inserta en la tubería sobre la que cae.
+prompt.it: Clapet nel tubo: il clapet pende dalla sua cerniera nel corpo tra due flange. Si inserisce nella tubazione su cui cade.
+prompt.fr: Clapet dans la tuyauterie : le clapet pend à sa charnière dans le corps entre deux brides. S'insère dans la tuyauterie sur laquelle il tombe.
+keywords.de: Klappe, Klappen, Pendelklappe, Schwenkklappe
+keywords.en: flap, damper, hinged flap, swing flap
+keywords.es: clapeta, compuerta
+keywords.it: clapet, serranda
+keywords.fr: clapet, volet
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.3; Y = Height*0.25
+LineTo  X = Width*0.3; Y = Height*0.75
+MoveTo  X = Width*0.7; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.75
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.61; Y = Height*0.3
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.75; A = Width*0.56; B = Height*0.75; C = Width*0.5; D = Height*0.81

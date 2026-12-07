@@ -1,0 +1,55 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD44: the building services stencils and VL-62 -- Weitere Shapes › Pläne und Grundrisse ›
+# Haustechnik lists the ten stencils (read when one is opened, not at start-up); HLK-Anlagenschema opens
+# and a supply duct is dropped; Datei › Neu › Pläne und Grundrisse offers HLK-Plan, HLK-Steuerungslogik
+# and Sanitär- und Rohrleitungsplan; the sample of HLK-Steuerungslogik opens with its stencils and its air
+# handling unit; the pump's context menu offers its kinds (Kreiselpumpe checked); the sample of the
+# plumbing plan opens with Sanitär und Heizung in front
+click button:"Weitere Shapes"
+click "Pläne und Grundrisse"
+click "Haustechnik"
+expect menuitem:"HLK-Kanäle" exists
+expect menuitem:"Luftdurchlässe und Gitter" exists
+expect menuitem:"Rohre und Ventile – Ventile 2" exists
+click "HLK-Anlagenschema"
+expect tab:"HLK-Anlagenschema" selected
+expect button:"Zuluftkanal" exists
+drag button:"Zuluftkanal" 560,300
+wait 600
+expect button:"Länge: 80 mm  Winkel: 0°" exists
+shot build/JFDiagrammer-services-drop.png
+# the forms of VL-62
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+expect button:"HLK-Plan" exists
+expect button:"Sanitär- und Rohrleitungsplan" exists
+click button:"HLK-Steuerungslogik"
+expect button:"Beispiel: Lüftungsanlage" exists
+click button:"Beispiel: Lüftungsanlage"
+click button:"Erstellen"
+# the drawing with the dropped duct asks first
+click button:"Nicht speichern"
+expect tab:"Start" selected
+expect tab:"HLK-Anlagenschema" selected
+expect tab:"HLK-Regelung" exists
+expect listitem:"P1" exists
+expect listitem:"V1" exists
+shot build/JFDiagrammer-services-control-sample.png
+# the pump's kinds in its context menu
+rclick listitem:"P1"
+move menuitem:"Bauart"
+expect menuitem:"Kreiselpumpe" checked
+key esc
+key esc
+# the plumbing plan
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+click button:"Sanitär- und Rohrleitungsplan"
+expect button:"Beispiel: Bad und Heizung" exists
+click button:"Beispiel: Bad und Heizung"
+click button:"Erstellen"
+expect tab:"Sanitär und Heizung" selected
+expect tab:"Rohre und Ventile – Rohre 1" exists
+shot build/JFDiagrammer-services-plumbing-sample.png

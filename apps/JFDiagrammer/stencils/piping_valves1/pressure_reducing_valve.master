@@ -1,0 +1,124 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-203, Visio: Reduzierventil.
+# Druckminderer (ISO 10628-2, Regler ohne Hilfsenergie): Durchgangsform 10 x 5 mm in der Mitte eines
+# Kastens 20 x 20 mm, darüber der Membranantrieb wie beim Stellventil; die Messleitung von der Membran
+# nach rechts und hinunter auf den Austritt, dort ein Punkt (Deutung).  Visio: Reduzierventil.
+# Zeichnung geteilt mit JD38 (sym_valves2: Pressure reducing valve).
+master: Building pressure reducing valve
+name.de: Druckminderer
+name.en: Pressure reducing valve
+name.es: Válvula reductora de presión
+name.it: Valvola riduttrice di pressione
+name.fr: Réducteur de pression
+prompt.de: Druckminderer nach ISO 10628: die Durchgangsform mit Membranantrieb, die Messleitung vom Austritt zur Membran; setzt sich in die Leitung.
+prompt.en: Pressure reducing valve to ISO 10628: the straight-through form with a diaphragm actuator, the sensing line from the outlet to the diaphragm; sits in the pipe.
+prompt.es: Válvula reductora de presión según ISO 10628: la forma de paso recto con accionamiento de diafragma y la línea de medida desde la salida; se inserta en la tubería.
+prompt.it: Valvola riduttrice di pressione secondo ISO 10628: la forma a passaggio diritto con attuatore a membrana e la linea di misura dall'uscita; si inserisce nella tubazione.
+prompt.fr: Réducteur de pression selon l'ISO 10628 : la forme droite avec actionneur à membrane et la ligne de mesure depuis la sortie ; s'insère dans la tuyauterie.
+keywords.de: Druckminderer, Druckminderventil, Reduzierventil, Druckregler, Regler ohne Hilfsenergie, ISO 10628, Reduzierventil
+keywords.en: pressure reducing valve, pressure regulator, reducing valve, self-acting regulator, PRV, ISO 10628
+keywords.es: válvula reductora de presión, regulador de presión, reductora, regulador autónomo, ISO 10628
+keywords.it: valvola riduttrice di pressione, riduttore di pressione, regolatore di pressione, autoazionato, ISO 10628
+keywords.fr: réducteur de pression, détendeur, régulateur de pression, régulateur automoteur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Valve"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = -1 mm-0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.25; Y = Height*0.375
+LineTo  X = Width*0.25; Y = Height*0.125
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.375
+LineTo  X = Width*0.75; Y = Height*0.125
+
+[Geometry]
+MoveTo  X = Width*0.275; Y = Height*0.75
+LineTo  X = Width*0.725; Y = Height*0.75
+EllipticalArcTo  X = Width*0.275; Y = Height*0.75; A = Width*0.5; B = Height; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.275; Y = Height*0.75
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.25; Y = Height*0.25
+MoveTo  X = Width*0.75; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+MoveTo  X = Width*0.725; Y = Height*0.75
+LineTo  X = Width*0.9; Y = Height*0.75
+LineTo  X = Width*0.9; Y = Height*0.25
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.9; Y = Height*0.25; A = Width*0.93; B = Height*0.25; C = Width*0.9; D = Height*0.28

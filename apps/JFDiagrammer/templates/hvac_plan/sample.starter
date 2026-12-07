@@ -1,0 +1,159 @@
+# Erzeugt von templates/make_svc_templates.py (JD44) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Lüftung“ (VL-62, JD44): die Wohnung aus dem Grundriss (JD31); ein Zuluftkanal von der
+# Außenwand mit Klappe zum T-Stück, ein Abzweig zum Zuluftdurchlass im Wohnraum, der Durchgang über Volumenstromregler,
+# Übergang und Bogen zum Durchlass im Büro; ein Abluftkanal zum Abluftdurchlass; Wandgitter in der Innenwand.
+starter: sample
+name.de: Beispiel: Lüftung
+name.en: Sample: Ventilation
+name.es: Ejemplo: ventilación
+name.it: Esempio: ventilazione
+name.fr: Exemple : ventilation
+description.de: Die kleine Wohnung mit Zu- und Abluftkanälen, Formstücken, Klappe, Volumenstromregler und Luftdurchlässen im Maßstab 1:50.
+description.en: The small flat with supply and extract ducts, fittings, a damper, a VAV box and air terminals at a scale of 1:50.
+description.es: La vivienda pequeña con conductos de impulsión y extracción, accesorios, compuerta, regulador y difusores a escala 1:50.
+description.it: Il piccolo appartamento con canali di mandata e ripresa, raccordi, serranda, regolatore e diffusori in scala 1:50.
+description.fr: Le petit appartement avec gaines de soufflage et de reprise, raccords, registre, régulateur et diffuseurs à l'échelle 1:50.
+
+[Shapes]
+wall1: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 11500 mm; EndX.us = 407.48 in; EndY = 3700 mm; EndY.us = 131.102 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall2: Stencil = "walls"; Master = "Wall"
+       BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 11500 mm; EndX.us = 407.48 in; EndY = 10200 mm; EndY.us = 361.417 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall3: Stencil = "walls"; Master = "Wall"
+       BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 10200 mm; EndY.us = 361.417 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall4: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 3700 mm; EndY.us = 131.102 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+inner: Stencil = "walls"; Master = "Wall"
+       BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 8000 mm; EndX.us = 283.465 in; EndY = 10200 mm; EndY.us = 361.417 in
+       Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+door1: Stencil = "walls"; Master = "Door"
+       BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 5010 mm; EndX.us = 177.52 in; EndY = 3700 mm; EndY.us = 131.102 in
+door2: Stencil = "walls"; Master = "Door"
+       BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 7300 mm; BeginY.us = 258.661 in
+       EndX = 8000 mm; EndX.us = 283.465 in; EndY = 8185 mm; EndY.us = 290.02 in
+win1: Stencil = "walls"; Master = "Window"
+      BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+      EndX = 6010 mm; EndX.us = 212.953 in; EndY = 10200 mm; EndY.us = 361.417 in
+win2: Stencil = "walls"; Master = "Window"
+      BeginX = 9000 mm; BeginX.us = 318.898 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+      EndX = 10260 mm; EndX.us = 363.543 in; EndY = 10200 mm; EndY.us = 361.417 in
+win3: Stencil = "walls"; Master = "Window"
+      BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 6200 mm; BeginY.us = 219.685 in
+      EndX = 2500 mm; EndX.us = 88.583 in; EndY = 7960 mm; EndY.us = 282.047 in
+terrace: Stencil = "walls"; Master = "Double door"
+         BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 7200 mm; BeginY.us = 255.118 in
+         EndX = 11500 mm; EndX.us = 407.48 in; EndY = 8710 mm; EndY.us = 308.622 in
+         Prop.OtherSide = TRUE
+store: Stencil = "walls"; Master = "Room"
+       PinX = 14000 mm; PinX.us = 496.063 in; PinY = 8700 mm; PinY.us = 308.268 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 3000 mm; Height.us = 106.299 in
+door3: Stencil = "walls"; Master = "Door"
+       BeginX = 13885 mm; BeginX.us = 491.988 in; BeginY = 7200 mm; BeginY.us = 255.118 in
+       EndX = 13000 mm; EndX.us = 460.63 in; EndY = 7200 mm; EndY.us = 255.118 in
+tee: Stencil = "hvac_ducts"; Master = "Tee"
+     PinX = 5250 mm; PinX.us = 186.024 in; PinY = 9150 mm; PinY.us = 324.213 in
+     Actions = "Air2"
+     Angle = 180 deg
+     Prop.Width = 400 mm; Prop.Width.us = 14.173 in
+     Prop.Length = 800 mm; Prop.Length.us = 28.346 in
+     Prop.BranchWidth = 250 mm; Prop.BranchWidth.us = 8.858 in; Prop.BranchLength = 300 mm; Prop.BranchLength.us = 10.63 in
+tr: Stencil = "hvac_ducts"; Master = "Duct transition"
+    PinX = 6900 mm; PinX.us = 244.488 in; PinY = 9300 mm; PinY.us = 329.528 in
+    Actions = "Air2"
+    Prop.Width = 400 mm; Prop.Width.us = 14.173 in
+    Prop.Width2 = 250 mm; Prop.Width2.us = 8.858 in; Prop.Length = 400 mm; Prop.Length.us = 14.173 in
+el: Stencil = "hvac_ducts"; Master = "Elbow"
+    PinX = 8600 mm; PinX.us = 304.724 in; PinY = 9225 mm; PinY.us = 326.87 in
+    Actions = "Air2"
+    Angle = 90 deg
+    Prop.Width = 250 mm; Prop.Width.us = 8.858 in
+    Prop.Radius = 150 mm; Prop.Radius.us = 5.315 in
+sd1: Stencil = "hvac_diffusers"; Master = "Supply diffuser"
+     PinX = 5250 mm; PinX.us = 186.024 in; PinY = 7450 mm; PinY.us = 263.976 in
+sd2: Stencil = "hvac_diffusers"; Master = "Supply diffuser"
+     PinX = 8675 mm; PinX.us = 307.382 in; PinY = 6200 mm; PinY.us = 219.685 in
+rd: Stencil = "hvac_diffusers"; Master = "Return diffuser"
+    PinX = 10300 mm; PinX.us = 364.961 in; PinY = 8700 mm; PinY.us = 308.268 in
+d1: Stencil = "hvac_ducts"; Master = "Duct"
+    BeginX = 2682.5 mm; BeginX.us = 95.049 in; BeginY = 9300 mm; BeginY.us = 329.528 in
+    EndX = 4850 mm; EndX.us = 171.85 in; EndY = 9300 mm; EndY.us = 329.528 in
+    Actions = "Air2"
+    EndOn = "tee"; EndPoint = 2
+    Prop.Width = 400 mm; Prop.Width.us = 14.173 in; Prop.Depth = 200 mm; Prop.Depth.us = 7.087 in
+d2: Stencil = "hvac_ducts"; Master = "Duct"
+    BeginX = 5250 mm; BeginX.us = 186.024 in; BeginY = 8800 mm; BeginY.us = 311.811 in
+    EndX = 5250 mm; EndX.us = 186.024 in; EndY = 7450 mm; EndY.us = 263.976 in
+    Actions = "Air2"
+    BeginOn = "tee"; BeginPoint = 3; EndOn = "sd1"; EndPoint = 1
+    Prop.Width = 250 mm; Prop.Width.us = 8.858 in; Prop.Depth = 200 mm; Prop.Depth.us = 7.087 in
+d3: Stencil = "hvac_ducts"; Master = "Duct"
+    BeginX = 5650 mm; BeginX.us = 200.197 in; BeginY = 9300 mm; BeginY.us = 329.528 in
+    EndX = 6700 mm; EndX.us = 237.402 in; EndY = 9300 mm; EndY.us = 329.528 in
+    Actions = "Air2;ShowSize"
+    BeginOn = "tee"; BeginPoint = 1; EndOn = "tr"; EndPoint = 1
+    Prop.Width = 400 mm; Prop.Width.us = 14.173 in; Prop.Depth = 200 mm; Prop.Depth.us = 7.087 in
+d4: Stencil = "hvac_ducts"; Master = "Duct"
+    BeginX = 7100 mm; BeginX.us = 251.575 in; BeginY = 9300 mm; BeginY.us = 329.528 in
+    EndX = 8400 mm; EndX.us = 297.638 in; EndY = 9300 mm; EndY.us = 329.528 in
+    Actions = "Air2"
+    BeginOn = "tr"; BeginPoint = 2; EndOn = "el"; EndPoint = 2
+    Prop.Width = 250 mm; Prop.Width.us = 8.858 in; Prop.Depth = 200 mm; Prop.Depth.us = 7.087 in
+d5: Stencil = "hvac_ducts"; Master = "Duct"
+    BeginX = 8675 mm; BeginX.us = 307.382 in; BeginY = 9025 mm; BeginY.us = 319.783 in
+    EndX = 8675 mm; EndX.us = 307.382 in; EndY = 6200 mm; EndY.us = 219.685 in
+    Actions = "Air2"
+    BeginOn = "el"; BeginPoint = 1; EndOn = "sd2"; EndPoint = 1
+    Prop.Width = 250 mm; Prop.Width.us = 8.858 in; Prop.Depth = 200 mm; Prop.Depth.us = 7.087 in
+d6: Stencil = "hvac_ducts"; Master = "Duct"
+    BeginX = 11317.5 mm; BeginX.us = 401.014 in; BeginY = 8700 mm; BeginY.us = 308.268 in
+    EndX = 10300 mm; EndX.us = 364.961 in; EndY = 8700 mm; EndY.us = 308.268 in
+    Actions = "Air3"
+    EndOn = "rd"; EndPoint = 1
+    Prop.Width = 250 mm; Prop.Width.us = 8.858 in; Prop.Depth = 200 mm; Prop.Depth.us = 7.087 in
+dmp: Stencil = "hvac_ducts"; Master = "Damper"
+     BeginX = 2850 mm; BeginX.us = 100.984 in; BeginY = 9300 mm; BeginY.us = 329.528 in
+     EndX = 3100 mm; EndX.us = 109.843 in; EndY = 9300 mm; EndY.us = 329.528 in
+vav: Stencil = "hvac_ducts"; Master = "VAV box"
+     BeginX = 5800 mm; BeginX.us = 205.512 in; BeginY = 9300 mm; BeginY.us = 329.528 in
+     EndX = 6300 mm; EndX.us = 223.228 in; EndY = 9300 mm; EndY.us = 329.528 in
+wg: Stencil = "hvac_diffusers"; Master = "Wall grille"
+    BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 4900 mm; BeginY.us = 173.622 in
+    EndX = 8000 mm; EndX.us = 283.465 in; EndY = 5400 mm; EndY.us = 191.339 in
+frame: Stencil = "title_blocks"; Master = "Frame"
+       PinX = 10500 mm; PinX.us = 372.047 in; PinY = 7425 mm; PinY.us = 263.091 in
+titleblock: Stencil = "title_blocks"; Master = "Title block small"
+            PinX = 16000 mm; PinX.us = 566.929 in; PinY = 1175 mm; PinY.us = 41.634 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 17000 mm; PinX.us = 602.362 in; PinY = 11700 mm; PinY.us = 414.567 in
+     Width = 4500 mm; Width.us = 159.449 in; Height = 1700 mm; Height.us = 60.236 in
+     Text.de = "Tipp: Ziehen Sie Kanäle auf die Seite und ihre Enden an die Punkte der Formstücke; Klappen und Volumenstromregler docken in einen Kanal, auf den Sie sie ziehen. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Drag ducts onto the page and their ends onto the fittings' points; dampers and VAV boxes dock into a duct you drag them onto. You can delete this note."
+     Text.es = "Consejo: arrastre conductos a la página y sus extremos a los puntos de los accesorios; las compuertas y los reguladores se acoplan al conducto sobre el que los arrastra. Puede eliminar esta nota."
+     Text.it = "Suggerimento: trascinare i canali sulla pagina e le loro estremità sui punti dei raccordi; serrande e regolatori si agganciano al canale su cui vengono trascinati. È possibile eliminare questa nota."
+     Text.fr = "Astuce : faites glisser des gaines sur la page et leurs extrémités sur les points des raccords ; registres et régulateurs s'insèrent dans la gaine sur laquelle vous les déposez. Vous pouvez supprimer cette note."
+t_living: Stencil = "standard"; Master = "Text box"
+          PinX = 5250 mm; PinX.us = 186.024 in; PinY = 4900 mm; PinY.us = 173.622 in
+          Width = 3000 mm; Width.us = 106.299 in; Height = 400 mm; Height.us = 14.173 in
+          Text.de = "Wohnen"
+          Text.en = "Living"
+          Text.es = "Salón"
+          Text.it = "Soggiorno"
+          Text.fr = "Séjour"
+t_office: Stencil = "standard"; Master = "Text box"
+          PinX = 9750 mm; PinX.us = 345.472 in; PinY = 4900 mm; PinY.us = 173.622 in
+          Width = 3000 mm; Width.us = 106.299 in; Height = 400 mm; Height.us = 14.173 in
+          Text.de = "Büro"
+          Text.en = "Office"
+          Text.es = "Despacho"
+          Text.it = "Ufficio"
+          Text.fr = "Bureau"

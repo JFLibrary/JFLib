@@ -1,0 +1,107 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Verflüssiger wassergekühlt (SH-184, Visio: Kondensator 2).
+# Kondensator (ISO 10628-2, Deutung): liegender Mantel 40 x 20 mm mit gewölbten Böden, das Kühlrohr als
+# Zickzack von Ende zu Ende, darunter der Kondensatsammler 10 x 5 mm.  Kasten 40 x 30 mm.  Visio:
+# Kondensator.
+# Zeichnung geteilt mit JD38 (sym_heat2: Condenser).
+master: HVAC water-cooled condenser
+name.de: Verflüssiger wassergekühlt
+name.en: Water-cooled condenser
+name.es: Condensador por agua
+name.it: Condensatore ad acqua
+name.fr: Condenseur à eau
+prompt.de: Wassergekühlter Verflüssiger (Kondensator) der Kälteanlage nach ISO 10628: liegender Mantel mit Kühlrohr und Sammler; Kühlwasser an den Enden, Kältemittel oben ein, unten aus.
+prompt.en: Water-cooled condenser of a refrigeration plant to ISO 10628: horizontal shell with cooling tube and receiver; cooling water at the ends, refrigerant in at the top, out at the bottom.
+prompt.es: Condensador enfriado por agua según ISO 10628: carcasa horizontal con tubo de refrigeración y colector; agua en los extremos, refrigerante entra arriba y sale abajo.
+prompt.it: Condensatore raffreddato ad acqua secondo ISO 10628: mantello orizzontale con tubo di raffreddamento e collettore; acqua alle estremità, refrigerante entra in alto ed esce in basso.
+prompt.fr: Condenseur à eau selon l'ISO 10628 : calandre horizontale avec tube de refroidissement et réservoir ; eau aux extrémités, frigorigène entrant en haut et sortant en bas.
+keywords.de: Verflüssiger, Kondensator, Kondensator 2, wassergekühlt, Kühlwasser, Kälteanlage, HLK
+keywords.en: condenser, water-cooled condenser, condenser 2, cooling water, refrigeration, HVAC
+keywords.es: condensador, condensador por agua, refrigeración
+keywords.it: condensatore, condensatore ad acqua, refrigerazione
+keywords.fr: condenseur, condenseur à eau, froid
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "HVAC;Equipment"
+
+[Controls]
+Row_1:  X = Width*1.15; Y = Height*1.1
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.125; Y = Height*(1/6)
+LineTo  X = Width*0.875; Y = Height*(1/6)
+EllipticalArcTo  X = Width*0.875; Y = Height*(5/6); A = Width; B = Height*0.5; C = 0 deg; D = Width/Height*0.375
+LineTo  X = Width*0.125; Y = Height*(5/6)
+EllipticalArcTo  X = Width*0.125; Y = Height*(1/6); A = 0; B = Height*0.5; C = 0 deg; D = Width/Height*0.375
+LineTo  X = Width*0.125; Y = Height*(1/6)
+
+[Geometry]
+MoveTo  X = Width*0.375; Y = 0
+LineTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.625; Y = Height*(1/6)
+LineTo  X = Width*0.375; Y = Height*(1/6)
+LineTo  X = Width*0.375; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+MoveTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.1938; Y = Height*(19/30)
+LineTo  X = Width*(9/32); Y = Height*(11/30)
+LineTo  X = Width*0.3688; Y = Height*(19/30)
+LineTo  X = Width*0.4562; Y = Height*(11/30)
+LineTo  X = Width*0.5437; Y = Height*(19/30)
+LineTo  X = Width*0.6312; Y = Height*(11/30)
+LineTo  X = Width*(23/32); Y = Height*(19/30)
+LineTo  X = Width*0.8063; Y = Height*(11/30)
+LineTo  X = Width*0.85; Y = Height*0.5
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width*0.5; Y = Height

@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Klappe (SH-187): Blatt schräg mit Drehpunkt (Deutung).
+master: Control damper
+name.de: Klappe
+name.en: Damper
+name.es: Compuerta
+name.it: Serranda
+name.fr: Registre
+prompt.de: Luftklappe nach DIN EN 12792: das Blatt quer im Kanal mit dem Drehpunkt. Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Damper to EN 12792: the blade across the duct with its pivot. Dragged onto a duct it docks into it and takes its width.
+prompt.es: Compuerta según EN 12792: la lama transversal con su eje. Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Serranda secondo EN 12792: la lama trasversale con il perno. Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Registre selon l'EN 12792 : la lame en travers avec son axe. Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Klappe, Luftklappe, Jalousieklappe, Regelklappe, RLT, HLK
+keywords.en: damper, air damper, louvre damper, AHU, HVAC
+keywords.es: compuerta, registro, climatización
+keywords.it: serranda, HVAC
+keywords.fr: registre, volet, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+MIN(Width,Height)*0.08; B = Height*0.5; C = Width*0.5; D = Height*0.5+MIN(Width,Height)*0.08

@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# HLK-Regelung (SH-186, JD44; Visio: HKL-Steuerungen): Fühler, Stellglieder und Wirklinien der
+# Gebäudeautomation als Messstellen nach ISA 5.1 / IEC 62424.  Geschrieben von make_services.py aus
+# svc_common/hs_controls*.py.
+stencil: HVAC Controls
+file: hvac_controls
+name.de: HLK-Regelung
+name.en: HVAC Controls
+name.es: Control de climatización
+name.it: Regolazione HVAC
+name.fr: Régulation CVC
+category: services
+masters: temperature, humidity, pressure, flow, voltage, current, velocity, speed, level, enthalpy, air_quality, smoke, light, vibration, general, on_off, limit_switch, timer, actuator, power_supply, io_module, signal_line, wiring, note, pattern_electric
+quick: 4

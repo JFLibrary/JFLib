@@ -1,0 +1,149 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-203, Visio: Druck (Eckventil) = Eckform, Überdruckventil = Durchgangsform (Form im Kontextmenü).
+# Sicherheitsventil (ISO 10628-2): Eckform mit Eintritt unten (Punkt 1) und Austritt rechts (Punkt 2), oder
+# Durchgangsform mit Eintritt links (Punkt 1 folgt per Formel); darüber die Feder als Zickzack.
+# Visio: Druck (Eckventil) = Eckform, Überdruckventil = Durchgangsform.
+# Zeichnung geteilt mit JD38 (sym_valves: Safety valve).
+master: Building safety valve
+name.de: Sicherheitsventil
+name.en: Safety valve
+name.es: Válvula de seguridad
+name.it: Valvola di sicurezza
+name.fr: Soupape de sûreté
+prompt.de: Sicherheitsventil nach ISO 10628 in Eckform (Eintritt von unten, Austritt zur Seite) oder Durchgangsform, die Feder oben; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Safety valve to ISO 10628, angle form (inlet from below, outlet to the side) or straight-through, the spring on top; sits in the pipe. Variants in the context menu.
+prompt.es: Válvula de seguridad según ISO 10628 en ángulo (entrada por abajo, salida lateral) o de paso recto, el muelle arriba; se inserta en la tubería. Variantes en el menú contextual.
+prompt.it: Valvola di sicurezza secondo ISO 10628 ad angolo (ingresso dal basso, uscita laterale) o a passaggio diritto, la molla in alto; si inserisce nella tubazione. Varianti nel menu contestuale.
+prompt.fr: Soupape de sûreté selon l'ISO 10628 d'équerre (entrée par le bas, sortie latérale) ou droite, le ressort en haut ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
+keywords.de: Sicherheitsventil, Überdruckventil, Druckentlastung, Eckventil, Druck (Eckventil), Feder, ISO 10628, Überdruckventil, Druck (Eckventil)
+keywords.en: safety valve, relief valve, pressure relief, angle valve, spring, ISO 10628
+keywords.es: válvula de seguridad, válvula de alivio, sobrepresión, válvula en ángulo, muelle, ISO 10628
+keywords.it: valvola di sicurezza, valvola di sfioro, sovrapressione, valvola ad angolo, molla, ISO 10628
+keywords.fr: soupape de sûreté, soupape de décharge, surpression, vanne d'équerre, ressort, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Valve"
+JFD_InLine:  Value = TRUE
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Eckform (Eintritt von unten) oder Durchgangsform (Eintritt von links)"
+        Prompt.en = "Angle form (inlet from below) or straight-through form (inlet from the left)"
+        Prompt.es = "En ángulo (entrada por abajo) o de paso recto (entrada por la izquierda)"
+        Prompt.it = "Ad angolo (ingresso dal basso) o a passaggio diritto (ingresso da sinistra)"
+        Prompt.fr = "D'équerre (entrée par le bas) ou droite (entrée par la gauche)"
+        Format.de = "Eckform;Durchgangsform"
+        Format.en = "Angle form;Straight-through"
+        Format.es = "En ángulo;Paso recto"
+        Format.it = "Ad angolo;Passaggio diritto"
+        Format.fr = "D'équerre;Droite"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Eckform"
+        Menu.en = "Angle form"
+        Menu.es = "En ángulo"
+        Menu.it = "Ad angolo"
+        Menu.fr = "D'équerre"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Durchgangsform"
+        Menu.en = "Straight-through"
+        Menu.es = "Paso recto"
+        Menu.it = "Passaggio diritto"
+        Menu.fr = "Droite"
+
+[Controls]
+Row_1:  X = -1 mm-0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = IF(User.Form=1,0,Width*0.5); Y = IF(User.Form=1,Height*0.25,0); DirX = IF(User.Form=1,1,0); DirY = IF(User.Form=1,0,1)
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.25; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+MoveTo  X = 0; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = 0; Y = Height*0.375
+LineTo  X = 0; Y = Height*0.125
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width*0.7; Y = Height*0.4375
+LineTo  X = Width*0.3; Y = Height*0.5125
+LineTo  X = Width*0.7; Y = Height*0.5875
+LineTo  X = Width*0.3; Y = Height*0.6625
+LineTo  X = Width*0.7; Y = Height*0.7375
+LineTo  X = Width*0.3; Y = Height*0.8125
+LineTo  X = Width*0.5; Y = Height*0.85
+LineTo  X = Width*0.5; Y = Height*0.9

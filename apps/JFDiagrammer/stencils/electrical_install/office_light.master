@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Büroleuchte (SH-175, Visio: Büroleuchte): Leuchte für drei Leuchtstofflampen, drei Striche zwischen gemeinsamen
+# Endstrichen, 16 x 6 mm (Deutung: DIN EN 60617-11 zeigt die Zahl der Lampen mit parallelen Strichen).
+master: Office luminaire
+name.de: Büroleuchte (Mehrlampenleuchte)
+name.en: Office luminaire
+name.es: Luminaria de oficina
+name.it: Apparecchio per ufficio
+name.fr: Luminaire de bureau
+prompt.de: Büroleuchte (Rasterleuchte) für drei Leuchtstofflampen nach DIN EN 60617-11: drei Röhren nebeneinander.
+prompt.en: Office luminaire (louvre luminaire) for three fluorescent lamps after DIN EN 60617-11: three tubes side by side.
+prompt.es: Luminaria de oficina (de rejilla) para tres lámparas fluorescentes según DIN EN 60617-11: tres tubos paralelos.
+prompt.it: Apparecchio per ufficio (a lamelle) per tre lampade fluorescenti secondo DIN EN 60617-11: tre tubi affiancati.
+prompt.fr: Luminaire de bureau (à ventelles) pour trois tubes fluorescents selon DIN EN 60617-11 : trois tubes côte à côte.
+keywords.de: Büroleuchte, Rasterleuchte, Mehrlampenleuchte, Leuchtstofflampe, drei Lampen, Leuchte, Licht, Elektro, Installation
+keywords.en: office luminaire, louvre luminaire, three lamps, fluorescent, luminaire, light, electrical, installation
+keywords.es: luminaria de oficina, fluorescente, luminaria, luz, instalación
+keywords.it: apparecchio per ufficio, fluorescente, lampada, luce, impianto
+keywords.fr: luminaire de bureau, fluorescent, luminaire, lumière, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 16 mm
+Width.us = 0.64 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# drei Röhren zwischen den Endstrichen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.05
+LineTo  X = 0; Y = Height*0.95
+MoveTo  X = Width; Y = Height*0.05
+LineTo  X = Width; Y = Height*0.95
+MoveTo  X = 0; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.2
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = 0; Y = Height*0.8
+LineTo  X = Width; Y = Height*0.8

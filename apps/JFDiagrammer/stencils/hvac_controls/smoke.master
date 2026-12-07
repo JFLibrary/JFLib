@@ -1,0 +1,288 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Rauchfühler (SH-186, Visio: Rauch): Messstelle mit ASH.  Deutung: ISA 5.1 hat keinen Buchstaben für Rauch; A =
+# Analyse (Rauchdichte wie bei Trübungsmessern), S = Schalter (der Melder meldet binär), H = bei hohem Wert; nicht
+# AS, das in ISA 5.1 die Luftversorgung bezeichnet.
+# Zeichnung geteilt mit JD38 (sym_instruments: Instrument).
+master: Smoke sensor
+name.de: Rauchfühler
+name.en: Smoke sensor
+name.es: Detector de humo en conducto
+name.it: Rilevatore di fumo da canale
+name.fr: Détecteur de fumée de gaine
+prompt.de: Rauchmelder im Luftkanal als Messstelle nach ISA 5.1 (ASH: Analyse, Schalter bei hohem Wert). Kennbuchstaben, Nummer, Ausführung und Ort in den Shape-Daten und im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Duct smoke detector as an ISA 5.1 instrument (ASH: analysis switch, high). Letters, number, kind and location in the shape data and the context menu. Variants in the context menu.
+prompt.es: Detector de humo en conducto como instrumento ISA 5.1 (ASH: interruptor de análisis, alto). Letras, número, tipo y ubicación en los datos de forma y en el menú contextual. Variantes en el menú contextual.
+prompt.it: Rilevatore di fumo da canale come strumento ISA 5.1 (ASH: interruttore di analisi, alto). Lettere, numero, tipo e posizione nei dati della forma e nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Détecteur de fumée de gaine comme instrument ISA 5.1 (ASH : interrupteur d'analyse, haut). Lettres, numéro, type et emplacement dans les données de forme et le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Rauch, Rauchmelder, Kanalrauchmelder, Brandschutz, ASH, Fühler, Sensor, Gebäudeautomation, GA, Regelung, HLK, ISA 5.1
+keywords.en: smoke, smoke detector, duct detector, fire, ASH, sensor, building automation, BMS, controls, HVAC, ISA 5.1
+keywords.es: humo, detector de humo, ASH, sensor, automatización de edificios, control, climatización
+keywords.it: fumo, rilevatore di fumo, ASH, sensore, automazione edifici, regolazione, HVAC
+keywords.fr: fumée, détecteur de fumée, ASH, sonde, capteur, GTB, régulation, CVC
+text.de: {fld 0}\n{fld 1}
+text.en: {fld 0}\n{fld 1}
+text.es: {fld 0}\n{fld 1}
+text.it: {fld 0}\n{fld 1}
+text.fr: {fld 0}\n{fld 1}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "HVAC;Instrument"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+Place:  Value = MAX(0,LOOKUP(Prop.Place,Prop.Place.Format))
+
+[Property]
+Letters:  Type = 0
+        Label.de = "Kennbuchstaben"
+        Label.en = "Identification letters"
+        Label.es = "Letras de identificación"
+        Label.it = "Lettere di identificazione"
+        Label.fr = "Lettres d'identification"
+        Prompt.de = "Messgröße und Funktion nach ISA 5.1 bzw. IEC 62424, z. B. TIC"
+        Prompt.en = "Measured variable and function to ISA 5.1 or IEC 62424, e.g. TIC"
+        Prompt.es = "Variable medida y función según ISA 5.1 o IEC 62424, p. ej. TIC"
+        Prompt.it = "Grandezza misurata e funzione secondo ISA 5.1 o IEC 62424, ad es. TIC"
+        Prompt.fr = "Grandeur mesurée et fonction selon l'ISA 5.1 ou la CEI 62424, p. ex. TIC"
+        Value = "ASH"
+Number:  Type = 0
+        Label.de = "Nummer"
+        Label.en = "Loop number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Nummer der Messstelle (des Regelkreises)"
+        Prompt.en = "The number of the measuring point (loop)"
+        Prompt.es = "Número del punto de medida (lazo)"
+        Prompt.it = "Numero del punto di misura (anello)"
+        Prompt.fr = "Numéro du point de mesure (boucle)"
+        Value = "101"
+Description:  Type = 0
+        Label.de = "Beschreibung"
+        Label.en = "Description"
+        Label.es = "Descripción"
+        Label.it = "Descrizione"
+        Label.fr = "Description"
+        Prompt.de = "Was die Messstelle misst oder regelt"
+        Prompt.en = "What the measuring point measures or controls"
+        Prompt.es = "Lo que mide o regula el punto de medida"
+        Prompt.it = "Cosa misura o regola il punto di misura"
+        Prompt.fr = "Ce que le point de mesure mesure ou régule"
+        Value = ""
+Kind:  Type = 1
+        Label.de = "Ausführung"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Einzelgerät (Kreis), Funktion im Leitsystem (Kreis im Quadrat), im Rechner (Sechseck) oder in der SPS (Raute im Quadrat), nach ISA 5.1"
+        Prompt.en = "Discrete instrument (circle), shared display and control (circle in a square), computer function (hexagon) or PLC (diamond in a square), to ISA 5.1"
+        Prompt.es = "Instrumento discreto (círculo), sistema de control distribuido (círculo en un cuadrado), ordenador (hexágono) o PLC (rombo en un cuadrado), según ISA 5.1"
+        Prompt.it = "Strumento discreto (cerchio), sistema di controllo distribuito (cerchio in un quadrato), computer (esagono) o PLC (rombo in un quadrato), secondo ISA 5.1"
+        Prompt.fr = "Instrument discret (cercle), système numérique de contrôle (cercle dans un carré), calculateur (hexagone) ou automate (losange dans un carré), selon l'ISA 5.1"
+        Format.de = "Einzelgerät;Leitsystem;Rechner;SPS"
+        Format.en = "Discrete instrument;Shared display, control;Computer function;PLC"
+        Format.es = "Instrumento discreto;Sistema de control;Ordenador;PLC"
+        Format.it = "Strumento discreto;Sistema di controllo;Computer;PLC"
+        Format.fr = "Instrument discret;Système de contrôle;Calculateur;Automate (API)"
+        Value = INDEX(0,Prop.Kind.Format)
+Place:  Type = 1
+        Label.de = "Ort"
+        Label.en = "Location"
+        Label.es = "Ubicación"
+        Label.it = "Posizione"
+        Label.fr = "Emplacement"
+        Prompt.de = "Wo die Messstelle sitzt: im Feld (ohne Linie), in der Leitwarte (Linie), an einer örtlichen Tafel (Doppellinie) oder verdeckt (gestrichelt), nach ISA 5.1"
+        Prompt.en = "Where it sits: in the field (no line), in the main control room (line), at a local panel (double line) or not accessible (dashed), to ISA 5.1"
+        Prompt.es = "Dónde está: en campo (sin línea), en la sala de control (línea), en un panel local (doble línea) o no accesible (discontinua), según ISA 5.1"
+        Prompt.it = "Dove si trova: in campo (senza linea), in sala controllo (linea), su un pannello locale (doppia linea) o non accessibile (tratteggiata), secondo ISA 5.1"
+        Prompt.fr = "Où il se trouve : sur site (sans ligne), en salle de commande (ligne), sur un tableau local (double ligne) ou non accessible (pointillés), selon l'ISA 5.1"
+        Format.de = "Feld;Leitwarte;Örtliche Tafel;Verdeckt"
+        Format.en = "Field;Control room;Local panel;Not accessible"
+        Format.es = "Campo;Sala de control;Panel local;No accesible"
+        Format.it = "Campo;Sala controllo;Pannello locale;Non accessibile"
+        Format.fr = "Site;Salle de commande;Tableau local;Non accessible"
+        Value = INDEX(0,Prop.Place.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Ausführung"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Einzelgerät"
+        Menu.en = "Discrete instrument"
+        Menu.es = "Instrumento discreto"
+        Menu.it = "Strumento discreto"
+        Menu.fr = "Instrument discret"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Leitsystem"
+        Menu.en = "Shared display, control"
+        Menu.es = "Sistema de control"
+        Menu.it = "Sistema di controllo"
+        Menu.fr = "Système de contrôle"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Rechner"
+        Menu.en = "Computer function"
+        Menu.es = "Ordenador"
+        Menu.it = "Computer"
+        Menu.fr = "Calculateur"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "SPS"
+        Menu.en = "PLC"
+        Menu.es = "PLC"
+        Menu.it = "PLC"
+        Menu.fr = "Automate (API)"
+Place:  Action = 0
+        Menu.de = "Ort"
+        Menu.en = "Location"
+        Menu.es = "Ubicación"
+        Menu.it = "Posizione"
+        Menu.fr = "Emplacement"
+Place0:  Action = SETF(GETREF(Prop.Place),"INDEX(0,Prop.Place.Format)")
+        Checked = User.Place=0; FlyoutChild = TRUE
+        Menu.de = "Feld"
+        Menu.en = "Field"
+        Menu.es = "Campo"
+        Menu.it = "Campo"
+        Menu.fr = "Site"
+Place1:  Action = SETF(GETREF(Prop.Place),"INDEX(1,Prop.Place.Format)")
+        Checked = User.Place=1; FlyoutChild = TRUE
+        Menu.de = "Leitwarte"
+        Menu.en = "Control room"
+        Menu.es = "Sala de control"
+        Menu.it = "Sala controllo"
+        Menu.fr = "Salle de commande"
+Place2:  Action = SETF(GETREF(Prop.Place),"INDEX(2,Prop.Place.Format)")
+        Checked = User.Place=2; FlyoutChild = TRUE
+        Menu.de = "Örtliche Tafel"
+        Menu.en = "Local panel"
+        Menu.es = "Panel local"
+        Menu.it = "Pannello locale"
+        Menu.fr = "Tableau local"
+Place3:  Action = SETF(GETREF(Prop.Place),"INDEX(3,Prop.Place.Format)")
+        Checked = User.Place=3; FlyoutChild = TRUE
+        Menu.de = "Verdeckt"
+        Menu.en = "Not accessible"
+        Menu.es = "No accesible"
+        Menu.it = "Non accessibile"
+        Menu.fr = "Non accessible"
+
+[Field]
+Row  Value = Prop.Letters; Type = 0; Format = "@"
+Row  Value = Prop.Number; Type = 0; Format = "@"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(OR(User.Kind=1,User.Kind=3))
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.067
+LineTo  X = Width*0.75; Y = Height*0.067
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.933
+LineTo  X = Width*0.25; Y = Height*0.933
+LineTo  X = 0; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Place=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Place=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.45
+LineTo  X = Width; Y = Height*0.45
+MoveTo  X = 0; Y = Height*0.55
+LineTo  X = Width; Y = Height*0.55
+
+[Geometry]
+NoShow = NOT(User.Place=3)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.12; Y = Height*0.5
+MoveTo  X = Width*0.22; Y = Height*0.5
+LineTo  X = Width*0.34; Y = Height*0.5
+MoveTo  X = Width*0.44; Y = Height*0.5
+LineTo  X = Width*0.56; Y = Height*0.5
+MoveTo  X = Width*0.66; Y = Height*0.5
+LineTo  X = Width*0.78; Y = Height*0.5
+MoveTo  X = Width*0.88; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

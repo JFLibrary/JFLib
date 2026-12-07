@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-202, Visio: Hydrant.
+# Hydrant (eigene Darstellung, ISO 10628-2 hat kein Zeichen): Körper 4 x 5 mm mit halbrunder Haube, zwei
+# Abgänge mit Kupplungsstrich, die Leitung von unten.  Ein Endstück.  Visio: Hydrant.
+# Zeichnung geteilt mit JD38 (sym_valves3: Hydrant).
+master: Building hydrant
+name.de: Hydrant
+name.en: Hydrant
+name.es: Hidrante
+name.it: Idrante
+name.fr: Poteau d'incendie
+prompt.de: Hydrant (Überflurhydrant) am Ende einer Löschwasserleitung: der Körper mit Haube und zwei Abgängen; die Leitung klebt unten am Verbindungspunkt.
+prompt.en: Hydrant (pillar hydrant) at the end of a fire water line: the body with its bonnet and two outlets; the pipe glues to the connection point at the bottom.
+prompt.es: Hidrante (de columna) al final de una línea de agua contra incendios: el cuerpo con su sombrerete y dos salidas; la tubería se pega al punto de conexión abajo.
+prompt.it: Idrante (soprasuolo) alla fine di una linea antincendio: il corpo con la calotta e due uscite; la tubazione si incolla al punto di connessione in basso.
+prompt.fr: Poteau d'incendie au bout d'une conduite d'eau d'incendie : le corps avec son chapeau et deux sorties ; la tuyauterie se colle au point de connexion en bas.
+keywords.de: Hydrant, Überflurhydrant, Löschwasser, Feuerlöschhydrant, Wasserentnahme, Brandschutz
+keywords.en: hydrant, fire hydrant, pillar hydrant, fire water, standpipe, fire protection
+keywords.es: hidrante, hidrante de columna, boca de incendio, agua contra incendios, protección contra incendios
+keywords.it: idrante, idrante soprasuolo, colonnina antincendio, acqua antincendio, protezione antincendio
+keywords.fr: poteau d'incendie, borne d'incendie, hydrant, eau d'incendie, protection incendie
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.15
+LineTo  X = Width*0.7; Y = Height*0.15
+LineTo  X = Width*0.7; Y = Height*0.65
+EllipticalArcTo  X = Width*0.3; Y = Height*0.65; A = Width*0.5; B = Height*0.85; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.3; Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.15
+MoveTo  X = Width*0.1; Y = Height*0.45
+LineTo  X = Width*0.3; Y = Height*0.45
+MoveTo  X = Width*0.7; Y = Height*0.45
+LineTo  X = Width*0.9; Y = Height*0.45
+MoveTo  X = Width*0.1; Y = Height*0.35
+LineTo  X = Width*0.1; Y = Height*0.55
+MoveTo  X = Width*0.9; Y = Height*0.35
+LineTo  X = Width*0.9; Y = Height*0.55

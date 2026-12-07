@@ -1,0 +1,149 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-203, Visio: Eckventile (allgemein oder Ventil im Kontextmenü).
+# Absperrarmatur, Eckform (ISO 10628-2): zwei Dreiecke 5 x 5 mm im rechten Winkel, Eintritt unten (Punkt 1),
+# Austritt rechts (Punkt 2), wie das Sicherheitsventil in Eckform; Bauart allgemein oder Ventil (voller
+# Punkt).  Visio: Eckventil.
+# Zeichnung geteilt mit JD38 (sym_valves2: Angle valve).
+master: Building angle valve
+name.de: Eckventil
+name.en: Angle valve
+name.es: Válvula de ángulo
+name.it: Valvola ad angolo
+name.fr: Robinet d'équerre
+prompt.de: Absperrarmatur in Eckform nach ISO 10628: zwei Dreiecke im rechten Winkel, Eintritt von unten, Austritt zur Seite; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Shut-off valve, angle form, to ISO 10628: two triangles at a right angle, inlet from below, outlet to the side; sits in the pipe. Variants in the context menu.
+prompt.es: Válvula de cierre en ángulo según ISO 10628: dos triángulos en ángulo recto, entrada por abajo, salida lateral; se inserta en la tubería. Variantes en el menú contextual.
+prompt.it: Valvola di intercettazione ad angolo secondo ISO 10628: due triangoli ad angolo retto, ingresso dal basso, uscita laterale; si inserisce nella tubazione. Varianti nel menu contestuale.
+prompt.fr: Robinet d'arrêt d'équerre selon l'ISO 10628 : deux triangles à angle droit, entrée par le bas, sortie latérale ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
+keywords.de: Eckventil, Eckform, Eckarmatur, Absperrventil, Armatur, ISO 10628, Eckventile
+keywords.en: angle valve, angle form, angle globe valve, shut-off valve, valve, ISO 10628
+keywords.es: válvula de ángulo, en ángulo, válvula de cierre, válvula, ISO 10628
+keywords.it: valvola ad angolo, a squadra, valvola di intercettazione, valvola, ISO 10628
+keywords.fr: robinet d'équerre, vanne d'angle, robinet d'arrêt, robinet, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Valve"
+JFD_InLine:  Value = TRUE
+Body:  Value = MAX(0,LOOKUP(Prop.Body,Prop.Body.Format))
+
+[Property]
+Body:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Body"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Armatur allgemein oder Ventil (mit Punkt) in Eckform"
+        Prompt.en = "Valve in general or globe valve (with dot), angle form"
+        Prompt.es = "Válvula en general o de globo (con punto), en ángulo"
+        Prompt.it = "Valvola generica o a globo (con punto), ad angolo"
+        Prompt.fr = "Robinet en général ou à soupape (avec point), d'équerre"
+        Format.de = "Armatur allgemein;Ventil"
+        Format.en = "Valve;Globe valve"
+        Format.es = "Válvula;Válvula de globo"
+        Format.it = "Valvola;Valvola a globo"
+        Format.fr = "Robinet;Robinet à soupape"
+        Value = INDEX(0,Prop.Body.Format)
+
+[Actions]
+Body:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Body"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Body0:  Action = SETF(GETREF(Prop.Body),"INDEX(0,Prop.Body.Format)")
+        Checked = User.Body=0; FlyoutChild = TRUE
+        Menu.de = "Armatur allgemein"
+        Menu.en = "Valve"
+        Menu.es = "Válvula"
+        Menu.it = "Valvola"
+        Menu.fr = "Robinet"
+Body1:  Action = SETF(GETREF(Prop.Body),"INDEX(1,Prop.Body.Format)")
+        Checked = User.Body=1; FlyoutChild = TRUE
+        Menu.de = "Ventil"
+        Menu.en = "Globe valve"
+        Menu.es = "Válvula de globo"
+        Menu.it = "Valvola a globo"
+        Menu.fr = "Robinet à soupape"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.25; Y = 0
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.25
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Body=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.61; B = Height*0.5; C = Width*0.5; D = Height*0.61

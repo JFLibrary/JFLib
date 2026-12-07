@@ -1,0 +1,149 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Rohranschluss (SH-187, Visio: Seite/Unterseite-, Seite/Seite-, Oben/Unten-Rohrverbindung als Richtung im
+# Kontextmenü): Anschlusskasten 8 x 8 mm in der Mitte mit zwei Rohrstutzen bis an den Rand; die beiden
+# Verbindungspunkte wandern mit der Richtung (Formeln).  Deutung.
+master: HVAC pipe connection
+name.de: Rohranschluss
+name.en: Pipe connection
+name.es: Conexión de tubería
+name.it: Attacco tubazione
+name.fr: Raccordement de tuyauterie
+prompt.de: Rohranschluss an Register oder Gerät: der Anschlusskasten mit zwei Rohren, zur Seite und nach unten, zu beiden Seiten oder nach oben und unten (Kontextmenü); die Leitungen kleben an den Enden. Varianten im Kontextmenü.
+prompt.en: Pipe connection at a coil or unit: the connection box with two pipes, to the side and down, to both sides or up and down (context menu); the pipes glue to the ends. Variants in the context menu.
+prompt.es: Conexión de tubería en batería o equipo: la caja de conexión con dos tubos, al lado y abajo, a ambos lados o arriba y abajo (menú contextual); las tuberías se pegan a los extremos. Variantes en el menú contextual.
+prompt.it: Attacco tubazione a batteria o apparecchio: la scatola di attacco con due tubi, di lato e in basso, ai due lati o in alto e in basso (menu contestuale); le tubazioni si incollano alle estremità. Varianti nel menu contestuale.
+prompt.fr: Raccordement à une batterie ou un appareil : le boîtier avec deux tubes, sur le côté et vers le bas, des deux côtés ou en haut et en bas (menu contextuel) ; les conduites se collent aux extrémités. Variantes dans le menu contextuel.
+keywords.de: Rohranschluss, Rohrverbindung, Anschluss seitlich, Anschluss unten, Vorlauf, Rücklauf, Anlagenschema, HLK
+keywords.en: pipe connection, side connection, bottom connection, top connection, flow, return, control diagram, HVAC
+keywords.es: conexión de tubería, conexión lateral, conexión inferior
+keywords.it: attacco tubazione, attacco laterale, attacco inferiore
+keywords.fr: raccordement, raccord latéral, raccord inférieur
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "HVAC;Valve"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Richtung"
+        Label.en = "Direction"
+        Label.es = "Dirección"
+        Label.it = "Direzione"
+        Label.fr = "Direction"
+        Prompt.de = "Die Rohre verlassen den Anschluss zur Seite und nach unten, zu beiden Seiten oder nach oben und unten"
+        Prompt.en = "The pipes leave the connection to the side and down, to both sides or up and down"
+        Prompt.es = "Los tubos salen de la conexión hacia el lado y abajo, a ambos lados o arriba y abajo"
+        Prompt.it = "I tubi lasciano l'attacco di lato e in basso, ai due lati o in alto e in basso"
+        Prompt.fr = "Les tubes quittent le raccord sur le côté et vers le bas, des deux côtés ou en haut et en bas"
+        Format.de = "Seite/Unten;Seite/Seite;Oben/Unten"
+        Format.en = "Side/bottom;Side/side;Top/bottom"
+        Format.es = "Lado/abajo;Lado/lado;Arriba/abajo"
+        Format.it = "Lato/basso;Lato/lato;Alto/basso"
+        Format.fr = "Côté/bas;Côté/côté;Haut/bas"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Richtung"
+        Menu.en = "Direction"
+        Menu.es = "Dirección"
+        Menu.it = "Direzione"
+        Menu.fr = "Direction"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Seite/Unten"
+        Menu.en = "Side/bottom"
+        Menu.es = "Lado/abajo"
+        Menu.it = "Lato/basso"
+        Menu.fr = "Côté/bas"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Seite/Seite"
+        Menu.en = "Side/side"
+        Menu.es = "Lado/lado"
+        Menu.it = "Lato/lato"
+        Menu.fr = "Côté/côté"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Oben/Unten"
+        Menu.en = "Top/bottom"
+        Menu.es = "Arriba/abajo"
+        Menu.it = "Alto/basso"
+        Menu.fr = "Haut/bas"
+
+[Controls]
+Row_1:  X = Width*1.3; Y = Height*1.15
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = IF(User.Kind=2,Width*0.5,0); Y = IF(User.Kind=2,Height,Height*0.5); DirX = IF(User.Kind=2,0,1); DirY = IF(User.Kind=2,-1,0)
+Row  X = IF(User.Kind=1,Width,Width*0.5); Y = IF(User.Kind=1,Height*0.5,0); DirX = IF(User.Kind=1,-1,0); DirY = IF(User.Kind=1,0,1)
+
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Kind<>2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind<>1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height

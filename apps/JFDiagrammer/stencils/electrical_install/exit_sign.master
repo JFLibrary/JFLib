@@ -1,0 +1,68 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Rettungszeichenleuchte (SH-175, Visio: Notsignal): Kasten (das Zeichen) 10 x 6 mm auf einem Anschlussstrich zur
+# Wand, darin ein voller Pfeil der Fluchtrichtung (Deutung: Notsignal = Rettungszeichenleuchte; die
+# Fluchtrichtung wechselt mit Spiegeln).
+master: Exit sign luminaire
+name.de: Rettungszeichenleuchte
+name.en: Exit sign luminaire
+name.es: Señal luminosa de salida
+name.it: Lampada di segnalazione uscita
+name.fr: Bloc de signalisation d'issue
+prompt.de: Rettungszeichenleuchte (Notsignal) für die Sicherheitsbeleuchtung: das beleuchtete Rettungszeichen mit dem Pfeil der Fluchtrichtung.
+prompt.en: Exit sign luminaire (emergency signal) of the emergency lighting: the lit safety sign with the arrow of the escape direction.
+prompt.es: Señal luminosa de salida del alumbrado de emergencia: la señal iluminada con la flecha de evacuación.
+prompt.it: Lampada di segnalazione uscita dell'illuminazione di emergenza: il segnale illuminato con la freccia di fuga.
+prompt.fr: Bloc de signalisation d'issue de l'éclairage de sécurité : le signe éclairé avec la flèche d'évacuation.
+keywords.de: Rettungszeichenleuchte, Notsignal, Notausgang, Fluchtweg, Sicherheitsbeleuchtung, Leuchte, Licht, Elektro, Installation
+keywords.en: exit sign, emergency signal, escape route, exit, luminaire, light, electrical, installation
+keywords.es: salida de emergencia, señalización, luminaria, luz, instalación
+keywords.it: uscita di emergenza, segnaletica, lampada, luce, impianto
+keywords.fr: issue de secours, signalisation, BAES, luminaire, lumière, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Anschluss zur Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.15
+
+# Kasten (Zeichen)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04; Y = Height*0.15
+LineTo  X = Width*0.96; Y = Height*0.15
+LineTo  X = Width*0.96; Y = Height*0.95
+LineTo  X = Width*0.04; Y = Height*0.95
+LineTo  X = Width*0.04; Y = Height*0.15
+
+# voller Pfeil der Fluchtrichtung
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.55
+LineTo  X = Width*0.36; Y = Height*0.83
+LineTo  X = Width*0.36; Y = Height*0.66
+LineTo  X = Width*0.86; Y = Height*0.66
+LineTo  X = Width*0.86; Y = Height*0.44
+LineTo  X = Width*0.36; Y = Height*0.44
+LineTo  X = Width*0.36; Y = Height*0.27
+LineTo  X = Width*0.12; Y = Height*0.55

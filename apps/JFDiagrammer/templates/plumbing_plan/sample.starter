@@ -1,0 +1,157 @@
+# Erzeugt von templates/make_svc_templates.py (JD44) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Bad und Heizung“ (VL-62, JD44): die Wohnung aus dem Grundriss (JD31); im Büro als Bad
+# Waschtisch, WC und Dusche an der Wand, Kalt- und Warmwasser von den Absperrventilen an der Innenwand, Abwasser zum
+# Fallrohr; im Wohnraum ein Heizkörper unter dem Fenster mit Vor- und Rücklauf.
+starter: sample
+name.de: Beispiel: Bad und Heizung
+name.en: Sample: Bathroom and heating
+name.es: Ejemplo: baño y calefacción
+name.it: Esempio: bagno e riscaldamento
+name.fr: Exemple : salle de bain et chauffage
+description.de: Die kleine Wohnung mit Bad, Trinkwasser- und Abwasserleitungen, Absperrventilen und einem Heizkörper im Maßstab 1:50.
+description.en: The small flat with a bathroom, drinking water and waste water pipes, shut-off valves and a radiator at a scale of 1:50.
+description.es: La vivienda pequeña con baño, tuberías de agua y desagüe, válvulas de cierre y un radiador a escala 1:50.
+description.it: Il piccolo appartamento con bagno, tubazioni di acqua e scarico, valvole di intercettazione e un radiatore in scala 1:50.
+description.fr: Le petit appartement avec salle de bain, conduites d'eau et d'évacuation, robinets d'arrêt et un radiateur à l'échelle 1:50.
+
+[Shapes]
+wall1: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 11500 mm; EndX.us = 407.48 in; EndY = 3700 mm; EndY.us = 131.102 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall2: Stencil = "walls"; Master = "Wall"
+       BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 11500 mm; EndX.us = 407.48 in; EndY = 10200 mm; EndY.us = 361.417 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall3: Stencil = "walls"; Master = "Wall"
+       BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 10200 mm; EndY.us = 361.417 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall4: Stencil = "walls"; Master = "Wall"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+       EndX = 2500 mm; EndX.us = 88.583 in; EndY = 3700 mm; EndY.us = 131.102 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+inner: Stencil = "walls"; Master = "Wall"
+       BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 8000 mm; EndX.us = 283.465 in; EndY = 10200 mm; EndY.us = 361.417 in
+       Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+door1: Stencil = "walls"; Master = "Door"
+       BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 3700 mm; BeginY.us = 131.102 in
+       EndX = 5010 mm; EndX.us = 177.52 in; EndY = 3700 mm; EndY.us = 131.102 in
+door2: Stencil = "walls"; Master = "Door"
+       BeginX = 8000 mm; BeginX.us = 283.465 in; BeginY = 7300 mm; BeginY.us = 258.661 in
+       EndX = 8000 mm; EndX.us = 283.465 in; EndY = 8185 mm; EndY.us = 290.02 in
+win1: Stencil = "walls"; Master = "Window"
+      BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+      EndX = 6010 mm; EndX.us = 212.953 in; EndY = 10200 mm; EndY.us = 361.417 in
+win2: Stencil = "walls"; Master = "Window"
+      BeginX = 9000 mm; BeginX.us = 318.898 in; BeginY = 10200 mm; BeginY.us = 361.417 in
+      EndX = 10260 mm; EndX.us = 363.543 in; EndY = 10200 mm; EndY.us = 361.417 in
+win3: Stencil = "walls"; Master = "Window"
+      BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 6200 mm; BeginY.us = 219.685 in
+      EndX = 2500 mm; EndX.us = 88.583 in; EndY = 7960 mm; EndY.us = 282.047 in
+terrace: Stencil = "walls"; Master = "Double door"
+         BeginX = 11500 mm; BeginX.us = 407.48 in; BeginY = 7200 mm; BeginY.us = 255.118 in
+         EndX = 11500 mm; EndX.us = 407.48 in; EndY = 8710 mm; EndY.us = 308.622 in
+         Prop.OtherSide = TRUE
+store: Stencil = "walls"; Master = "Room"
+       PinX = 14000 mm; PinX.us = 496.063 in; PinY = 8700 mm; PinY.us = 308.268 in
+       Width = 3000 mm; Width.us = 106.299 in; Height = 3000 mm; Height.us = 106.299 in
+door3: Stencil = "walls"; Master = "Door"
+       BeginX = 13885 mm; BeginX.us = 491.988 in; BeginY = 7200 mm; BeginY.us = 255.118 in
+       EndX = 13000 mm; EndX.us = 460.63 in; EndY = 7200 mm; EndY.us = 255.118 in
+wb: Stencil = "sanitary"; Master = "Washbasin"
+    PinX = 9100 mm; PinX.us = 322.441 in; PinY = 9777.5 mm; PinY.us = 346.447 in
+wc: Stencil = "sanitary"; Master = "Toilet"
+    PinX = 10050 mm; PinX.us = 356.102 in; PinY = 9667.5 mm; PinY.us = 342.549 in
+sh: Stencil = "sanitary"; Master = "Shower tray"
+    PinX = 10867.5 mm; PinX.us = 385.069 in; PinY = 9567.5 mm; PinY.us = 339.006 in
+vc: Stencil = "piping_valves1"; Master = "Building ball valve"
+    PinX = 8250 mm; PinX.us = 292.323 in; PinY = 8417.5 mm; PinY.us = 298.258 in
+    Angle = 90 deg
+vh: Stencil = "piping_valves1"; Master = "Building ball valve"
+    PinX = 8550 mm; PinX.us = 302.953 in; PinY = 8417.5 mm; PinY.us = 298.258 in
+    Angle = 90 deg
+ws: Stencil = "piping_pipes1"; Master = "Pipe junction"
+    PinX = 10050 mm; PinX.us = 356.102 in; PinY = 9017.5 mm; PinY.us = 319.518 in
+c1: Stencil = "piping_pipes1"; Master = "Building pipe"
+    BeginX = 8250 mm; BeginX.us = 292.323 in; BeginY = 8617.5 mm; BeginY.us = 305.344 in
+    EndX = 9160 mm; EndX.us = 324.567 in; EndY = 10017.5 mm; EndY.us = 354.951 in
+    Actions = "Medium1;Flow0"
+    BeginOn = "vc"; BeginPoint = 2; EndOn = "wb"; EndPoint = 1
+c2: Stencil = "piping_pipes1"; Master = "Building pipe"
+    BeginX = 8250 mm; BeginX.us = 292.323 in; BeginY = 8617.5 mm; BeginY.us = 305.344 in
+    EndX = 10050 mm; EndX.us = 356.102 in; EndY = 10017.5 mm; EndY.us = 354.951 in
+    Actions = "Medium1;Flow0;ShowLabel"
+    BeginOn = "vc"; BeginPoint = 2; EndOn = "wc"; EndPoint = 1
+c3: Stencil = "piping_pipes1"; Master = "Building pipe"
+    BeginX = 8250 mm; BeginX.us = 292.323 in; BeginY = 8617.5 mm; BeginY.us = 305.344 in
+    EndX = 10867.5 mm; EndX.us = 385.069 in; EndY = 10017.5 mm; EndY.us = 354.951 in
+    Actions = "Medium1;Flow0;ShowLabel"
+    BeginOn = "vc"; BeginPoint = 2; EndOn = "sh"; EndPoint = 1
+h1: Stencil = "piping_pipes1"; Master = "Building pipe"
+    BeginX = 8550 mm; BeginX.us = 302.953 in; BeginY = 8617.5 mm; BeginY.us = 305.344 in
+    EndX = 9040 mm; EndX.us = 320.315 in; EndY = 10017.5 mm; EndY.us = 354.951 in
+    Actions = "Medium2;Flow0"
+    BeginOn = "vh"; BeginPoint = 2; EndOn = "wb"; EndPoint = 2
+w1: Stencil = "piping_pipes1"; Master = "Building pipe"
+    BeginX = 9100 mm; BeginX.us = 322.441 in; BeginY = 10017.5 mm; BeginY.us = 354.951 in
+    EndX = 10000 mm; EndX.us = 354.331 in; EndY = 9017.5 mm; EndY.us = 319.518 in
+    Actions = "Medium6"
+    BeginOn = "wb"; BeginPoint = 3; EndOn = "ws"; EndPoint = 1
+w2: Stencil = "piping_pipes1"; Master = "Building pipe"
+    BeginX = 10050 mm; BeginX.us = 356.102 in; BeginY = 10017.5 mm; BeginY.us = 354.951 in
+    EndX = 10050 mm; EndX.us = 356.102 in; EndY = 9067.5 mm; EndY.us = 321.289 in
+    Actions = "Medium6;ShowLabel"
+    BeginOn = "wc"; BeginPoint = 2; EndOn = "ws"; EndPoint = 3
+w3: Stencil = "piping_pipes1"; Master = "Building pipe"
+    BeginX = 10867.5 mm; BeginX.us = 385.069 in; BeginY = 9567.5 mm; BeginY.us = 339.006 in
+    EndX = 10100 mm; EndX.us = 357.874 in; EndY = 9017.5 mm; EndY.us = 319.518 in
+    Actions = "Medium6;ShowLabel"
+    BeginOn = "sh"; BeginPoint = 2; EndOn = "ws"; EndPoint = 2
+rad: Stencil = "sanitary"; Master = "Radiator"
+     PinX = 5000 mm; PinX.us = 177.165 in; PinY = 9867.5 mm; PinY.us = 349.636 in
+hv: Stencil = "piping_valves1"; Master = "Building ball valve"
+    PinX = 7400 mm; PinX.us = 262.205 in; PinY = 8417.5 mm; PinY.us = 298.258 in
+    Angle = 90 deg
+hr: Stencil = "piping_valves1"; Master = "Building ball valve"
+    PinX = 7700 mm; PinX.us = 272.835 in; PinY = 8417.5 mm; PinY.us = 298.258 in
+    Angle = 90 deg
+f1: Stencil = "piping_pipes1"; Master = "Building pipe"
+    BeginX = 7400 mm; BeginX.us = 262.205 in; BeginY = 8617.5 mm; BeginY.us = 305.344 in
+    EndX = 4500 mm; EndX.us = 159.449 in; EndY = 9867.5 mm; EndY.us = 349.636 in
+    Actions = "Medium4;Flow0"
+    BeginOn = "hv"; BeginPoint = 2; EndOn = "rad"; EndPoint = 1
+r1: Stencil = "piping_pipes1"; Master = "Building pipe"
+    BeginX = 5500 mm; BeginX.us = 194.882 in; BeginY = 9867.5 mm; BeginY.us = 349.636 in
+    EndX = 7700 mm; EndX.us = 272.835 in; EndY = 8617.5 mm; EndY.us = 305.344 in
+    Actions = "Medium5;Flow0"
+    BeginOn = "rad"; BeginPoint = 2; EndOn = "hr"; EndPoint = 2
+frame: Stencil = "title_blocks"; Master = "Frame"
+       PinX = 10500 mm; PinX.us = 372.047 in; PinY = 7425 mm; PinY.us = 263.091 in
+titleblock: Stencil = "title_blocks"; Master = "Title block small"
+            PinX = 16000 mm; PinX.us = 566.929 in; PinY = 1175 mm; PinY.us = 41.634 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 17000 mm; PinX.us = 602.362 in; PinY = 11700 mm; PinY.us = 414.567 in
+     Width = 4500 mm; Width.us = 159.449 in; Height = 1700 mm; Height.us = 60.236 in
+     Text.de = "Tipp: Kleben Sie Rohrleitungen an die Anschlüsse der Objekte und wählen Sie das Medium im Kontextmenü; Ventile setzen sich in die Leitung, auf die Sie sie ziehen. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Glue pipes to the objects' connections and choose the medium in the context menu; valves sit in the pipe you drag them onto. You can delete this note."
+     Text.es = "Consejo: pegue las tuberías a las conexiones de los aparatos y elija el fluido en el menú contextual; las válvulas se insertan en la tubería sobre la que las arrastra. Puede eliminar esta nota."
+     Text.it = "Suggerimento: incollare le tubazioni agli attacchi degli apparecchi e scegliere il fluido nel menu contestuale; le valvole si inseriscono nella tubazione su cui vengono trascinate. È possibile eliminare questa nota."
+     Text.fr = "Astuce : collez les tuyauteries aux raccords des appareils et choisissez le fluide dans le menu contextuel ; les robinets s'insèrent dans la tuyauterie sur laquelle vous les déposez. Vous pouvez supprimer cette note."
+t_living: Stencil = "standard"; Master = "Text box"
+          PinX = 5250 mm; PinX.us = 186.024 in; PinY = 6950 mm; PinY.us = 246.26 in
+          Width = 3000 mm; Width.us = 106.299 in; Height = 400 mm; Height.us = 14.173 in
+          Text.de = "Wohnen"
+          Text.en = "Living"
+          Text.es = "Salón"
+          Text.it = "Soggiorno"
+          Text.fr = "Séjour"
+t_bath: Stencil = "standard"; Master = "Text box"
+        PinX = 9750 mm; PinX.us = 345.472 in; PinY = 6950 mm; PinY.us = 246.26 in
+        Width = 3000 mm; Width.us = 106.299 in; Height = 400 mm; Height.us = 14.173 in
+        Text.de = "Bad"
+        Text.en = "Bathroom"
+        Text.es = "Baño"
+        Text.it = "Bagno"
+        Text.fr = "Salle de bain"

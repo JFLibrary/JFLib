@@ -174,6 +174,14 @@ Leitungen, die Drosselrückschlagventile um 90° gedreht).
 Pfeile mit `BeginOn`/`EndOn` an den ICOM-Punkten; `glue::glue` verlegt an Punkte geklebte Verbinder selbst) und `sdl`
 (SDL-Diagramm, VL-25, A4/Letter hoch: Rahmen, Deklaration, zwei Übergänge mit Flusslinien als Verbinder-Master).
 
+(JD44) `make_svc_templates.py` schreibt die Vorlagen der Haustechnik (VL-62): `hvac_plan` (HLK-Plan) und `plumbing_plan`
+(Sanitär- und Rohrleitungsplan) auf der Wohnung des Grundrisses (A3 1:50, US Tabloid 1/4" = 1'-0"; Wände, Türen und Fenster aus
+`make_plan_templates.py`), `hvac_control` (HLK-Steuerungslogik, A3 1:1). Die Kanäle kleben mit `BeginOn`/`EndOn` an den Punkten
+der Formstücke (deren Lage rechnet das Skript aus Größe und Drehung), Klappen, Volumenstromregler und die Bauteile der
+Lüftungsanlage liegen auf der Achse eines Kanals und docken beim Bauen hinein wie Türen in eine Wand (`diagram_core::plan`,
+`User.JFD_DockKind`); die Rohrleitungen kleben an den Anschlüssen der Sanitärobjekte und Ventile, Fühler mit `From`/`To` am
+Kanal.
+
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
 Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).
