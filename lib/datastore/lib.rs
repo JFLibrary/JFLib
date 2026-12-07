@@ -31,10 +31,13 @@
 // entries).  When the log outgrows Options::snapshot_bytes, a checkpoint writes the overlay into
 // the trees by copy-on-write -- new pages only, the meta page last, into the other slot -- and
 // empties the log.  Opening reads the meta page and replays the frames after its seq.  A frame
-// at the very end that does not check out is cut off: a write a crash tore -- or damage to the last
-// confirmed transaction, which looks the same when no intact frame follows it; Options::repair is
-// not asked, Recovery::truncated_bytes is the only sign.  A damaged frame with intact data behind it
-// stops the open with StoreError::Corrupt unless Options::repair is set (then the log is cut there).
+// at the very end that is incomplete, or whose magic or checksum is wrong, is cut off: a write a crash tore -- or
+// damage to the last confirmed transaction, which looks the same when no intact frame follows it;
+// Options::repair is not asked, Recovery::truncated_bytes is the only sign.  Every other damage stops
+// the open with StoreError::Corrupt unless Options::repair is set (then the log is cut there): a frame
+// with an intact one behind it, and, also at the very end, one no torn write leaves -- a length over
+// 64 MiB, or a checksum that holds over a payload that does not authenticate, is no transaction or
+// does not follow the frame before.
 // A store opened with the wrong key, or one of the other kind, is
 // StoreError::Key, never repaired.  A page that does not match the check its pointer keeps is
 // damage, found when it is read from the disk (one in the cache is not read again; check() empties
@@ -169,7 +172,10 @@ pub struct Options {
     /// write a checkpoint (the changes into the page file) and empty the log when the log grows
     /// beyond this, or the index entries of the changes since the last one (held in memory).  It
     /// is asked after a transaction, so it is no hard bound: one transaction may pass it, and a
-    /// checkpoint that fails leaves the changes in memory for the next try
+    /// checkpoint that fails before its meta page leaves the changes in memory for the next try.  One
+    /// that fails later -- the meta page, or the emptying of the log after it -- stops writes until
+    /// the store is opened again (writable() says so); the transactions are in the log or in the page
+    /// file by then, and the open finishes it
     pub snapshot_bytes: u64,
     /// cut a damaged log at the damage instead of refusing to open, and save what can be read of
     /// a damaged page file (damaged pages and the records on them are lost, a record that is no
@@ -213,9 +219,9 @@ pub struct Recovery {
     /// the seq of the checkpoint the open started from
     pub snapshot_seq: u64,
     pub frames_replayed: u64,
-    /// bytes cut from the end of the log, with and without Options::repair: a last write a crash
-    /// tore -- or a last frame damaged later, which may have been a confirmed transaction (nothing
-    /// follows it that would tell the two apart)
+    /// bytes cut from the end of the log, with and without Options::repair: a last frame that is
+    /// incomplete, or whose magic or checksum is wrong, as a crash tears it -- or as damage later leaves it, when it
+    /// may have been a confirmed transaction (nothing follows it that would tell the two apart)
     pub truncated_bytes: u64,
     /// the damage that was cut away with Options::repair
     pub repaired: Option<String>,
@@ -261,6 +267,15 @@ fn corrupt(what: &str) -> StoreError {
 
 fn parse(t: &str) -> StoreResult<Value> {
     json::parse_with_limits(t.as_bytes(), record_limits()).map_err(|_| corrupt("a record that is no JSON"))
+}
+
+/// a record whose JSON or id is no UTF-8, named so that no other one is (an id that is none by its
+/// bytes, escaped)
+fn no_utf8(coll: &str, id: &[u8]) -> String {
+    match core::str::from_utf8(id) {
+        Ok(id) => format!("{}: {} is no UTF-8", coll, id),
+        Err(_) => format!("{}: an id that is no UTF-8, b\"{}\"", coll, id.escape_ascii()),
+    }
 }
 
 fn no_index(coll: &str, name: &str) -> StoreError {
@@ -347,7 +362,8 @@ impl Coll {
     }
 
     /// the records with ids in lo..hi in the walk's order, tree and overlay merged; f(id, json)
-    fn walk(&self, pg: &mut Pager, lo: Bound<&str>, hi: Bound<&str>, w: &mut Walk<'_>, f: &mut dyn FnMut(&str, &str) -> StoreResult<bool>) -> StoreResult<()> {
+    /// (`name`: the collection's, for what is lost)
+    fn walk(&self, pg: &mut Pager, name: &str, lo: Bound<&str>, hi: Bound<&str>, w: &mut Walk<'_>, f: &mut dyn FnMut(&str, &str) -> StoreResult<bool>) -> StoreResult<()> {
         if !str_ok(&lo, &hi) {
             return Ok(());
         }
@@ -364,7 +380,7 @@ impl Coll {
         let r = btree::merged(pg, self.root, lo.map(str::as_bytes), hi.map(str::as_bytes), &mut inner, &mut *it, &mut |k: &[u8], v: &[u8]| match (core::str::from_utf8(k), core::str::from_utf8(v)) {
             (Ok(id), Ok(t)) => f(id, t),
             _ if tolerant => {
-                bad.push(format!("the record {:.40} is no UTF-8", String::from_utf8_lossy(k)));
+                bad.push(no_utf8(name, k));
                 Ok(true)
             }
             _ => Err(corrupt("a record that is no UTF-8")),
@@ -500,7 +516,7 @@ impl State {
         let mut out = Vec::new();
         let (mut bytes, mut full) = (0usize, false);
         let r = match colls.get(coll) {
-            Some(c) => c.walk(pager, from, Bound::Unbounded, &mut Walk { rev: false, values: true, lost: None, skip: None }, &mut |id, t| {
+            Some(c) => c.walk(pager, coll, from, Bound::Unbounded, &mut Walk { rev: false, values: true, lost: None, skip: None }, &mut |id, t| {
                 out.push((String::from(id), parse(t)?));
                 bytes += id.len() + t.len();
                 full = out.len() >= SCAN_CHUNK || bytes >= SCAN_BYTES;
@@ -515,7 +531,7 @@ impl State {
         let State { pager, colls, .. } = self;
         let mut out = Vec::new();
         let r = match colls.get(coll) {
-            Some(c) => c.walk(pager, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values: false, lost: None, skip: None }, &mut |id, _| {
+            Some(c) => c.walk(pager, coll, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values: false, lost: None, skip: None }, &mut |id, _| {
                 out.push(String::from(id));
                 Ok(true)
             }),
@@ -530,7 +546,7 @@ impl State {
         let State { pager, colls, damage, .. } = self;
         let Some(c) = colls.get(coll) else { return };
         let mut lost = Vec::new();
-        let r = c.walk(pager, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values, lost: Some(&mut lost), skip: None }, &mut |id, t| Ok(f(id, t)));
+        let r = c.walk(pager, coll, Bound::Unbounded, Bound::Unbounded, &mut Walk { rev: false, values, lost: Some(&mut lost), skip: None }, &mut |id, t| Ok(f(id, t)));
         // (an I/O error ends the walk with what was read before it, and refuses no commit)
         if let Err(e @ StoreError::Corrupt(_)) = r {
             lost.push(e.to_string());
@@ -1094,7 +1110,7 @@ fn verify_records(pg: &mut Pager, coll: &str, records: Option<Ptr>, mut fields: 
         after = Some(last.0.clone());
         for (id, t) in part {
             let (Ok(id), Ok(t)) = (core::str::from_utf8(&id), core::str::from_utf8(&t)) else {
-                return out.lost.push(format!("{}: a record that is no UTF-8", coll));
+                return out.lost.push(no_utf8(coll, &id));
             };
             let Ok(v) = parse(t) else { return out.lost.push(format!("{}: {} is no JSON", coll, id)) };
             // (one finding per index is enough: it is built anew as a whole)
@@ -1349,7 +1365,7 @@ fn copy_records(pg: &mut Pager, name: &str, c: &Coll, np: &mut Pager, mut lost: 
         let (tolerant, mut bad) = (lost.is_some(), Vec::new());
         let lo = after.as_deref().map_or(Bound::Unbounded, Bound::Excluded);
         let mut w = Walk { rev: false, values: true, lost: lost.as_deref_mut(), skip: None };
-        c.walk(pg, lo, Bound::Unbounded, &mut w, &mut |id, t| {
+        c.walk(pg, name, lo, Bound::Unbounded, &mut w, &mut |id, t| {
             seen += 1;
             bytes += id.len() + t.len();
             if tolerant && parse(t).is_err() {
@@ -1558,7 +1574,7 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
                 let t = match json::stringify_with_limits(&v, record_limits()) {
                     Ok(t) => t,
                     Err(_) if opts.repair => {
-                        left.push(format!("{}: record {:.40} is over the limits of a record (16 MiB of JSON, 1 000 000 values, 200 000 in one array or object)", coll, id));
+                        left.push(format!("{}: record {} is over the limits of a record (16 MiB of JSON, 1 000 000 values, 200 000 in one array or object)", coll, id));
                         continue;
                     }
                     Err(_) => return Err(StoreError::TooLarge),
@@ -2034,14 +2050,20 @@ impl Store {
         // (the changes in memory stay under the threshold during the replay too: a log written
         // with a larger one, or frames with many index entries, is written into the page file
         // as it goes)
-        if opts.repair {
+        // files of 0.2 an earlier open converted but did not remove may hold the only good copy of a
+        // record whose page is damaged since, or about to be written over: they go at the end of
+        // this open only if all of it reads whole (a repair keeps them where it does not)
+        let mut settle = clean_legacy || names.iter().any(|n| n == KEEP_FILE);
+        if opts.repair || (clean_legacy && !rec.migrated) {
             // what is damaged is known before the replay may write a checkpoint into the file: a
             // free list that holds pages in use, say, would have it write over them
             let mut f = Faults::default();
             st.verify(&mut f);
             st.pager.check_free(&mut f);
-            if let Some(e) = f.io {
-                return Err(e);
+            match f.io {
+                Some(e) if opts.repair => return Err(e),
+                // (an open without repair reads the trees for those files alone)
+                io => settle &= io.is_none(),
             }
             if let Some(first) = f.lost.first() {
                 st.damage = Some(first.clone());
@@ -2160,19 +2182,7 @@ impl Store {
             // next commit if it fails)
             let _ = st.checkpoint();
         }
-        // files of 0.2 an earlier open converted but did not remove may hold the only good copy of a
-        // record whose page is damaged since: they go once the converted trees read whole (a repair
-        // read them above; damage found here is what a read would have found, and is noted so)
-        let mut settle = clean_legacy || names.iter().any(|n| n == KEEP_FILE);
-        if legacy && !rec.migrated && !opts.repair {
-            let mut f = Faults::default();
-            st.verify(&mut f);
-            if let Some(first) = f.lost.first() {
-                st.damage.get_or_insert_with(|| first.clone());
-            }
-            settle = st.damage.is_none() && f.io.is_none();
-        }
-        if settle {
+        if settle && st.damage.is_none() {
             // a converted store that opened: the files of 0.2 go now (a crash or a failure left
             // them behind, or the conversion was this open's), those its repair could not use
             // are kept as .bad
@@ -2419,7 +2429,11 @@ impl Store {
     /// crash or an error, an open with the new key and durable on gave a Store whose writable() is
     /// Ok (the open syncs the folder; where it cannot it still opens, but takes no writes).  Until
     /// then a power cut can bring the old file back, under the old key; with durable off nothing
-    /// syncs the rename, and only the system writing the folder ends that.  The old file is replaced, not
+    /// syncs the rename, and only the system writing the folder ends that.  Nor can it be synced in a
+    /// folder that is none of the operating system (a mount, as Android's content://): there neither
+    /// Ok says that the rename is durable, and the old key is to be kept.  Files a repair kept
+    /// (data.bad, <name>.bad) are not rewritten: they stay under the key they were written with, or in
+    /// the clear, so keep that key as long as they may be needed.  The old file is replaced, not
     /// wiped: on an SSD nothing promises its blocks are gone
     pub fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()> {
         let mut st = self.st.lock();
@@ -2487,7 +2501,8 @@ impl Store {
 
     /// whether this Store takes writes: Err after damage a read found or a write whose outcome
     /// on the disk is unknown -- a meta page, a log that could not be synced or cut back (both
-    /// until the next open) -- as the next commit would say
+    /// until the next open) -- as the next commit would say.  Ok is no proof of durability where
+    /// nothing can be synced: with Options::durable off, and for the folder of a mount (content://)
     pub fn writable(&self) -> StoreResult<()> {
         self.st.lock().ready()
     }

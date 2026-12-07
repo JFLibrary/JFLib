@@ -541,6 +541,12 @@ fn limits(t: &mut T) {
     t.check("limits: a collection name of 256 bytes is too large", matches!(s.put(&"c".repeat(256), "a", rec(1)), Err(StoreError::TooLarge)) && matches!(s.add_index("c", &"n".repeat(256), Index::field("x")), Err(StoreError::TooLarge)));
     let _ = s.add_index("c", "name", Index::field("name"));
     let named = |n: usize| Value::object([("name", Value::string("n".repeat(n)))]);
+    // a text of 8 MiB, a value inside 32 arrays or objects
+    let nested = |n: usize| (0..n).fold(Value::u64(1), |v, _| Value::Array(alloc::vec![v]));
+    t.check("limits: a text of 8 MiB", s.put("big", "s", Value::string("s".repeat(8 << 20))).is_ok() && s.get("big", "s").is_some_and(|v| v.as_str().is_some_and(|x| x.len() == 8 << 20)));
+    t.check("limits: one byte more is too large", matches!(s.put("big", "t", Value::string("s".repeat((8 << 20) + 1))), Err(StoreError::TooLarge)));
+    t.check("limits: a value inside 32 arrays", s.put("big", "d", nested(32)).is_ok() && s.get("big", "d") == Some(nested(32)));
+    t.check("limits: inside 33 it is too large", matches!(s.put("big", "e", nested(33)), Err(StoreError::TooLarge)));
     // (an entry of 1 KiB: its mark, the key's type mark and end, the key, the id of one byte)
     t.check("limits: a text key and its id of 1020 bytes", s.put("c", "a", named(1019)).is_ok() && s.find("c", "name", &Key::from("n".repeat(1019))).is_ok_and(|r| r.len() == 1));
     t.check("limits: a text key and its id of 1021 bytes are too large", matches!(s.put("c", "b", named(1020)), Err(StoreError::TooLarge)) && s.get("c", "b").is_none());

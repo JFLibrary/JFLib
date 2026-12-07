@@ -125,8 +125,11 @@ durable: until `rekey` returned `Ok` with `Options::durable` on, or, after a cra
 open with the new key and `durable` on gave a store whose `writable()` is `Ok` (the open syncs the
 folder; where it cannot, the store still opens but takes no writes). Until then a power cut can bring
 back the old file, under the old key. With `durable` off nothing syncs the rename, not the open after
-it either: only the system writing the folder ends that. The old file is replaced, not wiped: on an SSD nothing promises that its blocks
-are gone. `Journal::rekey(dir, from, to)` rewrites the journals file by file and is run again with
+it either: only the system writing the folder ends that. In a folder that is none of the operating
+system (a mount, as Android's `content://`) nothing can sync the rename: neither `Ok` proves anything
+there, so keep the old key. Files a repair kept (`data.bad`, `<name>.bad`) are not rewritten: they stay
+under the key they were written with, or in the clear, so keep that key as long as they may be needed.
+The old file is replaced, not wiped: on an SSD nothing promises that its blocks are gone. `Journal::rekey(dir, from, to)` rewrites the journals file by file and is run again with
 the same keys after an interruption.
 
 For logs that only grow, such as an audit trail or the log of a session, `Journal` appends JSON
@@ -159,11 +162,14 @@ records. Two opens do read every tree: one with `Options::repair`, and one that 
 earlier conversion could not remove (below). A new store writes its first meta page into both slots: an empty slot beside a valid one
 is damage, or a first open that was cut off (then there is no `wal.log` yet).
 
-A frame at the very end of the log that does not check out is cut off, with and without
-`Options::repair`: a crash tore it while it was written. Damage to the last frame later looks the
-same, as no intact frame follows it, and then a confirmed transaction is lost; either way only
+A frame at the very end of the log that is incomplete, or whose magic or checksum is wrong, is cut off,
+with and without `Options::repair`: a crash tore it while it was written. Damage to the last frame later can
+look the same, as no intact frame follows it, and then a confirmed transaction is lost; either way only
 `recovery().truncated_bytes` says that something was cut. Other damage in the log stops the
-open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log at the damage. A
+open with `StoreError::Corrupt`, unless `Options::repair` allows cutting the log at the damage: a
+damaged frame with an intact one behind it, and, also at the very end, one that no torn write leaves
+(a length over 64 MiB, or a checksum that holds over a payload that does not authenticate, is no
+transaction or does not follow the frame before). A
 meta slot that does not check out -- the newest or the older one: nothing in it can be trusted,
 not even its generation -- is taken for a crash while it was written only when the log goes on
 from the valid one without a gap. Every meta page has a seq of its own for that: one no
@@ -199,7 +205,8 @@ hold only its function knows), and no page may be used twice, or free and in use
 writes the page file anew without its free pages, and `recovery()` reports what was found and
 repaired.
 
-A record may be up to 16 MiB of JSON, 1 000 000 JSON values and 200 000 in one array or object, a
+A record may be up to 16 MiB of JSON, 1 000 000 JSON values and 200 000 in one array or object, a text
+in it, also a member's name, up to 8 MiB (`record_limits()`), and no value may lie inside more than 32 arrays or objects; a
 transaction up to 64 MiB, 400 000 records and 4 000 000
 JSON values (what an open reads in one frame), an id up to 1000 bytes, the name of a collection or
 an index up to 255; a transaction may change at most 64 MiB of index entries (each forward key
@@ -208,8 +215,10 @@ holds the record's id, so a small frame can make far more). The pages kept in me
 (16 MiB) is what calls for a checkpoint: it comes after the transaction with which the log or the
 index entries of the changes in memory pass it (the records' JSON is held as text, the index entries
 beside it). That is no hard bound on the changes in memory: one transaction may pass it by its own
-size, a checkpoint that fails leaves them there for the next try, and a repair that
-builds the indexes anew holds the log's changes until the store is written anew.
+size, a checkpoint that fails before its meta page leaves them there for the next try, and a repair that
+builds the indexes anew holds the log's changes until the store is written anew. A checkpoint that
+fails later, at its meta page or at emptying the log after it, stops writes until the store is opened
+again; the transactions are in the log or in the page file by then, and the open finishes it.
 
 An encrypted store seals each page and the payload of each frame; a frame's checksum stays outside
 the seal, so a torn frame is still found and cut without the key. The meta pages carry the key's id:
@@ -236,7 +245,8 @@ names them before the converted meta page is written, so an open after a crash k
 When nothing checks the key, every log with bytes in it is kept that way too, and so is every file of
 0.2 still there when a repair has to start a converted store again from `wal.log`. Without a snapshot
 that checks the key, the logs' frames check it before a repair cuts anything: another key is
-`StoreError::Key`, never an empty store. Version 0.2 does not read `data.jfs`: it would open the
+`StoreError::Key`. Without a whole frame in them either, nothing can check the key, and a repair makes an
+empty store under whatever key is given; the old files stay as `<name>.bad`. Version 0.2 does not read `data.jfs`: it would open the
 converted folder as an empty store and write a log of its own there, which the next open of 0.3
 removes as a leftover. Go back to 0.2 only with a copy of the folder made before the conversion.
 

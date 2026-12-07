@@ -11,7 +11,8 @@
 // cuts the log there (or falls back to an older snapshot).  A store opened with the wrong key,
 // or one of the other kind, is StoreError::Key, never repaired (a snapshot whose magic or key id
 // alone says so is damaged): without a snapshot that checks
-// the key, the logs' frames do (under another key every sealed frame looks damaged).  What a
+// the key, the logs' frames do (under another key every sealed frame looks damaged), and
+// without a whole frame nothing does: a repair makes an empty store then, under any key.  What a
 // repair could not use -- and, when nothing checked the key, every log -- is named for the
 // conversion, which keeps it as <name>.bad.  The frames
 // are applied as they are read: no copy of a log is held beside it.
@@ -102,7 +103,7 @@ impl<'a> Reader<'a> {
 /// repair passes over for the one before -- as is one too short to be whole as what they say
 fn load_snapshot(b: &[u8], keys: Option<&Keys>) -> StoreResult<Option<(u64, Data)>> {
     match (b.get(..4), keys) {
-        (Some(m), None) if m == SNAP_SEALED && b.len() < SNAP_MIN => Ok(None),
+        (Some(m), None) if m == SNAP_SEALED && b.len() < SNAP_MIN + PLAIN_MIN => Ok(None),
         (Some(m), Some(_)) if m == SNAP_MAGIC && b.len() < PLAIN_MIN => Ok(None),
         (Some(m), None) if m == SNAP_SEALED => if digest_holds(b) { Ok(None) } else { Err(StoreError::Key(String::from(ENCRYPTED))) },
         (Some(m), Some(k)) if m == SNAP_MAGIC => if k.sealed_snapshot(b) { Ok(None) } else { Err(StoreError::Key(String::from(NOT_ENCRYPTED))) },

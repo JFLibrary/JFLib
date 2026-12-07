@@ -31,7 +31,7 @@ const NONCE: usize = 24;
 /// what sealing adds to a payload (nonce and tag)
 pub(crate) const OVERHEAD: usize = NONCE + 16;
 const SNAP_HEAD: usize = 4 + 16 + 8;
-/// what a sealed snapshot has at least
+/// what sealing a snapshot adds to it (header, nonce and tag)
 pub(crate) const SNAP_MIN: usize = SNAP_HEAD + OVERHEAD;
 
 /// the keys of a store or journal
@@ -142,6 +142,10 @@ impl Keys {
     /// whether a snapshot whose magic or key id says otherwise was sealed with this key: the id
     /// is this key's, or the rest authenticates under the header with the right magic and id
     pub fn sealed_snapshot(&self, b: &[u8]) -> bool {
+        // (the id says it also of one cut off behind it)
+        if b.get(4..20).is_some_and(|id| crypto::ct_eq(id, &self.id)) {
+            return true;
+        }
         if b.len() < SNAP_MIN {
             return false;
         }
@@ -151,7 +155,7 @@ impl Keys {
         head[20..].copy_from_slice(&b[20..SNAP_HEAD]);
         let mut nonce = [0u8; NONCE];
         nonce.copy_from_slice(&b[SNAP_HEAD..SNAP_HEAD + NONCE]);
-        crypto::ct_eq(&b[4..20], &self.id) || aead::x_open(&self.snap, &nonce, &head, &b[SNAP_HEAD + NONCE..]).is_some()
+        aead::x_open(&self.snap, &nonce, &head, &b[SNAP_HEAD + NONCE..]).is_some()
     }
 
     fn wal_aad(seq: u64) -> [u8; 12] {

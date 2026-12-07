@@ -28,8 +28,8 @@
 // files whose checks hold and whose content does not (forge): index entries no record's keys
 // hold, keys that are not their record's, a free list with a page in use; a snapshot of 0.2 whose
 // magic or key id is damaged, or that is cut to four bytes; the files of 0.2 kept when a conversion
-// leaves records out, the converted records are damaged or the page file is lost; a record that is
-// no JSON or no UTF-8 behind checks that hold
+// leaves records out, the converted records or their free list are damaged or the page file is lost;
+// a record that is no JSON, or it or its id no UTF-8, behind checks that hold
 
 use alloc::format;
 use alloc::string::String;
@@ -109,6 +109,8 @@ pub fn run(t: &mut T) {
     legacy_snapshot_head(t);
     legacy_kept_on_restart(t);
     forged_record(t);
+    forged_id(t);
+    legacy_kept_on_bad_free_list(t);
     forged_index(t);
     forged_free(t);
 }
@@ -1923,20 +1925,28 @@ fn index_entries_checked(t: &mut T) {
 fn legacy_snapshot_head(t: &mut T) {
     let key = [6u8; 32];
     let colls = |n: u64| [("c", (0..n).map(|i| (format!("s{i}"), secret_rec(i))).collect::<Vec<_>>())];
-    // (what, sealed, the byte damaged and how: BCE1 to BCS1, the key id, BCS1 to BCE1; or all but
-    // the damaged magic cut off)
+    // what, sealed, the byte damaged and how (BCE1 to BCS1, the key id, BCS1 to BCE1), what is left
     let magic = b'E' ^ b'S';
-    for (what, sealed, at, x, cut) in [("sealed, its magic", true, 2usize, magic, false), ("sealed, its key id", true, 9, 0x10, false), ("in the clear, its magic", false, 2, magic, false), ("sealed, cut to another magic", true, 2, magic, true), ("in the clear, cut to another magic", false, 2, magic, true)] {
+    // (a sealed one has at least 116 bytes, one in the clear 48)
+    let cases = [
+        ("sealed, its magic", true, 2usize, magic, None),
+        ("sealed, its key id", true, 9, 0x10, None),
+        ("in the clear, its magic", false, 2, magic, None),
+        ("sealed, cut to another magic", true, 2, magic, Some(4)),
+        ("sealed, another magic, cut behind the key id", true, 2, magic, Some(60)),
+        ("in the clear, cut to another magic", false, 2, magic, Some(4)),
+        ("in the clear, another magic, cut to 115 bytes", false, 2, magic, Some(115)),
+    ];
+    for (what, sealed, at, x, cut) in cases {
         let dir = tmp("store3-legacy-head");
         let snap = |seq: u64, n: u64| if sealed { old_sealed(&key, seq, &colls(n)) } else { old_snapshot(seq, &colls(n)) };
         let (old, new) = ("snap-0000000000000002.bcs", "snap-0000000000000003.bcs");
         let path = |n: &str| plat::fs::join(&dir, n);
         let mut newest = snap(3, 3);
         newest[at] ^= x;
-        if cut {
-            newest.truncate(4);
-        }
-        let ok = plat::fs::mkdir_private(&dir) && plat::write_file(&path(old), &snap(2, 2)) && plat::write_file(&path(new), &newest);
+        let long = newest.len() > 115;
+        newest.truncate(cut.unwrap_or(usize::MAX));
+        let ok = long && plat::fs::mkdir_private(&dir) && plat::write_file(&path(old), &snap(2, 2)) && plat::write_file(&path(new), &newest);
         let open = |repair: bool, k: Option<&[u8; 32]>| match k {
             Some(k) => Store::open_encrypted(&dir, Options { repair, ..opts() }, k),
             None => Store::open_with(&dir, Options { repair, ..opts() }),
@@ -2109,11 +2119,42 @@ fn forged_record(t: &mut T) {
         let good = |s: &Store| s.list(coll) == want(coll, &["r1", "r3"]) && s.count(coll) == 2 && s.list(other) == want(other, &["r1", "r2", "r3"]) && found(s, "r1") && found(s, "r3") && found(s, "r2") == (coll == "d") && s.check().is_ok();
         let s = Store::open_with(&dir, Options { repair: true, ..opts() });
         t.check(&format!("forged record, {what}: repair leaves it alone out"), s.as_ref().is_ok_and(&good));
-        t.check(&format!("forged record, {what}: ... and names it once"), s.as_ref().is_ok_and(|s| s.recovery().repaired.as_ref().is_some_and(|r| r.split("left out: ").nth(1).is_some_and(|l| l.matches("r2").count() == 1))));
+        t.check(&format!("forged record, {what}: ... and names it once"), s.as_ref().is_ok_and(|s| s.recovery().repaired.as_ref().is_some_and(|r| r.split("left out: ").nth(1).is_some_and(|l| l.matches("r2").count() == 1 && l.contains(&format!("{coll}: r2 is no"))))));
         drop(s);
         t.check(&format!("forged record, {what}: ... and opens so"), Store::open_with(&dir, opts()).is_ok_and(|s| good(&s)));
         rm(&dir);
     }
+}
+
+/// the same in two collections with ids that are no UTF-8: each is left out and named by its
+/// collection and its bytes, so no two of them read alike
+fn forged_id(t: &mut T) {
+    let dir = tmp("store3-forged-id");
+    {
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let mut ok = true;
+        for c in ["c", "d"] {
+            for id in ["id-a", "id-b", "id-c"] {
+                ok &= s.put(c, id, rec(7)).is_ok();
+            }
+        }
+        t.check("forged id: (two collections, intact)", ok && s.compact().is_ok() && s.check().is_ok());
+    }
+    let path = data_of(&dir);
+    let mut b = plat::read_file(&path).unwrap_or_default();
+    // (the last id of each, so the order holds: its last byte)
+    let at: Vec<usize> = b.windows(4).enumerate().filter(|(i, w)| *w == b"id-c" && b[i / 4096 * 4096] == 1).map(|(i, _)| i).collect();
+    for (n, at) in at.iter().enumerate() {
+        let old = page_check(at / 4096, &b);
+        b[at + 3] = 0xF0 + n as u8;
+        forge(&mut b, at / 4096, old);
+    }
+    t.check("forged id: (forged in both)", at.len() == 2 && plat::write_file(&path, &b));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("forged id: repair leaves them alone out", s.as_ref().is_ok_and(|s| ["c", "d"].iter().all(|c| s.ids(c) == ["id-a", "id-b"] && s.count(c) == 2) && s.check().is_ok()));
+    t.check("forged id: ... and names both", s.as_ref().is_ok_and(|s| s.recovery().repaired.as_ref().is_some_and(|r| r.split("left out: ").nth(1).is_some_and(|l| l.matches("id-\\xf0").count() == 1 && l.matches("id-\\xf1").count() == 1 && l.contains("c: an id") && l.contains("d: an id")))));
+    drop(s);
+    rm(&dir);
 }
 
 /// a converted store whose page file is lost while files of 0.2 an earlier open could not remove are
@@ -2151,15 +2192,14 @@ fn legacy_kept_on_restart(t: &mut T) {
     }
 }
 
-/// a free list that holds a page of records, in a file whose checks hold: check() finds it, and
-/// a repair does before its replay writes a checkpoint -- which would take that page, the only
-/// free one, and the records on it with it
-fn forged_free(t: &mut T) {
+/// a store whose free list names a page in use while every check holds, and one transaction in its log
+/// -> its folder, its records
+fn forged_free_store(t: &mut T) -> Option<(String, Vec<(String, Value)>)> {
     let dir = tmp("store3-forged-free");
     let pad = |i: u64| Value::object([("n", Value::u64(i)), ("pad", Value::string("f".repeat(300)))]);
     let mut want: Vec<(String, Value)> = (40..60u64).map(|i| (format!("r{i:02}"), pad(i))).collect();
     {
-        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+        let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return None };
         let mut ok = true;
         for i in 0..60u64 {
             ok &= s.put("m", &format!("r{i:02}"), pad(i)).is_ok();
@@ -2192,8 +2232,17 @@ fn forged_free(t: &mut T) {
         forge(&mut b, free, old);
         plat::write_file(&path, &b)
     });
+    t.check("forged free list: (forged)", forged);
+    Some((dir, want))
+}
+
+/// a free list that holds a page of records, in a file whose checks hold: check() finds it, and
+/// a repair does before its replay writes a checkpoint -- which would take that page, the only
+/// free one, and the records on it with it
+fn forged_free(t: &mut T) {
+    let Some((dir, want)) = forged_free_store(t) else { return };
     let s = Store::open_with(&dir, opts());
-    t.check("forged free list: opens", forged && s.as_ref().is_ok_and(|s| s.list("m") == want));
+    t.check("forged free list: opens", s.as_ref().is_ok_and(|s| s.list("m") == want));
     t.check("forged free list: check() finds a free page in use", s.as_ref().is_ok_and(|s| matches!(s.check(), Err(StoreError::Corrupt(_)))));
     drop(s);
     // (the threshold tiny: the replay of r99 alone calls for a checkpoint)
@@ -2201,5 +2250,26 @@ fn forged_free(t: &mut T) {
     t.check("forged free list: a repair keeps every record", s.as_ref().is_ok_and(|s| s.list("m") == want && s.recovery().repaired.is_some() && s.check().is_ok()));
     drop(s);
     t.check("forged free list: ... and opens so", Store::open_with(&dir, opts()).is_ok_and(|s| s.list("m") == want && s.check().is_ok()));
+    rm(&dir);
+}
+
+/// the same store with a file of 0.2 beside it that an earlier open could not remove: an open without
+/// repair finds the free list before its replay writes a checkpoint over the page, and leaves the
+/// old file
+fn legacy_kept_on_bad_free_list(t: &mut T) {
+    let Some((dir, want)) = forged_free_store(t) else { return };
+    let old = plat::fs::join(&dir, "wal-0000000000000001.log");
+    let log = raw_frame(b"BCW1", 1, br#"[["put","m","r40",{"n":40}]]"#);
+    let before = plat::read_file(&data_of(&dir));
+    let ok = before.is_some() && plat::write_file(&old, &log);
+    // (the threshold tiny: the replay of r99 alone calls for a checkpoint)
+    let s = Store::open_with(&dir, Options { snapshot_bytes: 1, ..opts() });
+    t.check("legacy, forged free list: the open finds it and keeps every record", ok && s.as_ref().is_ok_and(|s| s.damage().is_some() && s.list("m") == want));
+    drop(s);
+    t.check("legacy, forged free list: ... writes nothing over them", plat::read_file(&data_of(&dir)) == before);
+    t.check("legacy, forged free list: ... and leaves the old file", plat::read_file(&old).is_some_and(|b| b == log));
+    let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+    t.check("legacy, forged free list: a repair keeps the records and the old file as .bad", s.as_ref().is_ok_and(|s| s.list("m") == want && s.check().is_ok()) && plat::read_file(&format!("{old}.bad")).is_some_and(|b| b == log) && plat::fs::stat(&old).is_none());
+    drop(s);
     rm(&dir);
 }

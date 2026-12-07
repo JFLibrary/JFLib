@@ -3223,7 +3223,7 @@ Crates, die einer JF-App folgen:
   neueste Meta-Seite gilt nur dann als Absturz beim Schreiben, wenn das WAL lückenlos an die vorige anschließt,
   sonst `Corrupt` (ein stilles Zurückfallen auf die vorige fand der erste Testlauf). Ein Speicher von 0.2 wird
   beim ersten Öffnen umgewandelt. Grenzen: ids bis 1000 Bytes, Namen bis 255, Pfad oder Version eines Index bis
-  1000, ein Indexeintrag bis 1 KiB (Textschlüssel und id zusammen 1020), ein Datensatz bis 16 MiB JSON, 1 Mio. Werte und 200 000 je Array oder Objekt, eine Transaktion bis 400 000 Datensätze und 4 Mio. JSON-Werte. Nach der
+  1000, ein Indexeintrag bis 1 KiB (Textschlüssel und id zusammen 1020), ein Datensatz bis 16 MiB JSON, 1 Mio. Werte und 200 000 je Array oder Objekt, ein Text darin (auch ein Feldname) bis 8 MiB, kein Wert in mehr als 32 Arrays oder Objekten, eine Transaktion bis 400 000 Datensätze und 4 Mio. JSON-Werte. Nach der
   Review (CodeRabbit) behoben, je mit einem Test, der ohne den Fix fehlschlägt: eine abgebrochene Umwandlung
   hinterließ eine leere Meta-Seite, und das nächste Öffnen löschte die Dateien von 0.2; eine gewachsene
   Rahmenlänge galt als zerrissenes Ende und schnitt den letzten bestätigten Rahmen ab; eine Reparatur ohne
@@ -3302,13 +3302,17 @@ Crates, die einer JF-App folgen:
   einen Datensatz, der kein JSON ist, und ließ dafür den Feldindex weg (jetzt fehlt nur dieser Datensatz, und
   `check()` liest jeden Datensatz als JSON); begann ein umgewandelter Speicher ohne gültige Meta-Seite wieder beim
   Log, räumte das Öffnen die übrig gebliebenen Dateien von 0.2 weg; ein bis auf die Magic abgeschnittener Snapshot
-  von 0.2 galt als falscher Schlüssel. Nicht begrenzt: eine Reparatur, die die Indizes neu baut, hält die
+  von 0.2 galt als falscher Schlüssel. Aus der achtzehnten Review (CodeRabbit): lagen noch Dateien von 0.2 da, prüfte
+  ein normales Öffnen die Bäume erst nach dem Einspielen und die Freiliste gar nicht, ein Checkpoint konnte also eine
+  belegte Seite überschreiben (jetzt beides vorher); ein Snapshot von 0.2 mit falscher Magic, hinter der Schlüssel-ID
+  oder vor der vollen Mindestlänge abgeschnitten, galt noch als falscher Schlüssel; zwei Datensätze ohne gültiges
+  UTF-8 in verschiedenen Sammlungen wurden gleich benannt. Nicht begrenzt: eine Reparatur, die die Indizes neu baut, hält die
   Änderungen des Logs im Speicher (das Log liest das Öffnen ohnehin ganz).
-  Geprüft in `coretest --only datastore` (465, unter Wine 453: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Geprüft in `coretest --only datastore` (488, unter Wine 476: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
-  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (1965 Kills unter Linux, im Klartext und
-  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 155 unter Wine: nie eine bestätigte Transaktion verloren)
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (2085 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 165 unter Wine: nie eine bestätigte Transaktion verloren)
   und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
   etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
   Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem
