@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # Task (SH-020, Z.100): ein Kasten.
-master: Task
+master: SDL task
 name.de: Task
 name.en: Task
 name.es: Tarea

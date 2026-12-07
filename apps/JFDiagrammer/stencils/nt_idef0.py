@@ -218,7 +218,7 @@ def label():
 
 
 def title_block():
-    m = BM("title_block", "Title block",
+    m = BM("title_block", "IDEF0 title block",
            T("Titelblock", "Title block", "Bloque de título", "Riquadro del titolo", "Cartouche"),
            T("Der Fuß des IDEF0-Formblatts: Knoten, Titel und Nummer des Diagramms; ohne Titel steht dort der Seitenname.",
              "The footer of the IDEF0 form: node, title and number of the diagram; without a title it shows the page name.",

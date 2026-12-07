@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
 # History (SH-282, ROOM; Visio: Übergang zu History): Deutung, eTrice hat kein Zeichen dafür (jeder Zustand
 # setzt dort seine tiefe History fort): ein Kreis mit H (als Linien), an dem ein gewöhnlicher Übergang endet.
-master: History
+master: ROOM history
 name.de: History
 name.en: History
 name.es: Historial

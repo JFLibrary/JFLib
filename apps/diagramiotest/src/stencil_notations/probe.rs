@@ -83,28 +83,28 @@ fn shapes(c: &mut Ctx, p: PageRef) {
     if let Some(l) = l {
         control(c.tx, c.eng, l, "Tip", (30.0, -8.0));
     }
-    c.sized("idef0", p, "Title block", (250.0, 262.0), (180.0, 12.0), None);
+    c.sized("idef0", p, "IDEF0 title block", (250.0, 262.0), (180.0, 12.0), None);
     c.label(p, (110.0, 240.0), 200.0, "SDL (SH-020, ITU-T Z.100)");
-    c.row("sdl", p, &["Start", "State", "Input", "Output", "Task", "Decision", "Save", "Procedure call", "Create request"], 24.0, 222.0, 44.0);
+    c.row("sdl", p, &["SDL start", "SDL state", "SDL input", "SDL output", "SDL task", "SDL decision", "SDL save", "Procedure call", "Create request"], 24.0, 222.0, 44.0);
     c.row("sdl", p, &["Procedure start", "Connector", "Return", "Stop"], 24.0, 198.0, 44.0);
-    c.at("sdl", p, "Text", (215.0, 198.0), None);
-    let cm = c.at("sdl", p, "Comment", (290.0, 198.0), None);
+    c.at("sdl", p, "SDL text", (215.0, 198.0), None);
+    let cm = c.at("sdl", p, "SDL comment", (290.0, 198.0), None);
     if let Some(cm) = cm {
         control(c.tx, c.eng, cm, "Tip", (-12.0, 6.0));
     }
     c.label(p, (110.0, 178.0), 200.0, "Verschiedene Flussdiagramm-Shapes (SH-022, ISO 5807, ANSI X3.5)");
-    c.row("flowchart_misc", p, &["Marked process", "Magnetic tape", "Delay", "Sort", "Collate", "Merge", "Extract", "Offline storage", "Card deck"], 24.0, 160.0, 42.0);
+    c.row("flowchart_misc", p, &["Marked process", "Magnetic tape", "Delay", "Sort operation", "Collate", "Merge", "Extract", "Offline storage", "Card deck"], 24.0, 160.0, 42.0);
     c.row("flowchart_misc", p, &["Summing junction", "Or"], 385.0, 160.0, 22.0);
     c.label(p, (110.0, 140.0), 200.0, "EXPRESS-G (SH-279, ISO 10303-11)");
-    c.row("express_g", p, &["Entity", "Simple type", "Defined type", "Select type", "Enumeration type", "Page reference"], 24.0, 126.0, 36.0);
+    c.row("express_g", p, &["EXPRESS-G entity", "Simple type", "Defined type", "Select type", "Enumeration type", "Page reference"], 24.0, 126.0, 36.0);
     c.label(p, (330.0, 140.0), 160.0, "Jackson (SH-280, JSP/JSD)");
-    c.row("jackson", p, &["Component", "Iteration", "Selection"], 260.0, 126.0, 42.0);
+    c.row("jackson", p, &["JSP component", "JSP iteration", "JSP selection"], 260.0, 126.0, 42.0);
     c.label(p, (110.0, 104.0), 200.0, "ORM (SH-281, ORM 2)");
     c.row("orm", p, &["Entity type", "Value type", "Binary fact type", "Uniqueness constraint", "Exclusion constraint"], 24.0, 88.0, 32.0);
     c.label(p, (300.0, 104.0), 200.0, "ROOM (SH-282)");
     c.row("room", p, &["Actor reference", "Replicated actor reference"], 200.0, 84.0, 50.0);
-    c.row("room", p, &["Port", "Conjugated port", "End port", "Relay port"], 290.0, 84.0, 10.0);
-    c.row("room", p, &["State", "Initial point", "Choice point"], 350.0, 84.0, 25.0);
+    c.row("room", p, &["ROOM port", "Conjugated port", "End port", "Relay port"], 290.0, 84.0, 10.0);
+    c.row("room", p, &["ROOM state", "Initial point", "Choice point"], 350.0, 84.0, 25.0);
 }
 
 // ---------------------------------------------------------------- page 2: an IDEF0 diagram
@@ -146,7 +146,7 @@ fn idef0(c: &mut Ctx, p: PageRef) {
     c.link(f, p, "IDEF0 arrow segment", free(25.0, 55.0), Ctx::pt(bp, 0), Some("Kundendaten"));
     c.link(f, p, "IDEF0 arrow", Ctx::pt(bp, 0), Ctx::pt(a1, I1 + 2), None);
     c.link(f, p, "IDEF0 arrow", Ctx::pt(bp, 0), Ctx::pt(a2, I1 + 2), None);
-    let tb = c.sized(f, p, "Title block", (148.5, 10.0), (277.0, 12.0), None);
+    let tb = c.sized(f, p, "IDEF0 title block", (148.5, 10.0), (277.0, 12.0), None);
     c.text_prop(tb, "Title", "Auftrag abwickeln");
     c.text_prop(tb, "Number", "JD43-01");
 }
@@ -157,22 +157,22 @@ fn sdl(c: &mut Ctx, p: PageRef) {
     let f = "sdl";
     c.label(p, (105.0, 290.0), 190.0, "SDL: Prozess Zähler (ITU-T Z.100)");
     let x = 70.0;
-    let s0 = c.at(f, p, "Start", (x, 265.0), None);
-    let st = c.at(f, p, "State", (x, 240.0), Some("Bereit"));
-    let sv = c.at(f, p, "Save", (x + 45.0, 215.0), Some("Stopp"));
-    let i1 = c.at(f, p, "Input", (x, 215.0), Some("Zählen"));
-    let t1 = c.at(f, p, "Task", (x, 190.0), Some("n := n + 1"));
-    let d1 = c.at(f, p, "Decision", (x, 162.0), Some("n > 9"));
-    let o1 = c.at(f, p, "Output", (x, 130.0), Some("Voll"));
+    let s0 = c.at(f, p, "SDL start", (x, 265.0), None);
+    let st = c.at(f, p, "SDL state", (x, 240.0), Some("Bereit"));
+    let sv = c.at(f, p, "SDL save", (x + 45.0, 215.0), Some("Stopp"));
+    let i1 = c.at(f, p, "SDL input", (x, 215.0), Some("Zählen"));
+    let t1 = c.at(f, p, "SDL task", (x, 190.0), Some("n := n + 1"));
+    let d1 = c.at(f, p, "SDL decision", (x, 162.0), Some("n > 9"));
+    let o1 = c.at(f, p, "SDL output", (x, 130.0), Some("Voll"));
     let pc = c.at(f, p, "Procedure call", (x + 60.0, 130.0), Some("Melden"));
-    let n1 = c.at(f, p, "State", (x, 105.0), Some("Bereit"));
-    let n2 = c.at(f, p, "State", (x + 60.0, 105.0), Some("Bereit"));
+    let n1 = c.at(f, p, "SDL state", (x, 105.0), Some("Bereit"));
+    let n2 = c.at(f, p, "SDL state", (x + 60.0, 105.0), Some("Bereit"));
     for (a, b) in [(s0, st), (st, i1), (st, sv), (i1, t1), (t1, d1), (o1, n1), (pc, n2)] {
         c.link(f, p, "Flow line", a.map(Spot::Shape), b.map(Spot::Shape), None);
     }
     c.link(f, p, "Flow line", d1.map(Spot::Shape), o1.map(Spot::Shape), Some("(true)"));
     c.link(f, p, "Flow line", d1.map(Spot::Shape), pc.map(Spot::Shape), Some("(false)"));
-    let tx = c.at(f, p, "Text", (x + 75.0, 260.0), Some("DCL n Integer := 0;"));
+    let tx = c.at(f, p, "SDL text", (x + 75.0, 260.0), Some("DCL n Integer := 0;"));
     let _ = tx;
 }
 

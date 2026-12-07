@@ -1,45 +1,58 @@
 # Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
-# Datenspeicher (DFD) (SH-022, Datenflussdiagramm nach Yourdon/DeMarco, de facto; Visio: Datenspeicher): zwei
-# waagrechte Linien oben und unten, links und rechts offen; die Fläche dazwischen ohne Umriss (in Designs ohne
-# Shape-Linien ein Band).
-master: Data store
-name.de: Datenspeicher (DFD)
+# Kopie von stencils/sw_dfd/data_store.master (gleicher NameU): Visio: Datenspeicher; Yourdon/DeMarco.
+# Datenspeicher nach Yourdon: zwei waagrechte Linien 40 mm lang, 10 mm Abstand (US 1,5 x 0,4 in),
+# Linien aus der Verbinder-Liste (Kontrast).  Visio: „Datenspeicher“.
+master: DFD data store
+name.de: Datenspeicher
 name.en: Data store
 name.es: Almacén de datos
 name.it: Archivio dati
-name.fr: Dépôt de données
-prompt.de: Ein Datenspeicher im Datenflussdiagramm nach Yourdon/DeMarco: Daten, die zwischen Prozessen ruhen.
-prompt.en: A data store in a Yourdon/DeMarco data flow diagram: data at rest between processes.
-prompt.es: Un almacén de datos en un diagrama de flujo de datos de Yourdon/DeMarco: datos en reposo entre procesos.
-prompt.it: Un archivio dati in un diagramma di flusso dei dati Yourdon/DeMarco: dati a riposo tra i processi.
-prompt.fr: Un dépôt de données dans un diagramme de flux de données Yourdon/DeMarco : des données au repos entre les processus.
-keywords.de: Datenspeicher, Speicher, Datei, DFD, Yourdon, DeMarco, zwei Linien
-keywords.en: data store, store, file, DFD, Yourdon, DeMarco, two lines
-keywords.es: almacén de datos, archivo, DFD, Yourdon, dos líneas
-keywords.it: archivio dati, file, DFD, Yourdon, due linee
-keywords.fr: dépôt de données, fichier, DFD, Yourdon, deux lignes
-text.de: Datenspeicher
-text.en: Data store
-text.es: Almacén
-text.it: Archivio
-text.fr: Dépôt
+name.fr: Stockage de données
+prompt.de: Datenspeicher (Yourdon): zwischen zwei Linien der Name des Speichers.
+prompt.en: Data store (Yourdon): the name of the store between two lines.
+prompt.es: Almacén de datos (Yourdon): el nombre del almacén entre dos líneas.
+prompt.it: Archivio dati (Yourdon): il nome dell'archivio tra due linee.
+prompt.fr: Stockage de données (Yourdon) : le nom du stockage entre deux lignes.
+keywords.de: Datenspeicher, Speicher, Datei, Tabelle, Ablage, DFD
+keywords.en: data store, store, file, table, DFD
+keywords.es: almacén de datos, archivo, tabla, DFD
+keywords.it: archivio dati, file, tabella, DFD
+keywords.fr: stockage de données, fichier, table, DFD
+text.de: Kunden
+text.en: Customers
+text.es: Clientes
+text.it: Clienti
+text.fr: Clients
+style: Connector
 
 [Shape]
-Width = 36 mm
+Width = 40 mm
 Width.us = 1.5 in
-Height = 12 mm
-Height.us = 0.5 in
-TxtWidth = Width
-TxtHeight = Height
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+FillForegndTrans = 100%
 TxtPinX = Width*0.5
 TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
-ShapeSplit = 1
-ObjType = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
 
 [User]
-msvShapeCategories: Value = "Flowchart"
+msvShapeCategories: Value = "DFD;Store"
 
 [Connection]
 Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
@@ -47,6 +60,7 @@ Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
 Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
 Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
 
+# die Fläche zwischen den Linien (durchsichtig, nimmt den Klick)
 [Geometry]
 NoLine = TRUE
 MoveTo  X = 0; Y = 0
@@ -55,9 +69,10 @@ LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
+# die beiden Linien
 [Geometry]
 NoFill = TRUE
-MoveTo  X = 0; Y = 0
-LineTo  X = Width; Y = 0
 MoveTo  X = 0; Y = Height
 LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
