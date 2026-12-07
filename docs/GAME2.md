@@ -280,3 +280,10 @@ Stand 2026-12-07, Zweig `claude/g2w2-model` (Basis 02f8188d), noch nicht gemergt
   und das glTF der Figur gegen die Verformung auf der CPU). Bruchtests: eine Gewichtung der glatten Eckregel falsch
   lässt 850 Prüfungen scheitern, die Sichtbarkeit aus die der Sichtbarkeit, eine falsche Periode des Rauschens 54. Die
   erste Prüfsumme von modeltool ist unverändert (`ff9e060c8233c600`), die neue zweite Zeile steht unten.
+- **Prüfsummen.** `modeltool --checksum` druckt `modeltool checksum=ff9e060c8233c600 results=234941` (wie vor der
+  Welle) und `modeltool stilprobe checksum=71bfd63b5228dbd5 results=6526512`, beide gleich unter Windows (x86-64), Linux
+  (WSL Ubuntu 24.04), macOS auf dem M2 und in Node (die drei WebAssembly-Builds). Unter Windows wich die zweite Zeile
+  zuerst ab: die Skripte waren mit CRLF ausgecheckt, und das Laden der Module kostet nach ihrer Länge Treibstoff; seitdem
+  stehen sie in `.gitattributes` ohne Umwandlung wie die Beispiele. `modeltool --checksum-parts` zeigt, welcher Schritt
+  abweicht. Die neuen Gruppen bestehen überall (im Browser-Build `stilprobe` 116 statt 119 Prüfungen: das glTF gibt es
+  dort nicht).
