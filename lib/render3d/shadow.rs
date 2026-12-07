@@ -197,7 +197,7 @@ impl Cascade {
     }
 }
 
-/// the renderer's shadow map, its environment's cube (G5c) and group 2
+/// the renderer's shadow map, its environment's cube (G5c), (GAME2 wave 2b) its detail table, and group 2
 pub(crate) struct ShadowMap {
     pub tex: Texture,
     pub layers: Vec<TextureView>,
@@ -207,31 +207,34 @@ pub(crate) struct ShadowMap {
     env: Texture,
     env_view: TextureView,
     env_sampler: Sampler,
+    /// (GAME2 wave 2b) look.wgsl's details (look.rs; draw.wgsl's entry points do not read it)
+    details: Buffer,
     pub layout: BindGroupLayout,
     pub group: BindGroup,
 }
 
 impl ShadowMap {
-    pub fn new(dev: &Device) -> Result<ShadowMap> {
+    pub fn new(dev: &Device, details: &Buffer) -> Result<ShadowMap> {
         let layout = dev.create_bind_group_layout(&[
             Binding { binding: 0, kind: BindingKind::Texture, stages: Stages::FRAGMENT },
             Binding { binding: 1, kind: BindingKind::Sampler, stages: Stages::FRAGMENT },
             Binding { binding: 2, kind: BindingKind::Texture, stages: Stages::FRAGMENT },
             Binding { binding: 3, kind: BindingKind::Sampler, stages: Stages::FRAGMENT },
+            Binding { binding: 4, kind: BindingKind::StorageBufferRead, stages: Stages::FRAGMENT },
         ])?;
         let sampler = dev.create_sampler(&SamplerDesc { compare: Some(Compare::GreaterEqual), mip: Filter::Nearest, ..SamplerDesc::LINEAR })?;
         let env_sampler = dev.create_sampler(&SamplerDesc::LINEAR)?;
         let env = crate::env::placeholder(dev)?;
         let env_view = env.create_view(&ViewDesc { dim: ViewDim::Cube, base_mip: 0, mips: 0, base_layer: 0, layers: 0 })?;
         let (tex, layers, array) = ShadowMap::texture(dev, 1)?;
-        let group = ShadowMap::make_group(dev, &layout, &array, &sampler, &env_view, &env_sampler)?;
-        Ok(ShadowMap { tex, layers, array, size: 1, sampler, env, env_view, env_sampler, layout, group })
+        let group = ShadowMap::make_group(dev, &layout, &array, &sampler, &env_view, &env_sampler, details)?;
+        Ok(ShadowMap { tex, layers, array, size: 1, sampler, env, env_view, env_sampler, details: details.clone(), layout, group })
     }
 
     /// (G5c) a new environment cube (the old one goes when the GPU is done with it)
     pub fn set_env(&mut self, dev: &Device, env: Texture) -> Result<()> {
         let view = env.create_view(&ViewDesc { dim: ViewDim::Cube, base_mip: 0, mips: 0, base_layer: 0, layers: 0 })?;
-        self.group = ShadowMap::make_group(dev, &self.layout, &self.array, &self.sampler, &view, &self.env_sampler)?;
+        self.group = ShadowMap::make_group(dev, &self.layout, &self.array, &self.sampler, &view, &self.env_sampler, &self.details)?;
         self.env = env;
         self.env_view = view;
         Ok(())
@@ -256,9 +259,17 @@ impl ShadowMap {
         Ok((tex, layers, array))
     }
 
-    fn make_group(dev: &Device, layout: &BindGroupLayout, array: &TextureView, sampler: &Sampler, env: &TextureView, env_sampler: &Sampler) -> Result<BindGroup> {
+    fn make_group(dev: &Device, layout: &BindGroupLayout, array: &TextureView, sampler: &Sampler, env: &TextureView, env_sampler: &Sampler, details: &Buffer) -> Result<BindGroup> {
         dev.create_bind_group(&BindGroupDesc { layout, entries: &[BindEntry { binding: 0, resource: Resource::Texture(array) }, BindEntry { binding: 1, resource: Resource::Sampler(sampler) },
-                                                                 BindEntry { binding: 2, resource: Resource::Texture(env) }, BindEntry { binding: 3, resource: Resource::Sampler(env_sampler) }] })
+                                                                 BindEntry { binding: 2, resource: Resource::Texture(env) }, BindEntry { binding: 3, resource: Resource::Sampler(env_sampler) },
+                                                                 BindEntry { binding: 4, resource: Resource::Buffer { buffer: details, offset: 0, size: 0 } }] })
+    }
+
+    /// (GAME2 wave 2b) a larger detail table (look.rs): group 2 binds it
+    pub fn set_details(&mut self, dev: &Device, details: &Buffer) -> Result<()> {
+        self.group = ShadowMap::make_group(dev, &self.layout, &self.array, &self.sampler, &self.env_view, &self.env_sampler, details)?;
+        self.details = details.clone();
+        Ok(())
     }
 
     /// a map of this size (a new one, the old one goes when the GPU is done with it)
@@ -267,7 +278,7 @@ impl ShadowMap {
             return Ok(());
         }
         let (tex, layers, array) = ShadowMap::texture(dev, size)?;
-        self.group = ShadowMap::make_group(dev, &self.layout, &array, &self.sampler, &self.env_view, &self.env_sampler)?;
+        self.group = ShadowMap::make_group(dev, &self.layout, &array, &self.sampler, &self.env_view, &self.env_sampler, &self.details)?;
         self.tex = tex;
         self.layers = layers;
         self.array = array;

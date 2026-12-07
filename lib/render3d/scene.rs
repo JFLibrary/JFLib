@@ -639,6 +639,8 @@ pub struct Scene {
     pub(crate) particles: Option<Particles>,
     /// (GAME2 wave 1c) the terrain around the camera
     pub(crate) terrain: Option<alloc::boxed::Box<Terrain>>,
+    /// (GAME2 wave 2b) the picture of style 1: what the scene chose of look.rs and keeps for it
+    pub(crate) look: crate::look::SceneLook,
 }
 
 /// (G7f) an emitter of a scene: its description, its particles' next serial number, how often its place was left, alive
@@ -743,8 +745,13 @@ fn render_group(dev: &Device, r: &Renderer, ubo: &Buffer, instances: &Buffer, li
     dev.create_bind_group(&BindGroupDesc {
         layout: &r.draw_layout,
         entries: &[entry(0, ubo), entry(1, instances), entry(2, lights), entry(3, &r.material_buf), entry(4, visible),
-                   entry(5, &r.vertices.buf), entry(6, punctual)],
+                   entry(5, &r.vertices.buf), entry(6, punctual), look_entry(lights)],
     })
+}
+
+/// (GAME2 wave 2b) binding 8: look.wgsl's Look in the scene's lights buffer
+pub(crate) fn look_entry(lights: &Buffer) -> BindEntry<'_> {
+    BindEntry { binding: 8, resource: Resource::Buffer { buffer: lights, offset: crate::look::LOOK_OFFSET, size: crate::look::LOOK_BYTES } }
 }
 
 /// the buffers of a view of the scene's sizes, and its groups (ubo: another view's uniform block, else its own)
@@ -812,7 +819,8 @@ impl Scene {
         let spheres = storage(&dev, cap as u64 * 16, none)?;
         let list_of = storage(&dev, cap as u64 * 4, none)?;
         let instances = storage(&dev, cap as u64 * 64, none)?;
-        let lights = dev.create_buffer(&BufferDesc { size: crate::LIGHTS_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?;
+        // ((GAME2 wave 2b) and look.wgsl's Look behind draw.wgsl's Lights)
+        let lights = dev.create_buffer(&BufferDesc { size: crate::look::LIGHTS_SIZE, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?;
         let template = dev.create_buffer(&BufferDesc { size: list_cap as u64 * DRAW_BYTES, usage: none, memory: MemoryKind::Device })?;
         let list_first = storage(&dev, list_cap as u64 * 16, none)?;
         let punctual_cap = 16u32;
@@ -910,6 +918,7 @@ impl Scene {
             time: 0.0,
             particles: None,
             terrain: None,
+            look: crate::look::SceneLook::new(),
             dev,
         })
     }
@@ -1757,7 +1766,7 @@ impl Scene {
             self.blend.render = Some(dev.create_bind_group(&BindGroupDesc {
                 layout: &r.blend_layout,
                 entries: &[entry(0, &self.view.ubo), entry(1, &self.instances), entry(2, &self.lights), entry(3, &r.material_buf), entry(5, &r.vertices.buf),
-                           entry(6, &self.punctual_buf), entry(7, &b.buf), entry(9, &r.indices16.buf), entry(10, &r.indices32.buf)],
+                           entry(6, &self.punctual_buf), entry(7, &b.buf), entry(9, &r.indices16.buf), entry(10, &r.indices32.buf), look_entry(&self.lights)],
             })?);
         }
         if self.blend_on && (self.blend.sort.is_none() || blend_new) {
@@ -2092,6 +2101,18 @@ impl Scene {
         self.punctual_dirty = false;
         // (G7f) the particles born since the last prepare, into this frame's upload buffer
         self.prepare_particles(slot)?;
+        // (GAME2 wave 2b) the picture of style 1: how the scene is drawn this frame, its pipelines, its blocks in the stage
+        let terrain = self.terrain.as_ref().map(|t| {
+            let d = &t.desc;
+            let first = d.layers[0].map_or(1.0, |l| l.scale as f64);
+            ([d.triplanar, d.normals], core::array::from_fn(|k| d.layers[k].map_or(first, |l| l.scale as f64)))
+        });
+        let fr = crate::look::Frame { camera: &self.camera, sun: &self.sun, origin: self.origin, time: self.time, viewmodel: self.viewmodel.is_some(),
+                                      tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage };
+        crate::look::prepare(&mut self.look, r, &fr, &mut lights)?;
+        if let Some(t) = &mut self.terrain {
+            t.look = self.look.variant;
+        }
         let f = &self.frames[slot];
         // (G5d) the cascades take the camera's detail levels; (G7f) with a viewmodel the world's depth takes 0 ..= 0.5
         let depth = if self.viewmodel.is_some() { (0.5, 0.0) } else { (1.0, 0.0) };
@@ -2256,6 +2277,8 @@ impl Scene {
         self.prepared = false;
         self.sent = false;
         self.waited = false;
+        // (GAME2 wave 2b) the frame zeroed a new exposure state
+        self.look.submitted();
         // (G7f) the frame cleared a new ring and took the particles born for it
         if let Some(p) = &mut self.particles {
             p.fresh = false;
