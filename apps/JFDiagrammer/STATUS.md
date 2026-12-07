@@ -899,22 +899,22 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-157 | Netzwerksymbole - 3D (`net_symbols_3d`, 24) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-158 | Server (`net_servers`, 17) | P1 | fertig | dio stencils/network | – |
 | SH-159 | Server - 3D (`net_servers_3d`, 17) | P3 | fertig | dit stencils/3d (tones, shape-data), network_3d.uis; in Visio 16 geprüft (JD37-Gegenprobe) | – |
-| SH-161 | Arbeitsbereiche (`workspaces`, 16) | P3 | fertig | dio stencils/furnishing | – (Eckplatten, Rollcontainer (Sockel) und Aktenschrank als Kopien der Büromöbel; „Kreisförmiger Arbeitsplatz“ als Viertelkreis-Arbeitsplatz) |
+| SH-161 | Arbeitsbereiche (`workspaces`, 16) | P3 | fertig | dio stencils/furnishing; in Visio 16 geprüft (JD46-Gegenprobe) | – (Eckplatten, Rollcontainer (Sockel) und Aktenschrank als Kopien der Büromöbel; „Kreisförmiger Arbeitsplatz“ als Viertelkreis-Arbeitsplatz) |
 | SH-162 | Arbeitsbereiche – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-161, abgedeckt durch `workspaces`, JD46 |
-| SH-165 | Bad- und Küchenplan (`bath_kitchen`, 30; nicht im Material: zusammengestellt aus den Sanitärobjekten und Spülen von SH-188, den Küchenschränken von SH-207 und den Geräten von SH-182) | P3 | fertig | dio stencils/furnishing | – |
+| SH-165 | Bad- und Küchenplan (`bath_kitchen`, 30; nicht im Material: zusammengestellt aus den Sanitärobjekten und Spülen von SH-188, den Küchenschränken von SH-207 und den Geräten von SH-182) | P3 | fertig | dio stencils/furnishing; in Visio 16 geprüft (JD46-Gegenprobe) | – |
 | SH-166 | Bad- und Küchenplan – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-165, abgedeckt durch `bath_kitchen`, JD46 |
-| SH-169 | Büroausstattung (`office_equipment`, 24) | P3 | fertig | dio stencils/furnishing | – („LSX“ entfällt, Bedeutung unklar; Telefonanschluss, Schalter und Steckdose als Schaltzeichen aus SH-E03) |
+| SH-169 | Büroausstattung (`office_equipment`, 24) | P3 | fertig | dio stencils/furnishing; in Visio 16 geprüft (JD46-Gegenprobe) | – („LSX“ entfällt, Bedeutung unklar; Telefonanschluss, Schalter und Steckdose als Schaltzeichen aus SH-E03) |
 | SH-170 | Büroausstattung – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-169, abgedeckt durch `office_equipment`, JD46 |
 | SH-171 | Büromöbel (`office_furniture`, 29) | P2 | fertig | dio stencils/plans (drop auf 1:50); in Visio 16 geprüft (JD31-Gegenprobe) | – (eigene Zeichnung; Stuhlzahl der Konferenztische in Prop.Chairs, Modultische in Prop.Tables) |
 | SH-172 | Büromöbel – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-171, abgedeckt durch `office_furniture`, JD46 |
-| SH-173 | Bürozubehör (`office_accessories`, 29) | P3 | fertig | dio stencils/furnishing | – („Kleiderhaken“ als Garderobenständer; Pflanzen und Tischtennisplatte als Kopien aus SH-192) |
+| SH-173 | Bürozubehör (`office_accessories`, 29) | P3 | fertig | dio stencils/furnishing; in Visio 16 geprüft (JD46-Gegenprobe) | – („Kleiderhaken“ als Garderobenständer; Pflanzen und Tischtennisplatte als Kopien aus SH-192) |
 | SH-174 | Bürozubehör – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-173, abgedeckt durch `office_accessories`, JD46 |
-| SH-182 | Haushaltsgeräte (`appliances`, 21) | P3 | fertig | dio stencils/furnishing | – (Geräte, die von oben wie ein Schrank aussehen, tragen ihr Kürzel als Text) |
+| SH-182 | Haushaltsgeräte (`appliances`, 21) | P3 | fertig | dio stencils/furnishing; in Visio 16 geprüft (JD46-Gegenprobe) | – (Geräte, die von oben wie ein Schrank aussehen, tragen ihr Kürzel als Text) |
 | SH-183 | Haushaltsgeräte – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-182, abgedeckt durch `appliances`, JD46 |
-| SH-188 | Innen (`interior`, 58) | P3 | fertig | dio stencils/furnishing | – (Wände, Möbel, Anmerkungen, Bemaßung und Titelblock als Kopien der P2-Master; Visios zweite „Wand“ (Wand.127) als Raum) |
+| SH-188 | Innen (`interior`, 58) | P3 | fertig | dio stencils/furnishing; in Visio 16 geprüft (JD46-Gegenprobe) | – (Wände, Möbel, Anmerkungen, Bemaßung und Titelblock als Kopien der P2-Master; Visios zweite „Wand“ (Wand.127) als Raum) |
 | SH-192 | Möbel (`furniture`, 34) | P2 | fertig | dio stencils/plans (drop auf 1:50); in Visio 16 geprüft (JD31-Gegenprobe) | – (eigene Zeichnung; „Wohnzimmerschrank/Sessel“ als zwei Master) |
 | SH-193 | Möbel – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-192, abgedeckt durch `furniture`, JD46 |
-| SH-207 | Schränke (`cabinets`, 25) | P3 | fertig | dio stencils/furnishing, furnishing.uis | – (Oberschränke gestrichelt; „Wandschrank-… 1“ als Brückenschrank, die Schienen als Lichtleisten gedeutet) |
+| SH-207 | Schränke (`cabinets`, 25) | P3 | fertig | dio stencils/furnishing, furnishing.uis; in Visio 16 geprüft (JD46-Gegenprobe) | – (Oberschränke gestrichelt; „Wandschrank-… 1“ als Brückenschrank, die Schienen als Lichtleisten gedeutet) |
 | SH-208 | Schränke – Visio 2013 | P3 | fehlt | – | entfällt: ältere Fassung von SH-207, abgedeckt durch `cabinets`, JD46 |
 | SH-213 | Wände, Türen und Fenster (`walls`, 15) | P2 | fertig | dio stencils/plans/dock, dio stencils/plans/join, plans_walls.uis; in Visio 16 geprüft (JD31-Gegenprobe) | – |
 | SH-222 | Chen-Datenbanknotation (`db_chen`, 10) | P2 | fertig | dio stencils/software, software_templates.uis | – |
