@@ -14,7 +14,7 @@ S10 bis S12 in [GAME2.md](../../../../docs/GAME2.md)), gebaut in Welle 2c. Hier 
 | `strasse.jfs` (`strasse_bau.jfs`) | Gehweg aus Sandsteinplatten, Bordstein aus Granit mit gerundeter Ecke, eine Rinne mit Gully, Kleinpflaster | 560 (12 000) | 14 x 0,27 x 14 (das Stück der Blätter) |
 | `laterne.jfs` (`laterne_bau.jfs`) | die Gaslaterne: gedrehter Fuß, kannelierter Schaft, Ringe, Leiterbügel, Ranken, sechseckiger Kopf mit Glas, Glühstrümpfen, Helm und Krone | 5 192 (8 000) | 0,97 x 5,17 x 0,62 |
 | `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe, Hebel außen, Ledersitze, Verdeck zusammengelegt, Ersatzrad hinten | 33 924 (40 000) | 1,76 x 1,78 x 4,16 |
-| `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern und Daumen), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt mit der Hand am Schirm | 55 096 (60 000) | Höhe 1,80 |
+| `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern und Daumen), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt mit der Hand am Schirm | 55 096 (60 000) | Höhe 1,80 |
 | `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 186 792 (220 000) | 40,4 x 16,14 x 30 |
 | `haeuser.jfs` | die drei Häuser nebeneinander, ohne Straße | | |
 | `material.jfs`, `materialien.jfs` | die Palette (55 Materialien, 50 davon mit erzeugten Texturen) und eine Tafel aller | | |
@@ -38,7 +38,18 @@ cd apps/game2/content/stilprobe
 eines Himmels; die Figur auf der CPU verformt (lib/anim stellt die Pose, `geom::skin::deform` mit den Gewichten). Die
 Texturen stehen danach in `OUT/tex/` (je Material Albedo, Normalen, Verdeckung/Rauheit/Metall).
 
-## Für das endgültige Bild nach dem Merge der Welle 2
+## Das Bild von Spiel 2
+
+Seit dem Merge der Welle 2 zeichnet `modeltool --stilprobe ORDNER` die Szene so, wie Spiel 2 sie zeigen wird: über ihr
+glTF in render3d, die Figur auf der GPU gehäutet, mit Umgebungsverdeckung, weichen Schatten, Himmelslicht, HDR mit
+Belichtung, Bloom und Farbkorrektur, am Morgen und im tiefen Abendlicht, dazu jedes Bild ohne all das (`*_alt.png`).
+Wie und was, steht in [GAME2.md, Stilprobe](../../../../docs/GAME2.md#stilprobe).
+
+```sh
+python build_rs.py app modeltool
+build/win/modeltool.exe --stilprobe build/stilprobe           # zehn Bilder und ihre zehn alten, 1920 x 1080
+build/win/modeltool.exe --stilprobe build/stilprobe --bench   # die Zeit der GPU je Bild
+```
 
 Die Szene so bauen, dass alles in einer Datei ist:
 

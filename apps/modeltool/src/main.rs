@@ -15,6 +15,11 @@
 //   modeltool --checksum-parts                   the style sample's checksum line step by step (the hash after each
 //                                                part): finds the step that differs between two targets
 //   modeltool --examples DIR [--size PX]         the built-in examples with pictures into DIR/NAME/
+//   modeltool --stilprobe DIR [--views V,..] [--light morgen,abend] [--res WxH] [--tex N] [--no-alt] [--bench]
+//                                                (GAME2 wave 2) the built-in style sample in game 2's picture: through
+//                                                its .glb into render3d, the figure skinned on the GPU, every part of
+//                                                render3d's look on, morning and evening; NAME_alt.png the old path
+//                                                (sample_look.rs); --bench the GPU's time per frame
 //   modeltool --watch FILE.jfs [--param ...]     the observation mode: a window with the model, built again when
 //                                                the script or a module is saved (watch.rs, watch_ui.rs)
 //   modeltool --bench FILE.jfs [--runs N] [--param ...]   JFScript's speed target (G6, S5): the run split into
@@ -40,6 +45,9 @@ mod refs;
 #[cfg(not(target_arch = "wasm32"))]
 mod render;
 mod run;
+// (GAME2 wave 2) the style sample in game 2's picture (--stilprobe)
+#[cfg(not(target_arch = "wasm32"))]
+mod sample_look;
 mod selftest;
 mod selftest_csg;
 mod selftest_subdiv;
@@ -86,6 +94,7 @@ fn usage() -> i32 {
     out("        modeltool --report DATEI.jfs [--param ...] | --api | --check [--quick] | --test NAME | --checksum | --checksum-parts\n");
     out("        modeltool --examples ORDNER [--size PX] | --watch DATEI.jfs [--param ...] | --version | --help\n");
     out("        modeltool --bench DATEI.jfs [--runs N] [--param ...]   (die Messung nach G6 von JFScript)\n");
+    out("        modeltool --stilprobe ORDNER [--views markt,ecke,erker,figur,auto] [--light morgen,abend] [--res BxH] [--tex N] [--no-alt] [--bench]\n");
     out("Schreibt ORDNER/report.json, model.glb, front.png, side.png, top.png, iso.png und sheet.png (vorn | rechts über oben | schräg).\n");
     out("Exit-Code 0: gebaut und alle Prüfungen bestanden; 1: Fehler im Skript; 3: gebaut, aber eine Prüfung fehlgeschlagen; 2: Aufruf.\n");
     0
@@ -381,6 +390,11 @@ fn run_main() -> i32 {
     }
     if has("--check") || args.is_empty() || args.iter().all(|a| a == "--quick" || a == "--script" || a.ends_with(".uis")) {
         return selftest::run(selftest::ALL, quick);
+    }
+    // (GAME2 wave 2) the style sample in game 2's picture
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--stilprobe") {
+        return sample_look::run(&dir, &args);
     }
     let size = value("--size").and_then(|v| v.parse::<u32>().ok()).unwrap_or(512).clamp(64, 4096);
     let tex = value("--tex").and_then(|v| v.parse::<usize>().ok()).unwrap_or(512).clamp(16, 2048).next_power_of_two();

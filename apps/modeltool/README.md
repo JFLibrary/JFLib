@@ -153,6 +153,16 @@ model.camera("markt", [8.5, 2.1, 16.5], [-6.5, 4.2, 0], 50, 1920, 1080)
   `--cameras` only the script's cameras; `--tex N` the textures' size (512).
 - **glTF**: a model with textures or skins is written by `src/export_rich.rs`: the maps as PNG in the file,
   JOINTS_0/WEIGHTS_0, a skin per skeleton with its inverse bind matrices, the joints as nodes carrying the pose.
+- **The style sample in game 2's picture** (`--stilprobe DIR`, `src/sample_look.rs`; docs/GAME2.md "Stilprobe"):
+  the built-in street corner through its .glb into render3d as a game loads it (`render3d::gltf::upload`,
+  `upload_skins`; the figure skinned on the GPU, its joints from lib/anim), drawn at 1920 x 1080 with every part of
+  render3d's look at the device's `Quality` (ambient occlusion, soft shadows, sky light, HDR with exposure, bloom,
+  grade) in the views `markt`, `ecke`, `erker`, `figur`, `auto`, morning and evening (`NAME_morgen.png`,
+  `NAME_abend.png`), and the same with none of it (`NAME_*_alt.png`). Checks on the way (exit 3): the file's skin
+  against the CPU deformation, the GPU's figure against the same skinned in f64 on each of render3d's four paths.
+  `--views`, `--light morgen,abend`, `--res WxH`, `--tex N` (1024), `--no-alt`, `--eye X,Y,Z --target X,Y,Z
+  [--fov]` (a view of one's own), `--sun X,Y,Z`, `--key`, `--warmth`, `--sat`, `--contrast`, `--ao R`,
+  `--ao-strength`, `--bloom` (trying settings without a build); `--bench` the GPU's time per frame of each view.
 
 ## Watch
 
@@ -177,6 +187,7 @@ builds by hand, Ctrl+Q ends.
 | `src/skinning.rs` | (game 2) the skins after the run, poses through lib/anim, the CPU deformation |
 | `src/beauty.rs` | (game 2) `--beauty`: perspective pictures with textures, shadows, sky |
 | `src/export_rich.rs` | (game 2) glTF with textures, skins and the pose |
+| `src/sample_look.rs` | (game 2) `--stilprobe`: the style sample through its glTF in render3d's full picture, the checks, the measurement |
 | `src/stilprobe.rs`, `src/selftest_subdiv.rs` | (game 2) the style sample built in; the checks of subdivision, skins, textures and the assets |
 | `src/json.rs` | the report's JSON |
 | `src/selftest.rs`, `src/selftest_csg.rs`, `src/refs.rs` | the checks of `--check` (the Boolean operations and bevels in their own file) and their independent references |
