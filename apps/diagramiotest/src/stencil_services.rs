@@ -600,7 +600,7 @@ fn probe_doc() -> Option<(Document, Vec<ShapeRef>)> {
     ]);
     row(&mut tx, eng, &st, pa, &mut marked, x + 5.0, 22.0, 262.0, "", &[
         (v2, "Building manual valve", &[], "Hand"),
-        (v2, "Building motor valve", &[], "Elektroantrieb"),
+        (v2, "Building motor valve", &[], "Motor"),
         (v2, "Building solenoid valve", &[], "Magnet"),
         (v2, "Building diaphragm valve", &[], "Membran"),
     ]);
