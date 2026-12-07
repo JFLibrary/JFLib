@@ -68600,6 +68600,8 @@ plan -- (JD31) walls, rooms and the doors, windows and openings in them (SH-213,
                                    section, User.JFD_WallAxis) and its thickness
                                    (User.JFD_WallThickness)
   opening_kind(doc, s) -> Option<u8>         User.JFD_Opening: 1 door, 2 window, 3 opening
+  dock_kind(doc, s) -> f64          (JD44) User.JFD_DockKind: which walls and openings belong
+                                   together (0 or none: building walls, 1: air ducts)
   Axis / axes(doc, s)              the straight pieces of a wall's axis on the page
   Fit / fit(doc, owner, s, reach)  where an opening would sit: the nearest piece of an axis its
                                    middle lies on (within half the thickness and `reach`), its
@@ -68633,6 +68635,13 @@ when the room is resized.  The opening's Height reads the wall's thickness by a 
 
 Glue never runs in a circle: a wall's end does not glue to a wall that is glued to it (directly
 or over others).
+
+(JD44) The air ducts of the building services stencils (stencils/hvac_ducts) are walls of another
+kind (User.JFD_DockKind 1): dampers, silencers and the parts of a control diagram dock into
+them as doors do into walls, but a door never docks into a duct nor a damper into a wall; walls
+join walls of their own kind only, and a duct's end only to a connection point of another duct
+(end to end), never onto its axis (a duct running into the side of another one would draw
+through it: a branch is a fitting).
 ```
 
 - **`struct Axis`**
@@ -68648,6 +68657,10 @@ or over others).
   - `wall: ShapeRef`
   - `axis: Axis`
   - `d: [f64; 2]` -- the distances along the axis piece of Begin and End
+
+- **`fn dock_kind(doc: &Document, s: ShapeRef) -> f64`**
+  (JD44) the kind of a wall or opening (User.JFD_DockKind; 0 without the cell: building walls,
+  doors and windows; 1: air ducts and what sits in them): only the same kind docks and joins
 
 - **`fn axis_section(doc: &Document, s: ShapeRef) -> Option<u32>`**
   the number of a wall's axis section (Geometry&lt;n>), None: no wall
@@ -72835,8 +72848,10 @@ FILE_PREFIX: &str = "jfd_"
 /// mechanical engineering stencils (fluid power after ISO 1219-1, standard parts, geometrical
 /// tolerances, welding symbols), the submenu Konstruktion › Maschinenbau; (JD42) `sw`: the software
 /// stencils (data flow, structure chart, COM, memory, Windows-like screens), the submenu Software
-/// und Datenbank › Software
-CATEGORIES: [&str; 16] = ["general", "flowchart", "business", "engineering", "netw ...
+/// und Datenbank › Software; (JD44) `services`: the building services stencils (ducts, air terminals,
+/// HVAC equipment and controls, pipes and valves, sanitary objects), the submenu Pläne und
+/// Grundrisse › Haustechnik
+CATEGORIES: [&str; 17] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)
