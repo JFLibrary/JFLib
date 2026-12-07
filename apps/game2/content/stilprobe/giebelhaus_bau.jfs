@@ -25,7 +25,12 @@ fn _vorn(teile, dz, dy) {
   return [ht.teil(t.m.move(0, dy, dz), t.mat, t.name) for t in teile]
 }
 
-fn bauen() {
+/// f: die Farben {balken, putz, eg, laden} (ohne: dunkle Eiche, cremefarbener Putz, weißes Erdgeschoss, blaue Läden)
+fn bauen(f = {}) {
+  let mb = f.balken ?? "eiche"
+  let mp = f.putz ?? "putz_creme"
+  let me = f.eg ?? "putz_weiss"
+  let ml = f.laden ?? "laden_blau"
   let t = []
   // ---- Erdgeschoss: Sockel aus Sandstein, Putz, Tür und Fenster mit Gewänden
   let sockel = geom.box(W + 0.08, 0.55, D + 0.04).bevel(0.02, 1).uv(1).move(W / 2, 0, -D / 2 + 0.02)
@@ -37,7 +42,7 @@ fn bauen() {
     geom.box(tuer.w, tuer.h, 0.6).move(tuer.x + tuer.w / 2, tuer.y, -0.1),
     geom.box(fen.w, fen.h, 0.6).move(fen.x + fen.w / 2, fen.y, -0.1),
   )
-  t.push(ht.teil(eg_wand, "putz_weiss", "erdgeschoss"))
+  t.push(ht.teil(eg_wand, me, "erdgeschoss"))
   // Gewände aus Sandstein um Tür und Fenster: ein Rahmen 18 cm breit, 4 cm vor dem Putz, ein Schlussstein über der Tür
   let gew = 0.18
   for o in [tuer, fen] {
@@ -55,7 +60,7 @@ fn bauen() {
   for p in ht.tuer(tuer.w, tuer.h, "tuer", "sandstein") {
     t.push(ht.teil(p.m.move(tuer.x, tuer.y, 0), p.mat, p.name))
   }
-  for p in ht.fenster(fen.w, fen.h, "rahmen", "laden_gruen", nil) {
+  for p in ht.fenster(fen.w, fen.h, "rahmen", ml, nil) {
     t.push(ht.teil(p.m.move(fen.x, fen.y, 0), p.mat, p.name))
   }
   // ---- die zwei Fachwerkgeschosse
@@ -71,23 +76,23 @@ fn bauen() {
   for g in geschosse {
     let fw = ht.fachwerk(W, g.h, felder, {bruest: 0.8, fh: 1.3})
     for b in fw.balken {
-      t.push(ht.teil(b.move(0, g.y, g.z), "eiche", "fachwerk"))
+      t.push(ht.teil(b.move(0, g.y, g.z), mb, "fachwerk"))
     }
-    t.push(ht.teil(ht.putz(W, g.h, fw.oeffnungen).move(0, g.y, g.z), "putz_creme", "gefach"))
+    t.push(ht.teil(ht.putz(W, g.h, fw.oeffnungen).move(0, g.y, g.z), mp, "gefach"))
     // die Seiten und die Rückwand: ein Körper hinter der Front, verputzt, mit Eckständern
     let tief = D + g.z - ht.PUTZ
-    t.push(ht.teil(geom.box(W, g.h, tief).move(W / 2, g.y, g.z - ht.PUTZ - tief / 2), "putz_creme", "geschoss"))
+    t.push(ht.teil(geom.box(W, g.h, tief).move(W / 2, g.y, g.z - ht.PUTZ - tief / 2), mp, "geschoss"))
     for o in fw.oeffnungen {
-      for p in ht.fenster(o.w, o.h, "rahmen", "laden_gruen", "eiche") {
+      for p in ht.fenster(o.w, o.h, "rahmen", ml, "eiche") {
         t.push(ht.teil(p.m.move(o.x, o.y + g.y, g.z), p.mat, p.name))
       }
     }
     // die Auskragung: Balkenköpfe unter der Schwelle, Kopfbänder an den Eckständern
     let aus = g.z - zvor
-    t.push(ht.teil(ht.balkenkoepfe(0.15, W - 0.15, 6, aus).move(0, g.y, zvor), "eiche", "balkenkoepfe"))
+    t.push(ht.teil(ht.balkenkoepfe(0.15, W - 0.15, 6, aus).move(0, g.y, zvor), mb, "balkenkoepfe"))
     t.push(ht.teil(ht.fuellholz(W, aus).move(W / 2, g.y, zvor), "eiche_hell", "fuellholz"))
     for x in [0.1, W - 0.1] {
-      t.push(ht.teil(ht.knagge(aus + 0.05, 0.6).move(x, g.y - 0.2, zvor), "eiche", "knagge"))
+      t.push(ht.teil(ht.knagge(aus + 0.05, 0.6).move(x, g.y - 0.2, zvor), mb, "knagge"))
     }
     zvor = g.z
   }
@@ -96,7 +101,7 @@ fn bauen() {
   let zg = J1 + J2 + JG
   let hg = W / 2 * math.tan_deg(NEIGUNG)
   let dreieck = [[0, 0], [W, 0], [W / 2, hg]]
-  t.push(ht.teil(geom.extrude(dreieck, ht.PUTZ).move(0, yg, zg - ht.PUTZ / 2), "putz_creme", "giebel"))
+  t.push(ht.teil(geom.extrude(dreieck, ht.PUTZ).move(0, yg, zg - ht.PUTZ / 2), mp, "giebel"))
   let gb = []
   gb.push(ht.balken(0, ht.B / 2, W, ht.B / 2))
   gb.push(ht.balken(0.1, 0.1, W / 2, hg - 0.1))
@@ -109,7 +114,7 @@ fn bauen() {
   gb.push(ht.balken(0.6, ht.B, W / 2 - 0.1, yr - ht.B * 0.5, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
   gb.push(ht.balken(W - 0.6, ht.B, W / 2 + 0.1, yr - ht.B * 0.5, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
   for b in gb {
-    t.push(ht.teil(b.move(0, yg, zg), "eiche", "giebelfachwerk"))
+    t.push(ht.teil(b.move(0, yg, zg), mb, "giebelfachwerk"))
   }
   // zwei kleine Fenster beiderseits des Mittelständers, ohne Läden, darüber ein rundes Fenster unter dem First
   let luke = {w: 0.62, h: 0.85}
@@ -118,11 +123,11 @@ fn bauen() {
       t.push(ht.teil(p.m.move(x, yg + yr + ht.B * 0.6, zg), p.mat, p.name))
     }
   }
-  t.push(ht.teil(ht.balkenkoepfe(0.15, W - 0.15, 6, JG).move(0, yg, J1 + J2), "eiche", "balkenkoepfe"))
+  t.push(ht.teil(ht.balkenkoepfe(0.15, W - 0.15, 6, JG).move(0, yg, J1 + J2), mb, "balkenkoepfe"))
   // der Dachraum hinter dem Giebel (der Körper unter dem Dach)
   let tief = D + zg - ht.PUTZ
   let raum = geom.extrude(dreieck, tief).move(0, yg, zg - ht.PUTZ - tief / 2)
-  t.push(ht.teil(raum, "putz_creme", "dachraum"))
+  t.push(ht.teil(raum, mp, "dachraum"))
   // ---- das Dach: First entlang z, die Traufen an den Seiten
   let laenge = D + zg
   let dach = ht.satteldach(laenge, W, NEIGUNG, 0.4, 0.45, "dach")

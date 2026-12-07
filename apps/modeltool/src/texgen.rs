@@ -30,6 +30,7 @@ pub const KINDS: &[(&str, &str)] = &[
     ("slab", "Sandsteinplatten für den Gehweg"),
     ("granite", "Granit für Bordsteine, gestockt"),
     ("sandstone", "Sandstein für Sockel, Gewände und Bänke, scharriert"),
+    ("ashlar", "Quadermauerwerk aus Sandstein: Lagen gleicher Höhe, Steine verschiedener Länge, feine Fugen, scharriert"),
     ("beaver_tile", "Biberschwanzziegel in Doppeldeckung (Reihen entlang u, die runden Enden unten)"),
     ("slate", "Schiefer in Reihen"),
     ("cast_iron", "Gusseisen, gestrichen"),
@@ -515,6 +516,37 @@ fn sandstone(s: &TexSpec, u: f64, v: f64) -> Px {
     Px { c, h, r: 0.9, m: 0.0, a: 1.0 }
 }
 
+fn ashlar(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let rows = even_count(s.count, 6);
+    let row = floor(v * rows as f64) as i64;
+    let fy = v * rows as f64 - row as f64;
+    let rw = wrap(row, rows);
+    // stones of 1 to 2 units along a row, the row's own split (three to five per tile)
+    let per = 3 + (h2(rw, 0, seed) % 3) as i64;
+    let shift = rnd(rw, 1, seed);
+    let xb = u * per as f64 + shift;
+    let col = floor(xb) as i64;
+    let fx = xb - col as f64;
+    let id = h2(wrap(col, per), rw, seed ^ 3);
+    let (jx, jy) = (0.012 * per as f64, 0.035);
+    let e = (fx.min(1.0 - fx) / jx).min(fy.min(1.0 - fy) / jy);
+    let face = smoothstep(0.6, 1.4, e);
+    let edge = smoothstep(1.0, 3.5, e);
+    let base = s.color.unwrap_or([0.78, 0.64, 0.47]);
+    // little difference between the stones: a dressed wall, not a patchwork
+    let mut c = tint(base, 0.95 + 0.08 * rnd_id(id, 1), 0.92 + 0.12 * rnd_id(id, 2), 0.01 * (rnd_id(id, 3) - 0.5));
+    let tool = vnoise((u + v) * 160.0, (u - v) * 6.0, 160, 6, seed ^ 2);
+    let blot = fbm(u, v, 4, 4, 3, seed ^ 4);
+    c = scale(c, 0.92 + 0.06 * (tool - 0.5) + 0.1 * (blot - 0.5) + 0.05 * (1.0 - edge));
+    let grime = smoothstep(0.6, 0.9, fbm(u, v, 10, 3, 3, seed ^ 5)) * s.wear;
+    c = mix(c, scale(c, 0.72), grime * 0.4);
+    let mortar = s.color2.unwrap_or([0.82, 0.78, 0.7]);
+    let c = mix(scale(mortar, 0.9 + 0.1 * blot), c, face);
+    let h = 0.3 + 0.6 * edge + 0.05 * (tool - 0.5);
+    Px { c, h, r: 0.88, m: 0.0, a: 1.0 }
+}
+
 fn beaver_tile(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     // courses along u; each course shows the lower ends of its tiles, the next course's ends lie over its top
@@ -764,6 +796,7 @@ fn look(kind: &str) -> Look {
         "cobble" => l(0.025, 1.8, 0.45, 0.03),
         "slab" => l(0.008, 1.3, 0.35, 0.03),
         "granite" | "sandstone" => l(0.002, 1.0, 0.25, 0.01),
+        "ashlar" => l(0.006, 0.9, 0.3, 0.02),
         "beaver_tile" => l(0.02, 1.6, 0.5, 0.02),
         "slate" => l(0.01, 1.4, 0.4, 0.02),
         "cast_iron" => l(0.0015, 1.2, 0.4, 0.01),
@@ -790,6 +823,7 @@ fn texel(s: &TexSpec, u: f64, v: f64) -> Px {
         "slab" => slab(s, u, v),
         "granite" => granite(s, u, v),
         "sandstone" => sandstone(s, u, v),
+        "ashlar" => ashlar(s, u, v),
         "beaver_tile" => beaver_tile(s, u, v),
         "slate" => slate(s, u, v),
         "cast_iron" => cast_iron(s, u, v),

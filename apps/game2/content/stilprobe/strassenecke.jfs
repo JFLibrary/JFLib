@@ -13,6 +13,8 @@ let gieb = import("giebelhaus_bau.jfs")
 let laden = import("ladenhaus_bau.jfs")
 let strasse = import("strasse_bau.jfs")
 let lat = import("laterne_bau.jfs")
+let fig = import("figur_bau.jfs")
+let auto = import("auto_bau.jfs")
 
 model.name("Stilprobe: Straßenecke am Markt")
 mat.all()
@@ -22,11 +24,26 @@ let wl = laden.masse().w
 ht.add(eck.bauen(), fn(m) { return m.move(-we, 0, 0) })
 ht.add(gieb.bauen(), fn(m) { return m.move(-we - wg, 0, 0) })
 ht.add(laden.bauen(), fn(m) { return m.move(-we - wg - wl, 0, 0) })
-let x0 = -we - wg - wl - 1.0
+// links noch ein Giebelhaus in anderen Farben: Ochsenblut und Ocker, grüne Läden
+ht.add(gieb.bauen({balken: "eiche_rot", putz: "putz_rosa", eg: "putz_ocker", laden: "laden_gruen"}), fn(m) { return m.move(-we - wg - wl - wg, 0, 0) })
+let x0 = -we - wg - wl - wg - 1.0
 ht.add(strasse.bauen(x0, -12.0, 12.0, 18.0), fn(m) { return m })
 // die Laterne an der Ecke, auf dem Gehweg vor der Gasse
 ht.add(lat.bauen(), fn(m) { return m.move(1.35, 0, 1.6) })
+// der Wagen am Bordstein vor dem Giebelhaus, nach links (-x) gerichtet, auf der Fahrbahn (15 cm unter dem Gehweg)
+let ty = -strasse.masse().tief
+ht.add(auto.bauen(), fn(m) { return m.rotate_y(-90).move(-10.2, ty, 4.05) })
+// der Mann auf dem Gehweg vor dem Eckhaus, zum Markt gewandt; er grüßt
+let f = fig.bauen()
+let dreh = 28
+let ort = [-3.2, 0.0, 1.25]
+ht.add(f.teile, fn(m) { return m.rotate_y(dreh).move(ort[0], ort[1], ort[2]) })
+let sk = f.skelett.rotate_y(dreh).move(ort[0], ort[1], ort[2])
+fig.skin(sk)
+model.surface(["figur haut", "figur hemd", "figur weste", "figur hose"])
+model.pose(sk, fig.pose_gruss())
 
-model.camera("markt", [7.5, 2.4, 17.5], [-7.0, 4.6, 0.0], 48, 1920, 1080)
-model.camera("ecke", [4.6, 1.75, 8.5], [-2.5, 3.2, 0.0], 50, 1920, 1080)
+model.camera("markt", [8.5, 2.1, 16.5], [-6.5, 4.2, 0.0], 50, 1920, 1080)
+model.camera("ecke", [3.6, 1.65, 7.8], [-4.5, 2.4, 0.5], 46, 1920, 1080)
+model.camera("figur", [-1.6, 1.7, 3.6], [-3.2, 1.35, 1.25], 34, 1200, 1200)
 model.sun([0.62, 0.62, 0.48], 1.0, 1.0)

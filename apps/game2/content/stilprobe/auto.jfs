@@ -1,0 +1,10 @@
+// Der Tourenwagen der Stilprobe als eigenes Modell.  modeltool auto.jfs --beauty --tex 1024
+let mat = import("material.jfs")
+let ht = import("haus_teile.jfs")
+let auto = import("auto_bau.jfs")
+model.name("Tourenwagen um 1912 (Marke erfunden)")
+mat.all()
+ht.add(auto.bauen(), fn(m) { return m })
+model.budget(90000)
+model.expect_size(nil, nil, 4.15, 0.15)
+model.camera("close", [1.6, 1.45, 3.0], [0.2, 0.9, 1.2], 35)

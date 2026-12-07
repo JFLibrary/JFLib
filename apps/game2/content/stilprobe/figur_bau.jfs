@@ -55,8 +55,7 @@ fn koerper() {
       {at: m([0.215, 1.37, -0.01]), s: [1, 0.5, 0.62]},
       {at: m(lerp3(SCH, ELL, 0.3)), s: [1, 0.45, 0.55]},
       {at: m(lerp3(SCH, ELL, 0.65)), s: [1, 0.4, 0.5]},
-      {at: m(lerp3(SCH, ELL, 0.9)), s: [1, 0.35, 0.46]},
-      {at: m(lerp3(ELL, HGL, 0.16)), s: [1, 0.35, 0.47]},
+      {at: m(lerp3(SCH, ELL, 0.97)), s: [1, 0.35, 0.465]},
       {at: m(lerp3(ELL, HGL, 0.55)), s: [1, 0.3, 0.41]},
       {at: m(lerp3(ELL, HGL, 0.95)), s: [1, 0.22, 0.34]},
     ]), "haut")
@@ -106,15 +105,19 @@ fn koerper() {
     }
     // ---- der Daumen: aus der vorderen Seite des Handtellers nahe dem Gelenk, schräg nach vorn und zur Hand hin
     let th = hp(0.04)
-    let dz = s > 0 ? c.faces_in([th[0] - 0.025, th[1] - 0.03, 0.02], [th[0] + 0.025, th[1] + 0.03, 0.09]) : c.faces_in([th[0] - 0.025, th[1] - 0.03, 0.02], [th[0] + 0.025, th[1] + 0.03, 0.09])
+    // (nur die Seitenwand vorn: die Flächen von Handrücken und Handteller liegen weiter innen)
+    let dz = c.faces_in([th[0] - 0.025, th[1] - 0.03, 0.065], [th[0] + 0.025, th[1] + 0.03, 0.12])
     if len(dz) > 0 {
       let d0 = dz[0]
       let tc = c.face_center(d0)
       let td = [s * 0.25, -0.55, 0.8]
       let tl = math.sqrt(td[0] * td[0] + td[1] * td[1] + td[2] * td[2])
       let tp = fn(t) { return [tc.x + td[0] / tl * t, tc.y + td[1] / tl * t, tc.z + td[2] / tl * t] }
+      // erst ein Stück senkrecht aus der Fläche, dann in die Richtung des Daumens: keine Falte an der Wurzel
+      let tn = [tc.x, tc.y, tc.z + 0.01]
       c = c.extrude([d0], _pfad(tc, [
-        {at: tp(0.01), s: [0.95, 0.95, 0.95]},
+        {at: tn, s: [0.95, 0.95, 0.95]},
+        {at: tp(0.018), s: [0.95, 0.95, 0.95]},
         {at: tp(0.03), s: [0.85, 0.85, 0.85]},
         {at: tp(0.035), s: [0.86, 0.86, 0.86]},
         {at: tp(0.052), s: [0.78, 0.78, 0.78]},
@@ -363,6 +366,10 @@ fn bauen(name = "figur") {
     let at = [ELL[0] + d[0] * 0.18, ELL[1] + d[1] * 0.18, ELL[2] + d[2] * 0.18 + 0.004]
     t.push(ht.teil(f(wulst.move(at[0], at[1], at[2])), "hemd", "${name} aermel ${side}"))
   }
+  // der Bund des Hemds um den Hals (ein kragenloses Hemd mit Knopf vorn)
+  let bund = cage.loft([cage.ring([0, 1.458, -0.004], 0.074, 0.064, 12), cage.ring([0, 1.508, 0.0], 0.068, 0.058, 12)], true, "none", "none").solidify(0.008, 2)
+  t.push(ht.teil(bund.mesh(2), "hemd", "${name} kragen"))
+  t.push(ht.teil(geom.sphere(0.005, 10).move(0, 1.475, 0.066), "auge", "${name} kragenknopf"))
   // das Haar unter der Mütze: hinten und an den Seiten über dem Kopf, bis zu den Ohren
   let hf = [f for f in 0..kp.faces if kp.face_center(f).y > 1.632 && kp.face_center(f).y < 1.75 && kp.face_center(f).z < 0.02]
   t.push(ht.teil(kp.keep(hf).offset(0.0035).solidify(0.004, 0).mesh(2), "haar", "${name} haar"))
@@ -400,7 +407,7 @@ fn skin(sk, name = "figur") {
   model.skin(sk, [n("auge r"), n("iris r"), n("pupille r")], {bone: "eye_r"})
   model.skin(sk, [n("stiefel l"), n("sohle l")], {rules: [{min: [-1, -1, -1], max: [1, 2, 1], only: ["calf_l", "foot_l", "toe_l"]}]})
   model.skin(sk, [n("stiefel r"), n("sohle r")], {rules: [{min: [-1, -1, -1], max: [1, 2, 1], only: ["calf_r", "foot_r", "toe_r"]}]})
-  model.skin(sk, [n("aermel l"), n("aermel r"), n("knoepfe"), n("uhrkette")], {from: [n("hemd"), n("weste")]})
+  model.skin(sk, [n("aermel l"), n("aermel r"), n("knoepfe"), n("uhrkette"), n("kragen"), n("kragenknopf")], {from: [n("hemd"), n("weste"), n("haut")]})
 }
 
 /// die Pose der Stilprobe: der Mann tippt mit der rechten Hand an den Schirm der Mütze, die linke hängt locker, das
@@ -408,7 +415,7 @@ fn skin(sk, name = "figur") {
 /// Zwei-Knochen-Rechnung (Kosinussatz) zum Ziel an der Stirn
 fn pose_gruss() {
   let S = _v(_mx(SCH))
-  let W = vec(-0.09, 1.635, 0.175)               // das Handgelenk vor der rechten Stirn, unter dem Schirm
+  let W = vec(-0.118, 1.655, 0.115)              // das Handgelenk an der rechten Schläfe
   let a = 0.275
   let b = 0.244
   let dv = W - S
@@ -416,7 +423,7 @@ fn pose_gruss() {
   let along = (a * a - b * b + d * d) / (2 * d)
   let h = math.sqrt(math.max(0, a * a - along * along))
   let dir = dv / d
-  let pol = vec(-1, -0.2, 0.35)
+  let pol = vec(-1, 0.15, 0.05)
   let perp = (pol - dir * pol.dot(dir)).normalized()
   let E = S + dir * along + perp * h
   let up = E - S
@@ -429,10 +436,10 @@ fn pose_gruss() {
     head: [3, -10, -2],
     upperarm_r: {aim: up, twist: 0},
     forearm_r: {aim: fore, twist: 0},
-    hand_r: {aim: [0.5, 0.6, 0.12], twist: 0},
-    index_01_r: {aim: [0.55, 0.62, 0.2]},
-    middle_01_r: {aim: [0.55, 0.65, 0.12]},
-    ring_01_r: {aim: [0.5, 0.55, 0.02]},
+    hand_r: {aim: [0.45, 0.45, 0.55], twist: 70},
+    index_01_r: {aim: [0.45, 0.4, 0.62]},
+    middle_01_r: {aim: [0.45, 0.42, 0.58]},
+    ring_01_r: {aim: [0.4, 0.38, 0.5]},
     ring_02_r: {aim: [0.2, 0.15, -0.35]},
     pinky_01_r: {aim: [0.45, 0.45, -0.05]},
     pinky_02_r: {aim: [0.15, 0.05, -0.4]},
