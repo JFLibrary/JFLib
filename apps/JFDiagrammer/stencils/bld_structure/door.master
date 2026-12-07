@@ -2,7 +2,7 @@
 # Tür (SH-213): 1D quer über die Öffnung (Rohbaurichtmaß 885 mm, DIN 18100), Height = Wanddicke;
 # Flügel senkrecht zur Wand mit Viertelkreis bis zur anderen Laibung (DIN 1356-1).
 # Kopie aus make_walls.py (JD31) für SH-212, mit der Kategorie für Türen- und Fensterplan (JD45).
-master: Door
+master: Door (structure)
 name.de: Tür
 name.en: Door
 name.es: Puerta

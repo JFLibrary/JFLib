@@ -10,5 +10,5 @@ name.es: Planta – Máquinas y equipos
 name.it: Stabilimento – Macchine e attrezzature
 name.fr: Usine – Machines et équipements
 category: building
-masters: cnc_lathe, pillar_drill, workbench, compressor, operator
+masters: cnc_lathe, pillar_drill, workbench, compressor, operator, engine_lathe, horizontal_band_saw, vertical_band_saw, circular_saw, turret_mill, vertical_mill, horizontal_mill, surface_grinder, shaper, press_brake, guillotine_shear, slip_roll, bench_drill, tig_welder, mig_welder, generator, platform_truck, tool_trolley, workshop_cabinet, fire_extinguisher
 quick: 4

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Kamera (SH-211): Blickfeld als Kreisausschnitt in echter Größe (10 m, 60°), die Kamera in Papiergröße (7 x 4 mm)
 # links in der Mitte, Drehpunkt an der Kamera; ohne Blickfeld ist das Shape nur die Kamera.
-master: Camera
+master: Surveillance camera
 name.de: Kamera
 name.en: Camera
 name.es: Cámara

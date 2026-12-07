@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Tischtennis (SH-189): Schläger (runde Fläche, kurzer breiter Griff schräg darunter mit Fuge) und Ball.
-master: Table tennis
+master: Table tennis pin
 name.de: Tischtennis
 name.en: Table tennis
 name.es: Tenis de mesa

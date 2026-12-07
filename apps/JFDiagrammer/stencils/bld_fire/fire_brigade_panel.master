@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Feuerwehr-Bedienfeld (SH-163, Deutung nach der Art von DIN 14034-6): Rechteck mit innerem Rand und der Abkürzung
+# FBF in allen Sprachen (deutscher Feuerwehrbegriff ohne eingeführte Entsprechung).
+master: Fire brigade panel
+name.de: Feuerwehr-Bedienfeld
+name.en: Fire brigade operating panel
+name.es: Panel de mando de bomberos
+name.it: Pannello di comando VVF
+name.fr: Tableau de commande pompiers
+prompt.de: Feuerwehr-Bedienfeld (FBF): hier bedient die Feuerwehr die Brandmeldeanlage (Abschalten, Rückstellen).
+prompt.en: Fire brigade operating panel (FBF): where the fire brigade operates the fire alarm system (silence, reset).
+prompt.es: Panel de mando de bomberos (FBF): donde los bomberos manejan el sistema (silenciar, rearmar).
+prompt.it: Pannello di comando VVF (FBF): dove i vigili del fuoco comandano l'impianto (tacitare, ripristinare).
+prompt.fr: Tableau de commande pompiers (FBF): où les pompiers commandent le système (arrêt, réarmement).
+keywords.de: Feuerwehr-Bedienfeld, FBF, Bedienfeld, DIN 14661, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: fire brigade operating panel, FBF, control panel, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: panel de mando, bomberos, sistema de detección de incendios, protección contra incendios
+keywords.it: pannello di comando, vigili del fuoco, impianto rivelazione incendi, antincendio
+keywords.fr: tableau de commande, pompiers, système de détection incendie, sécurité incendie
+text.de: FBF
+text.en: FBF
+text.es: FBF
+text.it: FBF
+text.fr: FBF
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 7 pt; Style = 1; Color = #C1121C
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Feld (weiß, roter Rand)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# innerer Rand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.06; Y = Height*0.1
+LineTo  X = Width*0.94; Y = Height*0.1
+LineTo  X = Width*0.94; Y = Height*0.9
+LineTo  X = Width*0.06; Y = Height*0.9
+LineTo  X = Width*0.06; Y = Height*0.1

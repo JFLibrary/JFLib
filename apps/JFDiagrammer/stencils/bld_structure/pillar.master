@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Pfeiler (SH-213): 2D, gefüllt wie die Wände (Darstellung wie dort).
 # Kopie aus make_walls.py (JD31) für SH-212 (JD45).
-master: Pillar
+master: Pillar (structure)
 name.de: Pfeiler
 name.en: Pillar
 name.es: Pilar

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Keine Einfahrt (SH-189): Auto von vorn, ausgespart um den schrägen Verbotsbalken (helle Farbe, eigene Fläche).
 # Deutung: „Einfahrt“ für Fahrzeuge (Verkehrszeichen „Verbot der Einfahrt“), darum das Auto.
-master: No entry
+master: No entry pin
 name.de: Keine Einfahrt
 name.en: No entry
 name.es: Entrada prohibida

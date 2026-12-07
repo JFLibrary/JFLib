@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Gepäckwagen (SH-189): Wagen von der Seite (schräger Schiebebügel und Ladefläche eine Fläche, zwei Räder), darauf
 # ein großer und ein kleiner Koffer, je mit Fuge.
-master: Baggage trolley
+master: Baggage trolley pin
 name.de: Gepäckwagen
 name.en: Baggage trolley
 name.es: Carro de equipaje

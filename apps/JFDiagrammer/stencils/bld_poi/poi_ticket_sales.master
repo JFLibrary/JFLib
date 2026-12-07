@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Kartenverkauf (SH-189): Eintrittskarte, schräg, mit runden Kerben an den Enden, Perforation und zwei Textzeilen als
 # Löchern.
-master: Ticket sales
+master: Ticket sales pin
 name.de: Kartenverkauf
 name.en: Ticket sales
 name.es: Venta de billetes

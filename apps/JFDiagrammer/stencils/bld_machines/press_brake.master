@@ -1,0 +1,122 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Abkantpresse (SH-199; Visio: „Falzmaschine“): 3,20 x 1,60 m; zwei Seitenständer mit den Hydraulikzylindern (runde Löcher),
+# dazwischen die Oberwange (das Werkzeug als Linie), dahinter Hinteranschlag und Hydraulikaggregat, vorn zwei Auflagearme,
+# der Fußschalter und das Bedienpult rechts; nebeneinander mit Fugen.
+master: Press brake
+name.de: Abkantpresse
+name.en: Press brake
+name.es: Plegadora
+name.it: Pressa piegatrice
+name.fr: Presse plieuse
+prompt.de: Abkantpresse von oben: zwei Seitenständer mit den Hydraulikzylindern, die Oberwange dazwischen, Hinteranschlag, vorn Auflagearme und Fußschalter, in echter Größe.
+prompt.en: Press brake from above: two side frames with the hydraulic cylinders, the ram between, back gauge, front support arms and foot switch, in real size.
+prompt.es: Plegadora vista desde arriba: dos bastidores con cilindros, viga superior, tope trasero, brazos de apoyo y pedal, a tamaño real.
+prompt.it: Pressa piegatrice vista dall'alto: due spalle con cilindri, trave superiore, registro posteriore, bracci di appoggio e pedale, in scala reale.
+prompt.fr: Presse plieuse vue de dessus : deux flasques avec vérins, tablier, butée arrière, bras support et pédale, en taille réelle.
+keywords.de: Abkantpresse, Kantbank, Biegepresse, Falzmaschine, Blechbearbeitung, Blech
+keywords.en: press brake, brake press, bending press, folding machine, sheet metal, sheet metal working
+keywords.es: plegadora, prensa plegadora, chapa, trabajo de chapa
+keywords.it: pressa piegatrice, piegatrice, lamiera, lavorazione lamiera
+keywords.fr: presse plieuse, plieuse, tôlerie, tôle
+scale: 1:50
+
+[Shape]
+Width = 3200 mm
+Width.us = 125.98425 in
+Height = 1600 mm
+Height.us = 62.99213 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Seitenständer mit Zylinder
+[Geometry]
+MoveTo  X = 0; Y = Height*0.15625
+LineTo  X = Width*0.09375; Y = Height*0.15625
+LineTo  X = Width*0.09375; Y = Height*0.96875
+LineTo  X = 0; Y = Height*0.96875
+LineTo  X = 0; Y = Height*0.15625
+MoveTo  X = Width*0.07812; Y = Height*0.54688
+EllipticalArcTo  X = Width*0.01562; Y = Height*0.54688; A = Width*0.04688; B = Height*0.60938; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.07812; Y = Height*0.54688; A = Width*0.04688; B = Height*0.48438; C = 0 deg; D = Width/Height*0.5
+
+[Geometry]
+MoveTo  X = Width*0.90625; Y = Height*0.15625
+LineTo  X = Width; Y = Height*0.15625
+LineTo  X = Width; Y = Height*0.96875
+LineTo  X = Width*0.90625; Y = Height*0.96875
+LineTo  X = Width*0.90625; Y = Height*0.15625
+MoveTo  X = Width*0.98438; Y = Height*0.54688
+EllipticalArcTo  X = Width*0.92188; Y = Height*0.54688; A = Width*0.95312; B = Height*0.60938; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.98438; Y = Height*0.54688; A = Width*0.95312; B = Height*0.48438; C = 0 deg; D = Width/Height*0.5
+
+# Oberwange
+[Geometry]
+MoveTo  X = Width*0.10938; Y = Height*0.4375
+LineTo  X = Width*0.89062; Y = Height*0.4375
+LineTo  X = Width*0.89062; Y = Height*0.65625
+LineTo  X = Width*0.10938; Y = Height*0.65625
+LineTo  X = Width*0.10938; Y = Height*0.4375
+
+# Hinteranschlag
+[Geometry]
+MoveTo  X = Width*0.1875; Y = Height*0.71875
+LineTo  X = Width*0.8125; Y = Height*0.71875
+LineTo  X = Width*0.8125; Y = Height*0.7625
+LineTo  X = Width*0.1875; Y = Height*0.7625
+LineTo  X = Width*0.1875; Y = Height*0.71875
+
+# Hydraulikaggregat
+[Geometry]
+MoveTo  X = Width*0.39062; Y = Height*0.8125
+LineTo  X = Width*0.60938; Y = Height*0.8125
+LineTo  X = Width*0.60938; Y = Height*0.96875
+LineTo  X = Width*0.39062; Y = Height*0.96875
+LineTo  X = Width*0.39062; Y = Height*0.8125
+
+# Auflagearme
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.14375
+LineTo  X = Width*0.3; Y = Height*0.14375
+LineTo  X = Width*0.3; Y = Height*0.40625
+LineTo  X = Width*0.25; Y = Height*0.40625
+LineTo  X = Width*0.25; Y = Height*0.14375
+
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0.14375
+LineTo  X = Width*0.75; Y = Height*0.14375
+LineTo  X = Width*0.75; Y = Height*0.40625
+LineTo  X = Width*0.7; Y = Height*0.40625
+LineTo  X = Width*0.7; Y = Height*0.14375
+
+# Fußschalter
+[Geometry]
+MoveTo  X = Width*0.46875; Y = Height*0.0125
+LineTo  X = Width*0.53125; Y = Height*0.0125
+LineTo  X = Width*0.53125; Y = Height*0.125
+LineTo  X = Width*0.46875; Y = Height*0.125
+LineTo  X = Width*0.46875; Y = Height*0.0125
+
+# Bedienpult
+[Geometry]
+MoveTo  X = Width*0.92188; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.125
+LineTo  X = Width*0.92188; Y = Height*0.125
+LineTo  X = Width*0.92188; Y = 0
+
+# Werkzeug (Biegelinie)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.10938; Y = Height*0.54688
+LineTo  X = Width*0.89062; Y = Height*0.54688

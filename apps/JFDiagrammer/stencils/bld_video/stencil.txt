@@ -9,5 +9,5 @@ name.es: Videovigilancia
 name.it: Videosorveglianza
 name.fr: Vidéosurveillance
 category: building
-masters: camera, camera_ptz, motion_detector, glass_break, monitor, recorder
+masters: camera, camera_ptz, motion_detector, glass_break, monitor, recorder, video_motion_detector, photo_beam, window_contact, pressure_mat, switcher_manual, switcher_auto, viewer, multiplexer, video_keyboard, cable
 quick: 4

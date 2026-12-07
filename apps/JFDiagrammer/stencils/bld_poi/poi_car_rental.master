@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Autoverleih (SH-189): Auto von der Seite oben (das Auto von „Taxi“ auf 72 %), darunter ein Schlüssel (Ring mit
 # Loch, Bart), je mit Fuge.  Deutung: der Vermietschalter; „Mietwagen“ ist Abholung und Rückgabe.
-master: Car rental
+master: Car rental pin
 name.de: Autoverleih
 name.en: Car rental
 name.es: Alquiler de coches

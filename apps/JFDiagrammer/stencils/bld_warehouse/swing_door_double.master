@@ -2,7 +2,7 @@
 # Pendeltür zweiflügelig (SH-191; Visio: „Schwingtür 2“): 1D quer über die Öffnung (2,01 m, Durchfahrt für Hubwagen);
 # zwei Flügel mit halber Breite, jeder als Strich senkrecht zur Wand über beide Wandflächen, je zwei Viertelkreise bis zur
 # Mitte (Deutung von DIN 1356-1).
-master: Double-acting double door
+master: Swing door, double
 name.de: Pendeltür zweiflügelig
 name.en: Double-acting double door
 name.es: Puerta de vaivén de dos hojas

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Post (SH-189): Piktogramm aus SH-274 auf der Pin-Kachel.
-master: Post
+master: Post pin
 name.de: Post
 name.en: Post
 name.es: Correos

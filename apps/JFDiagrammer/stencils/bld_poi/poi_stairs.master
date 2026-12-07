@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Treppen (SH-189): Piktogramm „Treppe“ aus SH-274 (make_signs.stairs) auf der Pin-Kachel.
-master: Stairs
+master: Stairs pin
 name.de: Treppen
 name.en: Stairs
 name.es: Escaleras

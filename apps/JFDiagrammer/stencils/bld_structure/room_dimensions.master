@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Raumabmessungen (SH-213): das Raummaß aus make_dimensions.py unter eigenem Namen.
 # Kopie aus make_walls.py (JD31) für SH-212 (JD45).
-master: Room dimensions
+master: Room dimensions (structure)
 name.de: Raumabmessungen
 name.en: Room dimensions
 name.es: Dimensiones de habitación

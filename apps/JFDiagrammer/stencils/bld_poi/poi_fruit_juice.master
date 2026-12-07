@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Fruchtsaft (SH-189): Glas mit Saft (oben nur der Rand), ein geknickter Strohhalm, rechts oben eine Orangenscheibe
 # mit sechs Spalten als Löchern, je mit Fuge.
-master: Fruit juice
+master: Fruit juice pin
 name.de: Fruchtsaft
 name.en: Fruit juice
 name.es: Zumo de fruta

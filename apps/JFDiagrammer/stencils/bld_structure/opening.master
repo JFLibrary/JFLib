@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Öffnung (SH-213): 1D quer über die Öffnung, Height = Wanddicke; nur die Laibungen.
 # Kopie aus make_walls.py (JD31) für SH-212 (JD45).
-master: Opening
+master: Opening (structure)
 name.de: Öffnung
 name.en: Opening
 name.es: Abertura

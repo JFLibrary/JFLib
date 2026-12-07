@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Hotelinformation (SH-189): das i von SH-274 (make_signs.information) links, das Bett von „Unterkunft“ rechts,
 # beide verkleinert.
-master: Hotel information
+master: Hotel information pin
 name.de: Hotelinformation
 name.en: Hotel information
 name.es: Información hotelera

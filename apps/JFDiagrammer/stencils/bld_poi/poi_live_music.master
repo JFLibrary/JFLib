@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Livemusik (SH-189): zwei Achtelnoten mit Balken, Köpfe (Ellipsen), Hälse und Balken eine Fläche.
-master: Live music
+master: Live music pin
 name.de: Livemusik
 name.en: Live music
 name.es: Música en directo

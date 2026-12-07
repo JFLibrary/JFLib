@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Senkrecht-Fräsmaschine (SH-199): 2,20 x 1,90 m; Ständer hinten mit dem Schaltschrank rechts, davor der Fräskopf mit der
+# senkrechten Spindel (Loch), der Tisch links und rechts vom Fräskopf (T-Nuten als Linien) und die Konsole vorn; nebeneinander
+# mit Fugen.
+master: Vertical milling machine
+name.de: Senkrecht-Fräsmaschine
+name.en: Vertical milling machine
+name.es: Fresadora vertical
+name.it: Fresatrice verticale
+name.fr: Fraiseuse verticale
+prompt.de: Senkrecht-Fräsmaschine von oben: Ständer hinten mit Schaltschrank, Fräskopf mit senkrechter Spindel über dem Tisch, Konsole vorn, in echter Größe.
+prompt.en: Vertical milling machine from above: column at the back with control cabinet, head with vertical spindle above the table, knee at the front, in real size.
+prompt.es: Fresadora vertical vista desde arriba: columna con armario eléctrico, cabezal vertical sobre la mesa, consola, a tamaño real.
+prompt.it: Fresatrice verticale vista dall'alto: montante con quadro elettrico, testa verticale sopra la tavola, mensola, in scala reale.
+prompt.fr: Fraiseuse verticale vue de dessus : bâti avec armoire électrique, tête verticale au-dessus de la table, console, en taille réelle.
+keywords.de: Senkrechtfräsmaschine, Vertikalfräsmaschine, Konsolfräsmaschine, Fräsmaschine, Fräsen, Werkzeugmaschine
+keywords.en: vertical mill, knee-type mill, vertical spindle, milling machine, milling, machine tool
+keywords.es: fresadora vertical, husillo vertical, fresadora, fresado, máquina herramienta
+keywords.it: fresatrice verticale, mandrino verticale, fresatrice, fresatura, macchina utensile
+keywords.fr: fraiseuse verticale, broche verticale, fraiseuse, fraisage, machine-outil
+scale: 1:50
+
+[Shape]
+Width = 2200 mm
+Width.us = 86.61417 in
+Height = 1900 mm
+Height.us = 74.80315 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Ständer
+[Geometry]
+MoveTo  X = Width*0.29545; Y = Height*0.60526
+LineTo  X = Width*0.70455; Y = Height*0.60526
+LineTo  X = Width*0.70455; Y = Height
+LineTo  X = Width*0.29545; Y = Height
+LineTo  X = Width*0.29545; Y = Height*0.60526
+
+# Schaltschrank
+[Geometry]
+MoveTo  X = Width*0.72727; Y = Height*0.71053
+LineTo  X = Width*0.93182; Y = Height*0.71053
+LineTo  X = Width*0.93182; Y = Height
+LineTo  X = Width*0.72727; Y = Height
+LineTo  X = Width*0.72727; Y = Height*0.71053
+
+# Fräskopf mit Spindel (Loch)
+[Geometry]
+MoveTo  X = Width*0.36364; Y = Height*0.34211
+LineTo  X = Width*0.63636; Y = Height*0.34211
+LineTo  X = Width*0.63636; Y = Height*0.58421
+LineTo  X = Width*0.36364; Y = Height*0.58421
+LineTo  X = Width*0.36364; Y = Height*0.34211
+MoveTo  X = Width*0.55455; Y = Height*0.46316
+EllipticalArcTo  X = Width*0.44545; Y = Height*0.46316; A = Width*0.5; B = Height*0.52632; C = 0 deg; D = Width/Height*0.86364
+EllipticalArcTo  X = Width*0.55455; Y = Height*0.46316; A = Width*0.5; B = Height*0.4; C = 0 deg; D = Width/Height*0.86364
+
+# Tisch links
+[Geometry]
+MoveTo  X = 0; Y = Height*0.36842
+LineTo  X = Width*0.34545; Y = Height*0.36842
+LineTo  X = Width*0.34545; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.36842
+
+# Tisch rechts
+[Geometry]
+MoveTo  X = Width*0.65455; Y = Height*0.36842
+LineTo  X = Width; Y = Height*0.36842
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.65455; Y = Height*0.5
+LineTo  X = Width*0.65455; Y = Height*0.36842
+
+# Konsole
+[Geometry]
+MoveTo  X = Width*0.34091; Y = Height*0.07895
+LineTo  X = Width*0.65909; Y = Height*0.07895
+LineTo  X = Width*0.65909; Y = Height*0.32105
+LineTo  X = Width*0.34091; Y = Height*0.32105
+LineTo  X = Width*0.34091; Y = Height*0.07895
+
+# T-Nuten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.00909; Y = Height*0.41579
+LineTo  X = Width*0.33636; Y = Height*0.41579
+MoveTo  X = Width*0.00909; Y = Height*0.45263
+LineTo  X = Width*0.33636; Y = Height*0.45263
+MoveTo  X = Width*0.66364; Y = Height*0.41579
+LineTo  X = Width*0.99091; Y = Height*0.41579
+MoveTo  X = Width*0.66364; Y = Height*0.45263
+LineTo  X = Width*0.99091; Y = Height*0.45263

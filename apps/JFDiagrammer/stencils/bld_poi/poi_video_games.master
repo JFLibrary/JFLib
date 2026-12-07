@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Videospiele (SH-189): Gamepad mit Griffen, das Steuerkreuz und zwei Knöpfe als Löcher.
-master: Video games
+master: Video games pin
 name.de: Videospiele
 name.en: Video games
 name.es: Videojuegos

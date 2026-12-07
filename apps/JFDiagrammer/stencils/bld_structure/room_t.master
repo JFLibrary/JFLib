@@ -2,7 +2,7 @@
 # „T“-Raum (SH-213): ein Balken oben über die ganze Breite und ein Stiel in der Mitte nach unten; der
 # gelbe Punkt ist die rechte obere Ecke des Stiels (halbe Stielbreite S, Stiellänge Cy).
 # Kopie aus make_walls.py (JD31) für SH-212 (JD45).
-master: T-shaped room
+master: T-shaped room (structure)
 name.de: „T“-Raum
 name.en: T-shaped room
 name.es: Habitación en T

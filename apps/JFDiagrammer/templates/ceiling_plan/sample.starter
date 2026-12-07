@@ -14,29 +14,29 @@ description.it: Una pianta del controsoffitto di un ufficio in scala 1:50: corpi
 description.fr: Un plan de plafond d'un bureau à l'échelle 1:50 : luminaires, bloc de secours, détecteurs et une gaine.
 
 [Shapes]
-wall1: Stencil = "bld_structure"; Master = "Wall"
+wall1: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 3000 mm; BeginX.us = 106.299 in; BeginY = 3000 mm; BeginY.us = 106.299 in
        EndX = 12000 mm; EndX.us = 425.197 in; EndY = 3000 mm; EndY.us = 106.299 in
        Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
-wall2: Stencil = "bld_structure"; Master = "Wall"
+wall2: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 12000 mm; BeginX.us = 425.197 in; BeginY = 3000 mm; BeginY.us = 106.299 in
        EndX = 12000 mm; EndX.us = 425.197 in; EndY = 9000 mm; EndY.us = 318.898 in
        Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
-wall3: Stencil = "bld_structure"; Master = "Wall"
+wall3: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 12000 mm; BeginX.us = 425.197 in; BeginY = 9000 mm; BeginY.us = 318.898 in
        EndX = 3000 mm; EndX.us = 106.299 in; EndY = 9000 mm; EndY.us = 318.898 in
        Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
-wall4: Stencil = "bld_structure"; Master = "Wall"
+wall4: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 3000 mm; BeginX.us = 106.299 in; BeginY = 9000 mm; BeginY.us = 318.898 in
        EndX = 3000 mm; EndX.us = 106.299 in; EndY = 3000 mm; EndY.us = 106.299 in
        Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
-door: Stencil = "bld_structure"; Master = "Door"
+door: Stencil = "bld_structure"; Master = "Door (structure)"
       BeginX = 3800 mm; BeginX.us = 134.646 in; BeginY = 3000 mm; BeginY.us = 106.299 in
       EndX = 4810 mm; EndX.us = 170.433 in; EndY = 3000 mm; EndY.us = 106.299 in
-win1: Stencil = "bld_structure"; Master = "Window"
+win1: Stencil = "bld_structure"; Master = "Window (structure)"
       BeginX = 4500 mm; BeginX.us = 159.449 in; BeginY = 9000 mm; BeginY.us = 318.898 in
       EndX = 6500 mm; EndX.us = 230.315 in; EndY = 9000 mm; EndY.us = 318.898 in
-win2: Stencil = "bld_structure"; Master = "Window"
+win2: Stencil = "bld_structure"; Master = "Window (structure)"
       BeginX = 8500 mm; BeginX.us = 301.181 in; BeginY = 9000 mm; BeginY.us = 318.898 in
       EndX = 10500 mm; EndX.us = 372.047 in; EndY = 9000 mm; EndY.us = 318.898 in
 lum1: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
@@ -65,13 +65,13 @@ lum12: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
        PinX = 10200 mm; PinX.us = 361.417 in; PinY = 7500 mm; PinY.us = 265.748 in
 emergency: Stencil = "electrical_install"; Master = "Emergency luminaire"
            PinX = 4300 mm; PinX.us = 152.362 in; PinY = 3600 mm; PinY.us = 127.559 in
-smoke1: Stencil = "bld_fire"; Master = "Smoke detector"
+smoke1: Stencil = "bld_fire"; Master = "Point smoke detector"
         PinX = 5700 mm; PinX.us = 201.969 in; PinY = 6000 mm; PinY.us = 212.598 in
         Prop.Name = "1/1"
-smoke2: Stencil = "bld_fire"; Master = "Smoke detector"
+smoke2: Stencil = "bld_fire"; Master = "Point smoke detector"
         PinX = 9300 mm; PinX.us = 329.528 in; PinY = 6000 mm; PinY.us = 212.598 in
         Prop.Name = "1/2"
-shaft: Stencil = "bld_core"; Master = "Shaft"
+shaft: Stencil = "bld_core"; Master = "Service shaft"
        PinX = 11500 mm; PinX.us = 407.48 in; PinY = 3500 mm; PinY.us = 124.016 in
 north: Stencil = "annotations"; Master = "North arrow 1"
        PinX = 17500 mm; PinX.us = 620.079 in; PinY = 11500 mm; PinY.us = 407.48 in

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Schwimmbad (SH-189; Visio: „Pool“): Schwimmer (Kopf, Schultern mit erhobenem Arm) über zwei Wellen, je mit Fuge.
-master: Swimming pool
+master: Swimming pool pin
 name.de: Schwimmbad
 name.en: Swimming pool
 name.es: Piscina

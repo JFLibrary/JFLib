@@ -3,7 +3,7 @@
 # Punkt), die Flächen außen und innen konzentrisch: Radius R +- Dicke/2, Pfeilhöhe s*(R+-t)/R.
 # Türen rasten nur in gerade Wände ein (die Achse hat keine Strecke); die Enden kleben wie bei der Wand.
 # Kopie aus make_walls.py (JD31) für SH-212 (JD45).
-master: Curved wall
+master: Curved wall (structure)
 name.de: Gekrümmte Wand
 name.en: Curved wall
 name.es: Muro curvo

@@ -6,6 +6,7 @@
 //   stencils/bld/<folder>/<measure>   both measures build; write -> read is the same; names and QuickInfos
 //                       in five languages, the category building; the engine keeps nothing
 //   stencils/bld/drop   every master dropped in French at 1:50 and recalculated: no error values
+//   stencils/bld/names  every NameU once over the eleven stencils and in no other stencil
 //   stencils/bld/actions every context menu row run on a fresh instance: no error values
 //   stencils/bld/paper  a paper symbol keeps its size on paper on a plan of 1:100, a real thing its real size
 //   stencils/bld/camera the camera's box is its field of view (range, angle) and only the camera without it
@@ -278,19 +279,19 @@ fn page_build(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)],
         label(tx, st, p, (10500.0, 13900.0), (20000.0, 300.0), "Wände, Rohbau und Tragwerk (SH-212): Außenwand mit Tür, Karusselltür, Schiebetür, Falttür, Fenster (eingerastet); Stützen, Unterzug, Rasterachse");
         line(tx, eng, sx, p, "Exterior wall", (700.0, 12300.0), (14000.0, 12300.0));
         let y = 12300.0;
-        for (nu, x0, wd) in [("Door", 1200.0, 885.0), ("Revolving door", 3000.0, 2000.0), ("Sliding door", 6200.0, 1010.0), ("Folding door", 8300.0, 1010.0), ("Window", 10300.0, 1760.0)] {
+        for (nu, x0, wd) in [("Door (structure)", 1200.0, 885.0), ("Revolving door", 3000.0, 2000.0), ("Sliding door", 6200.0, 1010.0), ("Folding door", 8300.0, 1010.0), ("Window (structure)", 10300.0, 1760.0)] {
             opening(tx, eng, sx, p, nu, (x0, y), (x0 + wd, y));
         }
         at(tx, eng, sx, p, "Rectangular column", (15000.0, 12300.0), (0.0, 0.0), None);
         at(tx, eng, sx, p, "Round column", (16200.0, 12300.0), (0.0, 0.0), None);
-        line(tx, eng, sx, p, "Wall", (17000.0, 12300.0), (20400.0, 12300.0));
+        line(tx, eng, sx, p, "Wall (structure)", (17000.0, 12300.0), (20400.0, 12300.0));
         line(tx, eng, sx, p, "Beam", (14600.0, 11300.0), (20400.0, 11300.0));
         line(tx, eng, sx, p, "Grid line", (15000.0, 10600.0), (20400.0, 10600.0));
     }
     // ---- SH-180: stairs, lift, ramp, landing, shaft, sanitary objects
     if let Some(c) = find(docs, "bld_core") {
         label(tx, st, p, (10500.0, 9900.0), (20000.0, 300.0), "Gebäudekern (SH-180): Treppen nach DIN 1356 (Steigungen aus den Shape-Daten: 16 und 10), Aufzug, Rampe, Podest, Schacht, Sanitärobjekte (DIN 18022)");
-        row(tx, eng, c, p, &["Straight stair", "Spiral stair", "Lift", "Landing", "Shaft", "Toilet", "Washbasin", "Urinal"], 700.0, 7000.0, 700.0);
+        row(tx, eng, c, p, &["Straight stair", "Spiral stair", "Passenger lift", "Landing", "Service shaft", "Toilet", "Washbasin", "Urinal"], 700.0, 7000.0, 700.0);
         at(tx, eng, c, p, "Ramp", (18500.0, 7000.0), (1200.0, 4000.0), None);
         // a second straight stair with 10 risers, turned to run to the right
         if let Some(s) = at(tx, eng, c, p, "Straight stair", (4000.0, 2200.0), (1100.0, 2800.0), None) {
@@ -306,7 +307,7 @@ fn page_factory(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)
         label(tx, st, p, (10500.0, 13900.0), (20000.0, 300.0), "Lager – Versand und Warenannahme (SH-191): Ladebucht, Container, Öltank, Rolltor (in die Wand eingerastet)");
         row(tx, eng, wh, p, &["Loading bay", "Shipping container 20 ft", "Oil tank"], 700.0, 11300.0, 700.0);
         if let Some(sx) = find(docs, "bld_structure") {
-            line(tx, eng, sx, p, "Wall", (14600.0, 11300.0), (20400.0, 11300.0));
+            line(tx, eng, sx, p, "Wall (structure)", (14600.0, 11300.0), (20400.0, 11300.0));
         }
         opening(tx, eng, wh, p, "Roller shutter door", (16000.0, 11300.0), (19000.0, 11300.0));
     }
@@ -317,7 +318,7 @@ fn page_factory(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)
     }
     if let Some(mc) = find(docs, "bld_machines") {
         label(tx, st, p, (6000.0, 3900.0), (11000.0, 300.0), "Fabrik – Maschinen und Einrichtungen (SH-199)");
-        row(tx, eng, mc, p, &["CNC lathe", "Pillar drill", "Workbench", "Compressor", "Operator"], 700.0, 2200.0, 600.0);
+        row(tx, eng, mc, p, &["CNC lathe", "Pillar drill", "Workbench", "Air compressor", "Operator"], 700.0, 2200.0, 600.0);
     }
 }
 
@@ -327,7 +328,7 @@ fn page_scene(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)],
     let (Some(ev), Some(w), Some(sx)) = (find(docs, "bld_evidence"), find(docs, "walls"), find(docs, "bld_structure")) else { return };
     // a corner of a room: two walls and a door
     let _ = ring(tx, eng, w, p, &[(600.0, 600.0), (7800.0, 600.0), (7800.0, 5300.0), (600.0, 5300.0)], 240.0);
-    opening(tx, eng, sx, p, "Door", (6200.0, 600.0), (7085.0, 600.0));
+    opening(tx, eng, sx, p, "Door (structure)", (6200.0, 600.0), (7085.0, 600.0));
     if let Some(b) = at(tx, eng, ev, p, "Body outline", (3600.0, 3000.0), (0.0, 0.0), None) {
         turn(tx, eng, b, 15.0);
     }
@@ -350,11 +351,11 @@ fn page_scene(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)],
 fn page_symbols(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)], st: &Document, p: PageRef) {
     label(tx, st, p, (10500.0, 14500.0), (20000.0, 300.0), "JD45 Probeblatt 4: Plansymbole in Papiergröße (1:50), Design NetLab; der Name unter dem Symbol aus den Shape-Daten");
     let rows: [(&str, &str, &[&str], f64); 6] = [
-        ("bld_access", "Alarm und Zutrittskontrolle (SH-160), eigene Plansymbole", &["Card reader", "Keypad", "Biometric reader", "Electric lock", "Exit button", "Turnstile", "Barrier"], 13300.0),
-        ("bld_video", "Videoüberwachung (SH-211): Melder und Technik; rechts Kamera und Schwenkkamera mit Blickfeld in echter Größe", &["Motion detector", "Glass break detector", "Monitor", "Video recorder"], 11600.0),
-        ("bld_fire", "Brandmelder und Feuerwehr (SH-163), rot nach der Art von DIN 14034-6 (Deutung); Einbauort: Raum, Zwischendecke, Doppelboden", &["Smoke detector", "Heat detector", "Flame detector", "Manual call point", "Fire alarm panel", "Sounder"], 9900.0),
+        ("bld_access", "Alarm und Zutrittskontrolle (SH-160), eigene Plansymbole", &["Card reader", "Keypad", "Biometric access reader", "Electric lock", "Exit button", "Turnstile", "Barrier"], 13300.0),
+        ("bld_video", "Videoüberwachung (SH-211): Melder und Technik; rechts Kamera und Schwenkkamera mit Blickfeld in echter Größe", &["Intruder motion detector", "Glass break detector", "Video monitor", "Video recorder"], 11600.0),
+        ("bld_fire", "Brandmelder und Feuerwehr (SH-163), rot nach der Art von DIN 14034-6 (Deutung); Einbauort: Raum, Zwischendecke, Doppelboden", &["Point smoke detector", "Heat detector", "Flame detector", "Manual call point", "Fire alarm panel", "Sounder"], 9900.0),
         ("bld_evidence", "Beweismittel (SH-167): Spurenmarke und Kamerastandort", &["Evidence marker", "Camera position"], 8200.0),
-        ("bld_resources", "Ressourcen (SH-200): Posten, Person, Raumbericht; unten Räume mit Daten in einer Grenze (echte Größe)", &["Asset", "Person", "Room report"], 6500.0),
+        ("bld_resources", "Ressourcen (SH-200): Posten, Person, Raumbericht; unten Räume mit Daten in einer Grenze (echte Größe)", &["Asset", "Occupant", "Room report"], 6500.0),
         ("bld_poi", "Interessante Punkte (SH-189): Pins mit eigenen Piktogrammen (aus SH-274 und SH-E08)", &[], 4700.0),
     ];
     let mut report = None;
@@ -379,7 +380,7 @@ fn page_symbols(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)
     }
     // a camera and a pan camera with their fields at 1:50, rooms with data in a boundary
     if let Some(vd) = find(docs, "bld_video") {
-        if let Some(k) = at(tx, eng, vd, p, "Camera", (12600.0, 11600.0), (0.0, 0.0), None) {
+        if let Some(k) = at(tx, eng, vd, p, "Surveillance camera", (12600.0, 11600.0), (0.0, 0.0), None) {
             prop_num(tx, eng, k, "Range", 3500.0 * MM, Some(Unit::Meters));
         }
         if let Some(k) = at(tx, eng, vd, p, "PTZ camera", (18800.0, 11000.0), (0.0, 0.0), None) {
@@ -427,28 +428,28 @@ fn page_plan(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)], 
     inner(tx, eng, w, p, (x0 + 7000.0, cy1), (x0 + 7000.0, y1), 115.0);
     inner(tx, eng, w, p, (x0 + 14000.0, cy1), (x0 + 14000.0, y1), 115.0);
     // doors: the entrance at the left end of the corridor, room doors
-    opening(tx, eng, sx, p, "Door", (x0, cy0 + 500.0), (x0, cy0 + 1500.0));
+    opening(tx, eng, sx, p, "Door (structure)", (x0, cy0 + 500.0), (x0, cy0 + 1500.0));
     for (bx, by, ex) in [(2000.0, cy0, 3010.0), (7000.0, cy0, 8010.0), (13000.0, cy0, 14010.0), (4000.0, cy1, 5010.0), (10000.0, cy1, 11010.0), (16000.0, cy1, 17010.0)] {
-        opening(tx, eng, sx, p, "Door", (x0 + bx, by), (x0 + ex, by));
+        opening(tx, eng, sx, p, "Door (structure)", (x0 + bx, by), (x0 + ex, by));
     }
     for (a, b) in [(1500.0, 3500.0), (8000.0, 10000.0), (15000.0, 18000.0)] {
-        opening(tx, eng, sx, p, "Window", (x0 + a, y1), (x0 + b, y1));
-        opening(tx, eng, sx, p, "Window", (x0 + a + 500.0, y0), (x0 + b + 500.0, y0));
+        opening(tx, eng, sx, p, "Window (structure)", (x0 + a, y1), (x0 + b, y1));
+        opening(tx, eng, sx, p, "Window (structure)", (x0 + a + 500.0, y0), (x0 + b + 500.0, y0));
     }
     // the stair core: a straight stair, the lift and a shaft
     at(tx, eng, core, p, "Straight stair", (x0 + 1000.0, y0 + 2300.0), (1000.0, 4200.0), None);
-    at(tx, eng, core, p, "Lift", (x0 + 3300.0, y0 + 1300.0), (0.0, 0.0), None);
-    at(tx, eng, core, p, "Shaft", (x0 + 4400.0, y0 + 3600.0), (0.0, 0.0), None);
+    at(tx, eng, core, p, "Passenger lift", (x0 + 3300.0, y0 + 1300.0), (0.0, 0.0), None);
+    at(tx, eng, core, p, "Service shaft", (x0 + 4400.0, y0 + 3600.0), (0.0, 0.0), None);
     // three detectors in rooms, a manual call point at the entrance, the fire alarm panel
     for (x, y, n) in [(x0 + 8000.0, y0 + 2500.0, "1/1"), (x0 + 10500.0, y1 - 2500.0, "1/2"), (x0 + 3000.0, y1 - 2500.0, "1/3")] {
-        if let Some(d) = at(tx, eng, fire, p, "Smoke detector", (x, y), (0.0, 0.0), None) {
+        if let Some(d) = at(tx, eng, fire, p, "Point smoke detector", (x, y), (0.0, 0.0), None) {
             prop_text(tx, eng, d, "Name", n);
         }
     }
     at(tx, eng, fire, p, "Manual call point", (x0 + 1300.0, cy0 + 520.0), (0.0, 0.0), None);
     at(tx, eng, fire, p, "Fire alarm panel", (x0 + 1200.0, cy1 + 900.0), (0.0, 0.0), None);
     // the camera at the entrance, looking along the corridor
-    if let Some(k) = at(tx, eng, video, p, "Camera", (x0 + 600.0, cy0 + 1000.0), (0.0, 0.0), None) {
+    if let Some(k) = at(tx, eng, video, p, "Surveillance camera", (x0 + 600.0, cy0 + 1000.0), (0.0, 0.0), None) {
         prop_num(tx, eng, k, "Range", 12000.0 * MM, Some(Unit::Meters));
         prop_num(tx, eng, k, "ViewAngle", 50.0, None);
     }
@@ -458,7 +459,7 @@ fn page_plan(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)], 
     }
     // pins in front of the building
     let mut x = x0;
-    for nu in ["You are here", "Toilets", "Accessible", "Escape route", "First aid", "Fire extinguisher", "Information", "Restaurant", "Coffee", "Parking"] {
+    for nu in ["You are here pin", "Toilets pin", "Accessible pin", "Escape route pin", "First aid pin", "Fire extinguisher pin", "Information pin", "Restaurant pin", "Coffee pin", "Parking pin"] {
         at(tx, eng, poi, p, nu, (x, 5500.0), (0.0, 0.0), None);
         x += 2200.0;
     }
@@ -537,6 +538,7 @@ pub fn run(h: &mut H) {
         return;
     }
     drop_all(h, &docs);
+    names(h, &docs);
     actions(h, &docs);
     paper_real(h, &docs);
     camera(h, &docs);
@@ -624,15 +626,15 @@ fn actions(h: &mut H, docs: &[(&str, Document)]) {
 // a paper symbol keeps its size on paper at 1:100, a real thing its real size
 fn paper_real(h: &mut H, docs: &[(&str, Document)]) {
     let (Some(fire), Some(core)) = (find(docs, "bld_fire"), find(docs, "bld_core")) else { return };
-    let w_sym = one_at(fire, "Smoke detector", 100.0).map(|(d, _, s)| single(&d, s, "Width") / MM).unwrap_or(0.0);
-    let w_lift = one_at(core, "Lift", 100.0).map(|(d, _, s)| single(&d, s, "Width") / MM).unwrap_or(0.0);
+    let w_sym = one_at(fire, "Point smoke detector", 100.0).map(|(d, _, s)| single(&d, s, "Width") / MM).unwrap_or(0.0);
+    let w_lift = one_at(core, "Passenger lift", 100.0).map(|(d, _, s)| single(&d, s, "Width") / MM).unwrap_or(0.0);
     h.check("stencils/bld/paper", (w_sym - 800.0).abs() < 1.0 && (w_lift - 1600.0).abs() < 1.0, format!("smoke detector {w_sym:.0} mm (want 800 = 8 mm on paper), lift {w_lift:.0} mm (want 1600)"));
 }
 
 // the camera's box is its field of view; without it only the camera
 fn camera(h: &mut H, docs: &[(&str, Document)]) {
     let Some(v) = find(docs, "bld_video") else { return };
-    let Some((mut doc, _, s)) = one_at(v, "Camera", 100.0) else {
+    let Some((mut doc, _, s)) = one_at(v, "Surveillance camera", 100.0) else {
         h.check("stencils/bld/camera", false, String::from("no camera"));
         return;
     };
@@ -781,7 +783,7 @@ fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool, 
         let (cx, cy) = it.c;
         let s = if one_d {
             if opening {
-                line(&mut tx, &mut eng, sx, page, "Wall", ((cx - 30.0) * 50.0, cy * 50.0), ((cx + 30.0) * 50.0, cy * 50.0));
+                line(&mut tx, &mut eng, sx, page, "Wall (structure)", ((cx - 30.0) * 50.0, cy * 50.0), ((cx + 30.0) * 50.0, cy * 50.0));
             }
             line(&mut tx, &mut eng, src, page, &t.name_u, ((cx - 20.0) * 50.0, cy * 50.0), ((cx + 20.0) * 50.0, cy * 50.0))
         } else {
@@ -870,6 +872,30 @@ pub fn gegenprobe(dir: &str) -> i32 {
 
 /// the templates of VL-63 (JD45)
 pub(crate) const TEMPLATES: [&str; 5] = ["ceiling_plan", "site_plan", "space_plan", "plant_layout", "security_plan"];
+
+// every NameU of the JD45 stencils once, and in no other stencil (a drawing may hold masters of several stencils)
+fn names(h: &mut H, docs: &[(&str, Document)]) {
+    use alloc::collections::BTreeMap;
+    let mut ours: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for (folder, src) in docs.iter().filter(|(f, _)| FOLDERS.contains(f)) {
+        for m in src.masters() {
+            ours.entry(MasterTexts::of(src, m).name_u).or_default().push(folder);
+        }
+    }
+    let twice: Vec<String> = ours.iter().filter(|(_, f)| f.len() > 1).map(|(n, f)| format!("{n} {f:?}")).collect();
+    let mut clash = Vec::new();
+    if let Ok(all) = crate::templates::stencils(Measure::Metric) {
+        for b in all.iter().filter(|b| !FOLDERS.contains(&b.file.as_str())) {
+            for m in b.doc.masters() {
+                let nu = MasterTexts::of(&b.doc, m).name_u;
+                if ours.contains_key(&nu) {
+                    clash.push(format!("{nu} ({})", b.file));
+                }
+            }
+        }
+    }
+    h.check("stencils/bld/names", twice.is_empty() && clash.is_empty(), format!("{} NameU, in two stencils {twice:?}, also elsewhere {clash:?}", ours.len()));
+}
 
 // every master dropped in French at 1:50 and recalculated: no error values, nothing kept
 fn drop_all(h: &mut H, docs: &[(&str, Document)]) {

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Geldwechsel (SH-189): Geldschein mit Wertkreis (Loch) oben links, Münze (Scheibe mit Randring als Loch) unten
 # rechts, zwei Pfeile gegeneinander, je mit Fuge.
-master: Currency exchange
+master: Currency exchange pin
 name.de: Geldwechsel
 name.en: Currency exchange
 name.es: Cambio de divisas

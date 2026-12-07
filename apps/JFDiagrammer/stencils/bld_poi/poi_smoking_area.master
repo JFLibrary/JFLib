@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Raucherbereich (SH-189; Visio: „Raucher“): liegende Zigarette (Filter mit Fuge), zwei Rauchfahnen über dem Ende.
-master: Smoking area
+master: Smoking area pin
 name.de: Raucherbereich
 name.en: Smoking area
 name.es: Zona de fumadores

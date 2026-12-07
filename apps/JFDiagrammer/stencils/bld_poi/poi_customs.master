@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Zoll (SH-189): Zollbeamter mit Mütze hinter dem Tresen, ein Koffer auf dem Tresen, je mit Fuge.
-master: Customs
+master: Customs pin
 name.de: Zoll
 name.en: Customs
 name.es: Aduana

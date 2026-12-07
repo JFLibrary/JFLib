@@ -9,5 +9,5 @@ name.es: Alarma y control de acceso
 name.it: Allarme e controllo accessi
 name.fr: Alarme et contrôle d'accès
 category: building
-masters: card_reader, keypad, biometric_reader, electric_lock, exit_button, turnstile, barrier
+masters: card_reader, keypad, biometric_reader, electric_lock, exit_button, turnstile, barrier, card_reader_keypad, time_clock_reader, revolving_door, induction_loop, camera_keypad, camera_intercom, camera_card_reader, security_window
 quick: 4

@@ -23,23 +23,23 @@ plot: Stencil = "bld_resources"; Master = "Boundary"
       Text.es = "Parcela 3/117"
       Text.it = "Particella 3/117"
       Text.fr = "Parcelle 3/117"
-wall1: Stencil = "bld_structure"; Master = "Wall"
+wall1: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 27000 mm; BeginX.us = 956.693 in; BeginY = 25000 mm; BeginY.us = 885.827 in
        EndX = 57000 mm; EndX.us = 2019.685 in; EndY = 25000 mm; EndY.us = 885.827 in
        Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
-wall2: Stencil = "bld_structure"; Master = "Wall"
+wall2: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 57000 mm; BeginX.us = 2019.685 in; BeginY = 25000 mm; BeginY.us = 885.827 in
        EndX = 57000 mm; EndX.us = 2019.685 in; EndY = 40000 mm; EndY.us = 1417.323 in
        Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
-wall3: Stencil = "bld_structure"; Master = "Wall"
+wall3: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 57000 mm; BeginX.us = 2019.685 in; BeginY = 40000 mm; BeginY.us = 1417.323 in
        EndX = 27000 mm; EndX.us = 956.693 in; EndY = 40000 mm; EndY.us = 1417.323 in
        Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
-wall4: Stencil = "bld_structure"; Master = "Wall"
+wall4: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 27000 mm; BeginX.us = 956.693 in; BeginY = 40000 mm; BeginY.us = 1417.323 in
        EndX = 27000 mm; EndX.us = 956.693 in; EndY = 25000 mm; EndY.us = 885.827 in
        Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
-entry: Stencil = "bld_structure"; Master = "Door"
+entry: Stencil = "bld_structure"; Master = "Door (structure)"
        BeginX = 30000 mm; BeginX.us = 1062.992 in; BeginY = 25000 mm; BeginY.us = 885.827 in
        EndX = 32010 mm; EndX.us = 1134.213 in; EndY = 25000 mm; EndY.us = 885.827 in
 gate: Stencil = "bld_warehouse"; Master = "Roller shutter door"
@@ -47,13 +47,13 @@ gate: Stencil = "bld_warehouse"; Master = "Roller shutter door"
       EndX = 53000 mm; EndX.us = 1877.953 in; EndY = 25000 mm; EndY.us = 885.827 in
 barrier: Stencil = "bld_access"; Master = "Barrier"
          PinX = 20000 mm; PinX.us = 708.661 in; PinY = 13000 mm; PinY.us = 460.63 in
-pin_here: Stencil = "bld_poi"; Master = "You are here"
+pin_here: Stencil = "bld_poi"; Master = "You are here pin"
           PinX = 30000 mm; PinX.us = 1062.992 in; PinY = 21500 mm; PinY.us = 761.811 in
-pin_parking: Stencil = "bld_poi"; Master = "Parking"
+pin_parking: Stencil = "bld_poi"; Master = "Parking pin"
              PinX = 18000 mm; PinX.us = 637.795 in; PinY = 22000 mm; PinY.us = 779.528 in
-pin_info: Stencil = "bld_poi"; Master = "Information"
+pin_info: Stencil = "bld_poi"; Master = "Information pin"
           PinX = 31000 mm; PinX.us = 1098.425 in; PinY = 26500 mm; PinY.us = 938.976 in
-pin_assembly: Stencil = "bld_poi"; Master = "First aid"
+pin_assembly: Stencil = "bld_poi"; Master = "First aid pin"
               PinX = 36000 mm; PinX.us = 1275.591 in; PinY = 21500 mm; PinY.us = 761.811 in
 north: Stencil = "annotations"; Master = "North arrow 1"
        PinX = 76000 mm; PinX.us = 2692.913 in; PinY = 52000 mm; PinY.us = 1842.52 in

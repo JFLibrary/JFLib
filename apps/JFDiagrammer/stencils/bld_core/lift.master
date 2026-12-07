@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Aufzug (SH-180): Schacht 1,60 x 2,10 m (Kabine 1,10 x 1,40 m für 8 Personen); der Schacht als Umriss mit beiden
 # Diagonalen (DIN 1356-1: Öffnung durch die Geschosse), die Kabine mit Fugen davor, die Tür unten als Lücke.
-master: Lift
+master: Passenger lift
 name.de: Aufzug
 name.en: Lift
 name.es: Ascensor

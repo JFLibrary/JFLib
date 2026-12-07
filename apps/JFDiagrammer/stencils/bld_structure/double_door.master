@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Doppeltür (SH-213): wie die Tür, zwei Flügel mit je halber Breite.
 # Kopie aus make_walls.py (JD31) für SH-212, mit der Kategorie für Türen- und Fensterplan (JD45).
-master: Double door
+master: Double door (structure)
 name.de: Doppeltür
 name.en: Double door
 name.es: Puerta doble

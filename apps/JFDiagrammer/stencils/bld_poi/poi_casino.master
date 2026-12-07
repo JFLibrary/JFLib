@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Kasino (SH-189): zwei Würfel, gegeneinander gedreht, die Augen (5 und 3) als runde Löcher.
-master: Casino
+master: Casino pin
 name.de: Kasino
 name.en: Casino
 name.es: Casino

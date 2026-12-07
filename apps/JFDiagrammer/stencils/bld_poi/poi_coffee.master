@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Kaffee (SH-189): Piktogramm aus SH-274 auf der Pin-Kachel.
-master: Coffee
+master: Coffee pin
 name.de: Kaffee
 name.en: Coffee
 name.es: Café

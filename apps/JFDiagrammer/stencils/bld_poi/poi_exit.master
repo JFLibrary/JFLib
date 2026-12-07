@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Ausgang (SH-189; Visio: „Beenden“, Fehlübersetzung von Exit): eigenes Motiv, Türzarge mit offenem Türblatt links,
 # ein Pfeil nach rechts hinaus (anders als das grüne Notausgang-Zeichen von SH-E08, dort zeigt der Pfeil in die Tür).
-master: Exit
+master: Exit pin
 name.de: Ausgang
 name.en: Exit
 name.es: Salida

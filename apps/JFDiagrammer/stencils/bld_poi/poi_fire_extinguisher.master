@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Feuerlöscher (SH-189): Piktogramm aus SH-E08, Kachel rot nach
 # ISO 3864-1.
-master: Fire extinguisher
+master: Fire extinguisher pin
 name.de: Feuerlöscher
 name.en: Fire extinguisher
 name.es: Extintor

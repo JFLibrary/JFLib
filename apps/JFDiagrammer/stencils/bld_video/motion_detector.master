@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Bewegungsmelder (SH-211): gefüllte Halbkuppel an der Wand, darüber drei Erfassungsbögen.
-master: Motion detector
+master: Intruder motion detector
 name.de: Bewegungsmelder
 name.en: Motion detector
 name.es: Detector de movimiento
@@ -48,6 +48,7 @@ TxtHeight.us = 0.16 in
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight
 VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
 BeginArrow = 0
 EndArrow = 0
 

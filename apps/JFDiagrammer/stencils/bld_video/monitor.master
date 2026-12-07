@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Monitor (SH-211): Bildschirm (Rahmen mit Fläche als Loch), Fuß und Standplatte.
-master: Monitor
+master: Video monitor
 name.de: Monitor
 name.en: Monitor
 name.es: Monitor
@@ -48,6 +48,7 @@ TxtHeight.us = 0.16 in
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight
 VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
 BeginArrow = 0
 EndArrow = 0
 

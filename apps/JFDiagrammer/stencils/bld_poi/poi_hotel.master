@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Hotel (SH-189): Piktogramm „Unterkunft“ aus SH-274 (make_signs.accommodation) auf der Pin-Kachel.
-master: Hotel
+master: Hotel pin
 name.de: Hotel
 name.en: Hotel
 name.es: Hotel

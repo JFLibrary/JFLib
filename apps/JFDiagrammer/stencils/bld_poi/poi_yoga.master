@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Yoga (SH-189): Figur im Schneidersitz (Kopf, Rumpf, verschränkte Beine), die Arme zu den Knien, je mit Fuge.
-master: Yoga
+master: Yoga pin
 name.de: Yoga
 name.en: Yoga
 name.es: Yoga

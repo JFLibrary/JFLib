@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Hubschrauberlandeplatz (SH-189; Visio: „Hubschrauber“): Hubschrauber von der Seite (Kabine mit Scheibe als Loch,
 # Heckausleger und Leitwerk eine Fläche), Rotor mit Mast, Kufen mit Streben, je mit Fuge.
-master: Heliport
+master: Heliport pin
 name.de: Hubschrauberlandeplatz
 name.en: Heliport
 name.es: Helipuerto

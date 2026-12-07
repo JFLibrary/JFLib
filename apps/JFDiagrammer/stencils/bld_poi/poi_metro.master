@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # U-Bahn (SH-189): Triebwagen von vorn (Scheibe und Lampen als Löcher) in einem Tunnelbogen, mit Fuge.
-master: Metro
+master: Metro pin
 name.de: U-Bahn
 name.en: Metro
 name.es: Metro

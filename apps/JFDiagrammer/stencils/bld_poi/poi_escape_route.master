@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Fluchtweg (SH-189): Piktogramm „Notausgang“ aus SH-E08, Kachel grün
 # nach ISO 3864-1.
-master: Escape route
+master: Escape route pin
 name.de: Notausgang
 name.en: Emergency exit
 name.es: Salida de emergencia

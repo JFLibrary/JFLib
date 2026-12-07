@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Kein Ausgang (SH-189): das Motiv „Ausgang“, ausgespart um den schrägen Verbotsbalken (helle Farbe, eigene Fläche).
-master: No exit
+master: No exit pin
 name.de: Kein Ausgang
 name.en: No exit
 name.es: No es salida

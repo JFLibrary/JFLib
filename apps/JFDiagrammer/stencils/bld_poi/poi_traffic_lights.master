@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Ampel (SH-189): Gehäuse mit drei runden Leuchten als Löchern (je ein Kreis), der Mast darunter mit Fuge.
-master: Traffic lights
+master: Traffic lights pin
 name.de: Ampel
 name.en: Traffic lights
 name.es: Semáforo

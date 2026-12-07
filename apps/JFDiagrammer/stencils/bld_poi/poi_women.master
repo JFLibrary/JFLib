@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Toiletten, Damen (SH-189): Piktogramm „Frauen“ aus SH-274 auf der Pin-Kachel.
-master: Toilets, women
+master: Toilets, women pin
 name.de: Frauen
 name.en: Women
 name.es: Señoras

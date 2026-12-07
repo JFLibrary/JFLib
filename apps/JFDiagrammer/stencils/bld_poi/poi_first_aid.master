@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Erste Hilfe (SH-189): Piktogramm aus SH-E08, Kachel grün nach ISO 3864-1.
-master: First aid
+master: First aid pin
 name.de: Erste Hilfe
 name.en: First aid
 name.es: Primeros auxilios

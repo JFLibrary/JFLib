@@ -60,8 +60,9 @@ def tip(st, p, w, h, t):
 def walls(st, stencil, pts, t, prefix="wall"):
     """walls round a closed polygon (drawing mm), thickness t mm"""
     us = {365: "14 in", 300: "12 in", 240: "9.5 in", 175: "7 in", 115: "4.5 in"}[t]
+    wall = "Wall (structure)" if stencil == "bld_structure" else "Wall"
     for i in range(len(pts)):
-        st.line(f"{prefix}{i + 1}", stencil, "Wall", pts[i], pts[(i + 1) % len(pts)], f"Prop.Thickness = {t} mm; Prop.Thickness.us = {us}")
+        st.line(f"{prefix}{i + 1}", stencil, wall, pts[i], pts[(i + 1) % len(pts)], f"Prop.Thickness = {t} mm; Prop.Thickness.us = {us}")
 
 
 def inner(st, key, stencil, b, e, t):
@@ -82,18 +83,18 @@ def ceiling_starter():
                  "die Decke von unten gesehen: Leuchten im Raster 1,80 x 1,50 m, Notleuchte über der Tür, zwei Rauchmelder, ein Schacht.")
     x0, y0, x1, y1 = 3000, 3000, 12000, 9000
     walls(st, "bld_structure", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 240)
-    st.line("door", "bld_structure", "Door", (x0 + 800, y0), (x0 + 1810, y0))
-    st.line("win1", "bld_structure", "Window", (x0 + 1500, y1), (x0 + 3500, y1))
-    st.line("win2", "bld_structure", "Window", (x0 + 5500, y1), (x0 + 7500, y1))
+    st.line("door", "bld_structure", "Door (structure)", (x0 + 800, y0), (x0 + 1810, y0))
+    st.line("win1", "bld_structure", "Window (structure)", (x0 + 1500, y1), (x0 + 3500, y1))
+    st.line("win2", "bld_structure", "Window (structure)", (x0 + 5500, y1), (x0 + 7500, y1))
     k = 0
     for i in range(4):
         for j in range(3):
             k += 1
             st.at(f"lum{k}", "electrical_install", "Fluorescent luminaire", (x0 + 1800 + 1800 * i, y0 + 1500 + 1500 * j))
     st.at("emergency", "electrical_install", "Emergency luminaire", (x0 + 1300, y0 + 600))
-    st.at("smoke1", "bld_fire", "Smoke detector", (x0 + 2700, y0 + 3000), 'Prop.Name = "1/1"')
-    st.at("smoke2", "bld_fire", "Smoke detector", (x0 + 6300, y0 + 3000), 'Prop.Name = "1/2"')
-    st.at("shaft", "bld_core", "Shaft", (x1 - 500, y0 + 500))
+    st.at("smoke1", "bld_fire", "Point smoke detector", (x0 + 2700, y0 + 3000), 'Prop.Name = "1/1"')
+    st.at("smoke2", "bld_fire", "Point smoke detector", (x0 + 6300, y0 + 3000), 'Prop.Name = "1/2"')
+    st.at("shaft", "bld_core", "Service shaft", (x1 - 500, y0 + 500))
     st.at("north", "annotations", "North arrow 1", (17500, 11500))
     st.at("scale", "annotations", "Drawing scale", (15500, 2000))
     label(st, "title", (7500, 10200), 9000, 600, L5("Deckenspiegel Büro 1.01 – Ansicht von unten", "Reflected ceiling plan office 1.01 – seen from below",
@@ -126,13 +127,13 @@ def site_starter():
           *texts(L5("Grundstück Flur 3, Nr. 117", "Plot 3/117", "Parcela 3/117", "Particella 3/117", "Parcelle 3/117")))
     x0, y0, x1, y1 = 27000, 25000, 57000, 40000
     walls(st, "bld_structure", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 365)
-    st.line("entry", "bld_structure", "Door", (x0 + 3000, y0), (x0 + 5010, y0))
+    st.line("entry", "bld_structure", "Door (structure)", (x0 + 3000, y0), (x0 + 5010, y0))
     st.line("gate", "bld_warehouse", "Roller shutter door", (x1 - 9000, y0), (x1 - 4000, y0))
     st.at("barrier", "bld_access", "Barrier", (20000, 13000))
-    st.at("pin_here", "bld_poi", "You are here", (30000, 21500))
-    st.at("pin_parking", "bld_poi", "Parking", (18000, 22000))
-    st.at("pin_info", "bld_poi", "Information", (31000, 26500))
-    st.at("pin_assembly", "bld_poi", "First aid", (36000, 21500))
+    st.at("pin_here", "bld_poi", "You are here pin", (30000, 21500))
+    st.at("pin_parking", "bld_poi", "Parking pin", (18000, 22000))
+    st.at("pin_info", "bld_poi", "Information pin", (31000, 26500))
+    st.at("pin_assembly", "bld_poi", "First aid pin", (36000, 21500))
     st.at("north", "annotations", "North arrow 1", (76000, 52000))
     st.at("scale", "annotations", "Drawing scale", (70000, 8000))
     label(st, "house", (42000, 32500), 12000, 1600, L5("Halle 1", "Hall 1", "Nave 1", "Capannone 1", "Halle 1"))
@@ -179,7 +180,7 @@ def space_starter():
         st.line(f"doorb{i + 1}", "walls", "Door", (x + 1010, cy0), (x, cy0))
     people = [("A. Berg", 6000, 18300), ("C. Dorn", 8000, 18300), ("E. Falk", 13000, 18300), ("G. Hahn", 25000, 18300)]
     for i, (name, x, y) in enumerate(people):
-        st.at(f"person{i + 1}", "bld_resources", "Person", (x, y), f'Prop.Name = "{name}"')
+        st.at(f"person{i + 1}", "bld_resources", "Occupant", (x, y), f'Prop.Name = "{name}"')
     st.at("asset1", "bld_resources", "Asset", (8600, 14000), 'Prop.AssetNo = "INV-0101"')
     st.at("asset2", "bld_resources", "Asset", (14600, 14000), 'Prop.AssetNo = "INV-0102"')
     # the lines the app writes into the report (legend.rs, lists): the rooms' texts, sorted, and the shape's name
@@ -218,7 +219,7 @@ def plant_starter():
     x0, y0, x1, y1 = 5000, 6000, 35000, 24000
     walls(st, "bld_structure", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 300)
     st.line("gate", "bld_warehouse", "Roller shutter door", (x1 - 9000, y0), (x1 - 5000, y0))
-    st.line("door", "bld_structure", "Door", (x0 + 2000, y0), (x0 + 3010, y0))
+    st.line("door", "bld_structure", "Door (structure)", (x0 + 2000, y0), (x0 + 3010, y0))
     k = 0
     for gx in (x0 + 7500, x0 + 15000, x0 + 22500):
         for gy in (y0 + 6000, y0 + 12000):
@@ -232,7 +233,7 @@ def plant_starter():
     st.at("drill", "bld_machines", "Pillar drill", (x0 + 9500, y0 + 15500))
     st.at("bench1", "bld_machines", "Workbench", (x0 + 11500, y0 + 16900))
     st.at("bench2", "bld_machines", "Workbench", (x0 + 11500, y0 + 9000))
-    st.at("comp", "bld_machines", "Compressor", (x0 + 1200, y0 + 2000))
+    st.at("comp", "bld_machines", "Air compressor", (x0 + 1200, y0 + 2000))
     for i in range(4):
         st.at(f"rack{i + 1}", "bld_logistics", "Pallet rack", (x0 + 20500, y0 + 16500 - 3000 * i))
         st.at(f"rackb{i + 1}", "bld_logistics", "Pallet rack", (x0 + 25500, y0 + 16500 - 3000 * i))
@@ -282,16 +283,16 @@ def security_starter():
         st.line(f"door{i + 1}", "walls", "Door", b, e)
     for i, (a, b) in enumerate([(2000, 4000), (9000, 11000), (16000, 18000)]):
         st.line(f"win{i + 1}", "walls", "Window", (x0 + a, y1), (x0 + b, y1))
-    st.at("cam1", "bld_video", "Camera", (x0 + 600, cy0 + 1000), "Prop.Range = 12 m; Prop.Range.us = 40 ft", "Prop.ViewAngle = 50")
+    st.at("cam1", "bld_video", "Surveillance camera", (x0 + 600, cy0 + 1000), "Prop.Range = 12 m; Prop.Range.us = 40 ft", "Prop.ViewAngle = 50")
     st.at("cam2", "bld_video", "PTZ camera", (x0 + 13000, cy0 + 1000), "Prop.Range = 4 m; Prop.Range.us = 13 ft", 'Prop.Name = "K2"')
     st.at("reader1", "bld_access", "Card reader", (x0 + 1500, cy0 + 520), 'Prop.Name = "Z1"')
     st.at("reader2", "bld_access", "Card reader", (x0 + 15600, cy0 - 520), 'Prop.Name = "Z2"', 'Angle = 180 deg')
     st.at("lock2", "bld_access", "Electric lock", (x0 + 16200, cy0 - 520), 'Prop.Name = "Z2"', 'Angle = 180 deg')
-    st.at("pir1", "bld_video", "Motion detector", (x0 + 3500, y1 - 600), 'Angle = 180 deg')
+    st.at("pir1", "bld_video", "Intruder motion detector", (x0 + 3500, y1 - 600), 'Angle = 180 deg')
     st.at("glass1", "bld_video", "Glass break detector", (x0 + 10000, y1 - 600))
     for i, (x, y, nm) in enumerate([(x0 + 3500, y0 + 2500, "1/1"), (x0 + 3500, y1 - 2500, "1/2"), (x0 + 10500, y1 - 2500, "1/3"), (x0 + 17000, y1 - 2500, "1/4"),
                                     (x0 + 15000, y0 + 2500, "1/5")]):
-        st.at(f"smoke{i + 1}", "bld_fire", "Smoke detector", (x, y), f'Prop.Name = "{nm}"')
+        st.at(f"smoke{i + 1}", "bld_fire", "Point smoke detector", (x, y), f'Prop.Name = "{nm}"')
     st.at("mcp", "bld_fire", "Manual call point", (x0 + 2600, cy0 + 520))
     st.at("panel", "bld_fire", "Fire alarm panel", (x0 + 1300, cy1 + 900))
     st.at("north", "annotations", "North arrow 1", (36000, 24000))
@@ -331,7 +332,7 @@ def main():
                "Planos de situación a escala 1:200: parcela, edificios, accesos, puntos de interés y norte.",
                "Planimetrie in scala 1:200: lotto, edifici, accessi, punti di interesse e nord.",
                "Plans de masse à l'échelle 1:200 : parcelle, bâtiments, accès, points d'intérêt et nord."),
-            86, ["bld_structure", "bld_poi", "bld_resources", "bld_access", "bld_warehouse", "annotations"], "bld_poi", ["sample"], page(200, 0.0625),
+            86, ["bld_structure", "bld_poi", "bld_resources pin", "bld_access", "bld_warehouse", "annotations"], "bld_poi", ["sample"], page(200, 0.0625),
             "Lageplan (VL-63, JD45): A3 quer 1:200 (US: Tabloid, 1/16\" = 1'-0\"), Wände, Interessante Punkte, Ressourcen (Grenze),\n"
             "Zutritt (Schranke), Lager und Anmerkungen; die Außenanlagen folgen in einer späteren Welle."),
         "sample.starter": site_starter().render(),

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Papierkorb (SH-189): Piktogramm „Mülleimer“ aus SH-274 (make_signs.waste_bin) auf der Pin-Kachel.
-master: Waste bin
+master: Waste bin pin
 name.de: Papierkorb
 name.en: Waste bin
 name.es: Papelera

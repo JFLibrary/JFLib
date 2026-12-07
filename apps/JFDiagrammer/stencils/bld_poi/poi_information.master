@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Information (SH-189): Piktogramm aus SH-274 auf der Pin-Kachel.
-master: Information
+master: Information pin
 name.de: Information
 name.en: Information
 name.es: Información

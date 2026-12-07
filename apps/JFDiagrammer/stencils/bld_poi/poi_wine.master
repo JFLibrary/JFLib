@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Wein (SH-189): Weinflasche mit Etikett (Loch) und Weinglas; im Glas der Wein als Fläche, darüber nur der Rand,
 # Stiel und Fuß mit Fuge.
-master: Wine
+master: Wine pin
 name.de: Wein
 name.en: Wine
 name.es: Vino

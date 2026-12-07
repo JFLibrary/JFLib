@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Bar (SH-189; Visio: „Balken“, Fehlübersetzung von Bar): Piktogramm „Getränke“ aus SH-274 (make_signs.drinks).
-master: Bar
+master: Bar pin
 name.de: Bar
 name.en: Bar
 name.es: Bar

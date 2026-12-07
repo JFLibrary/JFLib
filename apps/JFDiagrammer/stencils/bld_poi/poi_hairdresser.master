@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Friseur (SH-189; Visio: „Salon“): geöffnete Schere, zwei Klingen mit Griffringen; die eine Klinge ist um die
 # andere mit Fuge ausgespart.
-master: Hairdresser
+master: Hairdresser pin
 name.de: Friseur
 name.en: Hairdresser
 name.es: Peluquería

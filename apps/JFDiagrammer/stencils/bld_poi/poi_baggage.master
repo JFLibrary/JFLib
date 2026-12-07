@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Gepäck (SH-189): Koffer mit zwei Riemen (Löcher), der Griff darüber mit Fuge.
-master: Baggage
+master: Baggage pin
 name.de: Gepäck
 name.en: Baggage
 name.es: Equipaje

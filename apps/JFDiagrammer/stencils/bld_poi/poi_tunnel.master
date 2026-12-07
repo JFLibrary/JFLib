@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Tunnel (SH-189): Tunnelportal mit runder Öffnung, darin die Straße in Fluchtperspektive mit Fuge.
-master: Tunnel
+master: Tunnel pin
 name.de: Tunnel
 name.en: Tunnel
 name.es: Túnel

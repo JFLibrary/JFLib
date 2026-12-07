@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Schienenverkehr (SH-189): Piktogramm aus SH-274 (make_signs.rail) auf der Pin-Kachel.
-master: Rail transport
+master: Rail transport pin
 name.de: Schienenverkehr
 name.en: Rail transport
 name.es: Transporte ferroviario

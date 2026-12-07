@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Tischfußball (SH-189): drei Figuren an einer Stange mit Griff (die Stange durch die Schultern: Kopf darüber, Körper
 # und Fuß darunter, je mit Fuge), darunter der Ball.
-master: Table football
+master: Table football pin
 name.de: Tischfußball
 name.en: Table football
 name.es: Futbolín

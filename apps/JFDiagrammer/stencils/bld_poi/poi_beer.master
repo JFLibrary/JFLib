@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Bier (SH-189): Bierkrug mit zwei Rillen (Löcher), eckiger Henkel (Rahmen), die Schaumkrone darüber mit runden
 # Blasen, je mit Fuge.
-master: Beer
+master: Beer pin
 name.de: Bier
 name.en: Beer
 name.es: Cerveza

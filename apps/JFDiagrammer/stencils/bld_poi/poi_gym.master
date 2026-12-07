@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Turnhalle (SH-189): Hantel, die Stange und je zwei Scheiben auf beiden Seiten, je mit Fuge.  Deutung: Turnhalle
 # oder Fitnessraum (Visio: „Turnhalle“, Gym), die Hantel steht für den Sport.
-master: Gym
+master: Gym pin
 name.de: Turnhalle
 name.en: Gym
 name.es: Gimnasio

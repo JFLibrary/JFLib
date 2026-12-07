@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Schacht (SH-180): 60 x 60 cm, Umriss mit beiden Diagonalen.
-master: Shaft
+master: Service shaft
 name.de: Schacht
 name.en: Shaft
 name.es: Patinillo

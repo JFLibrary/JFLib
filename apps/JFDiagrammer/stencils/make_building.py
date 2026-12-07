@@ -25,6 +25,44 @@ import common as C  # noqa: E402
 LANGS = C.LANGS
 T = C.kw
 
+# NameU unique over all stencils (a drawing may hold masters of several stencils; the check stencils/bld/names): the
+# copies of JD31's walls, doors and windows take " (structure)", every pin " pin", and these names that other stencils
+# use already get a term of their own (folder, the tables' NameU) -> NameU
+STRUCTURE_COPIES = {"Wall", "Door", "Window", "Room", "L-shaped room", "T-shaped room", "Curved wall", "Double door", "Opening", "Pillar",
+                    "Corner pillar", "Dimension", "Room dimensions"}
+RENAME = {
+    ("bld_structure", "Double-acting door"): "Double-acting door (structure)",
+    ("bld_warehouse", "Double-acting door"): "Swing door, single",
+    ("bld_warehouse", "Double-acting double door"): "Swing door, double",
+    ("bld_access", "Revolving door"): "Access revolving door",
+    ("bld_access", "Biometric reader"): "Biometric access reader",
+    ("bld_logistics", "Belt conveyor"): "Conveyor belt",
+    ("bld_video", "Camera"): "Surveillance camera",
+    ("bld_video", "Monitor"): "Video monitor",
+    ("bld_video", "Motion detector"): "Intruder motion detector",
+    ("bld_machines", "Compressor"): "Air compressor",
+    ("bld_machines", "Fire extinguisher"): "Portable fire extinguisher",
+    ("bld_evidence", "Head"): "Head outline",
+    ("bld_evidence", "Arm"): "Arm outline",
+    ("bld_evidence", "Leg"): "Leg outline",
+    ("bld_evidence", "Torso"): "Torso outline",
+    ("bld_resources", "Person"): "Occupant",
+    ("bld_resources", "Printer"): "Printer asset",
+    ("bld_resources", "Computer"): "Computer asset",
+    ("bld_core", "Lift"): "Passenger lift",
+    ("bld_core", "Shaft"): "Service shaft",
+    ("bld_fire", "Smoke detector"): "Point smoke detector",
+}
+
+
+def unique_name(folder, name_u):
+    """the NameU a master of `folder` gets (see RENAME)"""
+    if folder == "bld_poi":
+        return name_u + " pin"
+    if folder == "bld_structure" and name_u in STRUCTURE_COPIES:
+        return name_u + " (structure)"
+    return RENAME.get((folder, name_u), name_u)
+
 STENCILS = [
     {"folder": "bld_structure", "stencil": "Walls, Shell and Structure", "id": "SH-212",
      "names": T("Wände, Rohbau und Tragwerk", "Walls, Shell and Structure", "Muros, obra gruesa y estructura",
@@ -128,6 +166,8 @@ def main():
         masters = [x for _, x in pairs]
         if not masters:
             continue
+        for m in masters:
+            m.name_u = unique_name(folder, m.name_u)
         os.makedirs(d, exist_ok=True)
         seen_f, seen_n = set(), set()
         for m in masters:

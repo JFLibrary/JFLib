@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Taxi (SH-189): Auto von der Seite (Fenster als Löcher, Räder mit Fuge in den Radkästen), das Taxischild auf dem
 # Dach.
-master: Taxi
+master: Taxi pin
 name.de: Taxi
 name.en: Taxi
 name.es: Taxi

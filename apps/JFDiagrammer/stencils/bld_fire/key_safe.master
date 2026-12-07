@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Feuerwehr-Schlüsseldepot (SH-163, Deutung nach der Art von DIN 14034-6): Rechteck mit innerem Rand und der
+# Abkürzung FSD in allen Sprachen (deutscher Feuerwehrbegriff).
+master: Fire brigade key safe
+name.de: Feuerwehr-Schlüsseldepot
+name.en: Fire brigade key safe
+name.es: Caja de llaves de bomberos
+name.it: Cassetta chiavi VVF
+name.fr: Coffre à clés pompiers
+prompt.de: Feuerwehr-Schlüsseldepot (FSD): verwahrt die Objektschlüssel für die Feuerwehr; öffnet nach Auslösen der Brandmeldeanlage.
+prompt.en: Fire brigade key safe (FSD): keeps the building keys for the fire brigade; opens once the fire alarm system has triggered.
+prompt.es: Caja de llaves de bomberos (FSD): guarda las llaves del edificio para los bomberos.
+prompt.it: Cassetta chiavi VVF (FSD): custodisce le chiavi dell'edificio per i vigili del fuoco.
+prompt.fr: Coffre à clés pompiers (FSD): conserve les clés du bâtiment pour les pompiers.
+keywords.de: Feuerwehr-Schlüsseldepot, FSD, Schlüsseldepot, Schlüsselkasten, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: fire brigade key safe, FSD, key depot, key box, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: caja de llaves, bomberos, sistema de detección de incendios, protección contra incendios
+keywords.it: cassetta chiavi, vigili del fuoco, impianto rivelazione incendi, antincendio
+keywords.fr: coffre à clés, boîte à clés, pompiers, système de détection incendie, sécurité incendie
+text.de: FSD
+text.en: FSD
+text.es: FSD
+text.it: FSD
+text.fr: FSD
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 7 pt; Style = 1; Color = #C1121C
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Feld (weiß, roter Rand)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# innerer Rand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.06; Y = Height*0.1
+LineTo  X = Width*0.94; Y = Height*0.1
+LineTo  X = Width*0.94; Y = Height*0.9
+LineTo  X = Width*0.06; Y = Height*0.9
+LineTo  X = Width*0.06; Y = Height*0.1

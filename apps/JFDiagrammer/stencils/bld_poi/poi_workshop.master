@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Werkstatt (SH-189): Hammer und Gabelschlüssel gekreuzt; der Schlüssel ist um den Hammerstiel mit Fuge ausgespart.
-master: Workshop
+master: Workshop pin
 name.de: Werkstatt
 name.en: Workshop
 name.es: Taller

@@ -15,7 +15,7 @@ description.it: Planimetrie in scala 1:200: lotto, edifici, accessi, punti di in
 description.fr: Plans de masse à l'échelle 1:200 : parcelle, bâtiments, accès, points d'intérêt et nord.
 category: maps
 order: 86
-stencils: bld_structure, bld_poi, bld_resources, bld_access, bld_warehouse, annotations
+stencils: bld_structure, bld_poi, bld_resources pin, bld_access, bld_warehouse, annotations
 active: bld_poi
 starters: sample
 

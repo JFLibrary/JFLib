@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Steuerung: Bemaßung (SH-213): das ausgerichtete Maß aus make_dimensions.py unter eigenem Namen.
 # Kopie aus make_walls.py (JD31) für SH-212 (JD45).
-master: Dimension
+master: Dimension (structure)
 name.de: Steuerung: Bemaßung
 name.en: Controller dimension
 name.es: Cota de control

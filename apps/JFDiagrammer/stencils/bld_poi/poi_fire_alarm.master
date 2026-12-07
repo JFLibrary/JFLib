@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Feueralarm (SH-189): Piktogramm „Brandmelder“ aus SH-E08 (make_escape_plan.fire_alarm), Kachel rot nach
 # ISO 3864-1, weißes Piktogramm.
-master: Fire alarm
+master: Fire alarm pin
 name.de: Feueralarm
 name.en: Fire alarm
 name.es: Alarma de incendio

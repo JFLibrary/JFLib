@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Konferenzraum (SH-189): drei Personen (Kopf und Schultern) hinter einem Tisch (Platte in Schrägsicht, Vorderseite),
 # je mit Fuge.
-master: Conference room
+master: Conference room pin
 name.de: Konferenzraum
 name.en: Conference room
 name.es: Sala de conferencias

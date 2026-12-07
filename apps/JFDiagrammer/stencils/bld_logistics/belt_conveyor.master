@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Gurtförderer (SH-198; Visio: „Förderband“): 2,00 x 0,60 m; zwei Seitenwangen und der Gurt dazwischen (Flächen mit Fugen),
 # die Trommeln an den Enden als Linien, der Pfeil in Förderrichtung (Spitze in Papiergröße).
-master: Belt conveyor
+master: Conveyor belt
 name.de: Gurtförderer
 name.en: Belt conveyor
 name.es: Cinta transportadora

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Oberkörper (SH-167): 69 x 45 cm, Rumpf von der Hüfte (links, gerade) über Taille und Schultern bis zum Hals (rechts) als
 # eine Umrisslinie; Arme, Beine und Kopf setzen an.
-master: Torso
+master: Torso outline
 name.de: Oberkörper
 name.en: Torso
 name.es: Torso

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Bibliothek (SH-189): vier stehende Bücher verschiedener Höhe und ein schräg angelehntes auf einem Brett, die Bänder
 # als Löcher, je mit Fuge.
-master: Library
+master: Library pin
 name.de: Bibliothek
 name.en: Library
 name.es: Biblioteca

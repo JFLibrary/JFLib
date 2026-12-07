@@ -2,7 +2,7 @@
 # Fenster (SH-213): 1D quer über die Öffnung, Height = Wanddicke; Laibungen, die beiden
 # Wandflächen durchgezogen und die Verglasung als Doppellinie auf der Achse.
 # Kopie aus make_walls.py (JD31) für SH-212, mit der Kategorie für Türen- und Fensterplan (JD45).
-master: Window
+master: Window (structure)
 name.de: Fenster
 name.en: Window
 name.es: Ventana

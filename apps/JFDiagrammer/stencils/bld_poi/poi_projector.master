@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Projektor (SH-189): Gerät mit Objektiv (Ring als Loch um eine Scheibe) und zwei Füßen, rechts der Lichtkegel als
 # Trapez, je mit Fuge.
-master: Projector
+master: Projector pin
 name.de: Projektor
 name.en: Projector
 name.es: Proyector

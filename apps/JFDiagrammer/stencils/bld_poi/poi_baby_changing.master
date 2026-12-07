@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Wickelraum (SH-189; Visio: „Säuglingspflege“): Wickeltisch (Platte, zwei Beine), darauf ein liegendes Baby mit
 # großem Kopf, Rumpf, angezogenen Beinen und einem erhobenen Arm, je mit Fuge.
-master: Baby changing
+master: Baby changing pin
 name.de: Wickelraum
 name.en: Baby changing
 name.es: Cambiador de bebés

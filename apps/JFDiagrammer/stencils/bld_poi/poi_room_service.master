@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Zimmerservice (SH-189; Visio: „Etagenkellner“): Speiseglocke (Halbkreis) mit Knauf auf einem Tablett, je mit
 # Fuge.
-master: Room service
+master: Room service pin
 name.de: Zimmerservice
 name.en: Room service
 name.es: Servicio de habitaciones

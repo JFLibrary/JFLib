@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Restaurant (SH-189): Piktogramm aus SH-274 auf der Pin-Kachel.
-master: Restaurant
+master: Restaurant pin
 name.de: Restaurant
 name.en: Restaurant
 name.es: Restaurante

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Toiletten, Herren (SH-189): Piktogramm „Herren“ aus SH-274 auf der Pin-Kachel.
-master: Toilets, men
+master: Toilets, men pin
 name.de: Herren
 name.en: Men
 name.es: Caballeros

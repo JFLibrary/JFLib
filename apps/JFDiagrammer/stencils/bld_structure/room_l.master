@@ -3,7 +3,7 @@
 # Punkt (begrenzt, eine Wanddicke Abstand zu den Rändern); die Fläche rechnet aus den Steuerpunkten
 # selbst (Visio liest gespeicherte User-Längen als Zahl).
 # Kopie aus make_walls.py (JD31) für SH-212 (JD45).
-master: L-shaped room
+master: L-shaped room (structure)
 name.de: „L“-Raum
 name.en: L-shaped room
 name.es: Habitación en L

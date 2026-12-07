@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Cocktail (SH-189): Cocktailglas (Kelch, Stiel und Fuß eine Fläche) mit Olive als Loch, ein Spieß schräg darüber.
-master: Cocktail
+master: Cocktail pin
 name.de: Cocktail
 name.en: Cocktail
 name.es: Cóctel

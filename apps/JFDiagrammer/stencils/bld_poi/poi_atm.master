@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Geldautomat (SH-189): Automat mit Bildschirm, sechs Tasten, Karten- und Ausgabeschlitz (Löcher), darunter ein
 # Geldschein mit Wertkreis (Loch), je mit Fuge.
-master: ATM
+master: ATM pin
 name.de: Geldautomat
 name.en: ATM
 name.es: Cajero automático

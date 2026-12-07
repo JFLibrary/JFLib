@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Parken (SH-189): Piktogramm aus SH-274 auf der Pin-Kachel.
-master: Parking
+master: Parking pin
 name.de: Parkplatz
 name.en: Parking
 name.es: Aparcamiento

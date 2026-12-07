@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Drucker (SH-189): Tischdrucker mit Schlitz und Leuchte (Löcher), oben das Papier, unten der Ausdruck mit einer
 # Zeile (Loch), je mit Fuge.
-master: Printer
+master: Printer pin
 name.de: Drucker
 name.en: Printer
 name.es: Impresora

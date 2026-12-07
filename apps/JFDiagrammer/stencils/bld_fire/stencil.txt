@@ -10,5 +10,5 @@ name.es: Detección de incendios y bomberos
 name.it: Rivelazione incendi e vigili del fuoco
 name.fr: Détection incendie et pompiers
 category: building
-masters: smoke_detector, heat_detector, manual_call_point, fire_panel, flame_detector, sounder
+masters: smoke_detector, heat_detector, manual_call_point, fire_panel, flame_detector, sounder, multi_sensor_detector, beam_smoke_detector, aspirating_detector, visual_alarm, sounder_beacon, voice_alarm_speaker, fire_brigade_panel, fire_brigade_indicator, key_safe, release_switch, smoke_vent_control, sprinkler_head, sprinkler_station, door_holder
 quick: 4

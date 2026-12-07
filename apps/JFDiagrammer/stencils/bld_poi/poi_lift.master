@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Aufzug (SH-189): Kabine als Rahmen mit einer Person darin (ohne Arme), links zwei Dreiecke auf und ab.
-master: Lift
+master: Lift pin
 name.de: Aufzug
 name.en: Lift
 name.es: Ascensor

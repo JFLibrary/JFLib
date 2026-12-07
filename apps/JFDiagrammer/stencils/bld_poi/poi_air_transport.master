@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Luftverkehr (SH-189): Piktogramm „Flughafen“ aus SH-274 (make_signs.airport) auf der Pin-Kachel.
-master: Air transport
+master: Air transport pin
 name.de: Luftverkehr
 name.en: Air transport
 name.es: Transporte aéreo

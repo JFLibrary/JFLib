@@ -15,26 +15,26 @@ description.it: Un layout di stabilimento in scala 1:100: capannone, macchine, m
 description.fr: Un plan d'usine à l'échelle 1:100 : halle, machines, stockage, chariot, convoyeur et quai.
 
 [Shapes]
-wall1: Stencil = "bld_structure"; Master = "Wall"
+wall1: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 5000 mm; BeginX.us = 177.165 in; BeginY = 6000 mm; BeginY.us = 212.598 in
        EndX = 35000 mm; EndX.us = 1240.157 in; EndY = 6000 mm; EndY.us = 212.598 in
        Prop.Thickness = 300 mm; Prop.Thickness.us = 12 in
-wall2: Stencil = "bld_structure"; Master = "Wall"
+wall2: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 35000 mm; BeginX.us = 1240.157 in; BeginY = 6000 mm; BeginY.us = 212.598 in
        EndX = 35000 mm; EndX.us = 1240.157 in; EndY = 24000 mm; EndY.us = 850.394 in
        Prop.Thickness = 300 mm; Prop.Thickness.us = 12 in
-wall3: Stencil = "bld_structure"; Master = "Wall"
+wall3: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 35000 mm; BeginX.us = 1240.157 in; BeginY = 24000 mm; BeginY.us = 850.394 in
        EndX = 5000 mm; EndX.us = 177.165 in; EndY = 24000 mm; EndY.us = 850.394 in
        Prop.Thickness = 300 mm; Prop.Thickness.us = 12 in
-wall4: Stencil = "bld_structure"; Master = "Wall"
+wall4: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 5000 mm; BeginX.us = 177.165 in; BeginY = 24000 mm; BeginY.us = 850.394 in
        EndX = 5000 mm; EndX.us = 177.165 in; EndY = 6000 mm; EndY.us = 212.598 in
        Prop.Thickness = 300 mm; Prop.Thickness.us = 12 in
 gate: Stencil = "bld_warehouse"; Master = "Roller shutter door"
       BeginX = 26000 mm; BeginX.us = 921.26 in; BeginY = 6000 mm; BeginY.us = 212.598 in
       EndX = 30000 mm; EndX.us = 1062.992 in; EndY = 6000 mm; EndY.us = 212.598 in
-door: Stencil = "bld_structure"; Master = "Door"
+door: Stencil = "bld_structure"; Master = "Door (structure)"
       BeginX = 7000 mm; BeginX.us = 248.031 in; BeginY = 6000 mm; BeginY.us = 212.598 in
       EndX = 8010 mm; EndX.us = 283.819 in; EndY = 6000 mm; EndY.us = 212.598 in
 col1: Stencil = "bld_structure"; Master = "Rectangular column"
@@ -79,7 +79,7 @@ bench1: Stencil = "bld_machines"; Master = "Workbench"
         PinX = 16500 mm; PinX.us = 584.646 in; PinY = 22900 mm; PinY.us = 811.417 in
 bench2: Stencil = "bld_machines"; Master = "Workbench"
         PinX = 16500 mm; PinX.us = 584.646 in; PinY = 15000 mm; PinY.us = 531.496 in
-comp: Stencil = "bld_machines"; Master = "Compressor"
+comp: Stencil = "bld_machines"; Master = "Air compressor"
       PinX = 6200 mm; PinX.us = 219.685 in; PinY = 8000 mm; PinY.us = 283.465 in
 rack1: Stencil = "bld_logistics"; Master = "Pallet rack"
        PinX = 25500 mm; PinX.us = 903.543 in; PinY = 22500 mm; PinY.us = 797.244 in

@@ -2,7 +2,7 @@
 # Pendeltür einflügelig (SH-191; Visio: „Schwingtür 1“): 1D quer über die Öffnung (1,26 m), Height = Wanddicke; der Flügel
 # als Strich senkrecht zur Wand über beide Wandflächen hinaus, je ein Viertelkreis zur anderen Laibung (Deutung von
 # DIN 1356-1, wie die Pendeltür in SH-212); Anschlag im Kontextmenü.
-master: Double-acting door
+master: Swing door, single
 name.de: Pendeltür einflügelig
 name.en: Double-acting door
 name.es: Puerta de vaivén

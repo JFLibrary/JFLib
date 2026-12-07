@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Eckpfeiler (SH-213): L-förmiger Pfeiler, die Schenkel bis zum gelben Punkt dick (Ecke unten links).
 # Kopie aus make_walls.py (JD31) für SH-212 (JD45).
-master: Corner pillar
+master: Corner pillar (structure)
 name.de: Eckpfeiler
 name.en: Corner pillar
 name.es: Pilar de esquina

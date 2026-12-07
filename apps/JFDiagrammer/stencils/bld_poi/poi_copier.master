@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Kopierer (SH-189): Standgerät, unten zwei Papierfächer (Griffe als Löcher), darüber die Glasplatte mit
 # Bedienfeld und der Deckel, links das Ausgabefach mit einem Blatt (zwei Zeilen als Löcher), je mit Fuge.
-master: Copier
+master: Copier pin
 name.de: Kopierer
 name.en: Copier
 name.es: Fotocopiadora

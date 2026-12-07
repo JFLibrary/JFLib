@@ -2,7 +2,7 @@
 # Sprinklerabsperrung (SH-189): Leitung oben mit Absperrventil (Doppelkegel, Spindel, Handrad) am linken Ende, rechts
 # unter der Leitung der Sprinklerkopf mit Sprühteller und fünf Sprühstrahlen im Fächer, je mit Fuge.  Deutung: Kachel in der
 # Variantenfarbe (Haustechnik, kein Brandschutzzeichen nach ISO 7010).
-master: Sprinkler shutoff
+master: Sprinkler shutoff pin
 name.de: Sprinklerabsperrung
 name.en: Sprinkler shutoff
 name.es: Corte de rociadores

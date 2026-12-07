@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Elektro-Hauptschalter (SH-189): Ein-Aus-Zeichen nach der Art von IEC 60417-5010 (eigene Maße), ein oben offener
 # Ring (Außenradius 0,3) und ein Strich durch die Öffnung, mit Fuge.
-master: Main electrical switch
+master: Main electrical switch pin
 name.de: Elektro-Hauptschalter
 name.en: Main electrical switch
 name.es: Interruptor general

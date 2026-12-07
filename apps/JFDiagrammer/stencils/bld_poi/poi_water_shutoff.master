@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Wasserabsperrung (SH-189): Absperrventil in der Leitung (Doppelkegel mit Spindel, Handrad darüber), ein Tropfen
 # darüber, je mit Fuge.
-master: Water shutoff
+master: Water shutoff pin
 name.de: Wasserabsperrung
 name.en: Water shutoff
 name.es: Corte de agua

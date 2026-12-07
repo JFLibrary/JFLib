@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Person (SH-200): Kopf und Schultern (gefüllt, mit Fuge) in Papiergröße, der Name als Feld darunter.
-master: Person
+master: Occupant
 name.de: Person
 name.en: Person
 name.es: Persona

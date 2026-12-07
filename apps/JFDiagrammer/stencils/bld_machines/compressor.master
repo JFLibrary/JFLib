@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Kompressor (SH-199): 1,20 x 0,60 m; der Kessel (Achteck) mit zwei Aussparungen, darin Motor und Verdichter
 # mit Fugen ringsum.
-master: Compressor
+master: Air compressor
 name.de: Kompressor
 name.en: Compressor
 name.es: Compresor

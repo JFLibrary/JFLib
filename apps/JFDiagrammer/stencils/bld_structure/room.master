@@ -3,7 +3,7 @@
 # innen (ein Abschnitt aus zwei Rechtecken: Visio füllt nach der Gerade-Ungerade-Regel); der
 # Text steht innen: Name und Feld 0, die Fläche innerhalb der Wände.
 # Kopie aus make_walls.py (JD31) für SH-212 (JD45).
-master: Room
+master: Room (structure)
 name.de: Raum
 name.en: Room
 name.es: Habitación

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Toiletten (SH-189): Herr und Dame aus den Piktogrammen von SH-274 (make_signs.person) nebeneinander.
-master: Toilets
+master: Toilets pin
 name.de: Toiletten
 name.en: Toilets
 name.es: Aseos

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Bus (SH-189): Piktogramm „Bushaltestelle“ aus SH-274 (make_signs.bus_stop) auf der Pin-Kachel.
-master: Bus
+master: Bus pin
 name.de: Bus
 name.en: Bus
 name.es: Autobús

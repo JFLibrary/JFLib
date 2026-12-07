@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Parkverbot (SH-189): das eckige P von SH-274 (make_signs.parking), ausgespart um den schrägen Verbotsbalken (helle
 # Farbe, eigene Fläche).
-master: No parking
+master: No parking pin
 name.de: Parkverbot
 name.en: No parking
 name.es: Prohibido aparcar

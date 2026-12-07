@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Standort (SH-189): Kachel in der Variantenfarbe, darin ein heller Ring mit Punkt (eigenes Zeichen).
-master: You are here
+master: You are here pin
 name.de: Standort
 name.en: You are here
 name.es: Usted está aquí

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Einwanderung (SH-189; Passkontrolle): eine Person (Kopf und Schultern) links, rechts ein Reisepass mit Wappen
 # (Ring als Loch mit Scheibe) und Zeile, je mit Fuge.
-master: Immigration
+master: Immigration pin
 name.de: Einwanderung
 name.en: Immigration
 name.es: Inmigración

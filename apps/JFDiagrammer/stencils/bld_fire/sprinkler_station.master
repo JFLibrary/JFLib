@@ -1,0 +1,177 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Sprinklerzentrale (SH-163, Deutung nach der Art von DIN 14034-6): Rechteck mit innerem Rand wie die Einrichtungen
+# (12 x 8 mm), statt einer Abkürzung (keine eingeführte) links ein Ventil (zwei Dreiecke an der Spitze mit Fuge),
+# rechts der Sprinkler des Sprinklerkopfs.
+master: Sprinkler valve station
+name.de: Sprinklerzentrale
+name.en: Sprinkler valve station
+name.es: Puesto de control de rociadores
+name.it: Stazione di controllo sprinkler
+name.fr: Poste de contrôle sprinkler
+prompt.de: Sprinklerzentrale: Ventilstation der Sprinkleranlage mit Alarmventil.
+prompt.en: Sprinkler valve station with the alarm valve of the sprinkler system.
+prompt.es: Puesto de control con la válvula de alarma de los rociadores.
+prompt.it: Stazione di controllo con la valvola d'allarme dello sprinkler.
+prompt.fr: Poste de contrôle avec le clapet d'alarme du sprinkler.
+keywords.de: Sprinklerzentrale, Ventilstation, Alarmventil, Sprinkleranlage, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: sprinkler valve station, alarm valve, control valve, sprinkler system, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: puesto de control, válvula de alarma, rociadores, sistema de detección de incendios, protección contra incendios
+keywords.it: stazione di controllo, valvola d'allarme, sprinkler, impianto rivelazione incendi, antincendio
+keywords.fr: poste de contrôle, clapet d'alarme, sprinkler, système de détection incendie, sécurité incendie
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Feld (weiß, roter Rand)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# innerer Rand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.06; Y = Height*0.1
+LineTo  X = Width*0.94; Y = Height*0.1
+LineTo  X = Width*0.94; Y = Height*0.9
+LineTo  X = Width*0.06; Y = Height*0.9
+LineTo  X = Width*0.06; Y = Height*0.1
+
+[Part Sign]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Ventil: zwei Dreiecke
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.14; Y = Height*0.3
+LineTo  X = Width*0.3; Y = Height*0.47
+LineTo  X = Width*0.3; Y = Height*0.53
+LineTo  X = Width*0.14; Y = Height*0.7
+LineTo  X = Width*0.14; Y = Height*0.3
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.46; Y = Height*0.3
+LineTo  X = Width*0.46; Y = Height*0.7
+LineTo  X = Width*0.33; Y = Height*0.53
+LineTo  X = Width*0.33; Y = Height*0.47
+LineTo  X = Width*0.46; Y = Height*0.3
+
+# Sprinkler: Gewinde, Bügel und Sprühteller
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.716; Y = Height*0.808
+LineTo  X = Width*0.79067; Y = Height*0.808
+LineTo  X = Width*0.79067; Y = Height*0.71
+LineTo  X = Width*0.828; Y = Height*0.71
+LineTo  X = Width*0.828; Y = Height*0.444
+LineTo  X = Width*0.89333; Y = Height*0.444
+LineTo  X = Width*0.89333; Y = Height*0.381
+LineTo  X = Width*0.61333; Y = Height*0.381
+LineTo  X = Width*0.61333; Y = Height*0.444
+LineTo  X = Width*0.67867; Y = Height*0.444
+LineTo  X = Width*0.67867; Y = Height*0.71
+LineTo  X = Width*0.716; Y = Height*0.71
+LineTo  X = Width*0.716; Y = Height*0.808
+MoveTo  X = Width*0.72067; Y = Height*0.444
+LineTo  X = Width*0.786; Y = Height*0.444
+LineTo  X = Width*0.786; Y = Height*0.661
+LineTo  X = Width*0.72067; Y = Height*0.661
+LineTo  X = Width*0.72067; Y = Height*0.444
+
+# Glasfass (im Fenster des Bügels)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.76967; Y = Height*0.5525
+LineTo  X = Width*0.76842; Y = Height*0.57929
+LineTo  X = Width*0.76488; Y = Height*0.602
+LineTo  X = Width*0.75958; Y = Height*0.61717
+LineTo  X = Width*0.75333; Y = Height*0.6225
+LineTo  X = Width*0.74708; Y = Height*0.61717
+LineTo  X = Width*0.74178; Y = Height*0.602
+LineTo  X = Width*0.73824; Y = Height*0.57929
+LineTo  X = Width*0.737; Y = Height*0.5525
+LineTo  X = Width*0.73824; Y = Height*0.52571
+LineTo  X = Width*0.74178; Y = Height*0.503
+LineTo  X = Width*0.74708; Y = Height*0.48783
+LineTo  X = Width*0.75333; Y = Height*0.4825
+LineTo  X = Width*0.75958; Y = Height*0.48783
+LineTo  X = Width*0.76488; Y = Height*0.503
+LineTo  X = Width*0.76842; Y = Height*0.52571
+LineTo  X = Width*0.76967; Y = Height*0.5525
+
+# drei Tropfen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.68333; Y = Height*0.269
+LineTo  X = Width*0.68021; Y = Height*0.2865
+LineTo  X = Width*0.67167; Y = Height*0.29931
+LineTo  X = Width*0.66; Y = Height*0.304
+LineTo  X = Width*0.64833; Y = Height*0.29931
+LineTo  X = Width*0.63979; Y = Height*0.2865
+LineTo  X = Width*0.63667; Y = Height*0.269
+LineTo  X = Width*0.63979; Y = Height*0.2515
+LineTo  X = Width*0.64833; Y = Height*0.23869
+LineTo  X = Width*0.66; Y = Height*0.234
+LineTo  X = Width*0.67167; Y = Height*0.23869
+LineTo  X = Width*0.68021; Y = Height*0.2515
+LineTo  X = Width*0.68333; Y = Height*0.269
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.77667; Y = Height*0.234
+LineTo  X = Width*0.77354; Y = Height*0.2515
+LineTo  X = Width*0.765; Y = Height*0.26431
+LineTo  X = Width*0.75333; Y = Height*0.269
+LineTo  X = Width*0.74167; Y = Height*0.26431
+LineTo  X = Width*0.73313; Y = Height*0.2515
+LineTo  X = Width*0.73; Y = Height*0.234
+LineTo  X = Width*0.73313; Y = Height*0.2165
+LineTo  X = Width*0.74167; Y = Height*0.20369
+LineTo  X = Width*0.75333; Y = Height*0.199
+LineTo  X = Width*0.765; Y = Height*0.20369
+LineTo  X = Width*0.77354; Y = Height*0.2165
+LineTo  X = Width*0.77667; Y = Height*0.234
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.87; Y = Height*0.269
+LineTo  X = Width*0.86687; Y = Height*0.2865
+LineTo  X = Width*0.85833; Y = Height*0.29931
+LineTo  X = Width*0.84667; Y = Height*0.304
+LineTo  X = Width*0.835; Y = Height*0.29931
+LineTo  X = Width*0.82646; Y = Height*0.2865
+LineTo  X = Width*0.82333; Y = Height*0.269
+LineTo  X = Width*0.82646; Y = Height*0.2515
+LineTo  X = Width*0.835; Y = Height*0.23869
+LineTo  X = Width*0.84667; Y = Height*0.234
+LineTo  X = Width*0.85833; Y = Height*0.23869
+LineTo  X = Width*0.86687; Y = Height*0.2515
+LineTo  X = Width*0.87; Y = Height*0.269

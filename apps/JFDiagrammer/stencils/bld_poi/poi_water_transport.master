@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Wasserverkehr (SH-189): Schiff (Fähre) von der Seite (Rumpf, Aufbau mit Fenstern als Löchern, Brücke, Schornstein),
 # darunter eine Welle, je mit Fuge.
-master: Water transport
+master: Water transport pin
 name.de: Wasserverkehr
 name.en: Water transport
 name.es: Transporte acuático

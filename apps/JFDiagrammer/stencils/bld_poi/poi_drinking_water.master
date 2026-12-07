@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Trinkwasser (SH-189): Wasserhahn an der Wand (eine Fläche), Griff darüber, ein Tropfen und ein Glas mit Wasser
 # (oben nur der Rand) darunter, je mit Fuge.
-master: Drinking water
+master: Drinking water pin
 name.de: Trinkwasser
 name.en: Drinking water
 name.es: Agua potable

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Notstromaggregat (SH-189; Visio: „Feststehend… Generator“): Gehäuse auf einem Grundrahmen, links drei
 # Lüftungsschlitze (Motor) und der Auspuff darüber, rechts ein Blitz (Generator), Schlitze und Blitz als Löcher.
-master: Emergency generator
+master: Emergency generator pin
 name.de: Notstromaggregat
 name.en: Emergency generator
 name.es: Grupo electrógeno

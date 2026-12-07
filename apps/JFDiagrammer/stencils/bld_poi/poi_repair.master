@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Reparatur (SH-189): Gabelschlüssel schräg, Maul oben rechts, Ringende mit Sechskant (Loch) unten links, eine Fläche.
-master: Repair
+master: Repair pin
 name.de: Reparatur
 name.en: Repair
 name.es: Reparación

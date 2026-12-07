@@ -78,7 +78,7 @@ win2: Stencil = "walls"; Master = "Window"
 win3: Stencil = "walls"; Master = "Window"
       BeginX = 27000 mm; BeginX.us = 956.693 in; BeginY = 21000 mm; BeginY.us = 744.094 in
       EndX = 29000 mm; EndX.us = 1027.559 in; EndY = 21000 mm; EndY.us = 744.094 in
-cam1: Stencil = "bld_video"; Master = "Camera"
+cam1: Stencil = "bld_video"; Master = "Surveillance camera"
       PinX = 11600 mm; PinX.us = 411.024 in; PinY = 15000 mm; PinY.us = 531.496 in
       Prop.Range = 12 m; Prop.Range.us = 40 ft
       Prop.ViewAngle = 50
@@ -97,24 +97,24 @@ lock2: Stencil = "bld_access"; Master = "Electric lock"
        PinX = 27200 mm; PinX.us = 963.78 in; PinY = 13480 mm; PinY.us = 477.638 in
        Prop.Name = "Z2"
        Angle = 180 deg
-pir1: Stencil = "bld_video"; Master = "Motion detector"
+pir1: Stencil = "bld_video"; Master = "Intruder motion detector"
       PinX = 14500 mm; PinX.us = 513.78 in; PinY = 20400 mm; PinY.us = 722.835 in
       Angle = 180 deg
 glass1: Stencil = "bld_video"; Master = "Glass break detector"
         PinX = 21000 mm; PinX.us = 744.094 in; PinY = 20400 mm; PinY.us = 722.835 in
-smoke1: Stencil = "bld_fire"; Master = "Smoke detector"
+smoke1: Stencil = "bld_fire"; Master = "Point smoke detector"
         PinX = 14500 mm; PinX.us = 513.78 in; PinY = 11500 mm; PinY.us = 407.48 in
         Prop.Name = "1/1"
-smoke2: Stencil = "bld_fire"; Master = "Smoke detector"
+smoke2: Stencil = "bld_fire"; Master = "Point smoke detector"
         PinX = 14500 mm; PinX.us = 513.78 in; PinY = 18500 mm; PinY.us = 655.512 in
         Prop.Name = "1/2"
-smoke3: Stencil = "bld_fire"; Master = "Smoke detector"
+smoke3: Stencil = "bld_fire"; Master = "Point smoke detector"
         PinX = 21500 mm; PinX.us = 761.811 in; PinY = 18500 mm; PinY.us = 655.512 in
         Prop.Name = "1/3"
-smoke4: Stencil = "bld_fire"; Master = "Smoke detector"
+smoke4: Stencil = "bld_fire"; Master = "Point smoke detector"
         PinX = 28000 mm; PinX.us = 992.126 in; PinY = 18500 mm; PinY.us = 655.512 in
         Prop.Name = "1/4"
-smoke5: Stencil = "bld_fire"; Master = "Smoke detector"
+smoke5: Stencil = "bld_fire"; Master = "Point smoke detector"
         PinX = 26000 mm; PinX.us = 921.26 in; PinY = 11500 mm; PinY.us = 407.48 in
         Prop.Name = "1/5"
 mcp: Stencil = "bld_fire"; Master = "Manual call point"

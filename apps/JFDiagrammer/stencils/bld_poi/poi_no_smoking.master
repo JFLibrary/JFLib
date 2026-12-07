@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Rauchverbot (SH-189): die Zigarette des Raucherbereichs, ausgespart um den schrägen Verbotsbalken (helle Farbe,
 # eigene Fläche); die Kachel bleibt in der Variantenfarbe (kein rotes Verbotszeichen).
-master: No smoking
+master: No smoking pin
 name.de: Rauchverbot
 name.en: No smoking
 name.es: Prohibido fumar

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # WLAN (SH-189): Punkt und drei Kreisbogen-Wellen darüber (je 96°), je mit Fuge.
-master: Wi-Fi
+master: Wi-Fi pin
 name.de: WLAN
 name.en: Wi-Fi
 name.es: Wifi

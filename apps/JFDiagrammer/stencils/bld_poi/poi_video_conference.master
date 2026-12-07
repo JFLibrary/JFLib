@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Videokonferenz (SH-189; Visio: „Telekonferenz“): Bildschirm (Rahmen) auf einem Fuß, darin zwei Personen (Kopf und
 # Schultern), je mit Fuge.
-master: Video conference
+master: Video conference pin
 name.de: Videokonferenz
 name.en: Video conference
 name.es: Videoconferencia

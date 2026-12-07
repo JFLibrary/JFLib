@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Bein (SH-167): 94,8 x 24,5 cm, Oberschenkel, Knie, Unterschenkel und der nach oben gedrehte Fuß als eine Umrisslinie; zum
 # Zusammensetzen.
-master: Leg
+master: Leg outline
 name.de: Bein
 name.en: Leg
 name.es: Pierna

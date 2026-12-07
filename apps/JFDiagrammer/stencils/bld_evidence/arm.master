@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Arm (SH-167): 74,2 x 12,5 cm, Oberarm, Ellbogen, Unterarm und Hand mit Daumen als eine Umrisslinie; zum Zusammensetzen mit
 # Oberkörper, Kopf und Beinen.
-master: Arm
+master: Arm outline
 name.de: Arm
 name.en: Arm
 name.es: Brazo

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Mietwagen (SH-189): Auto von der Seite oben (72 %), darunter ein Anhängeschild mit Loch (schräg), je mit Fuge; anders
 # als „Autoverleih“ (Schlüssel).  Deutung: Abholung und Rückgabe der Mietwagen.
-master: Rental car
+master: Rental car pin
 name.de: Mietwagen
 name.en: Rental car
 name.es: Coche de alquiler

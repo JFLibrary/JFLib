@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Pendeltür (SH-212; Visio: „Doppelkipp…“): ein Flügel, quer über beide Wandflächen gezeichnet, mit Viertelkreisen zu
 # beiden Seiten (Deutung von DIN 1356-1).
-master: Double-acting door
+master: Double-acting door (structure)
 name.de: Pendeltür
 name.en: Double-acting door
 name.es: Puerta de vaivén

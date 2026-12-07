@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Kopf (SH-167): 27 x 19,2 cm, Kopf von oben (Oval mit Ohren) und der Hals links als eine Umrisslinie; zum Zusammensetzen.
-master: Head
+master: Head outline
 name.de: Kopf
 name.en: Head
 name.es: Cabeza

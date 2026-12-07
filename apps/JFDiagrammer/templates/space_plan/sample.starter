@@ -97,16 +97,16 @@ doorb1: Stencil = "walls"; Master = "Door"
 doorb2: Stencil = "walls"; Master = "Door"
         BeginX = 19010 mm; BeginX.us = 673.583 in; BeginY = 11000 mm; BeginY.us = 389.764 in
         EndX = 18000 mm; EndX.us = 637.795 in; EndY = 11000 mm; EndY.us = 389.764 in
-person1: Stencil = "bld_resources"; Master = "Person"
+person1: Stencil = "bld_resources"; Master = "Occupant"
          PinX = 6000 mm; PinX.us = 212.598 in; PinY = 18300 mm; PinY.us = 648.425 in
          Prop.Name = "A. Berg"
-person2: Stencil = "bld_resources"; Master = "Person"
+person2: Stencil = "bld_resources"; Master = "Occupant"
          PinX = 8000 mm; PinX.us = 283.465 in; PinY = 18300 mm; PinY.us = 648.425 in
          Prop.Name = "C. Dorn"
-person3: Stencil = "bld_resources"; Master = "Person"
+person3: Stencil = "bld_resources"; Master = "Occupant"
          PinX = 13000 mm; PinX.us = 460.63 in; PinY = 18300 mm; PinY.us = 648.425 in
          Prop.Name = "E. Falk"
-person4: Stencil = "bld_resources"; Master = "Person"
+person4: Stencil = "bld_resources"; Master = "Occupant"
          PinX = 25000 mm; PinX.us = 885.827 in; PinY = 18300 mm; PinY.us = 648.425 in
          Prop.Name = "G. Hahn"
 asset1: Stencil = "bld_resources"; Master = "Asset"

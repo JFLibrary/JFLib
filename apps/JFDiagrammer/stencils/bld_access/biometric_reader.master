@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Biometrischer Leser (SH-160): Gehäuse mit Fingerabdruck aus vier offenen Bögen.
-master: Biometric reader
+master: Biometric access reader
 name.de: Biometrischer Leser
 name.en: Biometric reader
 name.es: Lector biométrico
@@ -48,6 +48,7 @@ TxtHeight.us = 0.16 in
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight
 VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
 BeginArrow = 0
 EndArrow = 0
 
