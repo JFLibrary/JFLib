@@ -1105,7 +1105,14 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                                                   ("BLOCKS_EXPAND", "expand")][..]),
                         (render3d::POST_WGSL, &[("VS_FULL", "vs_full"), ("FS_OUTLINE", "fs_outline"), ("FS_FXAA", "fs_fxaa")][..]),
                         (render3d::PARTICLES_WGSL, &[("CS_PARTICLES", "cs_particles"), ("VS_PARTICLE", "vs_particle"), ("FS_PARTICLE", "fs_particle")][..]),
-                        (render3d::TERRAIN_WGSL, &[("VS_TERRAIN", "vs_terrain"), ("FS_TERRAIN", "fs_terrain"), ("VS_TERRAIN_DEPTH", "vs_terrain_depth")][..])] {
+                        (render3d::TERRAIN_WGSL, &[("VS_TERRAIN", "vs_terrain"), ("FS_TERRAIN", "fs_terrain"), ("VS_TERRAIN_DEPTH", "vs_terrain_depth")][..]),
+                        // (GAME2 wave 2b) the picture of style 1
+                        (render3d::LOOK_WGSL, &[("FS_LOOK", "fs_look"), ("FS_LOOK_MASK", "fs_look_mask"), ("FS_LOOK_SPLIT", "fs_look_split"),
+                                                ("FS_LOOK_SPLIT_MASK", "fs_look_split_mask"), ("FS_BLEND_LOOK", "fs_blend_look")][..]),
+                        (render3d::TERRAIN_LOOK_WGSL, &[("FS_TERRAIN_LOOK", "fs_terrain_look"), ("FS_TERRAIN_LOOK_SPLIT", "fs_terrain_look_split")][..]),
+                        (render3d::HDR_WGSL, &[("VS_HDR", "vs_hdr"), ("FS_AO", "fs_ao"), ("FS_AO_BLUR", "fs_ao_blur"), ("FS_COMPOSE", "fs_compose"), ("FS_DOWN0", "fs_down0"),
+                                               ("FS_DOWN", "fs_down"), ("FS_UP", "fs_up"), ("FS_FINAL", "fs_final"), ("CS_HISTOGRAM", "cs_histogram"),
+                                               ("CS_EXPOSURE", "cs_exposure")][..])] {
         match wgsl::compile(src, &opt) {
             Ok(o) => {
                 for (name, entry) in list {
@@ -1123,7 +1130,7 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
 
 fn gen_shaders(path: &str) -> i32 {
     let Some(v) = compile_shaders() else { return 1 };
-    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl (shader::BASIS, no robustness); do not edit\n");
+    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl (shader::BASIS, no robustness); do not edit\n");
     for (name, w) in &v {
         s.push_str(&format!("pub const {name}: &[u32] = &[\n"));
         for row in w.chunks(10) {
@@ -1161,6 +1168,15 @@ fn shaders(t: &mut T) {
                                        ("VS_FULL", render3d::VS_FULL_SPV), ("FS_OUTLINE", render3d::FS_OUTLINE_SPV), ("FS_FXAA", render3d::FS_FXAA_SPV),
                                        ("CS_PARTICLES", render3d::CS_PARTICLES_SPV), ("VS_PARTICLE", render3d::VS_PARTICLE_SPV), ("FS_PARTICLE", render3d::FS_PARTICLE_SPV),
                                        ("VS_TERRAIN", render3d::VS_TERRAIN_SPV), ("FS_TERRAIN", render3d::FS_TERRAIN_SPV), ("VS_TERRAIN_DEPTH", render3d::VS_TERRAIN_DEPTH_SPV)];
+    // (GAME2 wave 2b) the picture of style 1
+    let look: [(&str, &[u32]); 17] = [("FS_LOOK", render3d::FS_LOOK_SPV), ("FS_LOOK_MASK", render3d::FS_LOOK_MASK_SPV), ("FS_LOOK_SPLIT", render3d::FS_LOOK_SPLIT_SPV),
+                                      ("FS_LOOK_SPLIT_MASK", render3d::FS_LOOK_SPLIT_MASK_SPV), ("FS_BLEND_LOOK", render3d::FS_BLEND_LOOK_SPV),
+                                      ("FS_TERRAIN_LOOK", render3d::FS_TERRAIN_LOOK_SPV), ("FS_TERRAIN_LOOK_SPLIT", render3d::FS_TERRAIN_LOOK_SPLIT_SPV),
+                                      ("VS_HDR", render3d::VS_HDR_SPV), ("FS_AO", render3d::FS_AO_SPV), ("FS_AO_BLUR", render3d::FS_AO_BLUR_SPV),
+                                      ("FS_COMPOSE", render3d::FS_COMPOSE_SPV), ("FS_DOWN0", render3d::FS_DOWN0_SPV), ("FS_DOWN", render3d::FS_DOWN_SPV),
+                                      ("FS_UP", render3d::FS_UP_SPV), ("FS_FINAL", render3d::FS_FINAL_SPV), ("CS_HISTOGRAM", render3d::CS_HISTOGRAM_SPV),
+                                      ("CS_EXPOSURE", render3d::CS_EXPOSURE_SPV)];
+    let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).copied().collect();
     for (name, embedded) in table {
         let made = v.iter().find(|x| x.0 == name).map_or(&[][..], |x| &x.1[..]);
         t.ok(made == embedded, &format!("{name}: {} words embedded, as wgsl::compile makes them (if not: render3dtest --gen-shaders lib/render3d/shaders_spv.rs)", embedded.len()));
@@ -1402,6 +1418,13 @@ pub fn run() -> i32 {
     if args.iter().any(|a| a == "--landscape") {
         return crate::terraintest::landscape_sums();
     }
+    // (GAME2 wave 2b) the test street's pictures and its measurement
+    if let Some(d) = plat::arg_value("--look-shots") {
+        return crate::lookscene::look_shots(&d);
+    }
+    if args.iter().any(|a| a == "--bench-look") {
+        return crate::lookscene::bench_look();
+    }
     if let Some(d) = plat::arg_value("--toon-sheet") {
         return crate::g7f2test::toon_sheet(&d);
     }
@@ -1422,7 +1445,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 32] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 41] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1431,7 +1454,11 @@ pub fn run() -> i32 {
                                           ("remove", crate::g7ftest::remove), ("ortho", crate::g7f2test::ortho), ("toon", crate::g7f2test::toon),
                                           ("outline", crate::g7f2test::outline), ("fxaa", crate::g7f2test::fxaa), ("viewmodel", crate::g7f2test::viewmodel),
                                           ("particles", crate::g7f2test::particles), ("quality", crate::qualitytest::quality),
-                                          ("landscape", crate::terraintest::landscape), ("terrain", crate::terraintest::terrain)];
+                                          ("landscape", crate::terraintest::landscape), ("terrain", crate::terraintest::terrain),
+                                          // (GAME2 wave 2b) the picture of style 1 (looktest.rs)
+                                          ("ao", crate::looktest::ao), ("soft", crate::looktest::soft), ("cascades", crate::looktest::cascades),
+                                          ("bloom", crate::looktest::bloom), ("grading", crate::looktest::grading), ("exposure", crate::looktest::exposure),
+                                          ("detail", crate::looktest::detail), ("sky", crate::looktest::sky), ("look", crate::looktest::look)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();
