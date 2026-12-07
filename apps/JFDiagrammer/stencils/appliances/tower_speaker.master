@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Standlautsprecher (SH-182, Visio: „Turmlautsprecher“): Sockelplatte mit Loch, darin das Gehäuse und vorn die
+# Bespannung, je eine Fuge.
+master: Tower speaker
+name.de: Standlautsprecher
+name.en: Tower speaker
+name.es: Altavoz de columna
+name.it: Diffusore da pavimento
+name.fr: Enceinte colonne
+prompt.de: Standlautsprecher in Draufsicht, maßstäblich: Sockelplatte, darauf das Gehäuse mit der Bespannung vorn; die Größe steht in den Shape-Daten.
+prompt.en: Floor-standing speaker in top view, to scale: plinth, on it the cabinet with the grille in front; the size is in the shape data.
+prompt.es: Altavoz de columna en planta, a escala: zócalo y encima la caja con la rejilla delante; el tamaño está en los datos de la forma.
+prompt.it: Diffusore da pavimento in pianta, in scala: zoccolo e sopra il cabinet con la griglia davanti; le dimensioni sono nei dati della forma.
+prompt.fr: Enceinte colonne vue de dessus, à l'échelle : socle et dessus le caisson avec la grille devant ; la taille est dans les données de la forme.
+keywords.de: Turmlautsprecher, Standlautsprecher, Lautsprecher, Box, Hi-Fi, Wohnzimmer
+keywords.en: tower speaker, floor-standing speaker, loudspeaker, speaker, hi-fi, living room
+keywords.es: altavoz de columna, altavoz de suelo, altavoz, alta fidelidad, salón
+keywords.it: diffusore da pavimento, cassa a colonna, altoparlante, hi-fi, soggiorno
+keywords.fr: enceinte colonne, enceinte, haut-parleur, hi-fi, salon
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 250 mm
+       Value.us = 9.84252 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 300 mm
+       Value.us = 11.81102 in
+
+# Sockel
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.12; Y = Height*0.1
+LineTo  X = Width*0.88; Y = Height*0.1
+LineTo  X = Width*0.88; Y = Height*0.9
+LineTo  X = Width*0.12; Y = Height*0.9
+LineTo  X = Width*0.12; Y = Height*0.1
+
+# Gehäuse
+[Geometry]
+MoveTo  X = Width*0.12+User.J; Y = Height*0.3+User.J*0.5
+LineTo  X = Width*0.88-User.J; Y = Height*0.3+User.J*0.5
+LineTo  X = Width*0.88-User.J; Y = Height*0.9-User.J
+LineTo  X = Width*0.12+User.J; Y = Height*0.9-User.J
+LineTo  X = Width*0.12+User.J; Y = Height*0.3+User.J*0.5
+
+# Bespannung
+[Geometry]
+MoveTo  X = Width*0.12+User.J; Y = Height*0.1+User.J
+LineTo  X = Width*0.88-User.J; Y = Height*0.1+User.J
+LineTo  X = Width*0.88-User.J; Y = Height*0.3-User.J*0.5
+LineTo  X = Width*0.12+User.J; Y = Height*0.3-User.J*0.5
+LineTo  X = Width*0.12+User.J; Y = Height*0.1+User.J

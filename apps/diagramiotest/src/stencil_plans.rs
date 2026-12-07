@@ -68,7 +68,7 @@ pub fn overview(dir: &str) -> i32 {
 // ---------------------------------------------------------------- the probe sheet
 
 // a page of w x h mm at 1:scale (drawing mm per paper mm), named
-fn add_page(doc: &mut Document, first: bool, name: &str, w: f64, h: f64, scale: f64) -> Option<PageRef> {
+pub(crate) fn add_page(doc: &mut Document, first: bool, name: &str, w: f64, h: f64, scale: f64) -> Option<PageRef> {
     let page = if first {
         doc.pages().next()?
     } else {
@@ -90,7 +90,7 @@ fn add_page(doc: &mut Document, first: bool, name: &str, w: f64, h: f64, scale: 
     Some(page)
 }
 
-fn recalc(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
+pub(crate) fn recalc(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
     let mut sheets = Vec::new();
     let mut stack = alloc::vec![s];
     while let Some(c) = stack.pop() {
@@ -103,26 +103,26 @@ fn recalc(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
 }
 
 // a 1-D instance of master `nu` with its ends at b and e (drawing mm)
-fn line(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, b: (f64, f64), e: (f64, f64)) -> Option<ShapeRef> {
+pub(crate) fn line(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, b: (f64, f64), e: (f64, f64)) -> Option<ShapeRef> {
     let s = crate::stencil_business::put_1d(tx, src, page, nu, b, e)?;
     recalc(tx, eng, s);
     Some(s)
 }
 
 // an instance of `nu` with its pin at (x, y) drawing mm, the size w x h drawing mm (0: the master's)
-fn at(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, p: (f64, f64), size: (f64, f64), text: Option<&str>) -> Option<ShapeRef> {
+pub(crate) fn at(tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, nu: &str, p: (f64, f64), size: (f64, f64), text: Option<&str>) -> Option<ShapeRef> {
     let s = put(tx, src, page, nu, p, size, text, &none)?;
     recalc(tx, eng, s);
     Some(s)
 }
 
-fn turn(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, deg: f64) {
+pub(crate) fn turn(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, deg: f64) {
     set_single(tx, SheetRef::Shape(s), "Angle", deg * core::f64::consts::PI / 180.0, Some(Unit::Degrees));
     recalc(tx, eng, s);
 }
 
 // glue end `end` of `s` to the connection point of `t` nearest to page point p (drawing mm)
-fn glue_near(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, end: End, t: ShapeRef, p: (f64, f64)) -> bool {
+pub(crate) fn glue_near(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, end: End, t: ShapeRef, p: (f64, f64)) -> bool {
     let q = [p.0 * MM, p.1 * MM];
     let best = glue::connection_points(tx.doc(), t).into_iter().min_by(|a, b| {
         let sq = |v: f64| v * v;
@@ -136,7 +136,7 @@ fn glue_near(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, end: End, t: S
     ok
 }
 
-fn label(tx: &mut Transaction, st: &Document, page: PageRef, p: (f64, f64), w: f64, t: &str) {
+pub(crate) fn label(tx: &mut Transaction, st: &Document, page: PageRef, p: (f64, f64), w: f64, t: &str) {
     put(tx, st, page, "Text box", p, (w, 6.0), Some(t), &none);
 }
 
@@ -394,7 +394,7 @@ fn floor_plan(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)],
 }
 
 // the page as PNG at `dpi`
-fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool {
+pub(crate) fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool {
     {
         let mut tx = doc.transaction("recalc");
         let sheets: Vec<SheetRef> = tx.doc().all_shapes(Owner::Page(page)).map(SheetRef::Shape).collect();
@@ -547,7 +547,7 @@ fn num_of(doc: &Document, s: ShapeRef, cell: &str) -> f64 {
     doc.sym(cell).and_then(|c| doc.resolve(SheetRef::Shape(s), &diagram_core::CellAddr::single(c)).num()).unwrap_or(f64::NAN)
 }
 
-fn formula_of(doc: &Document, s: ShapeRef, cell: &str) -> String {
+pub(crate) fn formula_of(doc: &Document, s: ShapeRef, cell: &str) -> String {
     let Some(c) = doc.sym(cell) else { return String::new() };
     match doc.resolve(SheetRef::Shape(s), &diagram_core::CellAddr::single(c)).cell.map(|c| c.formula) {
         Some(diagram_core::Formula::Expr(f)) => String::from(doc.str(f)),
@@ -702,7 +702,7 @@ pub(crate) fn expected(doc: &Document) -> String {
 
 // every master of the eight stencils, a page per stencil at 1:50 (A3 on paper): the shapes in
 // rows by the size each instance really has (paper-size masters keep their size on paper)
-fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)> {
+pub(crate) fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)> {
     let mut ok = true;
     let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
     let mut eng = Engine::new();

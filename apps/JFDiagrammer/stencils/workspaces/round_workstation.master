@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Runder Arbeitsplatz (SH-161, Visio: „Kreisförmiger Arbeitsplatz“; Deutung: Viertelkreis um die Ecke rechts unten,
+# dort sitzt man, wie die runde Eckplatte): außen die gebogene Stellwand (60 mm), innen der gebogene Tisch
+# (Radien 80 bis 154 cm), eine Fuge.
+master: Curved workstation
+name.de: Runder Arbeitsplatz
+name.en: Curved workstation
+name.es: Puesto de trabajo curvo
+name.it: Postazione curva
+name.fr: Poste de travail arrondi
+prompt.de: Arbeitsplatz mit gebogenem Tisch (Viertelkreis) und gebogener Stellwand dahinter in Draufsicht, maßstäblich; man sitzt rechts unten; die Größe steht in den Shape-Daten.
+prompt.en: Workstation with a curved desk (a quarter circle) and a curved panel behind it in top view, to scale; one sits at the bottom right; the size is in the shape data.
+prompt.es: Puesto de trabajo con mesa curva (un cuarto de círculo) y panel curvo detrás en planta, a escala; se sienta abajo a la derecha; el tamaño está en los datos de la forma.
+prompt.it: Postazione con scrivania curva (un quarto di cerchio) e pannello curvo dietro in pianta, in scala; si siede in basso a destra; le dimensioni sono nei dati della forma.
+prompt.fr: Poste de travail avec bureau courbe (un quart de cercle) et cloison courbe derrière vu de dessus, à l'échelle ; on s'assoit en bas à droite ; la taille est dans les données de la forme.
+keywords.de: Kreisförmiger Arbeitsplatz, runder Arbeitsplatz, Bogentisch, gebogene Stellwand, Arbeitsplatz, Büro
+keywords.en: curved workstation, round workstation, circular workstation, curved desk, curved panel, office
+keywords.es: puesto de trabajo curvo, puesto circular, mesa curva, panel curvo, oficina
+keywords.it: postazione curva, postazione circolare, scrivania curva, pannello curvo, ufficio
+keywords.fr: poste de travail arrondi, poste circulaire, bureau courbe, cloison courbe, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1600 mm
+       Value.us = 62.99213 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1600 mm
+       Value.us = 62.99213 in
+
+# Stellwand
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.0375; Y = 0
+EllipticalArcTo  X = Width; Y = Height*0.9625; A = Width*0.31941; B = Height*0.68059; C = 0 deg; D = (Width*0.9625)/(Height*0.9625)
+LineTo  X = Width; Y = Height
+EllipticalArcTo  X = 0; Y = 0; A = Width*0.29289; B = Height*0.70711; C = 0 deg; D = (Width*1)/(Height*1)
+
+# Tisch
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.0375+User.J; Y = 0
+EllipticalArcTo  X = Width; Y = Height*0.9625-User.J; A = Width*0.31941+User.J*0.70711; B = Height*0.68059-User.J*0.70711; C = 0 deg; D = (Width*0.9625-User.J)/(Height*0.9625-User.J)
+LineTo  X = Width; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = 0; A = Width*0.64645; B = Height*0.35355; C = 0 deg; D = (Width*0.5)/(Height*0.5)

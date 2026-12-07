@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Spüle 2 (SH-188): Rahmen mit Löchern für zwei Becken und die Armatur, darin die Becken mit dem Ablauf als Loch
+# (die Armatur bleibt ein Loch: in 5 cm passt keine Fuge).
+master: Kitchen sink 2
+name.de: Spüle 2
+name.en: Sink 2
+name.es: Fregadero 2
+name.it: Lavello 2
+name.fr: Évier 2
+prompt.de: Einbauspüle mit zwei Becken in Draufsicht, maßstäblich; auf den Unterschrank legen.
+prompt.en: Inset kitchen sink with two bowls in top view, to scale; place it on the base cabinet.
+prompt.es: Fregadero encastrado con dos cubetas en planta, a escala; colóquelo sobre el mueble bajo.
+prompt.it: Lavello a incasso con due vasche in pianta, in scala; posizionarlo sulla base.
+prompt.fr: Évier encastré à deux bacs vu de dessus, à l'échelle ; posez-le sur le meuble bas.
+keywords.de: Spüle, Spülbecken, Küche, Becken, Spültisch
+keywords.en: sink, kitchen sink, bowl, kitchen
+keywords.es: fregadero, pila, cocina
+keywords.it: lavello, lavandino, cucina
+keywords.fr: évier, bac, cuisine
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1000 mm
+       Value.us = 39.37008 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 500 mm
+       Value.us = 19.68504 in
+
+# Rahmen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.07; Y = Height*0.12
+LineTo  X = Width*0.48; Y = Height*0.12
+LineTo  X = Width*0.48; Y = Height*0.84
+LineTo  X = Width*0.07; Y = Height*0.84
+LineTo  X = Width*0.07; Y = Height*0.12
+MoveTo  X = Width*0.52; Y = Height*0.12
+LineTo  X = Width*0.93; Y = Height*0.12
+LineTo  X = Width*0.93; Y = Height*0.84
+LineTo  X = Width*0.52; Y = Height*0.84
+LineTo  X = Width*0.52; Y = Height*0.12
+MoveTo  X = Width*0.475; Y = Height*0.88
+LineTo  X = Width*0.525; Y = Height*0.88
+LineTo  X = Width*0.525; Y = Height*0.98
+LineTo  X = Width*0.475; Y = Height*0.98
+LineTo  X = Width*0.475; Y = Height*0.88
+
+# Becken
+[Geometry]
+MoveTo  X = Width*0.07+User.J; Y = Height*0.12+User.J
+LineTo  X = Width*0.48-User.J; Y = Height*0.12+User.J
+LineTo  X = Width*0.48-User.J; Y = Height*0.84-User.J
+LineTo  X = Width*0.07+User.J; Y = Height*0.84-User.J
+LineTo  X = Width*0.07+User.J; Y = Height*0.12+User.J
+Ellipse  X = Width*0.275; Y = Height*0.48; A = Width*0.275+Width*0.022; B = Height*0.48; C = Width*0.275; D = Height*0.48+Height*0.044
+
+[Geometry]
+MoveTo  X = Width*0.52+User.J; Y = Height*0.12+User.J
+LineTo  X = Width*0.93-User.J; Y = Height*0.12+User.J
+LineTo  X = Width*0.93-User.J; Y = Height*0.84-User.J
+LineTo  X = Width*0.52+User.J; Y = Height*0.84-User.J
+LineTo  X = Width*0.52+User.J; Y = Height*0.12+User.J
+Ellipse  X = Width*0.725; Y = Height*0.48; A = Width*0.725+Width*0.022; B = Height*0.48; C = Width*0.725; D = Height*0.48+Height*0.044

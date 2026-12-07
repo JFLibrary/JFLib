@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Kaffeemaschine (SH-182, SH-173): hinten der Wassertank, das Gehäuse, vorn die Abtropfschale mit rundem Loch und der
+# Kanne darin, je eine Fuge; feste Größe.
+master: Coffee maker
+name.de: Kaffeemaschine
+name.en: Coffee maker
+name.es: Cafetera
+name.it: Macchina da caffè
+name.fr: Cafetière
+prompt.de: Kaffeemaschine in Draufsicht, maßstäblich: hinten der Wassertank, das Gehäuse, vorn die Abtropfschale mit der Kanne.
+prompt.en: Coffee maker in top view, to scale: the water tank at the back, the housing, the drip tray with the jug in front.
+prompt.es: Cafetera en planta, a escala: detrás el depósito de agua, la carcasa, delante la bandeja con la jarra.
+prompt.it: Macchina da caffè in pianta, in scala: dietro il serbatoio dell'acqua, il corpo, davanti la vaschetta con la caraffa.
+prompt.fr: Cafetière vue de dessus, à l'échelle : derrière le réservoir d'eau, le boîtier, devant le bac avec la verseuse.
+keywords.de: Kaffeemaschine, Kaffeeautomat, Kaffee, Teeküche, Büroküche, Küche
+keywords.en: coffee maker, coffee machine, coffee, kitchenette, break room, kitchen
+keywords.es: cafetera, máquina de café, café, office, cocina
+keywords.it: macchina da caffè, caffettiera, caffè, angolo cottura, cucina
+keywords.fr: cafetière, machine à café, café, coin café, cuisine
+scale: 1:50
+
+[Shape]
+Width = 300 mm
+Width.us = 11.81102 in
+Height = 400 mm
+Height.us = 15.74803 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Abtropfschale
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.425-User.J*0.5
+LineTo  X = 0; Y = Height*0.425-User.J*0.5
+LineTo  X = 0; Y = 0
+Ellipse  X = Width*0.5; Y = Height*0.2125; A = Width*0.5+Width*0.2+User.J; B = Height*0.2125; C = Width*0.5; D = Height*0.2125+Height*0.15+User.J
+
+# Kanne
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.2125; A = Width*0.5+Width*0.2; B = Height*0.2125; C = Width*0.5; D = Height*0.2125+Height*0.15
+
+# Gehäuse
+[Geometry]
+MoveTo  X = 0; Y = Height*0.425+User.J*0.5
+LineTo  X = Width; Y = Height*0.425+User.J*0.5
+LineTo  X = Width; Y = Height*0.75-User.J*0.5
+LineTo  X = 0; Y = Height*0.75-User.J*0.5
+LineTo  X = 0; Y = Height*0.425+User.J*0.5
+
+# Wassertank
+[Geometry]
+MoveTo  X = 0; Y = Height*0.75+User.J*0.5
+LineTo  X = Width; Y = Height*0.75+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.75+User.J*0.5

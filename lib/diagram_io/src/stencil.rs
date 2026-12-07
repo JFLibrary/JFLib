@@ -176,8 +176,11 @@ impl fmt::Display for SourceError {
 /// terminals, HVAC equipment and controls, pipes and valves, sanitary objects), the submenu Pläne
 /// und Grundrisse › Haustechnik; (JD45) `building`: the building, security and factory stencils
 /// (building core, structure, access control, fire detection, video, evidence, warehouse and plant,
-/// resources, points of interest), the submenu Pläne und Grundrisse › Gebäude und Sicherheit
-pub const CATEGORIES: [&str; 18] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw", "services", "building"];
+/// resources, points of interest), the submenu Pläne und Grundrisse › Gebäude und Sicherheit;
+/// (JD46) `furnishing`: the furnishing stencils of the building plan (interior, office equipment
+/// and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und
+/// Grundrisse › Einrichtung
+pub const CATEGORIES: [&str; 19] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw", "services", "building", "furnishing"];
 
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one

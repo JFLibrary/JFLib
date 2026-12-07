@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Stehender Mann (SH-173): Schultern, Kopf, die Arme an den Seiten.
+master: Standing man
+name.de: Stehender Mann
+name.en: Standing man
+name.es: Hombre de pie
+name.it: Uomo in piedi
+name.fr: Homme debout
+prompt.de: Mann von oben im Stehen, die Arme an den Seiten; maßstäblich.
+prompt.en: Man from above, standing, his arms at his sides; to scale.
+prompt.es: Hombre visto desde arriba, de pie, con los brazos a los lados; a escala.
+prompt.it: Uomo visto dall'alto, in piedi, con le braccia lungo i fianchi; in scala.
+prompt.fr: Homme vu de dessus, debout, les bras le long du corps ; à l'échelle.
+keywords.de: Stehender Mann, Mann, Person, Mensch, stehen, Büro
+keywords.en: standing man, man, person, people, standing, office
+keywords.es: hombre de pie, hombre, persona, gente, oficina
+keywords.it: uomo in piedi, uomo, persona, gente, ufficio
+keywords.fr: homme debout, homme, personne, gens, bureau
+scale: 1:50
+
+[Shape]
+Width = 600 mm
+Width.us = 23.62205 in
+Height = 600 mm
+Height.us = 23.62205 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Schultern mit Loch für den Kopf
+[Geometry]
+MoveTo  X = Width*0.13333; Y = Height*0.38333
+LineTo  X = Width*0.26667; Y = Height*0.26667
+LineTo  X = Width*0.73333; Y = Height*0.26667
+LineTo  X = Width*0.86667; Y = Height*0.38333
+LineTo  X = Width*0.86667; Y = Height*0.61667
+LineTo  X = Width*0.73333; Y = Height*0.73333
+LineTo  X = Width*0.26667; Y = Height*0.73333
+LineTo  X = Width*0.13333; Y = Height*0.61667
+LineTo  X = Width*0.13333; Y = Height*0.38333
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.15+User.J; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.15+User.J
+
+# Kopf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.15; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.15
+
+# Arme
+[Geometry]
+MoveTo  X = Width*0.025; Y = Height*0.40833
+LineTo  X = Width*0.13333-User.J; Y = Height*0.40833
+LineTo  X = Width*0.13333-User.J; Y = Height*0.59167
+LineTo  X = Width*0.025; Y = Height*0.59167
+LineTo  X = Width*0.025; Y = Height*0.40833
+
+[Geometry]
+MoveTo  X = Width*0.86667+User.J; Y = Height*0.40833
+LineTo  X = Width*0.975; Y = Height*0.40833
+LineTo  X = Width*0.975; Y = Height*0.59167
+LineTo  X = Width*0.86667+User.J; Y = Height*0.59167
+LineTo  X = Width*0.86667+User.J; Y = Height*0.40833

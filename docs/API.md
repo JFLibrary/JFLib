@@ -72852,8 +72852,11 @@ FILE_PREFIX: &str = "jfd_"
 /// terminals, HVAC equipment and controls, pipes and valves, sanitary objects), the submenu Pläne
 /// und Grundrisse › Haustechnik; (JD45) `building`: the building, security and factory stencils
 /// (building core, structure, access control, fire detection, video, evidence, warehouse and plant,
-/// resources, points of interest), the submenu Pläne und Grundrisse › Gebäude und Sicherheit
-CATEGORIES: [&str; 18] = ["general", "flowchart", "business", "engineering", "netw ...
+/// resources, points of interest), the submenu Pläne und Grundrisse › Gebäude und Sicherheit;
+/// (JD46) `furnishing`: the furnishing stencils of the building plan (interior, office equipment
+/// and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und
+/// Grundrisse › Einrichtung
+CATEGORIES: [&str; 19] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)

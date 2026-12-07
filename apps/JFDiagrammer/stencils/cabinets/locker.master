@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Schließfach (SH-207, Spind): Deckel mit drei Lüftungsschlitzen (Löcher), vorn die Tür, eine Fuge.
+master: Locker
+name.de: Schließfach
+name.en: Locker
+name.es: Taquilla
+name.it: Armadietto
+name.fr: Casier
+prompt.de: Spind mit einer Tür in Draufsicht, maßstäblich: Deckel mit Lüftungsschlitzen, vorn die Tür.
+prompt.en: Locker with one door in top view, to scale: top with vents, the door in front.
+prompt.es: Taquilla de una puerta en planta, a escala: tapa con ranuras, delante la puerta.
+prompt.it: Armadietto a un'anta in pianta, in scala: coperchio con feritoie, davanti l'anta.
+prompt.fr: Casier à une porte vu de dessus, à l'échelle : dessus avec aérations, devant la porte.
+keywords.de: Schließfach, Spind, Garderobenschrank, Umkleide, Schrank
+keywords.en: locker, cabinet, changing room, storage
+keywords.es: taquilla, vestuario, armario
+keywords.it: armadietto, spogliatoio, armadio
+keywords.fr: casier, vestiaire, armoire
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 300 mm
+       Value.us = 11.81102 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 500 mm
+       Value.us = 19.68504 in
+
+# Deckel mit Lüftungsschlitzen
+[Geometry]
+MoveTo  X = 0; Y = Height*0.12+User.J*0.5
+LineTo  X = Width; Y = Height*0.12+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.12+User.J*0.5
+MoveTo  X = Width*0.3; Y = Height*0.4
+LineTo  X = Width*0.7; Y = Height*0.4
+LineTo  X = Width*0.7; Y = Height*0.46
+LineTo  X = Width*0.3; Y = Height*0.46
+LineTo  X = Width*0.3; Y = Height*0.4
+MoveTo  X = Width*0.3; Y = Height*0.56
+LineTo  X = Width*0.7; Y = Height*0.56
+LineTo  X = Width*0.7; Y = Height*0.62
+LineTo  X = Width*0.3; Y = Height*0.62
+LineTo  X = Width*0.3; Y = Height*0.56
+MoveTo  X = Width*0.3; Y = Height*0.72
+LineTo  X = Width*0.7; Y = Height*0.72
+LineTo  X = Width*0.7; Y = Height*0.78
+LineTo  X = Width*0.3; Y = Height*0.78
+LineTo  X = Width*0.3; Y = Height*0.72
+
+# Tür
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.12-User.J*0.5
+LineTo  X = 0; Y = Height*0.12-User.J*0.5
+LineTo  X = 0; Y = 0
