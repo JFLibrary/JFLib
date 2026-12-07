@@ -23,11 +23,13 @@ use alloc::vec::Vec;
 
 use formats::json::{self, Limits, Value};
 
-use crate::seal::{Keys, Unseal, SNAP_SEALED};
+use crate::seal::{Keys, Unseal, SNAP_MIN, SNAP_SEALED};
 use crate::wal::{self, Scan, MAX_FRAME};
 use crate::{record_limits, Options, Recovery, StoreError, StoreResult, ENCRYPTED, NOT_ENCRYPTED, OTHER_KEY};
 
 const SNAP_MAGIC: &[u8; 4] = b"BCS1";
+/// what a snapshot in the clear has at least: magic, seq, the number of collections, the digest
+const PLAIN_MIN: usize = 4 + 8 + 4 + 32;
 
 /// the records of every collection: collection -> id -> value
 pub(crate) type Data = BTreeMap<String, BTreeMap<String, Value>>;
@@ -97,9 +99,11 @@ impl<'a> Reader<'a> {
 /// a snapshot file -> its data, None when it is damaged; Err(Key) for one of the other kind
 /// (sealed without a key, plain with one) or sealed with another key.  The first bytes that say
 /// so may be what is damaged: one whose rest is of the right kind is a damaged one, which a
-/// repair passes over for the one before
+/// repair passes over for the one before -- as is one too short to be whole as what they say
 fn load_snapshot(b: &[u8], keys: Option<&Keys>) -> StoreResult<Option<(u64, Data)>> {
     match (b.get(..4), keys) {
+        (Some(m), None) if m == SNAP_SEALED && b.len() < SNAP_MIN => Ok(None),
+        (Some(m), Some(_)) if m == SNAP_MAGIC && b.len() < PLAIN_MIN => Ok(None),
         (Some(m), None) if m == SNAP_SEALED => if digest_holds(b) { Ok(None) } else { Err(StoreError::Key(String::from(ENCRYPTED))) },
         (Some(m), Some(k)) if m == SNAP_MAGIC => if k.sealed_snapshot(b) { Ok(None) } else { Err(StoreError::Key(String::from(NOT_ENCRYPTED))) },
         (_, None) => Ok(decode_snapshot(b)),
@@ -115,7 +119,7 @@ fn load_snapshot(b: &[u8], keys: Option<&Keys>) -> StoreResult<Option<(u64, Data
 
 /// whether a snapshot in the clear is whole but for its magic
 fn digest_holds(b: &[u8]) -> bool {
-    if b.len() < 4 + 8 + 4 + 32 {
+    if b.len() < PLAIN_MIN {
         return false;
     }
     let (body, sum) = b.split_at(b.len() - 32);

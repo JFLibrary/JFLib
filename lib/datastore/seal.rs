@@ -31,6 +31,8 @@ const NONCE: usize = 24;
 /// what sealing adds to a payload (nonce and tag)
 pub(crate) const OVERHEAD: usize = NONCE + 16;
 const SNAP_HEAD: usize = 4 + 16 + 8;
+/// what a sealed snapshot has at least
+pub(crate) const SNAP_MIN: usize = SNAP_HEAD + OVERHEAD;
 
 /// the keys of a store or journal
 #[derive(Clone)]
@@ -124,7 +126,7 @@ impl Keys {
 
     /// a sealed snapshot -> (the seq of its header, the plain "BCS1" bytes)
     pub fn open_snapshot(&self, b: &[u8]) -> Result<(u64, Vec<u8>), Unseal> {
-        if b.len() < SNAP_HEAD + OVERHEAD || &b[..4] != SNAP_SEALED {
+        if b.len() < SNAP_MIN || &b[..4] != SNAP_SEALED {
             return Err(Unseal::Damaged);
         }
         if !crypto::ct_eq(&b[4..20], &self.id) {
@@ -140,7 +142,7 @@ impl Keys {
     /// whether a snapshot whose magic or key id says otherwise was sealed with this key: the id
     /// is this key's, or the rest authenticates under the header with the right magic and id
     pub fn sealed_snapshot(&self, b: &[u8]) -> bool {
-        if b.len() < SNAP_HEAD + OVERHEAD {
+        if b.len() < SNAP_MIN {
             return false;
         }
         let mut head = [0u8; SNAP_HEAD];

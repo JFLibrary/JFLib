@@ -47276,7 +47276,8 @@ back).
     is asked after a transaction, so it is no hard bound: one transaction may pass it, and a
     checkpoint that fails leaves the changes in memory for the next try
   - `repair: bool` -- cut a damaged log at the damage instead of refusing to open, and save what can be read of
-    a damaged page file (damaged pages and the records on them are lost).  A page file with
+    a damaged page file (damaged pages and the records on them are lost, a record that is no
+    JSON too).  A page file with
     no valid meta page at all is kept as data.bad (data.bad.2, .3, ... when the name is
     taken: nothing is overwritten; two empty slots with nothing behind them hold nothing to
     keep) and the store
@@ -47286,9 +47287,11 @@ back).
     the folder (a new store cut off while its first meta page was written: wal.log comes
     after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
     hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON, over
-    1 000 000 JSON values or with over 200 000 in one array or object), named in
+    1 000 000 JSON values or with over 200 000 in one array or object: only its logs can hold
+    such a record, 0.2 wrote no snapshot with one), named in
     Recovery::repaired; the files of 0.2 it could not use whole (a damaged snapshot, a log cut
-    and the logs after it; all of them when it left records out) are kept as &lt;name>.bad.
+    and the logs after it; all of them when it left records out, and when a converted store
+    starts again from the log while they are still there) are kept as &lt;name>.bad.
     A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
     changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
     no checkpoint may go into a damaged file (the open reads the log whole anyway).
@@ -47400,12 +47403,12 @@ back).
 - **`fn check(&self) -> StoreResult<()>`**
   read the pages of the current trees from the disk (not from the cache) and check them,
   both meta slots (the active one holds the meta page the store runs on, the other no newer
-  one), the stored free list, the order of every tree, the counts and every index entry
+  one), the stored free list, the order of every tree, the counts, that every record is JSON, and every index entry
   against the records (each names a record whose keys hold it; the keys an Index::field holds
   are computed again from the records, what an Index::by should hold only its function knows),
   and that no page is used twice or free and in use -> Corrupt
   with what is wrong (then also damage()); Io when a read failed and nothing was found
-  damaged.  Every record of a collection with an Index::field is parsed for it.  Pages only the
+  damaged.  Pages only the
   checkpoint before still holds (for a repair) are not read
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**
   encrypt the store with `key`, change its key, or (None) keep it in the clear again: the
@@ -47413,9 +47416,11 @@ back).
   emptied.  A crash before the rename leaves the store under the old key, one after it under
   the new key; where a rename deletes the target first (Android's documents), a crash
   between the two leaves data.new, which the next open takes: under the new key.  Keep both
-  keys until an open with the new one succeeded -- with Options::durable off longer: nothing
-  syncs the rename then, not the open after it either, and a power cut can bring the old file
-  back, under the old key, until the system wrote the folder.  The old file is replaced, not
+  keys until the rename is durable: rekey returned Ok with Options::durable on, or, after a
+  crash or an error, an open with the new key and durable on gave a Store whose writable() is
+  Ok (the open syncs the folder; where it cannot it still opens, but takes no writes).  Until
+  then a power cut can bring the old file back, under the old key; with durable off nothing
+  syncs the rename, and only the system writing the folder ends that.  The old file is replaced, not
   wiped: on an SSD nothing promises its blocks are gone
 - **`fn add_index(&self, coll: &str, name: &str, def: Index) -> StoreResult<()>`**
   index the records of a collection.  The index is stored and every commit keeps it up to

@@ -27,8 +27,9 @@
 // repair's replay over a damaged overflow chain; check() of index entries against the records;
 // files whose checks hold and whose content does not (forge): index entries no record's keys
 // hold, keys that are not their record's, a free list with a page in use; a snapshot of 0.2 whose
-// magic or key id is damaged; the files of 0.2 kept when a conversion leaves records out or the
-// converted records are damaged
+// magic or key id is damaged, or that is cut to four bytes; the files of 0.2 kept when a conversion
+// leaves records out, the converted records are damaged or the page file is lost; a record that is
+// no JSON or no UTF-8 behind checks that hold
 
 use alloc::format;
 use alloc::string::String;
@@ -106,6 +107,8 @@ pub fn run(t: &mut T) {
     index_entries_checked(t);
     legacy_kept_on_lossy_repair(t);
     legacy_snapshot_head(t);
+    legacy_kept_on_restart(t);
+    forged_record(t);
     forged_index(t);
     forged_free(t);
 }
@@ -1920,14 +1923,19 @@ fn index_entries_checked(t: &mut T) {
 fn legacy_snapshot_head(t: &mut T) {
     let key = [6u8; 32];
     let colls = |n: u64| [("c", (0..n).map(|i| (format!("s{i}"), secret_rec(i))).collect::<Vec<_>>())];
-    // (what, sealed, the byte damaged and how: BCE1 to BCS1, the key id, BCS1 to BCE1)
-    for (what, sealed, at, x) in [("sealed, its magic", true, 2usize, b'E' ^ b'S'), ("sealed, its key id", true, 9, 0x10), ("in the clear, its magic", false, 2, b'E' ^ b'S')] {
+    // (what, sealed, the byte damaged and how: BCE1 to BCS1, the key id, BCS1 to BCE1; or all but
+    // the damaged magic cut off)
+    let magic = b'E' ^ b'S';
+    for (what, sealed, at, x, cut) in [("sealed, its magic", true, 2usize, magic, false), ("sealed, its key id", true, 9, 0x10, false), ("in the clear, its magic", false, 2, magic, false), ("sealed, cut to another magic", true, 2, magic, true), ("in the clear, cut to another magic", false, 2, magic, true)] {
         let dir = tmp("store3-legacy-head");
         let snap = |seq: u64, n: u64| if sealed { old_sealed(&key, seq, &colls(n)) } else { old_snapshot(seq, &colls(n)) };
         let (old, new) = ("snap-0000000000000002.bcs", "snap-0000000000000003.bcs");
         let path = |n: &str| plat::fs::join(&dir, n);
         let mut newest = snap(3, 3);
         newest[at] ^= x;
+        if cut {
+            newest.truncate(4);
+        }
         let ok = plat::fs::mkdir_private(&dir) && plat::write_file(&path(old), &snap(2, 2)) && plat::write_file(&path(new), &newest);
         let open = |repair: bool, k: Option<&[u8; 32]>| match k {
             Some(k) => Store::open_encrypted(&dir, Options { repair, ..opts() }, k),
@@ -2062,6 +2070,83 @@ fn forged_index(t: &mut T) {
         let cc: &[&str] = if what.contains("missing") { &["r2"] } else { &[] };
         t.check(&format!("forged index, {what}: repair builds it anew"), s.as_ref().is_ok_and(|s| s.check().is_ok() && hits(s, "aa") == ["r1"] && hits(s, "bb") == ["r1"] && hits(s, "bc").is_empty() && hits(s, "cc") == cc));
         drop(s);
+        rm(&dir);
+    }
+}
+
+/// a record that is no JSON, or no UTF-8, on a page whose checks hold: check() finds it, also in a
+/// collection without an index, and a repair leaves out and names that record alone -- copied as it
+/// is, it would stay unreadable, and its collection's indexes could not be built
+fn forged_record(t: &mut T) {
+    let tag = |x: &str| Value::object([("tags", Value::Array(alloc::vec![Value::string(x)]))]);
+    for (what, coll, other, byte) in [("no JSON, indexed", "c", "d", b'['), ("no JSON, no index", "d", "c", b'['), ("no UTF-8, indexed", "c", "d", 0xFF), ("no UTF-8, no index", "d", "c", 0xFF)] {
+        let dir = tmp("store3-forged-record");
+        {
+            let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+            let mut ok = s.add_index("c", "tags", Index::field("tags")).is_ok();
+            for c in ["c", "d"] {
+                for id in ["r1", "r2", "r3"] {
+                    ok &= s.put(c, id, tag(&format!("{c}-{id}"))).is_ok();
+                }
+            }
+            t.check(&format!("forged record, {what}: (two collections, intact)"), ok && s.compact().is_ok() && s.check().is_ok());
+        }
+        let path = data_of(&dir);
+        let mut b = plat::read_file(&path).unwrap_or_default();
+        let needle = format!("{{\"tags\":[\"{coll}-r2\"]}}");
+        // (its first byte, the brace)
+        let forged = b.windows(needle.len()).position(|w| w == needle.as_bytes()).is_some_and(|at| {
+            let old = page_check(at / 4096, &b);
+            b[at] = byte;
+            forge(&mut b, at / 4096, old);
+            plat::write_file(&path, &b)
+        });
+        let s = Store::open_with(&dir, opts());
+        t.check(&format!("forged record, {what}: check() finds it"), forged && s.as_ref().is_ok_and(|s| matches!(s.check(), Err(StoreError::Corrupt(_)))));
+        drop(s);
+        let want = |c: &str, ids: &[&str]| ids.iter().map(|id| (String::from(*id), tag(&format!("{c}-{id}")))).collect::<Vec<_>>();
+        let found = |s: &Store, id: &str| s.find("c", "tags", &Key::from(format!("c-{id}"))).is_ok_and(|r| r.len() == 1);
+        let good = |s: &Store| s.list(coll) == want(coll, &["r1", "r3"]) && s.count(coll) == 2 && s.list(other) == want(other, &["r1", "r2", "r3"]) && found(s, "r1") && found(s, "r3") && found(s, "r2") == (coll == "d") && s.check().is_ok();
+        let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+        t.check(&format!("forged record, {what}: repair leaves it alone out"), s.as_ref().is_ok_and(&good));
+        t.check(&format!("forged record, {what}: ... and names it once"), s.as_ref().is_ok_and(|s| s.recovery().repaired.as_ref().is_some_and(|r| r.split("left out: ").nth(1).is_some_and(|l| l.matches("r2").count() == 1))));
+        drop(s);
+        t.check(&format!("forged record, {what}: ... and opens so"), Store::open_with(&dir, opts()).is_ok_and(|s| good(&s)));
+        rm(&dir);
+    }
+}
+
+/// a converted store whose page file is lost while files of 0.2 an earlier open could not remove are
+/// still there: the repair starts again from wal.log, which does not hold what was converted, and
+/// keeps them all -- also those legacy.keep did not name -- through the opens after it
+fn legacy_kept_on_restart(t: &mut T) {
+    for (what, emptied, listed) in [("both meta slots damaged", false, false), ("both meta slots damaged, another file listed", false, true), ("data.jfs empty", true, false), ("data.jfs empty, another file listed", true, true)] {
+        let dir = tmp("store3-legacy-restart");
+        let path = |n: &str| plat::fs::join(&dir, n);
+        let mut log = Vec::new();
+        for i in 0..3u64 {
+            log.extend(raw_frame(b"BCW1", i + 6, format!("[[\"put\",\"c\",\"r{i}\",{{\"n\":{i}}}]]").as_bytes()));
+        }
+        // (a log after a snapshot that is damaged: the repair of the conversion names it)
+        let (old, snap) = ("wal-0000000000000006.log", "snap-0000000000000005.bcs");
+        let torn = b"BCS1 no snapshot";
+        let made = plat::fs::mkdir_private(&dir) && plat::write_file(&path(old), &log) && plat::write_file(&path(snap), torn);
+        let converted = made && Store::open_with(&dir, Options { repair: true, ..opts() }).is_ok_and(|s| s.recovery().migrated && s.count("c") == 3);
+        // the files are back, as if the open had stopped before it settled them
+        let mut back = plat::write_file(&path(old), &log);
+        if listed {
+            back &= plat::rename(&path(&format!("{snap}.bad")), &path(snap)) && plat::write_file(&path("legacy.keep"), snap.as_bytes());
+        }
+        let data = data_of(&dir);
+        let lost = if emptied { plat::write_file(&data, &[]) } else { flip(&data, 100) && flip(&data, 4096 + 100) };
+        t.check(&format!("legacy, {what}: (converted, the old files back)"), converted && back && lost);
+        t.check(&format!("legacy, {what}: refused without repair"), matches!(Store::open_with(&dir, opts()), Err(StoreError::Corrupt(_))) && plat::read_file(&path(old)).is_some_and(|b| b == log));
+        let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+        t.check(&format!("legacy, {what}: repair starts from the empty log"), s.as_ref().is_ok_and(|s| s.count("c") == 0 && s.recovery().repaired.as_ref().is_some_and(|r| r.contains(&format!("{old}.bad")))));
+        drop(s);
+        let kept = || plat::read_file(&path(&format!("{old}.bad"))).is_some_and(|b| b == log) && plat::read_file(&path(&format!("{snap}.bad"))).is_some_and(|b| b == torn) && !files_of(&dir).iter().any(|f| datastore_legacy(f));
+        t.check(&format!("legacy, {what}: ... and keeps the old files"), kept());
+        t.check(&format!("legacy, {what}: ... also at the next open"), Store::open_with(&dir, opts()).is_ok() && kept());
         rm(&dir);
     }
 }

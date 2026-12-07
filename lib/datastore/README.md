@@ -120,10 +120,12 @@ pages and frames, anchored outside the folder).
 onto `data.jfs`; its meta page goes into both slots) and empties the log. A crash before the rename leaves the store under the old key,
 one after it under the new key. Where a rename deletes the target first (Android's documents,
 `content://`), a crash between the two leaves only `data.new`, which is whole by then: the next
-open renames it, and the store is under the new key. Keep both keys until an open with the new
-one succeeded -- with `Options::durable` off longer: nothing syncs the rename then, not the open after
-it either, and a power cut can bring back the old file, under the old key, until the system has
-written the folder. The old file is replaced, not wiped: on an SSD nothing promises that its blocks
+open renames it, and the store is under the new key. Keep both keys until the rename is
+durable: until `rekey` returned `Ok` with `Options::durable` on, or, after a crash or an error, until an
+open with the new key and `durable` on gave a store whose `writable()` is `Ok` (the open syncs the
+folder; where it cannot, the store still opens but takes no writes). Until then a power cut can bring
+back the old file, under the old key. With `durable` off nothing syncs the rename, not the open after
+it either: only the system writing the folder ends that. The old file is replaced, not wiped: on an SSD nothing promises that its blocks
 are gone. `Journal::rekey(dir, from, to)` rewrites the journals file by file and is run again with
 the same keys after an interruption.
 
@@ -191,7 +193,7 @@ transaction that failed may be there after the next open). An open that finds fr
 page covers already (a crash cut off the emptying of the log) empties the log before anything
 is written behind them. `writable()` says whether the store still takes commits. `check()` reads the pages of
 the current trees, both meta slots (the active one must hold the meta page the store runs on, the other no newer one and no other page of the same generation) and the stored free list from the disk (not the pages only
-the checkpoint before still holds for a repair); every index entry must name a record whose keys
+the checkpoint before still holds for a repair); every record must be JSON, every index entry must name a record whose keys
 hold it, the keys of an `Index::field` must be those its records give (what an `Index::by` should
 hold only its function knows), and no page may be used twice, or free and in use. `vacuum()`
 writes the page file anew without its free pages, and `recovery()` reports what was found and
@@ -224,13 +226,15 @@ converted ones -- convert with `durable` on. Either way, make a copy of the fold
 first open with 0.3: the conversion replaces the store of 0.2, which 0.2 can read again only from
 that copy. Ids over 1000 bytes, collection names over 255 and records over
 16 MiB of JSON, over 1 000 000 JSON values or with over 200 000 in one array or object, which 0.2
-allowed, stop the conversion with `StoreError::TooLarge`; an open with
+allowed (such a record only in its logs: it wrote no snapshot with one), stop the conversion with
+`StoreError::TooLarge`; an open with
 `Options::repair` converts without them, names them in `recovery()` and keeps the files of 0.2 as
 `<name>.bad`. A repair also converts
 what it can read past a damaged snapshot or log and keeps the files it could not use as
 `<name>.bad` (`snap-….bcs.bad`, `wal-….log.bad`), which no later open removes: `legacy.keep`
 names them before the converted meta page is written, so an open after a crash keeps them too.
-When nothing checks the key, every log with bytes in it is kept that way too. Without a snapshot
+When nothing checks the key, every log with bytes in it is kept that way too, and so is every file of
+0.2 still there when a repair has to start a converted store again from `wal.log`. Without a snapshot
 that checks the key, the logs' frames check it before a repair cuts anything: another key is
 `StoreError::Key`, never an empty store. Version 0.2 does not read `data.jfs`: it would open the
 converted folder as an empty store and write a log of its own there, which the next open of 0.3

@@ -172,7 +172,8 @@ pub struct Options {
     /// checkpoint that fails leaves the changes in memory for the next try
     pub snapshot_bytes: u64,
     /// cut a damaged log at the damage instead of refusing to open, and save what can be read of
-    /// a damaged page file (damaged pages and the records on them are lost).  A page file with
+    /// a damaged page file (damaged pages and the records on them are lost, a record that is no
+    /// JSON too).  A page file with
     /// no valid meta page at all is kept as data.bad (data.bad.2, .3, ... when the name is
     /// taken: nothing is overwritten; two empty slots with nothing behind them hold nothing to
     /// keep) and the store
@@ -182,9 +183,11 @@ pub struct Options {
     /// the folder (a new store cut off while its first meta page was written: wal.log comes
     /// after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
     /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON, over
-    /// 1 000 000 JSON values or with over 200 000 in one array or object), named in
+    /// 1 000 000 JSON values or with over 200 000 in one array or object: only its logs can hold
+    /// such a record, 0.2 wrote no snapshot with one), named in
     /// Recovery::repaired; the files of 0.2 it could not use whole (a damaged snapshot, a log cut
-    /// and the logs after it; all of them when it left records out) are kept as <name>.bad.
+    /// and the logs after it; all of them when it left records out, and when a converted store
+    /// starts again from the log while they are still there) are kept as <name>.bad.
     /// A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
     /// changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
     /// no checkpoint may go into a damaged file (the open reads the log whole anyway).
@@ -356,11 +359,20 @@ impl Coll {
         // a long value of the tree that the overlay replaces is not read
         let over = &self.over;
         let replaced = |k: &[u8]| core::str::from_utf8(k).is_ok_and(|id| over.contains_key(id));
+        let (tolerant, mut bad) = (w.lost.is_some(), Vec::new());
         let mut inner = Walk { rev: w.rev, values: w.values, lost: w.lost.as_deref_mut(), skip: Some(&replaced) };
-        btree::merged(pg, self.root, lo.map(str::as_bytes), hi.map(str::as_bytes), &mut inner, &mut *it, &mut |k: &[u8], v: &[u8]| match (core::str::from_utf8(k), core::str::from_utf8(v)) {
+        let r = btree::merged(pg, self.root, lo.map(str::as_bytes), hi.map(str::as_bytes), &mut inner, &mut *it, &mut |k: &[u8], v: &[u8]| match (core::str::from_utf8(k), core::str::from_utf8(v)) {
             (Ok(id), Ok(t)) => f(id, t),
+            _ if tolerant => {
+                bad.push(format!("the record {:.40} is no UTF-8", String::from_utf8_lossy(k)));
+                Ok(true)
+            }
             _ => Err(corrupt("a record that is no UTF-8")),
-        })
+        });
+        if let Some(l) = &mut w.lost {
+            l.append(&mut bad);
+        }
+        r
     }
 }
 
@@ -1059,19 +1071,21 @@ impl State {
                     fields.push((def, ix.root, label));
                 }
             }
-            verify_keys(pager, name, c.root, fields, out);
+            if whole {
+                verify_records(pager, name, c.root, fields, out);
+            }
         }
         out.lost.dedup();
     }
 }
 
-/// the keys an Index::field stores against the records of its collection's tree, both of the meta
-/// page in use: each record is read once for all `fields` (its definition, its tree, its name).
+/// the records of a collection's tree: each is JSON, and an Index::field holds the keys it gives,
+/// both of the meta page in use -- read once for all `fields` (the definition, the tree, the name).
 /// What an Index::by should hold only its function knows: its entries are compared with each
 /// other and with the records' ids alone (verify_index)
-fn verify_keys(pg: &mut Pager, coll: &str, records: Option<Ptr>, mut fields: Vec<(&Index, Option<Ptr>, String)>, out: &mut Faults) {
+fn verify_records(pg: &mut Pager, coll: &str, records: Option<Ptr>, mut fields: Vec<(&Index, Option<Ptr>, String)>, out: &mut Faults) {
     let mut after: Option<Vec<u8>> = None;
-    while !fields.is_empty() {
+    loop {
         let part = match chunk(pg, records, after.as_deref()) {
             Ok(p) => p,
             Err(e) => return out.push(e),
@@ -1322,27 +1336,45 @@ fn copy_tree(pg: &mut Pager, root: Option<Ptr>, np: &mut Pager) -> StoreResult<O
 }
 
 /// copy the records of a collection (tree and overlay) into another page file -> its tree and
-/// count (`lost`: skip what cannot be read)
-fn copy_records(pg: &mut Pager, c: &Coll, np: &mut Pager, mut lost: Option<&mut Vec<String>>) -> StoreResult<(Option<Ptr>, u64)> {
+/// count (`lost`: skip and name what cannot be read, a record that is no JSON too -- no reader
+/// could read it there either, and no index be built over it)
+fn copy_records(pg: &mut Pager, name: &str, c: &Coll, np: &mut Pager, mut lost: Option<&mut Vec<String>>) -> StoreResult<(Option<Ptr>, u64)> {
     let mut root = None;
     let mut count = 0u64;
     let mut after: Option<String> = None;
     loop {
         let mut part: Vec<Change> = Vec::new();
-        let mut bytes = 0;
+        // where a part that is full ends (None: the collection does)
+        let (mut seen, mut bytes, mut next) = (0, 0, None);
+        let (tolerant, mut bad) = (lost.is_some(), Vec::new());
         let lo = after.as_deref().map_or(Bound::Unbounded, Bound::Excluded);
         let mut w = Walk { rev: false, values: true, lost: lost.as_deref_mut(), skip: None };
         c.walk(pg, lo, Bound::Unbounded, &mut w, &mut |id, t| {
+            seen += 1;
             bytes += id.len() + t.len();
-            part.push((id.as_bytes().to_vec(), Some(t.as_bytes().to_vec())));
-            Ok(part.len() < CHUNK_RECS && bytes < CHUNK_BYTES)
+            if tolerant && parse(t).is_err() {
+                bad.push(format!("{}: {} is no JSON", name, id));
+            } else {
+                part.push((id.as_bytes().to_vec(), Some(t.as_bytes().to_vec())));
+            }
+            if seen < CHUNK_RECS && bytes < CHUNK_BYTES {
+                return Ok(true);
+            }
+            next = Some(String::from(id));
+            Ok(false)
         })?;
-        let Some(last) = part.last() else { break };
-        after = Some(String::from_utf8_lossy(&last.0).into_owned());
-        count += part.len() as u64;
-        root = btree::apply(np, root, &part)?;
+        if let Some(l) = &mut lost {
+            l.append(&mut bad);
+        }
+        if !part.is_empty() {
+            count += part.len() as u64;
+            root = btree::apply(np, root, &part)?;
+        }
+        if next.is_none() {
+            return Ok((root, count));
+        }
+        after = next;
     }
-    Ok((root, count))
 }
 
 /// copy every tree into a new page file (`tolerant`: what can be read, the indexes built anew)
@@ -1351,7 +1383,7 @@ fn copy_all(st: &mut State, np: &mut Pager, tolerant: bool, lost: &mut Vec<Strin
     let mut cat: Vec<Change> = Vec::new();
     let mut out = Vec::new();
     for (name, c) in colls.iter() {
-        let (root, count) = copy_records(pager, c, np, if tolerant { Some(&mut *lost) } else { None })?;
+        let (root, count) = copy_records(pager, name, c, np, if tolerant { Some(&mut *lost) } else { None })?;
         let (mut idx, mut gone) = (Vec::new(), Vec::new());
         for (iname, ix) in &c.idx {
             let r = match (&ix.def, tolerant) {
@@ -1799,6 +1831,16 @@ impl Store {
         // of 0.2 to remove once the converted store opened
         let mut found_meta: Option<Meta> = None;
         let mut clean_legacy = false;
+        // a store that starts again from the log has lost what it was converted from: files of 0.2
+        // still here hold it, and are named in legacy.keep before anything is published, so that
+        // this open keeps them as .bad and none after it takes them for converted
+        let keep_sources = |clean: &mut bool| -> StoreResult<()> {
+            if legacy {
+                keep_legacy(dir, &opts)?;
+                *clean = true;
+            }
+            Ok(())
+        };
         // the first frame must follow the meta page's seq, unless the store starts again from
         // the log (after a checkpoint that is any seq)
         let mut strict = true;
@@ -1843,6 +1885,7 @@ impl Store {
                 if let Some(why) = wal::key_check(&wal_bytes, pager.keys.as_ref()) {
                     return Err(StoreError::Key(why));
                 }
+                keep_sources(&mut clean_legacy)?;
                 // wal.log first: a repair cut off below leaves a blank page file beside it, which
                 // the next open refuses instead of taking it for a new store
                 if !had_wal {
@@ -1886,6 +1929,7 @@ impl Store {
                 if let Some(why) = wal::key_check(&wal_bytes, pager.keys.as_ref()) {
                     return Err(StoreError::Key(why));
                 }
+                keep_sources(&mut clean_legacy)?;
                 rec.repaired = Some(format!("{} was empty: the store starts again from the log", DATA_FILE));
                 pager.blank()?;
                 if opts.durable {
@@ -2133,7 +2177,7 @@ impl Store {
             // them behind, or the conversion was this open's), those its repair could not use
             // are kept as .bad
             let note = match settle_legacy(dir, &opts) {
-                Ok(kept) if !kept.is_empty() => Some(format!("the files of 0.2 the conversion could not use whole are kept as {}", kept.join(", "))),
+                Ok(kept) if !kept.is_empty() => Some(format!("files of 0.2 whose records the store may not hold whole are kept as {}", kept.join(", "))),
                 Ok(_) => None,
                 Err(why) => rec.migrated.then_some(why),
             };
@@ -2340,12 +2384,12 @@ impl Store {
 
     /// read the pages of the current trees from the disk (not from the cache) and check them,
     /// both meta slots (the active one holds the meta page the store runs on, the other no newer
-    /// one), the stored free list, the order of every tree, the counts and every index entry
+    /// one), the stored free list, the order of every tree, the counts, that every record is JSON, and every index entry
     /// against the records (each names a record whose keys hold it; the keys an Index::field holds
     /// are computed again from the records, what an Index::by should hold only its function knows),
     /// and that no page is used twice or free and in use -> Corrupt
     /// with what is wrong (then also damage()); Io when a read failed and nothing was found
-    /// damaged.  Every record of a collection with an Index::field is parsed for it.  Pages only the
+    /// damaged.  Pages only the
     /// checkpoint before still holds (for a repair) are not read
     pub fn check(&self) -> StoreResult<()> {
         let mut st = self.st.lock();
@@ -2371,9 +2415,11 @@ impl Store {
     /// emptied.  A crash before the rename leaves the store under the old key, one after it under
     /// the new key; where a rename deletes the target first (Android's documents), a crash
     /// between the two leaves data.new, which the next open takes: under the new key.  Keep both
-    /// keys until an open with the new one succeeded -- with Options::durable off longer: nothing
-    /// syncs the rename then, not the open after it either, and a power cut can bring the old file
-    /// back, under the old key, until the system wrote the folder.  The old file is replaced, not
+    /// keys until the rename is durable: rekey returned Ok with Options::durable on, or, after a
+    /// crash or an error, an open with the new key and durable on gave a Store whose writable() is
+    /// Ok (the open syncs the folder; where it cannot it still opens, but takes no writes).  Until
+    /// then a power cut can bring the old file back, under the old key; with durable off nothing
+    /// syncs the rename, and only the system writing the folder ends that.  The old file is replaced, not
     /// wiped: on an SSD nothing promises its blocks are gone
     pub fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()> {
         let mut st = self.st.lock();

@@ -26,15 +26,19 @@ fn say(s: &str) {
     plat::write_stdout(s.as_bytes());
 }
 
-/// whether a folder that cannot be listed is not there yet: made here, which fails for one that
-/// exists (its missing parents are made too)
+/// make a folder that must not be there yet: under a name of its own beside it, then renamed -- a
+/// folder with something in it is never replaced, and the parent need not be readable
 fn make_new(dir: &str) -> bool {
-    let up = plat::fs::parent(dir);
-    let name = dir[up.len()..].trim_matches(|c| c == '/' || (cfg!(windows) && c == '\\'));
-    let up = if up.is_empty() { "." } else { up };
-    // the store takes no folder others may write to: owner-only, or on Windows, where only the store
-    // makes one with an ACL of its own, left to it again
-    !name.is_empty() && plat::mkdir(up) && plat::fs::Dir::open(up).is_some_and(|d| d.mkdir(name) && if cfg!(windows) { d.remove(name) } else { d.set_mode(name, 0o700) })
+    // (there, but not to be listed)
+    if plat::fs::stat(dir).is_some() {
+        return false;
+    }
+    let dir = dir.trim_end_matches(|c| c == '/' || (cfg!(windows) && c == '\\'));
+    let made = format!("{dir}.new-{:016x}", plat::random_u64());
+    plat::fs::mkdir_private(&made) && (plat::rename(&made, dir) || {
+        plat::delete(&made);
+        false
+    })
 }
 
 fn rec(i: u64) -> Value {
