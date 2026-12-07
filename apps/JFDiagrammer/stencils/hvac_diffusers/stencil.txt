@@ -10,5 +10,5 @@ name.es: Difusores y rejillas
 name.it: Diffusori e griglie
 name.fr: Diffuseurs et grilles
 category: services
-masters: supply_diffuser, return_diffuser, grille, linear_diffuser, wall_grille
+masters: supply_diffuser, return_diffuser, grille, linear_diffuser, wall_grille, strip_diffuser
 quick: 4

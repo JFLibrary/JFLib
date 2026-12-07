@@ -1,17 +1,19 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
-# Übergang (SH-185): Trapez von Prop.Width auf Prop.Width2 über Prop.Length, symmetrisch zur Achse.
+# Übergang (SH-185, Visio: Übergang): Trapez von Prop.Width auf Prop.Width2 über Prop.Length; Lage im Kontextmenü:
+# symmetrisch zur Achse, einseitig bündig (untere Kante durchgehend) oder um Prop.Offset versetzt (auch als eigener
+# Master „Versetzter Übergang“).  Die Punkte liegen auf den Achsen von Ein- und Austritt.
 master: Duct transition
 name.de: Übergang
 name.en: Transition
 name.es: Transición
 name.it: Riduzione
 name.fr: Transformation
-prompt.de: Übergangsstück zwischen zwei Kanalbreiten in echter Größe; Breiten und Länge in den Shape-Daten.
-prompt.en: Transition between two duct widths in real size; widths and length in the shape data.
-prompt.es: Transición entre dos anchos de conducto a tamaño real; anchos y longitud en los datos de forma.
-prompt.it: Riduzione tra due larghezze di canale in grandezza reale; larghezze e lunghezza nei dati della forma.
-prompt.fr: Transformation entre deux largeurs de gaine en taille réelle ; largeurs et longueur dans les données de forme.
-keywords.de: Übergang, Reduzierung, Erweiterung, Formstück, Luftkanal, HLK
+prompt.de: Übergangsstück zwischen zwei Kanalbreiten in echter Größe; Breiten, Länge und Versatz in den Shape-Daten, symmetrisch, einseitig bündig oder versetzt im Kontextmenü.
+prompt.en: Transition between two duct widths in real size; widths, length and offset in the shape data, centred, flat on one side or offset in the context menu.
+prompt.es: Transición entre dos anchos de conducto a tamaño real; anchos, longitud y desplazamiento en los datos de forma, simétrica, plana a un lado o desplazada en el menú contextual.
+prompt.it: Riduzione tra due larghezze di canale in grandezza reale; larghezze, lunghezza e disassamento nei dati della forma, simmetrica, piana su un lato o disassata nel menu contestuale.
+prompt.fr: Transformation entre deux largeurs de gaine en taille réelle ; largeurs, longueur et décalage dans les données de forme, symétrique, plate d'un côté ou décalée dans le menu contextuel.
+keywords.de: Übergang, Reduzierung, Erweiterung, Formstück, Übergangsstück, Luftkanal, HLK
 keywords.en: transition, reducer, taper, fitting, duct, HVAC
 keywords.es: transición, reducción, accesorio, conducto
 keywords.it: riduzione, raccordo, canale
@@ -23,7 +25,7 @@ scale: 1:50
 
 [Shape]
 Width = GUARD(Prop.Length)
-Height = GUARD(MAX(Prop.Width,Prop.Width2))
+Height = GUARD(MAX(Prop.Width*0.5,User.O+Prop.Width2*0.5)-User.B)
 LockWidth = 1
 LockHeight = 1
 QuickStyleType = 3
@@ -38,6 +40,10 @@ FillForegnd = THEMEGUARD(IF(User.Air=1,RGB(214,236,206),IF(User.Air=2,RGB(207,22
 FillBkgnd = FillForegnd
 
 [User]
+# Achse des Austritts gegen die des Eintritts; die untere Kante des Kastens
+O: Value = IF(User.Form=0,0 mm,IF(User.Form=1,(Prop.Width2-Prop.Width)*0.5,Prop.Offset))
+B: Value = MIN(-Prop.Width*0.5,User.O-Prop.Width2*0.5)
+Form: Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
 Air: Value = MAX(0,LOOKUP(Prop.Air,Prop.Air.Format))
 
 [Property]
@@ -86,6 +92,38 @@ Length: Type = 2
         Format.us = "0.## u"
         Value = 400 mm
         Value.us = 16 in
+Form: Type = 1
+      Label.de = "Lage"
+      Label.en = "Alignment"
+      Label.es = "Alineación"
+      Label.it = "Allineamento"
+      Label.fr = "Alignement"
+      Prompt.de = "Die Achsen fluchten (symmetrisch), eine Seite ist bündig, oder der Austritt ist um den Versatz verschoben"
+      Prompt.en = "The axes line up (centred), one side is flat, or the outlet is shifted by the offset"
+      Prompt.es = "Los ejes alineados (simétrica), un lado plano, o la salida desplazada según el desplazamiento"
+      Prompt.it = "Gli assi allineati (simmetrica), un lato piano, o l'uscita spostata del disassamento"
+      Prompt.fr = "Les axes alignés (symétrique), un côté plat, ou la sortie décalée de la valeur du décalage"
+      Format.de = "Symmetrisch;Einseitig bündig;Versetzt"
+      Format.en = "Centred;Flat on one side;Offset"
+      Format.es = "Simétrica;Plana a un lado;Desplazada"
+      Format.it = "Simmetrica;Piana su un lato;Disassata"
+      Format.fr = "Symétrique;Plate d'un côté;Décalée"
+      Value = INDEX(0,Prop.Form.Format)
+Offset: Type = 2
+        Label.de = "Versatz"
+        Label.en = "Offset"
+        Label.es = "Desplazamiento"
+        Label.it = "Disassamento"
+        Label.fr = "Décalage"
+        Prompt.de = "Versatz der Achse am Austritt (Lage „Versetzt“; negativ: nach unten)"
+        Prompt.en = "Offset of the axis at the outlet (alignment “Offset”; negative: downwards)"
+        Prompt.es = "Desplazamiento del eje a la salida (alineación «Desplazada»; negativo: hacia abajo)"
+        Prompt.it = "Disassamento dell'asse all'uscita (allineamento «Disassata»; negativo: verso il basso)"
+        Prompt.fr = "Décalage de l'axe à la sortie (alignement « Décalée » ; négatif : vers le bas)"
+        Format = "0 u"
+        Format.us = "0.## u"
+        Value = 200 mm
+        Value.us = 8 in
 Air: Type = 1
      Label.de = "Luftart"
      Label.en = "Kind of air"
@@ -153,14 +191,41 @@ Air5: Action = SETF(GETREF(Prop.Air),"INDEX(5,Prop.Air.Format)")
       Menu.es = "Aire recirculado"
       Menu.it = "Aria di ricircolo"
       Menu.fr = "Air recyclé"
+Form: Action = 0
+      Menu.de = "Lage"
+      Menu.en = "Alignment"
+      Menu.es = "Alineación"
+      Menu.it = "Allineamento"
+      Menu.fr = "Alignement"
+Form0: Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+       Checked = User.Form=0; FlyoutChild = TRUE
+       Menu.de = "Symmetrisch"
+       Menu.en = "Centred"
+       Menu.es = "Simétrica"
+       Menu.it = "Simmetrica"
+       Menu.fr = "Symétrique"
+Form1: Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+       Checked = User.Form=1; FlyoutChild = TRUE
+       Menu.de = "Einseitig bündig"
+       Menu.en = "Flat on one side"
+       Menu.es = "Plana a un lado"
+       Menu.it = "Piana su un lato"
+       Menu.fr = "Plate d'un côté"
+Form2: Action = SETF(GETREF(Prop.Form),"INDEX(2,Prop.Form.Format)")
+       Checked = User.Form=2; FlyoutChild = TRUE
+       Menu.de = "Versetzt"
+       Menu.en = "Offset"
+       Menu.es = "Desplazada"
+       Menu.it = "Disassata"
+       Menu.fr = "Décalée"
 
 [Connection]
-Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
-Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = -User.B; DirX = 1; DirY = 0
+Row  X = Width; Y = User.O-User.B; DirX = -1; DirY = 0
 
 [Geometry]
-MoveTo  X = 0; Y = (Height-Prop.Width)*0.5
-LineTo  X = Width; Y = (Height-Prop.Width2)*0.5
-LineTo  X = Width; Y = (Height+Prop.Width2)*0.5
-LineTo  X = 0; Y = (Height+Prop.Width)*0.5
-LineTo  X = 0; Y = (Height-Prop.Width)*0.5
+MoveTo  X = 0; Y = -Prop.Width*0.5-User.B
+LineTo  X = Width; Y = User.O-Prop.Width2*0.5-User.B
+LineTo  X = Width; Y = User.O+Prop.Width2*0.5-User.B
+LineTo  X = 0; Y = Prop.Width*0.5-User.B
+LineTo  X = 0; Y = -Prop.Width*0.5-User.B

@@ -1,0 +1,123 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Wärmerückgewinnung (SH-187, zu Visio: Wärmetauscher): Kasten; Plattenwärmeübertrager mit beiden Diagonalen
+# (Kreuzstrom), Rotationswärmeübertrager mit dem Rad von der Seite (schmale Ellipse) auf seiner Welle (Deutung nach
+# DIN EN 12792).  Liegt einmal im Zuluft- und einmal im Abluftkanal; der Wärmetauscher der Wasserseite ist ein
+# eigener Master.
+master: AHU heat recovery
+name.de: Wärmerückgewinnung
+name.en: Heat recovery
+name.es: Recuperación de calor
+name.it: Recupero di calore
+name.fr: Récupération de chaleur
+prompt.de: Wärmerückgewinnung nach DIN EN 12792, in Zuluft- und Abluftkanal je einmal: Plattenwärmeübertrager oder Rotationswärmeübertrager im Kontextmenü. Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Heat recovery to EN 12792, once in the supply and once in the extract duct: plate exchanger or rotary wheel in the context menu. Dragged onto a duct it docks into it and takes its width.
+prompt.es: Recuperación de calor según EN 12792, una vez en impulsión y otra en extracción: de placas o rotativa en el menú contextual. Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Recupero di calore secondo EN 12792, una volta in mandata e una in ripresa: a piastre o rotativo nel menu contestuale. Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Récupération de chaleur selon l'EN 12792, une fois dans le soufflage et une fois dans la reprise : à plaques ou roue dans le menu contextuel. Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Wärmerückgewinnung, WRG, Wärmetauscher, Plattenwärmeübertrager, Kreuzstrom, Rotationswärmeübertrager, Wärmerad, Anlagenschema, RLT, HLK
+keywords.en: heat recovery, heat exchanger, plate heat exchanger, cross flow, rotary wheel, thermal wheel, control diagram, AHU, HVAC
+keywords.es: recuperación de calor, recuperador, intercambiador de placas, rueda, esquema, climatización
+keywords.it: recupero di calore, recuperatore, scambiatore a piastre, ruota, schema, HVAC
+keywords.fr: récupération de chaleur, récupérateur, échangeur à plaques, roue, schéma, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Bauart"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Plattenwärmeübertrager (Kreuzstrom) oder Rotationswärmeübertrager"
+      Prompt.en = "Plate heat exchanger (cross flow) or rotary heat exchanger"
+      Prompt.es = "Recuperador de placas (flujo cruzado) o rotativo"
+      Prompt.it = "Recuperatore a piastre (flusso incrociato) o rotativo"
+      Prompt.fr = "Échangeur à plaques (flux croisés) ou roue rotative"
+      Format.de = "Plattenwärmeübertrager;Rotationswärmeübertrager"
+      Format.en = "Plate heat exchanger;Rotary wheel"
+      Format.es = "Recuperador de placas;Rueda rotativa"
+      Format.it = "Recuperatore a piastre;Ruota rotativa"
+      Format.fr = "Échangeur à plaques;Roue rotative"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Bauart"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "Plattenwärmeübertrager"
+       Menu.en = "Plate heat exchanger"
+       Menu.es = "Recuperador de placas"
+       Menu.it = "Recuperatore a piastre"
+       Menu.fr = "Échangeur à plaques"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "Rotationswärmeübertrager"
+       Menu.en = "Rotary wheel"
+       Menu.es = "Rueda rotativa"
+       Menu.it = "Ruota rotativa"
+       Menu.fr = "Roue rotative"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Plattenwärmeübertrager
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = 0
+
+# Rotationswärmeübertrager: Rad auf der Welle
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>1
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+MIN(Width,Height)*0.12; B = Height*0.5; C = Width*0.5; D = Height*0.92
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.3; Y = Height*0.5
+LineTo  X = Width*0.5+MIN(Width,Height)*0.3; Y = Height*0.5

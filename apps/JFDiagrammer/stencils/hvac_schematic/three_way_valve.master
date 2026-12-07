@@ -1,4 +1,5 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Dreiwegearmatur (SH-187, zu Visio: Ventil; das Zweiwegeventil ist ein eigener Master).
 # Dreiwegearmatur (ISO 10628-2): drei Dreiecke, Punkt 3 unten; Bauart allgemein, Hahn (stehendes Küken wie
 # beim Hahn), Ventil (voller Punkt), Kugelhahn (Kreis).  Visio: 3-Wege-Kegelventil (Bauart Hahn),
 # Mischventil (allgemein; Mischen oder Verteilen zeigen die Fließpfeile der Leitungen).

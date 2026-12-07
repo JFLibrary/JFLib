@@ -174,10 +174,15 @@ SIZE_FIELDS = ("[Field]\n"
 
 # ------------------------------------------------------------------------------- straight duct
 
+FLEX_WAVES = 160  # half waves of a flexible duct's sides (at 1.5 mm on paper: 240 mm, 12 m at 1:50)
+
+
 def duct(file, name_u, names, prompts, keywords, comment, plan=True, air=0, width=(400, 16), depth=(200, 8), length=(2000, 80),
-         show_size=True, extra_draw=None, extra_user="", flexible=False):
+         show_size=True, extra_draw=None, extra_user="", flexible=False, section=0, extra_props="", extra_actions=""):
     """a straight duct: a 1-D shape on its axis, its width the shape data (in a plan real sizes on a
-    page of 1:50, in a control diagram paper sizes)"""
+    page of 1:50, in a control diagram paper sizes).  flexible: the sides as a zigzag at a fixed pitch
+    on paper (1.5 mm per half wave, User.S), however long the duct is; section: 1 = round by default;
+    extra_props / extra_actions: rows of a variant of its own (the damper of a duct with damper)"""
     m = Master(file, name_u, names, prompts, keywords, comment=comment, text={l: SIZE_TEXT for l in LANGS},
                line_style="Connector", fill_style="Normal", text_style="Normal", scale="1:50" if plan else None)
     lm, lu = length
@@ -190,33 +195,34 @@ def duct(file, name_u, names, prompts, keywords, comment, plan=True, air=0, widt
             TxtLocPinY="TxtHeight*0.5", TxtAngle="IF(ABS(Angle)>90.5 deg,180 deg,0 deg)", LeftMargin="0 pt", RightMargin="0 pt",
             TopMargin="0 pt", BottomMargin="0 pt", VerticalAlign="1", HideText="User.ShowSize=0")
     au, ap, aa = choice_rows("Air", AIR_LABEL, AIR_PROMPT, AIR_NAMES, air)
-    su, sp, sa = choice_rows("Section", SECTION_L, SECTION_P, SECTION_O, 0)
+    su, sp, sa = choice_rows("Section", SECTION_L, SECTION_P, SECTION_O, section)
     if not plan:
         # a control diagram has no cross-sections: the duct is always drawn the same
         su, sp, sa = "Section: Value = 0\n", "", ""
     tu, tp, ta = toggle_rows("ShowSize", SIZE_L, SIZE_P, show_size)
+    if flexible:
+        # the zigzag of the sides: half a wave 1.5 mm on paper, its depth at most 0.6 mm on paper
+        extra_user += ("# Papiermaß je Zeichnungseinheit der Seite; Welle der Seiten (Papiermaß)\n"
+                       "S: Value = ThePage!DrawingScale/ThePage!PageScale\n"
+                       "P: Value = 1.5 mm*User.S\n   Value.us = 0.06 in*User.S\n"
+                       "A: Value = MIN(Height*0.12,0.6 mm*User.S)\n   Value.us = MIN(Height*0.12,0.024 in*User.S)\n")
     m.raw("[User]\n# die Breite (diagram_core::plan: was andockt, nimmt sie an)\nJFD_WallThickness: Value = Prop.Width\n"
           "# Geometry2 ist die Achse; Art 1 = Luftkanal (Klappen docken hier an, keine Türen)\nJFD_WallAxis: Value = 2\n"
           "JFD_DockKind: Value = 1\n" + au + su + tu + codes_row() + extra_user)
     m.raw("[Property]\n" + length_prop("Width", WIDTH_L, WIDTH_P, f"{width[0]} mm", f"{width[1]} in")
-          + length_prop("Depth", DEPTH_L, DEPTH_P, f"{depth[0]} mm", f"{depth[1]} in") + sp + ap + tp)
-    m.raw("[Actions]\n" + aa + sa + ta)
+          + length_prop("Depth", DEPTH_L, DEPTH_P, f"{depth[0]} mm", f"{depth[1]} in") + sp + ap + tp + extra_props)
+    m.raw("[Actions]\n" + aa + sa + ta + extra_actions)
     m.raw(SIZE_FIELDS)
     m.chars([{"Size": "7 pt"}])
     m.connections([("0", "Height*0.5"), ("Width", "Height*0.5")])
     if flexible:
-        # the sides as waves (a flexible duct): 24 waves over the length
-        k = 24
-        for side in (0, 1):
-            pts = []
-            for i in range(2 * k + 1):
-                x = f"Width*{n(i / (2 * k))}"
-                y = "0" if side == 0 else "Height"
-                d = "Height*0.06" if i % 2 else "0"
-                y = f"{y}+{d}" if side == 0 else f"{y}-{d}"
-                pts.append((x, y))
-            m.geom([moveto(*pts[0])] + [lineto(x, y) for x, y in pts[1:]], nofill=True, comment="Wellen der Seiten" if side == 0 else None)
-        m.geom(rect("0", "0", "Width", "Height"), noline=True, comment="die Fläche")
+        # one area whose long sides are a zigzag at a fixed pitch: the points past the end fall onto
+        # the end line (MIN), so the duct may be as long as it likes
+        k = FLEX_WAVES
+        low = [(f"MIN(Width,User.P*{i})" if i else "0", "User.A" if i % 2 else "0") for i in range(k + 1)]
+        high = [(f"MIN(Width,User.P*{i})" if i else "0", "Height-User.A" if i % 2 else "Height") for i in range(k, -1, -1)]
+        pts = low + [("Width", "0"), ("Width", "Height")] + high
+        m.geom([moveto(*pts[0])] + [lineto(x, y) for x, y in pts[1:]] + [lineto(*pts[0])], comment="der Schlauch: Seiten als Zickzack")
     else:
         m.geom(rect("0", "0", "Width", "Height"), comment="der Kanal")
     m.geom([moveto("0", "Height*0.5"), lineto("Width", "Height*0.5")], nofill=True, noshow=True, comment="die Achse")
@@ -229,10 +235,11 @@ def duct(file, name_u, names, prompts, keywords, comment, plan=True, air=0, widt
 # ------------------------------------------------------------------------------- in a duct
 
 def in_duct(file, name_u, names, prompts, keywords, comment, plan=True, length=(300, 12), width=(400, 16), draw=(), user="", props="",
-            actions=""):
+            actions="", points=()):
     """a part that docks into a duct (User.JFD_Opening 3, User.JFD_DockKind 1): a 1-D shape along the
     duct, its length its own, its Height the duct's width once docked (diagram_core::plan::dock).
-    draw: (rows, geom keywords) in the box x 0..Width along, y 0..Height across"""
+    draw: (rows, geom keywords) in the box x 0..Width along, y 0..Height across; points: connection
+    points after the three of every part (inlet, outlet, top)"""
     m = Master(file, name_u, names, prompts, keywords, comment=comment, line_style="Connector", fill_style="Normal",
                text_style="Normal", scale="1:50" if plan else None)
     lm, lu = length
@@ -247,10 +254,30 @@ def in_duct(file, name_u, names, prompts, keywords, comment, plan=True, length=(
         m.raw("[Property]\n" + props)
     if actions:
         m.raw("[Actions]\n" + actions)
-    m.connections([("0", "Height*0.5"), ("Width", "Height*0.5"), ("Width*0.5", "Height", "0", "-1")])
+    m.connections([("0", "Height*0.5"), ("Width", "Height*0.5"), ("Width*0.5", "Height", "0", "-1")] + list(points))
     for rows, kw in draw:
         m.geom(rows, **kw)
     return m
+
+
+def head(tx, ty, dx, dy, h, w=0.4):
+    """a closed arrowhead at (tx, ty) pointing along (dx, dy) (formulas, any length), `h` long and
+    2*w*h wide: the rows of one polygon, written with the direction normalised in the formulas so the
+    head keeps its shape in a stretched box"""
+    ln = f"SQRT(({dx})^2+({dy})^2)"
+    ux, uy = f"({dx})/{ln}", f"({dy})/{ln}"
+    bx, by = f"{tx}-{ux}*{h}", f"{ty}-{uy}*{h}"
+    return poly([(tx, ty), (f"{bx}-{uy}*{h}*{w}", f"{by}+{ux}*{h}*{w}"), (f"{bx}+{uy}*{h}*{w}", f"{by}-{ux}*{h}*{w}")])
+
+
+def arrow_rows(x0, y0, x1, y1, h, w=0.4):
+    """an arrow from (x0, y0) to its tip (x1, y1) (formulas): (the shaft's rows up to the head's
+    base, the head's rows).  The head is meant as an outline (NoFill): a filled head inside a filled
+    part would be a hole (Visio fills the sections of a shape together, even-odd)"""
+    dx, dy = f"({x1})-({x0})", f"({y1})-({y0})"
+    ln = f"SQRT(({dx})^2+({dy})^2)"
+    bx, by = f"{x1}-({dx})/{ln}*{h}", f"{y1}-({dy})/{ln}*{h}"
+    return seg(x0, y0, bx, by), head(x1, y1, dx, dy, h, w)
 
 
 # ------------------------------------------------------------------------------- fittings

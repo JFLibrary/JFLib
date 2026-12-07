@@ -1,21 +1,22 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
-# Heiz-/Kühlregister (SH-184, Visio: Rohrschlange): Kasten, Diagonale, Plus und Minus (Deutung).
+# Heiz-/Kühlregister (SH-184, Visio: Rohrschlange): Kasten, Diagonale, Plus oben links und Minus unten rechts
+# (DIN EN 12792, Deutung); als Heizregister nur das Plus, als Kühlregister das Minus oben links (Kontextmenü).
 master: HVAC coil
 name.de: Heiz-/Kühlregister
 name.en: Coil
 name.es: Batería
 name.it: Batteria
 name.fr: Batterie
-prompt.de: Heiz- und Kühlregister (Rohrschlange) nach DIN EN 12792 als Symbol.
-prompt.en: Heating and cooling coil to EN 12792 as a symbol.
-prompt.es: Batería de calor y frío según EN 12792 como símbolo.
-prompt.it: Batteria di riscaldamento e raffreddamento secondo EN 12792 come simbolo.
-prompt.fr: Batterie chaude et froide selon l'EN 12792 comme symbole.
-keywords.de: Register, Heizregister, Kühlregister, Rohrschlange, HLK
-keywords.en: coil, heating coil, cooling coil, HVAC
-keywords.es: batería
-keywords.it: batteria
-keywords.fr: batterie
+prompt.de: Heiz- und Kühlregister (Rohrschlange) nach DIN EN 12792 als Symbol; Heiz- oder Kühlregister im Kontextmenü.
+prompt.en: Heating and cooling coil to EN 12792 as a symbol; heating or cooling coil in the context menu.
+prompt.es: Batería de calor y frío según EN 12792 como símbolo; de calor o de frío en el menú contextual.
+prompt.it: Batteria di riscaldamento e raffreddamento secondo EN 12792 come simbolo; calda o fredda nel menu contestuale.
+prompt.fr: Batterie chaude et froide selon l'EN 12792 comme symbole ; chaude ou froide dans le menu contextuel.
+keywords.de: Register, Heizregister, Kühlregister, Rohrschlange, Lufterhitzer, Luftkühler, HLK
+keywords.en: coil, heating coil, cooling coil, heater, cooler, HVAC
+keywords.es: batería, batería de calor, batería de frío
+keywords.it: batteria, batteria calda, batteria fredda
+keywords.fr: batterie, batterie chaude, batterie froide
 line_style: Connector
 fill_style: Normal
 text_style: Normal
@@ -38,6 +39,55 @@ FillBkgnd = FillForegnd
 
 [User]
 msvShapeCategories: Value = "HVAC;Equipment"
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Heiz- und Kühlregister (Plus und Minus), Heizregister (Plus) oder Kühlregister (Minus)"
+      Prompt.en = "Heating and cooling coil (plus and minus), heating coil (plus) or cooling coil (minus)"
+      Prompt.es = "Batería de calor y frío (más y menos), de calor (más) o de frío (menos)"
+      Prompt.it = "Batteria di riscaldamento e raffreddamento (più e meno), di riscaldamento (più) o di raffreddamento (meno)"
+      Prompt.fr = "Batterie chaude et froide (plus et moins), chaude (plus) ou froide (moins)"
+      Format.de = "Heiz- und Kühlregister;Heizregister;Kühlregister"
+      Format.en = "Heating and cooling coil;Heating coil;Cooling coil"
+      Format.es = "Batería de calor y frío;Batería de calor;Batería de frío"
+      Format.it = "Batteria calda e fredda;Batteria calda;Batteria fredda"
+      Format.fr = "Batterie chaude et froide;Batterie chaude;Batterie froide"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Art"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "Heiz- und Kühlregister"
+       Menu.en = "Heating and cooling coil"
+       Menu.es = "Batería de calor y frío"
+       Menu.it = "Batteria calda e fredda"
+       Menu.fr = "Batterie chaude et froide"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "Heizregister"
+       Menu.en = "Heating coil"
+       Menu.es = "Batería de calor"
+       Menu.it = "Batteria calda"
+       Menu.fr = "Batterie chaude"
+Kind2: Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+       Checked = User.Kind=2; FlyoutChild = TRUE
+       Menu.de = "Kühlregister"
+       Menu.en = "Cooling coil"
+       Menu.es = "Batería de frío"
+       Menu.it = "Batteria fredda"
+       Menu.fr = "Batterie froide"
 
 [Connection]
 Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
@@ -57,11 +107,25 @@ NoFill = TRUE
 MoveTo  X = 0; Y = 0
 LineTo  X = Width; Y = Height
 
+# Plus: heizen
 [Geometry]
 NoFill = TRUE
+NoShow = User.Kind=2
 MoveTo  X = Width*0.27-MIN(Width,Height)*0.1; Y = Height*0.73
 LineTo  X = Width*0.27+MIN(Width,Height)*0.1; Y = Height*0.73
 MoveTo  X = Width*0.27; Y = Height*0.73-MIN(Width,Height)*0.1
 LineTo  X = Width*0.27; Y = Height*0.73+MIN(Width,Height)*0.1
+
+# Minus unten: kühlen
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>0
 MoveTo  X = Width*0.73-MIN(Width,Height)*0.1; Y = Height*0.27
 LineTo  X = Width*0.73+MIN(Width,Height)*0.1; Y = Height*0.27
+
+# Minus oben: nur kühlen
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>2
+MoveTo  X = Width*0.27-MIN(Width,Height)*0.1; Y = Height*0.73
+LineTo  X = Width*0.27+MIN(Width,Height)*0.1; Y = Height*0.73

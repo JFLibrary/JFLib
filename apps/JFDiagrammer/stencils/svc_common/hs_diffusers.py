@@ -18,8 +18,8 @@ OUT = "OR(User.Air=1,User.Air=2,User.Air=5)"
 IN = "OR(User.Air=3,User.Air=4)"
 
 
-def terminal(file, nameu, names, prompts, keywords, comment, size, air, draw, flow=250):
-    """size: ((w mm, w in), (h mm, h in)) from Prop.Length and Prop.Depth"""
+def terminal(file, nameu, names, prompts, keywords, comment, size, air, draw, flow=250, user=""):
+    """size: ((w mm, w in), (h mm, h in)) from Prop.Length and Prop.Depth; user: User rows of its own"""
     (wm, wu), (hm, hu) = size
     m = Master(file, nameu, names, prompts, keywords, comment=comment, scale="1:50", line_style="Connector", fill_style="Normal",
                text_style="Normal", text={l: "{fld 0} m³/h" for l in LANGS})
@@ -29,7 +29,7 @@ def terminal(file, nameu, names, prompts, keywords, comment, size, air, draw, fl
             TxtLocPinY="TxtHeight", LeftMargin="0 pt", RightMargin="0 pt", TopMargin="0 pt", BottomMargin="0 pt", VerticalAlign="0")
     au, ap, aa = choice_rows("Air", AIR_LABEL, AIR_PROMPT, AIR_NAMES, air)
     m.raw("[User]\n# Papiermaß je Zeichnungseinheit der Seite\nS: Value = ThePage!DrawingScale/ThePage!PageScale\n"
-          f'msvShapeCategories: Value = "{CAT}"\n' + au)
+          f'msvShapeCategories: Value = "{CAT}"\n' + au + user)
     m.raw("[Property]\n" + length_prop("Length", T("Länge", "Length", "Longitud", "Lunghezza", "Longueur"),
                                        T("Länge des Durchlasses", "Length of the terminal", "Longitud del difusor", "Lunghezza del diffusore",
                                          "Longueur du diffuseur"), f"{wm} mm", f"{wu} in")

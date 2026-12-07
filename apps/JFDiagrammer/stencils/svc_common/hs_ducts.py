@@ -8,7 +8,7 @@
 # cross-section (400×200, Ø250) and the kind of air in it.
 
 from ducts import (T, duct, in_duct, fitting, length_prop, number_prop, choice_rows, q, moveto, lineto, earcto, poly, rect, seg,
-                   WIDTH_L, FIT_WIDTH)
+                   arrow_rows, WIDTH_L, FIT_WIDTH)
 
 SYMBOLS = []
 
@@ -100,24 +100,54 @@ SYMBOLS.append(fitting(
 W2_L = T("Breite Austritt", "Outlet width", "Ancho de salida", "Larghezza uscita", "Largeur de sortie")
 W2_P = T("Breite am anderen Ende", "Width at the other end", "Ancho en el otro extremo", "Larghezza all'altra estremità", "Largeur à l'autre extrémité")
 TL_P = T("Länge des Übergangs", "Length of the transition", "Longitud de la transición", "Lunghezza della riduzione", "Longueur de la transformation")
-SYMBOLS.append(fitting(
+FORM_L = T("Lage", "Alignment", "Alineación", "Allineamento", "Alignement")
+FORM_P = T("Die Achsen fluchten (symmetrisch), eine Seite ist bündig, oder der Austritt ist um den Versatz verschoben",
+           "The axes line up (centred), one side is flat, or the outlet is shifted by the offset",
+           "Los ejes alineados (simétrica), un lado plano, o la salida desplazada según el desplazamiento",
+           "Gli assi allineati (simmetrica), un lato piano, o l'uscita spostata del disassamento",
+           "Les axes alignés (symétrique), un côté plat, ou la sortie décalée de la valeur du décalage")
+FORM_O = T("Symmetrisch;Einseitig bündig;Versetzt", "Centred;Flat on one side;Offset", "Simétrica;Plana a un lado;Desplazada",
+           "Simmetrica;Piana su un lato;Disassata", "Symétrique;Plate d'un côté;Décalée")
+OFF_L = T("Versatz", "Offset", "Desplazamiento", "Disassamento", "Décalage")
+OFF_P = T("Versatz der Achse am Austritt (Lage „Versetzt“; negativ: nach unten)", "Offset of the axis at the outlet (alignment “Offset”; negative: downwards)",
+          "Desplazamiento del eje a la salida (alineación «Desplazada»; negativo: hacia abajo)",
+          "Disassamento dell'asse all'uscita (allineamento «Disassata»; negativo: verso il basso)",
+          "Décalage de l'axe à la sortie (alignement « Décalée » ; négatif : vers le bas)")
+
+
+def transition(file, nameu, names, prompts, keywords, comment, form=0, w2=(250, 10), offset=(200, 8)):
+    """a transition from Prop.Width to Prop.Width2 over Prop.Length; the outlet's axis User.O from the
+    inlet's: 0, one side flat ((W2-W)/2) or Prop.Offset; User.B the lowest edge (the box's bottom)"""
+    fu, fp, fa = choice_rows("Form", FORM_L, FORM_P, FORM_O, form)
+    user = ("# Achse des Austritts gegen die des Eintritts; die untere Kante des Kastens\n"
+            "O: Value = IF(User.Form=0,0 mm,IF(User.Form=1,(Prop.Width2-Prop.Width)*0.5,Prop.Offset))\n"
+            "B: Value = MIN(-Prop.Width*0.5,User.O-Prop.Width2*0.5)\n" + fu)
+    return fitting(
+        file, nameu, names, prompts, keywords, comment,
+        "Prop.Length", "MAX(Prop.Width*0.5,User.O+Prop.Width2*0.5)-User.B",
+        length_prop("Width", WIDTH_L, FIT_WIDTH, "400 mm", "16 in") + length_prop("Width2", W2_L, W2_P, f"{w2[0]} mm", f"{w2[1]} in")
+        + length_prop("Length", LEN_L, TL_P, "400 mm", "16 in") + fp
+        + length_prop("Offset", OFF_L, OFF_P, f"{offset[0]} mm", f"{offset[1]} in"),
+        user,
+        [(poly([("0", "-Prop.Width*0.5-User.B"), ("Width", "User.O-Prop.Width2*0.5-User.B"), ("Width", "User.O+Prop.Width2*0.5-User.B"),
+                ("0", "Prop.Width*0.5-User.B")]), {})],
+        [("0", "-User.B", "1", "0"), ("Width", "User.O-User.B", "-1", "0")],
+        actions=fa)
+
+
+SYMBOLS.append(transition(
     "transition", "Duct transition",
     T("Übergang", "Transition", "Transición", "Riduzione", "Transformation"),
-    T("Übergangsstück zwischen zwei Kanalbreiten in echter Größe; Breiten und Länge in den Shape-Daten.",
-      "Transition between two duct widths in real size; widths and length in the shape data.",
-      "Transición entre dos anchos de conducto a tamaño real; anchos y longitud en los datos de forma.",
-      "Riduzione tra due larghezze di canale in grandezza reale; larghezze e lunghezza nei dati della forma.",
-      "Transformation entre deux largeurs de gaine en taille réelle ; largeurs et longueur dans les données de forme."),
-    T("Übergang, Reduzierung, Erweiterung, Formstück, Luftkanal, HLK", "transition, reducer, taper, fitting, duct, HVAC",
+    T("Übergangsstück zwischen zwei Kanalbreiten in echter Größe; Breiten, Länge und Versatz in den Shape-Daten, symmetrisch, einseitig bündig oder versetzt im Kontextmenü.",
+      "Transition between two duct widths in real size; widths, length and offset in the shape data, centred, flat on one side or offset in the context menu.",
+      "Transición entre dos anchos de conducto a tamaño real; anchos, longitud y desplazamiento en los datos de forma, simétrica, plana a un lado o desplazada en el menú contextual.",
+      "Riduzione tra due larghezze di canale in grandezza reale; larghezze, lunghezza e disassamento nei dati della forma, simmetrica, piana su un lato o disassata nel menu contestuale.",
+      "Transformation entre deux largeurs de gaine en taille réelle ; largeurs, longueur et décalage dans les données de forme, symétrique, plate d'un côté ou décalée dans le menu contextuel."),
+    T("Übergang, Reduzierung, Erweiterung, Formstück, Übergangsstück, Luftkanal, HLK", "transition, reducer, taper, fitting, duct, HVAC",
       "transición, reducción, accesorio, conducto", "riduzione, raccordo, canale", "transformation, réduction, raccord, gaine"),
-    "Übergang (SH-185): Trapez von Prop.Width auf Prop.Width2 über Prop.Length, symmetrisch zur Achse.",
-    "Prop.Length", "MAX(Prop.Width,Prop.Width2)",
-    length_prop("Width", WIDTH_L, FIT_WIDTH, "400 mm", "16 in") + length_prop("Width2", W2_L, W2_P, "250 mm", "10 in")
-    + length_prop("Length", LEN_L, TL_P, "400 mm", "16 in"),
-    "",
-    [(poly([("0", "(Height-Prop.Width)*0.5"), ("Width", "(Height-Prop.Width2)*0.5"), ("Width", "(Height+Prop.Width2)*0.5"),
-            ("0", "(Height+Prop.Width)*0.5")]), {})],
-    [("0", "Height*0.5", "1", "0"), ("Width", "Height*0.5", "-1", "0")],
+    "Übergang (SH-185, Visio: Übergang): Trapez von Prop.Width auf Prop.Width2 über Prop.Length; Lage im Kontextmenü:\n"
+    "symmetrisch zur Achse, einseitig bündig (untere Kante durchgehend) oder um Prop.Offset versetzt (auch als eigener\n"
+    "Master „Versetzter Übergang“).  Die Punkte liegen auf den Achsen von Ein- und Austritt.",
 ))
 
 # ---------------------------------------------------------------- damper (docks into a duct)
@@ -155,6 +185,7 @@ SYMBOLS.append(in_duct(
 ))
 
 # ---------------------------------------------------------------- volume flow controller (docks into a duct)
+VAV_ARROW = arrow_rows("Width*0.12", "Height*0.12", "Width*0.88", "Height*0.88", "MIN(Width,Height)*0.25")
 SYMBOLS.append(in_duct(
     "vav_box", "VAV box",
     T("Volumenstromregler", "VAV box", "Regulador de caudal", "Regolatore di portata", "Régulateur de débit"),
@@ -165,14 +196,13 @@ SYMBOLS.append(in_duct(
       "Régulateur de débit variable dans la gaine : glissé sur une gaine, il s'y insère et prend sa largeur."),
     T("Volumenstromregler, VVS, VAV, Regler, Luftkanal, HLK", "VAV box, variable air volume, flow controller, duct, HVAC",
       "regulador de caudal, VAV, conducto", "regolatore di portata, VAV, canale", "régulateur de débit, VAV, gaine"),
-    "Volumenstromregler (SH-185, Visio: VAV-Box): 1D im Kanal, Rechteck mit schrägem Pfeil (Deutung nach\n"
-    "DIN EN 12792: veränderlicher Volumenstrom).",
+    "Volumenstromregler (SH-185, Visio: VAV-Box): 1D im Kanal, Rechteck mit dem Pfeil der Verstellbarkeit über die\n"
+    "Diagonale (Deutung nach DIN EN 12792: veränderlicher Volumenstrom); die Spitze als Umriss, ihre Form aus der\n"
+    "normierten Richtung, so dass sie bei jeder Länge gleich bleibt.",
     length=(500, 20),
     draw=[
         (rect("0", "0", "Width", "Height"), {}),
-        (seg("Width*0.15", "Height*0.15", "Width*0.78", "Height*0.78"), {"nofill": True}),
-        (poly([("Width*0.86", "Height*0.86"), ("Width*0.72", "Height*0.8"), ("Width*0.8", "Height*0.72")]),
-         {"comment": "Pfeilspitze"}),
+        (VAV_ARROW[0] + VAV_ARROW[1], {"nofill": True, "comment": "Pfeil mit Spitze (Umriss)"}),
     ],
 ))
 

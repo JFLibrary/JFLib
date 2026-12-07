@@ -1,0 +1,310 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Bandluftdurchlass (SH-206, Visio: Bandförmiger Diffusor): Rechteck 1500 x 150 mm, ein Schlitz über die ganze Länge
+# (3 % Rand) mit schrägen Leitlamellen alle 75 mm (User.P, echtes Maß; Deutung): sie bleiben beim Strecken gleich dicht;
+# Lamellen hinter dem Ende fallen auf die rechte Kante.  Volumenstrom darunter.
+master: Strip diffuser
+name.de: Bandluftdurchlass
+name.en: Strip diffuser
+name.es: Difusor de banda
+name.it: Diffusore a nastro
+name.fr: Diffuseur en bande
+prompt.de: Bandluftdurchlass (Lineardurchlass als durchgehendes Band) in echter Größe mit seinem Schlitz und den schrägen Leitlamellen; Länge, Breite, Luftart und Volumenstrom in den Shape-Daten.
+prompt.en: Strip diffuser (a linear diffuser as a continuous band) in real size with its slot and slanted guide vanes; length, width, kind of air and air flow in the shape data.
+prompt.es: Difusor de banda (difusor lineal continuo) a tamaño real con su ranura y lamas inclinadas; longitud, ancho, tipo de aire y caudal en los datos de forma.
+prompt.it: Diffusore a nastro (diffusore lineare continuo) in grandezza reale con la feritoia e le alette inclinate; lunghezza, larghezza, tipo di aria e portata nei dati della forma.
+prompt.fr: Diffuseur en bande (diffuseur linéaire continu) en taille réelle avec sa fente et ses ailettes inclinées ; longueur, largeur, type d'air et débit dans les données de forme.
+keywords.de: Luftdurchlass, Deckenluftdurchlass, Diffusor, Zuluft, Abluft, Lüftung, HLK, Bandluftdurchlass, Banddiffusor, bandförmiger Diffusor, Lineardurchlass, Leitlamellen
+keywords.en: air terminal, ceiling diffuser, diffuser, supply, extract, HVAC, strip diffuser, band diffuser, ribbon diffuser, linear diffuser, guide vanes
+keywords.es: difusor, rejilla, impulsión, extracción, climatización, difusor de banda, difusor lineal, lamas
+keywords.it: diffusore, bocchetta, mandata, ripresa, HVAC, diffusore a nastro, diffusore lineare, alette
+keywords.fr: diffuseur, bouche, soufflage, reprise, CVC, diffuseur en bande, diffuseur linéaire, ailettes
+text.de: {fld 0} m³/h
+text.en: {fld 0} m³/h
+text.es: {fld 0} m³/h
+text.it: {fld 0} m³/h
+text.fr: {fld 0} m³/h
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = GUARD(Prop.Length)
+Height = GUARD(Prop.Depth)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(IF(User.Air=1,RGB(214,236,206),IF(User.Air=2,RGB(207,225,246),IF(User.Air=3,RGB(250,237,178),IF(User.Air=4,RGB(228,212,195),IF(User.Air=5,RGB(252,221,190),MSOTINT(THEMEVAL(QuickStyleFillColor),85)))))))
+FillBkgnd = FillForegnd
+HideText = Prop.Flow<=0
+TxtWidth = 30 mm*User.S
+TxtHeight = 4 mm*User.S
+TxtPinX = Width*0.5
+TxtPinY = -1 mm*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 0
+
+[User]
+# Papiermaß je Zeichnungseinheit der Seite
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "HVAC;Terminal"
+Air: Value = MAX(0,LOOKUP(Prop.Air,Prop.Air.Format))
+# Abstand der Leitlamellen (echtes Maß)
+P: Value = 75 mm
+   Value.us = 3 in
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge des Durchlasses"
+        Prompt.en = "Length of the terminal"
+        Prompt.es = "Longitud del difusor"
+        Prompt.it = "Lunghezza del diffusore"
+        Prompt.fr = "Longueur du diffuseur"
+        Format = "0 u"
+        Format.us = "0.## u"
+        Value = 1500 mm
+        Value.us = 60 in
+Depth: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Ancho"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Durchlasses"
+       Prompt.en = "Width of the terminal"
+       Prompt.es = "Ancho del difusor"
+       Prompt.it = "Larghezza del diffusore"
+       Prompt.fr = "Largeur du diffuseur"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 150 mm
+       Value.us = 6 in
+Air: Type = 1
+     Label.de = "Luftart"
+     Label.en = "Kind of air"
+     Label.es = "Tipo de aire"
+     Label.it = "Tipo di aria"
+     Label.fr = "Type d'air"
+     Prompt.de = "Luftart nach DIN EN 16798-3: färbt das Shape (Außenluft grün, Zuluft blau, Abluft gelb, Fortluft braun, Umluft orange) und stellt das Kürzel vor die Größe"
+     Prompt.en = "Kind of air to EN 16798-3: tints the shape (outdoor air green, supply blue, extract yellow, exhaust brown, recirculation orange) and puts its code before the size"
+     Prompt.es = "Tipo de aire según EN 16798-3: colorea la forma (exterior verde, impulsión azul, extracción amarillo, expulsión marrón, recirculado naranja) y antepone su código al tamaño"
+     Prompt.it = "Tipo di aria secondo EN 16798-3: colora la forma (esterna verde, mandata blu, ripresa giallo, espulsa marrone, ricircolo arancione) e premette il codice alla dimensione"
+     Prompt.fr = "Type d'air selon l'EN 16798-3 : colore la forme (air neuf vert, soufflé bleu, repris jaune, rejeté brun, recyclé orange) et place son code devant la taille"
+     Format.de = "Keine;Außenluft;Zuluft;Abluft;Fortluft;Umluft"
+     Format.en = "None;Outdoor air;Supply air;Extract air;Exhaust air;Recirculation air"
+     Format.es = "Ninguno;Aire exterior;Aire de impulsión;Aire de extracción;Aire de expulsión;Aire recirculado"
+     Format.it = "Nessuno;Aria esterna;Aria di mandata;Aria di ripresa;Aria espulsa;Aria di ricircolo"
+     Format.fr = "Aucun;Air neuf;Air soufflé;Air repris;Air rejeté;Air recyclé"
+     Value = INDEX(2,Prop.Air.Format)
+Flow: Type = 2
+      Label.de = "Volumenstrom"
+      Label.en = "Air flow"
+      Label.es = "Caudal"
+      Label.it = "Portata"
+      Label.fr = "Débit"
+      Prompt.de = "Volumenstrom in m³/h (0: kein Text)"
+      Prompt.en = "Air flow in m³/h (0: no text)"
+      Prompt.es = "Caudal en m³/h (0: sin texto)"
+      Prompt.it = "Portata in m³/h (0: nessun testo)"
+      Prompt.fr = "Débit en m³/h (0 : pas de texte)"
+      Format = "0"
+      Value = 300
+
+[Actions]
+Air: Action = 0
+     Menu.de = "Luftart"
+     Menu.en = "Kind of air"
+     Menu.es = "Tipo de aire"
+     Menu.it = "Tipo di aria"
+     Menu.fr = "Type d'air"
+Air0: Action = SETF(GETREF(Prop.Air),"INDEX(0,Prop.Air.Format)")
+      Checked = User.Air=0; FlyoutChild = TRUE
+      Menu.de = "Keine"
+      Menu.en = "None"
+      Menu.es = "Ninguno"
+      Menu.it = "Nessuno"
+      Menu.fr = "Aucun"
+Air1: Action = SETF(GETREF(Prop.Air),"INDEX(1,Prop.Air.Format)")
+      Checked = User.Air=1; FlyoutChild = TRUE
+      Menu.de = "Außenluft"
+      Menu.en = "Outdoor air"
+      Menu.es = "Aire exterior"
+      Menu.it = "Aria esterna"
+      Menu.fr = "Air neuf"
+Air2: Action = SETF(GETREF(Prop.Air),"INDEX(2,Prop.Air.Format)")
+      Checked = User.Air=2; FlyoutChild = TRUE
+      Menu.de = "Zuluft"
+      Menu.en = "Supply air"
+      Menu.es = "Aire de impulsión"
+      Menu.it = "Aria di mandata"
+      Menu.fr = "Air soufflé"
+Air3: Action = SETF(GETREF(Prop.Air),"INDEX(3,Prop.Air.Format)")
+      Checked = User.Air=3; FlyoutChild = TRUE
+      Menu.de = "Abluft"
+      Menu.en = "Extract air"
+      Menu.es = "Aire de extracción"
+      Menu.it = "Aria di ripresa"
+      Menu.fr = "Air repris"
+Air4: Action = SETF(GETREF(Prop.Air),"INDEX(4,Prop.Air.Format)")
+      Checked = User.Air=4; FlyoutChild = TRUE
+      Menu.de = "Fortluft"
+      Menu.en = "Exhaust air"
+      Menu.es = "Aire de expulsión"
+      Menu.it = "Aria espulsa"
+      Menu.fr = "Air rejeté"
+Air5: Action = SETF(GETREF(Prop.Air),"INDEX(5,Prop.Air.Format)")
+      Checked = User.Air=5; FlyoutChild = TRUE
+      Menu.de = "Umluft"
+      Menu.en = "Recirculation air"
+      Menu.es = "Aire recirculado"
+      Menu.it = "Aria di ricircolo"
+      Menu.fr = "Air recyclé"
+
+[Field]
+Row  Value = Prop.Flow; Type = 2; Format = "0"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Schlitz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.03; Y = Height*0.2
+LineTo  X = Width*0.97; Y = Height*0.2
+LineTo  X = Width*0.97; Y = Height*0.8
+LineTo  X = Width*0.03; Y = Height*0.8
+LineTo  X = Width*0.03; Y = Height*0.2
+
+# Leitlamellen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = IF(User.P*1.5>Width*0.97,Width,User.P*1); Y = IF(User.P*1.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*1.5>Width*0.97,Width,User.P*1.5); Y = IF(User.P*1.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*2.5>Width*0.97,Width,User.P*2); Y = IF(User.P*2.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*2.5>Width*0.97,Width,User.P*2.5); Y = IF(User.P*2.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*3.5>Width*0.97,Width,User.P*3); Y = IF(User.P*3.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*3.5>Width*0.97,Width,User.P*3.5); Y = IF(User.P*3.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*4.5>Width*0.97,Width,User.P*4); Y = IF(User.P*4.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*4.5>Width*0.97,Width,User.P*4.5); Y = IF(User.P*4.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*5.5>Width*0.97,Width,User.P*5); Y = IF(User.P*5.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*5.5>Width*0.97,Width,User.P*5.5); Y = IF(User.P*5.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*6.5>Width*0.97,Width,User.P*6); Y = IF(User.P*6.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*6.5>Width*0.97,Width,User.P*6.5); Y = IF(User.P*6.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*7.5>Width*0.97,Width,User.P*7); Y = IF(User.P*7.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*7.5>Width*0.97,Width,User.P*7.5); Y = IF(User.P*7.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*8.5>Width*0.97,Width,User.P*8); Y = IF(User.P*8.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*8.5>Width*0.97,Width,User.P*8.5); Y = IF(User.P*8.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*9.5>Width*0.97,Width,User.P*9); Y = IF(User.P*9.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*9.5>Width*0.97,Width,User.P*9.5); Y = IF(User.P*9.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*10.5>Width*0.97,Width,User.P*10); Y = IF(User.P*10.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*10.5>Width*0.97,Width,User.P*10.5); Y = IF(User.P*10.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*11.5>Width*0.97,Width,User.P*11); Y = IF(User.P*11.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*11.5>Width*0.97,Width,User.P*11.5); Y = IF(User.P*11.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*12.5>Width*0.97,Width,User.P*12); Y = IF(User.P*12.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*12.5>Width*0.97,Width,User.P*12.5); Y = IF(User.P*12.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*13.5>Width*0.97,Width,User.P*13); Y = IF(User.P*13.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*13.5>Width*0.97,Width,User.P*13.5); Y = IF(User.P*13.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*14.5>Width*0.97,Width,User.P*14); Y = IF(User.P*14.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*14.5>Width*0.97,Width,User.P*14.5); Y = IF(User.P*14.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*15.5>Width*0.97,Width,User.P*15); Y = IF(User.P*15.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*15.5>Width*0.97,Width,User.P*15.5); Y = IF(User.P*15.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*16.5>Width*0.97,Width,User.P*16); Y = IF(User.P*16.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*16.5>Width*0.97,Width,User.P*16.5); Y = IF(User.P*16.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*17.5>Width*0.97,Width,User.P*17); Y = IF(User.P*17.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*17.5>Width*0.97,Width,User.P*17.5); Y = IF(User.P*17.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*18.5>Width*0.97,Width,User.P*18); Y = IF(User.P*18.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*18.5>Width*0.97,Width,User.P*18.5); Y = IF(User.P*18.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*19.5>Width*0.97,Width,User.P*19); Y = IF(User.P*19.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*19.5>Width*0.97,Width,User.P*19.5); Y = IF(User.P*19.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*20.5>Width*0.97,Width,User.P*20); Y = IF(User.P*20.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*20.5>Width*0.97,Width,User.P*20.5); Y = IF(User.P*20.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*21.5>Width*0.97,Width,User.P*21); Y = IF(User.P*21.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*21.5>Width*0.97,Width,User.P*21.5); Y = IF(User.P*21.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*22.5>Width*0.97,Width,User.P*22); Y = IF(User.P*22.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*22.5>Width*0.97,Width,User.P*22.5); Y = IF(User.P*22.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*23.5>Width*0.97,Width,User.P*23); Y = IF(User.P*23.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*23.5>Width*0.97,Width,User.P*23.5); Y = IF(User.P*23.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*24.5>Width*0.97,Width,User.P*24); Y = IF(User.P*24.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*24.5>Width*0.97,Width,User.P*24.5); Y = IF(User.P*24.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*25.5>Width*0.97,Width,User.P*25); Y = IF(User.P*25.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*25.5>Width*0.97,Width,User.P*25.5); Y = IF(User.P*25.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*26.5>Width*0.97,Width,User.P*26); Y = IF(User.P*26.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*26.5>Width*0.97,Width,User.P*26.5); Y = IF(User.P*26.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*27.5>Width*0.97,Width,User.P*27); Y = IF(User.P*27.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*27.5>Width*0.97,Width,User.P*27.5); Y = IF(User.P*27.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*28.5>Width*0.97,Width,User.P*28); Y = IF(User.P*28.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*28.5>Width*0.97,Width,User.P*28.5); Y = IF(User.P*28.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*29.5>Width*0.97,Width,User.P*29); Y = IF(User.P*29.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*29.5>Width*0.97,Width,User.P*29.5); Y = IF(User.P*29.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*30.5>Width*0.97,Width,User.P*30); Y = IF(User.P*30.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*30.5>Width*0.97,Width,User.P*30.5); Y = IF(User.P*30.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*31.5>Width*0.97,Width,User.P*31); Y = IF(User.P*31.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*31.5>Width*0.97,Width,User.P*31.5); Y = IF(User.P*31.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*32.5>Width*0.97,Width,User.P*32); Y = IF(User.P*32.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*32.5>Width*0.97,Width,User.P*32.5); Y = IF(User.P*32.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*33.5>Width*0.97,Width,User.P*33); Y = IF(User.P*33.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*33.5>Width*0.97,Width,User.P*33.5); Y = IF(User.P*33.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*34.5>Width*0.97,Width,User.P*34); Y = IF(User.P*34.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*34.5>Width*0.97,Width,User.P*34.5); Y = IF(User.P*34.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*35.5>Width*0.97,Width,User.P*35); Y = IF(User.P*35.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*35.5>Width*0.97,Width,User.P*35.5); Y = IF(User.P*35.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*36.5>Width*0.97,Width,User.P*36); Y = IF(User.P*36.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*36.5>Width*0.97,Width,User.P*36.5); Y = IF(User.P*36.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*37.5>Width*0.97,Width,User.P*37); Y = IF(User.P*37.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*37.5>Width*0.97,Width,User.P*37.5); Y = IF(User.P*37.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*38.5>Width*0.97,Width,User.P*38); Y = IF(User.P*38.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*38.5>Width*0.97,Width,User.P*38.5); Y = IF(User.P*38.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*39.5>Width*0.97,Width,User.P*39); Y = IF(User.P*39.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*39.5>Width*0.97,Width,User.P*39.5); Y = IF(User.P*39.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*40.5>Width*0.97,Width,User.P*40); Y = IF(User.P*40.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*40.5>Width*0.97,Width,User.P*40.5); Y = IF(User.P*40.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*41.5>Width*0.97,Width,User.P*41); Y = IF(User.P*41.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*41.5>Width*0.97,Width,User.P*41.5); Y = IF(User.P*41.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*42.5>Width*0.97,Width,User.P*42); Y = IF(User.P*42.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*42.5>Width*0.97,Width,User.P*42.5); Y = IF(User.P*42.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*43.5>Width*0.97,Width,User.P*43); Y = IF(User.P*43.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*43.5>Width*0.97,Width,User.P*43.5); Y = IF(User.P*43.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*44.5>Width*0.97,Width,User.P*44); Y = IF(User.P*44.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*44.5>Width*0.97,Width,User.P*44.5); Y = IF(User.P*44.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*45.5>Width*0.97,Width,User.P*45); Y = IF(User.P*45.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*45.5>Width*0.97,Width,User.P*45.5); Y = IF(User.P*45.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*46.5>Width*0.97,Width,User.P*46); Y = IF(User.P*46.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*46.5>Width*0.97,Width,User.P*46.5); Y = IF(User.P*46.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*47.5>Width*0.97,Width,User.P*47); Y = IF(User.P*47.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*47.5>Width*0.97,Width,User.P*47.5); Y = IF(User.P*47.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*48.5>Width*0.97,Width,User.P*48); Y = IF(User.P*48.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*48.5>Width*0.97,Width,User.P*48.5); Y = IF(User.P*48.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*49.5>Width*0.97,Width,User.P*49); Y = IF(User.P*49.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*49.5>Width*0.97,Width,User.P*49.5); Y = IF(User.P*49.5>Width*0.97,Height,Height*0.75)
+MoveTo  X = IF(User.P*50.5>Width*0.97,Width,User.P*50); Y = IF(User.P*50.5>Width*0.97,0,Height*0.25)
+LineTo  X = IF(User.P*50.5>Width*0.97,Width,User.P*50.5); Y = IF(User.P*50.5>Width*0.97,Height,Height*0.75)

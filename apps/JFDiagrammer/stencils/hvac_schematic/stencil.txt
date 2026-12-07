@@ -10,5 +10,5 @@ name.es: Esquema de climatización
 name.it: Schema impianto HVAC
 name.fr: Schéma d'installation CVC
 category: services
-masters: supply_duct, return_duct, filter, heating_coil, cooling_coil, fan, damper, humidifier, pump, three_way_valve, pipe
+masters: supply_duct, return_duct, filter, heating_coil, cooling_coil, fan, damper, humidifier, pump, three_way_valve, pipe, mixing_chamber, vav_box, fan_housing, heating_cooling_coil, flow_measuring, heat_recovery, silencer, two_way_valve, flow_switch, chiller, cooling_tower, converter, heat_exchanger, boiler, general_device, motor_starter, actuator, pipe_connection, flow_arrow
 quick: 4

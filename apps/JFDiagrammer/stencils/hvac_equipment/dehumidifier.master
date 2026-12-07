@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Luftentfeuchter (SH-184, Visio: Entfeuchter): Kasten 20 x 20 mm, Diagonale, Minus oben links wie der Luftkühler und
+# drei Tropfen unter der Diagonale (Deutung nach DIN EN 12792).
+master: HVAC dehumidifier
+name.de: Luftentfeuchter
+name.en: Dehumidifier
+name.es: Deshumidificador
+name.it: Deumidificatore
+name.fr: Déshumidificateur
+prompt.de: Luftentfeuchter nach DIN EN 12792 als Symbol: Kasten mit Diagonale, Minus (Kühlen) und Kondensattropfen.
+prompt.en: Dehumidifier to EN 12792 as a symbol: a box with a diagonal, minus (cooling) and drops of condensate.
+prompt.es: Deshumidificador según EN 12792 como símbolo: caja con diagonal, signo menos (frío) y gotas de condensado.
+prompt.it: Deumidificatore secondo EN 12792 come simbolo: riquadro con diagonale, segno meno (raffreddamento) e gocce di condensa.
+prompt.fr: Déshumidificateur selon l'EN 12792 comme symbole : boîte avec diagonale, signe moins (refroidissement) et gouttes de condensat.
+keywords.de: Luftentfeuchter, Entfeuchter, Entfeuchtung, Kondensat, Lüftung, HLK
+keywords.en: dehumidifier, dehumidification, condensate, ventilation, HVAC
+keywords.es: deshumidificador, deshumidificación, condensado
+keywords.it: deumidificatore, deumidificazione, condensa
+keywords.fr: déshumidificateur, déshumidification, condensat
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+msvShapeCategories: Value = "HVAC;Equipment"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.27-MIN(Width,Height)*0.12; Y = Height*0.73
+LineTo  X = Width*0.27+MIN(Width,Height)*0.12; Y = Height*0.73
+
+# Kondensattropfen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.18+MIN(Width,Height)*0.05*2.2
+EllipticalArcTo  X = Width*0.6+MIN(Width,Height)*0.05; Y = Height*0.18; A = Width*0.6+MIN(Width,Height)*0.05*0.72; B = Height*0.18+MIN(Width,Height)*0.05*1.2; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.6-MIN(Width,Height)*0.05; Y = Height*0.18; A = Width*0.6; B = Height*0.18-MIN(Width,Height)*0.05; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.6; Y = Height*0.18+MIN(Width,Height)*0.05*2.2; A = Width*0.6-MIN(Width,Height)*0.05*0.72; B = Height*0.18+MIN(Width,Height)*0.05*1.2; C = 0 deg; D = 1
+MoveTo  X = Width*0.78; Y = Height*0.18+MIN(Width,Height)*0.05*2.2
+EllipticalArcTo  X = Width*0.78+MIN(Width,Height)*0.05; Y = Height*0.18; A = Width*0.78+MIN(Width,Height)*0.05*0.72; B = Height*0.18+MIN(Width,Height)*0.05*1.2; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.78-MIN(Width,Height)*0.05; Y = Height*0.18; A = Width*0.78; B = Height*0.18-MIN(Width,Height)*0.05; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.78; Y = Height*0.18+MIN(Width,Height)*0.05*2.2; A = Width*0.78-MIN(Width,Height)*0.05*0.72; B = Height*0.18+MIN(Width,Height)*0.05*1.2; C = 0 deg; D = 1
+MoveTo  X = Width*0.78; Y = Height*0.42+MIN(Width,Height)*0.05*2.2
+EllipticalArcTo  X = Width*0.78+MIN(Width,Height)*0.05; Y = Height*0.42; A = Width*0.78+MIN(Width,Height)*0.05*0.72; B = Height*0.42+MIN(Width,Height)*0.05*1.2; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.78-MIN(Width,Height)*0.05; Y = Height*0.42; A = Width*0.78; B = Height*0.42-MIN(Width,Height)*0.05; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.78; Y = Height*0.42+MIN(Width,Height)*0.05*2.2; A = Width*0.78-MIN(Width,Height)*0.05*0.72; B = Height*0.42+MIN(Width,Height)*0.05*1.2; C = 0 deg; D = 1

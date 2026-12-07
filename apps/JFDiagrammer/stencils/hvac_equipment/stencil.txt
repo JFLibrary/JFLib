@@ -10,5 +10,5 @@ name.es: Equipos de climatización
 name.it: Apparecchiature HVAC
 name.fr: Équipements CVC
 category: services
-masters: pump, rotary_pump, centrifugal_fan, axial_fan, air_filter, coil, silencer
+masters: pump, rotary_pump, centrifugal_fan, axial_fan, air_filter, coil, silencer, reciprocating_pump, screw_compressor, fan_wheel, propeller_fan, dehumidifier, air_cooled_condenser, water_cooled_condenser, air_dryer, refrigerant_receiver, chiller, access_door
 quick: 4

@@ -10,5 +10,5 @@ name.es: Conductos de climatización
 name.it: Canali HVAC
 name.fr: Gaines CVC
 category: services
-masters: duct, elbow, tee, transition, damper, vav_box, vertical_duct
+masters: duct, elbow, tee, transition, damper, vav_box, vertical_duct, duct_end, mitred_elbow, wye, cross, angled_branch, offset_transition, flange, flexible_connection, flexible_duct, duct_damper, duct_silencer
 quick: 4
