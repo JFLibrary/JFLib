@@ -277,14 +277,15 @@ fn names(h: &mut H) {
             }
         }
     }
+    // the other stencils' masters from their sources (the "master:" line), without building them
     let mut clash = Vec::new();
-    if let Ok(all) = crate::templates::stencils(Measure::Metric) {
-        for b in all.iter().filter(|b| !FOLDERS.contains(&b.file.as_str())) {
-            for m in b.doc.masters() {
-                let nu = MasterTexts::of(&b.doc, m).name_u;
-                if ours.contains(&nu) {
-                    clash.push(format!("{nu} ({})", b.file));
-                }
+    for &(kind, folder, name, text) in crate::templates::SOURCES {
+        if kind != "stencils" || !name.ends_with(".master") || FOLDERS.contains(&folder) {
+            continue;
+        }
+        if let Some(nu) = text.lines().find_map(|l| l.strip_prefix("master:")) {
+            if ours.contains(nu.trim()) {
+                clash.push(format!("{} ({folder})", nu.trim()));
             }
         }
     }
