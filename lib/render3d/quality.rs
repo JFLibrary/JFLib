@@ -71,8 +71,8 @@ impl GpuClass {
 /// (GAME2 wave 2b) the look's own values in Quality's defaults: the occlusion's radius (m), the sun's disc (radians across),
 /// the bloom's strength
 const LOOK_AO_RADIUS: f32 = 1.0;
-const LOOK_SUN_ANGLE: f32 = 0.035;
-const LOOK_BLOOM: f32 = 0.15;
+const LOOK_SUN_ANGLE: f32 = 0.02;
+const LOOK_BLOOM: f32 = 0.12;
 
 /// a GPU's defaults (Quality::of): its class, the sun's shadows, the scene's size
 #[derive(Clone, Copy, Debug, PartialEq)]
