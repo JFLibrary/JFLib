@@ -192,10 +192,17 @@ impl HandshakeError {
 }
 
 /// a peer's address: IPv4 as ::ffff:a.b.c.d
+///
+/// A link-local IPv6 address means another host on every link, so its zone is part of it: a
+/// datagram from the same address by another interface came on another path, validated as any
+/// before the connection stays there (the zone a packet came by is not the peer's word: whoever
+/// sees one may pass a copy on elsewhere)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Addr {
     pub ip: [u8; 16],
     pub port: u16,
+    /// the IPv6 zone (the interface's index) of a link-local address, 0: none (zoned)
+    pub zone: u32,
 }
 
 impl Addr {
@@ -204,11 +211,17 @@ impl Addr {
         a[10] = 0xff;
         a[11] = 0xff;
         a[12..].copy_from_slice(&ip);
-        Addr { ip: a, port }
+        Addr { ip: a, port, zone: 0 }
     }
 
     pub fn v6(ip: [u8; 16], port: u16) -> Addr {
-        Addr { ip, port }
+        Addr { ip, port, zone: 0 }
+    }
+
+    /// the address by zone `zone`: a link-local IPv6 one's (fe80::/10), the others have none
+    pub fn zoned(self, zone: u32) -> Addr {
+        let link_local = self.ip[0] == 0xfe && self.ip[1] & 0xc0 == 0x80;
+        Addr { zone: if link_local { zone } else { 0 }, ..self }
     }
 
     /// the IPv4 address of a mapped one
@@ -219,7 +232,7 @@ impl Addr {
     /// the same host, perhaps another port (RFC 9000 9.4: a new port alone keeps the congestion
     /// state)
     pub fn same_host(&self, o: &Addr) -> bool {
-        self.ip == o.ip
+        self.ip == o.ip && self.zone == o.zone
     }
 }
 

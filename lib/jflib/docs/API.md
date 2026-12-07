@@ -48590,29 +48590,16 @@ datagram or timer.
   - `new_tokens: bool` -- a server: NEW_TOKEN tokens to its clients, for their next connections
 
 - **`fn to_addr(a: &SocketAddr) -> Addr`**
+  an address as QUIC has it, a link-local IPv6 one with its zone (the interface)
 
 - **`fn from_addr(a: &Addr, v6: bool) -> SocketAddr`**
-  the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped)
+  the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped), a link-local
+  one with its zone
 
-- **`struct Zones`**
-  the IPv6 zones (interfaces) of the peer's addresses: QUIC's carry none, the socket needs it for
-  a link-local one.  Each address keeps its own, so a move that fails goes back to the old
-  address with the old zone whatever came between
-
-**`impl Zones`**
-
-- **`fn new(first: u32) -> Zones`**
-- **`fn note(&mut self, from: Addr, scope: u32, proven: bool, paths: &[Addr])`**
-  a datagram from `from` by zone `scope` (0: none) -- only a `proven` one counts, with a
-  packet under keys only the peer has: anybody can send the rest from any interface.  Past
-  MAX_ZONES the oldest goes, never one of `paths` (the path in use, the one a move goes back
-  to)
-- **`fn of(&self, to: &Addr) -> u32`**
-  the zone of a datagram to `to`
-
-- **`fn out_addr(a: &Addr, v6: bool, zone: u32) -> SocketAddr`**
-  where a datagram to `a` goes: from_addr, and a link-local IPv6 address (fe80::/10) with the
-  connection's zone (its interface: QUIC's addresses carry none, the socket needs it)
+- **`fn heard(from: &SocketAddr, zone: Option<u32>) -> Addr`**
+  where a datagram came from, as a connection takes it.  `zone`: None on a server's; the one a
+  client connected by, 0 without any -- the system picks the interface then, and the zone a
+  datagram comes by is no part of the path
 
 - **`struct Connection`**
   a QUIC connection (a client's, or one a server accepted)
@@ -59325,13 +59312,21 @@ CRYPTO_ERROR: u64 = 0x100
 
 - **`struct Addr`**
   a peer's address: IPv4 as ::ffff:a.b.c.d
+
+  A link-local IPv6 address means another host on every link, so its zone is part of it: a
+  datagram from the same address by another interface came on another path, validated as any
+  before the connection stays there (the zone a packet came by is not the peer's word: whoever
+  sees one may pass a copy on elsewhere)
   - `ip: [u8; 16]`
   - `port: u16`
+  - `zone: u32` -- the IPv6 zone (the interface's index) of a link-local address, 0: none (zoned)
 
 **`impl Addr`**
 
 - **`fn v4(ip: [u8; 4], port: u16) -> Addr`**
 - **`fn v6(ip: [u8; 16], port: u16) -> Addr`**
+- **`fn zoned(self, zone: u32) -> Addr`**
+  the address by zone `zone`: a link-local IPv6 one's (fe80::/10), the others have none
 - **`fn ipv4(&self) -> Option<[u8; 4]>`**
   the IPv4 address of a mapped one
 - **`fn same_host(&self, o: &Addr) -> bool`**
@@ -60158,10 +60153,6 @@ in, datagrams out, timers, streams for the program, events
   counts of a connection
   - `sent_packets: u64`
   - `recv_packets: u64`
-  - `recv_proven: u64` -- of them, those that prove the datagram they came in is the peer's: under keys only the
-    peer has (Handshake, 1-RTT; an Initial's come from its connection ID, which whoever saw
-    it knows) and read as it came (one kept for its keys and opened with another datagram's
-    says nothing of that one)
   - `lost_packets: u64`
   - `sent_bytes: u64`
   - `recv_bytes: u64`

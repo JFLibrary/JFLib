@@ -93,72 +93,30 @@ impl Default for Options {
     }
 }
 
+/// an address as QUIC has it, a link-local IPv6 one with its zone (the interface)
 pub fn to_addr(a: &SocketAddr) -> Addr {
     match a.ip {
         IpAddr::V4(v) => Addr::v4(v, a.port),
-        IpAddr::V6(v) => Addr::v6(v, a.port),
+        IpAddr::V6(v) => Addr::v6(v, a.port).zoned(a.scope),
     }
 }
 
-/// the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped)
+/// the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped), a link-local
+/// one with its zone
 pub fn from_addr(a: &Addr, v6: bool) -> SocketAddr {
     match a.ipv4() {
         Some(v) if !v6 => SocketAddr::new(IpAddr::V4(v), a.port),
-        _ => SocketAddr::new(IpAddr::V6(a.ip), a.port),
+        _ => SocketAddr::with_scope(IpAddr::V6(a.ip), a.port, a.zone),
     }
 }
 
-/// the addresses of the peer's whose zone a connection keeps
-const MAX_ZONES: usize = 8;
-
-/// the IPv6 zones (interfaces) of the peer's addresses: QUIC's carry none, the socket needs it for
-/// a link-local one.  Each address keeps its own, so a move that fails goes back to the old
-/// address with the old zone whatever came between
+/// where a datagram came from, as a connection takes it.  `zone`: None on a server's; the one a
+/// client connected by, 0 without any -- the system picks the interface then, and the zone a
+/// datagram comes by is no part of the path
 #[doc(hidden)]
-pub struct Zones {
-    /// the zone connected to, or the client's first datagram came with: an address not seen yet
-    first: u32,
-    /// the latest last
-    list: Vec<(Addr, u32)>,
-}
-
-impl Zones {
-    pub fn new(first: u32) -> Zones {
-        Zones { first, list: Vec::new() }
-    }
-
-    /// a datagram from `from` by zone `scope` (0: none) -- only a `proven` one counts, with a
-    /// packet under keys only the peer has: anybody can send the rest from any interface.  Past
-    /// MAX_ZONES the oldest goes, never one of `paths` (the path in use, the one a move goes back
-    /// to)
-    pub fn note(&mut self, from: Addr, scope: u32, proven: bool, paths: &[Addr]) {
-        if scope == 0 || !proven {
-            return;
-        }
-        self.list.retain(|z| z.0 != from);
-        if self.list.len() >= MAX_ZONES {
-            if let Some(i) = self.list.iter().position(|z| !paths.contains(&z.0)) {
-                self.list.remove(i);
-            }
-        }
-        self.list.push((from, scope));
-    }
-
-    /// the zone of a datagram to `to`
-    pub fn of(&self, to: &Addr) -> u32 {
-        self.list.iter().find(|z| z.0 == *to).map_or(self.first, |z| z.1)
-    }
-}
-
-/// where a datagram to `a` goes: from_addr, and a link-local IPv6 address (fe80::/10) with the
-/// connection's zone (its interface: QUIC's addresses carry none, the socket needs it)
-#[doc(hidden)]
-pub fn out_addr(a: &Addr, v6: bool, zone: u32) -> SocketAddr {
-    let mut s = from_addr(a, v6);
-    if matches!(s.ip, IpAddr::V6(v) if v[0] == 0xfe && v[1] & 0xc0 == 0x80) {
-        s.scope = zone;
-    }
-    s
+pub fn heard(from: &SocketAddr, zone: Option<u32>) -> Addr {
+    let a = to_addr(from);
+    if zone == Some(0) { a.zoned(0) } else { a }
 }
 
 fn now() -> u64 {
@@ -228,7 +186,6 @@ pub(crate) struct St<P> {
     /// (tests) a client's moves decided so far: validated (Event::Migrated), failed back
     /// (Event::PathFailed)
     moves: (u32, u32),
-    zones: Zones,
 }
 
 /// the aborted streams a connection remembers for flush
@@ -262,14 +219,16 @@ pub(crate) struct Inner<P> {
     /// and the one again if the move fails
     old_sock: Mutex<Option<Arc<UdpSocket>>>,
     v6: bool,
+    /// a client: the IPv6 zone it connected by (heard)
+    zone: Option<u32>,
     stop: AtomicBool,
     pub(crate) timeout_ms: u32,
 }
 
 impl<P: Proto> Inner<P> {
-    fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, zone: u32, timeout_ms: u32) -> Arc<Inner<P>> {
-        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default(), moves: (0, 0), zones: Zones::new(zone) };
-        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, stop: AtomicBool::new(false), timeout_ms })
+    fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, zone: Option<u32>, timeout_ms: u32) -> Arc<Inner<P>> {
+        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default(), moves: (0, 0) };
+        Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, zone, stop: AtomicBool::new(false), timeout_ms })
     }
 
     /// sends what the connection has, takes its events
@@ -282,7 +241,7 @@ impl<P: Proto> Inner<P> {
         let mut out = core::mem::take(&mut st.out);
         while let Some((n, to)) = st.conn.send(&mut out, t) {
             if let Some(s) = &sock {
-                let _ = s.send_to(&out[..n], &out_addr(&to, self.v6, st.zones.of(&to)));
+                let _ = s.send_to(&out[..n], &from_addr(&to, self.v6));
             }
         }
         st.out = out;
@@ -341,12 +300,7 @@ impl<P: Proto> Inner<P> {
 
     fn recv(&self, d: &mut [u8], from: &SocketAddr) {
         let mut st = self.st.lock();
-        let seen = st.conn.conn().stats().recv_proven;
-        st.conn.recv(d, to_addr(from), now());
-        let c = st.conn.conn();
-        let (proven, peer) = (c.stats().recv_proven > seen, c.peer());
-        let paths = [peer, c.fallback().unwrap_or(peer)];
-        st.zones.note(to_addr(from), from.scope, proven, &paths);
+        st.conn.recv(d, heard(from, self.zone), now());
         self.pump(&mut st);
         // stream data and acknowledgments wake the calls that wait
         self.cv.notify_all();
@@ -661,8 +615,9 @@ impl Connection {
         let mut st = self.inner.st.lock();
         let Some(p) = st.conn.preferred_address().cloned() else { return Ok(false) };
         // the IPv6 address for an IPv6 socket, else the IPv4 one (an IPv6 client socket is
-        // dual-stack on every target: plat's UdpSocket::bind)
-        let to = if self.inner.v6 && p.v6.1 != 0 { Addr::v6(p.v6.0, p.v6.1) } else if p.v4.1 != 0 { Addr::v4(p.v4.0, p.v4.1) } else { return Ok(false) };
+        // dual-stack on every target: plat's UdpSocket::bind); a link-local one by the zone
+        // connected by
+        let to = if self.inner.v6 && p.v6.1 != 0 { Addr::v6(p.v6.0, p.v6.1).zoned(self.inner.zone.unwrap_or(0)) } else if p.v4.1 != 0 { Addr::v4(p.v4.0, p.v4.1) } else { return Ok(false) };
         if !st.conn.migrate_to_preferred(to, now()) {
             return Ok(false);
         }
@@ -703,7 +658,7 @@ pub(crate) fn connect_with<P: Proto>(addr: &SocketAddr, tls: tls::ClientConfig, 
     let hs = Box::new(tls::Conn::quic_client(tls, options.early));
     let conn = Conn::client(options.quic.clone(), hs, to_addr(addr), seed(), now());
     let early = conn.early() == Early::Offered;
-    let inner = Inner::new(make(conn), sock, v6, addr.scope, options.timeout_ms);
+    let inner = Inner::new(make(conn), sock, v6, Some(addr.scope), options.timeout_ms);
     {
         let mut st = inner.st.lock();
         inner.pump(&mut st);
@@ -1019,7 +974,7 @@ impl<P: Proto> SrvInner<P> {
                     conn.send_token(self.tokens.new_token(&peer, now() / 1000, nonce));
                 }
                 let Some(sock) = self.sock.lock().clone() else { return None };
-                let inner = Inner::new((self.make)(conn), sock, self.v6, from.scope, self.options.timeout_ms);
+                let inner = Inner::new((self.make)(conn), sock, self.v6, None, self.options.timeout_ms);
                 let id = {
                     let mut t = self.table.lock();
                     let id = t.next;

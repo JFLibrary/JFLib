@@ -55,6 +55,10 @@ fn aad(addr: &Addr, with_port: bool) -> Vec<u8> {
     if with_port {
         a.extend_from_slice(&addr.port.to_be_bytes());
     }
+    // (a link-local address's: on another link it is another host's)
+    if addr.zone != 0 {
+        a.extend_from_slice(&addr.zone.to_be_bytes());
+    }
     a
 }
 

@@ -338,6 +338,9 @@ struct Path {
 /// the PATH_CHALLENGEs of a path whose data a PATH_RESPONSE may still bring back
 const MAX_TOKENS: usize = 8;
 
+/// SentPacket::cc_gen of a packet that counts for no congestion state (but the bytes in flight)
+const NO_CC: u64 = u64::MAX;
+
 /// a client's probe of the server's preferred address (RFC 9000 9.6.1): PATH_CHALLENGEs go
 /// there with its connection ID while everything else stays on the path in use; its
 /// PATH_RESPONSE moves the connection, `until` without one leaves it where it is
@@ -349,6 +352,16 @@ struct Probe {
     /// when the next PATH_CHALLENGE goes, and when the probe gives up
     next: u64,
     until: u64,
+}
+
+/// a server's PATH_CHALLENGEs on the path the peer left, while the new one is checked (RFC 9000
+/// 9.3.3): the move may be a copy of a packet somebody forwarded from elsewhere, and what the
+/// peer answers on the path it never left brings the connection back
+struct Back {
+    /// the data of those sent (the latest MAX_TOKENS); one answered, none goes again
+    tokens: Vec<[u8; 8]>,
+    /// when the next goes
+    next: u64,
 }
 
 impl Path {
@@ -422,11 +435,10 @@ pub struct Conn {
     /// the peer's connection IDs we retired at or above retire_prior_to (MAX_RETIRED_SEQS of the
     /// latest): a NEW_CONNECTION_ID of one again (late, or sent again) is not taken back
     retired_seqs: VecDeque<u64>,
-    /// Retire Prior To took the peer's connection ID in use and left none to take its place.  It
-    /// is not to be used any more (RFC 9000 5.1.2), but for what brings the new one: the other
-    /// IDs' retirements go under it still (the peer takes it until it is retired), in packets
-    /// that carry nothing else but an ACK -- and a close.  The rest waits for the new one, its
-    /// own retirement too (a packet never retires the ID it is addressed with, 19.16)
+    /// Retire Prior To took the peer's connection ID in use and left none to take its place (a
+    /// frame sent again, of an ID we had retired): none of the old ones may be used any more (RFC
+    /// 9000 5.1.2), so nothing goes until a new one comes, no retirement and no close either --
+    /// the peer, who asked for this, has to give one
     dcid_gone: bool,
     retire_pending: Vec<u64>,
     /// a client: the Destination Connection ID of its first Initial, and Retry's
@@ -443,6 +455,8 @@ pub struct Conn {
 
     path: Path,
     old_path: Option<Path>,
+    /// a server: the path the peer seems to have left (old_path) is asked too
+    back: Option<Back>,
     /// the congestion state, RTT estimate and their generation (cc_gen) of the path a move to
     /// another host left: back with that path when the move fails
     old_cc: Option<(Congestion, Rtt, u64)>,
@@ -528,8 +542,6 @@ pub struct Conn {
     dgram_seq: u64,
     /// its length is in the path's budget (path.recv) already
     dgram_credited: bool,
-    /// the packet at hand was kept for its keys (retry_undecryptable)
-    replaying: bool,
     close: Option<(bool, u64, u64, Vec<u8>)>,
     close_due: bool,
     new_tokens: Vec<Vec<u8>>,
@@ -544,11 +556,6 @@ pub struct Conn {
 pub struct Stats {
     pub sent_packets: u64,
     pub recv_packets: u64,
-    /// of them, those that prove the datagram they came in is the peer's: under keys only the
-    /// peer has (Handshake, 1-RTT; an Initial's come from its connection ID, which whoever saw
-    /// it knows) and read as it came (one kept for its keys and opened with another datagram's
-    /// says nothing of that one)
-    pub recv_proven: u64,
     pub lost_packets: u64,
     pub sent_bytes: u64,
     pub recv_bytes: u64,
@@ -628,6 +635,7 @@ impl Conn {
             client_scid: Vec::new(),
             path: Path::new(addr, validated),
             old_path: None,
+            back: None,
             old_cc: None,
             probe: None,
             path_gen: 0,
@@ -682,7 +690,6 @@ impl Conn {
             dgram_len: 0,
             dgram_seq: 0,
             dgram_credited: false,
-            replaying: false,
             close: None,
             close_due: false,
             new_tokens: Vec::new(),
@@ -984,6 +991,7 @@ impl Conn {
         self.mtu_probe = None;
         self.path_gen += 1;
         self.old_path = None;
+        self.back = None;
         self.old_cc = None;
         self.cc_last += 1;
         self.cc_gen = self.cc_last;
@@ -1222,10 +1230,12 @@ impl Conn {
         // room, and send looks again then); its end in any case
         let room = self.cc.can_send(MIN_DATAGRAM);
         f(self.probe.as_ref().map(|p| if room { p.next.min(p.until) } else { p.until }));
+        f(self.back_due().map(|b| b.0));
         f(self.early_rx_until);
         f(self.one_rtt.as_ref().and_then(|k| k.rx_prev.as_ref().map(|p| p.1)));
-        // a server at its anti-amplification limit waits for the client (RFC 9002 6.2.2.1)
-        if self.amp_blocked() {
+        // a server at its anti-amplification limit waits for the client (RFC 9002 6.2.2.1), one
+        // without a connection ID of the peer's for a new one
+        if self.amp_blocked() || self.dcid_gone {
             return Some(t);
         }
         f(self.loss_timer());
@@ -1235,8 +1245,7 @@ impl Conn {
                 HANDSHAKE => self.handshake.is_some(),
                 _ => self.one_rtt.is_some(),
             };
-            // (an ACK that has no connection ID to go with waits for one)
-            if s.unacked > 0 && keys && !(i == APP && self.dcid_gone) {
+            if s.unacked > 0 && keys {
                 f(s.ack_at);
             }
         }
@@ -1382,8 +1391,9 @@ impl Conn {
         if earliest.is_some() {
             return earliest;
         }
-        // a server at its anti-amplification limit sets no PTO
-        if self.amp_blocked() {
+        // a server at its anti-amplification limit sets no PTO, nor does who has no connection ID
+        // to send with
+        if self.amp_blocked() || self.dcid_gone {
             return None;
         }
         let in_flight = self.spaces.iter().any(|s| s.flight.ack_eliciting_in_flight > 0);
@@ -1776,9 +1786,6 @@ impl Conn {
             return Ok(true);
         }
         self.stats.recv_packets += 1;
-        if matches!(kind, Kind::Handshake | Kind::Short) && !self.replaying {
-            self.stats.recv_proven += 1;
-        }
         if !self.server && kind == Kind::Initial && !self.got_server_scid {
             self.got_server_scid = true;
             self.dcid = scid.clone();
@@ -1884,8 +1891,6 @@ impl Conn {
         let at_hand = (self.dgram_len, self.dgram_seq, self.dgram_counted, self.dgram_credited);
         let mut r = Ok(());
         let mut last = None;
-        // (keys one of them brings replay what is kept then: this one goes on being a replay)
-        let outer = core::mem::replace(&mut self.replaying, true);
         for mut k in list {
             if last != Some(k.dgram_seq) {
                 self.dgram_len = k.dgram_len;
@@ -1905,7 +1910,6 @@ impl Conn {
                 }
             }
         }
-        self.replaying = outer;
         (self.dgram_len, self.dgram_seq, self.dgram_counted, self.dgram_credited) = at_hand;
         r
     }
@@ -2140,6 +2144,10 @@ impl Conn {
                 // it came (RFC 9000 8.2.2)
                 if self.probe.as_ref().is_some_and(|p| p.data == d) {
                     self.adopt_probe();
+                } else if self.back.as_ref().is_some_and(|b| b.tokens.contains(&d)) {
+                    // the path the peer left is there still: whether the peer is on it says the
+                    // packet's other frames (on_new_address)
+                    self.back = None;
                 } else if let Some(full) = self.path.challenge.and(self.path.tokens.iter().find(|t| t.0 == d)).map(|t| t.1) {
                     // the address is validated; the path is, with the smallest MTU, only by
                     // the answer to a challenge that went in 1200 bytes -- one that went smaller
@@ -2151,6 +2159,7 @@ impl Conn {
                         self.path.challenge_pending = false;
                         self.path.tokens.clear();
                         self.old_path = None;
+                        self.back = None;
                         self.path_decided(true);
                         self.old_cc = None;
                         self.events.push_back(Event::Migrated(self.path.addr));
@@ -2284,22 +2293,16 @@ impl Conn {
                         self.dcid_seq = n;
                         self.dcid = c;
                     }
-                    None => {
-                        let cur = self.dcid_seq;
-                        self.retire_pending.retain(|s| *s != cur);
-                        self.dcid_gone = true;
-                    }
+                    None => self.dcid_gone = true,
                 }
             }
         }
-        // a new one after the one in use went: it is in use now, the one before retired under it
+        // a new one after the one in use went: it is in use now, the others are retired under it
         if self.dcid_gone {
             if let Some((seq, cid)) = self.remote_cids.iter().min_by_key(|c| c.seq).map(|c| (c.seq, c.cid.clone())) {
-                let old = self.dcid_seq;
                 self.dcid_seq = seq;
                 self.dcid = cid;
                 self.dcid_gone = false;
-                self.queue_retire(old)?;
             }
         }
         // the preferred address's ID counts as one of them from its transport parameters on
@@ -2450,10 +2453,18 @@ impl Conn {
         if !self.confirmed {
             return Ok(());
         }
+        // on the path it had left, the new one's check not done: it never moved, a copy of one
+        // of its packets came first from elsewhere.  That path was validated: it is in use again
+        // with its state, as when the new one fails (RFC 9000 9.3, 9.3.2)
+        if self.old_path.as_ref().is_some_and(|p| p.addr == from) {
+            self.path_failed(now);
+            return Ok(());
+        }
         // the peer moved: a new connection ID of its own for the new path when one is spare
         // (RFC 9000 9.5), the path validated, congestion state anew unless only the port changed
         let _ = self.dcid_for_path();
         self.start_path(from, now, false);
+        self.back = self.old_path.is_some().then(|| Back { tokens: Vec::new(), next: now });
         // the datagram that brought the move came from the new address: it counts there, so the
         // server may answer at once (its PATH_CHALLENGE, a PATH_RESPONSE, data) within three
         // times it (RFC 9000 9.3, 8.1) -- counted on another path before, it was not on this one
@@ -2509,7 +2520,9 @@ impl Conn {
         }
     }
 
+    /// the new path does not stay: the one before is in use again
     fn path_failed(&mut self, now: u64) {
+        self.back = None;
         self.path.challenge = None;
         self.path.challenge_pending = false;
         match self.old_path.take() {
@@ -2540,6 +2553,24 @@ impl Conn {
                 self.path_decided(true);
             }
         }
+    }
+
+    /// the next PATH_CHALLENGE on the path the peer left: when it goes (with room for it in that
+    /// path's congestion window), where to and with which connection ID -- the one kept for that
+    /// path, the one in use when the move took no other
+    fn back_due(&self) -> Option<(u64, Addr, &[u8])> {
+        let (b, old) = (self.back.as_ref()?, self.old_path.as_ref()?);
+        let window = self.old_cc.as_ref().map_or(self.cc.window, |c| c.0.window);
+        if self.cc.in_flight + MIN_DATAGRAM > window || self.one_rtt.is_none() || self.dcid_gone {
+            return None;
+        }
+        let cid: &[u8] = if self.moving {
+            let kept = self.kept_dcid?;
+            &self.remote_cids.iter().find(|c| c.seq == kept)?.cid
+        } else {
+            &self.dcid
+        };
+        Some((b.next, old.addr, cid))
     }
 
     fn on_ack(&mut self, space: usize, ranges: &[(u64, u64)], delay: u64, now: u64) -> Result<(), (u64, &'static str)> {
@@ -3139,6 +3170,8 @@ impl Conn {
     pub fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)> {
         match self.state {
             State::Closed | State::Draining(_) => return None,
+            // no connection ID of the peer's to use: a new one comes first
+            _ if self.dcid_gone => return None,
             State::Closing(_) => {
                 if !self.close_due {
                     return None;
@@ -3189,7 +3222,30 @@ impl Conn {
                 }
                 let mut payload = Vec::new();
                 frame::put(&mut payload, &Frame::PathChallenge(d));
-                let dg = self.build_lone(&cid, payload, buf.len(), Sent::Ping, now);
+                let dg = self.build_lone(&cid, payload, buf.len(), Sent::Ping, self.cc_gen, now);
+                let n = dg.len().min(buf.len());
+                buf[..n].copy_from_slice(&dg[..n]);
+                return (n > 0).then_some((n, to));
+            }
+        }
+        // the path the peer left asked too, once a PTO until the new one is decided; its loss is
+        // no congestion of the path in use (the old one is mostly gone for good), its ACK no
+        // sample of it
+        if buf.len() >= MIN_DATAGRAM {
+            if let Some((to, cid)) = self.back_due().filter(|b| now >= b.0).map(|b| (b.1, Vec::from(b.2))) {
+                let next = now + self.pto_duration();
+                let mut d = [0u8; 8];
+                self.rng.fill(&mut d);
+                if let Some(b) = self.back.as_mut() {
+                    b.next = next;
+                    if b.tokens.len() >= MAX_TOKENS {
+                        b.tokens.remove(0);
+                    }
+                    b.tokens.push(d);
+                }
+                let mut payload = Vec::new();
+                frame::put(&mut payload, &Frame::PathChallenge(d));
+                let dg = self.build_lone(&cid, payload, buf.len(), Sent::Ping, NO_CC, now);
                 let n = dg.len().min(buf.len());
                 buf[..n].copy_from_slice(&dg[..n]);
                 return (n > 0).then_some((n, to));
@@ -3199,8 +3255,7 @@ impl Conn {
         // datagram, padded only within 3 times what came from it (RFC 9000 8.1, 8.2.2); without
         // that budget none goes.  The datagram is in flight as any: with no room for it in the
         // congestion window the answers wait in their queue
-        // (none goes while there is no connection ID to send them with)
-        if let Some(to) = self.responses.iter().find(|r| r.0 != self.path.addr && !self.dcid_gone).map(|r| r.0) {
+        if let Some(to) = self.responses.iter().find(|r| r.0 != self.path.addr).map(|r| r.0) {
             let answers: Vec<[u8; 8]> = self.responses.iter().filter(|r| r.0 == to).map(|r| r.1).collect();
             let (mut go, mut wait) = (None, false);
             if self.one_rtt.is_some() {
@@ -3226,7 +3281,7 @@ impl Conn {
             }
             if let Some((payload, max)) = go {
                 let dcid = self.dcid.clone();
-                let dg = self.build_lone(&dcid, payload, max, Sent::PathResponse, now);
+                let dg = self.build_lone(&dcid, payload, max, Sent::PathResponse, self.cc_gen, now);
                 let n = dg.len().min(buf.len());
                 buf[..n].copy_from_slice(&dg[..n]);
                 if let Some(f) = self.foreign.iter_mut().find(|f| f.0 == to) {
@@ -3244,10 +3299,10 @@ impl Conn {
     }
 
     /// a 1-RTT packet of one payload (padded to 1200 bytes) with the connection ID given: a
-    /// PATH_RESPONSE to another address, a probe's PATH_CHALLENGE
+    /// PATH_RESPONSE to another address, a probe's PATH_CHALLENGE, one on the path the peer left
     /// It is ack-eliciting and in flight like any other (recorded with `sent`: nothing goes again
     /// when it is lost -- a probe has its own timer, a challenge comes again for a response)
-    fn build_lone(&mut self, dcid: &[u8], mut payload: Vec<u8>, max: usize, sent: Sent, now: u64) -> Vec<u8> {
+    fn build_lone(&mut self, dcid: &[u8], mut payload: Vec<u8>, max: usize, sent: Sent, cc_gen: u64, now: u64) -> Vec<u8> {
         let pn = self.spaces[APP].next_pn;
         let pn_len = packet::pn_len(pn, self.spaces[APP].flight.largest_acked);
         let hdr = 1 + dcid.len() + pn_len;
@@ -3263,12 +3318,16 @@ impl Conn {
         self.seal(&b, &mut out);
         self.dcid = in_use;
         let size = out.len();
-        self.cc.on_sent(size, now, &self.rtt);
+        if cc_gen == self.cc_gen {
+            self.cc.on_sent(size, now, &self.rtt);
+        } else {
+            self.cc.in_flight += size;
+        }
         if !self.sent_since_recv {
             self.sent_since_recv = true;
             self.idle_at = self.idle_from(now);
         }
-        self.spaces[APP].flight.on_sent(pn, SentPacket { time: now, size, ack_eliciting: true, in_flight: true, frames: alloc::vec![sent], cc_gen: self.cc_gen });
+        self.spaces[APP].flight.on_sent(pn, SentPacket { time: now, size, ack_eliciting: true, in_flight: true, frames: alloc::vec![sent], cc_gen });
         self.stats.sent_packets += 1;
         out
     }
@@ -3419,10 +3478,6 @@ impl Conn {
             if !has_tx {
                 continue;
             }
-            // no connection ID of the peer's to use: a packet for the others' retirements alone
-            if space == APP && self.dcid_gone && (self.retire_pending.is_empty() || !cc_ok) {
-                continue;
-            }
             // an Initial goes only in a datagram of 1200 bytes (RFC 9000 14.1): into a smaller
             // buffer none is built, so its data stays for a call with room (a server's
             // anti-amplification budget aside, which its padding keeps to)
@@ -3532,7 +3587,7 @@ impl Conn {
     }
 
     fn mtu_probe_packet(&mut self, max: usize, cc_ok: bool) -> Option<Building> {
-        if !self.confirmed || self.dcid_gone || !cc_ok || self.path.mtu_index >= PROBE_SIZES.len() || self.one_rtt.is_none() || !self.path.validated {
+        if !self.confirmed || !cc_ok || self.path.mtu_index >= PROBE_SIZES.len() || self.one_rtt.is_none() || !self.path.validated {
             return None;
         }
         let size = PROBE_SIZES[self.path.mtu_index];
@@ -3592,9 +3647,6 @@ impl Conn {
             return;
         }
         let one_rtt = kind == Kind::Short;
-        if space == APP && self.dcid_gone {
-            return self.fill_app(b, room, one_rtt);
-        }
         // PATH_CHALLENGE and PATH_RESPONSE of the path
         if one_rtt {
             if self.path.challenge_pending && self.path.challenge.is_some() && left(b) >= 9 {
@@ -3662,9 +3714,6 @@ impl Conn {
     }
 
     fn has_eliciting(&self, space: usize) -> bool {
-        if space == APP && self.dcid_gone {
-            return !self.retire_pending.is_empty();
-        }
         let s = &self.spaces[space];
         !s.crypto_tx.next(1, u64::MAX).is_none() || s.probes > 0 || (space == APP && (self.stream_sendable() || self.handshake_done_pending || self.control_pending() || self.path_pending()))
     }
@@ -3707,16 +3756,6 @@ impl Conn {
                     false
                 }
             }};
-        }
-        // no connection ID of the peer's to use: the others' retirements alone
-        if self.dcid_gone {
-            while let Some(&seq) = self.retire_pending.first() {
-                if !put!(Frame::RetireConnectionId(seq), Sent::RetireConnectionId(seq)) {
-                    break;
-                }
-                self.retire_pending.remove(0);
-            }
-            return;
         }
         if one_rtt && self.server && self.handshake_done_pending {
             if put!(Frame::HandshakeDone, Sent::HandshakeDone) {
