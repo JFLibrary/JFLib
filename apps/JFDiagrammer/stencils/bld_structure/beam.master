@@ -78,10 +78,10 @@ Depth: Type = 2
        Value.us = 20 in
 
 [Field]
-Row  Value = Prop.Width; Unit = cm; Format = "0"; Type = 2
-     Unit.us = in
-Row  Value = Prop.Depth; Unit = cm; Format = "0"; Type = 2
-     Unit.us = in
+Row  Value = (Prop.Width)/(10 mm); Format = "0"; Type = 2
+     Value.us = (Prop.Width)/(1 in)
+Row  Value = (Prop.Depth)/(10 mm); Format = "0"; Type = 2
+     Value.us = (Prop.Depth)/(1 in)
 
 # Kanten
 [Geometry]

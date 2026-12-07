@@ -32,9 +32,8 @@ def steps_data(m, going, steps=16, riser="175 mm", riser_us="7 in"):
                    kw("Höhe einer Steigung", "Height of one riser", "Altura de una contrahuella", "Altezza di un'alzata",
                       "Hauteur d'une contremarche"), value=riser, value_us=riser_us, fmt=q("0.0 u"))])
     add_user(m, [("N", f"MIN(MAX(INT(Prop.Steps),2),{MAX_STEPS})", None, "Steigungen, begrenzt")])
-    m.fields([{"value": "User.N", "type": 2, "format": q("0")},
-              {"value": "Prop.Riser", "unit": "cm", "unit_us": "in", "type": 2, "format": q("0.#")},
-              {"value": going, "unit": "cm", "unit_us": "in", "type": 2, "format": q("0.#")}])
+    from common import number_fields, cm
+    number_fields(m, [("User.N", None, q("0")), (*cm("Prop.Riser"), q("0.#")), (*cm(going), q("0.#"))])
 
 
 def walking_line(m, x0, y0, x1, y1, comment="Lauflinie"):

@@ -1,0 +1,167 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Autoverleih (SH-189): Auto von der Seite oben (das Auto von „Taxi“ auf 72 %), darunter ein Schlüssel (Ring mit
+# Loch, Bart), je mit Fuge.  Deutung: der Vermietschalter; „Mietwagen“ ist Abholung und Rückgabe.
+master: Car rental
+name.de: Autoverleih
+name.en: Car rental
+name.es: Alquiler de coches
+name.it: Autonoleggio
+name.fr: Location de voitures
+prompt.de: Autoverleih: eine Autovermietung; die Spitze zeigt den Ort.
+prompt.en: Car rental: a car hire desk; the tip marks the place.
+prompt.es: Alquiler de coches: una oficina de alquiler de coches; la punta marca el lugar.
+prompt.it: Autonoleggio: un servizio di autonoleggio; la punta indica il luogo.
+prompt.fr: Location de voitures : une agence de location de voitures ; la pointe marque le lieu.
+keywords.de: Autoverleih, Autovermietung, Mietwagen, Schlüssel, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: car rental, car hire, rent a car, key, point of interest, POI, pin, map marker, site plan
+keywords.es: alquiler de coches, coche de alquiler, llave, punto de interés, pin, marcador, plano
+keywords.it: autonoleggio, noleggio auto, chiave, punto di interesse, pin, segnaposto, mappa
+keywords.fr: location de voitures, loueur, clé, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Auto von der Seite, Fenster als Löcher
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.248; Y = Height*0.616
+LineTo  X = Width*0.2912; Y = Height*0.616
+LineTo  X = Width*0.2947; Y = Height*0.6382
+LineTo  X = Width*0.305; Y = Height*0.6583
+LineTo  X = Width*0.3209; Y = Height*0.6742
+LineTo  X = Width*0.341; Y = Height*0.6845
+LineTo  X = Width*0.3632; Y = Height*0.688
+LineTo  X = Width*0.3854; Y = Height*0.6845
+LineTo  X = Width*0.4055; Y = Height*0.6742
+LineTo  X = Width*0.4214; Y = Height*0.6583
+LineTo  X = Width*0.4317; Y = Height*0.6382
+LineTo  X = Width*0.4352; Y = Height*0.616
+LineTo  X = Width*0.5648; Y = Height*0.616
+LineTo  X = Width*0.5683; Y = Height*0.6382
+LineTo  X = Width*0.5786; Y = Height*0.6583
+LineTo  X = Width*0.5945; Y = Height*0.6742
+LineTo  X = Width*0.6146; Y = Height*0.6845
+LineTo  X = Width*0.6368; Y = Height*0.688
+LineTo  X = Width*0.659; Y = Height*0.6845
+LineTo  X = Width*0.6791; Y = Height*0.6742
+LineTo  X = Width*0.695; Y = Height*0.6583
+LineTo  X = Width*0.7053; Y = Height*0.6382
+LineTo  X = Width*0.7088; Y = Height*0.616
+LineTo  X = Width*0.752; Y = Height*0.616
+LineTo  X = Width*0.752; Y = Height*0.7168
+LineTo  X = Width*0.716; Y = Height*0.7384
+LineTo  X = Width*0.6152; Y = Height*0.7456
+LineTo  X = Width*0.5576; Y = Height*0.8464
+LineTo  X = Width*0.3848; Y = Height*0.8464
+LineTo  X = Width*0.32; Y = Height*0.7456
+LineTo  X = Width*0.248; Y = Height*0.7312
+LineTo  X = Width*0.248; Y = Height*0.616
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5216; Y = Height*0.7636
+LineTo  X = Width*0.5828; Y = Height*0.7636
+LineTo  X = Width*0.5468; Y = Height*0.8248
+LineTo  X = Width*0.5216; Y = Height*0.8248
+LineTo  X = Width*0.5216; Y = Height*0.7636
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3524; Y = Height*0.7636
+LineTo  X = Width*0.5; Y = Height*0.7636
+LineTo  X = Width*0.5; Y = Height*0.8248
+LineTo  X = Width*0.392; Y = Height*0.8248
+LineTo  X = Width*0.3524; Y = Height*0.7636
+
+# Räder
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.3632; Y = Height*0.616; A = Width*0.3632+Width*0.054; B = Height*0.616; C = Width*0.3632; D = Height*0.616+Width*0.054
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.6368; Y = Height*0.616; A = Width*0.6368+Width*0.054; B = Height*0.616; C = Width*0.6368; D = Height*0.616+Width*0.054
+
+# Schlüsselring
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.28; Y = Height*0.285; A = Width*0.28+Width*0.11; B = Height*0.285; C = Width*0.28; D = Height*0.285+Width*0.11
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.28; Y = Height*0.285; A = Width*0.28+Width*0.05; B = Height*0.285; C = Width*0.28; D = Height*0.285+Width*0.05
+
+# Schlüsselbart
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.42; Y = Height*0.255
+LineTo  X = Width*0.62; Y = Height*0.255
+LineTo  X = Width*0.62; Y = Height*0.19
+LineTo  X = Width*0.67; Y = Height*0.19
+LineTo  X = Width*0.67; Y = Height*0.255
+LineTo  X = Width*0.72; Y = Height*0.255
+LineTo  X = Width*0.72; Y = Height*0.19
+LineTo  X = Width*0.77; Y = Height*0.19
+LineTo  X = Width*0.77; Y = Height*0.255
+LineTo  X = Width*0.84; Y = Height*0.255
+LineTo  X = Width*0.84; Y = Height*0.315
+LineTo  X = Width*0.42; Y = Height*0.315
+LineTo  X = Width*0.42; Y = Height*0.255

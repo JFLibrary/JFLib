@@ -1,0 +1,122 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Turnhalle (SH-189): Hantel, die Stange und je zwei Scheiben auf beiden Seiten, je mit Fuge.  Deutung: Turnhalle
+# oder Fitnessraum (Visio: „Turnhalle“, Gym), die Hantel steht für den Sport.
+master: Gym
+name.de: Turnhalle
+name.en: Gym
+name.es: Gimnasio
+name.it: Palestra
+name.fr: Salle de sport
+prompt.de: Turnhalle: Turnhalle oder Fitnessraum; die Spitze zeigt den Ort.
+prompt.en: Gym: a gym or fitness room; the tip marks the place.
+prompt.es: Gimnasio: un gimnasio o sala de fitness; la punta marca el lugar.
+prompt.it: Palestra: una palestra o sala fitness; la punta indica il luogo.
+prompt.fr: Salle de sport : une salle de sport ou de fitness ; la pointe marque le lieu.
+keywords.de: Turnhalle, Fitnessraum, Fitness, Sport, Hantel, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: gym, fitness room, fitness, sports, dumbbell, point of interest, POI, pin, map marker, site plan
+keywords.es: gimnasio, fitness, deporte, mancuerna, punto de interés, pin, marcador, plano
+keywords.it: palestra, fitness, sport, manubrio, punto di interesse, pin, segnaposto, mappa
+keywords.fr: salle de sport, fitness, sport, haltère, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Stange
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.355; Y = Height*0.465
+LineTo  X = Width*0.645; Y = Height*0.465
+LineTo  X = Width*0.645; Y = Height*0.535
+LineTo  X = Width*0.355; Y = Height*0.535
+LineTo  X = Width*0.355; Y = Height*0.465
+
+# Scheiben
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.255; Y = Height*0.27
+LineTo  X = Width*0.33; Y = Height*0.27
+LineTo  X = Width*0.33; Y = Height*0.73
+LineTo  X = Width*0.255; Y = Height*0.73
+LineTo  X = Width*0.255; Y = Height*0.27
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.67; Y = Height*0.27
+LineTo  X = Width*0.745; Y = Height*0.27
+LineTo  X = Width*0.745; Y = Height*0.73
+LineTo  X = Width*0.67; Y = Height*0.73
+LineTo  X = Width*0.67; Y = Height*0.27
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.175; Y = Height*0.35
+LineTo  X = Width*0.23; Y = Height*0.35
+LineTo  X = Width*0.23; Y = Height*0.65
+LineTo  X = Width*0.175; Y = Height*0.65
+LineTo  X = Width*0.175; Y = Height*0.35
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.77; Y = Height*0.35
+LineTo  X = Width*0.825; Y = Height*0.35
+LineTo  X = Width*0.825; Y = Height*0.65
+LineTo  X = Width*0.77; Y = Height*0.65
+LineTo  X = Width*0.77; Y = Height*0.35

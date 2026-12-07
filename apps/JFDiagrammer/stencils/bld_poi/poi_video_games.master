@@ -1,0 +1,118 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Videospiele (SH-189): Gamepad mit Griffen, das Steuerkreuz und zwei Knöpfe als Löcher.
+master: Video games
+name.de: Videospiele
+name.en: Video games
+name.es: Videojuegos
+name.it: Videogiochi
+name.fr: Jeux vidéo
+prompt.de: Videospiele: ein Raum mit Videospielen; die Spitze zeigt den Ort.
+prompt.en: Video games: a video games area; the tip marks the place.
+prompt.es: Videojuegos: una zona de videojuegos; la punta marca el lugar.
+prompt.it: Videogiochi: un'area videogiochi; la punta indica il luogo.
+prompt.fr: Jeux vidéo : un espace de jeux vidéo ; la pointe marque le lieu.
+keywords.de: Videospiele, Spielkonsole, Gamepad, Spiele, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: video games, games console, gamepad, gaming, arcade, point of interest, POI, pin, map marker, site plan
+keywords.es: videojuegos, consola, mando, juegos, punto de interés, pin, marcador, plano
+keywords.it: videogiochi, console, joypad, giochi, punto di interesse, pin, segnaposto, mappa
+keywords.fr: jeux vidéo, console, manette, jeux, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Gamepad mit Steuerkreuz (Loch)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.32
+LineTo  X = Width*0.2; Y = Height*0.24
+LineTo  X = Width*0.31; Y = Height*0.24
+LineTo  X = Width*0.39; Y = Height*0.36
+LineTo  X = Width*0.61; Y = Height*0.36
+LineTo  X = Width*0.69; Y = Height*0.24
+LineTo  X = Width*0.8; Y = Height*0.24
+LineTo  X = Width*0.85; Y = Height*0.32
+LineTo  X = Width*0.85; Y = Height*0.6
+LineTo  X = Width*0.78; Y = Height*0.68
+LineTo  X = Width*0.22; Y = Height*0.68
+LineTo  X = Width*0.15; Y = Height*0.6
+LineTo  X = Width*0.15; Y = Height*0.32
+MoveTo  X = Width*0.27; Y = Height*0.585
+LineTo  X = Width*0.33; Y = Height*0.585
+LineTo  X = Width*0.33; Y = Height*0.53
+LineTo  X = Width*0.385; Y = Height*0.53
+LineTo  X = Width*0.385; Y = Height*0.47
+LineTo  X = Width*0.33; Y = Height*0.47
+LineTo  X = Width*0.33; Y = Height*0.415
+LineTo  X = Width*0.27; Y = Height*0.415
+LineTo  X = Width*0.27; Y = Height*0.47
+LineTo  X = Width*0.215; Y = Height*0.47
+LineTo  X = Width*0.215; Y = Height*0.53
+LineTo  X = Width*0.27; Y = Height*0.53
+LineTo  X = Width*0.27; Y = Height*0.585
+
+# Knöpfe (Löcher)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.64; Y = Height*0.46; A = Width*0.64+Width*0.04; B = Height*0.46; C = Width*0.64; D = Height*0.46+Width*0.04
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.73; Y = Height*0.55; A = Width*0.73+Width*0.04; B = Height*0.55; C = Width*0.73; D = Height*0.55+Width*0.04

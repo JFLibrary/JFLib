@@ -79,10 +79,10 @@ Riser: Type = 2
 
 [Field]
 Row  Value = User.N; Format = "0"; Type = 2
-Row  Value = Prop.Riser; Unit = cm; Format = "0.#"; Type = 2
-     Unit.us = in
-Row  Value = PI()*Width*0.725/2/User.N; Unit = cm; Format = "0.#"; Type = 2
-     Unit.us = in
+Row  Value = (Prop.Riser)/(10 mm); Format = "0.#"; Type = 2
+     Value.us = (Prop.Riser)/(1 in)
+Row  Value = (PI()*Width*0.725/2/User.N)/(10 mm); Format = "0.#"; Type = 2
+     Value.us = (PI()*Width*0.725/2/User.N)/(1 in)
 
 [Character]
 Row  Size = 6 pt

@@ -1,0 +1,141 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Wasserabsperrung (SH-189): Absperrventil in der Leitung (Doppelkegel mit Spindel, Handrad darüber), ein Tropfen
+# darüber, je mit Fuge.
+master: Water shutoff
+name.de: Wasserabsperrung
+name.en: Water shutoff
+name.es: Corte de agua
+name.it: Chiusura dell'acqua
+name.fr: Coupure d'eau
+prompt.de: Wasserabsperrung: der Absperrhahn der Wasserleitung; die Spitze zeigt den Ort.
+prompt.en: Water shutoff: the main water shut-off valve; the tip marks the place.
+prompt.es: Corte de agua: la llave de paso del agua; la punta marca el lugar.
+prompt.it: Chiusura dell'acqua: il rubinetto di chiusura dell'acqua; la punta indica il luogo.
+prompt.fr: Coupure d'eau : le robinet d'arrêt de l'eau ; la pointe marque le lieu.
+keywords.de: Wasserabsperrung, Absperrhahn, Hauptwasserhahn, Wasser, Ventil, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: water shutoff, shut-off valve, stopcock, water main, valve, point of interest, POI, pin, map marker, site plan
+keywords.es: corte de agua, llave de paso, válvula, agua, punto de interés, pin, marcador, plano
+keywords.it: chiusura dell'acqua, rubinetto, valvola, acqua, punto di interesse, pin, segnaposto, mappa
+keywords.fr: coupure d'eau, robinet d'arrêt, vanne, eau, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Leitung
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.25
+LineTo  X = Width*0.34; Y = Height*0.25
+LineTo  X = Width*0.34; Y = Height*0.35
+LineTo  X = Width*0.15; Y = Height*0.35
+LineTo  X = Width*0.15; Y = Height*0.25
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.66; Y = Height*0.25
+LineTo  X = Width*0.85; Y = Height*0.25
+LineTo  X = Width*0.85; Y = Height*0.35
+LineTo  X = Width*0.66; Y = Height*0.35
+LineTo  X = Width*0.66; Y = Height*0.25
+
+# Absperrventil mit Spindel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.18
+LineTo  X = Width*0.5; Y = Height*0.275
+LineTo  X = Width*0.63; Y = Height*0.18
+LineTo  X = Width*0.63; Y = Height*0.42
+LineTo  X = Width*0.52; Y = Height*0.34
+LineTo  X = Width*0.52; Y = Height*0.5
+LineTo  X = Width*0.48; Y = Height*0.5
+LineTo  X = Width*0.48; Y = Height*0.34
+LineTo  X = Width*0.37; Y = Height*0.42
+LineTo  X = Width*0.37; Y = Height*0.18
+
+# Handrad
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.53
+LineTo  X = Width*0.65; Y = Height*0.53
+LineTo  X = Width*0.65; Y = Height*0.59
+LineTo  X = Width*0.35; Y = Height*0.59
+LineTo  X = Width*0.35; Y = Height*0.53
+
+# Tropfen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.85
+LineTo  X = Width*0.565; Y = Height*0.7375
+LineTo  X = Width*0.5731; Y = Height*0.7167
+LineTo  X = Width*0.5748; Y = Height*0.6944
+LineTo  X = Width*0.5698; Y = Height*0.6726
+LineTo  X = Width*0.5586; Y = Height*0.6532
+LineTo  X = Width*0.5422; Y = Height*0.638
+LineTo  X = Width*0.5221; Y = Height*0.6283
+LineTo  X = Width*0.5; Y = Height*0.625
+LineTo  X = Width*0.4779; Y = Height*0.6283
+LineTo  X = Width*0.4578; Y = Height*0.638
+LineTo  X = Width*0.4414; Y = Height*0.6532
+LineTo  X = Width*0.4302; Y = Height*0.6726
+LineTo  X = Width*0.4252; Y = Height*0.6944
+LineTo  X = Width*0.4269; Y = Height*0.7167
+LineTo  X = Width*0.435; Y = Height*0.7375
+LineTo  X = Width*0.5; Y = Height*0.85

@@ -1,0 +1,167 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kartenverkauf (SH-189): Eintrittskarte, schräg, mit runden Kerben an den Enden, Perforation und zwei Textzeilen als
+# Löchern.
+master: Ticket sales
+name.de: Kartenverkauf
+name.en: Ticket sales
+name.es: Venta de billetes
+name.it: Biglietteria
+name.fr: Billetterie
+prompt.de: Kartenverkauf: Verkauf von Fahrkarten oder Eintrittskarten; die Spitze zeigt den Ort.
+prompt.en: Ticket sales: a ticket office; the tip marks the place.
+prompt.es: Venta de billetes: venta de billetes y entradas; la punta marca el lugar.
+prompt.it: Biglietteria: vendita di biglietti; la punta indica il luogo.
+prompt.fr: Billetterie : vente de billets ; la pointe marque le lieu.
+keywords.de: Kartenverkauf, Fahrkarten, Eintrittskarten, Tickets, Kasse, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: ticket sales, ticket office, tickets, box office, point of interest, POI, pin, map marker, site plan
+keywords.es: venta de billetes, taquilla, entradas, punto de interés, pin, marcador, plano
+keywords.it: biglietteria, biglietti, cassa, punto di interesse, pin, segnaposto, mappa
+keywords.fr: billetterie, guichet, billets, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Karte mit Perforation und Zeilen (Löcher)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.2252; Y = Height*0.2504
+LineTo  X = Width*0.8628; Y = Height*0.4212
+LineTo  X = Width*0.8356; Y = Height*0.5226
+LineTo  X = Width*0.8154; Y = Height*0.5205
+LineTo  X = Width*0.7955; Y = Height*0.5247
+LineTo  X = Width*0.7778; Y = Height*0.5349
+LineTo  X = Width*0.7642; Y = Height*0.55
+LineTo  X = Width*0.756; Y = Height*0.5686
+LineTo  X = Width*0.7538; Y = Height*0.5888
+LineTo  X = Width*0.7581; Y = Height*0.6087
+LineTo  X = Width*0.7682; Y = Height*0.6263
+LineTo  X = Width*0.7834; Y = Height*0.6399
+LineTo  X = Width*0.8019; Y = Height*0.6482
+LineTo  X = Width*0.7748; Y = Height*0.7496
+LineTo  X = Width*0.1372; Y = Height*0.5788
+LineTo  X = Width*0.1644; Y = Height*0.4774
+LineTo  X = Width*0.1846; Y = Height*0.4795
+LineTo  X = Width*0.2045; Y = Height*0.4753
+LineTo  X = Width*0.2222; Y = Height*0.4651
+LineTo  X = Width*0.2358; Y = Height*0.45
+LineTo  X = Width*0.244; Y = Height*0.4314
+LineTo  X = Width*0.2462; Y = Height*0.4112
+LineTo  X = Width*0.2419; Y = Height*0.3913
+LineTo  X = Width*0.2318; Y = Height*0.3737
+LineTo  X = Width*0.2166; Y = Height*0.3601
+LineTo  X = Width*0.1981; Y = Height*0.3518
+LineTo  X = Width*0.2252; Y = Height*0.2504
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3743; Y = Height*0.3317
+LineTo  X = Width*0.3984; Y = Height*0.3382
+LineTo  X = Width*0.3881; Y = Height*0.3768
+LineTo  X = Width*0.3639; Y = Height*0.3704
+LineTo  X = Width*0.3743; Y = Height*0.3317
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3587; Y = Height*0.3897
+LineTo  X = Width*0.3829; Y = Height*0.3962
+LineTo  X = Width*0.3725; Y = Height*0.4348
+LineTo  X = Width*0.3484; Y = Height*0.4283
+LineTo  X = Width*0.3587; Y = Height*0.3897
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3432; Y = Height*0.4476
+LineTo  X = Width*0.3674; Y = Height*0.4541
+LineTo  X = Width*0.357; Y = Height*0.4927
+LineTo  X = Width*0.3329; Y = Height*0.4863
+LineTo  X = Width*0.3432; Y = Height*0.4476
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3277; Y = Height*0.5056
+LineTo  X = Width*0.3518; Y = Height*0.5121
+LineTo  X = Width*0.3415; Y = Height*0.5507
+LineTo  X = Width*0.3173; Y = Height*0.5442
+LineTo  X = Width*0.3277; Y = Height*0.5056
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3122; Y = Height*0.5635
+LineTo  X = Width*0.3363; Y = Height*0.57
+LineTo  X = Width*0.3259; Y = Height*0.6087
+LineTo  X = Width*0.3018; Y = Height*0.6022
+LineTo  X = Width*0.3122; Y = Height*0.5635
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.415; Y = Height*0.5083
+LineTo  X = Width*0.7337; Y = Height*0.5937
+LineTo  X = Width*0.7234; Y = Height*0.6323
+LineTo  X = Width*0.4046; Y = Height*0.5469
+LineTo  X = Width*0.415; Y = Height*0.5083
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4408; Y = Height*0.4117
+LineTo  X = Width*0.663; Y = Height*0.4712
+LineTo  X = Width*0.6527; Y = Height*0.5098
+LineTo  X = Width*0.4305; Y = Height*0.4503
+LineTo  X = Width*0.4408; Y = Height*0.4117

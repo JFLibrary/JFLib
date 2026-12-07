@@ -1,0 +1,164 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Zoll (SH-189): Zollbeamter mit Mütze hinter dem Tresen, ein Koffer auf dem Tresen, je mit Fuge.
+master: Customs
+name.de: Zoll
+name.en: Customs
+name.es: Aduana
+name.it: Dogana
+name.fr: Douane
+prompt.de: Zoll: die Zollkontrolle; die Spitze zeigt den Ort.
+prompt.en: Customs: customs control; the tip marks the place.
+prompt.es: Aduana: el control de aduanas; la punta marca el lugar.
+prompt.it: Dogana: il controllo doganale; la punta indica il luogo.
+prompt.fr: Douane : le contrôle douanier ; la pointe marque le lieu.
+keywords.de: Zoll, Zollkontrolle, Zollabfertigung, Grenze, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: customs, customs control, border, declaration, point of interest, POI, pin, map marker, site plan
+keywords.es: aduana, control aduanero, frontera, punto de interés, pin, marcador, plano
+keywords.it: dogana, controllo doganale, confine, punto di interesse, pin, segnaposto, mappa
+keywords.fr: douane, contrôle douanier, frontière, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Tresen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.36
+LineTo  X = Width*0.85; Y = Height*0.36
+LineTo  X = Width*0.85; Y = Height*0.42
+LineTo  X = Width*0.15; Y = Height*0.42
+LineTo  X = Width*0.15; Y = Height*0.36
+
+# Tresen vorn
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.19; Y = Height*0.15
+LineTo  X = Width*0.81; Y = Height*0.15
+LineTo  X = Width*0.81; Y = Height*0.33
+LineTo  X = Width*0.19; Y = Height*0.33
+LineTo  X = Width*0.19; Y = Height*0.15
+
+# Beamter: Schultern
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.56; Y = Height*0.45
+LineTo  X = Width*0.82; Y = Height*0.45
+LineTo  X = Width*0.82; Y = Height*0.58
+LineTo  X = Width*0.76; Y = Height*0.63
+LineTo  X = Width*0.62; Y = Height*0.63
+LineTo  X = Width*0.56; Y = Height*0.58
+LineTo  X = Width*0.56; Y = Height*0.45
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.69; Y = Height*0.71; A = Width*0.69+Width*0.055; B = Height*0.71; C = Width*0.69; D = Height*0.71+Width*0.055
+
+# Mütze
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.58; Y = Height*0.79
+LineTo  X = Width*0.8; Y = Height*0.79
+LineTo  X = Width*0.8; Y = Height*0.815
+LineTo  X = Width*0.76; Y = Height*0.815
+LineTo  X = Width*0.74; Y = Height*0.87
+LineTo  X = Width*0.62; Y = Height*0.87
+LineTo  X = Width*0.6; Y = Height*0.815
+LineTo  X = Width*0.58; Y = Height*0.815
+LineTo  X = Width*0.58; Y = Height*0.79
+
+# Koffer
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.45
+LineTo  X = Width*0.48; Y = Height*0.45
+LineTo  X = Width*0.48; Y = Height*0.64
+LineTo  X = Width*0.18; Y = Height*0.64
+LineTo  X = Width*0.18; Y = Height*0.45
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.24; Y = Height*0.5
+LineTo  X = Width*0.29; Y = Height*0.5
+LineTo  X = Width*0.29; Y = Height*0.59
+LineTo  X = Width*0.24; Y = Height*0.59
+LineTo  X = Width*0.24; Y = Height*0.5
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.5
+LineTo  X = Width*0.42; Y = Height*0.5
+LineTo  X = Width*0.42; Y = Height*0.59
+LineTo  X = Width*0.37; Y = Height*0.59
+LineTo  X = Width*0.37; Y = Height*0.5
+
+# Griff
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.26; Y = Height*0.67
+LineTo  X = Width*0.31; Y = Height*0.67
+LineTo  X = Width*0.31; Y = Height*0.73
+LineTo  X = Width*0.35; Y = Height*0.73
+LineTo  X = Width*0.35; Y = Height*0.67
+LineTo  X = Width*0.4; Y = Height*0.67
+LineTo  X = Width*0.4; Y = Height*0.78
+LineTo  X = Width*0.26; Y = Height*0.78
+LineTo  X = Width*0.26; Y = Height*0.67

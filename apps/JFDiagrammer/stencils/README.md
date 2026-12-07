@@ -1414,7 +1414,9 @@ committen, die `.master`-Dateien nicht von Hand ändern; `make_building.py MODUL
   Planausschnitt).
 - **Listen** (Raumbericht, Inventarbericht, Umzugsliste, Türen- und Fensterliste): Textfelder mit `User.JFD_List` = Room, Asset,
   Person, Door, Window; die App schreibt je Shape der Seite mit dieser Kategorie eine Zeile „Text – Name“.
-- **Was Visio anders liest** (gemessen): `ArcTo` wölbt bei positivem `A` nach rechts der Laufrichtung.
+- **Was Visio anders liest** (Visio-Gegenprobe JD45): `ArcTo` wölbt bei positivem `A` nach rechts der Laufrichtung. Ein
+  Feld mit einer Länge und `Unit = cm` zeigt Visio 16 nach dem Neurechnen in der Einheit der Zeichnung (mm: „17,5/350“, als die
+  Steigungen geändert wurden); Längen in Texten stehen deshalb als reine Zahl (`Länge/(10 mm)`, US `/(1 in)`, `common.number_fields`).
 - Vorlagen: `templates/ceiling_plan`, `site_plan`, `space_plan`, `plant_layout`, `security_plan` (VL-63), geschrieben von
   `templates/make_bld_templates.py`.
 - Prüfen: `diagramiotest --check --only stencils/bld` (Bauen, Ablegen, Kontextmenüs, Papier- und echte Größe, Blickfeld,

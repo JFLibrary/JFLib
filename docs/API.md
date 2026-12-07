@@ -72835,8 +72835,10 @@ FILE_PREFIX: &str = "jfd_"
 /// mechanical engineering stencils (fluid power after ISO 1219-1, standard parts, geometrical
 /// tolerances, welding symbols), the submenu Konstruktion › Maschinenbau; (JD42) `sw`: the software
 /// stencils (data flow, structure chart, COM, memory, Windows-like screens), the submenu Software
-/// und Datenbank › Software
-CATEGORIES: [&str; 16] = ["general", "flowchart", "business", "engineering", "netw ...
+/// und Datenbank › Software; (JD45) `building`: the building, security and factory stencils (building
+/// core, structure, access control, fire detection, video, evidence, warehouse and plant, resources,
+/// points of interest), the submenu Pläne und Grundrisse › Gebäude und Sicherheit
+CATEGORIES: [&str; 17] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)

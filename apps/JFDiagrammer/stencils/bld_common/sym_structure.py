@@ -181,8 +181,8 @@ def beam():
               prop("Depth", 2, kw("Höhe", "Depth", "Canto", "Altezza", "Hauteur"),
                    kw("Höhe des Unterzugs", "Depth of the beam", "Canto de la viga", "Altezza della trave", "Hauteur de la poutre"),
                    value="500 mm", value_us="20 in", fmt=q("0 u"))])
-    m.fields([{"value": "Prop.Width", "unit": "cm", "unit_us": "in", "type": 2, "format": q("0")},
-              {"value": "Prop.Depth", "unit": "cm", "unit_us": "in", "type": 2, "format": q("0")}])
+    from common import number_fields, cm
+    number_fields(m, [(*cm("Prop.Width"), q("0")), (*cm("Prop.Depth"), q("0"))])
     m.geom(seg("0", "0", "Width", "0") + seg("0", "Height", "Width", "Height"), nofill=True, comment="Kanten")
     return m
 

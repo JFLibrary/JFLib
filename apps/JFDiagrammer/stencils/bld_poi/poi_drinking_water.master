@@ -1,0 +1,139 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Trinkwasser (SH-189): Wasserhahn an der Wand (eine Fläche), Griff darüber, ein Tropfen und ein Glas mit Wasser
+# (oben nur der Rand) darunter, je mit Fuge.
+master: Drinking water
+name.de: Trinkwasser
+name.en: Drinking water
+name.es: Agua potable
+name.it: Acqua potabile
+name.fr: Eau potable
+prompt.de: Trinkwasser: eine Trinkwasserstelle; die Spitze zeigt den Ort.
+prompt.en: Drinking water: a drinking water point; the tip marks the place.
+prompt.es: Agua potable: un punto de agua potable; la punta marca el lugar.
+prompt.it: Acqua potabile: un punto di acqua potabile; la punta indica il luogo.
+prompt.fr: Eau potable : un point d'eau potable ; la pointe marque le lieu.
+keywords.de: Trinkwasser, Trinkbrunnen, Wasserspender, Wasserhahn, Wasser, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: drinking water, drinking fountain, water dispenser, tap, water, point of interest, POI, pin, map marker, site plan
+keywords.es: agua potable, fuente, grifo, agua, punto de interés, pin, marcador, plano
+keywords.it: acqua potabile, fontanella, rubinetto, acqua, punto di interesse, pin, segnaposto, mappa
+keywords.fr: eau potable, fontaine, robinet, eau, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Wasserhahn
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.86
+LineTo  X = Width*0.21; Y = Height*0.86
+LineTo  X = Width*0.21; Y = Height*0.78
+LineTo  X = Width*0.58; Y = Height*0.78
+LineTo  X = Width*0.64; Y = Height*0.72
+LineTo  X = Width*0.64; Y = Height*0.62
+LineTo  X = Width*0.56; Y = Height*0.62
+LineTo  X = Width*0.56; Y = Height*0.7
+LineTo  X = Width*0.21; Y = Height*0.7
+LineTo  X = Width*0.21; Y = Height*0.62
+LineTo  X = Width*0.15; Y = Height*0.62
+LineTo  X = Width*0.15; Y = Height*0.86
+
+# Griff
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.33; Y = Height*0.81
+LineTo  X = Width*0.47; Y = Height*0.81
+LineTo  X = Width*0.47; Y = Height*0.86
+LineTo  X = Width*0.33; Y = Height*0.86
+LineTo  X = Width*0.33; Y = Height*0.81
+
+# Tropfen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.58
+LineTo  X = Width*0.6346; Y = Height*0.52
+LineTo  X = Width*0.639; Y = Height*0.5089
+LineTo  X = Width*0.6399; Y = Height*0.497
+LineTo  X = Width*0.6372; Y = Height*0.4854
+LineTo  X = Width*0.6313; Y = Height*0.4751
+LineTo  X = Width*0.6225; Y = Height*0.467
+LineTo  X = Width*0.6118; Y = Height*0.4618
+LineTo  X = Width*0.6; Y = Height*0.46
+LineTo  X = Width*0.5882; Y = Height*0.4618
+LineTo  X = Width*0.5775; Y = Height*0.467
+LineTo  X = Width*0.5687; Y = Height*0.4751
+LineTo  X = Width*0.5628; Y = Height*0.4854
+LineTo  X = Width*0.5601; Y = Height*0.497
+LineTo  X = Width*0.561; Y = Height*0.5089
+LineTo  X = Width*0.5654; Y = Height*0.52
+LineTo  X = Width*0.6; Y = Height*0.58
+
+# Glas mit Wasser
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.42; Y = Height*0.42
+LineTo  X = Width*0.455; Y = Height*0.42
+LineTo  X = Width*0.4683; Y = Height*0.3
+LineTo  X = Width*0.7317; Y = Height*0.3
+LineTo  X = Width*0.745; Y = Height*0.42
+LineTo  X = Width*0.78; Y = Height*0.42
+LineTo  X = Width*0.75; Y = Height*0.15
+LineTo  X = Width*0.45; Y = Height*0.15
+LineTo  X = Width*0.42; Y = Height*0.42

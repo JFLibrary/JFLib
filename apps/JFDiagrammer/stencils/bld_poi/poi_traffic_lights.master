@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Ampel (SH-189): Gehäuse mit drei runden Leuchten als Löchern (je ein Kreis), der Mast darunter mit Fuge.
+master: Traffic lights
+name.de: Ampel
+name.en: Traffic lights
+name.es: Semáforo
+name.it: Semaforo
+name.fr: Feux de circulation
+prompt.de: Ampel: eine Ampel; die Spitze zeigt den Ort.
+prompt.en: Traffic lights: traffic lights; the tip marks the place.
+prompt.es: Semáforo: un semáforo; la punta marca el lugar.
+prompt.it: Semaforo: un semaforo; la punta indica il luogo.
+prompt.fr: Feux de circulation : des feux de circulation ; la pointe marque le lieu.
+keywords.de: Ampel, Lichtsignal, Kreuzung, Verkehr, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: traffic lights, traffic signal, crossing, traffic, point of interest, POI, pin, map marker, site plan
+keywords.es: semáforo, cruce, tráfico, punto de interés, pin, marcador, plano
+keywords.it: semaforo, incrocio, traffico, punto di interesse, pin, segnaposto, mappa
+keywords.fr: feux tricolores, feu rouge, carrefour, circulation, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Gehäuse
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.36; Y = Height*0.27
+LineTo  X = Width*0.64; Y = Height*0.27
+LineTo  X = Width*0.64; Y = Height*0.86
+LineTo  X = Width*0.36; Y = Height*0.86
+LineTo  X = Width*0.36; Y = Height*0.27
+
+# Leuchten (Löcher)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.37; A = Width*0.5+Width*0.075; B = Height*0.37; C = Width*0.5; D = Height*0.37+Width*0.075
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.565; A = Width*0.5+Width*0.075; B = Height*0.565; C = Width*0.5; D = Height*0.565+Width*0.075
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.76; A = Width*0.5+Width*0.075; B = Height*0.76; C = Width*0.5; D = Height*0.76+Width*0.075
+
+# Mast
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.47; Y = Height*0.14
+LineTo  X = Width*0.53; Y = Height*0.14
+LineTo  X = Width*0.53; Y = Height*0.24
+LineTo  X = Width*0.47; Y = Height*0.24
+LineTo  X = Width*0.47; Y = Height*0.14

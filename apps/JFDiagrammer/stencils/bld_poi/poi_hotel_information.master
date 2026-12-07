@@ -1,0 +1,133 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Hotelinformation (SH-189): das i von SH-274 (make_signs.information) links, das Bett von „Unterkunft“ rechts,
+# beide verkleinert.
+master: Hotel information
+name.de: Hotelinformation
+name.en: Hotel information
+name.es: Información hotelera
+name.it: Informazioni alberghiere
+name.fr: Information hôtelière
+prompt.de: Hotelinformation: Auskunft und Vermittlung von Hotelzimmern; die Spitze zeigt den Ort.
+prompt.en: Hotel information: hotel information and booking; the tip marks the place.
+prompt.es: Información hotelera: información y reserva de hoteles; la punta marca el lugar.
+prompt.it: Informazioni alberghiere: informazioni e prenotazione alberghi; la punta indica il luogo.
+prompt.fr: Information hôtelière : information et réservation d'hôtels ; la pointe marque le lieu.
+keywords.de: Hotelinformation, Zimmervermittlung, Hotelreservierung, Information, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: hotel information, hotel booking, accommodation desk, information, point of interest, POI, pin, map marker, site plan
+keywords.es: información hotelera, reserva de hotel, información, punto de interés, pin, marcador, plano
+keywords.it: informazioni alberghiere, prenotazione alberghi, informazioni, punto di interesse, pin, segnaposto, mappa
+keywords.fr: information hôtelière, réservation d'hôtel, information, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# i: Punkt
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.195; Y = Height*0.65
+LineTo  X = Width*0.285; Y = Height*0.65
+LineTo  X = Width*0.285; Y = Height*0.74
+LineTo  X = Width*0.195; Y = Height*0.74
+LineTo  X = Width*0.195; Y = Height*0.65
+
+# i: Schaft
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.2
+LineTo  X = Width*0.33; Y = Height*0.2
+LineTo  X = Width*0.33; Y = Height*0.254
+LineTo  X = Width*0.285; Y = Height*0.254
+LineTo  X = Width*0.285; Y = Height*0.578
+LineTo  X = Width*0.15; Y = Height*0.578
+LineTo  X = Width*0.15; Y = Height*0.524
+LineTo  X = Width*0.195; Y = Height*0.524
+LineTo  X = Width*0.195; Y = Height*0.254
+LineTo  X = Width*0.15; Y = Height*0.254
+LineTo  X = Width*0.15; Y = Height*0.2
+
+# Bett
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.36; Y = Height*0.26
+LineTo  X = Width*0.4032; Y = Height*0.26
+LineTo  X = Width*0.4032; Y = Height*0.3176
+LineTo  X = Width*0.8064; Y = Height*0.3176
+LineTo  X = Width*0.8064; Y = Height*0.26
+LineTo  X = Width*0.8496; Y = Height*0.26
+LineTo  X = Width*0.8496; Y = Height*0.404
+LineTo  X = Width*0.4032; Y = Height*0.404
+LineTo  X = Width*0.4032; Y = Height*0.548
+LineTo  X = Width*0.36; Y = Height*0.548
+LineTo  X = Width*0.36; Y = Height*0.26
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.4824; Y = Height*0.4652; A = Width*0.4824+Width*0.0396; B = Height*0.4652; C = Width*0.4824; D = Height*0.4652+Width*0.0396
+
+# Decke
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.54; Y = Height*0.4256
+LineTo  X = Width*0.8352; Y = Height*0.4256
+LineTo  X = Width*0.8352; Y = Height*0.512
+LineTo  X = Width*0.54; Y = Height*0.512
+LineTo  X = Width*0.54; Y = Height*0.4256

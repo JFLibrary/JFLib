@@ -1,0 +1,54 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD45: the building, security and factory stencils and VL-63 -- Weitere Shapes › Pläne und
+# Grundrisse › Gebäude und Sicherheit lists the eleven stencils (read when one is opened, not at start-up);
+# Gebäudekern opens and a straight stair is dropped; Datei › Neu › Pläne und Grundrisse offers the five new forms;
+# the sample of the security plan opens with its stencils, its camera K1 and its reader Z1; the camera's context
+# menu shows its field of view switched on; the sample of the plant layout opens with the machines in front
+click button:"Weitere Shapes"
+click "Pläne und Grundrisse"
+click "Gebäude und Sicherheit"
+expect menuitem:"Wände, Rohbau und Tragwerk" exists
+expect menuitem:"Interessante Punkte" exists
+expect menuitem:"Brandmelder und Feuerwehr" exists
+expect menuitem:"Fabrik – Maschinen und Einrichtungen" exists
+click "Gebäudekern"
+expect tab:"Gebäudekern" selected
+expect button:"Gerade Treppe" exists
+drag button:"Gerade Treppe" 560,300
+wait 600
+shot build/JFDiagrammer-building-drop.png
+# the forms of VL-63
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+expect button:"Deckenspiegel" exists
+expect button:"Lageplan" exists
+expect button:"Raumplan" exists
+expect button:"Fabrikplan" exists
+click button:"Sicherheits- und Zutrittsplan"
+expect button:"Beispiel: Bürogeschoss" exists
+click button:"Beispiel: Bürogeschoss"
+click button:"Erstellen"
+# the drawing with the dropped stair asks first
+click button:"Nicht speichern"
+expect tab:"Start" selected
+expect tab:"Alarm und Zutrittskontrolle" selected
+expect tab:"Videoüberwachung" exists
+expect tab:"Brandmelder und Feuerwehr" exists
+expect listitem:"K1" exists
+expect listitem:"Z1" exists
+shot build/JFDiagrammer-building-security.png
+rclick listitem:"K1"
+expect menuitem:"Blickfeld zeigen" checked
+key esc
+# Fabrikplan
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+click button:"Fabrikplan"
+expect button:"Beispiel: Fertigungshalle" exists
+click button:"Beispiel: Fertigungshalle"
+click button:"Erstellen"
+expect tab:"Fabrik – Maschinen und Einrichtungen" selected
+expect tab:"Fabrik – Lager und Verteilung" exists
+shot build/JFDiagrammer-building-plant.png

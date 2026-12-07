@@ -305,6 +305,24 @@ def line_only(m):
     return m
 
 
+def number_fields(m, rows):
+    """a [Field] section whose rows are plain numbers: rows (value, value_us or None, format).  A length is shown as
+    a number of cm (US: inches), formula / (10 mm) or / (1 in), not as a field with a unit: Visio 16 shows such a field
+    in the drawing's unit (mm) once the formula recalculates (Visio counter-check JD45: "17,5/350" after the risers
+    changed)"""
+    out = "[Field]\n"
+    for value, value_us, fmt in rows:
+        out += f"Row  Value = {value}; Format = {fmt}; Type = 2\n"
+        if value_us is not None:
+            out += f"     Value.us = {value_us}\n"
+    m.raw(out)
+
+
+def cm(formula):
+    """a length formula as a number of cm (metric) and of inches (US)"""
+    return (f"({formula})/(10 mm)", f"({formula})/(1 in)")
+
+
 # ------------------------------------------------------------------------------- compact real-size objects
 
 REAL_TAIL = kw("in echter Größe", "in real size", "a tamaño real", "in scala reale", "en taille réelle")

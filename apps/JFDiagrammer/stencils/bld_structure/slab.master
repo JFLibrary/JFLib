@@ -53,8 +53,8 @@ Thickness: Type = 2
            Value.us = 10 in
 
 [Field]
-Row  Value = Prop.Thickness; Unit = cm; Format = "0"; Type = 2
-     Unit.us = in
+Row  Value = (Prop.Thickness)/(10 mm); Format = "0"; Type = 2
+     Value.us = (Prop.Thickness)/(1 in)
 
 [Connection]
 Row  X = 0; Y = 0; DirX = 0; DirY = 0

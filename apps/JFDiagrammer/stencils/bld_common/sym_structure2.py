@@ -396,7 +396,8 @@ def slab():
     props(m, [prop("Thickness", 2, kw("Dicke", "Thickness", "Espesor", "Spessore", "Épaisseur"),
                    kw("Dicke der Platte", "Thickness of the slab", "Espesor de la losa", "Spessore della platea", "Épaisseur de la dalle"),
                    value="250 mm", value_us="10 in", fmt=q("0 u"))])
-    m.fields([{"value": "Prop.Thickness", "unit": "cm", "unit_us": "in", "type": 2, "format": q("0")}])
+    from common import number_fields, cm
+    number_fields(m, [(*cm("Prop.Thickness"), q("0"))])
     m.connections([("0", "0"), ("Width", "0"), ("Width", "Height"), ("0", "Height")])
     m.geom(rect("0", "0", "Width", "Height"), nofill=True)
     return m
