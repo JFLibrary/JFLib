@@ -20,6 +20,7 @@ build/win/modeltool.exe --watch kiste.jfs                              # a windo
 build/win/modeltool.exe --api                                          # the script's functions
 python build_rs.py test modeltool                                      # tests/*.uis
 build/win/modeltool.exe --checksum                                     # the determinism checksum
+build/win/modeltool.exe --checksum-parts                               # its style sample line step by step
 build/win/modeltool.exe --examples apps/modeltool/examples/out         # the examples' pictures and reports
 build/release/win/modeltool.exe --bench apps/modeltool/examples/siedlung.jfs --runs 7   # JFScript's speed target
 ```

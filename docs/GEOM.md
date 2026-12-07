@@ -927,6 +927,10 @@ sind in Teil 2 nicht verglichen.
 jedes Teils, sein Material, die Gewichte seiner Haut, die posierten Meshes der Bilder, die Prüfungen), jede Art des
 Textur-Erzeugers bei 64 Texeln (die Bytes der drei Karten) und Käfige, unterteilt mit Kanten, ausgezogen, zur Schale
 gemacht. Die Zahlen je Ziel stehen in [GAME2.md](GAME2.md#welle-2c-modellieren-im-ziel-detail-und-die-stilprobe).
+`modeltool --checksum-parts` druckt den Stand des Hashs nach jedem Schritt; weichen zwei Ziele ab, zeigt die erste
+abweichende Zeile den Schritt. Die Skripte der Stilprobe sind wie die Beispiele mit `include_str!` eingebaut und stehen
+deshalb in `.gitattributes` ohne Umwandlung der Zeilenenden: mit CRLF sind die Module länger, ihr Laden kostet nach
+der Länge mehr Treibstoff, und die Zeile wich unter Windows ab (die Geometrie war gleich).
 
 ## Messwerte
 

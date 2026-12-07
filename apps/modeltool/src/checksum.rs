@@ -141,6 +141,12 @@ pub fn run() -> (u64, u64) {
 /// part's bits, its material, its skin's weights, the posed meshes of the pictures, the checks), every texture kind at
 /// 64 texels (the bytes of the three maps), and cages subdivided with creases, extruded, solidified
 pub fn stilprobe() -> (u64, u64) {
+    stilprobe_parts(&mut |_, _| {})
+}
+
+/// the same, and the hash so far after each component to `part(name, hash)` (--checksum-parts: where two targets
+/// differ)
+pub fn stilprobe_parts(part: &mut dyn FnMut(&str, u64)) -> (u64, u64) {
     let mut h = Hash { h: Fnv::new(), n: 0 };
     for &(name, src) in crate::stilprobe::ASSETS.iter().filter(|a| a.0 == "strassenecke.jfs" || a.0 == "figur.jfs") {
         let mut loader = crate::stilprobe::loader;
@@ -150,18 +156,24 @@ pub fn stilprobe() -> (u64, u64) {
         for p in &r.model.parts {
             h.mesh(&p.mesh);
             h.u(p.material as u64);
+        }
+        part(&alloc::format!("{name} meshes"), h.h.0);
+        for p in &r.model.parts {
             if let Some(s) = &p.skin {
                 h.u(s.weights.fingerprint());
                 h.n += 8 * s.weights.joints.len() as u64;
             }
         }
+        part(&alloc::format!("{name} skins"), h.h.0);
         for m in crate::skinning::posed_meshes(&r.model) {
             h.u(m.fingerprint());
             h.n += (m.positions.len() * 6) as u64;
         }
+        part(&alloc::format!("{name} posed"), h.h.0);
         let a = run::analyse(&r.model);
         h.report(&a.whole);
         h.u(a.fingerprint);
+        part(&alloc::format!("{name} checks"), h.h.0);
     }
     for &(kind, _) in crate::texgen::KINDS {
         let mut s = crate::texgen::TexSpec::new(kind);
@@ -175,12 +187,14 @@ pub fn stilprobe() -> (u64, u64) {
             h.u(f.0);
             h.n += map.len() as u64;
         }
+        part(&alloc::format!("texture {kind}"), h.h.0);
     }
     let c = geom::Cage::cuboid(1.0, 0.8, 0.6, 3, 2, 2).unwrap().crease_in(&geom::Aabb { min: Vec3::new(-1.0, 0.75, -1.0), max: Vec3::new(1.0, 0.85, 1.0) }, 1.5);
     let top = c.faces_in(&geom::Aabb { min: Vec3::new(-0.2, 0.79, -0.4), max: Vec3::new(0.2, 0.81, 0.4) });
     let steps = [geom::Step { offset: Vec3::new(0.1, 0.4, 0.0), scale: Vec3::new(0.7, 1.0, 0.8), twist: 15.0 }, geom::Step { offset: Vec3::new(0.2, 0.7, 0.1), scale: Vec3::new(0.5, 1.0, 0.5), twist: 30.0 }];
     let e = c.extrude(&top, &steps, Some(3), geom::Cap::None).unwrap();
     h.mesh(&e.subdivide(3).unwrap().limit().unwrap().to_mesh().unwrap());
+    part("cage extrude", h.h.0);
     h.mesh(&geom::Cage::sheet(1.0, 0.5, 4, 2).unwrap().solidify(0.05, 2.0).unwrap().subdivide(2).unwrap().to_mesh().unwrap());
     (h.h.0, h.n)
 }

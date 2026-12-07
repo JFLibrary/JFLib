@@ -9,6 +9,9 @@ apps/render2dtest/dxf/** -text
 # modeltool's examples and their reports are built into the program (include_str!) and hashed by its checksum:
 # no line-ending conversion on checkout, so the checksum does not depend on the checkout
 apps/modeltool/examples/** -text
+# game 2's style sample (apps/game2/content/stilprobe) is built into modeltool the same way (its checks and the
+# second checksum line): no line-ending conversion either
+apps/game2/content/stilprobe/*.jfs -text
 # coretest's CMS and time stamp fixtures (tools/cms_fixtures.py): data.bin is signed and hashed
 # byte for byte, the others are DER
 apps/coretest/tests/cms/** -text

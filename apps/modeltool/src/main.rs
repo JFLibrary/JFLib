@@ -12,6 +12,8 @@
 //                                                (tests/*.uis); groups: prims ops normals checks poly gltf script examples
 //   modeltool --checksum                         FNV-1a over the bits of every example's meshes and a fixed set of
 //                                                operations: the same on every target
+//   modeltool --checksum-parts                   the style sample's checksum line step by step (the hash after each
+//                                                part): finds the step that differs between two targets
 //   modeltool --examples DIR [--size PX]         the built-in examples with pictures into DIR/NAME/
 //   modeltool --watch FILE.jfs [--param ...]     the observation mode: a window with the model, built again when
 //                                                the script or a module is saved (watch.rs, watch_ui.rs)
@@ -81,7 +83,7 @@ pub struct Options {
 
 fn usage() -> i32 {
     out("Aufruf: modeltool DATEI.jfs [--out ORDNER] [--param NAME=WERT ...] [--size PX] [--no-grid] [--no-images] [--force]\n");
-    out("        modeltool --report DATEI.jfs [--param ...] | --api | --check [--quick] | --test NAME | --checksum\n");
+    out("        modeltool --report DATEI.jfs [--param ...] | --api | --check [--quick] | --test NAME | --checksum | --checksum-parts\n");
     out("        modeltool --examples ORDNER [--size PX] | --watch DATEI.jfs [--param ...] | --version | --help\n");
     out("        modeltool --bench DATEI.jfs [--runs N] [--param ...]   (die Messung nach G6 von JFScript)\n");
     out("Schreibt ORDNER/report.json, model.glb, front.png, side.png, top.png, iso.png und sheet.png (vorn | rechts über oben | schräg).\n");
@@ -357,6 +359,11 @@ fn run_main() -> i32 {
     }
     if has("--api") {
         out(&host::api_text());
+        return 0;
+    }
+    if has("--checksum-parts") {
+        let (sum, _) = checksum::stilprobe_parts(&mut |n, h| out(&format!("{:<28} {:016x}\n", n, h)));
+        out(&format!("modeltool stilprobe checksum={:016x}\n", sum));
         return 0;
     }
     if has("--checksum") {
