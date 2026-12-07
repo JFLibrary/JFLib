@@ -148,12 +148,38 @@ fn koerper() {
   // (die Enden, die beim Ausziehen mitwanderten: Fingerspitzen, Hals, Knöchel, sind noch ohne Namen)
   c = c.tag(c.faces_tagged(""), "haut")
   // ---- die Kleidung: Hose bis zur Taille (nur Rumpf und Beine: die Hände hängen tiefer), Weste über dem Rumpf, vorn
-  // ein V offen (die mittleren zwei Spalten über 1.2 m), Hemdärmel bis unter den Ellbogen
+  // ein V offen (die mittleren zwei Spalten über 1.2 m), Hemdärmel bis auf den halben Unterarm (unten)
   c = c.tag_in([-0.2, 0.0, -1], [0.2, 1.04, 1], "hose")
   c = c.tag_in([-0.2, 1.04, -1], [0.2, 1.47, 1], "weste")
   c = c.tag_in([-0.09, 1.215, 0.06], [0.09, 1.5, 1], "hemd")
   c = c.tag_in([0.178, 1.125, -1], [1, 1.5, 1], "hemd")
   c = c.tag_in([-1, 1.125, -1], [-0.178, 1.5, 1], "hemd")
+  // die Ärmel enden am Ring auf halbem Unterarm, unter dem Wulst: die Flächen zwischen Ellbogen und Ring sind Hemd (die
+  // waagerechte Grenze oben schnitt den schrägen Unterarm schräg, unter dem Wulst blieb Hemd, über ihm Haut)
+  for s in [1, -1] {
+    let e = s > 0 ? ELL : _mx(ELL)
+    let h = s > 0 ? HGL : _mx(HGL)
+    let d = [h[0] - e[0], h[1] - e[1], h[2] - e[2]]
+    let dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]
+    let aermel = []
+    for f in 0..c.faces {
+      let q = c.face_center(f)
+      let t = ((q.x - e[0]) * d[0] + (q.y - e[1]) * d[1] + (q.z - e[2]) * d[2]) / dd
+      if s * q.x > 0.3 && t > -0.1 && t < 0.55 {
+        aermel.push(f)
+      }
+    }
+    c = c.tag(aermel, "hemd")
+  }
+  // das Hemd bis an den Hals: die Schultern zwischen Weste und Hals und der Fuß des Halses unter dem Bund
+  let oben = []
+  for f in c.faces_tagged("haut") {
+    let q = c.face_center(f)
+    if q.y > 1.43 && q.y < 1.5 && q.x * q.x < 0.04 {
+      oben.push(f)
+    }
+  }
+  c = c.tag(oben, "hemd")
   // das V: die Linien zwischen Hemd und Weste unten zur Mitte gezogen
   for s in [1, -1] {
     c = c.soft_move([s * 0.085, 1.2, 0.105], 0.05, [-s * 0.07, 0, 0.004])
@@ -359,17 +385,17 @@ fn bauen(name = "figur") {
     let st = stiefel()
     t.push(ht.teil(f(st.schuh.mesh(2)), "stiefel", "${name} stiefel ${side}"))
     t.push(ht.teil(f(st.sohle.mesh(1)), "stiefel", "${name} sohle ${side}"))
-    // der hochgekrempelte Ärmel: ein Wulst um den Unterarm kurz unter dem Ellbogen
+    // der hochgekrempelte Ärmel: ein Wulst um den Unterarm auf halbem Weg zum Handgelenk, über der Grenze von Hemd und Haut
     let d = [HGL[0] - ELL[0], HGL[1] - ELL[1], HGL[2] - ELL[2]]
     let a = math.atan2(d[1], d[0]) * 180 / math.pi
-    let wulst = geom.torus(0.046, 0.017, 20, 8).rotate_z(90).rotate_z(a).scale(1, 1, 1.15)
-    let at = [ELL[0] + d[0] * 0.18, ELL[1] + d[1] * 0.18, ELL[2] + d[2] * 0.18 + 0.004]
+    let wulst = geom.torus(0.041, 0.016, 20, 8).rotate_z(90).rotate_z(a).scale(1, 1, 1.15)
+    let at = [ELL[0] + d[0] * 0.55, ELL[1] + d[1] * 0.55, ELL[2] + d[2] * 0.55 + 0.004]
     t.push(ht.teil(f(wulst.move(at[0], at[1], at[2])), "hemd", "${name} aermel ${side}"))
   }
-  // der Bund des Hemds um den Hals (ein kragenloses Hemd mit Knopf vorn)
-  let bund = cage.loft([cage.ring([0, 1.458, -0.004], 0.074, 0.064, 12), cage.ring([0, 1.508, 0.0], 0.068, 0.058, 12)], true, "none", "none").solidify(0.008, 2)
+  // der Bund des Hemds um den Hals (ein kragenloses Hemd mit Knopf vorn), weit genug, dass der Hals ihn nicht durchsticht
+  let bund = cage.loft([cage.ring([0, 1.47, 0.002], 0.086, 0.066, 12), cage.ring([0, 1.525, 0.002], 0.071, 0.054, 12)], true, "none", "none").solidify(0.008, 2)
   t.push(ht.teil(bund.mesh(2), "hemd", "${name} kragen"))
-  t.push(ht.teil(geom.sphere(0.005, 10).move(0, 1.475, 0.066), "auge", "${name} kragenknopf"))
+  t.push(ht.teil(geom.sphere(0.005, 10).move(0, 1.492, 0.0655), "auge", "${name} kragenknopf"))
   // das Haar unter der Mütze: hinten und an den Seiten über dem Kopf, bis zu den Ohren
   let hf = [f for f in 0..kp.faces if kp.face_center(f).y > 1.632 && kp.face_center(f).y < 1.75 && kp.face_center(f).z < 0.02]
   t.push(ht.teil(kp.keep(hf).offset(0.0035).solidify(0.004, 0).mesh(2), "haar", "${name} haar"))
