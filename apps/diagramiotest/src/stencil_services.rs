@@ -195,11 +195,11 @@ fn act(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str) {
     recalc_shape(tx, eng, s);
 }
 
-// the drawing of a shape: its items as text (what changes when a variant changes)
-fn drawn(doc: &mut Document, page: PageRef, s: ShapeRef) -> Vec<String> {
+// the drawing of a shape: its items as text (what changes when a variant changes); the fonts are
+// loaded once by the caller (loading them per row made the group the slowest of the whole check)
+fn drawn(doc: &mut Document, page: PageRef, s: ShapeRef, fonts: &mut diagram_view::FontSet) -> Vec<String> {
     let mine: Vec<ShapeRef> = core::iter::once(s).chain(kids(doc, s)).collect();
-    let mut fonts = crate::render::fonts();
-    let v = PageView::new(doc, page, &mut fonts, &Options::default());
+    let v = PageView::new(doc, page, fonts, &Options::default());
     v.drawing().items.iter().filter(|i| mine.contains(&i.shape)).map(|i| format!("{:?}", i.kind)).collect()
 }
 
@@ -302,6 +302,7 @@ fn drop_all(h: &mut H, docs: &[(&str, Document)]) {
 // row that is checked already draws the same)
 fn variants(h: &mut H, docs: &[(&str, Document)]) {
     let mut n = 0;
+    let mut fonts = crate::render::fonts();
     for (folder, src) in docs {
         for m in src.masters() {
             let nu = MasterTexts::of(src, m).name_u;
@@ -311,9 +312,9 @@ fn variants(h: &mut H, docs: &[(&str, Document)]) {
                 let mut doc = doc0.clone();
                 // what is drawn, and whether the text is hidden (a switch of the label on an empty text
                 // draws the same but changes HideText)
-                let before = (drawn(&mut doc, page, s), num(&doc, s, "HideText").max(-1.0));
+                let before = (drawn(&mut doc, page, s, &mut fonts), num(&doc, s, "HideText").max(-1.0));
                 let ok = run_action(&mut doc, s, &row);
-                let after = (drawn(&mut doc, page, s), num(&doc, s, "HideText").max(-1.0));
+                let after = (drawn(&mut doc, page, s, &mut fonts), num(&doc, s, "HideText").max(-1.0));
                 let (_, _, bad) = crate::stencil_shapes::engine_state(&doc);
                 let (Some(sec), Some(r), Some(c)) = (doc0.sym("Actions"), doc0.sym(&row), doc0.sym("Checked")) else { continue };
                 let checked = doc0.resolve(SheetRef::Shape(s), &CellAddr::row(SecKey::one(sec), RowKey::Named(r), c)).num() == Some(1.0);
