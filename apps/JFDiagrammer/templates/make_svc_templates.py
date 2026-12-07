@@ -235,13 +235,15 @@ def plumbing_starter():
     st.at("vh", "piping_valves1", "Building ball valve", (XI + 550, top - 1600), "Angle = 90 deg")
     st.at("ws", "piping_pipes1", "Pipe junction", (XI + 2050, top - 1000))
     pwc, pwh, sw = 'Actions = "Medium1;Flow0"', 'Actions = "Medium2;Flow0"', 'Actions = "Medium6"'
-    st.line("c1", "piping_pipes1", "Building pipe", (XI + 250, top - 1400), (XI + 1160, top), pwc, glued("vc", 2, "wb", 2))
-    st.line("c2", "piping_pipes1", "Building pipe", (XI + 250, top - 1400), (XI + 2050, top), pwc, glued("vc", 2, "wc", 1))
-    st.line("c3", "piping_pipes1", "Building pipe", (XI + 250, top - 1400), (X1 - H - 450, top), pwc, glued("vc", 2, "sh", 1))
-    st.line("h1", "piping_pipes1", "Building pipe", (XI + 550, top - 1400), (XI + 1040, top), pwh, glued("vh", 2, "wb", 1))
+    # one label per medium is enough: the other pipes of the same medium hide theirs (ShowLabel)
+    pwc_, sw_ = 'Actions = "Medium1;Flow0;ShowLabel"', 'Actions = "Medium6;ShowLabel"'
+    st.line("c1", "piping_pipes1", "Building pipe", (XI + 250, top - 1400), (XI + 1160, top), pwc, glued("vc", 2, "wb", 1))
+    st.line("c2", "piping_pipes1", "Building pipe", (XI + 250, top - 1400), (XI + 2050, top), pwc_, glued("vc", 2, "wc", 1))
+    st.line("c3", "piping_pipes1", "Building pipe", (XI + 250, top - 1400), (X1 - H - 450, top), pwc_, glued("vc", 2, "sh", 1))
+    st.line("h1", "piping_pipes1", "Building pipe", (XI + 550, top - 1400), (XI + 1040, top), pwh, glued("vh", 2, "wb", 2))
     st.line("w1", "piping_pipes1", "Building pipe", (XI + 1100, top), (XI + 2000, top - 1000), sw, glued("wb", 3, "ws", 1))
-    st.line("w2", "piping_pipes1", "Building pipe", (XI + 2050, top), (XI + 2050, top - 950), sw, glued("wc", 2, "ws", 3))
-    st.line("w3", "piping_pipes1", "Building pipe", (X1 - H - 450, top - 450), (XI + 2100, top - 1000), sw, glued("sh", 2, "ws", 2))
+    st.line("w2", "piping_pipes1", "Building pipe", (XI + 2050, top), (XI + 2050, top - 950), sw_, glued("wc", 2, "ws", 3))
+    st.line("w3", "piping_pipes1", "Building pipe", (X1 - H - 450, top - 450), (XI + 2100, top - 1000), sw_, glued("sh", 2, "ws", 2))
     # heating: the radiator under the living room's window, flow and return from their valves at the inner wall
     st.at("rad", "sanitary", "Radiator", (X0 + 2500, top - 150))
     st.at("hv", "piping_valves1", "Building ball valve", (XI - 600, top - 1600), "Angle = 90 deg")

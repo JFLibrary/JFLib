@@ -78,22 +78,22 @@ c1: Stencil = "piping_pipes1"; Master = "Building pipe"
     BeginX = 8250 mm; BeginX.us = 292.323 in; BeginY = 8617.5 mm; BeginY.us = 305.344 in
     EndX = 9160 mm; EndX.us = 324.567 in; EndY = 10017.5 mm; EndY.us = 354.951 in
     Actions = "Medium1;Flow0"
-    BeginOn = "vc"; BeginPoint = 2; EndOn = "wb"; EndPoint = 2
+    BeginOn = "vc"; BeginPoint = 2; EndOn = "wb"; EndPoint = 1
 c2: Stencil = "piping_pipes1"; Master = "Building pipe"
     BeginX = 8250 mm; BeginX.us = 292.323 in; BeginY = 8617.5 mm; BeginY.us = 305.344 in
     EndX = 10050 mm; EndX.us = 356.102 in; EndY = 10017.5 mm; EndY.us = 354.951 in
-    Actions = "Medium1;Flow0"
+    Actions = "Medium1;Flow0;ShowLabel"
     BeginOn = "vc"; BeginPoint = 2; EndOn = "wc"; EndPoint = 1
 c3: Stencil = "piping_pipes1"; Master = "Building pipe"
     BeginX = 8250 mm; BeginX.us = 292.323 in; BeginY = 8617.5 mm; BeginY.us = 305.344 in
     EndX = 10867.5 mm; EndX.us = 385.069 in; EndY = 10017.5 mm; EndY.us = 354.951 in
-    Actions = "Medium1;Flow0"
+    Actions = "Medium1;Flow0;ShowLabel"
     BeginOn = "vc"; BeginPoint = 2; EndOn = "sh"; EndPoint = 1
 h1: Stencil = "piping_pipes1"; Master = "Building pipe"
     BeginX = 8550 mm; BeginX.us = 302.953 in; BeginY = 8617.5 mm; BeginY.us = 305.344 in
     EndX = 9040 mm; EndX.us = 320.315 in; EndY = 10017.5 mm; EndY.us = 354.951 in
     Actions = "Medium2;Flow0"
-    BeginOn = "vh"; BeginPoint = 2; EndOn = "wb"; EndPoint = 1
+    BeginOn = "vh"; BeginPoint = 2; EndOn = "wb"; EndPoint = 2
 w1: Stencil = "piping_pipes1"; Master = "Building pipe"
     BeginX = 9100 mm; BeginX.us = 322.441 in; BeginY = 10017.5 mm; BeginY.us = 354.951 in
     EndX = 10000 mm; EndX.us = 354.331 in; EndY = 9017.5 mm; EndY.us = 319.518 in
@@ -102,12 +102,12 @@ w1: Stencil = "piping_pipes1"; Master = "Building pipe"
 w2: Stencil = "piping_pipes1"; Master = "Building pipe"
     BeginX = 10050 mm; BeginX.us = 356.102 in; BeginY = 10017.5 mm; BeginY.us = 354.951 in
     EndX = 10050 mm; EndX.us = 356.102 in; EndY = 9067.5 mm; EndY.us = 321.289 in
-    Actions = "Medium6"
+    Actions = "Medium6;ShowLabel"
     BeginOn = "wc"; BeginPoint = 2; EndOn = "ws"; EndPoint = 3
 w3: Stencil = "piping_pipes1"; Master = "Building pipe"
     BeginX = 10867.5 mm; BeginX.us = 385.069 in; BeginY = 9567.5 mm; BeginY.us = 339.006 in
     EndX = 10100 mm; EndX.us = 357.874 in; EndY = 9017.5 mm; EndY.us = 319.518 in
-    Actions = "Medium6"
+    Actions = "Medium6;ShowLabel"
     BeginOn = "sh"; BeginPoint = 2; EndOn = "ws"; EndPoint = 2
 rad: Stencil = "sanitary"; Master = "Radiator"
      PinX = 5000 mm; PinX.us = 177.165 in; PinY = 9867.5 mm; PinY.us = 349.636 in
