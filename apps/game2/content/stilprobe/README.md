@@ -17,7 +17,7 @@ S10 bis S12 in [GAME2.md](../../../../docs/GAME2.md)), gebaut in Welle 2c. Hier 
 | `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern und Daumen), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt mit der Hand am Schirm | 55 096 (60 000) | Höhe 1,80 |
 | `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 186 792 (220 000) | 40,4 x 16,14 x 30 |
 | `haeuser.jfs` | die drei Häuser nebeneinander, ohne Straße | | |
-| `material.jfs`, `materialien.jfs` | die Palette (52 Materialien, die meisten mit erzeugten Texturen) und eine Tafel aller | | |
+| `material.jfs`, `materialien.jfs` | die Palette (55 Materialien, 50 davon mit erzeugten Texturen) und eine Tafel aller | | |
 | `haus_teile.jfs` | die Bauteile der Häuser: Balken, Fachwerkgeschosse mit Streben, Andreaskreuzen und halben Männern, Fenster mit Sprossen und Läden, Türen, Dächer aus Reihen von Biberschwänzen mit Firstziegeln, Rinnen, Fallrohre, Schornsteine, Auskragungen mit Balkenköpfen, Füllhölzern und Knaggen | | |
 
 Jedes Modell prüft modeltool: geschlossen (die Kleidung der Figur ist mit `model.surface` eine Fläche), Normalen außen,

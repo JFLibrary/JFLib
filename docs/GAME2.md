@@ -250,3 +250,33 @@ Offen: ferne Schatten des Geländes über die Schattenweite hinaus, das Abschalt
 Umrisse über fernen Hängen (mit der Vorgabe `crease` 0,5 ziehen streifend gesehene Hänge in der Ferne dunkle Bänder,
 mit 3 kaum: siehe `*_outline.png`), Wasser, Löcher (Keller, Tunnel); die Kollision je Zelle (`Heightfield::mesh` in ein
 `physics::TriMesh`) und das Speisen aus Zellen (`TerrainSource`, `invalidate_terrain`) kommen mit Welle 2.
+
+## Welle 2c: Modellieren im Ziel-Detail und die Stilprobe
+
+Stand 2026-12-07, Zweig `claude/g2w2-model` (Basis 02f8188d), noch nicht gemergt.
+
+- **`lib/geom`** (nur Ergänzungen, [GEOM.md](GEOM.md#unterteilungsflächen-game2-welle-2c)): Unterteilungsflächen
+  (`subdiv::Cage`: Catmull-Clark mit scharfen und halbscharfen Kanten nach DeRose, Ränder, UV linear je Fläche, Namen
+  der Flächen, Grenzfläche; Bausteine Quader, Platte, Loft mit Deckeln, Drehkörper; Ausziehen eines Bereichs entlang von
+  Schritten, Schale, Versatz, weiche Pinsel, Verschweißen), Gewichte aus einem Skelett von Knochenstrecken
+  (`skin::weights`: die Wärme der Knochen mit Sichtbarkeit, höchstens vier, Summe 1; Regeln je Bereich, Übertragen auf
+  ein anderes Mesh, Blend-Skinning), Kopien entlang eines Pfads, Zittern, Biegen.
+- **`modeltool`**: Käfige, Skelette, `model.skin` (nach dem Lauf auf den fertigen Teilen, Kleidung als eine Fläche),
+  `model.pose` (Euler oder Richtungen, über lib/anim), Kameras und Sonne der Schaubilder (`--beauty`, `--cameras`), ein
+  Textur-Erzeuger mit 24 Arten (gemalt wirkende Albedo, Normalen, Verdeckung/Rauheit/Metall, nahtlos, deterministisch,
+  in `tex/` geschrieben), glTF mit Texturen, Haut und Pose für das Skinning auf der GPU nach dem Merge.
+- **Die Stilprobe** in [`apps/game2/content/stilprobe`](../apps/game2/content/stilprobe/README.md): drei Fachwerkhäuser
+  (Eckhaus mit Erker auf einer Steinkonsole, schmales Giebelhaus, der Laden des Uhrmachers mit Schaufenstern und
+  Taschenuhr am Ausleger) und ein viertes in anderen Farben, Straße mit Bordstein, Rinne und Pflaster, eine Gaslaterne,
+  ein Mann um 1912 (56 Knochen, Gesicht, Hände mit Fingern, Hemd, Weste, Hose, Mütze, Stiefel; er grüßt), ein offener
+  Tourenwagen einer erfundenen Marke. Budgets und Maße je Modell im README dort; die Szene hat 186 792 Dreiecke.
+- **Bilder** für das Ja des Nutzers in `Documents\JFLib-wip-archiv\g2w2-model\` (Blätter je Modell, die Szene aus drei
+  Kameras, die Tafel der Materialien), gezeichnet mit dem heutigen render3d (PBR, Schatten der Sonne, Himmelslicht,
+  die Figur auf der CPU verformt). Das endgültige Bild (Umgebungsverdeckung, weiche Schatten, Bloom, Skinning auf der
+  GPU) folgt nach dem Merge der drei Zweige; wie die Szene dafür geladen wird, steht im README der Stilprobe.
+- **Tests** (`modeltool --test subdiv,skin,textures,stilprobe`, `tests/stilprobe.uis`): 6078 + 80 + 291 + 119
+  Prüfungen gegen unabhängige Referenzen (B-Spline-Flächen und -Kurven, die Ecke eines Würfels von Hand, Platten,
+  Zählungen; Röhren, ein symmetrischer Körper, Sichtbarkeit, Regeln; Periodizität und Ränder der Texturen; die Modelle
+  und das glTF der Figur gegen die Verformung auf der CPU). Bruchtests: eine Gewichtung der glatten Eckregel falsch
+  lässt 850 Prüfungen scheitern, die Sichtbarkeit aus die der Sichtbarkeit, eine falsche Periode des Rauschens 54. Die
+  erste Prüfsumme von modeltool ist unverändert (`ff9e060c8233c600`), die neue zweite Zeile steht unten.

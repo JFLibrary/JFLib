@@ -193,7 +193,7 @@ fn kopf() {
   for s in [1, -1] {
     k = k.soft_move([s * 0.06, 1.58, 0.04], 0.04, [s * 0.006, -0.006, 0])
     // Augenhöhlen, Brauenbogen, Wangen
-    k = k.soft_move([s * 0.035, 1.666, 0.098], 0.027, [0, 0.002, -0.014])
+    k = k.soft_move([s * 0.035, 1.666, 0.098], 0.028, [0, 0.002, -0.017])
     k = k.soft_move([s * 0.034, 1.692, 0.098], 0.026, [0, 0.003, 0.007])
     k = k.soft_move([s * 0.05, 1.622, 0.08], 0.035, [s * 0.004, 0.002, 0.008])
   }
@@ -205,7 +205,7 @@ fn kopf() {
 
 /// die Nase: ein Loft entlang des Nasenrückens, oben schmal zwischen den Augen, unten eine runde Spitze mit Flügeln
 fn nase() {
-  let pts = [[0, 1.676, 0.086], [0, 1.662, 0.095], [0, 1.647, 0.104], [0, 1.634, 0.112], [0, 1.623, 0.115], [0, 1.614, 0.108]]
+  let pts = [[0, 1.676, 0.084], [0, 1.664, 0.092], [0, 1.651, 0.1], [0, 1.64, 0.108], [0, 1.631, 0.111], [0, 1.623, 0.104]]
   let rx = [0.0075, 0.009, 0.011, 0.0145, 0.017, 0.013]
   let rz = [0.006, 0.0075, 0.009, 0.012, 0.013, 0.008]
   let rings = []
@@ -347,14 +347,14 @@ fn bauen(name = "figur") {
     t.push(ht.teil(f(bart_haelfte().mesh(2)), "bart", "${name} bart ${side}"))
     t.push(ht.teil(f(braue().mesh(2)), "bart", "${name} braue ${side}"))
     // das Auge: Augapfel, Iris, Pupille
-    let e = [s * 0.035, 1.666, 0.0745]
-    t.push(ht.teil(geom.sphere(0.0125, 20).move(e[0], e[1] - 0.0125, e[2]), "auge", "${name} auge ${side}"))
-    t.push(ht.teil(geom.sphere(0.0066, 16).scale(1, 1, 0.45).move(e[0], e[1] - 0.0066, e[2] + 0.0104), "iris", "${name} iris ${side}"))
-    t.push(ht.teil(geom.sphere(0.0033, 12).scale(1, 1, 0.4).move(e[0], e[1] - 0.0033, e[2] + 0.0128), "pupille", "${name} pupille ${side}"))
+    let e = [s * 0.035, 1.666, 0.0705]
+    t.push(ht.teil(geom.sphere(0.0118, 20).move(e[0], e[1] - 0.0118, e[2]), "auge", "${name} auge ${side}"))
+    t.push(ht.teil(geom.sphere(0.0068, 16).scale(1, 1, 0.45).move(e[0], e[1] - 0.0068, e[2] + 0.0096), "iris", "${name} iris ${side}"))
+    t.push(ht.teil(geom.sphere(0.0034, 12).scale(1, 1, 0.4).move(e[0], e[1] - 0.0034, e[2] + 0.0121), "pupille", "${name} pupille ${side}"))
     // das Oberlid: ein Viertel eines Torus über dem oberen Rand des Augapfels
-    let bogen = [[0.0128 * math.cos_deg(w), 0.012 * math.sin_deg(w), 0] for w in list.linspace(-8, 188, 14)]
-    let lid = geom.sweep(profile.circle(0.0036, 8), bogen, false, 60)
-    t.push(ht.teil(f(lid.rotate_x(-38).move(0.035, 1.667, 0.076)), "haut", "${name} lid ${side}"))
+    let bogen = [[0.0122 * math.cos_deg(w), 0.0115 * math.sin_deg(w), 0] for w in list.linspace(-10, 190, 14)]
+    let lid = geom.sweep(profile.circle(0.0042, 8), bogen, false, 60)
+    t.push(ht.teil(f(lid.rotate_x(-30).move(0.035, 1.6675, 0.0715)), "haut", "${name} lid ${side}"))
     // das Oberlid: ein halber Ring über dem Auge
     let st = stiefel()
     t.push(ht.teil(f(st.schuh.mesh(2)), "stiefel", "${name} stiefel ${side}"))
