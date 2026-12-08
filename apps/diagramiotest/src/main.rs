@@ -394,6 +394,7 @@ mod stencil_sw;
 // (JD36) the business process stencils of P3
 mod stencil_bp;
 mod stencil_business;
+mod stencil_layers;
 // (JD43) the flowchart norms and the older software notations of P3
 mod stencil_notations;
 // (JD30) the electrical stencils
@@ -941,6 +942,10 @@ fn run() -> i32 {
         // (JD26) the general and business-graphics stencils
         if h.on("stencils/business") {
             stencil_business::run(&mut h);
+        }
+        // (JD52, SH-G02) layers and shape categories of the stencils
+        if h.on("stencils/layers") {
+            stencil_layers::run(&mut h);
         }
         // (JD27) the process notations
         if h.on("stencils/process") {

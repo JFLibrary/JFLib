@@ -246,6 +246,75 @@ fn stencil_parts() {
     assert!(refused(&master("", "\n[Field]\nRow  Value = Width; Type = 2", &without), "Feldmarke"));
 }
 
+// (JD52, SH-G02) layers and categories: `layer:` and `shape_categories:` in stencil.txt for every
+// master, a master's header overrides (`-`: none), a master's own [User] msvShapeCategories wins;
+// the master page's Layer rows and JFD_Layer<n>, every shape on them; a drop brings the layer to
+// the page in the language of the drop, a second drop in another language takes the page's
+#[test]
+fn stencil_layers_and_categories() {
+    use crate::stencil;
+    use diagram_core::{instance, Owner, ShapeRef, SheetRef};
+
+    let st = |extra: &str| alloc::format!("stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: flowchart\nmasters: a, b, c, d\n{extra}");
+    let names = "name.de: A\nname.en: A\nname.es: A\nname.it: A\nname.fr: A\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n";
+    let body = "\n[Shape]\nWidth = 20 mm\nHeight = 10 mm\n\n[Geometry]\nMoveTo  X = 0; Y = 0\nLineTo  X = Width; Y = 0\nLineTo  X = Width; Y = Height\nLineTo  X = 0; Y = 0\n";
+    let master = |nu: &str, head: &str, tail: &str| alloc::format!("master: {nu}\n{names}{head}{body}{tail}");
+    let build = |st_extra: &str, a_head: &str, d_tail: &str| {
+        let (s, a) = (st(st_extra), master("Box A", a_head, ""));
+        let (b, c, d) = (master("Box B", "layer: Connector\nshape_categories: -\n", ""), master("Box C", "layer: -\n", ""), master("Box D", "", d_tail));
+        let files = move |f: &str| match f {
+            "stencil.txt" => Some(s.clone()),
+            "a.master" => Some(a.clone()),
+            "b.master" => Some(b.clone()),
+            "c.master" => Some(c.clone()),
+            "d.master" => Some(d.clone()),
+            _ => None,
+        };
+        stencil::build(&files, Measure::Metric)
+    };
+    let built = build("layer: Flowchart\nshape_categories: Flowchart;Process\n", "", "\n[User]\nmsvShapeCategories: Value = \"Own\"\n").expect("builds");
+    let doc = &built.doc;
+    let ms: alloc::vec::Vec<diagram_core::MasterRef> = doc.masters().collect();
+    let shape_of = |d: &diagram_core::Document, m: diagram_core::MasterRef| ShapeRef { owner: Owner::Master(m), slot: d.master(m).and_then(|x| x.master_shape()).expect("master shape") };
+    let layer_rows = |m| doc.section_rows(SheetRef::Master(m), diagram_core::SecKey::one(doc.sym("Layer").expect("Layer"))).into_iter().map(|r| (alloc::string::String::from(r.text("Name").unwrap_or("")), alloc::string::String::from(r.text("NameUniv").unwrap_or("")))).collect::<alloc::vec::Vec<_>>();
+    let user = |d: &diagram_core::Document, s: SheetRef, n: &str| {
+        d.sym(n).and_then(|r| d.resolve(s, &diagram_core::CellAddr::row(diagram_core::SecKey::one(d.sym("User").unwrap()), diagram_core::RowKey::Named(r), d.sym("Value").unwrap())).value().text()).map(|t| alloc::string::String::from(d.str(t)))
+    };
+    // A: the stencil's layer and categories
+    assert_eq!(layer_rows(ms[0]), alloc::vec![(alloc::string::String::from("Flussdiagramm"), alloc::string::String::from("Flowchart"))]);
+    assert_eq!(user(doc, SheetRef::Master(ms[0]), "JFD_Layer1").as_deref(), Some("Flussdiagramm|Flowchart|Diagrama de flujo|Diagramma di flusso|Organigramme"));
+    assert_eq!(doc.layer_members(shape_of(doc, ms[0])), alloc::vec![0]);
+    assert_eq!(user(doc, SheetRef::Shape(shape_of(doc, ms[0])), "msvShapeCategories").as_deref(), Some("Flowchart;Process"));
+    // B: its own layer, no categories; C: no layer; D: its own categories
+    assert_eq!(layer_rows(ms[1]).first().map(|l| l.1.as_str()), Some("Connector"));
+    assert_eq!(user(doc, SheetRef::Shape(shape_of(doc, ms[1])), "msvShapeCategories"), None);
+    assert!(layer_rows(ms[2]).is_empty() && doc.layer_members(shape_of(doc, ms[2])).is_empty());
+    assert_eq!(user(doc, SheetRef::Shape(shape_of(doc, ms[3])), "msvShapeCategories").as_deref(), Some("Own"));
+    // dropped in English, then in German: one page layer "Flowchart", both shapes on it
+    let mut d = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let pg = d.pages().next().expect("a page");
+    let mut tx = d.transaction("drop");
+    let local = instance::import_master(&mut tx, doc, ms[0]).expect("import");
+    let s1 = instance::place(&mut tx, pg, local, 1.0, 1.0, 1).expect("place");
+    let s2 = instance::place(&mut tx, pg, local, 2.0, 1.0, 0).expect("place");
+    let _ = tx.commit();
+    let layers = d.layers(pg);
+    assert_eq!(layers.len(), 1);
+    assert_eq!((layers[0].text("Name"), layers[0].text("NameUniv")), (Some("Flowchart"), Some("Flowchart")));
+    assert_eq!((d.layer_members(s1), d.layer_members(s2)), (alloc::vec![0], alloc::vec![0]));
+    // a master without layers keeps its UniqueID whatever the stencil's layers
+    let plain = build("", "", "").expect("builds");
+    let again = build("layer: Flowchart\n", "", "").expect("builds");
+    let uid = |b: &stencil::Built, k: usize| b.doc.masters().nth(k).and_then(|m| b.doc.master(m)).and_then(|m| m.header.unique_id).map(|u| alloc::string::String::from(b.doc.str(u)));
+    assert_eq!(uid(&plain, 2), uid(&again, 2), "C (layer: -) keeps its UniqueID");
+    assert_ne!(uid(&plain, 0), uid(&again, 0), "A on a layer gets a new one");
+    // refused: an unknown layer, categories in the header and in [User] together
+    let refused = |r: Result<stencil::Built, stencil::SourceError>, what: &str| r.err().is_some_and(|e| e.message.contains(what));
+    assert!(refused(build("layer: Kitchen\n", "", ""), "unbekannte Ebene"));
+    assert!(refused(build("", "shape_categories: X\n\n[User]\nmsvShapeCategories: Value = \"Y\"\n", ""), "schon selbst"));
+    assert!(refused(build("shape_categories: A; B\n", "", ""), "keine Liste"));
+}
+
 // (JD26) the logical sheet numbers of a group master become IDs, strings stay as written
 #[test]
 fn stencil_sheet_ids() {

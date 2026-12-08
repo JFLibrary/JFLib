@@ -30,6 +30,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - (JD37) Stencil sources: `[SvgColors]` (rows `Color = #RRGGBB; Value = <formula or colour>`) writes a colour of the master's `svg:` drawings as that value wherever they fill or stroke in it, `Sheet.1!` being the master shape (also in included files; without `svg:` or with a colour twice a build error). Template starters: `Controls.<Row>.On = "row"` and `Controls.<Row>.Point = n` glue a control handle of the shape to connection point n (from 1) of the shape of an earlier row, as the app glues a dragged handle (`LOC(PNT(...))`)
 - (JD42) Stencil category `sw` (`stencil::CATEGORIES`): JFDiagrammer's software stencils, the submenu Software und Datenbank › Software
+- (JD52) Stencil sources: layer: and shape_categories: in stencil.txt (every master) and in a master's header (- for none); the master page gets a Layer row per layer with the names in five languages (stencil::LAYERS, User.JFD_Layer<n>), every shape of the master LayerMember, the master shape User.msvShapeCategories
 
 ### Changed
 

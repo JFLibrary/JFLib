@@ -773,7 +773,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | SH-G01 | Stilrichtlinie | P1 | fertig | stencils/README.md › Stilregeln, symbols/README.md (vom Nutzer abgenommen) | – (SVG-Symbole behalten feste Kategoriefarben) |
-| SH-G02 | Echte Master | P1 | teilweise | dio stencils (masters, engine, shapes, network) | keine Ebene in den Mastern (Bauwerkzeug schreibt keine Master-Ebenen); Kategorien nur bei Flussdiagramm, Strukturen, Rack |
+| SH-G02 | Echte Master | P1 | teilweise | dio stencils (masters, engine, shapes, network), dio stencils/layers | Ebenen und Kategorien als Vorgabe je Schablone erst in flowchart, net_computers und walls (das Bauwerkzeug schreibt beides seit JD52: `layer:`, `shape_categories:`); die übrigen Schablonen nach der Zuordnung (Kategorien haben die erzeugten Schablonen der Elektro-, Maschinenbau-, Verfahrens- und Softwaregruppen schon) |
 | SH-G03 | Schablonen als Dateien | P1 | fertig | dio stencils, stencils_lang.uis | – |
 | SH-G04 | Schnell-Shapes je Schablone | P1 | fertig | stencils.uis, dio stencils/masters, dio stencils/structure/callouts/*/quick (Beschriftungen mit vier Schnell-Shapes) | – (Nutzung für AutoVerbinden: CN-07, JD21) |
 | SH-G05 | Fremde Master anzeigen | P1 | fertig | dio render (lokaler Korpus), viewer.uis | – („Shape ändern“ wechselt auf eigene Shapes: SP-11, groups_change_shape.uis) |

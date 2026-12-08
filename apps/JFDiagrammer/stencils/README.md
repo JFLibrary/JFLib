@@ -59,6 +59,8 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
 | `notice` | nein | (JD32) ein Vermerk, der mit der Datei reist (Namensnennung und Lizenz fremder Symbole): die Dokumenteigenschaft „Kommentare“ (`dc:description`) und `Built::notice`; JFDiagrammer zeigt die Vermerke der eingebauten Schablonen unter Datei › Info; `\n` ist ein Zeilenumbruch |
+| `layer` | nein | (JD52, SH-G02) die Ebene(n) aller Master, durch Komma getrennt: NameUniv aus `diagram_io::stencil::LAYERS` (`Flowchart`, `Network`, `Wall` …; die Namen in fünf Sprachen stehen dort); eine andere ist ein Baufehler. Ein Master kann abweichen (Kopfzeile `layer`) |
+| `shape_categories` | nein | (JD52, SH-G02) `User.msvShapeCategories` aller Master, die keine eigene haben (Visios Liste, `;` dazwischen, z. B. `Network` oder `Wall`); ein Master mit eigener Zeile in `[User]` oder Kopfzeile `shape_categories` behält seine |
 
 ## Master-Dateien (`*.master`)
 
@@ -79,6 +81,8 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `scale` | nein | (JD13) Maßstab der Masterseite `1:N` für maßstäbliche Shapes (Rack `1:20`): `DrawingScale` = N, `DrawingScaleType` 4 (metrisch) bzw. 3 (US); die Linienbreiten aus dem SVG gelten auf dem Papier. Standard ohne Maßstab |
 | `line_end` | nein | (JD29) `true`: ein eigenes Linienende (`PatternFlags 1026` wie Visios: Linienende, ungestreckt), das `BeginArrow`/`EndArrow` mit `USE("NameU")` nennen; meist zusammen mit `hidden: true` (siehe „Software und Datenbank“) |
 | `size` | nein | (JD13) `Breite x Höhe` (`482.6 mm x 88.9 mm`, mit `.us`-Fassung): nötig, wenn `Width` oder `Height` eine Formel ist (Höhe aus Höheneinheiten); daraus entstehen Pin und Masterseite |
+| `layer` | nein | (JD52) die Ebene(n) dieses Masters statt der Schablone (`layer: Door`), `-` für keine |
+| `shape_categories` | nein | (JD52) seine Kategorien statt der Vorgabe der Schablone, `-` für keine; zusammen mit einer eigenen `msvShapeCategories`-Zeile in `[User]` ein Baufehler |
 
 ### Abschnitte
 
@@ -1626,6 +1630,17 @@ Werte stehen in der festen Reihenfolge `de|en|es|it|fr`, `\|` und `\\` maskieren
 Beim Ablegen schreibt JFDiagrammer den Namen der aktuellen Sprache als `Name` ins Dokument und
 behält `NameU` als Schlüssel (LG-04). Übersetzte Zellen und der Text kommen ebenfalls in der
 aktuellen Sprache auf die Instanz.
+
+**Ebenen und Kategorien (JD52, SH-G02):** Mit `layer:` bekommt die Masterseite je Ebene eine Zeile im
+Abschnitt `Layer` (Name in der Bausprache, `NameUniv`, sichtbar, gedruckt, fangend, klebend, Farbe 255 wie
+`Transaction::add_layer`) und `User.JFD_Layer<n>` mit den fünf Namen (`de|en|es|it|fr`); jedes Shape des
+Masters (auch Teile und Grafik-Untershapes) steht mit `LayerMember` darauf. Beim Ablegen bringt der Master
+seine Ebenen auf die Seite (`instance::place`, `bring_layers_in`), benannt in der Sprache des Ablegens; eine
+Ebene der Seite mit gleichem `NameUniv` wird genommen, keine zweite angelegt (so auch Visios eigene Ebene
+„Connector“). `shape_categories:` schreibt `User.msvShapeCategories` an das Master-Shape. Beides geht in die
+`UniqueID` ein; ein Master ohne Ebene und Kategorie behält seine. Im Einsatz (Beleg, JD52): `flowchart`
+(Flowchart), `net_computers` (Network, Kategorie Network), `walls` (Wall; Türen Door, Fenster Window, Maße
+Dimension, Beschriftung Annotation). Prüfen: `diagramiotest --check --only stencils/layers`.
 
 ## Netzwerk und Rack (JD13)
 

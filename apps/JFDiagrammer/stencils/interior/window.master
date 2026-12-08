@@ -18,6 +18,8 @@ keywords.es: ventana, acristalamiento, hueco, plano, muro
 keywords.it: finestra, vetrata, apertura, pianta, muro
 keywords.fr: fenêtre, vitrage, baie, plan, mur
 scale: 1:50
+layer: Window
+shape_categories: Window
 
 [Shape]
 BeginX = 120 mm

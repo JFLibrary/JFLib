@@ -23,6 +23,7 @@ text.es: Nota
 text.it: Nota
 text.fr: Note
 style: Text Only
+layer: Annotation
 
 [Shape]
 Width = 40 mm

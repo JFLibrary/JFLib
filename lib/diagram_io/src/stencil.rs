@@ -191,6 +191,79 @@ const NAMESPACE: [u8; 16] = [0x6b, 0x1e, 0x4c, 0x2a, 0x9d, 0x3f, 0x4e, 0x57, 0xa
 
 const MAX_MASTERS: usize = 10_000;
 
+/// (JD52, SH-G02) the layers a master may be on (`layer:` in stencil.txt for every master of the
+/// stencil, in a master's header for that master): NameUniv, then the names in de, en, es, it, fr.
+/// The master page gets one Layer row per layer (the name in the build language, NameUniv as
+/// here) and `User.JFD_Layer<n>` with the five names; every shape of the master is on them
+/// (LayerMember).  A dropped master brings its layers to the page, named in the language of the
+/// drop (diagram_core::instance::place); a page's layer of the same NameUniv is taken instead
+pub const LAYERS: &[(&str, [&str; 5])] = &[
+    ("Connector", ["Verbinder", "Connector", "Conector", "Connettore", "Connecteur"]),
+    ("Flowchart", ["Flussdiagramm", "Flowchart", "Diagrama de flujo", "Diagramma di flusso", "Organigramme"]),
+    ("Process", ["Prozess", "Process", "Proceso", "Processo", "Processus"]),
+    ("Business", ["Geschäftsgrafik", "Business graphic", "Gráfico empresarial", "Grafica aziendale", "Graphique d'entreprise"]),
+    ("Org Chart", ["Organigramm", "Org chart", "Organigrama", "Organigramma", "Organigramme hiérarchique"]),
+    ("Basic", ["Grundformen", "Basic shapes", "Formas básicas", "Forme di base", "Formes de base"]),
+    ("Annotation", ["Anmerkung", "Annotation", "Anotación", "Annotazione", "Annotation"]),
+    ("Dimension", ["Bemaßung", "Dimension", "Cota", "Quota", "Cotation"]),
+    ("Title Block", ["Titelblock", "Title block", "Cuadro de rotulación", "Cartiglio", "Cartouche"]),
+    ("Background", ["Hintergrund", "Background", "Fondo", "Sfondo", "Arrière-plan"]),
+    ("Network", ["Netzwerk", "Network", "Red", "Rete", "Réseau"]),
+    ("Rack", ["Rack", "Rack", "Rack", "Rack", "Baie"]),
+    ("Cloud", ["Cloud", "Cloud", "Nube", "Cloud", "Cloud"]),
+    ("Software", ["Software", "Software", "Software", "Software", "Logiciel"]),
+    ("Database", ["Datenbank", "Database", "Base de datos", "Database", "Base de données"]),
+    ("Wireframe", ["Drahtmodell", "Wireframe", "Esquema de página", "Wireframe", "Maquette fonctionnelle"]),
+    ("Electrical", ["Elektro", "Electrical", "Eléctrico", "Elettrico", "Électrique"]),
+    ("Mechanical", ["Maschinenbau", "Mechanical", "Mecánica", "Meccanica", "Mécanique"]),
+    ("Process Engineering", ["Verfahrenstechnik", "Process engineering", "Ingeniería de procesos", "Ingegneria di processo", "Génie des procédés"]),
+    ("Wall", ["Wand", "Wall", "Muro", "Muro", "Mur"]),
+    ("Door", ["Tür", "Door", "Puerta", "Porta", "Porte"]),
+    ("Window", ["Fenster", "Window", "Ventana", "Finestra", "Fenêtre"]),
+    ("Building", ["Gebäude", "Building", "Edificio", "Edificio", "Bâtiment"]),
+    ("Furniture", ["Möbel", "Furniture", "Mobiliario", "Arredi", "Mobilier"]),
+    ("Appliance", ["Geräte", "Appliances", "Electrodomésticos", "Elettrodomestici", "Appareils"]),
+    ("Plumbing", ["Sanitär", "Plumbing", "Fontanería", "Idraulica", "Plomberie"]),
+    ("HVAC", ["HLK", "HVAC", "Climatización", "HVAC", "CVC"]),
+    ("Security", ["Sicherheit", "Security", "Seguridad", "Sicurezza", "Sécurité"]),
+    ("Map", ["Karte", "Map", "Mapa", "Mappa", "Carte"]),
+    ("Site", ["Außenanlagen", "Site", "Exteriores", "Aree esterne", "Aménagements extérieurs"]),
+    ("Timeline", ["Zeitachse", "Timeline", "Escala de tiempo", "Sequenza temporale", "Chronologie"]),
+    ("Schedule", ["Terminplan", "Schedule", "Programación", "Pianificazione", "Planification"]),
+];
+
+// (JD52) `layer: A, B` (NameUniv of LAYERS) -> the layers; `-`: none
+fn parse_layers(file: &str, e: &Entry) -> Result<Vec<String>, SourceError> {
+    let v = e.value.trim();
+    if v == "-" {
+        return Ok(Vec::new());
+    }
+    let mut out: Vec<String> = Vec::new();
+    for p in v.split(',').map(str::trim) {
+        if !LAYERS.iter().any(|l| l.0 == p) {
+            let known: Vec<&str> = LAYERS.iter().map(|l| l.0).collect();
+            return Err(err(file, e.line, format!("layer: unbekannte Ebene „{p}“ (bekannt: {}; - für keine)", known.join(", "))));
+        }
+        if out.iter().any(|o| o == p) {
+            return Err(err(file, e.line, format!("layer: {p} doppelt")));
+        }
+        out.push(String::from(p));
+    }
+    Ok(out)
+}
+
+// (JD52) `shape_categories: A;B` -> User.msvShapeCategories (Visio's list, `;` between); `-`: none
+fn parse_categories(file: &str, e: &Entry) -> Result<Option<String>, SourceError> {
+    let v = e.value.trim();
+    if v == "-" {
+        return Ok(None);
+    }
+    if v.is_empty() || v.contains('"') || v.split(';').any(|c| c.trim().is_empty() || c.trim() != c) {
+        return Err(err(file, e.line, format!("shape_categories: „{v}“ ist keine Liste von Kategorien (A;B ohne Leerraum um ;, - für keine)")));
+    }
+    Ok(Some(String::from(v)))
+}
+
 // ---------------------------------------------------------------- what a section may hold
 
 /// the single cells of a shape the tool knows (README: [Shape]); LOCKS and the effect families
@@ -324,6 +397,10 @@ struct StencilInfo {
     // (JD32) `notice`: a notice that travels with the file (attribution and licence of foreign
     // icons), written to the document properties: Kommentare (dc:description)
     notice: Option<String>,
+    // (JD52, SH-G02) `layer:` the layers of every master (NameUniv of LAYERS), `shape_categories:`
+    // User.msvShapeCategories of every master that does not set its own
+    layers: Vec<String>,
+    categories: Option<String>,
 }
 
 struct MasterInfo {
@@ -358,6 +435,11 @@ struct MasterInfo {
     height: Option<f64>,
     // (1-D) the master sets BeginX, BeginY, EndX, EndY: PinX, Width, Angle ... follow the ends
     one_d: bool,
+    // (JD52, SH-G02) `layer:` in the header (None: the stencil's), `shape_categories:` (None: the
+    // stencil's; Some(None): `-`, none); whether its [User] sets msvShapeCategories itself
+    layers: Option<Vec<String>>,
+    categories: Option<Option<String>>,
+    own_categories: bool,
     shape: Vec<Cell0>,
     sections: Vec<Sec0>,
     // (JD26) the subshapes ([Part NAME]): the master is a group
@@ -468,7 +550,7 @@ fn stencil_info(text: &str, m: Measure) -> Result<StencilInfo, SourceError> {
     const F: &str = "stencil.txt";
     let src = stencil_src::parse(F, text, false)?;
     let es = stencil_src::resolve(F, &src.header, m)?;
-    keys_known(F, &es, &["stencil", "file", "name", "category", "masters", "quick", "language", "notice"])?;
+    keys_known(F, &es, &["stencil", "file", "name", "category", "masters", "quick", "language", "notice", "layer", "shape_categories"])?;
     let need = |key: &str| -> Result<&Entry, SourceError> {
         match single(F, &es, key)? {
             Some(e) if !e.value.is_empty() => Ok(e),
@@ -514,7 +596,15 @@ fn stencil_info(text: &str, m: Measure) -> Result<StencilInfo, SourceError> {
     };
     // (JD32) "\n" in the notice is a line break
     let notice = single(F, &es, "notice")?.map(|e| e.value.replace("\\n", "\n")).filter(|n| !n.is_empty());
-    Ok(StencilInfo { stencil, file: fe.value.clone(), names, category: ce.value.clone(), masters, masters_line: me.line, quick, lang, notice })
+    let layers = match single(F, &es, "layer")? {
+        Some(e) => parse_layers(F, e)?,
+        None => Vec::new(),
+    };
+    let categories = match single(F, &es, "shape_categories")? {
+        Some(e) => parse_categories(F, e)?,
+        None => None,
+    };
+    Ok(StencilInfo { stencil, file: fe.value.clone(), names, category: ce.value.clone(), masters, masters_line: me.line, quick, lang, notice, layers, categories })
 }
 
 // the cells of one scope (single cells, a section's own cells, a row) for variant m
@@ -601,7 +691,7 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         }
     }
     let es = stencil_src::resolve(file, &src.header, m)?;
-    keys_known(file, &es, &["master", "name", "prompt", "keywords", "text", "style", "line_style", "fill_style", "text_style", "svg", "hidden", "include", "scale", "size", "line_end", "line_pattern"])?;
+    keys_known(file, &es, &["master", "name", "prompt", "keywords", "text", "style", "line_style", "fill_style", "text_style", "svg", "hidden", "include", "scale", "size", "line_end", "line_pattern", "layer", "shape_categories"])?;
     // (JD13) `scale: 1:20`: the master page's drawing scale (shapes drawn to scale, the rack)
     let scale = match single(file, &es, "scale")? {
         None => 1.0,
@@ -726,7 +816,18 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
             return Err(err(t.file.as_deref().unwrap_or(file), t.line, "[SvgColors] ohne svg: (die Farben gelten den Grafiken des Masters)"));
         }
     }
-    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, line_end, line_pattern, scale, width, height, one_d, shape, sections, parts, tones, canon })
+    // (JD52, SH-G02) its layers and categories
+    let layers = match single(file, &es, "layer")? {
+        Some(e) => Some(parse_layers(file, e)?),
+        None => None,
+    };
+    let own_categories = sections.iter().any(|s| s.model == "User" && s.rows.iter().any(|r| r.head == "msvShapeCategories"));
+    let categories = match single(file, &es, "shape_categories")? {
+        Some(e) if own_categories => return Err(err(file, e.line, "shape_categories: der Master setzt User.msvShapeCategories schon selbst")),
+        Some(e) => Some(parse_categories(file, e)?),
+        None => None,
+    };
+    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, line_end, line_pattern, scale, width, height, one_d, layers, categories, own_categories, shape, sections, parts, tones, canon })
 }
 
 // the sections of the master shape or of one part: the single cells of [Shape] and the other
@@ -1104,7 +1205,16 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
     // the master and its attributes
     let mref = tx.add_master(&mi.names[lang], &mi.name_u).map_err(|e| sink.fail(line, "der Master", e))?;
     let base = guid(&["base", &st.stencil, &mi.name_u, measure_name(measure)]);
-    let unique = guid(&["unique", &st.stencil, &mi.name_u, measure_name(measure), LANGS[lang], if quick { "quick" } else { "" }, TOOL_VERSION, &mi.canon]);
+    // (JD52, SH-G02) the layers and categories it gets (its own or the stencil's): part of the
+    // UniqueID when there are any (a master without keeps its ID)
+    let my_layers: &[String] = mi.layers.as_deref().unwrap_or(&st.layers);
+    let my_cats: Option<&str> = if mi.own_categories { None } else { mi.categories.as_ref().map_or(st.categories.as_deref(), |c| c.as_deref()) };
+    let extra = format!("layers\u{1f}{}\u{1f}categories\u{1f}{}", my_layers.join(","), my_cats.unwrap_or(""));
+    let mut uparts: Vec<&str> = alloc::vec!["unique", &st.stencil, &mi.name_u, measure_name(measure), LANGS[lang], if quick { "quick" } else { "" }, TOOL_VERSION, &mi.canon];
+    if !my_layers.is_empty() || my_cats.is_some() {
+        uparts.push(&extra);
+    }
+    let unique = guid(&uparts);
     let mut h = tx.doc().master(mref).map(|m| m.header.clone()).unwrap_or_default();
     h.is_custom_name = Some(true);
     h.is_custom_name_u = Some(true);
@@ -1149,6 +1259,24 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
     if let Some(k) = &mi.keywords {
         let a = single_addr(tx, "ShapeKeywords");
         sink.text(tx, ps, &a, &k[lang], Some(Unit::Str), line)?;
+    }
+    // (JD52, SH-G02) the master page's layers: a Layer row each (as diagram_core's add_layer
+    // makes them: visible, printed, snapping, gluing), the five names in User.JFD_Layer<n>
+    let lk = SecKey::one(tx.intern("Layer"));
+    for (k, univ) in my_layers.iter().enumerate() {
+        let names = LAYERS.iter().find(|l| l.0 == univ.as_str()).map_or([univ.as_str(); 5], |l| l.1);
+        let r = tx.add_row(ps, lk, None, None).map_err(|e| sink.fail(line, "die Ebene", e))?;
+        for (cell, v) in [("Name", names[lang]), ("NameUniv", univ.as_str())] {
+            let a = CellAddr::row(lk, r, tx.intern(cell));
+            sink.text(tx, ps, &a, v, None, line)?;
+        }
+        for (cell, v) in [("Visible", 1.0), ("Print", 1.0), ("Active", 0.0), ("Lock", 0.0), ("Snap", 1.0), ("Glue", 1.0), ("Color", 255.0), ("ColorTrans", 0.0)] {
+            let a = CellAddr::row(lk, r, tx.intern(cell));
+            sink.constant(tx, ps, &a, Value::Num(v), None, line)?;
+        }
+        let v = tx.intern(&join_fields(&names));
+        let name = format!("{}{}", instance::JFD_LAYER, k + 1);
+        tx.set_user(ps, &name, Value::Text(v), Some(Unit::Str)).map_err(|e| sink.fail(line, &name, e))?;
     }
     // the master shape
     let layers: &[Layer] = mi.svg.as_ref().map_or(&[], |(a, _)| a.layers.as_slice());
@@ -1341,6 +1469,19 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
                 emit_layer(tx, &mut sink, ss, layer, lw, &[], *svg_line, &mi.tones, mid)?;
             }
         }
+    }
+    // (JD52, SH-G02) every shape of the master on its layers; its categories (unless its [User]
+    // sets them)
+    if !my_layers.is_empty() {
+        let ixs: Vec<u32> = (0..my_layers.len() as u32).collect();
+        let all: Vec<ShapeRef> = tx.doc().all_shapes(Owner::Master(mref)).collect();
+        for s in all {
+            tx.set_layers(s, &ixs).map_err(|e| sink.fail(line, "LayerMember", e))?;
+        }
+    }
+    if let Some(c) = my_cats {
+        let v = tx.intern(c);
+        tx.set_user(sheet, "msvShapeCategories", Value::Text(v), Some(Unit::Str)).map_err(|e| sink.fail(line, "msvShapeCategories", e))?;
     }
     // the JFD_ cells of the master page (README, diagram_core::instance)
     let j5 = |t: &[String; 5]| join_fields(&[&t[0], &t[1], &t[2], &t[3], &t[4]]);

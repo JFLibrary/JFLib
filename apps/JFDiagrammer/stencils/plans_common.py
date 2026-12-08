@@ -59,7 +59,8 @@ class Master:
     """one .master file"""
 
     def __init__(self, file, name_u, names, prompts, keywords, comment="", text=None, style=None, line_style=None,
-                 fill_style=None, text_style=None, scale=None, size=None, include=None, hidden=False, svg=None):
+                 fill_style=None, text_style=None, scale=None, size=None, include=None, hidden=False, svg=None,
+                 layer=None, shape_categories=None):
         self.file = file
         self.name_u = name_u
         self.names = five(names)
@@ -76,6 +77,10 @@ class Master:
         self.include = include
         self.hidden = hidden
         self.svg = svg
+        # (JD52, SH-G02) `layer:` (NameUniv of diagram_io's LAYERS, "-": none) and `shape_categories:`
+        # ("-": none) when the master differs from its stencil
+        self.layer = layer
+        self.shape_categories = shape_categories
         self.shape = []          # (cell, value, us)
         self.sections = []       # rendered section texts, in order
         self.parts = []          # rendered parts (appended after the sections)
@@ -269,6 +274,10 @@ class Master:
                 s += f"{key}: {v}\n"
         if self.hidden:
             s += "hidden: true\n"
+        if self.layer:
+            s += f"layer: {self.layer}\n"
+        if self.shape_categories:
+            s += f"shape_categories: {self.shape_categories}\n"
         s += "\n[Shape]\n"
         # a line style Connector brings the design's arrowheads (QuickStyleType 3): the plan
         # symbols draw their own ends
@@ -373,6 +382,11 @@ def write_stencil(folder, gen, head, masters):
     s += "masters: " + ", ".join(m.file for m in masters if not getattr(m, "unlisted", False)) + "\n"
     if head.get("quick"):
         s += f"quick: {head['quick']}\n"
+    # (JD52, SH-G02) the layer and the categories of every master
+    if head.get("layer"):
+        s += f"layer: {head['layer']}\n"
+    if head.get("shape_categories"):
+        s += f"shape_categories: {head['shape_categories']}\n"
     _write(os.path.join(d, "stencil.txt"), s)
     for m in masters:
         _write(os.path.join(d, m.file + ".master"), m.render(gen))

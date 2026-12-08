@@ -128,6 +128,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_io:** (JD42) Stencil category `sw` (`stencil::CATEGORIES`): JFDiagrammer's software stencils, the submenu Software und Datenbank › Software
 - **Tests:** (JD42) diagramiotest `--only stencils/sw` (the twelve stencils built, read back and recalculated in both measures and five languages, NameU unique against every other stencil, every master dropped in French, every context menu row changes the drawing, fields of number and name, curved flows, Gane-Sarson bands, icon colour, list box), `--write-jd42-probe`, `--write-jd42-overview` and `--write-jd42-gegenprobe`; JFDiagrammer dataflow_templates.uis
 - **Tests:** (JD52) diagramiotest stencils/business/fields (the marketing masters' text fields follow their shape data) and --write-overview FOLDERS DIR (the overview sheets of the stencils named)
+- **diagram_io:** (JD52) Stencil sources: layer: and shape_categories: in stencil.txt (every master) and in a master's header (- for none); the master page gets a Layer row per layer with the names in five languages (stencil::LAYERS, User.JFD_Layer<n>), every shape of the master LayerMember, the master shape User.msvShapeCategories
+- **diagram_core:** (JD52) instance::bring_layers_in: a dropped master's layers named in the language of the drop (User.JFD_Layer<n> of the master page); place uses it
+- **Tests:** (JD52) diagramiotest stencils/layers (the stencils' layers and categories, every layer known, a drop's page layers)
 
 ### Changed
 
@@ -152,6 +155,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (JD40) The formula engine writes the value of a shape data row of type date (Prop Type 5) with U='DATE', as Visio 16 keeps it
 - **JFDiagrammer:** (JD52) Marketing diagrams show their shape data as text fields (SH-030): the market share's percentage, the value over each bar of the market analysis, each section's share of the divided 3-D bar
 - **diagram_io:** (JD52) A stencil part's field and run marks are checked against the part's own [Field] and [Character] rows (a mark without its row is a build error, as on the master shape)
+- **JFDiagrammer:** (JD52) Masters on layers (SH-G02): Standardflussdiagramm on Flussdiagramm, Computer und Monitore on Netzwerk (category Network), Wände, Türen und Fenster on Wand with doors, windows, dimensions and the callout on layers of their own; a dropped master brings its layers to the page in the language of the drop
 
 ### Deprecated
 

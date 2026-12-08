@@ -570,8 +570,16 @@ def masters():
                                     "fr": "dimensions de pièce, largeur, profondeur"}),
                            "Raumabmessungen (SH-213): das Raummaß aus make_dimensions.py unter eigenem Namen.")
     callout = notes.callout_straight()
+    # (JD52, SH-G02) the stencil's layer Wall; doors, windows, dimensions and the callout on their own
+    d, dd, w = door(), double_door(), window()
+    for m in (d, dd):
+        m.layer, m.shape_categories = "Door", "Door"
+    w.layer, w.shape_categories = "Window", "Window"
+    for m in (dim, rd):
+        m.layer, m.shape_categories = "Dimension", "Dimension"
+    callout.layer = "Annotation"
     # the most used first (quick shapes), then as FEATURES.md lists them
-    return [wall(), r, door(), window(), double_door(), opening(), offset_rooms("L"), offset_rooms("T"), curved_wall(), pillar(),
+    return [wall(), r, d, w, dd, opening(), offset_rooms("L"), offset_rooms("T"), curved_wall(), pillar(),
             corner_pillar(), dim, rd, a, callout]
 
 
@@ -582,6 +590,8 @@ HEAD = {
              "it": "Muri, porte e finestre", "fr": "Murs, portes et fenêtres"},
     "category": "maps",
     "quick": 4,
+    "layer": "Wall",
+    "shape_categories": "Wall",
     "comment": "Wände, Türen und Fenster (SH-213, JD31): Grundteile für Grundrisse nach DIN 1356-1 / ISO 7519.\n"
                "Erzeugt von make_walls.py; Modell im Kopf dort und in stencils/README.md (Pläne und Grundrisse).",
 }

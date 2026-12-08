@@ -10736,7 +10736,8 @@ The bar blocks the pointer under its widgets; its layer lies above the popups' (
 catcher that closes them on a press elsewhere), so a click on the bar reaches its widget while
 a context menu is open -- the app closes the menu (popup_close) when a button acted.  A popup a
 widget of the bar opens (a combo box's list) lies on the popup layer, under the bar: keep such
-widgets in the bar's last row.  The bar's size comes from the previous pass (its box' slot);
+widgets in the bar's last row.  A tooltip of the bar's widgets lies above the bar (the pass end
+raises it, popup.rs tip_raise).  The bar's size comes from the previous pass (its box' slot);
 the first pass places it with no size and draws it, the next one where it belongs.  Record:
 K_BOX "Minisymbolleiste".  One bar at a time per window.
 ```
@@ -66291,6 +66292,10 @@ JFD_QUICK: &str = "JFD_Quick"
 JFD_CATEGORY: &str = "JFD_Category"
 /// JFD_Tr1, JFD_Tr2 ...: "Section.Row.Cell|de|en|es|it|fr" for translated cells of the master shape
 JFD_TR: &str = "JFD_Tr"
+/// (JD52, SH-G02) JFD_Layer1, JFD_Layer2 ... on a master's page sheet: the names of its Layer
+/// rows 0, 1 ... in "de|en|es|it|fr" (a dropped master names the layers it brings in the
+/// language of the drop)
+JFD_LAYER: &str = "JFD_Layer"
 ```
 
 - **`fn lang_index(code: &str) -> Option<usize>`**
@@ -66369,6 +66374,11 @@ JFD_TR: &str = "JFD_Tr"
   the ones it lacks (matched by NameUniv, else Name), each shape of the instance its own
   LayerMember with the page's indices (Visio's: a master's shapes name the rows of the
   master's Layer section, an instance on a page names the page's)
+
+- **`fn bring_layers_in(tx: &mut Transaction, page: PageRef, master: MasterRef, shape: ShapeRef, lang: Option<usize>) -> Result<(), EditError>`**
+  (JD52, SH-G02) bring_layers with the language of the drop (an index into LANGS): a layer the
+  page gets is named in it when the master's page sheet has its five names (User.JFD_Layer&lt;n>,
+  the stencil build tool's), else as the master's Layer row
 
 - **`fn base64(data: &[u8]) -> String`**
   base64 (RFC 4648, with padding)
@@ -72857,6 +72867,13 @@ FILE_PREFIX: &str = "jfd_"
 /// and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und
 /// Grundrisse › Einrichtung
 CATEGORIES: [&str; 19] = ["general", "flowchart", "business", "engineering", "netw ...
+/// (JD52, SH-G02) the layers a master may be on (`layer:` in stencil.txt for every master of the
+/// stencil, in a master's header for that master): NameUniv, then the names in de, en, es, it, fr.
+/// The master page gets one Layer row per layer (the name in the build language, NameUniv as
+/// here) and `User.JFD_Layer<n>` with the five names; every shape of the master is on them
+/// (LayerMember).  A dropped master brings its layers to the page, named in the language of the
+/// drop (diagram_core::instance::place); a page's layer of the same NameUniv is taken instead
+LAYERS: &[(&str, [&str; 5])] = &[ ("Connector", ["Verbinder", "Connector", "Conector", " ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)

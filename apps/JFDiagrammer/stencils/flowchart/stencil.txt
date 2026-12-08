@@ -16,3 +16,4 @@ name.fr: Formes de base pour diagramme de flux
 category: flowchart
 masters: process, decision, subprocess, start_end, document, data, database, external_data, custom_1, custom_2, custom_3, custom_4, on_page_reference, off_page_reference
 quick: 6
+layer: Flowchart
