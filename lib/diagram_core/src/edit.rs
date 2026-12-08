@@ -132,6 +132,7 @@ pub(crate) enum Op {
     MasterInsert { slot: u32, pos: u32, master: Box<Master> },
     MasterRemove { slot: u32 },
     MasterHeader { master: MasterRef, header: Box<MasterHeader> },
+    MasterIcon { master: MasterRef, icon: Option<Sym> },
     StyleInsert { slot: u32, pos: u32, style: Box<Style> },
     StyleRemove { slot: u32 },
     StyleHeader { style: StyleRef, header: Box<StyleHeader> },
@@ -340,6 +341,10 @@ impl Op {
                 }
                 None => fail!(Op::MasterHeader { master, header }),
             },
+            Op::MasterIcon { master, icon } => match doc.masters.get_mut(master.0) {
+                Some(m) => Op::MasterIcon { master, icon: mem::replace(&mut m.icon, icon) },
+                None => fail!(Op::MasterIcon { master, icon }),
+            },
             Op::StyleInsert { slot, pos, style } => {
                 if doc.styles.get(slot).is_some() || doc.styles.by_id(style.header.id).is_some() {
                     fail!(Op::StyleInsert { slot, pos, style });
@@ -426,7 +431,7 @@ impl Op {
             Op::MasterInsert { slot, .. } | Op::MasterRemove { slot } => {
                 out.insert(SheetRef::Master(MasterRef(*slot)));
             }
-            Op::MasterHeader { master, .. } => {
+            Op::MasterHeader { master, .. } | Op::MasterIcon { master, .. } => {
                 out.insert(SheetRef::Master(*master));
             }
             Op::StyleInsert { slot, .. } | Op::StyleRemove { slot } => {
@@ -1693,6 +1698,24 @@ impl<'d> Transaction<'d> {
             return Err(EditError::Exists);
         }
         self.run(Op::MasterHeader { master, header: Box::new(header) })
+    }
+
+    /// (JD50) set the master's icon (the base64 text of its Icon element; None: no icon)
+    pub fn set_master_icon(&mut self, master: MasterRef, icon: Option<Sym>) -> Result<(), EditError> {
+        self.doc.master(master).ok_or(EditError::NoMaster)?;
+        self.run(Op::MasterIcon { master, icon })
+    }
+
+    /// (JD50) replace master `master` as a whole by `new` (its contents, sheet, icon and header; the
+    /// master keeps its slot, place in the order and ID): one step, undo brings the old one back
+    pub fn replace_master(&mut self, master: MasterRef, mut new: Master) -> Result<(), EditError> {
+        let old = self.doc.master(master).ok_or(EditError::NoMaster)?;
+        new.header.id = old.header.id;
+        let pos = self.doc.masters.position(master.0).ok_or(EditError::NoMaster)? as u32;
+        self.atomic(|tx| {
+            tx.run(Op::MasterRemove { slot: master.0 })?;
+            tx.run(Op::MasterInsert { slot: master.0, pos, master: Box::new(new) })
+        })
     }
 
     // ---- styles
