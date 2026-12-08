@@ -482,13 +482,33 @@ fn bauen(name = "figur") {
   return {teile: t, skelett: skelett()}
 }
 
+/// ein Gürtel um den Rumpf in der Höhe y: je 5 Grad um die Achse des Rumpfs der Punkt der Fläche, der y am nächsten
+/// liegt (die Mitten der Flächen des drei Mal unterteilten Körpers).  Kugeln um sie: die Ecken darin hängen fest an
+/// einem Knochen.  Kugeln, keine Box: modeltool setzt eine Box mit ihren zwei Ecken in die Welt, in der Szene ist die
+/// Figur um 28 Grad gedreht, und die Box griffe bis in die Ellbogen
+fn _guertel(y) {
+  let k3 = _koerper3()
+  let best = [nil for i in 0..72]
+  for f in k3.faces_in([-0.24, y - 0.008, -0.3], [0.24, y + 0.008, 0.3]) {
+    let p = k3.face_center(f)
+    let i = math.min(71, int(math.floor((math.atan2(p.z, p.x) * 180 / math.pi + 180) / 5)))
+    if best[i] == nil || math.abs(p.y - y) < math.abs(best[i].y - y) { best[i] = p }
+  }
+  return [p for p in best if p != nil]
+}
+
 /// die Gewichte der Figur: Körper (alle Kleidung als eine Fläche), Kopf, Stiefel mit der Wärme der Knochen, Augen starr,
-/// der Rest vom nächsten Punkt übernommen
+/// der Rest vom nächsten Punkt übernommen.  (Qualitätsrunde 2) Der Rumpf ist breit, die Wirbel liegen 15 bis 17 cm unter
+/// seinen Seiten, ihre Wärme ist dort schwach: die Gewichte von Oberarm und Schlüsselbein flossen bis zur Taille (an den
+/// Seiten der Weste unter der Achsel bis 0,6 Oberarm), und hob er den Arm, zog er die Weste mit.  Ein Gürtel unter der
+/// Brust hängt fest an spine_02: Was oben am Arm hängt, endet dort, darunter bewegt ein Arm nichts mehr.
 fn skin(sk, name = "figur") {
   let n = fn(x) { return "${name} ${x}" }
-  model.skin(sk, [n("haut"), n("hemd"), n("weste"), n("hose")], {rules: [
-    {min: [-1, 1.5, -1], max: [1, 2, 1], only: ["neck", "spine_03", "head"]},
-  ]})
+  let regeln = [{min: [-1, 1.5, -1], max: [1, 2, 1], only: ["neck", "spine_03", "head"]}]
+  for p in _guertel(1.24) {
+    regeln.push({center: p, radius: 0.016, bone: "spine_02"})
+  }
+  model.skin(sk, [n("haut"), n("hemd"), n("weste"), n("hose")], {rules: regeln})
   model.skin(sk, [n("kopf"), n("nase"), n("ohr l"), n("ohr r")], {rules: [{min: [-1, 0, -1], max: [1, 3, 1], only: ["head", "neck", "jaw"]}]})
   model.skin(sk, [n("bart l"), n("bart r"), n("braue l"), n("braue r"), n("haar"), n("lid l"), n("lid r")], {from: [n("kopf")]})
   model.skin(sk, [n("muetze"), n("schirm")], {bone: "head"})
