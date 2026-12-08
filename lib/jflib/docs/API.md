@@ -127,7 +127,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
   <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
-  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/input.rs](#gamesrcinputrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/sparse.rs](#gamesrcsparsers) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
+  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
@@ -80502,6 +80502,15 @@ tick, input actions, camera controllers; without a GPU, so a game's server runs 
                  references, unloading; the kinds are types (Asset::decode; glTF and images in game_render3d)
   audio          (G7b part 2) SpatialAudio over plat::audio's mixer: a listener (the camera's View), Emitter
                  components and sounds at points, the gain by distance (Attenuation), the pan by direction
+  interact       (game 2 wave 3c) Usable components, pick: what lies under the gaze within reach, not hidden by
+                 lib/physics' bodies; the hint's data, the press as a UseEvent
+  story          (game 2 wave 3c) flags, counters, money (Wallet, integer Pfennig), an inventory, quests: plain
+                 data in a stable order (State); conditions and effects as text (Cond, Effects); dialogs, quests
+                 and items from text files; a DialogRunner; validations for content tests
+  cutscene       (game 2 wave 3c) Timeline from a text file: camera keys with ease, figure paths, subtitles,
+                 letterbox bars, effects at ticks; sampled per tick, skippable (TimelinePlayer)
+  save           (game 2 wave 3c) a saved game as bytes: header, sections, CRC-32, migration; SaveId and
+                 Persist for the World's components the app chooses
 
 render3d is not a dependency: the bridge that puts entities with a mesh into a render3d scene is the
 crate game_render3d.  Everything here is deterministic: no unordered containers, no threads, no clock
@@ -80902,6 +80911,206 @@ PITCH_LIMIT: f64 = 89.0 * core::f64::consts::PI / 180.0
   input in -1 ..= 1, the three together at most speed
 - **`fn view(&self) -> View`**
   the view from the eye
+
+### `game/src/cutscene.rs`
+
+Source: [`lib/game/src/cutscene.rs`](../../../lib/game/src/cutscene.rs)
+
+```text
+cutscene -- timelines for cutscenes: tracks keyed by tick, sampled at the tick rate, skippable (docs/GAMECORE.md
+"Zwischensequenzen")
+
+  file   := "timeline" NAME { line }                       one statement per line, in any order after the first
+  line   := "rate" N                                       ticks per second (default 60: FixedTick's)
+          | "length" N                                     the last tick (default: where the last track ends)
+          | "figure" NAME                                  a figure the timeline moves (paths name declared ones)
+          | "camera" TICK "eye" X Y Z "target" X Y Z [ "fov" DEG ] [ "ease" EASE ] [ "curve" ]
+                                                           a camera key: eye, the point looked at, the vertical
+                                                           field of view (default the key before's, else 60); ease
+                                                           and curve shape the way from the key before to this one
+          | "bars" TICK AMOUNT [ "ease" EASE ]              letterbox bars: 0 none, 1 full (the app's height)
+          | "text" TICK DURATION TEXT [ "speaker" NAME ]    a subtitle shown for DURATION ticks
+          | "path" FIGURE TICK                              a figure's walk from TICK over the points that follow
+          | "point" X Y Z [ "speed" M/S ] [ "wait" TICKS ]    a point of the last path: the figure waits there, then
+                                                           walks to the next point at the speed (default the
+                                                           point's before, else 1.4 m/s)
+          | "at" TICK "do" EFFECTS                          effects at a tick (story::Effects; play, event for the app)
+  EASE   := linear | in | out | inout      u, u², u (2 - u), u² (3 - 2u) of the fraction u of the way; camera
+                                           keys default to inout (the camera starts and stops softly at a key;
+                                           linear keys let it pass), bars to linear
+
+Between two camera keys eye and target move on the straight line, or with "curve" on a Catmull-Rom spline through
+the keys around them (the end keys doubled), both at the eased fraction; the fov follows it linearly.  Before
+the first key the first holds, after the last the last.  Paths give targets for the app's animation (where the
+figure should be, its heading as a yaw, its speed, whether it walks, waits or has arrived), not poses.
+
+  Timeline::parse, problems(&Known): keys out of order or at one tick, things past an explicit length, paths of
+                 undeclared figures or overlapping each other, unknown items, quests, timelines in the effects
+  sample(tick) -> Frame { camera, bars, texts, figures }: a pure function of the tick (+ - * /, physics' sqrt
+                 and atan2: the same bits everywhere)
+  TimelinePlayer { tick, fired, finished }: tick(&tl, &mut story) runs the effects due and returns the tick to
+                 sample; skip runs every effect not run yet (each exactly once) and stands at the end: the same state
+                 as playing to the end.  Plain data (write / read)
+```
+
+```rust
+/// ticks per second unless set
+DEFAULT_RATE: u32 = 60
+/// a figure's speed unless set (m/s)
+WALK_SPEED: f64 = 1.4
+/// the field of view unless set (degrees)
+DEFAULT_FOV: f64 = 60.0
+/// the most ticks a timeline may have
+MAX_TICK: u32 = 100_000_000
+```
+
+- **`enum Ease`**
+  how a way between two keys is timed
+  - `Linear`
+  - `In`
+  - `Out`
+  - `InOut`
+
+- **`fn ease(e: Ease, u: f64) -> f64`**
+  the eased fraction of u (0..=1)
+
+- **`fn catmull_rom(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, s: f64) -> Vec3`**
+  a point of a uniform Catmull-Rom spline between p1 (s 0) and p2 (s 1)
+
+- **`struct CameraKey`**
+  a key of the camera track: where the camera is at a tick and how it gets there from the key before
+  - `tick: u32`
+  - `eye: Vec3`
+  - `target: Vec3`
+  - `fov: f64`
+  - `ease: Ease`
+  - `curve: bool`
+  - `line: u32`
+
+- **`struct BarKey`**
+  a key of the letterbox bars
+  - `tick: u32`
+  - `amount: f64`
+  - `ease: Ease`
+  - `line: u32`
+
+- **`struct Cue`**
+  a subtitle
+  - `start: u32`
+  - `duration: u32`
+  - `text: Text`
+  - `speaker: Option<String>`
+  - `line: u32`
+
+- **`struct Waypoint`**
+  a point of a figure's path
+  - `pos: Vec3`
+  - `speed: f64` -- m/s on the way to the next point
+  - `wait: u32` -- ticks to wait here first
+
+- **`struct Path`**
+  a figure's walk
+  - `figure: String`
+  - `start: u32`
+  - `points: Vec<Waypoint>`
+  - `durations: Vec<f64>` -- ticks of each way (point i to i + 1)
+  - `line: u32`
+
+**`impl Path`**
+
+- **`fn end(&self) -> f64`**
+  the tick it arrives (a fraction)
+
+- **`struct TimelineEvent`**
+  effects at a tick
+  - `tick: u32`
+  - `effects: Effects`
+  - `line: u32`
+
+- **`struct Timeline`**
+  a timeline
+  - `id: String`
+  - `rate: u32`
+  - `length: u32` -- the last tick
+  - `explicit_length: bool` -- length came from the file
+  - `figures: Vec<String>`
+  - `camera: Vec<CameraKey>`
+  - `bars: Vec<BarKey>`
+  - `texts: Vec<Cue>`
+  - `paths: Vec<Path>`
+  - `events: Vec<TimelineEvent>` -- in the order of their ticks (one tick: the file's order)
+
+- **`struct CameraShot`**
+  where the camera is at a tick
+  - `eye: Vec3`
+  - `target: Vec3`
+  - `fov: f64` -- vertical field of view in degrees
+
+**`impl CameraShot`**
+
+- **`fn view(&self) -> Option<View>`**
+  the View (Y up); None when eye and target coincide
+
+- **`enum Walk`**
+  what a figure does at a tick
+  - `Before` -- its path has not begun: at the first point
+  - `Walking`
+  - `Waiting`
+  - `Arrived` -- at the last point
+
+- **`struct FigureTarget<'a>`**
+  where a figure should be at a tick (a target for the app's animation)
+  - `figure: &'a str`
+  - `pos: Vec3`
+  - `heading: f64` -- the yaw it faces (0 along -Z, positive to the left, as camera::basis)
+  - `speed: f64` -- m/s (0 unless walking)
+  - `walk: Walk`
+
+- **`struct Frame<'a>`**
+  a timeline at a tick
+  - `tick: u32`
+  - `camera: Option<CameraShot>` -- None without camera keys
+  - `bars: f64` -- letterbox bars 0..=1
+  - `texts: Vec<&'a Cue>` -- the subtitles shown, in the file's order
+  - `figures: Vec<FigureTarget<'a>>` -- one per path that has a figure at this tick: the path that began last before it (or the first, before all)
+
+**`impl Timeline`**
+
+- **`fn parse(src: &str) -> Result<Timeline, ParseError>`**
+  a timeline from its file
+- **`fn problems(&self, known: &Known) -> Vec<Problem>`**
+  what is wrong with the timeline as content (empty: nothing found)
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+- **`fn camera_at(&self, tick: u32) -> Option<CameraShot>`**
+  the camera at a tick
+- **`fn bars_at(&self, tick: u32) -> f64`**
+  the letterbox bars at a tick (0 without keys)
+- **`fn path_at<'a>(&'a self, p: &'a Path, tick: u32) -> FigureTarget<'a>`**
+  where a path's figure should be at a tick
+- **`fn sample(&self, tick: u32) -> Frame<'_>`**
+  everything at a tick
+
+- **`struct TimelinePlayer`**
+  plays a timeline: plain data
+  - `tick: u32` -- the next tick
+  - `fired: u32` -- events run so far (in the timeline's order)
+  - `finished: bool`
+
+**`impl TimelinePlayer`**
+
+- **`fn new() -> TimelinePlayer`**
+  at tick 0, nothing run
+- **`fn tick(&mut self, tl: &Timeline, story: &mut Story) -> Option<u32>`**
+  run the effects due at the next tick and return that tick to sample, then move on; None after the last
+  (the last tick also runs effects placed after the length)
+- **`fn skip(&mut self, tl: &Timeline, story: &mut Story) -> u32`**
+  to the end: every effect not run yet runs now, once, in order; returns the last tick (sample it for the end
+  state)
+- **`fn write(&self, w: &mut Writer)`**
+  as bytes (a save in the middle of a cutscene)
+- **`fn read(r: &mut Reader<'_>) -> Result<TimelinePlayer, SaveError>`**
+  from bytes of write
 
 ### `game/src/input.rs`
 
@@ -81349,6 +81558,114 @@ PAD_DIR_RELEASE: f64 = 0.4
   the game does not play starts pad play and fires nothing, nor does its release; the active pad gone
   during pad play pauses.  Call it once a frame, before reading the actions, also without pads (an
   empty slice lets the active pad go)
+
+### `game/src/interact.rs`
+
+Source: [`lib/game/src/interact.rs`](../../../lib/game/src/interact.rs)
+
+```text
+interact -- using things: what lies under the gaze within reach, the hint for the UI, the press as an event
+(docs/GAMECORE.md "Benutzen")
+
+  Usable (a component)   a shape in the entity's frame (its Pose: position and rotation, no scale; without a
+                         Pose in the world's frame): a sphere (a point is a small one) or a box; reach (metres from
+                         the Gaze's `from`), a prompt (a text id: the app draws the hint), an action id (what a
+                         press means to the app), enabled, priority, the body of its own collider (that does not
+                         hide it)
+  Gaze { view, from, distance }   the ray: from the camera's eye along its forward up to `distance`; reach is
+                         measured from `from` (the eye in first person, the figure's head in third person: the
+                         camera may be metres behind)
+  pick(world, gaze, blockers) -> Option<UseTarget>   every enabled Usable the ray enters (t: metres along the
+                         ray) within the gaze's distance and its own reach, not hidden by a body of the physics
+                         World that the ray hits more than SKIN before it (the filter's layers; the Usable's own
+                         body never hides it); of those the highest priority, then the nearest along the ray, then
+                         the lowest entity index: the same pick on every target
+  UseTarget              the entity, its Usable (prompt, action), where the ray enters it, the shape's centre in
+                         the world (where a hint goes), the distances; press() -> UseEvent { entity, action }
+
+Only + - * / and lib/physics' square root: the same bits everywhere.
+```
+
+```rust
+/// reach unless set: 2 m
+DEFAULT_REACH: f64 = 2.0
+/// how far a gaze looks unless set: 50 m
+DEFAULT_GAZE: f64 = 50.0
+/// a body the ray hits up to this much (metres) before the shape does not hide it (the shape's own surface)
+SKIN: f64 = 1e-3
+```
+
+- **`enum UseShape`**
+  the shape a Usable is used by, in the entity's frame
+  - `Sphere { center: Vec3, radius: f64 }` -- a ball (a point: a small radius)
+  - `Box { center: Vec3, half: Vec3 }` -- a box along the entity's axes
+
+- **`struct Usable`**
+  a thing that can be used: a component
+  - `shape: UseShape`
+  - `reach: f64` -- metres from the gaze's `from` to where the ray enters the shape
+  - `prompt: String` -- the text id of the hint ("Tür öffnen" or a key: the app draws it)
+  - `action: String` -- what a press means (the app decides what it does)
+  - `enabled: bool`
+  - `priority: i32` -- the higher wins when the ray enters several
+  - `body: Option<BodyId>` -- its own collider in the physics World: never hides it
+
+**`impl Usable`**
+
+- **`fn sphere(center: Vec3, radius: f64, prompt: &str, action: &str) -> Usable`**
+  a ball, enabled, reach DEFAULT_REACH, priority 0
+- **`fn boxed(center: Vec3, half: Vec3, prompt: &str, action: &str) -> Usable`**
+  a box, enabled, reach DEFAULT_REACH, priority 0
+- **`fn with_reach(mut self, reach: f64) -> Usable`**
+  another reach (metres)
+- **`fn with_priority(mut self, priority: i32) -> Usable`**
+  another priority (the higher wins)
+- **`fn with_body(mut self, body: BodyId) -> Usable`**
+  its own collider: never hides it
+
+- **`struct Gaze`**
+  where the gaze goes and where reach is measured from
+  - `view: View` -- the ray: view.eye along view.forward (a unit vector)
+  - `from: Vec3` -- where reach is measured from
+  - `distance: f64` -- how far the ray goes
+
+**`impl Gaze`**
+
+- **`fn first_person(view: View) -> Gaze`**
+  first person: reach from the eye, DEFAULT_GAZE
+- **`fn third_person(view: View, from: Vec3) -> Gaze`**
+  third person: the camera's ray, reach from the figure's `from`
+
+- **`struct UseTarget<'a>`**
+  what the gaze picked
+  - `entity: Entity`
+  - `usable: &'a Usable`
+  - `point: Vec3` -- where the ray enters the shape
+  - `t: f64` -- metres along the ray
+  - `distance: f64` -- metres from the gaze's `from` to the point
+  - `anchor: Vec3` -- the shape's centre in the world: where a hint goes
+
+- **`struct UseEvent`**
+  a press on a target
+  - `entity: Entity`
+  - `action: String`
+
+**`impl UseTarget<'_>`**
+
+- **`fn prompt(&self) -> &str`**
+  the text id of the hint
+- **`fn press(&self) -> UseEvent`**
+  a press on it
+
+- **`fn ray_sphere(o: Vec3, d: Vec3, c: Vec3, r: f64) -> Option<f64>`**
+  where the ray o + d t (d a unit vector) enters the ball, t >= 0 (0 when o is inside)
+
+- **`fn ray_box(o: Vec3, d: Vec3, c: Vec3, h: Vec3, q: Quat) -> Option<f64>`**
+  where the ray o + d t enters the box (centre c, half extents h, turned by q), t >= 0 (0 when o is inside)
+
+- **`fn pick<'w>(world: &'w World, gaze: &Gaze, blockers: Option<(&PhysicsWorld, &Filter)>) -> Option<UseTarget<'w>>`**
+  what the gaze picks (see the module's comment); `blockers`: the physics World and the filter of the bodies that
+  hide things (exclude the figure's own capsule)
 
 ### `game/src/net/arena.rs`
 
@@ -83090,6 +83407,213 @@ correctly rounded square root of lib/physics: the same bits on every target.
   the state a frame shows at alpha (FixedTick::alpha: 0 at the start of the tick, towards 1 at its
   end): prev.lerp(now, alpha)
 
+### `game/src/save.rs`
+
+Source: [`lib/game/src/save.rs`](../../../lib/game/src/save.rs)
+
+```text
+save -- a saved game as bytes: a versioned container with a header, sections and a checksum; the library makes
+and checks the bytes, the app writes and reads the file (plat::write_file, data://)
+
+  layout (little-endian)
+    0   4  magic "JFSV"
+    4   2  FORMAT (1): the container's layout
+    6   2  0 (reserved)
+    8   4  the app's tag (four bytes of its choice: a save of another game is refused)
+    12  4  the app's data version (migrate raises an older one step by step)
+    16  4  the number of sections
+    20  4  the length of the whole file, checksum included
+    24     sections: tag (4), version (2), 0 (2), length (4), the bytes
+    end-4  CRC-32 (IEEE, as zlib) of everything before it
+
+  SaveBuilder::new(app, version).section(tag, version, |w| ..).finish() -> bytes; the same state gives the same
+                 bytes (nothing of a clock or an address goes in)
+  SaveFile::parse(bytes, app) -> the version and the sections, or SaveError: refused when short, the magic, the
+                 layout, the app, the length (cut off or grown), the checksum or the section table does not fit;
+                 never a panic, whatever the bytes.  migrate(current, step) raises an older version, refuses a newer
+  Writer, Reader the primitives of a section (u8 .. u64, i64, f64 as its bits, bool, str); a Reader refuses what
+                 runs past its end, a count larger than the bytes left could hold, strings that are not UTF-8
+  SaveId         a component: an entity's name in saves, stable across runs (the content gives it).  write_ids /
+                 write_column::<T: Persist> save the World's entities with a SaveId and their components in the
+                 order of the ids; read_ids / read_column parse (nothing changes yet); apply_ids / apply_column put
+                 them into a world: an entity whose SaveId is not in the save goes, one that is missing is spawned,
+                 a component without a record is removed.  Pose is Persist (its now; prev = now after loading)
+
+The story's state is a section (story::STATE_TAG); the app adds its own sections and chooses the components.
+```
+
+```rust
+/// the magic of a save
+MAGIC: [u8; 4] = *b"JFSV"
+/// the container's layout
+FORMAT: u16 = 1
+/// bytes of the header
+HEADER: usize = 24
+/// bytes of a section's head
+SECTION_HEAD: usize = 12
+```
+
+- **`enum SaveError`**
+  why bytes were refused
+  - `TooShort` -- shorter than a header and a checksum
+  - `BadMagic` -- not "JFSV"
+  - `Format(u16)` -- a container layout this library does not read
+  - `OtherApp([u8; 4])` -- a save of another app (its tag)
+  - `Length { header: u32, actual: usize }` -- the length in the header is not the length of the bytes (cut off, or something grew)
+  - `Checksum` -- the checksum does not match: the bytes changed
+  - `TooNew { version: u32, current: u32 }` -- the app's data is newer than this program reads
+  - `Malformed { section: [u8; 4], at: usize, what: &'static str }` -- a section (or the section table: tag 0000) does not read as it should
+  - `Missing([u8; 4])` -- a section the reader needs is not there
+  - `Migration(String)` -- a migration step failed or did not raise the version
+
+- **`fn crc32(data: &[u8]) -> u32`**
+  CRC-32 (IEEE 802.3, reflected, as zlib and PNG): "123456789" -> 0xcbf43926
+
+- **`struct Writer`**
+  the bytes of a section
+  - `buf: Vec<u8>`
+
+**`impl Writer`**
+
+- **`fn new() -> Writer`**
+  no bytes yet
+- **`fn u8(&mut self, v: u8)`**
+  one byte
+- **`fn u16(&mut self, v: u16)`**
+  two bytes, little-endian
+- **`fn u32(&mut self, v: u32)`**
+  four bytes, little-endian
+- **`fn u64(&mut self, v: u64)`**
+  eight bytes, little-endian
+- **`fn i64(&mut self, v: i64)`**
+  eight bytes, little-endian, two's complement
+- **`fn f64(&mut self, v: f64)`**
+  its bits: exact
+- **`fn bool(&mut self, v: bool)`**
+  0 or 1
+- **`fn str(&mut self, s: &str)`**
+  the length (u32) and the UTF-8 bytes
+- **`fn bytes(&mut self, b: &[u8])`**
+  the length (u32) and the bytes
+- **`fn vec3(&mut self, v: Vec3)`**
+  x, y, z as f64
+
+- **`struct Reader<'a>`**
+  reads a section's bytes; refuses what does not fit, never panics
+
+**`impl<'a> Reader<'a>`**
+
+- **`fn new(data: &'a [u8], tag: [u8; 4]) -> Reader<'a>`**
+  the bytes of a section with this tag (for messages)
+- **`fn pos(&self) -> usize`**
+  where it reads
+- **`fn left(&self) -> usize`**
+  bytes left
+- **`fn malformed(&self, what: &'static str) -> SaveError`**
+  an error at the current place
+- **`fn u8(&mut self) -> Result<u8, SaveError>`**
+  one byte
+- **`fn u16(&mut self) -> Result<u16, SaveError>`**
+  two bytes, little-endian
+- **`fn u32(&mut self) -> Result<u32, SaveError>`**
+  four bytes, little-endian
+- **`fn u64(&mut self) -> Result<u64, SaveError>`**
+  eight bytes, little-endian
+- **`fn i64(&mut self) -> Result<i64, SaveError>`**
+  eight bytes, little-endian, two's complement
+- **`fn f64(&mut self) -> Result<f64, SaveError>`**
+  an f64 from its bits (any, also NaN: see finite)
+- **`fn finite(&mut self) -> Result<f64, SaveError>`**
+  a finite f64
+- **`fn bool(&mut self) -> Result<bool, SaveError>`**
+  0 or 1, else refused
+- **`fn string(&mut self) -> Result<String, SaveError>`**
+  a string of str()
+- **`fn bytes(&mut self) -> Result<&'a [u8], SaveError>`**
+  bytes of bytes()
+- **`fn vec3(&mut self) -> Result<Vec3, SaveError>`**
+  three finite f64
+- **`fn count(&mut self, min_bytes: usize) -> Result<usize, SaveError>`**
+  a count (u32) of things of at least `min_bytes` each: refused when the bytes left cannot hold them
+- **`fn end(&self) -> Result<(), SaveError>`**
+  everything read
+
+- **`struct Section`**
+  a section of a save
+  - `tag: [u8; 4]`
+  - `version: u16` -- the layout of its bytes (the writer's choice)
+  - `data: Vec<u8>`
+
+**`impl Section`**
+
+- **`fn reader(&self) -> Reader<'_>`**
+  a Reader over its bytes
+
+- **`struct SaveBuilder`**
+  makes the bytes of a save
+
+**`impl SaveBuilder`**
+
+- **`fn new(app: [u8; 4], version: u32) -> SaveBuilder`**
+  a save of the app with this tag, its data at this version
+- **`fn section(&mut self, tag: [u8; 4], version: u16, write: impl FnOnce(&mut Writer)) -> &mut SaveBuilder`**
+  a section, its bytes from `write`.  Panics when the tag is there already (a mistake of the program)
+- **`fn put(&mut self, s: Section) -> &mut SaveBuilder`**
+  a section made elsewhere.  Panics when the tag is there already
+- **`fn finish(&self) -> Vec<u8>`**
+  the bytes
+
+- **`struct SaveFile`**
+  a save read back: the app's data version and the sections in their order
+  - `app: [u8; 4]`
+  - `version: u32`
+  - `sections: Vec<Section>`
+
+**`impl SaveFile`**
+
+- **`fn parse(bytes: &[u8], app: [u8; 4]) -> Result<SaveFile, SaveError>`**
+  check and split the bytes of a save of the app `app`
+- **`fn section(&self, tag: [u8; 4]) -> Option<&Section>`**
+  the section with this tag
+- **`fn need(&self, tag: [u8; 4]) -> Result<&Section, SaveError>`**
+  the section with this tag, or SaveError::Missing
+- **`fn section_mut(&mut self, tag: [u8; 4]) -> Option<&mut Section>`**
+  the section with this tag to change (a migration)
+- **`fn migrate(&mut self, current: u32, step: &mut dyn FnMut(&mut SaveFile) -> Result<(), SaveError>) -> Result<(), SaveError>`**
+  bring an older save to `current`: `step` is called while the version is older and must raise it (each call
+  one version, say); a newer save is refused (TooNew)
+- **`fn to_bytes(&self) -> Vec<u8>`**
+  the bytes again (the same as the save's when nothing changed)
+
+- **`struct SaveId(pub u64)`**
+  an entity's name in saves: stable across runs (the content or the game gives it, not the World)
+
+- **`trait Persist: Sized + 'static`**
+  a component a save can carry
+  - `fn write(&self, w: &mut Writer)`
+    the value as bytes
+  - `fn read(r: &mut Reader<'_>) -> Result<Self, SaveError>`
+    the value from bytes of write (refuse what does not fit, never panic)
+
+- **`fn write_ids(world: &World, w: &mut Writer)`**
+  the SaveIds of the world's entities, ascending
+
+- **`fn write_column<T: Persist>(world: &World, w: &mut Writer)`**
+  the component T of every entity with a SaveId, in the order of the ids
+
+- **`fn read_ids(r: &mut Reader<'_>) -> Result<Vec<SaveId>, SaveError>`**
+  the ids of write_ids (strictly ascending, else refused)
+
+- **`fn read_column<T: Persist>(r: &mut Reader<'_>) -> Result<Vec<(SaveId, T)>, SaveError>`**
+  the records of write_column::&lt;T> (ids strictly ascending)
+
+- **`fn apply_ids(world: &mut World, ids: &[SaveId]) -> Vec<(SaveId, Entity)>`**
+  make the world's named entities those of the save: an entity whose SaveId is not in `ids` is despawned, an id
+  without an entity gets a new one (with its SaveId).  Returns the ids with their entities, ascending
+
+- **`fn apply_column<T: 'static>(world: &mut World, map: &[(SaveId, Entity)], values: Vec<(SaveId, T)>)`**
+  put the records of read_column::&lt;T> on the entities of apply_ids; a mapped entity without a record loses its T
+
 ### `game/src/sparse.rs`
 
 Source: [`lib/game/src/sparse.rs`](../../../lib/game/src/sparse.rs)
@@ -83187,6 +83711,685 @@ gone ones.
   history that ends with the same entities (versions are kept)
 - **`fn index_bytes(&self) -> usize`**
   the bytes of the sparse index's pages (a measure for tests)
+
+### `game/src/story/mod.rs`
+
+Source: [`lib/game/src/story/mod.rs`](../../../lib/game/src/story/mod.rs)
+
+```text
+story -- the game systems of a story: flags, counters, money, an inventory and quests as plain data, conditions
+and effects over them, dialogs and quests from text files (docs/GAMECORE.md "Spielsysteme")
+
+  Story          the content's definitions (ItemDefs, QuestDefs) and the State; apply(&Effects) all or nothing,
+                 update() (the quests' conditions), journal(), take_events(); implements Facts
+  State          flags (a sorted set), counters (a sorted map, 0 unless set), the Wallet, the Inventory, the
+                 quests' progress (a sorted map) and the counter of started quests: plain data in a stable order,
+                 written and read by Story::write_state / read_state (a section of a save, save.rs)
+  Facts          what a condition asks; Story answers it, an app may answer it itself
+  Cond, Effects  conditions and effect lists (cond.rs, effect.rs); Dialog and DialogRunner (dialog.rs); quests
+                 (quest.rs); Wallet (money.rs); ItemDefs, Inventory (items.rs); the lexer, ParseError, Text, Problem
+                 (text.rs)
+  Known          what the content defines, for the validation of dialogs and timelines (unknown items, quests,
+                 steps, timelines)
+
+Deterministic like the rest of lib/game: ordered containers only, integers for money and counts, quests in the
+order of their file, events in the order things happened.  Nothing reads a clock.
+```
+
+- **`trait Facts`**
+  what a condition asks about a story
+  - `fn flag(&self, name: &str) -> bool`
+    is the flag set
+  - `fn counter(&self, name: &str) -> i64`
+    a counter (0 unless set)
+  - `fn money(&self) -> i64`
+    the money's balance in the smallest unit
+  - `fn items(&self, item: &str) -> i64`
+    how many of the item the inventory holds
+  - `fn quest(&self, quest: &str) -> QuestState`
+    the state of a quest
+  - `fn quest_at(&self, quest: &str, step: &str) -> bool`
+    is the quest active at the step of that name
+
+- **`struct State`**
+  the state of a story: plain data in a stable order
+  - `flags: BTreeSet<String>`
+  - `counters: BTreeMap<String, i64>`
+  - `wallet: Wallet`
+  - `inventory: Inventory`
+  - `quests: BTreeMap<String, QuestProgress>`
+  - `started: u32` -- quests started so far (the next one's order)
+
+- **`enum StoryEvent`**
+  what happened to a story, in order (Story::take_events)
+  - `Flag { name: String, on: bool }` -- a flag changed
+  - `Counter { name: String, value: i64 }` -- a counter changed
+  - `Money { from: i64, to: i64 }` -- the balance changed
+  - `Items { item: String, from: u32, to: u32 }` -- the count of an item changed
+  - `QuestStarted(String)`
+  - `QuestStep { quest: String, step: u32 }` -- the quest is at a new step (index from 0)
+  - `QuestDone(String)`
+  - `QuestFailed(String)`
+  - `Play(String)` -- the effect play: a timeline for the app
+  - `Event(String)` -- the effect event: the app's own
+  - `Refused(EffectError)` -- effects that were refused as a whole (a dialog's do, a timeline's at)
+  - `Blocked { quest: String, error: EffectError }` -- a quest's step is done but its effects were refused (no room for the reward); update tries again
+
+- **`enum EffectErrorKind`**
+  why an effect was refused
+  - `NotEnoughMoney(NotEnoughMoney)`
+  - `Inventory(InventoryError)`
+  - `UnknownQuest(String)`
+  - `QuestNotActive(String)` -- advance, finish and fail need an active quest
+  - `TooDeep` -- quests that start or finish each other deeper than 16 times
+
+- **`struct EffectError`**
+  an effect refused: which of the list (index from 0) and why; nothing of the list was applied
+  - `index: usize`
+  - `effect: Effect`
+  - `kind: EffectErrorKind`
+
+- **`struct JournalEntry<'a>`**
+  a quest in the journal
+  - `quest: &'a str`
+  - `title: &'a Text`
+  - `state: QuestState`
+  - `current: Option<&'a Text>` -- the current step's text while the quest is active
+  - `done: Vec<&'a Text>` -- the texts of the steps behind it (all for a done quest)
+
+```rust
+/// the section of a save that holds a story's state
+STATE_TAG: [u8; 4] = *b"STRY"
+/// the layout of that section
+STATE_VERSION: u16 = 1
+```
+
+- **`struct Story`**
+  the definitions of the content and the state of a story
+  - `items: ItemDefs`
+  - `quests: QuestDefs`
+  - `state: State`
+
+**`impl Story`**
+
+- **`fn new(items: ItemDefs, quests: QuestDefs) -> Story`**
+  a story with these definitions and an empty state (no money, an inventory without limits)
+- **`fn take_events(&mut self) -> Vec<StoryEvent>`**
+  the events since the last call, in order
+- **`fn events(&self) -> &[StoryEvent]`**
+  the events not taken yet
+- **`fn apply(&mut self, effects: &Effects) -> Result<(), EffectError>`**
+  apply the effects in order, all or nothing: Err leaves state and events as they were
+- **`fn apply_or_report(&mut self, effects: &Effects) -> bool`**
+  apply the effects; refused ones become a StoryEvent::Refused (a dialog's do, a timeline's at)
+- **`fn update(&mut self)`**
+  the quests' conditions, in the order of their file: start when, fail when, and the current step's when (a
+  quest may pass several steps in one call; quests later in the file see what earlier ones changed)
+- **`fn quest_state(&self, quest: &str) -> QuestState`**
+  the state of a quest
+- **`fn journal(&self) -> Vec<JournalEntry<'_>>`**
+  the started quests in the order they started
+- **`fn write_state(&self, w: &mut Writer)`**
+  the state as bytes (the section STATE_TAG of a save, layout STATE_VERSION)
+- **`fn read_state(&mut self, r: &mut Reader<'_>, version: u16) -> Result<(), SaveError>`**
+  the state from bytes of write_state; Err leaves the story as it was.  Events not taken are dropped on success
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text of the definitions, for a catalogue
+
+- **`fn facts<'a>(quests: &'a QuestDefs, state: &'a State) -> impl Facts + 'a`**
+  the facts of a state under some quests' definitions (conditions without a Story)
+
+- **`struct Known`**
+  what the content defines, for validations (a set left None is not checked)
+  - `items: Option<BTreeSet<String>>`
+  - `quests: Option<BTreeMap<String, Vec<String>>>` -- each quest with its steps
+  - `timelines: Option<BTreeSet<String>>`
+
+**`impl Known`**
+
+- **`fn new() -> Known`**
+  nothing is checked
+- **`fn of(story: &Story) -> Known`**
+  the items and quests of a story
+- **`fn with_timelines(mut self, names: &[&str]) -> Known`**
+  these timelines are known too
+- **`fn check(&self, refs: &Refs, line: u32, out: &mut Vec<Problem>)`**
+  the problems of refs at a line, appended to `out`
+
+### `game/src/story/cond.rs`
+
+Source: [`lib/game/src/story/cond.rs`](../../../lib/game/src/story/cond.rs)
+
+```text
+cond -- conditions: a small expression language over the facts of a story (flags, counters, money, item
+counts, quest states), parsed from one line of text, evaluated against anything that implements Facts
+
+  cond   := or
+  or     := and { ("or" | "||") and }
+  and    := unary { ("and" | "&&") unary }
+  unary  := ("not" | "!") unary | cmp
+  cmp    := sum [ ("==" | "!=" | "<" | "<=" | ">" | ">=") sum ]
+  sum    := prod { ("+" | "-") prod }
+  prod   := neg { "*" neg }
+  neg    := "-" neg | atom
+  atom   := INT | "true" | "false" | "money" | "(" cond ")"
+          | "flag" "(" NAME ")"            a flag is set                          (yes / no)
+          | "counter" "(" NAME ")"         a counter (0 unless set)               (number)
+          | "items" "(" NAME ")"           how many of an item the inventory holds (number)
+          | "has" "(" NAME ")"             items(NAME) >= 1                       (yes / no)
+          | "active" | "done" | "failed" | "started" "(" QUEST ")"   the quest's state (started: any but not
+                                           started)                               (yes / no)
+          | "step" "(" QUEST ")"           the number of the quest's current step from 1 while it is active,
+                                           else 0                                 (number)
+          | "at" "(" QUEST "," STEP ")"    the quest is active at the step of that name (yes / no)
+
+Types are checked while parsing: and, or, not take yes / no; comparisons and + - * take numbers; the whole is
+yes / no.  Money is in the smallest unit (Pfennig: 350 is 3,50 Mark), counters and money are i64, the arithmetic
+saturates.  Errors name line and column; nesting deeper than 32 is refused; nothing panics on any input.
+```
+
+```rust
+/// how deep parentheses, not and minus may nest
+MAX_DEPTH: u32 = 32
+```
+
+- **`struct Cond`**
+  a condition: true or false for a state of the story
+
+- **`struct Refs`**
+  the names a condition or an effect list refers to (for a validation against what the content defines)
+  - `flags: Vec<String>`
+  - `counters: Vec<String>`
+  - `items: Vec<String>`
+  - `quests: Vec<String>`
+  - `steps: Vec<(String, String)>` -- (quest, step) of at(...)
+  - `timelines: Vec<String>`
+
+**`impl Cond`**
+
+- **`fn parse(text: &str) -> Result<Cond, ParseError>`**
+  a condition from one line of text (all of it)
+- **`fn always() -> Cond`**
+  the condition that is always true
+- **`fn source(&self) -> &str`**
+  the text it was parsed from (tokens as written, one space apart)
+- **`fn eval(&self, facts: &dyn Facts) -> bool`**
+  is it true for these facts
+- **`fn refs(&self, refs: &mut Refs)`**
+  the names it refers to, added to `refs`
+
+### `game/src/story/dialog.rs`
+
+Source: [`lib/game/src/story/dialog.rs`](../../../lib/game/src/story/dialog.rs)
+
+```text
+dialog -- dialogs from text files: nodes of lines by speakers, answers with conditions and effects, jumps; a
+runner that steps through one deterministically; a validation for content tests
+
+  file    := "dialog" NAME { "speaker" NAME [TEXT] } { "node" NAME { stmt } }       one statement per line
+  stmt    := SPEAKER ":" TEXT [ "if" COND ]                          a line, said when the condition holds
+           | "answer" TEXT [ "if" COND ] [ "do" EFFECTS ] [ "->" TARGET ]
+                                                                   an answer, offered when the condition holds;
+                                                                   choosing it runs its effects (all or nothing:
+                                                                   refused, the choice stays open) and jumps;
+                                                                   without a target the node goes on after its
+                                                                   answers
+           | "do" EFFECTS                                          effects (refused ones: StoryEvent::Refused)
+           | "->" TARGET                                           a jump: a node, or end
+           | "end"                                               the dialog ends
+           | "if" COND ( "->" TARGET | "do" EFFECTS | "end" )      the same when the condition holds
+  TEXT    := "..." [ @key ]      inline German text; its key for a catalogue is the text unless @key names one
+
+           dialog uhrmacher
+           speaker meister "Meister Brenner"
+           speaker du
+           node start
+             meister: "Na, junger Mann?"
+             if done(taschenuhr) -> fertig
+             answer "Haben Sie Arbeit für mich?" if not started(taschenuhr) do start taschenuhr -> auftrag
+             answer "Auf Wiedersehen." -> end
+           node auftrag
+             meister: "Bringen Sie mir eine Unruhfeder."
+           node fertig
+             meister: "Danke!"
+
+The first node is the start.  Consecutive answers form one choice; when none of them is offered the node goes on
+after them.  The end of a node ends the dialog (no falling into the next).  A runner that passes 10 000
+statements without a line or a choice (jumps in a circle) stops: DialogStep::Stuck.
+
+  Dialog::parse(src), problems(&Known): unknown jumps, nodes no jump reaches, speakers not declared, statements
+                 after an unconditional jump or end, one key with two texts, unknown items, quests, steps,
+                 timelines
+  DialogRunner   node, statement, the open choice, ended: plain data (write / read for a save in a dialog);
+                 next(&dialog, &mut story) -> DialogStep (Line, Choose, End, Stuck), choose(&dialog, &mut story, n)
+```
+
+```rust
+/// statements a runner passes without a line or a choice before it gives up
+STEP_LIMIT: u32 = 10_000
+```
+
+- **`enum Target`**
+  where a jump goes
+  - `End`
+  - `Node(String)`
+
+- **`struct Answer`**
+  an answer
+  - `text: Text`
+  - `cond: Option<Cond>`
+  - `effects: Effects`
+  - `target: Option<Target>`
+
+- **`enum Stmt`**
+  a statement of a node
+  - `Line { speaker: String, text: Text, cond: Option<Cond> }`
+  - `Answer(Answer)`
+  - `Do { effects: Effects, cond: Option<Cond> }`
+  - `Jump { target: Target, cond: Option<Cond> }`
+  - `End { cond: Option<Cond> }`
+
+- **`struct Node`**
+  a node: its statements with their lines
+  - `id: String`
+  - `stmts: Vec<(Stmt, u32)>`
+  - `line: u32`
+
+- **`struct Speaker`**
+  a speaker as declared
+  - `id: String`
+  - `name: Option<Text>`
+  - `line: u32`
+
+- **`struct Dialog`**
+  a dialog
+  - `id: String`
+  - `speakers: Vec<Speaker>`
+  - `nodes: Vec<Node>`
+
+**`impl Dialog`**
+
+- **`fn parse(src: &str) -> Result<Dialog, ParseError>`**
+  a dialog from its file
+- **`fn node(&self, id: &str) -> Option<u32>`**
+  the node of this name
+- **`fn speaker(&self, id: &str) -> Option<&Speaker>`**
+  the speaker of this name
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text (speakers' names, lines, answers), for a catalogue
+- **`fn problems(&self, known: &Known) -> Vec<Problem>`**
+  what is wrong with the dialog as content (empty: nothing found)
+
+- **`enum DialogStep<'d>`**
+  what a runner shows next
+  - `Line { speaker: &'d str, name: Option<&'d Text>, text: &'d Text }` -- a line: the speaker's id, its declared name, the text
+  - `Choose(Vec<&'d Text>)` -- the answers offered now (choose(n) takes the n-th)
+  - `End`
+  - `Stuck` -- 10 000 statements without a line or a choice (jumps in a circle): the dialog ends
+
+- **`enum ChooseError`**
+  why a choice was not taken
+  - `NotChoosing` -- no choice is open
+  - `NoSuchAnswer` -- fewer answers are offered
+  - `Refused(EffectError)` -- the answer's effects were refused (the choice stays open)
+
+- **`struct DialogRunner`**
+  steps through a dialog: plain data
+  - `node: u32` -- the node (index in the file's order)
+  - `pc: u32` -- the next statement of the node
+  - `choosing: Option<u32>` -- the first answer of the open choice
+  - `ended: bool`
+
+**`impl DialogRunner`**
+
+- **`fn new() -> DialogRunner`**
+  at the start of a dialog (its first node)
+- **`fn next<'d>(&mut self, d: &'d Dialog, story: &mut Story) -> DialogStep<'d>`**
+  the next line or choice (effects and jumps on the way are run)
+- **`fn choose(&mut self, d: &Dialog, story: &mut Story, n: usize) -> Result<(), ChooseError>`**
+  take the n-th answer offered now (from 0): its effects all or nothing, then its jump
+- **`fn write(&self, w: &mut Writer)`**
+  as bytes (a save in the middle of a dialog)
+- **`fn read(r: &mut Reader<'_>) -> Result<DialogRunner, SaveError>`**
+  from bytes of write (indices past the dialog end it when it runs)
+
+### `game/src/story/effect.rs`
+
+Source: [`lib/game/src/story/effect.rs`](../../../lib/game/src/story/effect.rs)
+
+```text
+effect -- what dialogs, quests and timelines do to a story: a list of effects, parsed from text, applied by
+Story::apply all or nothing
+
+  effects := effect { ";" effect }
+  effect  := "set" FLAG | "clear" FLAG                      a flag on, off
+           | "counter" NAME ("=" | "+=" | "-=") INT          a counter set, raised, lowered (saturating)
+           | "give" ITEM [N] | "take" ITEM [N]               items into the inventory (refused without room) and
+                                                             out of it (refused with fewer); N from 1, default 1
+           | "earn" AMOUNT | "pay" AMOUNT | "charge" AMOUNT   money in Pfennig: earn adds; pay takes and is refused
+                                                             where the balance would fall below the wallet's
+                                                             credit; charge takes even into debt
+           | "start" QUEST | "advance" QUEST | "finish" QUEST | "fail" QUEST
+                                                             start (nothing when it was started before); the
+                                                             current step done, on to the next (the last: the
+                                                             quest is done); done at once with its reward; failed
+           | "play" TIMELINE | "event" NAME                  for the app: a timeline to start, an event of its own
+
+The list ends at the end of the line or before a token that cannot continue it (-> in a dialog, if, ...).
+```
+
+```rust
+/// the largest amount of money an effect names (10^12 Pfennig); balances saturate at MONEY_MAX
+AMOUNT_MAX: i64 = 1_000_000_000_000
+/// the largest number of items an effect names
+COUNT_MAX: i64 = 1_000_000
+```
+
+- **`enum CounterOp`**
+  how a counter changes
+  - `Set`
+  - `Add`
+
+- **`enum Effect`**
+  one effect
+  - `Set(String)` -- a flag on
+  - `Clear(String)` -- a flag off
+  - `Counter(String, CounterOp, i64)` -- a counter: set to the value, or the value added (negative: subtracted)
+  - `Give(String, u32)` -- items into the inventory
+  - `Take(String, u32)` -- items out of the inventory
+  - `Earn(i64)` -- money in (Pfennig)
+  - `Pay(i64)` -- money out, refused below the credit
+  - `Charge(i64)` -- money out, also into debt
+  - `Start(String)` -- start a quest
+  - `Advance(String)` -- the quest's current step done
+  - `Finish(String)` -- the quest done with its reward
+  - `Fail(String)` -- the quest failed
+  - `Play(String)` -- a timeline for the app to start
+  - `Event(String)` -- an event of the app's own
+
+- **`struct Effects`**
+  a list of effects, applied in order and all or nothing (Story::apply)
+  - `list: Vec<Effect>`
+
+```rust
+/// the words that begin an effect
+VERBS: [&str; 14] = ["set", "clear", "counter", "give", "take", "earn", "pay" ...
+```
+
+**`impl Effects`**
+
+- **`fn parse(text: &str) -> Result<Effects, ParseError>`**
+  effects from one line of text (all of it), e.g. "give unruhfeder; pay 350"
+- **`fn is_empty(&self) -> bool`**
+  no effect
+- **`fn refs(&self, r: &mut Refs)`**
+  the names the effects refer to, added to `refs`
+
+### `game/src/story/items.rs`
+
+Source: [`lib/game/src/story/items.rs`](../../../lib/game/src/story/items.rs)
+
+```text
+items -- item definitions from a file and an inventory of stacks with a limit
+
+  file  := { "item" NAME TEXT { "stack" N | "weight" N } }       one item per line, in any order of its attributes
+           item uhrfeder "Uhrfeder" stack 10 weight 2
+           item taschenuhr "Taschenuhr" @item.taschenuhr weight 80
+  ItemDef { id, name, stack, weight }   stack: how many make one stack (1: not stackable, the default), weight in
+                                      grams (0 unless given)
+  Inventory { stacks, max_slots, max_weight }   a stack per slot, in the order they came; add fills the item's
+                                      stacks first (in slot order), then new slots at the end; take empties the
+                                      item's last stacks first, an empty stack leaves its slot (the others keep their
+                                      order).  So all of an item's stacks are full but its last.  add is all or
+                                      nothing: refused when the new slots or the weight would pass the limits
+```
+
+```rust
+/// the most of an item one stack holds
+STACK_MAX: u32 = 1_000_000
+```
+
+- **`struct ItemDef`**
+  an item as the content defines it
+  - `id: String` -- its name in conditions and effects
+  - `name: Text` -- its name for people
+  - `stack: u32` -- how many make one stack (1: not stackable)
+  - `weight: u32` -- grams
+  - `line: u32` -- the line of the file
+
+- **`struct ItemDefs`**
+  the items of the content, in the order of their file
+
+**`impl ItemDefs`**
+
+- **`fn parse(src: &str) -> Result<ItemDefs, ParseError>`**
+  the items of a file
+- **`fn add(&mut self, def: ItemDef)`**
+  an item from code (replaces one of the same id)
+- **`fn get(&self, id: &str) -> Option<&ItemDef>`**
+  the item of this id
+- **`fn iter(&self) -> impl Iterator<Item = &ItemDef> + '_`**
+  in the order of the file
+- **`fn len(&self) -> usize`**
+  how many items
+- **`fn is_empty(&self) -> bool`**
+  no item
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+
+- **`struct Stack`**
+  a stack of one item in a slot
+  - `item: String`
+  - `count: u32`
+
+- **`enum InventoryError`**
+  why the inventory refused
+  - `UnknownItem(String)` -- the content does not define the item
+  - `NoSlot { item: String, slots_needed: u32 }` -- more slots than max_slots
+  - `TooHeavy { item: String, weight: u64 }` -- heavier than max_weight
+  - `NotEnough { item: String, have: u32, need: u32 }` -- fewer than asked for
+
+- **`struct Inventory`**
+  stacks of items in slots, with a limit of slots and of weight
+  - `max_slots: u32` -- the most slots (u32::MAX: no limit)
+  - `max_weight: u64` -- the most grams (u64::MAX: no limit)
+
+**`impl Inventory`**
+
+- **`const fn new(max_slots: u32, max_weight: u64) -> Inventory`**
+  empty, with these limits
+- **`const fn unlimited() -> Inventory`**
+  empty, without limits
+- **`fn stacks(&self) -> &[Stack]`**
+  the stacks in slot order
+- **`fn slots(&self) -> u32`**
+  slots in use
+- **`fn count(&self, item: &str) -> u32`**
+  how many of the item there are
+- **`fn weight(&self, defs: &ItemDefs) -> u64`**
+  grams of all stacks (items the definitions do not know weigh nothing)
+- **`fn can_add(&self, defs: &ItemDefs, item: &str, n: u32) -> Result<u32, InventoryError>`**
+  would add(defs, item, n) succeed; Ok gives the number of new slots
+- **`fn add(&mut self, defs: &ItemDefs, item: &str, n: u32) -> Result<(), InventoryError>`**
+  n of the item in: its stacks filled in slot order, then new stacks at the end; refused as a whole
+- **`fn take(&mut self, item: &str, n: u32) -> Result<(), InventoryError>`**
+  n of the item out: its last stacks first; refused as a whole when there are fewer
+
+### `game/src/story/money.rs`
+
+Source: [`lib/game/src/story/money.rs`](../../../lib/game/src/story/money.rs)
+
+```text
+money -- a wallet in whole numbers of the smallest unit (Pfennig in 1912: 1 Mark = 100 Pfennig), never a float
+
+  Wallet { balance, credit }   earn adds; pay takes and is refused where the balance would fall below -credit
+                               (credit 0: never below zero); charge takes even beyond (a debt); balances saturate
+                               at +-MONEY_MAX
+  format_money(v, sep)         "3,50", "-0,05", "1234,00": major units, the separator, two digits
+```
+
+```rust
+/// where balances saturate: 10^15 of the smallest unit
+MONEY_MAX: i64 = 1_000_000_000_000_000
+/// smallest units in a major unit (Pfennig in a Mark)
+MINOR_PER_MAJOR: i64 = 100
+```
+
+- **`struct NotEnoughMoney`**
+  why a payment was refused
+  - `have: i64` -- the balance
+  - `need: i64` -- the payment
+
+- **`struct Wallet`**
+  money: a balance and how far it may go below zero through pay
+  - `balance: i64` -- the balance in the smallest unit (negative: a debt)
+  - `credit: i64` -- how far pay may take the balance below zero (0: not at all)
+
+**`impl Wallet`**
+
+- **`const fn new(balance: i64) -> Wallet`**
+  a wallet with a balance and no credit
+- **`fn earn(&mut self, amount: i64)`**
+  money in (a negative amount is taken as 0)
+- **`fn can_pay(&self, amount: i64) -> bool`**
+  could pay `amount` now
+- **`fn pay(&mut self, amount: i64) -> Result<(), NotEnoughMoney>`**
+  money out; refused (nothing changes) where the balance would fall below -credit
+- **`fn charge(&mut self, amount: i64)`**
+  money out, also into debt
+
+- **`fn format_money(v: i64, sep: char) -> String`**
+  an amount as major units, `sep` and two digits of the minor unit: 350 -> "3,50", -5 -> "-0,05"
+
+### `game/src/story/quest.rs`
+
+Source: [`lib/game/src/story/quest.rs`](../../../lib/game/src/story/quest.rs)
+
+```text
+quest -- quests from a file: steps in order, the conditions that finish a step, rewards, the states
+
+  file   := { "quest" NAME TEXT  { qline } }       a quest's lines follow its quest line (indenting is free)
+  qline  := "step" NAME TEXT [ "when" COND ] [ "do" EFFECTS ]   a step: its text for the journal; when the
+                                                  condition holds (Story::update) the step is done; its effects
+                                                  run then.  Without when only the effect advance finishes it
+          | "reward" EFFECTS                      run when the quest is done (more reward lines add up)
+          | "start" "when" COND                   Story::update starts the quest when it holds
+          | "fail" "when" COND                    Story::update fails the active quest when it holds
+
+           quest taschenuhr "Die Taschenuhr"
+             step feder "Besorge eine Unruhfeder." when has(unruhfeder)
+             step reparieren "Repariere die Uhr in der Werkstatt." when flag(uhr.repariert)
+             reward earn 500; set ruf.uhrmacher
+
+  QuestState    NotStarted, Active(step index from 0), Done, Failed
+  QuestProgress the state, the order it started in (for the journal), blocked (its step's effects were refused)
+```
+
+- **`enum QuestState`**
+  where a quest is
+  - `NotStarted`
+  - `Active(u32)` -- at this step (index from 0)
+  - `Done`
+  - `Failed`
+
+- **`struct QuestProgress`**
+  a quest's state in a story
+  - `state: QuestState`
+  - `order: u32` -- the how-many-th quest it was to start (the journal's order)
+  - `blocked: bool` -- its step's effects were refused (no room for the reward): Story::update tries again and reports it once
+
+- **`struct StepDef`**
+  a step of a quest
+  - `id: String`
+  - `text: Text`
+  - `when: Option<Cond>` -- finishes the step when it holds
+  - `effects: Effects` -- run when the step is done
+  - `line: u32`
+
+- **`struct QuestDef`**
+  a quest as the content defines it
+  - `id: String`
+  - `title: Text`
+  - `steps: Vec<StepDef>`
+  - `reward: Effects` -- run when the quest is done
+  - `start_when: Option<Cond>`
+  - `fail_when: Option<Cond>`
+  - `line: u32`
+
+**`impl QuestDef`**
+
+- **`fn step_index(&self, step: &str) -> Option<u32>`**
+  the index of a step by its name
+
+- **`struct QuestDefs`**
+  the quests of the content, in the order of their file
+
+**`impl QuestDefs`**
+
+- **`fn parse(src: &str) -> Result<QuestDefs, ParseError>`**
+  the quests of a file
+- **`fn add(&mut self, def: QuestDef)`**
+  a quest from code (replaces one of the same id); it needs a step
+- **`fn get(&self, id: &str) -> Option<&QuestDef>`**
+  the quest of this id
+- **`fn at(&self, i: usize) -> Option<&QuestDef>`**
+  the quest at a place of the file's order
+- **`fn iter(&self) -> impl Iterator<Item = &QuestDef> + '_`**
+  in the order of the file
+- **`fn len(&self) -> usize`**
+  how many quests
+- **`fn is_empty(&self) -> bool`**
+  no quest
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+
+### `game/src/story/text.rs`
+
+Source: [`lib/game/src/story/text.rs`](../../../lib/game/src/story/text.rs)
+
+```text
+text -- what the text formats of story and cutscene share: the lexer (lines of tokens with their line and
+column), parse errors that say where, texts with a key for translation, problems of a validation
+
+  lex(src) -> lines        one line per line of the file that holds a token; a token is a name (a letter or _,
+                           then letters, digits, _ and .), a number (digits, at most one . between digits), a
+                           string in "..." (escapes \" \\ \n), a key (@ and name characters) or a symbol
+                           (-> == != <= >= += -= && || ( ) , ; : < > = + - * !); # starts a comment to the end
+                           of the line (not inside a string).  A BOM and the \r of \r\n are dropped
+  Cursor                   the tokens of one line for a parser: peek, next, expect_*, err (an error at the
+                           token, or at the end of the line)
+  ParseError { line, column, message }   columns count characters (not bytes) from 1
+  Text { text, key }       a text of the content, German inline; its key for a catalogue is the text itself
+                           (as ui::i18n::Catalog keys its rows by the source text) unless @key names one
+  Problem { line, message }   what a validation found
+
+Never panics on any input: every index is checked, numbers are parsed with checked arithmetic.
+```
+
+- **`struct ParseError`**
+  where a text file is wrong: line and column (both from 1; a column counts characters) and what is wrong
+  - `line: u32`
+  - `column: u32`
+  - `message: String`
+
+- **`struct Problem`**
+  what a validation found in a file that parsed (an unknown jump, a node nobody reaches, ...): the line and
+  what is wrong
+  - `line: u32`
+  - `message: String`
+
+- **`struct Text`**
+  a text of the content: the inline text (German in the files of game 2) and an explicit key, if the file
+  gave one with @key.  A catalogue looks it up by `key()`: the explicit key, else the text itself
+  - `text: String` -- the inline text
+  - `explicit: Option<String>` -- the key of `@key`, if any
+
+**`impl Text`**
+
+- **`fn new(text: &str) -> Text`**
+  a text without an explicit key
+- **`fn key(&self) -> &str`**
+  the key a catalogue finds it by: the explicit key, else the text
 
 ### `game/src/tick.rs`
 
