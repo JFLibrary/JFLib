@@ -405,7 +405,7 @@ fn bary(q: Vec3, t: &Tri) -> [f64; 3] {
 
 /// how deep points of side `sa` near the box go into the surface of side `sb` there: the largest distance of such a
 /// point to the triangles of sb, behind them by the surface's normal at the closest point (the points' normals
-/// blended there: right on an edge or a corner too, where a face's normal alone is not)
+/// blended there: right on an edge or a corner too, where a face's normal alone is not), within 60 degrees of it
 #[allow(clippy::too_many_arguments)]
 fn depth_into(b: &Body, pts: &[Vec3], normals: &[Vec3], tri_owner: &[u32], sa: &[bool], sb: &[bool], lo: Vec3, hi: Vec3) -> (f64, usize) {
     let inside_box = |p: Vec3| p.x >= lo.x && p.y >= lo.y && p.z >= lo.z && p.x <= hi.x && p.y <= hi.y && p.z <= hi.z;
@@ -440,7 +440,10 @@ fn depth_into(b: &Body, pts: &[Vec3], normals: &[Vec3], tri_owner: &[u32], sa: &
         let corners = b.tris[ids[t as usize]];
         let l = bary(q, tri);
         let n = normals[corners[0] as usize] * l[0] + normals[corners[1] as usize] * l[1] + normals[corners[2] as usize] * l[2];
-        if (p - q).dot(n) < 0.0 {
+        // (behind it within 60 degrees of the inward normal: a point beyond the rim of the patch, on the same surface
+        // going on, lies beside it, not behind)
+        let nl = n.length();
+        if nl > 0.0 && (p - q).dot(n) < -0.5 * d * nl {
             best = (d, v);
         }
     }
