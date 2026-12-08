@@ -1,0 +1,16 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Pflanzen (SH-196, JD47): Draufsichten in echter Größe (Masterseiten 1:100, große Anlagen 1:200).
+# Erzeugt von make_site.py.
+# Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Bäume und Sträucher mit dem Kronendurchmesser in den Shape-Daten, Hecken als Streifen auf der Achse; der
+# Kaktus ist die Kopie aus Möbel (P2).
+stencil: Plants
+file: site_plants
+name.de: Pflanzen
+name.en: Plants
+name.es: Plantas
+name.it: Piante
+name.fr: Plantes
+category: outdoor
+masters: deciduous_tree_a, conifer_a, deciduous_shrub_a, broadleaf_hedge, conifer_b, conifer_c, deciduous_tree_b, deciduous_tree_c, conifer_shrub_a, conifer_shrub_b, conifer_shrub_c, deciduous_shrub_b, deciduous_shrub_c, evergreen_tree, palm_tree, evergreen_shrub, conifer_hedge, ground_cover, perennial_bed, succulent, cactus, ornamental_grass, potted_plant_1, potted_plant_2, plant_label
+quick: 4

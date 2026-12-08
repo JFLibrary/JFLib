@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Basketballkorb (SH-209): 1,92 x 1,80 m, der Ring zeigt nach rechts ins Feld; Ständer 25 x 25 cm, Ausleger 12 cm breit
+# mit Fuge, Brett 1,80 m breit und 5 cm stark (FIBA: 1,80 x 1,05 m), Halter, Ring innen Ø 45 cm (Ring mit Loch), seine
+# Mitte 0,375 m vor dem Brett wie auf dem Spielfeld.
+master: Basketball hoop
+name.de: Basketballkorb
+name.en: Basketball hoop
+name.es: Canasta de baloncesto
+name.it: Canestro da basket
+name.fr: Panier de basket-ball
+prompt.de: Basketballkorb von oben: Ständer mit Ausleger, Brett 1,80 m und Ring Ø 45 cm.
+prompt.en: Basketball hoop from above: post with arm, backboard 1.80 m and ring 45 cm across.
+prompt.es: Canasta de baloncesto vista desde arriba: poste con brazo, tablero de 1,80 m y aro de 45 cm.
+prompt.it: Canestro da basket visto dall'alto: palo con braccio, tabellone da 1,80 m e anello da 45 cm.
+prompt.fr: Panier de basket-ball vu de dessus : poteau avec bras, panneau de 1,80 m et cercle de 45 cm.
+keywords.de: Basketballkorb, Korb, Basketball, Streetball, Sport, Sportplatz, Spielfeld, Lageplan
+keywords.en: basketball hoop, basket, backboard, streetball, sports, sports ground, playing field, site plan
+keywords.es: canasta, baloncesto, tablero, deporte, campo deportivo, terreno de juego
+keywords.it: canestro, pallacanestro, tabellone, sport, campo sportivo, terreno di gioco
+keywords.fr: panier, basket-ball, panneau, sport, terrain de sport, aire de jeu
+scale: 1:200
+
+[Shape]
+Width = 1920 mm
+Width.us = 75.59055 in
+Height = 1800 mm
+Height.us = 70.86614 in
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Ständer
+[Geometry]
+MoveTo  X = 0; Y = Height*0.43056
+LineTo  X = Width*0.13021; Y = Height*0.43056
+LineTo  X = Width*0.13021; Y = Height*0.56944
+LineTo  X = 0; Y = Height*0.56944
+LineTo  X = 0; Y = Height*0.43056
+
+# Ausleger
+[Geometry]
+MoveTo  X = Width*0.13021+User.J; Y = Height*0.46667
+LineTo  X = Width*0.65104-User.J; Y = Height*0.46667
+LineTo  X = Width*0.65104-User.J; Y = Height*0.53333
+LineTo  X = Width*0.13021+User.J; Y = Height*0.53333
+LineTo  X = Width*0.13021+User.J; Y = Height*0.46667
+
+# Brett
+[Geometry]
+MoveTo  X = Width*0.65104; Y = 0
+LineTo  X = Width*0.67708; Y = 0
+LineTo  X = Width*0.67708; Y = Height
+LineTo  X = Width*0.65104; Y = Height
+LineTo  X = Width*0.65104; Y = 0
+
+# Halter
+[Geometry]
+MoveTo  X = Width*0.67708+User.J; Y = Height*0.45833
+LineTo  X = Width*0.74479-User.J; Y = Height*0.45833
+LineTo  X = Width*0.74479-User.J; Y = Height*0.54167
+LineTo  X = Width*0.67708+User.J; Y = Height*0.54167
+LineTo  X = Width*0.67708+User.J; Y = Height*0.45833
+
+# Ring
+[Geometry]
+Ellipse  X = Width*0.8724; Y = Height*0.5; A = Width*0.8724+Width*0.1276; B = Height*0.5; C = Width*0.8724; D = Height*0.5+Height*0.13611
+
+# Ring innen (Loch)
+[Geometry]
+Ellipse  X = Width*0.8724; Y = Height*0.5; A = Width*0.8724+Width*0.11719; B = Height*0.5; C = Width*0.8724; D = Height*0.5+Height*0.125

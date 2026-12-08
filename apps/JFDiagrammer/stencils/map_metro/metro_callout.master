@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Haltestellenbeschriftung (SH-218, JD48): 1D-Hinweislinie, dunkel und dünn, der Name links bzw. rechts vom Ende
+# (je nach Richtung) und immer aufrecht.
+master: Metro stop callout
+name.de: Haltestellenbeschriftung
+name.en: Stop callout
+name.es: Rótulo de parada
+name.it: Etichetta fermata
+name.fr: Étiquette d'arrêt
+prompt.de: Name einer Haltestelle mit Hinweislinie; den Anfang an eine Station kleben, den Namen ans Ende schieben.
+prompt.en: Name of a stop with a leader; glue its begin to a station, move the name with its end.
+prompt.es: Nombre de una parada con línea de referencia; pegue el inicio a una estación.
+prompt.it: Nome di una fermata con linea di richiamo; incollare l'inizio a una stazione.
+prompt.fr: Nom d'un arrêt avec ligne de rappel ; coller le début à une station.
+keywords.de: Beschriftung, Haltestelle, Name, Hinweis, Stadtbahn, U-Bahn, Liniennetz, Linie
+keywords.en: callout, stop, name, label, metro, subway, network map, line
+keywords.es: rótulo, parada, nombre, metro, red, plano, línea
+keywords.it: etichetta, fermata, nome, metropolitana, rete, mappa, linea
+keywords.fr: étiquette, arrêt, nom, métro, réseau, plan, ligne
+text.de: Haltestelle
+text.en: Stop
+text.es: Parada
+text.it: Fermata
+text.fr: Arrêt
+line_style: Connector
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 0 mm
+BeginY.us = 0 in
+EndX = 8 mm
+EndX.us = 0.32 in
+EndY = 5 mm
+EndY.us = 0.2 in
+Height = 4 mm*User.S
+Height.us = 0.16 in*User.S
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+LineWeight = 0.5 pt
+LinePattern = 1
+BeginArrow = 0
+EndArrow = 0
+FillPattern = 0
+ShdwPattern = 0
+TxtPinX = Width+1 mm*User.S
+TxtPinY = Height*0.5
+TxtWidth = 30 mm*User.S
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = IF(COS(Angle)>=0,0 mm,TxtWidth)
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = -Angle
+VerticalAlign = 1
+
+[User]
+# Zeichnungseinheiten je Papiereinheit
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Paragraph]
+Row  HorzAlign = IF(COS(Angle)>=0,0,2)
+
+[Character]
+Row  Size = 6 pt
+
+# die Hinweislinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

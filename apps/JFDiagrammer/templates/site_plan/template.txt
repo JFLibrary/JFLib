@@ -1,6 +1,7 @@
 # Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
-# Lageplan (VL-63, JD45): A3 quer 1:200 (US: Tabloid, 1/16" = 1'-0"), Wände, Interessante Punkte, Ressourcen (Grenze),
-# Zutritt (Schranke), Lager und Anmerkungen; die Außenanlagen folgen in einer späteren Welle.
+# Lageplan (VL-63, JD45): A3 quer 1:200 (US: Tabloid, 1/16" = 1'-0"); (JD47) vorn die Außenanlagen (Gartenzubehör,
+# Pflanzen, Parkplätze und Straßen, Fahrzeuge, Öffentliche Plätze, Bewässerung, Sport- und Freizeitanlagen), dann Wände,
+# Interessante Punkte, Ressourcen (Grenze), Zutritt (Schranke), Lager und Anmerkungen.
 template: Site Plan
 file: site_plan
 name.de: Lageplan
@@ -8,15 +9,15 @@ name.en: Site Plan
 name.es: Plano de situación
 name.it: Planimetria
 name.fr: Plan de masse
-description.de: Lagepläne im Maßstab 1:200: Grundstück, Gebäude, Zufahrten, Pins für Orte und Nordpfeil.
-description.en: Site plans at 1:200: plot, buildings, entrances, pins for places and a north arrow.
-description.es: Planos de situación a escala 1:200: parcela, edificios, accesos, puntos de interés y norte.
-description.it: Planimetrie in scala 1:200: lotto, edifici, accessi, punti di interesse e nord.
-description.fr: Plans de masse à l'échelle 1:200 : parcelle, bâtiments, accès, points d'intérêt et nord.
+description.de: Lagepläne im Maßstab 1:200: Grundstück, Gebäude, Wege, Parkplätze, Bepflanzung, Zäune, Pins für Orte und Nordpfeil.
+description.en: Site plans at 1:200: plot, buildings, ways, parking, planting, fences, pins for places and a north arrow.
+description.es: Planos de situación a escala 1:200: parcela, edificios, caminos, aparcamientos, vegetación, vallas, puntos de interés y norte.
+description.it: Planimetrie in scala 1:200: lotto, edifici, vialetti, parcheggi, verde, recinzioni, punti di interesse e nord.
+description.fr: Plans de masse à l'échelle 1:200 : parcelle, bâtiments, allées, parkings, plantations, clôtures, points d'intérêt et nord.
 category: maps
 order: 86
-stencils: bld_structure, bld_poi, bld_resources, bld_access, bld_warehouse, annotations
-active: bld_poi
+stencils: site_garden, site_plants, site_parking, site_vehicles, site_public, site_irrigation, site_sports, bld_structure, bld_poi, bld_resources, bld_access, bld_warehouse, annotations
+active: site_garden
 starters: sample
 
 [PageSheet]

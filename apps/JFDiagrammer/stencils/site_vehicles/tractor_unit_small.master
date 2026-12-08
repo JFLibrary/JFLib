@@ -1,0 +1,105 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Kleine Zugmaschine (SH-176): 5,60 x 2,55 m, zweiachsig (4x2), kurzes Verteiler-Fahrerhaus 2,00 m.  Rahmen 1,10 m breit mit der Sattelkupplung (Platte Ø 0,90 m mit
+# Einfahrtrichter, in einem Loch des Rahmens), Kotflügel über den Hinterachsen beiderseits mit Fuge, das Fahrerhaus mit
+# Fuge davor.
+master: Small tractor unit
+name.de: Kleine Zugmaschine
+name.en: Small tractor unit
+name.es: Cabeza tractora pequeña
+name.it: Trattore stradale piccolo
+name.fr: Petit tracteur routier
+prompt.de: Sattelzugmaschine ohne Auflieger, die Sattelkupplung hinten sichtbar. Von oben, maßstäblich (5,6 x 2,55 m), die Fahrtrichtung nach rechts.
+prompt.en: Tractor unit without a trailer, the fifth wheel visible. Top view, to scale (5.6 x 2.55 m), driving to the right.
+prompt.es: Cabeza tractora sin semirremolque, con la quinta rueda visible. Vista superior, a escala (5,6 x 2,55 m), hacia la derecha.
+prompt.it: Trattore stradale senza semirimorchio, ralla visibile. Vista dall'alto, in scala (5,6 x 2,55 m), verso destra.
+prompt.fr: Tracteur routier sans semi-remorque, sellette visible. Vue de dessus, à l'échelle (5,6 x 2,55 m), vers la droite.
+keywords.de: Zugmaschine, Sattelzugmaschine, Sattelkupplung, Lkw, Spedition, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: tractor unit, truck tractor, fifth wheel, lorry, haulage, vehicle, top view, traffic, site plan, to scale
+keywords.es: cabeza tractora, quinta rueda, camión, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: trattore stradale, ralla, camion, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: tracteur routier, sellette, poids lourd, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 5600 mm
+Width.us = 220.47244 in
+Height = 2770 mm
+Height.us = 109.05512 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Rahmen
+[Geometry]
+MoveTo  X = 0; Y = Height*0.30144
+LineTo  X = Width*0.64286-User.J*0.5; Y = Height*0.30144
+LineTo  X = Width*0.64286-User.J*0.5; Y = Height*0.69856
+LineTo  X = 0; Y = Height*0.69856
+LineTo  X = 0; Y = Height*0.30144
+
+# Kotflügel über den Hinterrädern
+[Geometry]
+MoveTo  X = Width*0.10714; Y = Height*0.03971
+LineTo  X = Width*0.33929; Y = Height*0.03971
+LineTo  X = Width*0.33929; Y = Height*0.30144-User.J
+LineTo  X = Width*0.10714; Y = Height*0.30144-User.J
+LineTo  X = Width*0.10714; Y = Height*0.03971
+
+[Geometry]
+MoveTo  X = Width*0.10714; Y = Height*0.69856+User.J
+LineTo  X = Width*0.33929; Y = Height*0.69856+User.J
+LineTo  X = Width*0.33929; Y = Height*0.96029
+LineTo  X = Width*0.10714; Y = Height*0.96029
+LineTo  X = Width*0.10714; Y = Height*0.69856+User.J
+
+# Sattelkupplung: Loch im Rahmen
+[Geometry]
+Ellipse  X = Width*0.28571; Y = Height*0.5; A = Width*0.28571+Width*0.08036; B = Height*0.5; C = Width*0.28571; D = Height*0.5+Height*0.16245
+
+# Sattelkupplung: Platte mit dem Einfahrtrichter nach hinten
+[Geometry]
+MoveTo  X = Width*0.21349+User.J*0.89879; Y = Height*0.42878+User.J*0.43837
+ArcTo  X = Width*0.36607-User.J; Y = Height*0.5; A = Width*0.06228-User.J*0.77505
+ArcTo  X = Width*0.21349+User.J*0.89879; Y = Height*0.57122-User.J*0.43837; A = Width*0.06228-User.J*0.77505
+LineTo  X = Width*0.24955; Y = Height*0.51949
+LineTo  X = Width*0.28973; Y = Height*0.51949
+LineTo  X = Width*0.28973; Y = Height*0.48051
+LineTo  X = Width*0.24955; Y = Height*0.48051
+LineTo  X = Width*0.21349+User.J*0.89879; Y = Height*0.42878+User.J*0.43837
+
+# Fahrerhaus
+[Geometry]
+MoveTo  X = Width*0.65357+User.J*0.5; Y = Height*0.03971
+LineTo  X = Width*0.97143; Y = Height*0.03971
+LineTo  X = Width; Y = Height*0.09747
+LineTo  X = Width; Y = Height*0.90253
+LineTo  X = Width*0.97143; Y = Height*0.96029
+LineTo  X = Width*0.65357+User.J*0.5; Y = Height*0.96029
+LineTo  X = Width*0.64286+User.J*0.5; Y = Height*0.93863
+LineTo  X = Width*0.64286+User.J*0.5; Y = Height*0.06137
+LineTo  X = Width*0.65357+User.J*0.5; Y = Height*0.03971
+
+# Dachluke (Loch)
+[Geometry]
+MoveTo  X = Width*0.875; Y = Height*0.14801
+LineTo  X = Width*0.95536; Y = Height*0.14801
+LineTo  X = Width*0.95536; Y = Height*0.85199
+LineTo  X = Width*0.875; Y = Height*0.85199
+LineTo  X = Width*0.875; Y = Height*0.14801
+
+# Spiegel
+[Geometry]
+MoveTo  X = Width*0.83929; Y = 0
+LineTo  X = Width*0.875; Y = 0
+LineTo  X = Width*0.875; Y = Height*0.03971-User.J
+LineTo  X = Width*0.83929; Y = Height*0.03971-User.J
+LineTo  X = Width*0.83929; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.83929; Y = Height*0.96029+User.J
+LineTo  X = Width*0.875; Y = Height*0.96029+User.J
+LineTo  X = Width*0.875; Y = Height
+LineTo  X = Width*0.83929; Y = Height
+LineTo  X = Width*0.83929; Y = Height*0.96029+User.J

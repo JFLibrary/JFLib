@@ -1,0 +1,115 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Kreisregner variabel (SH-168; SH-178 „Gartensprinkler 1“): Wurfweite 6 m, Sektor 360° (Prop.Arc 30 bis 360, mittig nach
+# oben); Kopf Ø 3 mm auf dem Papier mit einem Punkt.
+master: Rotary sprinkler
+name.de: Kreisregner variabel
+name.en: Rotary sprinkler
+name.es: Aspersor rotativo
+name.it: Irrigatore rotante
+name.fr: Arroseur rotatif
+prompt.de: Versenk- oder Kreisregner: Wurfweite und Sektor in den Shape-Daten, die Wurfweite auch am gelben Punkt. Setzt sich in die Leitung, auf die er fällt.
+prompt.en: Pop-up rotary sprinkler: throw and arc in the shape data, the throw also at the yellow point. Sits in the line it is dropped on.
+prompt.es: Aspersor rotativo emergente: alcance y sector en los datos de forma, el alcance también en el punto amarillo. Se inserta en la tubería sobre la que cae.
+prompt.it: Irrigatore rotante a scomparsa: gittata e settore nei dati della forma, la gittata anche al punto giallo. Si inserisce nella tubazione su cui cade.
+prompt.fr: Arroseur rotatif escamotable : portée et secteur dans les données de forme, la portée aussi au point jaune. S'insère dans la conduite sur laquelle il tombe.
+keywords.de: Regner, Kreisregner, Versenkregner, Getrieberegner, Wurfweite, Sprinkler, Bewässerung, Beregnung, Garten, Rasen, Bewässerungsplan
+keywords.en: sprinkler, rotor, pop-up sprinkler, throw, gear drive, irrigation, sprinkler system, garden, lawn, irrigation plan
+keywords.es: aspersor, difusor, alcance, riego, aspersión, jardín, césped
+keywords.it: irrigatore, irrigatore dinamico, gittata, irrigazione, impianto di irrigazione, giardino, prato
+keywords.fr: arroseur, turbine, portée, arrosage, irrigation, jardin, pelouse
+scale: 1:100
+
+[Shape]
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+Width = SETATREF(Prop.Radius,SETATREFEVAL(SETATREFEXPR()*0.5+0 m))*2
+Width.us = SETATREF(Prop.Radius,SETATREFEVAL(SETATREFEXPR()*0.5+0 ft))*2
+Height = SETATREF(Prop.Radius,SETATREFEVAL(SETATREFEXPR()*0.5+0 m))*2
+Height.us = SETATREF(Prop.Radius,SETATREFEVAL(SETATREFEXPR()*0.5+0 ft))*2
+FillForegndTrans = 65%
+FillBkgndTrans = 65%
+ShapeSplit = 1
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# sitzt in der Leitung, auf die er fällt (diagram_core::autoconn)
+JFD_InLine: Value = 1
+# halber Sektor (Bogenmaß)
+A2: Value = MIN(MAX(Prop.Arc,30),360)*PI()/360
+# Wurfweite
+R: Value = Width*0.5
+
+[Property]
+Radius: Type = 2
+        Label.de = "Wurfweite"
+        Label.en = "Throw radius"
+        Label.es = "Alcance"
+        Label.it = "Gittata"
+        Label.fr = "Portée"
+        Prompt.de = "Wurfweite des Regners (Radius)"
+        Prompt.en = "The sprinkler's throw (radius)"
+        Prompt.es = "Alcance del aspersor (radio)"
+        Prompt.it = "Gittata dell'irrigatore (raggio)"
+        Prompt.fr = "Portée de l'arroseur (rayon)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 6 m
+        Value.us = 19.7 ft
+Arc: Type = 2
+     Label.de = "Sektor"
+     Label.en = "Arc"
+     Label.es = "Sector"
+     Label.it = "Settore"
+     Label.fr = "Secteur"
+     Prompt.de = "Beregneter Sektor in Grad (30 bis 360), mittig nach oben"
+     Prompt.en = "Watered arc in degrees (30 to 360), centred upwards"
+     Prompt.es = "Sector regado en grados (30 a 360), centrado hacia arriba"
+     Prompt.it = "Settore irrigato in gradi (da 30 a 360), centrato verso l'alto"
+     Prompt.fr = "Secteur arrosé en degrés (30 à 360), centré vers le haut"
+     Format = "0"
+     Value = 360
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Controls]
+Radius:  X = Width*0.5+User.R*SIN(User.A2*0.5); Y = Height*0.5+User.R*COS(User.A2*0.5)
+         XDyn = Width*0.5; YDyn = Height*0.5
+         XCon = 2; YCon = 2; CanGlue = FALSE
+         Tip.de = "Wurfweite ändern"
+         Tip.en = "Change the throw"
+         Tip.es = "Cambiar el alcance"
+         Tip.it = "Cambia la gittata"
+         Tip.fr = "Modifier la portée"
+
+# beregnete Fläche: Vollkreis
+[Geometry]
+NoShow = Prop.Arc<360
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# beregnete Fläche: Sektor ohne den Kopf, mittig nach oben
+[Geometry]
+NoShow = Prop.Arc>=360
+MoveTo  X = Width*0.5+1.5 mm*User.S*SIN(User.A2); Y = Height*0.5+1.5 mm*User.S*COS(User.A2)
+LineTo  X = Width*0.5+User.R*SIN(User.A2); Y = Height*0.5+User.R*COS(User.A2)
+ArcTo  X = Width*0.5-User.R*SIN(User.A2); Y = Height*0.5+User.R*COS(User.A2); A = User.R*(1-COS(User.A2))
+LineTo  X = Width*0.5-1.5 mm*User.S*SIN(User.A2); Y = Height*0.5+1.5 mm*User.S*COS(User.A2)
+ArcTo  X = Width*0.5+1.5 mm*User.S*SIN(User.A2); Y = Height*0.5+1.5 mm*User.S*COS(User.A2); A = -1.5 mm*User.S*(1-COS(User.A2))
+
+# Kopf (Loch in der Fläche)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+1.5 mm*User.S; B = Height*0.5; C = Width*0.5; D = Height*0.5+1.5 mm*User.S
+
+# Kopf: Zeichen
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+0.7 mm*User.S; B = Height*0.5; C = Width*0.5; D = Height*0.5+0.7 mm*User.S
+
+# Kopf beim Sektor ein zweites Mal: auch außerhalb des Sektors ein Ring
+[Geometry]
+NoShow = Prop.Arc>=360
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+1.5 mm*User.S; B = Height*0.5; C = Width*0.5; D = Height*0.5+1.5 mm*User.S

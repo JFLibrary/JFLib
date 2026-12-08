@@ -1,0 +1,78 @@
+#!args --no-system-fonts --now 2026-12-07
+# JFDiagrammer, JD51: the register Gantt-Diagramm's columns, navigation and working time (RK-12) -- a
+# chart dropped (scale 30.11.2026 .. 17.1.2027, months over weeks); Spalte einfügen shows the column
+# Fortschritt (the chart grows), Spalte ausblenden hides it again; Weiter and Zurück move the scale by
+# a month (its length kept, one undo step each), Zum Anfang to the week of the first task, Zum Ende so
+# that the last task ends in it, Zum Vorgang to the week of the selected task; Arbeitszeit takes
+# Saturday as a working day and refuses days with a gap
+focus #24577
+type "gantt"
+drag button:"Gantt-Diagramm" 300,180
+expect dialog:"Gantt-Optionen" exists
+click button:"OK"
+click tab:"Gantt-Diagramm"
+expect listitem:"Gantt-Diagramm" rect 300 180 626 118
+# the columns
+click button:"Spalte einfügen..."
+expect dialog:"Spalte einfügen" exists
+expect combo:"Fortschritt" exists
+click button:"OK"
+expect dialog:"Spalte einfügen" missing
+expect listitem:"Gantt-Diagramm" rect 300 180 674 118
+click button:"Spalte ausblenden..."
+expect dialog:"Spalte ausblenden" exists
+click combo:"Nr."
+click "Fortschritt"
+click button:"OK"
+expect listitem:"Gantt-Diagramm" rect 300 180 626 118
+# the scale moved
+click button:"Weiter"
+click button:"Gantt-Optionen..."
+expect textbox:"1.12.2026" exists
+expect textbox:"18.1.2027" exists
+click button:"Abbrechen"
+click button:"Zurück"
+click button:"Zurück"
+click button:"Gantt-Optionen..."
+expect textbox:"1.10.2026" exists
+click button:"Abbrechen"
+key ctrl+z
+click button:"Gantt-Optionen..."
+expect textbox:"1.11.2026" exists
+click button:"Abbrechen"
+click button:"Zum Anfang"
+click button:"Gantt-Optionen..."
+expect textbox:"7.12.2026" exists
+click button:"Abbrechen"
+click button:"Zum Ende"
+click button:"Gantt-Optionen..."
+expect textbox:"23.11.2026" exists
+expect textbox:"10.1.2027" exists
+click button:"Abbrechen"
+# the row of Vorgang 3 alone
+click 700,600
+click 340,254
+wait 600
+click 340,254
+click button:"Zum Vorgang"
+click button:"Gantt-Optionen..."
+expect textbox:"21.12.2026" exists
+click button:"Abbrechen"
+# the working time
+click button:"Arbeitszeit..."
+expect dialog:"Arbeitszeit" exists
+expect checkbox:"Freitag" checked
+expect checkbox:"Samstag" unchecked
+click checkbox:"Samstag"
+shot build/JFDiagrammer-gantt-worktime.png
+click button:"OK"
+expect dialog:"Arbeitszeit" missing
+click button:"Gantt-Optionen..."
+expect combo:"Montag bis Samstag" exists
+click button:"Abbrechen"
+click button:"Arbeitszeit..."
+click checkbox:"Mittwoch"
+click button:"OK"
+expect text:"Bitte Arbeitstage wählen, die aufeinander folgen." exists
+click button:"Abbrechen"
+expect dialog:"Arbeitszeit" missing

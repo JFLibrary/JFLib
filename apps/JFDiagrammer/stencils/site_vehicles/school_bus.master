@@ -1,0 +1,114 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Schulbus (SH-176): europäischer Überlandbus 11,00 x 2,55 m (F14, kein US-Schulbus): die Kennung als Schildfläche
+# 0,60 x 0,60 m vorn und hinten auf dem Dach (Loch mit dem Schild darin, ohne Schrift); zwei Türen rechts als Fugen
+# am Rand, die Frontscheibe als Band.
+master: School bus
+name.de: Schulbus
+name.en: School bus
+name.es: Autobús escolar
+name.it: Scuolabus
+name.fr: Bus scolaire
+prompt.de: Schulbus mit dem Schulbus-Schild vorn und hinten. Von oben, maßstäblich (11 x 2,55 m), die Fahrtrichtung nach rechts.
+prompt.en: School bus with the school bus sign at the front and rear. Top view, to scale (11 x 2.55 m), driving to the right.
+prompt.es: Autobús escolar con la señal de transporte escolar delante y detrás. Vista superior, a escala (11 x 2,55 m), hacia la derecha.
+prompt.it: Scuolabus con il cartello di trasporto scolastico davanti e dietro. Vista dall'alto, in scala (11 x 2,55 m), verso destra.
+prompt.fr: Bus scolaire avec le panneau de transport scolaire à l'avant et à l'arrière. Vue de dessus, à l'échelle (11 x 2,55 m), vers la droite.
+keywords.de: Schulbus, Bus, Schülerbeförderung, Haltestelle, Schule, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: school bus, bus, school transport, bus stop, school, vehicle, top view, traffic, site plan, to scale
+keywords.es: autobús escolar, transporte escolar, parada, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: scuolabus, trasporto scolastico, fermata, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: bus scolaire, transport scolaire, arrêt, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 11000 mm
+Width.us = 433.07087 in
+Height = 2950 mm
+Height.us = 116.14173 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Karosserie
+[Geometry]
+MoveTo  X = Width*0.01364; Y = Height*0.0678
+LineTo  X = Width*0.97636; Y = Height*0.0678
+LineTo  X = Width; Y = Height*0.15593
+LineTo  X = Width; Y = Height*0.84407
+LineTo  X = Width*0.97636; Y = Height*0.9322
+LineTo  X = Width*0.01364; Y = Height*0.9322
+LineTo  X = 0; Y = Height*0.88136
+LineTo  X = 0; Y = Height*0.11864
+LineTo  X = Width*0.01364; Y = Height*0.0678
+
+# Frontscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.94909; Y = Height*0.15424
+LineTo  X = Width*0.97; Y = Height*0.12831
+LineTo  X = Width*0.97; Y = Height*0.87169
+LineTo  X = Width*0.94909; Y = Height*0.84576
+LineTo  X = Width*0.94909; Y = Height*0.15424
+
+# Türen rechts: Fugen am Rand
+[Geometry]
+MoveTo  X = Width*0.43636; Y = Height*0.09831
+LineTo  X = Width*0.54545; Y = Height*0.09831
+LineTo  X = Width*0.54545; Y = Height*0.09831+User.J
+LineTo  X = Width*0.43636; Y = Height*0.09831+User.J
+LineTo  X = Width*0.43636; Y = Height*0.09831
+
+[Geometry]
+MoveTo  X = Width*0.81818; Y = Height*0.09831
+LineTo  X = Width*0.91818; Y = Height*0.09831
+LineTo  X = Width*0.91818; Y = Height*0.09831+User.J
+LineTo  X = Width*0.81818; Y = Height*0.09831+User.J
+LineTo  X = Width*0.81818; Y = Height*0.09831
+
+# Schulbus-Schild vorn: Loch im Dach
+[Geometry]
+MoveTo  X = Width*0.88182; Y = Height*0.39831
+LineTo  X = Width*0.93636; Y = Height*0.39831
+LineTo  X = Width*0.93636; Y = Height*0.60169
+LineTo  X = Width*0.88182; Y = Height*0.60169
+LineTo  X = Width*0.88182; Y = Height*0.39831
+
+# Schulbus-Schild vorn
+[Geometry]
+MoveTo  X = Width*0.88182+User.J; Y = Height*0.39831+User.J
+LineTo  X = Width*0.93636-User.J; Y = Height*0.39831+User.J
+LineTo  X = Width*0.93636-User.J; Y = Height*0.60169-User.J
+LineTo  X = Width*0.88182+User.J; Y = Height*0.60169-User.J
+LineTo  X = Width*0.88182+User.J; Y = Height*0.39831+User.J
+
+# Schulbus-Schild hinten: Loch im Dach
+[Geometry]
+MoveTo  X = Width*0.03182; Y = Height*0.39831
+LineTo  X = Width*0.08636; Y = Height*0.39831
+LineTo  X = Width*0.08636; Y = Height*0.60169
+LineTo  X = Width*0.03182; Y = Height*0.60169
+LineTo  X = Width*0.03182; Y = Height*0.39831
+
+# Schulbus-Schild hinten
+[Geometry]
+MoveTo  X = Width*0.03182+User.J; Y = Height*0.39831+User.J
+LineTo  X = Width*0.08636-User.J; Y = Height*0.39831+User.J
+LineTo  X = Width*0.08636-User.J; Y = Height*0.60169-User.J
+LineTo  X = Width*0.03182+User.J; Y = Height*0.60169-User.J
+LineTo  X = Width*0.03182+User.J; Y = Height*0.39831+User.J
+
+# Spiegel
+[Geometry]
+MoveTo  X = Width*0.95909; Y = 0
+LineTo  X = Width*0.97273; Y = 0
+LineTo  X = Width*0.97273; Y = Height*0.0678-User.J
+LineTo  X = Width*0.95909; Y = Height*0.0678-User.J
+LineTo  X = Width*0.95909; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.95909; Y = Height*0.9322+User.J
+LineTo  X = Width*0.97273; Y = Height*0.9322+User.J
+LineTo  X = Width*0.97273; Y = Height
+LineTo  X = Width*0.95909; Y = Height
+LineTo  X = Width*0.95909; Y = Height*0.9322+User.J

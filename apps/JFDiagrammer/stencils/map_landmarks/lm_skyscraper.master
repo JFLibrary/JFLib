@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Hochhaus (SH-217, JD48): schlanker Turm mit Glasstreifen, Geschosslinien und Antenne (eigene Zeichnung).
+master: Map skyscraper
+name.de: Hochhaus
+name.en: Skyscraper
+name.es: Rascacielos
+name.it: Grattacielo
+name.fr: Gratte-ciel
+prompt.de: Hochhaus: Hochhaus mit Glasfassade und Antenne; der gelbe Punkt verschiebt den Namen.
+prompt.en: Skyscraper: a high-rise with a glass façade and an antenna; the yellow handle moves the name.
+prompt.es: Rascacielos: rascacielos con fachada de vidrio y antena; el punto amarillo mueve el nombre.
+prompt.it: Grattacielo: grattacielo con facciata in vetro e antenna; il punto giallo sposta il nome.
+prompt.fr: Gratte-ciel : gratte-ciel à façade vitrée et antenne ; la poignée jaune déplace le nom.
+keywords.de: Hochhaus, Wolkenkratzer, Turm, Büroturm, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: skyscraper, high-rise, tower, office tower, directions, map, building, landmark
+keywords.es: rascacielos, torre, edificio alto, indicaciones, mapa, edificio
+keywords.it: grattacielo, torre, palazzo alto, indicazioni, mappa, edificio
+keywords.fr: gratte-ciel, tour, immeuble de grande hauteur, itinéraire, carte, bâtiment, repère
+text.de: Hochhaus
+text.en: Skyscraper
+text.es: Rascacielos
+text.it: Grattacielo
+text.fr: Gratte-ciel
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_skyscraper.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 100
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Kreuzungen (SH-221, JD48): die Fahrbahn als ein Kreuz (ein Umriss), Gehwege in den vier Ecken.
+master: 3-D crossroads
+name.de: Kreuzungen
+name.en: Crossroads
+name.es: Cruce
+name.it: Incrocio
+name.fr: Carrefour
+prompt.de: Kreuzungen: Kreuzung zweier Straßen (isometrisch).
+prompt.en: Crossroads: a crossing of two roads (isometric).
+prompt.es: Cruce: un cruce de dos carreteras (isométrico).
+prompt.it: Incrocio: un incrocio di due strade (isometrico).
+prompt.fr: Carrefour : un croisement de deux routes (isométrique).
+keywords.de: Kreuzung, Straßenkreuzung, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: crossroads, junction, tile, 3-D, isometric, directions, map
+keywords.es: cruce, intersección, 3D, isométrico, indicaciones
+keywords.it: incrocio, intersezione, 3D, isometrico, indicazioni
+keywords.fr: carrefour, intersection, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_crossroads.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.5
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

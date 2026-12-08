@@ -351,20 +351,34 @@ pub struct Masters {
 impl Masters {
     /// the masters of `doc` (its own): the cards by what their shape says (User.JFD_OrgKind; a
     /// master taken in beside Visio's of the same name has another NameU), else by their NameU
-    /// (Kind::name_u) unless they are Visio's, the line by its NameU ("Reporting line")
+    /// (Kind::name_u) unless they are Visio's, the line by its NameU ("Reporting line"; JD49: or a
+    /// style's, super::is_line_master).  A drawing with cards of several styles: the first master
+    /// of each kind (of_design picks a style)
     pub fn of(doc: &Document) -> Masters {
+        Masters::find(doc, None)
+    }
+
+    /// (JD49) the masters of `doc` in style `design` (User.JFD_OrgDesign of the master's shape;
+    /// "" SH-049's cards, super::same_design), the line as `of` finds it
+    pub fn of_design(doc: &Document, design: &str) -> Masters {
+        Masters::find(doc, Some(design))
+    }
+
+    fn find(doc: &Document, design: Option<&str>) -> Masters {
         let mut m = Masters::default();
         let shape = |mr: MasterRef| super::master_shape(doc, mr);
+        let wanted = |s: ShapeRef| design.is_none_or(|d| super::same_design(&super::design(doc, s), d));
         for mr in doc.masters() {
-            if let Some(k) = shape(mr).filter(|&s| super::is_own_card(doc, s)).and_then(|s| kind(doc, s)) {
+            if let Some(k) = shape(mr).filter(|&s| super::is_own_card(doc, s) && wanted(s)).and_then(|s| kind(doc, s)) {
                 m.cards.entry(k).or_insert(mr);
             }
         }
+        m.line = doc.masters().find(|&mr| instance::MasterTexts::of(doc, mr).name_u == super::LINE_MASTER).or_else(|| doc.masters().find(|&mr| super::is_line_master(doc, mr)));
         for mr in doc.masters() {
             let nu = instance::MasterTexts::of(doc, mr).name_u;
-            if nu == super::LINE_MASTER {
-                m.line.get_or_insert(mr);
-            } else if let Some(k) = Kind::from_name(&nu).filter(|_| shape(mr).is_none_or(|s| super::visio_kind(doc, s).is_none())) {
+            if super::is_line_master(doc, mr) {
+                continue;
+            } else if let Some(k) = Kind::from_name(&nu).filter(|_| design.is_none_or(|d| super::same_design("", d)) && shape(mr).is_none_or(|s| super::visio_kind(doc, s).is_none())) {
                 m.cards.entry(k).or_insert(mr);
             }
         }

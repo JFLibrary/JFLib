@@ -1,0 +1,16 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Gartenzubehör (SH-178, JD47): Draufsichten in echter Größe (Masterseiten 1:100, große Anlagen 1:200).
+# Erzeugt von make_site.py.
+# Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Zäune und Mauern sind Streifen auf ihrer Achse (Tore docken hinein), Beläge Flächen mit ihrem Muster, die
+# Größe in den Shape-Daten; die Gartensprinkler sind die Regner aus Bewässerung.  Der Gartenweg ist ergänzt.
+stencil: Garden Accessories
+file: site_garden
+name.de: Gartenzubehör
+name.en: Garden Accessories
+name.es: Accesorios de jardín
+name.it: Accessori da giardino
+name.fr: Accessoires de jardin
+category: outdoor
+masters: wooden_fence, wooden_gate, concrete_slabs, lawn, chain_link_fence, chain_link_gate, wooden_post, concrete_post, metal_post, garden_wall, stone_wall, brick_paving_1, brick_paving_2, brick_paving_3, brick_paving_4, brick_paving_5, brick_paving_6, cobblestones_1, cobblestones_2, cobblestones_3, cobblestones_4, natural_stone, round_stepping_stone, square_stepping_stone, hexagonal_stepping_stone, driveway, terrace, garden_path, rotary_sprinkler, square_sprinkler, spray_head
+quick: 4

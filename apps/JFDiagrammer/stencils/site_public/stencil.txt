@@ -1,0 +1,15 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Öffentliche Plätze (SH-214, JD47): Draufsichten in echter Größe (Masterseiten 1:100, große Anlagen 1:200).
+# Erzeugt von make_site.py.
+# Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Stadtmobiliar und Außenanlagen in echter Größe.
+stencil: Public Spaces
+file: site_public
+name.de: Öffentliche Plätze
+name.en: Public Spaces
+name.es: Espacios públicos
+name.it: Spazi pubblici
+name.fr: Espaces publics
+category: outdoor
+masters: park_bench, street_light, litter_bin, picnic_table, lamp_post, area_light_1, area_light_2, ground_light, waste_container, fire_hydrant, pay_station, guard_house, boom_gate, street_bollard, bicycle_rack, manhole_cover, drain_grate, wheelchair_symbol, outdoor_bench, garden_chair, deck_chair, parasol, patio_table, boulder, bird_bath, barbecue, speed_bump, entrance_gate, traffic_cone, jetty, pond_1, pond_2, stream_1, stream_2, footbridge
+quick: 4

@@ -10,9 +10,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- (JD47) Stencil category `outdoor` (`stencil::CATEGORIES`): JFDiagrammer's outdoor stencils of the building plan (vehicles, plants, garden accessories, parking and roads, sports fields, public spaces, irrigation), the submenu Pläne und Grundrisse › Außenanlagen
 - (JD44) Stencil category `services` (`stencil::CATEGORIES`): JFDiagrammer's building services stencils (ducts, air terminals, HVAC equipment and controls, pipes and valves, sanitary objects), the submenu Pläne und Grundrisse › Haustechnik
 - (JD45) Stencil category `building` (`stencil::CATEGORIES`): JFDiagrammer's building, security and factory stencils, the submenu Pläne und Grundrisse › Gebäude und Sicherheit
 - (JD46) Stencil category `furnishing` (`stencil::CATEGORIES`): JFDiagrammer's furnishing stencils of the building plan (interior, office equipment and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und Grundrisse › Einrichtung
+- (JD49) Stencil category `orgstyles` (`stencil::CATEGORIES`): the eleven organization chart styles of JFDiagrammer, the submenu Geschäft › Organigramm
+- (JD49) `template`: a starter diagram may name its own `stencils` (the windows part of its form; the starters of the organization chart styles open their style's stencil)
+- (JD48) Stencil category `directions` (`stencil::CATEGORIES`): JFDiagrammer's map stencils (recreation, landmarks, metro, roads, transportation, directional map 3-D), the submenu Pläne und Grundrisse › Karte
 - (JD41) Stencil category `mechanical` (`stencil::CATEGORIES`): JFDiagrammer's mechanical engineering stencils (fluid power, standard parts, tolerances, welding symbols), the submenu Konstruktion › Maschinenbau
 - (JD39) Stencil categories `wireframe` and `website` (`stencil::CATEGORIES`): JFDiagrammer's wireframe and website stencils, submenus of Software und Datenbank
 - (JD35) The stencil category `electrical` (`stencil::CATEGORIES`): JFDiagrammer's electrical stencils, a submenu of Konstruktion
@@ -30,6 +34,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - (JD37) Stencil sources: `[SvgColors]` (rows `Color = #RRGGBB; Value = <formula or colour>`) writes a colour of the master's `svg:` drawings as that value wherever they fill or stroke in it, `Sheet.1!` being the master shape (also in included files; without `svg:` or with a colour twice a build error). Template starters: `Controls.<Row>.On = "row"` and `Controls.<Row>.Point = n` glue a control handle of the shape to connection point n (from 1) of the shape of an earlier row, as the app glues a dragged handle (`LOC(PNT(...))`)
 - (JD42) Stencil category `sw` (`stencil::CATEGORIES`): JFDiagrammer's software stencils, the submenu Software und Datenbank › Software
+- (JD50) `stencil::finish_master`, `MasterProps` / `set_master_props`, `master_icon`, `icon_decode` / `icon_encode`, `icon_of` / `set_icon`, `random_guid`, `PF_*`: masters the user makes or changes written the way the stencil tool writes its masters (Visio's attributes, a kept BaseID and a new UniqueID, the JFD_ cells in five languages, the rendered 32 x 32 icon); `master_icon` renders on an empty page of its own when the first page has shapes
+- (JD51) Template registers bound to the drawing: `template::REGISTERS` knows `plan` (the register Plan of building plans), `space_plan` (its space plan form) and `process` (Verfahrenstechnik); `template::visio_registers` reads the register a drawing Visio made from one of its templates asks for from the add-on events of its EventList (Aec, FMModel, PESolution, GC, ts; measured in Visio 16)
 - (JD52) Stencil sources: layer: and shape_categories: in stencil.txt (every master) and in a master's header (- for none); the master page gets a Layer row per layer with the names in five languages (stencil::LAYERS, User.JFD_Layer<n>), every shape of the master LayerMember, the master shape User.msvShapeCategories
 
 ### Changed

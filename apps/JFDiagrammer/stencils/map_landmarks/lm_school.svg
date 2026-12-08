@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>School, 3-D landmark</title>
+  <polygon class="top" points="8,24 48,24 58,14 18,14" fill="#D8E1EA"/>
+  <polygon class="side" points="48,24 58,14 58,30 48,40" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="24" width="40" height="16" fill="#ACBFD3"/>
+  <polygon class="side" points="48,25 60,13 54,11" fill="#6C8EB1"/>
+  <polygon class="top" points="6,25 48,25 54,11 12,11" fill="#D8E1EA"/>
+  <polygon class="top" points="30,9 34,9 37,6 33,6" fill="#D8E1EA"/>
+  <polygon class="side" points="34,9 37,6 37,11 34,14" fill="#6C8EB1"/>
+  <rect class="front" x="30" y="9" width="4" height="5" fill="#ACBFD3"/>
+  <polygon class="side" points="32,5 34.6,9 37.6,6 35,2" fill="#6C8EB1"/>
+  <polygon class="front" points="29.4,9 32,5 34.6,9" fill="#ACBFD3"/>
+  <rect class="deep" x="31" y="10" width="2" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="9.6" y="26" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="9.6" y="33" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="14.2" y="26" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="14.2" y="33" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="18.8" y="26" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="18.8" y="33" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="33.6" y="26" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="33.6" y="33" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="38.2" y="26" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="38.2" y="33" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="42.8" y="26" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="42.8" y="33" width="3.6" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <polyline class="ink" points="9.6,28.5 13.2,28.5" stroke-width="0.5"/>
+  <polyline class="ink" points="9.6,35.5 13.2,35.5" stroke-width="0.5"/>
+  <polyline class="ink" points="14.2,28.5 17.8,28.5" stroke-width="0.5"/>
+  <polyline class="ink" points="14.2,35.5 17.8,35.5" stroke-width="0.5"/>
+  <polyline class="ink" points="18.8,28.5 22.4,28.5" stroke-width="0.5"/>
+  <polyline class="ink" points="18.8,35.5 22.4,35.5" stroke-width="0.5"/>
+  <polyline class="ink" points="33.6,28.5 37.2,28.5" stroke-width="0.5"/>
+  <polyline class="ink" points="33.6,35.5 37.2,35.5" stroke-width="0.5"/>
+  <polyline class="ink" points="38.2,28.5 41.8,28.5" stroke-width="0.5"/>
+  <polyline class="ink" points="38.2,35.5 41.8,35.5" stroke-width="0.5"/>
+  <polyline class="ink" points="42.8,28.5 46.4,28.5" stroke-width="0.5"/>
+  <polyline class="ink" points="42.8,35.5 46.4,35.5" stroke-width="0.5"/>
+  <rect class="deep" x="25" y="31.5" width="6" height="8.5" fill="#415D7A"/>
+  <polygon class="top" points="24.2,31.5 28,28.3 29.5,26.8 25.7,30" fill="#D8E1EA"/>
+  <polygon class="top" points="28,28.3 31.8,31.5 33.3,30 29.5,26.8" fill="#D8E1EA"/>
+  <polygon class="front" points="24.2,31.5 28,28.3 31.8,31.5" fill="#ACBFD3"/>
+  <polygon class="deep" points="50.5,24.5 55.5,19.5 55.5,23.5 50.5,28.5" fill="#415D7A" stroke="none"/>
+</svg>

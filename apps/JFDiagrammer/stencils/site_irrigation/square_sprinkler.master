@@ -1,0 +1,101 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Viereckregner (SH-168; SH-178 „Gartensprinkler 2“): die beregnete Fläche 10,00 x 8,00 m als Rechteck (Prop.Length x Prop.Width,
+# durchscheinend wie der Kreisregner), der Kopf in der Mitte als Quadrat 3 x 3 mm auf dem Papier (Loch) mit dem Regnerrohr.
+# Beide Verbindungspunkte im Kopf: setzt sich in die Leitung wie der Kreisregner.
+master: Square sprinkler
+name.de: Viereckregner
+name.en: Square sprinkler
+name.es: Aspersor oscilante
+name.it: Irrigatore oscillante
+name.fr: Arroseur oscillant
+prompt.de: Viereckregner (Schwenkregner): die rechteckige Wurffläche in echter Größe; Länge und Breite in den Shape-Daten. Setzt sich in die Leitung, auf die er fällt.
+prompt.en: Square (oscillating) sprinkler: the rectangular watered area in real size; length and width in the shape data. Sits in the line it is dropped on.
+prompt.es: Aspersor oscilante: la superficie rectangular regada a tamaño real; longitud y anchura en los datos de forma. Se inserta en la tubería sobre la que cae.
+prompt.it: Irrigatore oscillante: la superficie rettangolare irrigata in grandezza reale; lunghezza e larghezza nei dati della forma. Si inserisce nella tubazione su cui cade.
+prompt.fr: Arroseur oscillant : la surface rectangulaire arrosée en grandeur réelle ; longueur et largeur dans les données de forme. S'insère dans la conduite sur laquelle il tombe.
+keywords.de: Viereckregner, Schwenkregner, Regner, Rasensprenger, Sprinkler, Bewässerung, Beregnung, Garten, Rasen, Bewässerungsplan
+keywords.en: square sprinkler, oscillating sprinkler, sprinkler, lawn sprinkler, irrigation, sprinkler system, garden, lawn, irrigation plan
+keywords.es: aspersor oscilante, aspersor, regador, riego, aspersión, jardín, césped
+keywords.it: irrigatore oscillante, irrigatore, irrigazione, impianto di irrigazione, giardino, prato
+keywords.fr: arroseur oscillant, arroseur, arrosage, irrigation, jardin, pelouse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegndTrans = 65%
+FillBkgndTrans = 65%
+ShapeSplit = 1
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# sitzt in der Leitung, auf die er fällt (diagram_core::autoconn)
+JFD_InLine: Value = 1
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 10 m
+        Value.us = 32.8 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 8 m
+       Value.us = 26.2 ft
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# beregnete Fläche
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Kopf (Loch in der Fläche)
+[Geometry]
+MoveTo  X = Width*0.5-1.5 mm*User.S; Y = Height*0.5-1.5 mm*User.S
+LineTo  X = Width*0.5+1.5 mm*User.S; Y = Height*0.5-1.5 mm*User.S
+LineTo  X = Width*0.5+1.5 mm*User.S; Y = Height*0.5+1.5 mm*User.S
+LineTo  X = Width*0.5-1.5 mm*User.S; Y = Height*0.5+1.5 mm*User.S
+LineTo  X = Width*0.5-1.5 mm*User.S; Y = Height*0.5-1.5 mm*User.S
+
+# Kopf: Regnerrohr
+[Geometry]
+MoveTo  X = Width*0.5-1.1 mm*User.S; Y = Height*0.5-0.35 mm*User.S
+LineTo  X = Width*0.5+1.1 mm*User.S; Y = Height*0.5-0.35 mm*User.S
+LineTo  X = Width*0.5+1.1 mm*User.S; Y = Height*0.5+0.35 mm*User.S
+LineTo  X = Width*0.5-1.1 mm*User.S; Y = Height*0.5+0.35 mm*User.S
+LineTo  X = Width*0.5-1.1 mm*User.S; Y = Height*0.5-0.35 mm*User.S

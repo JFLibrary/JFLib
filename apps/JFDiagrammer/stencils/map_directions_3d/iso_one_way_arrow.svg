@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 16" width="128" height="64"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>One-way street, isometric</title>
+  <polygon class="top" points="16,0 32,8 28.48,9.76 12.48,1.76" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="3.52,6.24 19.52,14.24 16,16 0,8" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="12.48,1.76 28.48,9.76 19.52,14.24 3.52,6.24" fill="#6C8EB1" stroke="none"/>
+  <polygon class="screen" points="10.88,4.8 17.6,8.16 19.2,7.36 21.76,10.88 14.72,9.6 16.32,8.8 9.6,5.44" fill="#ECF0F5" stroke="none"/>
+</svg>

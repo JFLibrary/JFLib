@@ -6,3 +6,4 @@
 fs.user                              # JD4: the drawings and stencils the user opens (the file dialog, the command line), later saves
 print                                # JD12: printing (plat::PrintDoc: the system's print dialog, the portal)
 url https http mailto                # JD8: a shape's hyperlink (Ctrl+click, its menu row) after its QuickInfo showed the address
+fs.write $DOCUMENTS/Meine?Shapes/** $DOCUMENTS/My?Shapes/** $DOCUMENTS/Mis?formas/** $DOCUMENTS/Forme?personali/** $DOCUMENTS/Mes?formes/**   # JD50: the own stencils in "Meine Shapes" (Visio's folder, in the five languages)

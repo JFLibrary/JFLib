@@ -1132,3 +1132,143 @@ fn our_masters_beside_visios() {
 fn f_line(doc: &Document, owner: Owner) -> ShapeRef {
     doc.top_shapes(owner).find(|&s| glue::is_one_d(doc, s)).unwrap()
 }
+
+// ---- 8. (JD49) the styles of Organigramm › Shapes
+
+// card_master in style `design` (User.JFD_OrgDesign, NameU "<kind> <design>"), its photo slot
+// (PL, PB, PS, Pad) and whether a new card shows the photo's place
+fn style_master(f: &mut Fx, kind: Kind, design: &str, show: bool) -> MasterRef {
+    let m = card_master(f, kind);
+    f.edit(|tx, _| {
+        // (JD49) as the stencils name them ("Manager Coin JFD"): the style is User.JFD_OrgDesign, not the NameU
+        let nu = alloc::format!("{} {design} JFD", kind.name_u());
+        tx.rename_master(m, &nu, &nu)?;
+        let slot = tx.doc().master(m).unwrap().master_shape().unwrap();
+        let sh = SheetRef::Shape(ShapeRef { owner: Owner::Master(m), slot });
+        let d = tx.intern(design);
+        tx.set_user(sh, DESIGN, Value::Text(d), Some(Unit::Str))?;
+        for (n, v) in [("Pad", 0.08), ("PL", 0.1), ("PB", 0.3), ("PS", 0.4)] {
+            tx.set_user(sh, n, Value::Num(v), None)?;
+        }
+        tx.set_user(sh, PHOTO, Value::Num(if show { 1.0 } else { 0.0 }), Some(Unit::Bool))?;
+        tx.set_user(sh, HAS_PHOTO, Value::Num(0.0), Some(Unit::Bool))
+    });
+    m
+}
+
+#[test]
+fn style_names() {
+    assert!(same_design("", "Cards"));
+    assert!(same_design(" coin ", "Coin"));
+    assert!(!same_design("Coin", ""));
+    let mut f = fx();
+    let a = f.card(Kind::Position, [1.0, 1.0]);
+    assert_eq!(design(&f.doc, a), "", "SH-049's cards have none");
+}
+
+// the masters of a drawing by style; a style's reporting line found by its cell
+#[test]
+fn masters_by_style() {
+    let mut f = fx();
+    let k = card_master(&mut f, Kind::Manager);
+    let c = style_master(&mut f, Kind::Manager, "Coin", true);
+    let s = style_master(&mut f, Kind::Position, "Stone", false);
+    assert_eq!(data::Masters::of(&f.doc).cards.get(&Kind::Manager), Some(&k), "the first of each kind");
+    assert_eq!(data::Masters::of_design(&f.doc, "").cards.get(&Kind::Manager), Some(&k));
+    assert_eq!(data::Masters::of_design(&f.doc, "Cards").cards.get(&Kind::Manager), Some(&k));
+    let coin = data::Masters::of_design(&f.doc, "coin");
+    assert_eq!((coin.cards.get(&Kind::Manager), coin.cards.len()), (Some(&c), 1));
+    assert_eq!(data::Masters::of_design(&f.doc, "Stone").cards.get(&Kind::Position), Some(&s));
+    assert_eq!(master_design(&f.doc, c), "Coin");
+    // a line master of a style: no NameU "Reporting line", User.JFD_OrgLine "Solid"
+    assert_eq!(line_master(&f.doc), None);
+    let l = card_master(&mut f, Kind::Position);
+    f.edit(|tx, _| {
+        tx.rename_master(l, "Reporting line Coin", "Reporting line Coin")?;
+        let slot = tx.doc().master(l).unwrap().master_shape().unwrap();
+        let sh = SheetRef::Shape(ShapeRef { owner: Owner::Master(l), slot });
+        let (user, kind) = (SecKey::one(tx.intern("User")), RowKey::Named(tx.intern(KIND)));
+        tx.delete_row(sh, user, kind)?;
+        let v = tx.intern("Solid");
+        tx.set_user(sh, LINE, Value::Text(v), Some(Unit::Str))
+    });
+    assert!(is_line_master(&f.doc, l));
+    assert_eq!(line_master(&f.doc), Some(l));
+    assert_eq!(data::Masters::of(&f.doc).line, Some(l));
+    assert!(!data::Masters::of(&f.doc).cards.values().any(|&m| m == l), "the line is no card");
+}
+
+// Organigramm › Shapes: every card in another style of its kind -- tree, data, places, the photo,
+// the arrangement stay; the photo's place of a card without a photo is the new style's; one undo
+// step; a card in that style already is left alone
+#[test]
+fn a_style_swaps_the_masters_and_keeps_the_rest() {
+    let mut f = fx();
+    let mgr = card_master(&mut f, Kind::Manager);
+    let pos = card_master(&mut f, Kind::Position);
+    let coin: BTreeMap<Kind, MasterRef> = [Kind::Executive, Kind::Manager, Kind::Position].into_iter().map(|k| (k, style_master(&mut f, k, "Coin", true))).collect();
+    let (owner, page) = (f.owner, f.page);
+    let e = f.card(Kind::Executive, [5.0, 8.0]);
+    let (m, _) = f.edit(|tx, eng| place_card(tx, eng, page, mgr, [5.0, 6.0], 0));
+    let (p, _) = f.edit(|tx, eng| place_card(tx, eng, page, pos, [5.0, 4.0], 0));
+    f.line(e, m);
+    f.line(m, p);
+    f.edit(|tx, eng| {
+        set_field(tx, eng, m, "Name", "Anna Berger")?;
+        set_field(tx, eng, p, "Name", "Lea Kraus")?;
+        set_arrangement(tx, eng, owner, &[m], Arrange::VerticalRight)?;
+        set_photo(tx, eng, m, &png(40, 30)).map(|_| ())
+    });
+    let before: Vec<[f64; 2]> = [e, m, p].iter().map(|&s| f.mid(s)).collect();
+    let line = f_line(&f.doc, owner);
+    let (new, change) = f.edit(|tx, eng| set_design(tx, eng, &[e, m, p, line], &coin, "Coin", 0));
+    assert_eq!(new.len(), 3, "the line is no card");
+    // one undo step takes the switch back
+    let mut doc = f.doc.clone();
+    assert!(change.unwrap().undo(&mut doc));
+    assert_eq!((kind(&doc, m), design(&doc, m)), (Some(Kind::Manager), String::new()));
+    assert_eq!(photos(&doc, m).len(), 1);
+    assert_eq!(chart(&doc, owner).superior.get(&p), Some(&m));
+    let ch = chart(&f.doc, owner);
+    let [ne, nm, np] = [new[0], new[1], new[2]];
+    for (&n, k) in new.iter().zip([Kind::Executive, Kind::Manager, Kind::Position]) {
+        assert_eq!(kind(&f.doc, n), Some(k));
+        assert_eq!(design(&f.doc, n), "Coin");
+    }
+    for (&n, b) in new.iter().zip(&before) {
+        let a = f.mid(n);
+        assert!(close(a[0], b[0]) && close(a[1], b[1]), "the places stay: {a:?} {b:?}");
+    }
+    assert_eq!(field(&f.doc, nm, "Name"), "Anna Berger");
+    assert_eq!(field(&f.doc, np, "Name"), "Lea Kraus");
+    assert_eq!(ch.superior.get(&nm), Some(&ne));
+    assert_eq!(ch.subs(nm), &[np]);
+    assert_eq!(arrangement(&f.doc, nm), Arrange::VerticalRight);
+    // the photo comes along, in the new style's slot (PB: its bottom)
+    let pics = photos(&f.doc, nm);
+    assert_eq!(pics.len(), 1);
+    assert_eq!(user_num(&f.doc, nm, HAS_PHOTO), Some(1.0));
+    assert_eq!(user_num(&f.doc, nm, PHOTO), Some(1.0));
+    let mut tx = f.doc.transaction("recalc");
+    let mut sheets = Vec::new();
+    push_tree(tx.doc(), nm, &mut sheets);
+    f.eng.recalc(&mut tx, &sheets).unwrap();
+    tx.commit();
+    let fr = ops::frame(&f.doc, nm);
+    let want = fr.at([0.1 + 0.2, 0.3 + 0.2]);
+    let got = f.mid(pics[0]);
+    assert!(close(got[0], want[0]) && close(got[1], want[1]), "the photo in the slot: {got:?} {want:?}");
+    // no photo: the style's own photo place (Coin shows it)
+    assert_eq!(user_num(&f.doc, np, PHOTO), Some(1.0));
+    // already in the style: nothing to do
+    let (again, _) = f.edit(|tx, eng| set_design(tx, eng, &new, &coin, "coin", 0));
+    assert!(again.is_empty());
+    // and back to SH-049's cards: their masters, the photo place as SH-049's master has it
+    let cards: BTreeMap<Kind, MasterRef> = [(Kind::Manager, mgr), (Kind::Position, pos)].into_iter().collect();
+    let (back, _) = f.edit(|tx, eng| set_design(tx, eng, &new, &cards, "", 0));
+    assert_eq!(back.len(), 3);
+    assert_eq!(kind(&f.doc, back[0]), Some(Kind::Executive), "a kind the style has no master for keeps its kind");
+    assert_eq!(design(&f.doc, back[1]), "");
+    assert_eq!(photos(&f.doc, back[1]).len(), 1);
+    assert_ne!(user_num(&f.doc, back[2], PHOTO), Some(1.0), "the style's photo place does not come along");
+}

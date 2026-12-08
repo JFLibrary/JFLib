@@ -59,7 +59,7 @@ const SIDEBAR_W: i32 = 240;
 const ID_HIDE_ASK: u32 = 0x5F10_0000;
 
 /// the panels (titles in the current language)
-pub(crate) fn panels() -> [DockPanel<'static>; 13] {
+pub(crate) fn panels() -> [DockPanel<'static>; 16] {
     [
         // its hide button asks first (DP_ASK, ask_hide)
         DockPanel::new(P_SHAPES, t("Shapes"), JD_STENCIL_MENU).at(DOCK_LEFT, 0).flags(DP_ASK),
@@ -78,6 +78,11 @@ pub(crate) fn panels() -> [DockPanel<'static>; 13] {
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_NAV, t("Navigation"), JD_TASK_PANES).at(DOCK_RIGHT, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_EXPLORER, t("Zeichnungsexplorer"), JD_DRAWING_EXPLORER).at(DOCK_RIGHT, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_LAYERS, crate::tc("Ebenen|Bereich"), JD_LAYER_PROPERTIES).at(DOCK_RIGHT, 0) },
+        // (JD51) Plan › Explorer-Fenster (plan_register.rs)
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::plan_register::P_SPACE, t("Raum-Explorer"), JD_PLAN_EXPLORER).at(DOCK_RIGHT, 0) },
+        // (JD51) Verfahrenstechnik › Komponenten-Explorer, Anschluss-Explorer (process_register.rs)
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::process_register::P_COMPONENTS, t("Komponenten-Explorer"), JD_PE_COMPONENTS).at(DOCK_RIGHT, 0) },
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::process_register::P_CONNECTIONS, t("Anschluss-Explorer"), JD_PE_CONNECTIONS).at(DOCK_RIGHT, 0) },
     ]
 }
 
@@ -102,6 +107,11 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         P_COMMENTS => crate::comments_ui::pane(app, ui),
         // (JD20 a11y)
         P_A11Y => crate::a11y_check::pane(app, ui),
+        // (JD51) the Raum-Explorer
+        crate::plan_register::P_SPACE => crate::plan_register::space_pane(app, ui),
+        // (JD51) the explorers of Verfahrenstechnik
+        crate::process_register::P_COMPONENTS => crate::process_register::components_pane(app, ui),
+        crate::process_register::P_CONNECTIONS => crate::process_register::connections_pane(app, ui),
         // (JD22 panes)
         _ => crate::panes_more::pane(app, ui, id),
     }
@@ -110,7 +120,7 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
 // ------------------------------------------------------------------ the context menus
 
 // i18n
-static SHAPE_MENU: [Mi; 33] = [
+static SHAPE_MENU: [Mi; 38] = [
     // (JD15, SP-12) the rows of the shape's Actions section first, as in Visio (cmds_actions.rs)
     Mi::List(crate::cmds_actions::ACTION_ROWS, crate::cmds_actions::ACTION_ROWS_MAX, ""),
     Mi::Cmd(CUT), Mi::Cmd(COPY), Mi::Cmd(PASTE), Mi::Sep,
@@ -131,6 +141,8 @@ static SHAPE_MENU: [Mi; 33] = [
     Mi::Cmd(TL_CONFIGURE), Mi::Cmd(TL_MARKER), Mi::Cmd(TL_SYNC), Mi::Cmd(TL_EXPAND),
     // (JD40) a Gantt row's and a calendar entry's dialog (hidden for other shapes)
     Mi::Cmd(GANTT_TASK_EDIT), Mi::Cmd(CAL_ENTRY_EDIT),
+    // (JD51) a wall's entries, In Wände konvertieren in plans (hidden elsewhere)
+    Mi::Cmd(PLAN_DIMENSION), Mi::Cmd(PLAN_GUIDE), Mi::Cmd(PLAN_TO_WALLS), Mi::Cmd(PLAN_DISPLAY_SHAPE),
     Mi::Sub("Anordnen", &[Mi::Cmd(BRING_FRONT), Mi::Cmd(BRING_FORWARD), Mi::Cmd(SEND_BACK), Mi::Cmd(SEND_BACKWARD)]),
     // (JD18) Verknüpfung mit Zeile aufheben (data_pane.rs)
     Mi::Sub("Daten", &[Mi::Cmd(PANE_DATA), Mi::Cmd(SHAPE_DATA_DEFINE), Mi::Sep, Mi::Cmd(DATA_UNLINK), Mi::Sep, Mi::Cmd(DG_EDIT_GRAPHIC), Mi::Cmd(PANE_DG_FIELDS)]),
@@ -138,9 +150,12 @@ static SHAPE_MENU: [Mi; 33] = [
     Mi::Cmd(REPORT_REFRESH),
     // (JD8 rest) the shape's links follow its Hyperlink row (cmds_text::LINK_ROWS, ZF-12)
     Mi::Cmd(HYPERLINK), Mi::List(crate::cmds_text::LINK_ROWS, crate::cmds_text::LINK_ROWS_MAX, ""), Mi::Cmd(COMMENT_NEW),
-    Mi::Sub("Formatieren", &[Mi::Cmd(FORMAT_TEXT), Mi::Cmd(FORMAT_LINE), Mi::Cmd(FORMAT_FILL), Mi::Cmd(FORMAT_SHADOW)]),
+    // (JD50, MS-08) Formatvorlage…, Format des Masters verwenden
+    Mi::Sub("Formatieren", &[Mi::Cmd(FORMAT_TEXT), Mi::Cmd(FORMAT_LINE), Mi::Cmd(FORMAT_FILL), Mi::Cmd(FORMAT_SHADOW), Mi::Sep, Mi::Cmd(STYLE_APPLY), Mi::Cmd(USE_MASTER_FORMAT)]),
     Mi::Sub("Verbinderart", &[Mi::Cmd(CONN_RIGHT_ANGLE), Mi::Cmd(CONN_STRAIGHT), Mi::Cmd(CONN_CURVED), Mi::Sep, Mi::Cmd(CONN_RESET)]),
     Mi::Sep, Mi::Cmd(ADD_TO_MY_SHAPES),
+    // (JD50) an instance's master in the master window (hidden for other shapes)
+    Mi::Cmd(INSTANCE_MASTER),
     // (JD15, SP-01) Shape-Name
     Mi::Cmd(SHAPE_NAME),
     // (JD20 a11y) Alternativtext bearbeiten...
@@ -173,6 +188,8 @@ pub(crate) fn center(app: &mut Diagrammer, ui: &mut Ui) {
     ui.box_begin(0, BOX_V, 0);
     // (JD21 groups) the bar of a group opened on the canvas (groups_view.rs)
     crate::groups_view::bar(app, ui);
+    // (JD50) the bar of the master window (master_edit.rs)
+    crate::master_edit::bar(app, ui);
     // (JD7) the canvas with the rulers and the edit layer (edit_canvas.rs); the shape's menu while
     // a shape is selected, else the page's (the edit layer selects on the right click first)
     crate::edit_canvas::canvas(app, ui, ID_CANVAS, |app, ui| {

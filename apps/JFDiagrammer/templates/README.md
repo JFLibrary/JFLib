@@ -55,7 +55,7 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 | `active` | nein | die Schablone, die aufgeklappt ist (Standard: die erste) |
 | `design` | nein | Design aller Seiten: `NetLab` (Standard), `Contour`, `Contrast` (`diagram_core::design::catalog`) |
 | `variant` | nein | Variante des Designs, 1–4 (Standard 1) |
-| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“), (JD33) `timeline` (Register „Zeitachse“), (JD40) `gantt` (Register „Gantt-Diagramm“), `calendar` (Register „Kalender“) |
+| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“), (JD33) `timeline` (Register „Zeitachse“), (JD40) `gantt` (Register „Gantt-Diagramm“), `calendar` (Register „Kalender“), (JD51) `plan` (Register „Plan“ der Baupläne), `space_plan` (dasselbe Register in der Form für den Raumplan), `process` (Register „Verfahrenstechnik“). Das Register kommt mit `User.JFD_Registers` in jede Zeichnung aus der Vorlage und bleibt beim Speichern; Zeichnungen, die Visio aus seinen Vorlagen anlegt, erkennt die App an Visios Add-on-Ereignissen (`template::visio_registers`) |
 | `rules` | nein | Datei mit einem Regelsatz (siehe unten) |
 | `starters` | nein | die Startdiagramme, durch Komma getrennt, ohne Endung `.starter`, in Katalog-Reihenfolge |
 | `default` | nein | was der Katalog vorwählt: `blank` (Standard) oder ein Startdiagramm (sein Eintrag in `starters` oder sein universeller Name) |
@@ -73,7 +73,7 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 
 Maßstab: `PageScale` ist die Länge auf dem Papier, `DrawingScale` die Länge in der Wirklichkeit.
 (JD31) Pläne (Kategorie `maps`) liegen auf A3 bzw. Tabloid (Grundriss 1:50 und Schriftfeld), die übrigen
-Vorlagen auf A4 bzw. Letter; diagramiotest `templates/page` prüft das.
+Vorlagen auf A4 bzw. Letter, (JD48) auch die Wegbeschreibungen (Skizzen 1:1); diagramiotest `templates/page` prüft das.
 1:20 metrisch also `PageScale = 1 mm; DrawingScale = 20 mm; DrawingScaleType = 3`, in US etwa
 `PageScale.us = 1 in; DrawingScale.us = 20 in`. Einheit der Anzeige ist die Einheit, in der
 `PageWidth` geschrieben ist (`U="MM"`, `U="IN"`).
@@ -108,6 +108,7 @@ Nutzer abwandelt, und ein Tipp-Shape, das er löscht.
 | `starter` | ja, erste Kopfzeile | universeller Name; der Dateistamm der Ausgabe ist `<file>-<starter>` |
 | `name.<sprache>` | ja, alle fünf | Name im Katalog, z. B. „Waagerecht“, „Beispiel: Bestellung“ |
 | `description.<sprache>` | nein | eigene Beschreibung (sonst die der Vorlage) |
+| `stencils` | nein | (JD49) die Schablonen, die diese Fassung statt der der Vorlage öffnet (durch Komma getrennt, die erste aufgeklappt), etwa die Schablone eines Organigramm-Stils: `orgchart/coin.starter` öffnet `org_coin` und `callouts`. Eine Schablone, die es nicht gibt, ist ein Baufehler |
 | `layout` | nein | (JD28) `orgchart`: nach den Shapes wird jedes Organigramm der Seite unter seiner Wurzel angeordnet wie Organigramm › Neu layouten (`diagram_core::orgchart::relayout`): die Wurzeln (Karten ohne Vorgesetzte) bleiben, wo die Datei sie hinstellt, die übrigen Karten bekommen ihren Platz, die Berichtslinien werden geklebt und verlegt, wie die Anordnung es will. Die Reihenfolge der Untergebenen ist die ihrer Plätze in der Datei. Beispiel: `orgchart/sample.starter`. (JD40) `schedule`: Zeitachsen bekommen ihre Skala und die Marker darauf ihre Formeln (`timeline::attach`), ein Jahreskalender seine zwölf Monate (`calendar::layout_year`), lose Gantt-Zeilen werden Zeilen des Rahmens darüber und die Skala passt sich an (`gantt::adopt`; `User.JFD_GPreds = "1;2"` nennt die Vorgänger nach Nummer), PERT-Knoten bekommen die Formeln ihres Netzes (`pert::relink`). Beispiele: `timeline/sample.starter`, `calendar/year.starter`, `gantt/sample.starter`, `gantt/pert.starter` |
 
 ### `[Shapes]`
@@ -186,7 +187,17 @@ Kanal.
 `ceiling_plan` (Deckenspiegel 1:50, US 1/4" = 1'), `site_plan` (Lageplan 1:200, US 1/16" = 1'), `space_plan` (Raumplan 1:100),
 `plant_layout` (Fabrikplan 1:100) und `security_plan` (Sicherheits- und Zutrittsplan 1:100, US 1/8" = 1'). Der Flucht- und
 Rettungsplan von VL-63 ist JD34s `escape_plan`. Wände und Türen der Startdiagramme rasten wie in JD31 ein; Kameras bekommen
-Reichweite und Blickwinkel über `Prop.Range`/`Prop.ViewAngle`.
+Reichweite und Blickwinkel über `Prop.Range`/`Prop.ViewAngle`. (JD47) Der Lageplan öffnet vorn die Außenanlagen
+(Gartenzubehör aktiv) und sein Startdiagramm zeigt Straße, Zufahrt mit Schranke, Parkstreifen (`Prop.Count`) mit Pkw, Fußweg,
+Hecke, Maschendrahtzaun, Rasen und Bäume; Wege, Zäune und Hecken sind Streifen mit `Prop.Width` und kleben wie Wände Ende an
+Ende. Der Deckenspiegel hat die Rasterdecke (`Suspended ceiling grid` aus `bld_structure`, `Prop.GridX`/`Prop.GridY`) und die
+Luftdurchlässe von JD44 (`hvac_diffusers`); Leuchten, Durchlässe und Melder sitzen mittig auf Platten.
+
+(JD48) `make_map_templates.py` schreibt die Vorlagen von VL-64 (Kategorie `maps`, A4/Letter quer 1:1, eine Wegbeschreibung ist
+eine Skizze): `directional_map` (Wegbeschreibung: Straßen, Verkehr, markante Gebäude, Stadtbahn, Freizeitanlagen; Startdiagramm
+„Beispiel: Anfahrt“) und `directional_map_3d` (Wegbeschreibung 3D: die isometrischen Kacheln und die markanten Gebäude; Startdiagramm
+„Beispiel: Anfahrt 3D“, Kacheln von hinten nach vorn auf dem Raster). Das Werkzeug fügt die Straßen der Startdiagramme aneinander und
+an Kreuzung und Kurve und lässt die Stationen in die Linie einrasten (`diagram_core::plan`), wie die App beim Ablegen.
 
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;

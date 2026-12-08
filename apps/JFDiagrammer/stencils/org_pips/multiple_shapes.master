@@ -1,0 +1,169 @@
+# Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
+# Mehrere Shapes Augenzahl (SH-045, JD49): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Multiple"):
+# mehrere Positionen (Art und Anzahl wählt die App).  Gezeichnet als drei kleine Karten im Stil
+# Augenzahl, treppab versetzt ohne Überlappung (in Designs ohne Linien bleiben sie getrennt).
+# Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).
+master: Multiple shapes Pips
+name.de: Mehrere Shapes Augenzahl
+name.en: Multiple shapes Pips
+name.es: Varias formas Puntos
+name.it: Più forme Punti
+name.fr: Plusieurs formes Points
+prompt.de: Legt mehrere Positionen auf einmal an; auf einer Karte abgelegt, werden sie ihr unterstellt.
+prompt.en: Adds several positions at once; dropped on a card, they report to it.
+prompt.es: Añade varios puestos a la vez; si se sueltan sobre una tarjeta, dependen de ella.
+prompt.it: Aggiunge più posizioni in una volta; rilasciate su una scheda, ne dipendono.
+prompt.fr: Ajoute plusieurs postes à la fois ; déposés sur une carte, ils lui sont rattachés.
+keywords.de: mehrere Shapes, Positionen, Stapel, einfügen, Anzahl, Augenzahl, Würfel, Punkte
+keywords.en: multiple shapes, positions, stack, insert, number, pips, die, dots
+keywords.es: varias formas, puestos, pila, insertar, número, puntos, dado
+keywords.it: più forme, posizioni, pila, inserire, numero, punti, dado
+keywords.fr: plusieurs formes, postes, pile, insérer, nombre, points, dé
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 30 mm
+Height.us = 1.2 in
+SelectMode = 0
+
+[User]
+JFD_OrgExpand:  Value = "Multiple"
+
+# die 1. Karte (Position)
+[Part Card1]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.7+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Card1Die]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.7+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Würfel, die Augen als Löcher
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-Height*0.75; Y = Height*0.225
+LineTo  X = Width-Height*0.75+Height*0.55; Y = Height*0.225
+LineTo  X = Width-Height*0.75+Height*0.55; Y = Height*0.225+Height*0.55
+LineTo  X = Width-Height*0.75; Y = Height*0.225+Height*0.55
+LineTo  X = Width-Height*0.75; Y = Height*0.225
+Ellipse  X = Width-Height*0.75+Height*0.55*0.5; Y = Height*0.225+Height*0.55*0.5; A = Width-Height*0.75+Height*0.55*0.5+Height*0.55*0.09; B = Height*0.225+Height*0.55*0.5; C = Width-Height*0.75+Height*0.55*0.5; D = Height*0.225+Height*0.55*0.5+Height*0.55*0.09
+
+# die 2. Karte (Position)
+[Part Card2]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.15+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.35+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Card2Die]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.15+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.35+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Würfel, die Augen als Löcher
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-Height*0.75; Y = Height*0.225
+LineTo  X = Width-Height*0.75+Height*0.55; Y = Height*0.225
+LineTo  X = Width-Height*0.75+Height*0.55; Y = Height*0.225+Height*0.55
+LineTo  X = Width-Height*0.75; Y = Height*0.225+Height*0.55
+LineTo  X = Width-Height*0.75; Y = Height*0.225
+Ellipse  X = Width-Height*0.75+Height*0.55*0.5; Y = Height*0.225+Height*0.55*0.5; A = Width-Height*0.75+Height*0.55*0.5+Height*0.55*0.09; B = Height*0.225+Height*0.55*0.5; C = Width-Height*0.75+Height*0.55*0.5; D = Height*0.225+Height*0.55*0.5+Height*0.55*0.09
+
+# die 3. Karte (Position)
+[Part Card3]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD((Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Card3Die]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD((Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Würfel, die Augen als Löcher
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-Height*0.75; Y = Height*0.225
+LineTo  X = Width-Height*0.75+Height*0.55; Y = Height*0.225
+LineTo  X = Width-Height*0.75+Height*0.55; Y = Height*0.225+Height*0.55
+LineTo  X = Width-Height*0.75; Y = Height*0.225+Height*0.55
+LineTo  X = Width-Height*0.75; Y = Height*0.225
+Ellipse  X = Width-Height*0.75+Height*0.55*0.5; Y = Height*0.225+Height*0.55*0.5; A = Width-Height*0.75+Height*0.55*0.5+Height*0.55*0.09; B = Height*0.225+Height*0.55*0.5; C = Width-Height*0.75+Height*0.55*0.5; D = Height*0.225+Height*0.55*0.5+Height*0.55*0.09

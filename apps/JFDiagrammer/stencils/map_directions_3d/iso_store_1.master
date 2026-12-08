@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Geschäft 1 (SH-221, JD48; Visio: Geschäft 1): zweigeschossiges Haus, unten Schaufenster und Tür nach vorn (+v)
+# unter einer gestreiften Markise (eigene Zeichnung).
+master: 3-D store 1
+name.de: Geschäft 1
+name.en: Store 1
+name.es: Tienda 1
+name.it: Negozio 1
+name.fr: Magasin 1
+prompt.de: Geschäft 1: Laden mit Schaufenster und gestreifter Markise (isometrisch).
+prompt.en: Store 1: a shop with a display window and a striped awning (isometric).
+prompt.es: Tienda 1: tienda con escaparate y toldo a rayas (isométrico).
+prompt.it: Negozio 1: negozio con vetrina e tenda a righe (isometrico).
+prompt.fr: Magasin 1 : boutique avec vitrine et store rayé (isométrique).
+keywords.de: Laden, Geschäft, Schaufenster, Markise, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: shop, store, display window, awning, building, house, 3-D, isometric, directions, map
+keywords.es: tienda, comercio, escaparate, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: negozio, vetrina, tenda, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: boutique, commerce, vitrine, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_store_1.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 18.5 mm
+Height.us = 0.74 in
+QuickStyleFillColor = 105
+LocPinX = Width*0.5
+LocPinY = Height*0.27027
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

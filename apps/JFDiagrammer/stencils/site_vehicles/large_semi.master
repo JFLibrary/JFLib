@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Großer Sattelzug (SH-176; Visio: „Gr. Sattelschlep…“): 16,50 x 2,55 m (EU 96/53); Auflieger 13,60 m, dazwischen
+# 0,60 m Rahmen der Zugmaschine, Fernverkehrs-Fahrerhaus 2,30 m mit Spiegeln.
+master: Large semi-trailer truck
+name.de: Großer Sattelzug
+name.en: Large semi-trailer truck
+name.es: Vehículo articulado grande
+name.it: Autoarticolato grande
+name.fr: Grand véhicule articulé
+prompt.de: Sattelzug in der größten zulässigen Länge. Von oben, maßstäblich (16,5 x 2,55 m), die Fahrtrichtung nach rechts.
+prompt.en: Articulated lorry at the largest permitted length. Top view, to scale (16.5 x 2.55 m), driving to the right.
+prompt.es: Vehículo articulado con la longitud máxima permitida. Vista superior, a escala (16,5 x 2,55 m), hacia la derecha.
+prompt.it: Autoarticolato della massima lunghezza consentita. Vista dall'alto, in scala (16,5 x 2,55 m), verso destra.
+prompt.fr: Véhicule articulé à la longueur maximale autorisée. Vue de dessus, à l'échelle (16,5 x 2,55 m), vers la droite.
+keywords.de: Sattelzug, Sattelzugmaschine, Auflieger, Lkw, Spedition, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: articulated lorry, semi-trailer truck, tractor unit, semi-trailer, haulage, vehicle, top view, traffic, site plan, to scale
+keywords.es: camión articulado, cabeza tractora, semirremolque, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: autoarticolato, trattore stradale, semirimorchio, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: semi-remorque, tracteur routier, poids lourd, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 16500 mm
+Width.us = 649.6063 in
+Height = 2770 mm
+Height.us = 109.05512 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Auflieger
+[Geometry]
+MoveTo  X = 0; Y = Height*0.03971
+LineTo  X = Width*0.82424-User.J*0.5; Y = Height*0.03971
+LineTo  X = Width*0.82424-User.J*0.5; Y = Height*0.96029
+LineTo  X = 0; Y = Height*0.96029
+LineTo  X = 0; Y = Height*0.03971
+
+# Rahmen der Zugmaschine vor dem Auflieger
+[Geometry]
+MoveTo  X = Width*0.82424+User.J*0.5; Y = Height*0.30144
+LineTo  X = Width*0.86061-User.J*0.5; Y = Height*0.30144
+LineTo  X = Width*0.86061-User.J*0.5; Y = Height*0.69856
+LineTo  X = Width*0.82424+User.J*0.5; Y = Height*0.69856
+LineTo  X = Width*0.82424+User.J*0.5; Y = Height*0.30144
+
+# Fahrerhaus
+[Geometry]
+MoveTo  X = Width*0.86424+User.J*0.5; Y = Height*0.03971
+LineTo  X = Width*0.9903; Y = Height*0.03971
+LineTo  X = Width; Y = Height*0.09747
+LineTo  X = Width; Y = Height*0.90253
+LineTo  X = Width*0.9903; Y = Height*0.96029
+LineTo  X = Width*0.86424+User.J*0.5; Y = Height*0.96029
+LineTo  X = Width*0.86061+User.J*0.5; Y = Height*0.93863
+LineTo  X = Width*0.86061+User.J*0.5; Y = Height*0.06137
+LineTo  X = Width*0.86424+User.J*0.5; Y = Height*0.03971
+
+# Dachluke (Loch)
+[Geometry]
+MoveTo  X = Width*0.95758; Y = Height*0.14801
+LineTo  X = Width*0.98485; Y = Height*0.14801
+LineTo  X = Width*0.98485; Y = Height*0.85199
+LineTo  X = Width*0.95758; Y = Height*0.85199
+LineTo  X = Width*0.95758; Y = Height*0.14801
+
+# Spiegel
+[Geometry]
+MoveTo  X = Width*0.94545; Y = 0
+LineTo  X = Width*0.95758; Y = 0
+LineTo  X = Width*0.95758; Y = Height*0.03971-User.J
+LineTo  X = Width*0.94545; Y = Height*0.03971-User.J
+LineTo  X = Width*0.94545; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.94545; Y = Height*0.96029+User.J
+LineTo  X = Width*0.95758; Y = Height*0.96029+User.J
+LineTo  X = Width*0.95758; Y = Height
+LineTo  X = Width*0.94545; Y = Height
+LineTo  X = Width*0.94545; Y = Height*0.96029+User.J

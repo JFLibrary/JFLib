@@ -1,0 +1,121 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD50: the files of the Visio counter-check (visio_check/README.md) -- an own stencil
+# build/jd50-visio.vssx (a master from the page renamed with QuickInfo, keywords, double icon and
+# match by name, made wider in the master window, its icon painted; a circle as a centred fill
+# pattern) and a drawing build/jd50-visio.vsdx (two instances of a document master made wider in the
+# master window, a rectangle filled with the pattern master); Visio opens both and drops the
+# stencil's masters (Shape formatieren is open from the start: the canvas keeps its place)
+cmd 5636
+cmd 4404
+drag 300,300 420,380
+cmd 4400
+click 360,340
+type "Kasse"
+click 900,700
+cmd 4405
+drag 340,430 400,490
+cmd 4400
+click button:"Weitere Shapes"
+click "Neue Schablone (metrisch)"
+drag 360,340 120,560
+wait 600
+drag 370,460 120,560
+expect button:"Kasse" exists
+expect button:"Shape" exists
+# Kasse: name, QuickInfo, keywords, double icon, match by name
+rclick button:"Kasse"
+click menuitem:"Master bearbeiten"
+click menuitem:"Master-Eigenschaften..."
+move 900,700
+type "Registrierkasse"
+click #2052194306
+type "Bondrucker an der Kasse"
+click #2052194307
+type "Bon, Kasse"
+click #2052194308
+click listitem:"Doppelt (64 × 64)"
+click checkbox:"Beim Ablegen über den Namen abgleichen"
+click button:"OK"
+expect button:"Registrierkasse" exists
+# the circle: a centred fill pattern
+rclick button:"Shape"
+click menuitem:"Master bearbeiten"
+click menuitem:"Master-Eigenschaften..."
+move 900,700
+type "Punkte"
+click #2052194315
+click listitem:"Füllmuster"
+click #2052194316
+click listitem:"Zentriert"
+click button:"OK"
+expect button:"Punkte" exists
+# Registrierkasse wider in the master window (a stencil's master)
+rclick button:"Registrierkasse"
+click menuitem:"Master bearbeiten"
+click menuitem:"Master-Shape bearbeiten"
+expect tab:"Master bearbeiten" selected
+expect text:"Sie bearbeiten den Master „Registrierkasse“ der Schablone „Schablone1“." exists
+key ctrl+a
+cmd 5138
+click #20515
+key ctrl+a
+type "70"
+key enter
+cmd 5138
+click #2052128769
+move 900,700
+expect text:"Änderungen an „Registrierkasse“ in „Schablone1“ übernehmen?" exists
+click button:"Aktualisieren"
+expect tab:"Master bearbeiten" missing
+# its icon: one pixel painted
+rclick button:"Registrierkasse"
+click menuitem:"Master bearbeiten"
+click menuitem:"Symbol bearbeiten..."
+move 900,700
+click canvas:"Symbol, Zeile 1, Spalte 1: Transparent"
+click button:"OK"
+rclick tab:"Schablone1"
+click menuitem:"Schablone speichern unter..."
+click #2052587532
+key ctrl+a
+type "jd50-visio.vssx"
+click button:"Speichern"
+expect tab:"jd50-visio" exists
+# the drawing: two instances of the document's Registrierkasse, made wider again in the master
+# window; a rectangle filled with Punkte
+key ctrl+a
+key delete
+drag button:"Registrierkasse" 400,350
+wait 600
+drag button:"Registrierkasse" 650,350
+wait 600
+drag button:"Punkte" 450,600
+click 900,700
+wait 600
+rclick 400,350
+click menuitem:"Master bearbeiten"
+expect text:"Sie bearbeiten den Master „Registrierkasse“ der Zeichnung1. Beim Schließen übernehmen ihn alle 2 Shapes, die ihn nutzen." exists
+key ctrl+a
+cmd 5138
+click #20515
+key ctrl+a
+type "80"
+key enter
+cmd 5138
+click #2052128769
+move 900,700
+click button:"Aktualisieren"
+expect tab:"Master bearbeiten" missing
+cmd 4404
+drag 600,520 800,640
+cmd 4400
+click 700,580
+click #1585446931
+click listitem:"Punkte"
+shot build/JFDiagrammer-master-files.png
+key ctrl+s
+click #28940
+key ctrl+a
+type "jd50-visio.vsdx"
+click button:"Speichern"
+expect text:"jd50-visio – JFDiagrammer" exists

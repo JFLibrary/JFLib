@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Factory, 3-D landmark</title>
+  <polygon class="top" points="4,28 44,28 56,16 16,16" fill="#D8E1EA"/>
+  <polygon class="side" points="44,28 56,16 56,28 44,40" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="28" width="40" height="12" fill="#ACBFD3"/>
+  <polygon class="top" points="4,28 14,21 26,9 16,16" fill="#D8E1EA"/>
+  <polygon class="deep" points="14,21 14,28 26,16 26,9" fill="#415D7A"/>
+  <polygon class="front" points="4,28 14,21 14,28" fill="#ACBFD3"/>
+  <polygon class="top" points="14,28 24,21 36,9 26,16" fill="#D8E1EA"/>
+  <polygon class="deep" points="24,21 24,28 36,16 36,9" fill="#415D7A"/>
+  <polygon class="front" points="14,28 24,21 24,28" fill="#ACBFD3"/>
+  <polygon class="top" points="24,28 34,21 46,9 36,16" fill="#D8E1EA"/>
+  <polygon class="deep" points="34,21 34,28 46,16 46,9" fill="#415D7A"/>
+  <polygon class="front" points="24,28 34,21 34,28" fill="#ACBFD3"/>
+  <polygon class="top" points="34,28 44,21 56,9 46,16" fill="#D8E1EA"/>
+  <polygon class="deep" points="44,21 44,28 56,16 56,9" fill="#415D7A"/>
+  <polygon class="front" points="34,28 44,21 44,28" fill="#ACBFD3"/>
+  <rect class="screen" x="7" y="31" width="4" height="5.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="14" y="31" width="4" height="5.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="21" y="31" width="4" height="5.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="deep" x="30" y="31" width="10" height="9" fill="#415D7A"/>
+  <polygon class="deep" points="51,11 56,11 60,7 55,7" fill="#415D7A"/>
+  <polygon class="side" points="56,11 60,7 60,35 56,39" fill="#6C8EB1"/>
+  <rect class="front" x="51" y="11" width="5" height="28" fill="#ACBFD3"/>
+  <rect class="screen" x="51" y="14" width="5" height="1.8" fill="#ECF0F5" stroke-width="0.5"/>
+  <polygon class="screen" points="56,14 60,10 60,11.8 56,15.8" fill="#ECF0F5" stroke-width="0.5"/>
+  <circle class="screen" cx="53.6" cy="4.3" r="2.5" fill="#ECF0F5" stroke-width="0.75"/>
+  <circle class="screen" cx="48.2" cy="2.7" r="1.9" fill="#ECF0F5" stroke-width="0.75"/>
+</svg>

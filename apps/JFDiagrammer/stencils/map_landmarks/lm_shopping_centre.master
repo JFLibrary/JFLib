@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Einkaufszentrum (SH-217, JD48; Visio: Outdoor mall): flache Ladenzeile mit höherer Eingangshalle, Markisen
+# und Pylon mit Einkaufswagen (eigene Zeichnung).
+master: Map shopping centre
+name.de: Einkaufszentrum
+name.en: Shopping centre
+name.es: Centro comercial
+name.it: Centro commerciale
+name.fr: Centre commercial
+prompt.de: Einkaufszentrum: Ladenzeile mit Markisen und Pylon mit Einkaufswagen; der gelbe Punkt verschiebt den Namen.
+prompt.en: Shopping centre: a row of shops with awnings and a pylon with a shopping trolley; the yellow handle moves the name.
+prompt.es: Centro comercial: galería de tiendas con toldos y pilono con carro de la compra; el punto amarillo mueve el nombre.
+prompt.it: Centro commerciale: fila di negozi con tende e totem con carrello della spesa; il punto giallo sposta il nome.
+prompt.fr: Centre commercial : rangée de boutiques avec stores et totem à chariot ; la poignée jaune déplace le nom.
+keywords.de: Einkaufszentrum, Einkaufen, Geschäfte, Fachmarktzentrum, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: shopping centre, mall, outdoor mall, shops, retail park, directions, map, building, landmark
+keywords.es: centro comercial, tiendas, compras, indicaciones, mapa, edificio
+keywords.it: centro commerciale, negozi, shopping, indicazioni, mappa, edificio
+keywords.fr: centre commercial, magasins, galerie marchande, itinéraire, carte, bâtiment, repère
+text.de: Einkaufszentrum
+text.en: Shopping centre
+text.es: Centro comercial
+text.it: Centro commerciale
+text.fr: Centre commercial
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_shopping_centre.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 105
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

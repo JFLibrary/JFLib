@@ -1,0 +1,200 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Einmündung (SH-194): 25,00 x 16,00 m; die durchgehende Straße oben, die Nebenstraße von unten,
+# Fahrbahnen Prop.RoadWidth (6,50 m), die Ecken mit Prop.CornerRadius (6,00 m) ausgerundet (beide so groß, wie der Kasten Platz hat); die Arme
+# reichen bis an den Rand, Straßen laufen ohne Umriss hinein.  Asphalt in der kräftigeren Füllung des Designs; Leitlinien weiß 12 cm,
+# 3 m Strich, 6 m Lücke (die durchgehende über die Kreuzung), Haltlinie 0,50 m (fünf Linien, leicht überlappend) vor der durchgehenden Straße
+# über den rechten Fahrstreifen der Nebenstraße.
+master: Road junction 1
+name.de: Einmündung
+name.en: T-junction
+name.es: Intersección en T
+name.it: Incrocio a T
+name.fr: Carrefour en T
+prompt.de: Einmündung einer Straße in eine durchgehende als Asphaltfläche mit Leitlinien und Haltlinie; Länge, Breite, Fahrbahnbreite und Eckradius in den Shape-Daten.
+prompt.en: T-junction of a side road with a through road as an asphalt area with centre lines and stop line; length, width, carriageway width and corner radius in the shape data.
+prompt.es: Intersección en T de una calle lateral con una calle principal como superficie de asfalto con líneas centrales y línea de detención; longitud, anchura, anchura de calzada y radio de esquina en los datos de forma.
+prompt.it: Incrocio a T di una strada laterale con una strada principale come superficie d'asfalto con linee di mezzeria e linea di arresto; lunghezza, larghezza, larghezza della carreggiata e raggio d'angolo nei dati della forma.
+prompt.fr: Carrefour en T d'une rue latérale avec une rue principale en surface d'enrobé avec lignes médianes et ligne d'arrêt ; longueur, largeur, largeur de chaussée et rayon d'angle dans les données de forme.
+keywords.de: Einmündung, T-Kreuzung, Knotenpunkt, Haltlinie, Leitlinie, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: T-junction, side road, junction, stop line, centre line, traffic, road, parking, site plan, traffic planning
+keywords.es: intersección en T, línea de detención, tráfico, calle, aparcamiento, plano de situación
+keywords.it: incrocio a T, linea di arresto, traffico, strada, parcheggio, planimetria
+keywords.fr: carrefour en T, ligne d'arrêt, circulation, route, parking, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 4
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = User.MW/User.S
+LineCap = 1
+LinePattern = 1
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Breite der Markierungen: 12 cm, höchstens 5 % der kleineren Seite
+MW: Value = MIN(120 mm,MIN(Width,Height)*0.05)
+    Value.us = MIN(4.72441 in,MIN(Width,Height)*0.05)
+# Fahrbahnbreite, so groß wie der Kasten Platz hat
+B: Value = MIN(Prop.RoadWidth,Height*0.5,Width*0.4)
+# Eckradius, so groß wie der Kasten Platz hat
+R: Value = MAX(0 mm,MIN(Prop.CornerRadius,Height-User.B,(Width-User.B)*0.5))
+   Value.us = MAX(0 in,MIN(Prop.CornerRadius,Height-User.B,(Width-User.B)*0.5))
+# linker Rand der Nebenstraße
+XL: Value = Width*0.5-User.B*0.5
+# rechter Rand
+XR: Value = Width*0.5+User.B*0.5
+# Rand der durchgehenden Straße
+YM: Value = Height-User.B
+# Maß der Haltlinie (12 cm)
+G: Value = MIN(User.MW,User.YM*0.04)
+# Ende der Leitlinie vor der Haltlinie
+YS: Value = User.YM-User.G*9
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 25 m
+        Value.us = 82 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 16 m
+       Value.us = 52.5 ft
+RoadWidth: Type = 2
+           Label.de = "Fahrbahnbreite"
+           Label.en = "Carriageway width"
+           Label.es = "Anchura de calzada"
+           Label.it = "Larghezza della carreggiata"
+           Label.fr = "Largeur de chaussée"
+           Prompt.de = "Breite der Fahrbahnen (aller Arme)"
+           Prompt.en = "Width of the carriageways (of all arms)"
+           Prompt.es = "Anchura de las calzadas (de todos los brazos)"
+           Prompt.it = "Larghezza delle carreggiate (di tutti i rami)"
+           Prompt.fr = "Largeur des chaussées (de toutes les branches)"
+           Format = "0.## u"
+           Format.us = "0.# u"
+           Value = 6.5 m
+           Value.us = 21.3 ft
+CornerRadius: Type = 2
+              Label.de = "Eckradius"
+              Label.en = "Corner radius"
+              Label.es = "Radio de esquina"
+              Label.it = "Raggio d'angolo"
+              Label.fr = "Rayon d'angle"
+              Prompt.de = "Radius der Ausrundung an den Ecken (Fahrbahnrand)"
+              Prompt.en = "Radius of the rounding at the corners (edge of the carriageway)"
+              Prompt.es = "Radio del redondeo en las esquinas (borde de la calzada)"
+              Prompt.it = "Raggio del raccordo agli angoli (bordo della carreggiata)"
+              Prompt.fr = "Rayon de l'arrondi aux angles (bord de la chaussée)"
+              Format = "0.## u"
+              Format.us = "0.# u"
+              Value = 6 m
+              Value.us = 19.7 ft
+
+# Asphalt mit ausgerundeten Ecken
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = User.YM
+LineTo  X = User.XL-User.R; Y = User.YM
+ArcTo  X = User.XL; Y = User.YM-User.R; A = -User.R*0.29289
+LineTo  X = User.XL; Y = 0
+LineTo  X = User.XR; Y = 0
+LineTo  X = User.XR; Y = User.YM-User.R
+ArcTo  X = User.XR+User.R; Y = User.YM; A = -User.R*0.29289
+LineTo  X = Width; Y = User.YM
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = User.YM
+
+# Markierung: Leitlinien (was über das Ende reicht, hat die Länge 0) und Haltlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = MIN(Width,3000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,6000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,12000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,15000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,21000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,24000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,30000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,33000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,39000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,42000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,48000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,51000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,57000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,60000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,66000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,69000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,75000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,78000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,84000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,87000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,93000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,96000 mm); Y = Height-User.B*0.5
+MoveTo  X = MIN(Width,102000 mm); Y = Height-User.B*0.5
+LineTo  X = MIN(Width,105000 mm); Y = Height-User.B*0.5
+MoveTo  X = Width*0.5; Y = MIN(User.YS,3000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,6000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,12000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,15000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,21000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,24000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,30000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,33000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,39000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,42000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,48000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,51000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,57000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,60000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,66000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,69000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,75000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,78000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,84000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,87000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,93000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,96000 mm)
+MoveTo  X = Width*0.5; Y = MIN(User.YS,102000 mm)
+LineTo  X = Width*0.5; Y = MIN(User.YS,105000 mm)
+MoveTo  X = Width*0.5; Y = User.YM-User.G*5
+LineTo  X = User.XR; Y = User.YM-User.G*5
+MoveTo  X = Width*0.5; Y = User.YM-User.G*5.79
+LineTo  X = User.XR; Y = User.YM-User.G*5.79
+MoveTo  X = Width*0.5; Y = User.YM-User.G*6.58
+LineTo  X = User.XR; Y = User.YM-User.G*6.58
+MoveTo  X = Width*0.5; Y = User.YM-User.G*7.37
+LineTo  X = User.XR; Y = User.YM-User.G*7.37
+MoveTo  X = Width*0.5; Y = User.YM-User.G*8.16
+LineTo  X = User.XR; Y = User.YM-User.G*8.16

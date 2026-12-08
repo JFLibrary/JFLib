@@ -74,6 +74,8 @@
 // Sources are files of the repository, trusted but checked all the same: no panic on any input,
 // counts bounded, no recursion.
 
+/// (JD50) masters the user makes or changes (stencil_own.rs)
+pub use crate::stencil_own::*;
 use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -179,8 +181,13 @@ impl fmt::Display for SourceError {
 /// resources, points of interest), the submenu Pläne und Grundrisse › Gebäude und Sicherheit;
 /// (JD46) `furnishing`: the furnishing stencils of the building plan (interior, office equipment
 /// and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und
-/// Grundrisse › Einrichtung
-pub const CATEGORIES: [&str; 19] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw", "services", "building", "furnishing"];
+/// Grundrisse › Einrichtung; (JD47) `outdoor`: the outdoor stencils of the building plan (vehicles,
+/// plants, garden, parking and roads, sports, public spaces, irrigation, accident sketches), the
+/// submenu Pläne und Grundrisse › Außenanlagen;
+/// (JD49) `orgstyles`: the eleven organization chart styles (SH-045 to SH-055), the submenu
+/// Geschäft › Organigramm; (JD48) `directions`: the map stencils (recreation, landmarks, metro,
+/// roads, transportation, directional map 3-D), the submenu Pläne und Grundrisse › Karte
+pub const CATEGORIES: [&str; 22] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw", "services", "building", "furnishing", "outdoor", "orgstyles", "directions"];
 
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one

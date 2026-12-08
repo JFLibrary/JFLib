@@ -1,0 +1,277 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Holzterrasse (SH-178, Visio: „Terrasse“): 15 Dielen längs (je 0,20 m), jede an einer anderen Stelle gestoßen,
+# alle mit Fuge (Muster dehnt sich mit), 4,00 x 3,00 m.  Deutung: Holzterrasse mit Dielen (unterscheidbar von den
+# Betonplatten).
+master: Terrace
+name.de: Holzterrasse
+name.en: Wooden terrace
+name.es: Terraza de madera
+name.it: Terrazza in legno
+name.fr: Terrasse en bois
+prompt.de: Holzterrasse aus Dielen mit versetzten Stößen. Länge und Breite (4 x 3 m) in den Shape-Daten; das Muster dehnt sich mit.
+prompt.en: Wooden terrace of deck boards with staggered butt joints. Length and width (4 x 3 m) in the shape data; the pattern stretches with it.
+prompt.es: Terraza de tablas de madera con juntas a tope desplazadas. Longitud y anchura (4 x 3 m) en los datos de forma; el dibujo se estira.
+prompt.it: Terrazza di doghe in legno con giunti sfalsati. Lunghezza e larghezza (4 x 3 m) nei dati della forma; il motivo si adatta.
+prompt.fr: Terrasse en lames de bois à joints décalés. Longueur et largeur (4 x 3 m) dans les données de forme ; le motif s'étire.
+keywords.de: Terrasse, Holzterrasse, Dielen, Terrassendielen, Deck, Holzdeck, Garten, Gartenplan, Außenanlage, Lageplan
+keywords.en: terrace, deck, decking, deck boards, timber deck, patio, garden, garden plan, landscaping, site plan
+keywords.es: terraza, tarima, tablas, madera, jardín, plano de jardín, exteriores, plano de situación
+keywords.it: terrazza, decking, doghe, legno, giardino, progetto del giardino, esterni, planimetria
+keywords.fr: terrasse, terrasse bois, lames, platelage, jardin, plan de jardin, aménagement extérieur, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 4 m
+        Value.us = 13.1 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 3 m
+       Value.us = 9.8 ft
+
+# Dielen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.62-User.J*0.5; Y = 0
+LineTo  X = Width*0.62-User.J*0.5; Y = Height*0.06667-User.J*0.5
+LineTo  X = 0; Y = Height*0.06667-User.J*0.5
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.62+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.06667-User.J*0.5
+LineTo  X = Width*0.62+User.J*0.5; Y = Height*0.06667-User.J*0.5
+LineTo  X = Width*0.62+User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.06667+User.J*0.5
+LineTo  X = Width*0.28-User.J*0.5; Y = Height*0.06667+User.J*0.5
+LineTo  X = Width*0.28-User.J*0.5; Y = Height*0.13333-User.J*0.5
+LineTo  X = 0; Y = Height*0.13333-User.J*0.5
+LineTo  X = 0; Y = Height*0.06667+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.28+User.J*0.5; Y = Height*0.06667+User.J*0.5
+LineTo  X = Width; Y = Height*0.06667+User.J*0.5
+LineTo  X = Width; Y = Height*0.13333-User.J*0.5
+LineTo  X = Width*0.28+User.J*0.5; Y = Height*0.13333-User.J*0.5
+LineTo  X = Width*0.28+User.J*0.5; Y = Height*0.06667+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.13333+User.J*0.5
+LineTo  X = Width*0.81-User.J*0.5; Y = Height*0.13333+User.J*0.5
+LineTo  X = Width*0.81-User.J*0.5; Y = Height*0.2-User.J*0.5
+LineTo  X = 0; Y = Height*0.2-User.J*0.5
+LineTo  X = 0; Y = Height*0.13333+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.81+User.J*0.5; Y = Height*0.13333+User.J*0.5
+LineTo  X = Width; Y = Height*0.13333+User.J*0.5
+LineTo  X = Width; Y = Height*0.2-User.J*0.5
+LineTo  X = Width*0.81+User.J*0.5; Y = Height*0.2-User.J*0.5
+LineTo  X = Width*0.81+User.J*0.5; Y = Height*0.13333+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.2+User.J*0.5
+LineTo  X = Width*0.45-User.J*0.5; Y = Height*0.2+User.J*0.5
+LineTo  X = Width*0.45-User.J*0.5; Y = Height*0.26667-User.J*0.5
+LineTo  X = 0; Y = Height*0.26667-User.J*0.5
+LineTo  X = 0; Y = Height*0.2+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.45+User.J*0.5; Y = Height*0.2+User.J*0.5
+LineTo  X = Width; Y = Height*0.2+User.J*0.5
+LineTo  X = Width; Y = Height*0.26667-User.J*0.5
+LineTo  X = Width*0.45+User.J*0.5; Y = Height*0.26667-User.J*0.5
+LineTo  X = Width*0.45+User.J*0.5; Y = Height*0.2+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.26667+User.J*0.5
+LineTo  X = Width*0.16-User.J*0.5; Y = Height*0.26667+User.J*0.5
+LineTo  X = Width*0.16-User.J*0.5; Y = Height*0.33333-User.J*0.5
+LineTo  X = 0; Y = Height*0.33333-User.J*0.5
+LineTo  X = 0; Y = Height*0.26667+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.16+User.J*0.5; Y = Height*0.26667+User.J*0.5
+LineTo  X = Width; Y = Height*0.26667+User.J*0.5
+LineTo  X = Width; Y = Height*0.33333-User.J*0.5
+LineTo  X = Width*0.16+User.J*0.5; Y = Height*0.33333-User.J*0.5
+LineTo  X = Width*0.16+User.J*0.5; Y = Height*0.26667+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.33333+User.J*0.5
+LineTo  X = Width*0.7-User.J*0.5; Y = Height*0.33333+User.J*0.5
+LineTo  X = Width*0.7-User.J*0.5; Y = Height*0.4-User.J*0.5
+LineTo  X = 0; Y = Height*0.4-User.J*0.5
+LineTo  X = 0; Y = Height*0.33333+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.7+User.J*0.5; Y = Height*0.33333+User.J*0.5
+LineTo  X = Width; Y = Height*0.33333+User.J*0.5
+LineTo  X = Width; Y = Height*0.4-User.J*0.5
+LineTo  X = Width*0.7+User.J*0.5; Y = Height*0.4-User.J*0.5
+LineTo  X = Width*0.7+User.J*0.5; Y = Height*0.33333+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.4+User.J*0.5
+LineTo  X = Width*0.36-User.J*0.5; Y = Height*0.4+User.J*0.5
+LineTo  X = Width*0.36-User.J*0.5; Y = Height*0.46667-User.J*0.5
+LineTo  X = 0; Y = Height*0.46667-User.J*0.5
+LineTo  X = 0; Y = Height*0.4+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.36+User.J*0.5; Y = Height*0.4+User.J*0.5
+LineTo  X = Width; Y = Height*0.4+User.J*0.5
+LineTo  X = Width; Y = Height*0.46667-User.J*0.5
+LineTo  X = Width*0.36+User.J*0.5; Y = Height*0.46667-User.J*0.5
+LineTo  X = Width*0.36+User.J*0.5; Y = Height*0.4+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.46667+User.J*0.5
+LineTo  X = Width*0.9-User.J*0.5; Y = Height*0.46667+User.J*0.5
+LineTo  X = Width*0.9-User.J*0.5; Y = Height*0.53333-User.J*0.5
+LineTo  X = 0; Y = Height*0.53333-User.J*0.5
+LineTo  X = 0; Y = Height*0.46667+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.9+User.J*0.5; Y = Height*0.46667+User.J*0.5
+LineTo  X = Width; Y = Height*0.46667+User.J*0.5
+LineTo  X = Width; Y = Height*0.53333-User.J*0.5
+LineTo  X = Width*0.9+User.J*0.5; Y = Height*0.53333-User.J*0.5
+LineTo  X = Width*0.9+User.J*0.5; Y = Height*0.46667+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.53333+User.J*0.5
+LineTo  X = Width*0.54-User.J*0.5; Y = Height*0.53333+User.J*0.5
+LineTo  X = Width*0.54-User.J*0.5; Y = Height*0.6-User.J*0.5
+LineTo  X = 0; Y = Height*0.6-User.J*0.5
+LineTo  X = 0; Y = Height*0.53333+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.54+User.J*0.5; Y = Height*0.53333+User.J*0.5
+LineTo  X = Width; Y = Height*0.53333+User.J*0.5
+LineTo  X = Width; Y = Height*0.6-User.J*0.5
+LineTo  X = Width*0.54+User.J*0.5; Y = Height*0.6-User.J*0.5
+LineTo  X = Width*0.54+User.J*0.5; Y = Height*0.53333+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.6+User.J*0.5
+LineTo  X = Width*0.22-User.J*0.5; Y = Height*0.6+User.J*0.5
+LineTo  X = Width*0.22-User.J*0.5; Y = Height*0.66667-User.J*0.5
+LineTo  X = 0; Y = Height*0.66667-User.J*0.5
+LineTo  X = 0; Y = Height*0.6+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.22+User.J*0.5; Y = Height*0.6+User.J*0.5
+LineTo  X = Width; Y = Height*0.6+User.J*0.5
+LineTo  X = Width; Y = Height*0.66667-User.J*0.5
+LineTo  X = Width*0.22+User.J*0.5; Y = Height*0.66667-User.J*0.5
+LineTo  X = Width*0.22+User.J*0.5; Y = Height*0.6+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.66667+User.J*0.5
+LineTo  X = Width*0.76-User.J*0.5; Y = Height*0.66667+User.J*0.5
+LineTo  X = Width*0.76-User.J*0.5; Y = Height*0.73333-User.J*0.5
+LineTo  X = 0; Y = Height*0.73333-User.J*0.5
+LineTo  X = 0; Y = Height*0.66667+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.76+User.J*0.5; Y = Height*0.66667+User.J*0.5
+LineTo  X = Width; Y = Height*0.66667+User.J*0.5
+LineTo  X = Width; Y = Height*0.73333-User.J*0.5
+LineTo  X = Width*0.76+User.J*0.5; Y = Height*0.73333-User.J*0.5
+LineTo  X = Width*0.76+User.J*0.5; Y = Height*0.66667+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.73333+User.J*0.5
+LineTo  X = Width*0.4-User.J*0.5; Y = Height*0.73333+User.J*0.5
+LineTo  X = Width*0.4-User.J*0.5; Y = Height*0.8-User.J*0.5
+LineTo  X = 0; Y = Height*0.8-User.J*0.5
+LineTo  X = 0; Y = Height*0.73333+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.4+User.J*0.5; Y = Height*0.73333+User.J*0.5
+LineTo  X = Width; Y = Height*0.73333+User.J*0.5
+LineTo  X = Width; Y = Height*0.8-User.J*0.5
+LineTo  X = Width*0.4+User.J*0.5; Y = Height*0.8-User.J*0.5
+LineTo  X = Width*0.4+User.J*0.5; Y = Height*0.73333+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.8+User.J*0.5
+LineTo  X = Width*0.66-User.J*0.5; Y = Height*0.8+User.J*0.5
+LineTo  X = Width*0.66-User.J*0.5; Y = Height*0.86667-User.J*0.5
+LineTo  X = 0; Y = Height*0.86667-User.J*0.5
+LineTo  X = 0; Y = Height*0.8+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.66+User.J*0.5; Y = Height*0.8+User.J*0.5
+LineTo  X = Width; Y = Height*0.8+User.J*0.5
+LineTo  X = Width; Y = Height*0.86667-User.J*0.5
+LineTo  X = Width*0.66+User.J*0.5; Y = Height*0.86667-User.J*0.5
+LineTo  X = Width*0.66+User.J*0.5; Y = Height*0.8+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.86667+User.J*0.5
+LineTo  X = Width*0.3-User.J*0.5; Y = Height*0.86667+User.J*0.5
+LineTo  X = Width*0.3-User.J*0.5; Y = Height*0.93333-User.J*0.5
+LineTo  X = 0; Y = Height*0.93333-User.J*0.5
+LineTo  X = 0; Y = Height*0.86667+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.3+User.J*0.5; Y = Height*0.86667+User.J*0.5
+LineTo  X = Width; Y = Height*0.86667+User.J*0.5
+LineTo  X = Width; Y = Height*0.93333-User.J*0.5
+LineTo  X = Width*0.3+User.J*0.5; Y = Height*0.93333-User.J*0.5
+LineTo  X = Width*0.3+User.J*0.5; Y = Height*0.86667+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.93333+User.J*0.5
+LineTo  X = Width*0.85-User.J*0.5; Y = Height*0.93333+User.J*0.5
+LineTo  X = Width*0.85-User.J*0.5; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.93333+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.85+User.J*0.5; Y = Height*0.93333+User.J*0.5
+LineTo  X = Width; Y = Height*0.93333+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.85+User.J*0.5; Y = Height
+LineTo  X = Width*0.85+User.J*0.5; Y = Height*0.93333+User.J*0.5

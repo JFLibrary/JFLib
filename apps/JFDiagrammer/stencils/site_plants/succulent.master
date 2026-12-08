@@ -1,0 +1,128 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Sukkulente (SH-196): äußerer Kranz aus zehn spitzen Blättern (je zwei Bögen nach außen) als Ring, darin versetzt der
+# innere Kranz aus zehn Blättern, in der Mitte ein Loch; Durchmesser 0,30 m.
+master: Succulent
+name.de: Sukkulente
+name.en: Succulent
+name.es: Suculenta
+name.it: Succulenta
+name.fr: Plante succulente
+prompt.de: Sukkulente von oben: Rosette aus spitzen, fleischigen Blättern in zwei Kränzen. Kronendurchmesser 0,3 m, einstellbar in den Shape-Daten.
+prompt.en: Succulent from above: a rosette of pointed fleshy leaves in two whorls. Crown diameter 0.3 m, set in the shape data.
+prompt.es: Suculenta vista desde arriba: roseta de hojas carnosas y puntiagudas en dos coronas. Diámetro de copa 0,3 m, ajustable en los datos de forma.
+prompt.it: Succulenta vista dall'alto: rosetta di foglie carnose appuntite in due corone. Diametro della chioma 0,3 m, regolabile nei dati della forma.
+prompt.fr: Plante succulente vue de dessus : rosette de feuilles charnues pointues en deux couronnes. Diamètre de couronne 0,3 m, réglable dans les données de forme.
+keywords.de: Sukkulente, Rosette, Echeverie, Hauswurz, Agave, Steingarten, Pflanze, Bepflanzung, Garten, Grünfläche, Lageplan, Landschaftsplan
+keywords.en: succulent, rosette, echeveria, houseleek, agave, rock garden, plant, planting, garden, green space, site plan, landscape plan
+keywords.es: suculenta, roseta, echeveria, agave, planta, plantación, jardín, zona verde, plano de situación
+keywords.it: succulenta, pianta grassa, rosetta, agave, pianta, piantagione, giardino, area verde, planimetria
+keywords.fr: succulente, rosette, joubarbe, agave, plante, plantation, jardin, espace vert, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Diameter: Type = 2
+          Label.de = "Durchmesser"
+          Label.en = "Diameter"
+          Label.es = "Diámetro"
+          Label.it = "Diametro"
+          Label.fr = "Diamètre"
+          Prompt.de = "Durchmesser (bei Bäumen und Sträuchern der Krone)"
+          Prompt.en = "Diameter (of the crown for trees and shrubs)"
+          Prompt.es = "Diámetro (de la copa en árboles y arbustos)"
+          Prompt.it = "Diametro (della chioma per alberi e arbusti)"
+          Prompt.fr = "Diamètre (de la couronne pour les arbres et arbustes)"
+          Format = "0.## u"
+          Format.us = "0.# u"
+          Value = 0.3 m
+          Value.us = 1 ft
+
+# äußerer Kranz
+[Geometry]
+MoveTo  X = Width*0.78532; Y = Height*0.40729
+ArcTo  X = Width*0.985; Y = Height*0.5; A = Width*0.02642
+ArcTo  X = Width*0.78532; Y = Height*0.59271; A = Width*0.02642
+ArcTo  X = Width*0.89237; Y = Height*0.78508; A = Width*0.02642
+ArcTo  X = Width*0.67634; Y = Height*0.74271; A = Width*0.02642
+ArcTo  X = Width*0.64987; Y = Height*0.96126; A = Width*0.02642
+ArcTo  X = Width*0.5; Y = Height*0.8; A = Width*0.02642
+ArcTo  X = Width*0.35013; Y = Height*0.96126; A = Width*0.02642
+ArcTo  X = Width*0.32366; Y = Height*0.74271; A = Width*0.02642
+ArcTo  X = Width*0.10763; Y = Height*0.78508; A = Width*0.02642
+ArcTo  X = Width*0.21468; Y = Height*0.59271; A = Width*0.02642
+ArcTo  X = Width*0.015; Y = Height*0.5; A = Width*0.02642
+ArcTo  X = Width*0.21468; Y = Height*0.40729; A = Width*0.02642
+ArcTo  X = Width*0.10763; Y = Height*0.21492; A = Width*0.02642
+ArcTo  X = Width*0.32366; Y = Height*0.25729; A = Width*0.02642
+ArcTo  X = Width*0.35013; Y = Height*0.03874; A = Width*0.02642
+ArcTo  X = Width*0.5; Y = Height*0.2; A = Width*0.02642
+ArcTo  X = Width*0.64987; Y = Height*0.03874; A = Width*0.02642
+ArcTo  X = Width*0.67634; Y = Height*0.25729; A = Width*0.02642
+ArcTo  X = Width*0.89237; Y = Height*0.21492; A = Width*0.02642
+ArcTo  X = Width*0.78532; Y = Height*0.40729; A = Width*0.02642
+
+# äußerer Kranz innen (Loch)
+[Geometry]
+MoveTo  X = Width*0.65; Y = Height*0.5
+ArcTo  X = Width*0.73776; Y = Height*0.57725; A = Width*0.01169
+ArcTo  X = Width*0.62135; Y = Height*0.58817; A = Width*0.01169
+ArcTo  X = Width*0.64695; Y = Height*0.70225; A = Width*0.01169
+ArcTo  X = Width*0.54635; Y = Height*0.64266; A = Width*0.01169
+ArcTo  X = Width*0.5; Y = Height*0.75; A = Width*0.01169
+ArcTo  X = Width*0.45365; Y = Height*0.64266; A = Width*0.01169
+ArcTo  X = Width*0.35305; Y = Height*0.70225; A = Width*0.01169
+ArcTo  X = Width*0.37865; Y = Height*0.58817; A = Width*0.01169
+ArcTo  X = Width*0.26224; Y = Height*0.57725; A = Width*0.01169
+ArcTo  X = Width*0.35; Y = Height*0.5; A = Width*0.01169
+ArcTo  X = Width*0.26224; Y = Height*0.42275; A = Width*0.01169
+ArcTo  X = Width*0.37865; Y = Height*0.41183; A = Width*0.01169
+ArcTo  X = Width*0.35305; Y = Height*0.29775; A = Width*0.01169
+ArcTo  X = Width*0.45365; Y = Height*0.35734; A = Width*0.01169
+ArcTo  X = Width*0.5; Y = Height*0.25; A = Width*0.01169
+ArcTo  X = Width*0.54635; Y = Height*0.35734; A = Width*0.01169
+ArcTo  X = Width*0.64695; Y = Height*0.29775; A = Width*0.01169
+ArcTo  X = Width*0.62135; Y = Height*0.41183; A = Width*0.01169
+ArcTo  X = Width*0.73776; Y = Height*0.42275; A = Width*0.01169
+ArcTo  X = Width*0.65; Y = Height*0.5; A = Width*0.01169
+
+# innerer Kranz
+[Geometry]
+MoveTo  X = Width*0.625; Y = Height*0.5
+ArcTo  X = Width*0.69972; Y = Height*0.56489; A = Width*0.0099
+ArcTo  X = Width*0.60113; Y = Height*0.57347; A = Width*0.0099
+ArcTo  X = Width*0.62343; Y = Height*0.66989; A = Width*0.0099
+ArcTo  X = Width*0.53863; Y = Height*0.61888; A = Width*0.0099
+ArcTo  X = Width*0.5; Y = Height*0.71; A = Width*0.0099
+ArcTo  X = Width*0.46137; Y = Height*0.61888; A = Width*0.0099
+ArcTo  X = Width*0.37657; Y = Height*0.66989; A = Width*0.0099
+ArcTo  X = Width*0.39887; Y = Height*0.57347; A = Width*0.0099
+ArcTo  X = Width*0.30028; Y = Height*0.56489; A = Width*0.0099
+ArcTo  X = Width*0.375; Y = Height*0.5; A = Width*0.0099
+ArcTo  X = Width*0.30028; Y = Height*0.43511; A = Width*0.0099
+ArcTo  X = Width*0.39887; Y = Height*0.42653; A = Width*0.0099
+ArcTo  X = Width*0.37657; Y = Height*0.33011; A = Width*0.0099
+ArcTo  X = Width*0.46137; Y = Height*0.38112; A = Width*0.0099
+ArcTo  X = Width*0.5; Y = Height*0.29; A = Width*0.0099
+ArcTo  X = Width*0.53863; Y = Height*0.38112; A = Width*0.0099
+ArcTo  X = Width*0.62343; Y = Height*0.33011; A = Width*0.0099
+ArcTo  X = Width*0.60113; Y = Height*0.42653; A = Width*0.0099
+ArcTo  X = Width*0.69972; Y = Height*0.43511; A = Width*0.0099
+ArcTo  X = Width*0.625; Y = Height*0.5; A = Width*0.0099
+
+# Herz (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.045; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.045

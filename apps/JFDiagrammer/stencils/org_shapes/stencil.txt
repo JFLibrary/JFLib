@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
+# Organigramm im Stil Formenspiel (SH-053, JD49): dieselben Karten, Linien und Hilfs-Shapes wie
+# Karten (SH-049, make_orgchart.py), anders gezeichnet.  Ablegen auf einer Karte ordnet unter; Organigramm ›
+# Shapes wechselt den Stil.  Schnell-Shapes: die ersten sechs Karten.
+stencil: Shape mix Organization Chart Shapes
+file: org_shapes
+name.de: Formenspiel – Organigramm-Shapes
+name.en: Shape mix – Organization Chart Shapes
+name.es: Juego de formas – Formas de organigrama
+name.it: Gioco di forme – Forme per organigrammi
+name.fr: Jeu de formes – Formes d'organigramme
+category: orgstyles
+masters: executive, manager, position, assistant, consultant, vacancy, staff, reporting_line, dotted_line_report, additional_report, team_frame, three_positions, multiple_shapes, title_date, title
+quick: 6

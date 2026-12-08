@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Pfeil (SH-220, JD48): 1D-Blockpfeil in der Variantenfarbe (Ziel, 103) ohne Umriss, 4 mm breit (Papier), die
+# Spitze am Ende so lang wie breit.
+master: Map route arrow
+name.de: Pfeil
+name.en: Arrow
+name.es: Flecha
+name.it: Freccia
+name.fr: Flèche
+prompt.de: Breiter Pfeil, der den Weg zeigt; Anfang und Ende ziehen, Farbe über die Füllung.
+prompt.en: Broad arrow showing the way; drag its begin and end, colour by the fill.
+prompt.es: Flecha ancha que indica el camino; arrastre inicio y fin, color por el relleno.
+prompt.it: Freccia larga che indica la strada; trascinare inizio e fine, colore dal riempimento.
+prompt.fr: Flèche large qui montre le chemin ; tirer début et fin, couleur par le remplissage.
+keywords.de: Pfeil, Weg, Route, Richtung, Karte, Wegbeschreibung
+keywords.en: arrow, way, route, direction, map, directions
+keywords.es: flecha, camino, ruta, mapa, indicaciones
+keywords.it: freccia, percorso, direzione, mappa, indicazioni
+keywords.fr: flèche, chemin, itinéraire, carte, itinéraire
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 4 mm
+BeginY.us = 0.16 in
+EndX = 30 mm
+EndX.us = 1.2 in
+EndY = 4 mm
+EndY.us = 0.16 in
+Height = 4 mm*User.S
+Height.us = 0.16 in*User.S
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = Width*0.5
+TxtPinY = Height+0.5 mm*User.S
+TxtWidth = MAX(Width,10 mm*User.S)
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = 0 mm
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+VerticalAlign = 2
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# der Pfeil
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width-MIN(Height,Width*0.5); Y = Height*0.25
+LineTo  X = Width-MIN(Height,Width*0.5); Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width-MIN(Height,Width*0.5); Y = Height
+LineTo  X = Width-MIN(Height,Width*0.5); Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25

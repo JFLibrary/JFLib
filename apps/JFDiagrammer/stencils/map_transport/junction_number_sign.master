@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Anschlussstellennummer (SH-220, JD48; Visio: Autobahnausfahrt): blaues Rechteck mit weißem Rand, links das
+# Ausfahrtzeichen (gerade Fahrbahn, ein Arm schräg nach rechts oben; eigene Zeichnung), rechts die Nummer als Text.
+master: Junction number sign
+name.de: Anschlussstellennummer
+name.en: Junction number
+name.es: Número de salida
+name.it: Numero di uscita
+name.fr: Numéro de sortie
+prompt.de: Nummer einer Autobahnanschlussstelle: blaues Schild mit weißem Ausfahrtzeichen und Nummer (StVO Zeichen 406); Text = Nummer.
+prompt.en: Number of a motorway junction: blue plate with a white exit mark and the number; the text is the number.
+prompt.es: Número de salida de autopista: placa azul con símbolo de salida y número blancos.
+prompt.it: Numero di uscita autostradale: targa blu con simbolo d'uscita e numero bianchi.
+prompt.fr: Numéro de sortie d'autoroute : plaque bleue avec symbole de sortie et numéro blancs.
+keywords.de: Ausfahrt, Anschlussstelle, Nummer, Autobahn, Verkehrszeichen, Schild, Straßenverkehr
+keywords.en: exit, junction, number, motorway, traffic sign, road sign, sign
+keywords.es: salida, enlace, número, autopista, señal de tráfico, señal
+keywords.it: uscita, svincolo, numero, autostrada, segnale stradale, cartello
+keywords.fr: sortie, échangeur, numéro, autoroute, panneau de signalisation, panneau
+text.de: 12
+text.en: 12
+text.es: 12
+text.it: 12
+text.fr: 12
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 5 mm
+Height.us = 0.2 in
+LinePattern = 0
+FillPattern = 0
+ShdwPattern = 0
+SelectMode = 0
+LockAspect = 0
+TxtPinX = Width*0.66
+TxtPinY = Height*0.5
+TxtWidth = Width*0.62
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = #FFFFFF
+
+[Part Border]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Face]
+
+[Shape]
+FillForegnd = #005387
+FillBkgnd = #005387
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.035; Y = Height*0.08
+LineTo  X = Width*0.965; Y = Height*0.08
+LineTo  X = Width*0.965; Y = Height*0.92
+LineTo  X = Width*0.035; Y = Height*0.92
+LineTo  X = Width*0.035; Y = Height*0.08
+
+[Part Exit]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.15; Y = Height*0.2
+LineTo  X = Width*0.15; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.2
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.17; Y = Height*0.42
+LineTo  X = Width*0.3; Y = Height*0.72
+LineTo  X = Width*0.3; Y = Height*0.8
+LineTo  X = Width*0.245; Y = Height*0.8
+LineTo  X = Width*0.17; Y = Height*0.58
+LineTo  X = Width*0.17; Y = Height*0.42

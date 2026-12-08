@@ -1,0 +1,51 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Schienen (SH-220, JD48): 1D-Linie mit dem Linienmuster „Map railway pattern“ (Schienen und Schwellen in
+# Papiergröße, auch in Bögen); Linienfarbe dunkel aus dem Design.
+master: Map railway
+name.de: Schienen
+name.en: Railway
+name.es: Vía férrea
+name.it: Binario
+name.fr: Voie ferrée
+prompt.de: Gleis aus Schienen und Schwellen (Linienmuster); die Enden kleben an Verbindungspunkte.
+prompt.en: Track of rails and sleepers (a line pattern); its ends glue to connection points.
+prompt.es: Vía de raíles y traviesas (patrón de línea); los extremos se pegan a puntos de conexión.
+prompt.it: Binario di rotaie e traversine (motivo di linea); le estremità si incollano ai punti di connessione.
+prompt.fr: Voie de rails et de traverses (motif de ligne) ; les extrémités se collent aux points de connexion.
+keywords.de: Schienen, Gleis, Eisenbahn, Bahn, Karte, Wegbeschreibung
+keywords.en: railway, track, rail, train, map, directions
+keywords.es: vía, ferrocarril, tren, mapa, indicaciones
+keywords.it: binario, ferrovia, treno, mappa, indicazioni
+keywords.fr: voie ferrée, rail, train, carte, itinéraire
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 1 mm
+BeginY.us = 0.04 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 1 mm
+EndY.us = 0.04 in
+Height = 2 mm
+Height.us = 0.08 in
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+LineWeight = 0.5 pt
+LinePattern = USE("Map railway pattern")
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# das Gleis (Linienmuster)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

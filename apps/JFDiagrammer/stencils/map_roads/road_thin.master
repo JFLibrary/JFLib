@@ -1,0 +1,134 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Schmale Straße (SH-219, JD48): wie Straße (abgerundet) mit 1,5 mm Breite, ohne Mittellinie, der Name über der Straße.
+master: Map thin road
+name.de: Schmale Straße
+name.en: Thin road
+name.es: Carretera estrecha
+name.it: Strada stretta
+name.fr: Route étroite
+prompt.de: Schmale Straße oder Weg ohne Mittellinie; die Enden kleben an Kreuzungen und andere Straßen, der Name steht darüber.
+prompt.en: Narrow road or lane without a centre line; its ends glue to junctions and other roads, the name stands above it.
+prompt.es: Carretera estrecha o camino sin línea central; los extremos se pegan a cruces y carreteras, el nombre va encima.
+prompt.it: Strada stretta o viottolo senza mezzeria; le estremità si incollano a incroci e strade, il nome sta sopra.
+prompt.fr: Route étroite ou chemin sans ligne médiane ; les extrémités se collent aux carrefours et routes, le nom au-dessus.
+keywords.de: Straße, schmal, Weg, Gasse, Feldweg, Straße, Karte, Wegbeschreibung, Anfahrt
+keywords.en: road, narrow, lane, track, path, road, street, map, directions
+keywords.es: carretera, estrecha, camino, carretera, calle, mapa, indicaciones
+keywords.it: strada, stretta, viottolo, strada, via, mappa, indicazioni
+keywords.fr: route, étroite, chemin, route, rue, carte, itinéraire
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 1.5 mm
+BeginY.us = 0.06 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 1.5 mm
+EndY.us = 0.06 in
+Height = User.JFD_WallThickness
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+ShdwPattern = 0
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = 0.75 pt
+LinePattern = 1
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = Width*0.5
+TxtPinY = Height+0.5 mm*User.S
+TxtWidth = MAX(Width,10 mm*User.S)
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = 0 mm
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+VerticalAlign = 2
+
+[Character]
+Row  Size = 6 pt
+
+[User]
+# die Breite (diagram_core::plan; Haltestellen, Brücken lesen sie)
+JFD_WallThickness: Value = Prop.Width
+# Geometry3 ist die Achse
+JFD_WallAxis: Value = 3
+# 7 Straßen, 8 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)
+JFD_DockKind: Value = 7
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Straße"
+       Prompt.en = "Width of the road"
+       Prompt.es = "Anchura de la carretera"
+       Prompt.it = "Larghezza della strada"
+       Prompt.fr = "Largeur de la route"
+       Format = "0.0 u"
+       Format.us = "0.00 u"
+       Value = 1.5 mm*User.S
+       Value.us = 0.06 in*User.S
+
+[Actions]
+Width: Action = 0
+       Menu.de = "Breite"
+       Menu.en = "Width"
+       Menu.es = "Anchura"
+       Menu.it = "Larghezza"
+       Menu.fr = "Largeur"
+Width0: Action = SETF(GETREF(Prop.Width),"1 mm*User.S")
+        Checked = ABS(Prop.Width-1 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Schmal"
+        Menu.en = "Narrow"
+        Menu.es = "Estrecha"
+        Menu.it = "Stretta"
+        Menu.fr = "Étroite"
+Width1: Action = SETF(GETREF(Prop.Width),"1.5 mm*User.S")
+        Checked = ABS(Prop.Width-1.5 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Normal"
+        Menu.en = "Normal"
+        Menu.es = "Normal"
+        Menu.it = "Normale"
+        Menu.fr = "Normale"
+Width2: Action = SETF(GETREF(Prop.Width),"2.5 mm*User.S")
+        Checked = ABS(Prop.Width-2.5 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Breit"
+        Menu.en = "Wide"
+        Menu.es = "Ancha"
+        Menu.it = "Larga"
+        Menu.fr = "Large"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# das Band in der Straßenfarbe, ohne Umriss
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+ArcTo  X = Width; Y = Height; A = Height*0.5
+LineTo  X = 0; Y = Height
+ArcTo  X = 0; Y = 0; A = Height*0.5
+
+# die Mittellinie (Linienmuster), gerade eine halbe Breite vor den Enden
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = MIN(Height*0.5,Width*0.5); Y = Height*0.5
+LineTo  X = MAX(Width-Height*0.5,Width*0.5); Y = Height*0.5
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

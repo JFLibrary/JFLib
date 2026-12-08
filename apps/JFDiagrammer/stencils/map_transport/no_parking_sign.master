@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Parken verboten (SH-220, JD48): blaue Scheibe, roter Rand, ein roter Balken von links oben nach rechts unten.
+master: No parking sign
+name.de: Parken verboten
+name.en: No parking
+name.es: Estacionamiento prohibido
+name.it: Divieto di sosta
+name.fr: Stationnement interdit
+prompt.de: Halten und Parken eingeschränkt: blaue Scheibe mit rotem Rand und rotem Schrägbalken (Wiener Übereinkommen, StVO Zeichen 286).
+prompt.en: No parking: blue disc with a red border and a red diagonal bar (Vienna Convention).
+prompt.es: Estacionamiento prohibido: disco azul con borde rojo y barra diagonal roja (Convención de Viena).
+prompt.it: Divieto di sosta: disco blu con bordo rosso e barra diagonale rossa (Convenzione di Vienna).
+prompt.fr: Stationnement interdit : disque bleu à bord rouge et barre oblique rouge (Convention de Vienne).
+keywords.de: Parkverbot, Halteverbot, Parken verboten, Verkehrszeichen, Schild, Straßenverkehr
+keywords.en: no parking, no waiting, parking ban, traffic sign, road sign, sign
+keywords.es: prohibido aparcar, señal de tráfico, señal
+keywords.it: divieto di sosta, segnale stradale, cartello
+keywords.fr: stationnement interdit, panneau de signalisation, panneau
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+LinePattern = 0
+FillPattern = 0
+ShdwPattern = 0
+SelectMode = 0
+LockAspect = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Part Ring]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.5
+
+[Part Face]
+
+[Shape]
+FillForegnd = #005387
+FillBkgnd = #005387
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.39; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.39
+
+[Part Bar]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.7722
+LineTo  X = Width*0.7722; Y = Height*0.15
+LineTo  X = Width*0.85; Y = Height*0.2278
+LineTo  X = Width*0.2278; Y = Height*0.85
+LineTo  X = Width*0.15; Y = Height*0.7722

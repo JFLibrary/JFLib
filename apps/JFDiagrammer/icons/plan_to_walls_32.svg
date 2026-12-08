@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>In Wände konvertieren, 32 px</title>
+  <rect class="ink" stroke="#1D2228" x="2.5" y="2.5" width="11" height="9"/>
+  <path class="ink" stroke="#1D2228" stroke-width="2" d="M14 7H21V13"/>
+  <polygon class="ink" fill="#1D2228" points="17,13 25,13 21,17"/>
+  <path class="hi tint" fill="#C2D2E5" stroke="#1F5FA8" fill-rule="evenodd" d="M6.5 17.5H29.5V29.5H6.5Z M9.5 20.5H26.5V26.5H9.5Z"/>
+</svg>

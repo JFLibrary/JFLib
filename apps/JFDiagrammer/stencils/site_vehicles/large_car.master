@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Großer Pkw (SH-176): Oberklasse-Kombi 4,95 x 1,87 m; lange Haube, das Dach bis ans Heck, die steile Heckscheibe
+# von oben schmal am Heck.
+master: Large car
+name.de: Großer Pkw
+name.en: Large car
+name.es: Turismo grande
+name.it: Auto grande
+name.fr: Grande voiture
+prompt.de: Großer Pkw (obere Mittel- oder Oberklasse) als Kombi. Von oben, maßstäblich (4,95 x 1,87 m), die Fahrtrichtung nach rechts.
+prompt.en: Large estate car (upper mid-size or luxury class). Top view, to scale (4.95 x 1.87 m), driving to the right.
+prompt.es: Turismo grande familiar (gama media alta o alta). Vista superior, a escala (4,95 x 1,87 m), hacia la derecha.
+prompt.it: Auto grande station wagon (classe medio-alta o superiore). Vista dall'alto, in scala (4,95 x 1,87 m), verso destra.
+prompt.fr: Grande voiture break (haut de gamme). Vue de dessus, à l'échelle (4,95 x 1,87 m), vers la droite.
+keywords.de: Pkw, Auto, Oberklasse, Kombi, Parkplatz, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: car, automobile, large car, estate car, parking, vehicle, top view, traffic, site plan, to scale
+keywords.es: turismo, coche, familiar, gama alta, aparcamiento, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: auto, automobile, station wagon, classe superiore, parcheggio, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: voiture, automobile, break, haut de gamme, parking, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 4950 mm
+Width.us = 194.88189 in
+Height = 2090 mm
+Height.us = 82.28346 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Karosserie
+[Geometry]
+MoveTo  X = Width*0.04848; Y = Height*0.05263
+LineTo  X = Width*0.90909; Y = Height*0.05263
+LineTo  X = Width; Y = Height*0.26794
+LineTo  X = Width; Y = Height*0.73206
+LineTo  X = Width*0.90909; Y = Height*0.94737
+LineTo  X = Width*0.04848; Y = Height*0.94737
+LineTo  X = 0; Y = Height*0.83254
+LineTo  X = 0; Y = Height*0.16746
+LineTo  X = Width*0.04848; Y = Height*0.05263
+
+# Windschutzscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.61; Y = Height*0.18684
+LineTo  X = Width*0.71; Y = Height*0.12421
+LineTo  X = Width*0.71; Y = Height*0.87579
+LineTo  X = Width*0.61; Y = Height*0.81316
+LineTo  X = Width*0.61; Y = Height*0.18684
+
+# Heckscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.035; Y = Height*0.15105
+LineTo  X = Width*0.1; Y = Height*0.18684
+LineTo  X = Width*0.1; Y = Height*0.81316
+LineTo  X = Width*0.035; Y = Height*0.84895
+LineTo  X = Width*0.035; Y = Height*0.15105
+
+# Spiegel
+[Geometry]
+MoveTo  X = Width*0.635; Y = 0
+LineTo  X = Width*0.65924; Y = 0
+LineTo  X = Width*0.65924; Y = Height*0.05263-User.J
+LineTo  X = Width*0.635; Y = Height*0.05263-User.J
+LineTo  X = Width*0.635; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.635; Y = Height*0.94737+User.J
+LineTo  X = Width*0.65924; Y = Height*0.94737+User.J
+LineTo  X = Width*0.65924; Y = Height
+LineTo  X = Width*0.635; Y = Height
+LineTo  X = Width*0.635; Y = Height*0.94737+User.J

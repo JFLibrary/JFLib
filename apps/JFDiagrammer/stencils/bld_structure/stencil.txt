@@ -10,5 +10,5 @@ name.es: Muros, obra gruesa y estructura
 name.it: Muri, rustico e struttura
 name.fr: Murs, gros œuvre et structure
 category: building
-masters: wall, door, window, outer_wall, revolving_door, sliding_door, folding_door, column_rect, column_round, beam, grid_line, room, room_l, room_t, room_hatched, room_l_hatched, room_t_hatched, curved_wall, double_door, door_unequal, door_opposed, door_swing, door_pocket, door_pocket_double, door_folding_double, door_glass_sliding, door_up_and_over, window_sliding, window_casement, window_bay, curtain_wall, window_band, opening, slab, pillar, corner_pillar, dimension, room_dimensions, door_schedule, window_schedule, grid_origin
+masters: wall, door, window, outer_wall, revolving_door, sliding_door, folding_door, column_rect, column_round, beam, grid_line, room, room_l, room_t, room_hatched, room_l_hatched, room_t_hatched, curved_wall, double_door, door_unequal, door_opposed, door_swing, door_pocket, door_pocket_double, door_folding_double, door_glass_sliding, door_up_and_over, window_sliding, window_casement, window_bay, curtain_wall, window_band, opening, slab, ceiling_grid, pillar, corner_pillar, dimension, room_dimensions, door_schedule, window_schedule, grid_origin
 quick: 4

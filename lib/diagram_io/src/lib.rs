@@ -90,6 +90,7 @@ pub mod report;
 mod read;
 pub mod stencil;
 mod stencil_icon;
+mod stencil_own;
 mod stencil_src;
 mod stencil_svg;
 pub mod template;

@@ -747,3 +747,33 @@ fn a_starter_glues_a_control_point() {
     let e = vp_build(&VP_STARTER.replace("Controls.VP.On = \"vp\"", "Controls.VP.On = \"vp\"; Controls.VP.Point = 0")).unwrap_err();
     assert!(e.message.contains("ab 1"), "{e}");
 }
+
+// (JD51) drawings Visio 16 made from its templates: the add-on of the EventList asks for a register
+#[test]
+fn visio_drawings_ask_for_registers() {
+    use diagram_core::{DocKind, Extra, ExtraItem, Place, Value};
+    fn with_events(targets: &[&str]) -> Document {
+        let mut doc = Document::new(DocKind::Drawing);
+        let items: String = targets.iter().map(|t| format!("<EventItem ID='0' EventCode='1' Action='1' Enabled='1' Target='{t}' TargetArgs=''/>")).collect();
+        let ev = doc.intern(&format!("<EventList>{items}</EventList>"));
+        doc.extras.push(Extra { place: Place::AfterChild(3), item: ExtraItem::Element(ev) });
+        doc
+    }
+    assert_eq!(visio_registers(&with_events(&["Aec", "Aec"])), ["plan"]);
+    assert_eq!(visio_registers(&with_events(&["Aec", "Aec", "FMModel", "FMModel"])), ["space_plan"]);
+    assert_eq!(visio_registers(&with_events(&["PESolution"])), ["process"]);
+    assert_eq!(visio_registers(&with_events(&["GC"])), ["gantt"]);
+    assert_eq!(visio_registers(&with_events(&["ts", "ts"])), ["timeline"]);
+    assert!(visio_registers(&with_events(&["OrgC11", "CFF14", "BRAINSTORM"])).is_empty());
+    assert!(visio_registers(&Document::new(DocKind::Drawing)).is_empty());
+    // the calendar: its document sheet has visCalTimeFormat
+    let mut doc = with_events(&["ts"]);
+    let mut tx = doc.transaction("t");
+    tx.set_user(SheetRef::Document, "visCalTimeFormat", Value::Num(215.0), None).unwrap();
+    tx.commit().unwrap();
+    assert_eq!(visio_registers(&doc), ["calendar"]);
+    // every name is one of ours
+    for r in ["plan", "space_plan", "process", "gantt", "timeline", "calendar"] {
+        assert!(REGISTERS.contains(&r));
+    }
+}

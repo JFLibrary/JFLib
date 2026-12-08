@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Arbeitszeit konfigurieren, 16 px</title>
+  <rect class="ink" stroke="#1D2228" x="4.5" y="1.5" width="7" height="7"/>
+  <path class="ink" fill="#1D2228" d="M7 3H8V5H10V6H7Z"/>
+  <path class="tint" fill="#1F5FA8" d="M1 10H2V14H1Z M3 10H4V14H3Z M5 10H6V14H5Z M7 10H8V14H7Z M9 10H10V14H9Z"/>
+  <path class="shade" fill="#B9BBBE" d="M11 10H12V14H11Z M13 10H14V14H13Z"/>
+</svg>

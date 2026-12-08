@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Einbahnstraße (SH-221, JD48; Visio: Einbahnstraße): gerade Straße längs u, statt der Mittellinie ein Pfeil nach
+# +u auf der Fahrbahn (eigene Zeichnung).
+master: 3-D one-way arrow
+name.de: Einbahnstraße
+name.en: One-way street
+name.es: Calle de sentido único
+name.it: Strada a senso unico
+name.fr: Rue à sens unique
+prompt.de: Einbahnstraße: Straßenkachel mit Pfeil, Einbahnstraße nach rechts unten; gespiegelt: links unten; um 180° gedreht: Gegenrichtung (isometrisch).
+prompt.en: One-way street: a road tile with an arrow, one way to the lower right; flipped: lower left; turned by 180°: the opposite way (isometric).
+prompt.es: Calle de sentido único: baldosa con flecha, sentido único hacia abajo a la derecha; reflejada: abajo a la izquierda; girada 180°: sentido contrario (isométrico).
+prompt.it: Strada a senso unico: tessera con freccia, senso unico verso il basso a destra; riflessa: in basso a sinistra; ruotata di 180°: senso opposto (isometrico).
+prompt.fr: Rue à sens unique : dalle avec flèche, sens unique vers le bas à droite ; retournée : en bas à gauche ; tournée de 180° : sens inverse (isométrique).
+keywords.de: Einbahnstraße, Pfeil, Fahrtrichtung, Straße, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: one-way, arrow, direction, road, tile, 3-D, isometric, directions, map
+keywords.es: sentido único, flecha, carretera, 3D, isométrico, indicaciones
+keywords.it: senso unico, freccia, strada, 3D, isometrico, indicazioni
+keywords.fr: sens unique, flèche, route, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_one_way_arrow.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.5
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

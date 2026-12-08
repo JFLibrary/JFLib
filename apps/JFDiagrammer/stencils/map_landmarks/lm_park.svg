@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Park, 3-D landmark</title>
+  <polygon class="top" points="4,37 48,37 62,23 18,23" fill="#D8E1EA"/>
+  <polygon class="side" points="48,37 62,23 62,26 48,40" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="37" width="44" height="3" fill="#ACBFD3"/>
+  <polygon class="screen" points="28,37 29.92,35.83 31.36,34.67 32,33.5 31.7,32.33 30.58,31.17 29,30 27.42,28.83 26.3,27.67 26,26.5 26.64,25.33 28.08,24.17 30,23 34,23 32.08,24.17 30.64,25.33 30,26.5 30.3,27.67 31.42,28.83 33,30 34.58,31.17 35.7,32.33 36,33.5 35.36,34.67 33.92,35.83 32,37" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="deep" x="49.75" y="22.25" width="2.5" height="3.75" fill="#415D7A"/>
+  <polygon class="front" points="51,7 54.5,11.75 53,11.75 56.25,16.75 54.25,16.75 57.5,22.25 44.5,22.25 47.75,16.75 45.75,16.75 49,11.75 47.5,11.75" fill="#ACBFD3"/>
+  <polygon class="top" points="50.6,8.6 48.7,11.3 49.6,11.3" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="49.15,12.3 46.8,16.3 47.8,16.3" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="47.4,17.3 45.15,21.7 46.2,21.7" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="51.5,8.7 53.75,11.45 51.5,11.45" fill="#6C8EB1" stroke="none"/>
+  <polygon class="side" points="51.5,12.2 52.8,12.2 55.5,16.45 51.5,16.45" fill="#6C8EB1" stroke="none"/>
+  <polygon class="side" points="51.5,17.2 54.05,17.2 56.8,21.95 51.5,21.95" fill="#6C8EB1" stroke="none"/>
+  <rect class="deep" x="33.65" y="20.6" width="2.7" height="5.4" fill="#415D7A"/>
+  <ellipse class="front" cx="35" cy="17" rx="7.2" ry="5.85" fill="#ACBFD3"/>
+  <path class="top" d="M31.4 14.75 A4.05 3.15 0 0 1 37.25 12.5 A5.4 4.5 0 0 0 31.4 14.75 Z" fill="#D8E1EA" stroke="none"/>
+  <path class="side" d="M37.7 21.05 A7.2 5.85 0 0 0 41.75 16.1 A6.3 5.4 0 0 1 37.7 21.05 Z" fill="#6C8EB1" stroke="none"/>
+  <polygon class="top" points="40.6,28.4 49.6,28.4 50.4,27.6 41.4,27.6" fill="#D8E1EA"/>
+  <polygon class="side" points="49.6,28.4 50.4,27.6 50.4,31.6 49.6,32.4" fill="#6C8EB1"/>
+  <rect class="front" x="40.6" y="28.4" width="9" height="4" fill="#ACBFD3"/>
+  <polyline class="ink" points="39.8,34.2 39.8,32.8" stroke-width="0.8"/>
+  <polyline class="ink" points="46.8,34.2 46.8,32.8" stroke-width="0.8"/>
+  <polygon class="screen" points="38.6,32.1 47.6,32.1 49.6,30.1 40.6,30.1" fill="#ECF0F5"/>
+  <polygon class="side" points="47.6,32.1 49.6,30.1 49.6,31 47.6,33" fill="#6C8EB1"/>
+  <rect class="front" x="38.6" y="32.1" width="9" height="0.9" fill="#ACBFD3"/>
+  <rect class="deep" x="14.2" y="25.8" width="3.6" height="7.2" fill="#415D7A"/>
+  <ellipse class="front" cx="16" cy="21" rx="9.6" ry="7.8" fill="#ACBFD3"/>
+  <path class="top" d="M11.2 18 A5.4 4.2 0 0 1 19 15 A7.2 6 0 0 0 11.2 18 Z" fill="#D8E1EA" stroke="none"/>
+  <path class="side" d="M19.6 26.4 A9.6 7.8 0 0 0 25 19.8 A8.4 7.2 0 0 1 19.6 26.4 Z" fill="#6C8EB1" stroke="none"/>
+</svg>

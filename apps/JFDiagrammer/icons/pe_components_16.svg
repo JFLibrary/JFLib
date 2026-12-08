@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Komponenten-Explorer, 16 px</title>
+  <rect class="body" fill="#DCDEE1" stroke="#1D2228" x="1.5" y="1.5" width="2" height="2"/>
+  <path class="ink" stroke="#1D2228" d="M6 2.5H13"/>
+  <path class="ink" stroke="#1D2228" d="M2.5 4V12.5H5M3 7.5H5"/>
+  <rect class="body" fill="#DCDEE1" stroke="#1D2228" x="5.5" y="6.5" width="2" height="2"/>
+  <rect class="body" fill="#DCDEE1" stroke="#1D2228" x="5.5" y="11.5" width="2" height="2"/>
+  <path class="hi tint" fill="#C2D2E5" stroke="#1F5FA8" d="M10.5 6.5H12.5L13.5 7.5V13.5L12.5 14.5H10.5L9.5 13.5V7.5Z M10 8.5H13M10 12.5H13"/>
+</svg>

@@ -17,4 +17,5 @@ category: engineering
 order: 111
 stencils: pid_vessels, pid_pumps, pid_heat, pid_equipment, pid_pipes, pid_valves, pid_annotations
 active: pid_vessels
+registers: process
 starters: sample

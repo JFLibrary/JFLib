@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Town house, 3-D landmark</title>
+  <polygon class="side" points="14.5,13 21,20 31,10 24.5,3" fill="#6C8EB1"/>
+  <polygon class="side" points="21,20 21,40 31,30 31,10" fill="#6C8EB1"/>
+  <polygon class="front" points="8,40 8,20 14.5,13 21,20 21,40" fill="#ACBFD3"/>
+  <rect class="deep" x="9.8" y="32.5" width="4.2" height="7.5" fill="#415D7A"/>
+  <rect class="screen" x="15.4" y="33" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="9.8" y="26" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="15.4" y="26" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <circle class="screen" cx="14.5" cy="17.6" r="1.1" fill="#ECF0F5" stroke-width="0.5"/>
+  <polygon class="side" points="27.5,9 34,16 44,6 37.5,-1" fill="#6C8EB1"/>
+  <polygon class="side" points="34,16 34,40 44,30 44,6" fill="#6C8EB1"/>
+  <polygon class="front" points="21,40 21,16 27.5,9 34,16 34,40" fill="#ACBFD3"/>
+  <rect class="deep" x="28" y="32.5" width="4.2" height="7.5" fill="#415D7A"/>
+  <rect class="screen" x="22.8" y="33" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="22.8" y="26" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="28.4" y="26" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="22.8" y="19" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="28.4" y="19" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <circle class="screen" cx="27.5" cy="13.6" r="1.1" fill="#ECF0F5" stroke-width="0.5"/>
+  <polygon class="side" points="40.5,15 47,22 57,12 50.5,5" fill="#6C8EB1"/>
+  <polygon class="side" points="47,22 47,40 57,30 57,12" fill="#6C8EB1"/>
+  <polygon class="front" points="34,40 34,22 40.5,15 47,22 47,40" fill="#ACBFD3"/>
+  <rect class="deep" x="35.8" y="32.5" width="4.2" height="7.5" fill="#415D7A"/>
+  <rect class="screen" x="41.4" y="33" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="35.8" y="26" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="41.4" y="26" width="3.8" height="4.2" fill="#ECF0F5" stroke-width="0.6"/>
+  <circle class="screen" cx="40.5" cy="19.6" r="1.1" fill="#ECF0F5" stroke-width="0.5"/>
+</svg>

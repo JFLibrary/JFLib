@@ -13,6 +13,8 @@
 //                                            shape's around its geometry (frame.rs)
 //   geometry_bounds(doc, shape) -> Option<[f64; 4]>  the box of a shape's geometry in its own
 //                                            coordinates: arcs by their extremes (frame.rs)
+//   straight_edges(doc, shape) -> Vec<[a, b]>  (JD51) the straight edges of its shown geometry on
+//                                            the page (Plan › In Wände konvertieren)
 //
 // How an operation works:
 // * Each input shape becomes an operand in page coordinates: its Geometry sections (hidden ones,
@@ -777,6 +779,43 @@ fn has_geometry(doc: &Document, shape: ShapeRef, depth: usize) -> (bool, bool) {
         }
     }
     (area, any)
+}
+
+/// (JD51) the straight edges of a shape's shown geometry in page coordinates (a group's own and its
+/// members'): the lines of every sub-path, a closed one's closing edge too; arcs and curves left
+/// out (Plan › In Wände konvertieren)
+pub fn straight_edges(doc: &Document, shape: ShapeRef) -> Vec<[[f64; 2]; 2]> {
+    let mut out = Vec::new();
+    edges_into(doc, shape, &mut out, 0);
+    out
+}
+
+fn edges_into(doc: &Document, shape: ShapeRef, out: &mut Vec<[[f64; 2]; 2]>, depth: usize) {
+    let Some(sh) = doc.shape(shape) else { return };
+    let xf = doc.page_xform(shape);
+    for sec in shape_paths(doc, shape) {
+        if sec.no_show {
+            continue;
+        }
+        for sub in &sec.subs {
+            let mut at = sub.start;
+            for p in &sub.pieces {
+                if let Piece::Line(b) = p {
+                    out.push([xf.apply(at), xf.apply(*b)]);
+                }
+                at = p.end();
+            }
+            if sub.closed && !sub.pieces.is_empty() && (at[0] != sub.start[0] || at[1] != sub.start[1]) {
+                out.push([xf.apply(at), xf.apply(sub.start)]);
+            }
+        }
+    }
+    if sh.header().kind == ShapeKind::Group && depth < 32 {
+        let kids: Vec<ShapeRef> = sh.children().collect();
+        for k in kids {
+            edges_into(doc, k, out, depth + 1);
+        }
+    }
 }
 
 // the shapes of a selection that can take part: existing, one owner, none inside another one of

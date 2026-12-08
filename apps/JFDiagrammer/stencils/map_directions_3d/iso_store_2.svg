@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 31.2" width="192" height="124.8"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Store 2, isometric</title>
+  <polygon class="front" points="3.68,14.64 33.12,29.36 33.12,20.56 3.68,5.84" fill="#ACBFD3"/>
+  <polygon class="side" points="43.52,24.16 33.12,29.36 33.12,20.56 43.52,15.36" fill="#6C8EB1"/>
+  <polygon class="top" points="14.08,0.64 43.52,15.36 33.12,20.56 3.68,5.84" fill="#D8E1EA"/>
+  <polygon class="screen" points="4.96,8.56 31.84,22 31.84,20.56 4.96,7.12" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="14.88,20.24 21.92,23.76 21.92,18.32 14.88,14.8" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="5.48,13.51 7.32,14.43 7.32,11.77 5.48,10.85" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="8.36,14.95 10.2,15.87 10.2,13.21 8.36,12.29" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="11.24,16.39 13.08,17.31 13.08,14.65 11.24,13.73" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="23.72,22.63 25.56,23.55 25.56,20.89 23.72,19.97" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="26.6,24.07 28.44,24.99 28.44,22.33 26.6,21.41" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="29.48,25.51 31.32,26.43 31.32,23.77 29.48,22.85" fill="#ECF0F5" stroke="none"/>
+  <polygon class="deep" points="40.96,25.44 36.16,27.84 36.16,22.72 40.96,20.32" fill="#415D7A" stroke="none"/>
+  <polygon class="front" points="11.52,15.52 20.48,20 20.48,19.04 11.52,14.56" fill="#ACBFD3"/>
+  <polygon class="side" points="22.88,18.8 20.48,20 20.48,19.04 22.88,17.84" fill="#6C8EB1"/>
+  <polygon class="top" points="13.92,13.36 22.88,17.84 20.48,19.04 11.52,14.56" fill="#D8E1EA"/>
+  <polygon class="front" points="13.6,6 17.12,7.76 17.12,6.16 13.6,4.4" fill="#ACBFD3"/>
+  <polygon class="side" points="20.32,6.16 17.12,7.76 17.12,6.16 20.32,4.56" fill="#6C8EB1"/>
+  <polygon class="top" points="16.8,2.8 20.32,4.56 17.12,6.16 13.6,4.4" fill="#D8E1EA"/>
+  <polygon class="front" points="28,13.2 31.52,14.96 31.52,13.36 28,11.6" fill="#ACBFD3"/>
+  <polygon class="side" points="34.72,13.36 31.52,14.96 31.52,13.36 34.72,11.76" fill="#6C8EB1"/>
+  <polygon class="top" points="31.2,10 34.72,11.76 31.52,13.36 28,11.6" fill="#D8E1EA"/>
+</svg>

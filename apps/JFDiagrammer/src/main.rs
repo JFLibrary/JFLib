@@ -122,7 +122,9 @@
 //                     ruler), theme_parts.rs (Varianten › Farben, Effekte, Verbinder, Schriftarten,
 //                     Verzierung), view_more.rs (Präsentationsmodus, mini toolbar, text zoom, stamp,
 //                     Zeichnung zentrieren, the rulers' origin, Lineal und Gitternetz), panes_more.rs
-//                     (the panes Navigation, Zeichnungsexplorer, Ebenen; print headers and footers)
+//                     (the panes Navigation, Zeichnungsexplorer, Ebenen; print headers and footers),
+//                     (JD50) master_edit.rs (Schablone bearbeiten, the document stencil,
+//                     Master-Eigenschaften, Symbol bearbeiten, the master window)
 //   src/data_graphics*.rs  (JD19) data graphics (diagram_core::datagraphic, the callout masters of
 //                     stencils/datagraphics): data_graphics (the commands, the shapes and fields
 //                     they work on, changes in one undo step), data_graphics_gallery (Daten ›
@@ -265,6 +267,8 @@ mod options;
 // (JD28) organization charts: the register Organigramm, a card dropped on its superior, the
 // organization chart assistant (diagram_core::orgchart)
 mod orgchart_cmds;
+// (JD49) Organigramm › Shapes: the eleven styles as a gallery (orgchart::set_design)
+mod orgchart_styles;
 mod orgchart_ui;
 mod orgchart_wizard;
 // (JD28) the assistant's work: the sample table, the problems, the photos, the chart built
@@ -276,6 +280,8 @@ mod schedule_ui;
 // (JD22) the modules with commands of their own (owned_cmds.rs)
 mod backgrounds;
 mod format_more;
+// (JD50) Schablone und Master bearbeiten (owned_cmds.rs)
+mod master_edit;
 mod owned_cmds;
 mod panes_more;
 mod theme_parts;
@@ -323,6 +329,10 @@ mod structures_cff;
 mod structures_cmds;
 mod templates;
 mod templates_ui;
+// (JD51) the register Plan of the building plans, the walls' menu
+mod plan_register;
+// (JD51) the register Verfahrenstechnik, its explorers
+mod process_register;
 mod viewer;
 // (JD20) comments
 mod comments_ui;
@@ -485,6 +495,10 @@ pub(crate) struct Diagrammer {
     pub tl: timeline_ui::TlState,
     /// (JD40) the registers Gantt-Diagramm and Kalender and their dialogs (schedule_ui.rs)
     pub sched: schedule_ui::SchedState,
+    /// (JD51) the register Plan and its dialogs (plan_register.rs)
+    pub plan: plan_register::PlanState,
+    /// (JD51) the register Verfahrenstechnik and its dialogs (process_register.rs)
+    pub pe: process_register::PeState,
     /// (JD28) the organization chart assistant (orgchart_wizard.rs)
     pub owiz: orgchart_wizard::WizardState,
     /// (JD21 groups) the open group, the ungroup warning, Verhalten, Shape ändern's gallery
@@ -588,6 +602,8 @@ impl Diagrammer {
             org: orgchart_ui::OrgState::default(),
             tl: timeline_ui::TlState::default(),
             sched: schedule_ui::SchedState::default(),
+            plan: plan_register::PlanState::default(),
+            pe: process_register::PeState::default(),
             owiz: orgchart_wizard::WizardState::default(),
             groups: groups_cmds::GroupsState::default(),
             route: route_ui::RouteState::default(),
@@ -755,6 +771,8 @@ impl App for Diagrammer {
         timeline_ui::menu_states(self, ui);
         // (JD40) Vorgang bearbeiten, Termin bearbeiten in a row's or an entry's menu only
         schedule_ui::menu_states(self, ui);
+        // (JD51) the walls' entries in a wall's menu only
+        plan_register::menu_states(self, ui);
         // (JD19) Bericht aktualisieren in a report table's menu only (DA-13)
         reports::menu_states(self, ui);
         ui.tooltips_set(self.opts.get(&options::TIPS) != 2);
@@ -819,6 +837,10 @@ impl App for Diagrammer {
         timeline_ui::dialogs(self, ui);
         // (JD40) the Gantt and calendar dialogs, a dropped chart's or sheet's
         schedule_ui::dialogs(self, ui);
+        // (JD51) In Wände konvertieren, Anzeigeoptionen
+        plan_register::dialogs(self, ui);
+        // (JD51) Neu nummerieren, the formats, In Komponenten umwandeln, Diagrammoptionen
+        process_register::dialogs(self, ui);
         // (JD20 a11y) the check while its pane or the status bar shows it, Alternativtext,
         // Shape-QuickInfo; a link's drawing opened (its page, the place of Zurück / Vorwärts)
         a11y_check::frame(self, ui);
@@ -836,6 +858,10 @@ impl App for Diagrammer {
     fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {
         // (JD15, SP-12) a row of the shape's Actions section
         if cmds_actions::command(self, ui, id) {
+            return true;
+        }
+        // (JD50) while the master window is open: closing closes it first
+        if master_edit::command(self, ui, id) {
             return true;
         }
         // (JD15, UI-12) Schließen and the window's close ask first when there are changes

@@ -1,0 +1,127 @@
+# Erzeugt von templates/make_map_templates.py (JD48) -- nicht von Hand ändern.
+# Wegbeschreibung (VL-64): Hauptstraße mit 4-Weg-Kreuzung, Einmündung des Schulwegs, Kurve und flexible Straße zum
+# Ziel, Stadtbahnlinie U2 mit zwei Stationen, Zeichen und markante Gebäude.
+starter: sample
+name.de: Beispiel: Anfahrt
+name.en: Sample: Directions
+name.es: Ejemplo: cómo llegar
+name.it: Esempio: come arrivare
+name.fr: Exemple : plan d'accès
+description.de: Eine Wegbeschreibung mit Kreuzung, Einmündung, Kurve, Stadtbahn, Zeichen und Gebäuden bis zum Ziel, zum Abwandeln.
+description.en: Directions with a junction, a T-junction, a curve, a metro line, signs and buildings up to the destination, to adapt.
+description.es: Indicaciones con cruce, intersección, curva, metro, señales y edificios hasta el destino.
+description.it: Indicazioni con incrocio, diramazione, curva, metropolitana, segnali ed edifici fino alla meta.
+description.fr: Un plan d'accès avec carrefour, embranchement, virage, métro, panneaux et bâtiments jusqu'à la destination.
+
+[Shapes]
+junction: Stencil = "map_roads"; Master = "Map 4-way junction"
+          PinX = 120 mm; PinX.us = 4.3465 in; PinY = 105 mm; PinY.us = 3.8031 in
+main1: Stencil = "map_roads"; Master = "Map road"
+       BeginX = 20 mm; BeginX.us = 0.7244 in; BeginY = 105 mm; BeginY.us = 3.8031 in
+       EndX = 110 mm; EndX.us = 3.9843 in; EndY = 105 mm; EndY.us = 3.8031 in
+       Text.de = "Hauptstraße"
+       Text.en = "Main Street"
+       Text.es = "Calle Mayor"
+       Text.it = "Via Principale"
+       Text.fr = "Grande Rue"
+main2: Stencil = "map_roads"; Master = "Map road"
+       BeginX = 130 mm; BeginX.us = 4.7087 in; BeginY = 105 mm; BeginY.us = 3.8031 in
+       EndX = 230 mm; EndX.us = 8.3307 in; EndY = 105 mm; EndY.us = 3.8031 in
+       Text.de = "Hauptstraße"
+       Text.en = "Main Street"
+       Text.es = "Calle Mayor"
+       Text.it = "Via Principale"
+       Text.fr = "Grande Rue"
+north: Stencil = "map_roads"; Master = "Map road"
+       BeginX = 120 mm; BeginX.us = 4.3465 in; BeginY = 115 mm; BeginY.us = 4.1654 in
+       EndX = 120 mm; EndX.us = 4.3465 in; EndY = 192 mm; EndY.us = 6.9543 in
+       Text.de = "Bahnhofstraße"
+       Text.en = "Station Road"
+       Text.es = "Calle de la Estación"
+       Text.it = "Via della Stazione"
+       Text.fr = "Rue de la Gare"
+south: Stencil = "map_roads"; Master = "Map rounded road"
+       BeginX = 120 mm; BeginX.us = 4.3465 in; BeginY = 95 mm; BeginY.us = 3.4409 in
+       EndX = 120 mm; EndX.us = 4.3465 in; EndY = 30 mm; EndY.us = 1.0866 in
+       Text.de = "Am Park"
+       Text.en = "Park Lane"
+       Text.es = "Paseo del Parque"
+       Text.it = "Viale del Parco"
+       Text.fr = "Allée du Parc"
+school: Stencil = "map_roads"; Master = "Map road"
+        BeginX = 205 mm; BeginX.us = 7.4252 in; BeginY = 40 mm; BeginY.us = 1.4488 in
+        EndX = 205 mm; EndX.us = 7.4252 in; EndY = 105 mm; EndY.us = 3.8031 in
+        Text.de = "Schulweg"
+        Text.en = "School Lane"
+        Text.es = "Calle del Colegio"
+        Text.it = "Via della Scuola"
+        Text.fr = "Rue de l'École"
+curve: Stencil = "map_roads"; Master = "Map curve 1"
+       PinX = 240 mm; PinX.us = 8.6929 in; PinY = 112.5 mm; PinY.us = 4.0748 in
+       Angle = -90 deg
+goal: Stencil = "map_roads"; Master = "Map flexible road"
+      BeginX = 247.5 mm; BeginX.us = 8.9646 in; BeginY = 122.5 mm; BeginY.us = 4.437 in
+      EndX = 259.5 mm; EndX.us = 9.3992 in; EndY = 175 mm; EndY.us = 6.3386 in
+      Controls.Bulge.Y = 9 mm; Controls.Bulge.Y.us = 0.33 in
+      Text.de = "Am Ziel"
+      Text.en = "Goal Street"
+      Text.es = "Calle del Destino"
+      Text.it = "Via d'Arrivo"
+      Text.fr = "Rue du But"
+u2: Stencil = "map_metro"; Master = "Metro line"
+    BeginX = 25 mm; BeginX.us = 0.9055 in; BeginY = 165 mm; BeginY.us = 5.9764 in
+    EndX = 205 mm; EndX.us = 7.4252 in; EndY = 165 mm; EndY.us = 5.9764 in
+    Text.de = "U2"
+    Text.en = "U2"
+    Text.es = "L2"
+    Text.it = "M2"
+    Text.fr = "M2"
+st1: Stencil = "map_metro"; Master = "Metro station"
+     BeginX = 68 mm; BeginX.us = 2.463 in; BeginY = 165 mm; BeginY.us = 5.9764 in
+     EndX = 72 mm; EndX.us = 2.6079 in; EndY = 165 mm; EndY.us = 5.9764 in
+     Text.de = "Bahnhof"
+     Text.en = "Station"
+     Text.es = "Estación"
+     Text.it = "Stazione"
+     Text.fr = "Gare"
+st2: Stencil = "map_metro"; Master = "Metro station"
+     BeginX = 163 mm; BeginX.us = 5.9039 in; BeginY = 165 mm; BeginY.us = 5.9764 in
+     EndX = 167 mm; EndX.us = 6.0488 in; EndY = 165 mm; EndY.us = 5.9764 in
+     Text.de = "Rathaus"
+     Text.en = "Town Hall"
+     Text.es = "Ayuntamiento"
+     Text.it = "Municipio"
+     Text.fr = "Mairie"
+stop: Stencil = "map_transport"; Master = "Stop sign"
+      PinX = 212 mm; PinX.us = 7.6787 in; PinY = 93 mm; PinY.us = 3.3685 in
+giveway: Stencil = "map_transport"; Master = "Give way sign"
+         PinX = 128 mm; PinX.us = 4.6362 in; PinY = 120 mm; PinY.us = 4.3465 in
+parking: Stencil = "map_transport"; Master = "Parking sign"
+         PinX = 232 mm; PinX.us = 8.4031 in; PinY = 168 mm; PinY.us = 6.085 in
+light: Stencil = "map_transport"; Master = "Traffic light"
+       PinX = 110 mm; PinX.us = 3.9843 in; PinY = 117 mm; PinY.us = 4.2378 in
+station: Stencil = "map_landmarks"; Master = "Map train station"
+         PinX = 45 mm; PinX.us = 1.6299 in; PinY = 188 mm; PinY.us = 6.8094 in
+townhall: Stencil = "map_landmarks"; Master = "Map town hall"
+          PinX = 165 mm; PinX.us = 5.9764 in; PinY = 135 mm; PinY.us = 4.8898 in
+petrol: Stencil = "map_landmarks"; Master = "Map petrol station"
+        PinX = 228 mm; PinX.us = 8.2583 in; PinY = 85 mm; PinY.us = 3.0787 in
+tree1: Stencil = "map_landmarks"; Master = "Map deciduous tree"
+       PinX = 60 mm; PinX.us = 2.1732 in; PinY = 80 mm; PinY.us = 2.8976 in
+tree2: Stencil = "map_landmarks"; Master = "Map deciduous tree"
+       PinX = 80 mm; PinX.us = 2.8976 in; PinY = 78 mm; PinY.us = 2.8252 in
+goalflag: Stencil = "map_landmarks"; Master = "Map destination"
+          PinX = 272 mm; PinX.us = 9.852 in; PinY = 186 mm; PinY.us = 6.737 in
+north_arrow: Stencil = "map_landmarks"; Master = "Map north arrow"
+             PinX = 275 mm; PinX.us = 9.9606 in; PinY = 30 mm; PinY.us = 1.0866 in
+rail: Stencil = "map_transport"; Master = "Map railway"
+      BeginX = 20 mm; BeginX.us = 0.7244 in; BeginY = 18 mm; BeginY.us = 0.652 in
+      EndX = 280 mm; EndX.us = 10.1417 in; EndY = 18 mm; EndY.us = 0.652 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 60 mm; PinX.us = 2.1732 in; PinY = 45 mm; PinY.us = 1.6299 in
+     Width = 70 mm; Width.us = 2.5354 in; Height = 22 mm; Height.us = 0.7969 in
+     Text.de = "Tipp: Ziehen Sie Straßen auf die Seite; ihre Enden kleben an Kreuzungen und anderen Straßen, Stationen rasten in die Linie ein. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Drag roads onto the page; their ends glue to junctions and other roads, stations snap into the line. You can delete this note."
+     Text.es = "Consejo: arrastre carreteras a la página; sus extremos se pegan a cruces y otras carreteras. Puede eliminar esta nota."
+     Text.it = "Suggerimento: trascina le strade sulla pagina; le estremità si incollano a incroci e altre strade. Puoi eliminare questa nota."
+     Text.fr = "Astuce : faites glisser des routes sur la page ; leurs extrémités se collent aux carrefours et aux autres routes. Vous pouvez supprimer cette note."

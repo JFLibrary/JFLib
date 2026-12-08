@@ -26,7 +26,12 @@
 // come from the JFD_ cells (diagram_core::instance::MasterTexts) in the current language; a
 // stencil of other programs shows its masters' Name.  The variant of a built-in stencil follows
 // the region (LG-07: en-US = US units, every other region metric) when it is read.
-// Headless runs (scripts) keep the favourites in memory, windows in data://shapes.
+// Headless runs (scripts) keep the favourites in memory, windows in "Meine Shapes".
+// (JD50) Own stencils live like Visio's in the user's documents, "Meine Shapes" (my_shapes_dir;
+// the files of data://shapes, where they lay before, move there once).  The favourites are saved
+// at every change; another own stencil is saved by Schablone speichern, and closing it with
+// changes asks first (master_edit.rs).  The document stencil (Origin::Document, MS-05) is a copy
+// of the drawing's masters, brought up to date while it is open; its changes go to the drawing.
 
 use alloc::format;
 use alloc::rc::Rc;
@@ -83,6 +88,8 @@ pub(crate) enum Origin {
     Favorites,
     /// a new stencil, not saved yet (its file once saved)
     New(Option<String>),
+    /// (JD50, MS-05) the masters of the open drawing (Dokumentschablone)
+    Document,
 }
 
 /// a master shown in the panel
@@ -110,6 +117,8 @@ pub(crate) struct Loaded {
     pub previews: Option<Rc<crate::stencils_panel::Previews>>,
     /// counts the changes (the tiles' version)
     pub serial: u32,
+    /// (JD50) the document stencil: the drawing's serial and revision it was copied at
+    pub ver: (u32, u32),
 }
 
 impl Loaded {
@@ -121,6 +130,7 @@ impl Loaded {
         }
         match self.origin {
             Origin::Favorites => String::from(t("Favoriten")),
+            Origin::Document => String::from(t("Dokumentschablone")),
             _ => self.stem.clone(),
         }
     }
@@ -165,6 +175,8 @@ pub(crate) struct Stencils {
     /// panel's button was last (window px)
     pub more_menu: bool,
     pub more_at: Option<[i32; 2]>,
+    /// (JD50, SL-10) the panel's rectangle in the last pass (window px)
+    pub panel_rect: [i32; 4],
     next_key: u32,
 }
 
@@ -183,6 +195,7 @@ impl Stencils {
             error: None,
             more_menu: false,
             more_at: None,
+            panel_rect: [0; 4],
             next_key: 1,
         }
     }
@@ -203,16 +216,16 @@ impl Stencils {
     }
 
     /// the stencil read from `origin`, if it is
-    fn find(&self, origin: &Origin) -> Option<u32> {
+    pub(crate) fn find(&self, origin: &Origin) -> Option<u32> {
         self.loaded.iter().find(|l| &l.origin == origin).map(|l| l.key)
     }
 
     // a document as a stencil of the panel -> its key
-    fn add(&mut self, origin: Origin, doc: Document, stem: &str, editable: bool) -> u32 {
+    pub(crate) fn add(&mut self, origin: Origin, doc: Document, stem: &str, editable: bool) -> u32 {
         let key = self.next_key;
         self.next_key += 1;
         let texts = StencilTexts::of(&doc);
-        let mut l = Loaded { key, origin, doc, texts, entries: Vec::new(), stem: String::from(stem), editable, dirty: false, previews: None, serial: 0 };
+        let mut l = Loaded { key, origin, doc, texts, entries: Vec::new(), stem: String::from(stem), editable, dirty: false, previews: None, serial: 0, ver: (0, 0) };
         l.rebuild_entries();
         self.loaded.push(l);
         key
@@ -274,6 +287,11 @@ pub(crate) const PROCESS: &str = "process";
 /// Einrichtung, read when one is opened or the search first looks (7 stencils)
 pub(crate) const FURNISHING: &str = "furnishing";
 
+/// (JD47) the category of the outdoor stencils of the building plan (vehicles, plants, garden, parking and
+/// roads, sports, public spaces, irrigation, accident sketches): the submenu Pläne und Grundrisse ›
+/// Außenanlagen, read when one is opened or the search first looks (8 stencils)
+pub(crate) const OUTDOOR: &str = "outdoor";
+
 /// (JD41) the category of the mechanical engineering stencils (fluid power after ISO 1219-1, standard
 /// parts, tolerances, welding symbols): the submenu Konstruktion › Maschinenbau, read when one is
 /// opened or the search first looks (8 stencils)
@@ -290,16 +308,28 @@ pub(crate) const SERVICES: &str = "services";
 /// (11 stencils)
 pub(crate) const BUILDING: &str = "building";
 
-// (JD32, JD35, JD38, JD39, JD41, JD42, JD44, JD45, JD46) the categories read only when needed (init leaves them to load_lazy)
+/// (JD49) the category of the eleven organization chart styles (SH-045 to SH-055, Karten among
+/// them): the submenu Geschäft › Organigramm, read when one is opened, the search first looks, a
+/// template opens one or Organigramm › Shapes needs one (orgchart_styles.rs, load_builtin)
+pub(crate) const ORGSTYLES: &str = "orgstyles";
+
+/// (JD48) the category of the map stencils (recreation, landmarks, metro, roads, transportation, directional
+/// map 3-D): the submenu Pläne und Grundrisse › Karte, read when one is opened or the search first looks
+/// (6 stencils)
+pub(crate) const DIRECTIONS: &str = "directions";
+
+// (JD32, JD35, JD38, JD39, JD41, JD42, JD44, JD45, JD46, JD47, JD48, JD49) the categories read only when needed (init leaves them to load_lazy)
 fn lazy(category: &str) -> bool {
-    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL || category == SW || category == SERVICES || category == BUILDING || category == FURNISHING
+    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL || category == SW || category == SERVICES || category == BUILDING || category == FURNISHING || category == OUTDOOR || category == ORGSTYLES || category == DIRECTIONS
 }
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
 /// shows them once opened; (JD32) the AWS stencils wait for load_lazy, (JD39) so do the wireframes
 pub(crate) fn init(app: &mut Diagrammer) {
     for k in 0..BUILTIN.len() {
-        if !lazy(BUILTIN[k].category) {
+        // (JD49) Karten (SH-049) as before JD49: read at the start, in its place (the search and
+        // the organization chart's commands find it there); the ten other styles when needed
+        if !lazy(BUILTIN[k].category) || BUILTIN[k].file == crate::orgchart_styles::STYLES[0].file {
             load_builtin(app, k);
         }
     }
@@ -314,8 +344,8 @@ fn load_lazy(app: &mut Diagrammer) {
     }
 }
 
-// read BUILTIN[k] unless it is read -> its key
-fn load_builtin(app: &mut Diagrammer, k: usize) -> Option<u32> {
+/// read BUILTIN[k] unless it is read -> its key
+pub(crate) fn load_builtin(app: &mut Diagrammer, k: usize) -> Option<u32> {
     if let Some(key) = app.stencils.find(&Origin::Builtin(k)) {
         return Some(key);
     }
@@ -409,9 +439,18 @@ pub(crate) fn open_new(app: &mut Diagrammer, ui: &mut Ui, m: Measure) {
     ui.repass();
 }
 
-/// close stencil `key` (a changed own stencil is saved first)
+/// close stencil `key`: (JD50) a changed own stencil asks first (the favourites are saved)
 pub(crate) fn close(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
-    if app.stencils.get(key).is_some_and(|l| l.dirty) {
+    if app.stencils.get(key).is_some_and(|l| l.dirty && !matches!(l.origin, Origin::Favorites | Origin::Document)) {
+        crate::master_edit::ask_close(app, ui, key);
+        return;
+    }
+    close_now(app, ui, key);
+}
+
+/// close stencil `key` now (the favourites saved when changed; another own stencil's changes go)
+pub(crate) fn close_now(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
+    if app.stencils.get(key).is_some_and(|l| l.dirty && l.origin == Origin::Favorites) {
         save(app, ui, key);
     }
     let st = &mut app.stencils;
@@ -434,14 +473,64 @@ pub(crate) fn close(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
 
 // ------------------------------------------------------------------ own stencils
 
-/// the folder of the own stencils: data://shapes (None in headless runs: in memory only)
-fn shapes_dir(ui: &Ui) -> Option<String> {
+/// (JD50) the folder of the own stencils in the five languages, as Visio names it ("Meine Shapes")
+pub(crate) const MY_SHAPES: [&str; 5] = ["Meine Shapes", "My Shapes", "Mis formas", "Forme personali", "Mes formes"];
+
+/// the folder of the own stencils (None in headless runs: in memory only): "Meine Shapes" in the
+/// user's documents as Visio keeps it (Windows Documents\Meine Shapes, Linux the XDG documents
+/// folder, macOS ~/Documents; the browser and Android the app's documents), named in the current
+/// language unless one of the five names is there already; data://shapes where the system has
+/// no documents folder.  The files of data://shapes (before JD50) move there once.
+pub(crate) fn shapes_dir(ui: &Ui) -> Option<String> {
     if ui.headless() {
         return None;
     }
-    let dir = String::from("data://shapes");
+    let dir = my_shapes_dir().unwrap_or_else(|| String::from("data://shapes"));
     plat::mkdir(&dir);
+    migrate(&dir);
     Some(dir)
+}
+
+// Meine Shapes in the documents folder (the language's name, or the one there already)
+fn my_shapes_dir() -> Option<String> {
+    let docs = plat::user_dir(plat::DIR_DOCUMENTS)?;
+    let l = lang().min(MY_SHAPES.len() - 1);
+    let order = core::iter::once(l).chain((0..MY_SHAPES.len()).filter(|&k| k != l));
+    for k in order {
+        let p = format!("{docs}/{}", MY_SHAPES[k]);
+        if plat::file_exists(&p) == 2 {
+            return Some(p);
+        }
+    }
+    Some(format!("{docs}/{}", MY_SHAPES[l]))
+}
+
+static MIGRATED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+// the own stencils of data://shapes into `dir` (once a run): copied, read back, then removed there;
+// a file `dir` has already stays where it is
+fn migrate(dir: &str) {
+    if dir == "data://shapes" || MIGRATED.swap(true, core::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    let old = "data://shapes";
+    let mut names: Vec<String> = Vec::new();
+    plat::dir_list(old, &mut |name, is_dir, _| {
+        let l = name.to_ascii_lowercase();
+        if !is_dir && (l.ends_with(".vssx") || l.ends_with(".vssm") || l.ends_with(".vsx") || l.ends_with(".vss")) {
+            names.push(String::from(name));
+        }
+    });
+    for n in names {
+        let (from, to) = (format!("{old}/{n}"), format!("{dir}/{n}"));
+        if plat::file_exists(&to) != 0 {
+            continue;
+        }
+        let Some(bytes) = plat::read_file(&from) else { continue };
+        if plat::write_file(&to, &bytes) && plat::read_file(&to).is_some_and(|b| b == bytes) {
+            plat::delete(&from);
+        }
+    }
 }
 
 /// the favourites stencil: read from data://shapes/favorites.vssx or made new -> its key
@@ -482,6 +571,11 @@ pub(crate) fn add_favorite(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize
 /// None: at the end; quick: into the quick part or out of it, MS-04) and save it; a tile of the
 /// same stencil moves
 pub(crate) fn add_master_to(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize, target: u32, before: Option<usize>, quick: Option<bool>) {
+    // (JD50) into the document stencil: the drawing takes the master (master_edit.rs)
+    if app.stencils.get(target).is_some_and(|l| l.origin == Origin::Document) {
+        crate::master_edit::into_document(app, ui, key, k, before);
+        return;
+    }
     let st = &mut app.stencils;
     let Some(ti) = st.loaded.iter().position(|l| l.key == target) else { return };
     let Some(si) = st.loaded.iter().position(|l| l.key == key) else { return };
@@ -502,7 +596,7 @@ pub(crate) fn add_master_to(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usiz
                 l.dirty = true;
             }
         }
-        save(app, ui, target);
+        save_favorites(app, ui, target);
         return;
     }
     let Some(m) = st.loaded[si].entries.get(k).map(|e| e.master) else { return };
@@ -535,7 +629,15 @@ pub(crate) fn add_master_to(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usiz
         }
         Err(_) => tx.rollback(),
     }
-    save(app, ui, target);
+    save_favorites(app, ui, target);
+}
+
+/// (JD50) the favourites are saved at every change; other own stencils wait for Speichern
+pub(crate) fn save_favorites(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
+    if app.stencils.get(key).is_some_and(|l| l.origin == Origin::Favorites) {
+        save(app, ui, key);
+    }
+    ui.repass();
 }
 
 // a master into the quick part of its stencil or out of it (User.JFD_Quick) -> changed
@@ -549,6 +651,11 @@ fn set_quick(tx: &mut diagram_core::Transaction, m: MasterRef, quick: bool) -> b
 
 /// remove entry k from the own stencil `key`
 pub(crate) fn remove_master(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize) {
+    // (JD50) the document stencil: the drawing's master goes (unless shapes use it)
+    if app.stencils.get(key).is_some_and(|l| l.origin == Origin::Document) {
+        crate::master_edit::delete_document_master(app, ui, key, k);
+        return;
+    }
     {
         let Some(l) = app.stencils.get_mut(key) else { return };
         if !l.editable {
@@ -565,27 +672,34 @@ pub(crate) fn remove_master(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usiz
     if app.stencils.armed.is_some_and(|a| a.0 == key) {
         app.stencils.armed = None;
     }
-    save(app, ui, key);
+    save_favorites(app, ui, key);
 }
 
-/// save an own stencil: the favourites to data://shapes/favorites.vssx, a new stencil to
-/// data://shapes/<name>.vssx (headless: nothing is written)
+/// save an own stencil: the favourites to Meine Shapes/favorites.vssx, another one to its file;
+/// (JD50) a new stencil, a built-in one and one of the older formats ask for a file (Speichern
+/// unter, master_edit.rs); headless: nothing is written
 pub(crate) fn save(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
     let dir = shapes_dir(ui);
     let Some(l) = app.stencils.get_mut(key) else { return };
-    if !l.editable {
+    if !l.editable || l.origin == Origin::Document {
         return;
     }
+    let old_format = |p: &str| {
+        let low = p.to_ascii_lowercase();
+        low.ends_with(".vsx") || low.ends_with(".vss")
+    };
     let path = match (&l.origin, &dir) {
-        (_, None) => {
+        (Origin::Favorites, None) => {
             l.dirty = false;
             return;
         }
         (Origin::Favorites, Some(d)) => format!("{d}/favorites.vssx"),
         (Origin::New(Some(p)), _) => p.clone(),
-        (Origin::New(None), Some(d)) => format!("{d}/{}.vssx", l.stem),
-        (Origin::File(p), _) => p.clone(),
-        (Origin::Builtin(_), _) => return,
+        (Origin::File(p), _) if !old_format(p) => p.clone(),
+        _ => {
+            crate::master_edit::save_as(app, ui, key);
+            return;
+        }
     };
     match vsdx::write(&l.doc, &vsdx::WriteOptions::DEFAULT) {
         Ok(bytes) if plat::write_file(&path, &bytes) => {
@@ -673,21 +787,27 @@ const ML_SERVICES: u32 = 0x7600;
 const ML_BUILDING: u32 = 0x7640;
 /// (JD46) the rows of Pläne und Grundrisse › Einrichtung (0x7600 is JD44's, 0x7640 JD45's)
 const ML_FURNISHING: u32 = 0x7680;
+/// (JD47) the rows of Pläne und Grundrisse › Außenanlagen (0x7700 is JD48's, 0x7740 JD49's)
+const ML_OUTDOOR: u32 = 0x76C0;
+/// (JD49) the rows of Geschäft › Organigramm (the eleven styles; 0x76C0 is JD47's, 0x7700 JD48's)
+const ML_ORGSTYLES: u32 = 0x7740;
+/// (JD48) the rows of Pläne und Grundrisse › Karte (0x76C0 is JD47's, 0x7740 JD49's)
+const ML_DIRECTIONS: u32 = 0x7700;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
 pub(crate) static CATEGORIES: [&str; 9] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras"];
 
 // i18n
-pub(crate) static MORE_MENU: [Mi; 15] = [
+pub(crate) static MORE_MENU: [Mi; 16] = [
     Mi::Sub("Meine Shapes", &[Mi::List(ML_MINE, ML_ROWS, "")]),
     Mi::Sep,
     Mi::Sub("Allgemein", &[Mi::List(ML_CATEGORY, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Flussdiagramm", &[Mi::List(ML_CATEGORY + 0x40, ML_ROWS, "Folgt in einer späteren Version")]),
-    Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version")]),
+    Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Organigramm", &[Mi::List(ML_ORGSTYLES, ML_ROWS, "")])]),
     Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")]), Mi::Sub("Verfahrenstechnik", &[Mi::List(ML_PROCESS, ML_ROWS, "")]), Mi::Sub("Maschinenbau", &[Mi::List(ML_MECHANICAL, ML_ROWS, "")])]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
-    Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Gebäude und Sicherheit", &[Mi::List(ML_BUILDING, ML_ROWS, "")]), Mi::Sub("Haustechnik", &[Mi::List(ML_SERVICES, ML_ROWS, "")]), Mi::Sub("Einrichtung", &[Mi::List(ML_FURNISHING, ML_ROWS, "")])]),
+    Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Gebäude und Sicherheit", &[Mi::List(ML_BUILDING, ML_ROWS, "")]), Mi::Sub("Haustechnik", &[Mi::List(ML_SERVICES, ML_ROWS, "")]), Mi::Sub("Einrichtung", &[Mi::List(ML_FURNISHING, ML_ROWS, "")]), Mi::Sub("Außenanlagen", &[Mi::List(ML_OUTDOOR, ML_ROWS, "")]), Mi::Sub("Karte", &[Mi::List(ML_DIRECTIONS, ML_ROWS, "")])]),
     Mi::Sub(
         "Software und Datenbank",
         &[
@@ -704,6 +824,8 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Cmd(crate::commands::STENCIL_OPEN),
     Mi::Cmd(crate::commands::STENCIL_NEW_METRIC),
     Mi::Cmd(crate::commands::STENCIL_NEW_US),
+    // (JD50, MS-05, SL-05)
+    Mi::Cmd(crate::commands::DOC_STENCIL),
 ];
 
 // the built-in stencils of category c (indices into BUILTIN)
@@ -774,6 +896,21 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     list_rows(app, ui, ML_BUILDING, &of_key(BUILDING));
     // (JD46) Pläne und Grundrisse › Einrichtung
     list_rows(app, ui, ML_FURNISHING, &of_key(FURNISHING));
+    // (JD47) Pläne und Grundrisse › Außenanlagen
+    list_rows(app, ui, ML_OUTDOOR, &of_key(OUTDOOR));
+    // (JD49) Geschäft › Organigramm, the styles in the order of their names
+    list_rows(app, ui, ML_ORGSTYLES, &orgstyles());
+    // (JD48) Pläne und Grundrisse › Karte
+    list_rows(app, ui, ML_DIRECTIONS, &of_key(DIRECTIONS));
+}
+
+// (JD49) the built-in stencils of the organization chart styles, by their title in the current
+// language (as Visio lists them)
+fn orgstyles() -> Vec<usize> {
+    let l = lang().min(4);
+    let mut ks = of_key(ORGSTYLES);
+    ks.sort_by_key(|&k| instance::fold(BUILTIN[k].names[l]));
+    ks
 }
 
 /// App::command for the rows of "Weitere Shapes" and of a tile's menu -> handled
@@ -787,6 +924,10 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
                 remove_master(app, ui, key, k);
             }
         }
+        return true;
+    }
+    // (JD50) Ausschneiden, Kopieren, Einfügen, Umbenennen of a tile
+    if crate::master_edit::tile_command(app, ui, id) {
         return true;
     }
     if (ML_MINE..ML_MINE + ML_ROWS as u32).contains(&id) {
@@ -827,6 +968,12 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_key(BUILDING).get((id - ML_BUILDING) as usize).copied())
     } else if (ML_FURNISHING..ML_FURNISHING + ML_ROWS as u32).contains(&id) {
         Some(of_key(FURNISHING).get((id - ML_FURNISHING) as usize).copied())
+    } else if (ML_OUTDOOR..ML_OUTDOOR + ML_ROWS as u32).contains(&id) {
+        Some(of_key(OUTDOOR).get((id - ML_OUTDOOR) as usize).copied())
+    } else if (ML_ORGSTYLES..ML_ORGSTYLES + ML_ROWS as u32).contains(&id) {
+        Some(orgstyles().get((id - ML_ORGSTYLES) as usize).copied())
+    } else if (ML_DIRECTIONS..ML_DIRECTIONS + ML_ROWS as u32).contains(&id) {
+        Some(of_key(DIRECTIONS).get((id - ML_DIRECTIONS) as usize).copied())
     } else {
         None
     };

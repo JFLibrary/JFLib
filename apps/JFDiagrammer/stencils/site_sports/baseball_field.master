@@ -1,0 +1,168 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Baseballfeld (SH-209; F14: US-Sport, Maße in Fuß): 144,40 x 140,21 m, Home Plate unten; Diamant 90 ft (27,43 m), Pitcher's
+# Plate 60 ft 6 in vor der Spitze der Home Plate, Mound Ø 18 ft, Infield-Bogen 95 ft um die Pitcher's Plate, Kreis um
+# Home Ø 26 ft, Aussparungen r 13 ft um die Bases, Infield-Rasen 3 ft innerhalb der Laufwege (MLB Official Baseball Rules
+# 2.01 und Plan), Zaun 325 ft an den Foul-Linien und 400 ft in der Mitte (Kreisbogen), Warning Track 15 ft, Foul-Gebiet
+# 60 ft hinter Home (Backstop) bis 10 ft neben den Foul Poles; Linien weiß 3 in: Foul-Linien, Batter's Boxes 4 x 6 ft,
+# Catcher's Box, Laufgasse 3 ft, Bases 18 in, Home Plate, Pitcher's Plate.  Gruppe aus Rasen, Erde und Linien.
+master: Baseball field
+name.de: Baseballfeld
+name.en: Baseball field
+name.es: Campo de béisbol
+name.it: Campo da baseball
+name.fr: Terrain de baseball
+prompt.de: Baseballfeld mit Diamant 90 ft (MLB), Infield, Pitcher's Mound, Outfield bis zum Zaun und Foul-Linien.
+prompt.en: Baseball field with a 90 ft diamond (MLB), infield, pitcher's mound, outfield to the fence and foul lines.
+prompt.es: Campo de béisbol con diamante de 90 ft (MLB), cuadro interior, montículo, jardines y líneas de foul.
+prompt.it: Campo da baseball con diamante di 90 ft (MLB), interno, monte di lancio, esterno e linee di foul.
+prompt.fr: Terrain de baseball avec losange de 90 ft (MLB), champ intérieur, monticule, champ extérieur et lignes de fausse balle.
+keywords.de: Baseball, Diamant, Softball, MLB, Sport, Sportplatz, Spielfeld, Lageplan
+keywords.en: baseball, diamond, ballpark, MLB, sports, sports ground, playing field, site plan
+keywords.es: béisbol, diamante, MLB, deporte, campo deportivo, terreno de juego
+keywords.it: baseball, diamante, MLB, sport, campo sportivo, terreno di gioco
+keywords.fr: baseball, losange, MLB, sport, terrain de sport, aire de jeu
+scale: 1:200
+
+[Shape]
+Width = 144402.51843 mm
+Width.us = 5685.13852 in
+Height = 140208 mm
+Height.us = 5520 in
+SelectMode = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Part Grass]
+
+[Shape]
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+QuickStyleFillMatrix = 4
+
+# Rasen (Spielfeld und Foul-Gebiet)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.01493; Y = Height*0.63002
+EllipticalArcTo  X = Width*0.5; Y = Height; A = Width*0.1982; B = Height*0.89743; C = 0 deg; D = Width/Height*0.97095
+EllipticalArcTo  X = Width*0.98507; Y = Height*0.63002; A = Width*0.8018; B = Height*0.89743; C = 0 deg; D = Width/Height*0.97095
+LineTo  X = Width; Y = Height*0.61465
+LineTo  X = Width*0.58955; Y = Height*0.0382
+EllipticalArcTo  X = Width*0.41045; Y = Height*0.0382; A = Width*0.5; B = 0; C = 0 deg; D = Width/Height*0.97095
+LineTo  X = 0; Y = Height*0.61465
+LineTo  X = Width*0.01493; Y = Height*0.63002
+
+[Part Dirt]
+
+[Shape]
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+QuickStyleFillMatrix = 4
+
+# Infield (Erde) mit dem Kreis um Home
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.69045; Y = Height*0.32658
+EllipticalArcTo  X = Width*0.5; Y = Height*0.46848; A = Width*0.61753; B = Height*0.42929; C = 0 deg; D = Width/Height*0.97095
+EllipticalArcTo  X = Width*0.30955; Y = Height*0.32658; A = Width*0.38247; B = Height*0.42929; C = 0 deg; D = Width/Height*0.97095
+LineTo  X = Width*0.4806; Y = Height*0.15042
+EllipticalArcTo  X = Width*0.4806; Y = Height*0.11045; A = Width*0.47256; B = Height*0.13043; C = 0 deg; D = Width/Height*0.97095
+EllipticalArcTo  X = Width*0.5194; Y = Height*0.11045; A = Width*0.5; B = Height*0.10217; C = 0 deg; D = Width/Height*0.97095
+EllipticalArcTo  X = Width*0.5194; Y = Height*0.15042; A = Width*0.52744; B = Height*0.13043; C = 0 deg; D = Width/Height*0.97095
+LineTo  X = Width*0.69045; Y = Height*0.32658
+
+# Infield-Rasen (Loch), die Ecken um die Bases und Home ausgespart
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5144; Y = Height*0.15449
+LineTo  X = Width*0.61097; Y = Height*0.25395
+EllipticalArcTo  X = Width*0.61097; Y = Height*0.28361; A = Width*0.60689; B = Height*0.26878; C = 0 deg; D = Width/Height*0.97095
+LineTo  X = Width*0.5144; Y = Height*0.38307
+EllipticalArcTo  X = Width*0.4856; Y = Height*0.38307; A = Width*0.5; B = Height*0.37887; C = 0 deg; D = Width/Height*0.97095
+LineTo  X = Width*0.38903; Y = Height*0.28361
+EllipticalArcTo  X = Width*0.38903; Y = Height*0.25395; A = Width*0.39311; B = Height*0.26878; C = 0 deg; D = Width/Height*0.97095
+LineTo  X = Width*0.4856; Y = Height*0.15449
+EllipticalArcTo  X = Width*0.5144; Y = Height*0.15449; A = Width*0.5; B = Height*0.1587; C = 0 deg; D = Width/Height*0.97095
+
+# Pitcher's Mound
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.2587; A = Width*0.5+Width*0.019; B = Height*0.2587; C = Width*0.5; D = Height*0.2587+Height*0.01957
+
+# Warning Track 15 ft
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.01493; Y = Height*0.63002
+EllipticalArcTo  X = Width*0.5; Y = Height; A = Width*0.1982; B = Height*0.89743; C = 0 deg; D = Width/Height*0.97095
+EllipticalArcTo  X = Width*0.98507; Y = Height*0.63002; A = Width*0.8018; B = Height*0.89743; C = 0 deg; D = Width/Height*0.97095
+LineTo  X = Width*0.95946; Y = Height*0.60364
+EllipticalArcTo  X = Width*0.5; Y = Height*0.96739; A = Width*0.78976; B = Height*0.86595; C = 0 deg; D = Width/Height*0.97095
+EllipticalArcTo  X = Width*0.04054; Y = Height*0.60364; A = Width*0.21024; B = Height*0.86595; C = 0 deg; D = Width/Height*0.97095
+LineTo  X = Width*0.01493; Y = Height*0.63002
+
+[Part Lines]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = MAX(76.2 mm*MIN(1,MIN(Width/(144402.51843 mm),Height/(140208 mm)))/Sheet.1!User.S,0.35 pt)
+LineWeight.us = MAX(3 in*MIN(1,MIN(Width/(5685.13852 in),Height/(5520 in)))/Sheet.1!User.S,0.35 pt)
+LineCap = 1
+LinePattern = 1
+
+# Foul-Linien, Batter's Boxes, Catcher's Box, Laufgasse
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.01493; Y = Height*0.63002
+LineTo  X = Width*0.5; Y = Height*0.13043
+LineTo  X = Width*0.98507; Y = Height*0.63002
+MoveTo  X = Width*0.49745; Y = Height*0.12546
+LineTo  X = Width*0.48901; Y = Height*0.12546
+LineTo  X = Width*0.48901; Y = Height*0.1385
+LineTo  X = Width*0.49745; Y = Height*0.1385
+LineTo  X = Width*0.49745; Y = Height*0.12546
+MoveTo  X = Width*0.50255; Y = Height*0.12546
+LineTo  X = Width*0.51099; Y = Height*0.12546
+LineTo  X = Width*0.51099; Y = Height*0.1385
+LineTo  X = Width*0.50255; Y = Height*0.1385
+LineTo  X = Width*0.50255; Y = Height*0.12546
+MoveTo  X = Width*0.49622; Y = Height*0.12546
+LineTo  X = Width*0.49622; Y = Height*0.10807
+LineTo  X = Width*0.50378; Y = Height*0.10807
+LineTo  X = Width*0.50378; Y = Height*0.12546
+MoveTo  X = Width*0.56716; Y = Height*0.19961
+LineTo  X = Width*0.57164; Y = Height*0.195
+LineTo  X = Width*0.63881; Y = Height*0.26417
+
+# Home Plate, Bases, Pitcher's Plate
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.13043
+LineTo  X = Width*0.50149; Y = Height*0.13197
+LineTo  X = Width*0.50149; Y = Height*0.13352
+LineTo  X = Width*0.49851; Y = Height*0.13352
+LineTo  X = Width*0.49851; Y = Height*0.13197
+LineTo  X = Width*0.5; Y = Height*0.13043
+MoveTo  X = Width*0.63209; Y = Height*0.26648
+LineTo  X = Width*0.63433; Y = Height*0.26878
+LineTo  X = Width*0.63209; Y = Height*0.27109
+LineTo  X = Width*0.62985; Y = Height*0.26878
+LineTo  X = Width*0.63209; Y = Height*0.26648
+MoveTo  X = Width*0.5; Y = Height*0.40482
+LineTo  X = Width*0.50224; Y = Height*0.40713
+LineTo  X = Width*0.5; Y = Height*0.40943
+LineTo  X = Width*0.49776; Y = Height*0.40713
+LineTo  X = Width*0.5; Y = Height*0.40482
+MoveTo  X = Width*0.36791; Y = Height*0.26648
+LineTo  X = Width*0.37015; Y = Height*0.26878
+LineTo  X = Width*0.36791; Y = Height*0.27109
+LineTo  X = Width*0.36567; Y = Height*0.26878
+LineTo  X = Width*0.36791; Y = Height*0.26648
+MoveTo  X = Width*0.49789; Y = Height*0.26196
+LineTo  X = Width*0.50211; Y = Height*0.26196
+LineTo  X = Width*0.50211; Y = Height*0.26304
+LineTo  X = Width*0.49789; Y = Height*0.26304
+LineTo  X = Width*0.49789; Y = Height*0.26196

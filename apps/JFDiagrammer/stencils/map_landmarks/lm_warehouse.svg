@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Warehouse, 3-D landmark</title>
+  <polygon class="top" points="4,26 28,21 38,11 14,16" fill="#D8E1EA"/>
+  <polygon class="top" points="28,21 52,26 62,16 38,11" fill="#D8E1EA"/>
+  <polygon class="side" points="52,26 52,40 62,30 62,16" fill="#6C8EB1"/>
+  <polygon class="front" points="4,40 4,26 28,21 52,26 52,40" fill="#ACBFD3"/>
+  <rect class="deep" x="7.5" y="29" width="12" height="8.5" fill="#415D7A"/>
+  <polyline class="side" points="7.5,31.5 19.5,31.5" stroke="#6C8EB1" stroke-width="0.6"/>
+  <polyline class="side" points="7.5,34 19.5,34" stroke="#6C8EB1" stroke-width="0.6"/>
+  <rect class="deep" x="22" y="29" width="12" height="8.5" fill="#415D7A"/>
+  <polyline class="side" points="22,31.5 34,31.5" stroke="#6C8EB1" stroke-width="0.6"/>
+  <polyline class="side" points="22,34 34,34" stroke="#6C8EB1" stroke-width="0.6"/>
+  <rect class="deep" x="36.5" y="29" width="12" height="8.5" fill="#415D7A"/>
+  <polyline class="side" points="36.5,31.5 48.5,31.5" stroke="#6C8EB1" stroke-width="0.6"/>
+  <polyline class="side" points="36.5,34 48.5,34" stroke="#6C8EB1" stroke-width="0.6"/>
+  <polygon class="top" points="1,40.5 49,40.5 52,37.5 4,37.5" fill="#D8E1EA"/>
+  <polygon class="side" points="49,40.5 52,37.5 52,40 49,43" fill="#6C8EB1"/>
+  <rect class="front" x="1" y="40.5" width="48" height="2.5" fill="#ACBFD3"/>
+  <polygon class="top" points="40.6,36.9 44.6,36.9 46.6,34.9 42.6,34.9" fill="#D8E1EA"/>
+  <polygon class="side" points="44.6,36.9 46.6,34.9 46.6,37.9 44.6,39.9" fill="#6C8EB1"/>
+  <rect class="front" x="40.6" y="36.9" width="4" height="3" fill="#ACBFD3"/>
+  <polygon class="top" points="45.1,37.5 48.6,37.5 50.6,35.5 47.1,35.5" fill="#D8E1EA"/>
+  <polygon class="side" points="48.6,37.5 50.6,35.5 50.6,37.9 48.6,39.9" fill="#6C8EB1"/>
+  <rect class="front" x="45.1" y="37.5" width="3.5" height="2.4" fill="#ACBFD3"/>
+</svg>

@@ -17,6 +17,7 @@ category: maps
 order: 89
 stencils: bld_access, bld_video, bld_fire, walls, bld_structure, annotations
 active: bld_access
+registers: plan
 starters: sample
 
 [PageSheet]

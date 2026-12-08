@@ -1,0 +1,219 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Staudenbeet (SH-196, Visio: „Staudenrab…“): neun Pflanzengruppen als Flächen mit Fuge (Voronoi-Zellen eines
+# verrückten Rasters, fester Startwert), in jeder zwei bis fünf Pflanzen als Löcher (Ø 0,16 m) mit Abstand zum Rand der
+# Gruppe (Muster dehnt sich mit), 3,00 x 2,00 m.
+master: Perennial bed
+name.de: Staudenbeet
+name.en: Perennial bed
+name.es: Arriate de vivaces
+name.it: Aiuola di perenni
+name.fr: Massif de vivaces
+prompt.de: Staudenbeet mit Pflanzengruppen (Tuffs), die Pflanzen als Punkte. Länge und Breite (3 x 2 m) in den Shape-Daten; das Muster dehnt sich mit.
+prompt.en: Perennial bed with groups of plants (drifts), the plants as dots. Length and width (3 x 2 m) in the shape data; the pattern stretches with it.
+prompt.es: Arriate de vivaces con grupos de plantas, las plantas como puntos. Longitud y anchura (3 x 2 m) en los datos de forma; el dibujo se estira.
+prompt.it: Aiuola di perenni con gruppi di piante, le piante come punti. Lunghezza e larghezza (3 x 2 m) nei dati della forma; il motivo si adatta.
+prompt.fr: Massif de vivaces avec des groupes de plantes, les plantes en points. Longueur et largeur (3 x 2 m) dans les données de forme ; le motif s'étire.
+keywords.de: Staudenbeet, Stauden, Rabatte, Beet, Pflanzengruppe, Pflanzplan, Pflanze, Bepflanzung, Garten, Grünfläche, Lageplan, Landschaftsplan
+keywords.en: perennial bed, perennials, border, flower bed, drift, planting plan, plant, planting, garden, green space, site plan, landscape plan
+keywords.es: arriate, vivaces, parterre, plantación, planta, plantación, jardín, zona verde, plano de situación
+keywords.it: aiuola, perenni, bordura, piano di impianto, pianta, piantagione, giardino, area verde, planimetria
+keywords.fr: massif, vivaces, plate-bande, plan de plantation, plante, plantation, jardin, espace vert, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 3 m
+        Value.us = 9.8 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 2 m
+       Value.us = 6.6 ft
+
+# Pflanzengruppen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.23142-User.J*0.5009; Y = 0
+LineTo  X = Width*0.24812-User.J*0.5222; Y = Height*0.40991-User.J*0.3485
+LineTo  X = Width*0.09752+User.J*0.0153; Y = Height*0.48802-User.J*0.5343
+LineTo  X = 0; Y = Height*0.42784-User.J*0.5407
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.23142+User.J*0.5009; Y = 0
+LineTo  X = Width*0.42261-User.J*0.5066; Y = 0
+LineTo  X = Width*0.45944-User.J*0.5516; Y = Height*0.33922-User.J*0.2763
+LineTo  X = Width*0.36159-User.J*0.1144; Y = Height*0.41573-User.J*0.5042
+LineTo  X = Width*0.24812+User.J*0.4713; Y = Height*0.40991-User.J*0.4842
+LineTo  X = Width*0.23142+User.J*0.5009; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.42261+User.J*0.5066; Y = 0
+LineTo  X = Width*0.8227-User.J*0.5675; Y = 0
+LineTo  X = Width*0.6927-User.J*0.3531; Y = Height*0.36323-User.J*0.3994
+LineTo  X = Width*0.57996+User.J*0.0246; Y = Height*0.42874-User.J*0.5457
+LineTo  X = Width*0.45944+User.J*0.4522; Y = Height*0.33922-User.J*0.334
+LineTo  X = Width*0.42261+User.J*0.5066; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.8227+User.J*0.5675; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.55656-User.J*0.5167
+LineTo  X = Width*0.87998+User.J*0.1266; Y = Height*0.60342-User.J*0.5496
+LineTo  X = Width*0.6927+User.J*0.631; Y = Height*0.36323-User.J*0.1183
+LineTo  X = Width*0.8227+User.J*0.5675; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.57063-User.J*0.5001; Y = Height
+LineTo  X = Width*0.34794+User.J*0.5003; Y = Height
+LineTo  X = Width*0.36159+User.J*0.4895; Y = Height*0.41573+User.J*0.3087
+LineTo  X = Width*0.45944+User.J*0.0058; Y = Height*0.33922+User.J*0.5608
+LineTo  X = Width*0.57996-User.J*0.5077; Y = Height*0.42874+User.J*0.3066
+LineTo  X = Width*0.57063-User.J*0.5001; Y = Height
+
+[Geometry]
+MoveTo  X = Width*0.73863-User.J*0.567; Y = Height
+LineTo  X = Width*0.57063+User.J*0.5001; Y = Height
+LineTo  X = Width*0.57996+User.J*0.4917; Y = Height*0.42874+User.J*0.3457
+LineTo  X = Width*0.6927-User.J*0.0979; Y = Height*0.36323+User.J*0.5741
+LineTo  X = Width*0.87998-User.J*0.6305; Y = Height*0.60342+User.J*0.1188
+LineTo  X = Width*0.73863-User.J*0.567; Y = Height
+
+[Geometry]
+MoveTo  X = Width*0.34794-User.J*0.5003; Y = Height
+LineTo  X = Width*0.25025+User.J*0.5478; Y = Height
+LineTo  X = Width*0.09752+User.J*0.6794; Y = Height*0.48802+User.J*0.2941
+LineTo  X = Width*0.24812+User.J*0.0757; Y = Height*0.40991+User.J*0.5029
+LineTo  X = Width*0.36159-User.J*0.5172; Y = Height*0.41573+User.J*0.4826
+LineTo  X = Width*0.34794-User.J*0.5003; Y = Height
+
+[Geometry]
+MoveTo  X = Width*0.25025-User.J*0.5478; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.42784+User.J*0.5407
+LineTo  X = Width*0.09752-User.J*0.3749; Y = Height*0.48802+User.J*0.3864
+LineTo  X = Width*0.25025-User.J*0.5478; Y = Height
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.55656+User.J*0.5167
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.73863+User.J*0.567; Y = Height
+LineTo  X = Width*0.87998+User.J*0.3378; Y = Height*0.60342+User.J*0.4288
+LineTo  X = Width; Y = Height*0.55656+User.J*0.5167
+
+# Pflanzen (Löcher)
+[Geometry]
+Ellipse  X = Width*0.11541; Y = Height*0.26515; A = Width*0.11541+Width*0.02667; B = Height*0.26515; C = Width*0.11541; D = Height*0.26515+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.05194; Y = Height*0.11932; A = Width*0.05194+Width*0.02667; B = Height*0.11932; C = Width*0.05194; D = Height*0.11932+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.17922; Y = Height*0.11932; A = Width*0.17922+Width*0.02667; B = Height*0.11932; C = Width*0.17922; D = Height*0.11932+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.1884; Y = Height*0.34477; A = Width*0.1884+Width*0.02667; B = Height*0.34477; C = Width*0.1884; D = Height*0.34477+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.10557; Y = Height*0.38773; A = Width*0.10557+Width*0.02667; B = Height*0.38773; C = Width*0.10557; D = Height*0.38773+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.34463; Y = Height*0.23297; A = Width*0.34463+Width*0.02667; B = Height*0.23297; C = Width*0.34463; D = Height*0.23297+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.59548; Y = Height*0.22624; A = Width*0.59548+Width*0.02667; B = Height*0.22624; C = Width*0.59548; D = Height*0.22624+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.5004; Y = Height*0.10181; A = Width*0.5004+Width*0.02667; B = Height*0.10181; C = Width*0.5004; D = Height*0.10181+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.72045; Y = Height*0.10181; A = Width*0.72045+Width*0.02667; B = Height*0.10181; C = Width*0.72045; D = Height*0.10181+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.52066; Y = Height*0.28838; A = Width*0.52066+Width*0.02667; B = Height*0.28838; C = Width*0.52066; D = Height*0.28838+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.87908; Y = Height*0.30464; A = Width*0.87908+Width*0.02667; B = Height*0.30464; C = Width*0.87908; D = Height*0.30464+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.84807; Y = Height*0.13709; A = Width*0.84807+Width*0.02667; B = Height*0.13709; C = Width*0.84807; D = Height*0.13709+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.94558; Y = Height*0.13709; A = Width*0.94558+Width*0.02667; B = Height*0.13709; C = Width*0.94558; D = Height*0.13709+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.94558; Y = Height*0.4432; A = Width*0.94558+Width*0.02667; B = Height*0.4432; C = Width*0.94558; D = Height*0.4432+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.77657; Y = Height*0.33687; A = Width*0.77657+Width*0.02667; B = Height*0.33687; C = Width*0.77657; D = Height*0.33687+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.46391; Y = Height*0.63674; A = Width*0.46391+Width*0.02667; B = Height*0.63674; C = Width*0.46391; D = Height*0.63674+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.52261; Y = Height*0.83653; A = Width*0.52261+Width*0.02667; B = Height*0.83653; C = Width*0.52261; D = Height*0.83653+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.46145; Y = Height*0.47311; A = Width*0.46145+Width*0.02667; B = Height*0.47311; C = Width*0.46145; D = Height*0.47311+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.69238; Y = Height*0.67908; A = Width*0.69238+Width*0.02667; B = Height*0.67908; C = Width*0.69238; D = Height*0.67908+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.71782; Y = Height*0.85558; A = Width*0.71782+Width*0.02667; B = Height*0.85558; C = Width*0.71782; D = Height*0.85558+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.62542; Y = Height*0.85558; A = Width*0.62542+Width*0.02667; B = Height*0.85558; C = Width*0.62542; D = Height*0.85558+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.63055; Y = Height*0.54139; A = Width*0.63055+Width*0.02667; B = Height*0.54139; C = Width*0.63055; D = Height*0.54139+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.79556; Y = Height*0.63747; A = Width*0.79556+Width*0.02667; B = Height*0.63747; C = Width*0.79556; D = Height*0.63747+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.26108; Y = Height*0.66273; A = Width*0.26108+Width*0.02667; B = Height*0.66273; C = Width*0.26108; D = Height*0.66273+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.25395; Y = Height*0.52368; A = Width*0.25395+Width*0.02667; B = Height*0.52368; C = Width*0.25395; D = Height*0.52368+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.08694; Y = Height*0.72896; A = Width*0.08694+Width*0.02667; B = Height*0.72896; C = Width*0.08694; D = Height*0.72896+Height*0.04
+
+[Geometry]
+Ellipse  X = Width*0.90465; Y = Height*0.79; A = Width*0.90465+Width*0.02667; B = Height*0.79; C = Width*0.90465; D = Height*0.79+Height*0.04

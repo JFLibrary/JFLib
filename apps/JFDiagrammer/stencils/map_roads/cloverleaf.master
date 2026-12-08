@@ -1,0 +1,230 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Kleeblatt (SH-219, JD48): Gruppe: die waagerechte Straße unten, vier Schleifen (je 270 Grad, eigene Teile, weil sie
+# sich auf den Straßen überlagern), die senkrechte Straße darüber mit dunklen Brückenrändern; Schleifenbreite 60 %.
+master: Map cloverleaf interchange
+name.de: Kleeblatt
+name.en: Cloverleaf interchange
+name.es: Trébol
+name.it: Quadrifoglio
+name.fr: Échangeur en trèfle
+prompt.de: Autobahnkreuz als Kleeblatt: zwei Straßen kreuzen auf einer Brücke, vier Schleifen verbinden sie; Straßen kleben an den Armen.
+prompt.en: Cloverleaf interchange: two roads cross on a bridge, four loops link them; roads glue to the arms.
+prompt.es: Enlace en trébol: dos carreteras se cruzan en un puente, cuatro lazos las unen.
+prompt.it: Svincolo a quadrifoglio: due strade si incrociano su un ponte, quattro anse le collegano.
+prompt.fr: Échangeur en trèfle : deux routes se croisent sur un pont, quatre boucles les relient.
+keywords.de: Kleeblatt, Autobahnkreuz, Anschlussstelle, Autobahn, Straße, Karte, Wegbeschreibung, Anfahrt
+keywords.en: cloverleaf, interchange, motorway junction, highway, road, street, map, directions
+keywords.es: trébol, enlace, autopista, carretera, calle, mapa, indicaciones
+keywords.it: quadrifoglio, svincolo, autostrada, strada, via, mappa, indicazioni
+keywords.fr: trèfle, échangeur, autoroute, route, rue, carte, itinéraire
+text_style: Normal
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 50 mm
+Height.us = 2 in
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+ShdwPattern = 0
+LinePattern = 0
+LockAspect = 1
+SelectMode = 0
+DisplayMode = 1
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Straßen"
+       Prompt.en = "Width of the roads"
+       Prompt.es = "Anchura de las carreteras"
+       Prompt.it = "Larghezza delle strade"
+       Prompt.fr = "Largeur des routes"
+       Format = "0.0 u"
+       Format.us = "0.00 u"
+       Value = 5 mm*User.S
+       Value.us = 0.2 in*User.S
+
+[Actions]
+Width: Action = 0
+       Menu.de = "Breite"
+       Menu.en = "Width"
+       Menu.es = "Anchura"
+       Menu.it = "Larghezza"
+       Menu.fr = "Largeur"
+Width0: Action = SETF(GETREF(Prop.Width),"3 mm*User.S")
+        Checked = ABS(Prop.Width-3 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Schmal"
+        Menu.en = "Narrow"
+        Menu.es = "Estrecha"
+        Menu.it = "Stretta"
+        Menu.fr = "Étroite"
+Width1: Action = SETF(GETREF(Prop.Width),"5 mm*User.S")
+        Checked = ABS(Prop.Width-5 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Normal"
+        Menu.en = "Normal"
+        Menu.es = "Normal"
+        Menu.it = "Normale"
+        Menu.fr = "Normale"
+Width2: Action = SETF(GETREF(Prop.Width),"8 mm*User.S")
+        Checked = ABS(Prop.Width-8 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Breit"
+        Menu.en = "Wide"
+        Menu.es = "Ancha"
+        Menu.it = "Larga"
+        Menu.fr = "Large"
+
+[User]
+# die Breite (diagram_core::plan; Haltestellen, Brücken lesen sie)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# 7 Straßen, 8 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)
+JFD_DockKind: Value = 7
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# der Achsradius der Schleifen und ihre halbe Breite
+D: Value = Width*0.17
+Hr: Value = Prop.Width*0.3
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+# die Achse: die beiden Straßen
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height
+
+[Part Under]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.5-Sheet.1!Prop.Width*0.5
+LineTo  X = Width; Y = Height*0.5-Sheet.1!Prop.Width*0.5
+LineTo  X = Width; Y = Height*0.5+Sheet.1!Prop.Width*0.5
+LineTo  X = 0; Y = Height*0.5+Sheet.1!Prop.Width*0.5
+LineTo  X = 0; Y = Height*0.5-Sheet.1!Prop.Width*0.5
+
+[Part Loop1]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-1
+ArcTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0.70711; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0.70711; A = (Sheet.1!User.D+Sheet.1!User.Hr)*0.61732
+ArcTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-1; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; A = (Sheet.1!User.D+Sheet.1!User.Hr)*0.61732
+LineTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*-1; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0
+ArcTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0.70711; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0.70711; A = -(Sheet.1!User.D-Sheet.1!User.Hr)*0.61732
+ArcTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*-1; A = -(Sheet.1!User.D-Sheet.1!User.Hr)*0.61732
+LineTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-1
+
+[Part Loop2]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-1
+ArcTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-0.70711; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0.70711; A = -(Sheet.1!User.D+Sheet.1!User.Hr)*0.61732
+ArcTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*1; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; A = -(Sheet.1!User.D+Sheet.1!User.Hr)*0.61732
+LineTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*1; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0
+ArcTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*-0.70711; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0.70711; A = (Sheet.1!User.D-Sheet.1!User.Hr)*0.61732
+ArcTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*-1; A = (Sheet.1!User.D-Sheet.1!User.Hr)*0.61732
+LineTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; Y = (Height*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-1
+
+[Part Loop3]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*1
+ArcTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-0.70711; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-0.70711; A = (Sheet.1!User.D+Sheet.1!User.Hr)*0.61732
+ArcTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*1; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; A = (Sheet.1!User.D+Sheet.1!User.Hr)*0.61732
+LineTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*1; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0
+ArcTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*-0.70711; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*-0.70711; A = -(Sheet.1!User.D-Sheet.1!User.Hr)*0.61732
+ArcTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*1; A = -(Sheet.1!User.D-Sheet.1!User.Hr)*0.61732
+LineTo  X = (Width*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*1
+
+[Part Loop4]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*1
+ArcTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0.70711; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-0.70711; A = -(Sheet.1!User.D+Sheet.1!User.Hr)*0.61732
+ArcTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*-1; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; A = -(Sheet.1!User.D+Sheet.1!User.Hr)*0.61732
+LineTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*-1; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0
+ArcTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0.70711; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*-0.70711; A = (Sheet.1!User.D-Sheet.1!User.Hr)*0.61732
+ArcTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*0; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D-Sheet.1!User.Hr)*1; A = (Sheet.1!User.D-Sheet.1!User.Hr)*0.61732
+LineTo  X = (Width*0.5+Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*0; Y = (Height*0.5-Sheet.1!User.D)+(Sheet.1!User.D+Sheet.1!User.Hr)*1
+
+[Part Over]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-Sheet.1!Prop.Width*0.5; Y = 0
+LineTo  X = Width*0.5+Sheet.1!Prop.Width*0.5; Y = 0
+LineTo  X = Width*0.5+Sheet.1!Prop.Width*0.5; Y = Height
+LineTo  X = Width*0.5-Sheet.1!Prop.Width*0.5; Y = Height
+LineTo  X = Width*0.5-Sheet.1!Prop.Width*0.5; Y = 0
+
+[Part Edges]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+LineWeight = 1 pt
+LinePattern = 1
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-Sheet.1!Prop.Width*0.5+0.6 mm*Sheet.1!User.S; Y = Height*0.5-Sheet.1!Prop.Width*0.5-2 mm*Sheet.1!User.S
+LineTo  X = Width*0.5-Sheet.1!Prop.Width*0.5+0.6 mm*Sheet.1!User.S; Y = Height*0.5+Sheet.1!Prop.Width*0.5+2 mm*Sheet.1!User.S
+MoveTo  X = Width*0.5+Sheet.1!Prop.Width*0.5+0.6 mm*Sheet.1!User.S; Y = Height*0.5-Sheet.1!Prop.Width*0.5-2 mm*Sheet.1!User.S
+LineTo  X = Width*0.5+Sheet.1!Prop.Width*0.5+0.6 mm*Sheet.1!User.S; Y = Height*0.5+Sheet.1!Prop.Width*0.5+2 mm*Sheet.1!User.S

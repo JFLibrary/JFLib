@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 16" width="128" height="64"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Road 3, isometric</title>
+  <path class="top" d="M16 0 L32 8 L16 16 L0 8 L3.52 6.24 L8.86 8.91 A8.15 4.07 0 1 0 17.82 4.43 L12.48 1.76 Z" fill="#D8E1EA" stroke="none"/>
+  <path class="side" d="M12.48 1.76 L17.82 4.43 A8.15 4.07 0 1 1 8.86 8.91 L3.52 6.24 Z" fill="#6C8EB1" stroke="none"/>
+  <path class="top" d="M18.88 9.44 A2.72 1.36 0 0 1 15.04 7.52 A2.72 1.36 0 0 1 18.88 9.44 Z" fill="#D8E1EA" stroke="none"/>
+  <polygon class="screen" points="9.92,4.64 13.12,6.24 12.48,6.56 9.28,4.96" fill="#ECF0F5" stroke="none"/>
+</svg>

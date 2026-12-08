@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Deciduous tree, 3-D landmark</title>
+  <rect class="deep" x="29" y="30" width="6" height="12" fill="#415D7A"/>
+  <ellipse class="front" cx="32" cy="22" rx="16" ry="13" fill="#ACBFD3"/>
+  <path class="top" d="M24 17 A9 7 0 0 1 37 12 A12 10 0 0 0 24 17 Z" fill="#D8E1EA" stroke="none"/>
+  <path class="side" d="M38 31 A16 13 0 0 0 47 20 A14 12 0 0 1 38 31 Z" fill="#6C8EB1" stroke="none"/>
+</svg>

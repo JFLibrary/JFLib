@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Lagerhalle (SH-217, JD48): flache Halle mit drei Rolltoren über einer Laderampe, Kisten darauf (eigene
+# Zeichnung).
+master: Map warehouse
+name.de: Lagerhalle
+name.en: Warehouse
+name.es: Almacén
+name.it: Magazzino
+name.fr: Entrepôt
+prompt.de: Lagerhalle: flache Halle mit Rolltoren, Rampe und Kisten; der gelbe Punkt verschiebt den Namen.
+prompt.en: Warehouse: a low hall with roller doors, a loading dock and crates; the yellow handle moves the name.
+prompt.es: Almacén: nave baja con puertas enrollables, muelle de carga y cajas; el punto amarillo mueve el nombre.
+prompt.it: Magazzino: capannone basso con portoni avvolgibili, banchina e casse; il punto giallo sposta il nome.
+prompt.fr: Entrepôt : halle basse avec portes roulantes, quai de chargement et caisses ; la poignée jaune déplace le nom.
+keywords.de: Lager, Lagerhalle, Logistik, Spedition, Depot, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: warehouse, storage, logistics, depot, distribution, directions, map, building, landmark
+keywords.es: almacén, nave, logística, depósito, indicaciones, mapa, edificio
+keywords.it: magazzino, deposito, logistica, indicazioni, mappa, edificio
+keywords.fr: entrepôt, dépôt, logistique, stockage, itinéraire, carte, bâtiment, repère
+text.de: Lagerhalle
+text.en: Warehouse
+text.es: Almacén
+text.it: Magazzino
+text.fr: Entrepôt
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_warehouse.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 106
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

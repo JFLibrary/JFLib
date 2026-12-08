@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD44) `services` (Untermenü Pläne und Grundrisse › Haustechnik), (JD45) `building` (Untermenü Pläne und Grundrisse › Gebäude und Sicherheit), (JD46) `furnishing` (Untermenü Pläne und Grundrisse › Einrichtung) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD44) `services` (Untermenü Pläne und Grundrisse › Haustechnik), (JD45) `building` (Untermenü Pläne und Grundrisse › Gebäude und Sicherheit), (JD46) `furnishing` (Untermenü Pläne und Grundrisse › Einrichtung), (JD47) `outdoor` (Untermenü Pläne und Grundrisse › Außenanlagen), (JD49) `orgstyles` (Untermenü Geschäft › Organigramm), (JD48) `directions` (Untermenü Pläne und Grundrisse › Karte) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -562,7 +562,7 @@ Fünf Schablonen: `bpmn` (SH-015, BPMN-Grundelemente) und die drei Arbeitsfluss-
 
 ## Organigramm (JD28)
 
-Die Schablone `orgchart` (Kategorie `business`, SH-049 Karten mit den Hilfs-Shapes aus SH-045)
+Die Schablone `orgchart` (seit JD49 Kategorie `orgstyles`, SH-049 Karten mit den Hilfs-Shapes aus SH-045)
 schreibt `make_orgchart.py` aus Tabellen (nach einer Änderung dort aufrufen und das Ergebnis
 committen, die `.master`-Dateien nicht von Hand ändern). Die App liest die Zellen über
 `diagram_core::orgchart` (Baum, Anordnungen, Ablegen auf Vorgesetzte) und `orgchart::data`
@@ -618,6 +618,91 @@ Linien, Teamrahmen, zwei Marken, zwei Titel.
 - Prüfen: `diagramiotest --check --only stencils/orgchart`; Ansicht
   `diagramiotest --write-jd28-probe DIR` (`probeblatt-jd28*.png`, `orgchart-alle.png`,
   `orgchart-alle-kontrast.png`), Visio-Gegenprobe `diagramiotest --write-jd28-gegenprobe DIR`.
+
+## Organigramm-Stile (JD49)
+
+Die zehn übrigen Stile aus Geschäft › Organigramm (SH-045 bis SH-055, P3) schreibt `make_orgstyles.py`
+(nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master` nicht von Hand ändern), je
+15 Master in der Reihenfolge von SH-049 Karten. Eigene Zeichnungen nach dem Namen des Stils, nichts aus
+Visios Schablonen:
+
+| Ordner | SH | Stil | Motiv |
+|---|---|---|---|
+| `org_pips` | SH-045 | Augenzahl | rechts ein Würfel in der Farbe der Art, die Augen als Löcher: Führung drei, Leitung zwei, Positionen eins, Mitarbeitende sechs, freie Stelle keins (neben einem Foto kleiner) |
+| `org_petals` | SH-046 | Blütenblätter | die Karte ein Blatt (oben links und unten rechts rund), links ein Blütenblatt mit dem Platzhalter |
+| `org_bound` | SH-047 | Eingebunden | ein gebundenes Buch: Rücken mit Fuge links, Eckenschoner rechts |
+| `org_belt` | SH-048 | Gürtel | unten ein Gürtel um die Karte, die Schnalle ein dunklerer Rahmen |
+| `org_notch` | SH-050 | Kerbe | oben links eine Kerbe, darin ein Plättchen mit Fuge |
+| `org_coin` | SH-051 | Münze | links eine Münze mit hellem Rand und dem Platzhalter, das Schild mit dem Text ab ihrer Mitte |
+| `org_perspective` | SH-052 | Perspektive | schräg von vorn wie die 3D-Blöcke (JD37): Oberseite hell, rechte Seite voll |
+| `org_shapes` | SH-053 | Formenspiel (Visios „Shapetakulär“, als Suchwort) | jede Art in eigener Form: Führung Sechseck, Leitung Achteck, Assistenz Schild nach links, Beratung nach rechts, Mitarbeitende zwei Karten; ganz in der hellen Füllung der Farbe der Art |
+| `org_stone` | SH-054 | Stein | ein Kiesel (vier Bézier-Bögen), davor ein kleiner Stein mit dem Platzhalter |
+| `org_slate` | SH-055 | Tafel | Rahmen mit breiterer Ablage, links ein großer Foto-Platz auf hellem Ton |
+
+- **Eine Logik:** Die Karten sind die von SH-049 (`make_orgchart.py`: `data_sections` gibt Shape-Daten,
+  Textfelder, Zeichen- und Absatzzeilen und die vier Verbindungspunkte, `placeholder`/`photo_part` den
+  Platzhalter), dieselbe Größe (50 × 20 mm, Mitarbeitende 50 × 30 mm), dieselben Zellen der App
+  (`JFD_OrgKind`, `JFD_ShowPhoto`, `JFD_OrgHasPhoto`). Ein Stil bringt nur seine Zeichnung: Teile
+  und Geometrie, eigene `User`-Zellen dafür, den Fotoplatz (`PL`, `PB` unterer Rand, `PS` Seite;
+  `orgchart::set_photo` setzt das Bild dorthin) und den freien Rand um den Text (`TL`, `TR`, `TT`,
+  `TB`). Ablegen auf Vorgesetzte, Layouts, Fotos, Organigramm-Assistent, Export laufen über
+  `diagram_core::orgchart` wie bei Karten.
+- **Stil:** `User.JFD_OrgDesign` (`Pips`, `Petals`, `Bound`, `Belt`, `Notch`, `Coin`, `Perspective`,
+  `Shape mix`, `Stone`, `Slate`; Karten hat keine: `""`). Organigramm › Shapes zeigt die elf Stile
+  als Galerie (`orgchart_styles.rs`: Karten und zwei weitere im Menüband, ▾ alle): ein Klick ersetzt
+  die Master der ausgewählten Karten, ohne Auswahl aller Karten der Seite, durch die Master desselben
+  Typs im neuen Stil (`orgchart::set_design`, dieselbe Ersetzung wie Positionstyp ändern), ein
+  Rückgängig-Schritt. Daten, Fotos, Linien, Plätze und Anordnung bleiben; nichts verschiebt sich,
+  weil jeder Stil die Größe von Karten hat. Eine Karte ohne Foto zeigt den Fotoplatz des neuen Stils
+  (Blütenblätter, Münze, Stein und Tafel haben ihren Platzhalter von Anfang an sichtbar). Die Master
+  kommen aus der Zeichnung (`data::Masters::of_design`), fehlende aus der eingebauten Schablone.
+  Positionstyp ändern nimmt den Master im Stil der Karte. Karte mit Leiste / mit Band bleiben die
+  zwei Formen von Karten (grau bei anderen Stilen).
+- **Hilfs-Shapes:** Linien und Teamrahmen sind die von Karten mit dem Namen des Stils; der
+  Berichtslinien-Master wird über `User.JFD_OrgLine` „Solid“ gefunden (`orgchart::is_line_master`).
+  Die Marken (Drei Positionen, Mehrere Shapes) zeigen kleine Karten des Stils (Mehrere Shapes: drei
+  treppab ohne Überlappung, damit sie in Designs ohne Linien getrennt bleiben), die Titel links mittig
+  das Zeichen des Stils (`M` = Seite, Text ab `TL`). Beides sind Teile mit eigenem Kasten (`PinX` …
+  `Height` als `GUARD`-Formeln der Gruppe) und dieselben Zeichenfunktionen wie die Karten
+  (`die_geo`, `petal_geo`, `coin_geo` … in `make_orgstyles.py`); `make_orgchart.py` gibt dafür
+  `title(…)`, `marker_shape`, `three_lines` und `THREE_CARDS` her. Eine Marke eines Stils legt beim
+  Ablegen Karten dieses Stils an (die Master ihrer Schablone).
+- **Platz für den Text:** Neben einem Foto bleiben auf jeder Karte (50 mm breit, außer Mitarbeitende)
+  mindestens 27,5 mm für den Text, damit „Geschäftsführung“ in eine Zeile passt: Augenzahl,
+  Eingebunden, Kerbe und Formenspiel haben dafür einen kleineren, mittigen Fotoplatz (Mitarbeitende
+  oben neben der Überschrift), Würfel und Kerbe werden neben einem Foto kleiner, die Spitzen von
+  Formenspiel nehmen einen Teil des Texts auf (Prüfung `stencils/orgstyles/room`). Längere Wörter
+  (ab etwa 18 Zeichen, „Datenschutzberatung“) brechen neben einem Foto weiter im Wort um, wie auf
+  Karten mit Foto (25 mm).
+- **Farben:** wie Karten: die Karte neutral (Variantenfarbe 7), das Zeichen des Stils in der
+  Variantenfarbe der Art (`THEMEVAL(QuickStyleFillColor)`, 100–106), Töne davon mit `MSOTINT`/`SHADE`;
+  Formenspiel ganz in der Füllung des Designs für die Farbe der Art. Text immer auf der neutralen
+  (bzw. hellen) Fläche.
+- **NameU:** „<Master von Karten> <Stil>“ („Team frame Stone“, „Executive Shape mix“), Anzeigenamen
+  ebenso („Führung Münze“); über alle Schablonen eindeutig (Prüfung `stencils/orgstyles/names`). Die
+  Karten der acht Stile, deren Wort auch Visios eigene Master tragen (Augenzahl, Blütenblätter,
+  Eingebunden, Gürtel, Kerbe, Münze, Perspektive, Stein), enden auf „ JFD“ („Executive Coin JFD“, 56
+  NameU): in Visios Zeichnungen haben dessen Master `MatchByName=1`, ein gleichnamiger Master würde
+  beim Ablegen zu Visios Karte (Regel unter „Was in der `.vssx` steht“). Die Prüfung schlägt an, wenn
+  eine dieser NameU ohne den Zusatz auftaucht. Die
+  Stichworte der Stile lassen das Wort „Organigramm“ weg (die Suche danach zeigt Karten zuerst, nicht
+  elfmal dasselbe) und nennen dafür den Stil.
+- **Menü (Entscheidung JD49):** ein Untermenü wie in Visio: Kategorie `orgstyles` (hinten an
+  `diagram_io::stencil::CATEGORIES`), Weitere Shapes › Geschäft › Organigramm mit allen elf Stilen,
+  nach ihrem Titel in der Sprache sortiert (Menü-Zeilen ab 0x7740 in `src/stencils.rs`). Karten zieht
+  mit um (Dateiname `orgchart` und NameU bleiben, Titel jetzt „Karten – Organigramm-Shapes“) und wird
+  wie bisher beim Start gelesen; die zehn neuen erst, wenn eine geöffnet, gesucht oder für die Galerie
+  gebraucht wird.
+- **Vorlage Organigramm (VL-30):** Visio bietet die Stile über Startdiagramme an (Gürtel ist auch seine leere
+  Vorlage und die des Assistenten, Kreisförmig und Hierarchisch nutzen Münze, Abteilung Kerbe, dazu
+  Shapetakulär). Ebenso hat `templates/orgchart` neben „Beispiel“ (Karten) dasselbe Beispiel in den Stilen
+  Gürtel, Münze, Kerbe und Formenspiel; `make_orgstyles.py` schreibt sie aus `sample.starter`
+  (`belt.starter` …), jedes öffnet die Schablone seines Stils (`stencils:` im Startdiagramm).
+- Prüfen: `diagramiotest --check --only stencils/orgstyles` (Master, Namen, Karten wie SH-049,
+  Hilfs-Shapes, Platz für den Text, Startdiagramme, Ablegen, Stilwechsel, Designs); Probeblatt `diagramiotest
+  --write-jd49-probe DIR` (`probeblatt-jd49.png`, `-kontur.png`, `-kontrast.png`, `.vsdx`); Dateien für
+  die Visio-Gegenprobe `diagramiotest --write-jd49-gegenprobe DIR` (alle Master je Stil, umgestellte
+  Organigramme, die Schablonen); App `tests/orgchart_styles.uis`.
 
 ## Software und Datenbank (JD29)
 
@@ -1533,6 +1618,120 @@ Modulen `fu_office.py` (Bürogeräte, Zubehör, Personen), `fu_kitchen.py` (Küc
   `diagramiotest --write-jd46-overview DIR [--folder F]` (mit `JFD_SOURCES_DIR=apps/JFDiagrammer` von der Platte),
   Probeblatt `--write-jd46-probe DIR`, Visio-Gegenprobe `--write-jd46-gegenprobe DIR`.
 
+## Außenanlagen (JD47)
+
+Acht Schablonen der Kategorie `outdoor` (Weitere Shapes › Pläne und Grundrisse › Außenanlagen, gelesen bei Bedarf wie die
+Einrichtung; FEATURES 4.2 und 4.8, P3): `site_exterior` „Außen“ (SH-164, für Unfall- und Tatortskizzen im Freien),
+`site_irrigation` „Bewässerung“ (SH-168), `site_vehicles` „Fahrzeuge“ (SH-176), `site_garden` „Gartenzubehör“ (SH-178),
+`site_parking` „Parkplätze und Straßen“ (SH-194), `site_plants` „Pflanzen“ (SH-196), `site_sports` „Sport- und
+Freizeitanlagen“ (SH-209) und `site_public` „Öffentliche Plätze“ (SH-214). Die Ordner tragen das Präfix `site_`, damit sie
+nicht mit den Karten-Schablonen zusammenstoßen. Die Master schreibt `make_site.py` (die vollständige Liste je Schablone,
+`--partial` beim Zeichnen) aus den Modulen `site_vehicles.py`, `site_plants.py`, `site_garden.py`, `site_parking.py`,
+`site_sports.py`, `site_public.py`, `site_irrigation.py` und `site_exterior.py`; Helfer `site_common.py`. Nach einer Änderung
+dort `python make_site.py [ORDNER …]` aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern.
+
+- **Look** (vom Nutzer mit dem Probeblatt abgenommen, 2026-12-08): Draufsichten in echter Größe im Stil der P2-Möbel (eine
+  Umrisslinie je Fläche, Flächen nebeneinander mit Fuge `User.J`, kleine Innenformen als Löcher). Masterseiten 1:100, große
+  Anlagen (Sportfelder, Stadion) 1:200: Visios Achterbereich hält die echte Größe auf Seiten von 1:12,5 bis 1:800
+  (1:25 bis 1:1600). Was man in der Größe wählt (Beläge, Rasen, Becken, Beete, Teiche), hat seine Maße als Shape-Daten in
+  Metern (US Fuß), `SETATREF(…+0 m)` wie JD46; Fahrzeuge, Bänke und Leuchten haben feste Maße, Bäume und Sträucher den
+  Kronendurchmesser in `Prop.Diameter`. Längen, die in Formeln mitrechnen (Musterabstände, Strichlängen), stehen in eigenen
+  User-Zellen (`User.P = 250 mm`): auf einer Seite außerhalb von Visios Achterbereich skaliert `instance::place` nur
+  eigenständige Konstanten mit. Markierungen sind 12 cm breit, höchstens ein Anteil des Shapes (5 %), damit sie dort
+  nicht zur Fläche werden.
+- **Farben** kommen aus den Variantenfarben des Designs und wechseln mit der Variante: Pflanzen und Rasen
+  `QuickStyleFillColor/LineColor 105`, Wasser 100, Asphalt und Stein 106, Ziegel 103, Holz und Kies 102 (`site_common.py`).
+  2D-Flächen nehmen die Füllung aus der Formatvorlagen-Liste (`QuickStyleFillMatrix` 3 hell, 4 kräftiger); 1D-Streifen
+  nehmen die Füllung in Visio immer aus der Verbinder-Liste, sie tönen die Variantenfarbe darum selbst
+  (`THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),k))`). Markierungen und Spielfeldlinien sind weiß (`THEMEVAL("Light")`)
+  in echter Breite (`LineWeight = 120 mm/User.S`, `User.S = ThePage!DrawingScale/ThePage!PageScale`), flache Enden.
+- **Streifen auf der Achse** wie die Wände und Kanäle (`User.JFD_WallAxis`, `User.JFD_WallThickness`, `diagram_core::plan`):
+  Zäune und Mauern `User.JFD_DockKind 2` (Tore docken hinein), Wege und Straßen `3` (Zebrastreifen docken hinein), Hecken
+  `4`, Fahrbahnmarkierungen `5`, Bäche `6`; Streifen anderer Art als Wände kleben nur Ende an Ende. Mauern reichen wie die
+  Wände an jedem Ende um die halbe Dicke weiter, damit zwei über Eck geschlossen sind. Die Breite steht in `Prop.Width`, Zaunpfosten im echten
+  Abstand `Prop.PostSpacing`. Wege und Straßen haben keinen Umriss und laufen ineinander.
+- **Beläge** (Pflaster, Platten, Rasen) sind Flächen mit ihrem Verlegemuster, das sich beim Ziehen mitdehnt: das Muster dient
+  der Erkennung, die einzelnen Steine sind nicht maßstäblich.
+- **Parkplätze:** Stellplätze nach EAR 05 (2,50 x 5,00 m); die Zahl einer Reihe per Ziehen oder in `Prop.Count`
+  (`Width = SETATREF(Prop.Count, …ROUND((SETATREFEXPR()+0 m)/Prop.SpaceWidth,0)…)*Prop.SpaceWidth`, höchstens 30). Visio 16
+  reicht `SETATREFEXPR()` die ganze neue Breite durch (nicht durch den Faktor geteilt), und setzt ein Programm sie per
+  ResultIU, als bloße Zahl in Zoll: ohne das `+0 m` wurden aus 12 m 30 Stellplätze (Visio-Gegenprobe JD47; Formel, Ergebnis
+  und Ziehen geben mit `+0 m` 5). Dasselbe gilt für jede Zähl- oder Umkehrformel mit `SETATREFEXPR()`.
+- **Bewässerung:** Regner in echter Größe (Wurfweite und Sektor in den Shape-Daten) mit `User.JFD_InLine` und
+  `ShapeSplit 1`: sie setzen sich wie die Armaturen von JD38/JD44 in die Leitung, auf die sie fallen
+  (`autoconn::insert_inline`). Leitungen, Ventile und Steuergerät sind Symbole auf dem Papier über `make_pid` (JD38).
+- **Fahrzeuge** fahren nach rechts; Maße europäischer Fahrzeuge (EU 96/53). Für Unfallskizzen hat „Außen“ dazu
+  Seitenansichten und Fahrbahnmarkierungen.
+- **NameU:** Schlichte Namen („Compact car“, „Straight road“, „Deciduous tree A“, „Swings“) bleiben bei den Außenanlagen;
+  wo ein schlichter Name schon vergeben ist („Bus“, „Bicycle“, „Bollard“, „Hydrant“, „Manhole“, „Post“, „Bridge“, „Palm“,
+  „Waste bin“), trägt der Master einen genaueren („City bus“, „Bicycle top view“, „Street bollard“ …), denn Visio ersetzt
+  beim Ablegen einen Master gleichen NameU durch den der Zeichnung.
+- **Kopien:** Wo Visio dasselbe in mehreren Schablonen hat, schreibt dieselbe Funktion dieselbe Datei in jeden Ordner
+  (gleicher NameU). Master anderer Generatoren (Anmerkungen, Bemaßung, Titelblöcke, Kaktus aus Möbel, Kompass und
+  Referenzpunkt aus Beweismittel) kopiert `make_site.py` Byte für Byte, nur die erste Kommentarzeile nennt die Quelle.
+- Prüfen: `diagramiotest --check --only stencils/outdoor` (beide Fassungen, fünf Sprachen, Kategorie, NameU über alle
+  Schablonen eindeutig, jedes Master auf Französisch 1:200 abgelegt, Kopien gleich ihrer Quelle, Größe aus den Shape-Daten,
+  Streifen kleben Ende an Ende, Tor und Zebrastreifen docken, Regner in der Leitung); Ansicht
+  `diagramiotest --write-jd47-overview DIR [--folder F]` (mit `JFD_SOURCES_DIR=apps/JFDiagrammer` von der Platte),
+  Probeblatt `--write-jd47-probe DIR`, Visio-Gegenprobe `--write-jd47-gegenprobe DIR`.
+
+## Karte und Wegbeschreibung (JD48)
+
+Sechs Schablonen der Kategorie `directions` (Weitere Shapes › Pläne und Grundrisse › Karte, gelesen bei Bedarf wie die
+Einrichtung; FEATURES 4.2 und 4.8, SH-216 bis SH-221): `map_recreation` „Freizeitanlagen“ (SH-216), `map_landmarks`
+„Markante Gebäude“ (SH-217), `map_metro` „Stadtbahn“ (SH-218), `map_roads` „Straßen“ (SH-219), `map_transport` „Verkehr“
+(SH-220) und `map_directions_3d` „Wegbeschreibung 3D“ (SH-221). Die Master schreibt `make_directions.py` aus den Tabellen
+`dir_common/sym_*.py` (erster Teil = Probeblatt, `*2.py` = der Rest; nach einer Änderung dort aufrufen und das Ergebnis
+committen, die `.master`- und `.svg`-Dateien nicht von Hand ändern; `make_directions.py MODUL` schreibt nur dessen Master).
+Helfer in `dir_common/dcommon.py` (Kopf lesen) und `dir_common/iso.py`.
+
+- **Was Visio tut** (Erkundung in Visio 16, nur Mechanik): Straßen sind Bänder einer Farbe ohne Umriss, Überschneidungen
+  fließen deshalb ineinander; die Breite kommt aus Shape-Daten (bei Visio aus Daten der Seite), schmal/normal/breit im
+  Kontextmenü; Kreuzungen, Kurven und Anschlussstellen sind eigene Shapes mit Verbindungspunkten an den Armen, an denen
+  die Enden der Straßen kleben; die „intelligenten“ Straßen kleben mit einem Steuerpunkt am nächsten Straßenstück.
+  Die 3D-Wegbeschreibung sind feste Kacheln ohne Kleben.
+- **Straßen und Stadtbahnlinien sind Wände einer eigenen Art** (JD31, JD44): 1D auf der Achse (`User.JFD_WallAxis`,
+  `User.JFD_WallThickness` = `Prop.Width`, `User.JFD_DockKind` 7 Straßen, 8 Stadtbahn), das Band eine halbe Breite über
+  die Enden (Ecken schließen sich) oder mit runden Enden, gebogen als Kreisbogen durch den gelben Punkt (wie die
+  gekrümmte Wand). Ein freies Ende auf einer anderen Straße klebt an deren Ende oder auf deren Achse (Einmündung,
+  `diagram_core::plan::join`); Kreuzungen, Kurven und Kreisverkehr sind 2D-Shapes mit Achse und einem Verbindungspunkt
+  je Arm; Stationen (und Straßenunterbrechung, Brücke) docken wie Türen in die Linie bzw. Straße (`User.JFD_Opening` 3).
+  In Visio halten die statischen Klebungen (`PAR(PNT(…))`) dasselbe.
+- **Breiten in Papiergröße** mal `User.S` (die Masterseiten sind 1:1, eine Wegbeschreibung ist eine Skizze);
+  schmal/normal/breit im Kontextmenü setzen sie auf jeder Seite.
+- **Farben:** Straßen in Variantenfarbe 7 (Schiefer in NetLab), Mittellinie und Markierungen in der hellen Designfarbe,
+  Stadtbahnlinien, Kacheln und Symbole in der Variantenfarbe ihres Schnellformats. Die Mittellinie ist ein eigenes
+  Linienmuster (`line_pattern: tile`, Striche in Papiergröße), sie endet eine halbe Breite vor jedem Ende (keine Striche in
+  der Kreuzung); das Gleis ebenso (Schienen und Schwellen).
+- **Verkehrszeichen** nach dem Wiener Übereinkommen in der Form der StVO (F2, F14): Form und Farbe sind die Bedeutung und
+  fest (begründete Ausnahme wie die Sicherheitszeichen), Buchstaben und Piktogramme eigene eckige Zeichnungen, je Farbe
+  ein Teil der Gruppe.
+- **Freizeit-Piktogramme** auf Kacheln von 10 mm wie SH-274 und die Pins von SH-189 (eigene Piktogramme, Entscheidung des
+  Nutzers); **markante Gebäude** als 3D-Symbole von JD37 (Töne der Variantenfarbe, `icon3d_common/tones.inc`), der Name
+  darunter mit gelbem Punkt; **Wegbeschreibung 3D** isometrisch (2:1), eine Zelle 20 × 10 mm, der Pin in der Mitte der
+  Bodenzelle, Bodenstücke ohne Umriss.
+- **Intelligente Straßen** (SH-220: Straße 1–3, mit Entfernung, Kreuzung 1/2, Straße mit Versatz) sind 1D-Gruppen und
+  Wände derselben Art: die Achse ist die eigene Geometrie der Gruppe, ein Linienzug über die gelben Biegepunkte (jedes
+  gerade Stück nimmt Einmündungen und Öffnungen), das Band ein Teil als Linie so breit wie die Straße (runde Enden und
+  Ecken, wie Visio seine Straßen zeichnet), Mittellinie bzw. Mittelstreifen eigene Teile, um eine halbe Breite vor den
+  freien Enden gekürzt. Die Straßenart (Shape-Daten und Kontextmenü wie die Typwahl von BPMN) setzt Breite (8 / 6,5 /
+  5 / 3,5 / 2,5 mm) und Markierung. Visios Steuerpunkt „An benachbartes Straßenstück kleben“ braucht es nicht: freie
+  Enden fügen sich von selbst an.
+- **Anschlussstellen** (Kleeblatt, Raute) sind Gruppen: die untere Straße, Schleifen bzw. Rampen und die obere Straße
+  mit dunklen Brückenrändern als eigene Teile (Flächen eines Shapes höben sich auf), Achse und Punkte wie bei den
+  Kreuzungen. **Brücke** und **Straßenunterbrechung** sind Öffnungen der Straßen.
+- **Nummernschilder** (Straßennummer 1/2, Europastraße, Anschlussstellennummer, Pfeilwegweiser) tragen die Nummer bzw.
+  das Ziel als Text des Shapes (fett, auf dem Schild), die übrigen Buchstaben und Zeichen sind Geometrie.
+- **Maßstab** (SH-217): eine eigene Leiste in Papiergröße, die Entfernung am Ende ist Text; die Maßstabsleiste der
+  Bemaßung (SH-267, in Metern auf der Seite) passt nicht zur Skizze.
+- **3D-Kacheln drehen nicht**, sie werden waagerecht gespiegelt (u und v tauschen); flache Kacheln auch um 180 Grad.
+  Die QuickInfo jeder Straßenkachel sagt, wohin sie führt und was Spiegeln ergibt.
+- **NameU eindeutig über alle Schablonen** („Map …“, „3-D …“, „… sign“); Prüfung `stencils/directions/names`.
+- Prüfen: `diagramiotest --check --only stencils/directions`; Ansicht `--write-jd48-overview DIR [--folder F]` (mit
+  `JFD_SOURCES_DIR=apps/JFDiagrammer` die Quellen von der Platte), Probeblatt `--write-jd48-probe DIR`, für Visio
+  `--write-jd48-gegenprobe DIR` (Schablonen, Vorlagen VL-64 mit Startdiagrammen, Probeblatt, alle Shapes, das
+  Klebe-Blatt `JD48-Kleben.vsdx`).
+
 ## Datengrafiken (JD19)
 
 Die verborgene Schablone `datagraphics` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)
@@ -1603,6 +1802,17 @@ Text erscheint darin als Balken. Die Suchbegriffe der Bausprache stehen im PageS
 in `ShapeKeywords` (dort sucht auch Visio). Die Masterseite ist so groß wie das Shape, Maßstab
 1:1 (`DrawingSizeType = 1`).
 
+- **NameU nie wortgleich mit einem Visio-Master, der `MatchByName=1` hat** (JD49): Visio legt dann statt
+  unseres Masters seinen eigenen aus der Zeichnung ab, ohne Meldung (Gegenprobe 8.12.: „Executive Coin“ in
+  eine Zeichnung aus Visios Vorlage „Kreisförmiges Organigramm“ wurde Visios Münz-Karte). Visios
+  Schablonen selbst schreiben `MatchByName=0`; die `1` tragen die Dokument-Master in Visios Zeichnungen
+  und Vorlagen, etwa der Organigramme (`BELTORGCHART_M.VSTX` …): die Karten „<Art> Belt“, „<Art> Coin“,
+  „<Art> Notch“, „<Art> Shapetacular“, dazu „Dynamic connector“, „Dotted-line report“, „Direct Additional
+  Manager“, „Team frame“, „Three positions“, „Multiple shapes“, „Title“, „Title/Date“. Neue NameU dagegen
+  prüfen (Dokument-Master einer mit Visios Vorlage neu angelegten Zeichnung); die Organigramm-Stile
+  hängen „ JFD“ an (`stencils/orgstyles/names`). **Ausnahme: „Dynamic connector“** heißt wie bei Visio
+  und wird nicht umbenannt: Visios Verbinder-Werkzeug nimmt den Master dieses Namens aus dem Dokument,
+  unsere Verbinder sollen dort Visios sein.
 - `BaseID` ist ein fester GUID aus Schablone, NameU und Fassung.
 - `UniqueID` hängt zusätzlich vom Inhalt ab (den Zeilen der Fassung ohne Kommentare, dem SVG,
   der Bausprache, dem Schnell-Shape-Merkmal und der Version des Werkzeugs). Ein geänderter

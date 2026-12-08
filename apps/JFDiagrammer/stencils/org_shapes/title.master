@@ -1,0 +1,85 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Titel Formenspiel (SH-053, JD49): die Überschrift eines Organigramms, Text ohne Rahmen
+# (Text Only), links mittig das Zeichen des Stils in Variantenfarbe 1 (Teile mit eigenem Kasten, Seite M).
+master: Title Shape mix
+name.de: Titel Formenspiel
+name.en: Title Shape mix
+name.es: Título Juego de formas
+name.it: Titolo Gioco di forme
+name.fr: Titre Jeu de formes
+prompt.de: Überschrift des Organigramms, links das Zeichen des Stils.
+prompt.en: The heading of the organization chart with the style's emblem on its left.
+prompt.es: El título del organigrama con el emblema del estilo a la izquierda.
+prompt.it: Il titolo dell'organigramma con l'emblema dello stile a sinistra.
+prompt.fr: Le titre de l'organigramme avec l'emblème du style à gauche.
+keywords.de: Titel, Überschrift, Kopf, Name, Formenspiel, Formen, Shapetakulär, Sechseck
+keywords.en: title, heading, header, name, shape mix, shapes, shapetacular, hexagon
+keywords.es: título, encabezado, cabecera, nombre, juego de formas, formas, hexágono
+keywords.it: titolo, intestazione, testata, nome, gioco di forme, forme, esagono
+keywords.fr: titre, en-tête, intitulé, nom, jeu de formes, formes, hexagone
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+style: Text Only
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 12 mm
+Height.us = 0.5 in
+DisplayMode = 1
+TxtWidth = MAX(Width-User.TL,0.04 in)
+TxtHeight = Height
+TxtPinX = User.TL+TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+# die Seite des Zeichens, der Abstand des Texts zu ihm, der linke Rand des Texts
+M:  Value = Height*0.75
+Pad:  Value = 3 mm
+      Value.us = 0.12 in
+TL:  Value = User.M+User.Pad
+
+[Character]
+Row  Style = 1; Size = 16 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kasten: ohne Linie und Fläche, ein Ziel für den Klick
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Zeichen des Stils
+[Part Emblem]
+
+[Shape]
+PinX = GUARD((Sheet.1!User.M)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.M)*0.5+(Sheet.1!User.M)*0.5)
+Width = GUARD(Sheet.1!User.M)
+Height = GUARD(Sheet.1!User.M)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+# die Karte: ein Sechseck, links und rechts spitz
+[Geometry]
+MoveTo  X = (Width*0.25); Y = 0
+LineTo  X = Width-(Width*0.25); Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width-(Width*0.25); Y = Height
+LineTo  X = (Width*0.25); Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = (Width*0.25); Y = 0

@@ -1,0 +1,324 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Stadion (SH-209): Deutung: Leichtathletikstadion mit 400-m-Bahn um das Fußballfeld und Tribünen; 218,91 x
+# 134,52 m.  Laufbahn nach World Athletics (Track and Field Facilities Manual, 400-m-Standardbahn): Geraden 84,39 m,
+# Kurven r 36,50 m an der Innenkante, 8 Bahnen zu 1,22 m, Belag 1 m über Bahn 8 hinaus; Bahnlinien weiß 5 cm, Ziellinie
+# am Ende der Zielgeraden (unten, gelaufen wird gegen den Uhrzeigersinn).  Innenraum Rasen mit Fußballfeld 105 x 68 m
+# (IFAB, Linien 12 cm).  Tribünen 20 m tief: je drei Blöcke an den Geraden und in den Kurven, Fugen als Gänge.  Gruppe
+# aus Tribünen, Laufbahn, Rasen, Bahnlinien und Spielfeldlinien.
+master: Stadium
+name.de: Stadion
+name.en: Stadium
+name.es: Estadio
+name.it: Stadio
+name.fr: Stade
+prompt.de: Stadion mit 400-m-Laufbahn (8 Bahnen) um ein Fußballfeld 105 x 68 m und Tribünen ringsum.
+prompt.en: Stadium with a 400 m running track (8 lanes) round a 105 x 68 m football pitch and stands all round.
+prompt.es: Estadio con pista de atletismo de 400 m (8 calles) alrededor de un campo de fútbol de 105 x 68 m y gradas.
+prompt.it: Stadio con pista di atletica da 400 m (8 corsie) attorno a un campo da calcio 105 x 68 m e tribune.
+prompt.fr: Stade avec piste d'athlétisme de 400 m (8 couloirs) autour d'un terrain de football de 105 x 68 m et tribunes.
+keywords.de: Stadion, Leichtathletik, Laufbahn, Tribüne, Sport, Sportplatz, Spielfeld, Lageplan
+keywords.en: stadium, athletics, running track, stands, sports, sports ground, playing field, site plan
+keywords.es: estadio, atletismo, pista, gradas, deporte, campo deportivo, terreno de juego
+keywords.it: stadio, atletica, pista, tribune, sport, campo sportivo, terreno di gioco
+keywords.fr: stade, athlétisme, piste, tribunes, sport, terrain de sport, aire de jeu
+scale: 1:200
+
+[Shape]
+Width = 218910 mm
+Width.us = 8618.50394 in
+Height = 134520 mm
+Height.us = 5296.06299 in
+SelectMode = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Part Stands]
+
+[Shape]
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# Tribünen an den Geraden, je drei Blöcke
+[Geometry]
+MoveTo  X = Width*0.30725+Sheet.1!User.J*0.5; Y = 0
+LineTo  X = Width*0.43575-Sheet.1!User.J*0.5; Y = 0
+LineTo  X = Width*0.43575-Sheet.1!User.J*0.5; Y = Height*0.14868-Sheet.1!User.J
+LineTo  X = Width*0.30725+Sheet.1!User.J*0.5; Y = Height*0.14868-Sheet.1!User.J
+LineTo  X = Width*0.30725+Sheet.1!User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.43575+Sheet.1!User.J*0.5; Y = 0
+LineTo  X = Width*0.56425-Sheet.1!User.J*0.5; Y = 0
+LineTo  X = Width*0.56425-Sheet.1!User.J*0.5; Y = Height*0.14868-Sheet.1!User.J
+LineTo  X = Width*0.43575+Sheet.1!User.J*0.5; Y = Height*0.14868-Sheet.1!User.J
+LineTo  X = Width*0.43575+Sheet.1!User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.56425+Sheet.1!User.J*0.5; Y = 0
+LineTo  X = Width*0.69275-Sheet.1!User.J*0.5; Y = 0
+LineTo  X = Width*0.69275-Sheet.1!User.J*0.5; Y = Height*0.14868-Sheet.1!User.J
+LineTo  X = Width*0.56425+Sheet.1!User.J*0.5; Y = Height*0.14868-Sheet.1!User.J
+LineTo  X = Width*0.56425+Sheet.1!User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.30725+Sheet.1!User.J*0.5; Y = Height
+LineTo  X = Width*0.43575-Sheet.1!User.J*0.5; Y = Height
+LineTo  X = Width*0.43575-Sheet.1!User.J*0.5; Y = Height*0.85132+Sheet.1!User.J
+LineTo  X = Width*0.30725+Sheet.1!User.J*0.5; Y = Height*0.85132+Sheet.1!User.J
+LineTo  X = Width*0.30725+Sheet.1!User.J*0.5; Y = Height
+
+[Geometry]
+MoveTo  X = Width*0.43575+Sheet.1!User.J*0.5; Y = Height
+LineTo  X = Width*0.56425-Sheet.1!User.J*0.5; Y = Height
+LineTo  X = Width*0.56425-Sheet.1!User.J*0.5; Y = Height*0.85132+Sheet.1!User.J
+LineTo  X = Width*0.43575+Sheet.1!User.J*0.5; Y = Height*0.85132+Sheet.1!User.J
+LineTo  X = Width*0.43575+Sheet.1!User.J*0.5; Y = Height
+
+[Geometry]
+MoveTo  X = Width*0.56425+Sheet.1!User.J*0.5; Y = Height
+LineTo  X = Width*0.69275-Sheet.1!User.J*0.5; Y = Height
+LineTo  X = Width*0.69275-Sheet.1!User.J*0.5; Y = Height*0.85132+Sheet.1!User.J
+LineTo  X = Width*0.56425+Sheet.1!User.J*0.5; Y = Height*0.85132+Sheet.1!User.J
+LineTo  X = Width*0.56425+Sheet.1!User.J*0.5; Y = Height
+
+# Tribünen in den Kurven, je drei Blöcke
+[Geometry]
+MoveTo  X = Width*0.69275+Sheet.1!User.J*0.5; Y = Height*0.14868-Sheet.1!User.J
+LineTo  X = Width*0.69275+Sheet.1!User.J*0.5; Y = 0
+EllipticalArcTo  X = Width*0.95884-Sheet.1!User.J*0.25; Y = Height*0.25-Sheet.1!User.J*0.43301; A = Width*0.84638; B = Height*0.06699; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.87971+Sheet.1!User.J*0.61603; Y = Height*0.32434-Sheet.1!User.J*0.93301
+EllipticalArcTo  X = Width*0.69275+Sheet.1!User.J*0.5; Y = Height*0.14868-Sheet.1!User.J; A = Width*0.80069+Sheet.1!User.J*0.5; B = Height*0.19575-Sheet.1!User.J*0.86603; C = 0 deg; D = Width/Height*0.6145
+
+[Geometry]
+MoveTo  X = Width*0.87971+Sheet.1!User.J*1.11603; Y = Height*0.32434-Sheet.1!User.J*0.06699
+LineTo  X = Width*0.95884+Sheet.1!User.J*0.25; Y = Height*0.25+Sheet.1!User.J*0.43301
+EllipticalArcTo  X = Width*0.95884+Sheet.1!User.J*0.25; Y = Height*0.75-Sheet.1!User.J*0.43301; A = Width; B = Height*0.5; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.87971+Sheet.1!User.J*1.11603; Y = Height*0.67566+Sheet.1!User.J*0.06699
+EllipticalArcTo  X = Width*0.87971+Sheet.1!User.J*1.11603; Y = Height*0.32434-Sheet.1!User.J*0.06699; A = Width*0.90864+Sheet.1!User.J; B = Height*0.5; C = 0 deg; D = Width/Height*0.6145
+
+[Geometry]
+MoveTo  X = Width*0.87971+Sheet.1!User.J*0.61603; Y = Height*0.67566+Sheet.1!User.J*0.93301
+LineTo  X = Width*0.95884-Sheet.1!User.J*0.25; Y = Height*0.75+Sheet.1!User.J*0.43301
+EllipticalArcTo  X = Width*0.69275+Sheet.1!User.J*0.5; Y = Height; A = Width*0.84638; B = Height*0.93301; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.69275+Sheet.1!User.J*0.5; Y = Height*0.85132+Sheet.1!User.J
+EllipticalArcTo  X = Width*0.87971+Sheet.1!User.J*0.61603; Y = Height*0.67566+Sheet.1!User.J*0.93301; A = Width*0.80069+Sheet.1!User.J*0.5; B = Height*0.80425+Sheet.1!User.J*0.86603; C = 0 deg; D = Width/Height*0.6145
+
+[Geometry]
+MoveTo  X = Width*0.30725-Sheet.1!User.J*0.5; Y = Height*0.85132+Sheet.1!User.J
+LineTo  X = Width*0.30725-Sheet.1!User.J*0.5; Y = Height
+EllipticalArcTo  X = Width*0.04116+Sheet.1!User.J*0.25; Y = Height*0.75+Sheet.1!User.J*0.43301; A = Width*0.15362; B = Height*0.93301; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.12029-Sheet.1!User.J*0.61603; Y = Height*0.67566+Sheet.1!User.J*0.93301
+EllipticalArcTo  X = Width*0.30725-Sheet.1!User.J*0.5; Y = Height*0.85132+Sheet.1!User.J; A = Width*0.19931-Sheet.1!User.J*0.5; B = Height*0.80425+Sheet.1!User.J*0.86603; C = 0 deg; D = Width/Height*0.6145
+
+[Geometry]
+MoveTo  X = Width*0.12029-Sheet.1!User.J*1.11603; Y = Height*0.67566+Sheet.1!User.J*0.06699
+LineTo  X = Width*0.04116-Sheet.1!User.J*0.25; Y = Height*0.75-Sheet.1!User.J*0.43301
+EllipticalArcTo  X = Width*0.04116-Sheet.1!User.J*0.25; Y = Height*0.25+Sheet.1!User.J*0.43301; A = 0; B = Height*0.5; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.12029-Sheet.1!User.J*1.11603; Y = Height*0.32434-Sheet.1!User.J*0.06699
+EllipticalArcTo  X = Width*0.12029-Sheet.1!User.J*1.11603; Y = Height*0.67566+Sheet.1!User.J*0.06699; A = Width*0.09136-Sheet.1!User.J; B = Height*0.5; C = 0 deg; D = Width/Height*0.6145
+
+[Geometry]
+MoveTo  X = Width*0.12029-Sheet.1!User.J*0.61603; Y = Height*0.32434-Sheet.1!User.J*0.93301
+LineTo  X = Width*0.04116+Sheet.1!User.J*0.25; Y = Height*0.25-Sheet.1!User.J*0.43301
+EllipticalArcTo  X = Width*0.30725-Sheet.1!User.J*0.5; Y = 0; A = Width*0.15362; B = Height*0.06699; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725-Sheet.1!User.J*0.5; Y = Height*0.14868-Sheet.1!User.J
+EllipticalArcTo  X = Width*0.12029-Sheet.1!User.J*0.61603; Y = Height*0.32434-Sheet.1!User.J*0.93301; A = Width*0.19931-Sheet.1!User.J*0.5; B = Height*0.19575-Sheet.1!User.J*0.86603; C = 0 deg; D = Width/Height*0.6145
+
+[Part Track]
+
+[Shape]
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+QuickStyleFillMatrix = 4
+
+# Laufbahn außen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.30725; Y = Height*0.14868
+LineTo  X = Width*0.69275; Y = Height*0.14868
+EllipticalArcTo  X = Width*0.90864; Y = Height*0.5; A = Width*0.84541; B = Height*0.25158; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.85132; A = Width*0.84541; B = Height*0.74842; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.85132
+EllipticalArcTo  X = Width*0.09136; Y = Height*0.5; A = Width*0.15459; B = Height*0.74842; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.14868; A = Width*0.15459; B = Height*0.25158; C = 0 deg; D = Width/Height*0.6145
+
+# Laufbahn innen (Loch)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.30725; Y = Height*0.22866
+LineTo  X = Width*0.69275; Y = Height*0.22866
+EllipticalArcTo  X = Width*0.85949; Y = Height*0.5; A = Width*0.81065; B = Height*0.30814; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.77134; A = Width*0.81065; B = Height*0.69186; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.77134
+EllipticalArcTo  X = Width*0.14051; Y = Height*0.5; A = Width*0.18935; B = Height*0.69186; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.22866; A = Width*0.18935; B = Height*0.30814; C = 0 deg; D = Width/Height*0.6145
+
+[Part Grass]
+
+[Shape]
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+QuickStyleFillMatrix = 4
+
+# Innenraum (Rasen)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.30725; Y = Height*0.22866+Sheet.1!User.J
+LineTo  X = Width*0.69275; Y = Height*0.22866+Sheet.1!User.J
+EllipticalArcTo  X = Width*0.85949-Sheet.1!User.J; Y = Height*0.5; A = Width*0.81065-Sheet.1!User.J*0.70711; B = Height*0.30814+Sheet.1!User.J*0.70711; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.77134-Sheet.1!User.J; A = Width*0.81065-Sheet.1!User.J*0.70711; B = Height*0.69186-Sheet.1!User.J*0.70711; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.77134-Sheet.1!User.J
+EllipticalArcTo  X = Width*0.14051+Sheet.1!User.J; Y = Height*0.5; A = Width*0.18935+Sheet.1!User.J*0.70711; B = Height*0.69186-Sheet.1!User.J*0.70711; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.22866+Sheet.1!User.J; A = Width*0.18935+Sheet.1!User.J*0.70711; B = Height*0.30814+Sheet.1!User.J*0.70711; C = 0 deg; D = Width/Height*0.6145
+
+[Part Lane_lines]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = MAX(50 mm*MIN(1,MIN(Width/(218910 mm),Height/(134520 mm)))/Sheet.1!User.S,0.35 pt)
+LineWeight.us = MAX(1.9685 in*MIN(1,MIN(Width/(8618.50394 in),Height/(5296.06299 in)))/Sheet.1!User.S,0.35 pt)
+LineCap = 1
+LinePattern = 1
+
+# Innenkante, Bahnlinien und Ziellinie (weiß, 5 cm)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.30725; Y = Height*0.22866
+LineTo  X = Width*0.69275; Y = Height*0.22866
+EllipticalArcTo  X = Width*0.85949; Y = Height*0.5; A = Width*0.81065; B = Height*0.30814; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.77134; A = Width*0.81065; B = Height*0.69186; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.77134
+EllipticalArcTo  X = Width*0.14051; Y = Height*0.5; A = Width*0.18935; B = Height*0.69186; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.22866; A = Width*0.18935; B = Height*0.30814; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.30725; Y = Height*0.2196
+LineTo  X = Width*0.69275; Y = Height*0.2196
+EllipticalArcTo  X = Width*0.86506; Y = Height*0.5; A = Width*0.81459; B = Height*0.30172; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.7804; A = Width*0.81459; B = Height*0.69828; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.7804
+EllipticalArcTo  X = Width*0.13494; Y = Height*0.5; A = Width*0.18541; B = Height*0.69828; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.2196; A = Width*0.18541; B = Height*0.30172; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.30725; Y = Height*0.21053
+LineTo  X = Width*0.69275; Y = Height*0.21053
+EllipticalArcTo  X = Width*0.87063; Y = Height*0.5; A = Width*0.81853; B = Height*0.29531; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.78947; A = Width*0.81853; B = Height*0.70469; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.78947
+EllipticalArcTo  X = Width*0.12937; Y = Height*0.5; A = Width*0.18147; B = Height*0.70469; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.21053; A = Width*0.18147; B = Height*0.29531; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.30725; Y = Height*0.20146
+LineTo  X = Width*0.69275; Y = Height*0.20146
+EllipticalArcTo  X = Width*0.8762; Y = Height*0.5; A = Width*0.82247; B = Height*0.2889; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.79854; A = Width*0.82247; B = Height*0.7111; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.79854
+EllipticalArcTo  X = Width*0.1238; Y = Height*0.5; A = Width*0.17753; B = Height*0.7111; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.20146; A = Width*0.17753; B = Height*0.2889; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.30725; Y = Height*0.19239
+LineTo  X = Width*0.69275; Y = Height*0.19239
+EllipticalArcTo  X = Width*0.88178; Y = Height*0.5; A = Width*0.82641; B = Height*0.28249; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.80761; A = Width*0.82641; B = Height*0.71751; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.80761
+EllipticalArcTo  X = Width*0.11822; Y = Height*0.5; A = Width*0.17359; B = Height*0.71751; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.19239; A = Width*0.17359; B = Height*0.28249; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.30725; Y = Height*0.18332
+LineTo  X = Width*0.69275; Y = Height*0.18332
+EllipticalArcTo  X = Width*0.88735; Y = Height*0.5; A = Width*0.83035; B = Height*0.27607; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.81668; A = Width*0.83035; B = Height*0.72393; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.81668
+EllipticalArcTo  X = Width*0.11265; Y = Height*0.5; A = Width*0.16965; B = Height*0.72393; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.18332; A = Width*0.16965; B = Height*0.27607; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.30725; Y = Height*0.17425
+LineTo  X = Width*0.69275; Y = Height*0.17425
+EllipticalArcTo  X = Width*0.89292; Y = Height*0.5; A = Width*0.83429; B = Height*0.26966; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.82575; A = Width*0.83429; B = Height*0.73034; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.82575
+EllipticalArcTo  X = Width*0.10708; Y = Height*0.5; A = Width*0.16571; B = Height*0.73034; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.17425; A = Width*0.16571; B = Height*0.26966; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.30725; Y = Height*0.16518
+LineTo  X = Width*0.69275; Y = Height*0.16518
+EllipticalArcTo  X = Width*0.8985; Y = Height*0.5; A = Width*0.83824; B = Height*0.26325; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.83482; A = Width*0.83824; B = Height*0.73675; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.83482
+EllipticalArcTo  X = Width*0.1015; Y = Height*0.5; A = Width*0.16176; B = Height*0.73675; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.16518; A = Width*0.16176; B = Height*0.26325; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.30725; Y = Height*0.15611
+LineTo  X = Width*0.69275; Y = Height*0.15611
+EllipticalArcTo  X = Width*0.90407; Y = Height*0.5; A = Width*0.84218; B = Height*0.25683; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.69275; Y = Height*0.84389; A = Width*0.84218; B = Height*0.74317; C = 0 deg; D = Width/Height*0.6145
+LineTo  X = Width*0.30725; Y = Height*0.84389
+EllipticalArcTo  X = Width*0.09593; Y = Height*0.5; A = Width*0.15782; B = Height*0.74317; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.30725; Y = Height*0.15611; A = Width*0.15782; B = Height*0.25683; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.69275; Y = Height*0.22866
+LineTo  X = Width*0.69275; Y = Height*0.15611
+
+[Part Pitch_lines]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = MAX(120 mm*MIN(1,MIN(Width/(218910 mm),Height/(134520 mm)))/Sheet.1!User.S,0.35 pt)
+LineWeight.us = MAX(4.72441 in*MIN(1,MIN(Width/(8618.50394 in),Height/(5296.06299 in)))/Sheet.1!User.S,0.35 pt)
+LineCap = 1
+LinePattern = 1
+
+# Seitenlinien, Torlinien, Mittellinie, Mittelkreis 9,15 m, Anstoßpunkt, Eckbögen 1 m
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.26018; Y = Height*0.24725
+LineTo  X = Width*0.73982; Y = Height*0.24725
+LineTo  X = Width*0.73982; Y = Height*0.75275
+LineTo  X = Width*0.26018; Y = Height*0.75275
+LineTo  X = Width*0.26018; Y = Height*0.24725
+MoveTo  X = Width*0.5; Y = Height*0.24725
+LineTo  X = Width*0.5; Y = Height*0.75275
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.0418; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.06802
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.00025; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.00041
+MoveTo  X = Width*0.26474; Y = Height*0.24725
+EllipticalArcTo  X = Width*0.26018; Y = Height*0.25468; A = Width*0.26341; B = Height*0.25251; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.73982; Y = Height*0.25468
+EllipticalArcTo  X = Width*0.73526; Y = Height*0.24725; A = Width*0.73659; B = Height*0.25251; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.73526; Y = Height*0.75275
+EllipticalArcTo  X = Width*0.73982; Y = Height*0.74532; A = Width*0.73659; B = Height*0.74749; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.26018; Y = Height*0.74532
+EllipticalArcTo  X = Width*0.26474; Y = Height*0.75275; A = Width*0.26341; B = Height*0.74749; C = 0 deg; D = Width/Height*0.6145
+
+# Torraum 5,5 m, Strafraum 16,5 m, Strafstoßpunkt 11 m, Teilkreis 9,15 m, Tor 7,32 m (Netz 2 m tief)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.26018; Y = Height*0.43191
+LineTo  X = Width*0.2853; Y = Height*0.43191
+LineTo  X = Width*0.2853; Y = Height*0.56809
+LineTo  X = Width*0.26018; Y = Height*0.56809
+MoveTo  X = Width*0.26018; Y = Height*0.35013
+LineTo  X = Width*0.33555; Y = Height*0.35013
+LineTo  X = Width*0.33555; Y = Height*0.64987
+LineTo  X = Width*0.26018; Y = Height*0.64987
+Ellipse  X = Width*0.31042; Y = Height*0.5; A = Width*0.31042+Width*0.00025; B = Height*0.5; C = Width*0.31042; D = Height*0.5+Height*0.00041
+MoveTo  X = Width*0.33555; Y = Height*0.44564
+EllipticalArcTo  X = Width*0.35222; Y = Height*0.5; A = Width*0.34782; B = Height*0.46962; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.33555; Y = Height*0.55436; A = Width*0.34782; B = Height*0.53038; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.26018; Y = Height*0.47235
+LineTo  X = Width*0.25104; Y = Height*0.47235
+LineTo  X = Width*0.25104; Y = Height*0.52765
+LineTo  X = Width*0.26018; Y = Height*0.52765
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.73982; Y = Height*0.43191
+LineTo  X = Width*0.7147; Y = Height*0.43191
+LineTo  X = Width*0.7147; Y = Height*0.56809
+LineTo  X = Width*0.73982; Y = Height*0.56809
+MoveTo  X = Width*0.73982; Y = Height*0.35013
+LineTo  X = Width*0.66445; Y = Height*0.35013
+LineTo  X = Width*0.66445; Y = Height*0.64987
+LineTo  X = Width*0.73982; Y = Height*0.64987
+Ellipse  X = Width*0.68958; Y = Height*0.5; A = Width*0.68958+Width*0.00025; B = Height*0.5; C = Width*0.68958; D = Height*0.5+Height*0.00041
+MoveTo  X = Width*0.66445; Y = Height*0.44564
+EllipticalArcTo  X = Width*0.64778; Y = Height*0.5; A = Width*0.65218; B = Height*0.46962; C = 0 deg; D = Width/Height*0.6145
+EllipticalArcTo  X = Width*0.66445; Y = Height*0.55436; A = Width*0.65218; B = Height*0.53038; C = 0 deg; D = Width/Height*0.6145
+MoveTo  X = Width*0.73982; Y = Height*0.47235
+LineTo  X = Width*0.74896; Y = Height*0.47235
+LineTo  X = Width*0.74896; Y = Height*0.52765
+LineTo  X = Width*0.73982; Y = Height*0.52765

@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Fähre (SH-217, JD48): Rumpf mit Bug rechts, zwei Decks mit Fenstern, Schornstein, Wellen davor
+# (eigene Zeichnung).
+master: Map ferry
+name.de: Fähre
+name.en: Ferry
+name.es: Transbordador
+name.it: Traghetto
+name.fr: Ferry
+prompt.de: Fähre: Fährschiff mit zwei Decks und Schornstein auf dem Wasser; der gelbe Punkt verschiebt den Namen.
+prompt.en: Ferry: a ferry with two decks and a funnel on the water; the yellow handle moves the name.
+prompt.es: Transbordador: transbordador con dos cubiertas y chimenea sobre el agua; el punto amarillo mueve el nombre.
+prompt.it: Traghetto: traghetto con due ponti e fumaiolo sull'acqua; il punto giallo sposta il nome.
+prompt.fr: Ferry : ferry à deux ponts et cheminée sur l'eau ; la poignée jaune déplace le nom.
+keywords.de: Fähre, Schiff, Anleger, Hafen, Überfahrt, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: ferry, ship, boat, pier, port, crossing, directions, map, building, landmark
+keywords.es: transbordador, ferri, barco, puerto, indicaciones, mapa, edificio
+keywords.it: traghetto, nave, porto, imbarcadero, indicazioni, mappa, edificio
+keywords.fr: ferry, bac, bateau, port, embarcadère, itinéraire, carte, bâtiment, repère
+text.de: Fähre
+text.en: Ferry
+text.es: Transbordador
+text.it: Traghetto
+text.fr: Ferry
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_ferry.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 102
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

@@ -62,6 +62,14 @@ pub(crate) enum Reg {
     Calendar,
     /// (JD52, RK-02) Bildtools › Format while a picture is selected
     Picture,
+    /// (JD50) Master-Tools › Master bearbeiten while the master window is open (RK-10)
+    Master,
+    /// (JD51) Plan of the building plans (plan_register.rs)
+    Plan,
+    /// (JD51) Plan in its form for space plans (plan_register.rs)
+    SpacePlan,
+    /// (JD51) Verfahrenstechnik (process_register.rs)
+    Process,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -87,6 +95,10 @@ const L_GANTT: &str = "Gantt-Diagramm|Register";
 const L_CAL_SET: &str = "Kalender-Tools";
 const L_CAL: &str = "Kalender|Register";
 const L_PIC_SET: &str = "Bildtools";
+const L_MASTER_SET: &str = "Master-Tools";
+const L_MASTER: &str = "Master bearbeiten|Register";
+const L_PLAN: &str = "Plan|Register";
+const L_PROCESS: &str = "Verfahrenstechnik|Register";
 
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
@@ -109,6 +121,22 @@ pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     }
     if crate::schedule_ui::has_calendar(app) {
         v.push(Reg::Calendar);
+    }
+    // (JD51) the building plan's template brought it, Visio's did, or the page has walls
+    if crate::plan_register::has_plan(app) {
+        v.push(Reg::Plan);
+    }
+    // (JD51) the space plan's form of it
+    if crate::plan_register::has_space_plan(app) {
+        v.push(Reg::SpacePlan);
+    }
+    // (JD51) a P&ID's or process flow's template brought it, Visio's did, or the page has components
+    if crate::process_register::has_process(app) {
+        v.push(Reg::Process);
+    }
+    // (JD50) the master window
+    if crate::master_edit::is_open(app) {
+        v.push(Reg::Master);
     }
     match app.selection_kind() {
         SEL_CONTAINER => v.push(Reg::Container),
@@ -139,6 +167,9 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Gantt => RibbonTab::context(tc(L_GANTT), t(L_GANTT_SET), ui.color(T_OK)),
             Reg::Calendar => RibbonTab::context(tc(L_CAL), t(L_CAL_SET), ui.color(T_OK)),
             Reg::Picture => RibbonTab::context(tc(L_CONTAINER), t(L_PIC_SET), ui.color(T_INFO)),
+            Reg::Master => RibbonTab::context(tc(L_MASTER), t(L_MASTER_SET), ui.color(T_WARN)),
+            Reg::Plan | Reg::SpacePlan => RibbonTab::new(tc(L_PLAN)),
+            Reg::Process => RibbonTab::new(tc(L_PROCESS)),
         })
         .collect()
 }
@@ -479,7 +510,17 @@ static ORG_KIND_MENU: [It; 7] = [C(ORG_KIND_EXECUTIVE), C(ORG_KIND_MANAGER), C(O
 static ORG: [Group; 5] = [
     Group("Layout", 0, &[Col::BigMenu(ORG_LAYOUT, &ORG_LAYOUT_MENU), Col::Big(ORG_RELAYOUT), Col::Small(&[Sm::Btn(ORG_FIT)])]),
     Group("Anordnen", 0, &[Col::Small(&[Sm::Btn(ORG_SPACE_MORE), Sm::Btn(ORG_SPACE_LESS)]), Col::Small(&[Sm::Btn(ORG_MOVE_BACK), Sm::Btn(ORG_MOVE_ON), Sm::Btn(ORG_COLLAPSE)])]),
-    Group("Shapes", 0, &[Col::Small(&[Sm::Btn(ORG_STYLE_EDGE), Sm::Btn(ORG_STYLE_BAND), Sm::Menu(ORG_CHANGE_TYPE, &ORG_KIND_MENU)]), Col::Small(&[Sm::Btn(ORG_HEIGHT_MORE), Sm::Btn(ORG_HEIGHT_LESS)]), Col::Small(&[Sm::Btn(ORG_WIDTH_MORE), Sm::Btn(ORG_WIDTH_LESS)])]),
+    // (JD49) the eleven styles as a gallery (orgchart_styles.rs), then SH-049's two card forms
+    Group(
+        "Shapes",
+        0,
+        &[
+            Col::Gallery(ORG_DESIGNS, crate::orgchart_styles::SHOWN as u32, 0),
+            Col::Small(&[Sm::Btn(ORG_STYLE_EDGE), Sm::Btn(ORG_STYLE_BAND), Sm::Menu(ORG_CHANGE_TYPE, &ORG_KIND_MENU)]),
+            Col::Small(&[Sm::Btn(ORG_HEIGHT_MORE), Sm::Btn(ORG_HEIGHT_LESS)]),
+            Col::Small(&[Sm::Btn(ORG_WIDTH_MORE), Sm::Btn(ORG_WIDTH_LESS)]),
+        ],
+    ),
     Group("Bild", 0, &[Col::Big(ORG_PHOTO_INSERT), Col::Small(&[Sm::Btn(ORG_PHOTOS), Sm::Btn(ORG_PHOTO_DELETE), Sm::Btn(ORG_PHOTO_SHOW)])]),
     Group("Organisationsdaten", 0, &[Col::Big(ORG_IMPORT), Col::Big(ORG_EXPORT), Col::Small(&[Sm::Btn(ORG_COMPARE), Sm::Btn(ORG_SYNC)])]),
 ];
@@ -495,11 +536,14 @@ static TIMELINE: [Group; 3] = [
 // (JD40) Gantt-Diagramm and Kalender as Visio's commands of its Gantt charts and calendars, own
 // icons and words (schedule_ui.rs)
 // i18n
-static GANTT: [Group; 5] = [
+static GANTT: [Group; 7] = [
     Group("Vorgänge", 0, &[Col::Small(&[Sm::Btn(GANTT_TASK_NEW), Sm::Btn(GANTT_MILESTONE_NEW), Sm::Btn(GANTT_TASK_DELETE)])]),
     Group("Gliederung", 0, &[Col::Small(&[Sm::Btn(GANTT_INDENT), Sm::Btn(GANTT_OUTDENT)])]),
     Group("Abhängigkeiten", 0, &[Col::Small(&[Sm::Btn(GANTT_LINK), Sm::Btn(GANTT_UNLINK)])]),
-    Group("Verwalten", 0, &[Col::Small(&[Sm::Btn(GANTT_OPTIONS), Sm::Btn(GANTT_TASK_EDIT)])]),
+    // (JD51) the columns of the table, the scale moved
+    Group("Spalten", 0, &[Col::Small(&[Sm::Btn(GANTT_COL_INSERT), Sm::Btn(GANTT_COL_HIDE)])]),
+    Group("Navigation", 0, &[Col::Small(&[Sm::Btn(GANTT_PREV), Sm::Btn(GANTT_NEXT), Sm::Btn(GANTT_SCROLL_TASK)]), Col::Small(&[Sm::Btn(GANTT_GO_START), Sm::Btn(GANTT_GO_FINISH)])]),
+    Group("Verwalten", 0, &[Col::Small(&[Sm::Btn(GANTT_OPTIONS), Sm::Btn(GANTT_TASK_EDIT), Sm::Btn(GANTT_WORKTIME)])]),
     Group("Daten", 0, &[Col::Small(&[Sm::Btn(GANTT_IMPORT), Sm::Btn(GANTT_EXPORT)])]),
 ];
 // i18n
@@ -508,8 +552,39 @@ static CALENDAR: [Group; 2] = [
     Group("Termine", 0, &[Col::Small(&[Sm::Btn(CAL_APPOINTMENT_NEW), Sm::Btn(CAL_ENTRY_EDIT)])]),
 ];
 
+// (JD50) Master-Tools › Master bearbeiten (master_edit.rs)
+// i18n
+static MASTER: [Group; 3] = [
+    Group("Master", 0, &[Col::Big(MASTER_PROPS), Col::Big(MASTER_ICON), Col::Small(&[Sm::Btn(MASTER_ICON_RENDER)])]),
+    Group("Masterseite", 0, &[Col::Small(&[Sm::Btn(MASTER_FIT), Sm::Btn(PAGE_SETUP)])]),
+    Group("Schließen|Master", 0, &[Col::Big(MASTER_CLOSE), Col::Small(&[Sm::Btn(MASTER_DISCARD)])]),
+];
+
+// (JD51) Plan as Visio's register of its building plans, own icons and words (plan_register.rs)
+// i18n
+static PLAN: [Group; 1] = [Group("Plan", 0, &[Col::Big(PLAN_TO_WALLS), Col::Big(PLAN_DISPLAY), Col::Small(&[Sm::Btn(PLAN_DIMENSION), Sm::Btn(PLAN_GUIDE)])])];
+// i18n
+static SPACE_PLAN: [Group; 3] = [
+    Group("Shapes", 0, &[Col::Big(PLAN_LABEL), Col::Big(PLAN_CATEGORY), Col::Big(PLAN_TO_WALLS)]),
+    Group("Daten", 0, &[Col::Big(PLAN_IMPORT), Col::Big(PLAN_REFRESH)]),
+    Group("Verwalten", 0, &[Col::Small(&[Sm::Check(PLAN_EXPLORER), Sm::Btn(PLAN_DISPLAY)])]),
+];
+
+// (JD51) Verfahrenstechnik as Visio's register of its P&ID drawings, own icons and words
+// (process_register.rs)
+// i18n
+static PROCESS: [Group; 3] = [
+    Group("Komponenten", 0, &[Col::Big(PE_RENUMBER), Col::Small(&[Sm::Btn(PE_TAG_APPLY)])]),
+    Group("Einblenden/Ausblenden", 0, &[Col::Small(&[Sm::Check(PE_COMPONENTS), Sm::Check(PE_CONNECTIONS)])]),
+    Group("Verwalten", 0, &[Col::Small(&[Sm::Btn(PE_TAG_EDIT), Sm::Btn(PE_CONVERT), Sm::Btn(PE_OPTIONS)])]),
+];
+
 fn groups(reg: Reg) -> &'static [Group] {
     match reg {
+        Reg::Master => &MASTER,
+        Reg::Process => &PROCESS,
+        Reg::Plan => &PLAN,
+        Reg::SpacePlan => &SPACE_PLAN,
         Reg::Cff => &CFF,
         Reg::Org => &ORG,
         Reg::Timeline => &TIMELINE,
@@ -528,7 +603,7 @@ fn groups(reg: Reg) -> &'static [Group] {
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 14] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Container, Reg::Text, Reg::Picture];
+const RIBBONS: [Reg; 18] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Plan, Reg::SpacePlan, Reg::Process, Reg::Container, Reg::Text, Reg::Picture, Reg::Master];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {
@@ -564,6 +639,10 @@ pub(crate) fn menu_place(id: u32) -> Option<(Reg, u32)> {
     // (JD21 tools) Containerformatvorlagen: the gallery's list of all styles
     if id == CT_STYLES {
         return Some((Reg::Container, container_styles::ID_ALL));
+    }
+    // (JD49) Organigramm › Shapes: the gallery's flyout with every style
+    if id == ORG_DESIGNS {
+        return Some((Reg::Org, crate::orgchart_styles::ID_ALL));
     }
     // (JD19) Daten › Datengrafiken: the gallery's flyout with every style
     if id == DATA_GRAPHICS {
@@ -769,6 +848,11 @@ fn column(app: &mut Diagrammer, ui: &mut Ui, col: &Col, width: i32, tiles: u32, 
         Col::Gallery(CT_STYLES, ..) => {
             ui.next_size(width, CONTENT_H);
             container_styles::gallery(app, ui, CONTENT_H);
+        }
+        // (JD49) the organization chart styles
+        Col::Gallery(ORG_DESIGNS, ..) => {
+            ui.next_size(width, CONTENT_H);
+            crate::orgchart_styles::gallery(app, ui, CONTENT_H);
         }
         // (JD19) the data graphics' gallery
         Col::Gallery(DATA_GRAPHICS, ..) => {
