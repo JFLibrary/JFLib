@@ -133,7 +133,7 @@ impl App2 {
         let zeit = if plat::args().iter().any(|a| a == "--abend") { Tageszeit::Abend } else { Tageszeit::Morgen };
         let n = orte.leute.len();
         let hinweis_menu = if welt.is_none() { t("Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)") } else { String::new() };
-        let mut a = App2 {
+        let a = App2 {
             szene: Rc::new(RefCell::new(szene)),
             ver: 0,
             welt,

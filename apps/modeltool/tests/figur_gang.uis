@@ -1,0 +1,7 @@
+#!args apps/game2/content/spiel/figur_gang.jfs --out build/modeltool-figur-gang --bewegung --no-images --force
+#!timeout 900
+# (GAME2 wave 4a) the style sample's figure in the key poses of game 2's gait (apps/game2/content/spiel/gang.jfs: standing,
+# walking, running, as the game plays them through lib/anim) and the 26 test poses, through the motion check with its
+# inspection sheet (--bewegung) and the fit check (model.expect_fit): exit 3 on a finding, the sheet then in
+# build/modeltool-figur-gang/bewegungsbogen_N.png.  The figure's own rules stay in figur_bau.jfs; the gait's file allows
+# nothing.

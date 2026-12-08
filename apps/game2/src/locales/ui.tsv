@@ -1,2 +1,91 @@
 de	en
+&Beenden	E&xit
 Spiel 2	Game 2
+Eine Kleinstadt im Sommer 1912	A small town in the summer of 1912
+Neues Spiel	New game
+Spiel laden	Load game
+Beenden	Quit
+Weiterspielen	Continue
+Speichern	Save
+Laden	Load
+Hauptmenü	Main menu
+Pause	Pause
+Gespeichert.	Saved.
+Geladen.	Loaded.
+Kein Spielstand.	No saved game.
+Der Spielstand lässt sich nicht lesen.	The saved game cannot be read.
+Die Stadt wird geladen …	Loading the town …
+Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)	No baked world: the replica of boxes (python apps/game2/tools/welt.py)
+W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause	W A S D walk, Shift run, arrows or the right mouse button: camera, E use, Esc pause
+Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen	In the car: W throttle, S brake and reverse, A D steer, Space handbrake, E get out
+Weiter	Go on
+Taschen	Pockets
+{} km/h	{} km/h
+Gang {}	Gear {}
+rückwärts	reverse
+Leerlauf	neutral
+Morgen	Morning
+Abend	Evening
+Werkstatt aufschließen	Unlock the workshop
+Tür öffnen	Open the door
+Tür schließen	Close the door
+Einsteigen	Get in
+Aussteigen	Get out
+Mit Herrn Hagedorn sprechen	Talk to Mr Hagedorn
+Mit Kutscher Lindner sprechen	Talk to Lindner the coachman
+Ansprechen	Talk
+Werkbank benutzen	Use the workbench
+Schubladen durchsuchen	Search the drawers
+Kassenbuch lesen	Read the ledger
+Sie schließen die Werkstatt auf.	You unlock the workshop.
+Abgeschlossen.	Locked.
+Die Tür lässt sich nicht schließen, solange jemand in ihr steht.	The door will not close while someone stands in it.
+Erst anhalten.	Stop first.
+Hier kann man nicht aussteigen.	You cannot get out here.
+Das geht nicht.	That does not work.
+Neuer Auftrag: {}	New job: {}
+Auftrag erledigt: {}	Job done: {}
+Sie erhalten {}.	You receive {}.
+Sie zahlen {}.	You pay {}.
+Erhalten: {}	Received: {}
+Werkstattschlüssel	Workshop key
+Taschenuhr des Kutschers	The coachman's pocket watch
+Zugfeder	Mainspring
+Die Taschenuhr des Kutschers	The Coachman's Pocket Watch
+Öffne die Taschenuhr an der Werkbank.	Open the pocket watch at the workbench.
+Hole eine Zugfeder aus dem Schubladenschrank.	Take a mainspring from the drawer cabinet.
+Setze die Zugfeder an der Werkbank ein.	Fit the mainspring at the workbench.
+Bring Kutscher Lindner seine Uhr zurück.	Take the watch back to Lindner the coachman.
+Herr Hagedorn	Mr Hagedorn
+Sie	You
+Ah, Sie sind gewiss der Großneffe des alten Brenner. Hagedorn, von der Darlehenskasse.	Ah, you must be old Brenner's great-nephew. Hagedorn, from the loan bank.
+Ihr Onkel schuldet uns zwölfhundert Mark. Die Werkstatt haftet dafür.	Your uncle owes us twelve hundred marks. The workshop stands surety for it.
+Nun, junger Freund? Wie steht es mit unserem Geld?	Well, young friend? How are we doing with our money?
+Wie soll ich das je bezahlen?	How am I ever to pay that?
+Hier ist eine Rate von zwanzig Mark.	Here is an instalment of twenty marks.
+Wissen Sie, wo mein Onkel ist?	Do you know where my uncle is?
+Ich muss weiter.	I must be going.
+In Raten. Zwanzig Mark im Monat, die erste am Ende des Monats. Sonst gehört die Werkstatt der Kasse.	In instalments. Twenty marks a month, the first at the end of the month. Otherwise the workshop belongs to the bank.
+Ihr Onkel hat Uhren repariert. Tun Sie es ihm gleich, dann geht das schon.	Your uncle repaired clocks. Do as he did, and it will work out.
+Sehr schön. Ich trage es ins Buch ein.	Very good. I will enter it in the book.
+Fort, einfach fort. Zuletzt sprach er nur noch vom Schloss oben auf dem Berg.	Gone, simply gone. In the end he spoke of nothing but the castle up on the hill.
+Kutscher Lindner	Lindner the coachman
+Sie sind doch der neue Uhrmacher? Meine Taschenuhr steht seit gestern still.	You are the new clockmaker, aren't you? My pocket watch has stopped since yesterday.
+Geben Sie her, ich repariere sie.	Give it here, I will repair it.
+Was ist es Ihnen wert?	What is it worth to you?
+Heute nicht.	Not today.
+Drei Mark fünfzig, wenn sie wieder geht.	Three marks fifty, if it runs again.
+Gut. Ich warte hier am Brunnen.	Good. I will wait here by the fountain.
+Und? Geht sie schon wieder?	Well? Is it running again?
+Noch nicht, ich bin dabei.	Not yet, I am working on it.
+Hier ist Ihre Uhr. Sie geht wieder.	Here is your watch. It runs again.
+Gleich.	In a moment.
+Tatsächlich, sie tickt! Hier, Ihre drei Mark fünfzig. Ich sage es weiter.	It really ticks! Here, your three marks fifty. I will tell the others.
+Die Uhr geht wie neu. Danke noch einmal!	The watch runs like new. Thank you again!
+Sie öffnen den Deckel. Die Zugfeder ist gebrochen.	You open the case. The mainspring is broken.
+Ohne eine neue Zugfeder geht es nicht weiter.	Without a new mainspring you cannot go on.
+Die neue Feder sitzt. Die Uhr tickt wieder.	The new spring is in. The watch ticks again.
+An der Werkbank gibt es gerade nichts zu tun.	There is nothing to do at the workbench just now.
+Eine Zugfeder aus der Schublade „Federn“.	A mainspring from the drawer marked “Springs”.
+Schrauben, Federn, Räder und Zeiger, alles fein sortiert.	Screws, springs, wheels and hands, all neatly sorted.
+Das Kassenbuch des Onkels. Schulden bei der Darlehenskasse: {}.	The uncle's ledger. Debts to the loan bank: {}.

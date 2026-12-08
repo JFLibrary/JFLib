@@ -63,8 +63,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
         }
         let t3 = plat::time_us();
         if crate::flag("--zeiten") {
-            crate::out(&format!("  Zelle {:?}: lesen {} ms, Kollision {} ms, in die Welt {} ms
-", pc.id, (t1 - t0) / 1000, (t2 - t1) / 1000, (t3 - t2) / 1000));
+            crate::out(&format!("  Zelle {:?}: lesen {} ms, Kollision {} ms, in die Welt {} ms\n", pc.id, (t1 - t0) / 1000, (t2 - t1) / 1000, (t3 - t2) / 1000));
         }
     }
     Ok(zk.weg)
@@ -606,11 +605,6 @@ impl Szene {
         Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), figuren: Some(figuren), platzhalter: None, auto, zeit: None })
     }
 
-    /// the lamps' light (the window builds the scene before it takes the workshop's things)
-    pub fn lampen(&self) -> Vec<Vec3> {
-        self.innen.as_ref().map(|i| i.lampen.clone()).unwrap_or_default()
-    }
-
     /// everything into the scene for a frame of w x h
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
@@ -734,11 +728,6 @@ impl Szene {
 
     pub fn submitted_as(&mut self, id: SubmitId) {
         ui::GpuContent::submitted(self, id)
-    }
-
-    /// (offscreen) wait until the textures of the shown cells are loaded (at most `us`)
-    pub fn warte_texturen(&mut self, us: u64) -> bool {
-        self.gpu.as_mut().and_then(|g| g.cells.as_mut()).is_none_or(|c| c.wait_loaded(us))
     }
 
     /// render3d's scene (measurements, the tests)
