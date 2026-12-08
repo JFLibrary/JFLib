@@ -325,6 +325,9 @@ struct Path {
     /// it (again)
     challenge: Option<([u8; 8], u64)>,
     challenge_pending: bool,
+    /// when it goes again unanswered, a PTO after it went (None: it waits to go): one whose packet was
+    /// acknowledged but whose PATH_RESPONSE was lost is no failure (RFC 9000 8.2.4)
+    challenge_again: Option<u64>,
     /// the data of each PATH_CHALLENGE sent (each its own), and whether it went in a datagram
     /// of 1200 bytes at least: the answer to one that did proves the smallest MTU as well, one
     /// to a smaller only the address (the latest MAX_TOKENS)
@@ -364,7 +367,7 @@ struct Back {
 
 impl Path {
     fn new(addr: Addr, validated: bool) -> Path {
-        Path { addr, validated, recv: 0, sent: 0, challenge: None, challenge_pending: false, tokens: Vec::new(), token_now: None, mtu: MIN_DATAGRAM, mtu_index: PROBE_SIZES.len() }
+        Path { addr, validated, recv: 0, sent: 0, challenge: None, challenge_pending: false, challenge_again: None, tokens: Vec::new(), token_now: None, mtu: MIN_DATAGRAM, mtu_index: PROBE_SIZES.len() }
     }
 
     /// the bytes it may carry now (3 times what came, until validated)
@@ -534,12 +537,17 @@ pub struct Conn {
     /// begin or be in a run of losses: persistent congestion needs none acknowledged between
     /// its two losses across all spaces (RFC 9002 7.6.2)
     acked_times: Ranges,
+    /// the losses of all spaces, while there is more than one
+    cross: recovery::Cross,
     peer_idle_ms: u64,
     peer_cid_limit: u64,
     peer_max_udp: u64,
     peer_no_migration: bool,
     early: Early,
     idle_at: u64,
+    /// when that timer last began: a packet came, or the first went after one (whatever the timeout is,
+    /// none too)
+    active_at: u64,
     /// an ack-eliciting packet went since the last packet came (the idle timer restarts once)
     sent_since_recv: bool,
     /// the length of the datagram recv works on (a server's move to a new path credits it there)
@@ -690,11 +698,13 @@ impl Conn {
             peer_params: None,
             early_params: None,
             acked_times: Ranges::new(),
+            cross: Default::default(),
             peer_idle_ms: 0,
             peer_cid_limit: 2,
             peer_max_udp: 65527,
             peer_no_migration: false,
             early: Early::No,
+            active_at: now,
             idle_at: now.saturating_add(if idle > 0 { idle.saturating_mul(1000) } else { 30_000_000 }),
             sent_since_recv: false,
             dgram_len: 0,
@@ -1244,7 +1254,7 @@ impl Conn {
                 t = t.min(x);
             }
         };
-        f(self.path.challenge.map(|c| c.1));
+        f(self.path.challenge.map(|c| c.1.min(self.path.challenge_again.unwrap_or(c.1))));
         // its next PATH_CHALLENGE only with room for it in the congestion window (an ACK makes
         // room, and send looks again then); its end in any case
         let room = self.cc.can_send(MIN_DATAGRAM);
@@ -1308,6 +1318,14 @@ impl Conn {
     #[doc(hidden)]
     pub fn test_responses(&self) -> usize {
         self.responses.iter().filter(|r| r.0 == self.path.addr).count()
+    }
+
+    /// (tests) packets lost in a space, as an ACK or the timer finds them -> persistent congestion
+    #[doc(hidden)]
+    pub fn test_persistent(&mut self, space: usize, lost: &[(u64, SentPacket)]) -> Option<(u64, u64)> {
+        let r = self.persistent_over(space, lost);
+        self.prune_acked_times(lost.iter().map(|l| l.1.time).min());
+        r
     }
 
     /// (tests) a connection ID of the peer's as its frame gave it, with the reset token
@@ -1442,7 +1460,7 @@ impl Conn {
         let dur = self.pto_duration();
         if !in_flight {
             // a client whose address the server has not validated keeps probing (RFC 9002 6.2.2.1)
-            return Some(self.spaces[INITIAL].flight.last_ack_eliciting.unwrap_or(0).max(self.idle_at.saturating_sub(self.idle_us())) + dur);
+            return Some(self.spaces[INITIAL].flight.last_ack_eliciting.unwrap_or(0).max(self.active_at) + dur);
         }
         let mut best: Option<u64> = None;
         for (i, s) in self.spaces.iter().enumerate() {
@@ -1502,6 +1520,11 @@ impl Conn {
         now.saturating_add(self.idle_us())
     }
 
+    fn restart_idle(&mut self, now: u64) {
+        self.active_at = now;
+        self.idle_at = self.idle_from(now);
+    }
+
     pub fn on_timeout(&mut self, now: u64) {
         match self.state {
             State::Closed => return,
@@ -1529,6 +1552,9 @@ impl Conn {
         }
         if self.path.challenge.is_some_and(|c| now >= c.1) {
             self.path_failed(now);
+        } else if self.path.challenge.is_some() && self.path.challenge_again.is_some_and(|t| now >= t) {
+            self.path.challenge_again = None;
+            self.path.challenge_pending = true;
         }
         if let Some(k) = self.one_rtt.as_mut() {
             if k.rx_prev.as_ref().is_some_and(|p| now >= p.1) {
@@ -1875,7 +1901,7 @@ impl Conn {
             _ => false,
         };
         if gone {
-            self.idle_at = self.idle_from(now);
+            self.restart_idle(now);
             self.sent_since_recv = false;
             return Ok(true);
         }
@@ -1903,7 +1929,7 @@ impl Conn {
                 s.ack_at = Some(now + if space == APP { self.cfg.max_ack_delay_ms * 1000 } else { 0 });
             }
         }
-        self.idle_at = self.idle_from(now);
+        self.restart_idle(now);
         self.sent_since_recv = false;
         Ok(true)
     }
@@ -2770,8 +2796,18 @@ impl Conn {
         for s in self.spaces.iter_mut() {
             s.flight.trim_run();
         }
+        // a loss pairs with a later one of another space only before the next packet acknowledged of
+        // any: with none in flight up to there it is done
+        if self.cross.earliest().is_some() {
+            let (times, spaces) = (&self.acked_times, &self.spaces);
+            self.cross.trim(&|t| {
+                let l = &times.list;
+                let next = l.get(l.partition_point(|r| r.1 <= t.saturating_add(1))).map(|r| r.0.max(t + 1));
+                next.is_some_and(|a| !spaces.iter().any(|s| s.flight.sent.values().any(|p| p.time > t && p.time <= a)))
+            });
+        }
         // (a space's first packet in flight is its earliest sent: numbers and times go up together)
-        let floor = self.spaces.iter().flat_map(|s| [s.flight.sent.values().next().map(|p| p.time), s.flight.live_run_time()]).flatten().chain(lost).min();
+        let floor = self.spaces.iter().flat_map(|s| [s.flight.sent.values().next().map(|p| p.time), s.flight.live_run_time()]).flatten().chain(lost).chain(self.cross.earliest()).min();
         match floor {
             Some(f) => {
                 self.acked_times.remove(0, f);
@@ -2793,15 +2829,28 @@ impl Conn {
         }
     }
 
-    /// persistent congestion over this loss and the earlier ones of the space -> the send times
-    /// of the two losses that establish it
+    /// persistent congestion over this loss and the earlier ones, of the space and, while there are
+    /// several, of the others -> the send times of the two losses that establish it
     fn persistent_over(&mut self, space: usize, lost: &[(u64, SentPacket)]) -> Option<(u64, u64)> {
         // max_ack_delay in every space, unlike the PTO's (RFC 9002 7.6.1)
         let duration = recovery::persistent_duration(&self.rtt, self.peer_max_ack_delay);
         let first = self.rtt.first;
         let spans = self.evicted_spans();
         let times = &self.acked_times;
-        self.spaces[space].flight.persistent_over(lost, first, duration, &|a, b| acked_in(times, &spans, a, b))
+        let broken = |a, b| acked_in(times, &spans, a, b);
+        let mut found = self.spaces[space].flight.persistent_over(lost, first, duration, &broken);
+        let state = self.cc_gen;
+        if found.is_some() {
+            self.cross.judged(state);
+        } else if self.initial.is_some() || self.handshake.is_some() {
+            found = self.cross.over(space, lost, first, duration, &broken);
+            if found.is_some() {
+                for s in self.spaces.iter_mut() {
+                    s.flight.judged(state);
+                }
+            }
+        }
+        found
     }
 
     fn on_frame_acked(&mut self, space: usize, f: &Sent) {
@@ -3171,6 +3220,8 @@ impl Conn {
         self.address_validated_by_peer = true;
         self.drop_space(INITIAL);
         self.drop_space(HANDSHAKE);
+        // (one space from here on: its own runs say it all)
+        self.cross.clear();
         self.issue_cids();
         self.path.mtu_index = self.mtu_start();
     }
@@ -3235,6 +3286,7 @@ impl Conn {
         for p in self.spaces[space].flight.discard() {
             self.uncount(&p);
         }
+        self.cross.drop_space(space);
     }
 
     /// the keys of a space go, and what it had in flight (RFC 9002 6.4)
@@ -3450,7 +3502,7 @@ impl Conn {
         }
         if !self.sent_since_recv {
             self.sent_since_recv = true;
-            self.idle_at = self.idle_from(now);
+            self.restart_idle(now);
         }
         self.spaces[APP].flight.on_sent(pn, SentPacket { time: now, size, ack_eliciting: true, in_flight: true, frames: alloc::vec![sent], cc_gen });
         self.stats.sent_packets += 1;
@@ -3682,7 +3734,7 @@ impl Conn {
             if b.ack_eliciting {
                 if !self.sent_since_recv {
                     self.sent_since_recv = true;
-                    self.idle_at = self.idle_from(now);
+                    self.restart_idle(now);
                 }
             }
             self.spaces[b.space].flight.on_sent(b.pn, sp);
@@ -3791,6 +3843,7 @@ impl Conn {
                 b.sent.push(Sent::PathChallenge);
                 b.ack_eliciting = true;
                 self.path.challenge_pending = false;
+                self.path.challenge_again = Some(now + self.pto_duration());
             }
             let addr = self.path.addr;
             while let Some(i) = self.responses.iter().position(|r| r.0 == addr) {

@@ -19,7 +19,7 @@
 // a field section and of a control frame bounded.  Connection errors close the QUIC connection
 // with the H3_ code; stream errors reset the stream.
 
-use alloc::collections::{BTreeMap, VecDeque};
+use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -218,6 +218,8 @@ struct Req {
     head: bool,
     /// a 204 or 304: the message ends with its head, no trailers either (RFC 9110 15.3.5, 15.4.5)
     head_alone: bool,
+    /// a server: the request is HEAD, its answer has no content (RFC 9110 9.3.2)
+    to_head: bool,
     told_data: bool,
     /// our side: the head went, the end went
     sent_head: bool,
@@ -231,7 +233,7 @@ struct Req {
 
 impl Req {
     fn new() -> Req {
-        Req { inbuf: Vec::new(), fin: false, phase: In::Head, since: 0, data_left: 0, blocked: false, content_length: None, body: 0, head: false, head_alone: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false, skip: 0 }
+        Req { inbuf: Vec::new(), fin: false, phase: In::Head, since: 0, data_left: 0, blocked: false, content_length: None, body: 0, head: false, head_alone: false, to_head: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false, skip: 0 }
     }
 }
 
@@ -545,7 +547,9 @@ impl Conn {
     }
 
     /// a field section as a HEADERS frame on the stream (whole or not at all)
-    fn write_headers(&mut self, id: u64, fields: &[Field]) -> Result<(), H3Error> {
+    /// a field section that can go at all: within what the peer takes and what a stream's send buffer
+    /// ever holds -> the most its frame takes
+    fn section_fits(&self, fields: &[Field]) -> Result<usize, H3Error> {
         if let Some(max) = self.peer_settings.and_then(|s| s.max_field_section_size) {
             let size: u64 = fields.iter().map(|f| (f.name.len() + f.value.len() + 32) as u64).sum();
             if size > max {
@@ -561,7 +565,11 @@ impl Conn {
         if worst > self.q.send_capacity() {
             return Err(H3Error::Fields("a field section larger than a stream's send buffer"));
         }
-        if self.q.writable(id) < worst {
+        Ok(worst)
+    }
+
+    fn write_headers(&mut self, id: u64, fields: &[Field]) -> Result<(), H3Error> {
+        if self.q.writable(id) < self.section_fits(fields)? {
             return Err(H3Error::Blocked);
         }
         let mut block = Vec::new();
@@ -587,6 +595,8 @@ impl Conn {
         if let Some(why) = check_fields(fields, Kind::Request) {
             return Err(H3Error::Fields(why));
         }
+        // (before a stream opens: one the peer allows is used up by it, sent or not)
+        self.section_fits(fields)?;
         self.start();
         let id = self.q.open(true).ok_or(H3Error::StreamLimit)?;
         let mut r = Req::new();
@@ -648,11 +658,15 @@ impl Conn {
         self.write_headers(stream, fields)
     }
 
-    /// body bytes as DATA frames -> how many the stream took (0: its buffer is full, later)
+    /// body bytes as DATA frames -> how many the stream took (0: its buffer is full, later); an answer
+    /// to HEAD takes none (an error)
     pub fn send_body(&mut self, stream: u64, data: &[u8], end: bool) -> Result<usize, H3Error> {
         let r = self.streams.get(&stream).ok_or(H3Error::Stream)?;
         if !r.sent_head || r.sent_end {
             return Err(H3Error::Stream);
+        }
+        if r.to_head && !data.is_empty() {
+            return Err(H3Error::Fields("content in an answer to HEAD"));
         }
         // asked to stop: the answer may still be read; the connection ending: nothing goes, a
         // FIN neither (no Ok for an empty last piece)
@@ -993,6 +1007,11 @@ impl Conn {
                 self.ctl_skip = len - n as u64;
                 continue;
             }
+            // the first frame is SETTINGS (6.2.1), known by its type, whatever its length
+            let first = self.peer_settings.is_none();
+            if first && t != SETTINGS {
+                return self.fail(H3_MISSING_SETTINGS, "the control stream does not begin with SETTINGS", now);
+            }
             if len > self.cfg.max_control_frame as u64 {
                 return self.fail(H3_EXCESSIVE_LOAD, "a control frame too large", now);
             }
@@ -1002,10 +1021,6 @@ impl Conn {
             let payload: Vec<u8> = buf[h..h + len as usize].to_vec();
             if let Some(Uni::Control(b)) = self.uni.get_mut(&id) {
                 b.drain(..h + len as usize);
-            }
-            let first = self.peer_settings.is_none();
-            if first && t != SETTINGS {
-                return self.fail(H3_MISSING_SETTINGS, "the control stream does not begin with SETTINGS", now);
             }
             match t {
                 SETTINGS if first => {
@@ -1068,15 +1083,14 @@ impl Conn {
 
     fn settings(&mut self, b: &[u8]) -> Result<(), &'static str> {
         let mut s = Settings::default();
-        let mut seen = Vec::new();
+        let mut seen = BTreeSet::new();
         let mut r = Rd::new(b);
         while !r.is_empty() {
             let id = r.varint().ok_or("a setting cut short")?;
             let v = r.varint().ok_or("a setting cut short")?;
-            if seen.contains(&id) {
+            if !seen.insert(id) {
                 return Err("a setting twice");
             }
-            seen.push(id);
             match id {
                 0x02..=0x05 => return Err("a setting of HTTP/2"),
                 SETTINGS_QPACK_MAX_TABLE_CAPACITY => s.qpack_max_table_capacity = v,
@@ -1294,6 +1308,7 @@ impl Conn {
                 if check_fields(&fields, kind).is_some() {
                     return self.stream_error(id, H3_MESSAGE_ERROR, now);
                 }
+                r.to_head = server && fields.iter().any(|f| f.name == b":method" && f.value == b"HEAD");
                 if !server {
                     let status = fields.iter().find(|f| f.name == b":status").map(|f| f.value.clone()).unwrap_or_default();
                     if status.len() != 3 || !status.iter().all(|c| c.is_ascii_digit()) {

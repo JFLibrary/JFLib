@@ -311,13 +311,17 @@ def hpack_side(t, tmp):
 def docker(args):
     """docker, directly or through sg docker while the group is not active in this session; a
     daemon that does not answer `docker info` within 20 s is an error of the setup (status 125),
-    not a wait without end"""
+    not a wait without end, and so is a missing docker or, without access to it, a missing sg"""
+    if not shutil.which("docker"):
+        return subprocess.CompletedProcess(["docker"] + args, 125, "", "docker is not installed")
     try:
         direct = subprocess.run(["docker", "info"], capture_output=True, timeout=20).returncode == 0
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(["docker"] + args, 125, "", "docker info: no answer within 20 s")
     if direct:
         return run(["docker"] + args, timeout=600, text=True)
+    if not shutil.which("sg"):
+        return subprocess.CompletedProcess(["docker"] + args, 125, "", "no access to docker in this session, and no sg to get it with")
     return run(["sg", "docker", "-c", " ".join(["docker"] + args)], timeout=600, text=True)
 
 

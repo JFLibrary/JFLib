@@ -391,7 +391,16 @@ impl H3Server {
         // 0-RTT only under the HTTP/3 settings its ticket was made with (after the program's own
         // context): a ticket of another version's settings is no 0-RTT here
         options.quic.app_context.extend(core3::Config::default().early_context());
-        let core = Arc::new(Core::bind(addr, tls, options, H3::new)?);
+        // a request head begun and not whole within read_ms (as over TCP): the core's timer resets that
+        // stream (H3_REQUEST_INCOMPLETE) whatever the connection's thread does meanwhile (a handler
+        // that takes long, not started yet); the connection stays for the others
+        let head = (cfg.read_ms > 0).then_some(cfg.read_ms as u64 * 1000);
+        let make = Box::new(move |c| {
+            let mut h = H3::new(c);
+            h.h.set_head_timeout(head);
+            h
+        });
+        let core = Arc::new(Core::bind(addr, tls, options, make)?);
         let stop = Arc::new(AtomicBool::new(false));
         let workers: Arc<Mutex<Vec<(Arc<AtomicBool>, plat::Thread)>>> = Arc::new(Mutex::new(Vec::new()));
         let (c2, s2, w2) = (core.clone(), stop.clone(), workers.clone());
@@ -449,6 +458,14 @@ impl H3Server {
         self.core.connections()
     }
 
+    /// (tests) the requests that came whole and wait for their connection's thread, and those threads
+    /// still running
+    #[doc(hidden)]
+    pub fn test_waiting(&self) -> (usize, usize) {
+        let requests = self.core.conns().iter().map(|c| c.st.lock().conn.requests.len()).sum();
+        (requests, self.workers.lock().iter().filter(|(done, _)| !done.load(Ordering::Acquire)).count())
+    }
+
     /// closes every connection and stops, as the TCP server's stop: it waits for the handlers
     /// running to finish (their answers go nowhere) and no handler starts after it -- a request
     /// not yet let through to its handler gets none
@@ -477,10 +494,6 @@ fn pseudo<'a>(fields: &'a [Field], name: &[u8]) -> Option<&'a str> {
 
 /// one connection's requests in turn
 fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: Arc<AtomicBool>, identify: Option<Identify>) {
-    // a request head begun and not whole within read_ms (as over TCP): the core's timer resets
-    // that stream (H3_REQUEST_INCOMPLETE) whatever this thread does meanwhile (a handler that
-    // takes long); the connection stays for the others
-    inner.st.lock().conn.h.set_head_timeout((cfg.read_ms > 0).then_some(cfg.read_ms as u64 * 1000));
     let mut served = 0usize;
     // the client's identity, once its handshake is done (its first request)
     let mut client_id: Option<Option<String>> = None;
@@ -547,8 +560,7 @@ fn settle(inner: &Inner<H3>, stream: u64) {
 fn send_all(inner: &Inner<H3>, stream: u64, data: &[u8], end: bool, cfg: &ServerConfig) -> bool {
     let mut off = 0;
     loop {
-        let deadline = Some(plat::time_us() + cfg.write_ms as u64 * 1000);
-        let r = inner.wait_until(deadline, |st| match st.conn.h.send_body(stream, &data[off..], end) {
+        let r = inner.wait_until(write_by(cfg), |st| match st.conn.h.send_body(stream, &data[off..], end) {
             Ok(0) if off < data.len() => None,
             Ok(n) => {
                 off += n;
@@ -565,10 +577,14 @@ fn send_all(inner: &Inner<H3>, stream: u64, data: &[u8], end: bool, cfg: &Server
     }
 }
 
+/// the end of a write that begins now: write_ms (0: none, as over TCP)
+fn write_by(cfg: &ServerConfig) -> Option<u64> {
+    (cfg.write_ms > 0).then(|| plat::time_us() + cfg.write_ms as u64 * 1000)
+}
+
 fn respond(inner: &Inner<H3>, stream: u64, fields: &[Field], end: bool, cfg: &ServerConfig) -> bool {
-    let deadline = Some(plat::time_us() + cfg.write_ms as u64 * 1000);
     inner
-        .wait_until(deadline, |st| match st.conn.h.respond(stream, fields, end) {
+        .wait_until(write_by(cfg), |st| match st.conn.h.respond(stream, fields, end) {
             Ok(()) => Some(Ok(())),
             Err(H3Error::Blocked) => None,
             Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
@@ -633,9 +649,11 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: S
     let Response { status, mut headers, body } = handler(&req);
     let head = method == "HEAD";
     // 204 and 304 carry no content (RFC 9110 15.3.5, 15.4.5), whatever the handler gave, and a
-    // 204 no content-length
+    // 204 no content-length (a 304 the handler's: the length a 200 would have, 8.6)
     if status == 204 || status == 304 {
-        headers.remove("content-length");
+        if status == 204 {
+            headers.remove("content-length");
+        }
         respond(inner, stream, &crate::h2::response_fields(status, &headers, None), true, cfg);
         return;
     }

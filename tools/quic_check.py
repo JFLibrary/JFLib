@@ -157,7 +157,7 @@ from aioquic.asyncio import connect, serve
 from aioquic.asyncio.protocol import QuicConnectionProtocol
 from aioquic.quic.configuration import QuicConfiguration
 from aioquic.quic.events import StreamDataReceived, ConnectionTerminated
-from aioquic.tls import CipherSuite
+from aioquic.tls import CipherSuite, Epoch
 from aioquic.h3.connection import H3_ALPN, H3Connection
 from aioquic.h3.events import HeadersReceived, DataReceived
 
@@ -294,8 +294,8 @@ class H3(QuicConnectionProtocol):
                     self.waiters.pop(e.stream_id).set_result((self.heads.get(e.stream_id, {}), bytes(self.bodies.pop(e.stream_id))))
 
 
-def out(path, data):
-    print(path, len(data), hashlib.sha256(data).hexdigest(), flush=True)
+def out(path, data, *status):
+    print(path, len(data), hashlib.sha256(data).hexdigest(), *status, flush=True)
 
 
 async def client(port, ca, mode, paths):
@@ -318,6 +318,9 @@ async def client(port, ca, mode, paths):
         else:
             for i, p in enumerate(first):
                 if mode == "keyupdate" and i == 1:
+                    # the phase of the key packets go out under: it turns with the first one sealed
+                    # under the new key, not with the request
+                    phase = c._quic._cryptos[Epoch.ONE_RTT].send.key_phase
                     c._quic.request_key_update()
                 if mode == "cid" and i == 1:
                     # aioquic changes nothing without a spare ID of the peer's: the ID in use
@@ -327,10 +330,11 @@ async def client(port, ca, mode, paths):
                     print("cid", "changed" if c._quic._peer_cid.cid != before else "same", flush=True)
                 if mode == "h3":
                     h, d = await c.get("localhost", p)
-                    print("status", h.get(b":status", b"").decode(), flush=True)
-                    out(p, d)
+                    out(p, d, h.get(b":status", b"-").decode())
                 else:
                     out(p, await c.get(p))
+        if mode == "keyupdate":
+            print("keyphase", phase, c._quic._cryptos[Epoch.ONE_RTT].send.key_phase, flush=True)
         if mode == "h3":
             # our decoder's bytes, and the peer decoder's Section Acknowledgments (sections of
             # ours that named its table) -- the dynamic table in use, not only the static one
@@ -400,10 +404,10 @@ def qpack_into_netio(text):
     return bool(last) and len(last[-1]) == 3 and last[-1][2].isdigit() and int(last[-1][2]) > 0
 
 
-def got_all(t, what, r, paths):
-    """every path's length and digest in the output of the finished process r, exactly one line
-    each (a wrong one before a right one is no success), and its exit status 0 (a client that
-    printed them and failed after is no success either)"""
+def got_all(t, what, r, paths, status=None):
+    """every path's length and digest (and its HTTP status, with `status`) in the output of the finished
+    process r, exactly one line each (a wrong one before a right one is no success), and its exit
+    status 0 (a client that printed them and failed after is no success either)"""
     rows = [l for l in lines(r.stdout) if l and l[0].startswith("/")]
     count = {}
     for l in rows:
@@ -411,7 +415,7 @@ def got_all(t, what, r, paths):
     ls = {l[0]: l for l in rows}
     # the paths asked for and no others; path, length and digest each (a line short of them is
     # a failure, not an exception)
-    ok = r.returncode == 0 and set(count) == set(paths) and all(count.get(p) == 1 and len(ls[p]) >= 3 and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) for p in paths)
+    ok = r.returncode == 0 and set(count) == set(paths) and all(count.get(p) == 1 and len(ls[p]) >= 3 and ls[p][1] == str(int(p[1:])) and ls[p][2] == digest(int(p[1:])) and (status is None or ls[p][3:] == [status]) for p in paths)
     return t.check(ok, what, f"status {r.returncode}: " + (r.stdout + r.stderr)[-400:])
 
 
@@ -444,6 +448,7 @@ def aioquic_side(t, tmp):
             t.check("early True" in r.stdout, "aioquic client: the 0-RTT data was taken", r.stdout[-300:] + r.stderr[-300:])
             r = py("client", port, ca, "keyupdate", "/100000", "/2000000", "/3000")
             got_all(t, "aioquic client: a key update after the first answer, 2 MB under the new keys", r, ["/100000", "/2000000", "/3000"])
+            t.check("keyphase 0 1" in r.stdout, "aioquic client: packets went out under the next key phase", r.stdout[-300:])
             r = py("client", port, ca, "cid", "/1000", "/500000")
             got_all(t, "aioquic client: a new connection ID after the first answer, 500 KB on it", r, ["/1000", "/500000"])
             t.check("cid changed" in r.stdout, "aioquic client: the connection ID in use did change", r.stdout[-300:])
@@ -623,8 +628,7 @@ def h3_side(t, tmp):
     if t.check(srv is not None, "netio's HTTP/3 server starts"):
         try:
             r = py("client", port, tmp / "ca.pem", "h3", "/3000000", "/0", "/100", "/50000")
-            got_all(t, "aioquic's HTTP/3 client: 3 MB, an empty body, 100 B, 50 KB", r, ["/3000000", "/0", "/100", "/50000"])
-            t.check(r.stdout.count("status 200") == 4, "aioquic's HTTP/3 client: status 200 each time", r.stdout[-300:])
+            got_all(t, "aioquic's HTTP/3 client: 3 MB, an empty body, 100 B, 50 KB, each with status 200", r, ["/3000000", "/0", "/100", "/50000"], "200")
             t.check(qpack_into_netio(r.stdout), "aioquic's HTTP/3 client: its requests use the dynamic table netio's server offers (acknowledged)", r.stdout[-300:])
         finally:
             stop(srv)
@@ -640,8 +644,7 @@ def h3_side(t, tmp):
             # (its reader's thread may not start: the server is stopped all the same)
             output = Output(srv)
             r = subprocess.run([str(CORETEST), "--h3-client", f"https://localhost:{port}/2000000", "/0", "/777", "--ca", str(tmp / "pki" / "ca.pem")], capture_output=True, text=True, timeout=120)
-            got_all(t, "netio's HTTP/3 client at aioquic: 2 MB, an empty body, 777 B", r, ["/2000000", "/0", "/777"])
-            t.check(r.stdout.count("status 200") == 3, "netio's HTTP/3 client at aioquic: status 200 each time", r.stdout[-300:])
+            got_all(t, "netio's HTTP/3 client at aioquic: 2 MB, an empty body, 777 B, each with status 200", r, ["/2000000", "/0", "/777"], "200")
             # the server's lines (after each answer, and as acknowledgements come) until one shows
             # an acknowledgement of netio's, within 5 s, before it stops
             output.until(qpack_into_netio, 5)
@@ -692,10 +695,25 @@ ask("enc %s" % cap.hex())
 lists = {}
 held = []
 read = set()
+# Section Acknowledgments (RFC 9204 4.4.1: 1xxxxxxx, a 7-bit stream ID) among the decoder instructions
+# pylsqpack's encoder took: each says netpkt read a section that named the table
+acks = 0
+
+def section_acks(b):
+    n = i = 0
+    while i < len(b):
+        bits = 7 if b[i] & 0x80 else 6
+        n += b[i] >> 7
+        more = b[i] & ((1 << bits) - 1) == (1 << bits) - 1
+        i += 1
+        while more and i < len(b):
+            more = b[i] & 0x80
+            i += 1
+    return n
 
 def answer(lines, what):
     # the tool's lines: a list read (right or not), decoder instructions, an error
-    global bad
+    global bad, acks
     for l in lines:
         if l.startswith("fields"):
             _, s2, f = (l.split(" ", 2) + [""])[:3]
@@ -705,7 +723,10 @@ def answer(lines, what):
                 bad += 1
         elif l.startswith("dinstr"):
             if len(l) > 7:
-                enc.feed_decoder(bytes.fromhex(l[7:]))
+                # (one it refuses raises, and is not counted)
+                b = bytes.fromhex(l[7:])
+                enc.feed_decoder(b)
+                acks += section_acks(b)
         elif l.startswith("error"):
             bad += 1
             print(what, l)
@@ -739,7 +760,10 @@ bad += 400 - len(read)
 if dynamic1 == 0:
     bad += 1
     print("pylsqpack's encoder named no dynamic entry in 400 sections")
-print("pylsqpack->netpkt", 400, "lists", bad, "bad", dynamic1, "with dynamic entries")
+if acks == 0:
+    bad += 1
+    print("netpkt's decoder acknowledged no section to pylsqpack's encoder")
+print("pylsqpack->netpkt", 400, "lists", bad, "bad", dynamic1, "with dynamic entries", acks, "acknowledged")
 
 # netpkt encodes, pylsqpack decodes
 bad2 = 0

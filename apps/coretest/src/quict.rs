@@ -242,6 +242,32 @@ fn frames(t: &mut T) {
         s.on_ack(&[(5, 6)], 0, 21_000, &mut rtt, 1).rtt_sample
     };
     t.eq("quic recovery: an RTT sample only from an ack-eliciting packet of the path in use (old one's alone, this one's, one on the path left)", [sample(true, false, false), sample(true, true, false), sample(false, true, false), sample(false, true, true)], [false, true, true, false]);
+    // persistent congestion over losses of two packet number spaces (RFC 9002 7.6.2): a Handshake
+    // packet of 10 ms and a 1-RTT one of 200 ms, the limit 100 ms, either found first; not with one
+    // acknowledged between them, of two congestion states, before the first RTT sample, with an MTU
+    // probe, after one space's keys went
+    let two = |pn: u64, time: u64| alloc::vec![(pn, netpkt::quic::recovery::SentPacket { time, size: 1200, ack_eliciting: true, in_flight: true, frames: Vec::new(), cc_gen: 0 })];
+    let cross = |a: (usize, u64), b: (usize, u64), acked: Option<u64>, change: &dyn Fn(&mut netpkt::quic::recovery::Cross, &mut Vec<(u64, netpkt::quic::recovery::SentPacket)>)| {
+        let mut x = netpkt::quic::recovery::Cross::default();
+        let broken = |f: u64, t: u64| acked.is_some_and(|k| f < k && k < t);
+        let first = x.over(a.0, &two(1, a.1), Some(5), 100_000, &broken);
+        let mut l = two(2, b.1);
+        change(&mut x, &mut l);
+        (first, x.over(b.0, &l, Some(5), 100_000, &broken))
+    };
+    let same = |_: &mut netpkt::quic::recovery::Cross, _: &mut Vec<(u64, netpkt::quic::recovery::SentPacket)>| {};
+    let found = [cross((1, 10_000), (2, 200_000), None, &same), cross((2, 200_000), (1, 10_000), None, &same)];
+    t.eq("quic recovery: persistent congestion over losses of two spaces", found, [(None, Some((10_000, 200_000))); 2]);
+    let none = [
+        cross((1, 10_000), (2, 200_000), Some(50_000), &same),
+        cross((1, 10_000), (2, 100_000), None, &same),
+        cross((1, 3), (2, 200_000), None, &same),
+        cross((1, 10_000), (1, 200_000), None, &same),
+        cross((1, 10_000), (2, 200_000), None, &|_, l| l[0].1.cc_gen = 1),
+        cross((1, 10_000), (2, 200_000), None, &|_, l| l[0].1.frames = alloc::vec![netpkt::quic::recovery::Sent::MtuProbe(1452, 0)]),
+        cross((1, 10_000), (2, 200_000), None, &|x, _| x.drop_space(1)),
+    ];
+    t.eq("quic recovery: ... not with an ACK between them, within the limit, before the first sample, of one space, of another path, with an MTU probe, after the space's keys went", none, [(None, None); 7]);
     // a lost MTU probe is neither of the two (RFC 9000 14.4): before a loss, after one; its ACK
     // between two losses parts them as any
     let probe = |pn: u64, time: u64| {
@@ -786,14 +812,83 @@ fn handshake(t: &mut T) {
     for d in flight.iter_mut() {
         hp.c.recv(d, saddr(), now);
     }
+    // (what goes now has no Finished: the server's handshake is not done by it)
     let mut spins = 0u32;
-    while hp.c.send(&mut buf, now).is_some() {
+    while let Some((k, _)) = hp.c.send(&mut buf, now) {
         if spun(&mut spins) {
             break;
         }
+        hp.to_server(&mut buf[..k].to_vec());
     }
-    let timer = hp.c.timeout();
-    t.check(&format!("quic: the client's Finished held back by the pacer: the pacer's timer for it ({timer:?}, now {now})"), timer == Some(now + 300));
+    let (timer, before) = (hp.c.timeout(), hp.server().is_confirmed());
+    // the timer: the Finished goes, the server has it
+    hp.now = timer.unwrap_or(now);
+    let later = hp.now;
+    hp.c.on_timeout(later);
+    let mut spins = 0u32;
+    while let Some((k, _)) = hp.c.send(&mut buf, later) {
+        if spun(&mut spins) {
+            break;
+        }
+        hp.to_server(&mut buf[..k].to_vec());
+    }
+    let after = hp.server().is_confirmed();
+    t.check(&format!("quic: the client's Finished held back by the pacer: the pacer's timer for it ({timer:?}, now {now}), and it goes then (the server's handshake done {before}, then {after})"), timer == Some(now + 300) && !before && after);
+    // a client with nothing in flight whose address the server has not validated (it acknowledged the
+    // first part of the server's flight, the server's parameters in it, in a Handshake packet, and
+    // the rest was lost): its PTO counts from its last packet (RFC 9002 6.2.2.1), with an idle
+    // timeout or none.  (a long certificate chain, so that the flight is several datagrams)
+    let mut long = pki();
+    for _ in 0..8 {
+        let ca = long.ca.der.clone();
+        long.server.chain.push(ca);
+    }
+    let mut anchors = Vec::new();
+    for idle in [0u64, 30_000] {
+        let mut w = Net::new(&long, qcfg(|c| { c.idle_timeout_ms = idle; }), None, false, None);
+        let now = w.now;
+        let mut spins = 0u32;
+        while let Some((k, _)) = w.c.send(&mut buf, now) {
+            if spun(&mut spins) {
+                break;
+            }
+            w.to_server(&mut buf[..k].to_vec());
+        }
+        let mut flight = Vec::new();
+        let mut spins = 0u32;
+        while let Some((k, _)) = w.server().send(&mut buf, now) {
+            if spun(&mut spins) {
+                break;
+            }
+            flight.push(buf[..k].to_vec());
+        }
+        // 40 ms later all but the last datagram comes
+        let at = now + 40_000;
+        let n = flight.len().saturating_sub(1);
+        for d in flight.iter_mut().take(n) {
+            w.c.recv(d, saddr(), at);
+        }
+        let mut spins = 0u32;
+        while w.c.send(&mut buf, at).is_some() {
+            if spun(&mut spins) {
+                break;
+            }
+        }
+        let st = w.c.debug_state();
+        let quiet = st.split(" inflight [").nth(1).and_then(|x| x.split(']').next()).map(String::from);
+        let keys = st.split(" keys ").nth(1).and_then(|x| x.split(" acked_times").next()).map(String::from);
+        let dur = w.c.timeout().map(|t| t as i64 - at as i64);
+        anchors.push((n > 1, quiet, keys, w.c.peer_params().is_some(), dur));
+        // (the connection looks at the spaces together: a Handshake packet and a 1-RTT one lost a
+        // second apart are persistent congestion, once)
+        if idle > 0 {
+            let lost = |pn: u64, time: u64| alloc::vec![(pn, netpkt::quic::recovery::SentPacket { time, size: 1200, ack_eliciting: true, in_flight: true, frames: Vec::new(), cc_gen: 0 })];
+            let (t1, t2) = (at + 1000, at + 1_001_000);
+            let got = [w.c.test_persistent(1, &lost(100, t1)), w.c.test_persistent(2, &lost(100, t2)), w.c.test_persistent(2, &lost(101, t2 + 1000))];
+            t.eq("quic: persistent congestion over losses of the Handshake and the 1-RTT space, told once", got, [None, Some((t1, t2)), None]);
+        }
+    }
+    t.check(&format!("quic: a client's PTO with nothing in flight counts from its last packet, whatever the idle timeout ({anchors:?})"), anchors.len() == 2 && anchors[0] == anchors[1] && anchors[0].0 && anchors[0].1.as_deref() == Some("0, 0, 0") && anchors[0].2.as_deref() == Some("ifalse htrue 1rtt false") && anchors[0].3 && anchors[0].4.is_some_and(|d| d > 40_000 && d < 2_000_000));
     // a client's close before the handshake goes in an Initial of 1200 bytes: into a buffer of
     // 512 none, and it stays due for the next call with room
     let mut cl = Conn::client(Config::default(), client_tls(&p, None, false), saddr(), seed(1), NOW0);
@@ -993,18 +1088,27 @@ fn streams(t: &mut T) {
     let id = n.c.open(true).unwrap_or(0);
     let _ = n.c.write(id, b"abc");
     let _ = n.c.finish(id);
-    let mut got = Vec::new();
+    let (mut got, mut pieces, mut end) = (Vec::new(), Vec::new(), false);
     for _ in 0..40 {
         n.run(50);
         let mut b = [0u8; 8];
         if let Ok((k, fin)) = n.server().read(id, &mut b) {
             got.extend_from_slice(&b[..k]);
+            if k > 0 {
+                pieces.push(k);
+            }
             if fin {
+                end = true;
                 break;
             }
         }
     }
-    t.eq("quic streams: windows of one byte (stream and connection): 3 bytes, a byte at a time", got, b"abc".to_vec());
+    t.eq("quic streams: windows of one byte (stream and connection): 3 bytes, each in a read of its own, then the end", (got, pieces, end), (b"abc".to_vec(), alloc::vec![1, 1, 1], true));
+    // the next piece with no limit on its length, past the first byte: no offset overflows
+    let mut far = netpkt::quic::stream::SendStream::new(u64::MAX);
+    far.write(b"ab", 10);
+    far.on_sent(0, 1, false);
+    t.eq("quic streams: the next piece with the largest length there is", far.next(usize::MAX, u64::MAX), Some((1, 1, false)));
     // a unidirectional stream; the peer's stream limit
     let cfg = qcfg(|c| { c.max_streams_uni = 2; c.max_streams_bidi = 3; });
     let mut n = Net::new(&p, cfg, None, false, None);
@@ -1181,7 +1285,12 @@ fn retry(t: &mut T) {
     let mut buf = alloc::vec![0u8; 1500];
     let ptos = |s: &str| s.split(" pto_count ").nth(1).and_then(|r| r.split(' ').next()).and_then(|v| v.parse::<u32>().ok());
     for _ in 0..2 {
-        while r.c.send(&mut buf, r.now).is_some() {}
+        let mut spins = 0u32;
+        while r.c.send(&mut buf, r.now).is_some() {
+            if spun(&mut spins) {
+                break;
+            }
+        }
         r.now = r.c.timeout().unwrap_or(r.now);
         r.c.on_timeout(r.now);
     }
@@ -1194,7 +1303,11 @@ fn retry(t: &mut T) {
     let st = r.c.debug_state();
     let (after, flying, probes) = (ptos(&st), st.split(" cc ").nth(1).and_then(|x| x.split(" / ").next()).and_then(|v| v.trim().parse::<u64>().ok()), st.split(" probes [").nth(1).and_then(|x| x.split(']').next()).map(String::from));
     let mut sent = 0;
+    let mut spins = 0u32;
     while r.c.send(&mut buf, now).is_some() {
+        if spun(&mut spins) {
+            break;
+        }
         sent += 1;
     }
     let wait = r.c.timeout().map(|t| t - now);
@@ -2159,6 +2272,54 @@ fn migration(t: &mut T) {
     let by_old = n.c.send_old(&mut buf, now).is_some();
     let waits = n.c.test_responses();
     t.check(&format!("quic migration: ... the move failed first: the answer waits for the path in use (moved {moved}, failed {failed}, by the old socket {by_old}, {waits} waiting)"), moved && failed && !by_old && waits == 1);
+    // the new path's PATH_CHALLENGE acknowledged, its PATH_RESPONSE lost: it goes again a PTO later with
+    // data of its own, and the path is validated by that one's answer, not given up (RFC 9000 8.2.4)
+    let mut n = Net::new(&p, qcfg(|c| c.mtu_discovery = false), None, false, None);
+    n.run(2000);
+    let _ = n.server().take_events();
+    if let Some(id) = n.c.open(true) {
+        let _ = n.c.write(id, &[8u8; 3000]);
+    }
+    let b = Addr::v4([10, 9, 9, 3], 50048);
+    n.from = b;
+    let now = n.now;
+    let mut spins = 0u32;
+    while let Some((k, _)) = n.c.send(&mut buf, now) {
+        if spun(&mut spins) {
+            break;
+        }
+        n.to_server(&mut buf[..k].to_vec());
+    }
+    let first = n.server().test_next_pn(2);
+    let mut spins = 0u32;
+    while n.server().send(&mut buf, now).is_some() {
+        if spun(&mut spins) {
+            break;
+        }
+    }
+    let last = n.server().test_next_pn(2).saturating_sub(1);
+    let one: Vec<[u8; 8]> = n.server().test_challenges().iter().map(|c| c.0).collect();
+    // (the ACK alone: the client's answer was lost)
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::Ack { ranges: alloc::vec![(first, last)], delay: 0, ecn: None });
+    n.server().test_frames_from(netpkt::quic::Level::App, &f, b, 60, now);
+    let at = n.server().timeout().unwrap_or(0);
+    n.now = at.max(now);
+    let later = n.now;
+    n.server().on_timeout(later);
+    let mut spins = 0u32;
+    while let Some((k, to)) = n.server().send(&mut buf, later) {
+        if spun(&mut spins) {
+            break;
+        }
+        if to == b {
+            n.c.recv(&mut buf[..k].to_vec(), saddr(), later);
+        }
+    }
+    let two: Vec<[u8; 8]> = n.server().test_challenges().iter().map(|c| c.0).collect();
+    n.run(50);
+    let ev = n.server().take_events();
+    t.check(&format!("quic migration: a PATH_CHALLENGE whose answer was lost goes again before the path is given up ({} sent, then {} after {} us)", one.len(), two.len(), at.saturating_sub(now)), one.len() == 1 && two.len() == 2 && two[0] == one[0] && two[1] != one[0] && at > now && at < now + 1_000_000 && has(&ev, |e| *e == Event::Migrated(b)) && !has(&ev, |e| matches!(e, Event::PathFailed(_))));
     // a client whose port changed under it (the old one dead): the old path's PATH_CHALLENGEs are
     // lost, and that is no congestion of the path in use, whose state the same host kept
     let mut n = Net::new(&p, qcfg(|c| c.mtu_discovery = false), None, false, None);

@@ -436,6 +436,8 @@ pub struct Conn {
     /// thread writes to the transport now
     ends: VecDeque<u64>,
     pub(crate) writing: bool,
+    /// (tests) the threads that wait for it to end
+    pub(crate) waiting: usize,
     plain: Vec<u8>,
     rd: Option<Cipher>,
     wr: Option<Cipher>,
@@ -589,6 +591,7 @@ impl Conn {
             sent_ok: 0,
             ends: VecDeque::new(),
             writing: false,
+            waiting: 0,
             plain: Vec::new(),
             rd: None,
             wr: None,
@@ -870,6 +873,13 @@ impl Conn {
         let n = self.out.len();
         self.taken += n as u64;
         self.out.take(n)
+    }
+
+    /// what is sealed goes nowhere (the stream broke): dropped, not gathered first
+    pub(crate) fn discard_out(&mut self) {
+        self.owed = None;
+        self.taken += self.out.len() as u64;
+        self.out = Out::default();
     }
 
     /// the bytes taken out so far, and with what is sealed and waits: where the records sealed

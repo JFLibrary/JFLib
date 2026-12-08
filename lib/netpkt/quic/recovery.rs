@@ -326,6 +326,11 @@ impl Space {
         }
     }
 
+    /// persistent congestion of a congestion state was declared elsewhere (Cross): its losses go
+    pub fn judged(&mut self, state: u64) {
+        self.run.retain(|_, v| v.1 != state);
+    }
+
     /// the send time of the earliest loss a later one may still pair with
     pub fn live_run_time(&self) -> Option<u64> {
         self.run.values().next().map(|v| v.0)
@@ -483,6 +488,81 @@ impl Space {
         // and no loss of it: none begins or ends a run
         self.run.clear();
         core::mem::take(&mut self.sent).into_values().collect()
+    }
+}
+
+/// the losses of all packet number spaces together, while there is more than one: persistent
+/// congestion needs two of any of them (RFC 9002 7.6.2; Space::persistent_over finds two of one
+/// space, by packet number too)
+#[derive(Default)]
+pub struct Cross {
+    /// the send time, the space and the congestion state (SentPacket::cc_gen) of each, by time
+    list: Vec<(u64, usize, u64)>,
+}
+
+/// the losses Cross keeps at most (of a handshake: a few at most; the earliest go)
+const MAX_CROSS: usize = 1024;
+
+impl Cross {
+    /// lost packets of `space`, of one congestion state -> persistent congestion over two of
+    /// different spaces: the send times of the two.  The arguments as Space::persistent_over's
+    pub fn over(&mut self, space: usize, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)> {
+        let first = first_sample?;
+        let mut state = None;
+        for (_, p) in lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first && !p.no_sign()) {
+            let at = self.list.partition_point(|l| l.0 <= p.time);
+            self.list.insert(at, (p.time, space, p.cc_gen));
+            state = Some(p.cc_gen);
+        }
+        let state = state?;
+        if self.list.len() > MAX_CROSS {
+            self.list.drain(..self.list.len() - MAX_CROSS);
+        }
+        // the earliest loss of each space that nothing acknowledged parts from the one looked at
+        let mut near: [VecDeque<u64>; 3] = Default::default();
+        let mut found = None;
+        'all: for &(time, space, _) in self.list.iter().filter(|l| l.2 == state) {
+            for (i, q) in near.iter_mut().enumerate() {
+                while q.front().is_some_and(|&t| broken(t, time)) {
+                    q.pop_front();
+                }
+                if let Some(&t) = q.front().filter(|&&t| i != space && time.saturating_sub(t) > duration) {
+                    found = Some((t, time));
+                    break 'all;
+                }
+            }
+            if let Some(q) = near.get_mut(space) {
+                q.push_back(time);
+            }
+        }
+        if found.is_some() {
+            self.judged(state);
+        }
+        found
+    }
+
+    /// persistent congestion of a congestion state was declared: the next losses begin anew
+    pub fn judged(&mut self, state: u64) {
+        self.list.retain(|l| l.2 != state);
+    }
+
+    /// the losses no later one can pair with go (`dead` says which, by the send time)
+    pub fn trim(&mut self, dead: &dyn Fn(u64) -> bool) {
+        self.list.retain(|l| !dead(l.0));
+    }
+
+    /// a space's keys went: none of its losses begins or ends a run
+    pub fn drop_space(&mut self, space: usize) {
+        self.list.retain(|l| l.1 != space);
+    }
+
+    pub fn clear(&mut self) {
+        self.list.clear();
+    }
+
+    /// the send time of the earliest loss kept
+    pub fn earliest(&self) -> Option<u64> {
+        self.list.first().map(|l| l.0)
     }
 }
 

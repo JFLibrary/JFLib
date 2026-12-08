@@ -682,6 +682,10 @@ pub(crate) fn connect_with<P: Proto>(addr: &SocketAddr, tls: tls::ClientConfig, 
     let conn = Conn::client(options.quic.clone(), hs, to_addr(addr), seed(), now());
     let early = conn.early() == Early::Offered;
     let inner = Inner::new(make(conn), sock, v6, Some(addr.scope), options.timeout_ms);
+    // (the socket and the handshake took their time)
+    if late() {
+        return Err(QuicError::TimedOut);
+    }
     {
         let mut st = inner.st.lock();
         inner.pump(&mut st);
@@ -769,6 +773,9 @@ struct Table<P> {
     next: u64,
 }
 
+/// a protocol's connection from QUIC's, before the first datagram reaches it
+pub(crate) type Make<P> = Box<dyn Fn(Conn) -> P + Send + Sync>;
+
 struct SrvInner<P> {
     /// None once stopped (the port free again, whoever still holds the server)
     sock: Mutex<Option<Arc<UdpSocket>>>,
@@ -783,7 +790,7 @@ struct SrvInner<P> {
     reset_key: [u8; 32],
     /// stateless resets: the time of the last and how many in its second
     resets: Mutex<(u64, u32)>,
-    make: fn(Conn) -> P,
+    make: Make<P>,
 }
 
 /// a server's socket, its thread and its connections, of a protocol
@@ -804,7 +811,7 @@ impl Server {
     /// Config::preferred_address, which needs a second, is refused (AddrNotAvailable): a server that
     /// has one drives netpkt::quic itself
     pub fn bind(addr: &SocketAddr, tls: tls::ServerConfig, options: Options) -> Result<Server, QuicError> {
-        Ok(Server { core: Core::bind(addr, tls, options, |c| c)? })
+        Ok(Server { core: Core::bind(addr, tls, options, Box::new(|c| c))? })
     }
 
     pub fn local_addr(&self) -> SocketAddr {
@@ -829,7 +836,7 @@ impl Server {
 }
 
 impl<P: Proto> Core<P> {
-    pub(crate) fn bind(addr: &SocketAddr, tls: tls::ServerConfig, mut options: Options, make: fn(Conn) -> P) -> Result<Core<P>, QuicError> {
+    pub(crate) fn bind(addr: &SocketAddr, tls: tls::ServerConfig, mut options: Options, make: Make<P>) -> Result<Core<P>, QuicError> {
         // one socket: nobody here would answer at a second address (RFC 9000 9.6.2 wants that)
         if options.quic.preferred_address.is_some() {
             return Err(QuicError::Net(NetError::new(NetErrorKind::AddrNotAvailable, 0)));
@@ -868,12 +875,7 @@ impl<P: Proto> Core<P> {
         let deadline = (timeout_ms > 0).then(|| now() + timeout_ms as u64 * 1000);
         let mut q = self.inner.accepted.lock();
         loop {
-            if let Some(i) = q.pop_front() {
-                return Some(i);
-            }
-            if self.inner.stop.load(Ordering::Relaxed) {
-                return None;
-            }
+            // past the deadline none is taken, one that came since neither (the next call's)
             let left = match deadline {
                 Some(d) => {
                     let t = now();
@@ -884,12 +886,23 @@ impl<P: Proto> Core<P> {
                 }
                 None => 1000,
             };
+            if let Some(i) = q.pop_front() {
+                return Some(i);
+            }
+            if self.inner.stop.load(Ordering::Relaxed) {
+                return None;
+            }
             q = self.inner.accept_cv.wait_timeout(q, Some(left)).0;
         }
     }
 
     pub(crate) fn connections(&self) -> usize {
         self.inner.table.lock().conns.len()
+    }
+
+    /// (tests) the connections it has now
+    pub(crate) fn conns(&self) -> Vec<Arc<Inner<P>>> {
+        self.inner.table.lock().conns.values().cloned().collect()
     }
 
     pub(crate) fn stop(&self) {

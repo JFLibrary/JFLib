@@ -78,6 +78,7 @@ pub fn run(t: &mut T) {
     writers_sealed_together(t);
     writer_served_by_another(t);
     nothing_sealed_after_an_error(t);
+    nothing_left_behind_an_error(t);
     server_records(t);
     client_extensions(t);
     https(t);
@@ -280,10 +281,10 @@ fn answers_behind_a_writer(t: &mut T) {
     ask.store(true, SeqCst);
     // the reader took the request and sealed the answer, owed apart from the writer's records
     let t0 = plat::time_us();
-    while !c.test_owed() && plat::time_us() - t0 < 5_000_000 {
+    while !c.test_now().is_some_and(|n| n.1) && plat::time_us() - t0 < 5_000_000 {
         plat::sleep_ms(5);
     }
-    let sealed = c.test_owed();
+    let sealed = c.test_now().is_some_and(|n| n.1);
     // the reader went on past its answer (it read the data after the KeyUpdate) while the
     // writer is still held: it did not wait on the writer to send its answer
     wait(&got);
@@ -426,7 +427,7 @@ fn writer_results_apart(t: &mut T) {
         *rb2.lock() = Some(cb.write_all(&[0x42u8; 100]).is_ok());
     }));
     // B's records sealed, waiting behind A's held write
-    let sealed = wait(&|| c.test_unsent() > 0);
+    let sealed = wait(&|| c.test_now().is_some_and(|n| n.0 > 0));
     fail.store(true, SeqCst);
     open.store(true, SeqCst);
     if !ended(alloc::vec![a, b], &|| ra.lock().is_some() && rb.lock().is_some()) {
@@ -473,14 +474,14 @@ fn writer_carried_by_another(t: &mut T) {
     let (ta, ra) = write(alloc::vec![0x41u8; 4096]);
     let first = wait(&|| gate.entered[0].load(SeqCst));
     let (tb, rb) = write(alloc::vec![0x42u8; 100]);
-    let b_sealed = wait(&|| c.test_unsent() > 0);
+    let b_sealed = wait(&|| c.test_now().is_some_and(|n| n.0 > 0));
     gate.open[0].store(true, SeqCst);
     let second = wait(&|| gate.entered[1].load(SeqCst));
     // A is done while B's write is held
     let a_done = wait(&|| ra.lock().is_some());
     let a_early = a_done && !gate.open[1].load(SeqCst);
     let (tc, rc) = write(alloc::vec![0x43u8; 100]);
-    let c_sealed = wait(&|| c.test_unsent() > 0);
+    let c_sealed = wait(&|| c.test_now().is_some_and(|n| n.0 > 0));
     gate.open[1].store(true, SeqCst);
     if !ended(alloc::vec![ta, tb, tc], &|| ra.lock().is_some() && rb.lock().is_some() && rc.lock().is_some()) {
         return t.check(&format!("writers in turn: all three end (A {:?}, B {:?}, C {:?})", *ra.lock(), *rb.lock(), *rc.lock()), false);
@@ -538,10 +539,10 @@ fn writers_sealed_together(t: &mut T) {
             let (tz, rz) = write(alloc::vec![0x5au8; 100]);
             let z_held = wait(&|| gate.entered[0].load(SeqCst));
             let (ta, ra) = write(alloc::vec![0x41u8; 4096]);
-            let a_sealed = wait(&|| c.test_unsent() >= 4096);
-            let a_len = c.test_unsent();
+            let a_sealed = wait(&|| c.test_now().is_some_and(|n| n.0 >= 4096));
+            let a_len = c.test_now().map_or(0, |n| n.0);
             let (tb, rb) = write(alloc::vec![0x42u8; 100]);
-            let b_sealed = wait(&|| c.test_unsent() > a_len);
+            let b_sealed = wait(&|| c.test_now().is_some_and(|n| n.0 > a_len));
             gate.open[0].store(true, SeqCst);
             // the call with A's records held: Z's are through, Z is done
             let a_held = wait(&|| gate.entered[1].load(SeqCst));
@@ -611,8 +612,8 @@ fn writer_served_by_another(t: &mut T) {
     // B in the call with A's records, then A comes to send its own
     let b_first = wait(&|| gate.entered[0].load(SeqCst));
     let (ta, ra) = run(Box::new(move |c| end.is_some_and(|e| c.test_send(e).is_ok())));
-    plat::sleep_ms(50);
-    let a_waits = ra.lock().is_none();
+    // (A asleep until B's call ends: its wake-up is what is checked, not a look at what went before)
+    let a_waits = wait(&|| c.test_now().is_some_and(|n| n.2 == 1)) && ra.lock().is_none();
     gate.open[0].store(true, SeqCst);
     let b_own = wait(&|| gate.entered[1].load(SeqCst));
     let a_done = wait(&|| ra.lock().is_some()) && rb.lock().is_none();
@@ -654,6 +655,55 @@ fn nothing_sealed_after_an_error(t: &mut T) {
     th.join();
 }
 
+/// A sends its records, then what a read owed behind them; that call fails while B has sealed: nothing
+/// sealed stays behind, A succeeds (its own went), B has the error
+fn nothing_left_behind_an_error(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    let p = pki(60);
+    let (addr, th, _) = reading_server(&p);
+    let gate = SeqGateState::new(2);
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        th.join();
+        return t.check("nothing left behind an error: handshake", false);
+    };
+    gate.armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let wait = |f: &dyn Fn() -> bool| {
+        let t0 = plat::time_us();
+        while !f() && plat::time_us() - t0 < 5_000_000 {
+            plat::sleep_ms(2);
+        }
+        f()
+    };
+    let (ca, ra) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+    let ra2 = ra.clone();
+    let a = plat::thread_spawn(0, Box::new(move || *ra2.lock() = Some(ca.write_all(&[1u8; 100]).is_ok())));
+    // A's own call held: an answer is owed behind it
+    let own = wait(&|| gate.entered[0].load(SeqCst));
+    let owed = c.test_read_seal().is_ok();
+    gate.open[0].store(true, SeqCst);
+    // the call with the answer held: B seals (and does not come to send yet), then the call fails
+    let answer = wait(&|| gate.entered[1].load(SeqCst));
+    let b = c.test_seal(&[2u8; 50_000]).ok();
+    let sealed = c.test_now().map_or(0, |n| n.0);
+    gate.broken.store(true, SeqCst);
+    gate.open[1].store(true, SeqCst);
+    if !ended(alloc::vec![a], &|| ra.lock().is_some()) {
+        return t.check("nothing left behind an error: A ends", false);
+    }
+    let (a_ok, left) = (*ra.lock(), c.test_unsent());
+    let b_err = b.is_some_and(|e| c.test_send(e).is_err());
+    t.check(&format!("a call's error drops what was sealed meanwhile ({own} {owed} {answer}, {sealed} bytes sealed, {left} left; A {a_ok:?}, B an error {b_err})"), own && owed && answer && sealed > 50_000 && left == 0 && a_ok == Some(true) && b_err);
+    c.shutdown();
+    drop(c);
+    th.join();
+}
+
 /// what SeqGate's writes wait for: the first `gates` each until its `open` (10 s at most: the write
 /// fails then, `expired` says so), saying so in `entered`; every later one fails
 struct SeqGateState {
@@ -663,13 +713,15 @@ struct SeqGateState {
     entered: [core::sync::atomic::AtomicBool; 3],
     open: [core::sync::atomic::AtomicBool; 3],
     expired: core::sync::atomic::AtomicBool,
+    /// a held call let through fails
+    broken: core::sync::atomic::AtomicBool,
     /// the length of each call once armed (the failed ones too)
     lens: plat::sync::Mutex<Vec<usize>>,
 }
 
 impl SeqGateState {
     fn new(gates: usize) -> Arc<SeqGateState> {
-        Arc::new(SeqGateState { gates, armed: Default::default(), writes: Default::default(), entered: Default::default(), open: Default::default(), expired: Default::default(), lens: plat::sync::Mutex::new(Vec::new()) })
+        Arc::new(SeqGateState { gates, armed: Default::default(), writes: Default::default(), entered: Default::default(), open: Default::default(), expired: Default::default(), broken: Default::default(), lens: plat::sync::Mutex::new(Vec::new()) })
     }
 }
 
@@ -698,6 +750,9 @@ impl Stream for SeqGate {
                     return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
                 }
                 plat::sleep_ms(2);
+            }
+            if self.s.broken.load(SeqCst) {
+                return Err(plat::net::NetError::new(plat::net::NetErrorKind::Reset, 0));
             }
         }
         self.tcp.write_all(buf)

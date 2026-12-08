@@ -733,6 +733,19 @@ fn h3_part(t: &mut T) {
     }
     let got = if answered { ok.ok().and_then(|id| read_all(&mut m, true, id)) } else { None };
     t.eq("h3: ... the next request answered", got, Some(pattern(10)));
+    t.eq("h3: ... on the first stream: the refused one used none up (the peer's limit counts them)", ok, Ok(0));
+    // an answer to HEAD: the server's core takes no content for it (its length alone)
+    let hid = m.c.request(&request("/5", "HEAD"), true).unwrap_or(0);
+    let gid = m.c.request(&request("/5", "GET"), true).unwrap_or(0);
+    m.run(50);
+    let head = fl(&[(":status", "200"), ("content-length", "5")]);
+    let opened = (m.server().respond(hid, &head, false).is_ok(), m.server().respond(gid, &head, false).is_ok());
+    let gave = (m.server().send_body(hid, b"hello", true), m.server().send_body(gid, b"hello", true));
+    let ended = m.server().send_body(hid, &[], true);
+    m.run(50);
+    let ends = m.c.take_events().iter().filter(|e| matches!(e, Event::Headers { .. })).count();
+    let bodies = (read_all(&mut m, true, hid), read_all(&mut m, true, gid));
+    t.check(&format!("h3: an answer to HEAD takes no content, one to GET does ({gave:?}, ended {ended:?}, read {bodies:?})"), opened == (true, true) && matches!(gave, (Err(h3::H3Error::Fields(_)), Ok(5))) && ended == Ok(0) && ends == 2 && bodies == (Some(Vec::new()), Some(b"hello".to_vec())));
     // a POST of 1 MB, echoed
     let data = pattern(1_000_000);
     let id = n.c.request(&request("/echo", "POST"), false).unwrap_or(0);
@@ -1012,6 +1025,15 @@ fn h3_refusals(t: &mut T) {
     });
     let goaway = se.iter().any(|e| matches!(e, Event::GoAway { id: 0 }));
     t.eq("h3: an unknown control frame of 20 KB after SETTINGS is skipped, the GOAWAY after it read", (code, goaway), (None, true));
+    // a control stream that does not begin with SETTINGS is known by the first frame's type: one longer
+    // than any control frame may be, one that has not come whole
+    for (what, b) in [("a GOAWAY of 1 GiB", &[0x00, 0x07, 0x80 | 0x40, 0, 0, 0, 0, 0, 0, 0][..]), ("a GOAWAY of 5 bytes none of which came", &[0x00, 0x07, 0x05][..]), ("a reserved frame", &[0x00, 0x21, 0x05][..])] {
+        let (code, _) = raw(&p, &|c| {
+            let id = c.open(false).unwrap_or(0);
+            let _ = c.write(id, b);
+        });
+        t.eq(&format!("h3: {what} first on the control stream is H3_MISSING_SETTINGS"), code, Some(h3::H3_MISSING_SETTINGS));
+    }
     // MAX_PUSH_ID: one push ID, never lower
     let (code, _) = raw(&p, &|c| {
         let ctl = control(c, &[]);
@@ -1206,6 +1228,12 @@ pub(crate) fn handler(r: &netio::http::Request) -> netio::http::Response {
     match r.path() {
         "/echo" => Response { status: 200, headers: Headers::new(), body: Body::Bytes(r.body.clone()) },
         "/empty" => Response::new(204),
+        // a 304 with the length a 200 would have (RFC 9110 8.6)
+        "/same" => {
+            let mut h = Headers::new();
+            h.set("Content-Length", "123");
+            Response { status: 304, headers: h, body: Body::Empty }
+        }
         // a handler that gives a 204 a body: none goes
         "/nocontent" => Response { status: 204, headers: Headers::new(), body: Body::Bytes(b"oops!".to_vec()) },
         "/stream" => {
@@ -1294,6 +1322,24 @@ fn netio_part(t: &mut T) {
     t.eq("h3 netio: 40 requests from 4 threads on one connection", *ok.lock(), 40);
     t.check("h3 netio: the connection still takes requests", c.usable());
     t.eq("h3 netio: a handler's 204 with a body: 204 without it", get(&c, "GET", "/nocontent", &[]), Ok((204, Vec::new())));
+    let same = c.open(&netio::h2::request_fields("GET", "https", "localhost", "/same", &netio::http::Headers::new()), &[], None).ok().and_then(|id| {
+        let h = c.head(id, None).ok().map(|(s, h)| (s, h.get("content-length").map(String::from)));
+        c.finish(id);
+        h
+    });
+    t.eq("h3 netio: a handler's 304 keeps its content-length", same, Some((304, Some(String::from("123")))));
+    // write_ms 0: no limit on a write, as over TCP
+    {
+        use plat::net::{IpAddr, SocketAddr};
+        let free = netio::server::ServerConfig { write_ms: 0, ..netio::server::ServerConfig::default() };
+        let r = netio::h3::H3Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), netio::tls::ServerConfig::new(p.server.clone()), free, Arc::new(handler), netio::quic::Options::default()).ok().and_then(|mut s| {
+            let tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+            let r = netio::h3::H3Client::connect(&s.local_addr(), tls, netio::quic::Options::default()).ok().map(|c| (get(&c, "GET", "/0", &[]), get(&c, "GET", "/300000", &[]).map(|(s, b)| (s, b.len()))));
+            s.stop();
+            r
+        });
+        t.eq("h3 netio: write_ms 0: an empty answer and 300 KB", r, Some((Ok((200, Vec::new())), Ok((200, 300_000)))));
+    }
     // max_requests 1, two requests on the connection at once: the first answered, the second
     // refused (H3_REQUEST_REJECTED: it may go again), no handler for it
     {
@@ -1520,8 +1566,16 @@ fn netio_part(t: &mut T) {
                     let b = c.open(true)?;
                     c.write_all(b, &headers_frame(&request("/b", "GET")))?;
                     c.finish(b)?;
-                    // B reached the server (acknowledged), or this part fails
+                    // B reached the server (acknowledged) and waits for the worker, or this part
+                    // fails
                     c.flush(b)?;
+                    let t0 = plat::time_us();
+                    while cs.test_waiting().0 == 0 && plat::time_us() - t0 < 3_000_000 {
+                        plat::sleep_ms(2);
+                    }
+                    if cs.test_waiting().0 != 1 {
+                        return Err(netio::quic::QuicError::TimedOut);
+                    }
                     c.close(0x100, "bye");
                     Ok(())
                 });
@@ -1532,10 +1586,16 @@ fn netio_part(t: &mut T) {
                     plat::sleep_ms(10);
                 }
                 let seen_end = cs.connections() == 0;
+                let (_, before) = cs.test_waiting();
                 release.store(true, core::sync::atomic::Ordering::SeqCst);
-                plat::sleep_ms(300);
+                // the worker looks for the next request and ends by itself, before stop tells it to
+                let t0 = plat::time_us();
+                while cs.test_waiting().1 > 0 && plat::time_us() - t0 < 5_000_000 {
+                    plat::sleep_ms(5);
+                }
+                let decided = before > 0 && cs.test_waiting().1 == 0;
                 cs.stop();
-                t.check(&format!("h3 netio: a request buffered while a handler ran is not let through after the connection's end ({sent:?}, end seen {seen_end}, {} calls)", b_calls.load(core::sync::atomic::Ordering::SeqCst)), sent.is_ok() && seen_end && b_calls.load(core::sync::atomic::Ordering::SeqCst) == 0);
+                t.check(&format!("h3 netio: a request buffered while a handler ran is not let through after the connection's end ({sent:?}, end seen {seen_end}, the worker ended by itself {decided}, {} calls)", b_calls.load(core::sync::atomic::Ordering::SeqCst)), sent.is_ok() && seen_end && decided && b_calls.load(core::sync::atomic::Ordering::SeqCst) == 0);
             }
             Err(e) => t.check(&format!("h3 netio: the counting server ({})", e), false),
         }
@@ -1912,7 +1972,7 @@ pub fn serve(port: u16) -> i32 {
 }
 
 /// --h3-client https://host:port/path [more paths] [--ca FILE]: GETs over HTTP/3; prints
-/// "path len sha256" and "status N" per answer
+/// "path len sha256 status" per answer
 pub fn client(url: &str) -> i32 {
     let Some(u) = netio::Url::parse(url) else { return 2 };
     let args = plat::args();
@@ -1965,7 +2025,7 @@ pub fn client(url: &str) -> i32 {
             r
         });
         match r {
-            Ok((s, b)) => out.push_str(&format!("{} {} {}\nstatus {}\n", p, b.len(), crypto::hex(&crypto::sha256(&b)), s)),
+            Ok((s, b)) => out.push_str(&format!("{} {} {} {}\n", p, b.len(), crypto::hex(&crypto::sha256(&b)), s)),
             Err(e) => {
                 out.push_str(&format!("{} error {}\n", p, e));
                 ok = false;

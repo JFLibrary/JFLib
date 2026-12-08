@@ -242,8 +242,10 @@ struct Stream {
     /// a 204 or 304 response: no trailers either
     head_alone: bool,
     peer_opened: bool,
-    /// a server's final head went (no other may follow, nor a 1xx)
+    /// a server's final head went (no other may follow, nor a 1xx; no data before it)
     head_sent: bool,
+    /// a HEAD request's stream at a server: its answer has no content (RFC 9110 9.3.2)
+    to_head: bool,
 }
 
 impl Stream {
@@ -263,6 +265,7 @@ impl Stream {
             no_content: false,
             head_alone: false,
             head_sent: false,
+            to_head: false,
             peer_opened,
         }
     }
@@ -409,6 +412,9 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
                 if seen[1] || seen[3] || !seen[2] {
                     return Some("CONNECT with :scheme or :path, or without :authority");
                 }
+                if !host_and_port(get(fields, b":authority").unwrap_or(b"")) {
+                    return Some("CONNECT with an :authority that is no host and port");
+                }
             } else {
                 let path = get(fields, b":path").unwrap_or(b"");
                 if !seen[1] || path.is_empty() {
@@ -484,6 +490,19 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
         Kind::Trailers => {}
     }
     None
+}
+
+/// a CONNECT's target (RFC 9113 8.5, RFC 9110 9.3.6): a host and a port from 1 to 65535, nothing else
+fn host_and_port(a: &[u8]) -> bool {
+    let Some(i) = a.iter().rposition(|&c| c == b':') else { return false };
+    let (host, port) = (&a[..i], &a[i + 1..]);
+    // an IPv6 address in brackets; a name or an IPv4 address without a colon (or userinfo)
+    let host_ok = match host {
+        [b'[', inner @ .., b']'] => !inner.is_empty() && inner.iter().all(|&c| c.is_ascii_alphanumeric() || b":.%-_~".contains(&c)),
+        h => !h.is_empty() && h.iter().all(|&c| c.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=%".contains(&c)),
+    };
+    let n = port.iter().try_fold(0u32, |n, &c| c.is_ascii_digit().then(|| (n * 10 + (c - b'0') as u32).min(100_000)));
+    host_ok && !port.is_empty() && n.is_some_and(|n| (1..=65_535).contains(&n))
 }
 
 /// a response that ends with its head: 204 and 304 have no content and no trailers (RFC 9110 15.3.5,
@@ -946,6 +965,10 @@ impl Conn {
         }
         if p.is_empty() {
             self.noise();
+            // (past the budget: the connection is over, the block goes nowhere)
+            if self.dead {
+                return;
+            }
         }
         if flags & END_HEADERS != 0 {
             self.on_block(b);
@@ -1020,6 +1043,7 @@ impl Conn {
             self.put(RST_STREAM, 0, id, &PROTOCOL_ERROR.to_be_bytes());
             return self.charge_reset();
         }
+        s.to_head = get(&fields, b":method") == Some(b"HEAD");
         self.streams.insert(id, s);
         self.events.push_back(Event::Headers { stream: id, fields, end });
         self.earn(0, 10);
@@ -1321,7 +1345,13 @@ impl Conn {
         }
         s.head_sent = true;
         s.local_end = end;
+        if end {
+            // (what was given to send before goes with a body alone)
+            s.pending.clear();
+        }
         self.send_block(stream, fields, end);
+        // what was given to send before the head goes behind it now
+        self.flush(stream);
         self.maybe_close(stream);
         true
     }
@@ -1335,14 +1365,15 @@ impl Conn {
         true
     }
 
-    /// data on a stream (what the windows do not take waits)
+    /// data on a stream (what the windows do not take waits, and at a server what comes before its
+    /// final head; an answer to HEAD takes none)
     pub fn send(&mut self, stream: u32, data: &[u8]) {
         // a dead connection sends nothing more: nothing is kept for it either
         if self.dead {
             return;
         }
         if let Some(s) = self.streams.get_mut(&stream) {
-            if !s.local_end && !s.end_after {
+            if !s.local_end && !s.end_after && !s.to_head {
                 s.pending.extend(data);
                 self.flush(stream);
             }
@@ -1407,8 +1438,9 @@ impl Conn {
             return;
         }
         let max = self.peer_max_frame as i64;
+        let server = self.role == Role::Server;
         let Some(s) = self.streams.get_mut(&id) else { return };
-        if s.local_end {
+        if s.local_end || (server && !s.head_sent) {
             return;
         }
         while !s.pending.is_empty() && s.send_win > 0 && self.conn_send > 0 {

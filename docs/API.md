@@ -49309,6 +49309,9 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
 - **`fn local_addr(&self) -> SocketAddr`**
 - **`fn connections(&self) -> usize`**
   the connections it has now
+- **`fn test_waiting(&self) -> (usize, usize)`**
+  (tests) the requests that came whole and wait for their connection's thread, and those threads
+  still running
 - **`fn stop(&mut self)`**
   closes every connection and stops, as the TCP server's stop: it waits for the handlers
   running to finish (their answers go nowhere) and no handler starts after it -- a request
@@ -50541,8 +50544,10 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   (tests) the bytes sealed and not sent yet
 - **`fn test_key_updates(&self) -> u32`**
   (tests) the peer's KeyUpdates this side took since the last application data
-- **`fn test_owed(&self) -> bool`**
-  (tests) a read sealed something that waits to be sent (a KeyUpdate's answer)
+- **`fn test_now(&self) -> Option<(usize, bool, usize)>`**
+  (tests) as it is now, None while the connection is locked (a test that holds the transport's write
+  must not wait for a lock that write may hold): the bytes sealed and not sent, whether a read
+  sealed some of them (a KeyUpdate's answer), the threads that wait for the write to end
 - **`fn test_seal(&self, data: &[u8]) -> NetResult<u64>`**
   (tests) the two steps of a write apart: its records sealed -> where they end, then sent
 - **`fn test_send(&self, end: u64) -> NetResult<()>`**
@@ -59433,7 +59438,8 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
 - **`fn informational(&mut self, stream: u32, fields: &[Field]) -> bool`**
   a server's 1xx head (103 Early Hints, 100 Continue)
 - **`fn send(&mut self, stream: u32, data: &[u8])`**
-  data on a stream (what the windows do not take waits)
+  data on a stream (what the windows do not take waits, and at a server what comes before its
+  final head; an answer to HEAD takes none)
 - **`fn end(&mut self, stream: u32)`**
   the end of this side's message on a stream, after what waits
 - **`fn trailers(&mut self, stream: u32, fields: &[Field])`**
@@ -59698,7 +59704,8 @@ ALPN: &str = "h3"
 - **`fn informational(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error>`**
   an interim response (1xx, not 101)
 - **`fn send_body(&mut self, stream: u64, data: &[u8], end: bool) -> Result<usize, H3Error>`**
-  body bytes as DATA frames -> how many the stream took (0: its buffer is full, later)
+  body bytes as DATA frames -> how many the stream took (0: its buffer is full, later); an answer
+  to HEAD takes none (an error)
 - **`fn trailers(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error>`**
   trailers, which end the stream
 - **`fn release(&mut self, stream: u64, code: u64)`**
@@ -60494,6 +60501,8 @@ MAX_LOST_TIMES: usize = 4096
 - **`fn trim_run(&mut self)`**
   the losses no later one can pair with go: a packet above them was acknowledged, and none
   in flight lies between the two
+- **`fn judged(&mut self, state: u64)`**
+  persistent congestion of a congestion state was declared elsewhere (Cross): its losses go
 - **`fn live_run_time(&self) -> Option<u64>`**
   the send time of the earliest loss a later one may still pair with
 - **`fn take_late(&mut self, ranges: &[(u64, u64)]) -> Vec<u64>`**
@@ -60521,6 +60530,26 @@ MAX_LOST_TIMES: usize = 4096
   when the next packet would be
 - **`fn discard(&mut self) -> Vec<SentPacket>`**
   every packet, gone (the space's keys are dropped)
+
+- **`struct Cross`**
+  the losses of all packet number spaces together, while there is more than one: persistent
+  congestion needs two of any of them (RFC 9002 7.6.2; Space::persistent_over finds two of one
+  space, by packet number too)
+
+**`impl Cross`**
+
+- **`fn over(&mut self, space: usize, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
+  lost packets of `space`, of one congestion state -> persistent congestion over two of
+  different spaces: the send times of the two.  The arguments as Space::persistent_over's
+- **`fn judged(&mut self, state: u64)`**
+  persistent congestion of a congestion state was declared: the next losses begin anew
+- **`fn trim(&mut self, dead: &dyn Fn(u64) -> bool)`**
+  the losses no later one can pair with go (`dead` says which, by the send time)
+- **`fn drop_space(&mut self, space: usize)`**
+  a space's keys went: none of its losses begins or ends a run
+- **`fn clear(&mut self)`**
+- **`fn earliest(&self) -> Option<u64>`**
+  the send time of the earliest loss kept
 
 - **`fn persistent_duration(rtt: &Rtt, max_ack_delay: u64) -> u64`**
   persistent congestion (RFC 9002 7.6): ack-eliciting packets lost over a period longer than
@@ -60834,6 +60863,8 @@ in, datagrams out, timers, streams for the program, events
   (tests) as test_frames with a 1-RTT packet, come on the socket a client used before its move
 - **`fn test_responses(&self) -> usize`**
   (tests) the PATH_RESPONSEs waiting to go on the path in use
+- **`fn test_persistent(&mut self, space: usize, lost: &[(u64, SentPacket)]) -> Option<(u64, u64)>`**
+  (tests) packets lost in a space, as an ACK or the timer finds them -> persistent congestion
 - **`fn test_remote_cid(&self, seq: u64) -> Option<(Vec<u8>, [u8; 16])>`**
   (tests) a connection ID of the peer's as its frame gave it, with the reset token
 - **`fn test_retire(&mut self, seq: u64)`**

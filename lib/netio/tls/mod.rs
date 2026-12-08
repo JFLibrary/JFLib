@@ -315,7 +315,7 @@ impl Drop for Writing<'_> {
         }
         let mut c = self.s.conn.lock();
         *self.s.werr.lock() = Some(NetError::new(NetErrorKind::Other, 0));
-        drop(c.take_out());
+        c.discard_out();
         c.writing = false;
         if let Some(end) = self.upto {
             c.writer_done(end);
@@ -402,11 +402,13 @@ impl TlsStream {
         self.conn.lock().test_key_updates()
     }
 
-    /// (tests) a read sealed something that waits to be sent (a KeyUpdate's answer)
+    /// (tests) as it is now, None while the connection is locked (a test that holds the transport's write
+    /// must not wait for a lock that write may hold): the bytes sealed and not sent, whether a read
+    /// sealed some of them (a KeyUpdate's answer), the threads that wait for the write to end
     #[doc(hidden)]
-    pub fn test_owed(&self) -> bool {
-        let c = self.conn.lock();
-        c.owed.is_some() && c.unsent() > 0
+    pub fn test_now(&self) -> Option<(usize, bool, usize)> {
+        let c = self.conn.try_lock()?;
+        Some((c.unsent(), c.owed.is_some() && c.unsent() > 0, c.waiting))
     }
 
     /// a writer's records sealed -> where they end: its result is theirs, not that of records sealed
@@ -467,14 +469,16 @@ impl TlsStream {
                 break Ok(());
             }
             if let Some(e) = self.werr.lock().clone() {
-                drop(c.take_out());
+                c.discard_out();
                 break if gone { Ok(()) } else { Err(TlsError::Net(e)) };
             }
             if c.writing {
                 if reader {
                     break Ok(());
                 }
+                c.waiting += 1;
                 c = self.wrote.wait(c);
+                c.waiting -= 1;
                 continue;
             }
             let take = if reader { c.owed.filter(|o| o.0 == 0).map_or(0, |o| o.1) } else { c.next_writer_end() };
@@ -492,7 +496,11 @@ impl TlsStream {
             c.writing = false;
             match r {
                 Ok(()) => c.note_sent(end),
-                Err(e) => *self.werr.lock() = Some(e),
+                // what was sealed meanwhile goes nowhere either, whoever looks next
+                Err(e) => {
+                    *self.werr.lock() = Some(e);
+                    c.discard_out();
+                }
             }
             self.wrote.notify_all();
         };

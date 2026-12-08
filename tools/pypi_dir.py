@@ -15,14 +15,27 @@ from pathlib import Path
 
 
 def ensure(dest, packages, args, timeout):
-    """`packages` (a folder of each) in `dest`, installed with pip's `args` if one is not there -> (the
-    folder to import from, "") or (None, why), within `timeout` seconds"""
+    """`packages` (a folder of each) in `dest`, in the versions `args` ask for ("name==1.2"), installed
+    with pip's `args` if one is not there -> (the folder to import from, "") or (None, why), within
+    `timeout` seconds"""
     dest = Path(dest)
-    whole_in = lambda d: all((d / p).is_dir() for p in packages)
+    # (a wheel's metadata says its version: NAME-VERSION.dist-info)
+    wanted = [a.replace("==", "-", 1).lower() + ".dist-info" for a in args if "==" in a]
+
+    def whole_in(d):
+        try:
+            there = {p.name.lower() for p in d.iterdir()}
+        except OSError:
+            return False
+        return all((d / p).is_dir() for p in packages) and all(w in there for w in wanted)
+
     if whole_in(dest):
         return dest, ""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    own = Path(tempfile.mkdtemp(prefix=dest.name + "-", dir=dest.parent))
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        own = Path(tempfile.mkdtemp(prefix=dest.name + "-", dir=dest.parent))
+    except OSError as e:
+        return None, f"no folder for the packages: {e}"
     whole = False
     try:
         r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--target", str(own)] + args, capture_output=True, text=True, timeout=timeout)
@@ -38,8 +51,8 @@ def ensure(dest, packages, args, timeout):
         os.rename(own, dest)
         return dest, ""
     except OSError:
-        # another run's install is there, or something that is none or lacks one of them (left alone:
-        # this run takes its own, for itself)
+        # another run's install is there, or something that is none, lacks one of them or has another
+        # version (left alone: this run takes its own, for itself)
         if whole_in(dest):
             shutil.rmtree(own, ignore_errors=True)
             return dest, ""

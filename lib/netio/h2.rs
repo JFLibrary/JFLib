@@ -1000,9 +1000,11 @@ fn answer(srv: &mut Srv, stream: u32, r: Incoming, peer: SocketAddr, id: &Option
     let head = method == "HEAD";
     let Response { status, mut headers, body } = resp;
     // 204 and 304 carry no content (RFC 9110 15.3.5, 15.4.5), whatever the handler gave, and a
-    // 204 no content-length
+    // 204 no content-length (a 304 the handler's: the length a 200 would have, 8.6)
     if status == 204 || status == 304 {
-        headers.remove("content-length");
+        if status == 204 {
+            headers.remove("content-length");
+        }
         srv.core.respond(stream, &response_fields(status, &headers, None), true);
         return;
     }
@@ -1064,7 +1066,9 @@ fn drain(srv: &mut Srv, stream: u32) {
 
 /// ... until at most `upto` waits -> false: the connection or the stream ended.  The stream's
 /// data not moving on for write_ms resets it (CANCEL), however busy the rest of the connection
+/// (write_ms 0: no limit, as over HTTP/1.1)
 fn drain_to(srv: &mut Srv, stream: u32, upto: usize) -> bool {
+    let write_us = if srv.cfg.write_ms == 0 { u64::MAX } else { srv.cfg.write_ms as u64 * 1000 };
     let mut moved = (srv.core.pending(stream), plat::time_us());
     loop {
         if !srv.write() || srv.core.dead() || !srv.core.is_open(stream) {
@@ -1075,7 +1079,6 @@ fn drain_to(srv: &mut Srv, stream: u32, upto: usize) -> bool {
             return true;
         }
         let now = plat::time_us();
-        let write_us = srv.cfg.write_ms as u64 * 1000;
         if left < moved.0 {
             moved = (left, now);
         } else if now.saturating_sub(moved.1) >= write_us {
@@ -1084,7 +1087,7 @@ fn drain_to(srv: &mut Srv, stream: u32, upto: usize) -> bool {
         }
         // bytes waited for no longer than write_ms has left: a WINDOW_UPDATE after it is not
         // taken before the deadline is judged (it could let the rest of the answer go)
-        let rest_ms = (moved.1 + write_us).saturating_sub(now) / 1000;
+        let rest_ms = moved.1.saturating_add(write_us).saturating_sub(now) / 1000;
         if !srv.read_for(rest_ms.min(250) as u32) {
             return false;
         }
@@ -1092,7 +1095,7 @@ fn drain_to(srv: &mut Srv, stream: u32, upto: usize) -> bool {
         let left = srv.core.pending(stream);
         if left < moved.0 {
             let now = plat::time_us();
-            if now.saturating_sub(moved.1) >= srv.cfg.write_ms as u64 * 1000 {
+            if now.saturating_sub(moved.1) >= write_us {
                 srv.core.reset(stream, core2::CANCEL);
                 return false;
             }

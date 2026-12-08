@@ -45,6 +45,7 @@ pub fn run(t: &mut T) {
     h2_exchange(t);
     h2_heads(t);
     h2_head_alone(t);
+    h2_early_data(t);
     h2_flow(t);
     h2_refusals(t);
     h2_floods(t);
@@ -53,6 +54,8 @@ pub fn run(t: &mut T) {
     h2_clocks(t);
     h2_client_waits(t);
     h2_server_limits(t);
+    let spun = PUMP_SPUN.load(core::sync::atomic::Ordering::Relaxed);
+    t.eq("two HTTP/2 cores fed to each other come to rest each time (runs out of their budget)", spun, 0);
 }
 
 /// netio's server: past max_requests a request is refused (REFUSED_STREAM, not handled); a 204
@@ -88,6 +91,16 @@ fn h2_server_limits(t: &mut T) {
     h2c.h2c = true;
     let r = netio::Url::parse(&format!("http://localhost:{}/nocontent", plain.local_addr().port)).ok_or(netio::client::HttpError::Bad).and_then(|u| h2c.get(&u, &netio::http::Headers::new()));
     t.eq("a handler's 204 with a body: 204 without it (no content-length either)", r.map(|r| (r.status, r.body_bytes().len(), r.headers.get("content-length").is_none())).map_err(|e| format!("{}", e)), Ok((204, 0, true)));
+    let r = netio::Url::parse(&format!("http://localhost:{}/same", plain.local_addr().port)).ok_or(netio::client::HttpError::Bad).and_then(|u| h2c.get(&u, &netio::http::Headers::new()));
+    t.eq("a handler's 304 keeps its content-length, without a body", r.map(|r| (r.status, r.body_bytes().len(), r.headers.get("content-length").map(String::from))).map_err(|e| format!("{}", e)), Ok((304, 0, Some(String::from("123")))));
+    // write_ms 0: no limit on a write, as over HTTP/1.1
+    if let Ok(free) = Server::start(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), ServerConfig { threads: 2, write_ms: 0, ..ServerConfig::default() }, Arc::new(handler)) {
+        let r = netio::Url::parse(&format!("http://localhost:{}/big", free.local_addr().port)).ok_or(netio::client::HttpError::Bad).and_then(|u| h2c.get(&u, &netio::http::Headers::new()));
+        t.eq("write_ms 0: 2 MB through the windows", r.map(|r| (r.status, r.body_bytes().len())).map_err(|e| format!("{}", e)), Ok((200, 2_000_000)));
+        free.stop();
+    } else {
+        t.check("HTTP/2 limits: the server without a write limit", false);
+    }
     let pp = plain.local_addr().port;
     // a streamed answer: its head out before the producer's slow second piece
     if let Some(h) = h2_client(t, pp, 3000) {
@@ -137,6 +150,12 @@ pub(crate) fn handler(r: &netio::http::Request) -> netio::http::Response {
         "/empty" => Response::new(204),
         // a handler that gives a 204 a body: none goes
         "/nocontent" => Response { status: 204, headers: Headers::new(), body: Body::Bytes(b"oops!".to_vec()) },
+        // a 304 with the length a 200 would have (RFC 9110 8.6)
+        "/same" => {
+            let mut h = Headers::new();
+            h.set("Content-Length", "123");
+            Response { status: 304, headers: h, body: Body::Empty }
+        }
         // a streamed answer whose producer takes a second for its second piece: the head and
         // the first piece go before
         "/slowstream" => {
@@ -469,9 +488,17 @@ fn h2_netio(t: &mut T) {
     plain.stop();
 }
 
-/// both connections' bytes to each other until nothing more goes
+/// pumps that ended by their budget (two cores that answer each other without end)
+static PUMP_SPUN: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
+/// both connections' bytes to each other until nothing more goes (10,000 rounds at most: counted then,
+/// run's last check)
 fn pump(c: &mut Conn, s: &mut Conn, ce: &mut Vec<Event>, se: &mut Vec<Event>) {
-    loop {
+    for round in 0.. {
+        if round == 10_000 {
+            PUMP_SPUN.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+            break;
+        }
         let (a, b) = (c.take_out(), s.take_out());
         if a.is_empty() && b.is_empty() {
             break;
@@ -551,14 +578,13 @@ fn h2_heads(t: &mut T) {
     let again = s.respond(1, &fields(&[(":status", "200")]), false);
     let late = s.informational(1, &fields(&[(":status", "103")]));
     t.check("a second final head, a 1xx after the final one: refused", id == Some(1) && first && !again && !late);
-    let (mut c, mut s) = (Conn::client(Config::default()), Conn::server(Config::default()));
-    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    // (by hand: this side's server core sends none)
+    let mut c = Conn::client(Config::default());
     c.request(&req("HEAD", "/"), true);
-    pump(&mut c, &mut s, &mut ce, &mut se);
-    s.respond(1, &fields(&[(":status", "200"), ("content-length", "3")]), false);
-    s.send(1, b"abc");
-    s.end(1);
-    pump(&mut c, &mut s, &mut ce, &mut se);
+    c.push(&fr(h2::SETTINGS, 0, 0, &[]));
+    c.push(&fr(h2::HEADERS, h2::END_HEADERS, 1, &block(&mut Encoder::new(), &fields(&[(":status", "200"), ("content-length", "3")]))));
+    c.push(&fr(h2::DATA, h2::END_STREAM, 1, b"abc"));
+    let ce = c.take_events();
     let reset = ce.iter().any(|e| matches!(e, Event::Reset { stream: 1, code, .. } if *code == h2::PROTOCOL_ERROR));
     let data = ce.iter().any(|e| matches!(e, Event::Data { stream: 1, data, .. } if !data.is_empty()));
     t.check("content after HEAD: the client resets the stream, no byte of it given on", reset && !data);
@@ -590,8 +616,57 @@ fn h2_head_alone(t: &mut T) {
         let trailers = re.iter().any(|e| matches!(e, Event::Trailers { .. }));
         let reset = re.iter().any(|e| matches!(e, Event::Reset { stream: 1, code: h2::PROTOCOL_ERROR, .. }));
         let body = status == "200";
-        t.check(&format!("a {status}: a body may follow {open}, whole {whole}; trailers after it {trailers}, the stream reset {reset}"), open == body && whole && trailers == body && reset != body);
+        // an empty DATA frame with END_STREAM is no content: the answer is whole (RFC 9113 8.1.1 asks
+        // for no END_STREAM on the head)
+        let mut late = Conn::client(Config::default());
+        late.request(&req("GET", "/"), true);
+        late.push(&fr(h2::SETTINGS, 0, 0, &[]));
+        late.push(&fr(h2::HEADERS, h2::END_HEADERS, 1, &block(&mut Encoder::new(), &fields(&[(":status", status)]))));
+        late.push(&fr(h2::DATA, h2::END_STREAM, 1, &[]));
+        let le = late.take_events();
+        let taken = le.iter().any(|e| matches!(e, Event::Data { stream: 1, end: true, .. })) && !le.iter().any(|e| matches!(e, Event::Reset { .. }));
+        t.check(&format!("a {status}: a body may follow {open}, whole {whole}; trailers after it {trailers}, the stream reset {reset}; ended by an empty DATA frame it is taken {taken}"), open == body && whole && trailers == body && reset != body && taken);
     }
+}
+
+/// a server's data, end and trailers given before its final head: they go behind it; to HEAD no content
+/// at all
+fn h2_early_data(t: &mut T) {
+    for trailers in [false, true] {
+        let (mut c, mut s) = (Conn::client(Config::default()), Conn::server(Config::default()));
+        let (mut ce, mut se) = (Vec::new(), Vec::new());
+        c.request(&req("GET", "/"), true);
+        pump(&mut c, &mut s, &mut ce, &mut se);
+        s.send(1, b"abc");
+        if trailers {
+            s.trailers(1, &fields(&[("x-t", "1")]));
+        } else {
+            s.end(1);
+        }
+        let early = s.take_out().len();
+        s.informational(1, &fields(&[(":status", "103")]));
+        let hints = codes(&s.take_out(), h2::GOAWAY).is_empty();
+        let went = s.respond(1, &fields(&[(":status", "200")]), false);
+        ce.clear();
+        pump(&mut c, &mut s, &mut ce, &mut se);
+        let order: Vec<&str> = ce.iter().map(|e| match e { Event::Headers { .. } => "head", Event::Data { end: true, .. } => "data, end", Event::Data { .. } => "data", Event::Trailers { .. } => "trailers", Event::Closed { .. } => "closed", _ => "other" }).collect();
+        let want: &[&str] = if trailers { &["head", "data", "trailers", "closed"] } else { &["head", "data, end", "closed"] };
+        t.check(&format!("a server's data before its head waits for it ({early} bytes before, {order:?})"), early == 0 && hints && went && order == want && body_of(&ce, 1) == b"abc");
+    }
+    let (mut c, mut s) = (Conn::client(Config::default()), Conn::server(Config::default()));
+    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    c.request(&req("HEAD", "/"), true);
+    c.request(&req("PUT", "/"), false);
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    s.respond(1, &fields(&[(":status", "200"), ("content-length", "3")]), false);
+    s.send(1, b"abc");
+    s.end(1);
+    // (a client's upload waits for no head of its own side)
+    c.send(3, b"up");
+    ce.clear();
+    se.clear();
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    t.check(&format!("an answer to HEAD carries no content, whatever the server gives ({} events)", ce.len()), ce.iter().any(|e| matches!(e, Event::Headers { stream: 1, .. })) && body_of(&ce, 1).is_empty() && !ce.iter().any(|e| matches!(e, Event::Reset { .. })) && ce.iter().any(|e| matches!(e, Event::Closed { stream: 1 })) && body_of(&se, 3) == b"up");
 }
 
 fn h2_flow(t: &mut T) {
@@ -950,17 +1025,31 @@ fn h2_floods(t: &mut T) {
     let mut s = raw_server(Config::default());
     let mut e = Encoder::new();
     let mut id = 1u32;
+    let mut answered = 0;
     for i in 0..600 {
         s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, id, &block(&mut e, &req("GET", "/"))));
-        let _ = s.take_events();
+        let taken = s.take_events().iter().any(|e| matches!(e, Event::Headers { stream, .. } if *stream == id));
         if i % 2 == 0 {
-            s.respond(id, &fields(&[(":status", "200")]), true);
+            answered += (taken && s.respond(id, &fields(&[(":status", "200")]), true)) as u32;
         } else {
             s.push(&fr(h2::RST_STREAM, 0, id, &h2::CANCEL.to_be_bytes()));
         }
         id += 2;
     }
-    t.check("half of 600 streams cancelled, half answered: the connection lives", !s.dead());
+    t.check(&format!("half of 600 streams cancelled, half taken and answered ({answered}): the connection lives"), answered == 300 && !s.dead());
+    // the budget of frames without work used up by the empty CONTINUATION that ends a block: the
+    // connection is over, no request comes of the block; with room for it the same block is read
+    let ended = |budget: u32| {
+        let mut cfg = Config::default();
+        cfg.noise_budget = budget;
+        let mut s = raw_server(cfg);
+        let mut e = Encoder::new();
+        s.push(&fr(h2::HEADERS, h2::END_STREAM, 1, &block(&mut e, &req("GET", "/"))));
+        s.push(&fr(h2::CONTINUATION, h2::END_HEADERS, 1, &[]));
+        let ev = s.take_events();
+        (s.dead(), ev.iter().any(|e| matches!(e, Event::Failed { .. })), ev.iter().any(|e| matches!(e, Event::Headers { .. })))
+    };
+    t.eq("an empty CONTINUATION past the budget of noise: no request of its block; within it, one (over, failed, request)", [ended(1), ended(2)], [(true, true, false), (false, false, true)]);
     // MadeYouReset: the server resets streams for the peer's faults (WINDOW_UPDATE of 0)
     let mut s = raw_server(Config::default());
     let mut e = Encoder::new();
@@ -1007,6 +1096,10 @@ fn h2_fields(t: &mut T) {
     t.check("a :path neither / nor * for OPTIONS", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a"), (":path", "x")], Kind::Request));
     t.eq("OPTIONS *", h2::check_fields(&fields(&[(":method", "OPTIONS"), (":scheme", "https"), (":authority", "a"), (":path", "*")]), Kind::Request), None);
     t.eq("CONNECT with :authority only", h2::check_fields(&fields(&[(":method", "CONNECT"), (":authority", "a:443")]), Kind::Request), None);
+    let target = |a: &str| f(&[(":method", "CONNECT"), (":authority", a)], Kind::Request);
+    let bad = ["a", "a:", ":443", "a:0", "a:65536", "a:99999999999", "a:4 43", "a:+443", "u@a:443", "::1:443", "[]:443", "[::1]", "a/b:443"];
+    let good = ["example.com:443", "[::1]:443", "192.0.2.1:65535", "a_b:1"];
+    t.check(&format!("CONNECT's target is a host and a port (refused {:?}, taken {:?})", bad.iter().filter(|a| !target(a)).collect::<Vec<_>>(), good.iter().filter(|a| target(a)).collect::<Vec<_>>()), bad.iter().all(|a| target(a)) && !good.iter().any(|a| target(a)));
     t.check("CONNECT with :path", f(&[(":method", "CONNECT"), (":authority", "a:443"), (":path", "/")], Kind::Request));
     t.check("host against :authority", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a"), (":path", "/"), ("host", "b")], Kind::Request));
     t.check("te: gzip", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "a"), (":path", "/"), ("te", "gzip")], Kind::Request));
@@ -1437,7 +1530,7 @@ fn h2_client_waits(t: &mut T) {
         let t0 = plat::time_us();
         let r = netio::Url::parse(&format!("http://localhost:{}/", port)).ok_or(HttpError::Bad).and_then(|u| c.get(&u, &Headers::new()));
         let ms = (plat::time_us() - t0) / 1000;
-        t.check("a silent server, no deadline: TimedOut after timeout_ms", r.as_ref().err().is_some_and(timed_out) && ms < 2000);
+        t.check(&format!("a silent server, no deadline: TimedOut after timeout_ms (500: {ms})"), r.as_ref().err().is_some_and(timed_out) && (400..2000).contains(&ms));
         if let Some(th) = th {
             th.join();
         }
@@ -1848,7 +1941,7 @@ fn h2_client_waits(t: &mut T) {
             let t0 = plat::time_us();
             let r = h.open(&get, &[], None);
             let ms = (plat::time_us() - t0) / 1000;
-            t.check("a limit of 0 and PINGs: the next request TimedOut after timeout_ms", r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && ms < 1500);
+            t.check(&format!("a limit of 0 and PINGs: the next request TimedOut after timeout_ms (500: {ms})"), r.as_ref().err().is_some_and(|e| timed_out(&e.0)) && (400..1500).contains(&ms));
         }
         if let Some(th) = th {
             th.join();

@@ -106,7 +106,7 @@ impl SendStream {
         }
         let written = self.written();
         if let Some(&(s, e)) = self.pending.list.first() {
-            let mut end = e.min(self.max).min(s + max_len as u64);
+            let mut end = e.min(self.max).min(s.saturating_add(max_len as u64));
             if end > self.sent_max {
                 // bytes never sent before need the connection's credit
                 end = end.min(self.sent_max.max(s).saturating_add(conn_credit));
