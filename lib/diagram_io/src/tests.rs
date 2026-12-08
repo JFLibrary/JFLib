@@ -237,6 +237,13 @@ fn stencil_parts() {
     assert!(refused(&master("svg: a.svg\n", "", part), "svg"));
     assert!(refused(&master("", "TxtWidth = Sheet.3!Width", part), "Sheet.3!"));
     assert!(refused(&master("", "", &part.replace("QuickStyleFillColor = 101", "Comment.de = \"x\"")), "Sprachendungen"));
+    // (JD52) a part's field marks name rows of its own [Field]: with the row it builds, without it
+    // (or with the row on the master shape only) it is refused
+    let with_field = part.replace("text.fr: Gauche\n", "text.fr: Gauche {fld 0}\n").replace("\n[Geometry]", "\n[Field]\nRow  Value = Sheet.1!Width; Unit = mm; Format = \"0\"; Type = 2\n\n[Geometry]");
+    assert!(build(&master("", "", &with_field)).is_ok(), "a part with a field builds");
+    let without = part.replace("text.fr: Gauche\n", "text.fr: Gauche {fld 0}\n");
+    assert!(refused(&master("", "", &without), "Feldmarke"));
+    assert!(refused(&master("", "\n[Field]\nRow  Value = Width; Type = 2", &without), "Feldmarke"));
 }
 
 // (JD26) the logical sheet numbers of a group master become IDs, strings stay as written

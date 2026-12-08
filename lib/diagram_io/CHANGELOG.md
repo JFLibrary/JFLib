@@ -35,6 +35,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - The readers of .vsdx and .vdx give the field marks of a text the Field rows Visio 16 shows for them (`diagram_core::field::count_marks`): files whose marks are out of order show what Visio shows; those of Visio are in order already
 - (JD33) Stencil sources: a 1-D master may have parts (`[Part NAME]`): Visio's own timelines are 1-D groups
+- (JD52) A stencil part's field and run marks are checked against the part's own [Field] and [Character] rows (a mark without its row is a build error, as on the master shape)
 
 ### Fixed
 

@@ -496,6 +496,11 @@ Acht Schablonen: `decorative` (SH-003), `charting` (SH-004), `venn` (SH-007) in 
 - **Zahlen und Werte aus Shape-Daten:** Ebenen, Stufen, Phasen, Segmente, Ringe; das
   Kreisdiagrammsegment nimmt Beginn, Anteil und Farbe (`Prop.Start`, `Prop.Share`, `Prop.Color`).
   Das Stufendiagramm und die Pyramide mit Ebenen wachsen beim Ziehen am Steuerpunkt.
+- **Werte als Text (JD52):** Marktanteil, Marktanalyse und Unterteilter 3D-Balken zeigen ihre Shape-Daten
+  als Textfelder in ihren Teilen (`[Field]` am Teil, Format wie in den Shape-Daten): den Anteil in Prozent,
+  den Wert über jeder Säule (eigene Teile mit `style: Text Only`, sonst wäre die Schrift im Design Kontrast
+  weiß auf weiß) und den Anteil jedes Abschnitts hinter seinem Namen. Das Bauwerkzeug prüft die Feld- und
+  Formatmarken eines Teils gegen seine eigenen Zeilen.
 - **Fischgräte:** Die Hauptgräte (`Effect`) hat 15 Verbindungspunkte entlang der Gräte. Die
   Kategorien sind 1D-Shapes mit aufrechtem Kasten; ihr Ende klebt an der Hauptgräte, ihre Gräte
   hat selbst Punkte für die Ursachen (begründete Ausnahme von „1D-Shapes haben keine

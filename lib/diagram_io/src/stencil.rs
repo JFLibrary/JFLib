@@ -1259,6 +1259,8 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
         emit_sections(tx, &mut sink, ss, &p.sections, false)?;
         if let Some(t) = &p.text {
             in_order(file, p.line, t)?;
+            // (JD52) a part's marks name rows of its own [Field] and [Character], as the master's
+            marks_have_rows(tx, file, p.line, ss, t)?;
             tx.set_text(sub, Some(field::marked(&t[lang]))).map_err(|e| sink.fail(p.line, &format!("der Text von [Part {}]", p.name), e))?;
             let v = tx.intern(&join_fields(&[&t[0], &t[1], &t[2], &t[3], &t[4]]));
             tx.set_user(ss, instance::JFD_TEXT, Value::Text(v), Some(Unit::Str)).map_err(|e| sink.fail(p.line, instance::JFD_TEXT, e))?;
@@ -1303,24 +1305,8 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
     }
     // every field mark of the text in every language names a [Field] row
     if let Some(t) = &mi.text {
-        let fk = SecKey::one(tx.intern("Field"));
-        for ix in t.iter().flat_map(|s| field::marks(&field::marked(s))) {
-            if !tx.doc().has_row(sheet, fk, RowKey::Index(ix)) {
-                return Err(err(file, line, format!("text: die Feldmarke {}{ix}{} hat keine Zeile {ix} in [Field]", field::MARK_OPEN, field::MARK_CLOSE)));
-            }
-        }
+        marks_have_rows(tx, file, line, sheet, t)?;
         in_order(file, line, t)?;
-        // (JD28) every run mark "{cp N}" names a [Character] row
-        let ck = SecKey::one(tx.intern("Character"));
-        for s in t.iter() {
-            for item in field::marked(s).items {
-                if let TextItem::Cp(ix) = item {
-                    if !tx.doc().has_row(sheet, ck, RowKey::Index(ix)) {
-                        return Err(err(file, line, format!("text: die Formatmarke {}{ix}{} hat keine Zeile {ix} in [Character]", field::CP_OPEN, field::MARK_CLOSE)));
-                    }
-                }
-            }
-        }
     }
     // the SVG geometry: on the master shape, or one subshape per format
     if let Some((art, svg_line)) = &mi.svg {
@@ -1394,6 +1380,28 @@ const TEXT_XFORM: &[(&str, &str)] = &[
     ("TxtLocPinX", "TxtWidth*0.5"),
     ("TxtLocPinY", "TxtHeight*0.5"),
 ];
+
+// every field mark "{fld N}" of the text in every language names a [Field] row of `sheet`,
+// (JD28) every run mark "{cp N}" a [Character] row
+fn marks_have_rows(tx: &mut Transaction, file: &str, line: u32, sheet: SheetRef, texts: &[String; 5]) -> Result<(), SourceError> {
+    let fk = SecKey::one(tx.intern("Field"));
+    for ix in texts.iter().flat_map(|s| field::marks(&field::marked(s))) {
+        if !tx.doc().has_row(sheet, fk, RowKey::Index(ix)) {
+            return Err(err(file, line, format!("text: die Feldmarke {}{ix}{} hat keine Zeile {ix} in [Field]", field::MARK_OPEN, field::MARK_CLOSE)));
+        }
+    }
+    let ck = SecKey::one(tx.intern("Character"));
+    for s in texts.iter() {
+        for item in field::marked(s).items {
+            if let TextItem::Cp(ix) = item {
+                if !tx.doc().has_row(sheet, ck, RowKey::Index(ix)) {
+                    return Err(err(file, line, format!("text: die Formatmarke {}{ix}{} hat keine Zeile {ix} in [Character]", field::CP_OPEN, field::MARK_CLOSE)));
+                }
+            }
+        }
+    }
+    Ok(())
+}
 
 // (JD28) the field marks of a text count 0, 1, 2 ... in every language: Visio 16 counts the marks
 // and does not read their IX (a text with {fld 1} alone shows row 0 there)
