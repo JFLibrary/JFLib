@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
-# Drei Positionen (SH-045, JD28): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Three"):
-# eine Leitung und drei Positionen darunter mit Berichtslinien.  Gezeichnet als kleines
-# Organigramm aus den Karten (Teile wie die Karten: neutrale Fläche, Leiste in der Farbe der Art).
+# Drei Positionen Münze (SH-051, JD49): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Three"):
+# eine Leitung und drei Positionen darunter mit Berichtslinien.  Gezeichnet als kleines Organigramm
+# aus Karten im Stil Münze (jede aus Teilen mit eigenem Kasten).
 # Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).
 master: Three positions Coin
 name.de: Drei Positionen Münze
@@ -54,86 +54,246 @@ LineTo  X = Width*0.15; Y = Height*0.5
 LineTo  X = Width*0.85; Y = Height*0.5
 LineTo  X = Width*0.85; Y = Height*0.28
 
-[Part Cards]
+# die 1. Karte (Leitung)
+[Part Card1]
 
 [Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.4)*0.5)
+PinY = GUARD(Sheet.1!Height*0.72+(Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.4)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 106
 QuickStyleLineColor = 106
 
+# das Schild ab der Mitte der Münze
 [Geometry]
-MoveTo  X = Width*0.3; Y = Height*0.72
-LineTo  X = Width*0.7; Y = Height*0.72
-LineTo  X = Width*0.7; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*0.72
+MoveTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height
+LineTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = 0
 
-[Geometry]
-MoveTo  X = Width*0; Y = Height*0
-LineTo  X = Width*0.3; Y = Height*0
-LineTo  X = Width*0.3; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0
-
-[Geometry]
-MoveTo  X = Width*0.35; Y = Height*0
-LineTo  X = Width*0.65; Y = Height*0
-LineTo  X = Width*0.65; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0
-
-[Geometry]
-MoveTo  X = Width*0.7; Y = Height*0
-LineTo  X = Width*1; Y = Height*0
-LineTo  X = Width*1; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0
-
-[Part ManagerEdge]
+[Part Card1Coin]
 
 [Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.4)*0.5)
+PinY = GUARD(Sheet.1!Height*0.72+(Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.4)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 101
 QuickStyleLineColor = 101
 FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 
+# die Münze
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.3; Y = Height*0.72
-LineTo  X = Width*0.325; Y = Height*0.72
-LineTo  X = Width*0.325; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*0.72
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.5; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.5
 
-[Part PositionEdges]
+[Part Card1Rim]
 
 [Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.4)*0.5)
+PinY = GUARD(Sheet.1!Height*0.72+(Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.4)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),55))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Rand: ein heller Ring (der innere Kreis ist ein Loch)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.42; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.42
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.37; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.37
+
+# die 2. Karte (Position)
+[Part Card2]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# das Schild ab der Mitte der Münze
+[Geometry]
+MoveTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height
+LineTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = 0
+
+[Part Card2Coin]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 105
 QuickStyleLineColor = 105
 FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 
+# die Münze
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0; Y = Height*0
-LineTo  X = Width*0.025; Y = Height*0
-LineTo  X = Width*0.025; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.5; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.5
 
-[Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.35; Y = Height*0
-LineTo  X = Width*0.375; Y = Height*0
-LineTo  X = Width*0.375; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0
+[Part Card2Rim]
 
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),55))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Rand: ein heller Ring (der innere Kreis ist ein Loch)
 [Geometry]
 NoLine = TRUE
-MoveTo  X = Width*0.7; Y = Height*0
-LineTo  X = Width*0.725; Y = Height*0
-LineTo  X = Width*0.725; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.42; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.42
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.37; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.37
+
+# die 3. Karte (Position)
+[Part Card3]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.35+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# das Schild ab der Mitte der Münze
+[Geometry]
+MoveTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height
+LineTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = 0
+
+[Part Card3Coin]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.35+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Münze
+[Geometry]
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.5; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.5
+
+[Part Card3Rim]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.35+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),55))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Rand: ein heller Ring (der innere Kreis ist ein Loch)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.42; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.42
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.37; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.37
+
+# die 4. Karte (Position)
+[Part Card4]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.7+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# das Schild ab der Mitte der Münze
+[Geometry]
+MoveTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height
+LineTo  X = MIN(Height,Width*0.4)*0.85*0.5; Y = 0
+
+[Part Card4Coin]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.7+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Münze
+[Geometry]
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.5; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.5
+
+[Part Card4Rim]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.7+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),55))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Rand: ein heller Ring (der innere Kreis ist ein Loch)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.42; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.42
+Ellipse  X = MIN(Height,Width*0.4)*0.85*0.5; Y = Height*0.5; A = MIN(Height,Width*0.4)*0.85*0.5+MIN(Height,Width*0.4)*0.85*0.37; B = Height*0.5; C = MIN(Height,Width*0.4)*0.85*0.5; D = Height*0.5+MIN(Height,Width*0.4)*0.85*0.37

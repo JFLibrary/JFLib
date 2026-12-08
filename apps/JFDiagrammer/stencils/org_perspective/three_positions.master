@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
-# Drei Positionen (SH-045, JD28): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Three"):
-# eine Leitung und drei Positionen darunter mit Berichtslinien.  Gezeichnet als kleines
-# Organigramm aus den Karten (Teile wie die Karten: neutrale Fläche, Leiste in der Farbe der Art).
+# Drei Positionen Perspektive (SH-052, JD49): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Three"):
+# eine Leitung und drei Positionen darunter mit Berichtslinien.  Gezeichnet als kleines Organigramm
+# aus Karten im Stil Perspektive (jede aus Teilen mit eigenem Kasten).
 # Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).
 master: Three positions Perspective
 name.de: Drei Positionen Perspektive
@@ -54,86 +54,270 @@ LineTo  X = Width*0.15; Y = Height*0.5
 LineTo  X = Width*0.85; Y = Height*0.5
 LineTo  X = Width*0.85; Y = Height*0.28
 
-[Part Cards]
+# die 1. Karte (Leitung)
+[Part Card1]
 
 [Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.4)*0.5)
+PinY = GUARD(Sheet.1!Height*0.72+(Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.4)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 106
 QuickStyleLineColor = 106
 
+# die Vorderseite
 [Geometry]
-MoveTo  X = Width*0.3; Y = Height*0.72
-LineTo  X = Width*0.7; Y = Height*0.72
-LineTo  X = Width*0.7; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*0.72
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = 0; Y = 0
 
-[Geometry]
-MoveTo  X = Width*0; Y = Height*0
-LineTo  X = Width*0.3; Y = Height*0
-LineTo  X = Width*0.3; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0
-
-[Geometry]
-MoveTo  X = Width*0.35; Y = Height*0
-LineTo  X = Width*0.65; Y = Height*0
-LineTo  X = Width*0.65; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0
-
-[Geometry]
-MoveTo  X = Width*0.7; Y = Height*0
-LineTo  X = Width*1; Y = Height*0
-LineTo  X = Width*1; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0
-
-[Part ManagerEdge]
+[Part Card1Top]
 
 [Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.4)*0.5)
+PinY = GUARD(Sheet.1!Height*0.72+(Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.4)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),45))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Oberseite
+[Geometry]
+MoveTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height*0.15,Width*0.06); Y = Height
+LineTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+
+[Part Card1Side]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.4)*0.5)
+PinY = GUARD(Sheet.1!Height*0.72+(Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.4)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 101
 QuickStyleLineColor = 101
 FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 
+# die rechte Seite
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.3; Y = Height*0.72
-LineTo  X = Width*0.325; Y = Height*0.72
-LineTo  X = Width*0.325; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*0.72
+MoveTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
+LineTo  X = Width; Y = MIN(Height*0.15,Width*0.06)
+LineTo  X = Width; Y = Height
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
 
-[Part PositionEdges]
+# die 2. Karte (Position)
+[Part Card2]
 
 [Shape]
+PinX = GUARD((Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Vorderseite
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = 0; Y = 0
+
+[Part Card2Top]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),45))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Oberseite
+[Geometry]
+MoveTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height*0.15,Width*0.06); Y = Height
+LineTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+
+[Part Card2Side]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 105
 QuickStyleLineColor = 105
 FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 
+# die rechte Seite
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0; Y = Height*0
-LineTo  X = Width*0.025; Y = Height*0
-LineTo  X = Width*0.025; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0
+MoveTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
+LineTo  X = Width; Y = MIN(Height*0.15,Width*0.06)
+LineTo  X = Width; Y = Height
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
 
-[Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.35; Y = Height*0
-LineTo  X = Width*0.375; Y = Height*0
-LineTo  X = Width*0.375; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0
+# die 3. Karte (Position)
+[Part Card3]
 
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.35+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Vorderseite
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.7; Y = Height*0
-LineTo  X = Width*0.725; Y = Height*0
-LineTo  X = Width*0.725; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = 0; Y = 0
+
+[Part Card3Top]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.35+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),45))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Oberseite
+[Geometry]
+MoveTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height*0.15,Width*0.06); Y = Height
+LineTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+
+[Part Card3Side]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.35+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die rechte Seite
+[Geometry]
+MoveTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
+LineTo  X = Width; Y = MIN(Height*0.15,Width*0.06)
+LineTo  X = Width; Y = Height
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
+
+# die 4. Karte (Position)
+[Part Card4]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.7+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Vorderseite
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = 0; Y = 0
+
+[Part Card4Top]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.7+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),45))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Oberseite
+[Geometry]
+MoveTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height*0.15,Width*0.06); Y = Height
+LineTo  X = 0; Y = Height-MIN(Height*0.15,Width*0.06)
+
+[Part Card4Side]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.7+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die rechte Seite
+[Geometry]
+MoveTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0
+LineTo  X = Width; Y = MIN(Height*0.15,Width*0.06)
+LineTo  X = Width; Y = Height
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = Height-MIN(Height*0.15,Width*0.06)
+LineTo  X = Width-MIN(Height*0.15,Width*0.06); Y = 0

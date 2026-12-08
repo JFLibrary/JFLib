@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
-# Drei Positionen (SH-045, JD28): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Three"):
-# eine Leitung und drei Positionen darunter mit Berichtslinien.  Gezeichnet als kleines
-# Organigramm aus den Karten (Teile wie die Karten: neutrale Fläche, Leiste in der Farbe der Art).
+# Drei Positionen Stein (SH-054, JD49): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Three"):
+# eine Leitung und drei Positionen darunter mit Berichtslinien.  Gezeichnet als kleines Organigramm
+# aus Karten im Stil Stein (jede aus Teilen mit eigenem Kasten).
 # Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).
 master: Three positions Stone
 name.de: Drei Positionen Stein
@@ -54,86 +54,178 @@ LineTo  X = Width*0.15; Y = Height*0.5
 LineTo  X = Width*0.85; Y = Height*0.5
 LineTo  X = Width*0.85; Y = Height*0.28
 
-[Part Cards]
+# die 1. Karte (Leitung)
+[Part Card1]
 
 [Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.4)*0.5)
+PinY = GUARD(Sheet.1!Height*0.72+(Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.4)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 106
 QuickStyleLineColor = 106
 
+# die Karte: ein Kiesel aus vier Bögen (Anteile des Kastens), glatt an den Übergängen
 [Geometry]
-MoveTo  X = Width*0.3; Y = Height*0.72
-LineTo  X = Width*0.7; Y = Height*0.72
-LineTo  X = Width*0.7; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*0.72
+RelMoveTo  X = 0; Y = 0.48
+RelCubBezTo  X = 0.45; Y = 1; A = 0; B = 0.86; C = 0.14; D = 1
+RelCubBezTo  X = 1; Y = 0.55; A = 0.8; B = 1; C = 1; D = 0.9
+RelCubBezTo  X = 0.55; Y = 0; A = 1; B = 0.16; C = 0.86; D = 0
+RelCubBezTo  X = 0; Y = 0.48; A = 0.2; B = 0; C = 0; D = 0.12
 
-[Geometry]
-MoveTo  X = Width*0; Y = Height*0
-LineTo  X = Width*0.3; Y = Height*0
-LineTo  X = Width*0.3; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0
-
-[Geometry]
-MoveTo  X = Width*0.35; Y = Height*0
-LineTo  X = Width*0.65; Y = Height*0
-LineTo  X = Width*0.65; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0
-
-[Geometry]
-MoveTo  X = Width*0.7; Y = Height*0
-LineTo  X = Width*1; Y = Height*0
-LineTo  X = Width*1; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0
-
-[Part ManagerEdge]
+[Part Card1Pebble]
 
 [Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.4)*0.01+(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.4)*0.4)*0.8)*0.5)
+PinY = GUARD(Sheet.1!Height*0.72+(Sheet.1!Height*0.28)*0.5-MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.4)*0.4)*0.36+(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.4)*0.4)*0.72)*0.5)
+Width = GUARD(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.4)*0.4)*0.8)
+Height = GUARD(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.4)*0.4)*0.72)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 101
 QuickStyleLineColor = 101
 FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 
+# der kleine Stein (Anteile seines Kastens)
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.3; Y = Height*0.72
-LineTo  X = Width*0.325; Y = Height*0.72
-LineTo  X = Width*0.325; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*1
-LineTo  X = Width*0.3; Y = Height*0.72
+RelMoveTo  X = 0; Y = 0.55
+RelCubBezTo  X = 0.5; Y = 1; A = 0; B = 0.9; C = 0.2; D = 1
+RelCubBezTo  X = 1; Y = 0.42; A = 0.85; B = 1; C = 1; D = 0.78
+RelCubBezTo  X = 0.45; Y = 0; A = 1; B = 0.1; C = 0.78; D = 0
+RelCubBezTo  X = 0; Y = 0.55; A = 0.15; B = 0; C = 0; D = 0.2
 
-[Part PositionEdges]
+# die 2. Karte (Position)
+[Part Card2]
 
 [Shape]
+PinX = GUARD((Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte: ein Kiesel aus vier Bögen (Anteile des Kastens), glatt an den Übergängen
+[Geometry]
+RelMoveTo  X = 0; Y = 0.48
+RelCubBezTo  X = 0.45; Y = 1; A = 0; B = 0.86; C = 0.14; D = 1
+RelCubBezTo  X = 1; Y = 0.55; A = 0.8; B = 1; C = 1; D = 0.9
+RelCubBezTo  X = 0.55; Y = 0; A = 1; B = 0.16; C = 0.86; D = 0
+RelCubBezTo  X = 0; Y = 0.48; A = 0.2; B = 0; C = 0; D = 0.12
+
+[Part Card2Pebble]
+
+[Shape]
+PinX = GUARD(0+(Sheet.1!Width*0.3)*0.01+(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.8)*0.5)
+PinY = GUARD(0+(Sheet.1!Height*0.28)*0.5-MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.36+(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.72)*0.5)
+Width = GUARD(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.8)
+Height = GUARD(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.72)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 105
 QuickStyleLineColor = 105
 FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 
+# der kleine Stein (Anteile seines Kastens)
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0; Y = Height*0
-LineTo  X = Width*0.025; Y = Height*0
-LineTo  X = Width*0.025; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0.28
-LineTo  X = Width*0; Y = Height*0
+RelMoveTo  X = 0; Y = 0.55
+RelCubBezTo  X = 0.5; Y = 1; A = 0; B = 0.9; C = 0.2; D = 1
+RelCubBezTo  X = 1; Y = 0.42; A = 0.85; B = 1; C = 1; D = 0.78
+RelCubBezTo  X = 0.45; Y = 0; A = 1; B = 0.1; C = 0.78; D = 0
+RelCubBezTo  X = 0; Y = 0.55; A = 0.15; B = 0; C = 0; D = 0.2
 
-[Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.35; Y = Height*0
-LineTo  X = Width*0.375; Y = Height*0
-LineTo  X = Width*0.375; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0.28
-LineTo  X = Width*0.35; Y = Height*0
+# die 3. Karte (Position)
+[Part Card3]
 
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.35+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte: ein Kiesel aus vier Bögen (Anteile des Kastens), glatt an den Übergängen
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.7; Y = Height*0
-LineTo  X = Width*0.725; Y = Height*0
-LineTo  X = Width*0.725; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0.28
-LineTo  X = Width*0.7; Y = Height*0
+RelMoveTo  X = 0; Y = 0.48
+RelCubBezTo  X = 0.45; Y = 1; A = 0; B = 0.86; C = 0.14; D = 1
+RelCubBezTo  X = 1; Y = 0.55; A = 0.8; B = 1; C = 1; D = 0.9
+RelCubBezTo  X = 0.55; Y = 0; A = 1; B = 0.16; C = 0.86; D = 0
+RelCubBezTo  X = 0; Y = 0.48; A = 0.2; B = 0; C = 0; D = 0.12
+
+[Part Card3Pebble]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.35+(Sheet.1!Width*0.3)*0.01+(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.8)*0.5)
+PinY = GUARD(0+(Sheet.1!Height*0.28)*0.5-MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.36+(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.72)*0.5)
+Width = GUARD(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.8)
+Height = GUARD(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.72)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der kleine Stein (Anteile seines Kastens)
+[Geometry]
+RelMoveTo  X = 0; Y = 0.55
+RelCubBezTo  X = 0.5; Y = 1; A = 0; B = 0.9; C = 0.2; D = 1
+RelCubBezTo  X = 1; Y = 0.42; A = 0.85; B = 1; C = 1; D = 0.78
+RelCubBezTo  X = 0.45; Y = 0; A = 1; B = 0.1; C = 0.78; D = 0
+RelCubBezTo  X = 0; Y = 0.55; A = 0.15; B = 0; C = 0; D = 0.2
+
+# die 4. Karte (Position)
+[Part Card4]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.7+(Sheet.1!Width*0.3)*0.5)
+PinY = GUARD((Sheet.1!Height*0.28)*0.5)
+Width = GUARD(Sheet.1!Width*0.3)
+Height = GUARD(Sheet.1!Height*0.28)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte: ein Kiesel aus vier Bögen (Anteile des Kastens), glatt an den Übergängen
+[Geometry]
+RelMoveTo  X = 0; Y = 0.48
+RelCubBezTo  X = 0.45; Y = 1; A = 0; B = 0.86; C = 0.14; D = 1
+RelCubBezTo  X = 1; Y = 0.55; A = 0.8; B = 1; C = 1; D = 0.9
+RelCubBezTo  X = 0.55; Y = 0; A = 1; B = 0.16; C = 0.86; D = 0
+RelCubBezTo  X = 0; Y = 0.48; A = 0.2; B = 0; C = 0; D = 0.12
+
+[Part Card4Pebble]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.7+(Sheet.1!Width*0.3)*0.01+(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.8)*0.5)
+PinY = GUARD(0+(Sheet.1!Height*0.28)*0.5-MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.36+(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.72)*0.5)
+Width = GUARD(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.8)
+Height = GUARD(MIN(Sheet.1!Height*0.28,(Sheet.1!Width*0.3)*0.4)*0.72)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der kleine Stein (Anteile seines Kastens)
+[Geometry]
+RelMoveTo  X = 0; Y = 0.55
+RelCubBezTo  X = 0.5; Y = 1; A = 0; B = 0.9; C = 0.2; D = 1
+RelCubBezTo  X = 1; Y = 0.42; A = 0.85; B = 1; C = 1; D = 0.78
+RelCubBezTo  X = 0.45; Y = 0; A = 1; B = 0.1; C = 0.78; D = 0
+RelCubBezTo  X = 0; Y = 0.55; A = 0.15; B = 0; C = 0; D = 0.2

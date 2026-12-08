@@ -4,7 +4,8 @@
 # marked; ▾ shows every style; Münze for the whole page (no card selected) swaps every card's
 # master while the places, the texts and the lines stay, one undo step; Stein for the selected card
 # alone; Positionstyp ändern on it keeps its style (the Stein card of Assistenz); the card forms
-# are SH-049's alone
+# are SH-049's alone; Weitere Shapes › Geschäft › Organigramm opens a style's stencil: its card
+# dropped on Jonas reports to him, its marker Drei Positionen becomes cards of the style
 theme light
 focus #24577
 type "organigramm"
@@ -90,3 +91,14 @@ a11y expect announced "„Position Münze.33“ abgelegt"
 expect listitem:"Name" rect 648 376 125 50
 expect listitem:"Lea Kraus" rect 507 376 125 50
 shot build/JFDiagrammer-orgchart-styles-drop.png
+# ---- the marker Drei Positionen of Münze on the new card: a Leitung and three Positionen, all of
+# Münze (the coin of Leitung's and of Position's colour where Karten has its plain card)
+focus #24577
+key ctrl+a
+type "drei positionen münze"
+drag button:"Drei Positionen Münze" 710,401
+a11y expect announced "4 Shapes abgelegt"
+expect listitem:"Drei Positionen Münze" missing
+expect pixel 739 466 #3D8C84
+expect pixel 599 541 #7F8C3A
+shot build/JFDiagrammer-orgchart-styles-three.png

@@ -58,11 +58,11 @@ O:  Value = Height*0.12
 OG:  Value = 0.8 mm
      Value.us = 0.03 in
 # der Platz des Fotos (Seite, linker und unterer Rand), der freie Rand um den Text
-PS:  Value = MAX(MIN(Height-User.Pad*2,Width*0.32),0.04 in)
-PL:  Value = User.C+User.Pad*0.5
-PB:  Value = Height-User.PS-User.Pad
+PS:  Value = MAX(MIN(Height-User.Pad*2,Width*0.24),0.04 in)
+PL:  Value = User.C*0.6+User.Pad*0.5
+PB:  Value = (Height-User.PS)*0.5
 TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
-TR:  Value = User.C+User.Pad*0.5
+TR:  Value = User.C*0.5+User.Pad*0.25
 TT:  Value = User.Pad*0.5
 TB:  Value = User.Pad*0.5
 

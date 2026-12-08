@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
-# Mehrere Shapes (SH-045, JD28): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Multiple"):
-# mehrere Positionen (Art und Anzahl wählt die App).  Gezeichnet als Stapel aus drei Karten;
-# die hinteren sind nur ihr sichtbarer Rand, mit einer Fuge zur vorderen (Kontrast: keine Linien).
+# Mehrere Shapes Formenspiel (SH-053, JD49): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Multiple"):
+# mehrere Positionen (Art und Anzahl wählt die App).  Gezeichnet als drei kleine Karten im Stil
+# Formenspiel, treppab versetzt ohne Überlappung (in Designs ohne Linien bleiben sie getrennt).
 # Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).
 master: Multiple shapes Shape mix
 name.de: Mehrere Shapes Formenspiel
@@ -30,68 +30,65 @@ SelectMode = 0
 [User]
 JFD_OrgExpand:  Value = "Multiple"
 
-[Part Cards]
+# die 1. Karte (Position)
+[Part Card1]
 
 [Shape]
-QuickStyleFillColor = 106
-QuickStyleLineColor = 106
-
-# die hinterste und die mittlere Karte: was die vordere übrig lässt
-[Geometry]
-MoveTo  X = Width*0.2; Y = Height*0.835
-LineTo  X = Width*0.92; Y = Height*0.835
-LineTo  X = Width*0.92; Y = Height*0.4
-LineTo  X = Width*1; Y = Height*0.4
-LineTo  X = Width*1; Y = Height*1
-LineTo  X = Width*0.2; Y = Height*1
-LineTo  X = Width*0.2; Y = Height*0.835
-
-[Geometry]
-MoveTo  X = Width*0.1; Y = Height*0.635
-LineTo  X = Width*0.82; Y = Height*0.635
-LineTo  X = Width*0.82; Y = Height*0.2
-LineTo  X = Width*0.9; Y = Height*0.2
-LineTo  X = Width*0.9; Y = Height*0.8
-LineTo  X = Width*0.1; Y = Height*0.8
-LineTo  X = Width*0.1; Y = Height*0.635
-
-# die vordere Karte
-[Geometry]
-MoveTo  X = Width*0; Y = Height*0
-LineTo  X = Width*0.8; Y = Height*0
-LineTo  X = Width*0.8; Y = Height*0.6
-LineTo  X = Width*0; Y = Height*0.6
-LineTo  X = Width*0; Y = Height*0
-
-[Part Edges]
-
-[Shape]
+PinX = GUARD((Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.7+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 105
 QuickStyleLineColor = 105
-FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
-FillBkgnd = FillForegnd
-FillPattern = 1
 
+# die Karte: ein Rechteck
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.2; Y = Height*0.835
-LineTo  X = Width*0.24; Y = Height*0.835
-LineTo  X = Width*0.24; Y = Height*1
-LineTo  X = Width*0.2; Y = Height*1
-LineTo  X = Width*0.2; Y = Height*0.835
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
 
-[Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0.1; Y = Height*0.635
-LineTo  X = Width*0.14; Y = Height*0.635
-LineTo  X = Width*0.14; Y = Height*0.8
-LineTo  X = Width*0.1; Y = Height*0.8
-LineTo  X = Width*0.1; Y = Height*0.635
+# die 2. Karte (Position)
+[Part Card2]
 
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.15+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.35+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+
+# die Karte: ein Rechteck
 [Geometry]
-NoLine = TRUE
-MoveTo  X = Width*0; Y = Height*0
-LineTo  X = Width*0.04; Y = Height*0
-LineTo  X = Width*0.04; Y = Height*0.6
-LineTo  X = Width*0; Y = Height*0.6
-LineTo  X = Width*0; Y = Height*0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die 3. Karte (Position)
+[Part Card3]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD((Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+
+# die Karte: ein Rechteck
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

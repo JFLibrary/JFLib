@@ -297,7 +297,9 @@ pub fn run(h: &mut H) {
     names(h);
     for (i, doc) in &docs {
         cards(h, &karten, *i, doc);
+        helpers(h, *i, doc);
     }
+    room(h, &karten, &docs);
     drop_all(h, &docs);
     switch(h, &karten, &docs);
     designs(h, &docs);
@@ -358,6 +360,81 @@ fn cards(h: &mut H, karten: &Document, i: usize, doc: &Document) {
         }
     }
     h.check(&format!("stencils/orgstyles/{folder}/cards"), bad.is_empty(), format!("7 cards, {bad:?}"));
+}
+
+// the titles and the markers of style i: their parts inside their box; a title's text right of its
+// emblem (User.M), a marker made of small cards (no card itself)
+fn helpers(h: &mut H, i: usize, doc: &Document) {
+    let (folder, key, _, _) = STYLES[i];
+    let mut bad = Vec::new();
+    let e = 1e-6;
+    for base in ["Three positions", "Multiple shapes", "Title/Date", "Title"] {
+        let nu = name_u(base, key);
+        let Some(m) = doc.master_by_name_u(&nu) else {
+            bad.push(format!("{nu} missing"));
+            continue;
+        };
+        let Some(slot) = doc.master(m).and_then(|x| x.master_shape()) else { continue };
+        let s = ShapeRef { owner: Owner::Master(m), slot };
+        let gf = ops::frame(doc, s);
+        let parts = crate::stencil_orgchart::tree(doc, s);
+        let inside = |p: [f64; 2]| gf.local(p).is_some_and(|q| q[0] >= -e && q[1] >= -e && q[0] <= gf.w + e && q[1] <= gf.h + e);
+        let outside: Vec<usize> = (1..parts.len()).filter(|&k| !ops::frame(doc, parts[k]).corners().iter().all(|&p| inside(p))).collect();
+        let n = |c: &str| crate::stencil_orgchart::num(doc, s, c);
+        let ok = if base.starts_with("Title") {
+            let m = structure::user_num(doc, s, "M").unwrap_or(f64::NAN);
+            n("TxtPinX") - n("TxtWidth") * 0.5 + e >= m && parts.len() >= 2
+        } else {
+            orgchart::kind(doc, s).is_none() && orgchart::expand_of(doc, s).is_some() && parts.len() >= if base == "Three positions" { 6 } else { 4 }
+        };
+        if !ok || !outside.is_empty() {
+            bad.push(format!("{nu}: {} parts, outside {outside:?}", parts.len() - 1));
+        }
+    }
+    h.check(&format!("stencils/orgstyles/{folder}/helpers"), bad.is_empty(), format!("4 helpers, {bad:?}"));
+}
+
+// beside a photo each card leaves its text at least 27.5 mm (a 50 mm card: „Geschäftsführung“ in
+// one line; Mitarbeitende: names, no less than SH-049's card) and no less than SH-049's card, the
+// photo left of the text
+fn room(h: &mut H, karten: &Document, docs: &[(usize, Document)]) {
+    let Some((mut doc, page)) = sheet_doc(900.0, 900.0) else { return };
+    let mut tx = doc.transaction("room");
+    let mut eng = Engine::new();
+    let mut width = |tx: &mut Transaction, src: &Document, nu: &str, at: (f64, f64)| -> Option<(f64, bool)> {
+        let s = put(tx, src, page, nu, at, (0.0, 0.0), None, &none)?;
+        recalc_shape(tx, &mut eng, s);
+        set_user(tx, &mut eng, s, "JFD_ShowPhoto", 1.0);
+        recalc_shape(tx, &mut eng, s);
+        let doc = tx.doc();
+        let n = |c: &str| crate::stencil_orgchart::num(doc, s, c);
+        let u = |c: &str| structure::user_num(doc, s, c).unwrap_or(f64::NAN);
+        let left = n("TxtPinX") - n("TxtWidth") * 0.5;
+        Some((n("TxtWidth"), u("PL") + u("PS") <= left + 1e-6))
+    };
+    let mut bad = Vec::new();
+    // the least room (mm) more than needed, and where
+    let mut least = (f64::INFINITY, String::new());
+    for (k, base) in BASES[..7].iter().enumerate() {
+        let Some((karten_w, _)) = width(&mut tx, karten, base, (30.0, 30.0 + 40.0 * k as f64)) else {
+            bad.push(format!("Karten {base}?"));
+            continue;
+        };
+        let want = if *base == "Staff" { karten_w } else { karten_w.max(27.5 * MM) };
+        for (col, (i, src)) in docs.iter().enumerate() {
+            let nu = name_u(base, STYLES[*i].1);
+            match width(&mut tx, src, &nu, (90.0 + 60.0 * col as f64, 30.0 + 40.0 * k as f64)) {
+                Some((w, left)) if w + 1e-9 >= want && left => {
+                    if (w - want) / MM < least.0 {
+                        least = ((w - want) / MM, nu);
+                    }
+                }
+                got => bad.push(format!("{nu}: {got:?}, Karten {karten_w:.3} in, wanted {want:.3} in")),
+            }
+        }
+    }
+    let _ = tx.commit();
+    h.check("stencils/orgstyles/room", bad.is_empty(), format!("70 cards with a photo, least {:.1} mm to spare ({}), {bad:?}", least.0, least.1));
 }
 
 // every master of every style dropped in French, recalculated

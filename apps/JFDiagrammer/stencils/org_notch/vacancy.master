@@ -53,15 +53,15 @@ JFD_OrgHasPhoto:  Value = FALSE
 # der Abstand
 Pad:  Value = 2 mm
       Value.us = 0.08 in
-# die Kerbe (Seite) und die Fuge um das Plättchen
-N:  Value = MIN(Height*0.4,Width*0.16)
+# die Kerbe (Seite, neben einem Foto kleiner) und die Fuge um das Plättchen
+N:  Value = MIN(Height*0.4,Width*0.16)*IF(User.JFD_ShowPhoto,0.75,1)
 NG:  Value = 1 mm
      Value.us = 0.04 in
 # der Platz des Fotos (Seite, linker und unterer Rand), der freie Rand um den Text
-PS:  Value = MAX(MIN(Height-User.Pad*2,Width*0.32),0.04 in)
-PL:  Value = User.N+User.Pad*0.5
-PB:  Value = Height-User.PS-User.Pad
-TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
+PS:  Value = MAX(MIN(Height-User.Pad*2,Width*0.24),0.04 in)
+PL:  Value = User.N+User.Pad*0.25
+PB:  Value = (Height-User.PS)*0.5
+TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad*0.75,0)
 TR:  Value = User.Pad
 TT:  Value = User.Pad*0.5
 TB:  Value = User.Pad*0.5

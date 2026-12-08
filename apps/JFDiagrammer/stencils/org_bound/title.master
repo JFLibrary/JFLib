@@ -1,17 +1,17 @@
-# Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
-# Titel (SH-045, JD28): die Überschrift eines Organigramms, Text ohne Rahmen (Text Only)
-# mit der Leiste der Karten (Teil Accent, Variantenfarbe 1) links.
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Titel Eingebunden (SH-047, JD49): die Überschrift eines Organigramms, Text ohne Rahmen
+# (Text Only), links mittig das Zeichen des Stils in Variantenfarbe 1 (Teile mit eigenem Kasten, Seite M).
 master: Title Bound
 name.de: Titel Eingebunden
 name.en: Title Bound
 name.es: Título Encuadernado
 name.it: Titolo Rilegato
 name.fr: Titre Relié
-prompt.de: Überschrift des Organigramms mit der farbigen Leiste der Karten.
-prompt.en: The heading of the organization chart with the cards' coloured edge.
-prompt.es: El título del organigrama con el borde de color de las tarjetas.
-prompt.it: Il titolo dell'organigramma con il bordo colorato delle schede.
-prompt.fr: Le titre de l'organigramme avec le bord coloré des cartes.
+prompt.de: Überschrift des Organigramms, links das Zeichen des Stils.
+prompt.en: The heading of the organization chart with the style's emblem on its left.
+prompt.es: El título del organigrama con el emblema del estilo a la izquierda.
+prompt.it: Il titolo dell'organigramma con l'emblema dello stile a sinistra.
+prompt.fr: Le titre de l'organigramme avec l'emblème du style à gauche.
 keywords.de: Titel, Überschrift, Kopf, Name, eingebunden, Buch, Einband, Rücken
 keywords.en: title, heading, header, name, bound, book, binding, spine
 keywords.es: título, encabezado, cabecera, nombre, encuadernado, libro, lomo
@@ -39,12 +39,11 @@ TxtLocPinY = TxtHeight*0.5
 VerticalAlign = 1
 
 [User]
-# Breite der Leiste, Abstand des Texts zu ihr, der linke Rand des Texts
-S:  Value = 3 mm
-    Value.us = 0.12 in
+# die Seite des Zeichens, der Abstand des Texts zu ihm, der linke Rand des Texts
+M:  Value = Height*0.75
 Pad:  Value = 3 mm
       Value.us = 0.12 in
-TL:  Value = User.S+User.Pad
+TL:  Value = User.M+User.Pad
 
 [Character]
 Row  Style = 1; Size = 16 pt
@@ -62,20 +61,71 @@ LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
-# die Leiste links
-[Part Accent]
+# das Zeichen des Stils
+[Part Emblem]
 
 [Shape]
+PinX = GUARD((Sheet.1!User.M)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.M)*0.5+(Sheet.1!User.M)*0.5)
+Width = GUARD(Sheet.1!User.M)
+Height = GUARD(Sheet.1!User.M)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part EmblemBinding]
+
+[Shape]
+PinX = GUARD((Sheet.1!User.M)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.M)*0.5+(Sheet.1!User.M)*0.5)
+Width = GUARD(Sheet.1!User.M)
+Height = GUARD(Sheet.1!User.M)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
 QuickStyleFillColor = 100
 QuickStyleLineColor = 100
 FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
 FillBkgnd = FillForegnd
 FillPattern = 1
 
+# der Rücken
 [Geometry]
 NoLine = TRUE
 MoveTo  X = 0; Y = 0
-LineTo  X = Sheet.1!User.S; Y = 0
-LineTo  X = Sheet.1!User.S; Y = Height
+LineTo  X = Width*0.18; Y = 0
+LineTo  X = Width*0.18; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+# der schmale Streifen hinter der Fuge
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18+Width*0.07; Y = 0
+LineTo  X = Width*0.18+Width*0.07+Width*0.07; Y = 0
+LineTo  X = Width*0.18+Width*0.07+Width*0.07; Y = Height
+LineTo  X = Width*0.18+Width*0.07; Y = Height
+LineTo  X = Width*0.18+Width*0.07; Y = 0
+
+# die Eckenschoner rechts oben und unten
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-Width*0.32; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height-Width*0.32
+LineTo  X = Width-Width*0.32; Y = Height
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Width*0.32
+LineTo  X = Width-Width*0.32; Y = 0
+LineTo  X = Width; Y = 0

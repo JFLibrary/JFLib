@@ -649,8 +649,20 @@ Visios Schablonen:
   kommen aus der Zeichnung (`data::Masters::of_design`), fehlende aus der eingebauten Schablone.
   Positionstyp ändern nimmt den Master im Stil der Karte. Karte mit Leiste / mit Band bleiben die
   zwei Formen von Karten (grau bei anderen Stilen).
-- **Hilfs-Shapes** (Linien, Teamrahmen, Marken, Titel) sind die von Karten mit dem Namen des Stils;
-  der Berichtslinien-Master wird über `User.JFD_OrgLine` „Solid“ gefunden (`orgchart::is_line_master`).
+- **Hilfs-Shapes:** Linien und Teamrahmen sind die von Karten mit dem Namen des Stils; der
+  Berichtslinien-Master wird über `User.JFD_OrgLine` „Solid“ gefunden (`orgchart::is_line_master`).
+  Die Marken (Drei Positionen, Mehrere Shapes) zeigen kleine Karten des Stils (Mehrere Shapes: drei
+  treppab ohne Überlappung, damit sie in Designs ohne Linien getrennt bleiben), die Titel links mittig
+  das Zeichen des Stils (`M` = Seite, Text ab `TL`). Beides sind Teile mit eigenem Kasten (`PinX` …
+  `Height` als `GUARD`-Formeln der Gruppe) und dieselben Zeichenfunktionen wie die Karten
+  (`die_geo`, `petal_geo`, `coin_geo` … in `make_orgstyles.py`); `make_orgchart.py` gibt dafür
+  `title(…)`, `marker_shape`, `three_lines` und `THREE_CARDS` her. Eine Marke eines Stils legt beim
+  Ablegen Karten dieses Stils an (die Master ihrer Schablone).
+- **Platz für den Text:** Neben einem Foto bleiben auf jeder Karte (50 mm breit, außer Mitarbeitende)
+  mindestens 27,5 mm für den Text, damit „Geschäftsführung“ in eine Zeile passt: Augenzahl,
+  Eingebunden, Kerbe und Formenspiel haben dafür einen kleineren, mittigen Fotoplatz (Mitarbeitende
+  oben neben der Überschrift), Würfel und Kerbe werden neben einem Foto kleiner, die Spitzen von
+  Formenspiel nehmen einen Teil des Texts auf (Prüfung `stencils/orgstyles/room`).
 - **Farben:** wie Karten: die Karte neutral (Variantenfarbe 7), das Zeichen des Stils in der
   Variantenfarbe der Art (`THEMEVAL(QuickStyleFillColor)`, 100–106), Töne davon mit `MSOTINT`/`SHADE`;
   Formenspiel ganz in der Füllung des Designs für die Farbe der Art. Text immer auf der neutralen
@@ -665,9 +677,11 @@ Visios Schablonen:
   mit um (Dateiname `orgchart` und NameU bleiben, Titel jetzt „Karten – Organigramm-Shapes“) und wird
   wie bisher beim Start gelesen; die zehn neuen erst, wenn eine geöffnet, gesucht oder für die Galerie
   gebraucht wird.
-- Prüfen: `diagramiotest --check --only stencils/orgstyles`; Probeblatt `diagramiotest
-  --write-jd49-probe DIR` (`probeblatt-jd49.png`, `-kontur.png`, `-kontrast.png`, `.vsdx`); App
-  `tests/orgchart_styles.uis`.
+- Prüfen: `diagramiotest --check --only stencils/orgstyles` (Master, Namen, Karten wie SH-049,
+  Hilfs-Shapes, Platz für den Text, Ablegen, Stilwechsel, Designs); Probeblatt `diagramiotest
+  --write-jd49-probe DIR` (`probeblatt-jd49.png`, `-kontur.png`, `-kontrast.png`, `.vsdx`); Dateien für
+  die Visio-Gegenprobe `diagramiotest --write-jd49-gegenprobe DIR` (alle Master je Stil, umgestellte
+  Organigramme, die Schablonen); App `tests/orgchart_styles.uis`.
 
 ## Software und Datenbank (JD29)
 

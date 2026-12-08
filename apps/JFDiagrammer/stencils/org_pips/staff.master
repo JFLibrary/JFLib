@@ -54,15 +54,15 @@ JFD_OrgHasPhoto:  Value = FALSE
 Pad:  Value = 2 mm
       Value.us = 0.08 in
 # die Seite des Würfels (kleiner neben einem Foto), sein linker und unterer Rand
-DS:  Value = MIN(Height,Width*0.4)*IF(User.JFD_ShowPhoto,0.25,0.45)
+DS:  Value = MIN(Height,Width*0.4)*IF(User.JFD_ShowPhoto,0.2,0.45)
 DX:  Value = Width-User.Pad-User.DS
 DY:  Value = (Height-User.DS)*0.5
 # der Platz des Fotos (Seite, linker und unterer Rand), der freie Rand um den Text
-PS:  Value = MAX(MIN(Height-User.Pad*2,Width*0.32),0.04 in)
+PS:  Value = MAX(MIN(Height-User.Pad*2,Width*0.26),0.04 in)
 PL:  Value = User.Pad
 PB:  Value = Height-User.PS-User.Pad
-TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
-TR:  Value = User.DS+IF(User.JFD_ShowPhoto,User.Pad,User.Pad*1.5)
+TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad*0.75,0)
+TR:  Value = User.DS+IF(User.JFD_ShowPhoto,User.Pad*0.75,User.Pad*1.5)
 TT:  Value = User.Pad*0.5
 TB:  Value = User.Pad*0.5
 
