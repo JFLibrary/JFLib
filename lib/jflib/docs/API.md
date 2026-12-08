@@ -47843,7 +47843,8 @@ back).
   - `truncated_bytes: u64` -- bytes cut from the end of the log, with and without Options::repair: a last frame that is
     incomplete, or whose magic or checksum is wrong, as a crash tears it -- or as damage later leaves it, when it
     may have been a confirmed transaction (nothing follows it that would tell the two apart)
-  - `repaired: Option<String>` -- the damage that was cut away with Options::repair
+  - `repaired: Option<String>` -- the damage that was cut away with Options::repair (a record or an index as "collection"/"name",
+    quoted and escaped)
   - `migrated: bool` -- the store was one of 0.2 (snapshots and logs) and is a page file now
 
 - **`struct Tx`**
