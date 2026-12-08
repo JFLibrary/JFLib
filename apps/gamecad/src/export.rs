@@ -6,7 +6,8 @@
 // Coordinates are game 2's ground: [x, z] in metres, x east, z south (z = -y of the plan; a yaw of 0 looks along
 // -z, north).  Rings are counter-clockwise seen from above (in the numbers of [x, z] their signed area is negative).
 // A parcel's front is the edge from `a` to `b` along its ring: the parcel lies to its left seen from above, the way
-// or square it faces (`way`) to its right.  Heights come with GC5.
+// or square it faces (`way`) to its right.  (GC3) `street_areas`: the street area with its junctions as lib/geom
+// derives it from the ways.  Heights come with GC5.
 
 use alloc::format;
 use alloc::string::String;
@@ -96,17 +97,17 @@ pub fn jfs(p: &Plan, rep: &Report, source: &str) -> String {
     let rows = |k: Kind, f: &dyn Fn(&Item) -> String| -> Vec<String> { p.of(k).map(|it| format!("{{{}, {}}}", head(it), f(it))).collect() };
 
     section(&mut o, "streets", rows(Kind::Street, &|it| {
-        format!("class: {}, width: {}, sidewalk: {}, full_width: {}, surface: {}, tram: {}, dead_ends: {}, length: {}, points: {}", s(it.sub_token()), num(it.width),
-                num(it.sidewalk), num(it.band_width()), s(SURFACES[it.surface as usize].token), rep.tram_streets.contains(&it.id), ends(it),
+        format!("class: {}, width: {}, sidewalk: {}, full_width: {}, surface: {}, radius: {}, tram: {}, dead_ends: {}, length: {}, points: {}", s(it.sub_token()),
+                num(it.width), num(it.sidewalk), num(it.band_width()), s(SURFACES[it.surface as usize].token), num(it.radius), rep.tram_streets.contains(&it.id), ends(it),
                 num(length(&it.pts, false)), list(&it.pts))
     }));
     section(&mut o, "lanes", rows(Kind::Lane, &|it| {
-        format!("width: {}, surface: {}, dead_ends: {}, length: {}, points: {}", num(it.width), s(SURFACES[it.surface as usize].token), ends(it),
-                num(length(&it.pts, false)), list(&it.pts))
+        format!("width: {}, surface: {}, radius: {}, dead_ends: {}, length: {}, points: {}", num(it.width), s(SURFACES[it.surface as usize].token), num(it.radius),
+                ends(it), num(length(&it.pts, false)), list(&it.pts))
     }));
     section(&mut o, "paths", rows(Kind::Path, &|it| {
-        format!("kind: {}, width: {}, surface: {}, dead_ends: {}, length: {}, points: {}", s(it.sub_token()), num(it.width), s(SURFACES[it.surface as usize].token),
-                ends(it), num(length(&it.pts, false)), list(&it.pts))
+        format!("kind: {}, width: {}, surface: {}, radius: {}, dead_ends: {}, length: {}, points: {}", s(it.sub_token()), num(it.width),
+                s(SURFACES[it.surface as usize].token), num(it.radius), ends(it), num(length(&it.pts, false)), list(&it.pts))
     }));
     section(&mut o, "trams", rows(Kind::Tram, &|it| {
         // its stops along it
@@ -125,7 +126,10 @@ pub fn jfs(p: &Plan, rep: &Report, source: &str) -> String {
     section(&mut o, "squares", rows(Kind::Square, &|it| {
         format!("kind: {}, surface: {}, ring: {}", s(it.sub_token()), s(SURFACES[it.surface as usize].token), list(&ccw(&it.pts).0))
     }));
-    section(&mut o, "blocks", rows(Kind::Block, &|it| format!("derived: {}, ring: {}", it.derived, list(&ccw(&it.pts).0))));
+    section(&mut o, "blocks", rows(Kind::Block, &|it| {
+        format!("derived: {}, parcel_widths: [{}, {}], parcel_depth: {}, seed: {}, ring: {}", it.derived, num(it.pwidths[0]), num(it.pwidths[1]), num(it.pdepth), it.seed,
+                list(&ccw(&it.pts).0))
+    }));
     let front = |it: &Item, ring: &[P], reversed: bool| -> String {
         match rep.fronts.get(&it.id) {
             Some(&(e, way, l)) => {
@@ -156,8 +160,25 @@ pub fn jfs(p: &Plan, rep: &Report, source: &str) -> String {
     }));
     section(&mut o, "bridges", rows(Kind::Bridge, &|it| {
         let way = if it.way != 0 { it.way } else { found_way(p, it) };
-        format!("kind: {}, width: {}, a: {}, b: {}, way: {}, water: {}", s(it.sub_token()), num(it.width), xz(it.pts[0]), xz(it.pts[1]), way, it.water)
+        format!("kind: {}, derived: {}, width: {}, a: {}, b: {}, way: {}, water: {}", s(it.sub_token()), it.derived, num(it.width), xz(it.pts[0]), xz(it.pts[1]), way,
+                it.water)
     }));
+    // (GC3) the street area: lib/geom's pieces, each a way's stretch or a junction (its first way), rings
+    // counter-clockwise from above, holes the other way
+    let mut areas: Vec<String> = Vec::new();
+    if let Some(g) = crate::derive::geometry(p) {
+        for pc in &g.streets.pieces {
+            if let geom::plan::Owner::Edge(e) = pc.owner {
+                if g.net.edges.get(e as usize).is_some_and(|ed| g.line_square[ed.line as usize]) {
+                    continue;
+                }
+            }
+            let junction = matches!(pc.owner, geom::plan::Owner::Node(_));
+            let rings: Vec<String> = pc.contours.iter().map(|c| list(c)).collect();
+            areas.push(format!("{{way: {}, junction: {}, area: {}, rings: [{}]}}", g.piece_item(pc.owner), junction, num(pc.area), rings.join(", ")));
+        }
+    }
+    section(&mut o, "street_areas", areas);
     match p.of(Kind::Point).find(|i| i.sub == POINT_START) {
         Some(st) => o.push_str(&format!("\nlet start = {{id: {}, at: {}, bearing: {}}}\n", st.id, xz(st.pts[0]), num(st.angle))),
         None => o.push_str("\nlet start = nil\n"),

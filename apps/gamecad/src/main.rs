@@ -11,6 +11,7 @@
 //   gamecad --png PLAN OUT.png [--view world|town|market|all] [--size WxH]   a picture of the plan
 //   gamecad --export PLAN OUT.jfs           the plan as a JFScript module (citymap.jfs) for game 2's town modules
 //   gamecad --resave IN OUT                 read and write again: the file in its one form
+//   gamecad --derive IN OUT                 (GC3) the derived blocks, parcels and bridges made again (derive.rs)
 //
 // The parts: the plan (model.rs), its file (format.rs), plane geometry (geo.rs), the checks (checks.rs), the export
 // (export.rs), the drawing on render2d (draw.rs), the inspection sheets (sheet.rs), the editor (app.rs, view.rs,
@@ -23,6 +24,7 @@ extern crate alloc;
 
 mod app;
 mod checks;
+mod derive;
 mod draw;
 mod export;
 mod format;
@@ -73,7 +75,7 @@ impl Ctx {
     }
 }
 
-pub const GROUPS: &[&str] = &["model", "file", "fuzz", "checks", "export", "script", "draw", "draft"];
+pub const GROUPS: &[&str] = &["model", "file", "fuzz", "checks", "export", "script", "draw", "derive", "draft"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -92,6 +94,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "export" => t_core::export(&mut c),
             "script" => t_core::script(&mut c),
             "draw" => t_core::draw(&mut c),
+            "derive" => t_draft::derive(&mut c),
             _ => t_draft::draft(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -198,6 +201,35 @@ fn run() -> i32 {
             return 1;
         }
         out(&format!("{outp}: {} bytes, {} findings in the plan\n", text.len(), rep.findings.len()));
+        return 0;
+    }
+    if args.iter().any(|a| a == "--derive") {
+        let Some((inp, outp)) = value2("--derive") else {
+            out("Aufruf: gamecad --derive EIN.citymap AUS.citymap\n");
+            return 2;
+        };
+        let p = match load(&inp) {
+            Ok(p) => p,
+            Err(e) => {
+                out(&format!("{e}\n"));
+                return 1;
+            }
+        };
+        let Some((d, info)) = derive::derive(&p) else {
+            out("gamecad: lib/geom could not derive the plan\n");
+            return 1;
+        };
+        let text = format::write(&d);
+        if !plat::write_file(&outp, text.as_bytes()) {
+            out(&format!("{outp}: not written\n"));
+            return 1;
+        }
+        let rep = checks::check(&d);
+        out(&format!("{outp}: {} blocks, {} parcels, {} bridges derived ({} spanned by hand); {} findings\n", info.blocks, info.parcels, info.bridges, info.kept,
+                     rep.findings.len()));
+        for n in info.notes.iter().take(20) {
+            out(&format!("  {n}\n"));
+        }
         return 0;
     }
     if args.iter().any(|a| a == "--resave") {

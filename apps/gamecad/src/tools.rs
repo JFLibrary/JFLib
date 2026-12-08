@@ -29,6 +29,11 @@ fn plan_layer(l: &Layers, id: render2d::LayerId) -> bool {
     !(id == l.world || id == l.grid10 || id == l.grid100 || id == l.labels || id == l.furniture)
 }
 
+/// what the snaps look at: the plan without the street area (its kerbs; the ways snap at their centre lines)
+fn snap_layer(l: &Layers, id: render2d::LayerId) -> bool {
+    plan_layer(l, id) && id != l.pavements
+}
+
 /// x to a multiple of step
 fn round_to(x: f64, step: f64) -> f64 {
     geom::math::floor(x / step + 0.5) * step
@@ -61,7 +66,7 @@ impl Editor {
             if let Some(b) = base {
                 opt = opt.with_base(b);
             }
-            let list = d.s.snaps_filtered(p, &opt, &|x| plan_layer(&l, x));
+            let list = d.s.snaps_filtered(p, &opt, &|x| snap_layer(&l, x));
             for s in list {
                 let own = d.owner(s.target.entity);
                 let other = s.other.as_ref().map_or(0, |o| d.owner(o.entity));
@@ -312,7 +317,7 @@ impl Editor {
                         let v = self.view.borrow_mut();
                         let mut d = v.d.borrow_mut();
                         for &id in &ids {
-                            let _ = d.sync(&self.plan, id);
+                            let _ = d.sync_fast(&self.plan, id);
                         }
                     }
                     self.highlight();
@@ -343,6 +348,20 @@ impl Editor {
             Drag::Grip(..) | Drag::Move(..) if released => {
                 if let Some(b) = self.before.take() {
                     if b != self.plan {
+                        // moved: a derived parcel or bridge is locked; the street area anew
+                        let moved: Vec<u32> = match &self.drag {
+                            Drag::Grip(id, _) => alloc::vec![*id],
+                            _ => self.sel.clone(),
+                        };
+                        self.lock(&moved);
+                        {
+                            let v = self.view.borrow_mut();
+                            let mut d = v.d.borrow_mut();
+                            for &id in &moved {
+                                let _ = d.sync(&self.plan, id);
+                            }
+                        }
+                        self.highlight();
                         self.undo.push(b);
                         if self.undo.len() > 200 {
                             self.undo.remove(0);
@@ -361,12 +380,13 @@ impl Editor {
         }
     }
 
-    /// an item changed during a drag: drawn again, no undo step yet
+    /// an item changed during a drag: drawn again (a way as its band, the street area waits for the drop), no undo
+    /// step yet
     fn changed_live(&mut self, id: u32) {
         {
             let v = self.view.borrow_mut();
             let mut d = v.d.borrow_mut();
-            let _ = d.sync(&self.plan, id);
+            let _ = d.sync_fast(&self.plan, id);
         }
         self.highlight();
         self.ver += 1;

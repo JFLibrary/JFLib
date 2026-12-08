@@ -93,10 +93,10 @@ fn pale(p: &Plan) -> gpu::Result<Drawing> {
 fn close_up(d: &mut Drawing, f: &Finding) -> Vec<u8> {
     let s = &mut d.s;
     s.clear_highlights(render2d::HL_SELECTED | render2d::HL_HOVER);
-    for &e in d.entities(f.b).to_vec().iter() {
+    for e in d.entities(f.b) {
         let _ = d.s.set_highlight(e, render2d::HL_SELECTED);
     }
-    for &e in d.entities(f.a).to_vec().iter() {
+    for e in d.entities(f.a) {
         let _ = d.s.set_highlight(e, render2d::HL_HOVER);
     }
     let half = (2.6 * f.r).max(30.0);

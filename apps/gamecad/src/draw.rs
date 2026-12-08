@@ -5,6 +5,11 @@
 // metres.  The scene lives without a device (Scene::new_cpu): the editor hangs it on the view's device, the PNG export
 // and the inspection sheets draw it through the CPU path (Scene::draw_cpu), the same bytes on every target.
 //
+// (GC3) The ways are drawn as lib/geom's street area (derive.rs: the pieces of the edges and the junctions with their
+// rounded corners, kerbs along the street sides, a street's carriageway over its pavements), so crossings and the
+// mouths onto squares join cleanly; where lib/geom refuses the plan, and for a way being dragged, as bands of their
+// widths along the centre lines (the look of GC2).
+//
 // Every entity belongs to an item (owner, by the entity's slot); `sync` draws one item again after an edit, `build`
 // the whole plan.  Kinds can be hidden (the editor's layers): their entities are not made.  The names are placed
 // together after the shapes (labels.rs: by priority, clear of each other, of the points' symbols and of other ways),
@@ -15,6 +20,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use geom::plan;
 use gpu::Result;
 use render2d::{Camera, Cap, EntityId, HAlign, HatchLine, Join, Layer, LayerId, Scene, Shape, Style, StyleId, Text, TextStyle, TextStyleId, Unit, VAlign};
 
@@ -70,6 +76,13 @@ pub struct Drawing {
     reqs: BTreeMap<u32, Vec<Req>>,
     label_ents: Vec<EntityId>,
     measured: BTreeMap<(String, u64), Option<[f64; 4]>>,
+    /// (GC3) the street area is drawn (else the ways' bands), its entities
+    street_mode: bool,
+    street_ents: Vec<EntityId>,
+    /// the street pieces of each way (picked and highlighted with it)
+    street_of: BTreeMap<u32, Vec<EntityId>>,
+    /// ways drawn as bands for the moment (dragged), drawn again from the street area by the next sync
+    banded: Vec<u32>,
     /// (tests) the names as placed last and what they kept clear of
     pub placed: Vec<labels::Placed>,
     pub obs: Vec<Obstacle>,
@@ -152,7 +165,7 @@ impl Drawing {
         let tstyle = TextStyle::new(font);
         let text = s.add_text_style(&tstyle)?;
         Ok(Drawing { s, l, owner: Vec::new(), ents: BTreeMap::new(), styles: BTreeMap::new(), wstyles: BTreeMap::new(), text, tstyle, reqs: BTreeMap::new(),
-                     label_ents: Vec::new(), measured: BTreeMap::new(), placed: Vec::new(), obs: Vec::new(), hidden: Vec::new(), dim: 0, world: Vec::new(), furniture: Vec::new() })
+                     label_ents: Vec::new(), measured: BTreeMap::new(), placed: Vec::new(), obs: Vec::new(), street_mode: false, street_ents: Vec::new(), street_of: BTreeMap::new(), banded: Vec::new(), hidden: Vec::new(), dim: 0, world: Vec::new(), furniture: Vec::new() })
     }
 
     /// a style, made once per key
@@ -175,8 +188,12 @@ impl Drawing {
     }
 
     /// an item's entities
-    pub fn entities(&self, id: u32) -> &[EntityId] {
-        self.ents.get(&id).map_or(&[], |v| v.as_slice())
+    pub fn entities(&self, id: u32) -> Vec<EntityId> {
+        let mut v = self.ents.get(&id).cloned().unwrap_or_default();
+        if let Some(s) = self.street_of.get(&id) {
+            v.extend_from_slice(s);
+        }
+        v
     }
 
 
@@ -249,7 +266,10 @@ impl Drawing {
         for id in ids {
             self.unsync(id);
         }
-        let mut first = Ok(());
+        self.banded.clear();
+        self.reqs.clear();
+        let streets = self.streets(p);
+        let mut first = streets;
         for it in &p.items {
             if let Err(e) = self.item(it) {
                 self.unsync(it.id);
@@ -276,6 +296,21 @@ impl Drawing {
 
     /// one item anew (after an edit; gone from the plan: removed)
     pub fn sync(&mut self, p: &Plan, id: u32) -> Result<()> {
+        // a way or a square (or a thing that is gone: it may have been one) changes the street area of its neighbours
+        let streety = p.get(id).is_none_or(|i| i.kind.is_way() || i.kind == Kind::Square);
+        if streety || !self.banded.is_empty() {
+            let mode = self.street_mode;
+            let _ = self.streets(p);
+            if self.street_mode != mode {
+                return self.build(p);
+            }
+            for w in core::mem::take(&mut self.banded) {
+                self.unsync(w);
+                if let Some(it) = p.get(w) {
+                    let _ = self.item(it);
+                }
+            }
+        }
         self.unsync(id);
         let r = match p.get(id) {
             Some(it) => {
@@ -289,6 +324,113 @@ impl Drawing {
         };
         let names = self.place_labels(p);
         if r.is_ok() { names } else { r }
+    }
+
+    /// one item anew while it is dragged: a way as its bands, the street area as it was (no new street area per frame)
+    pub fn sync_fast(&mut self, p: &Plan, id: u32) -> Result<()> {
+        let way = p.get(id).is_some_and(|i| i.kind.is_way());
+        if !way {
+            return self.sync(p, id);
+        }
+        self.unsync(id);
+        if !self.banded.contains(&id) {
+            self.banded.push(id);
+        }
+        let mode = core::mem::replace(&mut self.street_mode, false);
+        let r = match p.get(id) {
+            Some(it) => self.item(it),
+            None => Ok(()),
+        };
+        self.street_mode = mode;
+        r
+    }
+
+    /// (GC3) the street area anew: the pieces of lib/geom's street area, filled by the kind of their way (junctions a
+    /// shade darker), kerbs along their street sides; false: lib/geom refused the plan (the ways are drawn as bands)
+    fn streets(&mut self, p: &Plan) -> Result<()> {
+        for e in core::mem::take(&mut self.street_ents) {
+            if let Some(o) = self.owner.get_mut(e.slot as usize) {
+                *o = 0;
+            }
+            let _ = self.s.remove(e);
+        }
+        self.street_of.clear();
+        let Some(g) = crate::derive::geometry(p) else {
+            self.street_mode = false;
+            return Ok(());
+        };
+        self.street_mode = true;
+        let kerb = self.style(0xF200_0001, || {
+            let mut s = st(0xFF8C_8274, 1.0, Unit::Px);
+            s.cap = Cap::Butt;
+            s
+        })?;
+        for pc in &g.streets.pieces {
+            // (a square's edge is a line of the network: the square draws itself)
+            if let plan::Owner::Edge(e) = pc.owner {
+                if g.net.edges.get(e as usize).is_some_and(|ed| g.line_square[ed.line as usize]) {
+                    continue;
+                }
+            }
+            let id = g.piece_item(pc.owner);
+            let Some(it) = p.get(id) else { continue };
+            if self.hidden.contains(&it.kind) {
+                continue;
+            }
+            let junction = matches!(pc.owner, plan::Owner::Node(_));
+            let base = match it.kind {
+                Kind::Street if it.sidewalk > 0.0 => 0xFFDD_D6C9,
+                Kind::Street if it.surface == 3 => 0xFFF6_ECD3,
+                Kind::Street => 0xFFFB_F9F4,
+                Kind::Lane => 0xFFF4_EFE4,
+                _ => 0xFFE9_DCBE,
+            };
+            let color = if junction { darker(base) } else { base };
+            let sty = self.style(0xF300_0000 | (color & 0x00FF_FFFF), || Style::new(color))?;
+            let rings: Vec<Vec<Shape>> = pc.contours.iter().map(|c| vec![Shape::Polyline { points: c, closed: true }]).collect();
+            let refs: Vec<&[Shape]> = rings.iter().map(|r| r.as_slice()).collect();
+            if let Ok(e) = self.s.insert(self.l.pavements, sty, &Shape::Fill { rings: &refs }) {
+                self.street_ents.push(e);
+                // (a click on the street area picks its way)
+                let slot = e.slot as usize;
+                if self.owner.len() <= slot {
+                    self.owner.resize(slot + 1, 0);
+                }
+                self.owner[slot] = id;
+                self.street_of.entry(id).or_default().push(e);
+            }
+            // kerbs: the runs of a contour along street sides, ends and corners (not the seams between pieces)
+            for (c, fac) in pc.contours.iter().zip(&pc.facing) {
+                let n = c.len();
+                if n < 2 || fac.len() != n {
+                    continue;
+                }
+                let Some(start) = (0..n).find(|&i| !fac[i].is_front()) else {
+                    if let Ok(e) = self.s.insert(self.l.pavements, kerb, &Shape::Polyline { points: c, closed: true }) {
+                        self.street_ents.push(e);
+                    }
+                    continue;
+                };
+                let mut run: Vec<P> = Vec::new();
+                for k in 1..=n {
+                    let i = (start + k) % n;
+                    if fac[i].is_front() {
+                        if run.is_empty() {
+                            run.push(c[i]);
+                        }
+                        run.push(c[(i + 1) % n]);
+                    } else {
+                        if run.len() >= 2 {
+                            if let Ok(e) = self.s.insert(self.l.pavements, kerb, &Shape::Polyline { points: &run, closed: false }) {
+                                self.street_ents.push(e);
+                            }
+                        }
+                        run.clear();
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     /// a name an item asks for (placed with the others by place_labels)
@@ -379,6 +521,28 @@ impl Drawing {
         let key = ((it.kind as u32) << 16) | ((it.sub as u32) << 8);
         let l = self.l;
         match it.kind {
+            Kind::Street | Kind::Lane | Kind::Path if self.street_mode => {
+                // (GC3) the street area draws the way; over it a street's carriageway and the centre line (what the
+                // snaps find)
+                if it.kind == Kind::Street && it.sidewalk > 0.0 {
+                    let top_c = if it.surface == 3 { 0xFFF6_ECD3 } else { 0xFFFB_F9F4 };
+                    let top = self.width_style(top_c, it.width as f32)?;
+                    let top = self.butt(top)?;
+                    self.put(id, l.ways, top, &Shape::Polyline { points: &it.pts, closed: false })?;
+                }
+                let axis = self.style(0xF200_0002, || {
+                    let mut s = st(0x50806A50, 0.0, Unit::Px);
+                    s.cap = Cap::Butt;
+                    s
+                })?;
+                self.put(id, l.ways, axis, &Shape::Polyline { points: &it.pts, closed: false })?;
+                let h = match it.kind {
+                    Kind::Street => (0.45 * it.width).clamp(2.5, 6.0),
+                    Kind::Lane => (0.55 * it.width).clamp(1.5, 3.0),
+                    _ => (0.6 * it.width).clamp(1.2, 2.5),
+                };
+                self.req(id, 2, &it.name, h, 0xFF40_3A30, Place::Along(it.pts.clone()));
+            }
             Kind::Street | Kind::Lane | Kind::Path => {
                 let full = it.band_width() as f32;
                 let (edge_c, top_c) = match it.kind {
@@ -711,6 +875,12 @@ impl Drawing {
         Ok(())
     }
 
+}
+
+/// a colour a shade darker (the junctions' paving)
+fn darker(c: u32) -> u32 {
+    let ch = |s: u32| (((c >> s) & 255) * 15 / 16) << s;
+    (c & 0xFF00_0000) | ch(16) | ch(8) | ch(0)
 }
 
 /// the unit vector of a compass bearing (degrees clockwise from north)

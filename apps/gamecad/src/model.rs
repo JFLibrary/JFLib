@@ -273,7 +273,8 @@ pub struct Item {
     pub roof: u8,
     /// a parcel's front: the edge from point i to point i + 1 that faces its street (None: the check finds it)
     pub front: Option<u32>,
-    /// a block or parcel made by GC3 from the streets (it may make it again), not drawn by hand
+    /// a block, parcel or bridge made by GC3 from the streets (it may make it again); a parcel or bridge the user
+    /// changed is no longer derived (locked: kept as it is when the plan is derived again)
     pub derived: bool,
     /// a point's direction: degrees clockwise from north (game 2's yaw is minus this)
     pub angle: f64,
@@ -284,6 +285,13 @@ pub struct Item {
     pub water: u32,
     /// a wall that closes on itself
     pub closed: bool,
+    /// (GC3) a way's corner radius where it meets another (0: sharp corners)
+    pub radius: f64,
+    /// (GC3) a block's parcels: the range of their front widths and their depth (m; 0: the defaults), the seed the
+    /// widths are drawn from (0: one from the block's place)
+    pub pwidths: [f64; 2],
+    pub pdepth: f64,
+    pub seed: u32,
 }
 
 impl Item {
@@ -291,20 +299,23 @@ impl Item {
     pub fn new(kind: Kind, sub: u8) -> Item {
         let mut it = Item { id: 0, kind, sub, name: String::new(), pts: Vec::new(), widths: Vec::new(), width: 0.0, sidewalk: 0.0, surface: 0, open: 0,
                             tracks: 0, floors: [0, 0], build: [0; 4], roof: 0, front: None, derived: false, angle: 0.0, line: 0, way: 0, water: 0,
-                            closed: false };
+                            closed: false, radius: 0.0, pwidths: [0.0, 0.0], pdepth: 0.0, seed: 0 };
         match kind {
             Kind::Street => {
                 it.width = if sub == STREET_MAIN { 8.0 } else { 6.0 };
                 it.sidewalk = if sub == 2 { 0.0 } else { 2.0 };
                 it.surface = if sub == 2 { 3 } else { 1 };
+                it.radius = if sub == 2 { 6.0 } else { 4.0 };
             }
             Kind::Lane => {
                 it.width = 3.5;
                 it.surface = 1;
+                it.radius = 1.5;
             }
             Kind::Path => {
                 it.width = 2.5;
                 it.surface = 3;
+                it.radius = 1.0;
             }
             Kind::Railway => {
                 it.tracks = 1;
@@ -409,9 +420,6 @@ impl Item {
         if self.roof as usize >= ROOFS.len() {
             self.roof = 0;
         }
-        if !matches!(k, Kind::Block | Kind::Parcel | Kind::Special) {
-            self.derived = false;
-        }
         if k != Kind::Point {
             self.angle = 0.0;
             self.line = 0;
@@ -422,6 +430,17 @@ impl Item {
         }
         if k != Kind::Wall {
             self.closed = false;
+        }
+        if !k.is_way() {
+            self.radius = 0.0;
+        }
+        if k != Kind::Block {
+            self.pwidths = [0.0, 0.0];
+            self.pdepth = 0.0;
+            self.seed = 0;
+        }
+        if !matches!(k, Kind::Block | Kind::Parcel | Kind::Special | Kind::Bridge) {
+            self.derived = false;
         }
     }
 
@@ -437,6 +456,9 @@ impl Item {
         self.width = q(self.width);
         self.sidewalk = q(self.sidewalk);
         self.angle = q(self.angle);
+        self.radius = q(self.radius);
+        self.pwidths = [q(self.pwidths[0]), q(self.pwidths[1])];
+        self.pdepth = q(self.pdepth);
     }
 }
 

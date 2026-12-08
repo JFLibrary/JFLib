@@ -13,7 +13,7 @@ use crate::format as file;
 use crate::model::*;
 use crate::{draw, export, Ctx};
 
-fn item(kind: Kind, sub: u8, name: &str, pts: &[[f64; 2]]) -> Item {
+pub fn item(kind: Kind, sub: u8, name: &str, pts: &[[f64; 2]]) -> Item {
     let mut it = Item::new(kind, sub);
     it.name = String::from(name);
     it.pts = pts.to_vec();
@@ -405,7 +405,7 @@ pub fn export(c: &mut Ctx) {
               "let parcels = [", "let specials = [", "let greens = [", "let walls = [", "let points = [", "let bridges = [", "let start = {"] {
         c.ok(a.contains(s), &format!("the module has {s}"));
     }
-    c.ok(a.contains("{id: 2, name: \"Querstraße\", class: \"side\", width: 6.00, sidewalk: 1.50, full_width: 9.00, surface: \"cobble\", tram: false, dead_ends: [\"start\"], length: 160.00, points: [[0.00, 80.00], [0.00, -80.00]]}"),
+    c.ok(a.contains("{id: 2, name: \"Querstraße\", class: \"side\", width: 6.00, sidewalk: 1.50, full_width: 9.00, surface: \"cobble\", radius: 4.00, tram: false, dead_ends: [\"start\"], length: 160.00, points: [[0.00, 80.00], [0.00, -80.00]]}"),
          "a street: its values, the plan's y as game 2's -z");
     c.ok(a.contains("tram: true"), "the tram's street is marked");
     // a ring the other way round: counter-clockwise from above, its front edge renumbered
@@ -507,7 +507,7 @@ pub fn draw(c: &mut Ctx) {
     if let Some(i) = p2.get_mut(id) {
         i.pts[1] = [0.0, 60.0];
     }
-    c.ok(d.sync(&p2, id).is_ok() && d.s.len() == n, "an item drawn again keeps the count of entities");
+    c.ok(d.sync(&p2, id).is_ok() && d.s.len() > n / 2, "an item drawn again (with the street area around it)");
     let hash = draw::fnv(&draw::image(&mut d.s, &cam, 640, 480));
     c.note(&format!("picture FNV-1a {hash:016x} (the same on every target)"));
     // names: two points with names at one place (the second finds no free place and is left out), a street through a

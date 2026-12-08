@@ -90,3 +90,118 @@ pub fn draft(c: &mut Ctx) {
         c.note(&format!("the checks of the draft: {} ms", (plat::time_us() - t0) / 1000));
     }
 }
+
+/// a small town for the derivation: a grid of three streets each way around four blocks, a special building at a
+/// corner, a river east of it with a street across, a start point
+pub fn town() -> Plan {
+    use crate::t_core::item;
+    let mut p = Plan::new();
+    p.name = alloc::string::String::from("Gitter");
+    let street = |p: &mut Plan, pts: &[[f64; 2]], open: u8| {
+        let mut s = item(Kind::Street, 1, "", pts);
+        s.width = 6.0;
+        s.sidewalk = 1.5;
+        s.radius = 4.0;
+        s.open = open;
+        p.add(s);
+    };
+    for k in [-100.0, 0.0, 100.0] {
+        street(&mut p, &[[k, -100.0], [k, 100.0]], 0);
+        street(&mut p, &[[-100.0, k], [100.0, k]], 0);
+    }
+    street(&mut p, &[[100.0, 0.0], [230.0, 0.0]], OPEN_END);
+    let mut river = item(Kind::River, 0, "Fluss", &[[165.0, -300.0], [160.0, 0.0], [170.0, 300.0]]);
+    river.widths = alloc::vec![20.0, 20.0, 20.0];
+    p.add(river);
+    p.add(item(Kind::Special, 5, "Schule", &[[-95.5, -95.5], [-70.0, -95.5], [-70.0, -70.0], [-95.5, -70.0]]));
+    p.add(item(Kind::Point, POINT_START, "", &[[-50.0, 50.0]]));
+    p
+}
+
+pub fn derive(c: &mut Ctx) {
+    use crate::derive;
+    let p = town();
+    let Some((d1, info)) = derive::derive(&p) else {
+        c.ok(false, "the town derives");
+        return;
+    };
+    c.ok(info.blocks == 4 && info.bridges == 1 && info.parcels >= 30, &format!("the town: {} blocks, {} parcels, {} bridges", info.blocks, info.parcels, info.bridges));
+    c.ok(d1.of(Kind::Parcel).all(|i| i.derived) && d1.of(Kind::Block).all(|i| i.derived), "derived parcels and blocks carry the flag");
+    let rep = checks::check(&d1);
+    c.ok(rep.findings.is_empty(), &format!("the derived town passes every rule: {:?}", rep.findings.iter().take(4).map(|f| f.text.clone()).collect::<Vec<_>>()));
+    let lots = d1.count(Kind::Parcel) + d1.count(Kind::Special);
+    c.ok(rep.fronts.len() == lots, &format!("every derived parcel has its front ({} of {lots})", rep.fronts.len()));
+    // no derived parcel on the school (reserved), none in the river
+    let school = d1.of(Kind::Special).next().map(|s| s.pts.clone()).unwrap_or_default();
+    let on_school = d1.of(Kind::Parcel).filter(|q| plan_overlap(&q.pts, &school) > 0.5).count();
+    c.ok(on_school == 0, &format!("no parcel on the reserved school ({on_school})"));
+    // deriving again gives the same bytes
+    let a = file::write(&d1);
+    match derive::derive(&d1) {
+        Some((d2, _)) => {
+            c.ok(file::write(&d2) == a, "derived again: the same bytes");
+        }
+        None => {
+            c.ok(false, "derived again");
+        }
+    }
+    // a hand edit survives: a derived parcel made smaller (and so locked) stays as it is, the others make room
+    let mut h = d1.clone();
+    let Some(id) = h.of(Kind::Parcel).map(|i| i.id).nth(5) else {
+        c.ok(false, "a parcel to edit");
+        return;
+    };
+    if let Some(it) = h.get_mut(id) {
+        let cen = crate::geo::centroid(&it.pts);
+        it.pts[0] = [q(it.pts[0][0] + (cen[0] - it.pts[0][0]) * 0.2), q(it.pts[0][1] + (cen[1] - it.pts[0][1]) * 0.2)];
+        it.derived = false;
+        it.name = alloc::string::String::from("Von Hand");
+        it.sub = 2;
+    }
+    let edited = h.get(id).cloned();
+    match derive::derive(&h) {
+        Some((d3, _)) => {
+            c.ok(d3.get(id) == edited.as_ref(), "the edited parcel is kept as the user left it (points, values, id)");
+            let mine = edited.map(|e| e.pts).unwrap_or_default();
+            let over = d3.of(Kind::Parcel).filter(|q| q.id != id && plan_overlap(&q.pts, &mine) > 0.5).count();
+            c.ok(over == 0, &format!("no derived parcel on it ({over})"));
+            c.ok(checks::check(&d3).findings.is_empty(), "the town passes every rule after the hand edit and a new derivation");
+        }
+        None => {
+            c.ok(false, "derived after the hand edit");
+        }
+    }
+    // a block keeps its parcels' range: narrower fronts, more parcels
+    let mut b = d1.clone();
+    let bid = b.of(Kind::Block).map(|i| i.id).next().unwrap_or(0);
+    let before = d1.count(Kind::Parcel);
+    if let Some(it) = b.get_mut(bid) {
+        it.pwidths = [5.0, 7.0];
+    }
+    match derive::derive(&b) {
+        Some((d4, _)) => {
+            c.ok(d4.get(bid).is_some_and(|i| i.pwidths == [5.0, 7.0]), "the block keeps its range when derived again");
+            c.ok(d4.count(Kind::Parcel) > before, &format!("narrower fronts, more parcels: {} instead of {before}", d4.count(Kind::Parcel)));
+        }
+        None => {
+            c.ok(false, "derived with a block's range");
+        }
+    }
+    // the street area: a junction piece for each of the nine crossings and corners, nothing overlapping
+    if let Some(g) = derive::geometry(&p) {
+        let junctions = g.streets.pieces.iter().filter(|q| matches!(q.owner, geom::plan::Owner::Node(_))).count();
+        c.ok(junctions >= 5 && g.crossings.len() == 1, &format!("the street area: {} pieces, {junctions} junctions, {} crossing of water", g.streets.pieces.len(), g.crossings.len()));
+    }
+    let t0 = plat::time_us();
+    let _ = derive::derive(&d1);
+    c.note(&format!("the town derived in {} ms", (plat::time_us() - t0) / 1000));
+}
+
+/// the area two rings share
+fn plan_overlap(a: &[[f64; 2]], b: &[[f64; 2]]) -> f64 {
+    if a.len() < 3 || b.len() < 3 {
+        return 0.0;
+    }
+    let ops = [geom::region::Operand::closed(alloc::vec![a.to_vec()]), geom::region::Operand::closed(alloc::vec![b.to_vec()])];
+    geom::region::intersection(&ops, geom::region::FillRule::NonZero).map_or(0.0, |cs| geom::region::area(&cs))
+}

@@ -36,6 +36,9 @@ const R_ANGLE: RangeF = RangeF::new(-360.0, 360.0, 15.0, 2, 0);
 const R_FLOORS: Range = Range::new(1, MAX_FLOORS as i32, 1, 0);
 const R_SHARE: Range = Range::new(0, 100, 5, 0);
 const R_TRACKS: Range = Range::new(1, 8, 1, 0);
+const R_RADIUS: RangeF = RangeF::new(0.0, 50.0, 0.5, 2, 0);
+const R_PWIDTH: RangeF = RangeF::new(0.0, 200.0, 0.5, 2, 0);
+const R_SEED: Range = Range::new(0, i32::MAX, 1, 0);
 
 pub fn panel(e: &mut Editor, ui: &mut Ui) {
     let names = [t("Eigenschaften"), t("Ebenen"), t("Befunde")];
@@ -148,6 +151,7 @@ fn item_props(e: &mut Editor, ui: &mut Ui, id: u32) {
         if let Some(i) = e.plan.get_mut(id) {
             i.name = clean;
         }
+        e.lock(&[id]);
         e.changed(&[id]);
     }
     let info = it.kind.info();
@@ -187,6 +191,9 @@ fn item_props(e: &mut Editor, ui: &mut Ui, id: u32) {
         }
     }
     if it.kind.is_way() {
+        if let Some(w) = metres(ui, base + 13, t("Eckradius an Kreuzungen (m)"), it.radius, &R_RADIUS) {
+            set(&mut |i| i.radius = w);
+        }
         let mut a = (it.open & OPEN_START != 0) as i32;
         let mut b = (it.open & OPEN_END != 0) as i32;
         if ui.checkbox(base + 5, t("Sackgasse am Anfang"), &mut a) & EV_ACT != 0 {
@@ -296,10 +303,38 @@ fn item_props(e: &mut Editor, ui: &mut Ui, id: u32) {
             if ui.checkbox(base + 12, t("Abgeleitet (GC3 darf es neu machen)"), &mut dv) & EV_ACT != 0 {
                 set(&mut |i| i.derived = !i.derived);
             }
+            if it.kind == Kind::Block {
+                caption(ui, t("Parzellen des Blocks (0: die Vorgabe nach seinen Wegen)"));
+                if let Some(w) = metres(ui, base + 14, t("schmalste Front (m)"), it.pwidths[0], &R_PWIDTH) {
+                    set(&mut |i| i.pwidths[0] = w);
+                }
+                if let Some(w) = metres(ui, base + 15, t("breiteste Front (m)"), it.pwidths[1], &R_PWIDTH) {
+                    set(&mut |i| i.pwidths[1] = w);
+                }
+                if let Some(w) = metres(ui, base + 16, t("Tiefe (m)"), it.pdepth, &R_PWIDTH) {
+                    set(&mut |i| i.pdepth = w);
+                }
+                if let Some(n) = whole(ui, base + 17, t("Samen der Breiten"), it.seed as i32, &R_SEED) {
+                    set(&mut |i| i.seed = n.max(0) as u32);
+                }
+                if ui.button(base + 18, t("Neu ableiten")) & EV_ACT != 0 {
+                    ui.cmd_run(CMD_DERIVE, 0);
+                }
+            }
         }
         _ => {}
     }
+    if matches!(it.kind, Kind::Parcel | Kind::Bridge) {
+        let mut dv = it.derived as i32;
+        if ui.checkbox(base + 12, t("Abgeleitet (GC3 darf es neu machen)"), &mut dv) & EV_ACT != 0 {
+            set(&mut |i| i.derived = !i.derived);
+        }
+    }
     if let Some(mut n) = change {
+        // a derived parcel or bridge the user changes is locked (unless the change is the flag itself)
+        if it.derived && n.derived && matches!(n.kind, Kind::Parcel | Kind::Bridge) {
+            n.derived = false;
+        }
         n.quantize();
         e.edit(&[id], |p| {
             if let Some(i) = p.get_mut(id) {

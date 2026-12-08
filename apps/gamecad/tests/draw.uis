@@ -37,9 +37,9 @@ expect text:"Parzelle 3 (Wohnen) gezeichnet (400,00 m²)" exists
 key esc
 wait 200
 # what the view shows: the carriageway, a pavement, the lane, the parcel
-expect pixel 430 422 #FBF9F4
+expect pixel 430 418 #FBF9F4
 expect pixel 430 415 #DDD6C9
-expect pixel 480 482 #F4EFE4
+expect pixel 482 482 #F4EFE4
 expect pixel 520 392 #E9CDAA
 # select the parcel, drag its corner (30, 25) to (35, 30): 500 m²
 key v
@@ -65,7 +65,7 @@ key ctrl+a
 type "gamecad-draw.citymap"
 click button:"Speichern"
 wait 300
-expect text:"Gespeichert: gamecad-draw.citymap (378 Bytes, FNV-1a 9ffdef5e27784afc)" exists
+expect text:"Gespeichert: gamecad-draw.citymap (406 Bytes, FNV-1a aeff0c1ab526f210)" exists
 expect text:"plan.citymap – GameCAD" missing
 # a new plan, then the saved one opened again (the view shows it whole) and saved: the same bytes (the same length
 # and FNV-1a)
@@ -81,20 +81,20 @@ key ctrl+a
 type "gamecad-draw.citymap"
 click button:"Öffnen"
 wait 300
-expect text:"Geöffnet: gamecad-draw.citymap (3 Objekte, 378 Bytes, FNV-1a 9ffdef5e27784afc)" exists
+expect text:"Geöffnet: gamecad-draw.citymap (3 Objekte, 406 Bytes, FNV-1a aeff0c1ab526f210)" exists
 expect text:"Straßen: 1" exists
 expect text:"Gassen: 1" exists
 expect text:"Parzellen: 1" exists
 key ctrl+s
 wait 200
-expect text:"Gespeichert: gamecad-draw.citymap (378 Bytes, FNV-1a 9ffdef5e27784afc)" exists
+expect text:"Gespeichert: gamecad-draw.citymap (406 Bytes, FNV-1a aeff0c1ab526f210)" exists
 # the export as a JFScript module and as a picture of the view, beside the plan (build/)
 key ctrl+e
 wait 200
 expect #1048588 text "citymap.jfs"
 click button:"Speichern"
 wait 300
-expect text:"Exportiert: citymap.jfs (1416 Bytes; 4 Befunde im Plan)" exists
+expect text:"Exportiert: citymap.jfs (2057 Bytes; 4 Befunde im Plan)" exists
 cmd 6
 wait 200
 expect #1048588 text "gamecad-draw.png"

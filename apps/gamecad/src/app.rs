@@ -56,6 +56,7 @@ pub const CMD_FINISH: u32 = 19;
 pub const CMD_BACK: u32 = 20;
 pub const CMD_ABOUT: u32 = 21;
 pub const CMD_SELECT_ALL: u32 = 22;
+pub const CMD_DERIVE: u32 = 23;
 /// the tools: CMD_TOOL + the tool's index
 pub const CMD_TOOL: u32 = 40;
 /// after the file dialog: arg = what it was for
@@ -92,7 +93,7 @@ pub const SNAP_BITS: [u32; 4] = [render2d::SNAP_END, render2d::SNAP_MID, render2
 // i18n
 pub const SNAP_NAMES: [&str; 5] = ["Endpunkt", "Mitte", "Schnitt", "Lot", "Raster"];
 
-static CMDS: [Command; 32] = [
+static CMDS: [Command; 33] = [
     Command::new(CMD_NEW, "&Neu", IC_PAGE, MOD_CTRL, b'N' as u32, 0),
     Command::new(CMD_OPEN, "Ö&ffnen…", IC_OPEN_FILE, MOD_CTRL, b'O' as u32, 0),
     Command::new(CMD_SAVE, "&Speichern", IC_SAVE, MOD_CTRL, b'S' as u32, 0),
@@ -105,6 +106,7 @@ static CMDS: [Command; 32] = [
     Command::new(CMD_DELETE, "&Löschen", IC_DELETE, 0, VK_DELETE, 0),
     Command::new(CMD_SELECT_ALL, "Alles aus&wählen", IC_SELECT_ALL, MOD_CTRL, b'A' as u32, 0),
     Command::new(CMD_CHECK, "Plan &prüfen", IC_ACCEPT, 0, VK_F5, 0),
+    Command::new(CMD_DERIVE, "Ab&leiten", IC_MAGIC_SELECT, MOD_CTRL, b'D' as u32, 0),
     Command::new(CMD_FIT, "&Ganzer Plan", IC_FIT_PAGE, MOD_CTRL, b'0' as u32, 0),
     Command::new(CMD_WORLD, "Die &Welt", IC_GLOBE, 0, 0, 0),
     Command::new(CMD_TOWN, "Die &Stadt", IC_HOME, 0, 0, 0),
@@ -128,7 +130,8 @@ static CMDS: [Command; 32] = [
 ];
 static M_FILE: [Mi; 9] = [Mi::Cmd(CMD_NEW), Mi::Cmd(CMD_OPEN), Mi::Cmd(CMD_SAVE), Mi::Cmd(CMD_SAVE_AS), Mi::Sep, Mi::Cmd(CMD_EXPORT_JFS), Mi::Cmd(CMD_EXPORT_PNG), Mi::Sep,
                           Mi::Cmd(CMD_QUIT)];
-static M_EDIT: [Mi; 7] = [Mi::Cmd(CMD_UNDO), Mi::Cmd(CMD_REDO), Mi::Sep, Mi::Cmd(CMD_SELECT_ALL), Mi::Cmd(CMD_DELETE), Mi::Sep, Mi::Cmd(CMD_CHECK)];
+static M_EDIT: [Mi; 8] = [Mi::Cmd(CMD_UNDO), Mi::Cmd(CMD_REDO), Mi::Sep, Mi::Cmd(CMD_SELECT_ALL), Mi::Cmd(CMD_DELETE), Mi::Sep, Mi::Cmd(CMD_DERIVE),
+                          Mi::Cmd(CMD_CHECK)];
 static M_DRAW: [Mi; 13] = [Mi::Cmd(CMD_TOOL), Mi::Sep, Mi::Cmd(CMD_TOOL + 1), Mi::Cmd(CMD_TOOL + 2), Mi::Cmd(CMD_TOOL + 3), Mi::Cmd(CMD_TOOL + 4), Mi::Cmd(CMD_TOOL + 5),
                            Mi::Cmd(CMD_TOOL + 6), Mi::Cmd(CMD_TOOL + 7), Mi::Cmd(CMD_TOOL + 8), Mi::Cmd(CMD_TOOL + 9), Mi::Sep, Mi::Cmd(CMD_FINISH)];
 static M_VIEW: [Mi; 9] = [Mi::Cmd(CMD_FIT), Mi::Cmd(CMD_WORLD), Mi::Cmd(CMD_TOWN), Mi::Cmd(CMD_MARKET), Mi::Sep, Mi::Cmd(CMD_ZOOM_IN), Mi::Cmd(CMD_ZOOM_OUT), Mi::Sep,
@@ -351,13 +354,13 @@ impl Editor {
         let mut d = v.d.borrow_mut();
         d.s.clear_highlights(render2d::HL_SELECTED | render2d::HL_HOVER);
         for &id in &self.sel {
-            let es = d.entities(id).to_vec();
+            let es = d.entities(id);
             for e in es {
                 let _ = d.s.set_highlight(e, render2d::HL_SELECTED);
             }
         }
         if first != 0 {
-            for e in d.entities(first).to_vec() {
+            for e in d.entities(first) {
                 let b = d.s.highlight(e) | render2d::HL_HOVER;
                 let _ = d.s.set_highlight(e, b);
             }
@@ -380,6 +383,37 @@ impl Editor {
         self.stale = true;
         self.draft.clear();
         self.rebuild();
+    }
+
+    /// (GC3) the derived blocks, parcels and bridges made again (one undo step)
+    pub fn derive(&mut self) {
+        match crate::derive::derive(&self.plan) {
+            Some((d, info)) => {
+                if d == self.plan {
+                    self.status = tf("Abgeleitet: unverändert ({} Blöcke, {} Parzellen, {} Brücken)", &[&format!("{}", info.blocks), &format!("{}", info.parcels),
+                                                                                                         &format!("{}", info.bridges)]);
+                    self.ver += 1;
+                    return;
+                }
+                self.push_undo();
+                self.plan = d;
+                self.rebuild();
+                self.check();
+                self.status = tf("Abgeleitet: {} Blöcke, {} Parzellen, {} Brücken", &[&format!("{}", info.blocks), &format!("{}", info.parcels), &format!("{}", info.bridges)]);
+            }
+            None => self.message(String::from(t("Der Plan lässt sich nicht ableiten: lib/geom hat das Wegenetz verweigert."))),
+        }
+    }
+
+    /// a derived parcel or bridge the user changes is no longer derived: the next derivation keeps it as it is
+    pub fn lock(&mut self, ids: &[u32]) {
+        for &id in ids {
+            if let Some(it) = self.plan.get_mut(id) {
+                if it.derived && matches!(it.kind, Kind::Parcel | Kind::Bridge) {
+                    it.derived = false;
+                }
+            }
+        }
     }
 
     /// run the checks
@@ -573,6 +607,7 @@ impl Editor {
             ui.toggle_button(ID_SNAP0 + k as u32, t(SNAP_NAMES[k]), &mut self.snaps[k]);
         }
         ui.separator();
+        ui.cmd_button(CMD_DERIVE, ST_SUBTLE);
         ui.cmd_button(CMD_CHECK, ST_SUBTLE);
         ui.box_end();
     }
@@ -808,6 +843,7 @@ impl App for Editor {
                 self.check();
                 self.panel_tab = 2;
             }
+            CMD_DERIVE => self.derive(),
             CMD_FIT | CMD_WORLD | CMD_TOWN | CMD_MARKET => {
                 let view = match id {
                     CMD_WORLD => "world",

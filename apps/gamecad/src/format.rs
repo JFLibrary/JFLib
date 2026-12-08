@@ -175,7 +175,18 @@ fn write_item(o: &mut String, it: &Item) {
             _ => "open both",
         });
     }
-    if it.derived && matches!(it.kind, Kind::Block | Kind::Parcel | Kind::Special) {
+    if it.kind.is_way() && cents(it.radius) != 0 {
+        line(o, &format!("radius {}", num(it.radius)));
+    }
+    if it.kind == Kind::Block {
+        if it.pwidths != [0.0, 0.0] || cents(it.pdepth) != 0 {
+            line(o, &format!("parcels {} {} {}", num(it.pwidths[0]), num(it.pwidths[1]), num(it.pdepth)));
+        }
+        if it.seed != 0 {
+            line(o, &format!("seed {}", it.seed));
+        }
+    }
+    if it.derived && matches!(it.kind, Kind::Block | Kind::Parcel | Kind::Special | Kind::Bridge) {
         line(o, "derived");
     }
     for (k, p) in it.pts.iter().enumerate() {
@@ -403,6 +414,7 @@ pub fn read(bytes: &[u8]) -> Result<Plan, ReadError> {
             item.tracks = 0;
             item.floors = [0, 0];
             item.build = [0; 4];
+            item.radius = 0.0;
             cur = Some(Building { item, line: ln, seen: Vec::new() });
             continue;
         }
@@ -484,7 +496,9 @@ fn prop(b: &mut Building, key: &str, args: &[String], points_total: &mut usize) 
             "open" => kind.is_way(),
             "tracks" => kind == Kind::Railway,
             "floors" | "build" | "roof" | "front" => kind == Kind::Parcel,
-            "derived" => matches!(kind, Kind::Block | Kind::Parcel | Kind::Special),
+            "derived" => matches!(kind, Kind::Block | Kind::Parcel | Kind::Special | Kind::Bridge),
+            "radius" => kind.is_way(),
+            "parcels" | "seed" => kind == Kind::Block,
             "height" | "closed" => kind == Kind::Wall,
             "angle" | "line" => kind == Kind::Point,
             "way" | "water" => kind == Kind::Bridge,
@@ -494,8 +508,8 @@ fn prop(b: &mut Building, key: &str, args: &[String], points_total: &mut usize) 
     if !has(key) {
         return Err(tf("„{}“ gibt es bei „{}“ nicht", &[&clip(key), info.token]));
     }
-    const KEYS: [&str; 20] = ["name", "width", "sidewalk", "surface", "open", "tracks", "floors", "build", "roof", "front", "derived", "height", "closed",
-                              "angle", "line", "way", "water", "class", "kind", "use"];
+    const KEYS: [&str; 23] = ["name", "width", "sidewalk", "surface", "open", "tracks", "floors", "build", "roof", "front", "derived", "height", "closed",
+                              "angle", "line", "way", "water", "class", "kind", "use", "radius", "parcels", "seed"];
     if key != "at" {
         let k = KEYS.iter().copied().find(|x| *x == key).unwrap_or("?");
         if b.seen.contains(&k) {
@@ -611,6 +625,25 @@ fn prop(b: &mut Building, key: &str, args: &[String], points_total: &mut usize) 
             it.angle = a;
         }
         "line" => it.line = whole(&one(args)?, 1_000_000_000)? as u32,
+        "radius" => {
+            let r = metres(&one(args)?)?;
+            if !(0.0..=100.0).contains(&r) {
+                return Err(String::from(t("ein Eckradius von 0 bis 100 m")));
+            }
+            it.radius = r;
+        }
+        "parcels" => {
+            if args.len() != 3 {
+                return Err(String::from(t("„parcels“ braucht drei Zahlen: die schmalste und die breiteste Front und die Tiefe")));
+            }
+            let (a, b, d) = (metres(&args[0])?, metres(&args[1])?, metres(&args[2])?);
+            if !(a >= 0.0 && a <= b && b <= 200.0 && (0.0..=200.0).contains(&d)) {
+                return Err(String::from(t("Parzellen: Fronten von 0 bis 200 m, die schmalste nicht breiter als die breiteste, die Tiefe bis 200 m")));
+            }
+            it.pwidths = [a, b];
+            it.pdepth = d;
+        }
+        "seed" => it.seed = whole(&one(args)?, u32::MAX as u64)? as u32,
         "way" => it.way = whole(&one(args)?, 1_000_000_000)? as u32,
         "water" => it.water = whole(&one(args)?, 1_000_000_000)? as u32,
         _ => it.sub = sub_of(info.subs, &one(args)?)?,

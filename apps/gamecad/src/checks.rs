@@ -154,7 +154,14 @@ pub fn check(p: &Plan) -> Report {
     network(p, &mut r);
     tram(p, &by_id, &mut r);
     widths(p, &mut r);
-    overlaps(p, &mut r);
+    // (GC3) the street area with its junctions, the water and where ways cross it: what overlaps a way and which
+    // crossing has no bridge come from it (without it, from the bands of the centre lines)
+    let g = crate::derive::geometry(p);
+    overlaps(p, g.as_ref(), &mut r);
+    if let Some(g) = &g {
+        street_overlaps(p, g, &mut r);
+        crossings(p, g, &mut r);
+    }
     bridges(p, &by_id, &mut r);
     start(p, &mut r);
     r.findings.sort_by(|x, y| {
@@ -610,13 +617,17 @@ fn cluster(spots: Vec<(P, f64)>) -> Vec<(P, f64)> {
     runs.into_iter().map(|(a, b, d)| (lerp(a, b, 0.5), d)).collect()
 }
 
-fn overlaps(p: &Plan, r: &mut Report) {
+fn overlaps(p: &Plan, g: Option<&crate::derive::Geometry>, r: &mut Report) {
     let parts: Vec<(&Item, Role)> = p.items.iter().filter_map(|i| role(i.kind).map(|ro| (i, ro))).collect();
     let boxes: Vec<[f64; 4]> = parts.iter().map(|(i, _)| i.reach()).collect();
     for x in 0..parts.len() {
         for y in x + 1..parts.len() {
             let ((a, ra), (b, rb)) = (parts[x], parts[y]);
             if allowed(ra, rb) || !boxes_meet(boxes[x], boxes[y], TOL) {
+                continue;
+            }
+            // with the street area a way against an area or water is decided there (street_overlaps, crossings)
+            if g.is_some() && (ra == Role::Way || rb == Role::Way) {
                 continue;
             }
             let a_band = a.kind.is_band();
@@ -672,6 +683,59 @@ fn overlaps(p: &Plan, r: &mut Report) {
                 r.findings.push(find(Rule::Overlap, fa, fb, at, 15.0, text));
             }
         }
+    }
+}
+
+/// (GC3) the street area against parcels, special buildings, blocks and water areas: the area of their
+/// intersection, piece by piece (a junction's rounded corners and a dead end's square end as they are)
+fn street_overlaps(p: &Plan, g: &crate::derive::Geometry, r: &mut Report) {
+    let areas: Vec<(&Item, [f64; 4])> = p.items.iter().filter(|i| matches!(i.kind, Kind::Parcel | Kind::Special | Kind::Block) && i.pts.len() >= 3)
+                                         .map(|i| (i, i.bounds())).collect();
+    // (per pair of way and area the largest overlap: one finding)
+    let mut worst: BTreeMap<(u32, u32), (f64, P)> = BTreeMap::new();
+    for pc in &g.streets.pieces {
+        let mut pb = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+        for c in &pc.contours {
+            for q in c {
+                pb = [pb[0].min(q[0]), pb[1].min(q[1]), pb[2].max(q[0]), pb[3].max(q[1])];
+            }
+        }
+        let way = g.piece_item(pc.owner);
+        for (it, ib) in &areas {
+            if !boxes_meet(pb, *ib, TOL) {
+                continue;
+            }
+            let ops = [Operand::closed(pc.contours.clone()), Operand::closed(vec![it.pts.clone()])];
+            let Ok(cs) = region::intersection(&ops, FillRule::NonZero) else { continue };
+            let ar = region::area(&cs);
+            if ar > AREA_TOL {
+                let big = cs.iter().max_by(|u, v| area(&u.points).partial_cmp(&area(&v.points)).unwrap_or(core::cmp::Ordering::Equal));
+                let at = big.map_or(centroid(&it.pts), |c| centroid(&c.points));
+                let e = worst.entry((way, it.id)).or_insert((0.0, at));
+                if ar > e.0 {
+                    *e = (ar, at);
+                }
+            }
+        }
+    }
+    for ((way, id), (ar, at)) in worst {
+        let (Some(w), Some(it)) = (p.get(way), p.get(id)) else { continue };
+        r.findings.push(find(Rule::Overlap, way, id, at, 15.0, tf("{} und {} überlappen sich ({} m²)", &[&label(w), &label(it), &crate::format::num(ar)])));
+    }
+}
+
+/// (GC3) every stretch of a way's centre line over water lies on a bridge (one that reaches both banks of it)
+fn crossings(p: &Plan, g: &crate::derive::Geometry, r: &mut Report) {
+    for c in &g.crossings {
+        let way = g.line_item[c.line as usize];
+        let water = g.water_item.get(c.water as usize).copied().unwrap_or(0);
+        let spanned = p.of(Kind::Bridge).any(|b| (b.way == 0 || b.way == way) && (b.water == 0 || b.water == water)
+                                               && dist_seg(c.from, b.pts[0], b.pts[1]) <= 0.6 && dist_seg(c.to, b.pts[0], b.pts[1]) <= 0.6);
+        if spanned {
+            continue;
+        }
+        let (Some(w), Some(wa)) = (p.get(way), p.get(water)) else { continue };
+        r.findings.push(find(Rule::Overlap, way, water, lerp(c.from, c.to, 0.5), (0.5 * c.span).clamp(15.0, 60.0), tf("{} kreuzt {} ohne Brücke", &[&label(w), &label(wa)])));
     }
 }
 
