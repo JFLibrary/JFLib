@@ -6,7 +6,9 @@
 //   ktx2.write() -> bytes                    the file: header, level index, a Basic Data Format Descriptor, one key
 //                                            (KTXwriter), the levels from the smallest to the largest, each aligned
 //   Ktx2::read(bytes) -> Result<Ktx2>        the file back; refuses everything outside the subset and every length, offset
-//                                            or count that does not fit, never panics
+//                                            or count that does not fit (the levels must lie where the specification puts
+//                                            them: the smallest first, each aligned, after the descriptor and the
+//                                            key-value data), never panics
 //   ktx2.levels()                            TextureLevels for Renderer::add_texture_levels
 //
 // The subset (docs/RENDER3D.md "Komprimierte Texturen"): vkFormat VK_FORMAT_BC7_UNORM_BLOCK (145) and BC7_SRGB_BLOCK (146),
@@ -283,13 +285,23 @@ impl Ktx2 {
             TexelFormat::Bc7 => 16,
             TexelFormat::Rgba8 => 4,
         };
+        // the levels where the specification puts them: after the descriptor and the key-value data, the smallest first,
+        // each at the next multiple of lcm(block size, 4) (a level elsewhere is refused: a flipped bit of an offset would
+        // read other bytes as a level)
+        let mut place = (dfd_at + dfd_len).max(if kvd_len > 0 { kvd_at + kvd_len } else { 0 }) as u64;
+        let mut places = alloc::vec![0u64; n];
+        for i in (0..n).rev() {
+            place = place.div_ceil(unit) * unit;
+            places[i] = place;
+            place += TextureLevels::level_bytes(w, i as u32, format) as u64;
+        }
         let mut levels = Vec::with_capacity(n);
         for i in 0..n {
             let at = u64_at(b, HEADER + 24 * i)?;
             let len = u64_at(b, HEADER + 24 * i + 8)?;
             let unc = u64_at(b, HEADER + 24 * i + 16)?;
             let need = TextureLevels::level_bytes(w, i as u32, format) as u64;
-            if len != need || unc != need || at % unit != 0 || at < index_end as u64 {
+            if len != need || unc != need || at != places[i] {
                 return Err(Ktx2Error::Layout);
             }
             let end = at.checked_add(len).ok_or(Ktx2Error::Layout)?;
