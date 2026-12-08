@@ -10,5 +10,5 @@ name.es: Lugares destacados
 name.it: Luoghi di riferimento
 name.fr: Points de repère
 category: directions
-masters: lm_train_station, lm_town_hall, lm_petrol_station, lm_deciduous_tree, lm_destination, lm_north
+masters: lm_train_station, lm_town_hall, lm_petrol_station, lm_deciduous_tree, lm_destination, lm_north, lm_airport, lm_building_1, lm_park, lm_stadium, lm_barn, lm_bicycle, lm_building_2, lm_bus, lm_city, lm_apartment_blocks, lm_coniferous_tree, lm_convenience_store, lm_factory, lm_ferry, lm_fire_station, lm_lake, lm_hotel, lm_sea, lm_shopping_centre, lm_river, lm_school, lm_skyscraper, lm_detached_house, lm_taxi, lm_town_house, lm_warehouse, lm_scale
 quick: 4

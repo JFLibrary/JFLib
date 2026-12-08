@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Feuerwache (SH-217, JD48; Visio: Fire department): Halle mit drei Toren und Emblem, schlanker Übungsturm
+# links (eigene Zeichnung).
+master: Map fire station
+name.de: Feuerwache
+name.en: Fire station
+name.es: Parque de bomberos
+name.it: Caserma dei vigili del fuoco
+name.fr: Caserne de pompiers
+prompt.de: Feuerwache: Feuerwache mit drei Toren und Übungsturm; der gelbe Punkt verschiebt den Namen.
+prompt.en: Fire station: a fire station with three gates and a drill tower; the yellow handle moves the name.
+prompt.es: Parque de bomberos: parque de bomberos con tres portones y torre de prácticas; el punto amarillo mueve el nombre.
+prompt.it: Caserma dei vigili del fuoco: caserma con tre portoni e torre di addestramento; il punto giallo sposta il nome.
+prompt.fr: Caserne de pompiers : caserne avec trois portes et tour d'exercice ; la poignée jaune déplace le nom.
+keywords.de: Feuerwehr, Feuerwache, Brandschutz, Rettung, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: fire station, fire department, firehouse, fire brigade, directions, map, building, landmark
+keywords.es: bomberos, parque de bomberos, emergencias, indicaciones, mapa, edificio
+keywords.it: vigili del fuoco, pompieri, caserma, indicazioni, mappa, edificio
+keywords.fr: pompiers, caserne, secours, itinéraire, carte, bâtiment, repère
+text.de: Feuerwache
+text.en: Fire station
+text.es: Parque de bomberos
+text.it: Caserma dei vigili del fuoco
+text.fr: Caserne de pompiers
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_fire_station.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 104
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

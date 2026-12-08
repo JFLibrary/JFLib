@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Geschäft 2 (SH-221, JD48; Visio: Geschäft 2): Supermarkt über zwei Zellen längs u, Glaseingang mit Vordach,
+# Schaufenster, Leuchtband, Ladetor nach +u, Technik auf dem Dach (eigene Zeichnung).
+master: 3-D store 2
+name.de: Geschäft 2
+name.en: Store 2
+name.es: Tienda 2
+name.it: Negozio 2
+name.fr: Magasin 2
+prompt.de: Geschäft 2: Supermarkt, flach und breit über zwei Zellen (isometrisch).
+prompt.en: Store 2: a supermarket, low and wide over two cells (isometric).
+prompt.es: Tienda 2: supermercado bajo y ancho sobre dos celdas (isométrico).
+prompt.it: Negozio 2: supermercato basso e largo su due celle (isometrico).
+prompt.fr: Magasin 2 : supermarché bas et large sur deux cellules (isométrique).
+keywords.de: Supermarkt, Markt, Einkaufen, Discounter, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: supermarket, market, shopping, grocery, building, house, 3-D, isometric, directions, map
+keywords.es: supermercado, compras, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: supermercato, spesa, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: supermarché, courses, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_store_2.svg
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 19.5 mm
+Height.us = 0.78 in
+QuickStyleFillColor = 105
+LocPinX = Width*0.5
+LocPinY = Height*0.38462
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

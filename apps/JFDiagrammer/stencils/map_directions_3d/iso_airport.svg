@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 48.8" width="320" height="195.2"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Airport, isometric</title>
+  <polygon class="front" points="20.8,16.8 50.4,31.6 50.4,23.6 20.8,8.8" fill="#ACBFD3"/>
+  <polygon class="side" points="61.6,26 50.4,31.6 50.4,23.6 61.6,18" fill="#6C8EB1"/>
+  <polygon class="top" points="32,3.2 61.6,18 50.4,23.6 20.8,8.8" fill="#D8E1EA"/>
+  <polygon class="screen" points="21.85,15.34 24.46,16.65 24.46,12.62 21.85,11.31" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="24.96,16.9 27.57,18.2 27.57,14.17 24.96,12.86" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="28.07,18.45 30.68,19.76 30.68,15.73 28.07,14.42" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="31.18,20.01 33.8,21.31 33.8,17.28 31.18,15.98" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="34.29,21.56 36.91,22.87 36.91,18.84 34.29,17.53" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="37.4,23.12 40.02,24.42 40.02,20.39 37.4,19.09" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="40.52,24.67 43.13,25.98 43.13,21.95 40.52,20.64" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="43.63,26.23 46.24,27.54 46.24,23.5 43.63,22.2" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="46.74,27.78 49.35,29.09 49.35,25.06 46.74,23.75" fill="#ECF0F5" stroke="none"/>
+  <polygon class="deep" points="60.54,24.54 57.86,25.89 57.86,21.86 60.54,20.51" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="57.34,26.14 54.66,27.49 54.66,23.46 57.34,22.11" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="54.14,27.74 51.46,29.09 51.46,25.06 54.14,23.71" fill="#415D7A" stroke="none"/>
+  <polygon class="front" points="37.44,32.64 38.72,33.28 38.72,29.44 37.44,28.8" fill="#ACBFD3"/>
+  <polygon class="side" points="39.68,32.8 38.72,33.28 38.72,29.44 39.68,28.96" fill="#6C8EB1"/>
+  <polygon class="top" points="38.4,28.32 39.68,28.96 38.72,29.44 37.44,28.8" fill="#D8E1EA"/>
+  <polygon class="front" points="35.84,28.96 38.4,30.24 38.4,28.32 35.84,27.04" fill="#ACBFD3"/>
+  <polygon class="side" points="46.88,26 38.4,30.24 38.4,28.32 46.88,24.08" fill="#6C8EB1"/>
+  <polygon class="top" points="44.32,22.8 46.88,24.08 38.4,28.32 35.84,27.04" fill="#D8E1EA"/>
+  <polygon class="front" points="60.16,32.8 64,34.72 64,11.52 60.16,9.6" fill="#ACBFD3"/>
+  <polygon class="side" points="67.84,32.8 64,34.72 64,11.52 67.84,9.6" fill="#6C8EB1"/>
+  <polygon class="top" points="64,7.68 67.84,9.6 64,11.52 60.16,9.6" fill="#D8E1EA"/>
+  <polygon class="screen" points="56.32,9.6 64,13.44 64,9.12 56.32,5.28" fill="#ECF0F5"/>
+  <polygon class="screen" points="71.68,9.6 64,13.44 64,9.12 71.68,5.28" fill="#ECF0F5"/>
+  <polygon class="top" points="64,1.44 71.68,5.28 64,9.12 56.32,5.28" fill="#D8E1EA"/>
+  <polygon class="front" points="57.6,5.28 64,8.48 64,7.2 57.6,4" fill="#ACBFD3"/>
+  <polygon class="side" points="70.4,5.28 64,8.48 64,7.2 70.4,4" fill="#6C8EB1"/>
+  <polygon class="top" points="64,0.8 70.4,4 64,7.2 57.6,4" fill="#D8E1EA"/>
+  <polyline class="ink" points="64,4 64,0.8"/>
+  <polygon class="front" points="28.16,27.2 32.96,29.6 37.12,24.64 35.2,23.68" fill="#ACBFD3"/>
+  <polygon class="front" points="18.88,20.48 21.44,21.76 23.04,19.68 21.76,19.04" fill="#ACBFD3"/>
+  <polygon class="top" points="16.64,24.48 39.84,36.08 42.08,35.92 42.08,35.28 39.84,33.52 16.64,21.92" fill="#D8E1EA"/>
+  <polygon class="screen" points="41.76,32.56 43.36,34.64 42.08,35.28 39.84,33.52" fill="#ECF0F5"/>
+  <polygon class="deep" points="43.36,35.28 42.08,35.92 42.08,35.28 43.36,34.64" fill="#415D7A"/>
+  <polygon class="screen" points="18.56,20.96 41.76,32.56 39.84,33.52 16.64,21.92" fill="#ECF0F5"/>
+  <polygon class="top" points="17.6,21.44 21.12,23.2 19.2,17.12 17.6,16.32" fill="#D8E1EA"/>
+  <polygon class="deep" points="21.44,25.6 22.24,26 22.24,25.36 21.44,24.96" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="23.36,26.56 24.16,26.96 24.16,26.32 23.36,25.92" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="25.28,27.52 26.08,27.92 26.08,27.28 25.28,26.88" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="27.2,28.48 28,28.88 28,28.24 27.2,27.84" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="29.12,29.44 29.92,29.84 29.92,29.2 29.12,28.8" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="31.04,30.4 31.84,30.8 31.84,30.16 31.04,29.76" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="32.96,31.36 33.76,31.76 33.76,31.12 32.96,30.72" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="34.88,32.32 35.68,32.72 35.68,32.08 34.88,31.68" fill="#415D7A" stroke="none"/>
+  <polygon class="front" points="26.24,28.16 31.04,30.56 21.44,32.48 19.52,31.52" fill="#ACBFD3"/>
+  <polygon class="front" points="16.96,21.44 19.52,22.72 15.36,23.52 14.08,22.88" fill="#ACBFD3"/>
+</svg>

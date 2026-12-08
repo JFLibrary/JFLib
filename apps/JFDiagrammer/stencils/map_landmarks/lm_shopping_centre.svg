@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Shopping centre, 3-D landmark</title>
+  <polygon class="top" points="3,28 43,28 53,18 13,18" fill="#D8E1EA"/>
+  <polygon class="side" points="43,28 53,18 53,30 43,40" fill="#6C8EB1"/>
+  <rect class="front" x="3" y="28" width="40" height="12" fill="#ACBFD3"/>
+  <polygon class="top" points="16,24 30,24 40,14 26,14" fill="#D8E1EA"/>
+  <polygon class="side" points="30,24 40,14 40,30 30,40" fill="#6C8EB1"/>
+  <rect class="front" x="16" y="24" width="14" height="16" fill="#ACBFD3"/>
+  <rect class="screen" x="18" y="30" width="10" height="10" fill="#ECF0F5" stroke-width="0.6"/>
+  <polyline class="ink" points="23,30 23,40" stroke-width="0.5"/>
+  <rect class="deep" x="18" y="25.5" width="10" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="4.5" y="33" width="10" height="7" fill="#ECF0F5" stroke-width="0.6"/>
+  <polygon class="side" points="4,31.5 15,31.5 13,35.4 2,35.4" fill="#6C8EB1"/>
+  <rect class="screen" x="31.5" y="33" width="10" height="7" fill="#ECF0F5" stroke-width="0.6"/>
+  <polygon class="side" points="31,31.5 42,31.5 40,35.4 29,35.4" fill="#6C8EB1"/>
+  <polygon class="top" points="54,14 57,14 59,12 56,12" fill="#D8E1EA"/>
+  <polygon class="side" points="57,14 59,12 59,38 57,40" fill="#6C8EB1"/>
+  <rect class="front" x="54" y="14" width="3" height="26" fill="#ACBFD3"/>
+  <polygon class="top" points="48,5 60.5,5 62,3.5 49.5,3.5" fill="#D8E1EA"/>
+  <polygon class="side" points="60.5,5 62,3.5 62,13 60.5,14.5" fill="#6C8EB1"/>
+  <rect class="front" x="48" y="5" width="12.5" height="9.5" fill="#ACBFD3"/>
+  <polygon class="deep" points="51.2,7.6 58.6,7.6 57.4,11.2 52.4,11.2" fill="#415D7A" stroke="none"/>
+  <polyline class="ink" points="49.8,6.6 51.2,7.6 52.6,12.4 57.6,12.4" stroke-width="0.75"/>
+  <circle class="deep" cx="53.4" cy="13.4" r="0.8" fill="#415D7A" stroke="none"/>
+  <circle class="deep" cx="56.8" cy="13.4" r="0.8" fill="#415D7A" stroke="none"/>
+</svg>

@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Meer (SH-217, JD48; Visio: Ocean): Wasserblock mit gewellter Vorderkante und Wellenlinien auf der
+# Oberfläche (eigene Zeichnung).
+master: Map sea
+name.de: Meer
+name.en: Sea
+name.es: Mar
+name.it: Mare
+name.fr: Mer
+prompt.de: Meer: offenes Wasser mit Wellen; der gelbe Punkt verschiebt den Namen.
+prompt.en: Sea: open water with waves; the yellow handle moves the name.
+prompt.es: Mar: mar abierto con olas; el punto amarillo mueve el nombre.
+prompt.it: Mare: mare aperto con onde; il punto giallo sposta il nome.
+prompt.fr: Mer : pleine mer avec des vagues ; la poignée jaune déplace le nom.
+keywords.de: Meer, Ozean, See, Küste, Wellen, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: sea, ocean, coast, waves, directions, map, building, landmark
+keywords.es: mar, océano, costa, olas, indicaciones, mapa, edificio
+keywords.it: mare, oceano, costa, onde, indicazioni, mappa, edificio
+keywords.fr: mer, océan, côte, vagues, itinéraire, carte, bâtiment, repère
+text.de: Meer
+text.en: Sea
+text.es: Mar
+text.it: Mare
+text.fr: Mer
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_sea.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 101
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

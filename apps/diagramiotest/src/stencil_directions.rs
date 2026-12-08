@@ -400,6 +400,63 @@ fn all_shapes_doc(docs: &[(&str, Document)]) -> Option<(Document, Vec<String>)> 
     Some((doc, tags))
 }
 
+/// the glue for Visio (JD48-Kleben.vsdx): a road onto the axis of a smart road, a road at the arm of a smart junction, a
+/// bridge and a road break docked into a road, a metro line with two stations, a transfer station between them and a
+/// second line, a stop callout glued to a station; Visio moves what is glued when jd48_check.vbs moves the roads
+fn glue_doc(docs: &[(&str, Document)]) -> Option<Document> {
+    let (r, t, m) = (find(docs, "map_roads")?, find(docs, "map_transport")?, find(docs, "map_metro")?);
+    let st = crate::stencil_business::built("standard").ok()?;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let page = add_page(&mut doc, true, "Kleben", 297.0, 210.0, 1.0)?;
+    let owner = Owner::Page(page);
+    let mut eng = crate::stencil_software::metrics_engine();
+    let eng = &mut eng;
+    let mut tx = doc.transaction("glue");
+    label(&mut tx, &st, page, (148.0, 203.0), 280.0, "JD48 Kleben: Einmündung auf intelligente Straße, Arm der Kreuzung, Brücke, Unterbrechung, Stationen");
+    let mut made = Vec::new();
+    let mut put = |tx: &mut Transaction, src: &Document, nu: &str, b: (f64, f64), e: (f64, f64), txt: Option<&str>| {
+        let s = line(tx, eng, src, page, nu, b, e);
+        text(tx, s, txt.unwrap_or(""));
+        if let Some(s) = s {
+            made.push(s);
+        }
+    };
+    put(&mut tx, t, "Smart road 1", (20.0, 170.0), (150.0, 170.0), Some("B 27"));
+    put(&mut tx, r, "Map road", (60.0, 130.0), (60.0, 170.0), Some("Einmündung"));
+    put(&mut tx, t, "Smart junction 1", (170.0, 140.0), (270.0, 140.0), Some("Kreuzung"));
+    put(&mut tx, r, "Map road", (220.0, 155.5), (220.0, 195.0), Some("Arm"));
+    put(&mut tx, r, "Map road", (20.0, 100.0), (150.0, 100.0), Some("Brückenstraße"));
+    put(&mut tx, r, "Map bridge", (50.0, 100.5), (60.0, 100.5), None);
+    put(&mut tx, r, "Map road break", (100.0, 100.5), (104.0, 100.5), None);
+    put(&mut tx, m, "Metro line", (20.0, 50.0), (150.0, 50.0), Some("U1"));
+    put(&mut tx, m, "Metro line", (20.0, 30.0), (150.0, 30.0), Some("U2"));
+    put(&mut tx, m, "Metro station", (78.0, 50.5), (82.0, 50.5), Some("Markt"));
+    put(&mut tx, m, "Metro station", (78.0, 30.5), (82.0, 30.5), Some("Markt Süd"));
+    let _ = plan::docked(&mut tx, eng, owner, &made, 2.0 * MM);
+    for &s in &made {
+        recalc(&mut tx, eng, s);
+    }
+    // the transfer station and the callout glued to the stations' middles
+    let stations: Vec<ShapeRef> = made.iter().copied().filter(|&s| plan::opening_kind(tx.doc(), s).is_some() && plan::dock_kind(tx.doc(), s) == 3.0).collect();
+    if let [a, b] = stations[..] {
+        if let (Some(pa), Some(pb)) = (point_near(tx.doc(), a, (80.0, 50.0)), point_near(tx.doc(), b, (80.0, 30.0))) {
+            let ts = line(&mut tx, eng, m, page, "Metro transfer station", pa, pb);
+            let co = line(&mut tx, eng, m, page, "Metro stop callout", pa, (110.0, 65.0));
+            text(&mut tx, co, "Markt");
+            for (s, end, at, on) in [(ts, End::Begin, pa, a), (ts, End::End, pb, b), (co, End::Begin, pa, a)] {
+                if let Some(s) = s {
+                    if let Some(c) = glue::connection_points(tx.doc(), on).into_iter().find(|c| (c.at[0] / MM - at.0).abs() < 0.01 && (c.at[1] / MM - at.1).abs() < 0.01) {
+                        let _ = glue::glue(&mut tx, eng, s, end, c.at, glue::Target::Point { shape: on, row: c.row });
+                    }
+                }
+            }
+        }
+    }
+    let _ = tx.commit();
+    netlab(&mut doc);
+    Some(doc)
+}
+
 /// diagramiotest --write-jd48-gegenprobe DIR
 pub fn gegenprobe(dir: &str) -> i32 {
     let mut ok = true;
@@ -444,6 +501,16 @@ pub fn gegenprobe(dir: &str) -> i32 {
         None => ok = false,
     }
     let docs = all_built();
+    match glue_doc(&docs) {
+        Some(mut doc) => {
+            ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD48-Kleben.vsdx"));
+            let first = doc.pages().next();
+            if let Some(p) = first {
+                ok &= render_page(&mut doc, p, &format!("{dir}/JD48-Kleben.png"), 110.0);
+            }
+        }
+        None => ok = false,
+    }
     let Some((mut doc, tags)) = all_shapes_doc(&docs) else { return 1 };
     ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD48-Alle-Shapes.vsdx"));
     let pages: Vec<PageRef> = doc.pages().collect();

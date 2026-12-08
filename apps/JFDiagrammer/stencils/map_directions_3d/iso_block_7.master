@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Block 7 (SH-221, JD48; Visio: Block 7): Würfel auf einer Zelle, so hoch wie breit, dichtes Fensterraster
+# (eigene Zeichnung).
+master: 3-D block 7
+name.de: Block 7
+name.en: Block 7
+name.es: Bloque 7
+name.it: Blocco 7
+name.fr: Bloc 7
+prompt.de: Block 7: würfelförmiges Gebäude (isometrisch).
+prompt.en: Block 7: a cube-shaped building (isometric).
+prompt.es: Bloque 7: edificio en forma de cubo (isométrico).
+prompt.it: Blocco 7: edificio a forma di cubo (isometrico).
+prompt.fr: Bloc 7 : bâtiment en forme de cube (isométrique).
+keywords.de: Würfel, Kubus, Quader, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: cube, cubic, block, building, house, 3-D, isometric, directions, map
+keywords.es: cubo, bloque, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: cubo, blocco, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: cube, bloc, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_block_7.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 16 mm
+Height.us = 0.64 in
+QuickStyleFillColor = 100
+LocPinX = Width*0.5
+LocPinY = Height*0.3125
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

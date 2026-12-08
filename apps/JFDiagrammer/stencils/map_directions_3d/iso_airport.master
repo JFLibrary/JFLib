@@ -1,0 +1,35 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Flughafen (SH-221, JD48; Visio: Flughafen): über 3 × 2 Zellen hinten das Terminal mit Glasband und
+# Fluggastbrücke, rechts der Tower mit Kanzel, vorn ein Flugzeug mit Tiefdecker-Flügeln, Bug nach +u
+# (eigene Zeichnung).
+master: 3-D airport
+name.de: Flughafen
+name.en: Airport
+name.es: Aeropuerto
+name.it: Aeroporto
+name.fr: Aéroport
+prompt.de: Flughafen: Flughafen mit Terminal, Tower und Flugzeug über 3 × 2 Zellen (isometrisch).
+prompt.en: Airport: an airport with a terminal, a control tower and an aircraft over 3 × 2 cells (isometric).
+prompt.es: Aeropuerto: aeropuerto con terminal, torre de control y avión sobre 3 × 2 celdas (isométrico).
+prompt.it: Aeroporto: aeroporto con terminal, torre di controllo e aereo su 3 × 2 celle (isometrico).
+prompt.fr: Aéroport : aéroport avec aérogare, tour de contrôle et avion sur 3 × 2 cellules (isométrique).
+keywords.de: Flughafen, Flugzeug, Terminal, Tower, Luftverkehr, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: airport, aircraft, terminal, control tower, air travel, 3-D, isometric, directions, map
+keywords.es: aeropuerto, avión, terminal, torre de control, 3D, isométrico, indicaciones
+keywords.it: aeroporto, aereo, terminal, torre di controllo, 3D, isometrico, indicazioni
+keywords.fr: aéroport, avion, aérogare, tour de contrôle, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_airport.svg
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 30.5 mm
+Height.us = 1.22 in
+QuickStyleFillColor = 104
+LocPinX = Width*0.5
+LocPinY = Height*0.40984
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

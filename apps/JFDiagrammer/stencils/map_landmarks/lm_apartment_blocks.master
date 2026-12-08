@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Wohnanlage (SH-217, JD48; Visio: Condos): zwei Wohnblöcke hintereinander, Balkone vor jeder Wohnung
+# (eigene Zeichnung).
+master: Map apartment blocks
+name.de: Wohnanlage
+name.en: Apartment blocks
+name.es: Conjunto residencial
+name.it: Complesso residenziale
+name.fr: Résidence
+prompt.de: Wohnanlage: zwei Wohnblöcke mit Balkonen; der gelbe Punkt verschiebt den Namen.
+prompt.en: Apartment blocks: two blocks of flats with balconies; the yellow handle moves the name.
+prompt.es: Conjunto residencial: dos bloques de pisos con balcones; el punto amarillo mueve el nombre.
+prompt.it: Complesso residenziale: due palazzine con balconi; il punto giallo sposta il nome.
+prompt.fr: Résidence : deux immeubles d'habitation avec balcons ; la poignée jaune déplace le nom.
+keywords.de: Wohnanlage, Wohnungen, Wohnblock, Eigentumswohnungen, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: apartments, flats, condos, housing estate, directions, map, building, landmark
+keywords.es: viviendas, pisos, apartamentos, indicaciones, mapa, edificio
+keywords.it: appartamenti, condominio, abitazioni, indicazioni, mappa, edificio
+keywords.fr: appartements, logements, copropriété, itinéraire, carte, bâtiment, repère
+text.de: Wohnanlage
+text.en: Apartment blocks
+text.es: Conjunto residencial
+text.it: Complesso residenziale
+text.fr: Résidence
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_apartment_blocks.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 100
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

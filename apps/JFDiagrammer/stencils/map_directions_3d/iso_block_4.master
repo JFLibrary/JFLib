@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Block 4 (SH-221, JD48; Visio: Block 4): vier Reihenhäuser längs u über zwei Zellen, je mit Giebel nach vorn,
+# Tür und Fenstern, abwechselnd hoch (eigene Zeichnung).
+master: 3-D block 4
+name.de: Block 4
+name.en: Block 4
+name.es: Bloque 4
+name.it: Blocco 4
+name.fr: Bloc 4
+prompt.de: Block 4: Reihenhäuser mit Giebeln über zwei Zellen (isometrisch).
+prompt.en: Block 4: terraced houses with gables over two cells (isometric).
+prompt.es: Bloque 4: casas adosadas con hastiales sobre dos celdas (isométrico).
+prompt.it: Blocco 4: case a schiera con frontoni su due celle (isometrico).
+prompt.fr: Bloc 4 : maisons en bande à pignons sur deux cellules (isométrique).
+keywords.de: Reihenhaus, Reihenhäuser, Wohnhaus, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: terraced house, row house, townhouse, building, house, 3-D, isometric, directions, map
+keywords.es: casa adosada, vivienda, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: casa a schiera, abitazione, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: maison en bande, maison de ville, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_block_4.svg
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 21.5 mm
+Height.us = 0.86 in
+QuickStyleFillColor = 100
+LocPinX = Width*0.5
+LocPinY = Height*0.34884
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Nadelbaum (SH-217, JD48): Stamm und spitze Krone in drei Stufen, Licht links, Schatten rechts, passend zum
+# Laubbaum (eigene Zeichnung).
+master: Map coniferous tree
+name.de: Nadelbaum
+name.en: Coniferous tree
+name.es: Conífera
+name.it: Conifera
+name.fr: Conifère
+prompt.de: Nadelbaum: Nadelbaum mit gestufter, spitzer Krone; der gelbe Punkt verschiebt den Namen.
+prompt.en: Coniferous tree: a conifer with a tiered, pointed crown; the yellow handle moves the name.
+prompt.es: Conífera: conífera de copa escalonada y puntiaguda; el punto amarillo mueve el nombre.
+prompt.it: Conifera: conifera con chioma a palchi appuntita; il punto giallo sposta il nome.
+prompt.fr: Conifère : conifère à couronne étagée et pointue ; la poignée jaune déplace le nom.
+keywords.de: Baum, Nadelbaum, Tanne, Fichte, Wald, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: tree, conifer, fir, spruce, forest, directions, map, building, landmark
+keywords.es: árbol, conífera, abeto, pino, bosque, indicaciones, mapa, edificio
+keywords.it: albero, conifera, abete, pino, bosco, indicazioni, mappa, edificio
+keywords.fr: arbre, conifère, sapin, épicéa, forêt, itinéraire, carte, bâtiment, repère
+text.de: Nadelbaum
+text.en: Coniferous tree
+text.es: Conífera
+text.it: Conifera
+text.fr: Conifère
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_coniferous_tree.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 101
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

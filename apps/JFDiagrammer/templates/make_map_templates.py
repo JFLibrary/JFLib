@@ -179,8 +179,8 @@ def map3d_starter():
     ground.sort(key=lambda g: (g[0] + g[1], g[0]))
     for k, (u, v, nu) in enumerate(ground):
         st.at(f"g{k + 1}", "map_directions_3d", nu, cell(u + 0.5, v + 0.5))
-    things = [(1, 1, "3-D block 1"), (4, 1, "3-D block 1"), (5, 2, "3-D petrol station 1"), (10, 2, "3-D block 1"), (1, 5, "3-D tree"),
-              (2, 5, "3-D tree"), (4, 5, "3-D tree"), (5, 3, "3-D car 1"), (8, 1, "3-D block 1")]
+    things = [(1, 1, "3-D block 5"), (4, 1, "3-D block 2"), (5, 2, "3-D petrol station 1"), (10, 2, "3-D block 7"), (1, 5, "3-D tree"),
+              (2, 5, "3-D tree"), (4, 5, "3-D tree"), (5, 3, "3-D car 1"), (3, 5, "3-D car 2"), (8, 1, "3-D store 1"), (7, 1, "3-D block 1")]
     things.sort(key=lambda g: (g[0] + g[1], g[0]))
     for k, (u, v, nu) in enumerate(things):
         st.at(f"t{k + 1}", "map_directions_3d", nu, cell(u + 0.5, v + 0.5))

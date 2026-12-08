@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Scheune (SH-217, JD48): Giebel mit Mansarddach, zweiflügeliges Tor mit Streben, Heubodenluke (eigene
+# Zeichnung).
+master: Map barn
+name.de: Scheune
+name.en: Barn
+name.es: Granero
+name.it: Fienile
+name.fr: Grange
+prompt.de: Scheune: Scheune mit Mansarddach und Scheunentor; der gelbe Punkt verschiebt den Namen.
+prompt.en: Barn: a barn with a gambrel roof and a barn door; the yellow handle moves the name.
+prompt.es: Granero: granero con cubierta amansardada y portón; el punto amarillo mueve el nombre.
+prompt.it: Fienile: fienile con tetto a mansarda e portone; il punto giallo sposta il nome.
+prompt.fr: Grange : grange à toit mansardé et grande porte ; la poignée jaune déplace le nom.
+keywords.de: Scheune, Bauernhof, Hof, Landwirtschaft, Stall, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: barn, farm, farmhouse, agriculture, stable, directions, map, building, landmark
+keywords.es: granero, granja, establo, agricultura, indicaciones, mapa, edificio
+keywords.it: fienile, fattoria, stalla, agricoltura, indicazioni, mappa, edificio
+keywords.fr: grange, ferme, étable, agriculture, itinéraire, carte, bâtiment, repère
+text.de: Scheune
+text.en: Barn
+text.es: Granero
+text.it: Fienile
+text.fr: Grange
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_barn.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 100
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

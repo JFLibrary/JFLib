@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Fabrik (SH-217, JD48): Halle mit Sheddach (Glas nach rechts), Fenster und Tor, runder Schornstein mit Rauch
+# (eigene Zeichnung).
+master: Map factory
+name.de: Fabrik
+name.en: Factory
+name.es: Fábrica
+name.it: Fabbrica
+name.fr: Usine
+prompt.de: Fabrik: Halle mit Sheddach und rauchendem Schornstein; der gelbe Punkt verschiebt den Namen.
+prompt.en: Factory: a hall with a sawtooth roof and a smoking chimney; the yellow handle moves the name.
+prompt.es: Fábrica: nave con cubierta en diente de sierra y chimenea humeante; el punto amarillo mueve el nombre.
+prompt.it: Fabbrica: capannone con copertura a shed e ciminiera fumante; il punto giallo sposta il nome.
+prompt.fr: Usine : halle à toiture en sheds et cheminée qui fume ; la poignée jaune déplace le nom.
+keywords.de: Fabrik, Werk, Industrie, Industriegebiet, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: factory, plant, works, industry, industrial estate, directions, map, building, landmark
+keywords.es: fábrica, planta, industria, indicaciones, mapa, edificio
+keywords.it: fabbrica, stabilimento, industria, indicazioni, mappa, edificio
+keywords.fr: usine, fabrique, industrie, itinéraire, carte, bâtiment, repère
+text.de: Fabrik
+text.en: Factory
+text.es: Fábrica
+text.it: Fabbrica
+text.fr: Usine
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_factory.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 106
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

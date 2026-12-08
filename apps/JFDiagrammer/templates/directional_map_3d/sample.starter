@@ -53,9 +53,9 @@ g19: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
      PinX = 200 mm; PinX.us = 7.2441 in; PinY = 80 mm; PinY.us = 2.8976 in
 g20: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
      PinX = 190 mm; PinX.us = 6.8819 in; PinY = 75 mm; PinY.us = 2.7165 in
-t1: Stencil = "map_directions_3d"; Master = "3-D block 1"
+t1: Stencil = "map_directions_3d"; Master = "3-D block 5"
     PinX = 150 mm; PinX.us = 5.4331 in; PinY = 135 mm; PinY.us = 4.8898 in
-t2: Stencil = "map_directions_3d"; Master = "3-D block 1"
+t2: Stencil = "map_directions_3d"; Master = "3-D block 2"
     PinX = 180 mm; PinX.us = 6.5197 in; PinY = 120 mm; PinY.us = 4.3465 in
 t3: Stencil = "map_directions_3d"; Master = "3-D tree"
     PinX = 110 mm; PinX.us = 3.9843 in; PinY = 115 mm; PinY.us = 4.1654 in
@@ -63,14 +63,18 @@ t4: Stencil = "map_directions_3d"; Master = "3-D tree"
     PinX = 120 mm; PinX.us = 4.3465 in; PinY = 110 mm; PinY.us = 3.9843 in
 t5: Stencil = "map_directions_3d"; Master = "3-D petrol station 1"
     PinX = 180 mm; PinX.us = 6.5197 in; PinY = 110 mm; PinY.us = 3.9843 in
-t6: Stencil = "map_directions_3d"; Master = "3-D car 1"
+t6: Stencil = "map_directions_3d"; Master = "3-D car 2"
+    PinX = 130 mm; PinX.us = 4.7087 in; PinY = 105 mm; PinY.us = 3.8031 in
+t7: Stencil = "map_directions_3d"; Master = "3-D car 1"
     PinX = 170 mm; PinX.us = 6.1575 in; PinY = 105 mm; PinY.us = 3.8031 in
-t7: Stencil = "map_directions_3d"; Master = "3-D tree"
-    PinX = 140 mm; PinX.us = 5.0709 in; PinY = 100 mm; PinY.us = 3.622 in
 t8: Stencil = "map_directions_3d"; Master = "3-D block 1"
-    PinX = 220 mm; PinX.us = 7.9685 in; PinY = 100 mm; PinY.us = 3.622 in
-t9: Stencil = "map_directions_3d"; Master = "3-D block 1"
-    PinX = 230 mm; PinX.us = 8.3307 in; PinY = 85 mm; PinY.us = 3.0787 in
+    PinX = 210 mm; PinX.us = 7.6063 in; PinY = 105 mm; PinY.us = 3.8031 in
+t9: Stencil = "map_directions_3d"; Master = "3-D tree"
+    PinX = 140 mm; PinX.us = 5.0709 in; PinY = 100 mm; PinY.us = 3.622 in
+t10: Stencil = "map_directions_3d"; Master = "3-D store 1"
+     PinX = 220 mm; PinX.us = 7.9685 in; PinY = 100 mm; PinY.us = 3.622 in
+t11: Stencil = "map_directions_3d"; Master = "3-D block 7"
+     PinX = 230 mm; PinX.us = 8.3307 in; PinY = 85 mm; PinY.us = 3.0787 in
 goalflag: Stencil = "map_landmarks"; Master = "Map destination"
           PinX = 190 mm; PinX.us = 6.8819 in; PinY = 79 mm; PinY.us = 2.8614 in
 tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE

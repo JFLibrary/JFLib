@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Zug 1 (SH-221, JD48; Visio: Zug 1): Triebwagen über zwei Zellen längs u auf Schotterbett, Schwellen und
+# Schienen; Fensterband, Schürze, schräge Frontscheibe vorn (+u) (eigene Zeichnung).
+master: 3-D train 1
+name.de: Zug 1
+name.en: Train 1
+name.es: Tren 1
+name.it: Treno 1
+name.fr: Train 1
+prompt.de: Zug 1: Triebwagen auf dem Gleis über zwei Zellen, Fahrt nach rechts unten (isometrisch).
+prompt.en: Train 1: a railcar on its track over two cells heading to the lower right (isometric).
+prompt.es: Tren 1: automotor sobre la vía en dos celdas hacia abajo a la derecha (isométrico).
+prompt.it: Treno 1: automotrice sul binario su due celle verso il basso a destra (isometrico).
+prompt.fr: Train 1 : autorail sur sa voie sur deux cellules vers le bas à droite (isométrique).
+keywords.de: Zug, Bahn, Gleis, Triebwagen, Eisenbahn, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: train, railway, track, railcar, 3-D, isometric, directions, map
+keywords.es: tren, vía, ferrocarril, 3D, isométrico, indicaciones
+keywords.it: treno, binario, ferrovia, 3D, isometrico, indicazioni
+keywords.fr: train, voie, chemin de fer, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_train_1.svg
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 18.5 mm
+Height.us = 0.74 in
+QuickStyleFillColor = 102
+LocPinX = Width*0.5
+LocPinY = Height*0.40541
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

@@ -138,8 +138,9 @@ def block():
 
 def petrol_station():
     def body(view):
-        out = I.box(view, 0.2, 0.2, 0.3, 0.3, 0, 0.9, top="deep", front="front", side="side")
-        out += I.box(view, 0.7, 0.7, 0.8, 0.8, 0, 0.9, top="deep", front="front", side="side")
+        # the pillars at the left and the right corner (both in sight), the pump in the middle
+        out = I.box(view, 0.15, 0.75, 0.25, 0.85, 0, 0.9, top="deep", front="front", side="side")
+        out += I.box(view, 0.75, 0.15, 0.85, 0.25, 0, 0.9, top="deep", front="front", side="side")
         out += I.box(view, 0.42, 0.42, 0.58, 0.58, 0, 0.45)
         out += I.box(view, 0.08, 0.08, 0.92, 0.92, 0.9, 1.05, top="top", front="front", side="side")
         return out
