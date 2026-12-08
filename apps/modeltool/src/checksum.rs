@@ -137,6 +137,25 @@ pub fn run() -> (u64, u64) {
     (h.h.0, h.n)
 }
 
+/// (GAME2 wave 3b) the third line: the market quarter of the town built from its scripts (every part's bits and material,
+/// the checks of the whole model; the fit check is the group stadt's), the same on every target
+pub fn stadt() -> (u64, u64) {
+    let mut h = Hash { h: Fnv::new(), n: 0 };
+    let (name, src) = crate::stadt::SCENE;
+    let mut loader = crate::stadt::loader;
+    let r = run::run_script(name, src, &[], &mut loader);
+    h.u(r.problems.len() as u64);
+    h.u(r.fuel);
+    for p in &r.model.parts {
+        h.mesh(&p.mesh);
+        h.u(p.material as u64);
+    }
+    let a = run::analyse(&r.model);
+    h.report(&a.whole);
+    h.u(a.fingerprint);
+    (h.h.0, h.n)
+}
+
 /// (GAME2 wave 2c) the second line: the scene of the style sample and the figure built from their scripts (every
 /// part's bits, its material, its skin's weights, the posed meshes of the pictures, the checks), every texture kind at
 /// 64 texels (the bytes of the three maps), and cages subdivided with creases, extruded, solidified

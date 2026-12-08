@@ -364,3 +364,51 @@ builds by hand, Ctrl+Q ends.
 
 JFScript comes from its own repository by git, as for editortest; the root `Cargo.toml` takes its
 `jflib-agent-core` from this workspace.
+
+## The cells of a streamed world (game 2, wave 3a)
+
+```sh
+modeltool apps/game2/content/stilprobe/strassenecke.jfs --zellen build/zellen/bc7     # the style sample in cells of 128 m
+modeltool SCENE.jfs --zellen OUT --zelle 64 --tex 512 --bc7 aus                       # other cells, textures, RGBA8
+modeltool --zellen OUT --gelaende [--region X0,Z0,X1,Z1]                              # the test landscape's collision per cell
+modeltool --zellen OUT --zeigen DIR [--vergleich OUT_RGBA] [--no-pictures]            # the baked world in render3d: measured, drawn
+modeltool SCENE.jfs --zellen OUT --bc7-messen 7                                       # img_dds's three BC7 levels on every 7th texture
+```
+
+`--zellen OUT` runs a scene script (models placed in a scene, as `strassenecke.jfs`), writes its glTF in memory and cuts it into
+the cells lib/game's `Streamer` loads: `OUT/world.pack` (the materials, the textures, the list of cells), `OUT/cells/X_Z.cell`
+(each primitive whole in the cell of its centre, skinned ones left out; one collision mesh per cell with the active edges of the
+whole scene) and `OUT/tex/NAME.ktx2` (render3d's mip levels, BC7 at img_dds's level `normal` unless `--bc7` says otherwise). The
+same scene gives the same bytes (`zellen checksum=` on the console). The format and the decisions are in
+[docs/GAMECORE.md, Zellen und Nachladen](../../docs/GAMECORE.md#zellen-und-nachladen-spiel-2-welle-3a).
+
+| File | What |
+| --- | --- |
+| `src/cellbake.rs` | (game 2) `--zellen`: the baker (a glTF document into cells, the test landscape's collision), `--bc7-messen`, the group `zellen` |
+| `src/cellshow.rs` | (game 2) `--zeigen`: a baked world streamed into render3d (lib/game's `Streamer`, game_render3d's `CellScene`), the time and memory per cell, the frames while cells stream in, the pictures against the big scene, BC7 against its decoding on the CPU, the origin's steps |
+| `tests/zellen.uis` | (game 2) `--test zellen`: the style sample baked twice (the same bytes), its cells read back, the textures, the landscape's edges |
+## The town and any scene in game 2's picture (game 2, wave 3b)
+
+The first quarter of game 2's town lives in [apps/game2/content/stadt](../game2/content/stadt/README.md): a grammar of
+houses, streets, the tram, street furniture and the market quarter as a scene script, built from the style sample's parts.
+
+- **Shared folders.** `import()` reads modules from the script's folder and below, and (since wave 3b) from the folders
+  beside it that the folder names in a file `importe.txt` (one folder per line, relative to the folder, `#` starts a
+  comment; `run.rs`, `SHARED_FILE`): the town imports `../stilprobe/haus_teile.jfs` this way, the style sample stays as it
+  is. The file is asked for only when an import would be refused otherwise and the module lies beside the script's folder;
+  a folder above it, an absolute path or the folder itself is never shared, and the modules of a shared folder import
+  beside themselves under the same rule. A script that imported before loads exactly what it loaded.
+- **A scene in game 2's picture** (`src/szene.rs`): `modeltool --szene FILE.jfs --out DIR` builds the script from its
+  file, writes it as a .glb with the generated textures and reads it into render3d as a game would, and draws the
+  script's cameras (`model.camera`; `--views a,b` picks some, `--eye X,Y,Z --target X,Y,Z [--fov] [--name]` is a view of
+  one's own) in the light of the style sample (`sample_look.rs`: sun, sky light, exposure, grade, occlusion, soft shadows,
+  bloom; `--light morgen,abend`), the cascades as far as the view needs (`--schatten M`); `--res WxH`, `--tex N` (1024),
+  `--param K=V`, `--alt` (each view also on render3d's old path); `--bench` the GPU's time per frame of each view.
+- **Checks.** The group `stadt` of `--check` (`src/selftest_stadt.rs`, the scripts built in by `src/stadt.rs`, so they run
+  on every target): the quarter builds with what its plan says, closed, outward, within its budget, the reserved parcels
+  empty, and the fit check finds nothing; eight houses of the grammar over its kinds and two rows of eight wall to wall
+  build and fit. `--checksum` prints a third line, `modeltool stadt checksum=... results=...` (the quarter's parts), the
+  first two unchanged. In the suite: `tests/stadt.uis` (the group) and `tests/stadt_passung.uis` (the quarter from its
+  file with `model.expect_fit`).
+- **Limits.** A run may make 24 million triangles in all its meshes, intermediate ones included (4 million before wave
+  3b; the quarter makes about 6 million).

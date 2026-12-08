@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt"];
 
 /// xorshift64*: the same numbers on every target
 pub struct Rng(pub u64);
@@ -100,6 +100,11 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "fit" => crate::selftest_fit::fit_tests(&mut c),
             // (GAME2 quality round 2) the motion check
             "motion" => crate::selftest_motion::motion_tests(&mut c),
+            // (GAME2 wave 3a) the baker of a streamed world's cells (not in the browser: BC7 on threads, no GPU there)
+            #[cfg(not(target_arch = "wasm32"))]
+            "zellen" => crate::cellbake::tests(&mut c),
+            // (GAME2 wave 3b) the first quarter of the town
+            "stadt" => crate::selftest_stadt::stadt(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -1112,6 +1117,37 @@ fn script(c: &mut Ctx) {
     };
     let r = run::run_script("sub/test.jfs", "let a = import(\"teil.jfs\")\nlet b = import(\"../daneben.jfs\")\n", &[], &mut loader);
     c.check(r.problems.first().is_some_and(|p| p.message.contains("außerhalb")) && seen == ["sub/teil.jfs"], || format!("sub folder: {:?} loaded {:?}", r.problems.first().map(|p| &p.message), seen));
+    // (GAME2 wave 3b) a folder that names a folder beside it in importe.txt imports its modules (and their modules
+    // import beside themselves), nothing above or elsewhere; without the file nothing changes
+    let d = run::shared_dirs("apps/game2/content/stadt/", "# geteilt\n../stilprobe\n\n..\n../../../..\n../stadt\n../x/../../y  # weg\n/abs\n");
+    c.check(d == ["apps/game2/content/stilprobe/", "apps/game2/y/"], || format!("shared_dirs: {d:?}"));
+    c.check(run::in_shared(&d, "apps/game2/content/stilprobe/haus_teile.jfs") && !run::in_shared(&d, "apps/game2/content/stilprobe/../geheim.jfs") && !run::in_shared(&d, "apps/game2/content/stilprobeX/a.jfs"),
+            || "in_shared".into());
+    for (decl, ok) in [(Some("../teile\n"), true), (Some("# nichts\n"), false), (None, false)] {
+        let mut seen = Vec::new();
+        let mut loader = |p: &str| -> Result<String, String> {
+            seen.push(String::from(p));
+            match p {
+                "c/stadt/importe.txt" => decl.map(String::from).ok_or_else(|| String::from("die Datei gibt es nicht")),
+                "c/teile/a.jfs" => Ok(String::from("let b = import(\"b.jfs\")\nfn f() { return b.g() + 1 }\n")),
+                "c/teile/b.jfs" => Ok(String::from("fn g() { return 41 }\n")),
+                _ => Err(String::from("die Datei gibt es nicht")),
+            }
+        };
+        let src = "let a = import(\"../teile/a.jfs\")\nprint(a.f())\nmodel.add(geom.box(1, 1, 1))\n";
+        let r = run::run_script("c/stadt/haus.jfs", src, &[], &mut loader);
+        let want: &[&str] = if ok { &["c/stadt/importe.txt", "c/teile/a.jfs", "c/teile/b.jfs"] } else { &["c/stadt/importe.txt"] };
+        c.check(r.ok() == ok && (!ok || r.output.trim() == "42") && seen == want && (ok || r.problems.first().is_some_and(|p| p.message.contains("außerhalb"))),
+                || format!("importe.txt {decl:?}: ok {} output {:?} loaded {seen:?} {:?}", r.ok(), r.output, r.problems.first().map(|p| &p.message)));
+    }
+    // a module above the folder is refused without asking for importe.txt
+    let mut seen = Vec::new();
+    let mut loader = |p: &str| -> Result<String, String> {
+        seen.push(String::from(p));
+        Ok(String::from("../\n"))
+    };
+    let r = run::run_script("c/stadt/haus.jfs", "let a = import(\"../oben.jfs\")\n", &[], &mut loader);
+    c.check(!r.ok() && seen.is_empty(), || format!("above the folder: loaded {seen:?}"));
     // the cache key: the same for CRLF and LF, another for another parameter
     let k1 = run::cache_key("a\nb\n", &[], &[]);
     c.check(k1 == run::cache_key("a\r\nb\r\n", &[], &[]) && k1 != run::cache_key("a\nb\n", &[(String::from("x"), String::from("1"))], &[]) && k1.len() == 32, || "cache key".into());

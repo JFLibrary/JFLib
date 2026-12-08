@@ -1,0 +1,124 @@
+// Die Straßenbahn der Stadt (Spiel 2, Welle 3b): Rillenschienen in der Fahrbahn (Meterspur), Auslegermasten aus Stahl
+// mit Fuß aus Gusseisen, Ausleger mit Zugstange und Ranke, Isolator und Klemme, der Fahrdraht aus Kupfer über der
+// Gleisachse.  Die Bahn fährt vom Bahnhof über den Markt zum Schloß (plan_markt.jfs: bahn).  Alles im Bezug des
+// Viertels; die Fahrbahn auf y = -0.15, der Gehweg auf y = 0.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+
+let FAHRBAHN = -0.15
+
+// ---- die Regeln der Passung: Schienen liegen in der Fahrbahn (die Oberkante 3 mm über dem Pflaster); der Mast steht
+// 2 cm im Gehweg, seine Stücke stecken ineinander; Isolator und Klemme am Ausleger und um den Draht
+model.allow("schiene", ["fahrbahn", "platz", "schiene"])
+model.allow(["mast", "mast fuss", "ausleger"], ["mast", "mast fuss", "ausleger"])
+model.allow("mast fuss", ["gehweg", "bordstein"], 0.021)
+model.allow("isolator", ["ausleger", "klemme", "isolator"])
+model.allow("klemme", ["fahrdraht", "isolator"])
+
+/// die Schienen entlang der Gleisachse linie [[x, z], ..] (Meterspur spur): je Schiene der Kopf (6 cm) und die Leitkante
+/// (2 cm), dazwischen die Rille (3,5 cm), die Oberkante 3 mm über der Fahrbahn.  Teile
+fn schienen(linie, spur) {
+  let t = []
+  let k = 0
+  let ms = []
+  while k < len(linie) - 1 {
+    let a = linie[k]
+    let b = linie[k + 1]
+    let dx = b[0] - a[0]
+    let dz = b[1] - a[1]
+    let L = math.sqrt(dx * dx + dz * dz)
+    let grad = math.atan2(dz, dx) * 180 / math.pi
+    // im Bezug des Stücks: entlang x, die Mitte des Gleises bei z = 0
+    let st = []
+    for sg in [-1, 1] {
+      let zk = sg * (spur / 2 + 0.03)                   // die Mitte des Kopfs: die Spur zwischen den Innenkanten
+      let zl = sg * (spur / 2 - 0.035 - 0.01)          // die Leitkante innen, hinter der Rille
+      st.push(ht.kiste(0, FAHRBAHN - 0.04, zk - 0.03, L, FAHRBAHN + 0.003, zk + 0.03))
+      st.push(ht.kiste(0, FAHRBAHN - 0.04, zl - 0.01, L, FAHRBAHN + 0.001, zl + 0.01))
+    }
+    ms.push(geom.merge(st).uv(1).rotate_y(-grad).move(a[0], 0, a[1]))
+    k += 1
+  }
+  t.push(ht.teil(geom.merge(ms), "schiene", "schiene"))
+  return t
+}
+
+/// Ein Auslegermast bei (x, z) auf dem Gehweg, der Ausleger reicht zur Gleisachse bei z_gleis (über die Fahrbahn); der
+/// Fahrdraht hängt in der Höhe h über der Schiene.  Teile
+fn mast(x, z, z_gleis, h) {
+  let t = []
+  let H = 8.2
+  let sg = z_gleis > z ? 1 : -1
+  let aus = math.abs(z_gleis - z)
+  let fuss = [[0, -0.02], [0.3, -0.02], [0.3, 0.1], [0.26, 0.15], [0.24, 0.45], [0.2, 0.52], [0.19, 1.15], [0.22, 1.2], [0.22, 1.28], [0.15, 1.34], [0, 1.34]]
+  t.push(ht.teil(geom.lathe(fuss, 24, 35).uv(0.5).move(x, 0, z), "gusseisen", "mast fuss"))
+  t.push(ht.teil(geom.cone(0.13, H - 1.3, 16, 0.075).move(x, 1.3, z).uv(0.5), "mast_gruen", "mast"))
+  let ringe = [geom.torus(0.1, 0.02, 16, 6).move(x, 3.2, z), geom.torus(0.09, 0.02, 16, 6).move(x, H - 0.6, z)]
+  ringe.push(geom.cone(0.09, 0.25, 12, 0.02).move(x, H - 0.02, z))
+  ringe.push(geom.sphere(0.05, 12).move(x, H + 0.2, z))
+  t.push(ht.teil(geom.merge(ringe).uv(0.5), "mast_gruen", "mast"))
+  // der Ausleger: ein Rohr waagrecht vom Mast über das Gleis, eine Zugstange vom Kopf des Masts zu seinem Ende, eine Ranke
+  // im Winkel
+  let ya = FAHRBAHN + h + 0.55
+  let arm = [geom.sweep(profile.circle(0.035, 10), [[x, ya, z], [x, ya, z + sg * (aus + 0.35)]], false, 0)]
+  arm.push(geom.sweep(profile.circle(0.016, 8), [[x, H - 0.7, z], [x, ya + 0.03, z + sg * (aus + 0.25)]], false, 0))
+  let ranke = []
+  let q = 0
+  while q <= 12 {
+    let a = 90.0 * q / 12
+    ranke.push([x, ya + 0.05 + 0.75 * (1 - math.cos_deg(a)), z + sg * (0.05 + 1.0 * math.sin_deg(a) * (1 - 0.2 * math.sin_deg(a)))])
+    q += 1
+  }
+  arm.push(geom.sweep(profile.circle(0.014, 8), ranke, false, 40))
+  arm.push(geom.sphere(0.045, 10).move(x, ya - 0.045, z + sg * (aus + 0.35)))
+  t.push(ht.teil(geom.merge(arm).uv(0.5), "mast_gruen", "ausleger"))
+  // über dem Gleis: ein Hänger mit einem Isolator aus Porzellan, unten die Klemme um den Draht
+  let yd = FAHRBAHN + h
+  let iso = [geom.cylinder(0.012, ya - yd - 0.18, 8).move(x, yd + 0.04, z_gleis)]
+  for k in 0..3 {
+    iso.push(geom.cylinder(0.045 - 0.006 * k, 0.03, 16).move(x, yd + 0.08 + k * 0.045, z_gleis))
+  }
+  iso.push(geom.cylinder(0.012, 0.16, 8).move(x, ya - 0.14, z_gleis))
+  t.push(ht.teil(geom.merge(iso).uv(0.25), "porzellan", "isolator"))
+  t.push(ht.teil(ht.kiste(x - 0.06, yd - 0.012, z_gleis - 0.012, x + 0.06, yd + 0.04, z_gleis + 0.012), "messing", "klemme"))
+  return t
+}
+
+/// der Fahrdraht über der Gleisachse in der Höhe h über der Schiene, ein Stück je Abschnitt der Linie.  Teile
+fn draht(linie, h) {
+  let yd = FAHRBAHN + h
+  let st = []
+  let k = 0
+  while k < len(linie) - 1 {
+    st.push(geom.sweep(profile.circle(0.007, 8), [[linie[k][0], yd, linie[k][1]], [linie[k + 1][0], yd, linie[k + 1][1]]], false, 0))
+    k += 1
+  }
+  return [ht.teil(geom.merge(st), "kupfer", "fahrdraht")]
+}
+
+/// die Bahn eines Plans: Schienen, Masten, Draht.  Teile
+fn bauen(b) {
+  let t = []
+  for p in schienen(b.linie, b.spur) { t.push(p) }
+  for m in b.masten {
+    // die Gleisachse an dieser Stelle (die Linie ist hier gerade: ihr z bei x)
+    let zg = z_bei(b.linie, m[0])
+    for p in mast(m[0], m[1], zg, b.fahrdraht) { t.push(p) }
+  }
+  for p in draht(b.linie, b.fahrdraht) { t.push(p) }
+  return t
+}
+
+/// z der Linie bei x (für eine Linie, die in x fortschreitet)
+fn z_bei(linie, x) {
+  let k = 0
+  while k < len(linie) - 1 {
+    let a = linie[k]
+    let b = linie[k + 1]
+    if x >= math.min(a[0], b[0]) - 1e-9 && x <= math.max(a[0], b[0]) + 1e-9 {
+      return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
+    }
+    k += 1
+  }
+  assert(false, "Bahn: x = ${x} liegt nicht an der Linie")
+}

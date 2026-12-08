@@ -268,15 +268,83 @@ pub fn import_allowed(dir: &str, path: &str) -> Result<(), String> {
     }
 }
 
+/// (GAME2 wave 3b) The file in a script's folder that names folders beside it whose modules its scripts may import
+/// too (a content folder that builds on a shared one: the town on the style sample's parts): one folder per line,
+/// relative to the script's folder (`../stilprobe`), `#` starts a comment.  A folder that holds the script's folder
+/// (one above it) is ignored: it would open everything beside the script.
+pub const SHARED_FILE: &str = "importe.txt";
+
+/// the root of a normalised path ("/", "C:/" or "")
+fn root_of(p: &str) -> &str {
+    let b = p.as_bytes();
+    if p.starts_with('/') {
+        "/"
+    } else if b.len() >= 3 && b[1] == b':' && b[2] == b'/' {
+        &p[..3]
+    } else if b.len() >= 2 && b[1] == b':' {
+        &p[..2]
+    } else {
+        ""
+    }
+}
+
+/// (GAME2 wave 3b) the folders that SHARED_FILE's text `text` names for a script in folder `dir` (script_dir):
+/// normalised, each ending in "/"; an absolute line, and one that leads above the working directory, to the script's
+/// folder itself or to one above it, is left out
+pub fn shared_dirs(dir: &str, text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let l = line.split('#').next().unwrap_or("").trim();
+        // (relative to the script's folder: an absolute path is no line of the file)
+        if l.is_empty() || !root_of(&l.replace('\\', "/")).is_empty() {
+            continue;
+        }
+        let p = normalize(&format!("{dir}{l}"));
+        let d = format!("{}/", p.trim_end_matches('/'));
+        let ok = !p.is_empty() && root_of(&p) == root_of(dir) && !p.split('/').any(|c| c == "..") && !dir.starts_with(&d) && d.len() > root_of(&p).len() + 1;
+        if ok && !out.contains(&d) {
+            out.push(d);
+        }
+    }
+    out
+}
+
+/// (GAME2 wave 3b) whether a module `path` (normalised) that import_allowed refuses for a script in `dir` lies
+/// beside the script's folder (not above it: no "..", the same root, its folder holds not the script's folder), so a
+/// shared folder (SHARED_FILE) may hold it
+fn beside(dir: &str, path: &str) -> bool {
+    let p = normalize(path);
+    let folder = match p.rfind('/') {
+        Some(i) => &p[..i + 1],
+        None => "",
+    };
+    root_of(&p) == root_of(dir) && !p.split('/').any(|c| c == "..") && !dir.starts_with(folder)
+}
+
+/// (GAME2 wave 3b) whether `path` (normalised) lies in one of the folders `shared` (shared_dirs)
+pub fn in_shared(shared: &[String], path: &str) -> bool {
+    let p = normalize(path);
+    !p.split('/').any(|c| c == "..") && shared.iter().any(|s| p.len() > s.len() && p.starts_with(s.as_str()))
+}
+
 /// A module in the script's folder or below (paths come normalised and relative to the working directory;
 /// import_allowed has refused any outside the folder): no link on the way from the folder to the file, so a link
-/// inside it cannot lead out.
+/// inside it cannot lead out.  (GAME2 wave 3b) A module of a shared folder (SHARED_FILE) beside the script's: no
+/// link on the way from the folder both lie in.
 pub fn file_loader(dir: &str, path: &str) -> Result<String, String> {
     // (the browser has no file system and no links)
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let rest = path.strip_prefix(dir).unwrap_or(path);
-        let mut at = String::from(dir);
+        // the folder the script's folder and the module share (the script's folder itself for its own modules)
+        let mut base = dir;
+        while !path.starts_with(base) {
+            base = match base.trim_end_matches('/').rfind('/') {
+                Some(i) => &base[..i + 1],
+                None => "",
+            };
+        }
+        let rest = path.strip_prefix(base).unwrap_or(path);
+        let mut at = String::from(base);
         for part in rest.split('/') {
             at.push_str(part);
             if plat::fs::lstat(&at).is_some_and(|m| m.is_symlink()) {
@@ -373,8 +441,19 @@ pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loade
         vm.set_global("params", m);
     }
     let dir = script_dir(file);
+    // (GAME2 wave 3b) the folders the script's folder shares (SHARED_FILE), read when a module beside the folder
+    // is imported, which import_allowed alone refuses
+    let mut shared: Option<Vec<String>> = None;
     let mut guarded = |path: &str| -> Result<String, String> {
-        import_allowed(&dir, path)?;
+        if let Err(e) = import_allowed(&dir, path) {
+            if !beside(&dir, path) {
+                return Err(e);
+            }
+            let list = shared.get_or_insert_with(|| loader(&format!("{dir}{SHARED_FILE}")).map(|t| shared_dirs(&dir, &t)).unwrap_or_default());
+            if !in_shared(list, path) {
+                return Err(e);
+            }
+        }
         loader(path)
     };
     let mut host = ModelHost::new(&api, &mut guarded);

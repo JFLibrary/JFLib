@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -127,9 +127,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
   <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
-  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/input.rs](#gamesrcinputrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/sparse.rs](#gamesrcsparsers) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
+  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
-  <br>[lib.rs](#game_render3d-crate-root) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
+  <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
   <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
@@ -22948,6 +22948,10 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        set_soft_shadows (PCSS, cascades blended), set_bloom, set_auto_exposure, set_grading (a 3D table), set_sky_light;
        MaterialDesc::detail, TerrainDesc::triplanar and normals (look.rs, look.wgsl, look_terrain.wgsl); a scene with AO,
        bloom, an automatic exposure or grading is drawn in linear light and finished by the passes of hdr.rs, hdr.wgsl
+  (GAME2 wave 3a) RendererDesc::compressed_textures: on a device with BC textures every texture array is BC7 (a byte a
+       texel); renderer.add_texture_levels(&TextureLevels): a texture with its mip levels given, BC7 blocks or RGBA8, up as
+       it is or converted on the CPU into the arrays' format (BC7 decoded where the device has none); ktx2: the KTX2
+       container of such textures, a writer and a reader of the subset (ktx2.rs, texture.rs)
 
 Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -23055,6 +23059,10 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
     encode the colours to sRGB, by the definition, as an sRGB target's hardware does (true, the default: what a
     window's swapchain or a view of lib/ui shows).  false: the linear light as it is (tests that compare light, an
     app that encodes later).  sRGB formats are encoded by the hardware and float formats stay linear either way
+  - `compressed_textures: bool` -- (GAME2 wave 3a) keep textures in BC7 (a byte a texel instead of four) when the device has BC textures
+    (Features::texture_bc; Renderer::compressed_textures says whether it is so).  add_texture_levels then puts BC7 blocks
+    up as they are; add_texture's texels are encoded on the CPU (img_dds's fast mode: slow for many textures, meant for
+    a few made at run time).  false (the default): RGBA8 arrays, BC7 levels decoded on the CPU
 
 **`impl RendererDesc`**
 
@@ -23226,6 +23234,13 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   a texture into the array of its size class with all its mip levels (texture.rs: resampled when it is
   not 128, 256, 512, 1024 or 2048 square).  The upload goes with the next submission.  (G7f) A layer a removed
   texture left is used first
+- **`fn add_texture_levels(&mut self, d: &TextureLevels) -> Result<TextureId>`**
+  (GAME2 wave 3a) a texture with its mip levels given (TextureLevels: a class's size, every level; a KTX2 file's,
+  ktx2::Ktx2::levels): BC7 blocks go into BC7 arrays as they are and are decoded on the CPU into RGBA8 arrays (the
+  same texels: BC7 decodes exactly); RGBA8 levels go into RGBA8 arrays as they are and are encoded into BC7 arrays.
+  No resampling and no mip levels of its own (add_texture's)
+- **`fn compressed_textures(&self) -> bool`**
+  (GAME2 wave 3a) the texture arrays are BC7 (RendererDesc::compressed_textures on a device with BC textures)
 - **`fn remove_texture(&mut self, id: TextureId) -> Result<()>`**
   (G7f) a texture goes: its id is invalid from now on, its layer is used again by the next texture of its class and
   colour space (the arrays do not shrink).  Invalid for a texture the renderer does not have and one that a material
@@ -23420,6 +23435,69 @@ SkinnedFigure: from an anim pose).  upload draws such a node as any other, in it
   (or its largest joint + 1), the materials those of `imported` (upload of the same document; glTF's default material where
   a primitive has none).  The nodes of `scene` (None: the file's) with a skin come back as figures.  Left out with a note: a
   primitive whose skin has more than SKIN_JOINTS_MAX joints.  Errors as add_skinned_mesh's
+
+### `render3d/ktx2.rs`
+
+Source: [`lib/render3d/ktx2.rs`](../../../lib/render3d/ktx2.rs)
+
+```text
+ktx2 -- (GAME2 wave 3a) the KTX2 container (Khronos KTX 2.0) for the textures render3d draws: the subset a streamed world
+needs, written and read without a library
+
+  Ktx2 { format, srgb, size, levels }      a square texture with every mip level (TextureLevels' rules: 128 ..= 2048
+                                           texels, a power of two, down to 1 x 1)
+  ktx2.write() -> bytes                    the file: header, level index, a Basic Data Format Descriptor, one key
+                                           (KTXwriter), the levels from the smallest to the largest, each aligned
+  Ktx2::read(bytes) -> Result<Ktx2>        the file back; refuses everything outside the subset and every length, offset
+                                           or count that does not fit (the levels must lie where the specification puts
+                                           them: the smallest first, each aligned, after the descriptor and the
+                                           key-value data), never panics
+  ktx2.with_levels(|l| ...)                TextureLevels for Renderer::add_texture_levels
+
+The subset (docs/GAMECORE.md "Komprimierte Texturen"): vkFormat VK_FORMAT_BC7_UNORM_BLOCK (145) and BC7_SRGB_BLOCK (146),
+VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression
+(the files are compressed by BC7 itself; Zstandard would cost a second decoder for a third of the bytes); every level.
+BC5 for normal maps is not taken: render3d keeps one format per array and reads normals as rgb (a texture of BC5 would need
+arrays of its own, more bindings than WebGPU's 16 sampled textures a stage leave, and a reconstruction of z in the
+shaders); BC7 keeps the normal maps as they are.  The Data Format Descriptor is written as the specification has it for
+these formats (colour model BC7 or RGBSDA, primaries BT.709, the transfer function sRGB or linear) and read back checked
+against vkFormat: a file whose descriptor says another colour space than its format is refused.
+```
+
+```rust
+/// the first 12 bytes of a KTX2 file: «KTX 20»\r\n\x1a\n
+IDENTIFIER: [u8; 12] = [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x ...
+/// Vulkan's numbers of the formats of the subset
+VK_FORMAT_R8G8B8A8_UNORM: u32 = 37
+VK_FORMAT_R8G8B8A8_SRGB: u32 = 43
+VK_FORMAT_BC7_UNORM_BLOCK: u32 = 145
+VK_FORMAT_BC7_SRGB_BLOCK: u32 = 146
+```
+
+- **`enum Ktx2Error`**
+  why a file was refused
+  - `Identifier` -- not a KTX2 file
+  - `Truncated` -- shorter than its index says
+  - `Format(u32)` -- a vkFormat outside the subset (BC7, RGBA8)
+  - `Shape` -- a size, a level count or a shape outside the subset (3D, arrays, cube maps, supercompression, not square, not a class's
+    size, levels missing)
+  - `Layout` -- an offset, a length or a descriptor that does not fit
+
+- **`struct Ktx2`**
+  a texture of the subset (see the module header)
+  - `format: TexelFormat`
+  - `srgb: bool`
+  - `size: u32` -- texels a side
+  - `levels: Vec<Vec<u8>>` -- level k: (size >> k) texels a side, TextureLevels' bytes
+
+**`impl Ktx2`**
+
+- **`fn with_levels<R>(&self, f: impl FnOnce(&TextureLevels) -> R) -> R`**
+  the levels as Renderer::add_texture_levels takes them
+- **`fn write(&self) -> Option<Vec<u8>>`**
+  the file's bytes (None: the size or the levels are outside the subset)
+- **`fn read(b: &[u8]) -> Result<Ktx2, Ktx2Error>`**
+  a file of the subset -> the texture (never panics; refuses what lies outside the subset or does not fit)
 
 ### `render3d/look.rs`
 
@@ -24464,6 +24542,14 @@ submission, after a barrier from Sampled: frames still reading the array finish 
 list of free layers and the next texture of that class and colour space takes it (the barrier from Sampled above is
 what makes that safe against frames in flight).  Refused while a material names it: each texture counts the material
 rows that do.
+
+(GAME2 wave 3a) Compressed textures: a renderer made with RendererDesc::compressed_textures on a device with BC
+textures keeps every array in BC7 (Bc7Srgb, Bc7Unorm: a byte a texel instead of four); the shaders and the binding
+model stay as they are (an array's format is not the shader's business, and WebGPU allows 16 sampled textures a stage:
+a second set of ten arrays would not fit).  add_texture_levels takes a texture with its levels given (a KTX2 file's,
+ktx2.rs): BC7 blocks go up as they are, or are decoded on the CPU into RGBA8 where the arrays are RGBA8 (no BC on the
+device, the browser without it, iOS, Android); RGBA8 levels go up as they are, or are encoded (img_dds, the fast mode)
+into BC7 arrays, as add_texture's texels are there.
 ```
 
 ```rust
@@ -24480,6 +24566,35 @@ CLASS_MAX: u32 = CLASS_MIN << (CLASSES - 1)
   - `rgba: &'a [u8]`
   - `srgb: bool` -- colour (base colour, emissive): sRGB; data (metallic-roughness, normals, occlusion): linear
   - `nearest: bool` -- it is drawn with a nearest filter: a resampling to its class keeps the texels (else bilinear)
+
+- **`enum TexelFormat`**
+  (GAME2 wave 3a) how the texels of TextureLevels are stored
+  - `Rgba8` -- 4 bytes a texel: r g b a, straight alpha
+  - `Bc7` -- BC7 blocks: 16 bytes for 4 x 4 texels (a level under 4 texels a side: one block)
+
+- **`struct TextureLevels<'a>`**
+  (GAME2 wave 3a) a texture with every mip level given (Renderer::add_texture_levels; a KTX2 file's levels): a square of a
+  class's size (128, 256, 512, 1024 or 2048), level k (size >> k) texels a side down to 1 x 1, rows from the top (BC7:
+  rows of blocks)
+  - `size: u32`
+  - `format: TexelFormat`
+  - `srgb: bool` -- colour (sRGB) or data (linear), as TextureData::srgb
+  - `levels: &'a [&'a [u8]]`
+
+**`impl TextureLevels<'_>`**
+
+- **`fn level_bytes(size: u32, k: u32, format: TexelFormat) -> usize`**
+  the bytes level k of a texture of `size` texels takes in `format`
+- **`fn level_count(size: u32) -> u32`**
+  the levels a texture of `size` has (1 x 1 the last)
+
+- **`fn bc7_to_rgba(blocks: &[u8], n: u32) -> Option<Vec<u8>>`**
+  (GAME2 wave 3a) BC7 blocks of an n x n level as RGBA8 texels (img_dds's decoder; BC7 decodes exactly as the GPU's);
+  None when the blocks are too few
+
+- **`fn rgba_to_bc7(rgba: &[u8], n: u32, quality: u32) -> Option<Vec<u8>>`**
+  (GAME2 wave 3a) RGBA8 texels of an n x n level as BC7 blocks (img_dds's encoder at `quality`: img_dds::BCQ_FAST, BCQ_NORMAL
+  or BCQ_SLOW; block rows on plat's thread pool), None when the texels are too few
 
 - **`struct TextureId(pub u32)`**
   a texture of a Renderer.  (G7f) As MeshId: a place and how often it was used before (Renderer::remove_texture)
@@ -79040,6 +79155,12 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
   A static triangle mesh with its tree.  Triangles have two sides.  Triangles without area (all three
   corners on a line) are left out: they cannot be hit and their edges belong to their neighbours.
 
+- **`fn active_edge_flags(positions: &[[f32; 3]], indices: &[u32], active_edge_cos: f64) -> Result<Vec<u8>, MeshError>`**
+  (GAME2 wave 3a) the active-edge bits [`TriMesh::new`] would give each triangle of the caller's list, with the threshold
+  `active_edge_cos` ([`MeshOptions`]); 0 for a triangle without area.  Computed over a whole surface and cut into pieces,
+  they make the pieces meet shapes as the whole does ([`TriMesh::with_edge_flags`]).  The bits of a triangle do not
+  depend on the order of the triangles: an edge's flags come from the two triangles that share it (welded by position)
+
 **`impl TriMesh`**
 
 - **`fn new(positions: &[[f32; 3]], indices: &[u32]) -> Result<TriMesh, MeshError>`**
@@ -79047,6 +79168,12 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
   defaults
 - **`fn with_options(positions: &[[f32; 3]], indices: &[u32], opt: &MeshOptions) -> Result<TriMesh, MeshError>`**
   a mesh as [`TriMesh::new`] makes it, with the threshold of the active edges and the leaf size of `opt`
+- **`fn with_edge_flags(positions: &[[f32; 3]], indices: &[u32], flags: &[u8], opt: &MeshOptions) -> Result<TriMesh, MeshError>`**
+  (GAME2 wave 3a) a mesh whose active edges the caller gives, one byte per triangle of the caller's list (the bits of
+  [`TriMesh::edge_flags`]; a triangle left out for having no area ignores its byte); `opt.active_edge_cos` is not
+  used.  A piece of a larger surface (a cell of a streamed world) built with the flags [`active_edge_flags`]
+  computed over the whole surface meets a shape at its open border as the whole mesh would: the edge it shares with
+  the next piece stays flat.  IndexCount also when `flags` does not have one byte per triangle
 - **`fn triangle_count(&self) -> usize`**
   the number of triangles in the caller's list (with the ones left out for having no area)
 - **`fn stored_triangle_count(&self) -> usize`**
@@ -80502,6 +80629,19 @@ tick, input actions, camera controllers; without a GPU, so a game's server runs 
                  references, unloading; the kinds are types (Asset::decode; glTF and images in game_render3d)
   audio          (G7b part 2) SpatialAudio over plat::audio's mixer: a listener (the camera's View), Emitter
                  components and sounds at points, the gain by distance (Attenuation), the pan by direction
+  interact       (game 2 wave 3c) Usable components, pick: what lies under the gaze within reach, not hidden by
+                 lib/physics' bodies; the hint's data, the press as a UseEvent
+  story          (game 2 wave 3c) flags, counters, money (Wallet, integer Pfennig), an inventory, quests: plain
+                 data in a stable order (State); conditions and effects as text (Cond, Effects); dialogs, quests
+                 and items from text files; a DialogRunner; validations for content tests
+  cutscene       (game 2 wave 3c) Timeline from a text file: camera keys with ease, figure paths, subtitles,
+                 letterbox bars, effects at ticks; sampled per tick, skippable (TimelinePlayer)
+  save           (game 2 wave 3c) a saved game as bytes: header, sections, CRC-32, migration; SaveId and
+                 Persist for the World's components the app chooses
+  cells          (GAME2 wave 3a) a large world in square cells (Grid, CellId) loaded around focus points and dropped
+                 behind them (Streamer: radii with hysteresis, nearest first, a budget per update, decoded on Assets),
+                 their static colliders in a physics::World (CellColliders), the drawing origin that follows the
+                 camera in whole steps (Origin, Rebase); cellfile: the cell files and the world's pack
 
 render3d is not a dependency: the bridge that puts entities with a mesh into a render3d scene is the
 crate game_render3d.  Everything here is deterministic: no unordered containers, no threads, no clock
@@ -80902,6 +81042,662 @@ PITCH_LIMIT: f64 = 89.0 * core::f64::consts::PI / 180.0
   input in -1 ..= 1, the three together at most speed
 - **`fn view(&self) -> View`**
   the view from the eye
+
+### `game/src/cellfile.rs`
+
+Source: [`lib/game/src/cellfile.rs`](../../../lib/game/src/cellfile.rs)
+
+```text
+cellfile -- (GAME2 wave 3a) the files of a streamed world (docs/GAMECORE.md "Zellen"): one file per cell, one pack
+per world
+
+  CellData       a cell: its meshes (positions, normals, uv, indices; f32 relative to the cell's origin), its
+                 instances (a mesh, a material of the pack, a placement relative to the origin: f64 position, f32
+                 rotation and scale), its static colliders (triangle meshes with their active edges, boxes), its
+                 bounds and counts for budgets.  encode() -> bytes, decode(bytes) -> CellData
+  Pack           the world: the cells' size and the list of cells there are (id, bytes, counts, bounds), the
+                 materials the cells name (factors, alpha mode, textures by index) and the textures (a name and a
+                 colour space; each lies beside the pack as tex/NAME.ktx2): what cells share lies outside them
+
+Both formats: little-endian, a fixed header (a magic, the version, the header's length, the body's length and a
+64-bit hash of the whole file), then sections (a tag of four bytes and a length) that a reader of this version skips
+when it does not know them.  Every count and length is checked against what is left before anything is allocated,
+every index against what it indexes; decode never panics and refuses what is wrong with an error (gametest's fuzz
+cases: every truncation, bit flips, forged counts).  The hash catches a flipped bit anywhere before a number is used.
+
+The files hold no paths: a cell of id (x, z) is cells/X_Z.cell beside the pack, a texture tex/NAME.ktx2, NAME of
+a-z 0-9 _ - only (a pack cannot name a file outside its folder).
+```
+
+```rust
+/// the first 8 bytes of a cell file
+CELL_MAGIC: [u8; 8] = *b"JFCELL\r\n"
+/// the first 8 bytes of a pack
+PACK_MAGIC: [u8; 8] = *b"JFPACK\r\n"
+/// the format's version (both files)
+FORMAT_VERSION: u32 = 1
+/// the fixed header of a cell file, bytes
+CELL_HEADER: usize = 128
+/// the fixed header of a pack, bytes
+PACK_HEADER: usize = 64
+/// no texture (a material's slot), no material
+NONE: u32 = u32::MAX
+/// the most of anything a file may count (meshes, vertices, instances ...): 2^28
+MAX_COUNT: u32 = 1 << 28
+/// the longest texture name
+MAX_NAME: usize = 64
+```
+
+- **`enum FormatError`**
+  why a file was refused
+  - `Magic` -- not this kind of file (the magic)
+  - `Version(u32)` -- a version this reader does not know
+  - `Truncated` -- shorter than its header or its lengths say
+  - `Hash` -- the body's hash does not match: the file changed after it was written
+  - `Invalid(String)` -- a count, length, index or value that cannot be (what is wrong)
+
+```rust
+/// where the hash lies in a cell file's header and in a pack's
+CELL_HASH_AT: usize = 40
+PACK_HASH_AT: usize = 32
+```
+
+- **`fn file_hash(b: &[u8], at: usize) -> u64`**
+  a file's hash: FNV-1a over its bytes in words of 8 (the last one padded with zeros), the hash's own 8 bytes at `at`
+  taken as zeros, then the length
+
+- **`struct CellMesh`**
+  a mesh of a cell: one normal and one uv per position, three indices per triangle (counter-clockwise from outside),
+  positions relative to the cell's origin
+  - `positions: Vec<[f32; 3]>`
+  - `normals: Vec<[f32; 3]>`
+  - `uvs: Vec<[f32; 2]>`
+  - `indices: Vec<u32>`
+
+**`impl CellMesh`**
+
+- **`fn triangles(&self) -> u64`**
+  its triangles
+- **`fn bounds(&self) -> ([f32; 3], [f32; 3])`**
+  the box around its positions (min, max); +inf / -inf when it has none
+
+- **`struct CellInstance`**
+  an instance of a cell's mesh: a material of the pack, a placement relative to the cell's origin (rotate by rot, scale
+  along the rotated axes, move by pos)
+  - `mesh: u32` -- the cell's mesh
+  - `material: u32` -- the pack's material
+  - `pos: [f64; 3]`
+  - `rot: [f32; 4]` -- a unit quaternion (x, y, z, w)
+  - `scale: [f32; 3]`
+
+- **`enum ColliderShape`**
+  what a static collider is
+  - `Mesh { positions: Vec<[f32; 3]>, indices: Vec<u32>, flags: Vec<u8> }` -- a triangle mesh in the collider's frame; `flags`: the active edges per triangle (physics::active_edge_flags over
+    the whole surface the cell was cut from), empty: the mesh finds its own
+  - `Box { half: [f64; 3] }` -- a box with these half sizes around the collider's frame
+
+- **`struct CellCollider`**
+  a static collider of a cell: a shape placed relative to the cell's origin, in physics layers
+  - `pos: [f64; 3]`
+  - `rot: [f64; 4]` -- a unit quaternion (x, y, z, w)
+  - `layers: u32` -- physics::World's layers (1 unless set)
+  - `shape: ColliderShape`
+
+**`impl CellCollider`**
+
+- **`fn triangles(&self) -> u64`**
+  its triangles (a box: 0)
+
+- **`struct CellCounts`**
+  what a cell holds, for budgets: the cell file's header has them
+  - `meshes: u32`
+  - `instances: u32`
+  - `colliders: u32`
+  - `materials: u32` -- the materials its instances name (each once)
+  - `triangles: u64` -- triangles of its meshes; of its instances (each instance its mesh's); of its colliders
+  - `instance_triangles: u64`
+  - `collision_triangles: u64`
+  - `vertices: u64` -- vertices of its meshes
+
+- **`struct CellData`**
+  a cell of a streamed world (see the module header)
+  - `id: CellId`
+  - `size: f64` -- the cell's side (metres); its origin is (x \* size, 0, z \* size)
+  - `meshes: Vec<CellMesh>`
+  - `instances: Vec<CellInstance>`
+  - `colliders: Vec<CellCollider>`
+
+**`impl CellData`**
+
+- **`fn new(id: CellId, size: f64) -> CellData`**
+  an empty cell
+- **`fn origin(&self) -> [f64; 3]`**
+  the origin its positions are relative to
+- **`fn counts(&self) -> CellCounts`**
+  the counts of its header
+- **`fn bounds(&self) -> ([f32; 3], [f32; 3])`**
+  the box around its instances and colliders relative to the origin (min, max: what a view culls; the instances'
+  meshes through their placement's corners, a collider by its points or corners)
+- **`fn encode(&self) -> Vec<u8>`**
+  the cell file's bytes
+- **`fn decode(b: &[u8]) -> Result<CellData, FormatError>`**
+  a cell file's bytes -> the cell (never panics; refuses what is wrong)
+
+- **`struct CellHeader`**
+  a cell file's header: what a streamer reads without the body
+  - `id: CellId`
+  - `size: f64`
+  - `body_len: u64`
+  - `hash: u64`
+  - `bounds: ([f32; 3], [f32; 3])` -- relative to the cell's origin
+  - `counts: CellCounts`
+
+**`impl CellHeader`**
+
+- **`fn read(b: &[u8]) -> Result<CellHeader, FormatError>`**
+  the header of a cell file (the body is not looked at)
+
+- **`enum AlphaMode`**
+  how a material's alpha works (glTF's alphaMode)
+  - `Opaque`
+  - `Mask` -- fragments below `alpha_cutoff` are not drawn
+  - `Blend` -- blended over what is behind
+
+- **`struct TexSlot`**
+  a texture slot of a material: a texture of the pack (NONE: none) and how it is sampled (render3d's Sampling as a
+  byte: wrap u in bits 0-1, wrap v in 2-3 (0 repeat, 1 clamp, 2 mirror), magnification nearest (4), minification
+  nearest (5), mip levels in 6-7 (0 none, 1 nearest, 2 linear))
+  - `texture: u32`
+  - `sampling: u8`
+
+**`impl TexSlot`**
+
+- **`const EMPTY: TexSlot = TexSlot { texture: NONE, sampling: 0 }`**
+  no texture
+- **`const LINEAR: u8 = 2 << 6`**
+  repeating, trilinear (render3d's Sampling::LINEAR)
+- **`const fn linear(t: u32) -> TexSlot`**
+  texture t, repeating and trilinear
+
+- **`struct PackMaterial`**
+  a material of the pack: glTF's metallic-roughness material as render3d draws it
+  - `name: String`
+  - `base_color: [f32; 4]` -- linear rgb and alpha
+  - `metallic: f32`
+  - `roughness: f32`
+  - `emissive: [f32; 3]`
+  - `normal_scale: f32`
+  - `occlusion_strength: f32`
+  - `alpha: AlphaMode`
+  - `alpha_cutoff: f32`
+  - `double_sided: bool`
+  - `base_color_texture: TexSlot` -- base colour (sRGB), metallic-roughness (linear: g roughness, b metallic), normal, occlusion (r), emissive (sRGB)
+  - `metallic_roughness_texture: TexSlot`
+  - `normal_texture: TexSlot`
+  - `occlusion_texture: TexSlot`
+  - `emissive_texture: TexSlot`
+
+**`impl PackMaterial`**
+
+- **`fn color(name: &str, c: [f32; 4]) -> PackMaterial`**
+  a dull material of one linear colour
+- **`fn slots(&self) -> [TexSlot; 5]`**
+  its five slots (base colour, metallic-roughness, normal, occlusion, emissive)
+
+- **`struct PackTexture`**
+  a texture of the pack: tex/NAME.ktx2 beside it
+  - `name: String` -- a-z 0-9 _ - only, 1 ..= MAX_NAME bytes
+  - `srgb: bool` -- colour (sRGB) or data (linear)
+
+- **`struct PackCell`**
+  a cell the pack lists (the streamer reads no cell to learn which there are)
+  - `id: CellId`
+  - `bytes: u64` -- the file's bytes
+  - `counts: CellCounts`
+  - `bounds: ([f32; 3], [f32; 3])` -- relative to the cell's origin
+
+- **`struct Pack`**
+  the pack of a world (see the module header)
+  - `cell_size: f64` -- the cells' side (metres)
+  - `cells: Vec<PackCell>` -- by id (x, then z: CellId's order), each once
+  - `materials: Vec<PackMaterial>`
+  - `textures: Vec<PackTexture>`
+
+- **`fn name_ok(n: &str) -> bool`**
+  whether a texture's name is one a pack may hold
+
+- **`fn cell_path(id: CellId) -> String`**
+  a cell's file beside the pack
+
+- **`fn texture_path(name: &str) -> String`**
+  a texture's file beside the pack
+
+**`impl Pack`**
+
+- **`fn new(cell_size: f64) -> Pack`**
+  an empty pack of cells of `cell_size` metres
+- **`fn cell(&self, id: CellId) -> Option<&PackCell>`**
+  the listed cell of `id`
+- **`fn encode(&self) -> Vec<u8>`**
+  the pack's bytes
+- **`fn decode(b: &[u8]) -> Result<Pack, FormatError>`**
+  a pack's bytes -> the pack (never panics; refuses what is wrong)
+
+### `game/src/cells.rs`
+
+Source: [`lib/game/src/cells.rs`](../../../lib/game/src/cells.rs)
+
+```text
+cells -- (GAME2 wave 3a, G7j) a large world in square cells that are loaded around the player and dropped behind
+him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und Nachladen")
+
+  CellId, Grid       cell (x, z) covers x * size <= X < (x + 1) * size and the same along Z (128 m unless set; any
+                     height); cell_of, origin, distance (horizontal, to the cell's square), cells_within
+  Origin             where the GPU's coordinates start: world positions stay f64 (Pose), the drawing origin moves in
+                     whole steps (512 m unless set) once the eye is more than a step away on an axis, and update()
+                     says so with a Rebase (from, to); what the GPU sees is relative to it (relative() -> f32)
+  Streamer           the cells of a Pack (cellfile.rs) around one or more focus points: within load_radius they are
+                     loaded, beyond unload_radius (larger: hysteresis) dropped, in between kept; loads start nearest
+                     first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
+                     Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
+                     within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
+  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes
+  CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
+                     the rest of the world are not touched (World::add / remove change no other body's results)
+
+Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
+f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
+So a figure walks the same bits across cell borders and rebases as in one world that holds every cell at once
+(gametest's group cells).  Deterministic as the rest of lib/game; with Loading::Background only the update a cell
+becomes Ready in depends on the machine: a game keeps its simulation waiting while ready_around(p, r) is false.
+```
+
+```rust
+/// a cell's side unless set (metres; docs/GAMECORE.md: why 128)
+CELL_SIZE: f64 = 128.0
+/// the drawing origin's step unless set (metres): the same as game_render3d's ORIGIN_STEP
+ORIGIN_STEP: f64 = 512.0
+```
+
+- **`struct CellId`**
+  a cell: its column (x) and row (z); ordered by x, then z
+  - `x: i32`
+  - `z: i32`
+
+**`impl CellId`**
+
+- **`const fn new(x: i32, z: i32) -> CellId`**
+- **`const fn key(self) -> u64`**
+  the cell as one number (physics::World's user value of its colliders): x in the high 32 bits, z in the low
+- **`const fn from_key(k: u64) -> CellId`**
+  the cell of a key
+
+- **`struct Grid`**
+  the square cells of a world (see the module header)
+
+**`impl Grid`**
+
+- **`fn new(size: f64) -> Option<Grid>`**
+  cells of `size` metres (None unless finite and positive; a power of two keeps origins exact)
+- **`fn size(&self) -> f64`**
+  a cell's side
+- **`fn cell_of(&self, p: Vec3) -> CellId`**
+  the cell a point lies in (its x and z)
+- **`fn origin(&self, id: CellId) -> Vec3`**
+  the corner the cell's positions are relative to: (x \* size, 0, z \* size)
+- **`fn distance_sq(&self, id: CellId, p: Vec3) -> f64`**
+  the squared horizontal distance from p to the cell's square (0 inside it)
+- **`fn distance(&self, id: CellId, p: Vec3) -> f64`**
+  the horizontal distance from p to the cell's square (0 inside it)
+- **`fn cells_within(&self, p: Vec3, r: f64) -> Vec<CellId>`**
+  the cells whose square comes within r of p (horizontally), by id
+
+- **`struct Rebase`**
+  the drawing origin moved (Origin::update): what was relative to `from` is relative to `to` now (to - from is a
+  whole number of steps on each axis)
+  - `from: Vec3`
+  - `to: Vec3`
+
+- **`struct Origin`**
+  where the GPU's coordinates start (see the module header)
+
+**`impl Origin`**
+
+- **`fn new(step: f64) -> Origin`**
+  at the world's origin, moving in steps of `step` metres (at least 1; a power of two keeps every multiple exact)
+- **`fn at(&self) -> Vec3`**
+  where it is
+- **`fn step(&self) -> f64`**
+  its step
+- **`fn rebases(&self) -> u64`**
+  how often it moved
+- **`fn snap(&self, p: Vec3) -> Vec3`**
+  p rounded to the step on each axis
+- **`fn update(&mut self, eye: Vec3) -> Option<Rebase>`**
+  the eye this frame: once it is more than a step from the origin on an axis, the origin moves to the eye rounded to
+  the step -> the Rebase (as game_render3d's Bridge::follow decides for a render3d scene)
+- **`fn set(&mut self, p: Vec3) -> Rebase`**
+  move it to p rounded to the step (a teleport, a loaded game) -> the Rebase
+- **`fn relative(&self, p: Vec3) -> [f32; 3]`**
+  a world position as the GPU sees it: relative to the origin, in f32
+
+- **`struct CellBody`**
+  a static collider of a decoded cell: its shape (a mesh's tree built while decoding), where it is in the world, its
+  layers
+  - `shape: Shape`
+  - `iso: Iso`
+  - `layers: u32`
+
+- **`struct Cell`**
+  a decoded cell (the Asset of a cell file): its data (the colliders' raw data left out: they are `bodies`) and its
+  colliders ready for a physics::World
+  - `data: CellData`
+  - `bodies: Vec<CellBody>`
+  - `file_bytes: usize` -- the file's bytes
+
+**`impl Cell`**
+
+- **`fn build(mut data: CellData, file_bytes: usize) -> Result<Cell, FormatError>`**
+  a cell's data -> its bodies built (a mesh's tree, its edges as the file gives them), the raw collider data dropped
+- **`fn memory_bytes(&self) -> usize`**
+  the bytes it holds in memory: its meshes' vectors and its colliders (a mesh's vertices, triangles and tree)
+
+- **`struct StreamParams`**
+  how far around the focus points cells are kept and how fast they come (metres, per update)
+  - `load_radius: f64` -- a cell whose square comes within this of a focus point is loaded
+  - `unload_radius: f64` -- a loaded cell farther than this from every focus point is dropped (at least load_radius: in between a cell stays
+    as it is, so walking along a border does not load and drop the same cells again and again)
+  - `requests_per_update: u32` -- loads started per update, nearest first
+  - `shows_per_update: u32` -- cells handed over per update (Show), nearest first; at least one when one is ready
+  - `show_triangles: u64` -- and the triangles they may bring (their instances' and colliders'): the next cell waits for the next update once
+    this is reached (the first always goes)
+
+- **`enum CellState`**
+  where a cell of the streamer is
+  - `Loading` -- its file is read and decoded
+  - `Ready` -- decoded, waiting to be handed over
+  - `Live` -- handed over (Show): its colliders and instances belong in the world
+  - `Failed` -- not read or not decoded (Failed): it stays so until it is dropped
+
+- **`enum CellEvent`**
+  what an update asks of the caller
+  - `Show(CellId)` -- the cell is ready: put its colliders into the physics world and its instances into the scene (Streamer::cell)
+  - `Hide(CellId)` -- the cell goes: take them out (its data may be gone after the next update)
+  - `Failed(CellId, String)` -- the cell's file could not be read or decoded
+
+- **`struct StreamStats`**
+  what a streamer did so far and holds now
+  - `loading: u32`
+  - `ready: u32`
+  - `live: u32`
+  - `failed: u32`
+  - `requested: u64` -- loads started, cells shown, hidden, failed so far
+  - `shown: u64`
+  - `hidden: u64`
+  - `failures: u64`
+  - `bytes_read: u64` -- the bytes of the cell files decoded so far
+
+- **`struct Streamer`**
+  the cells of a world around focus points (see the module header)
+
+**`impl Streamer`**
+
+- **`fn new(pack: &Pack, base: &str, params: StreamParams, mode: Loading) -> Streamer`**
+  the cells of `pack`, whose files lie in `base` (a folder of the VFS: app://, data://, mem://, a path; cells/X_Z.cell
+  beside the pack), decoded as `mode` says
+- **`fn grid(&self) -> &Grid`**
+- **`fn params(&self) -> &StreamParams`**
+- **`fn set_params(&mut self, p: StreamParams)`**
+  change the radii and budgets (they act from the next update)
+- **`fn is_listed(&self, id: CellId) -> bool`**
+  whether the pack lists a cell
+- **`fn update(&mut self, foci: &[Vec3]) -> Vec<CellEvent>`**
+  once a frame (or a tick): drop what is beyond unload_radius of every focus point, start loads within load_radius,
+  take decodes that finished, hand over what is ready within the budget -> what the caller must do, in this order
+- **`fn cell(&self, id: CellId) -> Option<&Cell>`**
+  a decoded cell (Ready or Live)
+- **`fn state(&self, id: CellId) -> Option<CellState>`**
+  where a cell is (None: not held)
+- **`fn live(&self) -> Vec<CellId>`**
+  the cells handed over, by id
+- **`fn ready_around(&self, p: Vec3, r: f64) -> bool`**
+  every cell the pack lists within r of p is live: the figure at p has its ground and walls (a game holds its
+  simulation while this is false, a loading screen; a cell that failed keeps it false)
+- **`fn stats(&self) -> StreamStats`**
+  what it holds now and did so far
+- **`fn wait_loaded(&mut self, timeout_us: u64) -> bool`**
+  Background: wait until no cell is loading (at most timeout_us; tests, a loading screen) -> none is.  The cells
+  that became ready meanwhile are handed over by the next updates as usual
+- **`fn assets(&self) -> &Assets<Cell>`**
+  the asset store of the cells (its stats: what is decoded and held)
+- **`fn asset_of(&self, id: CellId) -> Option<AssetId>`**
+  the id of a cell's asset (None: not held)
+
+- **`trait StaticBodies`**
+  where a cell's colliders go: a physics::World (the queries, the character controller) or a physics::Simulation (rigid
+  bodies: a collider becomes a fixed body there)
+  - `fn add_static(&mut self, shape: Shape, iso: Iso, layers: u32, user: u64) -> Option<BodyId>`
+    a static body -> its id (None: refused)
+  - `fn remove_static(&mut self, id: BodyId) -> bool`
+    a body out again -> it was there
+
+- **`struct CellColliders`**
+  the colliders of the shown cells in a physics::World or Simulation (see the module header)
+
+**`impl CellColliders`**
+
+- **`fn new() -> CellColliders`**
+- **`fn add(&mut self, id: CellId, cell: &Cell, world: &mut dyn StaticBodies) -> usize`**
+  a cell's colliders into the world (static bodies at their place, in their layers, the cell's key as their user
+  value) -> how many; a cell already in is left as it is (0)
+- **`fn remove(&mut self, id: CellId, world: &mut dyn StaticBodies) -> usize`**
+  a cell's colliders out of the world -> how many went
+- **`fn bodies(&self, id: CellId) -> &[BodyId]`**
+  the bodies of a cell in the world
+- **`fn cells(&self) -> Vec<CellId>`**
+  the cells whose colliders are in, by id
+- **`fn apply(&mut self, ev: &CellEvent, streamer: &Streamer, world: &mut dyn StaticBodies) -> usize`**
+  a Show or Hide of the streamer applied to the world (Failed: nothing) -> bodies added or removed
+
+### `game/src/cutscene.rs`
+
+Source: [`lib/game/src/cutscene.rs`](../../../lib/game/src/cutscene.rs)
+
+```text
+cutscene -- timelines for cutscenes: tracks keyed by tick, sampled at the tick rate, skippable (docs/GAMECORE.md
+"Zwischensequenzen")
+
+  file   := "timeline" NAME { line }                       one statement per line, in any order after the first
+  line   := "rate" N                                       ticks per second (default 60: FixedTick's)
+          | "length" N                                     the last tick (default: where the last track ends)
+          | "figure" NAME                                  a figure the timeline moves (paths name declared ones)
+          | "camera" TICK "eye" X Y Z "target" X Y Z [ "fov" DEG ] [ "ease" EASE ] [ "curve" ]
+                                                           a camera key: eye, the point looked at, the vertical
+                                                           field of view (default the key before's, else 60); ease
+                                                           and curve shape the way from the key before to this one
+          | "bars" TICK AMOUNT [ "ease" EASE ]              letterbox bars: 0 none, 1 full (the app's height)
+          | "text" TICK DURATION TEXT [ "speaker" NAME ]    a subtitle shown for DURATION ticks
+          | "path" FIGURE TICK                              a figure's walk from TICK over the points that follow
+          | "point" X Y Z [ "speed" M/S ] [ "wait" TICKS ]    a point of the last path: the figure waits there, then
+                                                           walks to the next point at the speed (default the
+                                                           point's before, else 1.4 m/s)
+          | "at" TICK "do" EFFECTS                          effects at a tick (story::Effects; play, event for the app)
+  EASE   := linear | in | out | inout      u, u², u (2 - u), u² (3 - 2u) of the fraction u of the way; camera
+                                           keys default to inout (the camera starts and stops softly at a key;
+                                           linear keys let it pass), bars to linear
+
+Between two camera keys eye and target move on the straight line, or with "curve" on a Catmull-Rom spline through
+the keys around them (the end keys doubled), both at the eased fraction; the fov follows it linearly.  Before
+the first key the first holds, after the last the last.  Paths give targets for the app's animation (where the
+figure should be, its heading as a yaw, its speed, whether it walks, waits or has arrived), not poses.
+
+  Timeline::parse, problems(&Known): keys out of order or at one tick, things past an explicit length, paths of
+                 undeclared figures or overlapping each other, unknown items, quests, timelines in the effects
+  sample(tick) -> Frame { camera, bars, texts, figures }: a pure function of the tick (+ - * /, physics' sqrt
+                 and atan2: the same bits everywhere)
+  TimelinePlayer { tick, fired, finished }: tick(&tl, &mut story) runs the effects due and returns the tick to
+                 sample; skip runs every effect not run yet (each exactly once) and stands at the end: the same state
+                 as playing to the end.  Plain data (write / read)
+```
+
+```rust
+/// ticks per second unless set
+DEFAULT_RATE: u32 = 60
+/// a figure's speed unless set (m/s)
+WALK_SPEED: f64 = 1.4
+/// the field of view unless set (degrees)
+DEFAULT_FOV: f64 = 60.0
+/// the most ticks a timeline may have
+MAX_TICK: u32 = 100_000_000
+```
+
+- **`enum Ease`**
+  how a way between two keys is timed
+  - `Linear`
+  - `In`
+  - `Out`
+  - `InOut`
+
+- **`fn ease(e: Ease, u: f64) -> f64`**
+  the eased fraction of u (0..=1)
+
+- **`fn catmull_rom(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, s: f64) -> Vec3`**
+  a point of a uniform Catmull-Rom spline between p1 (s 0) and p2 (s 1)
+
+- **`struct CameraKey`**
+  a key of the camera track: where the camera is at a tick and how it gets there from the key before
+  - `tick: u32`
+  - `eye: Vec3`
+  - `target: Vec3`
+  - `fov: f64`
+  - `ease: Ease`
+  - `curve: bool`
+  - `line: u32`
+
+- **`struct BarKey`**
+  a key of the letterbox bars
+  - `tick: u32`
+  - `amount: f64`
+  - `ease: Ease`
+  - `line: u32`
+
+- **`struct Cue`**
+  a subtitle
+  - `start: u32`
+  - `duration: u32`
+  - `text: Text`
+  - `speaker: Option<String>`
+  - `line: u32`
+
+- **`struct Waypoint`**
+  a point of a figure's path
+  - `pos: Vec3`
+  - `speed: f64` -- m/s on the way to the next point
+  - `wait: u32` -- ticks to wait here first
+
+- **`struct Path`**
+  a figure's walk
+  - `figure: String`
+  - `start: u32`
+  - `points: Vec<Waypoint>`
+  - `durations: Vec<f64>` -- ticks of each way (point i to i + 1)
+  - `line: u32`
+
+**`impl Path`**
+
+- **`fn end(&self) -> f64`**
+  the tick it arrives (a fraction)
+
+- **`struct TimelineEvent`**
+  effects at a tick
+  - `tick: u32`
+  - `effects: Effects`
+  - `line: u32`
+
+- **`struct Timeline`**
+  a timeline
+  - `id: String`
+  - `rate: u32`
+  - `length: u32` -- the last tick
+  - `explicit_length: bool` -- length came from the file
+  - `figures: Vec<String>`
+  - `camera: Vec<CameraKey>`
+  - `bars: Vec<BarKey>`
+  - `texts: Vec<Cue>`
+  - `paths: Vec<Path>`
+  - `events: Vec<TimelineEvent>` -- in the order of their ticks (one tick: the file's order)
+
+- **`struct CameraShot`**
+  where the camera is at a tick
+  - `eye: Vec3`
+  - `target: Vec3`
+  - `fov: f64` -- vertical field of view in degrees
+
+**`impl CameraShot`**
+
+- **`fn view(&self) -> Option<View>`**
+  the View (Y up); None when eye and target coincide
+
+- **`enum Walk`**
+  what a figure does at a tick
+  - `Before` -- its path has not begun: at the first point
+  - `Walking`
+  - `Waiting`
+  - `Arrived` -- at the last point
+
+- **`struct FigureTarget<'a>`**
+  where a figure should be at a tick (a target for the app's animation)
+  - `figure: &'a str`
+  - `pos: Vec3`
+  - `heading: f64` -- the yaw it faces (0 along -Z, positive to the left, as camera::basis)
+  - `speed: f64` -- m/s (0 unless walking)
+  - `walk: Walk`
+
+- **`struct Frame<'a>`**
+  a timeline at a tick
+  - `tick: u32`
+  - `camera: Option<CameraShot>` -- None without camera keys
+  - `bars: f64` -- letterbox bars 0..=1
+  - `texts: Vec<&'a Cue>` -- the subtitles shown, in the file's order
+  - `figures: Vec<FigureTarget<'a>>` -- one per path that has a figure at this tick: the path that began last before it (or the first, before all)
+
+**`impl Timeline`**
+
+- **`fn parse(src: &str) -> Result<Timeline, ParseError>`**
+  a timeline from its file
+- **`fn problems(&self, known: &Known) -> Vec<Problem>`**
+  what is wrong with the timeline as content (empty: nothing found)
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+- **`fn camera_at(&self, tick: u32) -> Option<CameraShot>`**
+  the camera at a tick
+- **`fn bars_at(&self, tick: u32) -> f64`**
+  the letterbox bars at a tick (0 without keys)
+- **`fn path_at<'a>(&'a self, p: &'a Path, tick: u32) -> FigureTarget<'a>`**
+  where a path's figure should be at a tick
+- **`fn sample(&self, tick: u32) -> Frame<'_>`**
+  everything at a tick
+
+- **`struct TimelinePlayer`**
+  plays a timeline: plain data
+  - `tick: u32` -- the next tick
+  - `fired: u32` -- events run so far (in the timeline's order)
+  - `finished: bool`
+
+**`impl TimelinePlayer`**
+
+- **`fn new() -> TimelinePlayer`**
+  at tick 0, nothing run
+- **`fn tick(&mut self, tl: &Timeline, story: &mut Story) -> Option<u32>`**
+  run the effects due at the next tick and return that tick to sample, then move on; None after the last
+  (the last tick also runs effects placed after the length)
+- **`fn skip(&mut self, tl: &Timeline, story: &mut Story) -> u32`**
+  to the end: every effect not run yet runs now, once, in order; returns the last tick (sample it for the end
+  state)
+- **`fn write(&self, w: &mut Writer)`**
+  as bytes (a save in the middle of a cutscene)
+- **`fn read(r: &mut Reader<'_>) -> Result<TimelinePlayer, SaveError>`**
+  from bytes of write
 
 ### `game/src/input.rs`
 
@@ -81349,6 +82145,114 @@ PAD_DIR_RELEASE: f64 = 0.4
   the game does not play starts pad play and fires nothing, nor does its release; the active pad gone
   during pad play pauses.  Call it once a frame, before reading the actions, also without pads (an
   empty slice lets the active pad go)
+
+### `game/src/interact.rs`
+
+Source: [`lib/game/src/interact.rs`](../../../lib/game/src/interact.rs)
+
+```text
+interact -- using things: what lies under the gaze within reach, the hint for the UI, the press as an event
+(docs/GAMECORE.md "Benutzen")
+
+  Usable (a component)   a shape in the entity's frame (its Pose: position and rotation, no scale; without a
+                         Pose in the world's frame): a sphere (a point is a small one) or a box; reach (metres from
+                         the Gaze's `from`), a prompt (a text id: the app draws the hint), an action id (what a
+                         press means to the app), enabled, priority, the body of its own collider (that does not
+                         hide it)
+  Gaze { view, from, distance }   the ray: from the camera's eye along its forward up to `distance`; reach is
+                         measured from `from` (the eye in first person, the figure's head in third person: the
+                         camera may be metres behind)
+  pick(world, gaze, blockers) -> Option<UseTarget>   every enabled Usable the ray enters (t: metres along the
+                         ray) within the gaze's distance and its own reach, not hidden by a body of the physics
+                         World that the ray hits more than SKIN before it (the filter's layers; the Usable's own
+                         body never hides it); of those the highest priority, then the nearest along the ray, then
+                         the lowest entity index: the same pick on every target
+  UseTarget              the entity, its Usable (prompt, action), where the ray enters it, the shape's centre in
+                         the world (where a hint goes), the distances; press() -> UseEvent { entity, action }
+
+Only + - * / and lib/physics' square root: the same bits everywhere.
+```
+
+```rust
+/// reach unless set: 2 m
+DEFAULT_REACH: f64 = 2.0
+/// how far a gaze looks unless set: 50 m
+DEFAULT_GAZE: f64 = 50.0
+/// a body the ray hits up to this much (metres) before the shape does not hide it (the shape's own surface)
+SKIN: f64 = 1e-3
+```
+
+- **`enum UseShape`**
+  the shape a Usable is used by, in the entity's frame
+  - `Sphere { center: Vec3, radius: f64 }` -- a ball (a point: a small radius)
+  - `Box { center: Vec3, half: Vec3 }` -- a box along the entity's axes
+
+- **`struct Usable`**
+  a thing that can be used: a component
+  - `shape: UseShape`
+  - `reach: f64` -- metres from the gaze's `from` to where the ray enters the shape
+  - `prompt: String` -- the text id of the hint ("Tür öffnen" or a key: the app draws it)
+  - `action: String` -- what a press means (the app decides what it does)
+  - `enabled: bool`
+  - `priority: i32` -- the higher wins when the ray enters several
+  - `body: Option<BodyId>` -- its own collider in the physics World: never hides it
+
+**`impl Usable`**
+
+- **`fn sphere(center: Vec3, radius: f64, prompt: &str, action: &str) -> Usable`**
+  a ball, enabled, reach DEFAULT_REACH, priority 0
+- **`fn boxed(center: Vec3, half: Vec3, prompt: &str, action: &str) -> Usable`**
+  a box, enabled, reach DEFAULT_REACH, priority 0
+- **`fn with_reach(mut self, reach: f64) -> Usable`**
+  another reach (metres)
+- **`fn with_priority(mut self, priority: i32) -> Usable`**
+  another priority (the higher wins)
+- **`fn with_body(mut self, body: BodyId) -> Usable`**
+  its own collider: never hides it
+
+- **`struct Gaze`**
+  where the gaze goes and where reach is measured from
+  - `view: View` -- the ray: view.eye along view.forward (a unit vector)
+  - `from: Vec3` -- where reach is measured from
+  - `distance: f64` -- how far the ray goes
+
+**`impl Gaze`**
+
+- **`fn first_person(view: View) -> Gaze`**
+  first person: reach from the eye, DEFAULT_GAZE
+- **`fn third_person(view: View, from: Vec3) -> Gaze`**
+  third person: the camera's ray, reach from the figure's `from`
+
+- **`struct UseTarget<'a>`**
+  what the gaze picked
+  - `entity: Entity`
+  - `usable: &'a Usable`
+  - `point: Vec3` -- where the ray enters the shape
+  - `t: f64` -- metres along the ray
+  - `distance: f64` -- metres from the gaze's `from` to the point
+  - `anchor: Vec3` -- the shape's centre in the world: where a hint goes
+
+- **`struct UseEvent`**
+  a press on a target
+  - `entity: Entity`
+  - `action: String`
+
+**`impl UseTarget<'_>`**
+
+- **`fn prompt(&self) -> &str`**
+  the text id of the hint
+- **`fn press(&self) -> UseEvent`**
+  a press on it
+
+- **`fn ray_sphere(o: Vec3, d: Vec3, c: Vec3, r: f64) -> Option<f64>`**
+  where the ray o + d t (d a unit vector) enters the ball, t >= 0 (0 when o is inside)
+
+- **`fn ray_box(o: Vec3, d: Vec3, c: Vec3, h: Vec3, q: Quat) -> Option<f64>`**
+  where the ray o + d t enters the box (centre c, half extents h, turned by q), t >= 0 (0 when o is inside)
+
+- **`fn pick<'w>(world: &'w World, gaze: &Gaze, blockers: Option<(&PhysicsWorld, &Filter)>) -> Option<UseTarget<'w>>`**
+  what the gaze picks (see the module's comment); `blockers`: the physics World and the filter of the bodies that
+  hide things (exclude the figure's own capsule)
 
 ### `game/src/net/arena.rs`
 
@@ -83090,6 +83994,213 @@ correctly rounded square root of lib/physics: the same bits on every target.
   the state a frame shows at alpha (FixedTick::alpha: 0 at the start of the tick, towards 1 at its
   end): prev.lerp(now, alpha)
 
+### `game/src/save.rs`
+
+Source: [`lib/game/src/save.rs`](../../../lib/game/src/save.rs)
+
+```text
+save -- a saved game as bytes: a versioned container with a header, sections and a checksum; the library makes
+and checks the bytes, the app writes and reads the file (plat::write_file, data://)
+
+  layout (little-endian)
+    0   4  magic "JFSV"
+    4   2  FORMAT (1): the container's layout
+    6   2  0 (reserved)
+    8   4  the app's tag (four bytes of its choice: a save of another game is refused)
+    12  4  the app's data version (migrate raises an older one step by step)
+    16  4  the number of sections
+    20  4  the length of the whole file, checksum included
+    24     sections: tag (4), version (2), 0 (2), length (4), the bytes
+    end-4  CRC-32 (IEEE, as zlib) of everything before it
+
+  SaveBuilder::new(app, version).section(tag, version, |w| ..).finish() -> bytes; the same state gives the same
+                 bytes (nothing of a clock or an address goes in)
+  SaveFile::parse(bytes, app) -> the version and the sections, or SaveError: refused when short, the magic, the
+                 layout, the app, the length (cut off or grown), the checksum or the section table does not fit;
+                 never a panic, whatever the bytes.  migrate(current, step) raises an older version, refuses a newer
+  Writer, Reader the primitives of a section (u8 .. u64, i64, f64 as its bits, bool, str); a Reader refuses what
+                 runs past its end, a count larger than the bytes left could hold, strings that are not UTF-8
+  SaveId         a component: an entity's name in saves, stable across runs (the content gives it).  write_ids /
+                 write_column::<T: Persist> save the World's entities with a SaveId and their components in the
+                 order of the ids; read_ids / read_column parse (nothing changes yet); apply_ids / apply_column put
+                 them into a world: an entity whose SaveId is not in the save goes, one that is missing is spawned,
+                 a component without a record is removed.  Pose is Persist (its now; prev = now after loading)
+
+The story's state is a section (story::STATE_TAG); the app adds its own sections and chooses the components.
+```
+
+```rust
+/// the magic of a save
+MAGIC: [u8; 4] = *b"JFSV"
+/// the container's layout
+FORMAT: u16 = 1
+/// bytes of the header
+HEADER: usize = 24
+/// bytes of a section's head
+SECTION_HEAD: usize = 12
+```
+
+- **`enum SaveError`**
+  why bytes were refused
+  - `TooShort` -- shorter than a header and a checksum
+  - `BadMagic` -- not "JFSV"
+  - `Format(u16)` -- a container layout this library does not read
+  - `OtherApp([u8; 4])` -- a save of another app (its tag)
+  - `Length { header: u32, actual: usize }` -- the length in the header is not the length of the bytes (cut off, or something grew)
+  - `Checksum` -- the checksum does not match: the bytes changed
+  - `TooNew { version: u32, current: u32 }` -- the app's data is newer than this program reads
+  - `Malformed { section: [u8; 4], at: usize, what: &'static str }` -- a section (or the section table: tag 0000) does not read as it should
+  - `Missing([u8; 4])` -- a section the reader needs is not there
+  - `Migration(String)` -- a migration step failed or did not raise the version
+
+- **`fn crc32(data: &[u8]) -> u32`**
+  CRC-32 (IEEE 802.3, reflected, as zlib and PNG): "123456789" -> 0xcbf43926
+
+- **`struct Writer`**
+  the bytes of a section
+  - `buf: Vec<u8>`
+
+**`impl Writer`**
+
+- **`fn new() -> Writer`**
+  no bytes yet
+- **`fn u8(&mut self, v: u8)`**
+  one byte
+- **`fn u16(&mut self, v: u16)`**
+  two bytes, little-endian
+- **`fn u32(&mut self, v: u32)`**
+  four bytes, little-endian
+- **`fn u64(&mut self, v: u64)`**
+  eight bytes, little-endian
+- **`fn i64(&mut self, v: i64)`**
+  eight bytes, little-endian, two's complement
+- **`fn f64(&mut self, v: f64)`**
+  its bits: exact
+- **`fn bool(&mut self, v: bool)`**
+  0 or 1
+- **`fn str(&mut self, s: &str)`**
+  the length (u32) and the UTF-8 bytes
+- **`fn bytes(&mut self, b: &[u8])`**
+  the length (u32) and the bytes
+- **`fn vec3(&mut self, v: Vec3)`**
+  x, y, z as f64
+
+- **`struct Reader<'a>`**
+  reads a section's bytes; refuses what does not fit, never panics
+
+**`impl<'a> Reader<'a>`**
+
+- **`fn new(data: &'a [u8], tag: [u8; 4]) -> Reader<'a>`**
+  the bytes of a section with this tag (for messages)
+- **`fn pos(&self) -> usize`**
+  where it reads
+- **`fn left(&self) -> usize`**
+  bytes left
+- **`fn malformed(&self, what: &'static str) -> SaveError`**
+  an error at the current place
+- **`fn u8(&mut self) -> Result<u8, SaveError>`**
+  one byte
+- **`fn u16(&mut self) -> Result<u16, SaveError>`**
+  two bytes, little-endian
+- **`fn u32(&mut self) -> Result<u32, SaveError>`**
+  four bytes, little-endian
+- **`fn u64(&mut self) -> Result<u64, SaveError>`**
+  eight bytes, little-endian
+- **`fn i64(&mut self) -> Result<i64, SaveError>`**
+  eight bytes, little-endian, two's complement
+- **`fn f64(&mut self) -> Result<f64, SaveError>`**
+  an f64 from its bits (any, also NaN: see finite)
+- **`fn finite(&mut self) -> Result<f64, SaveError>`**
+  a finite f64
+- **`fn bool(&mut self) -> Result<bool, SaveError>`**
+  0 or 1, else refused
+- **`fn string(&mut self) -> Result<String, SaveError>`**
+  a string of str()
+- **`fn bytes(&mut self) -> Result<&'a [u8], SaveError>`**
+  bytes of bytes()
+- **`fn vec3(&mut self) -> Result<Vec3, SaveError>`**
+  three finite f64
+- **`fn count(&mut self, min_bytes: usize) -> Result<usize, SaveError>`**
+  a count (u32) of things of at least `min_bytes` each: refused when the bytes left cannot hold them
+- **`fn end(&self) -> Result<(), SaveError>`**
+  everything read
+
+- **`struct Section`**
+  a section of a save
+  - `tag: [u8; 4]`
+  - `version: u16` -- the layout of its bytes (the writer's choice)
+  - `data: Vec<u8>`
+
+**`impl Section`**
+
+- **`fn reader(&self) -> Reader<'_>`**
+  a Reader over its bytes
+
+- **`struct SaveBuilder`**
+  makes the bytes of a save
+
+**`impl SaveBuilder`**
+
+- **`fn new(app: [u8; 4], version: u32) -> SaveBuilder`**
+  a save of the app with this tag, its data at this version
+- **`fn section(&mut self, tag: [u8; 4], version: u16, write: impl FnOnce(&mut Writer)) -> &mut SaveBuilder`**
+  a section, its bytes from `write`.  Panics when the tag is there already (a mistake of the program)
+- **`fn put(&mut self, s: Section) -> &mut SaveBuilder`**
+  a section made elsewhere.  Panics when the tag is there already
+- **`fn finish(&self) -> Vec<u8>`**
+  the bytes
+
+- **`struct SaveFile`**
+  a save read back: the app's data version and the sections in their order
+  - `app: [u8; 4]`
+  - `version: u32`
+  - `sections: Vec<Section>`
+
+**`impl SaveFile`**
+
+- **`fn parse(bytes: &[u8], app: [u8; 4]) -> Result<SaveFile, SaveError>`**
+  check and split the bytes of a save of the app `app`
+- **`fn section(&self, tag: [u8; 4]) -> Option<&Section>`**
+  the section with this tag
+- **`fn need(&self, tag: [u8; 4]) -> Result<&Section, SaveError>`**
+  the section with this tag, or SaveError::Missing
+- **`fn section_mut(&mut self, tag: [u8; 4]) -> Option<&mut Section>`**
+  the section with this tag to change (a migration)
+- **`fn migrate(&mut self, current: u32, step: &mut dyn FnMut(&mut SaveFile) -> Result<(), SaveError>) -> Result<(), SaveError>`**
+  bring an older save to `current`: `step` is called while the version is older and must raise it (each call
+  one version, say); a newer save is refused (TooNew)
+- **`fn to_bytes(&self) -> Vec<u8>`**
+  the bytes again (the same as the save's when nothing changed)
+
+- **`struct SaveId(pub u64)`**
+  an entity's name in saves: stable across runs (the content or the game gives it, not the World)
+
+- **`trait Persist: Sized + 'static`**
+  a component a save can carry
+  - `fn write(&self, w: &mut Writer)`
+    the value as bytes
+  - `fn read(r: &mut Reader<'_>) -> Result<Self, SaveError>`
+    the value from bytes of write (refuse what does not fit, never panic)
+
+- **`fn write_ids(world: &World, w: &mut Writer)`**
+  the SaveIds of the world's entities, ascending
+
+- **`fn write_column<T: Persist>(world: &World, w: &mut Writer)`**
+  the component T of every entity with a SaveId, in the order of the ids
+
+- **`fn read_ids(r: &mut Reader<'_>) -> Result<Vec<SaveId>, SaveError>`**
+  the ids of write_ids (strictly ascending, else refused)
+
+- **`fn read_column<T: Persist>(r: &mut Reader<'_>) -> Result<Vec<(SaveId, T)>, SaveError>`**
+  the records of write_column::&lt;T> (ids strictly ascending)
+
+- **`fn apply_ids(world: &mut World, ids: &[SaveId]) -> Vec<(SaveId, Entity)>`**
+  make the world's named entities those of the save: an entity whose SaveId is not in `ids` is despawned, an id
+  without an entity gets a new one (with its SaveId).  Returns the ids with their entities, ascending
+
+- **`fn apply_column<T: 'static>(world: &mut World, map: &[(SaveId, Entity)], values: Vec<(SaveId, T)>)`**
+  put the records of read_column::&lt;T> on the entities of apply_ids; a mapped entity without a record loses its T
+
 ### `game/src/sparse.rs`
 
 Source: [`lib/game/src/sparse.rs`](../../../lib/game/src/sparse.rs)
@@ -83187,6 +84298,685 @@ gone ones.
   history that ends with the same entities (versions are kept)
 - **`fn index_bytes(&self) -> usize`**
   the bytes of the sparse index's pages (a measure for tests)
+
+### `game/src/story/mod.rs`
+
+Source: [`lib/game/src/story/mod.rs`](../../../lib/game/src/story/mod.rs)
+
+```text
+story -- the game systems of a story: flags, counters, money, an inventory and quests as plain data, conditions
+and effects over them, dialogs and quests from text files (docs/GAMECORE.md "Spielsysteme")
+
+  Story          the content's definitions (ItemDefs, QuestDefs) and the State; apply(&Effects) all or nothing,
+                 update() (the quests' conditions), journal(), take_events(); implements Facts
+  State          flags (a sorted set), counters (a sorted map, 0 unless set), the Wallet, the Inventory, the
+                 quests' progress (a sorted map) and the counter of started quests: plain data in a stable order,
+                 written and read by Story::write_state / read_state (a section of a save, save.rs)
+  Facts          what a condition asks; Story answers it, an app may answer it itself
+  Cond, Effects  conditions and effect lists (cond.rs, effect.rs); Dialog and DialogRunner (dialog.rs); quests
+                 (quest.rs); Wallet (money.rs); ItemDefs, Inventory (items.rs); the lexer, ParseError, Text, Problem
+                 (text.rs)
+  Known          what the content defines, for the validation of dialogs and timelines (unknown items, quests,
+                 steps, timelines)
+
+Deterministic like the rest of lib/game: ordered containers only, integers for money and counts, quests in the
+order of their file, events in the order things happened.  Nothing reads a clock.
+```
+
+- **`trait Facts`**
+  what a condition asks about a story
+  - `fn flag(&self, name: &str) -> bool`
+    is the flag set
+  - `fn counter(&self, name: &str) -> i64`
+    a counter (0 unless set)
+  - `fn money(&self) -> i64`
+    the money's balance in the smallest unit
+  - `fn items(&self, item: &str) -> i64`
+    how many of the item the inventory holds
+  - `fn quest(&self, quest: &str) -> QuestState`
+    the state of a quest
+  - `fn quest_at(&self, quest: &str, step: &str) -> bool`
+    is the quest active at the step of that name
+
+- **`struct State`**
+  the state of a story: plain data in a stable order
+  - `flags: BTreeSet<String>`
+  - `counters: BTreeMap<String, i64>`
+  - `wallet: Wallet`
+  - `inventory: Inventory`
+  - `quests: BTreeMap<String, QuestProgress>`
+  - `started: u32` -- quests started so far (the next one's order)
+
+- **`enum StoryEvent`**
+  what happened to a story, in order (Story::take_events)
+  - `Flag { name: String, on: bool }` -- a flag changed
+  - `Counter { name: String, value: i64 }` -- a counter changed
+  - `Money { from: i64, to: i64 }` -- the balance changed
+  - `Items { item: String, from: u32, to: u32 }` -- the count of an item changed
+  - `QuestStarted(String)`
+  - `QuestStep { quest: String, step: u32 }` -- the quest is at a new step (index from 0)
+  - `QuestDone(String)`
+  - `QuestFailed(String)`
+  - `Play(String)` -- the effect play: a timeline for the app
+  - `Event(String)` -- the effect event: the app's own
+  - `Refused(EffectError)` -- effects that were refused as a whole (a dialog's do, a timeline's at)
+  - `Blocked { quest: String, error: EffectError }` -- a quest's step is done but its effects were refused (no room for the reward); update tries again
+
+- **`enum EffectErrorKind`**
+  why an effect was refused
+  - `NotEnoughMoney(NotEnoughMoney)`
+  - `Inventory(InventoryError)`
+  - `UnknownQuest(String)`
+  - `QuestNotActive(String)` -- advance, finish and fail need an active quest
+  - `TooDeep` -- quests that start or finish each other deeper than 16 times
+
+- **`struct EffectError`**
+  an effect refused: which of the list (index from 0) and why; nothing of the list was applied
+  - `index: usize`
+  - `effect: Effect`
+  - `kind: EffectErrorKind`
+
+- **`struct JournalEntry<'a>`**
+  a quest in the journal
+  - `quest: &'a str`
+  - `title: &'a Text`
+  - `state: QuestState`
+  - `current: Option<&'a Text>` -- the current step's text while the quest is active
+  - `done: Vec<&'a Text>` -- the texts of the steps behind it (all for a done quest)
+
+```rust
+/// the section of a save that holds a story's state
+STATE_TAG: [u8; 4] = *b"STRY"
+/// the layout of that section
+STATE_VERSION: u16 = 1
+```
+
+- **`struct Story`**
+  the definitions of the content and the state of a story
+  - `items: ItemDefs`
+  - `quests: QuestDefs`
+  - `state: State`
+
+**`impl Story`**
+
+- **`fn new(items: ItemDefs, quests: QuestDefs) -> Story`**
+  a story with these definitions and an empty state (no money, an inventory without limits)
+- **`fn take_events(&mut self) -> Vec<StoryEvent>`**
+  the events since the last call, in order
+- **`fn events(&self) -> &[StoryEvent]`**
+  the events not taken yet
+- **`fn apply(&mut self, effects: &Effects) -> Result<(), EffectError>`**
+  apply the effects in order, all or nothing: Err leaves state and events as they were
+- **`fn apply_or_report(&mut self, effects: &Effects) -> bool`**
+  apply the effects; refused ones become a StoryEvent::Refused (a dialog's do, a timeline's at)
+- **`fn update(&mut self)`**
+  the quests' conditions, in the order of their file: start when, fail when, and the current step's when (a
+  quest may pass several steps in one call; quests later in the file see what earlier ones changed)
+- **`fn quest_state(&self, quest: &str) -> QuestState`**
+  the state of a quest
+- **`fn journal(&self) -> Vec<JournalEntry<'_>>`**
+  the started quests in the order they started
+- **`fn write_state(&self, w: &mut Writer)`**
+  the state as bytes (the section STATE_TAG of a save, layout STATE_VERSION)
+- **`fn read_state(&mut self, r: &mut Reader<'_>, version: u16) -> Result<(), SaveError>`**
+  the state from bytes of write_state; Err leaves the story as it was.  Events not taken are dropped on success
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text of the definitions, for a catalogue
+
+- **`fn facts<'a>(quests: &'a QuestDefs, state: &'a State) -> impl Facts + 'a`**
+  the facts of a state under some quests' definitions (conditions without a Story)
+
+- **`struct Known`**
+  what the content defines, for validations (a set left None is not checked)
+  - `items: Option<BTreeSet<String>>`
+  - `quests: Option<BTreeMap<String, Vec<String>>>` -- each quest with its steps
+  - `timelines: Option<BTreeSet<String>>`
+
+**`impl Known`**
+
+- **`fn new() -> Known`**
+  nothing is checked
+- **`fn of(story: &Story) -> Known`**
+  the items and quests of a story
+- **`fn with_timelines(mut self, names: &[&str]) -> Known`**
+  these timelines are known too
+- **`fn check(&self, refs: &Refs, line: u32, out: &mut Vec<Problem>)`**
+  the problems of refs at a line, appended to `out`
+
+### `game/src/story/cond.rs`
+
+Source: [`lib/game/src/story/cond.rs`](../../../lib/game/src/story/cond.rs)
+
+```text
+cond -- conditions: a small expression language over the facts of a story (flags, counters, money, item
+counts, quest states), parsed from one line of text, evaluated against anything that implements Facts
+
+  cond   := or
+  or     := and { ("or" | "||") and }
+  and    := unary { ("and" | "&&") unary }
+  unary  := ("not" | "!") unary | cmp
+  cmp    := sum [ ("==" | "!=" | "<" | "<=" | ">" | ">=") sum ]
+  sum    := prod { ("+" | "-") prod }
+  prod   := neg { "*" neg }
+  neg    := "-" neg | atom
+  atom   := INT | "true" | "false" | "money" | "(" cond ")"
+          | "flag" "(" NAME ")"            a flag is set                          (yes / no)
+          | "counter" "(" NAME ")"         a counter (0 unless set)               (number)
+          | "items" "(" NAME ")"           how many of an item the inventory holds (number)
+          | "has" "(" NAME ")"             items(NAME) >= 1                       (yes / no)
+          | "active" | "done" | "failed" | "started" "(" QUEST ")"   the quest's state (started: any but not
+                                           started)                               (yes / no)
+          | "step" "(" QUEST ")"           the number of the quest's current step from 1 while it is active,
+                                           else 0                                 (number)
+          | "at" "(" QUEST "," STEP ")"    the quest is active at the step of that name (yes / no)
+
+Types are checked while parsing: and, or, not take yes / no; comparisons and + - * take numbers; the whole is
+yes / no.  Money is in the smallest unit (Pfennig: 350 is 3,50 Mark), counters and money are i64, the arithmetic
+saturates.  Errors name line and column; nesting deeper than 32 is refused; nothing panics on any input.
+```
+
+```rust
+/// how deep parentheses, not and minus may nest
+MAX_DEPTH: u32 = 32
+```
+
+- **`struct Cond`**
+  a condition: true or false for a state of the story
+
+- **`struct Refs`**
+  the names a condition or an effect list refers to (for a validation against what the content defines)
+  - `flags: Vec<String>`
+  - `counters: Vec<String>`
+  - `items: Vec<String>`
+  - `quests: Vec<String>`
+  - `steps: Vec<(String, String)>` -- (quest, step) of at(...)
+  - `timelines: Vec<String>`
+
+**`impl Cond`**
+
+- **`fn parse(text: &str) -> Result<Cond, ParseError>`**
+  a condition from one line of text (all of it)
+- **`fn always() -> Cond`**
+  the condition that is always true
+- **`fn source(&self) -> &str`**
+  the text it was parsed from (tokens as written, one space apart)
+- **`fn eval(&self, facts: &dyn Facts) -> bool`**
+  is it true for these facts
+- **`fn refs(&self, refs: &mut Refs)`**
+  the names it refers to, added to `refs`
+
+### `game/src/story/dialog.rs`
+
+Source: [`lib/game/src/story/dialog.rs`](../../../lib/game/src/story/dialog.rs)
+
+```text
+dialog -- dialogs from text files: nodes of lines by speakers, answers with conditions and effects, jumps; a
+runner that steps through one deterministically; a validation for content tests
+
+  file    := "dialog" NAME { "speaker" NAME [TEXT] } { "node" NAME { stmt } }       one statement per line
+  stmt    := SPEAKER ":" TEXT [ "if" COND ]                          a line, said when the condition holds
+           | "answer" TEXT [ "if" COND ] [ "do" EFFECTS ] [ "->" TARGET ]
+                                                                   an answer, offered when the condition holds;
+                                                                   choosing it runs its effects (all or nothing:
+                                                                   refused, the choice stays open) and jumps;
+                                                                   without a target the node goes on after its
+                                                                   answers
+           | "do" EFFECTS                                          effects (refused ones: StoryEvent::Refused)
+           | "->" TARGET                                           a jump: a node, or end
+           | "end"                                               the dialog ends
+           | "if" COND ( "->" TARGET | "do" EFFECTS | "end" )      the same when the condition holds
+  TEXT    := "..." [ @key ]      inline German text; its key for a catalogue is the text unless @key names one
+
+           dialog uhrmacher
+           speaker meister "Meister Brenner"
+           speaker du
+           node start
+             meister: "Na, junger Mann?"
+             if done(taschenuhr) -> fertig
+             answer "Haben Sie Arbeit für mich?" if not started(taschenuhr) do start taschenuhr -> auftrag
+             answer "Auf Wiedersehen." -> end
+           node auftrag
+             meister: "Bringen Sie mir eine Unruhfeder."
+           node fertig
+             meister: "Danke!"
+
+The first node is the start.  Consecutive answers form one choice; when none of them is offered the node goes on
+after them.  The end of a node ends the dialog (no falling into the next).  A runner that passes 10 000
+statements without a line or a choice (jumps in a circle) stops: DialogStep::Stuck.
+
+  Dialog::parse(src), problems(&Known): unknown jumps, nodes no jump reaches, speakers not declared, statements
+                 after an unconditional jump or end, one key with two texts, unknown items, quests, steps,
+                 timelines
+  DialogRunner   node, statement, the open choice, ended: plain data (write / read for a save in a dialog);
+                 next(&dialog, &mut story) -> DialogStep (Line, Choose, End, Stuck), choose(&dialog, &mut story, n)
+```
+
+```rust
+/// statements a runner passes without a line or a choice before it gives up
+STEP_LIMIT: u32 = 10_000
+```
+
+- **`enum Target`**
+  where a jump goes
+  - `End`
+  - `Node(String)`
+
+- **`struct Answer`**
+  an answer
+  - `text: Text`
+  - `cond: Option<Cond>`
+  - `effects: Effects`
+  - `target: Option<Target>`
+
+- **`enum Stmt`**
+  a statement of a node
+  - `Line { speaker: String, text: Text, cond: Option<Cond> }`
+  - `Answer(Answer)`
+  - `Do { effects: Effects, cond: Option<Cond> }`
+  - `Jump { target: Target, cond: Option<Cond> }`
+  - `End { cond: Option<Cond> }`
+
+- **`struct Node`**
+  a node: its statements with their lines
+  - `id: String`
+  - `stmts: Vec<(Stmt, u32)>`
+  - `line: u32`
+
+- **`struct Speaker`**
+  a speaker as declared
+  - `id: String`
+  - `name: Option<Text>`
+  - `line: u32`
+
+- **`struct Dialog`**
+  a dialog
+  - `id: String`
+  - `speakers: Vec<Speaker>`
+  - `nodes: Vec<Node>`
+
+**`impl Dialog`**
+
+- **`fn parse(src: &str) -> Result<Dialog, ParseError>`**
+  a dialog from its file
+- **`fn node(&self, id: &str) -> Option<u32>`**
+  the node of this name
+- **`fn speaker(&self, id: &str) -> Option<&Speaker>`**
+  the speaker of this name
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text (speakers' names, lines, answers), for a catalogue
+- **`fn problems(&self, known: &Known) -> Vec<Problem>`**
+  what is wrong with the dialog as content (empty: nothing found)
+
+- **`enum DialogStep<'d>`**
+  what a runner shows next
+  - `Line { speaker: &'d str, name: Option<&'d Text>, text: &'d Text }` -- a line: the speaker's id, its declared name, the text
+  - `Choose(Vec<&'d Text>)` -- the answers offered now (choose(n) takes the n-th)
+  - `End`
+  - `Stuck` -- 10 000 statements without a line or a choice (jumps in a circle): the dialog ends
+
+- **`enum ChooseError`**
+  why a choice was not taken
+  - `NotChoosing` -- no choice is open
+  - `NoSuchAnswer` -- fewer answers are offered
+  - `Refused(EffectError)` -- the answer's effects were refused (the choice stays open)
+
+- **`struct DialogRunner`**
+  steps through a dialog: plain data
+  - `node: u32` -- the node (index in the file's order)
+  - `pc: u32` -- the next statement of the node
+  - `choosing: Option<u32>` -- the first answer of the open choice
+  - `ended: bool`
+
+**`impl DialogRunner`**
+
+- **`fn new() -> DialogRunner`**
+  at the start of a dialog (its first node)
+- **`fn next<'d>(&mut self, d: &'d Dialog, story: &mut Story) -> DialogStep<'d>`**
+  the next line or choice (effects and jumps on the way are run)
+- **`fn choose(&mut self, d: &Dialog, story: &mut Story, n: usize) -> Result<(), ChooseError>`**
+  take the n-th answer offered now (from 0): its effects all or nothing, then its jump
+- **`fn write(&self, w: &mut Writer)`**
+  as bytes (a save in the middle of a dialog)
+- **`fn read(r: &mut Reader<'_>) -> Result<DialogRunner, SaveError>`**
+  from bytes of write (indices past the dialog end it when it runs)
+
+### `game/src/story/effect.rs`
+
+Source: [`lib/game/src/story/effect.rs`](../../../lib/game/src/story/effect.rs)
+
+```text
+effect -- what dialogs, quests and timelines do to a story: a list of effects, parsed from text, applied by
+Story::apply all or nothing
+
+  effects := effect { ";" effect }
+  effect  := "set" FLAG | "clear" FLAG                      a flag on, off
+           | "counter" NAME ("=" | "+=" | "-=") INT          a counter set, raised, lowered (saturating)
+           | "give" ITEM [N] | "take" ITEM [N]               items into the inventory (refused without room) and
+                                                             out of it (refused with fewer); N from 1, default 1
+           | "earn" AMOUNT | "pay" AMOUNT | "charge" AMOUNT   money in Pfennig: earn adds; pay takes and is refused
+                                                             where the balance would fall below the wallet's
+                                                             credit; charge takes even into debt
+           | "start" QUEST | "advance" QUEST | "finish" QUEST | "fail" QUEST
+                                                             start (nothing when it was started before); the
+                                                             current step done, on to the next (the last: the
+                                                             quest is done); done at once with its reward; failed
+           | "play" TIMELINE | "event" NAME                  for the app: a timeline to start, an event of its own
+
+The list ends at the end of the line or before a token that cannot continue it (-> in a dialog, if, ...).
+```
+
+```rust
+/// the largest amount of money an effect names (10^12 Pfennig); balances saturate at MONEY_MAX
+AMOUNT_MAX: i64 = 1_000_000_000_000
+/// the largest number of items an effect names
+COUNT_MAX: i64 = 1_000_000
+```
+
+- **`enum CounterOp`**
+  how a counter changes
+  - `Set`
+  - `Add`
+
+- **`enum Effect`**
+  one effect
+  - `Set(String)` -- a flag on
+  - `Clear(String)` -- a flag off
+  - `Counter(String, CounterOp, i64)` -- a counter: set to the value, or the value added (negative: subtracted)
+  - `Give(String, u32)` -- items into the inventory
+  - `Take(String, u32)` -- items out of the inventory
+  - `Earn(i64)` -- money in (Pfennig)
+  - `Pay(i64)` -- money out, refused below the credit
+  - `Charge(i64)` -- money out, also into debt
+  - `Start(String)` -- start a quest
+  - `Advance(String)` -- the quest's current step done
+  - `Finish(String)` -- the quest done with its reward
+  - `Fail(String)` -- the quest failed
+  - `Play(String)` -- a timeline for the app to start
+  - `Event(String)` -- an event of the app's own
+
+- **`struct Effects`**
+  a list of effects, applied in order and all or nothing (Story::apply)
+  - `list: Vec<Effect>`
+
+```rust
+/// the words that begin an effect
+VERBS: [&str; 14] = ["set", "clear", "counter", "give", "take", "earn", "pay" ...
+```
+
+**`impl Effects`**
+
+- **`fn parse(text: &str) -> Result<Effects, ParseError>`**
+  effects from one line of text (all of it), e.g. "give unruhfeder; pay 350"
+- **`fn is_empty(&self) -> bool`**
+  no effect
+- **`fn refs(&self, r: &mut Refs)`**
+  the names the effects refer to, added to `refs`
+
+### `game/src/story/items.rs`
+
+Source: [`lib/game/src/story/items.rs`](../../../lib/game/src/story/items.rs)
+
+```text
+items -- item definitions from a file and an inventory of stacks with a limit
+
+  file  := { "item" NAME TEXT { "stack" N | "weight" N } }       one item per line, in any order of its attributes
+           item uhrfeder "Uhrfeder" stack 10 weight 2
+           item taschenuhr "Taschenuhr" @item.taschenuhr weight 80
+  ItemDef { id, name, stack, weight }   stack: how many make one stack (1: not stackable, the default), weight in
+                                      grams (0 unless given)
+  Inventory { stacks, max_slots, max_weight }   a stack per slot, in the order they came; add fills the item's
+                                      stacks first (in slot order), then new slots at the end; take empties the
+                                      item's last stacks first, an empty stack leaves its slot (the others keep their
+                                      order).  So all of an item's stacks are full but its last.  add is all or
+                                      nothing: refused when the new slots or the weight would pass the limits
+```
+
+```rust
+/// the most of an item one stack holds
+STACK_MAX: u32 = 1_000_000
+```
+
+- **`struct ItemDef`**
+  an item as the content defines it
+  - `id: String` -- its name in conditions and effects
+  - `name: Text` -- its name for people
+  - `stack: u32` -- how many make one stack (1: not stackable)
+  - `weight: u32` -- grams
+  - `line: u32` -- the line of the file
+
+- **`struct ItemDefs`**
+  the items of the content, in the order of their file
+
+**`impl ItemDefs`**
+
+- **`fn parse(src: &str) -> Result<ItemDefs, ParseError>`**
+  the items of a file
+- **`fn add(&mut self, def: ItemDef)`**
+  an item from code (replaces one of the same id)
+- **`fn get(&self, id: &str) -> Option<&ItemDef>`**
+  the item of this id
+- **`fn iter(&self) -> impl Iterator<Item = &ItemDef> + '_`**
+  in the order of the file
+- **`fn len(&self) -> usize`**
+  how many items
+- **`fn is_empty(&self) -> bool`**
+  no item
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+
+- **`struct Stack`**
+  a stack of one item in a slot
+  - `item: String`
+  - `count: u32`
+
+- **`enum InventoryError`**
+  why the inventory refused
+  - `UnknownItem(String)` -- the content does not define the item
+  - `NoSlot { item: String, slots_needed: u32 }` -- more slots than max_slots
+  - `TooHeavy { item: String, weight: u64 }` -- heavier than max_weight
+  - `NotEnough { item: String, have: u32, need: u32 }` -- fewer than asked for
+
+- **`struct Inventory`**
+  stacks of items in slots, with a limit of slots and of weight
+  - `max_slots: u32` -- the most slots (u32::MAX: no limit)
+  - `max_weight: u64` -- the most grams (u64::MAX: no limit)
+
+**`impl Inventory`**
+
+- **`const fn new(max_slots: u32, max_weight: u64) -> Inventory`**
+  empty, with these limits
+- **`const fn unlimited() -> Inventory`**
+  empty, without limits
+- **`fn stacks(&self) -> &[Stack]`**
+  the stacks in slot order
+- **`fn slots(&self) -> u32`**
+  slots in use
+- **`fn count(&self, item: &str) -> u32`**
+  how many of the item there are
+- **`fn weight(&self, defs: &ItemDefs) -> u64`**
+  grams of all stacks (items the definitions do not know weigh nothing)
+- **`fn can_add(&self, defs: &ItemDefs, item: &str, n: u32) -> Result<u32, InventoryError>`**
+  would add(defs, item, n) succeed; Ok gives the number of new slots
+- **`fn add(&mut self, defs: &ItemDefs, item: &str, n: u32) -> Result<(), InventoryError>`**
+  n of the item in: its stacks filled in slot order, then new stacks at the end; refused as a whole
+- **`fn take(&mut self, item: &str, n: u32) -> Result<(), InventoryError>`**
+  n of the item out: its last stacks first; refused as a whole when there are fewer
+
+### `game/src/story/money.rs`
+
+Source: [`lib/game/src/story/money.rs`](../../../lib/game/src/story/money.rs)
+
+```text
+money -- a wallet in whole numbers of the smallest unit (Pfennig in 1912: 1 Mark = 100 Pfennig), never a float
+
+  Wallet { balance, credit }   earn adds; pay takes and is refused where the balance would fall below -credit
+                               (credit 0: never below zero); charge takes even beyond (a debt); balances saturate
+                               at +-MONEY_MAX
+  format_money(v, sep)         "3,50", "-0,05", "1234,00": major units, the separator, two digits
+```
+
+```rust
+/// where balances saturate: 10^15 of the smallest unit
+MONEY_MAX: i64 = 1_000_000_000_000_000
+/// smallest units in a major unit (Pfennig in a Mark)
+MINOR_PER_MAJOR: i64 = 100
+```
+
+- **`struct NotEnoughMoney`**
+  why a payment was refused
+  - `have: i64` -- the balance
+  - `need: i64` -- the payment
+
+- **`struct Wallet`**
+  money: a balance and how far it may go below zero through pay
+  - `balance: i64` -- the balance in the smallest unit (negative: a debt)
+  - `credit: i64` -- how far pay may take the balance below zero (0: not at all)
+
+**`impl Wallet`**
+
+- **`const fn new(balance: i64) -> Wallet`**
+  a wallet with a balance and no credit
+- **`fn earn(&mut self, amount: i64)`**
+  money in (a negative amount is taken as 0)
+- **`fn can_pay(&self, amount: i64) -> bool`**
+  could pay `amount` now
+- **`fn pay(&mut self, amount: i64) -> Result<(), NotEnoughMoney>`**
+  money out; refused (nothing changes) where the balance would fall below -credit
+- **`fn charge(&mut self, amount: i64)`**
+  money out, also into debt
+
+- **`fn format_money(v: i64, sep: char) -> String`**
+  an amount as major units, `sep` and two digits of the minor unit: 350 -> "3,50", -5 -> "-0,05"
+
+### `game/src/story/quest.rs`
+
+Source: [`lib/game/src/story/quest.rs`](../../../lib/game/src/story/quest.rs)
+
+```text
+quest -- quests from a file: steps in order, the conditions that finish a step, rewards, the states
+
+  file   := { "quest" NAME TEXT  { qline } }       a quest's lines follow its quest line (indenting is free)
+  qline  := "step" NAME TEXT [ "when" COND ] [ "do" EFFECTS ]   a step: its text for the journal; when the
+                                                  condition holds (Story::update) the step is done; its effects
+                                                  run then.  Without when only the effect advance finishes it
+          | "reward" EFFECTS                      run when the quest is done (more reward lines add up)
+          | "start" "when" COND                   Story::update starts the quest when it holds
+          | "fail" "when" COND                    Story::update fails the active quest when it holds
+
+           quest taschenuhr "Die Taschenuhr"
+             step feder "Besorge eine Unruhfeder." when has(unruhfeder)
+             step reparieren "Repariere die Uhr in der Werkstatt." when flag(uhr.repariert)
+             reward earn 500; set ruf.uhrmacher
+
+  QuestState    NotStarted, Active(step index from 0), Done, Failed
+  QuestProgress the state, the order it started in (for the journal), blocked (its step's effects were refused)
+```
+
+- **`enum QuestState`**
+  where a quest is
+  - `NotStarted`
+  - `Active(u32)` -- at this step (index from 0)
+  - `Done`
+  - `Failed`
+
+- **`struct QuestProgress`**
+  a quest's state in a story
+  - `state: QuestState`
+  - `order: u32` -- the how-many-th quest it was to start (the journal's order)
+  - `blocked: bool` -- its step's effects were refused (no room for the reward): Story::update tries again and reports it once
+
+- **`struct StepDef`**
+  a step of a quest
+  - `id: String`
+  - `text: Text`
+  - `when: Option<Cond>` -- finishes the step when it holds
+  - `effects: Effects` -- run when the step is done
+  - `line: u32`
+
+- **`struct QuestDef`**
+  a quest as the content defines it
+  - `id: String`
+  - `title: Text`
+  - `steps: Vec<StepDef>`
+  - `reward: Effects` -- run when the quest is done
+  - `start_when: Option<Cond>`
+  - `fail_when: Option<Cond>`
+  - `line: u32`
+
+**`impl QuestDef`**
+
+- **`fn step_index(&self, step: &str) -> Option<u32>`**
+  the index of a step by its name
+
+- **`struct QuestDefs`**
+  the quests of the content, in the order of their file
+
+**`impl QuestDefs`**
+
+- **`fn parse(src: &str) -> Result<QuestDefs, ParseError>`**
+  the quests of a file
+- **`fn add(&mut self, def: QuestDef)`**
+  a quest from code (replaces one of the same id); it needs a step
+- **`fn get(&self, id: &str) -> Option<&QuestDef>`**
+  the quest of this id
+- **`fn at(&self, i: usize) -> Option<&QuestDef>`**
+  the quest at a place of the file's order
+- **`fn iter(&self) -> impl Iterator<Item = &QuestDef> + '_`**
+  in the order of the file
+- **`fn len(&self) -> usize`**
+  how many quests
+- **`fn is_empty(&self) -> bool`**
+  no quest
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+
+### `game/src/story/text.rs`
+
+Source: [`lib/game/src/story/text.rs`](../../../lib/game/src/story/text.rs)
+
+```text
+text -- what the text formats of story and cutscene share: the lexer (lines of tokens with their line and
+column), parse errors that say where, texts with a key for translation, problems of a validation
+
+  lex(src) -> lines        one line per line of the file that holds a token; a token is a name (a letter or _,
+                           then letters, digits, _ and .), a number (digits, at most one . between digits), a
+                           string in "..." (escapes \" \\ \n), a key (@ and name characters) or a symbol
+                           (-> == != <= >= += -= && || ( ) , ; : < > = + - * !); # starts a comment to the end
+                           of the line (not inside a string).  A BOM and the \r of \r\n are dropped
+  Cursor                   the tokens of one line for a parser: peek, next, expect_*, err (an error at the
+                           token, or at the end of the line)
+  ParseError { line, column, message }   columns count characters (not bytes) from 1
+  Text { text, key }       a text of the content, German inline; its key for a catalogue is the text itself
+                           (as ui::i18n::Catalog keys its rows by the source text) unless @key names one
+  Problem { line, message }   what a validation found
+
+Never panics on any input: every index is checked, numbers are parsed with checked arithmetic.
+```
+
+- **`struct ParseError`**
+  where a text file is wrong: line and column (both from 1; a column counts characters) and what is wrong
+  - `line: u32`
+  - `column: u32`
+  - `message: String`
+
+- **`struct Problem`**
+  what a validation found in a file that parsed (an unknown jump, a node nobody reaches, ...): the line and
+  what is wrong
+  - `line: u32`
+  - `message: String`
+
+- **`struct Text`**
+  a text of the content: the inline text (German in the files of game 2) and an explicit key, if the file
+  gave one with @key.  A catalogue looks it up by `key()`: the explicit key, else the text itself
+  - `text: String` -- the inline text
+  - `explicit: Option<String>` -- the key of `@key`, if any
+
+**`impl Text`**
+
+- **`fn new(text: &str) -> Text`**
+  a text without an explicit key
+- **`fn key(&self) -> &str`**
+  the key a catalogue finds it by: the explicit key, else the text
 
 ### `game/src/tick.rs`
 
@@ -83451,6 +85241,9 @@ instances of a render3d scene, only what changed is written, the scene's origin 
   (GAME2 wave 2a) SkinnedFigure   a figure of skinned meshes on lib/anim's skeleton: a posed mesh and an instance per
                      part, update(scene, place, model) sets the joints (model placements times the skin's inverse bind
                      matrices, joint_palette) for render3d's skinning on the GPU (skinned.rs)
+  (GAME2 wave 3a) CellScene   the cells of lib/game's Streamer in a scene: the pack's KTX2 textures on Assets (BC7 up as it
+                     is on a renderer with compressed textures, else decoded on the loader's thread), a cell's meshes and
+                     instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs)
 
 Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -83543,6 +85336,103 @@ ORIGIN_STEP: f64 = 512.0
   the scene's origin follows the eye: once the eye is more than one step from the origin on an
   axis, the origin moves to the eye rounded to the step (Scene::set_origin uploads every instance
   once) -> it moved
+
+### `game_render3d/src/cells.rs`
+
+Source: [`lib/game_render3d/src/cells.rs`](../../../lib/game_render3d/src/cells.rs)
+
+```text
+cells -- (GAME2 wave 3a) the cells of a streamed world (lib/game's Streamer) in a render3d scene, and the scene's
+origin from lib/game's Origin (docs/GAMECORE.md "Zellen und Nachladen")
+
+  CellScene::new(&pack, base, loading, &renderer)   the pack's materials and textures, nothing loaded yet
+  cs.apply(&event, &streamer, &mut renderer, &mut scene)   Show: the cell's textures are asked for (tex/NAME.ktx2 beside
+                      the pack, on lib/game's Assets: read and decoded in the background, shared by every cell that
+                      names them); the cell waits until they are up.  Hide: its instances leave the scene, its meshes
+                      the renderer, its materials and textures once no other cell names them
+  cs.update(&streamer, &mut renderer, &mut scene)   once a frame: textures that finished go up (Renderer::add_texture_levels:
+                      BC7 as it is on a renderer with compressed textures, else RGBA8 decoded on the loader's thread);
+                      waiting cells whose textures are all up go into the scene: meshes (Renderer::add_mesh), the
+                      materials they need, one instance per instance of the cell at its cell's origin plus its place
+  follow(&origin, &mut scene)   the scene's origin where lib/game's Origin is (Scene::set_origin uploads every instance
+                      once): the GPU's f32 positions relative to it, a cell's are exact (its origin and the drawing origin
+                      are whole multiples of the cell's size and the step)
+
+A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
+pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
+```
+
+```rust
+/// textures put up per update unless set (CellScene::set_textures_per_update): 33 textures and a cell of 86 000 triangles in
+/// one frame took a second (the texture arrays grow by copying), 4 at a time kept the worst frame of the style sample's
+/// streaming at 20 ms (docs/GAMECORE.md "Zellen und Nachladen")
+TEXTURES_PER_UPDATE: u32 = 4
+```
+
+- **`struct KtxTexture(pub Ktx2)`**
+  a texture of the pack as its KTX2 file has it (an Asset; BC7 or RGBA8)
+
+- **`struct KtxTextureRgba(pub Ktx2)`**
+  a texture of the pack in RGBA8 (an Asset): a BC7 file decoded on the loader's thread, for a renderer without compressed
+  textures
+
+- **`fn sampling(bits: u8) -> Sampling`**
+  a render3d Sampling from the pack's byte (cellfile::TexSlot)
+
+- **`fn material_desc(m: &PackMaterial, tex: &dyn Fn(u32) -> Option<TextureId>) -> MaterialDesc`**
+  a pack's material as render3d's, with its textures' ids (None for a slot without one or a texture not up)
+
+- **`struct CellSceneStats`**
+  what a CellScene holds now and did in its last update
+  - `shown: u32` -- cells in the scene, cells waiting for textures
+  - `waiting: u32`
+  - `textures: u32` -- textures and materials up; textures loading
+  - `materials: u32`
+  - `loading: u32`
+  - `textures_up: u32` -- the last update: textures put up, cells put into the scene, their triangles
+  - `cells_up: u32`
+  - `triangles_up: u64`
+  - `failed: u32` -- textures that failed to load (their cells stay waiting)
+
+- **`struct CellScene`**
+  the cells of a streamed world in a render3d scene (see the module header)
+
+**`impl CellScene`**
+
+- **`fn new(pack: &Pack, base: &str, loading: Loading, renderer: &Renderer) -> CellScene`**
+  the pack's materials and textures for `renderer` (its textures read as `loading` says, beside the pack in `base`)
+- **`fn set_textures_per_update(&mut self, n: u32)`**
+  at most this many textures go up per update (TEXTURES_PER_UPDATE unless set; 0: all that are ready)
+- **`fn pack(&self) -> &Pack`**
+  the pack it draws
+- **`fn is_shown(&self, id: CellId) -> bool`**
+  a cell is in the scene
+- **`fn instances(&self, id: CellId) -> &[InstanceId]`**
+  the instances of a shown cell
+- **`fn texture(&self, t: u32) -> Option<TextureId>`**
+  a texture of the pack, once it is up
+- **`fn material(&self, m: u32) -> Option<MaterialId>`**
+  a material of the pack, once a shown cell uses it
+- **`fn apply(&mut self, ev: &CellEvent, streamer: &Streamer, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  a Show or Hide of the streamer (Failed: nothing)
+- **`fn show(&mut self, id: CellId, cell: &Cell) -> Result<()>`**
+  a cell to show: its textures are asked for; it goes into the scene with the update after they are up
+- **`fn hide(&mut self, id: CellId, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  a cell goes: its instances, its meshes, and materials and textures no other cell names
+- **`fn update(&mut self, streamer: &Streamer, r: &mut Renderer, s: &mut Scene) -> Result<CellSceneStats>`**
+  once a frame (before Scene::prepare): textures that finished go up, waiting cells whose textures are all up go into
+  the scene -> what it holds and did
+- **`fn stats(&self) -> CellSceneStats`**
+  what the last update did
+- **`fn clear(&mut self, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  every cell out of the scene and the renderer (a new world, a lost device: then forget, and show the live cells
+  again)
+- **`fn wait_loaded(&mut self, timeout_us: u64) -> bool`**
+  Background: wait until no texture is loading (at most timeout_us; tests, a loading screen) -> none is.  The textures
+  go up with the next update
+
+- **`fn follow(origin: &Origin, scene: &mut Scene) -> bool`**
+  the scene's origin where lib/game's Origin is -> it moved (Scene::set_origin uploads every instance once)
 
 ### `game_render3d/src/figure.rs`
 

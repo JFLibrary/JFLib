@@ -86,6 +86,11 @@
 //        detail      (GAME2 wave 2b) detail albedo by distance against its fade
 //        sky         (GAME2 wave 2b) the sky light on a white ball against its hemispheres
 //        look        (GAME2 wave 2b) features off again = the old picture; refusals
+//        cells       (GAME2 wave 3a) a world of cells streamed around a flying camera (lib/game's Streamer, game_render3d's
+//                    CellScene) against the same boxes in one scene, the origin rebased and set far away, the terrain at three
+//                    origins: the same pixels; hiding every cell leaves nothing on the renderer (celltest.rs)
+//        compressed  (GAME2 wave 3a) KTX2 written, read, cut, flipped and forged; BC7 on the GPU against BC7 decoded on the
+//                    CPU (the same pixels), RGBA8 levels against add_texture, texture_bytes, refusals (celltest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -136,6 +141,9 @@ mod gltfgen;
 mod alphatest;
 #[cfg(not(target_arch = "wasm32"))]
 mod bench;
+// (GAME2 wave 3a) a streamed world against one big scene, the origin, BC7 and KTX2 (celltest.rs)
+#[cfg(not(target_arch = "wasm32"))]
+mod celltest;
 #[cfg(not(target_arch = "wasm32"))]
 mod g7ftest;
 #[cfg(not(target_arch = "wasm32"))]

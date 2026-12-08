@@ -62,7 +62,7 @@ pub use hull::{ConvexHull, HullError, MAX_HULL_POINTS};
 pub use joint::{Joint, JointError, JointId, JointKind, Motor, Spring};
 pub use mass::MassProps;
 pub use math::{Aabb, Iso, Mat3, Quat, Vec3};
-pub use mesh::{ACTIVE_EDGE_COS, MAX_TRIANGLES, MeshError, MeshOptions, TriMesh};
+pub use mesh::{ACTIVE_EDGE_COS, MAX_TRIANGLES, MeshError, MeshOptions, TriMesh, active_edge_flags};
 pub use query::{CastHit, Contact, NO_TRIANGLE, PointHit, RayHit, Separation};
 pub use shape::Shape;
 pub use sim::{BodyError, BodyKind, BodyState, ContactEvent, ContactManifold, ContactPoint, RigidBody, SimParams, SimStats, Simulation};

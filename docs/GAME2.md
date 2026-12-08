@@ -140,7 +140,7 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | --- | --- | --- | --- |
 | 1 Grundlagen | **gebaut** (06.12.2026): `lib/anim`, Figuren aus starren Teilen (eine Demo der Technik, nicht der Stil); `lib/gltf` liest Skins und Animationen | **gebaut**: Fahrzeuge in `lib/physics` | **gebaut**: Gelände in `render3d` (Höhenfeld, Clipmaps, gemischte Materialien) |
 | 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
-| 3 Welt | Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
+| 3 Welt | **gebaut** (08.12.2026): Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | **gebaut**: Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | **gebaut**: Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
 | 4 Spielbar | `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren | Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten | Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft |
 | 5 Leben | Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
 | 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
@@ -950,3 +950,148 @@ bei 30 Grad über die Hand verliert er 60 % seines Querschnitts; ein eigener Kno
 Dual-Quaternion-Skinning in render3d (vor den Stadtbewohnern, Wellen 4 und 5), eine Toleranz für die Wahl der Achse in
 `uv_box` von lib/geom (modeltool hat dafür `uv_box_in`), die Rinnen am mittleren Giebelhaus, die Texturen `sandstone`
 und `slab`.
+
+## Welle 3c: Spielsysteme (Stand 08.12.2026)
+
+Die Spielsysteme liegen allgemein in `lib/game` (Beschreibung und Dateiformate: [GAMECORE.md, „Spielsysteme“](GAMECORE.md#spielsysteme-spiel-2-welle-3c)),
+ohne GPU, ohne Dateizugriff, deterministisch, der Zustand einfache Daten in fester Reihenfolge (S5):
+
+- **Benutzen** (`game::interact`): `Usable`-Komponenten (Kugel oder Quader, Reichweite, Text des Hinweises, Aktion, an/aus,
+  Priorität, der eigene Körper), `pick` über den Blick der Kamera mit Verdeckung durch `lib/physics`, in der dritten Person die
+  Reichweite ab dem Kopf der Figur; ein Druck gibt ein `UseEvent`.
+- **Bedingungen und Wirkungen** (`game::story`): eine kleine Sprache über Marken, Zähler, Geld, Dinge und Aufträge
+  (`flag(tür.offen) and money >= 350`), geprüft beim Zerlegen, Fehler mit Zeile und Spalte; Wirkungen ganz oder gar nicht.
+- **Dialoge** aus einem eigenen Textformat (Knoten, Zeilen je Sprecher, Antworten mit Bedingungen und Wirkungen, Sprünge),
+  ein Läufer, der als Daten gespeichert werden kann, und eine Prüfung für die Tests des Inhalts. **Texte: der deutsche Text
+  steht in der Datei und ist sein eigener Schlüssel** (wie in `ui::i18n::Catalog`), `@schlüssel` gibt einen festen.
+- **Aufträge** mit Schritten, Bedingungen, Belohnungen, Zuständen, Ereignissen und einem Tagebuch; **Geld** in ganzen Pfennig
+  (eine Zahlung ohne Deckung wird abgewiesen, `charge` macht Schulden), **Inventar** mit Stapeln, Plätzen und Gewicht, die Dinge
+  aus einer Datei.
+- **Speichern**: ein Behälter mit Kopf, Abschnitten, Versionen, Migration und CRC-32; abgeschnittene und veränderte Daten werden
+  ohne Panik abgewiesen; gleicher Zustand, gleiche Bytes. Die Welt geht über `SaveId` und die Komponenten, die die App wählt.
+- **Zwischensequenzen** (`game::cutscene`): Kamera mit weichem An- und Abfahren (und Kurven), Wege der Figuren als Ziele für die
+  Animation, Untertitel, Balken, Wirkungen bei Takten; überspringbar, jede Wirkung genau einmal.
+
+**Tests** in `apps/gametest` (Gruppen `use`, `cond`, `dialog`, `money`, `quest`, `save`, `cutscene`, `story`, alle in `--check`):
+182 Prüfungen (17, 12, 25, 27, 27, 37, 27, 10), 0 falsch unter Windows, Linux (WSL) und im Browser (WebAssembly in Node), dazu
+`build_rs.py test gametest` unter Windows und Linux (alle Skripte bestanden); die Prüfsummen `--checksum` und `--netsum` unverändert. Jede Referenz ist eine eigene des
+Tests (Werte von Hand, ein Baumauswerter für Bedingungen, ein Modell des Inventars, CRC-32 Bit für Bit, Strahlen gegen die
+Geometrie); absichtlich eingebaute Fehler (eine Kurve, die Stapelgröße, ein Vergleich, der Anfangswert der Prüfsumme, die Wahl bei
+Gleichstand, Zeilen mit Bedingung, der letzte Schritt eines Auftrags) fand jeder seine Gruppe. Die kleine Geschichte „Die Taschenuhr“ (mit Frau Kessler sprechen, den Auftrag
+bekommen, die Ladentür öffnen, die Unruhfeder benutzen und nehmen, bei Händler Albrecht 3,50 Mark bezahlen, die Uhr an der
+Werkbank reparieren, zurückbringen, die Zwischensequenz) endet gespeichert und geladen an drei Stellen mit derselben Prüfsumme
+wie ohne Speichern. Die neue Zeile `gametest storysum=cceb36ebd708b800 values=14325` ist unter Windows, Linux (WSL) und im Browser (WebAssembly in
+Node, alle drei Bündel) gleich.
+
+**Entschieden, solange der Nutzer nichts anderes sagt**: englische Schlüsselwörter in den Dateien (`node`, `answer`, `step`,
+`camera`), deutsche Namen und Texte des Inhalts; Geld in den Dateien in Pfennig (`pay 350`, keine Kommazahlen); eine Antwort,
+deren Wirkungen nicht gehen, bleibt wählbar und wird abgewiesen (statt sie zu verstecken: die Bedingung schreibt der Inhalt
+selbst, `if money >= 350`); das Ende eines Knotens beendet den Dialog; eine Zwischensequenz pausiert in der Test-App den Dialog,
+der sie startete. **Offen**: Wege über einen Graphen, Verkehr, Tageszeit (andere Wellen); Spielstände der Zellen aus dem
+Nachladen (Welle 3a) bekommen ihre `SaveId` vom Inhalt; Wünsche an JFScript: keine.
+
+## Welle 3a: Zellen und Nachladen, komprimierte Texturen
+
+Stand 2026-12-08, Zweig `claude/g2w3-zellen` (Basis 7bfeff356), noch nicht gemergt; beschrieben in
+[GAMECORE.md, Zellen und Nachladen](GAMECORE.md#zellen-und-nachladen-spiel-2-welle-3a).
+
+- **`lib/game`** (nur Ergänzungen): `cells` (Raster aus Zellen von 128 m, `Origin`: der Ursprung des Bildes in Schritten von
+  512 m mit einem `Rebase`, `Streamer`: die Zellen eines Pakets um Fokuspunkte, laden bis 320 m, verwerfen ab 448 m, die nächste
+  zuerst, Budgets je Bild, im Hintergrund dekodiert auf den Assets samt den Bäumen der Kollision, `ready_around`; `CellColliders`:
+  die Kollision einer Zelle in eine `physics::World` oder `Simulation` und wieder heraus) und `cellfile` (die Datei je Zelle und das
+  Paket der Welt mit Materialien, Texturen und der Liste der Zellen: versioniert, Little-Endian, Abschnitte, jede Zahl geprüft, ein
+  Hash über die ganze Datei).
+- **`lib/physics`** (Ergänzungen): `active_edge_flags` und `TriMesh::with_edge_flags`: die aktiven Kanten über die ganze Szene,
+  jeder Zelle ihr Teil, damit eine Grenze für die Figur wie eine Kante im Inneren eines Netzes ist. Die Prüfsummen von
+  `physicstest` unverändert.
+- **`render3d`** (Ergänzungen): `RendererDesc::compressed_textures` (alle Felder BC7 auf einem Gerät mit BC),
+  `add_texture_levels` (fertige Stufen, BC7 oder RGBA8; BC7 ohne BC auf der CPU dekodiert, für Browser, iOS, Android), `ktx2`
+  (Schreiber und Leser der Untermenge: BC7 und RGBA8, sRGB und linear, alle Stufen). Shader und Bindungen unverändert;
+  Normalenkarten in BC7.
+- **`game_render3d`**: `CellScene` (die Texturen einer Zelle über die Assets, dann ihre Meshes und Instanzen; beim Verwerfen alles
+  wieder weg, was keine andere Zelle braucht; höchstens 4 Texturen je Bild), `follow(&Origin, &mut Scene)`.
+- **`modeltool SZENE.jfs --zellen ORDNER`** (cellbake.rs): schneidet das glTF einer Szene in Zellen (jedes Primitiv ganz in die
+  Zelle seiner Mitte, die Figur ausgelassen), schreibt `world.pack`, `cells/X_Z.cell` und `tex/NAME.ktx2`, Byte für Byte
+  wiederholbar; `--gelaende`: die Kollision der Testlandschaft je Zelle; `--zeigen DIR`: die gebackene Welt gestreamt, gemessen
+  und gezeichnet (cellshow.rs). Nichts darin kennt die Stilprobe: Das Marktviertel der Welle 3b geht genauso.
+- **Tests**: `gametest --test cells` (382 841 Prüfungen: Raster, Ursprung, Format mit jeder Kürzung und jedem gekippten Bit,
+  der Streamer gegen ein Modell seiner Regeln; eine Figur 40 s über die Zellen der Testlandschaft, während sie kommen und gehen
+  und der Ursprung springt: **bitgleich** mit einer Welt aus allen Zellen, 2,9 · 10⁻¹³ m von einem einzigen Netz; Starrkörper
+  bitgleich, während ferne Zellen kommen und gehen), `render3dtest --test cells` (gestreamt gegen eine große Szene: **0 Pixel**
+  anders in 48 Bildern, Voll und Basis; das Gelände an drei Ursprüngen 0 Pixel), `--test compressed` (BC7 auf der GPU gegen BC7 auf
+  der CPU: **0 Pixel**; KTX2 gekürzt, gekippt, gefälscht), `modeltool --test zellen` (zweimal gebacken: dieselben Bytes). Unter der
+  Validierungsschicht 0 Fehler; unter Linux (WSL, llvmpipe) grün. Neue Prüfsumme `gametest cellsum=438b7aa7a1bfaeda`, gleich unter
+  Windows und Linux, ebenso die Bytes des Bäckers (`zellen checksum=f386c2acfc1750b5` für die Stilprobe mit Texturen zu 128). Die
+  Prüfsummen von gametest (`8edfe993e4ffcb65`), physicstest (alle fünf) und modeltool (`ff9e060c8233c600`, `a374e8c1599a5e30`)
+  unverändert.
+- **Messung** (Ryzen 5 3600, RTX 2070 SUPER, unter Last): die Zelle mit den Häusern der Stilprobe (86 000 Dreiecke, 6,4 MB) in
+  40–60 ms dekodiert und 125–140 ms für die Kollision gebaut (beides auf dem Thread des Laders), 12,7 MB im Speicher, 4,6 MB auf der
+  GPU; eine Zelle der Testlandschaft 0,63 MB, 35 ms, 1,8 MB. Die 145 Texturen der Stilprobe auf der GPU 268 MB statt 1074 MB;
+  BC7 `normal` kodiert sie in 27 bis 80 s. Im Flug über die Zellen: ohne Grenze für Texturen ein Bild von **1075 ms** (33 Texturen
+  und die Zelle der Häuser auf einmal), mit 4 Texturen je Bild höchstens **20,4 ms**, Median 0,9 ms.
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w3-zellen\`: je Ansicht das große Bild, die Zellen mit BC7 und mit
+  RGBA8, die Unterschiede; das Nahpaar `nah_balken_ausschnitt_ohne_kompression.png` / `nah_balken_ausschnitt_bc7.png`. Das
+  abgenommene Aussehen bleibt: BC7 ändert im Mittel weniger als eine halbe Stufe.
+
+Entschieden (die Gründe in GAMECORE.md): Zellen von 128 m; die Zellen in `lib/game`, kein eigenes Crate; die Physik verschiebt nie
+ihren Ursprung (`f64`), Zellen haben `f32` relativ zu ihrer Ecke; ein eigenes Format statt glTF; KTX2 nur BC7 und RGBA8 ohne
+Superkompression; Normalenkarten in BC7, nicht BC5 (eigene Felder und Shader, WebGPU hat die Bindungen nicht); die Stufe `normal`
+des Kodierers; gebackene Dateien werden erzeugt, nicht eingecheckt (die Stilprobe allein 214 MB). Gefunden: Neben einem
+Fensterpfosten des Eckhauses liegen Pfosten und Putz in einer Ebene (ein Streifen, den die Rundung entscheidet,
+`nah_balken_unterschied.png`). Offen: die CPU-Kopie der Meshes einer gezeigten Zelle freigeben, geteilte Meshes im Paket, die
+Höhen des Geländes aus den Zellen, ASTC für Telefone, das Spiel (Welle 4a) backt seine Welt beim Bauen.
+
+## Welle 3b: Stadt 1, der Markt (Stand 08.12.2026)
+
+Zweig `claude/g2w3-stadt` (Basis origin/main 7bfeff356), noch nicht gemergt. Der erste Teil der Stadt in JFScript im Stil
+der abgenommenen Stilprobe und aus ihren Bauteilen: [`apps/game2/content/stadt`](../apps/game2/content/stadt/README.md).
+
+- **Die Bauteile der Stilprobe, unverändert geladen.** `modeltool` lässt einen Ordner Module aus Ordnern daneben laden, die
+  er in einer Datei `importe.txt` nennt (`run.rs`, `SHARED_FILE`; gefragt wird nur, wenn ein Import sonst abgelehnt würde,
+  nie für einen Ordner darüber): die Stadt lädt `../stilprobe/haus_teile.jfs`, `material.jfs` und die Häuser der Stilprobe.
+  Die Stilprobe bleibt Byte für Byte.
+- **Die Grammatik der Häuser** (`haus.jfs`): ein Haus aus Parzelle, Samen und Vorgaben. Fachwerk (das Erdgeschoss gemauert,
+  darüber Fachwerk mit Auskragungen), Putz, Backstein, Stein; ein bis drei Obergeschosse; Erdgeschosse mit Haustür, Laden
+  (Schaufenster mit Waren, Ladentür, Schild mit einem erfundenen Namen in einer Strichschrift), Werkstatttor oder
+  Hofeinfahrt; Dächer mit der Traufe oder dem Giebel zur Straße, Krüppelwalm, Walm an freien Ecken, Mansarde (`dach.jfs`:
+  Reihen von Biberschwänzen auf jeder konvexen Fläche, Gratziegel), Gauben, Kastenerker, Schornsteine, Rinnen und Fallrohre
+  (zwischen zwei Giebelhäusern eine Kastenrinne auf der Krone: das offene Problem der Rinnen am mittleren Giebelhaus der
+  Stilprobe ist für die Häuser der Stadt gelöst), Hausnummern, Straßenschilder. Nachbarn unterscheiden sich in Breite, Höhe,
+  Farbe, Dach und Einzelheiten; dieselben Bauteile und Maße halten die Straße zusammen.
+- **Was jedes Haus prüft** (assert beim Bau): Türen licht mindestens 2,10 x 0,9 m, eine Tür zur Straße und eine zum Hof,
+  kein Fenster von einem Balken geschnitten, die Fenster zwischen Brüstung und Decke ihres Geschosses, Türen auf dem Boden
+  des Erdgeschosses, nichts unter dem Gehweg, das Dach über dem ganzen Grundriss, nichts über die Grenze zum Nachbarn; dazu
+  die Passung (`model.expect_fit()`), ihre Regeln je mit Grund in den Modulen.
+- **Das Viertel** (`markt.jfs`; der Plan als reine Daten in `plan_markt.jfs`, tauschbar gegen den Export eines
+  Zeichenprogramms): der Markt (60 x 44 m) mit Brunnen, Bänken und Bogenlampen; die Bahnhofstraße und die Schloßstraße mit
+  dem Gleis der Straßenbahn (Rillenschienen, sechs Auslegermasten, Fahrdraht, die Haltestelle „Markt" vor dem Rathaus), die
+  Brückengasse; Gehwege mit gerundeten Bordsteinen, Rinnen, Gullys, Gaslaternen; Hofmauern auf den Grenzen der Parzellen;
+  32 Häuser der Grammatik und die vier der Stilprobe an der Ecke zur Brückengasse. **Die Werkstatt des Großonkels** ist der
+  Laden des Uhrmachers der Stilprobe: hinter seiner Tür (licht 2,18 x 2,06 m) liegt ein leerer Raum von 7,2 x 6,5 x 2,75 m
+  für Welle 4a. **Rathaus und Kirche**: ihre Parzellen bleiben leer, Kies und Grenzsteine. Das Viertel liegt flach; an
+  einem Hang bekämen Häuser Sockel (README).
+- **Zahlen**: 1 144 754 Dreiecke in 8500 Teilen, 140 x 112 m (x -70 bis 70, z -52 bis 60) in den vier Zellen von 128 m um
+  den Ursprung: (-1,-1) 18 Instanzen, 354 148 Dreiecke; (-1,0) 18, 394 280; (0,-1) 17, 267 516; (0,0) 8, 128 810 (Instanzen:
+  Häuser, die Stilprobe als eine, Möbel, Masten, Schienen und Draht, nach ihrem Ankerpunkt; Häuser der Bahnhofstraße und die
+  Werkstatt liegen über einer Grenze von Zellen). Die Passung: 33 180 Stücke, 0 Befunde.
+- **Viele Samen**: 25 Reihen zu 8 Häusern Wand an Wand (`reihe.jfs`, je mit Ecken an beiden Enden, alle Bauarten, Dächer
+  und Erdgeschosse): 200 Häuser, alle gebaut mit ihren Prüfungen, 0 Befunde der Passung. Gefunden und behoben unterwegs:
+  Walme ohne First, Fallrohre vor den Fenstern der Seite, Erker in der Traufe, Gesimse, die an einer Ecke frei endeten, und
+  ein Zufall, der nahe Samen gleich machte (ein Generator allein ist affin: jetzt wird jeder Samen gemischt).
+- **Bilder** (`modeltool --szene DATEI.jfs --out DIR`, neu: jede Szene im Bild der Stilprobe, `szene.rs` mit dem Licht von
+  `sample_look.rs`) in `Documents\JFLib-wip-archiv\g2w3-stadt\`: der Markt aus 62 m, 16 m und in Augenhöhe, die drei
+  Straßen in Augenhöhe, je am Morgen und am Abend; Brunnen, Werkstatt (mit dem Raum hinter der Tür), Mast, Haltestelle;
+  je eine Fassade und ein Nahbild (3 cm = 16 Pixel) von dreizehn Häusern.
+- **Messung** (`--szene markt.jfs --bench`, 1920 x 1080, FXAA, alles an, RTX 2070 SUPER, Release, die CPU daneben voll mit
+  anderen Läufen): GPU je Bild 6,1 bis 9,5 ms im Median (95. Perzentil 8,7 bis 11,8 ms), also 105 bis 165 Bilder/s; das Ziel
+  von 144 halten zwei von fünf Ansichten. Das Viertel sind 8500 Instanzen (ein Teil, eine Instanz); die Zellen (Welle 3a)
+  werden Teile gleichen Materials zusammenfassen müssen.
+- **Tests**: `modeltool --test stadt` (`tests/stadt.uis`: das Viertel, seine Zählung, leere Bauplätze, die Passung; acht
+  Häuser über die Spielarten, zwei Reihen) und `tests/stadt_passung.uis` (das Viertel aus seinen Dateien); die dritte Zeile
+  von `modeltool --checksum`: `modeltool stadt checksum=eb64376d873e13c2 results=20211762`, gleich unter Windows und Linux
+  (WSL); die ersten beiden unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`). `build_rs.py test modeltool`: Windows und
+  Linux 12 von 12.
+
+Offen: Innenräume und die Einzelstücke (Welle 4); das Viertel an seinem Ort in der Welt und am Hang; Detailstufen (die
+Häuser haben je 20 000 bis 45 000 Dreiecke); die Texturen `sandstone` und `slab` (Holzmaserung aus der Nähe, wie in der
+Stilprobe).

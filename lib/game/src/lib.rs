@@ -18,6 +18,19 @@
 //                  references, unloading; the kinds are types (Asset::decode; glTF and images in game_render3d)
 //   audio          (G7b part 2) SpatialAudio over plat::audio's mixer: a listener (the camera's View), Emitter
 //                  components and sounds at points, the gain by distance (Attenuation), the pan by direction
+//   interact       (game 2 wave 3c) Usable components, pick: what lies under the gaze within reach, not hidden by
+//                  lib/physics' bodies; the hint's data, the press as a UseEvent
+//   story          (game 2 wave 3c) flags, counters, money (Wallet, integer Pfennig), an inventory, quests: plain
+//                  data in a stable order (State); conditions and effects as text (Cond, Effects); dialogs, quests
+//                  and items from text files; a DialogRunner; validations for content tests
+//   cutscene       (game 2 wave 3c) Timeline from a text file: camera keys with ease, figure paths, subtitles,
+//                  letterbox bars, effects at ticks; sampled per tick, skippable (TimelinePlayer)
+//   save           (game 2 wave 3c) a saved game as bytes: header, sections, CRC-32, migration; SaveId and
+//                  Persist for the World's components the app chooses
+//   cells          (GAME2 wave 3a) a large world in square cells (Grid, CellId) loaded around focus points and dropped
+//                  behind them (Streamer: radii with hysteresis, nearest first, a budget per update, decoded on Assets),
+//                  their static colliders in a physics::World (CellColliders), the drawing origin that follows the
+//                  camera in whole steps (Origin, Rebase); cellfile: the cell files and the world's pack
 //
 // render3d is not a dependency: the bridge that puts entities with a mesh into a render3d scene is the
 // crate game_render3d.  Everything here is deterministic: no unordered containers, no threads, no clock
@@ -36,21 +49,40 @@ pub mod assets;
 pub mod audio;
 /// camera controllers: first person, follow, free fly
 pub mod camera;
+/// (GAME2 wave 3a) the files of a streamed world: a cell's meshes, instances and colliders; the pack of materials,
+/// textures and cells
+pub mod cellfile;
+/// (GAME2 wave 3a) a large world in cells loaded around focus points, the drawing origin that follows the camera
+pub mod cells;
+/// (game 2) timelines for cutscenes: camera, figure paths, subtitles, letterbox bars, effects; skippable
+pub mod cutscene;
 /// actions, bindings, mouse settings, the pointer lock's click and end
 pub mod input;
+/// (game 2) using things: what lies under the gaze within reach, the hint, the press
+pub mod interact;
 /// the netcode: server, client, prediction, snapshots, lag compensation, rooms (docs/NETCODE.md)
 pub mod net;
 mod pose;
+/// (game 2) a saved game as bytes: a versioned container with a checksum, sections, the World's components
+pub mod save;
 mod sparse;
+/// (game 2) flags, counters, money, inventory, quests; conditions, effects, dialogs and quests from text files
+pub mod story;
 mod tick;
 mod world;
 
 pub use assets::{Asset, AssetId, Assets, Handle, Loading};
 pub use audio::{Attenuation, Emitter, SpatialAudio};
 pub use camera::{FirstPerson, Follow, FreeFly, View};
+pub use cellfile::{CellData, Pack};
+pub use cells::{Cell, CellColliders, CellEvent, CellId, CellState, Grid, Origin, Rebase, StaticBodies, StreamParams, Streamer};
+pub use cutscene::{Timeline, TimelinePlayer};
 pub use input::{ActionId, ActionKind, ActionMap, ActionState, Bind, Device, Input, MouseSettings, PadSettings, Source, TickInput};
+pub use interact::{Gaze, Usable, UseEvent, UseTarget};
 pub use pose::{Pose, Transform, nlerp};
+pub use save::{SaveBuilder, SaveError, SaveFile, SaveId};
 pub use sparse::{Mut, SparseSet};
+pub use story::{Cond, Dialog, DialogRunner, Effects, Story};
 pub use tick::{DEFAULT_MAX_STEPS, DEFAULT_RATE, FixedTick, Game, Step, System, Systems};
 pub use world::{Bundle, Entities, Entity, World};
 
