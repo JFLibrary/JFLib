@@ -765,7 +765,7 @@ impl ModelHost<'_> {
 
     // ------------------------------------------------------------ meshes: the new methods
 
-    /// m.soft_move, m.jitter, m.bend, m.uv (None for another name)
+    /// m.soft_move, m.jitter, m.bend, m.uv, (GAME2 wave 4b) m.normals_from (None for another name)
     pub(super) fn mesh_extra(&mut self, cx: &mut Cx, id: usize, f: &str, rest: &[Value]) -> Result<Option<Value>, Fail> {
         let name = format!("{}()", f);
         let name = name.as_str();
@@ -796,6 +796,33 @@ impl ModelHost<'_> {
                 }
                 let m = self.meshes[id].uv_box(s);
                 return self.handle_own(cx, name, m, true).map(Some);
+            }
+            // (GAME2 wave 4b) normals turned away from a centre: n + amount (dir - n), unit length (a vertex at the centre, or
+            // one whose blend vanishes, keeps its own); never more than about 70 degrees from the normal it had (the amount
+            // halved until it is), so it still faces its triangles
+            "normals_from" => {
+                let c = vec3(cx, name, rest, 0, "center")?;
+                let a = num_or(cx, name, rest, 1, 1.0, "amount")?;
+                if !(0.0..=1.0).contains(&a) {
+                    return Err(throw(cx, name, "amount muss zwischen 0 und 1 liegen"));
+                }
+                let mut m = self.meshes[id].clone();
+                for k in 0..m.positions.len() {
+                    let n = m.normals[k];
+                    if let Some(d) = (m.positions[k] - c).try_normalize() {
+                        let mut t = a;
+                        for _ in 0..8 {
+                            match (n + (d - n) * t).try_normalize() {
+                                Some(x) if x.dot(n) >= 0.35 => {
+                                    m.normals[k] = x;
+                                    break;
+                                }
+                                _ => t *= 0.5,
+                            }
+                        }
+                    }
+                }
+                m
             }
             _ => return Ok(None),
         };
@@ -949,8 +976,9 @@ pub fn tex_of(cx: &mut Cx, f: &str, v: Value, color: [f64; 3], color_given: bool
         let s = shown(cx, kv);
         return Err(throw(cx, f, &format!("texture muss der Name einer Art sein, nicht {}", s)));
     };
-    if !texgen::KINDS.iter().any(|k| k.0 == kind) {
-        let names: Vec<&str> = texgen::KINDS.iter().map(|k| k.0).collect();
+    // ((GAME2 wave 4b) and the plants' kinds)
+    if !texgen::KINDS.iter().chain(crate::texgen_pflanzen::KINDS).any(|k| k.0 == kind) {
+        let names: Vec<&str> = texgen::KINDS.iter().chain(crate::texgen_pflanzen::KINDS).map(|k| k.0).collect();
         return Err(throw(cx, f, &format!("die Textur \"{}\" gibt es nicht (es gibt: {})", kind, names.join(", "))));
     }
     let mut t = TexSpec::new(&kind);

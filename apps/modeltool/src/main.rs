@@ -63,6 +63,9 @@ mod fitgeom;
 mod fitrun;
 #[cfg(not(target_arch = "wasm32"))]
 mod fitsheet;
+// (GAME2 wave 4b) a scene's parts merged by material and place, with levels of detail (--szene)
+#[cfg(not(target_arch = "wasm32"))]
+mod gruppen;
 mod host;
 mod json;
 // (GAME2 quality round 2) the motion check of skinned figures (--bewegung, model.expect_motion)
@@ -96,6 +99,11 @@ mod selftest_subdiv;
 mod skinning;
 mod stilprobe;
 mod texgen;
+// (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
+mod texgen_pflanzen;
+// (GAME2 wave 4b) several ways to draw a scene measured in turns (--szene --bench --vergleich)
+#[cfg(not(target_arch = "wasm32"))]
+mod vergleich;
 // the observation mode (no files and no window in the browser)
 #[cfg(not(target_arch = "wasm32"))]
 mod watch;

@@ -104,6 +104,9 @@ pub fn default_tile(kind: &str) -> f64 {
         "linen" => 0.2,
         "leather" | "skin" => 0.3,
         "hair" => 0.2,
+        // (GAME2 wave 4b) the plants
+        "leaves" | "foliage" => 0.8,
+        "grass" => 0.5,
         _ => 1.0,
     }
 }
@@ -138,12 +141,12 @@ fn mix64(mut z: u64) -> u64 {
 }
 
 /// a hash of two lattice coordinates and a seed
-fn h2(x: i64, y: i64, seed: u64) -> u64 {
+pub(crate) fn h2(x: i64, y: i64, seed: u64) -> u64 {
     mix64((x as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ mix64((y as u64).wrapping_add(seed.wrapping_mul(0x632b_e59b_d9b4_e019))))
 }
 
 /// uniform in [0, 1)
-fn rnd(x: i64, y: i64, seed: u64) -> f64 {
+pub(crate) fn rnd(x: i64, y: i64, seed: u64) -> f64 {
     (h2(x, y, seed) >> 11) as f64 * (1.0 / 9_007_199_254_740_992.0)
 }
 
@@ -155,11 +158,11 @@ fn lerp(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t
 }
 
-fn clamp01(x: f64) -> f64 {
+pub(crate) fn clamp01(x: f64) -> f64 {
     x.clamp(0.0, 1.0)
 }
 
-fn smoothstep(e0: f64, e1: f64, x: f64) -> f64 {
+pub(crate) fn smoothstep(e0: f64, e1: f64, x: f64) -> f64 {
     let t = clamp01((x - e0) / (e1 - e0));
     t * t * (3.0 - 2.0 * t)
 }
@@ -169,12 +172,12 @@ fn even_count(count: u32, default: i64) -> i64 {
     if count == 0 { default } else { (count as i64 + 1) / 2 * 2 }
 }
 
-fn wrap(i: i64, p: i64) -> i64 {
+pub(crate) fn wrap(i: i64, p: i64) -> i64 {
     i.rem_euclid(p)
 }
 
 /// value noise in [0, 1] at (x, y) in lattice units, periodic with px x py lattice cells
-fn vnoise(x: f64, y: f64, px: i64, py: i64, seed: u64) -> f64 {
+pub(crate) fn vnoise(x: f64, y: f64, px: i64, py: i64, seed: u64) -> f64 {
     let (x0, y0) = (floor(x), floor(y));
     let (fx, fy) = (smooth5(x - x0), smooth5(y - y0));
     let (ix, iy) = (x0 as i64, y0 as i64);
@@ -184,7 +187,7 @@ fn vnoise(x: f64, y: f64, px: i64, py: i64, seed: u64) -> f64 {
 
 /// fractal value noise at (u, v) in [0, 1)²: `oct` octaves from `px` x `py` cells per tile, doubling, gain 1/2;
 /// about [0, 1]
-fn fbm(u: f64, v: f64, px: i64, py: i64, oct: u32, seed: u64) -> f64 {
+pub(crate) fn fbm(u: f64, v: f64, px: i64, py: i64, oct: u32, seed: u64) -> f64 {
     let (mut s, mut a, mut norm) = (0.0, 1.0, 0.0);
     let (mut qx, mut qy) = (px, py);
     for k in 0..oct {
@@ -199,7 +202,7 @@ fn fbm(u: f64, v: f64, px: i64, py: i64, oct: u32, seed: u64) -> f64 {
 
 /// cellular noise on a g x g grid of jittered points, periodic: (nearest distance, second distance, the nearest
 /// cell's id, the nearest point's offset from (u, v) in cell units)
-fn worley(u: f64, v: f64, g: i64, jitter: f64, seed: u64) -> (f64, f64, u64, [f64; 2]) {
+pub(crate) fn worley(u: f64, v: f64, g: i64, jitter: f64, seed: u64) -> (f64, f64, u64, [f64; 2]) {
     let (x, y) = (u * g as f64, v * g as f64);
     let (cx, cy) = (floor(x) as i64, floor(y) as i64);
     let (mut f1, mut f2, mut id, mut off) = (f64::INFINITY, f64::INFINITY, 0u64, [0.0; 2]);
@@ -224,24 +227,24 @@ fn worley(u: f64, v: f64, g: i64, jitter: f64, seed: u64) -> (f64, f64, u64, [f6
     (f1, f2, id, off)
 }
 
-fn rnd_id(id: u64, k: u64) -> f64 {
+pub(crate) fn rnd_id(id: u64, k: u64) -> f64 {
     (mix64(id ^ k.wrapping_mul(0x9e37_79b9_7f4a_7c15)) >> 11) as f64 * (1.0 / 9_007_199_254_740_992.0)
 }
 
 // ---------------------------------------------------------------- colour
 
-type Rgb = [f64; 3];
+pub(crate) type Rgb = [f64; 3];
 
-fn mix(a: Rgb, b: Rgb, t: f64) -> Rgb {
+pub(crate) fn mix(a: Rgb, b: Rgb, t: f64) -> Rgb {
     [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 }
 
-fn scale(a: Rgb, s: f64) -> Rgb {
+pub(crate) fn scale(a: Rgb, s: f64) -> Rgb {
     [a[0] * s, a[1] * s, a[2] * s]
 }
 
 /// a colour moved in value (v: times), saturation (s: towards or away from its grey) and warmth (w: + red - blue)
-fn tint(c: Rgb, v: f64, s: f64, w: f64) -> Rgb {
+pub(crate) fn tint(c: Rgb, v: f64, s: f64, w: f64) -> Rgb {
     let g = (c[0] + c[1] + c[2]) / 3.0;
     let sat = [g + (c[0] - g) * s, g + (c[1] - g) * s, g + (c[2] - g) * s];
     [sat[0] * v + w, sat[1] * v, sat[2] * v - w]
@@ -249,12 +252,12 @@ fn tint(c: Rgb, v: f64, s: f64, w: f64) -> Rgb {
 
 /// a texel of a kind: albedo (sRGB), height (0 ..= 1), roughness, metallic, alpha
 #[derive(Clone, Copy)]
-struct Px {
-    c: Rgb,
-    h: f64,
-    r: f64,
-    m: f64,
-    a: f64,
+pub(crate) struct Px {
+    pub c: Rgb,
+    pub h: f64,
+    pub r: f64,
+    pub m: f64,
+    pub a: f64,
 }
 
 /// what a kind needs besides its texels: the relief's depth in metres and how strongly cavities darken and edges
@@ -812,6 +815,10 @@ fn look(kind: &str) -> Look {
         "leather" => l(0.0006, 1.2, 0.35, 0.003),
         "skin" => l(0.0002, 0.5, 0.1, 0.004),
         "hair" => l(0.0006, 1.2, 0.3, 0.002),
+        // (GAME2 wave 4b) the plants
+        "bark" => l(0.012, 1.6, 0.45, 0.01),
+        "leaves" | "foliage" => l(0.003, 1.4, 0.35, 0.004),
+        "grass" => l(0.002, 1.2, 0.3, 0.003),
         _ => l(0.0005, 0.6, 0.2, 0.01),
     }
 }
@@ -841,6 +848,11 @@ fn texel(s: &TexSpec, u: f64, v: f64) -> Px {
         "leather" => leather(s, u, v),
         "skin" => skin(s, u, v),
         "hair" => hair(s, u, v),
+        // (GAME2 wave 4b) the plants' kinds (texgen_pflanzen.rs; not in KINDS, so the style sample's checksum stays)
+        "bark" => crate::texgen_pflanzen::bark(s, u, v),
+        "leaves" => crate::texgen_pflanzen::leaves(s, u, v),
+        "foliage" => crate::texgen_pflanzen::foliage(s, u, v),
+        "grass" => crate::texgen_pflanzen::grass(s, u, v),
         _ => paint(s, u, v),
     }
 }

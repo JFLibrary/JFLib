@@ -91,12 +91,14 @@ pub fn api() -> Api {
         .method("soft_move(center: vec | list, radius: float, offset: vec | list): mesh", "die Ecken nahe center um offset verschoben, weich auslaufend bis radius ((1 - (d/r)²)²): ein durchhängender First, eine schiefe Wand")
         .method("jitter(amount: float, seed: int = 1): mesh", "jeder Punkt zufällig (aus seed) um bis zu amount Meter je Achse verschoben: behauene Steine, krumme Balken")
         .method("bend(radius: float): mesh", "um die Z-Achse gebogen: x läuft als Bogen mit diesem Radius um (0, radius, 0); negativ hängt durch")
-        .method("uv(meters: float = 1): mesh", "UV jetzt per Box-Projektion an dieser Stelle (meters je Einheit) und behalten: die Maserung folgt dem Teil, wenn es danach gedreht wird");
+        .method("uv(meters: float = 1): mesh", "UV jetzt per Box-Projektion an dieser Stelle (meters je Einheit) und behalten: die Maserung folgt dem Teil, wenn es danach gedreht wird")
+        // (GAME2 wave 4b)
+        .method("normals_from(center: vec | list, amount: float = 1): mesh", "die Normalen zur Richtung von center weg gedreht (amount 0: wie sie sind, 1: ganz): eine Krone aus Laubballen schattiert wie ein Körper statt wie einzelne Kugeln");
     // (S2) a mesh's methods no longer go as functions geom.NAME(m, ..) (undocumented until then): what to take
     let mut gone: Vec<String> = Vec::new();
     for m in &mesh.methods {
         // (GAME2 wave 2c: methods added since never were functions)
-        if ["soft_move", "jitter", "bend", "uv"].contains(&m.name.as_str()) {
+        if ["soft_move", "jitter", "bend", "uv", "normals_from"].contains(&m.name.as_str()) {
             continue;
         }
         if !gone.contains(&m.name) {
