@@ -67721,6 +67721,10 @@ VISIO_LINE: &str = "{D84F7AF5-C993-11d1-B2E7-006008BD347E}"
 VISIO_KINDS: [Kind; 7] = [Kind::Executive, Kind::Manager, Kind::Position, Kind::Co ...
 /// the card style (User.JFD_OrgStyle): 1 an edge on the left, 2 a band at the top
 STYLE: &str = "JFD_OrgStyle"
+/// (JD49) the style a card is drawn in (User.JFD_OrgDesign: "Coin", "Stone" ...; none: the cards
+/// of SH-049, design ""): Organigramm › Shapes swaps a card's master for the one of the same kind
+/// in another style (set_design)
+DESIGN: &str = "JFD_OrgDesign"
 /// the photo frame of a card (User.JFD_ShowPhoto)
 PHOTO: &str = "JFD_ShowPhoto"
 /// whether a card holds a photo (set_photo, remove_photo): the stencil's placeholder silhouette
@@ -67781,6 +67785,16 @@ FIELDS: [&str; 5] = ["Name", "Title", "Department", "Telephone", "Email"]
 
 - **`fn is_card(doc: &Document, s: ShapeRef) -> bool`**
   whether a shape is a card of an organization chart (ours or Visio's)
+
+- **`fn design(doc: &Document, s: ShapeRef) -> String`**
+  (JD49) the style of a card of ours (User.JFD_OrgDesign, trimmed; "" without it: SH-049's cards)
+
+- **`fn master_design(doc: &Document, m: MasterRef) -> String`**
+  (JD49) the style of a master's cards (design of its shape; "" without one)
+
+- **`fn same_design(a: &str, b: &str) -> bool`**
+  (JD49) whether two style names are the same style (case does not matter; "" and "Cards" are
+  both SH-049's)
 
 - **`fn line_kind(doc: &Document, c: ShapeRef) -> Option<LineKind>`**
   the kind of a line between two cards: User.JFD_OrgLine, an instance of Visio's "Dotted-line
@@ -67878,9 +67892,14 @@ FIELDS: [&str; 5] = ["Name", "Title", "Department", "Telephone", "Email"]
   - `Local(MasterRef)` -- a master of the drawing itself
   - `Stencil(&'a Document, MasterRef)` -- a master of a stencil, taken into the drawing (instance::import_master)
 
+- **`fn is_line_master(doc: &Document, m: MasterRef) -> bool`**
+  whether master `m` is a reporting line of ours: NameU "Reporting line", or (JD49, the styles'
+  "Reporting line Coin" ...) a 1-D master whose shape says User.JFD_OrgLine "Solid"
+
 - **`fn line_master(doc: &Document) -> Option<MasterRef>`**
-  the reporting line master of a stencil or drawing (NameU "Reporting line", else Visio's
-  connector of its organization charts, VISIO_LINE)
+  the reporting line master of a stencil or drawing (NameU "Reporting line", else a master of
+  ours with User.JFD_OrgLine "Solid", else Visio's connector of its organization charts,
+  VISIO_LINE)
 
 - **`fn add_line(tx: &mut Transaction, eng: &mut Engine, owner: Owner, from: ShapeRef, to: ShapeRef, kind: LineKind, src: LineFrom<'_>) -> Result<ShapeRef, EditError>`**
   a new line of `kind` from `from` to `to` (glued to the whole shapes) -> the line
@@ -68013,6 +68032,14 @@ EXPAND: &str = "JFD_OrgExpand"
   JFD_OrgStyle, JFD_ShowPhoto, JFD_OrgCollapsed, JFD_OrgLayers) and the photos -> the new
   cards (a card the master cannot replace stays as it is and is left out)
 
+- **`fn set_design(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], masters: &BTreeMap<Kind, MasterRef>, design: &str, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  (JD49) Organigramm › Shapes, a style: `cards` replaced by the masters of the drawing `masters`
+  gives for their kinds (a kind it has none for: Position's, else any; the card keeps its kind in
+  User.JFD_OrgKind) -- the same replacement as set_kind, so the tree, the data, the photos and the
+  places stay; the photo frame only on a card that holds a photo (else the new style's own: a
+  style whose mark is the photo's place shows its placeholder) -> the new cards.  Visio's cards and
+  cards already in that style (`design`, same_design) are left out
+
 ### `diagram_core/src/orgchart/data.rs`
 
 Source: [`lib/diagram_core/src/orgchart/data.rs`](../lib/diagram_core/src/orgchart/data.rs)
@@ -68125,7 +68152,12 @@ hands the cells over as text.
 - **`fn of(doc: &Document) -> Masters`**
   the masters of `doc` (its own): the cards by what their shape says (User.JFD_OrgKind; a
   master taken in beside Visio's of the same name has another NameU), else by their NameU
-  (Kind::name_u) unless they are Visio's, the line by its NameU ("Reporting line")
+  (Kind::name_u) unless they are Visio's, the line by its NameU ("Reporting line"; JD49: or a
+  style's, super::is_line_master).  A drawing with cards of several styles: the first master
+  of each kind (of_design picks a style)
+- **`fn of_design(doc: &Document, design: &str) -> Masters`**
+  (JD49) the masters of `doc` in style `design` (User.JFD_OrgDesign of the master's shape;
+  "" SH-049's cards, super::same_design), the line as `of` finds it
 
 - **`fn kind_for(persons: &[Person], i: usize) -> Kind`**
   the kind a person's card takes: the table's, else Executive for a root with subordinates,
@@ -72855,8 +72887,9 @@ FILE_PREFIX: &str = "jfd_"
 /// resources, points of interest), the submenu Pläne und Grundrisse › Gebäude und Sicherheit;
 /// (JD46) `furnishing`: the furnishing stencils of the building plan (interior, office equipment
 /// and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und
-/// Grundrisse › Einrichtung
-CATEGORIES: [&str; 19] = ["general", "flowchart", "business", "engineering", "netw ...
+/// Grundrisse › Einrichtung; (JD49) `orgstyles`: the eleven organization chart styles (SH-045 to
+/// SH-055), the submenu Geschäft › Organigramm
+CATEGORIES: [&str; 20] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)

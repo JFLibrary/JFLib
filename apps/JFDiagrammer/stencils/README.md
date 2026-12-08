@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD44) `services` (Untermenü Pläne und Grundrisse › Haustechnik), (JD45) `building` (Untermenü Pläne und Grundrisse › Gebäude und Sicherheit), (JD46) `furnishing` (Untermenü Pläne und Grundrisse › Einrichtung) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD44) `services` (Untermenü Pläne und Grundrisse › Haustechnik), (JD45) `building` (Untermenü Pläne und Grundrisse › Gebäude und Sicherheit), (JD46) `furnishing` (Untermenü Pläne und Grundrisse › Einrichtung), (JD49) `orgstyles` (Untermenü Geschäft › Organigramm) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -553,7 +553,7 @@ Fünf Schablonen: `bpmn` (SH-015, BPMN-Grundelemente) und die drei Arbeitsfluss-
 
 ## Organigramm (JD28)
 
-Die Schablone `orgchart` (Kategorie `business`, SH-049 Karten mit den Hilfs-Shapes aus SH-045)
+Die Schablone `orgchart` (seit JD49 Kategorie `orgstyles`, SH-049 Karten mit den Hilfs-Shapes aus SH-045)
 schreibt `make_orgchart.py` aus Tabellen (nach einer Änderung dort aufrufen und das Ergebnis
 committen, die `.master`-Dateien nicht von Hand ändern). Die App liest die Zellen über
 `diagram_core::orgchart` (Baum, Anordnungen, Ablegen auf Vorgesetzte) und `orgchart::data`
@@ -609,6 +609,65 @@ Linien, Teamrahmen, zwei Marken, zwei Titel.
 - Prüfen: `diagramiotest --check --only stencils/orgchart`; Ansicht
   `diagramiotest --write-jd28-probe DIR` (`probeblatt-jd28*.png`, `orgchart-alle.png`,
   `orgchart-alle-kontrast.png`), Visio-Gegenprobe `diagramiotest --write-jd28-gegenprobe DIR`.
+
+## Organigramm-Stile (JD49)
+
+Die zehn übrigen Stile aus Geschäft › Organigramm (SH-045 bis SH-055, P3) schreibt `make_orgstyles.py`
+(nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master` nicht von Hand ändern), je
+15 Master in der Reihenfolge von SH-049 Karten. Eigene Zeichnungen nach dem Namen des Stils, nichts aus
+Visios Schablonen:
+
+| Ordner | SH | Stil | Motiv |
+|---|---|---|---|
+| `org_pips` | SH-045 | Augenzahl | rechts ein Würfel in der Farbe der Art, die Augen als Löcher: Führung drei, Leitung zwei, Positionen eins, Mitarbeitende sechs, freie Stelle keins (neben einem Foto kleiner) |
+| `org_petals` | SH-046 | Blütenblätter | die Karte ein Blatt (oben links und unten rechts rund), links ein Blütenblatt mit dem Platzhalter |
+| `org_bound` | SH-047 | Eingebunden | ein gebundenes Buch: Rücken mit Fuge links, Eckenschoner rechts |
+| `org_belt` | SH-048 | Gürtel | unten ein Gürtel um die Karte, die Schnalle ein dunklerer Rahmen |
+| `org_notch` | SH-050 | Kerbe | oben links eine Kerbe, darin ein Plättchen mit Fuge |
+| `org_coin` | SH-051 | Münze | links eine Münze mit hellem Rand und dem Platzhalter, das Schild mit dem Text ab ihrer Mitte |
+| `org_perspective` | SH-052 | Perspektive | schräg von vorn wie die 3D-Blöcke (JD37): Oberseite hell, rechte Seite voll |
+| `org_shapes` | SH-053 | Formenspiel (Visios „Shapetakulär“, als Suchwort) | jede Art in eigener Form: Führung Sechseck, Leitung Achteck, Assistenz Schild nach links, Beratung nach rechts, Mitarbeitende zwei Karten; ganz in der hellen Füllung der Farbe der Art |
+| `org_stone` | SH-054 | Stein | ein Kiesel (vier Bézier-Bögen), davor ein kleiner Stein mit dem Platzhalter |
+| `org_slate` | SH-055 | Tafel | Rahmen mit breiterer Ablage, links ein großer Foto-Platz auf hellem Ton |
+
+- **Eine Logik:** Die Karten sind die von SH-049 (`make_orgchart.py`: `data_sections` gibt Shape-Daten,
+  Textfelder, Zeichen- und Absatzzeilen und die vier Verbindungspunkte, `placeholder`/`photo_part` den
+  Platzhalter), dieselbe Größe (50 × 20 mm, Mitarbeitende 50 × 30 mm), dieselben Zellen der App
+  (`JFD_OrgKind`, `JFD_ShowPhoto`, `JFD_OrgHasPhoto`). Ein Stil bringt nur seine Zeichnung: Teile
+  und Geometrie, eigene `User`-Zellen dafür, den Fotoplatz (`PL`, `PB` unterer Rand, `PS` Seite;
+  `orgchart::set_photo` setzt das Bild dorthin) und den freien Rand um den Text (`TL`, `TR`, `TT`,
+  `TB`). Ablegen auf Vorgesetzte, Layouts, Fotos, Organigramm-Assistent, Export laufen über
+  `diagram_core::orgchart` wie bei Karten.
+- **Stil:** `User.JFD_OrgDesign` (`Pips`, `Petals`, `Bound`, `Belt`, `Notch`, `Coin`, `Perspective`,
+  `Shape mix`, `Stone`, `Slate`; Karten hat keine: `""`). Organigramm › Shapes zeigt die elf Stile
+  als Galerie (`orgchart_styles.rs`: Karten und zwei weitere im Menüband, ▾ alle): ein Klick ersetzt
+  die Master der ausgewählten Karten, ohne Auswahl aller Karten der Seite, durch die Master desselben
+  Typs im neuen Stil (`orgchart::set_design`, dieselbe Ersetzung wie Positionstyp ändern), ein
+  Rückgängig-Schritt. Daten, Fotos, Linien, Plätze und Anordnung bleiben; nichts verschiebt sich,
+  weil jeder Stil die Größe von Karten hat. Eine Karte ohne Foto zeigt den Fotoplatz des neuen Stils
+  (Blütenblätter, Münze, Stein und Tafel haben ihren Platzhalter von Anfang an sichtbar). Die Master
+  kommen aus der Zeichnung (`data::Masters::of_design`), fehlende aus der eingebauten Schablone.
+  Positionstyp ändern nimmt den Master im Stil der Karte. Karte mit Leiste / mit Band bleiben die
+  zwei Formen von Karten (grau bei anderen Stilen).
+- **Hilfs-Shapes** (Linien, Teamrahmen, Marken, Titel) sind die von Karten mit dem Namen des Stils;
+  der Berichtslinien-Master wird über `User.JFD_OrgLine` „Solid“ gefunden (`orgchart::is_line_master`).
+- **Farben:** wie Karten: die Karte neutral (Variantenfarbe 7), das Zeichen des Stils in der
+  Variantenfarbe der Art (`THEMEVAL(QuickStyleFillColor)`, 100–106), Töne davon mit `MSOTINT`/`SHADE`;
+  Formenspiel ganz in der Füllung des Designs für die Farbe der Art. Text immer auf der neutralen
+  (bzw. hellen) Fläche.
+- **NameU:** „<Master von Karten> <Stil>“ („Executive Coin“, „Team frame Stone“), Anzeigenamen ebenso
+  („Führung Münze“); über alle Schablonen eindeutig (Prüfung `stencils/orgstyles/names`). Die
+  Stichworte der Stile lassen das Wort „Organigramm“ weg (die Suche danach zeigt Karten zuerst, nicht
+  elfmal dasselbe) und nennen dafür den Stil.
+- **Menü (Entscheidung JD49):** ein Untermenü wie in Visio: Kategorie `orgstyles` (hinten an
+  `diagram_io::stencil::CATEGORIES`), Weitere Shapes › Geschäft › Organigramm mit allen elf Stilen,
+  nach ihrem Titel in der Sprache sortiert (Menü-Zeilen ab 0x7740 in `src/stencils.rs`). Karten zieht
+  mit um (Dateiname `orgchart` und NameU bleiben, Titel jetzt „Karten – Organigramm-Shapes“) und wird
+  wie bisher beim Start gelesen; die zehn neuen erst, wenn eine geöffnet, gesucht oder für die Galerie
+  gebraucht wird.
+- Prüfen: `diagramiotest --check --only stencils/orgstyles`; Probeblatt `diagramiotest
+  --write-jd49-probe DIR` (`probeblatt-jd49.png`, `-kontur.png`, `-kontrast.png`, `.vsdx`); App
+  `tests/orgchart_styles.uis`.
 
 ## Software und Datenbank (JD29)
 
