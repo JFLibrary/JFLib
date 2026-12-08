@@ -51,7 +51,16 @@ RENAME = {
     ("bld_resources", "Computer"): "Computer asset",
     ("bld_core", "Lift"): "Passenger lift",
     ("bld_core", "Shaft"): "Service shaft",
+    # the plain sanitary names stay with JD46's furnishing, JD44's sanitary takes "Sanitary ..."
+    ("bld_core", "Toilet"): "Water closet",
+    ("bld_core", "Washbasin"): "Hand basin",
+    ("bld_core", "Bathtub"): "Built-in bath",
+    ("bld_core", "Vanity unit"): "Vanity basin",
+    ("bld_core", "Shower"): "Square shower tray",
+    ("bld_core", "Sink"): "Cleaner's sink",
+    ("bld_core", "Urinal"): "Wall urinal",
     ("bld_fire", "Smoke detector"): "Point smoke detector",
+    ("bld_fire", "Manual call point"): "Manual fire alarm button",
 }
 
 

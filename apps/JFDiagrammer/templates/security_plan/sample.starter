@@ -117,7 +117,7 @@ smoke4: Stencil = "bld_fire"; Master = "Point smoke detector"
 smoke5: Stencil = "bld_fire"; Master = "Point smoke detector"
         PinX = 26000 mm; PinX.us = 921.26 in; PinY = 11500 mm; PinY.us = 407.48 in
         Prop.Name = "1/5"
-mcp: Stencil = "bld_fire"; Master = "Manual call point"
+mcp: Stencil = "bld_fire"; Master = "Manual fire alarm button"
      PinX = 13600 mm; PinX.us = 481.89 in; PinY = 14520 mm; PinY.us = 514.488 in
 panel: Stencil = "bld_fire"; Master = "Fire alarm panel"
        PinX = 12300 mm; PinX.us = 435.827 in; PinY = 16900 mm; PinY.us = 598.819 in

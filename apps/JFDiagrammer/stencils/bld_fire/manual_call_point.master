@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Handfeuermelder (SH-163, Deutung): rotes Quadrat (gefüllt) mit weißem Knopf; die Wand unten.
-master: Manual call point
+master: Manual fire alarm button
 name.de: Handfeuermelder
 name.en: Manual call point
 name.es: Pulsador manual

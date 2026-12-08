@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Badewanne (SH-180): 170 x 75 cm, Wannenrand mit der Wanne als Loch (Kopfende gerundet aus Geraden), Ablauf am
 # Fußende, Armatur an der Wand.
-master: Bathtub
+master: Built-in bath
 name.de: Badewanne
 name.en: Bathtub
 name.es: Bañera

@@ -291,7 +291,7 @@ fn page_build(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)],
     // ---- SH-180: stairs, lift, ramp, landing, shaft, sanitary objects
     if let Some(c) = find(docs, "bld_core") {
         label(tx, st, p, (10500.0, 9900.0), (20000.0, 300.0), "Gebäudekern (SH-180): Treppen nach DIN 1356 (Steigungen aus den Shape-Daten: 16 und 10), Aufzug, Rampe, Podest, Schacht, Sanitärobjekte (DIN 18022)");
-        row(tx, eng, c, p, &["Straight stair", "Spiral stair", "Passenger lift", "Landing", "Service shaft", "Toilet", "Washbasin", "Urinal"], 700.0, 7000.0, 700.0);
+        row(tx, eng, c, p, &["Straight stair", "Spiral stair", "Passenger lift", "Landing", "Service shaft", "Water closet", "Hand basin", "Wall urinal"], 700.0, 7000.0, 700.0);
         at(tx, eng, c, p, "Ramp", (18500.0, 7000.0), (1200.0, 4000.0), None);
         // a second straight stair with 10 risers, turned to run to the right
         if let Some(s) = at(tx, eng, c, p, "Straight stair", (4000.0, 2200.0), (1100.0, 2800.0), None) {
@@ -353,7 +353,7 @@ fn page_symbols(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)
     let rows: [(&str, &str, &[&str], f64); 6] = [
         ("bld_access", "Alarm und Zutrittskontrolle (SH-160), eigene Plansymbole", &["Card reader", "Keypad", "Biometric access reader", "Electric lock", "Exit button", "Turnstile", "Barrier"], 13300.0),
         ("bld_video", "Videoüberwachung (SH-211): Melder und Technik; rechts Kamera und Schwenkkamera mit Blickfeld in echter Größe", &["Intruder motion detector", "Glass break detector", "Video monitor", "Video recorder"], 11600.0),
-        ("bld_fire", "Brandmelder und Feuerwehr (SH-163), rot nach der Art von DIN 14034-6 (Deutung); Einbauort: Raum, Zwischendecke, Doppelboden", &["Point smoke detector", "Heat detector", "Flame detector", "Manual call point", "Fire alarm panel", "Sounder"], 9900.0),
+        ("bld_fire", "Brandmelder und Feuerwehr (SH-163), rot nach der Art von DIN 14034-6 (Deutung); Einbauort: Raum, Zwischendecke, Doppelboden", &["Point smoke detector", "Heat detector", "Flame detector", "Manual fire alarm button", "Fire alarm panel", "Sounder"], 9900.0),
         ("bld_evidence", "Beweismittel (SH-167): Spurenmarke und Kamerastandort", &["Evidence marker", "Camera position"], 8200.0),
         ("bld_resources", "Ressourcen (SH-200): Posten, Person, Raumbericht; unten Räume mit Daten in einer Grenze (echte Größe)", &["Asset", "Occupant", "Room report"], 6500.0),
         ("bld_poi", "Interessante Punkte (SH-189): Pins mit eigenen Piktogrammen (aus SH-274 und SH-E08)", &[], 4700.0),
@@ -446,7 +446,7 @@ fn page_plan(tx: &mut Transaction, eng: &mut Engine, docs: &[(&str, Document)], 
             prop_text(tx, eng, d, "Name", n);
         }
     }
-    at(tx, eng, fire, p, "Manual call point", (x0 + 1300.0, cy0 + 520.0), (0.0, 0.0), None);
+    at(tx, eng, fire, p, "Manual fire alarm button", (x0 + 1300.0, cy0 + 520.0), (0.0, 0.0), None);
     at(tx, eng, fire, p, "Fire alarm panel", (x0 + 1200.0, cy1 + 900.0), (0.0, 0.0), None);
     // the camera at the entrance, looking along the corridor
     if let Some(k) = at(tx, eng, video, p, "Surveillance camera", (x0 + 600.0, cy0 + 1000.0), (0.0, 0.0), None) {
