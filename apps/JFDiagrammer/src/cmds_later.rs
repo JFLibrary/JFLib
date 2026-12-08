@@ -20,9 +20,7 @@ use crate::commands::*;
 pub(crate) static LATER: &[(u32, &str)] = &[
     (SYMBOL, "RE-14: Symbol (Sonderzeichen) ist P2"),
     // (JD20 a11y) SCREEN_TIP works since JD20 (dlg_screen_tip.rs)
-    (STENCIL_EDIT, "SL-08, RK-08: Schablone bearbeiten ist P2"),
-    (STENCIL_NEW_MASTER, "SL-08, RK-08: Neues Master-Shape ist P2"),
-    (STENCIL_ORDER, "SL-08: Reihenfolge der Schablonen ist P2"),
+    // (JD50) STENCIL_EDIT, STENCIL_NEW_MASTER, STENCIL_ORDER work since JD50 (master_edit.rs)
     // (JD18) Register Daten: was P3 ist (die Datengrafiken kamen mit JD19)
     (DATA_QUICK_IMPORT, "RD-01, DA-06: Schnellimport ist P3 (Benutzerdefinierter Import geht)"),
     (DG_AUTO_SPACE, "RD-06: Automatischer Abstand ist P3"),

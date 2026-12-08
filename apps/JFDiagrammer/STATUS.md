@@ -52,7 +52,7 @@ Leseschlüssel:
 | 2.1 Dokument | 5 | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
 | 2.2 Seiten | 6 | 2 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 2.3 Ebenen | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| 2.4 Master, Schablonen und Formatvorlagen | 3 | 2 | 1 | 1 | 1 | 2 | 0 | 0 | 0 |
+| 2.4 Master, Schablonen und Formatvorlagen | 6 | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 0 |
 | 2.5 Shapes, Geometrie und Gruppen | 8 | 3 | 0 | 3 | 3 | 0 | 0 | 0 | 0 |
 | 2.6 Format: Linie, Füllung, Schatten, Effekte | 3 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 2.7 Text und Felder | 6 | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -70,9 +70,9 @@ Leseschlüssel:
 | 3.6 Register „Entwurf“ | 8 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
-| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 8 | 1 | 7 | 0 | 0 | 0 |
-| 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 0 | 1 | 3 | 1 | 1 | 0 |
-| 3.11 Shapes-Seitenleiste | 5 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 8 | 2 | 6 | 0 | 0 | 0 |
+| 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 2 | 1 | 1 | 2 | 1 | 0 |
+| 3.11 Shapes-Seitenleiste | 6 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 3.12 Zeichenfenster | 8 | 8 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 3.13 Aufgabenbereiche | 1 | 5 | 0 | 4 | 2 | 1 | 0 | 0 | 0 |
 | 3.14 Statusleiste | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -85,11 +85,11 @@ Leseschlüssel:
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 7 | 0 | 0 | 13 | 0 | 0 | 16 | 0 | 0 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 | 1 | 1 | 0 |
-| **zusammen** | **201** | **79** | **1** | **178** | **39** | **40** | **154** | **2** | **20** |
+| **zusammen** | **205** | **76** | **0** | **183** | **39** | **35** | **155** | **2** | **20** |
 
-P2-Zeilen, die schon fertig sind (178): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-12, VL-22, VL-23, VL-30, VL-32, VL-33, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (183): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, RK-08, RK-10, SL-08, SL-10, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-12, VL-22, VL-23, VL-30, VL-32, VL-33, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 
-P3-Zeilen, die schon fertig sind (154): RK-07, SH-001, SH-005, SH-010, SH-017, SH-020, SH-022, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-045, SH-046, SH-047, SH-048, SH-050, SH-051, SH-052, SH-053, SH-054, SH-055, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-077, SH-078, SH-079, SH-080, SH-081, SH-082, SH-083, SH-084, SH-085, SH-086, SH-087, SH-088, SH-089, SH-090, SH-091, SH-092, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-160, SH-161, SH-163, SH-164, SH-165, SH-167, SH-168, SH-169, SH-173, SH-175, SH-176, SH-178, SH-180, SH-182, SH-184, SH-185, SH-186, SH-187, SH-188, SH-189, SH-191, SH-194, SH-196, SH-198, SH-199, SH-200, SH-201, SH-202, SH-203, SH-204, SH-205, SH-206, SH-207, SH-209, SH-211, SH-212, SH-214, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-241, SH-242, SH-243, SH-244, SH-245, SH-246, SH-247, SH-248, SH-249, SH-250, SH-259, SH-260, SH-261, SH-262, SH-263, SH-264, SH-265, SH-279, SH-280, SH-281, SH-282, VL-24, VL-25, VL-34, VL-35, VL-36, VL-37, VL-41, VL-42, VL-62, VL-63, VL-72, VL-73, VL-74, VL-80, VL-81, VL-82, AS-08.
+P3-Zeilen, die schon fertig sind (155): RK-07, RK-09, SH-001, SH-005, SH-010, SH-017, SH-020, SH-022, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-045, SH-046, SH-047, SH-048, SH-050, SH-051, SH-052, SH-053, SH-054, SH-055, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-077, SH-078, SH-079, SH-080, SH-081, SH-082, SH-083, SH-084, SH-085, SH-086, SH-087, SH-088, SH-089, SH-090, SH-091, SH-092, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-160, SH-161, SH-163, SH-164, SH-165, SH-167, SH-168, SH-169, SH-173, SH-175, SH-176, SH-178, SH-180, SH-182, SH-184, SH-185, SH-186, SH-187, SH-188, SH-189, SH-191, SH-194, SH-196, SH-198, SH-199, SH-200, SH-201, SH-202, SH-203, SH-204, SH-205, SH-206, SH-207, SH-209, SH-211, SH-212, SH-214, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-241, SH-242, SH-243, SH-244, SH-245, SH-246, SH-247, SH-248, SH-249, SH-250, SH-259, SH-260, SH-261, SH-262, SH-263, SH-264, SH-265, SH-279, SH-280, SH-281, SH-282, VL-24, VL-25, VL-34, VL-35, VL-36, VL-37, VL-41, VL-42, VL-62, VL-63, VL-72, VL-73, VL-74, VL-80, VL-81, VL-82, AS-08.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -143,11 +143,10 @@ L = mehr. P2-Teile von P1-Zeilen stehen bei ihrer P2-Etappe.
 | JD22 | KB-11 | doppelt unterstrichen, Großbuchstaben, Kapitälchen, hoch/tief, größer/kleiner als Befehle | S |
 | JD22 | PR-02, SS-41 | Drucken: „Aktuelle Ansicht“ und „Auswahl“, Druckeinrichtung je Seite | M |
 | JD22 | RE-06, RE-07 | je 8 weitere Container- und Beschriftungsstile, Katalog mit Vorschau | S |
-| JD23 | MS-02, MS-06, MS-09 | Master bearbeiten, Master-Eigenschaften, Ziehen von der Seite in eine Schablone | M |
 | JD23 | SS-14 | ClippingPath bei Bildern (Darstellung, PDF, SVG) | S–M |
 | JD23 | SS-15 | Schutz-Dialog, Sperren durchsetzen (LockDelete, Select, Format, CustProp, Crop, Replace) | S |
 | JD23 | FX-01 | lokalisierte Formelnamen (LG-10) | S |
-| JD23 | KB-15, SL-05 | Tasten in einer bearbeitbaren Schablone, Dokumentschablone anzeigen | S |
+| JD23 | KB-15 | Bild↑/↓, Umschalt+Enter, Strg+A in der Seitenleiste | S |
 | JD25 | DF-14, IM-01, SP-09 | TIFF, WebP, EMF, WMF, SVG und OLE-Vorschaubilder; Bildtools (Zuschneiden, Helligkeit, Kontrast, Gamma, Transparenz) | M |
 | JD25 | EX-01, EX-04 | PDF: Auswahl, Tags, PDF/A, Dokumenteigenschaften; PNG-Optionen | M |
 | JD25 | EX-14, IM-06 | eigenes Format und EMF über die Zwischenablage (Mehrformat in `plat`); SVG einfügen | M |
@@ -284,15 +283,15 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | MS-01 | Master | P1 | fertig | dit stencils (Namen, IDs, BaseID/UniqueID, Icon, Prompt, Hidden …), stencils.uis, dit corpus | – |
-| MS-02 | Instanzen und Vererbung | P1 | teilweise | stencils_drop.uis (Master einmal im Dokument), core instance::tests::import_copies_once_and_maps_styles, tests::inheritance_master_style_default | Dokument-Master bearbeiten (wirkt auf alle Instanzen): keine Oberfläche |
+| MS-02 | Instanzen und Vererbung | P1 | fertig | stencils_drop.uis (Master einmal im Dokument), master_window.uis (Dokument-Master im Master-Fenster: beide Instanzen folgen, eine Undo-Stufe), core instance::tests::import_copies_once_and_maps_styles, instance::master_edit::tests::a_master_edited_as_a_page_comes_back_with_its_instances, tests::inheritance_master_style_default | – |
 | MS-04 | Schnell-Shapes | P1 | fertig | stencils.uis (oben, Trennlinie), stencils_favorites.uis (Umordnen per Ziehen) | – |
-| MS-05 | Dokumentschablone | P2 | fehlt | – | alles (JD23) |
-| MS-06 | Eigene Schablonen | P1 | teilweise | Neue Schablone metrisch/US, Kacheln hineinziehen, Favoriten, Meine Shapes: stencils_favorites.uis, my_shapes.uis | Master bearbeiten (Symbol, Name, Eigenschaften; „Schablone bearbeiten“, „Neues Master-Shape“ grau); Ziehen von der Zeichenfläche in eine Schablone |
+| MS-05 | Dokumentschablone | P2 | fertig | master_window.uis (Weitere Shapes › Dokumentschablone anzeigen, Master-Shape bearbeiten), master_props.uis (Shape hineinziehen, Master-Eigenschaften, einen benutzten Master löscht sie nicht) | – |
+| MS-06 | Eigene Schablonen | P1 | fertig | stencil_edit.uis (neu, Shape von der Seite hineinziehen, Master-Eigenschaften, Neues Master-Shape, Rückfrage beim Schließen), master_props.uis (Speichern unter), stencils_favorites.uis, my_shapes.uis; io stencil_own::tests | – (der Ordner „Meine Shapes“ in den Dokumenten nur in Fensterläufen, headless im Speicher) |
 | MS-07 | Metrische und US-Varianten | P2 | fertig | templates.uis (US-Einheiten, Letter), dit templates (beide Fassungen), Schablonen `_m`/`_u` | – („Weitere Shapes“ folgt der Region, nicht dem Maßsystem der Zeichnung) |
-| MS-09 | Master-Eigenschaften | P1 | fehlt | – | Dialog Master-Eigenschaften (Name, QuickInfo, Symbol, Typ, Abgleich über Namen) |
+| MS-09 | Master-Eigenschaften | P1 | fertig | stencil_edit.uis (Name, QuickInfo), master_files.uis (Suchbegriffe, Symbolgröße, Abgleich über Namen; Visio 16 liest sie, 2026-12-08), master_props.uis (Typ Füllmuster, Symbol automatisch aus); io stencil_own::tests::props_change_the_language_and_the_fields_that_followed | – (die Seitenleiste zeigt Kacheln jeder Symbolgröße gleich groß) |
 | MS-10 | Instanz und Master im Detail | P1 | fertig | core instance::tests::place_adjusts_beyond_eight_times_the_scale, formula::tests::inherited_formula_runs_in_the_instance; dit stencils/network/rack/range-of-eight | – (Bogenzellen A/B werden nicht umgerechnet) |
-| MS-11 | Muster als Master | P2 | fehlt | – | alles (JD23) |
-| MS-08 | Formatvorlagen | P2 | teilweise | gelesen, vererbt, geschrieben (core tests::inheritance_*); Nach Typ auswählen › Formatvorlage (select_by_type.uis) | Definieren, Zuweisen mit Rückfrage, „Format des Masters verwenden“, Regel beim Einfügen (JD23) |
+| MS-11 | Muster als Master | P2 | teilweise | master_props.uis (Füllmuster gekachelt in Shape formatieren), master_files.uis (zentriert; Visio 16 zeichnet beide gleich, 2026-12-08); core render::patterns::tests | Linienende und Füllmuster „nicht skaliert“ wie skaliert gezeichnet (in Visio nicht gemessen); die Muster-Master stehen in Shape formatieren, nicht in den Menüs Linie/Füllung des Menübands |
+| MS-08 | Formatvorlagen | P2 | teilweise | gelesen, vererbt, geschrieben (core tests::inheritance_*); Nach Typ auswählen › Formatvorlage (select_by_type.uis); master_props.uis (Formatvorlage definieren mit Formatierung des gewählten Shapes, Formatvorlage… nur Füllung, Format des Masters verwenden) | die Formate einer Formatvorlage über die Format-Dialoge ändern (statt dessen übernimmt sie die des gewählten Shapes); Regel beim Einfügen ohne eigenen Check |
 
 ### 2.5 Shapes, Geometrie und Gruppen
 
@@ -321,7 +320,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | FM-01 | Linie | P1 | teilweise | format.uis (Stärke, Strich), Shape formatieren (Farbe, Transparenz, Abschluss, Eckenrundung), dit render/lines | Ecken-Verbindungstyp, Doppel-/Dreifachlinie (gezeichnet einfach), Verlaufslinie, nur 8 der 23 Strichmuster angeboten |
-| FM-02 | Linienenden | P1 | fertig | status_model.uis (Pfeile-Menü), Shape formatieren (45 Enden × 7 Größen), dit render/lines/arrows, arrow-sizes; core render::style::tests::every_arrow_has_a_shape | – (eigene Enden über Muster-Master = MS-11, P2) |
+| FM-02 | Linienenden | P1 | fertig | status_model.uis (Pfeile-Menü), Shape formatieren (45 Enden × 7 Größen), dit render/lines/arrows, arrow-sizes; core render::style::tests::every_arrow_has_a_shape | – (eigene Enden über Muster-Master: MS-11, JD50) |
 | FM-03 | Füllung | P1 (einfarbig), P2 | teilweise | P1-Teil fertig: format.uis (einfarbig, Transparenz, keine); dit render/fills zeichnet Verläufe und Muster | nur P2-Teil: Verläufe und Muster einstellen |
 | FM-04 | Schatten | P2 | fertig | format.uis, format_shadow.uis; core render::jd22_tests, shadow_tests (Messwerte aus Visio 16: was den Schatten wirft, ShapeShdwShow, Vergrößerung 0, Innenschatten), formula::theme_tests | – (Innenschatten ohne Voreinstellung im Aufgabenbereich; weiche und transparente im PDF als Rasterbild; Werte und Bild in Visio 16 geprüft) |
 | FM-07 | Format übertragen | P1 | fertig | format_painter.uis | – |
@@ -627,8 +626,8 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RX-05 | Shape-Name | P2 | fehlt | – | (JD23) |
 | RX-06 | Verhalten | P2 | fehlt | – | (JD23) |
 | RX-07 | Schutz | P2 | fehlt | – | (JD23) |
-| RX-08 | Neue Schablone (metrisch/US) | P2 | teilweise | Befehl Weitere Shapes › Neue Schablone (legt „Schablone1“ an; kein eigener Check) | kein Register Entwicklertools; kein Check (JD23) |
-| RX-09 | Dokumentschablone, Zeichnungsexplorer, Masterexplorer | P2 | fehlt | – | (JD23) |
+| RX-08 | Neue Schablone (metrisch/US) | P2 | teilweise | Weitere Shapes › Neue Schablone (metrisch): stencil_edit.uis | kein Register Entwicklertools |
+| RX-09 | Dokumentschablone, Zeichnungsexplorer, Masterexplorer | P2 | teilweise | Dokumentschablone über Weitere Shapes (master_window.uis), Zeichnungsexplorer über Ansicht › Aufgabenbereiche mit Menüs für Master und Formatvorlagen (master_props.uis) | kein Register Entwicklertools; kein Masterexplorer |
 | RH-01 | Hilfe (F1) | P2 | fehlt | – | kein Register, kein F1 (JD25) |
 
 ### 3.10 Kontext- und Vorlagenregister
@@ -640,8 +639,9 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RK-03 | Funktionsübergreifendes Flussdiagramm | P1 | teilweise | tests/structures_cff.uis, tests/templates.uis, tests/status_ribbon_3.uis | Einfügen › Seite; Ausrichtung wirkt nur auf **neue** Flussdiagramme (auf ein vorhandenes ohne Wirkung); Richtung, Ränder, Formatvorlagen |
 | RK-04 | Organigramm | P2 | teilweise | orgchart_register.uis (Layout, Abstand, Verschieben, Untergeordnete, Kartenform, Positionstyp, Bild, Exportieren, An Seite anpassen), orgchart_size_photos.uis (Höhe, Breite, Mehrere Bilder), orgchart_drop.uis, orgchart_markers.uis, orgchart_visio.uis (Organigramme aus Visio; in Visio 16 gegengeprüft 2026-12-02), orgchart_styles.uis (JD49: Shapes › die elf Stile als Galerie, für die Seite oder die Auswahl, ein Schritt); core orgchart::tests | sechs Anordnungen statt Visios Katalog mit 18 Layouts; Bild ändern ohne eigenen Befehl (Bild einfügen ersetzt); auf Visios eigenen Karten gibt es Kartenform, Bild, Positionstyp und Untergeordnete ein-/ausblenden nicht (grau), Neu layouten macht aus einem Baum von links nach rechts einen von oben nach unten; Kleben an Visios benannte Verbindungspunkte fehlt der Bibliothek; Visios Add-on erkennt unsere Karten nicht; Vergleichen, Synchronisieren (P3, grau) |
 | RK-07 | Kalender | P3 | fertig | calendar.uis (Kalender konfigurieren: Monat und Jahr, Rückgängig; Termin einfügen, Termin bearbeiten); core calendar::tests; io ics::tests (Termine importieren) | – |
-| RK-08 | Schablone bearbeiten | P2 | fehlt | STENCIL_EDIT/NEW_MASTER/ORDER grau | (JD23) |
-| RK-10 | Master bearbeiten | P2 | fehlt | – | (JD23) |
+| RK-08 | Schablone bearbeiten | P2 | fertig | stencil_edit.uis (Schablone bearbeiten, Neues Master-Shape, Master-Eigenschaften, Kopieren/Einfügen, Löschen), master_props.uis (Symbol bearbeiten, Speichern unter), master_files.uis | – |
+| RK-09 | Symbol-Editor | P3 | fertig | master_props.uis (Symbol bearbeiten: Stift, OK schaltet „Symbol automatisch“ aus), master_files.uis (Visio 16 liest das Symbol); io stencil_own::tests::icons_go_through_decode_and_encode | – |
+| RK-10 | Master bearbeiten | P2 | fertig | master_window.uis (Register Master bearbeiten, Rückfrage, Instanzen folgen, Verwerfen), master_files.uis (Master einer Schablone) | – (im selben Fenster wie die Zeichnung, bis UI-01 mehrere Fenster bringt) |
 | RK-11 | Textbearbeitung | P1 | teilweise | tests/edit_text.uis, tests/fields.uis, tests/context_text.uis, tests/status_ribbon_3.uis (Feld, Link an) | Symbol und QuickInfo grau (P2), Minisymbolleiste (P2, ZF-11) |
 | RK-12 | Gantt-Diagramm, Wertstromdiagramm, Raumplan, Elektro u. a. | P3 | teilweise | gantt.uis (Register Gantt-Diagramm: Vorgang bearbeiten, einfügen, löschen, Einzug, Verknüpfen und Lösen); core gantt::tests | nur das Gantt-Diagramm; Wertstromdiagramm, Raumplan, Elektro und die übrigen vorlagenabhängigen Register |
 
@@ -653,12 +653,12 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SL-02 | Shape-Kacheln | P1 | teilweise | stencils.uis (4 Ansichten), Probe (QuickInfo „Name – Beschreibung“) | Livevorschau beim Zeigen (Option) |
 | SL-03 | Platzieren | P1 | fertig | stencils_drop.uis, status_ui_panel.uis (Strg+Enter), autoconn_multi.uis (Strg-Klick mehrerer Kacheln, Leuchten von Verbinder und Container beim Ziehen), autoconn_split.uis (Ablegen auf Verbinder teilt ihn) | – |
 | SL-04 | Shapes suchen | P1 | fertig | stencils_search.uis (ein Wort genügt, Suche ausblenden), stencils_lang.uis; core instance::tests::search_reads_the_quickinfo | – |
-| SL-05 | Weitere Shapes | P1 | teilweise | stencils.uis, network_devices.uis, Probe | „Dokumentschablone anzeigen“; Azure-Eintrag (P3) |
+| SL-05 | Weitere Shapes | P1 | fertig | stencils.uis, network_devices.uis, master_window.uis (Dokumentschablone anzeigen), Probe | – (Azure-Eintrag P3) |
 | SL-06 | Schnell-Shapes | P1 | fertig | stencils.uis, autoconn_quick.uis (die ersten vier Schnell-Shapes der aktiven Schablone in der Leiste an den Verbindungspfeilen) | – |
 | SL-07 | Favoriten / Meine Shapes | P1 | fertig | stencils_favorites.uis, my_shapes.uis | – (`.vssx` im Benutzerordner nur in Fensterläufen, headless im Speicher) |
-| SL-08 | Schablonen-Menü | P2 | teilweise | stencils.uis, panes.uis | Bearbeiten, Neues Master-Shape, Reihenfolge grau (cmds_later.rs) → JD23 |
+| SL-08 | Schablonen-Menü | P2 | fertig | stencils.uis, panes.uis, stencil_edit.uis (Schablone bearbeiten, Neues Master-Shape, Speichern unter, Reihenfolge der Schablonen, Schließen mit Rückfrage) | – |
 | SL-09 | Leerzustand | P1 | fertig | stencils.uis | – |
-| SL-10 | Master aus Zeichnung | P2 | teilweise | my_shapes.uis (über Kontextmenü) | Ziehen von der Seite in eine Schablone (Zeichenfläche ist keine Ziehquelle) → JD23 |
+| SL-10 | Master aus Zeichnung | P2 | fertig | stencil_edit.uis (Shape von der Seite in die Schablone gezogen), master_props.uis (in die Dokumentschablone), my_shapes.uis (über Kontextmenü) | – |
 
 ### 3.12 Zeichenfenster
 
@@ -746,7 +746,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | KB-12 | Textausrichtung | P1 | fertig | status_ui_keys.uis | – |
 | KB-13 | Links | P1 | fertig | hyperlink.uis | – |
 | KB-14 | Fenster | P2 | teilweise | canvas_snap.uis (Alt+F9 öffnet Ausrichten und Kleben), view_present.uis (F5, Esc, Bild auf/ab) | Fenster anordnen → JD25 |
-| KB-15 | Shapes-Seitenleiste | P1 | teilweise | status_ui_panel.uis (Pfeile, Pos1/Ende, Strg+Enter) | Bild↑/↓; Umschalt+Enter wählen (legt ab); Strg+C/V/X, Strg+A, Entf, F2 in bearbeitbarer Schablone |
+| KB-15 | Shapes-Seitenleiste | P1 | teilweise | status_ui_panel.uis (Pfeile, Pos1/Ende, Strg+Enter), stencil_edit.uis (F2, Entf in bearbeitbarer Schablone) | Bild↑/↓; Umschalt+Enter wählen (legt ab); Strg+A |
 | KB-16 | Menüband | P1 | teilweise | keytips.uis, status_ui_keys.uis (Umschalt+F10) | F1 Hilfe (keine Hilfe); F6 wechselt den Fokus (Probe, ohne Skript) |
 | KB-17 | Entwickler | P2 | fehlt | – | → JD23 |
 | KB-18 | Wiederholen | P2 | fertig | format_repeat.uis (F4 in allen Sprachen) | – |

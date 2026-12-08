@@ -109,9 +109,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/calendar.rs](#diagram_coresrccalendarrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/funcs.rs](#diagram_coresrcformulafuncsrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/gantt.rs](#diagram_coresrcganttrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pert.rs](#diagram_coresrcpertrs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/timeline.rs](#diagram_coresrctimeliners) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/calendar.rs](#diagram_coresrccalendarrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/funcs.rs](#diagram_coresrcformulafuncsrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/gantt.rs](#diagram_coresrcganttrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/instance/master_edit.rs](#diagram_coresrcinstancemaster_editrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pert.rs](#diagram_coresrcpertrs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/timeline.rs](#diagram_coresrctimeliners) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
-  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/ics.rs](#diagram_iosrcicsrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
+  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/ics.rs](#diagram_iosrcicsrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/stencil_own.rs](#diagram_iosrcstencil_ownrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
   <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
@@ -213,7 +213,7 @@ hclip_text_* / open_folder / open_url (ui-edit).
 - [Drawing commands](#drawing-commands): `cmd_layer`, `draw_color`, `draw_color_get`, `draw_rect`, `draw_rrect`, `draw_frame`, `cmd_rrect`, `cmd_panel_fx`, `draw_text`, `cmd_text`, `emit_text`, `draw_icon`, `draw_circle`, `draw_line`, `draw_image`, `draw_clip`, `draw_unclip`, `icon_hook`, `cmd_custom`, `cmd_shadow`
 - [Scripts and the widget dump](#scripts-and-the-widget-dump): `dump`
 - [Theme](#theme): `theme_set`, `theme_dark`, `accent_set`, `high_contrast`, `set_contrast`, `set_reduced_motion`, `text_scale`, `font_prefs`, `wheel_lines`, `wheel_chars`, `wheel_notch_px`, `set_text_scale`, `color`, `ts_font`, `ts_line`, `set_theme`, `clear_theme`, `app_theme`, `load_theme`, `styles_add`, `style_names`, `style_name`, `set_style`, `dp_text`, `ts_base`
-- [Cursors, drag and drop, clipboard images, dirty regions](#cursors-drag-and-drop-clipboard-images-dirty-regions): `cursor_new`, `cursor_custom`, `cursor_current`, `cursor_next`, `cursor_replace`, `cursor_free`, `cursor_render`, `drop_count`, `drop_path`, `open_take`, `drop_list`, `drop_pos`, `drop_pos_px`, `drop_window`, `drop_data`, `drop_types`, `drop_text`, `clip_has`, `drag_source`, `drag_set`, `drag_out`, `drag_effect`, `dragging`, `drop_target`, `drop_effect_set`, `drop_accept`, `drag_over`, `drag_over_px`, `drag_allowed`, `drop_defer`, `drop_finish`, `drop_effect`, `clip_set_image`, `clip_get_image`, `dirty_force_full`, `canvas_damage`
+- [Cursors, drag and drop, clipboard images, dirty regions](#cursors-drag-and-drop-clipboard-images-dirty-regions): `cursor_new`, `cursor_custom`, `cursor_current`, `cursor_next`, `cursor_replace`, `cursor_free`, `cursor_render`, `drop_count`, `drop_path`, `open_take`, `drop_list`, `drop_pos`, `drop_pos_px`, `drop_window`, `drop_data`, `drop_types`, `drop_text`, `clip_has`, `drag_source`, `drag_set`, `drag_begin`, `drag_out`, `drag_effect`, `dragging`, `drop_target`, `drop_effect_set`, `drop_accept`, `drag_over`, `drag_over_px`, `drag_allowed`, `drop_defer`, `drop_finish`, `drop_effect`, `clip_set_image`, `clip_get_image`, `dirty_force_full`, `canvas_damage`
 
 ### App, AppDesc, Ui, run, async tasks
 
@@ -5022,6 +5022,9 @@ Sources (the app's own drags):
   drag_set(data)                   what is dragged (DragData: text, files, URLs, HTML, a PNG,
                                    the app's own kind DT_USER0 << k with bytes, a label shown
                                    next to the pointer, the effects the source allows)
+  drag_begin(id, data) -> started  (JD50; left button held) an internal drag of data starts
+                                   now for widget id (a canvas whose own gesture reaches
+                                   another panel); DS_ACTIVE / DS_END come as for a source
   drag_out(data) -> started        (left button held) hand data to the platform at once
   drag_effect() -> DE_*            how the app's last drag ended (DE_COPY / DE_MOVE /
                                    DE_LINK; 0 = cancelled or refused); UIC_DRAG_END says it too
@@ -5097,6 +5100,12 @@ way in like every pointer event; the label next to the pointer is drawn through 
   DS_ACTIVE while its content is dragged, DS_END once afterwards (drag_effect())
 - **`fn drag_set(&mut self, data: DragData)`**
   drag_set(data): the content of the drag that starts (after DS_START, same pass)
+- **`fn drag_begin(&mut self, id: u32, data: DragData) -> bool`**
+  (JD50) drag_begin(id, data) -> started: (the left button held, no drag running) an internal
+  drag of `data` starts now on behalf of widget `id` -- for a widget with gestures of its
+  own, such as a canvas whose move of shapes reaches another panel: the pointer belongs to
+  the drag (the release is no click), drag_source(id, 0) reports DS_ACTIVE and DS_END as for
+  any source
 - **`fn drag_out(&mut self, data: DragData) -> bool`**
   drag_out(data) -> started: (the left button held) the platform drags data out of the
   app right away (DoDragDrop, Xdnd, wl_data_device.start_drag); UIC_DRAG_END at the end
@@ -8310,6 +8319,9 @@ SPF_FREE: u32 = 4
   nothing selected; dynamic grid, glue, snapping and connection arrows on
 - **`fn busy(&self) -> bool`**
   a gesture is in progress
+- **`fn cancel_gesture(&mut self) -> bool`**
+  (JD50) end the live gesture without a result (the app takes its preview back itself, as
+  after SeEv::Cancel): it waits for the release and reports nothing more -> there was one
 - **`fn live(&self) -> bool`**
   a live gesture is in progress (the app shows a preview of it)
 - **`fn right_taken(&self) -> bool`**
@@ -11268,7 +11280,13 @@ stencil and tile key), the tile's name as its label, DE_COPY): DragStart, DragEn
 SD_EDITABLE stencil takes tile drags on its title row (appended) and, while it is shown, on
 its tile area (an accent mark shows where): Dropped with the index into its tiles to insert
 before (counted with the dragged tile still in place) and whether it went into the quick
-part; the app moves the tile when it came from the same stencil.
+part; the app moves the tile when it came from the same stencil.  (JD50) It also takes drags
+of StencilPanel::other_kinds (shapes dragged from the app's canvas): DroppedData with the same
+place (the app reads ui.drop_data() in that pass).  Its title shows a pencil (IC_EDIT) before
+the name, and with SD_DIRTY a "*" after it; screen readers hear labels.editing and
+labels.changed as the tab's description.  Keys on a focused tile of an editable stencil that the
+panel does not use come to the app as TileKey (Del, F2, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A,
+Ctrl+Left, Ctrl+Right); other stencils' tiles leave them to the app's shortcuts.
 Screen readers and scripts: the panel is a box named labels.panel; the title rows are tabs
 (K_TAB, selected = active: `click tab:"Allgemein"`, `expect tab:"Allgemein" selected`) --
 a vertical tab list is what the title rows are, and scripts and the platforms' screen
@@ -11298,6 +11316,8 @@ TL_DISABLED: u32 = ST_DISABLED
 /// StencilDef::flags: the stencil takes dropped tiles (favourites, "My shapes"): added and
 /// reordered by the app on StencilEvent::Dropped
 SD_EDITABLE: u32 = 1 << 20
+/// StencilDef::flags: (JD50) changed since it was saved: a "*" after the title
+SD_DIRTY: u32 = 1 << 21
 /// StencilState::view: icons with the names below (the default)
 SV_ICONS_NAMES: u8 = 0
 /// StencilState::view: icons only (the name in the tooltip)
@@ -11337,7 +11357,7 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
   - `key: u32` -- the app's key (below 0xFFFF_FFF0: the SK_\* keys are the panel's)
   - `title: &'a str`
   - `tiles: &'a [StencilTile<'a>]`
-  - `flags: u32` -- SD_EDITABLE
+  - `flags: u32` -- SD_EDITABLE, SD_DIRTY
 
 - **`struct StencilHit<'a>`**
   a hit of the app's search: the tile and the stencil it belongs to
@@ -11359,6 +11379,9 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
   - `empty_text: &'a str`
   - `no_results_title: &'a str` -- the results without a hit
   - `no_results_text: &'a str`
+  - `editing: &'a str` -- (JD50) the description of an editable stencil's title ("bearbeitbar") and of a changed
+    one ("geändert")
+  - `changed: &'a str`
 
 - **`struct StencilPanel<'a>`**
   what stencil_panel shows in a pass
@@ -11366,6 +11389,7 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
   - `results: Option<&'a [StencilHit<'a>]>` -- the hits of StencilState::query: Some while the app searches (the query is not empty)
   - `drag_kind: u32` -- the app's own drag kind of a tile (DT_USER0 &lt;&lt; k)
   - `more_id: u32` -- the widget id of the "More shapes" button (activated: StencilEvent::More)
+  - `other_kinds: u32` -- (JD50) the other drag kinds an editable stencil takes (DroppedData; 0: none)
   - `labels: StencilLabels<'a>`
 
 - **`struct StencilState`**
@@ -11395,6 +11419,11 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
   - `Dropped { stencil: u32, before: usize, quick: bool, from_stencil: u32, from_tile: u32 }` -- a tile was dropped onto the SD_EDITABLE stencil `stencil`: insert it before its tile
     `before` (an index into its tiles, counted with a dragged tile of its own still in
     place; its length = at the end); `quick`: into the quick part
+  - `DroppedData { stencil: u32, before: usize, quick: bool }` -- (JD50) a drag of StencilPanel::other_kinds was dropped onto the SD_EDITABLE stencil: at
+    `before` in its tiles, `quick` into the quick part (its content: ui.drop_data() in this pass)
+  - `TileKey { stencil: u32, tile: u32, key: u32 }` -- (JD50) a key on a focused tile of an SD_EDITABLE stencil that the panel leaves to the app:
+    VK_DELETE, VK_F2, or
+    VK_C, VK_X, VK_V, VK_A, VK_LEFT, VK_RIGHT with MOD_CTRL (key = vk | mods &lt;&lt; 16)
   - `More { at: [i32; 2] }` -- "More shapes" or the empty state's link: the app opens its menu at `at` (window px, the
     lower left corner of the button), ui.menu_popup_at
   - `DragStart { stencil: u32, tile: u32 }` -- a tile began to be dragged
@@ -64132,6 +64161,11 @@ a Del="1" mark; restore_row and restore_section remove it again.
   rename a master (Name and NameU)
 - **`fn set_master_header(&mut self, master: MasterRef, header: MasterHeader) -> Result<(), EditError>`**
   set the master's attributes as a whole
+- **`fn set_master_icon(&mut self, master: MasterRef, icon: Option<Sym>) -> Result<(), EditError>`**
+  (JD50) set the master's icon (the base64 text of its Icon element; None: no icon)
+- **`fn replace_master(&mut self, master: MasterRef, mut new: Master) -> Result<(), EditError>`**
+  (JD50) replace master `master` as a whole by `new` (its contents, sheet, icon and header; the
+  master keeps its slot, place in the order and ID): one step, undo brings the old one back
 - **`fn add_style(&mut self, name: &str, name_u: &str, based_on: StyleRefs) -> Result<StyleRef, EditError>`**
   add a style with the next free style ID, based on `based_on` -> its handle
 - **`fn delete_style(&mut self, style: StyleRef) -> Result<(), EditError>`**
@@ -66402,6 +66436,59 @@ instance of another master passes on only what it holds itself (Visio's masters 
   make the instance `shape` (a shape with a Master) and its subshapes plain shapes: what they
   inherit from their master shapes becomes their own (see the head of this file); a shape that
   is no instance is left alone
+
+### `diagram_core/src/instance/master_edit.rs`
+
+Source: [`lib/diagram_core/src/instance/master_edit.rs`](../lib/diagram_core/src/instance/master_edit.rs)
+
+```text
+master_edit -- (JD50) editing a master as a whole (RK-10, MS-02): its contents as a page to edit
+with every page tool, the edited contents back into the master, its instances brought in line
+
+  master_document(&doc, m) -> Option<(Document, PageRef)>   a copy of the document whose only
+                                    page holds a copy of the master page's sheet, the master's
+                                    shapes (the same IDs, so formulas such as Sheet.5!Width still
+                                    fit) and its glue; named like the master, in the theme of the
+                                    document's first foreground page
+  page_into_master(&mut doc, page, m) -> bool       untracked, the reverse: the page's sheet,
+                                    shapes and glue become master m's contents; the page goes
+  replace_master(&mut tx, target, &src, m)          tracked: master m of document src as the
+                                    new contents of `target` (it keeps its slot, ID and place;
+                                    styles matched by NameU, missing ones and the masters its
+                                    shapes are instances of copied, as import_master does),
+                                    then sync_instances; one undo step with the caller's
+  instances_of(&doc, m) -> Vec<ShapeRef>           the top-level shapes of every page and
+                                    master that are instances of m
+  sync_instances(&mut tx, m) -> Vec<ShapeRef>      after m's structure changed: every instance
+                                    gets a subshape for each new subshape of the master (under
+                                    its counterpart of the master's parent) and loses those whose
+                                    master shape is gone; its kind follows the master shape's
+                                    (a master that became a group) -> the instances
+
+How the app uses it (JFDiagrammer master_edit.rs): a copy of the document with the master as
+its page (master_document) is edited like a drawing; closing turns the page back into the master
+in the copy (page_into_master) and replaces the original's master from the copy
+(replace_master) inside one transaction, with the formula engine's recalc of the instances'
+sheets.  What an instance sets itself stays (MS-10): only the cells it inherits change.
+```
+
+- **`fn master_document(doc: &Document, m: MasterRef) -> Option<(Document, PageRef)>`**
+  a copy of `doc` whose only page is master `m`'s contents (see the head of this file) -> the
+  copy and that page
+
+- **`fn page_into_master(doc: &mut Document, page: PageRef, m: MasterRef) -> bool`**
+  the page's sheet, shapes and glue as the contents of master `m` (untracked); the page is
+  removed -> whether both were there
+
+- **`fn replace_master(tx: &mut Transaction, target: MasterRef, src: &Document, m: MasterRef) -> Result<Vec<ShapeRef>, EditError>`**
+  master `m` of `src` as the new contents of master `target` of tx's document, its instances
+  brought in line (see the head of this file) -> the instances
+
+- **`fn instances_of(doc: &Document, m: MasterRef) -> Vec<ShapeRef>`**
+  the top-level shapes of every page and master of `doc` that are instances of `m`
+
+- **`fn sync_instances(tx: &mut Transaction, m: MasterRef) -> Result<Vec<ShapeRef>, EditError>`**
+  every instance of `m` in line with its structure (see the head of this file) -> the instances
 
 ### `diagram_core/src/jumps.rs`
 
@@ -72907,6 +72994,118 @@ BUILD_CLOCK: f64 = 46_023.0
 
 - **`fn build_vssx(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result<(Built, Vec<u8>), SourceError>`**
   build the stencil and write it as .vssx bytes (vsdx::write with the default options)
+
+### `diagram_io/src/stencil_own.rs`
+
+Source: [`lib/diagram_io/src/stencil_own.rs`](../lib/diagram_io/src/stencil_own.rs)
+
+```text
+stencil_own -- (JD50) masters the user makes or changes: in an own stencil (.vssx) or in a
+drawing's document stencil, written the way the stencil tool writes its masters (apps/
+JFDiagrammer/stencils/README.md, "Was in der .vssx steht"), so that Visio and JFDiagrammer read
+them alike
+
+  finish_master(&mut tx, m, ids)       a new or edited master: IsCustomName(U), BaseID (kept, new
+                                       when missing), a new UniqueID (a new version, MS-02),
+                                       Visio's attributes where missing (Prompt, IconSize 1,
+                                       AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0,
+                                       Hidden 0, MasterType 2), the master page 1:1
+                                       (DrawingSizeType 1) and, for a master without them, the
+                                       JFD_ cells with the same text in all five languages
+  MasterProps::of(&doc, m, lang) / set_master_props(&mut tx, m, &props)
+                                       Master-Eigenschaften (MS-09, MS-11): name, QuickInfo and
+                                       keywords in language `lang` (the JFD_ cells' field of
+                                       that language, and every other field that still showed
+                                       the old text; Name, Prompt and ShapeKeywords too), icon
+                                       size, name alignment, match by name, icon update, hidden,
+                                       PatternFlags
+  master_icon(&mut doc, m) -> ICO      the icon rendered from the master (stencil_icon.rs)
+  icon_decode(bytes) / icon_encode(px) 32 x 32 pixels (None: transparent) out of an ICO and
+                                       back into Visio's kind (4 bits, 16 colours, mask)
+  icon_of(&doc, m) / set_icon(&mut tx, m, &ico)   the Icon element's base64 text decoded and
+                                       written
+  random_guid(bytes) -> "{XXXX...}"   a random GUID (version 4) from 16 bytes the app draws
+
+PatternFlags (Visio's Master.PatternFlags): the type bits PF_LINE_PATTERN, PF_LINE_END,
+PF_FILL_PATTERN; for a line pattern the mode PF_LP_* and PF_LP_SCALE, for a line end PF_LE_UPRIGHT
+and PF_LE_SCALE, for a fill pattern PF_FP_* and PF_FP_SCALE.
+```
+
+```rust
+/// PatternFlags: the master is a line pattern
+PF_LINE_PATTERN: u32 = 0x1
+/// PatternFlags: the master is a line end
+PF_LINE_END: u32 = 0x2
+/// PatternFlags: the master is a fill pattern
+PF_FILL_PATTERN: u32 = 0x4
+/// line pattern: tiles bent along the line (0)
+PF_LP_DEFORM: u32 = 0x0
+/// line pattern: tiles, not bent
+PF_LP_TILE: u32 = 0x10
+/// line pattern: one tile stretched along the whole line
+PF_LP_STRETCH: u32 = 0x20
+/// line pattern: tiles and the line itself (annotation)
+PF_LP_ANNOTATE: u32 = 0x30
+/// line pattern: the master's own size (without: sized to the line weight)
+PF_LP_SCALE: u32 = 0x40
+/// line end: upright, not turned with the line
+PF_LE_UPRIGHT: u32 = 0x100
+/// line end: the master's own size
+PF_LE_SCALE: u32 = 0x400
+/// fill pattern: centred once
+PF_FP_CENTER: u32 = 0x1000
+/// fill pattern: stretched over the shape once
+PF_FP_STRETCH: u32 = 0x2000
+/// fill pattern: the master's own size
+PF_FP_SCALE: u32 = 0x4000
+/// the side of an icon in pixels
+ICON_SIDE: usize = 32
+```
+
+- **`struct MasterProps`**
+  what Master-Eigenschaften shows and sets (MS-09)
+  - `name: String` -- the name, QuickInfo and keywords (comma separated) in the dialog's language
+  - `prompt: String`
+  - `keywords: String`
+  - `name_u: String` -- NameU (shown, not changed here)
+  - `icon_size: u8` -- IconSize: 1 normal, 2 tall, 3 wide, 4 double
+  - `align: u8` -- AlignName: 1 left, 2 centred, 3 right
+  - `match_by_name: bool` -- MatchByName
+  - `icon_update: bool` -- IconUpdate: the icon is made from the shape (JFDiagrammer renders it when the master changes)
+  - `hidden: bool` -- Hidden
+  - `pattern: u32` -- PatternFlags
+
+**`impl MasterProps`**
+
+- **`fn of(doc: &Document, m: MasterRef, lang: usize) -> MasterProps`**
+  the master's properties in language `lang` (an index into LANGS)
+
+- **`fn finish_master(tx: &mut Transaction, m: MasterRef, ids: [u8; 32]) -> Result<(), EditError>`**
+  a new or edited master as the stencil tool writes them (see the head of this file); `ids`:
+  32 random bytes, the first 16 for a BaseID when the master has none, the others for its new
+  UniqueID
+
+- **`fn set_master_props(tx: &mut Transaction, m: MasterRef, p: &MasterProps, lang: usize) -> Result<(), EditError>`**
+  Master-Eigenschaften: the properties into the master (see the head of this file)
+
+- **`fn master_icon(doc: &mut Document, m: MasterRef) -> Result<Vec<u8>, EditError>`**
+  the icon rendered from master `m` (a 32 x 32 ICO with 16 colours); the document is unchanged
+
+- **`fn icon_encode(pixels: &[Option<[u8; 3]>]) -> Vec<u8>`**
+  Visio's kind of icon from 32 x 32 pixels, row by row from the top (None: transparent)
+
+- **`fn icon_decode(bytes: &[u8]) -> Option<Vec<Option<[u8; 3]>>>`**
+  the first image of an ICO file as 32 x 32 pixels (rows from the top; a larger or smaller image
+  sampled to that size); bitmaps of 1, 4, 8, 24 and 32 bits per pixel (PNG images: None)
+
+- **`fn icon_of(doc: &Document, m: MasterRef) -> Option<Vec<u8>>`**
+  the master's icon (its Icon element) as ICO bytes
+
+- **`fn set_icon(tx: &mut Transaction, m: MasterRef, ico: &[u8]) -> Result<(), EditError>`**
+  write ICO bytes as the master's icon (one step of tx)
+
+- **`fn random_guid(mut b: [u8; 16]) -> String`**
+  a GUID of version 4 from 16 random bytes, as Visio writes GUIDs: "{XXXXXXXX-XXXX-...}"
 
 ### `diagram_io/src/template.rs`
 

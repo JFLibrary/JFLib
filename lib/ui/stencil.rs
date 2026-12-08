@@ -46,7 +46,13 @@
 // SD_EDITABLE stencil takes tile drags on its title row (appended) and, while it is shown, on
 // its tile area (an accent mark shows where): Dropped with the index into its tiles to insert
 // before (counted with the dragged tile still in place) and whether it went into the quick
-// part; the app moves the tile when it came from the same stencil.
+// part; the app moves the tile when it came from the same stencil.  (JD50) It also takes drags
+// of StencilPanel::other_kinds (shapes dragged from the app's canvas): DroppedData with the same
+// place (the app reads ui.drop_data() in that pass).  Its title shows a pencil (IC_EDIT) before
+// the name, and with SD_DIRTY a "*" after it; screen readers hear labels.editing and
+// labels.changed as the tab's description.  Keys on a focused tile of an editable stencil that the
+// panel does not use come to the app as TileKey (Del, F2, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A,
+// Ctrl+Left, Ctrl+Right); other stencils' tiles leave them to the app's shortcuts.
 // Screen readers and scripts: the panel is a box named labels.panel; the title rows are tabs
 // (K_TAB, selected = active: `click tab:"Allgemein"`, `expect tab:"Allgemein" selected`) --
 // a vertical tab list is what the title rows are, and scripts and the platforms' screen
@@ -83,6 +89,8 @@ pub const TL_DISABLED: u32 = ST_DISABLED;
 /// StencilDef::flags: the stencil takes dropped tiles (favourites, "My shapes"): added and
 /// reordered by the app on StencilEvent::Dropped
 pub const SD_EDITABLE: u32 = 1 << 20;
+/// StencilDef::flags: (JD50) changed since it was saved: a "*" after the title
+pub const SD_DIRTY: u32 = 1 << 21;
 /// StencilState::view: icons with the names below (the default)
 pub const SV_ICONS_NAMES: u8 = 0;
 /// StencilState::view: icons only (the name in the tooltip)
@@ -173,7 +181,7 @@ pub struct StencilDef<'a> {
     pub key: u32,
     pub title: &'a str,
     pub tiles: &'a [StencilTile<'a>],
-    /// SD_EDITABLE
+    /// SD_EDITABLE, SD_DIRTY
     pub flags: u32,
 }
 
@@ -210,6 +218,10 @@ pub struct StencilLabels<'a> {
     /// the results without a hit
     pub no_results_title: &'a str,
     pub no_results_text: &'a str,
+    /// (JD50) the description of an editable stencil's title ("bearbeitbar") and of a changed
+    /// one ("geändert")
+    pub editing: &'a str,
+    pub changed: &'a str,
 }
 
 /// what stencil_panel shows in a pass
@@ -222,6 +234,8 @@ pub struct StencilPanel<'a> {
     pub drag_kind: u32,
     /// the widget id of the "More shapes" button (activated: StencilEvent::More)
     pub more_id: u32,
+    /// (JD50) the other drag kinds an editable stencil takes (DroppedData; 0: none)
+    pub other_kinds: u32,
     pub labels: StencilLabels<'a>,
 }
 
@@ -301,6 +315,13 @@ pub enum StencilEvent {
     /// `before` (an index into its tiles, counted with a dragged tile of its own still in
     /// place; its length = at the end); `quick`: into the quick part
     Dropped { stencil: u32, before: usize, quick: bool, from_stencil: u32, from_tile: u32 },
+    /// (JD50) a drag of StencilPanel::other_kinds was dropped onto the SD_EDITABLE stencil: at
+    /// `before` in its tiles, `quick` into the quick part (its content: ui.drop_data() in this pass)
+    DroppedData { stencil: u32, before: usize, quick: bool },
+    /// (JD50) a key on a focused tile of an SD_EDITABLE stencil that the panel leaves to the app:
+    /// VK_DELETE, VK_F2, or
+    /// VK_C, VK_X, VK_V, VK_A, VK_LEFT, VK_RIGHT with MOD_CTRL (key = vk | mods << 16)
+    TileKey { stencil: u32, tile: u32, key: u32 },
     /// "More shapes" or the empty state's link: the app opens its menu at `at` (window px, the
     /// lower left corner of the button), ui.menu_popup_at
     More { at: [i32; 2] },
@@ -660,7 +681,7 @@ impl Ui {
             if s.flags & SD_EDITABLE != 0 {
                 self.wp.ctx.last_rect = area;
                 self.wp.ctx.last_state = 0;
-                let ds = self.drop_target(id.wrapping_add(P_DROP), p.drag_kind);
+                let ds = self.drop_target(id.wrapping_add(P_DROP), p.drag_kind | p.other_kinds);
                 if ds & (DS_HOVER | DS_DROP) != 0 {
                     let (x, y) = if ds & DS_DROP != 0 {
                         self.drop_pos_px()
@@ -670,8 +691,13 @@ impl Ui {
                     };
                     let (before, quick, mark) = self.stencil_insert_at(st, &s, &geo, x, y);
                     if ds & DS_DROP != 0 {
-                        if let Some((fs, ft)) = stencil_drag_decode(&self.drop_data().bytes) {
-                            out.push(StencilEvent::Dropped { stencil: s.key, before, quick, from_stencil: fs, from_tile: ft });
+                        let data = self.drop_data();
+                        if data.types() & p.drag_kind != 0 {
+                            if let Some((fs, ft)) = stencil_drag_decode(&data.bytes) {
+                                out.push(StencilEvent::Dropped { stencil: s.key, before, quick, from_stencil: fs, from_tile: ft });
+                            }
+                        } else {
+                            out.push(StencilEvent::DroppedData { stencil: s.key, before, quick });
                         }
                     } else {
                         let c = self.color(T_ACCENT);
@@ -812,29 +838,60 @@ impl Ui {
         if ev & EV_RCLICK != 0 {
             out.push(StencilEvent::StencilMenu { stencil: key, at: self.stencil_menu_at() });
         }
+        let flags = def.map_or(0, |s| s.flags);
         if let Some(s) = def.filter(|s| s.flags & SD_EDITABLE != 0) {
-            if self.drop_target(tid, p.drag_kind) & DS_DROP != 0 {
-                if let Some((fs, ft)) = stencil_drag_decode(&self.drop_data().bytes) {
-                    out.push(StencilEvent::Dropped { stencil: s.key, before: s.tiles.len(), quick: false, from_stencil: fs, from_tile: ft });
+            if self.drop_target(tid, p.drag_kind | p.other_kinds) & DS_DROP != 0 {
+                let data = self.drop_data();
+                if data.types() & p.drag_kind != 0 {
+                    if let Some((fs, ft)) = stencil_drag_decode(&data.bytes) {
+                        out.push(StencilEvent::Dropped { stencil: s.key, before: s.tiles.len(), quick: false, from_stencil: fs, from_tile: ft });
+                    }
+                } else {
+                    out.push(StencilEvent::DroppedData { stencil: s.key, before: s.tiles.len(), quick: false });
                 }
             }
         }
         let active = st.active == key;
         let ring = self.focus_ring(ev);
         self.ts_font(TS_BODY);
-        let room = r[2] - self.dp(28);
-        let shown = self.stencil_fit(label, room);
-        let cut = shown.len() != label.len();
+        // (JD50) an editable stencil: a pencil before the name, a changed one "*" after it
+        let edit = flags & SD_EDITABLE != 0;
+        let marked: String = if flags & SD_DIRTY != 0 { alloc::format!("{label} *") } else { String::from(label) };
+        let pen = if edit { self.dp(18) } else { 0 };
+        let room = r[2] - self.dp(28) - pen;
+        let shown = self.stencil_fit(&marked, room);
+        let cut = shown.len() != marked.len();
         let mut sp = Sp { ev, value: active as i32, label: Some(&*shown), flags: if ring && active { 2 } else { 0 }, ..Sp::default() };
-        sp.place(r);
+        sp.place([r[0] + pen, r[1], r[2] - pen, r[3]]);
         let style = self.style;
+        if edit {
+            // the row's background under the pencil too
+            let mut bg = Sp { ev, value: active as i32, label: Some(""), ..Sp::default() };
+            bg.place(r);
+            style.list_row(self, &bg);
+        }
         style.list_row(self, &sp);
+        if edit {
+            let c = self.color(T_ACCENT);
+            let s = self.dp(14);
+            self.draw_color(c);
+            self.draw_icon(IC_EDIT, r[0] + self.dp(6), r[1] + (r[3] - s) / 2, s << 8);
+        }
         if ring && !active {
             style.focus_rect(self, r[0] + self.dp(2), r[1], r[2] - self.dp(4), r[3]);
         }
         self.wp.ctx.last_rect = r;
         self.wp.ctx.last_state = state | if active { SS_SELECTED as u32 } else { 0 };
-        self.sem(K_TAB, tid, Some(label), k as i32);
+        let desc = match (edit, flags & SD_DIRTY != 0) {
+            (true, true) => alloc::format!("{}, {}", p.labels.editing, p.labels.changed),
+            (true, false) => String::from(p.labels.editing),
+            (false, true) => String::from(p.labels.changed),
+            (false, false) => String::new(),
+        };
+        let rec = self.sem(K_TAB, tid, Some(label), k as i32);
+        if !desc.is_empty() {
+            rec.desc(&desc);
+        }
         if cut {
             self.tooltip(label);
         }
@@ -955,6 +1012,18 @@ impl Ui {
                 self.wp.ctx.focus = base.wrapping_add(to as u32);
                 self.wp.ctx.focus_visible = true;
                 self.repass();
+            }
+            // (JD50) the keys the panel leaves to the app: an editable stencil's Del, F2 ... (the
+            // tiles of other stencils keep them for the app's own shortcuts: a tile dragged onto the
+            // page keeps the focus, and F2 then edits the dropped shape's text)
+            let editable = |key: u32| p.stencils.iter().any(|s| s.key == key && s.flags & SD_EDITABLE != 0);
+            if let Some((stencil, tile)) = tile_of(p, st.items[f]).filter(|(k, _)| editable(*k)) {
+                let tile = tile.key;
+                for (vk, mods) in [(VK_DELETE, 0), (VK_F2, 0), (VK_C, MOD_CTRL), (VK_X, MOD_CTRL), (VK_V, MOD_CTRL), (VK_A, MOD_CTRL), (VK_LEFT, MOD_CTRL), (VK_RIGHT, MOD_CTRL)] {
+                    if self.kb_chord(vk, mods) {
+                        out.push(StencilEvent::TileKey { stencil, tile, key: vk | mods << 16 });
+                    }
+                }
             }
         }
         let line_of = |w: u32| -> Option<usize> {

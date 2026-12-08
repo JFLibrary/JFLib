@@ -74,6 +74,8 @@
 // Sources are files of the repository, trusted but checked all the same: no panic on any input,
 // counts bounded, no recursion.
 
+/// (JD50) masters the user makes or changes (stencil_own.rs)
+pub use crate::stencil_own::*;
 use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::{String, ToString};

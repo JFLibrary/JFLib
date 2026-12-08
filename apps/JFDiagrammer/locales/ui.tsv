@@ -2189,3 +2189,99 @@ Termine importieren	Import Appointments	Importar citas	Importa appuntamenti	Impo
 {} Termine übernommen, {} außerhalb des gezeigten Zeitraums übergangen.	{} appointments added, {} outside the period shown left out.	{} citas añadidas, {} fuera del periodo mostrado omitidas.	{} appuntamenti aggiunti, {} fuori dal periodo mostrato tralasciati.	{} rendez-vous ajoutés, {} hors de la période affichée ignorés.
 {} Termine übernommen.	{} appointments added.	{} citas añadidas.	{} appuntamenti aggiunti.	{} rendez-vous ajoutés.
 Die Termine lassen sich nicht importieren: {}	The appointments cannot be imported: {}	No se pueden importar las citas: {}	Impossibile importare gli appuntamenti: {}	Impossible d'importer les rendez-vous : {}
+
+Schablone speichern unter...	Save Stencil As...	Guardar colección de formas como...	Salva raccolta di forme con nome...	Enregistrer la bibliothèque de formes sous...
+Dokumentschablone anzeigen	Show Document Stencil	Mostrar colección de formas del documento	Mostra raccolta di forme del documento	Afficher la bibliothèque de formes du document
+Master-Eigenschaften...	Master Shape Properties...	Propiedades de la forma maestra...	Proprietà forma master...	Propriétés de la forme maître...
+Symbol bearbeiten...	Edit Icon...	Editar icono...	Modifica icona...	Modifier l'icône...
+Master-Shape bearbeiten	Edit Master Shape	Editar forma maestra	Modifica forma master	Modifier la forme maître
+Master schließen	Close Master Shape	Cerrar forma maestra	Chiudi forma master	Fermer la forme maître
+Änderungen verwerfen	Discard Changes	Descartar cambios	Annulla modifiche	Abandonner les modifications
+Symbol neu erzeugen	Make Icon Again	Volver a generar el icono	Rigenera icona	Régénérer l'icône
+Seite an Shapes anpassen	Fit Page to Shapes	Ajustar página a las formas	Adatta pagina alle forme	Ajuster la page aux formes
+Master bearbeiten	Edit Master Shape	Editar forma maestra	Modifica forma master	Modifier la forme maître
+Formatvorlage definieren...	Define Style...	Definir estilo...	Definisci stile...	Définir un style...
+Formatvorlage...	Style...	Estilo...	Stile...	Style...
+Format des Masters verwenden	Use Master Shape's Formatting	Usar el formato de la forma maestra	Usa formato della forma master	Utiliser la mise en forme de la forme maître
+{} Shapes	{} shapes	{} formas	{} forme	{} formes
+Blaugrün	Teal	Verde azulado	Verde acqua	Sarcelle
+Dunkelgrün	Dark green	Verde oscuro	Verde scuro	Vert foncé
+Hellgrau	Light grey	Gris claro	Grigio chiaro	Gris clair
+Oliv	Olive	Oliva	Oliva	Olive
+Transparent	Transparent	Transparente	Trasparente	Transparent
+Violett	Purple	Violeta	Viola	Violet
+Symbol, Zeile {}, Spalte {}: {}	Icon, row {}, column {}: {}	Icono, fila {}, columna {}: {}	Icona, riga {}, colonna {}: {}	Icône, ligne {}, colonne {} : {}
+Stift	Pen	Lápiz	Penna	Crayon
+Füllen	Fill	Rellenar	Riempi	Remplir
+Radierer	Eraser	Borrador	Gomma	Gomme
+Aus dem Shape neu erzeugen	Make Again from the Shape	Volver a generar a partir de la forma	Rigenera dalla forma	Régénérer à partir de la forme
+In Originalgröße	Actual size	Tamaño real	Dimensioni reali	Taille réelle
+Symbol bearbeiten	Edit Icon	Editar icono	Modifica icona	Modifier l'icône
+Änderungen an „{}“ speichern?	Save changes to “{}”?	¿Guardar los cambios en «{}»?	Salvare le modifiche a «{}»?	Enregistrer les modifications de « {} » ?
+Master hinzufügen	Add Master Shape	Agregar forma maestra	Aggiungi forma master	Ajouter une forme maître
+Master löschen	Delete Master Shape	Eliminar forma maestra	Elimina forma master	Supprimer la forme maître
+Shapes der Zeichnung nutzen „{}“, der Master bleibt.	Shapes of the drawing use “{}”; the master shape stays.	Hay formas del dibujo que usan «{}»; la forma maestra se mantiene.	Alcune forme del disegno usano «{}»; la forma master resta.	Des formes du dessin utilisent « {} » ; la forme maître est conservée.
+Entlang der Linie biegen	Bend along the line	Curvar a lo largo de la línea	Piega lungo la linea	Courber le long du trait
+Kacheln	Tile	Mosaico	Affianca	Mosaïque
+Kacheln mit der Linie	Tile with the line	Mosaico con la línea	Affianca con la linea	Mosaïque avec le trait
+Strecken	Stretch	Estirar	Estendi	Étirer
+An der Linie ausrichten	Align with the line	Alinear con la línea	Allinea alla linea	Aligner sur le trait
+Aufrecht	Upright	Vertical	Verticale	Vertical
+Gestreckt	Stretched	Estirado	Esteso	Étiré
+Master	Master	Forma maestra	Master	Forme maître
+Master-Eigenschaften	Master Shape Properties	Propiedades de la forma maestra	Proprietà forma master	Propriétés de la forme maître
+Universeller Name	Universal name	Nombre universal	Nome universale	Nom universel
+Suchbegriffe	Search keywords	Palabras clave de búsqueda	Parole chiave di ricerca	Mots clés de recherche
+Symbolgröße	Icon size	Tamaño del icono	Dimensioni icona	Taille de l'icône
+Breit (64 × 32)	Wide (64 × 32)	Ancho (64 × 32)	Largo (64 × 32)	Large (64 × 32)
+Doppelt (64 × 64)	Double (64 × 64)	Doble (64 × 64)	Doppio (64 × 64)	Double (64 × 64)
+Hoch (32 × 64)	Tall (32 × 64)	Alto (32 × 64)	Alto (32 × 64)	Haut (32 × 64)
+Normal (32 × 32)	Normal (32 × 32)	Normal (32 × 32)	Normale (32 × 32)	Normal (32 × 32)
+Name ausrichten	Align name	Alinear nombre	Allinea nome	Aligner le nom
+Verhalten	Behaviour	Comportamiento	Comportamento	Comportement
+Beim Ablegen über den Namen abgleichen	Match by name when dropped	Hacer coincidir por nombre al colocar	Associa per nome al rilascio	Associer par nom lors du dépôt
+Symbol automatisch aus dem Shape erzeugen	Make the icon from the shape automatically	Generar el icono automáticamente a partir de la forma	Genera l'icona automaticamente dalla forma	Générer l'icône automatiquement à partir de la forme
+Ausgeblendet (nicht in der Seitenleiste)	Hidden (not in the Shapes pane)	Oculta (no en el panel Formas)	Nascosta (non nel riquadro Forme)	Masquée (pas dans le volet Formes)
+Muster	Pattern	Trama	Motivo	Motif
+Linienende	Line end	Extremo de línea	Estremità linea	Extrémité de trait
+Shape (kein Muster)	Shape (no pattern)	Forma (sin trama)	Forma (nessun motivo)	Forme (pas de motif)
+Verhalten|Muster	Behaviour	Comportamiento	Comportamento	Comportement
+Skaliert	Scaled	A escala	In scala	À l'échelle
+Nicht skaliert	Not scaled	Sin escala	Non in scala	Pas à l'échelle
+Der Master braucht einen Namen.	The master shape needs a name.	La forma maestra necesita un nombre.	La forma master deve avere un nome.	La forme maître doit avoir un nom.
+Basiert auf	Based on	Basado en	Basato su	Basé sur
+Kein Stil	No style	Sin estilo	Nessuno stile	Aucun style
+Enthält	Includes	Incluye	Include	Comprend
+Formatierung des gewählten Shapes übernehmen	Take the formatting of the selected shape	Tomar el formato de la forma seleccionada	Usa la formattazione della forma selezionata	Reprendre la mise en forme de la forme sélectionnée
+Formatvorlage löschen	Delete Style	Eliminar estilo	Elimina stile	Supprimer le style
+Die Formatvorlage braucht einen Namen.	The style needs a name.	El estilo necesita un nombre.	Lo stile deve avere un nome.	Le style doit avoir un nom.
+Eine andere Formatvorlage hat diesen Namen schon.	Another style already has this name.	Otro estilo ya tiene este nombre.	Un altro stile ha già questo nome.	Un autre style porte déjà ce nom.
+Zuweisen für	Apply to	Aplicar a	Applica a	Appliquer à
+Alle Teile (Text, Linie, Füllung)	All parts (text, line, fill)	Todas las partes (texto, línea, relleno)	Tutte le parti (testo, linea, riempimento)	Toutes les parties (texte, trait, remplissage)
+Nur Text	Text only	Solo texto	Solo testo	Texte uniquement
+Nur Linie	Line only	Solo línea	Solo linea	Trait uniquement
+Nur Füllung	Fill only	Solo relleno	Solo riempimento	Remplissage uniquement
+Lokale Formatierung beibehalten	Keep local formatting	Conservar el formato local	Mantieni formattazione locale	Conserver la mise en forme locale
+Formatvorlage zuweisen	Apply Style	Aplicar estilo	Applica stile	Appliquer le style
+{} (Master)	{} (master shape)	{} (forma maestra)	{} (forma master)	{} (forme maître)
+Sie bearbeiten den Master „{}“ der {}.	You are editing the master shape “{}” of {}.	Está editando la forma maestra «{}» de {}.	Si sta modificando la forma master «{}» di {}.	Vous modifiez la forme maître « {} » de {}.
+Sie bearbeiten den Master „{}“ der {}. Beim Schließen übernimmt ihn das Shape, das ihn nutzt.	You are editing the master shape “{}” of {}. When you close it, the shape that uses it takes it over.	Está editando la forma maestra «{}» de {}. Al cerrarla, la forma que la usa la adopta.	Si sta modificando la forma master «{}» di {}. Alla chiusura, la forma che la usa la adotta.	Vous modifiez la forme maître « {} » de {}. À la fermeture, la forme qui l'utilise la reprend.
+Sie bearbeiten den Master „{}“ der {}. Beim Schließen übernehmen ihn alle {} Shapes, die ihn nutzen.	You are editing the master shape “{}” of {}. When you close it, all {} shapes that use it take it over.	Está editando la forma maestra «{}» de {}. Al cerrarla, las {} formas que la usan la adoptan.	Si sta modificando la forma master «{}» di {}. Alla chiusura, tutte le {} forme che la usano la adottano.	Vous modifiez la forme maître « {} » de {}. À la fermeture, les {} formes qui l'utilisent la reprennent.
+Sie bearbeiten den Master „{}“ der Schablone „{}“.	You are editing the master shape “{}” of the stencil “{}”.	Está editando la forma maestra «{}» de la colección de formas «{}».	Si sta modificando la forma master «{}» della raccolta di forme «{}».	Vous modifiez la forme maître « {} » de la bibliothèque de formes « {} ».
+Verwerfen	Discard	Descartar	Annulla	Abandonner
+Master „{}“ und das Shape, das ihn nutzt, aktualisieren?	Update the master shape “{}” and the shape that uses it?	¿Actualizar la forma maestra «{}» y la forma que la usa?	Aggiornare la forma master «{}» e la forma che la usa?	Mettre à jour la forme maître « {} » et la forme qui l'utilise ?
+Master „{}“ und die {} Shapes, die ihn nutzen, aktualisieren?	Update the master shape “{}” and the {} shapes that use it?	¿Actualizar la forma maestra «{}» y las {} formas que la usan?	Aggiornare la forma master «{}» e le {} forme che la usano?	Mettre à jour la forme maître « {} » et les {} formes qui l'utilisent ?
+Master „{}“ aktualisieren?	Update the master shape “{}”?	¿Actualizar la forma maestra «{}»?	Aggiornare la forma master «{}»?	Mettre à jour la forme maître « {} » ?
+Änderungen an „{}“ in „{}“ übernehmen?	Take over the changes to “{}” in “{}”?	¿Aplicar los cambios de «{}» en «{}»?	Applicare le modifiche a «{}» in «{}»?	Appliquer les modifications de « {} » dans « {} » ?
+Aktualisieren|Master	Update	Actualizar	Aggiorna	Mettre à jour
+Nicht aktualisieren	Don't Update	No actualizar	Non aggiornare	Ne pas mettre à jour
+Master-Tools	Master Shape Tools	Herramientas de forma maestra	Strumenti forma master	Outils de forme maître
+Master bearbeiten|Register	Edit Master Shape	Editar forma maestra	Modifica forma master	Modifier la forme maître
+Masterseite	Master Page	Página de la forma maestra	Pagina della forma master	Page de la forme maître
+Schließen|Master	Close	Cerrar	Chiudi	Fermer
+Dokumentschablone	Document Stencil	Colección de formas del documento	Raccolta di forme del documento	Bibliothèque de formes du document
+bearbeitbar	editable	editable	modificabile	modifiable
+geändert	changed	modificado	modificato	modifié
+(keins)	(none)	(ninguna)	(nessuno)	(aucun)
+Anfang (Master)	Start (master shape)	Inicio (forma maestra)	Inizio (forma master)	Début (forme maître)
+Ende (Master)	End (master shape)	Fin (forma maestra)	Fine (forma master)	Fin (forme maître)
