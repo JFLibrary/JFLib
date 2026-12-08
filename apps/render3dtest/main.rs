@@ -98,6 +98,9 @@
 //        casters     (GAME2 wave 4b) the cascades leave out casters whose shadow cannot reach the view: a town of boxes from five
 //                    cameras (one orthographic) under four suns, plain and soft shadows, near the origin and at 1e6: every
 //                    picture byte for byte the one without, fewer casters drawn (castertest.rs)
+//        impostor    (GAME2 wave 4b) impostors against the object drawn as meshes: along frames (coverage, colour), between them
+//                    (coverage, light), turned and scaled, the sun's shadow, the cross-fade into the impostor, the look path,
+//                    the bake's bytes and conventions, refusals (imptest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -156,6 +159,9 @@ mod celltest;
 mod castertest;
 #[cfg(not(target_arch = "wasm32"))]
 mod fadetest;
+// (GAME2 wave 4b) impostors
+#[cfg(not(target_arch = "wasm32"))]
+mod imptest;
 #[cfg(not(target_arch = "wasm32"))]
 mod g7ftest;
 #[cfg(not(target_arch = "wasm32"))]

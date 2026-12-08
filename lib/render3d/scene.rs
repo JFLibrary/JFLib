@@ -437,6 +437,8 @@ pub(crate) struct List {
     pub wide: bool,
     /// its draw record
     pub record: u32,
+    /// (GAME2 wave 4b) its mesh is an impostor: drawn by the impostor pipelines
+    pub imp: bool,
 }
 
 /// a slot in no list (none settled yet)
@@ -458,6 +460,8 @@ pub(crate) struct Run {
     /// (G7f) the viewmodel's
     pub vm: bool,
     pub room: bool,
+    /// (GAME2 wave 4b) of impostors
+    pub imp: bool,
 }
 
 /// (G7f) the blended instances' list: draw record and entries (BLEND_HEAD + cap * BLEND_ITEM bytes, cap a power of two
@@ -965,7 +969,7 @@ impl Scene {
         let (side, c, d, v) = (mirrored as usize, class.index(), double as usize, vm as usize);
         if self.list_of_mesh[m][side][c][d][v] == NO_LIST {
             self.list_of_mesh[m][side][c][d][v] = self.lists.len() as u32;
-            self.lists.push(List { mesh: m as u32, id: mesh, mirrored, class, double, vm, count: 0, room: 0, cap: 0, first: 0, wide: false, record: 0 });
+            self.lists.push(List { mesh: m as u32, id: mesh, mirrored, class, double, vm, count: 0, room: 0, cap: 0, first: 0, wide: false, record: 0, imp: false });
             self.lists_dirty = true;
         }
         let l = self.list_of_mesh[m][side][c][d][v];
@@ -990,7 +994,11 @@ impl Scene {
                 }
                 continue;
             }
-            let k = r.kind_of(s.material);
+            let mut k = r.kind_of(s.material);
+            // (GAME2 wave 4b) an impostor's instances are MASK (the pictures' coverage), whatever their material
+            if r.imp.get(slot(s.mesh)).copied().unwrap_or(false) {
+                k.class = AlphaClass::Mask;
+            }
             if s.list != NO_LIST {
                 let l = &self.lists[s.list as usize];
                 if l.mesh as usize == slot(s.mesh) && l.mirrored == s.mirrored && l.class == k.class && l.double == k.double && l.vm == s.vm {
@@ -1023,7 +1031,9 @@ impl Scene {
             }
             for k in 0..r.lods[mesh as usize].len() {
                 if let Some(t) = r.lods[mesh as usize][k].mesh {
-                    let to = self.list_for(t.0, mirrored, class, double, vm) as usize;
+                    // ((GAME2 wave 4b) an impostor level: its MASK list)
+                    let tc = if r.imp[slot(t.0)] { AlphaClass::Mask } else { class };
+                    let to = self.list_for(t.0, mirrored, tc, double, vm) as usize;
                     self.lists[to].room += count;
                 }
             }
@@ -1892,6 +1902,8 @@ impl Scene {
         let n = self.lists.len();
         for l in &mut self.lists {
             l.wide = r.meshes[l.mesh as usize].wide;
+            // (GAME2 wave 4b) impostors' lists apart (their runs, their pipelines)
+            l.imp = r.imp[l.mesh as usize];
             // (G7f) the id in its slot now (a removed mesh's list serves the next one there)
             l.id = r.mesh_ids.id(l.mesh as usize);
         }
@@ -1903,7 +1915,7 @@ impl Scene {
         // ((G7f) the viewmodel's after the world's: their runs apart)
         self.order.sort_by_key(|&i| {
             let l = &lists[i as usize];
-            (l.vm, l.wide, l.class.index(), l.double, l.mirrored, i)
+            (l.vm, l.imp, l.wide, l.class.index(), l.double, l.mirrored, i)
         });
         for (k, &i) in self.order.iter().enumerate() {
             self.lists[i as usize].record = k as u32;
@@ -1931,7 +1943,9 @@ impl Scene {
             };
             let mut before = mask_of(l.mesh as usize);
             for d in lods {
-                let to = d.mesh.map_or(NO_LIST, |t| self.list_of_mesh.get(slot(t.0)).map_or(NO_LIST, |x| x[l.mirrored as usize][l.class.index()][l.double as usize][l.vm as usize]));
+                // ((GAME2 wave 4b) an impostor level: its MASK list)
+                let tc = |t: MeshId| if r.imp[slot(t.0)] { AlphaClass::Mask.index() } else { l.class.index() };
+                let to = d.mesh.map_or(NO_LIST, |t| self.list_of_mesh.get(slot(t.0)).map_or(NO_LIST, |x| x[l.mirrored as usize][tc(t)][l.double as usize][l.vm as usize]));
                 let mask = d.mesh.map_or(NO_LIST, |t| mask_of(slot(t.0)));
                 levels.push([d.below.to_bits(), to, mask, before]);
                 before = mask;
@@ -1946,8 +1960,8 @@ impl Scene {
         for &i in &self.order {
             let l = &self.lists[i as usize];
             match self.runs.last_mut() {
-                Some(r) if r.wide == l.wide && r.mirrored == l.mirrored && r.class == l.class && r.double == l.double && r.vm == l.vm => r.count += 1,
-                _ => self.runs.push(Run { first: l.record, count: 1, wide: l.wide, mirrored: l.mirrored, class: l.class, double: l.double, vm: l.vm, room: false }),
+                Some(r) if r.wide == l.wide && r.mirrored == l.mirrored && r.class == l.class && r.double == l.double && r.vm == l.vm && r.imp == l.imp => r.count += 1,
+                _ => self.runs.push(Run { first: l.record, count: 1, wide: l.wide, mirrored: l.mirrored, class: l.class, double: l.double, vm: l.vm, room: false, imp: l.imp }),
             }
         }
         let info = self.info_len as u64 * 16;
@@ -2208,7 +2222,10 @@ impl Scene {
         // (the look's pipelines its lists draw with: the renderer makes those it lacks)
         let mut need = crate::look::Need { blend: self.blend_on, terrain: self.terrain.is_some(), ..Default::default() };
         for run in &self.runs {
-            if run.class != AlphaClass::Blend {
+            // (GAME2 wave 4b) impostors: their own pipeline
+            if run.imp {
+                need.impostor = true;
+            } else if run.class != AlphaClass::Blend {
                 need.main[run.double as usize][run.class.index().min(1)][run.mirrored as usize] = true;
             }
         }
