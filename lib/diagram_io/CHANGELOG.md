@@ -16,6 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD46) Stencil category `furnishing` (`stencil::CATEGORIES`): JFDiagrammer's furnishing stencils of the building plan (interior, office equipment and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und Grundrisse › Einrichtung
 - (JD49) Stencil category `orgstyles` (`stencil::CATEGORIES`): the eleven organization chart styles of JFDiagrammer, the submenu Geschäft › Organigramm
 - (JD49) `template`: a starter diagram may name its own `stencils` (the windows part of its form; the starters of the organization chart styles open their style's stencil)
+- (JD48) Stencil category `directions` (`stencil::CATEGORIES`): JFDiagrammer's map stencils (recreation, landmarks, metro, roads, transportation, directional map 3-D), the submenu Pläne und Grundrisse › Karte
 - (JD41) Stencil category `mechanical` (`stencil::CATEGORIES`): JFDiagrammer's mechanical engineering stencils (fluid power, standard parts, tolerances, welding symbols), the submenu Konstruktion › Maschinenbau
 - (JD39) Stencil categories `wireframe` and `website` (`stencil::CATEGORIES`): JFDiagrammer's wireframe and website stencils, submenus of Software und Datenbank
 - (JD35) The stencil category `electrical` (`stencil::CATEGORIES`): JFDiagrammer's electrical stencils, a submenu of Konstruktion

@@ -313,9 +313,14 @@ pub(crate) const BUILDING: &str = "building";
 /// template opens one or Organigramm › Shapes needs one (orgchart_styles.rs, load_builtin)
 pub(crate) const ORGSTYLES: &str = "orgstyles";
 
-// (JD32, JD35, JD38, JD39, JD41, JD42, JD44, JD45, JD46, JD47, JD49) the categories read only when needed (init leaves them to load_lazy)
+/// (JD48) the category of the map stencils (recreation, landmarks, metro, roads, transportation, directional
+/// map 3-D): the submenu Pläne und Grundrisse › Karte, read when one is opened or the search first looks
+/// (6 stencils)
+pub(crate) const DIRECTIONS: &str = "directions";
+
+// (JD32, JD35, JD38, JD39, JD41, JD42, JD44, JD45, JD46, JD47, JD48, JD49) the categories read only when needed (init leaves them to load_lazy)
 fn lazy(category: &str) -> bool {
-    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL || category == SW || category == SERVICES || category == BUILDING || category == FURNISHING || category == OUTDOOR || category == ORGSTYLES
+    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL || category == SW || category == SERVICES || category == BUILDING || category == FURNISHING || category == OUTDOOR || category == ORGSTYLES || category == DIRECTIONS
 }
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
@@ -786,6 +791,8 @@ const ML_FURNISHING: u32 = 0x7680;
 const ML_OUTDOOR: u32 = 0x76C0;
 /// (JD49) the rows of Geschäft › Organigramm (the eleven styles; 0x76C0 is JD47's, 0x7700 JD48's)
 const ML_ORGSTYLES: u32 = 0x7740;
+/// (JD48) the rows of Pläne und Grundrisse › Karte (0x76C0 is JD47's, 0x7740 JD49's)
+const ML_DIRECTIONS: u32 = 0x7700;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -800,7 +807,7 @@ pub(crate) static MORE_MENU: [Mi; 16] = [
     Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Organigramm", &[Mi::List(ML_ORGSTYLES, ML_ROWS, "")])]),
     Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")]), Mi::Sub("Verfahrenstechnik", &[Mi::List(ML_PROCESS, ML_ROWS, "")]), Mi::Sub("Maschinenbau", &[Mi::List(ML_MECHANICAL, ML_ROWS, "")])]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
-    Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Gebäude und Sicherheit", &[Mi::List(ML_BUILDING, ML_ROWS, "")]), Mi::Sub("Haustechnik", &[Mi::List(ML_SERVICES, ML_ROWS, "")]), Mi::Sub("Einrichtung", &[Mi::List(ML_FURNISHING, ML_ROWS, "")]), Mi::Sub("Außenanlagen", &[Mi::List(ML_OUTDOOR, ML_ROWS, "")])]),
+    Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Gebäude und Sicherheit", &[Mi::List(ML_BUILDING, ML_ROWS, "")]), Mi::Sub("Haustechnik", &[Mi::List(ML_SERVICES, ML_ROWS, "")]), Mi::Sub("Einrichtung", &[Mi::List(ML_FURNISHING, ML_ROWS, "")]), Mi::Sub("Außenanlagen", &[Mi::List(ML_OUTDOOR, ML_ROWS, "")]), Mi::Sub("Karte", &[Mi::List(ML_DIRECTIONS, ML_ROWS, "")])]),
     Mi::Sub(
         "Software und Datenbank",
         &[
@@ -893,6 +900,8 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     list_rows(app, ui, ML_OUTDOOR, &of_key(OUTDOOR));
     // (JD49) Geschäft › Organigramm, the styles in the order of their names
     list_rows(app, ui, ML_ORGSTYLES, &orgstyles());
+    // (JD48) Pläne und Grundrisse › Karte
+    list_rows(app, ui, ML_DIRECTIONS, &of_key(DIRECTIONS));
 }
 
 // (JD49) the built-in stencils of the organization chart styles, by their title in the current
@@ -963,6 +972,8 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_key(OUTDOOR).get((id - ML_OUTDOOR) as usize).copied())
     } else if (ML_ORGSTYLES..ML_ORGSTYLES + ML_ROWS as u32).contains(&id) {
         Some(orgstyles().get((id - ML_ORGSTYLES) as usize).copied())
+    } else if (ML_DIRECTIONS..ML_DIRECTIONS + ML_ROWS as u32).contains(&id) {
+        Some(of_key(DIRECTIONS).get((id - ML_DIRECTIONS) as usize).copied())
     } else {
         None
     };

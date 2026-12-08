@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 16" width="128" height="64"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Corner 2, isometric</title>
+  <polygon class="top" points="16,0 19.52,1.76 7.04,8 19.52,14.24 16,16 0,8" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="28.48,6.24 32,8 28.48,9.76 24.96,8" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="19.52,1.76 28.48,6.24 24.96,8 28.48,9.76 19.52,14.24 7.04,8" fill="#6C8EB1" stroke="none"/>
+</svg>

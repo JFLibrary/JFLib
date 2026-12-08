@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Zug 2 (SH-221, JD48; Visio: Zug 2): wie Zug 1 längs v (eigene Zeichnung).
+master: 3-D train 2
+name.de: Zug 2
+name.en: Train 2
+name.es: Tren 2
+name.it: Treno 2
+name.fr: Train 2
+prompt.de: Zug 2: Triebwagen auf dem Gleis über zwei Zellen, Fahrt nach links unten (isometrisch).
+prompt.en: Train 2: a railcar on its track over two cells heading to the lower left (isometric).
+prompt.es: Tren 2: automotor sobre la vía en dos celdas hacia abajo a la izquierda (isométrico).
+prompt.it: Treno 2: automotrice sul binario su due celle verso il basso a sinistra (isometrico).
+prompt.fr: Train 2 : autorail sur sa voie sur deux cellules vers le bas à gauche (isométrique).
+keywords.de: Zug, Bahn, Gleis, Triebwagen, Eisenbahn, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: train, railway, track, railcar, 3-D, isometric, directions, map
+keywords.es: tren, vía, ferrocarril, 3D, isométrico, indicaciones
+keywords.it: treno, binario, ferrovia, 3D, isometrico, indicazioni
+keywords.fr: train, voie, chemin de fer, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_train_2.svg
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 18.5 mm
+Height.us = 0.74 in
+QuickStyleFillColor = 102
+LocPinX = Width*0.5
+LocPinY = Height*0.40541
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

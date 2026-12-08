@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Lake, 3-D landmark</title>
+  <polygon class="top" points="4,36 48,36 62,22 18,22" fill="#D8E1EA"/>
+  <polygon class="side" points="48,36 62,22 62,26 48,40" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="36" width="44" height="4" fill="#ACBFD3"/>
+  <polygon class="side" points="54.02,29 54.72,28.36 54.91,27.73 54.65,27.15 54.06,26.63 53.28,26.16 52.42,25.73 51.56,25.33 50.68,24.93 49.74,24.56 48.66,24.22 47.38,23.95 45.91,23.76 44.27,23.67 42.54,23.67 40.78,23.72 39.04,23.81 37.31,23.89 35.57,23.95 33.74,24 31.8,24.08 29.74,24.22 27.63,24.46 25.61,24.83 23.81,25.32 22.37,25.92 21.35,26.57 20.72,27.23 20.39,27.86 20.21,28.45 20.02,29 19.74,29.53 19.33,30.06 18.85,30.61 18.44,31.18 18.23,31.76 18.33,32.32 18.8,32.82 19.61,33.26 20.69,33.62 21.96,33.92 23.32,34.18 24.75,34.41 26.25,34.62 27.84,34.8 29.58,34.92 31.45,34.95 33.43,34.84 35.42,34.6 37.34,34.24 39.1,33.78 40.66,33.28 42.06,32.78 43.38,32.32 44.74,31.91 46.22,31.52 47.85,31.12 49.6,30.69 51.32,30.19 52.85,29.62" fill="#6C8EB1"/>
+  <polyline class="screen" points="22.5,29.5 22.7,29.8 23.2,29.8 24,29.5 24.8,29.2 25.3,29.2 25.5,29.5 25.7,29.8 26.2,29.8 27,29.5 27.8,29.2 28.3,29.2 28.5,29.5 28.7,29.8 29.2,29.8" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="22.2,32.8 22.4,33.1 22.9,33.1 23.7,32.8 24.5,32.5 25,32.5 25.2,32.8 25.4,33.1 25.9,33.1 26.7,32.8 27.5,32.5 28,32.5 28.2,32.8" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="41.5,26.5 41.7,26.8 42.2,26.8 43,26.5 43.8,26.2 44.3,26.2 44.5,26.5 44.7,26.8 45.2,26.8 46,26.5 46.8,26.2 47.3,26.2 47.5,26.5 47.7,26.8 48.2,26.8 49,26.5 49.8,26.2" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polygon class="screen" points="33.6,30.8 38.4,31 45.5,29.4 44.3,31.2 38.4,32.6 34.4,32.4" fill="#ECF0F5"/>
+  <polygon class="deep" points="33.6,30.8 38.4,31 45.5,29.4 41.6,27.8 36.4,28" fill="#415D7A"/>
+  <rect class="deep" x="54.65" y="21.95" width="1.7" height="2.55" fill="#415D7A"/>
+  <polygon class="front" points="55.5,11.58 57.88,14.81 56.86,14.81 59.07,18.21 57.71,18.21 59.92,21.95 51.08,21.95 53.29,18.21 51.93,18.21 54.14,14.81 53.12,14.81" fill="#ACBFD3"/>
+  <polygon class="top" points="55.23,12.67 53.94,14.5 54.55,14.5" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="54.24,15.18 52.64,17.9 53.32,17.9" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="53.05,18.58 51.52,21.58 52.24,21.58" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="55.84,12.74 57.37,14.61 55.84,14.61" fill="#6C8EB1" stroke="none"/>
+  <polygon class="side" points="55.84,15.12 56.72,15.12 58.56,18.01 55.84,18.01" fill="#6C8EB1" stroke="none"/>
+  <polygon class="side" points="55.84,18.52 57.57,18.52 59.44,21.75 55.84,21.75" fill="#6C8EB1" stroke="none"/>
+  <polyline class="ink" points="13,30 13,21.5" stroke-width="0.8"/>
+  <polyline class="ink" points="18.5,27.5 18.5,17.5" stroke-width="0.8"/>
+  <polyline class="ink" points="16,32.5 16,25.5" stroke-width="0.8"/>
+  <ellipse class="deep" cx="13" cy="23.3" rx="0.8" ry="2" fill="#415D7A"/>
+  <ellipse class="deep" cx="18.5" cy="19.3" rx="0.8" ry="2" fill="#415D7A"/>
+  <ellipse class="deep" cx="16" cy="27.3" rx="0.8" ry="2" fill="#415D7A"/>
+</svg>

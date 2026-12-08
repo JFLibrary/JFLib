@@ -73,7 +73,7 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 
 Maßstab: `PageScale` ist die Länge auf dem Papier, `DrawingScale` die Länge in der Wirklichkeit.
 (JD31) Pläne (Kategorie `maps`) liegen auf A3 bzw. Tabloid (Grundriss 1:50 und Schriftfeld), die übrigen
-Vorlagen auf A4 bzw. Letter; diagramiotest `templates/page` prüft das.
+Vorlagen auf A4 bzw. Letter, (JD48) auch die Wegbeschreibungen (Skizzen 1:1); diagramiotest `templates/page` prüft das.
 1:20 metrisch also `PageScale = 1 mm; DrawingScale = 20 mm; DrawingScaleType = 3`, in US etwa
 `PageScale.us = 1 in; DrawingScale.us = 20 in`. Einheit der Anzeige ist die Einheit, in der
 `PageWidth` geschrieben ist (`U="MM"`, `U="IN"`).
@@ -192,6 +192,12 @@ Reichweite und Blickwinkel über `Prop.Range`/`Prop.ViewAngle`. (JD47) Der Lagep
 Hecke, Maschendrahtzaun, Rasen und Bäume; Wege, Zäune und Hecken sind Streifen mit `Prop.Width` und kleben wie Wände Ende an
 Ende. Der Deckenspiegel hat die Rasterdecke (`Suspended ceiling grid` aus `bld_structure`, `Prop.GridX`/`Prop.GridY`) und die
 Luftdurchlässe von JD44 (`hvac_diffusers`); Leuchten, Durchlässe und Melder sitzen mittig auf Platten.
+
+(JD48) `make_map_templates.py` schreibt die Vorlagen von VL-64 (Kategorie `maps`, A4/Letter quer 1:1, eine Wegbeschreibung ist
+eine Skizze): `directional_map` (Wegbeschreibung: Straßen, Verkehr, markante Gebäude, Stadtbahn, Freizeitanlagen; Startdiagramm
+„Beispiel: Anfahrt“) und `directional_map_3d` (Wegbeschreibung 3D: die isometrischen Kacheln und die markanten Gebäude; Startdiagramm
+„Beispiel: Anfahrt 3D“, Kacheln von hinten nach vorn auf dem Raster). Das Werkzeug fügt die Straßen der Startdiagramme aneinander und
+an Kreuzung und Kurve und lässt die Stationen in die Linie einrasten (`diagram_core::plan`), wie die App beim Ablegen.
 
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;

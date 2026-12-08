@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 37.6" width="128" height="150.4"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Roof 1, isometric</title>
+  <polygon class="side" points="16.64,2.4 28.8,8.48 22.08,7.04 9.92,0.96" fill="#6C8EB1"/>
+  <polygon class="deep" points="3.2,9.12 15.36,15.2 22.08,7.04 9.92,0.96" fill="#415D7A"/>
+  <polygon class="side" points="28.8,8.48 15.36,15.2 22.08,7.04" fill="#6C8EB1"/>
+</svg>

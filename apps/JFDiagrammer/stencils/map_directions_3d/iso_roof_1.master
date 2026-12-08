@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Dach 1 (SH-221, JD48; Visio: Dach 1): Satteldach längs u in der Höhe von Block 1 (1,3 Zellen), Traufen über die
+# Wände hinaus, Giebel nach +u (eigene Zeichnung).
+master: 3-D roof 1
+name.de: Dach 1
+name.en: Roof 1
+name.es: Tejado 1
+name.it: Tetto 1
+name.fr: Toit 1
+prompt.de: Dach 1: Satteldach zum Aufsetzen: an derselben Stelle wie Block 1 abgelegt sitzt es auf dem Block (isometrisch).
+prompt.en: Roof 1: a gable roof to put on top: dropped at the same place as block 1 it sits on the block (isometric).
+prompt.es: Tejado 1: tejado a dos aguas para colocar encima: en el mismo lugar que el bloque 1 queda sobre él (isométrico).
+prompt.it: Tetto 1: tetto a due falde da sovrapporre: nello stesso punto del blocco 1 si posa sul blocco (isometrico).
+prompt.fr: Toit 1 : toit à deux pans à poser : au même endroit que le bloc 1, il se pose sur le bloc (isométrique).
+keywords.de: Dach, Satteldach, Giebel, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: roof, gable roof, gable, building, house, 3-D, isometric, directions, map
+keywords.es: tejado, tejado a dos aguas, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: tetto, tetto a due falde, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: toit, toit à deux pans, pignon, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_roof_1.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 23.5 mm
+Height.us = 0.94 in
+QuickStyleFillColor = 100
+LocPinX = Width*0.5
+LocPinY = Height*0.21277
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

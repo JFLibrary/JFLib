@@ -1,0 +1,116 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Maßstab (SH-217, JD48; Visio: Maßstab): Leiste in Papiergröße (30 x 1,5 mm, Breite frei), Abschnitte 1 und 3
+# dunkel gefüllt; unter dem Anfang die 0 (Teil Zero), unter dem Ende der Text des Shapes (die Entfernung, frei
+# einzugeben): eine Wegbeschreibung ist eine Skizze, nicht maßstäblich (eigene Zeichnung).
+master: Map scale
+name.de: Maßstab
+name.en: Scale
+name.es: Escala
+name.it: Scala
+name.fr: Échelle
+prompt.de: Maßstabsleiste einer Skizze: vier Abschnitte, die Entfernung am Ende ist der Text (z. B. 1 km); Länge nach Belieben.
+prompt.en: Scale bar of a sketch: four sections, the distance at its end is the text (e.g. 1 km); any length.
+prompt.es: Barra de escala de un croquis: cuatro tramos, la distancia al final es el texto (p. ej. 1 km).
+prompt.it: Barra di scala di uno schizzo: quattro tratti, la distanza alla fine è il testo (ad es. 1 km).
+prompt.fr: Barre d'échelle d'un croquis : quatre segments, la distance à la fin est le texte (p. ex. 1 km).
+keywords.de: Maßstab, Maßstabsleiste, Entfernung, Kilometer, Karte, Wegbeschreibung
+keywords.en: scale, scale bar, distance, kilometres, map, directions
+keywords.es: escala, distancia, kilómetros, mapa, indicaciones
+keywords.it: scala, distanza, chilometri, mappa, indicazioni
+keywords.fr: échelle, distance, kilomètres, carte, itinéraire
+text.de: 1 km
+text.en: 1 km
+text.es: 1 km
+text.it: 1 km
+text.fr: 1 km
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 5 mm
+Height.us = 0.2 in
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Dark"))
+FillPattern = 1
+LineWeight = 0.5 pt
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width
+TxtPinY = Height*0.6-0.5 mm
+TxtWidth = 16 mm
+TxtWidth.us = 0.64 in
+TxtHeight = 3 mm
+TxtHeight.us = 0.12 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TopMargin = 0 pt
+BottomMargin = 0 pt
+LeftMargin = 0 pt
+RightMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = 0; Y = Height*0.8; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.8; DirX = 0; DirY = 0
+
+# der Rahmen der Leiste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.6
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.6
+
+# Abschnitt 1
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.6
+LineTo  X = Width*0.25; Y = Height*0.6
+LineTo  X = Width*0.25; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.6
+
+# Abschnitt 3
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.6
+LineTo  X = Width*0.75; Y = Height*0.6
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.6
+
+[Part Zero]
+text.de: 0
+text.en: 0
+text.es: 0
+text.it: 0
+text.fr: 0
+
+[Shape]
+Width = GUARD(6 mm)
+Width.us = GUARD(0.24 in)
+Height = GUARD(3 mm)
+Height.us = GUARD(0.12 in)
+PinX = GUARD(0 mm)
+PinY = GUARD(Sheet.1!Height*0.6-0.5 mm)
+PinY.us = GUARD(Sheet.1!Height*0.6-0.02 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height)
+VerticalAlign = 0
+TopMargin = 0 pt
+BottomMargin = 0 pt
+LeftMargin = 0 pt
+RightMargin = 0 pt
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt

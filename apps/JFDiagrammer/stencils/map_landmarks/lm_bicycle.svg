@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Bicycle, 3-D landmark</title>
+  <circle class="deep" cx="17" cy="32.5" r="7.5" fill="#415D7A"/>
+  <circle class="screen" cx="17" cy="32.5" r="3.38" fill="#ECF0F5" stroke-width="0.6"/>
+  <circle class="deep" cx="45" cy="32.5" r="7.5" fill="#415D7A"/>
+  <circle class="screen" cx="45" cy="32.5" r="3.38" fill="#ECF0F5" stroke-width="0.6"/>
+  <polyline class="ink" points="17,32.5 29,33.5 25,21 17,32.5" stroke-width="3.2"/>
+  <polyline class="ink" points="25,21 40.5,21 29,33.5" stroke-width="3.2"/>
+  <polyline class="ink" points="40.5,21 45,32.5" stroke-width="3.2"/>
+  <polyline class="ink" points="25,21 24.4,18.5" stroke-width="3.2"/>
+  <polyline class="ink" points="40.5,21 40,17.5" stroke-width="3.2"/>
+  <polyline class="side" points="17,32.5 29,33.5 25,21 17,32.5" stroke="#6C8EB1" stroke-width="1.6"/>
+  <polyline class="side" points="25,21 40.5,21 29,33.5" stroke="#6C8EB1" stroke-width="1.6"/>
+  <polyline class="side" points="40.5,21 45,32.5" stroke="#6C8EB1" stroke-width="1.6"/>
+  <polyline class="side" points="25,21 24.4,18.5" stroke="#6C8EB1" stroke-width="1.6"/>
+  <polyline class="side" points="40.5,21 40,17.5" stroke="#6C8EB1" stroke-width="1.6"/>
+  <polyline class="ink" points="37.5,20 42.5,15" stroke-width="1.4"/>
+  <polygon class="deep" points="21.2,17.3 28.2,17.3 27,19 22.6,19" fill="#415D7A"/>
+  <circle class="front" cx="29" cy="33.5" r="2.4" fill="#ACBFD3" stroke-width="0.75"/>
+  <polyline class="ink" points="29,33.5 31.5,37.5" stroke-width="1.2"/>
+  <polyline class="ink" points="30,38.8 33,35.8" stroke-width="1.4"/>
+</svg>

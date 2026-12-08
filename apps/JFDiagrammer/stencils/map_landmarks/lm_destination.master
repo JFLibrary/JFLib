@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Ziel (SH-217, JD48; nicht in Visios Schablone, für die Wegbeschreibung ergänzt): karierte Fahne auf einem
+# Mast mit Sockel (eigene Zeichnung).
+master: Map destination
+name.de: Ziel
+name.en: Destination
+name.es: Destino
+name.it: Destinazione
+name.fr: Destination
+prompt.de: Ziel: Zielflagge: das Ziel der Wegbeschreibung; der gelbe Punkt verschiebt den Namen.
+prompt.en: Destination: a finish flag: the goal of the directions; the yellow handle moves the name.
+prompt.es: Destino: bandera de meta: el destino; el punto amarillo mueve el nombre.
+prompt.it: Destinazione: bandiera d'arrivo: la meta; il punto giallo sposta il nome.
+prompt.fr: Destination : drapeau d'arrivée : le but de l'itinéraire ; la poignée jaune déplace le nom.
+keywords.de: Ziel, Flagge, Ankunft, Treffpunkt, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: destination, flag, finish, goal, meeting point, directions, map, building, landmark
+keywords.es: destino, bandera, meta, indicaciones, mapa, edificio
+keywords.it: destinazione, bandiera, arrivo, indicazioni, mappa, edificio
+keywords.fr: destination, drapeau, arrivée, itinéraire, carte, bâtiment, repère
+text.de: Ziel
+text.en: Destination
+text.es: Destino
+text.it: Destinazione
+text.fr: Destination
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_destination.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 103
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

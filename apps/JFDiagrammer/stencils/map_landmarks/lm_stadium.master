@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Stadion (SH-217, JD48): ovale Schüssel mit Rängen, Spielfeld mit Mittellinie, zwei Flutlichtmasten dahinter
+# (eigene Zeichnung).
+master: Map stadium
+name.de: Stadion
+name.en: Stadium
+name.es: Estadio
+name.it: Stadio
+name.fr: Stade
+prompt.de: Stadion: ovales Stadion mit Rängen, Spielfeld und Flutlicht; der gelbe Punkt verschiebt den Namen.
+prompt.en: Stadium: an oval stadium with stands, pitch and floodlights; the yellow handle moves the name.
+prompt.es: Estadio: estadio ovalado con gradas, campo y focos; el punto amarillo mueve el nombre.
+prompt.it: Stadio: stadio ovale con tribune, campo e riflettori; il punto giallo sposta il nome.
+prompt.fr: Stade : stade ovale avec tribunes, terrain et projecteurs ; la poignée jaune déplace le nom.
+keywords.de: Stadion, Arena, Sport, Fußball, Sportplatz, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: stadium, arena, sports ground, football, directions, map, building, landmark
+keywords.es: estadio, arena, deporte, fútbol, indicaciones, mapa, edificio
+keywords.it: stadio, arena, sport, calcio, indicazioni, mappa, edificio
+keywords.fr: stade, arène, sport, football, itinéraire, carte, bâtiment, repère
+text.de: Stadion
+text.en: Stadium
+text.es: Estadio
+text.it: Stadio
+text.fr: Stade
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_stadium.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 104
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

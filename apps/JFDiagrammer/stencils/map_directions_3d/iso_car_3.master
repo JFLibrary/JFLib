@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Auto 3 (SH-221, JD48; Visio: Auto 3): Lieferwagen längs u, hoher Kasten mit kurzer Haube vorn (+u),
+# Frontscheibe, Seitenfenster und Räder (eigene Zeichnung).
+master: 3-D car 3
+name.de: Auto 3
+name.en: Car 3
+name.es: Coche 3
+name.it: Auto 3
+name.fr: Voiture 3
+prompt.de: Auto 3: Lieferwagen, Fahrt nach rechts unten (isometrisch).
+prompt.en: Car 3: a delivery van heading to the lower right (isometric).
+prompt.es: Coche 3: furgoneta de reparto hacia abajo a la derecha (isométrico).
+prompt.it: Auto 3: furgone per consegne verso il basso a destra (isometrico).
+prompt.fr: Voiture 3 : camionnette de livraison vers le bas à droite (isométrique).
+keywords.de: Lieferwagen, Transporter, Kastenwagen, Fahrzeug, Verkehr, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: delivery van, van, vehicle, traffic, 3-D, isometric, directions, map
+keywords.es: furgoneta, furgón, vehículo, tráfico, 3D, isométrico, indicaciones
+keywords.it: furgone, furgoncino, veicolo, traffico, 3D, isometrico, indicazioni
+keywords.fr: camionnette, fourgonnette, véhicule, circulation, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_car_3.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 12 mm
+Height.us = 0.48 in
+QuickStyleFillColor = 103
+LocPinX = Width*0.5
+LocPinY = Height*0.41667
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

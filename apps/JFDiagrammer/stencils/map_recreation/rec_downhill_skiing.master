@@ -1,0 +1,124 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Abfahrtslauf (SH-216, JD48; Visio: Downhill skiing): Skifahrer mit gebeugten Knien und Stock auf dem Ski, der schräg
+# den Hang hinab zeigt (eigenes Zeichen).
+master: Map downhill skiing
+name.de: Abfahrtslauf
+name.en: Downhill skiing
+name.es: Esquí alpino
+name.it: Sci alpino
+name.fr: Ski alpin
+prompt.de: Abfahrtslauf: Skipiste; Piktogramm auf quadratischem Feld, Farben aus dem Design.
+prompt.en: Downhill skiing: a ski slope; pictogram on a square field, colours from the design.
+prompt.es: Esquí alpino: pista de esquí; pictograma sobre un campo cuadrado, colores del tema.
+prompt.it: Sci alpino: pista da sci; pittogramma su un campo quadrato, colori del tema.
+prompt.fr: Ski alpin : piste de ski ; pictogramme sur un champ carré, couleurs du thème.
+keywords.de: Abfahrtslauf, Ski alpin, Skifahren, Skipiste, Ski, Freizeit, Piktogramm, Karte
+keywords.en: downhill skiing, alpine skiing, skiing, ski slope, ski, recreation, pictogram, map
+keywords.es: esquí alpino, esquí, pista, descenso, ocio, pictograma, mapa
+keywords.it: sci alpino, sci, discesa, pista, tempo libero, pittogramma, mappa
+keywords.fr: ski alpin, ski, descente, piste, loisirs, pictogramme, carte
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# das Feld in der Variantenfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Ski
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.154; Y = Height*0.392
+LineTo  X = Width*0.7742; Y = Height*0.1663
+LineTo  X = Width*0.8451; Y = Height*0.1857
+LineTo  X = Width*0.8315; Y = Height*0.2066
+LineTo  X = Width*0.7802; Y = Height*0.212
+LineTo  X = Width*0.1694; Y = Height*0.4343
+LineTo  X = Width*0.154; Y = Height*0.392
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5734; Y = Height*0.7762; A = Width*0.5734+Width*0.07; B = Height*0.7762; C = Width*0.5734; D = Height*0.7762+Width*0.07
+
+# Rumpf
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3676; Y = Height*0.5291
+LineTo  X = Width*0.4676; Y = Height*0.7091
+LineTo  X = Width*0.5724; Y = Height*0.6509
+LineTo  X = Width*0.4724; Y = Height*0.4709
+LineTo  X = Width*0.3676; Y = Height*0.5291
+
+# Beine
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5196; Y = Height*0.494
+LineTo  X = Width*0.6557; Y = Height*0.4336
+LineTo  X = Width*0.5673; Y = Height*0.3231
+LineTo  X = Width*0.5127; Y = Height*0.3669
+LineTo  X = Width*0.5443; Y = Height*0.4064
+LineTo  X = Width*0.4855; Y = Height*0.4326
+LineTo  X = Width*0.5196; Y = Height*0.494
+
+# Arme
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.6081; Y = Height*0.6532
+LineTo  X = Width*0.6957; Y = Height*0.5926
+LineTo  X = Width*0.6643; Y = Height*0.5474
+LineTo  X = Width*0.5812; Y = Height*0.6049
+LineTo  X = Width*0.6081; Y = Height*0.6532
+
+# Stock
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.7597; Y = Height*0.6237
+LineTo  X = Width*0.8197; Y = Height*0.3037
+LineTo  X = Width*0.7803; Y = Height*0.2963
+LineTo  X = Width*0.7203; Y = Height*0.6163
+LineTo  X = Width*0.7597; Y = Height*0.6237

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 16" width="128" height="64"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Crosswalks, isometric</title>
+  <polygon class="top" points="16,0 19.52,1.76 16,3.52 12.48,1.76" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="28.48,6.24 32,8 28.48,9.76 24.96,8" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="3.52,6.24 7.04,8 3.52,9.76 0,8" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="16,12.48 19.52,14.24 16,16 12.48,14.24" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="19.52,1.76 28.48,6.24 24.96,8 28.48,9.76 19.52,14.24 16,12.48 12.48,14.24 3.52,9.76 7.04,8 3.52,6.24 12.48,1.76 16,3.52" fill="#6C8EB1" stroke="none"/>
+  <polygon class="screen" points="12.48,2.24 15.04,3.52 14.24,3.92 11.68,2.64" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="19.52,2.24 20.32,2.64 17.76,3.92 16.96,3.52" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="24.96,8.48 27.52,9.76 26.72,10.16 24.16,8.88" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="7.04,8.48 7.84,8.88 5.28,10.16 4.48,9.76" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="11.04,2.96 13.6,4.24 12.8,4.64 10.24,3.36" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="20.96,2.96 21.76,3.36 19.2,4.64 18.4,4.24" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="23.52,9.2 26.08,10.48 25.28,10.88 22.72,9.6" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="8.48,9.2 9.28,9.6 6.72,10.88 5.92,10.48" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="9.6,3.68 12.16,4.96 11.36,5.36 8.8,4.08" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="22.4,3.68 23.2,4.08 20.64,5.36 19.84,4.96" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="22.08,9.92 24.64,11.2 23.84,11.6 21.28,10.32" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="9.92,9.92 10.72,10.32 8.16,11.6 7.36,11.2" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="8.16,4.4 10.72,5.68 9.92,6.08 7.36,4.8" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="23.84,4.4 24.64,4.8 22.08,6.08 21.28,5.68" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="20.64,10.64 23.2,11.92 22.4,12.32 19.84,11.04" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="11.36,10.64 12.16,11.04 9.6,12.32 8.8,11.92" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="6.72,5.12 9.28,6.4 8.48,6.8 5.92,5.52" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="25.28,5.12 26.08,5.52 23.52,6.8 22.72,6.4" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="19.2,11.36 21.76,12.64 20.96,13.04 18.4,11.76" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="12.8,11.36 13.6,11.76 11.04,13.04 10.24,12.64" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="5.28,5.84 7.84,7.12 7.04,7.52 4.48,6.24" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="26.72,5.84 27.52,6.24 24.96,7.52 24.16,7.12" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="17.76,12.08 20.32,13.36 19.52,13.76 16.96,12.48" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="14.24,12.08 15.04,12.48 12.48,13.76 11.68,13.36" fill="#ECF0F5" stroke="none"/>
+</svg>

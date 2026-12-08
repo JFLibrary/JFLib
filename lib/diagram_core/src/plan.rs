@@ -6,7 +6,8 @@
 //                                    (User.JFD_WallThickness)
 //   opening_kind(doc, s) -> Option<u8>         User.JFD_Opening: 1 door, 2 window, 3 opening
 //   dock_kind(doc, s) -> f64          (JD44) User.JFD_DockKind: which walls and openings belong
-//                                    together (0 or none: building walls, 1: air ducts)
+//                                    together (0 or none: building walls, 1: air ducts; (JD48) 7:
+//                                    roads, 8: metro lines of the map stencils)
 //   Axis / axes(doc, s)              the straight pieces of a wall's axis on the page
 //   Fit / fit(doc, owner, s, reach)  where an opening would sit: the nearest piece of an axis its
 //                                    middle lies on (within half the thickness and `reach`), its
@@ -50,6 +51,11 @@
 // join walls of their own kind only, and a duct's end only to a connection point of another duct
 // (end to end), never onto its axis (a duct running into the side of another one would draw
 // through it: a branch is a fitting).
+//
+// (JD48) The roads and metro lines of the map stencils (stencils/map_roads, map_transport,
+// map_metro) are walls of kinds 7 and 8: a road's end joins the end of another road or its axis (a
+// junction, like a wall's T), junction shapes carry an axis and points at their arms, and stations,
+// bridges and road breaks dock into them as openings.
 
 use alloc::format;
 use alloc::string::String;
@@ -112,11 +118,13 @@ const AXIS_CELL: &str = "JFD_WallAxis";
 const THICK_CELL: &str = "JFD_WallThickness";
 const OPENING_CELL: &str = "JFD_Opening";
 const KIND_CELL: &str = "JFD_DockKind";
+/// (JD44) the kind of the air ducts: their ends join end to end only
+const KIND_DUCT: f64 = 1.0;
 
 /// (JD44) the kind of a wall or opening (User.JFD_DockKind; 0 without the cell: building walls,
 /// doors and windows; 1: air ducts and what sits in them; (JD47) 2 fences and garden walls with
-/// their gates, 3 ways and roads with their crossings, 4 hedges, 5 road markings, 6 streams): only
-/// the same kind docks and joins
+/// their gates, 3 ways and roads with their crossings, 4 hedges, 5 road markings, 6 streams; (JD48)
+/// 7 roads of the maps, 8 metro lines): only the same kind docks and joins
 pub fn dock_kind(doc: &Document, s: ShapeRef) -> f64 {
     structure::user_num(doc, s, KIND_CELL).unwrap_or(0.0)
 }
@@ -376,8 +384,9 @@ pub fn join(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, r
                     best = Some((dd, w, Some(c.row), None));
                 }
             }
-            // its axis under the end (not for ducts: end to end only)
-            if kind != 0.0 {
+            // its axis under the end (not for ducts: end to end only; (JD48) roads and metro lines join
+            // onto an axis like walls: a junction)
+            if kind == KIND_DUCT {
                 continue;
             }
             let t = thickness(doc, w).unwrap_or(0.0).abs();

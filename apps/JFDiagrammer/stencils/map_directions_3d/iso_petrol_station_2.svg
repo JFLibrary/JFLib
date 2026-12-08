@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 31.2" width="192" height="124.8"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Petrol station 2, isometric</title>
+  <polygon class="front" points="22.4,14.4 33.6,20 33.6,12 22.4,6.4" fill="#ACBFD3"/>
+  <polygon class="side" points="43.68,14.96 33.6,20 33.6,12 43.68,6.96" fill="#6C8EB1"/>
+  <polygon class="top" points="32.48,1.36 43.68,6.96 33.6,12 22.4,6.4" fill="#D8E1EA"/>
+  <polygon class="screen" points="42.4,14.64 37.28,17.2 37.28,12.08 42.4,9.52" fill="#ECF0F5" stroke="none"/>
+  <polygon class="deep" points="36.32,18.64 34.72,19.44 34.72,13.36 36.32,12.56" fill="#415D7A" stroke="none"/>
+  <polygon class="screen" points="23.2,8.08 32.8,12.88 32.8,11.92 23.2,7.12" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="43.04,8.56 34.24,12.96 34.24,12 43.04,7.6" fill="#ECF0F5" stroke="none"/>
+  <polygon class="front" points="19.52,20.8 20.8,21.44 20.8,11.52 19.52,10.88" fill="#ACBFD3"/>
+  <polygon class="side" points="22.08,20.8 20.8,21.44 20.8,11.52 22.08,10.88" fill="#6C8EB1"/>
+  <polygon class="top" points="20.8,10.24 22.08,10.88 20.8,11.52 19.52,10.88" fill="#D8E1EA"/>
+  <polygon class="front" points="15.84,22.32 17.76,23.28 17.76,18.8 15.84,17.84" fill="#ACBFD3"/>
+  <polygon class="side" points="19.36,22.48 17.76,23.28 17.76,18.8 19.36,18" fill="#6C8EB1"/>
+  <polygon class="top" points="17.44,17.04 19.36,18 17.76,18.8 15.84,17.84" fill="#D8E1EA"/>
+  <polygon class="screen" points="16.16,20.24 17.44,20.88 17.44,19.28 16.16,18.64" fill="#ECF0F5" stroke="none"/>
+  <polygon class="front" points="12.64,23.92 14.56,24.88 14.56,20.4 12.64,19.44" fill="#ACBFD3"/>
+  <polygon class="side" points="16.16,24.08 14.56,24.88 14.56,20.4 16.16,19.6" fill="#6C8EB1"/>
+  <polygon class="top" points="14.24,18.64 16.16,19.6 14.56,20.4 12.64,19.44" fill="#D8E1EA"/>
+  <polygon class="screen" points="12.96,21.84 14.24,22.48 14.24,20.88 12.96,20.24" fill="#ECF0F5" stroke="none"/>
+  <polygon class="front" points="9.92,25.6 11.2,26.24 11.2,16.32 9.92,15.68" fill="#ACBFD3"/>
+  <polygon class="side" points="12.48,25.6 11.2,26.24 11.2,16.32 12.48,15.68" fill="#6C8EB1"/>
+  <polygon class="top" points="11.2,15.04 12.48,15.68 11.2,16.32 9.92,15.68" fill="#D8E1EA"/>
+  <polygon class="front" points="2.56,13.92 14.72,20 14.72,18.08 2.56,12" fill="#ACBFD3"/>
+  <polygon class="side" points="29.44,12.64 14.72,20 14.72,18.08 29.44,10.72" fill="#6C8EB1"/>
+  <polygon class="top" points="17.28,4.64 29.44,10.72 14.72,18.08 2.56,12" fill="#D8E1EA"/>
+  <polygon class="screen" points="3.84,14.24 13.44,19.04 13.44,17.76 3.84,12.96" fill="#ECF0F5" stroke="none"/>
+</svg>

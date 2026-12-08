@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Fabrik (SH-221, JD48; Visio: Fabrik): Halle über 2 × 2 Zellen mit fünf Sheds (Glasflächen nach +u), Tor und
+# Fenstern, dahinter ein Schornstein (eigene Zeichnung).
+master: 3-D factory
+name.de: Fabrik
+name.en: Factory
+name.es: Fábrica
+name.it: Fabbrica
+name.fr: Usine
+prompt.de: Fabrik: Fabrikhalle mit Sheddach und Schornstein über 2 × 2 Zellen (isometrisch).
+prompt.en: Factory: a factory hall with a sawtooth roof and a chimney over 2 × 2 cells (isometric).
+prompt.es: Fábrica: nave industrial con cubierta en diente de sierra y chimenea sobre 2 × 2 celdas (isométrico).
+prompt.it: Fabbrica: capannone con copertura a shed e ciminiera su 2 × 2 celle (isometrico).
+prompt.fr: Usine : usine à toit en sheds et cheminée sur 2 × 2 cellules (isométrique).
+keywords.de: Fabrik, Werk, Industrie, Halle, Sheddach, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: factory, plant, industry, hall, sawtooth roof, building, house, 3-D, isometric, directions, map
+keywords.es: fábrica, industria, nave, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: fabbrica, industria, capannone, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: usine, industrie, atelier, sheds, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_factory.svg
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 37.5 mm
+Height.us = 1.5 in
+QuickStyleFillColor = 100
+LocPinX = Width*0.5
+LocPinY = Height*0.26667
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

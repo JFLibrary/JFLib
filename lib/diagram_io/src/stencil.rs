@@ -185,8 +185,9 @@ impl fmt::Display for SourceError {
 /// plants, garden, parking and roads, sports, public spaces, irrigation, accident sketches), the
 /// submenu Pläne und Grundrisse › Außenanlagen;
 /// (JD49) `orgstyles`: the eleven organization chart styles (SH-045 to SH-055), the submenu
-/// Geschäft › Organigramm
-pub const CATEGORIES: [&str; 21] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw", "services", "building", "furnishing", "outdoor", "orgstyles"];
+/// Geschäft › Organigramm; (JD48) `directions`: the map stencils (recreation, landmarks, metro,
+/// roads, transportation, directional map 3-D), the submenu Pläne und Grundrisse › Karte
+pub const CATEGORIES: [&str; 22] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw", "services", "building", "furnishing", "outdoor", "orgstyles", "directions"];
 
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one

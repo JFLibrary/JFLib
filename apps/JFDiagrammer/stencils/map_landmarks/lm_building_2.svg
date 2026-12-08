@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Building 2, 3-D landmark</title>
+  <polygon class="top" points="12,20 46,20 56,10 22,10" fill="#D8E1EA"/>
+  <polygon class="side" points="46,20 56,10 56,30 46,40" fill="#6C8EB1"/>
+  <rect class="front" x="12" y="20" width="34" height="20" fill="#ACBFD3"/>
+  <polygon class="top" points="10,21 46,21 43,6 25,6" fill="#D8E1EA"/>
+  <polygon class="side" points="46,21 58,9 43,6" fill="#6C8EB1"/>
+  <rect class="screen" x="13.4" y="23" width="4" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="20.2" y="23" width="4" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="27" y="23" width="4" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="33.8" y="23" width="4" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="40.6" y="23" width="4" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="13.4" y="31" width="4" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="20.2" y="31" width="4" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="33.8" y="31" width="4" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="40.6" y="31" width="4" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="deep" x="26" y="31" width="6" height="9" fill="#415D7A"/>
+  <polygon class="top" points="22,31.9 31,31.9 33.5,29.4 24.5,29.4" fill="#D8E1EA"/>
+  <polygon class="side" points="31,31.9 33.5,29.4 33.5,30.6 31,33.1" fill="#6C8EB1"/>
+  <rect class="front" x="22" y="31.9" width="9" height="1.2" fill="#ACBFD3"/>
+  <polygon class="deep" points="48,21 51,18 51,22.5 48,25.5" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="53,16 56,13 56,17.5 53,20.5" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="48,29 51,26 51,30.5 48,33.5" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="53,24 56,21 56,25.5 53,28.5" fill="#415D7A" stroke="none"/>
+</svg>

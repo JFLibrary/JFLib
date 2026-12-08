@@ -127,6 +127,12 @@
 //   diagramiotest --write-jd47-gegenprobe DIR   (JD47) the outdoor stencils, the site plan and the reflected
 //                                         ceiling plan, the probe sheet, every master and the sizes for the
 //                                         Visio counter-check
+//   diagramiotest --write-jd48-probe DIR   (JD48) probeblatt-jd48.vsdx and a PNG per page: the map stencils, a
+//                                         directions map and the same as a directions map 3-D (stencil_directions.rs)
+//   diagramiotest --write-jd48-gegenprobe DIR   (JD48) the map stencils, their templates, the probe sheet and every
+//                                         master for the Visio counter-check
+//   diagramiotest --write-jd48-overview DIR [--folder F]   (JD48) <folder>-alle.png and -alle-kontrast.png
+//                                         of the map stencils
 //   diagramiotest --write-jd43-overview DIR   (JD43) <folder>-alle.png and -alle-kontrast.png of the
 //                                         flowchart norms and older notations (stencil_notations.rs)
 //   diagramiotest --write-jd43-probe DIR   (JD43) probeblatt-jd43.vsdx and a PNG per page: shapes, an
@@ -410,6 +416,8 @@ mod stencil_notations;
 mod stencil_electrical;
 mod stencil_furnishing;
 mod stencil_site;
+// (JD48) the map stencils (Karte und Wegbeschreibung)
+mod stencil_directions;
 // (JD35) the P3 electrical stencils
 mod stencil_electrical2;
 // (JD38) the process engineering stencils
@@ -634,6 +642,18 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd46-probe") {
         // (JD46) probeblatt-jd46.vsdx and a PNG per page
         return stencil_furnishing::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd48-overview") {
+        // (JD48) <folder>-alle.png and -alle-kontrast.png of the map stencils
+        return stencil_directions::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd48-probe") {
+        // (JD48) probeblatt-jd48.vsdx and a PNG per page
+        return stencil_directions::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd48-gegenprobe") {
+        // (JD48) the stencils, the templates of VL-64 and their starters, the probe sheet and every shape for Visio
+        return stencil_directions::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd43-overview") {
         // (JD43) <folder>-alle.png and -alle-kontrast.png of the flowchart norms and older notations
@@ -1016,6 +1036,10 @@ fn run() -> i32 {
         // (JD47) the outdoor stencils
         if h.on("stencils/outdoor") {
             stencil_site::run(&mut h);
+        }
+        // (JD48) the map stencils
+        if h.on("stencils/directions") {
+            stencil_directions::run(&mut h);
         }
         // (JD42) the software stencils
         if h.on("stencils/sw") {

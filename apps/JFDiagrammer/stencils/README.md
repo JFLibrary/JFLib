@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD44) `services` (Untermenü Pläne und Grundrisse › Haustechnik), (JD45) `building` (Untermenü Pläne und Grundrisse › Gebäude und Sicherheit), (JD46) `furnishing` (Untermenü Pläne und Grundrisse › Einrichtung), (JD47) `outdoor` (Untermenü Pläne und Grundrisse › Außenanlagen), (JD49) `orgstyles` (Untermenü Geschäft › Organigramm) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD44) `services` (Untermenü Pläne und Grundrisse › Haustechnik), (JD45) `building` (Untermenü Pläne und Grundrisse › Gebäude und Sicherheit), (JD46) `furnishing` (Untermenü Pläne und Grundrisse › Einrichtung), (JD47) `outdoor` (Untermenü Pläne und Grundrisse › Außenanlagen), (JD49) `orgstyles` (Untermenü Geschäft › Organigramm), (JD48) `directions` (Untermenü Pläne und Grundrisse › Karte) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -1665,6 +1665,63 @@ dort `python make_site.py [ORDNER …]` aufrufen und das Ergebnis committen, die
   Streifen kleben Ende an Ende, Tor und Zebrastreifen docken, Regner in der Leitung); Ansicht
   `diagramiotest --write-jd47-overview DIR [--folder F]` (mit `JFD_SOURCES_DIR=apps/JFDiagrammer` von der Platte),
   Probeblatt `--write-jd47-probe DIR`, Visio-Gegenprobe `--write-jd47-gegenprobe DIR`.
+
+## Karte und Wegbeschreibung (JD48)
+
+Sechs Schablonen der Kategorie `directions` (Weitere Shapes › Pläne und Grundrisse › Karte, gelesen bei Bedarf wie die
+Einrichtung; FEATURES 4.2 und 4.8, SH-216 bis SH-221): `map_recreation` „Freizeitanlagen“ (SH-216), `map_landmarks`
+„Markante Gebäude“ (SH-217), `map_metro` „Stadtbahn“ (SH-218), `map_roads` „Straßen“ (SH-219), `map_transport` „Verkehr“
+(SH-220) und `map_directions_3d` „Wegbeschreibung 3D“ (SH-221). Die Master schreibt `make_directions.py` aus den Tabellen
+`dir_common/sym_*.py` (erster Teil = Probeblatt, `*2.py` = der Rest; nach einer Änderung dort aufrufen und das Ergebnis
+committen, die `.master`- und `.svg`-Dateien nicht von Hand ändern; `make_directions.py MODUL` schreibt nur dessen Master).
+Helfer in `dir_common/dcommon.py` (Kopf lesen) und `dir_common/iso.py`.
+
+- **Was Visio tut** (Erkundung in Visio 16, nur Mechanik): Straßen sind Bänder einer Farbe ohne Umriss, Überschneidungen
+  fließen deshalb ineinander; die Breite kommt aus Shape-Daten (bei Visio aus Daten der Seite), schmal/normal/breit im
+  Kontextmenü; Kreuzungen, Kurven und Anschlussstellen sind eigene Shapes mit Verbindungspunkten an den Armen, an denen
+  die Enden der Straßen kleben; die „intelligenten“ Straßen kleben mit einem Steuerpunkt am nächsten Straßenstück.
+  Die 3D-Wegbeschreibung sind feste Kacheln ohne Kleben.
+- **Straßen und Stadtbahnlinien sind Wände einer eigenen Art** (JD31, JD44): 1D auf der Achse (`User.JFD_WallAxis`,
+  `User.JFD_WallThickness` = `Prop.Width`, `User.JFD_DockKind` 7 Straßen, 8 Stadtbahn), das Band eine halbe Breite über
+  die Enden (Ecken schließen sich) oder mit runden Enden, gebogen als Kreisbogen durch den gelben Punkt (wie die
+  gekrümmte Wand). Ein freies Ende auf einer anderen Straße klebt an deren Ende oder auf deren Achse (Einmündung,
+  `diagram_core::plan::join`); Kreuzungen, Kurven und Kreisverkehr sind 2D-Shapes mit Achse und einem Verbindungspunkt
+  je Arm; Stationen (und Straßenunterbrechung, Brücke) docken wie Türen in die Linie bzw. Straße (`User.JFD_Opening` 3).
+  In Visio halten die statischen Klebungen (`PAR(PNT(…))`) dasselbe.
+- **Breiten in Papiergröße** mal `User.S` (die Masterseiten sind 1:1, eine Wegbeschreibung ist eine Skizze);
+  schmal/normal/breit im Kontextmenü setzen sie auf jeder Seite.
+- **Farben:** Straßen in Variantenfarbe 7 (Schiefer in NetLab), Mittellinie und Markierungen in der hellen Designfarbe,
+  Stadtbahnlinien, Kacheln und Symbole in der Variantenfarbe ihres Schnellformats. Die Mittellinie ist ein eigenes
+  Linienmuster (`line_pattern: tile`, Striche in Papiergröße), sie endet eine halbe Breite vor jedem Ende (keine Striche in
+  der Kreuzung); das Gleis ebenso (Schienen und Schwellen).
+- **Verkehrszeichen** nach dem Wiener Übereinkommen in der Form der StVO (F2, F14): Form und Farbe sind die Bedeutung und
+  fest (begründete Ausnahme wie die Sicherheitszeichen), Buchstaben und Piktogramme eigene eckige Zeichnungen, je Farbe
+  ein Teil der Gruppe.
+- **Freizeit-Piktogramme** auf Kacheln von 10 mm wie SH-274 und die Pins von SH-189 (eigene Piktogramme, Entscheidung des
+  Nutzers); **markante Gebäude** als 3D-Symbole von JD37 (Töne der Variantenfarbe, `icon3d_common/tones.inc`), der Name
+  darunter mit gelbem Punkt; **Wegbeschreibung 3D** isometrisch (2:1), eine Zelle 20 × 10 mm, der Pin in der Mitte der
+  Bodenzelle, Bodenstücke ohne Umriss.
+- **Intelligente Straßen** (SH-220: Straße 1–3, mit Entfernung, Kreuzung 1/2, Straße mit Versatz) sind 1D-Gruppen und
+  Wände derselben Art: die Achse ist die eigene Geometrie der Gruppe, ein Linienzug über die gelben Biegepunkte (jedes
+  gerade Stück nimmt Einmündungen und Öffnungen), das Band ein Teil als Linie so breit wie die Straße (runde Enden und
+  Ecken, wie Visio seine Straßen zeichnet), Mittellinie bzw. Mittelstreifen eigene Teile, um eine halbe Breite vor den
+  freien Enden gekürzt. Die Straßenart (Shape-Daten und Kontextmenü wie die Typwahl von BPMN) setzt Breite (8 / 6,5 /
+  5 / 3,5 / 2,5 mm) und Markierung. Visios Steuerpunkt „An benachbartes Straßenstück kleben“ braucht es nicht: freie
+  Enden fügen sich von selbst an.
+- **Anschlussstellen** (Kleeblatt, Raute) sind Gruppen: die untere Straße, Schleifen bzw. Rampen und die obere Straße
+  mit dunklen Brückenrändern als eigene Teile (Flächen eines Shapes höben sich auf), Achse und Punkte wie bei den
+  Kreuzungen. **Brücke** und **Straßenunterbrechung** sind Öffnungen der Straßen.
+- **Nummernschilder** (Straßennummer 1/2, Europastraße, Anschlussstellennummer, Pfeilwegweiser) tragen die Nummer bzw.
+  das Ziel als Text des Shapes (fett, auf dem Schild), die übrigen Buchstaben und Zeichen sind Geometrie.
+- **Maßstab** (SH-217): eine eigene Leiste in Papiergröße, die Entfernung am Ende ist Text; die Maßstabsleiste der
+  Bemaßung (SH-267, in Metern auf der Seite) passt nicht zur Skizze.
+- **3D-Kacheln drehen nicht**, sie werden waagerecht gespiegelt (u und v tauschen); flache Kacheln auch um 180 Grad.
+  Die QuickInfo jeder Straßenkachel sagt, wohin sie führt und was Spiegeln ergibt.
+- **NameU eindeutig über alle Schablonen** („Map …“, „3-D …“, „… sign“); Prüfung `stencils/directions/names`.
+- Prüfen: `diagramiotest --check --only stencils/directions`; Ansicht `--write-jd48-overview DIR [--folder F]` (mit
+  `JFD_SOURCES_DIR=apps/JFDiagrammer` die Quellen von der Platte), Probeblatt `--write-jd48-probe DIR`, für Visio
+  `--write-jd48-gegenprobe DIR` (Schablonen, Vorlagen VL-64 mit Startdiagrammen, Probeblatt, alle Shapes, das
+  Klebe-Blatt `JD48-Kleben.vsdx`).
 
 ## Datengrafiken (JD19)
 

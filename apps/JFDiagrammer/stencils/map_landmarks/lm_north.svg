@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>North, 3-D landmark</title>
+  <polygon class="front" points="32,4 42,40 32,32 22,40" fill="#ACBFD3"/>
+  <polygon class="top" points="32,4 32,32 22,40" fill="#D8E1EA" stroke="none"/>
+  <polyline class="ink" points="29,46 29,40 35,46 35,40" stroke-width="1.2"/>
+</svg>

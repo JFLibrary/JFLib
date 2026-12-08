@@ -1,0 +1,213 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Tennis (SH-216, JD48): Schläger, die Bespannung als Löcher im Kopf, der Griff mit Fuge, daneben der Ball (eigenes
+# Zeichen).
+master: Map tennis
+name.de: Tennis
+name.en: Tennis
+name.es: Tenis
+name.it: Tennis
+name.fr: Tennis
+prompt.de: Tennis: Tennisplatz; Piktogramm auf quadratischem Feld, Farben aus dem Design.
+prompt.en: Tennis: a tennis court; pictogram on a square field, colours from the design.
+prompt.es: Tenis: pista de tenis; pictograma sobre un campo cuadrado, colores del tema.
+prompt.it: Tennis: campo da tennis; pittogramma su un campo quadrato, colori del tema.
+prompt.fr: Tennis : court de tennis ; pictogramme sur un champ carré, couleurs du thème.
+keywords.de: Tennis, Tennisplatz, Schläger, Ball, Freizeit, Piktogramm, Karte
+keywords.en: tennis, tennis court, racket, ball, recreation, pictogram, map
+keywords.es: tenis, pista de tenis, raqueta, pelota, ocio, pictograma, mapa
+keywords.it: tennis, campo da tennis, racchetta, pallina, tempo libero, pittogramma, mappa
+keywords.fr: tennis, court de tennis, raquette, balle, loisirs, pictogramme, carte
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# das Feld in der Variantenfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Schlägerkopf, Bespannung als Löcher
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5593; Y = Height*0.6975
+LineTo  X = Width*0.5342; Y = Height*0.7287
+LineTo  X = Width*0.5057; Y = Height*0.7561
+LineTo  X = Width*0.4746; Y = Height*0.7786
+LineTo  X = Width*0.4419; Y = Height*0.7958
+LineTo  X = Width*0.4085; Y = Height*0.807
+LineTo  X = Width*0.3754; Y = Height*0.8119
+LineTo  X = Width*0.3437; Y = Height*0.8104
+LineTo  X = Width*0.3143; Y = Height*0.8025
+LineTo  X = Width*0.2881; Y = Height*0.7884
+LineTo  X = Width*0.2659; Y = Height*0.7686
+LineTo  X = Width*0.2484; Y = Height*0.7437
+LineTo  X = Width*0.2361; Y = Height*0.7144
+LineTo  X = Width*0.2294; Y = Height*0.6816
+LineTo  X = Width*0.2285; Y = Height*0.6464
+LineTo  X = Width*0.2334; Y = Height*0.6098
+LineTo  X = Width*0.244; Y = Height*0.5728
+LineTo  X = Width*0.26; Y = Height*0.5367
+LineTo  X = Width*0.2807; Y = Height*0.5025
+LineTo  X = Width*0.3058; Y = Height*0.4713
+LineTo  X = Width*0.3343; Y = Height*0.4439
+LineTo  X = Width*0.3654; Y = Height*0.4214
+LineTo  X = Width*0.3981; Y = Height*0.4042
+LineTo  X = Width*0.4315; Y = Height*0.393
+LineTo  X = Width*0.4646; Y = Height*0.3881
+LineTo  X = Width*0.4963; Y = Height*0.3896
+LineTo  X = Width*0.5257; Y = Height*0.3975
+LineTo  X = Width*0.5519; Y = Height*0.4116
+LineTo  X = Width*0.5741; Y = Height*0.4314
+LineTo  X = Width*0.5916; Y = Height*0.4563
+LineTo  X = Width*0.6039; Y = Height*0.4856
+LineTo  X = Width*0.6106; Y = Height*0.5184
+LineTo  X = Width*0.6115; Y = Height*0.5536
+LineTo  X = Width*0.6066; Y = Height*0.5902
+LineTo  X = Width*0.596; Y = Height*0.6272
+LineTo  X = Width*0.58; Y = Height*0.6633
+LineTo  X = Width*0.5593; Y = Height*0.6975
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4942; Y = Height*0.4505
+LineTo  X = Width*0.5351; Y = Height*0.4792
+LineTo  X = Width*0.5064; Y = Height*0.5201
+LineTo  X = Width*0.4655; Y = Height*0.4915
+LineTo  X = Width*0.4942; Y = Height*0.4505
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3967; Y = Height*0.4677
+LineTo  X = Width*0.4376; Y = Height*0.4964
+LineTo  X = Width*0.4089; Y = Height*0.5373
+LineTo  X = Width*0.368; Y = Height*0.5086
+LineTo  X = Width*0.3967; Y = Height*0.4677
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.454; Y = Height*0.5078
+LineTo  X = Width*0.495; Y = Height*0.5365
+LineTo  X = Width*0.4663; Y = Height*0.5775
+LineTo  X = Width*0.4253; Y = Height*0.5488
+LineTo  X = Width*0.454; Y = Height*0.5078
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5114; Y = Height*0.548
+LineTo  X = Width*0.5523; Y = Height*0.5767
+LineTo  X = Width*0.5236; Y = Height*0.6176
+LineTo  X = Width*0.4827; Y = Height*0.5889
+LineTo  X = Width*0.5114; Y = Height*0.548
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3565; Y = Height*0.525
+LineTo  X = Width*0.3975; Y = Height*0.5537
+LineTo  X = Width*0.3688; Y = Height*0.5947
+LineTo  X = Width*0.3278; Y = Height*0.566
+LineTo  X = Width*0.3565; Y = Height*0.525
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4139; Y = Height*0.5652
+LineTo  X = Width*0.4548; Y = Height*0.5939
+LineTo  X = Width*0.4261; Y = Height*0.6348
+LineTo  X = Width*0.3852; Y = Height*0.6061
+LineTo  X = Width*0.4139; Y = Height*0.5652
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4712; Y = Height*0.6053
+LineTo  X = Width*0.5122; Y = Height*0.634
+LineTo  X = Width*0.4835; Y = Height*0.675
+LineTo  X = Width*0.4425; Y = Height*0.6463
+LineTo  X = Width*0.4712; Y = Height*0.6053
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3164; Y = Height*0.5824
+LineTo  X = Width*0.3573; Y = Height*0.6111
+LineTo  X = Width*0.3286; Y = Height*0.652
+LineTo  X = Width*0.2877; Y = Height*0.6233
+LineTo  X = Width*0.3164; Y = Height*0.5824
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3737; Y = Height*0.6225
+LineTo  X = Width*0.4147; Y = Height*0.6512
+LineTo  X = Width*0.386; Y = Height*0.6922
+LineTo  X = Width*0.345; Y = Height*0.6635
+LineTo  X = Width*0.3737; Y = Height*0.6225
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4311; Y = Height*0.6627
+LineTo  X = Width*0.472; Y = Height*0.6914
+LineTo  X = Width*0.4433; Y = Height*0.7323
+LineTo  X = Width*0.4024; Y = Height*0.7036
+LineTo  X = Width*0.4311; Y = Height*0.6627
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3336; Y = Height*0.6799
+LineTo  X = Width*0.3745; Y = Height*0.7085
+LineTo  X = Width*0.3458; Y = Height*0.7495
+LineTo  X = Width*0.3049; Y = Height*0.7208
+LineTo  X = Width*0.3336; Y = Height*0.6799
+
+# Griff
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5937; Y = Height*0.4042
+LineTo  X = Width*0.7084; Y = Height*0.2404
+LineTo  X = Width*0.6593; Y = Height*0.206
+LineTo  X = Width*0.5446; Y = Height*0.3698
+LineTo  X = Width*0.5937; Y = Height*0.4042
+
+# Ball
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.74; Y = Height*0.76; A = Width*0.74+Width*0.07; B = Height*0.76; C = Width*0.74; D = Height*0.76+Width*0.07
