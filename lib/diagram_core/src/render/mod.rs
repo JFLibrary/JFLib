@@ -977,12 +977,9 @@ impl<'d, 'm> Builder<'d, 'm> {
                 return;
             }
         }
-        // (JD50, MS-11) a fill pattern master that USE() names (patterns.rs)
+        // (JD50, MS-11) a fill pattern master that USE() names: no ground (patterns.rs)
         if let Some(t) = self.pattern_tile(sheet, "FillPattern", 4) {
-            if bg >> 24 != 0 {
-                self.push_fill(r, Role::Shape, fill.clone(), Paint::Solid(bg));
-            }
-            self.fill_pattern(r, fill, &t, fg);
+            self.fill_pattern(r, fill, &t);
             return;
         }
         match style::fill_pattern(pattern) {

@@ -9,8 +9,10 @@
 //   line end (PatternFlags & 2): 0x100 upright (not turned with the line); its size is the master's
 //   fill pattern (PatternFlags & 4): 0x0000 tiles over the shape's area from its lower left corner,
 //     0x1000 one copy in its middle, 0x2000 one copy stretched over its box; cut to the area (the
-//     fills by geom::region's intersection, the lines piece by piece); the pattern's fills and lines in
-//     the shape's FillForegnd over FillBkgnd
+//     fills by geom::region's intersection, the lines piece by piece); in the master's own colours
+//     and line weight, with no ground under it (Visio 16, measured 2026-12-08: a red FillForegnd, a
+//     yellow FillBkgnd and a green line of the shape change nothing in the pattern, the page shows
+//     between its tiles)
 //
 // A fill pattern of more than MAX_TILES tiles is left out (a tiny master over a large shape).
 
@@ -36,6 +38,9 @@ pub(super) struct Tile {
     pub flags: u32,
     /// the master's line weight (fill patterns draw their lines with it)
     pub weight: f64,
+    /// the master shape's fill and line colour (None: no fill, no line)
+    pub fill_color: Option<u32>,
+    pub line_color: Option<u32>,
 }
 
 // a path's sub-paths as polylines (curves cut into 16)
@@ -204,9 +209,11 @@ impl Builder<'_, '_> {
         let h = self.num_sym(ms, names::HEIGHT).unwrap_or(0.0);
         let ly = if kind == 4 { 0.0 } else { self.num(ms, "LocPinY").unwrap_or(h * 0.5) };
         let weight = self.num(ms, "LineWeight").unwrap_or(1.0 / 96.0);
+        let fill_color = (self.num(ms, "FillPattern").unwrap_or(1.0) != 0.0).then(|| super::with_alpha(self.color_cell(ms, None, "FillForegnd", 100, 0xFFFFFF), self.num(ms, "FillForegndTrans").unwrap_or(0.0)));
+        let line_color = (self.num(ms, "LinePattern").unwrap_or(1.0) != 0.0).then(|| super::with_alpha(self.color_cell(ms, None, "LineColor", 100, 0x000000), self.num(ms, "LineColorTrans").unwrap_or(0.0)));
         let Outline { fill, line, .. } = self.outlines(ms, w, h);
         let at = Xform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: -ly };
-        Some(Tile { fill: fill.map(&at), line: line.map(&at), w, h, flags, weight })
+        Some(Tile { fill: fill.map(&at), line: line.map(&at), w, h, flags, weight, fill_color, line_color })
     }
 
     /// a line pattern's tiles along `line` (see the head of this file): the line under them for
@@ -258,8 +265,8 @@ impl Builder<'_, '_> {
         }
     }
 
-    /// a fill pattern over `area` (page inches) in colour `fg` (see the head of this file)
-    pub(super) fn fill_pattern(&mut self, r: ShapeRef, area: &Path, t: &Tile, fg: u32) {
+    /// a fill pattern over `area` (page inches) in the master's colours (see the head of this file)
+    pub(super) fn fill_pattern(&mut self, r: ShapeRef, area: &Path, t: &Tile) {
         let Some(bb) = area.hull() else { return };
         let (bw, bh) = (bb[2] - bb[0], bb[3] - bb[1]);
         let mode = t.flags & 0x3000;
@@ -296,7 +303,7 @@ impl Builder<'_, '_> {
                 }
             }
         }
-        if !tiles.is_empty() {
+        if let (false, Some(fg)) = (tiles.is_empty(), t.fill_color) {
             if let Ok(cut) = region::intersection(&[Operand::closed(tiles), Operand::closed(polys.clone())], FillRule::EvenOdd) {
                 let mut f = Path::default();
                 for c in cut {
@@ -322,8 +329,8 @@ impl Builder<'_, '_> {
                 clip_line(&p, &polys, &mut l);
             }
         }
-        if !l.is_empty() {
-            let st = Stroke { color: fg, width: t.weight, dash: Vec::new(), cap: super::Cap::Round, join: super::Join::Round };
+        if let (false, Some(lc)) = (l.is_empty(), t.line_color) {
+            let st = Stroke { color: lc, width: t.weight, dash: Vec::new(), cap: super::Cap::Round, join: super::Join::Round };
             self.push_stroke(r, Role::Shape, l, st);
         }
     }
@@ -360,7 +367,7 @@ mod tests {
     }
 
     // a page with a 2 x 1 rectangle whose FillPattern names a master of 0.2 x 0.2 with these flags
-    fn filled(flags: u32) -> usize {
+    fn filled(flags: u32) -> (usize, usize) {
         let mut doc = Document::new(DocKind::Drawing);
         let mut tx = doc.transaction("t");
         let page = tx.add_page("P", "P", false, None).unwrap();
@@ -375,16 +382,17 @@ mod tests {
         tx.set_formula(SheetRef::Shape(s), &a, "USE(\"Dots\")").unwrap();
         tx.commit();
         let d = render::build(&doc, page, &mut render::ApproxMeasure, &render::Options::default());
-        d.items.iter().filter(|i| matches!(i.kind, ItemKind::Fill { .. })).count()
+        let n = |f: fn(&ItemKind) -> bool| d.items.iter().filter(|i| f(&i.kind)).count();
+        (n(|k| matches!(k, ItemKind::Fill { .. })), n(|k| matches!(k, ItemKind::Stroke { .. })))
     }
 
     #[test]
     fn a_fill_pattern_master_fills_the_area() {
-        // the ground and the tiles (one item for all of them): two fills; a centred one too
-        assert_eq!(filled(4), 2);
-        assert_eq!(filled(4 | 0x1000), 2);
-        // a master that is a line pattern is no fill pattern: the plain fill
-        assert_eq!(filled(1), 1);
+        // the tiles' fills and lines (one item each, no ground) and the shape's line; a centred one too
+        assert_eq!(filled(4), (1, 2));
+        assert_eq!(filled(4 | 0x1000), (1, 2));
+        // a master that is a line pattern is no fill pattern: the plain fill and line
+        assert_eq!(filled(1), (1, 1));
     }
 
     #[test]
