@@ -4,6 +4,9 @@
 //                                     units), dpi, refresh rate, the primary one first; when the
 //                                     set or one of them changes, E_SETTINGS with SET_MONITORS
 //   monitor_at(x, y) -> Option<Monitor>   the monitor holding a desktop point, else the primary
+//   test_monitor() / test_place(dx, dy)   (test aids) the monitor jfgui_TEST_MONITOR names and a
+//                                     test window's place on it: real windows of the test suite
+//                                     open there instead of on the primary monitor
 //   pick_available() -> bool          the user can pick a colour outside the app's windows here
 //   pick_start() -> Result<(), ScreenError>   the user clicks a pixel anywhere on the screen (Esc
 //                                     or a right click cancels); the answer is ScreenEvent::Color
@@ -180,6 +183,34 @@ pub fn monitor_at(x: i32, y: i32) -> Option<Monitor> {
     let v = monitors();
     let inside = |m: &&Monitor| x >= m.rect[0] && y >= m.rect[1] && x < m.rect[0] + m.rect[2] && y < m.rect[1] + m.rect[3];
     v.iter().find(inside).or(v.first()).cloned()
+}
+
+/// (test aid) the monitor jfgui_TEST_MONITOR names, where tests put their real windows instead
+/// of the primary monitor (`build_rs.py test` passes the variable on): a monitor's name, on
+/// Windows also "N" for "\\.\DISPLAYN" (the system's own numbers; elsewhere no numbering matches
+/// the user's -- WSLg's outputs are rdp-0, rdp-3, ...); None when unset, empty, "0" or no such
+/// monitor is connected
+pub fn test_monitor() -> Option<Monitor> {
+    let want = crate::env("jfgui_TEST_MONITOR")?;
+    let want = want.trim();
+    if want.is_empty() || want == "0" {
+        return None;
+    }
+    let name = match want.parse::<u32>() {
+        Ok(n) if cfg!(windows) => alloc::format!("\\\\.\\DISPLAY{n}"),
+        Ok(_) => return None,
+        Err(_) => String::from(want),
+    };
+    monitors().into_iter().find(|m| m.name == name)
+}
+
+/// (test aid) the place of a test window: dx, dy from the top left of test_monitor()'s work area
+/// (desktop units); without one dx, dy themselves, as before the variable
+pub fn test_place(dx: i32, dy: i32) -> (i32, i32) {
+    match test_monitor() {
+        Some(m) => (m.work[0] + dx, m.work[1] + dy),
+        None => (dx, dy),
+    }
 }
 
 /// whether the user can pick a colour anywhere on the screen here

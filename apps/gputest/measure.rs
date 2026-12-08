@@ -238,7 +238,8 @@ pub fn run(t: &mut T, g: &Gpu, c: &Config) -> Option<Report> {
         } else {
             plat::win_set_rect(w, plat::PW_KEEP, plat::PW_KEEP, cw, ch);
         }
-        plat::win_show(w, plat::PWS_SHOW);
+        // (a test on a desktop in use leaves the keyboard where it is)
+        plat::win_show(w, if plat::env("jfgui_TEST_NOACTIVATE").is_some() { plat::PWS_SHOWNA } else { plat::PWS_SHOW });
         if c.fullscreen {
             plat::win_cmd(w, plat::WCMD_FULLSCREEN);
         }
