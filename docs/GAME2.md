@@ -21,7 +21,7 @@ Vom Nutzer am 05.12.2026:
 | S9 | Fahrzeuge im Stil der 1910er Jahre mit erfundenen Marken: keine echten Namen oder Logos (Mercedes, Opel) im öffentlichen Repository. |
 | S10 | (06.12.2026, nach den Bildern von Welle 1) Der Stil ist noch viel zu nah an Spiel 1. Die Mechaniken passen, der Detailgrad muss deutlich hinauf, auch wenn das Modellieren länger dauert. Stil 1 heißt darum **stilisiert-detailliert**: ausmodellierte Formen statt Quader, Figuren mit Gesichtern, Kleidung und Händen, Häuser mit echtem Fachwerk, Fenstern, Läden und Ziegeln, gemalt wirkende Texturen, weiches Licht mit Umgebungsverdeckung, keine harten Umrisse; etwa der Detailgrad großer stilisierter Abenteuerspiele (ohne eines nachzubauen). |
 | S11 | (06.12.2026) Figuren sind glatte Modelle mit Haut, die sich an den Gelenken biegen: Skinning auf der GPU kommt schon in Spiel 2. |
-| S12 | (06.12.2026) Vor dem Bau der Stadt eine **Stilprobe**: eine Straßenecke am Markt im Ziel-Detail, die der Nutzer an Bildern abnimmt. |
+| S12 | (06.12.2026) Vor dem Bau der Stadt eine **Stilprobe**: eine Straßenecke am Markt im Ziel-Detail, die der Nutzer an Bildern abnimmt. (08.12.2026) **Das Aussehen ist abgenommen**; die Mängel der Modelle (Überlappungen, verschobene und fehlende Teile) behebt die Qualitätsrunde vor Welle 3. |
 
 ## Inhalt
 
@@ -139,7 +139,7 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | Welle | a | b | c |
 | --- | --- | --- | --- |
 | 1 Grundlagen | **gebaut** (06.12.2026): `lib/anim`, Figuren aus starren Teilen (eine Demo der Technik, nicht der Stil); `lib/gltf` liest Skins und Animationen | **gebaut**: Fahrzeuge in `lib/physics` | **gebaut**: Gelände in `render3d` (Höhenfeld, Clipmaps, gemischte Materialien) |
-| 2 Stilprobe | Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
+| 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
 | 3 Welt | Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
 | 4 Spielbar | `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren | Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten | Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft |
 | 5 Leben | Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
@@ -683,3 +683,14 @@ Pixel, aus mehreren Richtungen) dazu fanden, behoben in den Skripten von `apps/g
   nicht zu lösen (0,5 probiert: feiner, aber gleich). Die Regeln der Passung stehen noch nicht in den Modulen
   (`model.allow` gibt es erst mit dem Zweig der Prüfung). Bilder vorher und nachher in
   `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2q-haus\`.
+
+## Welle 2: zusammengeführt (Stand 08.12.2026)
+
+Die drei Teile der Qualitätsrunde liegen zusammen auf dem Stand der Stilprobe. Die Regeln der Passung stehen gesammelt in
+`apps/modeltool/tests/stilprobe_regeln.jfs` (der Abschnitt von Auto und Figur nach deren umbenannten Teilen, die
+Ergänzungen der Häuser); in die Module ziehen sie mit dem Bau der Stadt (Welle 3). Die Prüfung über die ganze Szene:
+3140 Stücke, 200 182 Dreiecke, **0 Befunde** (`modeltool --stilprobe DIR --pruefen --regeln
+apps/modeltool/tests/stilprobe_regeln.jfs`, 1,6 s). Die Prüfsummen von modeltool: `ff9e060c8233c600` unverändert, die
+zweite Zeile `modeltool stilprobe checksum=a9b1608daac3eb3b results=6654410`. Offen für den Nutzer: die Texturen
+`sandstone` und `slab` (Holzmaserung aus der Nähe), die Laterne an der Gasse statt an der Ecke, Rinnen am mittleren
+Giebelhaus, die um 15 cm tieferen Öffnungen, das Glas, die Matte des Trittbretts, die Geste des Grußes.

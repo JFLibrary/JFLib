@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Added
 
 - `Figure` and `FigurePart` (G7i): a figure of rigid parts on an anim skeleton, its parts render3d instances moved by the posed bones (`part_transform`, `placement`, `FigureStats`)
+- `SkinnedFigure` (G7i, game 2 wave 2a): lib/anim's skeleton drives render3d's GPU skinning; the parts of a skinned figure (`SkinnedPart`), their joints from a pose each frame (inverse binds as render3d takes them)
 
 ## [0.2.2] - 2026-12-02
 
