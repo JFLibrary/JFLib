@@ -484,3 +484,68 @@ Andere GPUs nicht gemessen (die Iris Xe, die T500 und die HD 610 waren schon fü
 - **Die Fenster** sind schwarz (keine Räume dahinter, nur die Sonne spiegelt) und wirken wie Löcher.
 - **Die Verdeckung** sieht man im Schatten (die Gasse am Morgen, unter Konsole und Vorkragungen), in der Sonne kaum: Sie
   wirkt nur auf Himmels- und Umgebungslicht.
+
+## Welle 2, Qualitätsrunde: die Prüfung der Passung
+
+Stand 2026-12-08, Zweig `claude/g2w2q-check` (Basis c5c37a8d8), noch nicht gemergt. Eine Prüfung in `modeltool`, die das
+Muster der Mängel findet, das der Nutzer an der Stilprobe sah („etwas überlappt, ist verschoben oder ein Teil fehlt“),
+bevor jemand Bilder ansieht; für die Stilprobe jetzt und die Stadt später ([modeltool, README](../apps/modeltool/README.md#the-fit-check-game-2-quality-round)).
+
+- **Was sie prüft.** Ein Stück ist eine zusammenhängende Hülle eines Teils (posiert wie die Bilder der Stilprobe). Sie
+  meldet: *durchdringt* (eine Fläche liegt mehr als 3 mm tief in einem anderen geschlossenen Stück, gemessen als der
+  größte Abstand eines Punkts der Fläche zur Oberfläche des anderen, auf rund 1 mm genau), *schwebt* (eine Gruppe von
+  Stücken berührt nichts, das zum Boden reicht; mit dem Abstand zum nächsten Stück), *verdeckt* (ganz in einem anderen;
+  Glas verdeckt nichts) und *deckungsgleich*, *Ende frei* (ein gerader Stab endet kurz vor etwas, ohne es zu berühren:
+  die Sprosse vor der Scheibe), *Öffnung leer* (ein Loch von mindestens 20 cm durch eine ebene Wand ohne Glas, Rahmen oder
+  Tür). Was gewollt ist, sagt das Skript: `model.allow(a, b, depth)`, `model.exempt(teile, arten)`, `model.expect_fit()`
+  (die Prüfung als Regel des Modells); Namen mit `*`, `@material`.
+- **Aufruf.** `modeltool DATEI.jfs --pruefen [--regeln REGELN.jfs]` und `modeltool --stilprobe ORDNER --pruefen`: die
+  Befunde in der Konsole, in `report.json` (`fit`), als Liste `pruefung.txt` (in Gruppen: dieselbe Art zwischen Teilen
+  derselben Namen, ein Fehler einer Konstruktion an jedem Fenster) und als Prüfbogen `pruefbogen_N.png`: je Gruppe zwei
+  Nahbilder aus einer Kamera, das Modell grau mit den beiden Stücken orange und blau, und die beiden allein, das blaue
+  durchscheinend; ein roter Ring an der Stelle. Deterministisch (keine Hash-Tabellen, feste Reihenfolge), Exit-Code 3
+  bei einem Befund.
+- **Die unverbesserte Stilprobe** (186 792 Dreiecke, 2700 Stücke, 33 964 Paare nah beieinander, 10 958 in Berührung).
+  Ohne jede Regel 8572 Befunde in 414 Gruppen (fast alle gewollt: Balken im Putz, Ziegelreihen aufeinander, der First in den Reihen);
+  so ist sie nicht zu gebrauchen, und das ist der Grund für die Regeln. Mit den Regeln aus
+  `apps/modeltool/tests/stilprobe_regeln.jfs` (rund 60 Zeilen, geschrieben, bevor ich die Befunde sah, aus dem Bau der
+  Skripte) 1684 Befunde in 149 Gruppen: 1299 durchdringt, 28 schwebt, 199 verdeckt, 158 Ende frei, keine leere
+  Öffnung. Gefunden werden die genannten Mängel: die Fensterrahmen (Pfosten einen halben Rahmen zu tief: in Bank,
+  Brüstungsriegel, Putz und Sockel, die Sprossen enden vor der Scheibe), die Läden in Steingewänden, Balken, Dachreihen,
+  dem Helm des Erkers und ineinander, die Türfüllungen (ineinander, im Sockel), die Autositze (Lehne 65 mm in der
+  Karosserie, Sitz 35 mm im Kotflügel, Sitz schwebt 51 mm, Pfeifen schweben und stecken 33 mm in der Wand), die Hand in
+  Mütze und Schirm (33 und 15 mm, in der Pose), das Reserverad (32 mm in der Lehne; der Reifen jedes Rads sitzt 55 mm
+  außermittig auf der Felge, darum steckt er 53 mm in der Fahrbahn), die Streifen der Wagentür (schweben 3 mm vor der
+  Wand, enden kurz vor ihr), die Dachfenster (Rahmen und Glas der Gaube liegen ganz in der Gaube, die Giebelfenster ganz
+  im Giebel), dazu Ungenanntes: Zifferblatt und Zeiger aller Uhren liegen im Gehäuse (die Drehung `rotate_x(90)` zeigt
+  nach +z), Laterne (der Schaft steht nicht auf dem Fuß; der Leiterbügel endet 7 mm vor der Konsole des Erkers, die
+  Ranken schweben 9 mm), Scheinwerfer, Seitenlaternen und Hupentrichter des Wagens schweben 50 bis 127 mm, Knöpfe und
+  Uhrkette der posierten Figur 12 bis 16 mm vor der Weste, der Bart 12 mm unter der Nase, Schild und Uhr des Ladens in
+  den Balkenköpfen. Nicht als Mangel gefunden: das zusammengelegte Verdeck (die Spriegel halten es an der Karosserie; dass
+  sie 89 mm durch das Tuch gehen, erlauben die Regeln), Läden durch Ortgangbretter (keine Berührung gemessen).
+- **Falsche Befunde** (von Hand an den Bildern beurteilt): 79 der 1684 (4,7 %), 13 der 149 Gruppen: Rinnenhaken und
+  Ortgangbretter, die kurz vor Rinne oder Dachreihe enden (Ende frei, 63), Enden des Fahrgestells (6), gewollt
+  eingesetzt oder eingehängt: Schild und Schildschmuck, Uhrkette, Lenksäule durch die Spritzwand, Ausleger im Balken,
+  Halter des Reserverads (10); fraglich weitere 4 Gruppen (7 Befunde, 5 mm Lehne im Rahmen, die Auslage im Erdgeschoss).
+  Jede Gruppe ist eine Zeile `model.exempt` oder `model.allow` mehr.
+- **Zeit** (Ryzen 5 3600, andere Sitzungen daneben): 3,5 bis 3,8 s im Release-Build mit den Regeln (Entwicklungs-Build
+  7,3 s, unter Linux in WSL 8,5 s), 19,5 s ohne Regel (jede der 8136 Durchdringungen wird fein vermessen); davon fast alles die
+  Tiefen. Die Abstände aller 33 964 Paare kosten 0,13 s, die schwebenden Gruppen, Enden und Öffnungen zusammen 0,1 s.
+  Gleiche Befunde unter Windows und Linux (Fingerabdruck `04244a5c6424dfc2`).
+- **Tests** (`modeltool --test fit`, `tests/fit.uis`, 227 Prüfungen): gebaute Fälle mit Antworten von Hand (ein Stab 3 mm
+  über einer Platte schwebt mit 3 mm, ein Stab 20 mm in einer Platte steckt 20 mm tief, ein richtig gebauter Rahmen
+  gibt nichts, der Pfosten nach Art der Stilprobe steckt 0,49 m im Boden, ein Würfel im Würfel liegt 0,4 m tief
+  verdeckt, zwei Kisten am selben Ort, eine leere Öffnung, eine Sprosse 3 cm vor dem Pfosten), dieselben gedreht um eine
+  schräge Achse und gespiegelt, ein Arm, den die Pose in einen Block schwenkt (35 mm; in Ruhe schwebt er); die Tiefe
+  gegen eine Brute-Force-Referenz (jedes Dreieck, die Parität von refs.rs) an 40 zufälligen Paaren gedrehter Kisten
+  (höchstens 1,0 mm daneben), der Abstand der Bäume gegen alle Dreieckspaare, die Regeln und ihre Meldungen, derselbe
+  Lauf zweimal. Bruchtest: die Entscheidung innen/außen über die Normale umgedreht, 49 von 215 Prüfungen scheitern (die
+  Tiefen 84 mm daneben). Die Prüfsummen von modeltool unverändert (`ff9e060c8233c600`, `18c526f7e41bf11f`), unter Windows und Linux; die Tests
+  bestehen dort beide (`build_rs.py test modeltool`, 8 von 8).
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2q-check\stilprobe_unverbessert\`: der Prüfbogen der
+  unverbesserten Stilprobe (13 Seiten), `pruefung.txt`, `report.json` (mit den Regeln) und `report_ohne_regeln.json`.
+
+Offen: Die Regeln gehören in die Module, die die Teile machen (`haus_teile.jfs` sagt, dass Balken im Putz stecken), dann
+prüft jedes Modell ohne `--regeln`; danach `model.expect_fit()` in jedes Modell der Stadt. Nicht prüfbar ohne mehr
+Wissen: ob ein Stück, das etwas berührt, am richtigen Ort ist (ein Laden auf der falschen Seite), ob ein Teil fehlt, das
+keine Öffnung hinterlässt, ob etwas hinter (nicht in) einem anderen verschwindet, die Grenzen einer Baugruppe.

@@ -164,6 +164,69 @@ model.camera("markt", [8.5, 2.1, 16.5], [-6.5, 4.2, 0], 50, 1920, 1080)
   [--fov]` (a view of one's own), `--sun X,Y,Z`, `--key`, `--warmth`, `--sat`, `--contrast`, `--ao R`,
   `--ao-strength`, `--bloom` (trying settings without a build); `--bench` the GPU's time per frame of each view.
 
+## The fit check (game 2, quality round)
+
+Whether the pieces of a model fit together, before anyone looks at pictures: what a person sees as "something
+overlaps, is shifted, or a part is missing" (`src/fit.rs`, `src/fitgeom.rs`). A **piece** is one connected shell of a
+part's mesh (a part merged from many boxes has many; the parts of one `model.surface` are welded into one first),
+posed as the model's pose poses it. The check reports:
+
+- **durchdringt** (`penetrates`): a surface lies deeper than 3 mm inside another closed piece, measured as the largest
+  distance to the other's surface of a point of the one's surface inside it (a coarse grid of the overlap, fine
+  grids around the deepest candidates: about 1 mm exact), named smaller piece first, with the place;
+- **schwebt** (`floats`): a group of pieces that touch each other (within 2 mm) but nothing that reaches the ground
+  (the model's lowest point), with the gap to the nearest other piece;
+- **verdeckt** (`hidden`): a piece completely inside another closed one (glass hides nothing), and
+  **deckungsgleich** (`coincident`): two pieces on each other;
+- **Ende frei** (`free_end`): a straight bar (five times longer than wide, filling its box) one of whose ends touches
+  nothing although something lies within three widths of it (a muntin that stops in front of a pane, a post half way
+  up); a bar standing free in the air is no finding;
+- **Öffnung leer** (`open`): a hole of at least 20 cm through a flat wall (an inner border of a flat face that a ray
+  along the normal passes both ways) through which rays at its middle and around it meet nothing within 30 cm: no
+  glass, frame or door.
+
+What it cannot say: whether a piece is in the right place when it touches something (a shutter on the wrong side of a
+window), whether a part that is not there should be (only openings are checked), whether a piece hidden behind (not in)
+another can be seen, and the bounds an assembly should keep (`model.expect_size` checks the whole model).
+
+A script states what is meant; the rules name parts by their names with `*` as a wildcard, or `@material`:
+
+```js
+model.allow("fachwerk", ["fachwerk", "gefach"])         // beams set into each other and into the plaster, any depth
+model.allow("glas", "fensterrahmen", 0.012)             // the pane 12 mm in the frame's rebate, no deeper
+model.exempt(["hebel", "ranke"], ["free_end"])          // these may end free; kinds: floats, hidden, coincident,
+                                                         // free_end, open, penetrates (= allow(parts, "*"))
+model.expect_fit()                                      // the check as a rule of this model: exit 3 on a finding
+model.expect_fit(gap: 0.004, depth: 0.005)              // with other tolerances
+```
+
+The rules belong next to the names they mean (a module that makes windows states that its glass sits in its frames);
+they apply in every model that builds the parts. A file of rules alone (a script that only calls these) can be given
+with `--regeln`.
+
+```sh
+build/win/modeltool.exe haus.jfs --pruefen                    # the check in the build: console, report.json "fit",
+                                                               # DIR/pruefung.txt, DIR/pruefbogen_N.png; exit 3 on a finding
+build/win/modeltool.exe --report haus.jfs --pruefen            # the JSON alone
+build/win/modeltool.exe --stilprobe DIR --pruefen --regeln apps/modeltool/tests/stilprobe_regeln.jfs [--no-images]
+                                                               # the built-in style sample of game 2, posed as its pictures
+```
+
+The findings come grouped: the same kind between parts of the same two names is one construction's defect repeated
+(every window of a house), shown by its deepest. `pruefung.txt` lists the groups with every finding numbered; the
+report's `fit` has the tolerances, the counts (pieces, pairs near each other, contacts, allowed, exempted, groups), a
+fingerprint and per finding its kind, the parts (`a`, `b` with their numbers), mm, the place (`at`) and the point it
+refers to (`to`), the rule that limited it. The **inspection sheet** (`pruefbogen_N.png`, twelve groups to a page) shows
+each group in two close-ups from one camera (the side with the fewest pieces between, at a distance that frames the
+pieces): the model in light grey with the finding's piece orange and the other blue, and the two pieces alone, the
+blue one translucent, so what lies inside a wall shows; a red ring marks the place, a yellow one the point it refers
+to; the caption says the group's number, kind, count, range, parts and place.
+
+Deterministic (no hashing, every tree and search in a fixed order, no clock in the result): the same findings on every
+target; the time goes to the report's `timing` (`fit_ms`). The style sample (186 792 triangles, 2700 pieces, 33 964
+pairs near each other) takes about 3.5 s in a release build with its rules, 19 s without any rule (then every set-in
+beam is a finding, measured finely).
+
 ## Watch
 
 `modeltool --watch FILE.jfs [--param NAME=VALUE ...]` shows the model in a window and builds it again when
@@ -189,12 +252,15 @@ builds by hand, Ctrl+Q ends.
 | `src/export_rich.rs` | (game 2) glTF with textures, skins and the pose |
 | `src/sample_look.rs` | (game 2) `--stilprobe`: the style sample through its glTF in render3d's full picture, the checks, the measurement |
 | `src/stilprobe.rs`, `src/selftest_subdiv.rs` | (game 2) the style sample built in; the checks of subdivision, skins, textures and the assets |
+| `src/fit.rs`, `src/fitgeom.rs` | (game 2) the fit check: pieces, rules, contacts, depths, hidden and floating pieces, free ends, openings, the report; the trees, distances and samples under it |
+| `src/fitrun.rs`, `src/fitsheet.rs` | (game 2) `--pruefen` and `--regeln`; the inspection sheet |
 | `src/json.rs` | the report's JSON |
 | `src/selftest.rs`, `src/selftest_csg.rs`, `src/refs.rs` | the checks of `--check` (the Boolean operations and bevels in their own file) and their independent references |
 | `src/checksum.rs` | the determinism harness |
 | `src/examples.rs`, `examples/` | the reference scripts (crate, stairs, door, house from modules, column, tower) and in `examples/out/` their sheets and reports; `examples/siedlung.jfs` is the model of `--bench`, not a reference script |
 | `src/bench.rs` | `--bench`: JFScript's speed target (G6, S5), the run split up, the host functions by name, the small loops |
 | `tests/geom.uis`, `tests/csg.uis`, `tests/examples.uis`, `tests/stilprobe.uis`, `tests/stilprobe_bild.uis` | the checks `build_rs.py test` runs (the last one `--stilprobe` small: the close view at 480 x 270, morning) |
+| `tests/fit.uis`, `src/selftest_fit.rs`, `tests/stilprobe_regeln.jfs` | (game 2) the fit check's tests (group `fit`); the style sample's intended overlaps as rules |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |
 | `PACKAGE`, `TARGETS`, `GLIBC` | name, version, app id; the targets; linked against glibc on Linux (the GPU) |
