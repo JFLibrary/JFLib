@@ -483,7 +483,9 @@ impl App2 {
         match anzeige {
             Anzeige::Zeile { sprecher, text } => {
                 ui.text(TS_BODY_STRONG, &t(&sprecher));
-                ui.text(TS_BODY | TX_WRAP, &format!("„{}“", t(&text)));
+                // (the quotation marks of the language: „…“ in German, “…” in English)
+                let (auf, zu) = if ui::i18n::language_code() == "de" { ("„", "“") } else { ("“", "”") };
+                ui.text(TS_BODY | TX_WRAP, &format!("{auf}{}{zu}", t(&text)));
                 ui.spacer(4);
                 if App2::knopf(ui, ID_ANTWORT, &format!("{}  [E]", t("Weiter"))) {
                     self.weiter = true;
