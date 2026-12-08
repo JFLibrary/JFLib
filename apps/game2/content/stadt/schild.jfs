@@ -33,11 +33,14 @@ let GROTESK = "Inter SemiBold"
 // zeilenabstand: von Grundlinie zu Grundlinie in Versalhöhen; toleranz: so weit weichen die Kanten der Buchstaben höchstens
 // von den Kurven der Schrift ab, als Anteil der Versalhöhe; tief: die Tiefe der Buchstaben in Metern; fase: ihre Fase an
 // der Vorderkante als Anteil der Versalhöhe
+// Die Versalhöhe einer Tafel ist so groß, wie die Unterlängen es erlauben (0,46: bei 50 cm Tafel 23 cm); vorher 0,34, das
+// war aus der Straße heraus zu klein zu lesen (Nutzer, 2026-12-08: größer und ein helles, mattes Gold).  Ein langer Name
+// wird nach den Regeln unten kleiner gesetzt.
 let _TAFEL = {
   schrift: SERIF, versal: false,
-  anteil: 0.34, anteil_min: 0.26, zeilen: 2, anteil_zwei: 0.23, anteil_zwei_min: 0.19, zeilenabstand: 1.32,
-  abstand: 0.6, luft: 0.006, sperrung: 15, sperrung_min: -20, toleranz: 1.0 / 300,
-  // erhabene vergoldete Buchstaben: 8 mm, an der Vorderkante gefast (0,9 % der Versalhöhe: 1,5 mm bei 17 cm), damit sie
+  anteil: 0.46, anteil_min: 0.26, zeilen: 2, anteil_zwei: 0.23, anteil_zwei_min: 0.19, zeilenabstand: 1.32,
+  abstand: 0.45, luft: 0.006, sperrung: 15, sperrung_min: -20, toleranz: 1.0 / 300,
+  // erhabene vergoldete Buchstaben: 8 mm, an der Vorderkante gefast (0,9 % der Versalhöhe: 2 mm bei 23 cm), damit sie
   // das Licht fangen
   tief: 0.008, fase: 0.009,
   farbe: "blattgold", tafel: "schild", rahmen: "blattgold",
@@ -52,7 +55,7 @@ let ARTEN = {
   werkstatt: _mit(_TAFEL, {tief: 0.0008, fase: 0.0, farbe: "schrift_dunkel", tafel: "schild_hell", rahmen: "rahmen_braun", sperrung: 20}),
   // die Tafel der Werkstatt des Uhrmachers (das Schild der Stilprobe, 7,4 x 0,36 m): zwei Felder links und rechts der Uhr
   // in der Mitte (Durchmesser 20 cm, je 12 cm Abstand), eine Zeile je Feld, beide gleich groß und gleich gesperrt
-  uhrmacher: _mit(_TAFEL, {anteil: 0.36, anteil_min: 0.28, zeilen: 1, uhr: 0.2, uhr_abstand: 0.12, sperrung: 40}),
+  uhrmacher: _mit(_TAFEL, {anteil: 0.4, anteil_min: 0.28, zeilen: 1, uhr: 0.2, uhr_abstand: 0.12, sperrung: 40}),
   // das Straßenschild: weiße Schrift auf dunkelblauer Emaille, ein weißer Rahmen als Linie, runde Ecken; die Breite folgt dem
   // Namen; keine engere Sperrung als 0, eine Zeile
   strasse: {
