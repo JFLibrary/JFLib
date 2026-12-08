@@ -31,6 +31,8 @@ mod asset_t;
 mod audio_t;
 mod bridge;
 mod camera_t;
+// (GAME2 wave 3a) cells: the grid, the origin, the files, the streamer, a figure walking across cell borders
+mod cells_t;
 mod checksum;
 mod input_t;
 mod net_codec;
@@ -122,7 +124,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio"];
+pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio", "cells"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -149,6 +151,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "threads" => net_event::threads(&mut c),
             "assets" => asset_t::run(&mut c),
             "audio" => audio_t::run(&mut c),
+            "cells" => cells_t::run(&mut c),
             _ => bridge::run(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
