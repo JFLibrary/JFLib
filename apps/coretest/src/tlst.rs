@@ -79,6 +79,7 @@ pub fn run(t: &mut T) {
     writer_served_by_another(t);
     write_deadline(t);
     write_after_the_deadline(t);
+    deadline_behind_a_writer(t);
     nothing_sealed_after_an_error(t);
     nothing_left_behind_an_error(t);
     server_records(t);
@@ -206,7 +207,8 @@ fn empty_records(t: &mut T) {
 }
 
 /// a KeyUpdate's answer that a reader seals while another thread is stuck writing (the reader
-/// does not wait on it): the writer sends it before it lets go, not some later write.  The
+/// does not wait on it, nor the writer on the answer): the reader's next read sends it once the
+/// writer left, not some later write.  The
 /// client's transport (Gate) holds a large write until released and says when one entered, so
 /// the writer is surely in its write when the server asks
 fn answers_behind_a_writer(t: &mut T) {
@@ -303,6 +305,11 @@ fn answers_behind_a_writer(t: &mut T) {
     if !ended(alloc::vec![writer], &|| wrote.lock().is_some()) {
         return t.check("answers behind a writer: the writer ends once its write went", false);
     }
+    // the reader, in a read that waits for bytes, sends it soon after
+    let t0 = plat::time_us();
+    while c.test_unsent() > 0 && plat::time_us() - t0 < 2_000_000 {
+        plat::sleep_ms(2);
+    }
     let left = c.test_unsent();
     th.join();
     if !ended(alloc::vec![reader], &|| read.load(SeqCst)) {
@@ -310,7 +317,7 @@ fn answers_behind_a_writer(t: &mut T) {
     }
     let ok = *wrote.lock();
     let got = seen.load(SeqCst);
-    t.check(&format!("answers behind a writer: a KeyUpdate's answer sealed during a held write goes with it, the reader not held (stuck {stuck}, sealed {sealed}, read on {progressed}, write {ok:?}, {left} bytes left, the server took {got})"), stuck && sealed && progressed && ok == Some(true) && left == 0 && got >= 1);
+    t.check(&format!("answers behind a writer: a KeyUpdate's answer sealed during a held write goes after it with the reader, which was not held (stuck {stuck}, sealed {sealed}, read on {progressed}, write {ok:?}, {left} bytes left, the server took {got})"), stuck && sealed && progressed && ok == Some(true) && left == 0 && got >= 1);
 }
 
 /// two reads that seal answers with a writer's records between them (two reader threads and a
@@ -349,7 +356,8 @@ fn answers_of_two_readers(t: &mut T) {
     // sends what it owes
     let mut steps = c.test_read_seal().is_ok();
     let front = c.test_unsent();
-    steps = steps && c.test_write_seal(&[0x66; DATA]).is_ok();
+    let sealed = c.test_seal(&[0x66; DATA]).ok();
+    steps = steps && sealed.is_some();
     let written = c.test_unsent();
     steps = steps && c.test_read_seal().is_ok();
     let all = c.test_unsent();
@@ -361,7 +369,7 @@ fn answers_of_two_readers(t: &mut T) {
     let c = Arc::new(c);
     let (cc, wrote) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
     let w2 = wrote.clone();
-    let tw = plat::thread_spawn(0, Box::new(move || *w2.lock() = Some(cc.write_all(&[0x66]).is_ok())));
+    let tw = plat::thread_spawn(0, Box::new(move || *w2.lock() = Some(sealed.is_some_and(|end| cc.test_send(end).is_ok()) && cc.write_all(&[0x66]).is_ok())));
     if !ended(alloc::vec![tw], &|| wrote.lock().is_some()) {
         return t.check("answers of two readers: the writer's flush ends", false);
     }
@@ -651,6 +659,57 @@ fn writer_served_by_another(t: &mut T) {
     t.check(&format!("a writer whose records another sends is done once they went, the other's own call held (steps {b_first} {a_waits} {b_own} {a_done}, A {a:?}, B {b:?}, calls {lens:?}, A's {a_len}, the peer {} bytes)", peer.len()), b_first && a_waits && b_own && a_done && a == Some(true) && b == Some(true) && lens.len() >= 2 && lens[0] == a_len && (101..200).contains(&lens[1]) && peer == want && !gate.expired.load(SeqCst));
 }
 
+/// a writer with a deadline does not wait past it for another's write (without one, held in the transport):
+/// TimedOut, and the stream is broken for writers after it (its records are sealed and cannot be taken out
+/// of their sequence); the one before it, whose records go, succeeds
+fn deadline_behind_a_writer(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    let p = pki(63);
+    let (addr, th, got) = reading_server(&p);
+    let gate = SeqGateState::new(1);
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        th.join();
+        return t.check("a deadline behind a writer: handshake", false);
+    };
+    gate.armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let write = |byte: u8| {
+        let (cc, r) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+        let r2 = r.clone();
+        let th = plat::thread_spawn(0, Box::new(move || {
+            let t0 = plat::time_us();
+            let w = cc.write_all(&[byte; 100]).map_err(|e| e.kind);
+            *r2.lock() = Some((w, (plat::time_us() - t0) / 1000));
+        }));
+        (th, r)
+    };
+    let (ta, ra) = write(1);
+    let t0 = plat::time_us();
+    while !gate.entered[0].load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+        plat::sleep_ms(2);
+    }
+    c.set_write_deadline(Some(plat::time_us() + 200_000));
+    let (tb, rb) = write(2);
+    let b_ends = ended(alloc::vec![tb], &|| rb.lock().is_some());
+    let held = ra.lock().is_none();
+    gate.open[0].store(true, SeqCst);
+    if !ended(alloc::vec![ta], &|| ra.lock().is_some()) {
+        return t.check("a deadline behind a writer: A ends", false);
+    }
+    c.set_write_deadline(None);
+    let after = c.write_all(&[3u8; 100]).map_err(|e| e.kind);
+    c.shutdown();
+    drop(c);
+    th.join();
+    let (a, b, peer) = (*ra.lock(), *rb.lock(), got.lock().clone());
+    t.check(&format!("a TLS writer waits for another's write until its deadline (200 ms: {b:?}, the other held meanwhile {held}, then {a:?}), and the stream takes nothing more ({after:?}, the peer read {} bytes)", peer.len()), b_ends && held && matches!(b, Some((Err(plat::net::NetErrorKind::TimedOut), 150..=1500))) && matches!(a, Some((Ok(()), _))) && after.is_err() && peer == [1u8; 100]);
+}
+
 /// a write deadline over TLS is the transport's: a peer that reads on, slowly, and write_all ends at it
 fn write_deadline(t: &mut T) {
     let p = pki(61);
@@ -668,14 +727,9 @@ fn write_deadline(t: &mut T) {
     c.set_timeouts(Some(5000), Some(5000));
     let t0 = plat::time_us();
     c.set_write_deadline(Some(t0 + 300_000));
-    let msg = alloc::vec![7u8; 4 << 20];
-    let mut r = Ok(());
-    for _ in 0..64 {
-        r = c.write_all(&msg);
-        if r.is_err() {
-            break;
-        }
-    }
+    // one write (one after the deadline would end at once, whatever the transport does): 32 MB, ten
+    // seconds and more for a reader of 3 MB a second, also with what the sockets hold
+    let r = c.write_all(&alloc::vec![7u8; 32 << 20]);
     let ms = (plat::time_us() - t0) / 1000;
     t.check(&format!("a write deadline over TLS: a slow reader's write_all ends at it ({:?} after {ms} ms of 300)", r.as_ref().map_err(|e| e.kind)), matches!(&r, Err(e) if e.kind == plat::net::NetErrorKind::TimedOut) && (250..2500).contains(&ms));
     drop(c);
@@ -729,8 +783,9 @@ fn nothing_sealed_after_an_error(t: &mut T) {
     th.join();
 }
 
-/// A sends its records, then what a read owed behind them; that call fails while B has sealed: nothing
-/// sealed stays behind, A succeeds (its own went), B has the error
+/// A is done once its records went, though an answer a read sealed meanwhile is still to go: that one is a
+/// reader's to send.  The reader's call fails while B has sealed: nothing sealed stays behind, B has the
+/// error
 fn nothing_left_behind_an_error(t: &mut T) {
     use core::sync::atomic::Ordering::SeqCst;
     let p = pki(60);
@@ -761,16 +816,26 @@ fn nothing_left_behind_an_error(t: &mut T) {
     let own = wait(&|| gate.entered[0].load(SeqCst));
     let owed = c.test_read_seal().is_ok();
     gate.open[0].store(true, SeqCst);
-    // the call with the answer held: B seals (and does not come to send yet), then the call fails
+    // A leaves without the answer (a call with it would be held)
+    if !ended(alloc::vec![a], &|| ra.lock().is_some()) {
+        return t.check("nothing left behind an error: A ends", false);
+    }
+    let (a_ok, waits) = (*ra.lock(), c.test_unsent());
+    let free = !gate.entered[1].load(SeqCst) && waits > 0;
+    t.check(&format!("a writer is done once its records went: an answer sealed behind them does not hold it (A {a_ok:?}, {waits} bytes wait)"), own && owed && a_ok == Some(true) && free);
+    // the reader's call with the answer held: B seals (and does not come to send yet), then the call fails
+    let (cr, rr) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+    let rr2 = rr.clone();
+    let r = plat::thread_spawn(0, Box::new(move || *rr2.lock() = Some(cr.test_read_flush().is_ok())));
     let answer = wait(&|| gate.entered[1].load(SeqCst));
     let b = c.test_seal(&[2u8; 50_000]).ok();
     let sealed = c.test_now().map_or(0, |n| n.0);
     gate.broken.store(true, SeqCst);
     gate.open[1].store(true, SeqCst);
-    if !ended(alloc::vec![a], &|| ra.lock().is_some()) {
-        return t.check("nothing left behind an error: A ends", false);
+    if !ended(alloc::vec![r], &|| rr.lock().is_some()) {
+        return t.check("nothing left behind an error: the reader ends", false);
     }
-    let (a_ok, left) = (*ra.lock(), c.test_unsent());
+    let left = c.test_unsent();
     let b_err = b.is_some_and(|e| c.test_send(e).is_err());
     t.check(&format!("a call's error drops what was sealed meanwhile ({own} {owed} {answer}, {sealed} bytes sealed, {left} left; A {a_ok:?}, B an error {b_err})"), own && owed && answer && sealed > 50_000 && left == 0 && a_ok == Some(true) && b_err);
     c.shutdown();
@@ -805,6 +870,9 @@ struct SeqGate {
 }
 
 impl Stream for SeqGate {
+    fn wait_readable(&self, ms: u32) -> bool {
+        self.tcp.wait_readable(ms).unwrap_or(true)
+    }
     fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
         self.tcp.read(buf)
     }
@@ -847,6 +915,9 @@ struct FailGate {
 }
 
 impl Stream for FailGate {
+    fn wait_readable(&self, ms: u32) -> bool {
+        self.gate.wait_readable(ms)
+    }
     fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
         self.gate.read(buf)
     }
@@ -876,6 +947,9 @@ struct Gate {
 }
 
 impl Stream for Gate {
+    fn wait_readable(&self, ms: u32) -> bool {
+        self.tcp.wait_readable(ms).unwrap_or(true)
+    }
     fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
         self.tcp.read(buf)
     }

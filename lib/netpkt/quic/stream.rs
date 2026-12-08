@@ -146,20 +146,19 @@ impl SendStream {
         if self.reset.is_some() {
             return;
         }
-        let start = offset.max(self.base);
         let end = offset + len;
-        // only what is not acknowledged since
-        let mut s = start;
-        while s < end {
-            if self.acked.contains(s) {
-                let next = self.acked.list.iter().find(|r| r.0 <= s && s < r.1).map(|r| r.1).unwrap_or(s + 1);
-                s = next;
-                continue;
+        // only what is not acknowledged since: the gaps between the acknowledged ranges from its start on
+        // (those before it are not looked at: a gap at the front may keep many)
+        let mut s = offset.max(self.base);
+        let from = self.acked.list.partition_point(|r| r.1 <= s);
+        for &(a, b) in self.acked.list[from..].iter().take_while(|r| r.0 < end) {
+            if s < a {
+                self.pending.insert(s, a);
             }
-            let next_acked = self.acked.list.iter().find(|r| r.0 > s).map(|r| r.0).unwrap_or(end);
-            let e = end.min(next_acked);
-            self.pending.insert(s, e);
-            s = e;
+            s = b;
+        }
+        if s < end {
+            self.pending.insert(s, end);
         }
         if fin && !self.fin_acked {
             self.fin_pending = true;

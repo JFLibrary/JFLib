@@ -103,7 +103,10 @@ def run(args, data=None, timeout=60, text=False):
     """the process's result; one still running after `timeout` seconds is killed and comes back
     with status None and the timeout in its stderr: a failed check, and the other checks go on"""
     try:
-        return subprocess.run(args, input=data, capture_output=True, timeout=timeout, text=text)
+        # (text as UTF-8 whatever the locale: h2spec marks its failures with a sign of its own; bytes that
+        # are none stand as such in what is said)
+        how = {"encoding": "utf-8", "errors": "replace"} if text else {}
+        return subprocess.run(args, input=data, capture_output=True, timeout=timeout, **how)
     except subprocess.TimeoutExpired as e:
         # what it wrote before (bytes, text=True or not)
         raw = lambda x: x if isinstance(x, bytes) else (x or "").encode()

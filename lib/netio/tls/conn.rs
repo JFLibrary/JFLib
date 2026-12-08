@@ -35,8 +35,10 @@
 // as they are made, the transport parameters travel as an extension; TLS 1.3 only, ALPN
 // required, no middlebox compatibility (no session ID, no change_cipher_spec), no
 // EndOfEarlyData, no KeyUpdate (QUIC updates its own keys); 0-RTT with tickets whose
-// max_early_data_size is 0xffffffff, taken only with the same transport parameters and
-// application settings as the ticket's; an alert ends the handshake as QUIC's CRYPTO_ERROR.
+// max_early_data_size is 0xffffffff, taken only with the same transport parameters as the ticket's
+// and the same application settings, as far as the program names them (netpkt::quic's
+// Config::app_context, empty by default: a program of its own protocol puts there what its 0-RTT
+// depends on; netio's H3Server does); an alert ends the handshake as QUIC's CRYPTO_ERROR.
 
 use alloc::collections::VecDeque;
 use alloc::string::String;
@@ -901,6 +903,12 @@ impl Conn {
         }
     }
 
+    /// something is sealed behind the last writer's records (or beside none): what reads sealed while a
+    /// writer wrote, theirs to send once it left
+    pub(crate) fn owing(&self) -> bool {
+        self.out.len() > 0 && (self.owed.is_some() || self.ends.back().is_none_or(|e| *e < self.taken + self.out.len() as u64))
+    }
+
     /// a writer's records are sealed and have not gone yet
     pub(crate) fn writer_to_come(&self) -> bool {
         self.ends.iter().any(|e| *e > self.sent_ok)
@@ -1635,7 +1643,13 @@ impl Conn {
                 Some(q) => q.early && s.max_early == u32::MAX && s.params.is_some(),
                 None => !self.early_out.is_empty(),
             };
-            early = !self.hrr && s.max_early > 0 && wanted;
+            // and only for the protocol of the ticket's connection: it must be the one agreed on again
+            // (RFC 8446 4.2.10), so one this ClientHello offers
+            let agreed = match &s.alpn {
+                Some(a) => self.alpn_sent.contains(a),
+                None => self.alpn_sent.is_empty(),
+            };
+            early = !self.hrr && s.max_early > 0 && wanted && agreed;
             if (!self.hrr || keep_modes) && e.len() + 6 + 4 + 4 + p.len() <= 0xFFFF {
                 put_ext(&mut e, EXT_PSK_MODES, &[1, PSK_DHE_KE]);
                 if early {

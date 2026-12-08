@@ -641,6 +641,9 @@ impl Conn {
         if !self.server || r.sent_head {
             return Err(H3Error::Stream);
         }
+        if !crate::h2::length_holds(fields, end, r.to_head) {
+            return Err(H3Error::Fields("a content-length that is none, or of content where none follows"));
+        }
         self.write_headers(stream, fields)?;
         if let Some(r) = self.streams.get_mut(&stream) {
             r.sent_head = true;
@@ -1431,6 +1434,12 @@ impl Conn {
                 }
                 let r = self.streams.get_mut(&stream).ok_or(H3Error::Stream)?;
                 r.data_left -= n as u64;
+                if r.fin && r.inbuf.is_empty() && r.data_left > 0 {
+                    // a DATA frame cut short by the stream's end (RFC 9114 7.1): its last bytes, read just
+                    // now, do not count either
+                    self.fail(H3_FRAME_ERROR, "a DATA frame cut short by its stream's end", now);
+                    return Err(H3Error::Stream);
+                }
                 if r.data_left == 0 {
                     self.pull(stream, now);
                     // the frame after it failed the connection: these bytes do not count either
@@ -1441,11 +1450,6 @@ impl Conn {
                 if n > 0 {
                     self.flush_qpack();
                     return Ok((n, false));
-                }
-                if self.streams.get(&stream).is_some_and(|r| r.fin && r.data_left > 0) {
-                    // a DATA frame cut short by the stream's end (RFC 9114 7.1)
-                    self.fail(H3_FRAME_ERROR, "a DATA frame cut short by its stream's end", now);
-                    return Err(H3Error::Stream);
                 }
                 return Ok((0, false));
             }

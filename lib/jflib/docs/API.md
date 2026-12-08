@@ -48516,6 +48516,7 @@ QUIC_RETRY_MS: u64 = 300_000
   with per_host 0: nothing is kept), each `idle_ms` long (an HTTP/2 or HTTP/3 connection
   idle_ms after its last request ended); `max_idle` of every kind together without a request
   on them -- an HTTP/2 or HTTP/3 connection that carries requests stays and does not count.
+  With max_idle 0 nothing is kept either: requests at the same time share no connection then.
   No timer runs: what is past idle_ms goes when a request next looks for a connection of its
   kind (an HTTP/2 one past idle_ms waits for the next HTTP/2 take, HTTP/1.1 sockets for the
   next HTTP/1.1 take), what is over max_idle at the next take or put of any kind; until then it
@@ -48566,7 +48567,8 @@ QUIC_RETRY_MS: u64 = 300_000
   One request over a connection the caller opened (a socket of its own, a test's stream):
   the client's headers, cookies and decoding, no proxy, pool or redirects; the request asks
   to close the connection, and the stream stays open (with deadline_ms, its timeouts are
-  the time left as the request goes)
+  the time left as the request goes).  HTTP/1.1 only: a stream that agreed on h2 (ALPN) is an
+  error, nothing written
 - **`fn get_to(&self, url: &Url, headers: &Headers, max: u64, on: &mut dyn FnMut(Part<'_>) -> bool) -> Result<(u16, Headers), HttpError>`**
   a GET whose answer goes piece by piece to `on` (downloads larger than memory): first
   Part::Head (false: skip the body), then Part::Data for every piece of the body (false:
@@ -49099,7 +49101,9 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 - **`fn finish(&self, id: u32)`**
   the request is done with: a stream still open in the core (not read to its end, an
   upload the server's early answer left behind, a head this side refused) is reset
-  (CANCEL); what came and was not read gives the connection's window back
+  (CANCEL); what came and was not read gives the connection's window back, and so does what of
+  its upload has not gone yet (a deadline passed between two writes): it does not go with
+  another request's later
 
 - **`fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool, first: &[u8])`**
   one HTTP/2 connection of the server, its requests in turn through the handler; `first`: bytes
@@ -50654,8 +50658,10 @@ the handshake messages go and come per encryption level, the secrets of each lev
 as they are made, the transport parameters travel as an extension; TLS 1.3 only, ALPN
 required, no middlebox compatibility (no session ID, no change_cipher_spec), no
 EndOfEarlyData, no KeyUpdate (QUIC updates its own keys); 0-RTT with tickets whose
-max_early_data_size is 0xffffffff, taken only with the same transport parameters and
-application settings as the ticket's; an alert ends the handshake as QUIC's CRYPTO_ERROR.
+max_early_data_size is 0xffffffff, taken only with the same transport parameters as the ticket's
+and the same application settings, as far as the program names them (netpkt::quic's
+Config::app_context, empty by default: a program of its own protocol puts there what its 0-RTT
+depends on; netio's H3Server does); an alert ends the handshake as QUIC's CRYPTO_ERROR.
 ```
 
 ```rust
@@ -59302,6 +59308,7 @@ flow control both ways, and HPACK (hpack.rs) for its header blocks
     respond(stream, fields, end), informational(stream, fields)   a server's answers
     send(stream, data) (what the windows do not take waits), end(stream),
     trailers(stream, fields), reset(stream, code), goaway(code), ping(data)
+    withdrawn(stream, n, rst)   DATA that take_out gave and the embedder did not send
     consumed(stream, n)  auto_window false: the windows open as the embedder takes the data
     pending(stream), is_open(stream), active(), footprint()
     frames_read(), partial(), in_block()   how far the input got (an embedder's clocks for
@@ -59472,6 +59479,11 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
   the end of this side's message on a stream, after what waits
 - **`fn trailers(&mut self, stream: u32, fields: &[Field])`**
   trailers, the end of this side's message, after what waits
+- **`fn withdrawn(&mut self, stream: u32, bytes: usize, rst: bool)`**
+  DATA frames of a client's request that take_out gave and that went nowhere (an embedder's queue let
+  go of them: the request is given up), `bytes` of content in all: they count for the connection's
+  window no more.  Where the last of them ended the stream here, `rst` tells the server so (not one
+  that reset the stream itself); a stream still open is the caller's to reset
 - **`fn reset(&mut self, stream: u32, code: u32)`**
   a stream ended from this side (CANCEL, NO_ERROR after a whole answer, ...)
 - **`fn goaway(&mut self, code: u32)`**
@@ -59547,6 +59559,15 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
   a stream reset or abandoned: its blocked section goes, the encoder hears of it
 - **`fn decode(&mut self, stream: u64, section: &[u8]) -> Result<Decoded, QpackError>`**
   a field section of a stream (a section blocked before: `section` empty takes the kept one)
+
+*the encoder*
+
+```rust
+/// the sections that name dynamic entries and wait for their acknowledgment, and the references in them, at
+/// most: past either a section names static entries and literals alone (a decoder that never
+/// acknowledges them, as RFC 9204 2.2.2.1 asks, costs no more)
+MAX_OPEN_SECTIONS: usize = 1024
+```
 
 - **`struct Encoder`**
   an encoder: field sections, with entries of its dynamic table when the peer allows one
@@ -60577,6 +60598,9 @@ MAX_LOST_TIMES: usize = 4096
 - **`fn over(&mut self, space: usize, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
   lost packets of `space`, of one congestion state -> persistent congestion over two of
   different spaces: the send times of the two.  The arguments as Space::persistent_over's
+- **`fn acked(&mut self, space: usize, ranges: &[(u64, u64)])`**
+  an ACK frame's ranges [low, high] of `space`: one of them acknowledged after all was not lost
+  and is neither of the two (as Space::note_acked for the space's own)
 - **`fn judged(&mut self, state: u64)`**
   persistent congestion of a congestion state was declared: the next losses begin anew
 - **`fn trim(&mut self, dead: &dyn Fn(u64) -> bool)`**
@@ -60847,7 +60871,10 @@ in, datagrams out, timers, streams for the program, events
   (1 s at least) leaves it where it is.  false: none, or not now (the address stays for a
   later call: before the handshake is confirmed, while a move of migrate is undecided)
 - **`fn open(&mut self, bidi: bool) -> Option<u64>`**
-  opens a stream of ours -> its ID (None: the peer's limit is reached; STREAMS_BLOCKED tells it)
+  opens a stream of ours -> its ID.  None: the peer's limit is reached (STREAMS_BLOCKED tells it; a
+  higher one comes without an event of its own: ask again after recv); a client whose handshake is
+  not done and that sends no 0-RTT (nothing is told then: ask again after Event::Connected); the
+  connection is closing
 - **`fn can_open(&self, bidi: bool) -> u64`**
   streams of ours of a kind that may still be opened now
 - **`fn write(&mut self, id: u64, data: &[u8]) -> Result<usize, StreamError>`**
@@ -60887,8 +60914,10 @@ in, datagrams out, timers, streams for the program, events
   STOP_SENDING it answered (None: not reset, or reset after everything was acknowledged,
   or gone)
 - **`fn stream_sent(&self, id: u64) -> bool`**
-  every byte written to a stream of ours was acknowledged (or it was reset; a stream gone:
-  true)
+  every byte written to a stream of ours so far was acknowledged, the end too when it was written;
+  a stream gone: true.  After a reset it is true once the RESET_STREAM was acknowledged (at once
+  when all bytes were before it): the stream is settled then, its bytes need not have arrived --
+  stream_aborted tells the two apart while the connection still has it
 - **`fn timeout(&self) -> Option<u64>`**
   when on_timeout should run next (None: no timer)
 - **`fn test_frames(&mut self, level: Level, payload: &[u8], now: u64)`**

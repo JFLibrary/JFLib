@@ -214,6 +214,24 @@ fn frames(t: &mut T) {
     let mut one = [0u8; 4];
     let _ = rs.read(&mut one);
     t.check("quic streams: a window of one byte, read: MAX_STREAM_DATA again", rs.max_pending && rs.max == 2);
+    // a lost piece of the sending half: what of it was acknowledged since does not go again, the gaps
+    // between do, whatever lies before it
+    let mut ls = netpkt::quic::stream::SendStream::new(1000);
+    ls.write(&[0; 100], 1000);
+    while let Some((o, n, f)) = ls.next(100, 1000) {
+        ls.on_sent(o, n, f);
+    }
+    for (a, n) in [(2, 2), (6, 2), (20, 10), (40, 5), (60, 20)] {
+        ls.on_acked(a, n, false);
+    }
+    ls.on_lost(15, 55, false);
+    let mut again = Vec::new();
+    while let Some((o, n, f)) = ls.next(100, 1000) {
+        again.push((o, n));
+        ls.on_sent(o, n, f);
+    }
+    ls.on_lost(22, 5, false);
+    t.eq("quic streams: a lost piece goes again but for what was acknowledged since", (again, ls.next(100, 1000)), (alloc::vec![(15, 5), (30, 10), (45, 15)], None));
     // an offset whose end no u64 holds: past our limit, as any other; an empty piece at the limit is none
     let mut far = netpkt::quic::stream::RecvStream::new(100);
     let got = [far.on_data(u64::MAX, b"x", false), far.on_data(u64::MAX, b"", false), far.on_data(100, b"x", false), far.on_data(100, b"", false)];
@@ -270,8 +288,11 @@ fn frames(t: &mut T) {
         cross((1, 10_000), (2, 200_000), None, &|_, l| l[0].1.cc_gen = 1),
         cross((1, 10_000), (2, 200_000), None, &|_, l| l[0].1.frames = alloc::vec![netpkt::quic::recovery::Sent::MtuProbe(1452, 0)]),
         cross((1, 10_000), (2, 200_000), None, &|x, _| x.drop_space(1)),
+        cross((1, 10_000), (2, 200_000), None, &|x, _| x.acked(1, &[(4, 9), (0, 1)])),
     ];
-    t.eq("quic recovery: ... not with an ACK between them, within the limit, before the first sample, of one space, of another path, with an MTU probe, after the space's keys went", none, [(None, None); 7]);
+    t.eq("quic recovery: ... not with an ACK between them, within the limit, before the first sample, of one space, of another path, with an MTU probe, after the space's keys went, with the first one acknowledged after all", none, [(None, None); 8]);
+    let still = [cross((1, 10_000), (2, 200_000), None, &|x, _| x.acked(2, &[(0, 9)])), cross((1, 10_000), (2, 200_000), None, &|x, _| x.acked(1, &[(2, 9)]))];
+    t.eq("quic recovery: ... an ACK of the same number in another space, or of others in its own, takes none away", still, [(None, Some((10_000, 200_000))); 2]);
     // an ACK whose highest packet has no record any more (an ACK-only one let go): it is new all the same,
     // and the packets far below it are lost; again it says nothing
     let mut s = netpkt::quic::recovery::Space::default();
@@ -793,6 +814,46 @@ fn handshake(t: &mut T) {
     t.check("quic: the server issued connection IDs", se.iter().filter(|e| matches!(e, Event::CidNew(_))).count() >= 3);
     t.check("quic: the client's Initial DCID is no longer routed", has(&se, |e| matches!(e, Event::CidRetired(_))));
     t.check("quic: the handshake needs no timer (no packet lost, none waited for)", no_timer);
+    // a Handshake packet proves the address it came from (RFC 9000 8.1): one from another address leaves
+    // the server's limit of three times what came from the client's, the client's own lifts it
+    {
+        let mut m = Net::new(&p, Config::default(), None, false, None);
+        let mut buf = alloc::vec![0u8; 1500];
+        // (allowance in debug_state: 2^30 once validated)
+        let free = |m: &Net| m.s.as_ref().map(|s| s.debug_state().contains(" allowance 1073741824 "));
+        let mut spins = 0u32;
+        // the client's Initial, the server's flight to the client
+        while let Some((k, _)) = m.c.send(&mut buf, m.now) {
+            if spun(&mut spins) {
+                break;
+            }
+            m.to_server(&mut buf[..k].to_vec());
+        }
+        let (from, now) = (m.from, m.now);
+        while let Some((k, _)) = m.s.as_mut().and_then(|s| s.send(&mut buf, now)) {
+            if spun(&mut spins) {
+                break;
+            }
+            m.c.recv(&mut buf[..k], saddr(), now);
+        }
+        let before = free(&m);
+        // the client's answer has its Handshake packets, all of it from another address
+        let other = Addr::v4([10, 0, 0, 77], 4242);
+        let mut flight = 0;
+        while let Some((k, _)) = m.c.send(&mut buf, now) {
+            if spun(&mut spins) {
+                break;
+            }
+            if let Some(s) = m.s.as_mut() {
+                s.recv(&mut buf[..k], other, now);
+            }
+            flight += 1;
+        }
+        let from_other = free(&m);
+        // its next ones come from where its Initial did
+        m.run(3000);
+        t.check(&format!("quic: a Handshake packet validates the address it came from alone (validated before {before:?}, after {flight} from another address {from_other:?}, then from {from:?} {:?})", free(&m)), flight > 0 && before == Some(false) && from_other == Some(false) && free(&m) == Some(true) && m.connected());
+    }
     // a ClientHello that cannot be made (a server name past 64 KB): the connection closes at
     // once, not after a timeout
     let long_name = "a".repeat(70_000);
@@ -1241,8 +1302,12 @@ fn streams(t: &mut T) {
         let _ = n.c.finish(id);
         let mut buf = alloc::vec![0u8; 1500];
         let mut data = Vec::new();
-        for _ in 0..50 {
+        let mut spins = 0u32;
+        'flight: for _ in 0..50 {
             while let Some((k, _)) = n.c.send(&mut buf, n.now) {
+                if spun(&mut spins) {
+                    break 'flight;
+                }
                 data.push(buf[..k].to_vec());
             }
             n.now += 100;
@@ -1422,6 +1487,8 @@ fn retry(t: &mut T) {
     if let Some((k, _)) = r.c.send(&mut buf, now) {
         r.to_server(&mut buf[..k].to_vec());
     }
+    // (looked at before anything more goes: the Initial that brought the Retry, and no more)
+    let pn_after = r.c.test_next_pn(0);
     let st = r.c.debug_state();
     let (after, flying, probes) = (ptos(&st), st.split(" cc ").nth(1).and_then(|x| x.split(" / ").next()).and_then(|v| v.trim().parse::<u64>().ok()), st.split(" probes [").nth(1).and_then(|x| x.split(']').next()).map(String::from));
     let mut sent = 0;
@@ -1434,7 +1501,7 @@ fn retry(t: &mut T) {
     }
     let wait = r.c.timeout().and_then(|t| t.checked_sub(now));
     r.run(5000);
-    t.check(&format!("quic Retry: after two PTOs the attempt begins anew (pto_count {before:?} -> {after:?}, {flying:?} in flight, probes {probes:?}; {sent} datagrams, the next PTO after {wait:?} us, packet {pn} next before, {} after)", r.c.test_next_pn(0)), r.log.first().is_some_and(|l| l.starts_with("answer")) && before == Some(2) && after == Some(0) && flying == Some(0) && probes.as_deref() == Some("0, 0, 0") && sent >= 1 && wait == Some(999_000) && r.connected());
+    t.check(&format!("quic Retry: after two PTOs the attempt begins anew (pto_count {before:?} -> {after:?}, {flying:?} in flight, probes {probes:?}; {sent} datagrams, the next PTO after {wait:?} us, packet {pn} next before, {pn_after} after the Retry)"), pn_after == pn + 1 && r.log.first().is_some_and(|l| l.starts_with("answer")) && before == Some(2) && after == Some(0) && flying == Some(0) && probes.as_deref() == Some("0, 0, 0") && sent >= 1 && wait == Some(999_000) && r.connected());
     // a client's token from NEW_TOKEN skips the Retry next time
     let tok = n.tokens.new_token(&caddr(), NOW0 / 1000, [1; 12]);
     n.server().send_token(tok);
@@ -1514,6 +1581,23 @@ fn retry(t: &mut T) {
         let mut broken = good.clone();
         broken[1199] ^= 1;
         let late = NOW0 / 1000 + netpkt::quic::endpoint::RETRY_TOKEN_MS + 1000;
+        // nor does one that does not open take a connection's place, whatever its token: none, a Retry's for
+        // this ID, a NEW_TOKEN's; intact each is accepted (a Retry costs nothing: it is made for either)
+        let for_this = tk.retry_token(&caddr(), b"12345678", b"otherdst", NOW0 / 1000, [2; 12]);
+        let fresh = tk.new_token(&caddr(), NOW0 / 1000, [3; 12]);
+        let open_policy = Policy { tokens: &tk, retry: false, reset_key: &[0; 32], may_reset: true };
+        let place = |pol: &Policy, token: &[u8], flip: u8| {
+            let mut d = initial_with(token);
+            d[1199] ^= flip;
+            match endpoint::unknown(&d, &caddr(), pol, NOW0 / 1000, [4; 32]) {
+                Action::Accept(f) => (true, f.validated),
+                Action::Answer(a) => (packet::parse(&a, 8).is_none_or(|h| h.kind != packet::Kind::Retry), false),
+                Action::Drop => (false, false),
+            }
+        };
+        let all = |pol: &Policy, flip: u8| [place(pol, &[], flip), place(pol, &for_this, flip), place(pol, &fresh, flip)];
+        t.eq("quic: an Initial that opens is accepted (no token, a Retry's, a NEW_TOKEN's), one that does not is not", [all(&open_policy, 0), all(&open_policy, 1)], [[(true, false), (true, true), (true, true)], [(false, false); 3]]);
+        t.eq("quic: ... with Retry asked for a token decides, and none gets a Retry", [all(&policy, 0), all(&policy, 1)], [[(false, false), (true, true), (true, true)], [(false, false); 3]]);
         t.eq("quic Retry: ... only for an Initial that opens (another ID, stale; then the same two with a broken tag)", [answered(&good, NOW0 / 1000), answered(&good, late), answered(&broken, NOW0 / 1000), answered(&broken, late)], ["refused", "refused", "dropped", "dropped"]);
     }
     // a client whose Retry token went stale before its second Initial: INVALID_TOKEN at once
@@ -1577,6 +1661,21 @@ fn zero_rtt(t: &mut T) {
     let mut buf = [0u8; 64];
     let r = m.server().read(0, &mut buf);
     t.eq("quic 0-RTT: the server reads the early request", r.map(|(k, f)| (Vec::from(&buf[..k]), f)), Ok((Vec::from(&b"early request"[..]), true)));
+    // 0-RTT is for the protocol of the ticket's connection (RFC 8446 4.2.10): a client that does not offer it
+    // sends none, one that offers it beside another does; the session is resumed either way
+    let offers: Vec<(Early, bool)> = [&["h3"][..], &["h3", "hq-interop"][..]].iter().map(|names| {
+        let mut m = Net::new(&p, Config::default(), None, true, Some(tickets.clone()));
+        m.scfg.alpn = alloc::vec![String::from("hq-interop"), String::from("h3")];
+        let cfg = netio::tls::ClientConfig { alpn: names.iter().map(|n| String::from(*n)).collect(), sessions: Some(sessions.clone()), ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost") };
+        // (a ticket of "hq-interop" again for each: the connection before took the last)
+        let mut first = Net::new(&p, Config::default(), Some(sessions.clone()), false, Some(tickets.clone()));
+        first.run(2000);
+        m.c = Conn::client(Config::default(), alloc::boxed::Box::new(netio::tls::Conn::quic_client(cfg, true)), saddr(), seed(1), NOW0);
+        let offered = m.c.early();
+        m.run(2000);
+        (offered, m.connected() && m.c.resumed())
+    }).collect();
+    t.check(&format!("quic 0-RTT: only with the ticket's protocol among those offered (h3 alone, with hq-interop: {offers:?})"), offers.len() == 2 && offers[0].0 != Early::Offered && offers[1].0 == Early::Offered && offers.iter().all(|o| o.1));
     // the Initials acknowledged, 0-RTT packets alone still out, the server's answer lost: no PTO is set for
     // those before the handshake is confirmed, but the client goes on asking (RFC 9002 6.2.2.1), with an
     // Initial of 1200 bytes

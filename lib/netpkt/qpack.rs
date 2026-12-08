@@ -211,27 +211,31 @@ fn put_str(out: &mut Vec<u8>, first: u8, n: u32, s: &[u8]) {
     }
 }
 
-/// reads a string whose H bit is bit n of its first byte -> (bytes, length read)
-fn get_str(b: &[u8], n: u32, max: usize) -> Result<Option<(Vec<u8>, usize)>, ()> {
+/// the length of a string as get_str reads it, not decoded: None until all of it is there
+fn str_len(b: &[u8], n: u32, max: usize) -> Result<Option<usize>, ()> {
     let Some(&first) = b.first() else { return Ok(None) };
-    let huff = first & (1 << n) != 0;
     let Some((len, k)) = get_int(b, n)? else { return Ok(None) };
     let len = usize::try_from(len).map_err(|_| ())?;
     // the limit is the decoded string's: a Huffman code may be longer than what it stands for
     // (up to 30 bits a byte), so its encoded length may be up to 4 times it
-    if len > if huff { max.saturating_mul(4) } else { max } {
+    if len > if first & (1 << n) != 0 { max.saturating_mul(4) } else { max } {
         return Err(());
     }
     // (get_int read within b: k <= b.len(); no sum that may overflow on a 32-bit target)
-    if len > b.len() - k {
-        return Ok(None);
-    }
-    let raw = &b[k..k + len];
-    let s = if huff { huffman_decode(raw).ok_or(())? } else { Vec::from(raw) };
+    Ok((len <= b.len() - k).then_some(k + len))
+}
+
+/// reads a string whose H bit is bit n of its first byte -> (bytes, length read)
+fn get_str(b: &[u8], n: u32, max: usize) -> Result<Option<(Vec<u8>, usize)>, ()> {
+    let Some(&first) = b.first() else { return Ok(None) };
+    let Some(end) = str_len(b, n, max)? else { return Ok(None) };
+    let Some((_, k)) = get_int(b, n)? else { return Ok(None) };
+    let raw = &b[k..end];
+    let s = if first & (1 << n) != 0 { huffman_decode(raw).ok_or(())? } else { Vec::from(raw) };
     if s.len() > max {
         return Err(());
     }
-    Ok(Some((s, k + len)))
+    Ok(Some((s, end)))
 }
 
 // ------------------------------------------------------------------ the dynamic table
@@ -396,7 +400,12 @@ impl Decoder {
                 self.table.insert(name, value).ok_or(e("an entry larger than the table"))?;
                 k + m
             } else if first & 0x40 != 0 {
-                // Insert with Literal Name
+                // Insert with Literal Name: nothing decoded before all of it is there (a value that
+                // comes in many pieces would decode the name with each)
+                let Some(k) = str_len(rest, 5, limit).map_err(|_| e("a name that cannot be read"))? else { break };
+                if str_len(&rest[k..], 7, limit).map_err(|_| e("a value that cannot be read"))?.is_none() {
+                    break;
+                }
                 let Some((name, k)) = get_str(rest, 5, limit).map_err(|_| e("a name that cannot be read"))? else { break };
                 let Some((value, m)) = get_str(&rest[k..], 7, limit).map_err(|_| e("a value that cannot be read"))? else { break };
                 self.table.insert(name, value).ok_or(e("an entry larger than the table"))?;
@@ -591,6 +600,12 @@ impl Decoder {
 
 // ------------------------------------------------------------------ the encoder
 
+/// the sections that name dynamic entries and wait for their acknowledgment, and the references in them, at
+/// most: past either a section names static entries and literals alone (a decoder that never
+/// acknowledges them, as RFC 9204 2.2.2.1 asks, costs no more)
+pub const MAX_OPEN_SECTIONS: usize = 1024;
+const MAX_OPEN_REFS: usize = 16 * 1024;
+
 /// an encoder: field sections, with entries of its dynamic table when the peer allows one
 pub struct Encoder {
     table: Table,
@@ -602,6 +617,9 @@ pub struct Encoder {
     known: u64,
     /// sections not yet acknowledged: stream -> (Required Insert Count, the entries they refer to)
     sections: BTreeMap<u64, VecDeque<(u64, Vec<u64>)>>,
+    /// how many those are, and the references in them
+    open: usize,
+    open_refs: usize,
     /// references of unacknowledged sections per absolute index
     refs: BTreeMap<u64, u32>,
     /// fields seen once: a second time they are inserted
@@ -624,7 +642,7 @@ impl Default for Encoder {
 impl Encoder {
     /// an encoder that uses at most `max_capacity` bytes of what the peer allows
     pub fn new(max_capacity: usize) -> Encoder {
-        Encoder { table: Table::default(), peer_capacity: 0, peer_blocked: 0, max_capacity, known: 0, sections: BTreeMap::new(), refs: BTreeMap::new(), seen: VecDeque::new(), out: Vec::new(), peer_set: false, dec_in: Vec::new(), failed: false }
+        Encoder { table: Table::default(), peer_capacity: 0, peer_blocked: 0, max_capacity, known: 0, sections: BTreeMap::new(), open: 0, open_refs: 0, refs: BTreeMap::new(), seen: VecDeque::new(), out: Vec::new(), peer_set: false, dec_in: Vec::new(), failed: false }
     }
 
     /// the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS; only the
@@ -647,7 +665,7 @@ impl Encoder {
 
     /// the sections sent that name dynamic entries and are neither acknowledged nor cancelled
     pub fn open_sections(&self) -> usize {
-        self.sections.values().map(|q| q.len()).sum()
+        self.open
     }
 
     /// the encoder stream's bytes made and not taken yet
@@ -695,13 +713,13 @@ impl Encoder {
                 if q.is_empty() {
                     self.sections.remove(&v);
                 }
-                self.unref(&refs);
+                self.settled(&refs);
                 self.known = self.known.max(ric);
             } else if first & 0x40 != 0 {
                 // Stream Cancellation
                 if let Some(q) = self.sections.remove(&v) {
                     for (_, refs) in q {
-                        self.unref(&refs);
+                        self.settled(&refs);
                     }
                 }
             } else {
@@ -717,7 +735,10 @@ impl Encoder {
         Ok(())
     }
 
-    fn unref(&mut self, refs: &[u64]) {
+    /// a section acknowledged or cancelled: its references go
+    fn settled(&mut self, refs: &[u64]) {
+        self.open -= 1;
+        self.open_refs -= refs.len();
         for r in refs {
             if let Some(c) = self.refs.get_mut(r) {
                 *c -= 1;
@@ -772,6 +793,8 @@ impl Encoder {
 
     /// a field section for `stream` into `out` (its encoder stream bytes: take_instructions)
     pub fn encode(&mut self, stream: u64, fields: &[Field], out: &mut Vec<u8>) {
+        // past the budget of sections that wait, none more that would: no reference, no insert
+        let dynamic = self.open < MAX_OPEN_SECTIONS && self.open_refs < MAX_OPEN_REFS;
         let may_block = self.blocked_streams() < self.peer_blocked || self.sections.get(&stream).is_some_and(|q| q.iter().any(|(r, _)| *r > self.known));
         let mut lines = Vec::new();
         let mut refs: Vec<u64> = Vec::new();
@@ -800,7 +823,7 @@ impl Encoder {
                 });
                 continue;
             }
-            let usable = |abs: u64, known: u64| abs < known || may_block;
+            let usable = |abs: u64, known: u64| dynamic && (abs < known || may_block);
             let (d_exact, d_name) = self.find_dynamic(name, value);
             if let Some(abs) = d_exact.filter(|a| usable(*a, self.known)) {
                 plan.push(L::Dyn(abs));
@@ -812,7 +835,7 @@ impl Encoder {
             // insert what came before (or has a name we know) and fits in a quarter of the table
             let size = entry_size(name, value);
             let again = self.seen.iter().any(|(n, v)| n.as_slice() == name && v.as_slice() == value);
-            let worth = self.table.capacity > 0 && size <= self.table.capacity / 4 && (again || st_name.is_some() || d_name.is_some());
+            let worth = dynamic && self.table.capacity > 0 && size <= self.table.capacity / 4 && (again || st_name.is_some() || d_name.is_some());
             if worth && d_exact.is_none() && self.evict_for(size) {
                 // the entry's name: a static one, a dynamic one, or literal
                 match (st_name, d_name) {
@@ -885,6 +908,8 @@ impl Encoder {
         put_int(out, 0x00, 7, if ric == 0 { 0 } else { base - ric });
         out.extend_from_slice(&lines);
         if ric > 0 {
+            self.open += 1;
+            self.open_refs += refs.len();
             self.sections.entry(stream).or_default().push_back((ric, refs));
         }
     }

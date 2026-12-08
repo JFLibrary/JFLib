@@ -239,6 +239,42 @@ fn qpack_refusals(t: &mut T) {
     t.eq("qpack: a Required Insert Count past 2 MaxEntries", code(d.decode(0, &[0xff, 0x7f, 0x00])), Some(qpack::QPACK_DECOMPRESSION_FAILED));
     let mut d0 = Decoder::new(0, 0, 1024);
     t.eq("qpack: a Required Insert Count without a table", code(d0.decode(0, &[0x02, 0x00, 0x80])), Some(qpack::QPACK_DECOMPRESSION_FAILED));
+    // a decoder that acknowledges inserts but no section: the encoder keeps MAX_OPEN_SECTIONS of them at most
+    // and writes the ones after with static and literal fields alone; with one acknowledged the table serves
+    // again
+    {
+        let mut e = Encoder::new(4096);
+        e.set_peer(4096, 16);
+        let mut d = Decoder::new(4096, 16, 64 * 1024);
+        let l = fl(&[("x-a", "1"), ("x-b", "2")]);
+        let (mut dynamic, mut right, mut after) = (0usize, 0usize, 0usize);
+        let total = qpack::MAX_OPEN_SECTIONS + 500;
+        let send = |e: &mut Encoder, d: &mut Decoder, i: u64| {
+            let mut b = Vec::new();
+            e.encode(i * 4, &l, &mut b);
+            let _ = d.on_encoder(&e.take_instructions());
+            let ok = matches!(d.decode(i * 4, &b), Ok(Decoded::Fields(g)) if names(&g) == names(&l));
+            (b[0] != 0, ok, d.take_instructions())
+        };
+        for i in 0..total as u64 {
+            let (named, ok, acks) = send(&mut e, &mut d, i);
+            dynamic += named as usize;
+            right += ok as usize;
+            after += (named && i as usize > qpack::MAX_OPEN_SECTIONS + 10) as usize;
+            // (the two inserts are told once, as an Insert Count Increment of 2)
+            if i == 1 && named {
+                let _ = acks;
+                let _ = e.on_decoder(&[0x02]);
+            }
+        }
+        let open = e.open_sections();
+        // the acknowledgment of one that waits (its stream's number in a 7-bit prefix)
+        let mut ack = Vec::new();
+        put_prefixed(&mut ack, 0x80, 7, 100 * 4);
+        let acked = e.on_decoder(&ack).is_ok();
+        let again = send(&mut e, &mut d, total as u64);
+        t.check(&format!("qpack: sections never acknowledged are kept up to {} ({open} open, {dynamic} of {total} named the table, {after} past the limit, {right} read right), one acknowledged lets the next name it again ({acked}, {})", qpack::MAX_OPEN_SECTIONS, again.0), open == qpack::MAX_OPEN_SECTIONS && dynamic == open && after == 0 && right == total && acked && again.0 && again.1);
+    }
     // an integer that goes on after its tenth byte is an error with that byte, no wait for an eleventh; one
     // that ends with it is read (a capacity of 31, the cancellation of stream 63), and nine of it are waited on
     let long = |first: u8, n: usize, last: &[u8]| {
@@ -1073,6 +1109,26 @@ fn h3_refusals(t: &mut T) {
         let closed = n.c.take_events().iter().find_map(|e| if let netpkt::quic::Event::Closed { code, by_peer: true, .. } = e { Some(*code) } else { None });
         t.check(&format!("h3: DATA followed by SETTINGS on a request stream: the read gives Closed, not the DATA, and H3_FRAME_UNEXPECTED ({r:?}, {closed:?})"), head && matches!(r, Some(Err(h3::H3Error::Closed))) && closed == Some(h3::H3_FRAME_UNEXPECTED));
     }
+    // a DATA frame of 10 bytes with 5 in it and the stream's end: the read that finds it gives an error, not
+    // the 5 bytes (the program would have taken a part of a body for good)
+    {
+        let mut n = Net::new(quic_client(&p, "h3"), crate::tlst::pki(97));
+        n.p = crate::tlst::pki(97);
+        n.run(1000);
+        control(&mut n.c, &[]);
+        let id = n.c.open(true).unwrap_or(0);
+        let mut b = headers_frame(&request("/echo", "POST"));
+        b.extend_from_slice(&[0x00, 0x0a]);
+        b.extend_from_slice(b"hello");
+        let _ = n.c.write(id, &b);
+        let _ = n.c.finish(id);
+        n.run(500);
+        let (now, mut buf) = (n.now, [0u8; 256]);
+        let r = n.s.as_mut().map(|s| s.read_body(id, &mut buf, now));
+        n.run(200);
+        let closed = n.c.take_events().iter().find_map(|e| if let netpkt::quic::Event::Closed { code, by_peer: true, .. } = e { Some(*code) } else { None });
+        t.check(&format!("h3: a DATA frame cut short by its stream's end: the first read is an error, the connection closed with H3_FRAME_ERROR ({r:?}, {closed:?})"), matches!(r, Some(Err(_))) && closed == Some(h3::H3_FRAME_ERROR));
+    }
     // a field of 32 KiB of backslashes, Huffman-coded (19 bits each: about 76 KiB encoded):
     // within the field list's limit of 64 KiB decoded, so the HEADERS frame is read whole and
     // the request taken, not reset for its encoded size
@@ -1522,6 +1578,117 @@ fn netio_part(t: &mut T) {
             Err(e) => t.check(&format!("h3 netio: the max_requests server ({})", e), false),
         }
     }
+    // a 204 with trailers in the same packet is no answer (the head alone would pass: nobody reads on after
+    // a 204); one that ends with its head is
+    for (what, trailers, want) in [("with trailers", true, None), ("alone", false, Some(204))] {
+        use plat::net::{IpAddr, SocketAddr};
+        let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+        scfg.alpn = alloc::vec![String::from("h3")];
+        let Ok(raw_srv) = netio::quic::Server::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::quic::Options::default()) else {
+            t.check("h3 netio: the server of the 204", false);
+            break;
+        };
+        let at = raw_srv.local_addr();
+        let th = plat::thread_spawn(
+            256 * 1024,
+            alloc::boxed::Box::new(move || {
+                let Some(conn) = raw_srv.accept(5000) else { return };
+                let _ = conn.wait_connected();
+                while let Ok(id) = conn.accept_stream() {
+                    if id % 4 == 0 {
+                        let mut b = headers_frame(&fl(&[(":status", "204")]));
+                        if trailers {
+                            b.extend(headers_frame(&fl(&[("x-sum", "1")])));
+                        }
+                        let _ = conn.write_all(id, &b);
+                        let _ = conn.finish(id);
+                        conn.wait_closed();
+                        return;
+                    }
+                }
+            }),
+        );
+        let tls3 = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+        match netio::h3::H3Client::connect(&at, tls3, netio::quic::Options::default()) {
+            Ok(c3) => {
+                let rq = netio::h2::request_fields("GET", "https", "localhost", "/", &netio::http::Headers::new());
+                let deadline = Some(plat::time_us() + 5_000_000);
+                let r = c3.open(&rq, &[], deadline).and_then(|id| {
+                    // (all of the answer is there before it is asked for)
+                    let t0 = plat::time_us();
+                    while c3.test_answers() == 0 && plat::time_us() - t0 < 3_000_000 {
+                        plat::sleep_ms(2);
+                    }
+                    plat::sleep_ms(50);
+                    let h = c3.head(id, deadline).map(|(s, _)| s);
+                    c3.finish(id);
+                    h
+                });
+                t.check(&format!("h3 netio: a 204 {what}: {:?}", r.as_ref().map_err(|e| format!("{}", e.0))), r.as_ref().ok().copied() == want);
+            }
+            Err(e) => t.check(&format!("h3 netio: a client of the 204's server ({e})"), false),
+        }
+        if let Some(th) = th {
+            th.join();
+        }
+    }
+    // a request without a body, reset while its client's identity is looked up (the worker has it already): no
+    // handler for it, the connection's next one is answered
+    {
+        use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+        use plat::net::{IpAddr, SocketAddr};
+        let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+        scfg.client_auth = Some(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]));
+        let (asked, release) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        let (a2, r2) = (asked.clone(), release.clone());
+        let identify: netio::h3::Identify = Arc::new(move |_| {
+            a2.store(true, SeqCst);
+            let t0 = plat::time_us();
+            while !r2.load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+                plat::sleep_ms(2);
+            }
+            Some(String::from("client"))
+        });
+        let seen = Arc::new(plat::sync::Mutex::new(Vec::new()));
+        let s2 = seen.clone();
+        let noting: netio::server::Handler = Arc::new(move |r: &netio::http::Request| {
+            s2.lock().push(String::from(r.path()));
+            netio::http::Response::text(200, "ok")
+        });
+        match netio::h3::H3Server::start_with(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0), scfg, netio::server::ServerConfig::default(), noting, netio::quic::Options::default(), Some(identify)) {
+            Ok(mut is) => {
+                let mut tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+                tls.identity = Some(p.client.clone());
+                let r = netio::h3::H3Client::connect(&is.local_addr(), tls, netio::quic::Options::default()).map_err(|e| format!("{e}")).and_then(|c| {
+                    let deadline = Some(plat::time_us() + 10_000_000);
+                    // (the head and the stream's end in one packet: the server takes it as whole)
+                    let ask = |path: &str| c.open(&netio::h2::request_fields("GET", "https", "localhost", path, &netio::http::Headers::new()), &[], deadline).map_err(|e| format!("{}", e.0));
+                    let first = ask("/gone")?;
+                    let t0 = plat::time_us();
+                    while !asked.load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+                        plat::sleep_ms(2);
+                    }
+                    // given up: the stream goes both ways
+                    c.finish(first);
+                    let second = ask("/next")?;
+                    // the second waits at the server, so the first one's end came before it
+                    let t0 = plat::time_us();
+                    while is.test_waiting().0 == 0 && plat::time_us() - t0 < 5_000_000 {
+                        plat::sleep_ms(2);
+                    }
+                    release.store(true, SeqCst);
+                    let h = c.head(second, deadline).map(|(s, _)| s as usize).map_err(|e| format!("{}", e.0));
+                    c.finish(second);
+                    h
+                });
+                release.store(true, SeqCst);
+                is.stop();
+                let seen = seen.lock().clone();
+                t.check(&format!("h3 netio: a request given up while its client is identified reaches no handler, the next one does ({r:?}, {seen:?})"), asked.load(SeqCst) && r == Ok(200) && seen == ["/next"]);
+            }
+            Err(e) => t.check(&format!("h3 netio: the identifying server ({e})"), false),
+        }
+    }
     // a server that ends the connection (H3_NO_ERROR) before it answers: the request may go
     // again (the connection's end, not a stream's refusal)
     {
@@ -1872,11 +2039,46 @@ fn netio_part(t: &mut T) {
         };
         t.eq("h3 netio: an attempt of 200 ms: whether a datagram went, a setup of 250 ms and none", [attempt(250), attempt(0)], [(Some(netio::quic::QuicError::TimedOut), false), (Some(netio::quic::QuicError::TimedOut), true)]);
     }
+    // an address this side may not send to (the broadcast address without leave for it): QUIC says so at
+    // once, and the client takes it for nothing the server did -- with a connect_ms within the tolerance
+    // too the next request tries QUIC again
+    {
+        use plat::net::{IpAddr, SocketAddr};
+        let tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+        let mut o = netio::quic::Options::default();
+        o.connect_by = Some(plat::time_us() + 2_000_000);
+        let t0 = plat::time_us();
+        let (e, went) = netio::h3::H3Client::test_connect(&SocketAddr::new(IpAddr::V4([255, 255, 255, 255]), 4433), tls, o, &|| {});
+        let ms = (plat::time_us() - t0) / 1000;
+        let calls = Arc::new(core::sync::atomic::AtomicU32::new(0));
+        let (n2, ca) = (calls.clone(), p.ca.clone());
+        let mut c = netio::client::Client::new();
+        c.connect_ms = 40;
+        c.quic = Some(Arc::new(move |host: &str, _port: u16| {
+            n2.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
+            netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![ca.clone()]), host)
+        }));
+        for _ in 0..2 {
+            let _ = netio::Url::parse("https://255.255.255.255:4433/").map(|u| c.get(&u, &netio::http::Headers::new()).is_ok());
+        }
+        let tried = calls.load(core::sync::atomic::Ordering::SeqCst);
+        t.check(&format!("h3 netio: an address nothing can be sent to: an error at once ({e:?} after {ms} ms), tried again by the next request ({tried} attempts)"), matches!(e, Some(netio::quic::QuicError::Net(_))) && !went && ms < 1000 && tried == 2);
+    }
     // two addresses, the settings of the first attempt taking more than its half of the time: the second
     // address still has what is left (HTTP/3 alone is there: nobody listens for TCP)
     let locals = netio::dns::resolve("localhost", 0).unwrap_or_default();
-    let second = locals.get(1).and_then(|a| netio::h3::H3Server::start(a, netio::tls::ServerConfig::new(p.server.clone()), netio::server::ServerConfig::default(), Arc::new(handler), netio::quic::Options::default()).ok());
-    if let Some(mut srv2) = second {
+    let second = match locals.get(1) {
+        Some(a) => netio::h3::H3Server::start(a, netio::tls::ServerConfig::new(p.server.clone()), netio::server::ServerConfig::default(), Arc::new(handler), netio::quic::Options::default()).map_err(|e| format!("{e}")),
+        None => Err(String::from("localhost has one address")),
+    };
+    // (a system without that address family says so to a plain socket too: skipped, and said)
+    let family = locals.get(1).is_some_and(|a| plat::net::UdpSocket::bind(a).is_ok());
+    if let (Err(e), true) = (&second, family) {
+        t.check(&format!("h3 netio: a server at localhost's second address ({e})"), false);
+    } else if let Err(e) = &second {
+        plat::write_stdout(format!("SKIP h3: the second address of a QUIC wait: no server there ({e})\n").as_bytes());
+    }
+    if let Ok(mut srv2) = second {
         let calls = Arc::new(core::sync::atomic::AtomicU32::new(0));
         let (n2, ca) = (calls.clone(), p.ca.clone());
         let mut c = netio::client::Client::new();

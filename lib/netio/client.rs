@@ -566,6 +566,7 @@ struct Idle {
 /// with per_host 0: nothing is kept), each `idle_ms` long (an HTTP/2 or HTTP/3 connection
 /// idle_ms after its last request ended); `max_idle` of every kind together without a request
 /// on them -- an HTTP/2 or HTTP/3 connection that carries requests stays and does not count.
+/// With max_idle 0 nothing is kept either: requests at the same time share no connection then.
 /// No timer runs: what is past idle_ms goes when a request next looks for a connection of its
 /// kind (an HTTP/2 one past idle_ms waits for the next HTTP/2 take, HTTP/1.1 sockets for the
 /// next HTTP/1.1 take), what is over max_idle at the next take or put of any kind; until then it
@@ -1201,7 +1202,7 @@ impl Client {
         let mut got = None;
         // every attempt silent until its time ran out (not an error at once, not cut short), and
         // the time they had together (the name lookup may have taken some of connect_ms)
-        let (mut tried, mut silent, mut granted) = (0, true, 0u64);
+        let (mut silent, mut granted) = (true, 0u64);
         let tries: Vec<&SocketAddr> = addrs.iter().take(2).collect();
         for (i, a) in tries.iter().enumerate() {
             // the first of two addresses gets half the time left, so a silent one leaves the
@@ -1226,7 +1227,6 @@ impl Client {
             // the end itself, down to the handshake's wait: setting up the socket and its thread
             // takes from it, not adds to it
             options.connect_by = Some(end);
-            tried += 1;
             let mut sent = None;
             match H3Client::connect_told(a, tls, options.clone(), &mut sent, &|| {}) {
                 Ok(c) => {
@@ -1241,13 +1241,16 @@ impl Client {
                 // (the time the server had: from the first datagram on, none when this side's
                 // setup took it all)
                 Err(crate::quic::QuicError::TimedOut) => granted += sent.map_or(0, |s| end.saturating_sub(s) / 1000),
+                // this side could send nothing there: that says nothing of the server
+                Err(crate::quic::QuicError::Net(_)) if sent.is_none() => {}
                 Err(_) => silent = false,
             }
         }
         let Some(c) = got else {
-            // remembered only when the server had the whole connect_ms and stayed silent in
-            // every attempt (not cut by the deadline or the lookup, no error at once on this side)
-            if tried > 0 && silent && until == full && granted + 50 >= self.connect_ms as u64 {
+            // remembered only when the server had time to answer at all and then the whole connect_ms
+            // (but for a little setup), and stayed silent in every attempt (not cut by the deadline or
+            // the lookup, no error at once on this side)
+            if granted > 0 && silent && until == full && granted + 50 >= self.connect_ms as u64 {
                 let us = self.connect_ms as u64 * 1000;
                 let mut failed = self.quic_failed.lock();
                 // (it covers the ones of less time before it; one of more time stays beside it)
@@ -1400,8 +1403,12 @@ impl Client {
     /// One request over a connection the caller opened (a socket of its own, a test's stream):
     /// the client's headers, cookies and decoding, no proxy, pool or redirects; the request asks
     /// to close the connection, and the stream stays open (with deadline_ms, its timeouts are
-    /// the time left as the request goes)
+    /// the time left as the request goes).  HTTP/1.1 only: a stream that agreed on h2 (ALPN) is an
+    /// error, nothing written
     pub fn request_on(&self, s: &dyn Stream, method: &str, url: &Url, headers: &Headers, body: &[u8]) -> Result<Response, HttpError> {
+        if s.alpn().as_deref() == Some("h2") {
+            return Err(HttpError::Tls(String::from("the stream agreed on h2 (ALPN); request_on speaks HTTP/1.1 only")));
+        }
         let max = self.max_body;
         let req = Hop { method, url, headers, body };
         self.on_stream(s, &req, None, false, self.deadline(), &mut |status, headers, inc| {

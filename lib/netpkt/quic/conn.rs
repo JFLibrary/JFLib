@@ -1024,7 +1024,10 @@ impl Conn {
 
     // ------------------------------------------------------------------ streams
 
-    /// opens a stream of ours -> its ID (None: the peer's limit is reached; STREAMS_BLOCKED tells it)
+    /// opens a stream of ours -> its ID.  None: the peer's limit is reached (STREAMS_BLOCKED tells it; a
+    /// higher one comes without an event of its own: ask again after recv); a client whose handshake is
+    /// not done and that sends no 0-RTT (nothing is told then: ask again after Event::Connected); the
+    /// connection is closing
     pub fn open(&mut self, bidi: bool) -> Option<u64> {
         if self.is_closing() || (self.one_rtt.is_none() && self.early_tx.is_none() && !self.server) {
             return None;
@@ -1200,8 +1203,10 @@ impl Conn {
         Some(if s.reset_by_stop { StreamError::Stopped(code) } else { StreamError::Reset(code) })
     }
 
-    /// every byte written to a stream of ours was acknowledged (or it was reset; a stream gone:
-    /// true)
+    /// every byte written to a stream of ours so far was acknowledged, the end too when it was written;
+    /// a stream gone: true.  After a reset it is true once the RESET_STREAM was acknowledged (at once
+    /// when all bytes were before it): the stream is settled then, its bytes need not have arrived --
+    /// stream_aborted tells the two apart while the connection still has it
     pub fn stream_sent(&self, id: u64) -> bool {
         // every byte written so far acknowledged, a stream that stays open too (no FIN needed)
         self.streams.get(&id).is_none_or(|s| s.send.as_ref().is_none_or(|s| s.all_acked()))
@@ -1888,9 +1893,15 @@ impl Conn {
                 c.cid = scid.clone();
             }
         }
-        // a server's client proved its address: a Handshake packet (RFC 9000 8.1); Initial keys go
-        if self.server && kind == Kind::Handshake {
+        // a server's client proved its address: a Handshake packet (RFC 9000 8.1) from it -- one from
+        // another address says nothing of the path in use (its limit of 3 times what came stays).  A
+        // 1-RTT packet from the first path does too, should all Handshake packets have come from
+        // elsewhere (it names a connection ID of ours, 8.1 again; a path moved to is validated by
+        // PATH_CHALLENGE alone).  Initial keys go with any Handshake packet (RFC 9001 4.9.1)
+        if self.server && from == self.path.addr && (kind == Kind::Handshake || (kind == Kind::Short && self.path_gen == 0)) {
             self.path.validated = true;
+        }
+        if self.server && kind == Kind::Handshake {
             self.drop_space(INITIAL);
         }
         let payload = Vec::from(&*body);
@@ -2748,6 +2759,7 @@ impl Conn {
         let r = self.spaces[space].flight.on_ack(ranges, ack_delay, now, &mut self.rtt, self.cc_gen);
         // every packet the ACK names counts for the runs of losses, one declared lost already too
         self.spaces[space].flight.note_acked(ranges, r.lost.iter().map(|(pn, _)| *pn).min());
+        self.cross.acked(space, ranges);
         // packets it names that were declared lost before: their send times count as
         // acknowledged too (a late ACK breaks runs of losses across the spaces), an ACK of
         // nothing else as well

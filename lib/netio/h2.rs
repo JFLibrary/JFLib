@@ -61,6 +61,45 @@ const SEND_AHEAD: usize = 256 * 1024;
 /// the client's writes go out in pieces of this size, a deadline looked at between them
 const WRITE_PIECE: usize = 16 * 1024;
 
+/// the length of what begins at `at` of the bytes a client's core gave: its preface or a frame
+fn unit(out: &VecDeque<u8>, at: usize) -> Option<usize> {
+    let (a, b, c) = (*out.get(at)?, *out.get(at + 1)?, *out.get(at + 2)?);
+    // (as a length, "PRI" would be a frame of 5 MB: none goes)
+    Some(if [a, b, c] == *b"PRI" { core2::PREFACE.len() } else { 9 + ((a as usize) << 16 | (b as usize) << 8 | c as usize) })
+}
+
+/// whole frames from the front, up to WRITE_PIECE bytes (one at least): what stays begins with a frame
+fn piece(out: &mut VecDeque<u8>) -> Vec<u8> {
+    let mut n = 0;
+    while let Some(len) = unit(out, n) {
+        if n > 0 && n + len > WRITE_PIECE {
+            break;
+        }
+        n += len;
+    }
+    out.drain(..n.min(out.len())).collect()
+}
+
+/// the DATA frames of a stream in the queue, taken out of it -> how many and their content's bytes
+fn take_data(out: &mut VecDeque<u8>, stream: u32) -> (usize, usize) {
+    let of = |out: &VecDeque<u8>, at: usize| out.get(at + 3) == Some(&core2::DATA) && (0..4).all(|i| out.get(at + 5 + i) == Some(&stream.to_be_bytes()[i]));
+    let (mut at, mut frames, mut bytes) = (0, 0, 0);
+    let mut keep = Vec::new();
+    while let Some(len) = unit(out, at) {
+        if of(out, at) {
+            frames += 1;
+            bytes += len - 9;
+        } else {
+            keep.push((at, len));
+        }
+        at += len;
+    }
+    if frames > 0 {
+        *out = keep.into_iter().flat_map(|(at, len)| out.range(at..(at + len).min(out.len())).copied()).collect();
+    }
+    (frames, bytes)
+}
+
 /// fields an HTTP/2 message may not carry (8.2.2), Host (it is :authority)
 const DROPPED: [&str; 6] = ["connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade", "host"];
 
@@ -139,6 +178,8 @@ struct Rx {
     data: VecDeque<u8>,
     end: bool,
     reset: Option<u32>,
+    /// this side found the server's message malformed: no answer, though a head came before
+    wrong: bool,
     /// when the server last said something for it: a frame, or its request body taken further
     /// (it opened then too)
     at: u64,
@@ -216,7 +257,8 @@ struct St {
     rx: BTreeMap<u32, Rx>,
     err: Option<HttpError>,
     reading: bool,
-    /// the bytes for the socket, in order, and whether a thread is writing them now
+    /// the bytes for the socket, in order, whole frames (and the preface), and whether a thread is
+    /// writing the ones before them now
     out: VecDeque<u8>,
     writing: bool,
     /// the requests waiting for a place, by a number of their own
@@ -364,8 +406,7 @@ impl H2Client {
         st.out.extend(out);
         // a socket that failed takes nothing more; a protocol error's GOAWAY still goes
         while !st.writing && !st.sock_dead && !st.out.is_empty() && deadline.is_none_or(|d| plat::time_us() < d) {
-            let n = st.out.len().min(WRITE_PIECE);
-            let piece: Vec<u8> = st.out.drain(..n).collect();
+            let piece = piece(&mut st.out);
             st.writing = true;
             drop(st);
             let r = self.s.write_all(&piece);
@@ -461,10 +502,11 @@ impl H2Client {
                             }
                         }
                     }
-                    Event::Reset { stream, code, .. } => {
+                    Event::Reset { stream, code, by_peer } => {
                         if let Some(r) = rx.get_mut(&stream) {
                             touch(r, now);
                             r.reset = Some(code);
+                            r.wrong |= !by_peer;
                         }
                     }
                     Event::Failed { .. } => {
@@ -650,7 +692,11 @@ impl H2Client {
         let Some(rx) = st.rx.get_mut(&id) else { return Err((HttpError::Bad, false)) };
         // a head that came in time counts, a reset after it too (RST_STREAM NO_ERROR after a whole
         // answer: the server stops a request body, as after its 413); body() then ends with the
-        // end of the answer, or fails where the reset cut it short
+        // end of the answer, or fails where the reset cut it short.  Not one whose message this side
+        // found malformed after it (a 204 with content: nobody would read on to learn it)
+        if rx.wrong {
+            return Err((HttpError::Bad, false));
+        }
         if let Some(h) = rx.head.take() {
             return Ok(h);
         }
@@ -699,11 +745,21 @@ impl H2Client {
 
     /// the request is done with: a stream still open in the core (not read to its end, an
     /// upload the server's early answer left behind, a head this side refused) is reset
-    /// (CANCEL); what came and was not read gives the connection's window back
+    /// (CANCEL); what came and was not read gives the connection's window back, and so does what of
+    /// its upload has not gone yet (a deadline passed between two writes): it does not go with
+    /// another request's later
     pub fn finish(&self, id: u32) {
         let mut st = self.st.lock();
         let Some(rx) = st.rx.remove(&id) else { return };
         let now = plat::time_us();
+        let out = st.core.take_out();
+        st.out.extend(out);
+        let (frames, bytes) = take_data(&mut st.out, id);
+        if frames > 0 {
+            // (where the core has the stream still, the reset below tells the server; where the server
+            // reset it, nothing more goes on it)
+            st.core.withdrawn(id, bytes, rx.reset.is_none());
+        }
         // a place under the server's limit comes free only from a stream still open (one the
         // core closed freed its place then): no wait for one is moved on by this alone
         if st.core.is_open(id) {

@@ -506,8 +506,9 @@ impl Space {
 /// space, by packet number too)
 #[derive(Default)]
 pub struct Cross {
-    /// the send time, the space and the congestion state (SentPacket::cc_gen) of each, by time
-    list: Vec<(u64, usize, u64)>,
+    /// the send time, the space, the congestion state (SentPacket::cc_gen) and the packet number of
+    /// each, by time
+    list: Vec<(u64, usize, u64, u64)>,
 }
 
 /// the losses Cross keeps at most (of a handshake: a few at most; the earliest go)
@@ -519,9 +520,9 @@ impl Cross {
     pub fn over(&mut self, space: usize, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)> {
         let first = first_sample?;
         let mut state = None;
-        for (_, p) in lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first && !p.no_sign()) {
+        for (pn, p) in lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first && !p.no_sign()) {
             let at = self.list.partition_point(|l| l.0 <= p.time);
-            self.list.insert(at, (p.time, space, p.cc_gen));
+            self.list.insert(at, (p.time, space, p.cc_gen, *pn));
             state = Some(p.cc_gen);
         }
         let state = state?;
@@ -531,7 +532,7 @@ impl Cross {
         // the earliest loss of each space that nothing acknowledged parts from the one looked at
         let mut near: [VecDeque<u64>; 3] = Default::default();
         let mut found = None;
-        'all: for &(time, space, _) in self.list.iter().filter(|l| l.2 == state) {
+        'all: for &(time, space, ..) in self.list.iter().filter(|l| l.2 == state) {
             for (i, q) in near.iter_mut().enumerate() {
                 while q.front().is_some_and(|&t| broken(t, time)) {
                     q.pop_front();
@@ -549,6 +550,12 @@ impl Cross {
             self.judged(state);
         }
         found
+    }
+
+    /// an ACK frame's ranges [low, high] of `space`: one of them acknowledged after all was not lost
+    /// and is neither of the two (as Space::note_acked for the space's own)
+    pub fn acked(&mut self, space: usize, ranges: &[(u64, u64)]) {
+        self.list.retain(|l| l.1 != space || !ranges.iter().any(|&(lo, hi)| (lo..=hi).contains(&l.3)));
     }
 
     /// persistent congestion of a congestion state was declared: the next losses begin anew

@@ -186,8 +186,10 @@ pub(crate) struct St<P> {
     /// (tests) a client's moves decided so far: validated (Event::Migrated), failed back
     /// (Event::PathFailed)
     moves: (u32, u32),
-    /// when the first datagram was given to the socket (a client's: from then on the server may answer)
+    /// when the first datagram went (a client's: from then on the server may answer), and the error of
+    /// the last send the socket refused
     pub(crate) first_sent: Option<u64>,
+    send_err: Option<NetError>,
 }
 
 /// the aborted streams a connection remembers for flush
@@ -229,7 +231,7 @@ pub(crate) struct Inner<P> {
 
 impl<P: Proto> Inner<P> {
     fn new(conn: P, sock: Arc<UdpSocket>, v6: bool, zone: Option<u32>, timeout_ms: u32) -> Arc<Inner<P>> {
-        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default(), moves: (0, 0), first_sent: None };
+        let st = St { conn, opened: VecDeque::new(), closed: None, connected: false, tokens: Vec::new(), cids_new: Vec::new(), cids_gone: Vec::new(), out: alloc::vec![0u8; 1500], aborted: VecDeque::new(), max_aborted: MAX_ABORTED, forgot: Default::default(), moves: (0, 0), first_sent: None, send_err: None };
         Arc::new(Inner { st: Mutex::new(st), cv: Condvar::new(), sock: Mutex::new(Some(sock)), old_sock: Mutex::new(None), v6, zone, stop: AtomicBool::new(false), timeout_ms })
     }
 
@@ -243,8 +245,12 @@ impl<P: Proto> Inner<P> {
         let mut out = core::mem::take(&mut st.out);
         while let Some((n, to)) = st.conn.send(&mut out, t) {
             if let Some(s) = &sock {
-                st.first_sent.get_or_insert(t);
-                let _ = s.send_to(&out[..n], &from_addr(&to, self.v6));
+                match s.send_to(&out[..n], &from_addr(&to, self.v6)) {
+                    Ok(_) => {
+                        st.first_sent.get_or_insert(t);
+                    }
+                    Err(e) => st.send_err = Some(e),
+                }
             }
         }
         // a move not decided: what came on the socket before it is answered there
@@ -670,6 +676,12 @@ impl Drop for Connection {
     }
 }
 
+/// a send error that trying again does not mend: no route or address, the app's rules, the system's (a
+/// firewall's EPERM or EACCES, Windows' WSAEACCES)
+fn refused_here(e: &NetError) -> bool {
+    matches!(e.kind, NetErrorKind::Unreachable | NetErrorKind::AddrNotAvailable | NetErrorKind::Denied) || matches!(e.code, 1 | 13 | 10013)
+}
+
 /// a client: the socket, the connection (made by `make` from QUIC's) and its thread -> whether
 /// 0-RTT goes (the handshake not waited for); `sent` becomes when the first datagram went (also with
 /// an error; None: none did)
@@ -694,6 +706,13 @@ pub(crate) fn connect_with<P: Proto>(addr: &SocketAddr, tls: tls::ClientConfig, 
         let mut st = inner.st.lock();
         inner.pump(&mut st);
         *sent = st.first_sent;
+        // this side's system lets nothing go there (no route, a rule against it): said at once, not after
+        // the wait for an answer to nothing; another error may pass, a PTO tries again
+        if let (None, Some(e)) = (st.first_sent, st.send_err) {
+            if refused_here(&e) {
+                return Err(QuicError::Net(e));
+            }
+        }
     }
     let i2 = inner.clone();
     let driver = plat::thread_spawn(256 * 1024, Box::new(move || client_loop(i2))).ok_or(QuicError::Net(NetError::new(NetErrorKind::Other, 0)))?;

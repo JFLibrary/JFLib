@@ -14,6 +14,7 @@
 //     respond(stream, fields, end), informational(stream, fields)   a server's answers
 //     send(stream, data) (what the windows do not take waits), end(stream),
 //     trailers(stream, fields), reset(stream, code), goaway(code), ping(data)
+//     withdrawn(stream, n, rst)   DATA that take_out gave and the embedder did not send
 //     consumed(stream, n)  auto_window false: the windows open as the embedder takes the data
 //     pending(stream), is_open(stream), active(), footprint()
 //     frames_read(), partial(), in_block()   how far the input got (an embedder's clocks for
@@ -543,6 +544,16 @@ pub(crate) fn content_length(fields: &[Field]) -> Result<Option<u64>, ()> {
     }
     Ok(v)
 }
+
+/// a response head's content-length as the client checks it: digits, the same in every field, and with the
+/// stream's end 0 -- except an answer to HEAD and a 304, whose length is a GET's (RFC 9110 8.6)
+pub(crate) fn length_holds(fields: &[Field], end: bool, to_head: bool) -> bool {
+    content_length(fields).is_ok_and(|l| !end || to_head || head_alone(fields) || l.is_none_or(|l| l == 0))
+}
+
+/// a DATA frame's content at most, whatever the peer takes: an embedder's write of one frame is short, and
+/// what it has not written yet can be taken back by the frame (withdrawn)
+const MAX_DATA: i64 = 16 * 1024;
 
 impl Conn {
     pub fn client(cfg: Config) -> Conn {
@@ -1356,7 +1367,7 @@ impl Conn {
             return false;
         }
         let Some(s) = self.streams.get_mut(&stream) else { return false };
-        if self.role != Role::Server || s.local_end || s.head_sent {
+        if self.role != Role::Server || s.local_end || s.head_sent || !length_holds(fields, end, s.to_head) {
             return false;
         }
         s.head_sent = true;
@@ -1419,6 +1430,22 @@ impl Conn {
         }
     }
 
+    /// DATA frames of a client's request that take_out gave and that went nowhere (an embedder's queue let
+    /// go of them: the request is given up), `bytes` of content in all: they count for the connection's
+    /// window no more.  Where the last of them ended the stream here, `rst` tells the server so (not one
+    /// that reset the stream itself); a stream still open is the caller's to reset
+    pub fn withdrawn(&mut self, stream: u32, bytes: usize, rst: bool) {
+        if self.dead {
+            return;
+        }
+        self.conn_send += bytes as i64;
+        if rst && !self.streams.contains_key(&stream) {
+            self.put(RST_STREAM, 0, stream, &CANCEL.to_be_bytes());
+            self.remember(stream);
+        }
+        self.flush_all();
+    }
+
     /// a stream ended from this side (CANCEL, NO_ERROR after a whole answer, ...)
     pub fn reset(&mut self, stream: u32, code: u32) {
         if self.streams.remove(&stream).is_some() {
@@ -1457,7 +1484,7 @@ impl Conn {
         if self.dead {
             return;
         }
-        let max = self.peer_max_frame as i64;
+        let max = (self.peer_max_frame as i64).min(MAX_DATA);
         let server = self.role == Role::Server;
         let Some(s) = self.streams.get_mut(&id) else { return };
         if s.local_end || (server && !s.head_sent) {

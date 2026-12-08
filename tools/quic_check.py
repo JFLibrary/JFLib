@@ -195,6 +195,9 @@ class Hq(QuicConnectionProtocol):
                     # a request whole: its buffer goes (a part of one stays until its end)
                     del self.bufs[ev.stream_id]
                     path = b.decode().split()[1]
+                    # here before the client's Finished: it came in 0-RTT packets
+                    if not self._quic._handshake_complete:
+                        print("early", path, flush=True)
                     self._quic.send_stream_data(ev.stream_id, pattern(int(path.strip("/"))), end_stream=True)
                     self.transmit()
 
@@ -469,6 +472,7 @@ def aioquic_side(t, tmp):
         srv, port = start([sys.executable, "-I", str(side), str(PY), "server", "PORT", str(tmp / "pki" / "server.pem"), str(tmp / "pki" / "server.key"), mode])
         if not t.check(srv is not None, f"aioquic's server starts ({mode})"):
             continue
+        said = Output(srv)
         cli = lambda *a: subprocess.run([str(CORETEST), "--quic-client", f"https://localhost:{port}" + a[0]] + list(a[1:]) + ["--ca", str(tmp / "pki" / "ca.pem")], capture_output=True, text=True, timeout=120)
         try:
             if mode == "retry":
@@ -483,6 +487,8 @@ def aioquic_side(t, tmp):
             r = cli("/1000", "/2000", "--early")
             got_all(t, "netio client: 0-RTT at aioquic", r, ["/1000", "/2000"])
             t.check("early Accepted" in r.stdout, "netio client: aioquic took the 0-RTT", r.stdout[-200:])
+            # (the request itself, not the handshake's word for it alone)
+            t.check(said.until(lambda s: "early /2000\n" in s, 5) and "early /1000\n" not in said.text(), "netio client: its request came to aioquic in 0-RTT", said.text()[-300:])
             r = cli("/100000", "/1000000", "/2000", "--keyupdate")
             got_all(t, "netio client: a key update at aioquic", r, ["/100000", "/1000000", "/2000"])
             # the update itself went (the core notes one asked for until it may go): netio's own

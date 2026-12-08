@@ -43,6 +43,8 @@ struct Rx {
     /// an answer came (a 1xx or the final head, taken or not): the request reached the server
     answered: bool,
     reset: Option<u64>,
+    /// this side found the server's message malformed: no answer, though a head came before
+    wrong: bool,
     /// the request's own timeout (a client that took the shared connection with another one)
     timeout_ms: u32,
 }
@@ -107,9 +109,10 @@ impl Proto for H3 {
                         }
                     }
                 }
-                E3::Reset { stream, code, .. } => {
+                E3::Reset { stream, code, by_peer } => {
                     if let Some(rx) = self.rx.get_mut(&stream) {
                         rx.reset = Some(code);
+                        rx.wrong |= !by_peer;
                     }
                     self.requests.retain(|r| r.0 != stream);
                 }
@@ -274,7 +277,9 @@ impl H3Client {
         let r = self.inner.wait_until(self.inner.until_ms(deadline, quiet), |st| match st.conn.rx.get_mut(&id) {
             None => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
             Some(rx) => {
-                if let Some(h) = rx.head.take() {
+                // (not a head whose message this side found malformed after it, a 204 with trailers:
+                // nobody would read on to learn it)
+                if let Some(h) = rx.head.take().filter(|_| !rx.wrong) {
                     return Some(Ok(Ok(h)));
                 }
                 rx.reset.map(|c| Ok(Err(c)))
@@ -673,7 +678,9 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, client_
     // is the one now (a migration may have moved it while the body came)
     let peer = {
         let st = inner.st.lock();
-        if stop.load(Ordering::SeqCst) || st.closed.is_some() {
+        // (nor for a stream the client reset while its body came or its identity was looked up: the
+        // answer could go nowhere)
+        if stop.load(Ordering::SeqCst) || st.closed.is_some() || !st.conn.h.is_open(stream) {
             return;
         }
         q::from_addr(&st.conn.h.q.peer(), false)
