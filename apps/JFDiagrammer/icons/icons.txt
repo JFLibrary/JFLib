@@ -355,3 +355,30 @@
 245 | gantt_unlink | 16 | P3 | Verknüpfung lösen | Gantt-Diagramm | zwei Balken, Winkelpfeil mit Lücke
 246 | gantt_import | 16 | P3 | Vorgänge importieren | Gantt-Diagramm | Zeitskala über versetzten Balken, mit Pfeil hinein
 247 | gantt_export | 16 | P3 | Vorgänge exportieren | Gantt-Diagramm | Zeitskala über versetzten Balken, mit Pfeil hinaus
+# (JD51) Vorlagen-Register Plan, Verfahrenstechnik, Gantt-Ergänzungen (plan_register.rs, process_register.rs, schedule_ui.rs)
+270 | plan_to_walls | 16 32 | P3 | In Wände konvertieren | Plan | ein dünnes Rechteck (Linie), daraus eine dicke Wand (betont)
+271 | plan_display | 16 32 | P3 | Anzeigeoptionen | Plan | Grundriss-Ecke: Wand mit Tür und Aufschlagbogen, dazu ein kleines Kontrollkästchen
+272 | plan_dimension | 16 | P3 | Bemaßung hinzufügen | Plan (Wand-Kontextmenü) | Wand, darüber eine Maßlinie mit Begrenzungsstrichen (betont)
+273 | plan_guide | 16 | P3 | Führungslinie hinzufügen | Plan (Wand-Kontextmenü) | Wand, eine gestrichelte Führungslinie entlang ihrer Achse (betont)
+274 | plan_label | 16 32 | P3 | Shapes beschriften | Plan (Raumplan) | Raum (Rechteck) mit zwei kurzen Textzeilen darin, die Zeilen betont
+275 | plan_category | 16 32 | P3 | Kategorie zuweisen | Plan (Raumplan) | Raum mit angehängtem Etikett (betont)
+276 | plan_import | 16 32 | P3 | Daten importieren | Plan (Raumplan) | kleine Tabelle, Pfeil in einen Raum hinein (Pfeil betont)
+277 | plan_explorer | 16 | P3 | Explorer-Fenster | Plan (Raumplan) | Fenster mit Baumliste (drei eingerückte Zeilen), ein Raum-Symbol
+278 | pe_renumber | 16 32 | P3 | Neu nummerieren | Verfahrenstechnik | Behälter (stehender Zylinder als Rechteck mit gerundeten Enden geht nicht: eckig, mit Kappen) mit Kennzeichenfeld, darin Ziffern; Pfeil im Kreis-Ersatz (eckiger Umlaufpfeil) betont
+279 | pe_tag_apply | 16 | P3 | Tagformat anwenden | Verfahrenstechnik | Etikett/Kennzeichenfeld mit Häkchen (betont)
+27A | pe_tag_edit | 16 | P3 | Tagformat bearbeiten | Verfahrenstechnik | Etikett/Kennzeichenfeld mit Stift (betont)
+27B | pe_components | 16 | P3 | Komponenten-Explorer | Verfahrenstechnik | Baumliste, davor ein kleiner Behälter (betont)
+27C | pe_connections | 16 | P3 | Anschluss-Explorer | Verfahrenstechnik | Baumliste, davor ein Rohrstück mit Flansch (betont)
+27D | pe_convert | 16 | P3 | Shape-Konvertierung | Verfahrenstechnik | links ein Rechteck, Pfeil, rechts ein Behälter (betont)
+27E | pe_options | 16 | P3 | Diagrammoptionen | Verfahrenstechnik | Rohrleitung mit Abzweig, dazu ein Zahnrad (wie bei gantt_options)
+27F | gantt_col_insert | 16 | P3 | Spalte einfügen | Gantt-Diagramm | Tabelle mit drei Spalten, die mittlere betont, kleines Plus
+280 | gantt_col_hide | 16 | P3 | Spalte ausblenden | Gantt-Diagramm | Tabelle mit drei Spalten, die mittlere leer/gestrichelt (betont)
+281 | gantt_prev | 16 | P3 | Zurück | Gantt-Diagramm | Zeitskala wie bei den Gantt-Icons, darunter Pfeil nach links (betont)
+282 | gantt_next | 16 | P3 | Nächster | Gantt-Diagramm | Zeitskala, darunter Pfeil nach rechts (betont)
+283 | gantt_go_start | 16 | P3 | Anfang | Gantt-Diagramm | senkrechter Strich links, Pfeil nach links an ihn heran (betont)
+284 | gantt_go_finish | 16 | P3 | Abschluss | Gantt-Diagramm | senkrechter Strich rechts, Pfeil nach rechts an ihn heran (betont)
+285 | gantt_scroll_task | 16 | P3 | Zu Vorgang scrollen | Gantt-Diagramm | ein Balken, Pfeil von links auf seinen Anfang (betont)
+286 | gantt_worktime | 16 | P3 | Arbeitszeit konfigurieren | Gantt-Diagramm | Wochenraster (7 Felder, 5 betont) unter einer kleinen eckigen Uhr
+287 | tl_date_format | 16 | P3 | Datums-/Uhrzeitformat | Zeitachse | Zeitachse (Strich mit Teilstrichen), darüber kleines Datumsetikett (betont)
+288 | tl_import | 16 | P3 | Daten importieren | Zeitachse | Zeitachse mit Pfeil hinein (wie gantt_import)
+289 | tl_export | 16 | P3 | Daten exportieren | Zeitachse | Zeitachse mit Pfeil hinaus (wie gantt_export)

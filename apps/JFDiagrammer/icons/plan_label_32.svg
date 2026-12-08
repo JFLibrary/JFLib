@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Shapes beschriften, 32 px</title>
+  <rect class="body" fill="#DCDEE1" stroke="#1D2228" x="2.5" y="4.5" width="27" height="23"/>
+  <path class="tint" stroke="#1F5FA8" stroke-width="2" d="M8 13H24M11 19H21"/>
+</svg>

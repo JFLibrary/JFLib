@@ -2198,3 +2198,30 @@ Gilt für alle Seiten der Zeichnung.	Applies to every page of the drawing.	Se ap
 Die Anzeigeoptionen lassen sich nicht setzen: {}	The display options cannot be set: {}	No se pueden definir las opciones de visualización: {}	Impossibile impostare le opzioni di visualizzazione: {}	Impossible de définir les options d'affichage : {}
 Plan|Register	Plan	Plano	Pianta	Plan
 Plan	Plan	Plano	Pianta	Plan
+# (JD51) Plan in its form for space plans: Shapes beschriften, Kategorie zuweisen, the Raum-Explorer (plan_register.rs, commands.rs, ribbon.rs, panes.rs)
+Shapes beschriften...	Label Shapes...	Rotular formas...	Etichetta forme...	Étiqueter les formes...
+Kategorie zuweisen...	Assign Category...	Asignar categoría...	Assegna categoria...	Attribuer une catégorie...
+Daten importieren...|Plan	Import Data...	Importar datos...	Importa dati...	Importer des données...
+Aktualisieren|Plan	Refresh	Actualizar	Aggiorna	Actualiser
+Explorer-Fenster	Explorer Pane	Panel del explorador	Riquadro esplora	Volet d'exploration
+Raum-Explorer	Room Explorer	Explorador de salas	Esplora locali	Explorateur de pièces
+Durch einen Raum ersetzen (Rechtecke)	Replace with a room (rectangles)	Sustituir por una sala (rectángulos)	Sostituisci con un locale (rettangoli)	Remplacer par une pièce (rectangles)
+Person	Person	Persona	Persona	Personne
+Abteilung	Department	Departamento	Reparto	Service
+Arbeitsplätze	Workplaces	Puestos	Postazioni	Postes
+Besitzer	Owner	Responsable	Assegnatario	Détenteur
+Raumnummer	Room number	Número	Numero	Numéro
+Telefon	Phone	Teléfono	Telefono	Téléphone
+Alle Shapes	All shapes	Todas las formas	Tutte le forme	Toutes les formes
+Shapes beschriften	Label Shapes	Rotular formas	Etichetta forme	Étiqueter les formes
+Jedes Shape der Art zeigt die gewählten Shape-Daten als Text, eine Zeile je Feld. Die Texte folgen den Daten.	Each shape of the kind shows the chosen shape data as its text, one line per field. The texts follow the data.	Cada forma del tipo muestra los datos de forma elegidos como texto, una línea por campo. Los textos siguen a los datos.	Ogni forma del tipo mostra i dati forma scelti come testo, una riga per campo. I testi seguono i dati.	Chaque forme du type affiche les données de forme choisies comme texte, une ligne par champ. Les textes suivent les données.
+Shape-Art	Kind of shape	Tipo de forma	Tipo di forma	Type de forme
+Kein Shape dieser Art hat die gewählten Shape-Daten.	No shape of this kind has the chosen shape data.	Ninguna forma de este tipo tiene los datos de forma elegidos.	Nessuna forma di questo tipo ha i dati forma scelti.	Aucune forme de ce type n'a les données de forme choisies.
+Die Shapes lassen sich nicht beschriften: {}	The shapes cannot be labelled: {}	No se pueden rotular las formas: {}	Impossibile etichettare le forme: {}	Impossible d'étiqueter les formes : {}
+Kategorie zuweisen	Assign Category	Asignar categoría	Assegna categoria	Attribuer une catégorie
+Die Kategorie bestimmt, in welchem Bericht und unter welchem Raum des Raum-Explorers ein Shape erscheint. Shape-Daten der Kategorie, die ein Shape noch nicht hat, kommen leer hinzu.	The category decides in which report and under which room of the Room Explorer a shape appears. Shape data of the category that a shape does not have yet are added empty.	La categoría decide en qué informe y bajo qué sala del explorador de salas aparece una forma. Los datos de forma de la categoría que una forma aún no tiene se añaden vacíos.	La categoria decide in quale rapporto e sotto quale locale di Esplora locali compare una forma. I dati forma della categoria che una forma non ha ancora vengono aggiunti vuoti.	La catégorie détermine dans quel rapport et sous quelle pièce de l'explorateur de pièces une forme apparaît. Les données de forme de la catégorie qu'une forme n'a pas encore sont ajoutées vides.
+Die Kategorie lässt sich nicht zuweisen: {}	The category cannot be assigned: {}	No se puede asignar la categoría: {}	Impossibile assegnare la categoria: {}	Impossible d'attribuer la catégorie : {}
+In keinem Raum	In no room	En ninguna sala	In nessun locale	Dans aucune pièce
+Öffnen Sie einen Raumplan, um seine Räume hier zu sehen.	Open a space plan to see its rooms here.	Abra un plano de espacios para ver aquí sus salas.	Apri una pianta degli spazi per vederne qui i locali.	Ouvrez un plan des espaces pour voir ses pièces ici.
+Keine Räume	No rooms	Ninguna sala	Nessun locale	Aucune pièce
+Räume, Personen und Inventar der Seite erscheinen hier, die Personen und das Inventar unter dem Raum, in dem sie stehen.	The page's rooms, people and assets appear here, the people and assets under the room they stand in.	Las salas, personas e inventario de la página aparecen aquí, las personas y el inventario bajo la sala en la que están.	Locali, persone e inventario della pagina compaiono qui, le persone e l'inventario sotto il locale in cui si trovano.	Les pièces, personnes et biens de la page apparaissent ici, les personnes et les biens sous la pièce où ils se trouvent.

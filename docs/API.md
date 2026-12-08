@@ -64421,6 +64421,13 @@ CP_OPEN: &str = "{cp "
   whoever changes them (Datei › Eigenschaften, the title blocks of stencils/title_blocks)
   recalculates these cells (Engine::recalc_cells)
 
+- **`fn show_data(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, rows: &[&str]) -> Result<Vec<String>, EditError>`**
+  (JD51) the text of `shape` shows its shape data rows `rows` (Prop.&lt;row>), one per line, as
+  fields: Field rows 0 .. n-1 of the shape's own (an instance's master rows from n on stay, no
+  mark shows them) read the rows' values, in the format of their type (a text "@", a date
+  "{&lt;200>}", others the general format); rows the shape lacks are left out, without any the text
+  is empty -> the rows shown
+
 ### `diagram_core/src/formula/cellkind.rs`
 
 Source: [`lib/diagram_core/src/formula/cellkind.rs`](../lib/diagram_core/src/formula/cellkind.rs)

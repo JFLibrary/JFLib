@@ -35,7 +35,7 @@ use alloc::vec::Vec;
 
 use diagram_core::formula::{math, Engine};
 use diagram_core::tools::dimension::{self, Kind};
-use diagram_core::{dock, glue, instance, ops, plan, structure, CellAddr, Document, EditError, MasterRef, Owner, PageRef, RowKey, SecKey, ShapeKind, ShapeRef, SheetRef, Transaction, Value};
+use diagram_core::{dock, glue, instance, ops, plan, structure, CellAddr, Document, EditError, MasterRef, Owner, PageRef, RowKey, SecKey, ShapeKind, ShapeRef, SheetRef, Transaction, Unit, Value};
 use ui::i18n::{t, tf};
 use ui::*;
 
@@ -45,6 +45,9 @@ use crate::{edit_doc, structures, Diagrammer};
 
 const ID_WALLS: u32 = 0x7F10_0000;
 const ID_DISP: u32 = 0x7F11_0000;
+const ID_LABELS: u32 = 0x7F12_0000;
+const ID_CATEGORY: u32 = 0x7F13_0000;
+const ID_PANE: u32 = 0x7F14_0000;
 
 /// how near on paper an edge's end must come to another wall to join it (as plan_ui's drop)
 const REACH_PAPER: f64 = 4.0 / 25.4;
@@ -84,6 +87,20 @@ pub(crate) struct PlanState {
     d_walls: i32,
     d_leaves: i32,
     d_err: String,
+    // (Raumplan) Shapes beschriften: the types (shown, category), the type chosen, the type the
+    // rows are for, the rows (label, name), the four rows chosen (0: none)
+    labels: Shared<i32>,
+    l_types: Vec<(String, String)>,
+    l_type: i32,
+    l_for: i32,
+    l_fields: Vec<(String, String)>,
+    l_pick: [i32; 4],
+    l_err: String,
+    // (Raumplan) Kategorie zuweisen
+    category: Shared<i32>,
+    c_shapes: Vec<ShapeRef>,
+    c_pick: i32,
+    c_err: String,
 }
 
 // ---------------------------------------------------------------- what the register sees
@@ -98,9 +115,9 @@ fn is_wall(doc: &Document, s: ShapeRef) -> bool {
     plan::axis_section(doc, s).is_some() && plan::dock_kind(doc, s) == 0.0
 }
 
-/// whether the register Plan of the building plans shows
+/// whether the register Plan of the building plans shows (not with its space plan form)
 pub(crate) fn has_plan(app: &Diagrammer) -> bool {
-    if crate::templates::has_register(app, "space_plan") {
+    if has_space_plan(app) {
         return false;
     }
     crate::templates::has_register(app, "plan") || page_doc(app).is_some_and(|(doc, owner)| doc.top_shapes(owner).any(|s| is_wall(doc, s)))
@@ -108,7 +125,7 @@ pub(crate) fn has_plan(app: &Diagrammer) -> bool {
 
 /// whether `id` is one of the register's commands
 pub(crate) fn owns(id: u32) -> bool {
-    (PLAN_TO_WALLS..=PLAN_DISPLAY_SHAPE).contains(&id)
+    (PLAN_TO_WALLS..=PLAN_DISPLAY_SHAPE).contains(&id) || (PLAN_LABEL..=PLAN_EXPLORER).contains(&id)
 }
 
 // the selected shapes In Wände konvertieren takes: no walls, openings, guides
@@ -146,13 +163,16 @@ pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
             let Some((doc, _)) = page_doc(app) else { return false };
             edit_canvas::selected(app).iter().any(|&s| is_wall(doc, s) || plan::opening_kind(doc, s).is_some())
         }
+        PLAN_LABEL | PLAN_IMPORT | PLAN_EXPLORER => true,
+        PLAN_CATEGORY => !edit_canvas::selected(app).is_empty(),
+        PLAN_REFRESH => crate::commands::usable(app, DATA_REFRESH_ALL),
         _ => false,
     }
 }
 
 /// every pass after commands::states: the shape menu's plan entries only where they apply
 pub(crate) fn menu_states(app: &Diagrammer, ui: &mut Ui) {
-    let plan = has_plan(app) || crate::templates::has_register(app, "space_plan");
+    let plan = has_plan(app) || has_space_plan(app);
     for id in [PLAN_DIMENSION, PLAN_GUIDE, PLAN_DISPLAY_SHAPE] {
         if !available(app, id) {
             ui.cmd_state(id, CF_DISABLED | CF_HIDDEN);
@@ -172,6 +192,11 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         PLAN_DISPLAY | PLAN_DISPLAY_SHAPE => open_display(app),
         PLAN_DIMENSION => dimensions(app),
         PLAN_GUIDE => guides(app),
+        PLAN_LABEL => open_labels(app),
+        PLAN_CATEGORY => open_category(app),
+        PLAN_IMPORT => crate::data_import::open(app, ui),
+        PLAN_REFRESH => crate::data_refresh::refresh_all(app, ui),
+        PLAN_EXPLORER => app.panes.toggle(P_SPACE),
         _ => {}
     }
     ui.repass();
@@ -325,7 +350,11 @@ fn walls_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     }
     let owned: Vec<String> = app.plan.w_masters.iter().map(|(n, _)| n.clone()).collect();
     let names: Vec<&str> = owned.iter().map(String::as_str).collect();
-    let originals: Vec<&str> = ORIGINALS.iter().map(|s| t(s)).collect();
+    let space = has_space_plan(app);
+    let mut originals: Vec<&str> = ORIGINALS.iter().map(|s| t(s)).collect();
+    if space {
+        originals[2] = t("Durch einen Raum ersetzen (Rechtecke)");
+    }
     let s = &mut app.plan;
     ui.next_size(420, 0);
     ui.box_begin(ID_WALLS + 1, BOX_V, 6);
@@ -365,7 +394,7 @@ fn walls_dialog(app: &mut Diagrammer, ui: &mut Ui) {
             for &sh in &shapes {
                 if is_rectangle(tx.doc(), sh, tol) {
                     let f = ops::frame(tx.doc(), sh);
-                    let a = builtin_master(tx, eng, st, "walls", "Area", page, f.centre())?;
+                    let a = if space { builtin_master(tx, eng, st, "bld_resources", "Space", page, f.centre())? } else { builtin_master(tx, eng, st, "walls", "Area", page, f.centre())? };
                     ops::set_frame(tx, eng, a, &f)?;
                     areas.push(sh);
                 }
@@ -579,6 +608,8 @@ fn set_display(tx: &mut Transaction, eng: &mut Engine, mode: i32, leaves: bool) 
 pub(crate) fn dialogs(app: &mut Diagrammer, ui: &mut Ui) {
     walls_dialog(app, ui);
     display_dialog(app, ui);
+    labels_dialog(app, ui);
+    category_dialog(app, ui);
 }
 
 fn combo(ui: &mut Ui, id: u32, label: &str, value: &mut i32, items: &[&str]) {
@@ -603,4 +634,353 @@ fn buttons(ui: &mut Ui, open: &Shared<i32>) -> Option<bool> {
         return Some(false);
     }
     Some(true)
+}
+
+// ---------------------------------------------------------------- (Raumplan) the space plan's form
+
+/// whether the register Plan shows in its form for space plans: the drawing's template brought it
+/// (User.JFD_Registers "space_plan"), Visio made the drawing from its space plan template, or the
+/// page has rooms of the space plan (User.msvShapeCategories "Room")
+pub(crate) fn has_space_plan(app: &Diagrammer) -> bool {
+    crate::templates::has_register(app, "space_plan") || page_doc(app).is_some_and(|(doc, owner)| doc.top_shapes(owner).any(|s| category_of(doc, s) == "Room"))
+}
+
+// a shape's category (User.msvShapeCategories; "" without)
+fn category_of(doc: &Document, s: ShapeRef) -> String {
+    structure::user_text(doc, s, "msvShapeCategories").unwrap_or_default()
+}
+
+// the space plan's categories: Visio's names in the cells and the shape data each one brings (row,
+// type: 0 text, 2 number); their names on the screen and the rows' labels below
+const CATEGORIES: [(&str, &[(&str, i32)]); 3] = [
+    ("Room", &[("Name", 0), ("Number", 0), ("Department", 0), ("Seats", 2)]),
+    ("Person", &[("Name", 0), ("Department", 0), ("Phone", 0)]),
+    ("Asset", &[("AssetNo", 0), ("Description", 0), ("Owner", 0)]),
+];
+// i18n
+const CATEGORY_NAMES: [&str; 3] = ["Raum", "Person", "Inventar"];
+// i18n
+const ROW_LABELS: [[&str; 4]; 3] = [["Name", "Raumnummer", "Abteilung", "Arbeitsplätze"], ["Name", "Abteilung", "Telefon", "-"], ["Inventarnummer", "Beschreibung", "Besitzer", "-"]];
+
+fn category_label(cat: &str) -> String {
+    CATEGORIES.iter().position(|c| c.0.eq_ignore_ascii_case(cat)).map_or_else(|| String::from(cat), |k| String::from(t(CATEGORY_NAMES[k])))
+}
+
+// the shapes of the page shown that Shapes beschriften may label: of category `cat` ("" any
+// category but reports), with shape data
+fn label_shapes(doc: &Document, owner: Owner, cat: &str) -> Vec<ShapeRef> {
+    doc.top_shapes(owner)
+        .filter(|&s| {
+            let c = category_of(doc, s);
+            let fits = if cat.is_empty() { !c.eq_ignore_ascii_case("Report") } else { c.eq_ignore_ascii_case(cat) };
+            fits && !doc.shape_data(SheetRef::Shape(s)).is_empty()
+        })
+        .collect()
+}
+
+// the shape data rows of these shapes: (label in the drawing, row name), each row once
+fn data_rows(doc: &Document, shapes: &[ShapeRef]) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for &s in shapes {
+        for r in doc.shape_data(SheetRef::Shape(s)) {
+            let Some(name) = r.name() else { continue };
+            if out.iter().any(|o| o.1 == name) {
+                continue;
+            }
+            let label = r.text("Label").filter(|l| !l.is_empty()).map_or_else(|| String::from(name), String::from);
+            out.push((label, String::from(name)));
+        }
+    }
+    out
+}
+
+fn open_labels(app: &mut Diagrammer) {
+    let Some((doc, owner)) = page_doc(app) else { return };
+    // <Alle Shapes>, then the categories on the page
+    let mut types: Vec<(String, String)> = alloc::vec![(String::from(t("Alle Shapes")), String::new())];
+    for s in doc.top_shapes(owner) {
+        let c = category_of(doc, s);
+        if c.is_empty() || c.eq_ignore_ascii_case("Report") || types.iter().any(|x| x.1.eq_ignore_ascii_case(&c)) {
+            continue;
+        }
+        types.push((category_label(&c), c));
+    }
+    let st = &mut app.plan;
+    st.l_types = types;
+    // the rooms first when there are some
+    st.l_type = st.l_types.iter().position(|x| x.1 == "Room").unwrap_or(0) as i32;
+    st.l_for = -1;
+    st.l_err.clear();
+    st.labels.set(1);
+}
+
+// Shapes beschriften: the shape type, up to four shape data rows each shape of it shows
+fn labels_dialog(app: &mut Diagrammer, ui: &mut Ui) {
+    if app.plan.labels.get() == 0 {
+        return;
+    }
+    let open = app.plan.labels.clone();
+    if !ui.dialog_begin(ID_LABELS, t("Shapes beschriften"), &open) {
+        return;
+    }
+    // the rows of the type chosen (again when the type changes)
+    if app.plan.l_for != app.plan.l_type {
+        let cat = app.plan.l_types.get(app.plan.l_type.max(0) as usize).map(|x| x.1.clone()).unwrap_or_default();
+        let fields = page_doc(app).map(|(doc, owner)| data_rows(doc, &label_shapes(doc, owner, &cat))).unwrap_or_default();
+        let st = &mut app.plan;
+        // the first rows preselected, as the shapes of the space plan show them
+        st.l_pick = [0; 4];
+        for (k, p) in st.l_pick.iter_mut().enumerate().take(fields.len().min(2)) {
+            *p = k as i32 + 1;
+        }
+        st.l_fields = fields;
+        st.l_for = st.l_type;
+    }
+    let types: Vec<String> = app.plan.l_types.iter().map(|x| x.0.clone()).collect();
+    let types: Vec<&str> = types.iter().map(String::as_str).collect();
+    let mut rows: Vec<String> = alloc::vec![String::from(t("(keine)"))];
+    rows.extend(app.plan.l_fields.iter().map(|f| f.0.clone()));
+    let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+    let st = &mut app.plan;
+    ui.next_size(420, 0);
+    ui.box_begin(ID_LABELS + 1, BOX_V, 6);
+    ui.next_size(420, 0);
+    ui.text(TS_BODY | TX_WRAP, t("Jedes Shape der Art zeigt die gewählten Shape-Daten als Text, eine Zeile je Feld. Die Texte folgen den Daten."));
+    combo(ui, ID_LABELS + 2, t("Shape-Art"), &mut st.l_type, &types);
+    for k in 0..4 {
+        combo(ui, ID_LABELS + 3 + k as u32, &tf("Zeile {}", &[&format!("{}", k + 1)]), &mut st.l_pick[k], &rows);
+    }
+    if !st.l_err.is_empty() {
+        ui.next_size(420, 0);
+        ui.text(TS_BODY | TX_WRAP, &st.l_err);
+    }
+    ui.box_end();
+    match buttons(ui, &open) {
+        Some(true) => {}
+        _ => return,
+    }
+    let st = &app.plan;
+    let cat = st.l_types.get(st.l_type.max(0) as usize).map(|x| x.1.clone()).unwrap_or_default();
+    let chosen: Vec<String> = st.l_pick.iter().filter(|&&p| p > 0).filter_map(|&p| st.l_fields.get(p as usize - 1).map(|f| f.1.clone())).collect();
+    let Some((doc, owner)) = page_doc(app) else { return };
+    let shapes: Vec<ShapeRef> = label_shapes(doc, owner, &cat)
+        .into_iter()
+        // all shapes: only those that have one of the rows (a title block keeps its text)
+        .filter(|&s| !cat.is_empty() || doc.shape_data(SheetRef::Shape(s)).iter().any(|r| r.name().is_some_and(|n| chosen.iter().any(|c| c == n))))
+        .collect();
+    if shapes.is_empty() {
+        app.plan.l_err = String::from(t("Kein Shape dieser Art hat die gewählten Shape-Daten."));
+        ui.repass();
+        return;
+    }
+    let names: Vec<&str> = chosen.iter().map(String::as_str).collect();
+    let Some(o) = app.opened.as_mut() else { return };
+    let r = edit_doc::edit(o, t("Shapes beschriften"), true, |tx, eng| {
+        for &s in &shapes {
+            diagram_core::field::show_data(tx, eng, s, &names)?;
+        }
+        Ok(())
+    });
+    match r {
+        Ok(()) => app.plan.labels.set(0),
+        Err(e) => app.plan.l_err = tf("Die Shapes lassen sich nicht beschriften: {}", &[&format!("{e:?}")]),
+    }
+    ui.repass();
+}
+
+fn open_category(app: &mut Diagrammer) {
+    let sel = edit_canvas::selected(app);
+    if sel.is_empty() {
+        return;
+    }
+    let first = page_doc(app).map(|(doc, _)| category_of(doc, sel[0])).unwrap_or_default();
+    let st = &mut app.plan;
+    st.c_pick = CATEGORIES.iter().position(|c| c.0.eq_ignore_ascii_case(&first)).unwrap_or(0) as i32;
+    st.c_shapes = sel;
+    st.c_err.clear();
+    st.category.set(1);
+}
+
+// a shape data row the shape lacks: its label in the app's language, its type, empty
+fn add_row(tx: &mut Transaction, s: ShapeRef, name: &str, label: &str, ty: i32) -> Result<(), EditError> {
+    let sheet = SheetRef::Shape(s);
+    let sk = SecKey::one(tx.intern("Property"));
+    let rk = RowKey::Named(tx.intern(name));
+    if tx.doc().has_row(sheet, sk, rk) {
+        return Ok(());
+    }
+    tx.add_row(sheet, sk, Some(rk), None)?;
+    let lab = tx.intern(label);
+    let (lc, tc, vc) = (tx.intern("Label"), tx.intern("Type"), tx.intern("Value"));
+    tx.set_constant(sheet, &CellAddr::row(sk, rk, lc), Value::Text(lab), Some(Unit::Str))?;
+    tx.set_constant(sheet, &CellAddr::row(sk, rk, tc), Value::Num(f64::from(ty)), None)?;
+    if ty == 0 {
+        let empty = tx.intern("");
+        tx.set_constant(sheet, &CellAddr::row(sk, rk, vc), Value::Text(empty), Some(Unit::Str))?;
+    } else {
+        tx.set_constant(sheet, &CellAddr::row(sk, rk, vc), Value::Num(0.0), None)?;
+    }
+    Ok(())
+}
+
+// Kategorie zuweisen: the category of the selected shapes, the shape data it brings
+fn category_dialog(app: &mut Diagrammer, ui: &mut Ui) {
+    if app.plan.category.get() == 0 {
+        return;
+    }
+    let open = app.plan.category.clone();
+    if !ui.dialog_begin(ID_CATEGORY, t("Kategorie zuweisen"), &open) {
+        return;
+    }
+    let cats: Vec<&str> = CATEGORY_NAMES.iter().map(|c| t(c)).collect();
+    let st = &mut app.plan;
+    ui.next_size(420, 0);
+    ui.box_begin(ID_CATEGORY + 1, BOX_V, 6);
+    ui.next_size(420, 0);
+    ui.text(TS_BODY | TX_WRAP, t("Die Kategorie bestimmt, in welchem Bericht und unter welchem Raum des Raum-Explorers ein Shape erscheint. Shape-Daten der Kategorie, die ein Shape noch nicht hat, kommen leer hinzu."));
+    combo(ui, ID_CATEGORY + 2, t("Kategorie"), &mut st.c_pick, &cats);
+    if !st.c_err.is_empty() {
+        ui.next_size(420, 0);
+        ui.text(TS_BODY | TX_WRAP, &st.c_err);
+    }
+    ui.box_end();
+    match buttons(ui, &open) {
+        Some(true) => {}
+        _ => return,
+    }
+    let k = app.plan.c_pick.max(0) as usize;
+    let Some(&(cat, rows)) = CATEGORIES.get(k) else { return };
+    let shapes = app.plan.c_shapes.clone();
+    let Some(page) = app.model.page else { return };
+    let Some(o) = app.opened.as_mut() else { return };
+    let r = edit_doc::edit(o, t("Kategorie zuweisen"), true, |tx, eng| {
+        let c = tx.intern(cat);
+        let mut sheets = Vec::new();
+        for &s in &shapes {
+            tx.set_user(SheetRef::Shape(s), "msvShapeCategories", Value::Text(c), Some(Unit::Str))?;
+            for (j, &(name, ty)) in rows.iter().enumerate() {
+                add_row(tx, s, name, t(ROW_LABELS[k][j]), ty)?;
+            }
+            sheets.push(SheetRef::Shape(s));
+        }
+        eng.recalc(tx, &sheets)?;
+        // the room, inventory and move lists of the page take the shapes in
+        crate::legend::refresh(tx, eng, Owner::Page(page))
+    });
+    match r {
+        Ok(()) => app.plan.category.set(0),
+        Err(e) => app.plan.c_err = tf("Die Kategorie lässt sich nicht zuweisen: {}", &[&format!("{e:?}")]),
+    }
+    ui.repass();
+}
+
+// ---------------------------------------------------------------- the Raum-Explorer
+
+/// the pane Raum-Explorer (panes.rs lists it on the right, hidden at first)
+pub(crate) const P_SPACE: u32 = 43;
+
+/// Explorer-Fenster's check mark
+pub(crate) fn explorer_on(app: &Diagrammer) -> bool {
+    app.panes.visible(P_SPACE)
+}
+
+// a shape's line in the explorer: its category's shape data that name it
+fn shape_line(doc: &Document, s: ShapeRef, cat: &str) -> String {
+    let get = |n: &str| prop_text(doc, s, n).filter(|v| !v.trim().is_empty());
+    let name = match cat {
+        "Room" => match (get("Number"), get("Name")) {
+            (Some(n), Some(m)) => format!("{n}  {m}"),
+            (Some(n), None) => n,
+            (None, Some(m)) => m,
+            _ => String::new(),
+        },
+        "Asset" => match (get("AssetNo"), get("Description")) {
+            (Some(n), Some(d)) => format!("{n}  {d}"),
+            (a, b) => a.or(b).unwrap_or_default(),
+        },
+        _ => get("Name").unwrap_or_default(),
+    };
+    if name.is_empty() {
+        doc.shape(s).map(|x| x.name()).unwrap_or_default()
+    } else {
+        name
+    }
+}
+
+/// the explorer's rows on a page: each room (by number) with the people and assets whose pin lies
+/// in it, then those in no room -> (indent, text, shape)
+pub(crate) fn space_rows(doc: &Document, owner: Owner) -> Vec<(u8, String, Option<ShapeRef>)> {
+    let shapes: Vec<(ShapeRef, String)> = doc.top_shapes(owner).map(|s| (s, category_of(doc, s))).collect();
+    let mut rooms: Vec<(ShapeRef, String)> = shapes.iter().filter(|(_, c)| c.eq_ignore_ascii_case("Room")).map(|(s, _)| (*s, shape_line(doc, *s, "Room"))).collect();
+    rooms.sort_by(|a, b| a.1.cmp(&b.1));
+    let others: Vec<(ShapeRef, String)> = shapes.into_iter().filter(|(_, c)| c.eq_ignore_ascii_case("Person") || c.eq_ignore_ascii_case("Asset")).collect();
+    let room_of = |s: ShapeRef| -> Option<ShapeRef> {
+        let p = ops::frame(doc, s).centre();
+        rooms.iter().map(|r| r.0).find(|&r| {
+            let f = ops::frame(doc, r);
+            f.local(p).is_some_and(|l| l[0] >= 0.0 && l[1] >= 0.0 && l[0] <= f.w.abs() && l[1] <= f.h.abs())
+        })
+    };
+    let mut out = Vec::new();
+    let mut placed = Vec::new();
+    for &(r, ref line) in &rooms {
+        out.push((0, format!("{}: {line}", t("Raum")), Some(r)));
+        for (s, c) in &others {
+            if room_of(*s) == Some(r) {
+                out.push((1, format!("{}: {}", category_label(c), shape_line(doc, *s, c)), Some(*s)));
+                placed.push(*s);
+            }
+        }
+    }
+    let loose: Vec<&(ShapeRef, String)> = others.iter().filter(|(s, _)| !placed.contains(s)).collect();
+    if !loose.is_empty() {
+        out.push((0, String::from(t("In keinem Raum")), None));
+        for (s, c) in loose {
+            out.push((1, format!("{}: {}", category_label(c), shape_line(doc, *s, c)), Some(*s)));
+        }
+    }
+    out
+}
+
+/// the pane's content
+pub(crate) fn space_pane(app: &mut Diagrammer, ui: &mut Ui) {
+    ui.next_size(-1, -1);
+    ui.box_begin(ID_PANE, BOX_V | pad(10), 6);
+    let Some((doc, owner)) = page_doc(app) else {
+        ui.empty_state(crate::icons::JD_PLAN_EXPLORER, t("Keine Zeichnung geöffnet"), t("Öffnen Sie einen Raumplan, um seine Räume hier zu sehen."));
+        ui.box_end();
+        return;
+    };
+    let rows = space_rows(doc, owner);
+    if rows.is_empty() {
+        ui.empty_state(crate::icons::JD_PLAN_EXPLORER, t("Keine Räume"), t("Räume, Personen und Inventar der Seite erscheinen hier, die Personen und das Inventar unter dem Raum, in dem sie stehen."));
+        ui.box_end();
+        return;
+    }
+    let one = if app.se.sel.len() == 1 { app.se.sel.iter().next().copied() } else { None };
+    let mut sel = one.and_then(|k| rows.iter().position(|r| r.2.is_some_and(|s| key_of(s) == k))).map_or(-1, |p| p as i32);
+    let before = sel;
+    ui.next_size(-1, -1);
+    let n = rows.len() as i32;
+    let (first, end) = ui.list_begin(ID_PANE + 1, &mut sel, n, 26);
+    for i in first..end {
+        let (indent, text, _) = &rows[i as usize];
+        let shown = if *indent > 0 { format!("    {text}") } else { text.clone() };
+        ui.list_item(i, &shown);
+    }
+    ui.list_end(&mut sel);
+    ui.box_end();
+    if sel != before && sel >= 0 {
+        if let Some(&(_, _, Some(s))) = rows.get(sel as usize) {
+            let k = app.page_index();
+            crate::cmds_text::show_shape(app, ui, k, Some(s));
+        }
+    }
+}
+
+// a shape data value as text (a number in its plain form)
+fn prop_text(doc: &Document, s: ShapeRef, name: &str) -> Option<String> {
+    let rows = doc.shape_data(SheetRef::Shape(s));
+    let r = rows.iter().find(|r| r.name() == Some(name))?;
+    r.text("Value").map(String::from).or_else(|| r.num("Value").map(|n| format!("{n}")))
 }

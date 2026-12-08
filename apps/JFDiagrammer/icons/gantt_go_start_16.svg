@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Anfang, 16 px</title>
+  <path class="ink" stroke="#1D2228" d="M2.5 2V15"/>
+  <path class="tint" stroke="#1F5FA8" d="M6 8.5H14"/>
+  <polygon class="tint" fill="#1F5FA8" points="6,6 6,11 3.5,8.5"/>
+</svg>
