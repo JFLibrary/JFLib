@@ -20,6 +20,10 @@
 //                                                its .glb into render3d, the figure skinned on the GPU, every part of
 //                                                render3d's look on, morning and evening; NAME_alt.png the old path
 //                                                (sample_look.rs); --bench the GPU's time per frame
+//   modeltool FILE.jfs --pruefen [--regeln R.jfs] (GAME2 quality round) the fit check in the build (fit.rs, fitrun.rs):
+//                                                floating, penetrating, hidden pieces, free ends, empty openings; the
+//                                                list pruefung.txt and the inspection sheet pruefbogen_N.png; exit 3 on
+//                                                a finding (also --report; --stilprobe DIR --pruefen: the style sample)
 //   modeltool --watch FILE.jfs [--param ...]     the observation mode: a window with the model, built again when
 //                                                the script or a module is saved (watch.rs, watch_ui.rs)
 //   modeltool --bench FILE.jfs [--runs N] [--param ...]   JFScript's speed target (G6, S5): the run split into
@@ -39,6 +43,12 @@ mod examples;
 mod export;
 #[cfg(not(target_arch = "wasm32"))]
 mod export_rich;
+// (GAME2 quality round) how the pieces of a model fit together (--pruefen, model.expect_fit)
+mod fit;
+mod fitgeom;
+mod fitrun;
+#[cfg(not(target_arch = "wasm32"))]
+mod fitsheet;
 mod host;
 mod json;
 mod refs;
@@ -50,6 +60,7 @@ mod run;
 mod sample_look;
 mod selftest;
 mod selftest_csg;
+mod selftest_fit;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;
@@ -87,6 +98,9 @@ pub struct Options {
     pub beauty: bool,
     pub cameras_only: bool,
     pub tex: usize,
+    /// (GAME2 quality round) --pruefen: the fit check (fit.rs) with the rules of the script and of --regeln
+    pub fit: bool,
+    pub rules: fit::Rules,
 }
 
 fn usage() -> i32 {
@@ -95,6 +109,7 @@ fn usage() -> i32 {
     out("        modeltool --examples ORDNER [--size PX] | --watch DATEI.jfs [--param ...] | --version | --help\n");
     out("        modeltool --bench DATEI.jfs [--runs N] [--param ...]   (die Messung nach G6 von JFScript)\n");
     out("        modeltool --stilprobe ORDNER [--views markt,ecke,erker,figur,auto] [--light morgen,abend] [--res BxH] [--tex N] [--no-alt] [--bench]\n");
+    out("        modeltool DATEI.jfs --pruefen [--regeln REGELN.jfs] | --stilprobe ORDNER --pruefen [--regeln REGELN.jfs] [--no-images]   (die Passung)\n");
     out("Schreibt ORDNER/report.json, model.glb, front.png, side.png, top.png, iso.png und sheet.png (vorn | rechts über oben | schräg).\n");
     out("Exit-Code 0: gebaut und alle Prüfungen bestanden; 1: Fehler im Skript; 3: gebaut, aber eine Prüfung fehlgeschlagen; 2: Aufruf.\n");
     0
@@ -249,6 +264,8 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
         return 1;
     }
     let a = run::analyse(&r.model);
+    // (GAME2 quality round) the fit check, asked for on the command line or by the script (model.expect_fit)
+    let fit = (o.fit || r.model.fit.expect.is_some()).then(|| fitrun::check(&r.model, &o.rules));
     let te = plat::time_us();
     let mut cache = texgen::TexCache::new();
     let glb = glb_of(&r.model, &mut cache, o.tex);
@@ -284,14 +301,32 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
         views.push(("error", J::str(e)));
     }
     let outputs = run::Outputs { files: J::obj(files), views: J::obj(views) };
-    let rep = run::report(&r, Some(&a), Some(&outputs), Some(timing(&r, Some(&a), render_us, export_us, plat::time_us().saturating_sub(t0))));
+    let mut tj = timing(&r, Some(&a), render_us, export_us, plat::time_us().saturating_sub(t0));
+    if let (Some(f), J::Compact(b)) = (&fit, &mut tj) {
+        if let J::Obj(fields) = b.as_mut() {
+            fields.push((String::from("fit_ms"), J::Num(f.us as f64 / 1000.0)));
+        }
+    }
+    let mut rep = run::report(&r, Some(&a), Some(&outputs), Some(tj));
+    if let Some(f) = &fit {
+        rep = fitrun::into_report(rep, &r.model, f);
+    }
     if !plat::write_file(&format!("{dir}report.json"), json::write(&rep).as_bytes()) {
         err(&format!("modeltool: kann {}report.json nicht schreiben\n", dir));
         return 2;
     }
     out(&summary(&r, &a, Some(dir), grid, render_error.as_deref()));
+    if let Some(f) = &fit {
+        out(&fitrun::console(&r.model, f, 40));
+        if o.fit {
+            match fitrun::write(dir, &r.model, f) {
+                Ok(files) => out(&format!("  Prüfbogen: {}; Liste: {}pruefung.txt\n", files.iter().map(|n| format!("{dir}{n}")).collect::<Vec<_>>().join(", "), dir)),
+                Err(e) => out(&format!("  kein Prüfbogen: {}; Liste: {}pruefung.txt\n", e, dir)),
+            }
+        }
+    }
     extras(&r.model, dir, o, &mut cache);
-    if a.ok() { 0 } else { 3 }
+    if a.ok() && fit.as_ref().is_none_or(|f| f.findings.is_empty()) { 0 } else { 3 }
 }
 
 /// (GAME2 wave 2c) the generated textures into DIR/tex/ (MATERIAL_albedo.png, _normal.png, _orm.png) and, with
@@ -394,12 +429,25 @@ fn run_main() -> i32 {
     // (GAME2 wave 2) the style sample in game 2's picture
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = value("--stilprobe") {
+        // (GAME2 quality round) --pruefen: the style sample's fit instead of its pictures
+        if has("--pruefen") {
+            return fitrun::stilprobe(&dir, &args);
+        }
         return sample_look::run(&dir, &args);
     }
     let size = value("--size").and_then(|v| v.parse::<u32>().ok()).unwrap_or(512).clamp(64, 4096);
     let tex = value("--tex").and_then(|v| v.parse::<usize>().ok()).unwrap_or(512).clamp(16, 2048).next_power_of_two();
     let beauty = has("--beauty") || has("--cameras");
-    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") || beauty, beauty, cameras_only: has("--cameras"), tex };
+    // (GAME2 quality round) --pruefen [--regeln FILE.jfs]: the fit check (fitrun.rs)
+    let fit_on = has("--pruefen");
+    let rules = match fitrun::extra_rules(&args) {
+        Ok(r) => r,
+        Err(e) => {
+            err(&e);
+            return 2;
+        }
+    };
+    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") || beauty || fit_on, beauty, cameras_only: has("--cameras"), tex, fit: fit_on, rules };
     if let Some(dir) = value("--examples") {
         let dir = format!("{}/", dir.trim_end_matches(['/', '\\']));
         let mut worst = 0;
@@ -430,7 +478,7 @@ fn run_main() -> i32 {
             i += 2;
             continue;
         }
-        if a == "--out" || a == "--size" || a == "--script" || a == "--runs" || a == "--tex" {
+        if a == "--out" || a == "--size" || a == "--script" || a == "--runs" || a == "--tex" || a == "--regeln" {
             i += 2;
             continue;
         }
@@ -450,7 +498,7 @@ fn run_main() -> i32 {
             continue;
         }
         if a.starts_with("--") {
-            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty" | "--beauty" | "--cameras") {
+            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty" | "--beauty" | "--cameras" | "--pruefen") {
                 err(&format!("modeltool: unbekannte Option {}\n", a));
                 return 2;
             }
@@ -503,8 +551,15 @@ fn run_main() -> i32 {
             return 1;
         }
         let a = run::analyse(&r.model);
-        out(&json::write(&run::report(&r, Some(&a), None, None)));
-        return if a.ok() { 0 } else { 3 };
+        let mut rep = run::report(&r, Some(&a), None, None);
+        let mut ok = a.ok();
+        if has("--pruefen") || r.model.fit.expect.is_some() {
+            let f = fitrun::check(&r.model, &o.rules);
+            ok = ok && f.findings.is_empty();
+            rep = fitrun::into_report(rep, &r.model, &f);
+        }
+        out(&json::write(&rep));
+        return if ok { 0 } else { 3 };
     }
     let dir = match value("--out") {
         Some(d) => format!("{}/", d.trim_end_matches(['/', '\\'])),

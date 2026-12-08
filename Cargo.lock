@@ -1635,6 +1635,7 @@ dependencies = [
  "jflib-build",
  "jflib-crypto",
  "jflib-geom",
+ "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
  "jflib-img-png",
@@ -1642,6 +1643,7 @@ dependencies = [
  "jflib-render3d",
  "jflib-rt",
  "jflib-style-winui",
+ "jflib-text",
  "jflib-ui",
  "jfscript",
 ]

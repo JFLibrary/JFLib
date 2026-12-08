@@ -221,6 +221,23 @@ pub fn run_script(file: &str, src: &str, params: &[(String, String)], loader: &m
     run_script_with(file, src, params, loader, false)
 }
 
+/// the problem of a script that added no part
+pub const NOTHING_ADDED: &str = "Das Skript hat dem Modell nichts hinzugefügt: model.add(mesh, material) fehlt";
+
+/// (GAME2 quality round) A file of fit rules (--regeln): a script that states model.allow, model.exempt and
+/// model.expect_fit (and may build parts of its own, which are not used): its rules, or its problems with the
+/// sources they point into.
+pub fn run_rules(file: &str, src: &str, loader: &mut dyn FnMut(&str) -> Result<String, String>) -> Result<crate::fit::Rules, String> {
+    let mut r = run_script(file, src, &[], loader);
+    r.problems.retain(|p| p.message != NOTHING_ADDED);
+    if r.problems.is_empty() {
+        return Ok(core::mem::take(&mut r.model.fit));
+    }
+    let mut sources = alloc::vec![(String::from(file), String::from(src))];
+    sources.extend(r.imports.iter().cloned());
+    Err(r.problems.iter().map(|p| format_problem(p, &sources)).collect())
+}
+
 /// run_script; `prof`: the host counts its calls by name (Run::prof, for --bench)
 pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loader: &mut dyn FnMut(&str) -> Result<String, String>, prof: bool) -> Run {
     let t0 = plat::time_us();
@@ -321,17 +338,14 @@ pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loade
         w.file = String::from(file);
     }
     let rules = run.model.expects.iter_mut().map(|e| &mut e.at).chain(core::iter::once(&mut run.model.budget_at));
-    for at in rules.filter(|at| at.file.is_empty() && at.line > 0) {
+    // (GAME2 quality round) and the fit rules' places
+    let fit = &mut run.model.fit;
+    let fit_rules = fit.allows.iter_mut().map(|a| &mut a.at).chain(fit.exempts.iter_mut().map(|e| &mut e.at)).chain(fit.expect.iter_mut().map(|e| &mut e.at));
+    for at in rules.chain(fit_rules).filter(|at| at.file.is_empty() && at.line > 0) {
         at.file = String::from(file);
     }
     if run.problems.is_empty() && run.model.parts.is_empty() {
-        run.problems.push(Problem {
-            file: String::from(file),
-            line: 0,
-            col: 0,
-            message: String::from("Das Skript hat dem Modell nichts hinzugefügt: model.add(mesh, material) fehlt"),
-            trace: Vec::new(),
-        });
+        run.problems.push(Problem { file: String::from(file), line: 0, col: 0, message: String::from(NOTHING_ADDED), trace: Vec::new() });
     }
     // the parts' UV in metres where they ended up; (GAME2 wave 2c) a part with its own UV keeps it, a textured
     // material's tile divides it
