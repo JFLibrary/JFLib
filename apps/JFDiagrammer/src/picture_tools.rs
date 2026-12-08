@@ -18,8 +18,6 @@
 // optionally without the parts cut off (the Img cells then fill the shape), and keeps the result
 // when it is smaller: PNG (a JPEG stays JPEG unless the PNG is smaller).
 
-use alloc::format;
-use alloc::string::String;
 use alloc::vec::Vec;
 
 use diagram_core::{ops, ShapeRef, SheetRef, Unit};
@@ -71,8 +69,6 @@ pub(crate) struct PictureTools {
     comp: Shared<i32>,
     ppi: i32,
     cut: i32,
-    /// the last compression's result (a test aid, the notice under the dialog)
-    pub note: String,
 }
 
 /// the selected pictures
@@ -334,8 +330,6 @@ fn shown_px(p: &diagram_view::image::Picture, rect: [f64; 4], w: f64, h: f64) ->
 fn compress(app: &mut Diagrammer, ppi: u32, cut: bool) {
     let shapes = selected(app);
     let mut work: Vec<(ShapeRef, Vec<u8>, [f64; 4])> = Vec::new();
-    let mut before = 0usize;
-    let mut after = 0usize;
     for &s in &shapes {
         let Some((p, format, bytes)) = pixels(app, s) else { continue };
         let Some(o) = app.opened.as_ref() else { return };
@@ -379,15 +373,12 @@ fn compress(app: &mut Diagrammer, ppi: u32, cut: bool) {
         }
         let sf = gfx::Surface { px, w: want_w as i32, h: want_h as i32, stride: want_w as i32 * 4, fmt: gfx::FMT_ARGB, ..gfx::Surface::default() };
         let Some(png) = diagram_view::export::raster::png(&sf, ppi as f64) else { continue };
-        before += bytes.len();
         if png.len() >= bytes.len() && !cut && format != ops::PictureFormat::Png {
             continue;
         }
         let new_rect = if cut { [rect[0] + reg[0] as f64 / p.w as f64 * rect[2], rect[1] + (p.h - reg[3]) as f64 / p.h as f64 * rect[3], rw, rh] } else { rect };
-        after += png.len();
         work.push((s, png, new_rect));
     }
-    let n = work.len();
     if let Some(o) = app.opened.as_mut() {
         let _ = edit_doc::edit(o, t("Bilder komprimieren"), true, |tx, eng| {
             for (s, png, rect) in &work {
@@ -396,5 +387,4 @@ fn compress(app: &mut Diagrammer, ppi: u32, cut: bool) {
             Ok(())
         });
     }
-    app.pictools.note = format!("{n} {before} {after}");
 }
