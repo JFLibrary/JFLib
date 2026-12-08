@@ -44,6 +44,10 @@
 //        set_soft_shadows (PCSS, cascades blended), set_bloom, set_auto_exposure, set_grading (a 3D table), set_sky_light;
 //        MaterialDesc::detail, TerrainDesc::triplanar and normals (look.rs, look.wgsl, look_terrain.wgsl); a scene with AO,
 //        bloom, an automatic exposure or grading is drawn in linear light and finished by the passes of hdr.rs, hdr.wgsl
+//   (GAME2 wave 3a) RendererDesc::compressed_textures: on a device with BC textures every texture array is BC7 (a byte a
+//        texel); renderer.add_texture_levels(&TextureLevels): a texture with its mip levels given, BC7 blocks or RGBA8, up as
+//        it is or converted on the CPU into the arrays' format (BC7 decoded where the device has none); ktx2: the KTX2
+//        container of such textures, a writer and a reader of the subset (ktx2.rs, texture.rs)
 //
 // Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 // of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -69,6 +73,8 @@ mod env;
 pub mod gltf;
 mod hdr;
 mod hiz;
+/// (GAME2 wave 3a) the KTX2 container of compressed and plain textures: the subset render3d draws
+pub mod ktx2;
 mod look;
 pub mod math;
 pub mod particles;
@@ -93,6 +99,7 @@ pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_
 pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
 pub use scene::skin::{SKIN_JOINTS_MAX, SkinData, SkinInfo, SkinStats};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
+pub use texture::{TexelFormat, TextureLevels, bc7_to_rgba, rgba_to_bc7};
 
 /// what a depth attachment of this engine clears to (reverse Z: 0 is infinitely far)
 pub const DEPTH_CLEAR: f32 = 0.0;
@@ -293,11 +300,16 @@ pub struct RendererDesc {
     /// window's swapchain or a view of lib/ui shows).  false: the linear light as it is (tests that compare light, an
     /// app that encodes later).  sRGB formats are encoded by the hardware and float formats stay linear either way
     pub encode_srgb: bool,
+    /// (GAME2 wave 3a) keep textures in BC7 (a byte a texel instead of four) when the device has BC textures
+    /// (Features::texture_bc; Renderer::compressed_textures says whether it is so).  add_texture_levels then puts BC7 blocks
+    /// up as they are; add_texture's texels are encoded on the CPU (img_dds's fast mode: slow for many textures, meant for
+    /// a few made at run time).  false (the default): RGBA8 arrays, BC7 levels decoded on the CPU
+    pub compressed_textures: bool,
 }
 
 impl RendererDesc {
     pub const fn new(color: Format) -> RendererDesc {
-        RendererDesc { color, frames_in_flight: 2, encode_srgb: true }
+        RendererDesc { color, frames_in_flight: 2, encode_srgb: true, compressed_textures: false }
     }
 
     /// the fragment shaders encode sRGB with this description: encode_srgb and an 8-bit format without sRGB
@@ -846,7 +858,7 @@ impl Renderer {
         let cull_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&cull_layout], push_constants: 20 })?;
         let late_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&cull_layout, &hiz_maker.read], push_constants: 20 })?;
         let scatter_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&scatter_layout], push_constants: 4 })?;
-        let textures = texture::Textures::new(dev)?;
+        let textures = texture::Textures::new(dev, desc.compressed_textures && dev.features().texture_bc)?;
         let look = look::RendererLook::new(dev)?;
         let shadow = shadow::ShadowMap::new(dev, &look.buf)?;
         // group 2 (the shadow map) is the main pass's alone: the shadow passes write it
@@ -1328,6 +1340,20 @@ impl Renderer {
     pub fn add_texture(&mut self, d: &TextureData) -> Result<TextureId> {
         let dev = self.dev.clone();
         self.textures.add(&dev, d)
+    }
+
+    /// (GAME2 wave 3a) a texture with its mip levels given (TextureLevels: a class's size, every level; a KTX2 file's,
+    /// ktx2::Ktx2::levels): BC7 blocks go into BC7 arrays as they are and are decoded on the CPU into RGBA8 arrays (the
+    /// same texels: BC7 decodes exactly); RGBA8 levels go into RGBA8 arrays as they are and are encoded into BC7 arrays.
+    /// No resampling and no mip levels of its own (add_texture's)
+    pub fn add_texture_levels(&mut self, d: &TextureLevels) -> Result<TextureId> {
+        let dev = self.dev.clone();
+        self.textures.add_levels(&dev, d)
+    }
+
+    /// (GAME2 wave 3a) the texture arrays are BC7 (RendererDesc::compressed_textures on a device with BC textures)
+    pub fn compressed_textures(&self) -> bool {
+        self.textures.compressed()
     }
 
     /// (G7f) a texture goes: its id is invalid from now on, its layer is used again by the next texture of its class and
