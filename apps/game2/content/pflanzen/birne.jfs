@@ -1,0 +1,13 @@
+// Ein Birnbaum als eigenes Modell (Spiel 2, Welle 4b).  modeltool birne.jfs --beauty --tex 1024 [--param samen=2]
+let arten = import("arten.jfs")
+let baum = import("baum.jfs")
+model.name("Birnbaum")
+arten.materialien()
+let samen = params.get("samen", 1)
+for t in baum.bauen("birne", samen) {
+  model.add(t.m, t.mat, t.name)
+}
+model.budget(24000)
+model.expect_fit()
+model.camera("nah", [4.2, 1.7, 5.0], [0, 3.6, 0], 50)
+model.camera("fern", [12.0, 3.0, 14.0], [0, 4.0, 0], 40)

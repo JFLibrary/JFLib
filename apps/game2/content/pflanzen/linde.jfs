@@ -1,0 +1,13 @@
+// Eine Linde als eigenes Modell (Spiel 2, Welle 4b).  modeltool linde.jfs --beauty --tex 1024 [--param samen=2]
+let arten = import("arten.jfs")
+let baum = import("baum.jfs")
+model.name("Linde")
+arten.materialien()
+let samen = params.get("samen", 1)
+for t in baum.bauen("linde", samen) {
+  model.add(t.m, t.mat, t.name)
+}
+model.budget(36000)
+model.expect_fit()
+model.camera("nah", [7.5, 2.0, 9.0], [0, 6.0, 0], 50)
+model.camera("fern", [24.0, 4.0, 30.0], [0, 7.0, 0], 40)

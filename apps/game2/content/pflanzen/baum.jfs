@@ -1,0 +1,278 @@
+// Bäume einer Flussstadt im Sommer 1912 (Spiel 2, Welle 4b), stilisiert-detailliert wie die Stilprobe: ein Stamm mit
+// Wurzelanlauf, Äste in zwei Ordnungen, die Krone aus Laubballen (Unterteilungsflächen, gemaltes Laub) mit einem Saum aus
+// Blattkarten (ausgeschnittene Blätter, beidseitig), bei Obstbäumen Früchte.  Alles aus den Maßen einer Art (arten.jfs) und
+// einem Samen: dieselben Zahlen geben denselben Baum auf jedem Ziel.
+//
+//   bauen(art, samen)   die Teile {m, mat, name}, der Stamm mittig auf y = 0
+//
+// Wie ein Baum entsteht (jeder Schritt hängt an den Maßen des vorigen):
+//   1. Die Krone ist ein Ellipsoid über dem Stamm (Mitte, Radien); auf ihrer Schale liegen die Ballen, gleichmäßig verteilt
+//      (Fibonacci-Punkte, oben dichter), etwas nach innen gerückt, mit Zufall in Lage und Größe.
+//   2. Je Ballen ein Ast: die Hauptäste gehen vom Kopf des Stamms zu den Ballen der ersten Ordnung, die Nebenäste vom
+//      nächsten Hauptast zu den übrigen.  Jeder Ast beginnt im Holz, aus dem er wächst, und endet in seinem Ballen.
+//   3. Der Stamm: Ringe entlang einer leicht geneigten Linie, unten breiter mit Wurzeln (Lappen), oben schmaler; flach auf y = 0.
+//   4. Die Ballen: ein unterteilter Würfel, gestaucht, an zufälligen Stellen weich ein- und ausgedellt; die Blattkarten sitzen
+//      halb in ihrer Oberfläche und zeigen nach außen.
+//
+// Die Regeln der Passung (modeltool --pruefen, model.expect_fit): Äste stecken in Stamm und Ästen, die Ballen in ihren Ästen
+// und ineinander, die Karten in den Ballen, die Früchte in den Ballen; eine Karte, die ganz in einem Nachbarballen liegt, ist
+// unsichtbar, kein Fehler einer Konstruktion.
+
+let zufall = import("zufall.jfs")
+let arten = import("arten.jfs")
+
+model.allow("* aeste*", ["* stamm", "* aeste*"])
+model.allow("* laub", ["* aeste*", "* stamm", "* laub"])
+model.allow("* blaetter", ["* laub", "* aeste*", "* blaetter"])
+// (Früchte hängen in Büscheln aneinander und an den Ästen)
+model.allow("* fruechte", ["* laub", "* blaetter", "* fruechte", "* aeste*"])
+model.exempt("* blaetter", ["hidden"])
+// (ein Nebenast kann zwischen zwei Ballen ganz im Laub liegen: unsichtbar, kein Fehler)
+model.exempt("* aeste2", ["hidden"])
+
+fn teil(m, mat, name) { return {m: m, mat: mat, name: name} }
+
+/// ein Rahmen quer zu t (Einheitsvektoren u, w), u möglichst nahe an u0 (Paralleltransport entlang eines Pfads)
+fn _rahmen(t, u0) {
+  let u = u0 - t * vec.dot(u0, t)
+  if u.length() < 1e-6 {
+    u = math.abs(t.y) < 0.9 ? vec(0, 1, 0) - t * t.y : vec(1, 0, 0) - t * t.x
+  }
+  u = u.normalized()
+  return [u, vec.cross(t, u)]
+}
+
+/// ein Ring aus n Punkten um c quer zu t im Rahmen (u, w), Radius r je Winkel (eine Funktion grad -> Faktor), gegen den
+/// Uhrzeigersinn um t
+fn _ring(c, u, w, r, n, form) {
+  let p = []
+  for k in 0..n {
+    let a = 360.0 * k / n
+    let f = r * form(a)
+    p.push(c + u * (f * math.cos_deg(a)) + w * (f * math.sin_deg(a)))
+  }
+  return p
+}
+
+/// eine Röhre entlang der Punkte pfad mit den Radien radien (je Punkt), n Punkte je Ring, glatt (eine Stufe unterteilt);
+/// am Ende eine Kuppe, am Anfang (flach) ein Deckel oder eine Kuppe: ein geschlossener Körper
+fn roehre(pfad, radien, n, flach, form) {
+  let ringe = []
+  let u = vec(1, 0, 0)
+  let k = 0
+  while k < len(pfad) {
+    let a = pfad[k > 0 ? k - 1 : 0]
+    let b = pfad[k < len(pfad) - 1 ? k + 1 : k]
+    let t = (b - a).normalized()
+    let fr = _rahmen(t, u)
+    u = fr[0]
+    ringe.push(_ring(pfad[k], fr[0], fr[1], radien[k], n, k == 0 ? form : fn(a) { return 1.0 }))
+    k += 1
+  }
+  // (der Stamm steht flach auf dem Boden; ein Ast beginnt im Holz, aus dem er wächst, mit einer Kuppe wie an seinem Ende)
+  return cage.loft(ringe, true, flach ? "ngon" : {pole: 0.3}, {pole: 0.3})
+}
+
+/// ein gebogener Pfad von a nach b in m Schritten: die Mitte um biege (ein vec) aus der Geraden gehoben
+fn bogen(a, b, biege, m) {
+  let p = []
+  for k in 0..(m + 1) {
+    let t = float(k) / m
+    p.push(vec.lerp(a, b, t) + biege * (4.0 * t * (1.0 - t)))
+  }
+  return p
+}
+
+/// die Punkte auf der Schale der Krone: Fibonacci auf der Kugel, oben dichter (die Unterseite der Krone ist offener)
+fn _schale(n, unten, z) {
+  let p = []
+  let gold = 137.50776
+  for k in 0..n {
+    // y von oben (1) nach unten (unten); gleiche Flächen je Punkt
+    let y = 1.0 - (1.0 - unten) * (k + 0.5) / n
+    let r = math.sqrt(math.max(0.0, 1.0 - y * y))
+    let a = gold * k + zufall.zw(z, -12, 12)
+    p.push(vec(r * math.cos_deg(a), y, r * math.sin_deg(a)))
+  }
+  return p
+}
+
+/// ein Laubballen um c, Radius r (gestaucht auf h), weich verbeult: eine glatte Fläche mit UV in Metern.  Ein Würfel aus
+/// einer Fläche je Seite wird durch die Unterteilung rund (mehr Flächen hielten seine Kanten); seine Ecken weich gezogen
+fn ballen_mesh(c, r, h, z) {
+  // (der Käfig eines Würfels zieht sich beim Unterteilen auf etwa 0.6 seiner Größe zusammen)
+  let sx = zufall.zw(z, 0.85, 1.15)
+  let k = cage.box(3.2 * r * sx, 3.2 * h, 3.2 * r / sx, 1, 1, 1).rotate_y(zufall.zw(z, 0, 90)).move(c.x, c.y - 1.6 * h, c.z)
+  // an fünf Stellen der Oberfläche ein- oder ausgedellt: Buckel des Laubs
+  for i in 0..5 {
+    let a = zufall.zw(z, 0, 360)
+    let y = zufall.zw(z, -0.5, 0.9)
+    let s = vec(r * math.cos_deg(a), h * y, r * math.sin_deg(a)) * 1.6
+    let o = s.normalized() * (r * zufall.zw(z, -0.25, 0.35))
+    k = k.soft_move(c + s, r * 1.2, o)
+  }
+  return k.mesh(3)
+}
+
+/// eine Blattkarte: eine dünne Platte (3 mm) b breit, l lang um c, quer zu n, um n gedreht (dreh in Grad); die UV der beiden
+/// großen Seiten in Metern über die Platte (vor dem Drehen projiziert), beide Seiten ein Blatt: ein geschlossener Körper
+fn karte_mesh(c, n, b, l, dreh) {
+  let k = geom.box(b, 0.003, l).move(0, -0.0015, 0).uv(1.0).rotate_y(dreh)
+  // y nach n: um die Achse y x n um den Winkel zwischen ihnen
+  let ax = vec.cross(vec(0, 1, 0), n)
+  let s = ax.length()
+  if s > 1e-6 {
+    k = k.rotate(math.atan2(s, n.y) * 180.0 / math.pi, ax * (1.0 / s))
+  } else if n.y < 0 {
+    k = k.rotate_x(180)
+  }
+  return k.move(c)
+}
+
+/// die Teile eines Baums der Art `art` (ein Name aus arten.jfs) mit dem Samen `samen`
+fn bauen(art, samen) {
+  let a = arten.art(art)
+  let z = zufall.neu(zufall.samen("${art} ${samen}"))
+  let t = []
+  // ---- 1. die Krone: Mitte, Radien, die Ballen auf ihrer Schale
+  let hoehe = a.hoehe * zufall.zw(z, 0.9, 1.1)
+  let kr = a.krone_r * zufall.zw(z, 0.9, 1.1)
+  let kh = (hoehe - a.stamm_h) / 2.0
+  let mitte = vec(zufall.zw(z, -0.15, 0.15) * kr * 0.2, a.stamm_h + kh, zufall.zw(z, -0.15, 0.15) * kr * 0.2)
+  let n_b = a.ballen
+  let schale = _schale(n_b, a.unten, z)
+  let ballen = []
+  for s in schale {
+    // auf der Schale (etwas innen), mit Zufall
+    let tiefe = zufall.zw(z, 0.62, 0.8)
+    let c = mitte + vec(s.x * kr * tiefe, s.y * kh * tiefe, s.z * kr * tiefe)
+    let r = kr * a.ballen_r * zufall.zw(z, 0.8, 1.15)
+    ballen.push({c: c, r: r, h: r * a.ballen_h})
+  }
+  // ---- 2. die Äste: die ersten a.aeste Ballen (über den Umfang verteilt) tragen die Hauptäste vom Kopf des Stamms
+  let kopf = vec(mitte.x * 0.5, a.stamm_h, mitte.z * 0.5)
+  let r_kopf = a.stamm_r * 0.72
+  let haupt = []
+  let aeste = []
+  // die Ballen nach ihrem Winkel um den Stamm: die Hauptäste gehen zu jedem n-ten
+  let schritt = math.max(1, int(n_b * 1.0 / a.aeste))
+  let ist_haupt = []
+  let i = 0
+  while i < n_b {
+    let b = ballen[i]
+    ist_haupt.push(i % schritt == 0 && len(haupt) < a.aeste)
+    if ist_haupt[i] {
+      // vom Inneren des Stamms (unter dem Kopf, mit Abstand nach seiner Höhe) zum Ballen
+      let start = kopf + vec(0, -zufall.zw(z, 0.0, a.stamm_h * 0.2), 0)
+      let ende = b.c
+      // der Ast holt nach außen aus und hebt sich dann: die Mitte nach außen und oben verschoben
+      let aus = vec(ende.x - start.x, 0, ende.z - start.z)
+      let biege = vec(0, (ende - start).length() * a.biege, 0) + aus * 0.18
+      let pfad = bogen(start, ende, biege, 4)
+      let r0 = r_kopf * zufall.zw(z, 0.62, 0.8)
+      let radien = [r0, r0 * 0.82, r0 * 0.62, r0 * 0.45, r0 * 0.3]
+      aeste.push(roehre(pfad, radien, 7, false, fn(x) { return 1.0 }).mesh(1))
+      haupt.push({pfad: pfad, r: r0})
+    }
+    i += 1
+  }
+  // die übrigen Ballen: ein Nebenast vom nächsten Punkt eines Hauptasts (auf seinen mittleren zwei Dritteln)
+  let neben = []
+  i = 0
+  while i < n_b {
+    if !ist_haupt[i] {
+      let b = ballen[i]
+      let best = nil
+      let bd = 1e9
+      for h in haupt {
+        for k in 1..4 {
+          let d = (h.pfad[k] - b.c).length()
+          if d < bd {
+            bd = d
+            best = {p: h.pfad[k], r: h.r * (1.0 - 0.18 * k)}
+          }
+        }
+      }
+      let start = best.p
+      let ende = b.c
+      // (ein Ast, der schon im eigenen Ballen beginnt, läge ganz in ihm: keiner; der Ballen sitzt dann am Hauptast)
+      let r0 = best.r * 0.55
+      if (start - ende).length() > math.max(b.r * 0.9, r0 * 8.0) {
+        // (er hebt sich nur, wenn er steigt: ein Bogen nach oben in einem Ast, der nach unten führt, knickte ihn ein)
+        let lang = (ende - start).length()
+        let auf = math.max(0.0, (ende.y - start.y) / lang)
+        let pfad = bogen(start, ende, vec(0, lang * a.biege * 0.6 * auf, 0), 3)
+        neben.push(roehre(pfad, [r0, r0 * 0.7, r0 * 0.45, r0 * 0.28], 6, false, fn(x) { return 1.0 }).mesh(1))
+      }
+    }
+    i += 1
+  }
+  // ---- 3. der Stamm: unten mit Wurzelanlauf (Lappen), leicht geneigt zum Kopf
+  let ring_n = 10
+  let lappen = a.lappen
+  let seed_l = zufall.zw(z, 0, 360)
+  let wurzeln = fn(g) { return 1.0 + 0.16 * math.max(0.0, math.cos_deg(lappen * (g + seed_l))) }
+  let pfad = []
+  let radien = []
+  let m = 7
+  for k in 0..(m + 1) {
+    let s = float(k) / m
+    let y = a.stamm_h * (1.0 + 0.15) * s
+    // die Neigung zum Kopf, oben stärker
+    pfad.push(vec(kopf.x * s * s, y, kopf.z * s * s))
+    // unten 1.45 r, schnell auf r, dann zum Kopf schmaler
+    let anlauf = 0.45 * math.max(0.0, 1.0 - s * 4.0) * math.max(0.0, 1.0 - s * 4.0)
+    radien.push(a.stamm_r * (1.0 + anlauf - 0.28 * s))
+  }
+  let stamm = roehre(pfad, radien, ring_n, true, wurzeln).mesh(1)
+  t.push(teil(stamm, "rinde_${a.name}", "${a.name} stamm"))
+  t.push(teil(geom.merge(aeste), "rinde_${a.name}", "${a.name} aeste"))
+  if len(neben) > 0 {
+    t.push(teil(geom.merge(neben), "rinde_${a.name}", "${a.name} aeste2"))
+  }
+  // ---- 4. die Ballen und ihre Blattkarten; die Normalen der Krone von ihrer Mitte weg gedreht: sie schattiert wie ein Körper
+  let laub = []
+  let karten = []
+  let huellen = []
+  for b in ballen {
+    let lm = ballen_mesh(b.c, b.r, b.h, z)
+    laub.push(lm.normals_from(mitte, 0.55))
+    // die Karten auf dem Ellipsoid der Box des Ballens (die Unterteilung und die Dellen machen ihn größer als r)
+    let bb = lm.bounds()
+    huellen.push(bb)
+    let ex = bb.size * 0.5
+    let nk = a.karten
+    for k in 0..nk {
+      let az = zufall.zw(z, 0, 360)
+      let el = zufall.zw(z, -0.45, 0.95)
+      let dir = vec(math.cos_deg(az) * math.sqrt(1.0 - el * el), el, math.sin_deg(az) * math.sqrt(1.0 - el * el))
+      // die Karte steht quer zur Oberfläche (ihre Fläche enthält die Richtung nach außen) und ragt mit einem Drittel ihrer
+      // Länge hinaus: so bricht sie den Umriss der Krone
+      let l = a.karte * zufall.zw(z, 1.0, 1.4)
+      let c = bb.center + vec(dir.x * ex.x, dir.y * ex.y, dir.z * ex.z) * 0.88 + dir * (l * 0.38)
+      let quer = vec.cross(dir, vec(zufall.zw(z, -1, 1), zufall.zw(z, -1, 1), zufall.zw(z, -1, 1))).normalized()
+      karten.push(karte_mesh(c, quer, a.karte * zufall.zw(z, 0.8, 1.2), l, zufall.zw(z, 0, 360)).normals_from(mitte, 0.5))
+    }
+  }
+  t.push(teil(geom.merge(laub), "laub_${a.name}", "${a.name} laub"))
+  t.push(teil(geom.merge(karten), "blatt_${a.name}", "${a.name} blaetter"))
+  // ---- Früchte (Obstbäume): kleine Kugeln halb in der Oberfläche der Ballen
+  if a.fruechte > 0 {
+    let fr = []
+    // auf dem Ellipsoid der Box jedes Ballens (wie die Karten), die Mitte knapp innen: halb aus dem Laub
+    for bb in huellen {
+      let ex = bb.size * 0.5
+      for k in 0..a.fruechte {
+        let az = zufall.zw(z, 0, 360)
+        let el = zufall.zw(z, -0.7, 0.5)
+        let dir = vec(math.cos_deg(az) * math.sqrt(1.0 - el * el), el, math.sin_deg(az) * math.sqrt(1.0 - el * el))
+        let c = bb.center + vec(dir.x * ex.x, dir.y * ex.y, dir.z * ex.z) * 0.86
+        fr.push(geom.sphere(a.frucht_r, 10).move(c.x, c.y - a.frucht_r, c.z))
+      }
+    }
+    t.push(teil(geom.merge(fr), "frucht_${a.name}", "${a.name} fruechte"))
+  }
+  // der Baum steht auf dem Boden: der tiefste Punkt des Stamms auf y = 0 (die Unterteilung hebt den Deckel des Käfigs)
+  let boden = stamm.bounds().min.y
+  return [teil(x.m.move(0, -boden, 0), x.mat, x.name) for x in t]
+}
