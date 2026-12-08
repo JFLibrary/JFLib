@@ -55,7 +55,7 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 | `active` | nein | die Schablone, die aufgeklappt ist (Standard: die erste) |
 | `design` | nein | Design aller Seiten: `NetLab` (Standard), `Contour`, `Contrast` (`diagram_core::design::catalog`) |
 | `variant` | nein | Variante des Designs, 1–4 (Standard 1) |
-| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“), (JD33) `timeline` (Register „Zeitachse“), (JD40) `gantt` (Register „Gantt-Diagramm“), `calendar` (Register „Kalender“) |
+| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“), (JD33) `timeline` (Register „Zeitachse“), (JD40) `gantt` (Register „Gantt-Diagramm“), `calendar` (Register „Kalender“), (JD51) `plan` (Register „Plan“ der Baupläne), `space_plan` (dasselbe Register in der Form für den Raumplan), `process` (Register „Verfahrenstechnik“). Das Register kommt mit `User.JFD_Registers` in jede Zeichnung aus der Vorlage und bleibt beim Speichern; Zeichnungen, die Visio aus seinen Vorlagen anlegt, erkennt die App an Visios Add-on-Ereignissen (`template::visio_registers`) |
 | `rules` | nein | Datei mit einem Regelsatz (siehe unten) |
 | `starters` | nein | die Startdiagramme, durch Komma getrennt, ohne Endung `.starter`, in Katalog-Reihenfolge |
 | `default` | nein | was der Katalog vorwählt: `blank` (Standard) oder ein Startdiagramm (sein Eintrag in `starters` oder sein universeller Name) |

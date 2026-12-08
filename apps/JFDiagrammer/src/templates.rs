@@ -18,7 +18,8 @@
 //                               in scripts)
 //   save_as(app, ui)            Speichern unter › Als Vorlage: the save dialog in that folder
 //   windows_of_panel(app)       the open stencils as the template's stencil windows (EX-11)
-//   has_register(app, "cff")    a register the drawing's template brought (VL-04)
+//   has_register(app, "cff")    a register the drawing's template brought (VL-04), (JD51) or that
+//                               Visio's template of a Visio drawing brings (its add-on events)
 //   write_builtin(dir)          --write-templates DIR: every embedded .vstx into a folder
 //
 // A template is a .vstx document (diagram_io::template): a new drawing from it keeps its pages,
@@ -463,9 +464,13 @@ pub(crate) fn save_as(app: &mut Diagrammer, ui: &mut Ui) {
     ui.repass();
 }
 
-/// whether the drawing's template brought register `name` (VL-04: User.JFD_Registers)
+/// whether the drawing's template brought register `name` (VL-04: User.JFD_Registers), (JD51) or
+/// the drawing is one Visio made from one of its templates that shows that register
+/// (template::visio_registers: its add-on events)
 pub(crate) fn has_register(app: &Diagrammer, name: &str) -> bool {
-    app.opened.as_ref().is_some_and(|o| template::registers(&o.doc).iter().any(|r| r.eq_ignore_ascii_case(name)))
+    app.opened.as_ref().is_some_and(|o| {
+        template::registers(&o.doc).iter().any(|r| r.eq_ignore_ascii_case(name)) || template::visio_registers(&o.doc).iter().any(|r| r.eq_ignore_ascii_case(name))
+    })
 }
 
 /// --write-templates DIR: every embedded .vstx into a folder -> the files written

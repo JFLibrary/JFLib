@@ -24,12 +24,20 @@ def page(scale_m, scale_us_in):
             f"DrawingScaleType.us = 1\nPrintPageOrientation = 2\n")
 
 
+# (JD51) the context register a template brings (VL-04): Plan (building plans), its space plan form,
+# Verfahrenstechnik
+REGISTERS = {'ceiling_plan': 'plan', 'plant_layout': 'plan', 'security_plan': 'plan', 'space_plan': 'space_plan'}
+
+
 def template(folder, name_u, names, descs, order, stencils, active, starters, pg, comment):
     s = GEN + "".join(f"# {l}\n" for l in comment.strip().splitlines())
     s += f"template: {name_u}\nfile: {folder}\n"
     s += "".join(f"name.{l}: {names[l]}\n" for l in LANGS)
     s += "".join(f"description.{l}: {descs[l]}\n" for l in LANGS)
     s += f"category: maps\norder: {order}\nstencils: {', '.join(stencils)}\nactive: {active}\n"
+    # (JD51) the register Plan or Verfahrenstechnik (templates/README.md, registers)
+    if folder in REGISTERS:
+        s += f"registers: {REGISTERS[folder]}\n"
     if starters:
         s += f"starters: {', '.join(starters)}\n"
     return s + "\n" + pg

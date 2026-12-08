@@ -17,6 +17,7 @@ category: maps
 order: 87
 stencils: bld_resources, walls, office_furniture, furniture, annotations
 active: bld_resources
+registers: space_plan
 starters: sample
 
 [PageSheet]
