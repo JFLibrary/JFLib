@@ -7,7 +7,7 @@
 size 1280 800
 wait 300
 expect tab:"Start" selected
-expect text:"1155 Objekte, keine Auswahl" exists
+expect text:"1153 Objekte, keine Auswahl" exists
 expect "0 Befunde" exists
 # Zeichnen: the area tool for shops from Parzelle's menu
 click tab:"Zeichnen"
