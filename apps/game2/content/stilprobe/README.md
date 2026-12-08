@@ -8,23 +8,41 @@ S10 bis S12 in [GAME2.md](../../../../docs/GAME2.md)), gebaut in Welle 2c. Hier 
 
 | Datei | Modell | Dreiecke (Budget) | Maße (m) |
 | --- | --- | ---: | --- |
-| `eckhaus.jfs` (`eckhaus_bau.jfs`) | das Eckhaus: Erdgeschoss aus Sandsteinquadern mit rundbogiger Tür, zwei Fachwerkgeschosse mit ochsenblutroten Balken, vorkragend zur Straße und zur Gasse, ein achteckiger Erker auf der Ecke auf einer gedrehten Steinkonsole mit Schieferhelm, Giebel zur Gasse | 44 458 (60 000) | 11,13 x 15,89 x 12,3 |
-| `giebelhaus.jfs` (`giebelhaus_bau.jfs`) | das schmale Giebelhaus: verputztes Erdgeschoss mit Sandsteingewänden, zwei vorkragende Fachwerkgeschosse, Fachwerkgiebel, steiles Dach | 18 068 (20 000) | 6,21 x 13,54 x 10,75 |
-| `ladenhaus.jfs` (`ladenhaus_bau.jfs`) | der Laden des Uhrmachers: Ladenfront aus grünem Holz mit zwei Schaufenstern (Uhren darin), Schild mit goldenem Zifferblatt, eine Taschenuhr am schmiedeeisernen Ausleger, ein Fachwerkgeschoss, eine Gaube | 24 448 (40 000) | 8,6 x 12,83 x 11,06 |
+| `eckhaus.jfs` (`eckhaus_bau.jfs`) | das Eckhaus: Erdgeschoss aus Sandsteinquadern mit rundbogiger, zweiflügeliger Tür, deren Flügel den Bogen füllen, zwei Fachwerkgeschosse mit ochsenblutroten Balken, vorkragend zur Straße und zur Gasse, ein achteckiger Erker auf der Ecke auf einer gedrehten Steinkonsole mit Schieferhelm, Giebel zur Gasse | 44 482 (60 000) | 11,13 x 15,89 x 12,3 |
+| `giebelhaus.jfs` (`giebelhaus_bau.jfs`) | das schmale Giebelhaus: verputztes Erdgeschoss mit Sandsteingewänden, zwei vorkragende Fachwerkgeschosse, Fachwerkgiebel, steiles Dach | 17 984 (20 000) | 6,21 x 13,56 x 10,75 |
+| `ladenhaus.jfs` (`ladenhaus_bau.jfs`) | der Laden des Uhrmachers: Ladenfront aus grünem Holz mit zwei Schaufenstern (Uhren darin), Schild mit goldenem Zifferblatt, eine Taschenuhr am schmiedeeisernen Ausleger, ein Fachwerkgeschoss, eine Gaube | 24 548 (40 000) | 8,6 x 12,78 x 11,06 |
 | `strasse.jfs` (`strasse_bau.jfs`) | Gehweg aus Sandsteinplatten, Bordstein aus Granit mit gerundeter Ecke, eine Rinne mit Gully, Kleinpflaster | 620 (12 000) | 14 x 0,27 x 14 (das Stück der Blätter) |
 | `laterne.jfs` (`laterne_bau.jfs`) | die Gaslaterne: gedrehter Fuß, kannelierter Schaft, Ringe, Leiterbügel, Ranken, sechseckiger Kopf mit Glas, Glühstrümpfen, Helm und Krone | 5 204 (8 000) | 0,97 x 5,17 x 0,62 |
-| `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe, Hebel außen, Ledersitze auf Sitzkästen, Pedale, Verdeck zusammengelegt, Ersatzrad hinten auf einem Träger am Rahmen | 38 292 (40 000) | 1,77 x 1,73 x 4,16 |
+| `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe an der Lenksäule, vorn und hinten je zwei Türen, Hebel innen links neben dem Fahrer, Ledersitze auf Sitzkästen, Pedale, Verdeck zusammengelegt, Ersatzrad hinten auf einem Träger am Rahmen | 39 284 (40 000) | 1,77 x 1,73 x 4,16 |
 | `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern und Daumen), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt, die Finger an der Unterseite des Schirms | 56 888 (60 000) | Höhe 1,79 |
-| `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 200 182 (220 000) | 40,4 x 16,14 x 30 |
+| `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 200 854 (220 000) | 40,4 x 16,14 x 30 |
 | `haeuser.jfs` | die drei Häuser Wand an Wand, ohne Straße | | |
 | `material.jfs`, `materialien.jfs` | die Palette (57 Materialien, 51 davon mit erzeugten Texturen; Glas durchscheinend, dahinter `gardine` und `raum`) und eine Tafel aller | | |
-| `haus_teile.jfs` | die Bauteile der Häuser: Stücke zwischen ihren Ecken oder zwei Punkten (`kiste`, `latte`, `stab`), Balken, Fachwerkgeschosse mit Streben, Andreaskreuzen und halben Männern, Fenster mit Flügeln, Sprossen, Glas, Gardinen und Läden, die nur liegen, wo sie Platz haben, Türen mit Füllungen, Dächer aus Reihen von Biberschwänzen mit Firstziegeln, Rinnen mit Haken, Fallrohre an den Vorkragungen entlang, Schornsteine, Auskragungen mit Balkenköpfen, Füllhölzern und Knaggen; die Regeln, nach denen sie gebaut sind, stehen oben in der Datei | | |
+| `haus_teile.jfs` | die Bauteile der Häuser: Stücke zwischen ihren Ecken oder zwei Punkten (`kiste`, `latte`, `stab`), Balken, Fachwerkgeschosse mit Streben, Andreaskreuzen und halben Männern, Fenster mit Flügeln, Sprossen, Glas, Gardinen und Läden, die nur liegen, wo sie Platz haben, Türen mit Füllungen bis unter den Kopf ihrer Zarge (auch im Rundbogen, kein Oberlicht) und Stufen nach Steigung und Auftritt, Dächer aus Reihen von Biberschwänzen mit Firstziegeln, Rinnen mit Haken, Fallrohre an den Vorkragungen entlang, Schornsteine, Auskragungen mit Balkenköpfen, Füllhölzern und Knaggen; die Regeln, nach denen sie gebaut sind, und die Regeln der Passung stehen oben in der Datei | | |
 
 Jedes Modell prüft modeltool: geschlossen (die Kleidung der Figur ist mit `model.surface` eine Fläche), Normalen außen,
 keine entarteten Dreiecke, das Budget, die Maße (`model.expect_size`). Die Gruppe `stilprobe` von `modeltool --check`
 baut alle acht; die zweite Zeile von `modeltool --checksum` faltet die Szene und die Figur. Die Bauteile prüfen sich
 beim Bau selbst (`assert`): Rahmen, Türblätter und Läden haben genau ihre Maße, Läden ihren Platz, Giebelfenster stoßen an
 keinen Sparren, und ein Haus mit Nachbarn (`bauen({links, rechts})`) reicht nicht über deren Wand.
+
+**Die Passung** (seit der Qualitätsrunde 2 der Welle 2): Die Häuser, die Straße, die Laterne, der Wagen, `haeuser.jfs` und
+die Szene rufen `model.expect_fit()`: Schwebt ein Stück, steckt es ungewollt in einem anderen, endet ein Stab frei oder
+bleibt eine Öffnung leer, bricht ihr Bau mit Exit-Code 3 ab ([modeltool, README](../../../modeltool/README.md#the-fit-check-game-2-quality-round)).
+Was gewollt ineinander steckt (Balken im Putz, Glas im Falz, Speichen in der Nabe), sagen die Module, die die Teile
+bauen, oben in der Datei mit `model.allow` und `model.exempt`: `haus_teile.jfs`, `eckhaus_bau.jfs`, `ladenhaus_bau.jfs`,
+`strasse_bau.jfs`, `laterne_bau.jfs`, `auto_bau.jfs`. Die Regeln der Figur stehen noch in
+`apps/modeltool/tests/stilprobe_regeln.jfs`; die Szene prüft darum `modeltool --stilprobe DIR --pruefen --regeln
+apps/modeltool/tests/stilprobe_regeln.jfs` (auch in der Suite: `apps/modeltool/tests/stilprobe_passung.uis`).
+
+**Türen und Wagen, was ein Mensch braucht** (Qualitätsrunde 2): `tuer()` in `haus_teile.jfs` prüft beim Bau die lichte
+Höhe (mindestens 2,10 m über der Schwelle, im Rundbogen über die mittleren 50 cm: ein Mann von 1,80 m mit Mütze geht
+aufrecht hindurch), die lichte Breite (0,8 m), gleiche Stufen bis 18 cm Steigung mit 30 cm Auftritt und einem Podest von
+35 cm vor der Tür, den Griff 1,05 m über dem Boden innen und dass jedes Blatt nach innen ganz aufgeht, bevor es das Ende
+des Flurs dahinter erreicht. Der Wagen prüft je Tür: auf der ebenen Wand, hinter dem vorderen und vor dem hinteren
+Kotflügel, über keinem Radkasten, mindestens 0,4 m breit, sie führt zu einer Bank, und sie schwenkt um ihre Bänder auf,
+ohne ein anderes Teil zu treffen; die Hebel halten Abstand zu Bank, Pedalen und Lenkrad, der Ball der Hupe sitzt an der
+Lenksäule.
 
 ## Bauen und ansehen
 

@@ -260,7 +260,7 @@ builds by hand, Ctrl+Q ends.
 | `src/examples.rs`, `examples/` | the reference scripts (crate, stairs, door, house from modules, column, tower) and in `examples/out/` their sheets and reports; `examples/siedlung.jfs` is the model of `--bench`, not a reference script |
 | `src/bench.rs` | `--bench`: JFScript's speed target (G6, S5), the run split up, the host functions by name, the small loops |
 | `tests/geom.uis`, `tests/csg.uis`, `tests/examples.uis`, `tests/stilprobe.uis`, `tests/stilprobe_bild.uis` | the checks `build_rs.py test` runs (the last one `--stilprobe` small: the close view at 480 x 270, morning) |
-| `tests/fit.uis`, `src/selftest_fit.rs`, `tests/stilprobe_regeln.jfs` | (game 2) the fit check's tests (group `fit`); the style sample's intended overlaps as rules |
+| `tests/fit.uis`, `src/selftest_fit.rs`, `tests/stilprobe_regeln.jfs`, `tests/stilprobe_passung.uis` | (game 2) the fit check's tests (group `fit`); the style sample's intended overlaps that its modules do not state yet (the figure's; the rest are `model.allow` in the modules, which call `model.expect_fit`); the check of the built-in scene in the suite |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |
 | `PACKAGE`, `TARGETS`, `GLIBC` | name, version, app id; the targets; linked against glibc on Linux (the GPU) |

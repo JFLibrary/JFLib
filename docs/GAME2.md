@@ -694,3 +694,62 @@ apps/modeltool/tests/stilprobe_regeln.jfs`, 1,6 s). Die Prüfsummen von modeltoo
 zweite Zeile `modeltool stilprobe checksum=a9b1608daac3eb3b results=6654410`. Offen für den Nutzer: die Texturen
 `sandstone` und `slab` (Holzmaserung aus der Nähe), die Laterne an der Gasse statt an der Ecke, Rinnen am mittleren
 Giebelhaus, die um 15 cm tieferen Öffnungen, das Glas, die Matte des Trittbretts, die Geste des Grußes.
+
+## Welle 2, Qualitätsrunde 2: Türen, vier Türen am Wagen, die Regeln der Passung in den Modulen
+
+Stand 2026-12-08, Zweig `claude/g2w2r-tueren` (Basis `claude/g2w2` 1e63d929b), noch nicht gemergt. Das Urteil des
+Nutzers zur ersten Qualitätsrunde: „die Türen sind viel zu niedrig; die müssen höher und dafür das Glas darüber weg" und
+„das Auto soll vorne und hinten jeweils zwei Türen haben". Nur Skripte der Stilprobe, kein Rust.
+
+- **Haustüren** (`tuer()` in `haus_teile.jfs`): kein Oberlicht mehr, das Blatt füllt die Öffnung bis unter den Kopf der
+  Zarge. Das Eckhaus hat eine zweiflügelige Tür, deren Flügel den Rundbogen füllen (Zarge und Flügel folgen dem Vieleck
+  des Bogens, die obere Füllung ihm konzentrisch): lichte Höhe in der Mitte 2,68 m, über die Schulterbreite 2,62 m
+  (vorher endete das Blatt bei 1,54 m, darüber Glas). Giebelhäuser: die Öffnung 6 cm höher (2,31 m, licht 2,24 m, vorher
+  das Blatt 1,69 m), der Schlussstein bleibt 3 cm unter den Balkenköpfen. Laden: die verglasten Flügel bis unter den
+  Sturz (licht 2,18 m, vorher 1,69 m); höher geht es nicht, über dem Sturz liegen Architrav, Schild und Gesims unter der
+  Auskragung. Stufen aus der Höhe der Schwelle: gleiche Steigungen (Eckhaus 2 × 15, Giebelhaus 2 × 16, Laden 2 × 12,5
+  cm; vorher 14 und 16, 16 und 16, 9 und 16 cm), 30 cm Auftritt (vorher 18), oben ein Podest von 35 cm (vorher 24); der
+  Griff 1,05 m über dem Boden innen. Die Blätter gehen nach innen auf, in einen Flur (0,8 / 1,1 / 1,2 m tief, am Eckhaus
+  so hoch wie der Scheitel, sonst stießen die runden Flügel beim Öffnen an den Bogen). `tuer()` prüft beim Bau
+  (`assert`) lichte Höhe (2,10 m: ein Mann von 1,80 m mit Mütze geht aufrecht hindurch) und Breite (0,8 m), die Stufen
+  (höchstens 18 cm, Auftritt mindestens 28 cm), die Höhe des Griffs und dass jedes Blatt ganz aufgeht; der Wagen je Tür:
+  auf der ebenen Wand, hinter dem vorderen und vor dem hinteren Kotflügel, über keinem Radkasten, mindestens 0,4 m
+  breit, sie führt zu einer Bank, sie schwenkt um ihre Bänder auf, ohne ein Teil zu treffen. 13 Brechproben (die Tür 7
+  cm niedriger, ein Kämpfer bei 1,5 m, der Griff auf 0,9 m, der Flur 0,5 m, 25 cm Auftritt, der Schlussstein an den
+  Balkenköpfen, die Hebel wieder außen, eine Tür in der Rundung der Wanne, über dem Kotflügel, zu schmal, ...) brechen
+  den Bau mit ihrer Meldung.
+- **Der Wagen** (`auto_bau.jfs`): vorn je eine Tür neben der Bank (0,52 m breit, von dort, wo die Wand eben wird, bis
+  vor die Lehne), die hinteren wie vorher; jede an ihrer Vorderkante mit zwei Bändern angeschlagen, der Griff hinten,
+  die Fugen folgen der gerundeten Wand. Die Schalt- und Bremshebel standen außen auf dem rechten Trittbrett vor der Tür
+  des Fahrers: jetzt innen links neben ihm, zwischen den Beinen von Fahrer und Beifahrer, die Knäufe in Handhöhe vor der
+  Bank.
+- **Was sonst unlogisch war** (beim Durchgehen von Häusern und Wagen): Der Ball der Hupe saß außen unten an der
+  Spritzwand, 80 cm vor der Schulter des Fahrers; jetzt an der Lenksäule unter dem Lenkrad, das Rohr durch die
+  Spritzwand und wie vorher an der Haube zum Trichter. Allein gebaut endeten Gesimse an freien Hausecken in der Luft
+  (Eckhaus: läuft jetzt um die Seite; Laden: verkröpft). Nachgerechnet und gelassen: die Pedale (rund 70 cm von der
+  Hüfte, erreichbar), der Beinraum hinten (44 cm vor den Knien), das Lenkrad rechts (passt zu Hupe, Pedalen und der Tür
+  des Fahrers am Bordstein), die Läden neben Fallrohren und dem Ausleger der Taschenuhr (schwenken frei), die Fallrohre
+  (keins endet über einer Tür, die Türen gehen nach innen auf und treffen weder Stufe noch Rohr).
+- **Die Regeln der Passung in den Modulen**: Was gewollt ineinander steckt, sagen jetzt die Module, die die Teile bauen
+  (`model.allow`, `model.exempt` oben in `haus_teile.jfs`, `eckhaus_bau.jfs`, `ladenhaus_bau.jfs`, `strasse_bau.jfs`,
+  `laterne_bau.jfs`, `auto_bau.jfs`); `apps/modeltool/tests/stilprobe_regeln.jfs` hält nur noch die Figur. Alle Modelle
+  von Häusern, Straße, Laterne und Wagen, `haeuser.jfs` und die Szene rufen `model.expect_fit()`: Ein Befund bricht
+  ihren Bau ab (Exit-Code 3). Allein gebaut zeigte jedes Haus, was die Szene verdeckt hatte: Die Haken der Rinnen
+  stecken 5 mm in ihrer Rinne, erlaubt war das nur durch die Regel der Straße für ihre eigene „rinne". Ergebnis: jedes
+  Modell allein 0 Befunde, die Szene mit der Datei der Regeln 0 (allein nur die 26 Gruppen der Figur, deren Regeln noch
+  nicht in ihrem Modul stehen); in der Suite prüft `apps/modeltool/tests/stilprobe_passung.uis` die eingebaute Szene.
+- **Zahlen**: Dreiecke Eckhaus 44 482 (vorher 44 458), Giebelhaus 17 984 (18 068), Laden 24 548 (24 448), Wagen 39 284
+  (38 292), Szene 200 854 (200 182), alle unter ihren Budgets; Maße Giebelhaus 6,21 × 13,56 × 10,75 (die unterste Stufe
+  2 cm im Boden), Laden 8,6 × 12,78 × 11,06 (seine unterste Stufe lag 7 cm tief). `modeltool --checksum`: die erste
+  Zeile unverändert `ff9e060c8233c600`, die zweite `modeltool stilprobe checksum=e5c2e68250960265 results=6653176`,
+  gleich unter Windows und Linux (WSL).
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2r-tueren\`: jede Tür vorher und nachher im Bild des
+  Spiels (`*_vorher.png`, `*_nachher.png`), der Mann auf dem Podest vor jeder Tür (`mann_*`), der Wagen von beiden
+  Seiten, schräg von vorn und hinten, Türen, Bänder und Hebel nah.
+- **Offen** (Fragen an den Nutzer): die Hebel innen neben dem Fahrer oder außen vor der rechten vorderen Tür (die dann
+  schmaler würde); das Trittbrett reicht nur 8 cm unter die hinteren Türen, dahinter tritt man auf das flache Ende des
+  Kotflügels (verlängern?); grob gerechnet (Ober- und Unterschenkel je 44 cm, die Ferse vor den Pedalen) berühren die
+  Knie des Fahrers den unteren Kranz des Lenkrads, mit der Ferse 5 cm weiter vorn sind sie frei (für 1912 üblich eng;
+  das Lenkrad höher zu setzen, änderte das abgenommene Bild); hinter den Fenstern liegt die dunkle Platte 11 cm hinter
+  der Wand, ein Flügel ginge nicht auf (man sieht es nicht; die Türen haben jetzt einen Flur); die Rinnen am mittleren
+  Giebelhaus (offen seit der ersten Runde).

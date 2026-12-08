@@ -556,11 +556,13 @@ fn tuer(w, h, o = {}) {
     for p in _tuerblatt(x0, x1, hoch, bz0, bz1, o.glas ?? false, mt, griff, bogen) { t.push(p) }
   }
   if nf == 2 {
-    // die Schlagleiste wie eine Latte in einem Brett der Textur, aber in dessen Mitte (u um 5/12): über 2,6 m Länge
-    // reichte sie von u = 0,43 aus bis an die Fuge bei 0,5, die als dunkler Fleck auf ihr lag
+    // die Schlagleiste wie eine Latte in einem Brett der Textur, aber gestreckter und in der Mitte eines Bretts (u von
+    // 0,40 bis 0,47: in einem Brett bei 6 wie bei 8 Brettern je Einheit): mit uv(20) von u = 0,43 aus reichte sie über
+    // 2,6 m Länge über eine Fuge der Tür (8 Bretter), die als dunkler Fleck auf ihr lag
     let ys = rund ? math.min(_bogen_y(cx, h, rf, cx - 0.02), _bogen_y(cx, h, rf, cx + 0.02)) - 0.02 : hoch - 0.02
-    let bu = 20 * 5 / 12.0
-    let sl = geom.box(ys - 0.02, 0.04, -0.03 - bz1).bevel(0.003, 1).move(bu, bu, bu).uv(20).move(-bu, -bu, -bu).rotate_z(90)
+    let bu = 0.4375 * 40
+    assert((ys - 0.02) / 40 < 0.07, "Schlagleiste: zu lang für ein Brett der Textur")
+    let sl = geom.box(ys - 0.02, 0.04, -0.03 - bz1).bevel(0.003, 1).move(bu, bu, bu).uv(40).move(-bu, -bu, -bu).rotate_z(90)
     t.push(teil(an(sl, cx - 0.02, 0.02, bz1), mt, "schlagleiste"))
   }
   if o.stufe != nil {
