@@ -38,6 +38,8 @@ use crate::stencils::{self, Origin};
 use crate::{edit_doc, Diagrammer};
 
 const ID: u32 = 0x7A50_0000;
+// the file dialog of Speichern unter (it uses its id .. id + 0x3FFF)
+const ID_SAVE: u32 = 0x7A58_0000;
 
 /// the master a command acts on
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -204,7 +206,7 @@ pub(crate) fn dialogs(app: &mut Diagrammer, ui: &mut Ui) {
     if dlg.get() != 0 {
         let exts = [t("vssx=Visio-Schablone"), t("=Alle Dateien")];
         let mut path = core::mem::take(&mut app.more.masters.ops.save_path);
-        let r = ui.filedlg(ID + 1, FD_SAVE, &dlg, &mut path, 4096, &exts);
+        let r = ui.filedlg(ID_SAVE, FD_SAVE, &dlg, &mut path, 4096, &exts);
         app.more.masters.ops.save_path = path.clone();
         if r & EV_ACT != 0 {
             let key = app.more.masters.ops.save_key;

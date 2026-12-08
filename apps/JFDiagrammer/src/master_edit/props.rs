@@ -306,3 +306,47 @@ fn new_master(app: &mut Diagrammer, ui: &mut Ui, key: u32, p: &MasterProps, lang
     }
     ui.repass();
 }
+
+/// (MS-11) a row of Shape formatieren: the drawing's pattern masters of kind `bit` (1 line pattern,
+/// 2 line end, 4 fill pattern) for cell `cell`, after "(keins)"; a choice writes USE("NameU"), "(keins)"
+/// the cell's plain value `plain` again; no row when the drawing has no such master
+pub(crate) fn pattern_row(app: &mut Diagrammer, ui: &mut Ui, id: u32, name: &str, cell: &'static str, bit: u32, plain: &str) {
+    use crate::format_cells::{self as fc, F};
+    let Some(o) = app.opened.as_ref() else { return };
+    let doc = &o.doc;
+    let list: Vec<(String, String)> = doc
+        .masters()
+        .filter_map(|m| {
+            let p = MasterProps::of(doc, m, stencils::lang());
+            (p.pattern & bit != 0).then(|| (p.name_u.clone(), p.name.clone()))
+        })
+        .collect();
+    if list.is_empty() {
+        return;
+    }
+    // the first selected shape's formula: USE("x")
+    let cur = fc::selection(app).first().and_then(|&s| {
+        let k = doc.sym(cell)?;
+        match doc.resolve(SheetRef::Shape(s), &diagram_core::CellAddr::single(k)).formula() {
+            diagram_core::Formula::Expr(f) if doc.str(f).trim_start().to_ascii_uppercase().starts_with("USE(") => Some(diagram_core::structure::master_name(doc.str(f))),
+            _ => None,
+        }
+    });
+    let mut sel = cur.and_then(|c| list.iter().position(|x| x.0 == c)).map_or(0, |k| k as i32 + 1);
+    let before = sel;
+    let mut labels: Vec<&str> = alloc::vec![t("(keins)")];
+    labels.extend(list.iter().map(|x| x.1.as_str()));
+    ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
+    ui.next_size(110, 0);
+    ui.text(TS_BODY, name);
+    ui.next_size(-1, 0);
+    ui.combobox(id, &mut sel, &labels);
+    ui.box_end();
+    if sel != before && sel >= 0 {
+        let f = match sel {
+            0 => String::from(plain),
+            k => format!("USE(\"{}\")", list[k as usize - 1].0.replace('"', "\"\"")),
+        };
+        fc::set(app, ui, name, &[(F::Cell(cell), f)]);
+    }
+}

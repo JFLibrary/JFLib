@@ -122,6 +122,8 @@ fn fill(app: &mut Diagrammer, ui: &mut Ui) {
     if on_off(app, ui, ID + 0x10, "FillPattern", t("Keine Füllung"), t("Einfarbige Füllung"), t("Füllung")) {
         color_row(app, ui, ID + 0x20, Target::Fill, F::Cell("FillForegnd"));
         trans_row(app, ui, ID + 0x12, "FillForegndTrans", t("Transparenz der Füllung"));
+        // (JD50, MS-11) the drawing's fill pattern masters
+        crate::master_edit::pattern_row(app, ui, ID + 0x13, t("Füllmuster"), "FillPattern", 4, "1");
     }
 }
 
@@ -145,6 +147,10 @@ fn line(app: &mut Diagrammer, ui: &mut Ui) {
     choice_row(app, ui, ID + 0x37, t("Anfangsgröße"), "BeginArrowSize", &[0, 1, 2, 3, 4, 5, 6], &sizes, t("Pfeile"));
     choice_row(app, ui, ID + 0x38, t("Endpfeil"), "EndArrow", &ends, &names, t("Pfeile"));
     choice_row(app, ui, ID + 0x39, t("Endgröße"), "EndArrowSize", &[0, 1, 2, 3, 4, 5, 6], &sizes, t("Pfeile"));
+    // (JD50, MS-11) the drawing's line pattern and line end masters
+    crate::master_edit::pattern_row(app, ui, ID + 0x3B, t("Linienmuster"), "LinePattern", 1, "1");
+    crate::master_edit::pattern_row(app, ui, ID + 0x3C, t("Anfang (Master)"), "BeginArrow", 2, "0");
+    crate::master_edit::pattern_row(app, ui, ID + 0x3D, t("Ende (Master)"), "EndArrow", 2, "0");
     let (u, k) = if crate::edit_canvas::metric(app) { ("mm", 25.4) } else { ("in", 1.0) };
     number_row(app, ui, ID + 0x3A, t("Abrundung"), "Rounding", (u, k), &RangeF::new(0.0, 1000.0, 0.5, 2, RG_FREE), t("Abrundung"));
 }

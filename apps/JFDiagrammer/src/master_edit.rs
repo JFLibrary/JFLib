@@ -31,6 +31,7 @@ use crate::commands::*;
 use crate::Diagrammer;
 
 pub(crate) use ops::{ask_close, can_paste, delete_document_master, dropped_shapes, into_document, master_from_shapes, refresh_document, save_as, tile_command, tile_key, MI_COPY, MI_CUT, MI_PASTE, MI_RENAME};
+pub(crate) use props::pattern_row;
 pub(crate) use window::{bar, is_open};
 
 /// the module's state (owned_cmds::State)
