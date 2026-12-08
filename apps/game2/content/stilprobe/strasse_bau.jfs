@@ -60,11 +60,11 @@ fn bauen(x0, z0, x1, z1) {
     k += 1
   }
   t.push(ht.teil(geom.merge(gitter), "gusseisen", "gully"))
-  // die Fahrbahn: Pflaster über den Markt und die Gasse, unter der Rinne durch
-  let fahr = [[x0, GW + BS + RI - 0.02], [x1, GW + BS + RI - 0.02], [x1, z1], [x0, z1]]
-  let a = geom.prism(fahr, 0.1).move(0, -TIEF - 0.1, 0)
-  let gasse = [[GS + BS + RI - 0.02, z0], [x1, z0], [x1, GW + BS + RI], [GS + BS + RI - 0.02, GW + BS + RI]]
-  let b = geom.prism(gasse, 0.1).move(0, -TIEF - 0.1, 0)
-  t.push(ht.teil(geom.merge(a, b).uv(1), "pflaster", "fahrbahn"))
+  // die Fahrbahn: Pflaster über den Markt und die Gasse bis unter den äußeren Rand der Rinne, auch um die Ecke
+  let fahr = _kante(x0, z0, GW + BS + RI - 0.02, GS + BS + RI - 0.02, RK + BS + RI - 0.02, 16)
+  fahr.push([x1, z0])
+  fahr.push([x1, z1])
+  fahr.push([x0, z1])
+  t.push(ht.teil(geom.prism(fahr, 0.1).move(0, -TIEF - 0.1, 0).uv(1), "pflaster", "fahrbahn"))
   return t
 }

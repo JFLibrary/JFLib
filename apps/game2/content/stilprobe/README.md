@@ -8,21 +8,23 @@ S10 bis S12 in [GAME2.md](../../../../docs/GAME2.md)), gebaut in Welle 2c. Hier 
 
 | Datei | Modell | Dreiecke (Budget) | Maße (m) |
 | --- | --- | ---: | --- |
-| `eckhaus.jfs` (`eckhaus_bau.jfs`) | das Eckhaus: Erdgeschoss aus Sandsteinquadern mit rundbogiger Tür, zwei Fachwerkgeschosse mit ochsenblutroten Balken, vorkragend zur Straße und zur Gasse, ein achteckiger Erker auf der Ecke auf einer gedrehten Steinkonsole mit Schieferhelm, Giebel zur Gasse | 39 380 (60 000) | 11,32 x 15,89 x 12,3 |
-| `giebelhaus.jfs` (`giebelhaus_bau.jfs`) | das schmale Giebelhaus: verputztes Erdgeschoss mit Sandsteingewänden, zwei vorkragende Fachwerkgeschosse, Fachwerkgiebel, steiles Dach | 15 528 (20 000) | 6,24 x 13,54 x 10,94 |
-| `ladenhaus.jfs` (`ladenhaus_bau.jfs`) | der Laden des Uhrmachers: Ladenfront aus grünem Holz mit zwei Schaufenstern (Uhren darin), Schild mit goldenem Zifferblatt, eine Taschenuhr am schmiedeeisernen Ausleger, ein Fachwerkgeschoss, eine Gaube | 21 584 (40 000) | 8,96 x 12,83 x 11,08 |
-| `strasse.jfs` (`strasse_bau.jfs`) | Gehweg aus Sandsteinplatten, Bordstein aus Granit mit gerundeter Ecke, eine Rinne mit Gully, Kleinpflaster | 560 (12 000) | 14 x 0,27 x 14 (das Stück der Blätter) |
-| `laterne.jfs` (`laterne_bau.jfs`) | die Gaslaterne: gedrehter Fuß, kannelierter Schaft, Ringe, Leiterbügel, Ranken, sechseckiger Kopf mit Glas, Glühstrümpfen, Helm und Krone | 5 192 (8 000) | 0,97 x 5,17 x 0,62 |
+| `eckhaus.jfs` (`eckhaus_bau.jfs`) | das Eckhaus: Erdgeschoss aus Sandsteinquadern mit rundbogiger Tür, zwei Fachwerkgeschosse mit ochsenblutroten Balken, vorkragend zur Straße und zur Gasse, ein achteckiger Erker auf der Ecke auf einer gedrehten Steinkonsole mit Schieferhelm, Giebel zur Gasse | 44 458 (60 000) | 11,13 x 15,89 x 12,3 |
+| `giebelhaus.jfs` (`giebelhaus_bau.jfs`) | das schmale Giebelhaus: verputztes Erdgeschoss mit Sandsteingewänden, zwei vorkragende Fachwerkgeschosse, Fachwerkgiebel, steiles Dach | 18 068 (20 000) | 6,21 x 13,54 x 10,75 |
+| `ladenhaus.jfs` (`ladenhaus_bau.jfs`) | der Laden des Uhrmachers: Ladenfront aus grünem Holz mit zwei Schaufenstern (Uhren darin), Schild mit goldenem Zifferblatt, eine Taschenuhr am schmiedeeisernen Ausleger, ein Fachwerkgeschoss, eine Gaube | 24 448 (40 000) | 8,6 x 12,83 x 11,06 |
+| `strasse.jfs` (`strasse_bau.jfs`) | Gehweg aus Sandsteinplatten, Bordstein aus Granit mit gerundeter Ecke, eine Rinne mit Gully, Kleinpflaster | 620 (12 000) | 14 x 0,27 x 14 (das Stück der Blätter) |
+| `laterne.jfs` (`laterne_bau.jfs`) | die Gaslaterne: gedrehter Fuß, kannelierter Schaft, Ringe, Leiterbügel, Ranken, sechseckiger Kopf mit Glas, Glühstrümpfen, Helm und Krone | 5 204 (8 000) | 0,97 x 5,17 x 0,62 |
 | `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe, Hebel außen, Ledersitze auf Sitzkästen, Pedale, Verdeck zusammengelegt, Ersatzrad hinten auf einem Träger am Rahmen | 38 292 (40 000) | 1,77 x 1,73 x 4,16 |
 | `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern und Daumen), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt, die Finger an der Unterseite des Schirms | 56 888 (60 000) | Höhe 1,79 |
-| `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 192 952 (220 000) | 40,4 x 16,14 x 30 |
-| `haeuser.jfs` | die drei Häuser nebeneinander, ohne Straße | | |
-| `material.jfs`, `materialien.jfs` | die Palette (55 Materialien, 50 davon mit erzeugten Texturen) und eine Tafel aller | | |
-| `haus_teile.jfs` | die Bauteile der Häuser: Balken, Fachwerkgeschosse mit Streben, Andreaskreuzen und halben Männern, Fenster mit Sprossen und Läden, Türen, Dächer aus Reihen von Biberschwänzen mit Firstziegeln, Rinnen, Fallrohre, Schornsteine, Auskragungen mit Balkenköpfen, Füllhölzern und Knaggen | | |
+| `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 186 792 (220 000) | 40,4 x 16,14 x 30 |
+| `haeuser.jfs` | die drei Häuser Wand an Wand, ohne Straße | | |
+| `material.jfs`, `materialien.jfs` | die Palette (57 Materialien, 51 davon mit erzeugten Texturen; Glas durchscheinend, dahinter `gardine` und `raum`) und eine Tafel aller | | |
+| `haus_teile.jfs` | die Bauteile der Häuser: Stücke zwischen ihren Ecken oder zwei Punkten (`kiste`, `latte`, `stab`), Balken, Fachwerkgeschosse mit Streben, Andreaskreuzen und halben Männern, Fenster mit Flügeln, Sprossen, Glas, Gardinen und Läden, die nur liegen, wo sie Platz haben, Türen mit Füllungen, Dächer aus Reihen von Biberschwänzen mit Firstziegeln, Rinnen mit Haken, Fallrohre an den Vorkragungen entlang, Schornsteine, Auskragungen mit Balkenköpfen, Füllhölzern und Knaggen; die Regeln, nach denen sie gebaut sind, stehen oben in der Datei | | |
 
 Jedes Modell prüft modeltool: geschlossen (die Kleidung der Figur ist mit `model.surface` eine Fläche), Normalen außen,
 keine entarteten Dreiecke, das Budget, die Maße (`model.expect_size`). Die Gruppe `stilprobe` von `modeltool --check`
-baut alle acht; die zweite Zeile von `modeltool --checksum` faltet die Szene und die Figur.
+baut alle acht; die zweite Zeile von `modeltool --checksum` faltet die Szene und die Figur. Die Bauteile prüfen sich
+beim Bau selbst (`assert`): Rahmen, Türblätter und Läden haben genau ihre Maße, Läden ihren Platz, Giebelfenster stoßen an
+keinen Sparren, und ein Haus mit Nachbarn (`bauen({links, rechts})`) reicht nicht über deren Wand.
 
 ## Bauen und ansehen
 

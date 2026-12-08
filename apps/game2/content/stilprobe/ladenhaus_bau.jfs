@@ -1,7 +1,8 @@
 // Das Haus mit dem Laden: die Werkstatt des Uhrmachers.  Im Erdgeschoss eine Ladenfront aus grün gestrichenem Holz mit
-// zwei Schaufenstern (Uhren darin), einer verglasten Tür in der Mitte und einem Schild darüber; ein Fachwerkgeschoss mit
-// roten Läden, das vorkragt; ein Satteldach zur Straße mit einer Gaube; am Haus eine große Taschenuhr an einem Ausleger
-// aus Schmiedeeisen.  bauen() gibt die Teile im Bezug des Hauses (Front bei z = 0, x von 0 bis W, z bis -D).
+// zwei Schaufenstern (Uhren darin), einer verglasten Tür mit zwei Flügeln in der Mitte und einem Schild darüber; ein
+// Fachwerkgeschoss mit roten Läden, das vorkragt; ein Satteldach zur Straße mit einer Gaube; am Haus eine große
+// Taschenuhr an einem Ausleger aus Schmiedeeisen.  bauen() gibt die Teile im Bezug des Hauses (Front bei z = 0, x von 0
+// bis W, z bis -D).
 
 let ht = import("haus_teile.jfs")
 
@@ -17,107 +18,123 @@ fn masse() {
   return {w: W, d: D, h: H0 + H1, front: J1}
 }
 
-/// eine Uhr: ein Gehäuse (Zylinder) mit Ziffernblatt, Zeigern und Rand, Durchmesser d, die Mitte bei (0, 0, 0), das
-/// Blatt nach +z; Teile
-fn uhr(d, mat_gehaeuse = "messing") {
+/// eine Uhr: ein Gehäuse (Zylinder) hinter dem Ziffernblatt, Zeiger und ein Rand um seine Vorderkante, Durchmesser d, die
+/// Mitte des Blatts bei (0, 0, 0), das Blatt nach +z (beide: auch eines nach -z, für eine hängende Uhr).  Der Rand liegt
+/// außen am Gehäuse (sein Ring ist um seine Stärke weiter), Blatt, Striche und Zeiger liegen aufeinander.  Teile
+fn uhr(d, mat_gehaeuse = "messing", beide = false) {
   let r = d / 2
+  let tg = d * 0.14                                // die Tiefe des Gehäuses
   let t = []
-  t.push(ht.teil(geom.cylinder(r, d * 0.18, 32).rotate_x(90).move(0, 0, d * 0.06), mat_gehaeuse, "uhr gehaeuse"))
-  t.push(ht.teil(geom.torus(r, d * 0.05, 32, 8).rotate_x(90).move(0, 0, d * 0.07), mat_gehaeuse, "uhr rand"))
-  t.push(ht.teil(geom.cylinder(r * 0.9, 0.004, 32).rotate_x(90).move(0, 0, d * 0.075), "auge", "uhr blatt"))
-  // Stundenstriche und zwei Zeiger
+  t.push(ht.teil(geom.cylinder(r, tg, 32).rotate_x(90).move(0, 0, beide ? -tg / 2 : -tg), mat_gehaeuse, "uhr gehaeuse"))
+  let seiten = beide ? [1, -1] : [1]
+  let rand = []
+  let blatt = []
   let striche = []
-  for k in 0..12 {
-    striche.push(geom.box(d * 0.02, d * 0.08, 0.004).move(0, r * 0.72, 0).rotate_z(k * 30).move(0, 0, d * 0.078))
+  for s in seiten {
+    let z0 = s == 1 ? (beide ? tg / 2 : 0) : -tg / 2
+    let vorn = fn(m) { return s == 1 ? m.move(0, 0, z0) : m.mirror("z").move(0, 0, z0) }
+    rand.push(vorn(geom.torus(r + d * 0.04, d * 0.04, 32, 8).rotate_x(90).move(0, 0, -d * 0.04)))
+    blatt.push(vorn(geom.cylinder(r * 0.9, 0.004, 32).rotate_x(90)))
+    // Stundenstriche und zwei Zeiger auf dem Blatt, um seine Mitte gedreht, eine Kappe darauf
+    for k in 0..12 {
+      striche.push(vorn(geom.box(d * 0.02, d * 0.08, 0.004).move(0, r * 0.72, 0.006).rotate_z(k * 30)))
+    }
+    striche.push(vorn(geom.box(d * 0.035, r * 0.5, 0.004).move(0, 0, 0.006).rotate_z(-60)))
+    striche.push(vorn(geom.box(d * 0.025, r * 0.75, 0.004).move(0, 0, 0.006).rotate_z(35)))
+    striche.push(vorn(geom.cylinder(d * 0.03, 0.004, 12).rotate_x(90).move(0, 0, 0.008)))
   }
-  striche.push(geom.box(d * 0.035, r * 0.5, 0.006).rotate_z(-60).move(0, 0, d * 0.082))
-  striche.push(geom.box(d * 0.025, r * 0.75, 0.006).rotate_z(35).move(0, 0, d * 0.086))
+  t.push(ht.teil(geom.merge(rand), mat_gehaeuse, "uhr rand"))
+  t.push(ht.teil(geom.merge(blatt), "auge", "uhr blatt"))
   t.push(ht.teil(geom.merge(striche), "pupille", "uhr zeiger"))
   return t
 }
 
-fn bauen() {
+/// f: {links, rechts} (true: dort schließt ein Nachbar an; das Dach endet dann an der Wand, nichts reicht über sie)
+fn bauen(f = {}) {
   let t = []
-  // ---- die Ladenfront
-  let pf = [0.0, 2.75, 5.25, W]          // linke Kanten der Pfeiler (je 0.3 breit, der letzte bis W)
+  let nl = f.links ?? false
+  let nr = f.rechts ?? false
+  // ---- die Ladenfront: vier Pfeiler (je pb breit, ihre linken Kanten bei pf), dazwischen zwei Schaufenster und die Tür
+  let pf = [0.0, 2.75, 5.25, W - 0.3]
   let pb = 0.3
   let y_bank = 0.62                       // Unterkante der Schaufenster
-  let y_sturz = 2.65                      // Oberkante der Öffnungen
-  // die Wand dahinter: verputzt, die Öffnungen ausgeschnitten
+  let y_sturz = 2.5                       // Oberkante der Öffnungen
+  let oe = [{x0: pf[0] + pb, x1: pf[1]}, {x0: pf[1] + pb, x1: pf[2]}, {x0: pf[2] + pb, x1: pf[3]}]   // Fenster, Tür, Fenster
+  // die Wand dahinter: verputzt, die Öffnungen ausgeschnitten (1 m tief: dahinter der Laden)
   let cuts = [geom.box(W, H0, D).move(W / 2, 0, -D / 2)]
-  cuts.push(geom.box(pf[1] - pb - 0.0, y_sturz - y_bank, 1.0).move((pb + pf[1]) / 2, y_bank, 0))
-  cuts.push(geom.box(pf[3] - pb - pf[2] - pb, y_sturz - y_bank, 1.0).move((pf[2] + pb + pf[3] - pb) / 2, y_bank, 0))
-  cuts.push(geom.box(pf[2] - pf[1] - pb, y_sturz - 0.25, 1.0).move((pf[1] + pb + pf[2]) / 2, 0.25, 0))
+  cuts.push(ht.kiste(oe[0].x0, y_bank, -0.5, oe[0].x1, y_sturz, 0.5))
+  cuts.push(ht.kiste(oe[1].x0, 0.25, -0.5, oe[1].x1, y_sturz, 0.5))
+  cuts.push(ht.kiste(oe[2].x0, y_bank, -0.5, oe[2].x1, y_sturz, 0.5))
   t.push(ht.teil(geom.difference(cuts), M.putz, "erdgeschoss"))
-  // ein Sockel aus Granit unter den Schaufenstern und um das Haus
-  t.push(ht.teil(geom.box(W + 0.06, 0.25, D + 0.03).bevel(0.015, 1).uv(1).move(W / 2, 0, -D / 2 + 0.015), "granit", "sockel"))
+  // ein Sockel aus Granit um das Haus, eine Brüstung unter den Schaufenstern
+  t.push(ht.teil(ht.kiste(nl ? 0.0 : -0.03, 0, -D, nr ? W : W + 0.03, 0.25, 0.03).bevel(0.015, 1).uv(1), "granit", "sockel"))
   for k in [0, 2] {
-    let x0 = k == 0 ? pb : pf[2] + pb
-    let x1 = k == 0 ? pf[1] : pf[3] - pb
-    t.push(ht.teil(geom.box(x1 - x0 + 0.1, y_bank - 0.25, 0.14).bevel(0.012, 1).uv(1).move((x0 + x1) / 2, 0.25, 0.03), "granit", "bruestung"))
+    t.push(ht.teil(ht.kiste(oe[k].x0 - 0.05, 0.25, -0.04, oe[k].x1 + 0.05, y_bank, 0.1).bevel(0.012, 1).uv(1), "granit", "bruestung"))
   }
-  // die Pfeiler aus Holz mit Sockel und Kapitell, darüber der Architrav und das Schild mit einem Gesims
+  // die Pfeiler aus Holz mit Sockel und Kapitell (an den Hausecken nur nach innen breiter), darüber der Architrav, das
+  // Schild und ein Gesims, alles unter der Auskragung des Obergeschosses
   let ladenholz = []
-  for x in [pb / 2, pf[1] + 0.0, pf[2] + pb, W - pb / 2] {
-    ladenholz.push(geom.box(0.3, y_sturz - 0.25, 0.12).bevel(0.01, 1).move(x, 0.25, 0.04))
-    ladenholz.push(geom.box(0.38, 0.14, 0.18).bevel(0.012, 1).move(x, 0.25, 0.06))
-    ladenholz.push(geom.box(0.38, 0.12, 0.18).bevel(0.012, 1).move(x, y_sturz - 0.12, 0.06))
+  for x in pf {
+    let a = x == 0.0 ? 0.0 : x - 0.04
+    let b = x + pb >= W - 0.001 ? W : x + pb + 0.04
+    ladenholz.push(ht.kiste(x, 0.25, -0.02, x + pb, y_sturz, 0.1).bevel(0.01, 1))
+    ladenholz.push(ht.kiste(a, 0.25, -0.03, b, 0.39, 0.15).bevel(0.012, 1))
+    ladenholz.push(ht.kiste(a, y_sturz - 0.12, -0.03, b, y_sturz, 0.15).bevel(0.012, 1))
   }
-  ladenholz.push(geom.box(W + 0.1, 0.16, 0.16).bevel(0.012, 1).move(W / 2, y_sturz, 0.06))
+  let ya = y_sturz + 0.14                 // die Oberkante des Architravs
+  ladenholz.push(ht.kiste(0, y_sturz, -0.02, W, ya, 0.14).bevel(0.012, 1))
   t.push(ht.teil(geom.merge(ladenholz).uv(1), "rahmen_gruen", "ladenfront"))
-  // das Schild: eine Tafel zwischen Architrav und Gesims, mit goldenem Rand
-  let ys = y_sturz + 0.16
-  let sh = 0.5
-  t.push(ht.teil(geom.box(W - 0.6, sh, 0.06).bevel(0.01, 1).uv(1).move(W / 2, ys, 0.06), "schild", "schild"))
-  let rand = [geom.box(W - 0.7, 0.025, 0.02).move(W / 2, ys + 0.05, 0.1), geom.box(W - 0.7, 0.025, 0.02).move(W / 2, ys + sh - 0.075, 0.1),
-              geom.box(0.025, sh - 0.1, 0.02).move(0.35 + 0.05, ys + 0.05, 0.1), geom.box(0.025, sh - 0.1, 0.02).move(W - 0.35 - 0.05, ys + 0.05, 0.1)]
-  // statt Buchstaben eine Reihe goldener Rauten und in der Mitte ein Zifferblatt
+  // das Schild: eine Tafel mit goldenem Rand, statt Buchstaben eine Reihe goldener Rauten und in der Mitte ein Zifferblatt
+  let sh = 0.36
+  let yt = ya + sh                         // seine Oberkante, darauf das Gesims bis H0 - 0.2 (die Balkenköpfe)
+  assert(yt + 0.1 <= H0 - 0.2 + 0.001, "das Gesims des Ladens reicht in die Auskragung")
+  t.push(ht.teil(ht.kiste(0.3, ya, 0.03, W - 0.3, yt, 0.09).bevel(0.01, 1).uv(1), "schild", "schild"))
+  let rand = [ht.kiste(0.35, ya + 0.04, 0.09, W - 0.35, ya + 0.062, 0.105), ht.kiste(0.35, yt - 0.062, 0.09, W - 0.35, yt - 0.04, 0.105),
+              ht.kiste(0.35, ya + 0.062, 0.09, 0.372, yt - 0.062, 0.105), ht.kiste(W - 0.372, ya + 0.062, 0.09, W - 0.35, yt - 0.062, 0.105)]
   for k in 0..9 {
     if k != 4 {
-      rand.push(geom.box(0.13, 0.13, 0.02).rotate_z(45).move(0.95 + k * (W - 1.9) / 8, ys + sh / 2 - 0.09, 0.1))
+      rand.push(geom.box(0.09, 0.09, 0.012).center().rotate_z(45).move(0.95 + k * (W - 1.9) / 8, ya + sh / 2, 0.096))
     }
   }
   t.push(ht.teil(geom.merge(rand), "gold", "schild schmuck"))
-  for p in uhr(0.36, "gold") {
-    t.push(ht.teil(p.m.move(W / 2, ys + sh / 2, 0.09), p.mat, p.name))
+  // (zwischen den goldenen Linien, das Gehäuse auf der Tafel)
+  for p in uhr(0.2, "gold") {
+    t.push(ht.teil(p.m.move(W / 2, ya + sh / 2, 0.09 + 0.2 * 0.14), p.mat, p.name))
   }
-  t.push(ht.teil(geom.box(W + 0.3, 0.12, 0.3).bevel(0.03, 2).uv(1).move(W / 2, ys + sh, 0.06), "rahmen_gruen", "gesims"))
-  // die Schaufenster: Rahmen, ein Kämpfer, Sprossen im Oberlicht, Glas; dahinter dunkel mit Uhren auf Ständern
-  for k in [0, 1] {
-    let x0 = k == 0 ? pb : pf[2] + pb
-    let x1 = k == 0 ? pf[1] - 0.15 : pf[3] - pb
+  t.push(ht.teil(ht.kiste(nl ? 0.0 : -0.15, yt, -0.02, nr ? W : W + 0.15, yt + 0.1, 0.24).bevel(0.025, 2).uv(1), "rahmen_gruen", "gesims"))
+  // die Schaufenster: unten ein Rahmen, ein Kämpfer, Sprossen im Oberlicht, ein Mittelpfosten, Glas; dahinter die Auslage
+  // mit drei Uhren auf Ständern, dunkel
+  for k in [0, 2] {
+    let x0 = oe[k].x0
+    let x1 = oe[k].x1
     let w = x1 - x0
     let h = y_sturz - y_bank
-    let r = []
-    r.push(geom.box(w, 0.06, 0.08).move(x0 + w / 2, y_bank, -0.02))
-    r.push(geom.box(w, 0.07, 0.08).move(x0 + w / 2, y_bank + h * 0.74, -0.02))
+    let yk = y_bank + h * 0.74
+    let r = [ht.kiste(x0, y_bank, -0.06, x1, y_bank + 0.06, 0.02), ht.kiste(x0, yk, -0.06, x1, yk + 0.07, 0.02)]
     for q in 1..4 {
-      r.push(geom.box(0.035, h * 0.26 - 0.07, 0.05).move(x0 + w * q / 4, y_bank + h * 0.74 + 0.07, -0.02))
+      r.push(ht.kiste(x0 + w * q / 4 - 0.0175, yk + 0.07, -0.045, x0 + w * q / 4 + 0.0175, y_sturz, 0.005))
     }
-    r.push(geom.box(0.05, h * 0.74, 0.07).move(x0 + w / 2, y_bank + 0.06, -0.02))
+    r.push(ht.kiste(x0 + w / 2 - 0.025, y_bank + 0.06, -0.055, x0 + w / 2 + 0.025, yk, 0.015))
     t.push(ht.teil(geom.merge(r).uv(1), "rahmen_gruen", "schaufensterrahmen"))
-    t.push(ht.teil(geom.box(w, h, 0.01).move(x0 + w / 2, y_bank, -0.07), "glas", "schaufenster"))
-    // die Auslage: ein Brett und drei Uhren verschiedener Größe
-    t.push(ht.teil(ht.holz(w - 0.1, 0.05, 0.45).move(x0 + w / 2, y_bank + 0.1, -0.35), "eiche_hell", "auslage"))
+    t.push(ht.teil(ht.kiste(x0, y_bank, -0.075, x1, y_sturz, -0.065), "glas", "schaufenster"))
+    t.push(ht.teil(ht.kiste(x0, y_bank, -0.5, x1, y_sturz, -0.494), "raum", "raum"))
+    // das Brett liegt auf dem Boden der Öffnung und an ihrer Rückwand, die Ständer auf ihm, die Uhren auf den Ständern
+    t.push(ht.teil(ht.latte(x0 + 0.05, y_bank, -0.494, x1 - 0.05, y_bank + 0.05, -0.12), "eiche_hell", "auslage"))
     let i = 0
     for d in [0.42, 0.3, 0.36] {
       let xc = x0 + w * (0.22 + 0.28 * i)
-      t.push(ht.teil(geom.cylinder(0.02, 0.3, 8).move(xc, y_bank + 0.15, -0.38), "messing", "staender"))
+      // (hinter dem Rand der Uhr unter ihrem Gehäuse)
+      t.push(ht.teil(geom.cylinder(0.02, 0.3, 8).move(xc, y_bank + 0.05, -0.43), "messing", "staender"))
       for p in uhr(d) {
-        t.push(ht.teil(p.m.move(xc, y_bank + 0.45 + d / 2, -0.38), p.mat, p.name))
+        t.push(ht.teil(p.m.move(xc, y_bank + 0.35 + d / 2, -0.4 + d * 0.07), p.mat, p.name))
       }
       i += 1
     }
   }
-  // die Ladentür: verglast oben, Kassette unten, ein Oberlicht; zwei Stufen
-  let tx = pf[1] + pb
-  let tw = pf[2] - pf[1] - pb
-  let th = y_sturz - 0.25
-  for p in ht.tuer(tw, th, "rahmen_gruen", "granit") {
-    // das Türblatt der Haustür ist hier ein Ladentürblatt: oben Glas statt der oberen Füllungen
-    t.push(ht.teil(p.m.move(tx, 0.25, 0), p.mat, p.name))
+  // die Ladentür: zwei Flügel, oben verglast, ein Oberlicht; zwei Stufen
+  for p in ht.tuer(oe[1].x1 - oe[1].x0, y_sturz - 0.25, {holz: "rahmen_gruen", stufe: "granit", fluegel: 2, glas: true, raum: 0.45}) {
+    t.push(ht.teil(p.m.move(oe[1].x0, 0.25, 0), p.mat, p.name))
   }
-  t.push(ht.teil(geom.box(tw - 0.42, th * 0.33, 0.01).move(tx + tw / 2, 0.25 + th * 0.3, -0.02), "glas", "tuerglas"))
 
   // ---- das Fachwerkgeschoss
   let felder = [{w: 1.0, art: "mann", seite: "links"}, {w: 1.3, art: "fenster"}, {w: 1.0, art: "kreuz"}, {w: 1.4, art: "fenster"}, {w: 1.0, art: "kreuz"}, {w: 1.3, art: "fenster"}, {w: 1.0, art: "mann", seite: "rechts"}]
@@ -126,34 +143,39 @@ fn bauen() {
   }
   let tief = D + J1 - ht.PUTZ
   t.push(ht.teil(geom.box(W, H1, tief).move(W / 2, H0, J1 - ht.PUTZ - tief / 2), M.putz, "geschoss"))
-  for p in ht.auskragung(W, J1, M.balken, "eiche_hell") {
+  // die Auskragung ohne Knaggen: unter ihr liegen Gesims und Schild der Ladenfront
+  for p in ht.auskragung(W, J1, M.balken, "eiche_hell", false) {
     t.push(ht.teil(p.m.move(0, H0, 0), p.mat, p.name))
   }
-  // ---- das Dach mit der Gaube
+  // ---- das Dach mit der Gaube; an Nachbarn ohne Überstand am Giebel
   let yd = H0 + H1
   let DD = D + J1
-  let dach = ht.satteldach(W, DD, NEIGUNG, 0.5, 0.3, "dach_alt")
+  let ue_t = 0.5
+  let dach = ht.satteldach(W, DD, NEIGUNG, ue_t, [nl ? 0.0 : 0.3, nr ? 0.0 : 0.3], "dach_alt")
   let zm = J1 / 2 - D / 2
   for p in dach.teile {
     t.push(ht.teil(p.m.move(W / 2, yd, zm), p.mat, p.name))
   }
   let hg = DD / 2 * math.tan_deg(NEIGUNG)
+  let tn = math.tan_deg(NEIGUNG)
   // die Giebelwände an beiden Enden (verputzt) und der Raum unter dem Dach
   let dreieck = [[0, 0], [DD, 0], [DD / 2, hg]]
   t.push(ht.teil(geom.extrude(dreieck, W - 0.02).rotate_y(90).move(W / 2, yd, J1), M.putz, "dachraum"))
-  // die Gaube: vorn auf dem Dach, 1.7 breit, eine Wand mit Fenster, ein kleines Satteldach (First entlang z)
+  // die Gaube: vorn auf dem Dach, 1.7 breit, eine Wand mit Fachwerk und einem Fenster (in seiner Öffnung), ein kleines
+  // Satteldach (First entlang z)
   let gw = 1.7
   let gh = 1.55
-  let gz = J1 + 0.5 - 1.3                 // ihre Vorderseite: 1.3 m hinter der Traufkante
-  let gy = yd + (1.3 - 0.5) * math.tan_deg(NEIGUNG)     // die Höhe der Dachfläche an der Vorderseite der Gaube
-  let gaube = geom.box(gw, gh, 2.6).move(W / 2, gy, gz - 1.3)
-  t.push(ht.teil(gaube, M.putz, "gaube"))
+  let gz = J1 + ue_t - 1.3                // ihre Vorderseite: 1.3 m hinter der Traufkante
+  let gy = yd + (1.3 - ue_t) * tn         // die Höhe der Dachfläche an der Vorderseite der Gaube
   let gfw = ht.fachwerk(gw, gh, [{w: gw, art: "fenster"}], {bruest: 0.35, fh: 0.95})
+  let gaube = [geom.box(gw, gh, 2.6).move(W / 2, gy, gz - 1.3)]
+  for c in ht.loecher(gfw.oeffnungen, -ht.PUTZ, 0.05) { gaube.push(c.move(W / 2 - gw / 2, gy, gz)) }
+  t.push(ht.teil(geom.difference(gaube), M.putz, "gaube"))
   for b in gfw.balken {
     t.push(ht.teil(b.move(W / 2 - gw / 2, gy, gz), M.balken, "gaube fachwerk"))
   }
   for o in gfw.oeffnungen {
-    for p in ht.fenster(o.w, o.h, "rahmen", nil, "eiche") {
+    for p in ht.fenster(o.w, o.h, {bank: "eiche"}) {
       t.push(ht.teil(p.m.move(W / 2 - gw / 2 + o.x, gy + o.y, gz), p.mat, p.name))
     }
   }
@@ -163,29 +185,41 @@ fn bauen() {
   }
   let ggh = gw / 2 * math.tan_deg(50)
   t.push(ht.teil(geom.extrude([[0, 0], [gw, 0], [gw / 2, ggh]], 2.8).move(W / 2 - gw / 2, gy + gh, gz - 1.4), M.putz, "gaube giebel"))
-  // Schornstein, Rinne, Fallrohr rechts
-  for p in ht.schornstein(0.55, 0.6, 1.5) {
-    t.push(ht.teil(p.m.move(W * 0.78, yd + hg - 0.9, zm - 0.6), p.mat, p.name))
+  // Schornstein: sein Fuß unter der Dachfläche an seiner vorderen Kante
+  let fuss = yd + hg - 0.9 * tn - 0.1
+  for p in ht.schornstein(0.55, 0.6, yd + hg + 0.6 - fuss) {
+    t.push(ht.teil(p.m.move(W * 0.78, fuss, zm - 0.6), p.mat, p.name))
   }
-  let tn = math.tan_deg(NEIGUNG)
-  let yr2 = yd - 0.5 * tn + 0.02
-  t.push(ht.teil(ht.rinne(W + 0.6).move(W / 2, yr2 - 0.02, J1 + 0.5 + 0.02), "zink", "rinne"))
-  t.push(ht.teil(ht.fallrohr(yr2 - 0.1, 0.55).move(W - 0.3, 0, J1 + 0.5 + 0.02), "zink", "fallrohr"))
-  // ---- die Taschenuhr am Ausleger: ein Arm aus Schmiedeeisen mit Ranke, die Uhr hängt an zwei Ketten
-  let ax = 0.75
+  // die Rinne vorn zwischen den Giebeln, das Fallrohr rechts vor dem Eckständer, unter dem Gesims zum Pfeiler hinunter
+  // (die Schellen in Ständer und Pfeiler)
+  let y_rinne = yd - ue_t * tn
+  let z_rinne = J1 + ue_t + 0.02
+  let x_r0 = nl ? 0.05 : -0.2
+  let x_r1 = nr ? W - 0.05 : W + 0.2
+  t.push(ht.teil(ht.rinne(x_r1 - x_r0).move((x_r0 + x_r1) / 2, y_rinne, z_rinne), "zink", "rinne"))
+  for p in ht.fallrohr(y_rinne, z_rinne, [[H0, J1 + ht.VOR], [0, 0.1]]) {
+    t.push(ht.teil(p.m.move(W - pb / 2, 0, 0), p.mat, p.name))
+  }
+  // ---- die Taschenuhr am Ausleger: ein Arm aus Schmiedeeisen mit Ranke, an der Wand ein Eisen auf dem Eckständer (neben
+  // dem Laden des ersten Fensters); die Uhr (zwei Blätter) hängt mit einer Öse auf ihrem Gehäuse an einer Kette
+  let ax = 0.1
   let ay = H0 + 0.9
-  let arm = [geom.box(1.1, 0.04, 0.04).move(0.55, 0, 0).rotate_y(-90).move(ax, ay, J1)]
-  arm.push(geom.box(0.04, 0.5, 0.04).move(ax, ay - 0.5, J1 + 0.05))
-  let ranke = geom.sweep(profile.circle(0.014, 8), [[0, -0.45, 0.05], [0, -0.3, 0.3], [0, -0.05, 0.55], [0, 0.0, 0.8]], false, 40)
+  let zw = J1 + ht.VOR                    // die Vorderseite des Eckständers
+  let arm = [ht.kiste(ax - 0.02, ay, zw + 0.02, ax + 0.02, ay + 0.04, J1 + 1.1)]
+  arm.push(ht.kiste(ax - 0.02, ay - 0.5, zw, ax + 0.02, ay + 0.04, zw + 0.04))
+  let ranke = geom.sweep(profile.circle(0.014, 8), [[0, -0.45, ht.VOR + 0.03], [0, -0.3, 0.28], [0, -0.06, 0.5], [0, 0.01, 0.7]], false, 40)
   arm.push(ranke.move(ax, ay, J1))
-  let wl = geom.torus(0.07, 0.012, 16, 6).rotate_z(90)
-  arm.push(wl.move(ax, ay - 0.08, J1 + 0.25))
-  arm.push(geom.sphere(0.035, 10).move(ax, ay - 0.02, J1 + 1.12))
+  arm.push(geom.torus(0.07, 0.012, 16, 6).rotate_z(90).move(ax + 0.012, ay - 0.068, J1 + 0.25))
+  arm.push(geom.sphere(0.035, 10).move(ax, ay - 0.015, J1 + 1.1))
   t.push(ht.teil(geom.merge(arm), "eisen", "ausleger"))
-  for p in uhr(0.62, "gold") {
-    t.push(ht.teil(p.m.rotate_y(90).move(ax, ay - 0.55, J1 + 0.78), p.mat, "schilduhr ${p.name}"))
+  let du = 0.62
+  let yu = ay - 0.55
+  for p in uhr(du, "gold", true) {
+    t.push(ht.teil(p.m.rotate_y(90).move(ax, yu, J1 + 0.78), p.mat, "schilduhr ${p.name}"))
   }
-  t.push(ht.teil(geom.torus(0.07, 0.016, 16, 6).rotate_x(90).rotate_y(90).move(ax, ay - 0.17, J1 + 0.78), "gold", "schilduhr oese"))
-  t.push(ht.teil(geom.cylinder(0.008, 0.12, 6).move(ax, ay - 0.13, J1 + 0.78), "eisen", "schilduhr kette"))
+  let y_oese = yu + du / 2 + 0.086        // der Ring der Öse steht auf dem Gehäuse
+  t.push(ht.teil(geom.torus(0.07, 0.016, 16, 6).rotate_x(90).rotate_y(90).move(ax - 0.016, y_oese, J1 + 0.78), "gold", "schilduhr oese"))
+  t.push(ht.teil(geom.cylinder(0.008, ay - y_oese - 0.086, 6).move(ax, y_oese + 0.086, J1 + 0.78), "eisen", "schilduhr kette"))
+  ht.pruefe_breite(t, nl ? 0 : -9, nr ? W : 99, "Ladenhaus")
   return t
 }

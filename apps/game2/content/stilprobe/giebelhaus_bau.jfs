@@ -1,7 +1,8 @@
 // Das schmale Giebelhaus der Stilprobe: der Giebel zur Straße, ein verputztes Erdgeschoss mit Tür und Fenster in
-// Sandsteingewänden, zwei Fachwerkgeschosse, die jeweils vorkragen, ein Fachwerkgiebel mit Ladeluke, ein steiles
-// Satteldach mit Biberschwänzen, ein Schornstein, Dachrinnen und ein Fallrohr.  bauen() gibt die Teile im Bezug des
-// Hauses: die Front des Erdgeschosses bei z = 0 (vorn +z), links bei x = 0, das Haus reicht bis x = W und z = -D.
+// Sandsteingewänden, zwei Fachwerkgeschosse, die jeweils vorkragen, ein Fachwerkgiebel mit zwei kleinen Fenstern, ein
+// steiles Satteldach mit Biberschwänzen, ein Schornstein, Dachrinnen und Fallrohre an freien Seiten.  bauen() gibt die
+// Teile im Bezug des Hauses: die Front des Erdgeschosses bei z = 0 (vorn +z), links bei x = 0, das Haus reicht bis x = W
+// und z = -D.
 
 let ht = import("haus_teile.jfs")
 
@@ -14,53 +15,56 @@ let J1 = 0.35          // Auskragung des 1. OG
 let J2 = 0.3           // des 2. OG
 let JG = 0.2           // des Giebels
 let NEIGUNG = 58
+let UE = 0.4           // Überstand der Traufen an den Seiten
 
 /// die Maße für andere Skripte
 fn masse() {
   return {w: W, d: D, h: H0 + H1 + H2, front: J1 + J2 + JG}
 }
 
-/// ein Teil an seinen Platz: f(m) verschiebt ein Mesh aus dem Bezug einer Fassade (x entlang, Außenseite z = 0)
-fn _vorn(teile, dz, dy) {
-  return [ht.teil(t.m.move(0, dy, dz), t.mat, t.name) for t in teile]
-}
-
-/// f: die Farben {balken, putz, eg, laden} (ohne: dunkle Eiche, cremefarbener Putz, weißes Erdgeschoss, blaue Läden)
+/// f: die Farben {balken, putz, eg, laden} (ohne: dunkle Eiche, cremefarbener Putz, weißes Erdgeschoss, blaue Läden) und
+/// die Nachbarn {links, rechts} (true: dort schließt ein Haus an; dann reicht nichts über die Wand, die Traufe endet an
+/// ihr ohne Rinne)
 fn bauen(f = {}) {
   let mb = f.balken ?? "eiche"
   let mp = f.putz ?? "putz_creme"
   let me = f.eg ?? "putz_weiss"
   let ml = f.laden ?? "laden_blau"
+  let nl = f.links ?? false
+  let nr = f.rechts ?? false
   let t = []
   // ---- Erdgeschoss: Sockel aus Sandstein, Putz, Tür und Fenster mit Gewänden
-  let sockel = geom.box(W + 0.08, 0.55, D + 0.04).bevel(0.02, 1).uv(1).move(W / 2, 0, -D / 2 + 0.02)
-  t.push(ht.teil(sockel, "sandstein", "sockel"))
   let tuer = {x: 0.55, y: 0.32, w: 1.05, h: 2.25}
   let fen = {x: 2.85, y: 1.0, w: 1.15, h: 1.45}
+  let gew = 0.18
+  let sockel = ht.kiste(nl ? 0.0 : -0.04, 0, -D, nr ? W : W + 0.04, 0.55, 0.04).bevel(0.02, 1)
+  t.push(ht.teil(geom.difference(sockel, ht.kiste(tuer.x, tuer.y, -0.4, tuer.x + tuer.w, 0.6, 0.1)).uv(1), "sandstein", "sockel"))
   let eg_wand = geom.difference(
     geom.box(W, H0 - 0.55, D).move(W / 2, 0.55, -D / 2),
     geom.box(tuer.w, tuer.h, 0.6).move(tuer.x + tuer.w / 2, tuer.y, -0.1),
     geom.box(fen.w, fen.h, 0.6).move(fen.x + fen.w / 2, fen.y, -0.1),
   )
   t.push(ht.teil(eg_wand, me, "erdgeschoss"))
-  // Gewände aus Sandstein um Tür und Fenster: ein Rahmen 18 cm breit, 4 cm vor dem Putz, ein Schlussstein über der Tür
-  let gew = 0.18
-  for o in [tuer, fen] {
-    let g = [
-      geom.box(gew, o.h + gew, 0.08).bevel(0.01, 1).move(o.x - gew / 2, o.y - (o.y > 0.5 ? gew : 0), 0.0),
-      geom.box(gew, o.h + gew, 0.08).bevel(0.01, 1).move(o.x + o.w + gew / 2, o.y - (o.y > 0.5 ? gew : 0), 0.0),
-      geom.box(o.w + 2 * gew, gew, 0.08).bevel(0.01, 1).move(o.x + o.w / 2, o.y + o.h, 0.0),
-    ]
-    if o.y > 0.5 {
-      g.push(geom.box(o.w + 2 * gew + 0.08, 0.08, 0.14).bevel(0.01, 1).move(o.x + o.w / 2, o.y - gew - 0.02, 0.02))
-    }
-    t.push(ht.teil(geom.merge(g).uv(1), "sandstein", "gewaende"))
-  }
-  t.push(ht.teil(geom.box(0.3, 0.3, 0.1).bevel(0.015, 1).uv(1).move(tuer.x + tuer.w / 2, tuer.y + tuer.h + gew - 0.06, 0.02), "sandstein", "schlussstein"))
-  for p in ht.tuer(tuer.w, tuer.h, "tuer", "sandstein") {
+  // Gewände aus Sandstein, 18 cm breit, 4 cm vor dem Putz: an der Tür Seiten und Sturz mit einem Schlussstein, am
+  // Fenster eine Sohlbank bündig unter der Öffnung, Seiten und Sturz darauf
+  let gt = [
+    ht.kiste(tuer.x - gew, tuer.y, -0.04, tuer.x, tuer.y + tuer.h, 0.04),
+    ht.kiste(tuer.x + tuer.w, tuer.y, -0.04, tuer.x + tuer.w + gew, tuer.y + tuer.h, 0.04),
+    ht.kiste(tuer.x - gew, tuer.y + tuer.h, -0.04, tuer.x + tuer.w + gew, tuer.y + tuer.h + gew, 0.04),
+    ht.kiste(fen.x - gew - 0.04, fen.y - 0.1, -0.05, fen.x + fen.w + gew + 0.04, fen.y, 0.09),
+    ht.kiste(fen.x - gew, fen.y, -0.04, fen.x, fen.y + fen.h, 0.04),
+    ht.kiste(fen.x + fen.w, fen.y, -0.04, fen.x + fen.w + gew, fen.y + fen.h, 0.04),
+    ht.kiste(fen.x - gew, fen.y + fen.h, -0.04, fen.x + fen.w + gew, fen.y + fen.h + gew, 0.04),
+  ]
+  t.push(ht.teil(geom.merge([s.bevel(0.01, 1) for s in gt]), "sandstein", "gewaende"))
+  let ys = tuer.y + tuer.h + gew / 2
+  t.push(ht.teil(ht.kiste(tuer.x + tuer.w / 2 - 0.15, ys - 0.15, -0.03, tuer.x + tuer.w / 2 + 0.15, ys + 0.15, 0.07).bevel(0.015, 1), "sandstein", "schlussstein"))
+  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "sandstein", raum: 0.394}) {
     t.push(ht.teil(p.m.move(tuer.x, tuer.y, 0), p.mat, p.name))
   }
-  for p in ht.fenster(fen.w, fen.h, "rahmen", ml, nil) {
+  // die Läden des Fensters liegen vor den Gewänden; links ist Platz bis zum Gewände der Tür
+  let platz = [fen.x - (tuer.x + tuer.w + gew) - 0.02, W - fen.x - fen.w - 0.02]
+  for p in ht.fenster(fen.w, fen.h, {laden: ml, platz: platz, vor: 0.045, raum: 0.394}) {
     t.push(ht.teil(p.m.move(fen.x, fen.y, 0), p.mat, p.name))
   }
   // ---- die zwei Fachwerkgeschosse
@@ -73,78 +77,88 @@ fn bauen(f = {}) {
   ]
   let geschosse = [{y: H0, h: H1, z: J1}, {y: H0 + H1, h: H2, z: J1 + J2}]
   let zvor = 0
+  let m = {balken: mb, putz: mp, rahmen: "rahmen", laden: ml, bank: "eiche"}
   for g in geschosse {
-    let fw = ht.fachwerk(W, g.h, felder, {bruest: 0.8, fh: 1.3})
-    for b in fw.balken {
-      t.push(ht.teil(b.move(0, g.y, g.z), mb, "fachwerk"))
+    for p in ht.geschoss(W, g.h, felder, {bruest: 0.8, fh: 1.3}, m) {
+      t.push(ht.teil(p.m.move(0, g.y, g.z), p.mat, p.name))
     }
-    t.push(ht.teil(ht.putz(W, g.h, fw.oeffnungen).move(0, g.y, g.z), mp, "gefach"))
-    // die Seiten und die Rückwand: ein Körper hinter der Front, verputzt, mit Eckständern
+    // die Seiten und die Rückwand: ein Körper hinter der Front, verputzt
     let tief = D + g.z - ht.PUTZ
     t.push(ht.teil(geom.box(W, g.h, tief).move(W / 2, g.y, g.z - ht.PUTZ - tief / 2), mp, "geschoss"))
-    for o in fw.oeffnungen {
-      for p in ht.fenster(o.w, o.h, "rahmen", ml, "eiche") {
-        t.push(ht.teil(p.m.move(o.x, o.y + g.y, g.z), p.mat, p.name))
-      }
-    }
-    // die Auskragung: Balkenköpfe unter der Schwelle, Kopfbänder an den Eckständern
-    let aus = g.z - zvor
-    t.push(ht.teil(ht.balkenkoepfe(0.15, W - 0.15, 6, aus).move(0, g.y, zvor), mb, "balkenkoepfe"))
-    t.push(ht.teil(ht.fuellholz(W, aus).move(W / 2, g.y, zvor), "eiche_hell", "fuellholz"))
-    for x in [0.1, W - 0.1] {
-      t.push(ht.teil(ht.knagge(aus + 0.05, 0.6).move(x, g.y - 0.2, zvor), mb, "knagge"))
+    // die Auskragung: Balkenköpfe, Füllholz, Knaggen unter den äußeren Köpfen
+    for p in ht.auskragung(W, g.z - zvor, mb, "eiche_hell", true) {
+      t.push(ht.teil(p.m.move(0, g.y, zvor), p.mat, p.name))
     }
     zvor = g.z
   }
-  // ---- der Giebel: ein Dreieck über dem 2. OG, kragt noch einmal vor, Fachwerk mit Mittelständer und Ladeluke
+  // ---- der Giebel: ein Dreieck über dem 2. OG, kragt noch einmal vor, Fachwerk mit Mittelständer und zwei kleinen
+  // Fenstern über dem Kehlriegel (ohne Läden: neben ihnen stehen Sparren und Ständer)
   let yg = H0 + H1 + H2
   let zg = J1 + J2 + JG
   let hg = W / 2 * math.tan_deg(NEIGUNG)
   let dreieck = [[0, 0], [W, 0], [W / 2, hg]]
-  t.push(ht.teil(geom.extrude(dreieck, ht.PUTZ).move(0, yg, zg - ht.PUTZ / 2), mp, "giebel"))
+  let yr = hg * 0.45
+  let luke = {w: 0.5, h: 0.66}
+  let lf = [{x: W / 2 - ht.B / 2 - 0.05 - luke.w, y: yr + ht.B * 0.45 + 0.04, w: luke.w, h: luke.h}, {x: W / 2 + ht.B / 2 + 0.05, y: yr + ht.B * 0.45 + 0.04, w: luke.w, h: luke.h}]
+  let giebel = [geom.extrude(dreieck, ht.PUTZ).move(0, 0, -ht.PUTZ / 2)]
+  for c in ht.loecher(lf, -ht.PUTZ - 0.05, 0.05) { giebel.push(c) }
+  t.push(ht.teil(geom.difference(giebel).move(0, yg, zg), mp, "giebel"))
   let gb = []
   gb.push(ht.balken(0, ht.B / 2, W, ht.B / 2))
   gb.push(ht.balken(0.1, 0.1, W / 2, hg - 0.1))
   gb.push(ht.balken(W - 0.1, 0.1, W / 2, hg - 0.1))
-  let yr = hg * 0.45
   let xr = W / 2 * (1 - 0.45)
   gb.push(ht.balken(xr * 0.98, yr, W - xr * 0.98, yr, ht.B * 0.9))
   gb.push(ht.balken(W / 2, ht.B, W / 2, hg - 0.3))
-  // Streben im unteren Feld links und rechts, die Ladeluke über dem Riegel
+  // Streben im unteren Feld links und rechts
   gb.push(ht.balken(0.6, ht.B, W / 2 - 0.1, yr - ht.B * 0.5, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
   gb.push(ht.balken(W - 0.6, ht.B, W / 2 + 0.1, yr - ht.B * 0.5, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
   for b in gb {
     t.push(ht.teil(b.move(0, yg, zg), mb, "giebelfachwerk"))
   }
-  // zwei kleine Fenster beiderseits des Mittelständers, ohne Läden, darüber ein rundes Fenster unter dem First
-  let luke = {w: 0.62, h: 0.85}
-  for x in [W / 2 - 0.12 - luke.w, W / 2 + 0.12] {
-    for p in ht.fenster(luke.w, luke.h, "rahmen", nil, "eiche") {
-      t.push(ht.teil(p.m.move(x, yg + yr + ht.B * 0.6, zg), p.mat, p.name))
+  // die Fenster frei von Sparren (deren Innenkante bei y) und Mittelständer: geprüft
+  let sparren_innen = fn(y) { return 0.1 + (y - 0.1) * (W / 2 - 0.1) / (hg - 0.2) + ht.B / 2 / math.sin_deg(math.atan2(hg - 0.2, W / 2 - 0.1) * 180 / math.pi) }
+  for o in lf {
+    let frei = o.x < W / 2 ? o.x >= sparren_innen(o.y + o.h) + 0.05 && o.x + o.w <= W / 2 - ht.B / 2 - 0.04 : o.x >= W / 2 + ht.B / 2 + 0.04 && o.x + o.w <= W - sparren_innen(o.y + o.h) - 0.05
+    assert(frei, "Giebelfenster bei x = ${o.x} stößt an Sparren oder Ständer")
+    for p in ht.fenster(o.w, o.h, {bank: "eiche"}) {
+      t.push(ht.teil(p.m.move(o.x, o.y + yg, zg), p.mat, p.name))
     }
   }
-  t.push(ht.teil(ht.balkenkoepfe(0.15, W - 0.15, 6, JG).move(0, yg, J1 + J2), mb, "balkenkoepfe"))
+  for p in ht.auskragung(W, JG, mb, "eiche_hell", false) {
+    t.push(ht.teil(p.m.move(0, yg, J1 + J2), p.mat, p.name))
+  }
   // der Dachraum hinter dem Giebel (der Körper unter dem Dach)
   let tief = D + zg - ht.PUTZ
   let raum = geom.extrude(dreieck, tief).move(0, yg, zg - ht.PUTZ - tief / 2)
   t.push(ht.teil(raum, mp, "dachraum"))
-  // ---- das Dach: First entlang z, die Traufen an den Seiten
+  // ---- das Dach: First entlang z, die Traufen an den Seiten (rechts liegt nach der Drehung die vordere Seite des Dachs)
   let laenge = D + zg
-  let dach = ht.satteldach(laenge, W, NEIGUNG, 0.4, 0.45, "dach")
+  // an einer Nachbarwand endet die Deckung 2 cm vor ihr (die gekippten Reihen reichen mit ihrer Oberkante so weit vor)
+  let ue = [nr ? -0.022 : UE, nl ? -0.022 : UE]
+  let dach = ht.satteldach(laenge, W, NEIGUNG, ue, 0.45, "dach")
   for p in dach.teile {
     t.push(ht.teil(p.m.rotate_y(90).move(W / 2, yg, -D / 2 + zg / 2), p.mat, p.name))
   }
-  // Schornstein auf der hinteren Hälfte des Firsts
-  for p in ht.schornstein(0.55, 0.7, 1.4) {
-    t.push(ht.teil(p.m.move(W / 2, yg + hg - 0.6, -D * 0.62), p.mat, p.name))
-  }
-  // Dachrinnen an beiden Traufen, ein Fallrohr vorn rechts
+  // Schornstein auf der hinteren Hälfte des Firsts: sein Fuß unter der Dachfläche an seinen Seiten
   let tn = math.tan_deg(NEIGUNG)
-  let yr2 = yg - 0.4 * tn + 0.02
-  for s in [-1, 1] {
-    let r = ht.rinne(laenge + 0.9).rotate_y(90)
-    t.push(ht.teil(r.move(W / 2 + s * (W / 2 + 0.4 + 0.02), yr2 - 0.02, -D / 2 + zg / 2), "zink", "rinne"))
+  let fuss = yg + hg - 0.275 * tn - 0.1
+  for p in ht.schornstein(0.55, 0.7, yg + hg + 0.8 - fuss) {
+    t.push(ht.teil(p.m.move(W / 2, fuss, -D * 0.62), p.mat, p.name))
   }
-  t.push(ht.teil(ht.fallrohr(yr2 - 0.1, 0.35).rotate_y(90).move(W + 0.42, 0, 0.2), "zink", "fallrohr"))
+  // Dachrinnen an den freien Traufen, je ein Fallrohr an der Seitenwand hinter der vorderen Ecke
+  let y_rinne = yg - UE * tn
+  for s in [0, 1] {
+    let frei = s == 0 ? !nl : !nr
+    if frei {
+      let xw = s == 0 ? 0.0 : W
+      let dreh = s == 0 ? -90 : 90
+      t.push(ht.teil(ht.rinne(laenge + 0.9).rotate_y(dreh).move(xw + (s == 0 ? -1 : 1) * (UE + 0.02), y_rinne, -D / 2 + zg / 2), "zink", "rinne"))
+      for p in ht.fallrohr(y_rinne, UE + 0.02, [[0, 0]]) {
+        t.push(ht.teil(p.m.rotate_y(dreh).move(xw, 0, -0.3), p.mat, p.name))
+      }
+    }
+  }
+  ht.pruefe_breite(t, nl ? 0 : -9, nr ? W : 99, "Giebelhaus")
   return t
 }

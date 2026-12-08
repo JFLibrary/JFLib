@@ -21,15 +21,16 @@ mat.all()
 let we = eck.masse().w - eck.masse().front
 let wg = gieb.masse().w
 let wl = laden.masse().w
-ht.add(eck.bauen(), fn(m) { return m.move(-we, 0, 0) })
-ht.add(gieb.bauen(), fn(m) { return m.move(-we - wg, 0, 0) })
-ht.add(laden.bauen(), fn(m) { return m.move(-we - wg - wl, 0, 0) })
+// die Häuser stehen Wand an Wand: wo ein Nachbar anschließt, reicht keines über seine Wand (links, rechts)
+ht.add(eck.bauen({links: true}), fn(m) { return m.move(-we, 0, 0) })
+ht.add(gieb.bauen({links: true, rechts: true}), fn(m) { return m.move(-we - wg, 0, 0) })
+ht.add(laden.bauen({links: true, rechts: true}), fn(m) { return m.move(-we - wg - wl, 0, 0) })
 // links noch ein Giebelhaus in anderen Farben: Ochsenblut und Ocker, grüne Läden
-ht.add(gieb.bauen({balken: "eiche_rot", putz: "putz_rosa", eg: "putz_ocker", laden: "laden_gruen"}), fn(m) { return m.move(-we - wg - wl - wg, 0, 0) })
+ht.add(gieb.bauen({balken: "eiche_rot", putz: "putz_rosa", eg: "putz_ocker", laden: "laden_gruen", rechts: true}), fn(m) { return m.move(-we - wg - wl - wg, 0, 0) })
 let x0 = -we - wg - wl - wg - 1.0
 ht.add(strasse.bauen(x0, -12.0, 12.0, 18.0), fn(m) { return m })
-// die Laterne an der Ecke, auf dem Gehweg vor der Gasse
-ht.add(lat.bauen(), fn(m) { return m.move(1.35, 0, 1.6) })
+// die Laterne an der Ecke, auf dem Gehweg der Gasse: 30 cm vom Bordstein, frei vom Erker über der Ecke
+ht.add(lat.bauen(), fn(m) { return m.move(1.25, 0, -1.6) })
 // der Wagen am Bordstein vor dem Giebelhaus, nach links (-x) gerichtet, auf der Fahrbahn (15 cm unter dem Gehweg)
 let ty = -strasse.masse().tief
 ht.add(auto.bauen(), fn(m) { return m.rotate_y(-90).move(-10.2, ty, 4.05) })
