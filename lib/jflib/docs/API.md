@@ -131,7 +131,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
   <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/rendezvous.rs](#netchansrcrendezvousrs) · [src/seal.rs](#netchansrcsealrs) · [src/host.rs](#netchansrchostrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
@@ -14845,6 +14845,8 @@ outline -- glyph outline buffer, path emitter and the operations of synthetic st
   shear(k), transform(from, a, b, c, d), translate(from, dx, dy)
   owner_set / owner_is        "prepared" tracking: a box query leaves the untransformed
                               outline of (font context, glyph) in the buffer
+  polygons(tolerance)         (GAME2 lettering) the contours as polygons in font units (f64),
+                              curves flattened to a tolerance: glyphs as geometry (3D letters)
 
 Points f32 x, y (font units, y up) + u8 tags; contour ends u32 (last point index).
 TrueType contours (OLT_ON / OLT_OFF) follow the implied-midpoint rules; cubic contours
@@ -14906,6 +14908,19 @@ F_INV30: f32 = 0.033333335
 - **`fn emit(&self, path: &mut Path, gp: &Gp, zones: Option<&Zones>)`**
   append every contour to the path (gp transform, composite offset dx / dy honoured;
   zones: FS_SHARP vertical fitting)  [ol_emit]
+- **`fn polygons(&self, tolerance: f64) -> Vec<Vec<[f64; 2]>>`**
+  (GAME2 lettering) Every contour of the buffer as a polygon in font units (y up), in f64: TrueType contours
+  walked like [`Outline::emit`] (implied on-curve points between two control points), cubic contours from their
+  first on-curve point; each curve cut into equal steps of its parameter, as many as Wang's bound needs for no
+  point of the curve to lie farther than `tolerance` font units from the polygon (at most [`POLY_MAX_STEPS`] per
+  curve; a tolerance not above 0 gives that many).  Straight edges keep their two points.  The first point is not
+  repeated at the end; a contour of fewer than three points is left out, as are consecutive equal points.  Only
+  + - \* / and comparisons on the points as they are (no transform, no zones), so the same numbers on every target.
+
+```rust
+/// the most steps [`Outline::polygons`] cuts one curve into
+POLY_MAX_STEPS: usize = 64
+```
 
 - **`fn cubic(path: &mut Path, p: [f32; 8])`**
   flatten the cubic {p0, c1, c2, p3} (device px; p0 is the current point) into the path,
@@ -85692,6 +85707,9 @@ built from primitives, profiles and operations, checked, the same bits on every 
                  decomposition of an overlay (Visio's Fragment) of contour sets, non-zero or even-odd,
                  open polylines as cutters; every output edge marks the input edge it lies on;
                  decided by snap rounding on an integer grid (exact, the same bits everywhere)
+  fill           (GAME2 lettering) Fill: a region of contours with holes (any rule) cut into triangles (pieces
+                 without holes by region's decomposition, each by ear clipping), its boundary moved inward
+                 (mitred), extruded into a closed solid with a chamfered front edge (raised letters of a sign)
   Report         closed, manifold, outward, degenerate triangles, normals, bounds, area, volume, Euler
                  characteristic, components; json()
   height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
@@ -87017,6 +87035,83 @@ beams), a bend about an axis (a sagging beam, a curved mudguard) and the profile
 
 - **`fn ellipse(rx: f64, ry: f64, n: usize) -> Vec<[f64; 2]>`**
   An ellipse of `n` points about the origin with half axes rx, ry (counter-clockwise, the first at +x).
+
+### `geom/src/fill.rs`
+
+Source: [`lib/geom/src/fill.rs`](../../../lib/geom/src/fill.rs)
+
+```text
+fill -- (GAME2 lettering) a plane region in triangles and as a solid: the faces that contours enclose (outer
+contours and holes, nested, overlapping, filled by a rule; region.rs decides the overlay) cut into pieces without
+holes, each piece into triangles (poly::triangulate, ear clipping), then extruded along Z into a closed solid whose
+front edge may be chamfered: the raised letters of a sign, a cut-out logo, a slab with openings.
+
+  Fill::new(contours, rule)          the region: its points, triangles, pieces and boundary
+  fill.inset(width)                  the points with the boundary moved inward by width (mitred corners)
+  fill.extrude(depth, bevel, smooth) the closed solid from z = 0 to z = depth, the front edge chamfered at 45 degrees
+
+How a region with holes becomes triangles: region::decompose gives its faces; a face that keeps a hole gets a cutter,
+a vertical line through the middle of the hole from below the whole region to above it, and the decomposition runs
+again.  The line crosses the hole and the material around it above and below, so no piece keeps that hole; one that
+still has one (contours that touch or overlap in some other way) gets another cutter at another place, at most
+MAX_CUT_ROUNDS times.  Each piece's contour then goes to poly::triangulate.  Every input point keeps its bits; the
+points where a cutter crosses an edge lie on region.rs's grid (moved by at most half a step, 10^-9 of the extent).
+Points are shared where pieces meet (the same overlay vertex has the same bits), so the triangles of neighbouring
+pieces join without a gap and the solid is closed.
+
+The solid: the back face (z = 0) and the front face (z = depth) from the triangles, a wall along every boundary edge.
+With a chamfer the boundary points of the front face move inward by `bevel` (each corner on its mitre, at most
+MITRE_LIMIT times `bevel` from the corner, as a sign maker's router would leave it), the walls end `bevel` below the
+front and a band at 45 degrees joins them to it; the front face is cut into triangles again from the moved points.
+An inset that does not fit (an edge that turns round, a piece that crosses itself: a stroke thinner than twice the
+chamfer) is an error that says so: the caller can take a smaller chamfer.  Normals smooth up to the given angle (the
+walls of a curve round, corners hard), UV by box projection in metres.
+
+Deterministic like the rest of the crate: + - * / and the correctly rounded square root (the unit normals of the
+inset), sorting with unique keys, ordered maps, no threads.
+```
+
+```rust
+/// the most rounds of cutting holes open before a region counts as one that cannot be cut into triangles
+MAX_CUT_ROUNDS: usize = 4
+/// a corner of the inset moves at most this many times the width (a sharp corner's mitre is shortened there)
+MITRE_LIMIT: f64 = 3.0
+```
+
+- **`struct Fill`**
+  A plane region in triangles: `points` (the input's points with their bits, and where cutters crossed edges),
+  `triangles` counter-clockwise over them, `pieces` (the region cut into parts without holes, each a counter-clockwise
+  contour of point indices; the triangles are theirs, piece after piece) and `boundary`, the region's edges (from,
+  to) with the region on their left, in the order of the pieces.
+  - `points: Vec<[f64; 2]>`
+  - `triangles: Vec<[u32; 3]>`
+  - `pieces: Vec<Vec<u32>>`
+  - `boundary: Vec<[u32; 2]>`
+
+```rust
+/// a triangle is a sliver when its height above its longest edge is below this fraction of that edge (a hundred times
+/// what Mesh::check counts as without area, so what the triangulation leaves passes the check with room)
+SLIVER_RATIO: f64 = 1e-7
+```
+
+**`impl Fill`**
+
+- **`fn new(contours: &[Vec<[f64; 2]>], rule: FillRule) -> Result<Fill, Error>`**
+  The region the contours enclose under `rule` (closed contours: the last point joins the first; outer
+  contours and holes in any order and direction, overlapping, touching), cut into triangles.  An empty region
+  gives an empty fill.  Err for a coordinate that is not finite, more edges than region.rs takes, or a region
+  that could not be cut into pieces without holes or into triangles.
+- **`fn inset(&self, width: f64) -> Result<Vec<[f64; 2]>, Error>`**
+  The points with the boundary moved inward by `width` (the region shrunk, as the front face of a chamfered
+  solid): a point on the boundary moves along the mitre of its two boundary edges (by `width` from each, a point
+  on a straight edge along its normal; a sharp corner at most MITRE_LIMIT times `width`), a point inside stays.
+  Err when that does not fit: two boundary contours touch in a point, an edge turns round, or a piece crosses
+  itself (a part of the region narrower than about twice the width).  `width` not above 0: the points as they are.
+- **`fn extrude(&self, depth: f64, bevel: f64, smooth_deg: f64) -> Result<Mesh, Error>`**
+  The region as a closed solid from z = 0 (the back) to z = `depth` (the front, facing +z), its front edge
+  chamfered at 45 degrees by `bevel` (0: square edges): normals smooth across edges flatter than `smooth_deg`
+  (0: flat), UV by box projection in metres.  An empty fill gives an empty mesh.  Err for a depth not above 0, a
+  chamfer not below the depth, or an inset that does not fit ([`Fill::inset`]).
 
 ## netchan
 
