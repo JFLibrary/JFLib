@@ -6,6 +6,7 @@
 //   gametest --checksum          the determinism harness: one line "gametest checksum=HEX" over the bits
 //                                of a fixed run (world, systems, poses, input replayed, cameras); the same on
 //                                every target
+//   gametest --cellsum           (GAME2 wave 3a) the cells' streamed walk: "gametest cellsum=HEX" (src/cells_t.rs)
 //   gametest --netsum            the netcode's: "gametest netsum=HEX" over a recorded networked session (a
 //                                server and six bots on the simulated link, rough then clear, a fixed seed)
 //   gametest --netbench          the netcode's measurements with 16 bots (docs/NETCODE.md; release build)
@@ -179,6 +180,12 @@ fn run() -> i32 {
     if args.iter().any(|a| a == "--netsum") {
         let (sum, n) = net_sim::checksum();
         out(&format!("gametest netsum={:016x} values={}\n", sum, n));
+        return 0;
+    }
+    // (GAME2 wave 3a) the cells' streamed walk (src/cells_t.rs): one line of its own, the others unchanged
+    if args.iter().any(|a| a == "--cellsum") {
+        let (sum, n) = cells_t::checksum();
+        out(&format!("gametest cellsum={:016x} values={}\n", sum, n));
         return 0;
     }
     if args.iter().any(|a| a == "--netbench") {

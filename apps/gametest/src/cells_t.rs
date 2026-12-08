@@ -725,6 +725,47 @@ fn walker(c: &mut Ctx) {
     }
 }
 
+/// (gametest --cellsum) the streamed walk of the group as one number: FNV-1a over the bits of the figure's position and
+/// velocity every tick and of the events' cells; the same on every target
+pub fn checksum() -> (u64, usize) {
+    let (n, size) = (8usize, 64usize);
+    let l = land(n, size);
+    let pack = write_world("sum", &l.cells, size as f64);
+    let ctl = CharacterController::new(CharacterParams::default());
+    let p = StreamParams { load_radius: 80.0, unload_radius: 140.0, requests_per_update: 4, shows_per_update: 4, show_triangles: u64::MAX };
+    let mut s = Streamer::new(&pack, &format!("{DIR}sum"), p, Loading::Frames { budget_us: u64::MAX });
+    let mut world = World::new();
+    let mut col = CellColliders::new();
+    let mut origin = Origin::new(64.0);
+    let mut st = CharacterState::new(Vec3::new(60.0, 300.0, 70.0));
+    let (mut h, mut values) = (0xcbf2_9ce4_8422_2325u64, 0usize);
+    let mut put = |v: u64| {
+        h = (h ^ v).wrapping_mul(0x0000_0100_0000_01b3);
+        values += 1;
+    };
+    for k in 0..2400 {
+        for _ in 0..50 {
+            for e in s.update(&[st.position]) {
+                if let CellEvent::Show(id) | CellEvent::Hide(id) = &e {
+                    put(id.key());
+                }
+                col.apply(&e, &s, &mut world);
+            }
+            if s.ready_around(st.position, 8.0) {
+                break;
+            }
+        }
+        if let Some(r) = origin.update(st.position) {
+            put(r.to.x.to_bits() ^ r.to.z.to_bits().rotate_left(17));
+        }
+        st = ctl.step(&st, &world, &Filter::ALL, &walk_input(k), 1.0 / 60.0).0;
+        for v in [st.position.x, st.position.y, st.position.z, st.velocity.x, st.velocity.y, st.velocity.z] {
+            put(v.to_bits());
+        }
+    }
+    (h, values)
+}
+
 // ---------------------------------------------------------------- rigid bodies
 
 fn sim(c: &mut Ctx) {
