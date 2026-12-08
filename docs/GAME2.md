@@ -750,7 +750,9 @@ die Schwester der Prüfung der Passung für Figuren mit Haut ([modeltool, README
   Gewicht 2 von 57, ohne die Reichweite der Gelenke 4 von 57. Die Prüfsummen von modeltool unverändert
   (`ff9e060c8233c600`, `a9b1608daac3eb3b`).
 - **Zeit**: die Figur durch 26 Posen in 5 bis 8 s (Entwicklungs-Build, andere Sitzungen daneben); das meiste ist die
-  Suche, ob sich die Fläche selbst schneidet (3 bis 5 s).
+  Suche, ob sich die Fläche selbst schneidet (3 bis 5 s). Gleiche Befunde unter Windows und Linux (Fingerabdruck
+  `732a77b297de9047`); `build_rs.py test modeltool` 9 von 9 unter Windows und Linux; die Passung der Szene weiter
+  0 Befunde.
 - **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2r-bewegung\`.
 
 Offen: Dual-Quaternion-Skinning in render3d würde die Bonbons und das Einknicken großer Beugen beheben, die heute

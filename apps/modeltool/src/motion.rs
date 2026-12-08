@@ -142,7 +142,8 @@ impl Kind {
         }
     }
 
-    /// found at rest (from the weights alone), not in a pose
+    /// found at rest (from the weights alone), not in a pose (the sheet asks; the browser's build draws none)
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub fn at_rest(self) -> bool {
         matches!(self, Kind::Leak | Kind::Joint | Kind::Bone)
     }

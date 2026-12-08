@@ -10,10 +10,13 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::host::Model;
-use crate::json::{self, J};
+use crate::json::J;
 use crate::motion::{self, Outcome, Rules};
 use crate::motionreport as rep;
-use crate::{out, run};
+use crate::run;
+// (the browser's build draws nothing and has no --stilprobe: the report's writer and the console are the others')
+#[cfg(not(target_arch = "wasm32"))]
+use crate::{json, out};
 
 /// the value after `name` on the command line
 fn value(args: &[String], name: &str) -> Option<String> {

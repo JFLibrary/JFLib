@@ -308,8 +308,9 @@ pose that moves them most), a red ring at the worst place; the caption says the 
 region, the bones and their weights.
 
 Deterministic (no hashing, every loop in order, no clock in the result). The style sample's figure (56 bones, 28 502
-points, 56 888 triangles, 26 poses) takes about 8 s in a development build; most of it is the self-crossing of the
-surface (4.8 s) and the fit in the poses (2.1 s).
+points, 56 888 triangles, 26 poses) takes 5 to 8 s in a development build beside other sessions; most of it is the
+self-crossing of the surface (3 to 5 s) and the fit in the poses (1.4 to 2 s). The same findings on Windows and Linux
+(the report's fingerprint).
 
 ## Watch
 

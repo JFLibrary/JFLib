@@ -356,6 +356,8 @@ pub struct Outcome {
     /// triangles checked
     pub triangles: usize,
     /// microseconds of the phases: pieces, distances, depths, hidden pieces, floating groups, free ends, openings
+    /// (shown by --stilprobe, which the browser's build does not have)
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub phase_us: [u64; 7],
 }
 
