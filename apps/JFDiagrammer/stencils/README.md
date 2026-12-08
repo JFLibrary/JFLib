@@ -662,7 +662,9 @@ Visios Schablonen:
   mindestens 27,5 mm für den Text, damit „Geschäftsführung“ in eine Zeile passt: Augenzahl,
   Eingebunden, Kerbe und Formenspiel haben dafür einen kleineren, mittigen Fotoplatz (Mitarbeitende
   oben neben der Überschrift), Würfel und Kerbe werden neben einem Foto kleiner, die Spitzen von
-  Formenspiel nehmen einen Teil des Texts auf (Prüfung `stencils/orgstyles/room`).
+  Formenspiel nehmen einen Teil des Texts auf (Prüfung `stencils/orgstyles/room`). Längere Wörter
+  (ab etwa 18 Zeichen, „Datenschutzberatung“) brechen neben einem Foto weiter im Wort um, wie auf
+  Karten mit Foto (25 mm).
 - **Farben:** wie Karten: die Karte neutral (Variantenfarbe 7), das Zeichen des Stils in der
   Variantenfarbe der Art (`THEMEVAL(QuickStyleFillColor)`, 100–106), Töne davon mit `MSOTINT`/`SHADE`;
   Formenspiel ganz in der Füllung des Designs für die Farbe der Art. Text immer auf der neutralen
