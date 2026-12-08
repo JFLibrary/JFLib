@@ -36,7 +36,10 @@ let _defs = [
   ["rahmen_gruen", {texture: "paint", color: "#2e4c37", tile: 1.0, wear: 0.3, seed: 2}],
   ["schild", {texture: "paint", color: "#283c2e", tile: 1.0, wear: 0.2, seed: 3}],
   ["gold", {texture: "paint", color: "#d4a640", tile: 0.5, wear: 0.1, roughness: 0.35, seed: 4}],
-  ["glas", {texture: "glass", color: "#1c2528", tile: 1.0, wear: 0.3, seed: 1}],
+  // Fensterglas: durchscheinend, hell genug, um Himmel zu spiegeln; dahinter Gardinen und das Dunkel der Räume
+  ["glas", {texture: "glass", color: "#3e4c54", tile: 1.0, wear: 0.3, alpha: 0.55, seed: 1}],
+  ["gardine", {texture: "linen", color: "#ddd6c6", tile: 0.3, wear: 0.15, count: 40, seed: 3}],
+  ["raum", {color: "#2a221c", roughness: 0.95}],
   ["laternenglas", {color: "#dfe8ea", roughness: 0.05, alpha: 0.3}],
   ["windschutz", {color: "#cfdcdc", roughness: 0.04, alpha: 0.22}],
   ["gluehstrumpf", {color: "#f6f1e2", roughness: 0.9}],

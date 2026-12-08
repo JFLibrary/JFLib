@@ -1,5 +1,6 @@
 // Die drei Häuser der Stilprobe nebeneinander (zum Ansehen ohne Straße): links der Laden des Uhrmachers, in der Mitte
-// das Giebelhaus, rechts das Eckhaus mit dem Erker.  Die Fronten der Erdgeschosse bei z = 0, die Ecke bei x = 0.
+// das Giebelhaus, rechts das Eckhaus mit dem Erker, Wand an Wand wie in der Straßenecke.  Die Fronten der Erdgeschosse
+// bei z = 0, die Ecke bei x = 0.
 //   modeltool haeuser.jfs --beauty --tex 512
 
 let mat = import("material.jfs")
@@ -11,10 +12,10 @@ let laden = import("ladenhaus_bau.jfs")
 model.name("Häuser der Stilprobe")
 mat.all()
 let we = eck.masse().w - eck.masse().front
-ht.add(eck.bauen(), fn(m) { return m.move(-we, 0, 0) })
+ht.add(eck.bauen({links: true}), fn(m) { return m.move(-we, 0, 0) })
 let wg = gieb.masse().w
-ht.add(gieb.bauen(), fn(m) { return m.move(-we - wg, 0, 0) })
+ht.add(gieb.bauen({links: true, rechts: true}), fn(m) { return m.move(-we - wg, 0, 0) })
 let wl = laden.masse().w
-ht.add(laden.bauen(), fn(m) { return m.move(-we - wg - wl, 0, 0) })
+ht.add(laden.bauen({rechts: true}), fn(m) { return m.move(-we - wg - wl, 0, 0) })
 model.camera("strasse", [6, 2.2, 17], [-9, 5.5, 0], 50, 1600, 1000)
 model.camera("close", [-3.5, 4.8, 6.5], [-1.2, 5.5, 0.5], 40)
