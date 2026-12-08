@@ -286,3 +286,93 @@ impl ShadowMap {
         Ok(())
     }
 }
+
+/// (GAME2 wave 4b) the most planes of the casters' test of a cascade (in its uniform block after the view's 60 floats)
+pub(crate) const CASTER_PLANES: usize = 12;
+
+/// (GAME2 wave 4b) the camera's view swept toward the sun, as planes (inward unit normal n, d: inside where n.p + d >= 0, world
+/// coordinates): a point the camera can see lies in the view's half-spaces (its four sides, its near plane, its far plane
+/// when it has one); a caster shadows a point p only from p + t L (t >= 0, L toward the sun), so it lies in the view swept
+/// along L.  The sweep keeps every half-space whose inward normal does not point against L (n.L >= 0) and gains, for each
+/// pair of one that does (a) and one that does not (b), their positive combination (b.L) a + (-a.L) b, which is parallel to
+/// L: valid for the sweep whether or not the two faces share an edge (a positive combination of valid inequalities), and
+/// tight along the silhouette edges they share.  A caster whose sphere lies outside one of them shadows nothing the camera
+/// sees; the cascades' culling leaves it out (cull.wgsl in_view).  Empty for a sun of no direction.
+pub(crate) fn caster_planes(cam: &crate::Camera, sun: V3) -> Vec<(V3, f64)> {
+    let l = math::norm(sun);
+    if !(l[0].is_finite() && l[1].is_finite() && l[2].is_finite()) || math::dot(l, l) < 0.5 {
+        return Vec::new();
+    }
+    let (e, f, u) = (cam.eye, cam.forward, cam.up);
+    let r = math::cross(f, u);
+    let mut faces: Vec<(V3, f64)> = Vec::with_capacity(6);
+    let mut face = |n: V3, at: V3| {
+        let m = math::norm(n);
+        faces.push((m, -math::dot(m, at)));
+    };
+    match cam.ortho {
+        Some(h) => {
+            let (hw, hh) = (0.5 * h * cam.aspect, 0.5 * h);
+            face(r, math::sub(e, math::mul(r, hw)));
+            face(math::mul(r, -1.0), math::add(e, math::mul(r, hw)));
+            face(u, math::sub(e, math::mul(u, hh)));
+            face(math::mul(u, -1.0), math::add(e, math::mul(u, hh)));
+        }
+        None => {
+            let ty = math::tan(cam.fov_y * 0.5);
+            let tx = ty * cam.aspect;
+            // the sides through the eye: inward normals f t + side
+            face(math::add(r, math::mul(f, tx)), e);
+            face(math::add(math::mul(r, -1.0), math::mul(f, tx)), e);
+            face(math::add(u, math::mul(f, ty)), e);
+            face(math::add(math::mul(u, -1.0), math::mul(f, ty)), e);
+        }
+    }
+    face(f, math::add(e, math::mul(f, cam.near)));
+    if cam.far.is_finite() {
+        face(math::mul(f, -1.0), math::add(e, math::mul(f, cam.far)));
+    }
+    let mut out: Vec<(V3, f64)> = Vec::with_capacity(CASTER_PLANES);
+    for &(n, d) in &faces {
+        if math::dot(n, l) >= 0.0 {
+            out.push((n, d));
+        }
+    }
+    for &(a, da) in &faces {
+        let al = math::dot(a, l);
+        if al >= 0.0 {
+            continue;
+        }
+        for &(b, db) in &faces {
+            let bl = math::dot(b, l);
+            if bl <= 0.0 {
+                continue;
+            }
+            let n = math::add(math::mul(a, bl), math::mul(b, -al));
+            let len = math::len(n);
+            // (nearly opposite faces combine to nearly nothing: no plane, the test only keeps more)
+            if len > 1e-9 {
+                out.push((math::mul(n, 1.0 / len), (da * bl - db * al) / len));
+            }
+        }
+    }
+    out.truncate(CASTER_PLANES);
+    out
+}
+
+/// (GAME2 wave 4b) the casters' planes after a cascade's view block: relative to origin, a little outwards for what rounding to
+/// f32 costs (as the view's planes), 4 floats each, CASTER_PLANES of them (unused ones keep everything)
+pub(crate) fn caster_block(planes: &[(V3, f64)], origin: V3) -> [f32; 4 * CASTER_PLANES] {
+    let mut out = [0.0f32; 4 * CASTER_PLANES];
+    for k in 0..CASTER_PLANES {
+        let p = match planes.get(k) {
+            Some(&(n, d)) => {
+                let d = d + math::dot(n, origin);
+                [n[0] as f32, n[1] as f32, n[2] as f32, (d + (d.abs() + math::len(origin)) * 5e-7) as f32]
+            }
+            None => [0.0, 0.0, 0.0, 1.0],
+        };
+        out[4 * k..4 * k + 4].copy_from_slice(&p);
+    }
+    out
+}

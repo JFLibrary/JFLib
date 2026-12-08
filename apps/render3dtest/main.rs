@@ -95,6 +95,9 @@
 //                    8 x 8 pattern on the CPU pixel for pixel, above, in and below the band, the visible lists' entries, both
 //                    phases of the occlusion test and the plain culling, mirrored, MASK, the cascades unfaded, a flight's share
 //                    (fadetest.rs)
+//        casters     (GAME2 wave 4b) the cascades leave out casters whose shadow cannot reach the view: a town of boxes from five
+//                    cameras (one orthographic) under four suns, plain and soft shadows, near the origin and at 1e6: every
+//                    picture byte for byte the one without, fewer casters drawn (castertest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -148,7 +151,9 @@ mod bench;
 // (GAME2 wave 3a) a streamed world against one big scene, the origin, BC7 and KTX2 (celltest.rs)
 #[cfg(not(target_arch = "wasm32"))]
 mod celltest;
-// (GAME2 wave 4b) the detail levels' cross-fade
+// (GAME2 wave 4b) the detail levels' cross-fade, the shadow casters' test against the swept view
+#[cfg(not(target_arch = "wasm32"))]
+mod castertest;
 #[cfg(not(target_arch = "wasm32"))]
 mod fadetest;
 #[cfg(not(target_arch = "wasm32"))]

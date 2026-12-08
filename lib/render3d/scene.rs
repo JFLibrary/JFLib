@@ -616,6 +616,8 @@ pub struct Scene {
     /// (GAME2 wave 4b) the detail levels' cross-fade: the band above a threshold over which an instance fades from the finer
     /// level into the coarser one (a share of the threshold; 0: none, the levels switch at their thresholds)
     lod_fade: f32,
+    /// (GAME2 wave 4b) the cascades leave out casters whose shadow cannot fall into the camera's view (set_shadow_casters)
+    casters: bool,
     /// (G5c) one per cascade of the sun, made when shadows want them
     pub(crate) cascades: Vec<ViewLists>,
     pub(crate) frames: Vec<FrameSlot>,
@@ -774,7 +776,8 @@ fn view_lists(dev: &Device, r: &Renderer, list_cap: u32, visible_cap: u32, spher
               lights: &Buffer, punctual: &Buffer, hidden: &Buffer, blend: &Buffer, ubo: Option<&Buffer>) -> Result<ViewLists> {
     let ubo = match ubo {
         Some(u) => u.clone(),
-        None => dev.create_buffer(&BufferDesc { size: crate::VIEW_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?,
+        // ((GAME2 wave 4b) room for a cascade's casters' planes in every view: cull.wgsl declares them)
+        None => dev.create_buffer(&BufferDesc { size: crate::CASCADE_VIEW_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?,
     };
     let draws = storage(dev, list_cap as u64 * DRAW_BYTES, BufferUsage::INDIRECT)?;
     let visible = storage(dev, visible_cap as u64 * 4, BufferUsage::NONE)?;
@@ -907,6 +910,7 @@ impl Scene {
             hidden_fresh: true,
             occlusion: true,
             lod_fade: 0.0,
+            casters: false,
             cascades: Vec::new(),
             frames,
             ts: None,
@@ -1325,6 +1329,25 @@ impl Scene {
     /// (GAME2 wave 4b) the band of the detail levels' cross-fade (0: none)
     pub fn lod_fade(&self) -> f32 {
         self.lod_fade
+    }
+
+    /// (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see
+    /// (docs/RENDER3D.md "Werfer der Schatten"): the camera's view swept toward the sun as up to 12 planes, each caster's
+    /// sphere grown by what the filters of its cascade reach (the normal's offset, PCF, the soft shadows' search); exact:
+    /// what is left out shadows no pixel, the picture stays the same, the cascades draw less.  false (the default): every
+    /// caster in a cascade's box, as before
+    pub fn set_shadow_casters(&mut self, on: bool) {
+        self.casters = on;
+    }
+
+    /// (GAME2 wave 4b) whether the cascades test their casters against the swept view
+    pub fn shadow_casters(&self) -> bool {
+        self.casters
+    }
+
+    /// (GAME2 wave 4b) the casters' test runs this frame (it is on and the sun casts)
+    pub(crate) fn casters_on(&self) -> bool {
+        self.casters && !self.cascade_info.is_empty()
     }
 
     /// (GAME2 wave 4b) the cross-fade is on and every slot fits the 24 bits a faded entry of a visible list keeps for it
@@ -2204,9 +2227,19 @@ impl Scene {
             view[57] = self.lod_fade;
         }
         let lod = [view[48], view[49], view[50], view[51]];
+        // (GAME2 wave 4b) the casters' test: the swept view's planes, per cascade the reach of its filters (in its texels: the
+        // normal's offset 2, the receiver's bias, PCF's tent 2, the soft shadows' search, a few for rounding)
+        let swept = if self.casters_on() { shadow::caster_planes(&self.camera, self.sun.direction) } else { Vec::new() };
+        let reach = 8.0 + self.look.soft.map_or(0.0, |s| s.max_texels as f64);
         for (k, c) in self.cascade_info.iter().enumerate() {
             lights[16 + k * 16..32 + k * 16].copy_from_slice(&c.receiver(self.origin));
-            f.stage.write(CASCADE_AT + k as u64 * CASCADE_STRIDE, &c.view_block(self.origin, lod, view[56]))?;
+            let mut block = c.view_block(self.origin, lod, view[56]);
+            if self.casters_on() {
+                block[58] = swept.len() as f32;
+                block[59] = (reach * c.texel) as f32;
+                f.stage.write(CASCADE_AT + k as u64 * CASCADE_STRIDE + crate::VIEW_BYTES, &shadow::caster_block(&swept, self.origin))?;
+            }
+            f.stage.write(CASCADE_AT + k as u64 * CASCADE_STRIDE, &block)?;
         }
         f.stage.write(0, &view)?;
         f.stage.write(LIGHTS_AT, &lights)?;
@@ -2271,6 +2304,9 @@ impl Scene {
             }
         }
         self.upload.bytes += crate::VIEW_BYTES * (1 + self.cascade_info.len() as u64) + crate::LIGHTS_BYTES;
+        if self.casters_on() {
+            self.upload.bytes += (crate::CASCADE_VIEW_BYTES - crate::VIEW_BYTES) * self.cascade_info.len() as u64;
+        }
         self.prepared = true;
         Ok(())
     }

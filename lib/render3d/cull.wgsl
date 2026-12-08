@@ -46,8 +46,12 @@ struct View {
     // (G7f) forward, and w 1 for an orthographic view (proj: depth = proj.z + proj.w z, clip x and y without a division)
     dir: vec4f,
     // (G7f) x 1: the detail levels' camera is orthographic (a sphere's size is r lod.w at any distance); (GAME2 wave 4b) y the
-    // band of the levels' cross-fade (0: none)
+    // band of the levels' cross-fade (0: none), z the casters' planes (a shadow cascade's: the camera's view swept toward the
+    // sun, Scene::set_shadow_casters; 0: none), w how far a cascade's filters reach (a sphere grows by it for them)
     lodx: vec4f,
+    // (GAME2 wave 4b) a caster whose sphere lies outside one of them cannot shadow what the camera sees (inside: dot(n, p) +
+    // d >= 0)
+    casters: array<vec4f, 12>,
 }
 
 // VkDrawIndexedIndirectCommand
@@ -103,12 +107,21 @@ const VIEWMODEL: u32 = 0x08000000u;
 // (G5d) the bits of a workgroup's 256 slots, put together before they are written
 var<workgroup> hid: array<atomic<u32>, 8>;
 
-// the sphere is not completely outside one of the six planes
+// the sphere is not completely outside one of the six planes; (GAME2 wave 4b) nor, grown by the reach of a cascade's
+// filters, outside one of the casters' planes
 fn in_view(s: vec4f) -> bool {
     let nr = -s.w;
     for (var k = 0u; k < 6u; k++) {
         let p = view.planes[k];
         if dot(p.xyz, s.xyz) + p.w < nr {
+            return false;
+        }
+    }
+    let n = u32(view.lodx.z);
+    let grown = nr - view.lodx.w;
+    for (var k = 0u; k < n; k++) {
+        let p = view.casters[k];
+        if dot(p.xyz, s.xyz) + p.w < grown {
             return false;
         }
     }

@@ -109,6 +109,10 @@ pub const FRAMES_MAX: usize = 3;
 /// a view's uniform block: cull.wgsl's View (draw.wgsl declares its first 224 bytes); (G7f) 240 with the orthographic
 /// camera's forward and flags
 pub(crate) const VIEW_BYTES: u64 = 240;
+/// (GAME2 wave 4b) a cascade's block with the casters' planes (Scene::set_shadow_casters): the view's 240 bytes, then
+/// shadow::CASTER_PLANES planes; every view's uniform buffer has this size (cull.wgsl declares it all), the camera's and
+/// the viewmodel's views and cascades without the test upload their first VIEW_BYTES
+pub(crate) const CASCADE_VIEW_BYTES: u64 = VIEW_BYTES + 16 * shadow::CASTER_PLANES as u64;
 /// (G5d) the most detail levels of a mesh
 pub const LODS_MAX: usize = 8;
 /// draw.wgsl's Lights: sun, ambient, exposure, tone mapper, shadows, 4 cascades of 64 bytes, the environment
@@ -118,7 +122,7 @@ pub(crate) const LIGHTS_BYTES: u64 = 480;
 pub(crate) const LIGHTS_AT: u64 = 256;
 /// (G5c) where the cascades' views lie in it, and how far apart
 pub(crate) const CASCADE_AT: u64 = 736;
-pub(crate) const CASCADE_STRIDE: u64 = 256;
+pub(crate) const CASCADE_STRIDE: u64 = 448;
 /// (G7f) where the blended instances' list's head lies in it (a block's vertices, instances 0, 0, 0), behind it their
 /// blocks' arguments (blocks.wgsl Args: the dispatch 0, 1, 1, then the draw: a block's vertices, blocks 0, 0, 0)
 pub(crate) const BLEND_AT: u64 = CASCADE_AT + CASCADE_STRIDE * CASCADES_MAX as u64;
@@ -1667,8 +1671,10 @@ impl Renderer {
         }
         // (GAME2 wave 2a) the skinning pass's jobs and palettes
         self.skin_copies(e, s);
+        // ((GAME2 wave 4b) with the casters' test the planes behind the view)
+        let cascade_bytes = if s.casters_on() { CASCADE_VIEW_BYTES } else { VIEW_BYTES };
         for k in 0..cascades {
-            e.copy_buffer(&f.stage, CASCADE_AT + k as u64 * CASCADE_STRIDE, &s.cascades[k].ubo, 0, VIEW_BYTES);
+            e.copy_buffer(&f.stage, CASCADE_AT + k as u64 * CASCADE_STRIDE, &s.cascades[k].ubo, 0, cascade_bytes);
         }
         // (G5c) the point and spot lights, when they changed (the barrier below makes them visible to the
         // fragment shader; the one above waited for the frame before's reads)
