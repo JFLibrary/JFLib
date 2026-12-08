@@ -47,6 +47,10 @@ world.contacts(&figure, &Iso::at(eye), 0.0, &Filter::ALL, &mut contacts);
 
 `physics::query` has the same queries for one shape against one placed shape, without a world.
 
+A large world cut into cells keeps one mesh per cell. `active_edge_flags` computes the active edges
+over the whole surface and `TriMesh::with_edge_flags` gives each piece its part of them, so a shape
+sliding over the border between two cells meets it as it would meet one mesh.
+
 A figure of a game moves with the kinematic character controller: an upright capsule that walks,
 runs, jumps and crouches, takes steps and ramps up to a slope limit, slides along walls and into
 corners and stays on the ground on the way down ramps and stairs. One step is a function of the

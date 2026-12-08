@@ -38,6 +38,11 @@ glTF models and images are assets of the game core (`Model`, `Image`, loaded in 
 unloaded, and an entity with a `ModelRef` gets an instance per part of the model as soon as it is up
 (`Bridge::sync_models`).
 
+The cells of a large world (`game::cells`) come into a scene through `CellScene`: a cell's KTX2
+textures load in the background (block-compressed where the GPU takes it, else decoded on the loader's
+thread), then its meshes and instances go in at its corner; when the cell is dropped they go, and so do
+the materials and textures no other cell uses. `follow` moves the scene's origin with the game's.
+
 ## Why a crate of its own
 
 A game's server is built from the same workspace as its client. Cargo unifies a crate's features

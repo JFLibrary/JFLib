@@ -364,3 +364,26 @@ builds by hand, Ctrl+Q ends.
 
 JFScript comes from its own repository by git, as for editortest; the root `Cargo.toml` takes its
 `jflib-agent-core` from this workspace.
+
+## The cells of a streamed world (game 2, wave 3a)
+
+```sh
+modeltool apps/game2/content/stilprobe/strassenecke.jfs --zellen build/zellen/bc7     # the style sample in cells of 128 m
+modeltool SCENE.jfs --zellen OUT --zelle 64 --tex 512 --bc7 aus                       # other cells, textures, RGBA8
+modeltool --zellen OUT --gelaende [--region X0,Z0,X1,Z1]                              # the test landscape's collision per cell
+modeltool --zellen OUT --zeigen DIR [--vergleich OUT_RGBA] [--no-pictures]            # the baked world in render3d: measured, drawn
+modeltool SCENE.jfs --zellen OUT --bc7-messen 7                                       # img_dds's three BC7 levels on every 7th texture
+```
+
+`--zellen OUT` runs a scene script (models placed in a scene, as `strassenecke.jfs`), writes its glTF in memory and cuts it into
+the cells lib/game's `Streamer` loads: `OUT/world.pack` (the materials, the textures, the list of cells), `OUT/cells/X_Z.cell`
+(each primitive whole in the cell of its centre, skinned ones left out; one collision mesh per cell with the active edges of the
+whole scene) and `OUT/tex/NAME.ktx2` (render3d's mip levels, BC7 at img_dds's level `normal` unless `--bc7` says otherwise). The
+same scene gives the same bytes (`zellen checksum=` on the console). The format and the decisions are in
+[docs/GAMECORE.md, Zellen und Nachladen](../../docs/GAMECORE.md#zellen-und-nachladen-spiel-2-welle-3a).
+
+| File | What |
+| --- | --- |
+| `src/cellbake.rs` | (game 2) `--zellen`: the baker (a glTF document into cells, the test landscape's collision), `--bc7-messen`, the group `zellen` |
+| `src/cellshow.rs` | (game 2) `--zeigen`: a baked world streamed into render3d (lib/game's `Streamer`, game_render3d's `CellScene`), the time and memory per cell, the frames while cells stream in, the pictures against the big scene, BC7 against its decoding on the CPU, the origin's steps |
+| `tests/zellen.uis` | (game 2) `--test zellen`: the style sample baked twice (the same bytes), its cells read back, the textures, the landscape's edges |
