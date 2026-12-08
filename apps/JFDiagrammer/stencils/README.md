@@ -1475,6 +1475,9 @@ committen, die `.master`-Dateien nicht von Hand ändern; `make_building.py MODUL
 - **NameU eindeutig über alle Schablonen** (eine Zeichnung kann Master mehrerer Schablonen tragen): `make_building.py`
   hängt den Kopien aus `make_walls.py` „ (structure)“ und jedem Pin „ pin“ an und gibt Namen, die andere Schablonen schon
   führen, einen eigenen Begriff (`RENAME`, etwa „Surveillance camera“, „Point smoke detector“); Prüfung `stencils/bld/names`.
+  Die schlichten Sanitärnamen („Toilet“, „Washbasin“, „Bathtub“ …) behält die Einrichtung (JD46), die Haustechnik (JD44)
+  setzt „Sanitary “ davor; der Gebäudekern nimmt eigene Begriffe („Water closet“, „Hand basin“, „Built-in bath“, „Vanity
+  basin“, „Square shower tray“, „Cleaner's sink“, „Wall urinal“), der Handfeuermelder heißt „Manual fire alarm button“.
 - Vorlagen: `templates/ceiling_plan`, `site_plan`, `space_plan`, `plant_layout`, `security_plan` (VL-63), geschrieben von
   `templates/make_bld_templates.py`.
 - Prüfen: `diagramiotest --check --only stencils/bld` (Bauen, Ablegen, Kontextmenüs, Papier- und echte Größe, Blickfeld,

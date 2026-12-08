@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Dusche (SH-180; Visio: „Duschraum“): 90 x 90 cm, Duschtasse (Rand mit Fläche als Loch), Diagonalen zum Ablauf
 # (Gefälle) und der Ablauf.
-master: Shower
+master: Square shower tray
 name.de: Dusche
 name.en: Shower
 name.es: Ducha

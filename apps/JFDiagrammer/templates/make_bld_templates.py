@@ -293,7 +293,7 @@ def security_starter():
     for i, (x, y, nm) in enumerate([(x0 + 3500, y0 + 2500, "1/1"), (x0 + 3500, y1 - 2500, "1/2"), (x0 + 10500, y1 - 2500, "1/3"), (x0 + 17000, y1 - 2500, "1/4"),
                                     (x0 + 15000, y0 + 2500, "1/5")]):
         st.at(f"smoke{i + 1}", "bld_fire", "Point smoke detector", (x, y), f'Prop.Name = "{nm}"')
-    st.at("mcp", "bld_fire", "Manual call point", (x0 + 2600, cy0 + 520))
+    st.at("mcp", "bld_fire", "Manual fire alarm button", (x0 + 2600, cy0 + 520))
     st.at("panel", "bld_fire", "Fire alarm panel", (x0 + 1300, cy1 + 900))
     st.at("north", "annotations", "North arrow 1", (36000, 24000))
     st.at("scale", "annotations", "Drawing scale", (33000, 4000))

@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Ausgussbecken (SH-180; Visio: „Spülbecken“): 50 x 40 cm, Becken mit tiefer Wanne (Loch) und Ablauf.
-master: Sink
+master: Cleaner's sink
 name.de: Ausgussbecken
 name.en: Sink
 name.es: Vertedero

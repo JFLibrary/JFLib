@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # WC (SH-180): 40 x 60 cm, Spülkasten an der Wand (oben), Becken und Öffnung als Ellipsen; die Wand oben, der
 # Verbindungspunkt 1 auf der Wandseite.
-master: Toilet
+master: Water closet
 name.de: WC
 name.en: Toilet
 name.es: Inodoro

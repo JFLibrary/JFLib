@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Urinal (SH-180): 40 x 35 cm, eckige Schale an der Wand (oben).
-master: Urinal
+master: Wall urinal
 name.de: Urinal
 name.en: Urinal
 name.es: Urinario

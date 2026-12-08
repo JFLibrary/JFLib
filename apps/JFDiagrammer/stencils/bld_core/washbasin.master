@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Waschtisch (SH-180): 60 x 50 cm, Platte, Becken (Ellipse) und Armatur (Kreis) an der Wand.
-master: Washbasin
+master: Hand basin
 name.de: Waschtisch
 name.en: Washbasin
 name.es: Lavabo

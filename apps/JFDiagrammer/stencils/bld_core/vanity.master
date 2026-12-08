@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
 # Waschtisch mit Unterschrank (SH-180; Visio: „Unterbausp…“): 80 x 50 cm, Platte mit Becken (Loch, darin der Ablauf
 # als Linie), vorn der Unterschrank als Streifen mit Fuge.
-master: Vanity unit
+master: Vanity basin
 name.de: Waschtisch mit Unterschrank
 name.en: Vanity unit
 name.es: Mueble de lavabo
