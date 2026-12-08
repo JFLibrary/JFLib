@@ -89,9 +89,28 @@ impl Default for Ops {
     }
 }
 
-/// 32 random bytes for a master's GUIDs
+/// 32 random bytes for a master's GUIDs: the system's generator; in the browser (plat has none
+/// there) SplitMix64 over the clock and a counter (GUIDs need to differ, not to be secret)
 pub(crate) fn ids() -> [u8; 32] {
-    plat::random_bytes::<32>()
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        plat::random_bytes::<32>()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        static COUNT: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+        let n = COUNT.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        let mut x = (plat::unix_time_ns() as u64) ^ n.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut out = [0u8; 32];
+        for chunk in out.chunks_mut(8) {
+            x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = x;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            chunk.copy_from_slice(&(z ^ (z >> 31)).to_le_bytes());
+        }
+        out
+    }
 }
 
 /// the master a command acts on (see the head of this file)
