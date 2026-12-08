@@ -84,10 +84,12 @@ gedreht; der Wagen bei (-10.2, -0.15, 4.05), nach -x gerichtet.
 `spine_03`, `neck`, `head`, `jaw`, `eye_l`, `eye_r`, je Seite `clavicle`, `upperarm`, `forearm`, `hand`, `thumb_01` bis
 `_03`, `index`, `middle`, `ring`, `pinky` je `_01` bis `_03`, `thigh`, `calf`, `foot`, `toe` (Endung `_l`, `_r`). Die
 Gewichte: der Körper (alle Kleidung und die Nägel zusammen) und der Kopf aus der Wärme der Knochen (der Kopf nur Kopf,
-Hals, Kiefer), ein Gürtel unter der Brust fest an `spine_02` (Kugeln um Punkte der Fläche bei y = 1,24: darunter hat kein
-Arm Gewicht, ein gehobener Arm bewegt dort nichts), die Augen starr, die Mütze starr am Kopf, Bart, Brauen, Lider, Haar
-vom Kopf übernommen, die Stiefel nur auf Unterschenkel, Fuß und Zehen, Ärmelwulst, Kragen, Knöpfe und Uhrkette vom Körper
-übernommen.
+Hals, Kiefer), drei Ringe fester Ecken (Kugeln um Punkte der Fläche, `_guertel`): unter der Brust an `spine_02` (y = 1,24:
+darunter hat kein Arm Gewicht, ein gehobener Arm bewegt dort nichts), über der Hüfte am Becken (y = 1,07: darüber hat kein
+Bein Gewicht) und um den Fuß des Halses an `spine_03` (y = 1,47: darunter hat der Hals keins); die Augen starr, die Mütze
+starr am Kopf, Bart, Brauen, Lider, Haar vom Kopf übernommen, die Stiefel nur auf Unterschenkel, Fuß und Zehen,
+Ärmelwulst, Kragen, Knöpfe und Uhrkette vom Körper übernommen. Warum: Die Wirbel liegen 15 bis 17 cm unter den Seiten des
+Rumpfs, ihre Wärme ist dort schwach, und ohne die Ringe floss das Gewicht von Arm, Bein und Hals weit in den Rumpf.
 
 Hände und Knochen der Hand kommen aus einer Tabelle (`FINGER`, `DAUMEN` in `figur_bau.jfs`, im Bezug der Hand: entlang des
 Unterarms, zum Daumen, zum Handrücken): Käfig und Skelett nehmen dieselben Gelenke. Die Finger wachsen aus dem einmal
@@ -97,6 +99,11 @@ einen Fläche des Körpers). Posen in `figur_bau.jfs`: `beuge_finger`, `beuge_da
 `bewegungen()`, die Posen, an denen die Figur geprüft wird (`figur.jfs --param pose=NAME`, zum Beispiel `arm_hoch_links`,
 `faust_rechts`, `sitzen`). Die Regeln ihrer Passung stehen in `passung()`, `bauen()` ruft es auf; `figur.jfs` prüft sie
 mit `model.expect_fit()`.
+
+Was Linear Blend Skinning (das Skinning von render3d) nicht kann und die Posen darum meiden: eine Drehung eines Knochens um
+seine eigene Achse zieht die Haut im Gelenk zusammen (80 Grad am Ellbogen um ein Fünftel); eine Drehung des Unterarms
+gehört zur Hälfte in die Hand. Stark gebeugte Ellbogen (über 110 Grad) und Hüften (Sitzen) falten die Haut in der Beuge in
+sich. Gegen das Erste hilft Dual-Quaternion-Skinning, gegen das Zweite helfen Korrekturformen; beides hat render3d nicht.
 
 ## Angebaute Teile: wie sie sitzen
 

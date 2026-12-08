@@ -855,13 +855,13 @@ fn pose_gruss() {
   _scharnier(pose, 1, SL, EL, EL + vec(0.08, -1.0, 0.22).normalized() * b)
   beuge_hand(pose, 1, 6)
   beuge_finger(pose, 1, [[12, 18, 8], [14, 20, 10], [16, 24, 12], [18, 28, 14]])
-  beuge_daumen(pose, 1, 18, 12, [10, 8])
+  beuge_daumen(pose, 1, 8, 6, [8, 6])
   // rechts: die Hand zeigt zum Schirm; Zeige- und Mittelfinger fast gestreckt, Ring- und kleiner Finger zur Handfläche
   // eingerollt, der Daumen an der Hand
   let rr = _rahmen(-1)
   let hd = vec(0.3, 0.5, 0.65).normalized()
   beuge_finger(pose, -1, [[4, 6, 4], [3, 5, 3], [86, 104, 72], [90, 104, 72]], [0, 0, -2, -4])
-  beuge_daumen(pose, -1, 30, 14, [16, 10])
+  beuge_daumen(pose, -1, 16, 10, [12, 8])
   // Der Arm: das Handgelenk so, dass die höhere der Spitzen von Mittel- und Zeigefinger am Ziel liegt, der Ellbogen aus
   // einer Zwei-Knochen-Rechnung (Kosinussatz), der Ellbogen ein Scharnier (_scharnier).  Die Handfläche zeigt, wie es Arm
   // und Hand ohne Drehung im Handgelenk geben (zwei Runden: die Lage der Hand ändert, wo das Handgelenk sein muss); mit
@@ -990,8 +990,8 @@ fn bewegungen() {
     beuge_hand(p, s, -50)
     out.push({name: "hand_streck_${sd}", pose: p})
     p = {}
-    beuge_finger(p, s, [[88, 110, 78], [90, 112, 80], [92, 112, 80], [94, 112, 80]])
-    beuge_daumen(p, s, 36, 32, [34, 24])
+    beuge_finger(p, s, [[86, 106, 70], [88, 108, 72], [90, 108, 72], [92, 108, 72]])
+    beuge_daumen(p, s, 22, 40, [20, 12])
     out.push({name: "faust_${sd}", pose: p})
     p = {}
     beuge_finger(p, s, [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], [12, 3, -7, -16])
