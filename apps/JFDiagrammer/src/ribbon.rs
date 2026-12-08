@@ -524,6 +524,8 @@ static MASTER: [Group; 3] = [
     Group("Master", 0, &[Col::Big(MASTER_PROPS), Col::Big(MASTER_ICON), Col::Small(&[Sm::Btn(MASTER_ICON_RENDER)])]),
     Group("Masterseite", 0, &[Col::Small(&[Sm::Btn(MASTER_FIT), Sm::Btn(PAGE_SETUP)])]),
     Group("Schließen|Master", 0, &[Col::Big(MASTER_CLOSE), Col::Small(&[Sm::Btn(MASTER_DISCARD)])]),
+];
+
 // (JD51) Plan as Visio's register of its building plans, own icons and words (plan_register.rs)
 // i18n
 static PLAN: [Group; 1] = [Group("Plan", 0, &[Col::Big(PLAN_TO_WALLS), Col::Big(PLAN_DISPLAY), Col::Small(&[Sm::Btn(PLAN_DIMENSION), Sm::Btn(PLAN_GUIDE)])])];
