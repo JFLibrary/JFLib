@@ -19,6 +19,61 @@ let VOR = 0.03
 let PUTZ = 0.12      // Stärke der Putzschicht zwischen den Balken
 let BRETT_U = 8.6    // vor uv(20) so weit (in x, y, z) verschoben, liegt ein Stück in einem Brett der Textur (u um 0,43)
 
+// ---- Die Regeln der Passung (modeltool --pruefen, model.expect_fit): was die Teile dieses Moduls gewollt ineinander
+// stecken lässt.  Sie gelten in jedem Modell, das das Modul lädt; die Häuser sagen dazu, was ihre eigenen Teile tun
+// (Erker, Konsole, Laden, Uhren).  Jede Zeile sagt, warum; eine Tiefe nur, wo die Konstruktion sie festlegt.  Nicht
+// erlaubt (und darum Befunde): Fensterrahmen in Wand, Bank und Balken, Läden in irgendetwas.
+// Fachwerk: Balken sind ineinander verzapft und stehen 3 cm vor dem Putz, der zwischen ihnen liegt (balken; die Häuser
+// nennen sie im Giebel, am Erker und an der Gaube eigens)
+let _HOLZ = ["fachwerk", "giebelfachwerk", "erker fachwerk", "gaube fachwerk"]
+model.allow(_HOLZ, _HOLZ)
+model.allow(_HOLZ, ["gefach", "erker gefach", "geschoss", "giebel", "dachraum", "erker", "gaube", "erdgeschoss", "gesims"])
+// Balkenköpfe, Füllhölzer und Knaggen der Auskragungen: in die Schwelle, den Putz und die Geschosse darunter
+let _KRAGEN = ["balkenkoepfe", "fuellholz", "knagge"]
+model.allow(_KRAGEN, _KRAGEN)
+model.allow(_KRAGEN, _HOLZ)
+model.allow(_KRAGEN, ["gefach", "erker gefach", "geschoss", "erdgeschoss", "gesims", "konsole", "erker", "ladenfront", "dachseite"])
+// an den Ecken laufen die Putzschichten zweier Fassaden ineinander
+model.allow(["gefach", "erker gefach"], ["gefach", "erker gefach"])
+// Fensterbänke liegen 10 cm tief in der Wand und unter dem Brüstungsriegel
+model.allow(["fensterbank", "erker fensterbank"], ["gefach", "erker gefach", "giebel", "gewaende", "erdgeschoss", "gaube", "geschoss"])
+model.allow(["fensterbank", "erker fensterbank"], _HOLZ)
+// das Glas steckt 1 cm im Falz des Rahmens, und eine Scheibe geht durch Kämpfer, Pfosten und Sprossen (eine Scheibe für
+// das ganze Fenster: man sieht es nicht); das Glas einer Tür im Blatt
+model.allow(["glas", "erker glas", "tuerglas", "schaufenster"], ["fensterrahmen", "erker fensterrahmen", "zarge", "schaufensterrahmen", "tuerblatt"])
+// die Hölzer eines Fensters sind überblattet (Sprossen durch den Pfosten): die Stücke eines Rahmens untereinander
+model.allow("fensterrahmen", "fensterrahmen")
+model.allow("erker fensterrahmen", "erker fensterrahmen")
+model.allow(["zarge", "schaufensterrahmen"], ["zarge", "schaufensterrahmen"])
+// die Füllungsleisten liegen 5 mm tief im Türblatt, das Schild des Griffs auf ihm
+model.allow("tuerblatt", "tuerblatt", 0.006)
+model.allow("griff", ["tuerblatt", "griff"], 0.011)
+// Erdgeschosse aus Stein: Gewände, Sockel, Gesims, Stufen (die unterste 2 cm im Gehweg), Schlussstein, Konsole stecken
+// ineinander
+let _STEIN = ["erdgeschoss", "sockel", "gewaende", "gesims", "stufe", "schlussstein", "konsole", "ladenfront", "bruestung", "zarge", "geschoss", "gehweg", "schaufensterrahmen"]
+model.allow(_STEIN, _STEIN)
+// Dächer: die Reihen der Biberschwänze liegen aufeinander und auf dem Dachraum, der First, die Ortgänge und die Giebel
+// schneiden in sie; Gauben, Schornsteine und der Helm des Erkers gehen durch die Dachfläche
+let _DACH = ["dachseite", "first", "ortgang", "gaube dachseite", "gaube first", "gaube ortgang"]
+model.allow(_DACH, _DACH)
+model.allow(_DACH, ["dachraum", "giebel", "giebelfachwerk", "geschoss", "gefach", "gaube", "gaube giebel", "gaube fachwerk", "schornstein", "schornsteinkopf", "erker helm", "erker kranz", "erker spitze", "rinne", "fachwerk"])
+model.allow(["schornstein", "schornsteinkopf"], ["schornstein", "schornsteinkopf", "dachraum", "first"])
+// Ortgangbretter enden unten an der Kante der letzten Ziegelreihe (oder an einer Nachbarwand): kein freies Ende
+model.exempt(["ortgang", "gaube ortgang"], ["free_end"])
+// Rinnen hängen mit Haken am Dach (die Haken umfassen die Rinne, 5 mm in ihrer Schale), Fallrohre mit Schellen an der
+// Wand
+model.allow("rinne", ["dachraum", "geschoss", "erker", "gefach", "fallrohr", "ortgang"])
+model.allow("rinne", "rinne", 0.006)
+model.allow("fallrohr", ["fallrohr", "gefach", "fachwerk", "geschoss", "gesims", "fuellholz", "balkenkoepfe", "knagge", "dachraum", "dachseite"])
+// Rohrschellen: der Halter 2 cm in der Wand (oder dem Balken, dem Pfeiler davor); liegt eine Strebe vor dem Putz, geht
+// der Halter durch sie
+model.allow("rohrschelle", ["erdgeschoss", "gefach", "geschoss", "ladenfront", "gesims", "sockel"], 0.03)
+model.allow("rohrschelle", "fachwerk", 0.05)
+// das Eisen der Läden: Kloben 2 cm in dem, worauf der Laden liegt (Gewände, Ständer), der Halter 2 cm in der Wand (er
+// geht dabei durch einen Balken, wenn einer hinter dem freien Rand liegt)
+model.allow("ladenbeschlag", ["erdgeschoss", "gewaende", "gefach", "geschoss", "giebel"], 0.03)
+model.allow("ladenbeschlag", "fachwerk", 0.06)
+
 /// Grad aus dem Bogenmaß
 fn _deg(rad) { return rad * 180 / math.pi }
 

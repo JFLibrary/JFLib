@@ -8,6 +8,15 @@ let ht = import("haus_teile.jfs")
 let HOCH = 3.9         // Oberkante des Schafts
 let K = 0.7            // Höhe des Laternenkopfs
 
+// ---- die Regeln der Passung (modeltool --pruefen, model.expect_fit): Fuß, Schaft, Ringe und der Kopf aus Stücken, die
+// ineinander stecken; die Ranken stecken im Schaft und im Boden des Kopfs, die Glühstrümpfe hängen im Kopf (ihr Gasrohr
+// kreuzt ihren Steg)
+let _MAST = ["fuss", "schaft", "ringe", "leiterbuegel", "kopf boden", "kopf ring", "kopf rahmen", "helm", "krone", "abzug", "spitze"]
+model.allow(_MAST, _MAST)
+model.allow(_MAST, "scheiben")
+model.allow("ranken", ["schaft", "kopf boden"])
+model.allow("gluehstrumpf", ["scheiben", "kopf boden", "gluehstrumpf"])
+
 fn masse() {
   return {h: HOCH + K + 0.62, w: 0.62}
 }

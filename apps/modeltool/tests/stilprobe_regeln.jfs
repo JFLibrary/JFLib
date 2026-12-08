@@ -1,122 +1,11 @@
-// Die Regeln der Passung für die Stilprobe von Spiel 2 (apps/game2/content/stilprobe): was dort gewollt ineinander
-// steckt.  modeltool --stilprobe DIR --pruefen --regeln apps/modeltool/tests/stilprobe_regeln.jfs
+// Die Regeln der Passung für die Stilprobe von Spiel 2 (apps/game2/content/stilprobe), die noch nicht in ihren Modulen
+// stehen.  modeltool --stilprobe DIR --pruefen --regeln apps/modeltool/tests/stilprobe_regeln.jfs
 //
-// Gehören eigentlich in die Module, die die Teile machen (haus_teile.jfs, auto_bau.jfs, figur_bau.jfs, ...): dort
-// stehen sie neben den Namen, die sie meinen, und gelten in jedem Modell, das die Teile baut.  Bis dahin stehen sie
-// hier.  Jede Zeile sagt, warum; eine Tiefe nur, wo die Konstruktion sie festlegt.  Nicht erlaubt (und darum Befunde):
-// Fensterrahmen in Wand, Bank und Balken, Läden in irgendetwas, Reifen in Felgen, Hände in Mützen.
-
-// ---- Fachwerk: Balken sind ineinander verzapft und stehen 3 cm vor dem Putz, der zwischen ihnen liegt
-let holz = ["fachwerk", "giebelfachwerk", "erker fachwerk", "gaube fachwerk"]
-model.allow(holz, holz)
-model.allow(holz, ["gefach", "erker gefach", "geschoss", "giebel", "dachraum", "erker", "gaube", "erdgeschoss", "gesims"])
-// Balkenköpfe, Füllhölzer und Knaggen der Auskragungen: in die Schwelle, den Putz und die Geschosse darunter
-let kragen = ["balkenkoepfe", "fuellholz", "knagge"]
-model.allow(kragen, kragen)
-model.allow(kragen, holz)
-model.allow(kragen, ["gefach", "erker gefach", "geschoss", "erdgeschoss", "gesims", "konsole", "erker", "ladenfront", "dachseite"])
-
-// an den Ecken laufen die Putzschichten zweier Fassaden ineinander; der Erker steht mit seiner hinteren Hälfte im
-// Eckhaus, die Konsole unter ihm im Fachwerk
-model.allow(["gefach", "erker gefach"], ["gefach", "erker gefach"])
-model.allow("erker", ["gefach", "erker gefach", "geschoss", "konsole"])
-model.allow("konsole", ["gefach", "fachwerk", "geschoss"])
-
-// ---- Fensterbänke liegen 10 cm tief in der Wand und unter dem Brüstungsriegel
-model.allow(["fensterbank", "erker fensterbank"], ["gefach", "erker gefach", "giebel", "gewaende", "erdgeschoss", "gaube", "geschoss"])
-model.allow(["fensterbank", "erker fensterbank"], holz)
-// das Glas steckt 1 cm im Falz des Rahmens, und eine Scheibe geht durch Kämpfer, Pfosten und Sprossen (eine Scheibe für
-// das ganze Fenster: man sieht es nicht)
-model.allow(["glas", "erker glas", "oberlicht", "tuerglas", "schaufenster"], ["fensterrahmen", "erker fensterrahmen", "zarge", "sprossen", "schaufensterrahmen", "tuerblatt"])
-// die Hölzer eines Fensters sind überblattet (Sprossen durch den Pfosten): die Stücke eines Rahmens untereinander
-model.allow("fensterrahmen", "fensterrahmen")
-model.allow("erker fensterrahmen", "erker fensterrahmen")
-model.allow(["zarge", "sprossen", "schaufensterrahmen"], ["zarge", "sprossen", "schaufensterrahmen", "oberlicht"])
-// die Füllungsleisten liegen 5 mm tief im Türblatt
-model.allow("tuerblatt", "tuerblatt", 0.006)
-model.allow("griff", ["tuerblatt", "griff"], 0.011)
-
-// ---- Erdgeschoss aus Stein: Gewände, Sockel, Gesims, Stufen, Schlussstein, Konsole stecken ineinander
-let stein = ["erdgeschoss", "sockel", "gewaende", "gesims", "stufe", "schlussstein", "konsole", "ladenfront", "bruestung", "zarge", "geschoss", "gehweg", "schaufensterrahmen"]
-model.allow(stein, stein)
-
-// ---- Dächer: die Reihen der Biberschwänze liegen aufeinander und auf dem Dachraum, der First, die Ortgänge und die
-// Giebel schneiden in sie; Gauben, Schornsteine und der Helm des Erkers gehen durch die Dachfläche
-let dach = ["dachseite", "first", "ortgang", "gaube dachseite", "gaube first", "gaube ortgang"]
-model.allow(dach, dach)
-model.allow(dach, ["dachraum", "giebel", "giebelfachwerk", "geschoss", "gefach", "gaube", "gaube giebel", "gaube fachwerk", "schornstein", "schornsteinkopf", "erker helm", "erker kranz", "erker spitze", "rinne", "fachwerk"])
-model.allow(["gaube", "gaube giebel"], ["dachraum", "gaube giebel", "gaube"])
-model.allow(["schornstein", "schornsteinkopf"], ["schornstein", "schornsteinkopf", "dachraum", "first"])
-model.allow(["erker helm", "erker kranz", "erker spitze"], ["erker helm", "erker kranz", "erker spitze", "erker", "dachraum", "giebel", "giebelfachwerk"])
-// Rinnen hängen mit Haken am Dach, Fallrohre mit Schellen an der Wand
-model.allow("rinne", ["dachraum", "geschoss", "erker", "gefach", "fallrohr", "ortgang"])
-model.allow("fallrohr", ["fallrohr", "gefach", "fachwerk", "geschoss", "gesims", "fuellholz", "balkenkoepfe", "knagge", "dachraum", "dachseite"])
-
-// ---- die Straße: Bordstein, Rinne und Gully gehen ineinander
-model.allow(["gehweg", "bordstein", "fahrbahn", "rinne", "gully"], ["gehweg", "bordstein", "fahrbahn", "rinne", "gully"])
-
-// ---- die Laterne: Fuß, Schaft, Ringe und der Kopf aus Stücken, die ineinander stecken
-model.allow(["fuss", "schaft", "ringe", "leiterbuegel", "kopf boden", "kopf ring", "kopf rahmen", "helm", "krone", "abzug", "spitze"], ["fuss", "schaft", "ringe", "leiterbuegel", "kopf boden", "kopf ring", "kopf rahmen", "helm", "krone", "abzug", "spitze", "scheiben"])
-model.allow("gluehstrumpf", ["scheiben", "kopf boden"])
-
-// ---- das Auto (auto_bau.jfs, Qualitätsrunde g2w2q-figauto): was dort gewollt ineinander steckt, mit der Tiefe, die die
-// Konstruktion festlegt.  Ein Rad: Speichen in Nabe und Felge, die Felge im Eisenband, das Band unter dem Fuß des Reifens.
-let rad = ["speichen *", "felge *", "nabe *", "reifenband *", "reifen *", "ersatz speichen", "ersatz felge", "ersatz nabe", "ersatz reifenband", "ersatz reifen"]
-model.allow(["speichen *", "ersatz speichen"], ["nabe *", "felge *", "ersatz nabe", "ersatz felge"])
-model.allow(["felge *", "ersatz felge"], ["reifenband *", "ersatz reifenband"], 0.006)
-model.allow(["reifenband *", "ersatz reifenband"], ["reifen *", "ersatz reifen"], 0.009)
-// die Achsen stecken in den Naben (der Rahmen ist ein Teil mit Achsen, Federn, Querträgern)
-model.allow("nabe *", "rahmen")
-// Teile aus vielen Stücken: Speichen an der Nabe, Rahmen mit Achsen, Federn und Querträgern, der Scheibenrahmen, das
-// Lenkrad, die Hebel mit Bock und Knäufen, Stutzen und Abzeichen
-for n in ["speichen *", "ersatz speichen", "rahmen", "einfuellstutzen", "abzeichen", "scheibenrahmen", "lenkrad", "hebel", "pedale", "halter"] {
-  model.allow(n, n)
-}
-// das Ersatzrad: seine Nabe steckt im Bock auf dem hinteren Querträger
-model.allow("ersatz nabe", ["ersatzhalter", "rahmen"])
-model.allow("ersatzhalter", "rahmen", 0.021)
-// der Rahmen endet vorn und hinten frei (Rahmenhörner)
-model.exempt("rahmen", ["free_end"])
-// Kühler auf dem Querträger, Haube zwischen Kühler und Spritzwand, Schlitze und Scharnier auf der Haube, Spritzbleche auf
-// den Trägern, die Wanne auf den Trägern und 1 cm in der Spritzwand, der Scheibenrahmen mit seinen Füßen in ihr
-model.allow(["kuehlernetz", "waben", "einfuellstutzen", "abzeichen"], ["kuehler", "kuehlernetz", "waben"], 0.011)
-model.allow("motorhaube", ["kuehler", "spritzwand"], 0.003)
-model.allow(["luftschlitze", "haubenscharnier"], "motorhaube", 0.011)
-model.allow("spritzblech", "rahmen", 0.009)
-model.allow("karosserie", "rahmen", 0.021)
-model.allow("karosserie", "spritzwand", 0.011)
-model.allow("scheibenrahmen", "spritzwand", 0.081)
-model.allow(["windschutzscheibe", "scheibenrahmen"], ["windschutzscheibe", "scheibenrahmen"], 0.012)
-// Armaturenbrett an der vorderen Wand, die Instrumente auf ihm, die Lenksäule durch Brett und Wand in die Spritzwand,
-// das Lenkrad auf ihr, die Pedale aus dem Boden
-model.allow("armaturenbrett", "karosserie", 0.02)
-model.allow("instrument", "armaturenbrett", 0.003)
-model.allow("lenksaeule", ["armaturenbrett", "karosserie", "spritzwand"])
-model.allow("lenkrad", "lenksaeule", 0.01)
-model.exempt("lenkrad", ["free_end"])
-model.allow("pedale", "karosserie", 0.016)
-// Türfugen und Griffe auf der Wand
-model.allow(["tuerfugen *", "tuergriff *"], "karosserie", 0.007)
-// die Bänke: Polster auf dem Kasten, die Lehne in Polster und Kasten, die Pfeifen auf der Lehne und unten im Polster,
-// der Kasten auf dem Boden
-model.allow("* sitz", "* sitzkasten", 0.011)
-model.allow("* lehne", ["* sitz", "* sitzkasten"], 0.011)
-model.allow("* pfeifen", ["* lehne", "* sitz"], 0.048)
-model.allow("* sitzkasten", "karosserie", 0.019)
-// Kotflügel, Streben, Trittbretter, Halter, der Bock der Hebel auf dem Brett
-model.allow("kotfluegelstrebe", ["rahmen", "kotfluegel *"], 0.015)
-model.allow(["trittbrett", "trittbrettbelag", "trittbrettkante", "halter"], ["trittbrett", "trittbrettbelag", "trittbrettkante", "halter", "kotfluegel *", "rahmen"])
-model.allow("hebel", "trittbrettbelag", 0.004)
-// Lampen: ihre Stücke ineinander, die Halter in Kühler, Spritzwand, Wanne und Lampe
-model.allow(["* lampe", "* lampe glas", "* lampe spiegel", "* lampe kamin"], ["* lampe", "* lampe glas", "* lampe spiegel", "* lampe kamin"])
-model.allow(["lampenhalter", "laternenhalter", "schlussleuchtenhalter"], ["kuehler", "spritzwand", "karosserie", "* lampe"], 0.016)
-// die Hupe: das Rohr im Ball und im Trichter, der Ball an der Spritzwand
-model.allow("hupe rohr", ["hupe ball", "hupe trichter"])
-model.allow("hupe ball", "spritzwand", 0.006)
-// das Verdeck liegt 1 cm im Rand der Wanne, die Spriegel aus den Haltern in das Tuch, die Halter an der Wand
-model.allow("verdeck", "karosserie", 0.011)
-model.allow("spriegel", ["verdeck", "verdeckhalter", "spriegel"])
-model.allow(["spriegel", "verdeckhalter"], "karosserie", 0.02)
+// Die Regeln gehören in die Module, die die Teile machen: dort stehen sie neben den Namen, die sie meinen, und gelten in
+// jedem Modell, das die Teile baut.  Die der Häuser, der Straße und der Laterne stehen seit der Qualitätsrunde 2 der
+// Welle 2 in haus_teile.jfs, eckhaus_bau.jfs, ladenhaus_bau.jfs, strasse_bau.jfs und laterne_bau.jfs, die des Wagens in
+// auto_bau.jfs; hier bleibt nur die Figur, bis figur_bau.jfs sie selbst sagt.  Jede Zeile sagt, warum; eine Tiefe nur,
+// wo die Konstruktion sie festlegt.  Nicht erlaubt (und darum Befunde): Hände in Mützen.
 
 // ---- die Figur (figur_bau.jfs): der Kopf sitzt auf dem Hals, Augen, Lider, Nase, Ohren, Bart, Brauen, Haar und Mütze
 // im und am Kopf, die Stiefel über der Hose, die Ärmelwülste und der Kragen auf dem Hemd, die Uhrkette am Knopf
@@ -127,29 +16,3 @@ model.allow("figur braue *", "figur haut", 0.004)
 model.allow(["figur stiefel *", "figur sohle *"], ["figur hose", "figur haut", "figur stiefel *", "figur sohle *"])
 model.allow(["figur aermel *", "figur kragen", "figur kragenknopf", "figur knoepfe", "figur uhrkette"], ["figur hemd", "figur weste", "figur haut", "figur hose", "figur kragen", "figur kragenknopf"])
 model.allow("figur uhrkette", "figur knoepfe", 0.005)
-
-// ---- die Uhren: Blatt und Zeiger liegen auf dem Gehäuse, der Rand um es
-model.allow(["* uhr gehaeuse", "* uhr rand", "* uhr blatt", "* uhr zeiger", "uhr gehaeuse", "uhr rand", "uhr blatt", "uhr zeiger", "schilduhr oese", "schilduhr kette", "ausleger"], ["* uhr gehaeuse", "* uhr rand", "* uhr blatt", "* uhr zeiger", "uhr gehaeuse", "uhr rand", "uhr blatt", "uhr zeiger", "schilduhr oese", "schilduhr kette", "ausleger"], 0.004)
-// der Ausleger ist aus Arm, Stütze, Ranke, Ring und Kugel zusammengesetzt
-model.allow("ausleger", "ausleger")
-
-// ---- (Qualitätsrunde Häuser, claude/g2w2q-haus) was an den Häusern, der Straße und der Laterne gewollt ineinander steckt
-// das Eisen der Läden: Kloben 2 cm in dem, worauf der Laden liegt (Gewände, Ständer), der Halter 2 cm in der Wand (er
-// geht dabei durch einen Balken, wenn einer hinter dem freien Rand liegt)
-model.allow("ladenbeschlag", ["erdgeschoss", "gewaende", "gefach", "geschoss", "giebel"], 0.03)
-model.allow("ladenbeschlag", "fachwerk", 0.06)
-// Rohrschellen: der Halter 2 cm in der Wand (oder dem Balken, dem Pfeiler davor)
-model.allow("rohrschelle", ["erdgeschoss", "gefach", "geschoss", "ladenfront", "gesims", "sockel"], 0.03)
-// (liegt eine Strebe vor dem Putz, geht der Halter durch sie)
-model.allow("rohrschelle", "fachwerk", 0.05)
-// die Ranken der Laterne stecken im Schaft und im Boden des Kopfs, das Gasrohr der Glühstrümpfe kreuzt ihren Steg
-model.allow("ranken", ["schaft", "kopf boden"])
-model.allow("gluehstrumpf", "gluehstrumpf")
-// der Bogen über der Haustür: Rahmen, Nabe und Sprossen sind ein Stück (die Sprossen in Nabe und Rahmen gezapft)
-model.allow("bogenrahmen", "bogenrahmen")
-// die Scheibe des Bogens 1 cm im Falz seines Rahmens
-model.allow("oberlicht", "bogenrahmen", 0.012)
-// Ortgangbretter enden unten an der Kante der letzten Ziegelreihe (oder an einer Nachbarwand): kein freies Ende
-model.exempt(["ortgang", "gaube ortgang"], ["free_end"])
-// der Erker steht durch die Traufe des Eckhauses: die Reihen enden an seinem Putz, seine Balken stehen 3 cm in sie
-model.allow(["dachseite", "ortgang"], ["erker fachwerk", "erker gefach"], 0.035)

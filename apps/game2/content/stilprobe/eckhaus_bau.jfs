@@ -16,6 +16,15 @@ let NEIGUNG = 50
 let R = 1.35                 // Umkreis des Erkers
 let M = {balken: "eiche_rot", putz: "putz_ocker", rahmen: "rahmen", laden: "laden_gruen", bank: "eiche"}
 
+// ---- die Regeln der Passung für die Teile dieses Hauses (die der Bauteile stehen in haus_teile.jfs): der Erker steht
+// mit seiner hinteren Hälfte im Eckhaus, die Konsole unter ihm im Fachwerk
+model.allow("erker", ["gefach", "erker gefach", "geschoss", "konsole"])
+model.allow("konsole", ["gefach", "fachwerk", "geschoss"])
+// sein Helm aus Kranz, Kegel und Spitze sitzt auf dem Körper und geht durch das Dach
+model.allow(["erker helm", "erker kranz", "erker spitze"], ["erker helm", "erker kranz", "erker spitze", "erker", "dachraum", "giebel", "giebelfachwerk"])
+// er steht durch die Traufe: die Reihen enden an seinem Putz, seine Balken stehen 3 cm in sie
+model.allow(["dachseite", "ortgang"], ["erker fachwerk", "erker gefach"], 0.035)
+
 fn masse() {
   return {w: W + J1 + J2, d: D, h: H0 + H1 + H2, front: J1 + J2}
 }

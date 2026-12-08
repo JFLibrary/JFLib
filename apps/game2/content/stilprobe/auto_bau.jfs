@@ -39,6 +39,66 @@ fn masse() {
   return {l: 4.16, w: 1.77, h: 1.725}
 }
 
+// ---- Die Regeln der Passung (modeltool --pruefen, model.expect_fit): was am Wagen gewollt ineinander steckt, mit der
+// Tiefe, die die Konstruktion festlegt.  Ein Rad: Speichen in Nabe und Felge, die Felge im Eisenband, das Band unter dem
+// Fuß des Reifens; die Achsen stecken in den Naben (der Rahmen ist ein Teil mit Achsen, Federn, Querträgern)
+model.allow(["speichen *", "ersatz speichen"], ["nabe *", "felge *", "ersatz nabe", "ersatz felge"])
+model.allow(["felge *", "ersatz felge"], ["reifenband *", "ersatz reifenband"], 0.006)
+model.allow(["reifenband *", "ersatz reifenband"], ["reifen *", "ersatz reifen"], 0.009)
+model.allow("nabe *", "rahmen")
+// Teile aus vielen Stücken: Speichen an der Nabe, Rahmen mit Achsen, Federn und Querträgern, der Scheibenrahmen, das
+// Lenkrad, die Hebel mit Bock und Knäufen, Stutzen und Abzeichen, die Bänder der Türen (Rohr und Lappen)
+for n in ["speichen *", "ersatz speichen", "rahmen", "einfuellstutzen", "abzeichen", "scheibenrahmen", "lenkrad", "hebel", "pedale", "halter", "tuerband *"] {
+  model.allow(n, n)
+}
+// das Ersatzrad: seine Nabe steckt im Bock auf dem hinteren Querträger
+model.allow("ersatz nabe", ["ersatzhalter", "rahmen"])
+model.allow("ersatzhalter", "rahmen", 0.021)
+// der Rahmen endet vorn und hinten frei (Rahmenhörner)
+model.exempt("rahmen", ["free_end"])
+// Kühler auf dem Querträger, Haube zwischen Kühler und Spritzwand, Schlitze und Scharnier auf der Haube, Spritzbleche
+// auf den Trägern, die Wanne auf den Trägern und 1 cm in der Spritzwand, der Scheibenrahmen mit seinen Füßen in ihr
+model.allow(["kuehlernetz", "waben", "einfuellstutzen", "abzeichen"], ["kuehler", "kuehlernetz", "waben"], 0.011)
+model.allow("motorhaube", ["kuehler", "spritzwand"], 0.003)
+model.allow(["luftschlitze", "haubenscharnier"], "motorhaube", 0.011)
+model.allow("spritzblech", "rahmen", 0.009)
+model.allow("karosserie", "rahmen", 0.021)
+model.allow("karosserie", "spritzwand", 0.011)
+model.allow("scheibenrahmen", "spritzwand", 0.081)
+model.allow(["windschutzscheibe", "scheibenrahmen"], ["windschutzscheibe", "scheibenrahmen"], 0.012)
+// Armaturenbrett an der vorderen Wand, die Instrumente auf ihm, die Lenksäule durch Brett und Wand in die Spritzwand,
+// das Lenkrad auf ihr, die Pedale aus dem Boden, der Bock der Hebel 1 cm im Boden
+model.allow("armaturenbrett", "karosserie", 0.02)
+model.allow("instrument", "armaturenbrett", 0.003)
+model.allow("lenksaeule", ["armaturenbrett", "karosserie", "spritzwand"])
+model.allow("lenkrad", "lenksaeule", 0.01)
+model.exempt("lenkrad", ["free_end"])
+model.allow("pedale", "karosserie", 0.016)
+model.allow("hebel", "karosserie", 0.015)
+// Türfugen, Griffe und Bänder auf der Wand (3 bis 6 mm in ihr), die Rohre der Bänder über der Fuge
+model.allow(["tuerfugen *", "tuergriff *", "tuerband *"], "karosserie", 0.007)
+model.allow("tuerband *", "tuerfugen *", 0.008)
+// die Bänke: Polster auf dem Kasten, die Lehne in Polster und Kasten, die Pfeifen auf der Lehne und unten im Polster,
+// der Kasten auf dem Boden
+model.allow("* sitz", "* sitzkasten", 0.011)
+model.allow("* lehne", ["* sitz", "* sitzkasten"], 0.011)
+model.allow("* pfeifen", ["* lehne", "* sitz"], 0.048)
+model.allow("* sitzkasten", "karosserie", 0.019)
+// Kotflügel, Streben, Trittbretter, Halter
+model.allow("kotfluegelstrebe", ["rahmen", "kotfluegel *"], 0.015)
+model.allow(["trittbrett", "trittbrettbelag", "trittbrettkante", "halter"], ["trittbrett", "trittbrettbelag", "trittbrettkante", "halter", "kotfluegel *", "rahmen"])
+// Lampen: ihre Stücke ineinander, die Halter in Kühler, Spritzwand, Wanne und Lampe
+model.allow(["* lampe", "* lampe glas", "* lampe spiegel", "* lampe kamin"], ["* lampe", "* lampe glas", "* lampe spiegel", "* lampe kamin"])
+model.allow(["lampenhalter", "laternenhalter", "schlussleuchtenhalter"], ["kuehler", "spritzwand", "karosserie", "* lampe"], 0.016)
+// die Hupe: das Rohr im Ball und im Trichter, wie die Lenksäule durch die Ecke des Armaturenbretts und die vordere Wand
+// der Wanne in die Spritzwand, der Ball an der Lenksäule
+model.allow("hupe rohr", ["hupe ball", "hupe trichter", "armaturenbrett", "karosserie", "spritzwand"])
+model.allow("hupe ball", "lenksaeule", 0.01)
+// das Verdeck liegt 1 cm im Rand der Wanne, die Spriegel aus den Haltern in das Tuch, die Halter an der Wand
+model.allow("verdeck", "karosserie", 0.011)
+model.allow("spriegel", ["verdeck", "verdeckhalter", "spriegel"])
+model.allow(["spriegel", "verdeckhalter"], "karosserie", 0.02)
+
 // ---- Bauen nach Maßen, Abfragen und Prüfungen
 
 /// m so verschoben, dass der Punkt `rel` ([0..1] je Achse) seiner Box auf p liegt

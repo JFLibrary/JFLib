@@ -17,5 +17,8 @@ let wg = gieb.masse().w
 ht.add(gieb.bauen({links: true, rechts: true}), fn(m) { return m.move(-we - wg, 0, 0) })
 let wl = laden.masse().w
 ht.add(laden.bauen({rechts: true}), fn(m) { return m.move(-we - wg - wl, 0, 0) })
+// die Passung als Prüfung des Modells: ein Befund (etwas schwebt, steckt ungewollt in etwas, endet frei, eine
+// Öffnung bleibt leer) bricht den Bau ab (Exit-Code 3); was gewollt ineinander steckt, sagen die Module
+model.expect_fit()
 model.camera("strasse", [6, 2.2, 17], [-9, 5.5, 0], 50, 1600, 1000)
 model.camera("close", [-3.5, 4.8, 6.5], [-1.2, 5.5, 0.5], 40)

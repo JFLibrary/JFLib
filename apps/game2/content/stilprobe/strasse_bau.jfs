@@ -12,6 +12,11 @@ let RI = 0.42           // die Rinne
 let TIEF = 0.15         // Fahrbahn unter dem Gehweg
 let RK = 2.2            // Radius der Bordsteinecke
 
+// ---- die Regel der Passung (modeltool --pruefen, model.expect_fit): Gehweg, Bordstein, Rinne, Gully und Fahrbahn
+// gehen ineinander (der Bordstein steht in der Fahrbahn, die Rinne liegt in ihrer Mulde)
+let _STRASSE = ["gehweg", "bordstein", "fahrbahn", "rinne", "gully"]
+model.allow(_STRASSE, _STRASSE)
+
 fn masse() {
   return {gw: GW, gs: GS, tief: TIEF}
 }

@@ -7,4 +7,7 @@ mat.all()
 ht.add(auto.bauen(), fn(m) { return m })
 model.budget(40000)
 model.expect_size(1.77, 1.725, 4.16, 0.01)
+// die Passung als Prüfung des Modells: ein Befund (etwas schwebt, steckt ungewollt in etwas, endet frei, eine
+// Öffnung bleibt leer) bricht den Bau ab (Exit-Code 3); was gewollt ineinander steckt, sagen die Module
+model.expect_fit()
 model.camera("close", [1.6, 1.45, 3.0], [0.2, 0.9, 1.2], 35)

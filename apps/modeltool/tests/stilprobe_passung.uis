@@ -1,0 +1,7 @@
+#!args --stilprobe build/modeltool-passung --pruefen --regeln apps/modeltool/tests/stilprobe_regeln.jfs --no-images
+# (GAME2 wave 2, quality round 2) the fit check of game 2's style sample in the suite: the built-in street corner
+# (houses, street, lantern, car, the figure posed as in the pictures) with the rules its modules state
+# (model.allow / exempt in haus_teile.jfs, eckhaus_bau.jfs, ladenhaus_bau.jfs, strasse_bau.jfs, laterne_bau.jfs,
+# auto_bau.jfs) and those still in tests/stilprobe_regeln.jfs (the figure's).  Exit 3 on a finding: a piece that
+# floats, passes through another without a rule, lies hidden, a bar ending short, an empty opening.  The model files
+# alone check themselves (model.expect_fit) when they are built: modeltool apps/game2/content/stilprobe/eckhaus.jfs.

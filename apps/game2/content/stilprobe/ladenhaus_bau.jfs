@@ -14,6 +14,15 @@ let J1 = 0.35
 let NEIGUNG = 52
 let M = {balken: "eiche", putz: "putz_gruen", rahmen: "rahmen", laden: "laden_rot", bank: "eiche"}
 
+// ---- die Regeln der Passung für die Teile dieses Hauses (die der Bauteile stehen in haus_teile.jfs): die Gaube steht
+// im Dachraum, ihr Giebel auf ihr
+model.allow(["gaube", "gaube giebel"], ["dachraum", "gaube giebel", "gaube"])
+// die Uhren: Blatt und Zeiger liegen auf dem Gehäuse, der Rand um es; die Taschenuhr hängt mit Öse und Kette am Ausleger
+let _UHR = ["* uhr gehaeuse", "* uhr rand", "* uhr blatt", "* uhr zeiger", "uhr gehaeuse", "uhr rand", "uhr blatt", "uhr zeiger", "schilduhr oese", "schilduhr kette", "ausleger"]
+model.allow(_UHR, _UHR, 0.004)
+// der Ausleger ist aus Arm, Stütze, Ranke, Ring und Kugel zusammengesetzt
+model.allow("ausleger", "ausleger")
+
 fn masse() {
   return {w: W, d: D, h: H0 + H1, front: J1}
 }
