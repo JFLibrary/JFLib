@@ -23,7 +23,8 @@
 // catcher that closes them on a press elsewhere), so a click on the bar reaches its widget while
 // a context menu is open -- the app closes the menu (popup_close) when a button acted.  A popup a
 // widget of the bar opens (a combo box's list) lies on the popup layer, under the bar: keep such
-// widgets in the bar's last row.  The bar's size comes from the previous pass (its box' slot);
+// widgets in the bar's last row.  A tooltip of the bar's widgets lies above the bar (the pass end
+// raises it, popup.rs tip_raise).  The bar's size comes from the previous pass (its box' slot);
 // the first pass places it with no size and draws it, the next one where it belongs.  Record:
 // K_BOX "Minisymbolleiste".  One bar at a time per window.
 
