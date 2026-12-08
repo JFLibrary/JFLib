@@ -438,8 +438,14 @@ fn walls_dialog(app: &mut Diagrammer, ui: &mut Ui) {
             app.se.select(&walls.iter().map(|&w| key_of(w)).collect::<Vec<_>>());
             app.plan.walls.set(0);
         }
-        Err(EditError::Invalid) => app.plan.w_err = String::from(t("Die Shapes haben keine geraden Kanten, aus denen Wände werden könnten.")),
-        Err(e) => app.plan.w_err = tf("Die Wände lassen sich nicht anlegen: {}", &[&format!("{e:?}")]),
+        Err(EditError::Invalid) => {
+            app.plan.walls.set(1);
+            app.plan.w_err = String::from(t("Die Shapes haben keine geraden Kanten, aus denen Wände werden könnten."));
+        }
+        Err(e) => {
+            app.plan.walls.set(1);
+            app.plan.w_err = tf("Die Wände lassen sich nicht anlegen: {}", &[&format!("{e:?}")]);
+        }
     }
     ui.repass();
 }
@@ -565,7 +571,10 @@ fn display_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     let r = edit_doc::edit(o, t("Anzeigeoptionen"), true, |tx, eng| set_display(tx, eng, mode, leaves));
     match r {
         Ok(()) => app.plan.disp.set(0),
-        Err(e) => app.plan.d_err = tf("Die Anzeigeoptionen lassen sich nicht setzen: {}", &[&format!("{e:?}")]),
+        Err(e) => {
+            app.plan.disp.set(1);
+            app.plan.d_err = tf("Die Anzeigeoptionen lassen sich nicht setzen: {}", &[&format!("{e:?}")]);
+        }
     }
     ui.repass();
 }
@@ -769,6 +778,7 @@ fn labels_dialog(app: &mut Diagrammer, ui: &mut Ui) {
         .filter(|&s| !cat.is_empty() || doc.shape_data(SheetRef::Shape(s)).iter().any(|r| r.name().is_some_and(|n| chosen.iter().any(|c| c == n))))
         .collect();
     if shapes.is_empty() {
+        app.plan.labels.set(1);
         app.plan.l_err = String::from(t("Kein Shape dieser Art hat die gewählten Shape-Daten."));
         ui.repass();
         return;
@@ -783,7 +793,10 @@ fn labels_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     });
     match r {
         Ok(()) => app.plan.labels.set(0),
-        Err(e) => app.plan.l_err = tf("Die Shapes lassen sich nicht beschriften: {}", &[&format!("{e:?}")]),
+        Err(e) => {
+            app.plan.labels.set(1);
+            app.plan.l_err = tf("Die Shapes lassen sich nicht beschriften: {}", &[&format!("{e:?}")]);
+        }
     }
     ui.repass();
 }
@@ -869,7 +882,10 @@ fn category_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     });
     match r {
         Ok(()) => app.plan.category.set(0),
-        Err(e) => app.plan.c_err = tf("Die Kategorie lässt sich nicht zuweisen: {}", &[&format!("{e:?}")]),
+        Err(e) => {
+            app.plan.category.set(1);
+            app.plan.c_err = tf("Die Kategorie lässt sich nicht zuweisen: {}", &[&format!("{e:?}")]);
+        }
     }
     ui.repass();
 }

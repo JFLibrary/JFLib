@@ -483,11 +483,14 @@ static TIMELINE: [Group; 3] = [
 // (JD40) Gantt-Diagramm and Kalender as Visio's commands of its Gantt charts and calendars, own
 // icons and words (schedule_ui.rs)
 // i18n
-static GANTT: [Group; 5] = [
+static GANTT: [Group; 7] = [
     Group("Vorgänge", 0, &[Col::Small(&[Sm::Btn(GANTT_TASK_NEW), Sm::Btn(GANTT_MILESTONE_NEW), Sm::Btn(GANTT_TASK_DELETE)])]),
     Group("Gliederung", 0, &[Col::Small(&[Sm::Btn(GANTT_INDENT), Sm::Btn(GANTT_OUTDENT)])]),
     Group("Abhängigkeiten", 0, &[Col::Small(&[Sm::Btn(GANTT_LINK), Sm::Btn(GANTT_UNLINK)])]),
-    Group("Verwalten", 0, &[Col::Small(&[Sm::Btn(GANTT_OPTIONS), Sm::Btn(GANTT_TASK_EDIT)])]),
+    // (JD51) the columns of the table, the scale moved
+    Group("Spalten", 0, &[Col::Small(&[Sm::Btn(GANTT_COL_INSERT), Sm::Btn(GANTT_COL_HIDE)])]),
+    Group("Navigation", 0, &[Col::Small(&[Sm::Btn(GANTT_PREV), Sm::Btn(GANTT_NEXT), Sm::Btn(GANTT_SCROLL_TASK)]), Col::Small(&[Sm::Btn(GANTT_GO_START), Sm::Btn(GANTT_GO_FINISH)])]),
+    Group("Verwalten", 0, &[Col::Small(&[Sm::Btn(GANTT_OPTIONS), Sm::Btn(GANTT_TASK_EDIT), Sm::Btn(GANTT_WORKTIME)])]),
     Group("Daten", 0, &[Col::Small(&[Sm::Btn(GANTT_IMPORT), Sm::Btn(GANTT_EXPORT)])]),
 ];
 // i18n

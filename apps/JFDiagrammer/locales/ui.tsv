@@ -2275,3 +2275,19 @@ Keine Komponenten	No components	Ningún componente	Nessun componente	Aucun compo
 Die Rohrleitungen der Seite erscheinen hier mit den Komponenten an ihren Enden.	The page's pipelines appear here with the components at their ends.	Las tuberías de la página aparecen aquí con los componentes en sus extremos.	Le tubazioni della pagina compaiono qui con i componenti alle loro estremità.	Les tuyauteries de la page apparaissent ici avec les composants à leurs extrémités.
 Keine Leitungen	No pipelines	Ninguna tubería	Nessuna tubazione	Aucune tuyauterie
 Verfahrenstechnik|Register	Process Engineering	Ingeniería de procesos	Ingegneria di processo	Génie des procédés
+# (JD51) Gantt-Diagramm: Spalten, Navigation, Arbeitszeit (schedule_ui.rs, commands.rs, ribbon.rs)
+Spalte einfügen...	Insert Column...	Insertar columna...	Inserisci colonna...	Insérer une colonne...
+Spalte ausblenden...	Hide Column...	Ocultar columna...	Nascondi colonna...	Masquer une colonne...
+Zurück|Gantt	Back	Atrás	Indietro	Précédent
+Weiter|Gantt	Forward	Adelante	Avanti	Suivant
+Zum Anfang|Gantt	To the Start	Al inicio	All'inizio	Au début
+Zum Ende|Gantt	To the End	Al final	Alla fine	À la fin
+Zum Vorgang	To the Task	A la tarea	All'attività	À la tâche
+Arbeitszeit...	Working Time...	Tiempo laborable...	Orario di lavoro...	Temps de travail...
+Spalte ausblenden	Hide Column	Ocultar columna	Nascondi colonna	Masquer une colonne
+Spalte einfügen	Insert Column	Insertar columna	Inserisci colonna	Insérer une colonne
+Spalte	Column	Columna	Colonna	Colonne
+Zeitskala verschieben	Move Time Scale	Desplazar escala de tiempo	Sposta scala temporale	Déplacer l'échelle de temps
+Arbeitszeit	Working Time	Tiempo laborable	Orario di lavoro	Temps de travail
+Die Dauer eines Vorgangs zählt nur Arbeitstage. Die Arbeitstage folgen aufeinander (etwa Montag bis Freitag).	A task's duration counts working days only. The working days follow one another (such as Monday to Friday).	La duración de una tarea solo cuenta días laborables. Los días laborables son consecutivos (por ejemplo, de lunes a viernes).	La durata di un'attività conta solo i giorni lavorativi. I giorni lavorativi sono consecutivi (ad esempio da lunedì a venerdì).	La durée d'une tâche ne compte que les jours ouvrés. Les jours ouvrés se suivent (par exemple du lundi au vendredi).
+Bitte Arbeitstage wählen, die aufeinander folgen.	Please choose working days that follow one another.	Elija días laborables consecutivos.	Scegli giorni lavorativi consecutivi.	Choisissez des jours ouvrés qui se suivent.

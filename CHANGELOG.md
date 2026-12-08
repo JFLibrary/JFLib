@@ -137,6 +137,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (JD51) `tags`: tag formats of process components (a run of '#' where the number goes: format, number_of, valid, numbers)
 - **JFDiagrammer:** (JD51) Register Verfahrenstechnik (RK-12): it comes with the templates R&I-Fließbild and Verfahrensfließbild, with drawings Visio made from its P&ID and process flow templates and with components on the page. Neu nummerieren gives the components of the kinds ticked (vessels, pumps, heat exchangers, machines, valves, fittings, measuring points, pipelines) in the drawing, on the page or in the selection the tags of their kind's format from a first number in steps, from the top left; Kennzeichenformat anwenden and In Komponenten umwandeln give the selected shapes a kind and the next free tag; Kennzeichenformat bearbeiten sets the formats of the drawing; Diagrammoptionen numbers dropped components; Komponenten-Explorer lists the page's components by kind, Anschluss-Explorer each pipeline with the components at its ends
 - **Tests:** (JD51) JFDiagrammer scripts process_register.uis and process_visio.uis (with plan_visio_pe.vsdx); unit test tags::tests::formats_and_numbers
+- **diagram_core:** (JD51) `gantt::scroll_to`, `gantt::scroll_by`: the scale moved to a day or by one upper period, its length kept; `gantt::COLUMN_WIDTHS_MM`
+- **JFDiagrammer:** (JD51) Register Gantt-Diagramm: Spalten (Spalte einfügen, Spalte ausblenden: the table's columns No., start, finish, duration, progress, resources), Navigation (Zurück and Weiter move the scale by a period of its upper band, Zum Anfang, Zum Ende and Zum Vorgang to the first task, the last task, the selected task; its length kept) and Verwalten › Arbeitszeit (the working days of the week as a run of days)
+- **Tests:** (JD51) JFDiagrammer script gantt_navigation.uis; unit test gantt::tests::the_scale_scrolls
 
 ### Changed
 
@@ -215,6 +218,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **JFDiagrammer:** the Shapes panel's hide button asks first (Shapes-Leiste ausblenden?) and names the way back: Ansicht › Anzeigen › Shapes-Leiste, a new check box beside Lineal and Seitenumbrüche
 - **ui:** Menus get their popup ids from a table (one per static array and salt, in the order first needed) instead of a 20-bit hash of the array's address: two submenus of one menu could share an id in one build and not in another, both counted as open and the later one's rows showed under the earlier row (JFDiagrammer's Weitere Shapes › Allgemein without its stencils in one Linux build, found by JD35)
 - **diagram_core:** (JD40) TEXTWIDTH and TEXTHEIGHT measure a text field in its Format as computed in the same run (a picture given by a formula was read as last stored)
+- **JFDiagrammer:** (JD51) JFDiagrammer: the dialogs of the registers Plan and Verfahrenstechnik and Arbeitszeit stay open with their error shown (ui::dialog_buttons closes a dialog on any button)
 
 ## [0.2.2] - 2026-12-02
 

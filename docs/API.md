@@ -65238,6 +65238,7 @@ below them, progress, and finish-to-start links between tasks
                                 start from its predecessors, a summary row from its children
   relayout_scale(tx, eng, chart)   the ticks of both bands of the scale (master TICK_MASTER)
   attach_today / date_at / position_at / suggest   the today line, a page point's date and row
+  scroll_to / scroll_by        (JD51) the scale moved to a day or by one upper period
 
 The chart is a group (master "Gantt chart"); its rows, links and ticks are its members, made
 here from masters the chart names with USE (so they travel with a dropped chart).  A row reads the
@@ -65485,6 +65486,20 @@ COLUMNS: usize = 7
 - **`fn follow(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<(), EditError>`**
   the chart's rows recalculated in their order (a row reads the rows above and its children
   below), twice, then the links following their rows
+
+- **`fn scroll_to(cfg: &Config, day: f64) -> Config`**
+  (JD51) Navigation › Zum Anfang, Zum Ende, Zum Vorgang: the scale moved so that it begins with the
+  period of its lower band that holds day `day`, its length in days kept
+
+- **`fn scroll_by(cfg: &Config, later: bool) -> Config`**
+  (JD51) Navigation › Zurück, Weiter: the scale moved by one period of its upper band, earlier
+  (`later` false) or later, its length in days kept; the start goes to the beginning of a period
+
+```rust
+/// (JD51) the widths of the table's columns a chart starts with (mm): No., name, start, finish,
+/// duration, complete, resources (the last two hidden on a new chart)
+COLUMN_WIDTHS_MM: [f64; COLUMNS] = [8.0, 45.0, 17.0, 17.0, 15.0, 19.0, 25.0]
+```
 
 - **`fn periods(start: f64, end: f64, scale: Scale, first: u32) -> Vec<(f64, f64)>`**
   the periods of `scale` that meet the days `start` .. `end` (end excluded): (first day, first

@@ -401,6 +401,7 @@ fn renumber_dialog(app: &mut Diagrammer, ui: &mut Ui) {
         _ => return,
     }
     let (Some(start), Some(step)) = (number(&app.pe.r_start), number(&app.pe.r_step).filter(|&s| s > 0)) else {
+        app.pe.renum.set(1);
         app.pe.r_err = String::from(t("Erste Nummer und Schrittweite bitte als ganze Zahlen schreiben, die Schrittweite ab 1."));
         ui.repass();
         return;
@@ -408,6 +409,7 @@ fn renumber_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     let kinds = app.pe.r_kinds;
     let list: Vec<(ShapeRef, usize)> = scope_shapes(app, app.pe.r_scope).into_iter().filter(|(_, k)| kinds[*k] != 0).collect();
     if list.is_empty() {
+        app.pe.renum.set(1);
         app.pe.r_err = String::from(t("Hier gibt es keine Komponenten dieser Arten."));
         ui.repass();
         return;
@@ -424,7 +426,10 @@ fn renumber_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     });
     match r {
         Ok(()) => app.pe.renum.set(0),
-        Err(e) => app.pe.r_err = tf("Die Komponenten lassen sich nicht nummerieren: {}", &[&format!("{e:?}")]),
+        Err(e) => {
+            app.pe.renum.set(1);
+            app.pe.r_err = tf("Die Komponenten lassen sich nicht nummerieren: {}", &[&format!("{e:?}")]);
+        }
     }
     ui.repass();
 }
@@ -479,7 +484,10 @@ fn apply_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     let r = edit_doc::edit(o, t("Kennzeichenformat anwenden"), true, |tx, eng| take_kind(tx, eng, &shapes, k, &fmt, false));
     match r {
         Ok(()) => app.pe.apply.set(0),
-        Err(e) => app.pe.a_err = tf("Das Format lässt sich nicht anwenden: {}", &[&format!("{e:?}")]),
+        Err(e) => {
+            app.pe.apply.set(1);
+            app.pe.a_err = tf("Das Format lässt sich nicht anwenden: {}", &[&format!("{e:?}")]);
+        }
     }
     ui.repass();
 }
@@ -515,7 +523,10 @@ fn convert_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     let r = edit_doc::edit(o, t("In Komponenten umwandeln"), true, |tx, eng| take_kind(tx, eng, &shapes, k, &fmt, true));
     match r {
         Ok(()) => app.pe.conv.set(0),
-        Err(e) => app.pe.c_err = tf("Die Shapes lassen sich nicht umwandeln: {}", &[&format!("{e:?}")]),
+        Err(e) => {
+            app.pe.conv.set(1);
+            app.pe.c_err = tf("Die Shapes lassen sich nicht umwandeln: {}", &[&format!("{e:?}")]);
+        }
     }
     ui.repass();
 }
@@ -544,6 +555,7 @@ fn edit_dialog(app: &mut Diagrammer, ui: &mut Ui) {
         _ => return,
     }
     if let Some(k) = (0..8).find(|&k| !tags::valid(&app.pe.e_formats[k])) {
+        app.pe.edit.set(1);
         app.pe.e_err = tf("Das Format für {} geht nicht: höchstens eine Folge von #, kein ; = |.", &[t(KIND_NAMES[k])]);
         ui.repass();
         return;
@@ -557,7 +569,10 @@ fn edit_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     });
     match r {
         Ok(()) => app.pe.edit.set(0),
-        Err(e) => app.pe.e_err = tf("Die Formate lassen sich nicht speichern: {}", &[&format!("{e:?}")]),
+        Err(e) => {
+            app.pe.edit.set(1);
+            app.pe.e_err = tf("Die Formate lassen sich nicht speichern: {}", &[&format!("{e:?}")]);
+        }
     }
     ui.repass();
 }

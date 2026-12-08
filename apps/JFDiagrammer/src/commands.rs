@@ -570,6 +570,15 @@ commands! {
     CAL_APPOINTMENT_NEW = 0x2751, "Termin einfügen", JD_CAL_APPOINTMENT, 0;
     CAL_IMPORT = 0x2752, "Termine importieren...", JD_CAL_IMPORT, 0;
     CAL_ENTRY_EDIT = 0x2753, "Termin bearbeiten...", 0, 0;
+    // (JD51) Gantt-Diagramm › Spalten, Navigation, Arbeitszeit (schedule_ui.rs)
+    GANTT_COL_INSERT = 0x2754, "Spalte einfügen...", JD_GANTT_COL_INSERT, 0;
+    GANTT_COL_HIDE = 0x2755, "Spalte ausblenden...", JD_GANTT_COL_HIDE, 0;
+    GANTT_PREV = 0x2756, "Zurück|Gantt", JD_GANTT_PREV, 0;
+    GANTT_NEXT = 0x2757, "Weiter|Gantt", JD_GANTT_NEXT, 0;
+    GANTT_GO_START = 0x2758, "Zum Anfang|Gantt", JD_GANTT_GO_START, 0;
+    GANTT_GO_FINISH = 0x2759, "Zum Ende|Gantt", JD_GANTT_GO_FINISH, 0;
+    GANTT_SCROLL_TASK = 0x275A, "Zum Vorgang", JD_GANTT_SCROLL_TASK, 0;
+    GANTT_WORKTIME = 0x275B, "Arbeitszeit...", JD_GANTT_WORKTIME, 0;
     // (JD51) Plan of the building plans and the walls' menu (plan_register.rs): 0x2800..0x280F
     PLAN_TO_WALLS = 0x2800, "In Wände konvertieren...", JD_PLAN_TO_WALLS, JD_PLAN_TO_WALLS_L;
     PLAN_DISPLAY = 0x2801, "Anzeigeoptionen...|Plan", JD_PLAN_DISPLAY, JD_PLAN_DISPLAY_L;
