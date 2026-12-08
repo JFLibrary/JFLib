@@ -263,6 +263,8 @@ pub struct Body {
     pub deform: Vec<bool>,
     /// rest, in the world and in the figure's frame
     pub head: Vec<Vec3>,
+    /// read only by the sheet, which the web build leaves out
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub tail: Vec<Vec3>,
     pub lhead: Vec<Vec3>,
     pub ltail: Vec<Vec3>,
@@ -292,6 +294,9 @@ pub struct Body {
     /// the edges (ascending point pairs) and their rest lengths
     pub edges: Vec<(u32, u32)>,
     pub edge_len: Vec<f64>,
+    /// per point its neighbours over the edges: nbr[nbr_at[v] .. nbr_at[v + 1]]
+    pub nbr_at: Vec<u32>,
+    pub nbr: Vec<u32>,
     /// per body part (as `parts`): its vertices' points
     pub vpoint: Vec<Vec<u32>>,
     /// the figure's frame from the world
@@ -370,6 +375,8 @@ impl Body {
             tri_surface: Vec::new(),
             edges: Vec::new(),
             edge_len: Vec::new(),
+            nbr_at: Vec::new(),
+            nbr: Vec::new(),
             vpoint: vec![Vec::new(); parts.len()],
             back: crate::skinning::rigid_inverse(&obj.place),
             obj,
@@ -428,10 +435,10 @@ impl Body {
         b.seen = seen;
         // each bone's thickness
         let mut dists: Vec<Vec<f64>> = vec![Vec::new(); nb];
-        for (v, &p) in b.pos.iter().enumerate() {
+        for v in 0..b.pos.len() {
             let o = b.owner[v] as usize;
             if o < nb {
-                dists[o].push(mg::seg_dist(p, b.head[o], b.tail[o]).0);
+                dists[o].push(mg::seg_dist(b.lpos[v], b.lhead[o], b.ltail[o]).0);
             }
         }
         for j in 0..nb {
@@ -453,6 +460,24 @@ impl Body {
         edges.sort_unstable();
         edges.dedup();
         b.edge_len = edges.iter().map(|&(x, y)| (b.pos[x as usize] - b.pos[y as usize]).length()).collect();
+        let mut count = vec![0u32; b.pos.len() + 1];
+        for &(x, y) in &edges {
+            count[x as usize + 1] += 1;
+            count[y as usize + 1] += 1;
+        }
+        for v in 0..b.pos.len() {
+            count[v + 1] += count[v];
+        }
+        let mut fill = count.clone();
+        let mut nbr = vec![0u32; count[b.pos.len()] as usize];
+        for &(x, y) in &edges {
+            nbr[fill[x as usize] as usize] = y;
+            fill[x as usize] += 1;
+            nbr[fill[y as usize] as usize] = x;
+            fill[y as usize] += 1;
+        }
+        b.nbr_at = count;
+        b.nbr = nbr;
         b.edges = edges;
         Some(b)
     }
@@ -464,11 +489,6 @@ impl Body {
     /// a bone's direction at rest in the figure's frame
     pub fn ldir(&self, b: usize) -> Vec3 {
         (self.ltail[b] - self.lhead[b]).normalize_or_zero()
-    }
-
-    /// a bone's direction at rest in the world
-    pub fn dir(&self, b: usize) -> Vec3 {
-        (self.tail[b] - self.head[b]).normalize_or_zero()
     }
 
     /// whether `x` is `b` or below it
@@ -531,13 +551,13 @@ impl Body {
     }
 }
 
-/// The region of every point, from where it lies, not from the weights under test: a point bound to one bone (a cap,
-/// an eye) belongs to it; any other to the nearest bone it sees (the segment from the point to the closest point of
+/// The region of every point, from where it lies, not from the weights under test (in the figure's frame, so it does
+/// not depend on how the figure stands in the world): a point bound to one bone (a cap, an eye) belongs to it; any other to the nearest bone it sees (the segment from the point to the closest point of
 /// the bone crosses none of the body's triangles), as the bone heat chooses its sources; when it sees none (a button
 /// on the waistcoat sees every bone through the body), to its largest weight.
 #[allow(clippy::type_complexity)]
 fn owners(b: &Body) -> (Vec<u32>, Vec<Vec<(u32, f64)>>) {
-    let meshes = surface_meshes(b, &b.pos);
+    let meshes = surface_meshes(b, &b.lpos);
     // per surface the bones its weights use (a head skinned to head, neck and jaw alone does not take the eyes)
     let nb = b.names.len();
     let mut used = vec![vec![false; nb]; b.surfaces];
@@ -559,11 +579,11 @@ fn owners(b: &Body) -> (Vec<u32>, Vec<Vec<(u32, f64)>>) {
             seen_all.push(Vec::new());
             continue;
         }
-        let p = b.pos[v];
+        let p = b.lpos[v];
         cand.clear();
         for &j in deforming.iter().filter(|&&j| used[b.surface_of[v] as usize][j]) {
-            let (d, t) = mg::seg_dist(p, b.head[j], b.tail[j]);
-            cand.push((d, j, b.head[j] + (b.tail[j] - b.head[j]) * t));
+            let (d, t) = mg::seg_dist(p, b.lhead[j], b.ltail[j]);
+            cand.push((d, j, b.lhead[j] + (b.ltail[j] - b.lhead[j]) * t));
         }
         cand.sort_by(|x, y| x.0.total_cmp(&y.0).then(x.1.cmp(&y.1)));
         if cand.is_empty() {
@@ -600,10 +620,10 @@ fn owners(b: &Body) -> (Vec<u32>, Vec<Vec<(u32, f64)>>) {
 /// a limb, a shoulder blade between arm and torso).  Their place in the pose is the joint's business (collapse,
 /// self), not a drift.
 pub fn reach(b: &Body, moved: &[usize], falloff: f64) -> Vec<bool> {
-    let zones: Vec<(usize, Vec3, f64)> = moved.iter().map(|&m| (m, b.head[m], falloff * b.radius[m])).collect();
+    let zones: Vec<(usize, Vec3, f64)> = moved.iter().map(|&m| (m, b.lhead[m], falloff * b.radius[m])).collect();
     (0..b.pos.len())
         .map(|v| {
-            let p = b.pos[v];
+            let p = b.lpos[v];
             if zones.iter().any(|(_, c, r)| (p - *c).length_sq() < r * r) {
                 return true;
             }
@@ -1118,7 +1138,7 @@ pub fn check(model: &Model, rules: &Rules, fit_rules: &crate::fit::Rules, filter
         let mut show_score = vec![-1.0f64; rest_found];
         lap(7, &mut ph);
         // at rest: the crossing triangles and the fit of the parts
-        let rest_pairs = mg::crossing_pairs(&body.tris, &body.tri_surface, &body.pos, None);
+        let rest_pairs = mg::crossing_pairs(&body.tris, &body.tri_surface, &body.lpos, None);
         lap(5, &mut ph);
         let mut fit = crate::motionmeasure::FitState::new(model, &body, fit_rules);
         lap(6, &mut ph);

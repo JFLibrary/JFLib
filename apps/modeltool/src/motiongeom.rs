@@ -73,12 +73,36 @@ pub fn area2(pts: &[(f64, f64)]) -> f64 {
     s * 0.5
 }
 
-/// whether two triangles cross: an edge of one passes through the other (closed: an edge touching counts)
+/// how far two surfaces must pass through each other to cross (metres): a touch, or a crossing the rounding of a
+/// turned figure makes or unmakes, is none
+pub const CROSS_EPS: f64 = 1e-9;
+
+/// whether two triangles cross properly: an edge of one passes through the inside of the other, its ends more than
+/// CROSS_EPS on either side of the other's plane, the crossing more than CROSS_EPS inside each of its edges (a touch,
+/// an edge in the other's plane or through its edge, is no crossing: it comes and goes with the rounding)
 pub fn tris_cross(a: &Tri, b: &Tri) -> bool {
     for (x, y) in [(a, b), (b, a)] {
+        let n = (y[1] - y[0]).cross(y[2] - y[0]);
+        let nl = n.length();
+        if !(nl > 0.0) {
+            continue;
+        }
+        let n = n * (1.0 / nl);
         for k in 0..3 {
             let (p, q) = (x[k], x[(k + 1) % 3]);
-            if fitgeom::segment_triangle(p, q - p, y).is_some() {
+            let (dp, dq) = ((p - y[0]).dot(n), (q - y[0]).dot(n));
+            if !((dp > CROSS_EPS && dq < -CROSS_EPS) || (dp < -CROSS_EPS && dq > CROSS_EPS)) {
+                continue;
+            }
+            let c = p + (q - p) * (dp / (dp - dq));
+            // (inside each edge of y by more than CROSS_EPS: the distance to the edge's line on y's side)
+            let inside = (0..3).all(|e| {
+                let (u, w) = (y[e], y[(e + 1) % 3]);
+                let d = w - u;
+                let dl = d.length();
+                dl > 0.0 && n.cross(d).dot(c - u) / dl > CROSS_EPS
+            });
+            if inside {
                 return true;
             }
         }

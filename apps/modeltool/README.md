@@ -255,7 +255,10 @@ buttons) by its largest weight. The check reports:
   (`flip`): triangles turned against the way their bones turn them; both outside the reach of the turned joints (the
   fold of a bend is the cross-section's and the self-crossing's business);
 - **durchdringt sich** (`self`): triangles of one skinned surface that cross in the pose and not at rest (the arm into
-  the torso, fingers into each other or the palm), with how deep one side goes into the other; **faltet sich im
+  the torso, fingers into each other or the palm; an edge through the other's inside by more than a nanometre, a
+  touch is none), in crossings of triangles that share a point (an armpit and an elbow are two; two of the same
+  regions that reach the same points inside are one), each with how deep one side goes into the other: from the
+  crossing over the surface to every point behind the other side, within twice its size of it; **faltet sich im
   Gelenk** when the two sides meet at a turned joint (the inside of a bend);
 - **durchdringt** (`penetrates`): the fit check's pieces of the figure in the pose: a point of one inside another
   deeper than at rest (by more than 3 mm and a quarter of its depth at rest) and than `model.allow` allows;
@@ -306,6 +309,12 @@ place, a little from above), the rest pose left and the pose right: the figure l
 orange, the bones the pose turns drawn over it as bones in blue (for a finding at rest the bones it names, in the
 pose that moves them most), a red ring at the worst place; the caption says the kind, the amount, the pose, the
 region, the bones and their weights.
+
+Every geometric decision is made in the figure's own frame (the skeleton's, before the script placed it): the same
+figure turned and moved in a scene finds the same (`--test motion` turns five cases by 15 to 90 degrees). For the
+same reason the box UV of a figure's parts without UV of their own (eyes, pupils, lids, buttons, the sleeve's roll,
+the watch chain) is projected in that frame (`run.rs`, `uv_box_in`): projected in the world, a turned figure got other
+seams and so other vertices.
 
 Deterministic (no hashing, every loop in order, no clock in the result). The style sample's figure (56 bones, 28 502
 points, 56 888 triangles, 26 poses) takes 5 to 8 s in a development build beside other sessions; most of it is the

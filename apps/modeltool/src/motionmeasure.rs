@@ -403,12 +403,15 @@ fn bary(q: Vec3, t: &Tri) -> [f64; 3] {
     [1.0 - v - w, v, w]
 }
 
-/// how deep points of side `sa` near the box go into the surface of side `sb` there: the largest distance of such a
-/// point to the triangles of sb, behind them by the surface's normal at the closest point (the points' normals
-/// blended there: right on an edge or a corner too, where a face's normal alone is not), within 60 degrees of it
+/// How deep points of side `sa` go into the surface of side `sb` near one crossing (in the figure's frame): from the
+/// corners of the crossing's triangles of side sa, over the surface's edges to every point of sa that lies behind the
+/// surface of sb (its closest point on sb's triangles within `reach` of the crossing's centre, behind it within 60
+/// degrees of the normal there, the points' normals blended: right on an edge or a corner too), never farther than
+/// `reach` from the centre.  Only points the surface connects to the crossing count: a point behind sb elsewhere (the
+/// other side of the arm) is no part of this crossing.  (depth, the deepest point, the points behind)
 #[allow(clippy::too_many_arguments)]
-fn depth_into(b: &Body, pts: &[Vec3], normals: &[Vec3], tri_owner: &[u32], sa: &[bool], sb: &[bool], lo: Vec3, hi: Vec3) -> (f64, usize) {
-    let inside_box = |p: Vec3| p.x >= lo.x && p.y >= lo.y && p.z >= lo.z && p.x <= hi.x && p.y <= hi.y && p.z <= hi.z;
+fn flood_depth(b: &Body, pts: &[Vec3], normals: &[Vec3], tri_owner: &[u32], sa: &[bool], sb: &[bool], starts: &[u32], centre: Vec3, reach: f64) -> (f64, usize, Vec<u32>) {
+    let near = |p: Vec3| (p - centre).length_sq() <= reach * reach;
     let mut tris: Vec<Tri> = Vec::new();
     let mut ids: Vec<usize> = Vec::new();
     for (t, tri) in b.tris.iter().enumerate() {
@@ -416,110 +419,218 @@ fn depth_into(b: &Body, pts: &[Vec3], normals: &[Vec3], tri_owner: &[u32], sa: &
             continue;
         }
         let c = [pts[tri[0] as usize], pts[tri[1] as usize], pts[tri[2] as usize]];
-        if c.iter().any(|&p| inside_box(p)) {
+        if c.iter().any(|&p| near(p)) {
             tris.push(c);
             ids.push(t);
         }
     }
     if tris.is_empty() {
-        return (0.0, usize::MAX);
+        return (0.0, usize::MAX, Vec::new());
     }
     let m = Mesh3::new(tris);
-    let reach = (hi - lo).length();
-    let mut best = (0.0, usize::MAX);
-    for v in 0..b.pos.len() {
-        if !sa[b.owner[v] as usize] || !inside_box(pts[v]) {
-            continue;
-        }
+    let behind = |v: usize| -> Option<f64> {
         let p = pts[v];
-        let Some((t, q, d)) = m.closest(p, reach, 0.0) else { continue };
-        if d <= best.0 {
-            continue;
-        }
+        let (t, q, d) = m.closest(p, 2.0 * reach, 0.0)?;
         let tri = &m.tris[t as usize];
         let corners = b.tris[ids[t as usize]];
         let l = bary(q, tri);
         let n = normals[corners[0] as usize] * l[0] + normals[corners[1] as usize] * l[1] + normals[corners[2] as usize] * l[2];
-        // (behind it within 60 degrees of the inward normal: a point beyond the rim of the patch, on the same surface
-        // going on, lies beside it, not behind)
         let nl = n.length();
-        if nl > 0.0 && (p - q).dot(n) < -0.5 * d * nl {
+        (nl > 0.0 && d > 0.0 && (p - q).dot(n) < -0.5 * d * nl).then_some(d)
+    };
+    let mut seen = vec![false; pts.len()];
+    let mut queue: Vec<u32> = starts.iter().copied().filter(|&v| sa[b.owner[v as usize] as usize]).collect();
+    queue.sort_unstable();
+    queue.dedup();
+    for &v in &queue {
+        seen[v as usize] = true;
+    }
+    let mut best = (0.0, usize::MAX);
+    let mut inside: Vec<u32> = Vec::new();
+    let mut k = 0;
+    while k < queue.len() {
+        let v = queue[k] as usize;
+        k += 1;
+        if !near(pts[v]) {
+            continue;
+        }
+        let Some(d) = behind(v) else { continue };
+        if d > best.0 || (d == best.0 && v < best.1) {
             best = (d, v);
         }
+        if inside.len() < KEEP {
+            inside.push(v as u32);
+        }
+        for &w in &b.nbr[b.nbr_at[v] as usize..b.nbr_at[v + 1] as usize] {
+            if sa[b.owner[w as usize] as usize] && !seen[w as usize] {
+                seen[w as usize] = true;
+                queue.push(w);
+            }
+        }
     }
-    best
+    (best.0, best.1, inside)
 }
 
-/// Durchdringt sich: triangles of one surface that cross in the pose and not at rest, by the pair of regions they
-/// belong to (their first corners' bones); how deep the one side goes into the other near them, or, for a fold inside
-/// one region, how far the crossing reaches
+/// Durchdringt sich: triangles of one surface that cross in the pose and not at rest, measured in the figure's frame
+/// (the same for a figure however it stands in the world), in clusters: crossing triangles that share a point belong
+/// to one crossing (an armpit and an elbow are two).  Each with the pair of regions most of its triangles belong to
+/// (their first corners' bones): how deep the one side goes into the other (flood_depth, within twice the crossing's
+/// size and 1 cm of it), or, for a fold inside one region, how far the crossing reaches (its diameter about its
+/// centre).
 pub fn self_hits(cx: &Cx, pose: usize, info: &PoseInfo, st: &PoseState, rest_pairs: &[(u32, u32)], out: &mut Vec<Finding>) {
     let b = cx.body;
-    let moved: Vec<bool> = (0..b.pos.len()).map(|v| (st.pts[v] - b.pos[v]).length_sq() > 2.5e-9).collect();
-    let now = mg::crossing_pairs(&b.tris, &b.tri_surface, &st.pts, Some(&moved));
+    let pts = &st.lpts;
+    let moved: Vec<bool> = (0..b.pos.len()).map(|v| (pts[v] - b.lpos[v]).length_sq() > 2.5e-9).collect();
+    let now = mg::crossing_pairs(&b.tris, &b.tri_surface, pts, Some(&moved));
     let new = mg::new_pairs(&now, rest_pairs);
     if new.is_empty() {
         return;
     }
     let tri_owner: Vec<u32> = b.tris.iter().map(|t| b.owner[t[0] as usize]).collect();
-    // by the pair of regions, in order
-    let mut keys: Vec<((u32, u32), Vec<(u32, u32)>)> = Vec::new();
+    // the crossings: the triangles of the pairs, joined by their pairs and by the points they share
+    let mut tris: Vec<u32> = new.iter().flat_map(|&(t, u)| [t, u]).collect();
+    tris.sort_unstable();
+    tris.dedup();
+    let index = |t: u32| tris.binary_search(&t).unwrap_or(0) as u32;
+    let mut g = crate::fitgeom::Groups::new(tris.len());
     for &(t, u) in &new {
-        let (x, y) = (tri_owner[t as usize], tri_owner[u as usize]);
-        let key = (x.min(y), x.max(y));
-        match keys.iter_mut().find(|k| k.0 == key) {
-            Some(k) => k.1.push((t, u)),
-            None => keys.push((key, vec![(t, u)])),
+        g.unite(index(t), index(u));
+    }
+    let mut by_point: Vec<(u32, u32)> = tris.iter().enumerate().flat_map(|(k, &t)| b.tris[t as usize].map(|c| (c, k as u32))).collect();
+    by_point.sort_unstable();
+    for w in by_point.windows(2) {
+        if w[0].0 == w[1].0 {
+            g.unite(w[0].1, w[1].1);
         }
     }
-    keys.sort_by(|a, b| a.0.cmp(&b.0));
-    for ((ra, rb), pairs) in keys {
-        let mut lo = st.pts[b.tris[pairs[0].0 as usize][0] as usize];
-        let mut hi = lo;
-        let mut pts: Vec<u32> = Vec::new();
+    // the pairs of each crossing, the crossings in the order of their first triangle
+    let mut clusters: Vec<(u32, Vec<(u32, u32)>)> = Vec::new();
+    for &(t, u) in &new {
+        let root = g.find(index(t));
+        match clusters.iter_mut().find(|c| c.0 == root) {
+            Some(c) => c.1.push((t, u)),
+            None => clusters.push((root, vec![(t, u)])),
+        }
+    }
+    let normals = point_normals(b, pts);
+    // each crossing: its regions, corners, centre, size and how deep it goes
+    struct Crossing {
+        key: (u32, u32),
+        pairs: Vec<(u32, u32)>,
+        corners: Vec<u32>,
+        depth: f64,
+        at: usize,
+        inside: Vec<u32>,
+    }
+    let measure = |pairs: Vec<(u32, u32)>| -> Crossing {
+        // the regions: the pair most of its pairs have (the lower on a tie)
+        let mut counts: Vec<((u32, u32), usize)> = Vec::new();
         for &(t, u) in &pairs {
-            for &c in b.tris[t as usize].iter().chain(b.tris[u as usize].iter()) {
-                lo = lo.min(st.pts[c as usize]);
-                hi = hi.max(st.pts[c as usize]);
-                if pts.len() < KEEP {
-                    pts.push(c);
-                }
+            let (x, y) = (tri_owner[t as usize], tri_owner[u as usize]);
+            let key = (x.min(y), x.max(y));
+            match counts.iter_mut().find(|c| c.0 == key) {
+                Some(c) => c.1 += 1,
+                None => counts.push((key, 1)),
             }
         }
-        let extent = (hi - lo).length();
-        let margin = Vec3::new(1.0, 1.0, 1.0) * (extent * 1.5).max(0.01);
-        let (blo, bhi) = (lo - margin, hi + margin);
+        counts.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        let key = counts[0].0;
+        let mut corners: Vec<u32> = pairs.iter().flat_map(|&(t, u)| b.tris[t as usize].into_iter().chain(b.tris[u as usize])).collect();
+        corners.sort_unstable();
+        corners.dedup();
+        let (centre, size) = ball(pts, &corners);
+        if key.0 == key.1 {
+            return Crossing { key, pairs, corners, depth: 0.0, at: usize::MAX, inside: Vec::new() };
+        }
+        let sa = side_of(b, key.0 as usize, key.1 as usize);
+        let sb: Vec<bool> = sa.iter().map(|x| !x).collect();
+        let reach = 2.0 * size + 0.01;
+        let d1 = flood_depth(b, pts, &normals, &tri_owner, &sa, &sb, &corners, centre, reach);
+        let d2 = flood_depth(b, pts, &normals, &tri_owner, &sb, &sa, &corners, centre, reach);
+        let mut inside = d1.2.clone();
+        inside.extend_from_slice(&d2.2);
+        inside.sort_unstable();
+        inside.dedup();
+        let d = if d1.0 >= d2.0 { d1 } else { d2 };
+        Crossing { key, pairs, corners, depth: d.0, at: d.1, inside }
+    };
+    let mut crossings: Vec<Crossing> = clusters.into_iter().map(|c| measure(c.1)).collect();
+    // two crossings of the same regions that reach the same points inside are one (the two lines where an arm enters
+    // the torso, when the ends that join them only touch)
+    let n = crossings.len();
+    let mut joined = crate::fitgeom::Groups::new(n);
+    for x in 0..n {
+        for y in x + 1..n {
+            let (cx_, cy) = (&crossings[x], &crossings[y]);
+            if cx_.key == cy.key && cx_.key.0 != cx_.key.1 && cx_.inside.iter().any(|v| cy.inside.binary_search(v).is_ok()) {
+                joined.unite(x as u32, y as u32);
+            }
+        }
+    }
+    let mut merged: Vec<(u32, Crossing)> = Vec::new();
+    for (x, c) in crossings.drain(..).enumerate() {
+        let root = joined.find(x as u32);
+        match merged.iter_mut().find(|m| m.0 == root) {
+            Some(m) => {
+                let into = &mut m.1;
+                into.pairs.extend_from_slice(&c.pairs);
+                into.corners.extend_from_slice(&c.corners);
+                into.corners.sort_unstable();
+                into.corners.dedup();
+                into.inside.extend_from_slice(&c.inside);
+                into.inside.sort_unstable();
+                into.inside.dedup();
+                if c.depth > into.depth || (c.depth == into.depth && c.at < into.at) {
+                    into.depth = c.depth;
+                    into.at = c.at;
+                }
+            }
+            None => merged.push((root, c)),
+        }
+    }
+    for (_, c) in merged {
+        let (ra, rb) = c.key;
+        let (centre, size) = ball(pts, &c.corners);
         let (depth, at, note) = if ra == rb {
-            (extent, pts[0] as usize, 1u8)
+            let far = c.corners.iter().copied().max_by(|&x, &y| (pts[x as usize] - centre).length().total_cmp(&(pts[y as usize] - centre).length()).then(y.cmp(&x))).unwrap_or(c.corners[0]);
+            (2.0 * size, far as usize, 1u8)
         } else {
-            let sa = side_of(b, ra as usize, rb as usize);
-            let sb: Vec<bool> = sa.iter().map(|x| !x).collect();
-            let normals = point_normals(b, &st.pts);
-            let d1 = depth_into(b, &st.pts, &normals, &tri_owner, &sa, &sb, blo, bhi);
-            let d2 = depth_into(b, &st.pts, &normals, &tri_owner, &sb, &sa, blo, bhi);
-            let d = if d1.0 >= d2.0 { d1 } else { d2 };
-            (d.0, if d.1 == usize::MAX { pts[0] as usize } else { d.1 }, 0u8)
+            (c.depth, if c.at == usize::MAX { c.corners[0] as usize } else { c.at }, 0u8)
         };
         if depth <= cx.opt.self_depth {
             continue;
         }
         // the inside of a bend: the two regions on either side of a turned joint, near it
-        let centre = (lo + hi) * 0.5;
         let fold = info.moved.iter().copied().find(|&m| {
             let across = b.below(ra as usize, m) != b.below(rb as usize, m) || (ra == rb && (ra as usize == m || b.parent[m] == Some(ra as usize)));
-            across && (b.obj.place.apply(gv(st.tf[m].pos)) - centre).length() < 1.5 * cx.opt.falloff * b.radius[m]
+            across && (gv(st.tf[m].pos) - centre).length() < 1.5 * cx.opt.falloff * b.radius[m]
         });
         let mut f = finding(cx, Kind::SelfHit, pose, ra, depth, at, st.pts[at]);
         f.other = Some(rb);
-        f.count = pairs.len();
-        f.points = pts;
+        f.count = c.pairs.len();
+        let mut shown = c.inside;
+        shown.extend_from_slice(&c.corners);
+        shown.sort_unstable();
+        shown.dedup();
+        shown.truncate(KEEP);
+        f.points = shown;
         f.note = if fold.is_some() { 2 } else { note };
         if let (2, Some(m)) = (f.note, fold) {
             f.bones = vec![(m as u32, 0.0)];
         }
-        f.base = extent;
+        f.base = 2.0 * size;
         out.push(f);
     }
+}
+
+/// the centre of points (their mean) and how far the farthest lies from it
+fn ball(pts: &[Vec3], of: &[u32]) -> (Vec3, f64) {
+    let mut centre = Vec3::ZERO;
+    for &c in of {
+        centre = centre + pts[c as usize];
+    }
+    centre = centre * (1.0 / of.len().max(1) as f64);
+    (centre, of.iter().map(|&c| (pts[c as usize] - centre).length()).fold(0.0, f64::max))
 }
 
 /// The fit of the figure's parts through the poses, as the fit check (fit.rs) sees it: its pieces are the body's
@@ -677,7 +788,7 @@ impl FitState {
         for &q in self.shells[i].1.iter().chain(&self.shells[j].1) {
             for &v in &self.part_points[q as usize] {
                 let v = v as usize;
-                if !inside(b.pos[v], &boxes[0]) && !inside(st.pts[v], &boxes[1]) {
+                if !inside(b.lpos[v], &boxes[0]) && !inside(st.lpts[v], &boxes[1]) {
                     continue;
                 }
                 let mm = *map.get_or_insert(&st.mats[b.owner[v] as usize]);
@@ -714,8 +825,9 @@ pub fn penetrations(cx: &Cx, pose: usize, fs: &mut FitState, st: &PoseState, out
         sh.1.iter().all(|&q| rigid[q as usize].is_some_and(|x| same(&st.mats[x], &st.mats[first]))).then_some(first)
     }).collect();
     let g = Vec3::new(fs.gap, fs.gap, fs.gap);
-    let rest_boxes: Vec<(Vec3, Vec3)> = (0..count).map(|k| fs.bounds(b, k, &b.pos)).collect();
-    let boxes: Vec<(Vec3, Vec3)> = (0..count).map(|k| fs.bounds(b, k, &st.pts)).collect();
+    // (in the figure's frame: which pairs and points are asked does not depend on how the figure stands in the world)
+    let rest_boxes: Vec<(Vec3, Vec3)> = (0..count).map(|k| fs.bounds(b, k, &b.lpos)).collect();
+    let boxes: Vec<(Vec3, Vec3)> = (0..count).map(|k| fs.bounds(b, k, &st.lpts)).collect();
     let tree = crate::fitgeom::Tree::new(&boxes);
     let mut posed: Vec<Option<Mesh3>> = vec![None; count];
     let mut cand: Vec<u32> = Vec::new();
@@ -745,10 +857,10 @@ pub fn penetrations(cx: &Cx, pose: usize, fs: &mut FitState, st: &PoseState, out
             }
             for k in [i, ju] {
                 if posed[k].is_none() {
-                    posed[k] = Some(fs.tree(b, k, &st.pts));
+                    posed[k] = Some(fs.tree(b, k, &st.lpts));
                 }
                 if fs.rest[k].is_none() {
-                    fs.rest[k] = Some(fs.tree(b, k, &b.pos));
+                    fs.rest[k] = Some(fs.tree(b, k, &b.lpos));
                 }
             }
             // every point of one near the other, deeper inside it in the pose than at rest (the same point): the most
@@ -760,7 +872,7 @@ pub fn penetrations(cx: &Cx, pose: usize, fs: &mut FitState, st: &PoseState, out
                 let (Some(py), Some(ry)) = (&posed[y], &fs.rest[y]) else { continue };
                 let (lo, hi) = (boxes[y].0 - g, boxes[y].1 + g);
                 for &v in &fs.shell_points[x] {
-                    let p = st.pts[v as usize];
+                    let p = st.lpts[v as usize];
                     if p.x < lo.x || p.y < lo.y || p.z < lo.z || p.x > hi.x || p.y > hi.y || p.z > hi.z {
                         continue;
                     }
@@ -768,7 +880,7 @@ pub fn penetrations(cx: &Cx, pose: usize, fs: &mut FitState, st: &PoseState, out
                     if dp <= fs.tol {
                         continue;
                     }
-                    let dr = FitState::depth(ry, b.pos[v as usize]);
+                    let dr = FitState::depth(ry, b.lpos[v as usize]);
                     // (a piece set into another at rest, as a boot into the trousers, may go a quarter deeper)
                     if dp - dr > fs.tol.max(0.25 * dr) && dp > lim && worst.is_none_or(|w| dp - dr > w.0 - w.1) {
                         worst = Some((dp, dr, v as usize));
@@ -864,7 +976,7 @@ pub fn leaks(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
             if w < cx.opt.leak || j as u32 == o || j >= nb {
                 continue;
             }
-            let d = mg::seg_dist(b.pos[v], b.head[j], b.tail[j]).0;
+            let d = mg::seg_dist(b.lpos[v], b.lhead[j], b.ltail[j]).0;
             if d <= cx.opt.falloff * b.radius[j] {
                 continue;
             }
@@ -907,12 +1019,12 @@ pub fn joints(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
         if !b.deform[p] || !b.deform[bj] {
             continue;
         }
-        let (dp, db) = (b.dir(p), b.dir(bj));
+        let (dp, db) = (b.ldir(p), b.ldir(bj));
         if dp.dot(db) < geom::math::cos(50.0 / DEG) {
             continue;
         }
         let a = (dp + db).normalize_or_zero();
-        let c = b.head[bj];
+        let c = b.lhead[bj];
         let r = b.radius[bj];
         let mut ss: Vec<f64> = Vec::new();
         let mut pts: Vec<u32> = Vec::new();
@@ -923,7 +1035,7 @@ pub fn joints(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
             if o != p && !mine {
                 continue;
             }
-            let q = b.pos[v] - c;
+            let q = b.lpos[v] - c;
             let s = q.dot(a);
             if abs(s) > 3.0 * r || (q - a * s).length() > 2.0 * r {
                 continue;
@@ -947,7 +1059,7 @@ pub fn joints(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
         }
         let v0 = pts[0] as usize;
         let mut f = finding(cx, Kind::Joint, pose, bj as u32, abs(s50), v0, b.pos[v0]);
-        f.at = c + a * s50;
+        f.at = b.obj.place.apply(c + a * s50);
         f.at_pose = f.at;
         f.bones = vec![(p as u32, 0.5), (bj as u32, 0.5)];
         f.base = r;
@@ -963,7 +1075,7 @@ pub fn joints(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
 /// the limb's thickness (at least 1 mm); bones whose points are all bound to them alone (an eye) are not asked
 pub fn bones_outside(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
     let b = cx.body;
-    let meshes = crate::motion::surface_meshes(b, &b.pos);
+    let meshes = crate::motion::surface_meshes(b, &b.lpos);
     let closed = surfaces_closed(b);
     for j in 0..b.names.len() {
         if !b.deform[j] {
@@ -988,7 +1100,7 @@ pub fn bones_outside(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
         let tol = (b.radius[j] / 6.0).max(0.001);
         let mut worst: Option<(f64, f64, Vec3)> = None;
         for t in [0.25, 0.5, 0.75] {
-            let p = b.head[j] + (b.tail[j] - b.head[j]) * t;
+            let p = b.lhead[j] + (b.ltail[j] - b.lhead[j]) * t;
             // (inside any closed surface of the body: a neck bone in the torso's surface, though most of its points
             // are the head's)
             if meshes.iter().enumerate().any(|(k, mk)| closed[k] && mk.inside(p)) {
@@ -1001,6 +1113,7 @@ pub fn bones_outside(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
         }
         let Some((d, t, p)) = worst else { continue };
         let v0 = pts[0] as usize;
+        let p = b.obj.place.apply(p);
         let mut f = finding(cx, Kind::Bone, pose, j as u32, d, v0, p);
         f.at = p;
         f.base = b.radius[j];
@@ -1049,8 +1162,8 @@ pub fn lengths(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
         for sfx in ["_l", "_r"] {
             let chain: Vec<Option<usize>> = (1..=3).map(|k| b.find(&alloc::format!("{f}_0{k}{sfx}"))).collect();
             let [Some(b1), Some(b2), Some(b3)] = [chain[0], chain[1], chain[2]] else { continue };
-            let u = b.dir(b3);
-            let l = (b.tail[b3] - b.head[b3]).length();
+            let u = b.ldir(b3);
+            let l = (b.ltail[b3] - b.lhead[b3]).length();
             let mut tip = f64::NEG_INFINITY;
             let mut at = usize::MAX;
             let mut pts: Vec<u32> = Vec::new();
@@ -1059,7 +1172,7 @@ pub fn lengths(cx: &Cx, pose: usize, out: &mut Vec<Finding>) {
                 if o != b1 && o != b2 && o != b3 {
                     continue;
                 }
-                let s = (b.pos[v] - b.head[b3]).dot(u);
+                let s = (b.lpos[v] - b.lhead[b3]).dot(u);
                 if o == b3 && pts.len() < KEEP {
                     pts.push(v as u32);
                 }

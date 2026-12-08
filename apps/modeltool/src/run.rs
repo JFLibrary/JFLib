@@ -89,6 +89,85 @@ fn param_value(vm: &mut Vm, s: &str) -> Value {
     }
 }
 
+/// (GAME2 quality round 2) The box UV of a part of a figure in the frame where its skeleton stands unturned (`place`:
+/// the skeleton's placement in the world), as geom's Mesh::uv_box projects but there: in the world the projection's
+/// axis follows each face's normal, so a turned figure got other seams and its parts other vertices (a pupil 120
+/// vertices at 0 degrees, 106 at 28).  A face whose normal lies as near one axis as another (a sphere's, by its
+/// symmetry) takes y, then x, then z, whatever the rounding of the turn says.  Corners of one point with the same
+/// normal and UV are one vertex, points numbered again in the order of their first corner, as uv_box does; the
+/// positions and normals stay the world's, bit for bit.
+fn uv_box_in(m: &Mesh, s: f64, place: &geom::Affine) -> Mesh {
+    const TIE: f64 = 1e-9;
+    let back = crate::skinning::rigid_inverse(place);
+    let inv = if s > 0.0 && s.is_finite() { 1.0 / s } else { 1.0 };
+    let local: Vec<Vec3> = m.positions.iter().map(|&p| back.apply(p)).collect();
+    let n = m.indices.len();
+    let mut uvs: Vec<[f64; 2]> = Vec::with_capacity(n);
+    let mut keys: Vec<([u64; 6], u32)> = Vec::with_capacity(n);
+    for c in 0..n {
+        let t = c / 3 * 3;
+        let (a, b, d) = (local[m.indices[t] as usize], local[m.indices[t + 1] as usize], local[m.indices[t + 2] as usize]);
+        let f = (b - a).cross(d - a).try_normalize().unwrap_or(Vec3::new(0.0, 1.0, 0.0));
+        let q = local[m.indices[c] as usize];
+        let (ax, ay, az) = (geom::math::abs(f.x), geom::math::abs(f.y), geom::math::abs(f.z));
+        let (u, v) = if ay + TIE >= ax && ay + TIE >= az {
+            if f.y > 0.0 { (q.x, -q.z) } else { (q.x, q.z) }
+        } else if ax + TIE >= az {
+            if f.x > 0.0 { (-q.z, q.y) } else { (q.z, q.y) }
+        } else if f.z > 0.0 {
+            (q.x, q.y)
+        } else {
+            (-q.x, q.y)
+        };
+        let uv = [u * inv + 0.0, v * inv + 0.0];
+        let nk = m.normals[m.indices[c] as usize].key();
+        keys.push(([m.points[m.indices[c] as usize] as u64, nk[0], nk[1], nk[2], uv[0].to_bits(), uv[1].to_bits()], c as u32));
+        uvs.push(uv);
+    }
+    // the vertices: one per distinct key, in the order of their first corner
+    keys.sort_unstable();
+    let mut firsts: Vec<(u32, usize)> = Vec::new();
+    let mut group_of = alloc::vec![0usize; n];
+    let mut k = 0;
+    while k < keys.len() {
+        let mut e = k;
+        while e < keys.len() && keys[e].0 == keys[k].0 {
+            e += 1;
+        }
+        let g = firsts.len();
+        firsts.push((keys[k].1, g));
+        for x in &keys[k..e] {
+            group_of[x.1 as usize] = g;
+        }
+        k = e;
+    }
+    firsts.sort_unstable();
+    let mut id = alloc::vec![0u32; firsts.len()];
+    for (new, &(_, g)) in firsts.iter().enumerate() {
+        id[g] = new as u32;
+    }
+    let corner = |x: &(u32, usize)| x.0 as usize;
+    // the points again in the order of their first vertex
+    let mut point_id: Vec<u32> = alloc::vec![u32::MAX; m.point_count()];
+    let mut points = Vec::with_capacity(firsts.len());
+    let mut next = 0u32;
+    for x in &firsts {
+        let old = m.points[m.indices[corner(x)] as usize] as usize;
+        if point_id[old] == u32::MAX {
+            point_id[old] = next;
+            next += 1;
+        }
+        points.push(point_id[old]);
+    }
+    Mesh {
+        positions: firsts.iter().map(|x| m.positions[m.indices[corner(x)] as usize].unsigned_zeros()).collect(),
+        normals: firsts.iter().map(|x| m.normals[m.indices[corner(x)] as usize].unsigned_zeros()).collect(),
+        uvs: firsts.iter().map(|x| uvs[corner(x)]).collect(),
+        points,
+        indices: (0..n).map(|c| id[group_of[c]]).collect(),
+    }
+}
+
 /// (GAME2 wave 2c) a mesh's UV divided by a tile (metres per unit in u and v)
 fn scale_uv(m: &Mesh, t: [f64; 2]) -> Mesh {
     let mut out = m.clone();
@@ -358,11 +437,23 @@ pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loade
     let tf = plat::time_us();
     let s = run.model.uv_scale;
     let tiles: Vec<Option<[f64; 2]>> = run.model.materials.iter().map(|m| m.texture.as_ref().map(|t| t.tile)).collect();
-    for p in run.model.parts.iter_mut() {
+    // (GAME2 quality round 2) a part of a figure (named by a model.skin) projects in the frame of its skeleton
+    let mut frames: Vec<Option<geom::Affine>> = alloc::vec![None; run.model.parts.len()];
+    for r in &run.model.skins {
+        let place = run.model.skeletons[r.skel].place;
+        for i in host::parts_named(&run.model.parts, &r.parts).unwrap_or_default() {
+            frames[i].get_or_insert(place);
+        }
+    }
+    for (i, p) in run.model.parts.iter_mut().enumerate() {
+        let uv_box = |m: &Mesh, s: f64| match &frames[i] {
+            Some(place) => uv_box_in(m, s, place),
+            None => m.uv_box(s),
+        };
         p.mesh = match (tiles[p.material], p.own_uv) {
-            (None, false) => p.mesh.uv_box(s),
+            (None, false) => uv_box(&p.mesh, s),
             (None, true) => scale_uv(&p.mesh, [s, s]),
-            (Some(t), false) => scale_uv(&p.mesh.uv_box(1.0), t),
+            (Some(t), false) => scale_uv(&uv_box(&p.mesh, 1.0), t),
             (Some(t), true) => scale_uv(&p.mesh, t),
         };
     }
