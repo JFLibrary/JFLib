@@ -59,7 +59,7 @@ pub enum Daylight {
 }
 
 impl Daylight {
-    fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Daylight::Morning => "morgen",
             Daylight::Evening => "abend",
@@ -71,13 +71,13 @@ impl Daylight {
 /// background's radiance, the automatic exposure's key, the grade (warmth, saturation, contrast), the occlusion's radius
 /// and strength, the bloom's strength
 #[derive(Clone, Copy, Debug)]
-struct Light {
+pub(crate) struct Light {
     sun: [f64; 3],
     color: [f32; 3],
     sky: [f32; 3],
     ground: [f32; 3],
     glow: [f32; 3],
-    clear: [f32; 4],
+    pub(crate) clear: [f32; 4],
     key: f32,
     warmth: f32,
     saturation: f32,
@@ -89,7 +89,7 @@ struct Light {
 
 /// the settings of a time of day, with what the command line changes (--sun X,Y,Z, --key, --warmth, --sat, --contrast,
 /// --ao R, --ao-strength, --bloom: to try settings without building again)
-fn light_with(d: Daylight, args: &[String]) -> Light {
+pub(crate) fn light_with(d: Daylight, args: &[String]) -> Light {
     let mut l = light(d);
     let f = |k: &str| arg(args, k).and_then(|v| v.parse::<f32>().ok());
     if let Some(v) = arg(args, "--sun") {
@@ -151,21 +151,21 @@ fn normalize(v: [f64; 3]) -> [f64; 3] {
 }
 
 /// the camera of a view at this aspect
-fn camera(v: &View, aspect: f64) -> Camera {
+pub(crate) fn camera(v: &View, aspect: f64) -> Camera {
     Camera::look_at(v.eye, v.target, [0.0, 1.0, 0.0], v.fov * core::f64::consts::PI / 180.0, aspect, 0.05, f64::INFINITY)
 }
 
 /// which parts of render3d's look a picture takes: 0 none (render3d's old path), 1 the sky light and soft shadows (look.wgsl
 /// into the target: path 1), 2 and HDR with exposure, bloom and grade (path 2), 3 and ambient occlusion (path 3): all
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Parts(u32);
+pub(crate) struct Parts(u32);
 
-const ALL: Parts = Parts(3);
-const OLD: Parts = Parts(0);
+pub(crate) const ALL: Parts = Parts(3);
+pub(crate) const OLD: Parts = Parts(0);
 
 /// Light, shadows and the parts of the picture of a scene (at the device's Quality); without the sky light the sun has a
 /// uniform ambient light, the mean of sky and ground, as before wave 2b
-fn configure(s: &mut Scene, q: &Quality, l: &Light, parts: Parts) -> Result<()> {
+pub(crate) fn configure(s: &mut Scene, q: &Quality, l: &Light, parts: Parts) -> Result<()> {
     let (sky, hdr, occl) = (parts.0 >= 1, parts.0 >= 2, parts.0 >= 3);
     let mut sun = Sun { direction: normalize(l.sun), color: l.color, ambient: [0.0; 3] };
     if !sky {
@@ -405,7 +405,7 @@ fn stage(dev: &Device, doc: &gltf::Document, model: &crate::host::Model) -> core
 
 /// three frames of a scene (the exposure's first frame takes its goal; the rest settle the frames in flight), the last one's
 /// pixels
-fn shoot(off: &mut Off, r: &mut Renderer, s: &mut Scene, clear: [f32; 4]) -> Result<Vec<u8>> {
+pub(crate) fn shoot(off: &mut Off, r: &mut Renderer, s: &mut Scene, clear: [f32; 4]) -> Result<Vec<u8>> {
     let mut px = Vec::new();
     for k in 0..3 {
         s.set_time(k as f64 / 30.0);
@@ -427,7 +427,7 @@ fn diff(a: &[u8], b: &[u8], tol: u8) -> (usize, u8) {
     (n, most)
 }
 
-fn arg<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
+pub(crate) fn arg<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(|s| s.as_str())
 }
 
