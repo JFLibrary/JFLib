@@ -227,16 +227,23 @@ impl Drawing {
         self.s.set_layer(self.l.grid100, &b)
     }
 
-    /// the whole plan anew
+    /// the whole plan anew; an item render2d refuses (an area without area, say) is left out and named in the result,
+    /// the others are drawn
     pub fn build(&mut self, p: &Plan) -> Result<()> {
         let ids: Vec<u32> = self.ents.keys().copied().collect();
         for id in ids {
             self.unsync(id);
         }
+        let mut first = Ok(());
         for it in &p.items {
-            self.item(it)?;
+            if let Err(e) = self.item(it) {
+                self.unsync(it.id);
+                if first.is_ok() {
+                    first = Err(e);
+                }
+            }
         }
-        Ok(())
+        first
     }
 
     fn unsync(&mut self, id: u32) {
@@ -254,7 +261,13 @@ impl Drawing {
     pub fn sync(&mut self, p: &Plan, id: u32) -> Result<()> {
         self.unsync(id);
         match p.get(id) {
-            Some(it) => self.item(it),
+            Some(it) => {
+                let r = self.item(it);
+                if r.is_err() {
+                    self.unsync(id);
+                }
+                r
+            }
             None => Ok(()),
         }
     }

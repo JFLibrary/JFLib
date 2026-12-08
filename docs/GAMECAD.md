@@ -114,3 +114,82 @@ Danach: Durchsicht, zusammenführen, GC3 in der App verdrahten, Bilder für den 
   Skript an und zieht danach auf den Plan um.
 - Das Gelände in GameCAD (GC5) oder in einem eigenen Werkzeug?
 - Auf dem Handy nur ansehen oder auch zeichnen?
+
+## Stand GC1 und GC2 (08.12.2026)
+
+Gebaut auf dem Zweig `claude/gamecad-app` (Basis 49b18e74b), noch nicht gemergt; die App `apps/gamecad`
+([README](../apps/gamecad/README.md): Bedienung, Prüfregeln, Dateiformat, Export). Die Entscheidungen des Nutzers vom
+08.12.2026 sind umgesetzt: Dateiart `.citymap`, Export `citymap.jfs`, der Plan als die eine Wahrheit (der Export ist
+vollständig und stabil), kein Gelände und kein Touch.
+
+**GC1, der Kern** (ohne Fenster):
+
+- **Datenmodell** (`src/model.rs`): jede Art der Tabelle oben außer dem Gelände, mit den Eigenschaften der Tabelle;
+  Nummern werden nie zweimal vergeben (`next` im Kopf), so bleiben Verweise (Brücke auf Weg und Wasser, Haltestelle
+  auf Linie) und die Nummern im Export stabil; alle Werte auf den Zentimeter. Baublöcke und Parzellen haben ein
+  Merkmal `derived` (von GC3 aus den Straßen gemacht, es darf sie neu machen); von Hand gezeichnete fasst GC3 nicht an.
+- **Koordinaten** (hier festgelegt): Meter, x nach Osten, y nach Norden; die Welt ist ein Quadrat von 3072 m (24 Zellen
+  von 128 m) um den Ursprung. Spiel 2 bildet (x, y) auf seinen Boden (x, z) mit **z = −y** ab: seine z-Achse zeigt nach
+  Süden (das Tal der Testlandschaft fällt nach +z, ein Gieren von 0 blickt nach −z). Richtungen von Punkten in Grad
+  im Uhrzeigersinn von Norden (das Gieren von Spiel 2 ist minus dieser Wert).
+- **Datei** (`src/format.rs`): Text, versioniert (`citymap 1`), eine Angabe je Zeile, Schlüsselwörter englisch wie die
+  Dateiart, Namen deutsch; derselbe Plan gibt dieselben Bytes. Der Leser meldet Fehler mit Zeile und Grund und stürzt
+  nie ab (Tests: jede Kürzung des Probeplans, Tausende geänderter Bytes, auch am Entwurf; was er nimmt, schreibt er
+  gleich zurück). Eine Datei einer neueren Version verweigert er klar, statt beim Speichern zu verlieren, was er nicht
+  kennt.
+- **Prüfregeln** (`src/checks.rs`) auf der gezeichneten Geometrie (Mittellinien mit ihren Breiten, Flächen, wie sie
+  gezeichnet sind), ohne GC3: Welt, Zugang jeder Parzelle und jedes Sonderbaus (mit ihrer Vorderseite), das Wegenetz
+  mit markierten Sackgassen, Mindestbreiten (die Vorschläge oben, bei Straßen die Fahrbahn), Überlappungen (Flächen
+  über `geom::region`, Bänder über Abstände; Wasser nur unter Brücken), Brücken, Straßenbahn und Haltestellen, ein
+  Startpunkt. Die Befunde sortiert, auf jedem Ziel gleich; dazu Prüfbögen wie die von `modeltool`
+  (`gamecad --pruefen`: die Stelle rot umkreist, das eine Ding orange, das andere blau).
+- **Export** (`src/export.rs`): `citymap.jfs`, Listen je Art in den Koordinaten des Bodens von Spiel 2 (`[x, z]`), Ringe
+  gegen den Uhrzeigersinn von oben, jede Parzelle mit ihrer Vorderseite (`front`: Kante, Punkte, der Weg). JFScript
+  liest ihn, wie es ist: die Tests führen ihn im VM der Crate `script` aus, `modeltool` hat ihn als Modul importiert
+  (`geom.prism` je Parzelle, siehe README).
+- **Bilder** über den CPU-Weg von `render2d` (`gamecad --png`, die Prüfbögen), auf jedem Ziel dieselben Bytes.
+- **Die Prüfung in `modeltool`:** `apps/gamecad/tools/stadt_aus_plan.jfs` importiert den Export des Entwurfs und zieht
+  jede Parzelle nach ihren Geschossen hoch (`geom.prism`): 335 Häuser, 9 Sonderbauten, 6 Plätze, geschlossen, Normalen
+  außen.
+
+**GC2, der Editor** (`src/app.rs`, `view.rs`, `tools.rs`, `panel.rs`): eine schlichte Menü- und Werkzeugleiste aus
+`lib/ui` statt eines Menübands: GameCAD hat zehn Werkzeuge und ein Dutzend Befehle, ein Band wie in JFDiagrammer
+bliebe leer. Die Ansicht ist `render2d` in einem `ui.gpu_view` (verschieben, zoomen, Maßstab, Nordpfeil, Raster,
+Koordinaten), auf der GPU oder über den CPU-Weg. Werkzeuge: Auswahl (Klick, Rahmen, Griffe, Verschieben), Straße,
+Gasse, Weg, Fluss, Linie (Straßenbahn, Eisenbahn, Mauern, Landstraße), Fläche (Art wählen), Punkt (Art wählen),
+Brücke (aus der Kreuzung von Weg und Wasser), Messen; Fang auf Endpunkt, Mitte, Schnitt, Lot und Raster aus
+`render2d`; Eigenschaften der Auswahl, Ebenen je Art, Rückgängig und Wiederholen, Neu, Öffnen, Speichern, Speichern
+unter; die Befunde als Liste, ein Klick springt zur Stelle; Export als JFScript-Modul und als Bild aus dem Menü.
+
+**Der erste Entwurf** (`apps/gamecad/plans/entwurf_1.citymap`, einmal erzeugt von `tools/entwurf_1.py`, von jetzt an
+von Hand weiterzuzeichnen): die Altstadt in ihren Wällen um den Markt (Rathaus, Kirche St. Martin, Marktbrunnen, die
+Uhrmacherei Haberland des Großonkels, Läden, das Gasthaus „Zum Goldenen Hirsch“, Fachwerkgassen), das Bahnhofsviertel
+mit Bahnhof und Post, die Kalme mit der Alten Brücke und dem Uferweg, die Festwiese, das Schloss Hohenkalm auf dem
+Hügel östlich des Flusses mit Park und Teich, die Straßenbahn Bahnhof – Markt – Schloss mit sieben Haltestellen
+(höchstens 200 m auseinander), das Gut Lindenhof, das Dorf Erlenried, Wald, Felder, Landstraßen; 561 Objekte, 375
+Parzellen; die Stadt etwa 700 × 600 m ohne den Schlossberg. Er erfüllt alle Prüfregeln. Alle Namen sind erfunden.
+
+**Tests:** `gamecad --check` (`tests/check.uis`): 141 Prüfungen in acht Gruppen (Modell, Datei, Fuzz, Regeln,
+Export, JFScript, Zeichnung, Entwurf); dazu fünf Skripte der Oberfläche ohne Fenster: eine Straße, eine Gasse, eine
+Parzelle zeichnen, einen Griff ziehen, Rückgängig, Wiederholen, Speichern, neu Öffnen, wieder Speichern: dieselben
+Bytes (Länge und FNV-1a), beide Exporte (`draw.uis`); Fluss, Straße, Brücke, Punkt, Straßenbahn, Rahmen,
+Verschieben (`tools.uis`); der Entwurf mit Markt, Eigenschaften, Ebenen, Befunden, Messen (`editor.uis`); Befunde
+und Sprung (`findings.uis`); eine kaputte Datei (`open.uis`). `build_rs.py test gamecad`: Windows 6 von 6, Linux (WSL) 6 von 6 Skripten. Die Bilder des CPU-Wegs, der Export und die Bytes der gespeicherten Datei sind auf beiden Zielen gleich (FNV-1a).
+
+**Bilder** in `Documents\JFLib-wip-archiv\gamecad-app`: `plan_welt.png`, `plan_stadt.png`, `plan_markt.png` (der
+Entwurf), `pruefbogen_beispiel.png` und `befunde_beispiel.png` (der Entwurf mit fünf absichtlichen Fehlern),
+`ui_1_ganzer_plan.png` bis `ui_5_befund.png` (der Editor, ohne Fenster aufgenommen), `modeltool_import_iso.png` (der
+Export als Baukörper in `modeltool`, nur als Probe).
+
+**Offen:**
+
+- GC3 verdrahten, wenn `lib/geom` und dieser Zweig zusammengeführt sind: abgeleitete Straßenflächen statt der runden
+  Enden der Bänder (die Prüfung misst heute bis an die Rundung: wo eine breite Straße an einer Kreuzung in eine
+  schmalere übergeht, endet sie im Entwurf am Rand der Querstraße), Blöcke aus dem Graphen, Parzellen entlang der
+  Blockseiten, automatische Brücken.
+- **Gelände (GC5):** im selben Plan als eigene Arten, etwa `height` (ein Punkt mit `at x y z`) und `contour` (eine
+  Höhenlinie mit ihrer Höhe), dazu Höhen an Wegen, wo sie nötig sind; damit die Version 2 des Formats. GameCAD 1
+  verweigert solche Dateien klar. Der Export bekäme die Höhen dazu, ohne die Felder von Version 1 zu ändern.
+- Im Editor fehlen noch: Punkte einfügen und löschen in einer bestehenden Linie, Kopieren und Einfügen, ein
+  hinterlegtes Bild zum Nachzeichnen, das Hervorheben unter dem Zeiger, Touch (GC7), der Browser.
+- Die Prüfung der Straßenbahn misst nur die Fahrbahn der Straßen; Gleise und Masten kommen mit der Grammatik.

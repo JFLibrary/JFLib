@@ -510,4 +510,18 @@ pub fn draw(c: &mut Ctx) {
     c.ok(d.sync(&p2, id).is_ok() && d.s.len() == n, "an item drawn again keeps the count of entities");
     let hash = draw::fnv(&draw::image(&mut d.s, &cam, 640, 480));
     c.note(&format!("picture FNV-1a {hash:016x} (the same on every target)"));
+    // things without length or area: the rest is drawn, the checks and the export go through
+    let mut p3 = sample();
+    p3.add(item(Kind::Parcel, 0, "", &[[0.0, 200.0], [10.0, 200.0], [20.0, 200.0]]));
+    p3.add(item(Kind::Square, 0, "", &[[0.0, 250.0], [0.0, 250.0], [0.0, 250.0]]));
+    let mut st = item(Kind::Street, 0, "", &[[5.0, 300.0], [5.0, 300.0]]);
+    st.width = 6.0;
+    p3.add(st);
+    if let Ok(mut d3) = draw::Drawing::new() {
+        let _ = d3.build(&p3);
+        c.ok(d3.s.len() >= 40, &format!("a plan with degenerate things: {} entities drawn", d3.s.len()));
+    }
+    let rep = checks::check(&p3);
+    let jfs = export::jfs(&p3, &rep, "x");
+    c.ok(!rep.findings.is_empty() && jfs.contains("let parcels"), &format!("degenerate things: {} findings, the export", rep.findings.len()));
 }

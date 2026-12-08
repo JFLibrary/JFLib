@@ -1,0 +1,24 @@
+// GameCAD's export read by modeltool as a module, as the town modules of game 2 will read it: the parcels raised
+// by their floors (3.2 m each), the special buildings 12 m, the squares as thin plates.  A check that JFScript and
+// modeltool take citymap.jfs as it is (2026-12-08: 335 houses, 9 special buildings, 6 squares; closed, normals out):
+//   gamecad --export apps/gamecad/plans/entwurf_1.citymap DIR/citymap.jfs
+//   copy this file to DIR, then: modeltool DIR/stadt_aus_plan.jfs
+let plan = import("citymap.jfs")
+model.name("Entwurf 1 als Baukörper")
+model.material("haus", {color: "#d9b48c", roughness: 0.9})
+model.material("sonder", {color: "#b46a64", roughness: 0.9})
+model.material("platz", {color: "#e8dcc2", roughness: 1.0})
+let n = 0
+for p in plan.parcels {
+  if p.use != "yard" {
+    model.add(geom.prism(p.ring, p.floors[1] * 3.2), "haus", "parzelle ${p.id}")
+    n += 1
+  }
+}
+for s in plan.specials {
+  model.add(geom.prism(s.ring, 12.0), "sonder", "${s.kind} ${s.id}")
+}
+for q in plan.squares {
+  model.add(geom.prism(q.ring, 0.1), "platz", "platz ${q.id}")
+}
+print("${n} Häuser, ${len(plan.specials)} Sonderbauten, ${len(plan.squares)} Plätze; Straßen ${len(plan.streets)}, Haltestellen ${len(plan.trams[0].stops)}")
