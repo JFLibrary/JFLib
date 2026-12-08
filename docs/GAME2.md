@@ -1219,7 +1219,7 @@ ohne GPU), dazu Inhalt in `apps/game2/content/spiel`. Kein Rust in `lib/`, kein 
   Texte in `src/locales/ui.tsv`, `--lang en`; `build_rs.py i18n game2`: 0 Fehler).
 
 **Tests.** `game2 --check` (Windows, mit der gebackenen Welt): `daten` 41, `gang` 1100, `spiel` 20, `speichern` 53, `welt` 17,
-`menu` 481, `bild` 3 Prüfungen, alle bestanden. Das gespielte Skript (`game2_core/ablauf.rs`: Lindner, die Tür, Werkbank,
+`menu` 466, `bild` 3 Prüfungen (1700), alle bestanden. Das gespielte Skript (`game2_core/ablauf.rs`: Lindner, die Tür, Werkbank,
 Schubladen, Werkbank, Kassenbuch, zurück zu Lindner, Hagedorn, der Wagen hin und zurück, aussteigen) läuft im Nachbau und in der
 gebackenen Welt bis zum Ende (dort 49 s Spielzeit, der Wagen fuhr 17,2 m). Prüfsummen `game2 --sums`:
 `nachbau=cc61d7185d4c1ebf values=1434`, `welt=56f5f3172fcb0d30 values=1169`, **gleich unter Windows und Linux (WSL)** (die
