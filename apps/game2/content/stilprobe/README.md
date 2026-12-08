@@ -83,9 +83,20 @@ gedreht; der Wagen bei (-10.2, -0.15, 4.05), nach -x gerichtet.
 56 Knochen, Y oben, die Figur schaut nach +z, links ist +x: `root` (nimmt keine Gewichte), `pelvis`, `spine_01` bis
 `spine_03`, `neck`, `head`, `jaw`, `eye_l`, `eye_r`, je Seite `clavicle`, `upperarm`, `forearm`, `hand`, `thumb_01` bis
 `_03`, `index`, `middle`, `ring`, `pinky` je `_01` bis `_03`, `thigh`, `calf`, `foot`, `toe` (Endung `_l`, `_r`). Die
-Gewichte: der Körper (alle Kleidung zusammen) und der Kopf aus der Wärme der Knochen (der Kopf nur Kopf, Hals, Kiefer),
-die Augen starr, die Mütze starr am Kopf, Bart, Brauen, Lider, Haar vom Kopf übernommen, die Stiefel nur auf
-Unterschenkel, Fuß und Zehen, Ärmelwulst, Kragen, Knöpfe und Uhrkette vom Körper übernommen.
+Gewichte: der Körper (alle Kleidung und die Nägel zusammen) und der Kopf aus der Wärme der Knochen (der Kopf nur Kopf,
+Hals, Kiefer), ein Gürtel unter der Brust fest an `spine_02` (Kugeln um Punkte der Fläche bei y = 1,24: darunter hat kein
+Arm Gewicht, ein gehobener Arm bewegt dort nichts), die Augen starr, die Mütze starr am Kopf, Bart, Brauen, Lider, Haar
+vom Kopf übernommen, die Stiefel nur auf Unterschenkel, Fuß und Zehen, Ärmelwulst, Kragen, Knöpfe und Uhrkette vom Körper
+übernommen.
+
+Hände und Knochen der Hand kommen aus einer Tabelle (`FINGER`, `DAUMEN` in `figur_bau.jfs`, im Bezug der Hand: entlang des
+Unterarms, zum Daumen, zum Handrücken): Käfig und Skelett nehmen dieselben Gelenke. Die Finger wachsen aus dem einmal
+unterteilten Käfig mit Ringen aus 12 Punkten an jedem Gelenk; die Nägel sind ein eigenes Material (`figur nagel`, Teil der
+einen Fläche des Körpers). Posen in `figur_bau.jfs`: `beuge_finger`, `beuge_daumen`, `beuge_hand`, `beuge_ellbogen`
+(Drehungen um die Achsen der Ruhe), `pose_gruss()` (der Ellbogen ein Scharnier, das Handgelenk ohne Drehung) und
+`bewegungen()`, die Posen, an denen die Figur geprüft wird (`figur.jfs --param pose=NAME`, zum Beispiel `arm_hoch_links`,
+`faust_rechts`, `sitzen`). Die Regeln ihrer Passung stehen in `passung()`, `bauen()` ruft es auf; `figur.jfs` prüft sie
+mit `model.expect_fit()`.
 
 ## Angebaute Teile: wie sie sitzen
 

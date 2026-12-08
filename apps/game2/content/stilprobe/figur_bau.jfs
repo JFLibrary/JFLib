@@ -38,6 +38,8 @@ let DK = 0.015                      // der Kopf so viel tiefer als in Welle 2c (
 let HUE = [0.092, 0.94, 0.0]        // Hüftgelenk
 let KNIE = [0.1, 0.52, 0.015]
 let FUSS = [0.105, 0.085, -0.025]   // Knöchel
+let GUERTEL_HUEFTE = 1.07           // die Höhe des unteren Gürtels der Gewichte (skin): über ihm nimmt kein Bein Gewicht
+let GUERTEL_HALS = 1.47             // ein Ring um den Fuß des Halses: unter ihm nimmt der Hals kein Gewicht
 
 fn _v(p) { return vec(p) }
 
@@ -629,10 +631,10 @@ fn bauen(name = "figur") {
 /// liegt (die Mitten der Flächen des drei Mal unterteilten Körpers).  Kugeln um sie: die Ecken darin hängen fest an
 /// einem Knochen.  Kugeln, keine Box: modeltool setzt eine Box mit ihren zwei Ecken in die Welt, in der Szene ist die
 /// Figur um 28 Grad gedreht, und die Box griffe bis in die Ellbogen
-fn _guertel(y) {
+fn _guertel(y, breit = 0.24) {
   let k3 = _koerper3()
   let best = [nil for i in 0..72]
-  for f in k3.faces_in([-0.24, y - 0.008, -0.3], [0.24, y + 0.008, 0.3]) {
+  for f in k3.faces_in([-breit, y - 0.008, -0.3], [breit, y + 0.008, 0.3]) {
     let p = k3.face_center(f)
     let i = math.min(71, int(math.floor((math.atan2(p.z, p.x) * 180 / math.pi + 180) / 5)))
     if best[i] == nil || math.abs(p.y - y) < math.abs(best[i].y - y) { best[i] = p }
@@ -644,12 +646,23 @@ fn _guertel(y) {
 /// der Rest vom nächsten Punkt übernommen.  (Qualitätsrunde 2) Der Rumpf ist breit, die Wirbel liegen 15 bis 17 cm unter
 /// seinen Seiten, ihre Wärme ist dort schwach: die Gewichte von Oberarm und Schlüsselbein flossen bis zur Taille (an den
 /// Seiten der Weste unter der Achsel bis 0,6 Oberarm), und hob er den Arm, zog er die Weste mit.  Ein Gürtel unter der
-/// Brust hängt fest an spine_02: Was oben am Arm hängt, endet dort, darunter bewegt ein Arm nichts mehr.
+/// Brust hängt fest an spine_02: Was oben am Arm hängt, endet dort, darunter bewegt ein Arm nichts mehr.  Ebenso flossen
+/// die Gewichte der Oberschenkel an den Seiten bis 19 cm über die Hüfte (im Sitzen zogen sie die Taille 6,5 cm mit): ein
+/// zweiter Gürtel über der Hüfte hängt fest am Becken (an spine_01 zog eine gebeugte Wirbelsäule das Gesäß 9 mm mit).
+/// Ein Ring um den Fuß des Halses hängt fest an spine_03: Der Hals nahm am oberen Rücken bis 0,13 Gewicht und einem
+/// gedrehten Kopf folgte der Rücken 7 mm; dort nahm er dem Oberarm den Platz unter den vier Gelenken einer Ecke weg,
+/// und zwischen Ecken mit und ohne Oberarm dehnte sich die Haut beim Heben des Arms auf das Doppelte.
 fn skin(sk, name = "figur") {
   let n = fn(x) { return "${name} ${x}" }
   let regeln = [{min: [-1, 1.5, -1], max: [1, 2, 1], only: ["neck", "spine_03", "head"]}]
   for p in _guertel(1.24) {
     regeln.push({center: p, radius: 0.016, bone: "spine_02"})
+  }
+  for p in _guertel(GUERTEL_HUEFTE) {
+    regeln.push({center: p, radius: 0.016, bone: "pelvis"})
+  }
+  for p in _guertel(GUERTEL_HALS, 0.09) {
+    regeln.push({center: p, radius: 0.012, bone: "spine_03"})
   }
   model.skin(sk, [n("haut"), n("hemd"), n("weste"), n("hose"), n("nagel")], {rules: regeln})
   model.skin(sk, [n("kopf"), n("nase"), n("ohr l"), n("ohr r")], {rules: [{min: [-1, 0, -1], max: [1, 3, 1], only: ["head", "neck", "jaw"]}]})
@@ -962,8 +975,13 @@ fn bewegungen() {
     p = {}
     beuge_ellbogen(p, s, 110)
     out.push({name: "ellbogen_${sd}", pose: p})
+    // der Unterarm um 80 Grad gedreht (Pronation): die Hälfte im Unterarm, die Hälfte in der Hand.  Ein Knochen allein
+    // drehte die Haut am Ellbogen um 80 Grad, Linear Blend Skinning zieht sie dort um ein Fünftel zusammen; geteilt
+    // sind es zwei Mal 40 Grad, am Ellbogen und am Handgelenk (je rund 6 %)
     p = {}
-    p["forearm${n}"] = _euler_von(_rot(vec(s * (HGL[0] - ELL[0]), HGL[1] - ELL[1], HGL[2] - ELL[2]), s * -80))
+    let ua = vec(s * (HGL[0] - ELL[0]), HGL[1] - ELL[1], HGL[2] - ELL[2])
+    p["forearm${n}"] = _euler_von(_rot(ua, s * -40))
+    p["hand${n}"] = _euler_von(_rot(ua, s * -40))
     out.push({name: "unterarm_dreh_${sd}", pose: p})
     p = {}
     beuge_hand(p, s, 60)
@@ -972,8 +990,8 @@ fn bewegungen() {
     beuge_hand(p, s, -50)
     out.push({name: "hand_streck_${sd}", pose: p})
     p = {}
-    beuge_finger(p, s, [[85, 100, 60], [88, 102, 62], [90, 104, 64], [92, 106, 66]])
-    beuge_daumen(p, s, 35, 40, [35, 30])
+    beuge_finger(p, s, [[88, 110, 78], [90, 112, 80], [92, 112, 80], [94, 112, 80]])
+    beuge_daumen(p, s, 36, 32, [34, 24])
     out.push({name: "faust_${sd}", pose: p})
     p = {}
     beuge_finger(p, s, [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], [12, 3, -7, -16])
