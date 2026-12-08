@@ -63,7 +63,13 @@ impl Streets {
                         }
                     })
                     .collect();
-                contours.push(c.points.clone());
+                let mut pts = c.points.clone();
+                let mut f = f;
+                unspike(&mut pts, Some(&mut f));
+                if pts.len() < 3 {
+                    continue;
+                }
+                contours.push(pts);
                 facing.push(f);
             }
             if outline && !given {

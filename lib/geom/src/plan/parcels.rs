@@ -31,6 +31,15 @@
 // finite depth from ParcelOptions::min_rest on stays yard land (Parcels::rest); a thin spike left inside (under
 // 0.75 m wide on average) goes to the parcel it shares the most boundary with.  A scrap of front narrower than
 // half the smallest width makes no parcel of its own.  So every parcel lies in its block and no two overlap.
+//
+// Last, no parcel may be a spike, a needle or a strip (tidy): a parcel needs at least min(3 m, half the smallest
+// width) between any two of its edges that face each other across it, convex corners of at least
+// PARCEL_MIN_ANGLE (20 degrees) and at least a quarter of the smallest width squared in area.  A sharp tip or a
+// narrow place is cut off along a chord across it, where the parcel reaches that width (found by rays across the
+// edge, walking away from the narrow side); a parcel too small, or one that eight cuts do not mend, goes whole.
+// What is cut or taken goes to the neighbour it shares the longest boundary with, if that neighbour stays without
+// a defect, else to the yard land; a parcel in several parts keeps the largest.  The tip of land a junction
+// leaves (MIN_LAND_TIP, 4 m) is wider than that width, so a corner parcel there stays one.
 
 use alloc::collections::BTreeMap;
 use alloc::vec;
@@ -149,6 +158,25 @@ impl Loop {
                 }
             }
         }
+    }
+
+    // the direction into the block at s inside an edge, turning evenly from one vertex to the next: at a vertex
+    // where a front bends gently (less than 30 degrees) the bisector, else the edge's own normal (a polygon drawn
+    // for a curve gives rays across the curve, not fans that cross after a few metres)
+    fn smooth_normal(&self, s: f64) -> Pt {
+        let m = self.pts.len();
+        let (k, t) = self.at(s);
+        let at_vertex = |i: usize| -> Pt {
+            let (a, b) = ((i + m - 1) % m, i % m);
+            let (ka, kb) = (kind_of(&self.fac[a]), kind_of(&self.fac[b]));
+            let turn = atan2(cross(self.d[a], self.d[b]), dot(self.d[a], self.d[b]));
+            if ka == Kind::Blank || ka != kb || abs(turn) > core::f64::consts::PI / 6.0 {
+                return self.n[k];
+            }
+            unit(add(self.n[a], self.n[b])).unwrap_or(self.n[k])
+        };
+        let (n0, n1) = (at_vertex(k), at_vertex(k + 1));
+        unit(lerp(n0, n1, t)).unwrap_or(self.n[k])
     }
 
     // the boundary from s0 to s1 (s1 > s0, may wrap): the points and their arc lengths
@@ -410,8 +438,12 @@ fn path_dist(p: Pt, path: &[Pt]) -> f64 {
     path.windows(2).fold(f64::INFINITY, |b, w| min(b, seg_dist(p, w[0], w[1]).0))
 }
 
-// outer contour (largest area) first
+// outer contour (largest area) first, slits of rounding removed
 fn outer_first(mut cs: Vec<Vec<Pt>>) -> Vec<Vec<Pt>> {
+    for c in cs.iter_mut() {
+        unspike::<()>(c, None);
+    }
+    cs.retain(|c| c.len() >= 3);
     if let Some(o) = (0..cs.len()).max_by(|&a, &b| ring_area(&cs[a]).total_cmp(&ring_area(&cs[b])).then(b.cmp(&a))) {
         cs.swap(0, o);
     }
@@ -425,6 +457,11 @@ fn outer_first(mut cs: Vec<Vec<Pt>>) -> Vec<Vec<Pt>> {
 /// has a width from the range on each of its two streets.  Err for a range or depth that are not numbers, or
 /// beyond region's limits.
 pub fn parcels(block: &Block, o: &ParcelOptions) -> Result<Parcels, Error> {
+    parcels_with(block, o, true)
+}
+
+// the same, the last cleanup on request (off: the tests look at what it mends)
+pub(crate) fn parcels_with(block: &Block, o: &ParcelOptions, mend: bool) -> Result<Parcels, Error> {
     if !(o.min_width > 0.0 && o.min_width <= o.max_width && o.max_width.is_finite()) {
         return Err(Error::Param("Parzellen: die Breiten müssen 0 < von <= bis sein".into()));
     }
@@ -590,7 +627,7 @@ pub fn parcels(block: &Block, o: &ParcelOptions) -> Result<Parcels, Error> {
             rays.entry(key).or_insert_with(|| {
                 let w = f64::from_bits(key.1);
                 let p = lp.point(w);
-                let n = lp.normal(w, key.2);
+                let n = if key.2 == 0 && lp.vertex(w).is_none() { lp.smooth_normal(w) } else { lp.normal(w, key.2) };
                 (p, n, ray_len(&loops, c.lp, w, p, n, depth, n))
             });
         }
@@ -633,8 +670,12 @@ pub fn parcels(block: &Block, o: &ParcelOptions) -> Result<Parcels, Error> {
                 let facing = unit(add(n0, n1)).unwrap_or(n0);
                 let mut rs: Vec<(Pt, Pt, f64)> = vec![(p0, n0, t0)];
                 for i in 1..n {
-                    let w = lp.wrap(c.s0 + (c.s1 - c.s0) * i as f64 / n as f64);
-                    let (p, nr) = (lp.point(w), lp.normal(w, 0));
+                    // the direction turns evenly from one side ray to the other (an edge's own normal would make the
+                    // rays on either side of a vertex cross)
+                    let t = i as f64 / n as f64;
+                    let w = lp.wrap(c.s0 + (c.s1 - c.s0) * t);
+                    let p = lp.point(w);
+                    let nr = unit(lerp(n0, n1, t)).unwrap_or(facing);
                     rs.push((p, nr, ray_len(&loops, c.lp, w, p, nr, depth, facing)));
                 }
                 rs.push((p1, n1, t1));
@@ -801,5 +842,356 @@ pub fn parcels(block: &Block, o: &ParcelOptions) -> Result<Parcels, Error> {
         let out_of_range = cands[k].widths.iter().any(|&w| w > 0.0 && (w < lo - eps || w > hi + eps));
         out.push(Parcel { contours: cs, fronts: core::mem::take(&mut fronts_of[k]), corner: cands[k].corner, out_of_range, area: a });
     }
+    if mend {
+        tidy(&mut out, &mut rest, &limits(o))?;
+    }
     Ok(Parcels { parcels: out, rest })
+}
+
+// ---------------------------------------------------------------- the last cleanup: no spikes, needles, strips
+
+/// The smallest inner angle (degrees) at a convex corner of a parcel; a sharper tip is cut off where the parcel is
+/// as wide as its smallest width.
+pub const PARCEL_MIN_ANGLE: f64 = 20.0;
+
+// what a parcel must have: its width between facing edges, its convex angles (radians), its area
+#[derive(Copy, Clone, Debug)]
+pub(crate) struct Limits {
+    pub(crate) width: f64,
+    pub(crate) angle: f64,
+    pub(crate) area: f64,
+}
+
+// the limits of a parcel for these options: at least min(3 m, half the smallest width) wide between facing edges
+// (narrower than MIN_LAND_TIP, so that the tip of land a junction leaves stays a parcel), convex corners of at least
+// PARCEL_MIN_ANGLE, at least a quarter of the smallest width squared in area
+pub(crate) fn limits(o: &ParcelOptions) -> Limits {
+    Limits { width: min(3.0, 0.5 * o.min_width), angle: PARCEL_MIN_ANGLE * core::f64::consts::PI / 180.0, area: 0.25 * o.min_width * o.min_width }
+}
+
+// what is wrong with a parcel: too small as a whole, or a narrow place to cut across (a tip sharper than the
+// angle, two facing edges nearer than the width)
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Defect {
+    Small,
+    // chords to try, the best first
+    Cut(Vec<(Pt, Pt)>),
+}
+
+// the nearest boundary point of contours hit by the ray x + t n (t > 0), edge (ci, i) left out: distance, point
+fn hit_across(cs: &[Vec<Pt>], x: Pt, n: Pt, skip: (usize, usize)) -> Option<(f64, Pt)> {
+    let mut best: Option<(f64, Pt)> = None;
+    for (ci, c) in cs.iter().enumerate() {
+        let m = c.len();
+        for i in 0..m {
+            if (ci, i) == skip {
+                continue;
+            }
+            let (a, b) = (c[i], c[(i + 1) % m]);
+            if let Some(t) = ray_hit(x, n, a, b) {
+                if t > 1e-9 && best.is_none_or(|bb| t < bb.0) {
+                    best = Some((t, clean(add(x, mul(n, t)))));
+                }
+            }
+        }
+    }
+    best
+}
+
+// a chord across where the region is `width` wide: along edge (ci, i) from parameter t0 away from the narrow side,
+// rays across the edge until they reach that width (at the edge's end: there)
+fn walk_chord(cs: &[Vec<Pt>], ci: usize, i: usize, t0: f64, lim: &Limits) -> Option<(Pt, Pt)> {
+    let c = &cs[ci];
+    let (a0, a1) = (c[i], c[(i + 1) % c.len()]);
+    let la = dist(a0, a1);
+    let na = left(unit(sub(a1, a0))?);
+    let at = |t: f64| hit_across(cs, lerp(a0, a1, t), na, (ci, i)).map(|h| (lerp(a0, a1, t), h.1, h.0));
+    let step = min(0.5, max(lim.width / 8.0, 1e-3)) / la;
+    // the side where it widens
+    let w = |t: f64| at(max(0.0, min(1.0, t))).map_or(0.0, |x| x.2);
+    let dir = if w(t0 + step) >= w(t0 - step) { 1.0 } else { -1.0 };
+    let mut t = t0;
+    let mut last = None;
+    for _ in 0..4096 {
+        if let Some((x, h, d)) = at(t) {
+            last = Some((clean(x), h));
+            if d >= lim.width {
+                return last;
+            }
+        }
+        let nt = t + dir * step;
+        if !(0.0..=1.0).contains(&nt) {
+            break;
+        }
+        t = nt;
+    }
+    last
+}
+
+// the worst defect of a region (outer contour counter-clockwise, holes clockwise), None when it has none
+pub(crate) fn defect(cs: &[Vec<Pt>], lim: &Limits) -> Option<Defect> {
+    if area(cs) < lim.area {
+        return Some(Defect::Small);
+    }
+    // a sharp convex tip: cut across where it is `width` wide (the angle against the points at least a
+    // centimetre away, so that the steps of rounding do not count)
+    const NEAR: f64 = 0.01;
+    let mut tip: Option<(f64, Pt, Pt, usize, usize)> = None;
+    for (ci, c) in cs.iter().enumerate().filter(|(_, c)| ring_area(c) > 0.0) {
+        let n = c.len();
+        for i in 0..n {
+            let v = c[i];
+            let Some(pv) = (1..n).map(|d| c[(i + n - d) % n]).find(|&q| dist(q, v) >= NEAR) else { continue };
+            let Some(nx) = (1..n).map(|d| c[(i + d) % n]).find(|&q| dist(q, v) >= NEAR) else { continue };
+            let (e1, e2) = (sub(pv, v), sub(nx, v));
+            let (l1, l2) = (norm(e1), norm(e2));
+            if l1 < 1e-9 || l2 < 1e-9 || cross(sub(v, pv), sub(nx, v)) <= 0.0 {
+                continue;
+            }
+            let ang = atan2(abs(cross(e1, e2)), dot(e1, e2));
+            if ang < lim.angle && tip.is_none_or(|t| ang < t.0) {
+                let u = 0.5 * lim.width / sin(max(ang, 1e-6) * 0.5);
+                let p = clean(add(v, mul(e1, min(u, l1) / l1)));
+                let q = clean(add(v, mul(e2, min(u, l2) / l2)));
+                tip = Some((ang, p, q, ci, i));
+            }
+        }
+    }
+    if let Some((_, p, q, ci, i)) = tip {
+        let n = cs[ci].len();
+        let mut chords = vec![(p, q)];
+        // walking from the tip along each of its two edges
+        chords.extend(walk_chord(cs, ci, i, 0.0, lim));
+        chords.extend(walk_chord(cs, ci, (i + n - 1) % n, 1.0, lim));
+        chords.retain(|c| dist(c.0, c.1) > 1e-6);
+        return Some(Defect::Cut(chords));
+    }
+    // two edges facing each other across the inside nearer than `width` (not neighbours)
+    let mut edges: Vec<(usize, usize, Pt, Pt)> = Vec::new();
+    for (ci, c) in cs.iter().enumerate() {
+        let n = c.len();
+        for i in 0..n {
+            edges.push((ci, i, c[i], c[(i + 1) % n]));
+        }
+    }
+    let mut pinch: Option<(f64, Vec<(Pt, Pt)>)> = None;
+    for x in 0..edges.len() {
+        let (ci, i, a0, a1) = edges[x];
+        if dist(a0, a1) < NEAR {
+            continue;
+        }
+        let Some(da) = unit(sub(a1, a0)) else { continue };
+        let na = left(da);
+        for &(cj, j, b0, b1) in &edges[x + 1..] {
+            if ci == cj {
+                let n = cs[ci].len();
+                if (i + 1) % n == j || (j + 1) % n == i {
+                    continue;
+                }
+            }
+            if dist(b0, b1) < NEAR {
+                continue;
+            }
+            let Some(db) = unit(sub(b1, b0)) else { continue };
+            let nb = left(db);
+            if dot(na, nb) >= -0.5 {
+                continue;
+            }
+            // the nearest points of the two edges
+            let mut best = (f64::INFINITY, a0, b0);
+            for (p, a, b) in [(a0, b0, b1), (a1, b0, b1)] {
+                let (d, t) = seg_dist(p, a, b);
+                if d < best.0 {
+                    best = (d, p, lerp(a, b, t));
+                }
+            }
+            for (p, a, b) in [(b0, a0, a1), (b1, a0, a1)] {
+                let (d, t) = seg_dist(p, a, b);
+                if d < best.0 {
+                    best = (d, lerp(a, b, t), p);
+                }
+            }
+            let (d, p, q) = best;
+            if d >= lim.width || d <= 0.0 || dot(sub(q, p), na) <= 0.0 || dot(sub(p, q), nb) <= 0.0 {
+                continue;
+            }
+            if pinch.as_ref().is_none_or(|b| d < b.0) {
+                // the chords: where the two edges are `width` apart (only the narrow tail goes), then the two ends
+                // of the stretch where they face each other, then the nearest points
+                let la = dist(a0, a1);
+                let along = |x: Pt| dot(sub(x, a0), da) / la;
+                let (u0, u1) = (along(b0), along(b1));
+                let (t0, t1) = (max(0.0, min(u0, u1)), min(1.0, max(u0, u1)));
+                let mut chords = Vec::new();
+                // walking along either edge away from the narrow place
+                let tp = max(0.0, min(1.0, dot(sub(p, a0), da) / la));
+                chords.extend(walk_chord(cs, ci, i, tp, lim));
+                let lb = dist(b0, b1);
+                let tq = max(0.0, min(1.0, dot(sub(q, b0), db) / lb));
+                chords.extend(walk_chord(cs, cj, j, tq, lim));
+                if t1 > t0 {
+                    let foot = |t: f64| -> (Pt, Pt, f64) {
+                        let pa = lerp(a0, a1, t);
+                        let (dd, tt) = seg_dist(pa, b0, b1);
+                        (pa, lerp(b0, b1, tt), dd)
+                    };
+                    let (pa0, qa0, d0) = foot(t0);
+                    let (pa1, qa1, d1) = foot(t1);
+                    if (d0 < lim.width) != (d1 < lim.width) && abs(d1 - d0) > 1e-12 {
+                        let t = t0 + (t1 - t0) * (lim.width - d0) / (d1 - d0);
+                        let (pw, qw, _) = foot(max(t0, min(t1, t)));
+                        chords.push((clean(pw), clean(qw)));
+                    }
+                    chords.push((clean(pa0), clean(qa0)));
+                    chords.push((clean(pa1), clean(qa1)));
+                }
+                chords.push((clean(p), clean(q)));
+                chords.retain(|c| dist(c.0, c.1) > 1e-6);
+                if !chords.is_empty() {
+                    pinch = Some((d, chords));
+                }
+            }
+        }
+    }
+    pinch.map(|(_, c)| Defect::Cut(c))
+}
+
+// the parts of a region: each outer contour with the holes inside it
+fn components(cs: &[Vec<Pt>]) -> Vec<Vec<Vec<Pt>>> {
+    let outers: Vec<usize> = (0..cs.len()).filter(|&i| ring_area(&cs[i]) > 0.0).collect();
+    if outers.len() <= 1 {
+        return vec![cs.to_vec()];
+    }
+    let mut parts: Vec<Vec<Vec<Pt>>> = outers.iter().map(|&i| vec![cs[i].clone()]).collect();
+    for (i, c) in cs.iter().enumerate() {
+        if ring_area(c) > 0.0 || c.is_empty() {
+            continue;
+        }
+        // the smallest outer contour that holds the hole's first point
+        let mut best: Option<(f64, usize)> = None;
+        for (x, &o) in outers.iter().enumerate() {
+            if locate(core::slice::from_ref(&cs[o]), c[0]) != Location::Outside {
+                let a = ring_area(&cs[o]);
+                if best.is_none_or(|b| a < b.0) {
+                    best = Some((a, x));
+                }
+            }
+        }
+        parts[best.map_or(0, |b| b.1)].push(cs[i].clone());
+    }
+    parts
+}
+
+// the region cut along p-q (a little past both ends): its pieces, each an outer contour and holes
+fn cut(cs: &[Vec<Pt>], p: Pt, q: Pt) -> Result<Vec<Vec<Vec<Pt>>>, Error> {
+    let Some(d) = unit(sub(q, p)) else { return Ok(Vec::new()) };
+    let e = 1e-5 * (1.0 + dist(p, q));
+    let line = vec![sub(p, mul(d, e)), add(q, mul(d, e))];
+    let ops = [Operand::closed(cs.to_vec()), Operand::open(vec![line])];
+    Ok(region::decompose(&ops, FillRule::NonZero)?
+        .into_iter()
+        .filter(|pc| pc.cover == [0])
+        .map(|pc| outer_first(pc.contours.into_iter().map(|c| c.points).collect()))
+        .collect())
+}
+
+// give a piece of land to the parcel it shares the longest boundary with, if that parcel stays without a defect;
+// else to the next, else to the yard land (None)
+fn give(out: &mut [Parcel], alive: &[bool], skip: usize, piece: Vec<Vec<Pt>>, rest: &mut Vec<Vec<Vec<Pt>>>, lim: &Limits) -> Result<Option<usize>, Error> {
+    let pb = bbox_of(&piece);
+    let mut cand: Vec<(f64, usize)> = (0..out.len())
+        .filter(|&r| r != skip && alive[r] && boxes_meet(&pb, &bbox_of(&out[r].contours), 1e-9))
+        .map(|r| (shared_length(&piece, &out[r].contours), r))
+        .filter(|c| c.0 > 1e-6)
+        .collect();
+    cand.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    for (_, r) in cand {
+        let all: Vec<Vec<Pt>> = out[r].contours.iter().chain(piece.iter()).cloned().collect();
+        let merged = outer_first(region::union(&[Operand::closed(all)], FillRule::NonZero)?.into_iter().map(|c| c.points).collect());
+        if defect(&merged, lim).is_none() && merged.iter().filter(|c| ring_area(c) > 0.0).count() == 1 {
+            out[r].area = area(&merged);
+            out[r].contours = merged;
+            return Ok(Some(r));
+        }
+    }
+    rest.push(piece);
+    Ok(None)
+}
+
+// Every parcel without a defect: a sharp tip or a narrow place is cut off along a chord across it, a parcel too
+// small as a whole is taken; what is cut or taken goes to the neighbour with the longest shared boundary when that
+// stays without a defect, else to the yard land.  A parcel that cannot be mended in eight cuts goes to the yard
+// land whole.
+fn tidy(out: &mut Vec<Parcel>, rest: &mut Vec<Vec<Vec<Pt>>>, lim: &Limits) -> Result<(), Error> {
+    let n = out.len();
+    let mut alive = vec![true; n];
+    let mut tries = vec![0u32; n];
+    for _ in 0..(16 * n + 16) {
+        let mut changed = false;
+        for k in 0..n {
+            if !alive[k] {
+                continue;
+            }
+            // a parcel in several parts keeps the largest, the others go
+            let parts = components(&out[k].contours);
+            if parts.len() > 1 {
+                changed = true;
+                let main = (0..parts.len()).max_by(|&a, &b| area(&parts[a]).total_cmp(&area(&parts[b])).then(b.cmp(&a))).unwrap_or(0);
+                let mut pieces = parts;
+                let keep = pieces.swap_remove(main);
+                out[k].area = area(&keep);
+                out[k].contours = keep;
+                for pc in pieces {
+                    give(out, &alive, k, pc, rest, lim)?;
+                }
+            }
+            let Some(d) = defect(&out[k].contours, lim) else { continue };
+            changed = true;
+            tries[k] += 1;
+            let mut parts = Vec::new();
+            if let Defect::Cut(chords) = &d {
+                if tries[k] <= 8 {
+                    for &(p, q) in chords {
+                        parts = cut(&out[k].contours, p, q)?;
+                        if parts.len() >= 2 {
+                            break;
+                        }
+                    }
+                }
+            }
+            if parts.len() < 2 {
+                // too small, or no cut that parts it: the whole parcel goes (its fronts with it)
+                alive[k] = false;
+                let whole = core::mem::take(&mut out[k].contours);
+                let fronts = core::mem::take(&mut out[k].fronts);
+                if let Some(r) = give(out, &alive, k, whole, rest, lim)? {
+                    if !fronts.is_empty() {
+                        out[r].fronts.extend(fronts);
+                        out[r].out_of_range = true;
+                    }
+                    out[r].corner |= out[k].corner;
+                }
+                continue;
+            }
+            let main = (0..parts.len()).max_by(|&a, &b| area(&parts[a]).total_cmp(&area(&parts[b])).then(b.cmp(&a))).unwrap_or(0);
+            let mut pieces = parts;
+            let keep = pieces.swap_remove(main);
+            out[k].area = area(&keep);
+            out[k].contours = keep;
+            for pc in pieces {
+                give(out, &alive, k, pc, rest, lim)?;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    let mut kept = Vec::with_capacity(n);
+    for (k, p) in core::mem::take(out).into_iter().enumerate() {
+        if alive[k] {
+            kept.push(p);
+        }
+    }
+    *out = kept;
+    Ok(())
 }

@@ -327,11 +327,52 @@ pub(crate) fn interior_point(contours: &[Vec<Pt>]) -> Option<Pt> {
 pub(crate) fn drop_slivers(contours: Vec<region::Contour>) -> Vec<region::Contour> {
     contours
         .into_iter()
+        .map(|mut c| {
+            unspike(&mut c.points, Some(&mut c.marks));
+            c
+        })
+        .filter(|c| c.points.len() >= 3)
         .filter(|c| {
             let a = abs(c.area());
             a >= 1e-6 && a >= ring_length(&c.points) * 1e-5
         })
         .collect()
+}
+
+/// A contour without the slits rounding can leave (the boundary running out to a point and straight back): a vertex
+/// where it turns back on itself, or one closer than 10 µm to its neighbour, is removed until none is left; `facing`, when given, loses
+/// the entry of each removed vertex (the merged edge keeps the facing of the edge before it).
+pub(crate) fn unspike<T>(c: &mut Vec<Pt>, mut facing: Option<&mut Vec<T>>) {
+    let mut i = 0;
+    let mut guard = 0;
+    while c.len() >= 3 && guard < 4 * c.len() + 16 {
+        let n = c.len();
+        if i >= n {
+            i = 0;
+            guard += 1;
+            continue;
+        }
+        let (a, b, d) = (c[(i + n - 1) % n], c[i], c[(i + 1) % n]);
+        let (u, v) = (sub(b, a), sub(d, b));
+        let (lu, lv) = (norm(u), norm(v));
+        // points closer than 10 µm are one (the grid's steps), and a turn straight back goes
+        let back = lu < 1e-5 || lv < 1e-5 || (dot(u, v) < 0.0 && abs(cross(u, v)) <= 1e-9 * lu * lv);
+        if back {
+            c.remove(i);
+            if let Some(f) = facing.as_deref_mut() {
+                if i < f.len() {
+                    f.remove(i);
+                }
+            }
+            i = i.saturating_sub(1);
+            guard += 1;
+        } else {
+            i += 1;
+            if i == n {
+                break;
+            }
+        }
+    }
 }
 
 /// a deterministic generator (xorshift64*), the widths of parcels

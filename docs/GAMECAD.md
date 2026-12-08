@@ -133,16 +133,25 @@ Schnittstelle hat sich geändert.
   zurückgezogen), und zwar so, dass das Snap Rounding die Einmündung sicher bildet. Knoten (`Node`: Ende, Gelenk,
   Einmündung, Kreuzung; Arme gegen den Uhrzeigersinn nach exaktem Winkel), Kanten (`Edge`: Stück einer Linie
   zwischen zwei Knoten, mit ihrer Lage entlang der Linie), Flächen (`Face`: die beschränkten, mit Löchern).
-- **Straßenflächen** (`Network::streets()`): je Kante ein Streifen (Vierecke je Segment, runde Fuge außen an jedem
-  Knick, auf Wunsch runde Enden an Sackgassen), je Knoten mit drei und mehr Armen ein Kreuzungsvieleck: je Arm der
-  Mund quer über die Straße, zwischen zwei Nachbararmen die Ecke als Kreisbogen mit dem kleineren der beiden
-  Radien (auf gekrümmten Armen Segment für Segment gesucht; zu wenig Platz: kleinerer Radius und
-  `Issue::RadiusReduced`; spitze Winkel: Fase; parallele Ränder: Stufe; überstumpfe Seite: runde Fuge). Knoten,
-  deren Verbindungskante kürzer ist als ihre beiden größten halben Breiten zusammen, werden eine Kreuzung (versetzte
-  Einmündungen, zwei Kreuzungen dicht beieinander). Die Stücke (`Piece`) überlappen nicht: Kreuzung = ihr Vieleck
-  ohne die Kreuzungen davor, Kante = ihr Streifen ohne alle Kreuzungen und ohne die Streifen der Kanten davor
-  (exakte Boolesche Operationen von region). Jedes Stück gehört einer Kante oder einem Knoten (`Owner`), jede
-  Randkante sagt, woran sie liegt (`Facing`: Seite einer Straße, Ende, Ecke einer Kreuzung, Naht zum Nachbarstück).
+- **Straßenflächen** (`Network::streets()`): je Knoten mit drei und mehr Armen ein Kreuzungsvieleck: je Arm der Mund
+  quer über die Straße, zwischen zwei Nachbararmen die Ecke als Kreisbogen mit dem kleineren der beiden Radien (auf
+  gekrümmten Armen Segment für Segment gesucht; zu wenig Platz: kleinerer Radius und `Issue::RadiusReduced`;
+  parallele Ränder: Stufe; überstumpfe Seite: runde Fuge). Wo sich zwei Straßenränder unter weniger als 60° träfen
+  und kein Bogen von `MIN_LAND_TIP / 2` sie rundet, schneidet die Kreuzung quer ab, wo das Land dazwischen
+  `MIN_LAND_TIP` (4 m) breit ist: keine Landnadel. Der Mund liegt mindestens dort, wo der Streifen des Arms die
+  Streifen der anderen Arme verlässt (keine Straße läuft durch ihre Kreuzung); eine Sackgasse, die kaum länger als
+  die Kreuzung ist, gehört ganz zu ihr. Knoten, deren Verbindungskante kürzer ist als ihre beiden größten halben
+  Breiten zusammen oder als die Reichweiten, die ihre Kreuzungen auf ihr brauchen (Bogentangenten, Nadelschnitte),
+  werden eine Kreuzung (versetzte Einmündungen, Kreuzungen dicht beieinander oder unter flachem Winkel). Jeder
+  Streifen einer Kante (Vierecke je Segment, runde Fuge außen an jedem Knick, auf Wunsch runde Enden an Sackgassen)
+  wird an den Mündern gerade abgeschnitten: das Stück dazwischen gehört der Kante, die Stücke vom Knoten bis zum Mund
+  der Kreuzung, ebenso die ganzen Streifen der kurzen Kanten einer zusammengelegten Kreuzung. Kante = ihr Stück ohne
+  die Stücke der Kanten davor; Kreuzung = ihr Vieleck mit den Stücken ihrer Arme, ohne die Kantenstücke und ohne die
+  Kreuzungen davor (exakte Boolesche Operationen von region). Kreuzung und Kante stoßen so Kante an Kante an den
+  Mündern aneinander, nichts überlappt. Löcher unter `Options::min_area`, die kein anderes Stück füllt, werden
+  Straße; Schlitze aus der Rundung (Rand zu einem Punkt und gerade zurück) fallen aus allen Konturen. Jedes Stück
+  gehört einer Kante oder einem Knoten (`Owner`), jede Randkante sagt, woran sie liegt (`Facing`: Seite einer
+  Straße, Ende, Ecke einer Kreuzung, Naht zum Nachbarstück).
 - **Baublöcke** (`Streets::blocks(net, region)`): regions Zerlegung von [Gebiet, Straßenfläche]; jedes Stück Land
   ist ein Block mit seinen Löchern, jede Randkante mit ihrem `Facing` (über die Marken zurück zum Straßenstück),
   dazu die Fläche des Graphen, in der er liegt. Ohne Gebiet nur die beschränkten Flächen; mit Gebiet auch das Land
@@ -159,8 +168,15 @@ Schnittstelle hat sich geändert.
   alle zwei Meter. Wo sich Parzellen überdecken, gewinnt die Eckparzelle, dann die der längeren Front (die „Beta
   Strips“ von Vanegas u. a. 2012: Seiten rechtwinklig zur Straße statt der Diagonale des Skeletts); Land, das
   niemand erreicht, kommt zur Nachbarparzelle mit der längsten gemeinsamen Grenze oder bleibt Hofland
-  (`Parcels::rest`). Jede Parzelle kennt ihre Fronten (`Front`: Straße, Punkte, Länge) und ob sie eine Ecke nimmt
-  oder ihre Breite den Bereich verlassen musste (`out_of_range`: Front zu kurz für den Bereich).
+  (`Parcels::rest`). Zuletzt darf keine Parzelle Zacke, Nadel oder Streifen sein: zwischen zwei einander
+  gegenüberliegenden Kanten mindestens min(3 m, halbe kleinste Breite), konvexe Ecken mindestens 20°
+  (`PARCEL_MIN_ANGLE`), Fläche mindestens ein Viertel der kleinsten Breite zum Quadrat. Eine Spitze oder Engstelle
+  wird quer abgeschnitten, wo die Parzelle diese Breite erreicht (Strahlen quer zur Kante, von der engen Seite weg);
+  eine zu kleine Parzelle oder eine, die acht Schnitte nicht heilen, geht ganz. Das Abgeschnittene kommt zur
+  Nachbarparzelle mit der längsten gemeinsamen Grenze, wenn sie dabei fehlerfrei bleibt, sonst ins Hofland. Jede
+  Parzelle kennt ihre Fronten (`Front`: Straße, Punkte, Länge) und ob sie eine Ecke nimmt oder ihre Breite den
+  Bereich verlassen musste (`out_of_range`: Front zu kurz für den Bereich, oder sie hat die Front einer
+  aufgelösten Nachbarparzelle übernommen).
 - **Brücken** (`bridges(net, streets, water)`): je Wasserkörper (Konturen; ein Fluss als Linie wird einer über
   `Network::build(..).streets()?.outline()`) und Kante jedes Stück der Mittellinie über dem Wasser: Punkte an den
   Ufern, Lage entlang der Linie, Spannweite, Breite, Deck (die Straßenfläche über dem Wasser).
@@ -208,16 +224,22 @@ von 480 Kanten, 196 Blöcken und 2000 Parzellen braucht im Debug-Build 0,36 s, i
 - **Rastern und Snap Rounding von region statt eigener Schnittpunkte:** Dieselben exakten Entscheidungen wie bei
   den Flächenoperationen; drei Linien durch fast einen Punkt, Berührungen und Überdeckungen sind keine Sonderfälle.
   Das Raster hängt an der Box des Netzes (ein Schritt ist 10⁻⁹ der Ausdehnung, bei 3 km etwa 3 µm).
-- **Kreuzungsvieleck plus Streifen, Überlappungen nach Vorrang aufgelöst** (statt einer morphologischen Schließung
-  der ganzen Straßenfläche): Die Stücke wissen so, zu welcher Straße oder Kreuzung sie gehören, und die Ecken sind
-  echte Kreisbögen. Knicke innerhalb einer Linie und an Gelenken (zwei Linien Ende an Ende) bekommen innen keine
-  Rundung, außen eine runde Fuge; wer einen runden Knick will, zeichnet einen Bogen.
+- **Kreuzungsvieleck plus Streifen, an den Mündern geschnitten** (statt einer morphologischen Schließung der ganzen
+  Straßenfläche): Die Stücke wissen so, zu welcher Straße oder Kreuzung sie gehören, und die Ecken sind echte
+  Kreisbögen. Erst zog jede Kante ihren ganzen Streifen ohne die Kreuzungen ab; das ließ an zusammengelegten
+  Kreuzungen Kerben, Stufen und Zacken stehen (Prüfung des Koordinators, Bilder `before/`). Jetzt schneidet der Mund
+  den Streifen, und eine Kante hat Vorrang vor ihrer eigenen Kreuzung, wo deren Ecke über einen Mund reicht. Knicke
+  innerhalb einer Linie und an Gelenken (zwei Linien Ende an Ende) bekommen innen keine Rundung, außen eine runde
+  Fuge; wer einen runden Knick will, zeichnet einen Bogen.
 - **Parzellen ohne geradliniges Skelett:** Das Ereignisverfahren des Straight Skeleton ist bei parallelen Kanten und
   gleichzeitigen Ereignissen empfindlich. Die Regel oben braucht nur Abstände entlang von Strahlen, ist lokal und
   deterministisch, gibt zwischen gegenüberliegenden Fronten die Mittellinie des Skeletts und an rechten Winkeln
   rechtwinklige Parzellen. Erst kam die reine Mittellinie aller Fronten (Skelett): Sie gab in quadratischen
   Blöcken Windradformen und wurde verworfen.
 - **Tiefe 40 m als Vorschlag:** Ohne Grenze reichen Parzellen offener Blöcke bis an den Gebietsrand.
+- **Grenzwerte der Parzellen:** 3 m (oder die halbe kleinste Breite) als schmalste Stelle, weil ein Teil unter 3 m
+  für ein Grundstück von 6–14 m nichts taugt; 20° als spitzeste Ecke; die Landspitze an Kreuzungen (4 m) liegt
+  darüber, sodass Eckparzellen dort bleiben. Was niemand fehlerfrei aufnimmt, wird Hofland statt einer Zacke.
 - **Das Wasser gehört dem Aufrufer:** `blocks` zieht kein Wasser ab; als Gebiet gibt man „Welt ohne Wasser“.
 
 ### Tests und Bilder
@@ -231,15 +253,18 @@ zyklische Front), gekrümmte Straße mit Kreuzung, Sackgassen (eckig und rund), 
 gegen die Formel, Decks, keine Blöcke und Parzellen im Wasser), verschachtelte Ringe (Fläche mit Loch),
 schlechte Eingaben, aufeinanderliegende Linien und Enden auf Linien, weit draußen (3 km, 5000 km) und winzig (2 cm
 breit), Abfragen, 30 zufällige Netze (Straßen + Blöcke = Gebiet, nichts überlappt, jede Parzelle in ihrem Block,
-Breiten im Bereich bis auf die gemeldeten, dieselbe Eingabe gibt dieselbe Ausgabe) und eine Prüfsumme über Netz,
-Stücke, Blöcke und Parzellen (`0xdf17428a17a2b09d`: unter Windows x86-64 und in wasm32 gleich, dort die Szene als
-cdylib gebaut und in Node gerechnet, mit der portablen Wurzel und Trigonometrie und 32-Bit-Indizes).
+Breiten im Bereich bis auf die gemeldeten, dieselbe Eingabe gibt dieselbe Ausgabe; zuletzt 3819 Parzellen, davon 838
+von der letzten Säuberung geheilt und 151 mit `out_of_range`) und eine Prüfsumme über Netz, Stücke, Blöcke und
+Parzellen (`0x5f181b9780cb36d6`: unter Windows x86-64 und in wasm32 gleich, dort die Szene als cdylib gebaut und in
+Node gerechnet, mit der portablen Wurzel und Trigonometrie und 32-Bit-Indizes). Jede geprüfte Parzelle (alle Tests,
+alle Bilder) erfüllt die drei Grenzwerte, besteht aus einem Stück und liegt in ihrem Block.
 
 Bilder (`GEOM_PLAN_PICTURES=Ordner cargo test -p jflib-geom --lib plan_pictures`, gezeichnet mit lib/gfx):
 `plan_cross_t_y.png`, `plan_staggered.png` (versetzte Einmündung als eine Kreuzung neben
 zwei Einmündungen 15 m auseinander), `plan_grid.png`, `plan_ring_curve.png`, `plan_river_bridges.png`,
 `plan_random.png` und drei Nahaufnahmen (`plan_random_zoom1.png`, `plan_random_zoom2.png`, `plan_ring_zoom.png`),
-abgelegt in `Documents\JFLib-wip-archiv\gamecad-geom`. Straßen grau (Kreuzungen dunkler), Blöcke in hellen
+abgelegt in `Documents\JFLib-wip-archiv\gamecad-geom`, der Stand vor der Prüfung des Koordinators in `before\`.
+Straßen grau (Kreuzungen dunkler), Blöcke in hellen
 Farben, Parzellen umrandet (Eckparzellen dunkler, Fronten braun), Hofland fast weiß, Knoten markiert (Kreuzung
 rot, Einmündung orange, Sackgasse blau), Wasser blau, Brückendecks braun.
 
@@ -247,7 +272,8 @@ rot, Einmündung orange, Sackgasse blau), Wasser blau, Brückendecks braun.
 
 - Unter Linux und ARM64 sind die Unit-Tests nicht gelaufen (die Suite führt sie nur auf dem Wirt aus); wasm32
   gibt dieselbe Prüfsumme wie Windows, Linux x86-64 rechnet mit denselben Befehlen.
-- In verwinkelten Blöcken (Sackgassen, die hineinragen, viele Fronten in schiefen Winkeln) werden einzelne
-  Parzellen unregelmäßig (Zacken, L-Formen); das ist der Fall für das Verschieben von Hand.
-- Sehr flache Kreuzungen (unter etwa 20°) geben lange, spitze Kreuzungsflächen.
+- In verwinkelten Blöcken (Sackgassen, die hineinragen, viele Fronten in schiefen Winkeln) bleiben einzelne
+  Parzellen unregelmäßig (L-Formen, Stufen, kleine Hofstücke dazwischen), ohne Zacken und Nadeln; das ist der
+  Fall für das Verschieben von Hand.
+- Sehr flache Kreuzungen (unter etwa 20°) geben lange Kreuzungsflächen, die mehrere Knoten zusammenfassen.
 - Knicke innerhalb einer Linie werden innen nicht gerundet (siehe Entscheidungen).

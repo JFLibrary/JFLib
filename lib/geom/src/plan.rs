@@ -35,24 +35,33 @@
 // changes; a closed line without a crossing gets one at its smallest vertex.  Arms are sorted by the exact angle
 // of their first grid segment, faces traced as cycles (exact areas in i128), holes found by exact point tests.
 //
-// How the street area is built: each edge is a strip (a quad per segment with the widths at its ends, a round
-// join on the outer side of each bend; a round cap at a dead end when Options::round_ends), each node of degree
-// 3 or more a junction polygon: per arm its mouth across the street at distance s, between two neighbouring arms
-// the corner (a circular fillet of the smaller of the two lines' radii, tangent to both street edges, on
-// polyline arms found segment by segment; reduced when the arm is too short; a sharp corner, a chamfer for
-// acute angles without room, a step where the edges run parallel, a round join on a reflex side).  s is the
-// larger of the two tangent distances on the arm, at most half the edge (the whole one towards an end).  Nodes
-// joined by an edge shorter than their widest half-widths together (two crossings a step apart, a staggered
-// junction) make one junction: its arms' polylines begin behind their nodes so that their sides reach across,
-// sorted about the nodes' centre.  Piece of junction n = its polygon minus the junctions before it; piece of
-// edge e = its strip minus every junction and the strips of the edges before it (region's exact Boolean
-// operations): no two pieces overlap, together they are the union, and a bend through a joint (two lines
-// meeting end to end) is a join, not a junction.
+// How the street area is built: each node of degree 3 or more gets a junction polygon: per arm its mouth across
+// the street at distance s, between two neighbouring arms the corner (a circular fillet of the smaller of the two
+// lines' radii, tangent to both street edges, on polyline arms found segment by segment; reduced when the arm is
+// too short; a sharp corner; where the edges would meet at less than 60 degrees and no fillet of MIN_LAND_TIP / 2
+// rounds them, a cut across where the land between them is MIN_LAND_TIP wide, so no needle of land is left; a
+// step where the edges run parallel; a round join on a reflex side).  s is the larger of the two tangent
+// distances on the arm and at least where the arm's strip leaves the other arms' strips, at most half the edge
+// (the whole one towards an end; a dead end barely longer than the junction goes to it whole).  Nodes joined by
+// an edge shorter than their widest half-widths together, or shorter than the reaches their junctions want along
+// it (fillet tangents and needle cuts on the first segments), make one junction (two crossings a step apart, a
+// staggered junction, crossings at shallow angles): its arms' polylines begin behind their nodes so that their
+// sides reach across, sorted about the nodes' centre.  Each edge's strip (a quad per segment with the widths at
+// its ends, a round join on the outer side of each bend, a round cap at a dead end when Options::round_ends) is
+// cut straight across at the mouths: the part between them is the edge's piece, the parts from the nodes to the
+// mouths go with the junction, and so do the whole strips of a cluster's short edges.  Piece of edge e = its part
+// minus the parts of the edges before it; piece of junction n = its polygon with its arms' parts, minus the
+// edges' pieces (an edge keeps its strip where a junction's corner reaches past a mouth) and the junctions before
+// it (region's exact Boolean operations).  So junctions and edges meet edge to edge at the mouths, no two pieces
+// overlap, together they are the union, and a bend through a joint (two lines meeting end to end) is a join, not
+// a junction.  A hole in a piece smaller than Options::min_area that no other piece fills is filled, and the
+// slits rounding can leave (a boundary out to a point and straight back) are removed from every contour.
 //
 // Blocks are region's decomposition of [region, street area]: every piece of land with its boundary marks,
 // mapped back to the street piece and its Facing.  Parcels are laid out along the fronts of each block (see
 // parcels.rs): rays square to the front, ending in the middle between opposite fronts, corners resolved like
-// Vanegas' beta strips, overlaps and gaps resolved by one decomposition with the block.
+// Vanegas' beta strips, overlaps and gaps resolved by one decomposition with the block, and at the end no parcel
+// left with a sharp tip, a narrow place or too little area (cut off and given to a neighbour or to yard land).
 //
 // Deterministic like the rest of geom: + - * / and correctly rounded square roots in f64, sin / cos / atan2
 // from the portable math, sorting with unique keys, no unordered containers, the topology on integers.
@@ -64,11 +73,11 @@ use alloc::vec::Vec;
 mod area;
 mod blocks;
 mod net;
-mod parcels;
-mod util;
+pub(crate) mod parcels;
+pub(crate) mod util;
 mod water;
 
-pub use parcels::parcels;
+pub use parcels::{PARCEL_MIN_ANGLE, parcels};
 pub use util::{Location, area, locate, overlap_area, polygon_distance, touches};
 pub use water::bridges;
 
@@ -83,6 +92,11 @@ pub const MAX_WIDTH: f64 = 1000.0;
 
 /// the most points of all lines together
 pub const MAX_POINTS: usize = 1 << 20;
+
+/// The narrowest tip of land (metres) a junction leaves between two streets meeting at less than 60 degrees: where
+/// their edges would meet in a needle (or a fillet narrower than this rounds them), the junction cuts across where
+/// the land between them is this wide.
+pub const MIN_LAND_TIP: f64 = 4.0;
 
 /// A centre line: a street, a lane, a path, a river.  `width` is the full width (both sides); `widths`, when not
 /// empty, one per point instead (linear between them).  `radius`: the corners where this line meets another are
@@ -374,7 +388,8 @@ pub struct ParcelOptions {
     /// a front that turns by more than this (degrees, towards the block) is a corner: a corner parcel takes it
     pub corner_turn: f64,
     /// with a finite depth, land left behind the parcels from this area on (square metres) stays yard land
-    /// (Parcels::rest); smaller gaps join the parcel next to them
+    /// (Parcels::rest); smaller gaps join the parcel next to them.  (Every parcel also gets at least min(3 m,
+    /// min_width / 2) between facing edges, convex corners of PARCEL_MIN_ANGLE and min_width² / 4 in area.)
     pub min_rest: f64,
 }
 

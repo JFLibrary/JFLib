@@ -223,6 +223,8 @@ struct Corner {
     b: f64,
     pts: Vec<Pt>,
     reduced: Option<f64>,
+    // cut across a needle of land: the mouth may reach past smax
+    needle: bool,
 }
 
 // the circle of radius r tangent to arm i's left side and arm j's right side, outside both: segment pairs in
@@ -309,7 +311,9 @@ fn fillet_pts(c: Pt, ta: Pt, tb: Pt, r: f64, tol: f64) -> Vec<Pt> {
 }
 
 // `cluster`: the arms leave from several nodes about `node` (their centre): convex by the reference points,
-// a reflex side straight across
+// a reflex side straight across.  Where the two street edges would meet at less than 60 degrees and no fillet of
+// half MIN_LAND_TIP rounds them, the corner is cut across where the land between them is MIN_LAND_TIP wide (no
+// needle of land is left; that cut may reach past smax).
 fn corner(ai: &ArmG, aj: &ArmG, node: Pt, tol: f64, cluster: bool) -> Corner {
     let c = if cluster {
         let v = cross(sub(ai.q, node), sub(aj.q, node));
@@ -319,20 +323,37 @@ fn corner(ai: &ArmG, aj: &ArmG, node: Pt, tol: f64, cluster: bool) -> Corner {
     };
     let pi = ai.poly.side(ai.ext, true);
     let pj = aj.poly.side(aj.ext, false);
-    let step = Corner { a: ai.ext, b: aj.ext, pts: vec![pi, pj], reduced: None };
+    let step = Corner { a: ai.ext, b: aj.ext, pts: vec![pi, pj], reduced: None, needle: false };
     if c < 0 && !cluster {
         // a reflex side: a round join about the node
         let (a0, a1) = (angle(sub(pi, node)), angle(sub(pj, node)));
         let mut pts = vec![pi];
         pts.extend(arc_inner(node, dist(pi, node), dist(pj, node), a0, ccw_sweep(a0, a1), tol));
         pts.push(pj);
-        return Corner { a: 0.0, b: 0.0, pts, reduced: None };
+        return Corner { a: 0.0, b: 0.0, pts, reduced: None, needle: false };
     }
     if c <= 0 {
         return step;
     }
-    let fits = |f: &(f64, f64, Pt, Pt, Pt)| f.0 <= ai.smax && f.1 <= aj.smax;
     let r = min(ai.radius, aj.radius);
+    let shrunk = (r > 0.0).then_some(0.0);
+    let meet = sharp(ai, aj);
+    // the cut across a needle: from where the edges meet, along both, until the land is MIN_LAND_TIP wide
+    let needle = |sa: f64, sb: f64| -> Option<Corner> {
+        let (ka, _) = ai.poly.at(sa);
+        let (kb, _) = aj.poly.at(sb);
+        let (a0, a1) = ai.poly.side_seg(ka, true);
+        let (b0, b1) = aj.poly.side_seg(kb, false);
+        let (da, db) = (unit(sub(a1, a0))?, unit(sub(b1, b0))?);
+        let th = atan2(abs(cross(da, db)), dot(da, db));
+        if th >= core::f64::consts::FRAC_PI_3 - 1e-4 {
+            return None;
+        }
+        let u = 0.5 * MIN_LAND_TIP / sin(max(th, 1e-3) * 0.5);
+        let (a, b) = (min(sa + u, ai.poly.len()), min(sb + u, aj.poly.len()));
+        Some(Corner { a, b, pts: vec![ai.poly.side(a, true), aj.poly.side(b, false)], reduced: shrunk, needle: true })
+    };
+    let fits = |f: &(f64, f64, Pt, Pt, Pt)| f.0 <= ai.smax && f.1 <= aj.smax;
     if r > 0.0 {
         let mut got = fillet(ai, aj, r).filter(fits).map(|f| (r, f));
         if got.is_none() {
@@ -351,27 +372,48 @@ fn corner(ai: &ArmG, aj: &ArmG, node: Pt, tol: f64, cluster: bool) -> Corner {
         }
         if let Some((rr, (sa, sb, cc, ta, tb))) = got {
             if rr > 1e-3 {
+                if 2.0 * rr < MIN_LAND_TIP {
+                    if let Some((ma, mb, _)) = meet {
+                        if let Some(nc) = needle(ma, mb) {
+                            return nc;
+                        }
+                    }
+                }
                 let reduced = (rr < r * 0.999).then_some(rr);
-                return Corner { a: sa, b: sb, pts: fillet_pts(cc, ta, tb, rr, tol), reduced };
+                return Corner { a: sa, b: sb, pts: fillet_pts(cc, ta, tb, rr, tol), reduced, needle: false };
             }
         }
     }
-    if let Some((sa, sb, p)) = sharp(ai, aj) {
-        if sa <= ai.smax && sb <= aj.smax {
-            return Corner { a: sa, b: sb, pts: vec![p], reduced: (r > 0.0).then_some(0.0) };
+    if let Some((sa, sb, p)) = meet {
+        if let Some(nc) = needle(sa, sb) {
+            return nc;
         }
-        // an acute corner without room: cut across where the arms end
+        if sa <= ai.smax && sb <= aj.smax {
+            return Corner { a: sa, b: sb, pts: vec![p], reduced: shrunk, needle: false };
+        }
+        // a corner without room: cut across where the arms end
         let (sa, sb) = (min(sa, ai.smax), min(sb, aj.smax));
-        return Corner { a: sa, b: sb, pts: vec![ai.poly.side(sa, true), aj.poly.side(sb, false)], reduced: (r > 0.0).then_some(0.0) };
+        return Corner { a: sa, b: sb, pts: vec![ai.poly.side(sa, true), aj.poly.side(sb, false)], reduced: shrunk, needle: false };
     }
     // the sides run apart (parallel or a step in width): straight across at the node
     step
 }
 
+// Where a junction meets an arm: the arc length along the edge (in the edge's direction) and the points of the
+// edge's right and left side there.  The junction's polygon, the arm's part of the strip it takes and the edge's
+// own piece all use these points, so they meet edge to edge.
+#[derive(Copy, Clone, Debug)]
+struct Clip {
+    s: f64,
+    right: Pt,
+    left: Pt,
+}
+
 // The junction polygon of a node, or of a cluster of nodes joined by short edges (`nodes`, rising; `internal`
-// marks those edges, which give no arm), and the facing of each of its edges; the smallest radius used when one
-// had to shrink.
-fn junction(net: &Network, geo: &[EdgeGeo], nodes: &[usize], internal: &[bool]) -> (Vec<Pt>, Vec<Facing>, Option<f64>) {
+// marks those edges, which give no arm), the facing of each of its edges, the smallest radius used when one
+// had to shrink, and its mouths: (edge, the arm starts at the edge's first node, the clip in the edge's terms).
+#[allow(clippy::type_complexity)]
+fn junction(net: &Network, geo: &[EdgeGeo], nodes: &[usize], internal: &[bool]) -> (Vec<Pt>, Vec<Facing>, Option<f64>, Vec<(usize, bool, Clip)>) {
     let tol = net.options.tolerance;
     let rep = nodes[0];
     let cluster = nodes.len() > 1;
@@ -398,6 +440,7 @@ fn junction(net: &Network, geo: &[EdgeGeo], nodes: &[usize], internal: &[bool]) 
         }
     }
     let mut arms: Vec<ArmG> = Vec::with_capacity(list.len());
+    let mut dead: Vec<bool> = Vec::with_capacity(list.len());
     for &(n, a) in &list {
         let ed = &net.edges[a.edge as usize];
         let mut pts = ed.points.clone();
@@ -419,6 +462,7 @@ fn junction(net: &Network, geo: &[EdgeGeo], nodes: &[usize], internal: &[bool]) 
         let m = g.len();
         let (p, q) = if a.out { (g[0], g[1]) } else { (g[m - 1], g[m - 2]) };
         let other = if a.out { ed.to } else { ed.from };
+        dead.push(net.nodes[other as usize].arms.len() == 1);
         let share = if nodes.contains(&(other as usize)) || net.nodes[other as usize].arms.len() >= 3 { 0.5 } else { 1.0 };
         let qp = poly.point(ext + min(len, reach + hmax + 1.0));
         arms.push(ArmG {
@@ -435,16 +479,72 @@ fn junction(net: &Network, geo: &[EdgeGeo], nodes: &[usize], internal: &[bool]) 
         });
     }
     if cluster {
-        // about the centre, counter-clockwise from east
-        arms.sort_by(|x, y| {
-            let (ax, ay) = (angle(sub(x.q, centre)), angle(sub(y.q, centre)));
-            ax.total_cmp(&ay).then((x.e, x.out).cmp(&(y.e, y.out)))
+        // about the centre, counter-clockwise from east; `dead` follows
+        let mut idx: Vec<usize> = (0..arms.len()).collect();
+        idx.sort_by(|&x, &y| {
+            let (ax, ay) = (angle(sub(arms[x].q, centre)), angle(sub(arms[y].q, centre)));
+            ax.total_cmp(&ay).then((arms[x].e, arms[x].out).cmp(&(arms[y].e, arms[y].out)))
         });
+        let mut sorted: Vec<Option<ArmG>> = arms.into_iter().map(Some).collect();
+        arms = idx.iter().map(|&i| sorted[i].take().unwrap_or_else(|| unreachable!())).collect();
+        dead = idx.iter().map(|&i| dead[i]).collect();
     }
     let k = arms.len();
     let corners: Vec<Corner> = (0..k).map(|i| corner(&arms[i], &arms[(i + 1) % k], centre, tol, cluster)).collect();
-    let mouth: Vec<f64> =
-        (0..k).map(|i| max(arms[i].ext, min(arms[i].smax, max(corners[i].a, corners[(i + k - 1) % k].b)))).collect();
+    // where each arm's strip leaves the other arms' strips: the farthest crossing of its sides with theirs (within
+    // 8 half-widths and 4 radii); its mouth lies at least there, so that no edge's strip runs through its junction
+    let reach_cap = 8.0 * hmax + 4.0 * rmax;
+    let clear: Vec<f64> = (0..k)
+        .map(|i| {
+            let ai = &arms[i];
+            let mut best: f64 = 0.0;
+            for (j, aj) in arms.iter().enumerate() {
+                if j == i {
+                    continue;
+                }
+                for ka in 0..ai.poly.segs().min(32) {
+                    if ai.poly.cum[ka] > ai.ext + reach_cap {
+                        break;
+                    }
+                    for kb in 0..aj.poly.segs().min(32) {
+                        if aj.poly.cum[kb] > aj.ext + reach_cap {
+                            break;
+                        }
+                        for (li, lj) in [(true, true), (true, false), (false, true), (false, false)] {
+                            let (a0, a1) = ai.poly.side_seg(ka, li);
+                            let (b0, b1) = aj.poly.side_seg(kb, lj);
+                            let (r, q) = (sub(a1, a0), sub(b1, b0));
+                            let den = cross(r, q);
+                            if abs(den) <= 1e-12 * norm(r) * norm(q) {
+                                continue;
+                            }
+                            let t = cross(sub(b0, a0), q) / den;
+                            let u = cross(sub(b0, a0), r) / den;
+                            if (0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u) {
+                                best = max(best, ai.poly.cum[ka] + (ai.poly.cum[ka + 1] - ai.poly.cum[ka]) * t);
+                            }
+                        }
+                    }
+                }
+            }
+            min(best, ai.ext + reach_cap)
+        })
+        .collect();
+    let mouth: Vec<f64> = (0..k)
+        .map(|i| {
+            let (c0, c1) = (&corners[i], &corners[(i + k - 1) % k]);
+            let lim = if c0.needle || c1.needle { arms[i].poly.len() } else { arms[i].smax };
+            let mut s = max(arms[i].ext, min(lim, max(c0.a, c1.b)));
+            s = max(s, min(clear[i], arms[i].poly.len()));
+            // a dead end barely longer than the junction goes to it whole
+            let len = arms[i].poly.len();
+            if dead[i] && len - s < max(arms[i].poly.h[arms[i].poly.h.len() - 1], MIN_LAND_TIP) {
+                s = len;
+            }
+            s
+        })
+        .collect();
+    let rl: Vec<(Pt, Pt)> = (0..k).map(|i| (arms[i].poly.side(mouth[i], false), arms[i].poly.side(mouth[i], true))).collect();
     let mut pts: Vec<Pt> = Vec::new();
     let mut fac: Vec<Facing> = Vec::new();
     let mut push = |p: Pt, f: Facing| {
@@ -459,8 +559,8 @@ fn junction(net: &Network, geo: &[EdgeGeo], nodes: &[usize], internal: &[bool]) 
     for i in 0..k {
         let j = (i + 1) % k;
         let (ai, aj) = (&arms[i], &arms[j]);
-        push(ai.poly.side(mouth[i], false), Facing::Seam(Owner::Edge(ai.e as u32)));
-        push(ai.poly.side(mouth[i], true), ai.facing(true));
+        push(rl[i].0, Facing::Seam(Owner::Edge(ai.e as u32)));
+        push(rl[i].1, ai.facing(true));
         let mut back = ai.side_points(&geo[ai.e], true, corners[i].a, mouth[i]);
         back.reverse();
         for p in back {
@@ -480,7 +580,19 @@ fn junction(net: &Network, geo: &[EdgeGeo], nodes: &[usize], internal: &[bool]) 
         fac.pop();
     }
     let reduced = corners.iter().filter_map(|c| c.reduced).fold(None, |m: Option<f64>, r| Some(m.map_or(r, |x| min(x, r))));
-    (pts, fac, reduced)
+    let mouths = (0..k)
+        .map(|i| {
+            let a = &arms[i];
+            let along = mouth[i] - a.ext;
+            let clip = if a.out {
+                Clip { s: along, right: rl[i].0, left: rl[i].1 }
+            } else {
+                Clip { s: geo[a.e].poly.len() - along, right: rl[i].1, left: rl[i].0 }
+            };
+            (a.e, a.out, clip)
+        })
+        .collect();
+    (pts, fac, reduced, mouths)
 }
 
 // the wedge of a round join: [p, arc in the order of the polygon] counter-clockwise, the arc's facing
@@ -498,14 +610,37 @@ fn wedge(p: Pt, join: &[Pt], outer_left: bool, f: Facing) -> (Vec<Pt>, Vec<Facin
     (pts, fac)
 }
 
-// the strip of edge e: quads, the outer joins of its bends and of the joints at its ends, the caps of dead ends
-fn strip(net: &Network, geo: &[EdgeGeo], e: usize) -> (Vec<Vec<Pt>>, Vec<Vec<Facing>>) {
+// the side of segment k at arc length s (s within the segment): exactly its corner at either end
+fn side_k(pl: &Poly, k: usize, s: f64, on_left: bool) -> Pt {
+    let l = pl.cum[k + 1] - pl.cum[k];
+    let t = if l > 0.0 { (s - pl.cum[k]) / l } else { 0.0 };
+    let h = lerp1(pl.h[k], pl.h[k + 1], t);
+    off(lerp_x(pl.p[k], pl.p[k + 1], t), pl.n[k], if on_left { h } else { -h })
+}
+
+// The strip of edge e between two clips (None: its own end there, with the outer join of a joint or a dead end's
+// round cap): quads cut across at the clips, the outer joins of the bends between.  `seam`: what the cut faces at
+// the start and at the end.
+fn strip_range(
+    net: &Network,
+    geo: &[EdgeGeo],
+    e: usize,
+    start: Option<Clip>,
+    end: Option<Clip>,
+    seam: [Facing; 2],
+) -> (Vec<Vec<Pt>>, Vec<Vec<Facing>>) {
     let ed = &net.edges[e];
     let g = &geo[e];
     let pl = &g.poly;
     let ns = pl.segs();
     let line = ed.line;
     let tol = net.options.tolerance;
+    let (s0, s1) = (start.map_or(0.0, |c| c.s), end.map_or(pl.len(), |c| c.s));
+    let mut cs: Vec<Vec<Pt>> = Vec::new();
+    let mut fs: Vec<Vec<Facing>> = Vec::new();
+    if s1 - s0 <= 1e-9 {
+        return (cs, fs);
+    }
     let side = |left: bool| Facing::Side { line, edge: e as u32, left };
     let cap = |node: u32| -> Facing {
         let arms = &net.nodes[node as usize].arms;
@@ -518,20 +653,40 @@ fn strip(net: &Network, geo: &[EdgeGeo], e: usize) -> (Vec<Vec<Pt>>, Vec<Vec<Fac
             _ => Facing::Seam(Owner::Node(node)),
         }
     };
-    let mut cs: Vec<Vec<Pt>> = Vec::new();
-    let mut fs: Vec<Vec<Facing>> = Vec::new();
     for k in 0..ns {
-        let (r0, r1) = pl.side_seg(k, false);
-        let (l0, l1) = pl.side_seg(k, true);
+        let (c0, c1) = (pl.cum[k], pl.cum[k + 1]);
+        if c1 <= s0 || c0 >= s1 {
+            continue;
+        }
+        let (a, b) = (max(s0, c0), min(s1, c1));
+        if b - a <= 1e-12 {
+            continue;
+        }
+        let first = start.filter(|_| a == s0);
+        let last = end.filter(|_| b == s1);
+        let (r0, l0) = first.map_or((side_k(pl, k, a, false), side_k(pl, k, a, true)), |c| (c.right, c.left));
+        let (r1, l1) = last.map_or((side_k(pl, k, b, false), side_k(pl, k, b, true)), |c| (c.right, c.left));
         cs.push(vec![r0, r1, l1, l0]);
-        fs.push(vec![
-            side(false),
-            if k + 1 == ns { cap(ed.to) } else { Facing::Other },
-            side(true),
-            if k == 0 { cap(ed.from) } else { Facing::Other },
-        ]);
+        let across_end = if last.is_some() {
+            seam[1]
+        } else if b == pl.len() {
+            cap(ed.to)
+        } else {
+            Facing::Other
+        };
+        let across_start = if first.is_some() {
+            seam[0]
+        } else if a == 0.0 {
+            cap(ed.from)
+        } else {
+            Facing::Other
+        };
+        fs.push(vec![side(false), across_end, side(true), across_start]);
     }
     for k in 1..ns {
+        if pl.cum[k] <= s0 || pl.cum[k] >= s1 {
+            continue;
+        }
         let turn = cross(pl.d[k - 1], pl.d[k]);
         if turn == 0.0 && dot(pl.d[k - 1], pl.d[k]) > 0.0 {
             continue;
@@ -543,8 +698,11 @@ fn strip(net: &Network, geo: &[EdgeGeo], e: usize) -> (Vec<Vec<Pt>>, Vec<Vec<Fac
             fs.push(f);
         }
     }
-    // the ends: a joint gets the outer join with the edge beyond it, a dead end its round cap
+    // the ends of its own: a joint gets the outer join with the edge beyond it, a dead end its round cap
     for (at_end, node) in [(false, ed.from), (true, ed.to)] {
+        if (at_end && end.is_some()) || (!at_end && start.is_some()) {
+            continue;
+        }
         let nd = &net.nodes[node as usize];
         let (p, h, dir) = if at_end { (pl.p[ns], pl.h[ns], pl.d[ns - 1]) } else { (pl.p[0], pl.h[0], pl.d[0]) };
         if nd.arms.len() == 2 {
@@ -614,8 +772,11 @@ fn with_facing(out: Vec<region::Contour>, own: &[Vec<Facing>], seam: &[Facing]) 
 }
 
 impl Network {
-    /// The street area: a piece per junction (a node of three or more arms) and per edge, none overlapping
-    /// another; a junction's piece first, then the edges' in their order.  Err only when region's limits are
+    /// The street area: a piece per junction (a node of three or more arms, or a cluster of them) and per edge,
+    /// none overlapping another; the junctions' pieces first, then the edges' in their order.  An edge's piece is
+    /// its strip between the mouths of the junctions at its ends, cut straight across there; a junction's piece is
+    /// its polygon with the parts of its arms' strips up to the mouths (and the strips of a cluster's short
+    /// edges), less what the edges' pieces and the junctions before it take.  Err only when region's limits are
     /// exceeded.
     pub fn streets(&self) -> Result<Streets, Error> {
         let tol = self.options.tolerance;
@@ -632,6 +793,7 @@ impl Network {
         // nodes of three or more arms joined by an edge shorter than their widest half-widths together make one
         // junction (crossings a step apart, a staggered junction)
         let nn = self.nodes.len();
+        let ne = self.edges.len();
         let big = |n: u32| self.nodes[n as usize].arms.len() >= 3;
         let half = |n: u32| -> f64 {
             self.nodes[n as usize].arms.iter().fold(0.0, |h: f64, a| {
@@ -639,8 +801,57 @@ impl Network {
                 max(h, 0.5 * if a.out { ed.widths[0] } else { ed.widths[ed.widths.len() - 1] })
             })
         };
-        let internal: Vec<bool> =
-            self.edges.iter().map(|e| e.from != e.to && big(e.from) && big(e.to) && e.length < half(e.from) + half(e.to)).collect();
+        // how far each junction wants to reach along each of its arms: the fillet's tangent point on straight first
+        // segments, or for a needle the cut where the land is MIN_LAND_TIP wide (at most 8 half-widths and 4 radii);
+        // per edge (at its first node, at its last)
+        let mut want = vec![[0.0f64; 2]; ne];
+        for nd in &self.nodes {
+            let k = nd.arms.len();
+            if k < 3 {
+                continue;
+            }
+            let geo_of = |a: &Arm| -> (Pt, f64, f64) {
+                let ed = &self.edges[a.edge as usize];
+                let m = ed.points.len();
+                let v = if a.out { sub(ed.points[1], ed.points[0]) } else { sub(ed.points[m - 2], ed.points[m - 1]) };
+                let h = 0.5 * if a.out { ed.widths[0] } else { ed.widths[m - 1] };
+                (unit(v).unwrap_or([1.0, 0.0]), h, ed.radius)
+            };
+            let (hm, rm) = nd.arms.iter().fold((0.0f64, 0.0f64), |(h, r), a| {
+                let (_, ha, ra) = geo_of(a);
+                (max(h, ha), max(r, ra))
+            });
+            let cap = 8.0 * hm + 4.0 * rm;
+            for i in 0..k {
+                let j = (i + 1) % k;
+                let ((di, hi, ri), (dj, hj, rj)) = (geo_of(&nd.arms[i]), geo_of(&nd.arms[j]));
+                let (sn, cs) = (cross(di, dj), dot(di, dj));
+                if sn <= 1e-9 {
+                    continue;
+                }
+                let r = min(ri, rj);
+                let mut ti = ((hj + r) + (hi + r) * cs) / sn;
+                let mut tj = ((hi + r) + (hj + r) * cs) / sn;
+                let th = atan2(sn, cs);
+                if th < core::f64::consts::FRAC_PI_3 - 1e-4 && 2.0 * r < MIN_LAND_TIP {
+                    let u = 0.5 * MIN_LAND_TIP / sin(th * 0.5);
+                    ti = max(ti, (hj + hi * cs) / sn + u);
+                    tj = max(tj, (hi + hj * cs) / sn + u);
+                }
+                for (a, t) in [(nd.arms[i], ti), (nd.arms[j], tj)] {
+                    let w = &mut want[a.edge as usize][(!a.out) as usize];
+                    *w = max(*w, min(max(t, 0.0), cap));
+                }
+            }
+        }
+        let internal: Vec<bool> = self
+            .edges
+            .iter()
+            .enumerate()
+            .map(|(i, e)| {
+                e.from != e.to && big(e.from) && big(e.to) && (e.length < half(e.from) + half(e.to) || e.length < want[i][0] + want[i][1])
+            })
+            .collect();
         let mut root: Vec<usize> = (0..nn).collect();
         fn top(r: &mut [usize], mut x: usize) -> usize {
             while r[x] != x {
@@ -663,26 +874,89 @@ impl Network {
                 groups.entry(r).or_default().push(n);
             }
         }
-        // the junction polygons, at the first node of each group
-        let mut jun: Vec<Option<(Vec<Pt>, Vec<Facing>)>> = vec![None; nn];
+        // the junction polygons (at the first node of each group) and their mouths on the edges
+        let mut jpoly: Vec<Option<(Vec<Pt>, Vec<Facing>)>> = vec![None; nn];
         let mut group_of = vec![usize::MAX; nn];
+        let mut clip_from: Vec<Option<(Clip, u32)>> = vec![None; ne];
+        let mut clip_to: Vec<Option<(Clip, u32)>> = vec![None; ne];
         for (&r, members) in &groups {
             for &n in members {
                 group_of[n] = r;
             }
-            let (p, f, reduced) = junction(self, &geo, members, &internal);
+            let (p, f, reduced, mouths) = junction(self, &geo, members, &internal);
             if let Some(rr) = reduced {
                 issues.push(Issue::RadiusReduced { node: r as u32, radius: rr });
             }
-            jun[r] = (p.len() >= 3).then_some((p, f));
+            for (e, out, clip) in mouths {
+                if out {
+                    clip_from[e] = Some((clip, r as u32));
+                } else {
+                    clip_to[e] = Some((clip, r as u32));
+                }
+            }
+            jpoly[r] = (p.len() >= 3).then_some((p, f));
         }
-        let strips: Vec<(Vec<Vec<Pt>>, Vec<Vec<Facing>>)> = (0..self.edges.len()).map(|e| strip(self, &geo, e)).collect();
-        let jbox: Vec<Option<[f64; 4]>> = jun.iter().map(|j| j.as_ref().map(|(p, _)| bbox(p.iter()))).collect();
-        let sbox: Vec<[f64; 4]> = strips.iter().map(|(c, _)| bbox_of(c)).collect();
+        // each edge's strip between the mouths (none for a cluster's short edges)
+        let seam_of = |c: &Option<(Clip, u32)>| c.map_or(Facing::Other, |(_, n)| Facing::Seam(Owner::Node(n)));
+        let raw: Vec<(Vec<Vec<Pt>>, Vec<Vec<Facing>>)> = (0..ne)
+            .map(|e| {
+                if internal[e] {
+                    return (Vec::new(), Vec::new());
+                }
+                let (a, b) = (clip_from[e].map(|c| c.0), clip_to[e].map(|c| c.0));
+                strip_range(self, &geo, e, a, b, [seam_of(&clip_from[e]), seam_of(&clip_to[e])])
+            })
+            .collect();
+        let rbox: Vec<[f64; 4]> = raw.iter().map(|(c, _)| bbox_of(c)).collect();
+        // each junction: its polygon, its arms' strips up to the mouths, its short edges' strips
+        let mut jraw: Vec<Option<(Vec<Vec<Pt>>, Vec<Vec<Facing>>)>> = vec![None; nn];
+        for (&r, members) in &groups {
+            let mut cs: Vec<Vec<Pt>> = Vec::new();
+            let mut fs: Vec<Vec<Facing>> = Vec::new();
+            if let Some((p, f)) = &jpoly[r] {
+                cs.push(p.clone());
+                fs.push(f.clone());
+            }
+            for e in 0..ne {
+                let ed = &self.edges[e];
+                let (inf, int) = (group_of[ed.from as usize] == r, group_of[ed.to as usize] == r);
+                let (mut c, mut f) = if internal[e] {
+                    if !inf {
+                        continue;
+                    }
+                    strip_range(self, &geo, e, None, None, [Facing::Other, Facing::Other])
+                } else {
+                    let mut c = Vec::new();
+                    let mut f = Vec::new();
+                    if inf {
+                        if let Some((clip, _)) = clip_from[e] {
+                            let (a, b) = strip_range(self, &geo, e, None, Some(clip), [Facing::Other, Facing::Seam(Owner::Edge(e as u32))]);
+                            c.extend(a);
+                            f.extend(b);
+                        }
+                    }
+                    if int {
+                        if let Some((clip, _)) = clip_to[e] {
+                            let (a, b) = strip_range(self, &geo, e, Some(clip), None, [Facing::Seam(Owner::Edge(e as u32)), Facing::Other]);
+                            c.extend(a);
+                            f.extend(b);
+                        }
+                    }
+                    (c, f)
+                };
+                cs.append(&mut c);
+                fs.append(&mut f);
+            }
+            let _ = members;
+            if !cs.is_empty() {
+                jraw[r] = Some((cs, fs));
+            }
+        }
+        let jbox: Vec<Option<[f64; 4]>> = jraw.iter().map(|j| j.as_ref().map(|(c, _)| bbox_of(c))).collect();
         let mut pieces: Vec<Piece> = Vec::new();
         let mut boxes = Vec::new();
-        let mut of_node = vec![None; self.nodes.len()];
-        let mut of_edge = vec![None; self.edges.len()];
+        let mut of_node = vec![None; nn];
+        let mut of_edge = vec![None; ne];
         let mut push = |owner: Owner, cs: Vec<Vec<Pt>>, fs: Vec<Vec<Facing>>, pieces: &mut Vec<Piece>| -> Option<u32> {
             if cs.is_empty() {
                 return None;
@@ -692,21 +966,28 @@ impl Network {
             pieces.push(Piece { owner, contours: cs, facing: fs, area: a });
             Some(pieces.len() as u32 - 1)
         };
-        for n in 0..self.nodes.len() {
-            let Some((p, f)) = &jun[n] else { continue };
+        for n in 0..nn {
+            let Some((c, f)) = &jraw[n] else { continue };
             let b = jbox[n].unwrap_or([0.0; 4]);
-            let mut ops = vec![Operand::closed(vec![p.clone()])];
+            let mut ops = vec![Operand::closed(c.clone())];
             let mut seam = vec![Facing::Other];
+            // the edges' pieces come first, then the junctions before this one
+            for e in 0..ne {
+                if !raw[e].0.is_empty() && boxes_meet(&b, &rbox[e], 0.0) {
+                    ops.push(Operand::closed(raw[e].0.clone()));
+                    seam.push(Facing::Seam(Owner::Edge(e as u32)));
+                }
+            }
             for m in 0..n {
-                if let (Some((q, _)), Some(bm)) = (&jun[m], jbox[m]) {
+                if let (Some((q, _)), Some(bm)) = (&jraw[m], jbox[m]) {
                     if boxes_meet(&b, &bm, 0.0) {
-                        ops.push(Operand::closed(vec![q.clone()]));
+                        ops.push(Operand::closed(q.clone()));
                         seam.push(Facing::Seam(Owner::Node(m as u32)));
                     }
                 }
             }
             let out = if ops.len() == 1 { region::union(&ops, FillRule::NonZero)? } else { region::difference(&ops, FillRule::NonZero)? };
-            let (cs, fs) = with_facing(out, core::slice::from_ref(f), &seam);
+            let (cs, fs) = with_facing(out, f, &seam);
             of_node[n] = push(Owner::Node(n as u32), cs, fs, &mut pieces);
         }
         for n in 0..nn {
@@ -714,28 +995,47 @@ impl Network {
                 of_node[n] = of_node[group_of[n]];
             }
         }
-        for e in 0..self.edges.len() {
-            let (c, f) = &strips[e];
-            let b = sbox[e];
+        for e in 0..ne {
+            let (c, f) = &raw[e];
+            if c.is_empty() {
+                continue;
+            }
+            let b = rbox[e];
             let mut ops = vec![Operand::closed(c.clone())];
             let mut seam = vec![Facing::Other];
-            for m in 0..self.nodes.len() {
-                if let (Some((q, _)), Some(bm)) = (&jun[m], jbox[m]) {
-                    if boxes_meet(&b, &bm, 0.0) {
-                        ops.push(Operand::closed(vec![q.clone()]));
-                        seam.push(Facing::Seam(Owner::Node(m as u32)));
-                    }
-                }
-            }
             for g in 0..e {
-                if boxes_meet(&b, &sbox[g], 0.0) {
-                    ops.push(Operand::closed(strips[g].0.clone()));
+                if !raw[g].0.is_empty() && boxes_meet(&b, &rbox[g], 0.0) {
+                    ops.push(Operand::closed(raw[g].0.clone()));
                     seam.push(Facing::Seam(Owner::Edge(g as u32)));
                 }
             }
             let out = if ops.len() == 1 { region::union(&ops, FillRule::NonZero)? } else { region::difference(&ops, FillRule::NonZero)? };
             let (cs, fs) = with_facing(out, f, &seam);
             of_edge[e] = push(Owner::Edge(e as u32), cs, fs, &mut pieces);
+        }
+        // a hole in a piece smaller than Options::min_area that no other piece fills is street too (a speck of land
+        // between strips that no block could use)
+        for i in 0..pieces.len() {
+            let mut c = 0;
+            while c < pieces[i].contours.len() {
+                let ring = &pieces[i].contours[c];
+                let a = ring_area(ring);
+                let mut fill = false;
+                if a < 0.0 && -a < self.options.min_area {
+                    let mut rev = ring.clone();
+                    rev.reverse();
+                    if let Some(q) = interior_point(&[rev]) {
+                        fill = (0..pieces.len()).all(|j| j == i || !in_box(&boxes[j], q) || locate(&pieces[j].contours, q) == Location::Outside);
+                    }
+                }
+                if fill {
+                    pieces[i].contours.remove(c);
+                    pieces[i].facing.remove(c);
+                    pieces[i].area -= a;
+                } else {
+                    c += 1;
+                }
+            }
         }
         Ok(Streets { pieces, issues, of_edge, of_node, boxes })
     }

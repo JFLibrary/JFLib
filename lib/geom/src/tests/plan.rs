@@ -229,11 +229,14 @@ fn y_at_30_degrees() {
     let j = net.nodes.iter().position(|n| n.arms.len() == 3).unwrap();
     assert_eq!(net.nodes[j].kind, NodeKind::Junction);
     assert!(pieces_disjoint(&st));
-    // radius 0 equals the union of the strips; with the radius three fillets: 30, 165 and 165 degrees
+    // radius 0: the union of the strips, and the needle between the branches cut where the land is MIN_LAND_TIP
+    // wide (a triangle with that base, its height MIN_LAND_TIP / 2 / tan 15); with the radius three fillets: 30,
+    // 165 and 165 degrees
     let lines0: Vec<Line> = lines.iter().map(|l| l.clone().with_radius(0.0)).collect();
     let (net0, st0) = build(&lines0, &opts());
     let reference = reference_area(&net0);
-    assert!(close(st0.area(), reference, 1e-6), "{} {}", st0.area(), reference);
+    let tip = 0.5 * MIN_LAND_TIP * (0.5 * MIN_LAND_TIP / (PI / 12.0).tan());
+    assert!(close(st0.area(), reference + tip, 1e-6), "{} {}", st0.area(), reference + tip);
     let fil = fillet_area(3.0, PI / 6.0) + 2.0 * fillet_area(3.0, 165.0 * PI / 180.0);
     assert!(close(st.area(), reference + fil, 1e-6), "{} {}", st.area(), reference + fil);
     assert!(!net.issues.iter().any(|i| matches!(i, Issue::RadiusReduced { .. })));
@@ -296,8 +299,11 @@ fn grid_of_three_by_three_blocks() {
     assert_eq!(b.blocks.iter().filter(|x| x.outline).count(), 16);
 }
 
-// every parcel in its block, none overlapping another, the block covered, front widths in range
+// every parcel in its block, none overlapping another, the block covered, front widths in range, and no parcel a
+// spike, a needle or a strip: at least min(3 m, min_width / 2) between facing edges, convex angles of at least
+// PARCEL_MIN_ANGLE (20 degrees), at least min_width² / 4 in area (plan/parcels.rs, limits and defect)
 fn check_parcels(block: &Block, pr: &Parcels, po: &ParcelOptions) {
+    let lim = crate::plan::parcels::limits(po);
     let sum: f64 = pr.parcels.iter().map(|p| p.area).sum::<f64>() + pr.rest.iter().map(|r| area(r)).sum::<f64>();
     assert!(close(sum, block.area, 1e-6 * (1.0 + block.area)), "{} {}", sum, block.area);
     let mut sets: Vec<Vec<Vec<Pt>>> = pr.parcels.iter().map(|p| p.contours.clone()).collect();
@@ -305,6 +311,8 @@ fn check_parcels(block: &Block, pr: &Parcels, po: &ParcelOptions) {
     assert!(close(union_area(&sets), sum, 1e-6 * (1.0 + sum)));
     for p in &pr.parcels {
         assert!(p.area > 0.0);
+        assert_eq!(crate::plan::parcels::defect(&p.contours, &lim), None, "{:?}", p.contours);
+        assert_eq!(p.contours.iter().filter(|c| crate::plan::util::ring_area(c) > 0.0).count(), 1);
         assert!(close(inter_area(&p.contours, &block.contours), p.area, 1e-6 * (1.0 + p.area)));
         assert!(!p.fronts.is_empty());
         if !p.corner && !p.out_of_range {
@@ -770,7 +778,8 @@ fn random_networks_invariants() {
     let mut r = Rng(0x5EED_1912);
     let region = vec![sq(-20.0, -20.0, 220.0, 220.0)];
     let po = ParcelOptions::default();
-    let (mut parcels_checked, mut out_of_range) = (0usize, 0usize);
+    let (mut parcels_checked, mut out_of_range, mut mended) = (0usize, 0usize, 0usize);
+    let lim = crate::plan::parcels::limits(&po);
     for round in 0..30 {
         let lines = r.network();
         let (net, st) = build(&lines, &opts());
@@ -791,11 +800,15 @@ fn random_networks_invariants() {
             check_parcels(bl, &pr, &po);
             parcels_checked += pr.parcels.len();
             out_of_range += pr.parcels.iter().filter(|p| p.out_of_range).count();
+            // what the last cleanup mended
+            let raw = crate::plan::parcels::parcels_with(bl, &po, false).unwrap();
+            mended += raw.parcels.iter().filter(|p| crate::plan::parcels::defect(&p.contours, &lim).is_some()).count();
         }
         // the same input, the same output
         let (net2, st2) = build(&lines, &opts());
         assert!(net == net2 && st == st2, "round {round}");
     }
+    std::println!("random networks: {parcels_checked} parcels, {out_of_range} out of range, {mended} mended by the cleanup");
     assert!(parcels_checked > 500, "{parcels_checked}");
     assert!(out_of_range * 10 < parcels_checked, "{out_of_range} of {parcels_checked}");
 }
@@ -857,7 +870,7 @@ pub(crate) fn checksum() -> u64 {
 // portable sin / cos / atan2, the topology on integers); checked on Windows x86-64 and on wasm32 (the scene built
 // as a cdylib and run in Node, 2026-12-08).  It changes with any change to plan's results: then check
 // the pictures and put the new value here (and in docs/GAMECAD.md, "Stand GC3").
-const CHECKSUM: u64 = 0xdf17_428a_17a2_b09d;
+const CHECKSUM: u64 = 0x5f18_1b97_80cb_36d6;
 
 #[test]
 fn deterministic() {

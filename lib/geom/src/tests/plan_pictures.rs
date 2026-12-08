@@ -109,6 +109,13 @@ fn draw(c: &mut Canvas, net: &Network, st: &Streets, blocks: &[Block], water: &[
         if parcels_too {
             let po = ParcelOptions { seed: i as u64 + 7, ..ParcelOptions::default() };
             let pr = parcels(b, &po).unwrap();
+            // what is drawn holds: every parcel in its block, none with a defect
+            let lim = crate::plan::parcels::limits(&po);
+            for p in &pr.parcels {
+                let inside = overlap_area(&p.contours, &b.contours).unwrap();
+                assert!((inside - p.area).abs() <= 1e-6 * (1.0 + p.area), "a parcel outside its block: {} of {}", inside, p.area);
+                assert_eq!(crate::plan::parcels::defect(&p.contours, &lim), None);
+            }
             for r in &pr.rest {
                 c.fill(r, 0xFFF7_F5EE);
             }
