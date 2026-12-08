@@ -8,7 +8,8 @@
 //        a window owned by window `owner`: WS_POPUP | WS_CAPTION | WS_SYSMENU (+ WS_THICKFRAME
 //        with PWF_RESIZABLE), WS_EX_TOOLWINDOW for PWF_TOOL (no taskbar button, not in
 //        Alt+Tab), WS_EX_NOACTIVATE for PWF_NOACTIVATE.  Created hidden; x, y = client origin
-//        (PW_DEFAULT: system default / owner client origin + 32 px).  Without PWF_SYSFRAME the
+//        (PW_DEFAULT: system default / owner client origin + 32 px; with jfgui_TEST_MONITOR a
+//        top-level window opens on that monitor, screen.rs test_monitor).  Without PWF_SYSFRAME the
 //        caption is removed (the library draws the frame; DWM keeps shadow and corners).
 //   win_destroy(w)                    win_show(w, PWS_HIDE / SHOW / SHOWNA)
 //   win_activate(w)                   win_enable(w, on)
@@ -943,12 +944,19 @@ pub fn win_create(title: &str, w_dip: i32, h_dip: i32, flags: u32, owner: i32, x
         (ex | WS_EX_ACCEPTFILES, st_)
     };
     let wt = wide_cap(title, TITLE_MAX);
-    let xy0 = if top { CW_USEDEFAULT } else { 0 };
+    // (tests) jfgui_TEST_MONITOR: a top-level window without a place of its own opens on that
+    // monitor (made there, so it has that monitor's dpi from the start), not on the primary one
+    let test_at = if top && x == PW_DEFAULT { crate::screen::test_monitor().map(|m| (m.work[0], m.work[1])) } else { None };
+    let (x0, y0) = match test_at {
+        Some(p) => p,
+        None if top => (CW_USEDEFAULT, CW_USEDEFAULT),
+        None => (0, 0),
+    };
     s.creating.set(idx as i32 + 1);
     // SAFETY: a registered class, NUL-terminated strings that outlive the call; lpParam =
     // index + 1 (WM_NCCREATE stores it in GWLP_USERDATA).
     let hwnd = unsafe {
-        CreateWindowExW(ex, W_CLASS.as_ptr(), wt.as_ptr(), style, xy0, xy0, 640, 480, parent, 0, hinst(), idx + 1)
+        CreateWindowExW(ex, W_CLASS.as_ptr(), wt.as_ptr(), style, x0, y0, 640, 480, parent, 0, hinst(), idx + 1)
     };
     s.creating.set(0);
     if hwnd == 0 {
@@ -976,7 +984,11 @@ pub fn win_create(title: &str, w_dip: i32, h_dip: i32, flags: u32, owner: i32, x
     let (cw, ch) = (dip(w_dip, dpi), dip(h_dip, dpi));
     // position
     let (mut px, mut py) = (x, y);
-    if x == PW_DEFAULT && !top {
+    if let Some((tx, ty)) = test_at {
+        // the client 48 dip inside the work area: the caption stays on that monitor
+        px = tx + dip(48, dpi);
+        py = ty + dip(48, dpi);
+    } else if x == PW_DEFAULT && !top {
         // owned: owner client origin + 32 px
         let mut p = Point::default();
         // SAFETY: the owner's window and a valid POINT.

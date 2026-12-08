@@ -7,7 +7,8 @@
 //   capture_start(rect)          BitBlt (SRCCOPY | CAPTUREBLT) from the screen DC into a top-down
 //                                32-bit DIB section, answered at once (ScreenEvent::Shot)
 //   pick_start(test)             a frozen picture of the virtual desktop in a topmost window over
-//                                all monitors, a magnifier (9 x 9 pixels) beside the pointer with
+//                                all monitors (jfgui_TEST_MONITOR: over that one, not activated),
+//                                a magnifier (9 x 9 pixels) beside the pointer with
 //                                the colour and its hex value; a left click, Enter or Space takes
 //                                the pixel under the pointer, the arrows move the pointer by one
 //                                pixel (Shift: ten), Esc / a right click cancels.  test = Some(x,
@@ -76,6 +77,7 @@ const WS_POPUP: u32 = 0x8000_0000;
 const WS_VISIBLE: u32 = 0x1000_0000;
 const WS_EX_TOPMOST: u32 = 0x8;
 const WS_EX_TOOLWINDOW: u32 = 0x80;
+const WS_EX_NOACTIVATE: u32 = 0x0800_0000;
 const WM_DESTROY: u32 = 0x0002;
 const WM_PAINT: u32 = 0x000F;
 const WM_ERASEBKGND: u32 = 0x0014;
@@ -347,7 +349,10 @@ pub fn pick_start(test: Option<(i32, i32)>) -> Result<(), ScreenError> {
         push_color(crate::screen::shot_pixel(&s, 0, 0).ok_or(ScreenError::Failed(String::from("no pixel"))));
         return Ok(());
     }
-    let v = virtual_rect();
+    // (tests) jfgui_TEST_MONITOR: the overlay covers that monitor only and does not take the
+    // foreground (the test aids below call its window procedure directly)
+    let test = crate::screen::test_monitor();
+    let v = test.as_ref().map_or_else(virtual_rect, |m| m.rect);
     let dib = Dib::new(v[2], v[3]).ok_or_else(|| ScreenError::Failed(String::from("no memory for the picture")))?;
     if !dib.grab(v[0], v[1]) {
         return Err(ScreenError::Failed(String::from("BitBlt from the screen failed")));
@@ -379,10 +384,9 @@ pub fn pick_start(test: Option<(i32, i32)>) -> Result<(), ScreenError> {
     unsafe { GetCursorPos(&mut p) };
     let zoom = (12 * system_dpi() / 96).max(8);
     *OV.lock() = Some(Overlay { hwnd: 0, dib, vx: v[0], vy: v[1], px: p.x - v[0], py: p.y - v[1], mag: Rect::default(), zoom, pinned: false });
+    let ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | if test.is_some() { WS_EX_NOACTIVATE } else { 0 };
     // SAFETY: a popup over the virtual desktop; its procedure reads OV (set above).
-    let h = unsafe {
-        CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, class.as_ptr(), class.as_ptr(), WS_POPUP | WS_VISIBLE, v[0], v[1], v[2], v[3], 0, 0, inst, 0)
-    };
+    let h = unsafe { CreateWindowExW(ex, class.as_ptr(), class.as_ptr(), WS_POPUP | WS_VISIBLE, v[0], v[1], v[2], v[3], 0, 0, inst, 0) };
     if h == 0 {
         OV.lock().take();
         return Err(ScreenError::Failed(String::from("no window for the pick")));
@@ -390,10 +394,12 @@ pub fn pick_start(test: Option<(i32, i32)>) -> Result<(), ScreenError> {
     if let Some(o) = OV.lock().as_mut() {
         o.hwnd = h;
     }
-    // SAFETY: our window; the app is in the foreground (the user just clicked it).
-    unsafe {
-        SetForegroundWindow(h);
-        SetFocus(h);
+    if test.is_none() {
+        // SAFETY: our window; the app is in the foreground (the user just clicked it).
+        unsafe {
+            SetForegroundWindow(h);
+            SetFocus(h);
+        }
     }
     Ok(())
 }
