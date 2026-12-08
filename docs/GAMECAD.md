@@ -170,11 +170,11 @@ Hügel östlich des Flusses mit Park und Teich, die Straßenbahn Bahnhof – Mar
 Parzellen; die Stadt etwa 700 × 600 m ohne den Schlossberg. Er erfüllt alle Prüfregeln. Alle Namen sind erfunden.
 
 **Tests:** `gamecad --check` (`tests/check.uis`): 141 Prüfungen in acht Gruppen (Modell, Datei, Fuzz, Regeln,
-Export, JFScript, Zeichnung, Entwurf); dazu fünf Skripte der Oberfläche ohne Fenster: eine Straße, eine Gasse, eine
+Export, JFScript, Zeichnung, Entwurf); dazu sechs Skripte der Oberfläche ohne Fenster: eine Straße, eine Gasse, eine
 Parzelle zeichnen, einen Griff ziehen, Rückgängig, Wiederholen, Speichern, neu Öffnen, wieder Speichern: dieselben
 Bytes (Länge und FNV-1a), beide Exporte (`draw.uis`); Fluss, Straße, Brücke, Punkt, Straßenbahn, Rahmen,
 Verschieben (`tools.uis`); der Entwurf mit Markt, Eigenschaften, Ebenen, Befunden, Messen (`editor.uis`); Befunde
-und Sprung (`findings.uis`); eine kaputte Datei (`open.uis`). `build_rs.py test gamecad`: Windows 6 von 6, Linux (WSL) 6 von 6 Skripten. Die Bilder des CPU-Wegs, der Export und die Bytes der gespeicherten Datei sind auf beiden Zielen gleich (FNV-1a).
+und Sprung (`findings.uis`); eine kaputte Datei (`open.uis`); ungespeicherte Änderungen vor einem neuen Plan (`ask.uis`). `build_rs.py test gamecad`: Windows 7 von 7, Linux (WSL) 7 von 7 Skripten (mit `check.uis`). Die Bilder des CPU-Wegs, der Export und die Bytes der gespeicherten Datei sind auf beiden Zielen gleich (FNV-1a).
 
 **Bilder** in `Documents\JFLib-wip-archiv\gamecad-app`: `plan_welt.png`, `plan_stadt.png`, `plan_markt.png` (der
 Entwurf), `pruefbogen_beispiel.png` und `befunde_beispiel.png` (der Entwurf mit fünf absichtlichen Fehlern),

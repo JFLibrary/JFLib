@@ -212,6 +212,8 @@ pub struct Editor {
     pub fd_path: String,
     pub ask: Shared<i32>,
     pub then: Then,
+    /// the save dialog was opened by "save the changes?": after saving, go on with `then`
+    pub save_then: bool,
     pub msg: Shared<i32>,
     pub msg_text: String,
     pub about: Shared<i32>,
@@ -262,6 +264,7 @@ impl Editor {
             fd_path: String::new(),
             ask: Shared::new(0),
             then: Then::New,
+            save_then: false,
             msg: Shared::new(0),
             msg_text: String::new(),
             about: Shared::new(0),
@@ -449,6 +452,7 @@ impl Editor {
 
     fn file_dialog(&mut self, purpose: u32) {
         self.fd_for = purpose;
+        self.save_then = false;
         let fresh = match &self.save_dir {
             Some(d) => format!("{}/plan", d.trim_end_matches(['/', '\\'])),
             None => String::from("plan"),
@@ -467,14 +471,15 @@ impl Editor {
         self.fd_open.set(1);
     }
 
-    fn file_done(&mut self, purpose: u32) {
+    fn file_done(&mut self, ui: &mut Ui, purpose: u32) {
         let path = self.fd_path.clone();
         match purpose {
             FD_FOR_OPEN => self.open_path(&path),
             FD_FOR_SAVE => {
                 let p = if path.ends_with(&format!(".{}", file::EXT)) { path } else { format!("{path}.{}", file::EXT) };
-                if self.save_to(&p) && self.then == Then::Quit && self.ask.get() == 0 {
-                    // (save before quitting: done)
+                // (saved on the way to a new plan, another one or quitting: on to it)
+                if self.save_to(&p) && core::mem::take(&mut self.save_then) {
+                    self.go_on(ui);
                 }
             }
             FD_FOR_JFS => {
@@ -641,6 +646,7 @@ impl Editor {
                         Some(p) => self.save_to(&p),
                         None => {
                             self.file_dialog(FD_FOR_SAVE);
+                            self.save_then = true;
                             false
                         }
                     };
@@ -781,7 +787,7 @@ impl App for Editor {
             CMD_SAVE_AS => self.file_dialog(FD_FOR_SAVE),
             CMD_EXPORT_JFS => self.file_dialog(FD_FOR_JFS),
             CMD_EXPORT_PNG => self.file_dialog(FD_FOR_PNG),
-            CMD_FILE_DONE => self.file_done(arg),
+            CMD_FILE_DONE => self.file_done(ui, arg),
             CMD_QUIT => self.maybe(ui, Then::Quit),
             UIC_CLOSE => {
                 if self.dirty {
