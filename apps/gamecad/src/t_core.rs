@@ -510,6 +510,35 @@ pub fn draw(c: &mut Ctx) {
     c.ok(d.sync(&p2, id).is_ok() && d.s.len() == n, "an item drawn again keeps the count of entities");
     let hash = draw::fnv(&draw::image(&mut d.s, &cam, 640, 480));
     c.note(&format!("picture FNV-1a {hash:016x} (the same on every target)"));
+    // names: two points with names at one place (the second finds no free place and is left out), a street through a
+    // square with a stop in its middle, a lane from it: none on another, none on a symbol
+    let mut p4 = Plan::new();
+    let mut st4 = item(Kind::Street, 0, "Lange Straße", &[[-100.0, 0.0], [100.0, 0.0]]);
+    st4.width = 8.0;
+    p4.add(st4);
+    let mut cross = item(Kind::Lane, 0, "Quergasse", &[[0.0, -80.0], [0.0, -20.0]]);
+    cross.width = 3.0;
+    p4.add(cross);
+    p4.add(item(Kind::Square, 1, "Marktplatz", &[[-30.0, -20.0], [30.0, -20.0], [30.0, 20.0], [-30.0, 20.0]]));
+    let tram4 = p4.add(item(Kind::Tram, 0, "", &[[-100.0, 0.0], [100.0, 0.0]]));
+    let mut stop4 = item(Kind::Point, POINT_STOP, "Markt", &[[0.0, 0.0]]);
+    stop4.line = tram4;
+    p4.add(stop4);
+    p4.add(item(Kind::Point, 0, "Brunnen am Markt", &[[60.0, 30.0]]));
+    p4.add(item(Kind::Point, 1, "Denkmal am Markt", &[[60.0, 30.0]]));
+    if let Ok(mut d4) = draw::Drawing::new() {
+        let _ = d4.build(&p4);
+        let (pairs, discs) = crate::labels::clashes(&d4.placed, &d4.obs);
+        let names: Vec<&str> = d4.placed.iter().map(|l| l.text.as_str()).collect();
+        c.ok(pairs == 0 && discs == 0 && !d4.placed.iter().any(|l| l.forced), &format!("names clear of each other and of the symbols: {pairs} pairs, {discs} on symbols ({names:?})"));
+        let square = d4.placed.iter().find(|l| l.text == "Marktplatz");
+        c.ok(square.is_some_and(|l| l.at != [0.0, 0.0]), "the square's name leaves the stop at its middle");
+        let lane = d4.placed.iter().find(|l| l.text == "Quergasse");
+        c.ok(lane.is_some_and(|l| l.at[1] < -30.0), "the lane's name is not on the crossing");
+        let first = d4.placed.clone();
+        let _ = d4.build(&p4);
+        c.ok(d4.placed == first, "the same plan, the same places");
+    }
     // things without length or area: the rest is drawn, the checks and the export go through
     let mut p3 = sample();
     p3.add(item(Kind::Parcel, 0, "", &[[0.0, 200.0], [10.0, 200.0], [20.0, 200.0]]));

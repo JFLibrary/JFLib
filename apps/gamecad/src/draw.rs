@@ -6,9 +6,12 @@
 // and the inspection sheets draw it through the CPU path (Scene::draw_cpu), the same bytes on every target.
 //
 // Every entity belongs to an item (owner, by the entity's slot); `sync` draws one item again after an edit, `build`
-// the whole plan.  Kinds can be hidden (the editor's layers): their entities are not made.
+// the whole plan.  Kinds can be hidden (the editor's layers): their entities are not made.  The names are placed
+// together after the shapes (labels.rs: by priority, clear of each other, of the points' symbols and of other ways),
+// again after every change.
 
 use alloc::collections::BTreeMap;
+use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -16,6 +19,7 @@ use gpu::Result;
 use render2d::{Camera, Cap, EntityId, HAlign, HatchLine, Join, Layer, LayerId, Scene, Shape, Style, StyleId, Text, TextStyle, TextStyleId, Unit, VAlign};
 
 use crate::geo::*;
+use crate::labels::{self, Obstacle, Place, Req};
 use crate::model::*;
 
 /// the font of names and of the pictures' captions
@@ -60,6 +64,15 @@ pub struct Drawing {
     styles: BTreeMap<u32, StyleId>,
     wstyles: BTreeMap<(u32, u32), StyleId>,
     text: TextStyleId,
+    /// the text style as the scene has it (to measure names without a scene's entity)
+    tstyle: TextStyle,
+    /// the names each item asks for, the names' entities as placed, the boxes of names measured so far
+    reqs: BTreeMap<u32, Vec<Req>>,
+    label_ents: Vec<EntityId>,
+    measured: BTreeMap<(String, u64), Option<[f64; 4]>>,
+    /// (tests) the names as placed last and what they kept clear of
+    pub placed: Vec<labels::Placed>,
+    pub obs: Vec<Obstacle>,
     /// kinds not drawn (the editor's layers)
     pub hidden: Vec<Kind>,
     /// colours mixed towards white (the inspection sheet), 0 to 255
@@ -136,8 +149,10 @@ impl Drawing {
             furniture: layer(&mut s)?,
         };
         let font = s.add_font(FONT, 0)?;
-        let text = s.add_text_style(&TextStyle::new(font))?;
-        Ok(Drawing { s, l, owner: Vec::new(), ents: BTreeMap::new(), styles: BTreeMap::new(), wstyles: BTreeMap::new(), text, hidden: Vec::new(), dim: 0, world: Vec::new(), furniture: Vec::new() })
+        let tstyle = TextStyle::new(font);
+        let text = s.add_text_style(&tstyle)?;
+        Ok(Drawing { s, l, owner: Vec::new(), ents: BTreeMap::new(), styles: BTreeMap::new(), wstyles: BTreeMap::new(), text, tstyle, reqs: BTreeMap::new(),
+                     label_ents: Vec::new(), measured: BTreeMap::new(), placed: Vec::new(), obs: Vec::new(), hidden: Vec::new(), dim: 0, world: Vec::new(), furniture: Vec::new() })
     }
 
     /// a style, made once per key
@@ -243,10 +258,12 @@ impl Drawing {
                 }
             }
         }
-        first
+        let names = self.place_labels(p);
+        if first.is_ok() { names } else { first }
     }
 
     fn unsync(&mut self, id: u32) {
+        self.reqs.remove(&id);
         if let Some(es) = self.ents.remove(&id) {
             for e in es {
                 if let Some(o) = self.owner.get_mut(e.slot as usize) {
@@ -260,7 +277,7 @@ impl Drawing {
     /// one item anew (after an edit; gone from the plan: removed)
     pub fn sync(&mut self, p: &Plan, id: u32) -> Result<()> {
         self.unsync(id);
-        match p.get(id) {
+        let r = match p.get(id) {
             Some(it) => {
                 let r = self.item(it);
                 if r.is_err() {
@@ -269,41 +286,89 @@ impl Drawing {
                 r
             }
             None => Ok(()),
-        }
+        };
+        let names = self.place_labels(p);
+        if r.is_ok() { names } else { r }
     }
 
-    fn label(&mut self, id: u32, text: &str, at: P, height: f64, rotation: f64, color: u32) -> Result<()> {
+    /// a name an item asks for (placed with the others by place_labels)
+    fn req(&mut self, owner: u32, prio: u8, text: &str, height: f64, color: u32, place: Place) {
         if text.is_empty() {
-            return Ok(());
+            return;
         }
-        let key = 0xE000_0000 | (color & 0x00FF_FFFF);
-        let sty = self.style(key, || Style::new(color))?;
-        let mut t = Text::new(text, self.text, at);
-        t.height = Some(height);
-        t.rotation = rotation;
+        self.reqs.entry(owner).or_default().push(Req { owner, prio, text: String::from(text), height, color, place });
+    }
+
+    /// a name's box around its anchor (centred, unturned), measured once per text and height
+    fn measure(&mut self, text: &str, h: f64) -> Option<[f64; 4]> {
+        let key = (String::from(text), h.to_bits());
+        if let Some(b) = self.measured.get(&key) {
+            return *b;
+        }
+        let mut t = Text::new(text, TextStyleId(0), [0.0, 0.0]);
+        t.height = Some(h);
         t.halign = HAlign::Center;
         t.valign = VAlign::Middle;
-        let layer = self.l.labels;
-        self.put(id, layer, sty, &Shape::Text(t))
+        let styles = [self.tstyle];
+        let b = render2d::layout_text(self.s.fonts(), &styles, &t).ok().map(|l| l.bounds());
+        self.measured.insert(key, b);
+        b
     }
 
-    /// a name along a line: at the middle of its longest segment, turned to read from the left
-    fn line_label(&mut self, it: &Item, height: f64, color: u32) -> Result<()> {
-        if it.name.is_empty() || it.pts.len() < 2 {
-            return Ok(());
-        }
-        let mut best = (0usize, -1.0);
-        for i in 0..it.pts.len() - 1 {
-            let l = dist(it.pts[i], it.pts[i + 1]);
-            if l > best.1 {
-                best = (i, l);
+    /// what names keep clear of: the symbols of the points, the bands of ways, rails, rivers and the tram (of the kinds
+    /// shown)
+    fn obstacles(&self, p: &Plan) -> Vec<Obstacle> {
+        let mut o = Vec::new();
+        for it in &p.items {
+            if self.hidden.contains(&it.kind) {
+                continue;
+            }
+            let band = |o: &mut Vec<Obstacle>, hw: f64, tram: bool| {
+                for w in it.pts.windows(2) {
+                    o.push(Obstacle::Band(w[0], w[1], hw, it.id, tram));
+                }
+            };
+            match it.kind {
+                Kind::Point => {
+                    const R: [f64; 10] = [3.2, 1.8, 3.3, 1.1, 1.1, 1.0, 0.8, 2.6, 2.3, 6.1];
+                    o.push(Obstacle::Disc(it.pts[0], R[(it.sub as usize).min(9)], it.id));
+                }
+                Kind::Street | Kind::Lane | Kind::Path | Kind::Railway => band(&mut o, 0.5 * it.band_width(), false),
+                Kind::River => {
+                    let w = it.widths.iter().copied().fold(0.0, f64::max);
+                    band(&mut o, 0.5 * w, false)
+                }
+                Kind::Tram => band(&mut o, 1.2, true),
+                Kind::Parcel | Kind::Special | Kind::Square | Kind::Water => o.push(Obstacle::Area(it.pts.clone(), it.id)),
+                _ => {}
             }
         }
-        let (a, b) = (it.pts[best.0], it.pts[best.0 + 1]);
-        let (a, b) = if b[0] < a[0] { (b, a) } else { (a, b) };
-        let rot = geom::math::atan2(b[1] - a[1], b[0] - a[0]);
-        let name = it.name.clone();
-        self.label(it.id, &name, lerp(a, b, 0.5), height, rot, color)
+        o
+    }
+
+    /// every name anew: placed by labels::place, drawn as text in metres on the names' layer
+    fn place_labels(&mut self, p: &Plan) -> Result<()> {
+        for e in core::mem::take(&mut self.label_ents) {
+            let _ = self.s.remove(e);
+        }
+        let reqs: Vec<Req> = self.reqs.values().flatten().cloned().collect();
+        let obs = self.obstacles(p);
+        let placed = labels::place(&reqs, &obs, &mut |t, h| self.measure(t, h));
+        self.placed = placed.clone();
+        self.obs = obs;
+        for pl in placed {
+            let key = 0xE000_0000 | (pl.color & 0x00FF_FFFF);
+            let color = pl.color;
+            let sty = self.style(key, || Style::new(color))?;
+            let mut t = Text::new(&pl.text, self.text, pl.at);
+            t.height = Some(pl.height);
+            t.rotation = pl.rotation;
+            t.halign = HAlign::Center;
+            t.valign = VAlign::Middle;
+            let e = self.s.insert(self.l.labels, sty, &Shape::Text(t))?;
+            self.label_ents.push(e);
+        }
+        Ok(())
     }
 
     fn item(&mut self, it: &Item) -> Result<()> {
@@ -334,7 +399,7 @@ impl Drawing {
                     Kind::Lane => (0.55 * it.width).clamp(1.5, 3.0),
                     _ => (0.6 * it.width).clamp(1.2, 2.5),
                 };
-                self.line_label(it, h, 0xFF40_3A30)?;
+                self.req(id, 2, &it.name, h, 0xFF40_3A30, Place::Along(it.pts.clone()));
             }
             Kind::Tram => {
                 let line = self.style(key | 1, || st(0xFFB0_2828, 2.0, Unit::Px).dashed(&[6.0, 3.0], Unit::Px, 0.0))?;
@@ -351,7 +416,7 @@ impl Drawing {
                     s
                 })?;
                 self.put(id, l.rails, white, &Shape::Polyline { points: &it.pts, closed: false })?;
-                self.line_label(it, 4.0, 0xFF30_3030)?;
+                self.req(id, 2, &it.name, 4.0, 0xFF30_3030, Place::Along(it.pts.clone()));
             }
             Kind::River => {
                 let ring = band_outline(&it.pts, &it.widths);
@@ -363,7 +428,7 @@ impl Drawing {
                 let flow = self.style(key | 3, || st(0xFF6E_A0CC, 1.0, Unit::Px).dashed(&[10.0, 6.0], Unit::Px, 0.0))?;
                 self.put(id, l.water, flow, &Shape::Polyline { points: &it.pts, closed: false })?;
                 let h = (0.3 * it.width_at(0)).clamp(4.0, 14.0);
-                self.line_label(it, h, 0xFF2E_5E90)?;
+                self.req(id, 2, &it.name, h, 0xFF2E_5E90, Place::Along(it.pts.clone()));
             }
             Kind::Water | Kind::Square | Kind::Block | Kind::Parcel | Kind::Special | Kind::Green => self.area(it)?,
             Kind::Wall => {
@@ -489,8 +554,12 @@ impl Drawing {
                 Kind::Green => 0xFF3E_5A30,
                 _ => 0xFF40_3A30,
             };
-            let name = it.name.clone();
-            self.label(id, &name, centroid(&it.pts), h, 0.0, c)?;
+            let prio = match it.kind {
+                Kind::Square | Kind::Special => 1,
+                Kind::Parcel => 3,
+                _ => 4,
+            };
+            self.req(id, prio, &it.name, h, c, Place::Area(it.pts.clone()));
         }
         Ok(())
     }
@@ -558,10 +627,7 @@ impl Drawing {
                 disc(self, 1, 2.2, 0xFFFF_FFFF)?;
                 ring_of(self, 2, 2.2, 0xFFB0_2828, 2.0)?;
                 disc(self, 3, 1.0, 0xFFB0_2828)?;
-                if !it.name.is_empty() {
-                    let name = it.name.clone();
-                    self.label(id, &name, [c[0], c[1] + 5.0], 2.5, 0.0, 0xFFB0_2828)?;
-                }
+                self.req(id, 3, &it.name, 2.5, 0xFFB0_2828, Place::Around(c, 2.2));
             }
             _ => {
                 // the start: an arrow in its direction
@@ -574,9 +640,9 @@ impl Drawing {
                 ring_of(self, 2, 6.0, 0xFFD0_2020, 2.0)?;
             }
         }
-        if matches!(it.sub, 0 | 1 | 7) && !it.name.is_empty() {
-            let name = it.name.clone();
-            self.label(id, &name, [c[0], c[1] - 5.0], 2.0, 0.0, 0xFF40_3A30)?;
+        if matches!(it.sub, 0 | 1 | 7) {
+            let r = [3.0, 1.6, 0.0, 0.0, 0.0, 0.0, 0.0, 2.5][it.sub as usize];
+            self.req(id, 3, &it.name, 2.0, 0xFF40_3A30, Place::Around(c, r));
         }
         Ok(())
     }

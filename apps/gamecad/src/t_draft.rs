@@ -60,6 +60,16 @@ pub fn draft(c: &mut Ctx) {
         }
     }
     c.note(&format!("export {} bytes, FNV-1a {:016x}", src.len(), draw::fnv(src.as_bytes())));
+    // its names: none over another or over a point's symbol, the squares' and special buildings' all shown
+    if let Ok(mut d) = draw::Drawing::new() {
+        let _ = d.build(&p);
+        let (pairs, discs) = crate::labels::clashes(&d.placed, &d.obs);
+        let forced: Vec<&str> = d.placed.iter().filter(|l| l.forced).map(|l| l.text.as_str()).collect();
+        let shown = |k: Kind| p.of(k).filter(|i| !i.name.is_empty()).all(|i| d.placed.iter().any(|l| l.owner == i.id));
+        c.ok(pairs == 0 && discs == 0, &format!("the draft's {} names: {pairs} pairs over each other, {discs} over symbols", d.placed.len()));
+        c.ok(shown(Kind::Square) && shown(Kind::Special), &format!("every square and special building named (shown anyway: {forced:?})"));
+        c.note(&format!("{} names placed, {} shown without a free place", d.placed.len(), forced.len()));
+    }
     // its pictures: the same twice
     let Some((b, _)) = sheet::view_box(&p, "market") else { return };
     let cam = draw::fit(b, (480, 360), 0.02);

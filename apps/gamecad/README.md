@@ -38,6 +38,10 @@ Statusleiste mit den Koordinaten des Zeigers in Metern, dem Maßstab und dem, wa
   es 100 % bleiben), Dach, Vorderseite; Höhe einer Mauer, Richtung eines Punkts, Linie einer Haltestelle); „Ebenen“
   blendet jede Art und das Raster aus und ein; „Befunde“ zeigt die Prüfung, ein Klick springt zur Stelle (das eine
   beteiligte Ding orange, das andere blau, die Stelle rot umkreist).
+- **Namen** stehen in Metern und weichen einander aus: nach Vorrang (Plätze und Sonderbauten, Wege, Läden und
+  Haltestellen, Grün und Wasser) probiert jeder einige Plätze und nimmt den ersten freien (kein anderer Name, kein
+  Zeichen eines Punkts, kein anderer Weg), sonst kleiner, sonst fällt er weg; dieselbe Platzierung in jedem Zoom und
+  im Bild. Weiter draußen als 3 m je Pixel blendet der Editor sie aus.
 - **Rückgängig und Wiederholen** für jede Änderung (Strg+Z, Strg+Y); Neu, Öffnen, Speichern, Speichern unter; Export
   als JFScript-Modul (Strg+E) und als Bild der Ansicht (in doppelter Größe).
 
@@ -166,6 +170,7 @@ einmal laufen zu lassen, würde diese Änderungen überschreiben).
 | `src/checks.rs` | die Prüfregeln |
 | `src/export.rs` | das JFScript-Modul |
 | `src/draw.rs` | der Plan als `render2d`-Szene, Bilder über den CPU-Weg |
+| `src/labels.rs` | wohin die Namen kommen |
 | `src/sheet.rs` | die Prüfbögen, die Ansichten Welt, Stadt, Markt |
 | `src/app.rs`, `view.rs`, `tools.rs`, `panel.rs` | der Editor |
 | `src/t_core.rs`, `t_draft.rs` | die Testgruppen von `--check` |

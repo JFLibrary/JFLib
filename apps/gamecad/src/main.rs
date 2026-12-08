@@ -27,6 +27,7 @@ mod draw;
 mod export;
 mod format;
 mod geo;
+mod labels;
 mod model;
 mod panel;
 mod sheet;

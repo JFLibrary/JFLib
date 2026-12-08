@@ -148,6 +148,12 @@ vollständig und stabil), kein Gelände und kein Touch.
   liest ihn, wie es ist: die Tests führen ihn im VM der Crate `script` aus, `modeltool` hat ihn als Modul importiert
   (`geom.prism` je Parzelle, siehe README).
 - **Bilder** über den CPU-Weg von `render2d` (`gamecad --png`, die Prüfbögen), auf jedem Ziel dieselben Bytes.
+- **Beschriftung** (`src/labels.rs`, nach der Durchsicht): die Namen nach Vorrang (Plätze und Sonderbauten, dann
+  Straßen, Gassen, Wege, Bahn und Fluss, dann Läden, Haltestellen und Punkte, zuletzt Grün und Wasser); jeder
+  probiert einige Plätze (entlang der Linie, in der Fläche aufrecht oder längs, um den Punkt) und nimmt den ersten,
+  der keinen anderen Namen, kein Zeichen eines Punkts und kein Band eines anderen Wegs berührt; sonst kleiner, sonst
+  fällt er weg (Plätze und Sonderbauten bleiben immer). Die Namen stehen in Metern, also gilt eine Platzierung für
+  jeden Zoom, im Editor wie im Bild; im Entwurf 93 Namen, keiner über einem anderen oder einem Zeichen.
 - **Die Prüfung in `modeltool`:** `apps/gamecad/tools/stadt_aus_plan.jfs` importiert den Export des Entwurfs und zieht
   jede Parzelle nach ihren Geschossen hoch (`geom.prism`): 335 Häuser, 9 Sonderbauten, 6 Plätze, geschlossen, Normalen
   außen.
@@ -169,7 +175,7 @@ Hügel östlich des Flusses mit Park und Teich, die Straßenbahn Bahnhof – Mar
 (höchstens 200 m auseinander), das Gut Lindenhof, das Dorf Erlenried, Wald, Felder, Landstraßen; 561 Objekte, 375
 Parzellen; die Stadt etwa 700 × 600 m ohne den Schlossberg. Er erfüllt alle Prüfregeln. Alle Namen sind erfunden.
 
-**Tests:** `gamecad --check` (`tests/check.uis`): 141 Prüfungen in acht Gruppen (Modell, Datei, Fuzz, Regeln,
+**Tests:** `gamecad --check` (`tests/check.uis`): 147 Prüfungen in acht Gruppen (Modell, Datei, Fuzz, Regeln,
 Export, JFScript, Zeichnung, Entwurf); dazu sechs Skripte der Oberfläche ohne Fenster: eine Straße, eine Gasse, eine
 Parzelle zeichnen, einen Griff ziehen, Rückgängig, Wiederholen, Speichern, neu Öffnen, wieder Speichern: dieselben
 Bytes (Länge und FNV-1a), beide Exporte (`draw.uis`); Fluss, Straße, Brücke, Punkt, Straßenbahn, Rahmen,
@@ -179,7 +185,8 @@ und Sprung (`findings.uis`); eine kaputte Datei (`open.uis`); ungespeicherte Än
 **Bilder** in `Documents\JFLib-wip-archiv\gamecad-app`: `plan_welt.png`, `plan_stadt.png`, `plan_markt.png` (der
 Entwurf), `pruefbogen_beispiel.png` und `befunde_beispiel.png` (der Entwurf mit fünf absichtlichen Fehlern),
 `ui_1_ganzer_plan.png` bis `ui_5_befund.png` (der Editor, ohne Fenster aufgenommen), `modeltool_import_iso.png` (der
-Export als Baukörper in `modeltool`, nur als Probe).
+Export als Baukörper in `modeltool`, nur als Probe), `beschriftung_vorher_*.png` und `beschriftung_nachher_*.png`
+(Markt und Bahnhofsplatz vor und nach der Beschriftung).
 
 **Offen:**
 
