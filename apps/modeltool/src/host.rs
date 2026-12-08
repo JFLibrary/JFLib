@@ -43,6 +43,12 @@ mod cage;
 pub use cage::{CameraDef, LightDef, PartSkin, PoseDef, PoseRot, SkelObj, SkinMode, SkinReq, parts_named};
 /// (GAME2 quality round 2) the motion check's rules (model.expect_motion, motion_pose, joint_range, motion_allow)
 mod motion_api;
+/// (GAME2 lettering) geom.text, geom.text_size: lines of text as solids from real font outlines
+mod lettering;
+/// (GAME2 lettering) the fonts geom.text knows: name and file (the checks of group schrift)
+pub fn lettering_fonts() -> &'static [(&'static str, &'static [u8])] {
+    lettering::FONTS
+}
 
 /// the most triangles of all meshes a run makes, intermediate ones included (also those freed since); (GAME2 wave 3b) 24
 /// million since a quarter of the town (35 houses, the streets, the furniture) makes about 6 million on the way (4 before)
@@ -120,6 +126,10 @@ pub fn api() -> Api {
         .func("geom.intersection(...meshes: mesh): mesh", "was in allen liegt")
         .func("geom.intersection(meshes: list<mesh>): mesh", "dasselbe mit einer Liste [m1, m2, ...]")
         .func("geom.along(m: mesh, path: list, count: int, up: vec | list = [0, 1, 0]): mesh", "count Kopien von m in gleichen Abständen entlang des Pfads (Punkte), +X entlang des Pfads, +Y möglichst nach up: Ziegel am First, Speichen, Geländer")
+        // (GAME2 lettering) host/lettering.rs
+        .func("geom.text(text: str, font: str, cap: float, depth: float, options: map = {}): map", "eine Zeile Text als Körper aus den Umrissen einer Schrift (font \"DejaVu Serif Bold\" oder \"Inter SemiBold\"), gesetzt mit Unterschneidung, gleichmäßig so skaliert, dass die Versalhöhe cap Meter ist: die Grundlinie auf y = 0, der Anfang der Zeile bei x = 0, die Rückseite auf z = 0, die Vorderseite bei z = depth; options {tracking: Sperrung in Tausendstel des Gevierts (0), tolerance: so weit weichen die Kanten höchstens von den Kurven ab (Meter, cap / 400), bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}; gibt {m, w (Vorschub der Zeile), cap, xh (x-Höhe), asc, desc, ink {x0, y0, x1, y1} (die Box der Umrisse), glyphs, bevel (die genommene Fase: kleiner, wo die gewünschte nicht passt)}")
+        .func("geom.text_size(text: str, font: str, cap: float, tracking: float = 0): map", "die Maße einer Zeile wie geom.text, ohne Körper: {w, cap, xh, asc, desc, ink, glyphs}")
+        .func("geom.region(contours: list, depth: float, options: map = {}): mesh", "eine Fläche aus Umrissen [[[x, y], ...], ...] (Ansicht von vorn; äußere Umrisse und Löcher in beliebiger Richtung) als Körper von z = 0 bis depth: ein Rahmen, ein Ring, eine Platte mit Öffnungen; options {rule: \"evenodd\" (ein Umriss in einem anderen ist ein Loch) oder \"nonzero\", bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}")
         .namespace("profile", "Profile: Listen von Punkten [x, y]")
         .func("profile.rect(w: float, h: float): list", "Rechteck um den Ursprung")
         .func("profile.circle(r: float, n: int = 32): list", "Vieleck mit n Ecken auf einem Kreis um den Ursprung")
@@ -395,6 +405,8 @@ pub struct ModelHost<'a> {
     cage_faces: usize,
     skels: Vec<SkelObj>,
     tags: Vec<String>,
+    /// (GAME2 lettering) the fonts of geom.text, opened when first used
+    fonts: lettering::Fonts,
 }
 
 impl<'a> ModelHost<'a> {
@@ -425,6 +437,7 @@ impl<'a> ModelHost<'a> {
             cage_faces: 0,
             skels: Vec::new(),
             tags: Vec::new(),
+            fonts: lettering::Fonts::default(),
         }
     }
 
@@ -905,6 +918,8 @@ impl ModelHost<'_> {
                 "merge" => self.merge(cx, name, args),
                 "union" | "difference" | "intersection" => self.boolean(cx, name, f, args),
                 "along" => self.along(cx, name, args),
+                "text" | "text_size" => self.text_fn(cx, name, f, args),
+                "region" => self.region_fn(cx, name, args),
                 _ => Err(Fail::Unknown),
             },
             "cage" => self.cage_fn(cx, name, f, args),

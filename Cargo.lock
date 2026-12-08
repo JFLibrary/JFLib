@@ -1651,6 +1651,7 @@ dependencies = [
  "jflib-rt",
  "jflib-style-winui",
  "jflib-text",
+ "jflib-text-shape",
  "jflib-ui",
  "jfscript",
 ]
