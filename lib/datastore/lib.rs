@@ -223,7 +223,8 @@ pub struct Recovery {
     /// incomplete, or whose magic or checksum is wrong, as a crash tears it -- or as damage later leaves it, when it
     /// may have been a confirmed transaction (nothing follows it that would tell the two apart)
     pub truncated_bytes: u64,
-    /// the damage that was cut away with Options::repair
+    /// the damage that was cut away with Options::repair (a record or an index as "collection"/"name",
+    /// quoted and escaped)
     pub repaired: Option<String>,
     /// the store was one of 0.2 (snapshots and logs) and is a page file now
     pub migrated: bool,
@@ -269,12 +270,17 @@ fn parse(t: &str) -> StoreResult<Value> {
     json::parse_with_limits(t.as_bytes(), record_limits()).map_err(|_| corrupt("a record that is no JSON"))
 }
 
-/// a record whose JSON or id is no UTF-8, named so that no other one is (an id that is none by its
-/// bytes, escaped)
+/// a record or an index in what check() and a repair report: "coll"/"id", both quoted and escaped, so
+/// that no other pair reads the same (a name may hold any character)
+fn named(coll: &str, id: &str) -> String {
+    format!("{:?}/{:?}", coll, id)
+}
+
+/// a record whose JSON or id is no UTF-8 (an id that is none by its bytes: "coll"/b"id")
 fn no_utf8(coll: &str, id: &[u8]) -> String {
     match core::str::from_utf8(id) {
-        Ok(id) => format!("{}: {} is no UTF-8", coll, id),
-        Err(_) => format!("{}: an id that is no UTF-8, b\"{}\"", coll, id.escape_ascii()),
+        Ok(id) => format!("{} is no UTF-8", named(coll, id)),
+        Err(_) => format!("{:?}/b\"{}\" is no UTF-8", coll, id.escape_ascii()),
     }
 }
 
@@ -1071,7 +1077,7 @@ impl State {
             let n = btree::verify(pager, c.root, out);
             let whole = (out.lost.len(), out.ios) == before;
             if whole && n != c.count {
-                out.lost.push(format!("{}: {} records in the tree, {} in the catalog", name, n, c.count));
+                out.lost.push(format!("{:?}: {} records in the tree, {} in the catalog", name, n, c.count));
             }
             let mut fields = Vec::new();
             for (iname, ix) in c.idx.iter() {
@@ -1081,7 +1087,7 @@ impl State {
                 if !whole || (out.lost.len(), out.ios) != before {
                     continue;
                 }
-                let label = format!("{}.{}", name, iname);
+                let label = format!("index {}", named(name, iname));
                 verify_index(pager, c.root, ix.root, &label, out);
                 if let (Spec::Field(_), Some(def), true) = (&ix.spec, &ix.def, (out.lost.len(), out.ios) == before) {
                     fields.push((def, ix.root, label));
@@ -1112,12 +1118,12 @@ fn verify_records(pg: &mut Pager, coll: &str, records: Option<Ptr>, mut fields: 
             let (Ok(id), Ok(t)) = (core::str::from_utf8(&id), core::str::from_utf8(&t)) else {
                 return out.lost.push(no_utf8(coll, &id));
             };
-            let Ok(v) = parse(t) else { return out.lost.push(format!("{}: {} is no JSON", coll, id)) };
+            let Ok(v) = parse(t) else { return out.lost.push(format!("{} is no JSON", named(coll, id))) };
             // (one finding per index is enough: it is built anew as a whole)
             fields.retain(|(def, root, label)| match btree::get(pg, *root, &index::rev_key(id)) {
                 Ok(have) if have.as_deref().unwrap_or_default() == def.encs(id, &v) => true,
                 Ok(_) => {
-                    out.lost.push(format!("{}: the keys of {} are not those of its record", label, id));
+                    out.lost.push(format!("{}: the keys of {:?} are not those of its record", label, id));
                     false
                 }
                 Err(e) => {
@@ -1152,17 +1158,17 @@ fn verify_index(pg: &mut Pager, records: Option<Ptr>, root: Option<Ptr>, label: 
                     Some(2) => {
                         let Ok(id) = core::str::from_utf8(&k[1..]) else { return Ok(Some(format!("{}: keys of an id that is no UTF-8", label))) };
                         if !btree::contains(pg, records, id.as_bytes())? {
-                            return Ok(Some(format!("{}: keys of {}, which is no record", label, id)));
+                            return Ok(Some(format!("{}: keys of {:?}, which is no record", label, id)));
                         }
                         // (its keys as encs() writes them: whole and in order, none twice -- one
                         // twice would confirm a forward entry too many)
                         let keys = index::split(&v);
                         if keys.iter().map(|e| e.len()).sum::<usize>() != v.len() || keys.windows(2).any(|w| w[0] >= w[1]) {
-                            return Ok(Some(format!("{}: the keys of {} are malformed or out of order", label, id)));
+                            return Ok(Some(format!("{}: the keys of {:?} are malformed or out of order", label, id)));
                         }
                         for e in keys {
                             if !btree::contains(pg, root, &index::fwd_key(e, id))? {
-                                return Ok(Some(format!("{}: a key of {} without its entry", label, id)));
+                                return Ok(Some(format!("{}: a key of {:?} without its entry", label, id)));
                             }
                             confirmed += 1;
                         }
@@ -1369,7 +1375,7 @@ fn copy_records(pg: &mut Pager, name: &str, c: &Coll, np: &mut Pager, mut lost: 
             seen += 1;
             bytes += id.len() + t.len();
             if tolerant && parse(t).is_err() {
-                bad.push(format!("{}: {} is no JSON", name, id));
+                bad.push(format!("{} is no JSON", named(name, id)));
             } else {
                 part.push((id.as_bytes().to_vec(), Some(t.as_bytes().to_vec())));
             }
@@ -1409,7 +1415,7 @@ fn copy_all(st: &mut State, np: &mut Pager, tolerant: bool, lost: &mut Vec<Strin
                     // (an I/O error drops data.new: no index is lost to a read that may pass)
                     Err(e @ StoreError::Io(_)) => return Err(e),
                     Err(e) => {
-                        lost.push(format!("index {}.{}: {}", name, iname, e));
+                        lost.push(format!("index {}: {}", named(name, iname), e));
                         None
                     }
                 },
@@ -1550,8 +1556,9 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
     pager.blank()?;
     pager.begin();
     // what 0.3 cannot hold (0.2 had no limits on ids and names): TooLarge, or with repair left
-    // out and named
+    // out and named (of a name that is too long its start)
     let mut left = Vec::new();
+    let head = |s: &str| s.chars().take(40).collect::<String>();
     let r = (|| {
         let mut cat = Vec::new();
         for (coll, recs) in data {
@@ -1559,7 +1566,7 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
                 if !opts.repair {
                     return Err(StoreError::TooLarge);
                 }
-                left.push(format!("collection {:.40}... ({} records): its name is over {} bytes", coll, recs.len(), MAX_NAME));
+                left.push(format!("collection {:?}... ({} records): its name is over {} bytes", head(&coll), recs.len(), MAX_NAME));
                 continue;
             }
             let mut ch: Vec<Change> = Vec::with_capacity(recs.len());
@@ -1568,13 +1575,13 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
                     if !opts.repair {
                         return Err(StoreError::TooLarge);
                     }
-                    left.push(format!("{}: id {:.40}... is over {} bytes", coll, id, MAX_ID));
+                    left.push(format!("{}...: its id is over {} bytes", named(&coll, &head(&id)), MAX_ID));
                     continue;
                 }
                 let t = match json::stringify_with_limits(&v, record_limits()) {
                     Ok(t) => t,
                     Err(_) if opts.repair => {
-                        left.push(format!("{}: record {} is over the limits of a record (16 MiB of JSON, 1 000 000 values, 200 000 in one array or object)", coll, id));
+                        left.push(format!("{} is over the limits of a record (16 MiB of JSON, 1 000 000 values, 200 000 in one array or object)", named(&coll, &id)));
                         continue;
                     }
                     Err(_) => return Err(StoreError::TooLarge),

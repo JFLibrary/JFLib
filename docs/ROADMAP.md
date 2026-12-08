@@ -3306,13 +3306,14 @@ Crates, die einer JF-App folgen:
   ein normales Öffnen die Bäume erst nach dem Einspielen und die Freiliste gar nicht, ein Checkpoint konnte also eine
   belegte Seite überschreiben (jetzt beides vorher); ein Snapshot von 0.2 mit falscher Magic, hinter der Schlüssel-ID
   oder vor der vollen Mindestlänge abgeschnitten, galt noch als falscher Schlüssel; zwei Datensätze ohne gültiges
-  UTF-8 in verschiedenen Sammlungen wurden gleich benannt. Nicht begrenzt: eine Reparatur, die die Indizes neu baut, hält die
+  UTF-8 in verschiedenen Sammlungen wurden gleich benannt (jetzt stehen Sammlung und id in Anführungszeichen und
+  maskiert, so liest sich kein Paar wie ein anderes). Nicht begrenzt: eine Reparatur, die die Indizes neu baut, hält die
   Änderungen des Logs im Speicher (das Log liest das Öffnen ohnehin ganz).
-  Geprüft in `coretest --only datastore` (488, unter Wine 476: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Geprüft in `coretest --only datastore` (496, unter Wine 484: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
   Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
   20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
-  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (2085 Kills unter Linux, im Klartext und
-  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 165 unter Wine: nie eine bestätigte Transaktion verloren)
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (2205 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 175 unter Wine: nie eine bestätigte Transaktion verloren)
   und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
   etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
   Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem

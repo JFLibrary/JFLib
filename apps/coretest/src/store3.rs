@@ -110,6 +110,7 @@ pub fn run(t: &mut T) {
     legacy_kept_on_restart(t);
     forged_record(t);
     forged_id(t);
+    forged_names(t);
     legacy_kept_on_bad_free_list(t);
     forged_index(t);
     forged_free(t);
@@ -621,7 +622,7 @@ fn migrate_big_record(t: &mut T) {
     let _ = plat::write_file(&plat::fs::join(&dir, old), &log);
     t.check("migrate a big record: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::TooLarge)) && has(&files_of(&dir), old));
     let s = Store::open_with(&dir, Options { repair: true, ..opts() });
-    t.check("migrate a big record: repair converts without it", s.as_ref().is_ok_and(|s| s.count("c") == 1 && s.get("c", "a").is_some() && s.get("c", "big").is_none() && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("record big") && r.contains("record wide") && r.contains("over 1000 bytes"))));
+    t.check("migrate a big record: repair converts without it", s.as_ref().is_ok_and(|s| s.count("c") == 1 && s.get("c", "a").is_some() && s.get("c", "big").is_none() && s.recovery().repaired.as_ref().is_some_and(|r| r.contains(r#""c"/"big" is over"#) && r.contains(r#""c"/"wide" is over"#) && r.contains("id is over 1000 bytes"))));
     drop(s);
     // the log read whole, and it alone holds what was left out
     let kept = |dir: &str| plat::read_file(&plat::fs::join(dir, &format!("{old}.bad"))).is_some_and(|b| b == log) && !files_of(dir).iter().any(|f| datastore_legacy(f));
@@ -1061,7 +1062,7 @@ fn lost_drop_long_key(t: &mut T) {
     if lost {
         let s = Store::open_with(&dir, Options { repair: true, ..opts() });
         t.check("lost drop, long key: repair saves the record", s.as_ref().is_ok_and(|s| s.count("c") == 2 && s.get("c", "b").is_some() && s.check().is_ok()));
-        t.check("lost drop, long key: ... and names the index it left out", s.as_ref().is_ok_and(|s| s.index_names("c").is_empty() && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("index c.owner"))));
+        t.check("lost drop, long key: ... and names the index it left out", s.as_ref().is_ok_and(|s| s.index_names("c").is_empty() && s.recovery().repaired.as_ref().is_some_and(|r| r.contains(r#"index "c"/"owner""#))));
         drop(s);
         t.check("lost drop, long key: ... which stays out", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 2 && s.index_names("c").is_empty() && s.check().is_ok()));
     }
@@ -2075,7 +2076,7 @@ fn forged_index(t: &mut T) {
         // (the open reads it: the checks of the pages and the meta page hold)
         let s = Store::open_with(&dir, opts());
         t.check(&format!("forged index, {what}: opens"), forged && s.as_ref().is_ok_and(|s| s.count("c") == 2));
-        t.check(&format!("forged index, {what}: check() finds it"), s.as_ref().is_ok_and(|s| matches!(s.check(), Err(StoreError::Corrupt(e)) if e.contains("c.tags"))));
+        t.check(&format!("forged index, {what}: check() finds it"), s.as_ref().is_ok_and(|s| matches!(s.check(), Err(StoreError::Corrupt(e)) if e.contains(r#"index "c"/"tags""#))));
         drop(s);
         let s = Store::open_with(&dir, Options { repair: true, ..opts() });
         let hits = |s: &Store, k: &str| s.find("c", "tags", &Key::from(k)).map(|r| r.into_iter().map(|(id, _)| id).collect::<Vec<_>>()).unwrap_or_default();
@@ -2121,7 +2122,7 @@ fn forged_record(t: &mut T) {
         let good = |s: &Store| s.list(coll) == want(coll, &["r1", "r3"]) && s.count(coll) == 2 && s.list(other) == want(other, &["r1", "r2", "r3"]) && found(s, "r1") && found(s, "r3") && found(s, "r2") == (coll == "d") && s.check().is_ok();
         let s = Store::open_with(&dir, Options { repair: true, ..opts() });
         t.check(&format!("forged record, {what}: repair leaves it alone out"), s.as_ref().is_ok_and(&good));
-        t.check(&format!("forged record, {what}: ... and names it once"), s.as_ref().is_ok_and(|s| s.recovery().repaired.as_ref().is_some_and(|r| r.split("left out: ").nth(1).is_some_and(|l| l.matches("r2").count() == 1 && l.contains(&format!("{coll}: r2 is no"))))));
+        t.check(&format!("forged record, {what}: ... and names it once"), s.as_ref().is_ok_and(|s| s.recovery().repaired.as_ref().is_some_and(|r| r.split("left out: ").nth(1).is_some_and(|l| l.matches("r2").count() == 1 && l.contains(&format!("{coll:?}/\"r2\" is no"))))));
         drop(s);
         t.check(&format!("forged record, {what}: ... and opens so"), Store::open_with(&dir, opts()).is_ok_and(|s| good(&s)));
         rm(&dir);
@@ -2154,9 +2155,42 @@ fn forged_id(t: &mut T) {
     t.check("forged id: (forged in both)", at.len() == 2 && plat::write_file(&path, &b));
     let s = Store::open_with(&dir, Options { repair: true, ..opts() });
     t.check("forged id: repair leaves them alone out", s.as_ref().is_ok_and(|s| ["c", "d"].iter().all(|c| s.ids(c) == ["id-a", "id-b"] && s.count(c) == 2) && s.check().is_ok()));
-    t.check("forged id: ... and names both", s.as_ref().is_ok_and(|s| s.recovery().repaired.as_ref().is_some_and(|r| r.split("left out: ").nth(1).is_some_and(|l| l.matches("id-\\xf0").count() == 1 && l.matches("id-\\xf1").count() == 1 && l.contains("c: an id") && l.contains("d: an id")))));
+    t.check("forged id: ... and names both", s.as_ref().is_ok_and(|s| s.recovery().repaired.as_ref().is_some_and(|r| r.split("left out: ").nth(1).is_some_and(|l| l.matches(r#""c"/b"id-\xf"#).count() == 1 && l.matches(r#""d"/b"id-\xf"#).count() == 1 && l.matches(r#"id-\xf0""#).count() == 1 && l.matches(r#"id-\xf1""#).count() == 1))));
     drop(s);
     rm(&dir);
+}
+
+/// two records that are no UTF-8, or no JSON, whose collection and id are the same characters split
+/// elsewhere: the repair names both, one after the other in its list, so that they differ
+fn forged_names(t: &mut T) {
+    for (what, byte) in [("no UTF-8", 0xFFu8), ("no JSON", b'[')] {
+        let dir = tmp("store3-forged-names");
+        let pairs = [("c", "x: y"), ("c: x", "y"), ("q\"/\"r", "s"), ("q", "r\"/\"s")];
+        {
+            let Some(s) = opened(t, &dir, Store::open_with(&dir, opts())) else { return };
+            let ok = pairs.iter().enumerate().all(|(n, (c, id))| s.put(c, id, Value::string(format!("value-{n}"))).is_ok() && s.put(c, "zz", rec(1)).is_ok());
+            t.check(&format!("forged names, {what}: (four collections, intact)"), ok && s.compact().is_ok() && s.check().is_ok());
+        }
+        let path = data_of(&dir);
+        let mut b = plat::read_file(&path).unwrap_or_default();
+        // (the quote before each value)
+        let forged = (0..pairs.len()).all(|n| {
+            let needle = format!("\"value-{n}\"");
+            b.windows(needle.len()).position(|w| w == needle.as_bytes()).is_some_and(|at| {
+                let old = page_check(at / 4096, &b);
+                b[at] = byte;
+                forge(&mut b, at / 4096, old);
+                true
+            })
+        });
+        t.check(&format!("forged names, {what}: (forged in all)"), forged && plat::write_file(&path, &b));
+        let s = Store::open_with(&dir, Options { repair: true, ..opts() });
+        t.check(&format!("forged names, {what}: repair leaves them alone out"), s.as_ref().is_ok_and(|s| pairs.iter().all(|(c, _)| s.ids(c) == ["zz"]) && s.check().is_ok()));
+        let left: Vec<String> = s.as_ref().ok().and_then(|s| s.recovery().repaired.clone()).and_then(|r| r.split("left out: ").nth(1).map(|l| l.split("; ").map(String::from).collect())).unwrap_or_default();
+        t.check(&format!("forged names, {what}: ... and names each"), left.len() == pairs.len() && pairs.iter().all(|(c, id)| left.contains(&format!("{c:?}/{id:?} is {what}"))));
+        drop(s);
+        rm(&dir);
+    }
 }
 
 /// a converted store whose page file is lost while files of 0.2 an earlier open could not remove are
