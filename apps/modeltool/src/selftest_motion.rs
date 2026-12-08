@@ -134,6 +134,7 @@ pub fn motion_tests(c: &mut Ctx) {
     torso(c);
     finger(c);
     into_torso(c);
+    turned(c);
     script_rules(c);
     twice(c);
 }
@@ -230,13 +231,17 @@ fn twist(c: &mut Ctx) {
 
 /// a box torso (a square tube) whose waist hangs 10 % on the arm: raising the arm 90 degrees about z drifts the waist
 /// by 0.1 * |R (p - s) - (p - s)| at its farthest corner (s the shoulder)
-fn torso(c: &mut Ctx) {
+fn torso_model() -> (Model, Vec<Vec3>) {
     let body = tube(Vec3::new(0.0, 0.9, 0.0), Vec3::new(0.0, 1.45, 0.0), 0.15, 23, 4, 45.0);
     let arm = tube(Vec3::new(0.16, 1.35, 0.0), Vec3::new(0.6, 1.35, 0.0), 0.04, 12, 16, 0.0);
     let wb = weights_of(&body.0, &|p: Vec3| if p.y < 1.0 { vec![(0, 0.9), (1, 0.1)] } else { vec![(0, 1.0)] });
     let wa = weights_of(&arm.0, &|_| vec![(1, 1.0)]);
     let waist: Vec<Vec3> = body.0.iter().copied().filter(|p| p.y < 1.0).collect();
-    let m = figure(vec![bone("spine", None, [0.0, 0.9, 0.0], [0.0, 1.45, 0.0]), bone("arm", Some(0), [0.16, 1.35, 0.0], [0.6, 1.35, 0.0])], vec![("rumpf", body, wb), ("arm", arm, wa)], false);
+    (figure(vec![bone("spine", None, [0.0, 0.9, 0.0], [0.0, 1.45, 0.0]), bone("arm", Some(0), [0.16, 1.35, 0.0], [0.6, 1.35, 0.0])], vec![("rumpf", body, wb), ("arm", arm, wa)], false), waist)
+}
+
+fn torso(c: &mut Ctx) {
+    let (m, waist) = torso_model();
     let o = run(&m, Rules::default(), vec![pose("hoch", vec![(1, [0.0, 0.0, 90.0])])]);
     // the reference: the turn about z through the shoulder, by its matrix
     let s = Vec3::new(0.16, 1.35, 0.0);
@@ -258,7 +263,7 @@ fn torso(c: &mut Ctx) {
 
 /// a finger along y: its blend from the first to the second phalanx lies 1 cm beyond the joint (at 4 instead of 3 cm),
 /// its last bone reaches 2 cm past the tip; a pose bends the second phalanx 50 degrees where the script allows 30
-fn finger(c: &mut Ctx) {
+fn finger_model() -> (Model, Rules) {
     let r = 0.008;
     let t = tube(Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.07, 0.0), r, 71, 16, 0.0);
     let w = weights_of(&t.0, &|p: Vec3| {
@@ -267,9 +272,13 @@ fn finger(c: &mut Ctx) {
         vec![(0, 1.0 - a), (1, a - b), (2, b)]
     });
     let bones = vec![bone("index_01_l", None, [0.0, 0.0, 0.0], [0.0, 0.03, 0.0]), bone("index_02_l", Some(0), [0.0, 0.03, 0.0], [0.0, 0.05, 0.0]), bone("index_03_l", Some(1), [0.0, 0.05, 0.0], [0.0, 0.09, 0.0])];
-    let m = figure(bones, vec![("finger", t, w)], true);
     let mut rules = Rules::default();
     rules.ranges.push(RangeRule { bones: vec![String::from("index_02_*")], bend: 30.0, back: f64::NAN, side: f64::NAN, twist: f64::NAN, at: script::Position::default() });
+    (figure(bones, vec![("finger", t, w)], true), rules)
+}
+
+fn finger(c: &mut Ctx) {
+    let (m, rules) = finger_model();
     let o = run(&m, rules, vec![pose("krumm", vec![(1, [50.0, 0.0, 0.0])])]);
     let j: Vec<&motion::Finding> = of(&o, Kind::Joint).into_iter().filter(|f| f.region == 1).collect();
     c.check(j.len() == 1, || format!("finger: want the blend beside the joint, got {}", listed(&m, &o)));
@@ -289,13 +298,18 @@ fn finger(c: &mut Ctx) {
 
 /// an arm the pose swings down along the torso: 3 cm of its 4 cm thickness into a torso of radius 0.15 (its axis 16 cm
 /// from the torso's)
-fn into_torso(c: &mut Ctx) {
+fn into_torso_model() -> Model {
     let body = tube(Vec3::new(0.0, 0.6, 0.0), Vec3::new(0.0, 1.45, 0.0), 0.15, 35, 48, 0.0);
     let arm = tube(Vec3::new(0.16, 1.35, 0.0), Vec3::new(0.76, 1.35, 0.0), 0.04, 25, 24, 0.0);
     let wb = weights_of(&body.0, &|_| vec![(0, 1.0)]);
     let wa = weights_of(&arm.0, &|_| vec![(1, 1.0)]);
     let mut m = figure(vec![bone("spine", None, [0.0, 0.6, 0.0], [0.0, 1.45, 0.0]), bone("arm", Some(0), [0.16, 1.35, 0.0], [0.76, 1.35, 0.0])], vec![("rumpf", body, wb), ("arm", arm, wa)], false);
     m.surfaces.push(vec![String::from("rumpf"), String::from("arm")]);
+    m
+}
+
+fn into_torso(c: &mut Ctx) {
+    let m = into_torso_model();
     let o = run(&m, Rules::default(), vec![pose("runter", vec![(1, [0.0, 0.0, -90.0])])]);
     let s = of(&o, Kind::SelfHit);
     c.check(s.len() == 1, || format!("arm into torso: want one, got {}", listed(&m, &o)));
@@ -303,6 +317,54 @@ fn into_torso(c: &mut Ctx) {
         // (the polygons: the torso's 48-gon lies up to 0.15 (1 - cos 3.75°) = 0.3 mm inside its circle)
         c.check(geom::math::abs(f.amount - 0.03) < 0.0015, || format!("arm into torso: {} m deep, want 0.03", f.amount));
         c.check((f.region == 1 && f.other == Some(0)) || (f.region == 0 && f.other == Some(1)), || format!("arm into torso: regions {} {:?}", f.region, f.other));
+    }
+}
+
+/// the model placed in the world by `place` (its parts' points moved, its skeleton placed): as a scene places a figure
+fn placed(m: &Model, place: &Affine) -> Model {
+    let mut out = m.clone();
+    for p in &mut out.parts {
+        p.mesh = p.mesh.transformed(place);
+    }
+    for s in &mut out.skeletons {
+        s.place = place.then_after(&s.place);
+    }
+    out
+}
+
+/// what a run found, to compare: (kind, pose, region, other, variant, count, amount)
+#[allow(clippy::type_complexity)]
+fn found(o: &motion::Outcome) -> Vec<(Kind, String, u32, Option<u32>, u8, usize, f64)> {
+    o.findings.iter().map(|f| (f.kind, o.poses[f.pose].name.clone(), f.region, f.other, f.note, f.count, f.amount)).collect()
+}
+
+/// The same figure turned in the world: every case above (a leak, a twist and a bend, a torso, a finger, an arm into
+/// the torso) turned about y by 15, 28, 45 and 90 degrees and moved as the style sample's figure stands finds the same,
+/// every amount within 1e-6 of the one at 0 degrees (the measures work in the figure's own frame)
+fn turned(c: &mut Ctx) {
+    let leak = cylinder(&|p: Vec3| if p.y <= 0.05 + 1e-9 { vec![(0, 0.8), (1, 0.2)] } else { blend(p) }, true);
+    let clean = cylinder(&blend, false);
+    let (torso, _) = torso_model();
+    let (finger, frules) = finger_model();
+    let arm = into_torso_model();
+    #[allow(clippy::type_complexity)]
+    let cases: Vec<(&str, &Model, Rules, Vec<OwnPose>)> = vec![
+        ("leak", &leak, Rules::default(), vec![pose("beuge90", vec![(1, [90.0, 0.0, 0.0])]), pose("dreh90", vec![(1, [0.0, 90.0, 0.0])])]),
+        ("bend", &clean, Rules::default(), vec![pose("beuge120", vec![(1, [120.0, 0.0, 0.0])]), pose("dreh120", vec![(1, [0.0, 120.0, 0.0])])]),
+        ("torso", &torso, Rules::default(), vec![pose("hoch", vec![(1, [0.0, 0.0, 90.0])])]),
+        ("finger", &finger, frules, vec![pose("krumm", vec![(1, [50.0, 0.0, 0.0])])]),
+        ("arm", &arm, Rules::default(), vec![pose("runter", vec![(1, [0.0, 0.0, -90.0])])]),
+    ];
+    for (name, m, rules, poses) in cases {
+        let base = found(&run(m, rules.clone(), poses.clone()));
+        c.check(!base.is_empty(), || format!("turned {name}: nothing found at 0 degrees"));
+        for deg in [15.0, 28.0, 45.0, 90.0] {
+            let place = Affine::translation(Vec3::new(-3.2, 0.0, 1.25)).then_after(&Affine::rotation(geom::Axis::Y, deg));
+            let t = placed(m, &place);
+            let got = found(&run(&t, rules.clone(), poses.clone()));
+            let same = got.len() == base.len() && got.iter().zip(&base).all(|(x, y)| (x.0, &x.1, x.2, x.3, x.4, x.5) == (y.0, &y.1, y.2, y.3, y.4, y.5) && geom::math::abs(x.6 - y.6) <= 1e-6);
+            c.check(same, || format!("turned {name} by {deg} degrees: {:?}, at 0 degrees {:?}", got, base));
+        }
     }
 }
 
