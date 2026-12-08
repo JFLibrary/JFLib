@@ -950,3 +950,42 @@ bei 30 Grad über die Hand verliert er 60 % seines Querschnitts; ein eigener Kno
 Dual-Quaternion-Skinning in render3d (vor den Stadtbewohnern, Wellen 4 und 5), eine Toleranz für die Wahl der Achse in
 `uv_box` von lib/geom (modeltool hat dafür `uv_box_in`), die Rinnen am mittleren Giebelhaus, die Texturen `sandstone`
 und `slab`.
+
+## Welle 3c: Spielsysteme (Stand 08.12.2026)
+
+Die Spielsysteme liegen allgemein in `lib/game` (Beschreibung und Dateiformate: [GAMECORE.md, „Spielsysteme“](GAMECORE.md#spielsysteme-spiel-2-welle-3c)),
+ohne GPU, ohne Dateizugriff, deterministisch, der Zustand einfache Daten in fester Reihenfolge (S5):
+
+- **Benutzen** (`game::interact`): `Usable`-Komponenten (Kugel oder Quader, Reichweite, Text des Hinweises, Aktion, an/aus,
+  Priorität, der eigene Körper), `pick` über den Blick der Kamera mit Verdeckung durch `lib/physics`, in der dritten Person die
+  Reichweite ab dem Kopf der Figur; ein Druck gibt ein `UseEvent`.
+- **Bedingungen und Wirkungen** (`game::story`): eine kleine Sprache über Marken, Zähler, Geld, Dinge und Aufträge
+  (`flag(tür.offen) and money >= 350`), geprüft beim Zerlegen, Fehler mit Zeile und Spalte; Wirkungen ganz oder gar nicht.
+- **Dialoge** aus einem eigenen Textformat (Knoten, Zeilen je Sprecher, Antworten mit Bedingungen und Wirkungen, Sprünge),
+  ein Läufer, der als Daten gespeichert werden kann, und eine Prüfung für die Tests des Inhalts. **Texte: der deutsche Text
+  steht in der Datei und ist sein eigener Schlüssel** (wie in `ui::i18n::Catalog`), `@schlüssel` gibt einen festen.
+- **Aufträge** mit Schritten, Bedingungen, Belohnungen, Zuständen, Ereignissen und einem Tagebuch; **Geld** in ganzen Pfennig
+  (eine Zahlung ohne Deckung wird abgewiesen, `charge` macht Schulden), **Inventar** mit Stapeln, Plätzen und Gewicht, die Dinge
+  aus einer Datei.
+- **Speichern**: ein Behälter mit Kopf, Abschnitten, Versionen, Migration und CRC-32; abgeschnittene und veränderte Daten werden
+  ohne Panik abgewiesen; gleicher Zustand, gleiche Bytes. Die Welt geht über `SaveId` und die Komponenten, die die App wählt.
+- **Zwischensequenzen** (`game::cutscene`): Kamera mit weichem An- und Abfahren (und Kurven), Wege der Figuren als Ziele für die
+  Animation, Untertitel, Balken, Wirkungen bei Takten; überspringbar, jede Wirkung genau einmal.
+
+**Tests** in `apps/gametest` (Gruppen `use`, `cond`, `dialog`, `money`, `quest`, `save`, `cutscene`, `story`, alle in `--check`):
+182 Prüfungen (17, 12, 25, 27, 27, 37, 27, 10), 0 falsch unter Windows, Linux (WSL) und im Browser (WebAssembly in Node), dazu
+`build_rs.py test gametest` unter Windows und Linux (alle Skripte bestanden); die Prüfsummen `--checksum` und `--netsum` unverändert. Jede Referenz ist eine eigene des
+Tests (Werte von Hand, ein Baumauswerter für Bedingungen, ein Modell des Inventars, CRC-32 Bit für Bit, Strahlen gegen die
+Geometrie); absichtlich eingebaute Fehler (eine Kurve, die Stapelgröße, ein Vergleich, der Anfangswert der Prüfsumme, die Wahl bei
+Gleichstand, Zeilen mit Bedingung, der letzte Schritt eines Auftrags) fand jeder seine Gruppe. Die kleine Geschichte „Die Taschenuhr“ (mit Frau Kessler sprechen, den Auftrag
+bekommen, die Ladentür öffnen, die Unruhfeder benutzen und nehmen, bei Händler Albrecht 3,50 Mark bezahlen, die Uhr an der
+Werkbank reparieren, zurückbringen, die Zwischensequenz) endet gespeichert und geladen an drei Stellen mit derselben Prüfsumme
+wie ohne Speichern. Die neue Zeile `gametest storysum=cceb36ebd708b800 values=14325` ist unter Windows, Linux (WSL) und im Browser (WebAssembly in
+Node, alle drei Bündel) gleich.
+
+**Entschieden, solange der Nutzer nichts anderes sagt**: englische Schlüsselwörter in den Dateien (`node`, `answer`, `step`,
+`camera`), deutsche Namen und Texte des Inhalts; Geld in den Dateien in Pfennig (`pay 350`, keine Kommazahlen); eine Antwort,
+deren Wirkungen nicht gehen, bleibt wählbar und wird abgewiesen (statt sie zu verstecken: die Bedingung schreibt der Inhalt
+selbst, `if money >= 350`); das Ende eines Knotens beendet den Dialog; eine Zwischensequenz pausiert in der Test-App den Dialog,
+der sie startete. **Offen**: Wege über einen Graphen, Verkehr, Tageszeit (andere Wellen); Spielstände der Zellen aus dem
+Nachladen (Welle 3a) bekommen ihre `SaveId` vom Inhalt; Wünsche an JFScript: keine.

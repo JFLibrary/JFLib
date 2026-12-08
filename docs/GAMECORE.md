@@ -631,3 +631,299 @@ Im Browser (WebAssembly in Node 22.17, einfach, SIMD und Threads, `apps/gametest
   Schnappschuss vergleicht die quantisierten Zustände mit dem, was der Client hat (je Client verschieden), das ist billig
   genug (rund 0,2 ms je Tick für 16 Spieler und 300 Requisiten). Die Eingabe eines Takts geht als `net::NetInput` (aus
   `TickInput` gebaut) über die Leitung.
+
+## Spielsysteme (Spiel 2, Welle 3c)
+
+Stand 08.12.2026. Was ein Spiel mit Geschichte braucht, allgemein in `lib/game` ([GAME2.md](GAME2.md), „Spielsysteme“):
+Benutzen, Bedingungen und Wirkungen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleisten für Zwischensequenzen.
+Alles ohne GPU und ohne Dateizugriff (zeichnen und schreiben tut die App), `#![no_std]`, ohne `unsafe`, deterministisch wie
+der Rest des Kerns: geordnete Behälter (`BTreeMap`, `BTreeSet`, sortierte Listen), Geld und Mengen in ganzen Zahlen, Takte statt
+Zeit, Gleitkomma nur über `+ − × ÷` und die Mathematik von `lib/physics`. Der Zustand ist einfache Daten in fester Reihenfolge,
+damit ihn später auch der Netcode tragen kann (S5). Nichts darin kennt Spiel 2; die deutschen Beispiele stehen nur in den Tests.
+
+| Teil | Wo |
+| --- | --- |
+| Benutzen: `Usable`, `Gaze`, `pick`, `UseTarget`, `UseEvent` | [`interact.rs`](../lib/game/src/interact.rs) |
+| Geschichte: `Story`, `State`, `Facts`, `StoryEvent`, `Known` | [`story/mod.rs`](../lib/game/src/story/mod.rs) |
+| Bedingungen, Wirkungen | [`story/cond.rs`](../lib/game/src/story/cond.rs), [`story/effect.rs`](../lib/game/src/story/effect.rs) |
+| Dialoge und ihr Läufer | [`story/dialog.rs`](../lib/game/src/story/dialog.rs) |
+| Aufträge | [`story/quest.rs`](../lib/game/src/story/quest.rs) |
+| Geld, Inventar | [`story/money.rs`](../lib/game/src/story/money.rs), [`story/items.rs`](../lib/game/src/story/items.rs) |
+| Zerleger der Textformate, Fehler, Texte | [`story/text.rs`](../lib/game/src/story/text.rs) |
+| Zwischensequenzen | [`cutscene.rs`](../lib/game/src/cutscene.rs) |
+| Speichern und Laden | [`save.rs`](../lib/game/src/save.rs) |
+| Tests | [`use_t.rs`](../apps/gametest/src/use_t.rs), [`cond_t.rs`](../apps/gametest/src/cond_t.rs), [`dialog_t.rs`](../apps/gametest/src/dialog_t.rs), [`quest_t.rs`](../apps/gametest/src/quest_t.rs), [`save_t.rs`](../apps/gametest/src/save_t.rs), [`cutscene_t.rs`](../apps/gametest/src/cutscene_t.rs), [`story_t.rs`](../apps/gametest/src/story_t.rs) |
+
+### Ein Beispiel
+
+```rust
+use jflib::game::story::{Dialog, DialogRunner, DialogStep, ItemDefs, QuestDefs, Story};
+use jflib::game::interact::{Gaze, Usable, pick};
+use jflib::game::{Pose, SaveBuilder, SaveId};
+use jflib::physics::Filter;
+
+let mut story = Story::new(ItemDefs::parse(&dinge)?, QuestDefs::parse(&auftraege)?);
+let dialog = Dialog::parse(&kessler_txt)?;
+let mut laeufer = DialogRunner::new();                             // ein Gespräch beginnt
+welt.spawn_with((SaveId(1), Pose::at(kessler_ort), Usable::sphere(kopf, 0.3, "Mit Frau Kessler sprechen", "rede:kessler")));
+
+// je Takt: was unter dem Blick liegt (der Hinweis), ein Druck auf „Benutzen“
+if let Some(ziel) = pick(&welt, &Gaze::third_person(kamera.view(), figur_kopf), Some((&physik, &Filter::ALL))) {
+    hinweis = Some((ziel.prompt().to_string(), ziel.anchor));      // die App zeichnet ihn
+    if takt.pressed(benutzen) { aktion(ziel.press()); }            // UseEvent { entity, action }
+}
+match laeufer.next(&dialog, &mut story) {                          // je Takt oder je Klick
+    DialogStep::Line { name, text, .. } => zeige(name, text.key()),
+    DialogStep::Choose(antworten) => { /* die App zeigt sie, laeufer.choose(&dialog, &mut story, n) */ }
+    DialogStep::End | DialogStep::Stuck => {}
+}
+story.update();                                                    // Bedingungen der Aufträge
+for e in story.take_events() { /* Geld, Dinge, Aufträge, play: eine Zwischensequenz starten */ }
+
+let mut s = SaveBuilder::new(*b"SPL2", 1);
+s.section(jflib::game::story::STATE_TAG, jflib::game::story::STATE_VERSION, |w| story.write_state(w));
+plat::write_file("data://spielstand.sav", &s.finish());           // die App schreibt, die Bibliothek macht die Bytes
+```
+
+### Benutzen
+
+- **`Usable`** ist eine Komponente: eine Form im Rahmen der Entität (ihre `Pose`: Ort und Drehung, ohne Skala; ohne `Pose` im
+  Rahmen der Welt), eine Kugel (`Usable::sphere`; ein Punkt ist eine kleine Kugel) oder ein Quader (`Usable::boxed`), dazu
+  `reach` (Vorgabe 2 m), `prompt` (der Text des Hinweises, eine Text-Id), `action` (was ein Druck für die App bedeutet),
+  `enabled`, `priority` und `body`, der eigene Körper in der Physik.
+- **`Gaze`** ist der Strahl: vom Auge der Kamera entlang ihres Blicks bis `distance` (Vorgabe 50 m). Die Reichweite misst ab
+  `from`: in der Ich-Sicht das Auge, in der dritten Person der Kopf der Figur (`Gaze::third_person`), denn die Kamera steht dort
+  Meter hinter ihr; sonst wäre alles knapp außer Reichweite.
+- **`pick`**: Jedes eingeschaltete `Usable`, in das der Strahl innerhalb seiner Weite und dessen Reichweite eintritt, ist ein
+  Kandidat. Verdecken kann ein Körper der `physics::World` (die Schichten des Filters; den eigenen Körper der Figur nimmt
+  `Filter::excluding` heraus), den der Strahl mehr als `SKIN` (1 mm) vor dem Eintritt trifft; der eigene Körper des Dings
+  (`body`) verdeckt nie. Gewählt wird nach Priorität, dann nach dem kleineren Abstand entlang des Strahls, dann nach dem
+  kleineren Index der Entität: auf jedem Ziel dieselbe Wahl. Eine Tür hinter einer Wand ist nicht zu benutzen; ein Ding mit
+  höherer Priorität hinter einem anderen gewinnt, wenn nichts es verdeckt.
+- **Der Hinweis**: `UseTarget` hat die Entität, ihr `Usable` (`prompt()`), den Eintrittspunkt, den Mittelpunkt der Form in der
+  Welt (`anchor`, wo ein Hinweis hingehört) und die Abstände. Gezeichnet wird er von der App. **Der Druck**: `press()` gibt ein
+  `UseEvent { entity, action }`; was es bewirkt (ein Gespräch, eine Tür, ein Ding aufheben), entscheidet die App, oft mit
+  `Effects` (unten).
+- Die Strahltests `ray_sphere` und `ray_box` (der Quader gedreht, Platten im eigenen Rahmen) sind öffentlich.
+
+### Bedingungen und Wirkungen
+
+Dialoge, Aufträge und Zeitleisten teilen eine kleine Sprache (eine Zeile, ein Zeichen `#` beginnt einen Kommentar):
+
+```
+cond   := or ;  or := and { ("or" | "||") and } ;  and := unary { ("and" | "&&") unary }
+unary  := ("not" | "!") unary | cmp ;  cmp := sum [ ("==" | "!=" | "<" | "<=" | ">" | ">=") sum ]
+sum    := prod { ("+" | "-") prod } ;  prod := neg { "*" neg } ;  neg := "-" neg | atom
+atom   := ZAHL | true | false | money | "(" cond ")" | flag(F) | counter(Z) | items(D) | has(D)
+        | active(A) | done(A) | failed(A) | started(A) | step(A) | at(A, SCHRITT)
+```
+
+`flag`, `has`, `active`, `done`, `failed`, `started` (alles außer „nicht begonnen“) und `at` (aktiv bei diesem Schritt) sind ja
+oder nein; `counter` (0, solange nie gesetzt), `items`, `money` (in Pfennig) und `step` (die Nummer des aktuellen Schritts ab 1,
+sonst 0) sind Zahlen (`i64`, die Rechnung sättigt). Die Typen prüft schon das Zerlegen: `money and flag(x)` ist ein Fehler mit
+Zeile und Spalte, ebenso `money = 5` („schreib ==“), `1 < 2 < 3` und ein Wort ohne Klammern (`tür.offen` statt
+`flag(tür.offen)`). Tiefer als 32 Klammern oder `not` wird abgewiesen. Namen beginnen mit einem Buchstaben oder `_` und enthalten
+Buchstaben (auch Umlaute), Ziffern, `_` und `.`. Spalten zählen Zeichen, nicht Bytes. Ausgewertet wird gegen den Trait `Facts`
+(`Story` beantwortet ihn; eine App kann eigene Fakten liefern).
+
+Wirkungen sind eine Liste, mit `;` getrennt, und wirken **ganz oder gar nicht** (`Story::apply`: sie laufen auf einer Kopie des
+Zustands; scheitert eine, bleibt alles, wie es war, und der Fehler sagt, welche und warum):
+
+| Wirkung | Was |
+| --- | --- |
+| `set F`, `clear F` | eine Marke an, aus |
+| `counter Z = N`, `+= N`, `-= N` | ein Zähler (sättigt) |
+| `give D [N]`, `take D [N]` | Dinge ins Inventar (abgewiesen ohne Platz oder über dem Gewicht) und hinaus (abgewiesen bei zu wenigen) |
+| `earn N`, `pay N`, `charge N` | Geld in Pfennig: dazu; ab, abgewiesen unter dem Kredit (Vorgabe 0: nie unter null); ab, auch in Schulden |
+| `start A`, `advance A`, `finish A`, `fail A` | einen Auftrag beginnen (ein zweites Mal: nichts), den aktuellen Schritt erledigen, ihn ganz erledigen (mit Belohnung), scheitern lassen |
+| `play Z`, `event E` | für die App: eine Zeitleiste starten, ein eigenes Ereignis |
+
+Was geschah, meldet `Story::take_events()` in der Reihenfolge, in der es geschah (`StoryEvent`: Marke, Zähler, Geld von–bis,
+Dinge von–bis, Auftrag begonnen, Schritt, erledigt, gescheitert, `Play`, `Event`; `Refused` für eine abgewiesene Liste eines
+Dialogs oder einer Zeitleiste; `Blocked`, wenn die Wirkungen eines erledigten Schritts nicht passen). Marken und Zähler melden
+nur Änderungen.
+
+### Dialoge
+
+Ein eigenes Textformat, eine Anweisung je Zeile, Einrücken frei (JFScript bleibt unverändert und `lib/game` hängt nicht an ihm):
+
+```
+dialog kessler
+speaker kessler "Frau Kessler"
+speaker du
+
+node start
+  kessler: "Guten Tag! Sind Sie der Großneffe vom alten Brenner?"
+  if done(taschenuhr) -> danke
+  if active(taschenuhr) -> wartet
+  kessler: "Meine Taschenuhr steht still." @kessler.uhr
+  -> frage
+
+node frage
+  answer "Ich sehe sie mir an." do start taschenuhr; give taschenuhr -> zusage
+  answer "Was zahlen Sie?" if not flag(lohn.gefragt) do set lohn.gefragt -> lohn
+  answer "Heute nicht." -> end
+...
+```
+
+- **Anweisungen**: `SPRECHER: TEXT [if COND]` (eine Zeile, gesagt, wenn die Bedingung gilt), `answer TEXT [if COND] [do WIRKUNGEN]
+  [-> ZIEL]` (eine Antwort, angeboten, wenn die Bedingung gilt), `do WIRKUNGEN`, `-> ZIEL` (ein Knoten oder `end`), `end` und
+  dieselben mit `if COND` davor (`if COND -> ZIEL`, `if COND do …`, `if COND end`). `speaker` steht vor dem ersten Knoten.
+- **Ablauf**: Der erste Knoten ist der Anfang. Aufeinander folgende Antworten bilden eine Wahl; wird keine angeboten, geht der
+  Knoten danach weiter. Eine Antwort ohne Ziel geht nach ihren Antworten weiter. Das Ende eines Knotens beendet den Dialog (kein
+  Hineinfallen in den nächsten). Eine Antwort mit Wirkungen, die abgewiesen werden (zu wenig Geld), wird nicht genommen: Die Wahl
+  bleibt offen (`ChooseError::Refused`). Ein `do`, das abgewiesen wird, meldet `StoryEvent::Refused`, der Dialog geht weiter.
+- **Texte: gewählt ist der deutsche Text in der Datei.** Sein Schlüssel für einen Katalog ist der Text selbst, wie es
+  `ui::i18n::Catalog` schon macht (die Quellsprache ist der Schlüssel); `@schlüssel` gibt einen festen Schlüssel, wo derselbe
+  deutsche Text zwei Übersetzungen braucht oder sich der Text ändern soll, ohne die Übersetzungen zu verlieren. `texts()` gibt
+  alle Texte einer Datei für einen Katalog. Gegenweg: nur Ids in den Dateien und alle Texte in einer Tabelle; dann liest sich
+  kein Dialog ohne die Tabelle, und das Schreiben auf Deutsch wird mühsam.
+- **`DialogRunner`** (`node`, `pc`, die offene Wahl, beendet: einfache Daten, `write`/`read` für einen Spielstand mitten im
+  Gespräch): `next(&dialog, &mut story)` gibt die nächste Zeile (`DialogStep::Line { speaker, name, text }`), die angebotenen
+  Antworten (`Choose`), `End`, oder `Stuck`, wenn 10 000 Anweisungen ohne Zeile oder Wahl vergehen (Sprünge im Kreis).
+  `choose(&dialog, &mut story, n)` nimmt die n-te angebotene Antwort. Wirkungen und Sprünge auf dem Weg laufen in `next`.
+- **Prüfen**: `problems(&Known)` für die Tests des Inhalts: Sprünge zu unbekannten Knoten, Knoten, die kein Sprung erreicht,
+  nicht erklärte Sprecher, Anweisungen nach einem unbedingten Sprung oder `end`, ein `@schlüssel` mit zwei Texten, unbekannte
+  Dinge, Aufträge, Schritte und Zeitleisten (`Known::of(&story).with_timelines(&[...])`). Zerlegungsfehler nennen Zeile und Spalte.
+
+### Aufträge
+
+```
+quest taschenuhr "Die Taschenuhr"
+  step feder "Besorge eine Unruhfeder." when has(unruhfeder) and flag(feder.bezahlt)
+  step reparieren "Repariere die Uhr." when flag(uhr.repariert) do take unruhfeder
+  step zurueck "Bring die Uhr zurück."
+  reward earn 800; set ruf.uhrmacher; play abschluss
+  fail when flag(uhr.verloren)
+  start when flag(brief.gefunden)
+```
+
+- Zustände: `NotStarted`, `Active(Schritt ab 0)`, `Done`, `Failed`. Ein Schritt ist erledigt, wenn seine `when`-Bedingung gilt
+  (`Story::update`, einmal je Takt) oder durch `advance`; dann laufen seine `do`-Wirkungen, beim letzten die Belohnung. Ein Schritt
+  ohne `when` wartet auf `advance`. `start when` beginnt einen Auftrag, `fail when` lässt einen aktiven scheitern.
+- `update` geht die Aufträge in der Reihenfolge der Datei durch; einer kann mehrere Schritte in einem Aufruf nehmen, spätere sehen,
+  was frühere änderten. Passt die Belohnung nicht (kein Platz), bleibt der Auftrag bei seinem Schritt, `StoryEvent::Blocked` kommt
+  einmal, und der nächste `update` versucht es wieder. Aufträge, die einander tiefer als 16-mal beginnen oder erledigen, werden
+  als Ganzes abgewiesen.
+- `journal()` gibt die begonnenen Aufträge in der Reihenfolge ihres Beginns, mit Titel, Zustand, dem Text des aktuellen Schritts
+  und den Texten der erledigten: was eine Seite „Aufträge“ zeigt.
+
+### Geld und Inventar
+
+- **Geld** ist eine ganze Zahl der kleinsten Einheit, nie ein Gleitkomma: 1 Mark = 100 Pfennig, 350 sind 3,50 Mark
+  (`format_money(350, ',')` = „3,50“; die App hängt „M“ an). `Wallet { balance, credit }`: `pay` wird abgewiesen, wo der Stand
+  unter `−credit` fiele (Vorgabe 0); `charge` nimmt auch in Schulden (eine geerbte Werkstatt samt Schulden). Stände sättigen bei
+  ±10¹⁵.
+- **Dinge** aus einer Datei, eines je Zeile: `item zahnrad "Zahnrad" stack 20 weight 2` (`stack`: wie viele einen Stapel bilden,
+  1 = nicht stapelbar, die Vorgabe; `weight` in Gramm). **Das Inventar** hält Stapel in Plätzen, in der Reihenfolge, in der sie
+  kamen, mit einer Grenze an Plätzen und an Gewicht (`Inventory::new(plätze, gramm)`). `add` füllt erst die Stapel des Dings in
+  der Reihenfolge der Plätze, dann neue Plätze am Ende, und wird als Ganzes abgewiesen, wenn die Plätze oder das Gewicht nicht
+  reichen; `take` leert die letzten Stapel zuerst, ein leerer Stapel gibt seinen Platz frei. So sind alle Stapel eines Dings voll
+  bis auf den letzten.
+
+### Speichern und Laden
+
+`save` macht die Bytes, die App schreibt sie (`plat::write_file`, `data://`) und liest sie. Aufbau (Little Endian):
+
+| Byte | Länge | Inhalt |
+| ---: | ---: | --- |
+| 0 | 4 | „JFSV“ |
+| 4 | 2 | `FORMAT` (1): das Format des Behälters |
+| 6 | 2 | 0 |
+| 8 | 4 | das Kennzeichen der App (vier Bytes nach ihrer Wahl: der Spielstand eines anderen Spiels wird abgewiesen) |
+| 12 | 4 | die Version der Daten der App (eine ältere hebt `migrate` Schritt für Schritt an) |
+| 16 | 4 | die Zahl der Abschnitte |
+| 20 | 4 | die Länge der ganzen Datei samt Prüfsumme |
+| 24 | … | Abschnitte: Kennzeichen (4), Version (2), 0 (2), Länge (4), Bytes |
+| Ende − 4 | 4 | CRC-32 (IEEE, wie zlib) über alles davor |
+
+- **`SaveBuilder`** sammelt Abschnitte (`section(tag, version, |w| …)`), `finish()` gibt die Bytes; derselbe Zustand gibt dieselben
+  Bytes (keine Uhrzeit, keine Adresse; Mengen und Karten sortiert). **`SaveFile::parse(bytes, app)`** prüft in dieser
+  Reihenfolge: Länge, Kennung, Format, die Länge im Kopf gegen die wirkliche (abgeschnitten oder gewachsen), die Prüfsumme,
+  die App, die Tabelle der Abschnitte; was nicht passt, wird mit einem `SaveError` abgewiesen, ohne Panik, was auch immer die
+  Bytes sind. `migrate(aktuell, schritt)` ruft den Schritt der App, solange die Version älter ist (er muss sie anheben), und
+  weist eine neuere ab (`TooNew`).
+- **`Writer` und `Reader`** sind die Grundbausteine eines Abschnitts (`u8` bis `u64`, `i64`, `f64` als seine Bits, `bool`, Text mit
+  Länge); ein `Reader` weist ab, was über sein Ende liefe, eine Anzahl, die die übrigen Bytes nicht halten können (keine riesigen
+  Speicheranforderungen aus kaputten Daten), Text, der kein UTF-8 ist, und nicht endliche Zahlen (`finite`).
+- **Die Geschichte**: `Story::write_state` / `read_state` (Abschnitt `STATE_TAG` „STRY“, Layout `STATE_VERSION` 1): Marken,
+  Zähler (sortiert, streng aufsteigend, sonst abgewiesen), Geld, Inventar mit Grenzen, Aufträge, die Zahl der begonnenen. Ein
+  abgewiesenes Lesen lässt die Geschichte, wie sie war. `DialogRunner` und `TimelinePlayer` haben `write`/`read`.
+- **Die Welt**: Eine App wählt, welche Komponenten in den Spielstand gehen. `SaveId(u64)` ist eine Komponente, der Name einer
+  Entität über Läufe hinweg (ihn gibt der Inhalt, nicht die `World`: Indizes und Generationen ändern sich). `write_ids` und
+  `write_column::<T: Persist>` schreiben die Entitäten mit `SaveId` und ihre Komponenten in der Reihenfolge der Ids; `read_ids` und
+  `read_column` lesen, ohne etwas zu ändern (die App prüft so alles, bevor sie anwendet); `apply_ids` macht die benannten
+  Entitäten der Welt zu denen des Spielstands (eine, deren Id fehlt, geht: ein aufgehobenes Ding; eine fehlende wird
+  erzeugt: ein fallen gelassenes), `apply_column` setzt die Werte und nimmt `T` dort weg, wo kein Wert steht. `Pose` und
+  `Transform` sind `Persist` (geladen steht eine Pose still). Die App lädt so: erst die Welt aus dem Inhalt bauen, dann den
+  Spielstand darüber legen.
+
+### Zwischensequenzen
+
+```
+timeline abschluss
+rate 60
+figure kessler
+camera 0 eye 0 0 0 target 0 0 -10 fov 60
+camera 100 eye 10 0 0 target 0 0 -10 fov 40
+camera 200 eye 10 0 10 target 0 0 -10 ease linear curve
+bars 0 0
+bars 30 1
+text 40 120 "Sie läuft wieder!" speaker kessler
+path kessler 60
+  point 0 0 0 speed 1.25
+  point 3 0 4 speed 2 wait 30
+  point 3 0 10
+at 90 do give zahnrad 3; event glocke
+```
+
+- Spuren nach Takten (`rate`, Vorgabe 60 wie `FixedTick`): **Kamera** (Auge, Ziel, Bildwinkel in Grad), zwischen zwei Schlüsseln
+  auf der Geraden oder mit `curve` auf einer Catmull-Rom-Kurve durch die Schlüssel daneben (die Enden doppelt), beide nach dem
+  „ease“ des Ziel-Schlüssels getaktet: `linear` u, `in` u², `out` u (2 − u), `inout` u² (3 − 2u), die Vorgabe der Kamera: sie
+  fährt an jedem Schlüssel weich an und hält weich; `linear` lässt sie durchfahren. Der Bildwinkel folgt linear im getakteten Maß.
+  **Wege der Figuren** (`path FIGUR TAKT`, dann `point X Y Z [speed M/S] [wait TAKTE]`): wo die Figur sein soll, ihre Richtung
+  als Gierwinkel, ihre Geschwindigkeit, ob sie geht, wartet, angekommen ist oder noch nicht begonnen hat: Ziele für die Animation
+  der App, keine Posen. **Texte** (Untertitel mit Dauer), **Balken** oben und unten (0 bis 1, linear oder mit `ease`), **Wirkungen**
+  bei einem Takt (`at TAKT do …`, auch `play` und `event`).
+- `sample(takt)` ist eine reine Funktion des Takts; `TimelinePlayer::tick(&tl, &mut story)` lässt die fälligen Wirkungen laufen
+  und gibt den Takt zum Abtasten, `skip` lässt alle noch nicht gelaufenen laufen, jede genau einmal, und steht am Ende: derselbe
+  Zustand wie bis zum Ende gespielt. Wirkungen hinter einer festen `length` laufen beim letzten Takt (die Prüfung meldet sie).
+- `problems(&Known)`: Schlüssel außer der Reihe oder auf einem Takt (sie werden sortiert), was hinter einer festen Länge liegt,
+  Wege nicht erklärter Figuren, Wege einer Figur, die sich überschneiden, unbekannte Dinge, Aufträge, Zeitleisten.
+
+### Tests der Spielsysteme
+
+`gametest --test use,cond,dialog,money,quest,save,cutscene,story` (in `--check` enthalten). Die Referenzen teilen keinen Code mit
+`lib/game`:
+
+| Gruppe | Prüft | Ergebnis |
+| --- | --- | --- |
+| `use` | eine Unruhfeder (Kugel) vor dem Auge: Abstand 1,8 m, Eintrittspunkt, Anker, Hinweis, der Druck; eine Tür hinter einer Wand (verdeckt; ohne Physik gewählt), ihr eigener Körper auf derselben Fläche verdeckt nicht, eine Scheibe 4 cm davor schon (und nicht mehr, wenn der Filter sie ausnimmt); außer Reichweite, aus der dritten Person (Kamera 3 m hinter der Figur, Reichweite ab dem Kopf), ausgeschaltet; eine gedrehte Entität (Quader im eigenen Rahmen); Gleichstand (der kleinere Index, in beiden Reihenfolgen des Erzeugens), Priorität vor Abstand, die Reihenfolge der Spalte geändert; je 10 000 Zufallsstrahlen gegen Kugeln und gedrehte Quader: ein Treffer liegt auf der Oberfläche (10⁻⁹) und 1 µm davor außen, ein Fehlschuss kommt der Kugel nie nah (geschlossene Form) bzw. hat keinen Punkt im Quader (alle 5 mm bis 20 m) | 17 Prüfungen, 0 falsch |
+| `cond` | 50 Bedingungen von Hand gegen feste Fakten (Vorrang, Linksassoziativität, Sättigung an `i64::MAX` und `MIN`, Kommentare, `&&`/`!`); 24 Fehler mit Zeile, Spalte und Text (auch Spalten nach Umlauten, 32 Klammern gehen, 33 nicht); 20 000 Zufallsbedingungen bis Tiefe 5, mit so wenigen Klammern gedruckt, wie der Vorrang erlaubt, gegen einen Baumauswerter des Tests auf vier Zufallszuständen; 20 000 zufällige Zeilen aus Bruchstücken und jedes Präfix von 400 gültigen Bedingungen (eine Antwort, keine Panik, Fehler innerhalb des Texts); Wirkungen: 16 Wirkungen aller 14 Arten zerlegt, 8 Fehler | 12 Prüfungen, 0 falsch |
+| `dialog` | das Gespräch mit Frau Kessler: drei Besuche als Mitschrift von Hand (Wahl, versteckte Antwort, Sprung zurück, Auftrag begonnen, Uhr gegeben und zurück); Antwort mit abgewiesener Zahlung (Wahl bleibt offen, nichts geändert), Antwort 5, Wahl auf einer Zeile, keine angebotene Antwort (weiter danach), abgewiesenes `do` (`Refused`), Zeilen mit Bedingung, Sprünge im Kreis (`Stuck`), Indizes hinter dem Dialog, ein leerer Dialog; ein Läufer mit offener Wahl gespeichert (14 Bytes) und gelesen; die Prüfung Zeile für Zeile (8 Funde, ohne `Known` 5, das Beispiel 0); 15 Zerlegungsfehler; 5000 veränderte Dateien (gelöschte, doppelte, ersetzte Zeichen, vertauschte Zeilen), die zerlegten mit zufälligen Antworten bis 50 Schritte | 25 Prüfungen, 0 falsch |
+| `money` | Geldbeutel von Hand (Zahlung bis 0, abgewiesen, Kredit, Schulden, negative Beträge, Sättigung bei ±10¹⁵, `format_money`); die Datei der Dinge und 6 Fehler; ein Inventar mit 4 Plätzen und 1000 g Schritt für Schritt von Hand (Stapel füllen, neue Plätze, abgewiesen ohne Platz, zu schwer, unbekannt, die letzten Stapel zuerst); 20 000 Zufallsschritte gegen ein Modell des Tests und die geschlossene Form „alle Stapel voll bis auf den letzten“ (Plätze = Σ ⌈Menge / Stapel⌉), dazwischen neue Grenzen | 27 Prüfungen, 0 falsch |
+| `quest` | die Datei der Aufträge und 8 Fehler; ein Auftrag Schritt für Schritt mit den Ereignissen von Hand (Beginn, zweiter Beginn ohne Wirkung, Bedingung erst mit Bezahlung, zwei Schritte in einem `update`, `advance` zum Ende mit Belohnung in Reihenfolge, Fehler für erledigte und unbekannte Aufträge), Tagebuch in der Reihenfolge des Beginns, `start when`, `fail when`; ganz oder gar nicht (eine Zahlung an fünfter Stelle lässt alles, wie es war); Belohnung ohne Platz (bleibt, `Blocked` einmal, danach erledigt); Schritte, die ihren Auftrag weiterschieben: tiefer als 16 abgewiesen | 27 Prüfungen, 0 falsch |
+| `save` | CRC-32 gegen eine bitweise Rechnung (2000 Puffer) und den Prüfwert `cbf43926`; eine Datei Byte für Byte von Hand; die Grundbausteine; jede Kürzung eines Spielstands der Geschichte (kurz oder Länge) und jede einzelne Bitkippung (Kennung 32, Format 16, Länge 32, alle übrigen an der Prüfsumme: keine angenommen); andere App, Format 2, ein Byte mehr, ein zu langer Abschnitt, reservierte Bytes, ein Kennzeichen doppelt, Bytes nach dem letzten Abschnitt; 20 000 Beschädigungen hinter einer passenden Prüfsumme (Behälter oder Leser weisen ab oder lesen einen Zustand, der dieselben Bytes schreibt); derselbe Zustand in anderer Reihenfolge erreicht gibt dieselben Bytes, speichern–laden–speichern ebenso; eine Migration von 1 auf 2, `TooNew`, ein Schritt, der nicht anhebt; die Welt: aufgehoben, fallen gelassen, Türen offen, eine gedrehte Pose, geladen in eine anders erzeugte Welt, dieselben Bytes zurück; Ids außer der Reihe, eine Pose mit NaN | 37 Prüfungen, 0 falsch |
+| `cutscene` | die Kurven bei ¼ (0,25, 0,0625, 0,4375, 0,15625); die Kamera an 8 Takten von Hand (die Catmull-Rom-Mitte (10,625, 0, 5)), je Kurve 41 Takte gegen den getakteten Bruchteil, der View; die Balken an 8 Takten (bei 590: 7/27), die Untertitel an ihren Grenzen; der Weg von Frau Kessler an 9 Takten (240 + 30 + 180 Takte, Richtung gegen den Sinus und Kosinus des Gierwinkels), zwei Wege einer Figur; Wirkungen als Zehnerpotenzen: gespielt 0 … 100, übersprungen nach jedem Takt 0 … 102 dieselbe Summe 11111 und derselbe Zustand, das Beispiel übersprungen nach 45 Takten wie gespielt; der Spieler als 9 Bytes; abgewiesene Wirkung zählt als gelaufen; die Prüfung (7 Funde, das Beispiel 0); 16 Zerlegungsfehler; 5000 veränderte Dateien, abgetastet, gespielt, übersprungen | 27 Prüfungen, 0 falsch |
+| `story` | „Die Taschenuhr“: der Inhalt ohne Funde der Prüfungen; das Ende von Hand (950 Pfennig = 500 − 350 + 800, 3 Zahnräder aus der Zwischensequenz, Auftrag erledigt, die fünf Marken, die Feder aufgehoben, die Tür offen, das Tagebuch); gespeichert und geladen nach dem Bezahlen, mit offener Wahl bei Albrecht und im 100. Takt der Zwischensequenz: dieselbe Prüfsumme und derselbe Zustand; zweimal gespielt gleich; ein beschädigter Spielstand abgewiesen; laden und speichern gibt dieselben Bytes | 10 Prüfungen, 0 falsch |
+
+**Prüfsumme** `gametest --storysum`: die Geschichte „Die Taschenuhr“ (Gruppe `story`) Takt für Takt: der Hinweis unter dem Blick,
+die Zeilen und Wahlen der Dialoge, die Ereignisse der Geschichte, die Abtastungen der Zwischensequenz, am Ende die Bytes des
+Spielstands. Gespeichert und geladen nach dem Bezahlen, mit offener Wahl und mitten in der Zwischensequenz (über eine Datei in
+`mem://`) gibt sie dieselbe Zahl.
+
+| Ziel | Build | `--storysum` |
+| --- | --- | --- |
+| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `cceb36ebd708b800` (14 325 Werte) |
+| Linux x86-64 (glibc) in WSL Ubuntu 24.04 | Entwicklung | `cceb36ebd708b800` |
+| Browser: WebAssembly in Node (`tests/web.mjs`), einfach, SIMD und Threads | Entwicklung | `cceb36ebd708b800` |
+
+`--checksum` (`8edfe993e4ffcb65`) und `--netsum` (`4118995e45c0c067`) sind unverändert. Nicht gelaufen: macOS, Android, ARM64.
+
+### Was nicht gebaut ist
+
+- Eine Übersetzung: Die Texte haben Schlüssel, die Kataloge macht die App (`texts()` sammelt sie).
+- Wege über einen Graphen, Verkehr, Tageszeit (andere Wellen); Animation, Hinweise und Balken zeichnen (die App).
+- Ein Spielstand, der Teile einer Zelle aus dem Nachladen kennt (Welle 3a): Die App gibt dafür jeder Entität eines Inhalts eine
+  `SaveId`, die Zellen bauen ihre Welt; `apply_ids` legt den Spielstand darüber.
+- Kompression und Verschlüsselung des Spielstands; Speicherplätze und Vorschaubilder (die App).
