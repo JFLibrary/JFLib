@@ -191,6 +191,14 @@ fn leak(c: &mut Ctx) {
     rules.allows.push(Allow { bones: vec![String::from("a")], kinds: Kind::Drift.bit() | Kind::Leak.bit(), amount: 0.25, at: script::Position::default() });
     let o = run(&m, rules, vec![pose("beuge90", vec![(1, [90.0, 0.0, 0.0])])]);
     c.check(o.findings.iter().all(|f| f.kind != Kind::Drift && f.kind != Kind::Leak) && o.exempted == 1, || format!("leak allowed: {} exempted, got {}", o.exempted, listed(&m, &o)));
+    // the far end hangs mostly on b (60 %): by its weights it would be b's region and lag behind b; by where it lies
+    // it is a's and drifts by 0.6 * sqrt(1/2 + 2 R²)
+    let m2 = cylinder(&|p: Vec3| if p.y <= 0.05 + 1e-9 { vec![(0, 0.4), (1, 0.6)] } else { blend(p) }, true);
+    let o = run(&m2, Rules::default(), vec![pose("beuge90", vec![(1, [90.0, 0.0, 0.0])])]);
+    let d = of(&o, Kind::Drift);
+    c.check(d.len() == 1 && d[0].region == 0 && geom::math::abs(d[0].amount - 3.0 * want) < 1e-9 && of(&o, Kind::Lag).is_empty(), || format!("mostly on b: want a drift of a, got {}", listed(&m2, &o)));
+    let l = of(&o, Kind::Leak);
+    c.check(l.len() == 1 && l[0].region == 0 && geom::math::abs(l[0].amount - 0.6) < 1e-12, || format!("mostly on b: want a leak of 60 % in a, got {}", listed(&m2, &o)));
     // a smaller allowance names the rule
     let mut rules = Rules::default();
     rules.allows.push(Allow { bones: vec![String::from("*")], kinds: Kind::Drift.bit(), amount: 0.1, at: script::Position { file: String::from("r.jfs"), line: 7, col: 1 } });
