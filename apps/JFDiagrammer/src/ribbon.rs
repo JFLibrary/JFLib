@@ -64,6 +64,8 @@ pub(crate) enum Reg {
     Plan,
     /// (JD51) Plan in its form for space plans (plan_register.rs)
     SpacePlan,
+    /// (JD51) Verfahrenstechnik (process_register.rs)
+    Process,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -89,6 +91,7 @@ const L_GANTT: &str = "Gantt-Diagramm|Register";
 const L_CAL_SET: &str = "Kalender-Tools";
 const L_CAL: &str = "Kalender|Register";
 const L_PLAN: &str = "Plan|Register";
+const L_PROCESS: &str = "Verfahrenstechnik|Register";
 
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
@@ -120,6 +123,10 @@ pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     if crate::plan_register::has_space_plan(app) {
         v.push(Reg::SpacePlan);
     }
+    // (JD51) a P&ID's or process flow's template brought it, Visio's did, or the page has components
+    if crate::process_register::has_process(app) {
+        v.push(Reg::Process);
+    }
     match app.selection_kind() {
         SEL_CONTAINER => v.push(Reg::Container),
         SEL_TEXT => v.push(Reg::Text),
@@ -147,6 +154,7 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Gantt => RibbonTab::context(tc(L_GANTT), t(L_GANTT_SET), ui.color(T_OK)),
             Reg::Calendar => RibbonTab::context(tc(L_CAL), t(L_CAL_SET), ui.color(T_OK)),
             Reg::Plan | Reg::SpacePlan => RibbonTab::new(tc(L_PLAN)),
+            Reg::Process => RibbonTab::new(tc(L_PROCESS)),
         })
         .collect()
 }
@@ -498,8 +506,18 @@ static SPACE_PLAN: [Group; 3] = [
     Group("Verwalten", 0, &[Col::Small(&[Sm::Check(PLAN_EXPLORER), Sm::Btn(PLAN_DISPLAY)])]),
 ];
 
+// (JD51) Verfahrenstechnik as Visio's register of its P&ID drawings, own icons and words
+// (process_register.rs)
+// i18n
+static PROCESS: [Group; 3] = [
+    Group("Komponenten", 0, &[Col::Big(PE_RENUMBER), Col::Small(&[Sm::Btn(PE_TAG_APPLY)])]),
+    Group("Einblenden/Ausblenden", 0, &[Col::Small(&[Sm::Check(PE_COMPONENTS), Sm::Check(PE_CONNECTIONS)])]),
+    Group("Verwalten", 0, &[Col::Small(&[Sm::Btn(PE_TAG_EDIT), Sm::Btn(PE_CONVERT), Sm::Btn(PE_OPTIONS)])]),
+];
+
 fn groups(reg: Reg) -> &'static [Group] {
     match reg {
+        Reg::Process => &PROCESS,
         Reg::Plan => &PLAN,
         Reg::SpacePlan => &SPACE_PLAN,
         Reg::Cff => &CFF,
@@ -519,7 +537,7 @@ fn groups(reg: Reg) -> &'static [Group] {
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 15] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Plan, Reg::SpacePlan, Reg::Container, Reg::Text];
+const RIBBONS: [Reg; 16] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Plan, Reg::SpacePlan, Reg::Process, Reg::Container, Reg::Text];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {

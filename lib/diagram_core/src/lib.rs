@@ -179,6 +179,8 @@ mod shape;
 pub mod structure;
 mod sheet;
 mod strings;
+// (JD51) the tags of process components and their formats
+pub mod tags;
 pub mod tools;
 mod units;
 mod views;

@@ -33,6 +33,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD43) `glue::points_only`: a shape with GlueType 8 (Visio's visGlueTypeNoWalkingTo, the IDEF0 activity box) takes no glue as a whole; an end glued to the whole shape goes to its nearest connection point that takes glue (static glue: the end keeps its side)
 - (JD51) `shapeops::straight_edges`: the straight edges of a shape's shown geometry on the page; `plan::wall_edges` and `plan::lay_wall`: the walls a selection's outlines give (an edge two shapes share once) and a wall laid on an edge
 - (JD51) `field::show_data`: a shape's text shows chosen shape data rows as fields, one per line, as Visio shows them (Field rows 0 .. n-1 of the shape's own)
+- (JD51) `tags`: tag formats of process components (a run of '#' where the number goes: format, number_of, valid, numbers)
 
 ### Changed
 

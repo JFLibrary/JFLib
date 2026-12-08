@@ -582,6 +582,14 @@ commands! {
     PLAN_IMPORT = 0x2812, "Daten importieren...|Plan", JD_PLAN_IMPORT, JD_PLAN_IMPORT_L;
     PLAN_REFRESH = 0x2813, "Aktualisieren|Plan", JD_REFRESH_ALL, JD_REFRESH_ALL_L;
     PLAN_EXPLORER = 0x2814, "Explorer-Fenster", JD_PLAN_EXPLORER, 0;
+    // (JD51) Verfahrenstechnik (process_register.rs): 0x2820..0x282F
+    PE_RENUMBER = 0x2820, "Neu nummerieren...", JD_PE_RENUMBER, JD_PE_RENUMBER_L;
+    PE_TAG_APPLY = 0x2821, "Kennzeichenformat anwenden...", JD_PE_TAG_APPLY, 0;
+    PE_COMPONENTS = 0x2822, "Komponenten-Explorer", JD_PE_COMPONENTS, 0;
+    PE_CONNECTIONS = 0x2823, "Anschluss-Explorer", JD_PE_CONNECTIONS, 0;
+    PE_TAG_EDIT = 0x2824, "Kennzeichenformat bearbeiten...", JD_PE_TAG_EDIT, 0;
+    PE_CONVERT = 0x2825, "In Komponenten umwandeln...", JD_PE_CONVERT, 0;
+    PE_OPTIONS = 0x2826, "Diagrammoptionen...", JD_PE_OPTIONS, 0;
     // (JD20 Kommentare) Überprüfen › Kommentare (comments_ui.rs)
     COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, JD_COMMENTS_L;
     COMMENT_TAGS = 0x1E81, "Tags anzeigen", JD_SHOW_TAGS, 0;
@@ -1021,6 +1029,9 @@ static CHECKED: &[(u32, fn(&Diagrammer) -> bool)] = &[
     (DATA_AUTO_LINK_REFRESH, crate::data_refresh::auto_link_on),
     // (JD51) Plan › Explorer-Fenster
     (PLAN_EXPLORER, crate::plan_register::explorer_on),
+    // (JD51) Verfahrenstechnik › Einblenden/Ausblenden
+    (PE_COMPONENTS, crate::process_register::components_on),
+    (PE_CONNECTIONS, crate::process_register::connections_on),
     // (JD21 layout) Positionieren › Seitenumbrüche vermeiden
     (AVOID_BREAKS, crate::layout_cmds::avoid_on),
     // (JD21 jumps) the page shown has line jumps
@@ -1074,6 +1085,8 @@ pub(crate) fn enabled(id: u32) -> bool {
         || crate::schedule_ui::owns(id)
         // (JD51) the register Plan
         || crate::plan_register::owns(id)
+        // (JD51) the register Verfahrenstechnik
+        || crate::process_register::owns(id)
 }
 
 /// (JD7) the command exists and can run now (a selection, something to undo ...)
@@ -1117,6 +1130,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::schedule_ui::available(app, id)
         // (JD51) the register Plan
         && crate::plan_register::available(app, id)
+        // (JD51) the register Verfahrenstechnik
+        && crate::process_register::available(app, id)
         // (JD20 Kommentare)
         && crate::comments_ui::available(app, id)
         // (JD20 a11y) Alternativtext, QuickInfo, Barrierefreiheit überprüfen, Zurück / Vorwärts
@@ -1169,6 +1184,11 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     // (JD51) the register Plan
     if crate::plan_register::owns(id) {
         crate::plan_register::run(app, ui, id);
+        return true;
+    }
+    // (JD51) the register Verfahrenstechnik
+    if crate::process_register::owns(id) {
+        crate::process_register::run(app, ui, id);
         return true;
     }
     // (JD22) pages, formats, design parts, view, panes

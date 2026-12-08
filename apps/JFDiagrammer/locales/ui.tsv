@@ -2225,3 +2225,53 @@ In keinem Raum	In no room	En ninguna sala	In nessun locale	Dans aucune pièce
 Öffnen Sie einen Raumplan, um seine Räume hier zu sehen.	Open a space plan to see its rooms here.	Abra un plano de espacios para ver aquí sus salas.	Apri una pianta degli spazi per vederne qui i locali.	Ouvrez un plan des espaces pour voir ses pièces ici.
 Keine Räume	No rooms	Ninguna sala	Nessun locale	Aucune pièce
 Räume, Personen und Inventar der Seite erscheinen hier, die Personen und das Inventar unter dem Raum, in dem sie stehen.	The page's rooms, people and assets appear here, the people and assets under the room they stand in.	Las salas, personas e inventario de la página aparecen aquí, las personas y el inventario bajo la sala en la que están.	Locali, persone e inventario della pagina compaiono qui, le persone e l'inventario sotto il locale in cui si trovano.	Les pièces, personnes et biens de la page apparaissent ici, les personnes et les biens sous la pièce où ils se trouvent.
+# (JD51) the register Verfahrenstechnik: Neu nummerieren, the tag formats, In Komponenten umwandeln, Diagrammoptionen, the explorers (process_register.rs, commands.rs, ribbon.rs, panes.rs)
+Neu nummerieren...	Renumber...	Renumerar...	Rinumera...	Renuméroter...
+Kennzeichenformat anwenden...	Apply Tag Format...	Aplicar formato de identificador...	Applica formato di sigla...	Appliquer le format de repère...
+Komponenten-Explorer	Component Explorer	Explorador de componentes	Esplora componenti	Explorateur de composants
+Anschluss-Explorer	Connection Explorer	Explorador de conexiones	Esplora collegamenti	Explorateur de raccordements
+Kennzeichenformat bearbeiten...	Edit Tag Format...	Editar formato de identificador...	Modifica formato di sigla...	Modifier le format de repère...
+In Komponenten umwandeln...	Turn into Components...	Convertir en componentes...	Trasforma in componenti...	Transformer en composants...
+Diagrammoptionen...	Diagram Options...	Opciones del diagrama...	Opzioni del diagramma...	Options du diagramme...
+Armaturen	Fittings	Accesorios	Raccordi	Raccords
+Behälter	Vessels	Recipientes	Recipienti	Récipients
+Instrumente	Instruments	Instrumentos	Strumenti	Instruments
+Maschinen	Machines	Máquinas	Macchine	Machines
+Pumpen	Pumps	Bombas	Pompe	Pompes
+Rohrleitungen	Pipelines	Tuberías	Tubazioni	Tuyauteries
+Ventile	Valves	Válvulas	Valvole	Vannes
+Wärmeübertrager	Heat exchangers	Intercambiadores de calor	Scambiatori di calore	Échangeurs de chaleur
+Diese Seite	This page	Esta página	Questa pagina	Cette page
+Ganze Zeichnung	Whole drawing	Todo el dibujo	Intero disegno	Tout le dessin
+Kennzeichen	Tag	Identificador	Sigla	Repère
+Komponenten neu nummerieren	Renumber Components	Renumerar componentes	Rinumera componenti	Renuméroter les composants
+Nummerieren in	Number in	Numerar en	Numera in	Numéroter dans
+Komponenten	Components	Componentes	Componenti	Composants
+Erste Nummer	First number	Primer número	Primo numero	Premier numéro
+Erste Nummer und Schrittweite bitte als ganze Zahlen schreiben, die Schrittweite ab 1.	Please write the first number and the step as whole numbers, the step from 1.	Escriba el primer número y el incremento como números enteros, el incremento a partir de 1.	Scrivi il primo numero e il passo come numeri interi, il passo da 1.	Écrivez le premier numéro et le pas en nombres entiers, le pas à partir de 1.
+Hier gibt es keine Komponenten dieser Arten.	There are no components of these kinds here.	Aquí no hay componentes de estos tipos.	Qui non ci sono componenti di questi tipi.	Il n'y a pas de composants de ces types ici.
+Neu nummerieren	Renumber	Renumerar	Rinumera	Renuméroter
+Die Komponenten lassen sich nicht nummerieren: {}	The components cannot be numbered: {}	No se pueden numerar los componentes: {}	Impossibile numerare i componenti: {}	Impossible de numéroter les composants : {}
+Kennzeichenformat anwenden	Apply Tag Format	Aplicar formato de identificador	Applica formato di sigla	Appliquer le format de repère
+Die ausgewählten Komponenten bekommen das Format und die nächsten freien Nummern.	The selected components get the format and the next free numbers.	Los componentes seleccionados reciben el formato y los siguientes números libres.	I componenti selezionati ricevono il formato e i numeri liberi successivi.	Les composants sélectionnés reçoivent le format et les numéros libres suivants.
+Kennzeichenformat	Tag format	Formato de identificador	Formato di sigla	Format de repère
+Das Format lässt sich nicht anwenden: {}	The format cannot be applied: {}	No se puede aplicar el formato: {}	Impossibile applicare il formato: {}	Impossible d'appliquer le format : {}
+In Komponenten umwandeln	Turn into Components	Convertir en componentes	Trasforma in componenti	Transformer en composants
+Die ausgewählten Shapes werden Komponenten dieser Art: sie erscheinen im Komponenten-Explorer und bekommen Kennzeichen.	The selected shapes become components of this kind: they appear in the Component Explorer and get tags.	Las formas seleccionadas se convierten en componentes de este tipo: aparecen en el explorador de componentes y reciben identificadores.	Le forme selezionate diventano componenti di questo tipo: compaiono in Esplora componenti e ricevono sigle.	Les formes sélectionnées deviennent des composants de ce type : elles apparaissent dans l'explorateur de composants et reçoivent des repères.
+Die Shapes lassen sich nicht umwandeln: {}	The shapes cannot be turned into components: {}	No se pueden convertir las formas: {}	Impossibile trasformare le forme: {}	Impossible de transformer les formes : {}
+Kennzeichenformat bearbeiten	Edit Tag Format	Editar formato de identificador	Modifica formato di sigla	Modifier le format de repère
+„#“ steht für die Nummer, so viele Zeichen wie Stellen (B ### ergibt B 001). Ohne „#“ folgt die Nummer dem Text.	"#" stands for the number, as many characters as digits (B ### gives B 001). Without "#" the number follows the text.	«#» representa el número, tantos caracteres como cifras (B ### da B 001). Sin «#» el número sigue al texto.	«#» sta per il numero, tanti caratteri quante cifre (B ### dà B 001). Senza «#» il numero segue il testo.	« # » représente le numéro, autant de caractères que de chiffres (B ### donne B 001). Sans « # », le numéro suit le texte.
+Das Format für {} geht nicht: höchstens eine Folge von #, kein ; = |.	The format for {} does not work: at most one run of #, no ; = |.	El formato para {} no sirve: como máximo una serie de #, sin ; = |.	Il formato per {} non va: al massimo una sequenza di #, niente ; = |.	Le format pour {} ne convient pas : au plus une suite de #, pas de ; = |.
+Die Formate lassen sich nicht speichern: {}	The formats cannot be saved: {}	No se pueden guardar los formatos: {}	Impossibile salvare i formati: {}	Impossible d'enregistrer les formats : {}
+Diagrammoptionen	Diagram Options	Opciones del diagrama	Opzioni del diagramma	Options du diagramme
+Abgelegte Komponenten bekommen das nächste Kennzeichen	Dropped components get the next tag	Los componentes colocados reciben el siguiente identificador	I componenti rilasciati ricevono la sigla successiva	Les composants déposés reçoivent le repère suivant
+Armaturen, die auf einer Leitung abgelegt werden, setzen sich in sie ein, wenn die App es beim Ablegen auf Verbindern erlaubt (Optionen).	Fittings dropped on a pipe sit in it when the app allows it for drops on connectors (Options).	Los accesorios colocados sobre una tubería se insertan en ella si la aplicación lo permite al colocar sobre conectores (Opciones).	I raccordi rilasciati su una tubazione vi si inseriscono se l'app lo consente rilasciando sui connettori (Opzioni).	Les raccords déposés sur une tuyauterie s'y insèrent si l'application le permet pour les dépôts sur des connecteurs (Options).
+nach	to	a	a	vers
+von	from	de	da	de
+(offen)	(open)	(abierto)	(aperto)	(ouvert)
+Öffnen Sie ein Fließbild, um seine Komponenten hier zu sehen.	Open a flow diagram to see its components here.	Abra un diagrama de flujo para ver aquí sus componentes.	Apri un diagramma di flusso per vederne qui i componenti.	Ouvrez un schéma de procédé pour voir ses composants ici.
+Behälter, Pumpen, Armaturen, Instrumente und Leitungen der Seite erscheinen hier nach Art, mit ihren Kennzeichen.	The page's vessels, pumps, fittings, instruments and pipelines appear here by kind, with their tags.	Los recipientes, bombas, accesorios, instrumentos y tuberías de la página aparecen aquí por tipo, con sus identificadores.	Recipienti, pompe, raccordi, strumenti e tubazioni della pagina compaiono qui per tipo, con le loro sigle.	Les récipients, pompes, raccords, instruments et tuyauteries de la page apparaissent ici par type, avec leurs repères.
+Keine Komponenten	No components	Ningún componente	Nessun componente	Aucun composant
+Die Rohrleitungen der Seite erscheinen hier mit den Komponenten an ihren Enden.	The page's pipelines appear here with the components at their ends.	Las tuberías de la página aparecen aquí con los componentes en sus extremos.	Le tubazioni della pagina compaiono qui con i componenti alle loro estremità.	Les tuyauteries de la page apparaissent ici avec les composants à leurs extrémités.
+Keine Leitungen	No pipelines	Ninguna tubería	Nessuna tubazione	Aucune tuyauterie
+Verfahrenstechnik|Register	Process Engineering	Ingeniería de procesos	Ingegneria di processo	Génie des procédés

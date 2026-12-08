@@ -323,6 +323,8 @@ mod templates;
 mod templates_ui;
 // (JD51) the register Plan of the building plans, the walls' menu
 mod plan_register;
+// (JD51) the register Verfahrenstechnik, its explorers
+mod process_register;
 mod viewer;
 // (JD20) comments
 mod comments_ui;
@@ -485,6 +487,8 @@ pub(crate) struct Diagrammer {
     pub sched: schedule_ui::SchedState,
     /// (JD51) the register Plan and its dialogs (plan_register.rs)
     pub plan: plan_register::PlanState,
+    /// (JD51) the register Verfahrenstechnik and its dialogs (process_register.rs)
+    pub pe: process_register::PeState,
     /// (JD28) the organization chart assistant (orgchart_wizard.rs)
     pub owiz: orgchart_wizard::WizardState,
     /// (JD21 groups) the open group, the ungroup warning, Verhalten, Shape ändern's gallery
@@ -588,6 +592,7 @@ impl Diagrammer {
             tl: timeline_ui::TlState::default(),
             sched: schedule_ui::SchedState::default(),
             plan: plan_register::PlanState::default(),
+            pe: process_register::PeState::default(),
             owiz: orgchart_wizard::WizardState::default(),
             groups: groups_cmds::GroupsState::default(),
             route: route_ui::RouteState::default(),
@@ -819,6 +824,8 @@ impl App for Diagrammer {
         schedule_ui::dialogs(self, ui);
         // (JD51) In Wände konvertieren, Anzeigeoptionen
         plan_register::dialogs(self, ui);
+        // (JD51) Neu nummerieren, the formats, In Komponenten umwandeln, Diagrammoptionen
+        process_register::dialogs(self, ui);
         // (JD20 a11y) the check while its pane or the status bar shows it, Alternativtext,
         // Shape-QuickInfo; a link's drawing opened (its page, the place of Zurück / Vorwärts)
         a11y_check::frame(self, ui);

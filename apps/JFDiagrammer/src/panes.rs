@@ -59,7 +59,7 @@ const SIDEBAR_W: i32 = 240;
 const ID_HIDE_ASK: u32 = 0x5F10_0000;
 
 /// the panels (titles in the current language)
-pub(crate) fn panels() -> [DockPanel<'static>; 14] {
+pub(crate) fn panels() -> [DockPanel<'static>; 16] {
     [
         // its hide button asks first (DP_ASK, ask_hide)
         DockPanel::new(P_SHAPES, t("Shapes"), JD_STENCIL_MENU).at(DOCK_LEFT, 0).flags(DP_ASK),
@@ -80,6 +80,9 @@ pub(crate) fn panels() -> [DockPanel<'static>; 14] {
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_LAYERS, crate::tc("Ebenen|Bereich"), JD_LAYER_PROPERTIES).at(DOCK_RIGHT, 0) },
         // (JD51) Plan › Explorer-Fenster (plan_register.rs)
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::plan_register::P_SPACE, t("Raum-Explorer"), JD_PLAN_EXPLORER).at(DOCK_RIGHT, 0) },
+        // (JD51) Verfahrenstechnik › Komponenten-Explorer, Anschluss-Explorer (process_register.rs)
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::process_register::P_COMPONENTS, t("Komponenten-Explorer"), JD_PE_COMPONENTS).at(DOCK_RIGHT, 0) },
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::process_register::P_CONNECTIONS, t("Anschluss-Explorer"), JD_PE_CONNECTIONS).at(DOCK_RIGHT, 0) },
     ]
 }
 
@@ -106,6 +109,9 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         P_A11Y => crate::a11y_check::pane(app, ui),
         // (JD51) the Raum-Explorer
         crate::plan_register::P_SPACE => crate::plan_register::space_pane(app, ui),
+        // (JD51) the explorers of Verfahrenstechnik
+        crate::process_register::P_COMPONENTS => crate::process_register::components_pane(app, ui),
+        crate::process_register::P_CONNECTIONS => crate::process_register::connections_pane(app, ui),
         // (JD22 panes)
         _ => crate::panes_more::pane(app, ui, id),
     }
