@@ -1,0 +1,125 @@
+// Die Brücken der Stadt (Spiel 2, Welle 4c): je Brücke des Plans (citymap.jfs: bridges) ein Einzelstück über das Wasser,
+// das sie kreuzt.  Steinbrücken (die Alte Brücke über die Kalme, der Steg des Mühlwegs) aus Sandstein mit flachen
+// Segmentbögen auf Pfeilern mit Wellenbrechern, Brüstungen mit Abdeckplatten; oben die Fahrbahn 15 cm unter den Gehwegen
+// mit Bordsteinen, wie die Straße davor.  Holzstege (über den Mühlgraben) auf zwei Balken mit Geländer.
+//
+// Bezug: x entlang der Brücke von a nach b (des Plans), z quer (die Mitte bei 0), y nach oben, der Gehweg auf y = 0.  Die
+// Brücke reicht von x0 bis x1 (das Wasser und je 0,6 m auf die Ufermauern).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let boden = import("boden.jfs")
+
+model.allow(["bruecke *"], ["bruecke *"])
+// die Brücke liegt auf den Ufermauern und steht im Wasser und auf der Sohle; ihre Fahrbahn stößt an die der Straße
+model.allow(["bruecke *"], ["ufermauer", "uferkante", "wasser fluss", "flussbett", "fahrbahn", "gehweg", "bordstein", "rinne", "pfad", "gasse", "land", "hof", "gruen"])
+model.allow(["schiene"], ["bruecke fahrbahn"])
+// die Bohlen eines Stegs liegen quer auf den Balken und enden frei über ihnen
+model.exempt("bruecke bohlen", "free_end")
+// die Abdeckung endet bündig mit ihrer Brüstung, die Holme des Geländers auf den Endpfosten: keine Stäbe vor etwas
+model.exempt(["bruecke abdeckung", "bruecke gelaender"], "free_end")
+
+/// der Umriss eines Segmentbogens über der Sehne von x0 bis x1 bei y0 mit dem Stich f: Punkte [x, y] gegen den
+/// Uhrzeigersinn, unten bis y_unten geschlossen
+fn _bogen(x0, x1, y0, f, y_unten) {
+  let s = (x1 - x0) / 2
+  let r = (s * s + f * f) / (2 * f)
+  let cx = (x0 + x1) / 2
+  let cy = y0 + f - r
+  let a = math.asin(s / r) * 180 / math.pi
+  let p = [[x0, y_unten], [x1, y_unten], [x1, y0]]
+  let n = 16
+  for k in 1..n {
+    let t = a - 2 * a * k / n
+    p.push([cx + r * math.sin_deg(t), cy + r * math.cos_deg(t)])
+  }
+  p.push([x0, y0])
+  return p
+}
+
+/// Eine Steinbrücke von x0 bis x1, w breit, über das Wasser von xw0 bis xw1; die Fahrbahn fb breit in der Mitte
+/// (0: ein Steg, ganz auf der Höhe der Gehwege).  Teile
+fn stein(x0, x1, w, xw0, xw1, fb) {
+  let t = []
+  let unten = boden.BETT - 0.3
+  let tief = boden.TIEF
+  let deck = fb > 0 ? -tief : 0.0
+  // die Bögen: so viele, dass keiner mehr als 11 m spannt; Pfeiler 1,6 m stark
+  let L = xw1 - xw0
+  let n = int(math.max(1, math.ceil((L + 1.6) / 12.6)))
+  let pf = n > 1 ? 1.6 : 0.0
+  let sp = (L - (n - 1) * pf) / n
+  let yk = boden.WASSER - 0.4              // die Kämpfer knapp unter dem Wasser
+  let krone = deck - 0.65                  // die Unterseite des Gewölbes im Scheitel
+  let f = krone - yk
+  let koerper = [ht.kiste(x0, unten, -w / 2, x1, deck - 0.2, w / 2)]
+  for k in 0..n {
+    let a = xw0 + k * (sp + pf)
+    koerper.push(geom.extrude(_bogen(a, a + sp, yk, f, unten - 0.2), w + 0.4))
+  }
+  t.push(ht.teil(geom.difference(koerper).uv(1), "sandstein", "bruecke gewoelbe"))
+  // Wellenbrecher an den Pfeilern (stromauf und stromab: beide Seiten), bis über das Wasser
+  let wb = []
+  for k in 1..n {
+    let x = xw0 + k * (sp + pf) - pf / 2
+    for sg in [-1, 1] {
+      // ein Prisma mit dem Dreieck als Grundriss: von der Sohle bis 0,4 m über das Wasser
+      wb.push(geom.prism([[x - pf / 2, sg * w / 2], [x + pf / 2, sg * w / 2], [x, sg * (w / 2 + 1.3)]], boden.WASSER + 0.4 - unten).move(0, unten, 0))
+      wb.push(geom.prism([[x - pf / 2 - 0.05, sg * w / 2], [x + pf / 2 + 0.05, sg * w / 2], [x, sg * (w / 2 + 1.38)]], 0.12).move(0, boden.WASSER + 0.4, 0))
+    }
+  }
+  if len(wb) > 0 { t.push(ht.teil(geom.merge(wb).uv(1), "sandstein", "bruecke pfeiler")) }
+  // das Gesims unter den Brüstungen, die Brüstungen mit Abdeckplatten
+  for sg in [-1, 1] {
+    let za = sg > 0 ? w / 2 - 0.45 : -w / 2
+    let zb = sg > 0 ? w / 2 : -w / 2 + 0.45
+    t.push(ht.teil(ht.kiste(x0, deck - 0.45, math.min(za, zb) - (sg < 0 ? 0.12 : 0.0), x1, deck - 0.2, math.max(za, zb) + (sg > 0 ? 0.12 : 0.0)).bevel(0.02, 1).uv(1), "sandstein", "bruecke gesims"))
+    t.push(ht.teil(ht.kiste(x0, deck - 0.2, za, x1, 0.95, zb).uv(1), "sandstein", "bruecke bruestung"))
+    t.push(ht.teil(ht.kiste(x0, 0.93, za - 0.05, x1, 1.07, zb + 0.05).bevel(0.02, 1).uv(1), "sandstein_gelb", "bruecke abdeckung"))
+  }
+  // die Oberfläche: die Fahrbahn aus Pflaster in der Mitte, die Gehwege aus Platten auf ihrer Höhe, Bordsteine dazwischen
+  let innen = w / 2 - 0.45
+  if fb > 0 {
+    t.push(ht.teil(ht.kiste(x0, deck - 0.2, -fb / 2, x1, deck, fb / 2).uv(1), "pflaster", "bruecke fahrbahn"))
+    for sg in [-1, 1] {
+      let za = sg > 0 ? fb / 2 : -innen
+      let zb = sg > 0 ? innen : -fb / 2
+      t.push(ht.teil(ht.kiste(x0, deck - 0.2, za, x1, 0.0, zb).uv(1), "gehweg", "bruecke gehweg"))
+      let zk = sg > 0 ? fb / 2 : -fb / 2
+      t.push(ht.teil(ht.kiste(x0, deck - 0.12, zk - (sg > 0 ? 0.0 : 0.2), x1, 0.0, zk + (sg > 0 ? 0.2 : 0.0)).uv(1), "granit", "bruecke bordstein"))
+    }
+  } else {
+    t.push(ht.teil(ht.kiste(x0, -0.2, -innen, x1, 0.0, innen).uv(1), "gehweg", "bruecke gehweg"))
+  }
+  return t
+}
+
+/// Ein Holzsteg von x0 bis x1, w breit: zwei Balken von Ufer zu Ufer, darauf Bohlen quer, ein Geländer aus Pfosten und
+/// Holmen; die Oberseite auf y = 0.  Teile
+fn holz(x0, x1, w) {
+  let t = []
+  let b = []
+  for sg in [-1, 1] {
+    b.push(ht.kiste(x0, -0.42, sg * (w / 2 - 0.35) - 0.12, x1, -0.06, sg * (w / 2 - 0.35) + 0.12))
+  }
+  t.push(ht.teil(geom.merge(b).uv(1), "eiche_dunkel", "bruecke balken"))
+  let bo = []
+  let n = int(math.floor((x1 - x0) / 0.3))
+  for k in 0..n {
+    let x = x0 + (x1 - x0) * k / n
+    bo.push(ht.kiste(k == 0 ? x0 : x + 0.01, -0.06, -w / 2, k == n - 1 ? x1 : x + (x1 - x0) / n - 0.01, 0.0, w / 2))
+  }
+  t.push(ht.teil(geom.merge(bo).uv(1), "eiche", "bruecke bohlen"))
+  let g = []
+  let np = int(math.max(2, math.ceil((x1 - x0) / 2.0) + 1))
+  for sg in [-1, 1] {
+    let z = sg * (w / 2 - 0.06)
+    for k in 0..np {
+      let x = x0 + 0.1 + (x1 - x0 - 0.2) * k / (np - 1)
+      g.push(ht.kiste(x - 0.06, 0.0, z - 0.06, x + 0.06, 1.0, z + 0.06))
+    }
+    g.push(ht.kiste(x0 + 0.05, 0.98, z - 0.07, x1 - 0.05, 1.08, z + 0.07))
+    g.push(ht.kiste(x0 + 0.05, 0.5, z - 0.04, x1 - 0.05, 0.57, z + 0.04))
+  }
+  t.push(ht.teil(geom.merge(g).uv(1), "eiche", "bruecke gelaender"))
+  return t
+}

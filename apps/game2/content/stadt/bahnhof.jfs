@@ -1,0 +1,235 @@
+// Der Bahnhof (Spiel 2, Welle 4c): ein Einzelstück im Stil der Stilprobe auf dem Sonderbau des Plans (station), ein
+// Empfangsgebäude um 1890 aus Backstein mit Gliederungen aus Sandstein: in der Mitte die Halle, höher, mit drei
+// Bogentüren zum Bahnhofsplatz, einem großen Bogenfenster darüber, einem Giebel mit der Uhr; links und rechts zwei Flügel
+// mit zwei Geschossen; Dächer aus Schiefer.  Zur Bahn hin der Bahnsteig mit einem Dach auf gusseisernen Säulen, die
+// Bahnsteigkante aus Granit und die Gleise (Schienen auf Schwellen im Schotter) entlang der Linie des Plans.
+//
+// Bezug wie die Sonderbauten (einzel.jfs): x entlang der Front (von a nach b), vorn z = 0 (+z der Platz), das Gebäude
+// bis z = -D; dahinter (z < -D) der Bahnsteig und die Gleise.  Der Boden auf y = 0.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let fs = import("fassade.jfs")
+let dach = import("dach.jfs")
+let laden = import("../stilprobe/ladenhaus_bau.jfs")
+
+let ZIEGEL = "ziegel"
+let BAHNSTEIG = 0.35      // der Bahnsteig über dem Boden (die Schienen oben bei 0,33)
+let STEIN = "sandstein"
+
+model.allow(["bahnhof *"], ["bahnhof *"])
+model.allow(["bahnhof sockel", "bahnhof saeule"], ["hof", "gehweg", "platz", "gleisbett", "land"], 0.021)
+// der Bahnsteig liegt auf dem Boden des Platzes, auf seinen Bordsteinen
+model.allow(["bahnhof bahnsteig", "bahnhof kante"], ["hof", "gehweg", "platz", "gleisbett", "land", "bordstein"], 0.021)
+model.allow(["gleis schwelle", "gleis schiene"], ["gleis schwelle", "gleis schiene", "gleisbett", "land", "platz", "gehweg"])
+model.allow(["gewaende", "verdachung", "stufe", "schlussstein"], ["bahnhof *"])
+model.allow(["uhr *"], ["bahnhof *", "dachraum"])
+model.allow(["dachseite", "grat", "first", "dachraum"], ["bahnhof *"])
+model.allow("dachraum", "dachraum")
+
+/// ein Geschoss aus Backstein von x0 bis x1, y bis y + h, z von z0 (hinten) bis 0 (vorn), mit Fenstern vorn und
+/// hinten (je n, Breite fw, Höhe fh über der Brüstung br) und an den freien Seiten; Teile und Körper
+fn _geschoss(t, x0, x1, y, h, z0, n, fw, fh, br, seiten) {
+  let kc = [ht.kiste(x0, y, z0, x1, y + h, 0)]
+  let w = x1 - x0
+  for hinten in [false, true] {
+    for k in 0..n {
+      let x = x0 + w * (k + 0.5) / n - fw / 2
+      let f = fs.fenster(x, y + br, fw, fh, {stein: STEIN, rahmen: "rahmen_braun", verdachung: true})
+      let lege = hinten ? fn(m) { return m.rotate_y(180).move(2 * x0 + w, 0, z0) } : fn(m) { return m }
+      for q in f.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
+      for c in f.schnitt { kc.push(lege(c)) }
+    }
+  }
+  for s in seiten {
+    // s: -1 die Seite bei x0, 1 die bei x1; zwei Fenster
+    let tief = -z0
+    for k in 0..2 {
+      let x = tief * (k + 0.5) / 2 - fw / 2
+      let f = fs.fenster(x, y + br, fw, fh, {stein: STEIN, rahmen: "rahmen_braun", verdachung: true})
+      let lege = s == -1 ? fn(m) { return m.rotate_y(-90).move(x0, 0, z0) } : fn(m) { return m.rotate_y(90).move(x1, 0, 0) }
+      for q in f.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
+      for c in f.schnitt { kc.push(lege(c)) }
+    }
+  }
+  return kc
+}
+
+/// ein Linienzug um off nach links versetzt (links der Richtung (dx, dz): (dz, -dx)), an den Knicken auf der Winkelhalbierenden
+fn versetzt(linie, off) {
+  let n = len(linie)
+  let out = []
+  for i in 0..n {
+    let nx = 0.0
+    let nz = 0.0
+    for j in [i - 1, i] {
+      if j >= 0 && j < n - 1 {
+        let dx = linie[j + 1][0] - linie[j][0]
+        let dz = linie[j + 1][1] - linie[j][1]
+        let L = math.sqrt(dx * dx + dz * dz)
+        nx += dz / L
+        nz += -dx / L
+      }
+    }
+    let l = math.sqrt(nx * nx + nz * nz)
+    nx = nx / l
+    nz = nz / l
+    // so weit, dass der Abstand zu beiden Stücken off ist
+    let dx = linie[math.min(i, n - 2) + 1][0] - linie[math.min(i, n - 2)][0]
+    let dz = linie[math.min(i, n - 2) + 1][1] - linie[math.min(i, n - 2)][1]
+    let L = math.sqrt(dx * dx + dz * dz)
+    let c = nx * dz / L + nz * (-dx / L)
+    out.push([linie[i][0] + nx * off / c, linie[i][1] + nz * off / c])
+  }
+  return out
+}
+
+/// die Gleise entlang einer Linie [[x, z], ..] (im Bezug der Stadt): je Gleis zwei Schienen (Normalspur) auf Schwellen
+/// alle 65 cm, versetzt um off (links der Richtung positiv).  Teile
+fn gleise(linie, offs) {
+  let schw = []
+  let sch = []
+  for off in offs {
+    let p = versetzt(linie, off)
+    let k = 0
+    while k < len(p) - 1 {
+      let a = p[k]
+      let b = p[k + 1]
+      let dx = b[0] - a[0]
+      let dz = b[1] - a[1]
+      let L = math.sqrt(dx * dx + dz * dz)
+      let g = math.atan2(-dz, dx) * 180 / math.pi
+      let ox = 0.0
+      let oz = 0.0
+      let n = int(math.floor(L / 0.65))
+      let s = []
+      for q in 0..n {
+        s.push(ht.kiste(q * 0.65 + 0.1, 0.0, -1.3, q * 0.65 + 0.36, 0.16, 1.3))
+      }
+      schw.push(geom.merge(s).rotate_y(g).move(a[0] + ox, 0, a[1] + oz))
+      k += 1
+    }
+    // die Schienen: ein Profil (Fuß, Steg, Kopf) entlang des versetzten Zugs, ohne Fugen an den Knicken
+    for sg in [-1, 1] {
+      let q = versetzt(linie, off + sg * (1.435 / 2 + 0.035))
+      let pfad = [[v[0], 0.0, v[1]] for v in q]
+      let prof = [[-0.035, 0.16], [0.035, 0.16], [0.035, 0.18], [0.01, 0.18], [0.01, 0.3], [0.032, 0.3], [0.032, 0.33], [-0.032, 0.33],
+                  [-0.032, 0.3], [-0.01, 0.3], [-0.01, 0.18], [-0.035, 0.18]]
+      sch.push(geom.sweep(prof, pfad, false, 20))
+    }
+  }
+  return [ht.teil(geom.merge(schw).uv(1), "eiche_dunkel", "gleis schwelle"), ht.teil(geom.merge(sch).uv(1), "schiene", "gleis schiene")]
+}
+
+/// Das Empfangsgebäude über W x D, der Bahnsteig dahinter bis z = -D - bs.  {teile, tuer, tuer_bahnsteig, hoehe}
+fn bauen(W, D, bs) {
+  let t = []
+  let xm0 = W / 2 - 9.0
+  let xm1 = W / 2 + 9.0
+  let HF = 4.4
+  let HO = 4.0
+  let HM = 11.5
+  let z0 = -D
+  // der Sockel
+  t.push(ht.teil(ht.kiste(2.8, -0.02, z0 - 0.1, W - 2.8, 0.5, 0.1).uv(1), "granit", "bahnhof sockel"))
+  // die Flügel: zwei Geschosse, je fünf Achsen
+  for fl in [[3.0, xm0], [xm1, W - 3.0]] {
+    let seite = fl[0] < W / 2 ? [-1] : [1]
+    let k1 = _geschoss(t, fl[0], fl[1], 0.5, HF, z0, 5, 1.2, 2.2, 0.9, seite)
+    t.push(ht.teil(geom.difference(k1).uv(1), ZIEGEL, "bahnhof erdgeschoss"))
+    t.push(ht.teil(ht.kiste(fl[0] - 0.1, 0.5 + HF - 0.18, z0 - 0.1, fl[1] + 0.1, 0.5 + HF, 0.1).bevel(0.02, 1).uv(1), STEIN, "bahnhof gesims"))
+    let k2 = _geschoss(t, fl[0], fl[1], 0.5 + HF, HO, z0, 5, 1.1, 1.9, 0.8, seite)
+    t.push(ht.teil(geom.difference(k2).uv(1), ZIEGEL, "bahnhof geschoss"))
+    let yt = 0.5 + HF + HO
+    t.push(ht.teil(ht.kiste(fl[0] - 0.15, yt, z0 - 0.15, fl[1] + 0.15, yt + 0.3, 0.15).bevel(0.04, 1).uv(1), STEIN, "bahnhof gesims"))
+    // ein Walmdach aus Schiefer; zur Halle hin stößt es an ihre Wand (Walm auch dort: niedriger als die Halle)
+    let L = fl[1] - fl[0] + 0.3
+    let d = dach.dach(L, D + 0.3, 40, 0.2, [{art: "walm"}, {art: "walm"}], "schiefer")
+    for q in d.teile { t.push(ht.teil(q.m.move((fl[0] + fl[1]) / 2, yt + 0.3, z0 / 2), q.mat, q.name)) }
+    t.push(ht.teil(d.raum.move((fl[0] + fl[1]) / 2, yt + 0.3, z0 / 2).uv(1), ZIEGEL, "dachraum"))
+  }
+  // die Halle: hoch, vorn drei Bogentüren, darüber ein großes Bogenfenster, oben ein Giebel mit der Uhr
+  let halle = [ht.kiste(xm0, 0.5, z0, xm1, HM, 0)]
+  let tw = 2.0
+  let tueren = []
+  for k in [-1, 0, 1] {
+    let x = W / 2 + k * 4.6 - tw / 2
+    let tu = fs.tuer(x, 0.5, tw, 2.7, {stein: STEIN, schluss: true, fluegel: 2, holz: "tuer_gruen", zarge: "rahmen_braun", flur: 1.6, stufe: "sandstein"})
+    for q in tu.teile {
+      if q.name != "raum" { t.push(ht.teil(q.m, q.mat, q.name)) }
+    }
+    for c in tu.schnitt { halle.push(c) }
+    tueren.push(x + tw / 2)
+  }
+  // das Bogenfenster: ein Rechteck mit Halbkreis, Sprossen, Glas
+  let bw = 6.0
+  let by = 4.6
+  let bh = 3.0
+  halle.push(ht.kiste(W / 2 - bw / 2, by, -0.6, W / 2 + bw / 2, by + bh, 0.1))
+  halle.push(geom.cylinder(bw / 2, 0.7, 32).rotate_x(-90).move(W / 2, by + bh, 0.1))
+  let gl = [ht.kiste(W / 2 - bw / 2, by, -0.32, W / 2 + bw / 2, by + bh, -0.3)]
+  gl.push(geom.cylinder(bw / 2, 0.02, 32).rotate_x(-90).move(W / 2, by + bh, -0.3))
+  t.push(ht.teil(geom.union(gl), "glas", "bahnhof glas"))
+  let spr = []
+  for k in 1..6 {
+    spr.push(ht.kiste(W / 2 - bw / 2 + bw * k / 6 - 0.04, by, -0.36, W / 2 - bw / 2 + bw * k / 6 + 0.04, by + bh + (bw / 2) * math.sqrt(1 - math.pow((k / 6.0 * 2 - 1), 2)) + 0.06, -0.26))
+  }
+  spr.push(ht.kiste(W / 2 - bw / 2, by + bh - 0.05, -0.36, W / 2 + bw / 2, by + bh + 0.05, -0.26))
+  spr.push(ht.kiste(W / 2 - bw / 2, by + 1.4, -0.36, W / 2 + bw / 2, by + 1.5, -0.26))
+  t.push(ht.teil(geom.merge(spr).uv(1), "gusseisen", "bahnhof sprosse"))
+  t.push(ht.teil(ht.kiste(W / 2 - bw / 2 - 0.2, by - 0.18, -0.6, W / 2 + bw / 2 + 0.2, by, 0.12).uv(1), STEIN, "bahnhof sohlbank"))
+  // die Halle innen: hoch und offen hinter den Türen, zum Bahnsteig hinten ebenso drei Türen
+  halle.push(ht.kiste(xm0 + 0.6, 0.5, z0 + 0.6, xm1 - 0.6, HM - 1.0, -0.6))
+  let hinten = fn(m) { return m.rotate_y(180).move(W, 0, z0) }
+  let tueren_b = []
+  for k in [-1, 0, 1] {
+    let x = W / 2 + k * 4.6 - tw / 2
+    let tu = fs.tuer(x, 0.5, tw, 2.7, {stein: STEIN, schluss: true, fluegel: 2, holz: "tuer_gruen", zarge: "rahmen_braun", flur: 1.6, stufe: "sandstein"})
+    for q in tu.teile {
+      if q.name != "raum" { t.push(ht.teil(hinten(q.m), q.mat, q.name)) }
+    }
+    for c in tu.schnitt { halle.push(hinten(c)) }
+    tueren_b.push(W - x - tw / 2)
+  }
+  t.push(ht.teil(geom.difference(halle).uv(1), ZIEGEL, "bahnhof halle"))
+  t.push(ht.teil(ht.kiste(xm0 + 0.6, 0.35, z0 + 0.6, xm1 - 0.6, 0.5, -0.6).uv(1), "sandstein_gelb", "bahnhof boden"))
+  // Lisenen an den Ecken der Halle, das Gesims, der Giebel mit der Uhr, das Dach
+  let li = []
+  for x in [xm0, xm1] {
+    li.push(ht.kiste(x - 0.35, 0.5, -0.12, x + 0.35, HM, 0.12))
+  }
+  t.push(ht.teil(geom.merge(li).uv(1), STEIN, "bahnhof lisene"))
+  t.push(ht.teil(ht.kiste(xm0 - 0.2, HM, z0 - 0.2, xm1 + 0.2, HM + 0.35, 0.2).bevel(0.04, 1).uv(1), STEIN, "bahnhof gesims"))
+  // das Dach der Halle mit dem First quer zur Front: der Giebel zum Platz, nach hinten ein Walm
+  let dq = dach.dach(D + 0.4, xm1 - xm0 + 0.4, 36, 0.2, [{art: "giebel", ue: 0.0}, {art: "walm"}], "schiefer")
+  let gh = dq.first
+  let gbreite = xm1 - xm0 + 0.4
+  t.push(ht.teil(geom.extrude([[-gbreite / 2, 0], [gbreite / 2, 0], [0, gh]], 0.6).move(W / 2, HM + 0.35, -0.1).uv(1), STEIN, "bahnhof giebel"))
+  for q in laden.uhr(1.6, "messing", false) { t.push(ht.teil(q.m.move(W / 2, HM + 0.35 + 1.6, 0.2), q.mat, q.name)) }
+  for q in dq.teile { t.push(ht.teil(q.m.rotate_y(90).move(W / 2, HM + 0.35, z0 / 2), q.mat, q.name)) }
+  t.push(ht.teil(dq.raum.rotate_y(90).move(W / 2, HM + 0.35, z0 / 2).uv(1), ZIEGEL, "dachraum"))
+  // ---- der Bahnsteig: das Dach auf gusseisernen Säulen entlang der Rückseite, die Kante aus Granit
+  let zb = z0 - bs
+  let sa = []
+  let n = 9
+  for k in 0..n {
+    let x = 6.0 + (W - 12.0) * k / (n - 1)
+    sa.push(geom.cylinder(0.11, 4.0 - BAHNSTEIG, 16).move(x, BAHNSTEIG - 0.02, z0 - 3.8))
+    sa.push(geom.cylinder(0.2, 0.3, 16).move(x, BAHNSTEIG - 0.02, z0 - 3.8))
+    sa.push(geom.cylinder(0.18, 0.25, 16).move(x, 3.8, z0 - 3.8))
+  }
+  t.push(ht.teil(geom.merge(sa).uv(0.5), "gusseisen", "bahnhof saeule"))
+  // der Bahnsteig: erhöht, Platten aus Sandstein, die Kante aus Granit
+  // (auf dem Boden des Platzes: über seinen Bordsteinen und Rinnen, die darunter bleiben)
+  t.push(ht.teil(ht.kiste(1.0, 0.0, zb + 0.3, W - 1.0, BAHNSTEIG, z0).uv(1), "sandstein_gelb", "bahnhof bahnsteig"))
+  t.push(ht.teil(ht.kiste(1.0, 0.0, zb, W - 1.0, BAHNSTEIG + 0.02, zb + 0.3).uv(1), "granit", "bahnhof kante"))
+  // das Dach: von der Wand (über dem Erdgeschoss) zu den Säulen und 1,2 m darüber hinaus fallend, Zink
+  let y_w = 0.5 + HF + 0.2
+  let y_s = 4.05
+  let dz_ = (y_w - y_s) / 3.8
+  let pf = [[0, y_w], [-3.8 - 1.2, y_s - 1.2 * dz_], [-3.8 - 1.2, y_s - 1.2 * dz_ + 0.12], [0, y_w + 0.12]]
+  let bd = geom.extrude([[q[0], q[1]] for q in pf], W - 9.0).rotate_y(90).move(4.5 + (W - 9.0) / 2, 0, z0)
+  t.push(ht.teil(bd.uv(1), "zink", "bahnhof bahnsteigdach"))
+  // der Träger über den Säulen
+  t.push(ht.teil(ht.kiste(6.0, 4.05, z0 - 3.95, W - 6.0, 4.2, z0 - 3.65).uv(1), "gusseisen", "bahnhof saeule"))
+  return {teile: t, tueren: tueren, tueren_b: tueren_b, hoehe: HM + 5.0}
+}

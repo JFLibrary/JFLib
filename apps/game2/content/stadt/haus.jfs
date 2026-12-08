@@ -74,7 +74,7 @@ fn plan(p) {
   let r = zf.neu(p.samen)
   let v = p.vorgaben ?? {}
   let W = p.breite
-  assert(W >= 5.4 && W <= 14.5, "Haus: die Breite ${W} liegt nicht zwischen 5,4 und 14,5 m")
+  assert(W >= 4.5 && W <= 14.5, "Haus: die Breite ${W} liegt nicht zwischen 4,5 und 14,5 m")
   let nl = p.links ?? false
   let nr = p.rechts ?? false
   let ecke = p.ecke

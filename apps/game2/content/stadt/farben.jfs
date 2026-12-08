@@ -64,6 +64,13 @@ let _defs = [
   ["tuch_rot", {texture: "wool", color: "#7a3530", tile: 0.2, wear: 0.2, seed: 6}],
   ["dose", {texture: "lacquer", color: "#8a2f26", tile: 0.2, wear: 0.3, seed: 4}],
   ["flasche", {color: "#3c5a3a", roughness: 0.15, alpha: 0.85}],
+  // (Welle 4c) die Stadt aus dem Plan: Rasen, Wiese und Erde, Schotter der Gleise, das Bett und die Mauern des Flusses
+  ["rasen", {texture: "wool", color: "#5f7d3a", color2: "#4e6a30", tile: 1.5, wear: 0.6, seed: 21}],
+  ["wiese", {texture: "wool", color: "#768a46", color2: "#5f7438", tile: 2.0, wear: 0.7, seed: 22}],
+  ["erde", {texture: "granite", color: "#7a6650", tile: 1.0, seed: 23}],
+  ["schotter", {texture: "granite", color: "#8b8378", tile: 0.4, seed: 24}],
+  ["flussbett", {texture: "cobble", color: "#5d5546", tile: 1.5, seed: 25}],
+  ["flusswasser", {texture: "glass", color: "#33545a", tile: 3.0, wear: 0.1, alpha: 0.82, seed: 26}],
 ]
 
 /// alle Materialien der Stilprobe und der Stadt festlegen
