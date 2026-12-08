@@ -204,7 +204,7 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     s.hinweis = None;
     s.ereignisse.clear();
     let ziel = match s.modus {
-        Modus::ZuFuss => s.figur.position + Vec3::new(0.0, crate::spiel::KOPF, 0.0),
+        Modus::ZuFuss => crate::spiel::schulter(s.figur.position, s.kamera.yaw),
         Modus::ImAuto => iso.pos + Vec3::new(0.0, 0.9, 0.0),
     };
     s.kamera.target = ziel;

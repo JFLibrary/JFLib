@@ -70,6 +70,21 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
     Ok(zk.weg)
 }
 
+/// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
+/// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
+pub fn laden() -> Loading {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+        Loading::Frames { budget_us: 40_000 }
+    } else {
+        Loading::default_for_target()
+    }
+}
+
+/// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
+fn sofort() -> bool {
+    !matches!(laden(), Loading::Background)
+}
+
 /// the time of day
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tageszeit {
@@ -201,6 +216,60 @@ impl Bild {
     }
 }
 
+/// the state of a tick that the frames interpolate between
+#[derive(Clone, Copy, Debug)]
+pub struct Moment {
+    pub figur: Vec3,
+    pub gier: f64,
+    pub auge: Vec3,
+    pub blick: Vec3,
+    pub hoch: Vec3,
+    pub auto: Iso,
+    pub raeder: [Iso; 4],
+    pub tuer: f64,
+}
+
+impl Moment {
+    pub fn von(s: &game2_core::spiel::Spiel) -> Moment {
+        let v = s.ansicht();
+        let l = s.auto_lage();
+        let mut raeder = [l; 4];
+        if let Some(f) = s.sim.vehicle(s.wagen.fahrzeug) {
+            for (k, r) in raeder.iter_mut().enumerate() {
+                if let Some(i) = f.wheel_iso(k, &l) {
+                    *r = i;
+                }
+            }
+        }
+        Moment { figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, tuer: s.tuer.auf }
+    }
+}
+
+fn lerp_iso(a: &Iso, b: &Iso, k: f64) -> Iso {
+    Iso::new(a.pos.lerp(b.pos, k), game::nlerp(a.rot, b.rot, k))
+}
+
+impl Bild {
+    /// the picture between two ticks' states (k: 0 the first, 1 the second); the gaits stepped by the caller
+    pub fn setzen(&mut self, s: &game2_core::spiel::Spiel, a: &Moment, b: &Moment, k: f64, gang: Gangwerk, leute: &[Gangwerk]) {
+        let eye = a.auge.lerp(b.auge, k);
+        let fwd = a.blick.lerp(b.blick, k).normalize_or_zero();
+        self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: b.hoch };
+        let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
+        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
+        for (i, p) in s.leute.iter().enumerate() {
+            if let (Some(g), Some(fb)) = (leute.get(i), self.leute.get_mut(i)) {
+                *fb = Figurbild { ort: p.ort, gier: p.gier, gang: *g };
+            }
+        }
+        self.auto = lerp_iso(&a.auto, &b.auto, k);
+        for w in 0..4 {
+            self.raeder[w] = lerp_iso(&a.raeder[w], &b.raeder[w], k);
+        }
+        self.tuer = a.tuer + (b.tuer - a.tuer) * k;
+    }
+}
+
 /// what the scene did
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Stats {
@@ -228,41 +297,49 @@ struct AutoTeil {
     skala: [f32; 3],
 }
 
-struct Gpu {
-    r: Renderer,
-    s: Scene,
-    q: Quality,
-    cells: CellScene,
-    origin: Origin,
-    /// the door's leaves among the cell's instances: instance, leaf, its placement shut
-    tuer: Vec<(InstanceId, usize, Transform)>,
-    tuer_zelle: CellId,
+/// the skinned figures and their gait
+struct Figuren {
     rig: Rig,
     gang: Gang,
     spieler: Figur3,
     leute: Vec<Figur3>,
+}
+
+struct Gpu {
+    r: Renderer,
+    s: Scene,
+    q: Quality,
+    /// the cells (None in the replica)
+    cells: Option<CellScene>,
+    origin: Origin,
+    /// the door's leaves among the cell's instances: instance, leaf, its placement shut
+    tuer: Vec<(InstanceId, usize, Transform)>,
+    tuer_zelle: CellId,
+    figuren: Option<Figuren>,
+    /// the replica: boxes for the figure and the people
+    platzhalter: Option<(InstanceId, Vec<InstanceId>)>,
     auto: Vec<AutoTeil>,
     zeit: Option<Tageszeit>,
 }
 
 /// the scene (see the module header)
 pub struct Szene {
-    pub welt: Arc<Welt>,
+    /// the baked world (None: the replica of game2_core's welt.rs, drawn as its boxes)
+    pub welt: Option<Arc<Welt>>,
     pub orte: Arc<Orte>,
-    pub streamer: Streamer,
+    pub streamer: Option<Streamer>,
+    /// the replica's static boxes: centre, half size, rotation
+    kisten: Vec<(Vec3, Vec3, Quat)>,
     pending: Vec<CellEvent>,
     pub bild: Bild,
     pub stats: Stats,
     innen: Option<Innen>,
     gd: GangDaten,
+    /// the gait's clips without a skeleton: their lengths, speeds and strides (what a Gangwerk steps by)
+    takt: Gang,
     gpu: Option<Gpu>,
     /// the last error of the GPU's side (the window shows it)
     pub fehler: Option<String>,
-}
-
-fn rows(m: &Iso) -> [f64; 16] {
-    let t = anim::Transform { pos: m.pos, rot: m.rot, scale: Vec3::splat(1.0) };
-    t.to_matrix()
 }
 
 /// an Iso as render3d's Transform with a scale
@@ -351,13 +428,34 @@ fn material_getoent(r: &mut Renderer, doc: &gltf::Document, mi: usize, tint: [f3
 }
 
 impl Szene {
-    pub fn neu(welt: Arc<Welt>, orte: Arc<Orte>) -> Result<Szene, String> {
+    /// the scene of the baked world, or (None) of the replica with its boxes (static bodies of a Simulation in the layer
+    /// EBENE_WELT: welt::nachbau)
+    pub fn neu(welt: Option<Arc<Welt>>, orte: Arc<Orte>, nachbau: Option<&Simulation>) -> Result<Szene, String> {
         let gd = GangDaten::eingebaut()?;
-        let innen = Innen::aus(&welt.werkstatt, &orte)?;
-        let params = StreamParams { load_radius: 260.0, unload_radius: 380.0, ..StreamParams::default() };
-        let streamer = Streamer::new(&welt.pack, &welt.zellen(), params, Loading::default_for_target());
+        let (innen, streamer) = match &welt {
+            Some(w) => {
+                let params = StreamParams { load_radius: 260.0, unload_radius: 380.0, ..StreamParams::default() };
+                (Some(Innen::aus(&w.werkstatt, &orte)?), Some(Streamer::new(&w.pack, &w.zellen(), params, laden())))
+            }
+            None => (None, None),
+        };
+        let mut kisten = Vec::new();
+        if let Some(sim) = nachbau {
+            for (_, b) in sim.world().bodies() {
+                if let (physics::Shape::Box { half }, true) = (&b.shape, b.layers == game2_core::welt::EBENE_WELT) {
+                    kisten.push((b.iso.pos, *half, b.iso.rot));
+                }
+            }
+        }
         let bild = Bild::neu(&orte);
-        Ok(Szene { welt, orte, streamer, pending: Vec::new(), bild, stats: Stats::default(), innen: Some(innen), gd, gpu: None, fehler: None })
+        let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
+        let takt = Gang::neu(&gd, &leer)?;
+        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), bild, stats: Stats::default(), innen, gd, takt, gpu: None, fehler: None })
+    }
+
+    /// the gait for stepping a Gangwerk
+    pub fn gang_takt(&self) -> &Gang {
+        &self.takt
     }
 
     /// what the workshop gives the game (its triangles, things, lamps): taken once
@@ -368,15 +466,22 @@ impl Szene {
     /// load and drop cells around the focus -> what happened (the window puts their collision into the game; the scene
     /// shows them with the next frame)
     pub fn streamen(&mut self, fokus: Vec3) -> Vec<CellEvent> {
-        let ev = self.streamer.update(&[fokus]);
+        let Some(st) = self.streamer.as_mut() else { return Vec::new() };
+        let ev = st.update(&[fokus]);
         self.pending.extend(ev.iter().cloned());
         ev
+    }
+
+    /// is everything around the focus shown (the replica always is)
+    pub fn bereit(&self, fokus: Vec3, r: f64) -> bool {
+        self.streamer.as_ref().is_none_or(|s| s.ready_around(fokus, r))
     }
 
     /// the door's cell (where the leaves' instances are)
     fn tuer_zelle(&self) -> CellId {
         let (lo, hi) = self.orte.werkstatt.kasten_welt(&self.orte.werkstatt.tuer.kasten);
-        Grid::new(self.welt.pack.cell_size).map_or(CellId::new(0, 0), |g| g.cell_of((lo + hi) * 0.5))
+        let size = self.welt.as_ref().map_or(game::cells::CELL_SIZE, |w| w.pack.cell_size);
+        Grid::new(size).map_or(CellId::new(0, 0), |g| g.cell_of((lo + hi) * 0.5))
     }
 
     fn baue(&self, dev: &Device) -> Result<Gpu, String> {
@@ -392,15 +497,37 @@ impl Szene {
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
         s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Boden", x))?;
+        let Some(welt) = self.welt.clone() else {
+            // the replica: its boxes, the figure, the people and the car as boxes
+            let wuerfel = geom_wuerfel();
+            let wm = r.add_mesh(&MeshData { positions: &wuerfel.0, normals: &wuerfel.1, uvs: &wuerfel.2, indices: &wuerfel.3 }).map_err(|x| e("Kiste", x))?;
+            let farben = [r.add_material(&Material::color(0.72, 0.66, 0.56)).map_err(|x| e("Kiste", x))?, r.add_material(&Material::color(0.55, 0.42, 0.30)).map_err(|x| e("Kiste", x))?];
+            for (i, (c, h, q)) in self.kisten.iter().enumerate() {
+                let t = transform(&Iso::new(*c, *q), [(2.0 * h.x) as f32, (2.0 * h.y) as f32, (2.0 * h.z) as f32]);
+                s.add(Instance { mesh: wm, material: farben[i % 2], transform: t }).map_err(|x| e("Kiste", x))?;
+            }
+            let fm = r.add_material(&Material::color(0.2, 0.35, 0.6)).map_err(|x| e("Figur", x))?;
+            let lm = r.add_material(&Material::color(0.5, 0.3, 0.25)).map_err(|x| e("Leute", x))?;
+            let am = r.add_material(&Material::color(0.15, 0.25, 0.2)).map_err(|x| e("Auto", x))?;
+            let fig = s.add(Instance { mesh: wm, material: fm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Figur", x))?;
+            let mut leute = Vec::new();
+            for _ in &self.orte.leute {
+                leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
+            }
+            let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
+            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None });
+        };
         // the cells: every live one again (a new device)
-        let mut cells = CellScene::new(&self.welt.pack, &self.welt.zellen(), Loading::default_for_target(), &r);
-        for id in self.streamer.live() {
-            if let Some(c) = self.streamer.cell(id) {
-                cells.show(id, c).map_err(|x| e("Zelle", x))?;
+        let mut cells = CellScene::new(&welt.pack, &welt.zellen(), laden(), &r);
+        if let Some(st) = &self.streamer {
+            for id in st.live() {
+                if let Some(c) = st.cell(id) {
+                    cells.show(id, c).map_err(|x| e("Zelle", x))?;
+                }
             }
         }
         // the workshop's furniture where orte.jfs puts the house
-        let imp = render3d::gltf::upload(&mut r, &self.welt.werkstatt, None).map_err(|x| e("Werkstatt", x))?;
+        let imp = render3d::gltf::upload(&mut r, &welt.werkstatt, None).map_err(|x| e("Werkstatt", x))?;
         let wi = w.iso();
         for inst in &imp.instances {
             let t = inst.transform;
@@ -409,7 +536,7 @@ impl Szene {
             s.add(Instance { mesh: inst.mesh, material: inst.material, transform: transform(&g, t.scale) }).map_err(|x| e("Werkstatt", x))?;
         }
         // the figure: its skin, the gait on its rig
-        let fdoc = &self.welt.figur;
+        let fdoc = &welt.figur;
         let fimp = render3d::gltf::upload(&mut r, fdoc, None).map_err(|x| e("Figur", x))?;
         let skins = render3d::gltf::upload_skins(&mut r, fdoc, &fimp, None).map_err(|x| e("Figur", x))?;
         let rig = Rig::from_skin(fdoc, 0).map_err(|x| format!("Figur: {x:?}"))?;
@@ -449,8 +576,9 @@ impl Szene {
             }
             leute.push(neu_figur(&mut r, &mut s, ps)?);
         }
+        let figuren = Figuren { rig, gang, spieler, leute };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
-        let adoc = &self.welt.auto;
+        let adoc = &welt.auto;
         let aimp = render3d::gltf::upload(&mut r, adoc, None).map_err(|x| e("Auto", x))?;
         let dreh = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
         let koerper = Iso::new(Vec3::new(0.0, -AUTO_HOCH, 0.0), dreh);
@@ -475,7 +603,7 @@ impl Szene {
             s.set_lights(&lights).map_err(|x| e("Licht", x))?;
         }
         let origin = Origin::default();
-        Ok(Gpu { r, s, q, cells, origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), rig, gang, spieler, leute, auto, zeit: None })
+        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), figuren: Some(figuren), platzhalter: None, auto, zeit: None })
     }
 
     /// the lamps' light (the window builds the scene before it takes the workshop's things)
@@ -487,24 +615,34 @@ impl Szene {
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
         // the cells
-        for ev in self.pending.drain(..) {
-            g.cells.apply(&ev, &self.streamer, &mut g.r, &mut g.s)?;
+        if let (Some(cells), Some(st)) = (g.cells.as_mut(), self.streamer.as_ref()) {
+            for ev in self.pending.drain(..) {
+                cells.apply(&ev, st, &mut g.r, &mut g.s)?;
+            }
+            let mut cs = cells.update(st, &mut g.r, &mut g.s)?;
+            // (a script's headless run draws only for its shots, offscreen pictures want everything: there the cells that
+            // wait for textures come in at once)
+            let mut n = 0;
+            while cs.waiting > 0 && sofort() && n < 400 {
+                cs = cells.update(st, &mut g.r, &mut g.s)?;
+                n += 1;
+            }
+            self.stats.cells = cs.shown;
+            self.stats.waiting = cs.waiting;
         }
-        let cs = g.cells.update(&self.streamer, &mut g.r, &mut g.s)?;
-        self.stats.cells = cs.shown;
-        self.stats.waiting = cs.waiting;
         // the light of the time of day
         if g.zeit != Some(self.bild.zeit) {
             einstellen(&mut g.s, &g.q, &licht(self.bild.zeit))?;
             g.zeit = Some(self.bild.zeit);
         }
         // the door's leaves: found once their cell is in the scene
-        if g.tuer.is_empty() && g.cells.is_shown(g.tuer_zelle) {
-            if let Some(c) = self.streamer.cell(g.tuer_zelle) {
+        let gezeigt = g.cells.as_ref().is_some_and(|c| c.is_shown(g.tuer_zelle));
+        if g.tuer.is_empty() && gezeigt {
+            if let (Some(c), Some(cells)) = (self.streamer.as_ref().and_then(|st| st.cell(g.tuer_zelle)), g.cells.as_ref()) {
                 let ws = &self.orte.werkstatt;
                 let (lo, hi) = ws.kasten_welt(&ws.tuer.kasten);
                 let o = c.data.origin();
-                let ids = g.cells.instances(g.tuer_zelle);
+                let ids = cells.instances(g.tuer_zelle);
                 let mitte = 0.5 * (ws.tuer.fluegel[0].angel[0] + ws.tuer.fluegel[1].angel[0]);
                 for (k, inst) in c.data.instances.iter().enumerate() {
                     let Some(m) = c.data.meshes.get(inst.mesh as usize) else { continue };
@@ -531,25 +669,37 @@ impl Szene {
             g.s.set_transform(*id, &transform(&Iso::new(pos, q.mul(r0)), t0.scale))?;
         }
         // the figures
-        let sk = &g.rig.skeleton;
-        let base = g.rig.base;
-        let mut setze = |f: &mut Figur3, fb: &Figurbild, s: &mut Scene, gang: &Gang| -> gpu::Result<()> {
-            let hoch = fb.gang.pose(gang, sk, &mut f.pose, &mut f.tmp);
-            sk.model(&f.pose, &mut f.model);
-            let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI));
-            let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
-            f.fig.update(s, &place, &f.model)
-        };
-        match &self.bild.figur {
-            Some(fb) => setze(&mut g.spieler, fb, &mut g.s, &g.gang)?,
-            None => {
-                // (driving: the figure is put away under the ground)
-                let fb = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
-                setze(&mut g.spieler, &fb, &mut g.s, &g.gang)?;
+        if let Some(fg) = g.figuren.as_mut() {
+            let sk = &fg.rig.skeleton;
+            let base = fg.rig.base;
+            let setze = |f: &mut Figur3, fb: &Figurbild, s: &mut Scene, gang: &Gang| -> gpu::Result<()> {
+                let hoch = fb.gang.pose(gang, sk, &mut f.pose, &mut f.tmp);
+                sk.model(&f.pose, &mut f.model);
+                let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI));
+                let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
+                f.fig.update(s, &place, &f.model)
+            };
+            match &self.bild.figur {
+                Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
+                None => {
+                    // (driving: the figure is put away under the ground)
+                    let fb = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
+                    setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
+                }
+            }
+            for (f, fb) in fg.leute.iter_mut().zip(&self.bild.leute) {
+                setze(f, fb, &mut g.s, &fg.gang)?;
             }
         }
-        for (f, fb) in g.leute.iter_mut().zip(&self.bild.leute) {
-            setze(f, fb, &mut g.s, &g.gang)?;
+        if let Some((fig, leute)) = &g.platzhalter {
+            let kiste = |s: &mut Scene, id: InstanceId, fb: Option<&Figurbild>| {
+                let (p, gier) = fb.map_or((Vec3::new(0.0, -50.0, 0.0), 0.0), |f| (f.ort, f.gier));
+                s.set_transform(id, &transform(&Iso::new(p + Vec3::new(0.0, 0.9, 0.0), Quat::from_axis_angle(Vec3::Y, gier)), [0.5, 1.8, 0.3]))
+            };
+            kiste(&mut g.s, *fig, self.bild.figur.as_ref())?;
+            for (id, fb) in leute.iter().zip(&self.bild.leute) {
+                kiste(&mut g.s, *id, Some(fb))?;
+            }
         }
         // the car
         for t in &g.auto {
@@ -588,7 +738,7 @@ impl Szene {
 
     /// (offscreen) wait until the textures of the shown cells are loaded (at most `us`)
     pub fn warte_texturen(&mut self, us: u64) -> bool {
-        self.gpu.as_mut().is_some_and(|g| g.cells.wait_loaded(us))
+        self.gpu.as_mut().and_then(|g| g.cells.as_mut()).is_none_or(|c| c.wait_loaded(us))
     }
 
     /// render3d's scene (measurements, the tests)
@@ -644,12 +794,24 @@ impl ui::GpuContent for Szene {
     }
 }
 
-#[allow(dead_code)]
-fn _unbenutzt() -> (Vec<u8>, String) {
-    (vec![], String::new())
-}
-
-#[allow(dead_code)]
-fn _iso_rows(i: &Iso) -> [f64; 16] {
-    rows(i)
+/// a unit cube around the origin: positions, normals, uvs, indices (24 corners, a face each)
+fn geom_wuerfel() -> (Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<[f32; 2]>, Vec<u32>) {
+    let (mut p, mut n, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (a, s) in [(0usize, 1.0f32), (0, -1.0), (1, 1.0), (1, -1.0), (2, 1.0), (2, -1.0)] {
+        let (b, c) = ((a + 1) % 3, (a + 2) % 3);
+        let base = p.len() as u32;
+        for (u, v) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+            let mut q = [0.0f32; 3];
+            q[a] = 0.5 * s;
+            q[b] = 0.5 * u;
+            q[c] = 0.5 * v * s;
+            p.push(q);
+            let mut nn = [0.0f32; 3];
+            nn[a] = s;
+            n.push(nn);
+            uv.push([0.5 * (u + 1.0), 0.5 * (v + 1.0)]);
+        }
+        ix.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+    (p, n, uv, ix)
 }

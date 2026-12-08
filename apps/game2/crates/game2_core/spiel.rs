@@ -67,6 +67,9 @@ pub fn figur_params() -> CharacterParams {
 pub const KOPF: f64 = 1.62;
 /// how far the figure reaches with "use" from its head
 pub const REICHWEITE: f64 = 2.2;
+/// the camera looks over the figure's right shoulder: its target this far right of the head (so the figure does not hide
+/// what it looks at)
+pub const SCHULTER: f64 = 0.42;
 /// the camera behind the figure and behind the car
 pub const ABSTAND_FIGUR: f64 = 3.0;
 pub const ABSTAND_AUTO: f64 = 7.0;
@@ -282,6 +285,12 @@ pub fn gier_von_iso(iso: &Iso) -> f64 {
     atan2(-f.x, -f.z)
 }
 
+/// the camera's target behind a figure whose feet are at `fuss`, the camera turned by `yaw`: over the right shoulder
+pub fn schulter(fuss: Vec3, yaw: f64) -> Vec3 {
+    let (_, rechts, _) = game::camera::basis(yaw, 0.0);
+    fuss + Vec3::new(0.0, KOPF, 0.0) + rechts * SCHULTER
+}
+
 /// the text of a counter shown as money ("12,50")
 pub fn geld(v: i64) -> String {
     format_money(v, ',')
@@ -335,7 +344,7 @@ impl Spiel {
         }
         let story = inhalt.anfang();
         let s = orte.start;
-        let mut kamera = Follow::new(s.ort + Vec3::new(0.0, KOPF, 0.0), ABSTAND_FIGUR);
+        let mut kamera = Follow::new(schulter(s.ort, s.gier), ABSTAND_FIGUR);
         kamera.yaw = s.gier;
         kamera.pitch = -0.22;
         kamera.min_distance = 0.8;
@@ -542,7 +551,7 @@ impl Spiel {
     fn kamera_folgen(&mut self, gedreht: bool) {
         match self.modus {
             Modus::ZuFuss => {
-                self.kamera.target = self.figur.position + Vec3::new(0.0, KOPF, 0.0);
+                self.kamera.target = schulter(self.figur.position, self.kamera.yaw);
             }
             Modus::ImAuto => {
                 let l = self.auto_lage();

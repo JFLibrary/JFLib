@@ -1,0 +1,32 @@
+#!timeout 600
+# game2's window headless: the start menu over the market, a new game (until the cells around the figure are in, the game
+# waits), the HUD (the money "12,00 M", the key in the pocket), a few steps with W, the pause menu (Esc): save, load (it
+# goes on playing), the pause again, the start menu; quit.  A script's run keeps its saved game in mem:// (the person's
+# own is never touched); it never sounds, and no run locks or captures the pointer.
+expect text:"Eine Kleinstadt im Sommer 1912" exists
+expect "Neues Spiel" exists
+expect "Spiel laden" exists
+click "Neues Spiel"
+expect text:"Eine Kleinstadt im Sommer 1912" missing
+wait 6000
+expect text:"12,00 M" exists
+expect text:"Werkstattschlüssel" exists
+keydown w code 26
+wait 1200
+keyup w code 26
+wait 300
+shot build/game2_start.png
+key esc
+expect "Weiterspielen" exists
+click "Speichern"
+expect text:"Gespeichert." exists
+click "Laden"
+expect "Weiterspielen" missing
+expect text:"12,00 M" exists
+key esc
+expect "Hauptmenü" exists
+click "Hauptmenü"
+expect text:"Eine Kleinstadt im Sommer 1912" exists
+click "Spiel laden"
+expect text:"12,00 M" exists
+expect_nowarn

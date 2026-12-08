@@ -24,7 +24,7 @@ use physics::math::{atan2, sqrt};
 use physics::Vec3;
 
 use crate::orte::Orte;
-use crate::spiel::{Anzeige, Eingabe, Modus, Spiel, KOPF};
+use crate::spiel::{schulter, Anzeige, Eingabe, Modus, Spiel};
 
 /// a step of a scripted play
 #[derive(Clone, Debug, PartialEq)]
@@ -196,11 +196,17 @@ impl Spieler {
                     return e;
                 }
                 Schritt::Schaue(ziel) => {
-                    let kopf = s.ort() + Vec3::new(0.0, KOPF, 0.0);
-                    let d = ziel - kopf;
-                    let h = sqrt(d.x * d.x + d.z * d.z);
-                    let gier = atan2(-d.x, -d.z);
-                    let nick = atan2(d.y, h);
+                    // the camera's ray goes through its target over the shoulder: aim from there (twice: the shoulder turns
+                    // with the yaw)
+                    let mut gier = s.kamera.yaw;
+                    let mut nick = s.kamera.pitch;
+                    for _ in 0..3 {
+                        let von = schulter(s.ort(), gier);
+                        let d = ziel - von;
+                        let h = sqrt(d.x * d.x + d.z * d.z);
+                        gier = atan2(-d.x, -d.z);
+                        nick = atan2(d.y, h);
+                    }
                     e.blick_x = -wrap_angle(gier - s.kamera.yaw);
                     e.blick_y = -(nick - s.kamera.pitch);
                     self.naechster();
