@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Schnittpunkt (SH-194; SH-164): Asphaltfläche 6,50 x 6,50 m ohne Umriss, so breit wie die Gerade Straße; Straßen, die
+# daran enden, laufen in sie hinein.
+master: Junction area
+name.de: Schnittpunkt
+name.en: Junction area
+name.es: Zona de intersección
+name.it: Area di incrocio
+name.fr: Zone de carrefour
+prompt.de: Asphaltfläche ohne Markierung, wo Straßen zusammentreffen; Länge und Breite in den Shape-Daten.
+prompt.en: Asphalt area without markings where roads meet; length and width in the shape data.
+prompt.es: Superficie de asfalto sin marcas donde se encuentran las calles; longitud y anchura en los datos de forma.
+prompt.it: Superficie d'asfalto senza segnaletica dove le strade si incontrano; lunghezza e larghezza nei dati della forma.
+prompt.fr: Surface d'enrobé sans marquage où les routes se rejoignent ; longueur et largeur dans les données de forme.
+keywords.de: Kreuzung, Einmündung, Knotenpunkt, Asphalt, Fahrbahn, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: intersection, junction, crossing, asphalt, carriageway, traffic, road, parking, site plan, traffic planning
+keywords.es: cruce, intersección, asfalto, tráfico, calle, aparcamiento, plano de situación
+keywords.it: incrocio, intersezione, asfalto, traffico, strada, parcheggio, planimetria
+keywords.fr: carrefour, intersection, enrobé, circulation, route, parking, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 4
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 6.5 m
+        Value.us = 21.3 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 6.5 m
+       Value.us = 21.3 ft
+
+# Asphalt
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

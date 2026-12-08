@@ -186,7 +186,11 @@ Kanal.
 `ceiling_plan` (Deckenspiegel 1:50, US 1/4" = 1'), `site_plan` (Lageplan 1:200, US 1/16" = 1'), `space_plan` (Raumplan 1:100),
 `plant_layout` (Fabrikplan 1:100) und `security_plan` (Sicherheits- und Zutrittsplan 1:100, US 1/8" = 1'). Der Flucht- und
 Rettungsplan von VL-63 ist JD34s `escape_plan`. Wände und Türen der Startdiagramme rasten wie in JD31 ein; Kameras bekommen
-Reichweite und Blickwinkel über `Prop.Range`/`Prop.ViewAngle`.
+Reichweite und Blickwinkel über `Prop.Range`/`Prop.ViewAngle`. (JD47) Der Lageplan öffnet vorn die Außenanlagen
+(Gartenzubehör aktiv) und sein Startdiagramm zeigt Straße, Zufahrt mit Schranke, Parkstreifen (`Prop.Count`) mit Pkw, Fußweg,
+Hecke, Maschendrahtzaun, Rasen und Bäume; Wege, Zäune und Hecken sind Streifen mit `Prop.Width` und kleben wie Wände Ende an
+Ende. Der Deckenspiegel hat die Rasterdecke (`Suspended ceiling grid` aus `bld_structure`, `Prop.GridX`/`Prop.GridY`) und die
+Luftdurchlässe von JD44 (`hvac_diffusers`); Leuchten, Durchlässe und Melder sitzen mittig auf Platten.
 
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;

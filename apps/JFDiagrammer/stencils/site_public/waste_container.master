@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Müllcontainer (SH-214, Visio: „Müllcontai…“): Müllgroßbehälter 1100 l (DIN EN 840), 1,37 x 1,07 m mit den Griffen;
+# Behälterrand als Ring mit Loch, darin zwei Deckelhälften mit je einer Griffmulde (Loch), die Schiebegriffe an den
+# Seiten, je mit Fuge; vorn unten.
+master: Waste container
+name.de: Müllcontainer
+name.en: Waste container
+name.es: Contenedor de basura
+name.it: Cassonetto
+name.fr: Conteneur à déchets
+prompt.de: Müllgroßbehälter 1100 l von oben (1,37 x 1,07 m): zweiteiliger Flachdeckel, Griffe an den Seiten.
+prompt.en: 1100 l waste container from above (1.37 x 1.07 m): two-part flat lid, handles at the sides.
+prompt.es: Contenedor de basura de 1100 l visto desde arriba (1,37 x 1,07 m): tapa plana en dos partes, asas laterales.
+prompt.it: Cassonetto da 1100 l visto dall'alto (1,37 x 1,07 m): coperchio piatto in due parti, maniglie laterali.
+prompt.fr: Conteneur à déchets de 1100 l vu de dessus (1,37 x 1,07 m) : couvercle plat en deux parties, poignées latérales.
+keywords.de: Müllcontainer, Müllgroßbehälter, Abfall, Stadtmobiliar, Außenanlage, Platz, Park, Lageplan
+keywords.en: waste container, wheelie bin, refuse, street furniture, outdoor, square, park, site plan
+keywords.es: contenedor, basura, residuos, mobiliario urbano, exterior, plaza, parque
+keywords.it: cassonetto, rifiuti, bidone, arredo urbano, esterno, piazza, parco
+keywords.fr: conteneur, déchets, poubelle, mobilier urbain, extérieur, place, parc
+scale: 1:100
+
+[Shape]
+Width = 1370 mm
+Width.us = 53.93701 in
+Height = 1070 mm
+Height.us = 42.12598 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Schiebegriffe
+[Geometry]
+MoveTo  X = 0; Y = Height*0.35514
+LineTo  X = Width*0.05839-User.J; Y = Height*0.35514
+LineTo  X = Width*0.05839-User.J; Y = Height*0.64486
+LineTo  X = 0; Y = Height*0.64486
+LineTo  X = 0; Y = Height*0.35514
+
+[Geometry]
+MoveTo  X = Width*0.94161+User.J; Y = Height*0.35514
+LineTo  X = Width; Y = Height*0.35514
+LineTo  X = Width; Y = Height*0.64486
+LineTo  X = Width*0.94161+User.J; Y = Height*0.64486
+LineTo  X = Width*0.94161+User.J; Y = Height*0.35514
+
+# Behälterrand
+[Geometry]
+MoveTo  X = Width*0.05839; Y = 0
+LineTo  X = Width*0.94161; Y = 0
+LineTo  X = Width*0.94161; Y = Height
+LineTo  X = Width*0.05839; Y = Height
+LineTo  X = Width*0.05839; Y = 0
+
+# Behälterrand innen (Loch)
+[Geometry]
+MoveTo  X = Width*0.10219; Y = Height*0.05607
+LineTo  X = Width*0.89781; Y = Height*0.05607
+LineTo  X = Width*0.89781; Y = Height*0.94393
+LineTo  X = Width*0.10219; Y = Height*0.94393
+LineTo  X = Width*0.10219; Y = Height*0.05607
+
+# Deckelhälften
+[Geometry]
+MoveTo  X = Width*0.10219+User.J; Y = Height*0.05607+User.J
+LineTo  X = Width*0.5-User.J*0.5; Y = Height*0.05607+User.J
+LineTo  X = Width*0.5-User.J*0.5; Y = Height*0.94393-User.J
+LineTo  X = Width*0.10219+User.J; Y = Height*0.94393-User.J
+LineTo  X = Width*0.10219+User.J; Y = Height*0.05607+User.J
+
+[Geometry]
+MoveTo  X = Width*0.5+User.J*0.5; Y = Height*0.05607+User.J
+LineTo  X = Width*0.89781-User.J; Y = Height*0.05607+User.J
+LineTo  X = Width*0.89781-User.J; Y = Height*0.94393-User.J
+LineTo  X = Width*0.5+User.J*0.5; Y = Height*0.94393-User.J
+LineTo  X = Width*0.5+User.J*0.5; Y = Height*0.05607+User.J
+
+# Griffmulden (Löcher)
+[Geometry]
+MoveTo  X = Width*0.21168; Y = Height*0.1215
+LineTo  X = Width*0.39416; Y = Height*0.1215
+LineTo  X = Width*0.39416; Y = Height*0.17757
+LineTo  X = Width*0.21168; Y = Height*0.17757
+LineTo  X = Width*0.21168; Y = Height*0.1215
+
+[Geometry]
+MoveTo  X = Width*0.60949; Y = Height*0.1215
+LineTo  X = Width*0.79197; Y = Height*0.1215
+LineTo  X = Width*0.79197; Y = Height*0.17757
+LineTo  X = Width*0.60949; Y = Height*0.17757
+LineTo  X = Width*0.60949; Y = Height*0.1215

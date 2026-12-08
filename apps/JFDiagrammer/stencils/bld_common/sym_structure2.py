@@ -403,6 +403,60 @@ def slab():
     return m
 
 
+CEILING_LINES = 40   # grid lines drawn at most in each direction (25 m at 62.5 cm)
+
+
+def ceiling_grid():
+    """(JD47) a suspended ceiling's grid for the reflected ceiling plan (VL-63)"""
+    m = Master("ceiling_grid", "Suspended ceiling grid",
+               kw("Rasterdecke", "Suspended ceiling grid", "Falso techo modular", "Controsoffitto modulare", "Faux plafond modulaire"),
+               kw("Abgehängte Rasterdecke im Deckenspiegel: Raster ab der unteren linken Ecke; Größe und Rastermaß in den Shape-Daten.",
+                  "Suspended ceiling grid in the reflected ceiling plan: the grid from the lower left corner; size and grid in the shape data.",
+                  "Falso techo modular en el plano de techo: la retícula desde la esquina inferior izquierda; tamaño y módulo en los datos de forma.",
+                  "Controsoffitto modulare nella pianta del controsoffitto: la maglia dall'angolo in basso a sinistra; dimensioni e modulo nei dati della forma.",
+                  "Faux plafond modulaire dans le plan de plafond : la trame depuis le coin inférieur gauche ; taille et module dans les données de forme."),
+               kw("Rasterdecke, Deckenraster, abgehängte Decke, Deckenspiegel, Mineralfaserplatten, Kassettendecke",
+                  "suspended ceiling, ceiling grid, drop ceiling, reflected ceiling plan, ceiling tiles",
+                  "falso techo, retícula de techo, plano de techo", "controsoffitto, griglia, pianta del controsoffitto",
+                  "faux plafond, trame de plafond, plan de plafond"),
+               comment="Rasterdecke (JD47, für den Deckenspiegel von VL-63; Visio hat dafür keinen Master im Material): Fläche in echter\n"
+                       "Größe (Prop.Length x Prop.Width, SETATREF mit „+0 mm“ wie JD46), Rasterlinien im Abstand Prop.GridX/Prop.GridY ab der\n"
+                       f"unteren linken Ecke (höchstens {CEILING_LINES} je Richtung, die übrigen liegen auf dem Rand); ohne Füllung, die Linien aus der\n"
+                       "Verbinder-Liste (sichtbar auch in Designs ohne Shape-Linien), dünn und halb durchsichtig, damit die Leuchten und\n"
+                       "Luftdurchlässe darauf vorn bleiben.",
+               scale="1:50", line_style="Connector", fill_style="Normal", text_style="Normal")
+    m.cells(Width=("SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 mm))", "SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 in))"),
+            Height=("SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))", "SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))"),
+            QuickStyleType="3", QuickStyleLineMatrix="2", QuickStyleLineColor="100", QuickStyleFillMatrix="1", QuickStyleFontMatrix="1",
+            FillPattern="0", LineWeight="0.5 pt", LineColorTrans="50%")
+    props(m, [prop("Length", 2, kw("Länge", "Length", "Longitud", "Lunghezza", "Longueur"),
+                   kw("Länge der Decke (waagrecht)", "Length of the ceiling (horizontal)", "Longitud del techo (horizontal)",
+                      "Lunghezza del soffitto (orizzontale)", "Longueur du plafond (horizontale)"), value="5000 mm", value_us="16 ft", fmt=q("0 u"),
+                   fmt_us=q("0.## u")),
+              prop("Width", 2, kw("Breite", "Width", "Anchura", "Larghezza", "Largeur"),
+                   kw("Breite der Decke (senkrecht)", "Width of the ceiling (vertical)", "Anchura del techo (vertical)", "Larghezza del soffitto (verticale)",
+                      "Largeur du plafond (verticale)"), value="3750 mm", value_us="12 ft", fmt=q("0 u"), fmt_us=q("0.## u")),
+              prop("GridX", 2, kw("Raster waagrecht", "Grid horizontal", "Módulo horizontal", "Modulo orizzontale", "Module horizontal"),
+                   kw("Rastermaß waagrecht (Plattenlänge)", "Grid spacing horizontally (tile length)", "Módulo horizontal (longitud de placa)",
+                      "Modulo orizzontale (lunghezza del pannello)", "Module horizontal (longueur de dalle)"), value="625 mm", value_us="24 in",
+                   fmt=q("0 u"), fmt_us=q("0.## u")),
+              prop("GridY", 2, kw("Raster senkrecht", "Grid vertical", "Módulo vertical", "Modulo verticale", "Module vertical"),
+                   kw("Rastermaß senkrecht (Plattenbreite)", "Grid spacing vertically (tile width)", "Módulo vertical (anchura de placa)",
+                      "Modulo verticale (larghezza del pannello)", "Module vertical (largeur de dalle)"), value="625 mm", value_us="24 in",
+                   fmt=q("0 u"), fmt_us=q("0.## u"))])
+    m.connections([("0", "0"), ("Width", "0"), ("Width", "Height"), ("0", "Height")])
+    m.geom(rect("0", "0", "Width", "Height"), nofill=True, comment="Rand")
+    rows = []
+    for i in range(1, CEILING_LINES + 1):
+        x = f"MIN(Prop.GridX*{i},Width)"
+        rows += seg(x, "0", x, "Height")
+    for i in range(1, CEILING_LINES + 1):
+        y = f"MIN(Prop.GridY*{i},Height)"
+        rows += seg("0", y, "Width", y)
+    m.geom(rows, nofill=True, comment="Rasterlinien (die über den Rand reichen, liegen auf ihm)")
+    return m
+
+
 def schedule(file, name_u, names, kind, what, comment):
     from sym_resources import report
     m = report(file, name_u, names, kind, what, comment)
@@ -458,7 +512,7 @@ def masters():
     out += [copy_of(w["curved_wall"], note), categorised(copy_of(w["double_door"], NOTE), "Door"), unequal_door(), opposed_door(), swing_door(),
             pocket_door(), double_pocket_door(), double_folding_door(), glass_sliding_door(), up_and_over_door(),
             sliding_window(), casement_window(), bay_window(), curtain_wall(), window_band(),
-            copy_of(w["opening"], note), slab(), copy_of(w["pillar"], note), copy_of(w["corner_pillar"], note),
+            copy_of(w["opening"], note), slab(), ceiling_grid(), copy_of(w["pillar"], note), copy_of(w["corner_pillar"], note),
             copy_of(w["dimension"], note), copy_of(w["room_dimensions"], note), door_schedule(), window_schedule(), grid_origin()]
     return out
 

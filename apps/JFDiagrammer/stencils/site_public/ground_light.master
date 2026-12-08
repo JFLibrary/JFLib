@@ -1,0 +1,56 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Bodenleuchte (SH-214, Visio: „Licht“): Bodeneinbauleuchte Ø 150 mm; Rahmen als Ring mit vier Schrauben (Löcher), darin
+# das Glas mit Fuge.  Deutung: „Licht“ als Bodeneinbauleuchte (Wege, Fassaden).
+master: Ground light
+name.de: Bodenleuchte
+name.en: Ground light
+name.es: Foco empotrado en el suelo
+name.it: Faretto da incasso a terra
+name.fr: Spot encastré au sol
+prompt.de: Bodeneinbauleuchte von oben (Ø 15 cm): Rahmen mit vier Schrauben, darin das Glas.
+prompt.en: In-ground light from above (Ø 15 cm): frame with four screws, the glass inside.
+prompt.es: Foco empotrado en el suelo visto desde arriba (Ø 15 cm): marco con cuatro tornillos y el cristal dentro.
+prompt.it: Faretto da incasso a terra visto dall'alto (Ø 15 cm): cornice con quattro viti e il vetro all'interno.
+prompt.fr: Spot encastré au sol vu de dessus (Ø 15 cm) : cadre à quatre vis, le verre à l'intérieur.
+keywords.de: Bodenleuchte, Einbauleuchte, Bodenstrahler, Beleuchtung, Außenbeleuchtung, Leuchte, Lageplan
+keywords.en: ground light, in-ground light, uplight, lighting, outdoor lighting, luminaire, site plan
+keywords.es: foco empotrado, luz de suelo, iluminación, alumbrado exterior, luminaria
+keywords.it: faretto a terra, incasso, illuminazione, illuminazione esterna, apparecchio
+keywords.fr: spot encastré, encastré de sol, éclairage, éclairage extérieur, luminaire
+scale: 1:100
+
+[Shape]
+Width = 150 mm
+Width.us = 5.90551 in
+Height = 150 mm
+Height.us = 5.90551 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 5 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+
+# Rahmen
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# Rahmen innen (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.34667; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.34667
+
+# Glas
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.34667-User.J; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.34667-User.J
+
+# Schrauben (Löcher)
+[Geometry]
+Ellipse  X = Width*0.8017; Y = Height*0.8017; A = Width*0.8017+Width*0.03333; B = Height*0.8017; C = Width*0.8017; D = Height*0.8017+Height*0.03333
+
+[Geometry]
+Ellipse  X = Width*0.1983; Y = Height*0.8017; A = Width*0.1983+Width*0.03333; B = Height*0.8017; C = Width*0.1983; D = Height*0.8017+Height*0.03333
+
+[Geometry]
+Ellipse  X = Width*0.1983; Y = Height*0.1983; A = Width*0.1983+Width*0.03333; B = Height*0.1983; C = Width*0.1983; D = Height*0.1983+Height*0.03333
+
+[Geometry]
+Ellipse  X = Width*0.8017; Y = Height*0.1983; A = Width*0.8017+Width*0.03333; B = Height*0.1983; C = Width*0.8017; D = Height*0.1983+Height*0.03333

@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Eckbordstein 2 (SH-194; Deutung: Schräge): Bordstein 15 cm breit um die Ecke unten links, die Fahrbahn links und unten, der Gehweg
+# oben rechts; Schenkel bis an den Rand des Kastens (Länge x Breite in den Shape-Daten, 3 x 3 m); Schräge Prop.Chamfer (2,00 m) auf der Fahrbahnseite, innen parallel.
+master: Corner curb 2
+name.de: Eckbordstein 2
+name.en: Corner curb 2
+name.es: Bordillo de esquina 2
+name.it: Cordolo d'angolo 2
+name.fr: Bordure d'angle 2
+prompt.de: Bordstein (15 cm) um eine Straßenecke, Schräge; Schräge und Schenkellängen in den Shape-Daten.
+prompt.en: Curb (15 cm) around a street corner, chamfer; chamfer and leg lengths in the shape data.
+prompt.es: Bordillo (15 cm) en una esquina, en chaflán; chaflán y longitudes de los tramos en los datos de forma.
+prompt.it: Cordolo (15 cm) attorno a un angolo di strada, smussato; smusso e lunghezze dei tratti nei dati della forma.
+prompt.fr: Bordure (15 cm) autour d'un angle de rue, en pan coupé; pan coupé et longueurs des branches dans les données de forme.
+keywords.de: Eckbordstein, Ecke, Ausrundung, Bordstein, Bord, Hochbord, Randstein, Gehweg, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: corner curb, corner, kerb radius, curb, kerb, kerbstone, edge, sidewalk, traffic, road, parking, site plan, traffic planning
+keywords.es: bordillo de esquina, esquina, bordillo, encintado, acera, tráfico, calle, aparcamiento, plano de situación
+keywords.it: cordolo d'angolo, angolo, cordolo, cordonata, marciapiede, traffico, strada, parcheggio, planimetria
+keywords.fr: bordure d'angle, angle, bordure, bordure de trottoir, trottoir, circulation, route, parking, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# Bordstein 15 cm breit, höchstens 10 % der kleineren Seite
+K: Value = MIN(150 mm,MIN(Width,Height)*0.1)
+   Value.us = MIN(5.90551 in,MIN(Width,Height)*0.1)
+# Länge der Schräge, so groß wie Platz ist
+C: Value = MAX(User.K*2,MIN(Prop.Chamfer,Width,Height))
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 3 m
+        Value.us = 9.8 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 3 m
+       Value.us = 9.8 ft
+Chamfer: Type = 2
+         Label.de = "Schräge"
+         Label.en = "Chamfer"
+         Label.es = "Chaflán"
+         Label.it = "Smusso"
+         Label.fr = "Pan coupé"
+         Prompt.de = "Länge der Schräge auf jeder Seite (Fahrbahnseite des Bordsteins)"
+         Prompt.en = "Length of the chamfer on each side (road side of the curb)"
+         Prompt.es = "Longitud del chaflán a cada lado (lado de la calzada del bordillo)"
+         Prompt.it = "Lunghezza dello smusso su ogni lato (lato carreggiata del cordolo)"
+         Prompt.fr = "Longueur du pan coupé de chaque côté (côté chaussée de la bordure)"
+         Format = "0.## u"
+         Format.us = "0.# u"
+         Value = 2 m
+         Value.us = 6.6 ft
+
+# Bordstein
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = 0; Y = User.C
+LineTo  X = User.C; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = User.K
+LineTo  X = User.C+User.K*0.41421; Y = User.K
+LineTo  X = User.K; Y = User.C+User.K*0.41421
+LineTo  X = User.K; Y = Height
+LineTo  X = 0; Y = Height

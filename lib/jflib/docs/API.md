@@ -68660,7 +68660,9 @@ through it: a branch is a fitting).
 
 - **`fn dock_kind(doc: &Document, s: ShapeRef) -> f64`**
   (JD44) the kind of a wall or opening (User.JFD_DockKind; 0 without the cell: building walls,
-  doors and windows; 1: air ducts and what sits in them): only the same kind docks and joins
+  doors and windows; 1: air ducts and what sits in them; (JD47) 2 fences and garden walls with
+  their gates, 3 ways and roads with their crossings, 4 hedges, 5 road markings, 6 streams): only
+  the same kind docks and joins
 
 - **`fn axis_section(doc: &Document, s: ShapeRef) -> Option<u32>`**
   the number of a wall's axis section (Geometry&lt;n>), None: no wall
@@ -72855,8 +72857,10 @@ FILE_PREFIX: &str = "jfd_"
 /// resources, points of interest), the submenu Pläne und Grundrisse › Gebäude und Sicherheit;
 /// (JD46) `furnishing`: the furnishing stencils of the building plan (interior, office equipment
 /// and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und
-/// Grundrisse › Einrichtung
-CATEGORIES: [&str; 19] = ["general", "flowchart", "business", "engineering", "netw ...
+/// Grundrisse › Einrichtung; (JD47) `outdoor`: the outdoor stencils of the building plan (vehicles,
+/// plants, garden, parking and roads, sports, public spaces, irrigation, accident sketches), the
+/// submenu Pläne und Grundrisse › Außenanlagen
+CATEGORIES: [&str; 20] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)

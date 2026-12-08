@@ -1,0 +1,111 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Pool rechteckig (SH-209): 10,00 x 5,00 m außen, Beckenrand 30 cm (fest, nicht mitgedehnt; User.K verkleinert ihn nur
+# auf Becken unter 3 m, etwa in der Übersicht) als Ring mit Loch, darin das Wasser mit Fuge, die Leiter als zwei Löcher
+# am rechten Ende.
+master: Rectangular pool
+name.de: Pool rechteckig
+name.en: Rectangular pool
+name.es: Piscina rectangular
+name.it: Piscina rettangolare
+name.fr: Piscine rectangulaire
+prompt.de: Rechteckiges Schwimmbecken mit Beckenrand und Einstiegsleiter; Länge und Breite in den Shape-Daten.
+prompt.en: Rectangular swimming pool with coping and ladder; length and width in the shape data.
+prompt.es: Piscina rectangular con borde y escalera; longitud y anchura en los datos de forma.
+prompt.it: Piscina rettangolare con bordo e scaletta; lunghezza e larghezza nei dati della forma.
+prompt.fr: Piscine rectangulaire avec margelle et échelle ; longueur et largeur dans les données de forme.
+keywords.de: Pool, Schwimmbecken, Swimmingpool, Becken, Garten, Freibad, Sport, Freizeit, Sportanlage, Spielplatz, Lageplan
+keywords.en: pool, swimming pool, basin, garden, outdoor pool, sports, recreation, sports ground, playground, site plan
+keywords.es: piscina, pileta, jardín, deporte, ocio, instalación deportiva, parque infantil
+keywords.it: piscina, vasca, giardino, sport, tempo libero, impianto sportivo, parco giochi
+keywords.fr: piscine, bassin, jardin, sport, loisirs, équipement sportif, aire de jeux
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# feste Maße (Rand, Leiter, Markierungen) unverkleinert ab 3 m kleinerer Seite
+K: Value = MIN(1,MIN(Width,Height)/(3000 mm))
+   Value.us = MIN(1,MIN(Width,Height)/(118.11024 in))
+# Beckenrand
+E: Value = 300 mm*User.K
+   Value.us = 11.81102 in*User.K
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 10 m
+        Value.us = 32.8 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 5 m
+       Value.us = 16.4 ft
+
+# Beckenrand außen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Beckenrand innen (Loch)
+[Geometry]
+MoveTo  X = User.E; Y = User.E
+LineTo  X = Width-User.E; Y = User.E
+LineTo  X = Width-User.E; Y = Height-User.E
+LineTo  X = User.E; Y = Height-User.E
+LineTo  X = User.E; Y = User.E
+
+# Wasser
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+User.J
+LineTo  X = Width-User.E-User.J; Y = User.E+User.J
+LineTo  X = Width-User.E-User.J; Y = Height-User.E-User.J
+LineTo  X = User.E+User.J; Y = Height-User.E-User.J
+LineTo  X = User.E+User.J; Y = User.E+User.J
+
+# Leiter (Holme als Löcher)
+[Geometry]
+MoveTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.42
+LineTo  X = Width-User.E-User.J-150 mm*User.K; Y = Height*0.42
+LineTo  X = Width-User.E-User.J-150 mm*User.K; Y = Height*0.42+60 mm*User.K
+LineTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.42+60 mm*User.K
+LineTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.42
+
+[Geometry]
+MoveTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.55
+LineTo  X = Width-User.E-User.J-150 mm*User.K; Y = Height*0.55
+LineTo  X = Width-User.E-User.J-150 mm*User.K; Y = Height*0.55+60 mm*User.K
+LineTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.55+60 mm*User.K
+LineTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.55

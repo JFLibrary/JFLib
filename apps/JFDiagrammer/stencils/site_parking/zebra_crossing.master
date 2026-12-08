@@ -1,0 +1,195 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Zebrastreifen (SH-194): 1D längs in der Straße (User.JFD_Opening 3, Art der Wege), 4,00 m; Height = Breite der Straße
+# nach dem Einrasten.  Weiße Streifen 50 cm breit mit 50 cm Lücke quer über die Fahrbahn, mittig (bis 15).
+master: Zebra crossing
+name.de: Zebrastreifen
+name.en: Zebra crossing
+name.es: Paso de cebra
+name.it: Strisce pedonali
+name.fr: Passage piéton
+prompt.de: Fußgängerüberweg (4 m breit): rastet in eine Straße ein und nimmt ihre Breite an.
+prompt.en: Pedestrian crossing (4 m wide): snaps into a road and takes its width.
+prompt.es: Paso de peatones (4 m de ancho): encaja en una calle y toma su anchura.
+prompt.it: Attraversamento pedonale (4 m di larghezza): si inserisce in una strada e ne assume la larghezza.
+prompt.fr: Passage pour piétons (4 m de large) : s'insère dans une route et en prend la largeur.
+keywords.de: Zebrastreifen, Fußgängerüberweg, Überweg, Querung, Fußgänger, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: zebra crossing, pedestrian crossing, crosswalk, crossing, traffic, road, parking, site plan, traffic planning
+keywords.es: paso de cebra, paso de peatones, tráfico, calle, aparcamiento, plano de situación
+keywords.it: strisce pedonali, attraversamento, traffico, strada, parcheggio, planimetria
+keywords.fr: passage piéton, passage clouté, circulation, route, parking, plan de masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 3350 mm
+BeginX.us = 131.88976 in
+BeginY = 7800 mm
+BeginY.us = 307.08661 in
+EndX = 7350 mm
+EndX.us = 289.37008 in
+EndY = 7800 mm
+EndY.us = 307.08661 in
+Height = 6500 mm
+Height.us = 255.90551 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 106
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+
+[User]
+# sitzt in dem Streifen, auf den es fällt (diagram_core::plan)
+JFD_Opening: Value = 3
+# nur Streifen dieser Art
+JFD_DockKind: Value = 3
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Streifen, die auf die Fahrbahn passen
+N: Value = MAX(1,MIN(15,INT((Height+500 mm)/(1000 mm))))
+# Abstand des ersten Streifens vom Rand
+O: Value = (Height-User.N*1000 mm+500 mm)*0.5
+
+# Streifen
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<1
+MoveTo  X = 0; Y = User.O
+LineTo  X = Width; Y = User.O
+LineTo  X = Width; Y = User.O+500 mm
+LineTo  X = 0; Y = User.O+500 mm
+LineTo  X = 0; Y = User.O
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<2
+MoveTo  X = 0; Y = User.O+1000 mm
+LineTo  X = Width; Y = User.O+1000 mm
+LineTo  X = Width; Y = User.O+1500 mm
+LineTo  X = 0; Y = User.O+1500 mm
+LineTo  X = 0; Y = User.O+1000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<3
+MoveTo  X = 0; Y = User.O+2000 mm
+LineTo  X = Width; Y = User.O+2000 mm
+LineTo  X = Width; Y = User.O+2500 mm
+LineTo  X = 0; Y = User.O+2500 mm
+LineTo  X = 0; Y = User.O+2000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<4
+MoveTo  X = 0; Y = User.O+3000 mm
+LineTo  X = Width; Y = User.O+3000 mm
+LineTo  X = Width; Y = User.O+3500 mm
+LineTo  X = 0; Y = User.O+3500 mm
+LineTo  X = 0; Y = User.O+3000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<5
+MoveTo  X = 0; Y = User.O+4000 mm
+LineTo  X = Width; Y = User.O+4000 mm
+LineTo  X = Width; Y = User.O+4500 mm
+LineTo  X = 0; Y = User.O+4500 mm
+LineTo  X = 0; Y = User.O+4000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<6
+MoveTo  X = 0; Y = User.O+5000 mm
+LineTo  X = Width; Y = User.O+5000 mm
+LineTo  X = Width; Y = User.O+5500 mm
+LineTo  X = 0; Y = User.O+5500 mm
+LineTo  X = 0; Y = User.O+5000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<7
+MoveTo  X = 0; Y = User.O+6000 mm
+LineTo  X = Width; Y = User.O+6000 mm
+LineTo  X = Width; Y = User.O+6500 mm
+LineTo  X = 0; Y = User.O+6500 mm
+LineTo  X = 0; Y = User.O+6000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<8
+MoveTo  X = 0; Y = User.O+7000 mm
+LineTo  X = Width; Y = User.O+7000 mm
+LineTo  X = Width; Y = User.O+7500 mm
+LineTo  X = 0; Y = User.O+7500 mm
+LineTo  X = 0; Y = User.O+7000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<9
+MoveTo  X = 0; Y = User.O+8000 mm
+LineTo  X = Width; Y = User.O+8000 mm
+LineTo  X = Width; Y = User.O+8500 mm
+LineTo  X = 0; Y = User.O+8500 mm
+LineTo  X = 0; Y = User.O+8000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<10
+MoveTo  X = 0; Y = User.O+9000 mm
+LineTo  X = Width; Y = User.O+9000 mm
+LineTo  X = Width; Y = User.O+9500 mm
+LineTo  X = 0; Y = User.O+9500 mm
+LineTo  X = 0; Y = User.O+9000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<11
+MoveTo  X = 0; Y = User.O+10000 mm
+LineTo  X = Width; Y = User.O+10000 mm
+LineTo  X = Width; Y = User.O+10500 mm
+LineTo  X = 0; Y = User.O+10500 mm
+LineTo  X = 0; Y = User.O+10000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<12
+MoveTo  X = 0; Y = User.O+11000 mm
+LineTo  X = Width; Y = User.O+11000 mm
+LineTo  X = Width; Y = User.O+11500 mm
+LineTo  X = 0; Y = User.O+11500 mm
+LineTo  X = 0; Y = User.O+11000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<13
+MoveTo  X = 0; Y = User.O+12000 mm
+LineTo  X = Width; Y = User.O+12000 mm
+LineTo  X = Width; Y = User.O+12500 mm
+LineTo  X = 0; Y = User.O+12500 mm
+LineTo  X = 0; Y = User.O+12000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<14
+MoveTo  X = 0; Y = User.O+13000 mm
+LineTo  X = Width; Y = User.O+13000 mm
+LineTo  X = Width; Y = User.O+13500 mm
+LineTo  X = 0; Y = User.O+13500 mm
+LineTo  X = 0; Y = User.O+13000 mm
+
+[Geometry]
+NoLine = TRUE
+NoShow = User.N<15
+MoveTo  X = 0; Y = User.O+14000 mm
+LineTo  X = Width; Y = User.O+14000 mm
+LineTo  X = Width; Y = User.O+14500 mm
+LineTo  X = 0; Y = User.O+14500 mm
+LineTo  X = 0; Y = User.O+14000 mm

@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- (JD47) Stencil category `outdoor` (`stencil::CATEGORIES`): JFDiagrammer's outdoor stencils of the building plan (vehicles, plants, garden accessories, parking and roads, sports fields, public spaces, irrigation), the submenu Pläne und Grundrisse › Außenanlagen
 - (JD44) Stencil category `services` (`stencil::CATEGORIES`): JFDiagrammer's building services stencils (ducts, air terminals, HVAC equipment and controls, pipes and valves, sanitary objects), the submenu Pläne und Grundrisse › Haustechnik
 - (JD45) Stencil category `building` (`stencil::CATEGORIES`): JFDiagrammer's building, security and factory stencils, the submenu Pläne und Grundrisse › Gebäude und Sicherheit
 - (JD46) Stencil category `furnishing` (`stencil::CATEGORIES`): JFDiagrammer's furnishing stencils of the building plan (interior, office equipment and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und Grundrisse › Einrichtung

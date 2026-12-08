@@ -9,6 +9,9 @@
 # site plan at 1:200 (US 1/16" = 1'-0"), the others at 1:100 (US 1/8" = 1'-0").  The starters are laid out in mm and the
 # US starter takes the same drawing in inches, scaled to fit (make_plan_templates.US = 0.9 / 25.4).  The template tool
 # glues the walls to each other and puts the doors and windows into them (diagram_core::plan).
+#
+# (JD47) The site plan takes the outdoor stencils (Außenanlagen: ways, parking, planting, fences) and its starter shows
+# them; the ceiling plan takes the suspended ceiling grid (Wände, Rohbau und Tragwerk) and the air terminals of JD44.
 
 from make_plan_templates import Starter, L5, length, write, LANGS, n
 
@@ -74,14 +77,24 @@ def inner(st, key, stencil, b, e, t):
 
 def ceiling_starter():
     st = starter("sample", L5("Beispiel: Büro", "Sample: Office", "Ejemplo: oficina", "Esempio: ufficio", "Exemple : bureau"),
-                 L5("Ein Deckenspiegel eines Büros im Maßstab 1:50: Leuchten im Raster, Notleuchte, Rauchmelder und ein Schacht, zum Abwandeln.",
-                    "A reflected ceiling plan of an office at 1:50: luminaires on a grid, an emergency luminaire, smoke detectors and a shaft, to adapt.",
-                    "Un plano de techo de una oficina a escala 1:50: luminarias, luz de emergencia, detectores y un patinillo.",
-                    "Una pianta del controsoffitto di un ufficio in scala 1:50: corpi illuminanti, lampada di emergenza, rivelatori e un cavedio.",
-                    "Un plan de plafond d'un bureau à l'échelle 1:50 : luminaires, bloc de secours, détecteurs et une gaine."),
+                 L5("Ein Deckenspiegel eines Büros im Maßstab 1:50: Rasterdecke, Leuchten, Luftdurchlässe, Notleuchte, Rauchmelder und ein Schacht, zum Abwandeln.",
+                    "A reflected ceiling plan of an office at 1:50: suspended ceiling grid, luminaires, air terminals, an emergency luminaire, smoke detectors and a shaft, to adapt.",
+                    "Un plano de techo de una oficina a escala 1:50: falso techo modular, luminarias, difusores, luz de emergencia, detectores y un patinillo.",
+                    "Una pianta del controsoffitto di un ufficio in scala 1:50: controsoffitto modulare, corpi illuminanti, diffusori, lampada di emergenza, rivelatori e un cavedio.",
+                    "Un plan de plafond d'un bureau à l'échelle 1:50 : faux plafond modulaire, luminaires, diffuseurs, bloc de secours, détecteurs et une gaine."),
                  "Startdiagramm „Beispiel: Büro“ (VL-63, JD45): ein Büro 9,00 x 6,00 m (Wände aus Wände, Rohbau und Tragwerk),\n"
-                 "die Decke von unten gesehen: Leuchten im Raster 1,80 x 1,50 m, Notleuchte über der Tür, zwei Rauchmelder, ein Schacht.")
+                 "die Decke von unten gesehen: (JD47) Rasterdecke 625 x 625 mm über dem ganzen Raum, darauf Leuchten in jeder dritten\n"
+                 "Platte (Raster 1,875 m), zwei Zuluft- und ein Abluftdurchlass (Luftdurchlässe und Gitter, JD44), Notleuchte über der\n"
+                 "Tür, zwei Rauchmelder, ein Schacht; alles mittig auf Platten.")
     x0, y0, x1, y1 = 3000, 3000, 12000, 9000
+    g = 625
+    gx, gy = x0 + 120, y0 + 120  # the grid from the inner faces of the walls (240 mm)
+
+    def cell(i, j):
+        return (gx + g * i + g / 2, gy + g * j + g / 2)
+
+    st.at("grid", "bld_structure", "Suspended ceiling grid", ((x0 + x1) / 2, (y0 + y1) / 2), length("Prop.Length", x1 - x0 - 240),
+          length("Prop.Width", y1 - y0 - 240), length("Prop.GridX", g) + "; " + length("Prop.GridY", g))
     walls(st, "bld_structure", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 240)
     st.line("door", "bld_structure", "Door (structure)", (x0 + 800, y0), (x0 + 1810, y0))
     st.line("win1", "bld_structure", "Window (structure)", (x0 + 1500, y1), (x0 + 3500, y1))
@@ -90,10 +103,13 @@ def ceiling_starter():
     for i in range(4):
         for j in range(3):
             k += 1
-            st.at(f"lum{k}", "electrical_install", "Fluorescent luminaire", (x0 + 1800 + 1800 * i, y0 + 1500 + 1500 * j))
-    st.at("emergency", "electrical_install", "Emergency luminaire", (x0 + 1300, y0 + 600))
-    st.at("smoke1", "bld_fire", "Point smoke detector", (x0 + 2700, y0 + 3000), 'Prop.Name = "1/1"')
-    st.at("smoke2", "bld_fire", "Point smoke detector", (x0 + 6300, y0 + 3000), 'Prop.Name = "1/2"')
+            st.at(f"lum{k}", "electrical_install", "Fluorescent luminaire", cell(2 + 3 * i, 1 + 3 * j))
+    st.at("supply1", "hvac_diffusers", "Supply diffuser", cell(3, 2))
+    st.at("supply2", "hvac_diffusers", "Supply diffuser", cell(10, 2))
+    st.at("return", "hvac_diffusers", "Return diffuser", cell(6, 8))
+    st.at("emergency", "electrical_install", "Emergency luminaire", cell(1, 0))
+    st.at("smoke1", "bld_fire", "Point smoke detector", cell(4, 5), 'Prop.Name = "1/1"')
+    st.at("smoke2", "bld_fire", "Point smoke detector", cell(9, 5), 'Prop.Name = "1/2"')
     st.at("shaft", "bld_core", "Service shaft", (x1 - 500, y0 + 500))
     st.at("north", "annotations", "North arrow 1", (17500, 11500))
     st.at("scale", "annotations", "Drawing scale", (15500, 2000))
@@ -101,10 +117,12 @@ def ceiling_starter():
                                                     "Plano de techo oficina 1.01 – visto desde abajo", "Controsoffitto ufficio 1.01 – vista dal basso",
                                                     "Plan de plafond bureau 1.01 – vu de dessous"))
     tip(st, (16500, 6000), 7000, 2600,
-        L5("Tipp: Ein Deckenspiegel zeigt die Decke von unten gesehen. Leuchten kommen aus Elektro-Hausinstallation, Melder aus Brandmelder "
-           "und Feuerwehr. Diesen Hinweis können Sie löschen.",
-           "Tip: a reflected ceiling plan shows the ceiling seen from below. Luminaires come from Electrical House Installation, detectors "
-           "from Fire Detection. You can delete this note.",
+        L5("Tipp: Ein Deckenspiegel zeigt die Decke von unten gesehen. Die Rasterdecke kommt aus Wände, Rohbau und Tragwerk, Leuchten aus "
+           "Elektro-Hausinstallation, Luftdurchlässe aus Luftdurchlässe und Gitter, Melder aus Brandmelder und Feuerwehr. Diesen Hinweis "
+           "können Sie löschen.",
+           "Tip: a reflected ceiling plan shows the ceiling seen from below. The ceiling grid comes from Walls, Shell and Structure, "
+           "luminaires from Electrical House Installation, air terminals from Air Terminals and Grilles, detectors from Fire Detection. "
+           "You can delete this note.",
            "Consejo: el plano de techo muestra el techo visto desde abajo. Puede eliminar esta nota.",
            "Suggerimento: la pianta del controsoffitto mostra il soffitto visto dal basso. È possibile eliminare questa nota.",
            "Astuce : le plan de plafond montre le plafond vu de dessous. Vous pouvez supprimer cette note."))
@@ -115,36 +133,71 @@ def ceiling_starter():
 
 def site_starter():
     st = starter("sample", L5("Beispiel: Betriebsgelände", "Sample: Company site", "Ejemplo: recinto", "Esempio: area aziendale", "Exemple : site"),
-                 L5("Ein Lageplan im Maßstab 1:200: Grundstück, Gebäude, Zufahrt mit Schranke, Pins für Eingang, Parken und Sammelstelle, Nordpfeil.",
-                    "A site plan at 1:200: plot, building, entrance with a barrier, pins for entrance, parking and assembly point, north arrow.",
-                    "Un plano de situación a escala 1:200: parcela, edificio, acceso, puntos de interés, norte.",
-                    "Una planimetria in scala 1:200: lotto, edificio, accesso, punti di interesse, nord.",
-                    "Un plan de masse à l'échelle 1:200 : parcelle, bâtiment, accès, points d'intérêt, nord."),
+                 L5("Ein Lageplan im Maßstab 1:200: Grundstück, Gebäude, Zufahrt mit Schranke, Parkplatz, Wege, Hecke, Zaun, Bäume, Pins und Nordpfeil.",
+                    "A site plan at 1:200: plot, building, drive with a barrier, parking, paths, hedge, fence, trees, pins and a north arrow.",
+                    "Un plano de situación a escala 1:200: parcela, edificio, acceso con barrera, aparcamiento, caminos, seto, valla, árboles y norte.",
+                    "Una planimetria in scala 1:200: lotto, edificio, accesso con sbarra, parcheggio, vialetti, siepe, recinzione, alberi e nord.",
+                    "Un plan de masse à l'échelle 1:200 : parcelle, bâtiment, accès avec barrière, parking, allées, haie, clôture, arbres et nord."),
                  "Startdiagramm „Beispiel: Betriebsgelände“ (VL-63, JD45): Grundstück 60 x 40 m (Grenze aus Ressourcen), ein Gebäude\n"
-                 "30 x 15 m (Außenwände), Zufahrt mit Schranke, Pins und Nordpfeil; Außenanlagen (Wege, Bäume, Parkplätze) folgen\n"
-                 "in einer späteren Welle.")
+                 "30 x 15 m (Außenwände), Pins und Nordpfeil; (JD47) die Außenanlagen: Straße, Zufahrt 6 m mit Schranke zum Tor, Fahrgasse\n"
+                 "und Parkstreifen mit acht Stellplätzen und zwei Pkw, Fußweg zum Eingang, Hecke und Maschendrahtzaun an der Grenze,\n"
+                 "Rasen mit Bäumen, Bank, Leuchten und Papierkorb (Gartenzubehör, Pflanzen, Parkplätze und Straßen, Fahrzeuge,\n"
+                 "Öffentliche Plätze).  Die Wege haben keinen Umriss und laufen ineinander; Zaun und Hecke kleben Ende an Ende.")
     st.at("plot", "bld_resources", "Boundary", (42000, 31000), sized(60000, 40000),
           *texts(L5("Grundstück Flur 3, Nr. 117", "Plot 3/117", "Parcela 3/117", "Particella 3/117", "Parcelle 3/117")))
+    # outdoor first (under the building): lawn, ways, parking
+    st.at("lawn", "site_garden", "Lawn", (19500, 38000), length("Prop.Length", 11000), length("Prop.Width", 21000))
+    st.line("road", "site_parking", "Straight road", (0, 5500), (84000, 5500))
+    st.line("drive", "site_garden", "Driveway", (50500, 8750), (50500, 24800), length("Prop.Width", 6000))
+    st.line("aisle", "site_garden", "Driveway", (47500, 20000), (26000, 20000), length("Prop.Width", 6000))
+    st.line("path1", "site_garden", "Garden path", (22000, 8750), (22000, 24000), length("Prop.Width", 1500))
+    st.line("path2", "site_garden", "Garden path", (22000, 24000), (31005, 24000), length("Prop.Width", 1500))
+    st.at("parking", "site_parking", "Parking row 1", (37000, 14500), "Prop.Count = 8")
+    st.at("car1", "site_vehicles", "Midsize car", (30750, 14600), "Angle = 90 deg")
+    st.at("car2", "site_vehicles", "Compact car", (38250, 14500), "Angle = 90 deg")
+    # boundary: hedge on the west and north, chain-link fence on the east and south
+    st.line("hedge1", "site_plants", "Broadleaf hedge", (21000, 11500), (13000, 11500))
+    st.line("hedge2", "site_plants", "Broadleaf hedge", (13000, 11500), (13000, 49500))
+    st.line("hedge3", "site_plants", "Broadleaf hedge", (13000, 49500), (40000, 49500))
+    st.line("fence1", "site_garden", "Chain-link fence", (71500, 50500), (71500, 11500))
+    st.line("fence2", "site_garden", "Chain-link fence", (71500, 11500), (53500, 11500))
+    st.line("fence3", "site_garden", "Chain-link fence", (47500, 11500), (23000, 11500))
+    # the building
     x0, y0, x1, y1 = 27000, 25000, 57000, 40000
     walls(st, "bld_structure", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 365)
     st.line("entry", "bld_structure", "Door (structure)", (x0 + 3000, y0), (x0 + 5010, y0))
     st.line("gate", "bld_warehouse", "Roller shutter door", (x1 - 9000, y0), (x1 - 4000, y0))
-    st.at("barrier", "bld_access", "Barrier", (20000, 13000))
+    # planting and furniture
+    st.at("tree1", "site_plants", "Deciduous tree A", (64000, 44000))
+    st.at("tree2", "site_plants", "Deciduous tree B", (64000, 31000))
+    st.at("tree3", "site_plants", "Conifer A", (17000, 45500))
+    st.at("tree4", "site_plants", "Deciduous tree C", (21000, 33000))
+    st.at("shrub1", "site_plants", "Deciduous shrub A", (25000, 47500))
+    st.at("shrub2", "site_plants", "Deciduous shrub A", (60000, 22000))
+    st.at("bench", "site_public", "Park bench", (24500, 25500), "Angle = 180 deg")
+    st.at("bin", "site_public", "Litter bin", (33500, 24100))
+    st.at("light1", "site_public", "Street light", (54800, 16000))
+    st.at("light2", "site_public", "Street light", (24300, 17500))
+    st.at("barrier", "bld_access", "Barrier", (50500, 13000))
     st.at("pin_here", "bld_poi", "You are here pin", (30000, 21500))
-    st.at("pin_parking", "bld_poi", "Parking pin", (18000, 22000))
+    st.at("pin_parking", "bld_poi", "Parking pin", (43250, 14500))
     st.at("pin_info", "bld_poi", "Information pin", (31000, 26500))
-    st.at("pin_assembly", "bld_poi", "First aid pin", (36000, 21500))
+    st.at("pin_assembly", "bld_poi", "First aid pin", (17000, 30000))
     st.at("north", "annotations", "North arrow 1", (76000, 52000))
-    st.at("scale", "annotations", "Drawing scale", (70000, 8000))
+    st.at("scale", "annotations", "Drawing scale", (78000, 15000))
     label(st, "house", (42000, 32500), 12000, 1600, L5("Halle 1", "Hall 1", "Nave 1", "Capannone 1", "Halle 1"))
-    tip(st, (40000, 6000), 30000, 6000,
-        L5("Tipp: Gebäude zeichnen Sie mit den Wänden, das Grundstück ist eine Grenze aus Ressourcen. Außenanlagen folgen in einer "
-           "späteren Version. Diesen Hinweis können Sie löschen.",
-           "Tip: draw buildings with the walls; the plot is a boundary from Resources. Site works follow in a later version. You can delete "
-           "this note.",
-           "Consejo: dibuje los edificios con los muros; la parcela es un límite de Recursos. Puede eliminar esta nota.",
-           "Suggerimento: disegnare gli edifici con i muri; il lotto è un confine di Risorse. È possibile eliminare questa nota.",
-           "Astuce : dessinez les bâtiments avec les murs ; la parcelle est une limite de Ressources. Vous pouvez supprimer cette note."))
+    tip(st, (42000, 55500), 30000, 6000,
+        L5("Tipp: Gebäude zeichnen Sie mit den Wänden, das Grundstück ist eine Grenze aus Ressourcen. Wege, Parkplätze, Pflanzen und Zäune "
+           "finden Sie unter Pläne und Grundrisse › Außenanlagen; ziehen Sie Wege und Zäune wie Wände, ihre Breite steht in den "
+           "Shape-Daten. Diesen Hinweis können Sie löschen.",
+           "Tip: draw buildings with the walls; the plot is a boundary from Resources. Ways, parking, plants and fences are under Plans "
+           "and Floor Plans › Site Works; draw ways and fences like walls, their width is in the shape data. You can delete this note.",
+           "Consejo: dibuje los edificios con los muros; la parcela es un límite de Recursos. Caminos, aparcamientos, plantas y vallas "
+           "están en Planos › Exteriores. Puede eliminar esta nota.",
+           "Suggerimento: disegnare gli edifici con i muri; il lotto è un confine di Risorse. Vialetti, parcheggi, piante e recinzioni "
+           "sono in Piante › Sistemazioni esterne. È possibile eliminare questa nota.",
+           "Astuce : dessinez les bâtiments avec les murs ; la parcelle est une limite de Ressources. Allées, parkings, plantes et "
+           "clôtures se trouvent dans Plans › Aménagements extérieurs. Vous pouvez supprimer cette note."))
     return st
 
 
@@ -318,23 +371,26 @@ def main():
                "Planos de techo a escala 1:50: el techo visto desde abajo con luminarias, detectores y patinillos.",
                "Piante del controsoffitto in scala 1:50: il soffitto visto dal basso con corpi illuminanti, rivelatori e cavedi.",
                "Plans de plafond à l'échelle 1:50 : le plafond vu de dessous avec luminaires, détecteurs et gaines."),
-            85, ["bld_structure", "electrical_install", "bld_fire", "bld_core", "annotations"], "electrical_install", ["sample"], page(50, 0.25),
-            "Deckenspiegel (VL-63, JD45): A3 quer 1:50 (US: Tabloid, 1/4\" = 1'-0\"), Wände, Elektro-Hausinstallation, Brandmelder,\n"
-            "Gebäudekern und Anmerkungen; Rasterdecke und Lüftungsauslässe fehlen noch (Haustechnik, JD44)."),
+            85, ["bld_structure", "electrical_install", "hvac_diffusers", "bld_fire", "bld_core", "annotations"], "electrical_install", ["sample"],
+            page(50, 0.25),
+            "Deckenspiegel (VL-63, JD45): A3 quer 1:50 (US: Tabloid, 1/4\" = 1'-0\"), Wände (mit der Rasterdecke, JD47),\n"
+            "Elektro-Hausinstallation, Luftdurchlässe und Gitter (JD44), Brandmelder, Gebäudekern und Anmerkungen."),
         "sample.starter": ceiling_starter().render(),
     })
     write("site_plan", {
         "template.txt": template(
             "site_plan", "Site Plan",
             L5("Lageplan", "Site Plan", "Plano de situación", "Planimetria", "Plan de masse"),
-            L5("Lagepläne im Maßstab 1:200: Grundstück, Gebäude, Zufahrten, Pins für Orte und Nordpfeil.",
-               "Site plans at 1:200: plot, buildings, entrances, pins for places and a north arrow.",
-               "Planos de situación a escala 1:200: parcela, edificios, accesos, puntos de interés y norte.",
-               "Planimetrie in scala 1:200: lotto, edifici, accessi, punti di interesse e nord.",
-               "Plans de masse à l'échelle 1:200 : parcelle, bâtiments, accès, points d'intérêt et nord."),
-            86, ["bld_structure", "bld_poi", "bld_resources", "bld_access", "bld_warehouse", "annotations"], "bld_poi", ["sample"], page(200, 0.0625),
-            "Lageplan (VL-63, JD45): A3 quer 1:200 (US: Tabloid, 1/16\" = 1'-0\"), Wände, Interessante Punkte, Ressourcen (Grenze),\n"
-            "Zutritt (Schranke), Lager und Anmerkungen; die Außenanlagen folgen in einer späteren Welle."),
+            L5("Lagepläne im Maßstab 1:200: Grundstück, Gebäude, Wege, Parkplätze, Bepflanzung, Zäune, Pins für Orte und Nordpfeil.",
+               "Site plans at 1:200: plot, buildings, ways, parking, planting, fences, pins for places and a north arrow.",
+               "Planos de situación a escala 1:200: parcela, edificios, caminos, aparcamientos, vegetación, vallas, puntos de interés y norte.",
+               "Planimetrie in scala 1:200: lotto, edifici, vialetti, parcheggi, verde, recinzioni, punti di interesse e nord.",
+               "Plans de masse à l'échelle 1:200 : parcelle, bâtiments, allées, parkings, plantations, clôtures, points d'intérêt et nord."),
+            86, ["site_garden", "site_plants", "site_parking", "site_vehicles", "site_public", "site_irrigation", "site_sports", "bld_structure",
+                 "bld_poi", "bld_resources", "bld_access", "bld_warehouse", "annotations"], "site_garden", ["sample"], page(200, 0.0625),
+            "Lageplan (VL-63, JD45): A3 quer 1:200 (US: Tabloid, 1/16\" = 1'-0\"); (JD47) vorn die Außenanlagen (Gartenzubehör,\n"
+            "Pflanzen, Parkplätze und Straßen, Fahrzeuge, Öffentliche Plätze, Bewässerung, Sport- und Freizeitanlagen), dann Wände,\n"
+            "Interessante Punkte, Ressourcen (Grenze), Zutritt (Schranke), Lager und Anmerkungen."),
         "sample.starter": site_starter().render(),
     })
     write("space_plan", {

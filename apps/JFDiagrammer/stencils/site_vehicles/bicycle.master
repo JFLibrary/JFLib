@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Fahrrad (SH-176): 1,80 x 0,60 m (Lenkerbreite); Hinterrad, Sattel, Rahmen, Vorderrad und der Lenker in zwei
+# Hälften neben dem Rad, je mit Fuge.  NameU „Bicycle top view“: „Bicycle“ ist das Piktogramm der Symbole (JD31).
+master: Bicycle top view
+name.de: Fahrrad
+name.en: Bicycle
+name.es: Bicicleta
+name.it: Bicicletta
+name.fr: Vélo
+prompt.de: Fahrrad mit Lenker, Sattel und Rädern. Von oben, maßstäblich (1,8 x 0,6 m), die Fahrtrichtung nach rechts.
+prompt.en: Bicycle with handlebar, saddle and wheels. Top view, to scale (1.8 x 0.6 m), driving to the right.
+prompt.es: Bicicleta con manillar, sillín y ruedas. Vista superior, a escala (1,8 x 0,6 m), hacia la derecha.
+prompt.it: Bicicletta con manubrio, sella e ruote. Vista dall'alto, in scala (1,8 x 0,6 m), verso destra.
+prompt.fr: Vélo avec guidon, selle et roues. Vue de dessus, à l'échelle (1,8 x 0,6 m), vers la droite.
+keywords.de: Fahrrad, Rad, Radweg, Fahrradstellplatz, Velo, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: bicycle, bike, cycle, cycle path, bike parking, vehicle, top view, traffic, site plan, to scale
+keywords.es: bicicleta, bici, carril bici, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: bicicletta, bici, pista ciclabile, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: vélo, bicyclette, piste cyclable, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 1800 mm
+Width.us = 70.86614 in
+Height = 600 mm
+Height.us = 23.62205 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Hinterrad
+[Geometry]
+MoveTo  X = 0; Y = Height*0.45
+LineTo  X = Width*0.31111-User.J*0.5; Y = Height*0.45
+LineTo  X = Width*0.31111-User.J*0.5; Y = Height*0.55
+LineTo  X = 0; Y = Height*0.55
+LineTo  X = 0; Y = Height*0.45
+
+# Sattel
+[Geometry]
+MoveTo  X = Width*0.31111+User.J*0.5; Y = Height*0.33333
+LineTo  X = Width*0.45556-User.J*0.5; Y = Height*0.33333
+LineTo  X = Width*0.45556-User.J*0.5; Y = Height*0.66667
+LineTo  X = Width*0.31111+User.J*0.5; Y = Height*0.66667
+LineTo  X = Width*0.31111+User.J*0.5; Y = Height*0.33333
+
+# Rahmen
+[Geometry]
+MoveTo  X = Width*0.45556+User.J*0.5; Y = Height*0.475
+LineTo  X = Width*0.61111-User.J*0.5; Y = Height*0.475
+LineTo  X = Width*0.61111-User.J*0.5; Y = Height*0.525
+LineTo  X = Width*0.45556+User.J*0.5; Y = Height*0.525
+LineTo  X = Width*0.45556+User.J*0.5; Y = Height*0.475
+
+# Vorderrad
+[Geometry]
+MoveTo  X = Width*0.61111+User.J*0.5; Y = Height*0.45
+LineTo  X = Width; Y = Height*0.45
+LineTo  X = Width; Y = Height*0.55
+LineTo  X = Width*0.61111+User.J*0.5; Y = Height*0.55
+LineTo  X = Width*0.61111+User.J*0.5; Y = Height*0.45
+
+# Lenker
+[Geometry]
+MoveTo  X = Width*0.68333; Y = 0
+LineTo  X = Width*0.71667; Y = 0
+LineTo  X = Width*0.71667; Y = Height*0.45-User.J
+LineTo  X = Width*0.68333; Y = Height*0.45-User.J
+LineTo  X = Width*0.68333; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.68333; Y = Height*0.55+User.J
+LineTo  X = Width*0.71667; Y = Height*0.55+User.J
+LineTo  X = Width*0.71667; Y = Height
+LineTo  X = Width*0.68333; Y = Height
+LineTo  X = Width*0.68333; Y = Height*0.55+User.J

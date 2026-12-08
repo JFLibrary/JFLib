@@ -1,19 +1,26 @@
 # Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
 # Startdiagramm „Beispiel: Büro“ (VL-63, JD45): ein Büro 9,00 x 6,00 m (Wände aus Wände, Rohbau und Tragwerk),
-# die Decke von unten gesehen: Leuchten im Raster 1,80 x 1,50 m, Notleuchte über der Tür, zwei Rauchmelder, ein Schacht.
+# die Decke von unten gesehen: (JD47) Rasterdecke 625 x 625 mm über dem ganzen Raum, darauf Leuchten in jeder dritten
+# Platte (Raster 1,875 m), zwei Zuluft- und ein Abluftdurchlass (Luftdurchlässe und Gitter, JD44), Notleuchte über der
+# Tür, zwei Rauchmelder, ein Schacht; alles mittig auf Platten.
 starter: sample
 name.de: Beispiel: Büro
 name.en: Sample: Office
 name.es: Ejemplo: oficina
 name.it: Esempio: ufficio
 name.fr: Exemple : bureau
-description.de: Ein Deckenspiegel eines Büros im Maßstab 1:50: Leuchten im Raster, Notleuchte, Rauchmelder und ein Schacht, zum Abwandeln.
-description.en: A reflected ceiling plan of an office at 1:50: luminaires on a grid, an emergency luminaire, smoke detectors and a shaft, to adapt.
-description.es: Un plano de techo de una oficina a escala 1:50: luminarias, luz de emergencia, detectores y un patinillo.
-description.it: Una pianta del controsoffitto di un ufficio in scala 1:50: corpi illuminanti, lampada di emergenza, rivelatori e un cavedio.
-description.fr: Un plan de plafond d'un bureau à l'échelle 1:50 : luminaires, bloc de secours, détecteurs et une gaine.
+description.de: Ein Deckenspiegel eines Büros im Maßstab 1:50: Rasterdecke, Leuchten, Luftdurchlässe, Notleuchte, Rauchmelder und ein Schacht, zum Abwandeln.
+description.en: A reflected ceiling plan of an office at 1:50: suspended ceiling grid, luminaires, air terminals, an emergency luminaire, smoke detectors and a shaft, to adapt.
+description.es: Un plano de techo de una oficina a escala 1:50: falso techo modular, luminarias, difusores, luz de emergencia, detectores y un patinillo.
+description.it: Una pianta del controsoffitto di un ufficio in scala 1:50: controsoffitto modulare, corpi illuminanti, diffusori, lampada di emergenza, rivelatori e un cavedio.
+description.fr: Un plan de plafond d'un bureau à l'échelle 1:50 : faux plafond modulaire, luminaires, diffuseurs, bloc de secours, détecteurs et une gaine.
 
 [Shapes]
+grid: Stencil = "bld_structure"; Master = "Suspended ceiling grid"
+      PinX = 7500 mm; PinX.us = 265.748 in; PinY = 6000 mm; PinY.us = 212.598 in
+      Prop.Length = 8760 mm; Prop.Length.us = 310.394 in
+      Prop.Width = 5760 mm; Prop.Width.us = 204.094 in
+      Prop.GridX = 625 mm; Prop.GridX.us = 22.146 in; Prop.GridY = 625 mm; Prop.GridY.us = 22.146 in
 wall1: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 3000 mm; BeginX.us = 106.299 in; BeginY = 3000 mm; BeginY.us = 106.299 in
        EndX = 12000 mm; EndX.us = 425.197 in; EndY = 3000 mm; EndY.us = 106.299 in
@@ -40,36 +47,42 @@ win2: Stencil = "bld_structure"; Master = "Window (structure)"
       BeginX = 8500 mm; BeginX.us = 301.181 in; BeginY = 9000 mm; BeginY.us = 318.898 in
       EndX = 10500 mm; EndX.us = 372.047 in; EndY = 9000 mm; EndY.us = 318.898 in
 lum1: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-      PinX = 4800 mm; PinX.us = 170.079 in; PinY = 4500 mm; PinY.us = 159.449 in
+      PinX = 4682.5 mm; PinX.us = 165.915 in; PinY = 4057.5 mm; PinY.us = 143.77 in
 lum2: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-      PinX = 4800 mm; PinX.us = 170.079 in; PinY = 6000 mm; PinY.us = 212.598 in
+      PinX = 4682.5 mm; PinX.us = 165.915 in; PinY = 5932.5 mm; PinY.us = 210.207 in
 lum3: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-      PinX = 4800 mm; PinX.us = 170.079 in; PinY = 7500 mm; PinY.us = 265.748 in
+      PinX = 4682.5 mm; PinX.us = 165.915 in; PinY = 7807.5 mm; PinY.us = 276.644 in
 lum4: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-      PinX = 6600 mm; PinX.us = 233.858 in; PinY = 4500 mm; PinY.us = 159.449 in
+      PinX = 6557.5 mm; PinX.us = 232.352 in; PinY = 4057.5 mm; PinY.us = 143.77 in
 lum5: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-      PinX = 6600 mm; PinX.us = 233.858 in; PinY = 6000 mm; PinY.us = 212.598 in
+      PinX = 6557.5 mm; PinX.us = 232.352 in; PinY = 5932.5 mm; PinY.us = 210.207 in
 lum6: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-      PinX = 6600 mm; PinX.us = 233.858 in; PinY = 7500 mm; PinY.us = 265.748 in
+      PinX = 6557.5 mm; PinX.us = 232.352 in; PinY = 7807.5 mm; PinY.us = 276.644 in
 lum7: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-      PinX = 8400 mm; PinX.us = 297.638 in; PinY = 4500 mm; PinY.us = 159.449 in
+      PinX = 8432.5 mm; PinX.us = 298.789 in; PinY = 4057.5 mm; PinY.us = 143.77 in
 lum8: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-      PinX = 8400 mm; PinX.us = 297.638 in; PinY = 6000 mm; PinY.us = 212.598 in
+      PinX = 8432.5 mm; PinX.us = 298.789 in; PinY = 5932.5 mm; PinY.us = 210.207 in
 lum9: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-      PinX = 8400 mm; PinX.us = 297.638 in; PinY = 7500 mm; PinY.us = 265.748 in
+      PinX = 8432.5 mm; PinX.us = 298.789 in; PinY = 7807.5 mm; PinY.us = 276.644 in
 lum10: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-       PinX = 10200 mm; PinX.us = 361.417 in; PinY = 4500 mm; PinY.us = 159.449 in
+       PinX = 10307.5 mm; PinX.us = 365.226 in; PinY = 4057.5 mm; PinY.us = 143.77 in
 lum11: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-       PinX = 10200 mm; PinX.us = 361.417 in; PinY = 6000 mm; PinY.us = 212.598 in
+       PinX = 10307.5 mm; PinX.us = 365.226 in; PinY = 5932.5 mm; PinY.us = 210.207 in
 lum12: Stencil = "electrical_install"; Master = "Fluorescent luminaire"
-       PinX = 10200 mm; PinX.us = 361.417 in; PinY = 7500 mm; PinY.us = 265.748 in
+       PinX = 10307.5 mm; PinX.us = 365.226 in; PinY = 7807.5 mm; PinY.us = 276.644 in
+supply1: Stencil = "hvac_diffusers"; Master = "Supply diffuser"
+         PinX = 5307.5 mm; PinX.us = 188.061 in; PinY = 4682.5 mm; PinY.us = 165.915 in
+supply2: Stencil = "hvac_diffusers"; Master = "Supply diffuser"
+         PinX = 9682.5 mm; PinX.us = 343.081 in; PinY = 4682.5 mm; PinY.us = 165.915 in
+return: Stencil = "hvac_diffusers"; Master = "Return diffuser"
+        PinX = 7182.5 mm; PinX.us = 254.498 in; PinY = 8432.5 mm; PinY.us = 298.789 in
 emergency: Stencil = "electrical_install"; Master = "Emergency luminaire"
-           PinX = 4300 mm; PinX.us = 152.362 in; PinY = 3600 mm; PinY.us = 127.559 in
+           PinX = 4057.5 mm; PinX.us = 143.77 in; PinY = 3432.5 mm; PinY.us = 121.624 in
 smoke1: Stencil = "bld_fire"; Master = "Point smoke detector"
-        PinX = 5700 mm; PinX.us = 201.969 in; PinY = 6000 mm; PinY.us = 212.598 in
+        PinX = 5932.5 mm; PinX.us = 210.207 in; PinY = 6557.5 mm; PinY.us = 232.352 in
         Prop.Name = "1/1"
 smoke2: Stencil = "bld_fire"; Master = "Point smoke detector"
-        PinX = 9300 mm; PinX.us = 329.528 in; PinY = 6000 mm; PinY.us = 212.598 in
+        PinX = 9057.5 mm; PinX.us = 320.935 in; PinY = 6557.5 mm; PinY.us = 232.352 in
         Prop.Name = "1/2"
 shaft: Stencil = "bld_core"; Master = "Service shaft"
        PinX = 11500 mm; PinX.us = 407.48 in; PinY = 3500 mm; PinY.us = 124.016 in
@@ -88,8 +101,8 @@ title: Stencil = "standard"; Master = "Text box"
 tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
      PinX = 16500 mm; PinX.us = 584.646 in; PinY = 6000 mm; PinY.us = 212.598 in
      Width = 7000 mm; Width.us = 248.031 in; Height = 2600 mm; Height.us = 92.126 in
-     Text.de = "Tipp: Ein Deckenspiegel zeigt die Decke von unten gesehen. Leuchten kommen aus Elektro-Hausinstallation, Melder aus Brandmelder und Feuerwehr. Diesen Hinweis können Sie löschen."
-     Text.en = "Tip: a reflected ceiling plan shows the ceiling seen from below. Luminaires come from Electrical House Installation, detectors from Fire Detection. You can delete this note."
+     Text.de = "Tipp: Ein Deckenspiegel zeigt die Decke von unten gesehen. Die Rasterdecke kommt aus Wände, Rohbau und Tragwerk, Leuchten aus Elektro-Hausinstallation, Luftdurchlässe aus Luftdurchlässe und Gitter, Melder aus Brandmelder und Feuerwehr. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: a reflected ceiling plan shows the ceiling seen from below. The ceiling grid comes from Walls, Shell and Structure, luminaires from Electrical House Installation, air terminals from Air Terminals and Grilles, detectors from Fire Detection. You can delete this note."
      Text.es = "Consejo: el plano de techo muestra el techo visto desde abajo. Puede eliminar esta nota."
      Text.it = "Suggerimento: la pianta del controsoffitto mostra il soffitto visto dal basso. È possibile eliminare questa nota."
      Text.fr = "Astuce : le plan de plafond montre le plafond vu de dessous. Vous pouvez supprimer cette note."

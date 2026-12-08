@@ -1,0 +1,198 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Cricketfeld (SH-209): Rasen-Oval 140 x 130 m, Spielfeldgrenze 2,50 m innerhalb (135 x 125 m, 67,5 bzw. 62,5 m von der
+# Mitte: ICC mindestens 65 yd, höchstens 90 yd); Pitch 20,12 x 3,05 m (22 yd x 10 ft, Laws of Cricket 6) quer zur
+# kürzeren Achse; Creases (Law 7): Bowling Crease 2,64 m durch die Stümpfe, Popping Crease 1,22 m davor (3,66 m lang
+# gezeichnet), Return Creases 1,32 m neben der Mitte bis 2,44 m hinter die Popping Crease; Fielding Circle (ICC):
+# Halbkreise 30 yd um die mittleren Stümpfe, verbunden, gestrichelt (Striche 1 m alle 5 yd); Linien weiß 5 cm.  Gruppe
+# aus Rasen, Pitch und Linien.
+master: Cricket field
+name.de: Cricketfeld
+name.en: Cricket field
+name.es: Campo de críquet
+name.it: Campo da cricket
+name.fr: Terrain de cricket
+prompt.de: Ovales Cricketfeld (ca. 140 x 130 m) mit Pitch 20,12 x 3,05 m, Creases, Spielfeldgrenze und 30-Yard-Kreis.
+prompt.en: Oval cricket field (about 140 x 130 m) with a 20.12 x 3.05 m pitch, creases, boundary and 30-yard circle.
+prompt.es: Campo de críquet ovalado (unos 140 x 130 m) con pitch de 20,12 x 3,05 m, pliegues, límite y círculo de 30 yardas.
+prompt.it: Campo da cricket ovale (circa 140 x 130 m) con pitch 20,12 x 3,05 m, crease, confine e cerchio delle 30 iarde.
+prompt.fr: Terrain de cricket ovale (env. 140 x 130 m) avec pitch de 20,12 x 3,05 m, lignes, limite et cercle des 30 yards.
+keywords.de: Cricket, Pitch, Wicket, ICC, Sport, Sportplatz, Spielfeld, Lageplan
+keywords.en: cricket, pitch, wicket, oval, ICC, sports, sports ground, playing field, site plan
+keywords.es: críquet, pitch, wicket, deporte, campo deportivo, terreno de juego
+keywords.it: cricket, pitch, wicket, sport, campo sportivo, terreno di gioco
+keywords.fr: cricket, pitch, guichet, sport, terrain de sport, aire de jeu
+scale: 1:200
+
+[Shape]
+Width = 140000 mm
+Width.us = 5511.81102 in
+Height = 130000 mm
+Height.us = 5118.11024 in
+SelectMode = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Part Grass]
+
+[Shape]
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+QuickStyleFillMatrix = 4
+
+# Rasen
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Pitch]
+
+[Shape]
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+QuickStyleFillMatrix = 4
+
+# Pitch 20,12 x 3,05 m
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.42814; Y = Height*0.48827
+LineTo  X = Width*0.57186; Y = Height*0.48827
+LineTo  X = Width*0.57186; Y = Height*0.51173
+LineTo  X = Width*0.42814; Y = Height*0.51173
+LineTo  X = Width*0.42814; Y = Height*0.48827
+
+[Part Lines]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = MAX(50 mm*MIN(1,MIN(Width/(140000 mm),Height/(130000 mm)))/Sheet.1!User.S,0.35 pt)
+LineWeight.us = MAX(1.9685 in*MIN(1,MIN(Width/(5511.81102 in),Height/(5118.11024 in)))/Sheet.1!User.S,0.35 pt)
+LineCap = 1
+LinePattern = 1
+
+# Spielfeldgrenze
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.48214; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.48077
+
+# Bowling, Popping und Return Creases
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.42814; Y = Height*0.48985
+LineTo  X = Width*0.42814; Y = Height*0.51015
+MoveTo  X = Width*0.43686; Y = Height*0.48592
+LineTo  X = Width*0.43686; Y = Height*0.51408
+MoveTo  X = Width*0.43686; Y = Height*0.48985
+LineTo  X = Width*0.41943; Y = Height*0.48985
+MoveTo  X = Width*0.43686; Y = Height*0.51015
+LineTo  X = Width*0.41943; Y = Height*0.51015
+MoveTo  X = Width*0.57186; Y = Height*0.48985
+LineTo  X = Width*0.57186; Y = Height*0.51015
+MoveTo  X = Width*0.56314; Y = Height*0.48592
+LineTo  X = Width*0.56314; Y = Height*0.51408
+MoveTo  X = Width*0.56314; Y = Height*0.48985
+LineTo  X = Width*0.58057; Y = Height*0.48985
+MoveTo  X = Width*0.56314; Y = Height*0.51015
+LineTo  X = Width*0.58057; Y = Height*0.51015
+
+# Fielding Circle 30 yd (gestrichelt)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.50357; Y = Height*0.71102
+LineTo  X = Width*0.49643; Y = Height*0.71102
+MoveTo  X = Width*0.47126; Y = Height*0.71102
+LineTo  X = Width*0.46412; Y = Height*0.71102
+MoveTo  X = Width*0.43895; Y = Height*0.71102
+LineTo  X = Width*0.43181; Y = Height*0.71102
+MoveTo  X = Width*0.40668; Y = Height*0.70975
+LineTo  X = Width*0.3996; Y = Height*0.70876
+MoveTo  X = Width*0.375; Y = Height*0.70311
+LineTo  X = Width*0.36817; Y = Height*0.70089
+MoveTo  X = Width*0.34477; Y = Height*0.69096
+LineTo  X = Width*0.33836; Y = Height*0.68756
+MoveTo  X = Width*0.31679; Y = Height*0.67363
+LineTo  X = Width*0.31099; Y = Height*0.66914
+MoveTo  X = Width*0.29184; Y = Height*0.65159
+LineTo  X = Width*0.2868; Y = Height*0.64614
+MoveTo  X = Width*0.27058; Y = Height*0.62544
+LineTo  X = Width*0.26644; Y = Height*0.61917
+MoveTo  X = Width*0.2536; Y = Height*0.59588
+LineTo  X = Width*0.25047; Y = Height*0.58897
+MoveTo  X = Width*0.24135; Y = Height*0.56373
+LineTo  X = Width*0.23932; Y = Height*0.55635
+MoveTo  X = Width*0.23417; Y = Height*0.52984
+LineTo  X = Width*0.23329; Y = Height*0.52221
+MoveTo  X = Width*0.23225; Y = Height*0.49515
+LineTo  X = Width*0.23255; Y = Height*0.48746
+MoveTo  X = Width*0.23565; Y = Height*0.46058
+LineTo  X = Width*0.23711; Y = Height*0.45306
+MoveTo  X = Width*0.24427; Y = Height*0.42709
+LineTo  X = Width*0.24686; Y = Height*0.41992
+MoveTo  X = Width*0.25787; Y = Height*0.39558
+LineTo  X = Width*0.26152; Y = Height*0.38896
+MoveTo  X = Width*0.2761; Y = Height*0.36689
+LineTo  X = Width*0.28071; Y = Height*0.36101
+MoveTo  X = Width*0.29845; Y = Height*0.34182
+LineTo  X = Width*0.30389; Y = Height*0.33684
+MoveTo  X = Width*0.32432; Y = Height*0.32104
+LineTo  X = Width*0.33045; Y = Height*0.31708
+MoveTo  X = Width*0.35301; Y = Height*0.30511
+LineTo  X = Width*0.35965; Y = Height*0.30229
+MoveTo  X = Width*0.38373; Y = Height*0.29448
+LineTo  X = Width*0.39072; Y = Height*0.29287
+MoveTo  X = Width*0.41566; Y = Height*0.28941
+LineTo  X = Width*0.4228; Y = Height*0.28906
+MoveTo  X = Width*0.44796; Y = Height*0.28898
+LineTo  X = Width*0.45511; Y = Height*0.28898
+MoveTo  X = Width*0.48027; Y = Height*0.28898
+LineTo  X = Width*0.48742; Y = Height*0.28898
+MoveTo  X = Width*0.51258; Y = Height*0.28898
+LineTo  X = Width*0.51973; Y = Height*0.28898
+MoveTo  X = Width*0.54489; Y = Height*0.28898
+LineTo  X = Width*0.55204; Y = Height*0.28898
+MoveTo  X = Width*0.5772; Y = Height*0.28906
+LineTo  X = Width*0.58434; Y = Height*0.28941
+MoveTo  X = Width*0.60928; Y = Height*0.29287
+LineTo  X = Width*0.61627; Y = Height*0.29448
+MoveTo  X = Width*0.64035; Y = Height*0.30229
+LineTo  X = Width*0.64699; Y = Height*0.30511
+MoveTo  X = Width*0.66955; Y = Height*0.31708
+LineTo  X = Width*0.67568; Y = Height*0.32104
+MoveTo  X = Width*0.69611; Y = Height*0.33684
+LineTo  X = Width*0.70155; Y = Height*0.34182
+MoveTo  X = Width*0.71929; Y = Height*0.36101
+LineTo  X = Width*0.7239; Y = Height*0.36689
+MoveTo  X = Width*0.73848; Y = Height*0.38896
+LineTo  X = Width*0.74213; Y = Height*0.39558
+MoveTo  X = Width*0.75314; Y = Height*0.41992
+LineTo  X = Width*0.75573; Y = Height*0.42709
+MoveTo  X = Width*0.76289; Y = Height*0.45306
+LineTo  X = Width*0.76435; Y = Height*0.46058
+MoveTo  X = Width*0.76745; Y = Height*0.48746
+LineTo  X = Width*0.76775; Y = Height*0.49515
+MoveTo  X = Width*0.76671; Y = Height*0.52221
+LineTo  X = Width*0.76583; Y = Height*0.52984
+MoveTo  X = Width*0.76068; Y = Height*0.55635
+LineTo  X = Width*0.75865; Y = Height*0.56373
+MoveTo  X = Width*0.74953; Y = Height*0.58897
+LineTo  X = Width*0.7464; Y = Height*0.59588
+MoveTo  X = Width*0.73356; Y = Height*0.61917
+LineTo  X = Width*0.72942; Y = Height*0.62544
+MoveTo  X = Width*0.7132; Y = Height*0.64614
+LineTo  X = Width*0.70816; Y = Height*0.65159
+MoveTo  X = Width*0.68901; Y = Height*0.66914
+LineTo  X = Width*0.68321; Y = Height*0.67363
+MoveTo  X = Width*0.66164; Y = Height*0.68756
+LineTo  X = Width*0.65523; Y = Height*0.69096
+MoveTo  X = Width*0.63183; Y = Height*0.70089
+LineTo  X = Width*0.625; Y = Height*0.70311
+MoveTo  X = Width*0.6004; Y = Height*0.70876
+LineTo  X = Width*0.59332; Y = Height*0.70975
+MoveTo  X = Width*0.56819; Y = Height*0.71102
+LineTo  X = Width*0.56105; Y = Height*0.71102
+MoveTo  X = Width*0.53588; Y = Height*0.71102
+LineTo  X = Width*0.52874; Y = Height*0.71102

@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Sonnenschirm (SH-214, Visio: „Regenschirm“): Ø 3,00 m über die Flächen (Prop.Diameter), achteckig; acht Segmente zwischen
+# den Streben (die Fugen), in der Mitte die Spitze Ø 0,24 m, je mit Fuge.  Deutung: der Regenschirm der Außenanlagen als
+# Sonnenschirm.
+master: Parasol
+name.de: Sonnenschirm
+name.en: Parasol
+name.es: Sombrilla
+name.it: Ombrellone
+name.fr: Parasol
+prompt.de: Sonnenschirm von oben: achteckiges Dach aus acht Segmenten um die Spitze; Durchmesser in den Shape-Daten.
+prompt.en: Parasol from above: octagonal canopy of eight segments around the top; diameter in the shape data.
+prompt.es: Sombrilla vista desde arriba: toldo octogonal de ocho segmentos alrededor de la punta; diámetro en los datos de forma.
+prompt.it: Ombrellone visto dall'alto: tetto ottagonale di otto spicchi intorno alla punta; diametro nei dati della forma.
+prompt.fr: Parasol vu de dessus : toile octogonale de huit pans autour du sommet ; diamètre dans les données de forme.
+keywords.de: Sonnenschirm, Schirm, Marktschirm, Garten, Terrasse, Gartenmöbel, Lageplan
+keywords.en: parasol, sunshade, patio umbrella, garden, patio, garden furniture, site plan
+keywords.es: sombrilla, parasol, sombra, jardín, terraza, muebles de jardín
+keywords.it: ombrellone, parasole, ombra, giardino, terrazza, mobili da giardino
+keywords.fr: parasol, ombrelle, ombre, jardin, terrasse, mobilier de jardin
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 ft))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+
+[Property]
+Diameter: Type = 2
+          Label.de = "Durchmesser"
+          Label.en = "Diameter"
+          Label.es = "Diámetro"
+          Label.it = "Diametro"
+          Label.fr = "Diamètre"
+          Prompt.de = "Durchmesser (bei Bäumen und Sträuchern der Krone)"
+          Prompt.en = "Diameter (of the crown for trees and shrubs)"
+          Prompt.es = "Diámetro (de la copa en árboles y arbustos)"
+          Prompt.it = "Diametro (della chioma per alberi e arbusti)"
+          Prompt.fr = "Diamètre (de la couronne pour les arbres et arbustes)"
+          Format = "0.## u"
+          Format.us = "0.# u"
+          Value = 3 m
+          Value.us = 9.8 ft
+
+# Spitze
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.04; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.04
+
+# Segmente zwischen den Streben
+[Geometry]
+MoveTo  X = Width*0.54031+User.J*0.6173; Y = Height*0.5167+User.J*0.7969
+LineTo  X = Width-User.J*0.3827; Y = Height*0.70711+User.J*0.3827
+LineTo  X = Width*0.70711+User.J*0.3827; Y = Height-User.J*0.3827
+LineTo  X = Width*0.5167+User.J*0.7969; Y = Height*0.54031+User.J*0.6173
+LineTo  X = Width*0.54031+User.J*0.6173; Y = Height*0.5167+User.J*0.7969
+
+[Geometry]
+MoveTo  X = Width*0.5167-User.J*0.127; Y = Height*0.54031+User.J
+LineTo  X = Width*0.70711-User.J*0.5412; Y = Height
+LineTo  X = Width*0.29289+User.J*0.5412; Y = Height
+LineTo  X = Width*0.4833+User.J*0.127; Y = Height*0.54031+User.J
+LineTo  X = Width*0.5167-User.J*0.127; Y = Height*0.54031+User.J
+
+[Geometry]
+MoveTo  X = Width*0.4833-User.J*0.7969; Y = Height*0.54031+User.J*0.6173
+LineTo  X = Width*0.29289-User.J*0.3827; Y = Height-User.J*0.3827
+LineTo  X = User.J*0.3827; Y = Height*0.70711+User.J*0.3827
+LineTo  X = Width*0.45969-User.J*0.6173; Y = Height*0.5167+User.J*0.7969
+LineTo  X = Width*0.4833-User.J*0.7969; Y = Height*0.54031+User.J*0.6173
+
+[Geometry]
+MoveTo  X = Width*0.45969-User.J; Y = Height*0.5167-User.J*0.127
+LineTo  X = 0; Y = Height*0.70711-User.J*0.5412
+LineTo  X = 0; Y = Height*0.29289+User.J*0.5412
+LineTo  X = Width*0.45969-User.J; Y = Height*0.4833+User.J*0.127
+LineTo  X = Width*0.45969-User.J; Y = Height*0.5167-User.J*0.127
+
+[Geometry]
+MoveTo  X = Width*0.45969-User.J*0.6173; Y = Height*0.4833-User.J*0.7969
+LineTo  X = User.J*0.3827; Y = Height*0.29289-User.J*0.3827
+LineTo  X = Width*0.29289-User.J*0.3827; Y = User.J*0.3827
+LineTo  X = Width*0.4833-User.J*0.7969; Y = Height*0.45969-User.J*0.6173
+LineTo  X = Width*0.45969-User.J*0.6173; Y = Height*0.4833-User.J*0.7969
+
+[Geometry]
+MoveTo  X = Width*0.4833+User.J*0.127; Y = Height*0.45969-User.J
+LineTo  X = Width*0.29289+User.J*0.5412; Y = 0
+LineTo  X = Width*0.70711-User.J*0.5412; Y = 0
+LineTo  X = Width*0.5167-User.J*0.127; Y = Height*0.45969-User.J
+LineTo  X = Width*0.4833+User.J*0.127; Y = Height*0.45969-User.J
+
+[Geometry]
+MoveTo  X = Width*0.5167+User.J*0.7969; Y = Height*0.45969-User.J*0.6173
+LineTo  X = Width*0.70711+User.J*0.3827; Y = User.J*0.3827
+LineTo  X = Width-User.J*0.3827; Y = Height*0.29289-User.J*0.3827
+LineTo  X = Width*0.54031+User.J*0.6173; Y = Height*0.4833-User.J*0.7969
+LineTo  X = Width*0.5167+User.J*0.7969; Y = Height*0.45969-User.J*0.6173
+
+[Geometry]
+MoveTo  X = Width*0.54031+User.J; Y = Height*0.4833+User.J*0.127
+LineTo  X = Width; Y = Height*0.29289+User.J*0.5412
+LineTo  X = Width; Y = Height*0.70711-User.J*0.5412
+LineTo  X = Width*0.54031+User.J; Y = Height*0.5167-User.J*0.127
+LineTo  X = Width*0.54031+User.J; Y = Height*0.4833+User.J*0.127

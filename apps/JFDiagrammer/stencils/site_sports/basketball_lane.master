@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Basketball-Zone (SH-209): Markierung allein zum Auflegen auf einen Belag, 7,65 x 4,90 m, die Grundlinie links: Zone
+# 4,90 x 5,80 m (FIBA Art. 2.4.3, mit dem Stück der Grundlinie), Freiwurf-Halbkreis 1,80 m, Halbkreis ohne
+# Offensivfoul 1,25 m um den Punkt unter dem Korb (1,575 m vor der Grundlinie); Linien weiß 5 cm mit dünnem Rand in der
+# Variantenfarbe (sichtbar auf Papier und Belag), eine Gruppe aus Rand und Linien.
+master: Basketball free-throw lane
+name.de: Basketball-Zone
+name.en: Basketball free-throw lane
+name.es: Zona de baloncesto
+name.it: Area dei tre secondi
+name.fr: Zone restrictive de basket-ball
+prompt.de: Zone des Basketballfelds nach FIBA (4,90 x 5,80 m) mit Freiwurf-Halbkreis, nur die Markierung.
+prompt.en: Restricted area of a basketball court to FIBA rules (4.90 x 5.80 m) with free-throw semicircle, the marking only.
+prompt.es: Zona restringida de baloncesto según la FIBA (4,90 x 5,80 m) con semicírculo de tiro libre, solo la marca.
+prompt.it: Area dei tre secondi secondo la FIBA (4,90 x 5,80 m) con semicerchio del tiro libero, solo la segnatura.
+prompt.fr: Zone restrictive de basket-ball selon la FIBA (4,90 x 5,80 m) avec demi-cercle de lancer franc, marquage seul.
+keywords.de: Zone, Freiwurflinie, Basketball, FIBA, Sport, Sportplatz, Spielfeld, Lageplan
+keywords.en: free-throw lane, key, paint, FIBA, sports, sports ground, playing field, site plan
+keywords.es: zona, tiro libre, baloncesto, deporte, campo deportivo, terreno de juego
+keywords.it: area, tiro libero, pallacanestro, sport, campo sportivo, terreno di gioco
+keywords.fr: raquette, lancer franc, basket-ball, sport, terrain de sport, aire de jeu
+scale: 1:200
+
+[Shape]
+Width = 7650 mm
+Width.us = 301.1811 in
+Height = 4900 mm
+Height.us = 192.91339 in
+SelectMode = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Part Edge]
+
+[Shape]
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+LineWeight = MAX(50 mm*MIN(1,MIN(Width/(7650 mm),Height/(4900 mm)))/Sheet.1!User.S,0.35 pt)+0.7 pt
+LineWeight.us = MAX(1.9685 in*MIN(1,MIN(Width/(301.1811 in),Height/(192.91339 in)))/Sheet.1!User.S,0.35 pt)+0.7 pt
+LineCap = 1
+LinePattern = 1
+
+# Zone, Freiwurf-Halbkreis, Halbkreis ohne Offensivfoul: Rand in der Variantenfarbe
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.00327; Y = Height*0.0051
+LineTo  X = Width*0.76144; Y = Height*0.0051
+LineTo  X = Width*0.76144; Y = Height*0.9949
+LineTo  X = Width*0.00327; Y = Height*0.9949
+LineTo  X = Width*0.00327; Y = Height*0.0051
+MoveTo  X = Width*0.76144; Y = Height*0.13776
+EllipticalArcTo  X = Width*0.99346; Y = Height*0.5; A = Width*0.92551; B = Height*0.24385; C = 0 deg; D = Width/Height*0.64052
+EllipticalArcTo  X = Width*0.76144; Y = Height*0.86224; A = Width*0.92551; B = Height*0.75615; C = 0 deg; D = Width/Height*0.64052
+MoveTo  X = Width*0.1634; Y = Height*0.2398
+LineTo  X = Width*0.21242; Y = Height*0.2398
+EllipticalArcTo  X = Width*0.37908; Y = Height*0.5; A = Width*0.33027; B = Height*0.31601; C = 0 deg; D = Width/Height*0.64052
+EllipticalArcTo  X = Width*0.21242; Y = Height*0.7602; A = Width*0.33027; B = Height*0.68399; C = 0 deg; D = Width/Height*0.64052
+LineTo  X = Width*0.1634; Y = Height*0.7602
+
+[Part Lines]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = MAX(50 mm*MIN(1,MIN(Width/(7650 mm),Height/(4900 mm)))/Sheet.1!User.S,0.35 pt)
+LineWeight.us = MAX(1.9685 in*MIN(1,MIN(Width/(301.1811 in),Height/(192.91339 in)))/Sheet.1!User.S,0.35 pt)
+LineCap = 1
+LinePattern = 1
+
+# Zone, Freiwurf-Halbkreis, Halbkreis ohne Offensivfoul (weiß)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.00327; Y = Height*0.0051
+LineTo  X = Width*0.76144; Y = Height*0.0051
+LineTo  X = Width*0.76144; Y = Height*0.9949
+LineTo  X = Width*0.00327; Y = Height*0.9949
+LineTo  X = Width*0.00327; Y = Height*0.0051
+MoveTo  X = Width*0.76144; Y = Height*0.13776
+EllipticalArcTo  X = Width*0.99346; Y = Height*0.5; A = Width*0.92551; B = Height*0.24385; C = 0 deg; D = Width/Height*0.64052
+EllipticalArcTo  X = Width*0.76144; Y = Height*0.86224; A = Width*0.92551; B = Height*0.75615; C = 0 deg; D = Width/Height*0.64052
+MoveTo  X = Width*0.1634; Y = Height*0.2398
+LineTo  X = Width*0.21242; Y = Height*0.2398
+EllipticalArcTo  X = Width*0.37908; Y = Height*0.5; A = Width*0.33027; B = Height*0.31601; C = 0 deg; D = Width/Height*0.64052
+EllipticalArcTo  X = Width*0.21242; Y = Height*0.7602; A = Width*0.33027; B = Height*0.68399; C = 0 deg; D = Width/Height*0.64052
+LineTo  X = Width*0.1634; Y = Height*0.7602

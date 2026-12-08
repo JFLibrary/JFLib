@@ -1,0 +1,115 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Bach 1 (SH-214, Visio: „Gewässer 3“): Fläche 10,00 x 3,00 m (Prop.Length, Prop.Width); die Achse ein Mäander aus fünf
+# Kreisbögen (ein halber, drei ganze im Wechsel, ein halber; Radius 1,60 m), das Wasser 1,20 m breit, beiderseits ein Ufer
+# von 0,30 m, je mit Fuge; die Enden gerade an den Rändern.  Die Bögen sind Ellipsenbögen durch ihre Mitte: sie dehnen sich
+# mit dem Kasten.  Deutung: Gewässer 3 und 4 als Bach (Gewässer 1 und 2 sind die Teiche), hier als Fläche in Bachform.
+master: Stream 1
+name.de: Bach 1
+name.en: Stream 1
+name.es: Arroyo 1
+name.it: Ruscello 1
+name.fr: Ruisseau 1
+prompt.de: Bach in geschwungener Form von oben: Wasser mit Ufer zu beiden Seiten; Länge und Breite in den Shape-Daten.
+prompt.en: Stream in a winding form from above: water with banks on both sides; length and width in the shape data.
+prompt.es: Arroyo sinuoso visto desde arriba: agua con orillas a ambos lados; longitud y anchura en los datos de forma.
+prompt.it: Ruscello sinuoso visto dall'alto: acqua con sponde sui due lati; lunghezza e larghezza nei dati della forma.
+prompt.fr: Ruisseau sinueux vu de dessus : eau et berges des deux côtés ; longueur et largeur dans les données de forme.
+keywords.de: Bach, Fließgewässer, Graben, Wasserlauf, Gewässer, Wasser, Park, Lageplan
+keywords.en: stream, brook, creek, watercourse, water, waterside, park, site plan
+keywords.es: arroyo, riachuelo, cauce, agua, parque, plano de situación
+keywords.it: ruscello, torrente, corso d'acqua, acqua, parco, planimetria
+keywords.fr: ruisseau, cours d'eau, ru, eau, parc, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 10 m
+        Value.us = 32.8 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 3 m
+       Value.us = 9.8 ft
+
+# Ufer links
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5+User.J*0.5
+EllipticalArcTo  X = Width*0.07819-User.J*0.3901; Y = Height*0.6251+User.J*0.3127; A = Width*0.04336-User.J*0.2164; B = Height*0.53289+User.J*0.4508; C = 0 deg; D = (Width*0.10021-User.J*0.5)/(Height*0.33403-User.J*0.5)
+EllipticalArcTo  X = Width*0.42181+User.J*0.3901; Y = Height*0.6251+User.J*0.3127; A = Width*0.25; B = Height*0.9+User.J*0.5; C = 0 deg; D = (Width*0.22021+User.J*0.5)/(Height*0.73403+User.J*0.5)
+EllipticalArcTo  X = Width*0.57819-User.J*0.3901; Y = Height*0.6251+User.J*0.3127; A = Width*0.5; B = Height*0.5+User.J*0.5; C = 0 deg; D = (Width*0.10021-User.J*0.5)/(Height*0.33403-User.J*0.5)
+EllipticalArcTo  X = Width*0.92181+User.J*0.3901; Y = Height*0.6251+User.J*0.3127; A = Width*0.75; B = Height*0.9+User.J*0.5; C = 0 deg; D = (Width*0.22021+User.J*0.5)/(Height*0.73403+User.J*0.5)
+EllipticalArcTo  X = Width; Y = Height*0.5+User.J*0.5; A = Width*0.95664+User.J*0.2164; B = Height*0.53289+User.J*0.4508; C = 0 deg; D = (Width*0.10021-User.J*0.5)/(Height*0.33403-User.J*0.5)
+LineTo  X = Width; Y = Height*0.6
+EllipticalArcTo  X = Width*0.94522; Y = Height*0.68765; A = Width*0.96962; B = Height*0.62305; C = 0 deg; D = (Width*0.07021)/(Height*0.23403)
+EllipticalArcTo  X = Width*0.55478; Y = Height*0.68765; A = Width*0.75; B = Height; C = 0 deg; D = (Width*0.25021)/(Height*0.83403)
+EllipticalArcTo  X = Width*0.44522; Y = Height*0.68765; A = Width*0.5; B = Height*0.6; C = 0 deg; D = (Width*0.07021)/(Height*0.23403)
+EllipticalArcTo  X = Width*0.05478; Y = Height*0.68765; A = Width*0.25; B = Height; C = 0 deg; D = (Width*0.25021)/(Height*0.83403)
+EllipticalArcTo  X = 0; Y = Height*0.6; A = Width*0.03038; B = Height*0.62305; C = 0 deg; D = (Width*0.07021)/(Height*0.23403)
+LineTo  X = 0; Y = Height*0.5+User.J*0.5
+
+# Wasser
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1+User.J*0.5
+EllipticalArcTo  X = Width*0.17181-User.J*0.3901; Y = Height*0.3749+User.J*0.3127; A = Width*0.09529-User.J*0.2164; B = Height*0.17228+User.J*0.4508; C = 0 deg; D = (Width*0.22021-User.J*0.5)/(Height*0.73403-User.J*0.5)
+EllipticalArcTo  X = Width*0.32819+User.J*0.3901; Y = Height*0.3749+User.J*0.3127; A = Width*0.25; B = Height*0.5+User.J*0.5; C = 0 deg; D = (Width*0.10021+User.J*0.5)/(Height*0.33403+User.J*0.5)
+EllipticalArcTo  X = Width*0.67181-User.J*0.3901; Y = Height*0.3749+User.J*0.3127; A = Width*0.5; B = Height*0.1+User.J*0.5; C = 0 deg; D = (Width*0.22021-User.J*0.5)/(Height*0.73403-User.J*0.5)
+EllipticalArcTo  X = Width*0.82819+User.J*0.3901; Y = Height*0.3749+User.J*0.3127; A = Width*0.75; B = Height*0.5+User.J*0.5; C = 0 deg; D = (Width*0.10021+User.J*0.5)/(Height*0.33403+User.J*0.5)
+EllipticalArcTo  X = Width; Y = Height*0.1+User.J*0.5; A = Width*0.90471+User.J*0.2164; B = Height*0.17228+User.J*0.4508; C = 0 deg; D = (Width*0.22021-User.J*0.5)/(Height*0.73403-User.J*0.5)
+LineTo  X = Width; Y = Height*0.5-User.J*0.5
+EllipticalArcTo  X = Width*0.92181-User.J*0.3901; Y = Height*0.6251-User.J*0.3127; A = Width*0.95664-User.J*0.2164; B = Height*0.53289-User.J*0.4508; C = 0 deg; D = (Width*0.10021+User.J*0.5)/(Height*0.33403+User.J*0.5)
+EllipticalArcTo  X = Width*0.57819+User.J*0.3901; Y = Height*0.6251-User.J*0.3127; A = Width*0.75; B = Height*0.9-User.J*0.5; C = 0 deg; D = (Width*0.22021-User.J*0.5)/(Height*0.73403-User.J*0.5)
+EllipticalArcTo  X = Width*0.42181-User.J*0.3901; Y = Height*0.6251-User.J*0.3127; A = Width*0.5; B = Height*0.5-User.J*0.5; C = 0 deg; D = (Width*0.10021+User.J*0.5)/(Height*0.33403+User.J*0.5)
+EllipticalArcTo  X = Width*0.07819+User.J*0.3901; Y = Height*0.6251-User.J*0.3127; A = Width*0.25; B = Height*0.9-User.J*0.5; C = 0 deg; D = (Width*0.22021-User.J*0.5)/(Height*0.73403-User.J*0.5)
+EllipticalArcTo  X = 0; Y = Height*0.5-User.J*0.5; A = Width*0.04336+User.J*0.2164; B = Height*0.53289-User.J*0.4508; C = 0 deg; D = (Width*0.10021+User.J*0.5)/(Height*0.33403+User.J*0.5)
+LineTo  X = 0; Y = Height*0.1+User.J*0.5
+
+# Ufer rechts
+[Geometry]
+MoveTo  X = 0; Y = 0
+EllipticalArcTo  X = Width*0.19522; Y = Height*0.31235; A = Width*0.10827; B = Height*0.08213; C = 0 deg; D = (Width*0.25021)/(Height*0.83403)
+EllipticalArcTo  X = Width*0.30478; Y = Height*0.31235; A = Width*0.25; B = Height*0.4; C = 0 deg; D = (Width*0.07021)/(Height*0.23403)
+EllipticalArcTo  X = Width*0.69522; Y = Height*0.31235; A = Width*0.5; B = 0; C = 0 deg; D = (Width*0.25021)/(Height*0.83403)
+EllipticalArcTo  X = Width*0.80478; Y = Height*0.31235; A = Width*0.75; B = Height*0.4; C = 0 deg; D = (Width*0.07021)/(Height*0.23403)
+EllipticalArcTo  X = Width; Y = 0; A = Width*0.89173; B = Height*0.08213; C = 0 deg; D = (Width*0.25021)/(Height*0.83403)
+LineTo  X = Width; Y = Height*0.1-User.J*0.5
+EllipticalArcTo  X = Width*0.82819-User.J*0.3901; Y = Height*0.3749-User.J*0.3127; A = Width*0.90471-User.J*0.2164; B = Height*0.17228-User.J*0.4508; C = 0 deg; D = (Width*0.22021+User.J*0.5)/(Height*0.73403+User.J*0.5)
+EllipticalArcTo  X = Width*0.67181+User.J*0.3901; Y = Height*0.3749-User.J*0.3127; A = Width*0.75; B = Height*0.5-User.J*0.5; C = 0 deg; D = (Width*0.10021-User.J*0.5)/(Height*0.33403-User.J*0.5)
+EllipticalArcTo  X = Width*0.32819-User.J*0.3901; Y = Height*0.3749-User.J*0.3127; A = Width*0.5; B = Height*0.1-User.J*0.5; C = 0 deg; D = (Width*0.22021+User.J*0.5)/(Height*0.73403+User.J*0.5)
+EllipticalArcTo  X = Width*0.17181+User.J*0.3901; Y = Height*0.3749-User.J*0.3127; A = Width*0.25; B = Height*0.5-User.J*0.5; C = 0 deg; D = (Width*0.10021-User.J*0.5)/(Height*0.33403-User.J*0.5)
+EllipticalArcTo  X = 0; Y = Height*0.1-User.J*0.5; A = Width*0.09529+User.J*0.2164; B = Height*0.17228-User.J*0.4508; C = 0 deg; D = (Width*0.22021+User.J*0.5)/(Height*0.73403+User.J*0.5)
+LineTo  X = 0; Y = 0

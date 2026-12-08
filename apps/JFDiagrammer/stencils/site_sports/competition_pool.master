@@ -1,0 +1,310 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Wettkampfbecken (SH-209): Wasser 50,00 x 25,00 m (Langbahn), 10 Bahnen zu 2,50 m (World Aquatics FR 2.8/2.9),
+# Beckenrand 30 cm ringsum (außen 50,60 x 25,60 m, die Shape-Daten); die Bahnen als Flächen mit Fuge (die Leinen), in
+# jeder die Bodenlinie 0,25 m breit und 46 m lang, 2,00 m vor den Wänden mit 1,00 m langem Querstrich (FR 2.15), als Loch.
+master: Competition pool
+name.de: Wettkampfbecken
+name.en: Competition pool
+name.es: Piscina olímpica
+name.it: Piscina olimpionica
+name.fr: Bassin olympique
+prompt.de: Wettkampfbecken 50 x 25 m mit 10 Bahnen zu 2,50 m nach World Aquatics; Länge und Breite in den Shape-Daten.
+prompt.en: Competition pool 50 x 25 m with 10 lanes of 2.50 m to World Aquatics rules; length and width in the shape data.
+prompt.es: Piscina de competición de 50 x 25 m con 10 calles de 2,50 m según World Aquatics; longitud y anchura en los datos de forma.
+prompt.it: Piscina da competizione 50 x 25 m con 10 corsie da 2,50 m secondo World Aquatics; lunghezza e larghezza nei dati della forma.
+prompt.fr: Bassin de compétition de 50 x 25 m à 10 couloirs de 2,50 m selon World Aquatics ; longueur et largeur dans les données de forme.
+keywords.de: Wettkampfbecken, Olympiabecken, 50-m-Becken, Bahnen, Schwimmbecken, Schwimmbad, Wasser, Lageplan
+keywords.en: competition pool, Olympic pool, long course, lanes, swimming pool, pool, water, site plan
+keywords.es: piscina olímpica, 50 m, calles, piscina, agua, plano de situación
+keywords.it: piscina olimpionica, 50 m, corsie, piscina, acqua, planimetria
+keywords.fr: bassin olympique, 50 m, couloirs, piscine, bassin, eau, plan de masse
+scale: 1:200
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# feste Maße (Rand, Leiter, Markierungen) unverkleinert ab 25.6 m kleinerer Seite
+K: Value = MIN(1,MIN(Width,Height)/(25600 mm))
+   Value.us = MIN(1,MIN(Width,Height)/(1007.87402 in))
+# Beckenrand
+E: Value = 300 mm*User.K
+   Value.us = 11.81102 in*User.K
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 50.6 m
+        Value.us = 166 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 25.6 m
+       Value.us = 84 ft
+
+# Beckenrand außen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Beckenrand innen (Loch)
+[Geometry]
+MoveTo  X = User.E; Y = User.E
+LineTo  X = Width-User.E; Y = User.E
+LineTo  X = Width-User.E; Y = Height-User.E
+LineTo  X = User.E; Y = Height-User.E
+LineTo  X = User.E; Y = User.E
+
+# Bahnen (die Fugen sind die Leinen)
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+User.J
+LineTo  X = Width-User.E-User.J; Y = User.E+User.J
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.1-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.1-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+User.J
+
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.1+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.1+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.2-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.2-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.1+User.J*0.5
+
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.2+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.2+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.3-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.3-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.2+User.J*0.5
+
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.3+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.3+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.4-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.4-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.3+User.J*0.5
+
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.4+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.4+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.5-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.5-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.4+User.J*0.5
+
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.5+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.5+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.6-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.6-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.5+User.J*0.5
+
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.6+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.6+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.7-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.7-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.6+User.J*0.5
+
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.7+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.7+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.8-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.8-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.7+User.J*0.5
+
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.8+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.8+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.9-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.9-User.J*0.5
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.8+User.J*0.5
+
+[Geometry]
+MoveTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.9+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = User.E+(Height-User.E*2)*0.9+User.J*0.5
+LineTo  X = Width-User.E-User.J; Y = Height-User.E-User.J
+LineTo  X = User.E+User.J; Y = Height-User.E-User.J
+LineTo  X = User.E+User.J; Y = User.E+(Height-User.E*2)*0.9+User.J*0.5
+
+# Bodenlinien mit Querstrich (Löcher)
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.05-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.05-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.05-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.05-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.05-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.05-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.05+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.05+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.05+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.05+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.05+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.05+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.05-500 mm*User.K
+
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.15-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.15-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.15-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.15-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.15-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.15-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.15+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.15+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.15+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.15+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.15+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.15+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.15-500 mm*User.K
+
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.25-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.25-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.25-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.25-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.25-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.25-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.25+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.25+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.25+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.25+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.25+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.25+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.25-500 mm*User.K
+
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.35-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.35-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.35-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.35-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.35-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.35-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.35+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.35+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.35+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.35+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.35+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.35+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.35-500 mm*User.K
+
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.45-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.45-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.45-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.45-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.45-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.45-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.45+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.45+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.45+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.45+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.45+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.45+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.45-500 mm*User.K
+
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.55-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.55-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.55-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.55-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.55-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.55-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.55+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.55+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.55+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.55+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.55+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.55+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.55-500 mm*User.K
+
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.65-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.65-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.65-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.65-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.65-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.65-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.65+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.65+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.65+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.65+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.65+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.65+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.65-500 mm*User.K
+
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.75-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.75-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.75-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.75-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.75-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.75-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.75+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.75+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.75+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.75+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.75+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.75+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.75-500 mm*User.K
+
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.85-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.85-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.85-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.85-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.85-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.85-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.85+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.85+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.85+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.85+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.85+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.85+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.85-500 mm*User.K
+
+[Geometry]
+MoveTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.95-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.95-500 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.95-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.95-125 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.95-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.95-500 mm*User.K
+LineTo  X = Width-User.E-2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.95+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.95+500 mm*User.K
+LineTo  X = Width-User.E-2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.95+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.95+125 mm*User.K
+LineTo  X = User.E+2250 mm*User.K; Y = User.E+(Height-User.E*2)*0.95+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.95+500 mm*User.K
+LineTo  X = User.E+2000 mm*User.K; Y = User.E+(Height-User.E*2)*0.95-500 mm*User.K

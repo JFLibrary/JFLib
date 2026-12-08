@@ -1,6 +1,6 @@
 # Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
-# Deckenspiegel (VL-63, JD45): A3 quer 1:50 (US: Tabloid, 1/4" = 1'-0"), Wände, Elektro-Hausinstallation, Brandmelder,
-# Gebäudekern und Anmerkungen; Rasterdecke und Lüftungsauslässe fehlen noch (Haustechnik, JD44).
+# Deckenspiegel (VL-63, JD45): A3 quer 1:50 (US: Tabloid, 1/4" = 1'-0"), Wände (mit der Rasterdecke, JD47),
+# Elektro-Hausinstallation, Luftdurchlässe und Gitter (JD44), Brandmelder, Gebäudekern und Anmerkungen.
 template: Reflected Ceiling Plan
 file: ceiling_plan
 name.de: Deckenspiegel
@@ -15,7 +15,7 @@ description.it: Piante del controsoffitto in scala 1:50: il soffitto visto dal b
 description.fr: Plans de plafond à l'échelle 1:50 : le plafond vu de dessous avec luminaires, détecteurs et gaines.
 category: maps
 order: 85
-stencils: bld_structure, electrical_install, bld_fire, bld_core, annotations
+stencils: bld_structure, electrical_install, hvac_diffusers, bld_fire, bld_core, annotations
 active: electrical_install
 starters: sample
 

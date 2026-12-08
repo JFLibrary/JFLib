@@ -1,18 +1,20 @@
 # Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
 # Startdiagramm „Beispiel: Betriebsgelände“ (VL-63, JD45): Grundstück 60 x 40 m (Grenze aus Ressourcen), ein Gebäude
-# 30 x 15 m (Außenwände), Zufahrt mit Schranke, Pins und Nordpfeil; Außenanlagen (Wege, Bäume, Parkplätze) folgen
-# in einer späteren Welle.
+# 30 x 15 m (Außenwände), Pins und Nordpfeil; (JD47) die Außenanlagen: Straße, Zufahrt 6 m mit Schranke zum Tor, Fahrgasse
+# und Parkstreifen mit acht Stellplätzen und zwei Pkw, Fußweg zum Eingang, Hecke und Maschendrahtzaun an der Grenze,
+# Rasen mit Bäumen, Bank, Leuchten und Papierkorb (Gartenzubehör, Pflanzen, Parkplätze und Straßen, Fahrzeuge,
+# Öffentliche Plätze).  Die Wege haben keinen Umriss und laufen ineinander; Zaun und Hecke kleben Ende an Ende.
 starter: sample
 name.de: Beispiel: Betriebsgelände
 name.en: Sample: Company site
 name.es: Ejemplo: recinto
 name.it: Esempio: area aziendale
 name.fr: Exemple : site
-description.de: Ein Lageplan im Maßstab 1:200: Grundstück, Gebäude, Zufahrt mit Schranke, Pins für Eingang, Parken und Sammelstelle, Nordpfeil.
-description.en: A site plan at 1:200: plot, building, entrance with a barrier, pins for entrance, parking and assembly point, north arrow.
-description.es: Un plano de situación a escala 1:200: parcela, edificio, acceso, puntos de interés, norte.
-description.it: Una planimetria in scala 1:200: lotto, edificio, accesso, punti di interesse, nord.
-description.fr: Un plan de masse à l'échelle 1:200 : parcelle, bâtiment, accès, points d'intérêt, nord.
+description.de: Ein Lageplan im Maßstab 1:200: Grundstück, Gebäude, Zufahrt mit Schranke, Parkplatz, Wege, Hecke, Zaun, Bäume, Pins und Nordpfeil.
+description.en: A site plan at 1:200: plot, building, drive with a barrier, parking, paths, hedge, fence, trees, pins and a north arrow.
+description.es: Un plano de situación a escala 1:200: parcela, edificio, acceso con barrera, aparcamiento, caminos, seto, valla, árboles y norte.
+description.it: Una planimetria in scala 1:200: lotto, edificio, accesso con sbarra, parcheggio, vialetti, siepe, recinzione, alberi e nord.
+description.fr: Un plan de masse à l'échelle 1:200 : parcelle, bâtiment, accès avec barrière, parking, allées, haie, clôture, arbres et nord.
 
 [Shapes]
 plot: Stencil = "bld_resources"; Master = "Boundary"
@@ -23,6 +25,56 @@ plot: Stencil = "bld_resources"; Master = "Boundary"
       Text.es = "Parcela 3/117"
       Text.it = "Particella 3/117"
       Text.fr = "Parcelle 3/117"
+lawn: Stencil = "site_garden"; Master = "Lawn"
+      PinX = 19500 mm; PinX.us = 690.945 in; PinY = 38000 mm; PinY.us = 1346.457 in
+      Prop.Length = 11000 mm; Prop.Length.us = 389.764 in
+      Prop.Width = 21000 mm; Prop.Width.us = 744.094 in
+road: Stencil = "site_parking"; Master = "Straight road"
+      BeginX = 0 mm; BeginX.us = 0 in; BeginY = 5500 mm; BeginY.us = 194.882 in
+      EndX = 84000 mm; EndX.us = 2976.378 in; EndY = 5500 mm; EndY.us = 194.882 in
+drive: Stencil = "site_garden"; Master = "Driveway"
+       BeginX = 50500 mm; BeginX.us = 1789.37 in; BeginY = 8750 mm; BeginY.us = 310.039 in
+       EndX = 50500 mm; EndX.us = 1789.37 in; EndY = 24800 mm; EndY.us = 878.74 in
+       Prop.Width = 6000 mm; Prop.Width.us = 212.598 in
+aisle: Stencil = "site_garden"; Master = "Driveway"
+       BeginX = 47500 mm; BeginX.us = 1683.071 in; BeginY = 20000 mm; BeginY.us = 708.661 in
+       EndX = 26000 mm; EndX.us = 921.26 in; EndY = 20000 mm; EndY.us = 708.661 in
+       Prop.Width = 6000 mm; Prop.Width.us = 212.598 in
+path1: Stencil = "site_garden"; Master = "Garden path"
+       BeginX = 22000 mm; BeginX.us = 779.528 in; BeginY = 8750 mm; BeginY.us = 310.039 in
+       EndX = 22000 mm; EndX.us = 779.528 in; EndY = 24000 mm; EndY.us = 850.394 in
+       Prop.Width = 1500 mm; Prop.Width.us = 53.15 in
+path2: Stencil = "site_garden"; Master = "Garden path"
+       BeginX = 22000 mm; BeginX.us = 779.528 in; BeginY = 24000 mm; BeginY.us = 850.394 in
+       EndX = 31005 mm; EndX.us = 1098.602 in; EndY = 24000 mm; EndY.us = 850.394 in
+       Prop.Width = 1500 mm; Prop.Width.us = 53.15 in
+parking: Stencil = "site_parking"; Master = "Parking row 1"
+         PinX = 37000 mm; PinX.us = 1311.024 in; PinY = 14500 mm; PinY.us = 513.78 in
+         Prop.Count = 8
+car1: Stencil = "site_vehicles"; Master = "Midsize car"
+      PinX = 30750 mm; PinX.us = 1089.567 in; PinY = 14600 mm; PinY.us = 517.323 in
+      Angle = 90 deg
+car2: Stencil = "site_vehicles"; Master = "Compact car"
+      PinX = 38250 mm; PinX.us = 1355.315 in; PinY = 14500 mm; PinY.us = 513.78 in
+      Angle = 90 deg
+hedge1: Stencil = "site_plants"; Master = "Broadleaf hedge"
+        BeginX = 21000 mm; BeginX.us = 744.094 in; BeginY = 11500 mm; BeginY.us = 407.48 in
+        EndX = 13000 mm; EndX.us = 460.63 in; EndY = 11500 mm; EndY.us = 407.48 in
+hedge2: Stencil = "site_plants"; Master = "Broadleaf hedge"
+        BeginX = 13000 mm; BeginX.us = 460.63 in; BeginY = 11500 mm; BeginY.us = 407.48 in
+        EndX = 13000 mm; EndX.us = 460.63 in; EndY = 49500 mm; EndY.us = 1753.937 in
+hedge3: Stencil = "site_plants"; Master = "Broadleaf hedge"
+        BeginX = 13000 mm; BeginX.us = 460.63 in; BeginY = 49500 mm; BeginY.us = 1753.937 in
+        EndX = 40000 mm; EndX.us = 1417.323 in; EndY = 49500 mm; EndY.us = 1753.937 in
+fence1: Stencil = "site_garden"; Master = "Chain-link fence"
+        BeginX = 71500 mm; BeginX.us = 2533.465 in; BeginY = 50500 mm; BeginY.us = 1789.37 in
+        EndX = 71500 mm; EndX.us = 2533.465 in; EndY = 11500 mm; EndY.us = 407.48 in
+fence2: Stencil = "site_garden"; Master = "Chain-link fence"
+        BeginX = 71500 mm; BeginX.us = 2533.465 in; BeginY = 11500 mm; BeginY.us = 407.48 in
+        EndX = 53500 mm; EndX.us = 1895.669 in; EndY = 11500 mm; EndY.us = 407.48 in
+fence3: Stencil = "site_garden"; Master = "Chain-link fence"
+        BeginX = 47500 mm; BeginX.us = 1683.071 in; BeginY = 11500 mm; BeginY.us = 407.48 in
+        EndX = 23000 mm; EndX.us = 814.961 in; EndY = 11500 mm; EndY.us = 407.48 in
 wall1: Stencil = "bld_structure"; Master = "Wall (structure)"
        BeginX = 27000 mm; BeginX.us = 956.693 in; BeginY = 25000 mm; BeginY.us = 885.827 in
        EndX = 57000 mm; EndX.us = 2019.685 in; EndY = 25000 mm; EndY.us = 885.827 in
@@ -45,20 +97,41 @@ entry: Stencil = "bld_structure"; Master = "Door (structure)"
 gate: Stencil = "bld_warehouse"; Master = "Roller shutter door"
       BeginX = 48000 mm; BeginX.us = 1700.787 in; BeginY = 25000 mm; BeginY.us = 885.827 in
       EndX = 53000 mm; EndX.us = 1877.953 in; EndY = 25000 mm; EndY.us = 885.827 in
+tree1: Stencil = "site_plants"; Master = "Deciduous tree A"
+       PinX = 64000 mm; PinX.us = 2267.717 in; PinY = 44000 mm; PinY.us = 1559.055 in
+tree2: Stencil = "site_plants"; Master = "Deciduous tree B"
+       PinX = 64000 mm; PinX.us = 2267.717 in; PinY = 31000 mm; PinY.us = 1098.425 in
+tree3: Stencil = "site_plants"; Master = "Conifer A"
+       PinX = 17000 mm; PinX.us = 602.362 in; PinY = 45500 mm; PinY.us = 1612.205 in
+tree4: Stencil = "site_plants"; Master = "Deciduous tree C"
+       PinX = 21000 mm; PinX.us = 744.094 in; PinY = 33000 mm; PinY.us = 1169.291 in
+shrub1: Stencil = "site_plants"; Master = "Deciduous shrub A"
+        PinX = 25000 mm; PinX.us = 885.827 in; PinY = 47500 mm; PinY.us = 1683.071 in
+shrub2: Stencil = "site_plants"; Master = "Deciduous shrub A"
+        PinX = 60000 mm; PinX.us = 2125.984 in; PinY = 22000 mm; PinY.us = 779.528 in
+bench: Stencil = "site_public"; Master = "Park bench"
+       PinX = 24500 mm; PinX.us = 868.11 in; PinY = 25500 mm; PinY.us = 903.543 in
+       Angle = 180 deg
+bin: Stencil = "site_public"; Master = "Litter bin"
+     PinX = 33500 mm; PinX.us = 1187.008 in; PinY = 24100 mm; PinY.us = 853.937 in
+light1: Stencil = "site_public"; Master = "Street light"
+        PinX = 54800 mm; PinX.us = 1941.732 in; PinY = 16000 mm; PinY.us = 566.929 in
+light2: Stencil = "site_public"; Master = "Street light"
+        PinX = 24300 mm; PinX.us = 861.024 in; PinY = 17500 mm; PinY.us = 620.079 in
 barrier: Stencil = "bld_access"; Master = "Barrier"
-         PinX = 20000 mm; PinX.us = 708.661 in; PinY = 13000 mm; PinY.us = 460.63 in
+         PinX = 50500 mm; PinX.us = 1789.37 in; PinY = 13000 mm; PinY.us = 460.63 in
 pin_here: Stencil = "bld_poi"; Master = "You are here pin"
           PinX = 30000 mm; PinX.us = 1062.992 in; PinY = 21500 mm; PinY.us = 761.811 in
 pin_parking: Stencil = "bld_poi"; Master = "Parking pin"
-             PinX = 18000 mm; PinX.us = 637.795 in; PinY = 22000 mm; PinY.us = 779.528 in
+             PinX = 43250 mm; PinX.us = 1532.48 in; PinY = 14500 mm; PinY.us = 513.78 in
 pin_info: Stencil = "bld_poi"; Master = "Information pin"
           PinX = 31000 mm; PinX.us = 1098.425 in; PinY = 26500 mm; PinY.us = 938.976 in
 pin_assembly: Stencil = "bld_poi"; Master = "First aid pin"
-              PinX = 36000 mm; PinX.us = 1275.591 in; PinY = 21500 mm; PinY.us = 761.811 in
+              PinX = 17000 mm; PinX.us = 602.362 in; PinY = 30000 mm; PinY.us = 1062.992 in
 north: Stencil = "annotations"; Master = "North arrow 1"
        PinX = 76000 mm; PinX.us = 2692.913 in; PinY = 52000 mm; PinY.us = 1842.52 in
 scale: Stencil = "annotations"; Master = "Drawing scale"
-       PinX = 70000 mm; PinX.us = 2480.315 in; PinY = 8000 mm; PinY.us = 283.465 in
+       PinX = 78000 mm; PinX.us = 2763.78 in; PinY = 15000 mm; PinY.us = 531.496 in
 house: Stencil = "standard"; Master = "Text box"
        PinX = 42000 mm; PinX.us = 1488.189 in; PinY = 32500 mm; PinY.us = 1151.575 in
        Width = 12000 mm; Width.us = 425.197 in; Height = 1600 mm; Height.us = 56.693 in
@@ -68,10 +141,10 @@ house: Stencil = "standard"; Master = "Text box"
        Text.it = "Capannone 1"
        Text.fr = "Halle 1"
 tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
-     PinX = 40000 mm; PinX.us = 1417.323 in; PinY = 6000 mm; PinY.us = 212.598 in
+     PinX = 42000 mm; PinX.us = 1488.189 in; PinY = 55500 mm; PinY.us = 1966.535 in
      Width = 30000 mm; Width.us = 1062.992 in; Height = 6000 mm; Height.us = 212.598 in
-     Text.de = "Tipp: Gebäude zeichnen Sie mit den Wänden, das Grundstück ist eine Grenze aus Ressourcen. Außenanlagen folgen in einer späteren Version. Diesen Hinweis können Sie löschen."
-     Text.en = "Tip: draw buildings with the walls; the plot is a boundary from Resources. Site works follow in a later version. You can delete this note."
-     Text.es = "Consejo: dibuje los edificios con los muros; la parcela es un límite de Recursos. Puede eliminar esta nota."
-     Text.it = "Suggerimento: disegnare gli edifici con i muri; il lotto è un confine di Risorse. È possibile eliminare questa nota."
-     Text.fr = "Astuce : dessinez les bâtiments avec les murs ; la parcelle est une limite de Ressources. Vous pouvez supprimer cette note."
+     Text.de = "Tipp: Gebäude zeichnen Sie mit den Wänden, das Grundstück ist eine Grenze aus Ressourcen. Wege, Parkplätze, Pflanzen und Zäune finden Sie unter Pläne und Grundrisse › Außenanlagen; ziehen Sie Wege und Zäune wie Wände, ihre Breite steht in den Shape-Daten. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: draw buildings with the walls; the plot is a boundary from Resources. Ways, parking, plants and fences are under Plans and Floor Plans › Site Works; draw ways and fences like walls, their width is in the shape data. You can delete this note."
+     Text.es = "Consejo: dibuje los edificios con los muros; la parcela es un límite de Recursos. Caminos, aparcamientos, plantas y vallas están en Planos › Exteriores. Puede eliminar esta nota."
+     Text.it = "Suggerimento: disegnare gli edifici con i muri; il lotto è un confine di Risorse. Vialetti, parcheggi, piante e recinzioni sono in Piante › Sistemazioni esterne. È possibile eliminare questa nota."
+     Text.fr = "Astuce : dessinez les bâtiments avec les murs ; la parcelle est une limite de Ressources. Allées, parkings, plantes et clôtures se trouvent dans Plans › Aménagements extérieurs. Vous pouvez supprimer cette note."
