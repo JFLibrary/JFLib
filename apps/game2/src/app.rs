@@ -354,7 +354,7 @@ impl App2 {
     }
 
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        App2::panel(ui, w, h, 420, 330);
+        App2::panel(ui, w, h, 440, 370);
         ui.heading(1, TS_TITLE, &t(NAME));
         ui.text(TS_BODY | TX_WRAP, &t("Eine Kleinstadt im Sommer 1912"));
         ui.spacer(8);
@@ -371,6 +371,7 @@ impl App2 {
         }
         ui.spacer(6);
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause"));
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen"));
         if !self.hinweis_menu.is_empty() {
             ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
         }
@@ -476,7 +477,12 @@ impl App2 {
         let anzeige = g.anzeige.clone();
         let edge = ui.dp(16);
         let pw = (w - 4 * edge).min(ui.dp(760));
-        let ph = ui.dp(190).min(h / 2);
+        // (as high as its rows: the name, the line and "Weiter", or the answers)
+        let zeilen = match &anzeige {
+            Anzeige::Zeile { .. } => 3,
+            Anzeige::Wahl(a) => a.len().max(1) as i32,
+        };
+        let ph = (ui.dp(16) + zeilen * ui.dp(38)).min(h / 2);
         let (x, y) = ((w - pw) / 2, h - ph - 2 * edge);
         ui.draw_color(0xEE1A_1E28);
         ui.draw_rrect(x - edge, y - edge, pw + 2 * edge, ph + 2 * edge, ui.dp(12));

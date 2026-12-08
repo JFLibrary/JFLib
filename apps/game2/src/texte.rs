@@ -77,13 +77,10 @@ pub const FENSTER: &[&str] = &[
     "W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause",
     "Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen",
     "Weiter",
-    "Taschen",
     "{} km/h",
     "Gang {}",
     "rückwärts",
     "Leerlauf",
-    "Morgen",
-    "Abend",
     // game2_core: hints, messages
     "Werkstatt aufschließen",
     "Tür öffnen",

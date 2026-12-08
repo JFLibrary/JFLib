@@ -19,13 +19,10 @@ Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)	No
 W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause	W A S D walk, Shift run, arrows or the right mouse button: camera, E use, Esc pause
 Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen	In the car: W throttle, S brake and reverse, A D steer, Space handbrake, E get out
 Weiter	Go on
-Taschen	Pockets
 {} km/h	{} km/h
 Gang {}	Gear {}
 rückwärts	reverse
 Leerlauf	neutral
-Morgen	Morning
-Abend	Evening
 Werkstatt aufschließen	Unlock the workshop
 Tür öffnen	Open the door
 Tür schließen	Close the door
