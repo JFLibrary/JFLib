@@ -335,8 +335,9 @@ fn bauen() {
   let lx = -0.32
   let ly = YR + 0.62
   let lenk = [geom.torus(0.2, 0.018, 32, 8).move(0, -0.018, 0), geom.cylinder(0.03, 0.05, 12)]
+  // die Speichen von der Nabe bis 8 mm in den Kranz (bis 0.18 endeten sie 2 mm vor ihm)
   for a in [0, 90, 180, 270] {
-    lenk.push(geom.box(0.18, 0.015, 0.02).move(0.09, -0.0075, 0).rotate_y(a))
+    lenk.push(geom.box(0.19, 0.015, 0.02).move(0.095, -0.0075, 0).rotate_y(a))
   }
   t.push(ht.teil(geom.merge(lenk).rotate_x(-55).move(lx, ly, lz), "speichen", "lenkrad"))
   // die Achse des Rads zeigt nach rotate_x(-55) von der Nabe nach oben hinten: (0, cos 55, -sin 55); die Säule läuft
@@ -422,10 +423,12 @@ fn bauen() {
   // steht unter dem Verdeck und hinter der Wanne
   // das Verdeck (unten gebaut) liegt auf dem Rand hinter der Lehne hinten; das Rad 3 cm unter ihm
   let vtief = 0.28
+  // (die Wölbung nur nach oben: um die Mitte gewölbt hing es in der Mitte 4 cm in die Rückwand)
   let verdeck = cage.box(2 * BW + 0.02, 0.16, vtief, 4, 1, 2)
-  verdeck = verdeck.soft_scale([0, 0.08, 0], 0.4, [1, 1.2, 1.1])
+  verdeck = verdeck.soft_scale([0, 0, 0], 0.4, [1, 1.2, 1.1])
   let v3 = verdeck.subdivide(3)
-  let vu = _flaeche(v3, [BW - 0.06, -0.1, -0.03], [BW - 0.02, 0.1, 0.03], 1, false)
+  let vroh0 = verdeck.mesh(2)
+  let vu = math.min(_flaeche(v3, [BW - 0.06, -0.1, -0.03], [BW - 0.02, 0.1, 0.03], 1, false), vroh0.bounds().min.y)
   let vroh = verdeck.mesh(2)
   let vrb = vroh.bounds()
   let vm = vroh.move(0, rand - 0.01 - vu, fond.lehne_hinten - 0.015 - vrb.max.z)
@@ -442,7 +445,8 @@ fn bauen() {
   for s in [1, -1] {
     let sl = _lampe_an(t, lampe(0.24, 0.26), fn(m) { return m.move(s * 0.42, YR + 0.42, kz + 0.02) }, "scheinwerfer")
     let lb = sl.bounds()
-    let halter = geom.cylinder(0.015, 0.1, 8).rotate_z(90)
+    // (vom Kühler 1 cm in seine Seite bis 1,5 cm in die Lampe)
+    let halter = geom.cylinder(0.015, 0.42 - 0.12 + 0.015 - (kw / 2 - 0.01), 8).rotate_z(90)
     halter = _an(halter, [s > 0 ? 0 : 1, 0.5, 0.5], [s * (kw / 2 - 0.01), (lb.min.y + lb.max.y) / 2, kz])
     t.push(ht.teil(halter, "messing", "lampenhalter"))
     _beruehrt(halter, sl, "der Scheinwerfer")
@@ -459,8 +463,9 @@ fn bauen() {
   let sll = _lampe_an(t, lampe(0.1, 0.12), fn(m) { return m.rotate_y(180).move(sx, sy2 - 0.05, srz - 0.03 - 0.06) }, "schlussleuchte")
   let shb = _an(geom.box(0.02, 0.02, 0.04), [0.5, 0.5, 0], [sx, sy2, sll.bounds().max.z - 0.005])
   t.push(ht.teil(shb, "messing", "schlussleuchtenhalter"))
-  // ---- die Hupe: der Ball an der Spritzwand rechts, das Rohr an der Seite der Haube nach vorn, der Trichter (vorn weit)
-  let hy = YR + 0.33
+  // ---- die Hupe: der Ball an der Spritzwand rechts, das Rohr an der Seite der Haube unter den Lüftungsschlitzen nach
+  // vorn (auf ihrer Höhe ging es durch sie), der Trichter (vorn weit)
+  let hy = YR + 0.15
   let ball = _an(geom.sphere(0.05, 16), [1, 0.5, 0.5], [-(swb - 0.005), hy, hz0 - 0.03])
   t.push(ht.teil(ball, "gummi", "hupe ball"))
   let tz = kz - 0.06 - 0.14                   // der schmale Anfang des Trichters: er endet vorn an der Rückseite des Kühlers
