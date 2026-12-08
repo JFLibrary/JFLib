@@ -301,20 +301,23 @@ fn dimension_along(tx: &mut Transaction, eng: &mut Engine, st: &crate::stencils:
     let (a, b) = glue::ends(tx.doc(), w).ok_or(EditError::Invalid)?;
     let mid = [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5];
     let d = builtin_master(tx, eng, st, "walls", "Dimension", page, mid)?;
-    let (ba, bb) = dimension::of_shape(tx.doc(), w, Kind::Aligned);
+    let (mut ba, mut bb) = dimension::of_shape(tx.doc(), w, Kind::Aligned);
+    // readable: left to right, an upright wall from bottom to top (its text would stand on its
+    // head the other way round; Visio 16 draws it so)
+    let (pa, pb) = (dimension::point(tx.doc(), &ba), dimension::point(tx.doc(), &bb));
+    if (pb[0] - pa[0]).abs() < 1e-9 && pb[1] < pa[1] {
+        core::mem::swap(&mut ba, &mut bb);
+    }
     dimension::place(tx, eng, d, Kind::Aligned, &ba, &bb, 0.0)?;
     // the line: half the wall's thickness and the clearance to the right of begin -> end
     let half = plan::thickness(tx.doc(), w).unwrap_or(0.0) * 0.5;
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let len = math::sqrt(dx * dx + dy * dy).max(1e-12);
     let right = [dy / len, -dx / len];
-    let (pa, _) = glue::ends(tx.doc(), d).ok_or(EditError::Invalid)?;
     let line = ops::controls(tx.doc(), d).into_iter().find(|c| c.name.eq_ignore_ascii_case("Line"));
     if let Some(c) = line {
-        // the dimension runs from its begin; its local y points to the left of that direction:
-        // put the line where the right face plus the clearance is
+        // the line where the wall's right face (seen from its begin) plus the clearance is
         let to = [mid[0] + right[0] * (half + clear), mid[1] + right[1] * (half + clear)];
-        let _ = pa;
         ops::set_control(tx, eng, d, c.row, to)?;
     }
     Ok(d)
