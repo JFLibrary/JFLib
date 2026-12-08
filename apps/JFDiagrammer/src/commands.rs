@@ -924,6 +924,8 @@ static HANDLERS: &[(u32, Handler)] = &[
     (A11Y_CHECK, crate::a11y_check::toggle),
     (ALT_TEXT, crate::dlg_alt_text::open),
     (SCREEN_TIP, crate::dlg_screen_tip::open),
+    // (JD52, RE-14) Symbol: its gallery at the button (dlg_symbol::flyout)
+    (SYMBOL, |a, ui| crate::cmds_shell::open_menu(a, ui, SYMBOL)),
     (LINK_BACK, crate::link_nav::back),
     (LINK_FORWARD, crate::link_nav::forward),
     // (JD20 spell) Rechtschreibung (F7), Sprache ▾ and its two commands

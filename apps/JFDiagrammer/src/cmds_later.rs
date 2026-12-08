@@ -18,7 +18,7 @@ use crate::commands::*;
 
 /// the commands that wait for phase 2b or 3, with the reason
 pub(crate) static LATER: &[(u32, &str)] = &[
-    (SYMBOL, "RE-14: Symbol (Sonderzeichen) ist P2"),
+    // (JD52) SYMBOL works since JD52 (dlg_symbol.rs)
     // (JD20 a11y) SCREEN_TIP works since JD20 (dlg_screen_tip.rs)
     (STENCIL_EDIT, "SL-08, RK-08: Schablone bearbeiten ist P2"),
     (STENCIL_NEW_MASTER, "SL-08, RK-08: Neues Master-Shape ist P2"),

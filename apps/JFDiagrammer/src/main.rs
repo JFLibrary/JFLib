@@ -310,6 +310,7 @@ mod shell;
 // (JD20 spell) proofing: options, the editor's languages, Rechtschreibung, Sprache
 mod dlg_lang;
 mod dlg_spell;
+mod dlg_symbol;
 mod spell_opts;
 mod spell_setup;
 mod spell_text;

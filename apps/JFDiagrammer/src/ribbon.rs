@@ -283,7 +283,8 @@ static INSERT: [Group; 5] = [
     Group("Diagrammteile", 0, &[Col::BigMenu(CONTAINER, &CONTAINER_MENU), Col::BigMenu(CALLOUT, &CALLOUT_MENU), Col::Big(INSERT_CONNECTOR)]),
     Group("Links", 0, &[Col::Big(LINK)]),
     // (JD20 a11y) QuickInfo (Visio 16: Einfügen › Text › QuickInfo, HL-03)
-    Group("Text", 0, &[Col::BigSplit(TEXT_BOX, &TEXTBOX_MENU), Col::Big(SCREEN_TIP), Col::Big(FIELD)]),
+    // (JD52, RE-14) Symbol: a gallery of characters (dlg_symbol::flyout)
+    Group("Text", 0, &[Col::BigSplit(TEXT_BOX, &TEXTBOX_MENU), Col::Big(SCREEN_TIP), Col::Big(FIELD), Col::BigMenu(SYMBOL, &[])]),
 ];
 
 // i18n
@@ -399,7 +400,7 @@ static TEXT_TOOLS: [Group; 3] = [
         // (JD22 format) the text ruler over the text being edited
         Sm::Check(TEXT_RULER),
     ])]),
-    Group("Einfügen", 0, &[Col::Big(SYMBOL), Col::Big(FIELD), Col::Big(LINK), Col::Big(SCREEN_TIP)]),
+    Group("Einfügen", 0, &[Col::BigMenu(SYMBOL, &[]), Col::Big(FIELD), Col::Big(LINK), Col::Big(SCREEN_TIP)]),
 ];
 
 
@@ -544,7 +545,8 @@ pub(crate) fn menu_usable(app: &Diagrammer, id: u32) -> Option<bool> {
     // a split button's action is a command of its own (Neue Seite, Zeichentools)
     // (JD18) Alle aktualisieren is a row of its own menu: asking the rows would ask it again
     // (JD21 groups) Shape ändern's gallery is drawn by change_shape.rs, its rows are no commands
-    if matches!(id, NEW_PAGE | DRAW_TOOLS | PASTE | TEXT_BOX | BRING_FRONT | SEND_BACK | FONT_COLOR | DATA_REFRESH_ALL | CHANGE_SHAPE) {
+    // (JD52) Symbol's gallery is drawn by dlg_symbol.rs
+    if matches!(id, NEW_PAGE | DRAW_TOOLS | PASTE | TEXT_BOX | BRING_FRONT | SEND_BACK | FONT_COLOR | DATA_REFRESH_ALL | CHANGE_SHAPE | SYMBOL) {
         return None;
     }
     // (JD22 designs) Farben, Effekte, Verbinder, Schriftarten: theme_parts.rs draws their
@@ -840,6 +842,10 @@ fn menu(app: &mut Diagrammer, ui: &mut Ui, pid: u32, items: &[It]) {
     }
     // (JD21 groups) Shape ändern's gallery
     if crate::change_shape::flyout(app, ui, pid) {
+        return;
+    }
+    // (JD52) Symbol's characters
+    if crate::dlg_symbol::flyout(app, ui, pid) {
         return;
     }
     // (JD19) Erweiterte Datengrafiken: the document's graphics as tiles above the rows

@@ -2171,3 +2171,22 @@ Termine importieren	Import Appointments	Importar citas	Importa appuntamenti	Impo
 {} Termine übernommen, {} außerhalb des gezeigten Zeitraums übergangen.	{} appointments added, {} outside the period shown left out.	{} citas añadidas, {} fuera del periodo mostrado omitidas.	{} appuntamenti aggiunti, {} fuori dal periodo mostrato tralasciati.	{} rendez-vous ajoutés, {} hors de la période affichée ignorés.
 {} Termine übernommen.	{} appointments added.	{} citas añadidas.	{} appuntamenti aggiunti.	{} rendez-vous ajoutés.
 Die Termine lassen sich nicht importieren: {}	The appointments cannot be imported: {}	No se pueden importar las citas: {}	Impossibile importare gli appuntamenti: {}	Impossible d'importer les rendez-vous : {}
+Weitere Symbole …	More Symbols …	Más símbolos …	Altri simboli …	Autres symboles …
+Bereich	Subset	Subconjunto	Sottoinsieme	Sous-ensemble
+Zeichencode (hex)	Character code (hex)	Código de carácter (hex)	Codice carattere (hex)	Code du caractère (hex)
+Zuletzt verwendete Symbole	Recently used symbols	Símbolos usados recientemente	Simboli usati di recente	Symboles récemment utilisés
+Symbol einfügen	Insert symbol	Insertar símbolo	Inserisci simbolo	Insérer un symbole
+Lateinisch-1, Ergänzung	Latin-1 Supplement	Suplemento Latín-1	Supplemento Latino-1	Supplément Latin-1
+Lateinisch, erweitert-A	Latin Extended-A	Latín extendido A	Latino esteso A	Latin étendu A
+Griechisch	Greek	Griego	Greco	Grec
+Kyrillisch	Cyrillic	Cirílico	Cirillico	Cyrillique
+Allgemeine Interpunktion	General Punctuation	Puntuación general	Punteggiatura generale	Ponctuation générale
+Währungszeichen	Currency Symbols	Símbolos de moneda	Simboli di valuta	Symboles monétaires
+Buchstabenähnliche Symbole	Letterlike Symbols	Símbolos de tipo letra	Simboli letterali	Symboles de type lettre
+Zahlzeichen	Number Forms	Formas numéricas	Forme numeriche	Formes numérales
+Mathematische Operatoren	Mathematical Operators	Operadores matemáticos	Operatori matematici	Opérateurs mathématiques
+Technische Zeichen	Miscellaneous Technical	Técnicos varios	Simboli tecnici vari	Signes techniques divers
+Rahmen und Blöcke	Box Drawing and Blocks	Dibujo de cuadros y bloques	Disegno di riquadri e blocchi	Filets et blocs
+Geometrische Formen	Geometric Shapes	Formas geométricas	Forme geometriche	Formes géométriques
+Verschiedene Symbole	Miscellaneous Symbols	Símbolos varios	Simboli vari	Symboles divers
+Dingbats	Dingbats	Dingbats	Dingbat	Casseaux

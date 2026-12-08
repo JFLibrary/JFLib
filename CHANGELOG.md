@@ -131,6 +131,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_io:** (JD52) Stencil sources: layer: and shape_categories: in stencil.txt (every master) and in a master's header (- for none); the master page gets a Layer row per layer with the names in five languages (stencil::LAYERS, User.JFD_Layer<n>), every shape of the master LayerMember, the master shape User.msvShapeCategories
 - **diagram_core:** (JD52) instance::bring_layers_in: a dropped master's layers named in the language of the drop (User.JFD_Layer<n> of the master page); place uses it
 - **Tests:** (JD52) diagramiotest stencils/layers (the stencils' layers and categories, every layer known, a drop's page layers)
+- **JFDiagrammer:** (JD52) Einfügen › Symbol (RE-14, RK-11), also in Textwerkzeuge › Text while a text is edited: twenty characters, the recently used first, and Weitere Symbole (Unicode blocks, the character code, Einfügen keeps the dialog open); at the caret, the editing going on behind it, else at the end of the selected shapes' text; one undo step
 
 ### Changed
 

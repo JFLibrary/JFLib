@@ -45,6 +45,8 @@ pub(crate) struct TextCmds {
     pub field: crate::dlg_field::FieldDlg,
     pub link: crate::dlg_link::LinkDlg,
     pub find: crate::dlg_find::FindDlg,
+    /// (JD52) Symbol: the recently used characters, the dialog
+    pub symbol: crate::dlg_symbol::SymbolDlg,
     /// the text edited last: shape key, caret (shown characters), the edit revision after it
     pub last: Option<(u64, usize, u32)>,
     /// the caret of the next editing start (a field put in while editing), the register shown
@@ -64,6 +66,7 @@ impl Default for TextCmds {
             field: Default::default(),
             link: Default::default(),
             find: Default::default(),
+            symbol: Default::default(),
             last: None,
             caret: None,
             reg: None,
@@ -78,7 +81,8 @@ pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
     let open = app.opened.is_some();
     let sel = !app.se.sel.is_empty() || app.text.is_some();
     match id {
-        TEXT_DIALOG | FORMAT_TEXT | FIELD => open && sel,
+        // (JD52) Symbol as Feld: at the caret, else into the selected shapes' text
+        TEXT_DIALOG | FORMAT_TEXT | FIELD | SYMBOL => open && sel,
         // (JD22 pages, PG-12) nothing selected: the page's own links
         LINK | HYPERLINK => open,
         TEXT_BOX_V | FIND | REPLACE => open,
@@ -97,6 +101,7 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     crate::dlg_field::dialog(app, ui);
     crate::dlg_link::dialog(app, ui);
     crate::dlg_find::dialog(app, ui);
+    crate::dlg_symbol::dialog(app, ui);
     // the links of the selected shape as rows of its menu (ZF-12)
     let rows: Vec<String> = crate::dlg_link::menu_rows(app);
     ui.menu_list(LINK_ROWS, &rows);
