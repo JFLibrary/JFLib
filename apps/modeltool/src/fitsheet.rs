@@ -77,7 +77,9 @@ fn camera_of(f: &Finding, pieces: &[Piece], tree: &Tree) -> (Vec3, Vec3) {
     let reach = match f.kind {
         Kind::Penetrates => (f.amount * 5.0).max(ext_a.min(1.2) * 0.5),
         Kind::Floats => ((f.at - f.to).length() * 3.0).max(ext_a.min(1.2) * 0.6),
-        Kind::Hidden | Kind::Coincident => ext_a * 0.8,
+        // (from outside the piece it lies in: as far again as it lies deep)
+        Kind::Hidden => (ext_a * 0.8).max((f.to - f.at).length() * 2.0 + ext_a * 0.5),
+        Kind::Coincident => ext_a * 0.8,
         Kind::FreeEnd => ext_a.min(1.0) * 0.5,
         Kind::Open => f.amount * 1.2,
     }

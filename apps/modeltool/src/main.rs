@@ -20,6 +20,10 @@
 //                                                its .glb into render3d, the figure skinned on the GPU, every part of
 //                                                render3d's look on, morning and evening; NAME_alt.png the old path
 //                                                (sample_look.rs); --bench the GPU's time per frame
+//   modeltool FILE.jfs --pruefen [--regeln R.jfs] (GAME2 quality round) the fit check in the build (fit.rs, fitrun.rs):
+//                                                floating, penetrating, hidden pieces, free ends, empty openings; the
+//                                                list pruefung.txt and the inspection sheet pruefbogen_N.png; exit 3 on
+//                                                a finding (also --report; --stilprobe DIR --pruefen: the style sample)
 //   modeltool --watch FILE.jfs [--param ...]     the observation mode: a window with the model, built again when
 //                                                the script or a module is saved (watch.rs, watch_ui.rs)
 //   modeltool --bench FILE.jfs [--runs N] [--param ...]   JFScript's speed target (G6, S5): the run split into
@@ -105,6 +109,7 @@ fn usage() -> i32 {
     out("        modeltool --examples ORDNER [--size PX] | --watch DATEI.jfs [--param ...] | --version | --help\n");
     out("        modeltool --bench DATEI.jfs [--runs N] [--param ...]   (die Messung nach G6 von JFScript)\n");
     out("        modeltool --stilprobe ORDNER [--views markt,ecke,erker,figur,auto] [--light morgen,abend] [--res BxH] [--tex N] [--no-alt] [--bench]\n");
+    out("        modeltool DATEI.jfs --pruefen [--regeln REGELN.jfs] | --stilprobe ORDNER --pruefen [--regeln REGELN.jfs] [--no-images]   (die Passung)\n");
     out("Schreibt ORDNER/report.json, model.glb, front.png, side.png, top.png, iso.png und sheet.png (vorn | rechts über oben | schräg).\n");
     out("Exit-Code 0: gebaut und alle Prüfungen bestanden; 1: Fehler im Skript; 3: gebaut, aber eine Prüfung fehlgeschlagen; 2: Aufruf.\n");
     0
