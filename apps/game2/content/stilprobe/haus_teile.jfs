@@ -190,7 +190,8 @@ fn _rahmen(x0, y0, x1, y1, s, z0, z1) {
 ///   laden   das Material der Läden (nil: keine); platz: [links, rechts] der Platz neben der Öffnung für sie (ohne:
 ///           genug); vor: wo ihre Rückseite liegt, vor dem, worauf sie liegen (ohne: vor den Balken, VOR + 0,005)
 ///   bank    das Material der Fensterbank (nil: keine)
-///   raum    wie tief hinter der Außenseite der Wand das Dunkel des Raums liegt (ohne: hinter der Putzschicht)
+///   raum    wie tief hinter der Außenseite der Wand das Dunkel des Raums beginnt, eine Platte von 6 mm, die an der Wand
+///           dahinter liegt (ohne: an der Putzschicht)
 /// Teile [{m, mat, name}]
 fn fenster(w, h, o = {}) {
   let t = []
@@ -246,11 +247,11 @@ fn fenster(w, h, o = {}) {
   t.push(teil(rahmen, mat_r, "fensterrahmen"))
   t.push(teil(kiste(r - 0.01, r - 0.01, -0.064, w - r + 0.01, h - r + 0.01, -0.056), "glas", "glas"))
   // dahinter: Gardinen links und rechts, und der Raum, dunkel
-  let tief = o.raum ?? (PUTZ - 0.004)
+  let tief = o.raum ?? (PUTZ - 0.006)
   let gb = math.min(0.26, w * 0.19)
-  let gard = [kiste(r, r + 0.02, -0.104, r + gb, h - r - 0.01, -0.092), kiste(w - r - gb, r + 0.02, -0.104, w - r, h - r - 0.01, -0.092)]
+  let gard = [kiste(r - 0.02, r + 0.02, -0.097, r + gb, h - r + 0.02, -0.085), kiste(w - r - gb, r + 0.02, -0.097, w - r + 0.02, h - r + 0.02, -0.085)]
   t.push(teil(geom.merge(gard), "gardine", "gardine"))
-  t.push(teil(kiste(0.001, 0.001, -tief - 0.006, w - 0.001, h - 0.001, -tief), "raum", "raum"))
+  t.push(teil(kiste(0, 0, -tief - 0.006, w, h, -tief), "raum", "raum"))
   // die Bank: vorn über die Wand hinaus, ein wenig breiter als die Öffnung
   if o.bank != nil {
     t.push(teil(latte(-0.04, -0.05, -0.1, w + 0.04, 0.0, 0.1), o.bank, "fensterbank"))
@@ -295,24 +296,29 @@ fn laden(w, h, falt, abstand, mat, nr = 0) {
   let zf = d                            // die Vorderseite des äußeren Blatts
   if falt {
     holz_l.push(blatt(0))
-    holz_l.push(blatt(d + 0.002))
-    zf = 2 * d + 0.002
+    holz_l.push(blatt(d))
+    zf = 2 * d
   } else {
     holz_l.push(blatt(0))
   }
   let lh = 0.09
   let y1 = h * 0.12
   let y2 = h * 0.78
-  holz_l.push(latte(0.03, y1, zf, b - 0.03, y1 + lh, zf + 0.025, true))
-  holz_l.push(latte(0.03, y2, zf, b - 0.03, y2 + lh, zf + 0.025, true))
+  let l1 = latte(0.03, y1, zf, b - 0.03, y1 + lh, zf + 0.025, true)
+  let l2 = latte(0.03, y2, zf, b - 0.03, y2 + lh, zf + 0.025, true)
+  holz_l.push(l1)
+  holz_l.push(l2)
+  // die Strebe von Mitte zu Mitte der Leisten, dann an ihnen abgeschnitten: sie sitzt genau zwischen ihnen
   let sb = math.min(0.08, b * 0.28)
-  holz_l.push(stab(0.035 + sb / 2, y1 + lh / 2, b - 0.035 - sb / 2, y2 + lh / 2, sb, zf, zf + 0.022, true))
+  let strebe = geom.difference(stab(0.035 + sb / 2, y1 + lh / 2, b - 0.035 - sb / 2, y2 + lh / 2, sb, zf, zf + 0.022), l1, l2)
+  holz_l.push(strebe.move(BRETT_U, BRETT_U, BRETT_U).uv(20).move(-BRETT_U, -BRETT_U, -BRETT_U))
   // Eisen: je Leiste ein Kloben aus der Wand mit der Rolle des Bandes, am freien Rand ein Halter aus der Wand
+  // (die Kloben 2 cm in dem, worauf der Laden 5 mm vor liegt; der Halter 2 cm in der Wand, er endet an der Rückseite)
   let eisen = []
   for y in [y1 + 0.02, y2 + 0.02] {
-    eisen.push(kiste(-0.012, y, -abstand - 0.02, 0.012, y + 0.05, 0.004))
+    eisen.push(kiste(-0.012, y, -0.025, 0.012, y + 0.05, 0))
   }
-  eisen.push(kiste(b - 0.012, y1 + 0.03, -abstand - 0.02, b + 0.012, y1 + 0.045, zf + 0.006))
+  eisen.push(kiste(b - 0.025, y1 + 0.03, -abstand - 0.02, b - 0.005, y1 + 0.045, 0))
   let lm = geom.merge(holz_l)
   _pruefe_box(lm, [0, 0, 0], [b, h, zf + 0.025], "Laden")
   return [teil(lm, mat, "laden"), teil(geom.merge(eisen).uv(1), "eisen", "ladenbeschlag")]
@@ -350,7 +356,6 @@ fn _tuerblatt(x0, x1, hoch, z0, z1, glas, mat, griff, tief) {
     if glas && f.oben {
       platte = geom.difference(platte, kiste(f.x0, f.y0, z0 - 0.01, f.x1, f.y1, z1 + 0.01))
       t.push(teil(kiste(f.x0 - 0.005, f.y0 - 0.005, (z0 + z1) / 2 - 0.004, f.x1 + 0.005, f.y1 + 0.005, (z0 + z1) / 2 + 0.004), "glas", "tuerglas"))
-      t.push(teil(kiste(f.x0, f.y0, -tief - 0.006, f.x1, f.y1, -tief), "raum", "raum"))
       // eine Sprosse in der Mitte
       let xm = (f.x0 + f.x1) / 2
       blatt.push(latte(xm - 0.012, f.y0, (z0 + z1) / 2 + 0.004, xm + 0.012, f.y1, z1 + 0.01, true))
@@ -380,12 +385,12 @@ fn _tuerblatt(x0, x1, hoch, z0, z1, glas, mat, griff, tief) {
 /// Oberlicht mit Sprosse über einem Kämpfer, ein Blatt (zwei: fluegel 2) aus Brettern mit aufgesetzten Leisten um die
 /// Füllungen (glas: oben verglast), Knauf und Langschild, davor zwei Stufen.  o: {holz: das Material der Tür ("tuer"),
 /// zarge ("rahmen_gruen"), stufe: das Material der Stufen (nil: keine), fluegel (1), glas (false), raum: wie tief
-/// hinter der Wand das Dunkel liegt (0,45)}.  Teile
+/// hinter der Wand die dunkle Platte beginnt (0,494: 6 mm vor der Rückseite einer 50 cm tiefen Öffnung)}.  Teile
 fn tuer(w, h, o = {}) {
   let t = []
   let mt = o.holz ?? "tuer"
   let nf = o.fluegel ?? 1
-  let tief = o.raum ?? 0.45
+  let tief = o.raum ?? 0.494
   let zr = 0.07
   let z0 = -0.11                          // die Zarge von z0 bis z1
   let z1 = -0.01
@@ -397,7 +402,7 @@ fn tuer(w, h, o = {}) {
   zarge.push(latte(w / 2 - 0.015, yk + kh, -0.072, w / 2 + 0.015, h - zr, -0.04))
   t.push(teil(geom.merge(zarge), o.zarge ?? "rahmen_gruen", "zarge"))
   t.push(teil(kiste(zr, yk + kh, -0.076, w - zr, h - zr, -0.068), "glas", "oberlicht"))
-  t.push(teil(kiste(zr, yk + kh, -tief - 0.006, w - zr, h - zr, -tief), "raum", "raum"))
+  t.push(teil(kiste(0, 0, -tief - 0.006, w, h, -tief), "raum", "raum"))
   // die Blätter: zwischen der Zarge, unter dem Kämpfer, zwei mit einer Schlagleiste über der Fuge
   let bw = (w - 2 * zr) / nf
   for i in 0..nf {
@@ -418,12 +423,20 @@ fn tuer(w, h, o = {}) {
 
 fn _paar(v) { return type(v) == "list" ? v : [v, v] }
 
+/// ob sich die Boxen zweier Meshes überlappen
+fn _ueberlappen(a, b) {
+  let p = a.bounds()
+  let q = b.bounds()
+  return p.min.x < q.max.x && q.min.x < p.max.x && p.min.y < q.max.y && q.min.y < p.max.y && p.min.z < q.max.z && q.min.z < p.max.z
+}
+
 /// Ein Satteldach über einem Grundriss L (entlang x, der First) x D (entlang z), mittig über dem Ursprung, die Traufe auf
 /// y = 0 an der Außenseite der Wände: neigung in Grad, Überstand ue_t an der Traufe ([vorn +z, hinten -z] oder eine
 /// Zahl), ue_g am Giebel ([links -x, rechts +x]; 0, wo ein Nachbar anschließt: dort kein Ortgang).  Die Deckung aus
 /// Reihen von Biberschwanzziegeln (je 15 cm, jede auf der darunter, die oberste endet am First), Firstziegel über die
-/// ganze Länge, Ortgangbretter.  {teile, first} (first: die Höhe des Firsts über der Traufe)
-fn satteldach(L, D, neigung, ue_t = 0.45, ue_g = 0.35, mat_dach = "dach") {
+/// ganze Länge, Ortgangbretter.  aus: ein konvexer Körper im Bezug des Dachs, der durch die Deckung steht (ein Erker):
+/// Reihen und Bretter, die er schneidet, enden an ihm.  {teile, first} (first: die Höhe des Firsts über der Traufe)
+fn satteldach(L, D, neigung, ue_t = 0.45, ue_g = 0.35, mat_dach = "dach", aus = nil) {
   let t = []
   let tn = math.tan_deg(neigung)
   let first = D / 2 * tn
@@ -438,15 +451,26 @@ fn satteldach(L, D, neigung, ue_t = 0.45, ue_g = 0.35, mat_dach = "dach") {
     // und an die Traufe gesetzt; die hintere gespiegelt
     let s_len = (D / 2 + ut[k]) / math.cos_deg(neigung)    // Länge entlang des Gefälles bis zum First
     let n = int(math.ceil(s_len / c))
+    let kipp = math.atan(dicke / (c + 0.12)) * 180 / math.pi * 0.9
     let reihen = []
     for j in 0..n {
       let tiefe = math.min(c + 0.12, s_len + 0.02 - j * c)
-      let r = geom.box(lx, dicke, tiefe).move(0.37 * j, 0, 0).uv(1).move(xm - 0.37 * j, 0, 0)
-      r = r.move(0, 0, -tiefe / 2).rotate_x(-math.atan(dicke / (c + 0.12)) * 180 / math.pi * 0.9).move(0, 0, -j * c)
+      // hin: aus dem Bezug, in dem die Reihe ihre UV bekommt, an ihren Platz; her: zurück (für eine geschnittene Reihe)
+      let hin = fn(m) {
+        let a = m.move(xm - 0.37 * j, 0, -tiefe / 2).rotate_x(-kipp).move(0, 0, -j * c).rotate_x(neigung).move(0, -ut[k] * tn + 0.02, D / 2 + ut[k])
+        return k == 0 ? a : a.mirror("z")
+      }
+      let her = fn(m) {
+        let a = k == 0 ? m : m.mirror("z")
+        return a.move(0, ut[k] * tn - 0.02, -D / 2 - ut[k]).rotate_x(-neigung).move(0, 0, j * c).rotate_x(kipp).move(0.37 * j - xm, 0, tiefe / 2)
+      }
+      let r = hin(geom.box(lx, dicke, tiefe).move(0.37 * j, 0, 0).uv(1))
+      if aus != nil && _ueberlappen(r, aus) {
+        r = hin(her(geom.difference(r, aus)).uv(1))
+      }
       reihen.push(r)
     }
-    let seite = geom.merge(reihen).rotate_x(neigung).move(0, -ut[k] * tn + 0.02, D / 2 + ut[k])
-    t.push(teil(k == 0 ? seite : seite.mirror("z"), mat_dach, "dachseite"))
+    t.push(teil(geom.merge(reihen), mat_dach, "dachseite"))
   }
   // die Firstziegel: Halbschalen gleichmäßig über die ganze Länge der Deckung, keiner darüber hinaus
   let fz = geom.cylinder(0.11, 0.38, 12).rotate_z(90).scale(1, 0.75, 1).move(0.19, 0, 0)
@@ -464,8 +488,13 @@ fn satteldach(L, D, neigung, ue_t = 0.45, ue_g = 0.35, mat_dach = "dach") {
       for k in [0, 1] {
         // bis zur Traufe; endet die Traufe an einer Nachbarwand, so weit kürzer, dass seine Oberkante nicht über sie reicht
         let sl = (D / 2 + ut[k] - (ut[k] < 0.05 ? 0.1 * math.sin_deg(neigung) : 0)) / math.cos_deg(neigung)
-        let brett = holz(sl, 0.22, 0.035).move(sl / 2, -0.12, 0).rotate_z(-neigung).rotate_y(k == 0 ? -90 : 90)
-        t.push(teil(brett.move(x, first + 0.02, 0), "eiche", "ortgang"))
+        let ry = k == 0 ? -90 : 90
+        let hin = fn(m) { return m.move(sl / 2, -0.12, 0).rotate_z(-neigung).rotate_y(ry).move(x, first + 0.02, 0) }
+        let brett = hin(holz(sl, 0.22, 0.035))
+        if aus != nil && _ueberlappen(brett, aus) {
+          brett = hin(geom.difference(brett, aus).move(-x, -first - 0.02, 0).rotate_y(-ry).rotate_z(neigung).move(-sl / 2, 0.12, 0).uv(1))
+        }
+        t.push(teil(brett, "eiche", "ortgang"))
       }
     }
   }
@@ -513,8 +542,8 @@ fn fallrohr(y0, z0, w) {
       let ns = int(math.ceil(lang / 1.6))
       for s in 0..ns {
         let ys = y_end + lang * (s + 0.5) / ns
-        schellen.push(geom.torus(0.05, 0.011, 12, 6).move(0, ys - 0.011, z))
-        schellen.push(kiste(-0.008, ys - 0.01, w[k][1] - 0.03, 0.008, ys + 0.01, z - 0.045))
+        schellen.push(geom.torus(0.056, 0.011, 12, 6).move(0, ys - 0.011, z))
+        schellen.push(kiste(-0.008, ys - 0.01, w[k][1] - 0.02, 0.008, ys + 0.01, z - 0.066))
       }
     }
     pfad.push([0, y_end, z])
@@ -573,9 +602,9 @@ fn fuellholz(L, aus) {
 }
 
 /// Ein Fachwerkgeschoss einer Fassade W x H (Bezug der Fassade): die Balken, der Putz mit den Öffnungen, die Fenster mit
-/// ihren Läden.  m: {balken, putz, rahmen, laden, bank (laden, bank: nil für keine), rand: [links, rechts] was an den
-/// Enden der Fassade für Läden tabu ist (0,02), ende: siehe fachwerk}.  Der Platz für die Läden: bis zur Mitte zwischen
-/// zwei Fenstern, außen bis zum Rand.  Teile
+/// ihren Läden.  m: {balken, putz, rahmen, laden, bank (laden, bank: nil für keine), raum (siehe fenster), rand:
+/// [links, rechts] was an den Enden der Fassade für Läden tabu ist (0,02), ende: siehe fachwerk}.  Der Platz für die
+/// Läden: bis zur Mitte zwischen zwei Fenstern, außen bis zum Rand.  Teile
 fn geschoss(W, H, felder, fopts, m) {
   let t = []
   let fw = fachwerk(W, H, felder, fopts, m.ende ?? 0)
@@ -589,7 +618,7 @@ fn geschoss(W, H, felder, fopts, m) {
   for o in fen {
     let links = i == 0 ? o.x - rand[0] : (o.x - fen[i - 1].x - fen[i - 1].w) / 2 - 0.01
     let rechts = i == len(fen) - 1 ? W - rand[1] - o.x - o.w : (fen[i + 1].x - o.x - o.w) / 2 - 0.01
-    for p in fenster(o.w, o.h, {rahmen: m.rahmen, laden: m.laden, bank: m.bank, platz: [links, rechts]}) {
+    for p in fenster(o.w, o.h, {rahmen: m.rahmen, laden: m.laden, bank: m.bank, platz: [links, rechts], raum: m.raum}) {
       t.push(teil(p.m.move(o.x, o.y, 0), p.mat, p.name))
     }
     i += 1

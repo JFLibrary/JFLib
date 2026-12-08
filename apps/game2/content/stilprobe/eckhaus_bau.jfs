@@ -61,30 +61,36 @@ fn bauen(f = {}) {
   let ra = ri + 0.17
   let k = 0
   while k < 9 {
+    // ein Keilstein: außen gerade, innen ein Bogen aus vier Stücken (so liegt er am Rahmen des Oberlichts an)
     let a0 = 180.0 * k / 9.0 + 0.4
     let a1 = 180.0 * (k + 1) / 9.0 - 0.4
-    let p = [[ri * math.cos_deg(a0), ri * math.sin_deg(a0)], [ra * math.cos_deg(a0), ra * math.sin_deg(a0)],
-             [ra * math.cos_deg(a1), ra * math.sin_deg(a1)], [ri * math.cos_deg(a1), ri * math.sin_deg(a1)]]
+    let p = [[ra * math.cos_deg(a1), ra * math.sin_deg(a1)], [ra * math.cos_deg(a0), ra * math.sin_deg(a0)]]
+    for q in 0..5 {
+      let a = a0 + (a1 - a0) * q / 4
+      p.push([ri * math.cos_deg(a), ri * math.sin_deg(a)])
+    }
     gew.push(geom.extrude(p, 0.12).move(tuer.x + tuer.w / 2, yb, 0.02))
     k += 1
   }
   t.push(ht.teil(geom.merge(gew), "sandstein", "gewaende"))
-  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "granit", raum: 0.45}) {
+  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "granit", raum: 0.494}) {
     t.push(ht.teil(p.m.move(tuer.x, 0.3, 0), p.mat, p.name))
   }
   let halb = fn(r, z0, z1) {
     // eine halbe Scheibe über y = 0 im Bezug der Tür, von z0 bis z1
     return geom.difference(geom.cylinder(r, z1 - z0, 24).rotate_x(90).move(0, 0, z0), ht.kiste(-r - 0.1, -r - 0.1, z0 - 0.1, r + 0.1, 0, z1 + 0.1))
   }
-  let bogen_rahmen = geom.difference(halb(ri, -0.11, -0.01), halb(ri - 0.07, -0.12, 0.0))
-  let spr = [bogen_rahmen]
+  // der Rahmen des Bogens etwas kleiner als die Öffnung (sein Vieleck bleibt in ihr), drei Sprossen von einer Nabe über
+  // dem Kämpfer bis 5 mm in den Rahmen
+  let bogen_rahmen = geom.difference(halb(ri - 0.004, -0.11, -0.01), halb(ri - 0.07, -0.12, 0.0))
+  let spr = [bogen_rahmen, halb(0.04, -0.072, -0.04)]
   for a in [45, 90, 135] {
-    spr.push(ht.stab(0, 0, (ri - 0.03) * math.cos_deg(a), (ri - 0.03) * math.sin_deg(a), 0.03, -0.072, -0.04))
+    spr.push(ht.stab(0.03 * math.cos_deg(a), 0.03 * math.sin_deg(a), (ri - 0.065) * math.cos_deg(a), (ri - 0.065) * math.sin_deg(a), 0.03, -0.072, -0.04))
   }
   let tx = tuer.x + tuer.w / 2
   t.push(ht.teil(geom.merge(spr).move(tx, yb, 0).uv(1), "rahmen_gruen", "bogenrahmen"))
   t.push(ht.teil(halb(ri - 0.06, -0.076, -0.068).move(tx, yb, 0), "glas", "oberlicht"))
-  t.push(ht.teil(halb(ri, -0.456, -0.45).move(tx, yb, 0), "raum", "raum"))
+  t.push(ht.teil(halb(ri, -0.5, -0.494).move(tx, yb, 0), "raum", "raum"))
   // Fenster mit Gewänden vorn und zur Gasse: die Sohlbank bündig unter der Öffnung, Seiten und Sturz darauf; die Läden
   // liegen vor den Gewänden (gefaltet, wo zwei Fenster nah beieinander stehen)
   let fenster_eg = fn(x, w, platz) {
@@ -96,7 +102,7 @@ fn bauen(f = {}) {
       ht.kiste(x - gw, fy + fh, -0.02, x + w + gw, fy + fh + gw, 0.06),
     ]
     p.push(ht.teil(geom.merge([s.bevel(0.01, 1) for s in g]), "sandstein", "gewaende"))
-    for q in ht.fenster(w, fh, {laden: "laden_gruen", platz: platz, vor: 0.065, raum: 0.45}) {
+    for q in ht.fenster(w, fh, {laden: "laden_gruen", platz: platz, vor: 0.065, raum: 0.494}) {
       p.push(ht.teil(q.m.move(x, fy, 0), q.mat, q.name))
     }
     return p
@@ -158,7 +164,8 @@ fn bauen(f = {}) {
   let y0 = H0 + 0.1
   let hh = H1 + H2 - 0.1
   let ende = ht.VOR * math.tan_deg(22.5) + 0.003
-  let me = {balken: M.balken, putz: M.putz, rahmen: "rahmen", bank: "eiche", ende: ende}
+  // (der Körper des Erkers steht 11 cm hinter den Flächen: dort liegt das Dunkel hinter den Fenstern)
+  let me = {balken: M.balken, putz: M.putz, rahmen: "rahmen", bank: "eiche", ende: ende, raum: ap - (R - 0.12) * math.cos_deg(22.5) - 0.006}
   // der Körper: ein achteckiges Prisma (zum Teil im Haus)
   t.push(ht.teil(geom.cylinder(R - 0.12, hh, 8).rotate_y(22.5).move(cx, y0, cz), M.putz, "erker"))
   let stockwerke = [{y: y0, h: H1 - 0.1, fh: 1.25, wand: J1}, {y: y0 + H1 - 0.1, h: H2, fh: 1.2, wand: J1 + J2}]
@@ -215,8 +222,11 @@ fn bauen(f = {}) {
   let L = W + jw
   let DD = D + jw
   let ue_t = 0.5
-  let dach = ht.satteldach(L, DD, NEIGUNG, ue_t, [links ? 0.0 : 0.4, 0.4], "dach")
   let dmitte = [L / 2, jw / 2 - D / 2]
+  // der Erker steht durch die Traufe: die Reihen enden an seinem Putz (2 mm in ihm; seine Balken stehen 3 cm in die
+  // Reihen), bis zu seinem Kranz
+  let erker_prisma = geom.cylinder((ap - 0.002) / math.cos_deg(22.5), ytop + 0.18 - (yd - 1.0), 8).rotate_y(22.5).move(cx, yd - 1.0, cz)
+  let dach = ht.satteldach(L, DD, NEIGUNG, ue_t, [links ? 0.0 : 0.4, 0.4], "dach", erker_prisma.move(-dmitte[0], -yd, -dmitte[1]))
   for p in dach.teile {
     t.push(ht.teil(p.m.move(dmitte[0], yd, dmitte[1]), p.mat, p.name))
   }

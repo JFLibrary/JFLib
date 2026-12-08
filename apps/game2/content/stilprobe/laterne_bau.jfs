@@ -85,7 +85,7 @@ fn bauen() {
   spr.push(geom.cylinder(rk0 + 0.1, 0.05, 6).rotate_y(30).move(0, ys + hs, 0))
   t.push(ht.teil(geom.merge(spr).uv(0.5), "gusseisen", "kopf rahmen"))
   // drinnen: zwei Gasglühstrümpfe an einem Rohr
-  let glueh = [geom.cylinder(0.008, 0.2, 8).move(0, ys, 0), ht.kiste(-0.05, ys + 0.125, -0.006, 0.05, ys + 0.145, 0.006)]
+  let glueh = [geom.cylinder(0.008, 0.2, 8).move(0, ys, 0), ht.kiste(-0.05, ys + 0.12, -0.006, 0.05, ys + 0.14, 0.006)]
   for x in [-0.045, 0.045] {
     glueh.push(geom.sphere(0.028, 12).scale(1, 1.4, 1).move(x, ys + 0.14, 0))
   }

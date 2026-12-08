@@ -19,7 +19,8 @@ fn masse() {
 }
 
 /// eine Uhr: ein Gehäuse (Zylinder) hinter dem Ziffernblatt, Zeiger und ein Rand um seine Vorderkante, Durchmesser d, die
-/// Mitte des Blatts bei (0, 0, 0), das Blatt nach +z (beide: auch eines nach -z, für eine hängende Uhr); Teile
+/// Mitte des Blatts bei (0, 0, 0), das Blatt nach +z (beide: auch eines nach -z, für eine hängende Uhr).  Der Rand liegt
+/// außen am Gehäuse (sein Ring ist um seine Stärke weiter), Blatt, Striche und Zeiger liegen aufeinander.  Teile
 fn uhr(d, mat_gehaeuse = "messing", beide = false) {
   let r = d / 2
   let tg = d * 0.14                                // die Tiefe des Gehäuses
@@ -32,15 +33,15 @@ fn uhr(d, mat_gehaeuse = "messing", beide = false) {
   for s in seiten {
     let z0 = s == 1 ? (beide ? tg / 2 : 0) : -tg / 2
     let vorn = fn(m) { return s == 1 ? m.move(0, 0, z0) : m.mirror("z").move(0, 0, z0) }
-    rand.push(vorn(geom.torus(r, d * 0.04, 32, 8).rotate_x(90).move(0, 0, -d * 0.04)))
+    rand.push(vorn(geom.torus(r + d * 0.04, d * 0.04, 32, 8).rotate_x(90).move(0, 0, -d * 0.04)))
     blatt.push(vorn(geom.cylinder(r * 0.9, 0.004, 32).rotate_x(90)))
-    // Stundenstriche und zwei Zeiger, um die Mitte des Blatts gedreht
+    // Stundenstriche und zwei Zeiger auf dem Blatt, um seine Mitte gedreht, eine Kappe darauf
     for k in 0..12 {
-      striche.push(vorn(geom.box(d * 0.02, d * 0.08, 0.004).move(0, r * 0.72, 0.004).rotate_z(k * 30)))
+      striche.push(vorn(geom.box(d * 0.02, d * 0.08, 0.004).move(0, r * 0.72, 0.006).rotate_z(k * 30)))
     }
     striche.push(vorn(geom.box(d * 0.035, r * 0.5, 0.004).move(0, 0, 0.006).rotate_z(-60)))
-    striche.push(vorn(geom.box(d * 0.025, r * 0.75, 0.004).move(0, 0, 0.008).rotate_z(35)))
-    striche.push(vorn(geom.cylinder(d * 0.03, 0.006, 12).rotate_x(90).move(0, 0, 0.006)))
+    striche.push(vorn(geom.box(d * 0.025, r * 0.75, 0.004).move(0, 0, 0.006).rotate_z(35)))
+    striche.push(vorn(geom.cylinder(d * 0.03, 0.004, 12).rotate_x(90).move(0, 0, 0.008)))
   }
   t.push(ht.teil(geom.merge(rand), mat_gehaeuse, "uhr rand"))
   t.push(ht.teil(geom.merge(blatt), "auge", "uhr blatt"))
@@ -96,8 +97,9 @@ fn bauen(f = {}) {
     }
   }
   t.push(ht.teil(geom.merge(rand), "gold", "schild schmuck"))
-  for p in uhr(0.26, "gold") {
-    t.push(ht.teil(p.m.move(W / 2, ya + sh / 2, 0.115), p.mat, p.name))
+  // (zwischen den goldenen Linien, das Gehäuse auf der Tafel)
+  for p in uhr(0.2, "gold") {
+    t.push(ht.teil(p.m.move(W / 2, ya + sh / 2, 0.09 + 0.2 * 0.14), p.mat, p.name))
   }
   t.push(ht.teil(ht.kiste(nl ? 0.0 : -0.15, yt, -0.02, nr ? W : W + 0.15, yt + 0.1, 0.24).bevel(0.025, 2).uv(1), "rahmen_gruen", "gesims"))
   // die Schaufenster: unten ein Rahmen, ein Kämpfer, Sprossen im Oberlicht, ein Mittelpfosten, Glas; dahinter die Auslage
@@ -115,14 +117,16 @@ fn bauen(f = {}) {
     r.push(ht.kiste(x0 + w / 2 - 0.025, y_bank + 0.06, -0.055, x0 + w / 2 + 0.025, yk, 0.015))
     t.push(ht.teil(geom.merge(r).uv(1), "rahmen_gruen", "schaufensterrahmen"))
     t.push(ht.teil(ht.kiste(x0, y_bank, -0.075, x1, y_sturz, -0.065), "glas", "schaufenster"))
-    t.push(ht.teil(ht.kiste(x0, y_bank, -0.496, x1, y_sturz, -0.49), "raum", "raum"))
-    t.push(ht.teil(ht.latte(x0 + 0.05, y_bank + 0.1, -0.48, x1 - 0.05, y_bank + 0.15, -0.12), "eiche_hell", "auslage"))
+    t.push(ht.teil(ht.kiste(x0, y_bank, -0.5, x1, y_sturz, -0.494), "raum", "raum"))
+    // das Brett liegt auf dem Boden der Öffnung und an ihrer Rückwand, die Ständer auf ihm, die Uhren auf den Ständern
+    t.push(ht.teil(ht.latte(x0 + 0.05, y_bank, -0.494, x1 - 0.05, y_bank + 0.05, -0.12), "eiche_hell", "auslage"))
     let i = 0
     for d in [0.42, 0.3, 0.36] {
       let xc = x0 + w * (0.22 + 0.28 * i)
-      t.push(ht.teil(geom.cylinder(0.02, 0.3, 8).move(xc, y_bank + 0.15, -0.38), "messing", "staender"))
+      // (hinter dem Rand der Uhr unter ihrem Gehäuse)
+      t.push(ht.teil(geom.cylinder(0.02, 0.3, 8).move(xc, y_bank + 0.05, -0.43), "messing", "staender"))
       for p in uhr(d) {
-        t.push(ht.teil(p.m.move(xc, y_bank + 0.45 + d / 2, -0.38 + d * 0.07), p.mat, p.name))
+        t.push(ht.teil(p.m.move(xc, y_bank + 0.35 + d / 2, -0.4 + d * 0.07), p.mat, p.name))
       }
       i += 1
     }
@@ -187,30 +191,35 @@ fn bauen(f = {}) {
     t.push(ht.teil(p.m.move(W * 0.78, fuss, zm - 0.6), p.mat, p.name))
   }
   // die Rinne vorn zwischen den Giebeln, das Fallrohr rechts vor dem Eckständer, unter dem Gesims zum Pfeiler hinunter
+  // (die Schellen in Ständer und Pfeiler)
   let y_rinne = yd - ue_t * tn
   let z_rinne = J1 + ue_t + 0.02
   let x_r0 = nl ? 0.05 : -0.2
   let x_r1 = nr ? W - 0.05 : W + 0.2
   t.push(ht.teil(ht.rinne(x_r1 - x_r0).move((x_r0 + x_r1) / 2, y_rinne, z_rinne), "zink", "rinne"))
-  for p in ht.fallrohr(y_rinne, z_rinne, [[H0, J1], [0, 0.1]]) {
+  for p in ht.fallrohr(y_rinne, z_rinne, [[H0, J1 + ht.VOR], [0, 0.1]]) {
     t.push(ht.teil(p.m.move(W - pb / 2, 0, 0), p.mat, p.name))
   }
-  // ---- die Taschenuhr am Ausleger: ein Arm aus Schmiedeeisen mit Ranke, an der Wand ein Eisen; die Uhr (zwei Blätter)
-  // hängt mit einer Öse an einer Kette
-  let ax = 0.75
+  // ---- die Taschenuhr am Ausleger: ein Arm aus Schmiedeeisen mit Ranke, an der Wand ein Eisen auf dem Eckständer (neben
+  // dem Laden des ersten Fensters); die Uhr (zwei Blätter) hängt mit einer Öse auf ihrem Gehäuse an einer Kette
+  let ax = 0.1
   let ay = H0 + 0.9
-  let arm = [ht.kiste(ax - 0.02, ay, J1, ax + 0.02, ay + 0.04, J1 + 1.1)]
-  arm.push(ht.kiste(ax - 0.02, ay - 0.5, J1 - 0.01, ax + 0.02, ay + 0.04, J1 + 0.04))
-  let ranke = geom.sweep(profile.circle(0.014, 8), [[0, -0.45, 0.03], [0, -0.3, 0.3], [0, -0.05, 0.55], [0, 0.01, 0.8]], false, 40)
+  let zw = J1 + ht.VOR                    // die Vorderseite des Eckständers
+  let arm = [ht.kiste(ax - 0.02, ay, zw + 0.02, ax + 0.02, ay + 0.04, J1 + 1.1)]
+  arm.push(ht.kiste(ax - 0.02, ay - 0.5, zw, ax + 0.02, ay + 0.04, zw + 0.04))
+  let ranke = geom.sweep(profile.circle(0.014, 8), [[0, -0.45, ht.VOR + 0.03], [0, -0.3, 0.28], [0, -0.06, 0.5], [0, 0.01, 0.7]], false, 40)
   arm.push(ranke.move(ax, ay, J1))
   arm.push(geom.torus(0.07, 0.012, 16, 6).rotate_z(90).move(ax + 0.012, ay - 0.068, J1 + 0.25))
-  arm.push(geom.sphere(0.035, 10).move(ax, ay - 0.015, J1 + 1.12))
+  arm.push(geom.sphere(0.035, 10).move(ax, ay - 0.015, J1 + 1.1))
   t.push(ht.teil(geom.merge(arm), "eisen", "ausleger"))
-  for p in uhr(0.62, "gold", true) {
-    t.push(ht.teil(p.m.rotate_y(90).move(ax, ay - 0.55, J1 + 0.78), p.mat, "schilduhr ${p.name}"))
+  let du = 0.62
+  let yu = ay - 0.55
+  for p in uhr(du, "gold", true) {
+    t.push(ht.teil(p.m.rotate_y(90).move(ax, yu, J1 + 0.78), p.mat, "schilduhr ${p.name}"))
   }
-  t.push(ht.teil(geom.torus(0.07, 0.016, 16, 6).rotate_x(90).rotate_y(90).move(ax - 0.016, ay - 0.17, J1 + 0.78), "gold", "schilduhr oese"))
-  t.push(ht.teil(geom.cylinder(0.008, 0.135, 6).move(ax, ay - 0.13, J1 + 0.78), "eisen", "schilduhr kette"))
+  let y_oese = yu + du / 2 + 0.086        // der Ring der Öse steht auf dem Gehäuse
+  t.push(ht.teil(geom.torus(0.07, 0.016, 16, 6).rotate_x(90).rotate_y(90).move(ax - 0.016, y_oese, J1 + 0.78), "gold", "schilduhr oese"))
+  t.push(ht.teil(geom.cylinder(0.008, ay - y_oese - 0.086, 6).move(ax, y_oese + 0.086, J1 + 0.78), "eisen", "schilduhr kette"))
   ht.pruefe_breite(t, nl ? 0 : -9, nr ? W : 99, "Ladenhaus")
   return t
 }

@@ -59,12 +59,12 @@ fn bauen(f = {}) {
   t.push(ht.teil(geom.merge([s.bevel(0.01, 1) for s in gt]), "sandstein", "gewaende"))
   let ys = tuer.y + tuer.h + gew / 2
   t.push(ht.teil(ht.kiste(tuer.x + tuer.w / 2 - 0.15, ys - 0.15, -0.03, tuer.x + tuer.w / 2 + 0.15, ys + 0.15, 0.07).bevel(0.015, 1), "sandstein", "schlussstein"))
-  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "sandstein", raum: 0.35}) {
+  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "sandstein", raum: 0.394}) {
     t.push(ht.teil(p.m.move(tuer.x, tuer.y, 0), p.mat, p.name))
   }
   // die Läden des Fensters liegen vor den Gewänden; links ist Platz bis zum Gewände der Tür
   let platz = [fen.x - (tuer.x + tuer.w + gew) - 0.02, W - fen.x - fen.w - 0.02]
-  for p in ht.fenster(fen.w, fen.h, {laden: ml, platz: platz, vor: 0.045, raum: 0.35}) {
+  for p in ht.fenster(fen.w, fen.h, {laden: ml, platz: platz, vor: 0.045, raum: 0.394}) {
     t.push(ht.teil(p.m.move(fen.x, fen.y, 0), p.mat, p.name))
   }
   // ---- die zwei Fachwerkgeschosse
