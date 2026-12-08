@@ -740,18 +740,16 @@ fn data_check(h: &mut H, oc: &Document) {
 fn template(h: &mut H) {
     for m in [Measure::Metric, Measure::Us] {
         let tag = format!("stencils/orgchart/template/{}", if m == Measure::Us { "us" } else { "metric" });
-        let Ok(st) = crate::templates::stencils(m) else {
-            h.check(&tag, false, String::from("the stencils do not build"));
-            continue;
+        // (JD49) only the stencils the template and its starters name, built when asked for (not
+        // every stencil and template: the group stays fast)
+        let lookup = |stem: &str| -> Option<Document> {
+            let f = crate::templates::folders("stencils").into_iter().find(|f| *f == stem)?;
+            stencil::build(&files_of("stencils", f), m).ok().map(|b| b.doc)
         };
-        let forms = match crate::templates::build_all(m, &st).into_iter().find(|(f, _)| *f == "orgchart") {
-            Some((_, Ok(f))) => f,
-            Some((_, Err(e))) => {
-                h.check(&tag, false, e);
-                continue;
-            }
-            None => {
-                h.check(&tag, false, String::from("no templates/orgchart"));
+        let forms = match diagram_io::template::build_vstx(&files_of("templates", "orgchart"), m, &lookup) {
+            Ok(f) => f,
+            Err(e) => {
+                h.check(&tag, false, format!("templates/orgchart/{e}"));
                 continue;
             }
         };

@@ -7,7 +7,8 @@
 //                        starter diagrams; the same sources give the same bytes
 //   templates/roundtrip  read -> write -> read: the same model and the same bytes, no warning
 //   templates/windows    the stencil windows: the template's stencils in order, the first
-//                        unfolded, "jfd_<stem>_m.vssx" / "_u.vssx"; ParentWindow names the drawing window
+//                        unfolded, "jfd_<stem>_m.vssx" / "_u.vssx"; ParentWindow names the drawing window;
+//                        (JD49) a starter's own `stencils:` instead (the first unfolded)
 //   templates/cells      the JFD_ cells: template, names, description, category, order, starter,
 //                        default (exactly one form a template), registers
 //   templates/page       page size, orientation and unit: A4 landscape in mm, Letter landscape in in
@@ -41,7 +42,7 @@ use crate::{out, H};
 /// (kind "stencils" / "templates", folder, file name, text) of every source file
 pub(crate) static SOURCES: &[(&str, &str, &str, &str)] = include!(concat!(env!("OUT_DIR"), "/jfd_sources.rs"));
 
-fn folders(kind: &str) -> Vec<&'static str> {
+pub(crate) fn folders(kind: &str) -> Vec<&'static str> {
     let mut v: Vec<&'static str> = SOURCES.iter().filter(|s| s.0 == kind).map(|s| s.1).collect();
     v.dedup();
     v
@@ -173,6 +174,21 @@ fn named_stencils(folder: &'static str) -> (Vec<String>, Option<String>) {
     (list, key("active:"))
 }
 
+/// (JD49) the stencils a starter of the folder names itself (`stencils:` in its file), if it does
+fn starter_stencils(folder: &'static str, starter: &str) -> Option<Vec<String>> {
+    let files = files_of("templates", folder);
+    let text = files("template.txt").unwrap_or_default();
+    let stems = text.lines().find_map(|l| l.strip_prefix("starters:")).unwrap_or_default();
+    for stem in stems.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let t = files(&format!("{stem}.starter")).unwrap_or_default();
+        let key = |k: &str| t.lines().find_map(|l| l.strip_prefix(k).map(|v| v.trim().to_string()));
+        if key("starter:").as_deref() == Some(starter) {
+            return key("stencils:").map(|v| v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect());
+        }
+    }
+    None
+}
+
 fn check_forms(h: &mut H, folder: &'static str, m: Measure, forms: &[(BuiltTemplate, Vec<u8>)], again: &[(BuiltTemplate, Vec<u8>)]) {
     let tag = format!("{folder} {}", mname(m));
     h.check("templates/build", !forms.is_empty() && forms[0].0.starter.is_none() && forms.iter().skip(1).all(|f| f.0.starter.is_some()), format!("{tag}: {} forms ({})", forms.len(), forms.iter().map(|f| f.0.vstx_name()).collect::<Vec<_>>().join(", ")));
@@ -191,14 +207,19 @@ fn check_forms(h: &mut H, folder: &'static str, m: Measure, forms: &[(BuiltTempl
         h.check("templates/roundtrip", count(&b.doc) == count(&doc), format!("{name}: pages, masters, shapes {:?}", count(&doc)));
         // the stencil windows
         let wins = template::stencil_windows(&doc);
-        let want: Vec<StencilWindow> = names
-            .iter()
-            .enumerate()
-            .map(|(k, s)| StencilWindow { document: stencil::file_name(s, m), active: active.as_ref().map_or(k == 0, |a| a == s) })
-            .collect();
+        let own = b.starter.as_deref().and_then(|s| starter_stencils(folder, s));
+        let want: Vec<StencilWindow> = match &own {
+            Some(list) => list.iter().enumerate().map(|(k, s)| StencilWindow { document: stencil::file_name(s, m), active: k == 0 }).collect(),
+            None => names
+                .iter()
+                .enumerate()
+                .map(|(k, s)| StencilWindow { document: stencil::file_name(s, m), active: active.as_ref().map_or(k == 0, |a| a == s) })
+                .collect(),
+        };
         h.check("templates/windows", wins == want, format!("{name}: {:?}", wins.iter().map(|w| format!("{}{}", w.document, if w.active { " (aufgeklappt)" } else { "" })).collect::<Vec<_>>()));
         let wxml = part(&doc, "application/vnd.ms-visio.windows+xml").map(|d| String::from_utf8_lossy(d).into_owned()).unwrap_or_default();
-        let parents_ok = wxml.contains("WindowType='Drawing'") && (names.is_empty() || wxml.matches("ParentWindow='0'").count() == names.len());
+        let n_windows = own.as_ref().map_or(names.len(), Vec::len);
+        let parents_ok = wxml.contains("WindowType='Drawing'") && (n_windows == 0 || wxml.matches("ParentWindow='0'").count() == n_windows);
         h.check("templates/windows", parents_ok, format!("{name}: a drawing window, the stencil windows under it"));
         // the catalogue's cells
         let i = template::info(&doc);
