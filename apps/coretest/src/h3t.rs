@@ -522,9 +522,12 @@ fn pattern(n: usize) -> Vec<u8> {
     (0..n).map(|i| (i % 251) as u8).collect()
 }
 
+/// an answer on its way: its stream, its body, how much of it went, and trailers after it
+type Pending = (u64, Vec<u8>, usize, bool);
+
 /// the server's side of an exchange: answers every request head that came (echo for POST,
-/// pattern(N) for /N), as much as the streams take
-fn serve_all(n: &mut Net<h3::Conn>, pending: &mut Vec<(u64, Vec<u8>, usize)>) {
+/// pattern(N) for /N, pattern(1000) and trailers for /trailers), as much as the streams take
+fn serve_all(n: &mut Net<h3::Conn>, pending: &mut Vec<Pending>) {
     let now = n.now;
     let evs = n.server().take_events();
     for e in evs {
@@ -535,7 +538,7 @@ fn serve_all(n: &mut Net<h3::Conn>, pending: &mut Vec<(u64, Vec<u8>, usize)>) {
                 n.run(1);
                 read_all(n, false, stream).unwrap_or_default()
             } else {
-                pattern(path.trim_start_matches('/').parse().unwrap_or(0))
+                pattern(if path == "/trailers" { 1000 } else { path.trim_start_matches('/').parse().unwrap_or(0) })
             };
             if path == "/interim" {
                 let _ = n.server().informational(stream, &fl(&[(":status", "103"), ("link", "</style.css>; rel=preload")]));
@@ -545,16 +548,15 @@ fn serve_all(n: &mut Net<h3::Conn>, pending: &mut Vec<(u64, Vec<u8>, usize)>) {
             if path == "/trailers" {
                 rf.retain(|x| x.name != b"content-length");
             }
-            let _ = n.server().respond(stream, &rf, head || (body.is_empty() && path != "/trailers"));
-            if !head && (!body.is_empty() || path == "/trailers") {
-                pending.push((stream, body, 0));
+            let _ = n.server().respond(stream, &rf, head || body.is_empty());
+            if !head && !body.is_empty() {
+                pending.push((stream, body, 0, path == "/trailers"));
             }
         }
     }
     let mut i = 0;
     while i < pending.len() {
-        let (stream, ref body, ref mut off) = pending[i];
-        let trailers = body.is_empty();
+        let (stream, ref body, ref mut off, trailers) = pending[i];
         let w = n.server().send_body(stream, &body[*off..], !trailers).unwrap_or(0);
         *off += w;
         if *off == body.len() {
@@ -769,6 +771,7 @@ fn h3_part(t: &mut T) {
     let mut interim_end = false;
     let tr_id = n.c.request(&request("/trailers", "GET"), true).unwrap_or(0);
     let mut trailers = None;
+    let (mut tr_body, mut tr_end) = (Vec::new(), false);
     for _ in 0..300 {
         n.run(5);
         serve_all(&mut n, &mut pending);
@@ -781,19 +784,60 @@ fn h3_part(t: &mut T) {
                 _ => {}
             }
         }
-        let mut buf = [0u8; 64];
+        let mut buf = [0u8; 600];
         let now = n.now;
-        let _ = n.c.read_body(tr_id, &mut buf, now);
+        while let Ok((k, end)) = n.c.read_body(tr_id, &mut buf, now) {
+            tr_body.extend_from_slice(&buf[..k]);
+            tr_end |= end;
+            if k == 0 || end {
+                break;
+            }
+        }
+        // (the trailers are told by the read that comes to them)
+        for e in n.c.take_events() {
+            if let Event::Trailers { stream, fields } = e {
+                if stream == tr_id {
+                    trailers = Some(fields);
+                }
+            }
+        }
         if let Ok((_, true)) = n.c.read_body(interim_id, &mut buf, now) {
             interim_end = true;
         }
-        if head_end.is_some() && interim && interim_end && trailers.is_some() {
+        if head_end.is_some() && interim && interim_end && trailers.is_some() && tr_end {
             break;
         }
     }
     t.eq("h3: HEAD's answer ends with its head (content-length 5000, no body)", head_end, Some((true, Some(b"5000".to_vec()))));
     t.check("h3: an interim response (103), then the final one (200) to its end", interim && interim_final.as_deref() == Some(&b"200"[..]) && interim_end);
-    t.check("h3: trailers after the body", trailers.as_ref().is_some_and(|t| t.iter().any(|x| x.name == b"x-checksum")));
+    t.check(&format!("h3: a body of 1000 bytes, then its trailers ({} bytes, end {tr_end}, {trailers:?})", tr_body.len()), tr_body == pattern(1000) && tr_end && trailers.as_ref().is_some_and(|t| t.iter().any(|x| x.name == b"x-checksum" && x.value == b"abc")));
+    // 204 and 304: no content and no trailers (RFC 9110 15.3.5, 15.4.5): a server's core sends no head
+    // of theirs that leaves the stream open, a client's refuses trailers after one; a 304's
+    // content-length (of what it does not carry) is none of a body's
+    for status in ["204", "304", "200"] {
+        let ids = [0; 3].map(|_| n.c.request(&request("/0", "GET"), true).unwrap_or(u64::MAX));
+        n.run(20);
+        let _ = n.server().take_events();
+        let head = if status == "304" { fl(&[(":status", status), ("content-length", "5000")]) } else { fl(&[(":status", status)]) };
+        let open = n.server().respond(ids[0], &head, false).is_ok();
+        let whole = n.server().respond(ids[1], &head, true).is_ok();
+        // trailers behind the head all the same, by hand
+        let mut b = headers_frame(&head);
+        b.extend_from_slice(&headers_frame(&fl(&[("x-t", "1")])));
+        let _ = n.server().q.write(ids[2], &b);
+        let _ = n.server().q.finish(ids[2]);
+        n.run(50);
+        let ce = n.c.take_events();
+        let ended = ce.iter().any(|e| matches!(e, Event::Headers { stream, end: true, .. } if *stream == ids[1]));
+        let trailers = ce.iter().any(|e| matches!(e, Event::Trailers { stream, .. } if *stream == ids[2]));
+        let reset = ce.iter().any(|e| matches!(e, Event::Reset { stream, code: h3::H3_MESSAGE_ERROR, .. } if *stream == ids[2]));
+        let body = status == "200";
+        t.check(&format!("h3: a {status}: a body may follow {open}, whole {whole} (ended {ended}); trailers after it {trailers}, the stream refused {reset}"), open == body && whole && ended && trailers == body && reset != body);
+        for id in ids {
+            n.c.release(id, h3::H3_REQUEST_CANCELLED);
+            n.server().reset(id, h3::H3_REQUEST_CANCELLED);
+        }
+    }
     // the server's GOAWAY: no new requests
     n.server().goaway();
     n.run(50);
@@ -1258,8 +1302,11 @@ fn netio_part(t: &mut T) {
         let scfg = netio::tls::ServerConfig::new(p.server.clone());
         let gate = Arc::new(core::sync::atomic::AtomicBool::new(false));
         let g2 = gate.clone();
+        let others = Arc::new(core::sync::atomic::AtomicU32::new(0));
+        let o2 = others.clone();
         let gated: netio::server::Handler = Arc::new(move |r: &netio::http::Request| {
             if r.path() != "/gate" {
+                o2.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
                 return handler(r);
             }
             let start = plat::time_us();
@@ -1283,7 +1330,9 @@ fn netio_part(t: &mut T) {
                         let ha = a.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
                         let hb = b.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
                         // the refusal of the stream (HttpError::Bad), not the connection's end
-                        t.check("h3 netio: max_requests 1: the first of two answered, the second refused to go again", matches!(ha, Some(Ok(200))) && matches!(hb, Some(Err((netio::client::HttpError::Bad, true)))));
+                        // and its handler not called
+                        let called = others.load(core::sync::atomic::Ordering::SeqCst);
+                        t.check(&format!("h3 netio: max_requests 1: the first of two answered, the second refused to go again, its handler not called ({called})"), matches!(ha, Some(Ok(200))) && matches!(hb, Some(Err((netio::client::HttpError::Bad, true)))) && called == 0);
                     }
                     Err(e) => t.check(&format!("h3 netio: a client of the max_requests server ({})", e), false),
                 }

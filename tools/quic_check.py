@@ -377,11 +377,11 @@ if __name__ == "__main__":
 def ensure_aioquic():
     """aioquic and pylsqpack to import from PY (the kept folder, or this run's own) -> why not, or """""
     global PY
-    if not (PY / "aioquic").is_dir():
+    if not ((PY / "aioquic").is_dir() and (PY / "pylsqpack").is_dir()):
         print("  (aioquic: installing from PyPI into build/py-aioquic, wheels only)")
     # the versions of the documented runs (docs/EXTERNAL_SUITES.md); delete build/py-aioquic for
     # them anew
-    packages, why = pypi_dir.ensure(PY, "aioquic", ["--only-binary", ":all:", "aioquic==1.9.2", "pylsqpack==1.1.3"], 600)
+    packages, why = pypi_dir.ensure(PY, ["aioquic", "pylsqpack"], ["--only-binary", ":all:", "aioquic==1.9.2", "pylsqpack==1.1.3"], 600)
     PY = packages or PY
     return why
 
@@ -454,7 +454,7 @@ def aioquic_side(t, tmp):
             stop(srv)
 
     # aioquic's server against netio's client
-    if subprocess.run([str(CORETEST), "--tls-pki", str(tmp / "pki")] if (tmp / "pki").mkdir() is None else [], capture_output=True).returncode != 0:
+    if subprocess.run([str(CORETEST), "--tls-pki", str(tmp / "pki")] if (tmp / "pki").mkdir() is None else [], capture_output=True, timeout=60).returncode != 0:
         t.check(False, "the PKI files")
         return
     for mode in ("plain", "retry"):
@@ -513,7 +513,7 @@ def drain(f, box):
 def openssl_side(t, tmp, asked):
     # an OpenSSL without s_client -quic -trace (not installed, or built without ssl-trace):
     # asked for alone (--only openssl), a run that checked nothing is a failure
-    helped = subprocess.run(["openssl", "s_client", "-help"], capture_output=True, text=True) if shutil.which("openssl") else None
+    helped = subprocess.run(["openssl", "s_client", "-help"], capture_output=True, text=True, timeout=20) if shutil.which("openssl") else None
     if helped is None or "-quic" not in helped.stderr + helped.stdout or "-trace" not in helped.stderr + helped.stdout:
         why = "not installed" if helped is None else "no s_client -quic -trace"
         if asked:
@@ -630,7 +630,7 @@ def h3_side(t, tmp):
             stop(srv)
     if not (tmp / "pki" / "server.pem").exists():
         (tmp / "pki").mkdir(exist_ok=True)
-        made = subprocess.run([str(CORETEST), "--tls-pki", str(tmp / "pki")], capture_output=True)
+        made = subprocess.run([str(CORETEST), "--tls-pki", str(tmp / "pki")], capture_output=True, timeout=60)
         # the PKI's failure said as itself, not as a server that does not start later
         if not t.check(made.returncode == 0 and (tmp / "pki" / "server.pem").exists(), "the test PKI for aioquic's HTTP/3 server (--tls-pki)", f"status {made.returncode}"):
             return
@@ -850,17 +850,20 @@ def main():
     t = Tally()
     with tempfile.TemporaryDirectory(prefix="quic_check") as d:
         tmp = Path(d)
-        if not a.no_python and a.only in (None, "aioquic", "h3", "qpack"):
+        # without the packages the suites that need them are a failed check, OpenSSL's still runs
+        python = not a.no_python
+        if python and a.only in (None, "aioquic", "h3", "qpack"):
             why = ensure_aioquic()
-            if why:
-                sys.exit(f"could not install aioquic: {why}")
-        if a.only in (None, "aioquic") and not a.no_python:
+            python = t.check(not why, "aioquic and pylsqpack from PyPI (600 s): the suites aioquic, h3 and qpack", why)
+            # (the packages are no check of their own)
+            t.ok -= bool(python)
+        if a.only in (None, "aioquic") and python:
             suite(t, "aioquic", aioquic_side, tmp)
         if a.only in (None, "openssl"):
             suite(t, "openssl", openssl_side, tmp, a.only == "openssl")
-        if a.only in (None, "h3") and not a.no_python:
+        if a.only in (None, "h3") and python:
             suite(t, "h3", h3_side, tmp)
-        if a.only in (None, "qpack") and not a.no_python:
+        if a.only in (None, "qpack") and python:
             suite(t, "qpack", qpack_side, tmp)
     print(f"{t.ok} passed, {len(t.bad)} failed" + (f", known: {'; '.join(t.known)}" if t.known else ""))
     # a run that checked nothing (no suite could run) is no success

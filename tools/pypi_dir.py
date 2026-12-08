@@ -14,18 +14,19 @@ import tempfile
 from pathlib import Path
 
 
-def ensure(dest, package, args, timeout):
-    """`package` (a folder of it) in `dest`, installed with pip's `args` if it is not there -> (the
+def ensure(dest, packages, args, timeout):
+    """`packages` (a folder of each) in `dest`, installed with pip's `args` if one is not there -> (the
     folder to import from, "") or (None, why), within `timeout` seconds"""
     dest = Path(dest)
-    if (dest / package).is_dir():
+    whole_in = lambda d: all((d / p).is_dir() for p in packages)
+    if whole_in(dest):
         return dest, ""
     dest.parent.mkdir(parents=True, exist_ok=True)
     own = Path(tempfile.mkdtemp(prefix=dest.name + "-", dir=dest.parent))
     whole = False
     try:
         r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--target", str(own)] + args, capture_output=True, text=True, timeout=timeout)
-        if r.returncode != 0 or not (own / package).is_dir():
+        if r.returncode != 0 or not whole_in(own):
             return None, f"pip's status {r.returncode}: {r.stderr[-300:]}"
         whole = True
     except subprocess.TimeoutExpired:
@@ -37,9 +38,9 @@ def ensure(dest, package, args, timeout):
         os.rename(own, dest)
         return dest, ""
     except OSError:
-        # another run's install is there, or something else that is none (left alone: this run
-        # takes its own, for itself)
-        if (dest / package).is_dir():
+        # another run's install is there, or something that is none or lacks one of them (left alone:
+        # this run takes its own, for itself)
+        if whole_in(dest):
             shutil.rmtree(own, ignore_errors=True)
             return dest, ""
         atexit.register(shutil.rmtree, own, ignore_errors=True)

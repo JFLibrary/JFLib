@@ -79,7 +79,8 @@ pub struct Config {
     /// settings its 0-RTT depends on puts them here (h3::Config::early_context; netio's
     /// H3Server adds its own)
     pub app_context: Vec<u8>,
-    /// a server: the address it asks the client to move to (RFC 9000 9.6)
+    /// a server: the address it asks the client to move to (RFC 9000 9.6).  The program has to take
+    /// datagrams there too (netio's server has one socket and refuses it)
     pub preferred_address: Option<(Option<([u8; 4], u16)>, Option<([u8; 16], u16)>)>,
     /// a key update after this many packets of one key (0: only at the limit of the keys)
     pub key_update_packets: u64,
@@ -337,9 +338,6 @@ struct Path {
 
 /// the PATH_CHALLENGEs of a path whose data a PATH_RESPONSE may still bring back
 const MAX_TOKENS: usize = 8;
-
-/// SentPacket::cc_gen of a packet that counts for no congestion state (but the bytes in flight)
-const NO_CC: u64 = u64::MAX;
 
 /// a client's probe of the server's preferred address (RFC 9000 9.6.1): PATH_CHALLENGEs go
 /// there with its connection ID while everything else stays on the path in use; its
@@ -1059,6 +1057,10 @@ impl Conn {
             return Err(StreamError::Finished);
         }
         let room = room_total.saturating_sub(send.buffered());
+        // (nothing to write frees no room: a Writable that waits for some stays due)
+        if data.is_empty() {
+            return Ok(0);
+        }
         let n = send.write(data, room);
         s.blocked_write = n < data.len();
         Ok(n)
@@ -1110,6 +1112,10 @@ impl Conn {
     pub fn read(&mut self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), StreamError> {
         let s = self.streams.get_mut(&id).ok_or(StreamError::Unknown)?;
         let recv = s.recv.as_mut().ok_or(StreamError::Unknown)?;
+        // (no room: nothing is read, the end neither)
+        if buf.is_empty() {
+            return Ok((0, false));
+        }
         s.told_readable = false;
         if let Some(code) = recv.reset {
             recv.done_read = true;
@@ -1692,12 +1698,18 @@ impl Conn {
         for space in [INITIAL, APP] {
             let lost: Vec<SentPacket> = self.spaces[space].flight.discard();
             for p in lost {
-                self.cc.on_discarded(&p);
                 for f in &p.frames {
                     self.requeue(space, f);
                 }
             }
+            self.spaces[space].probes = 0;
         }
+        // congestion control and loss recovery begin anew with their timers (RFC 9002 6.3); the
+        // packet numbers go on
+        self.cc.reset();
+        self.rtt = Rtt::default();
+        self.pto_count = 0;
+        self.pace_wait = None;
     }
 
     /// one packet of a datagram -> Ok(true): it opened and was processed; Ok(false): dropped
@@ -2595,13 +2607,11 @@ impl Conn {
                 let addr = self.path.addr;
                 self.responses.extend(self.old_answers.drain(..).take(room).map(|d| (addr, d)));
                 self.path_gen += 1;
-                // its congestion state, RTT and their generation as they were (what went on the
-                // failed path moves nothing of them; the bytes in flight stay counted); a move
-                // on the same host kept one state all along
+                // its congestion state, RTT and their generation as they were, with the bytes of
+                // its own still in flight (what went on the failed path moves nothing of them);
+                // a move on the same host kept one state all along
                 if let Some((cc, rtt, g)) = self.old_cc.take() {
-                    let in_flight = self.cc.in_flight;
                     self.cc = cc;
-                    self.cc.in_flight = in_flight;
                     self.rtt = rtt;
                     self.cc_gen = g;
                 }
@@ -2624,8 +2634,7 @@ impl Conn {
     /// the move took no other
     fn left(&self) -> Option<(Addr, &[u8])> {
         let old = self.old_path.as_ref()?;
-        let window = self.old_cc.as_ref().map_or(self.cc.window, |c| c.0.window);
-        if self.cc.in_flight + MIN_DATAGRAM > window || self.one_rtt.is_none() || self.dcid_gone {
+        if !self.old_cc.as_ref().map_or(&self.cc, |c| &c.0).can_send(MIN_DATAGRAM) || self.one_rtt.is_none() || self.dcid_gone {
             return None;
         }
         let cid: &[u8] = if self.moving {
@@ -2635,6 +2644,22 @@ impl Conn {
             &self.dcid
         };
         Some((old.addr, cid))
+    }
+
+    /// the congestion state packets of `cc_gen` count in: the one in use, the one a move may go back
+    /// to (None: of a path left for good, nothing counts them)
+    fn account(&mut self, cc_gen: u64) -> Option<&mut Congestion> {
+        if cc_gen == self.cc_gen {
+            return Some(&mut self.cc);
+        }
+        self.old_cc.as_mut().filter(|o| o.2 == cc_gen).map(|o| &mut o.0)
+    }
+
+    /// a packet out of flight without a say for the window
+    fn uncount(&mut self, p: &SentPacket) {
+        if let Some(cc) = self.account(p.cc_gen) {
+            cc.on_discarded(p);
+        }
     }
 
     /// the next PATH_CHALLENGE on the path the peer left: when it goes, where to and with which
@@ -2661,7 +2686,7 @@ impl Conn {
         for d in core::mem::take(&mut self.old_answers) {
             frame::put(&mut payload, &Frame::PathResponse(d));
         }
-        let dg = self.build_lone(&cid, payload, buf.len(), Sent::PathResponse, NO_CC, now);
+        let dg = self.build_lone(&cid, payload, buf.len(), Sent::Aside, now);
         let n = dg.len().min(buf.len());
         buf[..n].copy_from_slice(&dg[..n]);
         (n > 0).then_some((n, to))
@@ -2707,11 +2732,11 @@ impl Conn {
                     k.tx_acked = true;
                 }
             }
-            // one of an earlier path leaves the count without growing this one's window
-            if p.cc_gen == self.cc_gen {
+            // one of an earlier path leaves that one's count and grows no window
+            if p.cc_gen == self.cc_gen && !p.aside() {
                 self.cc.on_acked(p);
             } else {
-                self.cc.on_discarded(p);
+                self.uncount(p);
             }
             for f in &p.frames {
                 self.on_frame_acked(space, f);
@@ -2830,9 +2855,9 @@ impl Conn {
         let mut newest: Option<u64> = None;
         for (_, p) in &lost {
             self.stats.lost_packets += 1;
-            self.cc.on_lost(p);
+            self.uncount(p);
             // a loss on an earlier path says nothing of this one's congestion
-            if p.in_flight && !p.mtu_probe() && p.cc_gen == self.cc_gen {
+            if p.in_flight && !p.no_sign() && p.cc_gen == self.cc_gen {
                 newest = Some(newest.map_or(p.time, |n| n.max(p.time)));
             }
             for f in &p.frames {
@@ -2903,7 +2928,7 @@ impl Conn {
                     self.new_tokens.push(t.clone());
                 }
             }
-            Sent::Ack(_) | Sent::Ping | Sent::PathResponse => {}
+            Sent::Ack(_) | Sent::Ping | Sent::PathResponse | Sent::Aside => {}
             Sent::MtuProbe(_, on) if *on != self.path_gen => {}
             Sent::MtuProbe(..) => {
                 if let Some((size, n)) = self.mtu_probe.take() {
@@ -3170,7 +3195,7 @@ impl Conn {
     fn early_rejected(&mut self) {
         let lost = self.spaces[APP].flight.discard();
         for p in lost {
-            self.cc.on_discarded(&p);
+            self.uncount(&p);
             for f in &p.frames {
                 self.requeue(APP, f);
             }
@@ -3208,7 +3233,7 @@ impl Conn {
     /// what a space had in flight goes with its keys (its span of lost times let go stays)
     fn discard_flight(&mut self, space: usize) {
         for p in self.spaces[space].flight.discard() {
-            self.cc.on_discarded(&p);
+            self.uncount(&p);
         }
     }
 
@@ -3315,7 +3340,7 @@ impl Conn {
                 }
                 let mut payload = Vec::new();
                 frame::put(&mut payload, &Frame::PathChallenge(d));
-                let dg = self.build_lone(&cid, payload, buf.len(), Sent::Ping, self.cc_gen, now);
+                let dg = self.build_lone(&cid, payload, buf.len(), Sent::Ping, now);
                 let n = dg.len().min(buf.len());
                 buf[..n].copy_from_slice(&dg[..n]);
                 return (n > 0).then_some((n, to));
@@ -3338,7 +3363,7 @@ impl Conn {
                 }
                 let mut payload = Vec::new();
                 frame::put(&mut payload, &Frame::PathChallenge(d));
-                let dg = self.build_lone(&cid, payload, buf.len(), Sent::Ping, NO_CC, now);
+                let dg = self.build_lone(&cid, payload, buf.len(), Sent::Aside, now);
                 let n = dg.len().min(buf.len());
                 buf[..n].copy_from_slice(&dg[..n]);
                 return (n > 0).then_some((n, to));
@@ -3374,7 +3399,7 @@ impl Conn {
             }
             if let Some((payload, max)) = go {
                 let dcid = self.dcid.clone();
-                let dg = self.build_lone(&dcid, payload, max, Sent::PathResponse, self.cc_gen, now);
+                let dg = self.build_lone(&dcid, payload, max, Sent::PathResponse, now);
                 let n = dg.len().min(buf.len());
                 buf[..n].copy_from_slice(&dg[..n]);
                 if let Some(f) = self.foreign.iter_mut().find(|f| f.0 == to) {
@@ -3395,7 +3420,7 @@ impl Conn {
     /// PATH_RESPONSE to another address, a probe's PATH_CHALLENGE, one on the path the peer left
     /// It is ack-eliciting and in flight like any other (recorded with `sent`: nothing goes again
     /// when it is lost -- a probe has its own timer, a challenge comes again for a response)
-    fn build_lone(&mut self, dcid: &[u8], mut payload: Vec<u8>, max: usize, sent: Sent, cc_gen: u64, now: u64) -> Vec<u8> {
+    fn build_lone(&mut self, dcid: &[u8], mut payload: Vec<u8>, max: usize, sent: Sent, now: u64) -> Vec<u8> {
         let pn = self.spaces[APP].next_pn;
         let pn_len = packet::pn_len(pn, self.spaces[APP].flight.largest_acked);
         let hdr = 1 + dcid.len() + pn_len;
@@ -3411,10 +3436,17 @@ impl Conn {
         self.seal(&b, &mut out);
         self.dcid = in_use;
         let size = out.len();
-        if cc_gen == self.cc_gen {
-            self.cc.on_sent(size, now, &self.rtt);
+        // (on the path left: in its count, the pacer is the other's)
+        let cc_gen = match &self.old_cc {
+            Some(o) if sent == Sent::Aside => o.2,
+            _ => self.cc_gen,
+        };
+        if sent == Sent::Aside {
+            if let Some(cc) = self.account(cc_gen) {
+                cc.in_flight += size;
+            }
         } else {
-            self.cc.in_flight += size;
+            self.cc.on_sent(size, now, &self.rtt);
         }
         if !self.sent_since_recv {
             self.sent_since_recv = true;

@@ -374,6 +374,47 @@ enum Early {
     Rejected,
 }
 
+/// the records sealed and not sent, in order, each a piece of its own: what goes from the front
+/// moves none behind it
+#[derive(Default)]
+struct Out {
+    list: VecDeque<Vec<u8>>,
+    len: usize,
+}
+
+impl Out {
+    fn push(&mut self, rec: Vec<u8>) {
+        self.len += rec.len();
+        self.list.push_back(rec);
+    }
+
+    fn len(&self) -> usize {
+        self.len
+    }
+
+    /// the first n bytes (at most all of them)
+    fn take(&mut self, n: usize) -> Vec<u8> {
+        let n = n.min(self.len);
+        // (one record whole: as it is)
+        if self.list.front().is_some_and(|r| r.len() == n) {
+            self.len -= n;
+            return self.list.pop_front().unwrap_or_default();
+        }
+        let mut out = Vec::with_capacity(n);
+        while out.len() < n {
+            let Some(mut r) = self.list.pop_front() else { break };
+            let left = n - out.len();
+            if r.len() > left {
+                let rest = r.split_off(left);
+                self.list.push_front(rest);
+            }
+            out.extend_from_slice(&r);
+        }
+        self.len -= out.len();
+        out
+    }
+}
+
 pub struct Conn {
     server: bool,
     state: State,
@@ -382,7 +423,7 @@ pub struct Conn {
     hash_alg: HashAlg,
     inbuf: Vec<u8>,
     hs: Vec<u8>,
-    out: Vec<u8>,
+    out: Out,
     /// TlsStream: the bytes of out (from, to) that reads sealed (a KeyUpdate's answer, an alert)
     /// and no writer will send for them; at the front a reader sends them, behind a writer's
     /// records that writer's flush does
@@ -542,7 +583,7 @@ impl Conn {
             hash_alg: HashAlg::Sha256,
             inbuf: Vec::new(),
             hs: Vec::new(),
-            out: Vec::new(),
+            out: Out::default(),
             owed: None,
             taken: 0,
             sent_ok: 0,
@@ -826,8 +867,9 @@ impl Conn {
 
     pub fn take_out(&mut self) -> Vec<u8> {
         self.owed = None;
-        self.taken += self.out.len() as u64;
-        core::mem::take(&mut self.out)
+        let n = self.out.len();
+        self.taken += n as u64;
+        self.out.take(n)
     }
 
     /// the bytes taken out so far, and with what is sealed and waits: where the records sealed
@@ -886,11 +928,10 @@ impl Conn {
     /// the first n bytes of what is sealed (a reader's owed records at the front)
     pub(crate) fn take_front(&mut self, n: usize) -> Vec<u8> {
         let n = n.min(self.out.len());
-        let rest = self.out.split_off(n);
         // what of the owed range is left moves up with the rest
         self.owed = self.owed.filter(|o| o.1 > n).map(|(from, to)| (from.saturating_sub(n), to - n));
         self.taken += n as u64;
-        core::mem::replace(&mut self.out, rest)
+        self.out.take(n)
     }
 
     /// (tests) the peer's KeyUpdates taken since the last application data either way
@@ -924,7 +965,7 @@ impl Conn {
         }
         for chunk in data.chunks(MAX_PLAIN) {
             let rec = self.wr.as_mut().ok_or(TlsError::Closed)?.seal(APPLICATION_DATA, chunk);
-            self.out.extend_from_slice(&rec);
+            self.out.push(rec);
         }
         Ok(())
     }
@@ -956,7 +997,7 @@ impl Conn {
     fn send_key_update(&mut self, request: bool) -> Result<(), TlsError> {
         let msg = hs_msg(HS_KEY_UPDATE, &[request as u8]);
         let rec = self.wr.as_mut().ok_or(TlsError::Closed)?.seal(HANDSHAKE, &msg);
-        self.out.extend_from_slice(&rec);
+        self.out.push(rec);
         let next = keysched::update(self.hash_alg, if self.server { &self.s_ap } else { &self.c_ap });
         let c = self.cipher13(&next)?;
         let my_secret = if self.server { &mut self.s_ap } else { &mut self.c_ap };
@@ -972,7 +1013,7 @@ impl Conn {
             return Err(TlsError::Closed);
         }
         let rec = self.wr.as_mut().ok_or(TlsError::Closed)?.seal(APPLICATION_DATA, &[]);
-        self.out.extend_from_slice(&rec);
+        self.out.push(rec);
         Ok(())
     }
 
@@ -996,7 +1037,7 @@ impl Conn {
             Some(c) => c.seal(ALERT, &body),
             None => record::plain(ALERT, &body),
         };
-        self.out.extend_from_slice(&rec);
+        self.out.push(rec);
     }
 
     fn hash(&self) -> Vec<u8> {
@@ -1021,7 +1062,7 @@ impl Conn {
                 Some(c) => c.seal(HANDSHAKE, part),
                 None => record::plain(HANDSHAKE, part),
             };
-            self.out.extend_from_slice(&rec);
+            self.out.push(rec);
         }
     }
 
@@ -1039,7 +1080,7 @@ impl Conn {
         }
         for part in msg.chunks(MAX_PLAIN) {
             let rec = self.wr.as_mut().ok_or(TlsError::Closed)?.seal(HANDSHAKE, part);
-            self.out.extend_from_slice(&rec);
+            self.out.push(rec);
         }
         Ok(())
     }
@@ -1654,7 +1695,7 @@ impl Conn {
             let n = self.early_out.len().min(s.max_early as usize);
             for part in self.early_out[..n].chunks(MAX_PLAIN) {
                 let rec = c.seal(APPLICATION_DATA, part);
-                self.out.extend_from_slice(&rec);
+                self.out.push(rec);
             }
             self.early_wr = Some(c);
             self.early = Early::Offered;
@@ -1994,7 +2035,7 @@ impl Conn {
                 let m = hs_msg(HS_END_OF_EARLY_DATA, &[]);
                 self.add(&m);
                 let rec = ew.seal(HANDSHAKE, &m);
-                self.out.extend_from_slice(&rec);
+                self.out.push(rec);
             }
         }
         // our handshake messages go under the client handshake key (QUIC has it since the
@@ -2132,7 +2173,7 @@ impl Conn {
         let wr = Cipher::for_suite(self.suite, ck, civ, true).ok_or(fail(AL_INTERNAL_ERROR, "suite"))?;
         self.rd_next = Some(Cipher::for_suite(self.suite, sk, siv, true).ok_or(fail(AL_INTERNAL_ERROR, "suite"))?);
         crypto::zeroize(&mut kb);
-        self.out.extend_from_slice(&record::plain(CHANGE_CIPHER_SPEC, &[1]));
+        self.out.push(record::plain(CHANGE_CIPHER_SPEC, &[1]));
         self.wr = Some(wr);
         let mut fin = [0u8; 12];
         keysched::prf12(h, &self.master12, "client finished", &self.hash(), &mut fin);
@@ -2149,7 +2190,7 @@ impl Conn {
     /// HelloRetryRequest), so that middleboxes see what looks like a resumed TLS 1.2 session
     fn compat_ccs(&mut self, sid: &[u8]) {
         if !sid.is_empty() {
-            self.out.extend_from_slice(&record::plain(CHANGE_CIPHER_SPEC, &[1]));
+            self.out.push(record::plain(CHANGE_CIPHER_SPEC, &[1]));
         }
     }
 

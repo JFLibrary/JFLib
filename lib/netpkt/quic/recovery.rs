@@ -51,6 +51,9 @@ pub enum Sent {
     PathChallenge,
     /// a PATH_RESPONSE (not sent again when lost: the peer's challenge comes again)
     PathResponse,
+    /// a PATH_CHALLENGE or PATH_RESPONSE that went alone on the path a move left, which may be gone
+    /// for good: its bytes count there, its loss and its ACK say nothing
+    Aside,
 }
 
 /// a packet sent and not yet acknowledged or lost
@@ -63,14 +66,19 @@ pub struct SentPacket {
     pub frames: Vec<Sent>,
     /// the congestion state it went under (the connection counts them: a new path to another
     /// host starts one): a packet of an earlier one is delivered and repaired as any other,
-    /// but samples no RTT and moves no window of the path in use now
+    /// but samples no RTT, moves no window of the path in use now and takes none of its room
     pub cc_gen: u64,
 }
 
 impl SentPacket {
-    /// a probe of a larger datagram size: its loss is no sign of congestion
-    pub fn mtu_probe(&self) -> bool {
-        self.frames.iter().any(|f| matches!(f, Sent::MtuProbe(..)))
+    /// sent on the path a move left (Sent::Aside)
+    pub fn aside(&self) -> bool {
+        self.frames.contains(&Sent::Aside)
+    }
+
+    /// its loss is no sign of congestion: a probe of a larger datagram size, one on the path left
+    pub fn no_sign(&self) -> bool {
+        self.frames.iter().any(|f| matches!(f, Sent::MtuProbe(..) | Sent::Aside))
     }
 }
 
@@ -180,11 +188,10 @@ impl Congestion {
         2 * self.max_datagram
     }
 
-    /// back to the initial values (a new path, RFC 9000 9.4)
+    /// the initial values, nothing in flight (a new path, RFC 9000 9.4: what is still out on the
+    /// one before counts there; a Retry, RFC 9002 6.3)
     pub fn reset(&mut self) {
-        let in_flight = self.in_flight;
         *self = Congestion::new(self.max_datagram);
-        self.in_flight = in_flight;
     }
 
     pub fn can_send(&self, bytes: usize) -> bool {
@@ -247,19 +254,13 @@ impl Congestion {
         self.acked_bytes = 0;
     }
 
-    pub fn on_lost(&mut self, p: &SentPacket) {
-        if p.in_flight {
-            self.in_flight = self.in_flight.saturating_sub(p.size);
-        }
-    }
-
     pub fn on_persistent(&mut self) {
         self.window = self.minimum();
         self.recovery_start = None;
         self.acked_bytes = 0;
     }
 
-    /// a packet that left the count without being acknowledged or lost (keys dropped)
+    /// a packet no longer in flight (lost, its keys dropped, acknowledged without a say)
     pub fn on_discarded(&mut self, p: &SentPacket) {
         if p.in_flight {
             self.in_flight = self.in_flight.saturating_sub(p.size);
@@ -367,7 +368,7 @@ impl Space {
     pub fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)> {
         let first = first_sample?;
         let mut state = None;
-        for (pn, p) in lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first && !p.mtu_probe()) {
+        for (pn, p) in lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first && !p.no_sign()) {
             self.run.insert(*pn, (p.time, p.cc_gen));
             state = Some(p.cc_gen);
         }
@@ -423,9 +424,11 @@ impl Space {
             return out;
         }
         out.acked.sort_by_key(|(pn, _)| *pn);
-        // the RTT: the largest acknowledged is newly acknowledged and one of them elicits ACKs
+        // the RTT: the largest acknowledged is newly acknowledged and one of them elicits ACKs,
+        // both of the path in use (an ACK-only packet's answer may wait for any time)
+        let here = |p: &SentPacket| p.cc_gen == cc_gen && !p.aside();
         if let Some((pn, p)) = out.acked.last() {
-            if *pn == largest && p.cc_gen == cc_gen && out.acked.iter().any(|(_, p)| p.ack_eliciting) {
+            if *pn == largest && here(p) && out.acked.iter().any(|(_, p)| p.ack_eliciting && here(p)) {
                 rtt.update(now.saturating_sub(p.time), ack_delay, now);
                 out.rtt_sample = true;
             }

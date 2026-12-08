@@ -231,6 +231,17 @@ fn frames(t: &mut T) {
     sb.note_acked(&[(7, 7)], None);
     let broken = sb.persistent_over(&lost(9, 200_000), Some(10), 100_000, &|_, _| false).is_some();
     t.check("quic recovery: persistent congestion over two losses apart, broken by an ACK between them", !first && second && !broken);
+    // an RTT sample needs an ack-eliciting packet of the path in use among the newly acknowledged: one
+    // of the path before beside an ACK-only packet of this one (the largest) gives none
+    let sample = |old_eliciting: bool, new_eliciting: bool, aside: bool| {
+        let mut s = netpkt::quic::recovery::Space::default();
+        let mut rtt = netpkt::quic::recovery::Rtt::default();
+        let mut pkt = |pn: u64, cc_gen: u64, el: bool, aside: bool| s.on_sent(pn, netpkt::quic::recovery::SentPacket { time: 1000, size: 50, ack_eliciting: el, in_flight: el, frames: if aside { alloc::vec![netpkt::quic::recovery::Sent::Aside] } else { Vec::new() }, cc_gen });
+        pkt(5, 0, old_eliciting, false);
+        pkt(6, 1, new_eliciting, aside);
+        s.on_ack(&[(5, 6)], 0, 21_000, &mut rtt, 1).rtt_sample
+    };
+    t.eq("quic recovery: an RTT sample only from an ack-eliciting packet of the path in use (old one's alone, this one's, one on the path left)", [sample(true, false, false), sample(true, true, false), sample(false, true, false), sample(false, true, true)], [false, true, true, false]);
     // a lost MTU probe is neither of the two (RFC 9000 14.4): before a loss, after one; its ACK
     // between two losses parts them as any
     let probe = |pn: u64, time: u64| {
@@ -539,6 +550,10 @@ struct Net {
     initials: Vec<usize>,
     /// another address of the server's (its preferred one) that reaches it
     alias: Option<Addr>,
+    /// the server's address the client's last datagram came to: its answers come from there; and how
+    /// many came from the other
+    local: Addr,
+    from_alias: usize,
 }
 
 fn pki() -> crate::tlst::Pki {
@@ -571,7 +586,7 @@ fn seed(n: u8) -> [u8; 32] {
 impl Net {
     fn new(p: &crate::tlst::Pki, qcfg: Config, sessions: Option<Arc<netio::tls::Sessions>>, early: bool, tickets: Option<Arc<netio::tls::Tickets>>) -> Net {
         let c = Conn::client(qcfg.clone(), client_tls(p, sessions, early), saddr(), seed(1), NOW0);
-        Net { c, s: None, now: NOW0, tokens: Tokens::new([5; 32]), retry: false, scfg: server_cfg(p, tickets), qcfg, from: caddr(), sent_c: 0, sent_s: 0, drop: |_, _| false, log: Vec::new(), cbuf: 1500, initials: Vec::new(), alias: None }
+        Net { c, s: None, now: NOW0, tokens: Tokens::new([5; 32]), retry: false, scfg: server_cfg(p, tickets), qcfg, from: caddr(), sent_c: 0, sent_s: 0, drop: |_, _| false, log: Vec::new(), cbuf: 1500, initials: Vec::new(), alias: None, local: saddr(), from_alias: 0 }
     }
 
     /// datagrams both ways until neither side has anything to send; then the clock moves to
@@ -604,6 +619,7 @@ impl Net {
                 if (self.drop)(true, self.sent_c) {
                     continue;
                 }
+                self.local = if Some(to) == self.alias { to } else { saddr() };
                 let mut d = buf[..n].to_vec();
                 self.to_server(&mut d);
             }
@@ -626,7 +642,8 @@ impl Net {
                         continue;
                     }
                     let mut d = buf[..n].to_vec();
-                    self.c.recv(&mut d, saddr(), self.now);
+                    self.from_alias += (Some(self.local) == self.alias) as usize;
+                    self.c.recv(&mut d, self.local, self.now);
                 }
             }
             if moved {
@@ -934,6 +951,35 @@ fn streams(t: &mut T) {
     let (got, ok) = exchange(&mut n, 5000);
     let want: Vec<u8> = (0..5000).map(|i| (i * 7 % 251) as u8).collect();
     t.check("quic streams: 5000 bytes there and back on a bidirectional stream", ok && got == want);
+    // a full buffer (Ok(0)), then a write of nothing: the Writable that tells of room still comes
+    let mut w = Net::new(&p, qcfg(|c| { c.send_buffer = 1000; }), None, false, None);
+    w.run(2000);
+    let _ = w.c.take_events();
+    let id = w.c.open(true).unwrap_or(0);
+    let took = (w.c.write(id, &[1u8; 1500]), w.c.write(id, &[1u8; 10]), w.c.write(id, &[]));
+    w.run(100);
+    let told = has(&w.c.take_events(), |e| *e == Event::Writable(id));
+    t.check(&format!("quic streams: a write of nothing takes no Writable away ({took:?}, told {told})"), took == (Ok(1000), Ok(0), Ok(0)) && told);
+    // a reset after everything was acknowledged: delivered, its RESET_STREAM acknowledged or not; one
+    // before: not
+    let mut all = [None; 2];
+    for (i, early) in [false, true].into_iter().enumerate() {
+        let id = w.c.open(true).unwrap_or(0);
+        let _ = w.c.write(id, b"whole");
+        if !early {
+            w.run(100);
+        }
+        let _ = w.c.reset(id, 7);
+        all[i] = Some((w.c.stream_sent(id), w.c.stream_aborted(id).is_some()));
+    }
+    t.eq("quic streams: a reset after everything was acknowledged takes no delivery back, one before does (delivered, aborted)", all, [Some((true, false)), Some((false, true))]);
+    // an end that came alone, read into no room: it stays for the next read
+    let uni = w.server().open(false).unwrap_or(0);
+    let _ = w.server().finish(uni);
+    w.run(100);
+    let mut one = [0u8; 4];
+    let ends = [w.c.read(uni, &mut []), w.c.read(uni, &mut one)];
+    t.eq("quic streams: a read into no room leaves the stream's end for the next", ends, [Ok((0, false)), Ok((0, true))]);
     // 1 MB through small windows: the receiver's reads open them
     let cfg = qcfg(|c| { c.stream_window = 64 * 1024; c.max_data = 128 * 1024; });
     let mut n = Net::new(&p, cfg, None, false, None);
@@ -1127,6 +1173,33 @@ fn retry(t: &mut T) {
     n.run(3000);
     t.check("quic Retry: the server sends one, the client comes back with its token", n.log.first().is_some_and(|l| l.starts_with("answer")) && n.log.get(1).map(|s| s.as_str()) == Some("accept"));
     t.check("quic Retry: the handshake completes (retry_source_connection_id checked)", n.connected());
+    // a Retry after two PTOs: congestion control and loss recovery begin anew (RFC 9002 6.3): nothing in
+    // flight, the next PTO the first one's again (three times 333 ms), no probe due; the packet
+    // numbers go on
+    let mut r = Net::new(&p, Config::default(), None, false, None);
+    r.retry = true;
+    let mut buf = alloc::vec![0u8; 1500];
+    let ptos = |s: &str| s.split(" pto_count ").nth(1).and_then(|r| r.split(' ').next()).and_then(|v| v.parse::<u32>().ok());
+    for _ in 0..2 {
+        while r.c.send(&mut buf, r.now).is_some() {}
+        r.now = r.c.timeout().unwrap_or(r.now);
+        r.c.on_timeout(r.now);
+    }
+    let before = ptos(&r.c.debug_state());
+    let pn = r.c.test_next_pn(0);
+    let now = r.now;
+    if let Some((k, _)) = r.c.send(&mut buf, now) {
+        r.to_server(&mut buf[..k].to_vec());
+    }
+    let st = r.c.debug_state();
+    let (after, flying, probes) = (ptos(&st), st.split(" cc ").nth(1).and_then(|x| x.split(" / ").next()).and_then(|v| v.trim().parse::<u64>().ok()), st.split(" probes [").nth(1).and_then(|x| x.split(']').next()).map(String::from));
+    let mut sent = 0;
+    while r.c.send(&mut buf, now).is_some() {
+        sent += 1;
+    }
+    let wait = r.c.timeout().map(|t| t - now);
+    r.run(5000);
+    t.check(&format!("quic Retry: after two PTOs the attempt begins anew (pto_count {before:?} -> {after:?}, {flying:?} in flight, probes {probes:?}; {sent} datagrams, the next PTO after {wait:?} us, packet {pn} next before, {} after)", r.c.test_next_pn(0)), r.log.first().is_some_and(|l| l.starts_with("answer")) && before == Some(2) && after == Some(0) && flying == Some(0) && probes.as_deref() == Some("0, 0, 0") && sent >= 1 && wait == Some(999_000) && r.connected());
     // a client's token from NEW_TOKEN skips the Retry next time
     let tok = n.tokens.new_token(&caddr(), NOW0 / 1000, [1; 12]);
     n.server().send_token(tok);
@@ -1552,6 +1625,7 @@ fn migration(t: &mut T) {
     for d in kept.iter_mut() {
         n.c.recv(d, saddr(), at);
     }
+    n.now = at;
     let mut spins = 0u32;
     while let Some((k, _)) = n.c.send(&mut buf, at) {
         if spun(&mut spins) {
@@ -1885,8 +1959,10 @@ fn migration(t: &mut T) {
         let ev = n.server().take_events();
         t.check(&format!("quic migration: ... the client at {what} itself: the server moves there"), ok && n.server().peer() == b && has(&ev, |e| *e == Event::Migrated(b)) && !has(&ev, |e| matches!(e, Event::PathFailed(_))));
     }
-    // ... with more in flight than a new path's congestion window lets go: nothing goes to the copy's
-    // address, the path left is asked all the same, its own window has room
+    // ... with more in flight (20 KB) than a new path's congestion window (12 KB): what is out on the
+    // path left counts there alone, so the new one's check goes at once, in 1200 bytes (3 KB came from
+    // there), and the path left is asked within its own window.  An ACK of the old path's packets
+    // frees room there, none on the new one; back on the old path its count goes on
     let mut n = Net::new(&p, qcfg(|c| c.mtu_discovery = false), None, false, None);
     n.run(2000);
     let (_, grown) = exchange(&mut n, 300_000);
@@ -1895,19 +1971,28 @@ fn migration(t: &mut T) {
         let _ = n.server().write(id, &alloc::vec![5u8; 20_000]);
     }
     if let Some(id) = n.c.open(true) {
-        let _ = n.c.write(id, b"seen on its way");
+        let _ = n.c.write(id, &[6u8; 3000]);
     }
     let now = n.now;
+    let first = n.server().test_next_pn(2);
+    let mut lens = Vec::new();
     let mut spins = 0u32;
-    while n.server().send(&mut buf, now).is_some() {
+    while let Some((k, _)) = n.server().send(&mut buf, now) {
         if spun(&mut spins) {
             break;
         }
+        lens.push(k as u64);
     }
-    let room = window(&n.server().debug_state());
+    let last = n.server().test_next_pn(2).saturating_sub(1);
+    let counted = |s: &str| -> Option<u64> { s.split(" cc ").nth(1).and_then(|r| r.split(" / ").next()).and_then(|v| v.trim().parse().ok()) };
+    let out_a = counted(&n.server().debug_state()).unwrap_or(0);
     let b = Addr::v4([10, 9, 9, 5], 50045);
-    if let Some((k, _)) = n.c.send(&mut buf, now) {
-        n.from = b;
+    n.from = b;
+    let mut spins = 0u32;
+    while let Some((k, _)) = n.c.send(&mut buf, now) {
+        if spun(&mut spins) {
+            break;
+        }
         n.to_server(&mut buf[..k].to_vec());
     }
     let moved = n.server().peer() == b;
@@ -1920,8 +2005,33 @@ fn migration(t: &mut T) {
         to.push((k, a));
     }
     let asked = to.iter().filter(|d| d.1 == caddr() && d.0 >= 1200).count();
-    let there = to.iter().filter(|d| d.1 == b).count();
-    t.check(&format!("quic migration: the path left is asked within its own congestion window ({room:?}), not the new path's (moved {moved}, {asked} there, {there} to the copy's address)"), grown && moved && asked == 1 && there == 0);
+    let there = to.iter().filter(|d| d.1 == b && d.0 >= 1200).count();
+    let out_b = counted(&n.server().debug_state()).unwrap_or(0);
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::Ack { ranges: alloc::vec![(first, first + 1)], delay: 0, ecn: None });
+    n.server().test_frames_from(netpkt::quic::Level::App, &f, b, 60, now);
+    let acked_b = counted(&n.server().debug_state()).unwrap_or(0);
+    // (two of its packets acknowledged; what asks it counts there)
+    let mut want = out_a - lens.iter().take(2).sum::<u64>() + to.iter().filter(|d| d.1 == caddr()).map(|d| d.0 as u64).sum::<u64>();
+    let mut back = None;
+    for _ in 0..100 {
+        let at = n.server().timeout().unwrap_or(n.now);
+        n.now = n.now.max(at);
+        let t = n.now;
+        n.server().on_timeout(t);
+        if has(&n.server().take_events(), |e| *e == Event::PathFailed(caddr())) {
+            back = counted(&n.server().debug_state());
+            break;
+        }
+        let mut spins = 0u32;
+        while let Some((k, a)) = n.server().send(&mut buf, t) {
+            if spun(&mut spins) {
+                break;
+            }
+            want += if a == caddr() { k as u64 } else { 0 };
+        }
+    }
+    t.check(&format!("quic migration: what is in flight counts on its path: {out_a} bytes out on the old one (packets {first}..{last}), the new one's check at once ({there} of 1200 bytes there, {out_b} in flight, {acked_b} after an ACK of the old one's), the old one asked ({asked}); back on it with its own ({back:?}, {want} out there)"), grown && moved && out_a > 20_000 && asked == 1 && there >= 1 && out_b >= 1200 && out_b <= 12_000 && acked_b == out_b && back == Some(want));
     // the copy of a packet (9) moved the server to B; then a packet of probing frames alone (11) and
     // the client's next (10) from A, where it is: the highest with more than probing frames says
     // where the peer is (RFC 9000 9.3), so the server is back on A
@@ -2543,13 +2653,15 @@ fn migration(t: &mut T) {
         let _ = n.c.take_events();
         let started = n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), n.now);
         n.run(3000);
+        let probed = n.from_alias;
         let (_, ok) = exchange(&mut n, 10_000);
+        let data = n.from_alias - probed;
         let ce = n.c.take_events();
         let moved = has(&ce, |e| *e == Event::Migrated(Addr::v4([10, 0, 0, 9], 4433)));
         if answers {
-            t.check("quic migration: the preferred address answers its probe: the connection moves there", started && ok && moved && n.c.peer() == Addr::v4([10, 0, 0, 9], 4433));
+            t.check(&format!("quic migration: the preferred address answers its probe: the connection moves there, both ways ({probed} datagrams from it, then {data})"), started && ok && moved && n.c.peer() == Addr::v4([10, 0, 0, 9], 4433) && probed > 0 && data >= 10_000 / 1200);
         } else {
-            t.check("quic migration: the preferred address silent: no move at any time, data goes on", started && ok && !has(&ce, |e| matches!(e, Event::Migrated(_))) && n.c.peer() == saddr());
+            t.check("quic migration: the preferred address silent: no move at any time, data goes on", started && ok && probed + data == 0 && !has(&ce, |e| matches!(e, Event::Migrated(_))) && n.c.peer() == saddr());
         }
     }
     // the client's MTU search found 1452 on the old path; the preferred address's path begins
@@ -2892,6 +3004,48 @@ fn two_ports(server: plat::net::SocketAddr) -> Option<(plat::net::SocketAddr, Ar
     Some((at, seen, halt, th))
 }
 
+/// 40 KB by write_all (timeout_ms 500, a send buffer of 4 KB) to a peer with a window of 8 KB that reads
+/// 4 KB each 150 ms, or nothing -> its result and how long it took in ms
+fn slow_reader(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<(), netio::quic::QuicError>, u64)> {
+    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let mut so = netio::quic::Options::default();
+    so.quic.stream_window = 8192;
+    let (srv, _) = hq_server(0, p, so)?;
+    let addr = srv.local_addr();
+    let done = Arc::new(AtomicBool::new(false));
+    let d2 = done.clone();
+    let th = plat::thread_spawn(128 * 1024, alloc::boxed::Box::new(move || {
+        let Some(c) = srv.accept(5000) else { return };
+        let Ok(id) = c.accept_stream() else { return };
+        let t0 = plat::time_us();
+        let mut b = alloc::vec![0u8; 4096];
+        while !d2.load(SeqCst) && plat::time_us() - t0 < 20_000_000 {
+            plat::sleep_ms(150);
+            if steady && !matches!(c.read(id, &mut b), Ok((_, false))) {
+                break;
+            }
+        }
+    }));
+    let mut o = netio::quic::Options::default();
+    o.timeout_ms = 500;
+    o.connect_ms = 5000;
+    o.quic.send_buffer = 4096;
+    let tls = netio::tls::ClientConfig { alpn: alloc::vec![String::from("hq-interop")], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost") };
+    let r = netio::quic::Connection::connect(&addr, tls, o).ok().and_then(|c| {
+        let id = c.open(true).ok()?;
+        let t0 = plat::time_us();
+        let r = c.write_all(id, &alloc::vec![7u8; 40_000]);
+        let ms = (plat::time_us() - t0) / 1000;
+        let _ = c.finish(id);
+        Some((r, ms))
+    });
+    done.store(true, SeqCst);
+    if let Some(th) = th {
+        th.join();
+    }
+    r
+}
+
 /// a move begun after `before` (Connection::test_moves then) validated within `ms`: its
 /// Migrated -- not its failure back to the old path (PathFailed), which leaves no challenge either
 fn moved_within(c: &netio::quic::Connection, before: (u32, u32), ms: u64) -> bool {
@@ -3148,6 +3302,24 @@ pub fn netio_part(t: &mut T) {
             t.check("quic netio: ... taken, the answer came", got.is_ok_and(|b| b.len() == 1000) && c2.early() == Early::Accepted && c2.resumed());
         }
         Err(e) => t.check(&format!("quic netio: the second connection ({})", e), false),
+    }
+    // connect_by passed: no connection, with 0-RTT to go neither (a session is there); in time 0-RTT is
+    // a success at once
+    let by = |us: i64| { let mut o = Options::default(); o.early = true; o.connect_by = Some(plat::time_us().saturating_add_signed(us)); Connection::connect(&addr, tls.clone(), o).map(|c| { let e = c.early(); c.close(0, ""); e }) };
+    let (late, in_time) = (by(-1), by(5_000_000));
+    t.check(&format!("quic netio: connect_by holds with 0-RTT too ({:?} past it, {:?} before)", late.as_ref().map_err(|e| format!("{e}")), in_time.as_ref().map_err(|e| format!("{e}"))), late == Err(netio::quic::QuicError::TimedOut) && matches!(in_time, Ok(Early::Offered | Early::Accepted)));
+    // one socket serves one address: a preferred one is refused, not offered to nobody's answer
+    let opts = { let mut o = Options::default(); o.quic.preferred_address = Some((Some(([127, 0, 0, 1], 4434)), None)); o };
+    t.check("quic netio: a server refuses a preferred address it would not serve", hq_server(0, &p, opts).is_none());
+    // a body the peer takes slowly (4 KB each 150 ms, 40 KB in all, timeout_ms 500): each piece the
+    // stream takes gives write_all the whole time again; a peer that takes nothing ends it
+    for steady in [true, false] {
+        let r = slow_reader(&p, steady);
+        if steady {
+            t.check(&format!("quic netio: write_all goes on as long as the stream takes some ({r:?})"), matches!(r, Some((Ok(()), ms)) if ms > 600));
+        } else {
+            t.check(&format!("quic netio: ... and ends timeout_ms after it took the last ({r:?})"), matches!(r, Some((Err(netio::quic::QuicError::TimedOut), ms)) if (400..2500).contains(&ms)));
+        }
     }
     // a server with Retry
     let opts = { let mut o = Options::default(); o.retry = true; o };

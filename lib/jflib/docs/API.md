@@ -48522,7 +48522,8 @@ QUIC_RETRY_MS: u64 = 300_000
 - **`fn connections(&self) -> usize`**
   the connections it holds now, those that carry requests too
 - **`fn clear(&self)`**
-  close them all
+  lets go of them all: each closes now, but for an HTTP/2 or HTTP/3 one that still carries requests
+  -- those go on, and it closes with the last of them
 
 **`impl Client`**
 
@@ -49052,6 +49053,10 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 - **`fn test_answers(&self) -> u64`**
   (tests) the answers (1xx and heads) that came for this connection's requests, all told,
   gone requests' too
+- **`fn test_quiet(&self, id: u32, head: bool, quiet_until: u64, reads: &[(u64, &[u8])]) -> Option<bool>`**
+  (tests) a thread that waits for the head of stream `id` (else for a piece of its body) until
+  `quiet_until` and does not run while another reads `reads`, each at its time -> whether the
+  stream was quiet too long before what it waits for came
 - **`fn test_places(&self) -> usize`**
   (tests) the requests waiting for a place under the server's limit now
 - **`fn idle_since(&self) -> Option<u64>`**
@@ -49160,7 +49165,8 @@ datagram or timer.
 - **`fn open(&self, bidi: bool) -> Result<u64, QuicError>`**
   opens a stream (waits while the peer's limit holds it back)
 - **`fn write_all(&self, id: u64, data: &[u8]) -> Result<(), QuicError>`**
-  writes all of `data` (waits while the stream's buffer is full)
+  writes all of `data` (waits while the stream's buffer is full, timeout_ms at most without
+  the stream taking any of it)
 - **`fn write(&self, id: u64, data: &[u8]) -> Result<usize, QuicError>`**
   writes what the stream takes now -> the bytes taken
 - **`fn finish(&self, id: u64) -> Result<(), QuicError>`**
@@ -49210,7 +49216,9 @@ datagram or timer.
 
 - **`fn bind(addr: &SocketAddr, tls: tls::ServerConfig, options: Options) -> Result<Server, QuicError>`**
   a server on `addr` (port 0: any); `tls` with its identities and ALPN protocols (and its
-  tickets and early_data for resumption and 0-RTT)
+  tickets and early_data for resumption and 0-RTT).  It has one socket, so a
+  Config::preferred_address, which needs a second, is refused (AddrNotAvailable): a server that
+  has one drives netpkt::quic itself
 - **`fn local_addr(&self) -> SocketAddr`**
 - **`fn accept(&self, timeout_ms: u32) -> Option<Connection>`**
   the next connection a client opened (its handshake may still run: wait_connected);
@@ -50535,6 +50543,9 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   (tests) the peer's KeyUpdates this side took since the last application data
 - **`fn test_owed(&self) -> bool`**
   (tests) a read sealed something that waits to be sent (a KeyUpdate's answer)
+- **`fn test_seal(&self, data: &[u8]) -> NetResult<u64>`**
+  (tests) the two steps of a write apart: its records sealed -> where they end, then sent
+- **`fn test_send(&self, end: u64) -> NetResult<()>`**
 - **`fn peer_certs(&self) -> Vec<Cert>`**
   the peer's certificate chain (leaf first)
 - **`fn last_error(&self) -> Option<TlsError>`**
@@ -59417,7 +59428,8 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
 - **`fn request(&mut self, fields: &[Field], end: bool) -> Option<u32>`**
   a client's request on a new stream -> its id (None: no stream may open now)
 - **`fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool`**
-  a server's final answer head on a stream (end: no body)
+  a server's final answer head on a stream (end: no body; a 204 or 304 has none, nor trailers:
+  without `end` it is refused) -> whether it went
 - **`fn informational(&mut self, stream: u32, fields: &[Field]) -> bool`**
   a server's 1xx head (103 Early Hints, 100 Continue)
 - **`fn send(&mut self, stream: u32, data: &[u8])`**
@@ -59681,7 +59693,8 @@ ALPN: &str = "h3"
 - **`fn request(&mut self, fields: &[Field], end: bool) -> Result<u64, H3Error>`**
   a client's request -> its stream
 - **`fn respond(&mut self, stream: u64, fields: &[Field], end: bool) -> Result<(), H3Error>`**
-  a server's final response
+  a server's final response (`end`: no body; a 204 or 304 has none, nor trailers: without `end`
+  it is refused)
 - **`fn informational(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error>`**
   an interim response (1xx, not 101)
 - **`fn send_body(&mut self, stream: u64, data: &[u8], end: bool) -> Result<usize, H3Error>`**
@@ -60370,6 +60383,8 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
     (Conn's path generation: an ACK after a move is not the new path's)
   - `PathChallenge`
   - `PathResponse` -- a PATH_RESPONSE (not sent again when lost: the peer's challenge comes again)
+  - `Aside` -- a PATH_CHALLENGE or PATH_RESPONSE that went alone on the path a move left, which may be gone
+    for good: its bytes count there, its loss and its ACK say nothing
 
 - **`struct SentPacket`**
   a packet sent and not yet acknowledged or lost
@@ -60380,12 +60395,14 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
   - `frames: Vec<Sent>`
   - `cc_gen: u64` -- the congestion state it went under (the connection counts them: a new path to another
     host starts one): a packet of an earlier one is delivered and repaired as any other,
-    but samples no RTT and moves no window of the path in use now
+    but samples no RTT, moves no window of the path in use now and takes none of its room
 
 **`impl SentPacket`**
 
-- **`fn mtu_probe(&self) -> bool`**
-  a probe of a larger datagram size: its loss is no sign of congestion
+- **`fn aside(&self) -> bool`**
+  sent on the path a move left (Sent::Aside)
+- **`fn no_sign(&self) -> bool`**
+  its loss is no sign of congestion: a probe of a larger datagram size, one on the path left
 
 - **`struct Space`**
   one packet number space's packets in flight
@@ -60448,7 +60465,8 @@ MAX_LOST_TIMES: usize = 4096
 - **`fn new(max_datagram: usize) -> Congestion`**
 - **`fn minimum(&self) -> usize`**
 - **`fn reset(&mut self)`**
-  back to the initial values (a new path, RFC 9000 9.4)
+  the initial values, nothing in flight (a new path, RFC 9000 9.4: what is still out on the
+  one before counts there; a Retry, RFC 9002 6.3)
 - **`fn can_send(&self, bytes: usize) -> bool`**
 - **`fn on_sent(&mut self, bytes: usize, now: u64, rtt: &Rtt)`**
 - **`fn test_hold(&mut self, until: u64)`**
@@ -60458,10 +60476,9 @@ MAX_LOST_TIMES: usize = 4096
 - **`fn on_acked(&mut self, p: &SentPacket)`**
 - **`fn on_congestion(&mut self, sent: u64, now: u64)`**
   a congestion event of a packet sent at `sent`
-- **`fn on_lost(&mut self, p: &SentPacket)`**
 - **`fn on_persistent(&mut self)`**
 - **`fn on_discarded(&mut self, p: &SentPacket)`**
-  a packet that left the count without being acknowledged or lost (keys dropped)
+  a packet no longer in flight (lost, its keys dropped, acknowledged without a say)
 
 - **`fn initial_window(max_datagram: usize) -> usize`**
   RFC 9002 7.2: min(10 \* max_datagram_size, max(14720, 2 \* max_datagram_size))
@@ -60651,7 +60668,8 @@ in, datagrams out, timers, streams for the program, events
     default (nothing beyond the transport parameters is compared): a program that changes
     settings its 0-RTT depends on puts them here (h3::Config::early_context; netio's
     H3Server adds its own)
-  - `preferred_address: Option<(Option<([u8; 4], u16)>, Option<([u8; 16], u16)>)>` -- a server: the address it asks the client to move to (RFC 9000 9.6)
+  - `preferred_address: Option<(Option<([u8; 4], u16)>, Option<([u8; 16], u16)>)>` -- a server: the address it asks the client to move to (RFC 9000 9.6).  The program has to take
+    datagrams there too (netio's server has one socket and refuses it)
   - `key_update_packets: u64` -- a key update after this many packets of one key (0: only at the limit of the keys)
   - `mtu_discovery: bool` -- look for a path that takes datagrams larger than 1200 bytes
   - `grease: bool` -- a reserved transport parameter and reserved version numbers now and then (RFC 9000 18.1)

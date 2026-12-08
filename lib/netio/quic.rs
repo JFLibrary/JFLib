@@ -471,16 +471,23 @@ impl Connection {
         self.inner.wait(|st| st.conn.open(bidi).map(Ok))
     }
 
-    /// writes all of `data` (waits while the stream's buffer is full)
+    /// writes all of `data` (waits while the stream's buffer is full, timeout_ms at most without
+    /// the stream taking any of it)
     pub fn write_all(&self, id: u64, data: &[u8]) -> Result<(), QuicError> {
         let mut off = 0;
-        self.inner.wait(|st| {
-            match st.conn.write(id, &data[off..]) {
-                Ok(n) => off += n,
-                Err(e) => return Some(Err(stream_err(e, st))),
+        loop {
+            // each wait ends with the bytes taken: the next has the whole time again
+            self.inner.wait(|st| match st.conn.write(id, &data[off..]) {
+                Ok(n) => {
+                    off += n;
+                    (n > 0 || off == data.len()).then_some(Ok(()))
+                }
+                Err(e) => Some(Err(stream_err(e, st))),
+            })?;
+            if off == data.len() {
+                return Ok(());
             }
-            (off == data.len()).then_some(Ok(()))
-        })
+        }
     }
 
     /// writes what the stream takes now -> the bytes taken
@@ -663,6 +670,11 @@ impl Drop for Connection {
 /// a client: the socket, the connection (made by `make` from QUIC's) and its thread -> whether
 /// 0-RTT goes (the handshake not waited for)
 pub(crate) fn connect_with<P: Proto>(addr: &SocketAddr, tls: tls::ClientConfig, options: &Options, make: impl FnOnce(Conn) -> P) -> Result<(Arc<Inner<P>>, plat::Thread, bool), QuicError> {
+    // past connect_by nothing goes, and nothing is a success, with 0-RTT neither
+    let late = || options.connect_by.is_some_and(|by| now() >= by);
+    if late() {
+        return Err(QuicError::TimedOut);
+    }
     let v6 = matches!(addr.ip, IpAddr::V6(_));
     let local = SocketAddr::new(if v6 { IpAddr::V6([0; 16]) } else { IpAddr::UNSPECIFIED_V4 }, 0);
     let sock = Arc::new(UdpSocket::bind(&local)?);
@@ -676,6 +688,10 @@ pub(crate) fn connect_with<P: Proto>(addr: &SocketAddr, tls: tls::ClientConfig, 
     }
     let i2 = inner.clone();
     let driver = plat::thread_spawn(256 * 1024, Box::new(move || client_loop(i2))).ok_or(QuicError::Net(NetError::new(NetErrorKind::Other, 0)))?;
+    if late() {
+        stop_client(&inner, &Mutex::new(Some(driver)));
+        return Err(QuicError::TimedOut);
+    }
     Ok((inner, driver, early))
 }
 
@@ -784,7 +800,9 @@ pub struct Server {
 
 impl Server {
     /// a server on `addr` (port 0: any); `tls` with its identities and ALPN protocols (and its
-    /// tickets and early_data for resumption and 0-RTT)
+    /// tickets and early_data for resumption and 0-RTT).  It has one socket, so a
+    /// Config::preferred_address, which needs a second, is refused (AddrNotAvailable): a server that
+    /// has one drives netpkt::quic itself
     pub fn bind(addr: &SocketAddr, tls: tls::ServerConfig, options: Options) -> Result<Server, QuicError> {
         Ok(Server { core: Core::bind(addr, tls, options, |c| c)? })
     }
@@ -812,6 +830,10 @@ impl Server {
 
 impl<P: Proto> Core<P> {
     pub(crate) fn bind(addr: &SocketAddr, tls: tls::ServerConfig, mut options: Options, make: fn(Conn) -> P) -> Result<Core<P>, QuicError> {
+        // one socket: nobody here would answer at a second address (RFC 9000 9.6.2 wants that)
+        if options.quic.preferred_address.is_some() {
+            return Err(QuicError::Net(NetError::new(NetErrorKind::AddrNotAvailable, 0)));
+        }
         let sock = Arc::new(UdpSocket::bind(addr)?);
         let local = sock.local_addr()?;
         let reset_key: [u8; 32] = plat::random_bytes();

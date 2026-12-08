@@ -278,7 +278,7 @@ def hpack_side(t, tmp):
     if not (PY / "hpack").exists():
         print("  (hpack, h2: installing from PyPI into build/py-h2)")
     # within its own time: past it (or failed) hpack's check fails, h2spec still runs
-    packages, why = pypi_dir.ensure(PY, "hpack", ["h2"], 300)
+    packages, why = pypi_dir.ensure(PY, ["hpack"], ["h2"], 300)
     if packages is None:
         t.check(False, "hpack: Python's hpack installed from PyPI (300 s)", why)
         return
@@ -378,11 +378,17 @@ def main():
         if not shutil.which(tool):
             print(f"{tool} is missing")
             return 2
-    if b"HTTP2" not in subprocess.run(["curl", "-V"], capture_output=True).stdout:
+    # (run: a tool that hangs, or ends in an error, is said as itself)
+    curl, node = run(["curl", "-V"], timeout=20, text=True), run(["node", "--version"], timeout=20, text=True)
+    for name, r in (("curl -V", curl), ("node --version", node)):
+        if r.returncode != 0 or not r.stdout.strip():
+            print(f"{name} failed: status {r.returncode} {r.stderr[-200:]}")
+            return 2
+    if "HTTP2" not in curl.stdout:
         print("this curl has no HTTP/2 (nghttp2)")
         return 2
-    print(subprocess.run(["curl", "-V"], capture_output=True, text=True).stdout.splitlines()[0])
-    print("node " + subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip())
+    print(curl.stdout.splitlines()[0])
+    print("node " + node.stdout.strip())
     t = Tally()
     tmp = Path(tempfile.mkdtemp(prefix="h2-check-"))
     plain_srv = tls_srv = None

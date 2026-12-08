@@ -214,8 +214,10 @@ struct Req {
     blocked: bool,
     content_length: Option<u64>,
     body: u64,
-    /// a client's HEAD request: its response has no body
+    /// a client's HEAD request, or a 204 or 304: the response has no body
     head: bool,
+    /// a 204 or 304: the message ends with its head, no trailers either (RFC 9110 15.3.5, 15.4.5)
+    head_alone: bool,
     told_data: bool,
     /// our side: the head went, the end went
     sent_head: bool,
@@ -229,7 +231,7 @@ struct Req {
 
 impl Req {
     fn new() -> Req {
-        Req { inbuf: Vec::new(), fin: false, phase: In::Head, since: 0, data_left: 0, blocked: false, content_length: None, body: 0, head: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false, skip: 0 }
+        Req { inbuf: Vec::new(), fin: false, phase: In::Head, since: 0, data_left: 0, blocked: false, content_length: None, body: 0, head: false, head_alone: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false, skip: 0 }
     }
 }
 
@@ -602,7 +604,8 @@ impl Conn {
         Ok(id)
     }
 
-    /// a server's final response
+    /// a server's final response (`end`: no body; a 204 or 304 has none, nor trailers: without `end`
+    /// it is refused)
     pub fn respond(&mut self, stream: u64, fields: &[Field], end: bool) -> Result<(), H3Error> {
         if let Some(why) = check_fields(fields, Kind::Response) {
             return Err(H3Error::Fields(why));
@@ -610,6 +613,9 @@ impl Conn {
         // the final answer: 1xx goes through informational
         if fields.iter().any(|f| f.name == b":status" && f.value.first() == Some(&b'1')) {
             return Err(H3Error::Fields("a final response with a 1xx status"));
+        }
+        if !end && crate::h2::head_alone(fields) {
+            return Err(H3Error::Fields("a 204 or 304 response ends with its head"));
         }
         let r = self.streams.get(&stream).ok_or(H3Error::Stream)?;
         if !self.server || r.sent_head {
@@ -1300,8 +1306,9 @@ impl Conn {
                         self.events.push_back(Event::Informational { stream: id, fields });
                         return;
                     }
-                    if status == b"204" || status == b"304" {
+                    if crate::h2::head_alone(&fields) {
                         r.head = true; // no body, content-length not checked
+                        r.head_alone = true;
                     }
                 }
                 // by value, as HTTP/2's (leading zeros, the same number repeated)
@@ -1326,7 +1333,7 @@ impl Conn {
                 self.events.push_back(Event::Headers { stream: id, fields, end });
             }
             In::Body => {
-                if check_fields(&fields, Kind::Trailers).is_some() {
+                if r.head_alone || check_fields(&fields, Kind::Trailers).is_some() {
                     return self.stream_error(id, H3_MESSAGE_ERROR, now);
                 }
                 r.phase = In::Done;

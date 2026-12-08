@@ -299,6 +299,31 @@ pub struct TlsStream {
     inner_read_ms: core::sync::atomic::AtomicU32,
 }
 
+/// a thread in the transport's write (Conn::writing).  One that leaves it by a panic the program catches
+/// (panic = "unwind") gives the turn back all the same: how much went is not known, so the stream is
+/// broken, what is sealed goes nowhere, and those who wait are woken to learn it
+struct Writing<'a> {
+    s: &'a TlsStream,
+    upto: Option<u64>,
+    over: bool,
+}
+
+impl Drop for Writing<'_> {
+    fn drop(&mut self) {
+        if self.over {
+            return;
+        }
+        let mut c = self.s.conn.lock();
+        *self.s.werr.lock() = Some(NetError::new(NetErrorKind::Other, 0));
+        drop(c.take_out());
+        c.writing = false;
+        if let Some(end) = self.upto {
+            c.writer_done(end);
+        }
+        self.s.wrote.notify_all();
+    }
+}
+
 impl TlsStream {
     fn new(inner: Box<dyn Stream>, conn: Conn) -> TlsStream {
         let none = || core::sync::atomic::AtomicU32::new(u32::MAX);
@@ -384,6 +409,30 @@ impl TlsStream {
         c.owed.is_some() && c.unsent() > 0
     }
 
+    /// a writer's records sealed -> where they end: its result is theirs, not that of records sealed
+    /// after them that its flush takes along
+    fn seal(&self, data: &[u8]) -> NetResult<u64> {
+        let mut c = self.conn.lock();
+        // the stream broke on a write before (looked at with the connection locked, under which an
+        // error is noted): nothing more is sealed
+        if let Some(e) = self.werr.lock().clone() {
+            return Err(e);
+        }
+        c.write_plain(data).map_err(to_net)?;
+        Ok(c.writer_sealed())
+    }
+
+    /// (tests) the two steps of a write apart: its records sealed -> where they end, then sent
+    #[doc(hidden)]
+    pub fn test_seal(&self, data: &[u8]) -> NetResult<u64> {
+        self.seal(data)
+    }
+
+    #[doc(hidden)]
+    pub fn test_send(&self, end: u64) -> NetResult<()> {
+        self.send_out(false, Some(end)).map_err(to_net)
+    }
+
     /// sends what the connection has sealed
     fn flush(&self) -> Result<(), TlsError> {
         self.send_out(false, None)
@@ -436,7 +485,9 @@ impl TlsStream {
             let end = c.taken();
             c.writing = true;
             drop(c);
+            let mut held = Writing { s: self, upto, over: false };
             let r = self.inner.write_all(&out);
+            held.over = true;
             c = self.conn.lock();
             c.writing = false;
             match r {
@@ -624,17 +675,7 @@ impl Stream for TlsStream {
     }
 
     fn write_all(&self, data: &[u8]) -> NetResult<()> {
-        // the stream broke on a write before: nothing more is sealed (it would only pile up)
-        if let Some(e) = self.werr.lock().clone() {
-            return Err(e);
-        }
-        // where this call's records end: its result is theirs, not that of records sealed after
-        // them that its flush takes along
-        let end = {
-            let mut c = self.conn.lock();
-            c.write_plain(data).map_err(to_net)?;
-            c.writer_sealed()
-        };
+        let end = self.seal(data)?;
         self.send_out(false, Some(end)).map_err(to_net)
     }
 

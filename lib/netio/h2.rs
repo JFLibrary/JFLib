@@ -150,11 +150,21 @@ struct Rx {
     timeout_ms: u32,
     /// the interim answers (1xx) that came
     interim: usize,
-    /// the end of quiet a wait on the stream holds now (each thing that comes moves it on), and
+    /// the end of quiet a wait on the stream holds now (each thing that comes moves it on, until
+    /// what the wait is for is there: it is judged with that, not with what comes after), and
     /// whether something came past it: the stream was quiet longer than its timeout, though
     /// another thread read what came after
     quiet_until: Option<u64>,
     lapsed: bool,
+    /// that wait is for the head (else for a piece of the body)
+    for_head: bool,
+}
+
+impl Rx {
+    /// what a wait for the head, or for a piece of the body, is for: there
+    fn met(&self, head: bool) -> bool {
+        self.reset.is_some() || if head { self.head.is_some() } else { !self.data.is_empty() || self.end }
+    }
 }
 
 /// something came for the stream at `now`: past the end of quiet its wait holds, the stream was
@@ -164,6 +174,13 @@ fn touch(r: &mut Rx, now: u64) {
     r.quiet_until = q;
     r.lapsed |= lapsed;
     r.at = now;
+}
+
+/// after something came: what the stream's wait is for is there, its quiet is judged
+fn settle(r: &mut Rx) {
+    if r.met(r.for_head) {
+        r.quiet_until = None;
+    }
 }
 
 /// a wait's end of quiet (None: no wait) when something comes at `now` -> the next end of quiet
@@ -187,7 +204,9 @@ struct Place {
 /// what a wait is for
 #[derive(Clone, Copy)]
 enum Who {
-    Stream(u32),
+    /// a stream's head, or a piece of its body
+    Head(u32),
+    Body(u32),
     /// one of St::places
     Place(u64),
 }
@@ -254,6 +273,20 @@ impl H2Client {
         self.st.lock().answers
     }
 
+    /// (tests) a thread that waits for the head of stream `id` (else for a piece of its body) until
+    /// `quiet_until` and does not run while another reads `reads`, each at its time -> whether the
+    /// stream was quiet too long before what it waits for came
+    #[doc(hidden)]
+    pub fn test_quiet(&self, id: u32, head: bool, quiet_until: u64, reads: &[(u64, &[u8])]) -> Option<bool> {
+        let mut st = self.st.lock();
+        let r = st.rx.get_mut(&id)?;
+        (r.quiet_until, r.lapsed, r.for_head) = (Some(quiet_until), false, head);
+        for (now, b) in reads {
+            H2Client::take(&mut st, b, *now);
+        }
+        st.rx.get(&id).map(|r| r.lapsed)
+    }
+
     /// (tests) the requests waiting for a place under the server's limit now
     #[doc(hidden)]
     pub fn test_places(&self) -> usize {
@@ -317,6 +350,17 @@ impl H2Client {
     /// a request waiting for a place has nothing more to wait for
     fn ready(core: &Conn) -> bool {
         core.can_request() || !core.takes_requests()
+    }
+
+    /// bytes read at `now`
+    fn take(st: &mut St, bytes: &[u8], now: u64) {
+        // (a place there before, not taken yet, came in time whatever comes now)
+        let was = H2Client::ready(&st.core);
+        st.core.push(bytes);
+        let closed = H2Client::events(st, now);
+        if !was && (closed || H2Client::ready(&st.core)) {
+            H2Client::place(st, now);
+        }
     }
 
     /// what came from the core, at `now` -> whether a stream ended
@@ -397,6 +441,7 @@ impl H2Client {
                 touch(r, now);
             }
             r.pending = p;
+            settle(r);
         }
         if core.dead() && err.is_none() {
             *err = Some(HttpError::Net(NetError::new(NetErrorKind::Reset, 0)));
@@ -419,11 +464,14 @@ impl H2Client {
         let mut st = self.st.lock();
         // a wait on a stream: its quiet is the stream's to keep while another thread may read
         // (touch) -- a fresh one here
-        if let Who::Stream(id) = who {
-            if let Some(r) = st.rx.get_mut(&id) {
-                r.quiet_until = None;
-                r.lapsed = false;
-            }
+        let on = match who {
+            Who::Head(id) | Who::Body(id) => Some(id),
+            Who::Place(_) => None,
+        };
+        if let Some(r) = on.and_then(|id| st.rx.get_mut(&id)) {
+            r.quiet_until = None;
+            r.lapsed = false;
+            r.for_head = matches!(who, Who::Head(_));
         }
         loop {
             // past the deadline nothing counts as done, an answer that came late neither
@@ -433,7 +481,7 @@ impl H2Client {
             // quiet past its time before what came now (the read came back late, or another thread
             // read while this one slept): a timeout, before an answer, a place or a later error
             let lapsed = match who {
-                Who::Stream(id) => st.rx.get(&id).is_some_and(|r| r.lapsed),
+                Who::Head(id) | Who::Body(id) => st.rx.get(&id).is_some_and(|r| r.lapsed),
                 Who::Place(k) => st.places.get(&k).is_some_and(|p| p.lapsed),
             };
             if lapsed {
@@ -447,17 +495,15 @@ impl H2Client {
             }
             let now = plat::time_us();
             let quiet = match who {
-                Who::Stream(id) => start.max(st.rx.get(&id).map_or(0, |r| r.at)).saturating_add(quiet_ms as u64 * 1000),
+                Who::Head(id) | Who::Body(id) => start.max(st.rx.get(&id).map_or(0, |r| r.at)).saturating_add(quiet_ms as u64 * 1000),
                 Who::Place(k) => st.places.get(&k).map_or(now, |p| p.quiet_until),
             };
             let until = deadline.map_or(quiet, |d| d.min(quiet));
             if now >= until {
                 return Err(timed_out());
             }
-            if let Who::Stream(id) = who {
-                if let Some(r) = st.rx.get_mut(&id) {
-                    r.quiet_until = Some(quiet);
-                }
+            if let Some(r) = on.and_then(|id| st.rx.get_mut(&id)) {
+                r.quiet_until = Some(quiet);
             }
             let slice = (((until - now) / 1000).max(1) as u32).min(SLICE_MS);
             // what another thread left in the queue (its deadline came) goes out
@@ -484,13 +530,7 @@ impl H2Client {
                     st.err.get_or_insert(HttpError::Bad);
                 }
                 Ok(n) => {
-                    // (a place there before, not taken yet, came in time whatever comes now)
-                    let (now, was) = (plat::time_us(), H2Client::ready(&st.core));
-                    st.core.push(&buf[..n]);
-                    let closed = H2Client::events(&mut st, now);
-                    if !was && (closed || H2Client::ready(&st.core)) {
-                        H2Client::place(&mut st, now);
-                    }
+                    H2Client::take(&mut st, &buf[..n], plat::time_us());
                 }
                 Err(e) if e.kind == NetErrorKind::TimedOut => {}
                 Err(e) => {
@@ -560,7 +600,7 @@ impl H2Client {
     /// go again)
     pub fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
         let quiet = self.timeout_of(id);
-        let (r, mut st) = match self.wait(deadline, quiet, Who::Stream(id), &mut |st| st.rx.get(&id).is_none_or(|r| r.head.is_some() || r.reset.is_some())) {
+        let (r, mut st) = match self.wait(deadline, quiet, Who::Head(id), &mut |st| st.rx.get(&id).is_none_or(|r| r.met(true))) {
             Ok(st) => (Ok(()), st),
             // the time ran out: that is the answer, a head that came after it no success
             Err(e) if matches!(&e, HttpError::Net(n) if n.kind == NetErrorKind::TimedOut) => return Err((e, false)),
@@ -591,7 +631,7 @@ impl H2Client {
         let quiet = self.timeout_of(id);
         loop {
             let (piece, end) = {
-                let mut st = self.wait(deadline, quiet, Who::Stream(id), &mut |st| st.rx.get(&id).is_none_or(|r| !r.data.is_empty() || r.end || r.reset.is_some()))?;
+                let mut st = self.wait(deadline, quiet, Who::Body(id), &mut |st| st.rx.get(&id).is_none_or(|r| r.met(false)))?;
                 let Some(rx) = st.rx.get_mut(&id) else { return Err(HttpError::Bad) };
                 if rx.data.is_empty() && rx.reset.is_some() && !rx.end {
                     return Err(HttpError::Bad);

@@ -76,6 +76,8 @@ pub fn run(t: &mut T) {
     writer_results_apart(t);
     writer_carried_by_another(t);
     writers_sealed_together(t);
+    writer_served_by_another(t);
+    nothing_sealed_after_an_error(t);
     server_records(t);
     client_extensions(t);
     https(t);
@@ -260,8 +262,8 @@ fn answers_behind_a_writer(t: &mut T) {
     let writer = plat::thread_spawn(0, Box::new(move || {
         *w2.lock() = Some(cw.write_all(&alloc::vec![0x55u8; BIG]).is_ok());
     }));
-    let got = Arc::new(AtomicBool::new(false));
-    let got2 = got.clone();
+    let (got, read) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+    let (got2, read2) = (got.clone(), read.clone());
     let reader = plat::thread_spawn(0, Box::new(move || {
         let mut b = [0u8; 256];
         while let Ok(n) = cr.read(&mut b) {
@@ -270,6 +272,7 @@ fn answers_behind_a_writer(t: &mut T) {
             }
             got2.store(true, SeqCst);
         }
+        read2.store(true, SeqCst);
     }));
     // the writer in the transport's write (held there), then the server asks
     wait(&entered);
@@ -288,13 +291,13 @@ fn answers_behind_a_writer(t: &mut T) {
     // the gate opens whatever came (a join that waits on it would hang)
     open.store(true, SeqCst);
     go.store(true, SeqCst);
-    if let Some(w) = writer {
-        w.join();
+    if !ended(alloc::vec![writer], &|| wrote.lock().is_some()) {
+        return t.check("answers behind a writer: the writer ends once its write went", false);
     }
     let left = c.test_unsent();
     th.join();
-    if let Some(r) = reader {
-        r.join();
+    if !ended(alloc::vec![reader], &|| read.load(SeqCst)) {
+        return t.check("answers behind a writer: the reader ends with the server", false);
     }
     let ok = *wrote.lock();
     let got = seen.load(SeqCst);
@@ -349,6 +352,23 @@ fn answers_of_two_readers(t: &mut T) {
     th.join();
     let total = got.load(SeqCst);
     t.check(&format!("answers of two readers: a reader sends only the answer at the front, the writer's records and the answer behind them go with the writer ({left} of {all} bytes left after the reader, the first answer {front}; the server read {total})"), steps && front > 0 && written > front + DATA && all > written && left == all - front && total == DATA + 1);
+}
+
+/// threads that are to end, `done` once each has its result: joined within 10 s -> whether they were.
+/// One that does not end (a writer nobody wakes) is left with what it holds: the caller's check fails
+/// then, the run does not hang
+fn ended(ths: Vec<Option<plat::Thread>>, done: &dyn Fn() -> bool) -> bool {
+    let t0 = plat::time_us();
+    while !done() && plat::time_us() - t0 < 10_000_000 {
+        plat::sleep_ms(2);
+    }
+    if !done() {
+        return false;
+    }
+    for th in ths.into_iter().flatten() {
+        th.join();
+    }
+    true
 }
 
 /// a server that keeps every byte it reads until the end (for the writer tests' checks)
@@ -409,8 +429,8 @@ fn writer_results_apart(t: &mut T) {
     let sealed = wait(&|| c.test_unsent() > 0);
     fail.store(true, SeqCst);
     open.store(true, SeqCst);
-    for th in [a, b].into_iter().flatten() {
-        th.join();
+    if !ended(alloc::vec![a, b], &|| ra.lock().is_some() && rb.lock().is_some()) {
+        return t.check(&format!("writer results: both writers end (A {:?}, B {:?})", *ra.lock(), *rb.lock()), false);
     }
     c.shutdown();
     th.join();
@@ -462,8 +482,8 @@ fn writer_carried_by_another(t: &mut T) {
     let (tc, rc) = write(alloc::vec![0x43u8; 100]);
     let c_sealed = wait(&|| c.test_unsent() > 0);
     gate.open[1].store(true, SeqCst);
-    for th in [ta, tb, tc].into_iter().flatten() {
-        th.join();
+    if !ended(alloc::vec![ta, tb, tc], &|| ra.lock().is_some() && rb.lock().is_some() && rc.lock().is_some()) {
+        return t.check(&format!("writers in turn: all three end (A {:?}, B {:?}, C {:?})", *ra.lock(), *rb.lock(), *rc.lock()), false);
     }
     c.shutdown();
     th.join();
@@ -475,7 +495,7 @@ fn writer_carried_by_another(t: &mut T) {
     // bytes each) -- each writer's records in a call of their own, in the order sealed
     let lens = gate.lens.lock().clone();
     let calls = lens.len() == 3 && lens[0] > 4096 && lens[0] < 4200 && lens[1..].iter().all(|&l| l > 100 && l < 200);
-    t.check(&format!("writers in turn: A done while B's own write is held, B done, C an error, the peer has A's then B's bytes (steps {first} {b_sealed} {second} {c_sealed}, A early {a_early}; A {a:?}, B {b:?}, C {cr:?}, {} bytes; calls {lens:?})", peer.len()), first && b_sealed && second && c_sealed && a_early && a == Some(true) && b == Some(true) && cr == Some(false) && peer == want && calls);
+    t.check(&format!("writers in turn: A done while B's own write is held, B done, C an error, the peer has A's then B's bytes (steps {first} {b_sealed} {second} {c_sealed}, A early {a_early}; A {a:?}, B {b:?}, C {cr:?}, {} bytes; calls {lens:?})", peer.len()), first && b_sealed && second && c_sealed && a_early && a == Some(true) && b == Some(true) && cr == Some(false) && peer == want && calls && !gate.expired.load(SeqCst));
 }
 
 /// Z's write held; A seals and waits, then B seals and waits: whichever of the two writes next, the
@@ -486,7 +506,8 @@ fn writers_sealed_together(t: &mut T) {
     let p = pki(57);
     for fail in [false, true] {
         let mut bad = Vec::new();
-        // (several times: A or B may be the one to write A's records)
+        // (several times: A or B may be the one to write A's records; writer_served_by_another has B
+        // do it)
         for round in 0..6 {
             let (addr, th, got) = reading_server(&p);
             let gate = SeqGateState::new(if fail { 2 } else { 3 });
@@ -530,8 +551,9 @@ fn writers_sealed_together(t: &mut T) {
             let b_held = fail || wait(&|| gate.entered[2].load(SeqCst));
             let a_done = wait(&|| ra.lock().is_some());
             gate.open[2].store(true, SeqCst);
-            for th in [tz, ta, tb].into_iter().flatten() {
-                th.join();
+            if !ended(alloc::vec![tz, ta, tb], &|| rz.lock().is_some() && ra.lock().is_some() && rb.lock().is_some()) {
+                bad.push(format!("{round}: not all writers end (Z {:?}, A {:?}, B {:?})", *rz.lock(), *ra.lock(), *rb.lock()));
+                break;
             }
             c.shutdown();
             th.join();
@@ -544,7 +566,7 @@ fn writers_sealed_together(t: &mut T) {
             let lens = gate.lens.lock().clone();
             let calls = lens.len() >= 3 && (101..200).contains(&lens[0]) && lens[1] == a_len && (101..200).contains(&lens[2]);
             let peer = got.lock().clone();
-            if !(z_held && a_sealed && b_sealed && a_held && z_done && b_held && a_done && calls && results == (Some(true), Some(true), Some(!fail)) && peer == want) {
+            if !(z_held && a_sealed && b_sealed && a_held && z_done && b_held && a_done && calls && !gate.expired.load(SeqCst) && results == (Some(true), Some(true), Some(!fail)) && peer == want) {
                 bad.push(format!("{round}: steps {z_held} {a_sealed} {b_sealed} {a_held} {z_done} {b_held} {a_done}, calls {lens:?} (A's {a_len}), results {results:?}, peer {} bytes", peer.len()));
             }
         }
@@ -552,21 +574,102 @@ fn writers_sealed_together(t: &mut T) {
     }
 }
 
-/// what SeqGate's writes wait for: the first `gates` each until its `open`, saying so in `entered`;
-/// every later one fails
+/// A's records sealed, A not at the transport yet: B, sealed behind it, makes the call with A's records
+/// (held), A waits for it; let through, A is done while B's own call is held -- the writer whose
+/// records another sends
+fn writer_served_by_another(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    let p = pki(58);
+    let (addr, th, got) = reading_server(&p);
+    let gate = SeqGateState::new(2);
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        th.join();
+        return t.check("a writer served by another: handshake", false);
+    };
+    gate.armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let wait = |f: &dyn Fn() -> bool| {
+        let t0 = plat::time_us();
+        while !f() && plat::time_us() - t0 < 5_000_000 {
+            plat::sleep_ms(2);
+        }
+        f()
+    };
+    let end = c.test_seal(&[0x41u8; 4096]).ok();
+    let a_len = c.test_unsent();
+    let run = |f: Box<dyn FnOnce(&tls::TlsStream) -> bool + Send>| {
+        let (cc, r) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+        let r2 = r.clone();
+        (plat::thread_spawn(0, Box::new(move || *r2.lock() = Some(f(&cc)))), r)
+    };
+    let (tb, rb) = run(Box::new(|c| c.write_all(&[0x42u8; 100]).is_ok()));
+    // B in the call with A's records, then A comes to send its own
+    let b_first = wait(&|| gate.entered[0].load(SeqCst));
+    let (ta, ra) = run(Box::new(move |c| end.is_some_and(|e| c.test_send(e).is_ok())));
+    plat::sleep_ms(50);
+    let a_waits = ra.lock().is_none();
+    gate.open[0].store(true, SeqCst);
+    let b_own = wait(&|| gate.entered[1].load(SeqCst));
+    let a_done = wait(&|| ra.lock().is_some()) && rb.lock().is_none();
+    gate.open[1].store(true, SeqCst);
+    if !ended(alloc::vec![ta, tb], &|| ra.lock().is_some() && rb.lock().is_some()) {
+        return t.check(&format!("a writer served by another: both end (A {:?}, B {:?})", *ra.lock(), *rb.lock()), false);
+    }
+    c.shutdown();
+    th.join();
+    let mut want = alloc::vec![0x41u8; 4096];
+    want.extend_from_slice(&[0x42u8; 100]);
+    let (lens, peer) = (gate.lens.lock().clone(), got.lock().clone());
+    let (a, b) = (*ra.lock(), *rb.lock());
+    t.check(&format!("a writer whose records another sends is done once they went, the other's own call held (steps {b_first} {a_waits} {b_own} {a_done}, A {a:?}, B {b:?}, calls {lens:?}, A's {a_len}, the peer {} bytes)", peer.len()), b_first && a_waits && b_own && a_done && a == Some(true) && b == Some(true) && lens.len() >= 2 && lens[0] == a_len && (101..200).contains(&lens[1]) && peer == want && !gate.expired.load(SeqCst));
+}
+
+/// a writer after the stream broke seals nothing (nothing that would only pile up)
+fn nothing_sealed_after_an_error(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    let p = pki(59);
+    let (addr, th, _) = reading_server(&p);
+    let gate = SeqGateState::new(0);
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        th.join();
+        return t.check("nothing sealed after an error: handshake", false);
+    };
+    gate.armed.store(true, SeqCst);
+    let first = c.write_all(&[1u8; 100]).is_err();
+    let second = c.test_seal(&[2u8; 100_000]).is_err();
+    let left = c.test_unsent();
+    t.check(&format!("a write's error breaks the stream: later data is not sealed ({first} {second}, {left} bytes)"), first && second && left == 0);
+    c.shutdown();
+    drop(c);
+    th.join();
+}
+
+/// what SeqGate's writes wait for: the first `gates` each until its `open` (10 s at most: the write
+/// fails then, `expired` says so), saying so in `entered`; every later one fails
 struct SeqGateState {
     gates: usize,
     armed: core::sync::atomic::AtomicBool,
     writes: core::sync::atomic::AtomicU32,
     entered: [core::sync::atomic::AtomicBool; 3],
     open: [core::sync::atomic::AtomicBool; 3],
+    expired: core::sync::atomic::AtomicBool,
     /// the length of each call once armed (the failed ones too)
     lens: plat::sync::Mutex<Vec<usize>>,
 }
 
 impl SeqGateState {
     fn new(gates: usize) -> Arc<SeqGateState> {
-        Arc::new(SeqGateState { gates, armed: Default::default(), writes: Default::default(), entered: Default::default(), open: Default::default(), lens: plat::sync::Mutex::new(Vec::new()) })
+        Arc::new(SeqGateState { gates, armed: Default::default(), writes: Default::default(), entered: Default::default(), open: Default::default(), expired: Default::default(), lens: plat::sync::Mutex::new(Vec::new()) })
     }
 }
 
@@ -589,7 +692,11 @@ impl Stream for SeqGate {
             }
             self.s.entered[k].store(true, SeqCst);
             let t0 = plat::time_us();
-            while !self.s.open[k].load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+            while !self.s.open[k].load(SeqCst) {
+                if plat::time_us() - t0 > 10_000_000 {
+                    self.s.expired.store(true, SeqCst);
+                    return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+                }
                 plat::sleep_ms(2);
             }
         }

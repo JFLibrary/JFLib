@@ -239,6 +239,8 @@ struct Stream {
     /// a client's HEAD request, or a response without content: content-length is not checked,
     /// and DATA with any byte in it resets the stream
     no_content: bool,
+    /// a 204 or 304 response: no trailers either
+    head_alone: bool,
     peer_opened: bool,
     /// a server's final head went (no other may follow, nor a 1xx)
     head_sent: bool,
@@ -259,6 +261,7 @@ impl Stream {
             length: None,
             got: 0,
             no_content: false,
+            head_alone: false,
             head_sent: false,
             peer_opened,
         }
@@ -481,6 +484,12 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
         Kind::Trailers => {}
     }
     None
+}
+
+/// a response that ends with its head: 204 and 304 have no content and no trailers (RFC 9110 15.3.5,
+/// 15.4.5)
+pub(crate) fn head_alone(fields: &[Field]) -> bool {
+    matches!(get(fields, b":status"), Some(b"204" | b"304"))
 }
 
 /// the fields' content-length: 1*DIGIT each, as numbers all the same (01 and 1 too), within u64
@@ -1044,7 +1053,8 @@ impl Conn {
                 return self.stream_error(id, PROTOCOL_ERROR);
             };
             s.head_got = true;
-            s.no_content |= status == b"204" || status == b"304";
+            s.head_alone = head_alone(&fields);
+            s.no_content |= s.head_alone;
             s.length = length;
             if end && !s.no_content && s.length.is_some_and(|l| l != 0) {
                 return self.stream_error(id, PROTOCOL_ERROR);
@@ -1053,8 +1063,8 @@ impl Conn {
             self.events.push_back(Event::Headers { stream: id, fields, end });
             return self.maybe_close(id);
         }
-        // trailers: the end of the message, no pseudo-headers
-        if !end || check_fields(&fields, Kind::Trailers).is_some() {
+        // trailers: the end of the message, no pseudo-headers; none after a 204 or 304
+        if !end || s.head_alone || check_fields(&fields, Kind::Trailers).is_some() {
             return self.stream_error(id, PROTOCOL_ERROR);
         }
         if !s.no_content && s.length.is_some_and(|l| l != s.got) {
@@ -1299,9 +1309,10 @@ impl Conn {
         Some(id)
     }
 
-    /// a server's final answer head on a stream (end: no body)
+    /// a server's final answer head on a stream (end: no body; a 204 or 304 has none, nor trailers:
+    /// without `end` it is refused) -> whether it went
     pub fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool {
-        if self.dead {
+        if self.dead || (!end && head_alone(fields)) {
             return false;
         }
         let Some(s) = self.streams.get_mut(&stream) else { return false };

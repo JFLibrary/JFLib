@@ -208,7 +208,8 @@ impl SendStream {
     /// open counts once its bytes are); a reset stream: its RESET_STREAM acknowledged
     pub fn all_acked(&self) -> bool {
         if self.reset.is_some() {
-            self.reset_acked
+            // (a reset after everything was acknowledged takes nothing back)
+            self.delivered_at_reset || self.reset_acked
         } else {
             self.buf.is_empty() && (!self.fin || self.fin_acked)
         }

@@ -590,7 +590,8 @@ impl Pool {
         self.lists.lock().len()
     }
 
-    /// close them all
+    /// lets go of them all: each closes now, but for an HTTP/2 or HTTP/3 one that still carries requests
+    /// -- those go on, and it closes with the last of them
     pub fn clear(&self) {
         // the connections go after the lock (an HTTP/2 one writes its GOAWAY as it goes)
         let gone = core::mem::take(&mut *self.lists.lock());
