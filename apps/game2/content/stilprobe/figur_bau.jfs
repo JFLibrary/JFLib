@@ -745,7 +745,9 @@ fn _koerper3(k = nil) {
 }
 
 /// die Spitze des Fingers k (FINGER) der Seite s in der Ruhe, wie mesh() sie zeichnet (k3: der Körper, drei Mal
-/// unterteilt): der Punkt der Fläche nahe dem Ende seines Knochens, der am weitesten in seiner Richtung liegt
+/// unterteilt): der Punkt der Fläche nahe dem Ende seines Knochens, der am weitesten in seiner Richtung liegt; nur Punkte
+/// nahe seiner Achse (sonst fand der Zeigefinger die Spitze des längeren Mittelfingers neben ihm, und der Gruß setzte sie
+/// an den Schirm statt seiner eigenen)
 fn _fingerspitze(k3, k, s = -1) {
   let r = _rahmen(s)
   let g = _finger_gelenke(r, k)
@@ -753,7 +755,9 @@ fn _fingerspitze(k3, k, s = -1) {
   let best = nil
   for f in k3.faces_in(g[3] - vec(0.02, 0.02, 0.02), g[3] + vec(0.02, 0.02, 0.02)) {
     let q = k3.face_center(f)
-    if best == nil || (q - g[0]).dot(d) > (best - g[0]).dot(d) { best = q }
+    let t = (q - g[0]).dot(d)
+    let quer = (q - g[0]) - d * t
+    if quer.length() < 0.011 && (best == nil || t > (best - g[0]).dot(d)) { best = q }
   }
   assert(best != nil, "figur: keine Fingerspitze")
   return best
@@ -856,12 +860,14 @@ fn pose_gruss() {
   beuge_hand(pose, 1, 6)
   beuge_finger(pose, 1, [[12, 18, 8], [14, 20, 10], [16, 24, 12], [18, 28, 14]])
   beuge_daumen(pose, 1, 8, 6, [8, 6])
-  // rechts: die Hand zeigt zum Schirm; Zeige- und Mittelfinger fast gestreckt, Ring- und kleiner Finger zur Handfläche
-  // eingerollt, der Daumen an der Hand
+  // rechts: die Hand zeigt zum Schirm; Zeige- und Mittelfinger fast gestreckt und aneinander (zueinander gedreht, sonst
+  // stünden sie als V), beide Kuppen an der Vorderkante des Schirms (der Mittelfinger etwas mehr gebeugt: so liegen sie
+  // gleich hoch); Ring- und kleiner Finger locker gebeugt (rund 55 Grad zusammen; ganz eingerollt bildeten sie mit dem
+  // Daumen einen Ring vor dem Gesicht), der Daumen an der Seite des Zeigefingers
   let rr = _rahmen(-1)
   let hd = vec(0.3, 0.5, 0.65).normalized()
-  beuge_finger(pose, -1, [[4, 6, 4], [3, 5, 3], [86, 104, 72], [90, 104, 72]], [0, 0, -2, -4])
-  beuge_daumen(pose, -1, 16, 10, [12, 8])
+  beuge_finger(pose, -1, [[0, 2, 1], [7, 12, 8], [20, 25, 12], [22, 26, 12]], [-5, 1.5, 5.5, 9])
+  beuge_daumen(pose, -1, 18, 4, [8, 6])
   // Der Arm: das Handgelenk so, dass die höhere der Spitzen von Mittel- und Zeigefinger am Ziel liegt, der Ellbogen aus
   // einer Zwei-Knochen-Rechnung (Kosinussatz), der Ellbogen ein Scharnier (_scharnier).  Die Handfläche zeigt, wie es Arm
   // und Hand ohne Drehung im Handgelenk geben (zwei Runden: die Lage der Hand ändert, wo das Handgelenk sein muss); mit
