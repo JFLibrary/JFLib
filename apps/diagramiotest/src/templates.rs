@@ -75,6 +75,18 @@ pub(crate) fn files_of(kind: &'static str, folder: &'static str) -> impl Fn(&str
     }
 }
 
+/// (JD49) the NameU of every master file of apps/JFDiagrammer/stencils (its "master:" line), with
+/// its folder: a check of names over all stencils without building them
+pub(crate) fn master_names() -> Vec<(&'static str, String)> {
+    let mut v = Vec::new();
+    for s in SOURCES.iter().filter(|s| s.0 == "stencils" && s.2.ends_with(".master")) {
+        if let Some(nu) = s.3.lines().find_map(|l| l.strip_prefix("master:")) {
+            v.push((s.1, String::from(nu.trim())));
+        }
+    }
+    v
+}
+
 /// every stencil of apps/JFDiagrammer/stencils built for measure m
 pub(crate) fn stencils(m: Measure) -> Result<Vec<stencil::Built>, String> {
     let mut v = Vec::new();

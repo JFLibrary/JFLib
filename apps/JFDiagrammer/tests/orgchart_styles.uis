@@ -1,0 +1,92 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD49 (RK-04): Organigramm › Shapes, the eleven organization chart styles as a
+# gallery (orgchart_styles.rs) -- on a small chart (Anna, under her Jonas, under him Lea): Karten
+# marked; ▾ shows every style; Münze for the whole page (no card selected) swaps every card's
+# master while the places, the texts and the lines stay, one undo step; Stein for the selected card
+# alone; Positionstyp ändern on it keeps its style (the Stein card of Assistenz); the card forms
+# are SH-049's alone
+theme light
+focus #24577
+type "organigramm"
+drag button:"Führung" 640,250
+click 640,250
+type "Anna Berger\nGeschäftsführerin"
+click 1100,650
+drag button:"Leitung" 640,250
+click 640,325
+type "Jonas Weber\nVertrieb"
+click 1100,650
+drag button:"Position" 640,325
+click 640,400
+type "Lea Kraus\nAußendienst"
+click 1100,650
+click tab:"Organigramm"
+expect button:"Karten" checked
+expect button:"Augenzahl" unchecked
+expect button:"Karte mit Leiste" enabled
+expect listitem:"Anna Berger" rect 577 225 126 50
+expect listitem:"Lea Kraus" rect 577 376 126 50
+# the card's body beside SH-049's edge
+expect pixel 586 250 #E3E5E9
+# ---- ▾: every style; Münze for every card of the page
+click button:"Alle Organigramm-Stile"
+expect button:"Tafel" exists
+expect button:"Formenspiel" exists
+expect button:"Karten" checked
+click button:"Münze"
+a11y expect announced "Karten im Stil „Münze“: 3"
+expect listitem:"Anna Berger" rect 577 225 126 50
+expect listitem:"Jonas Weber" rect 577 300 126 51
+expect listitem:"Lea Kraus" rect 577 376 126 50
+# the coin in the colour of the kind (Führung: variant colour 1)
+expect pixel 586 250 #1F5FA8
+expect button:"Karte mit Leiste" disabled
+expect button:"Karte mit Band" disabled
+# one undo step
+key ctrl+z
+expect pixel 586 250 #E3E5E9
+expect button:"Karten" checked
+key ctrl+y
+expect pixel 586 250 #1F5FA8
+# ---- the selected card alone: Lea in Stein (a small stone of Position's colour, variant colour 6)
+click 660,401
+click button:"Alle Organigramm-Stile"
+expect button:"Münze" checked
+click button:"Stein"
+a11y expect announced "Karten im Stil „Stein“: 1"
+expect pixel 584 401 #7F8C3A
+expect pixel 586 250 #1F5FA8
+expect listitem:"Lea Kraus" rect 577 376 126 50
+shot build/JFDiagrammer-orgchart-styles.png
+# ---- Positionstyp ändern keeps the style: Lea a Stein card of Assistenz (variant colour 3)
+rclick 660,401
+move menuitem:"Positionstyp ändern"
+click menuitem:"Assistenz"
+a11y expect announced "Positionstyp geändert in „Assistenz“"
+expect pixel 584 401 #C9792B
+expect listitem:"Lea Kraus" rect 577 376 126 50
+click 1100,650
+expect button:"Karten" unchecked
+key ctrl+z
+expect pixel 584 401 #7F8C3A
+# Lea back in Münze: the light ring of the coin
+key ctrl+z
+expect pixel 581 401 #CCD59B
+# ---- Weitere Shapes › Geschäft › Organigramm: the eleven styles (read when one is opened); a card
+# of Münze dropped on Jonas reports to him
+click button:"Weitere Shapes"
+click "Geschäft"
+click "Organigramm"
+expect menuitem:"Karten – Organigramm-Shapes" exists
+expect menuitem:"Augenzahl – Organigramm-Shapes" exists
+expect menuitem:"Formenspiel – Organigramm-Shapes" exists
+expect menuitem:"Tafel – Organigramm-Shapes" exists
+click "Münze – Organigramm-Shapes"
+expect tab:"Münze – Organigramm-Shapes" selected
+expect button:"Führung Münze" exists
+drag button:"Position Münze" 640,325
+# (Lea's card is named "Position Münze" already)
+a11y expect announced "„Position Münze.33“ abgelegt"
+expect listitem:"Name" rect 648 376 125 50
+expect listitem:"Lea Kraus" rect 507 376 125 50
+shot build/JFDiagrammer-orgchart-styles-drop.png

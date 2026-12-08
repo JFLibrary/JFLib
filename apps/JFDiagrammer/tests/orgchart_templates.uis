@@ -2,7 +2,7 @@
 # JFDiagrammer, JD28: the templates Organigramm and Organigramm-Assistent (VL-30) in Datei › Neu --
 # the category Geschäft shows both; Organigramm (Leer preselected) opens its starter Beispiel
 # (an executive with an assistant, three managers, a consultant) with the stencil
-# Organigramm-Shapes and the register Organigramm (the template brings it); Organigramm-Assistent
+# Karten – Organigramm-Shapes and the register Organigramm (the template brings it); Organigramm-Assistent
 # opens an empty drawing with the same stencil and the assistant on its first page
 click tab:"Datei"
 expect button:"Neu" selected
@@ -13,7 +13,7 @@ click button:"Organigramm"
 expect button:"Leer" checked
 click button:"Beispiel"
 click button:"Erstellen"
-expect tab:"Organigramm-Shapes" selected
+expect tab:"Karten – Organigramm-Shapes" selected
 expect tab:"Organigramm" exists
 shot build/JFDiagrammer-orgchart-template.png
 expect listitem:"Dr. Anna Berger" exists
@@ -27,7 +27,7 @@ click button:"Geschäft"
 click button:"Organigramm-Assistent"
 click button:"Erstellen"
 expect dialog:"Organigramm-Assistent" exists
-expect tab:"Organigramm-Shapes" selected
+expect tab:"Karten – Organigramm-Shapes" selected
 shot build/JFDiagrammer-orgchart-wizard-template.png
 click button:"Abbrechen"
 expect dialog:"Organigramm-Assistent" missing

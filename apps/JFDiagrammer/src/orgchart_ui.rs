@@ -72,6 +72,8 @@ pub(crate) struct OrgState {
     pending: Option<Pending>,
     // the cards a marker became: selected next pass
     select: Option<Vec<ShapeRef>>,
+    /// (JD49) the pictures of Organigramm › Shapes' styles
+    pub looks: crate::orgchart_styles::Looks,
 }
 
 impl Default for OrgState {
@@ -89,6 +91,7 @@ impl Default for OrgState {
             kind: 2,
             pending: None,
             select: None,
+            looks: crate::orgchart_styles::Looks::default(),
         }
     }
 }
@@ -286,6 +289,8 @@ fn finish_multiple(app: &mut Diagrammer, ui: &mut Ui, ok: bool) {
     let n = app.org.count.clamp(1, 20) as usize;
     let k = KINDS.get(app.org.kind.clamp(0, KINDS.len() as i32 - 1) as usize).map_or(Kind::Position, |k| k.0);
     // the masters: the marker's stencil, else the drawing's (master_of), else the built-in ones
+    // (JD49: the styles' stencils are read when needed)
+    crate::orgchart_styles::load(app, 0);
     let st = &app.stencils;
     let stencil: Option<&Document> = p.key.and_then(|key| st.get(key)).map(|l| &l.doc);
     let fallback: Option<&Document> = orgchart_cmds::builtin(st).map(|l| &l.doc);

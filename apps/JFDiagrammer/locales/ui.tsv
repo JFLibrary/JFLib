@@ -1375,6 +1375,23 @@ Höhe verkleinern	Decrease Height	Reducir alto	Riduci altezza	Réduire la hauteu
 Breite vergrößern	Increase Width	Aumentar ancho	Aumenta larghezza	Augmenter la largeur
 Breite verkleinern	Decrease Width	Reducir ancho	Riduci larghezza	Réduire la largeur
 Mehrere Bilder	Multiple Pictures	Varias imágenes	Più immagini	Plusieurs images
+Stile|Organigramm	Styles	Estilos	Stili	Styles
+Karten|Organigramm-Stil	Cards	Tarjetas	Schede	Cartes
+Augenzahl|Organigramm-Stil	Pips	Puntos	Punti	Points
+Blütenblätter|Organigramm-Stil	Petals	Pétalos	Petali	Pétales
+Eingebunden|Organigramm-Stil	Bound	Encuadernado	Rilegato	Relié
+Gürtel|Organigramm-Stil	Belt	Cinturón	Cintura	Ceinture
+Kerbe|Organigramm-Stil	Notch	Muesca	Tacca	Encoche
+Münze|Organigramm-Stil	Coin	Moneda	Moneta	Pièce
+Perspektive|Organigramm-Stil	Perspective	Perspectiva	Prospettiva	Perspective
+Formenspiel|Organigramm-Stil	Shape Mix	Juego de formas	Gioco di forme	Jeu de formes
+Stein|Organigramm-Stil	Stone	Piedra	Pietra	Pierre
+Tafel|Organigramm-Stil	Slate	Pizarra	Lavagna	Ardoise
+Organigramm-Stil	Organization Chart Style	Estilo de organigrama	Stile organigramma	Style d'organigramme
+Karten im Stil „{}“: {}	Cards in the style “{}”: {}	Tarjetas con el estilo «{}»: {}	Schede nello stile «{}»: {}	Cartes dans le style « {} » : {}
+Der Organigramm-Stil lässt sich nicht ändern.	The organization chart style cannot be changed.	No se puede cambiar el estilo del organigrama.	Impossibile cambiare lo stile dell'organigramma.	Impossible de modifier le style de l'organigramme.
+Alle Organigramm-Stile	All Organization Chart Styles	Todos los estilos de organigrama	Tutti gli stili organigramma	Tous les styles d'organigramme
+Organigramm	Organization Chart	Organigrama	Organigramma	Organigramme
 Bilder in {} von {} Karten eingefügt	Pictures inserted into {} of {} cards	Imágenes insertadas en {} de {} tarjetas	Immagini inserite in {} di {} schede	Images insérées dans {} cartes sur {}
 In „{}“ ist kein Bild, das wie eine Karte heißt.	There is no picture in “{}” named like a card.	En «{}» no hay ninguna imagen con el nombre de una tarjeta.	In «{}» non c'è nessuna immagine con il nome di una scheda.	Dans « {} », aucune image ne porte le nom d'une carte.
 Die Bilder lassen sich nicht einfügen.	The pictures cannot be inserted.	No se pueden insertar las imágenes.	Impossibile inserire le immagini.	Impossible d'insérer les images.

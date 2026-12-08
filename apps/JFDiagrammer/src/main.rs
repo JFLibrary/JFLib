@@ -265,6 +265,8 @@ mod options;
 // (JD28) organization charts: the register Organigramm, a card dropped on its superior, the
 // organization chart assistant (diagram_core::orgchart)
 mod orgchart_cmds;
+// (JD49) Organigramm › Shapes: the eleven styles as a gallery (orgchart::set_design)
+mod orgchart_styles;
 mod orgchart_ui;
 mod orgchart_wizard;
 // (JD28) the assistant's work: the sample table, the problems, the photos, the chart built

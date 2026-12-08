@@ -1,0 +1,216 @@
+# Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
+# Assistenz Münze (SH-051 Münze, JD49): eine Karte im Organigramm, Art Assistant,
+# Variantenfarbe 3; Stil Münze: links eine Münze in der Farbe der Art (Rand als heller Ring) mit dem Platz des Fotos, rechts das
+# Schild mit dem Text.
+master: Assistant Coin
+name.de: Assistenz Münze
+name.en: Assistant Coin
+name.es: Asistente Moneda
+name.it: Assistente Moneta
+name.fr: Assistant Pièce
+prompt.de: Assistenz einer Position; sie steht seitlich unter ihr. Legen Sie eine Position darauf ab, um sie unterzuordnen.
+prompt.en: The assistant of a position; it stands to the side below it. Drop a position on it to make it report here.
+prompt.es: El asistente de un puesto; se coloca a un lado, debajo de él. Suelte un puesto encima para subordinarlo.
+prompt.it: L'assistente di una posizione; sta di lato sotto di essa. Rilascia una posizione su di essa per subordinarla.
+prompt.fr: L'assistant d'un poste ; il se place sur le côté, en dessous. Déposez un poste dessus pour le subordonner.
+keywords.de: Assistenz, Sekretariat, Büro, Stab, Person, Münze, Medaille, rund, Kreis
+keywords.en: assistant, secretary, office, support, person, coin, medal, round, circle
+keywords.es: asistente, secretaría, oficina, apoyo, persona, moneda, medalla, redondo, círculo
+keywords.it: assistente, segreteria, ufficio, supporto, persona, moneta, medaglia, rotondo, cerchio
+keywords.fr: assistant, secrétariat, bureau, appui, personne, pièce, médaille, rond, cercle
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 20 mm
+Height.us = 0.8 in
+DisplayMode = 1
+ObjType = 1
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+TxtWidth = MAX(Width-User.TL-User.TR,0.04 in)
+TxtHeight = MAX(Height-User.TT-User.TB,0.04 in)
+TxtPinX = User.TL+TxtWidth*0.5
+TxtPinY = User.TB+TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+JFD_OrgKind:  Value = "Assistant"
+# der Stil (Organigramm › Shapes tauscht die Master gegen die eines anderen Stils derselben Art)
+JFD_OrgDesign:  Value = "Coin"
+# das Foto (Organigramm › Bild): Platzhalter (auf dem Zeichen des Stils: anfangs sichtbar)
+JFD_ShowPhoto:  Value = TRUE
+# ob die Karte ein Foto hält (Bild einfügen / löschen): dann kein Platzhalter hinter dem Foto
+JFD_OrgHasPhoto:  Value = FALSE
+# der Abstand
+Pad:  Value = 2 mm
+      Value.us = 0.08 in
+# die Münze: Durchmesser, Mitte
+CD:  Value = MIN(Height,Width*0.4)*0.85
+CX:  Value = User.CD*0.5
+CY:  Value = Height*0.5
+# der Platz des Fotos (Seite, linker und unterer Rand), der freie Rand um den Text
+PS:  Value = User.CD*0.52
+PL:  Value = User.CX-User.PS*0.5
+PB:  Value = User.CY-User.PS*0.5
+TL:  Value = User.CD+User.Pad*0.75
+TR:  Value = User.Pad*0.75
+TT:  Value = User.Pad*0.5
+TB:  Value = User.Pad*0.5
+
+[Property]
+Name:  Type = 0
+        Label.de = "Name"
+        Label.en = "Name"
+        Label.es = "Nombre"
+        Label.it = "Nome"
+        Label.fr = "Nom"
+        Prompt.de = "Name der Person"
+        Prompt.en = "The person's name"
+        Prompt.es = "Nombre de la persona"
+        Prompt.it = "Nome della persona"
+        Prompt.fr = "Nom de la personne"
+        Value.de = "Name"
+        Value.en = "Name"
+        Value.es = "Nombre"
+        Value.it = "Nome"
+        Value.fr = "Nom"
+Title:  Type = 0
+        Label.de = "Titel"
+        Label.en = "Title"
+        Label.es = "Cargo"
+        Label.it = "Qualifica"
+        Label.fr = "Fonction"
+        Prompt.de = "Stellen- oder Funktionsbezeichnung"
+        Prompt.en = "Job title or function"
+        Prompt.es = "Cargo o función"
+        Prompt.it = "Qualifica o funzione"
+        Prompt.fr = "Intitulé du poste ou fonction"
+        Value.de = "Assistenz"
+        Value.en = "Assistant"
+        Value.es = "Asistente"
+        Value.it = "Assistente"
+        Value.fr = "Assistant"
+Department:  Type = 0
+        Label.de = "Abteilung"
+        Label.en = "Department"
+        Label.es = "Departamento"
+        Label.it = "Reparto"
+        Label.fr = "Service"
+        Prompt.de = "Abteilung oder Bereich"
+        Prompt.en = "Department or division"
+        Prompt.es = "Departamento o área"
+        Prompt.it = "Reparto o area"
+        Prompt.fr = "Service ou direction"
+        Value = ""
+Telephone:  Type = 0
+        Label.de = "Telefon"
+        Label.en = "Telephone"
+        Label.es = "Teléfono"
+        Label.it = "Telefono"
+        Label.fr = "Téléphone"
+        Prompt.de = "Telefonnummer"
+        Prompt.en = "Telephone number"
+        Prompt.es = "Número de teléfono"
+        Prompt.it = "Numero di telefono"
+        Prompt.fr = "Numéro de téléphone"
+        Value = ""
+Email:  Type = 0
+        Label.de = "E-Mail"
+        Label.en = "E-mail"
+        Label.es = "Correo electrónico"
+        Label.it = "E-mail"
+        Label.fr = "E-mail"
+        Prompt.de = "E-Mail-Adresse"
+        Prompt.en = "E-mail address"
+        Prompt.es = "Dirección de correo electrónico"
+        Prompt.it = "Indirizzo e-mail"
+        Prompt.fr = "Adresse e-mail"
+        Value = ""
+
+[Field]
+Row  Value = Prop.Name; Type = 0; Format = "@"
+Row  Value = Prop.Title; Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 9 pt
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# das Schild ab der Mitte der Münze
+[Geometry]
+MoveTo  X = User.CX; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = User.CX; Y = Height
+LineTo  X = User.CX; Y = 0
+
+[Part Coin]
+
+[Shape]
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Münze
+[Geometry]
+Ellipse  X = Sheet.1!User.CX; Y = Sheet.1!User.CY; A = Sheet.1!User.CX+Sheet.1!User.CD*0.5; B = Sheet.1!User.CY; C = Sheet.1!User.CX; D = Sheet.1!User.CY+Sheet.1!User.CD*0.5
+
+[Part Rim]
+
+[Shape]
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),55))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Rand: ein heller Ring (der innere Kreis ist ein Loch)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Sheet.1!User.CX; Y = Sheet.1!User.CY; A = Sheet.1!User.CX+Sheet.1!User.CD*0.42; B = Sheet.1!User.CY; C = Sheet.1!User.CX; D = Sheet.1!User.CY+Sheet.1!User.CD*0.42
+Ellipse  X = Sheet.1!User.CX; Y = Sheet.1!User.CY; A = Sheet.1!User.CX+Sheet.1!User.CD*0.37; B = Sheet.1!User.CY; C = Sheet.1!User.CX; D = Sheet.1!User.CY+Sheet.1!User.CD*0.37
+
+
+[Part Photo]
+
+[Shape]
+# in der Fläche der Karte (hell auf der Farbe der Art, in jedem Design)
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Platzhalter: Kopf (nicht hinter einem Foto)
+[Geometry]
+NoShow = OR(NOT(Sheet.1!User.JFD_ShowPhoto),Sheet.1!User.JFD_OrgHasPhoto)
+NoLine = TRUE
+Ellipse  X = Sheet.1!User.PL+Sheet.1!User.PS*0.5; Y = Sheet.1!User.PB+Sheet.1!User.PS*0.62
+        A = Sheet.1!User.PL+Sheet.1!User.PS*0.68; B = Sheet.1!User.PB+Sheet.1!User.PS*0.62
+        C = Sheet.1!User.PL+Sheet.1!User.PS*0.5; D = Sheet.1!User.PB+Sheet.1!User.PS*0.8
+
+# der Platzhalter: Schultern (ein Trapez; nicht hinter einem Foto)
+[Geometry]
+NoShow = OR(NOT(Sheet.1!User.JFD_ShowPhoto),Sheet.1!User.JFD_OrgHasPhoto)
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.16; Y = Sheet.1!User.PB+Sheet.1!User.PS*0.08
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.84; Y = Sheet.1!User.PB+Sheet.1!User.PS*0.08
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.72; Y = Sheet.1!User.PB+Sheet.1!User.PS*0.4
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.28; Y = Sheet.1!User.PB+Sheet.1!User.PS*0.4
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.16; Y = Sheet.1!User.PB+Sheet.1!User.PS*0.08

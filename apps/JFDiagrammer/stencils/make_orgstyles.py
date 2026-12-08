@@ -1,0 +1,650 @@
+#!/usr/bin/env python3
+# make_orgstyles.py -- (JD49) writes the ten other organization chart styles of Geschäft ›
+# Organigramm (SH-045 Augenzahl ... SH-055 Tafel; SH-049 Karten is make_orgchart.py's) from the
+# tables below.  Deterministic; run it after a change here and commit what it writes:
+#
+#     python apps/JFDiagrammer/stencils/make_orgstyles.py
+#
+# Do not edit the .master files of the org_* folders by hand (their first line says so); their
+# stencil.txt is written here as well.
+#
+# One logic, eleven looks: every card of every style is make_orgchart's card -- the same kind
+# (User.JFD_OrgKind), shape data, text fields, character rows, connection points and photo slot
+# cells (PL, PB, PS: diagram_core::orgchart puts a photo there) -- drawn another way.  What a
+# style adds is User.JFD_OrgDesign (its key, the English word in its NameU: "Executive Coin"),
+# its own cells for its drawing, the text block (TL, TR, TT, TB: the free space left, right, at
+# the top and the bottom) and its geometry and parts.  Organigramm › Shapes swaps the masters of
+# the cards for those of another style of the same kind (orgchart::set_design), so data, photos,
+# lines and the layout stay; every style keeps SH-049's size (50 x 20 mm, Mitarbeitende 50 x 30 mm),
+# so nothing moves.  The helper shapes (lines, team frame, markers, titles) are make_orgchart's with
+# the style's name: NameU are unique over all stencils (a drawing may hold masters of several).
+#
+# Colours as SH-049: the card neutral (variant colour 7), its style's mark in the kind's variant
+# colour (THEMEVAL(QuickStyleFillColor), 100-106), tints and shades of it with MSOTINT / SHADE,
+# so a design or variant recolours every style; the text stays on the neutral card (or, Formenspiel,
+# on the design's light fill of the kind's colour).  Own drawings after the style's name; nothing of
+# Visio's stencils.
+
+import os
+
+import make_orgchart as oc
+from make_orgchart import LANGS, T, tr, data_sections, placeholder, photo_part
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GEN = "# Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.\n"
+CATEGORY = "orgstyles"
+
+
+def length(name, metric, us, comment=None):
+    """a User row holding a length (metric value, US value)"""
+    out = f"# {comment}\n" if comment else ""
+    pad = " " * (len(name) + 3)
+    return out + f"{name}:  Value = {metric}\n{pad}Value.us = {us}\n"
+
+
+def cell(name, formula, comment=None):
+    out = f"# {comment}\n" if comment else ""
+    return out + f"{name}:  Value = {formula}\n"
+
+
+def g(f, part):
+    """a formula of the group's cells (User.X) as the group (part False) or a part sees it"""
+    return f.replace("U.", "Sheet.1!User." if part else "User.")
+
+
+def poly(points, extra="", comment=None):
+    """a closed polygon"""
+    out = [f"# {comment}\n" if comment else "", f"[Geometry]\n{extra}", f"MoveTo  X = {points[0][0]}; Y = {points[0][1]}\n"]
+    for x, y in points[1:] + points[:1]:
+        out.append(f"LineTo  X = {x}; Y = {y}\n")
+    return "".join(out) + "\n"
+
+
+def rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def ellipse_row(cx, cy, r):
+    """an Ellipse row: a circle around (cx, cy) with radius r (formulas)"""
+    return f"Ellipse  X = {cx}; Y = {cy}; A = {cx}+{r}; B = {cy}; C = {cx}; D = {cy}+{r}\n"
+
+
+def kind_colour(name, k, fill="THEMEGUARD(THEMEVAL(QuickStyleFillColor))", extra=""):
+    """the head of a part filled in kind k's variant colour (or `fill`, a tint or shade of it)"""
+    return (f"[Part {name}]\n\n[Shape]\n"
+            f"QuickStyleFillColor = {k['color']}\n"
+            f"QuickStyleLineColor = {k['color']}\n"
+            f"FillForegnd = {fill}\n"
+            "FillBkgnd = FillForegnd\n"
+            "FillPattern = 1\n"
+            f"{extra}\n")
+
+
+TINT = "THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),{}))"
+SHADE = "THEMEGUARD(SHADE(THEMEVAL(QuickStyleFillColor),{}))"
+
+
+def light_placeholder(name, pl, pb, ps):
+    """a part with the photo's placeholder in the card's own (light) fill, for a slot on a mark in
+    the kind's colour: no frame, the mark is the frame"""
+    return (f"\n[Part {name}]\n\n[Shape]\n"
+            "# in der Fläche der Karte (hell auf der Farbe der Art, in jedem Design)\n"
+            "FillForegnd = Sheet.1!FillForegnd\n"
+            "FillBkgnd = FillForegnd\n"
+            "FillPattern = 1\n"
+            + placeholder(pl, pb, ps))
+
+
+# ------------------------------------------------------------------------------- the styles
+# Each style: key (NameU, User.JFD_OrgDesign), folder, SH number, names, its words for the search,
+# a sentence for the head comment, whether the photo's placeholder shows on a new card (the styles
+# whose mark is the photo's place), and functions for its cells, text block, geometry and parts.
+# In the formulas "U." is a User cell of the card (User. in the group, Sheet.1!User. in a part).
+
+class Style:
+    key = ""
+    folder = ""
+    sh = ""
+    names = None
+    words = None
+    motif = ""
+    show = False
+    valign_staff = 0
+
+    def cells(self, k):
+        """the style's own User rows"""
+        return ""
+
+    # the photo slot (left, bottom, side) and the free space around the text
+    pl = "U.Pad"
+    pb = "U.Pad"
+    ps = "MAX(Height-U.Pad*2,0.04 in)"
+    tl = "U.PL+IF(U.JFD_ShowPhoto,U.PS+U.Pad,0)"
+    tr = "U.Pad"
+    tt = "U.Pad*0.5"
+    tb = "U.Pad*0.5"
+
+    def body(self, k):
+        """the group's own geometry: the card"""
+        return "# die Karte\n" + poly(rect("0", "0", "Width", "Height"))
+
+    def parts(self, k):
+        """the parts that draw the style's mark"""
+        return ""
+
+    def photo(self, k):
+        """the part with the photo's frame and placeholder"""
+        return photo_part("Sheet.1!User.PL", "Sheet.1!User.PB", "Sheet.1!User.PS")
+
+    def quick_colour(self, k):
+        """the card's QuickStyleFillColor / LineColor"""
+        return 106
+
+
+# the pips of a die face (in units of its side), by kind
+PIPS = {"Executive": [(0.25, 0.75), (0.5, 0.5), (0.75, 0.25)],
+        "Manager": [(0.25, 0.75), (0.75, 0.25)],
+        "Position": [(0.5, 0.5)],
+        "Assistant": [(0.5, 0.5)],
+        "Consultant": [(0.5, 0.5)],
+        "Vacancy": [],
+        "Staff": [(0.25, 0.75), (0.25, 0.5), (0.25, 0.25), (0.75, 0.75), (0.75, 0.5), (0.75, 0.25)]}
+
+
+class Pips(Style):
+    key, folder, sh = "Pips", "org_pips", "SH-045"
+    names = T("Augenzahl", "Pips", "Puntos", "Punti", "Points")
+    words = T("Augenzahl, Würfel, Punkte", "pips, die, dots", "puntos, dado", "punti, dado", "points, dé")
+    motif = ("rechts ein Würfel in der Farbe der Art, seine Augen zeigen die Art (Führung drei, Leitung zwei,\n"
+             "# Positionen eins, Mitarbeitende sechs, die freie Stelle keins)")
+    tr = "U.DS+U.Pad*1.5"
+
+    def cells(self, k):
+        return (cell("DS", "MIN(Height,Width*0.4)*IF(User.JFD_ShowPhoto,0.3,0.45)",
+                     "die Seite des Würfels (kleiner neben einem Foto), sein linker und unterer Rand")
+                + cell("DX", "Width-User.Pad-User.DS") + cell("DY", "(Height-User.DS)*0.5"))
+
+    def parts(self, k):
+        x, y, d = "Sheet.1!User.DX", "Sheet.1!User.DY", "Sheet.1!User.DS"
+        out = [kind_colour("Die", k), "# der Würfel, die Augen als Löcher\n[Geometry]\nNoLine = TRUE\n"]
+        pts = rect(x, y, f"{x}+{d}", f"{y}+{d}")
+        out.append(f"MoveTo  X = {pts[0][0]}; Y = {pts[0][1]}\n")
+        for px, py in pts[1:] + pts[:1]:
+            out.append(f"LineTo  X = {px}; Y = {py}\n")
+        for fx, fy in PIPS[k["kind"]]:
+            out.append(ellipse_row(f"{x}+{d}*{fx:g}", f"{y}+{d}*{fy:g}", f"{d}*0.09"))
+        return "".join(out) + "\n"
+
+
+class Petals(Style):
+    key, folder, sh = "Petals", "org_petals", "SH-046"
+    names = T("Blütenblätter", "Petals", "Pétalos", "Petali", "Pétales")
+    words = T("Blütenblätter, Blatt, Blüte", "petals, leaf, blossom", "pétalos, hoja, flor", "petali, foglia, fiore",
+              "pétales, feuille, fleur")
+    motif = ("die Karte ein Blatt (zwei Ecken rund), links ein Blütenblatt in der Farbe der Art mit dem Platz des\n"
+             "# Fotos")
+    show = True
+    ps = "MAX(MIN(Height,Width*0.4)*0.7,0.04 in)"
+    pb = "(Height-U.PS)*0.5"
+    tl = "U.PL+U.PS+U.Pad"
+    tr = "U.Pad+U.R*0.1"
+
+    def cells(self, k):
+        return cell("R", "MIN(Height,Width)*0.4", "der Radius der runden Ecken (oben links, unten rechts)")
+
+    def body(self, k):
+        r = "User.R"
+        return ("# die Karte: ein Blatt, oben links und unten rechts rund\n[Geometry]\n"
+                "MoveTo  X = 0; Y = 0\n"
+                f"LineTo  X = Width-{r}; Y = 0\n"
+                f"EllipticalArcTo  X = Width; Y = {r}; A = Width-{r}*0.29289; B = {r}*0.29289; C = 0 deg; D = 1\n"
+                "LineTo  X = Width; Y = Height\n"
+                f"LineTo  X = {r}; Y = Height\n"
+                f"EllipticalArcTo  X = 0; Y = Height-{r}; A = {r}*0.29289; B = Height-{r}*0.29289; C = 0 deg; D = 1\n"
+                "LineTo  X = 0; Y = 0\n\n")
+
+    def parts(self, k):
+        x, y, s = "Sheet.1!User.PL", "Sheet.1!User.PB", "Sheet.1!User.PS"
+        return (kind_colour("Petal", k)
+                + "# das Blütenblatt: zwei Viertelkreise von unten links nach oben rechts\n[Geometry]\nNoLine = TRUE\n"
+                f"MoveTo  X = {x}; Y = {y}\n"
+                f"EllipticalArcTo  X = {x}+{s}; Y = {y}+{s}; A = {x}+{s}*0.29289; B = {y}+{s}*0.70711; C = 0 deg; D = 1\n"
+                f"EllipticalArcTo  X = {x}; Y = {y}; A = {x}+{s}*0.70711; B = {y}+{s}*0.29289; C = 0 deg; D = 1\n\n")
+
+    def photo(self, k):
+        x, y, s = "Sheet.1!User.PL", "Sheet.1!User.PB", "Sheet.1!User.PS"
+        return light_placeholder("Photo", f"({x}+{s}*0.25)", f"({y}+{s}*0.25)", f"{s}*0.5")
+
+
+class Bound(Style):
+    key, folder, sh = "Bound", "org_bound", "SH-047"
+    names = T("Eingebunden", "Bound", "Encuadernado", "Rilegato", "Relié")
+    words = T("eingebunden, Buch, Einband, Rücken", "bound, book, binding, spine", "encuadernado, libro, lomo",
+              "rilegato, libro, dorso", "relié, livre, reliure, dos")
+    motif = "ein gebundenes Buch: links der Rücken mit einer Fuge, rechts zwei Eckenschoner in der Farbe der Art"
+    pl = "U.BS+U.BG+U.BT+U.Pad"
+    tr = "U.Pad*0.5+U.C*0.35"
+
+    def cells(self, k):
+        return (length("BS", "3 mm", "0.12 in", "der Rücken, die Fuge, der schmale Streifen, die Seite der Eckenschoner")
+                + length("BG", "0.8 mm", "0.03 in") + length("BT", "0.8 mm", "0.03 in")
+                + cell("C", "MIN(Height*0.3,Width*0.12)"))
+
+    def parts(self, k):
+        s = "Sheet.1!User."
+        out = [kind_colour("Binding", k)]
+        out.append(poly(rect("0", "0", f"{s}BS", "Height"), "NoLine = TRUE\n", "der Rücken"))
+        out.append(poly(rect(f"{s}BS+{s}BG", "0", f"{s}BS+{s}BG+{s}BT", "Height"), "NoLine = TRUE\n", "der schmale Streifen hinter der Fuge"))
+        out.append(poly([(f"Width-{s}C", "Height"), ("Width", "Height"), ("Width", f"Height-{s}C")], "NoLine = TRUE\n", "die Eckenschoner rechts oben und unten"))
+        out.append(poly([("Width", "0"), ("Width", f"{s}C"), (f"Width-{s}C", "0")], "NoLine = TRUE\n"))
+        return "".join(out)
+
+
+class Belt(Style):
+    key, folder, sh = "Belt", "org_belt", "SH-048"
+    names = T("Gürtel", "Belt", "Cinturón", "Cintura", "Ceinture")
+    words = T("Gürtel, Band, Schnalle", "belt, band, buckle", "cinturón, banda, hebilla", "cintura, fascia, fibbia",
+              "ceinture, bande, boucle")
+    motif = "unten ein Gürtel in der Farbe der Art um die Karte, mit einer Schnalle in einem dunkleren Ton"
+    pb = "U.BY+U.BH+U.BO+U.Pad*0.5"
+    ps = "MAX(Height-U.PB-U.Pad*0.5,0.04 in)"
+    tb = "U.BY+U.BH+U.BO+U.Pad*0.25"
+
+    def cells(self, k):
+        return (cell("BH", "Height*0.2", "der Gürtel (Höhe, Abstand vom Rand), die Schnalle (links, Breite, Überstand)")
+                + cell("BY", "Height*0.12") + cell("BX", "Width*0.7") + cell("BW", "User.BH*1.4") + cell("BO", "User.BH*0.25"))
+
+    def parts(self, k):
+        s = "Sheet.1!User."
+        out = [kind_colour("Belt", k)]
+        out.append(poly(rect("0", f"{s}BY", "Width", f"{s}BY+{s}BH"), "NoLine = TRUE\n", "der Gürtel"))
+        out.append(kind_colour("Buckle", k, SHADE.format(35)))
+        o = rect(f"{s}BX", f"{s}BY-{s}BO", f"{s}BX+{s}BW", f"{s}BY+{s}BH+{s}BO")
+        i = rect(f"{s}BX+{s}BO*1.4", f"{s}BY+{s}BO*0.8", f"{s}BX+{s}BW-{s}BO*1.4", f"{s}BY+{s}BH-{s}BO*0.8")
+        out.append("# die Schnalle: ein Rahmen (das innere Rechteck ist ein Loch)\n[Geometry]\nNoLine = TRUE\n")
+        for pts in (o, i):
+            out.append(f"MoveTo  X = {pts[0][0]}; Y = {pts[0][1]}\n")
+            for px, py in pts[1:] + pts[:1]:
+                out.append(f"LineTo  X = {px}; Y = {py}\n")
+        return "".join(out) + "\n"
+
+
+class Notch(Style):
+    key, folder, sh = "Notch", "org_notch", "SH-050"
+    names = T("Kerbe", "Notch", "Muesca", "Tacca", "Encoche")
+    words = T("Kerbe, Ecke, Ausschnitt", "notch, corner, cut-out", "muesca, esquina, recorte", "tacca, angolo, ritaglio",
+              "encoche, coin, découpe")
+    motif = "oben links eine Kerbe in der Karte, darin ein Plättchen in der Farbe der Art mit einer Fuge"
+    pl = "U.N+U.Pad*0.5"
+    tl = "U.PL+IF(U.JFD_ShowPhoto,U.PS+U.Pad,0)"
+
+    def cells(self, k):
+        return (cell("N", "MIN(Height*0.4,Width*0.16)", "die Kerbe (Seite) und die Fuge um das Plättchen")
+                + length("NG", "1 mm", "0.04 in"))
+
+    def body(self, k):
+        return ("# die Karte mit der Kerbe oben links\n"
+                + poly([("0", "0"), ("Width", "0"), ("Width", "Height"), ("User.N", "Height"), ("User.N", "Height-User.N"), ("0", "Height-User.N")]))
+
+    def parts(self, k):
+        s = "Sheet.1!User."
+        return kind_colour("Tab", k) + poly(rect("0", f"Height-{s}N+{s}NG", f"{s}N-{s}NG", "Height"), "NoLine = TRUE\n", "das Plättchen in der Kerbe")
+
+
+class Coin(Style):
+    key, folder, sh = "Coin", "org_coin", "SH-051"
+    names = T("Münze", "Coin", "Moneda", "Moneta", "Pièce")
+    words = T("Münze, Medaille, rund, Kreis", "coin, medal, round, circle", "moneda, medalla, redondo, círculo",
+              "moneta, medaglia, rotondo, cerchio", "pièce, médaille, rond, cercle")
+    motif = ("links eine Münze in der Farbe der Art (Rand als heller Ring) mit dem Platz des Fotos, rechts das\n"
+             "# Schild mit dem Text")
+    show = True
+    ps = "U.CD*0.52"
+    pl = "U.CX-U.PS*0.5"
+    pb = "U.CY-U.PS*0.5"
+    tl = "U.CD+U.Pad*0.75"
+    tr = "U.Pad*0.75"
+
+    def cells(self, k):
+        return (cell("CD", "MIN(Height,Width*0.4)*0.85", "die Münze: Durchmesser, Mitte")
+                + cell("CX", "User.CD*0.5") + cell("CY", "Height*0.5"))
+
+    def body(self, k):
+        return "# das Schild ab der Mitte der Münze\n" + poly(rect("User.CX", "0", "Width", "Height"))
+
+    def parts(self, k):
+        s = "Sheet.1!User."
+        cx, cy, d = f"{s}CX", f"{s}CY", f"{s}CD"
+        out = [kind_colour("Coin", k), "# die Münze\n[Geometry]\n", ellipse_row(cx, cy, f"{d}*0.5"), "\n"]
+        out.append(kind_colour("Rim", k, TINT.format(55)))
+        out.append("# der Rand: ein heller Ring (der innere Kreis ist ein Loch)\n[Geometry]\nNoLine = TRUE\n")
+        out.append(ellipse_row(cx, cy, f"{d}*0.42"))
+        out.append(ellipse_row(cx, cy, f"{d}*0.37"))
+        return "".join(out) + "\n"
+
+    def photo(self, k):
+        return light_placeholder("Photo", "Sheet.1!User.PL", "Sheet.1!User.PB", "Sheet.1!User.PS")
+
+
+class Perspective(Style):
+    key, folder, sh = "Perspective", "org_perspective", "SH-052"
+    names = T("Perspektive", "Perspective", "Perspectiva", "Prospettiva", "Perspective")
+    words = T("Perspektive, 3D, räumlich, Kante", "perspective, 3-D, depth, edge", "perspectiva, 3D, profundidad",
+              "prospettiva, 3D, profondità", "perspective, 3D, profondeur")
+    motif = ("die Karte schräg von vorn wie die 3D-Blöcke (JD37): oben ein heller, rechts ein voller Ton der Farbe\n"
+             "# der Art, Licht von links oben")
+    ps = "MAX(Height-U.DP-U.Pad*2,0.04 in)"
+    tr = "U.DP+U.Pad"
+    tt = "U.DP+U.Pad*0.5"
+
+    def cells(self, k):
+        return cell("DP", "MIN(Height*0.15,Width*0.06)", "die Tiefe nach rechts oben (45°)")
+
+    def body(self, k):
+        return "# die Vorderseite\n" + poly(rect("0", "0", "Width-User.DP", "Height-User.DP"))
+
+    def parts(self, k):
+        d = "Sheet.1!User.DP"
+        return (kind_colour("Top", k, TINT.format(45))
+                + poly([("0", f"Height-{d}"), (f"Width-{d}", f"Height-{d}"), ("Width", "Height"), (d, "Height")], comment="die Oberseite")
+                + kind_colour("Side", k)
+                + poly([(f"Width-{d}", "0"), ("Width", d), ("Width", "Height"), (f"Width-{d}", f"Height-{d}")], comment="die rechte Seite"))
+
+
+# Formenspiel: each kind its outline (C: the depth of points and corners, O: the card behind)
+SHAPES = {
+    "Executive": ("ein Sechseck, links und rechts spitz",
+                  [("U.C", "0"), ("Width-U.C", "0"), ("Width", "Height*0.5"), ("Width-U.C", "Height"), ("U.C", "Height"), ("0", "Height*0.5")],
+                  "U.C+U.Pad*0.5", "U.C+U.Pad*0.5"),
+    "Manager": ("ein Achteck (abgeschrägte Ecken)",
+                [("U.C*0.6", "0"), ("Width-U.C*0.6", "0"), ("Width", "U.C*0.6"), ("Width", "Height-U.C*0.6"), ("Width-U.C*0.6", "Height"),
+                 ("U.C*0.6", "Height"), ("0", "Height-U.C*0.6"), ("0", "U.C*0.6")],
+                "U.Pad", "U.Pad"),
+    "Position": ("ein Rechteck", rect("0", "0", "Width", "Height"), "U.Pad", "U.Pad"),
+    "Assistant": ("ein Schild, links spitz",
+                  [("U.C", "0"), ("Width", "0"), ("Width", "Height"), ("U.C", "Height"), ("0", "Height*0.5")],
+                  "U.C+U.Pad*0.5", "U.Pad"),
+    "Consultant": ("ein Schild, rechts spitz",
+                   [("0", "0"), ("Width-U.C", "0"), ("Width", "Height*0.5"), ("Width-U.C", "Height"), ("0", "Height")],
+                   "U.Pad", "U.C+U.Pad*0.5"),
+    "Vacancy": ("ein Rechteck, gestrichelt", rect("0", "0", "Width", "Height"), "U.Pad", "U.Pad"),
+}
+
+
+class ShapeMix(Style):
+    key, folder, sh = "Shape mix", "org_shapes", "SH-053"
+    names = T("Formenspiel", "Shape mix", "Juego de formas", "Gioco di forme", "Jeu de formes")
+    words = T("Formenspiel, Formen, Shapetakulär, Sechseck", "shape mix, shapes, shapetacular, hexagon",
+              "juego de formas, formas, hexágono", "gioco di forme, forme, esagono", "jeu de formes, formes, hexagone")
+    motif = ("jede Art in eigener Form (Führung Sechseck, Leitung Achteck, Assistenz und Beratung Schilde,\n"
+             "# Mitarbeitende zwei Karten), ganz in der hellen Füllung der Farbe der Art")
+
+    def quick_colour(self, k):
+        return k["color"]
+
+    def cells(self, k):
+        return (cell("C", "MIN(Height*0.3,Width*0.12)", "wie tief Spitzen und Ecken gehen; der Versatz der hinteren Karte")
+                + cell("O", "Height*0.12") + length("OG", "0.8 mm", "0.03 in"))
+
+    def card_shape(self, k):
+        return SHAPES.get(k["kind"])
+
+    def body(self, k):
+        if k["kind"] == "Staff":
+            o, gp = "User.O", "User.OG"
+            back = [(o, f"Height-{o}+{gp}"), (f"Width-{o}+{gp}", f"Height-{o}+{gp}"), (f"Width-{o}+{gp}", o), ("Width", o),
+                    ("Width", "Height"), (o, "Height")]
+            return (poly(back, comment="die hintere Karte: was die vordere übrig lässt, mit einer Fuge")
+                    + poly(rect("0", "0", f"Width-{o}", f"Height-{o}"), comment="die vordere Karte"))
+        what, pts, _, _ = SHAPES[k["kind"]]
+        return f"# die Karte: {what}\n" + poly([(g(x, False), g(y, False)) for x, y in pts])
+
+    @property
+    def pl(self):
+        return self._pl
+
+    @property
+    def tr(self):
+        return self._tr
+
+    @property
+    def tt(self):
+        return self._tt
+
+
+class Stone(Style):
+    key, folder, sh = "Stone", "org_stone", "SH-054"
+    names = T("Stein", "Stone", "Piedra", "Pietra", "Pierre")
+    words = T("Stein, Kiesel, rund, Natur", "stone, pebble, round, nature", "piedra, guijarro, redondo",
+              "pietra, ciottolo, rotondo", "pierre, galet, rond")
+    motif = ("die Karte ein flacher Kiesel, links ein kleinerer Stein in der Farbe der Art davor mit dem Platz\n"
+             "# des Fotos")
+    show = True
+    ps = "U.SH*0.62"
+    pl = "U.SX-U.PS*0.5"
+    pb = "U.SY-U.PS*0.5+U.SH*0.04"
+    tl = "U.SX+U.SW*0.5+U.Pad"
+    tr = "Width*0.07"
+    tt = "Height*0.14"
+    tb = "Height*0.14"
+
+    def cells(self, k):
+        return (cell("SW", "MIN(Height,Width*0.4)*0.8", "der kleine Stein: Breite, Höhe, Mitte")
+                + cell("SH", "MIN(Height,Width*0.4)*0.72") + cell("SX", "User.SW*0.5+Width*0.01") + cell("SY", "Height*0.5"))
+
+    def body(self, k):
+        return ("# die Karte: ein Kiesel aus vier Bögen (Anteile des Kastens), glatt an den Übergängen\n[Geometry]\n"
+                "RelMoveTo  X = 0; Y = 0.48\n"
+                "RelCubBezTo  X = 0.45; Y = 1; A = 0; B = 0.86; C = 0.14; D = 1\n"
+                "RelCubBezTo  X = 1; Y = 0.55; A = 0.8; B = 1; C = 1; D = 0.9\n"
+                "RelCubBezTo  X = 0.55; Y = 0; A = 1; B = 0.16; C = 0.86; D = 0\n"
+                "RelCubBezTo  X = 0; Y = 0.48; A = 0.2; B = 0; C = 0; D = 0.12\n\n")
+
+    def parts(self, k):
+        s = "Sheet.1!User."
+        return (f"[Part Pebble]\n\n[Shape]\n"
+                f"PinX = GUARD({s}SX)\nPinY = GUARD({s}SY)\nWidth = GUARD({s}SW)\nHeight = GUARD({s}SH)\n"
+                "LocPinX = GUARD(Width*0.5)\nLocPinY = GUARD(Height*0.5)\n"
+                f"QuickStyleFillColor = {k['color']}\nQuickStyleLineColor = {k['color']}\n"
+                "FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))\nFillBkgnd = FillForegnd\nFillPattern = 1\n\n"
+                "# der kleine Stein (Anteile seines Kastens)\n[Geometry]\n"
+                "RelMoveTo  X = 0; Y = 0.55\n"
+                "RelCubBezTo  X = 0.5; Y = 1; A = 0; B = 0.9; C = 0.2; D = 1\n"
+                "RelCubBezTo  X = 1; Y = 0.42; A = 0.85; B = 1; C = 1; D = 0.78\n"
+                "RelCubBezTo  X = 0.45; Y = 0; A = 1; B = 0.1; C = 0.78; D = 0\n"
+                "RelCubBezTo  X = 0; Y = 0.55; A = 0.15; B = 0; C = 0; D = 0.2\n\n")
+
+    def photo(self, k):
+        return light_placeholder("Photo", "Sheet.1!User.PL", "Sheet.1!User.PB", "Sheet.1!User.PS")
+
+
+class Slate(Style):
+    key, folder, sh = "Slate", "org_slate", "SH-055"
+    names = T("Tafel", "Slate", "Pizarra", "Lavagna", "Ardoise")
+    words = T("Tafel, Rahmen, Bild, Foto", "slate, board, frame, picture", "pizarra, marco, foto", "lavagna, cornice, foto",
+              "ardoise, cadre, photo")
+    motif = ("eine Tafel im Rahmen in der Farbe der Art (unten die Ablage breiter), links ein großer Platz für das\n"
+             "# Foto auf einem hellen Ton der Farbe")
+    show = True
+    pl = "U.F+U.Pad*0.5"
+    pb = "U.F*2+U.Pad*0.5"
+    ps = "MAX(MIN(Height-U.F*3-U.Pad,Width*0.32),0.04 in)"
+    tr = "U.F+U.Pad"
+    tt = "U.F+U.Pad*0.5"
+    tb = "U.F*2+U.Pad*0.5"
+
+    def cells(self, k):
+        return cell("F", "MIN(Height*0.09,Width*0.036)", "die Breite des Rahmens (unten doppelt: die Ablage)")
+
+    def parts(self, k):
+        s = "Sheet.1!User."
+        o = rect("0", "0", "Width", "Height")
+        i = rect(f"{s}F", f"{s}F*2", f"Width-{s}F", f"Height-{s}F")
+        out = [kind_colour("Frame", k), "# der Rahmen (das innere Rechteck ist ein Loch)\n[Geometry]\nNoLine = TRUE\n"]
+        for pts in (o, i):
+            out.append(f"MoveTo  X = {pts[0][0]}; Y = {pts[0][1]}\n")
+            for px, py in pts[1:] + pts[:1]:
+                out.append(f"LineTo  X = {px}; Y = {py}\n")
+        return "".join(out) + "\n"
+
+    def photo(self, k):
+        x, y, s = "Sheet.1!User.PL", "Sheet.1!User.PB", "Sheet.1!User.PS"
+        return (kind_colour("Photo", k, TINT.format(75))
+                + poly(rect(x, y, f"{x}+{s}", f"{y}+{s}"), "NoShow = NOT(Sheet.1!User.JFD_ShowPhoto)\nNoLine = TRUE\n", "der Platz des Fotos")
+                + f"[Part PhotoPerson]\n\n[Shape]\nQuickStyleFillColor = {k['color']}\nQuickStyleLineColor = {k['color']}\n"
+                + f"FillForegnd = {TINT.format(35)}\nFillBkgnd = FillForegnd\nFillPattern = 1\n"
+                + placeholder(x, y, s))
+
+
+STYLES = [Pips(), Petals(), Bound(), Belt(), Notch(), Coin(), Perspective(), ShapeMix(), Stone(), Slate()]
+
+
+# ------------------------------------------------------------------------------- the cards
+
+def staff_tt(st):
+    return st.tt
+
+
+def card(st, k):
+    staff = k.get("staff", False)
+    if isinstance(st, ShapeMix):
+        shape = SHAPES.get(k["kind"])
+        st._pl = shape[2] if shape else "U.Pad"
+        st._tr = shape[3] if shape else "U.Pad"
+        st._tt = "U.O+U.Pad*0.5" if staff else "U.Pad*0.5"
+    prompt = {l: k["prompt"][l] + ("" if k["kind"] == "Vacancy" else oc.PROMPT_DROP[l]) for l in LANGS}
+    out = [GEN]
+    out.append(f"# {k['name']['de']} {st.names['de']} ({st.sh} {st.names['de']}, JD49): eine Karte im Organigramm, Art {k['kind']},\n"
+               f"# Variantenfarbe {k['color'] - 99}; Stil {st.names['de']}: {st.motif}.\n")
+    if staff:
+        out.append("# Mehrere Personen: die Überschrift (Prop.Title) fett, darunter eine Zeile je Person (Text).\n")
+    out.append(f"master: {k['nameu']} {st.key}\n")
+    out.append(tr({l: f"{k['name'][l]} {st.names[l]}" for l in LANGS}, "name"))
+    out.append(tr(prompt, "prompt"))
+    out.append(tr({l: f"{plain_words(k['keywords'][l], l)}, {st.words[l]}" for l in LANGS}, "keywords"))
+    if staff:
+        text = {l: "{fld 0}\\n{cp 1}" + "\\n".join([oc.NAME[l]] * 3) for l in LANGS}
+    else:
+        text = {l: "{fld 0}\\n{cp 1}{fld 1}" for l in LANGS}
+    out.append(tr(text, "text"))
+    h_mm, h_in = ("30 mm", "1.2 in") if staff else ("20 mm", "0.8 in")
+    qc = st.quick_colour(k)
+    out.append(f"""
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = {h_mm}
+Height.us = {h_in}
+DisplayMode = 1
+ObjType = 1
+QuickStyleFillColor = {qc}
+QuickStyleLineColor = {qc}
+TxtWidth = MAX(Width-User.TL-User.TR,0.04 in)
+TxtHeight = MAX(Height-User.TT-User.TB,0.04 in)
+TxtPinX = User.TL+TxtWidth*0.5
+TxtPinY = User.TB+TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = {0 if staff else 1}
+""")
+    if k.get("dashed"):
+        out.append("# die freie Stelle: gestrichelter Rahmen (begründete Ausnahme: das Muster ist ihre Bedeutung)\n"
+                   "LinePattern = 2\n")
+    shown = "TRUE" if st.show else "FALSE"
+    out.append(f"""
+[User]
+JFD_OrgKind:  Value = "{k['kind']}"
+# der Stil (Organigramm › Shapes tauscht die Master gegen die eines anderen Stils derselben Art)
+JFD_OrgDesign:  Value = "{st.key}"
+# das Foto (Organigramm › Bild): Platzhalter{' (auf dem Zeichen des Stils: anfangs sichtbar)' if st.show else ''}
+JFD_ShowPhoto:  Value = {shown}
+# ob die Karte ein Foto hält (Bild einfügen / löschen): dann kein Platzhalter hinter dem Foto
+JFD_OrgHasPhoto:  Value = FALSE
+# der Abstand
+Pad:  Value = 2 mm
+      Value.us = 0.08 in
+""")
+    out.append(st.cells(k))
+    out.append("# der Platz des Fotos (Seite, linker und unterer Rand), der freie Rand um den Text\n")
+    for name, f in (("PS", st.ps), ("PL", st.pl), ("PB", st.pb), ("TL", st.tl), ("TR", st.tr), ("TT", st.tt), ("TB", st.tb)):
+        out.append(f"{name}:  Value = {g(f, False)}\n")
+    out.append(data_sections(k))
+    out.append("\n")
+    out.append(st.body(k))
+    parts = st.parts(k)
+    if parts:
+        out.append(parts)
+    out.append(st.photo(k))
+    return "".join(out).rstrip("\n") + "\n"
+
+
+# ------------------------------------------------------------------------------- the helper shapes
+
+# the word for "organization chart" in the keywords: SH-049's masters have it, the styles' do not (a
+# search for it finds SH-049's cards first, not eleven of each; the styles are in Geschäft ›
+# Organigramm and found by their own words)
+CHART_WORD = T("Organigramm", "organization chart", "organigrama", "organigramma", "organigramme")
+
+
+def plain_words(words, lang):
+    """the keywords `words` (comma separated) without the word for organization chart"""
+    return ", ".join(w.strip() for w in words.split(",") if w.strip().lower() != CHART_WORD[lang].lower())
+
+
+def renamed(text, nameu, st):
+    """a master text of make_orgchart's with the style's NameU and names and this script's head line"""
+    lines = text.split("\n")
+    out = []
+    for ln in lines:
+        if ln.startswith("# Erzeugt von stencils/make_orgchart.py"):
+            out.append(GEN.rstrip("\n"))
+        elif ln.startswith("master: "):
+            out.append(f"master: {ln[8:]} {st.key}")
+        elif ln.startswith("name.") and ln[5:7] in LANGS and ln[7:9] == ": ":
+            out.append(f"{ln} {st.names[ln[5:7]]}")
+        elif ln.startswith("keywords.") and ln[9:11] in LANGS and ln[11:13] == ": ":
+            out.append(f"{ln[:13]}{plain_words(ln[13:], ln[9:11])}, {st.words[ln[9:11]]}")
+        else:
+            out.append(ln)
+    return "\n".join(out)
+
+
+STENCIL = T("Organigramm-Shapes", "Organization Chart Shapes", "Formas de organigrama", "Forme per organigrammi",
+            "Formes d'organigramme")
+
+
+def main():
+    for st in STYLES:
+        folder = os.path.join(HERE, st.folder)
+        os.makedirs(folder, exist_ok=True)
+        files = []
+
+        def put(name, text):
+            files.append(name)
+            with open(os.path.join(folder, name + ".master"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+
+        for k in oc.KINDS:
+            put(k["file"], card(st, k))
+        for k in oc.LINES:
+            put(k["file"], renamed(oc.line(k), k["nameu"], st))
+        put("team_frame", renamed(oc.team_frame(), "Team frame", st))
+        for k in oc.MARKERS:
+            put(k["file"], renamed(oc.marker(k), k["nameu"], st))
+        for k in oc.TITLES:
+            put(k["file"], renamed(oc.title(k), k["nameu"], st))
+        with open(os.path.join(folder, "stencil.txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(GEN)
+            f.write(f"# Organigramm im Stil {st.names['de']} ({st.sh}, JD49): dieselben Karten, Linien und Hilfs-Shapes wie\n"
+                    "# Karten (SH-049, make_orgchart.py), anders gezeichnet.  Ablegen auf einer Karte ordnet unter; Organigramm ›\n"
+                    "# Shapes wechselt den Stil.  Schnell-Shapes: die ersten sechs Karten.\n")
+            f.write(f"stencil: {st.key} Organization Chart Shapes\n")
+            f.write(f"file: {st.folder}\n")
+            f.write(tr({l: f"{st.names[l]} – {STENCIL[l]}" for l in LANGS}, "name"))
+            f.write(f"category: {CATEGORY}\n")
+            f.write("masters: " + ", ".join(files) + "\n")
+            f.write("quick: 6\n")
+
+
+if __name__ == "__main__":
+    main()

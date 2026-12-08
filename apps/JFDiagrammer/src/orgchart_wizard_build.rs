@@ -30,9 +30,9 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use diagram_core::data::{self as dset, Connection, DataValue, ExcelTable, Recordset};
-use diagram_core::instance::{self, MasterTexts};
+use diagram_core::instance;
 use diagram_core::orgchart::data::{self, Mapping, Person, Problem};
-use diagram_core::orgchart::{self, Kind};
+use diagram_core::orgchart;
 use diagram_core::{Document, EditError, Owner, PageRef, ShapeRef, SheetRef};
 use sheet_io::{csv, Value};
 use ui::i18n::{t, tf};
@@ -279,17 +279,15 @@ pub(crate) fn finish(app: &mut Diagrammer, ui: &mut Ui) -> bool {
     };
     let r = edit_doc::edit(o, t("Organigramm erstellen"), true, |tx, eng| {
         // the cards and the reporting line of the stencil into the drawing
-        let wanted: Vec<_> = src
-            .masters()
-            .filter(|&m| {
-                let nu = MasterTexts::of(src, m).name_u;
-                Kind::from_name(&nu).is_some() || nu == orgchart::LINE_MASTER
-            })
-            .collect();
+        // (JD49: found by their cells, the styles' NameU carry the style's name)
+        let theirs = data::Masters::of(src);
+        let wanted: Vec<_> = theirs.cards.values().copied().chain(theirs.line).collect();
         for m in wanted {
             instance::import_master(tx, src, m)?;
         }
-        let masters = data::Masters::of(tx.doc());
+        // (JD49) the drawing may hold cards of other styles: the stencil's style
+        let design = theirs.cards.values().next().map(|&m| orgchart::master_design(src, m)).unwrap_or_default();
+        let masters = data::Masters::of_design(tx.doc(), &design);
         if masters.cards.is_empty() {
             return Err(EditError::NoMaster);
         }

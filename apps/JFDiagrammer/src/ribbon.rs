@@ -445,7 +445,17 @@ static ORG_KIND_MENU: [It; 7] = [C(ORG_KIND_EXECUTIVE), C(ORG_KIND_MANAGER), C(O
 static ORG: [Group; 5] = [
     Group("Layout", 0, &[Col::BigMenu(ORG_LAYOUT, &ORG_LAYOUT_MENU), Col::Big(ORG_RELAYOUT), Col::Small(&[Sm::Btn(ORG_FIT)])]),
     Group("Anordnen", 0, &[Col::Small(&[Sm::Btn(ORG_SPACE_MORE), Sm::Btn(ORG_SPACE_LESS)]), Col::Small(&[Sm::Btn(ORG_MOVE_BACK), Sm::Btn(ORG_MOVE_ON), Sm::Btn(ORG_COLLAPSE)])]),
-    Group("Shapes", 0, &[Col::Small(&[Sm::Btn(ORG_STYLE_EDGE), Sm::Btn(ORG_STYLE_BAND), Sm::Menu(ORG_CHANGE_TYPE, &ORG_KIND_MENU)]), Col::Small(&[Sm::Btn(ORG_HEIGHT_MORE), Sm::Btn(ORG_HEIGHT_LESS)]), Col::Small(&[Sm::Btn(ORG_WIDTH_MORE), Sm::Btn(ORG_WIDTH_LESS)])]),
+    // (JD49) the eleven styles as a gallery (orgchart_styles.rs), then SH-049's two card forms
+    Group(
+        "Shapes",
+        0,
+        &[
+            Col::Gallery(ORG_DESIGNS, crate::orgchart_styles::SHOWN as u32, 0),
+            Col::Small(&[Sm::Btn(ORG_STYLE_EDGE), Sm::Btn(ORG_STYLE_BAND), Sm::Menu(ORG_CHANGE_TYPE, &ORG_KIND_MENU)]),
+            Col::Small(&[Sm::Btn(ORG_HEIGHT_MORE), Sm::Btn(ORG_HEIGHT_LESS)]),
+            Col::Small(&[Sm::Btn(ORG_WIDTH_MORE), Sm::Btn(ORG_WIDTH_LESS)]),
+        ],
+    ),
     Group("Bild", 0, &[Col::Big(ORG_PHOTO_INSERT), Col::Small(&[Sm::Btn(ORG_PHOTOS), Sm::Btn(ORG_PHOTO_DELETE), Sm::Btn(ORG_PHOTO_SHOW)])]),
     Group("Organisationsdaten", 0, &[Col::Big(ORG_IMPORT), Col::Big(ORG_EXPORT), Col::Small(&[Sm::Btn(ORG_COMPARE), Sm::Btn(ORG_SYNC)])]),
 ];
@@ -529,6 +539,10 @@ pub(crate) fn menu_place(id: u32) -> Option<(Reg, u32)> {
     // (JD21 tools) Containerformatvorlagen: the gallery's list of all styles
     if id == CT_STYLES {
         return Some((Reg::Container, container_styles::ID_ALL));
+    }
+    // (JD49) Organigramm › Shapes: the gallery's flyout with every style
+    if id == ORG_DESIGNS {
+        return Some((Reg::Org, crate::orgchart_styles::ID_ALL));
     }
     // (JD19) Daten › Datengrafiken: the gallery's flyout with every style
     if id == DATA_GRAPHICS {
@@ -733,6 +747,11 @@ fn column(app: &mut Diagrammer, ui: &mut Ui, col: &Col, width: i32, tiles: u32, 
         Col::Gallery(CT_STYLES, ..) => {
             ui.next_size(width, CONTENT_H);
             container_styles::gallery(app, ui, CONTENT_H);
+        }
+        // (JD49) the organization chart styles
+        Col::Gallery(ORG_DESIGNS, ..) => {
+            ui.next_size(width, CONTENT_H);
+            crate::orgchart_styles::gallery(app, ui, CONTENT_H);
         }
         // (JD19) the data graphics' gallery
         Col::Gallery(DATA_GRAPHICS, ..) => {

@@ -290,16 +290,23 @@ pub(crate) const SERVICES: &str = "services";
 /// (11 stencils)
 pub(crate) const BUILDING: &str = "building";
 
-// (JD32, JD35, JD38, JD39, JD41, JD42, JD44, JD45, JD46) the categories read only when needed (init leaves them to load_lazy)
+/// (JD49) the category of the eleven organization chart styles (SH-045 to SH-055, Karten among
+/// them): the submenu Geschäft › Organigramm, read when one is opened, the search first looks, a
+/// template opens one or Organigramm › Shapes needs one (orgchart_styles.rs, load_builtin)
+pub(crate) const ORGSTYLES: &str = "orgstyles";
+
+// (JD32, JD35, JD38, JD39, JD41, JD42, JD44, JD45, JD46, JD49) the categories read only when needed (init leaves them to load_lazy)
 fn lazy(category: &str) -> bool {
-    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL || category == SW || category == SERVICES || category == BUILDING || category == FURNISHING
+    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL || category == SW || category == SERVICES || category == BUILDING || category == FURNISHING || category == ORGSTYLES
 }
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
 /// shows them once opened; (JD32) the AWS stencils wait for load_lazy, (JD39) so do the wireframes
 pub(crate) fn init(app: &mut Diagrammer) {
     for k in 0..BUILTIN.len() {
-        if !lazy(BUILTIN[k].category) {
+        // (JD49) Karten (SH-049) as before JD49: read at the start, in its place (the search and
+        // the organization chart's commands find it there); the ten other styles when needed
+        if !lazy(BUILTIN[k].category) || BUILTIN[k].file == crate::orgchart_styles::STYLES[0].file {
             load_builtin(app, k);
         }
     }
@@ -314,8 +321,8 @@ fn load_lazy(app: &mut Diagrammer) {
     }
 }
 
-// read BUILTIN[k] unless it is read -> its key
-fn load_builtin(app: &mut Diagrammer, k: usize) -> Option<u32> {
+/// read BUILTIN[k] unless it is read -> its key
+pub(crate) fn load_builtin(app: &mut Diagrammer, k: usize) -> Option<u32> {
     if let Some(key) = app.stencils.find(&Origin::Builtin(k)) {
         return Some(key);
     }
@@ -673,6 +680,8 @@ const ML_SERVICES: u32 = 0x7600;
 const ML_BUILDING: u32 = 0x7640;
 /// (JD46) the rows of Pläne und Grundrisse › Einrichtung (0x7600 is JD44's, 0x7640 JD45's)
 const ML_FURNISHING: u32 = 0x7680;
+/// (JD49) the rows of Geschäft › Organigramm (the eleven styles; 0x76C0 is JD47's, 0x7700 JD48's)
+const ML_ORGSTYLES: u32 = 0x7740;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -684,7 +693,7 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sep,
     Mi::Sub("Allgemein", &[Mi::List(ML_CATEGORY, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Flussdiagramm", &[Mi::List(ML_CATEGORY + 0x40, ML_ROWS, "Folgt in einer späteren Version")]),
-    Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version")]),
+    Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Organigramm", &[Mi::List(ML_ORGSTYLES, ML_ROWS, "")])]),
     Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")]), Mi::Sub("Verfahrenstechnik", &[Mi::List(ML_PROCESS, ML_ROWS, "")]), Mi::Sub("Maschinenbau", &[Mi::List(ML_MECHANICAL, ML_ROWS, "")])]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
     Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Gebäude und Sicherheit", &[Mi::List(ML_BUILDING, ML_ROWS, "")]), Mi::Sub("Haustechnik", &[Mi::List(ML_SERVICES, ML_ROWS, "")]), Mi::Sub("Einrichtung", &[Mi::List(ML_FURNISHING, ML_ROWS, "")])]),
@@ -774,6 +783,17 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     list_rows(app, ui, ML_BUILDING, &of_key(BUILDING));
     // (JD46) Pläne und Grundrisse › Einrichtung
     list_rows(app, ui, ML_FURNISHING, &of_key(FURNISHING));
+    // (JD49) Geschäft › Organigramm, the styles in the order of their names
+    list_rows(app, ui, ML_ORGSTYLES, &orgstyles());
+}
+
+// (JD49) the built-in stencils of the organization chart styles, by their title in the current
+// language (as Visio lists them)
+fn orgstyles() -> Vec<usize> {
+    let l = lang().min(4);
+    let mut ks = of_key(ORGSTYLES);
+    ks.sort_by_key(|&k| instance::fold(BUILTIN[k].names[l]));
+    ks
 }
 
 /// App::command for the rows of "Weitere Shapes" and of a tile's menu -> handled
@@ -827,6 +847,8 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_key(BUILDING).get((id - ML_BUILDING) as usize).copied())
     } else if (ML_FURNISHING..ML_FURNISHING + ML_ROWS as u32).contains(&id) {
         Some(of_key(FURNISHING).get((id - ML_FURNISHING) as usize).copied())
+    } else if (ML_ORGSTYLES..ML_ORGSTYLES + ML_ROWS as u32).contains(&id) {
+        Some(orgstyles().get((id - ML_ORGSTYLES) as usize).copied())
     } else {
         None
     };
