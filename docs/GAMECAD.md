@@ -119,6 +119,17 @@ Entschieden vom Nutzer am 08.12.2026:
   Höhenlinien im selben Plan, weil Straßen, Fluss und Häuser von ihnen abhängen. Gebaut wird es in seiner Stufe, nach
   einem Ja; Datenmodell und Datei bleiben bis dahin dafür offen.
 
+## Weitere Entscheidungen (08.12.2026)
+
+- **Entwurf 2 wird eine gewachsene, verwinkelte Altstadt** (der Nutzer nach den Bildern von Entwurf 1, der ein
+  regelmäßiges Raster ist): krumme Gassen, ein unregelmäßiger Markt, die Kirche auf ihrem eigenen Platz, ein Ring auf der
+  alten Stadtmauer; davor das regelmäßigere Bahnhofsviertel der Zeit um 1890. Die Parzellen leitet GC3 aus den Blöcken
+  ab. Entwurf 1 bleibt als Beispiel.
+- **GameCAD bekommt das Aussehen von JFDiagrammer**, wenn GC3 und Entwurf 2 fertig sind: der Stil NetLab statt WinUI,
+  das Menüband aus `lib/ui` (`ribbon`, `ribbon_shell`) mit einer Datei-Seite (Backstage) und Zugriffstasten, Register
+  Start, Zeichnen, Ableiten, Ansicht und Prüfen, angedockte Seitenleisten für Eigenschaften, Ebenen und Befunde, eine
+  Statusleiste; geprüft an Bildschirmfotos neben JFDiagrammer.
+
 ## Stand GC1 und GC2 (08.12.2026)
 
 Gebaut auf dem Zweig `claude/gamecad-app` (Basis 49b18e74b), noch nicht gemergt; die App `apps/gamecad`
