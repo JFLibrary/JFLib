@@ -60,7 +60,7 @@ use alloc::vec::Vec;
 
 use diagram_core::geometry::Xform;
 use diagram_core::{glue, hit, ops, CellAddr, Document, Owner, PageRef, RowKey, SecKey, ShapeKind, ShapeRef, SheetRef, Unit, Value};
-use ui::i18n::t;
+use ui::i18n::{t, tf};
 use ui::*;
 
 use crate::commands::*;
@@ -977,7 +977,43 @@ pub(crate) fn hit_at(doc: &Document, d: &diagram_core::render::Drawing, geo: &Ge
 // ---------------------------------------------------------------- what the user did
 
 /// apply an event of the edit layer
+/// (JD50, SL-10) the drag kind of shapes dragged from the page into a stencil (the selection)
+pub(crate) const DT_PAGE_SHAPES: u32 = DT_USER0 << 6;
+
+// (JD50, SL-10) a live move of the selection whose pointer reaches the Shapes panel while an
+// editable stencil is open there: the move's preview goes back, the gesture ends, and the shapes
+// are dragged on as a copy (the stencil's drop makes a master of them; elsewhere nothing happens)
+// -> it became a drag
+fn drag_to_panel(app: &mut Diagrammer, ui: &mut Ui) -> bool {
+    let r = app.stencils.panel_rect;
+    let (mx, my) = ui.mouse();
+    let over = r[2] > 0 && mx >= r[0] && my >= r[1] && mx < r[0] + r[2] && my < r[1] + r[3];
+    if !over || !app.panes.shown(crate::panes::P_SHAPES) || crate::master_edit::is_open(app) {
+        return false;
+    }
+    if !app.stencils.open.iter().any(|&k| app.stencils.get(k).is_some_and(|l| l.editable)) {
+        return false;
+    }
+    let shapes = selected(app);
+    let Some(o) = app.opened.as_mut() else { return false };
+    let label = match shapes.as_slice() {
+        [one] => shape_label(&o.doc, *one),
+        many => tf("{} Shapes", &[&alloc::format!("{}", many.len())]),
+    };
+    edit_doc::cancel(o);
+    app.se.cancel_gesture();
+    let mut d = DragData::of_app(DT_PAGE_SHAPES, &[1]);
+    d.label = label;
+    d.effects = DE_COPY;
+    ui.drag_begin(crate::panes::ID_CANVAS, d);
+    ui.repass();
+    true
+}
+
 pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
+    if matches!(ev, SeEv::Move { done: false, .. }) && drag_to_panel(app, ui) {
+        return;
+    }
     // (JD9) the click of an armed tile (SE_PLACE): the shape goes there (stencils_drop.rs)
     if let SeEv::Draw { tool: SE_PLACE, a, .. } = ev {
         crate::stencils_drop::clicked(app, ui, a);

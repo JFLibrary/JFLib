@@ -42,17 +42,35 @@ const ID_OPEN_DLG: u32 = 0x9000;
 /// the rows of a tile's menu (stencils::command runs them on Stencils::menu_tile)
 pub(crate) const MI_ADD_FAVORITE: u32 = 0x7380;
 pub(crate) const MI_REMOVE_MASTER: u32 = 0x7381;
+// (JD50) Kopieren, and Master bearbeiten ▸ (Master-Eigenschaften shows what a master is)
 // i18n
-pub(crate) static TILE_MENU: [Mi; 1] = [Mi::Item(MI_ADD_FAVORITE, "Zu meinen Shapes hinzufügen", 0)];
+pub(crate) static TILE_MENU: [Mi; 3] = [Mi::Item(crate::master_edit::MI_COPY, "Kopieren", 0), Mi::Sep, Mi::Item(MI_ADD_FAVORITE, "Zu meinen Shapes hinzufügen", 0)];
+// (JD50, RK-08) a tile of an editable stencil: the clipboard rows, Löschen, Umbenennen, Master
+// bearbeiten ▸ (master_edit.rs)
 // i18n
-pub(crate) static TILE_MENU_OWN: [Mi; 2] = [Mi::Item(MI_ADD_FAVORITE, "Zu meinen Shapes hinzufügen", 0), Mi::Item(MI_REMOVE_MASTER, "Aus Schablone entfernen", 0)];
+pub(crate) static TILE_MENU_OWN: [Mi; 10] = [
+    Mi::Item(crate::master_edit::MI_CUT, "Ausschneiden", 0),
+    Mi::Item(crate::master_edit::MI_COPY, "Kopieren", 0),
+    Mi::Item(crate::master_edit::MI_PASTE, "Einfügen", 0),
+    Mi::Item(MI_REMOVE_MASTER, "Löschen", 0),
+    Mi::Sep,
+    Mi::Item(crate::master_edit::MI_RENAME, "Umbenennen", 0),
+    Mi::Sub("Master bearbeiten", &[Mi::Cmd(MASTER_PROPS), Mi::Cmd(MASTER_ICON), Mi::Cmd(MASTER_EDIT)]),
+    Mi::Sep,
+    Mi::Item(MI_ADD_FAVORITE, "Zu meinen Shapes hinzufügen", 0),
+    Mi::Sep,
+];
+// (JD50, SL-08) Speichern unter, Schablone bearbeiten (checked while editable)
 // i18n
-pub(crate) static TITLE_MENU: [Mi; 7] = [
+pub(crate) static TITLE_MENU: [Mi; 10] = [
     Mi::Cmd(STENCIL_CLOSE),
     Mi::Cmd(STENCIL_SAVE),
-    Mi::Sub("Ansichtsoptionen", &[Mi::Cmd(STENCIL_VIEW_ICONS), Mi::Cmd(STENCIL_VIEW_ICONS_ONLY), Mi::Cmd(STENCIL_VIEW_NAMES), Mi::Cmd(STENCIL_VIEW_DETAILS)]),
+    Mi::Cmd(STENCIL_SAVE_AS),
     Mi::Sep,
+    Mi::Cmd(STENCIL_EDIT),
     Mi::Cmd(STENCIL_NEW_MASTER),
+    Mi::Sep,
+    Mi::Sub("Ansichtsoptionen", &[Mi::Cmd(STENCIL_VIEW_ICONS), Mi::Cmd(STENCIL_VIEW_ICONS_ONLY), Mi::Cmd(STENCIL_VIEW_NAMES), Mi::Cmd(STENCIL_VIEW_DETAILS)]),
     Mi::Cmd(STENCIL_ORDER),
     Mi::Cmd(MORE_SHAPES),
 ];
@@ -213,13 +231,19 @@ struct TileText {
 /// every pass, after commands::states (main.rs): saving only for an own stencil (favourites, a
 /// new stencil)
 pub(crate) fn states(app: &mut Diagrammer, ui: &mut Ui) {
-    let editable = target_stencil(app).and_then(|k| app.stencils.get(k)).is_some_and(|l| l.editable);
+    // (JD50) the document stencil is saved with the drawing
+    let editable = target_stencil(app).and_then(|k| app.stencils.get(k)).is_some_and(|l| l.editable && l.origin != stencils::Origin::Document);
     ui.cmd_state(STENCIL_SAVE, if editable { 0 } else { CF_DISABLED });
+    // (JD50) Einfügen in a tile's menu: a copied master or copied shapes
+    let paste = crate::master_edit::can_paste(app);
+    ui.cmd_state(crate::master_edit::MI_PASTE, if paste { 0 } else { CF_DISABLED });
 }
 
 /// the Shapes panel
 pub(crate) fn panel(app: &mut Diagrammer, ui: &mut Ui) {
     stencils::menu_rows(app, ui);
+    // (JD50, MS-05) the document stencil follows the drawing
+    crate::master_edit::refresh_document(app);
     open_dialog(app, ui);
     // (JD15, SL-04) Optionen › Erweitert › Shape-Suche anzeigen: off hides the search box and
     // ends a search
@@ -263,7 +287,10 @@ pub(crate) fn panel(app: &mut Diagrammer, ui: &mut Ui) {
     for &key in &open {
         let Some(l) = app.stencils.get(key) else { continue };
         let tiles = (0..l.entries.len()).map(|k| tile(l, k, pv_of(key))).collect();
-        stencil_tiles.push((key, l.title(lang), if l.editable { SD_EDITABLE } else { 0 }, tiles));
+        // (JD50) a changed own stencil: "*" after its title (the favourites are saved at once, the
+        // document stencil with the drawing)
+        let dirty = l.dirty && !matches!(l.origin, stencils::Origin::Favorites | stencils::Origin::Document);
+        stencil_tiles.push((key, l.title(lang), if l.editable { SD_EDITABLE } else { 0 } | if dirty { SD_DIRTY } else { 0 }, tiles));
     }
     let hit_tiles: Vec<TileText> = hits.iter().filter_map(|&(key, k)| app.stencils.get(key).map(|l| tile(l, k, pv_of(key)))).collect();
     // the library's structures borrow the texts
@@ -279,6 +306,8 @@ pub(crate) fn panel(app: &mut Diagrammer, ui: &mut Ui) {
         results: if searching { Some(&hit_defs) } else { None },
         drag_kind: DT_SHAPE,
         more_id: ID_MORE,
+        // (JD50, SL-10) shapes dragged from the page
+        other_kinds: crate::edit_canvas::DT_PAGE_SHAPES,
         labels: StencilLabels {
             panel: t("Shapes"),
             search: t("Shapes suchen"),
@@ -292,10 +321,14 @@ pub(crate) fn panel(app: &mut Diagrammer, ui: &mut Ui) {
             empty_text: t("Öffnen Sie eine Schablone über „Weitere Shapes“."),
             no_results_title: t("Keine Shapes gefunden"),
             no_results_text: t("Die Suche prüft die Namen in allen fünf Sprachen und die Suchbegriffe."),
+            editing: t("bearbeitbar"),
+            changed: t("geändert"),
         },
     };
     ui.next_size(-1, -1);
     let events = ui.stencil_panel(ID_PANEL, &mut app.stencils.panel, &p);
+    // (JD50, SL-10) where the panel is: a move of shapes on the page that reaches it becomes a drag
+    app.stencils.panel_rect = ui.last_rect();
     for ev in events {
         handle(app, ui, ev);
     }
@@ -337,6 +370,9 @@ fn handle(app: &mut Diagrammer, ui: &mut Ui, ev: StencilEvent) {
         }
         StencilEvent::TileMenu { stencil, tile, .. } => {
             st.menu_tile = Some((stencil, tile as usize));
+            // (JD50) the tile is the master commands' target now, not the explorer's master
+            app.more.masters.ops.pick = None;
+            let st = &mut app.stencils;
             let own = st.get(stencil).is_some_and(|l| l.editable);
             // at the pointer, or for the menu key at the tile with its first row focused
             ui.menu_popup(i18n::menu(if own { &TILE_MENU_OWN } else { &TILE_MENU }));
@@ -361,6 +397,14 @@ fn handle(app: &mut Diagrammer, ui: &mut Ui, ev: StencilEvent) {
             crate::autoconn::drag_start(app, stencil, tile as usize);
         }
         StencilEvent::DragEnd => app.autoconn.dragging = None,
+        // (JD50, SL-10) shapes of the page dropped onto an editable stencil
+        StencilEvent::DroppedData { stencil, before, quick } => {
+            if ui.drop_data().app & crate::edit_canvas::DT_PAGE_SHAPES != 0 {
+                crate::master_edit::dropped_shapes(app, ui, stencil, before, quick);
+            }
+        }
+        // (JD50, KB-15) Del, F2, Ctrl+C / X / V, Ctrl+Left / Right on a tile
+        StencilEvent::TileKey { stencil, tile, key } => crate::master_edit::tile_key(app, ui, stencil, tile as usize, key),
     }
 }
 

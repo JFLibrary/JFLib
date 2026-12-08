@@ -110,7 +110,7 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
 // ------------------------------------------------------------------ the context menus
 
 // i18n
-static SHAPE_MENU: [Mi; 33] = [
+static SHAPE_MENU: [Mi; 34] = [
     // (JD15, SP-12) the rows of the shape's Actions section first, as in Visio (cmds_actions.rs)
     Mi::List(crate::cmds_actions::ACTION_ROWS, crate::cmds_actions::ACTION_ROWS_MAX, ""),
     Mi::Cmd(CUT), Mi::Cmd(COPY), Mi::Cmd(PASTE), Mi::Sep,
@@ -138,9 +138,12 @@ static SHAPE_MENU: [Mi; 33] = [
     Mi::Cmd(REPORT_REFRESH),
     // (JD8 rest) the shape's links follow its Hyperlink row (cmds_text::LINK_ROWS, ZF-12)
     Mi::Cmd(HYPERLINK), Mi::List(crate::cmds_text::LINK_ROWS, crate::cmds_text::LINK_ROWS_MAX, ""), Mi::Cmd(COMMENT_NEW),
-    Mi::Sub("Formatieren", &[Mi::Cmd(FORMAT_TEXT), Mi::Cmd(FORMAT_LINE), Mi::Cmd(FORMAT_FILL), Mi::Cmd(FORMAT_SHADOW)]),
+    // (JD50, MS-08) Formatvorlage…, Format des Masters verwenden
+    Mi::Sub("Formatieren", &[Mi::Cmd(FORMAT_TEXT), Mi::Cmd(FORMAT_LINE), Mi::Cmd(FORMAT_FILL), Mi::Cmd(FORMAT_SHADOW), Mi::Sep, Mi::Cmd(STYLE_APPLY), Mi::Cmd(USE_MASTER_FORMAT)]),
     Mi::Sub("Verbinderart", &[Mi::Cmd(CONN_RIGHT_ANGLE), Mi::Cmd(CONN_STRAIGHT), Mi::Cmd(CONN_CURVED), Mi::Sep, Mi::Cmd(CONN_RESET)]),
     Mi::Sep, Mi::Cmd(ADD_TO_MY_SHAPES),
+    // (JD50) an instance's master in the master window (hidden for other shapes)
+    Mi::Cmd(INSTANCE_MASTER),
     // (JD15, SP-01) Shape-Name
     Mi::Cmd(SHAPE_NAME),
     // (JD20 a11y) Alternativtext bearbeiten...
@@ -173,6 +176,8 @@ pub(crate) fn center(app: &mut Diagrammer, ui: &mut Ui) {
     ui.box_begin(0, BOX_V, 0);
     // (JD21 groups) the bar of a group opened on the canvas (groups_view.rs)
     crate::groups_view::bar(app, ui);
+    // (JD50) the bar of the master window (master_edit.rs)
+    crate::master_edit::bar(app, ui);
     // (JD7) the canvas with the rulers and the edit layer (edit_canvas.rs); the shape's menu while
     // a shape is selected, else the page's (the edit layer selects on the right click first)
     crate::edit_canvas::canvas(app, ui, ID_CANVAS, |app, ui| {

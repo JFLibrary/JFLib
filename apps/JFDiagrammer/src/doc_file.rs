@@ -212,12 +212,12 @@ fn open_stencils(app: &mut Diagrammer, ui: &mut Ui, list: &[StencilWindow]) {
         let name = String::from(w.document.rsplit(['/', '\\']).next().unwrap_or(&w.document));
         // a built-in stencil by its file name, in the measure the name says
         let builtin = stencil::parse_file_name(&name).and_then(|(stem, m)| stencils::BUILTIN.iter().position(|b| b.file.eq_ignore_ascii_case(&stem)).map(|k| (k, m)));
-        // else one of the own stencils (data://shapes); other files only with the user's choice
-        // (PERMISSIONS: fs.user), so not those next to the drawing
+        // else one of the own stencils (JD50: Meine Shapes); other files only with the user's
+        // choice (PERMISSIONS: fs.user), so not those next to the drawing
         let key = if let Some((b, m)) = builtin {
             stencils::open_builtin_in(app, ui, b, m)
         } else {
-            let own = format!("data://shapes/{name}");
+            let own = format!("{}/{name}", stencils::shapes_dir(ui).unwrap_or_else(|| String::from("data://shapes")));
             plat::read_file(&own).is_some().then(|| {
                 stencils::open_file(app, ui, &own);
                 app.stencils.loaded.iter().find(|l| l.origin == Origin::File(own.clone())).map(|l| l.key)

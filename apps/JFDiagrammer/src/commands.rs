@@ -584,6 +584,22 @@ commands! {
     LANGUAGE = 0x1E01, "Sprache", 0, JD_LANGUAGE_L;
     PROOF_LANG = 0x1E02, "Sprache für die Korrekturhilfen festlegen…", JD_PROOF_LANGUAGE, 0;
     LANG_PREFS = 0x1E03, "Spracheinstellungen", 0, 0;
+    // (JD50) Schablone und Master bearbeiten (master_edit.rs): the stencil's menu, a tile's
+    // Master bearbeiten ▸, the register Master-Tools › Master bearbeiten, a shape's menu
+    STENCIL_SAVE_AS = 0x2900, "Schablone speichern unter...", 0, 0;
+    DOC_STENCIL = 0x2901, "Dokumentschablone anzeigen", 0, 0;
+    MASTER_PROPS = 0x2902, "Master-Eigenschaften...", 0, JD_SHAPESHEET_L;
+    MASTER_ICON = 0x2903, "Symbol bearbeiten...", 0, JD_PICTURES_L;
+    MASTER_EDIT = 0x2904, "Master-Shape bearbeiten", 0, 0;
+    MASTER_CLOSE = 0x2905, "Master schließen", 0, JD_CLOSE_L;
+    MASTER_DISCARD = 0x2906, "Änderungen verwerfen", 0, 0;
+    MASTER_ICON_RENDER = 0x2907, "Symbol neu erzeugen", 0, 0;
+    MASTER_FIT = 0x2908, "Seite an Shapes anpassen", 0, 0;
+    INSTANCE_MASTER = 0x2909, "Master bearbeiten", 0, 0;
+    // (JD50, MS-08) Formatvorlagen (master_edit/styles.rs)
+    STYLE_DEFINE = 0x290A, "Formatvorlage definieren...", 0, 0;
+    STYLE_APPLY = 0x290B, "Formatvorlage...", 0, 0;
+    USE_MASTER_FORMAT = 0x290C, "Format des Masters verwenden", 0, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)

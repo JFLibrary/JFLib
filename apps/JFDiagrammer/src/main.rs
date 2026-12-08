@@ -122,7 +122,9 @@
 //                     ruler), theme_parts.rs (Varianten › Farben, Effekte, Verbinder, Schriftarten,
 //                     Verzierung), view_more.rs (Präsentationsmodus, mini toolbar, text zoom, stamp,
 //                     Zeichnung zentrieren, the rulers' origin, Lineal und Gitternetz), panes_more.rs
-//                     (the panes Navigation, Zeichnungsexplorer, Ebenen; print headers and footers)
+//                     (the panes Navigation, Zeichnungsexplorer, Ebenen; print headers and footers),
+//                     (JD50) master_edit.rs (Schablone bearbeiten, the document stencil,
+//                     Master-Eigenschaften, Symbol bearbeiten, the master window)
 //   src/data_graphics*.rs  (JD19) data graphics (diagram_core::datagraphic, the callout masters of
 //                     stencils/datagraphics): data_graphics (the commands, the shapes and fields
 //                     they work on, changes in one undo step), data_graphics_gallery (Daten ›
@@ -276,6 +278,8 @@ mod schedule_ui;
 // (JD22) the modules with commands of their own (owned_cmds.rs)
 mod backgrounds;
 mod format_more;
+// (JD50) Schablone und Master bearbeiten (owned_cmds.rs)
+mod master_edit;
 mod owned_cmds;
 mod panes_more;
 mod theme_parts;

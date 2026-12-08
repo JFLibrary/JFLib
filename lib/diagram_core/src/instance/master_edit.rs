@@ -1,10 +1,11 @@
 // master_edit -- (JD50) editing a master as a whole (RK-10, MS-02): its contents as a page to edit
 // with every page tool, the edited contents back into the master, its instances brought in line
 //
-//   master_as_page(&mut doc, m) -> Option<PageRef>   untracked: a new foreground page at the end
-//                                     with a copy of the master page's sheet, the master's shapes
-//                                     (the same IDs, so formulas such as Sheet.5!Width still
-//                                     fit) and its glue; named like the master
+//   master_document(&doc, m) -> Option<(Document, PageRef)>   a copy of the document whose only
+//                                     page holds a copy of the master page's sheet, the master's
+//                                     shapes (the same IDs, so formulas such as Sheet.5!Width still
+//                                     fit) and its glue; named like the master, in the theme of the
+//                                     document's first foreground page
 //   page_into_master(&mut doc, page, m) -> bool       untracked, the reverse: the page's sheet,
 //                                     shapes and glue become master m's contents; the page goes
 //   replace_master(&mut tx, target, &src, m)          tracked: master m of document src as the
@@ -20,8 +21,8 @@
 //                                     master shape is gone; its kind follows the master shape's
 //                                     (a master that became a group) -> the instances
 //
-// How the app uses it (JFDiagrammer master_edit.rs): a copy of the document gets the master as a
-// page (master_as_page) and is edited like a drawing; closing turns the page back into the master
+// How the app uses it (JFDiagrammer master_edit.rs): a copy of the document with the master as
+// its page (master_document) is edited like a drawing; closing turns the page back into the master
 // in the copy (page_into_master) and replaces the original's master from the copy
 // (replace_master) inside one transaction, with the formula engine's recalc of the instances'
 // sheets.  What an instance sets itself stays (MS-10): only the cells it inherits change.
@@ -33,10 +34,17 @@ use crate::edit::{EditError, Transaction};
 use crate::page::{Page, PageHeader};
 use crate::shape::{ShapeData, ShapeKind};
 
-/// the contents of master `m` as a new foreground page of `doc` at the end (untracked; see the
-/// head of this file) -> the page
-pub fn master_as_page(doc: &mut Document, m: MasterRef) -> Option<PageRef> {
+/// a copy of `doc` whose only page is master `m`'s contents (see the head of this file) -> the
+/// copy and that page
+pub fn master_document(doc: &Document, m: MasterRef) -> Option<(Document, PageRef)> {
     let master = doc.master(m)?.clone();
+    // the theme the drawing's pages show, so THEMEVAL draws the master as on the page
+    let theme = doc.foreground_pages().next().and_then(|p| doc.page(p)).and_then(|p| p.theme);
+    let mut work = doc.clone();
+    let slots: Vec<u32> = work.pages().map(|p| p.0).collect();
+    for s in slots {
+        work.pages.take(s);
+    }
     let id = doc.pages().filter_map(|p| doc.page(p).map(|x| x.header.id)).max().map_or(0, |x| x + 1);
     let header = PageHeader {
         id,
@@ -45,10 +53,10 @@ pub fn master_as_page(doc: &mut Document, m: MasterRef) -> Option<PageRef> {
         sheet_styles: master.header.sheet_styles,
         ..PageHeader::default()
     };
-    // the theme the drawing's pages show, so THEMEVAL draws the master as on the page
-    let theme = doc.foreground_pages().next().and_then(|p| doc.page(p)).and_then(|p| p.theme);
     let page = Page { header, sheet: master.sheet, shapes: master.shapes, connects: master.connects, theme, ..Page::default() };
-    doc.insert_page(page).ok()
+    let p = work.insert_page(page).ok()?;
+    work.settings.top_page = Some(id);
+    Some((work, p))
 }
 
 /// the page's sheet, shapes and glue as the contents of master `m` (untracked); the page is
@@ -191,8 +199,8 @@ mod tests {
         let (mut doc, m, _, insts) = drawing();
         assert_eq!(instances_of(&doc, m), insts.to_vec());
         // edit a copy: the master as a page, a new member, one member gone, a new width
-        let mut work = doc.clone();
-        let p = master_as_page(&mut work, m).unwrap();
+        let (mut work, p) = master_document(&doc, m).unwrap();
+        assert_eq!(work.pages().count(), 1, "the master is the copy's only page");
         assert_eq!(work.page(p).map(|x| x.shapes.len()), Some(3));
         let top: Vec<ShapeRef> = work.top_shapes(Owner::Page(p)).collect();
         assert_eq!(top.len(), 1);

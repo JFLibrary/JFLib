@@ -12,6 +12,8 @@
 // moved so that their box starts at the master page's origin, the master page as large as the
 // box), and that master is imported into the favourites.  The drawing itself does not change.
 // The master's name is the shape's name (its text when it has no name of its own), else Shape.
+// (JD50) The master is finished as the stencil tool writes its masters (master_edit's
+// master_from_shapes: Visio's attributes, new GUIDs, the rendered icon).
 
 use alloc::string::String;
 
@@ -28,7 +30,7 @@ pub(crate) fn available(app: &Diagrammer) -> bool {
 }
 
 // the master's name: the shape's own name without ".ID", else its text's first line
-fn name_for(doc: &Document, s: ShapeRef) -> (String, String) {
+pub(crate) fn name_for(doc: &Document, s: ShapeRef) -> (String, String) {
     let sh = doc.shape(s);
     let strip = |n: &str| -> String {
         match n.rsplit_once('.') {
@@ -53,7 +55,7 @@ fn name_for(doc: &Document, s: ShapeRef) -> (String, String) {
 }
 
 // the shapes as a master of `tmp` (a copy of the drawing) -> the master
-fn make_master(tmp: &mut Document, src: &Document, shapes: &[ShapeRef], name: &str, name_u: &str) -> Result<MasterRef, EditError> {
+pub(crate) fn make_master(tmp: &mut Document, src: &Document, shapes: &[ShapeRef], name: &str, name_u: &str) -> Result<MasterRef, EditError> {
     let mut eng = Engine::new();
     let mut tx = tmp.transaction("master");
     let m = tx.add_master(name, name_u)?;
@@ -77,13 +79,8 @@ fn make_master(tmp: &mut Document, src: &Document, shapes: &[ShapeRef], name: &s
 pub(crate) fn add(app: &mut Diagrammer, ui: &mut Ui) {
     let shapes = edit_canvas::selected(app);
     let Some(o) = app.opened.as_ref() else { return };
-    let Some(&first) = shapes.first() else { return };
-    let (name, name_u) = name_for(&o.doc, first);
-    let mut tmp = o.doc.clone();
-    let m = match make_master(&mut tmp, &o.doc, &shapes, &name, &name_u) {
-        Ok(m) => m,
-        Err(_) => return,
-    };
+    // (JD50) a finished master as the stencil tool writes them: attributes, GUIDs, icon
+    let Some((tmp, m)) = crate::master_edit::master_from_shapes(&o.doc, &shapes) else { return };
     let fav = stencils::favorites(app, ui);
     let Some(l) = app.stencils.loaded.iter_mut().find(|l| l.key == fav) else { return };
     let mut tx = l.doc.transaction(t("Zu meinen Shapes hinzufügen"));

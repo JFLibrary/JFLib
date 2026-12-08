@@ -60,6 +60,8 @@ pub(crate) enum Reg {
     Gantt,
     /// (JD40) Kalender-Tools › Kalender while the page shows a calendar sheet
     Calendar,
+    /// (JD50) Master-Tools › Master bearbeiten while the master window is open (RK-10)
+    Master,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -84,6 +86,8 @@ const L_GANTT_SET: &str = "Gantt-Diagramm-Tools";
 const L_GANTT: &str = "Gantt-Diagramm|Register";
 const L_CAL_SET: &str = "Kalender-Tools";
 const L_CAL: &str = "Kalender|Register";
+const L_MASTER_SET: &str = "Master-Tools";
+const L_MASTER: &str = "Master bearbeiten|Register";
 
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
@@ -106,6 +110,10 @@ pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     }
     if crate::schedule_ui::has_calendar(app) {
         v.push(Reg::Calendar);
+    }
+    // (JD50) the master window
+    if crate::master_edit::is_open(app) {
+        v.push(Reg::Master);
     }
     match app.selection_kind() {
         SEL_CONTAINER => v.push(Reg::Container),
@@ -133,6 +141,7 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Timeline => RibbonTab::context(tc(L_TL), t(L_TL_SET), ui.color(T_OK)),
             Reg::Gantt => RibbonTab::context(tc(L_GANTT), t(L_GANTT_SET), ui.color(T_OK)),
             Reg::Calendar => RibbonTab::context(tc(L_CAL), t(L_CAL_SET), ui.color(T_OK)),
+            Reg::Master => RibbonTab::context(tc(L_MASTER), t(L_MASTER_SET), ui.color(T_WARN)),
         })
         .collect()
 }
@@ -474,8 +483,17 @@ static CALENDAR: [Group; 2] = [
     Group("Termine", 0, &[Col::Small(&[Sm::Btn(CAL_APPOINTMENT_NEW), Sm::Btn(CAL_ENTRY_EDIT)])]),
 ];
 
+// (JD50) Master-Tools › Master bearbeiten (master_edit.rs)
+// i18n
+static MASTER: [Group; 3] = [
+    Group("Master", 0, &[Col::Big(MASTER_PROPS), Col::Big(MASTER_ICON), Col::Small(&[Sm::Btn(MASTER_ICON_RENDER)])]),
+    Group("Masterseite", 0, &[Col::Small(&[Sm::Btn(MASTER_FIT), Sm::Btn(PAGE_SETUP)])]),
+    Group("Schließen|Master", 0, &[Col::Big(MASTER_CLOSE), Col::Small(&[Sm::Btn(MASTER_DISCARD)])]),
+];
+
 fn groups(reg: Reg) -> &'static [Group] {
     match reg {
+        Reg::Master => &MASTER,
         Reg::Cff => &CFF,
         Reg::Org => &ORG,
         Reg::Timeline => &TIMELINE,
@@ -493,7 +511,7 @@ fn groups(reg: Reg) -> &'static [Group] {
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 13] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Container, Reg::Text];
+const RIBBONS: [Reg; 14] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Container, Reg::Text, Reg::Master];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {

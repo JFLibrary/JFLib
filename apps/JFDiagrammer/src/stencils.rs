@@ -26,7 +26,12 @@
 // come from the JFD_ cells (diagram_core::instance::MasterTexts) in the current language; a
 // stencil of other programs shows its masters' Name.  The variant of a built-in stencil follows
 // the region (LG-07: en-US = US units, every other region metric) when it is read.
-// Headless runs (scripts) keep the favourites in memory, windows in data://shapes.
+// Headless runs (scripts) keep the favourites in memory, windows in "Meine Shapes".
+// (JD50) Own stencils live like Visio's in the user's documents, "Meine Shapes" (my_shapes_dir;
+// the files of data://shapes, where they lay before, move there once).  The favourites are saved
+// at every change; another own stencil is saved by Schablone speichern, and closing it with
+// changes asks first (master_edit.rs).  The document stencil (Origin::Document, MS-05) is a copy
+// of the drawing's masters, brought up to date while it is open; its changes go to the drawing.
 
 use alloc::format;
 use alloc::rc::Rc;
@@ -83,6 +88,8 @@ pub(crate) enum Origin {
     Favorites,
     /// a new stencil, not saved yet (its file once saved)
     New(Option<String>),
+    /// (JD50, MS-05) the masters of the open drawing (Dokumentschablone)
+    Document,
 }
 
 /// a master shown in the panel
@@ -110,6 +117,8 @@ pub(crate) struct Loaded {
     pub previews: Option<Rc<crate::stencils_panel::Previews>>,
     /// counts the changes (the tiles' version)
     pub serial: u32,
+    /// (JD50) the document stencil: the drawing's serial and revision it was copied at
+    pub ver: (u32, u32),
 }
 
 impl Loaded {
@@ -121,6 +130,7 @@ impl Loaded {
         }
         match self.origin {
             Origin::Favorites => String::from(t("Favoriten")),
+            Origin::Document => String::from(t("Dokumentschablone")),
             _ => self.stem.clone(),
         }
     }
@@ -165,6 +175,8 @@ pub(crate) struct Stencils {
     /// panel's button was last (window px)
     pub more_menu: bool,
     pub more_at: Option<[i32; 2]>,
+    /// (JD50, SL-10) the panel's rectangle in the last pass (window px)
+    pub panel_rect: [i32; 4],
     next_key: u32,
 }
 
@@ -183,6 +195,7 @@ impl Stencils {
             error: None,
             more_menu: false,
             more_at: None,
+            panel_rect: [0; 4],
             next_key: 1,
         }
     }
@@ -203,16 +216,16 @@ impl Stencils {
     }
 
     /// the stencil read from `origin`, if it is
-    fn find(&self, origin: &Origin) -> Option<u32> {
+    pub(crate) fn find(&self, origin: &Origin) -> Option<u32> {
         self.loaded.iter().find(|l| &l.origin == origin).map(|l| l.key)
     }
 
     // a document as a stencil of the panel -> its key
-    fn add(&mut self, origin: Origin, doc: Document, stem: &str, editable: bool) -> u32 {
+    pub(crate) fn add(&mut self, origin: Origin, doc: Document, stem: &str, editable: bool) -> u32 {
         let key = self.next_key;
         self.next_key += 1;
         let texts = StencilTexts::of(&doc);
-        let mut l = Loaded { key, origin, doc, texts, entries: Vec::new(), stem: String::from(stem), editable, dirty: false, previews: None, serial: 0 };
+        let mut l = Loaded { key, origin, doc, texts, entries: Vec::new(), stem: String::from(stem), editable, dirty: false, previews: None, serial: 0, ver: (0, 0) };
         l.rebuild_entries();
         self.loaded.push(l);
         key
@@ -409,9 +422,18 @@ pub(crate) fn open_new(app: &mut Diagrammer, ui: &mut Ui, m: Measure) {
     ui.repass();
 }
 
-/// close stencil `key` (a changed own stencil is saved first)
+/// close stencil `key`: (JD50) a changed own stencil asks first (the favourites are saved)
 pub(crate) fn close(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
-    if app.stencils.get(key).is_some_and(|l| l.dirty) {
+    if app.stencils.get(key).is_some_and(|l| l.dirty && !matches!(l.origin, Origin::Favorites | Origin::Document)) {
+        crate::master_edit::ask_close(app, ui, key);
+        return;
+    }
+    close_now(app, ui, key);
+}
+
+/// close stencil `key` now (the favourites saved when changed; another own stencil's changes go)
+pub(crate) fn close_now(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
+    if app.stencils.get(key).is_some_and(|l| l.dirty && l.origin == Origin::Favorites) {
         save(app, ui, key);
     }
     let st = &mut app.stencils;
@@ -434,14 +456,64 @@ pub(crate) fn close(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
 
 // ------------------------------------------------------------------ own stencils
 
-/// the folder of the own stencils: data://shapes (None in headless runs: in memory only)
-fn shapes_dir(ui: &Ui) -> Option<String> {
+/// (JD50) the folder of the own stencils in the five languages, as Visio names it ("Meine Shapes")
+pub(crate) const MY_SHAPES: [&str; 5] = ["Meine Shapes", "My Shapes", "Mis formas", "Forme personali", "Mes formes"];
+
+/// the folder of the own stencils (None in headless runs: in memory only): "Meine Shapes" in the
+/// user's documents as Visio keeps it (Windows Documents\Meine Shapes, Linux the XDG documents
+/// folder, macOS ~/Documents; the browser and Android the app's documents), named in the current
+/// language unless one of the five names is there already; data://shapes where the system has
+/// no documents folder.  The files of data://shapes (before JD50) move there once.
+pub(crate) fn shapes_dir(ui: &Ui) -> Option<String> {
     if ui.headless() {
         return None;
     }
-    let dir = String::from("data://shapes");
+    let dir = my_shapes_dir().unwrap_or_else(|| String::from("data://shapes"));
     plat::mkdir(&dir);
+    migrate(&dir);
     Some(dir)
+}
+
+// Meine Shapes in the documents folder (the language's name, or the one there already)
+fn my_shapes_dir() -> Option<String> {
+    let docs = plat::user_dir(plat::DIR_DOCUMENTS)?;
+    let l = lang().min(MY_SHAPES.len() - 1);
+    let order = core::iter::once(l).chain((0..MY_SHAPES.len()).filter(|&k| k != l));
+    for k in order {
+        let p = format!("{docs}/{}", MY_SHAPES[k]);
+        if plat::file_exists(&p) == 2 {
+            return Some(p);
+        }
+    }
+    Some(format!("{docs}/{}", MY_SHAPES[l]))
+}
+
+static MIGRATED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+// the own stencils of data://shapes into `dir` (once a run): copied, read back, then removed there;
+// a file `dir` has already stays where it is
+fn migrate(dir: &str) {
+    if dir == "data://shapes" || MIGRATED.swap(true, core::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    let old = "data://shapes";
+    let mut names: Vec<String> = Vec::new();
+    plat::dir_list(old, &mut |name, is_dir, _| {
+        let l = name.to_ascii_lowercase();
+        if !is_dir && (l.ends_with(".vssx") || l.ends_with(".vssm") || l.ends_with(".vsx") || l.ends_with(".vss")) {
+            names.push(String::from(name));
+        }
+    });
+    for n in names {
+        let (from, to) = (format!("{old}/{n}"), format!("{dir}/{n}"));
+        if plat::file_exists(&to) != 0 {
+            continue;
+        }
+        let Some(bytes) = plat::read_file(&from) else { continue };
+        if plat::write_file(&to, &bytes) && plat::read_file(&to).is_some_and(|b| b == bytes) {
+            plat::delete(&from);
+        }
+    }
 }
 
 /// the favourites stencil: read from data://shapes/favorites.vssx or made new -> its key
@@ -482,6 +554,11 @@ pub(crate) fn add_favorite(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize
 /// None: at the end; quick: into the quick part or out of it, MS-04) and save it; a tile of the
 /// same stencil moves
 pub(crate) fn add_master_to(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize, target: u32, before: Option<usize>, quick: Option<bool>) {
+    // (JD50) into the document stencil: the drawing takes the master (master_edit.rs)
+    if app.stencils.get(target).is_some_and(|l| l.origin == Origin::Document) {
+        crate::master_edit::into_document(app, ui, key, k, before);
+        return;
+    }
     let st = &mut app.stencils;
     let Some(ti) = st.loaded.iter().position(|l| l.key == target) else { return };
     let Some(si) = st.loaded.iter().position(|l| l.key == key) else { return };
@@ -502,7 +579,7 @@ pub(crate) fn add_master_to(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usiz
                 l.dirty = true;
             }
         }
-        save(app, ui, target);
+        save_favorites(app, ui, target);
         return;
     }
     let Some(m) = st.loaded[si].entries.get(k).map(|e| e.master) else { return };
@@ -535,7 +612,15 @@ pub(crate) fn add_master_to(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usiz
         }
         Err(_) => tx.rollback(),
     }
-    save(app, ui, target);
+    save_favorites(app, ui, target);
+}
+
+/// (JD50) the favourites are saved at every change; other own stencils wait for Speichern
+pub(crate) fn save_favorites(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
+    if app.stencils.get(key).is_some_and(|l| l.origin == Origin::Favorites) {
+        save(app, ui, key);
+    }
+    ui.repass();
 }
 
 // a master into the quick part of its stencil or out of it (User.JFD_Quick) -> changed
@@ -549,6 +634,11 @@ fn set_quick(tx: &mut diagram_core::Transaction, m: MasterRef, quick: bool) -> b
 
 /// remove entry k from the own stencil `key`
 pub(crate) fn remove_master(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize) {
+    // (JD50) the document stencil: the drawing's master goes (unless shapes use it)
+    if app.stencils.get(key).is_some_and(|l| l.origin == Origin::Document) {
+        crate::master_edit::delete_document_master(app, ui, key, k);
+        return;
+    }
     {
         let Some(l) = app.stencils.get_mut(key) else { return };
         if !l.editable {
@@ -565,27 +655,34 @@ pub(crate) fn remove_master(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usiz
     if app.stencils.armed.is_some_and(|a| a.0 == key) {
         app.stencils.armed = None;
     }
-    save(app, ui, key);
+    save_favorites(app, ui, key);
 }
 
-/// save an own stencil: the favourites to data://shapes/favorites.vssx, a new stencil to
-/// data://shapes/<name>.vssx (headless: nothing is written)
+/// save an own stencil: the favourites to Meine Shapes/favorites.vssx, another one to its file;
+/// (JD50) a new stencil, a built-in one and one of the older formats ask for a file (Speichern
+/// unter, master_edit.rs); headless: nothing is written
 pub(crate) fn save(app: &mut Diagrammer, ui: &mut Ui, key: u32) {
     let dir = shapes_dir(ui);
     let Some(l) = app.stencils.get_mut(key) else { return };
-    if !l.editable {
+    if !l.editable || l.origin == Origin::Document {
         return;
     }
+    let old_format = |p: &str| {
+        let low = p.to_ascii_lowercase();
+        low.ends_with(".vsx") || low.ends_with(".vss")
+    };
     let path = match (&l.origin, &dir) {
-        (_, None) => {
+        (Origin::Favorites, None) => {
             l.dirty = false;
             return;
         }
         (Origin::Favorites, Some(d)) => format!("{d}/favorites.vssx"),
         (Origin::New(Some(p)), _) => p.clone(),
-        (Origin::New(None), Some(d)) => format!("{d}/{}.vssx", l.stem),
-        (Origin::File(p), _) => p.clone(),
-        (Origin::Builtin(_), _) => return,
+        (Origin::File(p), _) if !old_format(p) => p.clone(),
+        _ => {
+            crate::master_edit::save_as(app, ui, key);
+            return;
+        }
     };
     match vsdx::write(&l.doc, &vsdx::WriteOptions::DEFAULT) {
         Ok(bytes) if plat::write_file(&path, &bytes) => {
@@ -679,7 +776,7 @@ const ML_FURNISHING: u32 = 0x7680;
 pub(crate) static CATEGORIES: [&str; 9] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras"];
 
 // i18n
-pub(crate) static MORE_MENU: [Mi; 15] = [
+pub(crate) static MORE_MENU: [Mi; 16] = [
     Mi::Sub("Meine Shapes", &[Mi::List(ML_MINE, ML_ROWS, "")]),
     Mi::Sep,
     Mi::Sub("Allgemein", &[Mi::List(ML_CATEGORY, ML_ROWS, "Folgt in einer späteren Version")]),
@@ -704,6 +801,8 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Cmd(crate::commands::STENCIL_OPEN),
     Mi::Cmd(crate::commands::STENCIL_NEW_METRIC),
     Mi::Cmd(crate::commands::STENCIL_NEW_US),
+    // (JD50, MS-05, SL-05)
+    Mi::Cmd(crate::commands::DOC_STENCIL),
 ];
 
 // the built-in stencils of category c (indices into BUILTIN)
@@ -787,6 +886,10 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
                 remove_master(app, ui, key, k);
             }
         }
+        return true;
+    }
+    // (JD50) Ausschneiden, Kopieren, Einfügen, Umbenennen of a tile
+    if crate::master_edit::tile_command(app, ui, id) {
         return true;
     }
     if (ML_MINE..ML_MINE + ML_ROWS as u32).contains(&id) {

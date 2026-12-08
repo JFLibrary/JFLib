@@ -279,7 +279,7 @@ pub use popup::{Command, Mi}; // ui-popup: the command table and menu records
 pub use ribbon::{RibbonGroup, RibbonGroupMode, RibbonLayout, RibbonMetrics, RibbonSample};
 pub use ribbon_shell::{BackstageItem, RibbonTab, BS_ACTION, BS_FOOTER, BS_SEP, RT_CONTEXT, RT_FILE};
 pub use stencil::{
-    stencil_drag_decode, StencilDef, StencilEvent, StencilHit, StencilLabels, StencilPanel, StencilState, StencilTile, SD_EDITABLE, SK_QUICK,
+    stencil_drag_decode, StencilDef, StencilEvent, StencilHit, StencilLabels, StencilPanel, StencilState, StencilTile, SD_DIRTY, SD_EDITABLE, SK_QUICK,
     SK_SEARCH, SV_DETAILS, SV_ICONS, SV_ICONS_NAMES, SV_NAMES, TL_ARMED, TL_DISABLED, TL_QUICK,
 }; // the Shapes window (stencil.rs)
 pub use runtime::{Runtime, launch, run, run_window};

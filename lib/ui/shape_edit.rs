@@ -874,6 +874,17 @@ impl SeState {
         !matches!(self.g, G::Idle | G::Hold)
     }
 
+    /// (JD50) end the live gesture without a result (the app takes its preview back itself, as
+    /// after SeEv::Cancel): it waits for the release and reports nothing more -> there was one
+    pub fn cancel_gesture(&mut self) -> bool {
+        if !self.live() {
+            return false;
+        }
+        self.g = G::Hold;
+        self.aligns.clear();
+        true
+    }
+
     /// a live gesture is in progress (the app shows a preview of it)
     pub fn live(&self) -> bool {
         matches!(self.g, G::Move { .. } | G::Resize { .. } | G::Rotate { .. } | G::Pin { .. } | G::End { .. } | G::Point { .. } | G::Points { .. })

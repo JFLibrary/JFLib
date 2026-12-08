@@ -403,7 +403,10 @@ fn open_stencils(app: &mut Diagrammer, ui: &mut Ui, list: &[StencilWindow], dir:
             if let Some(d) = dir {
                 tries.push(format!("{d}/{name}"));
             }
-            tries.push(format!("data://shapes/{name}"));
+            // (JD50) the own stencils in Meine Shapes
+            if let Some(d) = stencils::shapes_dir(ui) {
+                tries.push(format!("{d}/{name}"));
+            }
             tries.into_iter().find(|p| plat::read_file(p).is_some()).and_then(|p| {
                 stencils::open_file(app, ui, &p);
                 app.stencils.loaded.iter().find(|l| l.origin == Origin::File(p.clone())).map(|l| l.key)
@@ -441,7 +444,7 @@ pub(crate) fn windows_of_panel(app: &Diagrammer) -> Vec<StencilWindow> {
             let document = match &l.origin {
                 Origin::Builtin(k) => diagram_io::stencil::file_name(stencils::BUILTIN.get(*k)?.file, region),
                 Origin::File(p) | Origin::New(Some(p)) => p.clone(),
-                Origin::Favorites | Origin::New(None) => return None,
+                Origin::Favorites | Origin::New(None) | Origin::Document => return None,
             };
             Some(StencilWindow { document, active: key == active })
         })

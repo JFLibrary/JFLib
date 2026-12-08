@@ -64,7 +64,7 @@ use crate::units::Unit;
 mod detach;
 mod master_edit;
 pub use detach::detach;
-pub use master_edit::{instances_of, master_as_page, page_into_master, replace_master, sync_instances};
+pub use master_edit::{instances_of, master_document, page_into_master, replace_master, sync_instances};
 
 /// the five languages, in the order of every five-language value
 pub const LANGS: [&str; 5] = ["de", "en", "es", "it", "fr"];
