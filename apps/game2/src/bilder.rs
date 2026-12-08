@@ -311,7 +311,8 @@ pub fn bench() -> i32 {
         sc.collect_stats();
         let stats = sc.take_stats();
         sc.set_stats(false);
-        let mut t: Vec<f64> = stats.iter().filter(|x| x.frame >= 60).filter_map(|x| x.stamps.map(|a| a[3] - a[0])).collect();
+        // (the first 60 frames of the view warm up: its exposure settles)
+        let mut t: Vec<f64> = stats.iter().skip(60).filter_map(|x| x.stamps.map(|a| a[3] - a[0])).collect();
         t.sort_by(|a, b| a.total_cmp(b));
         if t.is_empty() {
             out(&format!("  {name}: keine Zeitstempel\n"));

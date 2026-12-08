@@ -1,7 +1,7 @@
 // Die Werkstatt des Großonkels von innen (Spiel 2, Welle 4a): die Werkstatt eines Uhrmachers um 1912 im Raum hinter der
 // Ladentür des Uhrmachers der Stilprobe.  Der Raum selbst (Wände, Decke, der Boden der Öffnung) gehört dem Haus im Viertel
 // (../stadt/markt.jfs schneidet ihn aus dem Erdgeschoss); hier steht, was hineinkommt: Dielen, Täfelung und Putz an den
-// Wänden, Deckenbalken, zwei Hängelampen, die Werkbank mit Schraubstock, Drehstuhl, Glassturz, Lupe und Werkzeug, der
+// Wänden, eine geweißte Decke mit Balken, zwei Hängelampen, die Werkbank mit Schraubstock, Drehstuhl, Glassturz, Lupe und Werkzeug, der
 // Hocker, der Schubladenschrank für die Ersatzteile, das Regal mit Uhren, die Standuhr, Wanduhren, das Pult mit dem
 // Kassenbuch und dem Tintenfass, ein Stuhl, die Ladentheke mit einer Vitrine voller Taschenuhren.
 //
@@ -26,6 +26,7 @@ mat.all()
 model.material("dielen", {texture: "boards", color: "#8a6744", color2: "#5e4630", tile: 1.2, wear: 0.5, count: 6, seed: 11})
 model.material("taefelung", {texture: "boards", color: "#5a3c27", color2: "#3f2a1c", tile: 1.0, wear: 0.3, count: 5, seed: 12})
 model.material("wand_innen", {texture: "plaster", color: "#e4d7b8", tile: 2.0, wear: 0.35, seed: 13})
+model.material("decke_innen", {texture: "plaster", color: "#efeadc", tile: 2.5, wear: 0.2, seed: 21})
 model.material("nussbaum", {texture: "oak", color: "#5c3b25", tile: 0.8, wear: 0.25, roughness: 0.45, seed: 14})
 model.material("werkbank_holz", {texture: "oak", color: "#a07650", tile: 1.0, wear: 0.55, seed: 15})
 model.material("filz", {texture: "wool", color: "#2f5240", tile: 0.3, wear: 0.3, seed: 16})
@@ -147,16 +148,19 @@ T(geom.merge(fuss).uv(1), "nussbaum", "fussleiste")
 let kranz = [B(X0, FY + LAMBRIS, Z0, X1, YP, Z0 + KR), B(X0, FY + LAMBRIS, Z0 + KR, X0 + KR, YP, Z1), B(X1 - KR, FY + LAMBRIS, Z0 + KR, X1, YP, Z1),
              B(X0 + KR, FY + LAMBRIS, Z1 - KR, DX0, YP, Z1), B(DX1, FY + LAMBRIS, Z1 - KR, X1 - KR, YP, Z1)]
 T(geom.merge(kranz), "nussbaum", "abschlussleiste")
-// der Putz darüber bis zur Decke; über der Öffnung des Flurs ein Sturz
-let putz = [K(X0, YP, Z0, X1, Y1, Z0 + PT), K(X0, YP, Z0 + PT, X0 + PT, Y1, Z1), K(X1 - PT, YP, Z0 + PT, X1, Y1, Z1),
-            K(X0 + PT, YP, Z1 - PT, DX0, Y1, Z1), K(DX1, YP, Z1 - PT, X1 - PT, Y1, Z1), K(DX0, DY1, Z1 - PT, DX1, Y1, Z1)]
+// der Putz darüber bis unter die Decke; über der Öffnung des Flurs ein Sturz; die Decke geweißt (2 cm unter der des Hauses,
+// auf dem Putz der Wände)
+let YD = Y1 - 0.02
+let putz = [K(X0, YP, Z0, X1, YD, Z0 + PT), K(X0, YP, Z0 + PT, X0 + PT, YD, Z1), K(X1 - PT, YP, Z0 + PT, X1, YD, Z1),
+            K(X0 + PT, YP, Z1 - PT, DX0, YD, Z1), K(DX1, YP, Z1 - PT, X1 - PT, YD, Z1), K(DX0, DY1, Z1 - PT, DX1, YD, Z1)]
 T(geom.merge(putz).uv(1), "wand_innen", "putz")
-// die Deckenbalken quer über den Raum, von Putz zu Putz
+T(K(X0, YD, Z0, X1, Y1, Z1).uv(1), "decke_innen", "decke")
+// die Deckenbalken quer über den Raum, von Putz zu Putz, unter der Decke
 let BZ = [-2.1, -3.6, -5.1, -6.6]
-let BALKEN_U = Y1 - 0.2
+let BALKEN_U = YD - 0.2
 let balken = []
 for z in BZ {
-  balken.push(ht.latte(X0 + PT, BALKEN_U, z - 0.08, X1 - PT, Y1, z + 0.08))
+  balken.push(ht.latte(X0 + PT, BALKEN_U, z - 0.08, X1 - PT, YD, z + 0.08))
 }
 T(geom.merge(balken), "eiche", "balken")
 

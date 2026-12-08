@@ -1157,3 +1157,91 @@ nach Regeln gesetzt, die je Art von Schild an einer Stelle stehen.
 
 Offen: ob die Tafel des Uhrmachers in der Stilprobe Buchstaben bekommt und welche; Inter „6" und „9" behalten eine Fase von
 0,5 mm nicht (dort halbiert; Emaille hat keine Fase); Detailstufen der Zellen nutzen `o.stufe` noch nicht.
+
+## Welle 4a: Spielbar, Teil 1 (Stand 08.12.2026)
+
+Zweig `claude/g2w4-spiel` (Basis 7c2477674: origin/main c5ead4bf1 mit dem Zweig der Schilder), noch nicht gemergt. Der erste
+spielbare Teil von Spiel 2: [`apps/game2`](../apps/game2/README.md) (das Fenster) und `apps/game2/crates/game2_core` (die Logik
+ohne GPU), dazu Inhalt in `apps/game2/content/spiel`. Kein Rust in `lib/`, kein Skript der Stilprobe oder der Stadt geändert
+(die zweite Prüfsumme von modeltool bleibt `a374e8c1599a5e30`).
+
+- **Der Aufbau wie Spiel 1.** Ein Takt (60 Hz) ist eine reine Funktion von Zustand und Eingabe (`Spiel::tick(&Eingabe)`): die
+  Figur mit dem Character-Controller von `lib/physics` (1,5 m/s gehen, 4,5 laufen, Stufen bis 32 cm), die Kamera von `lib/game`
+  (`Follow`, über der rechten Schulter, vor Wänden hereingezogen), die Tür, der Wagen, die Leute, das Benutzen (`lib/game`
+  `Usable` und `pick` aus dem Blick der Kamera, Reichweite ab dem Kopf), die Geschichte (`lib/game` story: Geld in Pfennig,
+  Inventar, Auftrag, Marken), der Dialog, die Meldungen. Die Prüfsummen sind unter Windows und Linux gleich (unten).
+- **Die Welt** backt `apps/game2/tools/welt.py` beim Bauen mit modeltool (erzeugt, nicht eingecheckt): das Marktviertel in vier
+  Zellen (`markt.jfs --zellen`, 1 192 100 Dreiecke, 220 Texturen BC7, 389 MB; `zellen checksum=aa563fe85b4d9156`, zweimal
+  gebacken dieselben Bytes), die Werkstatt innen, die Figur in Ruhe und den Wagen als glTF. Das Spiel streamt die Zellen um die
+  Figur oder den Wagen (`lib/game` Streamer, `game_render3d` CellScene; im Fenster im Hintergrund, in Skripten und Bildern in
+  jedem Bild) und tickt erst, wenn die Zellen um den Fokus da sind. Ohne gebackene Welt spielt das Fenster einen Nachbau aus
+  Kisten (dieselben Orte), so laufen die Tests überall.
+- **Alle Orte aus einer Datei** (`content/spiel/orte.jfs`, eine Teilmenge von JFScript, die das Spiel selbst liest und die
+  Skripte mit `import` lesen): der Start, der Bezug der Werkstatt im Markt (Raum, Flur, die Ladentür mit den Angeln und der
+  Box ihrer Flügel), der Platz des Wagens, die Leute. Zieht der Markt auf den Plan von GameCAD (Welle 4c), ändert sich nur diese
+  Datei. Gebraucht habe ich aus der Stadt: die Lage der Stilprobe in `markt.jfs` und die Maße der Tür aus `ladenhaus_bau.jfs`
+  und `ht.tuer` (abgeleitet, nicht gelesen); benannte Anker der Stadt (Tür, Raum, Parkplätze) würden das ersetzen.
+- **Die Tür öffnet sich.** Ihre Flügel bleiben in der gebackenen Zelle; das Spiel findet ihre Instanzen über die Box aus
+  `orte.jfs` (Blätter, Glas, Sprossen, Schlagleiste, Griffe) und dreht sie um ihre Angeln nach innen (88 Grad in 0,9 s). Ihre
+  Dreiecke (1492) nimmt es aus der Kollision der Zelle: die Zelle wird aus den Rohdaten ihrer Datei ohne sie gebaut, mit den
+  aktiven Kanten des Bäckers (über die ganze Szene; erst über `TriMesh::edge_flags` je Dreieck suchte das 55 s, jetzt 0,6 s).
+  Die Flügel sind im Spiel zwei kinematische Kisten. Geschlossen hält die Tür die Figur auf; offen geht sie durch (licht 2,06 x
+  2,18 m, die Kapsel 0,56 m breit, 1,80 hoch); sie schließt nicht, solange jemand in ihr steht. Weder modeltool noch `lib/`
+  geändert.
+- **Die Werkstatt innen** (`content/spiel/werkstatt.jfs`, neu): Dielen, Täfelung mit Leisten, Putz, vier Deckenbalken, zwei
+  Hängelampen aus grüner Emaille (im Spiel warme Punktlichter), die Werkbank des Uhrmachers mit Schubladenblock, Filz,
+  Schraubstock, Drehstuhl, Glassturz über einem Uhrwerk, Lupe, Schraubenzieherständer und Werkzeugbrett (Zangen, Hammer, Feile),
+  der Hocker, der Schubladenschrank (5 x 4 Schubladen mit Knöpfen und Schildchen: die Ersatzteile), das Regal mit fünf
+  Kaminuhren, Kästchen und Dosen, die Standuhr, ein Regulator und zwei Wanduhren, das Pult mit Aufsatz, Papieren, dem
+  aufgeschlagenen Kassenbuch und dem Tintenfass, ein Stuhl, die Ladentheke mit einer Vitrine voller Taschenuhren. 112 Teile,
+  25 900 Dreiecke, die Passung 0 Befunde (500 Stücke; was gewollt ineinander steckt, sagen elf `model.allow` oben in der Datei).
+  Das Spiel setzt das Modell mit dem Bezug aus `orte.jfs` in den Raum und findet Werkbank, Schubladen und Kassenbuch an den
+  Namen ihrer Teile.
+- **Die Figur** ist die der Stilprobe (auf der GPU gehäutet), mit Stehen, Gehen und Laufen als Schlüsselposen
+  (`content/spiel/gang.jfs`, als Clips von `lib/anim`, nach der Geschwindigkeit überblendet, Gehen und Laufen in einer Phase, der
+  tiefere Fuß auf dem Boden). Alle neun Schlüsselposen und die 26 Testposen gehen durch die Prüfung der Bewegung
+  (`figur_gang.jfs`): 0 Befunde. Gefunden und behoben: beim Laufen bog der Unterarm 20 bis 24 Grad zur Seite (um x gebeugt statt
+  um die Achse des Ellbogens; jetzt Scharnierbeugungen, in Euler-Winkel umgerechnet), das Knie bei 92 Grad hielt nur 68 % des
+  Querschnitts (jetzt höchstens 78 Grad). Die Leute (Herr Hagedorn, Kutscher Lindner) sind dieselbe Figur mit Westen in
+  eigenen Farben.
+- **Geschichte**: Herr Hagedorn von der Darlehenskasse (der Dialog über die 1200 Mark Schulden, Raten zu 20 Mark), Kutscher
+  Lindner mit seiner Taschenuhr (der Auftrag: öffnen an der Werkbank, eine Zugfeder aus dem Schubladenschrank, einsetzen,
+  zurückbringen: 3,50 Mark), das Kassenbuch des Onkels; Geld als „12,00 M“, ein Inventar (Schlüssel, Uhr, Feder). Was ein Ding
+  der Werkstatt tut, steht in `geschichte/benutzen.txt` (`use DING if BEDINGUNG do WIRKUNGEN say "TEXT"`, die Sprache von
+  `lib/game`). Speichern und Laden mit `lib/game` save (511 Bytes; ein Spielstand wird über das laufende Spiel gelegt).
+- **Der Wagen** der Stilprobe auf dem Fahrzeug von `lib/physics` (das Testauto mit den Rädern des Modells: 0,43 m, Achsen bei
+  ±1,45 m); einsteigen, eine Automatik (hoch über 1700, runter unter 800 U/min), S bremst und fährt im Stand rückwärts, die
+  Handbremse, aussteigen nur im Stand (auf der Fahrerseite, sonst links). Die Kamera folgt hinter ihm. Die Figur ist im Wagen
+  verborgen.
+- **Fenster**: Startmenü, HUD (Geld, Taschen, Auftrag, Hinweis, Meldung, im Wagen Geschwindigkeit und Gang), der Dialog unten
+  (Weiter mit E, Antworten als Knöpfe und mit 1 bis 9), Pause (Weiterspielen, Speichern, Laden, Hauptmenü, Beenden). Kamera mit
+  den Pfeiltasten oder der rechten Maustaste: nie ein Pointer-Lock, in keinem Lauf. Deutsch, Englisch als zweite Sprache (90
+  Texte in `src/locales/ui.tsv`, `--lang en`).
+
+**Tests.** `game2 --check` (Windows, mit der gebackenen Welt): `daten` 41, `gang` 1100, `spiel` 20, `speichern` 53, `welt` 17,
+`menu` 481, `bild` 3 Prüfungen, alle bestanden. Das gespielte Skript (`game2_core/ablauf.rs`: Lindner, die Tür, Werkbank,
+Schubladen, Werkbank, Kassenbuch, zurück zu Lindner, Hagedorn, der Wagen hin und zurück, aussteigen) läuft im Nachbau und in der
+gebackenen Welt bis zum Ende (dort 49 s Spielzeit, der Wagen fuhr 17,2 m). Prüfsummen `game2 --sums`:
+`nachbau=cc61d7185d4c1ebf values=1434`, `welt=d752da2830ce9b01 values=1169`, **gleich unter Windows und Linux (WSL)**.
+Fenster (headless): `start.uis`, `dialog.uis`, `werkstatt.uis`, `auto.uis`, `englisch.uis`. modeltool:
+`werkstatt_passung.uis` (Passung mit Prüfbogen), `figur_gang.uis` (Bewegung mit Prüfbogen).
+
+**Entschieden, solange der Nutzer nichts anderes sagt**: die Kamera über der rechten Schulter (0,42 m neben dem Kopf; sonst
+verdeckt die Figur genau das, was sie ansieht); Benutzen über den Blick der Kamera (`lib/game` pick), Reichweite 2,2 m ab dem
+Kopf; keine Maussteuerung mit Pointer-Lock (rechte Maustaste halten oder Pfeiltasten), damit kein Lauf die Maus nimmt; S bremst
+und fährt im Stand rückwärts; die Figur verschwindet im Wagen (eine sitzende Pose mit Prüfung der Passung im Wagen fehlt); die
+Leute stehen (Wege und Tagesablauf: Welle 5); die Zellen werden im Fenster im Hintergrund geladen, in Skripten und Bildern in
+jedem Bild bis alles da ist (ein Skript zeichnet nur für seine Bilder, seine Uhr ist virtuell); kein Klang (Welle 5). Die
+Werkstatt ist ein Modell neben dem Viertel (glTF, an den Bezug des Hauses gesetzt), nicht in den Zellen: so bleibt der Bäcker,
+wie er ist; in der großen Welt mit vielen Innenräumen gehören Innenräume in die Zellen (mit Detailstufen von Welle 4b).
+
+**Offen**: die Figur im Wagen; Türen des Wagens und das Lenkrad bewegen sich nicht; das Gefühl beim Gehen, Laufen und Fahren
+prüft der Nutzer von Hand; Hinweise im Bild statt nur unten (ein Umriss am Ding, S10); die Texte der Geschichte stehen in Dateien,
+`build_rs.py i18n` zählt sie darum als „unused“ (keine Fehler); `cargo test` von `game2_core` linkt unter Windows nicht
+(`__CxxFrameHandler3` über `lib/plat`), die Prüfungen laufen darum wie bei Spiel 1 als Gruppen von `game2 --check`.
+
+**Wünsche an JFScript** (gesammelt, nichts gebaut): eine festgelegte Teilmenge „nur Daten“ (`let NAME = Wert`), die ein
+Programm ohne Interpreter lesen darf (`orte.jfs` und `gang.jfs` nutzen sie schon; ein Name dafür und eine Prüfung im Compiler,
+dass eine Datei sie einhält); ein Typ für Drehungen (Quaternion oder Achse und Winkel mit `euler()`), damit Posen Gelenke um ihre
+eigenen Achsen beugen können, ohne die Euler-Winkel draußen auszurechnen (die Ellbogen in `gang.jfs`); `json.encode(wert)`, damit
+modeltool beim Backen Daten für ein Spiel schreiben kann.

@@ -456,7 +456,9 @@ impl App2 {
         }
         // the message and the hint
         if let Some(me) = &s.meldung {
-            App2::block(ui, w / 2, unten - ui.dp(56), 1, &[meldung(&me.text, &me.werte)], false);
+            // (above the hint; while a dialog's box covers the bottom, at the top)
+            let y = if s.gespraech.is_some() { m } else { unten - ui.dp(56) };
+            App2::block(ui, w / 2, y, 1, &[meldung(&me.text, &me.werte)], false);
         }
         if s.gespraech.is_none() {
             if let Some(hw) = &s.hinweis {
