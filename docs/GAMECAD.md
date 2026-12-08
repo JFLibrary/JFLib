@@ -115,9 +115,6 @@ Entschieden vom Nutzer am 08.12.2026:
 - **Der Plan ist die eine Wahrheit** für die Lage der Stadt. Welle 3b legt den Markt noch im Skript an, in einem
   eigenen Datenmodul, und zieht danach auf den Export des Plans um.
 - **Das Handy ist erst einmal unwichtig.** Gemeint war nur, dass das alte Test-CAD auf dem Handy lief.
-
-Noch offen:
-
-- Das Gelände (GC5), also die Höhen der Welt (Tal, Flussbett, Hänge, Schlossberg): in GameCAD zeichnen oder in einem
-  eigenen Werkzeug? Vorschlag: in GameCAD, weil Straßen, Fluss und Häuser von den Höhen abhängen und der Plan die eine
-  Wahrheit ist.
+- **Das Gelände kommt in GameCAD** (GC5): die Höhen der Welt (Tal, Flussbett, Hänge, Schlossberg) als Höhenpunkte und
+  Höhenlinien im selben Plan, weil Straßen, Fluss und Häuser von ihnen abhängen. Gebaut wird es in seiner Stufe, nach
+  einem Ja; Datenmodell und Datei bleiben bis dahin dafür offen.
