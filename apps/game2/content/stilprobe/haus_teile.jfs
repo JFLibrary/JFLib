@@ -240,7 +240,10 @@ fn fenster(w, h, o = {}) {
       holz_r.push(kiste(x - 0.011, sy0, -0.058, x + 0.011, sy1, -0.032).uv(1))
     }
   }
-  t.push(teil(geom.merge(holz_r), mat_r, "fensterrahmen"))
+  // der Rahmen füllt genau die Öffnung: kein Stück steckt unter der Bank oder fehlt oben
+  let rahmen = geom.merge(holz_r)
+  _pruefe_box(rahmen, [0, 0, zb0], [w, h, zb1], "Fensterrahmen ${w} x ${h}")
+  t.push(teil(rahmen, mat_r, "fensterrahmen"))
   t.push(teil(kiste(r - 0.01, r - 0.01, -0.064, w - r + 0.01, h - r + 0.01, -0.056), "glas", "glas"))
   // dahinter: Gardinen links und rechts, und der Raum, dunkel
   let tief = o.raum ?? (PUTZ - 0.004)
@@ -310,7 +313,17 @@ fn laden(w, h, falt, abstand, mat, nr = 0) {
     eisen.push(kiste(-0.012, y, -abstand - 0.02, 0.012, y + 0.05, 0.004))
   }
   eisen.push(kiste(b - 0.012, y1 + 0.03, -abstand - 0.02, b + 0.012, y1 + 0.045, zf + 0.006))
-  return [teil(geom.merge(holz_l), mat, "laden"), teil(geom.merge(eisen).uv(1), "eisen", "ladenbeschlag")]
+  let lm = geom.merge(holz_l)
+  _pruefe_box(lm, [0, 0, 0], [b, h, zf + 0.025], "Laden")
+  return [teil(lm, mat, "laden"), teil(geom.merge(eisen).uv(1), "eisen", "ladenbeschlag")]
+}
+
+/// prüft, dass die Box von m genau von a bis b reicht ([x, y, z], 1 mm genau): ein Bauteil hat die Maße, die es haben soll
+fn _pruefe_box(m, a, b, was) {
+  let bb = m.bounds()
+  let ok = math.abs(bb.min.x - a[0]) < 0.001 && math.abs(bb.min.y - a[1]) < 0.001 && math.abs(bb.min.z - a[2]) < 0.001
+  ok = ok && math.abs(bb.max.x - b[0]) < 0.001 && math.abs(bb.max.y - b[1]) < 0.001 && math.abs(bb.max.z - b[2]) < 0.001
+  assert(ok, "${was}: reicht von ${bb.min} bis ${bb.max}, soll von ${a} bis ${b}")
 }
 
 /// ein Türblatt von x0 bis x1, 0 bis hoch, von z0 bis z1: liegende Bretter, aufgesetzte Leisten um je eine Füllung unten
@@ -350,7 +363,9 @@ fn _tuerblatt(x0, x1, hoch, z0, z1, glas, mat, griff, tief) {
   }
   // liegende Bretter: die Textur um 90° gedreht projiziert
   blatt.push(platte.rotate_z(90).uv(1).rotate_z(-90))
-  t.push(teil(geom.merge(blatt), mat, "tuerblatt"))
+  let tb = geom.merge(blatt)
+  _pruefe_box(tb, [x0, 0, z0], [x1, hoch, z1 + 0.02], "Türblatt")
+  t.push(teil(tb, mat, "tuerblatt"))
   // der Griff: ein Langschild aus Messing auf dem Rahmenholz, ein Knauf auf einem Hals; in 1 m Höhe
   let xg = griff == "rechts" ? x1 - 0.04 : x0 + 0.04
   let yg = 1.0
