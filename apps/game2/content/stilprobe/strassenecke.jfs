@@ -41,7 +41,7 @@ let ort = [-3.2, 0.0, 1.25]
 ht.add(f.teile, fn(m) { return m.rotate_y(dreh).move(ort[0], ort[1], ort[2]) })
 let sk = f.skelett.rotate_y(dreh).move(ort[0], ort[1], ort[2])
 fig.skin(sk)
-model.surface(["figur haut", "figur hemd", "figur weste", "figur hose"])
+model.surface(["figur haut", "figur hemd", "figur weste", "figur hose", "figur nagel"])
 model.pose(sk, fig.pose_gruss(), fig.wurzel_gruss())
 
 model.budget(220000)

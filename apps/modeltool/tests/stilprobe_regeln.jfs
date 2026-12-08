@@ -118,15 +118,7 @@ model.allow("verdeck", "karosserie", 0.011)
 model.allow("spriegel", ["verdeck", "verdeckhalter", "spriegel"])
 model.allow(["spriegel", "verdeckhalter"], "karosserie", 0.02)
 
-// ---- die Figur (figur_bau.jfs): der Kopf sitzt auf dem Hals, Augen, Lider, Nase, Ohren, Bart, Brauen, Haar und Mütze
-// im und am Kopf, die Stiefel über der Hose, die Ärmelwülste und der Kragen auf dem Hemd, die Uhrkette am Knopf
-let kopf = ["figur kopf", "figur nase", "figur ohr *", "figur bart *", "figur braue *", "figur auge *", "figur iris *", "figur pupille *", "figur lid *", "figur haar", "figur muetze", "figur schirm"]
-model.allow(kopf, kopf)
-model.allow("figur kopf", ["figur haut", "figur hemd", "figur kragen"])
-model.allow("figur braue *", "figur haut", 0.004)
-model.allow(["figur stiefel *", "figur sohle *"], ["figur hose", "figur haut", "figur stiefel *", "figur sohle *"])
-model.allow(["figur aermel *", "figur kragen", "figur kragenknopf", "figur knoepfe", "figur uhrkette"], ["figur hemd", "figur weste", "figur haut", "figur hose", "figur kragen", "figur kragenknopf"])
-model.allow("figur uhrkette", "figur knoepfe", 0.005)
+// ---- die Figur: ihre Regeln stehen in figur_bau.jfs (passung, von bauen() gerufen; Qualitätsrunde 2)
 
 // ---- die Uhren: Blatt und Zeiger liegen auf dem Gehäuse, der Rand um es
 model.allow(["* uhr gehaeuse", "* uhr rand", "* uhr blatt", "* uhr zeiger", "uhr gehaeuse", "uhr rand", "uhr blatt", "uhr zeiger", "schilduhr oese", "schilduhr kette", "ausleger"], ["* uhr gehaeuse", "* uhr rand", "* uhr blatt", "* uhr zeiger", "uhr gehaeuse", "uhr rand", "uhr blatt", "uhr zeiger", "schilduhr oese", "schilduhr kette", "ausleger"], 0.004)
