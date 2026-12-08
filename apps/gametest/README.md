@@ -69,3 +69,9 @@ node apps/gametest/tests/web.mjs build                         # WebAssembly in 
 | `tests/web.mjs` | the WebAssembly builds in Node without a browser: `--netsum` unless other arguments follow `--` |
 | `PERMISSIONS` | `net.listen` and `net.connect` on localhost (`--loopback`); the tests compute, keep their settings in `mem://` and print |
 | `PACKAGE`, `TARGETS`, `GLIBC`, `STYLE` | name, version, app id; the targets; glibc on Linux; the probe's style |
+
+## The group cells (game 2, wave 3a)
+
+| File | What |
+| --- | --- |
+| `src/cells_t.rs` | lib/game's cells: the grid and the origin against integer arithmetic, cell files and packs read back and fuzzed (every truncation and flipped bit of a small file, forged counts), the streamer against a model of its rules, a figure walking 40 s across the cells of lib/geom's test landscape while they load and unload (the same bits as in one world of every cell), rigid bodies while far cells come and go ([docs/GAMECORE.md](../../docs/GAMECORE.md#zellen-und-nachladen-spiel-2-welle-3a)) |

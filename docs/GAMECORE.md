@@ -927,3 +927,227 @@ Spielstands. Gespeichert und geladen nach dem Bezahlen, mit offener Wahl und mit
 - Ein Spielstand, der Teile einer Zelle aus dem Nachladen kennt (Welle 3a): Die App gibt dafür jeder Entität eines Inhalts eine
   `SaveId`, die Zellen bauen ihre Welt; `apply_ids` legt den Spielstand darüber.
 - Kompression und Verschlüsselung des Spielstands; Speicherplätze und Vorschaubilder (die App).
+
+## Zellen und Nachladen (Spiel 2, Welle 3a)
+
+Die große Welt von Spiel 2 (S8, [GAME2.md](GAME2.md#was-die-engine-dafür-braucht), G7j) in quadratischen Zellen, die um den
+Spieler geladen und hinter ihm wieder verworfen werden, mit einem Ursprung des Bildes, der der Kamera folgt, und komprimierten
+Texturen. Gebaut in Welle 3a:
+
+| Teil | Wo |
+| --- | --- |
+| Raster, Zellen, Ursprung, der Streamer, die Kollision der Zellen | [`lib/game/src/cells.rs`](../lib/game/src/cells.rs) |
+| Die Dateien: eine je Zelle, das Paket der Welt | [`lib/game/src/cellfile.rs`](../lib/game/src/cellfile.rs) |
+| Die Zellen in einer render3d-Szene, der Ursprung der Szene | [`lib/game_render3d/src/cells.rs`](../lib/game_render3d/src/cells.rs) |
+| BC7-Felder, `add_texture_levels`, KTX2 | [`lib/render3d/texture.rs`](../lib/render3d/texture.rs), [`lib/render3d/ktx2.rs`](../lib/render3d/ktx2.rs) |
+| Kanten über Stücke einer Fläche hinweg | `physics::active_edge_flags`, `TriMesh::with_edge_flags` ([`lib/physics/src/mesh.rs`](../lib/physics/src/mesh.rs)) |
+| Der Bäcker (`modeltool SZENE.jfs --zellen ORDNER`), Bilder und Messungen | [`apps/modeltool/src/cellbake.rs`](../apps/modeltool/src/cellbake.rs), [`cellshow.rs`](../apps/modeltool/src/cellshow.rs) |
+| Tests | [`apps/gametest/src/cells_t.rs`](../apps/gametest/src/cells_t.rs) (Gruppe `cells`), [`apps/render3dtest/celltest.rs`](../apps/render3dtest/celltest.rs) (`cells`, `compressed`), `modeltool --test zellen` |
+
+### Ein Beispiel
+
+```rust
+use jflib::game::cells::{CellColliders, Origin, StreamParams, Streamer};
+use jflib::game::{assets::Loading, cellfile::Pack};
+use jflib::game_render3d::cells::{CellScene, follow};
+
+let pack = Pack::decode(&plat::read_file("data://welt/world.pack")?)?;
+let mut streamer = Streamer::new(&pack, "data://welt", StreamParams::default(), Loading::default_for_target());
+let mut scene_cells = CellScene::new(&pack, "data://welt", Loading::default_for_target(), &renderer);
+let mut colliders = CellColliders::new();
+let mut origin = Origin::default();
+
+// je Bild: um die Figur laden, was nah ist, verwerfen, was weit ist
+for ev in streamer.update(&[figur]) {
+    colliders.apply(&ev, &streamer, &mut physik);          // die Kollision der Zelle in die Welt und wieder heraus
+    scene_cells.apply(&ev, &streamer, &mut renderer, &mut scene)?;
+}
+scene_cells.update(&streamer, &mut renderer, &mut scene)?; // Texturen hoch, fertige Zellen ins Bild
+if !streamer.ready_around(figur, 8.0) { /* den Takt anhalten: Ladebildschirm */ }
+origin.update(kamera);
+follow(&origin, &mut scene);                                // was die GPU sieht, ist relativ zum Ursprung
+```
+
+### Entscheidungen
+
+- **Zellen von 128 m** (einstellbar, `Grid::new`), wie im Plan. Die Stadt (etwa 700 × 600 m) sind rund 6 × 5 Zellen, die Welt von
+  3 × 3 km 24 × 24. Eine Zelle ist die Einheit des Ladens und der Übergabe: Die Ecke der Stilprobe (40 × 30 m, 144 000 Dreiecke
+  ohne die Figur) füllt eine ihrer Zellen mit 86 000 Dreiecken, 652 Instanzen und 6,4 MB; eine Zelle der Stadt in dieser Dichte
+  wäre ein Vielfaches davon, bis die Detailstufen (Welle 4b) kommen. Kleinere Zellen (64 m) hießen viermal so viele Dateien,
+  Übergaben und Grenzen bei gleichem Inhalt, größere (256 m) viermal so große Brocken je Übergabe (die Spitze im Bild wächst mit).
+  Eine Zweierpotenz hält Ecken und Ursprung genau: Eine Zelle sitzt an (x · 128, 0, z · 128), der Ursprung auf Vielfachen von
+  512 m, ihre Differenz ist in `f32` genau.
+- **In `lib/game`, kein eigenes Crate**: Die Zellen bauen auf den Assets (Laden im Hintergrund, Referenzen) und auf `lib/physics`
+  (die Kollision), beides gehört `lib/game`; ein Server ohne GPU braucht die Kollision der Zellen auch. Was gezeichnet wird, liegt
+  wie bisher in `game_render3d`. Ein Crate `game_world` hätte nur `lib/game` neu exportiert.
+- **Die Physik verschiebt nie ihren Ursprung**: Positionen bleiben `f64` im Rahmen der Welt (1e-12 m bei 3 km), ein Kollider sitzt
+  an der Ecke seiner Zelle, seine Ecken in `f32` relativ zu ihr (überall in der Welt dieselbe Genauigkeit, rund 8 µm). Der Ursprung
+  (`Origin`) betrifft nur, was die GPU bekommt. Darum kann ein Wechsel des Ursprungs eine Figur nicht bewegen, und eine Figur geht
+  über Zellgrenzen bitgleich wie in einer Welt aus allen Zellen (Gruppe `cells`).
+- **Der Ursprung** folgt der Regel von `Bridge::follow`: Ist das Auge auf einer Achse mehr als einen Schritt (512 m, wie
+  `ORIGIN_STEP` der Brücke) vom Ursprung, springt er auf das Auge, gerundet auf den Schritt; `update` meldet das als `Rebase { from,
+  to }` für alle, die selbst `f32` relativ zum Ursprung halten. render3d rechnet Instanzen und das Gelände der Welle 1c schon relativ
+  zum Ursprung der Szene (`Scene::set_origin`); `follow` hält ihn bei dem des Spiels.
+- **Die Kanten an den Grenzen**: Ein Dreiecksnetz je Zelle hätte an jeder Grenze offene Kanten (aktiv: der Character-Controller
+  bliebe an flachem Boden hängen, „ghost collisions“). Der Bäcker rechnet die aktiven Kanten über die ganze Szene
+  (`physics::active_edge_flags`) und gibt jeder Zelle ihren Teil (`TriMesh::with_edge_flags`, beides neu in `lib/physics`, nur
+  Ergänzungen; die Rechnung ist die von `TriMesh::new`, ihre Bits hängen nicht von der Reihenfolge der Dreiecke ab, die Prüfsummen
+  von `physicstest` sind unverändert). Eine Grenze ist für eine Figur damit wie eine Kante im Inneren eines Netzes.
+- **Ein eigenes Format, nicht glTF**: Eine Zelle braucht Kollision mit Kantenbits, Zählungen für Budgets, Verweise auf ein Paket
+  geteilter Materialien und Texturen und eine Prüfung jeder Zahl; glTF hat nichts davon und kostet einen JSON-Parser je Zelle.
+  Beide Dateien: Kopf fester Länge (Magie, Version, Länge des Kopfs und des Körpers, ein 64-Bit-Hash über die ganze Datei), dann
+  Abschnitte mit Kennung und Länge (unbekannte werden übersprungen), Little-Endian, jede Zahl und jeder Index vor dem Anlegen von
+  Speicher geprüft. Die Dateien nennen keine Pfade: Zelle (x, z) ist `cells/X_Z.cell`, eine Textur `tex/NAME.ktx2` (NAME nur
+  a-z 0-9 _ -).
+- **Texturen außerhalb der Zellen**: Das Paket (`world.pack`) hält die Materialien (die von glTF, wie `render3d::gltf::upload` sie
+  macht), die Texturen (Name, Farbraum) und die Liste der Zellen mit Zählungen und Grenzen; eine Zelle nennt Materialien des
+  Pakets. Eine Textur wird geladen, wenn die erste Zelle sie braucht, und geht mit der letzten (gezählt in `CellScene`).
+- **KTX2, nur was gebraucht wird**: BC7 und RGBA8, sRGB und linear, 2D, alle Stufen, ohne Superkompression (BC7 komprimiert
+  schon; Zstandard bräuchte einen zweiten Decoder für ein Drittel der Bytes). Der Leser verlangt die Stufen dort, wo die
+  Spezifikation sie hinlegt (die kleinste zuerst, ausgerichtet), und den Deskriptor, der zum Format passt; alles andere lehnt er ab,
+  ohne Panik.
+- **Normalenkarten in BC7, nicht BC5**: render3d hält je Größenklasse und Farbraum ein Feld eines Formats, der Shader liest
+  Normalen als rgb. BC5 bräuchte eigene Felder (zehn Bindungen mehr, WebGPU erlaubt 16 Texturen je Stufe, der Fragment-Shader
+  des Geländes nutzt schon 14) und eine Rekonstruktion von z im Shader, also neue Shader für alle Wege. BC7 lässt Felder,
+  Bindungen und Shader, wie sie sind; der Fehler der Normalenkarten der Stilprobe liegt im Mittel unter einer Stufe.
+- **BC7-Felder für den ganzen Renderer**: `RendererDesc::compressed_textures` (neues Feld, Vorgabe aus) macht auf einem Gerät mit
+  BC alle Felder BC7. `add_texture_levels` nimmt fertige Stufen (die einer KTX2-Datei): BC7 geht in BC7-Felder, wie es ist, und
+  wird für RGBA8-Felder auf der CPU dekodiert (Browser ohne BC, iOS, Android: dieselben Dateien); RGBA8 geht in RGBA8-Felder und
+  wird für BC7-Felder kodiert. `add_texture` kodiert in BC7-Felder mit der schnellen Stufe (für die wenigen Texturen, die ein Spiel
+  zur Laufzeit macht). Ohne das Feld ändert sich nichts.
+- **Die Stufe des Kodierers: `normal`** (img_dds: die Modi 1, 3, 4, 5, 6, 7). Gemessen an 21 der 147 Texturen der Stilprobe
+  (1024 Texel, mit Stufen; unter Last anderer Sitzungen): schnell 0,035 s je Textur, Fehler (RMS) im Mittel 0,54, die schlechteste
+  1,27, größter Fehler 44 Stufen (Blöcke an harten Kanten); normal 0,50 s, 0,38 / 0,61 / 22; gründlich 3,77 s, 0,27 / 0,56 / 22.
+  `normal` liegt nah an `gründlich` für ein Siebtel der Zeit; `schnell` macht an einigen Texturen sichtbare Blöcke. Die 145
+  Texturen der Stilprobe kodiert der Bäcker so in 27 s (ruhigere Maschine) bis 80 s (unter Last).
+- **Erzeugt, nicht eingecheckt**: Die gebackene Stilprobe sind 11 MB Zellen und 203 MB Texturen (BC7; RGBA8: 811 MB), weit über
+  der Grenze von 1 MB für neue Binärdateien. Der Bäcker macht Byte für Byte dieselben Dateien (geprüft: zweimal backen, gleich;
+  `zellen checksum=` in seiner Ausgabe); das Spiel (Welle 4a) backt sie beim Bauen, wie `tools/content.py` die Inhalte von Spiel 1.
+
+### Der Streamer
+
+`Streamer::new(&pack, ordner, StreamParams, Loading)` kennt die Zellen des Pakets und lädt sie über `Assets<Cell>` (im Hintergrund
+dekodiert: die Datei, dann die Bäume der Kollisionsnetze, alles auf dem Thread des Laders). `update(&foci)` je Bild:
+
+1. **Verwerfen**: Zellen, die weiter als `unload_radius` von jedem Fokuspunkt sind (horizontal bis zum Quadrat der Zelle), gehen;
+   eine gezeigte meldet `CellEvent::Hide`.
+2. **Laden**: gelistete Zellen innerhalb `load_radius` ohne Platz, die nächste zuerst (Abstand², dann die Id), höchstens
+   `requests_per_update` je Aufruf.
+3. **Fertig dekodierte** werden `Ready` (oder `Failed`, einmal gemeldet: `CellEvent::Failed`).
+4. **Übergabe**: die bereiten, die nächste zuerst, höchstens `shows_per_update` Zellen und `show_triangles` Dreiecke (die erste
+   immer) → `CellEvent::Show`; der Aufrufer legt Kollision und Instanzen an (`streamer.cell(id)`).
+
+Zwischen den beiden Radien bleibt eine Zelle, wie sie ist (Hysterese: hin und her über eine Grenze lädt nichts doppelt). Die
+Vorgaben: laden bis 320 m, verwerfen ab 448 m, 4 Ladeaufträge und 2 Zellen mit höchstens 600 000 Dreiecken je Bild.
+`ready_around(p, r)` sagt, ob jede gelistete Zelle im Umkreis gezeigt ist: Solange nicht, hält ein Spiel seinen Takt an (mit
+`Loading::Background` hängt der Zeitpunkt, an dem eine Zelle fertig wird, von der Maschine ab; mit `Loading::Frames` nicht).
+`CellColliders` legt die Kollider einer gezeigten Zelle in eine `physics::World` oder eine `Simulation` (feste Körper,
+`StaticBodies`) und nimmt sie bei `Hide` wieder heraus; der Benutzerwert eines Körpers ist der Schlüssel seiner Zelle
+(`CellId::key`). `CellScene` (in `game_render3d`) lädt bei `Show` die Texturen der Zelle (geteilt, gezählt), legt die Zelle ins
+Bild, sobald sie oben sind (Meshes, Materialien, Instanzen an der Ecke der Zelle), und nimmt bei `Hide` Instanzen, Meshes und
+was keine andere Zelle braucht, wieder weg.
+
+### Der Bäcker
+
+`modeltool SZENE.jfs --zellen ORDNER [--zelle M] [--tex N] [--bc7 schnell|normal|gruendlich|aus]` führt das Skript einer Szene aus
+(wie `strassenecke.jfs`: Modelle, in eine Szene gesetzt), schreibt ihr glTF im Speicher (`export_rich`) und schneidet es: jedes
+Primitiv ganz in die Zelle der Mitte seiner Hülle (ein Haus wird nie zerschnitten), gehäutete ausgelassen (eine Figur ist eine
+Entität des Spiels, nicht die Welt). Ein Mesh, das nur eine Instanz nutzt (in modeltools Szenen alle), steht im Rahmen seiner Zelle;
+eines, das mehrere nutzen, einmal je Zelle in seinem eigenen Rahmen mit der Lage jeder Instanz. Die Kollision einer Zelle ist ein
+verschweißtes Dreiecksnetz aus den Dreiecken ihrer Instanzen mit den Kanten der ganzen Szene. Texturen je Bild und Farbraum (gleiche
+Bilder einmal), auf die Größe ihrer Klasse gebracht und gestuft wie `render3d::mip_chain` (was `add_texture` hochladen würde),
+dann BC7 oder RGBA8 in KTX2. Nichts daran kennt die Stilprobe: jede Szene, deren glTF modeltool schreibt, geht so.
+`modeltool --zellen ORDNER --gelaende [--region X0,Z0,X1,Z1]` backt die Kollision der Testlandschaft (Welle 1c, Saat 3) je Zelle;
+ihr Bild sind die Clipmaps von render3d, keine Zellen. `--zeigen DIR` lädt eine gebackene Welt in render3d, misst und zeichnet
+(cellshow.rs), `--bc7-messen N` misst die drei Stufen des Kodierers.
+
+### Tests
+
+| Gruppe | Prüft | Ergebnis |
+| --- | --- | --- |
+| `gametest --test cells` | Raster (`cell_of`, `origin`, `distance_sq`, `cells_within`) gegen ganzzahlige Rechnung und ein Abschreiten der Zellen, bei 128, 64, 1 und 1024 m, auch an Vielfachen und knapp darunter; `Origin::update` gegen die ausgeschriebene Regel über 20 000 Schritte je Weite, `relative`; Zell-Dateien und Pakete zufällig geschrieben und gleich zurückgelesen (auch eine Zelle über 65 536 Ecken), jede Kürzung und jedes einzelne gekippte Bit einer kleinen Datei abgelehnt, 3000 gefälschte Wörter mit richtigem Hash (Zählungen, Längen, Indizes) ohne großen Speicher abgelehnt oder als andere Zelle gelesen, 2000 zufällige Körper ohne Panik, Pfade in Namen abgelehnt; der Streamer über 1500 Bilder mit zwei Fokuspunkten gegen ein Modell seiner Regeln (rohe Kraft über alle Zellen): dieselben Ereignisse, nichts Gezeigtes jenseits des Radius, die Kollider gleich den gezeigten Zellen; in Ruhe genau die Zellen im Radius; Hysterese; mit Threads (`Background`) dieselbe Menge, eine kaputte Datei einmal `Failed`; eine Figur (der Character-Controller) 40 s rennend und springend über die Zellen von 64 m der Testlandschaft (512 m, Saat 5) mit 60 Kisten, während Zellen kommen und gehen und der Ursprung springt; Starrkörper, während ferne Zellen kommen und gehen | 382 841 Prüfungen, 0 falsch; die Figur über 9 Zellen (344 m, 27 gezeigt, 9 verworfen, 7 Ursprungswechsel) **in jedem Takt bitgleich** mit derselben Figur in einer Welt aus allen Zellen; gegen ein einziges Netz der ganzen Landschaft höchstens 2,9 · 10⁻¹³ m daneben; die Starrkörper bitgleich |
+| `render3dtest --test cells` | 5 × 5 Zellen von 16 m (120 Kisten, Boden, zwei Texturen über das Paket als KTX2) um eine fliegende Kamera geladen, der Ursprung in Schritten von 16 m, gegen dieselben Kisten direkt in einer Szene; der Ursprung um 1, 3 und 48 Schritte versetzt; das Gelände der Welle 1c an drei Ursprüngen; alle Zellen verworfen | Voll und Basis: **0 Pixel anders** in allen 48 Bildern; der versetzte Ursprung 428 von 57 600 Pixeln um eine Stufe (die Fragmente werden bei anderen Beträgen interpoliert); das Gelände 0 Pixel; danach kein Mesh, keine Textur, kein Material, keine Instanz |
+| `render3dtest --test compressed` | KTX2 geschrieben, gelesen, gekürzt, Bits gekippt, Felder gefälscht; 12 Texturen einer Klasse als BC7 auf einem Renderer mit komprimierten Texturen gegen dieselben Blöcke auf der CPU dekodiert; RGBA8-Stufen gegen `add_texture`; `texture_bytes`; Ablehnungen | **0 Pixel anders** zwischen BC7 auf der GPU und auf der CPU dekodiert (Voll und Basis, RTX 2070 SUPER), RGBA8-Stufen = `add_texture`, BC7 ein Viertel |
+| `modeltool --test zellen` | die Stilprobe zweimal in Zellen von 16 m gebacken; ihre Zellen zurückgelesen; RGBA8 gegen BC7; die Landschaft | dieselben Bytes; jede Instanz und jedes Dreieck der Szene ohne die Figur, jede Mitte in ihrer Zelle; RGBA8 = `mip_chain`, BC7 innerhalb 6 Stufen (RMS); offene Kanten nur am Rand der Region; 2383 Prüfungen, 0 falsch |
+
+Die Skripte: `apps/gametest/tests/check.uis` (alle Gruppen), `apps/render3dtest/tests/cells.uis`, `compressed.uis` (und unter der
+Validierung in `validate.uis`), `apps/modeltool/tests/zellen.uis`.
+
+Gelaufen unter Windows (RTX 2070 SUPER, auch unter der Validierungsschicht: 0 Fehler) und Linux (WSL Ubuntu 24.04, llvmpipe):
+`gametest` 4 von 4 Skripten, die Gruppe `cells` ganz; `render3dtest --test cells,compressed` grün, auf llvmpipe weichen zwei Bilder
+um eine Stufe ab (das Gelände an drei Ursprüngen 1 und 4 Pixel, BC7 auf llvmpipe gegen die Dekodierung auf der CPU 17 912 Pixel
+um 1: llvmpipe rechnet das sRGB von BC7 anders gerundet; eine GPU gibt genau img_dds' Texel); `modeltool --test zellen` 2383 von
+2383. **Prüfsumme** `gametest --cellsum` (der gestreamte Gang der Gruppe: Lage und Geschwindigkeit der Figur in jedem Takt, die
+gezeigten und verworfenen Zellen, die Ursprungswechsel): `gametest cellsum=438b7aa7a1bfaeda values=14443`, gleich unter Windows und
+Linux. Der Bäcker gibt auf beiden dieselben Bytes: die Stilprobe mit Texturen zu 128 Texeln `zellen checksum=f386c2acfc1750b5`
+unter Windows und Linux (BC7 eingeschlossen). Unverändert: `gametest checksum=8edfe993e4ffcb65`, die fünf Zeilen von
+`physicstest`, `modeltool checksum=ff9e060c8233c600` und `stilprobe checksum=a374e8c1599a5e30`, alle auf beiden Systemen.
+
+### Messungen
+
+Ryzen 5 3600 mit RTX 2070 SUPER, Entwicklungs-Build, unter der Last anderer Sitzungen (das Bauen der Stilprobe dauerte je nach
+Last 63 bis 249 s); `modeltool --zellen OUT --zeigen DIR`.
+
+**Je Zelle** (lesen, `CellData::decode`, die Kollision bauen: `Cell::build` mit den Bäumen der Netze, beides auf dem Thread des
+Laders; der Speicher danach, `Cell::memory_bytes`: Meshes und Kollision; Ecken und Indizes auf der GPU):
+
+| Welt | Datei | lesen | dekodieren | Kollision | Speicher | GPU | Dreiecke |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stilprobe, Zelle (−1, 0) (die Häuser) | 6,35 MB | 3–6 ms | 35–56 ms | 125–143 ms | 12,7 MB | 4,6 MB | 86 464 |
+| Stilprobe, Mittel der 4 Zellen | 2,75 MB | 2 ms | 15–25 ms | 51–62 ms | 5,2 MB | 2,0 MB | 36 000 |
+| Testlandschaft, 16 Zellen (128 m zu 1 m) | 0,63 MB | 1,4 ms | 1,8 ms | 33 ms (26–39) | 1,8 MB | – | 32 768 (Kollision) |
+
+**Texturen**: Die 145 Texturen der Stilprobe (1024 Texel, alle Stufen) nehmen auf der GPU als BC7 268 MB (die Felder wachsen in
+Verdopplungen: 64 Schichten sRGB, 128 linear), als RGBA8 1074 MB, genau das Vierfache (`texture_bytes`); als KTX2-Dateien 203
+gegen 811 MB. Bauen und Kodieren im Bäcker: die Stufen 1,4 s, BC7 `normal` 27 s (in einem ruhigeren Moment; unter Last 80 s).
+
+**Nachladen im Flug**: Die Kamera fliegt in 720 Bildern zwei Meter über der Straße von drei Zellen östlich der Ecke bis drei westlich
+und zurück, laden bis 192 m, verwerfen ab 320 m, 2 Ladeaufträge und eine Zelle mit höchstens 400 000 Dreiecken je Bild, 1920 ×
+1080 mit allem von `Quality` (Weg 3), jedes Bild bis die GPU fertig ist. Ohne Grenze für die Texturen gingen in einem Lauf 17
+Texturen in einem Bild hoch (das schlechteste Bild 38,6 ms), in einem zweiten 33 Texturen und die Zelle von 86 000 Dreiecken in
+einem: **1075 ms**, davon 958 ms im Nachladen (die Felder der Texturen wuchsen dabei, jedes Wachsen kopiert alle Schichten). Mit 4
+Texturen je Bild (`TEXTURES_PER_UPDATE`, jetzt die Vorgabe von `CellScene`): Median 0,92 ms, 95 % 3,9 ms, **das schlechteste Bild
+20,4 ms** (4 Texturen hoch), das Nachladen allein höchstens 13,4 ms (das Bild, in dem die Zelle der Häuser kam: 652 Meshes und
+Instanzen). Ein Wechsel des Ursprungs lädt in der Stilprobe (1109 Instanzen) mit dem nächsten `prepare` in höchstens 0,14 ms hoch.
+
+**Das Bild** (dieselben Ansichten wie die Stilprobe am Morgen, ohne die Figur: eine Figur ist eine Entität, keine Zelle; jedes
+Bild mit frischer Belichtung):
+
+| Ansicht | BC7-Zellen gegen das große Bild (RGBA8): Pixel > 8 anders, mittlere Abweichung | BC7 auf der GPU gegen BC7 auf der CPU dekodiert | RGBA8-Zellen gegen das große Bild |
+| --- | ---: | ---: | ---: |
+| `markt` | 3771 (0,18 %), 0,40 | 0 | 620 |
+| `ecke` | 6309 (0,30 %), 0,46 | 0 | 1040 |
+| `erker` | 2585 (0,12 %), 0,17 | 0 | 802 |
+| `auto` | 5545 (0,27 %), 0,52 | 0 | 1750 |
+| `nah_fenster` (0,8 m, 3 cm ≈ 50 Pixel) | 724 (0,03 %), 0,18 | 0 | 584 |
+| `nah_balken` | 4435 (0,21 %), 0,35 | 0 | 3937 |
+
+BC7 ändert im Mittel weniger als eine halbe Stufe; in den Ausschnitten (zweifach vergrößert) ist zwischen den beiden kein
+Unterschied zu sehen. Die RGBA8-Zellen weichen vom großen Bild nur an Kanten ab (die Ecken einer Zelle sind relativ zu ihrer Ecke,
+bis 4 µm anders als die Weltkoordinaten in `f32`) und an einer Stelle des Inhalts, wo zwei Flächen in einer Ebene liegen: In
+`nah_balken` zeigt das große Bild neben einem Fensterpfosten des Eckhauses einen gelben Streifen Putz, die Zellen den Balken
+(`nah_balken_unterschied.png`): Pfosten und Putz sind dort deckungsgleich, die Reihenfolge der Rundung entscheidet. Der Ursprung
+einen Schritt weg (128, 256, 512 m) ändert in `ecke` 6321, 9898 und 10 714 Pixel um mehr als 8 (auch ohne jeden Teil des neuen
+Bildes: 5873 bei 128 m): `f32` löst dort 8 bis 61 µm auf, eine Kante wandert um Tausendstel eines Pixels, ein Pixel an einer
+Kante oder einer deckungsgleichen Fläche kippt, FXAA nimmt den Nachbarn mit. Bei einem Wechsel bewegt sich die Kamera ohnehin um
+Zentimeter je Bild; ein Sprung ist es nicht (render3dtest: die Kisten auf einem Raster, das in beiden Rahmen genau ist, 428 von
+57 600 Pixeln um eine Stufe).
+
+**Bilder** (für den Nutzer, außerhalb des Repositorys; der Ordner steht in [GAME2.md](GAME2.md#welle-3a-zellen-und-nachladen-komprimierte-texturen)): je Ansicht `NAME_gross.png` (das große Bild, RGBA8),
+`NAME_zellen.png` (die Zellen, BC7), `NAME_zellen_rgba.png` (die Zellen, RGBA8), `NAME_unterschied.png` (rot: über 8 anders);
+das Nahpaar `nah_balken_ausschnitt_ohne_kompression.png` / `nah_balken_ausschnitt_bc7.png` und `nah_fenster_ausschnitt_*.png`
+(zweifach vergrößert), `ecke_ursprung_unterschied.png` (der Ursprung 512 m weg).
+
+### Was nicht gebaut ist, offen
+
+- **Detailstufen, Impostoren, Vegetation, Verdeckung der Schatten** (Welle 4b); die Zellen tragen sie noch nicht.
+- **Die CPU-Kopie der Meshes** einer gezeigten Zelle bleibt im Speicher (nach einem verlorenen Gerät lädt `CellScene` von dort neu);
+  sie freizugeben spart den größten Teil des Speichers je Zelle.
+- **Geteilte Meshes über Zellen** (ein Mesh des Pakets für tausend Laternen) und geteilte Kollisionsformen: Das Format kann Meshes
+  je Zelle teilen, das Paket hat noch keine.
+- **Das Gelände in Zellen**: Der Bäcker backt seine Kollision je Zelle; die Höhen fürs Bild kommen weiter aus einer
+  `TerrainSource` über die ganze Landschaft (36 MB für 3 × 3 km), nicht aus den Zellen.
+- **Texturen nach Bedarf in der Größe** (die kleinen Stufen zuerst), ASTC für Telefone (dort heute BC7 auf der CPU dekodiert,
+  also RGBA8 im Speicher), Zstandard.
+- **Die Felder der Texturen wachsen durch Kopieren** (eine Verdopplung kopiert alle Schichten): Ein Spiel, das weiß, wie viele
+  Texturen sein Paket hat, könnte sie vorab anlegen; heute fängt die Grenze von 4 Texturen je Bild die Spitze ab.

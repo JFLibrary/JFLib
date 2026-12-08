@@ -989,3 +989,54 @@ deren Wirkungen nicht gehen, bleibt wählbar und wird abgewiesen (statt sie zu v
 selbst, `if money >= 350`); das Ende eines Knotens beendet den Dialog; eine Zwischensequenz pausiert in der Test-App den Dialog,
 der sie startete. **Offen**: Wege über einen Graphen, Verkehr, Tageszeit (andere Wellen); Spielstände der Zellen aus dem
 Nachladen (Welle 3a) bekommen ihre `SaveId` vom Inhalt; Wünsche an JFScript: keine.
+
+## Welle 3a: Zellen und Nachladen, komprimierte Texturen
+
+Stand 2026-12-08, Zweig `claude/g2w3-zellen` (Basis 7bfeff356), noch nicht gemergt; beschrieben in
+[GAMECORE.md, Zellen und Nachladen](GAMECORE.md#zellen-und-nachladen-spiel-2-welle-3a).
+
+- **`lib/game`** (nur Ergänzungen): `cells` (Raster aus Zellen von 128 m, `Origin`: der Ursprung des Bildes in Schritten von
+  512 m mit einem `Rebase`, `Streamer`: die Zellen eines Pakets um Fokuspunkte, laden bis 320 m, verwerfen ab 448 m, die nächste
+  zuerst, Budgets je Bild, im Hintergrund dekodiert auf den Assets samt den Bäumen der Kollision, `ready_around`; `CellColliders`:
+  die Kollision einer Zelle in eine `physics::World` oder `Simulation` und wieder heraus) und `cellfile` (die Datei je Zelle und das
+  Paket der Welt mit Materialien, Texturen und der Liste der Zellen: versioniert, Little-Endian, Abschnitte, jede Zahl geprüft, ein
+  Hash über die ganze Datei).
+- **`lib/physics`** (Ergänzungen): `active_edge_flags` und `TriMesh::with_edge_flags`: die aktiven Kanten über die ganze Szene,
+  jeder Zelle ihr Teil, damit eine Grenze für die Figur wie eine Kante im Inneren eines Netzes ist. Die Prüfsummen von
+  `physicstest` unverändert.
+- **`render3d`** (Ergänzungen): `RendererDesc::compressed_textures` (alle Felder BC7 auf einem Gerät mit BC),
+  `add_texture_levels` (fertige Stufen, BC7 oder RGBA8; BC7 ohne BC auf der CPU dekodiert, für Browser, iOS, Android), `ktx2`
+  (Schreiber und Leser der Untermenge: BC7 und RGBA8, sRGB und linear, alle Stufen). Shader und Bindungen unverändert;
+  Normalenkarten in BC7.
+- **`game_render3d`**: `CellScene` (die Texturen einer Zelle über die Assets, dann ihre Meshes und Instanzen; beim Verwerfen alles
+  wieder weg, was keine andere Zelle braucht; höchstens 4 Texturen je Bild), `follow(&Origin, &mut Scene)`.
+- **`modeltool SZENE.jfs --zellen ORDNER`** (cellbake.rs): schneidet das glTF einer Szene in Zellen (jedes Primitiv ganz in die
+  Zelle seiner Mitte, die Figur ausgelassen), schreibt `world.pack`, `cells/X_Z.cell` und `tex/NAME.ktx2`, Byte für Byte
+  wiederholbar; `--gelaende`: die Kollision der Testlandschaft je Zelle; `--zeigen DIR`: die gebackene Welt gestreamt, gemessen
+  und gezeichnet (cellshow.rs). Nichts darin kennt die Stilprobe: Das Marktviertel der Welle 3b geht genauso.
+- **Tests**: `gametest --test cells` (382 841 Prüfungen: Raster, Ursprung, Format mit jeder Kürzung und jedem gekippten Bit,
+  der Streamer gegen ein Modell seiner Regeln; eine Figur 40 s über die Zellen der Testlandschaft, während sie kommen und gehen
+  und der Ursprung springt: **bitgleich** mit einer Welt aus allen Zellen, 2,9 · 10⁻¹³ m von einem einzigen Netz; Starrkörper
+  bitgleich, während ferne Zellen kommen und gehen), `render3dtest --test cells` (gestreamt gegen eine große Szene: **0 Pixel**
+  anders in 48 Bildern, Voll und Basis; das Gelände an drei Ursprüngen 0 Pixel), `--test compressed` (BC7 auf der GPU gegen BC7 auf
+  der CPU: **0 Pixel**; KTX2 gekürzt, gekippt, gefälscht), `modeltool --test zellen` (zweimal gebacken: dieselben Bytes). Unter der
+  Validierungsschicht 0 Fehler; unter Linux (WSL, llvmpipe) grün. Neue Prüfsumme `gametest cellsum=438b7aa7a1bfaeda`, gleich unter
+  Windows und Linux, ebenso die Bytes des Bäckers (`zellen checksum=f386c2acfc1750b5` für die Stilprobe mit Texturen zu 128). Die
+  Prüfsummen von gametest (`8edfe993e4ffcb65`), physicstest (alle fünf) und modeltool (`ff9e060c8233c600`, `a374e8c1599a5e30`)
+  unverändert.
+- **Messung** (Ryzen 5 3600, RTX 2070 SUPER, unter Last): die Zelle mit den Häusern der Stilprobe (86 000 Dreiecke, 6,4 MB) in
+  40–60 ms dekodiert und 125–140 ms für die Kollision gebaut (beides auf dem Thread des Laders), 12,7 MB im Speicher, 4,6 MB auf der
+  GPU; eine Zelle der Testlandschaft 0,63 MB, 35 ms, 1,8 MB. Die 145 Texturen der Stilprobe auf der GPU 268 MB statt 1074 MB;
+  BC7 `normal` kodiert sie in 27 bis 80 s. Im Flug über die Zellen: ohne Grenze für Texturen ein Bild von **1075 ms** (33 Texturen
+  und die Zelle der Häuser auf einmal), mit 4 Texturen je Bild höchstens **20,4 ms**, Median 0,9 ms.
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w3-zellen\`: je Ansicht das große Bild, die Zellen mit BC7 und mit
+  RGBA8, die Unterschiede; das Nahpaar `nah_balken_ausschnitt_ohne_kompression.png` / `nah_balken_ausschnitt_bc7.png`. Das
+  abgenommene Aussehen bleibt: BC7 ändert im Mittel weniger als eine halbe Stufe.
+
+Entschieden (die Gründe in GAMECORE.md): Zellen von 128 m; die Zellen in `lib/game`, kein eigenes Crate; die Physik verschiebt nie
+ihren Ursprung (`f64`), Zellen haben `f32` relativ zu ihrer Ecke; ein eigenes Format statt glTF; KTX2 nur BC7 und RGBA8 ohne
+Superkompression; Normalenkarten in BC7, nicht BC5 (eigene Felder und Shader, WebGPU hat die Bindungen nicht); die Stufe `normal`
+des Kodierers; gebackene Dateien werden erzeugt, nicht eingecheckt (die Stilprobe allein 214 MB). Gefunden: Neben einem
+Fensterpfosten des Eckhauses liegen Pfosten und Putz in einer Ebene (ein Streifen, den die Rundung entscheidet,
+`nah_balken_unterschied.png`). Offen: die CPU-Kopie der Meshes einer gezeigten Zelle freigeben, geteilte Meshes im Paket, die
+Höhen des Geländes aus den Zellen, ASTC für Telefone, das Spiel (Welle 4a) backt seine Welt beim Bauen.

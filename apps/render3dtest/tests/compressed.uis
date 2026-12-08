@@ -1,0 +1,7 @@
+#!args --test compressed
+#!timeout 1200
+# (GAME2 wave 3a) KTX2 (BC7 and RGBA8, sRGB and linear) written and read back, every truncation, flipped bits and forged
+# fields refused or read without a panic; textures as BC7 blocks on a renderer with compressed textures against the same
+# blocks decoded on the CPU: the same pixels (12 of one class: the arrays grow); RGBA8 levels against add_texture: the same
+# pixels; texture_bytes a quarter; what add_texture_levels refuses; Voll and Basis (without BC on the device: SKIP of the GPU
+# part)

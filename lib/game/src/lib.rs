@@ -27,6 +27,10 @@
 //                  letterbox bars, effects at ticks; sampled per tick, skippable (TimelinePlayer)
 //   save           (game 2 wave 3c) a saved game as bytes: header, sections, CRC-32, migration; SaveId and
 //                  Persist for the World's components the app chooses
+//   cells          (GAME2 wave 3a) a large world in square cells (Grid, CellId) loaded around focus points and dropped
+//                  behind them (Streamer: radii with hysteresis, nearest first, a budget per update, decoded on Assets),
+//                  their static colliders in a physics::World (CellColliders), the drawing origin that follows the
+//                  camera in whole steps (Origin, Rebase); cellfile: the cell files and the world's pack
 //
 // render3d is not a dependency: the bridge that puts entities with a mesh into a render3d scene is the
 // crate game_render3d.  Everything here is deterministic: no unordered containers, no threads, no clock
@@ -45,6 +49,11 @@ pub mod assets;
 pub mod audio;
 /// camera controllers: first person, follow, free fly
 pub mod camera;
+/// (GAME2 wave 3a) the files of a streamed world: a cell's meshes, instances and colliders; the pack of materials,
+/// textures and cells
+pub mod cellfile;
+/// (GAME2 wave 3a) a large world in cells loaded around focus points, the drawing origin that follows the camera
+pub mod cells;
 /// (game 2) timelines for cutscenes: camera, figure paths, subtitles, letterbox bars, effects; skippable
 pub mod cutscene;
 /// actions, bindings, mouse settings, the pointer lock's click and end
@@ -65,6 +74,8 @@ mod world;
 pub use assets::{Asset, AssetId, Assets, Handle, Loading};
 pub use audio::{Attenuation, Emitter, SpatialAudio};
 pub use camera::{FirstPerson, Follow, FreeFly, View};
+pub use cellfile::{CellData, Pack};
+pub use cells::{Cell, CellColliders, CellEvent, CellId, CellState, Grid, Origin, Rebase, StaticBodies, StreamParams, Streamer};
 pub use cutscene::{Timeline, TimelinePlayer};
 pub use input::{ActionId, ActionKind, ActionMap, ActionState, Bind, Device, Input, MouseSettings, PadSettings, Source, TickInput};
 pub use interact::{Gaze, Usable, UseEvent, UseTarget};

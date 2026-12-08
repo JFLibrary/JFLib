@@ -28,6 +28,12 @@ anim.workspace = true
 gpu.workspace = true
 render3d.workspace = true
 img_png.workspace = true
+# (GAME2 wave 3a) the cells of a streamed world (--zellen: cellbake.rs, cellshow.rs): lib/game's files and streamer, their
+# colliders (physics), game_render3d's CellScene, img_dds's BC7 levels
+game.workspace = true
+game_render3d.workspace = true
+physics.workspace = true
+img_dds.workspace = true
 # (GAME2 quality round) the captions of the fit check's inspection sheet (fitsheet.rs)
 text.workspace = true
 gfx.workspace = true

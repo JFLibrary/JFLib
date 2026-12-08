@@ -9,6 +9,7 @@
 //                                every target
 //   gametest --storysum          (game 2 wave 3c) "gametest storysum=HEX" over the story "Die Taschenuhr" (use,
 //                                dialogs, quests, money, inventory, a save, a cutscene); the same on every target
+//   gametest --cellsum           (GAME2 wave 3a) the cells' streamed walk: "gametest cellsum=HEX" (src/cells_t.rs)
 //   gametest --netsum            the netcode's: "gametest netsum=HEX" over a recorded networked session (a
 //                                server and six bots on the simulated link, rough then clear, a fixed seed)
 //   gametest --netbench          the netcode's measurements with 16 bots (docs/NETCODE.md; release build)
@@ -34,6 +35,8 @@ mod asset_t;
 mod audio_t;
 mod bridge;
 mod camera_t;
+// (GAME2 wave 3a) cells: the grid, the origin, the files, the streamer, a figure walking across cell borders
+mod cells_t;
 mod checksum;
 // (game 2 wave 3c) the game systems: use, conditions and effects, dialogs, money and quests, saves, cutscenes, a story
 mod cond_t;
@@ -133,7 +136,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio", "use", "cond", "dialog", "money", "quest", "save", "cutscene", "story"];
+pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio", "use", "cond", "dialog", "money", "quest", "save", "cutscene", "story", "cells"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -168,6 +171,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "save" => save_t::run(&mut c),
             "cutscene" => cutscene_t::run(&mut c),
             "story" => story_t::run_group(&mut c),
+            "cells" => cells_t::run(&mut c),
             _ => bridge::run(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -200,6 +204,12 @@ fn run() -> i32 {
     if args.iter().any(|a| a == "--netsum") {
         let (sum, n) = net_sim::checksum();
         out(&format!("gametest netsum={:016x} values={}\n", sum, n));
+        return 0;
+    }
+    // (GAME2 wave 3a) the cells' streamed walk (src/cells_t.rs): one line of its own, the others unchanged
+    if args.iter().any(|a| a == "--cellsum") {
+        let (sum, n) = cells_t::checksum();
+        out(&format!("gametest cellsum={:016x} values={}\n", sum, n));
         return 0;
     }
     if args.iter().any(|a| a == "--netbench") {

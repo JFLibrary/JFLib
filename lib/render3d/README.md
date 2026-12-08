@@ -37,6 +37,11 @@ without the standard library and without a line of `unsafe` code.
 - **Shadows** of the sun come from up to four cascades of shadow maps, culled on the GPU and
   snapped to their texel grid. `Shadows::for_level` gives the default for a device's level: fewer
   and smaller maps for the GPUs of level `Basis`, such as phones and the browser.
+- **Compressed textures**: with `RendererDesc::compressed_textures` on a GPU that takes BC textures
+  every texture array is BC7, a byte a texel instead of four. `Renderer::add_texture_levels` takes a
+  texture with its mip levels given, BC7 blocks or RGBA8, and puts it up as it is or converts it on the
+  CPU into the arrays' format, so the same files work on GPUs without BC (phones, many browsers).
+  `render3d::ktx2` writes and reads the KTX2 container of such textures (BC7 and RGBA8, every level).
 
 Visibility runs in a compute shader that writes one instance list per mesh, side and alpha class.
 On level `Voll` one multi-draw per side, class and pass draws all of them, on `Basis` one indirect
