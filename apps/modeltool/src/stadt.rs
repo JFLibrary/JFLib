@@ -51,6 +51,8 @@ pub const MODULES: &[(&str, &str)] = &[
     st!("kirche.jfs"),
     st!("bahnhof.jfs"),
     st!("bruecke.jfs"),
+    st!("innen.jfs"),
+    st!("muehle.jfs"),
     sp!("material.jfs"),
     sp!("haus_teile.jfs"),
     sp!("eckhaus_bau.jfs"),

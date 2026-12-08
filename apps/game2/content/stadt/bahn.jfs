@@ -14,6 +14,9 @@ model.allow(["mast", "mast fuss", "ausleger"], ["mast", "mast fuss", "ausleger"]
 model.allow("mast fuss", ["gehweg", "bordstein"], 0.021)
 model.allow("isolator", ["ausleger", "klemme", "isolator"])
 model.allow("klemme", ["fahrdraht", "isolator"])
+// (Welle 4c) der Draht hängt von Mast zu Mast; ein Lauf, der nur eine Zelle baut, hat Stücke des Drahts, deren Masten in
+// der Zelle daneben stehen
+model.exempt("fahrdraht", "floats")
 
 /// die Schienen entlang der Gleisachse linie [[x, z], ..] (Meterspur spur): je Schiene der Kopf (6 cm) und die Leitkante
 /// (2 cm), dazwischen die Rille (3,5 cm), die Oberkante 3 mm über der Fahrbahn.  Teile
@@ -41,6 +44,49 @@ fn schienen(linie, spur) {
   }
   t.push(ht.teil(geom.merge(ms), "schiene", "schiene"))
   return t
+}
+
+/// ein Linienzug [[x, z], ..] um off nach links versetzt (links der Richtung (dx, dz): (dz, -dx)), an den Knicken auf
+/// der Winkelhalbierenden (die versetzten Stücke stoßen ohne Fuge aneinander)
+fn versetzt(linie, off) {
+  let n = len(linie)
+  let out = []
+  for i in 0..n {
+    let nx = 0.0
+    let nz = 0.0
+    for j in [i - 1, i] {
+      if j >= 0 && j < n - 1 {
+        let dx = linie[j + 1][0] - linie[j][0]
+        let dz = linie[j + 1][1] - linie[j][1]
+        let L = math.sqrt(dx * dx + dz * dz)
+        nx += dz / L
+        nz += -dx / L
+      }
+    }
+    let l = math.sqrt(nx * nx + nz * nz)
+    nx = nx / l
+    nz = nz / l
+    let j = math.min(i, n - 2)
+    let dx = linie[j + 1][0] - linie[j][0]
+    let dz = linie[j + 1][1] - linie[j][1]
+    let L = math.sqrt(dx * dx + dz * dz)
+    let c = nx * dz / L - nz * dx / L
+    out.push([linie[i][0] + nx * off / c, linie[i][1] + nz * off / c])
+  }
+  return out
+}
+
+/// (Welle 4c) die Schienen entlang einer gekrümmten Gleisachse: dasselbe Profil wie schienen(), als Zug ohne Fugen an
+/// den Knicken (die Stücke von schienen() klafften an den Biegungen der Linie des Plans).  Teile
+fn schienen_zug(linie, spur) {
+  let st = []
+  for sg in [-1, 1] {
+    let kopf = versetzt(linie, sg * (spur / 2 + 0.03))
+    let leit = versetzt(linie, sg * (spur / 2 - 0.035 - 0.01))
+    st.push(geom.sweep([[-0.03, FAHRBAHN - 0.04], [0.03, FAHRBAHN - 0.04], [0.03, FAHRBAHN + 0.003], [-0.03, FAHRBAHN + 0.003]], [[p[0], 0.0, p[1]] for p in kopf], false, 20))
+    st.push(geom.sweep([[-0.01, FAHRBAHN - 0.04], [0.01, FAHRBAHN - 0.04], [0.01, FAHRBAHN + 0.001], [-0.01, FAHRBAHN + 0.001]], [[p[0], 0.0, p[1]] for p in leit], false, 20))
+  }
+  return [ht.teil(geom.merge(st).uv(1), "schiene", "schiene")]
 }
 
 /// Ein Auslegermast bei (x, z) auf dem Gehweg, der Ausleger reicht zur Gleisachse bei z_gleis (über die Fahrbahn); der

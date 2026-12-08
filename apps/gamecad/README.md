@@ -183,6 +183,30 @@ abgeleitet sind (`derived`), Blöcke ihre Parzellenbreiten, Tiefe und Samen. `st
 Straßenfläche in ihren Stücken: je eines für die Strecke eines Wegs oder eine Kreuzung (`junction`), mit dem Weg
 (`way`, bei einer Kreuzung ihr erster), der Fläche und den Ringen (Löcher andersherum).
 
+**Was die Stadt von Spiel 2 dazu braucht (GC6, `src/town.rs`):** abgeleitet beim Export, damit GameCAD der eine Ort bleibt,
+an dem die Stadt geändert wird, und die Module der Stadt (`apps/game2/content/stadt`) nur bauen:
+
+- je Parzelle ihre Vorderseite als Zug (`run`), ihre Hausnummer (`number`) und die **Bauplätze ihrer Häuser** (`lots`: je
+  `{a, b, depth, left, right, number}`): Rechtecke an der Vorderseite, die in die Parzelle passen (die Front durch den
+  innersten Punkt des Zugs, so breit, wie die Parzelle bis 11,5 m Tiefe erlaubt, sonst flacher; breiter als 14,5 m geteilt;
+  schmaler als 4,6 m: kein Haus), was an ihren Seiten liegt (`house`: ein anderer Bauplatz oder ein Sonderbau daneben,
+  `corner`: ein Weg, `free`), die Hausnummer an ihrem Weg (links der Richtung ungerade, rechts gerade, um einen Platz der
+  Reihe nach);
+- je Punkt der Boden, auf dem er steht (`ground`), je Haltestelle der Platz ihres Schilds (`sign`);
+- `town`: die Zellen der Stadt (128 m, wie die Zellen von Spiel 2; um die Parzellen und Sonderbauten mit 24 m Rand), die
+  Zahl der Bauplätze und der Parzellen ohne Haus;
+- `ground`: je Zelle ihre Flächen nach Art (`road` und `plaza` 15 cm unter den Gehwegen, `walk`, `lane`, `path`, `square`,
+  `yard`, `green`, `rail`, `water`, `land`) mit Belag und Ringen auf den Millimeter; sie füllen jede Zelle genau einmal,
+  Stücke, die sich nur an einer Ecke berühren, liegen 1 mm auseinander;
+- `ground_lines`: je Zelle die Bordsteine (`kerb`: die tiefe Fahrbahn links der Richtung) und Ufer (`bank`: das Wasser links);
+- `tram_poles`: die Masten der Straßenbahn alle 30 m auf dem Gehweg neben dem Gleis (auf einem Platz auf seinem Pflaster),
+  je mit dem Punkt des Gleises, über dem ihr Ausleger endet;
+- `trees`: die Bäume der Punkte und, verstreut, die der Parks, Gärten und Friedhöfe in der Stadt.
+
+Die Gruppe `town` von `--check` prüft das an Entwurf 2 (jeder Bauplatz in seiner Parzelle, keiner über einem anderen, die
+Flächen füllen jede Zelle, Bordsteine und Ufer an der richtigen Seite, Masten neben dem Gleis, JFScript liest es) und dass
+`apps/game2/content/stadt/citymap.jfs` der Export des Entwurfs ist.
+
 ```js
 let plan = import("citymap.jfs")
 for p in plan.parcels {
@@ -228,13 +252,14 @@ ihn erzeugt (`entwurf_2.py all build/win/gamecad.exe AUS.citymap`: gezeichneter 
 | `src/checks.rs` | die Prüfregeln |
 | `src/derive.rs` | (GC3) Straßenfläche, Blöcke, Parzellen und Brücken aus `geom::plan` |
 | `src/export.rs` | das JFScript-Modul |
+| `src/town.rs` | (GC6) was die Stadt von Spiel 2 dazu braucht: Bauplätze, Hausnummern, Boden je Zelle, Bordsteine, Ufer, Masten, Bäume |
 | `src/draw.rs` | der Plan als `render2d`-Szene, Bilder über den CPU-Weg |
 | `src/labels.rs` | wohin die Namen kommen |
 | `src/sheet.rs` | die Prüfbögen, die Ansichten Welt, Stadt, Markt |
 | `src/app.rs`, `view.rs`, `tools.rs`, `panel.rs` | der Editor: Befehle, Ansicht, Werkzeuge, Bereiche |
 | `src/shell.rs`, `ribbon.rs`, `backstage.rs`, `icons.rs` | das Fenster wie JFDiagrammer: Titelleiste, Menüband, Backstage, angedockte Bereiche, Statusleiste, Icons |
 | `icons/`, `tools/mkicons.py` | die Icons (SVG, JFDiagrammers Zeichenregeln und Umwandler) -> `src/icons_data.rs` |
-| `src/t_core.rs`, `t_draft.rs` | die Testgruppen von `--check` |
+| `src/t_core.rs`, `t_draft.rs`, `t_town.rs` | die Testgruppen von `--check` |
 | `tests/*.uis` | die Skripte der Oberfläche (ohne Fenster, `--no-gpu`) |
 | `tools/entwurf_1.py`, `tools/entwurf_2.py` | haben die Entwürfe einmal erzeugt |
 | `plans/` | die Entwürfe |

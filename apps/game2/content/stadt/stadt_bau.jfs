@@ -21,6 +21,7 @@ let bahn = import("bahn.jfs")
 let fs = import("fassade.jfs")
 let zf = import("zufall.jfs")
 let einzel = import("einzel.jfs")
+let innen = import("innen.jfs")
 
 let plan = sp.plan
 
@@ -174,6 +175,10 @@ fn platte_hoch(ring, y0, h) {
   return geom.region([ring], h).rotate_x(90).move(0, y0 + h, 0)
 }
 
+/// die Läden und Gasthäuser des Plans mit einem Raum hinter der Tür (nach dem Namen der Parzelle)
+let INNENRAEUME = {"Gasthaus Zum Goldenen Hirsch": "gaststube", "Apotheke am Markt": "offizin"}
+let innen_anker = []
+
 /// Die Häuser der Parzellen mit ihrer Front im Bereich b, die Zwickel zwischen ihnen.  {haeuser, info, kameras}
 fn haeuser(b, vergeben, wege = nil, nah = nil) {
   let liste = sp.parzellen(b)
@@ -199,7 +204,18 @@ fn haeuser(b, vergeben, wege = nil, nah = nil) {
       let l = sp.lage(lot)
       let x0 = hp.x0
       let w0 = sp.welt(lot)
-      setze(h.teile, fn(m) { return w0(m.move(x0, 0, 0)) }, l.mx, l.mz, "haus")
+      let teile = h.teile
+      // ein Raum hinter der Tür (die Gaststube, die Offizin der Apotheke): eingerichtet aus den Modulen von innen.jfs
+      let raumart = i == 0 ? INNENRAEUME[p.name] : nil
+      if raumart != nil && pl.D >= 5.5 {
+        teile = innen.raum_haus(teile, pl, raumart)
+        let r = innen.raum_von(pl)
+        let ort = fn(x, y, z) { return [lot.a[0] + l.dx * (x0 + x) + l.nx * z, y, lot.a[1] + l.dz * (x0 + x) + l.nz * z] }
+        let tu = len(h.info.tueren) > 0 ? h.info.tueren[0] : {x: pl.W / 2, w: 0}
+        innen_anker.push({name: "${raumart}_tuer", text: p.name, at: ort(tu.x + tu.w / 2, pl.s, 0.0), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
+        innen_anker.push({name: "${raumart}_raum", text: p.name, at: ort((r.x0 + r.x1) / 2, r.y0 + 0.03, (r.z0 + r.z1) / 2), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
+      }
+      setze(teile, fn(m) { return w0(m.move(x0, 0, 0)) }, l.mx, l.mz, "haus")
       n += 1
       // die Ecken für die Zwickel: die Ecken des Hauses an der Front, die Seiten nach hinten (-n)
       let ea = [lot.a[0] + l.dx * x0, lot.a[1] + l.dz * x0]
@@ -235,7 +251,7 @@ fn haeuser(b, vergeben, wege = nil, nah = nil) {
       }
     }
   }
-  return {haeuser: n, zwickel: zw, info: info, kameras: kameras}
+  return {haeuser: n, zwickel: zw, info: info, kameras: kameras, anker: innen_anker}
 }
 
 // ---------------------------------------------------------------- Straßenbahn, Möbel, Bäume
@@ -320,7 +336,7 @@ fn bahn_bauen(b) {
 fn _gleis(linie, h) {
   let mx = (linie[0][0] + linie[len(linie) - 1][0]) / 2
   let mz = (linie[0][1] + linie[len(linie) - 1][1]) / 2
-  setze(bahn.schienen(linie, 1.0), fn(m) { return m }, mx, mz, "schienen")
+  setze(bahn.schienen_zug(linie, 1.0), fn(m) { return m }, mx, mz, "schienen")
   setze(bahn.draht(linie, h), fn(m) { return m }, mx, mz, "fahrdraht")
 }
 
@@ -377,8 +393,9 @@ fn baum(t) {
   let h = zf.zw(r, 7.0, 11.0)
   let k = zf.zw(r, 2.2, 3.4)
   let teile = [ht.teil(geom.cone(0.22, h * 0.55, 10, 0.14).move(0, -0.02, 0).uv(0.5), "eiche_dunkel", "baum stamm")]
-  let kr = [geom.sphere(k, 12, 8).scale(1.0, 0.85, 1.0).move(0, h * 0.5 + k * 0.6, 0)]
-  kr.push(geom.sphere(k * 0.75, 10, 6).move(k * 0.45, h * 0.5 + k * 1.2, k * 0.2))
+  // die Krone sitzt auf dem Stamm (er reicht 0,5 m in sie), eine zweite Kugel steckt in der ersten
+  let kr = [geom.sphere(k, 12, 8).scale(1.0, 0.85, 1.0).move(0, h * 0.55 - 0.5, 0)]
+  kr.push(geom.sphere(k * 0.75, 10, 6).move(k * 0.45, h * 0.55 - 0.5 + k * 0.6, k * 0.2))
   teile.push(ht.teil(geom.union(kr).uv(1), "rasen", "baum krone"))
   return teile
 }
@@ -467,6 +484,7 @@ fn bauen(b, o = {}) {
     ergebnis.zwickel = h.zwickel
     ergebnis.info = h.info
     ergebnis.kameras = h.kameras
+    for a in h.anker { ergebnis.anker.push(a) }
   }
   if o.sonderbauten ?? true {
     for s in plan.specials {

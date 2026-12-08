@@ -71,6 +71,8 @@ let _defs = [
   ["schotter", {texture: "granite", color: "#8b8378", tile: 0.4, seed: 24}],
   ["flussbett", {texture: "cobble", color: "#5d5546", tile: 1.5, seed: 25}],
   ["flusswasser", {texture: "glass", color: "#33545a", tile: 3.0, wear: 0.1, alpha: 0.82, seed: 26}],
+  // die Innenräume: Dielen
+  ["dielen", {texture: "boards", color: "#8a6a48", color2: "#76583a", tile: 1.2, wear: 0.5, count: 6, seed: 27}],
 ]
 
 /// alle Materialien der Stilprobe und der Stadt festlegen

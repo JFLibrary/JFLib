@@ -14,6 +14,8 @@ let kirche = import("kirche.jfs")
 let bahnhof = import("bahnhof.jfs")
 let bruecke = import("bruecke.jfs")
 let boden = import("boden.jfs")
+let innen = import("innen.jfs")
+let muehle = import("muehle.jfs")
 
 model.allow(["denkmal *"], ["denkmal *"])
 model.allow("denkmal stufe", ["platz", "gehweg", "hof", "gruen"], 0.021)
@@ -91,6 +93,8 @@ fn bauen(s) {
   if s.kind == "town_hall" {
     let b = rh.bauen(r.W, r.D - 0.05)
     let h = b.halle
+    // die Halle hinter dem Portal, eingerichtet (innen.jfs)
+    for q in innen.halle(h) { b.teile.push(q) }
     return {
       teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]], innen: {art: "rathaushalle", raum: h, welt: r.welt},
       anker: [
@@ -108,6 +112,10 @@ fn bauen(s) {
         {name: "kirche_westportal", at: r.ort(b.westtuer.x, 0.6, b.westtuer.z), gier: r.gier + 90},
       ],
     }
+  }
+  if s.kind == "mill" {
+    let b = muehle.bauen(r.W, r.D)
+    return {teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]], anker: [{name: "muehle_tuer", at: r.ort(b.tuer.x, b.tuer.y, 0.0), gier: r.gier}]}
   }
   if s.kind == "bridge" {
     return bruecke_bauen(s.bruecke)
