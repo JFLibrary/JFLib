@@ -566,7 +566,7 @@ dependencies = [
  "jflib-plat",
  "jflib-render2d",
  "jflib-rt",
- "jflib-style-winui",
+ "jflib-style-netlab",
  "jflib-text",
  "jflib-ui",
  "jfscript",
