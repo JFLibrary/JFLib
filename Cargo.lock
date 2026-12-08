@@ -555,6 +555,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "gamecad"
+version = "0.1.0"
+dependencies = [
+ "jflib-build",
+ "jflib-geom",
+ "jflib-gfx",
+ "jflib-gpu",
+ "jflib-img-png",
+ "jflib-plat",
+ "jflib-render2d",
+ "jflib-rt",
+ "jflib-style-winui",
+ "jflib-text",
+ "jflib-ui",
+ "jfscript",
+]
+
+[[package]]
 name = "gamedemo"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,18 @@
+# apps/gamecad/PACKAGE: the app's identity and packages (docs/PACKAGING.md)
+#   python tools/package.py gamecad --formats all
+# version= is the app's own version (MAJOR.MINOR.PATCH, docs/VERSIONING.md); the program reads it
+# as rt::app_version!(), the packages and lib/update use it.  The library has its own (Cargo.toml).
+display=GameCAD
+version=0.1.0
+publisher=JFLib
+summary=Die Stadt von Spiel 2 planen
+description=GameCAD: ein kleines CAD, in dem die Stadt von Spiel 2 erst in 2D gezeichnet und geplant wird (Straßen, Gassen, Parzellen, Plätze, Fluss, Brücken, Straßenbahn), mit Prüfregeln und dem Export als JFScript-Modul und als Bild.
+generic=Stadtplan-Editor
+categories=Graphics;2DGraphics;Development;
+deb_name=gamecad
+# Flatpak, AppStream and the MSIX identity: reverse DNS of a domain or project you control
+app_id=org.jflib.gamecad
+homepage=https://github.com/JFLibrary/JFLib
+default_win=winui
+default_linux=winui
+styles=winui

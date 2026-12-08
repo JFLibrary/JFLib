@@ -1,0 +1,848 @@
+// checks -- the plan's rules (docs/GAMECAD.md "Prüfregeln") on the drawn geometry only: centre lines with their
+// widths, areas as drawn.  The derived geometry of GC3 (street areas with crossings, blocks, parcels) is not needed:
+// a band of a width along a centre line is enough to tell whether it overlaps an area, reaches a parcel or carries
+// the tram.  Each finding names the rule, the two things involved (a: orange, b: blue on the inspection sheet; 0:
+// none), the place (ringed red) and a text.  The findings come sorted (rule, a, b, place): the same plan gives the
+// same list on every machine.
+//
+//   world       everything inside the world (3 x 3 km)
+//   access      every parcel and special building touches a street, a lane or a square over at least ACCESS_MIN m
+//               (a door must be reachable); its front: the edge that touches longest
+//   network     the ways (streets, lanes, paths) and squares form one connected net
+//   open_end    a way's end that meets nothing is a marked dead end
+//   width       lanes 2.5 to 5 m, streets 6 m (the carriageway), streets the tram runs along 8 m, paths 1 m
+//   overlap     parcels, special buildings, squares, blocks, water, rails and ways do not overlap, except a way or a
+//               railway over water on a bridge (ways crossing ways and squares are a net, not an overlap)
+//   bridge      a bridge lies on its way, spans its water fully (both ends on land) and the water flows under it
+//   tram        the tram runs on streets and squares only; its stops lie on it at most STOP_GAP m apart, one at each end
+//   start       one start point for the figure
+
+use alloc::collections::BTreeMap;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use geom::region::{self, FillRule, Operand};
+use ui::i18n::{t, tf};
+
+use crate::geo::*;
+use crate::model::*;
+
+/// what overlaps less than this does not count (m; the plan is kept to the centimetre)
+pub const TOL: f64 = 0.05;
+/// an area overlap smaller than this does not count (m²)
+pub const AREA_TOL: f64 = 0.5;
+/// a parcel's edge counts as at a way when it lies at most this far beyond the way's edge (m)
+pub const ACCESS_REACH: f64 = 1.5;
+/// a parcel needs at least this much of its edge at a way (m): a door
+pub const ACCESS_MIN: f64 = 2.0;
+/// the minimum widths (m)
+pub const LANE_MIN: f64 = 2.5;
+pub const LANE_MAX: f64 = 5.0;
+pub const STREET_MIN: f64 = 6.0;
+pub const TRAM_STREET_MIN: f64 = 8.0;
+pub const PATH_MIN: f64 = 1.0;
+/// the longest way between two tram stops (m), how far the line's ends may be from a stop
+pub const STOP_GAP: f64 = 400.0;
+pub const STOP_END: f64 = 50.0;
+/// a stop lies at most this far from its line (m)
+pub const STOP_NEAR: f64 = 3.0;
+/// the tram runs along a street when it follows it for at least this long (m)
+pub const TRAM_ALONG: f64 = 20.0;
+
+/// the rules, in the order of the list
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Rule {
+    World,
+    Access,
+    Network,
+    OpenEnd,
+    Width,
+    Overlap,
+    Bridge,
+    Tram,
+    Start,
+}
+
+impl Rule {
+    pub fn token(self) -> &'static str {
+        match self {
+            Rule::World => "world",
+            Rule::Access => "access",
+            Rule::Network => "network",
+            Rule::OpenEnd => "open_end",
+            Rule::Width => "width",
+            Rule::Overlap => "overlap",
+            Rule::Bridge => "bridge",
+            Rule::Tram => "tram",
+            Rule::Start => "start",
+        }
+    }
+
+    /// the German title (translated)
+    pub fn title(self) -> &'static str {
+        match self {
+            Rule::World => t("Außerhalb der Welt"),
+            Rule::Access => t("Kein Zugang"),
+            Rule::Network => t("Nicht im Wegenetz"),
+            Rule::OpenEnd => t("Offenes Ende"),
+            Rule::Width => t("Breite"),
+            Rule::Overlap => t("Überlappung"),
+            Rule::Bridge => t("Brücke"),
+            Rule::Tram => t("Straßenbahn"),
+            Rule::Start => t("Startpunkt"),
+        }
+    }
+}
+
+/// one finding
+#[derive(Clone, Debug, PartialEq)]
+pub struct Finding {
+    pub rule: Rule,
+    /// the thing it is about (orange) and the other one involved (blue); 0: none
+    pub a: u32,
+    pub b: u32,
+    /// the place (ringed red) and how far around it to look (m)
+    pub at: P,
+    pub r: f64,
+    pub text: String,
+}
+
+/// what the checks found besides the findings: each parcel's (and special building's) front
+#[derive(Clone, Debug, Default)]
+pub struct Report {
+    pub findings: Vec<Finding>,
+    /// item id -> (edge index, the way or square it faces, how long it touches)
+    pub fronts: BTreeMap<u32, (u32, u32, f64)>,
+    /// the streets the tram runs along
+    pub tram_streets: Vec<u32>,
+}
+
+/// a label of an item for the texts: "Straße 12 „Bahnhofstraße“"
+pub fn label(it: &Item) -> String {
+    if it.name.is_empty() {
+        format!("{} {}", t(it.sub_label()), it.id)
+    } else {
+        format!("{} {} „{}“", t(it.sub_label()), it.id, it.name)
+    }
+}
+
+fn find(rule: Rule, a: u32, b: u32, at: P, r: f64, text: String) -> Finding {
+    Finding { rule, a, b, at: [q(at[0]), q(at[1])], r, text }
+}
+
+/// the half width of an item's band at the point of segment i nearest to t (a river's interpolated)
+fn half(it: &Item, i: usize, t: f64) -> f64 {
+    if it.kind == Kind::River {
+        let n = it.pts.len();
+        let a = it.width_at(i.min(n - 1));
+        let b = it.width_at((i + 1).min(n - 1));
+        0.5 * (a + (b - a) * t)
+    } else {
+        0.5 * it.band_width()
+    }
+}
+
+/// run every rule
+pub fn check(p: &Plan) -> Report {
+    let mut r = Report::default();
+    let by_id: BTreeMap<u32, &Item> = p.items.iter().map(|i| (i.id, i)).collect();
+    world(p, &mut r);
+    access(p, &mut r);
+    network(p, &mut r);
+    tram(p, &by_id, &mut r);
+    widths(p, &mut r);
+    overlaps(p, &mut r);
+    bridges(p, &by_id, &mut r);
+    start(p, &mut r);
+    r.findings.sort_by(|x, y| {
+        (x.rule, x.a, x.b).cmp(&(y.rule, y.a, y.b)).then(x.at[0].partial_cmp(&y.at[0]).unwrap_or(core::cmp::Ordering::Equal))
+                                                   .then(x.at[1].partial_cmp(&y.at[1]).unwrap_or(core::cmp::Ordering::Equal))
+    });
+    r
+}
+
+// ---------------------------------------------------------------- world
+
+fn world(p: &Plan, r: &mut Report) {
+    let w = p.world;
+    for it in &p.items {
+        if let Some(pt) = it.pts.iter().find(|q| q[0] < w[0] || q[0] > w[2] || q[1] < w[1] || q[1] > w[3]) {
+            r.findings.push(find(Rule::World, it.id, 0, *pt, 30.0, tf("{} liegt außerhalb der Welt ({} m × {} m)",
+                                                                       &[&label(it), &format!("{}", (w[2] - w[0]) as i64), &format!("{}", (w[3] - w[1]) as i64)])));
+        }
+    }
+}
+
+// ---------------------------------------------------------------- access
+
+/// the ways and squares a door may open to
+fn access_targets(p: &Plan) -> Vec<&Item> {
+    p.items.iter().filter(|i| matches!(i.kind, Kind::Street | Kind::Lane | Kind::Square)).collect()
+}
+
+/// how long each edge of a ring touches each target: for every edge the best (target, length)
+fn touching(ring: &[P], targets: &[&Item]) -> Vec<(u32, f64)> {
+    let n = ring.len();
+    let mut out = vec![(0u32, 0.0f64); n];
+    let rb = {
+        let mut b = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+        for q in ring {
+            b = [b[0].min(q[0]), b[1].min(q[1]), b[2].max(q[0]), b[3].max(q[1])];
+        }
+        [b[0] - ACCESS_REACH, b[1] - ACCESS_REACH, b[2] + ACCESS_REACH, b[3] + ACCESS_REACH]
+    };
+    let near: Vec<&&Item> = targets.iter().filter(|t| boxes_meet(t.reach(), rb, 0.0)).collect();
+    for e in 0..n {
+        let (a, b) = (ring[e], ring[(e + 1) % n]);
+        let l = dist(a, b);
+        if l <= 0.0 {
+            continue;
+        }
+        // samples every 0.5 m, a quarter metre in from the corners
+        let k = ((l / 0.5) as usize).max(1);
+        let step = l / k as f64;
+        let mut per: Vec<(u32, f64)> = Vec::new();
+        for s in 0..k {
+            let at = lerp(a, b, ((s as f64 + 0.5) * step) / l);
+            for tg in &near {
+                let ok = if tg.kind == Kind::Square {
+                    let d = closest_on_line(at, &tg.pts, true).0;
+                    d <= ACCESS_REACH && !inside(at, &tg.pts) || d <= TOL
+                } else {
+                    let (d, _, _, _) = closest_on_line(at, &tg.pts, false);
+                    d <= 0.5 * tg.band_width() + ACCESS_REACH
+                };
+                if ok {
+                    match per.iter_mut().find(|x| x.0 == tg.id) {
+                        Some(x) => x.1 += step,
+                        None => per.push((tg.id, step)),
+                    }
+                }
+            }
+        }
+        for (id, len) in per {
+            if len > out[e].1 + 1e-9 || (len >= out[e].1 - 1e-9 && out[e].0 != 0 && id < out[e].0) {
+                out[e] = (id, len);
+            }
+        }
+    }
+    out
+}
+
+fn access(p: &Plan, r: &mut Report) {
+    let targets = access_targets(p);
+    for it in p.items.iter().filter(|i| matches!(i.kind, Kind::Parcel | Kind::Special)) {
+        let edges = touching(&it.pts, &targets);
+        // the front: the given edge, else the edge that touches longest (the first of equals)
+        let mut best = 0usize;
+        for (e, x) in edges.iter().enumerate() {
+            if x.1 > edges[best].1 + 1e-9 {
+                best = e;
+            }
+        }
+        let front = match it.front {
+            Some(f) if (f as usize) < edges.len() => f as usize,
+            _ => best,
+        };
+        let (tid, len) = edges[front];
+        if len + 1e-9 >= ACCESS_MIN {
+            r.fronts.insert(it.id, (front as u32, tid, q(len)));
+            continue;
+        }
+        // nothing within reach: the nearest way or square
+        let c = centroid(&it.pts);
+        let mut near = (f64::MAX, 0u32, c);
+        for tg in &targets {
+            let closed = tg.kind == Kind::Square;
+            let (d, at, _, _) = closest_on_line(c, &tg.pts, closed);
+            if d < near.0 {
+                near = (d, tg.id, at);
+            }
+        }
+        if it.front.is_some() && edges[best].1 + 1e-9 >= ACCESS_MIN {
+            let mid = lerp(it.pts[front], it.pts[(front + 1) % it.pts.len()], 0.5);
+            r.findings.push(find(Rule::Access, it.id, edges[best].0, mid, 15.0, tf("Die Vorderseite (Kante {}) von {} liegt an keinem Weg; Kante {} läge an einem",
+                                                                                     &[&format!("{front}"), &label(it), &format!("{best}")])));
+            r.fronts.insert(it.id, (best as u32, edges[best].0, q(edges[best].1)));
+            continue;
+        }
+        let ring_at = closest_on_line(near.2, &it.pts, true).1;
+        r.findings.push(find(Rule::Access, it.id, near.1, lerp(ring_at, near.2, 0.5), 20.0,
+                             tf("{} grenzt an keine Straße, Gasse und keinen Platz (mindestens {} m für eine Tür)", &[&label(it), &format!("{}", ACCESS_MIN as u32)])));
+    }
+}
+
+// ---------------------------------------------------------------- network and open ends
+
+/// where a point meets a way or square other than `own`: (the id, the place), the nearest first
+fn meets(p: P, own: u32, nodes: &[&Item]) -> Option<(u32, P)> {
+    let mut best: Option<(f64, u32, P)> = None;
+    for n in nodes {
+        if n.id == own {
+            continue;
+        }
+        let (ok, d, at) = if n.kind == Kind::Square {
+            let (d, at, _, _) = closest_on_line(p, &n.pts, true);
+            (inside(p, &n.pts) || d <= 1.0, d, at)
+        } else {
+            let (d, at, _, _) = closest_on_line(p, &n.pts, false);
+            (d <= (0.5 * n.band_width()).max(1.0) + 0.5, d, at)
+        };
+        if ok && best.is_none_or(|b| d < b.0) {
+            best = Some((d, n.id, at));
+        }
+    }
+    best.map(|b| (b.1, b.2))
+}
+
+fn root(parent: &mut [usize], mut x: usize) -> usize {
+    while parent[x] != x {
+        parent[x] = parent[parent[x]];
+        x = parent[x];
+    }
+    x
+}
+
+fn network(p: &Plan, r: &mut Report) {
+    let nodes: Vec<&Item> = p.items.iter().filter(|i| i.kind.is_way() || i.kind == Kind::Square).collect();
+    if nodes.is_empty() {
+        return;
+    }
+    let mut parent: Vec<usize> = (0..nodes.len()).collect();
+    let pos = |id: u32| nodes.iter().position(|n| n.id == id);
+    let join = |parent: &mut Vec<usize>, a: usize, b: usize| {
+        let (x, y) = (root(parent, a), root(parent, b));
+        if x != y {
+            parent[x.max(y)] = x.min(y);
+        }
+    };
+    // ends that meet something, and centre lines that cross
+    for (i, n) in nodes.iter().enumerate() {
+        if !n.kind.is_way() {
+            continue;
+        }
+        let ends = [(0usize, OPEN_START), (n.pts.len() - 1, OPEN_END)];
+        for (k, flag) in ends {
+            let e = n.pts[k];
+            match meets(e, n.id, &nodes) {
+                Some((id, _)) => {
+                    if let Some(j) = pos(id) {
+                        join(&mut parent, i, j);
+                    }
+                }
+                None => {
+                    if n.open & flag == 0 && !(n.pts.len() > 2 && k == n.pts.len() - 1 && dist(n.pts[0], e) < 0.01) {
+                        r.findings.push(find(Rule::OpenEnd, n.id, 0, e, 15.0, tf("Ein Ende von {} trifft auf nichts: als Sackgasse markieren oder anschließen", &[&label(n)])));
+                    }
+                }
+            }
+        }
+    }
+    for i in 0..nodes.len() {
+        for j in i + 1..nodes.len() {
+            let (a, b) = (nodes[i], nodes[j]);
+            if !boxes_meet(a.reach(), b.reach(), -0.5) {
+                continue;
+            }
+            let ca = a.kind == Kind::Square;
+            let cb = b.kind == Kind::Square;
+            let mut hit = false;
+            'segs: for (a0, a1) in segs(&a.pts, ca) {
+                for (b0, b1) in segs(&b.pts, cb) {
+                    if seg_cross(a0, a1, b0, b1).is_some() {
+                        hit = true;
+                        break 'segs;
+                    }
+                }
+            }
+            // a way running into a square through its middle, or along its edge (its band touching it)
+            if !hit && ca != cb {
+                let (way, sq) = if ca { (b, a) } else { (a, b) };
+                hit = way.pts.iter().any(|q| inside(*q, &sq.pts));
+                let reach = 0.5 * way.band_width() + 0.5;
+                'edge: for (a0, a1) in segs(&way.pts, false) {
+                    for (b0, b1) in segs(&sq.pts, true) {
+                        if hit || seg_seg(a0, a1, b0, b1).0 <= reach {
+                            hit = true;
+                            break 'edge;
+                        }
+                    }
+                }
+            }
+            if hit {
+                join(&mut parent, i, j);
+            }
+        }
+    }
+    // the main net: the component with the longest ways
+    let mut total: BTreeMap<usize, f64> = BTreeMap::new();
+    for (i, n) in nodes.iter().enumerate() {
+        let c = root(&mut parent, i);
+        *total.entry(c).or_insert(0.0) += if n.kind.is_way() { length(&n.pts, false) } else { 0.0 };
+    }
+    let mut main = 0usize;
+    let mut best = -1.0;
+    for (&c, &l) in &total {
+        if l > best + 1e-9 {
+            best = l;
+            main = c;
+        }
+    }
+    for (&c, _) in &total {
+        if c == main {
+            continue;
+        }
+        let members: Vec<usize> = (0..nodes.len()).filter(|&i| root(&mut parent, i) == c).collect();
+        // the longest member, and the nearest place of the main net to it
+        let mut lead = members[0];
+        for &m in &members {
+            if length(&nodes[m].pts, nodes[m].kind == Kind::Square) > length(&nodes[lead].pts, nodes[lead].kind == Kind::Square) {
+                lead = m;
+            }
+        }
+        let mut near = (f64::MAX, 0u32, [0.0, 0.0], [0.0, 0.0]);
+        for m in &members {
+            for (i, o) in nodes.iter().enumerate() {
+                if root(&mut parent, i) != main {
+                    continue;
+                }
+                for (a0, a1) in segs(&nodes[*m].pts, nodes[*m].kind == Kind::Square) {
+                    for (b0, b1) in segs(&o.pts, o.kind == Kind::Square) {
+                        let (d, x, y) = seg_seg(a0, a1, b0, b1);
+                        if d < near.0 {
+                            near = (d, o.id, x, y);
+                        }
+                    }
+                }
+            }
+        }
+        let at = if near.0 < f64::MAX { lerp(near.2, near.3, 0.5) } else { nodes[lead].pts[0] };
+        let names: Vec<String> = members.iter().take(4).map(|&m| label(nodes[m])).collect();
+        r.findings.push(find(Rule::Network, nodes[lead].id, near.1, at, (0.5 * near.0).clamp(20.0, 200.0),
+                             tf("{} hängt nicht am übrigen Wegenetz ({} m bis dorthin)", &[&names.join(", "), &format!("{}", near.0 as i64)])));
+    }
+}
+
+// ---------------------------------------------------------------- widths
+
+fn widths(p: &Plan, r: &mut Report) {
+    for it in &p.items {
+        let (min, max, what) = match it.kind {
+            Kind::Lane => (LANE_MIN, LANE_MAX, t("Gasse")),
+            Kind::Street if r.tram_streets.contains(&it.id) => (TRAM_STREET_MIN, f64::MAX, t("Straße mit Straßenbahn (Fahrbahn)")),
+            Kind::Street => (STREET_MIN, f64::MAX, t("Straße (Fahrbahn)")),
+            Kind::Path => (PATH_MIN, f64::MAX, t("Weg")),
+            _ => continue,
+        };
+        let w = it.width;
+        if w + 1e-9 < min || w - 1e-9 > max {
+            let mid = at_length(&it.pts, 0.5 * length(&it.pts, false));
+            let text = if w < min {
+                tf("{} ist {} m breit, eine {} mindestens {} m", &[&label(it), &crate::format::num(w), what, &crate::format::num(min)])
+            } else {
+                tf("{} ist {} m breit, eine {} höchstens {} m (sonst eine Straße)", &[&label(it), &crate::format::num(w), what, &crate::format::num(max)])
+            };
+            r.findings.push(find(Rule::Width, it.id, 0, mid, 20.0, text));
+        }
+    }
+}
+
+// ---------------------------------------------------------------- overlaps
+
+/// what kind of thing takes part in the overlap rule
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Role {
+    /// parcels and special buildings
+    Lot,
+    Square,
+    Block,
+    WaterArea,
+    River,
+    Way,
+    Rail,
+}
+
+fn role(k: Kind) -> Option<Role> {
+    Some(match k {
+        Kind::Parcel | Kind::Special => Role::Lot,
+        Kind::Square => Role::Square,
+        Kind::Block => Role::Block,
+        Kind::Water => Role::WaterArea,
+        Kind::River => Role::River,
+        Kind::Street | Kind::Lane | Kind::Path => Role::Way,
+        Kind::Railway => Role::Rail,
+        _ => return None,
+    })
+}
+
+/// may these two overlap (ways cross ways and run into squares; blocks hold their parcels; waters join; rails cross
+/// ways at level)
+fn allowed(a: Role, b: Role) -> bool {
+    use Role::*;
+    matches!((a, b), (Way, Way) | (Way, Square) | (Square, Way) | (Block, Lot) | (Lot, Block) | (WaterArea, WaterArea) | (WaterArea, River) | (River, WaterArea)
+                     | (River, River) | (Way, Rail) | (Rail, Way) | (Rail, Rail) | (Rail, Square) | (Square, Rail))
+}
+
+fn is_water(r: Role) -> bool {
+    matches!(r, Role::River | Role::WaterArea)
+}
+
+/// the bridges that may carry a way over a water
+fn bridges_of<'a>(p: &'a Plan, way: &Item, water: &Item) -> Vec<&'a Item> {
+    p.of(Kind::Bridge).filter(|b| (b.way == 0 || b.way == way.id) && (b.water == 0 || b.water == water.id)).collect()
+}
+
+/// where a way (or railway) and a water overlap without a bridge: the way's centre line sampled every 0.5 m; a sample in
+/// the water must lie on a bridge (depth 1000 in the result), a sample whose band only reaches the water must lie within
+/// the way's half width of a bridge (its approach), else the way runs too close to the water (depth: how far into it)
+fn over_water_spots(p: &Plan, way: &Item, water: &Item) -> Vec<(P, f64)> {
+    let brs = bridges_of(p, way, water);
+    let hw = 0.5 * way.band_width();
+    let wb = water.reach();
+    let mut out = Vec::new();
+    let ring = if water.kind == Kind::River { None } else { Some(&water.pts) };
+    for (a, b) in segs(&way.pts, false) {
+        let sb = [a[0].min(b[0]) - hw, a[1].min(b[1]) - hw, a[0].max(b[0]) + hw, a[1].max(b[1]) + hw];
+        if !boxes_meet(sb, wb, 0.0) {
+            continue;
+        }
+        let l = dist(a, b);
+        let n = ((l / 0.5) as usize).clamp(1, 200_000);
+        for k in 0..=n {
+            let s = lerp(a, b, k as f64 / n as f64);
+            // how deep the sample lies in the water (> 0: its centre is in it), how far its band reaches in
+            let (inside_by, reach_by) = match ring {
+                Some(r) => {
+                    let d = closest_on_line(s, r, true).0;
+                    if inside(s, r) { (d, d + hw) } else { (-d, hw - d) }
+                }
+                None => {
+                    let (d, _, i, _) = closest_on_line(s, &water.pts, false);
+                    let (s0, s1) = (water.pts[i], water.pts[(i + 1).min(water.pts.len() - 1)]);
+                    let h = half(water, i, closest_on_seg(s, s0, s1).1);
+                    (h - d, h + hw - d)
+                }
+            };
+            if inside_by > TOL {
+                if !brs.iter().any(|br| dist_seg(s, br.pts[0], br.pts[1]) <= 0.5 + TOL) {
+                    out.push((s, 1000.0));
+                }
+            } else if reach_by > TOL && !brs.iter().any(|br| dist_seg(s, br.pts[0], br.pts[1]) <= hw + 0.5) {
+                out.push((s, reach_by));
+            }
+        }
+    }
+    out
+}
+
+/// the places where a band (centre line and half widths) comes into a ring by more than TOL: (the place on the
+/// centre line, the depth)
+fn band_into_ring(band: &Item, ring: &[P]) -> Vec<(P, f64)> {
+    let mut out = Vec::new();
+    let pieces = band_pieces(band);
+    for (a, b, h) in pieces {
+        // the centre line inside, or crossing the ring
+        let mut spot: Option<(P, f64)> = None;
+        for (c, d) in segs(ring, true) {
+            if let Some((x, _, _)) = seg_cross(a, b, c, d) {
+                spot = Some((x, h));
+                break;
+            }
+        }
+        if spot.is_none() && inside(lerp(a, b, 0.5), ring) {
+            spot = Some((lerp(a, b, 0.5), h));
+        }
+        if spot.is_none() {
+            let mut best = (f64::MAX, a);
+            for (c, d) in segs(ring, true) {
+                let (dd, x, _) = seg_seg(a, b, c, d);
+                if dd < best.0 {
+                    best = (dd, x);
+                }
+            }
+            if best.0 < h - TOL {
+                spot = Some((best.1, h - best.0));
+            }
+        }
+        if let Some(s) = spot {
+            out.push(s);
+        }
+    }
+    out
+}
+
+/// a band in pieces of constant half width: (a, b, half width); a river's pieces at most 4 m long
+fn band_pieces(it: &Item) -> Vec<(P, P, f64)> {
+    let mut v = Vec::new();
+    for i in 0..it.pts.len().saturating_sub(1) {
+        let (a, b) = (it.pts[i], it.pts[i + 1]);
+        if it.kind == Kind::River {
+            let l = dist(a, b);
+            let k = ((l / 4.0) as usize + 1).min(10_000);
+            for j in 0..k {
+                let (t0, t1) = (j as f64 / k as f64, (j + 1) as f64 / k as f64);
+                v.push((lerp(a, b, t0), lerp(a, b, t1), half(it, i, 0.5 * (t0 + t1))));
+            }
+        } else {
+            v.push((a, b, half(it, i, 0.0)));
+        }
+    }
+    v
+}
+
+/// group places closer than 30 m: one finding each
+fn cluster(spots: Vec<(P, f64)>) -> Vec<(P, f64)> {
+    let mut out: Vec<(P, f64)> = Vec::new();
+    for s in spots {
+        match out.iter_mut().find(|o| dist(o.0, s.0) < 30.0) {
+            Some(o) => {
+                if s.1 > o.1 {
+                    *o = s;
+                }
+            }
+            None => out.push(s),
+        }
+    }
+    out
+}
+
+fn overlaps(p: &Plan, r: &mut Report) {
+    let parts: Vec<(&Item, Role)> = p.items.iter().filter_map(|i| role(i.kind).map(|ro| (i, ro))).collect();
+    let boxes: Vec<[f64; 4]> = parts.iter().map(|(i, _)| i.reach()).collect();
+    for x in 0..parts.len() {
+        for y in x + 1..parts.len() {
+            let ((a, ra), (b, rb)) = (parts[x], parts[y]);
+            if allowed(ra, rb) || !boxes_meet(boxes[x], boxes[y], TOL) {
+                continue;
+            }
+            let a_band = a.kind.is_band();
+            let b_band = b.kind.is_band();
+            let mut spots: Vec<(P, f64)> = Vec::new();
+            if !a_band && !b_band {
+                // two areas: the area of their intersection
+                let ops = [Operand::closed(vec![a.pts.clone()]), Operand::closed(vec![b.pts.clone()])];
+                if let Ok(cs) = region::intersection(&ops, FillRule::NonZero) {
+                    let ar = region::area(&cs);
+                    if ar > AREA_TOL {
+                        let big = cs.iter().max_by(|u, v| area(&u.points).partial_cmp(&area(&v.points)).unwrap_or(core::cmp::Ordering::Equal));
+                        let at = big.map_or(centroid(&a.pts), |c| centroid(&c.points));
+                        spots.push((at, ar));
+                    }
+                }
+                for (at, ar) in spots {
+                    r.findings.push(find(Rule::Overlap, a.id, b.id, at, 15.0, tf("{} und {} überlappen sich ({} m²)", &[&label(a), &label(b), &crate::format::num(ar)])));
+                }
+                continue;
+            }
+            let (band, other, rband, rother) = if a_band { (a, b, ra, rb) } else { (b, a, rb, ra) };
+            let over_water = matches!(rband, Role::Way | Role::Rail) && is_water(rother) || is_water(rband) && matches!(rother, Role::Way | Role::Rail);
+            if over_water {
+                let (way, water) = if matches!(rband, Role::Way | Role::Rail) { (band, other) } else { (other, band) };
+                for (at, depth) in cluster(over_water_spots(p, way, water)) {
+                    let text = if depth >= 999.0 {
+                        tf("{} kreuzt {} ohne Brücke", &[&label(way), &label(water)])
+                    } else {
+                        tf("{} kommt {} zu nahe (bis {} m)", &[&label(way), &label(water), &crate::format::num(depth)])
+                    };
+                    r.findings.push(find(Rule::Overlap, way.id, water.id, at, 15.0, text));
+                }
+                continue;
+            }
+            if !other.kind.is_band() {
+                spots = band_into_ring(band, &other.pts);
+            } else {
+                // two bands: their centre lines closer than their half widths
+                for (a0, a1, h0) in band_pieces(band) {
+                    for (b0, b1, h1) in band_pieces(other) {
+                        let (d, xa, _) = seg_seg(a0, a1, b0, b1);
+                        if d < h0 + h1 - TOL {
+                            spots.push((xa, h0 + h1 - d));
+                        }
+                    }
+                }
+            }
+            let _ = (rband, rother);
+            for (at, depth) in cluster(spots) {
+                let text = tf("{} und {} überlappen sich (bis {} m tief)", &[&label(band), &label(other), &crate::format::num(depth)]);
+                let (fa, fb) = if band.kind <= other.kind { (band.id, other.id) } else { (other.id, band.id) };
+                r.findings.push(find(Rule::Overlap, fa, fb, at, 15.0, text));
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- bridges
+
+fn bridges(p: &Plan, by_id: &BTreeMap<u32, &Item>, r: &mut Report) {
+    for br in p.of(Kind::Bridge) {
+        let (a, b) = (br.pts[0], br.pts[1]);
+        let mid = lerp(a, b, 0.5);
+        let rad = (0.6 * dist(a, b)).max(15.0);
+        // its way: the given one, else the way or railway both ends lie on
+        let way = match br.way {
+            0 => p.items.iter().find(|w| (w.kind.is_way() || w.kind == Kind::Railway) && closest_on_line(a, &w.pts, false).0 <= 0.6 && closest_on_line(b, &w.pts, false).0 <= 0.6),
+            id => by_id.get(&id).copied().filter(|w| w.kind.is_way() || w.kind == Kind::Railway),
+        };
+        let Some(way) = way else {
+            let txt = if br.way != 0 { tf("{}: ihr Weg {} fehlt oder ist kein Weg", &[&label(br), &format!("{}", br.way)]) } else { tf("{} liegt auf keinem Weg", &[&label(br)]) };
+            r.findings.push(find(Rule::Bridge, br.id, 0, mid, rad, txt));
+            continue;
+        };
+        if closest_on_line(a, &way.pts, false).0 > 0.6 || closest_on_line(b, &way.pts, false).0 > 0.6 {
+            r.findings.push(find(Rule::Bridge, br.id, way.id, mid, rad, tf("{} liegt nicht auf der Mittellinie von {}", &[&label(br), &label(way)])));
+            continue;
+        }
+        let need = if way.kind == Kind::Street { way.width } else { way.band_width() };
+        if br.width + 1e-9 < need {
+            r.findings.push(find(Rule::Bridge, br.id, way.id, mid, rad, tf("{} ist {} m breit, schmaler als {} ({} m)", &[&label(br), &crate::format::num(br.width), &label(way), &crate::format::num(need)])));
+        }
+        // its water: the given one, else the waters it crosses
+        let waters: Vec<&Item> = match br.water {
+            0 => p.items.iter().filter(|w| matches!(w.kind, Kind::River | Kind::Water)).collect(),
+            id => by_id.get(&id).copied().filter(|w| matches!(w.kind, Kind::River | Kind::Water)).into_iter().collect(),
+        };
+        if br.water != 0 && waters.is_empty() {
+            r.findings.push(find(Rule::Bridge, br.id, 0, mid, rad, tf("{}: ihr Wasser {} fehlt oder ist kein Wasser", &[&label(br), &format!("{}", br.water)])));
+            continue;
+        }
+        let mut crossed = false;
+        for w in &waters {
+            let flows = if w.kind == Kind::River {
+                segs(&w.pts, false).iter().any(|(c, d)| seg_cross(a, b, *c, *d).is_some())
+            } else {
+                segs(&w.pts, true).iter().filter(|(c, d)| seg_cross(a, b, *c, *d).is_some()).count() >= 2
+            };
+            if !flows {
+                continue;
+            }
+            crossed = true;
+            for end in [a, b] {
+                let wet = if w.kind == Kind::River {
+                    let (d, _, i, _) = closest_on_line(end, &w.pts, false);
+                    let (s0, s1) = (w.pts[i], w.pts[(i + 1).min(w.pts.len() - 1)]);
+                    let (_, t) = closest_on_seg(end, s0, s1);
+                    d < half(w, i, t) - TOL
+                } else {
+                    inside(end, &w.pts)
+                };
+                if wet {
+                    r.findings.push(find(Rule::Bridge, br.id, w.id, end, rad, tf("{} endet im Wasser von {}: sie überspannt es nicht ganz", &[&label(br), &label(w)])));
+                }
+            }
+        }
+        if !crossed {
+            let txt = if waters.len() == 1 && br.water != 0 {
+                tf("Unter {} fließt {} nicht durch", &[&label(br), &label(waters[0])])
+            } else {
+                tf("{} führt über kein Wasser", &[&label(br)])
+            };
+            let other = if br.water != 0 { br.water } else { 0 };
+            r.findings.push(find(Rule::Bridge, br.id, other, mid, rad, txt));
+        }
+    }
+}
+
+// ---------------------------------------------------------------- tram
+
+fn tram(p: &Plan, by_id: &BTreeMap<u32, &Item>, r: &mut Report) {
+    let streets: Vec<&Item> = p.of(Kind::Street).collect();
+    let squares: Vec<&Item> = p.of(Kind::Square).collect();
+    let mut along: BTreeMap<u32, f64> = BTreeMap::new();
+    for line in p.of(Kind::Tram) {
+        let total = length(&line.pts, false);
+        // samples every 2 m: on a street's carriageway or in a square
+        let n = ((total / 2.0) as usize).clamp(1, 1_000_000);
+        let mut off: Option<P> = None;
+        for k in 0..=n {
+            let at = at_length(&line.pts, total * k as f64 / n as f64);
+            let mut on = false;
+            for s in &streets {
+                let (d, _, _, _) = closest_on_line(at, &s.pts, false);
+                if d <= 0.5 * s.width + 0.25 {
+                    on = true;
+                    *along.entry(s.id).or_insert(0.0) += total / n as f64;
+                }
+            }
+            if !on {
+                on = squares.iter().any(|sq| inside(at, &sq.pts) || closest_on_line(at, &sq.pts, true).0 <= 0.25);
+            }
+            if !on && off.is_none() {
+                off = Some(at);
+            }
+        }
+        if let Some(at) = off {
+            let near = streets.iter().map(|s| (closest_on_line(at, &s.pts, false).0, s.id)).fold((f64::MAX, 0u32), |m, x| if x.0 < m.0 { x } else { m });
+            r.findings.push(find(Rule::Tram, line.id, near.1, at, 20.0, tf("{} verlässt hier die Straßen", &[&label(line)])));
+        }
+        // its stops, along the line
+        let mut stops: Vec<(f64, &Item)> = Vec::new();
+        for s in p.of(Kind::Point).filter(|s| s.sub == POINT_STOP) {
+            let mine = match s.line {
+                0 => p.of(Kind::Tram).map(|l| (closest_on_line(s.pts[0], &l.pts, false).0, l.id)).fold((f64::MAX, 0u32), |m, x| if x.0 < m.0 { x } else { m }).1 == line.id,
+                id => id == line.id,
+            };
+            if !mine {
+                continue;
+            }
+            let (d, _, _, pos) = closest_on_line(s.pts[0], &line.pts, false);
+            if d > STOP_NEAR {
+                r.findings.push(find(Rule::Tram, s.id, line.id, s.pts[0], 15.0, tf("{} liegt {} m neben ihrer Linie {}", &[&label(s), &crate::format::num(d), &label(line)])));
+                continue;
+            }
+            stops.push((pos, s));
+        }
+        stops.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap_or(core::cmp::Ordering::Equal).then(x.1.id.cmp(&y.1.id)));
+        if stops.is_empty() {
+            r.findings.push(find(Rule::Tram, line.id, 0, line.pts[0], 30.0, tf("{} hat keine Haltestelle", &[&label(line)])));
+            continue;
+        }
+        if stops[0].0 > STOP_END {
+            r.findings.push(find(Rule::Tram, line.id, stops[0].1.id, line.pts[0], 30.0, tf("{}: am Anfang keine Haltestelle ({} m bis zur ersten)", &[&label(line), &format!("{}", stops[0].0 as i64)])));
+        }
+        let last = stops[stops.len() - 1];
+        if total - last.0 > STOP_END {
+            r.findings.push(find(Rule::Tram, line.id, last.1.id, line.pts[line.pts.len() - 1], 30.0,
+                                 tf("{}: am Ende keine Haltestelle ({} m nach der letzten)", &[&label(line), &format!("{}", (total - last.0) as i64)])));
+        }
+        for w in stops.windows(2) {
+            let gap = w[1].0 - w[0].0;
+            if gap > STOP_GAP {
+                let at = at_length(&line.pts, 0.5 * (w[0].0 + w[1].0));
+                r.findings.push(find(Rule::Tram, w[0].1.id, w[1].1.id, at, (0.5 * gap).min(250.0),
+                                     tf("Zwischen {} und {} liegen {} m, höchstens {} m", &[&label(w[0].1), &label(w[1].1), &format!("{}", gap as i64), &format!("{}", STOP_GAP as i64)])));
+            }
+        }
+    }
+    // stops whose line is no tram
+    for s in p.of(Kind::Point).filter(|s| s.sub == POINT_STOP && s.line != 0) {
+        if by_id.get(&s.line).is_none_or(|l| l.kind != Kind::Tram) {
+            r.findings.push(find(Rule::Tram, s.id, 0, s.pts[0], 15.0, tf("{}: ihre Linie {} gibt es nicht", &[&label(s), &format!("{}", s.line)])));
+        }
+    }
+    r.tram_streets = along.into_iter().filter(|(_, l)| *l >= TRAM_ALONG).map(|(id, _)| id).collect();
+}
+
+// ---------------------------------------------------------------- the start point
+
+fn start(p: &Plan, r: &mut Report) {
+    let starts: Vec<&Item> = p.of(Kind::Point).filter(|i| i.sub == POINT_START).collect();
+    if starts.is_empty() {
+        let c = p.bounds();
+        r.findings.push(find(Rule::Start, 0, 0, [0.5 * (c[0] + c[2]), 0.5 * (c[1] + c[3])], 50.0, String::from(t("Der Plan hat keinen Startpunkt für die Figur"))));
+    }
+    for s in starts.iter().skip(1) {
+        r.findings.push(find(Rule::Start, s.id, starts[0].id, s.pts[0], 20.0, tf("Mehr als ein Startpunkt: {} und {}", &[&label(starts[0]), &label(s)])));
+    }
+}
+
+/// the list of findings as text (pruefung.txt): a line each, numbered
+pub fn listing(p: &Plan, rep: &Report) -> String {
+    let mut o = String::new();
+    o.push_str(&tf("Prüfung von „{}“: {} Befunde\n", &[&p.name, &format!("{}", rep.findings.len())]));
+    for (k, f) in rep.findings.iter().enumerate() {
+        o.push_str(&format!("{:>3}. [{}] {} (x {} y {})\n", k + 1, f.rule.token(), f.text, crate::format::num(f.at[0]), crate::format::num(f.at[1])));
+    }
+    o
+}
