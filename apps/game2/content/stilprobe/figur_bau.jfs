@@ -1082,16 +1082,14 @@ fn passung(name = "figur") {
 /// für Hand und Finger keine dieser Regeln.
 fn beweglichkeit() {
   // der Daumen dreht sich im Sattelgelenk bis 30 Grad über die Hand (genug, um am Zeigefinger zu liegen); OFFEN: schon
-  // dabei verliert sein Ballen 60 % des Querschnitts und faltet 27 mm in die Handfläche: Ballen und Handteller teilen sich
+  // dabei verliert sein Ballen 60 % des Querschnitts und faltet bis 25 mm in die Handfläche: Ballen und Handteller teilen sich
   // die Gewichte von Hand und Mittelhandknochen schlecht (ein eigener Knochen oder eine Korrekturform für den Ballen fehlt)
   model.joint_range("thumb_01_*", 30)
   model.motion_allow("thumb_01_*", "collapse", 0.61)
   model.motion_allow("thumb_02_*", "collapse", 0.35)
-  // (die Tiefe einer Falte misst die Prüfung in Kästen entlang der Achsen der Welt: in der Straßenecke, die Figur um 28
-  // Grad gedreht, 47 mm statt 27 mm; ebenso unten an Schulter und Faust)
-  model.motion_allow("hand_*", "self", 0.048)
-  model.motion_allow("thumb_01_*", "self", 0.008)
-  model.motion_allow("thumb_02_*", "self", 0.013)
+  // (der Ballen faltet sich in die Handfläche: links 24,6 mm, rechts 20,5 mm, gemessen im Rahmen der Figur, gleich wie
+  // sie in der Welt steht)
+  model.motion_allow("hand_*", "self", 0.026)
   // das Schulterblatt geht mit, wenn der Arm nach vorn oder zur Seite geht: der Rücken über ihm bewegt sich bis 15 mm,
   // die Haut dort dehnt sich bis auf das 1,6-fache, der Oberarm hat dort bis 10 % Gewicht
   model.motion_allow(["spine_02", "spine_03"], "drift", 0.016)
@@ -1105,10 +1103,8 @@ fn beweglichkeit() {
   // halben Gewichten tut; die Innenseite der Beuge (Achsel, Ellbogen) faltet in sich: nur Korrekturformen helfen
   model.motion_allow("upperarm_*", "collapse", 0.34)
   model.motion_allow("forearm_*", "collapse", 0.47)
-  // (gerade ausgerichtet zählt die Prüfung eine Berührung in der Achsel als Kreuzung und misst Achsel und Ellbogen als
-  // eine Falte über 270 mm; gedreht sind es 26 bis 28 mm am Ellbogen; die Schulter 97 mm, gedreht bis 124 mm)
-  model.motion_allow("upperarm_*", "self", 0.275)
-  model.motion_allow("clavicle_*", "self", 0.124)
+  // (die Innenseite des Ellbogens, 120 Grad gebeugt: 19,1 mm; an der Schulter kreuzt sich die Haut nur 0,2 mm)
+  model.motion_allow("upperarm_*", "self", 0.021)
   // der Unterarm um 80 Grad gedreht: das Bonbon von Linear Blend Skinning (Dual-Quaternion-Skinning in render3d kommt)
   model.motion_allow("forearm_*", "twist", 0.37)
   // die Ringe an Hüfte und Hals halten Beine und Hals vom Rumpf fern; das Gewicht wechselt darum 6,6 cm über dem Gelenk von
@@ -1123,10 +1119,9 @@ fn beweglichkeit() {
   model.motion_allow(["hand_*", "thumb_01_*"], "leak", 0.16)
   model.motion_allow(["thumb_02_*", "index_01_*", "middle_01_*", "ring_01_*", "pinky_01_*", "forearm_*"], "leak", 0.13)
   model.motion_allow("pinky_02_*", "leak", 0.06)
-  // die Faust: Mittelgelenke 90 Grad gebeugt knicken ein wie bei halben Gewichten, die Finger drücken aneinander, die Haut
-  // über den Knöcheln dehnt sich, die Hand folgt den Grundgliedern ein paar Millimeter
+  // die Faust: Mittelgelenke 90 Grad gebeugt knicken ein wie bei halben Gewichten, die Haut über den Knöcheln dehnt
+  // sich, die Hand folgt den Grundgliedern ein paar Millimeter (die Finger berühren sich nur, 0,8 mm)
   model.motion_allow(["ring_02_*", "pinky_02_*"], "collapse", 0.33)
-  model.motion_allow(["index_01_*", "middle_01_*"], "self", 0.025)
   model.motion_allow("hand_*", "stretch", 1.11)
   model.motion_allow("hand_*", "drift", 0.007)
 }
