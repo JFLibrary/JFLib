@@ -1,0 +1,394 @@
+de	en
+GameCAD	GameCAD
+Auswahl	Select
+Brücke	Bridge
+Fluss	River
+Fläche	Area
+Gasse	Lane
+Linie	Line
+Messen	Measure
+Punkt	Point
+Straße	Street
+Weg	Path
+Lot	Perpendicular
+Mitte	Middle
+Raster	Grid
+Schnitt	Intersection
+Geprüft: {} Befunde	Checked: {} findings
+Unbenannt	Untitled
+„{}“ lässt sich nicht lesen.	“{}” cannot be read.
+Geöffnet: {} ({} Objekte, {} Bytes, FNV-1a {})	Opened: {} ({} objects, {} bytes, FNV-1a {})
+„{}“ ist kein lesbarer Plan. {}	“{}” is no readable plan. {}
+„{}“ lässt sich nicht schreiben.	“{}” cannot be written.
+Gespeichert: {} ({} Bytes, FNV-1a {})	Saved: {} ({} bytes, FNV-1a {})
+Exportiert: {} ({} Bytes; {} Befunde im Plan)	Exported: {} ({} bytes; {} findings in the plan)
+Bild exportiert: {} ({} × {})	Picture exported: {} ({} × {})
+Klick wählt (Umschalt: dazu), Ziehen: Rahmen; Griffe ziehen; Entf löscht	Click selects (Shift: adds), drag: box; drag grips; Del deletes
+Klicks setzen die Ecken; Doppelklick oder Eingabe schließt die Fläche, Esc bricht ab	Clicks set the corners; a double click or Enter closes the area, Esc cancels
+Klick setzt den Punkt	A click places the point
+Klick auf einen Weg, wo er ein Wasser kreuzt	Click a way where it crosses water
+Klicks messen eine Strecke; Doppelklick beendet, Esc löscht	Clicks measure a distance; a double click ends, Esc clears
+Klicks setzen die Punkte der Mittellinie; Doppelklick oder Eingabe beendet, Rücktaste nimmt den letzten zurück	Clicks set the points of the centre line; a double click or Enter ends, Backspace takes back the last
+1 px = {} m	1 px = {} m
+ (veraltet)	 (out of date)
+Änderungen speichern?	Save the changes?
+Der Plan „{}“ hat ungespeicherte Änderungen.	The plan “{}” has unsaved changes.
+Nicht speichern	Don’t save
+Fang	Snap
+Außerhalb der Welt	Outside the world
+Kein Zugang	No access
+Nicht im Wegenetz	Not in the way net
+Offenes Ende	Open end
+Breite	Width
+Überlappung	Overlap
+Straßenbahn	Tram
+Startpunkt	Start point
+{} liegt außerhalb der Welt ({} m × {} m)	{} lies outside the world ({} m × {} m)
+Die Vorderseite (Kante {}) von {} liegt an keinem Weg; Kante {} läge an einem	The front (edge {}) of {} lies at no way; edge {} would
+{} grenzt an keine Straße, Gasse und keinen Platz (mindestens {} m für eine Tür)	{} touches no street, lane or square (at least {} m for a door)
+Ein Ende von {} trifft auf nichts: als Sackgasse markieren oder anschließen	An end of {} meets nothing: mark it as a dead end or connect it
+{} hängt nicht am übrigen Wegenetz ({} m bis dorthin)	{} is not connected to the other ways ({} m from them)
+Straße mit Straßenbahn (Fahrbahn)	street with a tram (carriageway)
+Straße (Fahrbahn)	street (carriageway)
+{} ist {} m breit, eine {} mindestens {} m	{} is {} m wide, a {} at least {} m
+{} ist {} m breit, eine {} höchstens {} m (sonst eine Straße)	{} is {} m wide, a {} at most {} m (else a street)
+{} und {} überlappen sich ({} m²)	{} and {} overlap ({} m²)
+{} kreuzt {} ohne Brücke	{} crosses {} without a bridge
+{} kommt {} zu nahe (bis {} m)	{} comes too close to {} (up to {} m)
+{} und {} überlappen sich (bis {} m tief)	{} and {} overlap (up to {} m deep)
+{} liegt auf keinem Weg	{} lies on no way
+{}: ihr Weg {} fehlt oder ist kein Weg	{}: its way {} is missing or no way
+{} liegt nicht auf der Mittellinie von {}	{} does not lie on the centre line of {}
+{} ist {} m breit, schmaler als {} ({} m)	{} is {} m wide, narrower than {} ({} m)
+{}: ihr Wasser {} fehlt oder ist kein Wasser	{}: its water {} is missing or no water
+{} endet im Wasser von {}: sie überspannt es nicht ganz	{} ends in the water of {}: it does not span it fully
+Unter {} fließt {} nicht durch	{} does not flow under {}
+{} führt über kein Wasser	{} crosses no water
+{} verlässt hier die Straßen	{} leaves the streets here
+{} liegt {} m neben ihrer Linie {}	{} lies {} m beside its line {}
+{} hat keine Haltestelle	{} has no stop
+{}: am Anfang keine Haltestelle ({} m bis zur ersten)	{}: no stop at its start ({} m to the first)
+{}: am Ende keine Haltestelle ({} m nach der letzten)	{}: no stop at its end ({} m after the last)
+Zwischen {} und {} liegen {} m, höchstens {} m	Between {} and {} lie {} m, at most {} m
+{}: ihre Linie {} gibt es nicht	{}: its line {} does not exist
+Der Plan hat keinen Startpunkt für die Figur	The plan has no start point for the figure
+Mehr als ein Startpunkt: {} und {}	More than one start point: {} and {}
+Zeile {}: {}	Line {}: {}
+unbekannte Escape-Folge im Text (erlaubt: \" \\ \n \t \r)	unknown escape in the text (allowed: \" \\ \n \t \r)
+der Text in Anführungszeichen ist nicht geschlossen	the quoted text is not closed
+ein Anführungszeichen mitten in einem Wort	a quote in the middle of a word
+„{}“ ist keine Zahl in Metern (etwa 12.50)	“{}” is no number in metres (like 12.50)
+„{}“ ist keine ganze Zahl von 0 bis {}	“{}” is no whole number from 0 to {}
+„{}“ ist keine der Arten {}	“{}” is none of the kinds {}
+kein gültiges UTF-8	no valid UTF-8
+die Zeile ist länger als {} Bytes	the line is longer than {} bytes
+keine citymap-Datei: die erste Zeile muss „citymap 1“ sein	no citymap file: the first line must be “citymap 1”
+die Version fehlt	the version is missing
+Version 0 gibt es nicht	there is no version 0
+die Datei hat Version {}, dieses GameCAD liest bis Version {}: bitte ein neueres GameCAD nehmen	the file has version {}, this GameCAD reads up to version {}: please take a newer GameCAD
+nach der Version steht noch etwas	something follows the version
+eine eingerückte Zeile ohne Objekt davor	an indented line without an object before it
+nach „{}“ gehört genau eine Nummer	“{}” takes exactly one number
+die Nummer 0 ist keine gültige Nummer	the number 0 is no valid number
+die Nummer {} kommt zweimal vor	the number {} comes twice
+mehr als {} Objekte	more than {} objects
+„{}“ steht zweimal im Kopf	“{}” is twice in the head
+„world“ braucht vier Zahlen: x0 y0 x1 y1	“world” takes four numbers: x0 y0 x1 y1
+die Welt braucht x0 < x1 und y0 < y1	the world needs x0 < x1 and y0 < y1
+„next“ braucht eine Zahl	“next” takes a number
+„{}“ ist keine Art von Objekt und keine Angabe des Kopfs	“{}” is no kind of object and no line of the head
+die Datei ist leer oder keine citymap-Datei	the file is empty or no citymap file
+ein Name steht in Anführungszeichen	a name stands in quotes
+ein Name hat höchstens {} Zeichen	a name has at most {} characters
+ein Name ohne Steuerzeichen (Zeilenumbruch, Tabulator)	a name without control characters (line break, tab)
+„{}“ gibt es bei „{}“ nicht	“{}” does not exist for “{}”
+„{}“ steht zweimal	“{}” is there twice
+„{}“ braucht genau einen Wert	“{}” takes exactly one value
+eine Breite von 0 bis {} m	a width from 0 to {} m
+„at“ braucht bei einem Fluss x, y und die Breite	“at” takes x, y and the width for a river
+„at“ braucht x und y	“at” takes x and y
+mehr als {} Punkte	more than {} points
+mehr als {} Punkte in der Datei	more than {} points in the file
+ein Fluss ist an jedem Punkt breiter als 0	a river is wider than 0 at every point
+„open“ ist start, end oder both	“open” is start, end or both
+eine Bahn hat mindestens ein Gleis	a railway has at least one track
+„floors“ braucht zwei Zahlen: von und bis	“floors” takes two numbers: from and to
+Geschosse: von mindestens 1 und nicht über bis	floors: from at least 1 and not above to
+„build“ braucht Paare aus Bauweise und Anteil (timber 60 plaster 40)	“build” takes pairs of construction and share (timber 60 plaster 40)
+ein Anteil ist größer als 0	a share is greater than 0
+die Anteile ergeben {} statt 100	the shares make {} instead of 100
+nach „{}“ steht nichts	nothing follows “{}”
+ein Winkel von -360 bis 360 Grad	an angle from -360 to 360 degrees
+eine Brücke hat genau zwei Punkte („at“): ihren Anfang und ihr Ende	a bridge has exactly two points (“at”): its start and its end
+ein Punkt hat genau ein „at“	a point has exactly one “at”
+eine Linie hat mindestens zwei Punkte („at“)	a line has at least two points (“at”)
+eine Fläche hat mindestens drei Punkte („at“)	an area has at least three points (“at”)
+„{}“ fehlt	“{}” is missing
+die Breite ist größer als 0	the width is greater than 0
+die Vorderseite {} gibt es nicht: die Fläche hat {} Kanten	there is no front {}: the area has {} edges
+Straßen	Streets
+Gassen	Lanes
+Wege	Paths
+Straßenbahnlinien	Tram lines
+Eisenbahn	Railway
+Eisenbahnen	Railways
+Flüsse und Bäche	Rivers and brooks
+Wasserfläche	Water area
+Wasserflächen	Water areas
+Platz	Square
+Plätze	Squares
+Baublock	Block
+Baublöcke	Blocks
+Parzelle	Parcel
+Parzellen	Parcels
+Sonderbau	Special building
+Sonderbauten	Special buildings
+Grün und Land	Green and land
+Mauer, Zaun	Wall, fence
+Mauern und Zäune	Walls and fences
+Punkte	Points
+Brücken	Bridges
+Befunde	Findings
+Ebenen	Layers
+Eigenschaften	Properties
+{} Objekte gewählt	{} objects selected
+Plan	Plan
+Name des Plans	Name of the plan
+Name	Name
+Welt: {} m × {} m	World: {} m × {} m
+Ein leerer Plan: ein Werkzeug wählen und in die Ansicht klicken.	An empty plan: choose a tool and click into the view.
+ohne Namen	no name
+Klasse	Class
+Nutzung	Use
+Breite (m)	Width (m)
+Breite der Fahrbahn (m)	Width of the carriageway (m)
+Gehweg je Seite (m)	Pavement on each side (m)
+Belag	Surface
+Sackgasse am Anfang	Dead end at the start
+Sackgasse am Ende	Dead end at the end
+Gleise	Tracks
+Breite an jedem Punkt (m), in Fließrichtung	Width at each point (m), downstream
+Geschosse von	Floors from
+Geschosse bis	Floors to
+Bauweise (Anteile in %)	Construction (shares in %)
+Die anderen Anteile folgen, so dass es 100 % bleiben.	The other shares follow so that they stay 100 %.
+Dach	Roof
+Vorderseite: automatisch	Front: automatic
+Vorderseite: Kante {}	Front: edge {}
+Vorderseite	Front
+Kante {} an {} ({} m)	Edge {} at {} ({} m)
+Höhe (m)	Height (m)
+Geschlossen	Closed
+Richtung (Grad, von Norden im Uhrzeigersinn)	Direction (degrees, clockwise from north)
+Linie: die nächste	Line: the nearest
+aus der Lage	from its place
+Weg: {}	Way: {}
+Wasser: {}	Water: {}
+Abgeleitet (GC3 darf es neu machen)	Derived (GC3 may make it again)
+Ebenen: was die Ansicht zeigt	Layers: what the view shows
+Raster (10 m und 100 m)	Grid (10 m and 100 m)
+Prüfen	Check
+{} Befunde	{} findings
+{} Befunde (veraltet: F5 prüft neu)	{} findings (out of date: F5 checks again)
+Der Plan erfüllt alle Prüfregeln.	The plan passes every rule.
+{} Punkte	{} points
+Messen: den nächsten Punkt klicken	Measure: click the next point
+Strecke {} m, gesamt {} m	Distance {} m, total {} m
+Verschoben	Moved
+Zu wenige Punkte: eine {} braucht mindestens {}	Too few points: a {} needs at least {}
+{} gezeichnet ({} m²)	{} drawn ({} m²)
+{} gezeichnet ({} m)	{} drawn ({} m)
+Startpunkt versetzt	Start point moved
+{} gesetzt	{} placed
+Hier ist kein Weg	There is no way here
+Hier kreuzt der Weg kein Wasser	The way crosses no water here
+{} gelegt ({} m lang)	{} laid ({} m long)
+{} Objekte gelöscht	{} objects deleted
+Abgebrochen	Cancelled
+{} Ecken, {} m²	{} corners, {} m²
+{} Punkte, {} m lang	{} points, {} m long
+Hauptstraße	Main street
+Nebenstraße	Side street
+Landstraße	Country road
+Fußweg	Footpath
+Parkweg	Park path
+Feldweg	Field path
+Uferweg	Bank path
+Waldweg	Forest path
+Bach	Brook
+See	Lake
+Teich	Pond
+Hafenbecken	Harbour basin
+Mühlgraben	Mill race
+Markt	Market
+Kirchplatz	Church square
+Bahnhofsplatz	Station square
+Hof	Yard
+Wohnen	Living
+Laden	Shop
+Werkstatt	Workshop
+Gasthaus	Inn
+Kirche	Church
+Rathaus	Town hall
+Bahnhof	Station
+Schloss	Castle
+Werkstatt des Onkels	The uncle’s workshop
+Schule	School
+Post	Post office
+Mühle	Mill
+Gut	Estate
+Kapelle	Chapel
+Park	Park
+Garten	Garden
+Friedhof	Cemetery
+Wiese	Meadow
+Acker	Field
+Wald	Forest
+Stadtmauer	Town wall
+Parkmauer	Park wall
+Hofmauer	Yard wall
+Zaun	Fence
+Hecke	Hedge
+Brunnen	Fountain
+Denkmal	Monument
+Baum	Tree
+Gaslaterne	Gas lamp
+Elektrische Laterne	Electric lamp
+Bank	Bench
+Litfaßsäule	Advertising column
+Tor	Gate
+Haltestelle	Stop
+Stein	Stone
+Holz	Wood
+Eisen	Iron
+ohne	none
+Kopfstein	Cobblestone
+Pflaster	Paving
+Schotter	Gravel
+Erde	Earth
+Satteldach	Gable roof
+Walmdach	Hip roof
+Krüppelwalmdach	Half-hip roof
+Mansarddach	Mansard roof
+Flachdach	Flat roof
+Fachwerk	Timber frame
+Putz	Plaster
+Backstein	Brick
+Sandstein	Sandstone
+Prüfung von „{}“: {} Befunde	Check of “{}”: {} findings
+# untranslated: rows added by `python build_rs.py i18n --update`; fill in the empty cells
+Abgeleitet: unverändert ({} Blöcke, {} Parzellen, {} Brücken)	Derived: unchanged ({} blocks, {} parcels, {} bridges)
+Abgeleitet: {} Blöcke, {} Parzellen, {} Brücken	Derived: {} blocks, {} parcels, {} bridges
+Der Plan lässt sich nicht ableiten: lib/geom hat das Wegenetz verweigert.	The plan cannot be derived: lib/geom refused the network of ways.
+ein Eckradius von 0 bis 100 m	a corner radius of 0 to 100 m
+„parcels“ braucht drei Zahlen: die schmalste und die breiteste Front und die Tiefe	“parcels” needs three numbers: the narrowest and the widest front and the depth
+Parzellen: Fronten von 0 bis 200 m, die schmalste nicht breiter als die breiteste, die Tiefe bis 200 m	Parcels: fronts of 0 to 200 m, the narrowest not wider than the widest, the depth up to 200 m
+Eckradius an Kreuzungen (m)	Corner radius at junctions (m)
+Parzellen des Blocks (0: die Vorgabe nach seinen Wegen)	The block's parcels (0: the default by its ways)
+schmalste Front (m)	narrowest front (m)
+breiteste Front (m)	widest front (m)
+Tiefe (m)	depth (m)
+Samen der Breiten	seed of the widths
+Neu ableiten	Derive again
+Mühle ohne Wasser	Mill without water
+{} reicht ins Wasser von {} ({} m² außerhalb einer Brücke)	{} reaches into the water of {} ({} m² outside a bridge)
+{} steht an keinem Wasser: eine Mühle steht an ihrem Graben, Fluss oder Teich (höchstens {} m davon)	{} stands at no water: a mill stands at its race, river or pond (at most {} m from it)
+Neu	New
+Öffnen…	Open…
+Speichern unter…	Save as…
+Als JFScript-Modul exportieren…	Export as a JFScript module…
+Ansicht als Bild exportieren…	Export the view as a picture…
+Beenden	Exit
+Alles auswählen	Select all
+Ausschneiden	Cut
+Plan prüfen	Check the plan
+Nächster Befund	Next finding
+Vorheriger Befund	Previous finding
+Prüfbogen speichern…	Save the inspection sheets…
+Ableiten	Derive
+Sperren	Lock
+Freigeben	Unlock
+Ganzer Plan	Whole plan
+Die Welt	The world
+Die Stadt	The town
+Die Altstadt	The old town
+Der Markt	The market
+Vergrößern	Zoom in
+Verkleinern	Zoom out
+Namen	Names
+Ebenen|Bereich	Layers
+Linie beenden	Finish the line
+Punkt zurücknehmen	Take back the point
+Info	About
+Raster|Fang	Grid
+Punkt|Art	Point
+Mauer	Wall
+Fläche|Art	Area
+Linie|Art	Line
+Neu aus Entwurf	New from a draft
+Datei	File
+Prüfbogen gespeichert: {} und {} Bilder ({} Befunde)	Inspection sheets saved: {} and {} pictures ({} findings)
+Neuer Plan aus Entwurf {}: noch nicht gespeichert	New plan from draft {}: not saved yet
+{} freigegeben: das nächste Ableiten macht sie neu	{} unlocked: the next derivation makes them again
+{} gesperrt: das Ableiten lässt sie, wie sie sind	{} locked: deriving leaves them as they are
+Befund {} von {}	Finding {} of {}
+{} kopiert	{} copied
+In der Zwischenablage ist kein Teil eines Plans	The clipboard holds no part of a plan
+{} eingefügt	{} pasted
+Exportieren	Export
+Ein neuer, leerer Plan: die Welt von 3 × 3 km	A new, empty plan: the world of 3 × 3 km
+Leerer Plan	Empty plan
+Der erste Entwurf der Stadt (ein Raster) als neuer, unbenannter Plan	The first draft of the town (a grid) as a new, unnamed plan
+Entwurf 1	Draft 1
+Der zweite Entwurf: die gewachsene Altstadt, als neuer, unbenannter Plan	The second draft, the grown old town, as a new, unnamed plan
+Entwurf 2	Draft 2
+Durchsuchen	Browse
+Einen Plan (.citymap) öffnen	Open a plan (.citymap)
+Zuletzt verwendet	Recent
+Hier erscheinen die Pläne, die Sie zuletzt geöffnet oder gespeichert haben.	The plans you opened or saved last appear here.
+Speichert in	Saves to
+Wählen Sie den Ort; der Plan wird als .citymap gespeichert.	Choose the place; the plan is saved as .citymap.
+Das JFScript-Modul citymap.jfs ist, was die Module der Stadt von Spiel 2 lesen; das Bild zeigt die Ansicht in doppelter Größe.	The JFScript module citymap.jfs is what the town modules of game 2 read; the picture shows the view at twice its size.
+JFScript-Modul	JFScript module
+Bild der Ansicht	Picture of the view
+Prüfbogen	Inspection sheets
+Version {}	Version {}
+Ein kleines CAD, um die Stadt von Spiel 2 in 2D zu zeichnen und zu planen: Straßen, Gassen, Plätze, Parzellen, Sonderbauten, Wasser, Grün; abgeleitete Blöcke und Parzellen, Prüfregeln, der Export als JFScript-Modul.	A small CAD to draw and plan the town of game 2 in 2D: streets, lanes, squares, parcels, special buildings, water, green; derived blocks and parcels, checks, the export as a JFScript module.
+Lizenzen	Licences
+GameCAD und JFLib stehen unter der MIT- oder der Apache-2.0-Lizenz, nach Ihrer Wahl. Alle Namen in den Entwürfen sind erfunden.	GameCAD and JFLib are under the MIT or the Apache 2.0 licence, at your choice. Every name in the drafts is invented.
+Ansicht	View
+Start	Home
+Zwischenablage	Clipboard
+Flächen	Areas
+Gebäude	Buildings
+Wasser	Water
+Block	Block
+Zoom	Zoom
+Ansichten	Views
+Einblenden	Show
+Bereiche	Panes
+Fronten (m)	Fronts (m)
+Schmalste Front	Narrowest front
+Schmalste Front der Parzellen (m); 0: die Vorgabe nach den Wegen des Blocks	The parcels' narrowest front (m); 0: the default by the block's ways
+Breiteste Front	Widest front
+Breiteste Front der Parzellen (m); 0: die Vorgabe nach den Wegen des Blocks	The parcels' widest front (m); 0: the default by the block's ways
+Tiefe	Depth
+Wie tief die Parzellen höchstens reichen (m); 0: die Vorgabe	How deep the parcels reach at most (m); 0: the default
+Samen	Seed
+Der Samen der Breiten: eine andere Zahl, eine andere Folge von Breiten; 0: aus der Lage des Blocks	The seed of the widths: another number, another sequence of widths; 0: from the block's place
+Fang: aus	Snap: off
+Fang: {}	Snap: {}
+Fang: an	Snap: on
+Fang: Zeichnen › Fang	Snap: Draw › Snap
+{} Befunde{}	{} findings{}
+Befunde zeigen	Show the findings
+{} Objekte, keine Auswahl	{} objects, nothing selected
+{} von {} Objekten ausgewählt	{} of {} objects selected
+Auswahl: {}	Selection: {}
+Zeichnen	Draw
+Auswählen	Select
+Klick wählt, Ziehen: Rahmen, Entf löscht	Click selects, drag: box, Del deletes
+Klicks: Ecken; Doppelklick schließt	Clicks: corners; double click closes
+Klick auf einen Weg über Wasser	Click a way over water
+Klicks messen; Doppelklick beendet	Clicks measure; double click ends
+Klicks: Punkte; Doppelklick beendet	Clicks: points; double click ends

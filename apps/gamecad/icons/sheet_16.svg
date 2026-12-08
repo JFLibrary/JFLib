@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Prüfbogen, 16 px</title>
+  <path class="body" fill="#DCDEE1" d="M3.5 1.5H10L12.5 4V14.5H3.5Z" stroke="#1D2228"/>
+  <circle class="tint" stroke="#1F5FA8" cx="8" cy="9" r="3"/>
+</svg>

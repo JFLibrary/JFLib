@@ -1,0 +1,105 @@
+#!args --no-gpu --camera 0 0 0.5 --save-dir build
+# GameCAD's editor headless (GC2): a new plan, the view at 0.5 m per pixel around the origin (the view spans x 0..954,
+# y 154..776 under the ribbon, the panes at the right; its middle (477, 465) is the plan's (0, 0); a metre is 2 px,
+# north up).  The view paints through render2d's
+# CPU path (--no-gpu): the same pixels on every machine.  Points snap to the 5 m grid and to what is drawn.
+size 1280 800
+wait 300
+# a street from (-50, 0) to (50, 0): two clicks, Enter ends it
+key s
+expect #4259881 checked
+click 377,465
+wait 600
+click 577,465
+key enter
+wait 200
+expect text:"Nebenstraße 1 gezeichnet (100,00 m)" exists
+expect text:"2 Punkte, 100,00 m lang" exists
+# a lane from the street's middle (it snaps there) 60 m to the south, a double click ends it
+key g
+click 478,466
+wait 600
+click 477,585
+click 477,585
+wait 200
+expect text:"Gasse 2 gezeichnet (60,00 m)" exists
+# a parcel (the area tool's first kind) 20 x 20 m north of the street
+key a
+click 497,455
+wait 600
+click 537,455
+wait 600
+click 537,415
+wait 600
+click 497,415
+key enter
+wait 200
+expect text:"Parzelle 3 (Wohnen) gezeichnet (400,00 m²)" exists
+key esc
+wait 200
+# what the view shows: the carriageway, a pavement, the lane, the parcel
+expect pixel 427 461 #FBF9F4
+expect pixel 427 458 #DDD6C9
+expect pixel 479 525 #F4EFE4
+expect pixel 517 435 #E9CDAA
+# select the parcel, drag its corner (30, 25) to (35, 30): 500 m²
+key v
+click 517,435
+wait 600
+expect text:"4 Ecken, 400,00 m²" exists
+drag 537,415 547,405 6
+wait 200
+expect text:"4 Ecken, 500,00 m²" exists
+# undo and redo
+key ctrl+z
+wait 200
+expect text:"4 Ecken, 400,00 m²" exists
+key ctrl+y
+wait 200
+expect text:"4 Ecken, 500,00 m²" exists
+# save as build/gamecad-draw.citymap
+key ctrl+s
+wait 200
+expect dialog:"Speichern unter" exists
+click #1048588
+key ctrl+a
+type "gamecad-draw.citymap"
+click button:"Speichern"
+wait 300
+expect text:"Gespeichert: gamecad-draw.citymap (406 Bytes, FNV-1a aeff0c1ab526f210)" exists
+expect text:"plan.citymap – GameCAD" missing
+# a new plan, then the saved one opened again (the view shows it whole) and saved: the same bytes (the same length
+# and FNV-1a)
+key ctrl+n
+wait 200
+expect text:"0 Objekte, keine Auswahl" exists
+expect text:"1 Befunde" exists
+expect pixel 517 435 #F3F0E6
+key ctrl+o
+wait 200
+expect dialog:"Öffnen" exists
+click #1048588
+key ctrl+a
+type "gamecad-draw.citymap"
+click button:"Öffnen"
+wait 300
+expect text:"Geöffnet: gamecad-draw.citymap (3 Objekte, 406 Bytes, FNV-1a aeff0c1ab526f210)" exists
+expect text:"Straßen: 1" exists
+expect text:"Gassen: 1" exists
+expect text:"Parzellen: 1" exists
+key ctrl+s
+wait 200
+expect text:"Gespeichert: gamecad-draw.citymap (406 Bytes, FNV-1a aeff0c1ab526f210)" exists
+# the export as a JFScript module and as a picture of the view, beside the plan (build/)
+key ctrl+e
+wait 200
+expect #1048588 text "citymap.jfs"
+click button:"Speichern"
+wait 300
+expect text:"Exportiert: citymap.jfs (2057 Bytes; 4 Befunde im Plan)" exists
+cmd 6
+wait 200
+expect #1048588 text "gamecad-draw.png"
+click button:"Speichern"
+wait 300
+expect text:"Bild exportiert: gamecad-draw.png (1908 × 1244)" exists

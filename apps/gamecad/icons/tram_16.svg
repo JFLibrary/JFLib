@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Straßenbahn, 16 px</title>
+  <rect class="hi tint" fill="#C2D2E5" stroke="#1F5FA8" x="3.5" y="4.5" width="9" height="7"/>
+  <path class="ink" stroke="#1D2228" d="M6 4.5L8 2.5L10 4.5M5 7.5H11M1 13.5H15M5.5 11.5V13M10.5 11.5V13"/>
+</svg>

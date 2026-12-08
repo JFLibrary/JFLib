@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Eisenbahn, 16 px</title>
+  <path class="ink" stroke="#1D2228" d="M5.5 1V15M10.5 1V15"/>
+  <path class="ink" stroke="#1D2228" d="M3 2.5H13M3 6.5H13M3 10.5H13M3 14.5H13"/>
+  <path class="tint" stroke="#1F5FA8" d="M5.5 1V15"/>
+</svg>
