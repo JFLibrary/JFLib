@@ -156,6 +156,10 @@ pub fn api() -> Api {
         .func("model.camera(name: str, eye: vec | list, target: vec | list, fov: float = 40, width: int = 1600, height: int = 1000): nil", "eine Kamera der Schaubilder (--beauty): von eye auf target, fov Grad senkrecht")
         .func("model.sun(direction: vec | list, strength: float = 1, sky: float = 1): nil", "die Sonne der Schaubilder (zur Sonne hin), ihre Stärke und die des Himmelslichts")
         .func("model.surface(parts: list<str>): nil", "diese Teile sind zusammen eine geschlossene Fläche (ein Körper, nach Kleidung geteilt): die Prüfungen nehmen sie verschweißt als ein Teil")
+        // (GAME2 quality round) the fit check (fit.rs): what is meant, and the check as a rule of the model
+        .func("model.allow(a: str | list<str>, b: str | list<str>, depth?: float): nil", "Passung: Stücke der Teile a und b dürfen ineinander stecken, bis depth Meter tief (ohne depth beliebig tief: Balken im Putz, Ziegel aufeinander); Namen mit * als Platzhalter, @name für ein Material; a und b dürfen gleich sein (die Stücke eines Teils untereinander)")
+        .func("model.exempt(parts: str | list<str>, kinds: str | list<str>): nil", "Passung: diese Teile dürfen das zeigen: \"floats\" (schwebt), \"hidden\" (liegt ganz in einem anderen), \"coincident\" (liegt genau auf einem anderen), \"free_end\" (ein Stab, dessen Ende nichts berührt), \"open\" (eine Öffnung ohne Füllung), \"penetrates\" (steckt beliebig tief in allem)")
+        .func("model.expect_fit(gap: float = 0.002, depth: float = 0.002): nil", "die Passung als Prüfung des Modells (Exit-Code 3 bei einem Befund): nichts schwebt (Abstand über gap zu allem), nichts steckt tiefer als depth in einem anderen Stück, ohne dass model.allow es erlaubt, nichts liegt verdeckt, kein Stab endet frei, keine Öffnung bleibt leer")
         .namespace("cage", "Käfige für Unterteilungsflächen (Catmull-Clark): Vierecke, Ringe, Kanten mit Schärfe; c.mesh(2) macht daraus ein glattes Mesh")
         .func("cage.box(w: float, h: float, d: float, nx: int = 1, ny: int = 1, nz: int = 1): cage", "Quader aus nx x ny x nz Vierecken je Seite, steht auf y = 0, mittig")
         .func("cage.sheet(w: float, d: float, nx: int = 1, nz: int = 1): cage", "eine offene Platte auf y = 0 (Normale +Y) aus nx x nz Vierecken")
@@ -303,6 +307,8 @@ pub struct Model {
     pub expects: Vec<Expect>,
     /// metres per UV unit (1)
     pub uv_scale: f64,
+    /// (GAME2 quality round) what the script says about the fit of the parts (model.allow, exempt, expect_fit)
+    pub fit: crate::fit::Rules,
     /// (GAME2 wave 2c) the skeletons of model.skin and model.pose, what they asked for, the beauty pictures' cameras
     /// and sun
     pub skeletons: Vec<SkelObj>,
@@ -1551,6 +1557,7 @@ impl ModelHost<'_> {
                 Ok(Value::Nil)
             }
             "skin" | "pose" | "camera" | "sun" | "surface" => self.model_extra(cx, name, f, args),
+            "allow" | "exempt" | "expect_fit" => self.model_fit(cx, name, f, args),
             "uv_scale" => {
                 let s = num(cx, name, args, 0, "meters")?;
                 if !(s > 0.0) {
@@ -1570,6 +1577,79 @@ impl ModelHost<'_> {
             _ => Err(Fail::Unknown),
         }
     }
+}
+
+impl ModelHost<'_> {
+    /// (GAME2 quality round) model.allow, model.exempt, model.expect_fit
+    fn model_fit(&mut self, cx: &mut Cx, name: &str, f: &str, args: &[Value]) -> Result<Value, Fail> {
+        match f {
+            "allow" => {
+                let a = names_or_name(cx, name, arg(args, 0), "a")?;
+                let b = names_or_name(cx, name, arg(args, 1), "b")?;
+                let depth = match arg(args, 2) {
+                    Value::Nil => f64::INFINITY,
+                    _ => num(cx, name, args, 2, "depth")?,
+                };
+                if !(depth >= 0.0) {
+                    return Err(throw(cx, name, "depth darf nicht negativ sein"));
+                }
+                self.model.fit.allows.push(crate::fit::Allow { a, b, depth, at: cx.position() });
+                Ok(Value::Nil)
+            }
+            "exempt" => {
+                let parts = names_or_name(cx, name, arg(args, 0), "parts")?;
+                let kinds = names_or_name(cx, name, arg(args, 1), "kinds")?;
+                let mut bits = 0u8;
+                for k in &kinds {
+                    match crate::fit::Kind::from_key(k) {
+                        Some(kind) => bits |= kind.bit(),
+                        None => {
+                            let all: Vec<&str> = crate::fit::KINDS.iter().map(|k| k.key()).collect();
+                            return Err(throw(cx, name, &format!("eine Art \"{}\" gibt es nicht (es gibt: {})", k, all.join(", "))));
+                        }
+                    }
+                }
+                // (penetrates: as model.allow(parts, "*"))
+                if bits & crate::fit::Kind::Penetrates.bit() != 0 {
+                    self.model.fit.allows.push(crate::fit::Allow { a: parts.clone(), b: alloc::vec![String::from("*")], depth: f64::INFINITY, at: cx.position() });
+                }
+                self.model.fit.exempts.push(crate::fit::Exempt { parts, kinds: bits, at: cx.position() });
+                Ok(Value::Nil)
+            }
+            _ => {
+                let gap = num_or(cx, name, args, 0, crate::fit::GAP, "gap")?;
+                let depth = num_or(cx, name, args, 1, crate::fit::DEPTH, "depth")?;
+                if !(gap > 0.0 && gap < 1.0 && depth > 0.0 && depth < 1.0) {
+                    return Err(throw(cx, name, "gap und depth zwischen 0 und 1 Meter (ohne 0)"));
+                }
+                self.model.fit.expect = Some(crate::fit::Expect { gap, depth, at: cx.position() });
+                Ok(Value::Nil)
+            }
+        }
+    }
+}
+
+/// a name or a list of names (patterns of model.allow and model.exempt)
+fn names_or_name(cx: &mut Cx, f: &str, v: Value, what: &str) -> Result<Vec<String>, Fail> {
+    if let Some(s) = cx.str(v) {
+        return Ok(alloc::vec![String::from(s)]);
+    }
+    let items: Option<Vec<Value>> = cx.list(v).map(|l| l.to_vec());
+    let Some(items) = items.filter(|l| !l.is_empty()) else {
+        let s = shown(cx, v);
+        return Err(throw(cx, f, &format!("{} muss ein Name oder eine Liste von Namen sein, nicht {}", what, s)));
+    };
+    let mut out = Vec::with_capacity(items.len());
+    for it in items {
+        match cx.str(it) {
+            Some(s) => out.push(String::from(s)),
+            None => {
+                let s = shown(cx, it);
+                return Err(throw(cx, f, &format!("{} muss Namen enthalten, nicht {}", what, s)));
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// a material from {color, roughness, metallic}
