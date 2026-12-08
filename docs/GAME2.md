@@ -694,3 +694,77 @@ apps/modeltool/tests/stilprobe_regeln.jfs`, 1,6 s). Die Prüfsummen von modeltoo
 zweite Zeile `modeltool stilprobe checksum=a9b1608daac3eb3b results=6654410`. Offen für den Nutzer: die Texturen
 `sandstone` und `slab` (Holzmaserung aus der Nähe), die Laterne an der Gasse statt an der Ecke, Rinnen am mittleren
 Giebelhaus, die um 15 cm tieferen Öffnungen, das Glas, die Matte des Trittbretts, die Geste des Grußes.
+
+## Welle 2, Qualitätsrunde 2: Hand und Bewegung der Figur (Stand 08.12.2026)
+
+Zweig `claude/g2w2r-figur` (Basis `claude/g2w2` 1e63d929b), noch nicht gemergt. Das Urteil des Nutzers: „Die Hand ist
+immer noch stark deformiert, und wenn er den Arm hebt, verrutscht der gesamte Oberkörper unterhalb der Brust.“ Geändert
+nur in `apps/game2/content/stilprobe` (`figur_bau.jfs`, `figur.jfs`, die Zeile der Figur in `strassenecke.jfs`, das
+Material `nagel`) und der Abschnitt der Figur in `apps/modeltool/tests/stilprobe_regeln.jfs` (er steht jetzt im Modul);
+kein Rust.
+
+- **Der Oberkörper.** Gemessen (der Gruß gegen denselben Gruß mit dem rechten Arm in Ruhe): Ecken unter der Brust
+  bewegten sich bis 72 mm, an der Seite der Weste unter der Achsel hatten sie bis 0,6 Gewicht des Oberarms,
+  Schlüsselbein und Oberarm reichten bis zur Taille. Ursache: Die Wärme der Knochen ist umgekehrt quadratisch im
+  Abstand, die Wirbel liegen 15 bis 17 cm unter den Seiten des Rumpfs, der Oberarm 5 cm daneben; was der Arm dort an
+  Gewicht hat, fließt über die Fläche weit hinunter. Jetzt hängt ein Ring fester Ecken unter der Brust an `spine_02` (y
+  = 1,24; je 5 Grad um den Rumpf der Punkt der Fläche, eine Kugel von 16 mm um ihn; Kugeln, keine Box: modeltool setzt
+  eine Box mit zwei Ecken in die Welt, in der um 28 Grad gedrehten Szene griffe sie in die Ellbogen). Unter ihm: **0,0
+  mm** (vorher bis 72 mm); darüber bewegen sich Achsel, Schulter und die Seite der Brust nahe dem Arm. Dieselbe Ursache
+  fand die Prüfung der Bewegungen an Beinen und Hals; zwei weitere Ringe: über der Hüfte am Becken (y = 1,07; im Sitzen
+  zog der Oberschenkel die Taille 65 mm, jetzt 1,7 mm) und um den Fuß des Halses an `spine_03` (y = 1,47; ein gedrehter
+  Kopf zog den oberen Rücken 7 mm, jetzt 0).
+- **Die Hand**, neu gebaut: Der Käfig des Körpers wird vor den Händen einmal unterteilt (gezeichnet mit einer Stufe
+  weniger: dieselbe Fläche wie vorher), jeder Finger wächst aus 2 × 4 Feldern des Handendes, Ringe aus 12 Punkten
+  (vorher 6) am Grund, mitten im Grundglied, an Mittel- und Endgelenk (dort etwas dicker), mitten in den Gliedern, am
+  Ballen und an der Kuppe. Eine Tabelle (`FINGER`, `DAUMEN`, im Bezug der Hand) gibt Käfig und Knochen dieselben
+  Gelenke. Der Handteller reicht 1 bis 1,5 cm über die Knöchel (die Haut zwischen den Fingern), hat Daumenballen,
+  Handballen, Mulde, gewölbten Rücken und Knöchel; der Daumen wächst aus einem schräg herausgezogenen Ballen (gerade aus
+  der Seite knickte er ein); Nägel als eigenes Material. Hand 18,4 cm (Handgelenk bis Spitze des Mittelfingers),
+  Handteller 9 cm breit, Mittelfinger 18,6 / 16,4 / 14,9 mm breit in den drei Gliedern.
+- **Der Gruß** drehte Ellbogen und Handgelenk um 84 bis 113 Grad (Ober-, Unterarm und Hand je auf kürzestem Weg zum
+  Ziel): die Haut fiel dort ein, das war der größte Teil der „deformierten Hand“. Jetzt ist der Ellbogen ein Scharnier
+  (der Oberarm dreht sich so, dass die Achse des Ellbogens quer zu beiden Knochen liegt) und die Hand dreht sich ohne
+  Drehung aus dem Unterarm; die Handfläche, die das gibt, ist die der Qualitätsrunde 1 auf 10 Grad. Ring- und kleiner
+  Finger liegen eingerollt an der Handfläche, der Daumen an der Hand.
+- **Die Bewegungen** (`bewegungen()`, `figur.jfs --param pose=NAME`): je Arm vor, zur Seite, hoch, Ellbogen 110 Grad,
+  Unterarm 80 Grad gedreht (je zur Hälfte in Unterarm und Hand), Hand 60 Grad gebeugt und 50 gestreckt, Faust,
+  gespreizt; Kopf gedreht, Nicken, Rücken gebeugt und gedreht, Sitzen, Schritt, der Gruß. Bis die Prüfung der Bewegung
+  in modeltool kommt, eigene Messungen (Skripte bei den Bildern): was sich in einem Bereich bewegt, der stillstehen
+  soll, die Dehnung jeder Kante, Ecken, die in den Körper geraten.
+
+**Zahlen.** Figur 54 584 Dreiecke (vorher 56 888, Budget 60 000), Höhe 1,786 m; Szene 197 878 (vorher 200 182). Die
+Prüfung der Passung (`modeltool --pruefen`) findet an der Szene nichts und an der Figur in jeder der 26 Bewegungen
+nichts (`figur.jfs --param pose=NAME --pruefen`). Was ein Gelenk bewegt, wo es stillstehen soll: gehobener Arm unter der
+Brust 0,0 mm, Sitzen an der Taille 1,7 mm, Schritt 0,6, Kopf gedreht oder genickt unter dem Hals 0, Rücken gebeugt oder
+gedreht an den Beinen 0. Die stärkste Dehnung einer Kante (gezeichnet zu Ruhe): Arm hoch 2,56 (die Seite zwischen
+Brustring und Achsel) und 0,12 (vorn an der Schulter, die Haut faltet sich), Arm vor 1,60 / 0,16, Ellbogen 110 Grad 1,34
+/ 0,12, Sitzen 2,29 / 0,17, Kopf gedreht 1,32 / 0,74. Ecken, die mehr als 3 mm in den Körper geraten: Ellbogen 110 Grad
+43 (die Beuge), Faust 179 (Kuppen in der Handfläche, die Finger aneinander), Gruß 106 (vor allem der Ellbogen, 138 Grad
+gebeugt), sonst 0 bis 3. Die Drehung der Gelenke im Gruß: Ellbogen 5 Grad, Handgelenk 0 (vorher 84 bis 113), dafür dreht
+sich der Oberarm in der Schulter um 67 Grad (die Schulter ist groß, die Haut verteilt es). `modeltool --checksum`: die
+erste Zeile unverändert (`ff9e060c8233c600`), die zweite `modeltool stilprobe checksum=4cdea3d0ea45516b results=6596812`
+unter Windows und Linux (WSL). `build_rs.py test modeltool`: 8 von 8 unter Windows und unter Linux.
+
+**Damit es nicht wiederkommt**: Gewichte aus der Wärme der Knochen an breiten Körpern brauchen Ringe fester Ecken
+zwischen Rumpf und Gliedern (`_guertel`); Posen beugen Gelenke um die Achsen der Ruhe (`beuge_finger`, `beuge_hand`,
+`beuge_ellbogen`, `_scharnier`) statt Knochen auf kürzestem Weg auf ein Ziel zu richten; jede Pose der Figur läuft durch
+die Prüfung der Passung (`model.expect_fit()` in `figur.jfs`), die Regeln stehen in `passung()`.
+
+**Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2r-figur\`: die Hand vorher und nachher (`hand_ruhe_`,
+`hand_faust_`, `hand_gruss_vorher_nachher.png`: oben vorher, unten nachher, je drei Richtungen), der Rumpf im Gruß
+(`rumpf_arm_waerme_vorher_nachher.png`: was der gehobene Arm bewegt, grau unter 1 mm, gelb bis 2, orange bis 10, rot
+darüber, der Arm selbst hellblau; oben vorher, unten nachher, vorn und von der Seite), jede Bewegung von vorn und von
+der Seite (`bewegung_NAME.png`, die Hände nah), die Ansicht `figur` am Morgen und am Abend; in `werkzeug\` die Skripte
+der Messungen.
+
+**Offen**: Die Prüfung der Bewegung in modeltool (Zweig `claude/g2w2r-bewegung`) lief bis zum Ende dieser Arbeit nicht
+über die Figur; die Messungen oben sind eigene (`werkzeug\` bei den Bildern). Was Linear Blend Skinning nicht kann: Eine
+Drehung um die eigene Achse zieht die Haut im Gelenk zusammen (der Unterarm 80 Grad allein: ein Fünftel am Ellbogen;
+darum in den Posen zur Hälfte in der Hand). Ein Knochen für die Drehung im Unterarm (und im Oberarm) teilte sie auf drei
+Gelenke auf, braucht aber 58 statt 56 Knochen, und die Gruppe `stilprobe` von `modeltool --check` prüft 56
+(`selftest_subdiv.rs`); Dual-Quaternion-Skinning in render3d hielte das Volumen ohne neue Knochen. Stark gebeugte
+Ellbogen und Hüften falten die Haut in der Beuge in sich (dagegen helfen nur Korrekturformen). Die Schulter faltet sich
+vorn, wenn der Arm nach vorn oder oben geht; die Seite unter der Achsel dehnt sich beim ganz gehobenen Arm auf das
+2,6-fache (der Brustring liegt 7 cm unter der Achsel). Die Haut zwischen den Fingern reicht über die ganze Dicke der
+Hand (die Finger wachsen aus nebeneinander liegenden Feldern).
