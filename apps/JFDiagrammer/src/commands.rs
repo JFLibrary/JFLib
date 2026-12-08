@@ -570,6 +570,12 @@ commands! {
     CAL_APPOINTMENT_NEW = 0x2751, "Termin einfügen", JD_CAL_APPOINTMENT, 0;
     CAL_IMPORT = 0x2752, "Termine importieren...", JD_CAL_IMPORT, 0;
     CAL_ENTRY_EDIT = 0x2753, "Termin bearbeiten...", 0, 0;
+    // (JD51) Plan of the building plans and the walls' menu (plan_register.rs): 0x2800..0x280F
+    PLAN_TO_WALLS = 0x2800, "In Wände konvertieren...", 0, 0;
+    PLAN_DISPLAY = 0x2801, "Anzeigeoptionen...|Plan", 0, 0;
+    PLAN_DIMENSION = 0x2802, "Bemaßung hinzufügen", 0, 0;
+    PLAN_GUIDE = 0x2803, "Führungslinie hinzufügen", 0, 0;
+    PLAN_DISPLAY_SHAPE = 0x2804, "Anzeigeoptionen festlegen...", 0, 0;
     // (JD20 Kommentare) Überprüfen › Kommentare (comments_ui.rs)
     COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, JD_COMMENTS_L;
     COMMENT_TAGS = 0x1E81, "Tags anzeigen", JD_SHOW_TAGS, 0;
@@ -1058,6 +1064,8 @@ pub(crate) fn enabled(id: u32) -> bool {
         || crate::timeline_ui::owns(id)
         // (JD40) the registers Gantt-Diagramm and Kalender
         || crate::schedule_ui::owns(id)
+        // (JD51) the register Plan
+        || crate::plan_register::owns(id)
 }
 
 /// (JD7) the command exists and can run now (a selection, something to undo ...)
@@ -1099,6 +1107,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::timeline_ui::available(app, id)
         // (JD40) the registers Gantt-Diagramm and Kalender
         && crate::schedule_ui::available(app, id)
+        // (JD51) the register Plan
+        && crate::plan_register::available(app, id)
         // (JD20 Kommentare)
         && crate::comments_ui::available(app, id)
         // (JD20 a11y) Alternativtext, QuickInfo, Barrierefreiheit überprüfen, Zurück / Vorwärts
@@ -1146,6 +1156,11 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     // (JD40) the registers Gantt-Diagramm and Kalender
     if crate::schedule_ui::owns(id) {
         crate::schedule_ui::run(app, ui, id);
+        return true;
+    }
+    // (JD51) the register Plan
+    if crate::plan_register::owns(id) {
+        crate::plan_register::run(app, ui, id);
         return true;
     }
     // (JD22) pages, formats, design parts, view, panes

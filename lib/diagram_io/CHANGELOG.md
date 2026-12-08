@@ -30,6 +30,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - (JD37) Stencil sources: `[SvgColors]` (rows `Color = #RRGGBB; Value = <formula or colour>`) writes a colour of the master's `svg:` drawings as that value wherever they fill or stroke in it, `Sheet.1!` being the master shape (also in included files; without `svg:` or with a colour twice a build error). Template starters: `Controls.<Row>.On = "row"` and `Controls.<Row>.Point = n` glue a control handle of the shape to connection point n (from 1) of the shape of an earlier row, as the app glues a dragged handle (`LOC(PNT(...))`)
 - (JD42) Stencil category `sw` (`stencil::CATEGORIES`): JFDiagrammer's software stencils, the submenu Software und Datenbank › Software
+- (JD51) Template registers bound to the drawing: `template::REGISTERS` knows `plan` (the register Plan of building plans), `space_plan` (its space plan form) and `process` (Verfahrenstechnik); `template::visio_registers` reads the register a drawing Visio made from one of its templates asks for from the add-on events of its EventList (Aec, FMModel, PESolution, GC, ts; measured in Visio 16)
 
 ### Changed
 

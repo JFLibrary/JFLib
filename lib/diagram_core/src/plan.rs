@@ -24,6 +24,9 @@
 //   tidy(tx, eng, wall)              the axis points nothing is glued to any more go
 //   forget(tx, eng, owner, &deleted) (glue::detach) before walls are deleted: the openings in them
 //                                    keep their thickness as a constant
+//   wall_edges(doc, shapes, min, tol) (JD51) Plan › In Wände konvertieren: the straight edges of
+//                                    the shapes' outlines on the page, shared ones once
+//   lay_wall(tx, eng, wall, a, b)    (JD51) a wall's ends free at a and b (join them afterwards)
 //
 // The masters are stencils/walls (make_walls.py; stencils/README.md "Pläne und Grundrisse"): a
 // wall is a 1-D shape on its axis, a room a 2-D shape whose axis is a rectangle; the axis is a
@@ -466,6 +469,39 @@ pub fn docked(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[Sh
         }
     }
     Ok(changed)
+}
+
+// ---------------------------------------------------------------- (JD51) Plan › In Wände konvertieren
+
+/// (JD51) the walls the outlines of `shapes` give: the straight edges of their shown geometry on
+/// the page (shapeops::straight_edges), each at least `min` long, an edge two shapes share (either
+/// way round, within `tol`) once, in the order of the shapes and their edges
+pub fn wall_edges(doc: &Document, shapes: &[ShapeRef], min: f64, tol: f64) -> Vec<[[f64; 2]; 2]> {
+    let near = |p: [f64; 2], q: [f64; 2]| (p[0] - q[0]).abs() <= tol && (p[1] - q[1]).abs() <= tol;
+    let mut out: Vec<[[f64; 2]; 2]> = Vec::new();
+    for &s in shapes {
+        for e in crate::shapeops::straight_edges(doc, s) {
+            let (dx, dy) = (e[1][0] - e[0][0], e[1][1] - e[0][1]);
+            if sqrt(dx * dx + dy * dy) < min {
+                continue;
+            }
+            if out.iter().any(|o| near(o[0], e[0]) && near(o[1], e[1]) || near(o[0], e[1]) && near(o[1], e[0])) {
+                continue;
+            }
+            out.push(e);
+        }
+    }
+    out
+}
+
+/// (JD51) a wall laid on an edge: its ends free at `a` and `b` (page coordinates, the pin follows);
+/// join the walls afterwards (docked) so that their corners meet
+pub fn lay_wall(tx: &mut Transaction, eng: &mut Engine, wall: ShapeRef, a: [f64; 2], b: [f64; 2]) -> Result<(), EditError> {
+    if !glue::is_one_d(tx.doc(), wall) {
+        return Err(EditError::Invalid);
+    }
+    glue::glue(tx, eng, wall, End::Begin, a, Target::None)?;
+    glue::glue(tx, eng, wall, End::End, b, Target::None)
 }
 
 #[cfg(test)]

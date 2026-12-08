@@ -60,6 +60,8 @@ pub(crate) enum Reg {
     Gantt,
     /// (JD40) Kalender-Tools › Kalender while the page shows a calendar sheet
     Calendar,
+    /// (JD51) Plan of the building plans (plan_register.rs)
+    Plan,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -84,6 +86,7 @@ const L_GANTT_SET: &str = "Gantt-Diagramm-Tools";
 const L_GANTT: &str = "Gantt-Diagramm|Register";
 const L_CAL_SET: &str = "Kalender-Tools";
 const L_CAL: &str = "Kalender|Register";
+const L_PLAN: &str = "Plan|Register";
 
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
@@ -106,6 +109,10 @@ pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     }
     if crate::schedule_ui::has_calendar(app) {
         v.push(Reg::Calendar);
+    }
+    // (JD51) the building plan's template brought it, Visio's did, or the page has walls
+    if crate::plan_register::has_plan(app) {
+        v.push(Reg::Plan);
     }
     match app.selection_kind() {
         SEL_CONTAINER => v.push(Reg::Container),
@@ -133,6 +140,7 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Timeline => RibbonTab::context(tc(L_TL), t(L_TL_SET), ui.color(T_OK)),
             Reg::Gantt => RibbonTab::context(tc(L_GANTT), t(L_GANTT_SET), ui.color(T_OK)),
             Reg::Calendar => RibbonTab::context(tc(L_CAL), t(L_CAL_SET), ui.color(T_OK)),
+            Reg::Plan => RibbonTab::new(tc(L_PLAN)),
         })
         .collect()
 }
@@ -474,8 +482,13 @@ static CALENDAR: [Group; 2] = [
     Group("Termine", 0, &[Col::Small(&[Sm::Btn(CAL_APPOINTMENT_NEW), Sm::Btn(CAL_ENTRY_EDIT)])]),
 ];
 
+// (JD51) Plan as Visio's register of its building plans, own icons and words (plan_register.rs)
+// i18n
+static PLAN: [Group; 1] = [Group("Plan", 0, &[Col::Big(PLAN_TO_WALLS), Col::Big(PLAN_DISPLAY), Col::Small(&[Sm::Btn(PLAN_DIMENSION), Sm::Btn(PLAN_GUIDE)])])];
+
 fn groups(reg: Reg) -> &'static [Group] {
     match reg {
+        Reg::Plan => &PLAN,
         Reg::Cff => &CFF,
         Reg::Org => &ORG,
         Reg::Timeline => &TIMELINE,
@@ -493,7 +506,7 @@ fn groups(reg: Reg) -> &'static [Group] {
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 13] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Container, Reg::Text];
+const RIBBONS: [Reg; 14] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Plan, Reg::Container, Reg::Text];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {

@@ -10736,7 +10736,8 @@ The bar blocks the pointer under its widgets; its layer lies above the popups' (
 catcher that closes them on a press elsewhere), so a click on the bar reaches its widget while
 a context menu is open -- the app closes the menu (popup_close) when a button acted.  A popup a
 widget of the bar opens (a combo box's list) lies on the popup layer, under the bar: keep such
-widgets in the bar's last row.  The bar's size comes from the previous pass (its box' slot);
+widgets in the bar's last row.  A tooltip of the bar's widgets lies above the bar (the pass end
+raises it, popup.rs tip_raise).  The bar's size comes from the previous pass (its box' slot);
 the first pass places it with no size and draws it, the next one where it belongs.  Record:
 K_BOX "Minisymbolleiste".  One bar at a time per window.
 ```
@@ -68619,6 +68620,9 @@ plan -- (JD31) walls, rooms and the doors, windows and openings in them (SH-213,
   tidy(tx, eng, wall)              the axis points nothing is glued to any more go
   forget(tx, eng, owner, &deleted) (glue::detach) before walls are deleted: the openings in them
                                    keep their thickness as a constant
+  wall_edges(doc, shapes, min, tol) (JD51) Plan › In Wände konvertieren: the straight edges of
+                                   the shapes' outlines on the page, shared ones once
+  lay_wall(tx, eng, wall, a, b)    (JD51) a wall's ends free at a and b (join them afterwards)
 
 The masters are stencils/walls (make_walls.py; stencils/README.md "Pläne und Grundrisse"): a
 wall is a 1-D shape on its axis, a room a 2-D shape whose axis is a rectangle; the axis is a
@@ -68706,6 +68710,15 @@ through it: a branch is a fitting).
   after a drop or a move of `shapes`: openings dock into the walls they lie on, walls join the
   walls their free ends lie on -> the shapes that changed (connectors and glued shapes follow in
   the app)
+
+- **`fn wall_edges(doc: &Document, shapes: &[ShapeRef], min: f64, tol: f64) -> Vec<[[f64; 2]; 2]>`**
+  (JD51) the walls the outlines of `shapes` give: the straight edges of their shown geometry on
+  the page (shapeops::straight_edges), each at least `min` long, an edge two shapes share (either
+  way round, within `tol`) once, in the order of the shapes and their edges
+
+- **`fn lay_wall(tx: &mut Transaction, eng: &mut Engine, wall: ShapeRef, a: [f64; 2], b: [f64; 2]) -> Result<(), EditError>`**
+  (JD51) a wall laid on an edge: its ends free at `a` and `b` (page coordinates, the pin follows);
+  join the walls afterwards (docked) so that their corners meet
 
 ### `diagram_core/src/pointglue.rs`
 
@@ -70348,6 +70361,8 @@ aktualisieren (SP-16)
                                            shape's around its geometry (frame.rs)
   geometry_bounds(doc, shape) -> Option<[f64; 4]>  the box of a shape's geometry in its own
                                            coordinates: arcs by their extremes (frame.rs)
+  straight_edges(doc, shape) -> Vec<[a, b]>  (JD51) the straight edges of its shown geometry on
+                                           the page (Plan › In Wände konvertieren)
 
 How an operation works:
 * Each input shape becomes an operand in page coordinates: its Geometry sections (hidden ones,
@@ -70402,6 +70417,11 @@ details in the JD21 notes):
   - `Fragment` -- Fragmentieren (Fragment): a shape for every region the outlines and lines make
   - `Intersect` -- Schneiden (Intersect): what all of them cover
   - `Subtract` -- Subtrahieren (Subtract): the primary shape without the others
+
+- **`fn straight_edges(doc: &Document, shape: ShapeRef) -> Vec<[[f64; 2]; 2]>`**
+  (JD51) the straight edges of a shape's shown geometry in page coordinates (a group's own and its
+  members'): the lines of every sub-path, a closed one's closing edge too; arcs and curves left
+  out (Plan › In Wände konvertieren)
 
 - **`fn available(doc: &Document, shapes: &[ShapeRef], op: Operation) -> bool`**
   whether `op` can run on these shapes (shapes[0] the primary one): Vereinigen and
@@ -72893,6 +72913,8 @@ documents and .vstx files; and what the app does with a template, built-in or th
   set_stencil_windows(&mut doc, &list)   the windows part for these stencils (EX-11)
   info(&doc) -> Info              the catalogue's cells (the document sheet's JFD_ cells)
   registers(&doc)                 the context registers a template brought (VL-04)
+  visio_registers(&doc)           (JD51) the registers a drawing Visio made from one of its
+                                  templates asks for (its add-on events)
   to_drawing(&mut doc, lang)      a new drawing from a template (DF-05, VL-03)
 
 `files(name)` gives the text of "template.txt", of "<name>.starter" and of the rules file, all
@@ -73017,8 +73039,9 @@ JFD_RULE: &str = "JFD_Rule"
 JFD_LAYER: &str = "JFD_Layer"
 /// the context registers a template may bring (VL-04): (JD28) "orgchart" the register
 /// Organigramm; (JD40) "timeline", "gantt", "calendar" the registers Zeitachse, Gantt-Diagramm,
-/// Kalender
-REGISTERS: [&str; 5] = ["cff", "orgchart", "timeline", "gantt", "calendar"]
+/// Kalender; (JD51) "plan" the register Plan of building plans, "space_plan" the same register in
+/// its form for space plans, "process" the register Verfahrenstechnik
+REGISTERS: [&str; 8] = ["cff", "orgchart", "timeline", "gantt", "calendar", "pla ...
 ```
 
 - **`fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure, stencils: &dyn Fn(&str) -> Option<Document>) -> Result<Vec<BuiltTemplate>, SourceError>`**
@@ -73040,6 +73063,11 @@ REGISTERS: [&str; 5] = ["cff", "orgchart", "timeline", "gantt", "calendar"]
 
 - **`fn registers(doc: &Document) -> Vec<String>`**
   the context registers a template or a drawing made from one brought (JFD_Registers)
+
+- **`fn visio_registers(doc: &Document) -> Vec<&'static str>`**
+  (JD51) the context registers a drawing Visio made from one of its templates asks for (Visio's
+  own add-on events, see VISIO_ADDONS; names of REGISTERS, each once): Visio's drawings show our
+  registers too
 
 - **`fn to_drawing(doc: &mut Document, lang: usize)`**
   make a template a new drawing in language `lang` (an index into instance::LANGS; see the

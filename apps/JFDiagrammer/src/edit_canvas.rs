@@ -836,6 +836,36 @@ fn ruler(app: &mut Diagrammer, ui: &mut Ui, vertical: bool) {
     }
 }
 
+/// a guide through `at` (page coordinates) at `angle` (radians: 0 horizontal) with the
+/// document's guide style -> the guide (the rulers' guides; (JD51) a wall's guide)
+pub(crate) fn new_guide(tx: &mut diagram_core::Transaction, page: PageRef, at: [f64; 2], angle: f64, style: Option<u32>) -> Result<ShapeRef, diagram_core::EditError> {
+    let s = tx.add_shape(Owner::Page(page), None, ShapeKind::Guide)?;
+    let sh = SheetRef::Shape(s);
+    let set = |tx: &mut diagram_core::Transaction, n: &str, v: f64, u: Unit| {
+        let a = tx.single(n);
+        tx.set_length(sh, &a, v, u)
+    };
+    set(tx, "PinX", at[0], Unit::Inches)?;
+    set(tx, "PinY", at[1], Unit::Inches)?;
+    set(tx, "Width", 0.0, Unit::Inches)?;
+    set(tx, "Height", 0.0, Unit::Inches)?;
+    set(tx, "LocPinX", 0.0, Unit::Inches)?;
+    set(tx, "LocPinY", 0.0, Unit::Inches)?;
+    set(tx, "Angle", angle, Unit::Radians)?;
+    if style.is_some() {
+        tx.set_shape_styles(s, diagram_core::StyleRefs { line: style, fill: style, text: style })?;
+    }
+    let a = tx.add_section(sh, "Geometry")?;
+    let nf = tx.intern("NoFill");
+    tx.set_constant(sh, &CellAddr::section(a, nf), Value::Num(1.0), None)?;
+    let row = tx.add_row(sh, a, Some(RowKey::Index(1)), Some("InfiniteLine"))?;
+    for (n, v) in [("X", 0.0), ("Y", 0.0), ("A", 1.0), ("B", 0.0)] {
+        let c = tx.intern(n);
+        tx.set_length(sh, &CellAddr::row(a, row, c), v, Unit::Inches)?;
+    }
+    Ok(s)
+}
+
 // a guide dropped from a ruler: horizontal (from the top ruler) at world y, or vertical at x
 fn add_guide(app: &mut Diagrammer, ui: &mut Ui, horizontal: bool, at: f32) {
     app.guide_drag = None;
@@ -843,36 +873,9 @@ fn add_guide(app: &mut Diagrammer, ui: &mut Ui, horizontal: bool, at: f32) {
     let p = geo.page(if horizontal { [0.0, at] } else { [at, 0.0] });
     let Some(o) = app.opened.as_mut() else { return };
     let style = o.doc.settings.default_guide_style;
-    let r = edit_doc::edit(o, t("Führungslinie"), true, |tx, eng| {
-        let s = tx.add_shape(Owner::Page(page), None, ShapeKind::Guide)?;
-        let sh = SheetRef::Shape(s);
-        let set = |tx: &mut diagram_core::Transaction, n: &str, v: f64, u: Unit| {
-            let a = tx.single(n);
-            tx.set_length(sh, &a, v, u)
-        };
-        set(tx, "PinX", if horizontal { 0.0 } else { p[0] }, Unit::Inches)?;
-        set(tx, "PinY", if horizontal { p[1] } else { 0.0 }, Unit::Inches)?;
-        set(tx, "Width", 0.0, Unit::Inches)?;
-        set(tx, "Height", 0.0, Unit::Inches)?;
-        set(tx, "LocPinX", 0.0, Unit::Inches)?;
-        set(tx, "LocPinY", 0.0, Unit::Inches)?;
-        set(tx, "Angle", if horizontal { 0.0 } else { core::f64::consts::FRAC_PI_2 }, Unit::Radians)?;
-        if style.is_some() {
-            tx.set_shape_styles(s, diagram_core::StyleRefs { line: style, fill: style, text: style })?;
-        }
-        let gname = tx.intern("Geometry");
-        let sk = SecKey { name: gname, index: 0 };
-        let a = tx.add_section(sh, "Geometry")?;
-        let _ = sk;
-        let nf = tx.intern("NoFill");
-        tx.set_constant(sh, &CellAddr::section(a, nf), Value::Num(1.0), None)?;
-        let row = tx.add_row(sh, a, Some(RowKey::Index(1)), Some("InfiniteLine"))?;
-        for (n, v) in [("X", 0.0), ("Y", 0.0), ("A", 1.0), ("B", 0.0)] {
-            let c = tx.intern(n);
-            tx.set_length(sh, &CellAddr::row(a, row, c), v, Unit::Inches)?;
-        }
-        let _ = eng;
-        Ok(())
+    let r = edit_doc::edit(o, t("Führungslinie"), true, |tx, _eng| {
+        let (at, angle) = if horizontal { ([0.0, p[1]], 0.0) } else { ([p[0], 0.0], core::f64::consts::FRAC_PI_2) };
+        new_guide(tx, page, at, angle, style).map(|_| ())
     });
     if let Err(e) = r {
         app.error = Some((String::from(t("Die Führungslinie lässt sich nicht anlegen.")), format!("{e:?}")));

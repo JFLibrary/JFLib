@@ -2171,3 +2171,30 @@ Termine importieren	Import Appointments	Importar citas	Importa appuntamenti	Impo
 {} Termine übernommen, {} außerhalb des gezeigten Zeitraums übergangen.	{} appointments added, {} outside the period shown left out.	{} citas añadidas, {} fuera del periodo mostrado omitidas.	{} appuntamenti aggiunti, {} fuori dal periodo mostrato tralasciati.	{} rendez-vous ajoutés, {} hors de la période affichée ignorés.
 {} Termine übernommen.	{} appointments added.	{} citas añadidas.	{} appuntamenti aggiunti.	{} rendez-vous ajoutés.
 Die Termine lassen sich nicht importieren: {}	The appointments cannot be imported: {}	No se pueden importar las citas: {}	Impossibile importare gli appuntamenti: {}	Impossible d'importer les rendez-vous : {}
+# (JD51) the register Plan of the building plans, In Wände konvertieren, Anzeigeoptionen, the walls' menu (plan_register.rs, commands.rs, ribbon.rs)
+In Wände konvertieren...	Convert to Walls...	Convertir en muros...	Converti in muri...	Convertir en murs...
+Anzeigeoptionen...|Plan	Display Options...	Opciones de visualización...	Opzioni di visualizzazione...	Options d'affichage...
+Bemaßung hinzufügen	Add Dimension	Añadir cota	Aggiungi quota	Ajouter une cote
+Führungslinie hinzufügen	Add Guide	Añadir guía	Aggiungi guida	Ajouter un repère
+Anzeigeoptionen festlegen...	Set Display Options...	Definir opciones de visualización...	Imposta opzioni di visualizzazione...	Définir les options d'affichage...
+Durch eine Fläche ersetzen (Rechtecke)	Replace with an area (rectangles)	Sustituir por una superficie (rectángulos)	Sostituisci con una superficie (rettangoli)	Remplacer par une surface (rectangles)
+Schraffiert	Hatched	Rayado	Tratteggiato	Hachuré
+Wie bisher	As before	Como antes	Come prima	Comme avant
+In Wände konvertieren	Convert to Walls	Convertir en muros	Converti in muri	Convertir en murs
+Wählen Sie die Shapes aus, aus deren Umriss Wände werden sollen.	Select the shapes whose outline should become walls.	Seleccione las formas cuyo contorno debe convertirse en muros.	Seleziona le forme il cui contorno deve diventare muri.	Sélectionnez les formes dont le contour doit devenir des murs.
+Es gibt keine Wand: Öffnen Sie die Schablone Wände, Türen und Fenster.	There is no wall: open the stencil Walls, Doors and Windows.	No hay ningún muro: abra la colección de formas Muros, puertas y ventanas.	Non c'è nessun muro: apri la raccolta di forme Muri, porte e finestre.	Il n'y a pas de mur : ouvrez la bibliothèque de formes Murs, portes et fenêtres.
+Aus den Umrissen der ausgewählten Shapes werden Wände: eine auf jeder geraden Kante.	The outlines of the selected shapes become walls: one on each straight edge.	Los contornos de las formas seleccionadas se convierten en muros: uno en cada borde recto.	I contorni delle forme selezionate diventano muri: uno su ogni bordo diritto.	Les contours des formes sélectionnées deviennent des murs : un sur chaque bord droit.
+Wand	Wall	Muro	Muro	Mur
+Jede Wand bemaßen	Dimension each wall	Acotar cada muro	Quota ogni muro	Coter chaque mur
+Führungslinie auf jeder Wandachse	A guide on each wall's axis	Una guía en el eje de cada muro	Una guida sull'asse di ogni muro	Un repère sur l'axe de chaque mur
+Die Shapes selbst	The shapes themselves	Las formas mismas	Le forme stesse	Les formes elles-mêmes
+Die Shapes haben keine geraden Kanten, aus denen Wände werden könnten.	The shapes have no straight edges that could become walls.	Las formas no tienen bordes rectos que puedan convertirse en muros.	Le forme non hanno bordi diritti che possano diventare muri.	Les formes n'ont pas de bords droits qui pourraient devenir des murs.
+Die Wände lassen sich nicht anlegen: {}	The walls cannot be created: {}	No se pueden crear los muros: {}	Impossibile creare i muri: {}	Impossible de créer les murs : {}
+Öffnen Sie die Schablone Wände, Türen und Fenster: ihre Bemaßung misst die Wand.	Open the stencil Walls, Doors and Windows: its dimension measures the wall.	Abra la colección de formas Muros, puertas y ventanas: su cota mide el muro.	Apri la raccolta di forme Muri, porte e finestre: la sua quota misura il muro.	Ouvrez la bibliothèque de formes Murs, portes et fenêtres : sa cote mesure le mur.
+Wände, Räume und Stützen	Walls, rooms and pillars	Muros, salas y pilares	Muri, locali e pilastri	Murs, pièces et piliers
+Türen	Doors	Puertas	Porte	Portes
+Türflügel und Aufschlag zeigen	Show door leaves and swings	Mostrar hojas y barrido de las puertas	Mostra ante e apertura delle porte	Afficher les vantaux et le débattement des portes
+Gilt für alle Seiten der Zeichnung.	Applies to every page of the drawing.	Se aplica a todas las páginas del dibujo.	Vale per tutte le pagine del disegno.	S'applique à toutes les pages du dessin.
+Die Anzeigeoptionen lassen sich nicht setzen: {}	The display options cannot be set: {}	No se pueden definir las opciones de visualización: {}	Impossibile impostare le opzioni di visualizzazione: {}	Impossible de définir les options d'affichage : {}
+Plan|Register	Plan	Plano	Pianta	Plan
+Plan	Plan	Plano	Pianta	Plan

@@ -321,6 +321,8 @@ mod structures_cff;
 mod structures_cmds;
 mod templates;
 mod templates_ui;
+// (JD51) the register Plan of the building plans, the walls' menu
+mod plan_register;
 mod viewer;
 // (JD20) comments
 mod comments_ui;
@@ -481,6 +483,8 @@ pub(crate) struct Diagrammer {
     pub tl: timeline_ui::TlState,
     /// (JD40) the registers Gantt-Diagramm and Kalender and their dialogs (schedule_ui.rs)
     pub sched: schedule_ui::SchedState,
+    /// (JD51) the register Plan and its dialogs (plan_register.rs)
+    pub plan: plan_register::PlanState,
     /// (JD28) the organization chart assistant (orgchart_wizard.rs)
     pub owiz: orgchart_wizard::WizardState,
     /// (JD21 groups) the open group, the ungroup warning, Verhalten, Shape ändern's gallery
@@ -583,6 +587,7 @@ impl Diagrammer {
             org: orgchart_ui::OrgState::default(),
             tl: timeline_ui::TlState::default(),
             sched: schedule_ui::SchedState::default(),
+            plan: plan_register::PlanState::default(),
             owiz: orgchart_wizard::WizardState::default(),
             groups: groups_cmds::GroupsState::default(),
             route: route_ui::RouteState::default(),
@@ -750,6 +755,8 @@ impl App for Diagrammer {
         timeline_ui::menu_states(self, ui);
         // (JD40) Vorgang bearbeiten, Termin bearbeiten in a row's or an entry's menu only
         schedule_ui::menu_states(self, ui);
+        // (JD51) the walls' entries in a wall's menu only
+        plan_register::menu_states(self, ui);
         // (JD19) Bericht aktualisieren in a report table's menu only (DA-13)
         reports::menu_states(self, ui);
         ui.tooltips_set(self.opts.get(&options::TIPS) != 2);
@@ -810,6 +817,8 @@ impl App for Diagrammer {
         timeline_ui::dialogs(self, ui);
         // (JD40) the Gantt and calendar dialogs, a dropped chart's or sheet's
         schedule_ui::dialogs(self, ui);
+        // (JD51) In Wände konvertieren, Anzeigeoptionen
+        plan_register::dialogs(self, ui);
         // (JD20 a11y) the check while its pane or the status bar shows it, Alternativtext,
         // Shape-QuickInfo; a link's drawing opened (its page, the place of Zurück / Vorwärts)
         a11y_check::frame(self, ui);
