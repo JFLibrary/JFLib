@@ -8,15 +8,44 @@
 let ht = import("haus_teile.jfs")
 
 // ---- Maße (Meter)
-let SCH = [0.205, 1.395, -0.01]     // Schultergelenk links
-let ELL = [0.355, 1.165, -0.03]     // Ellbogen
-let HGL = [0.475, 0.955, 0.0]       // Handgelenk
+let SCH = [0.215, 1.405, -0.01]     // Schultergelenk links (Qualitätsrunde: 1 cm breiter und höher, die Schultern)
+let ELL = [0.363, 1.168, -0.03]     // Ellbogen
+let HGL = [0.483, 0.958, 0.0]       // Handgelenk
+let HAND = 0.085                    // vom Handgelenk bis zum Ende des Handtellers (die Hand 12 % kleiner als vorher)
+// die Finger vom kleinen (hinten, -z) bis zum Zeigefinger: ihr Abstand von der Achse der Hand am Ende des Handtellers,
+// ihre Länge; Käfig und Skelett nehmen beide diese Werte
+let FINGER = [{n: "pinky", dz: -0.0375, l: 0.059}, {n: "ring", dz: -0.0125, l: 0.07}, {n: "middle", dz: 0.0125, l: 0.073}, {n: "index", dz: 0.0375, l: 0.063}]
+let DAUMEN = 0.061                  // seine Länge
+let DK = 0.015                      // der Kopf so viel tiefer als in Welle 2c (der Hals war zu lang)
 let HUE = [0.092, 0.94, 0.0]        // Hüftgelenk
 let KNIE = [0.1, 0.52, 0.015]
 let FUSS = [0.105, 0.085, -0.025]   // Knöchel
 
-fn _v(p) { return vec(p[0], p[1], p[2]) }
+fn _v(p) { return vec(p) }
+
+/// die Richtung des Fingers k (links; die Achse der Hand u, die Finger gespreizt nach z)
+fn _finger_dir(u, k) {
+  let fd = vec(u[0], u[1], u[2] + (k - 1.5) * 0.06)
+  return fd.normalized()
+}
 fn _mx(p) { return [-p[0], p[1], p[2]] }
+
+/// m so verschoben, dass der Punkt `rel` ([0..1] je Achse) seiner Box auf p liegt (geom.sphere und geom.torus liegen auf
+/// y = 0, die Mitte nicht im Ursprung)
+fn _an(m, rel, p) {
+  let b = m.bounds()
+  return m.move(p[0] - (b.min.x + b.size.x * rel[0]), p[1] - (b.min.y + b.size.y * rel[1]), p[2] - (b.min.z + b.size.z * rel[2]))
+}
+
+/// die Vorderseite (das größte z) eines drei Mal unterteilten Käfigs c3 bei (x, y): die Mitten seiner Flächen liegen auf
+/// rund 1 mm auf der Fläche, die mesh() zeichnet.  Teile, die auf Gesicht oder Weste sitzen, nehmen ihr z von hier
+fn _vorne(c3, x, y, r = 0.006) {
+  let fs = c3.faces_in([x - r, y - r, -1], [x + r, y + r, 1])
+  assert(len(fs) > 0, "figur: keine Fläche bei ${x}, ${y}")
+  let z = -1
+  for f in fs { z = math.max(z, c3.face_center(f).z) }
+  return z
+}
 
 /// die Schritte eines Ausziehens entlang Punkten, von der Mitte c0 der Basis aus: [{offset, scale}]
 fn _pfad(c0, pts) {
@@ -52,7 +81,7 @@ fn koerper() {
     let arm = s > 0 ? c.faces_in([0.16, 1.27, -0.2], [0.18, 1.46, 0.2]) : c.faces_in([-0.18, 1.27, -0.2], [-0.16, 1.46, 0.2])
     let c0 = vec(s * 0.165, 1.36, 0)
     c = c.extrude(arm, _pfad(c0, [
-      {at: m([0.215, 1.37, -0.01]), s: [1, 0.5, 0.62]},
+      {at: m([SCH[0] + 0.01, SCH[1] - 0.025, SCH[2]]), s: [1, 0.5, 0.62]},
       {at: m(lerp3(SCH, ELL, 0.3)), s: [1, 0.45, 0.55]},
       {at: m(lerp3(SCH, ELL, 0.65)), s: [1, 0.4, 0.5]},
       {at: m(lerp3(SCH, ELL, 0.97)), s: [1, 0.35, 0.465]},
@@ -67,26 +96,23 @@ fn koerper() {
     let hp = fn(t) { return [w0[0] + u[0] * t, w0[1] + u[1] * t, w0[2] + u[2] * t] }
     let ende = _letzte(c, len(arm))
     c = c.extrude(ende, _pfad(_v(w0), [
-      {at: hp(0.03), s: [1, 1.15, 1.25]},
-      {at: hp(0.075), s: [1, 1.2, 1.55]},
-      {at: hp(0.095), s: [1, 1.1, 1.45]},
+      {at: hp(HAND * 0.32), s: [1, 1.15, 1.25]},
+      {at: hp(HAND * 0.79), s: [1, 1.2, 1.5]},
+      {at: hp(HAND), s: [1, 1.1, 1.4]},
     ]), "haut")
     // ---- vier Finger aus den Spalten des Handendes (je zwei Flächen übereinander), nach z geordnet
     let rest = _letzte(c, len(ende))
     let sortiert = [f for f in rest]
     sortiert.sort(fn(a, b) { return c.face_center(a).z < c.face_center(b).z ? -1 : 1 })
     let spalten = [[sortiert[0], sortiert[1]], [sortiert[2], sortiert[3]], [sortiert[4], sortiert[5]], [sortiert[6], sortiert[7]]]
-    let laenge = [0.068, 0.08, 0.084, 0.072]          // kleiner Finger hinten (-z) bis Zeigefinger vorn
     let k = 0
     while k < 4 {
       let col = spalten[k]
       let fc = (c.face_center(col[0]) + c.face_center(col[1])) / 2
-      let L = laenge[k]
+      let L = FINGER[k].l
       // gespreizt: jeder Finger etwas zu seiner Seite (z) geneigt
-      let spread = (k - 1.5) * 0.06
-      let fd = [u[0], u[1], u[2] + spread]
-      let fl = math.sqrt(fd[0] * fd[0] + fd[1] * fd[1] + fd[2] * fd[2])
-      let fp = fn(t) { return [fc.x + fd[0] / fl * t, fc.y + fd[1] / fl * t, fc.z + fd[2] / fl * t] }
+      let fd = _finger_dir(u, k)
+      let fp = fn(t) { return fc + fd * t }
       c = c.extrude(col, _pfad(fc, [
         {at: fp(0.008), s: [0.8, 0.8, 0.72]},
         {at: fp(L * 0.4), s: [0.72, 0.72, 0.62]},
@@ -104,27 +130,30 @@ fn koerper() {
       k += 1
     }
     // ---- der Daumen: aus der vorderen Seite des Handtellers nahe dem Gelenk, schräg nach vorn und zur Hand hin
-    let th = hp(0.04)
-    // (nur die Seitenwand vorn: die Flächen von Handrücken und Handteller liegen weiter innen)
-    let dz = c.faces_in([th[0] - 0.025, th[1] - 0.03, 0.065], [th[0] + 0.025, th[1] + 0.03, 0.12])
-    if len(dz) > 0 {
-      let d0 = dz[0]
-      let tc = c.face_center(d0)
-      let td = [s * 0.25, -0.55, 0.8]
-      let tl = math.sqrt(td[0] * td[0] + td[1] * td[1] + td[2] * td[2])
-      let tp = fn(t) { return [tc.x + td[0] / tl * t, tc.y + td[1] / tl * t, tc.z + td[2] / tl * t] }
-      // erst ein Stück senkrecht aus der Fläche, dann in die Richtung des Daumens: keine Falte an der Wurzel
-      let tn = [tc.x, tc.y, tc.z + 0.01]
-      c = c.extrude([d0], _pfad(tc, [
-        {at: tn, s: [0.95, 0.95, 0.95]},
-        {at: tp(0.018), s: [0.95, 0.95, 0.95]},
-        {at: tp(0.03), s: [0.85, 0.85, 0.85]},
-        {at: tp(0.035), s: [0.86, 0.86, 0.86]},
-        {at: tp(0.052), s: [0.78, 0.78, 0.78]},
-        {at: tp(0.056), s: [0.78, 0.78, 0.78]},
-        {at: tp(0.07), s: [0.5, 0.5, 0.5]},
-      ]), "haut")
+    let th = hp(HAND * 0.42)
+    // nur die Seitenwand vorn (die Flächen von Handrücken und Handteller liegen weiter innen): die vorderste Fläche nahe
+    // th.  (Bis zur Qualitätsrunde suchte die Box bei z 0.065 bis 0.12, die Wand liegt bei 0.05: es gab keinen Daumen.)
+    let dz = c.faces_in([th[0] - 0.025, th[1] - 0.03, th[2] + 0.02], [th[0] + 0.025, th[1] + 0.03, th[2] + 0.12])
+    assert(len(dz) > 0, "figur: keine Fläche für den Daumen")
+    let d0 = dz[0]
+    for f in dz {
+      if c.face_center(f).z > c.face_center(d0).z { d0 = f }
     }
+    let tc = c.face_center(d0)
+    let td = [s * 0.25, -0.55, 0.8]
+    let tl = math.sqrt(td[0] * td[0] + td[1] * td[1] + td[2] * td[2])
+    let tp = fn(t) { return [tc.x + td[0] / tl * t, tc.y + td[1] / tl * t, tc.z + td[2] / tl * t] }
+    // erst ein Stück senkrecht aus der Fläche, dann in die Richtung des Daumens: keine Falte an der Wurzel
+    let tn = [tc.x, tc.y, tc.z + 0.01]
+    c = c.extrude([d0], _pfad(tc, [
+      {at: tn, s: [0.95, 0.95, 0.95]},
+      {at: tp(DAUMEN * 0.26), s: [0.95, 0.95, 0.95]},
+      {at: tp(DAUMEN * 0.43), s: [0.85, 0.85, 0.85]},
+      {at: tp(DAUMEN * 0.5), s: [0.86, 0.86, 0.86]},
+      {at: tp(DAUMEN * 0.74), s: [0.78, 0.78, 0.78]},
+      {at: tp(DAUMEN * 0.8), s: [0.78, 0.78, 0.78]},
+      {at: tp(DAUMEN), s: [0.5, 0.5, 0.5]},
+    ]), "haut")
     // ---- das Bein aus dem Boden: zwei Spalten der Breite, alle vier der Tiefe (12 Punkte)
     let bein = s > 0 ? c.faces_in([0.0, 0.92, -0.2], [0.17, 0.94, 0.2]) : c.faces_in([-0.17, 0.92, -0.2], [0.0, 0.94, 0.2])
     let b0 = vec(s * 0.0825, 0.93, 0)
@@ -142,8 +171,8 @@ fn koerper() {
   let hals = c.faces_in([-0.09, 1.44, -0.06], [0.09, 1.46, 0.06])
   c = c.extrude(hals, _pfad(vec(0, 1.45, 0), [
     {at: [0, 1.49, 0.0], s: [0.7, 1, 0.82]},
-    {at: [0, 1.55, 0.005], s: [0.64, 1, 0.76]},
-    {at: [0, 1.6, 0.01], s: [0.6, 1, 0.72]},
+    {at: [0, 1.55 - DK * 0.6, 0.005], s: [0.64, 1, 0.76]},
+    {at: [0, 1.6 - DK, 0.01], s: [0.6, 1, 0.72]},
   ]), "haut")
   // (die Enden, die beim Ausziehen mitwanderten: Fingerspitzen, Hals, Knöchel, sind noch ohne Namen)
   c = c.tag(c.faces_tagged(""), "haut")
@@ -194,8 +223,9 @@ fn koerper() {
     }
   }
   c = c.soft_move([0, 1.32, 0.12], 0.2, [0, 0.008, 0.02])
-  c = c.soft_move([0.17, 1.47, 0], 0.12, [-0.008, -0.03, 0])
-  c = c.soft_move([-0.17, 1.47, 0], 0.12, [0.008, -0.03, 0])
+  // die Schultern fallen weniger ab als in Welle 2c (-3 cm): sie wirkten schmal, der Hals lang
+  c = c.soft_move([0.17, 1.47, 0], 0.12, [-0.004, -0.016, 0])
+  c = c.soft_move([-0.17, 1.47, 0], 0.12, [0.004, -0.016, 0])
   c = c.soft_scale([0, 1.1, 0], 0.17, [0.92, 1, 0.94])
   c = c.soft_move([0, 0.98, -0.12], 0.15, [0, 0, -0.022])
   c = c.soft_move([0, 1.35, -0.12], 0.17, [0, 0, -0.012])
@@ -229,15 +259,18 @@ fn kopf() {
   return k
 }
 
-/// die Nase: ein Loft entlang des Nasenrückens, oben schmal zwischen den Augen, unten eine runde Spitze mit Flügeln
-fn nase() {
+/// die Nase: ein Loft entlang des Nasenrückens, oben schmal zwischen den Augen, unten eine runde Spitze mit Flügeln; die
+/// Rückseite jedes Rings 4 mm im Gesicht (kp3: der Kopf, drei Mal unterteilt), die Vorderseite wie entworfen
+fn nase(kp3) {
   let pts = [[0, 1.676, 0.084], [0, 1.664, 0.092], [0, 1.651, 0.1], [0, 1.64, 0.108], [0, 1.631, 0.111], [0, 1.623, 0.104]]
   let rx = [0.0075, 0.009, 0.011, 0.0145, 0.017, 0.013]
   let rz = [0.006, 0.0075, 0.009, 0.012, 0.013, 0.008]
   let rings = []
   let i = 0
   for p in pts {
-    rings.push(cage.ring(p, rx[i], rz[i], 8, [0, -1, 0.65 - 0.2 * i]))
+    let vorn = p[2] + rz[i]
+    let hinten = math.min(p[2] - rz[i], _vorne(kp3, 0, p[1]) - 0.004)
+    rings.push(cage.ring([p[0], p[1], (vorn + hinten) / 2], rx[i], (vorn - hinten) / 2, 8, [0, -1, 0.65 - 0.2 * i]))
     i += 1
   }
   return cage.loft(rings, true, {pole: -0.004}, {pole: 0.003})
@@ -256,23 +289,25 @@ fn ohr() {
   return cage.loft(rings, true, {pole: 0.0}, {pole: 0.004}).soft_move([0.09, 1.645, -0.008], 0.018, [-0.005, 0, 0])
 }
 
-/// der Schnurrbart: eine Hälfte als Loft dicker Ringe von der Mitte nach außen und unten, links
-fn bart_haelfte() {
-  let pts = [[0.0, 1.607, 0.128], [0.012, 1.606, 0.127], [0.026, 1.602, 0.121], [0.038, 1.596, 0.112], [0.046, 1.587, 0.102]]
+/// der Schnurrbart: eine Hälfte als Loft dicker Ringe von der Mitte nach außen und unten, links; er liegt auf der
+/// Oberlippe (kp3: der Kopf, drei Mal unterteilt): ein Viertel seiner Tiefe in der Haut
+fn bart_haelfte(kp3) {
+  let pts = [[0.0, 1.607], [0.012, 1.606], [0.026, 1.602], [0.038, 1.596], [0.046, 1.587]]
   let dick = [0.0095, 0.0105, 0.0095, 0.007, 0.0035]
   let rings = []
   let i = 0
   for p in pts {
-    rings.push(cage.ring(p, dick[i] * 1.5, dick[i], 6, [1, -0.35 * i / 4, 0]))
+    let tief = dick[i] * 1.3
+    rings.push(cage.ring([p[0], p[1], _vorne(kp3, p[0], p[1]) + tief * 0.5], tief, dick[i], 6, [1, -0.35 * i / 4, 0]))
     i += 1
   }
   return cage.loft(rings, true, "pole", "pole")
 }
 
-/// eine Braue, links: ein flaches, gebogenes Stück
-fn braue() {
-  let pts = [[0.016, 1.699, 0.116], [0.03, 1.703, 0.117], [0.045, 1.701, 0.112], [0.056, 1.695, 0.104]]
-  let rings = [cage.ring(p, 0.006, 0.0025, 6, [1, 0, -0.3]) for p in pts]
+/// eine Braue, links: ein flaches, gebogenes Stück auf der Stirn (kp3: der Kopf, drei Mal unterteilt), halb in der Haut
+fn braue(kp3) {
+  let pts = [[0.016, 1.699], [0.03, 1.703], [0.045, 1.701], [0.056, 1.695]]
+  let rings = [cage.ring([p[0], p[1], _vorne(kp3, p[0], p[1])], 0.0045, 0.0025, 6, [1, 0, -0.3]) for p in pts]
   return cage.loft(rings, true, "pole", "pole")
 }
 
@@ -292,32 +327,42 @@ fn muetze() {
   return {deckel: d, schirm: schirm}
 }
 
-/// ein Stiefel, links: Fuß aus einem Quader, der Schaft unter dem Hosenbein, eine Sohle mit Absatz
+/// ein Stiefel, links: Fuß aus einem Quader, der Schaft unter dem Hosenbein, eine Sohle mit Absatz.  {schuh, sohle} als
+/// Meshes: die Sohle steht auf y = 0, der Schuh 4 mm in ihr (vorher lag zwischen beiden ein Spalt: die gerundeten
+/// Flächen liegen innerhalb ihrer Käfige)
 fn stiefel() {
   let b = cage.box(0.1, 0.1, 0.275, 2, 2, 4).move(0.105, 0.018, 0.045)
   b = b.soft_move([0.105, 0.12, 0.18], 0.1, [0, -0.045, 0])
   b = b.soft_scale([0.105, 0.06, 0.18], 0.08, [0.9, 1, 1])
   b = b.soft_move([0.105, 0.12, -0.09], 0.06, [0, 0.03, 0])
   let sohle = cage.box(0.104, 0.022, 0.28, 2, 1, 4).move(0.105, 0.0, 0.045).soft_scale([0.105, 0, 0.18], 0.1, [0.9, 1, 1])
-  return {schuh: b, sohle: sohle}
+  let sm = sohle.mesh(1)
+  let dy = -sm.bounds().min.y
+  // die Oberseite der Sohle in ihrer Mitte (rotate_x(90) macht y zu z: _vorne sucht das größte z)
+  let oben = _vorne(sohle.subdivide(3).rotate_x(90), 0.105, -0.045) + dy
+  let schuh = b.mesh(2)
+  // die Punkte der Unterseite der Sohle (Mitten ihrer Flächen nach drei Stufen; für wurzel_gruss)
+  let s3 = sohle.subdivide(3)
+  let unten = [s3.face_center(f) + vec(0, dy, 0) for f in s3.faces_in([-1, -1, -1], [1, 0.002 - dy, 1])]
+  return {schuh: schuh.move(0, oben - 0.004 - schuh.bounds().min.y, 0), sohle: sm.move(0, dy, 0), unten: unten}
 }
 
-/// das Skelett: 56 Knochen (Wurzel, Becken, drei Wirbel, Hals, Kopf, Kiefer, Augen, je Seite Schlüsselbein, Oberarm,
-/// Unterarm, Hand, fünf Finger zu drei Gliedern, Oberschenkel, Unterschenkel, Fuß, Zehen)
-fn skelett() {
+/// die Knochen des Skeletts in der Ruhe: [{name, parent, head, tail, deform}] (Eltern vor Kindern)
+fn _knochen() {
   let b = []
+  let k = fn(p) { return [p[0], p[1] - DK, p[2]] }
   b.push({name: "root", head: [0, 0, 0], tail: [0, 0.1, 0], deform: false})
   b.push({name: "pelvis", parent: "root", head: [0, 0.95, 0], tail: [0, 1.06, 0]})
   b.push({name: "spine_01", parent: "pelvis", head: [0, 1.06, 0], tail: [0, 1.19, 0]})
   b.push({name: "spine_02", parent: "spine_01", head: [0, 1.19, 0], tail: [0, 1.31, 0.005]})
   b.push({name: "spine_03", parent: "spine_02", head: [0, 1.31, 0.005], tail: [0, 1.45, 0]})
-  b.push({name: "neck", parent: "spine_03", head: [0, 1.45, 0], tail: [0, 1.57, 0.005]})
-  b.push({name: "head", parent: "neck", head: [0, 1.57, 0.005], tail: [0, 1.76, 0.01]})
-  b.push({name: "jaw", parent: "head", head: [0, 1.61, 0.02], tail: [0, 1.575, 0.09]})
+  b.push({name: "neck", parent: "spine_03", head: [0, 1.45, 0], tail: k([0, 1.57, 0.005])})
+  b.push({name: "head", parent: "neck", head: k([0, 1.57, 0.005]), tail: k([0, 1.76, 0.01])})
+  b.push({name: "jaw", parent: "head", head: k([0, 1.61, 0.02]), tail: k([0, 1.575, 0.09])})
   for s in [1, -1] {
     let n = s > 0 ? "_l" : "_r"
     let m = fn(p) { return s > 0 ? p : _mx(p) }
-    b.push({name: "eye${n}", parent: "head", head: m([0.034, 1.664, 0.095]), tail: m([0.034, 1.664, 0.11])})
+    b.push({name: "eye${n}", parent: "head", head: m(k([0.034, 1.664, 0.095])), tail: m(k([0.034, 1.664, 0.11]))})
   }
   for s in [1, -1] {
     let n = s > 0 ? "_l" : "_r"
@@ -328,32 +373,38 @@ fn skelett() {
     let hd = [HGL[0] - ELL[0], HGL[1] - ELL[1], HGL[2] - ELL[2]]
     let hl = math.sqrt(hd[0] * hd[0] + hd[1] * hd[1] + hd[2] * hd[2])
     let u = [hd[0] / hl, hd[1] / hl, hd[2] / hl]
-    let hp = fn(t, dz = 0) { return m([HGL[0] + u[0] * t, HGL[1] + u[1] * t, HGL[2] + u[2] * t + dz]) }
-    b.push({name: "hand${n}", parent: "forearm${n}", head: m(HGL), tail: hp(0.085)})
-    let fingers = [["pinky", -0.045, 0.07], ["ring", -0.015, 0.078], ["middle", 0.015, 0.082], ["index", 0.045, 0.07]]
-    for f in fingers {
-      let L = f[2]
-      let p0 = hp(0.095, f[1])
-      let p1 = hp(0.095 + L * 0.45, f[1])
-      let p2 = hp(0.095 + L * 0.77, f[1])
-      let p3 = hp(0.095 + L, f[1])
-      b.push({name: "${f[0]}_01${n}", parent: "hand${n}", head: p0, tail: p1})
-      b.push({name: "${f[0]}_02${n}", parent: "${f[0]}_01${n}", head: p1, tail: p2})
-      b.push({name: "${f[0]}_03${n}", parent: "${f[0]}_02${n}", head: p2, tail: p3})
+    let hp = fn(t, dz = 0) { return [HGL[0] + u[0] * t, HGL[1] + u[1] * t, HGL[2] + u[2] * t + dz] }
+    b.push({name: "hand${n}", parent: "forearm${n}", head: m(HGL), tail: m(hp(HAND * 0.9))})
+    // die Finger wie im Käfig: vom Ende des Handtellers, gespreizt, die Gelenke auf 45 und 77 % der Länge
+    let k2 = 0
+    for f in FINGER {
+      let p0 = _v(hp(HAND, f.dz))
+      let fd = _finger_dir(u, k2)
+      let q = fn(t) { let v = p0 + fd * t; return m([v.x, v.y, v.z]) }
+      b.push({name: "${f.n}_01${n}", parent: "hand${n}", head: q(0), tail: q(f.l * 0.45)})
+      b.push({name: "${f.n}_02${n}", parent: "${f.n}_01${n}", head: q(f.l * 0.45), tail: q(f.l * 0.77)})
+      b.push({name: "${f.n}_03${n}", parent: "${f.n}_02${n}", head: q(f.l * 0.77), tail: q(f.l)})
+      k2 += 1
     }
-    let t0 = hp(0.03, 0.045)
+    let t0 = m(hp(HAND * 0.35, 0.045))
     let td = [s * 0.25, -0.55, 0.8]
     let tl = math.sqrt(td[0] * td[0] + td[1] * td[1] + td[2] * td[2])
     let tp = fn(t) { return [t0[0] + td[0] / tl * t, t0[1] + td[1] / tl * t, t0[2] + td[2] / tl * t] }
-    b.push({name: "thumb_01${n}", parent: "hand${n}", head: t0, tail: tp(0.035)})
-    b.push({name: "thumb_02${n}", parent: "thumb_01${n}", head: tp(0.035), tail: tp(0.062)})
-    b.push({name: "thumb_03${n}", parent: "thumb_02${n}", head: tp(0.062), tail: tp(0.085)})
+    b.push({name: "thumb_01${n}", parent: "hand${n}", head: t0, tail: tp(DAUMEN * 0.45)})
+    b.push({name: "thumb_02${n}", parent: "thumb_01${n}", head: tp(DAUMEN * 0.45), tail: tp(DAUMEN * 0.78)})
+    b.push({name: "thumb_03${n}", parent: "thumb_02${n}", head: tp(DAUMEN * 0.78), tail: tp(DAUMEN * 1.1)})
     b.push({name: "thigh${n}", parent: "pelvis", head: m(HUE), tail: m(KNIE)})
     b.push({name: "calf${n}", parent: "thigh${n}", head: m(KNIE), tail: m(FUSS)})
     b.push({name: "foot${n}", parent: "calf${n}", head: m(FUSS), tail: m([0.105, 0.03, 0.12])})
     b.push({name: "toe${n}", parent: "foot${n}", head: m([0.105, 0.03, 0.12]), tail: m([0.105, 0.025, 0.18])})
   }
-  return rig.skeleton(b)
+  return b
+}
+
+/// das Skelett: 56 Knochen (Wurzel, Becken, drei Wirbel, Hals, Kopf, Kiefer, Augen, je Seite Schlüsselbein, Oberarm,
+/// Unterarm, Hand, fünf Finger zu drei Gliedern, Oberschenkel, Unterschenkel, Fuß, Zehen)
+fn skelett() {
+  return rig.skeleton(_knochen())
 }
 
 /// alle Teile der Figur im Bezug der Figur: {teile, skelett}; die Namen der Teile tragen `name` davor
@@ -363,56 +414,68 @@ fn bauen(name = "figur") {
   for tag in ["haut", "hemd", "weste", "hose"] {
     t.push(ht.teil(k.mesh(2, tag), tag, "${name} ${tag}"))
   }
+  // der Kopf und alles an ihm: gebaut wie in Welle 2c, dann um DK tiefer gesetzt (kt)
   let kp = kopf()
-  t.push(ht.teil(kp.mesh(2), "haut", "${name} kopf"))
-  t.push(ht.teil(nase().mesh(2), "haut", "${name} nase"))
+  let kp3 = kp.subdivide(3)
+  let kt = fn(m) { return m.move(0, -DK, 0) }
+  t.push(ht.teil(kt(kp.mesh(2)), "haut", "${name} kopf"))
+  t.push(ht.teil(kt(nase(kp3).mesh(2)), "haut", "${name} nase"))
   for s in [1, -1] {
     let side = s > 0 ? "l" : "r"
     let f = fn(m) { return s > 0 ? m : m.mirror("x") }
-    t.push(ht.teil(f(ohr().mesh(2)), "haut", "${name} ohr ${side}"))
-    t.push(ht.teil(f(bart_haelfte().mesh(2)), "bart", "${name} bart ${side}"))
-    t.push(ht.teil(f(braue().mesh(2)), "bart", "${name} braue ${side}"))
-    // das Auge: Augapfel, Iris, Pupille
-    let e = [s * 0.035, 1.666, 0.0705]
-    t.push(ht.teil(geom.sphere(0.0118, 20).move(e[0], e[1] - 0.0118, e[2]), "auge", "${name} auge ${side}"))
-    t.push(ht.teil(geom.sphere(0.0068, 16).scale(1, 1, 0.45).move(e[0], e[1] - 0.0068, e[2] + 0.0096), "iris", "${name} iris ${side}"))
-    t.push(ht.teil(geom.sphere(0.0034, 12).scale(1, 1, 0.4).move(e[0], e[1] - 0.0034, e[2] + 0.0121), "pupille", "${name} pupille ${side}"))
-    // das Oberlid: ein Viertel eines Torus über dem oberen Rand des Augapfels
-    let bogen = [[0.0122 * math.cos_deg(w), 0.0115 * math.sin_deg(w), 0] for w in list.linspace(-10, 190, 14)]
+    let fk = fn(m) { return kt(f(m)) }
+    t.push(ht.teil(fk(ohr().mesh(2)), "haut", "${name} ohr ${side}"))
+    t.push(ht.teil(fk(bart_haelfte(kp3).mesh(2)), "bart", "${name} bart ${side}"))
+    t.push(ht.teil(fk(braue(kp3).mesh(2)), "bart", "${name} braue ${side}"))
+    // das Auge: Augapfel, Iris, Pupille; vorn 2 mm vor der Haut in der Augenhöhle (vorher genau in ihr: sie flimmerten)
+    let ra = 0.0118
+    let e = [s * 0.035, 1.666, _vorne(kp3, 0.035, 1.666) + 0.002 - ra]
+    t.push(ht.teil(kt(_an(geom.sphere(ra, 20), [0.5, 0.5, 0.5], e)), "auge", "${name} auge ${side}"))
+    t.push(ht.teil(kt(geom.sphere(0.0068, 16).scale(1, 1, 0.45).move(e[0], e[1] - 0.0068, e[2] + 0.0096)), "iris", "${name} iris ${side}"))
+    t.push(ht.teil(kt(geom.sphere(0.0034, 12).scale(1, 1, 0.4).move(e[0], e[1] - 0.0034, e[2] + 0.0121)), "pupille", "${name} pupille ${side}"))
+    // das Oberlid: ein halber Ring über dem oberen Rand des Augapfels, nach vorn gekippt (rotate_x mit +: die Oberseite
+    // nach +z; mit - lag es nach hinten im Kopf, nur sein Ende stach außen aus der Haut)
+    let bogen = [[0.0122 * math.cos_deg(w), 0.0115 * math.sin_deg(w), 0] for w in list.linspace(0, 180, 14)]
     let lid = geom.sweep(profile.circle(0.0042, 8), bogen, false, 60)
-    t.push(ht.teil(f(lid.rotate_x(-30).move(0.035, 1.6675, 0.0715)), "haut", "${name} lid ${side}"))
-    // das Oberlid: ein halber Ring über dem Auge
+    t.push(ht.teil(fk(lid.rotate_x(30).move(0.035, e[1] + 0.0015, e[2] + 0.001)), "haut", "${name} lid ${side}"))
     let st = stiefel()
-    t.push(ht.teil(f(st.schuh.mesh(2)), "stiefel", "${name} stiefel ${side}"))
-    t.push(ht.teil(f(st.sohle.mesh(1)), "stiefel", "${name} sohle ${side}"))
+    t.push(ht.teil(f(st.schuh), "stiefel", "${name} stiefel ${side}"))
+    t.push(ht.teil(f(st.sohle), "stiefel", "${name} sohle ${side}"))
     // der hochgekrempelte Ärmel: ein Wulst um den Unterarm auf halbem Weg zum Handgelenk, über der Grenze von Hemd und Haut
     let d = [HGL[0] - ELL[0], HGL[1] - ELL[1], HGL[2] - ELL[2]]
     let a = math.atan2(d[1], d[0]) * 180 / math.pi
-    let wulst = geom.torus(0.041, 0.016, 20, 8).rotate_z(90).rotate_z(a).scale(1, 1, 1.15)
+    // (geom.torus liegt auf y = 0: erst in die Mitte, dann drehen; sonst sitzt der Wulst 1,6 cm entlang des Arms verschoben)
+    let wulst = geom.torus(0.041, 0.016, 20, 8).move(0, -0.016, 0).rotate_z(90).rotate_z(a).scale(1, 1, 1.15)
     let at = [ELL[0] + d[0] * 0.55, ELL[1] + d[1] * 0.55, ELL[2] + d[2] * 0.55 + 0.004]
     t.push(ht.teil(f(wulst.move(at[0], at[1], at[2])), "hemd", "${name} aermel ${side}"))
   }
-  // der Bund des Hemds um den Hals (ein kragenloses Hemd mit Knopf vorn), weit genug, dass der Hals ihn nicht durchsticht
-  let bund = cage.loft([cage.ring([0, 1.47, 0.002], 0.086, 0.066, 12), cage.ring([0, 1.525, 0.002], 0.071, 0.054, 12)], true, "none", "none").solidify(0.008, 2)
+  // der Bund des Hemds um den Hals (ein kragenloses Hemd mit Knopf vorn), weit genug, dass der Hals ihn nicht durchsticht;
+  // 6 mm höher als in Welle 2c (der Hals)
+  let bund = cage.loft([cage.ring([0, 1.47, 0.002], 0.086, 0.066, 12), cage.ring([0, 1.531, 0.002], 0.07, 0.053, 12)], true, "none", "none").solidify(0.008, 2)
   t.push(ht.teil(bund.mesh(2), "hemd", "${name} kragen"))
-  t.push(ht.teil(geom.sphere(0.005, 10).move(0, 1.492, 0.0655), "auge", "${name} kragenknopf"))
+  // der Knopf auf ihm (geom.sphere liegt auf y = 0: nach seiner Box gesetzt), 2 mm in ihm
+  t.push(ht.teil(_an(geom.sphere(0.005, 10), [0.5, 0.5, 0], [0, 1.495, _vorne(bund.subdivide(3), 0, 1.495) - 0.002]), "auge", "${name} kragenknopf"))
   // das Haar unter der Mütze: hinten und an den Seiten über dem Kopf, bis zu den Ohren
   let hf = [f for f in 0..kp.faces if kp.face_center(f).y > 1.632 && kp.face_center(f).y < 1.75 && kp.face_center(f).z < 0.02]
-  t.push(ht.teil(kp.keep(hf).offset(0.0035).solidify(0.004, 0).mesh(2), "haar", "${name} haar"))
+  t.push(ht.teil(kt(kp.keep(hf).offset(0.0035).solidify(0.004, 0).mesh(2)), "haar", "${name} haar"))
   let mz = muetze()
-  t.push(ht.teil(mz.deckel.mesh(2), "muetze", "${name} muetze"))
-  t.push(ht.teil(mz.schirm.mesh(2), "muetze", "${name} schirm"))
-  // die Knöpfe der Weste und die Uhrkette von einem Knopf zur Tasche
+  t.push(ht.teil(kt(mz.deckel.mesh(2)), "muetze", "${name} muetze"))
+  t.push(ht.teil(kt(mz.schirm.mesh(2)), "muetze", "${name} schirm"))
+  // die Knöpfe der Weste und die Uhrkette von einem Knopf zur Tasche: auf der Weste (k3: der Körper, drei Mal
+  // unterteilt), die Knöpfe 3 mm, die Kette 1 mm in ihr (vorher schwebten sie 1,3 bis 2,6 cm vor ihr)
+  let k3 = _koerper3(k)
   let kn = []
   for y in [1.07, 1.12, 1.17] {
-    kn.push(geom.sphere(0.007, 10).scale(1, 1, 0.6).move(0, y, 0.128))
+    kn.push(_an(geom.sphere(0.007, 10).scale(1, 1, 0.6), [0.5, 0.5, 0], [0, y, _vorne(k3, 0, y) - 0.003]))
   }
   t.push(ht.teil(geom.merge(kn), "knopf", "${name} knoepfe"))
   let kette = []
   let i = 0
   while i <= 10 {
     let a = i / 10.0
-    kette.push([0.09 * a, 1.12 - 0.035 * a - 0.12 * a * (1 - a), 0.131 - 0.012 * a * a])
+    let kx = 0.09 * a
+    let ky = 1.12 - 0.035 * a - 0.12 * a * (1 - a)
+    kette.push([kx, ky, _vorne(k3, kx, ky) + 0.0025 - 0.001])
     i += 1
   }
   t.push(ht.teil(geom.sweep(profile.circle(0.0025, 6), kette, false, 40), "gold", "${name} uhrkette"))
@@ -436,39 +499,121 @@ fn skin(sk, name = "figur") {
   model.skin(sk, [n("aermel l"), n("aermel r"), n("knoepfe"), n("uhrkette"), n("kragen"), n("kragenknopf")], {from: [n("hemd"), n("weste"), n("haut")]})
 }
 
+// ---- Lagen in einer Pose (wie modeltool sie rechnet, src/skinning.rs pose_of): Drehungen als 3 x 3-Matrizen (Zeilen)
+
+let _I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+fn _mm(a, b) { return [[a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] for j in 0..3] for i in 0..3] }
+fn _mv(m, v) { return vec(m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z, m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z, m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z) }
+
+/// die Drehung um die Achse a (rechtshändig) um grad
+fn _rot(a, grad) {
+  let n = a.normalized()
+  let c = math.cos_deg(grad)
+  let s = math.sin_deg(grad)
+  let t = 1 - c
+  return [[t * n.x * n.x + c, t * n.x * n.y - s * n.z, t * n.x * n.z + s * n.y],
+          [t * n.x * n.y + s * n.z, t * n.y * n.y + c, t * n.y * n.z - s * n.x],
+          [t * n.x * n.z - s * n.y, t * n.y * n.z + s * n.x, t * n.z * n.z + c]]
+}
+
+/// Euler-Winkel wie model.pose: erst x, dann y, dann z
+fn _euler(e) { return _mm(_rot(vec(0, 0, 1), e[2]), _mm(_rot(vec(0, 1, 0), e[1]), _rot(vec(1, 0, 0), e[0]))) }
+
+/// die kürzeste Drehung, die die Richtung a nach b bringt (beide Einheitsvektoren)
+fn _bogen(a, b) {
+  let ax = a.cross(b)
+  let l = ax.length()
+  if l < 1e-12 { return _I }
+  return _rot(ax / l, math.atan2(l, a.dot(b)) * 180 / math.pi)
+}
+
+/// die Lage jedes Knochens in der Pose: {name: {rot, kopf, ruhe}} (die Drehung in der Figur, sein Anfang in der Pose und
+/// in der Ruhe); ein Knochen ohne Eintrag dreht mit seinem Eltern
+fn _lage(kn, pose) {
+  let welt = {}
+  for b in kn {
+    let par = b.get("parent", nil)
+    let pr = par == nil ? _I : welt[par].rot
+    let e = pose.get(b.name, nil)
+    let rot = pr
+    if e != nil {
+      if type(e) == "list" {
+        rot = _mm(pr, _euler(e))
+      } else {
+        let to = _v(e.aim).normalized()
+        rot = _mm(_rot(to, e.get("twist", 0)), _bogen((_v(b.tail) - _v(b.head)).normalized(), to))
+      }
+    }
+    let kopf = par == nil ? _v(b.head) : welt[par].kopf + _mv(welt[par].rot, _v(b.head) - welt[par].ruhe)
+    welt[b.name] = {rot: rot, kopf: kopf, ruhe: _v(b.head), ende: _v(b.tail)}
+  }
+  return welt
+}
+
+/// ein Punkt p (in der Ruhe) am Knochen k, in der Pose
+fn _punkt(welt, k, p) {
+  let w = welt[k]
+  return w.kopf + _mv(w.rot, _v(p) - w.ruhe)
+}
+
+let _merk = {}
+
+/// der Körper drei Mal unterteilt (zum Abfragen seiner Fläche), einmal gerechnet für bauen() und pose_gruss()
+fn _koerper3(k = nil) {
+  if _merk.get("k3", nil) == nil {
+    _merk["k3"] = (k == nil ? koerper() : k).subdivide(3)
+  }
+  return _merk["k3"]
+}
+
+/// die Spitze eines Fingers der rechten Hand in der Ruhe, wie mesh() sie zeichnet (k3: der Körper, drei Mal unterteilt;
+/// die Fläche endet rund 30 % vor dem Ende des Käfigs eines Fingers, darum nicht das Ende seines Knochens)
+fn _fingerspitze(k3, k) {
+  let d = [HGL[0] - ELL[0], HGL[1] - ELL[1], HGL[2] - ELL[2]]
+  let dl = math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])
+  let u = [-d[0] / dl, d[1] / dl, d[2] / dl]
+  let fd = _finger_dir(u, k)
+  let p0 = vec(-HGL[0], HGL[1], HGL[2]) + vec(u[0], u[1], u[2]) * HAND + vec(0, 0, FINGER[k].dz)
+  let m = p0 + fd * (FINGER[k].l * 0.7)
+  let best = nil
+  for f in k3.faces_in(m - vec(0.025, 0.025, 0.012), m + vec(0.025, 0.025, 0.012)) {
+    let q = k3.face_center(f)
+    if best == nil || (q - p0).dot(fd) > (best - p0).dot(fd) { best = q }
+  }
+  assert(best != nil, "figur: keine Fingerspitze")
+  return best
+}
+
+/// das Ziel der Fingerspitzen beim Gruß: die Unterseite des Schirms nahe seiner Vorderkante, rechts der Mitte (in der
+/// Ruhe, am Knochen head), r tiefer (die Kuppe der Finger ragt über ihre Spitze)
+fn _schirm_ziel(r) {
+  let s3 = muetze().schirm.subdivide(3)
+  let x = -0.07                  // die rechte Hälfte des Schirms (er ist 17 cm breit): die Hand bleibt neben dem Gesicht
+  let vorn = -1
+  for f in s3.faces_in([x - 0.006, 1.6, 0.1], [x + 0.006, 1.8, 0.3]) { vorn = math.max(vorn, s3.face_center(f).z) }
+  let z = vorn - 0.012
+  let unten = 9
+  for f in s3.faces_in([x - 0.006, 1.6, z - 0.006], [x + 0.006, 1.8, z + 0.006]) { unten = math.min(unten, s3.face_center(f).y) }
+  return [x, unten - DK - r, z]
+}
+
 /// die Pose der Stilprobe: der Mann tippt mit der rechten Hand an den Schirm der Mütze, die linke hängt locker, das
-/// Gewicht auf dem linken Bein, der Kopf ein wenig geneigt.  Die Lage des rechten Ellbogens aus einer kleinen
-/// Zwei-Knochen-Rechnung (Kosinussatz) zum Ziel an der Stirn
+/// Gewicht auf dem linken Bein, der Kopf ein wenig geneigt.  Die Hand wird an den Schirm gerechnet (Qualitätsrunde; in
+/// Welle 2c lag das Handgelenk an einem festen Punkt, die Finger steckten in der Mütze): die Lage des Kopfs und der
+/// Schulter aus den Drehungen des Rumpfs (_lage), das Ziel unter der Vorderkante des Schirms rechts der Mitte, das
+/// Handgelenk so, dass die höhere der Spitzen von Mittel- und Zeigefinger dort liegt, der Ellbogen aus einer
+/// Zwei-Knochen-Rechnung (Kosinussatz).  Andere Maße von Kopf, Mütze, Hand oder Rumpf ziehen die Hand mit.
 fn pose_gruss() {
-  let S = _v(_mx(SCH))
-  let W = vec(-0.118, 1.655, 0.115)              // das Handgelenk an der rechten Schläfe
-  let a = 0.275
-  let b = 0.244
-  let dv = W - S
-  let d = dv.length()
-  let along = (a * a - b * b + d * d) / (2 * d)
-  let h = math.sqrt(math.max(0, a * a - along * along))
-  let dir = dv / d
-  let pol = vec(-1, 0.15, 0.05)
-  let perp = (pol - dir * pol.dot(dir)).normalized()
-  let E = S + dir * along + perp * h
-  let up = E - S
-  let fore = W - E
-  return {
+  let kn = _knochen()
+  let pose = {
     pelvis: [0, 4, 2],
     spine_02: [2, -3, -1],
     spine_03: [0, -4, 1.5],
     neck: [4, 0, 0],
     head: [3, -10, -2],
-    upperarm_r: {aim: up, twist: 0},
-    forearm_r: {aim: fore, twist: 0},
-    hand_r: {aim: [0.45, 0.45, 0.55], twist: 70},
-    index_01_r: {aim: [0.45, 0.4, 0.62]},
-    middle_01_r: {aim: [0.45, 0.42, 0.58]},
-    ring_01_r: {aim: [0.4, 0.38, 0.5]},
-    ring_02_r: {aim: [0.2, 0.15, -0.35]},
-    pinky_01_r: {aim: [0.45, 0.45, -0.05]},
-    pinky_02_r: {aim: [0.15, 0.05, -0.4]},
+    hand_r: {aim: [0.3, 0.5, 0.65], twist: 70},
+    index_01_r: {aim: [0.3, 0.45, 0.7]},
+    middle_01_r: {aim: [0.3, 0.45, 0.7]},
     upperarm_l: {aim: [0.16, -1.0, -0.03]},
     forearm_l: {aim: [0.08, -1.0, 0.22]},
     hand_l: {aim: [0.02, -1.0, 0.18]},
@@ -478,9 +623,70 @@ fn pose_gruss() {
     pinky_02_l: {aim: [-0.4, -1.0, 0.05]},
     thigh_l: {aim: [-0.02, -1.0, 0.02]},
     calf_l: {aim: [0.0, -1.0, -0.03]},
-    thigh_r: {aim: [-0.08, -1.0, 0.1]},
-    calf_r: {aim: [-0.04, -1.0, -0.05]},
+    thigh_r: {aim: [-0.08, -1.0, 0.13]},
+    calf_r: {aim: [-0.04, -1.0, -0.1]},
     foot_r: [0, -14, 0],
     foot_l: [0, 8, 0],
   }
+  // Ring- und kleiner Finger zur Handfläche eingerollt: ihre Glieder um 50 und 105 Grad aus der Richtung der Hand zur
+  // Innenseite gedreht (die Innenseite der rechten Hand zeigt in der Ruhe vom Bein weg: (-0.86, 0.49, 0), mit der Hand
+  // gedreht; zur anderen Seite eingerollt zeigten sie dem Mann ins Gesicht)
+  let wh = _lage(kn, pose)
+  let hd = _v(pose.hand_r.aim).normalized()
+  let innen = _mv(wh["hand_r"].rot, vec(-0.86, 0.49, 0).normalized())
+  let krumm = fn(g) { return hd * math.cos_deg(g) + innen * math.sin_deg(g) }
+  pose["ring_01_r"] = {aim: krumm(50)}
+  pose["ring_02_r"] = {aim: krumm(105)}
+  pose["pinky_01_r"] = {aim: krumm(55)}
+  pose["pinky_02_r"] = {aim: krumm(110)}
+  // der Daumen an die Hand gelegt (aus der Ruhe stünde er quer vor dem Gesicht)
+  let daumen = _mv(wh["hand_r"].rot, vec(-0.25, -0.55, 0.8).normalized())
+  pose["thumb_01_r"] = {aim: (daumen + hd * 0.9).normalized()}
+  // links hängt die Hand: der Daumen dort ebenso an die Hand (er stand nach vorn ab)
+  let hl = _v(pose.hand_l.aim).normalized()
+  let daumen_l = _mv(wh["hand_l"].rot, vec(0.25, -0.55, 0.8).normalized())
+  pose["thumb_01_l"] = {aim: (daumen_l + hl * 1.2).normalized()}
+  // die Lage ohne den rechten Arm: der Kopf, die Schulter, die Fingerspitze relativ zum Handgelenk (die Hand und die
+  // Finger zeigen in feste Richtungen der Figur, ihre Lage hängt nicht am Arm)
+  let w0 = _lage(kn, pose)
+  let ziel = _punkt(w0, "head", _schirm_ziel(0.0015))
+  // die Spitzen von Mittel- und Zeigefinger (der Fläche, in der Ruhe, an ihrem zweiten Glied): die höhere kommt ans Ziel
+  let k3 = _koerper3()
+  let spitzen = [_fingerspitze(k3, 2), _fingerspitze(k3, 3)]
+  let glied = ["middle_02_r", "index_02_r"]
+  let wahl = _punkt(w0, glied[0], spitzen[0]).y >= _punkt(w0, glied[1], spitzen[1]).y ? 0 : 1
+  let W = ziel - (_punkt(w0, glied[wahl], spitzen[wahl]) - w0["hand_r"].kopf)
+  let S = w0["upperarm_r"].kopf
+  let a = (_v(ELL) - _v(SCH)).length()
+  let b = (_v(HGL) - _v(ELL)).length()
+  let dv = W - S
+  let d = dv.length()
+  assert(d < a + b, "figur: der Schirm ist für die Hand zu weit weg")
+  let along = (a * a - b * b + d * d) / (2 * d)
+  let h = math.sqrt(math.max(0, a * a - along * along))
+  let dir = dv / d
+  let pol = vec(-1, 0.15, 0.05)
+  let perp = (pol - dir * pol.dot(dir)).normalized()
+  let E = S + dir * along + perp * h
+  pose["upperarm_r"] = {aim: E - S, twist: 0}
+  pose["forearm_r"] = {aim: W - E, twist: 0}
+  // die Probe: die Spitze liegt am Ziel
+  let w1 = _lage(kn, pose)
+  let fehler = (_punkt(w1, glied[wahl], spitzen[wahl]) - ziel).length()
+  assert(fehler < 0.001, "figur: die Fingerspitze verfehlt den Schirm um ${fehler} m")
+  return pose
+}
+
+/// die Wurzel in der Pose des Grußes: so weit verschoben, dass der tiefere Stiefel auf y = 0 steht (die Beine stehen in
+/// der Pose etwas schräg, der rechte Stiefel sank 2 mm ein).  model.pose(sk, pose_gruss(), wurzel_gruss())
+fn wurzel_gruss() {
+  let w = _lage(_knochen(), pose_gruss())
+  let unten = stiefel().unten
+  let tief = 9
+  for s in [1, -1] {
+    for q in unten {
+      tief = math.min(tief, _punkt(w, s > 0 ? "foot_l" : "foot_r", [s * q.x, q.y, q.z]).y)
+    }
+  }
+  return [0, -tief, 0]
 }

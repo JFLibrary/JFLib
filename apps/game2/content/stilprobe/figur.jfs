@@ -11,7 +11,7 @@ ht.add(f.teile, fn(m) { return m })
 fig.skin(f.skelett)
 model.surface(["figur haut", "figur hemd", "figur weste", "figur hose"])
 if params.get("pose", "gruss") != "ruhe" {
-  model.pose(f.skelett, fig.pose_gruss())
+  model.pose(f.skelett, fig.pose_gruss(), fig.wurzel_gruss())
 }
 model.budget(60000)
 model.expect_size(nil, 1.79, nil, 0.02)
