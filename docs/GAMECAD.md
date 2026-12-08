@@ -62,9 +62,9 @@ Stelle rot umkreist, die beiden beteiligten Dinge orange und blau, wie auf den P
 
 ## Datei und Anbindung an Spiel 2
 
-- **Eigene Textdatei** (Vorschlag: Endung `.stadtplan`): versioniert, Zeile für Zeile, gut lesbar in git-Diffs.
+- **Eigene Textdatei** (Endung `.citymap`): versioniert, Zeile für Zeile, gut lesbar in git-Diffs.
   Derselbe Plan wird Byte für Byte gleich gespeichert.
-- **Export als JFScript-Modul** (`stadtplan.jfs`, Listen von Straßen, Parzellen, Sonderbauten und Punkten). Die Module
+- **Export als JFScript-Modul** (`citymap.jfs`, Listen von Straßen, Parzellen, Sonderbauten und Punkten). Die Module
   der Stadt (`apps/game2/content/stadt`) importieren es, JFScript bleibt dabei, wie es ist. Damit ist der Plan die
   eine Wahrheit für die Lage, und die Grammatik baut darauf die Häuser.
 - **Export als Bild** (PNG über den CPU-Weg von render2d) zum Ansehen und für die Prüfbögen; PDF und DXF später.
@@ -93,7 +93,7 @@ Stelle rot umkreist, die beiden beteiligten Dinge orange und blau, wie auf den P
 | GC4 3D-Vorschau | Baukörper in `render3d` |
 | GC5 Gelände | Höhenpunkte und Höhenlinien; Tal, Schlossberg, Flussbett; daraus das Höhenfeld von Spiel 2 |
 | GC6 Anbindung | die Module der Stadt bauen aus dem Plan; `modeltool` baut die ganze Stadt; Zellen (Welle 3a) |
-| GC7 Handy | Touch und Form der Geräte, wie die Pocket Gallery |
+| GC7 Handy | später und ohne Eile (der Nutzer am 08.12.2026: erst einmal unwichtig) |
 
 ## Jetzt (08.12.2026)
 
@@ -109,11 +109,15 @@ Danach: Durchsicht, zusammenführen, GC3 in der App verdrahten, Bilder für den 
 
 ## Fragen an den Nutzer
 
-- Name des Werkzeugs („GameCAD“) und der Dateiart (`.stadtplan`)?
-- Soll der Plan die eine Wahrheit für die Lage der Stadt sein? Vorschlag: ja. Welle 3b legt den Markt heute noch im
-  Skript an und zieht danach auf den Plan um.
-- Das Gelände in GameCAD (GC5) oder in einem eigenen Werkzeug?
-- Auf dem Handy nur ansehen oder auch zeichnen?
+Entschieden vom Nutzer am 08.12.2026:
+
+- Das Werkzeug heißt **GameCAD**; die Dateiart ist englisch: **`.citymap`** (der JFScript-Export `citymap.jfs`).
+- **Der Plan ist die eine Wahrheit** für die Lage der Stadt. Welle 3b legt den Markt noch im Skript an, in einem
+  eigenen Datenmodul, und zieht danach auf den Export des Plans um.
+- **Das Handy ist erst einmal unwichtig.** Gemeint war nur, dass das alte Test-CAD auf dem Handy lief.
+- **Das Gelände kommt in GameCAD** (GC5): die Höhen der Welt (Tal, Flussbett, Hänge, Schlossberg) als Höhenpunkte und
+  Höhenlinien im selben Plan, weil Straßen, Fluss und Häuser von ihnen abhängen. Gebaut wird es in seiner Stufe, nach
+  einem Ja; Datenmodell und Datei bleiben bis dahin dafür offen.
 
 ## Stand GC1 und GC2 (08.12.2026)
 
