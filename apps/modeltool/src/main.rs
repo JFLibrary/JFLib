@@ -82,6 +82,9 @@ mod selftest;
 mod selftest_csg;
 mod selftest_fit;
 mod selftest_motion;
+// (GAME2 wave 3b) the town built in (stadt.rs) and its checks (group stadt)
+mod selftest_stadt;
+mod stadt;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;
@@ -464,6 +467,9 @@ fn run_main() -> i32 {
         // (GAME2 wave 2c) the style sample, subdivision, skins and textures: a line of its own, the first unchanged
         let (sum, n) = checksum::stilprobe();
         out(&format!("modeltool stilprobe checksum={:016x} results={}\n", sum, n));
+        // (GAME2 wave 3b) the market quarter of the town: a line of its own, the first two unchanged
+        let (sum, n) = checksum::stadt();
+        out(&format!("modeltool stadt checksum={:016x} results={}\n", sum, n));
         return 0;
     }
     let quick = has("--quick");

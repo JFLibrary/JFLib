@@ -364,3 +364,29 @@ builds by hand, Ctrl+Q ends.
 
 JFScript comes from its own repository by git, as for editortest; the root `Cargo.toml` takes its
 `jflib-agent-core` from this workspace.
+
+## The town and any scene in game 2's picture (game 2, wave 3b)
+
+The first quarter of game 2's town lives in [apps/game2/content/stadt](../game2/content/stadt/README.md): a grammar of
+houses, streets, the tram, street furniture and the market quarter as a scene script, built from the style sample's parts.
+
+- **Shared folders.** `import()` reads modules from the script's folder and below, and (since wave 3b) from the folders
+  beside it that the folder names in a file `importe.txt` (one folder per line, relative to the folder, `#` starts a
+  comment; `run.rs`, `SHARED_FILE`): the town imports `../stilprobe/haus_teile.jfs` this way, the style sample stays as it
+  is. The file is asked for only when an import would be refused otherwise and the module lies beside the script's folder;
+  a folder above it, an absolute path or the folder itself is never shared, and the modules of a shared folder import
+  beside themselves under the same rule. A script that imported before loads exactly what it loaded.
+- **A scene in game 2's picture** (`src/szene.rs`): `modeltool --szene FILE.jfs --out DIR` builds the script from its
+  file, writes it as a .glb with the generated textures and reads it into render3d as a game would, and draws the
+  script's cameras (`model.camera`; `--views a,b` picks some, `--eye X,Y,Z --target X,Y,Z [--fov] [--name]` is a view of
+  one's own) in the light of the style sample (`sample_look.rs`: sun, sky light, exposure, grade, occlusion, soft shadows,
+  bloom; `--light morgen,abend`), the cascades as far as the view needs (`--schatten M`); `--res WxH`, `--tex N` (1024),
+  `--param K=V`, `--alt` (each view also on render3d's old path); `--bench` the GPU's time per frame of each view.
+- **Checks.** The group `stadt` of `--check` (`src/selftest_stadt.rs`, the scripts built in by `src/stadt.rs`, so they run
+  on every target): the quarter builds with what its plan says, closed, outward, within its budget, the reserved parcels
+  empty, and the fit check finds nothing; eight houses of the grammar over its kinds and two rows of eight wall to wall
+  build and fit. `--checksum` prints a third line, `modeltool stadt checksum=... results=...` (the quarter's parts), the
+  first two unchanged. In the suite: `tests/stadt.uis` (the group) and `tests/stadt_passung.uis` (the quarter from its
+  file with `model.expect_fit`).
+- **Limits.** A run may make 24 million triangles in all its meshes, intermediate ones included (4 million before wave
+  3b; the quarter makes about 6 million).
