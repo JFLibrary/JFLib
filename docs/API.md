@@ -10736,7 +10736,8 @@ The bar blocks the pointer under its widgets; its layer lies above the popups' (
 catcher that closes them on a press elsewhere), so a click on the bar reaches its widget while
 a context menu is open -- the app closes the menu (popup_close) when a button acted.  A popup a
 widget of the bar opens (a combo box's list) lies on the popup layer, under the bar: keep such
-widgets in the bar's last row.  The bar's size comes from the previous pass (its box' slot);
+widgets in the bar's last row.  A tooltip of the bar's widgets lies above the bar (the pass end
+raises it, popup.rs tip_raise).  The bar's size comes from the previous pass (its box' slot);
 the first pass places it with no size and draws it, the next one where it belongs.  Record:
 K_BOX "Minisymbolleiste".  One bar at a time per window.
 ```
@@ -72949,7 +72950,8 @@ How a template is built, in this order:
    the document sheet and the page sheets, the windows part with the stencils
    (set_stencil_windows) and the rule set's part.
 3. Each form is a copy of that: the blank form, then per starter diagram its JFD_Starter (and
-   own description) and the shapes of [Shapes] on the first page in file order -- master
+   own description; (JD49) its own `stencils` in the windows part) and the shapes of [Shapes]
+   on the first page in file order -- master
    instances as JFDiagrammer drops them (instance::import_master, instance::place in the
    build language), dynamic connectors glued to the whole shapes at both ends
    (glue::new_connector), cross-functional flowcharts (structure::cff::create); (JD28) a
