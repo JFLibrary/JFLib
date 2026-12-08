@@ -1,0 +1,11 @@
+#!args --test motion
+# (GAME2 quality round 2) The motion check (src/motion.rs, motionmeasure.rs, motionreport.rs): constructed figures with
+# answers from closed formulas: a two-bone cylinder with clean weights (a smooth blend, and the bone heat's) finds
+# nothing in a bend of 60 and a twist of 30 degrees; a fifth of its far end's weight on the moving bone drifts by
+# 0.2 * sqrt(1/2 + 2 r^2) in a bend of 90 degrees and leaks 20 %; a twist of 90 degrees keeps cos^2(45) = 1/2 of the
+# cross-section (120 degrees: 1/4), a bend of 120 degrees cos(60) = 1/2; a box torso whose waist hangs 10 % on the arm
+# drifts as its farthest corner turned about the shoulder; a finger whose blend lies 1 cm beyond its joint, whose last
+# bone reaches 2 cm past its tip, bent beyond the range the script allows; an arm swung 3 cm into the torso; the
+# script's rules (model.expect_motion, motion_pose, joint_range, motion_allow, a rules file) and their messages; the
+# same result twice, also for the style sample's figure.  The style sample's figure by hand:
+# modeltool apps/game2/content/stilprobe/figur.jfs --bewegung   or   modeltool --stilprobe DIR --bewegung

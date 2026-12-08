@@ -227,6 +227,91 @@ target; the time goes to the report's `timing` (`fit_ms`). The style sample (186
 pairs near each other) takes about 3.5 s in a release build with its rules, 19 s without any rule (then every set-in
 beam is a finding, measured finely).
 
+## The motion check (game 2, quality round 2)
+
+The fit check's sibling for skinned bodies (`src/motion.rs`, `src/motionmeasure.rs`): every figure with a skeleton
+goes through a set of test poses before anyone looks at pictures. Each pose is put on the parts exactly as the
+pictures and render3d pose them (lib/anim places the bones, `geom::skin::deform` moves the vertices: linear blend
+skinning with the parts' own weights), and the posed surface is measured against the rest pose. A point's **region**
+is the bone it belongs to by where it lies, not by the weights under test: the nearest bone it sees (the segment to
+the bone crosses none of its surface's triangles, as the bone heat chooses its sources), among the bones its surface
+uses; a point bound to one bone belongs to it; a part that took its weights from others (a sleeve's roll, the
+buttons) by its largest weight. The check reports:
+
+- **verrutscht** (`drift`): a point outside the reach of the pose's turned joints (`falloff` = 3 thicknesses of the
+  turned limb around its joint, and the points between the joint's two sides) that moves away from where its
+  region's bone carries it, by more than the tolerance (a fifth of the region's thickness, 1 to 3 mm) and more than
+  5 % of how its bones move it (what the bone heat leaves on a clean limb): a still region that moves although
+  nothing should move it, with the bones whose weights leak (the torso when the arm rises); **folgt nicht** (`lag`):
+  the same in a region the pose moves (it bends beside its joint);
+- **Gewicht fremd** (`leak`, at rest): a weight of at least 5 % on a bone the point lies farther from than that bone's
+  reach (3 of its thicknesses), noted when the bone belongs to another limb (three or more steps in the tree);
+- **knickt ein** / **verdreht** (`collapse`, `twist`): rings of points across the limb around a turned joint, each a
+  polygon in the order around the axis; in the pose the same points in the plane across the limb turned by the
+  ring's weights between the parent's and the bone's rotation; the smallest ratio of the areas, a loss over 30 % is a
+  finding. Each says what linear blend skinning keeps at half weights (a bend by σ: cos(σ/2); a twist by τ:
+  cos²(τ/2), the candy wrapper) and whether the joint is at that limit (no weights help) or below it;
+- **gedehnt** (`stretch`): edges stretched over 1.5 times or squashed under 2/3 of their length, **umgeklappt**
+  (`flip`): triangles turned against the way their bones turn them; both outside the reach of the turned joints (the
+  fold of a bend is the cross-section's and the self-crossing's business);
+- **durchdringt sich** (`self`): triangles of one skinned surface that cross in the pose and not at rest (the arm into
+  the torso, fingers into each other or the palm), with how deep one side goes into the other; **faltet sich im
+  Gelenk** when the two sides meet at a turned joint (the inside of a bend);
+- **durchdringt** (`penetrates`): the fit check's pieces of the figure in the pose: a point of one inside another
+  deeper than at rest (by more than 3 mm and a quarter of its depth at rest) and than `model.allow` allows;
+- **Gelenk daneben** (`joint`, at rest): where half the weight of a joint has gone to the child lies farther from the
+  joint than a third of the limb's thickness (the limb bends there, not in its joint); **Knochen daneben** (`bone`,
+  at rest): a bone that runs outside every closed surface of the body, or a finger whose surface ends before three
+  quarters of its last bone or beyond 1.3 times it;
+- **außerhalb des Gelenks** (`range`): the model's pose or a pose of the script turns a joint beyond its range (by
+  default the fingers, thumbs, wrists, elbows and knees of a humanoid: a finger bent backwards, twisted against the
+  hand, a wrist bent sideways), split into the bend toward the joint's front (the palm, the front of the elbow, the
+  back of the knee), back, sideways and twist.
+
+The **test poses** every humanoid figure must pass (bones named as in the style sample: `upperarm_l`, `forearm_l`,
+`hand_l`, `index_01_l` ... `toe_r`; a pose whose bones a skeleton lacks is listed as not checked): `rest`;
+`arm_forward_l/_r`, `arm_side_l/_r` (90 degrees), `arm_up_l/_r` (the shoulder raised 20 degrees); `elbow_l/_r` (120
+degrees); `forearm_twist_l/_r` (80 degrees); `wrist_l/_r` (60 degrees toward the palm); `fist_l/_r`, `spread_l/_r`,
+`thumb_across_l/_r`; `head_turn` (60), `head_nod` (40); `spine_bend` (60), `spine_twist` (45); `sit` (hips and knees
+90); `stride`; and `modell`, the model's own pose (`model.pose`: the greeting of the style sample). The palm is the side
+the thumb lies in front of (a hand hanging with the thumb forward has its palm to the thigh).
+
+```js
+model.expect_motion()                                  // the check as a rule of this model: exit 3 on a finding
+model.expect_motion(drift: 0.002, poses: ["arm_*", "fist_*", "winken"])
+model.motion_pose("winken", sk, {upperarm_r: {aim: [-0.3, 1, 0.2]}, forearm_r: [0, 0, 40]})   // as model.pose
+model.joint_range("forearm_*", 100)                    // standard poses cut to 100 degrees, a pose beyond is a finding
+model.joint_range(["index_0*", "middle_0*"], 90, back: 10, twist: 10)
+model.motion_allow("clavicle_*", "drift", 0.01)        // the region of these bones may move 1 cm
+model.motion_allow("forearm_*", ["collapse", "twist"], 0.45)   // a share; "flip" a count, "range" degrees
+```
+
+They name bones (with `*`), as the fit check's rules name parts; which parts may pass into each other in a pose says
+`model.allow`. A file of rules alone (`--regeln`) may hold both.
+
+```sh
+build/win/modeltool.exe figur.jfs --bewegung                    # in the build: console, report.json "motion",
+                                                                # DIR/bewegung.txt, DIR/bewegungsbogen_N.png; exit 3
+build/win/modeltool.exe figur.jfs --bewegung --posen fist_*,modell   # only these poses
+build/win/modeltool.exe --report figur.jfs --bewegung           # the JSON alone
+build/win/modeltool.exe --stilprobe DIR --bewegung [--regeln R.jfs] [--no-images]   # the built-in style sample's figure
+```
+
+The findings come grouped: the same kind in the same region (through the same bone, for a leak) over all poses, shown
+by its worst. `bewegung.txt` lists the poses (what each moves) and the groups with every finding; the report's
+`motion` has the tolerances, the poses, the counts, a fingerprint and per finding its kind, pose, region, the bones
+with their weights, mm (or percent, degrees), the place at rest and in the pose, the part. The **inspection sheet**
+(`bewegungsbogen_N.png`, twelve groups to a page) shows each group from one camera (along the surface's normal at the
+place, a little from above), the rest pose left and the pose right: the figure light grey, the finding's region
+orange, the bones the pose turns drawn over it as bones in blue (for a finding at rest the bones it names, in the
+pose that moves them most), a red ring at the worst place; the caption says the kind, the amount, the pose, the
+region, the bones and their weights.
+
+Deterministic (no hashing, every loop in order, no clock in the result). The style sample's figure (56 bones, 28 502
+points, 56 888 triangles, 26 poses) takes 5 to 8 s in a development build beside other sessions; most of it is the
+self-crossing of the surface (3 to 5 s) and the fit in the poses (1.4 to 2 s). The same findings on Windows and Linux
+(the report's fingerprint).
+
 ## Watch
 
 `modeltool --watch FILE.jfs [--param NAME=VALUE ...]` shows the model in a window and builds it again when
@@ -261,6 +346,9 @@ builds by hand, Ctrl+Q ends.
 | `src/bench.rs` | `--bench`: JFScript's speed target (G6, S5), the run split up, the host functions by name, the small loops |
 | `tests/geom.uis`, `tests/csg.uis`, `tests/examples.uis`, `tests/stilprobe.uis`, `tests/stilprobe_bild.uis` | the checks `build_rs.py test` runs (the last one `--stilprobe` small: the close view at 480 x 270, morning) |
 | `tests/fit.uis`, `src/selftest_fit.rs`, `tests/stilprobe_regeln.jfs` | (game 2) the fit check's tests (group `fit`); the style sample's intended overlaps as rules |
+| `src/motion.rs`, `src/motionmeasure.rs`, `src/motiongeom.rs` | (game 2) the motion check: the body, the regions, the test poses and the joints' ranges, the run; the measurements; the geometry under them |
+| `src/motionreport.rs`, `src/motionrun.rs`, `src/motionsheet.rs`, `src/host/motion_api.rs` | (game 2) its report, `--bewegung`, the inspection sheet, the script's `model.expect_motion`, `motion_pose`, `joint_range`, `motion_allow` |
+| `tests/motion.uis`, `src/selftest_motion.rs` | (game 2) the motion check's tests (group `motion`) |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |
 | `PACKAGE`, `TARGETS`, `GLIBC` | name, version, app id; the targets; linked against glibc on Linux (the GPU) |

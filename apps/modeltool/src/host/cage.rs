@@ -456,7 +456,7 @@ impl ModelHost<'_> {
 
     // ------------------------------------------------------------ skeletons
 
-    fn skel_id(&self, cx: &Cx, v: Value) -> Option<usize> {
+    pub(super) fn skel_id(&self, cx: &Cx, v: Value) -> Option<usize> {
         let o = cx.object(v)?;
         (o.ty == "skeleton" && (o.id as usize) < self.skels.len()).then_some(o.id as usize)
     }
@@ -554,7 +554,7 @@ impl ModelHost<'_> {
     }
 
     /// the model's index of a skeleton object (added once)
-    fn model_skel(&mut self, id: usize) -> usize {
+    pub(super) fn model_skel(&mut self, id: usize) -> usize {
         let s = self.skels[id].clone();
         match self.model.skeletons.iter().position(|m| *m == s) {
             Some(i) => i,
@@ -593,6 +593,34 @@ impl ModelHost<'_> {
             }
         }
         Ok(out)
+    }
+
+    /// the rotations of model.pose (and model.motion_pose): {knochen: [x, y, z]} or {knochen: {aim, twist}}, by bone
+    pub(super) fn pose_rotations(&self, cx: &mut Cx, name: &str, sid: usize, m: Value) -> Result<Vec<(usize, PoseRot)>, Fail> {
+        if !matches!(m, Value::Map(_)) {
+            let s = shown(cx, m);
+            return Err(throw(cx, name, &format!("rotations muss eine Map {{knochen: [x, y, z]}} sein, nicht {}", s)));
+        }
+        let mut rot = Vec::new();
+        for (k, v) in cx.map_entries(m) {
+            let b = self.bone_of(cx, name, sid, k)?;
+            if matches!(v, Value::Map(_)) {
+                let aim = cx.map_get_str(v, "aim").unwrap_or(Value::Nil);
+                let Some(a) = point_of(cx, aim).filter(|a| a.length() > 0.0) else {
+                    return Err(throw(cx, name, "{aim: [x, y, z], twist: Grad}: aim muss eine Richtung sein"));
+                };
+                let tw = super::number_of(cx.map_get_str(v, "twist").unwrap_or(Value::Nil)).unwrap_or(0.0);
+                rot.push((b, PoseRot::Aim(a, tw)));
+                continue;
+            }
+            let Some(r) = point_of(cx, v) else {
+                let s = shown(cx, v);
+                return Err(throw(cx, name, &format!("die Drehung eines Knochens muss [x, y, z] in Grad oder {{aim, twist}} sein, nicht {}", s)));
+            };
+            rot.push((b, PoseRot::Euler([r.x, r.y, r.z])));
+        }
+        rot.sort_by(|a, b| a.0.cmp(&b.0));
+        Ok(rot)
     }
 
     /// model.skin, model.pose, model.camera, model.sun
@@ -638,30 +666,7 @@ impl ModelHost<'_> {
                     let s = shown(cx, arg(args, 0));
                     return Err(throw(cx, name, &format!("skeleton muss ein Skelett sein (rig.skeleton), nicht {}", s)));
                 };
-                let m = arg(args, 1);
-                if !matches!(m, Value::Map(_)) {
-                    let s = shown(cx, m);
-                    return Err(throw(cx, name, &format!("rotations muss eine Map {{knochen: [x, y, z]}} sein, nicht {}", s)));
-                }
-                let mut rot = Vec::new();
-                for (k, v) in cx.map_entries(m) {
-                    let b = self.bone_of(cx, name, sid, k)?;
-                    if matches!(v, Value::Map(_)) {
-                        let aim = cx.map_get_str(v, "aim").unwrap_or(Value::Nil);
-                        let Some(a) = point_of(cx, aim).filter(|a| a.length() > 0.0) else {
-                            return Err(throw(cx, name, "{aim: [x, y, z], twist: Grad}: aim muss eine Richtung sein"));
-                        };
-                        let tw = super::number_of(cx.map_get_str(v, "twist").unwrap_or(Value::Nil)).unwrap_or(0.0);
-                        rot.push((b, PoseRot::Aim(a, tw)));
-                        continue;
-                    }
-                    let Some(r) = point_of(cx, v) else {
-                        let s = shown(cx, v);
-                        return Err(throw(cx, name, &format!("die Drehung eines Knochens muss [x, y, z] in Grad oder {{aim, twist}} sein, nicht {}", s)));
-                    };
-                    rot.push((b, PoseRot::Euler([r.x, r.y, r.z])));
-                }
-                rot.sort_by(|a, b| a.0.cmp(&b.0));
+                let rot = self.pose_rotations(cx, name, sid, arg(args, 1))?;
                 let root = match arg(args, 2) {
                     Value::Nil => Vec3::ZERO,
                     _ => vec3(cx, name, args, 2, "root")?,
