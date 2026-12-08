@@ -14,7 +14,7 @@ S10 bis S12 in [GAME2.md](../../../../docs/GAME2.md)), gebaut in Welle 2c. Hier 
 | `strasse.jfs` (`strasse_bau.jfs`) | Gehweg aus Sandsteinplatten, Bordstein aus Granit mit gerundeter Ecke, eine Rinne mit Gully, Kleinpflaster | 620 (12 000) | 14 x 0,27 x 14 (das Stück der Blätter) |
 | `laterne.jfs` (`laterne_bau.jfs`) | die Gaslaterne: gedrehter Fuß, kannelierter Schaft, Ringe, Leiterbügel, Ranken, sechseckiger Kopf mit Glas, Glühstrümpfen, Helm und Krone | 5 204 (8 000) | 0,97 x 5,17 x 0,62 |
 | `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe, Hebel außen, Ledersitze auf Sitzkästen, Pedale, Verdeck zusammengelegt, Ersatzrad hinten auf einem Träger am Rahmen | 38 292 (40 000) | 1,77 x 1,73 x 4,16 |
-| `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern, Daumen und Nägeln), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt, die Finger an der Unterseite des Schirms; 26 Bewegungen, an denen er geprüft wird | 54 584 (60 000) | Höhe 1,79 |
+| `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern, Daumen und Nägeln), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt, Zeige- und Mittelfinger aneinander an der Vorderkante des Schirms; 26 Bewegungen, an denen er geprüft wird | 54 584 (60 000) | Höhe 1,79 |
 | `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 200 182 (220 000) | 40,4 x 16,14 x 30 |
 | `haeuser.jfs` | die drei Häuser Wand an Wand, ohne Straße | | |
 | `material.jfs`, `materialien.jfs` | die Palette (58 Materialien, 52 davon mit erzeugten Texturen; Glas durchscheinend, dahinter `gardine` und `raum`) und eine Tafel aller | | |
@@ -97,8 +97,10 @@ unterteilten Käfig mit Ringen aus 12 Punkten an jedem Gelenk; die Nägel sind e
 einen Fläche des Körpers). Posen in `figur_bau.jfs`: `beuge_finger`, `beuge_daumen`, `beuge_hand`, `beuge_ellbogen`
 (Drehungen um die Achsen der Ruhe), `pose_gruss()` (der Ellbogen ein Scharnier, das Handgelenk ohne Drehung) und
 `bewegungen()`, die Posen, an denen die Figur geprüft wird (`figur.jfs --param pose=NAME`, zum Beispiel `arm_hoch_links`,
-`faust_rechts`, `sitzen`). Die Regeln ihrer Passung stehen in `passung()`, `bauen()` ruft es auf; `figur.jfs` prüft sie
-mit `model.expect_fit()`.
+`faust_rechts`, `sitzen`). Die Regeln ihrer Passung stehen in `passung()`, die ihrer Bewegung (was Linear Blend
+Skinning in den 26 Testposen der Prüfung nicht kann, je mit Grund) in `beweglichkeit()`, `bauen()` ruft beide auf;
+`figur.jfs` prüft sie mit `model.expect_fit()` und `model.expect_motion()`, `strassenecke.jfs` mit
+`model.expect_motion()`.
 
 Was Linear Blend Skinning (das Skinning von render3d) nicht kann und die Posen darum meiden: eine Drehung eines Knochens um
 seine eigene Achse zieht die Haut im Gelenk zusammen (80 Grad am Ellbogen um ein Fünftel); eine Drehung des Unterarms
