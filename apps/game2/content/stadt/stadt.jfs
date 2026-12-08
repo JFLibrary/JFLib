@@ -21,7 +21,8 @@ let i1 = int(params.get("i1", i0))
 let k1 = int(params.get("k1", k0))
 assert(i0 >= c.i0 && i1 <= c.i1 && k0 >= c.k0 && k1 <= c.k1, "Zellen ${i0},${k0} bis ${i1},${k1} liegen nicht in der Stadt (${c.i0},${c.k0} bis ${c.i1},${c.k1})")
 let B = sp.zellen_bereich(i0, k0, i1, k1)
-let s = sb.bauen(B, {})
+// (der Boden der Zellen daneben dazu: Häuser an der Grenze stehen mit Stufen und Vorsprüngen auf ihm; er zählt dort)
+let s = sb.bauen(B, {boden_rand: 8.0})
 
 // die Budgets je Zelle (Welle 3a: die Zelle mit den Häusern der Stilprobe hat 86 000 Dreiecke; die Stadt ist dichter)
 let BUDGET_DREIECKE = 3500000

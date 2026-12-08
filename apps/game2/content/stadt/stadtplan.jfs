@@ -178,7 +178,8 @@ fn haus(p, i, vergeben) {
     v.eg = "laden"
     v.waren = "flasche"
   } else if p.use == "workshop" && erster {
-    v.eg = "werkstatt"
+    // (ein Tor und eine Tür brauchen 5,6 m: schmaler ist die Werkstatt ein Laden mit ihrem Schild)
+    v.eg = l.w - ein_l - ein_r >= 5.6 ? "werkstatt" : "laden"
   } else {
     v.eg = l.w >= 6.6 && zf.ja(r, 0.22) ? "einfahrt" : "wohnen"
   }

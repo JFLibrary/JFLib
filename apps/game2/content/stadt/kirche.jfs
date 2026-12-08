@@ -166,9 +166,13 @@ fn bauen(W, D) {
   for c in cf.schnitt { cs.push(c) }
   t.push(ht.teil(geom.difference(cs).uv(1), SANDSTEIN, "kirche chor"))
   // das Dach des Chors: Satteldach mit einem Walm über dem Schluss
-  let dc = dach.dach(ox - (xs1 - 0.5) + 0.01, cw + 0.4, 56, 0.3, [{art: "giebel", ue: 0.0}, {art: "walm"}], "schiefer")
-  for q in dc.teile { t.push(ht.teil(q.m.move((xs1 - 0.5 + ox) / 2, HC, oz), q.mat, q.name)) }
-  t.push(ht.teil(dc.raum.move((xs1 - 0.5 + ox) / 2, HC, oz).uv(1), SANDSTEIN, "dachraum"))
+  // (über den Schluss: der Walm reicht bis zu seinem Scheitel; der Körper darunter folgt dem Grundriss des Chors)
+  let xc0 = xs1 - 0.5
+  let xc1 = ox + cw / 2
+  let dc = dach.dach(xc1 - xc0, cw + 0.4, 56, 0.3, [{art: "giebel", ue: 0.0}, {art: "walm"}], "schiefer")
+  for q in dc.teile { t.push(ht.teil(q.m.move((xc0 + xc1) / 2, HC, oz), q.mat, q.name)) }
+  let grund = geom.union([ht.kiste(xc0, HC - 0.5, cz0, ox, HC + 12.0, cz1), geom.prism(acht_p, 12.5).move(0, HC - 0.5, 0)])
+  t.push(ht.teil(geom.intersection(dc.raum.move((xc0 + xc1) / 2, HC, oz), grund).uv(1), SANDSTEIN, "dachraum"))
   // ---- der Turm: vier Geschosse mit Strebepfeilern an den Ecken, das Westportal, Uhren, die Glockenstube, der Helm
   let HT = 30.0
   // unten (mit Portal und Halle) und oben (die Glockenstube) je ein Körper: das hält die Boolesche Operation klein
