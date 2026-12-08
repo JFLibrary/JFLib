@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
+# Organigramm im Stil Augenzahl (SH-045, JD49): dieselben Karten, Linien und Hilfs-Shapes wie
+# Karten (SH-049, make_orgchart.py), anders gezeichnet.  Ablegen auf einer Karte ordnet unter; Organigramm ›
+# Shapes wechselt den Stil.  Schnell-Shapes: die ersten sechs Karten.
+stencil: Pips Organization Chart Shapes
+file: org_pips
+name.de: Augenzahl – Organigramm-Shapes
+name.en: Pips – Organization Chart Shapes
+name.es: Puntos – Formas de organigrama
+name.it: Punti – Forme per organigrammi
+name.fr: Points – Formes d'organigramme
+category: orgstyles
+masters: executive, manager, position, assistant, consultant, vacancy, staff, reporting_line, dotted_line_report, additional_report, team_frame, three_positions, multiple_shapes, title_date, title
+quick: 6

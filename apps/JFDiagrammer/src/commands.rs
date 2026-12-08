@@ -546,6 +546,19 @@ commands! {
     ORG_WIDTH_MORE = 0x1D33, "Breite vergrößern", JD_ORG_WIDTH_MORE, 0;
     ORG_WIDTH_LESS = 0x1D34, "Breite verkleinern", JD_ORG_WIDTH_LESS, 0;
     ORG_PHOTOS = 0x1D35, "Mehrere Bilder", JD_ORG_PICTURES_MULTIPLE, 0;
+    // (JD49) Organigramm › Shapes, the gallery of the eleven styles (orgchart_styles.rs): 0x1D40..0x1D4F
+    ORG_DESIGNS = 0x1D40, "Stile|Organigramm", JD_ORG_STYLE_EDGE, 0;
+    ORG_DESIGN_CARDS = 0x1D41, "Karten|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_PIPS = 0x1D42, "Augenzahl|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_PETALS = 0x1D43, "Blütenblätter|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_BOUND = 0x1D44, "Eingebunden|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_BELT = 0x1D45, "Gürtel|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_NOTCH = 0x1D46, "Kerbe|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_COIN = 0x1D47, "Münze|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_PERSPECTIVE = 0x1D48, "Perspektive|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_SHAPES = 0x1D49, "Formenspiel|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_STONE = 0x1D4A, "Stein|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_SLATE = 0x1D4B, "Tafel|Organigramm-Stil", 0, 0;
     // (JD33) Zeitachsen-Tools › Zeitachse (timeline_ui.rs): 0x2600..0x260F
     TL_CONFIGURE = 0x2600, "Zeitachse konfigurieren...", JD_TL_CONFIGURE, 0;
     TL_MILESTONE = 0x2601, "Meilenstein einfügen", JD_TL_MILESTONE, 0;

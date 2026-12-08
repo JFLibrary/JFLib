@@ -94,6 +94,10 @@ pub const VISIO_LINE: &str = "{D84F7AF5-C993-11d1-B2E7-006008BD347E}";
 pub const VISIO_KINDS: [Kind; 7] = [Kind::Executive, Kind::Manager, Kind::Position, Kind::Consultant, Kind::Vacancy, Kind::Assistant, Kind::Staff];
 /// the card style (User.JFD_OrgStyle): 1 an edge on the left, 2 a band at the top
 pub const STYLE: &str = "JFD_OrgStyle";
+/// (JD49) the style a card is drawn in (User.JFD_OrgDesign: "Coin", "Stone" ...; none: the cards
+/// of SH-049, design ""): Organigramm › Shapes swaps a card's master for the one of the same kind
+/// in another style (set_design)
+pub const DESIGN: &str = "JFD_OrgDesign";
 /// the photo frame of a card (User.JFD_ShowPhoto)
 pub const PHOTO: &str = "JFD_ShowPhoto";
 /// whether a card holds a photo (set_photo, remove_photo): the stencil's placeholder silhouette
@@ -211,6 +215,26 @@ fn master_shape(doc: &Document, m: MasterRef) -> Option<ShapeRef> {
 /// whether a shape is a card of an organization chart (ours or Visio's)
 pub fn is_card(doc: &Document, s: ShapeRef) -> bool {
     kind(doc, s).is_some()
+}
+
+/// (JD49) the style of a card of ours (User.JFD_OrgDesign, trimmed; "" without it: SH-049's cards)
+pub fn design(doc: &Document, s: ShapeRef) -> String {
+    user_text(doc, s, DESIGN).map(|t| String::from(t.trim())).unwrap_or_default()
+}
+
+/// (JD49) the style of a master's cards (design of its shape; "" without one)
+pub fn master_design(doc: &Document, m: MasterRef) -> String {
+    master_shape(doc, m).map(|s| design(doc, s)).unwrap_or_default()
+}
+
+/// (JD49) whether two style names are the same style (case does not matter; "" and "Cards" are
+/// both SH-049's)
+pub fn same_design(a: &str, b: &str) -> bool {
+    fn norm(s: &str) -> &str {
+        let s = s.trim();
+        if s.eq_ignore_ascii_case("Cards") { "" } else { s }
+    }
+    norm(a).eq_ignore_ascii_case(norm(b))
 }
 
 /// the kind of a line between two cards: User.JFD_OrgLine, an instance of Visio's "Dotted-line
@@ -784,11 +808,21 @@ pub enum LineFrom<'a> {
     Stencil(&'a Document, MasterRef),
 }
 
-/// the reporting line master of a stencil or drawing (NameU "Reporting line", else Visio's
-/// connector of its organization charts, VISIO_LINE)
+/// whether master `m` is a reporting line of ours: NameU "Reporting line", or (JD49, the styles'
+/// "Reporting line Coin" ...) a 1-D master whose shape says User.JFD_OrgLine "Solid"
+pub fn is_line_master(doc: &Document, m: MasterRef) -> bool {
+    instance::MasterTexts::of(doc, m).name_u == LINE_MASTER || master_shape(doc, m).is_some_and(|s| user_text(doc, s, LINE).is_some_and(|t| t.trim().eq_ignore_ascii_case("Solid")))
+}
+
+/// the reporting line master of a stencil or drawing (NameU "Reporting line", else a master of
+/// ours with User.JFD_OrgLine "Solid", else Visio's connector of its organization charts,
+/// VISIO_LINE)
 pub fn line_master(doc: &Document) -> Option<MasterRef> {
     let visio = |&m: &MasterRef| master_shape(doc, m).and_then(|s| user_text(doc, s, "ShapeClass")).is_some_and(|t| t.trim().eq_ignore_ascii_case(VISIO_LINE));
-    doc.masters().find(|&m| instance::MasterTexts::of(doc, m).name_u == LINE_MASTER).or_else(|| doc.masters().find(visio))
+    doc.masters()
+        .find(|&m| instance::MasterTexts::of(doc, m).name_u == LINE_MASTER)
+        .or_else(|| doc.masters().find(|&m| is_line_master(doc, m)))
+        .or_else(|| doc.masters().find(visio))
 }
 
 /// a new line of `kind` from `from` to `to` (glued to the whole shapes) -> the line
@@ -1367,6 +1401,8 @@ pub fn set_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef, bytes: 
     let side = user_num(tx.doc(), card, "PS").unwrap_or(f.h.abs() * 0.8).max(EPS);
     let pad = user_num(tx.doc(), card, "Pad").unwrap_or(f.h.abs() * 0.1);
     let left = user_num(tx.doc(), card, "PL").unwrap_or(pad);
+    // (JD49) the slot's bottom: User.PB in the cards of the styles, Pad in SH-049's
+    let pad = user_num(tx.doc(), card, "PB").unwrap_or(pad);
     let (pw, ph) = (f64::from(info.w.max(1)), f64::from(info.h.max(1)));
     let k = if pw >= ph { side / pw } else { side / ph };
     let size = [pw * k, ph * k];
@@ -1384,13 +1420,14 @@ pub fn set_photo(tx: &mut Transaction, eng: &mut Engine, card: ShapeRef, bytes: 
     Ok(pic)
 }
 
-// the photo `pic` of `card` bound to the card's photo slot (User cells PS, PL, Pad): the size from
-// the slot's side and the picture's aspect (0 wide and high while JFD_ShowPhoto is off), the pin in
-// the slot's middle; a card without the cells keeps the group's proportional formulas.  The caller
-// recalculates
+// the photo `pic` of `card` bound to the card's photo slot (User cells PS, PL and PB, else Pad):
+// the size from the slot's side and the picture's aspect (0 wide and high while JFD_ShowPhoto is
+// off), the pin in the slot's middle; a card without the cells keeps the group's proportional
+// formulas.  The caller recalculates
 fn photo_in_slot(tx: &mut Transaction, card: ShapeRef, pic: ShapeRef) -> Result<(), EditError> {
     let has = |n: &str| user_num(tx.doc(), card, n).is_some();
     let Some(id) = tx.doc().shape(card).map(|s| s.id()).filter(|_| has("PS") && has("PL") && has("Pad") && has(PHOTO)) else { return Ok(()) };
+    let bottom = if has("PB") { "PB" } else { "Pad" };
     let a = user_num(tx.doc(), pic, PHOTO_ASPECT).filter(|a| a.is_finite() && *a > EPS).unwrap_or(1.0);
     let (kw, kh) = if a >= 1.0 { (1.0, 1.0 / a) } else { (a, 1.0) };
     let sheet = SheetRef::Shape(pic);
@@ -1399,7 +1436,7 @@ fn photo_in_slot(tx: &mut Transaction, card: ShapeRef, pic: ShapeRef) -> Result<
         (names::WIDTH, alloc::format!("IF({},{}*{kw},0)", u(PHOTO), u("PS"))),
         (names::HEIGHT, alloc::format!("IF({},{}*{kh},0)", u(PHOTO), u("PS"))),
         (names::PIN_X, alloc::format!("{}+{}*0.5", u("PL"), u("PS"))),
-        (names::PIN_Y, alloc::format!("{}+{}*0.5", u("Pad"), u("PS"))),
+        (names::PIN_Y, alloc::format!("{}+{}*0.5", u(bottom), u("PS"))),
     ] {
         tx.set_formula(sheet, &CellAddr::single(cell), &f)?;
     }
@@ -1558,13 +1595,35 @@ fn user_value(doc: &Document, s: ShapeRef, name: &str) -> Option<Value> {
 /// JFD_OrgStyle, JFD_ShowPhoto, JFD_OrgCollapsed, JFD_OrgLayers) and the photos -> the new
 /// cards (a card the master cannot replace stays as it is and is left out)
 pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: MasterRef, lang: usize) -> Result<Vec<ShapeRef>, EditError> {
+    replace_cards(tx, eng, cards, &|_| Some(m), lang, false)
+}
+
+/// (JD49) Organigramm › Shapes, a style: `cards` replaced by the masters of the drawing `masters`
+/// gives for their kinds (a kind it has none for: Position's, else any; the card keeps its kind in
+/// User.JFD_OrgKind) -- the same replacement as set_kind, so the tree, the data, the photos and the
+/// places stay; the photo frame only on a card that holds a photo (else the new style's own: a
+/// style whose mark is the photo's place shows its placeholder) -> the new cards.  Visio's cards and
+/// cards already in that style (`design`, same_design) are left out
+pub fn set_design(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], masters: &BTreeMap<Kind, MasterRef>, design: &str, lang: usize) -> Result<Vec<ShapeRef>, EditError> {
+    let pick = |k: Kind| masters.get(&k).or_else(|| masters.get(&Kind::Position)).or_else(|| masters.values().next()).copied();
+    let todo: Vec<ShapeRef> = cards.iter().copied().filter(|&c| is_own_card(tx.doc(), c) && !same_design(&self::design(tx.doc(), c), design)).collect();
+    replace_cards(tx, eng, &todo, &pick, lang, true)
+}
+
+// set_kind and set_design: every card of ours among `cards` replaced by the master `pick` gives
+// for its kind (None: it stays); `style` (a style's switch): the photo frame stays only on a card
+// that holds a photo, and the card keeps its kind when the master is another kind's
+fn replace_cards(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], pick: &dyn Fn(Kind) -> Option<MasterRef>, lang: usize, style: bool) -> Result<Vec<ShapeRef>, EditError> {
     const KEEP: [&str; 6] = [LAYOUT, STYLE, PHOTO, HAS_PHOTO, COLLAPSED, LAYERS];
     let mut out = Vec::new();
     for &c in cards {
         if !is_own_card(tx.doc(), c) {
             continue;
         }
-        let keep: Vec<(&str, Value)> = KEEP.iter().filter_map(|&n| user_value(tx.doc(), c, n).map(|v| (n, v))).collect();
+        let Some(k) = kind(tx.doc(), c) else { continue };
+        let Some(m) = pick(k) else { continue };
+        let has_photo = user_num(tx.doc(), c, HAS_PHOTO).is_some_and(|v| v != 0.0);
+        let keep: Vec<(&str, Value)> = KEEP.iter().filter(|&&n| !(style && n == PHOTO && !has_photo)).filter_map(|&n| user_value(tx.doc(), c, n).map(|v| (n, v))).collect();
         // the photos out of the card while it is replaced (replace leaves subshapes behind)
         let pics = photos(tx.doc(), c);
         let pics = if pics.is_empty() { pics } else { crate::groups::remove_from_group(tx, eng, &pics)? };
@@ -1603,6 +1662,11 @@ pub fn set_kind(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], m: M
                 };
                 tx.set_user(SheetRef::Shape(n), name, v, unit)?;
             }
+        }
+        // a style without a master of the card's kind: the card still says what it is
+        if style && kind(tx.doc(), n) != Some(k) {
+            let v = tx.intern(k.name_u());
+            tx.set_user(SheetRef::Shape(n), KIND, Value::Text(v), Some(Unit::Str))?;
         }
         if !pics.is_empty() {
             crate::groups::add_to_group(tx, eng, n, &pics)?;

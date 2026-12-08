@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Titel Münze (SH-051, JD49): die Überschrift eines Organigramms, Text ohne Rahmen
+# (Text Only), links mittig das Zeichen des Stils in Variantenfarbe 1 (Teile mit eigenem Kasten, Seite M).
+master: Title Coin
+name.de: Titel Münze
+name.en: Title Coin
+name.es: Título Moneda
+name.it: Titolo Moneta
+name.fr: Titre Pièce
+prompt.de: Überschrift des Organigramms, links das Zeichen des Stils.
+prompt.en: The heading of the organization chart with the style's emblem on its left.
+prompt.es: El título del organigrama con el emblema del estilo a la izquierda.
+prompt.it: Il titolo dell'organigramma con l'emblema dello stile a sinistra.
+prompt.fr: Le titre de l'organigramme avec l'emblème du style à gauche.
+keywords.de: Titel, Überschrift, Kopf, Name, Münze, Medaille, rund, Kreis
+keywords.en: title, heading, header, name, coin, medal, round, circle
+keywords.es: título, encabezado, cabecera, nombre, moneda, medalla, redondo, círculo
+keywords.it: titolo, intestazione, testata, nome, moneta, medaglia, rotondo, cerchio
+keywords.fr: titre, en-tête, intitulé, nom, pièce, médaille, rond, cercle
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+style: Text Only
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 12 mm
+Height.us = 0.5 in
+DisplayMode = 1
+TxtWidth = MAX(Width-User.TL,0.04 in)
+TxtHeight = Height
+TxtPinX = User.TL+TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+# die Seite des Zeichens, der Abstand des Texts zu ihm, der linke Rand des Texts
+M:  Value = Height*0.75
+Pad:  Value = 3 mm
+      Value.us = 0.12 in
+TL:  Value = User.M+User.Pad
+
+[Character]
+Row  Style = 1; Size = 16 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kasten: ohne Linie und Fläche, ein Ziel für den Klick
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Zeichen des Stils
+[Part EmblemCoin]
+
+[Shape]
+PinX = GUARD((Sheet.1!User.M)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.M)*0.5+(Sheet.1!User.M)*0.5)
+Width = GUARD(Sheet.1!User.M)
+Height = GUARD(Sheet.1!User.M)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Münze
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.5
+
+[Part EmblemRim]
+
+[Shape]
+PinX = GUARD((Sheet.1!User.M)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.M)*0.5+(Sheet.1!User.M)*0.5)
+Width = GUARD(Sheet.1!User.M)
+Height = GUARD(Sheet.1!User.M)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),55))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der Rand: ein heller Ring (der innere Kreis ist ein Loch)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.42; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.42
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.37; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.37

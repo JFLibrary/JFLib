@@ -156,6 +156,10 @@
 //                                         chart cards, the helper shapes and a small chart
 //                                         (stencil_orgchart.rs); orgchart-alle.png and
 //                                         -alle-kontrast.png every master of the stencil
+//   diagramiotest --write-jd49-probe DIR   (JD49) probeblatt-jd49.png and .vsdx: the eleven
+//                                         organization chart styles, two small charts
+//                                         (stencil_orgstyles.rs); --write-jd49-gegenprobe DIR the files
+//                                         of the Visio counter-check
 //   diagramiotest --write-jd33-probe DIR   (JD33) probeblatt-jd33.png and .vsdx: the timelines,
 //                                         milestones, intervals, today, elapsed time and an example
 //                                         with an expanded timeline (stencil_timeline.rs);
@@ -419,6 +423,8 @@ mod stencil_bld;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
+// (JD49) the ten other organization chart styles
+mod stencil_orgstyles;
 mod stencil_timeline;
 mod stencil_schedule;
 mod stencil_overview;
@@ -558,6 +564,14 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd28-probe") {
         // (JD28) probeblatt-jd28.png and .vsdx: the organization chart; every master
         return stencil_orgchart::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd49-probe") {
+        // (JD49) probeblatt-jd49.png and .vsdx: the organization chart styles
+        return stencil_orgstyles::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd49-gegenprobe") {
+        // (JD49) the stencils, drawings with every master and switched charts for Visio
+        return stencil_orgstyles::gegenprobe(&dir);
     }
     if let Some(file) = arg(&args, "--write-orgchart-visio-like") {
         // (JD28) the fixture of JFDiagrammer's orgchart_visio.uis
@@ -1018,6 +1032,10 @@ fn run() -> i32 {
         // (JD28) the organization chart stencil and template
         if h.on("stencils/orgchart") {
             stencil_orgchart::run(&mut h);
+        }
+        // (JD49) the ten other organization chart styles
+        if h.under("stencils/orgstyles") {
+            stencil_orgstyles::run(&mut h);
         }
         // (JD33) the timeline stencil and diagram_core::timeline
         if h.under("stencils/timeline") {

@@ -74,7 +74,7 @@ const MASTERS: [&str; 15] = [
 ];
 
 // the clock of the drawings here (Titel/Datum shows its date): 24 December 2026, 10:00
-fn clock() -> f64 {
+pub(crate) fn clock() -> f64 {
     field::ole_days(2026, 12, 24, 10, 0, 0)
 }
 
@@ -84,7 +84,7 @@ pub(crate) fn built(folder: &'static str) -> Result<Document, String> {
 }
 
 // a shape and its subshapes
-fn tree(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
+pub(crate) fn tree(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
     let mut out = Vec::new();
     let mut stack = alloc::vec![s];
     while let Some(c) = stack.pop() {
@@ -96,13 +96,13 @@ fn tree(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
     out
 }
 
-fn recalc_shape(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
+pub(crate) fn recalc_shape(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
     let sheets: Vec<SheetRef> = tree(tx.doc(), s).into_iter().map(SheetRef::Shape).collect();
     let _ = eng.recalc(tx, &sheets);
 }
 
 // a Prop value (text) of an instance
-fn set_prop(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str, v: &str) {
+pub(crate) fn set_prop(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str, v: &str) {
     let a = CellAddr::row(SecKey::one(tx.intern("Property")), RowKey::Named(tx.intern(row)), tx.intern("Value"));
     let t = tx.intern(v);
     let _ = tx.set_constant(SheetRef::Shape(s), &a, Value::Text(t), Some(Unit::Str));
@@ -110,13 +110,13 @@ fn set_prop(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str, v: &
 }
 
 // a User cell (number) of an instance
-fn set_user(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, name: &str, v: f64) {
+pub(crate) fn set_user(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, name: &str, v: f64) {
     let a = CellAddr::row(SecKey::one(tx.intern("User")), RowKey::Named(tx.intern(name)), tx.intern("Value"));
     let _ = tx.set_constant(SheetRef::Shape(s), &a, Value::Num(v), None);
     let _ = eng.recalc_cells(tx, &[(SheetRef::Shape(s), a)]);
 }
 
-fn num(doc: &Document, s: ShapeRef, n: &str) -> f64 {
+pub(crate) fn num(doc: &Document, s: ShapeRef, n: &str) -> f64 {
     crate::stencils::cell(doc, SheetRef::Shape(s), None, None, n).and_then(|c| c.value.num()).unwrap_or(f64::NAN)
 }
 
@@ -284,7 +284,7 @@ fn probe_doc() -> Option<(Document, PageRef)> {
 }
 
 // the page as PNG at `dpi`, computed with the fonts' metrics
-fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool {
+pub(crate) fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool {
     {
         let mut tx = doc.transaction("recalc");
         let sheets: Vec<SheetRef> = tx.doc().all_shapes(Owner::Page(page)).map(SheetRef::Shape).collect();
@@ -301,7 +301,7 @@ fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool 
 }
 
 // a copy of `doc` in design `id`
-fn in_design(doc: &Document, id: u32) -> Option<Document> {
+pub(crate) fn in_design(doc: &Document, id: u32) -> Option<Document> {
     let d = catalog::all().into_iter().find(|d| d.id == id)?;
     let mut other = doc.clone();
     let mut tx = other.transaction("design");
@@ -366,7 +366,7 @@ pub fn run(h: &mut H) {
         let st = instance::StencilTexts::of(&doc);
         h.check(
             &format!("{tag}/masters"),
-            names == MASTERS && five && quick_ok && st.category == "business" && st.names.iter().all(|x| !x.is_empty()),
+            names == MASTERS && five && quick_ok && st.category == "orgstyles" && st.names.iter().all(|x| !x.is_empty()),
             format!("{} masters, five languages {five}, the first six quick {quick_ok}, category {}", names.len(), st.category),
         );
         // the engine keeps nothing on the clock the stencil was built with (Titel/Datum: NOW())
@@ -689,7 +689,7 @@ fn tree_by_name(doc: &Document, owner: Owner) -> Vec<(String, String)> {
 }
 
 // pairs of shapes whose boxes overlap (their names)
-fn overlaps(doc: &Document, shapes: &[ShapeRef]) -> Vec<(String, String)> {
+pub(crate) fn overlaps(doc: &Document, shapes: &[ShapeRef]) -> Vec<(String, String)> {
     let mut v = Vec::new();
     for (i, &a) in shapes.iter().enumerate() {
         for &b in &shapes[i + 1..] {
@@ -704,7 +704,7 @@ fn overlaps(doc: &Document, shapes: &[ShapeRef]) -> Vec<(String, String)> {
 }
 
 // every reporting line glued to its superior and its card
-fn lines_glued(doc: &Document, ch: &orgchart::Chart) -> usize {
+pub(crate) fn lines_glued(doc: &Document, ch: &orgchart::Chart) -> usize {
     ch.line.iter().filter(|&(c, &l)| {
         let g = glue::glued(doc, l);
         on(g[0]) == ch.superior.get(c).copied() && on(g[1]) == Some(*c)
@@ -740,18 +740,16 @@ fn data_check(h: &mut H, oc: &Document) {
 fn template(h: &mut H) {
     for m in [Measure::Metric, Measure::Us] {
         let tag = format!("stencils/orgchart/template/{}", if m == Measure::Us { "us" } else { "metric" });
-        let Ok(st) = crate::templates::stencils(m) else {
-            h.check(&tag, false, String::from("the stencils do not build"));
-            continue;
+        // (JD49) only the stencils the template and its starters name, built when asked for (not
+        // every stencil and template: the group stays fast)
+        let lookup = |stem: &str| -> Option<Document> {
+            let f = crate::templates::folders("stencils").into_iter().find(|f| *f == stem)?;
+            stencil::build(&files_of("stencils", f), m).ok().map(|b| b.doc)
         };
-        let forms = match crate::templates::build_all(m, &st).into_iter().find(|(f, _)| *f == "orgchart") {
-            Some((_, Ok(f))) => f,
-            Some((_, Err(e))) => {
-                h.check(&tag, false, e);
-                continue;
-            }
-            None => {
-                h.check(&tag, false, String::from("no templates/orgchart"));
+        let forms = match diagram_io::template::build_vstx(&files_of("templates", "orgchart"), m, &lookup) {
+            Ok(f) => f,
+            Err(e) => {
+                h.check(&tag, false, format!("templates/orgchart/{e}"));
                 continue;
             }
         };
@@ -759,7 +757,7 @@ fn template(h: &mut H) {
         let reg = diagram_io::template::registers(blank);
         let p0 = blank.pages().next();
         let route = p0.and_then(|p| blank.sym("RouteStyle").and_then(|c| blank.resolve(SheetRef::Page(p), &CellAddr::single(c)).num()));
-        h.check(&format!("{tag}/page"), reg == ["orgchart"] && route == Some(3.0) && forms.len() == 2, format!("registers {reg:?}, RouteStyle {route:?}, {} forms", forms.len()));
+        h.check(&format!("{tag}/page"), reg == ["orgchart"] && route == Some(3.0) && forms.len() == 6, format!("registers {reg:?}, RouteStyle {route:?}, {} forms", forms.len()));
         let Some((b, bytes)) = forms.iter().find(|f| f.0.starter.as_deref() == Some("sample")) else {
             h.check(&format!("{tag}/starter"), false, String::from("no starter sample"));
             continue;
