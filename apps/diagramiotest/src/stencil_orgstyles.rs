@@ -300,6 +300,7 @@ pub fn run(h: &mut H) {
         helpers(h, *i, doc);
     }
     room(h, &karten, &docs);
+    starters(h, &karten, &docs);
     drop_all(h, &docs);
     switch(h, &karten, &docs);
     designs(h, &docs);
@@ -435,6 +436,70 @@ fn room(h: &mut H, karten: &Document, docs: &[(usize, Document)]) {
     }
     let _ = tx.commit();
     h.check("stencils/orgstyles/room", bad.is_empty(), format!("70 cards with a photo, least {:.1} mm to spare ({}), {bad:?}", least.0, least.1));
+}
+
+// (VL-30) the template Organigramm's starters in four styles, as Visio's starters offer them: the
+// starter Beispiel with the style's cards and lines (every card of the style, the same tree, laid
+// out, nothing overlapping, the lines glued), opening the style's stencil and callouts
+fn starters(h: &mut H, karten: &Document, docs: &[(usize, Document)]) {
+    let callouts = match built("callouts") {
+        Ok(d) => d,
+        Err(e) => {
+            h.check("stencils/orgstyles/starters", false, e);
+            return;
+        }
+    };
+    let lookup = |stem: &str| -> Option<Document> {
+        match stem {
+            "orgchart" => Some(karten.clone()),
+            "callouts" => Some(callouts.clone()),
+            _ => docs.iter().find(|(i, _)| STYLES[*i].0 == stem).map(|(_, d)| d.clone()),
+        }
+    };
+    let forms = match diagram_io::template::build(&files_of("templates", "orgchart"), Measure::Metric, &lookup) {
+        Ok(f) => f,
+        Err(e) => {
+            h.check("stencils/orgstyles/starters", false, format!("templates/orgchart/{e}"));
+            return;
+        }
+    };
+    let tree = |doc: &Document| -> Vec<(String, String)> {
+        let Some(page) = doc.pages().next() else { return Vec::new() };
+        let ch = orgchart::chart(doc, Owner::Page(page));
+        let mut v: Vec<(String, String)> = ch.cards.iter().map(|&c| (orgchart::field(doc, c, "Name"), ch.superior.get(&c).map(|&s| orgchart::field(doc, s, "Name")).unwrap_or_default())).collect();
+        v.sort();
+        v
+    };
+    let Some(sample) = forms.iter().find(|b| b.starter.as_deref() == Some("sample")) else {
+        h.check("stencils/orgstyles/starters", false, String::from("no starter sample"));
+        return;
+    };
+    let want = tree(&sample.doc);
+    let mut bad = Vec::new();
+    let mut seen = 0;
+    for &(folder, key, name, _) in STYLES.iter().filter(|s| ["Belt", "Coin", "Notch", "Shape mix"].contains(&s.1)) {
+        let stem = &folder[4..];
+        let Some(b) = forms.iter().find(|b| b.starter.as_deref() == Some(stem)) else {
+            bad.push(format!("{name}: no starter {stem}"));
+            continue;
+        };
+        seen += 1;
+        let doc = &b.doc;
+        let Some(page) = doc.pages().next() else { continue };
+        let owner = Owner::Page(page);
+        let ch = orgchart::chart(doc, owner);
+        let styled = ch.cards.iter().all(|&c| orgchart::same_design(&orgchart::design(doc, c), key));
+        let moves = orgchart::plan(doc, owner, &ch.roots, &orgchart::Opts::from_page(doc, page)).len();
+        let tops: Vec<ShapeRef> = doc.top_shapes(owner).filter(|&s| !diagram_core::glue::is_one_d(doc, s)).collect();
+        let o = crate::stencil_orgchart::overlaps(doc, &tops);
+        let glued = crate::stencil_orgchart::lines_glued(doc, &ch);
+        let windows: Vec<String> = diagram_io::template::stencil_windows(doc).into_iter().map(|w| w.document).collect();
+        let want_w = [stencil::file_name(folder, Measure::Metric), stencil::file_name("callouts", Measure::Metric)];
+        if tree(doc) != want || !styled || moves != 0 || !o.is_empty() || glued != 9 || windows != want_w {
+            bad.push(format!("{name}: tree {}, styled {styled}, moves {moves}, overlaps {o:?}, {glued} lines glued, stencils {windows:?}", tree(doc) == want));
+        }
+    }
+    h.check("stencils/orgstyles/starters", seen == 4 && bad.is_empty() && want.len() == 11, format!("{seen} starters like Beispiel ({} cards), {bad:?}", want.len()));
 }
 
 // every master of every style dropped in French, recalculated

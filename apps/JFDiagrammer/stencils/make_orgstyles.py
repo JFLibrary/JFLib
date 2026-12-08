@@ -882,6 +882,52 @@ STENCIL = T("Organigramm-Shapes", "Organization Chart Shapes", "Formas de organi
             "Formes d'organigramme")
 
 
+# ------------------------------------------------------------------------------- the starters
+# The template Organigramm (VL-30) offers the styles Visio's starters offer (Gürtel, Münze, Kerbe,
+# Shapetakulär: BELTORGCHART, CIRCULARORGCHART / HIERARCHICALORGCHART, DEPTORGCHART,
+# SHAPETACULARORGCHART): the starter Beispiel (templates/orgchart/sample.starter, by hand) with the
+# masters of the style, opening the style's stencil.  Written here: templates/orgchart/<name>.starter.
+
+STARTERS = ["Belt", "Coin", "Notch", "Shape mix"]
+SAMPLE = T("Beispiel", "Sample", "Ejemplo", "Esempio", "Exemple")
+COLON = T(": ", ": ", ": ", ": ", " : ")
+ABOUT = T("Das kleine Beispiel-Organigramm im Stil {}, zum Abwandeln.",
+          "The small sample organization chart in the {} style, to adapt.",
+          "El pequeño organigrama de ejemplo en el estilo {}, para adaptar.",
+          "Il piccolo organigramma di esempio nello stile {}, da adattare.",
+          "Le petit organigramme d'exemple dans le style {}, à adapter.")
+TEMPLATE_DIR = os.path.join(HERE, "..", "templates", "orgchart")
+STARTER_GEN = "# Erzeugt von stencils/make_orgstyles.py (JD49) aus sample.starter -- nicht von Hand ändern.\n"
+
+
+def starter_name(st):
+    """the starter's universal name: the style's folder without org_"""
+    return st.folder[len("org_"):]
+
+
+def starter(st, sample):
+    """sample.starter with the masters of style st (its [Shapes] as they are, the cards and lines
+    of orgchart now st's) and a head of its own"""
+    shapes = sample[sample.index("[Shapes]"):]
+    old = 'Stencil = "orgchart"; Master = "'
+    out = []
+    for ln in shapes.split("\n"):
+        if old in ln:
+            a = ln.index(old) + len(old)
+            b = ln.index('"', a)
+            ln = f'{ln[:ln.index(old)]}Stencil = "{st.folder}"; Master = "{ln[a:b]} {st.key}"{ln[b + 1:]}'
+        out.append(ln)
+    name = starter_name(st)
+    head = [STARTER_GEN,
+            f"# Startdiagramm „{SAMPLE['de']}{COLON['de']}{st.names['de']}“ (VL-30, JD49): das Beispiel (sample.starter) mit den\n"
+            f"# Karten und Linien im Stil {st.names['de']} ({st.sh}); die neue Zeichnung öffnet dessen Schablone.\n",
+            f"starter: {name}\n", "layout: orgchart\n",
+            tr({l: f"{SAMPLE[l]}{COLON[l]}{st.names[l]}" for l in LANGS}, "name"),
+            tr({l: ABOUT[l].format(st.names[l]) for l in LANGS}, "description"),
+            f"stencils: {st.folder}, callouts\n\n"]
+    return "".join(head) + "\n".join(out)
+
+
 def main():
     for st in STYLES:
         folder = os.path.join(HERE, st.folder)
@@ -913,6 +959,12 @@ def main():
             f.write(f"category: {CATEGORY}\n")
             f.write("masters: " + ", ".join(files) + "\n")
             f.write("quick: 6\n")
+    with open(os.path.join(TEMPLATE_DIR, "sample.starter"), encoding="utf-8") as f:
+        sample = f.read().replace("\r\n", "\n")
+    for st in STYLES:
+        if st.key in STARTERS:
+            with open(os.path.join(TEMPLATE_DIR, starter_name(st) + ".starter"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(starter(st, sample))
 
 
 if __name__ == "__main__":

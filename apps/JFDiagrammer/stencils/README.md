@@ -677,8 +677,13 @@ Visios Schablonen:
   mit um (Dateiname `orgchart` und NameU bleiben, Titel jetzt „Karten – Organigramm-Shapes“) und wird
   wie bisher beim Start gelesen; die zehn neuen erst, wenn eine geöffnet, gesucht oder für die Galerie
   gebraucht wird.
+- **Vorlage Organigramm (VL-30):** Visio bietet die Stile über Startdiagramme an (Gürtel ist auch seine leere
+  Vorlage und die des Assistenten, Kreisförmig und Hierarchisch nutzen Münze, Abteilung Kerbe, dazu
+  Shapetakulär). Ebenso hat `templates/orgchart` neben „Beispiel“ (Karten) dasselbe Beispiel in den Stilen
+  Gürtel, Münze, Kerbe und Formenspiel; `make_orgstyles.py` schreibt sie aus `sample.starter`
+  (`belt.starter` …), jedes öffnet die Schablone seines Stils (`stencils:` im Startdiagramm).
 - Prüfen: `diagramiotest --check --only stencils/orgstyles` (Master, Namen, Karten wie SH-049,
-  Hilfs-Shapes, Platz für den Text, Ablegen, Stilwechsel, Designs); Probeblatt `diagramiotest
+  Hilfs-Shapes, Platz für den Text, Startdiagramme, Ablegen, Stilwechsel, Designs); Probeblatt `diagramiotest
   --write-jd49-probe DIR` (`probeblatt-jd49.png`, `-kontur.png`, `-kontrast.png`, `.vsdx`); Dateien für
   die Visio-Gegenprobe `diagramiotest --write-jd49-gegenprobe DIR` (alle Master je Stil, umgestellte
   Organigramme, die Schablonen); App `tests/orgchart_styles.uis`.

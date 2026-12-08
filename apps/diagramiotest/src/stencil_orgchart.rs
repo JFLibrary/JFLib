@@ -689,7 +689,7 @@ fn tree_by_name(doc: &Document, owner: Owner) -> Vec<(String, String)> {
 }
 
 // pairs of shapes whose boxes overlap (their names)
-fn overlaps(doc: &Document, shapes: &[ShapeRef]) -> Vec<(String, String)> {
+pub(crate) fn overlaps(doc: &Document, shapes: &[ShapeRef]) -> Vec<(String, String)> {
     let mut v = Vec::new();
     for (i, &a) in shapes.iter().enumerate() {
         for &b in &shapes[i + 1..] {
@@ -704,7 +704,7 @@ fn overlaps(doc: &Document, shapes: &[ShapeRef]) -> Vec<(String, String)> {
 }
 
 // every reporting line glued to its superior and its card
-fn lines_glued(doc: &Document, ch: &orgchart::Chart) -> usize {
+pub(crate) fn lines_glued(doc: &Document, ch: &orgchart::Chart) -> usize {
     ch.line.iter().filter(|&(c, &l)| {
         let g = glue::glued(doc, l);
         on(g[0]) == ch.superior.get(c).copied() && on(g[1]) == Some(*c)
@@ -759,7 +759,7 @@ fn template(h: &mut H) {
         let reg = diagram_io::template::registers(blank);
         let p0 = blank.pages().next();
         let route = p0.and_then(|p| blank.sym("RouteStyle").and_then(|c| blank.resolve(SheetRef::Page(p), &CellAddr::single(c)).num()));
-        h.check(&format!("{tag}/page"), reg == ["orgchart"] && route == Some(3.0) && forms.len() == 2, format!("registers {reg:?}, RouteStyle {route:?}, {} forms", forms.len()));
+        h.check(&format!("{tag}/page"), reg == ["orgchart"] && route == Some(3.0) && forms.len() == 6, format!("registers {reg:?}, RouteStyle {route:?}, {} forms", forms.len()));
         let Some((b, bytes)) = forms.iter().find(|f| f.0.starter.as_deref() == Some("sample")) else {
             h.check(&format!("{tag}/starter"), false, String::from("no starter sample"));
             continue;

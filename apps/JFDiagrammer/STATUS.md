@@ -1044,7 +1044,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | VL-23 | Arbeitsflussdiagramm (2D/3D) | P2 | fertig | process_templates.uis, templates_3d.uis, dio templates; in Visio 16 geprüft (JD37-Gegenprobe) | – (3D als eigene Vorlage „Arbeitsflussdiagramm 3D“) |
 | VL-24 | IDEF0-Diagramm (Startdiagramm „Beispiel: Auftrag abwickeln“ im Formblatt) | P3 | fertig | notation_templates.uis, dio templates | – |
 | VL-25 | SDL-Diagramm (Startdiagramm „Beispiel: Zähler“) | P3 | fertig | notation_templates.uis, dio templates | – |
-| VL-30 | Organigramm, Organigramm-Assistent | P2 | fertig | orgchart_templates.uis, dio stencils/orgchart/template, dio templates | – |
+| VL-30 | Organigramm, Organigramm-Assistent | P2 | fertig | orgchart_templates.uis, dio stencils/orgchart/template, dio stencils/orgstyles/starters, dio templates | – |
 | VL-32 | Ursache-Wirkung-Diagramm (Ishikawa) | P2 | fertig | business_templates.uis, dio templates/starter/glue | – |
 | VL-33 | Auditdiagramm, EPK-Diagramm | P2 | fertig | process_templates.uis, bp_templates.uis, dio templates (Regelsatz EPK; Auditdiagramm mit dem Regelsatz Flussdiagramm, JD36) | – |
 | VL-34 | Fehlerstrukturanalyse | P3 | fertig | dio templates (Startdiagramm, Verbinder als Baum), bp_templates.uis | – |

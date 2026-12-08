@@ -1,0 +1,94 @@
+# Erzeugt von stencils/make_orgstyles.py (JD49) aus sample.starter -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Kerbe“ (VL-30, JD49): das Beispiel (sample.starter) mit den
+# Karten und Linien im Stil Kerbe (SH-050); die neue Zeichnung öffnet dessen Schablone.
+starter: notch
+layout: orgchart
+name.de: Beispiel: Kerbe
+name.en: Sample: Notch
+name.es: Ejemplo: Muesca
+name.it: Esempio: Tacca
+name.fr: Exemple : Encoche
+description.de: Das kleine Beispiel-Organigramm im Stil Kerbe, zum Abwandeln.
+description.en: The small sample organization chart in the Notch style, to adapt.
+description.es: El pequeño organigrama de ejemplo en el estilo Muesca, para adaptar.
+description.it: Il piccolo organigramma di esempio nello stile Tacca, da adattare.
+description.fr: Le petit organigramme d'exemple dans le style Encoche, à adapter.
+stencils: org_notch, callouts
+
+[Shapes]
+title:  Stencil = "org_notch"; Master = "Title Notch"
+        PinX = 84 mm; PinY = 195 mm; PinX.us = 2.9 in; PinY.us = 7.85 in
+        Text.de = "Organigramm"; Text.en = "Organization chart"; Text.es = "Organigrama"
+        Text.it = "Organigramma"; Text.fr = "Organigramme"
+ceo:    Stencil = "org_notch"; Master = "Executive Notch"
+        PinX = 162.5 mm; PinY = 168 mm; PinX.us = 6.06 in; PinY.us = 6.9 in
+        Prop.Name = "Dr. Anna Berger"
+        Prop.Title.de = "Geschäftsführerin"; Prop.Title.en = "Chief executive officer"; Prop.Title.es = "Directora general"
+        Prop.Title.it = "Amministratrice delegata"; Prop.Title.fr = "Directrice générale"
+asst:   Stencil = "org_notch"; Master = "Assistant Notch"
+        PinX = 193.5 mm; PinY = 138 mm; PinX.us = 7.3 in; PinY.us = 5.71 in
+        Prop.Name = "Paul Krüger"
+        Prop.Title.de = "Assistenz der Geschäftsführung"; Prop.Title.en = "Executive assistant"; Prop.Title.es = "Asistente de dirección"
+        Prop.Title.it = "Assistente di direzione"; Prop.Title.fr = "Assistant de direction"
+sales:  Stencil = "org_notch"; Master = "Manager Notch"
+        PinX = 77 mm; PinY = 108 mm; PinX.us = 2.65 in; PinY.us = 4.51 in
+        Prop.Name = "Jonas Weber"
+        Prop.Title.de = "Leitung Vertrieb"; Prop.Title.en = "Head of sales"; Prop.Title.es = "Jefe de ventas"
+        Prop.Title.it = "Responsabile vendite"; Prop.Title.fr = "Responsable des ventes"
+dev:    Stencil = "org_notch"; Master = "Manager Notch"
+        PinX = 161 mm; PinY = 108 mm; PinX.us = 6 in; PinY.us = 4.51 in
+        Prop.Name = "Sara Novak"; User.JFD_OrgLayout = 4
+        Prop.Title.de = "Leitung Entwicklung"; Prop.Title.en = "Head of development"; Prop.Title.es = "Jefa de desarrollo"
+        Prop.Title.it = "Responsabile sviluppo"; Prop.Title.fr = "Responsable du développement"
+admin:  Stencil = "org_notch"; Master = "Manager Notch"
+        PinX = 248 mm; PinY = 108 mm; PinX.us = 9.47 in; PinY.us = 4.51 in
+        Prop.Name = "Tom Fischer"
+        Prop.Title.de = "Leitung Verwaltung"; Prop.Title.en = "Head of administration"; Prop.Title.es = "Jefe de administración"
+        Prop.Title.it = "Responsabile amministrazione"; Prop.Title.fr = "Responsable de l'administration"
+in:     Stencil = "org_notch"; Master = "Position Notch"
+        PinX = 49 mm; PinY = 78 mm; PinX.us = 1.53 in; PinY.us = 3.32 in
+        Prop.Name = "Lea Schmidt"
+        Prop.Title.de = "Vertrieb Innendienst"; Prop.Title.en = "Inside sales"; Prop.Title.es = "Ventas internas"
+        Prop.Title.it = "Vendite interne"; Prop.Title.fr = "Ventes sédentaires"
+out:    Stencil = "org_notch"; Master = "Position Notch"
+        PinX = 105 mm; PinY = 78 mm; PinX.us = 3.76 in; PinY.us = 3.32 in
+        Prop.Name = "Mehmet Yilmaz"
+        Prop.Title.de = "Vertrieb Außendienst"; Prop.Title.en = "Field sales"; Prop.Title.es = "Ventas externas"
+        Prop.Title.it = "Vendite esterne"; Prop.Title.fr = "Ventes terrain"
+sw:     Stencil = "org_notch"; Master = "Position Notch"
+        PinX = 192 mm; PinY = 78 mm; PinX.us = 7.24 in; PinY.us = 3.32 in
+        Prop.Name = "Nina Hoffmann"
+        Prop.Title.de = "Softwareentwicklung"; Prop.Title.en = "Software development"; Prop.Title.es = "Desarrollo de software"
+        Prop.Title.it = "Sviluppo software"; Prop.Title.fr = "Développement logiciel"
+test:   Stencil = "org_notch"; Master = "Vacancy Notch"
+        PinX = 192 mm; PinY = 54 mm; PinX.us = 7.24 in; PinY.us = 2.36 in
+        Prop.Title.de = "Testmanagement"; Prop.Title.en = "Test management"; Prop.Title.es = "Gestión de pruebas"
+        Prop.Title.it = "Gestione dei test"; Prop.Title.fr = "Gestion des tests"
+acct:   Stencil = "org_notch"; Master = "Position Notch"
+        PinX = 248 mm; PinY = 78 mm; PinX.us = 9.47 in; PinY.us = 3.32 in
+        Prop.Name = "Jan Wolf"
+        Prop.Title.de = "Buchhaltung"; Prop.Title.en = "Accounting"; Prop.Title.es = "Contabilidad"
+        Prop.Title.it = "Contabilità"; Prop.Title.fr = "Comptabilité"
+cons:   Stencil = "org_notch"; Master = "Consultant Notch"
+        PinX = 242.5 mm; PinY = 168 mm; PinX.us = 9.25 in; PinY.us = 6.9 in
+        Prop.Name = "Clara Meier"
+        Prop.Title.de = "Datenschutzberatung"; Prop.Title.en = "Data protection advisor"; Prop.Title.es = "Asesora de protección de datos"
+        Prop.Title.it = "Consulente privacy"; Prop.Title.fr = "Conseillère en protection des données"
+l1:     Stencil = "org_notch"; Master = "Reporting line Notch"; From = "ceo"; To = "asst"
+l2:     Stencil = "org_notch"; Master = "Reporting line Notch"; From = "ceo"; To = "sales"
+l3:     Stencil = "org_notch"; Master = "Reporting line Notch"; From = "ceo"; To = "dev"
+l4:     Stencil = "org_notch"; Master = "Reporting line Notch"; From = "ceo"; To = "admin"
+l5:     Stencil = "org_notch"; Master = "Reporting line Notch"; From = "sales"; To = "in"
+l6:     Stencil = "org_notch"; Master = "Reporting line Notch"; From = "sales"; To = "out"
+l7:     Stencil = "org_notch"; Master = "Reporting line Notch"; From = "dev"; To = "sw"
+l8:     Stencil = "org_notch"; Master = "Reporting line Notch"; From = "dev"; To = "test"
+l9:     Stencil = "org_notch"; Master = "Reporting line Notch"; From = "admin"; To = "acct"
+l10:    Stencil = "org_notch"; Master = "Dotted-line report Notch"; From = "ceo"; To = "cons"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 69 mm; PinY = 32 mm; Width = 90 mm; Height = 28 mm
+        PinX.us = 2.3 in; PinY.us = 1.15 in; Width.us = 3.6 in; Height.us = 1.1 in
+        Text.de = "Tipp: Legen Sie eine Karte auf einer anderen ab, um sie ihr zu unterstellen. Das Register Organigramm ordnet die Karten an. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: Drop a card on another one to make it report there. The Org Chart tab arranges the cards. You can delete this note."
+        Text.es = "Consejo: suelte una tarjeta sobre otra para subordinarla. La pestaña Organigrama ordena las tarjetas. Puede eliminar esta nota."
+        Text.it = "Suggerimento: rilasciare una scheda su un'altra per subordinarla. La scheda Organigramma dispone le schede. È possibile eliminare questa nota."
+        Text.fr = "Astuce : déposez une carte sur une autre pour la lui rattacher. L'onglet Organigramme dispose les cartes. Vous pouvez supprimer cette note."

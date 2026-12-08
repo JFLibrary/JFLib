@@ -40,7 +40,8 @@
 //    the document sheet and the page sheets, the windows part with the stencils
 //    (set_stencil_windows) and the rule set's part.
 // 3. Each form is a copy of that: the blank form, then per starter diagram its JFD_Starter (and
-//    own description) and the shapes of [Shapes] on the first page in file order -- master
+//    own description; (JD49) its own `stencils` in the windows part) and the shapes of [Shapes]
+//    on the first page in file order -- master
 //    instances as JFDiagrammer drops them (instance::import_master, instance::place in the
 //    build language), dynamic connectors glued to the whole shapes at both ends
 //    (glue::new_connector), cross-functional flowcharts (structure::cff::create); (JD28) a
@@ -785,6 +786,8 @@ struct Starter {
     orgchart: Option<u32>,
     // (JD40) `layout: schedule` (its line): timelines, year sheets, Gantt charts, PERT networks set up
     schedule: Option<u32>,
+    // (JD49) `stencils`: the stencils this form opens instead of the template's (and the line)
+    stencils: Option<(Vec<String>, u32)>,
 }
 
 // (JD28) a starter shape's shape data or User cell: "Prop.<Row>" / "User.<Row>" -> (VSDX
@@ -846,7 +849,7 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
     let src = template_src::parse(file, text, STARTER_SECS)?;
     first_key(file, &src, "starter")?;
     let es = stencil_src::resolve(file, &src.header, m)?;
-    stencil::keys_known(file, &es, &["starter", "name", "description", "layout"])?;
+    stencil::keys_known(file, &es, &["starter", "name", "description", "layout", "stencils"])?;
     // (JD28) `layout: orgchart`: the organization charts of the page laid out after the shapes
     let (orgchart, schedule) = match stencil::single(file, &es, "layout")? {
         None => (None, None),
@@ -860,6 +863,11 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
     }
     let names = stencil::five(file, &es, "name", true, 1)?.unwrap_or_default();
     let description = stencil::five(file, &es, "description", false, 1)?;
+    // (JD49) a starter of a style opens that style's stencils (Organigramm: Gürtel, Münze ...)
+    let stencils = match stencil::single(file, &es, "stencils")? {
+        None => None,
+        Some(e) => Some((stems(file, e, "stencils")?, e.line)).filter(|(v, _)| !v.is_empty()),
+    };
     let mut heads: Vec<(String, bool)> = Vec::new();
     let mut shapes: Vec<ShapeSrc> = Vec::new();
     for sec in src.sections("Shapes") {
@@ -1065,7 +1073,7 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
             shapes.push(shape);
         }
     }
-    Ok(Starter { file: String::from(file), name, names, description, shapes, orgchart, schedule })
+    Ok(Starter { file: String::from(file), name, names, description, shapes, orgchart, schedule, stencils })
 }
 
 // ---------------------------------------------------------------- building
@@ -1551,6 +1559,11 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure, stencils:
         if let Some(prev) = starters.iter().find(|p| p.name == st.name) {
             return Err(err(&file, 1, format!("starter: {} hat schon {}", st.name, prev.file)));
         }
+        if let Some((list, line)) = &st.stencils {
+            if let Some(stem) = list.iter().find(|s| cache.doc(s).is_none()) {
+                return Err(err(&file, *line, format!("stencils: die Schablone {stem} gibt es nicht (der Dateistamm aus ihrer stencil.txt)")));
+            }
+        }
         starters.push(st);
     }
     let default = match &h.default {
@@ -1596,6 +1609,10 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure, stencils:
             let _ = tx.commit();
         }
         place_starter(&mut doc, st, h.lang, &mut cache)?;
+        if let Some((list, _)) = &st.stencils {
+            let w: Vec<StencilWindow> = list.iter().enumerate().map(|(k, s)| StencilWindow { document: stencil_file(s, measure), active: k == 0 }).collect();
+            set_stencil_windows(&mut doc, &w);
+        }
         compute(&mut doc, &st.file)?;
         out.push(built(doc, format!("{}-{}", h.file, st.name), Some(st.name.clone()), true));
     }

@@ -3,7 +3,8 @@
 # the category Geschäft shows both; Organigramm (Leer preselected) opens its starter Beispiel
 # (an executive with an assistant, three managers, a consultant) with the stencil
 # Karten – Organigramm-Shapes and the register Organigramm (the template brings it); Organigramm-Assistent
-# opens an empty drawing with the same stencil and the assistant on its first page
+# opens an empty drawing with the same stencil and the assistant on its first page; (JD49) the
+# sample in the styles Gürtel, Münze, Kerbe, Formenspiel, each with its style's stencil
 click tab:"Datei"
 expect button:"Neu" selected
 click button:"Geschäft"
@@ -32,3 +33,16 @@ shot build/JFDiagrammer-orgchart-wizard-template.png
 click button:"Abbrechen"
 expect dialog:"Organigramm-Assistent" missing
 expect tab:"Organigramm" exists
+# ---- (JD49) the sample in four styles as Visio's starters offer them; Münze opens its stencil
+click tab:"Datei"
+click button:"Neu"
+click button:"Geschäft"
+click button:"Organigramm"
+expect button:"Beispiel: Gürtel" exists
+expect button:"Beispiel: Kerbe" exists
+expect button:"Beispiel: Formenspiel" exists
+click button:"Beispiel: Münze"
+click button:"Erstellen"
+expect tab:"Münze – Organigramm-Shapes" selected
+expect listitem:"Dr. Anna Berger" exists
+shot build/JFDiagrammer-orgchart-template-coin.png
