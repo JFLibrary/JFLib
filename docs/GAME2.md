@@ -981,8 +981,10 @@ Stand 2026-12-08, Zweig `claude/g2w3-zellen` (Basis 7bfeff356), noch nicht gemer
   bitgleich, während ferne Zellen kommen und gehen), `render3dtest --test cells` (gestreamt gegen eine große Szene: **0 Pixel**
   anders in 48 Bildern, Voll und Basis; das Gelände an drei Ursprüngen 0 Pixel), `--test compressed` (BC7 auf der GPU gegen BC7 auf
   der CPU: **0 Pixel**; KTX2 gekürzt, gekippt, gefälscht), `modeltool --test zellen` (zweimal gebacken: dieselben Bytes). Unter der
-  Validierungsschicht 0 Fehler. Die Prüfsummen von gametest (`8edfe993e4ffcb65`), physicstest (alle fünf) und modeltool
-  (`ff9e060c8233c600`, `a374e8c1599a5e30`) unverändert.
+  Validierungsschicht 0 Fehler; unter Linux (WSL, llvmpipe) grün. Neue Prüfsumme `gametest cellsum=438b7aa7a1bfaeda`, gleich unter
+  Windows und Linux, ebenso die Bytes des Bäckers (`zellen checksum=f386c2acfc1750b5` für die Stilprobe mit Texturen zu 128). Die
+  Prüfsummen von gametest (`8edfe993e4ffcb65`), physicstest (alle fünf) und modeltool (`ff9e060c8233c600`, `a374e8c1599a5e30`)
+  unverändert.
 - **Messung** (Ryzen 5 3600, RTX 2070 SUPER, unter Last): die Zelle mit den Häusern der Stilprobe (86 000 Dreiecke, 6,4 MB) in
   40–60 ms dekodiert und 125–140 ms für die Kollision gebaut (beides auf dem Thread des Laders), 12,7 MB im Speicher, 4,6 MB auf der
   GPU; eine Zelle der Testlandschaft 0,63 MB, 35 ms, 1,8 MB. Die 145 Texturen der Stilprobe auf der GPU 268 MB statt 1074 MB;

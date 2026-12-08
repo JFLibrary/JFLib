@@ -777,6 +777,16 @@ ihr Bild sind die Clipmaps von render3d, keine Zellen. `--zeigen DIR` lädt eine
 Die Skripte: `apps/gametest/tests/check.uis` (alle Gruppen), `apps/render3dtest/tests/cells.uis`, `compressed.uis` (und unter der
 Validierung in `validate.uis`), `apps/modeltool/tests/zellen.uis`.
 
+Gelaufen unter Windows (RTX 2070 SUPER, auch unter der Validierungsschicht: 0 Fehler) und Linux (WSL Ubuntu 24.04, llvmpipe):
+`gametest` 4 von 4 Skripten, die Gruppe `cells` ganz; `render3dtest --test cells,compressed` grün, auf llvmpipe weichen zwei Bilder
+um eine Stufe ab (das Gelände an drei Ursprüngen 1 und 4 Pixel, BC7 auf llvmpipe gegen die Dekodierung auf der CPU 17 912 Pixel
+um 1: llvmpipe rechnet das sRGB von BC7 anders gerundet; eine GPU gibt genau img_dds' Texel); `modeltool --test zellen` 2383 von
+2383. **Prüfsumme** `gametest --cellsum` (der gestreamte Gang der Gruppe: Lage und Geschwindigkeit der Figur in jedem Takt, die
+gezeigten und verworfenen Zellen, die Ursprungswechsel): `gametest cellsum=438b7aa7a1bfaeda values=14443`, gleich unter Windows und
+Linux. Der Bäcker gibt auf beiden dieselben Bytes: die Stilprobe mit Texturen zu 128 Texeln `zellen checksum=f386c2acfc1750b5`
+unter Windows und Linux (BC7 eingeschlossen). Unverändert: `gametest checksum=8edfe993e4ffcb65`, die fünf Zeilen von
+`physicstest`, `modeltool checksum=ff9e060c8233c600` und `stilprobe checksum=a374e8c1599a5e30`, alle auf beiden Systemen.
+
 ### Messungen
 
 Ryzen 5 3600 mit RTX 2070 SUPER, Entwicklungs-Build, unter der Last anderer Sitzungen (das Bauen der Stilprobe dauerte je nach
