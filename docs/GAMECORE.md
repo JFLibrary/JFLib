@@ -827,7 +827,7 @@ Kante oder einer deckungsgleichen Fläche kippt, FXAA nimmt den Nachbarn mit. Be
 Zentimeter je Bild; ein Sprung ist es nicht (render3dtest: die Kisten auf einem Raster, das in beiden Rahmen genau ist, 428 von
 57 600 Pixeln um eine Stufe).
 
-**Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w3-zellen\`: je Ansicht `NAME_gross.png` (das große Bild, RGBA8),
+**Bilder** (für den Nutzer, außerhalb des Repositorys; der Ordner steht in [GAME2.md](GAME2.md#welle-3a-zellen-und-nachladen-komprimierte-texturen)): je Ansicht `NAME_gross.png` (das große Bild, RGBA8),
 `NAME_zellen.png` (die Zellen, BC7), `NAME_zellen_rgba.png` (die Zellen, RGBA8), `NAME_unterschied.png` (rot: über 8 anders);
 das Nahpaar `nah_balken_ausschnitt_ohne_kompression.png` / `nah_balken_ausschnitt_bc7.png` und `nah_fenster_ausschnitt_*.png`
 (zweifach vergrößert), `ecke_ursprung_unterschied.png` (der Ursprung 512 m weg).
