@@ -1,6 +1,6 @@
 # Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
 # Duschwanne (SH-205): Quadrat 900 x 900 mm mit den Diagonalen und dem Ablauf (Deutung nach DIN 1356-1).
-master: Shower tray
+master: Sanitary shower tray
 name.de: Duschwanne
 name.en: Shower tray
 name.es: Plato de ducha

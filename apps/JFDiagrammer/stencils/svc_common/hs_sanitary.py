@@ -189,7 +189,7 @@ def wall_point(plan_x, side_y, view="User.View=1", plan_y="Height"):
 
 
 # ------------------------------------------------------------------------------- washbasin
-s = San("washbasin", "Washbasin",
+s = San("washbasin", "Sanitary washbasin",
         T("Waschtisch", "Washbasin", "Lavabo", "Lavabo", "Lavabo"),
         T("Waschtisch in echter Größe, Draufsicht oder Seitenansicht; Anschlüsse an der Wand (oben), von vorn gesehen: links Warmwasser, in der Mitte Abwasser, rechts Kaltwasser.",
           "Washbasin in real size, plan or side view; connections at the wall (top), seen from the front: hot water left, waste in the middle, cold water right.",
@@ -215,7 +215,7 @@ s.geom(P([(0, 0.1), (0.5417, 0.1), (0.5417, down(0.375)), (0.4792, down(0.375)),
 s.done()
 
 # ------------------------------------------------------------------------------- WC
-s = San("wc", "Toilet",
+s = San("wc", "Sanitary toilet",
         T("WC", "Toilet", "Inodoro", "WC", "WC"),
         T("WC in echter Größe: Stand-WC mit Spülkasten oder Wand-WC, Draufsicht oder Seitenansicht; an der Wand Kaltwasser und Abwasser.",
           "Toilet in real size: floor-standing with cistern or wall-hung, plan or side view; cold water and waste at the wall.",
@@ -257,7 +257,7 @@ s.geom(P([(0.037, up(0.875)), (0.9815, up(0.875)), (0.9815, 1), (0.037, 1)]), "S
 s.done()
 
 # ------------------------------------------------------------------------------- bathtub
-s = San("bathtub", "Bathtub",
+s = San("bathtub", "Sanitary bathtub",
         T("Badewanne", "Bathtub", "Bañera", "Vasca da bagno", "Baignoire"),
         T("Badewanne in echter Größe: Draufsicht, Seitenansicht oder Stirnansicht; an der Wand Kaltwasser, Warmwasser und Abwasser.",
           "Bathtub in real size: plan, side or end view; cold water, hot water and waste at the wall.",
@@ -296,7 +296,7 @@ s.geom(P([(0.6, 0), (0.76, 0), (0.76, down(0.2)), (0.6, down(0.2))]), None, V2)
 s.done()
 
 # ------------------------------------------------------------------------------- shower tray
-s = San("shower", "Shower tray",
+s = San("shower", "Sanitary shower tray",
         T("Duschwanne", "Shower tray", "Plato de ducha", "Piatto doccia", "Receveur de douche"),
         T("Duschwanne in echter Größe (Draufsicht) mit den Diagonalen; die Wand oben.",
           "Shower tray in real size (plan view) with its diagonals; the wall at the top.",

@@ -228,9 +228,9 @@ def plumbing_starter():
     # the bathroom (the right room): washbasin, WC and shower along the top wall, the shut-off valves for
     # cold and hot water left of them at the inner wall (in from below, out at the top), the waste water
     # stack between WC and shower
-    st.at("wb", "sanitary", "Washbasin", (XI + 1100, top - 240))
-    st.at("wc", "sanitary", "Toilet", (XI + 2050, top - 350))
-    st.at("sh", "sanitary", "Shower tray", (X1 - H - 450, top - 450))
+    st.at("wb", "sanitary", "Sanitary washbasin", (XI + 1100, top - 240))
+    st.at("wc", "sanitary", "Sanitary toilet", (XI + 2050, top - 350))
+    st.at("sh", "sanitary", "Sanitary shower tray", (X1 - H - 450, top - 450))
     st.at("vc", "piping_valves1", "Building ball valve", (XI + 250, top - 1600), "Angle = 90 deg")
     st.at("vh", "piping_valves1", "Building ball valve", (XI + 550, top - 1600), "Angle = 90 deg")
     st.at("ws", "piping_pipes1", "Pipe junction", (XI + 2050, top - 1000))
