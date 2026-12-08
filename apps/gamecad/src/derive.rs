@@ -15,8 +15,10 @@
 // derive keeps it as it is and lays the derived parcels around it.  A block keeps its range, depth and seed: a new
 // block takes them from the old derived block that holds its inner point.  Ids stay: a derived thing that comes out
 // with the same points as before keeps its id, so deriving an unchanged plan again gives the same bytes.  Only blocks
-// of a town's size get parcels (not the open land between country roads, not land at the world's edge), and a
-// derived parcel without a front on a street, a lane or a square (behind a path only) is left out (yard land).
+// of a town's size inside a loop of ways get parcels (not the open land between country roads, not the land outside
+// every loop: the open country, the world's edge; land along water or green is a block like any other), and a
+// derived parcel without ACCESS_MIN m of front on a street, a lane or a square (behind a path only, a corner's tip) is left
+// out (yard land).
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -286,6 +288,8 @@ pub struct Derived {
     pub parcels: usize,
     pub bridges: usize,
     pub kept: usize,
+    /// derived parcels left out because no door could open from them (land locked behind others)
+    pub dropped: usize,
     pub notes: Vec<String>,
 }
 
@@ -335,6 +339,7 @@ pub fn derive(p: &Plan) -> Option<(Plan, Derived)> {
                                                  .map(|i| (ccw(&i.pts), i.bounds())).collect();
     let land = land(p, &g);
     let blocks = g.streets.blocks(&g.net, Some(&land)).ok()?;
+    let fronts = crate::checks::street_fronts(p, &g);
     for i in &blocks.issues {
         info.notes.push(i.message());
     }
@@ -352,7 +357,8 @@ pub fn derive(p: &Plan) -> Option<(Plan, Derived)> {
         }
     };
     for b in &blocks.blocks {
-        if b.outline || b.area > MAX_BLOCK || b.area < MIN_BLOCK || b.contours.is_empty() {
+        // (land outside every loop of ways has no face: the open country and the world's edge)
+        if b.face.is_none() || b.area > MAX_BLOCK || b.area < MIN_BLOCK || b.contours.is_empty() {
             continue;
         }
         let Some(ip) = inner_point(b) else { continue };
@@ -380,26 +386,39 @@ pub fn derive(p: &Plan) -> Option<(Plan, Derived)> {
         let res: Vec<Vec<P>> = reserved.iter().filter(|(_, rb)| geo::boxes_meet(*rb, bb, 0.0)).map(|(r, _)| r.clone()).collect();
         for (k, piece) in less(b, &res).iter().enumerate() {
             let o = ParcelOptions { min_width: wmin, max_width: wmax, max_depth: depth, seed: seed as u64 ^ ((k as u64) << 32), ..ParcelOptions::default() };
-            let Ok(ps) = plan::parcels(piece, &o) else { continue };
+            let ps = match plan::parcels(piece, &o) {
+                Ok(ps) => ps,
+                Err(e) => {
+                    info.notes.push(alloc::format!("{} ({} / {})", e.message(), crate::format::num(ip[0]), crate::format::num(ip[1])));
+                    continue;
+                }
+            };
             for pc in ps.parcels {
                 // a front on a street, a lane or a square (not behind a path only)
+                // (a door wants ACCESS_MIN m of it)
                 let mut on_square = false;
-                let mut reach = false;
+                let mut reach = 0.0;
                 for f in &pc.fronts {
                     let id = g.facing_item(&f.facing);
                     if let Some(w) = p.get(id) {
                         match w.kind {
                             Kind::Square => {
                                 on_square = true;
-                                reach = true;
+                                reach += f.length;
                             }
-                            Kind::Street | Kind::Lane => reach = true,
+                            Kind::Street | Kind::Lane => reach += f.length,
                             _ => {}
                         }
                     }
                 }
                 let Some(ring) = pc.contours.first() else { continue };
-                if !reach || ring.len() < 3 {
+                if reach < crate::checks::ACCESS_MIN || ring.len() < 3 {
+                    continue;
+                }
+                // (and as the access rule sees it: lib/geom at times leaves a parcel the fronts of the land it gave
+                // away to its neighbours)
+                if crate::checks::front_run(ring, &fronts) < crate::checks::ACCESS_MIN {
+                    info.dropped += 1;
                     continue;
                 }
                 let mut it = Item::new(Kind::Parcel, 0);

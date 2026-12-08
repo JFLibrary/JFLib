@@ -1,8 +1,10 @@
-// t_draft -- the first draft of game 2's town (plans/entwurf_1.citymap, built in): it reads, it is written back as the
-// same bytes, it passes every rule, it has what docs/GAME2.md "Inhalt" asks for (the market with town hall, church and
-// fountain, the great-uncle's workshop, an inn, shops, the station, the river with its bridge and bank path, the fair
-// meadow, the castle with its park, the tram station - market - castle with its stops, a village, an estate, forest,
-// fields, country roads), every parcel has its front, JFScript reads its export, its pictures are the same each time.
+// t_draft -- the drafts of game 2's town (built in).  The first (plans/entwurf_1.citymap): it reads, it is written back
+// as the same bytes, it passes every rule, it has what docs/GAME2.md "Inhalt" asks for (the market with town hall,
+// church and fountain, the great-uncle's workshop, an inn, shops, the station, the river with its bridge and bank path,
+// the fair meadow, the castle with its park, the tram station - market - castle with its stops, a village, an estate,
+// forest, fields, country roads), every parcel has its front, JFScript reads its export, its pictures are the same each
+// time.  The second (plans/entwurf_2.citymap, the grown old town): the same, and GC3 derives it to itself, the old
+// town's parcels are narrow, its ways curved, its market uneven; the derivation (GC3) on a small grid town.
 
 use alloc::format;
 use alloc::vec::Vec;
@@ -204,4 +206,158 @@ fn plan_overlap(a: &[[f64; 2]], b: &[[f64; 2]]) -> f64 {
     }
     let ops = [geom::region::Operand::closed(alloc::vec![a.to_vec()]), geom::region::Operand::closed(alloc::vec![b.to_vec()])];
     geom::region::intersection(&ops, geom::region::FillRule::NonZero).map_or(0.0, |cs| geom::region::area(&cs))
+}
+
+/// the second draft: the grown old town inside its ring, the station quarter of about 1890 (docs/GAMECAD.md, "Weitere
+/// Entscheidungen")
+pub fn draft2(c: &mut Ctx) {
+    let p = match file::read(crate::DRAFT2) {
+        Ok(p) => p,
+        Err(e) => {
+            c.ok(false, &format!("draft 2 reads: {}", e.text()));
+            return;
+        }
+    };
+    c.ok(file::write(&p).as_bytes() == crate::DRAFT2, "draft 2 is written back as the same bytes");
+    let t0 = plat::time_us();
+    let rep = checks::check(&p);
+    let check_ms = (plat::time_us() - t0) / 1000;
+    c.ok(rep.findings.is_empty(), &format!("draft 2 passes every rule: {:?}", rep.findings.iter().take(5).map(|f| f.text.clone()).collect::<Vec<_>>()));
+    // GC3 derives it to itself: its blocks, parcels and bridges are GC3's, the hand-kept ones stay
+    let t1 = plat::time_us();
+    match crate::derive::derive(&p) {
+        Some((d, info)) => {
+            c.ok(file::write(&d).as_bytes() == crate::DRAFT2, &format!("derived again: the same bytes ({} blocks, {} parcels, {} bridges)", info.blocks, info.parcels, info.bridges));
+        }
+        None => {
+            c.ok(false, "draft 2 derives");
+        }
+    }
+    let derive_ms = (plat::time_us() - t1) / 1000;
+    let n = |k: Kind| p.count(k);
+    let derived = p.of(Kind::Parcel).filter(|i| i.derived).count();
+    let kept = p.of(Kind::Parcel).filter(|i| !i.derived).count();
+    c.ok(derived >= 600 && n(Kind::Street) >= 15 && n(Kind::Lane) >= 15 && n(Kind::Square) >= 6,
+         &format!("a town: {derived} derived parcels ({kept} kept by hand), {} streets, {} lanes, {} squares", n(Kind::Street), n(Kind::Lane), n(Kind::Square)));
+    let special = |s: &str| p.of(Kind::Special).find(|i| i.sub_token() == s);
+    for s in ["church", "town_hall", "station", "castle", "clock_workshop", "school", "post", "mill", "estate", "chapel"] {
+        c.ok(special(s).is_some(), &format!("a special building: {s}"));
+    }
+    // the ring where the wall stood: four streets end to end around the old town, gates on it
+    let ring: Vec<&Item> = ["Nordwall", "Ostwall", "Südwall", "Westwall"].iter().filter_map(|nm| p.of(Kind::Street).find(|s| s.name == *nm)).collect();
+    let closed = ring.len() == 4 && (0..4).all(|k| ring[k].pts.last() == ring[(k + 1) % 4].pts.first());
+    c.ok(closed, "the ring road: four streets end to end, closed");
+    let mut wall: Vec<[f64; 2]> = Vec::new();
+    for r in &ring {
+        wall.extend(r.pts.iter().copied());
+    }
+    let gates = p.of(Kind::Point).filter(|g| g.sub == 7 && wall.iter().any(|w| crate::geo::dist(*w, g.pts[0]) < 0.01)).count();
+    c.ok(gates >= 2, &format!("{gates} gates on the ring"));
+    let inside = |q: [f64; 2]| closed && crate::geo::inside(q, &wall);
+    // the market: uneven (not a box), the fountain in it, the clock workshop and named shops at it, an inn
+    let market = p.of(Kind::Square).find(|s| s.sub == 1);
+    c.ok(market.is_some_and(|m| m.pts.len() >= 8 && inside(crate::geo::centroid(&m.pts))), "the market: an uneven square of eight corners or more, in the old town");
+    if let Some(m) = market {
+        let at_market = |it: &Item| it.pts.iter().filter(|q| crate::geo::closest_on_line(**q, &m.pts, true).0 < 0.6).count() >= 2;
+        c.ok(p.of(Kind::Point).any(|f| f.sub == 0 && crate::geo::inside(f.pts[0], &m.pts)), "the fountain stands in the market");
+        c.ok(special("clock_workshop").is_some_and(at_market), "the clock workshop at the market");
+        c.ok(p.of(Kind::Parcel).filter(|i| i.sub == 1 && !i.name.is_empty() && at_market(i)).count() >= 8 && p.of(Kind::Parcel).any(|i| i.sub == 3 && at_market(i)),
+             "named shops and an inn at the market");
+    }
+    // the church on a square of its own with its churchyard, small squares where lanes meet
+    let kirchplatz = p.of(Kind::Square).find(|s| s.sub == 2);
+    let church = special("church");
+    c.ok(kirchplatz.is_some_and(|k| church.is_some_and(|ch| ch.pts.iter().filter(|q| crate::geo::closest_on_line(**q, &k.pts, true).0 < 0.6).count() >= 2))
+         && p.of(Kind::Green).any(|g| g.name == "Kirchhof"), "the church on its square, the churchyard beside it");
+    let small = p.of(Kind::Square).filter(|s| s.sub == 0 && inside(crate::geo::centroid(&s.pts))).count();
+    c.ok(small >= 2, &format!("{small} small squares in the old town"));
+    // grown, not a grid: the old town's ways curve
+    let curved = p.items.iter().filter(|w| matches!(w.kind, Kind::Lane | Kind::Street) && inside(crate::geo::centroid(&w.pts)) && turn(&w.pts) > 15.0).count();
+    c.ok(curved >= 10, &format!("{curved} curved ways in the old town"));
+    // the old town's parcels narrow and deep behind: their fronts (from the checks) and depth (area / front)
+    let mut fronts: Vec<f64> = Vec::new();
+    let mut depths: Vec<f64> = Vec::new();
+    for it in p.of(Kind::Parcel).filter(|i| i.derived && inside(crate::geo::centroid(&i.pts))) {
+        if let Some(f) = rep.fronts.get(&it.id) {
+            fronts.push(f.2);
+            depths.push(crate::geo::area(&it.pts) / f.2.max(0.1));
+        }
+    }
+    let median = |v: &mut Vec<f64>| {
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
+        v.get(v.len() / 2).copied().unwrap_or(0.0)
+    };
+    let narrow = fronts.iter().filter(|f| **f <= 10.5).count();
+    let (mf, md) = (median(&mut fronts), median(&mut depths));
+    c.ok(fronts.len() >= 400 && (5.0..=10.0).contains(&mf) && narrow * 10 >= fronts.len() * 7 && md >= 15.0,
+         &format!("the old town's {} parcels: fronts {} m (median), {narrow} of them up to 10.5 m, {} m deep", fronts.len(), crate::format::num(mf), crate::format::num(md)));
+    // the station quarter: larger plots
+    let mut wide: Vec<f64> = p.of(Kind::Parcel).filter(|i| i.derived && crate::geo::centroid(&i.pts)[0] < -470.0 && crate::geo::centroid(&i.pts)[0] > -800.0)
+                                 .filter_map(|i| rep.fronts.get(&i.id).map(|f| f.2)).collect();
+    let mw = median(&mut wide);
+    c.ok(wide.len() >= 60 && mw >= 12.0, &format!("the station quarter's {} parcels: fronts {} m (median)", wide.len(), crate::format::num(mw)));
+    // the river, its bridge by hand, the mill race with derived footbridges, the bank path
+    let river = p.of(Kind::River).next().map_or(0, |r| r.id);
+    c.ok(p.of(Kind::Bridge).any(|b| !b.derived && b.water == river) && p.of(Kind::Bridge).filter(|b| b.derived).count() >= 2
+         && p.of(Kind::Water).any(|w| w.sub_token() == "millrace") && p.of(Kind::Path).any(|i| i.sub == 3),
+         "the river's bridge, the mill race with derived bridges, the bank path");
+    c.ok(p.of(Kind::Green).any(|g| g.name == "Festwiese") && p.of(Kind::Green).any(|g| g.sub == 0) && p.of(Kind::Green).any(|g| g.sub == 5) && p.of(Kind::Green).filter(|g| g.sub == 4).count() >= 5,
+         "the fair meadow, the castle's park, forest and fields");
+    c.ok(p.of(Kind::Street).filter(|s| s.sub == 2).count() >= 3, "country roads");
+    let stops = p.of(Kind::Point).filter(|s| s.sub == POINT_STOP).count();
+    c.ok(n(Kind::Tram) == 1 && stops >= 6 && rep.tram_streets.len() >= 4, &format!("the tram line, {stops} stops, along {} streets", rep.tram_streets.len()));
+    c.ok(p.of(Kind::Point).filter(|s| s.sub == POINT_START).count() == 1, "one start point");
+    let lots = p.of(Kind::Parcel).count() + p.of(Kind::Special).count();
+    c.ok(rep.fronts.len() == lots, &format!("every parcel and special building has its front ({} of {lots})", rep.fronts.len()));
+    // its export, read by JFScript
+    let src = export::jfs(&p, &rep, "entwurf_2.citymap");
+    let probe = "\nprint(\"${len(streets)} ${len(lanes)} ${len(parcels)} ${len(specials)} ${len([x for x in parcels if x.derived])} ${len(street_areas)} ${len([x for x in parcels if x.front == nil])}\")\n";
+    let want = format!("{} {} {} {} {derived} {} 0", n(Kind::Street), n(Kind::Lane), n(Kind::Parcel), n(Kind::Special),
+                       crate::derive::geometry(&p).map_or(0, |g| g.streets.pieces.iter().filter(|q| match q.owner {
+                           geom::plan::Owner::Edge(e) => !g.net.edges.get(e as usize).is_some_and(|ed| g.line_square[ed.line as usize]),
+                           geom::plan::Owner::Node(_) => true,
+                       }).count()));
+    match t_core::run_jfs("citymap.jfs", &(src.clone() + probe)) {
+        Ok(out) => {
+            c.ok(out.trim() == want, &format!("JFScript reads draft 2's export: {} (wanted {want})", out.trim()));
+        }
+        Err(e) => {
+            c.ok(false, &format!("JFScript reads draft 2's export: {e}"));
+        }
+    }
+    c.note(&format!("export {} bytes, FNV-1a {:016x}", src.len(), draw::fnv(src.as_bytes())));
+    // its names: none over another or over a point's symbol, the squares' and special buildings' all shown
+    if let Ok(mut d) = draw::Drawing::new() {
+        let _ = d.build(&p);
+        let (pairs, discs) = crate::labels::clashes(&d.placed, &d.obs);
+        let shown = |k: Kind| p.of(k).filter(|i| !i.name.is_empty()).all(|i| d.placed.iter().any(|l| l.owner == i.id));
+        c.ok(pairs == 0 && discs == 0, &format!("draft 2's {} names: {pairs} pairs over each other, {discs} over symbols", d.placed.len()));
+        c.ok(shown(Kind::Square) && shown(Kind::Special), "every square and special building named");
+    }
+    // its pictures: the same twice
+    if let Some((b, _)) = sheet::view_box(&p, "market") {
+        let cam = draw::fit(b, (480, 360), 0.02);
+        match (draw::picture(&p, &cam, 480, 360, "Markt"), draw::picture(&p, &cam, 480, 360, "Markt")) {
+            (Ok(x), Ok(y)) => {
+                c.ok(x == y, "draft 2's market picture, the same twice");
+                c.note(&format!("market picture FNV-1a {:016x} (the same on every target)", draw::fnv(&x)));
+            }
+            _ => {
+                c.ok(false, "draft 2's market picture");
+            }
+        }
+    }
+    c.note(&format!("draft 2: the checks {check_ms} ms, the derivation {derive_ms} ms"));
+}
+
+/// how far a line turns over its length (degrees, the sum of its bends' angles)
+fn turn(pts: &[[f64; 2]]) -> f64 {
+    let mut t = 0.0;
+    for w in pts.windows(3) {
+        let (a, b) = (crate::geo::sub(w[1], w[0]), crate::geo::sub(w[2], w[1]));
+        let cr = a[0] * b[1] - a[1] * b[0];
+        let dt = a[0] * b[0] + a[1] * b[1];
+        t += geom::math::atan2(cr, dt).abs();
+    }
+    t * 180.0 / core::f64::consts::PI
 }

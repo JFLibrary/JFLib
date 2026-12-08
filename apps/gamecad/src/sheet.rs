@@ -69,7 +69,14 @@ pub fn view_box(p: &Plan, view: &str) -> Option<([f64; 4], &'static str)> {
             }
             Some((grow(b, 30.0), "die Stadt"))
         }
-        _ => None,
+        // a box of its own: "x0,y0,x1,y1" (metres)
+        _ => {
+            let v: Vec<f64> = view.split(',').map(|s| s.trim().parse::<f64>()).collect::<Result<_, _>>().ok()?;
+            if v.len() != 4 || !v.iter().all(|x| x.is_finite()) || v[2] <= v[0] || v[3] <= v[1] {
+                return None;
+            }
+            Some(([v[0], v[1], v[2], v[3]], "Ausschnitt"))
+        }
     }
 }
 

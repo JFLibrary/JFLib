@@ -8,7 +8,7 @@
 //   gamecad --pruefen PLAN [--out DIR]      the plan's checks: DIR/pruefung.txt, DIR/pruefbogen_N.png (the place ringed
 //                                           red, the two things involved orange and blue), DIR/befunde.png; exit 3 on a
 //                                           finding
-//   gamecad --png PLAN OUT.png [--view world|town|market|all] [--size WxH]   a picture of the plan
+//   gamecad --png PLAN OUT.png [--view world|town|market|all|X0,Y0,X1,Y1] [--size WxH]   a picture
 //   gamecad --export PLAN OUT.jfs           the plan as a JFScript module (citymap.jfs) for game 2's town modules
 //   gamecad --resave IN OUT                 read and write again: the file in its one form
 //   gamecad --derive IN OUT                 (GC3) the derived blocks, parcels and bridges made again (derive.rs)
@@ -47,6 +47,8 @@ pub const APP_VERSION: &str = rt::app_version!();
 
 /// the first draft of the town (apps/gamecad/plans/entwurf_1.citymap), built in for the tests
 pub const DRAFT: &[u8] = include_bytes!("../plans/entwurf_1.citymap");
+/// the second draft (apps/gamecad/plans/entwurf_2.citymap): the grown old town, its blocks and parcels by GC3
+pub const DRAFT2: &[u8] = include_bytes!("../plans/entwurf_2.citymap");
 
 pub fn out(s: &str) {
     plat::write_stdout(s.as_bytes());
@@ -75,7 +77,7 @@ impl Ctx {
     }
 }
 
-pub const GROUPS: &[&str] = &["model", "file", "fuzz", "checks", "export", "script", "draw", "derive", "draft"];
+pub const GROUPS: &[&str] = &["model", "file", "fuzz", "checks", "export", "script", "draw", "derive", "draft", "draft2"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -95,6 +97,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "script" => t_core::script(&mut c),
             "draw" => t_core::draw(&mut c),
             "derive" => t_draft::derive(&mut c),
+            "draft2" => t_draft::draft2(&mut c),
             _ => t_draft::draft(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -134,7 +137,7 @@ fn cli_png(args: &[String], plan: &str, outp: &str) -> i32 {
     }).unwrap_or((1600, 1200));
     let view = value("--view").unwrap_or_else(|| String::from("all"));
     let Some((b, title)) = sheet::view_box(&p, &view) else {
-        out(&format!("gamecad: unknown view {view} (world town market all)\n"));
+        out(&format!("gamecad: unknown view {view} (world town market all X0,Y0,X1,Y1)\n"));
         return 2;
     };
     let cam = draw::fit(b, (w, h), 0.02);
@@ -177,7 +180,7 @@ fn run() -> i32 {
     }
     if args.iter().any(|a| a == "--png") {
         let Some((plan, outp)) = value2("--png") else {
-            out("Aufruf: gamecad --png PLAN.citymap BILD.png [--view world|town|market|all] [--size BxH]\n");
+            out("Aufruf: gamecad --png PLAN.citymap BILD.png [--view world|town|market|all|X0,Y0,X1,Y1] [--size BxH]\n");
             return 2;
         };
         return cli_png(&args, &plan, &outp);
@@ -225,8 +228,8 @@ fn run() -> i32 {
             return 1;
         }
         let rep = checks::check(&d);
-        out(&format!("{outp}: {} blocks, {} parcels, {} bridges derived ({} spanned by hand); {} findings\n", info.blocks, info.parcels, info.bridges, info.kept,
-                     rep.findings.len()));
+        out(&format!("{outp}: {} blocks, {} parcels, {} bridges derived ({} spanned by hand, {} land-locked parcels left out); {} findings\n", info.blocks,
+                     info.parcels, info.bridges, info.kept, info.dropped, rep.findings.len()));
         for n in info.notes.iter().take(20) {
             out(&format!("  {n}\n"));
         }

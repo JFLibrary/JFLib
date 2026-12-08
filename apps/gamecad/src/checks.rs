@@ -1,18 +1,21 @@
-// checks -- the plan's rules (docs/GAMECAD.md "Prüfregeln") on the drawn geometry only: centre lines with their
-// widths, areas as drawn.  The derived geometry of GC3 (street areas with crossings, blocks, parcels) is not needed:
-// a band of a width along a centre line is enough to tell whether it overlaps an area, reaches a parcel or carries
-// the tram.  Each finding names the rule, the two things involved (a: orange, b: blue on the inspection sheet; 0:
-// none), the place (ringed red) and a text.  The findings come sorted (rule, a, b, place): the same plan gives the
-// same list on every machine.
+// checks -- the plan's rules (docs/GAMECAD.md "Prüfregeln").  With GC3 the rules that ask where a way's area is use
+// the derived street area (lib/geom's plan: the pieces with their junctions and rounded corners, derive.rs): which
+// parcel edge a door can open from, what overlaps a way, which crossing of water has no bridge.  Where lib/geom refuses
+// a plan, the bands of the centre lines stand in for it.  Each finding names the rule, the two things involved (a:
+// orange, b: blue on the inspection sheet; 0: none), the place (ringed red) and a text.  The findings come sorted
+// (rule, a, b, place): the same plan gives the same list on every machine.
 //
 //   world       everything inside the world (3 x 3 km)
 //   access      every parcel and special building touches a street, a lane or a square over at least ACCESS_MIN m
-//               (a door must be reachable); its front: the edge that touches longest
+//               (a door must be reachable): its edges along the street area's front edges (a street's side, end or
+//               rounded corner) within ACCESS_REACH, or in the street area; its front: the longest run of edges along
+//               one way or square (a front along a curved lane is several short edges)
 //   network     the ways (streets, lanes, paths) and squares form one connected net
 //   open_end    a way's end that meets nothing is a marked dead end
 //   width       lanes 2.5 to 5 m, streets 6 m (the carriageway), streets the tram runs along 8 m, paths 1 m
 //   overlap     parcels, special buildings, squares, blocks, water, rails and ways do not overlap, except a way or a
-//               railway over water on a bridge (ways crossing ways and squares are a net, not an overlap)
+//               railway over water on a bridge (ways crossing ways and squares are a net, not an overlap); a way's
+//               area is its street area, and every stretch of a way's centre line over water lies on a bridge
 //   bridge      a bridge lies on its way, spans its water fully (both ends on land) and the water flows under it
 //   tram        the tram runs on streets and squares only; its stops lie on it at most STOP_GAP m apart, one at each end
 //   start       one start point for the figure
@@ -149,14 +152,14 @@ fn half(it: &Item, i: usize, t: f64) -> f64 {
 pub fn check(p: &Plan) -> Report {
     let mut r = Report::default();
     let by_id: BTreeMap<u32, &Item> = p.items.iter().map(|i| (i.id, i)).collect();
+    // (GC3) the street area with its junctions, the water and where ways cross it: where a door opens, what overlaps
+    // a way and which crossing has no bridge come from it (without it, from the bands of the centre lines)
+    let g = crate::derive::geometry(p);
     world(p, &mut r);
-    access(p, &mut r);
+    access(p, g.as_ref(), &mut r);
     network(p, &mut r);
     tram(p, &by_id, &mut r);
     widths(p, &mut r);
-    // (GC3) the street area with its junctions, the water and where ways cross it: what overlaps a way and which
-    // crossing has no bridge come from it (without it, from the bands of the centre lines)
-    let g = crate::derive::geometry(p);
     overlaps(p, g.as_ref(), &mut r);
     if let Some(g) = &g {
         street_overlaps(p, g, &mut r);
@@ -215,13 +218,11 @@ fn touching(ring: &[P], targets: &[&Item]) -> Vec<(u32, f64)> {
         for s in 0..k {
             let at = lerp(a, b, ((s as f64 + 0.5) * step) / l);
             for tg in &near {
-                let ok = if tg.kind == Kind::Square {
-                    let d = closest_on_line(at, &tg.pts, true).0;
-                    d <= ACCESS_REACH && !inside(at, &tg.pts) || d <= TOL
-                } else {
-                    let (d, _, _, _) = closest_on_line(at, &tg.pts, false);
-                    d <= 0.5 * tg.band_width() + ACCESS_REACH
-                };
+                let closed = tg.kind == Kind::Square;
+                let (d, _, i, _) = closest_on_line(at, &tg.pts, closed);
+                let n = tg.pts.len();
+                let runs = n >= 2 && along(a, b, tg.pts[i % n], tg.pts[(i + 1) % n]);
+                let ok = runs && if closed { d <= ACCESS_REACH && !inside(at, &tg.pts) || d <= TOL } else { d <= 0.5 * tg.band_width() + ACCESS_REACH };
                 if ok {
                     match per.iter_mut().find(|x| x.0 == tg.id) {
                         Some(x) => x.1 += step,
@@ -239,24 +240,213 @@ fn touching(ring: &[P], targets: &[&Item]) -> Vec<(u32, f64)> {
     out
 }
 
-fn access(p: &Plan, r: &mut Report) {
+/// (GC3) the front edges of the street area (a street's or lane's side, end or rounded corner, a square's edge) with
+/// the way or square each lies on, in cells of FRONT_CELL m
+const FRONT_CELL: f64 = 16.0;
+
+pub struct Fronts {
+    segs: Vec<(P, P, u32)>,
+    cells: BTreeMap<(i64, i64), Vec<u32>>,
+    /// the pieces of the targets' street area (a parcel edge in the street faces it too)
+    pieces: Vec<(Vec<Vec<P>>, [f64; 4], u32)>,
+    piece_cells: BTreeMap<(i64, i64), Vec<u32>>,
+}
+
+fn cell(v: f64) -> i64 {
+    let t = v / FRONT_CELL;
+    let i = t as i64;
+    if (i as f64) > t { i - 1 } else { i }
+}
+
+pub fn street_fronts(p: &Plan, g: &crate::derive::Geometry) -> Fronts {
+    let target = |id: u32| p.get(id).is_some_and(|i| matches!(i.kind, Kind::Street | Kind::Lane | Kind::Square));
+    let line_target = |l: u32| g.line_item.get(l as usize).copied().filter(|&id| target(id));
+    let mut f = Fronts { segs: Vec::new(), cells: BTreeMap::new(), pieces: Vec::new(), piece_cells: BTreeMap::new() };
+    for pc in &g.streets.pieces {
+        let id = g.piece_item(pc.owner);
+        if target(id) && !pc.contours.is_empty() {
+            let mut b = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+            for q in pc.contours.iter().flatten() {
+                b = [b[0].min(q[0]), b[1].min(q[1]), b[2].max(q[0]), b[3].max(q[1])];
+            }
+            let k = f.pieces.len() as u32;
+            f.pieces.push((pc.contours.clone(), b, id));
+            for x in cell(b[0])..=cell(b[2]) {
+                for y in cell(b[1])..=cell(b[3]) {
+                    f.piece_cells.entry((x, y)).or_default().push(k);
+                }
+            }
+        }
+        for (c, fac) in pc.contours.iter().zip(pc.facing.iter()) {
+            let n = c.len();
+            if n < 2 || fac.len() != n {
+                continue;
+            }
+            for i in 0..n {
+                let id = match fac[i] {
+                    geom::plan::Facing::Side { line, .. } | geom::plan::Facing::End { line, .. } => line_target(line),
+                    geom::plan::Facing::Corner { lines, .. } => line_target(lines[0]).or_else(|| line_target(lines[1])),
+                    _ => None,
+                };
+                let Some(id) = id else { continue };
+                let (a, b) = (c[i], c[(i + 1) % n]);
+                let k = f.segs.len() as u32;
+                f.segs.push((a, b, id));
+                let (x0, x1) = (cell(a[0].min(b[0]) - ACCESS_REACH), cell(a[0].max(b[0]) + ACCESS_REACH));
+                let (y0, y1) = (cell(a[1].min(b[1]) - ACCESS_REACH), cell(a[1].max(b[1]) + ACCESS_REACH));
+                for x in x0..=x1 {
+                    for y in y0..=y1 {
+                        f.cells.entry((x, y)).or_default().push(k);
+                    }
+                }
+            }
+        }
+    }
+    f
+}
+
+/// whether edge a-b runs along segment c-d (within ALONG of parallel): a parcel's side does not, near the corner where
+/// it leaves the front
+const ALONG: f64 = 0.8;
+
+fn along(a: P, b: P, c: P, d: P) -> bool {
+    let (u, v) = (sub(b, a), sub(d, c));
+    let (lu, lv) = (dist(a, b), dist(c, d));
+    if lu <= 0.0 || lv <= 0.0 {
+        return false;
+    }
+    let cos = (u[0] * v[0] + u[1] * v[1]) / (lu * lv);
+    cos >= ALONG || cos <= -ALONG
+}
+
+/// how long each edge of a ring lies along the street area's front edges, per way or square: for every edge the
+/// best (target, length); samples every 0.5 m
+fn touching_area(ring: &[P], f: &Fronts) -> Vec<(u32, f64)> {
+    let n = ring.len();
+    let mut out = vec![(0u32, 0.0f64); n];
+    for e in 0..n {
+        let (a, b) = (ring[e], ring[(e + 1) % n]);
+        let l = dist(a, b);
+        if l <= 0.0 {
+            continue;
+        }
+        let k = ((l / 0.5) as usize).max(1);
+        let step = l / k as f64;
+        let mut per: Vec<(u32, f64)> = Vec::new();
+        for s in 0..k {
+            let at = lerp(a, b, ((s as f64 + 0.5) * step) / l);
+            // the nearest front edge within reach that the edge runs along (the smaller id of equals)
+            let mut best: Option<(f64, u32)> = None;
+            if let Some(list) = f.cells.get(&(cell(at[0]), cell(at[1]))) {
+                for &i in list {
+                    let (sa, sb, id) = f.segs[i as usize];
+                    let d = dist_seg(at, sa, sb);
+                    if d <= ACCESS_REACH && along(a, b, sa, sb) && best.is_none_or(|x| d < x.0 - 1e-12 || d <= x.0 + 1e-12 && id < x.1) {
+                        best = Some((d, id));
+                    }
+                }
+            }
+            if best.is_none() {
+                if let Some(list) = f.piece_cells.get(&(cell(at[0]), cell(at[1]))) {
+                    best = list.iter().map(|&i| &f.pieces[i as usize])
+                               .find(|(cs, b, _)| at[0] >= b[0] && at[0] <= b[2] && at[1] >= b[1] && at[1] <= b[3] && geom::plan::locate(cs, at) == geom::plan::Location::Inside)
+                               .map(|x| (0.0, x.2));
+                }
+            }
+            if let Some((_, id)) = best {
+                match per.iter_mut().find(|x| x.0 == id) {
+                    Some(x) => x.1 += step,
+                    None => per.push((id, step)),
+                }
+            }
+        }
+        for (id, len) in per {
+            if len > out[e].1 + 1e-9 || (len >= out[e].1 - 1e-9 && out[e].0 != 0 && id < out[e].0) {
+                out[e] = (id, len);
+            }
+        }
+    }
+    out
+}
+
+/// the longest run of a ring's edges along one way or square (its length; 0: none), as the access rule sees it
+pub fn front_run(ring: &[P], f: &Fronts) -> f64 {
+    let edges = touching_area(ring, f);
+    let mut best = 0.0f64;
+    for e in 0..edges.len() {
+        if edges[e].0 != 0 {
+            best = best.max(run_at(&edges, e).0);
+        }
+    }
+    best
+}
+
+/// the run of edges along one target that holds edge e (the whole ring when every edge has it): (its length, its
+/// longest edge)
+fn run_at(edges: &[(u32, f64)], e: usize) -> (f64, usize) {
+    let n = edges.len();
+    let id = edges[e].0;
+    if id == 0 {
+        return (edges[e].1, e);
+    }
+    let mut len = edges[e].1;
+    let mut top = e;
+    let mut seen = 1;
+    let mut i = e;
+    while seen < n {
+        i = (i + 1) % n;
+        if edges[i].0 != id {
+            break;
+        }
+        len += edges[i].1;
+        if edges[i].1 > edges[top].1 + 1e-9 {
+            top = i;
+        }
+        seen += 1;
+    }
+    let mut i = e;
+    while seen < n {
+        i = (i + n - 1) % n;
+        if edges[i].0 != id {
+            break;
+        }
+        len += edges[i].1;
+        if edges[i].1 > edges[top].1 + 1e-9 {
+            top = i;
+        }
+        seen += 1;
+    }
+    (len, top)
+}
+
+fn access(p: &Plan, g: Option<&crate::derive::Geometry>, r: &mut Report) {
     let targets = access_targets(p);
+    let fronts = g.map(|g| street_fronts(p, g));
     for it in p.items.iter().filter(|i| matches!(i.kind, Kind::Parcel | Kind::Special)) {
-        let edges = touching(&it.pts, &targets);
-        // the front: the given edge, else the edge that touches longest (the first of equals)
-        let mut best = 0usize;
-        for (e, x) in edges.iter().enumerate() {
-            if x.1 > edges[best].1 + 1e-9 {
-                best = e;
+        let edges = match &fronts {
+            Some(f) => touching_area(&it.pts, f),
+            None => touching(&it.pts, &targets),
+        };
+        // the front: the given edge's run, else the longest run (its longest edge; the first of equals)
+        let mut best = (0.0f64, 0usize);
+        for e in 0..edges.len() {
+            let (len, top) = run_at(&edges, e);
+            if len > best.0 + 1e-9 {
+                best = (len, top);
             }
         }
         let front = match it.front {
-            Some(f) if (f as usize) < edges.len() => f as usize,
-            _ => best,
+            Some(f) if (f as usize) < edges.len() => run_at(&edges, f as usize).1,
+            _ => best.1,
         };
-        let (tid, len) = edges[front];
-        if len + 1e-9 >= ACCESS_MIN {
-            r.fronts.insert(it.id, (front as u32, tid, q(len)));
+        let len = run_at(&edges, front).0;
+        let tid = edges[front].0;
+        if tid != 0 && len + 1e-9 >= ACCESS_MIN {
+            let shown = match it.front {
+                Some(f) if (f as usize) < edges.len() => f,
+                _ => front as u32,
+            };
+            r.fronts.insert(it.id, (shown, tid, q(len)));
             continue;
         }
         // nothing within reach: the nearest way or square
@@ -269,11 +459,11 @@ fn access(p: &Plan, r: &mut Report) {
                 near = (d, tg.id, at);
             }
         }
-        if it.front.is_some() && edges[best].1 + 1e-9 >= ACCESS_MIN {
+        if it.front.is_some() && edges[best.1].0 != 0 && best.0 + 1e-9 >= ACCESS_MIN {
             let mid = lerp(it.pts[front], it.pts[(front + 1) % it.pts.len()], 0.5);
-            r.findings.push(find(Rule::Access, it.id, edges[best].0, mid, 15.0, tf("Die Vorderseite (Kante {}) von {} liegt an keinem Weg; Kante {} läge an einem",
-                                                                                     &[&format!("{front}"), &label(it), &format!("{best}")])));
-            r.fronts.insert(it.id, (best as u32, edges[best].0, q(edges[best].1)));
+            r.findings.push(find(Rule::Access, it.id, edges[best.1].0, mid, 15.0, tf("Die Vorderseite (Kante {}) von {} liegt an keinem Weg; Kante {} läge an einem",
+                                                                                       &[&format!("{}", it.front.unwrap_or(0)), &label(it), &format!("{}", best.1)])));
+            r.fronts.insert(it.id, (best.1 as u32, edges[best.1].0, q(best.0)));
             continue;
         }
         let ring_at = closest_on_line(near.2, &it.pts, true).1;
