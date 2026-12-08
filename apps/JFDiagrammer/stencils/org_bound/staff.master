@@ -2,7 +2,7 @@
 # Mitarbeitende Eingebunden (SH-047 Eingebunden, JD49): eine Karte im Organigramm, Art Staff,
 # Variantenfarbe 6; Stil Eingebunden: ein gebundenes Buch: links der Rücken mit einer Fuge, rechts zwei Eckenschoner in der Farbe der Art.
 # Mehrere Personen: die Überschrift (Prop.Title) fett, darunter eine Zeile je Person (Text).
-master: Staff Bound
+master: Staff Bound JFD
 name.de: Mitarbeitende Eingebunden
 name.en: Staff Bound
 name.es: Personal Encuadernado

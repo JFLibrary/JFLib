@@ -3,7 +3,7 @@
 # Variantenfarbe 6; Stil Perspektive: die Karte schräg von vorn wie die 3D-Blöcke (JD37): oben ein heller, rechts ein voller Ton der Farbe
 # der Art, Licht von links oben.
 # Mehrere Personen: die Überschrift (Prop.Title) fett, darunter eine Zeile je Person (Text).
-master: Staff Perspective
+master: Staff Perspective JFD
 name.de: Mitarbeitende Perspektive
 name.en: Staff Perspective
 name.es: Personal Perspectiva

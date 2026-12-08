@@ -2,7 +2,7 @@
 # Assistenz Münze (SH-051 Münze, JD49): eine Karte im Organigramm, Art Assistant,
 # Variantenfarbe 3; Stil Münze: links eine Münze in der Farbe der Art (Rand als heller Ring) mit dem Platz des Fotos, rechts das
 # Schild mit dem Text.
-master: Assistant Coin
+master: Assistant Coin JFD
 name.de: Assistenz Münze
 name.en: Assistant Coin
 name.es: Asistente Moneda

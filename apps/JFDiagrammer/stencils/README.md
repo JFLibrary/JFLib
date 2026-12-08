@@ -669,8 +669,13 @@ Visios Schablonen:
   Variantenfarbe der Art (`THEMEVAL(QuickStyleFillColor)`, 100–106), Töne davon mit `MSOTINT`/`SHADE`;
   Formenspiel ganz in der Füllung des Designs für die Farbe der Art. Text immer auf der neutralen
   (bzw. hellen) Fläche.
-- **NameU:** „<Master von Karten> <Stil>“ („Executive Coin“, „Team frame Stone“), Anzeigenamen ebenso
-  („Führung Münze“); über alle Schablonen eindeutig (Prüfung `stencils/orgstyles/names`). Die
+- **NameU:** „<Master von Karten> <Stil>“ („Team frame Stone“, „Executive Shape mix“), Anzeigenamen
+  ebenso („Führung Münze“); über alle Schablonen eindeutig (Prüfung `stencils/orgstyles/names`). Die
+  Karten der acht Stile, deren Wort auch Visios eigene Master tragen (Augenzahl, Blütenblätter,
+  Eingebunden, Gürtel, Kerbe, Münze, Perspektive, Stein), enden auf „ JFD“ („Executive Coin JFD“, 56
+  NameU): in Visios Zeichnungen haben dessen Master `MatchByName=1`, ein gleichnamiger Master würde
+  beim Ablegen zu Visios Karte (Regel unter „Was in der `.vssx` steht“). Die Prüfung schlägt an, wenn
+  eine dieser NameU ohne den Zusatz auftaucht. Die
   Stichworte der Stile lassen das Wort „Organigramm“ weg (die Suche danach zeigt Karten zuerst, nicht
   elfmal dasselbe) und nennen dafür den Stil.
 - **Menü (Entscheidung JD49):** ein Untermenü wie in Visio: Kategorie `orgstyles` (hinten an
@@ -1674,6 +1679,15 @@ Text erscheint darin als Balken. Die Suchbegriffe der Bausprache stehen im PageS
 in `ShapeKeywords` (dort sucht auch Visio). Die Masterseite ist so groß wie das Shape, Maßstab
 1:1 (`DrawingSizeType = 1`).
 
+- **NameU nie wortgleich mit einem Visio-Master, der `MatchByName=1` hat** (JD49): Visio legt dann statt
+  unseres Masters seinen eigenen aus der Zeichnung ab, ohne Meldung (Gegenprobe 8.12.: „Executive Coin“ in
+  eine Zeichnung aus Visios Vorlage „Kreisförmiges Organigramm“ wurde Visios Münz-Karte). Visios
+  Schablonen selbst schreiben `MatchByName=0`; die `1` tragen die Dokument-Master in Visios Zeichnungen
+  und Vorlagen, etwa der Organigramme (`BELTORGCHART_M.VSTX` …): die Karten „<Art> Belt“, „<Art> Coin“,
+  „<Art> Notch“, „<Art> Shapetacular“, dazu „Dynamic connector“, „Dotted-line report“, „Direct Additional
+  Manager“, „Team frame“, „Three positions“, „Multiple shapes“, „Title“, „Title/Date“. Neue NameU dagegen
+  prüfen (Dokument-Master einer mit Visios Vorlage neu angelegten Zeichnung); die Organigramm-Stile
+  hängen „ JFD“ an (`stencils/orgstyles/names`).
 - `BaseID` ist ein fester GUID aus Schablone, NameU und Fassung.
 - `UniqueID` hängt zusätzlich vom Inhalt ab (den Zeilen der Fassung ohne Kommentare, dem SVG,
   der Bausprache, dem Schnell-Shape-Merkmal und der Version des Werkzeugs). Ein geänderter

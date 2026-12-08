@@ -2,7 +2,7 @@
 # Assistenz Augenzahl (SH-045 Augenzahl, JD49): eine Karte im Organigramm, Art Assistant,
 # Variantenfarbe 3; Stil Augenzahl: rechts ein Würfel in der Farbe der Art, seine Augen zeigen die Art (Führung drei, Leitung zwei,
 # Positionen eins, Mitarbeitende sechs, die freie Stelle keins).
-master: Assistant Pips
+master: Assistant Pips JFD
 name.de: Assistenz Augenzahl
 name.en: Assistant Pips
 name.es: Asistente Puntos

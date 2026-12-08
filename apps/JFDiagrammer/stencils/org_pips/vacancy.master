@@ -2,7 +2,7 @@
 # Freie Stelle Augenzahl (SH-045 Augenzahl, JD49): eine Karte im Organigramm, Art Vacancy,
 # Variantenfarbe 4; Stil Augenzahl: rechts ein Würfel in der Farbe der Art, seine Augen zeigen die Art (Führung drei, Leitung zwei,
 # Positionen eins, Mitarbeitende sechs, die freie Stelle keins).
-master: Vacancy Pips
+master: Vacancy Pips JFD
 name.de: Freie Stelle Augenzahl
 name.en: Vacancy Pips
 name.es: Vacante Puntos

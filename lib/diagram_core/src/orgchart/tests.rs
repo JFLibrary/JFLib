@@ -1140,7 +1140,8 @@ fn f_line(doc: &Document, owner: Owner) -> ShapeRef {
 fn style_master(f: &mut Fx, kind: Kind, design: &str, show: bool) -> MasterRef {
     let m = card_master(f, kind);
     f.edit(|tx, _| {
-        let nu = alloc::format!("{} {design}", kind.name_u());
+        // (JD49) as the stencils name them ("Manager Coin JFD"): the style is User.JFD_OrgDesign, not the NameU
+        let nu = alloc::format!("{} {design} JFD", kind.name_u());
         tx.rename_master(m, &nu, &nu)?;
         let slot = tx.doc().master(m).unwrap().master_shape().unwrap();
         let sh = SheetRef::Shape(ShapeRef { owner: Owner::Master(m), slot });

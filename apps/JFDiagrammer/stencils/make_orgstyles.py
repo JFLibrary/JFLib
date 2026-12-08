@@ -11,7 +11,7 @@
 # One logic, eleven looks: every card of every style is make_orgchart's card -- the same kind
 # (User.JFD_OrgKind), shape data, text fields, character rows, connection points and photo slot
 # cells (PL, PB, PS: diagram_core::orgchart puts a photo there) -- drawn another way.  What a
-# style adds is User.JFD_OrgDesign (its key, the English word in its NameU: "Executive Coin"),
+# style adds is User.JFD_OrgDesign (its key, the English word in its NameU: "Executive Coin JFD"),
 # its own cells for its drawing, the text block (TL, TR, TT, TB: the free space left, right, at
 # the top and the bottom) and its geometry and parts.  Organigramm › Shapes swaps the masters of
 # the cards for those of another style of the same kind (orgchart::set_design), so data, photos,
@@ -252,6 +252,10 @@ class Style:
     words = None
     motif = ""
     show = False
+    # whether Visio's own organization chart masters carry the style's word ("Executive Coin"):
+    # then the cards' NameU end in " JFD" (README: in Visio's drawings its masters have
+    # MatchByName=1, a drop of a master of the same NameU becomes Visio's card)
+    visio = True
 
     def cells(self, k):
         """the style's own User rows"""
@@ -558,6 +562,7 @@ SHAPES = {
 class ShapeMix(Style):
     key, folder, sh = "Shape mix", "org_shapes", "SH-053"
     names = T("Formenspiel", "Shape mix", "Juego de formas", "Gioco di forme", "Jeu de formes")
+    visio = False
     words = T("Formenspiel, Formen, Shapetakulär, Sechseck", "shape mix, shapes, shapetacular, hexagon",
               "juego de formas, formas, hexágono", "gioco di forme, forme, esagono", "jeu de formes, formes, hexagone")
     motif = ("jede Art in eigener Form (Führung Sechseck, Leitung Achteck, Assistenz und Beratung Schilde,\n"
@@ -666,6 +671,7 @@ class Stone(Style):
 class Slate(Style):
     key, folder, sh = "Slate", "org_slate", "SH-055"
     names = T("Tafel", "Slate", "Pizarra", "Lavagna", "Ardoise")
+    visio = False
     words = T("Tafel, Rahmen, Bild, Foto", "slate, board, frame, picture", "pizarra, marco, foto", "lavagna, cornice, foto",
               "ardoise, cadre, photo")
     motif = ("eine Tafel im Rahmen in der Farbe der Art (unten die Ablage breiter), links ein großer Platz für das\n"
@@ -704,6 +710,11 @@ STYLES = [Pips(), Petals(), Bound(), Belt(), Notch(), Coin(), Perspective(), Sha
 
 # ------------------------------------------------------------------------------- the cards
 
+def card_nameu(st, k):
+    """a card's NameU: SH-049's with the style's key, and " JFD" where Visio names its own so"""
+    return f"{k['nameu']} {st.key}" + (" JFD" if st.visio else "")
+
+
 def staff_tt(st):
     return st.tt
 
@@ -721,7 +732,7 @@ def card(st, k):
                f"# Variantenfarbe {k['color'] - 99}; Stil {st.names['de']}: {st.motif}.\n")
     if staff:
         out.append("# Mehrere Personen: die Überschrift (Prop.Title) fett, darunter eine Zeile je Person (Text).\n")
-    out.append(f"master: {k['nameu']} {st.key}\n")
+    out.append(f"master: {card_nameu(st, k)}\n")
     out.append(tr({l: f"{k['name'][l]} {st.names[l]}" for l in LANGS}, "name"))
     out.append(tr(prompt, "prompt"))
     out.append(tr({l: f"{plain_words(k['keywords'][l], l)}, {st.words[l]}" for l in LANGS}, "keywords"))
@@ -915,7 +926,9 @@ def starter(st, sample):
         if old in ln:
             a = ln.index(old) + len(old)
             b = ln.index('"', a)
-            ln = f'{ln[:ln.index(old)]}Stencil = "{st.folder}"; Master = "{ln[a:b]} {st.key}"{ln[b + 1:]}'
+            card = next((k for k in oc.KINDS if k["nameu"] == ln[a:b]), None)
+            nu = card_nameu(st, card) if card else f"{ln[a:b]} {st.key}"
+            ln = f'{ln[:ln.index(old)]}Stencil = "{st.folder}"; Master = "{nu}"{ln[b + 1:]}'
         out.append(ln)
     name = starter_name(st)
     head = [STARTER_GEN,

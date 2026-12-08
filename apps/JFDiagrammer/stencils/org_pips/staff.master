@@ -3,7 +3,7 @@
 # Variantenfarbe 6; Stil Augenzahl: rechts ein Würfel in der Farbe der Art, seine Augen zeigen die Art (Führung drei, Leitung zwei,
 # Positionen eins, Mitarbeitende sechs, die freie Stelle keins).
 # Mehrere Personen: die Überschrift (Prop.Title) fett, darunter eine Zeile je Person (Text).
-master: Staff Pips
+master: Staff Pips JFD
 name.de: Mitarbeitende Augenzahl
 name.en: Staff Pips
 name.es: Personal Puntos

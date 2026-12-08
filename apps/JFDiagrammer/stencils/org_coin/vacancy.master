@@ -2,7 +2,7 @@
 # Freie Stelle Münze (SH-051 Münze, JD49): eine Karte im Organigramm, Art Vacancy,
 # Variantenfarbe 4; Stil Münze: links eine Münze in der Farbe der Art (Rand als heller Ring) mit dem Platz des Fotos, rechts das
 # Schild mit dem Text.
-master: Vacancy Coin
+master: Vacancy Coin JFD
 name.de: Freie Stelle Münze
 name.en: Vacancy Coin
 name.es: Vacante Moneda

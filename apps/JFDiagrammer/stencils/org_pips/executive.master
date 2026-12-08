@@ -2,7 +2,7 @@
 # Führung Augenzahl (SH-045 Augenzahl, JD49): eine Karte im Organigramm, Art Executive,
 # Variantenfarbe 1; Stil Augenzahl: rechts ein Würfel in der Farbe der Art, seine Augen zeigen die Art (Führung drei, Leitung zwei,
 # Positionen eins, Mitarbeitende sechs, die freie Stelle keins).
-master: Executive Pips
+master: Executive Pips JFD
 name.de: Führung Augenzahl
 name.en: Executive Pips
 name.es: Dirección Puntos

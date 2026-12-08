@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Position Eingebunden (SH-047 Eingebunden, JD49): eine Karte im Organigramm, Art Position,
 # Variantenfarbe 6; Stil Eingebunden: ein gebundenes Buch: links der Rücken mit einer Fuge, rechts zwei Eckenschoner in der Farbe der Art.
-master: Position Bound
+master: Position Bound JFD
 name.de: Position Eingebunden
 name.en: Position Bound
 name.es: Puesto Encuadernado

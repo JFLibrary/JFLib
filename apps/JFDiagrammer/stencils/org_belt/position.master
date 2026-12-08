@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Position Gürtel (SH-048 Gürtel, JD49): eine Karte im Organigramm, Art Position,
 # Variantenfarbe 6; Stil Gürtel: unten ein Gürtel in der Farbe der Art um die Karte, mit einer Schnalle in einem dunkleren Ton.
-master: Position Belt
+master: Position Belt JFD
 name.de: Position Gürtel
 name.en: Position Belt
 name.es: Puesto Cinturón

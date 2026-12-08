@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Führung Kerbe (SH-050 Kerbe, JD49): eine Karte im Organigramm, Art Executive,
 # Variantenfarbe 1; Stil Kerbe: oben links eine Kerbe in der Karte, darin ein Plättchen in der Farbe der Art mit einer Fuge.
-master: Executive Notch
+master: Executive Notch JFD
 name.de: Führung Kerbe
 name.en: Executive Notch
 name.es: Dirección Muesca

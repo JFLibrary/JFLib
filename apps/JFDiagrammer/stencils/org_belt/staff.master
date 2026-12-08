@@ -2,7 +2,7 @@
 # Mitarbeitende Gürtel (SH-048 Gürtel, JD49): eine Karte im Organigramm, Art Staff,
 # Variantenfarbe 6; Stil Gürtel: unten ein Gürtel in der Farbe der Art um die Karte, mit einer Schnalle in einem dunkleren Ton.
 # Mehrere Personen: die Überschrift (Prop.Title) fett, darunter eine Zeile je Person (Text).
-master: Staff Belt
+master: Staff Belt JFD
 name.de: Mitarbeitende Gürtel
 name.en: Staff Belt
 name.es: Personal Cinturón

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Freie Stelle Kerbe (SH-050 Kerbe, JD49): eine Karte im Organigramm, Art Vacancy,
 # Variantenfarbe 4; Stil Kerbe: oben links eine Kerbe in der Karte, darin ein Plättchen in der Farbe der Art mit einer Fuge.
-master: Vacancy Notch
+master: Vacancy Notch JFD
 name.de: Freie Stelle Kerbe
 name.en: Vacancy Notch
 name.es: Vacante Muesca

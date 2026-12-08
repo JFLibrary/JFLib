@@ -2,7 +2,7 @@
 # Leitung Stein (SH-054 Stein, JD49): eine Karte im Organigramm, Art Manager,
 # Variantenfarbe 2; Stil Stein: die Karte ein flacher Kiesel, links ein kleinerer Stein in der Farbe der Art davor mit dem Platz
 # des Fotos.
-master: Manager Stone
+master: Manager Stone JFD
 name.de: Leitung Stein
 name.en: Manager Stone
 name.es: Responsable Piedra

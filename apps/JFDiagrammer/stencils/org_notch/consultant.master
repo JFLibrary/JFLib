@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Beratung Kerbe (SH-050 Kerbe, JD49): eine Karte im Organigramm, Art Consultant,
 # Variantenfarbe 5; Stil Kerbe: oben links eine Kerbe in der Karte, darin ein Plättchen in der Farbe der Art mit einer Fuge.
-master: Consultant Notch
+master: Consultant Notch JFD
 name.de: Beratung Kerbe
 name.en: Consultant Notch
 name.es: Consultor Muesca

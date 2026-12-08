@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Leitung Gürtel (SH-048 Gürtel, JD49): eine Karte im Organigramm, Art Manager,
 # Variantenfarbe 2; Stil Gürtel: unten ein Gürtel in der Farbe der Art um die Karte, mit einer Schnalle in einem dunkleren Ton.
-master: Manager Belt
+master: Manager Belt JFD
 name.de: Leitung Gürtel
 name.en: Manager Belt
 name.es: Responsable Cinturón

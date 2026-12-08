@@ -43,9 +43,20 @@ pub(crate) const STYLES: [(&str, &str, &str, &str); 11] = [
     ("org_slate", "Slate", "Tafel", "SH-055"),
 ];
 
+/// the styles whose word Visio's own organization chart masters carry ("Executive Coin"): their
+/// cards' NameU end in " JFD" (stencils/README.md: in Visio's drawings those masters have
+/// MatchByName=1, a drop of a master of the same NameU becomes Visio's card)
+pub(crate) const VISIO_WORDS: [&str; 8] = ["Pips", "Petals", "Bound", "Belt", "Notch", "Coin", "Perspective", "Stone"];
+
 /// the NameU of master `base` ("Executive", "Team frame" ...) in style `key`
 pub(crate) fn name_u(base: &str, key: &str) -> String {
-    if key.is_empty() { String::from(base) } else { format!("{base} {key}") }
+    if key.is_empty() {
+        String::from(base)
+    } else if BASES[..7].contains(&base) && VISIO_WORDS.contains(&key) {
+        format!("{base} {key} JFD")
+    } else {
+        format!("{base} {key}")
+    }
 }
 
 // the probe sheet's page (mm)
@@ -220,7 +231,7 @@ pub fn previews(dir: &str) -> i32 {
 //   stencils/orgstyles/design/<design>   each style's Führung shows the full variant colour of its
 //                       kind somewhere (a part, or Formenspiel's card the design's fill of it)
 
-/// the masters of a style's stencil (NameU without the style's name), SH-049's order
+/// the masters of a style's stencil (NameU without the style's name and " JFD"), SH-049's order
 const BASES: [&str; 15] = [
     "Executive",
     "Manager",
@@ -324,7 +335,16 @@ fn names(h: &mut H) {
             }
         }
     }
-    h.check("stencils/orgstyles/names", count == 150 && bad.is_empty(), format!("{count} NameU, also elsewhere or twice {bad:?}"));
+    // (JD49) none as Visio names its own (a card of Coin "Executive Coin", not "Executive Coin JFD")
+    for key in VISIO_WORDS {
+        for base in &BASES[..7] {
+            let bare = format!("{base} {key}");
+            if let Some(f) = seen.get(&bare) {
+                bad.push(format!("{bare} {f:?}: the NameU of Visio's own master (without \" JFD\")"));
+            }
+        }
+    }
+    h.check("stencils/orgstyles/names", count == 150 && bad.is_empty(), format!("{count} NameU, also elsewhere, twice or as Visio's {bad:?}"));
 }
 
 // the cards of style i: SH-049's data, fields, characters and points; kind, style, slot, text block
@@ -720,6 +740,23 @@ pub fn gegenprobe(dir: &str) -> i32 {
                 out(&format!("error: stencils/{folder}/{e}\n"));
                 ok = false;
             }
+        }
+    }
+    // (VL-30) the template Organigramm's style starters (metric): vorlagen/orgchart-belt_m.vstx ...
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    let lookup = |stem: &str| -> Option<Document> {
+        let f = crate::templates::folders("stencils").into_iter().find(|f| *f == stem)?;
+        stencil::build(&files_of("stencils", f), Measure::Metric).ok().map(|b| b.doc)
+    };
+    match diagram_io::template::build_vstx(&files_of("templates", "orgchart"), Measure::Metric, &lookup) {
+        Ok(forms) => {
+            for (b, bytes) in forms.iter().filter(|f| f.0.starter.as_deref().is_some_and(|s| s != "sample")) {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), bytes);
+            }
+        }
+        Err(e) => {
+            out(&format!("error: templates/orgchart/{e}\n"));
+            ok = false;
         }
     }
     match probe_doc() {

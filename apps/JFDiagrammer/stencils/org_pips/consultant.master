@@ -2,7 +2,7 @@
 # Beratung Augenzahl (SH-045 Augenzahl, JD49): eine Karte im Organigramm, Art Consultant,
 # Variantenfarbe 5; Stil Augenzahl: rechts ein Würfel in der Farbe der Art, seine Augen zeigen die Art (Führung drei, Leitung zwei,
 # Positionen eins, Mitarbeitende sechs, die freie Stelle keins).
-master: Consultant Pips
+master: Consultant Pips JFD
 name.de: Beratung Augenzahl
 name.en: Consultant Pips
 name.es: Consultor Puntos

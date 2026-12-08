@@ -2,7 +2,7 @@
 # Leitung Augenzahl (SH-045 Augenzahl, JD49): eine Karte im Organigramm, Art Manager,
 # Variantenfarbe 2; Stil Augenzahl: rechts ein Würfel in der Farbe der Art, seine Augen zeigen die Art (Führung drei, Leitung zwei,
 # Positionen eins, Mitarbeitende sechs, die freie Stelle keins).
-master: Manager Pips
+master: Manager Pips JFD
 name.de: Leitung Augenzahl
 name.en: Manager Pips
 name.es: Responsable Puntos

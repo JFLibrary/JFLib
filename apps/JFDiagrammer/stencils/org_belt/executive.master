@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Führung Gürtel (SH-048 Gürtel, JD49): eine Karte im Organigramm, Art Executive,
 # Variantenfarbe 1; Stil Gürtel: unten ein Gürtel in der Farbe der Art um die Karte, mit einer Schnalle in einem dunkleren Ton.
-master: Executive Belt
+master: Executive Belt JFD
 name.de: Führung Gürtel
 name.en: Executive Belt
 name.es: Dirección Cinturón

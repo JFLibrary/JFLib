@@ -2,7 +2,7 @@
 # Assistenz Perspektive (SH-052 Perspektive, JD49): eine Karte im Organigramm, Art Assistant,
 # Variantenfarbe 3; Stil Perspektive: die Karte schräg von vorn wie die 3D-Blöcke (JD37): oben ein heller, rechts ein voller Ton der Farbe
 # der Art, Licht von links oben.
-master: Assistant Perspective
+master: Assistant Perspective JFD
 name.de: Assistenz Perspektive
 name.en: Assistant Perspective
 name.es: Asistente Perspectiva

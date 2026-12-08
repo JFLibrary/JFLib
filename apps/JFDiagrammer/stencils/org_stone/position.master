@@ -2,7 +2,7 @@
 # Position Stein (SH-054 Stein, JD49): eine Karte im Organigramm, Art Position,
 # Variantenfarbe 6; Stil Stein: die Karte ein flacher Kiesel, links ein kleinerer Stein in der Farbe der Art davor mit dem Platz
 # des Fotos.
-master: Position Stone
+master: Position Stone JFD
 name.de: Position Stein
 name.en: Position Stone
 name.es: Puesto Piedra

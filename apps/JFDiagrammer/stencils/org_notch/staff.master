@@ -2,7 +2,7 @@
 # Mitarbeitende Kerbe (SH-050 Kerbe, JD49): eine Karte im Organigramm, Art Staff,
 # Variantenfarbe 6; Stil Kerbe: oben links eine Kerbe in der Karte, darin ein Plättchen in der Farbe der Art mit einer Fuge.
 # Mehrere Personen: die Überschrift (Prop.Title) fett, darunter eine Zeile je Person (Text).
-master: Staff Notch
+master: Staff Notch JFD
 name.de: Mitarbeitende Kerbe
 name.en: Staff Notch
 name.es: Personal Muesca

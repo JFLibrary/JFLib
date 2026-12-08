@@ -2,7 +2,7 @@
 # Leitung Perspektive (SH-052 Perspektive, JD49): eine Karte im Organigramm, Art Manager,
 # Variantenfarbe 2; Stil Perspektive: die Karte schräg von vorn wie die 3D-Blöcke (JD37): oben ein heller, rechts ein voller Ton der Farbe
 # der Art, Licht von links oben.
-master: Manager Perspective
+master: Manager Perspective JFD
 name.de: Leitung Perspektive
 name.en: Manager Perspective
 name.es: Responsable Perspectiva

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Assistenz Eingebunden (SH-047 Eingebunden, JD49): eine Karte im Organigramm, Art Assistant,
 # Variantenfarbe 3; Stil Eingebunden: ein gebundenes Buch: links der Rücken mit einer Fuge, rechts zwei Eckenschoner in der Farbe der Art.
-master: Assistant Bound
+master: Assistant Bound JFD
 name.de: Assistenz Eingebunden
 name.en: Assistant Bound
 name.es: Asistente Encuadernado

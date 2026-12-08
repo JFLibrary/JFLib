@@ -2,7 +2,7 @@
 # Position Augenzahl (SH-045 Augenzahl, JD49): eine Karte im Organigramm, Art Position,
 # Variantenfarbe 6; Stil Augenzahl: rechts ein Würfel in der Farbe der Art, seine Augen zeigen die Art (Führung drei, Leitung zwei,
 # Positionen eins, Mitarbeitende sechs, die freie Stelle keins).
-master: Position Pips
+master: Position Pips JFD
 name.de: Position Augenzahl
 name.en: Position Pips
 name.es: Puesto Puntos

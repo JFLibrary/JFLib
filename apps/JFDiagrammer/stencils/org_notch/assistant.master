@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Assistenz Kerbe (SH-050 Kerbe, JD49): eine Karte im Organigramm, Art Assistant,
 # Variantenfarbe 3; Stil Kerbe: oben links eine Kerbe in der Karte, darin ein Plättchen in der Farbe der Art mit einer Fuge.
-master: Assistant Notch
+master: Assistant Notch JFD
 name.de: Assistenz Kerbe
 name.en: Assistant Notch
 name.es: Asistente Muesca

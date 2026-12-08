@@ -2,7 +2,7 @@
 # Beratung Münze (SH-051 Münze, JD49): eine Karte im Organigramm, Art Consultant,
 # Variantenfarbe 5; Stil Münze: links eine Münze in der Farbe der Art (Rand als heller Ring) mit dem Platz des Fotos, rechts das
 # Schild mit dem Text.
-master: Consultant Coin
+master: Consultant Coin JFD
 name.de: Beratung Münze
 name.en: Consultant Coin
 name.es: Consultor Moneda

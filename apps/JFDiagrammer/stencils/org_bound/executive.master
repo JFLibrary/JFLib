@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Führung Eingebunden (SH-047 Eingebunden, JD49): eine Karte im Organigramm, Art Executive,
 # Variantenfarbe 1; Stil Eingebunden: ein gebundenes Buch: links der Rücken mit einer Fuge, rechts zwei Eckenschoner in der Farbe der Art.
-master: Executive Bound
+master: Executive Bound JFD
 name.de: Führung Eingebunden
 name.en: Executive Bound
 name.es: Dirección Encuadernado

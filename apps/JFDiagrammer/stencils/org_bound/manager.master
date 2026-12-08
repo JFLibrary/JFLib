@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Leitung Eingebunden (SH-047 Eingebunden, JD49): eine Karte im Organigramm, Art Manager,
 # Variantenfarbe 2; Stil Eingebunden: ein gebundenes Buch: links der Rücken mit einer Fuge, rechts zwei Eckenschoner in der Farbe der Art.
-master: Manager Bound
+master: Manager Bound JFD
 name.de: Leitung Eingebunden
 name.en: Manager Bound
 name.es: Responsable Encuadernado

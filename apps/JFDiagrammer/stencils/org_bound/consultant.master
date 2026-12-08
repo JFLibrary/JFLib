@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Beratung Eingebunden (SH-047 Eingebunden, JD49): eine Karte im Organigramm, Art Consultant,
 # Variantenfarbe 5; Stil Eingebunden: ein gebundenes Buch: links der Rücken mit einer Fuge, rechts zwei Eckenschoner in der Farbe der Art.
-master: Consultant Bound
+master: Consultant Bound JFD
 name.de: Beratung Eingebunden
 name.en: Consultant Bound
 name.es: Consultor Encuadernado

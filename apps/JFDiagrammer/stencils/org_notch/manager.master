@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Leitung Kerbe (SH-050 Kerbe, JD49): eine Karte im Organigramm, Art Manager,
 # Variantenfarbe 2; Stil Kerbe: oben links eine Kerbe in der Karte, darin ein Plättchen in der Farbe der Art mit einer Fuge.
-master: Manager Notch
+master: Manager Notch JFD
 name.de: Leitung Kerbe
 name.en: Manager Notch
 name.es: Responsable Muesca

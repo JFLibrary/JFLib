@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Beratung Gürtel (SH-048 Gürtel, JD49): eine Karte im Organigramm, Art Consultant,
 # Variantenfarbe 5; Stil Gürtel: unten ein Gürtel in der Farbe der Art um die Karte, mit einer Schnalle in einem dunkleren Ton.
-master: Consultant Belt
+master: Consultant Belt JFD
 name.de: Beratung Gürtel
 name.en: Consultant Belt
 name.es: Consultor Cinturón

@@ -1,7 +1,7 @@
 # Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
 # Assistenz Gürtel (SH-048 Gürtel, JD49): eine Karte im Organigramm, Art Assistant,
 # Variantenfarbe 3; Stil Gürtel: unten ein Gürtel in der Farbe der Art um die Karte, mit einer Schnalle in einem dunkleren Ton.
-master: Assistant Belt
+master: Assistant Belt JFD
 name.de: Assistenz Gürtel
 name.en: Assistant Belt
 name.es: Asistente Cinturón

@@ -2,7 +2,7 @@
 # Position Münze (SH-051 Münze, JD49): eine Karte im Organigramm, Art Position,
 # Variantenfarbe 6; Stil Münze: links eine Münze in der Farbe der Art (Rand als heller Ring) mit dem Platz des Fotos, rechts das
 # Schild mit dem Text.
-master: Position Coin
+master: Position Coin JFD
 name.de: Position Münze
 name.en: Position Coin
 name.es: Puesto Moneda
