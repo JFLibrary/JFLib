@@ -1706,6 +1706,7 @@ impl Ui {
             self.dup_ids();
         }
         self.dnd_pass_end(); // the label next to the pointer of a drag
+        self.tip_raise(); // the tooltip above what the tooltip layer got after it
         // swap hit lists
         self.wp.ctx.hit_cur ^= 1;
         self.uiw_publish_hits(); // (the platform's hit hook; see win.rs)
