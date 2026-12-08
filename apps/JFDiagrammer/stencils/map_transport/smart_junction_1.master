@@ -68,8 +68,8 @@ W2: Value = (IF(User.Class2=0,8 mm,IF(User.Class2=1,6.5 mm,IF(User.Class2=2,5 mm
     Value.us = (IF(User.Class2=0,0.32 in,IF(User.Class2=1,0.26 in,IF(User.Class2=2,0.2 in,IF(User.Class2=3,0.14 in,0.1 in)))))*User.S
 # Geometry1 ist die Achse
 JFD_WallAxis: Value = 1
-# 2 Straßen (JD48)
-JFD_DockKind: Value = 2
+# 7 Straßen (JD48)
+JFD_DockKind: Value = 7
 # Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
 S: Value = ThePage!DrawingScale/ThePage!PageScale
 

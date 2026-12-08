@@ -63,8 +63,8 @@ JFD_WallThickness: Value = (IF(User.Class=0,8 mm,IF(User.Class=1,6.5 mm,IF(User.
                    Value.us = (IF(User.Class=0,0.32 in,IF(User.Class=1,0.26 in,IF(User.Class=2,0.2 in,IF(User.Class=3,0.14 in,0.1 in)))))*User.S
 # Geometry1 ist die Achse
 JFD_WallAxis: Value = 1
-# 2 Straßen (JD48)
-JFD_DockKind: Value = 2
+# 7 Straßen (JD48)
+JFD_DockKind: Value = 7
 # Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
 S: Value = ThePage!DrawingScale/ThePage!PageScale
 # der Anteil des ersten Stücks, um den die Markierung am Anfang zurückbleibt

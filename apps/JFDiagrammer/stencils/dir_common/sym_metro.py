@@ -1,6 +1,6 @@
 # sym_metro.py -- (JD48) SH-218 Stadtbahn, first part (the probe sheet): lines, a curve and the station of a metro map.
 #
-# A metro line is a wall of its own kind (dcommon.metro: 1-D on its axis, JFD_DockKind 3): a band in the variant
+# A metro line is a wall of its own kind (dcommon.metro: 1-D on its axis, JFD_DockKind 8): a band in the variant
 # colour without an outline (one colour per line: change the fill), its ends join other lines.  A station is a 1-D
 # opening of the same kind (User.JFD_Opening 3): dropped on a line it docks into it like a door into a wall (both
 # ends glued to points on the axis) and moves with it; the circle's diameter is its length, so it stays round
@@ -20,7 +20,7 @@ def line():
                     "Tratto di linea diritto; le estremità si incollano ad altre linee, le stazioni si inseriscono.",
                     "Tronçon de ligne droit ; les extrémités se collent aux autres lignes, les stations s'insèrent."),
                  kw("Linie, gerade", "line, straight", "línea, recta", "linea, diritta", "ligne, droite"),
-                 "Stadtbahnlinie (SH-218, JD48): 1D auf der Achse wie eine Wand (JFD_DockKind 3), Band in der Variantenfarbe ohne\n"
+                 "Stadtbahnlinie (SH-218, JD48): 1D auf der Achse wie eine Wand (JFD_DockKind 8), Band in der Variantenfarbe ohne\n"
                  "Umriss, eine halbe Breite über die Enden.")
 
 
@@ -60,7 +60,7 @@ def station():
                    "Arrêt ; glissé sur une ligne, il s'y insère et la suit."),
                 kw("Station, Haltestelle, Bahnhof, Stadtbahn", "station, stop, metro", "estación, parada, metro", "stazione, fermata, metropolitana",
                    "station, arrêt, métro"),
-                "Station (SH-218, JD48): 1D-Öffnung derselben Art wie die Linien (JFD_Opening 3, JFD_DockKind 3): Kreis mit dem\n"
+                "Station (SH-218, JD48): 1D-Öffnung derselben Art wie die Linien (JFD_Opening 3, JFD_DockKind 8): Kreis mit dem\n"
                 "Durchmesser seiner Länge, weiß mit dunklem Ring; dockt in die Linie wie eine Tür in die Wand; ein Verbindungspunkt in\n"
                 "der Mitte (Umsteigestation, Beschriftung).", DOCK_METRO, 4.0, 2.0)
     m.cells(FillForegnd=LIGHT, FillBkgnd=LIGHT, FillPattern="1", LineColor=DARK, LineWeight="1.25 pt", LinePattern="1",

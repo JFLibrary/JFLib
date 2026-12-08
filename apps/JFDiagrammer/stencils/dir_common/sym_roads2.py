@@ -1,7 +1,7 @@
 # sym_roads2.py -- (JD48) SH-219 Straßen, second part: the thin road, the 45-degree curve, bridge and road break
 # (openings that dock into a road), cloverleaf and diamond interchange.
 #
-# Bridge and road break are openings of the roads' kind (dcommon.opening, User.JFD_Opening 3, JFD_DockKind 2):
+# Bridge and road break are openings of the roads' kind (dcommon.opening, User.JFD_Opening 3, JFD_DockKind 7):
 # dropped on a road they dock into it like a door into a wall and move with it; their Height becomes the road's
 # width.  The interchanges are groups (stencils/README.md: surfaces of one shape are filled even-odd, so the roads,
 # the ramps and the loops are parts of their own); the road on top crosses on a bridge (its edges drawn dark), the
@@ -74,7 +74,7 @@ def bridge():
                    "Pont ; glissé sur une route, il s'y insère et la suit."),
                 more(kw("Brücke, Überführung, Fluss, Straße", "bridge, overpass, river, road", "puente, paso elevado, río",
                         "ponte, cavalcavia, fiume", "pont, passerelle, rivière"), ROAD_KW),
-                "Brücke (SH-219, JD48): 1D-Öffnung der Straßen (JFD_Opening 3, JFD_DockKind 2): die Fahrbahn in der Straßenfarbe,\n"
+                "Brücke (SH-219, JD48): 1D-Öffnung der Straßen (JFD_Opening 3, JFD_DockKind 7): die Fahrbahn in der Straßenfarbe,\n"
                 "an beiden Rändern ein dunkles Geländer mit schräg auslaufenden Enden (das Kartenzeichen der Brücke).",
                 DOCK_ROAD, 10.0, 5.0)
     g, f = "0.6 mm*User.S", "1.2 mm*User.S"

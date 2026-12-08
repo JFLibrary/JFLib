@@ -85,8 +85,8 @@ Width2: Action = SETF(GETREF(Prop.Width),"8 mm*User.S")
 JFD_WallThickness: Value = Prop.Width
 # Geometry2 ist die Achse
 JFD_WallAxis: Value = 2
-# 2 Straßen, 3 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)
-JFD_DockKind: Value = 2
+# 7 Straßen, 8 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)
+JFD_DockKind: Value = 7
 # Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
 S: Value = ThePage!DrawingScale/ThePage!PageScale
 # der Achsradius

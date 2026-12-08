@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
-# Station (SH-218, JD48): 1D-Öffnung derselben Art wie die Linien (JFD_Opening 3, JFD_DockKind 3): Kreis mit dem
+# Station (SH-218, JD48): 1D-Öffnung derselben Art wie die Linien (JFD_Opening 3, JFD_DockKind 8): Kreis mit dem
 # Durchmesser seiner Länge, weiß mit dunklem Ring; dockt in die Linie wie eine Tür in die Wand; ein Verbindungspunkt in
 # der Mitte (Umsteigestation, Beschriftung).
 master: Metro station
@@ -51,8 +51,8 @@ VerticalAlign = 2
 [User]
 # dockt in eine Straße bzw. Linie (diagram_core::plan)
 JFD_Opening: Value = 3
-# 2 Straßen, 3 Stadtbahn
-JFD_DockKind: Value = 3
+# 7 Straßen, 8 Stadtbahn
+JFD_DockKind: Value = 8
 # Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
 S: Value = ThePage!DrawingScale/ThePage!PageScale
 

@@ -1,6 +1,6 @@
 # sym_roads.py -- (JD48) SH-219 Straßen, first part (the probe sheet): roads, curves and junctions of a directions map.
 #
-# Roads are walls of their own kind (dcommon.road: 1-D on the axis, JFD_DockKind 2): a free end lying on another road
+# Roads are walls of their own kind (dcommon.road: 1-D on the axis, JFD_DockKind 7): a free end lying on another road
 # glues to its end or onto its axis (diagram_core::plan::join).  Curves, corners and junctions are 2-D shapes with an
 # axis (a Geometry section not shown, User.JFD_WallAxis) and a connection point at the end of each arm, where the
 # roads' ends glue; their arms have the width of Prop.Width.  All in the road colour without an outline, so pieces
@@ -22,7 +22,7 @@ def straight():
                    "Tratto di strada diritto con linea di mezzeria; le estremità si incollano a incroci e altre strade.",
                    "Tronçon de route droit avec ligne médiane ; les extrémités se collent aux carrefours et aux autres routes."),
                 kw("Straße, gerade, eckig", "road, straight, square", "carretera, recta", "strada, diritta", "route, droite"),
-                "Straße (eckig) (SH-219, JD48): 1D auf der Achse wie eine Wand (JFD_DockKind 2), das Band eine halbe Breite über\n"
+                "Straße (eckig) (SH-219, JD48): 1D auf der Achse wie eine Wand (JFD_DockKind 7), das Band eine halbe Breite über\n"
                 "die Enden hinaus (Ecken schließen sich), Mittellinie als Linienmuster.")
 
 

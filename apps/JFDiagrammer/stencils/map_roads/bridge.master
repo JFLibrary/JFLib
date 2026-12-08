@@ -1,5 +1,5 @@
 # Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
-# Brücke (SH-219, JD48): 1D-Öffnung der Straßen (JFD_Opening 3, JFD_DockKind 2): die Fahrbahn in der Straßenfarbe,
+# Brücke (SH-219, JD48): 1D-Öffnung der Straßen (JFD_Opening 3, JFD_DockKind 7): die Fahrbahn in der Straßenfarbe,
 # an beiden Rändern ein dunkles Geländer mit schräg auslaufenden Enden (das Kartenzeichen der Brücke).
 master: Map bridge
 name.de: Brücke
@@ -52,8 +52,8 @@ VerticalAlign = 2
 [User]
 # dockt in eine Straße bzw. Linie (diagram_core::plan)
 JFD_Opening: Value = 3
-# 2 Straßen, 3 Stadtbahn
-JFD_DockKind: Value = 2
+# 7 Straßen, 8 Stadtbahn
+JFD_DockKind: Value = 7
 # Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
 S: Value = ThePage!DrawingScale/ThePage!PageScale
 

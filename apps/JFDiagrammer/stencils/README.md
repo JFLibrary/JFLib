@@ -1540,7 +1540,7 @@ Helfer in `dir_common/dcommon.py` (Kopf lesen) und `dir_common/iso.py`.
   die Enden der Straßen kleben; die „intelligenten“ Straßen kleben mit einem Steuerpunkt am nächsten Straßenstück.
   Die 3D-Wegbeschreibung sind feste Kacheln ohne Kleben.
 - **Straßen und Stadtbahnlinien sind Wände einer eigenen Art** (JD31, JD44): 1D auf der Achse (`User.JFD_WallAxis`,
-  `User.JFD_WallThickness` = `Prop.Width`, `User.JFD_DockKind` 2 Straßen, 3 Stadtbahn), das Band eine halbe Breite über
+  `User.JFD_WallThickness` = `Prop.Width`, `User.JFD_DockKind` 7 Straßen, 8 Stadtbahn), das Band eine halbe Breite über
   die Enden (Ecken schließen sich) oder mit runden Enden, gebogen als Kreisbogen durch den gelben Punkt (wie die
   gekrümmte Wand). Ein freies Ende auf einer anderen Straße klebt an deren Ende oder auf deren Achse (Einmündung,
   `diagram_core::plan::join`); Kreuzungen, Kurven und Kreisverkehr sind 2D-Shapes mit Achse und einem Verbindungspunkt

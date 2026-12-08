@@ -12,7 +12,7 @@
 #
 # - road(...), metro(...): a road or metro line is a wall of its own kind (JD31, JD44): a 1-D shape on its axis
 #   (User.JFD_WallAxis, a Geometry section not shown), its width User.JFD_WallThickness = Prop.Width, User.JFD_DockKind
-#   2 (roads) or 3 (metro); the band drawn half its width beyond both ends (corners close) or with round ends, filled
+#   7 (roads) or 8 (metro); the band drawn half its width beyond both ends (corners close) or with round ends, filled
 #   without an outline.  diagram_core::plan joins a free end to the end of another road or onto its axis (a junction),
 #   in JFDiagrammer when it is dropped or moved, in Visio by the static glue it leaves (PAR(PNT(...))).  Junctions
 #   and curves are 2-D shapes with an axis and a connection point at the end of each arm.  The centre line is a line
@@ -60,7 +60,7 @@ VARIANT = "THEMEGUARD(THEMEVAL(QuickStyleFillColor))"
 
 S_CELL = ("S", "ThePage!DrawingScale/ThePage!PageScale", None, "Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)")
 
-DOCK_ROAD, DOCK_METRO = 2, 3
+DOCK_ROAD, DOCK_METRO = 7, 8
 
 
 def kw(de, en, es, it, fr):
@@ -191,7 +191,7 @@ def wall_cells(m, kind, width_cell="Prop.Width", axis=None):
     section (set by the caller with the geometry)"""
     rows = [("JFD_WallThickness", width_cell, None, "die Breite (diagram_core::plan; Haltestellen, Brücken lesen sie)"),
             ("JFD_WallAxis", str(axis), None, f"Geometry{axis} ist die Achse"),
-            ("JFD_DockKind", str(kind), None, "2 Straßen, 3 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)"),
+            ("JFD_DockKind", str(kind), None, "7 Straßen, 8 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)"),
             S_CELL]
     return rows
 
@@ -329,7 +329,7 @@ def opening(file, name_u, names, prompts, keywords, comment, kind, length, heigh
     m.cell("Height", PL(height)[0], PL(height)[1])
     m.cells(BeginArrow="0", EndArrow="0", ShdwPattern="0")
     m.user([("JFD_Opening", "3", None, "dockt in eine Straße bzw. Linie (diagram_core::plan)"),
-            ("JFD_DockKind", str(kind), None, "2 Straßen, 3 Stadtbahn"), S_CELL])
+            ("JFD_DockKind", str(kind), None, "7 Straßen, 8 Stadtbahn"), S_CELL])
     return m
 
 

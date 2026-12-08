@@ -5,7 +5,7 @@
 # part per colour); the number signs carry their number as the shape's text (bold, on the sign), so it can be changed.
 #
 # Smart roads (Visio: roads with a road class, bend handles and a handle that glues them to the next piece) are 1-D
-# groups and walls of the roads' kind like the plain roads (JFD_DockKind 2): the axis is the group's own geometry, a
+# groups and walls of the roads' kind like the plain roads (JFD_DockKind 7): the axis is the group's own geometry, a
 # polyline from Begin through the yellow bend points to End (every straight piece takes junctions and openings,
 # diagram_core::plan), the free ends join other roads by themselves (no glue handle needed).  The road class (shape
 # data and the context menu: motorway, dual carriageway, main, secondary, minor road) sets the width (8 / 6.5 / 5 /
@@ -370,7 +370,7 @@ def smart(file, name_u, names, prompts, keywords, comment, inner, controls, leng
     m.user([("Class", "MAX(0,LOOKUP(Prop.Class,Prop.Class.Format))", None, "die Straßenart 0 .. 4"),
             ("JFD_WallThickness", wm, wu, "die Breite nach der Straßenart (diagram_core::plan)"),
             ("JFD_WallAxis", "1", None, "Geometry1 ist die Achse"),
-            ("JFD_DockKind", str(DOCK_ROAD), None, "2 Straßen (JD48)"), S_CELL,
+            ("JFD_DockKind", str(DOCK_ROAD), None, "7 Straßen (JD48)"), S_CELL,
             ("K1", f"MIN(Height*0.5/MAX(SQRT(({first[0]})^2+({first[1]}-Height*0.5)^2),0.01 mm),0.5)", None,
              "der Anteil des ersten Stücks, um den die Markierung am Anfang zurückbleibt"),
             ("Kn", f"MIN(Height*0.5/MAX(SQRT((Width-{last[0]})^2+({last[1]}-Height*0.5)^2),0.01 mm),0.5)", None, "dasselbe am Ende")])
@@ -422,7 +422,7 @@ def smart_road(k):
         return [(f"{p}Controls.B{i + 1}", f"{p}Controls.B{i + 1}.Y") for i in range(k)]
     names = kw(f"Intelligente Straße {k}", f"Smart road {k}", f"Carretera inteligente {k}", f"Strada intelligente {k}", f"Route intelligente {k}")
     m = smart(f"smart_road_{k}", f"Smart road {k}", names, smart_prompt(k), SMART_KW,
-              f"Intelligente Straße {k} (SH-220, JD48): 1D-Gruppe, Wand der Straßen (JFD_DockKind 2); Achse und Band als Linienzug\n"
+              f"Intelligente Straße {k} (SH-220, JD48): 1D-Gruppe, Wand der Straßen (JFD_DockKind 7); Achse und Band als Linienzug\n"
               f"über {k} gelbe Biegepunkte (proportional längs, Abstand von der Mitte quer), die Straßenart setzt Breite und\n"
               "Markierung (Mittelstreifen, gestrichelte Mittellinie oder keine).",
               inner, [bend_control(f"B{i + 1}", f"Width*{x}") for i, x in enumerate(xs)], text_at=inner("")[(k - 1) // 2])
@@ -542,7 +542,7 @@ def smart_junction(k):
     if k == 2:
         w3m, w3u = class_width("User.Class3")
         rows.append(("W3", w3m, w3u, "die Breite der dritten Straße"))
-    rows += [("JFD_WallAxis", "1", None, "Geometry1 ist die Achse"), ("JFD_DockKind", str(DOCK_ROAD), None, "2 Straßen (JD48)"), S_CELL]
+    rows += [("JFD_WallAxis", "1", None, "Geometry1 ist die Achse"), ("JFD_DockKind", str(DOCK_ROAD), None, "7 Straßen (JD48)"), S_CELL]
     m.user(rows)
     props = class_prop("Class", kw("Hauptstraße", "Main road", "Carretera principal", "Strada principale", "Route principale"),
                        kw("Art der durchgehenden Straße", "Kind of the through road", "Tipo de la carretera principal", "Tipo della strada principale",

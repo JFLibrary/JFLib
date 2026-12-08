@@ -437,7 +437,7 @@ fn glue_doc(docs: &[(&str, Document)]) -> Option<Document> {
         recalc(&mut tx, eng, s);
     }
     // the transfer station and the callout glued to the stations' middles
-    let stations: Vec<ShapeRef> = made.iter().copied().filter(|&s| plan::opening_kind(tx.doc(), s).is_some() && plan::dock_kind(tx.doc(), s) == 3.0).collect();
+    let stations: Vec<ShapeRef> = made.iter().copied().filter(|&s| plan::opening_kind(tx.doc(), s).is_some() && plan::dock_kind(tx.doc(), s) == 8.0).collect();
     if let [a, b] = stations[..] {
         if let (Some(pa), Some(pb)) = (point_near(tx.doc(), a, (80.0, 50.0)), point_near(tx.doc(), b, (80.0, 30.0))) {
             let ts = line(&mut tx, eng, m, page, "Metro transfer station", pa, pb);

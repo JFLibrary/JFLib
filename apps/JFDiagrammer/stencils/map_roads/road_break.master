@@ -42,8 +42,8 @@ LinePattern = 1
 [User]
 # dockt in eine Straße bzw. Linie (diagram_core::plan)
 JFD_Opening: Value = 3
-# 2 Straßen, 3 Stadtbahn
-JFD_DockKind: Value = 2
+# 7 Straßen, 8 Stadtbahn
+JFD_DockKind: Value = 7
 # Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
 S: Value = ThePage!DrawingScale/ThePage!PageScale
 
