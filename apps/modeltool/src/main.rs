@@ -43,6 +43,11 @@ extern crate alloc;
 mod bench;
 #[cfg(not(target_arch = "wasm32"))]
 mod beauty;
+// (GAME2 wave 3a) a scene cut into the cells of a streamed world (--zellen OUT), a baked world drawn and measured
+#[cfg(not(target_arch = "wasm32"))]
+mod cellbake;
+#[cfg(not(target_arch = "wasm32"))]
+mod cellshow;
 mod checksum;
 mod examples;
 mod export;
@@ -465,6 +470,11 @@ fn run_main() -> i32 {
     }
     if has("--check") || args.is_empty() || args.iter().all(|a| a == "--quick" || a == "--script" || a.ends_with(".uis")) {
         return selftest::run(selftest::ALL, quick);
+    }
+    // (GAME2 wave 3a) a scene script cut into cells, the test landscape's collision, a baked world drawn (cellbake.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--zellen") {
+        return cellbake::run(&dir, &args);
     }
     // (GAME2 wave 2) the style sample in game 2's picture
     #[cfg(not(target_arch = "wasm32"))]
