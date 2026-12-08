@@ -143,16 +143,23 @@ fn blue_bones(o: &Outcome, f: &Finding) -> Vec<usize> {
     v
 }
 
+/// where a finding lies in the pose its tile shows: a finding of the weights at rest at its point as that pose moves
+/// it
+fn pose_place(o: &Outcome, f: &Finding) -> Vec3 {
+    if f.kind.at_rest() { o.posed[f.show][f.point as usize] } else { f.at_pose }
+}
+
 /// the camera of a tile: the targets of the two views (at rest, in the pose), the direction to the eye and its
 /// distance.  One camera: the same direction and distance for both; one target too, unless the place moves farther
 /// than the view reaches (a hand raised to the cap): then each view looks at its own place.
 fn camera_of(o: &Outcome, f: &Finding) -> ([Vec3; 2], Vec3, f64, f64) {
     let b = &o.bodies[f.body];
     let posed = &o.posed[f.show];
+    let at_pose = pose_place(o, f);
     // the region's extent near the place, in each view
-    let mut ext = [(f.at, f.at), (f.at_pose, f.at_pose)];
+    let mut ext = [(f.at, f.at), (at_pose, at_pose)];
     for &v in &f.points {
-        for (k, (p, c)) in [(b.pos[v as usize], f.at), (posed[v as usize], f.at_pose)].into_iter().enumerate() {
+        for (k, (p, c)) in [(b.pos[v as usize], f.at), (posed[v as usize], at_pose)].into_iter().enumerate() {
             if (p - c).length() < 0.35 {
                 ext[k].0 = ext[k].0.min(p);
                 ext[k].1 = ext[k].1.max(p);
@@ -175,14 +182,14 @@ fn camera_of(o: &Outcome, f: &Finding) -> ([Vec3; 2], Vec3, f64, f64) {
     if d.length_sq() == 0.0 {
         d = Vec3::new(0.3, 0.4, 1.0).normalize_or_zero();
     }
-    let moved = (f.at_pose - f.at).length();
+    let moved = (at_pose - f.at).length();
     let mut reach = (size * 0.6).clamp(0.08, 1.2);
     let targets = if moved < reach {
         reach = (reach + moved * 0.5).min(1.2);
-        let m = (f.at + f.at_pose) * 0.5;
+        let m = (f.at + at_pose) * 0.5;
         [m, m]
     } else {
-        [f.at, f.at_pose]
+        [f.at, at_pose]
     };
     let half = geom::math::sin_cos_deg(FOV * 0.5);
     (targets, d, reach / (half.0 / half.1), reach)
@@ -297,7 +304,7 @@ fn draw(dev: &Device, model: &Model, o: &Outcome) -> Result<Vec<Vec<u8>>> {
                         bone(&mut img, &cam, ends[j].0, ends[j].1);
                     }
                 }
-                let at = if posed { f.at_pose } else { f.at };
+                let at = if posed { pose_place(o, f) } else { f.at };
                 if let Some(a) = project(&cam, VW, VH, at) {
                     ring(&mut img, VW, VH, a.0, a.1, 11.0, 3.0, [235, 30, 30]);
                 }
