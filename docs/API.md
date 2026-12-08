@@ -68601,7 +68601,8 @@ plan -- (JD31) walls, rooms and the doors, windows and openings in them (SH-213,
                                    (User.JFD_WallThickness)
   opening_kind(doc, s) -> Option<u8>         User.JFD_Opening: 1 door, 2 window, 3 opening
   dock_kind(doc, s) -> f64          (JD44) User.JFD_DockKind: which walls and openings belong
-                                   together (0 or none: building walls, 1: air ducts)
+                                   together (0 or none: building walls, 1: air ducts; (JD48) 2:
+                                   roads, 3: metro lines of the map stencils)
   Axis / axes(doc, s)              the straight pieces of a wall's axis on the page
   Fit / fit(doc, owner, s, reach)  where an opening would sit: the nearest piece of an axis its
                                    middle lies on (within half the thickness and `reach`), its
@@ -68642,6 +68643,11 @@ them as doors do into walls, but a door never docks into a duct nor a damper int
 join walls of their own kind only, and a duct's end only to a connection point of another duct
 (end to end), never onto its axis (a duct running into the side of another one would draw
 through it: a branch is a fitting).
+
+(JD48) The roads and metro lines of the map stencils (stencils/map_roads, map_transport,
+map_metro) are walls of kinds 2 and 3: a road's end joins the end of another road or its axis (a
+junction, like a wall's T), junction shapes carry an axis and points at their arms, and stations,
+bridges and road breaks dock into them as openings.
 ```
 
 - **`struct Axis`**
@@ -68660,7 +68666,8 @@ through it: a branch is a fitting).
 
 - **`fn dock_kind(doc: &Document, s: ShapeRef) -> f64`**
   (JD44) the kind of a wall or opening (User.JFD_DockKind; 0 without the cell: building walls,
-  doors and windows; 1: air ducts and what sits in them): only the same kind docks and joins
+  doors and windows; 1: air ducts and what sits in them; (JD48) 2: roads, 3: metro lines): only the
+  same kind docks and joins
 
 - **`fn axis_section(doc: &Document, s: ShapeRef) -> Option<u32>`**
   the number of a wall's axis section (Geometry&lt;n>), None: no wall
@@ -72856,7 +72863,7 @@ FILE_PREFIX: &str = "jfd_"
 /// (JD46) `furnishing`: the furnishing stencils of the building plan (interior, office equipment
 /// and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und
 /// Grundrisse › Einrichtung
-CATEGORIES: [&str; 19] = ["general", "flowchart", "business", "engineering", "netw ...
+CATEGORIES: [&str; 20] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)

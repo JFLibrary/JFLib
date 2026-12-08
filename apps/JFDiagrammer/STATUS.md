@@ -36,7 +36,8 @@ Leseschlüssel:
   JD43 (Flussdiagramm-Normen und ältere Notationen: SH-017, SH-020, SH-022, SH-279 bis SH-282, VL-24, VL-25),
   JD44 (Haustechnik: SH-175, SH-184 bis SH-187, SH-201 bis SH-206, VL-62), JD45 (Gebäude, Sicherheit und Fabrik: SH-160,
   SH-163, SH-167, SH-180, SH-181, SH-189 bis SH-191, SH-198 bis SH-200, SH-211, SH-212, VL-63) und JD46 (Einrichtung des
-  Bauplans: SH-161, SH-165, SH-169, SH-173, SH-182, SH-188, SH-207 und ihre Visio-2013-Zeilen).
+  Bauplans: SH-161, SH-165, SH-169, SH-173, SH-182, SH-188, SH-207 und ihre Visio-2013-Zeilen), dazu JD48 (Karte und
+  Wegbeschreibung: SH-216 bis SH-221, VL-64).
 
 ## Zusammenfassung
 
@@ -79,16 +80,16 @@ Leseschlüssel:
 | 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
 | 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 | 0 | 0 | 0 |
 | 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
-| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 118 | 0 | 14 |
+| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 124 | 0 | 14 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 5.2 Vorlagen nach Kategorie | 7 | 0 | 0 | 13 | 0 | 0 | 15 | 1 | 0 |
+| 5.2 Vorlagen nach Kategorie | 7 | 0 | 0 | 13 | 0 | 0 | 16 | 1 | 0 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 | 1 | 1 | 0 |
-| **zusammen** | **201** | **79** | **1** | **178** | **39** | **40** | **135** | **3** | **14** |
+| **zusammen** | **201** | **79** | **1** | **178** | **39** | **40** | **142** | **3** | **14** |
 
 P2-Zeilen, die schon fertig sind (178): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-12, VL-22, VL-23, VL-30, VL-32, VL-33, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 
-P3-Zeilen, die schon fertig sind (135): RK-07, SH-001, SH-005, SH-010, SH-017, SH-020, SH-022, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-077, SH-078, SH-079, SH-080, SH-081, SH-082, SH-083, SH-084, SH-085, SH-086, SH-087, SH-088, SH-089, SH-090, SH-091, SH-092, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-160, SH-161, SH-163, SH-165, SH-167, SH-169, SH-173, SH-175, SH-180, SH-182, SH-184, SH-185, SH-186, SH-187, SH-188, SH-189, SH-191, SH-198, SH-199, SH-200, SH-201, SH-202, SH-203, SH-204, SH-205, SH-206, SH-207, SH-211, SH-212, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-241, SH-242, SH-243, SH-244, SH-245, SH-246, SH-247, SH-248, SH-249, SH-250, SH-259, SH-260, SH-261, SH-262, SH-263, SH-264, SH-265, SH-279, SH-280, SH-281, SH-282, VL-24, VL-25, VL-34, VL-35, VL-36, VL-37, VL-41, VL-42, VL-62, VL-72, VL-73, VL-74, VL-80, VL-81, VL-82, AS-08.
+P3-Zeilen, die schon fertig sind (142): RK-07, SH-001, SH-005, SH-010, SH-017, SH-020, SH-022, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-077, SH-078, SH-079, SH-080, SH-081, SH-082, SH-083, SH-084, SH-085, SH-086, SH-087, SH-088, SH-089, SH-090, SH-091, SH-092, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-160, SH-161, SH-163, SH-165, SH-167, SH-169, SH-173, SH-175, SH-180, SH-182, SH-184, SH-185, SH-186, SH-187, SH-188, SH-189, SH-191, SH-198, SH-199, SH-200, SH-201, SH-202, SH-203, SH-204, SH-205, SH-206, SH-207, SH-211, SH-212, SH-216, SH-217, SH-218, SH-219, SH-220, SH-221, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-241, SH-242, SH-243, SH-244, SH-245, SH-246, SH-247, SH-248, SH-249, SH-250, SH-259, SH-260, SH-261, SH-262, SH-263, SH-264, SH-265, SH-279, SH-280, SH-281, SH-282, VL-24, VL-25, VL-34, VL-35, VL-36, VL-37, VL-41, VL-42, VL-62, VL-64, VL-72, VL-73, VL-74, VL-80, VL-81, VL-82, AS-08.
 <!-- summary:end -->
 
 ## Offene Entscheidungen des Nutzers
@@ -943,6 +944,12 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-211 | Videoüberwachung (`bld_video`, 16; Kameras mit Blickfeld in echter Größe aus Reichweite und Blickwinkel) | P3 | fertig | dio stencils/bld (camera), building_templates.uis; in Visio 16 geprüft (JD45-Gegenprobe) | – |
 | SH-212 | Wände, Rohbau und Strukturen (`bld_structure`, 41; Titel „Wände, Rohbau und Tragwerk“; die Grundteile von SH-213 als Kopien, dazu Außenwand, Türen und Fenster nach DIN 1356-1, die in Wände einrasten, Stützen, Unterzug, Rasterachse, Bodenplatte, Türen- und Fensterliste) | P3 | fertig | dio stencils/bld (dock); in Visio 16 geprüft (JD45-Gegenprobe) | – |
 | SH-213 | Wände, Türen und Fenster (`walls`, 15) | P2 | fertig | dio stencils/plans/dock, dio stencils/plans/join, plans_walls.uis; in Visio 16 geprüft (JD31-Gegenprobe) | – |
+| SH-216 | Freizeitanlagen-Shapes (`map_recreation`, 28; Titel „Freizeitanlagen“; eigene Piktogramme auf Kacheln von 10 mm in der Variantenfarbe des Designs) | P3 | fertig | dio stencils/directions, directions.uis | – |
+| SH-217 | Shapes für markante Gebäude o.ä. (`map_landmarks`, 33; Titel „Markante Gebäude“; 3D-Symbole in der Schrägansicht von JD37, Ziel, Nordpfeil, Maßstab für Skizzen statt Visios Maßstab) | P3 | fertig | dio stencils/directions, directions.uis | – |
+| SH-218 | Stadtbahn-Shapes (`map_metro`, 8; Linien als Wände eigener Art, die sich aneinanderfügen; Stationen rasten ein; Umsteigestation, Haltestellenbeschriftung) | P3 | fertig | dio stencils/directions (station, starters) | – |
+| SH-219 | Straßen-Shapes (`map_roads`, 14; Straßen als Wände eigener Art: Enden fügen sich an Kreuzungen, Kurven und auf eine Achse, Breite aus den Shape-Daten; Brücke und Straßenunterbrechung rasten ein; Kleeblatt, Raute) | P3 | fertig | dio stencils/directions (join, junction, bridge), directions.uis | – |
+| SH-220 | Verkehrs-Shapes (`map_transport`, 29; Verkehrszeichen nach dem Wiener Übereinkommen in der Form der StVO; intelligente Straßen mit Straßenart, Biegepunkten, Entfernung, Kreuzungen und Versatz) | P3 | fertig | dio stencils/directions (smart, smartjunction), directions.uis | Visios Steuerpunkt „An benachbartes Straßenstück kleben“ fehlt mit Absicht: freie Enden fügen sich von selbst an |
+| SH-221 | Wegbeschreibung 3D-Shapes (`map_directions_3d`, 39; isometrische Kacheln 20 × 10 mm, Pin in der Mitte der Bodenzelle) | P3 | fertig | dio stencils/directions (starters), directions.uis | Kacheln drehen nicht (Spiegeln statt Drehen); Kurve und Rampe nur in den Lagen, die Spiegeln ergibt |
 | SH-222 | Chen-Datenbanknotation (`db_chen`, 10) | P2 | fertig | dio stencils/software, software_templates.uis | – |
 | SH-223 | Crow's Foot-Datenbanknotation (`db_crows_foot`, 7; Titel „Krähenfuß-Datenbanknotation“) | P2 | fertig | dio stencils/software/lists, software_lists.uis, software_templates.uis | – |
 | SH-224 | Entitätsbeziehung (`db_entity_relationship`, 9) | P2 | fertig | dio stencils/software/lists | – |
@@ -1053,6 +1060,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | VL-61 | Elektro- und Telekommunikationsplan (`electrical_plan`) | P2 | fertig | dio templates; in Visio 16 geprüft (JD31-Gegenprobe) | – |
 | VL-62 | HLK-Plan, HLK-Steuerungslogik, Sanitär- und Rohrleitungsplan (`hvac_plan`, `hvac_control`, `plumbing_plan`, je mit Startdiagramm) | P3 | fertig | dio templates, services_templates.uis; in Visio 16 geprüft (JD44-Gegenprobe) | – |
 | VL-63 | Deckenspiegel, Lageplan, Raumplan, Fabrikplan, Sicherheits- und Zutrittsplan, Flucht- und Rettungsplan (`ceiling_plan`, `site_plan`, `space_plan`, `plant_layout`, `security_plan` mit Startdiagrammen; Flucht- und Rettungsplan ist JD34s `escape_plan`) | P3 | teilweise | dio templates, building_templates.uis; in Visio 16 geprüft (JD45-Gegenprobe) | Lageplan ohne Außenanlagen (Wege, Bäume, Parkplätze, Zäune: spätere Welle); Deckenspiegel ohne Rasterdecke und Lüftungsauslässe (Haustechnik, JD44) |
+| VL-64 | Wegbeschreibung, Wegbeschreibung 3D (`directional_map`, `directional_map_3d` mit Startdiagrammen) | P3 | fertig | dio templates, dio stencils/directions (starters), directions.uis | – |
 | VL-70 | UML (Klasse, Sequenz, Anwendungsfall, Aktivität, Komponente, Verteilung, Zustand, Kommunikation) | P2 | fertig | software_templates.uis, dio templates | – |
 | VL-71 | Datenbankmodell (Krähenfuß, Chen, IDEF1X, UML-Datenbank, objektrelational) | P2 | fertig | software_templates.uis, dio templates | – |
 | VL-72 | Datenflussdiagramm (Gane-Sarson, Yourdon) (`dfd`, Startdiagramme Yourdon und Gane-Sarson, Regelsatz) | P3 | fertig | dataflow_templates.uis, dio templates | – |

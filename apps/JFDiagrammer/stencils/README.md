@@ -1559,9 +1559,27 @@ Helfer in `dir_common/dcommon.py` (Kopf lesen) und `dir_common/iso.py`.
   Nutzers); **markante Gebäude** als 3D-Symbole von JD37 (Töne der Variantenfarbe, `icon3d_common/tones.inc`), der Name
   darunter mit gelbem Punkt; **Wegbeschreibung 3D** isometrisch (2:1), eine Zelle 20 × 10 mm, der Pin in der Mitte der
   Bodenzelle, Bodenstücke ohne Umriss.
+- **Intelligente Straßen** (SH-220: Straße 1–3, mit Entfernung, Kreuzung 1/2, Straße mit Versatz) sind 1D-Gruppen und
+  Wände derselben Art: die Achse ist die eigene Geometrie der Gruppe, ein Linienzug über die gelben Biegepunkte (jedes
+  gerade Stück nimmt Einmündungen und Öffnungen), das Band ein Teil als Linie so breit wie die Straße (runde Enden und
+  Ecken, wie Visio seine Straßen zeichnet), Mittellinie bzw. Mittelstreifen eigene Teile, um eine halbe Breite vor den
+  freien Enden gekürzt. Die Straßenart (Shape-Daten und Kontextmenü wie die Typwahl von BPMN) setzt Breite (8 / 6,5 /
+  5 / 3,5 / 2,5 mm) und Markierung. Visios Steuerpunkt „An benachbartes Straßenstück kleben“ braucht es nicht: freie
+  Enden fügen sich von selbst an.
+- **Anschlussstellen** (Kleeblatt, Raute) sind Gruppen: die untere Straße, Schleifen bzw. Rampen und die obere Straße
+  mit dunklen Brückenrändern als eigene Teile (Flächen eines Shapes höben sich auf), Achse und Punkte wie bei den
+  Kreuzungen. **Brücke** und **Straßenunterbrechung** sind Öffnungen der Straßen.
+- **Nummernschilder** (Straßennummer 1/2, Europastraße, Anschlussstellennummer, Pfeilwegweiser) tragen die Nummer bzw.
+  das Ziel als Text des Shapes (fett, auf dem Schild), die übrigen Buchstaben und Zeichen sind Geometrie.
+- **Maßstab** (SH-217): eine eigene Leiste in Papiergröße, die Entfernung am Ende ist Text; die Maßstabsleiste der
+  Bemaßung (SH-267, in Metern auf der Seite) passt nicht zur Skizze.
+- **3D-Kacheln drehen nicht**, sie werden waagerecht gespiegelt (u und v tauschen); flache Kacheln auch um 180 Grad.
+  Die QuickInfo jeder Straßenkachel sagt, wohin sie führt und was Spiegeln ergibt.
 - **NameU eindeutig über alle Schablonen** („Map …“, „3-D …“, „… sign“); Prüfung `stencils/directions/names`.
 - Prüfen: `diagramiotest --check --only stencils/directions`; Ansicht `--write-jd48-overview DIR [--folder F]` (mit
-  `JFD_SOURCES_DIR=apps/JFDiagrammer` die Quellen von der Platte), Probeblatt `--write-jd48-probe DIR`.
+  `JFD_SOURCES_DIR=apps/JFDiagrammer` die Quellen von der Platte), Probeblatt `--write-jd48-probe DIR`, für Visio
+  `--write-jd48-gegenprobe DIR` (Schablonen, Vorlagen VL-64 mit Startdiagrammen, Probeblatt, alle Shapes, das
+  Klebe-Blatt `JD48-Kleben.vsdx`).
 
 ## Datengrafiken (JD19)
 

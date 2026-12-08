@@ -188,6 +188,12 @@ Kanal.
 Rettungsplan von VL-63 ist JD34s `escape_plan`. Wände und Türen der Startdiagramme rasten wie in JD31 ein; Kameras bekommen
 Reichweite und Blickwinkel über `Prop.Range`/`Prop.ViewAngle`.
 
+(JD48) `make_map_templates.py` schreibt die Vorlagen von VL-64 (Kategorie `maps`, A4/Letter quer 1:1, eine Wegbeschreibung ist
+eine Skizze): `directional_map` (Wegbeschreibung: Straßen, Verkehr, markante Gebäude, Stadtbahn, Freizeitanlagen; Startdiagramm
+„Beispiel: Anfahrt“) und `directional_map_3d` (Wegbeschreibung 3D: die isometrischen Kacheln und die markanten Gebäude; Startdiagramm
+„Beispiel: Anfahrt 3D“, Kacheln von hinten nach vorn auf dem Raster). Das Werkzeug fügt die Straßen der Startdiagramme aneinander und
+an Kreuzung und Kurve und lässt die Stationen in die Linie einrasten (`diagram_core::plan`), wie die App beim Ablegen.
+
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
 Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).
