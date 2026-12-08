@@ -1,9 +1,11 @@
 #!args --check
 #!timeout 300
-# gamecad --check runs in the console: every test group of GameCAD's core (docs/GAMECAD.md, "Stand GC1 und GC2"):
-# model (ids, order, centimetres), file (the .citymap round trip, the reader's errors with their lines), fuzz (every
-# truncation and thousands of changed bytes: no panic, what is read writes back the same), checks (each rule broken on
-# purpose on a small plan), export (citymap.jfs: its form, game 2's coordinates, rings and fronts), script (JFScript
-# reads the export), draw (the scene, pixels of the CPU path, picking, an edit), draft (plans/entwurf_1.citymap: the
-# same bytes, every rule passed, what docs/GAME2.md "Inhalt" asks for, its export read by JFScript); exit code 1 when a
-# check fails.
+# gamecad --check runs in the console: every test group of GameCAD's core (docs/GAMECAD.md, "Stand GC1 und GC2",
+# "Stand GC3"): model (ids, order, centimetres), file (the .citymap round trip, the reader's errors with their lines),
+# fuzz (every truncation and thousands of changed bytes: no panic, what is read writes back the same), checks (each
+# rule broken on purpose on a small plan), export (citymap.jfs: its form, game 2's coordinates, rings and fronts),
+# script (JFScript reads the export), draw (the scene, pixels of the CPU path, picking, an edit), derive (GC3 on a small
+# grid town: blocks, parcels, a bridge, the same bytes when derived again, a hand edit kept), draft
+# (plans/entwurf_1.citymap: the same bytes, every rule passed, what docs/GAME2.md "Inhalt" asks for, its export read by
+# JFScript), draft2 (plans/entwurf_2.citymap, the grown old town: the same, derived to itself, narrow parcels, curved
+# ways); exit code 1 when a check fails.

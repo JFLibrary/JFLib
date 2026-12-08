@@ -347,6 +347,8 @@ pub fn draft2(c: &mut Ctx) {
             }
         }
     }
+    c.note(&format!("draft 2: the old town's parcels {} m front (median), {} m deep; the station quarter's {} m; {curved} curved ways", crate::format::num(mf),
+                    crate::format::num(md), crate::format::num(mw)));
     c.note(&format!("draft 2: the checks {check_ms} ms, the derivation {derive_ms} ms"));
 }
 

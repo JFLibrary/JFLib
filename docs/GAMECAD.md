@@ -205,10 +205,7 @@ Export als Baukörper in `modeltool`, nur als Probe), `beschriftung_vorher_*.png
 
 **Offen:**
 
-- GC3 verdrahten, wenn `lib/geom` und dieser Zweig zusammengeführt sind: abgeleitete Straßenflächen statt der runden
-  Enden der Bänder (die Prüfung misst heute bis an die Rundung: wo eine breite Straße an einer Kreuzung in eine
-  schmalere übergeht, endet sie im Entwurf am Rand der Querstraße), Blöcke aus dem Graphen, Parzellen entlang der
-  Blockseiten, automatische Brücken.
+- ~~GC3 verdrahten~~: erledigt, siehe „Stand GC3 in der App und Entwurf 2“ am Ende.
 - **Gelände (GC5):** im selben Plan als eigene Arten, etwa `height` (ein Punkt mit `at x y z`) und `contour` (eine
   Höhenlinie mit ihrer Höhe), dazu Höhen an Wegen, wo sie nötig sind; damit die Version 2 des Formats. GameCAD 1
   verweigert solche Dateien klar. Der Export bekäme die Höhen dazu, ohne die Felder von Version 1 zu ändern.
@@ -378,3 +375,103 @@ rot, Einmündung orange, Sackgasse blau), Wasser blau, Brückendecks braun.
   Fall für das Verschieben von Hand.
 - Sehr flache Kreuzungen (unter etwa 20°) geben lange Kreuzungsflächen, die mehrere Knoten zusammenfassen.
 - Knicke innerhalb einer Linie werden innen nicht gerundet (siehe Entscheidungen).
+
+## Stand GC3 in der App und Entwurf 2 (08.12.2026)
+
+Auf dem Zweig `claude/gamecad-app` nach dem Zusammenführen von `claude/gamecad-plan` und `claude/gamecad-geom`
+(8bffd5b78), noch nicht gemergt. Die App ruft `geom::plan` auf (`src/derive.rs`); `lib/geom` ist unverändert.
+
+**Was die App ableitet** (Befehl „Ableiten“, Strg+D, im Menü Bearbeiten und in der Werkzeugleiste; `gamecad --derive
+EIN AUS` ohne Fenster):
+
+- **Das Netz:** jede Straße, Gasse und jeder Weg als Mittellinie mit ganzer Breite (Fahrbahn und Gehwege) und
+  Eckradius (neue Angabe `radius` an Wegen; ohne sie 0, so bleibt Entwurf 1, wie er war; neue Wege bekommen 4 m,
+  Landstraßen 6, Gassen 1,5, Wege 1); jeder Platz als dünne geschlossene Linie seines Rands (0,1 m, Eckradius 2 m):
+  so mündet ein Weg an einem sauberen Mund in den Platz, und das Land am Platz hat dort seine Vorderseite.
+- **Die Straßenfläche** in Stücken (Strecken und Kreuzungen). Die Ansicht zeichnet sie statt der Bänder: Kreuzungen
+  und Plätze gehen ineinander über, keine runden Enden ragen in einen Platz, Kreuzungen etwas dunkler, Bordsteine an
+  den Vorderseiten; darüber die Fahrbahn und eine feine Mittellinie (für den Fang). Wird ein Weg gezogen, zeichnet
+  sie ihn bis zum Loslassen als Band (schnell), dann wieder als Fläche.
+- **Die Blöcke:** das Land zwischen den Straßen (die Welt ohne Wasser, Plätze, Gleise und Grün). Parzellen bekommen
+  nur Blöcke innerhalb einer Schleife von Wegen bis 40 000 m² (nicht das offene Land zwischen Landstraßen, nicht das
+  Land außerhalb jeder Schleife), auch an Wasser und Grün.
+- **Die Parzellen** je Block entlang seiner Vorderseiten (neue Angaben am Block: `parcels` schmalste und breiteste
+  Front und Tiefe, `seed`; ohne sie die Vorgabe nach den Wegen, an denen er am längsten liegt: Gassen und Plätze 5 bis
+  10 m bei 30 m Tiefe, Straßen 7 bis 12 m bei 35 m, Landstraßen 14 bis 24 m bei 45 m; der Samen aus der Lage des
+  Blocks). Werte einer Parzelle aus ihrer Lage: am Platz ein Laden, sonst meist Wohnen, einige Läden und Werkstätten;
+  schmale Fachwerk mit Satteldach, breite Backstein und Putz. Eine abgeleitete Parzelle ohne 2 m Vorderseite an einer
+  Straße, Gasse oder einem Platz (nur hinter einem Weg, die Spitze einer Ecke, eingeschlossen hinter anderen) bleibt
+  weg; ihr Land wird Hof.
+- **Die Brücken:** wo die Mittellinie eines Wegs über Wasser läuft und keine von Hand gezeichnete Brücke es überspannt,
+  eine abgeleitete (2 m auf jedes Ufer, so breit wie der Weg, Holz bei Wegen, sonst Stein).
+
+**Von Hand bleibt von Hand:** Blöcke, Parzellen, Sonderbauten und Brücken tragen `derived`. Ändert man eine
+abgeleitete Parzelle oder Brücke (ihre Punkte durch Ziehen, ihre Angaben oder den Namen in der Seitenleiste), verliert
+sie das Merkmal („gesperrt“) und bleibt beim nächsten Ableiten, wie sie ist; das Häkchen „Abgeleitet“ in der
+Seitenleiste zeigt und setzt es. Beim Ableiten werden alle abgeleiteten Blöcke, Parzellen und Brücken entfernt und neu
+gemacht; was von Hand ist (Parzellen ohne Merkmal und alle Sonderbauten) wird je Block vorher abgezogen, die neuen
+Parzellen legen sich darum herum. Ein neuer Block übernimmt Breiten, Tiefe und Samen vom alten abgeleiteten Block, in
+dem sein innerer Punkt liegt; ein Ding mit denselben Punkten wie vorher behält seine Nummer. So gibt ein unveränderter
+Plan beim nächsten Ableiten dieselben Bytes (getestet am Raster der Tests und an Entwurf 2).
+
+**Prüfregeln mit der Straßenfläche:** Zugang: eine Kante zählt, wo sie höchstens 1,5 m vom Rand der Straßenfläche an
+einer Seite, einem Ende oder einer runden Ecke einer Straße, Gasse oder eines Platzes entlang läuft (oder in der
+Fläche liegt), die Vorderseite ist der längste Zug solcher Kanten an einem Weg (an einer gebogenen Gasse sind es
+mehrere kurze; die Seiten einer Parzelle zählen nicht, wo sie die Front verlassen). Überlappung: ein Weg gegen
+Parzellen, Sonderbauten und Blöcke mit seiner Straßenfläche (die runden Ecken, wie sie sind); jedes Stück einer
+Mittellinie über Wasser muss auf einer Brücke liegen, die es ganz überspannt. Verweigert `lib/geom` ein Netz, gelten
+die Bänder der Mittellinien wie zuvor.
+
+**Export:** Wege mit `radius`, Blöcke mit `derived`, Breiten, Tiefe und Samen, Parzellen und Brücken mit `derived`,
+`street_areas` (je Stück der Weg oder die Kreuzung, Fläche, Ringe in `[x, z]`); die Vorderseite einer Parzelle ist die
+längste Kante ihres Zugs, `length` der ganze Zug.
+
+**Entwurf 2** (`apps/gamecad/plans/entwurf_2.citymap`, erzeugt von `tools/entwurf_2.py all`): die gewachsene
+Altstadt nach der Entscheidung oben. Ein ungleiches Oval (etwa 400 × 440 m, länger von Nord nach Süd, die Ostseite
+am Fluss) aus vier Straßen auf der alten Mauer, Nordwall, Ostwall, Südwall, Westwall; Obertor, Untertor und Brückentor
+als Punkte, zwei Reste der Stadtmauer davor. Der Markt als lange, ungleiche Aufweitung der Hohen Straße zwischen
+Westtor und Brücke (elf Ecken, etwa 130 × 65 m) mit Rathaus, Marktbrunnen, Denkmal, der Uhrmacherei Haberland, zwölf
+benannten Läden und dem Gasthaus „Zum Goldenen Hirsch“; die Stadtkirche St. Martin auf ihrem eigenen Kirchplatz, der
+Kirchhof daneben, die Lateinschule am Platz; drei kleine Plätze, wo Gassen sich treffen (Holzmarkt, Salzplatz,
+Brunnenplatz); 23 Gassen, die meisten gebogen, die dem Fluss und dem Hang folgen; vor dem Ostwall die
+Gerberstraße, der Mühlgraben mit der Kalmemühle, drei abgeleitete Stege über ihn. Westlich des Rings das
+Bahnhofsviertel um 1890: gerade Straßen im Raster, Blöcke um 70 × 60 bis 90 m, Bahnhof, Bahnhofsplatz, Post, Hotel Bahnhof;
+die Bahn dafür weiter nach Westen. Fluss, Alte Brücke, Uferweg, Festwiese, Schloss mit Park und gewundener
+Schlossstraße, Straßenbahn Bahnhof – Markt – Schloss (acht Haltestellen), Gut, Dorf, Wald, Felder und Landstraßen wie
+in Entwurf 1. 1134 Objekte, 36 Blöcke, 874 Parzellen (835 abgeleitet; 39 von Hand: die benannten Läden, drei
+Gasthäuser, Höfe des Dorfs und des Guts). Die Parzellen der Altstadt: Front im Median 7,7 m, im Mittel 20 m tief
+(höchstens 32 m; in schmalen Blöcken liegt die Rückseite in der Mitte), im Bahnhofsviertel Front im Median 17 m; 19
+gebogene Wege in der Altstadt. Er erfüllt alle Prüfregeln und leitet sich zu sich selbst ab.
+
+Wie er entstand: das Skript zeichnet, was ein Planer zeichnet (Fluss, Wege als geglättete Mittellinien, Plätze,
+Sonderbauten, Grün, Punkte und je Viertel einen abgeleiteten Block mit den Parzellenbreiten, von dem GC3 sie
+übernimmt), `gamecad --derive` macht Blöcke und Parzellen, dann passt das Skript an, was man von Hand anpasst (die
+Läden am Markt benennen und behalten, Gasthäuser, die Uhrmacherei aus einer Parzelle am Markt), und leitet noch einmal
+ab. Ab jetzt wird er in GameCAD weitergezeichnet. Entwurf 1 bleibt als Beispiel (Raster, Parzellen von Hand, Wege
+ohne Eckradius).
+
+**Tests:** `gamecad --check`: 194 Prüfungen in zehn Gruppen; neu „derive“ (ein Raster aus drei Straßen je Richtung
+mit Fluss und Schule: vier Blöcke, Parzellen, eine Brücke, keine Parzelle auf der Schule, zweimal abgeleitet dieselben
+Bytes, eine von Hand verkleinerte Parzelle bleibt mit Nummer und Werten, die anderen machen Platz, ein Block behält
+seine Breiten) und „draft2“ (Entwurf 2: dieselben Bytes, alle Regeln, zu sich selbst abgeleitet, der Inhalt oben,
+gebogene Wege, schmale Parzellen, JFScript liest den Export, Namen ohne Überdeckung, Bilder gleich). Die Prüfung
+von Entwurf 2 braucht 0,2 bis 0,6 s, das Ableiten 0,2 bis 0,7 s (Windows, Release, die Maschine unter Last).
+
+**Bilder** in `Documents\JFLib-wip-archiv\gamecad-app`: `entwurf2_welt.png`, `entwurf2_stadt.png`,
+`entwurf2_altstadt.png`, `entwurf2_markt.png`, `entwurf2_gasse_holzmarkt.png`, `entwurf2_gasse_salzplatz.png`,
+`entwurf2_kirchplatz.png`, `entwurf2_bahnhofsviertel.png`, `entwurf2_flussufer.png`; `gc3_kreuzung_westtor.png`,
+`gc3_kreuzung_obertor.png`, `gc3_markt_muendungen.png` (die Straßenfläche an Kreuzungen und am Markt),
+`gc3_abgeleitete_bruecken.png` (die Stege über den Mühlgraben), `gc3_entwurf1_markt.png` (Entwurf 1 mit der
+Straßenfläche, eckig), `gc3_handkante_vorher.png` und `gc3_handkante_nachher.png` (eine Parzelle von Hand 12 m
+vertieft, dann abgeleitet: sie bleibt, die Nachbarn machen Platz).
+
+**Offen:**
+
+- `geom::plan::parcels` gibt in verwinkelten Blöcken selten eine Parzelle zurück, deren `fronts` noch die Front
+  nennen, die sie in der letzten Säuberung an Nachbarn abgegeben hat (in Entwurf 2 sechs, eingeschlossen hinter
+  anderen). Die App prüft die Vorderseite deshalb selbst nach und lässt solche weg; besser wäre es in `lib/geom`.
+- „Zu nah am Wasser“ (eine Straßenfläche, die ins Wasser ragt, ohne dass die Mittellinie es kreuzt) prüft die Regel
+  mit der Straßenfläche nicht mehr; nur noch gegen Wasserflächen, nicht gegen den Fluss.
+- Das Bahnhofsviertel hat am Bahnhofsplatz zwei unregelmäßige Parzellen (die runde Ecke des Platzes); das ist der
+  Fall für Hand.
+- Danach (nach einem Ja): das Aussehen von JFDiagrammer (oben, „Weitere Entscheidungen“).

@@ -319,3 +319,18 @@ Putz	Plaster
 Backstein	Brick
 Sandstein	Sandstone
 Prüfung von „{}“: {} Befunde	Check of “{}”: {} findings
+# untranslated: rows added by `python build_rs.py i18n --update`; fill in the empty cells
+Ab&leiten	&Derive
+Abgeleitet: unverändert ({} Blöcke, {} Parzellen, {} Brücken)	Derived: unchanged ({} blocks, {} parcels, {} bridges)
+Abgeleitet: {} Blöcke, {} Parzellen, {} Brücken	Derived: {} blocks, {} parcels, {} bridges
+Der Plan lässt sich nicht ableiten: lib/geom hat das Wegenetz verweigert.	The plan cannot be derived: lib/geom refused the network of ways.
+ein Eckradius von 0 bis 100 m	a corner radius of 0 to 100 m
+„parcels“ braucht drei Zahlen: die schmalste und die breiteste Front und die Tiefe	“parcels” needs three numbers: the narrowest and the widest front and the depth
+Parzellen: Fronten von 0 bis 200 m, die schmalste nicht breiter als die breiteste, die Tiefe bis 200 m	Parcels: fronts of 0 to 200 m, the narrowest not wider than the widest, the depth up to 200 m
+Eckradius an Kreuzungen (m)	Corner radius at junctions (m)
+Parzellen des Blocks (0: die Vorgabe nach seinen Wegen)	The block's parcels (0: the default by its ways)
+schmalste Front (m)	narrowest front (m)
+breiteste Front (m)	widest front (m)
+Tiefe (m)	depth (m)
+Samen der Breiten	seed of the widths
+Neu ableiten	Derive again
