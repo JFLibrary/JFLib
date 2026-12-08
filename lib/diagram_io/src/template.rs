@@ -17,6 +17,8 @@
 //   set_stencil_windows(&mut doc, &list)   the windows part for these stencils (EX-11)
 //   info(&doc) -> Info              the catalogue's cells (the document sheet's JFD_ cells)
 //   registers(&doc)                 the context registers a template brought (VL-04)
+//   visio_registers(&doc)           (JD51) the registers a drawing Visio made from one of its
+//                                   templates asks for (its add-on events)
 //   to_drawing(&mut doc, lang)      a new drawing from a template (DF-05, VL-03)
 //
 // `files(name)` gives the text of "template.txt", of "<name>.starter" and of the rules file, all
@@ -188,8 +190,9 @@ pub const JFD_LAYER: &str = "JFD_Layer";
 
 /// the context registers a template may bring (VL-04): (JD28) "orgchart" the register
 /// Organigramm; (JD40) "timeline", "gantt", "calendar" the registers Zeitachse, Gantt-Diagramm,
-/// Kalender
-pub const REGISTERS: [&str; 5] = ["cff", "orgchart", "timeline", "gantt", "calendar"];
+/// Kalender; (JD51) "plan" the register Plan of building plans, "space_plan" the same register in
+/// its form for space plans, "process" the register Verfahrenstechnik
+pub const REGISTERS: [&str; 8] = ["cff", "orgchart", "timeline", "gantt", "calendar", "plan", "space_plan", "process"];
 
 const CT_VALIDATION: &str = "application/vnd.ms-visio.validation+xml";
 const REL_VALIDATION: &str = "http://schemas.microsoft.com/visio/2010/relationships/validation";
@@ -1856,6 +1859,53 @@ pub fn registers(doc: &Document) -> Vec<String> {
     user_value(doc, SheetRef::Document, JFD_REGISTERS)
         .map(|v| v.split(';').map(str::trim).filter(|s| !s.is_empty()).take(MAX_LIST).map(String::from).collect())
         .unwrap_or_default()
+}
+
+// (JD51) the add-ons whose events mark a drawing Visio made from one of its templates, and the
+// register of ours that drawing asks for (an EventItem's Target in document.xml's EventList; Visio
+// 16 starts the add-on when the drawing is made and opened, and shows its register while the
+// drawing is active).  Measured 2026-12-08 on drawings Visio 16 made from its German templates:
+// the building plans (floor, home, office, electrical, HVAC, plumbing, ceiling, plant, security
+// plan) "Aec", the space plan "Aec" and "FMModel" (the space plan's form of the register wins),
+// P&ID and process flow "PESolution", the Gantt chart "GC", timeline and calendar "ts" (the
+// calendar's document sheet has User.visCalTimeFormat, the timeline's User.visTLShowProps).
+// Visio's organization charts ("OrgC11") and cross-functional flowcharts ("CFF14") bring their
+// registers too; their registers are not looked up here.
+const VISIO_ADDONS: [(&str, &str); 4] = [("FMModel", "space_plan"), ("Aec", "plan"), ("PESolution", "process"), ("GC", "gantt")];
+
+/// (JD51) the context registers a drawing Visio made from one of its templates asks for (Visio's
+/// own add-on events, see VISIO_ADDONS; names of REGISTERS, each once): Visio's drawings show our
+/// registers too
+pub fn visio_registers(doc: &Document) -> Vec<&'static str> {
+    let mut targets: Vec<String> = Vec::new();
+    for e in doc.extras.items() {
+        let diagram_core::ExtraItem::Element(x) = e.item else { continue };
+        let s = doc.str(x);
+        if !s.trim_start().starts_with("<EventList") {
+            continue;
+        }
+        let mut rest = s;
+        while let Some(at) = rest.find("Target=") {
+            rest = &rest[at + 7..];
+            let Some(q) = rest.chars().next().filter(|c| *c == '\'' || *c == '"') else { continue };
+            let Some(end) = rest[1..].find(q) else { break };
+            targets.push(String::from(&rest[1..1 + end]));
+            rest = &rest[1 + end..];
+        }
+    }
+    let has = |name: &str| targets.iter().any(|t| t.eq_ignore_ascii_case(name));
+    let mut out: Vec<&'static str> = Vec::new();
+    for (addon, reg) in VISIO_ADDONS {
+        // the space plan's form of Plan replaces the building plan's
+        if has(addon) && !(reg == "plan" && out.contains(&"space_plan")) {
+            out.push(reg);
+        }
+    }
+    if has("ts") {
+        let calendar = user_value(doc, SheetRef::Document, "visCalTimeFormat").is_some();
+        out.push(if calendar { "calendar" } else { "timeline" });
+    }
+    out
 }
 
 // the text of a five-language list in `lang`, else the first one there

@@ -17,6 +17,7 @@ category: maps
 order: 87
 stencils: sanitary, piping_pipes1, piping_pipes2, piping_valves1, piping_valves2, walls, dimensions, annotations, title_blocks
 active: sanitary
+registers: plan
 starters: sample
 
 [PageSheet]

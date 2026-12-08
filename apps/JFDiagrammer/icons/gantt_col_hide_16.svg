@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Spalte ausblenden, 16 px</title>
+  <rect class="body" fill="#DCDEE1" x="2" y="6" width="3" height="1"/>
+  <rect class="body" fill="#DCDEE1" x="10" y="6" width="3" height="1"/>
+  <path class="ink" stroke="#1D2228" d="M5 5.5H1.5V14.5H5M10 5.5H13.5V14.5H10"/>
+  <path class="ink" stroke="#1D2228" d="M2 7.5H5M10 7.5H13"/>
+  <path class="tint" stroke="#1F5FA8" d="M5 5.5H7M8 5.5H10M5 14.5H7M8 14.5H10M5.5 6V7M5.5 8V10M5.5 11V13M9.5 6V7M9.5 8V10M9.5 11V13"/>
+</svg>

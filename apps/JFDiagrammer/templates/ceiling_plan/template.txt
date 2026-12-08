@@ -17,6 +17,7 @@ category: maps
 order: 85
 stencils: bld_structure, electrical_install, hvac_diffusers, bld_fire, bld_core, annotations
 active: electrical_install
+registers: plan
 starters: sample
 
 [PageSheet]

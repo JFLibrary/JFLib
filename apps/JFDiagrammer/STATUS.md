@@ -643,7 +643,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RK-09 | Symbol-Editor | P3 | fertig | master_props.uis (Symbol bearbeiten: Stift, OK schaltet „Symbol automatisch“ aus), master_files.uis (Visio 16 liest das Symbol); io stencil_own::tests::icons_go_through_decode_and_encode | – |
 | RK-10 | Master bearbeiten | P2 | fertig | master_window.uis (Register Master bearbeiten, Rückfrage, Instanzen folgen, Verwerfen), master_files.uis (Master einer Schablone) | – (im selben Fenster wie die Zeichnung, bis UI-01 mehrere Fenster bringt) |
 | RK-11 | Textbearbeitung | P1 | teilweise | tests/edit_text.uis, tests/fields.uis, tests/context_text.uis, tests/status_ribbon_3.uis (Feld, Link an) | Symbol und QuickInfo grau (P2), Minisymbolleiste (P2, ZF-11) |
-| RK-12 | Gantt-Diagramm, Wertstromdiagramm, Raumplan, Elektro u. a. | P3 | teilweise | gantt.uis (Register Gantt-Diagramm: Vorgang bearbeiten, einfügen, löschen, Einzug, Verknüpfen und Lösen); core gantt::tests | nur das Gantt-Diagramm; Wertstromdiagramm, Raumplan, Elektro und die übrigen vorlagenabhängigen Register |
+| RK-12 | Gantt-Diagramm, Wertstromdiagramm, Raumplan, Elektro u. a. | P3 | teilweise | gantt.uis, gantt_navigation.uis (Gantt-Diagramm: Vorgänge, Gliederung, Abhängigkeiten, (JD51) Spalten, Navigation, Arbeitszeit); plan_register.uis, plan_visio.uis (JD51: Plan der Baupläne: In Wände konvertieren, Anzeigeoptionen, Wand-Kontextmenü; mit Vorlage, nach Speichern, bei Visios Zeichnungen); space_plan.uis, space_plan_visio.uis (JD51: Plan des Raumplans: Shapes beschriften, Kategorie zuweisen, Daten, Raum-Explorer); process_register.uis, process_visio.uis (JD51: Verfahrenstechnik: Neu nummerieren, Kennzeichenformate, In Komponenten umwandeln, Diagrammoptionen, Komponenten- und Anschluss-Explorer); core gantt::tests, plan::tests, field::tests, tags::tests; io template::tests (Visios Add-on-Ereignisse) | Register Brainstorming, Pivotdiagramm, Websiteübersicht, Datenbank (eigene Etappen); Zeitachse: Datums-/Uhrzeitformat, Import/Export; Gantt: Arbeitszeit als Uhrzeit, Spalten einfügen nur die sieben eigenen; Plan: Wachstumsrichtung und Spiegeln (unsere Wände liegen mittig auf der Achse), Führungslinien in In Wände konvertieren nur als Führungslinie, Komponenten von Türen (Rahmen, Schwelle …), Raum: Automatische Anpassung an Wände; Verfahrenstechnik: eigene Kennzeichenformate hinzufügen, Shape-Konvertierung aus CAD; Wertstrom und Elektro haben in Visio 16 kein Register (nichts zu tun) |
 
 ### 3.11 Shapes-Seitenleiste
 
@@ -1044,7 +1044,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | VL-01 | Vorlagenkatalog | P1 | fertig | templates.uis, network_templates.uis | – |
 | VL-02 | Vorlagen-Inhalt | P1 | fertig | dio templates (402), templates.uis | – (Regelsätze werden mitgeschrieben, Prüfung erst JD24) |
 | VL-03 | Eigene Vorlagen | P1 | fertig | templates_own.uis (`.vstx` öffnen = neue Zeichnung; Dateimanager über PACKAGE `filetypes`) | – |
-| VL-04 | Vorlagenabhängige Register | P1 | fertig | templates.uis (CFF-Register mit der Vorlage) | – (übrige Register kommen mit P2/P3-Vorlagen) |
+| VL-04 | Vorlagenabhängige Register | P1 | fertig | templates.uis (CFF-Register mit der Vorlage), (JD51) plan_register.uis (Register Plan aus der Vorlage, nach Speichern und Öffnen), plan_visio.uis, space_plan_visio.uis, process_visio.uis (Register bei Zeichnungen aus Visios Vorlagen), io template::tests | – (übrige Register kommen mit P2/P3-Vorlagen) |
 
 ### 5.2 Vorlagen nach Kategorie
 

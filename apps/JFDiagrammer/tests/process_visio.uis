@@ -1,0 +1,10 @@
+#!args apps/JFDiagrammer/tests/plan_visio_pe.vsdx --no-system-fonts
+# JFDiagrammer, JD51: a drawing Visio made from its P&ID or process flow template brings the register
+# Verfahrenstechnik -- plan_visio_pe.vsdx is our own empty page (plan_page.vsdx) with the EventList
+# Visio 16 writes into drawings of those templates (EventItem Target "PESolution", measured
+# 2026-12-08): the register shows although the page has no component
+expect tab:"Verfahrenstechnik" exists
+expect tab:"Plan" missing
+click tab:"Verfahrenstechnik"
+click checkbox:"Komponenten-Explorer"
+expect text:"Keine Komponenten" exists

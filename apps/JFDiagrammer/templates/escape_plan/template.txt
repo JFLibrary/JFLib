@@ -17,6 +17,7 @@ category: maps
 order: 84
 stencils: escape_plan, walls, annotations
 active: escape_plan
+registers: plan
 starters: sample
 
 [PageSheet]

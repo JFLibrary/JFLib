@@ -109,7 +109,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/calendar.rs](#diagram_coresrccalendarrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/funcs.rs](#diagram_coresrcformulafuncsrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/gantt.rs](#diagram_coresrcganttrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/instance/master_edit.rs](#diagram_coresrcinstancemaster_editrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pert.rs](#diagram_coresrcpertrs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/timeline.rs](#diagram_coresrctimeliners) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/calendar.rs](#diagram_coresrccalendarrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/funcs.rs](#diagram_coresrcformulafuncsrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/gantt.rs](#diagram_coresrcganttrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/instance/master_edit.rs](#diagram_coresrcinstancemaster_editrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pert.rs](#diagram_coresrcpertrs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/timeline.rs](#diagram_coresrctimeliners) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tags.rs](#diagram_coresrctagsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/ics.rs](#diagram_iosrcicsrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/stencil_own.rs](#diagram_iosrcstencil_ownrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
@@ -64455,6 +64455,13 @@ CP_OPEN: &str = "{cp "
   whoever changes them (Datei › Eigenschaften, the title blocks of stencils/title_blocks)
   recalculates these cells (Engine::recalc_cells)
 
+- **`fn show_data(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, rows: &[&str]) -> Result<Vec<String>, EditError>`**
+  (JD51) the text of `shape` shows its shape data rows `rows` (Prop.&lt;row>), one per line, as
+  fields: Field rows 0 .. n-1 of the shape's own (an instance's master rows from n on stay, no
+  mark shows them) read the rows' values, in the format of their type (a text "@", a date
+  "{&lt;200>}", others the general format); rows the shape lacks are left out, without any the text
+  is empty -> the rows shown
+
 ### `diagram_core/src/formula/cellkind.rs`
 
 Source: [`lib/diagram_core/src/formula/cellkind.rs`](../lib/diagram_core/src/formula/cellkind.rs)
@@ -65265,6 +65272,7 @@ below them, progress, and finish-to-start links between tasks
                                 start from its predecessors, a summary row from its children
   relayout_scale(tx, eng, chart)   the ticks of both bands of the scale (master TICK_MASTER)
   attach_today / date_at / position_at / suggest   the today line, a page point's date and row
+  scroll_to / scroll_by        (JD51) the scale moved to a day or by one upper period
 
 The chart is a group (master "Gantt chart"); its rows, links and ticks are its members, made
 here from masters the chart names with USE (so they travel with a dropped chart).  A row reads the
@@ -65512,6 +65520,20 @@ COLUMNS: usize = 7
 - **`fn follow(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<(), EditError>`**
   the chart's rows recalculated in their order (a row reads the rows above and its children
   below), twice, then the links following their rows
+
+- **`fn scroll_to(cfg: &Config, day: f64) -> Config`**
+  (JD51) Navigation › Zum Anfang, Zum Ende, Zum Vorgang: the scale moved so that it begins with the
+  period of its lower band that holds day `day`, its length in days kept
+
+- **`fn scroll_by(cfg: &Config, later: bool) -> Config`**
+  (JD51) Navigation › Zurück, Weiter: the scale moved by one period of its upper band, earlier
+  (`later` false) or later, its length in days kept; the start goes to the beginning of a period
+
+```rust
+/// (JD51) the widths of the table's columns a chart starts with (mm): No., name, start, finish,
+/// duration, complete, resources (the last two hidden on a new chart)
+COLUMN_WIDTHS_MM: [f64; COLUMNS] = [8.0, 45.0, 17.0, 17.0, 15.0, 19.0, 25.0]
+```
 
 - **`fn periods(start: f64, end: f64, scale: Scale, first: u32) -> Vec<(f64, f64)>`**
   the periods of `scale` that meet the days `start` .. `end` (end excluded): (first day, first
@@ -68739,6 +68761,9 @@ plan -- (JD31) walls, rooms and the doors, windows and openings in them (SH-213,
   tidy(tx, eng, wall)              the axis points nothing is glued to any more go
   forget(tx, eng, owner, &deleted) (glue::detach) before walls are deleted: the openings in them
                                    keep their thickness as a constant
+  wall_edges(doc, shapes, min, tol) (JD51) Plan › In Wände konvertieren: the straight edges of
+                                   the shapes' outlines on the page, shared ones once
+  lay_wall(tx, eng, wall, a, b)    (JD51) a wall's ends free at a and b (join them afterwards)
 
 The masters are stencils/walls (make_walls.py; stencils/README.md "Pläne und Grundrisse"): a
 wall is a 1-D shape on its axis, a room a 2-D shape whose axis is a rectangle; the axis is a
@@ -68828,6 +68853,15 @@ through it: a branch is a fitting).
   after a drop or a move of `shapes`: openings dock into the walls they lie on, walls join the
   walls their free ends lie on -> the shapes that changed (connectors and glued shapes follow in
   the app)
+
+- **`fn wall_edges(doc: &Document, shapes: &[ShapeRef], min: f64, tol: f64) -> Vec<[[f64; 2]; 2]>`**
+  (JD51) the walls the outlines of `shapes` give: the straight edges of their shown geometry on
+  the page (shapeops::straight_edges), each at least `min` long, an edge two shapes share (either
+  way round, within `tol`) once, in the order of the shapes and their edges
+
+- **`fn lay_wall(tx: &mut Transaction, eng: &mut Engine, wall: ShapeRef, a: [f64; 2], b: [f64; 2]) -> Result<(), EditError>`**
+  (JD51) a wall laid on an edge: its ends free at `a` and `b` (page coordinates, the pin follows);
+  join the walls afterwards (docked) so that their corners meet
 
 ### `diagram_core/src/pointglue.rs`
 
@@ -70470,6 +70504,8 @@ aktualisieren (SP-16)
                                            shape's around its geometry (frame.rs)
   geometry_bounds(doc, shape) -> Option<[f64; 4]>  the box of a shape's geometry in its own
                                            coordinates: arcs by their extremes (frame.rs)
+  straight_edges(doc, shape) -> Vec<[a, b]>  (JD51) the straight edges of its shown geometry on
+                                           the page (Plan › In Wände konvertieren)
 
 How an operation works:
 * Each input shape becomes an operand in page coordinates: its Geometry sections (hidden ones,
@@ -70524,6 +70560,11 @@ details in the JD21 notes):
   - `Fragment` -- Fragmentieren (Fragment): a shape for every region the outlines and lines make
   - `Intersect` -- Schneiden (Intersect): what all of them cover
   - `Subtract` -- Subtrahieren (Subtract): the primary shape without the others
+
+- **`fn straight_edges(doc: &Document, shape: ShapeRef) -> Vec<[[f64; 2]; 2]>`**
+  (JD51) the straight edges of a shape's shown geometry in page coordinates (a group's own and its
+  members'): the lines of every sub-path, a closed one's closing edge too; arcs and curves left
+  out (Plan › In Wände konvertieren)
 
 - **`fn available(doc: &Document, shapes: &[ShapeRef], op: Operation) -> bool`**
   whether `op` can run on these shapes (shapes[0] the primary one): Vereinigen and
@@ -71852,6 +71893,38 @@ flooded with texts that all fall on one slot).
 - **`fn is_empty(&self) -> bool`**
   whether the table holds nothing but the empty text and the known names
 
+### `diagram_core/src/tags.rs`
+
+Source: [`lib/diagram_core/src/tags.rs`](../lib/diagram_core/src/tags.rs)
+
+```text
+tags -- (JD51) the tags of process components (Verfahrenstechnik › Neu nummerieren, Tagformat
+anwenden, Tagformat bearbeiten in JFDiagrammer): a tag format is a text with one run of '#' where
+the number goes ("B-###": B-001, B-002 ... B-999, B-1000), without a run the number follows the
+text ("PI" -> PI1)
+
+  format(pattern, n)        the tag of number n
+  number_of(pattern, tag)   the number of a tag of that format (None: not of that format)
+  valid(pattern)            a usable format: not empty, at most one run of '#', no ';' '=' '|'
+  numbers(start, step, k)   the numbers of k components counted from start in steps
+
+Angenommen: the formats are our own (Visio's P&ID keeps its tag formats in its add-on); the run
+of '#' gives the least number of digits, more digits are written as they come.
+```
+
+- **`fn valid(pattern: &str) -> bool`**
+  whether `pattern` can be a tag format: not empty, at most one run of '#', none of the
+  characters the formats are stored with (';', '=', '|')
+
+- **`fn format(pattern: &str, n: u32) -> String`**
+  the tag of number `n` in format `pattern`
+
+- **`fn number_of(pattern: &str, tag: &str) -> Option<u32>`**
+  the number of `tag` when it is a tag of format `pattern` (the digits where the run is)
+
+- **`fn numbers(start: u32, step: u32, k: usize) -> Vec<u32>`**
+  the numbers of `k` components counted from `start` in steps of `step` (at least 1)
+
 ### `diagram_core/src/tools.rs`
 
 Source: [`lib/diagram_core/src/tools.rs`](../lib/diagram_core/src/tools.rs)
@@ -73131,6 +73204,8 @@ documents and .vstx files; and what the app does with a template, built-in or th
   set_stencil_windows(&mut doc, &list)   the windows part for these stencils (EX-11)
   info(&doc) -> Info              the catalogue's cells (the document sheet's JFD_ cells)
   registers(&doc)                 the context registers a template brought (VL-04)
+  visio_registers(&doc)           (JD51) the registers a drawing Visio made from one of its
+                                  templates asks for (its add-on events)
   to_drawing(&mut doc, lang)      a new drawing from a template (DF-05, VL-03)
 
 `files(name)` gives the text of "template.txt", of "<name>.starter" and of the rules file, all
@@ -73256,8 +73331,9 @@ JFD_RULE: &str = "JFD_Rule"
 JFD_LAYER: &str = "JFD_Layer"
 /// the context registers a template may bring (VL-04): (JD28) "orgchart" the register
 /// Organigramm; (JD40) "timeline", "gantt", "calendar" the registers Zeitachse, Gantt-Diagramm,
-/// Kalender
-REGISTERS: [&str; 5] = ["cff", "orgchart", "timeline", "gantt", "calendar"]
+/// Kalender; (JD51) "plan" the register Plan of building plans, "space_plan" the same register in
+/// its form for space plans, "process" the register Verfahrenstechnik
+REGISTERS: [&str; 8] = ["cff", "orgchart", "timeline", "gantt", "calendar", "pla ...
 ```
 
 - **`fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure, stencils: &dyn Fn(&str) -> Option<Document>) -> Result<Vec<BuiltTemplate>, SourceError>`**
@@ -73279,6 +73355,11 @@ REGISTERS: [&str; 5] = ["cff", "orgchart", "timeline", "gantt", "calendar"]
 
 - **`fn registers(doc: &Document) -> Vec<String>`**
   the context registers a template or a drawing made from one brought (JFD_Registers)
+
+- **`fn visio_registers(doc: &Document) -> Vec<&'static str>`**
+  (JD51) the context registers a drawing Visio made from one of its templates asks for (Visio's
+  own add-on events, see VISIO_ADDONS; names of REGISTERS, each once): Visio's drawings show our
+  registers too
 
 - **`fn to_drawing(doc: &mut Document, lang: usize)`**
   make a template a new drawing in language `lang` (an index into instance::LANGS; see the

@@ -48,6 +48,8 @@ const ID_GTASK: u32 = 0x7EF5_0000;
 const ID_CAL: u32 = 0x7EF6_0000;
 const ID_ENTRY: u32 = 0x7EF7_0000;
 const ID_FILE: u32 = 0x7EF8_0000;
+const ID_COLS: u32 = 0x7EF9_0000;
+const ID_WORK: u32 = 0x7EFA_0000;
 
 const MM: f64 = 1.0 / 25.4;
 
@@ -148,6 +150,17 @@ pub(crate) struct SchedState {
     file_target: Option<ShapeRef>,
     /// a chart or sheet dropped this pass: its dialog opens next
     after_drop: Option<ShapeRef>,
+    // (JD51) Spalte einfügen / ausblenden: the chart, true to show, the columns offered, the one chosen
+    cols: Shared<i32>,
+    cols_chart: Option<ShapeRef>,
+    cols_show: bool,
+    cols_list: Vec<usize>,
+    cols_pick: i32,
+    // (JD51) Arbeitszeit: the chart, the working days Monday .. Sunday
+    work: Shared<i32>,
+    work_chart: Option<ShapeRef>,
+    work_days: [i32; 7],
+    work_err: String,
     /// a shape to select next pass, its dialog to open
     select: Option<(ShapeRef, bool)>,
 }
@@ -171,7 +184,7 @@ pub(crate) fn has_calendar(app: &Diagrammer) -> bool {
 
 /// whether `id` is one of the registers' commands
 pub(crate) fn owns(id: u32) -> bool {
-    (GANTT_OPTIONS..=CAL_ENTRY_EDIT).contains(&id)
+    (GANTT_OPTIONS..=GANTT_WORKTIME).contains(&id)
 }
 
 // the chart a command acts on: the selected chart, the chart of a selected row or link, else the
@@ -213,6 +226,11 @@ pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
     let Some((doc, _)) = page_doc(app) else { return false };
     match id {
         GANTT_OPTIONS | GANTT_TASK_NEW | GANTT_MILESTONE_NEW | GANTT_IMPORT | GANTT_EXPORT => chart(app).is_some(),
+        // (JD51) the columns, the scale, the working time
+        GANTT_COL_INSERT => chart(app).and_then(|c| gantt::config(doc, c)).is_some_and(|cfg| cfg.widths.iter().any(|&w| w <= 0.0)),
+        GANTT_COL_HIDE => chart(app).and_then(|c| gantt::config(doc, c)).is_some_and(|cfg| cfg.widths.iter().enumerate().any(|(i, &w)| i != 1 && w > 0.0)),
+        GANTT_PREV | GANTT_NEXT | GANTT_GO_START | GANTT_GO_FINISH | GANTT_WORKTIME => chart(app).is_some(),
+        GANTT_SCROLL_TASK => rows(app).len() == 1,
         GANTT_TASK_DELETE | GANTT_INDENT | GANTT_OUTDENT => !rows(app).is_empty(),
         GANTT_TASK_EDIT => rows(app).len() == 1,
         GANTT_LINK => rows(app).len() >= 2,
@@ -387,6 +405,9 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
             }
             s.file.set(1);
         }
+        GANTT_COL_INSERT | GANTT_COL_HIDE => open_columns(app, id == GANTT_COL_INSERT),
+        GANTT_WORKTIME => open_worktime(app),
+        GANTT_PREV | GANTT_NEXT | GANTT_GO_START | GANTT_GO_FINISH | GANTT_SCROLL_TASK => scroll(app, id),
         CAL_CONFIGURE => {
             if let Some(s) = sheet(app) {
                 open_calendar(app, s);
@@ -832,6 +853,8 @@ pub(crate) fn dialogs(app: &mut Diagrammer, ui: &mut Ui) {
     calendar_dialog(app, ui);
     entry_dialog(app, ui);
     file_dialog(app, ui);
+    columns_dialog(app, ui);
+    worktime_dialog(app, ui);
 }
 
 fn row_label(ui: &mut Ui, text: &str) {
@@ -1355,4 +1378,171 @@ fn import_ics(app: &mut Diagrammer, path: &str) -> String {
         Ok(n) => tf("{} Termine übernommen.", &[&format!("{n}")]),
         Err(e) => tf("Die Termine lassen sich nicht importieren: {}", &[&format!("{e:?}")]),
     }
+}
+
+// ---------------------------------------------------------------- (JD51) columns, navigation, working time
+
+// the columns of the table (as their header says)
+fn column_names() -> [&'static str; gantt::COLUMNS] {
+    [t("Nr."), t("Vorgang"), t("Anfang"), t("Ende"), t("Dauer"), t("Fortschritt"), t("Ressourcen")]
+}
+
+// Spalte einfügen (the hidden columns) or ausblenden (the shown ones but the task name)
+fn open_columns(app: &mut Diagrammer, show: bool) {
+    let Some(c) = chart(app) else { return };
+    let Some(cfg) = page_doc(app).and_then(|(doc, _)| gantt::config(doc, c)) else { return };
+    let list: Vec<usize> = (0..gantt::COLUMNS).filter(|&i| if show { cfg.widths[i] <= 0.0 } else { i != 1 && cfg.widths[i] > 0.0 }).collect();
+    if list.is_empty() {
+        return;
+    }
+    let s = &mut app.sched;
+    s.cols_chart = Some(c);
+    s.cols_show = show;
+    s.cols_list = list;
+    s.cols_pick = 0;
+    s.cols.set(1);
+}
+
+fn columns_dialog(app: &mut Diagrammer, ui: &mut Ui) {
+    if app.sched.cols.get() == 0 {
+        return;
+    }
+    let open = app.sched.cols.clone();
+    let title = if app.sched.cols_show { t("Spalte einfügen") } else { t("Spalte ausblenden") };
+    if !ui.dialog_begin(ID_COLS, title, &open) {
+        return;
+    }
+    let names = column_names();
+    let items: Vec<&str> = app.sched.cols_list.iter().map(|&i| names[i]).collect();
+    let s = &mut app.sched;
+    ui.next_size(420, 0);
+    ui.box_begin(ID_COLS + 1, BOX_V, 6);
+    combo(ui, ID_COLS + 2, t("Spalte"), &mut s.cols_pick, &items);
+    ui.box_end();
+    match buttons(ui, &open) {
+        Some(true) => {}
+        _ => return,
+    }
+    let s = &app.sched;
+    let (Some(c), Some(&col)) = (s.cols_chart, s.cols_list.get(s.cols_pick.max(0) as usize)) else { return };
+    let show = s.cols_show;
+    if let Some(o) = app.opened.as_mut() {
+        let _ = edit_doc::edit(o, title, true, |tx, eng| {
+            let mut cfg: Config = gantt::config(tx.doc(), c).ok_or(EditError::Invalid)?;
+            cfg.widths[col] = if show { gantt::COLUMN_WIDTHS_MM[col] * MM } else { 0.0 };
+            gantt::configure(tx, eng, c, &cfg)
+        });
+    }
+    app.sched.cols.set(0);
+    ui.repass();
+}
+
+// Zurück, Weiter, Zum Anfang, Zum Ende, Zum Vorgang: the scale moved, its length kept
+fn scroll(app: &mut Diagrammer, id: u32) {
+    let Some(c) = chart(app) else { return };
+    let (cfg, tasks) = match page_doc(app) {
+        Some((doc, _)) => (gantt::config(doc, c), gantt::tasks(doc, c)),
+        None => return,
+    };
+    let Some(cfg) = cfg else { return };
+    let row = rows(app).first().copied();
+    let new = match id {
+        GANTT_PREV => gantt::scroll_by(&cfg, false),
+        GANTT_NEXT => gantt::scroll_by(&cfg, true),
+        GANTT_GO_START => match tasks.iter().map(|t| t.start).reduce(f64::min) {
+            Some(a) => gantt::scroll_to(&cfg, a),
+            None => return,
+        },
+        GANTT_GO_FINISH => match tasks.iter().map(|t| t.finish).reduce(f64::max) {
+            // the last day at the right end: the scale begins its length earlier
+            Some(z) => {
+                let len = cfg.end - cfg.start;
+                let s = gantt::scroll_to(&cfg, z + 1.0 - len);
+                if s.end <= z { gantt::scroll_to(&cfg, z + 1.0 - len + 7.0) } else { s }
+            }
+            None => return,
+        },
+        _ => match row.and_then(|r| tasks.iter().find(|t| t.row == r)) {
+            Some(t) => gantt::scroll_to(&cfg, t.start),
+            None => return,
+        },
+    };
+    if new == cfg {
+        return;
+    }
+    if let Some(o) = app.opened.as_mut() {
+        let _ = edit_doc::edit(o, t("Zeitskala verschieben"), true, |tx, eng| gantt::configure(tx, eng, c, &new));
+    }
+}
+
+// Arbeitszeit: the working days of the week (one run of days: our working days are counted as a run
+// from its first day, Week)
+fn open_worktime(app: &mut Diagrammer) {
+    let Some(c) = chart(app) else { return };
+    let Some(cfg) = page_doc(app).and_then(|(doc, _)| gantt::config(doc, c)) else { return };
+    let mut days = [0; 7];
+    for k in 0..cfg.week.days {
+        // Week counts 1 Monday .. 7 Sunday
+        days[((cfg.week.first - 1 + k) % 7) as usize] = 1;
+    }
+    let s = &mut app.sched;
+    s.work_chart = Some(c);
+    s.work_days = days;
+    s.work_err.clear();
+    s.work.set(1);
+}
+
+// the working days as a Week: one run (Sunday to Monday may wrap), None for none or a gap
+fn week_of_days(days: &[i32; 7]) -> Option<Week> {
+    let n = days.iter().filter(|&&d| d != 0).count() as u32;
+    if n == 0 {
+        return None;
+    }
+    if n == 7 {
+        return Some(Week { first: 1, days: 7 });
+    }
+    // the first day of the run: a working day after a free one
+    let first = (0..7).find(|&i| days[i] != 0 && days[(i + 6) % 7] == 0)?;
+    let run = (0..7).take_while(|&k| days[(first + k) % 7] != 0).count() as u32;
+    (run == n).then_some(Week { first: first as u32 + 1, days: n })
+}
+
+fn worktime_dialog(app: &mut Diagrammer, ui: &mut Ui) {
+    if app.sched.work.get() == 0 {
+        return;
+    }
+    let open = app.sched.work.clone();
+    if !ui.dialog_begin(ID_WORK, t("Arbeitszeit"), &open) {
+        return;
+    }
+    let s = &mut app.sched;
+    ui.next_size(420, 0);
+    ui.box_begin(ID_WORK + 1, BOX_V, 6);
+    ui.next_size(420, 0);
+    ui.text(TS_BODY | TX_WRAP, t("Die Dauer eines Vorgangs zählt nur Arbeitstage. Die Arbeitstage folgen aufeinander (etwa Montag bis Freitag)."));
+    for (k, name) in WEEKDAYS.iter().enumerate() {
+        ui.checkbox(ID_WORK + 10 + k as u32, t(name), &mut s.work_days[k]);
+    }
+    error_line(ui, &s.work_err);
+    ui.box_end();
+    match buttons(ui, &open) {
+        Some(true) => {}
+        _ => return,
+    }
+    let Some(week) = week_of_days(&app.sched.work_days) else {
+        app.sched.work.set(1);
+        app.sched.work_err = String::from(t("Bitte Arbeitstage wählen, die aufeinander folgen."));
+        ui.repass();
+        return;
+    };
+    let Some(c) = app.sched.work_chart else { return };
+    if let Some(o) = app.opened.as_mut() {
+        let _ = edit_doc::edit(o, t("Arbeitszeit"), true, |tx, eng| {
+            let mut cfg: Config = gantt::config(tx.doc(), c).ok_or(EditError::Invalid)?;
+            cfg.week = week;
+            gantt::configure(tx, eng, c, &cfg)
+        });
+    }
+    app.sched.work.set(0);
+    ui.repass();
 }

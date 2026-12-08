@@ -163,3 +163,33 @@ fn kinds_and_labels() {
     assert!(label_formula(Scale::Weeks, 0, 7).contains("Sheet.7!User.JFD_GWeek"));
     assert!(label_formula(Scale::Days, 1, 7).starts_with("DAY("));
 }
+
+// (JD51) Navigation: the scale moves to a day (from the start of its lower period) and by one upper
+// period, its length kept
+#[test]
+fn the_scale_scrolls() {
+    let cfg = Config {
+        start: day(2026, 12, 7),
+        end: day(2027, 1, 4),
+        major: Scale::Months,
+        minor: Scale::Weeks,
+        day_width: 0.1,
+        week: Week::MON_FRI,
+        widths: [0.3; COLUMNS],
+        row_height: 0.2,
+        head_height: 0.4,
+    };
+    let len = cfg.end - cfg.start;
+    // Thursday 21.1.2027: its week from Monday 18.1.
+    let c = scroll_to(&cfg, day(2027, 1, 21));
+    assert_eq!((c.start, c.end - c.start), (day(2027, 1, 18), len));
+    assert_eq!(c.widths, cfg.widths);
+    // a month later: from 1.1.2027; back from there to 1.12.2026, and back once more to 1.11.
+    let n = scroll_by(&cfg, true);
+    assert_eq!((n.start, n.end - n.start), (day(2027, 1, 1), len));
+    let b = scroll_by(&n, false);
+    assert_eq!(b.start, day(2026, 12, 1));
+    // a start inside a month goes back to that month's first day
+    assert_eq!(scroll_by(&cfg, false).start, day(2026, 12, 1));
+    assert_eq!(scroll_by(&b, false).start, day(2026, 11, 1));
+}

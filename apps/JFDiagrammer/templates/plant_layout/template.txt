@@ -17,6 +17,7 @@ category: maps
 order: 88
 stencils: bld_machines, bld_logistics, bld_warehouse, bld_structure, bld_core, annotations
 active: bld_machines
+registers: plan
 starters: sample
 
 [PageSheet]

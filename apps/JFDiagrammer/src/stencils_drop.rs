@@ -133,6 +133,8 @@ fn place_world(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize, at: [f32; 
         crate::timeline_ui::dropped(tx, eng, Owner::Page(page), shape, &mut app.tl)?;
         // (JD40) a Gantt chart or calendar sheet set up, a row onto a chart, an entry onto a day
         crate::schedule_ui::dropped(tx, eng, Owner::Page(page), shape, &mut app.sched)?;
+        // (JD51) a component gets the next tag of its kind when the drawing asks for it
+        crate::process_register::dropped(tx, eng, shape)?;
         Ok(shape)
     });
     match placed {
