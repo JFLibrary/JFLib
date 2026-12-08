@@ -769,6 +769,8 @@ impl App for Diagrammer {
         pane_data::define_dialog(self, ui);
         qat::dialog(self, ui);
         pages::dialogs(self, ui);
+        // (JD52, RK-03) Funktionsübergreifendes Flussdiagramm › Seite: the question
+        structures_cff::page_dialog(self, ui);
         // (JD8 rest) the dialogs of pictures, pasting, layers, select by type
         cmds_picture::dialog(self, ui);
         cmds_paste::dialog(self, ui);

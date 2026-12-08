@@ -70,7 +70,7 @@ Leseschlüssel:
 | 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 8 | 1 | 7 | 0 | 0 | 0 |
-| 3.10 Kontext- und Vorlagenregister | 2 | 1 | 0 | 0 | 1 | 3 | 1 | 1 | 0 |
+| 3.10 Kontext- und Vorlagenregister | 3 | 0 | 0 | 0 | 1 | 3 | 1 | 1 | 0 |
 | 3.11 Shapes-Seitenleiste | 5 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | 3.12 Zeichenfenster | 8 | 8 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 3.13 Aufgabenbereiche | 1 | 5 | 0 | 4 | 2 | 1 | 0 | 0 | 0 |
@@ -84,7 +84,7 @@ Leseschlüssel:
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 7 | 0 | 0 | 13 | 0 | 0 | 15 | 1 | 0 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 | 1 | 1 | 0 |
-| **zusammen** | **202** | **78** | **1** | **180** | **38** | **39** | **135** | **3** | **14** |
+| **zusammen** | **203** | **77** | **1** | **180** | **38** | **39** | **135** | **3** | **14** |
 
 P2-Zeilen, die schon fertig sind (180): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RE-14, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-030, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-12, VL-22, VL-23, VL-30, VL-32, VL-33, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 
@@ -164,7 +164,6 @@ L = mehr. P2-Teile von P1-Zeilen stehen bei ihrer P2-Etappe.
 | neu | TX-02, SS-07 | Textbearbeitung mit Formaten (Läufe, Tabstopps, Nummerierung, Rechts-nach-links, Blocksatz) | L |
 | neu | UI-18, UI-13 | Optionen anschließen (Livedynamik, Verbinder teilen/mit löschen, Rad zoomt, Zoom zentrieren, Einheiten, Entwicklermodus …; Minisymbolleiste mit ZF-11) | M |
 | neu | UI-34 | Menüband-Anzeige: reduzieren, automatisch ausblenden, Touch-Modus, QuickInfos mit Beschreibung | M |
-| neu | RK-03 | CFF-Register vervollständigen (Einfügen › Seite, Ausrichtung eines vorhandenen Flussdiagramms, Richtung, Ränder) | M |
 | neu | SL-01, AB-01 | Andocken oben (`lib/ui/dock.rs`) | S |
 | neu | SS-06 | Schrift je Schriftsystem (asiatisch, komplex) | S |
 
@@ -636,7 +635,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 |---|---|---|---|---|---|
 | RK-01 | Container-Tools › Format | P1 | fertig | tests/structures_container.uis, tests/status_ribbon_3.uis (Ränder, Automatische Größe, Stile, Kopfzeile, Sperren, Inhalt auswählen) | – |
 | RK-02 | Bildtools › Format | P2 | fehlt | – | (JD25) |
-| RK-03 | Funktionsübergreifendes Flussdiagramm | P1 | teilweise | tests/structures_cff.uis, tests/templates.uis, tests/status_ribbon_3.uis | Einfügen › Seite; Ausrichtung wirkt nur auf **neue** Flussdiagramme (auf ein vorhandenes ohne Wirkung); Richtung, Ränder, Formatvorlagen |
+| RK-03 | Funktionsübergreifendes Flussdiagramm | P1 | fertig | tests/structures_cff.uis, tests/templates.uis, tests/status_ribbon_3.uis, tests/cff_register.uis, dit structures (cff/direction, cff/reorient, cff/copy) | – (JD52: Einfügen › Seite mit Rückfrage, Ausrichtung auch für ein vorhandenes Flussdiagramm, Richtung von links/rechts, Ränder, Formatvorlage als Menü mit vier Looks statt Visios Katalog) |
 | RK-04 | Organigramm | P2 | teilweise | orgchart_register.uis (Layout, Abstand, Verschieben, Untergeordnete, Kartenform, Positionstyp, Bild, Exportieren, An Seite anpassen), orgchart_size_photos.uis (Höhe, Breite, Mehrere Bilder), orgchart_drop.uis, orgchart_markers.uis, orgchart_visio.uis (Organigramme aus Visio; in Visio 16 gegengeprüft 2026-12-02); core orgchart::tests | sechs Anordnungen statt Visios Katalog mit 18 Layouts; zwei Kartenformen statt zehn Stilen (Stile neu gestaltet); Bild ändern ohne eigenen Befehl (Bild einfügen ersetzt); auf Visios eigenen Karten gibt es Kartenform, Bild, Positionstyp und Untergeordnete ein-/ausblenden nicht (grau), Neu layouten macht aus einem Baum von links nach rechts einen von oben nach unten; Kleben an Visios benannte Verbindungspunkte fehlt der Bibliothek; Visios Add-on erkennt unsere Karten nicht; Vergleichen, Synchronisieren (P3, grau) |
 | RK-07 | Kalender | P3 | fertig | calendar.uis (Kalender konfigurieren: Monat und Jahr, Rückgängig; Termin einfügen, Termin bearbeiten); core calendar::tests; io ics::tests (Termine importieren) | – |
 | RK-08 | Schablone bearbeiten | P2 | fehlt | STENCIL_EDIT/NEW_MASTER/ORDER grau | (JD23) |

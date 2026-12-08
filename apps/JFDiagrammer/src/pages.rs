@@ -207,6 +207,17 @@ fn auto_named(doc: &Document, p: PageRef) -> Option<bool> {
 /// Neue Seite, Leere Seite, Seite einfügen (the plus button, the tab's menu): a foreground page
 /// after the page shown with its settings, then shown
 pub(crate) fn new_page(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
+    new_page_then(app, ui, commands::label(id), |_, _, _| Ok(()));
+}
+
+/// (JD52) new_page with more in the same undo step (`then` gets the new page: the
+/// cross-functional flowchart's lanes on it)
+pub(crate) fn new_page_then(
+    app: &mut Diagrammer,
+    ui: &mut Ui,
+    label: &str,
+    then: impl FnOnce(&mut diagram_core::Transaction, &mut diagram_core::formula::Engine, PageRef) -> Result<(), diagram_core::EditError>,
+) {
     let Some(cur) = shown(app) else { return };
     let Some(o) = app.opened.as_mut() else { return };
     let doc = &o.doc;
@@ -216,9 +227,10 @@ pub(crate) fn new_page(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         doc.page_position(cur).map_or(doc.page_count(), |i| i + 1)
     };
     let (name, name_u) = free_names(doc, false);
-    let _ = crate::edit_doc::edit(o, commands::label(id), true, |tx, eng| {
+    let _ = crate::edit_doc::edit(o, label, true, |tx, eng| {
         let p = tx.add_page_like(cur, &name, &name_u, false, Some(pos))?;
         eng.recalc(tx, &[SheetRef::Page(p)])?;
+        then(tx, eng, p)?;
         Ok(p)
     });
     sync(app);

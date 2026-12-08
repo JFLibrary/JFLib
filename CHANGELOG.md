@@ -132,6 +132,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (JD52) instance::bring_layers_in: a dropped master's layers named in the language of the drop (User.JFD_Layer<n> of the master page); place uses it
 - **Tests:** (JD52) diagramiotest stencils/layers (the stencils' layers and categories, every layer known, a drop's page layers)
 - **JFDiagrammer:** (JD52) Einfügen › Symbol (RE-14, RK-11), also in Textwerkzeuge › Text while a text is edited: twenty characters, the recently used first, and Weitere Symbole (Unicode blocks, the character code, Einfügen keeps the dialog open); at the caret, the editing going on behind it, else at the end of the selected shapes' text; one undo step
+- **JFDiagrammer:** (JD52) The register Funktionsübergreifendes Flussdiagramm complete (RK-03): Einfügen › Seite asks whether the lanes come along onto the new page, Ausrichtung turns a flowchart that is there (its shapes keep their lane, phase and place in them), Richtung from left or from right (the lanes' or phases' headings on the right, Visio's list directions), Ränder for the lanes and phases, Formatvorlage with four looks
+- **diagram_core:** (JD52) structure::cff::rtl, set_direction (right to left: the list direction and the headings, laid out), reorient (a flowchart rebuilt in the other orientation, its shapes in their lanes and phases) and copy_to (the lanes and phases, empty, on another page)
+- **Tests:** (JD52) diagramiotest structures/cff/direction, cff/copy, cff/reorient, cff/copy-turned; JFDiagrammer cff_register.uis and symbol.uis
 
 ### Changed
 

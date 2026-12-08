@@ -288,6 +288,21 @@ commands! {
     // (JD15, ST-05) a lane's context menu (structures_cff.rs)
     CFF_LANE_BEFORE = 0x1538, "Bahn davor einfügen", JD_CFF_SWIMLANE, 0;
     CFF_LANE_AFTER = 0x1539, "Bahn danach einfügen", JD_CFF_SWIMLANE, 0;
+    // (JD52, RK-03) Einfügen › Seite, Anordnen › Richtung and Ränder, Entwurf › Formatvorlage
+    CFF_PAGE = 0x1540, "Seite|Flussdiagramm", JD_NEW_PAGE, JD_NEW_PAGE_L;
+    CFF_DIRECTION = 0x1541, "Richtung|Flussdiagramm", JD_CFF_DIRECTION, 0;
+    CFF_LTR = 0x1542, "Von links nach rechts", 0, 0;
+    CFF_RTL = 0x1543, "Von rechts nach links", 0, 0;
+    CFF_MARGINS = 0x1544, "Ränder|Flussdiagramm", JD_CFF_MARGINS, 0;
+    CFF_MARGIN_0 = 0x1545, "Kein Rand", 0, 0;
+    CFF_MARGIN_1 = 0x1546, "Schmal|Rand", 0, 0;
+    CFF_MARGIN_2 = 0x1547, "Mittel|Rand", 0, 0;
+    CFF_MARGIN_3 = 0x1548, "Breit|Rand", 0, 0;
+    CFF_STYLE = 0x1549, "Formatvorlage|Flussdiagramm", 0, JD_QUICK_STYLES_L;
+    CFF_STYLE_1 = 0x154A, "Hell|Flussdiagramm", 0, 0;
+    CFF_STYLE_2 = 0x154B, "Grau|Flussdiagramm", 0, 0;
+    CFF_STYLE_3 = 0x154C, "Farbig|Flussdiagramm", 0, 0;
+    CFF_STYLE_4 = 0x154D, "Kontur|Flussdiagramm", 0, 0;
     // the shape's context menu
     SHAPE_DATA_DEFINE = 0x1600, "Shape-Daten definieren", 0, 0;
     HYPERLINK = 0x1601, "Hyperlink", 0, 0;

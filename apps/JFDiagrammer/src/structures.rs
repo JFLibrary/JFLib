@@ -51,6 +51,8 @@ pub(crate) struct Structs {
     pub marks: Vec<(ShapeRef, usize)>,
     /// new flowcharts are vertical (Funktionsübergreifendes Flussdiagramm › Ausrichtung)
     pub cff_vertical: bool,
+    /// (JD52) the question of Einfügen › Seite (the lanes onto the new page?)
+    pub cff_page: ui::Shared<i32>,
     /// the drawing's switch for the Verbindungspfeile (Ansicht; DocumentSheet
     /// User.msvNoAutoConnect); the widget shows them when the option allows them too
     pub arrows: bool,

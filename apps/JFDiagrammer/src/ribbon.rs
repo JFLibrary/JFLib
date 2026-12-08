@@ -223,6 +223,10 @@ static CALLOUT_MENU: [It; 6] = [C(CALLOUT_1), C(CALLOUT_2), C(CALLOUT_3), C(CALL
 static CT_HEADING_MENU: [It; 4] = [C(CT_HEADING_1), C(CT_HEADING_2), C(CT_HEADING_3), C(CT_HEADING_4)];
 static CT_AUTOSIZE_MENU: [It; 3] = [C(CT_RESIZE_0), C(CT_RESIZE_1), C(CT_RESIZE_2)];
 static CFF_ORIENT_MENU: [It; 2] = [C(CFF_HORIZONTAL), C(CFF_VERTICAL)];
+// (JD52, RK-03) Richtung, Ränder, Formatvorlage of the flowchart
+static CFF_DIR_MENU: [It; 2] = [C(CFF_LTR), C(CFF_RTL)];
+static CFF_MARGIN_MENU: [It; 4] = [C(CFF_MARGIN_0), C(CFF_MARGIN_1), C(CFF_MARGIN_2), C(CFF_MARGIN_3)];
+static CFF_STYLE_MENU: [It; 4] = [C(CFF_STYLE_1), C(CFF_STYLE_2), C(CFF_STYLE_3), C(CFF_STYLE_4)];
 static TEXTBOX_MENU: [It; 2] = [C(TEXT_BOX_H), C(TEXT_BOX_V)];
 static ORIENT_MENU: [It; 2] = [C(PORTRAIT), C(LANDSCAPE)];
 // (JD8 rest: pages) the paper sizes with their measures (page_size.rs)
@@ -433,9 +437,9 @@ fn gallery_tiles(id: u32, n: u32, compact: bool) -> u32 {
 
 // i18n
 static CFF: [Group; 3] = [
-    Group("Einfügen", 0, &[Col::Big(CFF_LANE), Col::Big(CFF_SEPARATOR)]),
-    Group("Anordnen", 0, &[Col::Small(&[Sm::Menu(CFF_ORIENTATION, &CFF_ORIENT_MENU)])]),
-    Group("Entwurf", 0, &[Col::Small(&[Sm::Check(CFF_TITLE), Sm::Check(CFF_SEPARATORS), Sm::Check(CFF_ROTATE)])]),
+    Group("Einfügen", 0, &[Col::Big(CFF_LANE), Col::Big(CFF_SEPARATOR), Col::Big(CFF_PAGE)]),
+    Group("Anordnen", 0, &[Col::Small(&[Sm::Menu(CFF_ORIENTATION, &CFF_ORIENT_MENU), Sm::Menu(CFF_DIRECTION, &CFF_DIR_MENU), Sm::Menu(CFF_MARGINS, &CFF_MARGIN_MENU)])]),
+    Group("Entwurf", 0, &[Col::BigMenu(CFF_STYLE, &CFF_STYLE_MENU), Col::Small(&[Sm::Check(CFF_TITLE), Sm::Check(CFF_SEPARATORS), Sm::Check(CFF_ROTATE)])]),
 ];
 
 // (JD28, RK-04) Organigramm as Visio's register Organigramm, own icons and words

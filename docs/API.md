@@ -71276,6 +71276,12 @@ structure::cff -- the cross-functional flowchart (ST-05): lanes and phases in a 
                                      (JFDiagrammer's "cff"): pool, both lists, the lanes and
                                      phases, laid out from `top_left`; create_with takes a
                                      lane or phase already on the page along (a dropped one)
+  rtl(doc, &cff) / set_direction(tx, eng, &cff, rtl)   (JD52, RK-03) Richtung: left to right
+                                     or right to left (below)
+  reorient(tx, eng, &src, &cff, lang) -> (Cff, moved)  (JD52, RK-03) Ausrichtung of a
+                                     flowchart that is there: rebuilt in the other orientation
+  copy_to(tx, eng, &src, &cff, page, top_left, lang) -> Cff   (JD52, RK-03) Einfügen › Seite:
+                                     the same lanes and phases, empty, on another page
 
 Visio's structure, kept so that Visio recognises it (research in jd10-strukturen.md):
 
@@ -71303,6 +71309,12 @@ phase takes what is left), or the widest lane without phases.  The phases keep t
 and span the phase row and every lane.  Vertical flowcharts are the same turned: lanes side by
 side, the phases one above the other.  Lanes and phases carry their shapes; a shape in both
 moves by the larger of the two moves on each axis (once, not twice).
+
+(JD52) Right to left (Richtung, for writing that runs so): a horizontal flowchart has the lanes'
+headings on the right and the phases from right to left (the phase list's direction 1), a
+vertical one the lanes from right to left (the lane list's direction 1) and the phases'
+headings on the right.  The list directions are Visio's cells, so Visio's lists keep the order;
+the headings follow User.JFD_HeadingEdge of JFDiagrammer's lanes and phases (layout sets it).
 ```
 
 - **`struct Cff`**
@@ -71367,6 +71379,26 @@ M_PHASE_LIST: &str = "Phase List"
 - **`fn create_with( tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, top_left: [f64; 2], horizontal: bool, lane: Option<ShapeRef>, phase: Option<ShapeRef>, lanes: usize, phases: usize, lang: usize, ) -> Result<Cff, EditError>`**
   create with a lane or a phase already on the page (one dropped outside any flowchart) as the
   first lane or phase; the others are new
+
+- **`fn rtl(doc: &Document, f: &Cff) -> bool`**
+  whether the flowchart reads from right to left (the phase list's direction of a horizontal
+  flowchart, the lane list's of a vertical one, is Visio's 1)
+
+- **`fn set_direction(tx: &mut Transaction, eng: &mut Engine, f: &Cff, rtl: bool) -> Result<Vec<ShapeRef>, EditError>`**
+  Richtung: left to right or right to left (the list's direction, the headings), laid out
+  again -> the shapes that moved
+
+- **`fn copy_to(tx: &mut Transaction, eng: &mut Engine, src: &Document, f: &Cff, page: PageRef, top_left: [f64; 2], lang: usize) -> Result<Cff, EditError>`**
+  Einfügen › Seite (Visio: „Klicken Sie auf OK, um die Funktionsbänder … auf das neue Blatt zu
+  kopieren“): the flowchart's lanes and phases, empty, as a new flowchart on `page` at
+  `top_left`: their texts, depths and lengths, the look and the switches, the direction
+
+- **`fn reorient(tx: &mut Transaction, eng: &mut Engine, src: &Document, f: &Cff, lang: usize) -> Result<(Cff, Vec<ShapeRef>), EditError>`**
+  Ausrichtung of a flowchart that is there: rebuilt in the other orientation from its top left
+  corner with its lanes' texts, depths and look, its phases' texts and lengths, its switches and
+  direction; the shapes in it keep their place in their lane and phase (the offset across the
+  lane and along the phase, from where the flow begins) and join the new ones -> the new
+  flowchart and the shapes that moved (connectors glued to them are the caller's)
 
 ### `diagram_core/src/structure/edge.rs`
 
