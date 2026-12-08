@@ -1006,4 +1006,10 @@ impl Stream for Channel {
         let d = plat::time_us().saturating_add(ms as u64 * 1000);
         self.inner.wait(Some(d), false, &mut |st| st.chans.get(&id).is_none_or(|b| !b.out.is_empty() || b.eof)).is_ok()
     }
+    fn wait_writable(&self, ms: u32) -> bool {
+        let id = self.id;
+        let d = plat::time_us().saturating_add(ms as u64 * 1000);
+        // (nothing of the channel's waits for the window: what is written goes to the socket's writer)
+        self.inner.wait(Some(d), false, &mut |st| st.err.is_some() || !st.core.channel_open(id) || st.core.channel_pending(id) == 0).is_ok()
+    }
 }

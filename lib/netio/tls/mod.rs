@@ -445,7 +445,9 @@ impl TlsStream {
 
     #[doc(hidden)]
     pub fn test_send(&self, end: u64) -> NetResult<()> {
-        self.send_out(false, Some(end), *self.write_by.lock()).map_err(to_net)
+        // (copied first: the guard would live as long as the call)
+        let by = *self.write_by.lock();
+        self.send_out(false, Some(end), by).map_err(to_net)
     }
 
     /// sends what the connection has sealed
@@ -458,7 +460,8 @@ impl TlsStream {
     /// sent now unless another thread is writing -- a reader never waits on a writer that
     /// blocks (its deadline would pass), and that writer leaves once its own records went; a read
     /// sends it then (owed_turn), or the next write or the end of the stream does, still in order.
-    /// (A KeyUpdate's answer has to go before the next application data alone, RFC 8446 4.6.3)
+    /// (A KeyUpdate's answer has to go before the next application data alone, RFC 8446 4.6.3.)  Only
+    /// while the transport has room for it: a read does not wait for a peer that takes nothing
     fn try_flush(&self) -> Result<(), TlsError> {
         self.send_out(true, None, None)
     }
@@ -471,13 +474,13 @@ impl TlsStream {
         if !self.conn.lock().owing() {
             return Ok(true);
         }
-        let _ = self.try_flush();
-        if !self.conn.lock().owing() {
-            return Ok(true);
-        }
         let spent = plat::time_us().saturating_sub(t0) / 1000;
         if read_ms != u32::MAX && spent >= read_ms as u64 {
             return Err(NetError::new(NetErrorKind::TimedOut, 0));
+        }
+        let _ = self.try_flush();
+        if !self.conn.lock().owing() {
+            return Ok(true);
         }
         let rest = if read_ms == u32::MAX { OWED_TURN_MS } else { OWED_TURN_MS.min((read_ms as u64 - spent) as u32) };
         Ok(self.inner.wait_readable(rest))
@@ -494,28 +497,32 @@ impl TlsStream {
     /// through -- nor does what is owed behind the last writer's hold that one (a read's to send,
     /// owed_turn).  A failed write breaks the stream for every writer (werr): what is sealed then
     /// goes nowhere, nothing more is; a writer whose records went before succeeds all the same.
-    /// So does a writer that waits for another's write until `by` (its write deadline): its
-    /// records cannot be taken out of their sequence, and nobody would send them in its place.
+    /// So does a writer whose records have not gone by `by` (its write deadline, as it was when it
+    /// sealed them), waiting for another's write or with its turn come after it: its records cannot
+    /// be taken out of their sequence, and nobody would send them in its place.
+    /// A stream a read found broken by the peer (Conn::dying): whoever leaves last ends it (end_dying).
     fn send_out(&self, reader: bool, upto: Option<u64>, by: Option<u64>) -> Result<(), TlsError> {
         let mut c = self.conn.lock();
+        // a reader looks first whether the transport has room
+        let mut room = !reader;
         let r = loop {
-            if upto.is_some_and(|end| c.sent_ok() >= end) {
+            if upto.is_some_and(|end| c.sent_ok() >= end) || (c.unsent() == 0 && upto.is_none() && !c.writing) {
                 break Ok(());
             }
             if let Some(e) = self.werr.lock().clone() {
                 c.discard_out();
                 break Err(TlsError::Net(e));
             }
+            let left_ms = by.map(|by| by.saturating_sub(plat::time_us()).div_ceil(1000).min(u32::MAX as u64) as u32);
+            if left_ms == Some(0) {
+                *self.werr.lock() = Some(NetError::new(NetErrorKind::TimedOut, 0));
+                c.discard_out();
+                self.wrote.notify_all();
+                break Err(TlsError::Net(NetError::new(NetErrorKind::TimedOut, 0)));
+            }
             if c.writing {
                 if reader {
                     break Ok(());
-                }
-                let left_ms = by.map(|by| by.saturating_sub(plat::time_us()).div_ceil(1000).min(u32::MAX as u64) as u32);
-                if left_ms == Some(0) {
-                    *self.werr.lock() = Some(NetError::new(NetErrorKind::TimedOut, 0));
-                    c.discard_out();
-                    self.wrote.notify_all();
-                    break Err(TlsError::Net(NetError::new(NetErrorKind::TimedOut, 0)));
                 }
                 c.waiting += 1;
                 c = self.wrote.wait_timeout(c, left_ms).0;
@@ -531,6 +538,19 @@ impl TlsStream {
             };
             if take == 0 {
                 break Ok(());
+            }
+            if !room {
+                // (with the turn taken: no writer fills the transport between this look and the write)
+                c.writing = true;
+                drop(c);
+                room = self.inner.wait_writable(0);
+                c = self.conn.lock();
+                c.writing = false;
+                self.wrote.notify_all();
+                if !room {
+                    break Ok(());
+                }
+                continue;
             }
             let out = c.take_front(take);
             let end = c.taken();
@@ -554,7 +574,21 @@ impl TlsStream {
         if let Some(end) = upto {
             c.writer_done(end);
         }
+        let last = !c.writing && !c.writer_to_come() && core::mem::take(&mut c.dying);
+        drop(c);
+        if last {
+            self.end_dying();
+        }
         r
+    }
+
+    /// a fatal error's end (RFC 8446 6.2: the alert, then the connection closes), by the read that found it
+    /// or the writer that was in its way and leaves last: the alert if the transport has room for it (a
+    /// peer that takes nothing gets the end alone), then the transport's end -- also where the program
+    /// keeps the stream after the error
+    fn end_dying(&self) {
+        let _ = self.try_flush();
+        self.inner.shutdown();
     }
 
     /// run until the handshake is done
@@ -716,19 +750,27 @@ impl Stream for TlsStream {
             if n == 0 {
                 return Ok(0);
             }
-            let r = {
+            let (r, ends) = {
                 let mut c = self.conn.lock();
                 let before = c.unsent();
                 let r = c.feed(&raw[..n]);
                 // what the read sealed is owed (marked with the connection locked: see send_out)
                 c.owe(before);
-                r
+                // the records were wrong: the connection ends, here unless a writer is in the way (it
+                // does it as it leaves: this read does not wait on it)
+                let busy = c.writing || c.writer_to_come();
+                c.dying |= r.is_err() && busy;
+                let ends = r.is_err() && !busy;
+                (r, ends)
             };
-            let _ = self.try_flush(); // KeyUpdate answers, alerts (not waiting on a writer)
             if let Err(e) = r {
                 *self.last_error.lock() = Some(e);
+                if ends {
+                    self.end_dying();
+                }
                 return Err(to_net(e));
             }
+            let _ = self.try_flush(); // KeyUpdate answers (not waiting on a writer)
         }
     }
 
@@ -767,6 +809,10 @@ impl Stream for TlsStream {
             return true;
         }
         self.inner.wait_readable(ms)
+    }
+
+    fn wait_writable(&self, ms: u32) -> bool {
+        self.inner.wait_writable(ms)
     }
 
     fn alpn(&self) -> Option<String> {

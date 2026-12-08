@@ -387,6 +387,9 @@ impl Stream for Bounded<'_> {
     fn wait_readable(&self, ms: u32) -> bool {
         self.s.wait_readable(ms)
     }
+    fn wait_writable(&self, ms: u32) -> bool {
+        self.s.wait_writable(ms)
+    }
     fn end_is_clean(&self) -> bool {
         self.s.end_is_clean()
     }
@@ -1241,16 +1244,20 @@ impl Client {
                 // (the time the server had: from the first datagram on, none when this side's
                 // setup took it all)
                 Err(crate::quic::QuicError::TimedOut) => granted += sent.map_or(0, |s| end.saturating_sub(s) / 1000),
-                // this side could send nothing there: that says nothing of the server
+                // this side could send nothing there: that says nothing of the server (nor does it have the
+                // time another address was silent for)
                 Err(crate::quic::QuicError::Net(_)) if sent.is_none() => {}
                 Err(_) => silent = false,
             }
         }
         let Some(c) = got else {
-            // remembered only when the server had time to answer at all and then the whole connect_ms
-            // (but for a little setup), and stayed silent in every attempt (not cut by the deadline or
-            // the lookup, no error at once on this side)
-            if granted > 0 && silent && until == full && granted + 50 >= self.connect_ms as u64 {
+            // remembered only when the addresses something was sent to had the whole connect_ms to answer, but
+            // for a little setup (50 ms, a quarter of a short one at most: a half that went to an address
+            // nothing can be sent to is no setup), and stayed silent (not cut by the deadline or the
+            // lookup).  An address this side cannot reach does not keep it from that: with a silent one
+            // beside it every request would wait for all of connect_ms again
+            let connect = self.connect_ms as u64;
+            if granted > 0 && silent && until == full && granted + (connect / 4).min(50) >= connect {
                 let us = self.connect_ms as u64 * 1000;
                 let mut failed = self.quic_failed.lock();
                 // (it covers the ones of less time before it; one of more time stays beside it)

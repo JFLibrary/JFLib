@@ -440,6 +440,8 @@ pub struct Conn {
     pub(crate) writing: bool,
     /// (tests) the threads that wait for it to end
     pub(crate) waiting: usize,
+    /// TlsStream: a read found the peer's records wrong, its alert is sealed and the transport's end is due
+    pub(crate) dying: bool,
     plain: Vec<u8>,
     rd: Option<Cipher>,
     wr: Option<Cipher>,
@@ -594,6 +596,7 @@ impl Conn {
             ends: VecDeque::new(),
             writing: false,
             waiting: 0,
+            dying: false,
             plain: Vec::new(),
             rd: None,
             wr: None,
@@ -2227,7 +2230,12 @@ impl Conn {
         }
         r.take(32)?;
         let sid = Vec::from(r.v8()?);
-        if sid.len() > 32 || (self.quic.is_some() && !sid.is_empty()) {
+        // QUIC has no middlebox compatibility: a session id is PROTOCOL_VIOLATION (RFC 9001 8.4)
+        if let Some(q) = self.quic.as_mut().filter(|_| !sid.is_empty()) {
+            q.transport = Some(netpkt::quic::PROTOCOL_VIOLATION);
+            return Err(fail(AL_ILLEGAL_PARAMETER, "a session id in QUIC"));
+        }
+        if sid.len() > 32 {
             return Err(fail(AL_ILLEGAL_PARAMETER, "session id"));
         }
         let suites = u16_list(r.v16()?)?;

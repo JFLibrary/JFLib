@@ -453,8 +453,13 @@ impl Decoder {
         }
     }
 
-    /// a field section of a stream (a section blocked before: `section` empty takes the kept one)
+    /// a field section of a stream (a section blocked before: `section` empty takes the kept one; another
+    /// of that stream before it is an error: its acknowledgment would be taken for the kept one's, RFC
+    /// 9204 4.4.1 -- HTTP/3 holds a stream's next HEADERS back meanwhile)
     pub fn decode(&mut self, stream: u64, section: &[u8]) -> Result<Decoded, QpackError> {
+        if !section.is_empty() && self.blocked.contains_key(&stream) {
+            return Err(err(QPACK_DECOMPRESSION_FAILED, "a field section on a stream whose last one is blocked"));
+        }
         // a section blocked before keeps the Required Insert Count it was read with: inserts
         // since would wrap its encoded value to another one
         let (kept_ric, kept) = match section.is_empty().then(|| self.blocked.remove(&stream)).flatten() {
@@ -499,11 +504,6 @@ impl Decoder {
         };
         let base = if sb & 0x80 == 0 { ric.checked_add(delta) } else { ric.checked_sub(delta + 1) }.ok_or(e("a Base below 0"))?;
         if ric > self.table.insert_count() {
-            // one blocked section per stream: a second would replace the first, which then could
-            // never be read (HTTP/3 holds a stream's next HEADERS back meanwhile)
-            if self.blocked.contains_key(&stream) {
-                return Err(e("a second blocked field section on a stream"));
-            }
             // the protocol's limit counts the sections still waiting for inserts (one readable
             // now but not taken yet waits for the program, not the encoder); the memory of all
             // kept is bounded apart
@@ -604,7 +604,7 @@ impl Decoder {
 /// most: past either a section names static entries and literals alone (a decoder that never
 /// acknowledges them, as RFC 9204 2.2.2.1 asks, costs no more)
 pub const MAX_OPEN_SECTIONS: usize = 1024;
-const MAX_OPEN_REFS: usize = 16 * 1024;
+pub const MAX_OPEN_REFS: usize = 16 * 1024;
 
 /// an encoder: field sections, with entries of its dynamic table when the peer allows one
 pub struct Encoder {
@@ -666,6 +666,11 @@ impl Encoder {
     /// the sections sent that name dynamic entries and are neither acknowledged nor cancelled
     pub fn open_sections(&self) -> usize {
         self.open
+    }
+
+    /// the references to dynamic entries in those
+    pub fn open_refs(&self) -> usize {
+        self.open_refs
     }
 
     /// the encoder stream's bytes made and not taken yet
@@ -793,8 +798,9 @@ impl Encoder {
 
     /// a field section for `stream` into `out` (its encoder stream bytes: take_instructions)
     pub fn encode(&mut self, stream: u64, fields: &[Field], out: &mut Vec<u8>) {
-        // past the budget of sections that wait, none more that would: no reference, no insert
-        let dynamic = self.open < MAX_OPEN_SECTIONS && self.open_refs < MAX_OPEN_REFS;
+        // past the budget of sections that wait, none more that would: no reference, no insert (the
+        // references of this one count as they come)
+        let sections = self.open < MAX_OPEN_SECTIONS;
         let may_block = self.blocked_streams() < self.peer_blocked || self.sections.get(&stream).is_some_and(|q| q.iter().any(|(r, _)| *r > self.known));
         let mut lines = Vec::new();
         let mut refs: Vec<u64> = Vec::new();
@@ -823,6 +829,7 @@ impl Encoder {
                 });
                 continue;
             }
+            let dynamic = sections && self.open_refs + refs.len() < MAX_OPEN_REFS;
             let usable = |abs: u64, known: u64| dynamic && (abs < known || may_block);
             let (d_exact, d_name) = self.find_dynamic(name, value);
             if let Some(abs) = d_exact.filter(|a| usable(*a, self.known)) {

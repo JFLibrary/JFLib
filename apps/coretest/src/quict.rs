@@ -854,6 +854,26 @@ fn handshake(t: &mut T) {
         m.run(3000);
         t.check(&format!("quic: a Handshake packet validates the address it came from alone (validated before {before:?}, after {flight} from another address {from_other:?}, then from {from:?} {:?})", free(&m)), flight > 0 && before == Some(false) && from_other == Some(false) && free(&m) == Some(true) && m.connected());
     }
+    // a ClientHello with a session id (TLS over TCP's middlebox compatibility) is PROTOCOL_VIOLATION in QUIC
+    // (RFC 9001 8.4), one without is taken
+    {
+        use netpkt::quic::{Handshake, Level};
+        let ccfg = netio::tls::ClientConfig { alpn: alloc::vec![String::from("hq-interop")], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost") };
+        let mut c = netio::tls::Conn::quic_client(ccfg, false);
+        let _ = c.start(alloc::vec![0x04, 0x01, 0x10], [0; 32]);
+        let hello = c.write(Level::Initial);
+        let answer = |h: &[u8]| {
+            let mut s = netio::tls::Conn::quic_server(server_cfg(&p, None));
+            let _ = s.start(alloc::vec![0x04, 0x01, 0x10], [0; 32]);
+            s.read(Level::Initial, h).map_err(|e| e.code())
+        };
+        // type, length (3), version (2), random (32), the session id's length
+        let mut with = hello.clone();
+        with.splice(38..39, [2, 7, 7]);
+        let len = with.len() - 4;
+        with[1..4].copy_from_slice(&(len as u32).to_be_bytes()[1..]);
+        t.eq("quic: a ClientHello with a session id is PROTOCOL_VIOLATION, one without is taken", (hello.get(38), answer(&hello), answer(&with)), (Some(&0), Ok(()), Err(netpkt::quic::PROTOCOL_VIOLATION)));
+    }
     // a ClientHello that cannot be made (a server name past 64 KB): the connection closes at
     // once, not after a timeout
     let long_name = "a".repeat(70_000);
@@ -1312,6 +1332,10 @@ fn streams(t: &mut T) {
             }
             n.now += 100;
         }
+        if data.len() < 3 {
+            t.check(&format!("quic streams: a stream of 3000 bytes in three datagrams ({} went)", data.len()), false);
+            continue;
+        }
         // all but the first reach the server, which stops the stream; what it sends is lost
         let (from, now) = (n.from, n.now);
         for d in data.iter_mut().skip(1) {
@@ -1331,7 +1355,7 @@ fn streams(t: &mut T) {
             n.server().recv(&mut data[0], from, now);
             n.server().read(id, &mut one) == Err(StreamError::Unknown)
         };
-        t.check(&format!("quic streams: stopped with a FIN before missing data, the stream is kept ({} datagrams, kept {kept}): {} {over}", data.len(), if lost { "a lost STOP_SENDING goes again" } else { "the missing piece lets it go" }), data.len() >= 3 && kept && over);
+        t.check(&format!("quic streams: stopped with a FIN before missing data, the stream is kept ({} datagrams, kept {kept}): {} {over}", data.len(), if lost { "a lost STOP_SENDING goes again" } else { "the missing piece lets it go" }), kept && over);
     }
     // a datagram smaller than the path's MTU goes into what the congestion window has left (a path whose
     // address is not validated yet, a small buffer), and nothing larger than that
@@ -2040,6 +2064,22 @@ fn migration(t: &mut T) {
     n.c.recv(&mut pkt, saddr(), now);
     let (_, ok) = exchange(&mut n, 2000);
     t.check("quic: an Initial with a token injected into a client's connection is dropped, the connection lives", !n.c.is_closed() && ok);
+    // a client that moves itself may be in another network though the server's address is the same: its
+    // path begins at 1200 bytes with the initial window of those, and its MTU search runs again
+    {
+        let window = |c: &Conn| c.debug_state().split(" cc ").nth(1).and_then(|x| x.split(' ').nth(2)).and_then(|v| v.parse::<u64>().ok());
+        let mut n = Net::new(&p, Config::default(), None, false, None);
+        n.run(3000);
+        let (_, sent) = exchange(&mut n, 400_000);
+        let before = (n.c.path_mtu(), window(&n.c));
+        let now = n.now;
+        let asked = n.c.migrate(now);
+        let at_once = (n.c.path_mtu(), window(&n.c));
+        n.from = Addr::v4([10, 0, 0, 1], 50077);
+        let (_, ok) = exchange(&mut n, 20_000);
+        n.run(3000);
+        t.check(&format!("quic migration: a client's own move begins with 1200 bytes and their window ({before:?} before, then {at_once:?}), its MTU search runs again ({})", n.c.path_mtu()), sent && asked && before.0 == 1452 && before.1 > Some(12_000) && at_once == (1200, Some(12_000)) && ok && n.server().peer() == n.from && n.c.path_mtu() == 1452);
+    }
     // the client's address moves to another host: the server's path there begins at 1200
     // bytes and its MTU search runs again
     let mut n = Net::new(&p, Config::default(), None, false, None);

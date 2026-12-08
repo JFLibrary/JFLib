@@ -959,7 +959,8 @@ impl Conn {
             return false;
         }
         let addr = self.path.addr;
-        self.start_path(addr, now, false);
+        // (from another network, perhaps, though the server's address is the same)
+        self.start_path(addr, now, true);
         true
     }
 
@@ -2597,9 +2598,11 @@ impl Conn {
         Ok(())
     }
 
-    /// moves to a path and validates it (PATH_CHALLENGE); the old one comes back when it fails
-    fn start_path(&mut self, addr: Addr, now: u64, fresh_cc: bool) {
-        let same_host = addr.same_host(&self.path.addr);
+    /// moves to a path and validates it (PATH_CHALLENGE); the old one comes back when it fails.  Its MTU
+    /// and congestion state begin anew (RFC 9000 9.4, 14.2.1) unless the peer's port is all that changed:
+    /// a client that moves itself (`own`) has another local address, whose network may be another
+    fn start_path(&mut self, addr: Addr, now: u64, own: bool) {
+        let same_path = addr.same_host(&self.path.addr) && !own;
         let old = core::mem::replace(&mut self.path, Path::new(addr, false));
         self.path_gen += 1;
         // the path to fall back to: one whose check is done (its address and its 1200 bytes); a
@@ -2608,8 +2611,8 @@ impl Conn {
         if checked {
             self.old_path = Some(old.clone());
         }
-        // the same host: its MTU and search go on; another: both anew (RFC 8899 / 9000 14.2.1)
-        if same_host {
+        // a new port of the same host: its MTU and search go on; else both anew (RFC 8899 / 9000 14.2.1)
+        if same_path {
             self.path.mtu = old.mtu;
             self.path.mtu_index = old.mtu_index;
         } else {
@@ -2617,7 +2620,7 @@ impl Conn {
             self.path.mtu_index = if self.confirmed { self.mtu_start() } else { PROBE_SIZES.len() };
         }
         self.mtu_probe = None;
-        if fresh_cc || !same_host {
+        if !same_path {
             // the path that worked keeps its estimates for a failure (one in between, never
             // decided, has none worth keeping) -- also when the path left is such a one that
             // shared the kept path's state (a new port of the same host): that state is the

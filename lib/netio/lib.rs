@@ -111,6 +111,11 @@ pub trait Stream: Send + Sync {
     fn wait_readable(&self, _ms: u32) -> bool {
         true
     }
+    /// whether a small write goes without waiting, within `ms` (the default: yes, nobody knows) -- TLS asks
+    /// it before a read sends an answer of its own, so that a peer that takes nothing does not hold the read
+    fn wait_writable(&self, _ms: u32) -> bool {
+        true
+    }
     /// after read gave Ok(0): whether the peer ended the stream in order.  TLS: only after its
     /// close_notify -- a TCP end without one may be an attacker cutting a body that runs to the
     /// end of the connection (HTTP without a length).  Plain streams: always
@@ -142,5 +147,8 @@ impl Stream for TcpStream {
     }
     fn wait_readable(&self, ms: u32) -> bool {
         TcpStream::wait_readable(self, ms).unwrap_or(true)
+    }
+    fn wait_writable(&self, ms: u32) -> bool {
+        TcpStream::wait_writable(self, ms).unwrap_or(true)
     }
 }

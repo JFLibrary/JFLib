@@ -17,7 +17,7 @@
 //   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
 //             set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
 //             of all writes), set_nodelay,
-//             shutdown_write, peer_addr / local_addr, wait_readable(ms)
+//             shutdown_write, peer_addr / local_addr, wait_readable(ms), wait_writable(ms)
 //   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
 //             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
 //             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
@@ -2369,6 +2369,11 @@ impl TcpStream {
     /// whether data (or the end) is waiting, within `ms`
     pub fn wait_readable(&self, ms: u32) -> NetResult<bool> {
         self.s.wait(sys::POLLIN, Some(ms))
+    }
+
+    /// whether the send buffer has room (a small write goes without waiting), within `ms`
+    pub fn wait_writable(&self, ms: u32) -> NetResult<bool> {
+        self.s.wait(sys::POLLOUT, Some(ms))
     }
 
     /// no more writes from this side (the peer reads the end)

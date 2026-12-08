@@ -472,9 +472,10 @@ def aioquic_side(t, tmp):
         srv, port = start([sys.executable, "-I", str(side), str(PY), "server", "PORT", str(tmp / "pki" / "server.pem"), str(tmp / "pki" / "server.key"), mode])
         if not t.check(srv is not None, f"aioquic's server starts ({mode})"):
             continue
-        said = Output(srv)
         cli = lambda *a: subprocess.run([str(CORETEST), "--quic-client", f"https://localhost:{port}" + a[0]] + list(a[1:]) + ["--ca", str(tmp / "pki" / "ca.pem")], capture_output=True, text=True, timeout=120)
         try:
+            # (its reader's thread may not start: the server is stopped all the same)
+            said = Output(srv)
             if mode == "retry":
                 r = cli("/100000", "/1000")
                 got_all(t, "netio client: through aioquic's Retry", r, ["/100000", "/1000"])

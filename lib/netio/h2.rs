@@ -80,23 +80,53 @@ fn piece(out: &mut VecDeque<u8>) -> Vec<u8> {
     out.drain(..n.min(out.len())).collect()
 }
 
-/// the DATA frames of a stream in the queue, taken out of it -> how many and their content's bytes
-fn take_data(out: &mut VecDeque<u8>, stream: u32) -> (usize, usize) {
-    let of = |out: &VecDeque<u8>, at: usize| out.get(at + 3) == Some(&core2::DATA) && (0..4).all(|i| out.get(at + 5 + i) == Some(&stream.to_be_bytes()[i]));
-    let (mut at, mut frames, mut bytes) = (0, 0, 0);
-    let mut keep = Vec::new();
+/// a field line no server takes (RFC 9113 8.2.1: an uppercase name is malformed, a stream error, no request
+/// to process), without a change to HPACK's table: a literal "X: 1", not indexed
+const NO_REQUEST: [u8; 5] = [0x00, 0x01, b'X', 0x01, b'1'];
+
+/// what of a request given up is still in the queue: its DATA frames leave it -> how many, and their
+/// content's bytes.  Its head cannot (the server's HPACK table needs it for the heads after it): it goes as
+/// one the server does not act on, never ended and malformed, with the stream's reset behind it -- a
+/// request its caller was told has timed out is not carried out later
+fn give_up(out: &mut VecDeque<u8>, stream: u32) -> (usize, usize) {
+    let is = |out: &VecDeque<u8>, at: usize| (0..4).all(|i| out.get(at + 5 + i) == Some(&stream.to_be_bytes()[i]));
+    let (mut at, mut any) = (0, false);
     while let Some(len) = unit(out, at) {
-        if of(out, at) {
-            frames += 1;
-            bytes += len - 9;
-        } else {
-            keep.push((at, len));
-        }
+        any |= is(out, at) && matches!(out.get(at + 3), Some(&(core2::DATA | core2::HEADERS | core2::CONTINUATION)));
         at += len;
     }
-    if frames > 0 {
-        *out = keep.into_iter().flat_map(|(at, len)| out.range(at..(at + len).min(out.len())).copied()).collect();
+    if !any {
+        return (0, 0);
     }
+    let (mut frames, mut bytes, mut kept) = (0, 0, VecDeque::with_capacity(out.len() + 16));
+    at = 0;
+    while let Some(len) = unit(out, at) {
+        let mut f: Vec<u8> = out.range(at..(at + len).min(out.len())).copied().collect();
+        at += len;
+        let ours = f.len() >= 9 && f[5..9] == stream.to_be_bytes();
+        match f.get(3) {
+            Some(&core2::DATA) if ours => {
+                frames += 1;
+                bytes += len - 9;
+            }
+            Some(&(core2::HEADERS | core2::CONTINUATION)) if ours => {
+                if f[3] == core2::HEADERS {
+                    f[4] &= !core2::END_STREAM;
+                }
+                // the block's end: one more line, in a frame of its own (this one may be full)
+                let end = f[4] & core2::END_HEADERS != 0;
+                f[4] &= !core2::END_HEADERS;
+                kept.extend(f);
+                if end {
+                    kept.extend([0, 0, NO_REQUEST.len() as u8, core2::CONTINUATION, core2::END_HEADERS]);
+                    kept.extend(stream.to_be_bytes());
+                    kept.extend(NO_REQUEST);
+                }
+            }
+            _ => kept.extend(f),
+        }
+    }
+    *out = kept;
     (frames, bytes)
 }
 
@@ -746,25 +776,28 @@ impl H2Client {
     /// the request is done with: a stream still open in the core (not read to its end, an
     /// upload the server's early answer left behind, a head this side refused) is reset
     /// (CANCEL); what came and was not read gives the connection's window back, and so does what of
-    /// its upload has not gone yet (a deadline passed between two writes): it does not go with
-    /// another request's later
+    /// its upload has not gone yet (a deadline passed between two writes): neither that nor a head
+    /// that waited behind another thread's write is carried out later (give_up)
     pub fn finish(&self, id: u32) {
         let mut st = self.st.lock();
         let Some(rx) = st.rx.remove(&id) else { return };
         let now = plat::time_us();
         let out = st.core.take_out();
         st.out.extend(out);
-        let (frames, bytes) = take_data(&mut st.out, id);
-        if frames > 0 {
-            // (where the core has the stream still, the reset below tells the server; where the server
-            // reset it, nothing more goes on it)
-            st.core.withdrawn(id, bytes, rx.reset.is_none());
-        }
+        let (frames, bytes) = give_up(&mut st.out, id);
         // a place under the server's limit comes free only from a stream still open (one the
         // core closed freed its place then): no wait for one is moved on by this alone
-        if st.core.is_open(id) {
-            let was = H2Client::ready(&st.core);
+        let (was, open) = (H2Client::ready(&st.core), st.core.is_open(id));
+        // the stream goes first, with what of its upload the core still holds: the window the frames below
+        // give back is the other streams', not its own again
+        if open {
             st.core.reset(id, core2::CANCEL);
+        }
+        if frames > 0 {
+            // (a stream the last of them ended here: the server hears of it, unless it reset it itself)
+            st.core.withdrawn(id, bytes, !open && rx.reset.is_none());
+        }
+        if open {
             H2Client::events(&mut st, now);
             if !was && H2Client::ready(&st.core) {
                 H2Client::place(&mut st, now);

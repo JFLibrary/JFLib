@@ -30149,7 +30149,7 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
             set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
             of all writes), set_nodelay,
-            shutdown_write, peer_addr / local_addr, wait_readable(ms)
+            shutdown_write, peer_addr / local_addr, wait_readable(ms), wait_writable(ms)
   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
@@ -30371,6 +30371,8 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 - **`fn write_all(&self, mut buf: &[u8]) -> NetResult<()>`**
 - **`fn wait_readable(&self, ms: u32) -> NetResult<bool>`**
   whether data (or the end) is waiting, within `ms`
+- **`fn wait_writable(&self, ms: u32) -> NetResult<bool>`**
+  whether the send buffer has room (a small write goes without waiting), within `ms`
 - **`fn shutdown_write(&self) -> NetResult<()>`**
   no more writes from this side (the peer reads the end)
 - **`fn peer_addr(&self) -> NetResult<SocketAddr>`**
@@ -48068,6 +48070,9 @@ Re-exports: `x509::der`
     no more writes from this side
   - `fn wait_readable(&self, _ms: u32) -> bool`
     whether bytes (or the end) can be read within `ms`
+  - `fn wait_writable(&self, _ms: u32) -> bool`
+    whether a small write goes without waiting, within `ms` (the default: yes, nobody knows) -- TLS asks
+    it before a read sends an answer of its own, so that a peer that takes nothing does not hold the read
   - `fn end_is_clean(&self) -> bool`
     after read gave Ok(0): whether the peer ended the stream in order.  TLS: only after its
     close_notify -- a TCP end without one may be an attacker cutting a body that runs to the
@@ -49118,8 +49123,8 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   the request is done with: a stream still open in the core (not read to its end, an
   upload the server's early answer left behind, a head this side refused) is reset
   (CANCEL); what came and was not read gives the connection's window back, and so does what of
-  its upload has not gone yet (a deadline passed between two writes): it does not go with
-  another request's later
+  its upload has not gone yet (a deadline passed between two writes): neither that nor a head
+  that waited behind another thread's write is carried out later (give_up)
 
 - **`fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool, first: &[u8])`**
   one HTTP/2 connection of the server, its requests in turn through the handler; `first`: bytes
@@ -59574,7 +59579,9 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
 - **`fn cancel(&mut self, stream: u64)`**
   a stream reset or abandoned: its blocked section goes, the encoder hears of it
 - **`fn decode(&mut self, stream: u64, section: &[u8]) -> Result<Decoded, QpackError>`**
-  a field section of a stream (a section blocked before: `section` empty takes the kept one)
+  a field section of a stream (a section blocked before: `section` empty takes the kept one; another
+  of that stream before it is an error: its acknowledgment would be taken for the kept one's, RFC
+  9204 4.4.1 -- HTTP/3 holds a stream's next HEADERS back meanwhile)
 
 *the encoder*
 
@@ -59583,6 +59590,7 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
 /// most: past either a section names static entries and literals alone (a decoder that never
 /// acknowledges them, as RFC 9204 2.2.2.1 asks, costs no more)
 MAX_OPEN_SECTIONS: usize = 1024
+MAX_OPEN_REFS: usize = 16 * 1024
 ```
 
 - **`struct Encoder`**
@@ -59598,6 +59606,8 @@ MAX_OPEN_SECTIONS: usize = 1024
   break the Required Insert Count's encoding) -> false for a later one
 - **`fn open_sections(&self) -> usize`**
   the sections sent that name dynamic entries and are neither acknowledged nor cancelled
+- **`fn open_refs(&self) -> usize`**
+  the references to dynamic entries in those
 - **`fn waiting(&self) -> usize`**
   the encoder stream's bytes made and not taken yet
 - **`fn take_instructions(&mut self) -> Vec<u8>`**

@@ -259,7 +259,7 @@ impl H3Client {
                     drop(st);
                     // the request is given up: its stream and state go (the caller has no id)
                     self.finish(id);
-                    let again = !matches!(e, QuicError::TimedOut) && (rejected || (!answered && matches!(e, QuicError::Closed { .. })));
+                    let again = !past && !matches!(e, QuicError::TimedOut) && (rejected || (!answered && matches!(e, QuicError::Closed { .. })));
                     return Err((http_err(e), again));
                 }
             }
@@ -425,6 +425,9 @@ impl H3Server {
             h.h.set_head_timeout(head);
             h
         });
+        // a worker for each connection, as many as connections at most: one whose client went while its
+        // handler runs counts until the handler is done, so clients that come and go start no more threads
+        let max_workers = options.max_conns;
         let core = Arc::new(Core::bind(addr, tls, options, make)?);
         let stop = Arc::new(AtomicBool::new(false));
         let workers: Arc<Mutex<Vec<(Arc<AtomicBool>, plat::Thread)>>> = Arc::new(Mutex::new(Vec::new()));
@@ -434,6 +437,22 @@ impl H3Server {
             Box::new(move || {
                 while !s2.load(Ordering::SeqCst) {
                     if let Some(inner) = c2.accept(200) {
+                        let live = {
+                            let mut list = w2.lock();
+                            let (gone, live): (Vec<_>, Vec<_>) = core::mem::take(&mut *list).into_iter().partition(|(d, _)| d.load(Ordering::Acquire));
+                            *list = live;
+                            let n = list.len();
+                            drop(list);
+                            for (_, t) in gone {
+                                t.join();
+                            }
+                            n
+                        };
+                        // none free: the connection closes rather than hang unanswered
+                        if live >= max_workers {
+                            refuse(&inner);
+                            continue;
+                        }
                         let (cfg, handler, stop, identify) = (cfg.clone(), handler.clone(), s2.clone(), identify.clone());
                         let kept = inner.clone();
                         let done = Arc::new(AtomicBool::new(false));
@@ -445,22 +464,9 @@ impl H3Server {
                                 d2.store(true, Ordering::Release);
                             }),
                         ) {
-                            Some(t) => {
-                                let mut list = w2.lock();
-                                let (gone, live): (Vec<_>, Vec<_>) = core::mem::take(&mut *list).into_iter().partition(|(d, _)| d.load(Ordering::Acquire));
-                                *list = live;
-                                list.push((done, t));
-                                drop(list);
-                                for (_, t) in gone {
-                                    t.join();
-                                }
-                            }
-                            // no thread for it: the connection closes rather than hang unanswered
-                            None => {
-                                let mut st = kept.st.lock();
-                                st.conn.h.close(core3::H3_INTERNAL_ERROR, b"no worker", plat::time_us());
-                                kept.pump(&mut st);
-                            }
+                            Some(t) => w2.lock().push((done, t)),
+                            // no thread for it: as with none free
+                            None => refuse(&kept),
                         }
                     }
                 }
@@ -511,6 +517,13 @@ impl Drop for H3Server {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+/// a connection no worker is there for
+fn refuse(inner: &Inner<H3>) {
+    let mut st = inner.st.lock();
+    st.conn.h.close(core3::H3_INTERNAL_ERROR, b"no worker", plat::time_us());
+    inner.pump(&mut st);
 }
 
 fn pseudo<'a>(fields: &'a [Field], name: &[u8]) -> Option<&'a str> {

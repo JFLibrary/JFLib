@@ -556,10 +556,10 @@ impl Conn {
         self.backlog_limit = n;
     }
 
-    /// a field section as a HEADERS frame on the stream (whole or not at all)
     /// a field section that can go at all: within what the peer takes and what a stream's send buffer
-    /// ever holds -> the most its frame takes
-    fn section_fits(&self, fields: &[Field]) -> Result<usize, H3Error> {
+    /// ever holds -> the most its frame takes, and the block where only that estimate is too large: made
+    /// of static and literal fields alone, so its size is known and the encoder's state stays
+    fn section_fits(&self, fields: &[Field]) -> Result<(usize, Option<Vec<u8>>), H3Error> {
         if let Some(max) = self.peer_settings.and_then(|s| s.max_field_section_size) {
             let size: u64 = fields.iter().map(|f| (f.name.len() + f.value.len() + 32) as u64).sum();
             if size > max {
@@ -572,18 +572,29 @@ impl Conn {
         // value and three integers of 10 bytes, the section's prefix two, the frame's header 9
         let worst = fields.iter().map(|f| f.name.len() + f.value.len() + 32).sum::<usize>() + 32;
         // larger than a stream's send buffer can ever hold: not Blocked (it would never go)
-        if worst > self.q.send_capacity() {
-            return Err(H3Error::Fields("a field section larger than a stream's send buffer"));
-        }
-        Ok(worst)
-    }
-
-    fn write_headers(&mut self, id: u64, fields: &[Field]) -> Result<(), H3Error> {
-        if self.q.writable(id) < self.section_fits(fields)? {
-            return Err(H3Error::Blocked);
+        if worst <= self.q.send_capacity() {
+            return Ok((worst, None));
         }
         let mut block = Vec::new();
-        self.enc.encode(id, fields, &mut block);
+        Encoder::new(0).encode(0, fields, &mut block);
+        let size = varint_len(HEADERS) + varint_len(block.len() as u64) + block.len();
+        if size > self.q.send_capacity() {
+            return Err(H3Error::Fields("a field section larger than a stream's send buffer"));
+        }
+        Ok((size, Some(block)))
+    }
+
+    /// a field section as a HEADERS frame on the stream (whole or not at all)
+    fn write_headers(&mut self, id: u64, fields: &[Field]) -> Result<(), H3Error> {
+        let (size, made) = self.section_fits(fields)?;
+        if self.q.writable(id) < size {
+            return Err(H3Error::Blocked);
+        }
+        let block = made.unwrap_or_else(|| {
+            let mut block = Vec::new();
+            self.enc.encode(id, fields, &mut block);
+            block
+        });
         let mut out = Vec::new();
         put_frame(&mut out, HEADERS, &block);
         self.flush_qpack();
@@ -604,6 +615,11 @@ impl Conn {
         }
         if let Some(why) = check_fields(fields, Kind::Request) {
             return Err(H3Error::Fields(why));
+        }
+        // a content-length of digits, the same in every field, and 0 where no content follows: the server
+        // would find the request malformed
+        if !crate::h2::content_length(fields).is_ok_and(|l| !end || l.is_none_or(|l| l == 0)) {
+            return Err(H3Error::Fields("a content-length that is none, or of content where none follows"));
         }
         // (before a stream opens: one the peer allows is used up by it, sent or not)
         self.section_fits(fields)?;
