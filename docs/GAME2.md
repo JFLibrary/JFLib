@@ -484,3 +484,72 @@ Andere GPUs nicht gemessen (die Iris Xe, die T500 und die HD 610 waren schon fü
 - **Die Fenster** sind schwarz (keine Räume dahinter, nur die Sonne spiegelt) und wirken wie Löcher.
 - **Die Verdeckung** sieht man im Schatten (die Gasse am Morgen, unter Konsole und Vorkragungen), in der Sonne kaum: Sie
   wirkt nur auf Himmels- und Umgebungslicht.
+
+## Welle 2, Qualitätsrunde: Häuser, Straße und Laterne (Stand 08.12.2026)
+
+Zweig `claude/g2w2q-haus` (Basis `claude/g2w2` c5c37a8d8), noch nicht gemergt. Was der Nutzer an der Stilprobe sah
+(Fensterrahmen „abgerissen mittendrin“, Läden, die Streifen an der Tür, die Dachfenster) und was Nahbilder (3 cm ≥ 15
+Pixel, aus mehreren Richtungen) dazu fanden, behoben in den Skripten von `apps/game2/content/stilprobe`; kein Rust.
+
+- **Ursachen**, die sich durch alle Häuser zogen: (1) Ein Quader steht auf y = 0, eine Drehung dreht um den Ursprung;
+  die Seiten der Fensterrahmen, Pfosten und Sprossen und die senkrechten Leisten der Türen waren als
+  `holz(..).rotate_z(90).move(..)` gebaut und lagen eine halbe Länge zu tief. (2) `nil` als Argument nimmt in JFScript die
+  Vorgabe: `fenster(.., nil, ..)` bekam grüne Läden und eine Bank, die es nicht haben sollte (Erker, Gaube, Giebel, doppelte
+  Bänke im Erdgeschoss). (3) Fenster in Wänden ohne Öffnung (Giebel, Gaube) steckten im Putz. (4) Läden wurden gesetzt,
+  ohne nach dem Platz zu fragen: 17 Paare lagen übereinander, sie schnitten durch die Gewände und standen aus dem Erker.
+  (5) Die Häuser stehen Wand an Wand, wussten es aber nicht: Traufen, Rinnen, Fallrohre und Gesimse reichten ins
+  Nachbarhaus. (6) Uhren: `cylinder(..).rotate_x(90)` zeigt nach +z, die Ziffernblätter lagen im Gehäuse.
+- **Damit es nicht wiederkommt** (`haus_teile.jfs`, die Regeln oben in der Datei): Jedes Stück entsteht zwischen seinen
+  Ecken (`kiste`, `latte`, `an`) oder zwei Punkten (`stab`, `balken`); Parameter, die „keins“ heißen können, haben keine
+  Vorgabe; `fenster` nimmt den Platz neben der Öffnung und das, worauf die Läden liegen, und gibt volle, zweiteilig
+  gefaltete oder keine Läden; `loecher` macht die Öffnungen; `bauen({links, rechts})` sagt einem Haus seine Nachbarn.
+  `assert` prüft beim Bau: Rahmen, Türblätter und Läden füllen genau ihre Maße (die alten Rahmen brächen hier ab), die
+  Felder eines Fachwerks ihre Fassade, Läden haben ihren Platz, Giebelfenster stoßen an keinen Sparren, Schild und Gesims
+  des Ladens bleiben unter der Auskragung, nichts reicht über eine Nachbarwand (`pruefe_breite`).
+- **Fenster**: Blendrahmen, zwei Flügel mit Rahmen (schmale: einer), Kämpfer, Oberlicht (niedrige: keins), Sprossen vor
+  dem Glas. Das Glas ist durchscheinend (Alpha 0,55, ein dunkles Blaugrau mit der Textur `glass`), dahinter Gardinen
+  (`gardine`) und das Dunkel des Raums (`raum`); in den Schaufenstern sieht man die Uhren. **Läden**: senkrechte Bretter in
+  ganzer Zahl, Querleisten und Strebe ohne Brettfugen (sie liegen in einem Brett der Textur), die Strebe von der Angel unten
+  nach außen oben mit den Enden in den Leisten, eiserne Kloben in der Wand, ein Halter am freien Rand; sie liegen vor den
+  Gewänden und Balken, zwischen nahen Fenstern zweiteilig gefaltet. **Türen**: ganze Rahmen aus Leisten um die
+  Füllungen, ein Knauf auf einem Langschild am Rahmenholz; der Laden zweiflügelig, oben verglast.
+- **Häuser**: Eckhaus: Der Bogen über der Tür war nie in die Wand geschnitten (das Oberlicht steckte im Quader), jetzt
+  offen, mit Rahmen und keilförmigen Bogensteinen, die Tür 15 cm niedriger, damit der Bogen unter dem Gesims bleibt;
+  Sohlbänke bündig unter den Fenstern statt zweier Bänke; der Erker zeigte zwei große Flächen blanken Putz, jetzt fünf
+  Flächen Fachwerk (drei mit Fenstern, zwei mit Andreaskreuzen) und zwei halbe an den Fassaden, an den Ecken auf Gehrung;
+  die Giebelfenster offen und ohne Läden. Giebelhaus: die Giebelfenster zwischen Sparren und Mittelständer (sie stießen an
+  den Sparren). Laden: Zwei Pfeiler standen 15 cm neben ihren Öffnungen (Streifen blanken Putzes), Schild und Gesims
+  liefen in die Auskragung (die Uhr halb verdeckt), die Ziffernblätter aller Uhren steckten im Gehäuse, die Rauten saßen
+  schief, die Gaube hatte kein Fenster, aber Läden im Dach, der Schornstein schwebte 25 cm über dem Dach, Kette und
+  Wandeisen des Auslegers berührten nichts. Überall: Füllhölzer mit dem Profil nach vorn, Knaggen unter den äußeren
+  Balkenköpfen, Firstziegel nicht mehr bis 19 cm über die Giebel hinaus, die oberste Ziegelreihe endet am First, Rinnen
+  mit Böden und Haken um sie, Fallrohre beginnen in der Rinne und folgen den Vorkragungen mit Versätzen und Schellen mit
+  Haltern; an Nachbarn endet ein Dach an der Wand.
+- **Straße und Laterne**: Die Fahrbahn ließ die Ecke um die Rundung des Bordsteins offen (der Boden schaute durch), jetzt
+  eine Fläche bis unter die Rinne. Die Laterne stand auf dem Bordstein, ihr Fuß über der Rinne, der Kopf 1 cm vor der
+  Fensterbank des Erkers, der Leiterbügel an seiner Konsole; jetzt auf dem Gehweg der Gasse, 30 cm vom Bordstein, 1,8 m
+  vom Erker. Ihr Schaft hatte eine Fuge von 1,6 cm über dem Ring, die Ranken endeten an beiden Enden in der Luft, die
+  Sprossen des Kopfs standen 2,7 cm vor dem Glas (in der Mitte der Flächen statt an den Ecken), ebenso die Zacken der Krone,
+  die Glühstrümpfe hingen frei.
+- **Die Prüfung der Passung** (`modeltool --pruefen` aus dem Zweig `claude/g2w2q-check`, mit dessen Regeln und
+  sieben eigenen für gewollte Fugen: Kloben und Ladenhalter 2 cm in Gewände, Balken und Wand, die Halter der Rohrschellen
+  ebenso, die Ranken in Schaft und Kopf der Laterne, Rahmen, Nabe und Sprossen des Bogens als ein Stück, seine Scheibe 1
+  cm im Falz, die Balken des Erkers 3 cm in den Ziegelreihen, die an seinem Putz enden; Ortgangbretter ohne freies
+  Ende) findet an Häusern, Straße und Laterne nichts mehr; nach den ersten Commits waren es 908 Befunde in 50 Gruppen,
+  die meisten gewollte Anker, für die jetzt Regeln gelten. Was sie darüber hinaus fand und behoben ist: die Ziegelreihen der Traufe liefen 0,5 m durch den Erker (jetzt je Reihe an ihm geschnitten, ihre UV bleibt), die
+  Strebe der Läden stak in den Leisten, die gefalteten Blätter lagen mit Spalt, das Dunkel hinter Türen schwebte vor der
+  Rückwand und lag hinter den Fenstern des Erkers in seinem Körper, Gardinen hingen frei, Rohrschellen steckten im Rohr,
+  die Ränder der Uhren in ihren Gehäusen, der Arm der Taschenuhr ging durch einen Laden (der Ausleger sitzt jetzt am
+  Eckständer), das Brett der Auslage schwebte.
+- **Zahlen**: Dreiecke Eckhaus 44 458 (vorher 39 380), Giebelhaus 18 068 (15 528), Laden 24 448 (21 584), Laterne 5 204,
+  Straße 620, Szene 194 022 (186 792, ohne Änderungen an Wagen und Figur), alle unter ihren Budgets. Maße: Eckhaus
+  11,13 × 15,89 × 12,3, Giebelhaus 6,21 × 13,54 × 10,75, Laden 8,6 × 12,83 × 11,06 (vorher ragten Firstziegel über).
+  Die Boxen der Teile: keine Läden mehr übereinander (vorher 17 Paare), im Raum der Laterne kein anderes Teil (vorher der
+  Erker). `modeltool --checksum`: die erste Zeile unverändert `ff9e060c8233c600`, die zweite
+  `modeltool stilprobe checksum=598dffcda552ef09 results=6541226`, gleich unter Windows und Linux (WSL).
+  `build_rs.py test modeltool`: Windows 7 von 7, Linux 7 von 7.
+- **Offen**: Die gemalten Texturen `sandstone` (Gewände, Bänke) und `slab` (Gehweg) lesen sich aus der Nähe wie
+  Holzmaserung (Schichten und schräge Striche des Werkzeugs); das ist eine Frage des Erzeugers (`texgen.rs`), mit `tile`
+  nicht zu lösen (0,5 probiert: feiner, aber gleich). Die Regeln der Passung stehen noch nicht in den Modulen
+  (`model.allow` gibt es erst mit dem Zweig der Prüfung). Bilder vorher und nachher in
+  `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2q-haus\`.
