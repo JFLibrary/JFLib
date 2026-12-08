@@ -8,9 +8,11 @@ expect text:"5 Objekte · 2 Befunde" exists
 click tab:"Befunde"
 wait 200
 expect text:"2 Befunde" exists
-expect "1. Offenes Ende: Ein Ende von Gasse 2 „Sackgasse“ trifft auf nichts: als Sackgasse markieren oder anschließen" exists
-expect "2. Überlappung: Parzelle 3 (Wohnen) und Parzelle 4 (Laden) überlappen sich (100.00 m²)" exists
-click "2. Überlappung: Parzelle 3 (Wohnen) und Parzelle 4 (Laden) überlappen sich (100.00 m²)"
+expect text:"1. Offenes Ende" exists
+expect text:"Ein Ende von Gasse 2 „Sackgasse“ trifft auf nichts: als Sackgasse markieren oder anschließen" exists
+expect text:"2. Überlappung" exists
+expect text:"Parzelle 3 (Wohnen) und Parzelle 4 (Laden) überlappen sich (100.00 m²)" exists
+click text:"2. Überlappung"
 wait 200
 # the view: 0.14 m per pixel around (27.5, 15); the ring of 15 m reaches 107 px above the middle (480, 422)
 expect pixel 480 315 #EB1E1E

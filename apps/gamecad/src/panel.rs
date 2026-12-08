@@ -23,6 +23,8 @@ const ID_PLAN_NAME: u32 = ID_PANEL + 8;
 const ID_LAYER0: u32 = ID_PANEL + 40;
 const ID_GRID: u32 = ID_PANEL + 60;
 const ID_DEL: u32 = ID_PANEL + 61;
+/// the width of the panel's fields (DIP): the panel's 320 less its padding and the scroll bar
+const FIELD_W: i32 = 282;
 /// the fields of one item: their ids after a base made of the item's id (the boxes keep no text of another item)
 const FIELD_BASE: u32 = 0x0100_0000;
 
@@ -53,7 +55,7 @@ fn caption(ui: &mut Ui, s: &str) {
 fn metres(ui: &mut Ui, id: u32, label: &str, v: f64, r: &RangeF) -> Option<f64> {
     caption(ui, label);
     let mut x = v;
-    ui.next_size(-1, 0);
+    ui.next_size(FIELD_W, 0);
     let ev = ui.number_box_f(id, &mut x, r);
     if ev & (EV_ACT | EV_COMMIT) != 0 && cents(x) != cents(v) { Some(q(x)) } else { None }
 }
@@ -61,7 +63,7 @@ fn metres(ui: &mut Ui, id: u32, label: &str, v: f64, r: &RangeF) -> Option<f64> 
 fn whole(ui: &mut Ui, id: u32, label: &str, v: i32, r: &Range) -> Option<i32> {
     caption(ui, label);
     let mut x = v;
-    ui.next_size(-1, 0);
+    ui.next_size(FIELD_W, 0);
     let ev = ui.number_box(id, &mut x, r);
     if ev & (EV_ACT | EV_COMMIT) != 0 && x != v { Some(x) } else { None }
 }
@@ -70,7 +72,7 @@ fn choice(ui: &mut Ui, id: u32, label: &str, v: u8, subs: &[Sub]) -> Option<u8> 
     caption(ui, label);
     let names: Vec<&str> = subs.iter().map(|s| t(s.label)).collect();
     let mut x = v as i32;
-    ui.next_size(-1, 0);
+    ui.next_size(FIELD_W, 0);
     if ui.combobox(id, &mut x, &names) & EV_ACT != 0 && x != v as i32 && x >= 0 { Some(x as u8) } else { None }
 }
 
@@ -104,7 +106,7 @@ fn plan_props(e: &mut Editor, ui: &mut Ui) {
     ui.text(TS_BODY_STRONG, t("Plan"));
     caption(ui, t("Name des Plans"));
     let mut name = e.plan.name.clone();
-    ui.next_size(-1, 0);
+    ui.next_size(FIELD_W, 0);
     if ui.textbox(ID_PLAN_NAME, Some(t("Name")), &mut name, MAX_NAME as u32) & EV_ACT != 0 && name != e.plan.name {
         if e.name_of != u32::MAX {
             e.push_undo();
@@ -130,12 +132,13 @@ fn plan_props(e: &mut Editor, ui: &mut Ui) {
 fn item_props(e: &mut Editor, ui: &mut Ui, id: u32) {
     let Some(it) = e.plan.get(id).cloned() else { return };
     let base = FIELD_BASE + ((id & 0xFFFF) << 6);
-    ui.text(TS_BODY_STRONG, &checks::label(&it));
+    ui.next_size(FIELD_W, 0);
+    ui.text(TS_BODY_STRONG | TX_WRAP, &checks::label(&it));
     caption(ui, &crate::tools::describe(&it));
     // the name: one undo step per selection and field (not one per character)
     caption(ui, t("Name"));
     let mut name = it.name.clone();
-    ui.next_size(-1, 0);
+    ui.next_size(FIELD_W, 0);
     if ui.textbox(base, Some(t("ohne Namen")), &mut name, MAX_NAME as u32) & EV_ACT != 0 && name != it.name {
         let clean: String = name.chars().filter(|c| !c.is_control()).take(MAX_NAME).collect();
         if e.name_of != id {
@@ -203,7 +206,7 @@ fn item_props(e: &mut Editor, ui: &mut Ui, id: u32) {
             caption(ui, t("Breite an jedem Punkt (m), in Fließrichtung"));
             for k in 0..it.pts.len().min(40) {
                 let mut x = it.width_at(k);
-                ui.next_size(-1, 0);
+                ui.next_size(FIELD_W, 0);
                 let ev = ui.number_box_f(base + 8 + k as u32, &mut x, &R_RIVER);
                 if ev & (EV_ACT | EV_COMMIT) != 0 && cents(x) != cents(it.width_at(k)) {
                     let x = q(x);
@@ -245,7 +248,7 @@ fn item_props(e: &mut Editor, ui: &mut Ui, id: u32) {
             let refs: Vec<&str> = fronts.iter().map(|s| s.as_str()).collect();
             let mut f = it.front.map_or(0, |x| x as i32 + 1);
             caption(ui, t("Vorderseite"));
-            ui.next_size(-1, 0);
+            ui.next_size(FIELD_W, 0);
             if ui.combobox(base + 57, &mut f, &refs) & EV_ACT != 0 {
                 set(&mut |i| i.front = if f <= 0 { None } else { Some((f - 1) as u32) });
             }
@@ -275,7 +278,7 @@ fn item_props(e: &mut Editor, ui: &mut Ui, id: u32) {
                 names.extend(lines.iter().map(|l| l.1.as_str()));
                 let mut sel = lines.iter().position(|l| l.0 == it.line).map_or(0, |k| k as i32 + 1);
                 caption(ui, t("Linie"));
-                ui.next_size(-1, 0);
+                ui.next_size(FIELD_W, 0);
                 if ui.combobox(base + 11, &mut sel, &names) & EV_ACT != 0 {
                     let l = if sel <= 0 { 0 } else { lines[(sel - 1) as usize].0 };
                     set(&mut |i| i.line = l);
@@ -378,13 +381,21 @@ fn findings(e: &mut Editor, ui: &mut Ui) {
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, t("Der Plan erfüllt alle Prüfregeln."));
         return;
     }
-    let rows: Vec<String> = e.report.as_ref().map_or(Vec::new(), |r| r.findings.iter().enumerate().map(|(k, f)| format!("{}. {}: {}", k + 1, f.rule.title(), f.text)).collect());
+    // a row each: its number and rule, below it the text (two lines)
+    let rows: Vec<(String, String)> = e.report.as_ref().map_or(Vec::new(), |r| r.findings.iter().enumerate().map(|(k, f)| (format!("{}. {}", k + 1, f.rule.title()), f.text.clone())).collect());
     let mut sel = e.finding;
     let before = sel;
     ui.next_size(-1, -1);
-    let (a, b) = ui.list_begin(ID_LIST, &mut sel, rows.len() as i32, 44);
+    let (a, b) = ui.list_begin(ID_LIST, &mut sel, rows.len() as i32, 66);
     for i in a..b {
-        ui.list_item(i, &rows[i as usize]);
+        let (head, text) = &rows[i as usize];
+        ui.list_item_begin(i);
+        ui.box_begin(0, BOX_V | PAD_4, 2);
+        ui.text(TS_BODY_STRONG, head);
+        ui.next_size(FIELD_W - 16, 34);
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, text);
+        ui.box_end();
+        ui.list_item_end();
     }
     let _ = ui.list_end(&mut sel);
     if sel != before && sel >= 0 {

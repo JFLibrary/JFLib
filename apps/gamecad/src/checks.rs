@@ -593,20 +593,21 @@ fn band_pieces(it: &Item) -> Vec<(P, P, f64)> {
     v
 }
 
-/// group places closer than 30 m: one finding each
+/// group places that follow each other at less than 30 m (a run along a line): one finding each, at the middle of
+/// its run, with its deepest depth
 fn cluster(spots: Vec<(P, f64)>) -> Vec<(P, f64)> {
-    let mut out: Vec<(P, f64)> = Vec::new();
+    // (first, last, depth)
+    let mut runs: Vec<(P, P, f64)> = Vec::new();
     for s in spots {
-        match out.iter_mut().find(|o| dist(o.0, s.0) < 30.0) {
-            Some(o) => {
-                if s.1 > o.1 {
-                    *o = s;
-                }
+        match runs.iter_mut().find(|r| dist(r.1, s.0) < 30.0 || dist(r.0, s.0) < 30.0) {
+            Some(r) => {
+                r.1 = s.0;
+                r.2 = r.2.max(s.1);
             }
-            None => out.push(s),
+            None => runs.push((s.0, s.0, s.1)),
         }
     }
-    out
+    runs.into_iter().map(|(a, b, d)| (lerp(a, b, 0.5), d)).collect()
 }
 
 fn overlaps(p: &Plan, r: &mut Report) {
@@ -841,7 +842,8 @@ fn start(p: &Plan, r: &mut Report) {
 /// the list of findings as text (pruefung.txt): a line each, numbered
 pub fn listing(p: &Plan, rep: &Report) -> String {
     let mut o = String::new();
-    o.push_str(&tf("Prüfung von „{}“: {} Befunde\n", &[&p.name, &format!("{}", rep.findings.len())]));
+    o.push_str(&tf("Prüfung von „{}“: {} Befunde", &[&p.name, &format!("{}", rep.findings.len())]));
+    o.push('\n');
     for (k, f) in rep.findings.iter().enumerate() {
         o.push_str(&format!("{:>3}. [{}] {} (x {} y {})\n", k + 1, f.rule.token(), f.text, crate::format::num(f.at[0]), crate::format::num(f.at[1])));
     }

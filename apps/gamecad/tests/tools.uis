@@ -20,7 +20,7 @@ wait 200
 expect text:"Nebenstraße 2 gezeichnet (150,00 m)" exists
 key f5
 wait 200
-expect "3. Überlappung: Nebenstraße 2 kreuzt Fluss 1 ohne Brücke" exists
+expect text:"Nebenstraße 2 kreuzt Fluss 1 ohne Brücke" exists
 # the bridge tool: a click on the street beside the river
 key b
 click 590,422
@@ -28,7 +28,7 @@ wait 200
 expect text:"Brücke 3 (Stein) gelegt (25,75 m lang)" exists
 key f5
 wait 200
-expect "3. Überlappung: Nebenstraße 2 kreuzt Fluss 1 ohne Brücke" missing
+expect text:"Nebenstraße 2 kreuzt Fluss 1 ohne Brücke" missing
 expect text:"3 Befunde" exists
 # a fountain at (-20, 20)
 key p

@@ -54,42 +54,122 @@ pub struct Sub {
     pub label: &'static str,
 }
 
-const fn s(token: &'static str, label: &'static str) -> Sub {
-    Sub { token, label }
-}
-
 // i18n: label
-pub const STREET_CLASS: [Sub; 3] = [s("main", "Hauptstraße"), s("side", "Nebenstraße"), s("country", "Landstraße")];
+pub const STREET_CLASS: [Sub; 3] = [
+    Sub { token: "main", label: "Hauptstraße" },
+    Sub { token: "side", label: "Nebenstraße" },
+    Sub { token: "country", label: "Landstraße" },
+];
 // i18n: label
-pub const PATH_KIND: [Sub; 5] = [s("footpath", "Fußweg"), s("park", "Parkweg"), s("field", "Feldweg"), s("bank", "Uferweg"), s("forest", "Waldweg")];
+pub const PATH_KIND: [Sub; 5] = [
+    Sub { token: "footpath", label: "Fußweg" },
+    Sub { token: "park", label: "Parkweg" },
+    Sub { token: "field", label: "Feldweg" },
+    Sub { token: "bank", label: "Uferweg" },
+    Sub { token: "forest", label: "Waldweg" },
+];
 // i18n: label
-pub const RIVER_KIND: [Sub; 2] = [s("river", "Fluss"), s("brook", "Bach")];
+pub const RIVER_KIND: [Sub; 2] = [
+    Sub { token: "river", label: "Fluss" },
+    Sub { token: "brook", label: "Bach" },
+];
 // i18n: label
-pub const WATER_KIND: [Sub; 4] = [s("lake", "See"), s("pond", "Teich"), s("harbour", "Hafenbecken"), s("millrace", "Mühlgraben")];
+pub const WATER_KIND: [Sub; 4] = [
+    Sub { token: "lake", label: "See" },
+    Sub { token: "pond", label: "Teich" },
+    Sub { token: "harbour", label: "Hafenbecken" },
+    Sub { token: "millrace", label: "Mühlgraben" },
+];
 // i18n: label
-pub const SQUARE_KIND: [Sub; 5] = [s("square", "Platz"), s("market", "Markt"), s("church", "Kirchplatz"), s("station", "Bahnhofsplatz"), s("court", "Hof")];
+pub const SQUARE_KIND: [Sub; 5] = [
+    Sub { token: "square", label: "Platz" },
+    Sub { token: "market", label: "Markt" },
+    Sub { token: "church", label: "Kirchplatz" },
+    Sub { token: "station", label: "Bahnhofsplatz" },
+    Sub { token: "court", label: "Hof" },
+];
 // i18n: label
-pub const PARCEL_USE: [Sub; 5] = [s("residential", "Wohnen"), s("shop", "Laden"), s("workshop", "Werkstatt"), s("inn", "Gasthaus"), s("yard", "Hof")];
+pub const PARCEL_USE: [Sub; 5] = [
+    Sub { token: "residential", label: "Wohnen" },
+    Sub { token: "shop", label: "Laden" },
+    Sub { token: "workshop", label: "Werkstatt" },
+    Sub { token: "inn", label: "Gasthaus" },
+    Sub { token: "yard", label: "Hof" },
+];
 // i18n: label
-pub const SPECIAL_KIND: [Sub; 11] = [s("church", "Kirche"), s("town_hall", "Rathaus"), s("station", "Bahnhof"), s("castle", "Schloss"),
-                                     s("clock_workshop", "Werkstatt des Onkels"), s("school", "Schule"), s("post", "Post"), s("mill", "Mühle"),
-                                     s("estate", "Gut"), s("chapel", "Kapelle"), s("other", "Sonderbau")];
+pub const SPECIAL_KIND: [Sub; 11] = [
+    Sub { token: "church", label: "Kirche" },
+    Sub { token: "town_hall", label: "Rathaus" },
+    Sub { token: "station", label: "Bahnhof" },
+    Sub { token: "castle", label: "Schloss" },
+    Sub { token: "clock_workshop", label: "Werkstatt des Onkels" },
+    Sub { token: "school", label: "Schule" },
+    Sub { token: "post", label: "Post" },
+    Sub { token: "mill", label: "Mühle" },
+    Sub { token: "estate", label: "Gut" },
+    Sub { token: "chapel", label: "Kapelle" },
+    Sub { token: "other", label: "Sonderbau" },
+];
 // i18n: label
-pub const GREEN_KIND: [Sub; 7] = [s("park", "Park"), s("garden", "Garten"), s("cemetery", "Friedhof"), s("meadow", "Wiese"), s("field", "Acker"),
-                                  s("forest", "Wald"), s("farmyard", "Hof")];
+pub const GREEN_KIND: [Sub; 7] = [
+    Sub { token: "park", label: "Park" },
+    Sub { token: "garden", label: "Garten" },
+    Sub { token: "cemetery", label: "Friedhof" },
+    Sub { token: "meadow", label: "Wiese" },
+    Sub { token: "field", label: "Acker" },
+    Sub { token: "forest", label: "Wald" },
+    Sub { token: "farmyard", label: "Hof" },
+];
 // i18n: label
-pub const WALL_KIND: [Sub; 5] = [s("town_wall", "Stadtmauer"), s("park_wall", "Parkmauer"), s("yard_wall", "Hofmauer"), s("fence", "Zaun"), s("hedge", "Hecke")];
+pub const WALL_KIND: [Sub; 5] = [
+    Sub { token: "town_wall", label: "Stadtmauer" },
+    Sub { token: "park_wall", label: "Parkmauer" },
+    Sub { token: "yard_wall", label: "Hofmauer" },
+    Sub { token: "fence", label: "Zaun" },
+    Sub { token: "hedge", label: "Hecke" },
+];
 // i18n: label
-pub const POINT_KIND: [Sub; 10] = [s("fountain", "Brunnen"), s("monument", "Denkmal"), s("tree", "Baum"), s("lamp", "Gaslaterne"), s("lamp_electric", "Elektrische Laterne"),
-                                   s("bench", "Bank"), s("column", "Litfaßsäule"), s("gate", "Tor"), s("stop", "Haltestelle"), s("start", "Startpunkt")];
+pub const POINT_KIND: [Sub; 10] = [
+    Sub { token: "fountain", label: "Brunnen" },
+    Sub { token: "monument", label: "Denkmal" },
+    Sub { token: "tree", label: "Baum" },
+    Sub { token: "lamp", label: "Gaslaterne" },
+    Sub { token: "lamp_electric", label: "Elektrische Laterne" },
+    Sub { token: "bench", label: "Bank" },
+    Sub { token: "column", label: "Litfaßsäule" },
+    Sub { token: "gate", label: "Tor" },
+    Sub { token: "stop", label: "Haltestelle" },
+    Sub { token: "start", label: "Startpunkt" },
+];
 // i18n: label
-pub const BRIDGE_KIND: [Sub; 3] = [s("stone", "Stein"), s("wood", "Holz"), s("iron", "Eisen")];
+pub const BRIDGE_KIND: [Sub; 3] = [
+    Sub { token: "stone", label: "Stein" },
+    Sub { token: "wood", label: "Holz" },
+    Sub { token: "iron", label: "Eisen" },
+];
 // i18n: label
-pub const SURFACES: [Sub; 5] = [s("none", "ohne"), s("cobble", "Kopfstein"), s("paving", "Pflaster"), s("gravel", "Schotter"), s("earth", "Erde")];
+pub const SURFACES: [Sub; 5] = [
+    Sub { token: "none", label: "ohne" },
+    Sub { token: "cobble", label: "Kopfstein" },
+    Sub { token: "paving", label: "Pflaster" },
+    Sub { token: "gravel", label: "Schotter" },
+    Sub { token: "earth", label: "Erde" },
+];
 // i18n: label
-pub const ROOFS: [Sub; 5] = [s("gable", "Satteldach"), s("hip", "Walmdach"), s("half_hip", "Krüppelwalmdach"), s("mansard", "Mansarddach"), s("flat", "Flachdach")];
+pub const ROOFS: [Sub; 5] = [
+    Sub { token: "gable", label: "Satteldach" },
+    Sub { token: "hip", label: "Walmdach" },
+    Sub { token: "half_hip", label: "Krüppelwalmdach" },
+    Sub { token: "mansard", label: "Mansarddach" },
+    Sub { token: "flat", label: "Flachdach" },
+];
 // i18n: label
-pub const BUILDS: [Sub; 4] = [s("timber", "Fachwerk"), s("plaster", "Putz"), s("brick", "Backstein"), s("sandstone", "Sandstein")];
+pub const BUILDS: [Sub; 4] = [
+    Sub { token: "timber", label: "Fachwerk" },
+    Sub { token: "plaster", label: "Putz" },
+    Sub { token: "brick", label: "Backstein" },
+    Sub { token: "sandstone", label: "Sandstein" },
+];
 
 /// the indexes of the sorts the checks and the drawing ask for
 pub const POINT_STOP: u8 = 8;
