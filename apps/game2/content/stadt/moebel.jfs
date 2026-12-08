@@ -1,0 +1,180 @@
+// Straßenmöbel der Stadt (Spiel 2, Welle 3b): die Gaslaterne der Stilprobe (../stilprobe/laterne_bau.jfs, unverändert),
+// eine elektrische Bogenlampe, der Brunnen des Markts, Bänke, eine Litfaßsäule, eine Schwengelpumpe, das Schild der
+// Haltestelle.  Jede Funktion gibt Teile [{m, mat, name}] mit dem Fuß mittig auf y = 0, vorn +z; die Szene dreht und
+// setzt sie.  Maße um 1912: Gaslaternen 4,5 bis 5 m, Bogenlampen 7 bis 8 m, ein Brunnenbecken von 5 m.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let lat = import("../stilprobe/laterne_bau.jfs")
+let sch = import("schrift.jfs")
+
+// ---- die Regeln der Passung: jedes Möbel ist aus Stücken zusammengesetzt, die ineinander stecken (verschraubt,
+// vergossen, gemauert); Wasser steht im Becken, die Strahlen fallen hinein
+model.allow("bogenlampe *", "bogenlampe *")
+model.allow("brunnen *", "brunnen *")
+model.allow("bank *", "bank *")
+// die Latten stehen über die Wangen über, wie an jeder Bank
+model.exempt("bank holz", "free_end")
+model.allow("litfass *", "litfass *")
+model.allow("pumpe *", "pumpe *")
+model.allow("haltestelle *", ["haltestelle *", "schrift", "nummer", "nummer rand"])
+model.allow(["nummer", "nummer rand"], "haltestelle *", 0.011)
+// sie stehen auf dem Boden: die Fundamente 2 cm im Gehweg oder Pflaster
+model.allow(["bogenlampe fuss", "brunnen stufe", "litfass fuss", "pumpe sockel", "haltestelle pfosten", "bank gestell"], ["gehweg", "platz", "fahrbahn", "hof"], 0.021)
+
+/// die Gaslaterne der Stilprobe
+fn gaslaterne() {
+  return lat.bauen()
+}
+
+/// Eine elektrische Bogenlampe: ein Mast aus Gusseisen mit profiliertem Fuß, ein schlanker Schaft, oben ein Bogen, an dem
+/// die Lampe hängt (ein Gehäuse, darunter die Glasglocke); der Bogen zeigt nach +z.  Teile
+fn bogenlampe() {
+  let t = []
+  let fuss = [[0, 0], [0.24, 0], [0.24, 0.1], [0.2, 0.14], [0.2, 0.3], [0.16, 0.38], [0.15, 0.9], [0.18, 0.95], [0.18, 1.02], [0.12, 1.08], [0, 1.08]]
+  t.push(ht.teil(geom.lathe(fuss, 24, 35).uv(0.5), "gusseisen", "bogenlampe fuss"))
+  let H = 7.2
+  t.push(ht.teil(geom.cone(0.1, H - 1.05, 16, 0.055).move(0, 1.05, 0).uv(0.5), "gusseisen", "bogenlampe mast"))
+  let ringe = []
+  for y in [2.6, 4.4, H - 0.3] {
+    ringe.push(geom.torus(0.09 - (y - 1.05) * 0.045 / (H - 1.05) + 0.01, 0.018, 16, 6).move(0, y - 0.018, 0))
+  }
+  t.push(ht.teil(geom.merge(ringe).uv(0.5), "gusseisen", "bogenlampe ringe"))
+  // der Bogen: vom Schaft nach außen und hinunter, am Ende ein Haken
+  let bogen = []
+  let k = 0
+  while k <= 14 {
+    let a = 180.0 * k / 14
+    bogen.push([0, H - 0.25 + 0.45 * math.sin_deg(a), 0.55 - 0.55 * math.cos_deg(a)])
+    k += 1
+  }
+  bogen.push([0, H - 0.25 - 0.18, 1.1])
+  t.push(ht.teil(geom.sweep(profile.circle(0.035, 10), bogen, false, 40).uv(0.5), "gusseisen", "bogenlampe arm"))
+  t.push(ht.teil(geom.sphere(0.06, 12).move(0, H - 0.06, 0), "gusseisen", "bogenlampe arm"))
+  // die Lampe: ein Gehäuse mit Dach, darunter die Glocke aus Glas
+  let yl = H - 0.25 - 0.18
+  t.push(ht.teil(geom.merge(geom.cylinder(0.14, 0.32, 16).move(0, yl - 0.32, 1.1), geom.cone(0.2, 0.12, 16, 0.04).move(0, yl - 0.02, 1.1)).uv(0.5), "gusseisen", "bogenlampe gehaeuse"))
+  t.push(ht.teil(geom.sphere(0.2, 20).scale(1, 1.2, 1).move(0, yl - 0.32 - 0.46, 1.1), "laternenglas", "bogenlampe glas"))
+  t.push(ht.teil(geom.sphere(0.04, 10).move(0, yl - 0.32 - 0.3, 1.1), "gluehstrumpf", "bogenlampe glas"))
+  return t
+}
+
+/// Der Brunnen des Markts: ein achteckiges Becken aus Sandstein auf einer Stufe, darin Wasser; in der Mitte eine Säule
+/// mit einer Schale und einem Knauf, vier Rohre aus Messing, aus denen Wasser in das Becken fällt.  Teile
+fn brunnen() {
+  let t = []
+  let R = 2.6
+  // die Stufe und das Becken (ein Drehkörper mit acht Seiten: Boden, Wand, ein profilierter Rand)
+  t.push(ht.teil(geom.cylinder(R + 0.45, 0.17, 8).rotate_y(22.5).move(0, -0.02, 0).bevel(0.03, 1).uv(1), "brunnenstein", "brunnen stufe"))
+  t.push(ht.teil(geom.lathe([[0, 0.15], [R + 0.06, 0.15], [R + 0.06, 0.21], [R, 0.27], [R, 0.7], [R + 0.04, 0.74], [R + 0.04, 0.8], [R - 0.36, 0.8], [R - 0.3, 0.72], [R - 0.3, 0.3], [0, 0.3]], 8, 0).rotate_y(22.5).uv(1), "brunnenstein", "brunnen becken"))
+  // das Wasser: 10 cm unter dem Rand
+  t.push(ht.teil(geom.cylinder((R - 0.3) / math.cos_deg(22.5), 0.02, 8).rotate_y(22.5).move(0, 0.6, 0), "wasser", "brunnen wasser"))
+  // die Säule: ein Sockel, der Schaft, ein Kapitell, die Schale, ein Knauf
+  let saeule = [[0, 0.3], [0.42, 0.3], [0.42, 0.75], [0.36, 0.82], [0.3, 0.86], [0.26, 0.95], [0.22, 2.2], [0.27, 2.3], [0.3, 2.42], [0, 2.42]]
+  t.push(ht.teil(geom.lathe(saeule, 16, 35).uv(1), "brunnenstein", "brunnen saeule"))
+  let schale = [[0, 2.42], [0.3, 2.42], [0.75, 2.6], [0.95, 2.78], [0.95, 2.86], [0.82, 2.86], [0.68, 2.74], [0.3, 2.62], [0, 2.62]]
+  t.push(ht.teil(geom.lathe(schale, 24, 35).uv(1), "brunnenstein", "brunnen schale"))
+  let knauf = [[0, 2.62], [0.16, 2.62], [0.2, 2.75], [0.14, 2.9], [0.18, 3.05], [0.12, 3.3], [0.05, 3.45], [0, 3.5]]
+  t.push(ht.teil(geom.lathe(knauf, 16, 35).uv(0.5), "brunnenstein", "brunnen knauf"))
+  // vier Rohre aus der Säule in 1,5 m, je ein Strahl in einem Bogen in das Wasser
+  let rohre = []
+  let strahlen = []
+  for k in 0..4 {
+    let a = 45 + 90 * k
+    let c = math.cos_deg(a)
+    let s = math.sin_deg(a)
+    rohre.push(geom.sweep(profile.circle(0.022, 10), [[0.15 * c, 1.5, 0.15 * s], [0.55 * c, 1.5, 0.55 * s], [0.62 * c, 1.47, 0.62 * s]], false, 40))
+    let bahn = []
+    let q = 0
+    while q <= 10 {
+      let u = q / 10.0
+      let r = 0.6 + 0.85 * u
+      bahn.push([r * c, 1.46 + 0.12 * u - 1.0 * u * u, r * s])
+      q += 1
+    }
+    strahlen.push(geom.sweep(profile.circle(0.016, 8), bahn, false, 40))
+  }
+  t.push(ht.teil(geom.merge(rohre).uv(0.25), "messing", "brunnen rohr"))
+  t.push(ht.teil(geom.merge(strahlen), "wasser", "brunnen strahl"))
+  return t
+}
+
+/// Eine Bank: zwei Wangen aus Gusseisen, Sitz und Lehne aus Latten, 1,8 m lang (entlang x), die Sitzfläche vorn (+z)
+fn bank() {
+  let t = []
+  let L = 1.8
+  let wangen = []
+  // die Wangen im Profil (z, y): vorn ein Bein, hinten eins, oben die Auflage des Sitzes; die Lehne schräg nach hinten
+  // (extrude zieht entlang z, rotate_y(-90) legt das Profil in die Ebene z-y, z nach vorn)
+  for x in [-L / 2 + 0.15, L / 2 - 0.15] {
+    let w = geom.extrude([[0.24, 0], [0.3, 0], [0.26, 0.42], [-0.16, 0.42], [-0.2, 0.0], [-0.14, 0.0], [-0.12, 0.36], [0.2, 0.36]], 0.04)
+    wangen.push(w.rotate_y(-90).move(x, 0, 0))
+    wangen.push(geom.extrude([[-0.2, 0.36], [-0.14, 0.36], [-0.24, 0.86], [-0.3, 0.86]], 0.04).rotate_y(-90).move(x, 0, 0))
+  }
+  t.push(ht.teil(geom.merge(wangen).uv(0.5), "gusseisen", "bank gestell"))
+  let latten = []
+  for z in [-0.12, -0.01, 0.1, 0.21] {
+    latten.push(ht.kiste(-L / 2, 0.42, z - 0.045, L / 2, 0.45, z + 0.045).bevel(0.008, 1))
+  }
+  // die Lehne: zwei Latten vor der schrägen Stütze (ihre Vorderkante bei z = -0.14 - (y - 0.36) * 0.2), 1 cm in ihr, die
+  // obere bündig mit dem Ende der Stütze
+  for y in [0.62, 0.82] {
+    let zv = -0.14 - (y - 0.36) * 0.2
+    latten.push(ht.kiste(-L / 2, y - 0.04, zv - 0.01, L / 2, y + 0.04, zv + 0.025).bevel(0.008, 1))
+  }
+  t.push(ht.teil(geom.merge(latten).uv(1), "bank_holz", "bank holz"))
+  return t
+}
+
+/// Eine Litfaßsäule: ein Sockel, der Schaft mit Plakaten in Bahnen, ein Gesims, ein Dach mit Knauf.  Teile
+fn litfass() {
+  let t = []
+  t.push(ht.teil(geom.lathe([[0, 0], [0.66, 0], [0.66, 0.08], [0.6, 0.14], [0.6, 0.3], [0, 0.3]], 24, 35).uv(1), "gusseisen", "litfass fuss"))
+  t.push(ht.teil(geom.cylinder(0.56, 2.5, 32).move(0, 0.3, 0).uv(1), "mast_gruen", "litfass saeule"))
+  let farben = ["plakat_gelb", "plakat_weiss", "plakat_rot", "plakat_weiss", "plakat_gelb"]
+  let y = 0.55
+  let i = 0
+  for h in [0.5, 0.4, 0.45, 0.3, 0.42] {
+    // eine Bahn Plakate, 5 mm über die Säule (ein Zylinder um sie, sie steckt in ihm)
+    t.push(ht.teil(geom.cylinder(0.565, h, 32).move(0, y, 0).uv(0.5), farben[i], "litfass plakat"))
+    y += h + 0.02
+    i += 1
+  }
+  t.push(ht.teil(geom.lathe([[0, 2.8], [0.6, 2.8], [0.66, 2.86], [0.66, 2.96], [0.58, 3.0], [0, 3.0]], 32, 35).uv(1), "mast_gruen", "litfass gesims"))
+  t.push(ht.teil(geom.lathe([[0, 3.0], [0.6, 3.0], [0.5, 3.18], [0.3, 3.36], [0.1, 3.45], [0, 3.46]], 32, 35).uv(1), "zink", "litfass dach"))
+  t.push(ht.teil(geom.sphere(0.07, 14).move(0, 3.42, 0), "messing", "litfass knauf"))
+  return t
+}
+
+/// Eine Schwengelpumpe aus Gusseisen auf einem Sockel aus Sandstein: ein Ständer mit Ausguss nach +z, ein Schwengel an
+/// der Seite, oben ein Knauf.  Teile
+fn pumpe() {
+  let t = []
+  t.push(ht.teil(ht.kiste(-0.3, -0.02, -0.3, 0.3, 0.25, 0.3).bevel(0.03, 1).uv(1), "sandstein", "pumpe sockel"))
+  t.push(ht.teil(geom.lathe([[0, 0.25], [0.14, 0.25], [0.14, 0.33], [0.1, 0.38], [0.09, 1.25], [0.12, 1.3], [0.12, 1.36], [0.06, 1.42], [0, 1.46]], 16, 35).uv(0.5), "gusseisen", "pumpe staender"))
+  t.push(ht.teil(geom.sphere(0.05, 12).move(0, 1.43, 0), "gusseisen", "pumpe staender"))
+  t.push(ht.teil(geom.sweep(profile.circle(0.035, 10), [[0, 0.95, 0.0], [0, 0.95, 0.22], [0, 0.88, 0.3]], false, 40).uv(0.5), "gusseisen", "pumpe ausguss"))
+  // der Schwengel: ein Bolzen oben an der Seite, der Hebel schräg hinunter, am Ende ein Griff
+  t.push(ht.teil(geom.cylinder(0.025, 0.14, 10).rotate_z(90).move(0.16, 1.2, 0), "gusseisen", "pumpe schwengel"))
+  t.push(ht.teil(geom.sweep(profile.circle(0.02, 8), [[0.13, 1.2, 0], [0.13, 1.15, -0.25], [0.13, 0.95, -0.7]], false, 40).uv(0.5), "gusseisen", "pumpe schwengel"))
+  t.push(ht.teil(geom.sphere(0.035, 10).move(0.13, 0.915, -0.7), "gusseisen", "pumpe schwengel"))
+  return t
+}
+
+/// Das Schild der Haltestelle: ein Pfosten aus Eisen, an ihm wie eine Fahne eine Tafel aus Emaille „HALTESTELLE", darunter
+/// eine mit dem Namen, beidseitig beschriftet; die Tafeln in der Ebene x-y (nach +x vom Pfosten).  Teile
+fn haltestelle(name) {
+  let t = []
+  t.push(ht.teil(geom.cylinder(0.035, 2.75, 12).move(0, -0.02, 0).uv(0.5), "mast_gruen", "haltestelle pfosten"))
+  t.push(ht.teil(geom.sphere(0.045, 12).move(0, 2.7, 0), "mast_gruen", "haltestelle pfosten"))
+  for zeile in [{text: "HALTESTELLE", y: 2.42}, {text: name, y: 2.16}] {
+    let s = sch.text(zeile.text, 0.075, 0.002)
+    let w = s.w + 0.14
+    let x0 = 0.035
+    let xc = x0 + w / 2
+    t.push(ht.teil(ht.kiste(x0, zeile.y, -0.006, x0 + w, zeile.y + 0.2, 0.006).bevel(0.003, 1), "emaille_weiss", "haltestelle tafel"))
+    let vorn = s.m.move(xc - s.w / 2, zeile.y + 0.1 - s.m.bounds().size.y / 2, 0.006)
+    t.push(ht.teil(vorn, "emaille_blau", "schrift"))
+    t.push(ht.teil(vorn.move(-xc, 0, 0).rotate_y(180).move(xc, 0, 0), "emaille_blau", "schrift"))
+  }
+  return t
+}

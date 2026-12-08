@@ -1,0 +1,39 @@
+// Eine Reihe von Häusern der Grammatik Wand an Wand (für die Prüfung vieler Samen): anzahl Häuser mit zufälligen
+// Breiten von 5,6 bis 13 m, das erste und das letzte an einer Ecke (eine Straße an der Seite), dazwischen Nachbarn an
+// beiden Seiten.  Die Prüfung der Passung sieht so auch, was zwischen Nachbarn passiert; ht.pruefe_breite in haus.jfs,
+// dass keins über die Grenze seiner Parzelle reicht.  Vor der Reihe der Gehweg, hinter ihr die Höfe.
+//   modeltool reihe.jfs --param samen=3 --param anzahl=8 --no-images
+//   (25 Reihen zu 8 Häusern: tests der Welle 3b, siehe README)
+
+let F = import("farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let zf = import("zufall.jfs")
+let haus = import("haus.jfs")
+
+model.name("Eine Reihe von Häusern")
+F.all()
+let samen = int(params.get("samen", 1))
+let anzahl = int(params.get("anzahl", 8))
+let r = zf.neu(samen * 7919 + 13)
+let x = 0.0
+let arten = {}
+let tiefe_max = 0.0
+for i in 0..anzahl {
+  let W = zf.raster(zf.zw(r, 5.6, 13.0), 0.1)
+  let ecke = i == 0 ? "links" : (i == anzahl - 1 ? "rechts" : nil)
+  let pl = haus.plan({breite: W, samen: samen * 1000 + i, links: i > 0, rechts: i < anzahl - 1, ecke: ecke, nummer: i + 1})
+  let h = haus.bauen(pl)
+  let x0 = x
+  ht.add(h.teile, fn(m) { return m.move(x0, 0, 0) })
+  let k = "${pl.art}/${pl.dach}/${pl.eg}"
+  arten[k] = (arten[k] ?? 0) + 1
+  tiefe_max = math.max(tiefe_max, pl.D)
+  x += W
+}
+print("Reihe ${samen}: ${anzahl} Häuser, ${x} m: ${arten}")
+model.add(ht.kiste(-3.0, -0.15, -tiefe_max - 4.0, x + 3.0, 0.0, 3.0).uv(1), "gehweg", "gehweg")
+model.allow(["stufe", "prellstein"], "gehweg", 0.021)
+model.expect_fit()
+model.camera("reihe", [x / 2, 6.0, 30.0], [x / 2, 6.0, 0], 50, 1800, 900)
+model.camera("hinten", [x / 2, 8.0, -tiefe_max - 30.0], [x / 2, 6.0, -tiefe_max], 50, 1800, 900)
+model.sun([0.62, 0.62, 0.48], 1.0, 1.0)

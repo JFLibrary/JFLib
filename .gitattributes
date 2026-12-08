@@ -17,3 +17,7 @@ apps/game2/content/stilprobe/*.jfs -text
 apps/coretest/tests/cms/** -text
 # formats::encoding's multi-byte indexes (tools/gen_encodings.py): little-endian words, byte for byte
 lib/formats/src/cjk.bin binary
+# game 2's town (apps/game2/content/stadt) is built into modeltool the same way (stadt.rs: the group stadt and the third
+# checksum line): no line-ending conversion
+apps/game2/content/stadt/*.jfs -text
+apps/game2/content/stadt/importe.txt -text
