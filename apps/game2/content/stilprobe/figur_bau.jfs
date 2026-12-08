@@ -588,7 +588,7 @@ fn _fingerspitze(k3, k) {
 /// Ruhe, am Knochen head), r tiefer (die Kuppe der Finger ragt über ihre Spitze)
 fn _schirm_ziel(r) {
   let s3 = muetze().schirm.subdivide(3)
-  let x = -0.07
+  let x = -0.07                  // die rechte Hälfte des Schirms (er ist 17 cm breit): die Hand bleibt neben dem Gesicht
   let vorn = -1
   for f in s3.faces_in([x - 0.006, 1.6, 0.1], [x + 0.006, 1.8, 0.3]) { vorn = math.max(vorn, s3.face_center(f).z) }
   let z = vorn - 0.012
@@ -600,8 +600,9 @@ fn _schirm_ziel(r) {
 /// die Pose der Stilprobe: der Mann tippt mit der rechten Hand an den Schirm der Mütze, die linke hängt locker, das
 /// Gewicht auf dem linken Bein, der Kopf ein wenig geneigt.  Die Hand wird an den Schirm gerechnet (Qualitätsrunde; in
 /// Welle 2c lag das Handgelenk an einem festen Punkt, die Finger steckten in der Mütze): die Lage des Kopfs und der
-/// Schulter aus den Drehungen des Rumpfs (_lage), das Ziel unter der Vorderkante des Schirms, das Handgelenk so, dass
-/// die Spitze des Mittelfingers dort liegt, der Ellbogen aus einer Zwei-Knochen-Rechnung (Kosinussatz)
+/// Schulter aus den Drehungen des Rumpfs (_lage), das Ziel unter der Vorderkante des Schirms rechts der Mitte, das
+/// Handgelenk so, dass die höhere der Spitzen von Mittel- und Zeigefinger dort liegt, der Ellbogen aus einer
+/// Zwei-Knochen-Rechnung (Kosinussatz).  Andere Maße von Kopf, Mütze, Hand oder Rumpf ziehen die Hand mit.
 fn pose_gruss() {
   let kn = _knochen()
   let pose = {
@@ -641,6 +642,10 @@ fn pose_gruss() {
   // der Daumen an die Hand gelegt (aus der Ruhe stünde er quer vor dem Gesicht)
   let daumen = _mv(wh["hand_r"].rot, vec(-0.25, -0.55, 0.8).normalized())
   pose["thumb_01_r"] = {aim: (daumen + hd * 0.9).normalized()}
+  // links hängt die Hand: der Daumen dort ebenso an die Hand (er stand nach vorn ab)
+  let hl = _v(pose.hand_l.aim).normalized()
+  let daumen_l = _mv(wh["hand_l"].rot, vec(0.25, -0.55, 0.8).normalized())
+  pose["thumb_01_l"] = {aim: (daumen_l + hl * 1.2).normalized()}
   // die Lage ohne den rechten Arm: der Kopf, die Schulter, die Fingerspitze relativ zum Handgelenk (die Hand und die
   // Finger zeigen in feste Richtungen der Figur, ihre Lage hängt nicht am Arm)
   let w0 = _lage(kn, pose)

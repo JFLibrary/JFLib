@@ -35,7 +35,7 @@ let KF = 0.14         // halbe Breite der Kotflügel
 let XK = BW + 0.003 + KF   // Mitte der Kotflügel und Trittbretter: ihre Innenkante 3 mm neben der Karosserie
 
 fn masse() {
-  return {l: 4.12, w: 1.77, h: 1.73}
+  return {l: 4.16, w: 1.77, h: 1.725}
 }
 
 // ---- Bauen nach Maßen, Abfragen und Prüfungen
@@ -379,6 +379,13 @@ fn bauen() {
     bogen_h.push([xk, R + 0.02, ZH - 0.6])
     let kh2 = geom.sweep(kprofil, bogen_h, false, 40).uv(1)
     t.push(ht.teil(kh2, "lack_schwarz", "kotfluegel h${lr}"))
+    // die Tür endet vor ihm: wo seine Oberseite (der Pfad + 3 cm) über die Unterkante der Wanne steigt, liegt er hinter ihr
+    let i = 1
+    while bogen_h[i][1] + 0.03 < YB { i += 1 }
+    let a0 = bogen_h[i - 1]
+    let a1 = bogen_h[i]
+    let zk = a0[2] + (a1[2] - a0[2]) * (YB - 0.03 - a0[1]) / (a1[1] - a0[1])
+    assert(zk < dz1 - 0.03, "auto: die hintere Tür reicht in den Kotflügel (${zk} m, Tür bis ${dz1} m)")
     // die Strebe vorn: vom Ende des Trägers zur Innenkante des Kotflügels vor dem Rad
     let sz = RL - 0.03
     let sa = math.acos((ZV - sz) / (R + 0.1))
