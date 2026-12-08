@@ -316,7 +316,10 @@ fn terrain_origin(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let (n1, m1) = diff(&shots[0], &shots[1]);
     let (n2, m2) = diff(&shots[0], &shots[2]);
     let sky = shots[0].chunks_exact(4).filter(|p| p[..3] == crate::common::CLEAR8).count();
-    t.ok(n1 == 0 && n2 == 0 && sky < (w * h) as usize / 2, &format!("{level}: the terrain at three origins: {n1} and {n2} pixels differ (largest {m1}, {m2}); {sky} pixels of sky"));
+    // (a GPU draws it exactly; llvmpipe rounds a few pixels by a code value: at most 0.1 % by 1 there)
+    let exact = render3d::Quality::of(dev).class != render3d::GpuClass::Software;
+    let ok = if exact { n1 == 0 && n2 == 0 } else { m1.max(m2) <= 1 && n1.max(n2) * 1000 <= w * h };
+    t.ok(ok && sky < (w * h) as usize / 2, &format!("{level}: the terrain at three origins: {n1} and {n2} pixels differ (largest {m1}, {m2}); {sky} pixels of sky"));
     Some(())
 }
 
@@ -466,7 +469,9 @@ fn bc7_pictures(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let (n23, m23) = diff(&shots[2], &shots[3]);
     let (n12, m12) = diff(&shots[1], &shots[2]);
     if dev.features().texture_bc {
-        t.ok(n01 == 0, &format!("{level}: BC7 on the GPU and decoded on the CPU: {n01} pixels differ (largest {m01})"));
+        // (BC7 decodes exactly: a GPU's hardware gives img_dds's texels; llvmpipe's sRGB of BC7 rounds a code value differently)
+        let exact = render3d::Quality::of(dev).class != render3d::GpuClass::Software;
+        t.ok(if exact { n01 == 0 } else { m01 <= 1 }, &format!("{level}: BC7 on the GPU and decoded on the CPU: {n01} pixels differ (largest {m01})"));
         // (an array's bytes are rounded down after times 4 / 3: a quarter within 4 bytes)
         t.ok((rc.texture_bytes() * 4).abs_diff(ra.texture_bytes()) <= 4, &format!("{level}: texture_bytes BC7 {} = a quarter of RGBA8 {}", rc.texture_bytes(), ra.texture_bytes()));
     }
