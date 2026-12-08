@@ -178,7 +178,7 @@ pub fn glob(pat: &str, name: &str) -> bool {
 }
 
 /// whether a pattern (a part's name, or @material) matches a part with this name and material
-fn matches(pat: &str, name: &str, material: &str) -> bool {
+pub(crate) fn matches(pat: &str, name: &str, material: &str) -> bool {
     match pat.strip_prefix('@') {
         Some(m) => glob(m, material),
         None => glob(pat, name),
@@ -517,9 +517,14 @@ fn refine(polys: &[(Vec<Vec3>, u32)], centre: Vec3, r: f64, spacing: f64, cap: u
 
 /// (the checks) the depth of a's surface in b without rules: the deepest point inside b deeper than `tol`
 pub fn depth_of(a: &Piece, b: &Piece, tol: f64) -> Option<f64> {
+    deepest_of(a, b, tol).map(|d| d.0)
+}
+
+/// (GAME2 quality round 2, the motion check) depth_of with the place: (the depth, the point of a's surface)
+pub fn deepest_of(a: &Piece, b: &Piece, tol: f64) -> Option<(f64, Vec3)> {
     let n = 1 + a.parts.iter().chain(&b.parts).copied().max().unwrap_or(0) as usize;
     let table = Table { class_of: (0..n as u32).collect(), classes: n, depth: vec![-1.0; n * n], rule: vec![u32::MAX; n * n], exempt: vec![0; n] };
-    depth_in(a, b, tol, &table).0.map(|d| d.depth)
+    depth_in(a, b, tol, &table).0.map(|d| (d.depth, d.at))
 }
 
 /// The points of the polygons on a grid of `spacing`: the deepest inside b that no rule allows, starting from `best`;

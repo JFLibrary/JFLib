@@ -27,7 +27,7 @@ use crate::host::Model;
 use crate::render::{Off, png, upload};
 
 /// drawn at this many times the size
-const SUPER: u32 = 2;
+pub(crate) const SUPER: u32 = 2;
 /// one view of a tile
 const VW: u32 = 420;
 const VH: u32 = 300;
@@ -51,7 +51,7 @@ fn piece_mesh(p: &Piece) -> Mesh {
     Mesh::from_triangles(pos, idx).map(|m| m.flat()).unwrap_or_default()
 }
 
-fn mat(r: &mut Renderer, c: [f64; 3], alpha: f64) -> Result<MaterialId> {
+pub(crate) fn mat(r: &mut Renderer, c: [f64; 3], alpha: f64) -> Result<MaterialId> {
     let mut m = Material::color(srgb_to_linear(c[0]) as f32, srgb_to_linear(c[1]) as f32, srgb_to_linear(c[2]) as f32);
     m.roughness = 0.85;
     let mut d = MaterialDesc::new(m);
@@ -124,7 +124,7 @@ fn camera_of(f: &Finding, pieces: &[Piece], tree: &Tree) -> (Vec3, Vec3) {
 }
 
 /// a point on the screen of a camera (pixels of a view w x h); None behind it
-fn project(c: &Camera, w: u32, h: u32, p: Vec3) -> Option<(f64, f64)> {
+pub(crate) fn project(c: &Camera, w: u32, h: u32, p: Vec3) -> Option<(f64, f64)> {
     let (eye, f, u) = (Vec3::from(c.eye), Vec3::from(c.forward), Vec3::from(c.up));
     let r = f.cross(u);
     let d = p - eye;
@@ -140,7 +140,7 @@ fn project(c: &Camera, w: u32, h: u32, p: Vec3) -> Option<(f64, f64)> {
 }
 
 /// a ring of radius r (pixels), `width` thick, in colour c over an RGBA image w x h
-fn ring(img: &mut [u8], w: u32, h: u32, cx: f64, cy: f64, r: f64, width: f64, c: [u8; 3]) {
+pub(crate) fn ring(img: &mut [u8], w: u32, h: u32, cx: f64, cy: f64, r: f64, width: f64, c: [u8; 3]) {
     let reach = (r + width + 1.0) as i64;
     for y in (cy as i64 - reach)..=(cy as i64 + reach) {
         for x in (cx as i64 - reach)..=(cx as i64 + reach) {
@@ -181,7 +181,7 @@ fn line(img: &mut [u8], w: u32, h: u32, a: (f64, f64), b: (f64, f64), c: [u8; 3]
 }
 
 /// a box filter of SUPER x SUPER
-fn down(px: &[u8], w: u32, h: u32) -> Vec<u8> {
+pub(crate) fn down(px: &[u8], w: u32, h: u32) -> Vec<u8> {
     let (ow, oh) = (w / SUPER, h / SUPER);
     let mut out = vec![0u8; (ow * oh * 4) as usize];
     for y in 0..oh {

@@ -97,14 +97,20 @@ pub fn euler(d: [f64; 3]) -> anim::Quat {
 /// relative to the parent; an aim turns the bone (head to tail at rest) by the shortest arc into the direction, then
 /// about it by the twist, in the figure's frame, so the local rotation is the parent's posed rotation undone
 pub fn pose_of(model: &Model, k: usize, sk: &anim::Skeleton) -> anim::Pose {
+    let Some(p) = model.poses.iter().find(|p| p.skel == k) else { return sk.rest_pose() };
+    pose_from(&model.skeletons[k].local.bones, &p.rot, p.root, sk)
+}
+
+/// (GAME2 quality round 2) a pose of model.pose's form (the rotations by bone, a move of the root) as lib/anim's, for
+/// the bones of a skeleton in the figure's frame: what pose_of does with the model's pose, the motion check
+/// (motion.rs) with its own
+pub fn pose_from(bones: &[geom::skin::Bone], rot: &[(usize, PoseRot)], root: Vec3, sk: &anim::Skeleton) -> anim::Pose {
     let mut pose = sk.rest_pose();
-    let Some(p) = model.poses.iter().find(|p| p.skel == k) else { return pose };
-    let bones = &model.skeletons[k].local.bones;
     // the posed world rotation of every bone, parents first
     let mut world: Vec<anim::Quat> = Vec::with_capacity(bones.len());
     for (b, bone) in bones.iter().enumerate() {
         let parent = bone.parent.map_or(anim::Quat::IDENTITY, |q| world[q]);
-        let entry = p.rot.iter().find(|r| r.0 == b).map(|r| r.1);
+        let entry = rot.iter().find(|r| r.0 == b).map(|r| r.1);
         let local = match entry {
             Some(PoseRot::Euler(e)) => euler(e),
             Some(PoseRot::Aim(dir, twist)) => {
@@ -121,7 +127,7 @@ pub fn pose_of(model: &Model, k: usize, sk: &anim::Skeleton) -> anim::Pose {
         world.push(parent.mul(local));
     }
     if !pose.local.is_empty() {
-        pose.local[0].pos = pose.local[0].pos + pv(p.root);
+        pose.local[0].pos = pose.local[0].pos + pv(root);
     }
     pose
 }
@@ -149,19 +155,23 @@ pub fn skin_matrices(model: &Model, k: usize) -> Option<Vec<Affine>> {
     let pose = pose_of(model, k, &sk);
     let mut posed = Vec::new();
     sk.model(&pose, &mut posed);
+    Some(matrices_of(s, &posed))
+}
+
+/// (GAME2 quality round 2) the skin matrices in the world of a skeleton whose bones lib/anim placed (`posed`:
+/// Skeleton::model of a pose, in the figure's frame): what skin_matrices gives for the model's pose
+pub fn matrices_of(s: &SkelObj, posed: &[anim::Transform]) -> Vec<Affine> {
     let place = s.place;
     let back = rigid_inverse(&place);
-    Some(
-        s.local
-            .bones
-            .iter()
-            .enumerate()
-            .map(|(j, b)| {
-                let m = affine_of(&posed[j]).then_after(&Affine::translation(-b.head));
-                place.then_after(&m).then_after(&back)
-            })
-            .collect(),
-    )
+    s.local
+        .bones
+        .iter()
+        .enumerate()
+        .map(|(j, b)| {
+            let m = affine_of(&posed[j]).then_after(&Affine::translation(-b.head));
+            place.then_after(&m).then_after(&back)
+        })
+        .collect()
 }
 
 /// the parts as the pictures show them: posed where the model has a pose for their skin's skeleton

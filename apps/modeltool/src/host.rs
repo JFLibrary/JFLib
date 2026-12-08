@@ -41,6 +41,8 @@ use script::{Cx, Fail, Host, Object, Operator, Position, Value, Vm};
 /// (GAME2 wave 2c) cages, skeletons, skins, poses, cameras, textured materials
 mod cage;
 pub use cage::{CameraDef, LightDef, PartSkin, PoseDef, PoseRot, SkelObj, SkinMode, SkinReq, parts_named};
+/// (GAME2 quality round 2) the motion check's rules (model.expect_motion, motion_pose, joint_range, motion_allow)
+mod motion_api;
 
 /// the most triangles of all meshes a run makes, intermediate ones included (also those freed since)
 pub const ARENA_TRIANGLES: usize = 4_000_000;
@@ -160,6 +162,11 @@ pub fn api() -> Api {
         .func("model.allow(a: str | list<str>, b: str | list<str>, depth?: float): nil", "Passung: Stücke der Teile a und b dürfen ineinander stecken, bis depth Meter tief (ohne depth beliebig tief: Balken im Putz, Ziegel aufeinander); Namen mit * als Platzhalter, @name für ein Material; a und b dürfen gleich sein (die Stücke eines Teils untereinander)")
         .func("model.exempt(parts: str | list<str>, kinds: str | list<str>): nil", "Passung: diese Teile dürfen das zeigen: \"floats\" (schwebt), \"hidden\" (liegt ganz in einem anderen), \"coincident\" (liegt genau auf einem anderen), \"free_end\" (ein Stab, dessen Ende nichts berührt), \"open\" (eine Öffnung ohne Füllung), \"penetrates\" (steckt beliebig tief in allem)")
         .func("model.expect_fit(gap: float = 0.002, depth: float = 0.002): nil", "die Passung als Prüfung des Modells (Exit-Code 3 bei einem Befund): nichts schwebt (Abstand über gap zu allem), nichts steckt tiefer als depth in einem anderen Stück, ohne dass model.allow es erlaubt, nichts liegt verdeckt, kein Stab endet frei, keine Öffnung bleibt leer")
+        // (GAME2 quality round 2) the motion check (motion.rs): the test poses, the joints' ranges, what a region may show
+        .func("model.expect_motion(drift: float = 0.003, falloff: float = 2.5, collapse: float = 0.3, stretch: float = 0.5, poses?: list<str>): nil", "die Bewegungsprüfung als Prüfung des Modells (Exit-Code 3 bei einem Befund): jede Figur mit Skelett durch die Testposen (Arme vorn, seitlich, oben, Ellbogen, Unterarm gedreht, Handgelenk, Faust, Finger gespreizt, Daumen über die Hand, Kopf, Rumpf, Sitzen, Schritt, die Pose des Modells, model.motion_pose); drift: so weit darf sich ein Bereich bewegen, den die Pose nicht bewegt (Meter); falloff: um ein gedrehtes Gelenk darf sich alles bewegen, so viele Dicken seines Glieds weit; collapse: so viel seines Querschnitts darf ein Gelenk verlieren; stretch: so weit dürfen Kanten gedehnt oder gestaucht werden; poses: nur diese Posen (Namen mit *)")
+        .func("model.motion_pose(name: str, skeleton: skeleton, rotations: map, root?: vec | list): nil", "eine eigene Testpose der Bewegungsprüfung, wie model.pose: {knochen: [x, y, z]} Grad relativ zum Elternknochen oder {knochen: {aim, twist}}; geprüft wie die Standardposen und gegen die Bereiche der Gelenke")
+        .func("model.joint_range(bones: str | list<str>, bend: float, back?: float, side?: float, twist?: float): nil", "der Bereich dieser Gelenke (Namen mit *) in Grad: so weit beugen sie sich zu ihrer Vorderseite (Finger und Hand zur Handfläche, der Ellbogen nach vorn, das Knie nach hinten), nach hinten (back), zur Seite (side) und um sich (twist); Standardposen darüber werden darauf begrenzt, die Pose des Modells und eigene Posen darüber sind ein Befund")
+        .func("model.motion_allow(bones: str | list<str>, kinds: str | list<str>, amount?: float): nil", "Bewegungsprüfung: die Bereiche dieser Knochen (Namen mit *) dürfen das zeigen, bis amount (ohne: beliebig): \"drift\", \"lag\", \"self\", \"joint\", \"bone\" (Meter), \"leak\", \"collapse\", \"twist\", \"stretch\" (Anteil), \"flip\" (Dreiecke), \"range\" (Grad); die Teile, die in einer Pose ineinander stecken dürfen, sagt model.allow")
         .namespace("cage", "Käfige für Unterteilungsflächen (Catmull-Clark): Vierecke, Ringe, Kanten mit Schärfe; c.mesh(2) macht daraus ein glattes Mesh")
         .func("cage.box(w: float, h: float, d: float, nx: int = 1, ny: int = 1, nz: int = 1): cage", "Quader aus nx x ny x nz Vierecken je Seite, steht auf y = 0, mittig")
         .func("cage.sheet(w: float, d: float, nx: int = 1, nz: int = 1): cage", "eine offene Platte auf y = 0 (Normale +Y) aus nx x nz Vierecken")
@@ -309,6 +316,9 @@ pub struct Model {
     pub uv_scale: f64,
     /// (GAME2 quality round) what the script says about the fit of the parts (model.allow, exempt, expect_fit)
     pub fit: crate::fit::Rules,
+    /// (GAME2 quality round 2) what the script says about the motion of its figures (model.expect_motion,
+    /// motion_pose, joint_range, motion_allow)
+    pub motion: crate::motion::Rules,
     /// (GAME2 wave 2c) the skeletons of model.skin and model.pose, what they asked for, the beauty pictures' cameras
     /// and sun
     pub skeletons: Vec<SkelObj>,
@@ -1558,6 +1568,7 @@ impl ModelHost<'_> {
             }
             "skin" | "pose" | "camera" | "sun" | "surface" => self.model_extra(cx, name, f, args),
             "allow" | "exempt" | "expect_fit" => self.model_fit(cx, name, f, args),
+            "expect_motion" | "motion_pose" | "joint_range" | "motion_allow" => self.model_motion(cx, name, f, args),
             "uv_scale" => {
                 let s = num(cx, name, args, 0, "meters")?;
                 if !(s > 0.0) {

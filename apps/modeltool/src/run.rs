@@ -228,10 +228,16 @@ pub const NOTHING_ADDED: &str = "Das Skript hat dem Modell nichts hinzugefügt: 
 /// model.expect_fit (and may build parts of its own, which are not used): its rules, or its problems with the
 /// sources they point into.
 pub fn run_rules(file: &str, src: &str, loader: &mut dyn FnMut(&str) -> Result<String, String>) -> Result<crate::fit::Rules, String> {
+    run_rules_all(file, src, loader).map(|r| r.0)
+}
+
+/// (GAME2 quality round 2) run_rules with the motion check's rules too (model.motion_allow, joint_range,
+/// expect_motion)
+pub fn run_rules_all(file: &str, src: &str, loader: &mut dyn FnMut(&str) -> Result<String, String>) -> Result<(crate::fit::Rules, crate::motion::Rules), String> {
     let mut r = run_script(file, src, &[], loader);
     r.problems.retain(|p| p.message != NOTHING_ADDED);
     if r.problems.is_empty() {
-        return Ok(core::mem::take(&mut r.model.fit));
+        return Ok((core::mem::take(&mut r.model.fit), core::mem::take(&mut r.model.motion)));
     }
     let mut sources = alloc::vec![(String::from(file), String::from(src))];
     sources.extend(r.imports.iter().cloned());
