@@ -263,6 +263,8 @@ pub struct Body {
     pub deform: Vec<bool>,
     /// rest, in the world and in the figure's frame
     pub head: Vec<Vec3>,
+    /// read only by the sheet, which the web build leaves out
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub tail: Vec<Vec3>,
     pub lhead: Vec<Vec3>,
     pub ltail: Vec<Vec3>,
