@@ -1,10 +1,11 @@
 // gamecad -- GameCAD (docs/GAMECAD.md): a small CAD to draw and plan game 2's town in 2D before the house grammar builds
-// it in 3D.  Stages GC1 (the core: the plan, its file, its checks, the export as a JFScript module and as pictures) and
-// GC2 (the editor).  The derived geometry of GC3 (street areas, blocks, parcels from lib/geom) comes later.
+// it in 3D.  Stages GC1 (the core: the plan, its file, its checks, the export as a JFScript module and as pictures),
+// GC2 (the editor, in JFDiagrammer's look) and GC3 (the derived geometry: street areas, blocks, parcels, bridges from
+// lib/geom).
 //
 //   gamecad [PLAN.citymap]                  the editor (src/app.rs): draw, check, save, export
 //   gamecad --check [--quick]               every test group without a window (tests/check.uis); exit code 1 on a failure
-//   gamecad --test NAME[,NAME]              groups: model file fuzz checks export script draw draft
+//   gamecad --test NAME[,NAME]              groups: model file fuzz checks export script draw derive draft draft2
 //   gamecad --pruefen PLAN [--out DIR]      the plan's checks: DIR/pruefung.txt, DIR/pruefbogen_N.png (the place ringed
 //                                           red, the two things involved orange and blue), DIR/befunde.png; exit 3 on a
 //                                           finding
@@ -14,8 +15,9 @@
 //   gamecad --derive IN OUT                 (GC3) the derived blocks, parcels and bridges made again (derive.rs)
 //
 // The parts: the plan (model.rs), its file (format.rs), plane geometry (geo.rs), the checks (checks.rs), the export
-// (export.rs), the drawing on render2d (draw.rs), the inspection sheets (sheet.rs), the editor (app.rs, view.rs,
-// tools.rs, panel.rs) and the tests (t_*.rs).
+// (export.rs), the derivation (derive.rs), the drawing on render2d (draw.rs), the names (labels.rs), the inspection
+// sheets (sheet.rs), the editor (app.rs, view.rs, tools.rs, panel.rs; its window shell.rs, ribbon.rs, backstage.rs,
+// icons.rs) and the tests (t_*.rs).
 #![no_std]
 #![no_main]
 #![deny(unsafe_code)]

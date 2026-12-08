@@ -508,3 +508,45 @@ Entwurf 2 danach: 1151 Objekte, 37 Blöcke, 849 abgeleitete Parzellen, 0 Befunde
 `Documents\JFLib-wip-archiv\gamecad-app`: `r1_altstadt.png` (die Namen der Ringstraßen), `r1_muehle.png`,
 `r1_bahnhof.png`, `r1_pruefbogen_wasser.png` (die neue Wasserregel an einem Uferweg, der 0,7 m in den Fluss reicht),
 `r1_gassen_nordost.png`, `r1_gerberhof_kraemergasse.png`, `r1_markt.png`, `r1_stadt.png`.
+
+## Stand: GameCAD im Aussehen von JFDiagrammer (08.12.2026)
+
+Nach der Entscheidung oben („Weitere Entscheidungen“), auf `claude/gamecad-app`, ohne Änderung an `lib/ui`,
+JFDiagrammer oder JFScript:
+
+- **Stil NetLab** statt WinUI, gesetzt wie in JFDiagrammer (`STYLE`, die Abhängigkeit `jflib-style-netlab`), die eigene
+  Titelleiste (`AF_CUSTOM_TITLEBAR`) mit dem Schnellzugriff Speichern, Rückgängig, Wiederholen (Zugriffstasten 1, 2, 3).
+- **Menüband** aus `lib/ui` (`ribbon_tabs`, `ribbon_begin`, große Knöpfe, Spalten kleiner Knöpfe, Menüknöpfe, Kästchen;
+  `src/ribbon.rs` nach dem Muster von JFDiagrammers `ribbon.rs`): Start (Zwischenablage, Rückgängig, Auswählen, die
+  häufigsten Zeichenwerkzeuge, Ableiten und Prüfen), Zeichnen (alle Werkzeuge nach Art: Wege, Flächen, Gebäude, Wasser,
+  Punkte; der Fang), Ableiten (Ableiten, die Parzellen des gewählten Blocks, Sperren und Freigeben), Ansicht (Zoom, Welt,
+  Stadt, Altstadt, Markt, Raster, Namen, Ebenen, die Bereiche), Prüfen (Plan prüfen, nächster und vorheriger Befund,
+  Prüfbogen speichern). Zugriffstasten (Alt oder F10) wie in JFDiagrammer.
+- **Backstage** hinter Datei (`src/backstage.rs`): Neu (leer, Entwurf 1, Entwurf 2 als unbenannte Kopie), Öffnen
+  (Durchsuchen, zuletzt verwendet), Speichern, Speichern unter, Exportieren (JFScript-Modul, Bild der Ansicht,
+  Prüfbogen), Info, Beenden.
+- **Bereiche** im Dock von `lib/ui`: Eigenschaften und Ebenen (Register) über Befunde, rechts; ein Klick auf einen Befund
+  springt zu ihm. **Statusleiste**: Zeiger in Metern, Fang, Meldung, Befunde (ein Klick zeigt sie), Auswahl, Maßstab mit
+  Verkleinern, Vergrößern, Ganzer Plan.
+- Menüleiste und Werkzeugleiste sind weg; jeder Befehl ist erreichbar, jede Tastenkombination geblieben. Neu:
+  Ausschneiden, Kopieren, Einfügen (die Auswahl als Stück einer `.citymap`, eingefügt 10 m nach Südosten), nächster und
+  vorheriger Befund (F8, Umschalt+F8), Prüfbogen speichern, Sperren und Freigeben, die Altstadt-Ansicht, Namen ein und
+  aus, jedes Zeichenwerkzeug nach Art.
+- **Icons** in JFDiagrammers NetLab-Zeichnung: `apps/gamecad/icons/*.svg` mit `icons.txt`, umgewandelt durch
+  `tools/mkicons.py`, das JFDiagrammers `mkicons.py` unverändert als Modul lädt; 28 Icons aus JFDiagrammer kopiert
+  (Datei, Zwischenablage, Zoom, Raster, Bereiche, Prüfen), 30 neu gezeichnet (Straße, Gasse, Weg, Landstraße,
+  Straßenbahn, Eisenbahn, Parzelle, Baublock, Platz, Grün, Sonderbau, Fluss, Wasserfläche, Brücke, Punkt, Mauer,
+  Ableiten, Sperren, Freigeben, Welt, Stadt, Altstadt, Markt, Namen, Befunde vor und zurück, Prüfbogen und andere).
+- Texte deutsch und englisch (`src/locales/ui.tsv`); „Zeichnen“ und „Auswählen“ übersetzt die App selbst (der Katalog
+  der Bibliothek sagt dort „Render“ und „Pick“).
+
+Tests: `gamecad --check` 199 von 199; die Skripte unter Windows und Linux je 8 von 8 (die alten auf die neuen Widgets
+umgestellt, mit derselben Abdeckung; neu `tests/shell.uis`: Register, ein Menü nach Art, Fang, Ansichten, Namen,
+Bereiche, Zugriffstasten, Sperren und Freigeben, Zwischenablage, Backstage). Bilder mit dem Präfix `stil_` in
+`Documents\JFLib-wip-archiv\gamecad-app`: `stil_gamecad_und_jfdiagrammer.png` (nebeneinander, 1280 × 800, Entwurf 2
+offen), `stil_register_*.png`, `stil_menue_parzelle.png`, `stil_backstage_*.png`, `stil_tastentipps_*.png`,
+`stil_befunde.png` (ein Befund gewählt), `stil_englisch.png`.
+
+Nicht nachgebaut: das Anpassen des Schnellzugriffs (JFDiagrammers ▾ mit seiner Liste, gespeichert in seinen
+Einstellungen; GameCAD hat noch keine), Dialogstarter in den Gruppen (GameCAD hat keine Dialoge dafür), der
+Zoom-Schieber der Statusleiste (der Maßstab in Metern je Pixel passt zu einem Plan besser).

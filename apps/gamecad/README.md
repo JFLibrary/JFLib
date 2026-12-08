@@ -14,8 +14,25 @@ build/win/gamecad.exe apps/gamecad/plans/entwurf_2.citymap      # der zweite: di
 
 ## Der Editor
 
-Oben die Menüleiste und eine Werkzeugleiste, links die Ansicht des Plans, rechts eine Seitenleiste, unten die
-Statusleiste mit den Koordinaten des Zeigers in Metern, dem Maßstab und dem, was das Werkzeug als Nächstes erwartet.
+Aufgebaut wie JFDiagrammer (der Stil NetLab): die eigene Titelleiste mit dem Schnellzugriff (Speichern, Rückgängig,
+Wiederholen), darunter die Registerzeile und das Menüband, in der Mitte die Ansicht des Plans, rechts die Bereiche
+Eigenschaften und Ebenen über Befunde (verschieben, lösen, ausblenden wie in JFDiagrammer; Ansicht › Bereiche zeigt sie
+wieder), unten die Statusleiste: die Koordinaten des Zeigers in Metern, der Fang, was das Werkzeug als Nächstes
+erwartet (oder die letzte Meldung), die Befunde (ein Klick zeigt sie), die Auswahl, der Maßstab mit Verkleinern,
+Vergrößern und Ganzer Plan.
+
+| Register | Gruppen |
+| --- | --- |
+| **Datei** | die Backstage: Neu (leerer Plan, Entwurf 1, Entwurf 2), Öffnen (Durchsuchen, zuletzt verwendet), Speichern, Speichern unter, Exportieren (JFScript-Modul, Bild der Ansicht, Prüfbogen), Info, Beenden |
+| **Start** | Zwischenablage (Einfügen, Ausschneiden, Kopieren), Rückgängig, Auswählen (Auswahl, Alles auswählen, Löschen), Zeichnen (Straße, Gasse, Weg, Parzelle ▾, Punkt ▾, Messen), Plan (Ableiten, Plan prüfen) |
+| **Zeichnen** | Auswahl (mit Messen, Linie beenden, Punkt zurücknehmen), Wege (Straße, Gasse, Weg, Landstraße, Straßenbahn, Eisenbahn), Flächen (Parzelle ▾ je Nutzung, Platz ▾, Baublock, Grün und Land ▾), Gebäude (Sonderbau ▾), Wasser (Fluss, Wasserfläche ▾, Brücke), Punkte (Punkt ▾, Mauer ▾), Fang (Endpunkt, Mitte, Schnitt, Lot, Raster) |
+| **Ableiten** | Ableiten; Block (der gewählte Block: Fronten von–bis, Tiefe, Samen); Auswahl (Sperren, Freigeben) |
+| **Ansicht** | Zoom (Ganzer Plan, Vergrößern, Verkleinern), Ansichten (Die Welt, Die Stadt, Die Altstadt, Der Markt), Einblenden (Raster, Namen, Ebenen ▾), Bereiche (Eigenschaften, Ebenen, Befunde) |
+| **Prüfen** | Plan prüfen (F5), Befunde (Nächster Befund F8, Vorheriger Umschalt+F8, der Bereich), Prüfbogen speichern |
+
+Zugriffstasten wie in JFDiagrammer: Alt (oder F10) zeigt die Tasten der Register und des Schnellzugriffs (1, 2, 3), die
+Taste eines Registers die seiner Befehle. Jeder Befehl hat seine QuickInfo mit der Tastenkombination; die Tasten der
+Werkzeuge und Befehle sind geblieben.
 
 - **Ansicht:** mit der mittleren oder rechten Maustaste verschieben, mit dem Rad am Zeiger zoomen; Maßstabsleiste
   links unten, Nordpfeil rechts oben, ein Raster von 10 m und 100 m (je nach Zoom). „Ansicht“ zeigt den ganzen Plan,
@@ -23,18 +40,20 @@ Statusleiste mit den Koordinaten des Zeigers in Metern, dem Maßstab und dem, wa
   `render2d`, sonst auf der GPU, beides gleich.
 - **Werkzeuge** (Tasten in Klammern): Auswahl (V), Straße (S), Gasse (G), Weg (W), Fluss (F), Linie (L: Straßenbahn,
   Eisenbahn, Mauern, Zäune, Hecken, Landstraße), Fläche (A: Parzelle je Nutzung, Sonderbau, Platz, Baublock, Grün und
-  Land, Wasser; die Art im Auswahlfeld neben den Werkzeugen), Punkt (P: Brunnen, Denkmal, Baum, Laternen, Bank,
-  Litfaßsäule, Tor, Haltestelle, Startpunkt), Brücke (B), Messen (M).
+  Land, Wasser), Punkt (P: Brunnen, Denkmal, Baum, Laternen, Bank, Litfaßsäule, Tor, Haltestelle, Startpunkt), Brücke
+  (B), Messen (M); die Art wählt das Register Zeichnen (die Menüs der Flächen, Gebäude, Wasser, Punkte und Mauern).
 - **Zeichnen:** Klicks setzen die Punkte einer Mittellinie oder die Ecken einer Fläche; ein Doppelklick oder die
-  Eingabetaste beendet, die Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab. Der Fang (rechts in der
-  Werkzeugleiste ein- und auszuschalten) springt auf Endpunkte, Mitten, Schnittpunkte, das Lot vom letzten Punkt und
+  Eingabetaste beendet, die Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab. Der Fang (Zeichnen › Fang)
+  springt auf Endpunkte, Mitten, Schnittpunkte, das Lot vom letzten Punkt und
   das Raster (0,5 bis 50 m, je nach Zoom); Punkte werden auf den Zentimeter gerundet.
 - **Brücke:** ein Klick auf einen Weg (oder die Eisenbahn) dort, wo er Wasser kreuzt: die Brücke reicht entlang der
   Mittellinie 3 m vor das Wasser bis 3 m dahinter und ist so breit wie der Weg.
 - **Auswahl:** Klick wählt (Umschalt: dazu oder weg), Ziehen auf leerer Fläche zieht einen Rahmen (nach rechts: was
   ganz innen liegt, nach links: was er berührt), Griffe an den Punkten der Auswahl ziehen einen Punkt, Ziehen auf
   der Auswahl verschiebt sie; Entf löscht (Brücken und Haltestellen, die darauf zeigten, zeigen dann auf nichts).
-- **Seitenleiste:** „Eigenschaften“ der Auswahl (Name, Art, Breiten, Gehwege, Belag, Sackgassen, Gleise, die Breiten
+  Kopieren (Strg+C) legt die Auswahl als Stück einer `.citymap` in die Zwischenablage, Einfügen (Strg+V) setzt sie
+  als neue Dinge 10 m nach Südosten (Verweise unter ihnen folgen), Ausschneiden (Strg+X) kopiert und löscht.
+- **Bereiche:** „Eigenschaften“ der Auswahl (Name, Art, Breiten, Gehwege, Belag, Sackgassen, Gleise, die Breiten
   eines Flusses je Punkt, bei Parzellen Nutzung, Geschosse von–bis, Bauweise in Anteilen (die anderen folgen, so dass
   es 100 % bleiben), Dach, Vorderseite; Höhe einer Mauer, Richtung eines Punkts, Linie einer Haltestelle); „Ebenen“
   blendet jede Art und das Raster aus und ein; „Befunde“ zeigt die Prüfung, ein Klick springt zur Stelle (das eine
@@ -43,7 +62,7 @@ Statusleiste mit den Koordinaten des Zeigers in Metern, dem Maßstab und dem, wa
   Haltestellen, Grün und Wasser) probiert jeder einige Plätze und nimmt den ersten freien (kein anderer Name, kein
   Zeichen eines Punkts, kein anderer Weg), sonst kleiner, sonst fällt er weg; dieselbe Platzierung in jedem Zoom und
   im Bild. Weiter draußen als 3 m je Pixel blendet der Editor sie aus.
-- **Ableiten (GC3)** (Strg+D, im Menü „Bearbeiten“ und in der Werkzeugleiste): aus den Wegen und Plätzen macht
+- **Ableiten (GC3)** (Strg+D, Register Ableiten und Start): aus den Wegen und Plätzen macht
   `lib/geom` (`geom::plan`) die Straßenfläche mit sauberen Kreuzungen und Einmündungen, die Blöcke (das Land zwischen
   den Straßen, ohne Wasser, Plätze, Gleise und Grün), die Parzellen entlang der Vorderseiten jedes Blocks und eine
   Brücke, wo ein Weg Wasser kreuzt und keine von Hand gezeichnete es überspannt. Die Ansicht zeichnet die Wege als
@@ -54,9 +73,11 @@ Statusleiste mit den Koordinaten des Zeigers in Metern, dem Maßstab und dem, wa
   „Neu ableiten“. Abgeleitetes trägt das Häkchen „Abgeleitet“: was **von Hand** geändert wird (seine Punkte oder
   seine Angaben), verliert es und bleibt beim nächsten Ableiten, wie es ist; die abgeleiteten Parzellen legen sich
   um diese und um die Sonderbauten herum. Ein unverändert abgeleiteter Plan ergibt beim nächsten Ableiten dieselben
-  Bytes (Nummern bleiben, wo dieselben Punkte herauskommen).
+  Bytes (Nummern bleiben, wo dieselben Punkte herauskommen). Ableiten › Sperren macht die gewählten abgeleiteten
+  Parzellen und Brücken zu solchen von Hand, Freigeben gibt sie dem nächsten Ableiten zurück.
 - **Rückgängig und Wiederholen** für jede Änderung (Strg+Z, Strg+Y); Neu, Öffnen, Speichern, Speichern unter; Export
-  als JFScript-Modul (Strg+E) und als Bild der Ansicht (in doppelter Größe).
+  als JFScript-Modul (Strg+E), als Bild der Ansicht (in doppelter Größe) und als Prüfbogen (die Liste der Befunde und
+  ihre Bilder, wie `gamecad --pruefen`).
 
 ## Ohne Fenster
 
@@ -210,7 +231,9 @@ ihn erzeugt (`entwurf_2.py all build/win/gamecad.exe AUS.citymap`: gezeichneter 
 | `src/draw.rs` | der Plan als `render2d`-Szene, Bilder über den CPU-Weg |
 | `src/labels.rs` | wohin die Namen kommen |
 | `src/sheet.rs` | die Prüfbögen, die Ansichten Welt, Stadt, Markt |
-| `src/app.rs`, `view.rs`, `tools.rs`, `panel.rs` | der Editor |
+| `src/app.rs`, `view.rs`, `tools.rs`, `panel.rs` | der Editor: Befehle, Ansicht, Werkzeuge, Bereiche |
+| `src/shell.rs`, `ribbon.rs`, `backstage.rs`, `icons.rs` | das Fenster wie JFDiagrammer: Titelleiste, Menüband, Backstage, angedockte Bereiche, Statusleiste, Icons |
+| `icons/`, `tools/mkicons.py` | die Icons (SVG, JFDiagrammers Zeichenregeln und Umwandler) -> `src/icons_data.rs` |
 | `src/t_core.rs`, `t_draft.rs` | die Testgruppen von `--check` |
 | `tests/*.uis` | die Skripte der Oberfläche (ohne Fenster, `--no-gpu`) |
 | `tools/entwurf_1.py`, `tools/entwurf_2.py` | haben die Entwürfe einmal erzeugt |
