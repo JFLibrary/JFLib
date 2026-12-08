@@ -484,3 +484,67 @@ Andere GPUs nicht gemessen (die Iris Xe, die T500 und die HD 610 waren schon fü
 - **Die Fenster** sind schwarz (keine Räume dahinter, nur die Sonne spiegelt) und wirken wie Löcher.
 - **Die Verdeckung** sieht man im Schatten (die Gasse am Morgen, unter Konsole und Vorkragungen), in der Sonne kaum: Sie
   wirkt nur auf Himmels- und Umgebungslicht.
+
+## Welle 2, Qualitätsrunde: Auto und Figur (Stand 08.12.2026)
+
+Zweig `claude/g2w2q-figauto` (Basis `claude/g2w2` c5c37a8d), noch nicht gemergt. Das Urteil des Nutzers zur Stilprobe:
+das Aussehen passt, aber Teile überlappen, sind verschoben oder fehlen. Am Wagen und an der Figur waren es fast alle
+Teile; die Ursachen wiederholten sich:
+
+- **Drehen um den Ursprung.** `rotate_x` nach `move` dreht das Teil um den Ursprung der Szene, nicht um sich: die
+  Lehne hinten lag 34 cm zu tief und 20 cm zu weit hinten (durch die Rückwand), die vordere 22 cm hinter ihrem Polster,
+  die Pfeifen daneben. Zwei Drehungen, die sich aufhoben, ließen jede Nabe senkrecht stehen; das Oberlid kippte mit
+  `rotate_x(-30)` nach hinten in den Kopf, nur sein Ende stach aus der Haut.
+- **Bausteine, die nicht mittig liegen.** `geom.torus` und `geom.sphere` liegen auf y = 0: die Reifen saßen 5,5 cm tief
+  und 5,5 cm seitlich neben der Felge (5,5 cm in der Straße; die Höhe 1,78 des Wagens enthielt das), der Ärmelwulst
+  1,6 cm entlang des Arms verschoben, Westen- und Kragenknopf 5 bis 7 mm zu hoch.
+- **Der Käfig ist nicht die Fläche.** Eine Unterteilungsfläche liegt in ihrem Käfig, an dünnen Teilen um Zentimeter:
+  der Schnurrbart hing 3 cm vor dem Mund, die Brauen 1,9 cm vor der Stirn, die untere Nase 1 cm vor dem Gesicht,
+  Knöpfe und Uhrkette 1,3 bis 2,6 cm vor der Weste, die Fingerspitzen 30 % vor dem Ende ihres Käfigs.
+- **Pinsel ohne Wirkung, Abfragen ohne Treffer.** Die `soft_move`/`soft_scale` der Wanne lagen bei x = 0 und
+  erreichten ihre Seiten nie; die Box, die den Daumen suchte, lag neben der Hand: Die Figur hatte keine Daumen.
+- **Maße nicht voneinander abgeleitet.** Die Wanne war 1,32 m breit auf 1,38 m Spur: die hinteren Radkästen kamen durch
+  den Boden ins Innere, die Reifen in die Seiten. Der Ersatzreifen hatte einen Halter quer durch die Speichen, das
+  Verdeck schwebte über dem Rand, die Knäufe 13 bis 16 cm neben ihren Hebeln, die Scheinwerfer auf Stäben in der Luft
+  (ihre Bügel lagen im Kühler), das Armaturenbrett über dem Rand, die Instrumente in der Spritzwand, die Lenksäule kam
+  seitlich aus der Haube, der Trichter der Hupe zeigte nach hinten, die Türen waren zwei Striche bis in den Kotflügel.
+- **Die Hand in der Mütze.** Das Handgelenk lag an einem festen Punkt, die Schulter, von der der Arm es erreichte, war
+  die der Ruhe (der Rumpf ist in der Pose gedreht): 1135 Ecken der Hand lagen in der Mütze, bis 33 mm tief.
+
+**Geändert** (`auto_bau.jfs` neu aufgebaut, `figur_bau.jfs`): Jedes angebaute Teil hängt an den Maßen des Teils, auf
+dem es sitzt, und wird nach seiner Box gesetzt (`_an`); wer auf einer Unterteilungsfläche sitzt, fragt sie (`_flaeche`,
+`_vorne`: die Mitten des drei Mal unterteilten Käfigs liegen auf rund 1 mm auf der gezeichneten Fläche); Prüfungen
+beim Bau (`assert`, `_beruehrt`, `_frei`) brechen ihn mit dem Namen des Teils ab. Der Wagen: Karosserie 1,20 m breit,
+die Kotflügel 3 mm daneben, Bänke auf Sitzkästen vom Boden, Lehnen um ihre Unterkante geneigt, Türen mit Fugen, die
+der gerundeten Wand folgen, Ersatzrad auf einem Bock am hinteren Querträger unter dem Verdeck, Verdeck auf dem Rand
+mit Spriegeln aus Haltern an den Seiten, Kühler auf einem Querträger, Spritzbleche, Federn auf den Achsen,
+Kotflügelstreben, Halter der Trittbretter, Pedale. Die Figur: `pose_gruss()` rechnet die Lage der Knochen wie modeltool
+(Euler x, y, z relativ zum Elternknochen, Ziele in der Figur), setzt die gezeichnete Fingerspitze 1,5 mm unter die
+Vorderkante des Schirms, das Handgelenk und den Ellbogen von dort, und prüft, dass die Spitze auf 1 mm trifft; Ring-
+und kleiner Finger eingerollt, der Daumen an der Hand. `wurzel_gruss()` stellt den linken (tragenden) Stiefel auf
+y = 0, der rechte steht 1,8 mm darüber (vorher sank er 2 mm ein). Maßvoll an den Proportionen: die Hand 12 % kleiner,
+der Kopf 1,5 cm tiefer und der Bund 6 mm höher (der Hals), die Schultern 1 cm breiter und höher. Das Gesicht blieb,
+nur sitzen Bart, Brauen, Nase, Lider und Augen jetzt auf ihm. Die Regeln dazu stehen im
+[README der Stilprobe](../apps/game2/content/stilprobe/README.md#angebaute-teile-wie-sie-sitzen).
+
+**Zahlen.** Wagen 38 292 Dreiecke (Budget 40 000), 1,766 x 1,725 x 4,162 m (`expect_size` jetzt 1,77 x 1,725 x 4,16:
+die 1,78 enthielten die eingesunkenen Reifen); Figur 56 888 (60 000), 1,786 m; Szene 192 952 (220 000). Nachgemessen
+mit einem eigenen Werkzeug auf den .glb (Abstand und Durchdringung je Paar von Teilen, die Figur in der Pose gehäutet):
+keine Ecke der Hand in Mütze, Schirm oder Kopf, Bart, Brauen, Nase, Lider, Knöpfe, Kette in Berührung, Reifen auf der
+Fahrbahn, 4 cm zwischen Reifen und Karosserie, 6,5 cm unter den Kotflügeln; die Vorderräder schlagen bis 25 Grad ein,
+bevor ein Reifen dem Rahmen oder der Strebe näher als 2 mm kommt (bei 30 Grad berührt er den Träger).
+Die Prüfung der Passung (`modeltool --pruefen` aus der Qualitätsrunde, Zweig `claude/g2w2q-check`) fand danach noch
+drei Fehler: das Rohr der Hupe durch die Lüftungsschlitze, das Verdeck 41 mm in der Rückwand, die Speichen des Lenkrads
+2 mm vor dem Kranz (behoben); mit Regeln für das Gewollte (Polster im Kasten, Halter in Wand und Lampe, Nabe im Bock,
+die Enden des Rahmens frei; die Datei `stilprobe_regeln_figauto.jfs` bei den Bildern) findet sie an Wagen und Figur
+nichts, allein wie in der Szene. Brechproben der Prüfungen im Skript: Tür 8 cm länger, Lehne nach dem Schieben
+gedreht (der alte Fehler), die alte Breite der Wanne, das Abzeichen wie vorher, ein Laternenhalter 2 cm zu kurz;
+jede bricht den Bau mit ihrem Namen ab. `modeltool --checksum`: die erste Zeile unverändert (`ff9e060c8233c600`), die
+zweite `modeltool stilprobe checksum=5ddf22054343e489 results=6640444` (vorher `18c526f7e41bf11f`), gleich unter Windows
+und Linux (WSL). `build_rs.py test modeltool`: 7 von 7 unter Windows und unter Linux.
+
+**Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2q-figauto\`: je Mangel vorher | nachher (`*_vorher_nachher.png`,
+links vorher), die Ansichten `auto` und `figur` am Morgen und Abend.
+
+**Offen:** Die Weste zeigt an der Seite eine Naht der Wolltextur (Box-UV), die Augen bleiben flach im Gesicht (das
+Gesicht ist unverändert); die Schiebermütze und der Haarrand sind wie entworfen.

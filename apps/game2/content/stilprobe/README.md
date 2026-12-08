@@ -13,9 +13,9 @@ S10 bis S12 in [GAME2.md](../../../../docs/GAME2.md)), gebaut in Welle 2c. Hier 
 | `ladenhaus.jfs` (`ladenhaus_bau.jfs`) | der Laden des Uhrmachers: Ladenfront aus grünem Holz mit zwei Schaufenstern (Uhren darin), Schild mit goldenem Zifferblatt, eine Taschenuhr am schmiedeeisernen Ausleger, ein Fachwerkgeschoss, eine Gaube | 21 584 (40 000) | 8,96 x 12,83 x 11,08 |
 | `strasse.jfs` (`strasse_bau.jfs`) | Gehweg aus Sandsteinplatten, Bordstein aus Granit mit gerundeter Ecke, eine Rinne mit Gully, Kleinpflaster | 560 (12 000) | 14 x 0,27 x 14 (das Stück der Blätter) |
 | `laterne.jfs` (`laterne_bau.jfs`) | die Gaslaterne: gedrehter Fuß, kannelierter Schaft, Ringe, Leiterbügel, Ranken, sechseckiger Kopf mit Glas, Glühstrümpfen, Helm und Krone | 5 192 (8 000) | 0,97 x 5,17 x 0,62 |
-| `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe, Hebel außen, Ledersitze, Verdeck zusammengelegt, Ersatzrad hinten | 33 924 (40 000) | 1,76 x 1,78 x 4,16 |
-| `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern und Daumen), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt mit der Hand am Schirm | 55 096 (60 000) | Höhe 1,80 |
-| `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 186 792 (220 000) | 40,4 x 16,14 x 30 |
+| `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe, Hebel außen, Ledersitze auf Sitzkästen, Pedale, Verdeck zusammengelegt, Ersatzrad hinten auf einem Träger am Rahmen | 38 292 (40 000) | 1,77 x 1,73 x 4,16 |
+| `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern und Daumen), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt, die Finger an der Unterseite des Schirms | 56 888 (60 000) | Höhe 1,79 |
+| `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 192 952 (220 000) | 40,4 x 16,14 x 30 |
 | `haeuser.jfs` | die drei Häuser nebeneinander, ohne Straße | | |
 | `material.jfs`, `materialien.jfs` | die Palette (55 Materialien, 50 davon mit erzeugten Texturen) und eine Tafel aller | | |
 | `haus_teile.jfs` | die Bauteile der Häuser: Balken, Fachwerkgeschosse mit Streben, Andreaskreuzen und halben Männern, Fenster mit Sprossen und Läden, Türen, Dächer aus Reihen von Biberschwänzen mit Firstziegeln, Rinnen, Fallrohre, Schornsteine, Auskragungen mit Balkenköpfen, Füllhölzern und Knaggen | | |
@@ -84,6 +84,25 @@ gedreht; der Wagen bei (-10.2, -0.15, 4.05), nach -x gerichtet.
 Gewichte: der Körper (alle Kleidung zusammen) und der Kopf aus der Wärme der Knochen (der Kopf nur Kopf, Hals, Kiefer),
 die Augen starr, die Mütze starr am Kopf, Bart, Brauen, Lider, Haar vom Kopf übernommen, die Stiefel nur auf
 Unterschenkel, Fuß und Zehen, Ärmelwulst, Kragen, Knöpfe und Uhrkette vom Körper übernommen.
+
+## Angebaute Teile: wie sie sitzen
+
+Seit der Qualitätsrunde der Welle 2 (GAME2.md, „Welle 2, Qualitätsrunde: Auto und Figur") gilt für Wagen und Figur:
+
+- Ein Teil, das auf einem anderen sitzt, hängt an dessen Maßen (der Sitz am Boden und an den Innenwänden der Wanne,
+  der Träger des Ersatzrads am Rahmen, das Rad am Träger, die Hand am Schirm der Mütze) und wird nach seiner Box
+  gesetzt (`_an(m, rel, p)`: der Punkt `rel` seiner Box auf `p`), nicht nach dem Ursprung seines Bausteins.
+- Bausteine liegen nicht mittig: `geom.box` steht auf y = 0 (bis h), `geom.sphere` und `geom.torus` liegen auf y = 0
+  (die Mitte bei y = r), `geom.cylinder` und `geom.cone` stehen auf y = 0. `rotate_*` dreht um den Ursprung, nicht um
+  das Teil: erst drehen, dann schieben, oder um den gewollten Drehpunkt verschieben, drehen, zurück.
+- Eine Unterteilungsfläche liegt innerhalb ihres Käfigs (an Kanten und dünnen Teilen um Zentimeter). Wer auf ihr
+  sitzt, fragt die Fläche: die Mitten der Flächen des drei Mal unterteilten Käfigs (`c.subdivide(3)`, `faces_in`,
+  `face_center`) liegen auf rund 1 mm auf dem, was `mesh()` zeichnet (`_flaeche` im Wagen, `_vorne` in der Figur;
+  die Box der Abfrage muss größer sein als eine Fläche nach den drei Stufen).
+- `soft_move` und `soft_scale` wirken nur bis `radius` um ihr Zentrum: ein Pinsel bei x = 0 erreicht die Seiten
+  eines 1,2 m breiten Körpers nicht.
+- Prüfungen beim Bau (`assert`, im Wagen `_beruehrt` und `_frei`): ein Fehler bricht den Bau mit dem Namen des Teils ab,
+  die Gruppe `stilprobe` von `modeltool --check` scheitert dann.
 
 ## Wie gearbeitet wurde
 
