@@ -11284,8 +11284,9 @@ part; the app moves the tile when it came from the same stencil.  (JD50) It also
 of StencilPanel::other_kinds (shapes dragged from the app's canvas): DroppedData with the same
 place (the app reads ui.drop_data() in that pass).  Its title shows a pencil (IC_EDIT) before
 the name, and with SD_DIRTY a "*" after it; screen readers hear labels.editing and
-labels.changed as the tab's description.  Keys on a focused tile that the panel does not use
-come to the app as TileKey (Del, F2, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+Left, Ctrl+Right).
+labels.changed as the tab's description.  Keys on a focused tile of an editable stencil that the
+panel does not use come to the app as TileKey (Del, F2, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A,
+Ctrl+Left, Ctrl+Right); other stencils' tiles leave them to the app's shortcuts.
 Screen readers and scripts: the panel is a box named labels.panel; the title rows are tabs
 (K_TAB, selected = active: `click tab:"Allgemein"`, `expect tab:"Allgemein" selected`) --
 a vertical tab list is what the title rows are, and scripts and the platforms' screen
@@ -11420,7 +11421,8 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
     place; its length = at the end); `quick`: into the quick part
   - `DroppedData { stencil: u32, before: usize, quick: bool }` -- (JD50) a drag of StencilPanel::other_kinds was dropped onto the SD_EDITABLE stencil: at
     `before` in its tiles, `quick` into the quick part (its content: ui.drop_data() in this pass)
-  - `TileKey { stencil: u32, tile: u32, key: u32 }` -- (JD50) a key on a focused tile that the panel leaves to the app: VK_DELETE, VK_F2, or
+  - `TileKey { stencil: u32, tile: u32, key: u32 }` -- (JD50) a key on a focused tile of an SD_EDITABLE stencil that the panel leaves to the app:
+    VK_DELETE, VK_F2, or
     VK_C, VK_X, VK_V, VK_A, VK_LEFT, VK_RIGHT with MOD_CTRL (key = vk | mods &lt;&lt; 16)
   - `More { at: [i32; 2] }` -- "More shapes" or the empty state's link: the app opens its menu at `at` (window px, the
     lower left corner of the button), ui.menu_popup_at
