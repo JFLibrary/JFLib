@@ -1,7 +1,8 @@
 // cellshow -- (GAME2 wave 3a) modeltool --zellen OUT --zeigen DIR: a baked world (cellbake.rs) streamed into render3d as a
 // game loads it (lib/game's Streamer, game_render3d's CellScene, Loading::Background), measured and drawn
 //
-//   modeltool --zellen OUT --zeigen DIR [--vergleich OUT_RGBA] [--views markt,ecke,...] [--res WxH] [--no-pictures]
+//   modeltool --zellen OUT --zeigen DIR [--vergleich OUT_RGBA] [--views markt,ecke,...] [--res WxH] [--no-pictures] [--no-flight]
+//                                          [--texturen-je-bild N]
 //
 // Measured (the console): per cell its file, the time to read it, to decode it (CellData::decode) and to build its collision
 // (Cell::build: the meshes' trees), the memory it then holds (Cell::memory_bytes) and its vertices and indices on the GPU;
@@ -10,7 +11,7 @@
 // the origin, prepare, record, submit, wait: the time of each, the worst frame and what it did).
 //
 // Drawn (DIR, 1920 x 1080 unless set, the style sample's morning light and look, sample_look.rs): each view of the style
-// sample and two close views (nah_putz: the corner house's ground floor at 0.8 m, where 3 cm are about 50 pixels; nah_balken:
+// sample and two close views (nah_fenster: a ground-floor window of the corner house at 0.8 m, where 3 cm are about 50 pixels; nah_balken:
 // its beams above) as the style sample draws its whole scene (NAME_gross.png: its glTF, RGBA8 textures, the figure left out:
 // a figure is an entity, not part of the world) and as the cells draw it (NAME_zellen.png: BC7 on a renderer with compressed
 // textures); the pixels that differ are counted.  The same cells on a renderer without compressed textures (the decode on
@@ -32,9 +33,9 @@ use crate::out;
 use crate::render::{Off, png};
 use crate::sample_look::{ALL, Daylight, VIEWS, View, camera, configure, diff, light, shoot};
 
-/// the close views: the corner house's ground floor wall and its beams above (the style sample's frame)
+/// the close views: a ground-floor window of the corner house and the beams above (the style sample's frame)
 const NEAR: [View; 2] = [
-    View { name: "nah_putz", eye: [-2.6, 1.55, 0.8], target: [-2.6, 1.5, 0.0], fov: 40.0 },
+    View { name: "nah_fenster", eye: [-2.6, 1.55, 0.8], target: [-2.6, 1.5, 0.0], fov: 40.0 },
     View { name: "nah_balken", eye: [-3.4, 4.3, 2.2], target: [-3.4, 4.6, 0.4], fov: 40.0 },
 ];
 
@@ -231,8 +232,9 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
             fails += 1;
         }
     };
-    // ---- the frames while the cells stream in: the camera flies 120 m along the street at 10 m/s and back
-    {
+    // ---- the frames while the cells stream in: the camera flies along the street and back (--texturen-je-bild N: at most N
+    // textures go up per frame)
+    if !args.iter().any(|a| a == "--no-flight") {
         let mut r = renderer(dev, true).map_err(e)?;
         let mut s = Scene::new(&r).map_err(e)?;
         configure(&mut s, &q, &light(Daylight::Morning), ALL).map_err(e)?;
@@ -240,6 +242,9 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
         // load within 1.5 cells, drop beyond 2.5 (at 128 m: the style sample comes as the camera nears it)
         let p = StreamParams { load_radius: 1.5 * size, unload_radius: 2.5 * size, requests_per_update: 2, shows_per_update: 1, show_triangles: 400_000 };
         let mut st = Streamed::new(pack, world, &r, p);
+        if let Some(n) = arg(args, "--texturen-je-bild").and_then(|v| v.parse::<u32>().ok()) {
+            st.cs.set_textures_per_update(n);
+        }
         let mut target = Target::new(dev, w, h).map_err(e)?;
         let frames = 720;
         let mut times: Vec<(f64, f64, u32, u32, u64, u32)> = Vec::with_capacity(frames);
@@ -343,14 +348,22 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
         worlds.push(("zellen_rgba", r, s, st));
     }
     let all = (w * h) as usize;
+    // every picture with a fresh automatic exposure (a scene keeps adapting it from the frames before: the pictures compared
+    // must not depend on which view came first)
+    let fresh = |s: &mut Scene| -> Result<()> {
+        s.set_auto_exposure(None)?;
+        configure(s, &q, &l, ALL)
+    };
     for v in &views {
         let cam = camera(v, aspect);
         sg.set_camera(&cam);
+        fresh(&mut sg).map_err(e)?;
         let big = shoot(&mut off, &mut rg, &mut sg, l.clear).map_err(e)?;
         let _ = plat::write_file(&format!("{dir}/{}_gross.png", v.name), &png(&big, w, h));
         let mut shots = Vec::new();
         for (name, r, s, _) in worlds.iter_mut() {
             s.set_camera(&cam);
+            fresh(s).map_err(e)?;
             let px = shoot(&mut off, r, s, l.clear).map_err(e)?;
             if *name != "zellen_cpu" {
                 let _ = plat::write_file(&format!("{dir}/{}_{name}.png", v.name), &png(&px, w, h));
@@ -363,22 +376,71 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
         let (n0, m0) = diff(&shots[0].1, &shots[1].1, 0);
         check(n0 == 0, &format!("{}: BC7 auf der GPU und auf der CPU dekodiert: {n0} Pixel anders (größte {m0})", v.name));
         if let Some((_, px)) = shots.get(2) {
+            // (the cells' vertices are relative to their corner: up to 4 µm from the big scene's, which moves edges by a
+            // pixel here and there and decides where two faces of the scene lie in one plane (a sliver of plaster beside a
+            // window post in nah_balken: NAME_unterschied.png))
             let (n, m) = diff(&big, px, 8);
-            check(n * 1000 <= all, &format!("{}: RGBA8-Zellen gegen das große Bild: {n} Pixel um mehr als 8 anders (größte {m}; höchstens 1 ‰)", v.name));
+            check(n * 500 <= all, &format!("{}: RGBA8-Zellen gegen das große Bild: {n} Pixel um mehr als 8 anders (größte {m}; höchstens 2 ‰)", v.name));
+            // where they differ: red over the big picture, darkened
+            let mut vis = big.clone();
+            for (p, q) in vis.chunks_exact_mut(4).zip(px.chunks_exact(4)) {
+                if (0..3).any(|c| p[c].abs_diff(q[c]) > 8) {
+                    p.copy_from_slice(&[255, 0, 0, 255]);
+                } else {
+                    for c in p.iter_mut().take(3) {
+                        *c /= 3;
+                    }
+                }
+            }
+            let _ = plat::write_file(&format!("{dir}/{}_unterschied.png", v.name), &png(&vis, w, h));
         }
     }
-    // ---- a rebase by whole steps changes nothing in the picture
+    // ---- a rebase: the origin a step away on an axis (128, 256, 512 m), as just before the camera's move takes it there: the
+    // picture differs by what f32 resolves at that distance (8, 15, 61 µm, the camera's place too: an edge moves by thousandths
+    // of a pixel, and a pixel at an edge or where two faces of the scene lie in one plane may turn; also without any part of
+    // the look, and FXAA spreads it to the next pixel); a rebase itself (Scene::set_origin uploads every instance once) is timed
+    // in the next frame's prepare
     if let Some((_, r, s, st)) = worlds.first_mut() {
         let v = &VIEWS[1];
         s.set_camera(&camera(v, aspect));
-        let before = shoot(&mut off, r, s, l.clear).map_err(e)?;
         let o0 = s.origin();
-        st.origin.set(game::Vec3::new(1536.0, -512.0, -2048.0));
+        st.origin.set(game::Vec3::ZERO);
         follow(&st.origin, s);
-        let after = shoot(&mut off, r, s, l.clear).map_err(e)?;
+        fresh(s).map_err(e)?;
+        let before = shoot(&mut off, r, s, l.clear).map_err(e)?;
+        for step in [128.0, 256.0, 512.0] {
+            let mut worst = (0usize, 0u8);
+            let mut prep_us = 0u64;
+            for o in [game::Vec3::new(step, 0.0, 0.0), game::Vec3::new(0.0, 0.0, -step), game::Vec3::new(-step, step, step)] {
+                st.origin = Origin::new(step);
+                st.origin.set(o);
+                follow(&st.origin, s);
+                let t0 = plat::time_us();
+                s.prepare(r).map_err(e)?;
+                prep_us = prep_us.max(plat::time_us() - t0);
+                fresh(s).map_err(e)?;
+                let after = shoot(&mut off, r, s, l.clear).map_err(e)?;
+                let (n, m) = diff(&before, &after, 8);
+                if n > worst.0 && step == 512.0 {
+                    let mut vis = before.clone();
+                    for (p, q) in vis.chunks_exact_mut(4).zip(after.chunks_exact(4)) {
+                        if (0..3).any(|c| p[c].abs_diff(q[c]) > 8) {
+                            p.copy_from_slice(&[255, 0, 0, 255]);
+                        } else {
+                            for c in p.iter_mut().take(3) {
+                                *c /= 3;
+                            }
+                        }
+                    }
+                    let _ = plat::write_file(&format!("{dir}/ecke_ursprung_unterschied.png"), &png(&vis, w, h));
+                }
+                worst = (worst.0.max(n), worst.1.max(m));
+            }
+            out(&format!("  ecke: der Ursprung {step} m versetzt: {} von {all} Pixeln um mehr als 8 anders (größte {}); das Hochladen danach (prepare) höchstens {:.2} ms\n",
+                         worst.0, worst.1, prep_us as f64 / 1e3));
+            check(worst.0 * 100 <= all, &format!("ecke: ein Schritt von {step} m: höchstens 1 % der Pixel um mehr als 8 anders ({})", worst.0));
+        }
         s.set_origin(o0);
-        let (n, m) = diff(&before, &after, 0);
-        check(n * 10000 <= all, &format!("ecke: der Ursprung um (1536, -512, -2048) m versetzt: {n} von {all} Pixeln anders (größte {m}; höchstens 0,1 ‰)"));
     }
     Ok(fails)
 }

@@ -1,0 +1,7 @@
+#!args --test zellen
+#!timeout 900
+# (GAME2 wave 3a) The baker of a streamed world (src/cellbake.rs): the style sample's scene baked into cells of 16 m twice
+# gives the same bytes; its cells read back hold every instance and triangle of the scene but the figure's (an entity), each
+# instance's centre in its cell; the pack reads back; RGBA8 textures are render3d's mip levels exactly, BC7 ones decode
+# within 6 code values (rms) of them; the cells do not depend on the textures' format; the test landscape's cells meet at
+# flat edges (open edges only on the region's outer border).
