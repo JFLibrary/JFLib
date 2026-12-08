@@ -1122,6 +1122,11 @@ nach Regeln gesetzt, die je Art von Schild an einer Stelle stehen.
   Text wird eingepasst: Sperrung, dann kleiner, dann zwei Zeilen (Läden), sonst bricht der Bau mit einer Meldung ab.
   Schreibung wie im Plan: „Kolonialwaren Seidel", „Schloßstraße", „Bahnhofstraße" (die Namen im Plan und in der Grammatik
   jetzt so statt in Versalien).
+- **Nachgebessert (2026-12-08, Nutzer)**: Aus der Straße waren die Namen der Läden schlecht zu lesen: zu klein (Versalhöhe
+  0,34 der Tafel) und das Blattgold als spiegelndes Messing, das den Himmel spiegelte und auf dem dunklen Grün oliv wirkte.
+  Jetzt 0,46 der Tafel (so viel die Unterlängen erlauben: 23 cm bei 50 cm), der Rand links und rechts 0,45 Versalhöhen
+  (vorher 0,6), der Uhrmacher 0,40; das Blattgold ein heller, matter Anstrich wie das Gold der Stilprobe. Lange Namen auf
+  schmalen Tafeln begrenzt weiter die Breite. Bilder `nachgebessert_*` (alt | erste Fassung | jetzt).
 - **Passung**: Buchstaben und Rahmenlinien liegen bündig auf ihrer Tafel (assert beim Bau). Die Szene: 0 Befunde.
   `schilder.jfs` (jede Art an einer Wand, die Regeln an Beispielen, Prüftexte mit jedem Zeichen) prüft streng (0,5 mm): 0
   Befunde; mit `--param fehler=1` (Buchstaben 4 mm vor oder 3 mm in ihrer Tafel) findet die Prüfung jede Art (104 Befunde
@@ -1138,7 +1143,8 @@ nach Regeln gesetzt, die je Art von Schild an einer Stelle stehen.
   Toleranz der Kurven ist 1/300 der Versalhöhe (0,57 mm bei 17 cm: aus 1,5 m unter einem halben Pixel). Detailstufe 1
   (`o.stufe`, für Zellen in der Ferne): dreimal gröber, ohne Fase, etwa die Hälfte (Laden 2 512, Uhrmacher 3 040,
   Straßenschild 2 440).
-- **Prüfsummen**: `modeltool stadt checksum=360511fa350ee6e9 results=20707588`, gleich unter Windows und Linux (WSL); die
+- **Prüfsummen**: `modeltool stadt checksum=6db66cf49fd1d8e0 results=20706004` (nach der Nachbesserung; die erste Fassung
+  360511fa350ee6e9, gleich unter Windows und Linux (WSL)); die
   ersten beiden unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`). Die Stilprobe ist Byte für Byte, wie sie war; die
   Tafel des Uhrmachers dort trägt weiter Rauten und Uhr (die Art `uhrmacher` zeigt `schilder.jfs`; ob sie Buchstaben
   bekommt, entscheidet der Nutzer).
