@@ -42,9 +42,13 @@ fn bauen(f = {}) {
   let fh = 1.55
   let gw = 0.2                                 // Breite der Gewände
   let yb = 0.3 + tuer.h                        // der Kämpfer des Bogens
+  let flur = 0.8                               // so tief ist der Flur hinter der Tür (die Blätter gehen nach innen auf)
   let cuts = [geom.box(W, H0, D).move(W / 2, 0, -D / 2)]
-  cuts.push(geom.box(tuer.w, tuer.h, 1.0).move(tuer.x + tuer.w / 2, 0.3, 0))
-  cuts.push(geom.cylinder(tuer.w / 2, 1.0, 24).rotate_x(90).move(tuer.x + tuer.w / 2, yb, -0.5))
+  // die Öffnung im Stein: unten gerade, oben der Rundbogen; hinter der Zarge der Flur, so hoch wie der Scheitel (dort
+  // schwenken die Blätter, deren Mitte bis in den Bogen reicht)
+  cuts.push(ht.kiste(tuer.x, 0.3, -0.12, tuer.x + tuer.w, yb, 0.5))
+  cuts.push(geom.cylinder(tuer.w / 2, 0.62, 24).rotate_x(90).move(tuer.x + tuer.w / 2, yb, -0.12))
+  cuts.push(ht.kiste(tuer.x, 0.3, -flur - 0.006, tuer.x + tuer.w, yb + tuer.w / 2 + 0.02, -0.11))
   for o in fv {
     cuts.push(geom.box(o.w, fh, 1.0).move(o.x + o.w / 2, fy, 0))
   }
@@ -54,14 +58,14 @@ fn bauen(f = {}) {
   t.push(ht.teil(geom.difference(cuts), "quader", "erdgeschoss"))
   // der Sockel: eine Stufe aus Granit um das Haus
   t.push(ht.teil(ht.kiste(links ? 0.0 : -0.05, 0, -D, W + 0.05, 0.3, 0.05).bevel(0.02, 1).uv(1), "granit", "sockel"))
-  // die Haustür mit Rundbogen: ein Gewände aus Sandstein, ein Bogen aus keilförmigen Steinen (die Fugen 1 cm), die Tür,
-  // Stufen; im Bogen ein Oberlicht mit Rahmen und Sprossen, dahinter dunkel
+  // die Haustür mit Rundbogen: ein Gewände aus Sandstein, ein Bogen aus keilförmigen Steinen (die Fugen 1 cm), die Tür
+  // mit zwei Flügeln, die den Bogen ganz füllen (kein Oberlicht), Stufen
   let gew = [ht.kiste(tuer.x - gw, 0.3, -0.04, tuer.x, yb, 0.08).bevel(0.01, 1), ht.kiste(tuer.x + tuer.w, 0.3, -0.04, tuer.x + tuer.w + gw, yb, 0.08).bevel(0.01, 1)]
   let ri = tuer.w / 2
   let ra = ri + 0.17
   let k = 0
   while k < 9 {
-    // ein Keilstein: außen gerade, innen ein Bogen aus vier Stücken (so liegt er am Rahmen des Oberlichts an)
+    // ein Keilstein: außen gerade, innen ein Bogen aus vier Stücken (so liegt er an der Zarge der Tür an)
     let a0 = 180.0 * k / 9.0 + 0.4
     let a1 = 180.0 * (k + 1) / 9.0 - 0.4
     let p = [[ra * math.cos_deg(a1), ra * math.sin_deg(a1)], [ra * math.cos_deg(a0), ra * math.sin_deg(a0)]]
@@ -73,24 +77,10 @@ fn bauen(f = {}) {
     k += 1
   }
   t.push(ht.teil(geom.merge(gew), "sandstein", "gewaende"))
-  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "granit", raum: 0.494}) {
+  // (die Zarge folgt dem Bogen, ihr Vieleck in dem der Öffnung; die Schwelle auf dem Sockel, 30 cm über dem Gehweg)
+  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "granit", sockel: 0.3, fluegel: 2, bogen: true, raum: flur}) {
     t.push(ht.teil(p.m.move(tuer.x, 0.3, 0), p.mat, p.name))
   }
-  let halb = fn(r, z0, z1) {
-    // eine halbe Scheibe über y = 0 im Bezug der Tür, von z0 bis z1
-    return geom.difference(geom.cylinder(r, z1 - z0, 24).rotate_x(90).move(0, 0, z0), ht.kiste(-r - 0.1, -r - 0.1, z0 - 0.1, r + 0.1, 0, z1 + 0.1))
-  }
-  // der Rahmen des Bogens etwas kleiner als die Öffnung (sein Vieleck bleibt in ihr), drei Sprossen von einer Nabe über
-  // dem Kämpfer bis 5 mm in den Rahmen
-  let bogen_rahmen = geom.difference(halb(ri - 0.004, -0.11, -0.01), halb(ri - 0.07, -0.12, 0.0))
-  let spr = [bogen_rahmen, halb(0.04, -0.072, -0.04)]
-  for a in [45, 90, 135] {
-    spr.push(ht.stab(0.03 * math.cos_deg(a), 0.03 * math.sin_deg(a), (ri - 0.065) * math.cos_deg(a), (ri - 0.065) * math.sin_deg(a), 0.03, -0.072, -0.04))
-  }
-  let tx = tuer.x + tuer.w / 2
-  t.push(ht.teil(geom.merge(spr).move(tx, yb, 0).uv(1), "rahmen_gruen", "bogenrahmen"))
-  t.push(ht.teil(halb(ri - 0.06, -0.076, -0.068).move(tx, yb, 0), "glas", "oberlicht"))
-  t.push(ht.teil(halb(ri, -0.5, -0.494).move(tx, yb, 0), "raum", "raum"))
   // Fenster mit Gewänden vorn und zur Gasse: die Sohlbank bündig unter der Öffnung, Seiten und Sturz darauf; die Läden
   // liegen vor den Gewänden (gefaltet, wo zwei Fenster nah beieinander stehen)
   let fenster_eg = fn(x, w, platz) {
@@ -116,6 +106,10 @@ fn bauen(f = {}) {
   // ein Gesims aus Sandstein über dem Erdgeschoss, vorn und zur Gasse
   t.push(ht.teil(ht.kiste(links ? 0.0 : -0.12, H0 - 0.16, -0.12, W + 0.12, H0, 0.12).bevel(0.02, 2).uv(1), "sandstein", "gesims"))
   t.push(ht.teil(ht.kiste(W - 0.12, H0 - 0.16, -D, W + 0.12, H0, -0.12).bevel(0.02, 2).uv(1), "sandstein", "gesims"))
+  // ohne Nachbarn links läuft es auch um die linke Seite (sonst endete es dort 12 cm vor der Ecke in der Luft)
+  if !links {
+    t.push(ht.teil(ht.kiste(-0.12, H0 - 0.16, -D, 0.12, H0, -0.12).bevel(0.02, 2).uv(1), "sandstein", "gesims"))
+  }
 
   // ---- die Fachwerkgeschosse
   let geschosse = [

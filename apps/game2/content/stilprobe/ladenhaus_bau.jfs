@@ -60,10 +60,12 @@ fn bauen(f = {}) {
   let y_bank = 0.62                       // Unterkante der Schaufenster
   let y_sturz = 2.5                       // Oberkante der Öffnungen
   let oe = [{x0: pf[0] + pb, x1: pf[1]}, {x0: pf[1] + pb, x1: pf[2]}, {x0: pf[2] + pb, x1: pf[3]}]   // Fenster, Tür, Fenster
-  // die Wand dahinter: verputzt, die Öffnungen ausgeschnitten (1 m tief: dahinter der Laden)
+  // die Wand dahinter: verputzt, die Öffnungen ausgeschnitten (die Schaufenster 50 cm tief; hinter der Tür ein Flur, in
+  // den ihre Flügel aufgehen)
+  let flur = 1.2
   let cuts = [geom.box(W, H0, D).move(W / 2, 0, -D / 2)]
   cuts.push(ht.kiste(oe[0].x0, y_bank, -0.5, oe[0].x1, y_sturz, 0.5))
-  cuts.push(ht.kiste(oe[1].x0, 0.25, -0.5, oe[1].x1, y_sturz, 0.5))
+  cuts.push(ht.kiste(oe[1].x0, 0.25, -flur - 0.006, oe[1].x1, y_sturz, 0.5))
   cuts.push(ht.kiste(oe[2].x0, y_bank, -0.5, oe[2].x1, y_sturz, 0.5))
   t.push(ht.teil(geom.difference(cuts), M.putz, "erdgeschoss"))
   // ein Sockel aus Granit um das Haus, eine Brüstung unter den Schaufenstern
@@ -102,6 +104,13 @@ fn bauen(f = {}) {
     t.push(ht.teil(p.m.move(W / 2, ya + sh / 2, 0.09 + 0.2 * 0.14), p.mat, p.name))
   }
   t.push(ht.teil(ht.kiste(nl ? 0.0 : -0.15, yt, -0.02, nr ? W : W + 0.15, yt + 0.1, 0.24).bevel(0.025, 2).uv(1), "rahmen_gruen", "gesims"))
+  // an einer freien Hausecke ist es verkröpft: ein Stück läuft an der Seitenwand zurück (sonst endete es dort in der Luft)
+  for s in [0, 1] {
+    if (s == 0 && !nl) || (s == 1 && !nr) {
+      let xa = s == 0 ? -0.15 : W
+      t.push(ht.teil(ht.kiste(xa, yt, -0.28, xa + 0.15, yt + 0.1, -0.02).bevel(0.025, 2).uv(1), "rahmen_gruen", "gesims"))
+    }
+  }
   // die Schaufenster: unten ein Rahmen, ein Kämpfer, Sprossen im Oberlicht, ein Mittelpfosten, Glas; dahinter die Auslage
   // mit drei Uhren auf Ständern, dunkel
   for k in [0, 2] {
@@ -131,8 +140,9 @@ fn bauen(f = {}) {
       i += 1
     }
   }
-  // die Ladentür: zwei Flügel, oben verglast, ein Oberlicht; zwei Stufen
-  for p in ht.tuer(oe[1].x1 - oe[1].x0, y_sturz - 0.25, {holz: "rahmen_gruen", stufe: "granit", fluegel: 2, glas: true, raum: 0.45}) {
+  // die Ladentür: zwei Flügel bis unter den Sturz, oben verglast (kein Oberlicht); Stufen vom Gehweg zur Schwelle auf dem
+  // Sockel.  Höher geht sie nicht: über dem Sturz liegen Architrav, Schild und Gesims unter der Auskragung
+  for p in ht.tuer(oe[1].x1 - oe[1].x0, y_sturz - 0.25, {holz: "rahmen_gruen", stufe: "granit", sockel: 0.25, fluegel: 2, glas: true, raum: flur}) {
     t.push(ht.teil(p.m.move(oe[1].x0, 0.25, 0), p.mat, p.name))
   }
 

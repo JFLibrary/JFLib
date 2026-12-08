@@ -12,5 +12,5 @@ let m = haus.masse()
 // mittig über dem Ursprung
 ht.add(haus.bauen(), fn(x) { return x.move(-m.w / 2, 0, m.d / 2 - m.front / 2) })
 model.budget(20000)
-model.expect_size(6.21, 13.54, 10.75, 0.01)
+model.expect_size(6.21, 13.56, 10.75, 0.01)
 model.camera("close", [1.4, 5.4, 8.2], [-1.0, 4.7, 4.4], 32)

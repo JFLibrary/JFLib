@@ -33,15 +33,18 @@ fn bauen(f = {}) {
   let nl = f.links ?? false
   let nr = f.rechts ?? false
   let t = []
-  // ---- Erdgeschoss: Sockel aus Sandstein, Putz, Tür und Fenster mit Gewänden
-  let tuer = {x: 0.55, y: 0.32, w: 1.05, h: 2.25}
+  // ---- Erdgeschoss: Sockel aus Sandstein, Putz, Tür und Fenster mit Gewänden.  Die Tür so hoch, wie die Fassade erlaubt:
+  // ihr Schlussstein bleibt 3 cm unter den Balkenköpfen der Auskragung (lichte Höhe 2,24 m); dahinter ein Flur, in den ihr
+  // Blatt aufgeht
+  let tuer = {x: 0.55, y: 0.32, w: 1.05, h: 2.31}
   let fen = {x: 2.85, y: 1.0, w: 1.15, h: 1.45}
   let gew = 0.18
+  let flur = 1.1
   let sockel = ht.kiste(nl ? 0.0 : -0.04, 0, -D, nr ? W : W + 0.04, 0.55, 0.04).bevel(0.02, 1)
-  t.push(ht.teil(geom.difference(sockel, ht.kiste(tuer.x, tuer.y, -0.4, tuer.x + tuer.w, 0.6, 0.1)).uv(1), "sandstein", "sockel"))
+  t.push(ht.teil(geom.difference(sockel, ht.kiste(tuer.x, tuer.y, -flur - 0.006, tuer.x + tuer.w, 0.6, 0.1)).uv(1), "sandstein", "sockel"))
   let eg_wand = geom.difference(
     geom.box(W, H0 - 0.55, D).move(W / 2, 0.55, -D / 2),
-    geom.box(tuer.w, tuer.h, 0.6).move(tuer.x + tuer.w / 2, tuer.y, -0.1),
+    ht.kiste(tuer.x, tuer.y, -flur - 0.006, tuer.x + tuer.w, tuer.y + tuer.h, 0.2),
     geom.box(fen.w, fen.h, 0.6).move(fen.x + fen.w / 2, fen.y, -0.1),
   )
   t.push(ht.teil(eg_wand, me, "erdgeschoss"))
@@ -58,8 +61,9 @@ fn bauen(f = {}) {
   ]
   t.push(ht.teil(geom.merge([s.bevel(0.01, 1) for s in gt]), "sandstein", "gewaende"))
   let ys = tuer.y + tuer.h + gew / 2
+  assert(ys + 0.15 <= H0 - 0.2 - 0.02, "Giebelhaus: der Schlussstein der Tür stößt an die Balkenköpfe")
   t.push(ht.teil(ht.kiste(tuer.x + tuer.w / 2 - 0.15, ys - 0.15, -0.03, tuer.x + tuer.w / 2 + 0.15, ys + 0.15, 0.07).bevel(0.015, 1), "sandstein", "schlussstein"))
-  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "sandstein", raum: 0.394}) {
+  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "sandstein", sockel: tuer.y, raum: flur}) {
     t.push(ht.teil(p.m.move(tuer.x, tuer.y, 0), p.mat, p.name))
   }
   // die Läden des Fensters liegen vor den Gewänden; links ist Platz bis zum Gewände der Tür

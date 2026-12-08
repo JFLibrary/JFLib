@@ -332,26 +332,81 @@ fn _pruefe_box(m, a, b, was) {
   assert(ok, "${was}: reicht von ${bb.min} bis ${bb.max}, soll von ${a} bis ${b}")
 }
 
-/// ein Türblatt von x0 bis x1, 0 bis hoch, von z0 bis z1: liegende Bretter, aufgesetzte Leisten um je eine Füllung unten
-/// und oben (breite Blätter: zwei nebeneinander), glas: oben verglast; der Griff am Rand griff ("links", "rechts").  Teile
-fn _tuerblatt(x0, x1, hoch, z0, z1, glas, mat, griff, tief) {
+// ---- Türen (Qualitätsrunde 2 der Welle 2: „die Türen sind viel zu niedrig; die müssen höher und dafür das Glas
+// darüber weg").  Ein Blatt füllt seine Öffnung bis unter den Kopf der Zarge (auch im Rundbogen), über keiner Tür liegt
+// Glas.  Was eine Tür braucht, damit ein Mensch sie benutzt, prüft tuer() beim Bau:
+let TUER_LICHT = 2.1    // lichte Höhe über der Schwelle mindestens: ein Mann von 1,80 m mit Mütze geht aufrecht hindurch
+let TUER_SCHULTER = 0.25  // ... und das über ihre halbe Schulterbreite links und rechts der Mitte (im Rundbogen)
+let TUER_BREIT = 0.8    // lichte Breite mindestens
+let STUFE_HOCH = 0.18   // Steigung einer Stufe höchstens (alle Stufen einer Treppe gleich)
+let STUFE_AUF = 0.3     // Auftritt einer Stufe (mindestens 0,28)
+let PODEST = 0.35       // die oberste Stufe vor der Tür: dort steht, wer aufschließt
+let GRIFF_Y = 1.05      // der Griff über dem Boden innen (= der Schwelle): 1,0 bis 1,1 m
+
+/// die Oberkante eines Vielecks aus 24 Ecken (wie geom.cylinder(r, d, 24), die Ecken bei 0°, 15°, ...) um (cx, cy) bei x
+fn _bogen_y(cx, cy, r, x) {
+  let k = 0
+  while k < 12 {
+    let xa = cx + r * math.cos_deg(15 * k)
+    let xb = cx + r * math.cos_deg(15 * (k + 1))
+    if x <= xa + 1e-9 && x >= xb - 1e-9 {
+      let ya = cy + r * math.sin_deg(15 * k)
+      let yb = cy + r * math.sin_deg(15 * (k + 1))
+      return xa - xb < 1e-12 ? math.max(ya, yb) : ya + (yb - ya) * (xa - x) / (xa - xb)
+    }
+    k += 1
+  }
+  assert(false, "Bogen: x = ${x} liegt nicht unter dem Bogen um ${cx} mit dem Radius ${r}")
+}
+
+/// der Umriss eines Felds von x0 bis x1 über y0, oben gerade bei y1 oder (bogen: {cx, cy, r}) am Vieleck des Bogens:
+/// Punkte [x, y] gegen den Uhrzeigersinn (für geom.extrude)
+fn _umriss(x0, x1, y0, y1, bogen) {
+  if bogen == nil { return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] }
+  let p = [[x0, y0], [x1, y0], [x1, _bogen_y(bogen.cx, bogen.cy, bogen.r, x1)]]
+  for k in 0..13 {
+    let x = bogen.cx + bogen.r * math.cos_deg(15 * k)
+    if x < x1 - 1e-6 && x > x0 + 1e-6 { p.push([x, bogen.cy + bogen.r * math.sin_deg(15 * k)]) }
+  }
+  p.push([x0, _bogen_y(bogen.cx, bogen.cy, bogen.r, x0)])
+  return p
+}
+
+/// ein Prisma mit dem Umriss p (Punkte [x, y]) von z0 bis z1
+fn _platte(p, z0, z1) {
+  return geom.extrude(p, z1 - z0).move(0, 0, (z0 + z1) / 2)
+}
+
+/// Ein Türblatt von x0 bis x1 über y = 0 (der Schwelle), von z0 bis z1, oben gerade bei hoch oder (bogen: {cx, cy, r})
+/// im Bogen: liegende Bretter, aufgesetzte Leisten um je eine Füllung unten und oben (breite Blätter: zwei nebeneinander;
+/// im Bogen folgt die obere Füllung dem Bogen), glas: oben verglast; der Griff am Rand griff ("links", "rechts").  Teile
+fn _tuerblatt(x0, x1, hoch, z0, z1, glas, mat, griff, bogen = nil) {
+  assert(bogen == nil || !glas, "Türblatt: verglast nur mit geradem Kopf")
   let t = []
   let bw = x1 - x0
-  let ms = 0.1                            // Rahmenholz an den Seiten
+  let ms = 0.1                            // Rahmenholz an den Seiten und oben
   let spalten = bw > 0.8 && !glas ? 2 : 1
-  let y_m = hoch * 0.46                   // der Mittelriegel
-  let reihen = [[0.14, y_m], [y_m + 0.12, hoch - 0.1]]
+  let y_m = hoch * 0.46                   // der Mittelriegel (im Bogen: hoch ist der Kämpfer)
+  let lb = 0.035
+  let reihen = [[0.14, y_m], [y_m + 0.12, hoch - ms]]
   let sw = (bw - 2 * ms - (spalten - 1) * 0.1) / spalten
+  // die Füllung oben im Bogen: konzentrisch, ms unter dem Rand des Blatts
+  let fb = bogen == nil ? nil : {cx: bogen.cx, cy: bogen.cy, r: bogen.r - ms}
   let felder = []
   for rr in reihen {
     for s in 0..spalten {
       let fx0 = x0 + ms + s * (sw + 0.1)
-      felder.push({x0: fx0, y0: rr[0], x1: fx0 + sw, y1: rr[1], oben: rr[0] > y_m})
+      let oben = rr[0] > y_m
+      felder.push({x0: fx0, y0: rr[0], x1: fx0 + sw, y1: rr[1], oben: oben, bogen: oben ? fb : nil})
     }
   }
-  let platte = geom.box(bw, hoch, z1 - z0).bevel(0.008, 1).move(x0 + bw / 2, 0, (z0 + z1) / 2)
+  if fb != nil {
+    for f in felder {
+      assert(f.bogen == nil || f.x0 >= fb.cx - fb.r - 1e-6 && f.x1 <= fb.cx + fb.r + 1e-6, "Türblatt: die Füllung reicht über den Bogen")
+    }
+  }
+  let platte = bogen == nil ? geom.box(bw, hoch, z1 - z0).bevel(0.008, 1).move(x0 + bw / 2, 0, (z0 + z1) / 2) : _platte(_umriss(x0, x1, 0, nil, bogen), z0, z1)
   let blatt = []
-  let lb = 0.035
   for f in felder {
     if glas && f.oben {
       platte = geom.difference(platte, kiste(f.x0, f.y0, z0 - 0.01, f.x1, f.y1, z1 + 0.01))
@@ -360,20 +415,27 @@ fn _tuerblatt(x0, x1, hoch, z0, z1, glas, mat, griff, tief) {
       let xm = (f.x0 + f.x1) / 2
       blatt.push(latte(xm - 0.012, f.y0, (z0 + z1) / 2 + 0.004, xm + 0.012, f.y1, z1 + 0.01, true))
     }
-    // die Leisten um die Füllung (beim Glas: der Rahmen um die Scheibe)
-    blatt.push(latte(f.x0 - lb, f.y0 - lb, z1, f.x1 + lb, f.y0, z1 + 0.02, true))
-    blatt.push(latte(f.x0 - lb, f.y1, z1, f.x1 + lb, f.y1 + lb, z1 + 0.02, true))
-    blatt.push(latte(f.x0 - lb, f.y0, z1, f.x0, f.y1, z1 + 0.02, true))
-    blatt.push(latte(f.x1, f.y0, z1, f.x1 + lb, f.y1, z1 + 0.02, true))
+    // die Leisten um die Füllung (beim Glas: der Rahmen um die Scheibe); im Bogen ein Band um ihren Umriss
+    if f.bogen != nil {
+      let aussen = _umriss(f.x0 - lb, f.x1 + lb, f.y0 - lb, nil, {cx: fb.cx, cy: fb.cy, r: fb.r + lb})
+      let band = geom.difference(_platte(aussen, z1, z1 + 0.02), _platte(_umriss(f.x0, f.x1, f.y0, nil, fb), z1 - 0.01, z1 + 0.03))
+      blatt.push(band.move(BRETT_U, BRETT_U, BRETT_U).uv(20).move(-BRETT_U, -BRETT_U, -BRETT_U))
+    } else {
+      blatt.push(latte(f.x0 - lb, f.y0 - lb, z1, f.x1 + lb, f.y0, z1 + 0.02, true))
+      blatt.push(latte(f.x0 - lb, f.y1, z1, f.x1 + lb, f.y1 + lb, z1 + 0.02, true))
+      blatt.push(latte(f.x0 - lb, f.y0, z1, f.x0, f.y1, z1 + 0.02, true))
+      blatt.push(latte(f.x1, f.y0, z1, f.x1 + lb, f.y1, z1 + 0.02, true))
+    }
   }
   // liegende Bretter: die Textur um 90° gedreht projiziert
   blatt.push(platte.rotate_z(90).uv(1).rotate_z(-90))
   let tb = geom.merge(blatt)
-  _pruefe_box(tb, [x0, 0, z0], [x1, hoch, z1 + 0.02], "Türblatt")
+  let oben = bogen == nil ? hoch : math.max(_bogen_y(bogen.cx, bogen.cy, bogen.r, x0), _bogen_y(bogen.cx, bogen.cy, bogen.r, x1))
+  _pruefe_box(tb, [x0, 0, z0], [x1, oben, z1 + 0.02], "Türblatt")
   t.push(teil(tb, mat, "tuerblatt"))
-  // der Griff: ein Langschild aus Messing auf dem Rahmenholz, ein Knauf auf einem Hals; in 1 m Höhe
+  // der Griff: ein Langschild aus Messing auf dem Rahmenholz, ein Knauf auf einem Hals, in Griffhöhe über dem Boden
   let xg = griff == "rechts" ? x1 - 0.04 : x0 + 0.04
-  let yg = 1.0
+  let yg = GRIFF_Y
   let schild = kiste(xg - 0.02, yg - 0.11, z1, xg + 0.02, yg + 0.09, z1 + 0.008)
   let hals = geom.cylinder(0.008, 0.035, 10).rotate_x(90).move(xg, yg, z1 + 0.008)
   let knauf = geom.sphere(0.025, 14).move(xg, yg - 0.025, z1 + 0.008 + 0.035 + 0.019)
@@ -381,42 +443,80 @@ fn _tuerblatt(x0, x1, hoch, z0, z1, glas, mat, griff, tief) {
   return t
 }
 
-/// Eine Haustür für eine Öffnung w x h (links unten im Ursprung, die Außenseite der Wand bei z = 0): die Zarge, ein
-/// Oberlicht mit Sprosse über einem Kämpfer, ein Blatt (zwei: fluegel 2) aus Brettern mit aufgesetzten Leisten um die
-/// Füllungen (glas: oben verglast), Knauf und Langschild, davor zwei Stufen.  o: {holz: das Material der Tür ("tuer"),
-/// zarge ("rahmen_gruen"), stufe: das Material der Stufen (nil: keine), fluegel (1), glas (false), raum: wie tief
-/// hinter der Wand die dunkle Platte beginnt (0,494: 6 mm vor der Rückseite einer 50 cm tiefen Öffnung)}.  Teile
+/// Eine Haustür für eine Öffnung w x h (links unten im Ursprung = die Schwelle, bündig mit dem Boden innen; die
+/// Außenseite der Wand bei z = 0): die Zarge, ein Blatt (zwei: fluegel 2, mit einer Schlagleiste über der Fuge) aus
+/// Brettern mit aufgesetzten Leisten um die Füllungen (glas: oben verglast), Knauf und Langschild, davor die Stufen bis
+/// zum Boden.  Das Blatt füllt die Öffnung bis unter den Kopf der Zarge; kein Oberlicht.  Die Blätter gehen nach innen
+/// auf, in einen Flur hinter der Öffnung (dessen Ende die dunkle Platte ist).  o:
+///   holz    das Material der Tür ("tuer"); zarge das der Zarge ("rahmen_gruen")
+///   fluegel 1 oder 2; glas: oben verglast (false)
+///   bogen   false: oben gerade, h ist die Höhe der Öffnung; true: h ist die Höhe des Kämpfers, darüber ein Halbkreis mit
+///           dem Radius w/2 (ein Vieleck aus 24 Ecken wie geom.cylinder(w / 2, d, 24)); Zarge und Blätter folgen ihm
+///   stufe   das Material der Stufen (nil: keine); sockel: wie hoch die Schwelle über dem Boden davor liegt
+///   raum    wie tief hinter der Außenseite der Wand der Flur endet (die dunkle Platte, 6 mm stark, liegt davor)
+/// Teile.  Geprüft: lichte Höhe und Breite, die Stufen (gleiche Steigung bis STUFE_HOCH, Auftritt), die Höhe des Griffs,
+/// dass jedes Blatt ganz aufgeht, bevor es die Platte erreicht, und dass es seine Öffnung ohne Fuge füllt
 fn tuer(w, h, o = {}) {
   let t = []
   let mt = o.holz ?? "tuer"
   let nf = o.fluegel ?? 1
-  let tief = o.raum ?? 0.494
+  let tief = o.raum ?? 0.8
+  let rund = o.bogen ?? false
   let zr = 0.07
   let z0 = -0.11                          // die Zarge von z0 bis z1
   let z1 = -0.01
-  let ol = 0.42                           // das Oberlicht
-  let kh = 0.07
-  let yk = h - zr - ol - kh               // die Unterkante des Kämpfers = die Oberkante der Blätter
-  let zarge = [latte(0, 0, z0, zr, h, z1), latte(w - zr, 0, z0, w, h, z1), latte(zr, h - zr, z0, w - zr, h, z1)]
-  zarge.push(latte(zr, yk, z0 + 0.005, w - zr, yk + kh, z1 - 0.005))
-  zarge.push(latte(w / 2 - 0.015, yk + kh, -0.072, w / 2 + 0.015, h - zr, -0.04))
+  let bz0 = -0.095                        // die Blätter von bz0 bis bz1
+  let bz1 = -0.045
+  let cx = w / 2
+  let rf = cx - zr                        // im Bogen: der innere Radius der Zarge (= der Rand der Blätter)
+  let bogen = rund ? {cx: cx, cy: h, r: rf} : nil
+  // die lichten Maße
+  let licht = rund ? math.min(_bogen_y(cx, h, rf, cx - TUER_SCHULTER), _bogen_y(cx, h, rf, cx + TUER_SCHULTER)) : h - zr
+  assert(licht >= TUER_LICHT - 1e-9, "Tür ${w} x ${h}: lichte Höhe ${licht} m, ein Mann von 1,80 m mit Mütze braucht ${TUER_LICHT} m")
+  assert(w - 2 * zr >= TUER_BREIT - 1e-9, "Tür ${w} x ${h}: lichte Breite ${w - 2 * zr} m, verlangt ${TUER_BREIT} m")
+  // die Zarge: zwei Seiten und der Kopf (gerade oder ein Bogen, der in der Öffnung bleibt)
+  let zarge = [latte(0, 0, z0, zr, h, z1), latte(w - zr, 0, z0, w, h, z1)]
+  if rund {
+    let halb = fn(r, a, b) {
+      return geom.difference(geom.cylinder(r, b - a, 24).rotate_x(90).move(cx, h, a), kiste(cx - r - 0.1, h - r - 0.1, a - 0.1, cx + r + 0.1, h, b + 0.1))
+    }
+    zarge.push(geom.difference(halb(cx - 0.004, z0, z1), halb(rf, z0 - 0.01, z1 + 0.01)).uv(1))
+  } else {
+    zarge.push(latte(zr, h - zr, z0, w - zr, h, z1))
+  }
   t.push(teil(geom.merge(zarge), o.zarge ?? "rahmen_gruen", "zarge"))
-  t.push(teil(kiste(zr, yk + kh, -0.076, w - zr, h - zr, -0.068), "glas", "oberlicht"))
-  t.push(teil(kiste(0, 0, -tief - 0.006, w, h, -tief), "raum", "raum"))
-  // die Blätter: zwischen der Zarge, unter dem Kämpfer, zwei mit einer Schlagleiste über der Fuge
+  // der Flur hinter der Tür, dunkel
+  let oben = rund ? h + cx : h
+  t.push(teil(kiste(0, 0, -tief - 0.006, w, oben, -tief), "raum", "raum"))
+  // die Blätter: zwischen der Zarge, bis unter ihren Kopf, zwei mit 4 mm Fuge
   let bw = (w - 2 * zr) / nf
+  let hoch = rund ? h : h - zr
+  assert(GRIFF_Y >= 1.0 && GRIFF_Y <= 1.1, "Tür: der Griff ${GRIFF_Y} m über dem Boden")
   for i in 0..nf {
     let x0 = zr + i * bw + (i > 0 ? 0.002 : 0)
     let x1 = zr + (i + 1) * bw - (i < nf - 1 ? 0.002 : 0)
+    // nach innen ganz auf: das Blatt dreht um seine Angel und reicht dann x1 - x0 hinter seine Rückseite
+    assert(-bz0 + (x1 - x0) + 0.05 <= tief, "Tür: ein Blatt von ${x1 - x0} m geht nicht ganz auf, der Flur dahinter ist ${tief} m tief")
     let griff = nf == 1 ? "rechts" : (i == 0 ? "rechts" : "links")
-    for p in _tuerblatt(x0, x1, yk, -0.095, -0.045, o.glas ?? false, mt, griff, tief) { t.push(p) }
+    for p in _tuerblatt(x0, x1, hoch, bz0, bz1, o.glas ?? false, mt, griff, bogen) { t.push(p) }
   }
   if nf == 2 {
-    t.push(teil(latte(w / 2 - 0.02, 0.02, -0.045, w / 2 + 0.02, yk - 0.02, -0.03, true), mt, "schlagleiste"))
+    let ys = rund ? math.min(_bogen_y(cx, h, rf, cx - 0.02), _bogen_y(cx, h, rf, cx + 0.02)) - 0.02 : hoch - 0.02
+    t.push(teil(latte(cx - 0.02, 0.02, bz1, cx + 0.02, ys, -0.03, true), mt, "schlagleiste"))
   }
   if o.stufe != nil {
-    t.push(teil(kiste(-0.25, -0.32, 0, w + 0.25, -0.16, 0.42).bevel(0.015, 1).uv(1), o.stufe, "stufe"))
-    t.push(teil(kiste(-0.15, -0.16, 0, w + 0.15, 0.0, 0.24).bevel(0.015, 1).uv(1), o.stufe, "stufe"))
+    // gleiche Stufen von der Schwelle bis zum Boden davor (die unterste 2 cm in ihm), jede tiefer und breiter als die
+    // darüber; die oberste ist das Podest vor der Tür
+    let sockel = o.sockel ?? 0
+    assert(sockel > 0.05, "Tür: Stufen ohne Höhe (sockel ${sockel})")
+    let n = int(math.ceil(sockel / STUFE_HOCH - 1e-9))
+    let s = sockel / n
+    assert(s <= STUFE_HOCH + 1e-9 && STUFE_AUF >= 0.28, "Tür: Stufen ${s} m hoch, ${STUFE_AUF} m tief")
+    for k in 0..n {
+      let ya = k == n - 1 ? -sockel - 0.02 : -(k + 1) * s
+      let seite = 0.15 + 0.1 * k
+      t.push(teil(kiste(-seite, ya, 0, w + seite, -k * s, PODEST + k * STUFE_AUF).bevel(0.015, 1).uv(1), o.stufe, "stufe"))
+    }
   }
   return t
 }
