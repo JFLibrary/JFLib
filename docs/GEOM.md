@@ -293,6 +293,9 @@ modeltool startet dafür außerhalb des Browsers über `ui::main!` (ui und der S
   open }` (`Operand::closed`, `Operand::open` für Schneider), `Contour { points, marks }` (`area`, `is_hole`),
   `Mark { operand, contour, edge, reversed }`, `Piece { cover, contours }`, `BoolOp::{Union, Intersection,
   Difference, Xor}`, `FillRule::{NonZero, EvenOdd}`; `GRID_BITS` (30), `MAX_EDGES` (2²⁰), `MAX_HOT` (2²²).
+- **Flächen mit Löchern** (`geom::fill`, GAME2 Schilder, [Flächen mit Löchern](#flächen-mit-löchern-game2-schilder)):
+  `Fill::new(umrisse, FillRule) -> Fill { points, triangles, pieces, boundary }`, `inset(breite)`, `extrude(tiefe,
+  fase, glatt) -> Mesh`; `MAX_CUT_ROUNDS` (4), `MITRE_LIMIT` (3), `SLIVER_RATIO` (10⁻⁷).
 - **Exakt** (`geom::exact`): `Exp` (Erweiterungen: `add`, `sub`, `scale`, `mul`, `compress`, `sign`, `estimate`),
   `orient2d`, `Meet` (wo drei Ebenen sich schneiden: `w_sign`, `dot_sign`, `point`), `div_round`.
 - **Mathematik** (`geom::math`, die Typen an der Wurzel): `Vec3`, `Aabb`, `Affine` (`IDENTITY`, `translation`, `scale`,
@@ -731,6 +734,34 @@ Namen. `weights(&Mesh, &Skeleton, &Options)` gibt je Ecke bis zu vier Gelenke mi
 `up` wie möglich (Firstziegel, Speichen, Geländer). `Mesh::jitter(amount, seed)`: jeder Punkt um einen Hash seiner
 Nummer verschoben (die Ecken eines Punkts gemeinsam: harte Kanten bleiben zu). `Mesh::bend(radius)`: um Z gebogen (eine
 Blattfeder). `Mesh::soft_move`. `shape::ellipse`.
+
+## Flächen mit Löchern (GAME2 Schilder)
+
+`geom::fill::Fill` macht aus Umrissen (äußere und Löcher in beliebiger Richtung, verschachtelt, überlappend, nach einer
+`FillRule`) Dreiecke und einen Körper: die erhabenen Buchstaben der Schilder von Spiel 2 (modeltool `geom.text`, die
+Umrisse aus lib/text), der Rahmen einer Emailleplatte (`geom.region`), jede Platte mit Öffnungen.
+
+- **Dreiecke.** `region::decompose` gibt die Flächen; eine, die noch ein Loch hat, bekommt einen Schneider: eine
+  senkrechte Linie durch die Mitte des Lochs von unter der ganzen Fläche bis über sie (mitten zwischen den x zweier
+  Eingabepunkte, so weit von Ecken wie dort möglich), und die Zerlegung läuft noch einmal (höchstens `MAX_CUT_ROUNDS`
+  Runden). Die Linie kreuzt das Loch und das Material darüber und darunter: kein Stück behält es. Wo ein Schneider eine
+  Kante kreuzt, legt Fill den Punkt, den region.rs auf sein Gitter gerundet hat, wieder genau auf die Kante (bei der x
+  des Schneiders; eine waagrechte Kante behält ihr y Bit für Bit). Jedes Stück geht an `poly::triangulate`; ein
+  Splitter (Höhe unter `SLIVER_RATIO` seiner längsten Kante: drei Ecken auf einer Linie, die nur Rundung trennt) wird mit
+  dem Nachbarn über diese Kante geklappt. Punkte, an denen Stücke sich treffen, sind dieselben (dieselben Bits): die
+  Dreiecke schließen ohne Fuge.
+- **Einrücken** (`inset`): jeder Punkt des Rands rückt um die Breite nach innen, eine Ecke dorthin, wo sich die beiden
+  versetzten Kanten treffen (die Koordinate einer achsparallelen Kante genau gesetzt, damit Punkte einer Linie auf einer
+  Linie bleiben), eine spitze Ecke höchstens `MITRE_LIMIT` Breiten weit. Fehler, wenn eine Kante sich umkehrt, ein Stück
+  sich schneidet (ein Strich schmaler als zweimal die Breite) oder zwei Umrisse sich in einem Punkt berühren.
+- **Körper** (`extrude`): Rückseite auf z = 0, Vorderseite bei der Tiefe, eine Wand an jeder Kante des Rands; mit einer
+  Fase enden die Wände um sie tiefer, ein Band unter 45 Grad führt zur eingerückten Vorderseite (aus den eingerückten
+  Punkten neu in Dreiecke zerlegt). Geschlossen und nach außen (`Mesh::check`), Normalen glatt bis zum Winkel, UV per
+  Box-Projektion in Metern.
+- **Bitgleich** wie der Rest: + - * / und die korrekt gerundete Wurzel (die Einheitsnormalen der Fase), region.rs exakt,
+  sortiert, keine Hash-Container. Prüfungen: `cargo test -p jflib-geom --lib fill` (zufällige Ringe mit Löchern: die Fläche
+  der Dreiecke gleich der Vereinigung, Euler-Charakteristik 2 - 2 Löcher, mit und ohne Fase; das Einrücken eines
+  Rechtecks genau) und die Gruppe `schrift` von `modeltool --check`.
 
 ## Texturen (modeltool, GAME2 Welle 2c)
 
