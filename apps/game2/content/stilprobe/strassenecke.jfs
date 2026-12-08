@@ -41,8 +41,10 @@ let ort = [-3.2, 0.0, 1.25]
 ht.add(f.teile, fn(m) { return m.rotate_y(dreh).move(ort[0], ort[1], ort[2]) })
 let sk = f.skelett.rotate_y(dreh).move(ort[0], ort[1], ort[2])
 fig.skin(sk)
-model.surface(["figur haut", "figur hemd", "figur weste", "figur hose"])
+model.surface(["figur haut", "figur hemd", "figur weste", "figur hose", "figur nagel"])
 model.pose(sk, fig.pose_gruss(), fig.wurzel_gruss())
+// die Prüfung der Bewegung als Regel der Szene: die Figur durch die Testposen (ihre Regeln in figur_bau.jfs)
+model.expect_motion()
 
 model.budget(220000)
 model.expect_size(40.4, 16.14, 30.0, 0.01)

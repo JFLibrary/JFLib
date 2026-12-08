@@ -5,4 +5,4 @@
 # the same turned about a slanted axis and mirrored, an arm a pose swings into a block; the depth against a brute-force
 # reference, the distance of the trees against every pair of triangles; the script's rules (model.allow, exempt,
 # expect_fit, a rules file) and their messages; the same result twice.  The style sample's check by hand:
-# modeltool --stilprobe DIR --pruefen --regeln apps/modeltool/tests/stilprobe_regeln.jfs
+# modeltool --stilprobe DIR --pruefen (its rules are in the modules of apps/game2/content/stilprobe)

@@ -2,8 +2,8 @@
 // a model's parts as part of its build (the findings in the console, in report.json under "fit", the inspection
 // sheet pruefbogen.png and the list pruefung.txt in its folder; exit code 3 with a finding), `modeltool --stilprobe
 // DIR --pruefen` the built-in style sample of game 2 as its pictures pose it.  `--regeln FILE.jfs` adds the rules
-// of a script that only states model.allow, model.exempt and model.expect_fit (the style sample's are in
-// tests/stilprobe_regeln.jfs until the content states them itself).
+// of a script that only states model.allow, model.exempt and model.expect_fit (the style sample states its own in
+// the modules that build the parts).
 
 use alloc::format;
 use alloc::string::String;
@@ -11,8 +11,11 @@ use alloc::vec::Vec;
 
 use crate::fit::{self, Outcome, Rules};
 use crate::host::Model;
-use crate::json::{self, J};
-use crate::{out, run};
+use crate::json::J;
+use crate::run;
+// (the browser's build draws nothing and has no --stilprobe: the report's writer and the console are the others')
+#[cfg(not(target_arch = "wasm32"))]
+use crate::{json, out};
 
 /// the value after `name` on the command line
 fn value(args: &[String], name: &str) -> Option<String> {

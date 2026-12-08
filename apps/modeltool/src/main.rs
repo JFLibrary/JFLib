@@ -24,6 +24,11 @@
 //                                                floating, penetrating, hidden pieces, free ends, empty openings; the
 //                                                list pruefung.txt and the inspection sheet pruefbogen_N.png; exit 3 on
 //                                                a finding (also --report; --stilprobe DIR --pruefen: the style sample)
+//   modeltool FILE.jfs --bewegung [--posen P,..] [--regeln R.jfs]  (GAME2 quality round 2) the motion check of the
+//                                                skinned figures (motion.rs, motionrun.rs): test poses, drift, weights,
+//                                                joints, stretch, the surface crossing itself, the fit in each pose; the
+//                                                list bewegung.txt and the sheet bewegungsbogen_N.png; exit 3 on a
+//                                                finding (also --report; --stilprobe DIR --bewegung: the style sample)
 //   modeltool --watch FILE.jfs [--param ...]     the observation mode: a window with the model, built again when
 //                                                the script or a module is saved (watch.rs, watch_ui.rs)
 //   modeltool --bench FILE.jfs [--runs N] [--param ...]   JFScript's speed target (G6, S5): the run split into
@@ -51,6 +56,14 @@ mod fitrun;
 mod fitsheet;
 mod host;
 mod json;
+// (GAME2 quality round 2) the motion check of skinned figures (--bewegung, model.expect_motion)
+mod motion;
+mod motiongeom;
+mod motionmeasure;
+mod motionreport;
+mod motionrun;
+#[cfg(not(target_arch = "wasm32"))]
+mod motionsheet;
 mod refs;
 #[cfg(not(target_arch = "wasm32"))]
 mod render;
@@ -61,6 +74,7 @@ mod sample_look;
 mod selftest;
 mod selftest_csg;
 mod selftest_fit;
+mod selftest_motion;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;
@@ -101,6 +115,11 @@ pub struct Options {
     /// (GAME2 quality round) --pruefen: the fit check (fit.rs) with the rules of the script and of --regeln
     pub fit: bool,
     pub rules: fit::Rules,
+    /// (GAME2 quality round 2) --bewegung: the motion check (motion.rs) with the rules of the script and of --regeln,
+    /// the poses of --posen
+    pub motion: bool,
+    pub motion_rules: motion::Rules,
+    pub poses: Vec<String>,
 }
 
 fn usage() -> i32 {
@@ -110,6 +129,7 @@ fn usage() -> i32 {
     out("        modeltool --bench DATEI.jfs [--runs N] [--param ...]   (die Messung nach G6 von JFScript)\n");
     out("        modeltool --stilprobe ORDNER [--views markt,ecke,erker,figur,auto] [--light morgen,abend] [--res BxH] [--tex N] [--no-alt] [--bench]\n");
     out("        modeltool DATEI.jfs --pruefen [--regeln REGELN.jfs] | --stilprobe ORDNER --pruefen [--regeln REGELN.jfs] [--no-images]   (die Passung)\n");
+    out("        modeltool DATEI.jfs --bewegung [--posen P,..] [--regeln REGELN.jfs] | --stilprobe ORDNER --bewegung [--posen P,..] [--no-images]   (die Bewegung)\n");
     out("Schreibt ORDNER/report.json, model.glb, front.png, side.png, top.png, iso.png und sheet.png (vorn | rechts über oben | schräg).\n");
     out("Exit-Code 0: gebaut und alle Prüfungen bestanden; 1: Fehler im Skript; 3: gebaut, aber eine Prüfung fehlgeschlagen; 2: Aufruf.\n");
     0
@@ -266,6 +286,8 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
     let a = run::analyse(&r.model);
     // (GAME2 quality round) the fit check, asked for on the command line or by the script (model.expect_fit)
     let fit = (o.fit || r.model.fit.expect.is_some()).then(|| fitrun::check(&r.model, &o.rules));
+    // (GAME2 quality round 2) the motion check, asked for on the command line or by the script (model.expect_motion)
+    let motion = (o.motion || r.model.motion.expect.is_some()).then(|| motionrun::check(&r.model, &o.rules, &o.motion_rules, &o.poses));
     let te = plat::time_us();
     let mut cache = texgen::TexCache::new();
     let glb = glb_of(&r.model, &mut cache, o.tex);
@@ -307,9 +329,17 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
             fields.push((String::from("fit_ms"), J::Num(f.us as f64 / 1000.0)));
         }
     }
+    if let (Some(m), J::Compact(b)) = (&motion, &mut tj) {
+        if let J::Obj(fields) = b.as_mut() {
+            fields.push((String::from("motion_ms"), J::Num(m.us as f64 / 1000.0)));
+        }
+    }
     let mut rep = run::report(&r, Some(&a), Some(&outputs), Some(tj));
     if let Some(f) = &fit {
         rep = fitrun::into_report(rep, &r.model, f);
+    }
+    if let Some(m) = &motion {
+        rep = motionrun::into_report(rep, &r.model, m);
     }
     if !plat::write_file(&format!("{dir}report.json"), json::write(&rep).as_bytes()) {
         err(&format!("modeltool: kann {}report.json nicht schreiben\n", dir));
@@ -325,8 +355,18 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
             }
         }
     }
+    if let Some(m) = &motion {
+        out(&format!("  Bewegungsprüfung ({})\n", motionrun::timing(m)));
+        out(&motionrun::console(&r.model, m, 40));
+        if o.motion {
+            match motionrun::write(dir, &r.model, m) {
+                Ok(files) => out(&format!("  Prüfbogen: {}; Liste: {}bewegung.txt\n", files.iter().map(|n| format!("{dir}{n}")).collect::<Vec<_>>().join(", "), dir)),
+                Err(e) => out(&format!("  kein Prüfbogen: {}; Liste: {}bewegung.txt\n", e, dir)),
+            }
+        }
+    }
     extras(&r.model, dir, o, &mut cache);
-    if a.ok() && fit.as_ref().is_none_or(|f| f.findings.is_empty()) { 0 } else { 3 }
+    if a.ok() && fit.as_ref().is_none_or(|f| f.findings.is_empty()) && motion.as_ref().is_none_or(|m| m.findings.is_empty()) { 0 } else { 3 }
 }
 
 /// (GAME2 wave 2c) the generated textures into DIR/tex/ (MATERIAL_albedo.png, _normal.png, _orm.png) and, with
@@ -433,6 +473,10 @@ fn run_main() -> i32 {
         if has("--pruefen") {
             return fitrun::stilprobe(&dir, &args);
         }
+        // (GAME2 quality round 2) --bewegung: the style sample's figure through the test poses
+        if has("--bewegung") {
+            return motionrun::stilprobe(&dir, &args);
+        }
         return sample_look::run(&dir, &args);
     }
     let size = value("--size").and_then(|v| v.parse::<u32>().ok()).unwrap_or(512).clamp(64, 4096);
@@ -447,7 +491,16 @@ fn run_main() -> i32 {
             return 2;
         }
     };
-    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") || beauty || fit_on, beauty, cameras_only: has("--cameras"), tex, fit: fit_on, rules };
+    // (GAME2 quality round 2) --bewegung [--posen P,..]: the motion check (motionrun.rs)
+    let motion_on = has("--bewegung");
+    let motion_rules = match motionrun::extra_rules(&args) {
+        Ok(r) => r,
+        Err(e) => {
+            err(&e);
+            return 2;
+        }
+    };
+    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") || beauty || fit_on || motion_on, beauty, cameras_only: has("--cameras"), tex, fit: fit_on, rules, motion: motion_on, motion_rules, poses: motionrun::filter(&args) };
     if let Some(dir) = value("--examples") {
         let dir = format!("{}/", dir.trim_end_matches(['/', '\\']));
         let mut worst = 0;
@@ -478,7 +531,7 @@ fn run_main() -> i32 {
             i += 2;
             continue;
         }
-        if a == "--out" || a == "--size" || a == "--script" || a == "--runs" || a == "--tex" || a == "--regeln" {
+        if a == "--out" || a == "--size" || a == "--script" || a == "--runs" || a == "--tex" || a == "--regeln" || a == "--posen" {
             i += 2;
             continue;
         }
@@ -498,7 +551,7 @@ fn run_main() -> i32 {
             continue;
         }
         if a.starts_with("--") {
-            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty" | "--beauty" | "--cameras" | "--pruefen") {
+            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty" | "--beauty" | "--cameras" | "--pruefen" | "--bewegung") {
                 err(&format!("modeltool: unbekannte Option {}\n", a));
                 return 2;
             }
@@ -557,6 +610,11 @@ fn run_main() -> i32 {
             let f = fitrun::check(&r.model, &o.rules);
             ok = ok && f.findings.is_empty();
             rep = fitrun::into_report(rep, &r.model, &f);
+        }
+        if has("--bewegung") || r.model.motion.expect.is_some() {
+            let m = motionrun::check(&r.model, &o.rules, &o.motion_rules, &o.poses);
+            ok = ok && m.findings.is_empty();
+            rep = motionrun::into_report(rep, &r.model, &m);
         }
         out(&json::write(&rep));
         return if ok { 0 } else { 3 };

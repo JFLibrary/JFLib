@@ -14,10 +14,10 @@ S10 bis S12 in [GAME2.md](../../../../docs/GAME2.md)), gebaut in Welle 2c. Hier 
 | `strasse.jfs` (`strasse_bau.jfs`) | Gehweg aus Sandsteinplatten, Bordstein aus Granit mit gerundeter Ecke, eine Rinne mit Gully, Kleinpflaster | 620 (12 000) | 14 x 0,27 x 14 (das Stück der Blätter) |
 | `laterne.jfs` (`laterne_bau.jfs`) | die Gaslaterne: gedrehter Fuß, kannelierter Schaft, Ringe, Leiterbügel, Ranken, sechseckiger Kopf mit Glas, Glühstrümpfen, Helm und Krone | 5 204 (8 000) | 0,97 x 5,17 x 0,62 |
 | `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe an der Lenksäule, vorn und hinten je zwei Türen, Hebel innen links neben dem Fahrer, Ledersitze auf Sitzkästen, Pedale, Verdeck zusammengelegt, Ersatzrad hinten auf einem Träger am Rahmen | 39 284 (40 000) | 1,77 x 1,73 x 4,16 |
-| `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern und Daumen), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt, die Finger an der Unterseite des Schirms | 56 888 (60 000) | Höhe 1,79 |
-| `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 200 854 (220 000) | 40,4 x 16,14 x 30 |
+| `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern, Daumen und Nägeln), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt, Zeige- und Mittelfinger aneinander an der Vorderkante des Schirms; 26 Bewegungen, an denen er geprüft wird | 54 584 (60 000) | Höhe 1,79 |
+| `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 198 550 (220 000) | 40,4 x 16,14 x 30 |
 | `haeuser.jfs` | die drei Häuser Wand an Wand, ohne Straße | | |
-| `material.jfs`, `materialien.jfs` | die Palette (57 Materialien, 51 davon mit erzeugten Texturen; Glas durchscheinend, dahinter `gardine` und `raum`) und eine Tafel aller | | |
+| `material.jfs`, `materialien.jfs` | die Palette (58 Materialien, 52 davon mit erzeugten Texturen; Glas durchscheinend, dahinter `gardine` und `raum`) und eine Tafel aller | | |
 | `haus_teile.jfs` | die Bauteile der Häuser: Stücke zwischen ihren Ecken oder zwei Punkten (`kiste`, `latte`, `stab`), Balken, Fachwerkgeschosse mit Streben, Andreaskreuzen und halben Männern, Fenster mit Flügeln, Sprossen, Glas, Gardinen und Läden, die nur liegen, wo sie Platz haben, Türen mit Füllungen bis unter den Kopf ihrer Zarge (auch im Rundbogen, kein Oberlicht) und Stufen nach Steigung und Auftritt, Dächer aus Reihen von Biberschwänzen mit Firstziegeln, Rinnen mit Haken, Fallrohre an den Vorkragungen entlang, Schornsteine, Auskragungen mit Balkenköpfen, Füllhölzern und Knaggen; die Regeln, nach denen sie gebaut sind, und die Regeln der Passung stehen oben in der Datei | | |
 
 Jedes Modell prüft modeltool: geschlossen (die Kleidung der Figur ist mit `model.surface` eine Fläche), Normalen außen,
@@ -26,14 +26,13 @@ baut alle acht; die zweite Zeile von `modeltool --checksum` faltet die Szene und
 beim Bau selbst (`assert`): Rahmen, Türblätter und Läden haben genau ihre Maße, Läden ihren Platz, Giebelfenster stoßen an
 keinen Sparren, und ein Haus mit Nachbarn (`bauen({links, rechts})`) reicht nicht über deren Wand.
 
-**Die Passung** (seit der Qualitätsrunde 2 der Welle 2): Die Häuser, die Straße, die Laterne, der Wagen, `haeuser.jfs` und
-die Szene rufen `model.expect_fit()`: Schwebt ein Stück, steckt es ungewollt in einem anderen, endet ein Stab frei oder
+**Die Passung** (seit der Qualitätsrunde 2 der Welle 2): Die Häuser, die Straße, die Laterne, der Wagen, die Figur,
+`haeuser.jfs` und die Szene rufen `model.expect_fit()`: Schwebt ein Stück, steckt es ungewollt in einem anderen, endet ein Stab frei oder
 bleibt eine Öffnung leer, bricht ihr Bau mit Exit-Code 3 ab ([modeltool, README](../../../modeltool/README.md#the-fit-check-game-2-quality-round)).
 Was gewollt ineinander steckt (Balken im Putz, Glas im Falz, Speichen in der Nabe), sagen die Module, die die Teile
 bauen, oben in der Datei mit `model.allow` und `model.exempt`: `haus_teile.jfs`, `eckhaus_bau.jfs`, `ladenhaus_bau.jfs`,
-`strasse_bau.jfs`, `laterne_bau.jfs`, `auto_bau.jfs`. Die Regeln der Figur stehen noch in
-`apps/modeltool/tests/stilprobe_regeln.jfs`; die Szene prüft darum `modeltool --stilprobe DIR --pruefen --regeln
-apps/modeltool/tests/stilprobe_regeln.jfs` (auch in der Suite: `apps/modeltool/tests/stilprobe_passung.uis`).
+`strasse_bau.jfs`, `laterne_bau.jfs`, `auto_bau.jfs`, die der Figur `figur_bau.jfs` (`passung()`). Die Szene
+prüft `modeltool --stilprobe DIR --pruefen` (auch in der Suite: `apps/modeltool/tests/stilprobe_passung.uis`).
 
 **Türen und Wagen, was ein Mensch braucht** (Qualitätsrunde 2): `tuer()` in `haus_teile.jfs` prüft beim Bau die lichte
 Höhe (mindestens 2,10 m über der Schwelle, im Rundbogen über die mittleren 50 cm: ein Mann von 1,80 m mit Mütze geht
@@ -101,9 +100,29 @@ gedreht; der Wagen bei (-10.2, -0.15, 4.05), nach -x gerichtet.
 56 Knochen, Y oben, die Figur schaut nach +z, links ist +x: `root` (nimmt keine Gewichte), `pelvis`, `spine_01` bis
 `spine_03`, `neck`, `head`, `jaw`, `eye_l`, `eye_r`, je Seite `clavicle`, `upperarm`, `forearm`, `hand`, `thumb_01` bis
 `_03`, `index`, `middle`, `ring`, `pinky` je `_01` bis `_03`, `thigh`, `calf`, `foot`, `toe` (Endung `_l`, `_r`). Die
-Gewichte: der Körper (alle Kleidung zusammen) und der Kopf aus der Wärme der Knochen (der Kopf nur Kopf, Hals, Kiefer),
-die Augen starr, die Mütze starr am Kopf, Bart, Brauen, Lider, Haar vom Kopf übernommen, die Stiefel nur auf
-Unterschenkel, Fuß und Zehen, Ärmelwulst, Kragen, Knöpfe und Uhrkette vom Körper übernommen.
+Gewichte: der Körper (alle Kleidung und die Nägel zusammen) und der Kopf aus der Wärme der Knochen (der Kopf nur Kopf,
+Hals, Kiefer), drei Ringe fester Ecken (Kugeln um Punkte der Fläche, `_guertel`): unter der Brust an `spine_02` (y = 1,24:
+darunter hat kein Arm Gewicht, ein gehobener Arm bewegt dort nichts), über der Hüfte am Becken (y = 1,07: darüber hat kein
+Bein Gewicht) und um den Fuß des Halses an `spine_03` (y = 1,47: darunter hat der Hals keins); die Augen starr, die Mütze
+starr am Kopf, Bart, Brauen, Lider, Haar vom Kopf übernommen, die Stiefel nur auf Unterschenkel, Fuß und Zehen,
+Ärmelwulst, Kragen, Knöpfe und Uhrkette vom Körper übernommen. Warum: Die Wirbel liegen 15 bis 17 cm unter den Seiten des
+Rumpfs, ihre Wärme ist dort schwach, und ohne die Ringe floss das Gewicht von Arm, Bein und Hals weit in den Rumpf.
+
+Hände und Knochen der Hand kommen aus einer Tabelle (`FINGER`, `DAUMEN` in `figur_bau.jfs`, im Bezug der Hand: entlang des
+Unterarms, zum Daumen, zum Handrücken): Käfig und Skelett nehmen dieselben Gelenke. Die Finger wachsen aus dem einmal
+unterteilten Käfig mit Ringen aus 12 Punkten an jedem Gelenk; die Nägel sind ein eigenes Material (`figur nagel`, Teil der
+einen Fläche des Körpers). Posen in `figur_bau.jfs`: `beuge_finger`, `beuge_daumen`, `beuge_hand`, `beuge_ellbogen`
+(Drehungen um die Achsen der Ruhe), `pose_gruss()` (der Ellbogen ein Scharnier, das Handgelenk ohne Drehung) und
+`bewegungen()`, die Posen, an denen die Figur geprüft wird (`figur.jfs --param pose=NAME`, zum Beispiel `arm_hoch_links`,
+`faust_rechts`, `sitzen`). Die Regeln ihrer Passung stehen in `passung()`, die ihrer Bewegung (was Linear Blend
+Skinning in den 26 Testposen der Prüfung nicht kann, je mit Grund) in `beweglichkeit()`, `bauen()` ruft beide auf;
+`figur.jfs` prüft sie mit `model.expect_fit()` und `model.expect_motion()`, `strassenecke.jfs` mit
+`model.expect_motion()`.
+
+Was Linear Blend Skinning (das Skinning von render3d) nicht kann und die Posen darum meiden: eine Drehung eines Knochens um
+seine eigene Achse zieht die Haut im Gelenk zusammen (80 Grad am Ellbogen um ein Fünftel); eine Drehung des Unterarms
+gehört zur Hälfte in die Hand. Stark gebeugte Ellbogen (über 110 Grad) und Hüften (Sitzen) falten die Haut in der Beuge in
+sich. Gegen das Erste hilft Dual-Quaternion-Skinning, gegen das Zweite helfen Korrekturformen; beides hat render3d nicht.
 
 ## Angebaute Teile: wie sie sitzen
 

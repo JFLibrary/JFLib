@@ -1,6 +1,11 @@
 // Die Figur der Stilprobe als eigenes Modell: ein Mann um 1912, in der Pose der Stilprobe (er tippt zum Gruß an die
 // Mütze).  modeltool figur.jfs --beauty --tex 1024
 //   --param pose=ruhe: die Ruhelage (A-Pose), in der die Gewichte gerechnet sind
+//   --param pose=NAME: eine der Bewegungen, an denen sie geprüft wird (figur_bau.jfs, bewegungen(): arm_vor_links,
+//     arm_seite_rechts, arm_hoch_links, ellbogen_rechts, unterarm_dreh_links, hand_beuge_rechts, faust_links, spreiz_rechts,
+//     kopf_dreh, nicken, ruecken_beuge, ruecken_dreh, sitzen, schritt, gruss, ...)
+// Passung und Bewegung sind Regeln des Modells (model.expect_fit, model.expect_motion): die Regeln dazu stehen in
+// figur_bau.jfs (passung, beweglichkeit)
 let mat = import("material.jfs")
 let ht = import("haus_teile.jfs")
 let fig = import("figur_bau.jfs")
@@ -9,10 +14,18 @@ mat.all()
 let f = fig.bauen()
 ht.add(f.teile, fn(m) { return m })
 fig.skin(f.skelett)
-model.surface(["figur haut", "figur hemd", "figur weste", "figur hose"])
-if params.get("pose", "gruss") != "ruhe" {
-  model.pose(f.skelett, fig.pose_gruss(), fig.wurzel_gruss())
+model.surface(["figur haut", "figur hemd", "figur weste", "figur hose", "figur nagel"])
+let pose = params.get("pose", "gruss")
+if pose != "ruhe" {
+  let b = nil
+  for x in fig.bewegungen() {
+    if x.name == pose { b = x }
+  }
+  assert(b != nil, "figur.jfs: eine Bewegung \"${pose}\" gibt es nicht")
+  model.pose(f.skelett, b.pose, b.get("wurzel", [0, 0, 0]))
 }
+model.expect_fit()
+model.expect_motion()
 model.budget(60000)
 model.expect_size(nil, 1.79, nil, 0.02)
 model.camera("close", [0.22, 1.7, 0.62], [0.0, 1.65, 0.0], 30)

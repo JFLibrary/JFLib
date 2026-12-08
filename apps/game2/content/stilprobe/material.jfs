@@ -58,6 +58,7 @@ let _defs = [
   ["verdeck", {texture: "linen", color: "#2a2723", tile: 0.4, wear: 0.3, count: 64, seed: 2}],
   // die Figur
   ["haut", {texture: "skin", color: "#e3ae8c", tile: 0.3, seed: 1}],
+  ["nagel", {texture: "skin", color: "#efc6b4", tile: 0.1, roughness: 0.35, seed: 3}],
   ["haar", {texture: "hair", color: "#4f3221", tile: 0.2, seed: 1}],
   ["bart", {texture: "hair", color: "#3d2618", tile: 0.1, seed: 2}],
   ["hemd", {texture: "linen", color: "#e8e2d2", tile: 0.25, wear: 0.3, seed: 1}],
