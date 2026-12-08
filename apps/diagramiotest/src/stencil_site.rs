@@ -459,6 +459,11 @@ fn all_shapes_doc(docs: &[(&'static str, Document)]) -> Option<(Document, bool)>
         }
         let _ = tx.commit();
     }
+    // the design on every page, as the app gives a new page the drawing's design
+    let nl = catalog::netlab();
+    let mut tx = doc.transaction("Design");
+    ok &= apply::apply(&mut tx, &mut eng, nl.id, &nl.theme_xml(), Scope::All, 0).is_ok();
+    let _ = tx.commit();
     Some((doc, ok))
 }
 

@@ -873,7 +873,9 @@ pub fn gegenprobe(dir: &str) -> i32 {
 /// the templates of VL-63 (JD45)
 pub(crate) const TEMPLATES: [&str; 5] = ["ceiling_plan", "site_plan", "space_plan", "plant_layout", "security_plan"];
 
-// every NameU of the JD45 stencils once, and in no other stencil (a drawing may hold masters of several stencils)
+// every NameU of the JD45 stencils once, and in no other stencil (a drawing may hold masters of several stencils);
+// (JD47) a declared copy of a building master in another stencil (the outdoor stencils' compass and reference point)
+// keeps its NameU: it is the same master, its own group checks that it equals its source
 fn names(h: &mut H, docs: &[(&str, Document)]) {
     use alloc::collections::BTreeMap;
     let mut ours: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -888,13 +890,29 @@ fn names(h: &mut H, docs: &[(&str, Document)]) {
         for b in all.iter().filter(|b| !FOLDERS.contains(&b.file.as_str())) {
             for m in b.doc.masters() {
                 let nu = MasterTexts::of(&b.doc, m).name_u;
-                if ours.contains_key(&nu) {
+                if ours.contains_key(&nu) && !copy_of_ours(&b.file, &nu) {
                     clash.push(format!("{nu} ({})", b.file));
                 }
             }
         }
     }
     h.check("stencils/bld/names", twice.is_empty() && clash.is_empty(), format!("{} NameU, in two stencils {twice:?}, also elsewhere {clash:?}", ours.len()));
+}
+
+// (JD47) stencil `file` has the master `nu` as a copy of a building master: its source's first line names
+// "Kopie von stencils/<a JD45 folder>/"
+fn copy_of_ours(file: &str, nu: &str) -> bool {
+    let Some(f) = crate::templates::SOURCES.iter().find(|x| x.0 == "stencils" && x.1 == file).map(|x| x.1) else { return false };
+    let src = files_of("stencils", f);
+    let Some(list) = src("stencil.txt") else { return false };
+    let masters = list.lines().find_map(|l| l.strip_prefix("masters:")).unwrap_or("");
+    let want = format!("master: {nu}");
+    masters.split(',').map(str::trim).filter(|m| !m.is_empty()).any(|m| {
+        src(&format!("{m}.master")).is_some_and(|t| {
+            let first = t.lines().next().unwrap_or("");
+            FOLDERS.iter().any(|bf| first.contains(&format!("Kopie von stencils/{bf}/"))) && t.lines().any(|l| l.trim_end() == want)
+        })
+    })
 }
 
 // every master dropped in French at 1:50 and recalculated: no error values, nothing kept
