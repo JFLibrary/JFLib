@@ -162,7 +162,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **diagram_core:** (JD40) The formula engine writes the value of a shape data row of type date (Prop Type 5) with U='DATE', as Visio 16 keeps it
 - **JFDiagrammer:** (JD52) Marketing diagrams show their shape data as text fields (SH-030): the market share's percentage, the value over each bar of the market analysis, each section's share of the divided 3-D bar
 - **diagram_io:** (JD52) A stencil part's field and run marks are checked against the part's own [Field] and [Character] rows (a mark without its row is a build error, as on the master shape)
-- **JFDiagrammer:** (JD52) Masters on layers (SH-G02): Standardflussdiagramm on Flussdiagramm, Computer und Monitore on Netzwerk (category Network), Wände, Türen und Fenster on Wand with doors, windows, dimensions and the callout on layers of their own; a dropped master brings its layers to the page in the language of the drop
+- **JFDiagrammer:** (JD52) Masters on layers (SH-G02), as Visio's own stencil of the kind has them (the same layer NameU, so layers merge in drawings that mix Visio's and JFDiagrammer's shapes; none where Visio's have none): Standardflussdiagramm on Flowchart; Wände, Türen und Fenster on Building Envelope with Wall, Door, Window or Column, the area on Space, dimensions on Dimensions, the callout on Notations; Computer und Monitore on none (category Network); a dropped master brings its layers to the page in the language of the drop
 
 ### Deprecated
 

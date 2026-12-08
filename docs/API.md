@@ -72958,10 +72958,14 @@ FILE_PREFIX: &str = "jfd_"
 CATEGORIES: [&str; 19] = ["general", "flowchart", "business", "engineering", "netw ...
 /// (JD52, SH-G02) the layers a master may be on (`layer:` in stencil.txt for every master of the
 /// stencil, in a master's header for that master): NameUniv, then the names in de, en, es, it, fr.
-/// The master page gets one Layer row per layer (the name in the build language, NameUniv as
-/// here) and `User.JFD_Layer<n>` with the five names; every shape of the master is on them
-/// (LayerMember).  A dropped master brings its layers to the page, named in the language of the
-/// drop (diagram_core::instance::place); a page's layer of the same NameUniv is taken instead
+/// Where Visio has a stencil of the same kind its masters' layers are taken (their NameU, read from
+/// Visio 16's stencils), so that layers merge in a drawing with Visio's and JFDiagrammer's shapes;
+/// where Visio's masters have none, ours have none either.  The last ones are JFDiagrammer's own
+/// for groups Visio has no stencil of.  The master page gets one Layer row per layer (the name in
+/// the build language, NameUniv as here) and `User.JFD_Layer<n>` with the five names; every shape
+/// of the master is on them (LayerMember).  A dropped master brings its layers to the page, named
+/// in the language of the drop (diagram_core::instance::place); a page's layer of the same
+/// NameUniv is taken instead
 LAYERS: &[(&str, [&str; 5])] = &[ ("Connector", ["Verbinder", "Connector", "Conector", " ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the

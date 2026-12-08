@@ -18,7 +18,7 @@ keywords.es: puerta, puerta batiente, apertura, plano, hueco
 keywords.it: porta, porta a battente, apertura, pianta, vano
 keywords.fr: porte, porte battante, ouverture, plan, baie
 scale: 1:50
-layer: Door
+layer: Building Envelope, Door
 shape_categories: Door
 
 [Shape]

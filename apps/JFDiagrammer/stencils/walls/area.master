@@ -23,6 +23,7 @@ text.es: Superficie\n{fld 0}
 text.it: Superficie\n{fld 0}
 text.fr: Surface\n{fld 0}
 scale: 1:50
+layer: Space
 
 [Shape]
 Width = 3000 mm

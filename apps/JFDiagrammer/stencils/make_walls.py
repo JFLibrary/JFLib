@@ -570,17 +570,32 @@ def masters():
                                     "fr": "dimensions de pièce, largeur, profondeur"}),
                            "Raumabmessungen (SH-213): das Raummaß aus make_dimensions.py unter eigenem Namen.")
     callout = notes.callout_straight()
-    # (JD52, SH-G02) the stencil's layer Wall; doors, windows, dimensions and the callout on their own
+    # (JD52, SH-G02) the layers of Visio's own stencil of this kind (its masters' layer NameU, read
+    # from Visio 16): the building envelope with wall, door, window or column, rooms on Wall, the
+    # area on Space, dimensions on Dimensions, the callout on Notations
     d, dd, w = door(), double_door(), window()
     for m in (d, dd):
-        m.layer, m.shape_categories = "Door", "Door"
-    w.layer, w.shape_categories = "Window", "Window"
+        m.shape_categories = "Door"
+    w.shape_categories = "Window"
     for m in (dim, rd):
-        m.layer, m.shape_categories = "Dimension", "Dimension"
-    callout.layer = "Annotation"
+        m.layer, m.shape_categories = "Dimensions", "Dimension"
+    callout.layer = "Notations"
+    a.layer = "Space"
     # the most used first (quick shapes), then as FEATURES.md lists them
-    return [wall(), r, d, w, dd, opening(), offset_rooms("L"), offset_rooms("T"), curved_wall(), pillar(),
-            corner_pillar(), dim, rd, a, callout]
+    ms = [wall(), r, d, w, dd, opening(), offset_rooms("L"), offset_rooms("T"), curved_wall(), pillar(),
+          corner_pillar(), dim, rd, a, callout]
+    walls = {"wall", "room", "room_l", "room_t", "curved_wall"}
+    doors = {"door", "double_door", "opening"}
+    for m in ms:
+        if m.file in walls:
+            m.layer = "Building Envelope, Wall"
+        elif m.file in doors:
+            m.layer = "Building Envelope, Door"
+        elif m.file == "window":
+            m.layer = "Building Envelope, Window"
+        elif m.file in ("pillar", "corner_pillar"):
+            m.layer = "Building Envelope, Column"
+    return ms
 
 
 HEAD = {
@@ -590,7 +605,6 @@ HEAD = {
              "it": "Muri, porte e finestre", "fr": "Murs, portes et fenêtres"},
     "category": "maps",
     "quick": 4,
-    "layer": "Wall",
     "shape_categories": "Wall",
     "comment": "Wände, Türen und Fenster (SH-213, JD31): Grundteile für Grundrisse nach DIN 1356-1 / ISO 7519.\n"
                "Erzeugt von make_walls.py; Modell im Kopf dort und in stencils/README.md (Pläne und Grundrisse).",

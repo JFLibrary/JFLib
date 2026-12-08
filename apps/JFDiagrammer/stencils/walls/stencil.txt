@@ -11,5 +11,4 @@ name.fr: Murs, portes et fenêtres
 category: maps
 masters: wall, room, door, window, double_door, opening, room_l, room_t, curved_wall, pillar, corner_pillar, dimension, room_dimensions, area, callout_straight
 quick: 4
-layer: Wall
 shape_categories: Wall

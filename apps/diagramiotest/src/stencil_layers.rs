@@ -1,6 +1,9 @@
 // stencil_layers -- (JD52, SH-G02) layers and shape categories in JFDiagrammer's stencils: what
 // `layer:` and `shape_categories:` (stencil.txt, a master's header) write, on the stencils that use
-// them so far (flowchart, net_computers, walls), and what a drop brings to the page
+// them so far (flowchart, net_computers, walls), and what a drop brings to the page.  The layers
+// follow Visio's own stencil of the kind (their NameU, read from Visio 16's stencils): Visio's
+// Wände, Türen und Fenster has exactly these layers on as many masters, its Computer und Monitore
+// none, its Standardflussdiagramm Flowchart
 //
 //   stencils/layers/<folder>   every master on the layers its stencil and header give (the master
 //                       page's Layer rows: Name in German, NameUniv; User.JFD_Layer<n> with five
@@ -8,8 +11,8 @@
 //   stencils/layers/known      every layer of every stencil is one of diagram_io's LAYERS (a
 //                       stencil with another one does not build), its names in five languages
 //   stencils/layers/drop       a wall, a door and a window dropped in English: the page gets
-//                       Wall, Door, Window named in English; a door dropped in German takes the
-//                       page's Door; the shapes on the page's layers
+//                       Building Envelope, Wall, Door, Window named in English; a door dropped in
+//                       German takes the page's layers; the shapes on the page's layers
 
 use alloc::format;
 use alloc::string::String;
@@ -22,23 +25,36 @@ use diagram_io::vsdx::{self, Measure};
 use crate::templates::{files_of, SOURCES};
 use crate::H;
 
-// (folder, the stencil's layer, its categories, masters (NameU) on another layer with their categories)
-type Want = (&'static str, &'static str, Option<&'static str>, &'static [(&'static str, &'static str, Option<&'static str>)]);
+// a master's layers (NameUniv, in order) and categories
+type Of = (&'static [&'static str], Option<&'static str>);
+
+// (folder, the stencil's layers and categories, masters (NameU) with others)
+type Want = (&'static str, Of, &'static [(&'static str, Of)]);
+
+const BW: &[&str] = &["Building Envelope", "Wall"];
 
 const WANT: [Want; 3] = [
-    ("flowchart", "Flowchart", None, &[]),
-    ("net_computers", "Network", Some("Network"), &[]),
+    ("flowchart", (&["Flowchart"], None), &[]),
+    ("net_computers", (&[], Some("Network")), &[]),
     (
         "walls",
-        "Wall",
-        Some("Wall"),
+        (&[], Some("Wall")),
         &[
-            ("Door", "Door", Some("Door")),
-            ("Double door", "Door", Some("Door")),
-            ("Window", "Window", Some("Window")),
-            ("Dimension", "Dimension", Some("Dimension")),
-            ("Room dimensions", "Dimension", Some("Dimension")),
-            ("Callout straight line", "Annotation", Some("Callout")),
+            ("Wall", (BW, Some("Wall"))),
+            ("Room", (BW, Some("Wall"))),
+            ("L-shaped room", (BW, Some("Wall"))),
+            ("T-shaped room", (BW, Some("Wall"))),
+            ("Curved wall", (BW, Some("Wall"))),
+            ("Door", (&["Building Envelope", "Door"], Some("Door"))),
+            ("Double door", (&["Building Envelope", "Door"], Some("Door"))),
+            ("Opening", (&["Building Envelope", "Door"], Some("Wall"))),
+            ("Window", (&["Building Envelope", "Window"], Some("Window"))),
+            ("Pillar", (&["Building Envelope", "Column"], Some("Wall"))),
+            ("Corner pillar", (&["Building Envelope", "Column"], Some("Wall"))),
+            ("Area", (&["Space"], Some("Wall"))),
+            ("Dimension", (&["Dimensions"], Some("Dimension"))),
+            ("Room dimensions", (&["Dimensions"], Some("Dimension"))),
+            ("Callout straight line", (&["Notations"], Some("Callout"))),
         ],
     ),
 ];
@@ -72,7 +88,7 @@ fn all_shapes(d: &Document, m: MasterRef) -> Vec<ShapeRef> {
 
 /// the group "stencils/layers"
 pub fn run(h: &mut H) {
-    for (folder, layer, cats, other) in WANT {
+    for (folder, (layers, cats), other) in WANT {
         let Some(d) = built(folder) else {
             h.check(&format!("stencils/layers/{folder}"), false, String::from("does not build"));
             continue;
@@ -81,24 +97,27 @@ pub fn run(h: &mut H) {
         let mut n = 0;
         for m in d.masters() {
             let nu = name_u(&d, m);
-            let (want_layer, want_cats) = match other.iter().find(|o| o.0 == nu) {
-                Some(o) => (o.1, o.2),
-                None => (layer, cats),
+            let (want_layers, want_cats) = match other.iter().find(|o| o.0 == nu) {
+                Some(o) => o.1,
+                None => (layers, cats),
             };
-            let names = stencil::LAYERS.iter().find(|l| l.0 == want_layer).map(|l| l.1);
             let rows = layer_rows(&d, m);
-            let joined = user_text(&d, SheetRef::Master(m), "JFD_Layer1");
-            let want_joined = names.map(|n| instance::join_fields(&n));
-            let members_ok = all_shapes(&d, m).iter().all(|&s| d.layer_members(s) == alloc::vec![0]);
+            // each row: its NameUniv, its German name, JFD_Layer<n> with the five names
+            let rows_ok = rows.len() == want_layers.len()
+                && rows.iter().zip(want_layers).enumerate().all(|(k, (r, w))| {
+                    let five = stencil::LAYERS.iter().find(|l| l.0 == *w).map(|l| l.1);
+                    let joined = user_text(&d, SheetRef::Master(m), &format!("JFD_Layer{}", k + 1));
+                    r.1 == *w && five.is_some_and(|f| r.0 == f[0]) && joined == five.map(|f| instance::join_fields(&f))
+                });
+            let on: Vec<u32> = (0..want_layers.len() as u32).collect();
+            let members_ok = all_shapes(&d, m).iter().all(|&s| d.layer_members(s) == on);
             let got_cats = master_shape(&d, m).and_then(|s| user_text(&d, SheetRef::Shape(s), "msvShapeCategories"));
-            // a master that sets its categories itself keeps them (net_computers: none do)
             let cats_ok = match want_cats {
                 Some(c) => got_cats.as_deref() == Some(c),
                 None => true,
             };
-            let ok = rows.len() == 1 && names.is_some_and(|n| rows[0].0 == n[0]) && rows[0].1 == want_layer && joined == want_joined && members_ok && cats_ok;
-            if !ok {
-                bad.push(format!("{nu}: layers {rows:?}, JFD_Layer1 {joined:?}, members {members_ok}, categories {got_cats:?}"));
+            if !(rows_ok && members_ok && cats_ok) {
+                bad.push(format!("{nu}: layers {rows:?}, members {members_ok}, categories {got_cats:?}"));
             }
             n += 1;
         }
@@ -152,8 +171,8 @@ fn drop(h: &mut H) {
     }
     let _ = tx.commit();
     let layers: Vec<(String, String)> = d.layers(pg).iter().map(|l| (String::from(l.text("Name").unwrap_or("")), String::from(l.text("NameUniv").unwrap_or("")))).collect();
-    let want: Vec<(String, String)> = ["Wall", "Door", "Window"].iter().map(|n| (String::from(*n), String::from(*n))).collect();
+    let want: Vec<(String, String)> = ["Building envelope", "Wall", "Door", "Window"].iter().zip(["Building Envelope", "Wall", "Door", "Window"]).map(|(n, u)| (String::from(*n), String::from(u))).collect();
     let members: Vec<Vec<u32>> = placed.iter().map(|&s| d.layer_members(s)).collect();
-    let ok = placed.len() == 4 && layers == want && members == [alloc::vec![0], alloc::vec![1], alloc::vec![2], alloc::vec![1]];
+    let ok = placed.len() == 4 && layers == want && members == [alloc::vec![0, 1], alloc::vec![0, 2], alloc::vec![0, 3], alloc::vec![0, 2]];
     h.check("stencils/layers/drop", ok, format!("page layers {layers:?}, members {members:?}"));
 }
