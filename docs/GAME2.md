@@ -929,3 +929,24 @@ Ellbogen und Hüften falten die Haut in der Beuge in sich (dagegen helfen nur Ko
 vorn, wenn der Arm nach vorn oder oben geht; die Seite unter der Achsel dehnt sich beim ganz gehobenen Arm auf das
 2,6-fache (der Brustring liegt 7 cm unter der Achsel). Die Haut zwischen den Fingern reicht über die ganze Dicke der
 Hand (die Finger wachsen aus nebeneinander liegenden Feldern).
+
+## Welle 2, Qualitätsrunde 2: zusammengeführt (Stand 08.12.2026)
+
+Türen, Figur und die Prüfung der Bewegung liegen zusammen auf `claude/g2w2`. Die Regeln der Passung stehen alle in den
+Modulen, die die Teile bauen (`haus_teile.jfs`, `eckhaus_bau.jfs`, `ladenhaus_bau.jfs`, `strasse_bau.jfs`,
+`laterne_bau.jfs`, `auto_bau.jfs`, `figur_bau.jfs`); `apps/modeltool/tests/stilprobe_regeln.jfs` ist weg, die Prüfung in der
+Suite (`tests/stilprobe_passung.uis`) läuft ohne `--regeln`. Jedes Modell ruft `model.expect_fit()`, Figur und Szene auch
+`model.expect_motion()`: ein Befund bricht ihren Bau ab. Über die ganze Szene (3143 Stücke, 198 550 Dreiecke): **0 Befunde
+der Passung, 0 der Bewegung** (26 Posen). Nachdem die Prüfung der Bewegung im Rahmen der Figur misst und Falten einzeln,
+fielen fünf Ausnahmen der Figur weg oder wurden enger (der Ballen in der Hand 26 statt 48 mm, die Beuge des Ellbogens 21
+statt 275 mm; Daumen, Schulter und Faust kreuzen sich nicht): 85 Befunde sind erlaubt, jede Regel mit ihrem Grund in
+`beweglichkeit()`. Die Prüfsummen von modeltool: `ff9e060c8233c600` unverändert, die zweite Zeile
+`modeltool stilprobe checksum=a374e8c1599a5e30 results=6593730`.
+
+Entschieden, solange der Nutzer nichts anderes sagt: die Hebel des Wagens innen links neben dem Fahrer, das Trittbrett
+bleibt kurz (man steigt hinten über das flache Ende des Kotflügels, wie an Wagen der Zeit), das Lenkrad bleibt, wo es ist
+(die Knie reichen an seinen Rand), keine Knochen für die Drehung, die Nägel bleiben. Offen: der Ballen des Daumens (schon
+bei 30 Grad über die Hand verliert er 60 % seines Querschnitts; ein eigener Knochen oder eine Korrekturform),
+Dual-Quaternion-Skinning in render3d (vor den Stadtbewohnern, Wellen 4 und 5), eine Toleranz für die Wahl der Achse in
+`uv_box` von lib/geom (modeltool hat dafür `uv_box_in`), die Rinnen am mittleren Giebelhaus, die Texturen `sandstone`
+und `slab`.
