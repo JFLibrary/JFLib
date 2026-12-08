@@ -1,0 +1,35 @@
+# Herr Hagedorn von der Darlehenskasse, der Gläubiger des Onkels (Spiel 2, Welle 4a): die Schulden der Werkstatt.  Die
+# Schulden stehen im Zähler "schulden" in Pfennig (der Anfang setzt 120000: 1200 Mark).
+dialog hagedorn
+speaker hagedorn "Herr Hagedorn"
+speaker du "Sie"
+
+node start
+  if flag(hagedorn.kennt) -> wieder
+  hagedorn: "Ah, Sie sind gewiss der Großneffe des alten Brenner. Hagedorn, von der Darlehenskasse."
+  hagedorn: "Ihr Onkel schuldet uns zwölfhundert Mark. Die Werkstatt haftet dafür."
+  do set hagedorn.kennt
+  -> frage
+
+node wieder
+  hagedorn: "Nun, junger Freund? Wie steht es mit unserem Geld?"
+  -> frage
+
+node frage
+  answer "Wie soll ich das je bezahlen?" -> raten
+  answer "Hier ist eine Rate von zwanzig Mark." if money >= 2000 and counter(schulden) >= 2000 do pay 2000; counter schulden -= 2000 -> dank
+  answer "Wissen Sie, wo mein Onkel ist?" if not flag(onkel.gefragt) do set onkel.gefragt -> onkel
+  answer "Ich muss weiter." -> end
+
+node raten
+  hagedorn: "In Raten. Zwanzig Mark im Monat, die erste am Ende des Monats. Sonst gehört die Werkstatt der Kasse."
+  hagedorn: "Ihr Onkel hat Uhren repariert. Tun Sie es ihm gleich, dann geht das schon."
+  -> frage
+
+node dank
+  hagedorn: "Sehr schön. Ich trage es ins Buch ein."
+  -> frage
+
+node onkel
+  hagedorn: "Fort, einfach fort. Zuletzt sprach er nur noch vom Schloss oben auf dem Berg."
+  -> frage

@@ -29,3 +29,4 @@ apps/game2/content/stadt/importe.txt -text
 # like the style sample and the town
 apps/game2/content/spiel/*.jfs -text
 apps/game2/content/spiel/*.txt -text
+apps/game2/content/spiel/geschichte/*.txt -text
