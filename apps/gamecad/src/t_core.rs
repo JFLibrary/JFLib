@@ -450,7 +450,9 @@ pub fn export(c: &mut Ctx) {
     let line = |s: &str| s.lines().find(|l| l.contains("Bäckerei")).map(String::from).unwrap_or_default();
     c.ok(line(&a) == line(&b), &format!("a parcel drawn clockwise exports as the same ring and front: {}", line(&b)));
     c.ok(line(&a).contains("front: {edge: 0, a: [10.00, -6.00], b: [30.00, -6.00]"), "the front runs with the parcel on its left");
-    c.ok(a.contains("stops: [{id: 12, name: \"West\", at: [-90.00, 0.00], along: 0.00}, {id: 13, name: \"Ost\", at: [90.00, 0.00], along: 180.00}]"), "the tram's stops along it");
+    // (GC6: each stop also says where its sign stands)
+    c.ok(a.contains("stops: [{id: 12, name: \"West\", at: [-90.00, 0.00], along: 0.00, sign: ") && a.contains("{id: 13, name: \"Ost\", at: [90.00, 0.00], along: 180.00, sign: "),
+         "the tram's stops along it");
     c.ok(a.contains("let start = {id: 17, at: [-20.00, -90.00], bearing: 90.00}"), "the start point");
     let mut q3 = sample();
     q3.name = String::from("A \"$x\" \\ b");
