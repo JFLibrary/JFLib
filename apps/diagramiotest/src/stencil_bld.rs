@@ -874,8 +874,8 @@ pub fn gegenprobe(dir: &str) -> i32 {
 pub(crate) const TEMPLATES: [&str; 5] = ["ceiling_plan", "site_plan", "space_plan", "plant_layout", "security_plan"];
 
 // every NameU of the JD45 stencils once, and in no other stencil (a drawing may hold masters of several stencils);
-// (JD47) a declared copy of a building master in another stencil (the outdoor stencils' compass and reference point)
-// keeps its NameU: it is the same master, its own group checks that it equals its source
+// (JD47) a true copy of a building master in another stencil (the outdoor stencils' compass and reference point)
+// keeps its NameU: it is the same master (copy_of_ours); a copy that differs in anything still clashes
 fn names(h: &mut H, docs: &[(&str, Document)]) {
     use alloc::collections::BTreeMap;
     let mut ours: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -899,19 +899,28 @@ fn names(h: &mut H, docs: &[(&str, Document)]) {
     h.check("stencils/bld/names", twice.is_empty() && clash.is_empty(), format!("{} NameU, in two stencils {twice:?}, also elsewhere {clash:?}", ours.len()));
 }
 
-// (JD47) stencil `file` has the master `nu` as a copy of a building master: its source's first line names
-// "Kopie von stencils/<a JD45 folder>/"
+// (JD47) stencil `file` has the master `nu` as a true copy of a building master: its source's first line names
+// "Kopie von stencils/<a JD45 folder>/<file>.master" and the rest of it (NameU, names, QuickInfos, cells, geometry:
+// everything but that comment line) is byte for byte the source of that original
 fn copy_of_ours(file: &str, nu: &str) -> bool {
+    fn body(t: &str) -> &str {
+        t.split_once('\n').map_or("", |x| x.1)
+    }
     let Some(f) = crate::templates::SOURCES.iter().find(|x| x.0 == "stencils" && x.1 == file).map(|x| x.1) else { return false };
     let src = files_of("stencils", f);
     let Some(list) = src("stencil.txt") else { return false };
     let masters = list.lines().find_map(|l| l.strip_prefix("masters:")).unwrap_or("");
     let want = format!("master: {nu}");
     masters.split(',').map(str::trim).filter(|m| !m.is_empty()).any(|m| {
-        src(&format!("{m}.master")).is_some_and(|t| {
-            let first = t.lines().next().unwrap_or("");
-            FOLDERS.iter().any(|bf| first.contains(&format!("Kopie von stencils/{bf}/"))) && t.lines().any(|l| l.trim_end() == want)
-        })
+        let Some(t) = src(&format!("{m}.master")).map(|t| t.replace("\r\n", "\n")) else { return false };
+        if !t.lines().any(|l| l.trim_end() == want) {
+            return false;
+        }
+        let first = t.lines().next().unwrap_or("");
+        let Some(path) = first.split_once("Kopie von stencils/").and_then(|x| x.1.split_once(".master")).map(|x| x.0) else { return false };
+        let Some((bf, bm)) = path.split_once('/') else { return false };
+        let Some(&bf) = FOLDERS.iter().find(|&&x| x == bf) else { return false };
+        files_of("stencils", bf)(&format!("{bm}.master")).map(|o| o.replace("\r\n", "\n")).is_some_and(|o| body(&o) == body(&t))
     })
 }
 
