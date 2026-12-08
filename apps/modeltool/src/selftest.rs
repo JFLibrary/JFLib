@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift"];
 
 /// xorshift64*: the same numbers on every target
 pub struct Rng(pub u64);
@@ -105,6 +105,8 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "zellen" => crate::cellbake::tests(&mut c),
             // (GAME2 wave 3b) the first quarter of the town
             "stadt" => crate::selftest_stadt::stadt(&mut c),
+            // (GAME2 lettering) text from font outlines, regions with holes, the sign kinds
+            "schrift" => crate::selftest_schrift::schrift(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
