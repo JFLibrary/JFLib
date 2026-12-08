@@ -754,6 +754,16 @@ die Schwester der Prüfung der Passung für Figuren mit Haut ([modeltool, README
   `732a77b297de9047`); `build_rs.py test modeltool` 9 von 9 unter Windows und Linux; die Passung der Szene weiter
   0 Befunde.
 - **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2r-bewegung\`.
+- **Nachgebessert** (nach dem Agenten der Figur): Die Durchdringungen der Fläche hingen davon ab, wie die Figur in der
+  Welt steht (die Tiefe suchte in einem Kasten entlang der Achsen der Welt: die Hand im Daumen 26,7 mm gerade, 47,1 mm
+  um 28 Grad gedreht; die Schulter 97 und 123 mm an einer Stelle ohne Falte; Achsel und Ellbogen als eine Falte über
+  270 mm). Jetzt misst die Prüfung im Rahmen der Figur, zählt nur echte Kreuzungen (keine Berührung), trennt sie in
+  zusammenhängende Stellen und misst jede über die Fläche von der Kreuzung aus: die Hand im Daumen 20,5 mm, der Ellbogen
+  19,1 mm, Schulter 0,2 mm und Faust 0,8 mm (keine Befunde mehr), gleich unter 0, 15, 28, 45 und 90 Grad; ein Test dreht
+  fünf gebaute Fälle so. Dasselbe galt für die Box-UV der kleinen Teile der Figur (Augen, Pupillen, Lider, Knöpfe,
+  Ärmelwulst, Uhrkette): in der Welt projiziert gab eine gedrehte Figur andere Nähte und andere Ecken (eine Pupille
+  120 Ecken gerade, 106 gedreht); jetzt im Rahmen ihres Skeletts (`run.rs`; nur Teile, die ein `model.skin` nennt). Die zweite Prüfsumme von
+  modeltool ändert sich dadurch: `modeltool stilprobe checksum=ed9a79cedba92f02 results=6652562`.
 
 Offen: Dual-Quaternion-Skinning in render3d würde die Bonbons und das Einknicken großer Beugen beheben, die heute
 Grenze des Verfahrens sind; bis dahin halten Zwischenknochen (eine Drehung des Unterarms auf zwei Knochen verteilt) oder
