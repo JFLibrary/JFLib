@@ -315,6 +315,19 @@ fn check_parcels(block: &Block, pr: &Parcels, po: &ParcelOptions) {
         assert_eq!(p.contours.iter().filter(|c| crate::plan::util::ring_area(c) > 0.0).count(), 1);
         assert!(close(inter_area(&p.contours, &block.contours), p.area, 1e-6 * (1.0 + p.area)));
         assert!(!p.fronts.is_empty());
+        // its fronts lie on its own boundary (no stretch a neighbour took), on front edges of the block
+        let bb = crate::plan::util::bbox_of(&block.contours);
+        let tol = 1e-5 * (1.0 + (bb[2] - bb[0]).max(bb[3] - bb[1]));
+        let near = |q: Pt, cs: &[Vec<Pt>]| {
+            cs.iter().flat_map(|c| (0..c.len()).map(move |i| crate::plan::util::seg_dist(q, c[i], c[(i + 1) % c.len()]).0)).fold(f64::MAX, f64::min)
+        };
+        for f in &p.fronts {
+            assert!(f.facing.is_front());
+            for w in f.points.windows(2) {
+                let m = [(w[0][0] + w[1][0]) * 0.5, (w[0][1] + w[1][1]) * 0.5];
+                assert!(near(m, &p.contours) <= tol && near(m, &block.contours) <= tol, "a front off its parcel: {m:?}");
+            }
+        }
         if !p.corner && !p.out_of_range {
             let w = p.front_length();
             assert!(w >= po.min_width - 1e-6 && w <= po.max_width + 1e-6, "{w}");

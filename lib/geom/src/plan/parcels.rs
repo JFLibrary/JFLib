@@ -39,7 +39,9 @@
 // edge, walking away from the narrow side); a parcel too small, or one that eight cuts do not mend, goes whole.
 // What is cut or taken goes to the neighbour it shares the longest boundary with, if that neighbour stays without
 // a defect, else to the yard land; a parcel in several parts keeps the largest.  The tip of land a junction
-// leaves (MIN_LAND_TIP, 4 m) is wider than that width, so a corner parcel there stays one.
+// leaves (MIN_LAND_TIP, 4 m) is wider than that width, so a corner parcel there stays one.  At the very end each
+// parcel's fronts are taken from what it holds (its edges on the block's front edges), and a parcel left without a
+// front (land-locked behind neighbours that took its stretch) goes to a neighbour or the yard land like a defect.
 
 use alloc::collections::BTreeMap;
 use alloc::vec;
@@ -845,7 +847,99 @@ pub(crate) fn parcels_with(block: &Block, o: &ParcelOptions, mend: bool) -> Resu
     if mend {
         tidy(&mut out, &mut rest, &limits(o))?;
     }
+    // the fronts from what each parcel holds at the end (the candidates' fronts name stretches a neighbour may have
+    // taken since); a parcel left without any (land-locked behind its neighbours) is no parcel: its land goes to a
+    // neighbour or the yard land
+    refront(&mut out, block);
+    if mend && out.iter().any(|p| p.fronts.is_empty()) {
+        let lim = limits(o);
+        let mut alive = vec![true; out.len()];
+        for k in 0..out.len() {
+            if out[k].fronts.is_empty() {
+                alive[k] = false;
+                let whole = core::mem::take(&mut out[k].contours);
+                give(&mut out, &alive, k, whole, &mut rest, &lim)?;
+            }
+        }
+        out = core::mem::take(&mut out).into_iter().zip(alive).filter(|(_, a)| *a).map(|(p, _)| p).collect();
+        refront(&mut out, block);
+    }
+    let eps = 1e-9 * (1.0 + hi);
+    for p in out.iter_mut().filter(|p| !p.corner) {
+        let w = p.front_length();
+        if w < lo - eps || w > hi + eps {
+            p.out_of_range = true;
+        }
+    }
     Ok(Parcels { parcels: out, rest })
+}
+
+// the fronts of each parcel from its contours: the edges that lie on a front edge of the block (a street's side, end
+// or corner; within a millionth of the block's size of it, the snap rounding of region), consecutive edges on the
+// same thing one front, in the direction of the block's boundary
+fn refront(out: &mut [Parcel], block: &Block) {
+    let bb = bbox_of(&block.contours);
+    let tol = 1e-6 * (1.0 + max(bb[2] - bb[0], bb[3] - bb[1]));
+    let mut segs: Vec<(Pt, Pt, Facing, [f64; 4])> = Vec::new();
+    for (c, f) in block.contours.iter().zip(block.facing.iter()) {
+        let n = c.len();
+        if n < 2 || f.len() != n {
+            continue;
+        }
+        for i in 0..n {
+            if !f[i].is_front() {
+                continue;
+            }
+            let (a, b) = (c[i], c[(i + 1) % n]);
+            segs.push((a, b, f[i], [min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])]));
+        }
+    }
+    // the facing of the block edge an edge lies on: its middle on the edge, its ends on the edge's line
+    let on = |a: Pt, b: Pt| -> Option<Facing> {
+        if dist(a, b) <= tol {
+            return None;
+        }
+        let m = lerp(a, b, 0.5);
+        let mb = [m[0], m[1], m[0], m[1]];
+        segs.iter()
+            .find(|s| {
+                let l = dist(s.0, s.1);
+                boxes_meet(&s.3, &mb, tol)
+                    && l > 0.0
+                    && seg_dist(m, s.0, s.1).0 <= tol
+                    && abs(cross(sub(a, s.0), sub(s.1, s.0))) <= tol * l
+                    && abs(cross(sub(b, s.0), sub(s.1, s.0))) <= tol * l
+            })
+            .map(|s| s.2)
+    };
+    for p in out.iter_mut() {
+        let mut fronts: Vec<Front> = Vec::new();
+        for c in &p.contours {
+            let n = c.len();
+            if n < 2 {
+                continue;
+            }
+            let fac: Vec<Option<Facing>> = (0..n).map(|i| on(c[i], c[(i + 1) % n])).collect();
+            // start where a front begins (or anywhere when the whole contour is one)
+            let start = (0..n).find(|&i| fac[i].is_some() && fac[(i + n - 1) % n] != fac[i]).unwrap_or(0);
+            let first = fronts.len();
+            for k in 0..n {
+                let i = (start + k) % n;
+                let Some(f) = fac[i] else { continue };
+                let (a, b) = (c[i], c[(i + 1) % n]);
+                let l = dist(a, b);
+                let mine = fronts.len() > first;
+                match fronts.last_mut() {
+                    Some(fr) if mine && fr.facing == f && fr.points.last() == Some(&a) => {
+                        fr.points.push(b);
+                        fr.length += l;
+                    }
+                    _ => fronts.push(Front { facing: f, points: vec![a, b], length: l }),
+                }
+            }
+        }
+        p.fronts = fronts;
+    }
 }
 
 // ---------------------------------------------------------------- the last cleanup: no spikes, needles, strips
