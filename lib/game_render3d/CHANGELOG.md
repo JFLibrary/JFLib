@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - `Figure` and `FigurePart` (G7i): a figure of rigid parts on an anim skeleton, its parts render3d instances moved by the posed bones (`part_transform`, `placement`, `FigureStats`)
 - `SkinnedFigure` (G7i, game 2 wave 2a): lib/anim's skeleton drives render3d's GPU skinning; the parts of a skinned figure (`SkinnedPart`), their joints from a pose each frame (inverse binds as render3d takes them)
+- (game 2 wave 3a) `cells::CellScene` (a streamed cell's meshes, instances and KTX2 textures in a render3d scene, at most `TEXTURES_PER_UPDATE` textures per update), `follow` (the scene origin after the cells' Origin), `KtxTexture`, `KtxTextureRgba`, `material_desc`, `sampling`
 
 ## [0.2.2] - 2026-12-02
 

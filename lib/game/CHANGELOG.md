@@ -8,6 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- (game 2 wave 3c) game systems for story games: `interact` (Usable components, Gaze, `pick` with occlusion through lib/physics, UseEvent), `story` (Story and State: flags, counters, a Wallet in integer minor units, an Inventory with stacks and limits, quests with steps, rewards and a journal; conditions and effects as text; dialogs from a text format with DialogRunner and validation; item and quest files), `cutscene` (Timeline from text: eased camera keys and curves, figure paths, subtitles, letterbox bars, effects; TimelinePlayer, a skip applies every effect once), `save` (a versioned container with sections, CRC-32 and migration; SaveId and Persist for World components)
+- (game 2 wave 3a) large worlds in cells: `cells` (Grid, CellId, Origin and Rebase in whole steps, Streamer with load and drop radii, a budget per update and decoding on Assets, CellColliders and StaticBodies for the static colliders of a cell) and `cellfile` (CellData and Pack: versioned, checked cell files and the pack of a world)
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.
