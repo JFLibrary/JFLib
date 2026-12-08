@@ -67,5 +67,5 @@ state; save, load, save the same bytes; every cut and flipped bits refused), `we
 `menu` (every text in German and English, the characters in the fonts), `bild` (the baked world offscreen). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
-`auto.uis` (in, drive, handbrake, out). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
+`auto.uis` (in, drive, handbrake, out), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
 workshop's fit, with the inspection sheet), `figur_gang.uis` (the gait's key poses through the motion check).

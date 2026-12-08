@@ -1188,13 +1188,13 @@ ohne GPU), dazu Inhalt in `apps/game2/content/spiel`. Kein Rust in `lib/`, kein 
   Die Flügel sind im Spiel zwei kinematische Kisten. Geschlossen hält die Tür die Figur auf; offen geht sie durch (licht 2,06 x
   2,18 m, die Kapsel 0,56 m breit, 1,80 hoch); sie schließt nicht, solange jemand in ihr steht. Weder modeltool noch `lib/`
   geändert.
-- **Die Werkstatt innen** (`content/spiel/werkstatt.jfs`, neu): Dielen, Täfelung mit Leisten, Putz, vier Deckenbalken, zwei
+- **Die Werkstatt innen** (`content/spiel/werkstatt.jfs`, neu): Dielen, Täfelung mit Leisten, Putz, eine geweißte Decke mit vier Balken, zwei
   Hängelampen aus grüner Emaille (im Spiel warme Punktlichter), die Werkbank des Uhrmachers mit Schubladenblock, Filz,
   Schraubstock, Drehstuhl, Glassturz über einem Uhrwerk, Lupe, Schraubenzieherständer und Werkzeugbrett (Zangen, Hammer, Feile),
   der Hocker, der Schubladenschrank (5 x 4 Schubladen mit Knöpfen und Schildchen: die Ersatzteile), das Regal mit fünf
   Kaminuhren, Kästchen und Dosen, die Standuhr, ein Regulator und zwei Wanduhren, das Pult mit Aufsatz, Papieren, dem
-  aufgeschlagenen Kassenbuch und dem Tintenfass, ein Stuhl, die Ladentheke mit einer Vitrine voller Taschenuhren. 112 Teile,
-  25 900 Dreiecke, die Passung 0 Befunde (500 Stücke; was gewollt ineinander steckt, sagen elf `model.allow` oben in der Datei).
+  aufgeschlagenen Kassenbuch und dem Tintenfass, ein Stuhl, die Ladentheke mit einer Vitrine voller Taschenuhren. 113 Teile,
+  25 912 Dreiecke, die Passung 0 Befunde (501 Stücke; was gewollt ineinander steckt, sagen elf `model.allow` oben in der Datei).
   Das Spiel setzt das Modell mit dem Bezug aus `orte.jfs` in den Raum und findet Werkbank, Schubladen und Kassenbuch an den
   Namen ihrer Teile.
 - **Die Figur** ist die der Stilprobe (auf der GPU gehäutet), mit Stehen, Gehen und Laufen als Schlüsselposen
@@ -1215,16 +1215,33 @@ ohne GPU), dazu Inhalt in `apps/game2/content/spiel`. Kein Rust in `lib/`, kein 
   verborgen.
 - **Fenster**: Startmenü, HUD (Geld, Taschen, Auftrag, Hinweis, Meldung, im Wagen Geschwindigkeit und Gang), der Dialog unten
   (Weiter mit E, Antworten als Knöpfe und mit 1 bis 9), Pause (Weiterspielen, Speichern, Laden, Hauptmenü, Beenden). Kamera mit
-  den Pfeiltasten oder der rechten Maustaste: nie ein Pointer-Lock, in keinem Lauf. Deutsch, Englisch als zweite Sprache (90
-  Texte in `src/locales/ui.tsv`, `--lang en`).
+  den Pfeiltasten oder der rechten Maustaste: nie ein Pointer-Lock, in keinem Lauf. Deutsch, Englisch als zweite Sprache (87
+  Texte in `src/locales/ui.tsv`, `--lang en`; `build_rs.py i18n game2`: 0 Fehler).
 
 **Tests.** `game2 --check` (Windows, mit der gebackenen Welt): `daten` 41, `gang` 1100, `spiel` 20, `speichern` 53, `welt` 17,
 `menu` 481, `bild` 3 Prüfungen, alle bestanden. Das gespielte Skript (`game2_core/ablauf.rs`: Lindner, die Tür, Werkbank,
 Schubladen, Werkbank, Kassenbuch, zurück zu Lindner, Hagedorn, der Wagen hin und zurück, aussteigen) läuft im Nachbau und in der
 gebackenen Welt bis zum Ende (dort 49 s Spielzeit, der Wagen fuhr 17,2 m). Prüfsummen `game2 --sums`:
-`nachbau=cc61d7185d4c1ebf values=1434`, `welt=d752da2830ce9b01 values=1169`, **gleich unter Windows und Linux (WSL)**.
-Fenster (headless): `start.uis`, `dialog.uis`, `werkstatt.uis`, `auto.uis`, `englisch.uis`. modeltool:
+`nachbau=cc61d7185d4c1ebf values=1434`, `welt=56f5f3172fcb0d30 values=1169`, **gleich unter Windows und Linux (WSL)** (die
+zweite mit der gebackenen Welt dieses Standes: `zellen checksum=aa563fe85b4d9156`, die Werkstatt mit Decke). Fenster
+(headless): `start.uis`, `dialog.uis`, `werkstatt.uis`, `auto.uis`, `englisch.uis`; `build_rs.py test game2` unter Windows 6
+von 6 (98 s) und unter Linux 6 von 6 (314 s, llvmpipe, die gebackene Welt über einen Link). modeltool:
 `werkstatt_passung.uis` (Passung mit Prüfbogen), `figur_gang.uis` (Bewegung mit Prüfbogen).
+
+**Messung** (`game2 --bench`, Release, 1920 x 1080, Klasse High mit allem von `Quality`, Morgen, 240 Bilder nach 60, die Zeit
+der GPU aus den Zeitstempeln; RTX 2070 SUPER, die CPU zu 74 % belegt von anderen Sitzungen): hinter der Figur auf dem Markt
+6,54 ms im Median (153 Bilder/s), 95. Perzentil 8,29 ms; in der Werkstatt 5,91 / 7,43 ms (169); hinter dem Wagen auf dem Platz
+6,62 / 7,78 ms (151). Der Median hält das Ziel von 144 Bildern/s, das 95. Perzentil nicht ganz. Gezeichnet werden immer alle
+8859 Instanzen (die Zellen fassen nichts zusammen, keine Detailstufen; in der Werkstatt verdeckt die Hi-Z das Viertel, die
+Kaskaden der Schatten nicht): das Feld der Welle 4b. Die Iris Xe war nicht erreichbar (keine entfernten Rechner in diesem Lauf).
+Laden: die vier Zellen mit Kollision in 3,3 bis 3,7 s (Entwicklungs-Build), offscreen alle gezeigt nach 2,5 s; die Kollision
+der Zelle mit der Tür ohne die Flügel 0,6 s.
+
+**Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w4-spiel\`: `bilder\` (offscreen, 1920 x 1080, je Morgen und Abend:
+`markt_lindner` und `markt_hagedorn` in der dritten Person, `tuer_offen` (die Flügel nach innen, die Werkstatt dahinter),
+`werkstatt_hinter_der_figur`, `werkbank_figur`, `werkstatt_vom_flur`, `werkstatt_ecke`, `werkstatt_pult`, `auto_fahrt`),
+`fenster\` (das Fenster headless mit HUD, 1280 x 720: `start`, `dialog_zeile`, `dialog_antworten`, `auftrag`, `tuer_offen`,
+`drinnen`, `werkbank`, `werkbank_abend`, `auto_fahrt`, `auto_fahrt_abend`, `englisch`).
 
 **Entschieden, solange der Nutzer nichts anderes sagt**: die Kamera über der rechten Schulter (0,42 m neben dem Kopf; sonst
 verdeckt die Figur genau das, was sie ansieht); Benutzen über den Blick der Kamera (`lib/game` pick), Reichweite 2,2 m ab dem
