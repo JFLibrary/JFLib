@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Auto 1 (SH-221, JD48): Karosserie und Kabine mit Scheiben, auf der Mitte einer Zelle.
+master: 3-D car 1
+name.de: Auto 1
+name.en: Car 1
+name.es: Coche 1
+name.it: Auto 1
+name.fr: Voiture 1
+prompt.de: Auto 1: Auto längs der u-Achse (isometrisch).
+prompt.en: Car 1: a car along the u axis (isometric).
+prompt.es: Coche 1: un coche a lo largo del eje u (isométrico).
+prompt.it: Auto 1: un'auto lungo l'asse u (isometrico).
+prompt.fr: Voiture 1 : une voiture le long de l'axe u (isométrique).
+keywords.de: Auto, Pkw, Fahrzeug, Verkehr, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: car, vehicle, traffic, 3-D, isometric, directions, map
+keywords.es: coche, vehículo, 3D, isométrico, indicaciones
+keywords.it: auto, veicolo, 3D, isometrico, indicazioni
+keywords.fr: voiture, véhicule, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_car_1.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 14 mm
+Height.us = 0.56 in
+QuickStyleFillColor = 103
+LocPinX = Width*0.5
+LocPinY = Height*0.35714
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

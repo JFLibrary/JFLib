@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Markante Gebäude (SH-217, JD48; Visio: Shapes für markante Gebäude o.ä.): Verkehrsknoten, Gebäude, Bäume,
+# Gewässer, Nordpfeil und Maßstab als 3D-Symbole (JD37) für Wegbeschreibungen.  Geschrieben von
+# make_directions.py aus dir_common/sym_landmarks*.py.
+stencil: Landmark Shapes
+file: map_landmarks
+name.de: Markante Gebäude
+name.en: Landmarks
+name.es: Lugares destacados
+name.it: Luoghi di riferimento
+name.fr: Points de repère
+category: directions
+masters: lm_train_station, lm_town_hall, lm_petrol_station, lm_deciduous_tree, lm_destination, lm_north
+quick: 4

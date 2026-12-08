@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 38.4" width="128" height="153.6"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Tree, isometric</title>
+  <polygon class="deep" points="14.4,30.4 16,31.2 16,24 14.4,23.2" fill="#415D7A"/>
+  <polygon class="deep" points="17.6,30.4 16,31.2 16,24 17.6,23.2" fill="#415D7A"/>
+  <polygon class="deep" points="16,22.4 17.6,23.2 16,24 14.4,23.2" fill="#415D7A"/>
+  <circle class="front" cx="16" cy="16.8" r="6.72" fill="#ACBFD3"/>
+  <path class="top" d="M10.96 16.128 A5.376 5.376 0 0 1 17.344 11.424 A6.72 6.72 0 0 0 10.96 16.128 Z" fill="#D8E1EA" stroke="none"/>
+</svg>

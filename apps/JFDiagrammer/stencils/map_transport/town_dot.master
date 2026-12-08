@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Punkt für Stadt (SH-220, JD48): gefüllter Kreis in der dunklen Designfarbe mit hellem Ring, der Name rechts
+# daneben (Steuerpunkt „Text verschieben“ wie bei Visio).
+master: Town dot
+name.de: Punkt für Stadt
+name.en: Town dot
+name.es: Punto de ciudad
+name.it: Punto città
+name.fr: Point de ville
+prompt.de: Ortspunkt mit Namen; der gelbe Punkt verschiebt den Namen.
+prompt.en: Dot of a town with its name; the yellow handle moves the name.
+prompt.es: Punto de una ciudad con su nombre; el punto amarillo mueve el nombre.
+prompt.it: Punto di una città con il suo nome; il punto giallo sposta il nome.
+prompt.fr: Point d'une ville avec son nom ; la poignée jaune déplace le nom.
+keywords.de: Ort, Stadt, Ortspunkt, Karte
+keywords.en: town, city, place, map
+keywords.es: ciudad, lugar, mapa
+keywords.it: città, luogo, mappa
+keywords.fr: ville, lieu, carte
+text.de: Ort
+text.en: Town
+text.es: Ciudad
+text.it: Città
+text.fr: Ville
+
+[Shape]
+Width = 3 mm
+Width.us = 0.12 in
+Height = 3 mm
+Height.us = 0.12 in
+LockAspect = 1
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Dark"))
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = 0.75 pt
+LinePattern = 1
+ShdwPattern = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = 0 mm
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[Controls]
+TextPos: X = Width+1 mm; Y = Height*0.5
+         X.us = Width+0.04 in
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Character]
+Row  Size = 8 pt
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

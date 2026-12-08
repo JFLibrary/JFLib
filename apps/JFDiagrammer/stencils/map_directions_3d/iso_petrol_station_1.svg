@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 33.6" width="128" height="134.4"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Petrol station 1, isometric</title>
+  <polygon class="front" points="14.4,21.6 16,22.4 16,8 14.4,7.2" fill="#ACBFD3"/>
+  <polygon class="side" points="17.6,21.6 16,22.4 16,8 17.6,7.2" fill="#6C8EB1"/>
+  <polygon class="deep" points="16,6.4 17.6,7.2 16,8 14.4,7.2" fill="#415D7A"/>
+  <polygon class="front" points="14.4,29.6 16,30.4 16,16 14.4,15.2" fill="#ACBFD3"/>
+  <polygon class="side" points="17.6,29.6 16,30.4 16,16 17.6,15.2" fill="#6C8EB1"/>
+  <polygon class="deep" points="16,14.4 17.6,15.2 16,16 14.4,15.2" fill="#415D7A"/>
+  <polygon class="front" points="13.44,25.6 16,26.88 16,19.68 13.44,18.4" fill="#ACBFD3"/>
+  <polygon class="side" points="18.56,25.6 16,26.88 16,19.68 18.56,18.4" fill="#6C8EB1"/>
+  <polygon class="top" points="16,17.12 18.56,18.4 16,19.68 13.44,18.4" fill="#D8E1EA"/>
+  <polygon class="front" points="2.56,11.2 16,17.92 16,15.52 2.56,8.8" fill="#ACBFD3"/>
+  <polygon class="side" points="29.44,11.2 16,17.92 16,15.52 29.44,8.8" fill="#6C8EB1"/>
+  <polygon class="top" points="16,2.08 29.44,8.8 16,15.52 2.56,8.8" fill="#D8E1EA"/>
+</svg>

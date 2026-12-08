@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Freizeitanlagen (SH-216, JD48; Visio: Freizeitanlagen-Shapes): eigene Piktogramme auf Kacheln für Freizeit- und
+# Wanderkarten.  Geschrieben von make_directions.py aus dir_common/sym_recreation*.py.
+stencil: Recreation Shapes
+file: map_recreation
+name.de: Freizeitanlagen
+name.en: Recreation Facilities
+name.es: Instalaciones recreativas
+name.it: Strutture ricreative
+name.fr: Équipements de loisirs
+category: directions
+masters: rec_campground, rec_campfire, rec_hiking, rec_swimming
+quick: 4

@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Baum (SH-221, JD48): Stamm und runde Krone über der Mitte einer Zelle.
+master: 3-D tree
+name.de: Baum
+name.en: Tree
+name.es: Árbol
+name.it: Albero
+name.fr: Arbre
+prompt.de: Baum: Laubbaum (isometrisch).
+prompt.en: Tree: a deciduous tree (isometric).
+prompt.es: Árbol: un árbol de hoja caduca (isométrico).
+prompt.it: Albero: una latifoglia (isometrico).
+prompt.fr: Arbre : un feuillu (isométrique).
+keywords.de: Baum, Grün, Park, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: tree, green, park, 3-D, isometric, directions, map
+keywords.es: árbol, parque, 3D, isométrico, indicaciones
+keywords.it: albero, parco, 3D, isometrico, indicazioni
+keywords.fr: arbre, parc, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_tree.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 24 mm
+Height.us = 0.96 in
+QuickStyleFillColor = 101
+LocPinX = Width*0.5
+LocPinY = Height*0.20833
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

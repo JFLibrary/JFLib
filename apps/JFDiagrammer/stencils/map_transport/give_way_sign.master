@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Vorfahrt achten (SH-220, JD48): Dreieck mit der Spitze nach unten, roter Rand, weißes Feld.
+master: Give way sign
+name.de: Vorfahrt achten
+name.en: Give way
+name.es: Ceda el paso
+name.it: Dare precedenza
+name.fr: Cédez le passage
+prompt.de: Vorfahrt gewähren: auf der Spitze stehendes Dreieck mit rotem Rand (Wiener Übereinkommen, StVO Zeichen 205).
+prompt.en: Give way: triangle on its point with a red border (Vienna Convention).
+prompt.es: Ceda el paso: triángulo invertido con borde rojo (Convención de Viena).
+prompt.it: Dare precedenza: triangolo capovolto con bordo rosso (Convenzione di Vienna).
+prompt.fr: Cédez le passage : triangle pointe en bas à bord rouge (Convention de Vienne).
+keywords.de: Vorfahrt, Vorfahrt gewähren, Dreieck, Verkehrszeichen, Schild, Straßenverkehr
+keywords.en: give way, yield, triangle, traffic sign, road sign, sign
+keywords.es: ceda el paso, triángulo, señal de tráfico, señal
+keywords.it: dare precedenza, triangolo, segnale stradale, cartello
+keywords.fr: cédez le passage, triangle, panneau de signalisation, panneau
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 7 mm
+Height.us = 0.28 in
+LinePattern = 0
+FillPattern = 0
+ShdwPattern = 0
+SelectMode = 0
+LockAspect = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Part Border]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = 0; Y = Height
+
+[Part Face]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.17; Y = Height*0.89
+LineTo  X = Width*0.83; Y = Height*0.89
+LineTo  X = Width*0.5; Y = Height*0.22
+LineTo  X = Width*0.17; Y = Height*0.89

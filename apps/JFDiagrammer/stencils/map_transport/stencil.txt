@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Verkehr (SH-220, JD48; Visio: Verkehrs-Shapes): Verkehrszeichen nach dem Wiener Übereinkommen (StVO-ähnlich),
+# Gleise, Straßen mit Straßenart, Kreuzungen und Ortspunkt.  Geschrieben von make_directions.py aus
+# dir_common/sym_traffic*.py.
+stencil: Transportation Shapes
+file: map_transport
+name.de: Verkehr
+name.en: Transportation
+name.es: Transporte
+name.it: Trasporti
+name.fr: Transports
+category: directions
+masters: stop_sign, give_way_sign, no_entry_sign, no_vehicles_sign, parking_sign, danger_sign, traffic_light, railway, town_dot, pattern_railway
+quick: 4

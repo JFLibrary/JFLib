@@ -1,0 +1,36 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Linienmuster des Gleises (JD48): zwei Schienen im Abstand von 1,2 mm, je 2 mm eine Schwelle von 2 mm
+# (Papiergröße), alles in der Linienfarbe.
+master: Map railway pattern
+name.de: Muster Gleis
+name.en: Railway pattern
+name.es: Patrón de vía
+name.it: Motivo binario
+name.fr: Motif de voie ferrée
+prompt.de: Linienmuster
+prompt.en: Line pattern
+prompt.es: Patrón de línea
+prompt.it: Motivo di linea
+prompt.fr: Motif de ligne
+hidden: true
+
+line_pattern: tile
+[Shape]
+Width = 2 mm
+Width.us = 0.08 in
+Height = 2 mm
+Height.us = 0.08 in
+LineColor = RGB(0,0,0)
+FillForegnd = RGB(0,0,0)
+FillBkgnd = RGB(0,0,0)
+FillPattern = 1
+LinePattern = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.2
+MoveTo  X = 0; Y = Height*0.8
+LineTo  X = Width; Y = Height*0.8
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height

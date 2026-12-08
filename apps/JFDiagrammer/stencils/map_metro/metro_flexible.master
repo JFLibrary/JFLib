@@ -1,0 +1,148 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Flexible Stadtbahn (SH-218, JD48): Kreisbogen durch Anfang, Ende und den gelben Punkt, Band konzentrisch.
+master: Flexible metro line
+name.de: Flexible Stadtbahn
+name.en: Flexible metro line
+name.es: Metro flexible
+name.it: Linea metropolitana flessibile
+name.fr: Métro flexible
+prompt.de: Gebogenes Linienstück; der gelbe Punkt setzt die Biegung, die Enden kleben an andere Linien.
+prompt.en: Bent piece of line; the yellow handle sets the bend, its ends glue to other lines.
+prompt.es: Tramo de línea curvo; el punto amarillo fija la curvatura, los extremos se pegan a otras líneas.
+prompt.it: Tratto di linea curvo; il punto giallo fissa la curvatura, le estremità si incollano ad altre linee.
+prompt.fr: Tronçon de ligne courbe ; la poignée jaune fixe la courbure, les extrémités se collent aux autres lignes.
+keywords.de: Linie, flexibel, Bogen, Stadtbahn, U-Bahn, Liniennetz, Linie
+keywords.en: line, flexible, bend, metro, subway, network map, line
+keywords.es: línea, flexible, curva, metro, red, plano, línea
+keywords.it: linea, flessibile, curva, metropolitana, rete, mappa, linea
+keywords.fr: ligne, flexible, courbe, métro, réseau, plan, ligne
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 5 mm
+BeginY.us = 0.2 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 5 mm
+EndY.us = 0.2 in
+Height = User.JFD_WallThickness
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+ShdwPattern = 0
+LinePattern = 0
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = Width*0.5
+TxtPinY = Height+1 mm*User.S
+TxtWidth = MAX(Width,10 mm*User.S)
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = 0 mm
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+VerticalAlign = 2
+
+[Character]
+Row  Size = 6 pt
+
+[User]
+# die Breite (diagram_core::plan; Haltestellen, Brücken lesen sie)
+JFD_WallThickness: Value = Prop.Width
+# Geometry2 ist die Achse
+JFD_WallAxis: Value = 2
+# 2 Straßen, 3 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)
+JFD_DockKind: Value = 3
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# die Pfeilhöhe der Achse über der Sehne (vorzeichenbehaftet)
+Sg: Value = Controls.Bulge.Y-Height*0.5
+# nie null (Radius endlich)
+Sa: Value = IF(ABS(User.Sg)<0.1 mm,IF(User.Sg<0,-0.1 mm,0.1 mm),User.Sg)
+    Value.us = IF(ABS(User.Sg)<0.004 in,IF(User.Sg<0,-0.004 in,0.004 in),User.Sg)
+# der Radius, mit dem Vorzeichen der Pfeilhöhe
+R: Value = (Width*Width*0.25+User.Sa*User.Sa)/(2*User.Sa)
+# Faktor außen (Seite der Pfeilhöhe)
+Ko: Value = (User.R+Height*0.5*SIGN(User.Sa))/User.R
+# Faktor innen
+Ki: Value = (User.R-Height*0.5*SIGN(User.Sa))/User.R
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Linie"
+       Prompt.en = "Width of the line"
+       Prompt.es = "Anchura de la línea"
+       Prompt.it = "Larghezza della linea"
+       Prompt.fr = "Largeur de la ligne"
+       Format = "0.0 u"
+       Format.us = "0.00 u"
+       Value = 2 mm*User.S
+       Value.us = 0.08 in*User.S
+
+[Actions]
+Width: Action = 0
+       Menu.de = "Breite"
+       Menu.en = "Width"
+       Menu.es = "Anchura"
+       Menu.it = "Larghezza"
+       Menu.fr = "Largeur"
+Width0: Action = SETF(GETREF(Prop.Width),"1.2 mm*User.S")
+        Checked = ABS(Prop.Width-1.2 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Schmal"
+        Menu.en = "Narrow"
+        Menu.es = "Estrecha"
+        Menu.it = "Stretta"
+        Menu.fr = "Étroite"
+Width1: Action = SETF(GETREF(Prop.Width),"2 mm*User.S")
+        Checked = ABS(Prop.Width-2 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Normal"
+        Menu.en = "Normal"
+        Menu.es = "Normal"
+        Menu.it = "Normale"
+        Menu.fr = "Normale"
+Width2: Action = SETF(GETREF(Prop.Width),"3 mm*User.S")
+        Checked = ABS(Prop.Width-3 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Breit"
+        Menu.en = "Wide"
+        Menu.es = "Ancha"
+        Menu.it = "Larga"
+        Menu.fr = "Large"
+
+[Controls]
+Bulge: X = Width*0.5; Y = Height*0.5+Width*0.25
+       XDyn = Controls.Bulge; YDyn = Controls.Bulge.Y
+       XCon = 1; YCon = 0; CanGlue = FALSE
+       Tip.de = "Biegung ändern"
+       Tip.en = "Change the bend"
+       Tip.es = "Cambiar la curvatura"
+       Tip.it = "Modifica la curvatura"
+       Tip.fr = "Modifier la courbure"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Linie in der Variantenfarbe, ohne Umriss
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5+(-Width*0.5)*User.Ko; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ko
+ArcTo  X = Width*0.5+(Width*0.5)*User.Ko; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ko; A = -User.Sa*User.Ko
+LineTo  X = Width*0.5+(Width*0.5)*User.Ki; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ki
+ArcTo  X = Width*0.5+(-Width*0.5)*User.Ki; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ki; A = User.Sa*User.Ki
+LineTo  X = Width*0.5+(-Width*0.5)*User.Ko; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ko
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+ArcTo  X = Width; Y = Height*0.5; A = -User.Sa

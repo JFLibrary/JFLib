@@ -290,9 +290,14 @@ pub(crate) const SERVICES: &str = "services";
 /// (11 stencils)
 pub(crate) const BUILDING: &str = "building";
 
-// (JD32, JD35, JD38, JD39, JD41, JD42, JD44, JD45, JD46) the categories read only when needed (init leaves them to load_lazy)
+/// (JD48) the category of the map stencils (recreation, landmarks, metro, roads, transportation, directional
+/// map 3-D): the submenu Pläne und Grundrisse › Karte, read when one is opened or the search first looks
+/// (6 stencils)
+pub(crate) const DIRECTIONS: &str = "directions";
+
+// (JD32, JD35, JD38, JD39, JD41, JD42, JD44, JD45, JD46, JD48) the categories read only when needed (init leaves them to load_lazy)
 fn lazy(category: &str) -> bool {
-    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL || category == SW || category == SERVICES || category == BUILDING || category == FURNISHING
+    category == AWS || category == ELECTRICAL || category == PROCESS || category == WIREFRAME || category == WEBSITE || category == MECHANICAL || category == SW || category == SERVICES || category == BUILDING || category == FURNISHING || category == DIRECTIONS
 }
 
 /// read the built-in stencils (the region's variant): the search looks into them, the panel
@@ -673,6 +678,8 @@ const ML_SERVICES: u32 = 0x7600;
 const ML_BUILDING: u32 = 0x7640;
 /// (JD46) the rows of Pläne und Grundrisse › Einrichtung (0x7600 is JD44's, 0x7640 JD45's)
 const ML_FURNISHING: u32 = 0x7680;
+/// (JD48) the rows of Pläne und Grundrisse › Karte (0x76C0 is JD47's, 0x7740 JD49's)
+const ML_DIRECTIONS: u32 = 0x7700;
 
 /// the categories of "Weitere Shapes" (FEATURES 4.1) by their key in stencil.txt, in the order
 /// of MORE_MENU's submenus (their labels are there)
@@ -687,7 +694,7 @@ pub(crate) static MORE_MENU: [Mi; 15] = [
     Mi::Sub("Geschäft", &[Mi::List(ML_CATEGORY + 0x80, ML_ROWS, "Folgt in einer späteren Version")]),
     Mi::Sub("Konstruktion", &[Mi::List(ML_CATEGORY + 0xC0, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Elektrotechnik", &[Mi::List(ML_ELECTRICAL, ML_ROWS, "")]), Mi::Sub("Verfahrenstechnik", &[Mi::List(ML_PROCESS, ML_ROWS, "")]), Mi::Sub("Maschinenbau", &[Mi::List(ML_MECHANICAL, ML_ROWS, "")])]),
     Mi::Sub("Netzwerk", &[Mi::List(ML_CATEGORY + 0x100, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("AWS", &[Mi::List(ML_AWS, ML_ROWS, "")])]),
-    Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Gebäude und Sicherheit", &[Mi::List(ML_BUILDING, ML_ROWS, "")]), Mi::Sub("Haustechnik", &[Mi::List(ML_SERVICES, ML_ROWS, "")]), Mi::Sub("Einrichtung", &[Mi::List(ML_FURNISHING, ML_ROWS, "")])]),
+    Mi::Sub("Pläne und Grundrisse", &[Mi::List(ML_CATEGORY + 0x140, ML_ROWS, "Folgt in einer späteren Version"), Mi::Sep, Mi::Sub("Gebäude und Sicherheit", &[Mi::List(ML_BUILDING, ML_ROWS, "")]), Mi::Sub("Haustechnik", &[Mi::List(ML_SERVICES, ML_ROWS, "")]), Mi::Sub("Einrichtung", &[Mi::List(ML_FURNISHING, ML_ROWS, "")]), Mi::Sub("Karte", &[Mi::List(ML_DIRECTIONS, ML_ROWS, "")])]),
     Mi::Sub(
         "Software und Datenbank",
         &[
@@ -774,6 +781,8 @@ pub(crate) fn menu_rows(app: &mut Diagrammer, ui: &mut Ui) {
     list_rows(app, ui, ML_BUILDING, &of_key(BUILDING));
     // (JD46) Pläne und Grundrisse › Einrichtung
     list_rows(app, ui, ML_FURNISHING, &of_key(FURNISHING));
+    // (JD48) Pläne und Grundrisse › Karte
+    list_rows(app, ui, ML_DIRECTIONS, &of_key(DIRECTIONS));
 }
 
 /// App::command for the rows of "Weitere Shapes" and of a tile's menu -> handled
@@ -827,6 +836,8 @@ pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         Some(of_key(BUILDING).get((id - ML_BUILDING) as usize).copied())
     } else if (ML_FURNISHING..ML_FURNISHING + ML_ROWS as u32).contains(&id) {
         Some(of_key(FURNISHING).get((id - ML_FURNISHING) as usize).copied())
+    } else if (ML_DIRECTIONS..ML_DIRECTIONS + ML_ROWS as u32).contains(&id) {
+        Some(of_key(DIRECTIONS).get((id - ML_DIRECTIONS) as usize).copied())
     } else {
         None
     };

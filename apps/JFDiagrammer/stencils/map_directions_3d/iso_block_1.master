@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Block 1 (SH-221, JD48): Quader auf einer Zelle, drei Geschosse mit Fenstern.
+master: 3-D block 1
+name.de: Block 1
+name.en: Block 1
+name.es: Bloque 1
+name.it: Blocco 1
+name.fr: Bloc 1
+prompt.de: Block 1: Gebäudeblock mit Fenstern (isometrisch).
+prompt.en: Block 1: a building block with windows (isometric).
+prompt.es: Bloque 1: un bloque de edificios con ventanas (isométrico).
+prompt.it: Blocco 1: un blocco di edifici con finestre (isometrico).
+prompt.fr: Bloc 1 : un bloc d'immeubles avec fenêtres (isométrique).
+keywords.de: Block, Gebäude, Haus, Häuserblock, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: block, building, house, 3-D, isometric, directions, map
+keywords.es: bloque, edificio, 3D, isométrico, indicaciones
+keywords.it: blocco, edificio, 3D, isometrico, indicazioni
+keywords.fr: bloc, immeuble, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_block_1.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 24 mm
+Height.us = 0.96 in
+QuickStyleFillColor = 100
+LocPinX = Width*0.5
+LocPinY = Height*0.20833
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

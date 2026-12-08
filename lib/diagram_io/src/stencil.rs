@@ -180,7 +180,7 @@ impl fmt::Display for SourceError {
 /// (JD46) `furnishing`: the furnishing stencils of the building plan (interior, office equipment
 /// and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und
 /// Grundrisse › Einrichtung
-pub const CATEGORIES: [&str; 19] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw", "services", "building", "furnishing"];
+pub const CATEGORIES: [&str; 20] = ["general", "flowchart", "business", "engineering", "network", "maps", "software", "schedule", "extras", "aws", "electrical", "process", "wireframe", "website", "mechanical", "sw", "services", "building", "furnishing", "directions"];
 
 // the version of the tool, part of every UniqueID: a change of what the tool writes gives every
 // master a new one

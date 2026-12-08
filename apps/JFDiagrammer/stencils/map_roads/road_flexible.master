@@ -1,0 +1,180 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Flexible Straße (SH-219, JD48): Kreisbogen durch Anfang, Ende und den gelben Punkt (wie die gekrümmte Wand von
+# JD31), Band und Mittellinie konzentrisch; Einmündungen nur an den Enden.
+master: Map flexible road
+name.de: Flexible Straße
+name.en: Flexible road
+name.es: Carretera flexible
+name.it: Strada flessibile
+name.fr: Route flexible
+prompt.de: Gebogene Straße; der gelbe Punkt setzt die Biegung, die Enden kleben an Kreuzungen und andere Straßen.
+prompt.en: Bent road; the yellow handle sets the bend, its ends glue to junctions and other roads.
+prompt.es: Carretera curva; el punto amarillo fija la curvatura, los extremos se pegan a cruces y carreteras.
+prompt.it: Strada curva; il punto giallo fissa la curvatura, le estremità si incollano a incroci e strade.
+prompt.fr: Route courbe ; la poignée jaune fixe la courbure, les extrémités se collent aux carrefours et routes.
+keywords.de: Straße, flexibel, Bogen, Kurve, Straße, Karte, Wegbeschreibung, Anfahrt
+keywords.en: road, flexible, bend, arc, road, street, map, directions
+keywords.es: carretera, flexible, curva, carretera, calle, mapa, indicaciones
+keywords.it: strada, flessibile, curva, strada, via, mappa, indicazioni
+keywords.fr: route, flexible, courbe, route, rue, carte, itinéraire
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 5 mm
+BeginY.us = 0.2 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 5 mm
+EndY.us = 0.2 in
+Height = User.JFD_WallThickness
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+ShdwPattern = 0
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = 0.75 pt
+LinePattern = USE("Map centre line pattern")
+BeginArrow = 0
+EndArrow = 0
+TextBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+TextBkgndTrans = 0%
+TxtPinX = Width*0.5
+TxtWidth = MAX(Width-Height*2,Height*2)
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+TxtPinY = Height*0.5+User.Sa
+
+[Character]
+Row  Size = 6 pt; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[User]
+# die Breite (diagram_core::plan; Haltestellen, Brücken lesen sie)
+JFD_WallThickness: Value = Prop.Width
+# Geometry3 ist die Achse
+JFD_WallAxis: Value = 3
+# 2 Straßen, 3 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)
+JFD_DockKind: Value = 2
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# die Pfeilhöhe der Achse über der Sehne (vorzeichenbehaftet)
+Sg: Value = Controls.Bulge.Y-Height*0.5
+# nie null (Radius endlich)
+Sa: Value = IF(ABS(User.Sg)<0.1 mm,IF(User.Sg<0,-0.1 mm,0.1 mm),User.Sg)
+    Value.us = IF(ABS(User.Sg)<0.004 in,IF(User.Sg<0,-0.004 in,0.004 in),User.Sg)
+# der Radius, mit dem Vorzeichen der Pfeilhöhe
+R: Value = (Width*Width*0.25+User.Sa*User.Sa)/(2*User.Sa)
+# Faktor außen (Seite der Pfeilhöhe)
+Ko: Value = (User.R+Height*0.5*SIGN(User.Sa))/User.R
+# Faktor innen
+Ki: Value = (User.R-Height*0.5*SIGN(User.Sa))/User.R
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Straße"
+       Prompt.en = "Width of the road"
+       Prompt.es = "Anchura de la carretera"
+       Prompt.it = "Larghezza della strada"
+       Prompt.fr = "Largeur de la route"
+       Format = "0.0 u"
+       Format.us = "0.00 u"
+       Value = 5 mm*User.S
+       Value.us = 0.2 in*User.S
+CentreLine: Type = 3
+            Label.de = "Mittellinie"
+            Label.en = "Centre line"
+            Label.es = "Línea central"
+            Label.it = "Linea di mezzeria"
+            Label.fr = "Ligne médiane"
+            Prompt.de = "Gestrichelte Mittellinie zeigen"
+            Prompt.en = "Show the dashed centre line"
+            Prompt.es = "Mostrar la línea central discontinua"
+            Prompt.it = "Mostra la linea di mezzeria tratteggiata"
+            Prompt.fr = "Afficher la ligne médiane pointillée"
+            Value = TRUE
+
+[Actions]
+Width: Action = 0
+       Menu.de = "Breite"
+       Menu.en = "Width"
+       Menu.es = "Anchura"
+       Menu.it = "Larghezza"
+       Menu.fr = "Largeur"
+Width0: Action = SETF(GETREF(Prop.Width),"3 mm*User.S")
+        Checked = ABS(Prop.Width-3 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Schmal"
+        Menu.en = "Narrow"
+        Menu.es = "Estrecha"
+        Menu.it = "Stretta"
+        Menu.fr = "Étroite"
+Width1: Action = SETF(GETREF(Prop.Width),"5 mm*User.S")
+        Checked = ABS(Prop.Width-5 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Normal"
+        Menu.en = "Normal"
+        Menu.es = "Normal"
+        Menu.it = "Normale"
+        Menu.fr = "Normale"
+Width2: Action = SETF(GETREF(Prop.Width),"8 mm*User.S")
+        Checked = ABS(Prop.Width-8 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Breit"
+        Menu.en = "Wide"
+        Menu.es = "Ancha"
+        Menu.it = "Larga"
+        Menu.fr = "Large"
+Centre: Action = SETF(GETREF(Prop.CentreLine),NOT(Prop.CentreLine))
+        Checked = Prop.CentreLine; BeginGroup = TRUE
+        Menu.de = "Mittellinie"
+        Menu.en = "Centre line"
+        Menu.es = "Línea central"
+        Menu.it = "Linea di mezzeria"
+        Menu.fr = "Ligne médiane"
+
+[Controls]
+Bulge: X = Width*0.5; Y = Height*0.5+Width*0.25
+       XDyn = Controls.Bulge; YDyn = Controls.Bulge.Y
+       XCon = 1; YCon = 0; CanGlue = FALSE
+       Tip.de = "Biegung ändern"
+       Tip.en = "Change the bend"
+       Tip.es = "Cambiar la curvatura"
+       Tip.it = "Modifica la curvatura"
+       Tip.fr = "Modifier la courbure"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# das Band in der Straßenfarbe, ohne Umriss
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5+(-Width*0.5)*User.Ko; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ko
+ArcTo  X = Width*0.5+(Width*0.5)*User.Ko; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ko; A = -User.Sa*User.Ko
+LineTo  X = Width*0.5+(Width*0.5)*User.Ki; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ki
+ArcTo  X = Width*0.5+(-Width*0.5)*User.Ki; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ki; A = User.Sa*User.Ki
+LineTo  X = Width*0.5+(-Width*0.5)*User.Ko; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ko
+
+# die Mittellinie (Linienmuster), gerade eine halbe Breite vor den Enden
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.CentreLine)
+MoveTo  X = 0; Y = Height*0.5
+ArcTo  X = Width; Y = Height*0.5; A = -User.Sa
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+ArcTo  X = Width; Y = Height*0.5; A = -User.Sa

@@ -1,0 +1,31 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Linienmuster der Mittellinie (JD48): je 5 mm ein Strich von 3 mm (Papiergröße).
+master: Map centre line pattern
+name.de: Muster Mittellinie
+name.en: Centre line pattern
+name.es: Patrón de línea central
+name.it: Motivo linea di mezzeria
+name.fr: Motif de ligne médiane
+prompt.de: Linienmuster
+prompt.en: Line pattern
+prompt.es: Patrón de línea
+prompt.it: Motivo di linea
+prompt.fr: Motif de ligne
+hidden: true
+
+line_pattern: tile
+[Shape]
+Width = 5 mm
+Width.us = 0.2 in
+Height = 1 mm
+Height.us = 0.04 in
+LineColor = RGB(0,0,0)
+FillForegnd = RGB(0,0,0)
+FillBkgnd = RGB(0,0,0)
+FillPattern = 1
+LinePattern = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.5

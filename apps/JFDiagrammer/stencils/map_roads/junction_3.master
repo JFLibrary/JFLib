@@ -1,0 +1,116 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# 3-Weg-Kreuzung (SH-219, JD48): durchgehende Straße in der Mitte, der dritte Arm nach unten; ein Umriss.
+master: Map 3-way junction
+name.de: 3-Weg-Kreuzung
+name.en: 3-way junction
+name.es: Cruce de 3 vías
+name.it: Incrocio a 3 vie
+name.fr: Carrefour à 3 voies
+prompt.de: Einmündung; Straßen kleben an den drei Armen, die Breite folgt den Shape-Daten.
+prompt.en: T-junction; roads glue to the three arms, the width follows the shape data.
+prompt.es: Intersección en T; las carreteras se pegan a los tres brazos.
+prompt.it: Incrocio a T; le strade si incollano ai tre bracci.
+prompt.fr: Carrefour en T ; les routes se collent aux trois branches.
+keywords.de: Einmündung, T-Kreuzung, Abzweig, Straße, Karte, Wegbeschreibung, Anfahrt
+keywords.en: T-junction, branch, fork, road, street, map, directions
+keywords.es: intersección en T, desvío, carretera, calle, mapa, indicaciones
+keywords.it: incrocio a T, diramazione, strada, via, mappa, indicazioni
+keywords.fr: carrefour en T, embranchement, route, rue, carte, itinéraire
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+ShdwPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Straßen"
+       Prompt.en = "Width of the roads"
+       Prompt.es = "Anchura de las carreteras"
+       Prompt.it = "Larghezza delle strade"
+       Prompt.fr = "Largeur des routes"
+       Format = "0.0 u"
+       Format.us = "0.00 u"
+       Value = 5 mm*User.S
+       Value.us = 0.2 in*User.S
+
+[Actions]
+Width: Action = 0
+       Menu.de = "Breite"
+       Menu.en = "Width"
+       Menu.es = "Anchura"
+       Menu.it = "Larghezza"
+       Menu.fr = "Largeur"
+Width0: Action = SETF(GETREF(Prop.Width),"3 mm*User.S")
+        Checked = ABS(Prop.Width-3 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Schmal"
+        Menu.en = "Narrow"
+        Menu.es = "Estrecha"
+        Menu.it = "Stretta"
+        Menu.fr = "Étroite"
+Width1: Action = SETF(GETREF(Prop.Width),"5 mm*User.S")
+        Checked = ABS(Prop.Width-5 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Normal"
+        Menu.en = "Normal"
+        Menu.es = "Normal"
+        Menu.it = "Normale"
+        Menu.fr = "Normale"
+Width2: Action = SETF(GETREF(Prop.Width),"8 mm*User.S")
+        Checked = ABS(Prop.Width-8 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Breit"
+        Menu.en = "Wide"
+        Menu.es = "Ancha"
+        Menu.it = "Larga"
+        Menu.fr = "Large"
+
+[User]
+# die Breite (diagram_core::plan; Haltestellen, Brücken lesen sie)
+JFD_WallThickness: Value = Prop.Width
+# Geometry2 ist die Achse
+JFD_WallAxis: Value = 2
+# 2 Straßen, 3 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)
+JFD_DockKind: Value = 2
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+# das T
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.5+Prop.Width*0.5
+LineTo  X = Width; Y = Height*0.5+Prop.Width*0.5
+LineTo  X = Width; Y = Height*0.5-Prop.Width*0.5
+LineTo  X = Width*0.5+Prop.Width*0.5; Y = Height*0.5-Prop.Width*0.5
+LineTo  X = Width*0.5+Prop.Width*0.5; Y = 0
+LineTo  X = Width*0.5-Prop.Width*0.5; Y = 0
+LineTo  X = Width*0.5-Prop.Width*0.5; Y = Height*0.5-Prop.Width*0.5
+LineTo  X = 0; Y = Height*0.5-Prop.Width*0.5
+LineTo  X = 0; Y = Height*0.5+Prop.Width*0.5
+
+# die Achse: zwei Strecken
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.5
