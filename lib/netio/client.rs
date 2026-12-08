@@ -1160,6 +1160,10 @@ impl Client {
         }
         let full = now + self.connect_ms as u64 * 1000;
         let until = deadline.map_or(full, |d| d.min(full));
+        // no lookup for a request whose time is over (as TCP's open)
+        if deadline.is_some_and(|d| plat::time_us() >= d) {
+            return Err(HttpError::Net(timed_out()));
+        }
         // the crate's resolver, as TCP's (plat's alone knows only literals and loopback names
         // on Linux)
         let Ok(addrs) = crate::dns::resolve(&url.host, url.port) else { return Ok(None) };
@@ -1261,7 +1265,7 @@ impl Client {
             // HTTP/2: TLS agreed on h2, or h2c for http:// (not through a proxy)
             if via.is_none() && (s.alpn().as_deref() == Some("h2") || (self.h2c && !req.url.is_https())) {
                 // leased before the pool shares it: kept there until the request is open
-                let c = Leased::new(H2Client::new(s, self.timeout_ms)?);
+                let c = Leased::new(H2Client::new_by(s, self.timeout_ms, deadline)?);
                 if let (Some(p), Some(k)) = (&self.pool, &key) {
                     p.put_h2(k.clone(), c.0.clone(), self.connector.clone());
                 }

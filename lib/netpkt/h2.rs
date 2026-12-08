@@ -505,6 +505,11 @@ fn host_and_port(a: &[u8]) -> bool {
     host_ok && !port.is_empty() && n.is_some_and(|n| (1..=65_535).contains(&n))
 }
 
+/// a 1xx response
+fn interim(fields: &[Field]) -> bool {
+    matches!(get(fields, b":status"), Some([b'1', a, b]) if a.is_ascii_digit() && b.is_ascii_digit())
+}
+
 /// a response that ends with its head: 204 and 304 have no content and no trailers (RFC 9110 15.3.5,
 /// 15.4.5)
 pub(crate) fn head_alone(fields: &[Field]) -> bool {
@@ -1334,9 +1339,9 @@ impl Conn {
     }
 
     /// a server's final answer head on a stream (end: no body; a 204 or 304 has none, nor trailers:
-    /// without `end` it is refused) -> whether it went
+    /// without `end` it is refused, and so is a 1xx: informational's) -> whether it went
     pub fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool {
-        if self.dead || (!end && head_alone(fields)) {
+        if self.dead || (!end && head_alone(fields)) || interim(fields) {
             return false;
         }
         let Some(s) = self.streams.get_mut(&stream) else { return false };
@@ -1356,8 +1361,12 @@ impl Conn {
         true
     }
 
-    /// a server's 1xx head (103 Early Hints, 100 Continue)
+    /// a server's 1xx head (103 Early Hints, 100 Continue; no 101, which HTTP/2 has not) -> whether it
+    /// went; another status is refused (respond's)
     pub fn informational(&mut self, stream: u32, fields: &[Field]) -> bool {
+        if !interim(fields) || get(fields, b":status") == Some(b"101") {
+            return false;
+        }
         if self.dead || self.role != Role::Server || self.streams.get(&stream).is_none_or(|s| s.local_end || s.head_sent) {
             return false;
         }

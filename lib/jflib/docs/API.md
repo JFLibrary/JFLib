@@ -49047,6 +49047,9 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 
 - **`fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError>`**
   the connection's preface and SETTINGS go out over s; requests may follow at once
+- **`fn new_by(s: Box<dyn Stream>, timeout_ms: u32, deadline: Option<u64>) -> Result<Arc<H2Client>, HttpError>`**
+  as new, for a request with a deadline (plat::time_us): they go out within it, or the connection
+  is none; its later writes have timeout_ms each (requests with other deadlines share it)
 - **`fn usable(&self) -> bool`**
   the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
   limit of streams leaves it usable: open waits for one of them to end)
@@ -49057,6 +49060,10 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   (tests) a thread that waits for the head of stream `id` (else for a piece of its body) until
   `quiet_until` and does not run while another reads `reads`, each at its time -> whether the
   stream was quiet too long before what it waits for came
+- **`fn test_place(&self, quiet_until: u64, timeout_us: u64, reads: &[(u64, &[u8])]) -> (bool, bool)`**
+  (tests) a request that waits for a place until `quiet_until` (its timeout `timeout_us`) and does
+  not run while another thread reads `reads`, each at its time -> whether no place came for too
+  long before one did, and whether there is one now
 - **`fn test_places(&self) -> usize`**
   (tests) the requests waiting for a place under the server's limit now
 - **`fn idle_since(&self) -> Option<u64>`**
@@ -59434,9 +59441,10 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
   a client's request on a new stream -> its id (None: no stream may open now)
 - **`fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool`**
   a server's final answer head on a stream (end: no body; a 204 or 304 has none, nor trailers:
-  without `end` it is refused) -> whether it went
+  without `end` it is refused, and so is a 1xx: informational's) -> whether it went
 - **`fn informational(&mut self, stream: u32, fields: &[Field]) -> bool`**
-  a server's 1xx head (103 Early Hints, 100 Continue)
+  a server's 1xx head (103 Early Hints, 100 Continue; no 101, which HTTP/2 has not) -> whether it
+  went; another status is refused (respond's)
 - **`fn send(&mut self, stream: u32, data: &[u8])`**
   data on a stream (what the windows do not take waits, and at a server what comes before its
   final head; an answer to HEAD takes none)
@@ -59531,6 +59539,8 @@ STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"),
   the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS; only the
   first call counts (SETTINGS come once: a capacity that changed under a table in use would
   break the Required Insert Count's encoding) -> false for a later one
+- **`fn open_sections(&self) -> usize`**
+  the sections sent that name dynamic entries and are neither acknowledged nor cancelled
 - **`fn waiting(&self) -> usize`**
   the encoder stream's bytes made and not taken yet
 - **`fn take_instructions(&mut self) -> Vec<u8>`**
@@ -59680,6 +59690,9 @@ ALPN: &str = "h3"
   the request streams that exist now
 - **`fn is_open(&self, stream: u64) -> bool`**
   a request stream is still open (not both ways done, not reset)
+- **`fn test_open_sections(&self) -> usize`**
+  (tests) the sections sent that name the peer's dynamic table and are neither acknowledged nor
+  cancelled
 - **`fn peer_inserts(&self) -> u64`**
   the entries the peer's QPACK encoder has inserted into this side's table so far
 - **`fn recv(&mut self, d: &mut [u8], from: Addr, now: u64)`**
@@ -59689,7 +59702,7 @@ ALPN: &str = "h3"
   (set_head_timeout)
 - **`fn on_timeout(&mut self, now: u64)`**
 - **`fn set_head_timeout(&mut self, us: Option<u64>)`**
-  a server: microseconds a request stream's head may take from the stream's opening until
+  a server: microseconds a request stream's head may take from the stream's first bytes until
   its fields are read (None: no limit): its HEADERS whole and, when they name dynamic
   entries not inserted yet, those inserts (the peer's encoder stream) -- past it the stream
   is reset with H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
@@ -59712,8 +59725,8 @@ ALPN: &str = "h3"
   a stream the program is done with: dropped when its answer came whole, else cancelled
   both ways with `code`
 - **`fn heads_waiting(&self) -> Vec<(u64, u64)>`**
-  a server: the request streams whose head has not been read yet (not whole, or whole and
-  blocked on QPACK inserts), with when each was opened (set_head_timeout's limit counts
+  a server: the request streams whose head has begun and not been read yet (not whole, or whole
+  and blocked on QPACK inserts), with when its first bytes came (set_head_timeout's limit counts
   from there)
 - **`fn reset(&mut self, stream: u64, code: u64)`**
   cancels a request stream both ways
@@ -60443,6 +60456,7 @@ MAX_LOST_TIMES: usize = 4096
   - `acked: Vec<(u64, SentPacket)>`
   - `lost: Vec<(u64, SentPacket)>`
   - `rtt_sample: bool` -- the RTT was sampled
+  - `new: bool` -- a packet was acknowledged for the first time (its record may be gone: none in `acked` then)
 
 - **`struct Rtt`**
   the RTT estimate (RFC 9002 5)
@@ -60826,6 +60840,9 @@ in, datagrams out, timers, streams for the program, events
   asks the peer to stop sending on a stream (STOP_SENDING); what still comes is dropped
 - **`fn read(&mut self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), StreamError>`**
   reads a stream -> (bytes, the end reached)
+- **`fn stream_begun(&self, id: u64) -> bool`**
+  something of a stream of the peer's came: data, though what is before it is missing, or its end.
+  (a stream of a higher number opens the lower ones too, of which nothing may have come yet)
 - **`fn readable(&self, id: u64) -> usize`**
   the bytes a stream has ready to read
 - **`fn send_capacity(&self) -> usize`**
@@ -60863,6 +60880,8 @@ in, datagrams out, timers, streams for the program, events
   (tests) as test_frames with a 1-RTT packet, come on the socket a client used before its move
 - **`fn test_responses(&self) -> usize`**
   (tests) the PATH_RESPONSEs waiting to go on the path in use
+- **`fn test_forget_sent(&mut self, space: usize, pn: u64)`**
+  (tests) the record of a packet sent let go, as an ACK-only one's past MAX_IN_FLIGHT_PACKETS
 - **`fn test_persistent(&mut self, space: usize, lost: &[(u64, SentPacket)]) -> Option<(u64, u64)>`**
   (tests) packets lost in a space, as an ACK or the timer finds them -> persistent congestion
 - **`fn test_remote_cid(&self, seq: u64) -> Option<(Vec<u8>, [u8; 16])>`**

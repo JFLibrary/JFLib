@@ -1141,6 +1141,12 @@ impl Conn {
         Ok((n, fin))
     }
 
+    /// something of a stream of the peer's came: data, though what is before it is missing, or its end.
+    /// (a stream of a higher number opens the lower ones too, of which nothing may have come yet)
+    pub fn stream_begun(&self, id: u64) -> bool {
+        self.streams.get(&id).and_then(|s| s.recv.as_ref()).is_none_or(|r| r.highest > 0 || r.final_size.is_some())
+    }
+
     /// the bytes a stream has ready to read
     pub fn readable(&self, id: u64) -> usize {
         self.streams.get(&id).and_then(|s| s.recv.as_ref()).map_or(0, |r| r.ready())
@@ -1320,6 +1326,17 @@ impl Conn {
         self.responses.iter().filter(|r| r.0 == self.path.addr).count()
     }
 
+    /// (tests) the record of a packet sent let go, as an ACK-only one's past MAX_IN_FLIGHT_PACKETS
+    #[doc(hidden)]
+    pub fn test_forget_sent(&mut self, space: usize, pn: u64) {
+        if let Some(p) = self.spaces[space].flight.sent.remove(&pn) {
+            if p.ack_eliciting {
+                self.spaces[space].flight.ack_eliciting_in_flight -= 1;
+            }
+            self.uncount(&p);
+        }
+    }
+
     /// (tests) packets lost in a space, as an ACK or the timer finds them -> persistent congestion
     #[doc(hidden)]
     pub fn test_persistent(&mut self, space: usize, lost: &[(u64, SentPacket)]) -> Option<(u64, u64)> {
@@ -1453,15 +1470,7 @@ impl Conn {
         if self.amp_blocked() || self.dcid_gone {
             return None;
         }
-        let in_flight = self.spaces.iter().any(|s| s.flight.ack_eliciting_in_flight > 0);
-        if !in_flight && self.address_validated_by_peer {
-            return None;
-        }
         let dur = self.pto_duration();
-        if !in_flight {
-            // a client whose address the server has not validated keeps probing (RFC 9002 6.2.2.1)
-            return Some(self.spaces[INITIAL].flight.last_ack_eliciting.unwrap_or(0).max(self.active_at) + dur);
-        }
         let mut best: Option<u64> = None;
         for (i, s) in self.spaces.iter().enumerate() {
             if s.flight.ack_eliciting_in_flight == 0 {
@@ -1476,6 +1485,11 @@ impl Conn {
             }
             let t = s.flight.last_ack_eliciting.unwrap_or(0) + d;
             best = Some(best.map_or(t, |b| b.min(t)));
+        }
+        // a client whose address the server has not validated keeps probing (RFC 9002 6.2.2.1) with
+        // nothing in flight that a PTO is set for: nothing at all, or 0-RTT packets alone
+        if best.is_none() && !self.address_validated_by_peer {
+            best = Some(self.spaces[INITIAL].flight.last_ack_eliciting.unwrap_or(0).max(self.active_at) + dur);
         }
         best
     }
@@ -2739,7 +2753,8 @@ impl Conn {
         for t in self.spaces[space].flight.take_late(ranges) {
             self.acked_times.insert(t, t.saturating_add(1));
         }
-        if r.acked.is_empty() {
+        // (one acknowledged whose record was let go, an ACK-only packet's, counts all the same)
+        if !r.new {
             return Ok(());
         }
         if space == HANDSHAKE && !self.server {

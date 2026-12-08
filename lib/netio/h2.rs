@@ -244,18 +244,39 @@ pub struct H2Client {
 impl H2Client {
     /// the connection's preface and SETTINGS go out over s; requests may follow at once
     pub fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError> {
+        H2Client::new_by(s, timeout_ms, None)
+    }
+
+    /// as new, for a request with a deadline (plat::time_us): they go out within it, or the connection
+    /// is none; its later writes have timeout_ms each (requests with other deadlines share it)
+    pub fn new_by(s: Box<dyn Stream>, timeout_ms: u32, deadline: Option<u64>) -> Result<Arc<H2Client>, HttpError> {
         let mut cfg = core2::Config::default();
         cfg.auto_window = false;
         let st = St { core: Conn::client(cfg), rx: BTreeMap::new(), err: None, reading: false, out: VecDeque::new(), writing: false, places: BTreeMap::new(), next_place: 0, idle_from: plat::time_us(), leases: 0, sock_dead: false, answers: 0 };
         // the write timeout is timeout_ms for good; a reader sets its read timeout each time
         // (the writer never touches it: a reader's shorter slice stays its own)
-        s.set_timeouts(Some(SLICE_MS), Some(timeout_ms));
+        // (these first ones within what the deadline leaves)
+        let first_ms = match deadline {
+            Some(d) => match d.saturating_sub(plat::time_us()).div_ceil(1000) {
+                0 => return Err(timed_out()),
+                left if timeout_ms == 0 => left.min(u32::MAX as u64) as u32,
+                left => left.min(timeout_ms as u64) as u32,
+            },
+            None => timeout_ms,
+        };
+        s.set_timeouts(Some(SLICE_MS), Some(first_ms));
         let c = Arc::new(H2Client { s, st: Mutex::new(st), cv: Condvar::new(), timeout_ms });
-        let st = c.flush(c.st.lock(), None);
+        let st = c.flush(c.st.lock(), deadline);
         if let Some(e) = st.err.clone() {
             return Err(e);
         }
+        if !st.out.is_empty() {
+            return Err(timed_out());
+        }
         drop(st);
+        if first_ms != timeout_ms {
+            c.s.set_timeouts(Some(SLICE_MS), Some(timeout_ms));
+        }
         Ok(c)
     }
 
@@ -285,6 +306,19 @@ impl H2Client {
             H2Client::take(&mut st, b, *now);
         }
         st.rx.get(&id).map(|r| r.lapsed)
+    }
+
+    /// (tests) a request that waits for a place until `quiet_until` (its timeout `timeout_us`) and does
+    /// not run while another thread reads `reads`, each at its time -> whether no place came for too
+    /// long before one did, and whether there is one now
+    #[doc(hidden)]
+    pub fn test_place(&self, quiet_until: u64, timeout_us: u64, reads: &[(u64, &[u8])]) -> (bool, bool) {
+        let mut st = self.st.lock();
+        st.places.insert(0, Place { quiet_until, timeout_us, lapsed: false });
+        for (now, b) in reads {
+            H2Client::take(&mut st, b, *now);
+        }
+        (st.places.remove(&0).is_some_and(|p| p.lapsed), st.core.can_request())
     }
 
     /// (tests) the requests waiting for a place under the server's limit now
@@ -337,8 +371,8 @@ impl H2Client {
         st
     }
 
-    /// a place under the server's limit may be there since `now` (a stream ended, the limit went
-    /// up, or no request goes on this connection any more)
+    /// a place under the server's limit is there since `now` (a stream ended, the limit went up, or
+    /// no request goes on this connection any more)
     fn place(st: &mut St, now: u64) {
         for p in st.places.values_mut() {
             let (q, lapsed) = quiet_step(Some(p.quiet_until), now, p.timeout_us);
@@ -357,16 +391,16 @@ impl H2Client {
         // (a place there before, not taken yet, came in time whatever comes now)
         let was = H2Client::ready(&st.core);
         st.core.push(bytes);
-        let closed = H2Client::events(st, now);
-        if !was && (closed || H2Client::ready(&st.core)) {
+        H2Client::events(st, now);
+        // (a stream's end gives none by itself: the limit may be lower by now, or 0)
+        if !was && H2Client::ready(&st.core) {
             H2Client::place(st, now);
         }
     }
 
-    /// what came from the core, at `now` -> whether a stream ended
-    fn events(st: &mut St, now: u64) -> bool {
+    /// what came from the core, at `now`
+    fn events(st: &mut St, now: u64) {
         let St { core, rx, err, answers, .. } = st;
-        let mut closed = false;
         let mut list = core.take_events();
         while !list.is_empty() {
             for e in core::mem::take(&mut list) {
@@ -424,7 +458,6 @@ impl H2Client {
                             r.reset = Some(code);
                         }
                     }
-                    Event::Closed { .. } => closed = true,
                     Event::Failed { .. } => {
                         err.get_or_insert(HttpError::Bad);
                     }
@@ -446,7 +479,6 @@ impl H2Client {
         if core.dead() && err.is_none() {
             *err = Some(HttpError::Net(NetError::new(NetErrorKind::Reset, 0)));
         }
-        closed
     }
 
     /// the timeout of stream id's request
@@ -669,7 +701,7 @@ impl H2Client {
             let was = H2Client::ready(&st.core);
             st.core.reset(id, core2::CANCEL);
             H2Client::events(&mut st, now);
-            if !was {
+            if !was && H2Client::ready(&st.core) {
                 H2Client::place(&mut st, now);
             }
         }

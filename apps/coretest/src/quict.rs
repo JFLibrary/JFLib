@@ -268,6 +268,16 @@ fn frames(t: &mut T) {
         cross((1, 10_000), (2, 200_000), None, &|x, _| x.drop_space(1)),
     ];
     t.eq("quic recovery: ... not with an ACK between them, within the limit, before the first sample, of one space, of another path, with an MTU probe, after the space's keys went", none, [(None, None); 7]);
+    // an ACK whose highest packet has no record any more (an ACK-only one let go): it is new all the same,
+    // and the packets far below it are lost; again it says nothing
+    let mut s = netpkt::quic::recovery::Space::default();
+    let mut rtt = netpkt::quic::recovery::Rtt::default();
+    for (pn, el) in [(1u64, true), (2, false), (9, false)] {
+        s.on_sent(pn, netpkt::quic::recovery::SentPacket { time: 1000 + pn, size: 50, ack_eliciting: el, in_flight: el, frames: Vec::new(), cc_gen: 0 });
+    }
+    s.sent.remove(&9);
+    let seen: Vec<(bool, usize, Vec<u64>)> = (0..2).map(|_| s.on_ack(&[(9, 9)], 0, 2000, &mut rtt, 0)).map(|a| (a.new, a.acked.len(), a.lost.iter().map(|l| l.0).collect())).collect();
+    t.eq("quic recovery: an ACK of a packet whose record is gone finds the losses below it (new, records, lost)", seen, alloc::vec![(true, 0, alloc::vec![1, 2]), (false, 0, Vec::new())]);
     // a lost MTU probe is neither of the two (RFC 9000 14.4): before a loss, after one; its ACK
     // between two losses parts them as any
     let probe = |pn: u64, time: u64| {
@@ -1046,6 +1056,34 @@ fn streams(t: &mut T) {
     let (got, ok) = exchange(&mut n, 5000);
     let want: Vec<u8> = (0..5000).map(|i| (i * 7 % 251) as u8).collect();
     t.check("quic streams: 5000 bytes there and back on a bidirectional stream", ok && got == want);
+    // ... and the connection takes such an ACK's losses: their data goes again
+    let mut w = Net::new(&p, qcfg(|c| c.mtu_discovery = false), None, false, None);
+    w.run(2000);
+    let mut buf = alloc::vec![0u8; 1500];
+    let now = w.now;
+    let first = w.c.test_next_pn(2);
+    let id = w.c.open(true).unwrap_or(0);
+    for i in 0..5u8 {
+        let _ = w.c.write(id, &[i; 20]);
+        let _ = w.c.send(&mut buf, now);
+    }
+    let top = w.c.test_next_pn(2).saturating_sub(1);
+    let lost = w.c.stats().lost_packets;
+    w.c.test_forget_sent(2, top);
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::Ack { ranges: alloc::vec![(top, top)], delay: 0, ecn: None });
+    w.c.test_frames(netpkt::quic::Level::App, &f, now);
+    let lost = w.c.stats().lost_packets - lost;
+    t.check(&format!("quic streams: an ACK of a packet whose record is gone, the packets below it lost (packets {first} to {top}: {lost} lost)"), top == first + 4 && lost == 2);
+    // a stream of a higher number opens the lower ones, of which nothing came; one whose first bytes are
+    // missing has begun
+    let mut w = Net::new(&p, Config::default(), None, false, None);
+    w.run(2000);
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::Stream { id: 8, offset: 5, fin: false, data: b"later" });
+    let now = w.now;
+    w.server().test_frames(netpkt::quic::Level::App, &f, now);
+    t.eq("quic streams: what of the peer's streams has begun (0 and 4 opened by 8, its first bytes missing)", [0, 4, 8].map(|id| (w.server().has_stream(id), w.server().stream_begun(id), w.server().readable(id))), [(true, false, 0), (true, false, 0), (true, true, 0)]);
     // a full buffer (Ok(0)), then a write of nothing: the Writable that tells of room still comes
     let mut w = Net::new(&p, qcfg(|c| { c.send_buffer = 1000; }), None, false, None);
     w.run(2000);
@@ -1310,7 +1348,7 @@ fn retry(t: &mut T) {
         }
         sent += 1;
     }
-    let wait = r.c.timeout().map(|t| t - now);
+    let wait = r.c.timeout().and_then(|t| t.checked_sub(now));
     r.run(5000);
     t.check(&format!("quic Retry: after two PTOs the attempt begins anew (pto_count {before:?} -> {after:?}, {flying:?} in flight, probes {probes:?}; {sent} datagrams, the next PTO after {wait:?} us, packet {pn} next before, {} after)", r.c.test_next_pn(0)), r.log.first().is_some_and(|l| l.starts_with("answer")) && before == Some(2) && after == Some(0) && flying == Some(0) && probes.as_deref() == Some("0, 0, 0") && sent >= 1 && wait == Some(999_000) && r.connected());
     // a client's token from NEW_TOKEN skips the Retry next time
@@ -1434,6 +1472,32 @@ fn zero_rtt(t: &mut T) {
     let mut buf = [0u8; 64];
     let r = m.server().read(0, &mut buf);
     t.eq("quic 0-RTT: the server reads the early request", r.map(|(k, f)| (Vec::from(&buf[..k]), f)), Ok((Vec::from(&b"early request"[..]), true)));
+    // the Initials acknowledged, 0-RTT packets alone still out, the server's answer lost: no PTO is set for
+    // those before the handshake is confirmed, but the client goes on asking (RFC 9002 6.2.2.1), with an
+    // Initial of 1200 bytes
+    let mut z = Net::new(&p, Config::default(), Some(sessions.clone()), true, Some(tickets.clone()));
+    if let Some(id) = z.c.open(true) {
+        let _ = z.c.write(id, b"early");
+    }
+    let mut big = alloc::vec![0u8; 1500];
+    let now = z.now;
+    let mut spins = 0u32;
+    while z.c.send(&mut big, now).is_some() {
+        if spun(&mut spins) {
+            break;
+        }
+    }
+    let last = z.c.test_next_pn(0).saturating_sub(1);
+    let at = now + 20_000;
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::Ack { ranges: alloc::vec![(0, last)], delay: 0, ecn: None });
+    z.c.test_frames(netpkt::quic::Level::Initial, &f, at);
+    let out = z.c.debug_state().split(" inflight [").nth(1).and_then(|x| x.split(']').next()).map(String::from).unwrap_or_default();
+    let pto = z.c.timeout();
+    let late = pto.unwrap_or(at);
+    z.c.on_timeout(late);
+    let probe = z.c.send(&mut big, late).map(|(k, _)| (k, packet::parse(&big[..k], 8).map(|h| h.kind)));
+    t.check(&format!("quic 0-RTT: with 0-RTT packets alone in flight ({out}) the client's PTO still asks for the handshake (after {:?} us: {probe:?})", pto.and_then(|p| p.checked_sub(at))), out.starts_with("0, 0, ") && !out.ends_with(" 0") && pto.is_some_and(|p| p > at && p < at + 2_000_000) && matches!(probe, Some((k, Some(packet::Kind::Initial))) if k >= 1200));
     // a server whose parameters changed refuses 0-RTT; the data goes again under 1-RTT
     let cfg = qcfg(|c| { c.max_streams_bidi = 50; });
     let mut m = Net::new(&p, Config::default(), Some(sessions.clone()), true, Some(tickets.clone()));
@@ -3234,7 +3298,12 @@ fn hq_conn(c: Arc<netio::quic::Connection>, www: Option<String>) {
         let _ = plat::thread_spawn(
             128 * 1024,
             alloc::boxed::Box::new(move || {
-                let Ok(req) = c2.read_to_end(id, 4096) else { return };
+                // a request that does not come whole: both halves end, or the client would wait
+                let Ok(req) = c2.read_to_end(id, 4096) else {
+                    let _ = c2.reset(id, 0x10d);
+                    let _ = c2.stop(id, 0x10d);
+                    return;
+                };
                 let line = String::from_utf8_lossy(&req).into_owned();
                 let path = line.strip_prefix("GET ").map(|p| p.trim().split(' ').next().unwrap_or("")).unwrap_or("");
                 match hq_body(path, www.as_deref()) {

@@ -224,7 +224,8 @@ impl SendStream {
             self.reset_pending = true;
             self.pending = Ranges::new();
             self.fin_pending = false;
-            self.buf.clear();
+            // (its memory too: the stream may stay for its other half)
+            self.buf = VecDeque::new();
             self.base = fs;
         }
         self.reset.map_or(fs, |r| r.1)

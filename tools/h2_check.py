@@ -92,7 +92,7 @@ def server(args):
     (it says "ready" once it listens) -> (process, port) or (None, None)"""
     for _ in range(3):
         port = free_port()
-        p = subprocess.Popen([str(CORETEST)] + [a.replace("PORT", str(port)) for a in args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        p = subprocess.Popen([str(CORETEST)] + [str(port) if a == "PORT" else a for a in args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         if ready(p):
             return p, port
     return None, None
@@ -275,8 +275,6 @@ elif mode == "expect":
 
 def hpack_side(t, tmp):
     print("hpack: Python's hpack against netpkt::hpack, both ways")
-    if not (PY / "hpack").exists():
-        print("  (hpack, h2: installing from PyPI into build/py-h2)")
     # within its own time: past it (or failed) hpack's check fails, h2spec still runs
     packages, why = pypi_dir.ensure(PY, ["hpack"], ["h2"], 300)
     if packages is None:
@@ -361,13 +359,15 @@ def h2spec_side(t, plain, tls):
 
 def suite(t, name, fn, *args):
     """one suite: a process of it still running after its time (subprocess's TimeoutExpired that
-    run() did not catch: a server's, the installer's) is a failed check of this suite, and the
-    other suites still run"""
+    run() did not catch: a server's, the installer's) or one that does not start (OSError) is a
+    failed check of this suite, and the other suites still run"""
     try:
         fn(t, *args)
     except subprocess.TimeoutExpired as e:
         cmd = " ".join(str(x) for x in e.cmd) if isinstance(e.cmd, (list, tuple)) else str(e.cmd)
         t.check(False, f"{name}: every process ended in time", f"{cmd[:200]} still running after {e.timeout} s")
+    except OSError as e:
+        t.check(False, f"{name}: every process started", str(e))
 
 
 def main():

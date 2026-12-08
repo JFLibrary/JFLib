@@ -402,6 +402,8 @@ struct Net<C: Side> {
     s: Option<h3::Conn>,
     now: u64,
     p: crate::tlst::Pki,
+    /// the server's transport settings
+    scfg: Config,
 }
 
 fn quic_client(p: &crate::tlst::Pki, alpn: &str) -> netpkt::quic::Conn {
@@ -415,7 +417,7 @@ fn h3_client(p: &crate::tlst::Pki) -> h3::Conn {
 
 impl<C: Side> Net<C> {
     fn new(c: C, p: crate::tlst::Pki) -> Net<C> {
-        Net { c, s: None, now: NOW0, p }
+        Net { c, s: None, now: NOW0, p, scfg: Config::default() }
     }
 
     fn run(&mut self, ms: u64) {
@@ -440,7 +442,7 @@ impl<C: Side> Net<C> {
                     if let Action::Accept(first) = endpoint::unknown(&d, &caddr(), &policy, 0, [2; 32]) {
                         let mut scfg = netio::tls::ServerConfig::new(self.p.server.clone());
                         scfg.alpn = alloc::vec![String::from("h3")];
-                        let q = netpkt::quic::Conn::server(Config::default(), alloc::boxed::Box::new(netio::tls::Conn::quic_server(scfg)), &first, [8; 32], self.now);
+                        let q = netpkt::quic::Conn::server(self.scfg.clone(), alloc::boxed::Box::new(netio::tls::Conn::quic_server(scfg)), &first, [8; 32], self.now);
                         self.s = Some(h3::Conn::new(q, h3::Config::default()));
                     }
                 }
@@ -571,7 +573,129 @@ fn serve_all(n: &mut Net<h3::Conn>, pending: &mut Vec<Pending>) {
     let _ = now;
 }
 
+/// a POST of 1 MB and its echo through windows of 64 KiB (stream) and 128 KiB (connection) and send
+/// buffers of 32 KiB both ways: each side reads as it comes and sends as there is room, so every window
+/// opens again and again
+fn h3_upload(t: &mut T) {
+    let p = crate::tlst::pki(97);
+    let mut small = Config::default();
+    (small.stream_window, small.max_data, small.send_buffer) = (64 * 1024, 128 * 1024, 32 * 1024);
+    let cfg = netio::tls::ClientConfig { alpn: alloc::vec![String::from("h3")], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost") };
+    let q = netpkt::quic::Conn::client(small.clone(), alloc::boxed::Box::new(netio::tls::Conn::quic_client(cfg, false)), saddr(), [7; 32], NOW0);
+    let mut n = Net::new(h3::Conn::new(q, h3::Config::default()), p);
+    n.scfg = small;
+    n.run(1000);
+    let data = pattern(1_000_000);
+    let id = n.c.request(&request("/echo", "POST"), false).unwrap_or(0);
+    let (mut up, mut answered, mut kept, mut whole) = (0, false, Vec::new(), false);
+    let (mut echo, mut end, mut rounds, mut most) = (Vec::new(), false, 0, 0);
+    let mut buf = alloc::vec![0u8; 16 * 1024];
+    while !end && rounds < 20_000 {
+        rounds += 1;
+        if up < data.len() {
+            up += n.c.send_body(id, &data[up..], true).unwrap_or(0);
+        }
+        n.run(2);
+        let now = n.now;
+        // the server: what came of the upload, its echo as far as there is room
+        let came = n.server().take_events().iter().any(|e| matches!(e, Event::Headers { stream, .. } if *stream == id));
+        if came {
+            answered = n.server().respond(id, &fl(&[(":status", "200")]), false).is_ok();
+        }
+        if answered {
+            if !whole {
+                if let Ok((k, fin)) = n.server().read_body(id, &mut buf, now) {
+                    kept.extend_from_slice(&buf[..k]);
+                    whole = fin;
+                }
+            }
+            most = most.max(kept.len());
+            if !kept.is_empty() || whole {
+                let w = n.server().send_body(id, &kept, whole).unwrap_or(0);
+                kept.drain(..w);
+                // (its end sent with the last bytes: nothing more to give)
+                if whole && kept.is_empty() {
+                    answered = false;
+                }
+            }
+        }
+        n.run(2);
+        let now = n.now;
+        let _ = n.c.take_events();
+        if let Ok((k, fin)) = n.c.read_body(id, &mut buf, now) {
+            echo.extend_from_slice(&buf[..k]);
+            end = fin;
+        }
+    }
+    t.check(&format!("h3: a POST of 1 MB through windows of 64 KiB, echoed as it comes, to its end ({} bytes back in {rounds} rounds, at most {most} held, end {end})", echo.len()), up == data.len() && echo == data && end);
+}
+
+/// a request that comes after the server's GOAWAY went: refused unread, and its field section's references
+/// to the server's dynamic table go (RFC 9204 2.2.2.2), so the client may evict those entries
+fn h3_goaway_sections(t: &mut T) {
+    let mut n = Net::new(h3_client(&crate::tlst::pki(97)), crate::tlst::pki(97));
+    n.run(1000);
+    let fields = |i: u32| {
+        let mut f = request(&format!("/{i}"), "GET");
+        f.push(Field::new(b"x-again", b"the same value each time"));
+        f
+    };
+    for i in 0..4 {
+        if let Ok(id) = n.c.request(&fields(i), true) {
+            n.run(20);
+            let _ = n.server().take_events();
+            let _ = n.server().respond(id, &fl(&[(":status", "200")]), true);
+            n.run(20);
+        }
+    }
+    let _ = n.c.take_events();
+    let before = n.c.test_open_sections();
+    n.server().goaway();
+    let late = n.c.request(&fields(9), true);
+    let named = n.c.test_open_sections();
+    n.run(200);
+    let refused = n.c.take_events().iter().any(|e| matches!(e, Event::Reset { stream, code: h3::H3_REQUEST_REJECTED, .. } if late == Ok(*stream)));
+    let seen = n.server().take_events().iter().any(|e| matches!(e, Event::Headers { .. }));
+    t.check(&format!("h3: a request past the GOAWAY is refused and its section's references go ({before} open before, {named} with it, {} after; refused {refused}, read {seen})", n.c.test_open_sections()), before == 0 && named == 1 && refused && !seen && n.c.test_open_sections() == 0);
+}
+
+/// the time for a request's head counts from its first bytes: stream 4 comes first and opens stream 0 with
+/// it, whose request comes after the limit and is taken; one that begins and stops is refused
+fn h3_head_begins(t: &mut T) {
+    let p = crate::tlst::pki(97);
+    let mut n = Net::new(quic_client(&p, "h3"), crate::tlst::pki(97));
+    n.run(1000);
+    if let Some(s) = n.s.as_mut() {
+        s.set_head_timeout(Some(500_000));
+        let _ = s.take_events();
+    }
+    control(&mut n.c, &[]);
+    let (a, b) = (n.c.open(true).unwrap_or(9), n.c.open(true).unwrap_or(9));
+    let _ = n.c.write(b, &headers_frame(&request("/b", "GET")));
+    let _ = n.c.finish(b);
+    n.run(800);
+    let heads = |e: &[Event]| -> Vec<u64> { e.iter().filter_map(|e| if let Event::Headers { stream, .. } = e { Some(*stream) } else { None }).collect() };
+    let first = n.s.as_mut().map(|s| s.take_events()).unwrap_or_default();
+    let quiet = n.s.as_ref().map(|s| s.heads_waiting());
+    let _ = n.c.write(a, &headers_frame(&request("/a", "GET")));
+    let _ = n.c.finish(a);
+    n.run(50);
+    let second = n.s.as_mut().map(|s| s.take_events()).unwrap_or_default();
+    // the first byte of a HEADERS frame alone
+    let c = n.c.open(true).unwrap_or(9);
+    let _ = n.c.write(c, &[0x01]);
+    n.run(50);
+    let begun = n.s.as_ref().map(|s| s.heads_waiting().len());
+    n.run(800);
+    let ce = n.c.take_events();
+    let reset = ce.iter().any(|e| matches!(e, netpkt::quic::Event::Reset { id, code: h3::H3_REQUEST_INCOMPLETE } if *id == c));
+    let early = ce.iter().any(|e| matches!(e, netpkt::quic::Event::Reset { id, .. } if *id == a));
+    t.check(&format!("h3: a request head's time counts from its first bytes, not from a later stream's that opened it (heads {:?}, then {:?}, waiting {quiet:?}, then {begun:?}; the late one reset {early}, one that stopped {reset})", heads(&first), heads(&second)), (a, b) == (0, 4) && heads(&first) == [4] && quiet == Some(Vec::new()) && heads(&second) == [0] && begun == Some(1) && reset && !early);
+}
+
 fn h3_part(t: &mut T) {
+    h3_goaway_sections(t);
+    h3_head_begins(t);
     let p = crate::tlst::pki(97);
     // a request's empty last piece on a connection already closing: Closed (no FIN goes), not Ok
     let mut q = Net::new(h3_client(&p), crate::tlst::pki(97));
@@ -774,7 +898,8 @@ fn h3_part(t: &mut T) {
             break;
         }
     }
-    t.check("h3: a POST of 1 MB through QUIC's windows, echoed to its end", echo == data && echo_end);
+    t.check("h3: a POST of 1 MB, echoed to its end", echo == data && echo_end);
+    h3_upload(t);
     // HEAD, an interim response, trailers
     let id = n.c.request(&request("/5000", "HEAD"), true).unwrap_or(0);
     let mut head_end = None;

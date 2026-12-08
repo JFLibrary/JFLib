@@ -120,6 +120,8 @@ pub struct Acked {
     pub lost: Vec<(u64, SentPacket)>,
     /// the RTT was sampled
     pub rtt_sample: bool,
+    /// a packet was acknowledged for the first time (its record may be gone: none in `acked` then)
+    pub new: bool,
 }
 
 /// the RTT estimate (RFC 9002 5)
@@ -413,6 +415,7 @@ impl Space {
         let Some(&(_, largest)) = ranges.first() else { return out };
         if self.largest_acked.is_none_or(|l| largest > l) {
             self.largest_acked = Some(largest);
+            out.new = true;
         }
         for &(low, high) in ranges {
             let pns: Vec<u64> = self.sent.range(low..=high).map(|(k, _)| *k).collect();
@@ -425,7 +428,10 @@ impl Space {
                 }
             }
         }
-        if out.acked.is_empty() {
+        // a packet acknowledged for the first time: one of the records, or a higher one than ever whose
+        // record was let go (on_sent) -- it says as much of those before it
+        out.new |= !out.acked.is_empty();
+        if !out.new {
             return out;
         }
         out.acked.sort_by_key(|(pn, _)| *pn);

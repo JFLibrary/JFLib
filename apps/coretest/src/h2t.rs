@@ -44,6 +44,7 @@ pub fn run(t: &mut T) {
     hpack_refusals(t);
     h2_exchange(t);
     h2_heads(t);
+    h2_statuses(t);
     h2_head_alone(t);
     h2_early_data(t);
     h2_flow(t);
@@ -590,6 +591,22 @@ fn h2_heads(t: &mut T) {
     t.check("content after HEAD: the client resets the stream, no byte of it given on", reset && !data);
 }
 
+/// a 1xx is informational's, a final status respond's: the other is refused and changes nothing
+fn h2_statuses(t: &mut T) {
+    let (mut c, mut s) = (Conn::client(Config::default()), Conn::server(Config::default()));
+    let (mut ce, mut se) = (Vec::new(), Vec::new());
+    c.request(&req("GET", "/"), true);
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    let st = |v: &str| fields(&[(":status", v)]);
+    let refused = [s.respond(1, &st("103"), true), s.respond(1, &st("100"), false), s.informational(1, &st("200")), s.informational(1, &st("101")), s.informational(1, &st("1xx")), s.informational(1, &[])];
+    let silent = s.take_out().is_empty();
+    let taken = [s.informational(1, &st("103")), s.respond(1, &st("200"), true)];
+    ce.clear();
+    pump(&mut c, &mut s, &mut ce, &mut se);
+    let order: Vec<u8> = ce.iter().map(|e| match e { Event::Informational { .. } => 1, Event::Headers { .. } => 2, Event::Closed { .. } => 3, _ => 9 }).collect();
+    t.check(&format!("a server's core: respond sends no 1xx, informational nothing else ({refused:?}, {taken:?}, {order:?})"), refused == [false; 6] && silent && taken == [true; 2] && order == [1, 2, 3]);
+}
+
 /// 204 and 304: no content and no trailers (RFC 9110 15.3.5, 15.4.5), refused both ways
 fn h2_head_alone(t: &mut T) {
     for status in ["204", "304", "200"] {
@@ -644,14 +661,17 @@ fn h2_early_data(t: &mut T) {
             s.end(1);
         }
         let early = s.take_out().len();
-        s.informational(1, &fields(&[(":status", "103")]));
-        let hints = codes(&s.take_out(), h2::GOAWAY).is_empty();
+        // (a 103 goes though the end of the message is given already)
+        let sent = s.informational(1, &fields(&[(":status", "103")]));
+        ce.clear();
+        pump(&mut c, &mut s, &mut ce, &mut se);
+        let hints = sent && ce.len() == 1 && matches!(&ce[0], Event::Informational { stream: 1, fields } if fields.iter().any(|f| f.name == b":status" && f.value == b"103"));
         let went = s.respond(1, &fields(&[(":status", "200")]), false);
         ce.clear();
         pump(&mut c, &mut s, &mut ce, &mut se);
         let order: Vec<&str> = ce.iter().map(|e| match e { Event::Headers { .. } => "head", Event::Data { end: true, .. } => "data, end", Event::Data { .. } => "data", Event::Trailers { .. } => "trailers", Event::Closed { .. } => "closed", _ => "other" }).collect();
         let want: &[&str] = if trailers { &["head", "data", "trailers", "closed"] } else { &["head", "data, end", "closed"] };
-        t.check(&format!("a server's data before its head waits for it ({early} bytes before, {order:?})"), early == 0 && hints && went && order == want && body_of(&ce, 1) == b"abc");
+        t.check(&format!("a server's data before its head waits for it, a 103 does not ({early} bytes before, 103 {hints}, {order:?})"), early == 0 && hints && went && order == want && body_of(&ce, 1) == b"abc");
     }
     let (mut c, mut s) = (Conn::client(Config::default()), Conn::server(Config::default()));
     let (mut ce, mut se) = (Vec::new(), Vec::new());
@@ -838,10 +858,23 @@ fn h2_refusals(t: &mut T) {
     let mut c = Conn::client(Config::default());
     let _ = c.take_out();
     c.push(&fr(h2::SETTINGS, 0, 0, &[]));
-    let id = c.request(&req("GET", "/"), true).unwrap_or(1);
-    c.push(&fr(h2::WINDOW_UPDATE, 0, id, &(0x7fff_ffffu32 - 65_535).to_be_bytes()));
-    c.push(&fr(h2::SETTINGS, 0, 0, &[0, 4, 0, 1, 0, 0]));
-    t.check("SETTINGS_INITIAL_WINDOW_SIZE past a full window of a stream done sending: no FLOW_CONTROL_ERROR", !c.dead());
+    // (the window full while the stream still sends, then its end; one that goes on sending is the
+    // error)
+    let full = |c: &mut Conn, end: bool| {
+        let id = c.request(&req("POST", "/"), false).unwrap_or(1);
+        c.push(&fr(h2::WINDOW_UPDATE, 0, id, &(0x7fff_ffffu32 - 65_535).to_be_bytes()));
+        if end {
+            c.end(id);
+        }
+        let alive = !c.dead() && c.is_open(id);
+        c.push(&fr(h2::SETTINGS, 0, 0, &[0, 4, 0, 1, 0, 0]));
+        (alive, c.dead())
+    };
+    let done = full(&mut c, true);
+    let mut c = Conn::client(Config::default());
+    let _ = c.take_out();
+    c.push(&fr(h2::SETTINGS, 0, 0, &[]));
+    t.eq("SETTINGS_INITIAL_WINDOW_SIZE past a full window: no FLOW_CONTROL_ERROR for a stream done sending, one for a stream that is not (alive before, dead after)", (done, full(&mut c, false)), ((true, false), (true, true)));
     // an error after a GOAWAY of NO_ERROR: a second GOAWAY, fatal, with the same last stream
     let mut s = raw_server(Config::default());
     s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, 1, &block(&mut Encoder::new(), &req("GET", "/"))));
@@ -1830,6 +1863,36 @@ fn h2_client_waits(t: &mut T) {
         let got = [judge(true, &[(0, set()), (8, head()), (25, data())]), judge(true, &[(0, set()), (25, head())]), judge(false, &[(8, data()), (25, data())]), judge(false, &[(25, data())])];
         t.eq("a wait is late by what it is for, not by what comes after it (head at 8 then DATA at 25, head at 25; DATA at 8 then 25, at 25)", got, [Some(false), Some(true), Some(false), Some(true)]);
     }
+    // a wait for a place moves on only when there is one: a stream that ends under a limit of 0 (at 8 ms
+    // of 10) gives none, so the place of 15 ms is late; under a limit of 1 the same end gives it in time
+    {
+        let judge = |limit: u8, up: bool| {
+            let h = netio::h2::H2Client::new(alloc::boxed::Box::new(LateReads(plat::sync::Mutex::new(Default::default()))), 10).ok()?;
+            h.open(&request_fields("GET", "http", "localhost", "/one", &Headers::new()), &[], None).ok()?;
+            let t0 = plat::time_us();
+            let set = |n: u8| fr(h2::SETTINGS, 0, 0, &[0, 3, 0, 0, 0, n]);
+            let (a, b, c) = (set(limit), fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, 1, &[0x88]), set(1));
+            let mut reads: Vec<(u64, &[u8])> = alloc::vec![(t0, &a[..]), (t0 + 8000, &b[..])];
+            if up {
+                reads.push((t0 + 15_000, &c[..]));
+            }
+            Some(h.test_place(t0 + 10_000, 10_000, &reads))
+        };
+        t.eq("a wait for a place: a stream's end under a limit of 0 moves it on by nothing (late, a place now)", [judge(0, false), judge(0, true), judge(1, false)], [Some((false, false)), Some((true, true)), Some((false, true))]);
+    }
+    // a connection made for a request with a deadline: its preface goes within that (a peer that takes
+    // nothing: 100 ms, not the connection's 5 s), and later writes have the connection's timeout
+    {
+        let stuck = WriteFor(Arc::new(plat::sync::Mutex::new(Vec::new())), true);
+        let t0 = plat::time_us();
+        let r = netio::h2::H2Client::new_by(alloc::boxed::Box::new(stuck), 5000, Some(t0 + 100_000));
+        let ms = (plat::time_us() - t0) / 1000;
+        let over = netio::h2::H2Client::new_by(alloc::boxed::Box::new(WriteFor(Arc::new(plat::sync::Mutex::new(Vec::new())), false)), 5000, Some(plat::time_us()));
+        let log = Arc::new(plat::sync::Mutex::new(Vec::new()));
+        let fine = netio::h2::H2Client::new_by(alloc::boxed::Box::new(WriteFor(log.clone(), false)), 5000, Some(plat::time_us() + 1_000_000)).is_ok();
+        let set = log.lock().clone();
+        t.check(&format!("a connection's preface keeps to its request's deadline ({:?} after {ms} ms; past it {:?}; in time {fine}, write timeouts {set:?})", r.as_ref().err().map(|e| format!("{e}")), over.as_ref().err().map(|e| format!("{e}"))), r.as_ref().err().is_some_and(&timed_out) && (80..2000).contains(&ms) && over.as_ref().err().is_some_and(&timed_out) && fine && set.len() == 2 && set[0] <= 1000 && set[1] == 5000);
+    }
     // a server that answers with one 103 and then ends the connection: no hint to go again (the
     // request reached the server)
     if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
@@ -2044,6 +2107,27 @@ impl netio::Stream for Recorded {
         Ok(())
     }
     fn set_timeouts(&self, _: Option<u32>, _: Option<u32>) {}
+}
+
+/// a peer whose writes are taken at once, or (true) not at all: the write timeout passes then; the write
+/// timeouts set
+struct WriteFor(Arc<plat::sync::Mutex<Vec<u32>>>, bool);
+
+impl netio::Stream for WriteFor {
+    fn read(&self, _: &mut [u8]) -> plat::net::NetResult<usize> {
+        Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0))
+    }
+    fn write_all(&self, _: &[u8]) -> plat::net::NetResult<()> {
+        if self.1 {
+            let ms = self.0.lock().last().copied().unwrap_or(0);
+            plat::sleep_ms(ms.min(8000));
+            return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+        }
+        Ok(())
+    }
+    fn set_timeouts(&self, _: Option<u32>, write_ms: Option<u32>) {
+        self.0.lock().push(write_ms.unwrap_or(u32::MAX));
+    }
 }
 
 /// a peer by a script: each read takes its time, whatever its timeout (as one whose thread is woken

@@ -644,6 +644,11 @@ impl Encoder {
         true
     }
 
+    /// the sections sent that name dynamic entries and are neither acknowledged nor cancelled
+    pub fn open_sections(&self) -> usize {
+        self.sections.values().map(|q| q.len()).sum()
+    }
+
     /// the encoder stream's bytes made and not taken yet
     pub fn waiting(&self) -> usize {
         self.out.len()

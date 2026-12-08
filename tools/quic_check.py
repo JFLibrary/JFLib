@@ -88,7 +88,7 @@ def start(args, ready="ready", wait=20):
     for _ in range(3):
         port = free_udp_port()
         err = tempfile.TemporaryFile(mode="w+")
-        p = subprocess.Popen([a.replace("PORT", str(port)) for a in args], stdout=subprocess.PIPE, stderr=err, text=True)
+        p = subprocess.Popen([str(port) if a == "PORT" else a for a in args], stdout=subprocess.PIPE, stderr=err, text=True)
         box = []
         # (this try's process and box bound now: a reader of an earlier try that runs late reads
         # its own process, never this one's line)
@@ -340,6 +340,8 @@ async def client(port, ca, mode, paths):
             # ours that named its table) -- the dynamic table in use, not only the static one
             print("qpack", c.qp[0], c.qp[1], flush=True)
         print("suite", c._quic.tls.key_schedule.cipher_suite.name if c._quic.tls.key_schedule else "?", flush=True)
+        # the Retry packets it took (aioquic counts those with a valid integrity tag)
+        print("retries", c._quic._retry_count, flush=True)
         # a resumption needs the ticket, which comes in a frame of its own: waited for (2 s)
         if mode in ("resume", "early"):
             for _ in range(40):
@@ -381,8 +383,6 @@ if __name__ == "__main__":
 def ensure_aioquic():
     """aioquic and pylsqpack to import from PY (the kept folder, or this run's own) -> why not, or """""
     global PY
-    if not ((PY / "aioquic").is_dir() and (PY / "pylsqpack").is_dir()):
-        print("  (aioquic: installing from PyPI into build/py-aioquic, wheels only)")
     # the versions of the documented runs (docs/EXTERNAL_SUITES.md); delete build/py-aioquic for
     # them anew
     packages, why = pypi_dir.ensure(PY, ["aioquic", "pylsqpack"], ["--only-binary", ":all:", "aioquic==1.9.2", "pylsqpack==1.1.3"], 600)
@@ -435,6 +435,7 @@ def aioquic_side(t, tmp):
         try:
             r = py("client", port, ca, "plain", "/5000000", "/1", "/100000")
             got_all(t, "aioquic client: 5 MB, 1 byte, 100 KB" + tag, r, ["/5000000", "/1", "/100000"])
+            t.check(f"retries {int(retry)}\n" in r.stdout, f"aioquic client: {'a Retry came first' if retry else 'no Retry came'}" + tag, r.stdout[-300:])
             if retry:
                 continue
             paths = ["/%d" % (1000 * (i + 1)) for i in range(20)]
@@ -850,14 +851,16 @@ def qpack_side(t, tmp):
 
 def suite(t, name, fn, *args):
     """one suite: a process of it still running after its time (subprocess's TimeoutExpired, the
-    process killed) or a thread that does not start (RuntimeError) is a failed check of this suite,
-    and the other suites still run"""
+    process killed), one that does not start (OSError: found, but not to be run) or a thread that does
+    not (RuntimeError) is a failed check of this suite, and the other suites still run"""
     print(name)
     try:
         fn(t, *args)
     except subprocess.TimeoutExpired as e:
         cmd = " ".join(str(x) for x in e.cmd) if isinstance(e.cmd, (list, tuple)) else str(e.cmd)
         t.check(False, f"{name}: every process ended in time", f"{cmd[:200]} still running after {e.timeout} s")
+    except OSError as e:
+        t.check(False, f"{name}: every process started", str(e))
     except RuntimeError as e:
         t.check(False, f"{name}: every thread started", str(e))
 

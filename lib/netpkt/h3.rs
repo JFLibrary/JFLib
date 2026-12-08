@@ -208,8 +208,8 @@ struct Req {
     inbuf: Vec<u8>,
     fin: bool,
     phase: In,
-    /// when the peer opened it (a server's request stream; 0: ours)
-    since: u64,
+    /// when its first bytes came (a server's request stream; None: none yet, or ours)
+    since: Option<u64>,
     data_left: u64,
     blocked: bool,
     content_length: Option<u64>,
@@ -233,7 +233,7 @@ struct Req {
 
 impl Req {
     fn new() -> Req {
-        Req { inbuf: Vec::new(), fin: false, phase: In::Head, since: 0, data_left: 0, blocked: false, content_length: None, body: 0, head: false, head_alone: false, to_head: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false, skip: 0 }
+        Req { inbuf: Vec::new(), fin: false, phase: In::Head, since: None, data_left: 0, blocked: false, content_length: None, body: 0, head: false, head_alone: false, to_head: false, told_data: false, sent_head: false, sent_end: false, told_end: false, read_end: false, skip: 0 }
     }
 }
 
@@ -260,6 +260,8 @@ pub struct Conn {
     peer_enc: Option<u64>,
     peer_dec: Option<u64>,
     peer_settings: Option<Settings>,
+    /// a server: the request streams opened of which nothing came yet
+    unbegun: BTreeSet<u64>,
     /// a server's limit for a request head (set_head_timeout)
     head_timeout: Option<u64>,
     uni: BTreeMap<u64, Uni>,
@@ -318,6 +320,7 @@ impl Conn {
             peer_enc: None,
             peer_dec: None,
             peer_settings: None,
+            unbegun: BTreeSet::new(),
             head_timeout: None,
             uni: BTreeMap::new(),
             streams: BTreeMap::new(),
@@ -365,6 +368,13 @@ impl Conn {
         self.streams.contains_key(&stream)
     }
 
+    /// (tests) the sections sent that name the peer's dynamic table and are neither acknowledged nor
+    /// cancelled
+    #[doc(hidden)]
+    pub fn test_open_sections(&self) -> usize {
+        self.enc.open_sections()
+    }
+
     /// the entries the peer's QPACK encoder has inserted into this side's table so far
     pub fn peer_inserts(&self) -> u64 {
         self.dec.insert_count()
@@ -410,7 +420,7 @@ impl Conn {
         }
     }
 
-    /// a server: microseconds a request stream's head may take from the stream's opening until
+    /// a server: microseconds a request stream's head may take from the stream's first bytes until
     /// its fields are read (None: no limit): its HEADERS whole and, when they name dynamic
     /// entries not inserted yet, those inserts (the peer's encoder stream) -- past it the stream
     /// is reset with H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
@@ -745,14 +755,14 @@ impl Conn {
         }
     }
 
-    /// a server: the request streams whose head has not been read yet (not whole, or whole and
-    /// blocked on QPACK inserts), with when each was opened (set_head_timeout's limit counts
+    /// a server: the request streams whose head has begun and not been read yet (not whole, or whole
+    /// and blocked on QPACK inserts), with when its first bytes came (set_head_timeout's limit counts
     /// from there)
     pub fn heads_waiting(&self) -> Vec<(u64, u64)> {
         if !self.server {
             return Vec::new();
         }
-        self.streams.iter().filter(|(_, r)| r.phase == In::Head).map(|(id, r)| (*id, r.since)).collect()
+        self.streams.iter().filter(|(_, r)| r.phase == In::Head).filter_map(|(id, r)| r.since.map(|s| (*id, s))).collect()
     }
 
     /// cancels a request stream both ways
@@ -767,6 +777,7 @@ impl Conn {
     /// or not even come) gets a Stream Cancellation (RFC 9204 2.2.2.2), so the peer's encoder
     /// does not keep the entries it may refer to
     fn forget(&mut self, id: u64) {
+        self.unbegun.remove(&id);
         if let Some(r) = self.streams.remove(&id) {
             if r.blocked || r.phase != In::Done {
                 self.dec.cancel(id);
@@ -813,13 +824,16 @@ impl Conn {
                         self.uni.insert(id, Uni::Unknown(Vec::new()));
                     } else if self.server {
                         if self.goaway_sent.is_some_and(|g| id >= g) {
-                            // past our GOAWAY: refused, the client may retry it
+                            // past our GOAWAY: refused, the client may retry it; its head is not read, so
+                            // its encoder hears that its section's references go (RFC 9204 2.2.2.2)
                             let _ = self.q.reset(id, H3_REQUEST_REJECTED);
                             let _ = self.q.stop(id, H3_REQUEST_REJECTED);
+                            self.dec.cancel(id);
                             continue;
                         }
                         self.max_request = Some(self.max_request.map_or(id, |m| m.max(id)));
-                        self.streams.insert(id, Req { since: now, ..Req::new() });
+                        self.streams.insert(id, Req::new());
+                        self.unbegun.insert(id);
                     } else {
                         // servers open no bidirectional streams (6.1)
                         self.fail(H3_STREAM_CREATION_ERROR, "a bidirectional stream opened by the server", now);
@@ -848,6 +862,17 @@ impl Conn {
                 }
                 quic::Event::Closed { app, code, reason, by_peer } => self.events.push_back(Event::Closed { app, code, reason, by_peer }),
                 other => self.events.push_back(Event::Quic(other)),
+            }
+        }
+        // a request begins with its first bytes, not with the stream's opening: QUIC opens the lower
+        // streams with a higher one, and theirs may come later
+        if !self.unbegun.is_empty() {
+            let begun: Vec<u64> = self.unbegun.iter().copied().filter(|id| self.q.stream_begun(*id)).collect();
+            for id in begun {
+                self.unbegun.remove(&id);
+                if let Some(r) = self.streams.get_mut(&id) {
+                    r.since = Some(now);
+                }
             }
         }
         readable.sort_unstable();
