@@ -30,6 +30,11 @@ use render3d::ktx2::Ktx2;
 use render3d::{Instance, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, Mip, Renderer, Sampling, Scene, TexelFormat, TextureId, TextureRef,
                Transform, Wrap};
 
+/// textures put up per update unless set (CellScene::set_textures_per_update): 33 textures and a cell of 86 000 triangles in
+/// one frame took a second (the texture arrays grow by copying), 4 at a time kept the worst frame of the style sample's
+/// streaming at 20 ms (docs/GAMECORE.md "Zellen und Nachladen")
+pub const TEXTURES_PER_UPDATE: u32 = 4;
+
 /// a texture of the pack as its KTX2 file has it (an Asset; BC7 or RGBA8)
 pub struct KtxTexture(pub Ktx2);
 
@@ -190,12 +195,12 @@ impl CellScene {
             textures: alloc::vec![TexState::default(); n],
             materials: alloc::vec![MatState::default(); pack.materials.len()],
             cells: BTreeMap::new(),
-            textures_per_update: 0,
+            textures_per_update: TEXTURES_PER_UPDATE,
             last: CellSceneStats::default(),
         }
     }
 
-    /// at most this many textures go up per update (0, the default: all that are ready)
+    /// at most this many textures go up per update (TEXTURES_PER_UPDATE unless set; 0: all that are ready)
     pub fn set_textures_per_update(&mut self, n: u32) {
         self.textures_per_update = n;
     }

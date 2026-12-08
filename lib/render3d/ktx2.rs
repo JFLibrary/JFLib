@@ -9,9 +9,9 @@
 //                                            or count that does not fit (the levels must lie where the specification puts
 //                                            them: the smallest first, each aligned, after the descriptor and the
 //                                            key-value data), never panics
-//   ktx2.levels()                            TextureLevels for Renderer::add_texture_levels
+//   ktx2.with_levels(|l| ...)                TextureLevels for Renderer::add_texture_levels
 //
-// The subset (docs/RENDER3D.md "Komprimierte Texturen"): vkFormat VK_FORMAT_BC7_UNORM_BLOCK (145) and BC7_SRGB_BLOCK (146),
+// The subset (docs/GAMECORE.md "Komprimierte Texturen"): vkFormat VK_FORMAT_BC7_UNORM_BLOCK (145) and BC7_SRGB_BLOCK (146),
 // VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression
 // (the files are compressed by BC7 itself; Zstandard would cost a second decoder for a third of the bytes); every level.
 // BC5 for normal maps is not taken: render3d keeps one format per array and reads normals as rgb (a texture of BC5 would need
