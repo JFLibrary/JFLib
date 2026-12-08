@@ -555,6 +555,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "game2"
+version = "0.1.0"
+dependencies = [
+ "game2_core",
+ "jflib-anim",
+ "jflib-base",
+ "jflib-build",
+ "jflib-game",
+ "jflib-game-render3d",
+ "jflib-gltf",
+ "jflib-gpu",
+ "jflib-img-png",
+ "jflib-physics",
+ "jflib-plat",
+ "jflib-render3d",
+ "jflib-rt",
+ "jflib-style-winui",
+ "jflib-text",
+ "jflib-ui",
+]
+
+[[package]]
+name = "game2_core"
+version = "0.1.0"
+dependencies = [
+ "jflib-anim",
+ "jflib-game",
+ "jflib-physics",
+ "jflib-rt",
+]
+
+[[package]]
 name = "gamecad"
 version = "0.1.0"
 dependencies = [
