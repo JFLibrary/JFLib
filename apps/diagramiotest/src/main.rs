@@ -150,7 +150,8 @@
 //                                         -alle-kontrast.png every master of the stencil
 //   diagramiotest --write-jd49-probe DIR   (JD49) probeblatt-jd49.png and .vsdx: the eleven
 //                                         organization chart styles, two small charts
-//                                         (stencil_orgstyles.rs)
+//                                         (stencil_orgstyles.rs); --write-jd49-gegenprobe DIR the files
+//                                         of the Visio counter-check
 //   diagramiotest --write-jd33-probe DIR   (JD33) probeblatt-jd33.png and .vsdx: the timelines,
 //                                         milestones, intervals, today, elapsed time and an example
 //                                         with an expanded timeline (stencil_timeline.rs);
@@ -558,6 +559,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd49-probe") {
         // (JD49) probeblatt-jd49.png and .vsdx: the organization chart styles
         return stencil_orgstyles::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd49-gegenprobe") {
+        // (JD49) the stencils, drawings with every master and switched charts for Visio
+        return stencil_orgstyles::gegenprobe(&dir);
     }
     if let Some(file) = arg(&args, "--write-orgchart-visio-like") {
         // (JD28) the fixture of JFDiagrammer's orgchart_visio.uis

@@ -59,9 +59,9 @@ BX:  Value = Width*0.7
 BW:  Value = User.BH*1.4
 BO:  Value = User.BH*0.25
 # der Platz des Fotos (Seite, linker und unterer Rand), der freie Rand um den Text
-PS:  Value = MAX(Height-User.PB-User.Pad*0.5,0.04 in)
+PS:  Value = MAX(MIN(Height-User.BY-User.BH-User.BO-User.Pad,Width*0.32),0.04 in)
 PL:  Value = User.Pad
-PB:  Value = User.BY+User.BH+User.BO+User.Pad*0.5
+PB:  Value = Height-User.PS-User.Pad*0.5
 TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
 TR:  Value = User.Pad
 TT:  Value = User.Pad*0.5

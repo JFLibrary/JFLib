@@ -493,3 +493,166 @@ fn designs(h: &mut H, docs: &[(usize, Document)]) {
         h.check(&format!("stencils/orgstyles/design/{}", d.name), cards.len() == docs.len() && bad.is_empty(), format!("{} cards, {bad:?}", cards.len()));
     }
 }
+
+// ---------------------------------------------------------------- the Visio counter-check
+
+// every master of style i on `page` (its 15: the cards with and without the photo's place, the
+// lines, the team frame, the markers, the titles), labelled
+fn all_of(tx: &mut Transaction, eng: &mut Engine, src: &Document, st: &Document, page: PageRef, i: usize) {
+    let key = STYLES[i].1;
+    let label = |tx: &mut Transaction, x: f64, y: f64, t: &str| {
+        put(tx, st, page, "Text box", (x, y), (54.0, 6.0), Some(t), &crate::stencil_business::centred);
+    };
+    label(tx, 150.0, 285.0, &format!("{} {} – alle Master", STYLES[i].3, STYLES[i].2));
+    for (row, photo) in [false, true].iter().enumerate() {
+        let y = 255.0 - row as f64 * 50.0;
+        for (k, base) in BASES[..7].iter().enumerate() {
+            let x = 35.0 + k as f64 * 57.0;
+            let staff = *base == "Staff";
+            card(tx, eng, src, page, &name_u(base, key), (x, if staff { y - 5.0 } else { y }), None, *photo);
+            if row == 0 {
+                label(tx, x, if staff { y - 27.0 } else { y - 22.0 }, base);
+            }
+        }
+    }
+    for (k, base) in BASES[7..10].iter().enumerate() {
+        let x = 20.0 + k as f64 * 57.0;
+        if let Some(l) = crate::stencil_business::put_1d(tx, src, page, &name_u(base, key), (x, 140.0), (x + 30.0, 120.0)) {
+            recalc_shape(tx, eng, l);
+        }
+    }
+    if let Some(f) = put(tx, src, page, &name_u("Team frame", key), (260.0, 125.0), (0.0, 0.0), None, &none) {
+        recalc_shape(tx, eng, f);
+    }
+    for (k, base) in ["Three positions", "Multiple shapes"].iter().enumerate() {
+        if let Some(s) = put(tx, src, page, &name_u(base, key), (50.0 + k as f64 * 80.0, 60.0), (0.0, 0.0), None, &none) {
+            recalc_shape(tx, eng, s);
+        }
+    }
+    for (k, base) in ["Title/Date", "Title"].iter().enumerate() {
+        if let Some(s) = put(tx, src, page, &name_u(base, key), (300.0, 70.0 - k as f64 * 25.0), (0.0, 0.0), None, &none) {
+            recalc_shape(tx, eng, s);
+        }
+    }
+}
+
+// a chart of SH-049's cards (PEOPLE) on `page`, Anna with a photo, a team frame around Lea and
+// Mehmet, then (style i > 0) switched to style i as Organigramm › Shapes does -> its cards
+fn switched(tx: &mut Transaction, eng: &mut Engine, page: PageRef, i: usize, photo: &[u8]) -> Option<Vec<ShapeRef>> {
+    let cards = chart(tx, eng, page, 0, (20.0, 270.0))?;
+    let _ = orgchart::set_photo(tx, eng, cards[0], photo);
+    team_frame(tx, eng, page, 0, &cards)?;
+    if i == 0 {
+        return Some(cards);
+    }
+    let src = built(STYLES[i].0).ok()?;
+    let mut ms = alloc::collections::BTreeMap::new();
+    for (k, &m) in &data::Masters::of(&src).cards {
+        ms.insert(*k, instance::import_master(tx, &src, m).ok()?);
+    }
+    let all = orgchart::chart(tx.doc(), Owner::Page(page)).cards;
+    let new = orgchart::set_design(tx, eng, &all, &ms, STYLES[i].1, 0).ok()?;
+    edit_follow(tx, eng, page, &new);
+    Some(new)
+}
+
+// the lines of moved or replaced cards routed again (as the app's edit_canvas::follow)
+fn edit_follow(tx: &mut Transaction, eng: &mut Engine, page: PageRef, shapes: &[ShapeRef]) {
+    let owner = Owner::Page(page);
+    let deps = diagram_core::glue::dependents(tx.doc(), owner, shapes);
+    let _ = diagram_core::glue::update(tx, eng, &deps);
+}
+
+/// diagramiotest --write-jd49-gegenprobe DIR: the files of the Visio counter-check of JD49 --
+/// schablonen/: the ten stencils (.vssx, metric); JD49-Probeblatt.vsdx; JD49-Alle-Shapes.vsdx (a
+/// page per style, every master); JD49-Umgestellt.vsdx (a chart of Karten with a photo and a team
+/// frame, switched to Münze, Tafel, Formenspiel and Perspektive; on the last page only Lea in
+/// Stein); with a PNG of each page
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    for &(folder, _, _, _) in STYLES.iter().skip(1) {
+        match stencil::build_vssx(&files_of("stencils", folder), Measure::Metric) {
+            Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+            Err(e) => {
+                out(&format!("error: stencils/{folder}/{e}\n"));
+                ok = false;
+            }
+        }
+    }
+    match probe_doc() {
+        Some((doc, _)) => ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD49-Probeblatt.vsdx")),
+        None => ok = false,
+    }
+    let Ok(st) = crate::stencil_business::built("standard") else { return 1 };
+    // every master, a page per style
+    let Some((mut doc, first)) = sheet_doc(420.0, 297.0) else { return 1 };
+    doc.fields.now = clock();
+    {
+        let mut tx = doc.transaction("Alle Shapes");
+        let mut eng = crate::stencil_software::metrics_engine();
+        for (n, &(folder, _, de, _)) in STYLES.iter().enumerate().skip(1) {
+            let page = if n == 1 {
+                first
+            } else {
+                match tx.add_page_like(first, de, de, false, None) {
+                    Ok(p) => p,
+                    Err(_) => return 1,
+                }
+            };
+            let Ok(src) = built(folder) else { return 1 };
+            all_of(&mut tx, &mut eng, &src, &st, page, n);
+        }
+        let _ = tx.commit();
+    }
+    ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD49-Alle-Shapes.vsdx"));
+    let pages: Vec<PageRef> = doc.pages().collect();
+    for (k, &p) in pages.iter().enumerate() {
+        ok &= render_page(&mut doc, p, &format!("{dir}/JD49-Alle-Shapes-{}.png", STYLES[k + 1].0), 90.0);
+    }
+    // a chart switched to other styles
+    let photo = plat::read_file("apps/JFDiagrammer/tests/orgchart_fotos/anna.png").unwrap_or_else(photo_png);
+    let Some((mut doc, first)) = sheet_doc(420.0, 297.0) else { return 1 };
+    doc.fields.now = clock();
+    {
+        let mut tx = doc.transaction("Umgestellt");
+        let mut eng = crate::stencil_software::metrics_engine();
+        let _ = tx.set_user(SheetRef::Page(first), orgchart::SPACING, Value::Num(2.0), None);
+        for (n, i) in [6usize, 10, 8, 7, 0].iter().enumerate() {
+            let page = if n == 0 {
+                first
+            } else {
+                match tx.add_page_like(first, STYLES[*i].2, STYLES[*i].2, false, None) {
+                    Ok(p) => p,
+                    Err(_) => return 1,
+                }
+            };
+            let _ = tx.set_user(SheetRef::Page(page), orgchart::SPACING, Value::Num(2.0), None);
+            let Some(cards) = switched(&mut tx, &mut eng, page, *i, &photo) else {
+                out(&format!("error: the chart in {}\n", STYLES[*i].2));
+                return 1;
+            };
+            // the last page: Karten with Lea alone in Stein
+            if *i == 0 {
+                let Ok(src) = built("org_stone") else { return 1 };
+                let mut ms = alloc::collections::BTreeMap::new();
+                for (k, &m) in &data::Masters::of(&src).cards {
+                    if let Ok(l) = instance::import_master(&mut tx, &src, m) {
+                        ms.insert(*k, l);
+                    }
+                }
+                if let Ok(new) = orgchart::set_design(&mut tx, &mut eng, &[cards[4]], &ms, "Stone", 0) {
+                    edit_follow(&mut tx, &mut eng, page, &new);
+                }
+            }
+        }
+        let _ = tx.commit();
+    }
+    // the first page is named after its style
+    ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD49-Umgestellt.vsdx"));
+    let pages: Vec<PageRef> = doc.pages().collect();
+    for (k, &p) in pages.iter().enumerate() {
+        ok &= render_page(&mut doc, p, &format!("{dir}/JD49-Umgestellt-{}.png", k + 1), 90.0);
+    }
+    if ok { 0 } else { 1 }
+}

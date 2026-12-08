@@ -117,8 +117,9 @@ class Style:
 
     # the photo slot (left, bottom, side) and the free space around the text
     pl = "U.Pad"
-    pb = "U.Pad"
-    ps = "MAX(Height-U.Pad*2,0.04 in)"
+    # the slot at the top (Mitarbeitende: beside the heading), at most a third of the width
+    pb = "Height-U.PS-U.Pad"
+    ps = "MAX(MIN(Height-U.Pad*2,Width*0.32),0.04 in)"
     tl = "U.PL+IF(U.JFD_ShowPhoto,U.PS+U.Pad,0)"
     tr = "U.Pad"
     tt = "U.Pad*0.5"
@@ -157,10 +158,10 @@ class Pips(Style):
     words = T("Augenzahl, Würfel, Punkte", "pips, die, dots", "puntos, dado", "punti, dado", "points, dé")
     motif = ("rechts ein Würfel in der Farbe der Art, seine Augen zeigen die Art (Führung drei, Leitung zwei,\n"
              "# Positionen eins, Mitarbeitende sechs, die freie Stelle keins)")
-    tr = "U.DS+U.Pad*1.5"
+    tr = "U.DS+IF(U.JFD_ShowPhoto,U.Pad,U.Pad*1.5)"
 
     def cells(self, k):
-        return (cell("DS", "MIN(Height,Width*0.4)*IF(User.JFD_ShowPhoto,0.3,0.45)",
+        return (cell("DS", "MIN(Height,Width*0.4)*IF(User.JFD_ShowPhoto,0.25,0.45)",
                      "die Seite des Würfels (kleiner neben einem Foto), sein linker und unterer Rand")
                 + cell("DX", "Width-User.Pad-User.DS") + cell("DY", "(Height-User.DS)*0.5"))
 
@@ -246,8 +247,8 @@ class Belt(Style):
     words = T("Gürtel, Band, Schnalle", "belt, band, buckle", "cinturón, banda, hebilla", "cintura, fascia, fibbia",
               "ceinture, bande, boucle")
     motif = "unten ein Gürtel in der Farbe der Art um die Karte, mit einer Schnalle in einem dunkleren Ton"
-    pb = "U.BY+U.BH+U.BO+U.Pad*0.5"
-    ps = "MAX(Height-U.PB-U.Pad*0.5,0.04 in)"
+    pb = "Height-U.PS-U.Pad*0.5"
+    ps = "MAX(MIN(Height-U.BY-U.BH-U.BO-U.Pad,Width*0.32),0.04 in)"
     tb = "U.BY+U.BH+U.BO+U.Pad*0.25"
 
     def cells(self, k):
@@ -333,7 +334,8 @@ class Perspective(Style):
               "prospettiva, 3D, profondità", "perspective, 3D, profondeur")
     motif = ("die Karte schräg von vorn wie die 3D-Blöcke (JD37): oben ein heller, rechts ein voller Ton der Farbe\n"
              "# der Art, Licht von links oben")
-    ps = "MAX(Height-U.DP-U.Pad*2,0.04 in)"
+    ps = "MAX(MIN(Height-U.DP-U.Pad*2,Width*0.32),0.04 in)"
+    pb = "Height-U.DP-U.PS-U.Pad"
     tr = "U.DP+U.Pad"
     tt = "U.DP+U.Pad*0.5"
 

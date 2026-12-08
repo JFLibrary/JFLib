@@ -61,9 +61,9 @@ BT:  Value = 0.8 mm
      Value.us = 0.03 in
 C:  Value = MIN(Height*0.3,Width*0.12)
 # der Platz des Fotos (Seite, linker und unterer Rand), der freie Rand um den Text
-PS:  Value = MAX(Height-User.Pad*2,0.04 in)
+PS:  Value = MAX(MIN(Height-User.Pad*2,Width*0.32),0.04 in)
 PL:  Value = User.BS+User.BG+User.BT+User.Pad
-PB:  Value = User.Pad
+PB:  Value = Height-User.PS-User.Pad
 TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
 TR:  Value = User.Pad*0.5+User.C*0.35
 TT:  Value = User.Pad*0.5

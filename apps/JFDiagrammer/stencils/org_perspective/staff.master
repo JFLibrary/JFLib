@@ -56,9 +56,9 @@ Pad:  Value = 2 mm
 # die Tiefe nach rechts oben (45°)
 DP:  Value = MIN(Height*0.15,Width*0.06)
 # der Platz des Fotos (Seite, linker und unterer Rand), der freie Rand um den Text
-PS:  Value = MAX(Height-User.DP-User.Pad*2,0.04 in)
+PS:  Value = MAX(MIN(Height-User.DP-User.Pad*2,Width*0.32),0.04 in)
 PL:  Value = User.Pad
-PB:  Value = User.Pad
+PB:  Value = Height-User.DP-User.PS-User.Pad
 TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
 TR:  Value = User.DP+User.Pad
 TT:  Value = User.DP+User.Pad*0.5
