@@ -76,7 +76,7 @@ fn edge_after(i: usize, n: usize, reversed: bool) -> usize {
 /// the export of a plan (with its check report: the fronts and the tram's streets); `source`: the plan's file name
 pub fn jfs(p: &Plan, rep: &Report, source: &str) -> String {
     let mut o = String::with_capacity(4096 + p.items.len() * 200);
-    o.push_str(&format!("// citymap.jfs -- the plan {} of GameCAD ({}), written by `gamecad --export`.\n", s(&p.name), source));
+    o.push_str(&format!("// citymap.jfs -- the plan {} of GameCAD ({}), written by GameCAD's export.\n", s(&p.name), source));
     o.push_str("// Do not edit: draw in GameCAD and export again (apps/gamecad/README.md).\n");
     o.push_str("// Ground coordinates of game 2: [x, z] in metres, x east, z south; rings counter-clockwise seen from above;\n");
     o.push_str("// a parcel's front runs from a to b with the parcel on its left (seen from above), its way on its right.\n\n");

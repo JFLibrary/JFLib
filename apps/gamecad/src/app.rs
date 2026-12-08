@@ -5,8 +5,9 @@
 // street, lane, path, river, line, area, point, bridge, measure) live in tools.rs.  Every change goes through `edit`:
 // a copy of the plan onto the undo stack, the plan changed, the drawing of the changed items made again.
 //
-//   gamecad [PLAN.citymap] [--open PLAN] [--camera X Y M_PER_PX] [--no-gpu]
-//   (--camera: the view's first camera, for scripts; --no-gpu: the view paints through render2d's CPU path)
+//   gamecad [PLAN.citymap] [--open PLAN] [--camera X Y M_PER_PX] [--no-gpu] [--save-dir DIR]
+//   (--camera: the view's first camera, for scripts; --no-gpu: the view paints through render2d's CPU path; --save-dir:
+//   where a new plan is saved and exported first)
 
 use alloc::format;
 use alloc::rc::Rc;
@@ -193,6 +194,8 @@ pub struct Editor {
     pub measure: Vec<[f64; 2]>,
     pub measure_done: bool,
     pub drag: Drag,
+    /// the last press was the second of a double click
+    pub press_double: bool,
     /// the plan before a drag changed it (pushed onto the undo stack when the drag ends)
     pub before: Option<Plan>,
     /// the pointer over the view (px), in the drawing (snapped), the snap's kind
@@ -214,6 +217,8 @@ pub struct Editor {
     pub about: Shared<i32>,
     /// the camera asked for on the command line, applied once the view has its size
     pub first_cam: Option<render2d::Camera>,
+    /// where a plan without a file is saved and exported first (--save-dir; else the working folder)
+    pub save_dir: Option<String>,
     pub fitted: bool,
     /// the item whose name is being typed and has its undo step already (u32::MAX: the plan's; 0: none)
     pub name_of: u32,
@@ -242,6 +247,7 @@ impl Editor {
             measure: Vec::new(),
             measure_done: false,
             drag: Drag::None,
+            press_double: false,
             before: None,
             pointer: None,
             at: [0.0, 0.0],
@@ -260,6 +266,7 @@ impl Editor {
             msg_text: String::new(),
             about: Shared::new(0),
             first_cam: None,
+            save_dir: None,
             fitted: false,
             name_of: 0,
         }
@@ -331,15 +338,25 @@ impl Editor {
         self.changed(ids);
     }
 
-    /// the selection's highlight
+    /// the selection's highlight (blue); the chosen finding's first thing orange, as on the inspection sheets
     pub fn highlight(&mut self) {
+        let first = match self.report.as_ref().and_then(|r| r.findings.get(self.finding.max(0) as usize)) {
+            Some(f) if self.finding >= 0 => f.a,
+            _ => 0,
+        };
         let v = self.view.borrow_mut();
         let mut d = v.d.borrow_mut();
-        d.s.clear_highlights(render2d::HL_SELECTED);
+        d.s.clear_highlights(render2d::HL_SELECTED | render2d::HL_HOVER);
         for &id in &self.sel {
             let es = d.entities(id).to_vec();
             for e in es {
                 let _ = d.s.set_highlight(e, render2d::HL_SELECTED);
+            }
+        }
+        if first != 0 {
+            for e in d.entities(first).to_vec() {
+                let b = d.s.highlight(e) | render2d::HL_HOVER;
+                let _ = d.s.set_highlight(e, b);
             }
         }
     }
@@ -407,7 +424,7 @@ impl Editor {
                 self.status = tf("Geöffnet: {} ({} Objekte, {} Bytes, FNV-1a {})", &[crate::file_name(path), &format!("{n}"), &format!("{}", bytes.len()),
                                                                                          &format!("{:016x}", draw::fnv(&bytes))]);
             }
-            Err(e) => self.message(tf("„{}“ ist kein lesbarer Plan:\n{}", &[crate::file_name(path), &e.text()])),
+            Err(e) => self.message(tf("„{}“ ist kein lesbarer Plan. {}", &[crate::file_name(path), &e.text()])),
         }
     }
 
@@ -432,15 +449,20 @@ impl Editor {
 
     fn file_dialog(&mut self, purpose: u32) {
         self.fd_for = purpose;
-        let base = self.path.as_deref().map(|p| String::from(p.trim_end_matches(".citymap"))).unwrap_or_else(|| String::from("plan"));
+        let fresh = match &self.save_dir {
+            Some(d) => format!("{}/plan", d.trim_end_matches(['/', '\\'])),
+            None => String::from("plan"),
+        };
+        let base = self.path.as_deref().map(|p| String::from(p.trim_end_matches(".citymap"))).unwrap_or(fresh);
         self.fd_path = match purpose {
             FD_FOR_SAVE => format!("{base}.citymap"),
             FD_FOR_JFS => {
-                let dir = self.path.as_deref().and_then(|p| p.rfind(['/', '\\']).map(|i| String::from(&p[..i + 1]))).unwrap_or_default();
+                let dir = self.path.as_deref().and_then(|p| p.rfind(['/', '\\']).map(|i| String::from(&p[..i + 1])))
+                              .or_else(|| self.save_dir.as_ref().map(|d| format!("{}/", d.trim_end_matches(['/', '\\'])))).unwrap_or_default();
                 format!("{dir}citymap.jfs")
             }
             FD_FOR_PNG => format!("{base}.png"),
-            _ => self.path.clone().unwrap_or_default(),
+            _ => self.path.clone().or_else(|| self.save_dir.as_ref().map(|d| format!("{}/", d.trim_end_matches(['/', '\\'])))).unwrap_or_default(),
         };
         self.fd_open.set(1);
     }
@@ -700,13 +722,11 @@ fn ui_recent(path: &str) {
 impl App for Editor {
     fn init(&mut self, _ui: &mut Ui) -> bool {
         let args = plat::args();
-        if args.iter().any(|a| a == "--no-gpu") {
-            plat::setenv("jfgui_GPU", Some("0"));
-        }
         let mut f = plat::arg_value("--open");
         if f.is_none() {
             f = args.iter().skip(1).find(|a| a.ends_with(".citymap")).cloned();
         }
+        self.save_dir = plat::arg_value("--save-dir");
         if let Some(i) = args.iter().position(|a| a == "--camera") {
             let num = |k: usize| args.get(i + k).and_then(|s| s.parse::<f64>().ok());
             if let (Some(x), Some(y), Some(s)) = (num(1), num(2), num(3)) {
@@ -715,9 +735,11 @@ impl App for Editor {
                 }
             }
         }
-        match f {
-            Some(p) => self.open_path(&p),
-            None => self.check(),
+        if let Some(p) = f {
+            self.open_path(&p);
+        }
+        if self.report.is_none() {
+            self.check();
         }
         self.status = String::new();
         true
@@ -826,5 +848,10 @@ impl App for Editor {
 }
 
 pub fn launch() -> i32 {
+    // (--no-gpu: no device anywhere, the view paints through render2d's CPU path: the scripts' pictures are the same
+    // on every machine)
+    if plat::args().iter().any(|a| a == "--no-gpu") {
+        plat::setenv("jfgui_GPU", Some("0"));
+    }
     ui::launch(&DESC.translated(), Editor::new(), &style::STYLE)
 }

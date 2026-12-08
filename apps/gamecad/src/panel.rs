@@ -16,8 +16,9 @@ use crate::checks;
 use crate::model::*;
 
 const ID_TABS: u32 = ID_PANEL + 1;
-const ID_CHECKBTN: u32 = ID_PANEL + 3;
-const ID_LIST: u32 = ID_PANEL + 4;
+const ID_CHECKBTN: u32 = ID_PANEL + 20;
+/// the findings' list (its rows take the ids after it)
+const ID_LIST: u32 = 0x0030_0000;
 const ID_PLAN_NAME: u32 = ID_PANEL + 8;
 const ID_LAYER0: u32 = ID_PANEL + 40;
 const ID_GRID: u32 = ID_PANEL + 60;

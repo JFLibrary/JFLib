@@ -1,0 +1,11 @@
+#!args --no-gpu --open apps/gamecad/tests/kaputt.citymap
+# a file that is no readable plan (tests/kaputt.citymap: a pavement on a lane): the editor says so with the line and the
+# reason and keeps an empty plan
+size 1280 800
+wait 300
+expect dialog:"GameCAD" exists
+expect text:"„kaputt.citymap“ ist kein lesbarer Plan. Zeile 6: „sidewalk“ gibt es bei „lane“ nicht" exists
+click button:"OK"
+wait 200
+expect dialog:"GameCAD" missing
+expect text:"0 Objekte · 1 Befunde" exists

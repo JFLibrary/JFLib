@@ -1,0 +1,66 @@
+#!args --no-gpu --camera 0 0 0.5
+# GameCAD's other tools headless: a river, a street across it (a finding: no bridge), the bridge tool lays a bridge
+# where they cross (the finding goes), a point, a tram line, a selection box, a point moved by dragging it, undo.  The
+# view as in draw.uis: (0, 0) at (480, 422), 2 px a metre, the 5 m grid snaps.
+size 1280 800
+wait 300
+key f
+click 600,622
+wait 600
+click 600,222
+key enter
+wait 200
+expect text:"Fluss 1 gezeichnet (200,00 m)" exists
+key s
+click 380,422
+wait 600
+click 680,422
+key enter
+wait 200
+expect text:"Nebenstraße 2 gezeichnet (150,00 m)" exists
+key f5
+wait 200
+expect "3. Überlappung: Nebenstraße 2 kreuzt Fluss 1 ohne Brücke" exists
+# the bridge tool: a click on the street beside the river
+key b
+click 590,422
+wait 200
+expect text:"Brücke 3 (Stein) gelegt (25,75 m lang)" exists
+key f5
+wait 200
+expect "3. Überlappung: Nebenstraße 2 kreuzt Fluss 1 ohne Brücke" missing
+expect text:"3 Befunde" exists
+# a fountain at (-20, 20)
+key p
+click 440,382
+wait 600
+expect text:"Brunnen 4 gesetzt" exists
+# a tram line along the street (the line tool's first kind)
+key l
+click 400,422
+wait 600
+click 660,422
+key enter
+wait 200
+expect text:"Straßenbahn 5 gezeichnet (130,00 m)" exists
+# a window from (300, 300) to (700, 500): the street, the bridge, the fountain and the tram line lie inside, the river
+# not
+key v
+key esc
+drag 300,300 700,500 8
+wait 200
+expect text:"4 Objekte gewählt" exists
+key esc
+wait 200
+# the fountain dragged 20 px to the east: 10 m
+click 440,382
+wait 600
+click tab:"Eigenschaften"
+wait 200
+expect text:"x -20,00 m, y 20,00 m" exists
+drag 440,382 460,382 6
+wait 200
+expect text:"x -10,00 m, y 20,00 m" exists
+key ctrl+z
+wait 200
+expect text:"x -20,00 m, y 20,00 m" exists

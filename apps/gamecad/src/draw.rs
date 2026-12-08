@@ -210,8 +210,15 @@ impl Drawing {
         Ok(())
     }
 
-    /// the grid as fine as the zoom allows: 10 m lines at least 12 px apart, 100 m lines at least 8 px
+    /// the grid as fine as the zoom allows: 10 m lines at least 12 px apart, 100 m lines at least 8 px; names only
+    /// from 3 m per pixel in (further out they are short bars)
     pub fn grid_for(&mut self, cam: &Camera, on: bool) -> Result<()> {
+        let mut n = self.s.layer(self.l.labels)?;
+        let show = cam.scale <= 3.0;
+        if n.visible != show {
+            n.visible = show;
+            self.s.set_layer(self.l.labels, &n)?;
+        }
         let mut a = self.s.layer(self.l.grid10)?;
         a.visible = on && 10.0 / cam.scale >= 12.0;
         self.s.set_layer(self.l.grid10, &a)?;

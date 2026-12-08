@@ -1,0 +1,54 @@
+#!args --no-gpu --open apps/gamecad/plans/entwurf_1.citymap
+# GameCAD's editor on the first draft of the town: it opens whole and passes every rule; the market's view; a parcel
+# picked (the inn) and its floors changed in the side panel, undone; a layer hidden and shown; the findings; a measure.
+size 1280 800
+wait 300
+expect text:"561 Objekte · 0 Befunde" exists
+expect text:"Parzellen: 375" exists
+# the market: the view at 0.312 m per pixel around (-230, 40), the view's middle (480, 422)
+cmd 15
+wait 200
+expect pixel 416 470 #EADCC2
+# the inn at the market (parcel 161): picked, its properties in the panel
+click 659,388
+wait 600
+expect #16787520 text "Gasthaus Zum Goldenen Hirsch"
+expect #16787571 value 3
+expect #16787571 text "3"
+click #16787571
+key ctrl+a
+type "4\n"
+wait 200
+expect #16787571 text "4"
+expect "Rückgängig" enabled
+key ctrl+z
+wait 200
+expect #16787571 text "3"
+# the layers: parcels hidden, then shown again
+click tab:"Ebenen"
+wait 200
+click "Parzellen (375)"
+wait 200
+expect pixel 699 397 #E8E2D6
+click "Parzellen (375)"
+wait 200
+# (the inn is selected: blue)
+expect pixel 699 397 #5173DF
+key esc
+wait 200
+expect pixel 699 397 #E89F7E
+# the findings
+click tab:"Befunde"
+wait 200
+expect text:"0 Befunde (veraltet: F5 prüft neu)" exists
+click button:"Prüfen"
+wait 200
+expect text:"0 Befunde" exists
+expect text:"Der Plan erfüllt alle Prüfregeln." exists
+# a measure across the market
+key m
+click 416,470
+wait 600
+click 516,470
+wait 200
+expect text:"Strecke 31,00 m, gesamt 31,00 m" exists

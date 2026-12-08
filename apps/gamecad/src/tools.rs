@@ -200,7 +200,11 @@ impl Editor {
         let released = inp.released & (1 << BTN_LEFT) != 0;
         let shift = inp.mods & MOD_SHIFT != 0;
         let click = released && (inp.x - inp.press_x).abs() <= 3 && (inp.y - inp.press_y).abs() <= 3;
-        let double = inp.ev & EV_DOUBLE != 0;
+        // (lib/ui says a double click at its second press; the click counts at its release)
+        if pressed {
+            self.press_double = inp.ev & EV_DOUBLE != 0;
+        }
+        let double = self.press_double;
         match self.tool {
             T_SELECT => self.select_tool(pressed, held, released, shift, at_px),
             T_POINT if click => self.place_point(),

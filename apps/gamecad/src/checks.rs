@@ -119,13 +119,14 @@ pub struct Report {
     pub tram_streets: Vec<u32>,
 }
 
-/// a label of an item for the texts: "Straße 12 „Bahnhofstraße“"
+/// a label of an item for the texts: "Hauptstraße 12 „Bahnhofstraße“", "Parzelle 40 (Laden)"; the sort names the thing
+/// (a side street, a fountain), but a parcel's use and a bridge's construction follow its kind
 pub fn label(it: &Item) -> String {
-    if it.name.is_empty() {
-        format!("{} {}", t(it.sub_label()), it.id)
-    } else {
-        format!("{} {} „{}“", t(it.sub_label()), it.id, it.name)
-    }
+    let head = match it.kind {
+        Kind::Parcel | Kind::Bridge => format!("{} {} ({})", t(it.kind.info().label), it.id, t(it.sub_label())),
+        _ => format!("{} {}", t(it.sub_label()), it.id),
+    };
+    if it.name.is_empty() { head } else { format!("{head} „{}“", it.name) }
 }
 
 fn find(rule: Rule, a: u32, b: u32, at: P, r: f64, text: String) -> Finding {

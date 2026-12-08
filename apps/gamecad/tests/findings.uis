@@ -1,0 +1,35 @@
+#!args --no-gpu --open apps/gamecad/tests/fehler.citymap
+# GameCAD's findings in the editor: a small plan with an open end and two parcels on each other (tests/fehler.citymap);
+# the list of findings, a click on one jumps to its place (the view around it, its two things selected, the place
+# ringed red), the parcel deleted, checked again
+size 1280 800
+wait 300
+expect text:"5 Objekte · 2 Befunde" exists
+click tab:"Befunde"
+wait 200
+expect text:"2 Befunde" exists
+expect "1. Offenes Ende: Ein Ende von Gasse 2 „Sackgasse“ trifft auf nichts: als Sackgasse markieren oder anschließen" exists
+expect "2. Überlappung: Parzelle 3 (Wohnen) und Parzelle 4 (Laden) überlappen sich (100.00 m²)" exists
+click "2. Überlappung: Parzelle 3 (Wohnen) und Parzelle 4 (Laden) überlappen sich (100.00 m²)"
+wait 200
+# the view: 0.14 m per pixel around (27.5, 15); the ring of 15 m reaches 107 px above the middle (480, 422)
+expect pixel 480 315 #EB1E1E
+# the finding's first thing orange (parcel 3), the other one blue (parcel 4), as on the inspection sheets
+expect pixel 391 422 #FC942C
+expect pixel 569 422 #5379E3
+click tab:"Eigenschaften"
+wait 200
+expect text:"2 Objekte gewählt" exists
+# the second parcel deleted (a click on it alone, Delete), checked again: one finding left
+click 569,422
+wait 600
+expect #16777472 text ""
+key delete
+wait 200
+# F5: checked again (the panel shows the findings)
+key f5
+wait 200
+expect text:"4 Objekte · 1 Befunde" exists
+key ctrl+z
+wait 200
+expect text:"5 Objekte · 1 Befunde (veraltet)" exists
