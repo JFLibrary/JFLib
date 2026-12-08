@@ -389,9 +389,10 @@ pub fn geschichte(o: &Orte) -> Vec<Schritt> {
     // the car: in, along the square, back, out
     let a = o.auto;
     let (s, c) = physics::math::sincos(a.gier);
-    // (the driver's side: right of the car, its +X turned by the yaw)
+    // (the driver's side: right of the car, its +X turned by the yaw; behind its middle, clear of the lantern at the kerb)
     let rechts = Vec3::new(c, 0.0, -s);
-    let an_auto = a.ort + rechts * 1.4;
+    let vorn = Vec3::new(-s, 0.0, -c);
+    let an_auto = a.ort + rechts * 1.3 - vorn * 1.0;
     v.push(Gehe { ziel: an_auto, laufen: false, nah: 0.25 });
     v.push(Schaue(a.ort + Vec3::new(0.0, 0.9, 0.0)));
     v.push(Benutze("Einsteigen"));

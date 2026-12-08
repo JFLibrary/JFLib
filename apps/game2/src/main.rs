@@ -148,6 +148,6 @@ fn run() -> i32 {
 }
 
 ui::main!({
-    ui::i18n::set_catalog(ui::i18n::Catalog::from_tsv(include_str!("locales/ui.tsv")).with_library_languages());
+    ui::i18n::set_catalog(ui::i18n::Catalog::from_tsv(texte::UI_TSV).with_library_languages());
     run()
 });

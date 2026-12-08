@@ -7,8 +7,11 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
   python apps/game2/tools/welt.py --tex 512       smaller textures (default 1024), --bc7 schnell|normal|aus (default normal)
   python apps/game2/tools/welt.py --release       modeltool's release build (build/release/<t>/modeltool; about 3 times faster)
   python apps/game2/tools/welt.py --neu           bake again even when nothing changed
+  python apps/game2/tools/welt.py --link          only the link build/<target>/game2-welt to the bake (python3 in WSL
+                                                  for the Linux build's: build/linux/game2-welt)
 
-What it makes (the game finds build/game2-welt beside its own folder, apps/game2/src/welt.rs):
+What it makes (the game finds game2-welt in its own folder, apps/game2/src/welt.rs: the tool links build/win/game2-welt,
+or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a junction on Windows, a symbolic link elsewhere):
 
   welt/          the market quarter (apps/game2/content/stadt/markt.jfs) in cells of 128 m: world.pack, cells/X_Z.cell,
                  tex/NAME.ktx2 (modeltool --zellen; BC7 at img_dds' level normal)
@@ -54,8 +57,13 @@ def run(args, log):
 
 
 def stamp(modeltool, options):
+    """the inputs of the bake: the town's and the style sample's scripts, the workshop with the places it reads, the
+    folder's imports (not the gait, the story or the motion check's script: the bake does not read them)"""
     h = hashlib.sha256()
+    spiel = CONTENT / "spiel"
     for f in sorted(CONTENT.rglob("*")):
+        if f.parent == spiel / "geschichte" or f.name in ("gang.jfs", "figur_gang.jfs"):
+            continue
         if f.is_file() and f.suffix in (".jfs", ".txt"):
             h.update(f.relative_to(ROOT).as_posix().encode())
             h.update(f.read_bytes().replace(b"\r\n", b"\n"))
@@ -65,7 +73,34 @@ def stamp(modeltool, options):
     return h.hexdigest()
 
 
+def link(out):
+    """build/<target>/game2-welt -> the bake (the program's folder is always readable, docs/PERMISSIONS.md)"""
+    for t in ([TARGET, "release/" + TARGET]):
+        folder = ROOT / "build" / t
+        if not folder.exists():
+            continue
+        dst = folder / "game2-welt"
+        if dst.is_symlink() or dst.exists():
+            try:
+                if dst.resolve() == out.resolve():
+                    continue
+            except OSError:
+                pass
+            if dst.is_dir() and not dst.is_symlink():
+                subprocess.run(["cmd", "/c", "rmdir", str(dst)], check=False) if sys.platform == "win32" else None
+            else:
+                dst.unlink()
+        if sys.platform == "win32":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(dst), str(out.resolve())], check=True, capture_output=True)
+        else:
+            dst.symlink_to(out.resolve(), target_is_directory=True)
+        print(f"  {dst.relative_to(ROOT)} -> {out}")
+
+
 def main():
+    if "--link" in sys.argv:
+        link(Path(arg("--out", ROOT / "build" / "game2-welt")))
+        return
     release = "--release" in sys.argv
     modeltool = (ROOT / "build" / "release" / TARGET if release else ROOT / "build" / TARGET) / ("modeltool" + EXE)
     if not modeltool.exists():
@@ -81,6 +116,7 @@ def main():
         for line in manifest.read_text(encoding="utf-8").splitlines():
             if line == f"stempel {st}":
                 print(f"{out}: nichts geändert (python apps/game2/tools/welt.py --neu backt neu)")
+                link(out)
                 return
     out.mkdir(parents=True, exist_ok=True)
     log = []
@@ -99,6 +135,7 @@ def main():
     manifest.write_text("\n".join(lines) + "\n", encoding="utf-8")
     (out / "welt.log").write_text("\n".join(log), encoding="utf-8")
     print("\n".join(lines[1:]))
+    link(out)
 
 
 if __name__ == "__main__":

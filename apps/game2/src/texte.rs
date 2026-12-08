@@ -1,1 +1,110 @@
-// texte -- (stub)
+// texte -- the window's texts (German, their own keys; the English column in locales/ui.tsv) and the story's: what the group
+// "menu" checks (every text in the catalogue, its characters in the app's fonts)
+//
+//   t(s)        a text of the window in the current language (ui::i18n::t)
+//   fuell(s, w) a text with its "{}" filled in order
+//   geld(p)     money as the HUD shows it: "3,50 M" in German, "3.50 M" in English
+//   FENSTER     every text the window shows itself (menus, HUD, hints of the core)
+
+use alloc::string::String;
+use alloc::vec::Vec;
+
+/// the app's catalogue for texts that are not 'static (the story's, read from files)
+static KATALOG: rt::sync::SpinLock<Option<ui::i18n::Catalog>> = rt::sync::SpinLock::new(None);
+
+/// the catalogue's text
+pub const UI_TSV: &str = include_str!("locales/ui.tsv");
+
+/// a text in the current language (the German text when the catalogue lacks it)
+pub fn t(s: &str) -> String {
+    let mut k = KATALOG.lock();
+    if k.is_none() {
+        *k = Some(ui::i18n::Catalog::from_tsv(UI_TSV));
+    }
+    match k.as_ref() {
+        Some(c) => String::from(c.tr(s)),
+        None => String::from(s),
+    }
+}
+
+/// "{}" filled in order
+pub fn fuell(s: &str, werte: &[String]) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    let mut i = 0;
+    while let Some(k) = rest.find("{}") {
+        out.push_str(&rest[..k]);
+        out.push_str(werte.get(i).map_or("", |w| w.as_str()));
+        i += 1;
+        rest = &rest[k + 2..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// a translated text with its values; money in the values ("3,50 M") follows the language's decimal sign
+pub fn meldung(text: &str, werte: &[String]) -> String {
+    let en = ui::i18n::language_code() != "de";
+    let w: Vec<String> = werte.iter().map(|v| if en && v.ends_with(" M") { v.replace(',', ".") } else { v.clone() }).collect();
+    let w: Vec<String> = w.iter().map(|v| t(v)).collect();
+    fuell(&t(text), &w)
+}
+
+/// money: Pfennig as "M,PP M" (English "M.PP M")
+pub fn geld(p: i64) -> String {
+    let sep = if ui::i18n::language_code() == "de" { ',' } else { '.' };
+    alloc::format!("{} M", game::story::format_money(p, sep))
+}
+
+/// the window's own texts and the hints of game2_core
+pub const FENSTER: &[&str] = &[
+    "Spiel 2",
+    "Eine Kleinstadt im Sommer 1912",
+    "Neues Spiel",
+    "Spiel laden",
+    "Beenden",
+    "Weiterspielen",
+    "Speichern",
+    "Laden",
+    "Hauptmenü",
+    "Pause",
+    "Gespeichert.",
+    "Geladen.",
+    "Kein Spielstand.",
+    "Der Spielstand lässt sich nicht lesen.",
+    "Die Stadt wird geladen …",
+    "Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)",
+    "W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause",
+    "Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen",
+    "Weiter",
+    "Taschen",
+    "{} km/h",
+    "Gang {}",
+    "rückwärts",
+    "Leerlauf",
+    "Morgen",
+    "Abend",
+    // game2_core: hints, messages
+    "Werkstatt aufschließen",
+    "Tür öffnen",
+    "Tür schließen",
+    "Einsteigen",
+    "Aussteigen",
+    "Mit Herrn Hagedorn sprechen",
+    "Mit Kutscher Lindner sprechen",
+    "Ansprechen",
+    "Werkbank benutzen",
+    "Schubladen durchsuchen",
+    "Kassenbuch lesen",
+    "Sie schließen die Werkstatt auf.",
+    "Abgeschlossen.",
+    "Die Tür lässt sich nicht schließen, solange jemand in ihr steht.",
+    "Erst anhalten.",
+    "Hier kann man nicht aussteigen.",
+    "Das geht nicht.",
+    "Neuer Auftrag: {}",
+    "Auftrag erledigt: {}",
+    "Sie erhalten {}.",
+    "Sie zahlen {}.",
+    "Erhalten: {}",
+];

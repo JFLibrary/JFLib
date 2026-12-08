@@ -1,24 +1,655 @@
-// szene -- (stub while the window is being written) the cells' collision loaded at once
+// szene -- what game 2 draws: render3d in a ui.gpu_view (or offscreen for the pictures, the tests and the measurement) in
+// the picture of style 1 (the style sample's light, sky light, soft shadows, ambient occlusion, HDR with exposure, bloom,
+// grade: modeltool's sample_look.rs, at the GPU's Quality), morning or evening
+//
+//   Bild          what a frame shows, from the game's state (the window interpolates between two ticks): the camera, the
+//                 figure (its place, its yaw, its gait), the people, the car (its chassis and wheels), the door's opening
+//   Szene         the GpuContent: the market's cells through lib/game's Streamer and game_render3d's CellScene (the Streamer
+//                 lives here; the window takes its events for the game's collision, streamen()), the shop door's two leaves
+//                 found among the cell's instances (by orte.jfs' box of the leaves) and turned about their hinges, the
+//                 workshop's furniture and its lamps, the figure and the people skinned on the GPU (lib/anim's pose of
+//                 gang.rs; the people's vests in their own colour), the car (its body with the chassis, each wheel by the
+//                 vehicle's wheel placement), a ground plate beyond the quarter
+//   zellen_laden  every cell's collision at once into a Simulation (the tests, the pictures)
+//
+// The model's frames: the car's glTF looks along +z with its origin on the ground between the axles, the chassis of
+// lib/physics along -z with its centre AUTO_HOCH above the ground: the body is chassis * T(0, -AUTO_HOCH, 0) * R_y(180);
+// a wheel's mesh (its hub at h in the model, the axle along x) is wheel * R_y(180) * T(-h).
+
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec;
+use alloc::vec::Vec;
 
+use anim::{Pose, Rig};
+use game::camera::View;
 use game::cellfile::{cell_path, CellData};
-use game::cells::Cell;
+use game::cells::{Cell, CellEvent, CellId, Grid, Origin, StreamParams, Streamer};
+use game::Loading;
+use game2_core::gang::{Gang, GangDaten, Gangwerk};
 use game2_core::orte::Orte;
-use game2_core::welt::Zellkoerper;
-use physics::Simulation;
+use game2_core::spiel::{AUTO_HOCH, RAD_ACHSE, RAD_RADIUS, RAD_SPUR};
+use game2_core::welt::{self, Zellkoerper};
+use game_render3d::cells::CellScene;
+use game_render3d::{skin_bones, SkinnedFigure, SkinnedPart};
+use gpu::{ColorAttachment, CommandEncoder, Device, GpuError, Level, SubmitId};
+use physics::{Iso, Quat, Simulation, Vec3};
+use render3d::{Antialias, AutoExposure, Grade, Instance, InstanceId, Light, Lut, Material, MaterialDesc, MaterialId, MeshData, Quality, Renderer, RendererDesc, Scene, Shadows, SkyLight,
+               Sun, TextureData, TextureRef, Tonemap, Transform};
+
+use crate::welt::{Innen, Welt};
 
 /// every cell of the world's pack read, decoded and its collision put into the simulation without the door's leaves ->
 /// the triangles taken out
-pub fn zellen_laden(w: &crate::welt::Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, String> {
+pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, String> {
     let ohne = [o.werkstatt.kasten_welt(&o.werkstatt.tuer.kasten)];
     let mut zk = Zellkoerper::neu();
     for pc in &w.pack.cells {
         let p = format!("{}/{}", w.zellen(), cell_path(pc.id));
+        let t0 = plat::time_us();
         let b = plat::read_file(&p).ok_or_else(|| format!("{p} fehlt"))?;
         let d = CellData::decode(&b).map_err(|e| format!("{p}: {e:?}"))?;
+        let t1 = plat::time_us();
+        let roh = d.clone();
         let c = Cell::build(d, b.len()).map_err(|e| format!("{p}: {e:?}"))?;
-        zk.zeigen(pc.id, &c, sim, &ohne);
+        let t2 = plat::time_us();
+        if welt::betroffen(&c, &ohne) {
+            let (bodies, weg) = welt::bodies_ohne(&roh, &ohne);
+            zk.weg += weg;
+            zk.zeigen(pc.id, &bodies, sim);
+        } else {
+            zk.zeigen(pc.id, &c.bodies, sim);
+        }
+        let t3 = plat::time_us();
+        if crate::flag("--zeiten") {
+            crate::out(&format!("  Zelle {:?}: lesen {} ms, Kollision {} ms, in die Welt {} ms
+", pc.id, (t1 - t0) / 1000, (t2 - t1) / 1000, (t3 - t2) / 1000));
+        }
     }
     Ok(zk.weg)
+}
+
+/// the time of day
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tageszeit {
+    Morgen,
+    Abend,
+}
+
+/// the light of a time of day (modeltool's sample_look.rs: the style sample's, accepted by the user)
+#[derive(Clone, Copy, Debug)]
+pub struct Licht {
+    pub sonne: [f64; 3],
+    pub farbe: [f32; 3],
+    pub himmel: [f32; 3],
+    pub boden: [f32; 3],
+    pub glanz: [f32; 3],
+    pub klar: [f32; 4],
+    pub schluessel: f32,
+    pub waerme: f32,
+}
+
+pub fn licht(t: Tageszeit) -> Licht {
+    match t {
+        // a summer morning: the sun from the south-east, 33 degrees up (the market's north side in the sun)
+        Tageszeit::Morgen => Licht {
+            sonne: [0.5, 0.55, 0.67],
+            farbe: [3.3, 3.1, 2.8],
+            himmel: [0.22, 0.27, 0.37],
+            boden: [0.14, 0.12, 0.10],
+            glanz: [0.07, 0.05, 0.035],
+            klar: [0.45, 0.62, 0.86, 1.0],
+            schluessel: 0.3,
+            waerme: 0.06,
+        },
+        // low evening light from the west, 12 degrees up, orange
+        Tageszeit::Abend => Licht {
+            sonne: [-0.75, 0.21, 0.62],
+            farbe: [3.2, 1.95, 1.0],
+            himmel: [0.13, 0.14, 0.21],
+            boden: [0.10, 0.08, 0.06],
+            glanz: [0.10, 0.06, 0.03],
+            klar: [0.42, 0.38, 0.46, 1.0],
+            schluessel: 0.26,
+            waerme: 0.12,
+        },
+    }
+}
+
+fn norm(v: [f64; 3]) -> [f64; 3] {
+    let l = physics::math::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    [v[0] / l, v[1] / l, v[2] / l]
+}
+
+/// the picture of style 1 at the GPU's Quality: sun with soft shadows over the cascades, sky light, ambient occlusion,
+/// HDR with automatic exposure, bloom, a gentle grade, FXAA
+pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
+    s.set_sun(&Sun { direction: norm(l.sonne), color: l.farbe, ambient: [0.0; 3] });
+    let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
+    s.set_shadows(Some(&Shadows { distance: 60.0, split: 0.75, reach: 120.0, ..base }))?;
+    let mut sl = SkyLight::new(l.himmel, l.boden);
+    sl.glow = l.glanz;
+    s.set_sky_light(Some(&sl))?;
+    s.set_soft_shadows(q.soft_shadows.as_ref())?;
+    let ao = q.ao.map(|mut a| {
+        a.radius = 1.2;
+        a.strength = 1.3;
+        a
+    });
+    s.set_ao(ao.as_ref())?;
+    s.set_tonemap(Tonemap::Neutral);
+    s.set_exposure(1.0);
+    s.set_antialias(Antialias::Fxaa);
+    let bloom = q.bloom.map(|mut b| {
+        b.strength = 0.12;
+        b.threshold = 1.0;
+        b.knee = 0.5;
+        b
+    });
+    s.set_bloom(bloom.as_ref())?;
+    let mut a = AutoExposure::new(l.schluessel);
+    a.min = 0.7;
+    a.max = 2.2;
+    s.set_auto_exposure(Some(&a))?;
+    let mut g = Grade::NEUTRAL;
+    g.lift = [0.005, 0.004, 0.0];
+    g.saturation = 1.1;
+    g.contrast = 1.1;
+    g.warmth = l.waerme;
+    s.set_grading(Some(&g.lut(Lut::SIZE)?))?;
+    Ok(())
+}
+
+/// a figure on the screen: where its feet are, where it faces, its gait
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Figurbild {
+    pub ort: Vec3,
+    pub gier: f64,
+    pub gang: Gangwerk,
+}
+
+/// what a frame shows
+#[derive(Clone, Debug)]
+pub struct Bild {
+    pub ansicht: View,
+    /// the vertical field of view (radians)
+    pub fov: f64,
+    /// the figure (None while it drives)
+    pub figur: Option<Figurbild>,
+    pub leute: Vec<Figurbild>,
+    pub auto: Iso,
+    pub raeder: [Iso; 4],
+    pub tuer: f64,
+    pub zeit: Tageszeit,
+}
+
+impl Bild {
+    pub fn neu(o: &Orte) -> Bild {
+        let s = o.start;
+        let a = game2_core::spiel::auto_iso(o.auto.ort, o.auto.gier);
+        Bild {
+            ansicht: View { eye: s.ort + Vec3::new(0.0, 2.5, 3.0), forward: Vec3::new(0.0, 0.0, -1.0), up: Vec3::Y },
+            fov: 55.0 * core::f64::consts::PI / 180.0,
+            figur: Some(Figurbild { ort: s.ort, gier: s.gier, gang: Gangwerk::default() }),
+            leute: o.leute.iter().map(|p| Figurbild { ort: p.ort.ort, gier: p.ort.gier, gang: Gangwerk::default() }).collect(),
+            auto: a,
+            raeder: [a; 4],
+            tuer: 0.0,
+            zeit: Tageszeit::Morgen,
+        }
+    }
+}
+
+/// what the scene did
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Stats {
+    pub frames: u64,
+    pub cells: u32,
+    pub waiting: u32,
+    /// the door's leaves found in its cell
+    pub tuer_teile: u32,
+}
+
+/// one skinned figure on the GPU with its pose
+struct Figur3 {
+    fig: SkinnedFigure,
+    pose: Pose,
+    tmp: [Pose; 2],
+    model: Vec<anim::Transform>,
+}
+
+/// a part of the car: its instance, the wheel it turns with (None: the body), the placement in its frame
+struct AutoTeil {
+    inst: InstanceId,
+    rad: Option<usize>,
+    lokal: Iso,
+    /// its scale in the model
+    skala: [f32; 3],
+}
+
+struct Gpu {
+    r: Renderer,
+    s: Scene,
+    q: Quality,
+    cells: CellScene,
+    origin: Origin,
+    /// the door's leaves among the cell's instances: instance, leaf, its placement shut
+    tuer: Vec<(InstanceId, usize, Transform)>,
+    tuer_zelle: CellId,
+    rig: Rig,
+    gang: Gang,
+    spieler: Figur3,
+    leute: Vec<Figur3>,
+    auto: Vec<AutoTeil>,
+    zeit: Option<Tageszeit>,
+}
+
+/// the scene (see the module header)
+pub struct Szene {
+    pub welt: Arc<Welt>,
+    pub orte: Arc<Orte>,
+    pub streamer: Streamer,
+    pending: Vec<CellEvent>,
+    pub bild: Bild,
+    pub stats: Stats,
+    innen: Option<Innen>,
+    gd: GangDaten,
+    gpu: Option<Gpu>,
+    /// the last error of the GPU's side (the window shows it)
+    pub fehler: Option<String>,
+}
+
+fn rows(m: &Iso) -> [f64; 16] {
+    let t = anim::Transform { pos: m.pos, rot: m.rot, scale: Vec3::splat(1.0) };
+    t.to_matrix()
+}
+
+/// an Iso as render3d's Transform with a scale
+fn transform(i: &Iso, scale: [f32; 3]) -> Transform {
+    let q = i.rot;
+    Transform { pos: i.pos.to_array(), rot: [q.x as f32, q.y as f32, q.z as f32, q.w as f32], scale }
+}
+
+/// a column-major matrix's translation, rotation and scale (glTF's TRS of a node's world matrix)
+fn zerlegen(m: &[f64; 16]) -> (Iso, [f32; 3]) {
+    let t = gltf::decompose(m);
+    let r = t.rotation;
+    (Iso::new(Vec3::new(t.translation[0], t.translation[1], t.translation[2]), Quat::new(r[0], r[1], r[2], r[3])), [t.scale[0] as f32, t.scale[1] as f32, t.scale[2] as f32])
+}
+
+/// sRGB to linear
+fn linear(c: f32) -> f32 {
+    if c <= 0.04045 { c / 12.92 } else { libm_pow((c + 0.055) / 1.055, 2.4) }
+}
+
+/// x^y for x in (0, 1] (exp of y ln x through the integer powers and a series: no std; enough for a colour)
+fn libm_pow(x: f32, y: f32) -> f32 {
+    let (x, y) = (x as f64, y as f64);
+    if x <= 0.0 {
+        return 0.0;
+    }
+    // ln by halving into (0.5, 1], then the series of ln(1 + u)
+    let mut m = x;
+    let mut k = 0.0;
+    while m < 0.5 {
+        m *= 2.0;
+        k += 1.0;
+    }
+    let u = (m - 1.0) / (m + 1.0);
+    let mut s = 0.0;
+    let mut p = u;
+    let mut n = 1.0;
+    for _ in 0..30 {
+        s += p / n;
+        p *= u * u;
+        n += 2.0;
+    }
+    let ln = 2.0 * s - k * core::f64::consts::LN_2;
+    let z = y * ln;
+    // exp by the series after halving
+    let mut e = 1.0;
+    let mut t = 1.0;
+    let zz = z / 64.0;
+    for i in 1..30 {
+        t *= zz / i as f64;
+        e += t;
+    }
+    for _ in 0..6 {
+        e *= e;
+    }
+    e as f32
+}
+
+/// a material of a glTF document as render3d::gltf::upload makes it (textures uploaded again), its base colour times `tint`
+fn material_getoent(r: &mut Renderer, doc: &gltf::Document, mi: usize, tint: [f32; 3]) -> gpu::Result<MaterialId> {
+    let m = &doc.materials[mi];
+    let tex = |r: &mut Renderer, t: &Option<gltf::TextureRef>, srgb: bool| -> gpu::Result<Option<TextureRef>> {
+        let Some(t) = t else { return Ok(None) };
+        let Some(img) = doc.textures.get(t.texture).and_then(|x| x.image).and_then(|i| doc.images.get(i)) else { return Ok(None) };
+        if img.width == 0 {
+            return Ok(None);
+        }
+        let id = r.add_texture(&TextureData { width: img.width, height: img.height, rgba: &img.rgba, srgb, nearest: false })?;
+        // (modeltool's textures repeat, trilinear)
+        Ok(Some(TextureRef { texture: id, sampling: render3d::Sampling::LINEAR }))
+    };
+    let mut mat = Material::color(1.0, 1.0, 1.0);
+    let c = m.base_color_factor;
+    mat.base_color = [c[0] * tint[0], c[1] * tint[1], c[2] * tint[2], c[3]];
+    mat.metallic = m.metallic_factor;
+    mat.roughness = m.roughness_factor;
+    mat.normal_scale = m.normal_scale;
+    mat.occlusion_strength = m.occlusion_strength;
+    mat.base_color_texture = tex(r, &m.base_color_texture, true)?;
+    mat.metallic_roughness_texture = tex(r, &m.metallic_roughness_texture, false)?;
+    mat.normal_texture = tex(r, &m.normal_texture, false)?;
+    mat.occlusion_texture = tex(r, &m.occlusion_texture, false)?;
+    let mut d = MaterialDesc::new(mat);
+    d.double_sided = m.double_sided;
+    r.add_material_desc(&d)
+}
+
+impl Szene {
+    pub fn neu(welt: Arc<Welt>, orte: Arc<Orte>) -> Result<Szene, String> {
+        let gd = GangDaten::eingebaut()?;
+        let innen = Innen::aus(&welt.werkstatt, &orte)?;
+        let params = StreamParams { load_radius: 260.0, unload_radius: 380.0, ..StreamParams::default() };
+        let streamer = Streamer::new(&welt.pack, &welt.zellen(), params, Loading::default_for_target());
+        let bild = Bild::neu(&orte);
+        Ok(Szene { welt, orte, streamer, pending: Vec::new(), bild, stats: Stats::default(), innen: Some(innen), gd, gpu: None, fehler: None })
+    }
+
+    /// what the workshop gives the game (its triangles, things, lamps): taken once
+    pub fn innen(&mut self) -> Option<Innen> {
+        self.innen.take()
+    }
+
+    /// load and drop cells around the focus -> what happened (the window puts their collision into the game; the scene
+    /// shows them with the next frame)
+    pub fn streamen(&mut self, fokus: Vec3) -> Vec<CellEvent> {
+        let ev = self.streamer.update(&[fokus]);
+        self.pending.extend(ev.iter().cloned());
+        ev
+    }
+
+    /// the door's cell (where the leaves' instances are)
+    fn tuer_zelle(&self) -> CellId {
+        let (lo, hi) = self.orte.werkstatt.kasten_welt(&self.orte.werkstatt.tuer.kasten);
+        Grid::new(self.welt.pack.cell_size).map_or(CellId::new(0, 0), |g| g.cell_of((lo + hi) * 0.5))
+    }
+
+    fn baue(&self, dev: &Device) -> Result<Gpu, String> {
+        let e = |w: &str, x: GpuError| format!("{w}: {x}");
+        let mut desc = RendererDesc::new(ui::GPU_VIEW_FORMAT);
+        desc.compressed_textures = true;
+        let mut r = Renderer::new(dev, &desc).map_err(|x| e("Renderer", x))?;
+        let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
+        let q = Quality::of(dev);
+        let w = &self.orte.werkstatt;
+        // the ground beyond the quarter: a plate 30 cm under the pavement
+        let boden = [[-600.0f32, -0.3, -600.0], [600.0, -0.3, -600.0], [600.0, -0.3, 600.0], [-600.0, -0.3, 600.0]];
+        let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
+        let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
+        s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Boden", x))?;
+        // the cells: every live one again (a new device)
+        let mut cells = CellScene::new(&self.welt.pack, &self.welt.zellen(), Loading::default_for_target(), &r);
+        for id in self.streamer.live() {
+            if let Some(c) = self.streamer.cell(id) {
+                cells.show(id, c).map_err(|x| e("Zelle", x))?;
+            }
+        }
+        // the workshop's furniture where orte.jfs puts the house
+        let imp = render3d::gltf::upload(&mut r, &self.welt.werkstatt, None).map_err(|x| e("Werkstatt", x))?;
+        let wi = w.iso();
+        for inst in &imp.instances {
+            let t = inst.transform;
+            let local = Iso::new(Vec3::new(t.pos[0], t.pos[1], t.pos[2]), Quat::new(t.rot[0] as f64, t.rot[1] as f64, t.rot[2] as f64, t.rot[3] as f64));
+            let g = wi.mul(&local);
+            s.add(Instance { mesh: inst.mesh, material: inst.material, transform: transform(&g, t.scale) }).map_err(|x| e("Werkstatt", x))?;
+        }
+        // the figure: its skin, the gait on its rig
+        let fdoc = &self.welt.figur;
+        let fimp = render3d::gltf::upload(&mut r, fdoc, None).map_err(|x| e("Figur", x))?;
+        let skins = render3d::gltf::upload_skins(&mut r, fdoc, &fimp, None).map_err(|x| e("Figur", x))?;
+        let rig = Rig::from_skin(fdoc, 0).map_err(|x| format!("Figur: {x:?}"))?;
+        let gang = Gang::neu(&self.gd, &rig.skeleton)?;
+        let bones = skin_bones(&rig, &fdoc.skins[0]);
+        let ib = fdoc.skins[0].inverse_bind.clone();
+        let mut parts: Vec<(usize, SkinnedPart)> = Vec::new();
+        for n in &skins.nodes {
+            for &(mesh, material) in &n.parts {
+                parts.push((n.node, SkinnedPart { mesh, material }));
+            }
+        }
+        let weste = fdoc.materials.iter().position(|m| m.name == "weste");
+        let neu_figur = |r: &mut Renderer, s: &mut Scene, parts: Vec<SkinnedPart>| -> Result<Figur3, String> {
+            let pose = rig.skeleton.rest_pose();
+            let mut model = Vec::new();
+            rig.skeleton.model(&pose, &mut model);
+            let place = game::Transform::at(Vec3::ZERO);
+            let fig = SkinnedFigure::add(r, s, parts, bones.clone(), ib.clone(), &place, &model).map_err(|x| format!("Figur: {x}"))?;
+            Ok(Figur3 { fig, pose: rig.skeleton.rest_pose(), tmp: [rig.skeleton.rest_pose(), rig.skeleton.rest_pose()], model })
+        };
+        let spieler = neu_figur(&mut r, &mut s, parts.iter().map(|p| p.1).collect())?;
+        let mut leute = Vec::new();
+        for p in &self.orte.leute {
+            // the vest in the person's colour (the wool's texture tinted: the colour over the style sample's)
+            let mut ps: Vec<SkinnedPart> = parts.iter().map(|p| p.1).collect();
+            if let Some(wm) = weste {
+                let orig = [0x3d as f32 / 255.0, 0x3a as f32 / 255.0, 0x36 as f32 / 255.0];
+                let tint = [0, 1, 2].map(|k| (linear(p.weste[k]) / linear(orig[k])).clamp(0.0, 4.0));
+                let neu = material_getoent(&mut r, fdoc, wm, tint).map_err(|x| e("Weste", x))?;
+                let alt = fimp.materials.get(wm).copied();
+                for x in ps.iter_mut() {
+                    if Some(x.material) == alt {
+                        x.material = neu;
+                    }
+                }
+            }
+            leute.push(neu_figur(&mut r, &mut s, ps)?);
+        }
+        // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
+        let adoc = &self.welt.auto;
+        let aimp = render3d::gltf::upload(&mut r, adoc, None).map_err(|x| e("Auto", x))?;
+        let dreh = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
+        let koerper = Iso::new(Vec3::new(0.0, -AUTO_HOCH, 0.0), dreh);
+        let mut auto = Vec::new();
+        for (i, inst) in adoc.instances(None).iter().zip(&aimp.instances) {
+            let name = &adoc.nodes[i.node].name;
+            let rad = ["vl", "vr", "hl", "hr"].iter().position(|k| name.ends_with(&format!(" {k}")) && ["reifen", "reifenband", "felge", "speichen", "nabe"].iter().any(|p| name.starts_with(p)));
+            let (m, skala) = zerlegen(&i.world);
+            let lokal = match rad {
+                Some(k) => {
+                    let (x, z) = ([RAD_SPUR, -RAD_SPUR, RAD_SPUR, -RAD_SPUR][k], [RAD_ACHSE, RAD_ACHSE, -RAD_ACHSE, -RAD_ACHSE][k]);
+                    Iso::new(Vec3::ZERO, dreh).mul(&Iso::at(Vec3::new(-x, -RAD_RADIUS, -z))).mul(&m)
+                }
+                None => koerper.mul(&m),
+            };
+            let id = s.add(Instance { mesh: inst.mesh, material: inst.material, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?;
+            auto.push(AutoTeil { inst: id, rad, lokal, skala });
+        }
+        // the lamps of the workshop
+        if let Some(innen) = &self.innen {
+            let lights: Vec<Light> = innen.lampen.iter().map(|p| Light::point((*p - Vec3::new(0.0, 0.06, 0.0)).to_array(), w.licht_farbe, w.licht_staerke, Some(w.licht_reichweite))).collect();
+            s.set_lights(&lights).map_err(|x| e("Licht", x))?;
+        }
+        let origin = Origin::default();
+        Ok(Gpu { r, s, q, cells, origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), rig, gang, spieler, leute, auto, zeit: None })
+    }
+
+    /// the lamps' light (the window builds the scene before it takes the workshop's things)
+    pub fn lampen(&self) -> Vec<Vec3> {
+        self.innen.as_ref().map(|i| i.lampen.clone()).unwrap_or_default()
+    }
+
+    /// everything into the scene for a frame of w x h
+    pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(()) };
+        // the cells
+        for ev in self.pending.drain(..) {
+            g.cells.apply(&ev, &self.streamer, &mut g.r, &mut g.s)?;
+        }
+        let cs = g.cells.update(&self.streamer, &mut g.r, &mut g.s)?;
+        self.stats.cells = cs.shown;
+        self.stats.waiting = cs.waiting;
+        // the light of the time of day
+        if g.zeit != Some(self.bild.zeit) {
+            einstellen(&mut g.s, &g.q, &licht(self.bild.zeit))?;
+            g.zeit = Some(self.bild.zeit);
+        }
+        // the door's leaves: found once their cell is in the scene
+        if g.tuer.is_empty() && g.cells.is_shown(g.tuer_zelle) {
+            if let Some(c) = self.streamer.cell(g.tuer_zelle) {
+                let ws = &self.orte.werkstatt;
+                let (lo, hi) = ws.kasten_welt(&ws.tuer.kasten);
+                let o = c.data.origin();
+                let ids = g.cells.instances(g.tuer_zelle);
+                let mitte = 0.5 * (ws.tuer.fluegel[0].angel[0] + ws.tuer.fluegel[1].angel[0]);
+                for (k, inst) in c.data.instances.iter().enumerate() {
+                    let Some(m) = c.data.meshes.get(inst.mesh as usize) else { continue };
+                    let (a, b) = m.bounds();
+                    let p = |v: [f32; 3]| Vec3::new(o[0] + inst.pos[0] + v[0] as f64, o[1] + inst.pos[1] + v[1] as f64, o[2] + inst.pos[2] + v[2] as f64);
+                    let (pa, pb) = (p(a), p(b));
+                    let drin = |q: Vec3| q.x >= lo.x - 1e-4 && q.x <= hi.x + 1e-4 && q.y >= lo.y - 1e-4 && q.y <= hi.y + 1e-4 && q.z >= lo.z - 1e-4 && q.z <= hi.z + 1e-4;
+                    if drin(pa) && drin(pb) {
+                        let hx = ws.haus((pa + pb) * 0.5).x;
+                        let fl = if (hx < mitte) == (ws.tuer.fluegel[0].angel[0] < mitte) { 0 } else { 1 };
+                        if let Some(&id) = ids.get(k) {
+                            g.tuer.push((id, fl, g.s.transform(id)?));
+                        }
+                    }
+                }
+                self.stats.tuer_teile = g.tuer.len() as u32;
+            }
+        }
+        for (id, fl, t0) in &g.tuer {
+            let (angel, q) = game2_core::spiel::fluegel_drehung(&self.orte, *fl, self.bild.tuer);
+            let p0 = Vec3::new(t0.pos[0], t0.pos[1], t0.pos[2]);
+            let pos = angel + q.rotate(p0 - angel);
+            let r0 = Quat::new(t0.rot[0] as f64, t0.rot[1] as f64, t0.rot[2] as f64, t0.rot[3] as f64);
+            g.s.set_transform(*id, &transform(&Iso::new(pos, q.mul(r0)), t0.scale))?;
+        }
+        // the figures
+        let sk = &g.rig.skeleton;
+        let base = g.rig.base;
+        let mut setze = |f: &mut Figur3, fb: &Figurbild, s: &mut Scene, gang: &Gang| -> gpu::Result<()> {
+            let hoch = fb.gang.pose(gang, sk, &mut f.pose, &mut f.tmp);
+            sk.model(&f.pose, &mut f.model);
+            let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI));
+            let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
+            f.fig.update(s, &place, &f.model)
+        };
+        match &self.bild.figur {
+            Some(fb) => setze(&mut g.spieler, fb, &mut g.s, &g.gang)?,
+            None => {
+                // (driving: the figure is put away under the ground)
+                let fb = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
+                setze(&mut g.spieler, &fb, &mut g.s, &g.gang)?;
+            }
+        }
+        for (f, fb) in g.leute.iter_mut().zip(&self.bild.leute) {
+            setze(f, fb, &mut g.s, &g.gang)?;
+        }
+        // the car
+        for t in &g.auto {
+            let welt = match t.rad {
+                Some(k) => self.bild.raeder[k].mul(&t.lokal),
+                None => self.bild.auto.mul(&t.lokal),
+            };
+            g.s.set_transform(t.inst, &transform(&welt, t.skala))?;
+        }
+        // the camera and the origin of the picture
+        let aspect = w as f64 / h.max(1) as f64;
+        let cam = game_render3d::camera(&self.bild.ansicht, self.bild.fov, aspect, 0.05, f64::INFINITY);
+        g.origin.update(self.bild.ansicht.eye);
+        game_render3d::cells::follow(&g.origin, &mut g.s);
+        g.r.set_size(w, h)?;
+        g.s.set_camera(&cam);
+        g.s.prepare(&mut g.r)?;
+        self.stats.frames += 1;
+        Ok(())
+    }
+
+    pub fn record<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>) -> gpu::Result<()> {
+        let Some(g) = &self.gpu else { return Err(GpuError::Invalid("game2: die Szene ist nicht an der GPU")) };
+        let c = licht(self.bild.zeit).klar;
+        g.r.record(e, &g.s, ColorAttachment { clear: c, ..target }, None)
+    }
+
+    /// (offscreen) attach to a device
+    pub fn attach_to(&mut self, dev: &Device) -> gpu::Result<()> {
+        ui::GpuContent::attach(self, dev)
+    }
+
+    pub fn submitted_as(&mut self, id: SubmitId) {
+        ui::GpuContent::submitted(self, id)
+    }
+
+    /// (offscreen) wait until the textures of the shown cells are loaded (at most `us`)
+    pub fn warte_texturen(&mut self, us: u64) -> bool {
+        self.gpu.as_mut().is_some_and(|g| g.cells.wait_loaded(us))
+    }
+
+    /// render3d's scene (measurements, the tests)
+    pub fn scene_mut(&mut self) -> Option<&mut Scene> {
+        self.gpu.as_mut().map(|g| &mut g.s)
+    }
+
+    pub fn quality(&self) -> Option<Quality> {
+        self.gpu.as_ref().map(|g| g.q)
+    }
+
+    /// instances, triangles drawn (for the HUD of the measurement)
+    pub fn instanzen(&self) -> u32 {
+        self.gpu.as_ref().map_or(0, |g| g.s.len())
+    }
+}
+
+impl ui::GpuContent for Szene {
+    fn attach(&mut self, dev: &Device) -> gpu::Result<()> {
+        self.gpu = None;
+        match self.baue(dev) {
+            Ok(g) => {
+                self.gpu = Some(g);
+                // (the cells that are live go in again: none is pending)
+                self.pending.retain(|e| !matches!(e, CellEvent::Show(_)));
+                self.fehler = None;
+                Ok(())
+            }
+            Err(e) => {
+                self.fehler = Some(e);
+                Err(GpuError::Invalid("game2: die Szene ließ sich nicht bauen"))
+            }
+        }
+    }
+
+    fn detach(&mut self) {
+        self.gpu = None;
+    }
+
+    fn draw<'a>(&'a mut self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, (w, h): (u32, u32)) -> gpu::Result<()> {
+        if let Err(x) = self.prepare(w, h) {
+            self.fehler = Some(format!("{x}"));
+            return Err(x);
+        }
+        let me: &'a Self = self;
+        me.record(e, target)
+    }
+
+    fn submitted(&mut self, id: SubmitId) {
+        if let Some(g) = &mut self.gpu {
+            g.s.submitted(id);
+        }
+    }
+}
+
+#[allow(dead_code)]
+fn _unbenutzt() -> (Vec<u8>, String) {
+    (vec![], String::new())
+}
+
+#[allow(dead_code)]
+fn _iso_rows(i: &Iso) -> [f64; 16] {
+    rows(i)
 }
