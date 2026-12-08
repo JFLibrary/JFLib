@@ -3,9 +3,13 @@
 //   gametest --check [--quick]   every test group (tests/check.uis); exit code 1 when a check fails
 //   gametest --test NAME         one group: world tick input camera bridge netcodec lagcomp room netsim bots
 //                                events leave smooth threads assets audio
+//                                (game 2 wave 3c) use cond dialog money quest save cutscene story
 //   gametest --checksum          the determinism harness: one line "gametest checksum=HEX" over the bits
 //                                of a fixed run (world, systems, poses, input replayed, cameras); the same on
 //                                every target
+//   gametest --storysum          (game 2 wave 3c) "gametest storysum=HEX" over the story "Die Taschenuhr" (use,
+//                                dialogs, quests, money, inventory, a save, a cutscene); the same on every target
+//   gametest --cellsum           (GAME2 wave 3a) the cells' streamed walk: "gametest cellsum=HEX" (src/cells_t.rs)
 //   gametest --netsum            the netcode's: "gametest netsum=HEX" over a recorded networked session (a
 //                                server and six bots on the simulated link, rough then clear, a fixed seed)
 //   gametest --netbench          the netcode's measurements with 16 bots (docs/NETCODE.md; release build)
@@ -31,7 +35,13 @@ mod asset_t;
 mod audio_t;
 mod bridge;
 mod camera_t;
+// (GAME2 wave 3a) cells: the grid, the origin, the files, the streamer, a figure walking across cell borders
+mod cells_t;
 mod checksum;
+// (game 2 wave 3c) the game systems: use, conditions and effects, dialogs, money and quests, saves, cutscenes, a story
+mod cond_t;
+mod cutscene_t;
+mod dialog_t;
 mod input_t;
 mod net_codec;
 mod net_event;
@@ -43,7 +53,11 @@ mod net_room;
 mod net_session;
 mod net_sim;
 mod probe;
+mod quest_t;
+mod save_t;
+mod story_t;
 mod tick_t;
+mod use_t;
 mod world_t;
 
 use alloc::format;
@@ -122,7 +136,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio"];
+pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio", "use", "cond", "dialog", "money", "quest", "save", "cutscene", "story", "cells"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -149,6 +163,15 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "threads" => net_event::threads(&mut c),
             "assets" => asset_t::run(&mut c),
             "audio" => audio_t::run(&mut c),
+            "use" => use_t::run(&mut c),
+            "cond" => cond_t::run(&mut c),
+            "dialog" => dialog_t::run(&mut c),
+            "money" => quest_t::money(&mut c),
+            "quest" => quest_t::quest(&mut c),
+            "save" => save_t::run(&mut c),
+            "cutscene" => cutscene_t::run(&mut c),
+            "story" => story_t::run_group(&mut c),
+            "cells" => cells_t::run(&mut c),
             _ => bridge::run(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -173,9 +196,20 @@ fn run() -> i32 {
         out(&format!("gametest checksum={:016x} results={}\n", sum, n));
         return 0;
     }
+    if args.iter().any(|a| a == "--storysum") {
+        let (sum, n) = story_t::checksum();
+        out(&format!("gametest storysum={:016x} values={}\n", sum, n));
+        return 0;
+    }
     if args.iter().any(|a| a == "--netsum") {
         let (sum, n) = net_sim::checksum();
         out(&format!("gametest netsum={:016x} values={}\n", sum, n));
+        return 0;
+    }
+    // (GAME2 wave 3a) the cells' streamed walk (src/cells_t.rs): one line of its own, the others unchanged
+    if args.iter().any(|a| a == "--cellsum") {
+        let (sum, n) = cells_t::checksum();
+        out(&format!("gametest cellsum={:016x} values={}\n", sum, n));
         return 0;
     }
     if args.iter().any(|a| a == "--netbench") {

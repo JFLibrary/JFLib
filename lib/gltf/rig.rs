@@ -10,6 +10,11 @@
 //   Morph         a mesh's morph targets per primitive (positions and normals per vertex of Primitive, so flat
 //                 normals' split vertices too), its default weights; read, not applied
 //   NodeRig       a node's skin and its own morph weights
+//   VertexSkin    (GAME2 wave 2a) a primitive's JOINTS_n and WEIGHTS_n: four joints and weights per vertex and set (sets 0,
+//                 1, ... up to SKIN_SETS_MAX, as the file has them), the joints checked against the skin of every node that
+//                 draws the mesh, the weights not negative and normalised over all sets of a vertex; read after the rest of
+//                 this part (read_vertex_skins) and apart from it: when they break a rule, Document::vertex_skin_error says so
+//                 and the skins, animations and morph targets stay as they were read before wave 2a
 //
 // The sampler's values are not changed (no normalising of rotations): what the file says, read back exactly.
 
@@ -20,7 +25,7 @@ use alloc::vec::Vec;
 
 use formats::json::Value;
 
-use crate::read::{Ctx, arr, index, need, text};
+use crate::read::{Ctx, MorphSrc, arr, index, need, text};
 use crate::{Document, Error, Result, invalid};
 
 const FLOAT: u64 = 5126;
@@ -166,6 +171,66 @@ impl Document {
     }
 }
 
+/// (GAME2 wave 2a) the most sets of joints and weights (JOINTS_0 .. JOINTS_3) a primitive may have: 16 joints per vertex
+pub const SKIN_SETS_MAX: usize = 4;
+
+/// (GAME2 wave 2a) the joints and weights of a primitive's vertices (JOINTS_n and WEIGHTS_n), for skinning (render3d's skinned
+/// meshes take the four strongest: strongest)
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct VertexSkin {
+    pub mesh: usize,
+    /// its place in Mesh::primitives
+    pub primitive: usize,
+    /// the sets of four (JOINTS_0 with WEIGHTS_0, then _1, ...): 1 ..= SKIN_SETS_MAX
+    pub sets: usize,
+    /// per vertex of the Primitive and set four joints, places in the joints of the skin of the node that draws it: vertex
+    /// v's set k at v * sets + k (flat normals' split vertices have their file vertex's)
+    pub joints: Vec<[u16; 4]>,
+    /// their weights, not negative, normalised: a vertex's weights over all its sets sum to 1 (to f32's rounding)
+    pub weights: Vec<[f32; 4]>,
+}
+
+impl VertexSkin {
+    /// the vertices (of the Primitive)
+    pub fn vertices(&self) -> usize {
+        self.joints.len() / self.sets.max(1)
+    }
+
+    /// a vertex's four strongest joints with their weights, normalised again to sum to 1: what a skinned mesh of four joints
+    /// per vertex draws.  A joint named twice counts with the sum of its weights; the stronger first, of equal ones the
+    /// lower joint; places beyond the joints that have weight hold joint 0 with weight 0
+    pub fn strongest(&self, v: usize) -> ([u16; 4], [f32; 4]) {
+        let mut all: Vec<(u16, f64)> = Vec::with_capacity(4 * self.sets);
+        for k in 0..self.sets {
+            let (j, w) = (self.joints.get(v * self.sets + k).copied().unwrap_or([0; 4]), self.weights.get(v * self.sets + k).copied().unwrap_or([0.0; 4]));
+            for i in 0..4 {
+                if w[i] > 0.0 {
+                    match all.iter_mut().find(|x| x.0 == j[i]) {
+                        Some(x) => x.1 += w[i] as f64,
+                        None => all.push((j[i], w[i] as f64)),
+                    }
+                }
+            }
+        }
+        all.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(core::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+        all.truncate(4);
+        let sum = all.iter().fold(0.0, |a, x| a + x.1);
+        let (mut j, mut w) = ([0u16; 4], [0f32; 4]);
+        for (i, x) in all.iter().enumerate() {
+            j[i] = x.0;
+            w[i] = if sum > 0.0 { (x.1 / sum) as f32 } else { 0.0 };
+        }
+        (j, w)
+    }
+}
+
+impl Document {
+    /// (GAME2 wave 2a) the joints and weights of a primitive (mesh, its place in Mesh::primitives), if it has them
+    pub fn vertex_skin(&self, mesh: usize, primitive: usize) -> Option<&VertexSkin> {
+        self.vertex_skins.binary_search_by(|s| (s.mesh, s.primitive).cmp(&(mesh, primitive))).ok().map(|i| &self.vertex_skins[i])
+    }
+}
+
 /// what this part reads
 pub(crate) struct Rigging {
     pub skins: Vec<Skin>,
@@ -213,14 +278,135 @@ fn number_list(v: &Value, key: &str, what: &str) -> Result<Option<Vec<f32>>> {
 }
 
 /// skins, morph targets, the nodes' skins and weights, animations of the file read into doc (which has the rest)
-pub(crate) fn read(cx: &mut Ctx, doc: &Document) -> Result<Rigging> {
+/// (the sources of primitives with morph targets, and (GAME2 wave 2a) with joints and weights: read.rs's, for both readers)
+pub(crate) fn read(cx: &mut Ctx, doc: &Document, src: &[MorphSrc]) -> Result<Rigging> {
     let root = cx.root;
     let mut budget = Budget { used: 0, max: cx.limits.animation_values };
     let skins = read_skins(cx, root, doc, &mut budget)?;
-    let morphs = read_morphs(cx, root, doc, &mut budget)?;
+    let morphs = read_morphs(cx, root, doc, src, &mut budget)?;
     let rigs = read_node_rigs(root, doc, skins.len(), &morphs)?;
     let animations = read_animations(cx, root, doc, &morphs, &mut budget)?;
     Ok(Rigging { skins, animations, morphs, rigs })
+}
+
+/// (GAME2 wave 2a) the joints and weights of the primitives, after the rest of this part (doc has its skins and rigs): their
+/// numbers in a budget of their own (Limits::animation_values), the joints checked against the skins of the nodes that draw
+/// each mesh
+pub(crate) fn read_vertex(cx: &mut Ctx, doc: &Document, src: &[MorphSrc]) -> Result<Vec<VertexSkin>> {
+    let mut budget = Budget { used: 0, max: cx.limits.animation_values };
+    let root = cx.root;
+    let v = read_vertex_skins(cx, root, src, &mut budget)?;
+    check_joints(doc, &doc.skins, &doc.rigs, &v)?;
+    Ok(v)
+}
+
+/// (GAME2 wave 2a) JOINTS_n and WEIGHTS_n of the primitives that have them: sets from 0 up, each joints and weights together,
+/// as many as the file's vertices; joints VEC4 of unsigned bytes or shorts, weights VEC4 of floats or normalised unsigned
+/// bytes or shorts, not negative, a vertex's weights over all sets not all 0 (normalised to sum to 1)
+fn read_vertex_skins(cx: &mut Ctx, root: &Value, src: &[MorphSrc], budget: &mut Budget) -> Result<Vec<VertexSkin>> {
+    let mut out = Vec::new();
+    for s in src.iter().filter(|s| s.skin) {
+        let w = format!("mesh {} primitive {}", s.mesh, s.file);
+        let Some(attrs) = arr(root, "meshes").get(s.mesh).and_then(|m| arr(m, "primitives").get(s.file)).and_then(|p| p.get("attributes")) else {
+            return invalid(format!("{w}: no attributes"));
+        };
+        let acc = |name: &str| -> Result<Option<usize>> {
+            match attrs.get(name) {
+                None => Ok(None),
+                Some(v) => match v.as_u64().and_then(|u| usize::try_from(u).ok()) {
+                    Some(a) => Ok(Some(a)),
+                    None => invalid(format!("{w}: attribute {name} is not an accessor index")),
+                },
+            }
+        };
+        // the sets: JOINTS_k and WEIGHTS_k together, from 0 up without a gap
+        let mut sets = 0usize;
+        let mut file_j: Vec<Vec<f32>> = Vec::new();
+        let mut file_w: Vec<Vec<f32>> = Vec::new();
+        let names = attrs.as_object().map_or(0, |o| o.iter().filter(|(k, _)| crate::read::skin_attribute(k)).count());
+        loop {
+            let (jn, wn) = (format!("JOINTS_{sets}"), format!("WEIGHTS_{sets}"));
+            let (ja, wa) = (acc(&jn)?, acc(&wn)?);
+            let (ja, wa) = match (ja, wa) {
+                (None, None) => break,
+                (Some(j), Some(x)) => (j, x),
+                _ => return invalid(format!("{w}: {jn} and {wn} come together")),
+            };
+            if sets == SKIN_SETS_MAX {
+                return Err(Error::Unsupported(format!("{w}: more than {SKIN_SETS_MAX} sets of joints and weights")));
+            }
+            let j = cx.read_floats_max(ja, "VEC4", 4, &[(UBYTE, false), (USHORT, false)], &format!("{w} {jn}"), budget.room(8))?;
+            budget.take(j.len() as u64)?;
+            let x = cx.read_floats_max(wa, "VEC4", 4, &[(FLOAT, false), (UBYTE, true), (USHORT, true)], &format!("{w} {wn}"), budget.room(8))?;
+            budget.take(x.len() as u64)?;
+            if j.len() / 4 != s.vertices || x.len() / 4 != s.vertices {
+                return invalid(format!("{w}: {jn} or {wn} not one per vertex ({} vertices)", s.vertices));
+            }
+            if x.iter().any(|&v| v < 0.0) {
+                return invalid(format!("{w}: a negative weight in {wn}"));
+            }
+            file_j.push(j);
+            file_w.push(x);
+            sets += 1;
+        }
+        // (every JOINTS_n and WEIGHTS_n was a set's: none beyond a gap)
+        if names != 2 * sets {
+            return invalid(format!("{w}: joints and weights not in sets from 0 up (JOINTS_0 and WEIGHTS_0, then _1, ...)"));
+        }
+        // normalised per file vertex over all sets
+        let n = s.vertices;
+        let mut norm_w: Vec<[f32; 4]> = vec![[0.0; 4]; n * sets];
+        let mut joints: Vec<[u16; 4]> = vec![[0; 4]; n * sets];
+        for v in 0..n {
+            let mut sum = 0.0f64;
+            for k in 0..sets {
+                for i in 0..4 {
+                    sum += file_w[k][v * 4 + i] as f64;
+                }
+            }
+            if sum <= 0.0 {
+                return invalid(format!("{w}: vertex {v}: its weights are all 0"));
+            }
+            for k in 0..sets {
+                for i in 0..4 {
+                    norm_w[v * sets + k][i] = (file_w[k][v * 4 + i] as f64 / sum) as f32;
+                    joints[v * sets + k][i] = file_j[k][v * 4 + i] as u16;
+                }
+            }
+        }
+        // per vertex of the primitive (flat normals: their file vertex's)
+        let (joints, weights) = match &s.flat {
+            Some(map) => {
+                let mut j = Vec::with_capacity(map.len() * sets);
+                let mut x = Vec::with_capacity(map.len() * sets);
+                for &f in map {
+                    for k in 0..sets {
+                        j.push(joints[f as usize * sets + k]);
+                        x.push(norm_w[f as usize * sets + k]);
+                    }
+                }
+                (j, x)
+            }
+            None => (joints, norm_w),
+        };
+        out.push(VertexSkin { mesh: s.mesh, primitive: s.kept, sets, joints, weights });
+    }
+    out.sort_by(|a, b| (a.mesh, a.primitive).cmp(&(b.mesh, b.primitive)));
+    Ok(out)
+}
+
+/// (GAME2 wave 2a) the joints of a mesh's vertices are places in the joints of the skin of every node that draws it
+fn check_joints(doc: &Document, skins: &[Skin], rigs: &[NodeRig], vs: &[VertexSkin]) -> Result<()> {
+    for r in rigs {
+        let (Some(s), Some(m)) = (r.skin, doc.nodes.get(r.node).and_then(|n| n.mesh)) else { continue };
+        let count = skins.get(s).map_or(0, |k| k.joints.len());
+        for v in vs.iter().filter(|v| v.mesh == m) {
+            if let Some(bad) = v.joints.iter().flatten().find(|&&j| j as usize >= count) {
+                return invalid(format!("node {}: mesh {m} names joint {bad}, its skin {s} has {count}", r.node));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn read_skins(cx: &mut Ctx, root: &Value, doc: &Document, budget: &mut Budget) -> Result<Vec<Skin>> {
@@ -308,9 +494,8 @@ fn target_count(m: &Value, w: &str) -> Result<usize> {
     Ok(count.unwrap_or(0))
 }
 
-fn read_morphs(cx: &mut Ctx, root: &Value, doc: &Document, budget: &mut Budget) -> Result<Vec<Morph>> {
+fn read_morphs(cx: &mut Ctx, root: &Value, doc: &Document, src: &[MorphSrc], budget: &mut Budget) -> Result<Vec<Morph>> {
     let mut out = Vec::new();
-    let src = core::mem::take(&mut cx.morph_src);
     for (mi, m) in arr(root, "meshes").iter().enumerate() {
         let w = format!("mesh {mi}");
         let n = target_count(m, &w)?;
@@ -324,7 +509,7 @@ fn read_morphs(cx: &mut Ctx, root: &Value, doc: &Document, budget: &mut Budget) 
         let kept = doc.meshes.get(mi).map_or(0, |x| x.primitives.len());
         let mut targets: Vec<Vec<MorphTarget>> = vec![Vec::new(); kept];
         let prims = arr(m, "primitives");
-        for s in src.iter().filter(|s| s.mesh == mi) {
+        for s in src.iter().filter(|s| s.mesh == mi && s.morph) {
             let wp = format!("{w} primitive {}", s.file);
             let Some(list) = prims.get(s.file).and_then(|p| p.get("targets")).and_then(|t| t.as_array()) else {
                 return invalid(format!("{wp}: no targets"));

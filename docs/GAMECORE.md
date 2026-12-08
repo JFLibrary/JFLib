@@ -631,3 +631,523 @@ Im Browser (WebAssembly in Node 22.17, einfach, SIMD und Threads, `apps/gametest
   Schnappschuss vergleicht die quantisierten Zustände mit dem, was der Client hat (je Client verschieden), das ist billig
   genug (rund 0,2 ms je Tick für 16 Spieler und 300 Requisiten). Die Eingabe eines Takts geht als `net::NetInput` (aus
   `TickInput` gebaut) über die Leitung.
+
+## Spielsysteme (Spiel 2, Welle 3c)
+
+Stand 08.12.2026. Was ein Spiel mit Geschichte braucht, allgemein in `lib/game` ([GAME2.md](GAME2.md), „Spielsysteme“):
+Benutzen, Bedingungen und Wirkungen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleisten für Zwischensequenzen.
+Alles ohne GPU und ohne Dateizugriff (zeichnen und schreiben tut die App), `#![no_std]`, ohne `unsafe`, deterministisch wie
+der Rest des Kerns: geordnete Behälter (`BTreeMap`, `BTreeSet`, sortierte Listen), Geld und Mengen in ganzen Zahlen, Takte statt
+Zeit, Gleitkomma nur über `+ − × ÷` und die Mathematik von `lib/physics`. Der Zustand ist einfache Daten in fester Reihenfolge,
+damit ihn später auch der Netcode tragen kann (S5). Nichts darin kennt Spiel 2; die deutschen Beispiele stehen nur in den Tests.
+
+| Teil | Wo |
+| --- | --- |
+| Benutzen: `Usable`, `Gaze`, `pick`, `UseTarget`, `UseEvent` | [`interact.rs`](../lib/game/src/interact.rs) |
+| Geschichte: `Story`, `State`, `Facts`, `StoryEvent`, `Known` | [`story/mod.rs`](../lib/game/src/story/mod.rs) |
+| Bedingungen, Wirkungen | [`story/cond.rs`](../lib/game/src/story/cond.rs), [`story/effect.rs`](../lib/game/src/story/effect.rs) |
+| Dialoge und ihr Läufer | [`story/dialog.rs`](../lib/game/src/story/dialog.rs) |
+| Aufträge | [`story/quest.rs`](../lib/game/src/story/quest.rs) |
+| Geld, Inventar | [`story/money.rs`](../lib/game/src/story/money.rs), [`story/items.rs`](../lib/game/src/story/items.rs) |
+| Zerleger der Textformate, Fehler, Texte | [`story/text.rs`](../lib/game/src/story/text.rs) |
+| Zwischensequenzen | [`cutscene.rs`](../lib/game/src/cutscene.rs) |
+| Speichern und Laden | [`save.rs`](../lib/game/src/save.rs) |
+| Tests | [`use_t.rs`](../apps/gametest/src/use_t.rs), [`cond_t.rs`](../apps/gametest/src/cond_t.rs), [`dialog_t.rs`](../apps/gametest/src/dialog_t.rs), [`quest_t.rs`](../apps/gametest/src/quest_t.rs), [`save_t.rs`](../apps/gametest/src/save_t.rs), [`cutscene_t.rs`](../apps/gametest/src/cutscene_t.rs), [`story_t.rs`](../apps/gametest/src/story_t.rs) |
+
+### Ein Beispiel
+
+```rust
+use jflib::game::story::{Dialog, DialogRunner, DialogStep, ItemDefs, QuestDefs, Story};
+use jflib::game::interact::{Gaze, Usable, pick};
+use jflib::game::{Pose, SaveBuilder, SaveId};
+use jflib::physics::Filter;
+
+let mut story = Story::new(ItemDefs::parse(&dinge)?, QuestDefs::parse(&auftraege)?);
+let dialog = Dialog::parse(&kessler_txt)?;
+let mut laeufer = DialogRunner::new();                             // ein Gespräch beginnt
+welt.spawn_with((SaveId(1), Pose::at(kessler_ort), Usable::sphere(kopf, 0.3, "Mit Frau Kessler sprechen", "rede:kessler")));
+
+// je Takt: was unter dem Blick liegt (der Hinweis), ein Druck auf „Benutzen“
+if let Some(ziel) = pick(&welt, &Gaze::third_person(kamera.view(), figur_kopf), Some((&physik, &Filter::ALL))) {
+    hinweis = Some((ziel.prompt().to_string(), ziel.anchor));      // die App zeichnet ihn
+    if takt.pressed(benutzen) { aktion(ziel.press()); }            // UseEvent { entity, action }
+}
+match laeufer.next(&dialog, &mut story) {                          // je Takt oder je Klick
+    DialogStep::Line { name, text, .. } => zeige(name, text.key()),
+    DialogStep::Choose(antworten) => { /* die App zeigt sie, laeufer.choose(&dialog, &mut story, n) */ }
+    DialogStep::End | DialogStep::Stuck => {}
+}
+story.update();                                                    // Bedingungen der Aufträge
+for e in story.take_events() { /* Geld, Dinge, Aufträge, play: eine Zwischensequenz starten */ }
+
+let mut s = SaveBuilder::new(*b"SPL2", 1);
+s.section(jflib::game::story::STATE_TAG, jflib::game::story::STATE_VERSION, |w| story.write_state(w));
+plat::write_file("data://spielstand.sav", &s.finish());           // die App schreibt, die Bibliothek macht die Bytes
+```
+
+### Benutzen
+
+- **`Usable`** ist eine Komponente: eine Form im Rahmen der Entität (ihre `Pose`: Ort und Drehung, ohne Skala; ohne `Pose` im
+  Rahmen der Welt), eine Kugel (`Usable::sphere`; ein Punkt ist eine kleine Kugel) oder ein Quader (`Usable::boxed`), dazu
+  `reach` (Vorgabe 2 m), `prompt` (der Text des Hinweises, eine Text-Id), `action` (was ein Druck für die App bedeutet),
+  `enabled`, `priority` und `body`, der eigene Körper in der Physik.
+- **`Gaze`** ist der Strahl: vom Auge der Kamera entlang ihres Blicks bis `distance` (Vorgabe 50 m). Die Reichweite misst ab
+  `from`: in der Ich-Sicht das Auge, in der dritten Person der Kopf der Figur (`Gaze::third_person`), denn die Kamera steht dort
+  Meter hinter ihr; sonst wäre alles knapp außer Reichweite.
+- **`pick`**: Jedes eingeschaltete `Usable`, in das der Strahl innerhalb seiner Weite und dessen Reichweite eintritt, ist ein
+  Kandidat. Verdecken kann ein Körper der `physics::World` (die Schichten des Filters; den eigenen Körper der Figur nimmt
+  `Filter::excluding` heraus), den der Strahl mehr als `SKIN` (1 mm) vor dem Eintritt trifft; der eigene Körper des Dings
+  (`body`) verdeckt nie. Gewählt wird nach Priorität, dann nach dem kleineren Abstand entlang des Strahls, dann nach dem
+  kleineren Index der Entität: auf jedem Ziel dieselbe Wahl. Eine Tür hinter einer Wand ist nicht zu benutzen; ein Ding mit
+  höherer Priorität hinter einem anderen gewinnt, wenn nichts es verdeckt.
+- **Der Hinweis**: `UseTarget` hat die Entität, ihr `Usable` (`prompt()`), den Eintrittspunkt, den Mittelpunkt der Form in der
+  Welt (`anchor`, wo ein Hinweis hingehört) und die Abstände. Gezeichnet wird er von der App. **Der Druck**: `press()` gibt ein
+  `UseEvent { entity, action }`; was es bewirkt (ein Gespräch, eine Tür, ein Ding aufheben), entscheidet die App, oft mit
+  `Effects` (unten).
+- Die Strahltests `ray_sphere` und `ray_box` (der Quader gedreht, Platten im eigenen Rahmen) sind öffentlich.
+
+### Bedingungen und Wirkungen
+
+Dialoge, Aufträge und Zeitleisten teilen eine kleine Sprache (eine Zeile, ein Zeichen `#` beginnt einen Kommentar):
+
+```
+cond   := or ;  or := and { ("or" | "||") and } ;  and := unary { ("and" | "&&") unary }
+unary  := ("not" | "!") unary | cmp ;  cmp := sum [ ("==" | "!=" | "<" | "<=" | ">" | ">=") sum ]
+sum    := prod { ("+" | "-") prod } ;  prod := neg { "*" neg } ;  neg := "-" neg | atom
+atom   := ZAHL | true | false | money | "(" cond ")" | flag(F) | counter(Z) | items(D) | has(D)
+        | active(A) | done(A) | failed(A) | started(A) | step(A) | at(A, SCHRITT)
+```
+
+`flag`, `has`, `active`, `done`, `failed`, `started` (alles außer „nicht begonnen“) und `at` (aktiv bei diesem Schritt) sind ja
+oder nein; `counter` (0, solange nie gesetzt), `items`, `money` (in Pfennig) und `step` (die Nummer des aktuellen Schritts ab 1,
+sonst 0) sind Zahlen (`i64`, die Rechnung sättigt). Die Typen prüft schon das Zerlegen: `money and flag(x)` ist ein Fehler mit
+Zeile und Spalte, ebenso `money = 5` („schreib ==“), `1 < 2 < 3` und ein Wort ohne Klammern (`tür.offen` statt
+`flag(tür.offen)`). Tiefer als 32 Klammern oder `not` wird abgewiesen. Namen beginnen mit einem Buchstaben oder `_` und enthalten
+Buchstaben (auch Umlaute), Ziffern, `_` und `.`. Spalten zählen Zeichen, nicht Bytes. Ausgewertet wird gegen den Trait `Facts`
+(`Story` beantwortet ihn; eine App kann eigene Fakten liefern).
+
+Wirkungen sind eine Liste, mit `;` getrennt, und wirken **ganz oder gar nicht** (`Story::apply`: sie laufen auf einer Kopie des
+Zustands; scheitert eine, bleibt alles, wie es war, und der Fehler sagt, welche und warum):
+
+| Wirkung | Was |
+| --- | --- |
+| `set F`, `clear F` | eine Marke an, aus |
+| `counter Z = N`, `+= N`, `-= N` | ein Zähler (sättigt) |
+| `give D [N]`, `take D [N]` | Dinge ins Inventar (abgewiesen ohne Platz oder über dem Gewicht) und hinaus (abgewiesen bei zu wenigen) |
+| `earn N`, `pay N`, `charge N` | Geld in Pfennig: dazu; ab, abgewiesen unter dem Kredit (Vorgabe 0: nie unter null); ab, auch in Schulden |
+| `start A`, `advance A`, `finish A`, `fail A` | einen Auftrag beginnen (ein zweites Mal: nichts), den aktuellen Schritt erledigen, ihn ganz erledigen (mit Belohnung), scheitern lassen |
+| `play Z`, `event E` | für die App: eine Zeitleiste starten, ein eigenes Ereignis |
+
+Was geschah, meldet `Story::take_events()` in der Reihenfolge, in der es geschah (`StoryEvent`: Marke, Zähler, Geld von–bis,
+Dinge von–bis, Auftrag begonnen, Schritt, erledigt, gescheitert, `Play`, `Event`; `Refused` für eine abgewiesene Liste eines
+Dialogs oder einer Zeitleiste; `Blocked`, wenn die Wirkungen eines erledigten Schritts nicht passen). Marken und Zähler melden
+nur Änderungen.
+
+### Dialoge
+
+Ein eigenes Textformat, eine Anweisung je Zeile, Einrücken frei (JFScript bleibt unverändert und `lib/game` hängt nicht an ihm):
+
+```
+dialog kessler
+speaker kessler "Frau Kessler"
+speaker du
+
+node start
+  kessler: "Guten Tag! Sind Sie der Großneffe vom alten Brenner?"
+  if done(taschenuhr) -> danke
+  if active(taschenuhr) -> wartet
+  kessler: "Meine Taschenuhr steht still." @kessler.uhr
+  -> frage
+
+node frage
+  answer "Ich sehe sie mir an." do start taschenuhr; give taschenuhr -> zusage
+  answer "Was zahlen Sie?" if not flag(lohn.gefragt) do set lohn.gefragt -> lohn
+  answer "Heute nicht." -> end
+...
+```
+
+- **Anweisungen**: `SPRECHER: TEXT [if COND]` (eine Zeile, gesagt, wenn die Bedingung gilt), `answer TEXT [if COND] [do WIRKUNGEN]
+  [-> ZIEL]` (eine Antwort, angeboten, wenn die Bedingung gilt), `do WIRKUNGEN`, `-> ZIEL` (ein Knoten oder `end`), `end` und
+  dieselben mit `if COND` davor (`if COND -> ZIEL`, `if COND do …`, `if COND end`). `speaker` steht vor dem ersten Knoten.
+- **Ablauf**: Der erste Knoten ist der Anfang. Aufeinander folgende Antworten bilden eine Wahl; wird keine angeboten, geht der
+  Knoten danach weiter. Eine Antwort ohne Ziel geht nach ihren Antworten weiter. Das Ende eines Knotens beendet den Dialog (kein
+  Hineinfallen in den nächsten). Eine Antwort mit Wirkungen, die abgewiesen werden (zu wenig Geld), wird nicht genommen: Die Wahl
+  bleibt offen (`ChooseError::Refused`). Ein `do`, das abgewiesen wird, meldet `StoryEvent::Refused`, der Dialog geht weiter.
+- **Texte: gewählt ist der deutsche Text in der Datei.** Sein Schlüssel für einen Katalog ist der Text selbst, wie es
+  `ui::i18n::Catalog` schon macht (die Quellsprache ist der Schlüssel); `@schlüssel` gibt einen festen Schlüssel, wo derselbe
+  deutsche Text zwei Übersetzungen braucht oder sich der Text ändern soll, ohne die Übersetzungen zu verlieren. `texts()` gibt
+  alle Texte einer Datei für einen Katalog. Gegenweg: nur Ids in den Dateien und alle Texte in einer Tabelle; dann liest sich
+  kein Dialog ohne die Tabelle, und das Schreiben auf Deutsch wird mühsam.
+- **`DialogRunner`** (`node`, `pc`, die offene Wahl, beendet: einfache Daten, `write`/`read` für einen Spielstand mitten im
+  Gespräch): `next(&dialog, &mut story)` gibt die nächste Zeile (`DialogStep::Line { speaker, name, text }`), die angebotenen
+  Antworten (`Choose`), `End`, oder `Stuck`, wenn 10 000 Anweisungen ohne Zeile oder Wahl vergehen (Sprünge im Kreis).
+  `choose(&dialog, &mut story, n)` nimmt die n-te angebotene Antwort. Wirkungen und Sprünge auf dem Weg laufen in `next`.
+- **Prüfen**: `problems(&Known)` für die Tests des Inhalts: Sprünge zu unbekannten Knoten, Knoten, die kein Sprung erreicht,
+  nicht erklärte Sprecher, Anweisungen nach einem unbedingten Sprung oder `end`, ein `@schlüssel` mit zwei Texten, unbekannte
+  Dinge, Aufträge, Schritte und Zeitleisten (`Known::of(&story).with_timelines(&[...])`). Zerlegungsfehler nennen Zeile und Spalte.
+
+### Aufträge
+
+```
+quest taschenuhr "Die Taschenuhr"
+  step feder "Besorge eine Unruhfeder." when has(unruhfeder) and flag(feder.bezahlt)
+  step reparieren "Repariere die Uhr." when flag(uhr.repariert) do take unruhfeder
+  step zurueck "Bring die Uhr zurück."
+  reward earn 800; set ruf.uhrmacher; play abschluss
+  fail when flag(uhr.verloren)
+  start when flag(brief.gefunden)
+```
+
+- Zustände: `NotStarted`, `Active(Schritt ab 0)`, `Done`, `Failed`. Ein Schritt ist erledigt, wenn seine `when`-Bedingung gilt
+  (`Story::update`, einmal je Takt) oder durch `advance`; dann laufen seine `do`-Wirkungen, beim letzten die Belohnung. Ein Schritt
+  ohne `when` wartet auf `advance`. `start when` beginnt einen Auftrag, `fail when` lässt einen aktiven scheitern.
+- `update` geht die Aufträge in der Reihenfolge der Datei durch; einer kann mehrere Schritte in einem Aufruf nehmen, spätere sehen,
+  was frühere änderten. Passt die Belohnung nicht (kein Platz), bleibt der Auftrag bei seinem Schritt, `StoryEvent::Blocked` kommt
+  einmal, und der nächste `update` versucht es wieder. Aufträge, die einander tiefer als 16-mal beginnen oder erledigen, werden
+  als Ganzes abgewiesen.
+- `journal()` gibt die begonnenen Aufträge in der Reihenfolge ihres Beginns, mit Titel, Zustand, dem Text des aktuellen Schritts
+  und den Texten der erledigten: was eine Seite „Aufträge“ zeigt.
+
+### Geld und Inventar
+
+- **Geld** ist eine ganze Zahl der kleinsten Einheit, nie ein Gleitkomma: 1 Mark = 100 Pfennig, 350 sind 3,50 Mark
+  (`format_money(350, ',')` = „3,50“; die App hängt „M“ an). `Wallet { balance, credit }`: `pay` wird abgewiesen, wo der Stand
+  unter `−credit` fiele (Vorgabe 0); `charge` nimmt auch in Schulden (eine geerbte Werkstatt samt Schulden). Stände sättigen bei
+  ±10¹⁵.
+- **Dinge** aus einer Datei, eines je Zeile: `item zahnrad "Zahnrad" stack 20 weight 2` (`stack`: wie viele einen Stapel bilden,
+  1 = nicht stapelbar, die Vorgabe; `weight` in Gramm). **Das Inventar** hält Stapel in Plätzen, in der Reihenfolge, in der sie
+  kamen, mit einer Grenze an Plätzen und an Gewicht (`Inventory::new(plätze, gramm)`). `add` füllt erst die Stapel des Dings in
+  der Reihenfolge der Plätze, dann neue Plätze am Ende, und wird als Ganzes abgewiesen, wenn die Plätze oder das Gewicht nicht
+  reichen; `take` leert die letzten Stapel zuerst, ein leerer Stapel gibt seinen Platz frei. So sind alle Stapel eines Dings voll
+  bis auf den letzten.
+
+### Speichern und Laden
+
+`save` macht die Bytes, die App schreibt sie (`plat::write_file`, `data://`) und liest sie. Aufbau (Little Endian):
+
+| Byte | Länge | Inhalt |
+| ---: | ---: | --- |
+| 0 | 4 | „JFSV“ |
+| 4 | 2 | `FORMAT` (1): das Format des Behälters |
+| 6 | 2 | 0 |
+| 8 | 4 | das Kennzeichen der App (vier Bytes nach ihrer Wahl: der Spielstand eines anderen Spiels wird abgewiesen) |
+| 12 | 4 | die Version der Daten der App (eine ältere hebt `migrate` Schritt für Schritt an) |
+| 16 | 4 | die Zahl der Abschnitte |
+| 20 | 4 | die Länge der ganzen Datei samt Prüfsumme |
+| 24 | … | Abschnitte: Kennzeichen (4), Version (2), 0 (2), Länge (4), Bytes |
+| Ende − 4 | 4 | CRC-32 (IEEE, wie zlib) über alles davor |
+
+- **`SaveBuilder`** sammelt Abschnitte (`section(tag, version, |w| …)`), `finish()` gibt die Bytes; derselbe Zustand gibt dieselben
+  Bytes (keine Uhrzeit, keine Adresse; Mengen und Karten sortiert). **`SaveFile::parse(bytes, app)`** prüft in dieser
+  Reihenfolge: Länge, Kennung, Format, die Länge im Kopf gegen die wirkliche (abgeschnitten oder gewachsen), die Prüfsumme,
+  die App, die Tabelle der Abschnitte; was nicht passt, wird mit einem `SaveError` abgewiesen, ohne Panik, was auch immer die
+  Bytes sind. `migrate(aktuell, schritt)` ruft den Schritt der App, solange die Version älter ist (er muss sie anheben), und
+  weist eine neuere ab (`TooNew`).
+- **`Writer` und `Reader`** sind die Grundbausteine eines Abschnitts (`u8` bis `u64`, `i64`, `f64` als seine Bits, `bool`, Text mit
+  Länge); ein `Reader` weist ab, was über sein Ende liefe, eine Anzahl, die die übrigen Bytes nicht halten können (keine riesigen
+  Speicheranforderungen aus kaputten Daten), Text, der kein UTF-8 ist, und nicht endliche Zahlen (`finite`).
+- **Die Geschichte**: `Story::write_state` / `read_state` (Abschnitt `STATE_TAG` „STRY“, Layout `STATE_VERSION` 1): Marken,
+  Zähler (sortiert, streng aufsteigend, sonst abgewiesen), Geld, Inventar mit Grenzen, Aufträge, die Zahl der begonnenen. Ein
+  abgewiesenes Lesen lässt die Geschichte, wie sie war. `DialogRunner` und `TimelinePlayer` haben `write`/`read`.
+- **Die Welt**: Eine App wählt, welche Komponenten in den Spielstand gehen. `SaveId(u64)` ist eine Komponente, der Name einer
+  Entität über Läufe hinweg (ihn gibt der Inhalt, nicht die `World`: Indizes und Generationen ändern sich). `write_ids` und
+  `write_column::<T: Persist>` schreiben die Entitäten mit `SaveId` und ihre Komponenten in der Reihenfolge der Ids; `read_ids` und
+  `read_column` lesen, ohne etwas zu ändern (die App prüft so alles, bevor sie anwendet); `apply_ids` macht die benannten
+  Entitäten der Welt zu denen des Spielstands (eine, deren Id fehlt, geht: ein aufgehobenes Ding; eine fehlende wird
+  erzeugt: ein fallen gelassenes), `apply_column` setzt die Werte und nimmt `T` dort weg, wo kein Wert steht. `Pose` und
+  `Transform` sind `Persist` (geladen steht eine Pose still). Die App lädt so: erst die Welt aus dem Inhalt bauen, dann den
+  Spielstand darüber legen.
+
+### Zwischensequenzen
+
+```
+timeline abschluss
+rate 60
+figure kessler
+camera 0 eye 0 0 0 target 0 0 -10 fov 60
+camera 100 eye 10 0 0 target 0 0 -10 fov 40
+camera 200 eye 10 0 10 target 0 0 -10 ease linear curve
+bars 0 0
+bars 30 1
+text 40 120 "Sie läuft wieder!" speaker kessler
+path kessler 60
+  point 0 0 0 speed 1.25
+  point 3 0 4 speed 2 wait 30
+  point 3 0 10
+at 90 do give zahnrad 3; event glocke
+```
+
+- Spuren nach Takten (`rate`, Vorgabe 60 wie `FixedTick`): **Kamera** (Auge, Ziel, Bildwinkel in Grad), zwischen zwei Schlüsseln
+  auf der Geraden oder mit `curve` auf einer Catmull-Rom-Kurve durch die Schlüssel daneben (die Enden doppelt), beide nach dem
+  „ease“ des Ziel-Schlüssels getaktet: `linear` u, `in` u², `out` u (2 − u), `inout` u² (3 − 2u), die Vorgabe der Kamera: sie
+  fährt an jedem Schlüssel weich an und hält weich; `linear` lässt sie durchfahren. Der Bildwinkel folgt linear im getakteten Maß.
+  **Wege der Figuren** (`path FIGUR TAKT`, dann `point X Y Z [speed M/S] [wait TAKTE]`): wo die Figur sein soll, ihre Richtung
+  als Gierwinkel, ihre Geschwindigkeit, ob sie geht, wartet, angekommen ist oder noch nicht begonnen hat: Ziele für die Animation
+  der App, keine Posen. **Texte** (Untertitel mit Dauer), **Balken** oben und unten (0 bis 1, linear oder mit `ease`), **Wirkungen**
+  bei einem Takt (`at TAKT do …`, auch `play` und `event`).
+- `sample(takt)` ist eine reine Funktion des Takts; `TimelinePlayer::tick(&tl, &mut story)` lässt die fälligen Wirkungen laufen
+  und gibt den Takt zum Abtasten, `skip` lässt alle noch nicht gelaufenen laufen, jede genau einmal, und steht am Ende: derselbe
+  Zustand wie bis zum Ende gespielt. Wirkungen hinter einer festen `length` laufen beim letzten Takt (die Prüfung meldet sie).
+- `problems(&Known)`: Schlüssel außer der Reihe oder auf einem Takt (sie werden sortiert), was hinter einer festen Länge liegt,
+  Wege nicht erklärter Figuren, Wege einer Figur, die sich überschneiden, unbekannte Dinge, Aufträge, Zeitleisten.
+
+### Tests der Spielsysteme
+
+`gametest --test use,cond,dialog,money,quest,save,cutscene,story` (in `--check` enthalten). Die Referenzen teilen keinen Code mit
+`lib/game`:
+
+| Gruppe | Prüft | Ergebnis |
+| --- | --- | --- |
+| `use` | eine Unruhfeder (Kugel) vor dem Auge: Abstand 1,8 m, Eintrittspunkt, Anker, Hinweis, der Druck; eine Tür hinter einer Wand (verdeckt; ohne Physik gewählt), ihr eigener Körper auf derselben Fläche verdeckt nicht, eine Scheibe 4 cm davor schon (und nicht mehr, wenn der Filter sie ausnimmt); außer Reichweite, aus der dritten Person (Kamera 3 m hinter der Figur, Reichweite ab dem Kopf), ausgeschaltet; eine gedrehte Entität (Quader im eigenen Rahmen); Gleichstand (der kleinere Index, in beiden Reihenfolgen des Erzeugens), Priorität vor Abstand, die Reihenfolge der Spalte geändert; je 10 000 Zufallsstrahlen gegen Kugeln und gedrehte Quader: ein Treffer liegt auf der Oberfläche (10⁻⁹) und 1 µm davor außen, ein Fehlschuss kommt der Kugel nie nah (geschlossene Form) bzw. hat keinen Punkt im Quader (alle 5 mm bis 20 m) | 17 Prüfungen, 0 falsch |
+| `cond` | 50 Bedingungen von Hand gegen feste Fakten (Vorrang, Linksassoziativität, Sättigung an `i64::MAX` und `MIN`, Kommentare, `&&`/`!`); 24 Fehler mit Zeile, Spalte und Text (auch Spalten nach Umlauten, 32 Klammern gehen, 33 nicht); 20 000 Zufallsbedingungen bis Tiefe 5, mit so wenigen Klammern gedruckt, wie der Vorrang erlaubt, gegen einen Baumauswerter des Tests auf vier Zufallszuständen; 20 000 zufällige Zeilen aus Bruchstücken und jedes Präfix von 400 gültigen Bedingungen (eine Antwort, keine Panik, Fehler innerhalb des Texts); Wirkungen: 16 Wirkungen aller 14 Arten zerlegt, 8 Fehler | 12 Prüfungen, 0 falsch |
+| `dialog` | das Gespräch mit Frau Kessler: drei Besuche als Mitschrift von Hand (Wahl, versteckte Antwort, Sprung zurück, Auftrag begonnen, Uhr gegeben und zurück); Antwort mit abgewiesener Zahlung (Wahl bleibt offen, nichts geändert), Antwort 5, Wahl auf einer Zeile, keine angebotene Antwort (weiter danach), abgewiesenes `do` (`Refused`), Zeilen mit Bedingung, Sprünge im Kreis (`Stuck`), Indizes hinter dem Dialog, ein leerer Dialog; ein Läufer mit offener Wahl gespeichert (14 Bytes) und gelesen; die Prüfung Zeile für Zeile (8 Funde, ohne `Known` 5, das Beispiel 0); 15 Zerlegungsfehler; 5000 veränderte Dateien (gelöschte, doppelte, ersetzte Zeichen, vertauschte Zeilen), die zerlegten mit zufälligen Antworten bis 50 Schritte | 25 Prüfungen, 0 falsch |
+| `money` | Geldbeutel von Hand (Zahlung bis 0, abgewiesen, Kredit, Schulden, negative Beträge, Sättigung bei ±10¹⁵, `format_money`); die Datei der Dinge und 6 Fehler; ein Inventar mit 4 Plätzen und 1000 g Schritt für Schritt von Hand (Stapel füllen, neue Plätze, abgewiesen ohne Platz, zu schwer, unbekannt, die letzten Stapel zuerst); 20 000 Zufallsschritte gegen ein Modell des Tests und die geschlossene Form „alle Stapel voll bis auf den letzten“ (Plätze = Σ ⌈Menge / Stapel⌉), dazwischen neue Grenzen | 27 Prüfungen, 0 falsch |
+| `quest` | die Datei der Aufträge und 8 Fehler; ein Auftrag Schritt für Schritt mit den Ereignissen von Hand (Beginn, zweiter Beginn ohne Wirkung, Bedingung erst mit Bezahlung, zwei Schritte in einem `update`, `advance` zum Ende mit Belohnung in Reihenfolge, Fehler für erledigte und unbekannte Aufträge), Tagebuch in der Reihenfolge des Beginns, `start when`, `fail when`; ganz oder gar nicht (eine Zahlung an fünfter Stelle lässt alles, wie es war); Belohnung ohne Platz (bleibt, `Blocked` einmal, danach erledigt); Schritte, die ihren Auftrag weiterschieben: tiefer als 16 abgewiesen | 27 Prüfungen, 0 falsch |
+| `save` | CRC-32 gegen eine bitweise Rechnung (2000 Puffer) und den Prüfwert `cbf43926`; eine Datei Byte für Byte von Hand; die Grundbausteine; jede Kürzung eines Spielstands der Geschichte (kurz oder Länge) und jede einzelne Bitkippung (Kennung 32, Format 16, Länge 32, alle übrigen an der Prüfsumme: keine angenommen); andere App, Format 2, ein Byte mehr, ein zu langer Abschnitt, reservierte Bytes, ein Kennzeichen doppelt, Bytes nach dem letzten Abschnitt; 20 000 Beschädigungen hinter einer passenden Prüfsumme (Behälter oder Leser weisen ab oder lesen einen Zustand, der dieselben Bytes schreibt); derselbe Zustand in anderer Reihenfolge erreicht gibt dieselben Bytes, speichern–laden–speichern ebenso; eine Migration von 1 auf 2, `TooNew`, ein Schritt, der nicht anhebt; die Welt: aufgehoben, fallen gelassen, Türen offen, eine gedrehte Pose, geladen in eine anders erzeugte Welt, dieselben Bytes zurück; Ids außer der Reihe, eine Pose mit NaN | 37 Prüfungen, 0 falsch |
+| `cutscene` | die Kurven bei ¼ (0,25, 0,0625, 0,4375, 0,15625); die Kamera an 8 Takten von Hand (die Catmull-Rom-Mitte (10,625, 0, 5)), je Kurve 41 Takte gegen den getakteten Bruchteil, der View; die Balken an 8 Takten (bei 590: 7/27), die Untertitel an ihren Grenzen; der Weg von Frau Kessler an 9 Takten (240 + 30 + 180 Takte, Richtung gegen den Sinus und Kosinus des Gierwinkels), zwei Wege einer Figur; Wirkungen als Zehnerpotenzen: gespielt 0 … 100, übersprungen nach jedem Takt 0 … 102 dieselbe Summe 11111 und derselbe Zustand, das Beispiel übersprungen nach 45 Takten wie gespielt; der Spieler als 9 Bytes; abgewiesene Wirkung zählt als gelaufen; die Prüfung (7 Funde, das Beispiel 0); 16 Zerlegungsfehler; 5000 veränderte Dateien, abgetastet, gespielt, übersprungen | 27 Prüfungen, 0 falsch |
+| `story` | „Die Taschenuhr“: der Inhalt ohne Funde der Prüfungen; das Ende von Hand (950 Pfennig = 500 − 350 + 800, 3 Zahnräder aus der Zwischensequenz, Auftrag erledigt, die fünf Marken, die Feder aufgehoben, die Tür offen, das Tagebuch); gespeichert und geladen nach dem Bezahlen, mit offener Wahl bei Albrecht und im 100. Takt der Zwischensequenz: dieselbe Prüfsumme und derselbe Zustand; zweimal gespielt gleich; ein beschädigter Spielstand abgewiesen; laden und speichern gibt dieselben Bytes | 10 Prüfungen, 0 falsch |
+
+**Prüfsumme** `gametest --storysum`: die Geschichte „Die Taschenuhr“ (Gruppe `story`) Takt für Takt: der Hinweis unter dem Blick,
+die Zeilen und Wahlen der Dialoge, die Ereignisse der Geschichte, die Abtastungen der Zwischensequenz, am Ende die Bytes des
+Spielstands. Gespeichert und geladen nach dem Bezahlen, mit offener Wahl und mitten in der Zwischensequenz (über eine Datei in
+`mem://`) gibt sie dieselbe Zahl.
+
+| Ziel | Build | `--storysum` |
+| --- | --- | --- |
+| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `cceb36ebd708b800` (14 325 Werte) |
+| Linux x86-64 (glibc) in WSL Ubuntu 24.04 | Entwicklung | `cceb36ebd708b800` |
+| Browser: WebAssembly in Node (`tests/web.mjs`), einfach, SIMD und Threads | Entwicklung | `cceb36ebd708b800` |
+
+`--checksum` (`8edfe993e4ffcb65`) und `--netsum` (`4118995e45c0c067`) sind unverändert. Nicht gelaufen: macOS, Android, ARM64.
+
+### Was nicht gebaut ist
+
+- Eine Übersetzung: Die Texte haben Schlüssel, die Kataloge macht die App (`texts()` sammelt sie).
+- Wege über einen Graphen, Verkehr, Tageszeit (andere Wellen); Animation, Hinweise und Balken zeichnen (die App).
+- Ein Spielstand, der Teile einer Zelle aus dem Nachladen kennt (Welle 3a): Die App gibt dafür jeder Entität eines Inhalts eine
+  `SaveId`, die Zellen bauen ihre Welt; `apply_ids` legt den Spielstand darüber.
+- Kompression und Verschlüsselung des Spielstands; Speicherplätze und Vorschaubilder (die App).
+
+## Zellen und Nachladen (Spiel 2, Welle 3a)
+
+Die große Welt von Spiel 2 (S8, [GAME2.md](GAME2.md#was-die-engine-dafür-braucht), G7j) in quadratischen Zellen, die um den
+Spieler geladen und hinter ihm wieder verworfen werden, mit einem Ursprung des Bildes, der der Kamera folgt, und komprimierten
+Texturen. Gebaut in Welle 3a:
+
+| Teil | Wo |
+| --- | --- |
+| Raster, Zellen, Ursprung, der Streamer, die Kollision der Zellen | [`lib/game/src/cells.rs`](../lib/game/src/cells.rs) |
+| Die Dateien: eine je Zelle, das Paket der Welt | [`lib/game/src/cellfile.rs`](../lib/game/src/cellfile.rs) |
+| Die Zellen in einer render3d-Szene, der Ursprung der Szene | [`lib/game_render3d/src/cells.rs`](../lib/game_render3d/src/cells.rs) |
+| BC7-Felder, `add_texture_levels`, KTX2 | [`lib/render3d/texture.rs`](../lib/render3d/texture.rs), [`lib/render3d/ktx2.rs`](../lib/render3d/ktx2.rs) |
+| Kanten über Stücke einer Fläche hinweg | `physics::active_edge_flags`, `TriMesh::with_edge_flags` ([`lib/physics/src/mesh.rs`](../lib/physics/src/mesh.rs)) |
+| Der Bäcker (`modeltool SZENE.jfs --zellen ORDNER`), Bilder und Messungen | [`apps/modeltool/src/cellbake.rs`](../apps/modeltool/src/cellbake.rs), [`cellshow.rs`](../apps/modeltool/src/cellshow.rs) |
+| Tests | [`apps/gametest/src/cells_t.rs`](../apps/gametest/src/cells_t.rs) (Gruppe `cells`), [`apps/render3dtest/celltest.rs`](../apps/render3dtest/celltest.rs) (`cells`, `compressed`), `modeltool --test zellen` |
+
+### Ein Beispiel
+
+```rust
+use jflib::game::cells::{CellColliders, Origin, StreamParams, Streamer};
+use jflib::game::{assets::Loading, cellfile::Pack};
+use jflib::game_render3d::cells::{CellScene, follow};
+
+let pack = Pack::decode(&plat::read_file("data://welt/world.pack")?)?;
+let mut streamer = Streamer::new(&pack, "data://welt", StreamParams::default(), Loading::default_for_target());
+let mut scene_cells = CellScene::new(&pack, "data://welt", Loading::default_for_target(), &renderer);
+let mut colliders = CellColliders::new();
+let mut origin = Origin::default();
+
+// je Bild: um die Figur laden, was nah ist, verwerfen, was weit ist
+for ev in streamer.update(&[figur]) {
+    colliders.apply(&ev, &streamer, &mut physik);          // die Kollision der Zelle in die Welt und wieder heraus
+    scene_cells.apply(&ev, &streamer, &mut renderer, &mut scene)?;
+}
+scene_cells.update(&streamer, &mut renderer, &mut scene)?; // Texturen hoch, fertige Zellen ins Bild
+if !streamer.ready_around(figur, 8.0) { /* den Takt anhalten: Ladebildschirm */ }
+origin.update(kamera);
+follow(&origin, &mut scene);                                // was die GPU sieht, ist relativ zum Ursprung
+```
+
+### Entscheidungen
+
+- **Zellen von 128 m** (einstellbar, `Grid::new`), wie im Plan. Die Stadt (etwa 700 × 600 m) sind rund 6 × 5 Zellen, die Welt von
+  3 × 3 km 24 × 24. Eine Zelle ist die Einheit des Ladens und der Übergabe: Die Ecke der Stilprobe (40 × 30 m, 144 000 Dreiecke
+  ohne die Figur) füllt eine ihrer Zellen mit 86 000 Dreiecken, 652 Instanzen und 6,4 MB; eine Zelle der Stadt in dieser Dichte
+  wäre ein Vielfaches davon, bis die Detailstufen (Welle 4b) kommen. Kleinere Zellen (64 m) hießen viermal so viele Dateien,
+  Übergaben und Grenzen bei gleichem Inhalt, größere (256 m) viermal so große Brocken je Übergabe (die Spitze im Bild wächst mit).
+  Eine Zweierpotenz hält Ecken und Ursprung genau: Eine Zelle sitzt an (x · 128, 0, z · 128), der Ursprung auf Vielfachen von
+  512 m, ihre Differenz ist in `f32` genau.
+- **In `lib/game`, kein eigenes Crate**: Die Zellen bauen auf den Assets (Laden im Hintergrund, Referenzen) und auf `lib/physics`
+  (die Kollision), beides gehört `lib/game`; ein Server ohne GPU braucht die Kollision der Zellen auch. Was gezeichnet wird, liegt
+  wie bisher in `game_render3d`. Ein Crate `game_world` hätte nur `lib/game` neu exportiert.
+- **Die Physik verschiebt nie ihren Ursprung**: Positionen bleiben `f64` im Rahmen der Welt (1e-12 m bei 3 km), ein Kollider sitzt
+  an der Ecke seiner Zelle, seine Ecken in `f32` relativ zu ihr (überall in der Welt dieselbe Genauigkeit, rund 8 µm). Der Ursprung
+  (`Origin`) betrifft nur, was die GPU bekommt. Darum kann ein Wechsel des Ursprungs eine Figur nicht bewegen, und eine Figur geht
+  über Zellgrenzen bitgleich wie in einer Welt aus allen Zellen (Gruppe `cells`).
+- **Der Ursprung** folgt der Regel von `Bridge::follow`: Ist das Auge auf einer Achse mehr als einen Schritt (512 m, wie
+  `ORIGIN_STEP` der Brücke) vom Ursprung, springt er auf das Auge, gerundet auf den Schritt; `update` meldet das als `Rebase { from,
+  to }` für alle, die selbst `f32` relativ zum Ursprung halten. render3d rechnet Instanzen und das Gelände der Welle 1c schon relativ
+  zum Ursprung der Szene (`Scene::set_origin`); `follow` hält ihn bei dem des Spiels.
+- **Die Kanten an den Grenzen**: Ein Dreiecksnetz je Zelle hätte an jeder Grenze offene Kanten (aktiv: der Character-Controller
+  bliebe an flachem Boden hängen, „ghost collisions“). Der Bäcker rechnet die aktiven Kanten über die ganze Szene
+  (`physics::active_edge_flags`) und gibt jeder Zelle ihren Teil (`TriMesh::with_edge_flags`, beides neu in `lib/physics`, nur
+  Ergänzungen; die Rechnung ist die von `TriMesh::new`, ihre Bits hängen nicht von der Reihenfolge der Dreiecke ab, die Prüfsummen
+  von `physicstest` sind unverändert). Eine Grenze ist für eine Figur damit wie eine Kante im Inneren eines Netzes.
+- **Ein eigenes Format, nicht glTF**: Eine Zelle braucht Kollision mit Kantenbits, Zählungen für Budgets, Verweise auf ein Paket
+  geteilter Materialien und Texturen und eine Prüfung jeder Zahl; glTF hat nichts davon und kostet einen JSON-Parser je Zelle.
+  Beide Dateien: Kopf fester Länge (Magie, Version, Länge des Kopfs und des Körpers, ein 64-Bit-Hash über die ganze Datei), dann
+  Abschnitte mit Kennung und Länge (unbekannte werden übersprungen), Little-Endian, jede Zahl und jeder Index vor dem Anlegen von
+  Speicher geprüft. Die Dateien nennen keine Pfade: Zelle (x, z) ist `cells/X_Z.cell`, eine Textur `tex/NAME.ktx2` (NAME nur
+  a-z 0-9 _ -).
+- **Texturen außerhalb der Zellen**: Das Paket (`world.pack`) hält die Materialien (die von glTF, wie `render3d::gltf::upload` sie
+  macht), die Texturen (Name, Farbraum) und die Liste der Zellen mit Zählungen und Grenzen; eine Zelle nennt Materialien des
+  Pakets. Eine Textur wird geladen, wenn die erste Zelle sie braucht, und geht mit der letzten (gezählt in `CellScene`).
+- **KTX2, nur was gebraucht wird**: BC7 und RGBA8, sRGB und linear, 2D, alle Stufen, ohne Superkompression (BC7 komprimiert
+  schon; Zstandard bräuchte einen zweiten Decoder für ein Drittel der Bytes). Der Leser verlangt die Stufen dort, wo die
+  Spezifikation sie hinlegt (die kleinste zuerst, ausgerichtet), und den Deskriptor, der zum Format passt; alles andere lehnt er ab,
+  ohne Panik.
+- **Normalenkarten in BC7, nicht BC5**: render3d hält je Größenklasse und Farbraum ein Feld eines Formats, der Shader liest
+  Normalen als rgb. BC5 bräuchte eigene Felder (zehn Bindungen mehr, WebGPU erlaubt 16 Texturen je Stufe, der Fragment-Shader
+  des Geländes nutzt schon 14) und eine Rekonstruktion von z im Shader, also neue Shader für alle Wege. BC7 lässt Felder,
+  Bindungen und Shader, wie sie sind; der Fehler der Normalenkarten der Stilprobe liegt im Mittel unter einer Stufe.
+- **BC7-Felder für den ganzen Renderer**: `RendererDesc::compressed_textures` (neues Feld, Vorgabe aus) macht auf einem Gerät mit
+  BC alle Felder BC7. `add_texture_levels` nimmt fertige Stufen (die einer KTX2-Datei): BC7 geht in BC7-Felder, wie es ist, und
+  wird für RGBA8-Felder auf der CPU dekodiert (Browser ohne BC, iOS, Android: dieselben Dateien); RGBA8 geht in RGBA8-Felder und
+  wird für BC7-Felder kodiert. `add_texture` kodiert in BC7-Felder mit der schnellen Stufe (für die wenigen Texturen, die ein Spiel
+  zur Laufzeit macht). Ohne das Feld ändert sich nichts.
+- **Die Stufe des Kodierers: `normal`** (img_dds: die Modi 1, 3, 4, 5, 6, 7). Gemessen an 21 der 147 Texturen der Stilprobe
+  (1024 Texel, mit Stufen; unter Last anderer Sitzungen): schnell 0,035 s je Textur, Fehler (RMS) im Mittel 0,54, die schlechteste
+  1,27, größter Fehler 44 Stufen (Blöcke an harten Kanten); normal 0,50 s, 0,38 / 0,61 / 22; gründlich 3,77 s, 0,27 / 0,56 / 22.
+  `normal` liegt nah an `gründlich` für ein Siebtel der Zeit; `schnell` macht an einigen Texturen sichtbare Blöcke. Die 145
+  Texturen der Stilprobe kodiert der Bäcker so in 27 s (ruhigere Maschine) bis 80 s (unter Last).
+- **Erzeugt, nicht eingecheckt**: Die gebackene Stilprobe sind 11 MB Zellen und 203 MB Texturen (BC7; RGBA8: 811 MB), weit über
+  der Grenze von 1 MB für neue Binärdateien. Der Bäcker macht Byte für Byte dieselben Dateien (geprüft: zweimal backen, gleich;
+  `zellen checksum=` in seiner Ausgabe); das Spiel (Welle 4a) backt sie beim Bauen, wie `tools/content.py` die Inhalte von Spiel 1.
+
+### Der Streamer
+
+`Streamer::new(&pack, ordner, StreamParams, Loading)` kennt die Zellen des Pakets und lädt sie über `Assets<Cell>` (im Hintergrund
+dekodiert: die Datei, dann die Bäume der Kollisionsnetze, alles auf dem Thread des Laders). `update(&foci)` je Bild:
+
+1. **Verwerfen**: Zellen, die weiter als `unload_radius` von jedem Fokuspunkt sind (horizontal bis zum Quadrat der Zelle), gehen;
+   eine gezeigte meldet `CellEvent::Hide`.
+2. **Laden**: gelistete Zellen innerhalb `load_radius` ohne Platz, die nächste zuerst (Abstand², dann die Id), höchstens
+   `requests_per_update` je Aufruf.
+3. **Fertig dekodierte** werden `Ready` (oder `Failed`, einmal gemeldet: `CellEvent::Failed`).
+4. **Übergabe**: die bereiten, die nächste zuerst, höchstens `shows_per_update` Zellen und `show_triangles` Dreiecke (die erste
+   immer) → `CellEvent::Show`; der Aufrufer legt Kollision und Instanzen an (`streamer.cell(id)`).
+
+Zwischen den beiden Radien bleibt eine Zelle, wie sie ist (Hysterese: hin und her über eine Grenze lädt nichts doppelt). Die
+Vorgaben: laden bis 320 m, verwerfen ab 448 m, 4 Ladeaufträge und 2 Zellen mit höchstens 600 000 Dreiecken je Bild.
+`ready_around(p, r)` sagt, ob jede gelistete Zelle im Umkreis gezeigt ist: Solange nicht, hält ein Spiel seinen Takt an (mit
+`Loading::Background` hängt der Zeitpunkt, an dem eine Zelle fertig wird, von der Maschine ab; mit `Loading::Frames` nicht).
+`CellColliders` legt die Kollider einer gezeigten Zelle in eine `physics::World` oder eine `Simulation` (feste Körper,
+`StaticBodies`) und nimmt sie bei `Hide` wieder heraus; der Benutzerwert eines Körpers ist der Schlüssel seiner Zelle
+(`CellId::key`). `CellScene` (in `game_render3d`) lädt bei `Show` die Texturen der Zelle (geteilt, gezählt), legt die Zelle ins
+Bild, sobald sie oben sind (Meshes, Materialien, Instanzen an der Ecke der Zelle), und nimmt bei `Hide` Instanzen, Meshes und
+was keine andere Zelle braucht, wieder weg.
+
+### Der Bäcker
+
+`modeltool SZENE.jfs --zellen ORDNER [--zelle M] [--tex N] [--bc7 schnell|normal|gruendlich|aus]` führt das Skript einer Szene aus
+(wie `strassenecke.jfs`: Modelle, in eine Szene gesetzt), schreibt ihr glTF im Speicher (`export_rich`) und schneidet es: jedes
+Primitiv ganz in die Zelle der Mitte seiner Hülle (ein Haus wird nie zerschnitten), gehäutete ausgelassen (eine Figur ist eine
+Entität des Spiels, nicht die Welt). Ein Mesh, das nur eine Instanz nutzt (in modeltools Szenen alle), steht im Rahmen seiner Zelle;
+eines, das mehrere nutzen, einmal je Zelle in seinem eigenen Rahmen mit der Lage jeder Instanz. Die Kollision einer Zelle ist ein
+verschweißtes Dreiecksnetz aus den Dreiecken ihrer Instanzen mit den Kanten der ganzen Szene. Texturen je Bild und Farbraum (gleiche
+Bilder einmal), auf die Größe ihrer Klasse gebracht und gestuft wie `render3d::mip_chain` (was `add_texture` hochladen würde),
+dann BC7 oder RGBA8 in KTX2. Nichts daran kennt die Stilprobe: jede Szene, deren glTF modeltool schreibt, geht so.
+`modeltool --zellen ORDNER --gelaende [--region X0,Z0,X1,Z1]` backt die Kollision der Testlandschaft (Welle 1c, Saat 3) je Zelle;
+ihr Bild sind die Clipmaps von render3d, keine Zellen. `--zeigen DIR` lädt eine gebackene Welt in render3d, misst und zeichnet
+(cellshow.rs), `--bc7-messen N` misst die drei Stufen des Kodierers.
+
+### Tests
+
+| Gruppe | Prüft | Ergebnis |
+| --- | --- | --- |
+| `gametest --test cells` | Raster (`cell_of`, `origin`, `distance_sq`, `cells_within`) gegen ganzzahlige Rechnung und ein Abschreiten der Zellen, bei 128, 64, 1 und 1024 m, auch an Vielfachen und knapp darunter; `Origin::update` gegen die ausgeschriebene Regel über 20 000 Schritte je Weite, `relative`; Zell-Dateien und Pakete zufällig geschrieben und gleich zurückgelesen (auch eine Zelle über 65 536 Ecken), jede Kürzung und jedes einzelne gekippte Bit einer kleinen Datei abgelehnt, 3000 gefälschte Wörter mit richtigem Hash (Zählungen, Längen, Indizes) ohne großen Speicher abgelehnt oder als andere Zelle gelesen, 2000 zufällige Körper ohne Panik, Pfade in Namen abgelehnt; der Streamer über 1500 Bilder mit zwei Fokuspunkten gegen ein Modell seiner Regeln (rohe Kraft über alle Zellen): dieselben Ereignisse, nichts Gezeigtes jenseits des Radius, die Kollider gleich den gezeigten Zellen; in Ruhe genau die Zellen im Radius; Hysterese; mit Threads (`Background`) dieselbe Menge, eine kaputte Datei einmal `Failed`; eine Figur (der Character-Controller) 40 s rennend und springend über die Zellen von 64 m der Testlandschaft (512 m, Saat 5) mit 60 Kisten, während Zellen kommen und gehen und der Ursprung springt; Starrkörper, während ferne Zellen kommen und gehen | 382 841 Prüfungen, 0 falsch; die Figur über 9 Zellen (344 m, 27 gezeigt, 9 verworfen, 7 Ursprungswechsel) **in jedem Takt bitgleich** mit derselben Figur in einer Welt aus allen Zellen; gegen ein einziges Netz der ganzen Landschaft höchstens 2,9 · 10⁻¹³ m daneben; die Starrkörper bitgleich |
+| `render3dtest --test cells` | 5 × 5 Zellen von 16 m (120 Kisten, Boden, zwei Texturen über das Paket als KTX2) um eine fliegende Kamera geladen, der Ursprung in Schritten von 16 m, gegen dieselben Kisten direkt in einer Szene; der Ursprung um 1, 3 und 48 Schritte versetzt; das Gelände der Welle 1c an drei Ursprüngen; alle Zellen verworfen | Voll und Basis: **0 Pixel anders** in allen 48 Bildern; der versetzte Ursprung 428 von 57 600 Pixeln um eine Stufe (die Fragmente werden bei anderen Beträgen interpoliert); das Gelände 0 Pixel; danach kein Mesh, keine Textur, kein Material, keine Instanz |
+| `render3dtest --test compressed` | KTX2 geschrieben, gelesen, gekürzt, Bits gekippt, Felder gefälscht; 12 Texturen einer Klasse als BC7 auf einem Renderer mit komprimierten Texturen gegen dieselben Blöcke auf der CPU dekodiert; RGBA8-Stufen gegen `add_texture`; `texture_bytes`; Ablehnungen | **0 Pixel anders** zwischen BC7 auf der GPU und auf der CPU dekodiert (Voll und Basis, RTX 2070 SUPER), RGBA8-Stufen = `add_texture`, BC7 ein Viertel |
+| `modeltool --test zellen` | die Stilprobe zweimal in Zellen von 16 m gebacken; ihre Zellen zurückgelesen; RGBA8 gegen BC7; die Landschaft | dieselben Bytes; jede Instanz und jedes Dreieck der Szene ohne die Figur, jede Mitte in ihrer Zelle; RGBA8 = `mip_chain`, BC7 innerhalb 6 Stufen (RMS); offene Kanten nur am Rand der Region; 2383 Prüfungen, 0 falsch |
+
+Die Skripte: `apps/gametest/tests/check.uis` (alle Gruppen), `apps/render3dtest/tests/cells.uis`, `compressed.uis` (und unter der
+Validierung in `validate.uis`), `apps/modeltool/tests/zellen.uis`.
+
+Gelaufen unter Windows (RTX 2070 SUPER, auch unter der Validierungsschicht: 0 Fehler) und Linux (WSL Ubuntu 24.04, llvmpipe):
+`gametest` 4 von 4 Skripten, die Gruppe `cells` ganz; `render3dtest --test cells,compressed` grün, auf llvmpipe weichen zwei Bilder
+um eine Stufe ab (das Gelände an drei Ursprüngen 1 und 4 Pixel, BC7 auf llvmpipe gegen die Dekodierung auf der CPU 17 912 Pixel
+um 1: llvmpipe rechnet das sRGB von BC7 anders gerundet; eine GPU gibt genau img_dds' Texel); `modeltool --test zellen` 2383 von
+2383. **Prüfsumme** `gametest --cellsum` (der gestreamte Gang der Gruppe: Lage und Geschwindigkeit der Figur in jedem Takt, die
+gezeigten und verworfenen Zellen, die Ursprungswechsel): `gametest cellsum=438b7aa7a1bfaeda values=14443`, gleich unter Windows und
+Linux. Der Bäcker gibt auf beiden dieselben Bytes: die Stilprobe mit Texturen zu 128 Texeln `zellen checksum=f386c2acfc1750b5`
+unter Windows und Linux (BC7 eingeschlossen). Unverändert: `gametest checksum=8edfe993e4ffcb65`, die fünf Zeilen von
+`physicstest`, `modeltool checksum=ff9e060c8233c600` und `stilprobe checksum=a374e8c1599a5e30`, alle auf beiden Systemen.
+
+### Messungen
+
+Ryzen 5 3600 mit RTX 2070 SUPER, Entwicklungs-Build, unter der Last anderer Sitzungen (das Bauen der Stilprobe dauerte je nach
+Last 63 bis 249 s); `modeltool --zellen OUT --zeigen DIR`.
+
+**Je Zelle** (lesen, `CellData::decode`, die Kollision bauen: `Cell::build` mit den Bäumen der Netze, beides auf dem Thread des
+Laders; der Speicher danach, `Cell::memory_bytes`: Meshes und Kollision; Ecken und Indizes auf der GPU):
+
+| Welt | Datei | lesen | dekodieren | Kollision | Speicher | GPU | Dreiecke |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stilprobe, Zelle (−1, 0) (die Häuser) | 6,35 MB | 3–6 ms | 35–56 ms | 125–143 ms | 12,7 MB | 4,6 MB | 86 464 |
+| Stilprobe, Mittel der 4 Zellen | 2,75 MB | 2 ms | 15–25 ms | 51–62 ms | 5,2 MB | 2,0 MB | 36 000 |
+| Testlandschaft, 16 Zellen (128 m zu 1 m) | 0,63 MB | 1,4 ms | 1,8 ms | 33 ms (26–39) | 1,8 MB | – | 32 768 (Kollision) |
+
+**Texturen**: Die 145 Texturen der Stilprobe (1024 Texel, alle Stufen) nehmen auf der GPU als BC7 268 MB (die Felder wachsen in
+Verdopplungen: 64 Schichten sRGB, 128 linear), als RGBA8 1074 MB, genau das Vierfache (`texture_bytes`); als KTX2-Dateien 203
+gegen 811 MB. Bauen und Kodieren im Bäcker: die Stufen 1,4 s, BC7 `normal` 27 s (in einem ruhigeren Moment; unter Last 80 s).
+
+**Nachladen im Flug**: Die Kamera fliegt in 720 Bildern zwei Meter über der Straße von drei Zellen östlich der Ecke bis drei westlich
+und zurück, laden bis 192 m, verwerfen ab 320 m, 2 Ladeaufträge und eine Zelle mit höchstens 400 000 Dreiecken je Bild, 1920 ×
+1080 mit allem von `Quality` (Weg 3), jedes Bild bis die GPU fertig ist. Ohne Grenze für die Texturen gingen in einem Lauf 17
+Texturen in einem Bild hoch (das schlechteste Bild 38,6 ms), in einem zweiten 33 Texturen und die Zelle von 86 000 Dreiecken in
+einem: **1075 ms**, davon 958 ms im Nachladen (die Felder der Texturen wuchsen dabei, jedes Wachsen kopiert alle Schichten). Mit 4
+Texturen je Bild (`TEXTURES_PER_UPDATE`, jetzt die Vorgabe von `CellScene`): Median 0,92 ms, 95 % 3,9 ms, **das schlechteste Bild
+20,4 ms** (4 Texturen hoch), das Nachladen allein höchstens 13,4 ms (das Bild, in dem die Zelle der Häuser kam: 652 Meshes und
+Instanzen). Ein Wechsel des Ursprungs lädt in der Stilprobe (1109 Instanzen) mit dem nächsten `prepare` in höchstens 0,14 ms hoch.
+
+**Das Bild** (dieselben Ansichten wie die Stilprobe am Morgen, ohne die Figur: eine Figur ist eine Entität, keine Zelle; jedes
+Bild mit frischer Belichtung):
+
+| Ansicht | BC7-Zellen gegen das große Bild (RGBA8): Pixel > 8 anders, mittlere Abweichung | BC7 auf der GPU gegen BC7 auf der CPU dekodiert | RGBA8-Zellen gegen das große Bild |
+| --- | ---: | ---: | ---: |
+| `markt` | 3771 (0,18 %), 0,40 | 0 | 620 |
+| `ecke` | 6309 (0,30 %), 0,46 | 0 | 1040 |
+| `erker` | 2585 (0,12 %), 0,17 | 0 | 802 |
+| `auto` | 5545 (0,27 %), 0,52 | 0 | 1750 |
+| `nah_fenster` (0,8 m, 3 cm ≈ 50 Pixel) | 724 (0,03 %), 0,18 | 0 | 584 |
+| `nah_balken` | 4435 (0,21 %), 0,35 | 0 | 3937 |
+
+BC7 ändert im Mittel weniger als eine halbe Stufe; in den Ausschnitten (zweifach vergrößert) ist zwischen den beiden kein
+Unterschied zu sehen. Die RGBA8-Zellen weichen vom großen Bild nur an Kanten ab (die Ecken einer Zelle sind relativ zu ihrer Ecke,
+bis 4 µm anders als die Weltkoordinaten in `f32`) und an einer Stelle des Inhalts, wo zwei Flächen in einer Ebene liegen: In
+`nah_balken` zeigt das große Bild neben einem Fensterpfosten des Eckhauses einen gelben Streifen Putz, die Zellen den Balken
+(`nah_balken_unterschied.png`): Pfosten und Putz sind dort deckungsgleich, die Reihenfolge der Rundung entscheidet. Der Ursprung
+einen Schritt weg (128, 256, 512 m) ändert in `ecke` 6321, 9898 und 10 714 Pixel um mehr als 8 (auch ohne jeden Teil des neuen
+Bildes: 5873 bei 128 m): `f32` löst dort 8 bis 61 µm auf, eine Kante wandert um Tausendstel eines Pixels, ein Pixel an einer
+Kante oder einer deckungsgleichen Fläche kippt, FXAA nimmt den Nachbarn mit. Bei einem Wechsel bewegt sich die Kamera ohnehin um
+Zentimeter je Bild; ein Sprung ist es nicht (render3dtest: die Kisten auf einem Raster, das in beiden Rahmen genau ist, 428 von
+57 600 Pixeln um eine Stufe).
+
+**Bilder** (für den Nutzer, außerhalb des Repositorys; der Ordner steht in [GAME2.md](GAME2.md#welle-3a-zellen-und-nachladen-komprimierte-texturen)): je Ansicht `NAME_gross.png` (das große Bild, RGBA8),
+`NAME_zellen.png` (die Zellen, BC7), `NAME_zellen_rgba.png` (die Zellen, RGBA8), `NAME_unterschied.png` (rot: über 8 anders);
+das Nahpaar `nah_balken_ausschnitt_ohne_kompression.png` / `nah_balken_ausschnitt_bc7.png` und `nah_fenster_ausschnitt_*.png`
+(zweifach vergrößert), `ecke_ursprung_unterschied.png` (der Ursprung 512 m weg).
+
+### Was nicht gebaut ist, offen
+
+- **Detailstufen, Impostoren, Vegetation, Verdeckung der Schatten** (Welle 4b); die Zellen tragen sie noch nicht.
+- **Die CPU-Kopie der Meshes** einer gezeigten Zelle bleibt im Speicher (nach einem verlorenen Gerät lädt `CellScene` von dort neu);
+  sie freizugeben spart den größten Teil des Speichers je Zelle.
+- **Geteilte Meshes über Zellen** (ein Mesh des Pakets für tausend Laternen) und geteilte Kollisionsformen: Das Format kann Meshes
+  je Zelle teilen, das Paket hat noch keine.
+- **Das Gelände in Zellen**: Der Bäcker backt seine Kollision je Zelle; die Höhen fürs Bild kommen weiter aus einer
+  `TerrainSource` über die ganze Landschaft (36 MB für 3 × 3 km), nicht aus den Zellen.
+- **Texturen nach Bedarf in der Größe** (die kleinen Stufen zuerst), ASTC für Telefone (dort heute BC7 auf der CPU dekodiert,
+  also RGBA8 im Speicher), Zstandard.
+- **Die Felder der Texturen wachsen durch Kopieren** (eine Verdopplung kopiert alle Schichten): Ein Spiel, das weiß, wie viele
+  Texturen sein Paket hat, könnte sie vorab anlegen; heute fängt die Grenze von 4 Texturen je Bild die Spitze ab.

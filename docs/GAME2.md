@@ -21,7 +21,7 @@ Vom Nutzer am 05.12.2026:
 | S9 | Fahrzeuge im Stil der 1910er Jahre mit erfundenen Marken: keine echten Namen oder Logos (Mercedes, Opel) im öffentlichen Repository. |
 | S10 | (06.12.2026, nach den Bildern von Welle 1) Der Stil ist noch viel zu nah an Spiel 1. Die Mechaniken passen, der Detailgrad muss deutlich hinauf, auch wenn das Modellieren länger dauert. Stil 1 heißt darum **stilisiert-detailliert**: ausmodellierte Formen statt Quader, Figuren mit Gesichtern, Kleidung und Händen, Häuser mit echtem Fachwerk, Fenstern, Läden und Ziegeln, gemalt wirkende Texturen, weiches Licht mit Umgebungsverdeckung, keine harten Umrisse; etwa der Detailgrad großer stilisierter Abenteuerspiele (ohne eines nachzubauen). |
 | S11 | (06.12.2026) Figuren sind glatte Modelle mit Haut, die sich an den Gelenken biegen: Skinning auf der GPU kommt schon in Spiel 2. |
-| S12 | (06.12.2026) Vor dem Bau der Stadt eine **Stilprobe**: eine Straßenecke am Markt im Ziel-Detail, die der Nutzer an Bildern abnimmt. |
+| S12 | (06.12.2026) Vor dem Bau der Stadt eine **Stilprobe**: eine Straßenecke am Markt im Ziel-Detail, die der Nutzer an Bildern abnimmt. (08.12.2026) **Das Aussehen ist abgenommen**; die Mängel der Modelle (Überlappungen, verschobene und fehlende Teile) behebt die Qualitätsrunde vor Welle 3. |
 
 ## Inhalt
 
@@ -139,8 +139,8 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | Welle | a | b | c |
 | --- | --- | --- | --- |
 | 1 Grundlagen | **gebaut** (06.12.2026): `lib/anim`, Figuren aus starren Teilen (eine Demo der Technik, nicht der Stil); `lib/gltf` liest Skins und Animationen | **gebaut**: Fahrzeuge in `lib/physics` | **gebaut**: Gelände in `render3d` (Höhenfeld, Clipmaps, gemischte Materialien) |
-| 2 Stilprobe | Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
-| 3 Welt | Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
+| 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
+| 3 Welt | **gebaut** (08.12.2026): Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | **gebaut**: Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | **gebaut**: Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
 | 4 Spielbar | `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren | Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten | Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft |
 | 5 Leben | Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
 | 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
@@ -250,3 +250,848 @@ Offen: ferne Schatten des Geländes über die Schattenweite hinaus, das Abschalt
 Umrisse über fernen Hängen (mit der Vorgabe `crease` 0,5 ziehen streifend gesehene Hänge in der Ferne dunkle Bänder,
 mit 3 kaum: siehe `*_outline.png`), Wasser, Löcher (Keller, Tunnel); die Kollision je Zelle (`Heightfield::mesh` in ein
 `physics::TriMesh`) und das Speisen aus Zellen (`TerrainSource`, `invalidate_terrain`) kommen mit Welle 2.
+
+## Welle 2a: Skinning auf der GPU (Stand 06.12.2026)
+
+Gebaut auf dem Zweig `claude/g2w2-skin` (Basis 02f8188d), noch nicht gemergt:
+
+- **`render3d`, Skinning** ([RENDER3D.md](RENDER3D.md#skinning-g7i)): gehäutete Meshes mit je Ecke vier Gelenken und
+  Gewichten (`Renderer::add_skinned_mesh`; die Gewichte geprüft, normiert, in 16 Bit genau auf 1), je Figur ein posiertes
+  Mesh mit eigenen Ecken (`add_posed_mesh`), je Bild die Gelenke einer Instanz (`Scene::set_joints`: Modelllage · inverse
+  Bindematrix). **Gewählt: ein Rechen-Pass am Anfang des Bildes schreibt die Ecken der posierten Meshes**; danach ist ein
+  posiertes Mesh für Kamera, Verdeckung, Kaskaden und Durchsichtiges ein Mesh wie jedes andere, `draw.wgsl` bleibt
+  unverändert (die Stufe 2b baut dort die Schattierung um). Gegen Skinning im Vertex-Shader: Der Pass skinnt jede Ecke
+  einmal je Bild (gemessen 0,23 bis 0,31 ms für 1,12 Mio. Ecken auf der RTX 2070 SUPER), ein Vertex-Shader in jedem
+  Durchgang, der sie zeichnet (Kamera, bis vier Kaskaden, Phase 2). Die Hülle kommt aus den posierten Gelenken (je Gelenk die
+  Kugel seiner Ecken durch seine Matrix) und hält jede Ecke, solange die Figur sich bewegt. Voll, Basis und WebGPU; für Szenen
+  ohne posierte Meshes ändert sich nichts (die 280 Bilder der Galerie in sieben Formaten Byte für Byte die von vorher).
+- **`lib/gltf`** ([GLTF.md](GLTF.md)): `JOINTS_n` und `WEIGHTS_n` (bis vier Sätze, also 16 Gelenke je Ecke), geprüft und
+  normiert, mit eigenem Fehler: Eine Datei, deren Gelenke und Gewichte eine Regel brechen, lädt ihre Skins und Animationen wie
+  vor Welle 2a. `render3d::gltf::upload_skins` macht daraus gehäutete Meshes (die vier stärksten Gelenke je Ecke).
+- **`lib/game_render3d`** ([ANIM.md](ANIM.md#figuren-mit-haut-game2-welle-2a)): `SkinnedFigure`, eine Pose von `lib/anim`
+  bewegt die posierten Meshes einer Figur; die Figuren aus starren Teilen der Welle 1a bleiben.
+- **Tests**: `render3dtest --test skin` (`skin.uis`, `validate_skin.uis`; 81 Prüfungen auf Voll und Basis gegen Linear Blend
+  Skinning im Test und den Strahlenwerfer: fünf Posen, die Ecken des Passes zurückgelesen auf 3 · 10⁻⁷, Schatten gegen exakte
+  Strahlen, die Hülle über 120 Bilder, eine zu kleine Kugel schneidet die Hand ab, 300 Figuren, 1e7, Verdeckung, Bilder in
+  Flug, Verweigerungen, glTF mit 12 gebrochenen Dateien, abgeschnittenen und verfälschten); unter der Validierungsschicht 0
+  Fehler; im Browser das Bild `skin` in allen drei Bündeln Pixel für Pixel das von Vulkan. `animtest --test skin` (16 068
+  Prüfungen: die Palette gegen 4 × 4-Produkte, die glatte Figur im Gehen gegen Skinning auf der CPU, auf 6,5 · 10⁻⁶ m). Die
+  Bruchtests: das vierte Gewicht im Shader weg 30 Prüfungen falsch, die Streckung der Gelenkkugeln weg 2 (die Hülle), das
+  Normieren in `lib/gltf` weg 1 (mit vier Teilprüfungen). Die Prüfsummen von `animtest` unverändert.
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2-skin\`: `haut_gehen.png`, `haut_laufen.png` (je 8 Bilder eines
+  Zyklus von der Seite und von vorn), `haut_nah.png` (gehen, winken). Die Figur ist ein technisches Muster aus Röhren und
+  Ellipsoiden mit 20 Gelenken; die echte Figur modelliert Welle 2c.
+
+**Messung** (`animtest --bench-skin`, Release, 1920 × 1080, Sonne mit Schatten nach der Stufe, 60 Bilder nach 10, Median
+aus drei Läufen; 100 Figuren zu 21 536 Dreiecken und 60 Gelenken, 300 zu 4 040 und 20, gehend; dagegen dieselben Meshes
+ohne Skinning):
+
+| GPU (Stufe) | 100 Figuren: Pass | Bild mit / ohne Skinning | 300 Figuren: Pass | Bild mit / ohne Skinning |
+| --- | --- | --- | --- | --- |
+| RTX 2070 SUPER (Voll) | 0,31 ms | 3,19 / 2,86 ms | 0,27 ms | 1,93 / 1,61 ms |
+| RTX 2070 SUPER (Basis) | 0,26 ms | 1,87 / 1,30 ms | 0,21 ms | 1,12 / 1,04 ms |
+| Iris Xe (Voll; ThinkPad, Kubuntu) | 1,58 ms | 13,4 / 11,4 ms | 0,91 ms | 10,2 / 9,6 ms |
+| Iris Xe (Basis) | 1,50 ms | 9,8 / 7,3 ms | 0,92 ms | 10,2 / 6,7 ms |
+| T500 (Voll; ThinkPad) | 1,73 ms | 5,6 / 3,4 ms | 0,89 ms | 3,5 / 2,5 ms |
+| HD 610 (Voll; Fedora) | 9,1 ms | 45,8 / 31,9 ms | 4,7 ms | 34,9 / 28,1 ms |
+| HD 610 (Basis) | 9,1 ms | 38,1 / 25,0 ms | 4,6 ms | 30,7 / 22,7 ms |
+| M2 (Metal: keine Zeitstempel, die Zeit von der Übergabe bis fertig) | | 7,3 / 6,4 ms | | 5,8 / 4,6 ms |
+
+CPU je Bild (100 / 300 Figuren): die Gelenke (`SkinnedFigure::update`) und `prepare` (die Hüllen, Aufträge und Paletten)
+zusammen 1,3 / 1,8 ms auf dem Ryzen 5 3600 (unter 94 bis 100 % Last anderer Sitzungen), 2,3 / 3,3 ms auf dem i7-1165G7, 4,2 /
+5,5 ms auf dem Pentium G4560T, 0,35 / 0,5 ms auf dem M2; ohne Skinning 0,02 ms. Das Aufzeichnen wächst auf Voll kaum (eine
+Liste je Figur und Teil, ein Multi-Draw), auf Basis um einen Zeichenbefehl je Liste und Durchgang: 0,40 statt 0,19 ms (400
+Listen) und 0,94 statt 0,18 ms (1200) auf dem Ryzen, 2,5 statt 0,3 und 4,4 statt 0,15 ms auf dem i7 mit der Iris Xe, 3,1 statt
+0,7 und 7,7 statt 0,7 ms auf dem Pentium; auf dem M2 0,44 und 1,03 statt 0,13 ms. Der Pass kostet je Ecke 0,2 bis 0,3 ns (RTX),
+1,4 ns (Iris Xe), 8 ns (HD 610); dazu lesen Schatten und Hauptdurchgang die Ecken jeder Figur für sich (Iris Xe +0,3 ms, HD
+610 +4,8 ms). Skinning im Vertex-Shader wiederholte die Arbeit des Passes in jedem Durchgang (Kamera und zwei bis vier
+Kaskaden): auf den schwachen GPUs teurer als die Bandbreite der eigenen Ecken. Für Mengen auf Basis (viele Figuren, viele
+Teile) wäre eine Liste je gehäutetem Mesh mit einem Versatz der Ecken je Instanz der Ausweg (eine Zeile im Vertex-Shader,
+nicht gebaut).
+
+Offen: Detailstufen posierter Meshes, eine gemeinsame Palette für alle Teile einer Figur (heute eine Kopie je Teil; spart
+die Hälfte der CPU-Zeit von `prepare`), Skinning nur sichtbarer Figuren, Dual-Quaternion-Skinning (wenn Unterarme beim
+Drehen einknicken), die Gewichte aus dem Skelett im Werkzeug (Welle 2c), eine Komponente für die Welt von `lib/game`
+(Welle 3). Figuren, deren Gelenke sich jedes Bild ändern, gelten der Verdeckung wie bewegte Instanzen in Phase 1 als
+gesehen (sie werden dort immer gezeichnet).
+
+## Welle 2b: das Bild von S10 (Stand 07.12.2026)
+
+Gebaut auf dem Zweig `claude/g2w2-look` (Basis 02f8188d), noch nicht gemergt; beschrieben in
+[RENDER3D.md, Das Bild von Stil 1](RENDER3D.md#das-bild-von-stil-1-game2-welle-2b):
+
+- **`render3d`**: was Stil 1 vom Cartoon-Bild aus Spiel 1 trennt, jedes Teil eine Wahl der Szene (eine Szene ohne sie
+  bleibt Byte für Byte das alte Bild, die Galerie in acht Formaten 320 von 320 Bildern gleich): Umgebungsverdeckung
+  (GTAO, nur auf Umgebungs- und Himmelslicht, voll oder halb aufgelöst), weiche Schatten der Sonne (PCSS: der
+  Halbschatten wächst mit dem Abstand zum Verdecker; die Kaskaden über ein Band überblendet), ein Himmelslicht (Himmel,
+  Boden und ein Glühen zur Sonnenseite), Detailtexturen je Material, die mit dem Abstand verblassen, Dreiplanar-Projektion
+  und Normalenkarten der Geländeschichten, ein HDR-Bild mit automatischer Belichtung (Histogramm), energieerhaltendem
+  Bloom und einer 3D-Tabelle für die Farbkorrektur (`Grade` macht sie aus Lift, Gamma, Gain, Kontrast, Sättigung, Wärme).
+  `Quality` sagt je Klasse der GPU, was davon sie sich leistet (High: Verdeckung voll; Medium: halb; Low: keine).
+  Voll, Basis und WebGPU, kein Teil braucht einen Ersatz.
+- **Tests** (`render3dtest --test ao`, `soft`, `cascades`, `bloom`, `grading`, `exposure`, `detail`, `sky`, `look`;
+  `ao.uis`, `look.uis`, `validate_look.uis`), gegen unabhängige Referenzen der CPU: GTAO gegen Strahlen (Mittel der
+  Zellen 0,009 bis 0,018 daneben), der Halbschatten gegen eine Sonnenscheibe aus 256 Strahlen (Breite 0,065 gegen
+  0,069 m und 0,203 gegen 0,206 m), keine Naht zwischen Kaskaden, Bloom erhält die Summe des Lichts (0,4 %), die Tabelle
+  der Identität ändert kein Byte, die Belichtung nähert sich wie die CPU (4 · 10⁻⁷), das Himmelslicht auf 0,25 %. Unter
+  der Validierung 0 Fehler. Die Bruchtests (je eine wesentliche Zeile eines Shaders aus) lassen
+  scheitern: weiche Schatten 10, Kaskaden 4, Bloom 2, Tabelle 10, Belichtung 2, Detail 2, Himmelslicht 2, Verdeckung 24
+  Prüfungen. Auf der RTX 2070 SUPER, dem M2 und unter Linux (WSL, llvmpipe) grün; im Browser (Chrome, alle drei
+  Bündel) das Bild mit allen Teilen gegen Vulkan 1 von 57 600 Pixeln um 1 anders.
+- **Messung** (1920 × 1080, die Teststraße, [RENDER3D.md](RENDER3D.md#game2-welle-2b-das-bild-von-stil-1)): alles mit
+  halber Verdeckung RTX 2,0 ms gegen 0,8 ms ohne, M2 10,3 gegen 2,5 ms (rund 97 Bilder/s); die volle Verdeckung kostet
+  auf dem M2 14,5 ms (RTX 1,3 ms), darum Medium halb. Iris Xe, T500 und HD 610 waren nicht erreichbar: ob die Iris Xe
+  mit `Quality` über 60 Bilder/s bleibt, ist offen.
+- **Browser**: Chrome übersetzte eine Pipeline von `look.wgsl` erst in 10,5 s (das Gelände 17 s), die Galerie stand zwei
+  Minuten; jetzt rund 2 s (die Texturen durch einen Aufruf von `sample_texture` in einer Schleife statt sieben Aufrufe), und der Renderer macht nur die
+  Pipelines, die eine Szene braucht.
+
+**Bilder** für den Nutzer in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2-look\` (1920 × 1080): eine Teststraße
+(drei Häuser mit Fachwerk, zurückgesetzten Fenstern, Läden und Ziegeldächern, ein Säulengang, ein Pflaster aus erfundenen
+Steinen, eine Figur aus Kugeln und Kapseln, eine Laterne, Hügel des Geländes dahinter) am Morgen (`morning_*`) und im
+tiefen Abendlicht (`evening_*`), aus zwei Blickwinkeln (`_0_`, `_1_`), je ohne die neuen Teile (`0_old`), mit jedem allein
+(`1_ao`, `2_soft`, `3_sky`, `4_detail`, `5_hdr`) und mit allen (`6_all`); in `try1` bis `try3` die Stufen davor. Häuser
+und Figur sind Platzhalter; die Modelle im Ziel-Detail kommen aus Welle 2c.
+
+Offen: eine Mip-Kette der Tiefe für die Verdeckung (der M2), Messungen auf Iris Xe, T500 und HD 610, Lichter der
+Laternen im Cluster-Shading (Welle 6), TAA statt FXAA (die Drehungen je Pixel der Verdeckung und der Schatten würden
+sich dann über Bilder mitteln), ferne Schatten, Reflexionen. (Das Skinning der Welle 2a braucht keine Varianten der
+Pipelines: Sein Pass schreibt die Ecken vor dem Zeichnen, ein posiertes Mesh geht danach durch die Wege 1 bis 3 wie
+jedes andere.)
+
+## Welle 2c: Modellieren im Ziel-Detail und die Stilprobe
+
+Stand 2026-12-07, Zweig `claude/g2w2-model` (Basis 02f8188d), noch nicht gemergt.
+
+- **`lib/geom`** (nur Ergänzungen, [GEOM.md](GEOM.md#unterteilungsflächen-game2-welle-2c)): Unterteilungsflächen
+  (`subdiv::Cage`: Catmull-Clark mit scharfen und halbscharfen Kanten nach DeRose, Ränder, UV linear je Fläche, Namen
+  der Flächen, Grenzfläche; Bausteine Quader, Platte, Loft mit Deckeln, Drehkörper; Ausziehen eines Bereichs entlang von
+  Schritten, Schale, Versatz, weiche Pinsel, Verschweißen), Gewichte aus einem Skelett von Knochenstrecken
+  (`skin::weights`: die Wärme der Knochen mit Sichtbarkeit, höchstens vier, Summe 1; Regeln je Bereich, Übertragen auf
+  ein anderes Mesh, Blend-Skinning), Kopien entlang eines Pfads, Zittern, Biegen.
+- **`modeltool`**: Käfige, Skelette, `model.skin` (nach dem Lauf auf den fertigen Teilen, Kleidung als eine Fläche),
+  `model.pose` (Euler oder Richtungen, über lib/anim), Kameras und Sonne der Schaubilder (`--beauty`, `--cameras`), ein
+  Textur-Erzeuger mit 24 Arten (gemalt wirkende Albedo, Normalen, Verdeckung/Rauheit/Metall, nahtlos, deterministisch,
+  in `tex/` geschrieben), glTF mit Texturen, Haut und Pose für das Skinning auf der GPU nach dem Merge.
+- **Die Stilprobe** in [`apps/game2/content/stilprobe`](../apps/game2/content/stilprobe/README.md): drei Fachwerkhäuser
+  (Eckhaus mit Erker auf einer Steinkonsole, schmales Giebelhaus, der Laden des Uhrmachers mit Schaufenstern und
+  Taschenuhr am Ausleger) und ein viertes in anderen Farben, Straße mit Bordstein, Rinne und Pflaster, eine Gaslaterne,
+  ein Mann um 1912 (56 Knochen, Gesicht, Hände mit Fingern, Hemd, Weste, Hose, Mütze, Stiefel; er grüßt), ein offener
+  Tourenwagen einer erfundenen Marke. Budgets und Maße je Modell im README dort; die Szene hat 186 792 Dreiecke.
+- **Bilder** für das Ja des Nutzers in `Documents\JFLib-wip-archiv\g2w2-model\` (Blätter je Modell, die Szene aus drei
+  Kameras, die Tafel der Materialien), gezeichnet mit dem heutigen render3d (PBR, Schatten der Sonne, Himmelslicht,
+  die Figur auf der CPU verformt). Das endgültige Bild (Umgebungsverdeckung, weiche Schatten, Bloom, Skinning auf der
+  GPU) folgt nach dem Merge der drei Zweige; wie die Szene dafür geladen wird, steht im README der Stilprobe.
+- **Tests** (`modeltool --test subdiv,skin,textures,stilprobe`, `tests/stilprobe.uis`): 6078 + 80 + 291 + 119
+  Prüfungen gegen unabhängige Referenzen (B-Spline-Flächen und -Kurven, die Ecke eines Würfels von Hand, Platten,
+  Zählungen; Röhren, ein symmetrischer Körper, Sichtbarkeit, Regeln; Periodizität und Ränder der Texturen; die Modelle
+  und das glTF der Figur gegen die Verformung auf der CPU). Bruchtests: eine Gewichtung der glatten Eckregel falsch
+  lässt 850 Prüfungen scheitern, die Sichtbarkeit aus die der Sichtbarkeit, eine falsche Periode des Rauschens 54. Die
+  erste Prüfsumme von modeltool ist unverändert (`ff9e060c8233c600`), die neue zweite Zeile steht unten.
+- **Prüfsummen.** `modeltool --checksum` druckt `modeltool checksum=ff9e060c8233c600 results=234941` (wie vor der
+  Welle) und `modeltool stilprobe checksum=71bfd63b5228dbd5 results=6526512`, beide gleich unter Windows (x86-64), Linux
+  (WSL Ubuntu 24.04), macOS auf dem M2 und in Node (die drei WebAssembly-Builds). Unter Windows wich die zweite Zeile
+  zuerst ab: die Skripte waren mit CRLF ausgecheckt, und das Laden der Module kostet nach ihrer Länge Treibstoff; seitdem
+  stehen sie in `.gitattributes` ohne Umwandlung wie die Beispiele. `modeltool --checksum-parts` zeigt, welcher Schritt
+  abweicht. Die neuen Gruppen bestehen überall (im Browser-Build `stilprobe` 116 statt 119 Prüfungen: das glTF gibt es
+  dort nicht).
+
+## Stilprobe (Stand 07.12.2026)
+
+Zusammengesetzt auf dem Zweig `claude/g2w2` (origin/main b7d746b4 mit den Zweigen der Wellen 2a, 2b und 2c), noch nicht
+gepusht. Die Straßenecke der Welle 2c, gezeichnet so, wie Spiel 2 sie zeigen wird.
+
+**Zeichnen.** `modeltool --stilprobe ORDNER` ([`sample_look.rs`](../apps/modeltool/src/sample_look.rs), [modeltool,
+README](../apps/modeltool/README.md)) baut die eingebaute Szene aus `strassenecke.jfs`, schreibt sie als .glb (Texturen
+1024, die Haut der Figur, ihre Pose als Drehungen der Gelenkknoten) und lädt sie, wie ein Spiel sie laden wird:
+`render3d::gltf::upload` für Meshes, Materialien und Texturen, `upload_skins` für die Figur; je Teil der Figur ein
+posiertes Mesh, das die GPU in jedem Bild häutet, die Gelenke rechnet `lib/anim` aus den Knoten der Datei
+(`Rig::from_skin`, `Skeleton::model`), keine Verformung auf der CPU. Gezeichnet in 1920 × 1080 mit FXAA und allem, was
+`Quality` der GPU gibt (auf der RTX 2070 SUPER `High`): Umgebungsverdeckung voll (3 Ebenen zu 4 Schritten, Radius
+1,2 m, Stärke 1,3), weiche Schatten (16 Abgriffe, Suche 12, Sonnenscheibe 0,02) auf vier Kaskaden zu 2048 über 70 m,
+überblendet, Himmelslicht, HDR mit automatischer Belichtung (Schlüssel 0,30 am Morgen, 0,26 am Abend), Bloom (sechs
+Stufen, 0,12) und eine sanfte Farbkorrektur (Sättigung 1,1, Kontrast 1,1, Wärme 0,06 und 0,12). Fünf Ansichten:
+`markt` (die Ecke vom Markt), `ecke` (die Ecke mit dem Erker von der Straße), `erker` (zum Erker hinauf), `figur` (der
+Mann nah), `auto` (der Wagen am Bordstein); jede am Morgen (Sonne von vorn links, 33° hoch) und im tiefen Abendlicht (aus
+der Gasse, 12°, orange), und jede noch einmal ohne all das als `*_alt.png` (der alte Weg: Sonne mit gleichmäßigem
+Umgebungslicht, der 3 × 3-Filter der Schatten). Licht, Belichtung, Farbkorrektur und Verdeckung lassen sich ohne neuen
+Build probieren (`--sun`, `--key`, `--warmth`, `--sat`, `--contrast`, `--ao`, `--ao-strength`, `--bloom`, eine eigene
+Kamera mit `--eye`, `--target`, `--fov`). Detailtexturen kommen nicht vor: Kein Material der Stilprobe hat welche.
+
+```sh
+python build_rs.py app modeltool
+build/win/modeltool.exe --stilprobe build/stilprobe            # 10 Bilder und ihre 10 alten, rund 70 s
+build/win/modeltool.exe --stilprobe build/stilprobe --bench    # die Zeit der GPU je Bild und Ansicht
+```
+
+**Prüfungen unterwegs** (Exit-Code 3, wenn eine scheitert): die Haut der Datei mit den Gelenken aus `lib/anim` gegen
+modeltools Verformung auf der CPU (Skript, Gewichte, Pose): höchstens 3,6 · 10⁻⁷ m daneben. Die Figur, auf der GPU
+gehäutet, gegen dieselbe Figur, hier in `f64` gehäutet und als feste Meshes gezeichnet (die Normalen wie im Pass von
+render3d über die Kofaktoren), die nahe Ansicht auf jedem der vier Wege von render3d (0: alt; 1: Himmelslicht und weiche
+Schatten; 2: dazu HDR; 3: dazu Verdeckung): 0 bis 2 von 2 073 600 Pixeln um mehr als 8 anders. Klein (die nahe Ansicht
+in 480 × 270) laufen sie in der Suite (`apps/modeltool/tests/stilprobe_bild.uis`; unter Windows 4 s, unter Linux mit
+llvmpipe 10 s, dort die Wege 0 bis 2: die Klasse `Software` hat keine Verdeckung). Posierte Meshes gehen
+also ohne eigene Variante durch die Pipelines von `look.wgsl` (Welle 2b) wie jedes Mesh. Bruchtest: das vierte Gelenk
+der Referenz weg, alle fünf Prüfungen scheitern (0,95 m, 290 000 bis 312 000 Pixel). Nebenbei gefunden: modeltools
+Verformung mischt die gedrehten Normalen, render3d dreht mit den Kofaktoren der gemischten Matrix; an einer Ecke eines
+stark gebeugten Gelenks liegen sie bis 67° auseinander. Die Bilder von `--beauty` schattieren Beugen darum ein wenig
+anders als das Spiel; ein Fehler ist keines von beiden.
+
+**Die Figur** (zwei bekannte Fehler, behoben in `figur_bau.jfs`): Am Hals schaute der Bund des Hemds in Flecken durch die
+Haut (er war rund, der Hals ist breiter als tief: an den Seiten lag der Bund im Hals); jetzt ein Oval, das den Hals frei
+lässt, das Hemd reicht über die Schultern bis an den Bund, der Knopf sitzt auf ihm. Unter dem hochgekrempelten Ärmel war
+Hemd und über ihm Haut zu sehen (eine waagerechte Kiste schnitt den schrägen Unterarm entlang der Flächen des Käfigs);
+jetzt endet der Ärmel am Ring des Käfigs auf halbem Unterarm (die Flächen nach ihrer Lage auf der Achse Ellbogen –
+Handgelenk), der Wulst sitzt auf diesem Ring. Die zweite Prüfsumme von modeltool ist damit
+`modeltool stilprobe checksum=18c526f7e41bf11f results=6527260` (vorher `71bfd63b5228dbd5`), gleich unter Windows und
+Linux (WSL); die erste und die Gruppe `stilprobe` (119 Prüfungen) unverändert und grün.
+
+**Messung** (`--bench`: 240 Bilder nach 60, Morgen, 1920 × 1080, FXAA, zwei Bilder in Arbeit; die Zeit der GPU aus den
+Zeitstempeln, Median, zwei Runden; RTX 2070 SUPER, sonst ruhig (8 % ohne den Lauf), die CPU 25 bis 66 % von anderen
+Sitzungen; Entwicklungs-Build, was die GPU nicht ändert). Die Szene hat 186 792 Dreiecke, davon 55 096 in 33 posierten
+Meshes der Figur.
+
+| Ansicht | alles an (Weg 3) | 95. Perzentil | der alte Weg |
+| --- | ---: | ---: | ---: |
+| `markt` | 3,07 ms | 3,7–3,8 ms | 1,18 ms |
+| `ecke` | 4,3–4,5 ms | 5,1 ms | 1,70 ms |
+| `erker` | 3,4–3,6 ms | 4,1 ms | 1,36 ms |
+| `figur` | 4,6–4,9 ms | 5,4 ms | 1,92 ms |
+| `auto` | 4,2–4,5 ms | 5,0–5,2 ms | 1,65 ms |
+
+Mit allem an also 3,1 bis 4,9 ms je Bild (rund 200 bis 320 Bilder/s, das Ziel über 144 hält), 1,9 bis 2,9 ms mehr als
+der alte Weg; am teuersten sind die nahen Ansichten, in denen Verdeckung und weiche Schatten über viel Fläche laufen.
+Andere GPUs nicht gemessen (die Iris Xe, die T500 und die HD 610 waren schon für 2b nicht erreichbar).
+
+**Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2-stilprobe\`: die zehn Bilder und ihre zehn alten,
+`uebersicht.png` (alle zehn klein), die Figur vor der Korrektur (`figur_morgen_vor_der_korrektur.png`) und Hals und
+Ärmel aus sechs Blickwinkeln vorher und nachher (`figur_hals_aermel_vorher.png`, `_nachher.png`). Die besten fünf:
+`ecke_abend.png`, `auto_abend.png`, `erker_abend.png`, `markt_morgen.png`, `figur_abend.png`.
+
+**Was noch nicht stimmt** (Modelle unverändert gelassen, nur die Szene eingestellt):
+
+- **Die Figur**: das Gesicht bleibt schlicht (unter dem Bart kein Mund zu sehen, flache Wangen, kleine Augen im
+  Schatten des Schirms), die Hand am Schirm wirkt groß mit langen Fingern, der Hals lang, die Schultern schmal; neben den
+  Häusern ist sie das schwächste Modell.
+- **Das Pflaster** wiederholt sich sichtbar: Die Kachel von 1,8 m liegt in `markt` als Raster über der unteren
+  Bildhälfte. Helfen würde eine zweite, große Variation (eine Detailtextur mit Maßstab unter 1 oder Steine, die der
+  Erzeuger über mehrere Kacheln verschieden macht).
+- **Keine Detailtexturen**: Aus der Nähe (`figur`, `auto`) zeigen die Flächen die Kachel in 1024 Texeln, und die
+  gemalten Pinselstriche des Sandsteins lesen sich dort wie Holzmaserung. Detailtexturen für Putz, Stein und Holz
+  müsste der Erzeuger von modeltool erst machen.
+- **Der Rand der Welt**: Hinter dem Pflaster liegt eine einfarbige Platte bis zum Horizont, der Himmel ist eine Farbe;
+  ohne Luftperspektive und Nebel (Welle 6) steht die Kante hart (`markt`, `ecke`).
+- **Die Fenster** sind schwarz (keine Räume dahinter, nur die Sonne spiegelt) und wirken wie Löcher.
+- **Die Verdeckung** sieht man im Schatten (die Gasse am Morgen, unter Konsole und Vorkragungen), in der Sonne kaum: Sie
+  wirkt nur auf Himmels- und Umgebungslicht.
+
+## Welle 2, Qualitätsrunde: die Prüfung der Passung
+
+Stand 2026-12-08, Zweig `claude/g2w2q-check` (Basis c5c37a8d8), noch nicht gemergt. Eine Prüfung in `modeltool`, die das
+Muster der Mängel findet, das der Nutzer an der Stilprobe sah („etwas überlappt, ist verschoben oder ein Teil fehlt“),
+bevor jemand Bilder ansieht; für die Stilprobe jetzt und die Stadt später ([modeltool, README](../apps/modeltool/README.md#the-fit-check-game-2-quality-round)).
+
+- **Was sie prüft.** Ein Stück ist eine zusammenhängende Hülle eines Teils (posiert wie die Bilder der Stilprobe). Sie
+  meldet: *durchdringt* (eine Fläche liegt mehr als 3 mm tief in einem anderen geschlossenen Stück, gemessen als der
+  größte Abstand eines Punkts der Fläche zur Oberfläche des anderen, auf rund 1 mm genau), *schwebt* (eine Gruppe von
+  Stücken berührt nichts, das zum Boden reicht; mit dem Abstand zum nächsten Stück), *verdeckt* (ganz in einem anderen;
+  Glas verdeckt nichts) und *deckungsgleich*, *Ende frei* (ein gerader Stab endet kurz vor etwas, ohne es zu berühren:
+  die Sprosse vor der Scheibe), *Öffnung leer* (ein Loch von mindestens 20 cm durch eine ebene Wand ohne Glas, Rahmen oder
+  Tür). Was gewollt ist, sagt das Skript: `model.allow(a, b, depth)`, `model.exempt(teile, arten)`, `model.expect_fit()`
+  (die Prüfung als Regel des Modells); Namen mit `*`, `@material`.
+- **Aufruf.** `modeltool DATEI.jfs --pruefen [--regeln REGELN.jfs]` und `modeltool --stilprobe ORDNER --pruefen`: die
+  Befunde in der Konsole, in `report.json` (`fit`), als Liste `pruefung.txt` (in Gruppen: dieselbe Art zwischen Teilen
+  derselben Namen, ein Fehler einer Konstruktion an jedem Fenster) und als Prüfbogen `pruefbogen_N.png`: je Gruppe zwei
+  Nahbilder aus einer Kamera, das Modell grau mit den beiden Stücken orange und blau, und die beiden allein, das blaue
+  durchscheinend; ein roter Ring an der Stelle. Deterministisch (keine Hash-Tabellen, feste Reihenfolge), Exit-Code 3
+  bei einem Befund.
+- **Die unverbesserte Stilprobe** (186 792 Dreiecke, 2700 Stücke, 33 964 Paare nah beieinander, 10 958 in Berührung).
+  Ohne jede Regel 8572 Befunde in 414 Gruppen (fast alle gewollt: Balken im Putz, Ziegelreihen aufeinander, der First in den Reihen);
+  so ist sie nicht zu gebrauchen, und das ist der Grund für die Regeln. Mit den Regeln aus
+  `apps/modeltool/tests/stilprobe_regeln.jfs` (rund 60 Zeilen, geschrieben, bevor ich die Befunde sah, aus dem Bau der
+  Skripte) 1684 Befunde in 149 Gruppen: 1299 durchdringt, 28 schwebt, 199 verdeckt, 158 Ende frei, keine leere
+  Öffnung. Gefunden werden die genannten Mängel: die Fensterrahmen (Pfosten einen halben Rahmen zu tief: in Bank,
+  Brüstungsriegel, Putz und Sockel, die Sprossen enden vor der Scheibe), die Läden in Steingewänden, Balken, Dachreihen,
+  dem Helm des Erkers und ineinander, die Türfüllungen (ineinander, im Sockel), die Autositze (Lehne 65 mm in der
+  Karosserie, Sitz 35 mm im Kotflügel, Sitz schwebt 51 mm, Pfeifen schweben und stecken 33 mm in der Wand), die Hand in
+  Mütze und Schirm (33 und 15 mm, in der Pose), das Reserverad (32 mm in der Lehne; der Reifen jedes Rads sitzt 55 mm
+  außermittig auf der Felge, darum steckt er 53 mm in der Fahrbahn), die Streifen der Wagentür (schweben 3 mm vor der
+  Wand, enden kurz vor ihr), die Dachfenster (Rahmen und Glas der Gaube liegen ganz in der Gaube, die Giebelfenster ganz
+  im Giebel), dazu Ungenanntes: Zifferblatt und Zeiger aller Uhren liegen im Gehäuse (die Drehung `rotate_x(90)` zeigt
+  nach +z), Laterne (der Schaft steht nicht auf dem Fuß; der Leiterbügel endet 7 mm vor der Konsole des Erkers, die
+  Ranken schweben 9 mm), Scheinwerfer, Seitenlaternen und Hupentrichter des Wagens schweben 50 bis 127 mm, Knöpfe und
+  Uhrkette der posierten Figur 12 bis 16 mm vor der Weste, der Bart 12 mm unter der Nase, Schild und Uhr des Ladens in
+  den Balkenköpfen. Nicht als Mangel gefunden: das zusammengelegte Verdeck (die Spriegel halten es an der Karosserie; dass
+  sie 89 mm durch das Tuch gehen, erlauben die Regeln), Läden durch Ortgangbretter (keine Berührung gemessen).
+- **Falsche Befunde** (von Hand an den Bildern beurteilt): 79 der 1684 (4,7 %), 13 der 149 Gruppen: Rinnenhaken und
+  Ortgangbretter, die kurz vor Rinne oder Dachreihe enden (Ende frei, 63), Enden des Fahrgestells (6), gewollt
+  eingesetzt oder eingehängt: Schild und Schildschmuck, Uhrkette, Lenksäule durch die Spritzwand, Ausleger im Balken,
+  Halter des Reserverads (10); fraglich weitere 4 Gruppen (7 Befunde, 5 mm Lehne im Rahmen, die Auslage im Erdgeschoss).
+  Jede Gruppe ist eine Zeile `model.exempt` oder `model.allow` mehr.
+- **Zeit** (Ryzen 5 3600, andere Sitzungen daneben): 3,5 bis 3,8 s im Release-Build mit den Regeln (Entwicklungs-Build
+  7,3 s, unter Linux in WSL 8,5 s), 19,5 s ohne Regel (jede der 8136 Durchdringungen wird fein vermessen); davon fast alles die
+  Tiefen. Die Abstände aller 33 964 Paare kosten 0,13 s, die schwebenden Gruppen, Enden und Öffnungen zusammen 0,1 s.
+  Gleiche Befunde unter Windows und Linux (Fingerabdruck `04244a5c6424dfc2`).
+- **Tests** (`modeltool --test fit`, `tests/fit.uis`, 227 Prüfungen): gebaute Fälle mit Antworten von Hand (ein Stab 3 mm
+  über einer Platte schwebt mit 3 mm, ein Stab 20 mm in einer Platte steckt 20 mm tief, ein richtig gebauter Rahmen
+  gibt nichts, der Pfosten nach Art der Stilprobe steckt 0,49 m im Boden, ein Würfel im Würfel liegt 0,4 m tief
+  verdeckt, zwei Kisten am selben Ort, eine leere Öffnung, eine Sprosse 3 cm vor dem Pfosten), dieselben gedreht um eine
+  schräge Achse und gespiegelt, ein Arm, den die Pose in einen Block schwenkt (35 mm; in Ruhe schwebt er); die Tiefe
+  gegen eine Brute-Force-Referenz (jedes Dreieck, die Parität von refs.rs) an 40 zufälligen Paaren gedrehter Kisten
+  (höchstens 1,0 mm daneben), der Abstand der Bäume gegen alle Dreieckspaare, die Regeln und ihre Meldungen, derselbe
+  Lauf zweimal. Bruchtest: die Entscheidung innen/außen über die Normale umgedreht, 49 von 215 Prüfungen scheitern (die
+  Tiefen 84 mm daneben). Die Prüfsummen von modeltool unverändert (`ff9e060c8233c600`, `18c526f7e41bf11f`), unter Windows und Linux; die Tests
+  bestehen dort beide (`build_rs.py test modeltool`, 8 von 8).
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2q-check\stilprobe_unverbessert\`: der Prüfbogen der
+  unverbesserten Stilprobe (13 Seiten), `pruefung.txt`, `report.json` (mit den Regeln) und `report_ohne_regeln.json`.
+
+Offen: Die Regeln gehören in die Module, die die Teile machen (`haus_teile.jfs` sagt, dass Balken im Putz stecken), dann
+prüft jedes Modell ohne `--regeln`; danach `model.expect_fit()` in jedes Modell der Stadt. Nicht prüfbar ohne mehr
+Wissen: ob ein Stück, das etwas berührt, am richtigen Ort ist (ein Laden auf der falschen Seite), ob ein Teil fehlt, das
+keine Öffnung hinterlässt, ob etwas hinter (nicht in) einem anderen verschwindet, die Grenzen einer Baugruppe.
+
+## Welle 2, Qualitätsrunde: Auto und Figur (Stand 08.12.2026)
+
+Zweig `claude/g2w2q-figauto` (Basis `claude/g2w2` c5c37a8d), noch nicht gemergt. Das Urteil des Nutzers zur Stilprobe:
+das Aussehen passt, aber Teile überlappen, sind verschoben oder fehlen. Am Wagen und an der Figur waren es fast alle
+Teile; die Ursachen wiederholten sich:
+
+- **Drehen um den Ursprung.** `rotate_x` nach `move` dreht das Teil um den Ursprung der Szene, nicht um sich: die
+  Lehne hinten lag 34 cm zu tief und 20 cm zu weit hinten (durch die Rückwand), die vordere 22 cm hinter ihrem Polster,
+  die Pfeifen daneben. Zwei Drehungen, die sich aufhoben, ließen jede Nabe senkrecht stehen; das Oberlid kippte mit
+  `rotate_x(-30)` nach hinten in den Kopf, nur sein Ende stach aus der Haut.
+- **Bausteine, die nicht mittig liegen.** `geom.torus` und `geom.sphere` liegen auf y = 0: die Reifen saßen 5,5 cm tief
+  und 5,5 cm seitlich neben der Felge (5,5 cm in der Straße; die Höhe 1,78 des Wagens enthielt das), der Ärmelwulst
+  1,6 cm entlang des Arms verschoben, Westen- und Kragenknopf 5 bis 7 mm zu hoch.
+- **Der Käfig ist nicht die Fläche.** Eine Unterteilungsfläche liegt in ihrem Käfig, an dünnen Teilen um Zentimeter:
+  der Schnurrbart hing 3 cm vor dem Mund, die Brauen 1,9 cm vor der Stirn, die untere Nase 1 cm vor dem Gesicht,
+  Knöpfe und Uhrkette 1,3 bis 2,6 cm vor der Weste, die Fingerspitzen 30 % vor dem Ende ihres Käfigs.
+- **Pinsel ohne Wirkung, Abfragen ohne Treffer.** Die `soft_move`/`soft_scale` der Wanne lagen bei x = 0 und
+  erreichten ihre Seiten nie; die Box, die den Daumen suchte, lag neben der Hand: Die Figur hatte keine Daumen.
+- **Maße nicht voneinander abgeleitet.** Die Wanne war 1,32 m breit auf 1,38 m Spur: die hinteren Radkästen kamen durch
+  den Boden ins Innere, die Reifen in die Seiten. Der Ersatzreifen hatte einen Halter quer durch die Speichen, das
+  Verdeck schwebte über dem Rand, die Knäufe 13 bis 16 cm neben ihren Hebeln, die Scheinwerfer auf Stäben in der Luft
+  (ihre Bügel lagen im Kühler), das Armaturenbrett über dem Rand, die Instrumente in der Spritzwand, die Lenksäule kam
+  seitlich aus der Haube, der Trichter der Hupe zeigte nach hinten, die Türen waren zwei Striche bis in den Kotflügel.
+- **Die Hand in der Mütze.** Das Handgelenk lag an einem festen Punkt, die Schulter, von der der Arm es erreichte, war
+  die der Ruhe (der Rumpf ist in der Pose gedreht): 1135 Ecken der Hand lagen in der Mütze, bis 33 mm tief.
+
+**Geändert** (`auto_bau.jfs` neu aufgebaut, `figur_bau.jfs`): Jedes angebaute Teil hängt an den Maßen des Teils, auf
+dem es sitzt, und wird nach seiner Box gesetzt (`_an`); wer auf einer Unterteilungsfläche sitzt, fragt sie (`_flaeche`,
+`_vorne`: die Mitten des drei Mal unterteilten Käfigs liegen auf rund 1 mm auf der gezeichneten Fläche); Prüfungen
+beim Bau (`assert`, `_beruehrt`, `_frei`) brechen ihn mit dem Namen des Teils ab. Der Wagen: Karosserie 1,20 m breit,
+die Kotflügel 3 mm daneben, Bänke auf Sitzkästen vom Boden, Lehnen um ihre Unterkante geneigt, Türen mit Fugen, die
+der gerundeten Wand folgen, Ersatzrad auf einem Bock am hinteren Querträger unter dem Verdeck, Verdeck auf dem Rand
+mit Spriegeln aus Haltern an den Seiten, Kühler auf einem Querträger, Spritzbleche, Federn auf den Achsen,
+Kotflügelstreben, Halter der Trittbretter, Pedale. Die Figur: `pose_gruss()` rechnet die Lage der Knochen wie modeltool
+(Euler x, y, z relativ zum Elternknochen, Ziele in der Figur), setzt die gezeichnete Fingerspitze 1,5 mm unter die
+Vorderkante des Schirms, das Handgelenk und den Ellbogen von dort, und prüft, dass die Spitze auf 1 mm trifft; Ring-
+und kleiner Finger eingerollt, der Daumen an der Hand. `wurzel_gruss()` stellt den linken (tragenden) Stiefel auf
+y = 0, der rechte steht 1,8 mm darüber (vorher sank er 2 mm ein). Maßvoll an den Proportionen: die Hand 12 % kleiner,
+der Kopf 1,5 cm tiefer und der Bund 6 mm höher (der Hals), die Schultern 1 cm breiter und höher. Das Gesicht blieb,
+nur sitzen Bart, Brauen, Nase, Lider und Augen jetzt auf ihm. Die Regeln dazu stehen im
+[README der Stilprobe](../apps/game2/content/stilprobe/README.md#angebaute-teile-wie-sie-sitzen).
+
+**Zahlen.** Wagen 38 292 Dreiecke (Budget 40 000), 1,766 x 1,725 x 4,162 m (`expect_size` jetzt 1,77 x 1,725 x 4,16:
+die 1,78 enthielten die eingesunkenen Reifen); Figur 56 888 (60 000), 1,786 m; Szene 192 952 (220 000). Nachgemessen
+mit einem eigenen Werkzeug auf den .glb (Abstand und Durchdringung je Paar von Teilen, die Figur in der Pose gehäutet):
+keine Ecke der Hand in Mütze, Schirm oder Kopf, Bart, Brauen, Nase, Lider, Knöpfe, Kette in Berührung, Reifen auf der
+Fahrbahn, 4 cm zwischen Reifen und Karosserie, 6,5 cm unter den Kotflügeln; die Vorderräder schlagen bis 25 Grad ein,
+bevor ein Reifen dem Rahmen oder der Strebe näher als 2 mm kommt (bei 30 Grad berührt er den Träger).
+Die Prüfung der Passung (`modeltool --pruefen` aus der Qualitätsrunde, Zweig `claude/g2w2q-check`) fand danach noch
+drei Fehler: das Rohr der Hupe durch die Lüftungsschlitze, das Verdeck 41 mm in der Rückwand, die Speichen des Lenkrads
+2 mm vor dem Kranz (behoben); mit Regeln für das Gewollte (Polster im Kasten, Halter in Wand und Lampe, Nabe im Bock,
+die Enden des Rahmens frei; die Datei `stilprobe_regeln_figauto.jfs` bei den Bildern) findet sie an Wagen und Figur
+nichts, allein wie in der Szene. Brechproben der Prüfungen im Skript: Tür 8 cm länger, Lehne nach dem Schieben
+gedreht (der alte Fehler), die alte Breite der Wanne, das Abzeichen wie vorher, ein Laternenhalter 2 cm zu kurz;
+jede bricht den Bau mit ihrem Namen ab. `modeltool --checksum`: die erste Zeile unverändert (`ff9e060c8233c600`), die
+zweite `modeltool stilprobe checksum=5ddf22054343e489 results=6640444` (vorher `18c526f7e41bf11f`), gleich unter Windows
+und Linux (WSL). `build_rs.py test modeltool`: 7 von 7 unter Windows und unter Linux.
+
+**Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2q-figauto\`: je Mangel vorher | nachher (`*_vorher_nachher.png`,
+links vorher), die Ansichten `auto` und `figur` am Morgen und Abend.
+
+**Offen:** Die Weste zeigt an der Seite eine Naht der Wolltextur (Box-UV), die Augen bleiben flach im Gesicht (das
+Gesicht ist unverändert); die Schiebermütze und der Haarrand sind wie entworfen.
+
+## Welle 2, Qualitätsrunde: Häuser, Straße und Laterne (Stand 08.12.2026)
+
+Zweig `claude/g2w2q-haus` (Basis `claude/g2w2` c5c37a8d8), noch nicht gemergt. Was der Nutzer an der Stilprobe sah
+(Fensterrahmen „abgerissen mittendrin“, Läden, die Streifen an der Tür, die Dachfenster) und was Nahbilder (3 cm ≥ 15
+Pixel, aus mehreren Richtungen) dazu fanden, behoben in den Skripten von `apps/game2/content/stilprobe`; kein Rust.
+
+- **Ursachen**, die sich durch alle Häuser zogen: (1) Ein Quader steht auf y = 0, eine Drehung dreht um den Ursprung;
+  die Seiten der Fensterrahmen, Pfosten und Sprossen und die senkrechten Leisten der Türen waren als
+  `holz(..).rotate_z(90).move(..)` gebaut und lagen eine halbe Länge zu tief. (2) `nil` als Argument nimmt in JFScript
+  die Vorgabe: `fenster(.., nil, ..)` bekam grüne Läden und eine Bank, die es nicht haben sollte (Erker, Gaube, Giebel,
+  doppelte Bänke im Erdgeschoss). (3) Fenster in Wänden ohne Öffnung (Giebel, Gaube) steckten im Putz. (4) Läden wurden
+  gesetzt, ohne nach dem Platz zu fragen: 17 Paare lagen übereinander, sie schnitten durch die Gewände und standen aus
+  dem Erker. (5) Die Häuser stehen Wand an Wand, wussten es aber nicht: Traufen, Rinnen, Fallrohre und Gesimse reichten
+  ins Nachbarhaus. (6) Uhren: `cylinder(..).rotate_x(90)` zeigt nach +z, die Ziffernblätter lagen im Gehäuse.
+- **Damit es nicht wiederkommt** (`haus_teile.jfs`, die Regeln oben in der Datei): Jedes Stück entsteht zwischen seinen
+  Ecken (`kiste`, `latte`, `an`) oder zwei Punkten (`stab`, `balken`); Parameter, die „keins“ heißen können, haben keine
+  Vorgabe; `fenster` nimmt den Platz neben der Öffnung und das, worauf die Läden liegen, und gibt volle, zweiteilig
+  gefaltete oder keine Läden; `loecher` macht die Öffnungen; `bauen({links, rechts})` sagt einem Haus seine Nachbarn.
+  `assert` prüft beim Bau: Rahmen, Türblätter und Läden füllen genau ihre Maße (die alten Rahmen brächen hier ab), die
+  Felder eines Fachwerks ihre Fassade, Läden haben ihren Platz, Giebelfenster stoßen an keinen Sparren, Schild und
+  Gesims des Ladens bleiben unter der Auskragung, nichts reicht über eine Nachbarwand (`pruefe_breite`).
+- **Fenster**: Blendrahmen, zwei Flügel mit Rahmen (schmale: einer), Kämpfer, Oberlicht (niedrige: keins), Sprossen vor
+  dem Glas. Das Glas ist durchscheinend (Alpha 0,55, ein dunkles Blaugrau mit der Textur `glass`), dahinter Gardinen
+  (`gardine`) und das Dunkel des Raums (`raum`); in den Schaufenstern sieht man die Uhren. **Läden**: senkrechte Bretter
+  in ganzer Zahl, Querleisten und Strebe ohne Brettfugen (sie liegen in einem Brett der Textur), die Strebe von der
+  Angel unten nach außen oben mit den Enden in den Leisten, eiserne Kloben in der Wand, ein Halter am freien Rand; sie
+  liegen vor den Gewänden und Balken, zwischen nahen Fenstern zweiteilig gefaltet. **Türen**: ganze Rahmen aus Leisten
+  um die Füllungen, ein Knauf auf einem Langschild am Rahmenholz; der Laden zweiflügelig, oben verglast.
+- **Häuser**: Eckhaus: Der Bogen über der Tür war nie in die Wand geschnitten (das Oberlicht steckte im Quader), jetzt
+  offen, mit Rahmen und keilförmigen Bogensteinen, die Tür 15 cm niedriger, damit der Bogen unter dem Gesims bleibt;
+  Sohlbänke bündig unter den Fenstern statt zweier Bänke; der Erker zeigte zwei große Flächen blanken Putz, jetzt fünf
+  Flächen Fachwerk (drei mit Fenstern, zwei mit Andreaskreuzen) und zwei halbe an den Fassaden, an den Ecken auf
+  Gehrung; die Giebelfenster offen und ohne Läden. Giebelhaus: die Giebelfenster zwischen Sparren und Mittelständer (sie
+  stießen an den Sparren). Laden: Zwei Pfeiler standen 15 cm neben ihren Öffnungen (Streifen blanken Putzes), Schild und
+  Gesims liefen in die Auskragung (die Uhr halb verdeckt), die Ziffernblätter aller Uhren steckten im Gehäuse, die
+  Rauten saßen schief, die Gaube hatte kein Fenster, aber Läden im Dach, der Schornstein schwebte 25 cm über dem Dach,
+  Kette und Wandeisen des Auslegers berührten nichts. Überall: Füllhölzer mit dem Profil nach vorn, Knaggen unter den
+  äußeren Balkenköpfen, Firstziegel nicht mehr bis 19 cm über die Giebel hinaus, die oberste Ziegelreihe endet am First,
+  Rinnen mit Böden und Haken um sie, Fallrohre beginnen in der Rinne und folgen den Vorkragungen mit Versätzen und
+  Schellen mit Haltern; an Nachbarn endet ein Dach an der Wand.
+- **Straße und Laterne**: Die Fahrbahn ließ die Ecke um die Rundung des Bordsteins offen (der Boden schaute durch),
+  jetzt eine Fläche bis unter die Rinne. Die Laterne stand auf dem Bordstein, ihr Fuß über der Rinne, der Kopf 1 cm vor
+  der Fensterbank des Erkers, der Leiterbügel an seiner Konsole; jetzt auf dem Gehweg der Gasse, 30 cm vom Bordstein,
+  1,8 m vom Erker. Ihr Schaft hatte eine Fuge von 1,6 cm über dem Ring, die Ranken endeten an beiden Enden in der Luft,
+  die Sprossen des Kopfs standen 2,7 cm vor dem Glas (in der Mitte der Flächen statt an den Ecken), ebenso die Zacken
+  der Krone, die Glühstrümpfe hingen frei.
+- **Die Prüfung der Passung** (`modeltool --pruefen` aus dem Zweig `claude/g2w2q-check`, mit dessen Regeln und sieben
+  eigenen für gewollte Fugen: Kloben und Ladenhalter 2 cm in Gewände, Balken und Wand, die Halter der Rohrschellen
+  ebenso, die Ranken in Schaft und Kopf der Laterne, Rahmen, Nabe und Sprossen des Bogens als ein Stück, seine Scheibe 1
+  cm im Falz, die Balken des Erkers 3 cm in den Ziegelreihen, die an seinem Putz enden; Ortgangbretter ohne freies Ende)
+  findet an Häusern, Straße und Laterne nichts mehr; nach den ersten Commits waren es 908 Befunde in 50 Gruppen, die
+  meisten gewollte Anker, für die jetzt Regeln gelten. Was sie darüber hinaus fand und behoben ist: die Ziegelreihen der
+  Traufe liefen 0,5 m durch den Erker (jetzt je Reihe an ihm geschnitten, ihre UV bleibt), die Strebe der Läden stak in
+  den Leisten, die gefalteten Blätter lagen mit Spalt, das Dunkel hinter Türen schwebte vor der Rückwand und lag hinter
+  den Fenstern des Erkers in seinem Körper, Gardinen hingen frei, Rohrschellen steckten im Rohr, die Ränder der Uhren in
+  ihren Gehäusen, der Arm der Taschenuhr ging durch einen Laden (der Ausleger sitzt jetzt am Eckständer), das Brett der
+  Auslage schwebte.
+- **Zahlen**: Dreiecke Eckhaus 44 458 (vorher 39 380), Giebelhaus 18 068 (15 528), Laden 24 448 (21 584), Laterne 5 204,
+  Straße 620, Szene 194 022 (186 792, ohne Änderungen an Wagen und Figur), alle unter ihren Budgets. Maße: Eckhaus 11,13
+  × 15,89 × 12,3, Giebelhaus 6,21 × 13,54 × 10,75, Laden 8,6 × 12,83 × 11,06 (vorher ragten Firstziegel über). Die Boxen
+  der Teile: keine Läden mehr übereinander (vorher 17 Paare), im Raum der Laterne kein anderes Teil (vorher der Erker).
+  `modeltool --checksum`: die erste Zeile unverändert `ff9e060c8233c600`, die zweite `modeltool stilprobe
+  checksum=598dffcda552ef09 results=6541226`, gleich unter Windows und Linux (WSL). `build_rs.py test modeltool`:
+  Windows 7 von 7, Linux 7 von 7.
+- **Offen**: Die gemalten Texturen `sandstone` (Gewände, Bänke) und `slab` (Gehweg) lesen sich aus der Nähe wie
+  Holzmaserung (Schichten und schräge Striche des Werkzeugs); das ist eine Frage des Erzeugers (`texgen.rs`), mit `tile`
+  nicht zu lösen (0,5 probiert: feiner, aber gleich). Die Regeln der Passung stehen noch nicht in den Modulen
+  (`model.allow` gibt es erst mit dem Zweig der Prüfung). Bilder vorher und nachher in
+  `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2q-haus\`.
+
+## Welle 2: zusammengeführt (Stand 08.12.2026)
+
+Die drei Teile der Qualitätsrunde liegen zusammen auf dem Stand der Stilprobe. Die Regeln der Passung stehen gesammelt in
+`apps/modeltool/tests/stilprobe_regeln.jfs` (der Abschnitt von Auto und Figur nach deren umbenannten Teilen, die
+Ergänzungen der Häuser); in die Module ziehen sie mit dem Bau der Stadt (Welle 3). Die Prüfung über die ganze Szene:
+3140 Stücke, 200 182 Dreiecke, **0 Befunde** (`modeltool --stilprobe DIR --pruefen --regeln
+apps/modeltool/tests/stilprobe_regeln.jfs`, 1,6 s). Die Prüfsummen von modeltool: `ff9e060c8233c600` unverändert, die
+zweite Zeile `modeltool stilprobe checksum=a9b1608daac3eb3b results=6654410`. Offen für den Nutzer: die Texturen
+`sandstone` und `slab` (Holzmaserung aus der Nähe), die Laterne an der Gasse statt an der Ecke, Rinnen am mittleren
+Giebelhaus, die um 15 cm tieferen Öffnungen, das Glas, die Matte des Trittbretts, die Geste des Grußes.
+
+## Welle 2, Qualitätsrunde 2: Türen, vier Türen am Wagen, die Regeln der Passung in den Modulen
+
+Stand 2026-12-08, Zweig `claude/g2w2r-tueren` (Basis `claude/g2w2` 1e63d929b), noch nicht gemergt. Das Urteil des
+Nutzers zur ersten Qualitätsrunde: „die Türen sind viel zu niedrig; die müssen höher und dafür das Glas darüber weg" und
+„das Auto soll vorne und hinten jeweils zwei Türen haben". Nur Skripte der Stilprobe, kein Rust.
+
+- **Haustüren** (`tuer()` in `haus_teile.jfs`): kein Oberlicht mehr, das Blatt füllt die Öffnung bis unter den Kopf der
+  Zarge. Das Eckhaus hat eine zweiflügelige Tür, deren Flügel den Rundbogen füllen (Zarge und Flügel folgen dem Vieleck
+  des Bogens, die obere Füllung ihm konzentrisch): lichte Höhe in der Mitte 2,68 m, über die Schulterbreite 2,62 m
+  (vorher endete das Blatt bei 1,54 m, darüber Glas). Giebelhäuser: die Öffnung 6 cm höher (2,31 m, licht 2,24 m, vorher
+  das Blatt 1,69 m), der Schlussstein bleibt 3 cm unter den Balkenköpfen. Laden: die verglasten Flügel bis unter den
+  Sturz (licht 2,18 m, vorher 1,69 m); höher geht es nicht, über dem Sturz liegen Architrav, Schild und Gesims unter der
+  Auskragung. Stufen aus der Höhe der Schwelle: gleiche Steigungen (Eckhaus 2 × 15, Giebelhaus 2 × 16, Laden 2 × 12,5
+  cm; vorher 14 und 16, 16 und 16, 9 und 16 cm), 30 cm Auftritt (vorher 18), oben ein Podest von 35 cm (vorher 24); der
+  Griff 1,05 m über dem Boden innen. Die Blätter gehen nach innen auf, in einen Flur (0,8 / 1,1 / 1,2 m tief, am Eckhaus
+  so hoch wie der Scheitel, sonst stießen die runden Flügel beim Öffnen an den Bogen). `tuer()` prüft beim Bau
+  (`assert`) lichte Höhe (2,10 m: ein Mann von 1,80 m mit Mütze geht aufrecht hindurch) und Breite (0,8 m), die Stufen
+  (höchstens 18 cm, Auftritt mindestens 28 cm), die Höhe des Griffs und dass jedes Blatt ganz aufgeht; der Wagen je Tür:
+  auf der ebenen Wand, hinter dem vorderen und vor dem hinteren Kotflügel, über keinem Radkasten, mindestens 0,4 m
+  breit, sie führt zu einer Bank, sie schwenkt um ihre Bänder auf, ohne ein Teil zu treffen. 13 Brechproben (die Tür 7
+  cm niedriger, ein Kämpfer bei 1,5 m, der Griff auf 0,9 m, der Flur 0,5 m, 25 cm Auftritt, der Schlussstein an den
+  Balkenköpfen, die Hebel wieder außen, eine Tür in der Rundung der Wanne, über dem Kotflügel, zu schmal, ...) brechen
+  den Bau mit ihrer Meldung.
+- **Der Wagen** (`auto_bau.jfs`): vorn je eine Tür neben der Bank (0,52 m breit, von dort, wo die Wand eben wird, bis
+  vor die Lehne), die hinteren wie vorher; jede an ihrer Vorderkante mit zwei Bändern angeschlagen, der Griff hinten,
+  die Fugen folgen der gerundeten Wand. Die Schalt- und Bremshebel standen außen auf dem rechten Trittbrett vor der Tür
+  des Fahrers: jetzt innen links neben ihm, zwischen den Beinen von Fahrer und Beifahrer, die Knäufe in Handhöhe vor der
+  Bank.
+- **Was sonst unlogisch war** (beim Durchgehen von Häusern und Wagen): Der Ball der Hupe saß außen unten an der
+  Spritzwand, 80 cm vor der Schulter des Fahrers; jetzt an der Lenksäule unter dem Lenkrad, das Rohr durch die
+  Spritzwand und wie vorher an der Haube zum Trichter. Allein gebaut endeten Gesimse an freien Hausecken in der Luft
+  (Eckhaus: läuft jetzt um die Seite; Laden: verkröpft). Nachgerechnet und gelassen: die Pedale (rund 70 cm von der
+  Hüfte, erreichbar), der Beinraum hinten (44 cm vor den Knien), das Lenkrad rechts (passt zu Hupe, Pedalen und der Tür
+  des Fahrers am Bordstein), die Läden neben Fallrohren und dem Ausleger der Taschenuhr (schwenken frei), die Fallrohre
+  (keins endet über einer Tür, die Türen gehen nach innen auf und treffen weder Stufe noch Rohr).
+- **Die Regeln der Passung in den Modulen**: Was gewollt ineinander steckt, sagen jetzt die Module, die die Teile bauen
+  (`model.allow`, `model.exempt` oben in `haus_teile.jfs`, `eckhaus_bau.jfs`, `ladenhaus_bau.jfs`, `strasse_bau.jfs`,
+  `laterne_bau.jfs`, `auto_bau.jfs`); `apps/modeltool/tests/stilprobe_regeln.jfs` hält nur noch die Figur. Alle Modelle
+  von Häusern, Straße, Laterne und Wagen, `haeuser.jfs` und die Szene rufen `model.expect_fit()`: Ein Befund bricht
+  ihren Bau ab (Exit-Code 3). Allein gebaut zeigte jedes Haus, was die Szene verdeckt hatte: Die Haken der Rinnen
+  stecken 5 mm in ihrer Rinne, erlaubt war das nur durch die Regel der Straße für ihre eigene „rinne". Ergebnis: jedes
+  Modell allein 0 Befunde, die Szene mit der Datei der Regeln 0 (allein nur die 26 Gruppen der Figur, deren Regeln noch
+  nicht in ihrem Modul stehen); in der Suite prüft `apps/modeltool/tests/stilprobe_passung.uis` die eingebaute Szene.
+- **Zahlen**: Dreiecke Eckhaus 44 482 (vorher 44 458), Giebelhaus 17 984 (18 068), Laden 24 548 (24 448), Wagen 39 284
+  (38 292), Szene 200 854 (200 182), alle unter ihren Budgets; Maße Giebelhaus 6,21 × 13,56 × 10,75 (die unterste Stufe
+  2 cm im Boden), Laden 8,6 × 12,78 × 11,06 (seine unterste Stufe lag 7 cm tief). `modeltool --checksum`: die erste
+  Zeile unverändert `ff9e060c8233c600`, die zweite `modeltool stilprobe checksum=e5c2e68250960265 results=6653176`,
+  gleich unter Windows und Linux (WSL).
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2r-tueren\`: jede Tür vorher und nachher im Bild des
+  Spiels (`*_vorher.png`, `*_nachher.png`), der Mann auf dem Podest vor jeder Tür (`mann_*`), der Wagen von beiden
+  Seiten, schräg von vorn und hinten, Türen, Bänder und Hebel nah.
+- **Offen** (Fragen an den Nutzer): die Hebel innen neben dem Fahrer oder außen vor der rechten vorderen Tür (die dann
+  schmaler würde); das Trittbrett reicht nur 8 cm unter die hinteren Türen, dahinter tritt man auf das flache Ende des
+  Kotflügels (verlängern?); grob gerechnet (Ober- und Unterschenkel je 44 cm, die Ferse vor den Pedalen) berühren die
+  Knie des Fahrers den unteren Kranz des Lenkrads, mit der Ferse 5 cm weiter vorn sind sie frei (für 1912 üblich eng;
+  das Lenkrad höher zu setzen, änderte das abgenommene Bild); hinter den Fenstern liegt die dunkle Platte 11 cm hinter
+  der Wand, ein Flügel ginge nicht auf (man sieht es nicht; die Türen haben jetzt einen Flur); die Rinnen am mittleren
+  Giebelhaus (offen seit der ersten Runde).
+
+## Welle 2, Qualitätsrunde 2: die Prüfung der Bewegung
+
+Stand 2026-12-08, Zweig `claude/g2w2r-bewegung` (Basis `claude/g2w2` 1e63d929b), noch nicht gemergt. Das Urteil des
+Nutzers nach der ersten Runde: „Die Hand ist immer noch stark deformiert, und wenn er den Arm hebt, verrutscht der
+gesamte Oberkörper unterhalb der Brust … vielleicht schaffst du das [Blau-Orange] auch für Körperbewegungen.“ Gebaut ist
+die Schwester der Prüfung der Passung für Figuren mit Haut ([modeltool, README](../apps/modeltool/README.md#the-motion-check-game-2-quality-round-2)):
+
+- **Was sie tut.** Jede Figur mit Skelett geht durch 26 Testposen (Ruhe; jeder Arm nach vorn, zur Seite und nach oben;
+  Ellbogen 120°; Unterarm 80° gedreht; Handgelenk 60°; Faust, gespreizte Finger, Daumen über die Handfläche; Kopf
+  gedreht und genickt; Rumpf gebeugt und gedreht; Sitzen; ein Schritt; die Pose des Modells, bei der Stilprobe der
+  Gruß), posiert genau wie die Bilder und render3d sie posieren (lib/anim, `geom::skin::deform`), und wird gegen die
+  Ruhe vermessen. Der Bereich eines Punkts ist der Knochen, zu dem er nach seiner Lage gehört (der nächste, den er
+  sieht), nicht nach den Gewichten, die geprüft werden. Befunde: *verrutscht* (ein Bereich bewegt sich, obwohl die
+  Pose ihn nicht bewegt, mit den Knochen, deren Gewichte ihn ziehen), *folgt nicht*, *Gewicht fremd*, *knickt ein* und
+  *verdreht* (der Querschnitt an einem Gelenk gegen das, was Linear Blend Skinning bei halben Gewichten hält: cos(σ/2)
+  beim Beugen, cos²(τ/2) beim Drehen, das „Bonbon“), *gedehnt*, *umgeklappt*, *durchdringt sich* (die Fläche in sich,
+  Falten in Gelenken eigens benannt), *durchdringt* (die Teile wie in der Passung), *Gelenk daneben*, *Knochen
+  daneben* (ein Knochen außerhalb seines Glieds, Finger kürzer oder länger als ihre Knochen), *außerhalb des Gelenks*
+  (die Pose des Modells dreht ein Gelenk über seinen Bereich).
+- **Aufruf.** `modeltool DATEI.jfs --bewegung [--posen P,..] [--regeln R.jfs]` (liest die Skripte von der Platte wie
+  `--pruefen`), `modeltool --stilprobe ORDNER --bewegung`: die Befunde in der Konsole, in `report.json` (`motion`), als
+  Liste `bewegung.txt` und als Prüfbogen `bewegungsbogen_N.png`: je Gruppe links die Ruhe, rechts die Pose aus einer
+  Kamera, der Bereich orange, die bewegten Knochen als Knochen blau, ein roter Ring an der schlimmsten Stelle. Im
+  Skript: `model.expect_motion()` (die Prüfung als Regel des Modells, Exit-Code 3), `model.motion_pose` (eigene
+  Posen), `model.joint_range` (der Bereich eines Gelenks), `model.motion_allow` (was ein Bereich zeigen darf).
+- **Die unverbesserte Figur** (56 Knochen, 28 502 Punkte, 56 888 Dreiecke, ohne Regeln): 236 Befunde in 190 Gruppen.
+  Gefunden ist, was der Nutzer sah: **der Oberkörper** (in `arm_up_l` bewegt sich die Seite des Rumpfs unter dem Arm
+  bis 125 mm, sie hängt zu 27 % am Oberarm und 29 % am Schlüsselbein; in allen drei Armposen und beim Sitzen, weil
+  auch die Oberschenkel bis 26 % in die Taille reichen): Die Wärme der Knochen hält den breiten Rumpf mit seinen
+  Wirbeln in der Mitte schwach, die Wärme der Arme und Beine fließt über Achsel und Hüfte in die Seiten. **Die Hand**:
+  Die Knochen der Finger sind viel länger als die gezeichneten Finger (die Fläche endet 17 bis 24 mm vor dem Ende des
+  letzten Knochens, der dritte liegt ganz, der zweite zum Teil außerhalb des Fingers), die Daumenknochen liegen bis 5
+  mm neben dem Daumen und enden 15 mm vor seiner Spitze; der kleine Finger zieht 37 % der Handfläche mit, Daumen und
+  Finger bis 13 % das Handgelenk; die Gewichte der Fingerwurzeln wechseln 9 bis 24 mm vor dem Knöchel; in der Faust
+  bleiben an den Knöcheln 61 bis 70 % des Querschnitts, wo Linear Blend Skinning 77 bis 87 % hielte. Und **im Gruß**
+  dreht die Pose selbst die rechte Hand kaputt: die Finger sind 67 bis 87° gegen die Hand verdreht (höchstens 15°),
+  Ring- und kleiner Finger 55° zur Seite gebogen, die Hand 69° gegen den Unterarm gedreht (höchstens 30°); an den
+  Knöcheln bleiben 23 bis 41 % des Querschnitts, am Handgelenk 37 %, am Ellbogen 33 %. Die Ursache: `pose_gruss`
+  richtet jeden Knochen mit `aim` ohne Drehung aus, die Kinder erben die um 70° gedrehte Hand nicht.
+- **Was keine Gewichte heilen** (6 Befunde, als solche benannt): der Ellbogen bei 120° (55 % gegen die Grenze 50 %), der
+  um 80° gedrehte Unterarm (63 % gegen 59 %, das Bonbon), zwei Gelenke der Faust; dazu 34 Falten in Gelenken (die
+  Innenseite einer starken Beuge schiebt sich mit Linear Blend Skinning ineinander). Fraglich, aber wahr: die Mitte
+  der Gewichte zwischen den Wirbeln 4 bis 5 cm neben dem Gelenk, Gewichte des Kiefers bis 18 % auf der Stirn (keine
+  Pose bewegt den Kiefer).
+- **Tests** (`modeltool --test motion`, `tests/motion.uis`, 57 Prüfungen) gegen geschlossene Formeln: ein sauberer
+  Zylinder (Mischung von Hand und aus der Wärme) gibt in 60° Beugung und 30° Drehung nichts; ein Fünftel Gewicht am
+  fernen Ende verrutscht um 0,2 · √(1/2 + 2r²) bei 90° (auf 10⁻⁹ m); 90° Drehung lassen cos²(45°) = 1/2 des
+  Querschnitts, 120° ein Viertel, 120° Beugung die Hälfte; ein Kastenrumpf, dessen Taille zu 10 % am Arm hängt,
+  verrutscht wie seine fernste Ecke, um die Schulter gedreht; ein Finger, dessen Mischung 1 cm hinter dem Gelenk
+  liegt, dessen letzter Knochen 2 cm über die Spitze reicht, über seinen Bereich gebogen; ein Arm 3 cm in den Rumpf;
+  die Regeln des Skripts und ihre Meldungen; zweimal dasselbe, auch für die Figur der Stilprobe. Bruchtests: die Ebene
+  der Ringe mit dem Kind statt nach den Gewichten gedreht 4 von 55 Prüfungen falsch, die Bereiche nach dem größten
+  Gewicht 2 von 57, ohne die Reichweite der Gelenke 4 von 57. Die Prüfsummen von modeltool unverändert
+  (`ff9e060c8233c600`, `a9b1608daac3eb3b`).
+- **Zeit**: die Figur durch 26 Posen in 5 bis 8 s (Entwicklungs-Build, andere Sitzungen daneben); das meiste ist die
+  Suche, ob sich die Fläche selbst schneidet (3 bis 5 s). Gleiche Befunde unter Windows und Linux (Fingerabdruck
+  `732a77b297de9047`); `build_rs.py test modeltool` 9 von 9 unter Windows und Linux; die Passung der Szene weiter
+  0 Befunde.
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2r-bewegung\`.
+- **Nachgebessert** (nach dem Agenten der Figur): Die Durchdringungen der Fläche hingen davon ab, wie die Figur in der
+  Welt steht (die Tiefe suchte in einem Kasten entlang der Achsen der Welt: die Hand im Daumen 26,7 mm gerade, 47,1 mm
+  um 28 Grad gedreht; die Schulter 97 und 123 mm an einer Stelle ohne Falte; Achsel und Ellbogen als eine Falte über
+  270 mm). Jetzt misst die Prüfung im Rahmen der Figur, zählt nur echte Kreuzungen (keine Berührung), trennt sie in
+  zusammenhängende Stellen und misst jede über die Fläche von der Kreuzung aus: die Hand im Daumen 20,5 mm, der Ellbogen
+  19,1 mm, Schulter 0,2 mm und Faust 0,8 mm (keine Befunde mehr), gleich unter 0, 15, 28, 45 und 90 Grad; ein Test dreht
+  fünf gebaute Fälle so. Dasselbe galt für die Box-UV der kleinen Teile der Figur (Augen, Pupillen, Lider, Knöpfe,
+  Ärmelwulst, Uhrkette): in der Welt projiziert gab eine gedrehte Figur andere Nähte und andere Ecken (eine Pupille
+  120 Ecken gerade, 106 gedreht); jetzt im Rahmen ihres Skeletts (`run.rs`; nur Teile, die ein `model.skin` nennt). Die zweite Prüfsumme von
+  modeltool ändert sich dadurch: `modeltool stilprobe checksum=ed9a79cedba92f02 results=6652562`.
+
+Offen: Dual-Quaternion-Skinning in render3d würde die Bonbons und das Einknicken großer Beugen beheben, die heute
+Grenze des Verfahrens sind; bis dahin halten Zwischenknochen (eine Drehung des Unterarms auf zwei Knochen verteilt) oder
+`model.joint_range` die Posen in dem, was Linear Blend Skinning trägt.
+
+## Welle 2, Qualitätsrunde 2: Hand und Bewegung der Figur (Stand 08.12.2026)
+
+Zweig `claude/g2w2r-figur` (Basis `claude/g2w2` 1e63d929b), noch nicht gemergt. Das Urteil des Nutzers: „Die Hand ist
+immer noch stark deformiert, und wenn er den Arm hebt, verrutscht der gesamte Oberkörper unterhalb der Brust.“ Geändert
+nur in `apps/game2/content/stilprobe` (`figur_bau.jfs`, `figur.jfs`, die Zeile der Figur in `strassenecke.jfs`, das
+Material `nagel`) und der Abschnitt der Figur in `apps/modeltool/tests/stilprobe_regeln.jfs` (er steht jetzt im Modul);
+kein Rust.
+
+- **Der Oberkörper.** Gemessen (der Gruß gegen denselben Gruß mit dem rechten Arm in Ruhe): Ecken unter der Brust
+  bewegten sich bis 72 mm, an der Seite der Weste unter der Achsel hatten sie bis 0,6 Gewicht des Oberarms,
+  Schlüsselbein und Oberarm reichten bis zur Taille. Ursache: Die Wärme der Knochen ist umgekehrt quadratisch im
+  Abstand, die Wirbel liegen 15 bis 17 cm unter den Seiten des Rumpfs, der Oberarm 5 cm daneben; was der Arm dort an
+  Gewicht hat, fließt über die Fläche weit hinunter. Jetzt hängt ein Ring fester Ecken unter der Brust an `spine_02` (y
+  = 1,24; je 5 Grad um den Rumpf der Punkt der Fläche, eine Kugel von 16 mm um ihn; Kugeln, keine Box: modeltool setzt
+  eine Box mit zwei Ecken in die Welt, in der um 28 Grad gedrehten Szene griffe sie in die Ellbogen). Unter ihm: **0,0
+  mm** (vorher bis 72 mm); darüber bewegen sich Achsel, Schulter und die Seite der Brust nahe dem Arm. Dieselbe Ursache
+  fand die Prüfung der Bewegungen an Beinen und Hals; zwei weitere Ringe: über der Hüfte am Becken (y = 1,07; im Sitzen
+  zog der Oberschenkel die Taille 65 mm, jetzt 1,7 mm) und um den Fuß des Halses an `spine_03` (y = 1,47; ein gedrehter
+  Kopf zog den oberen Rücken 7 mm, jetzt 0).
+- **Die Hand**, neu gebaut: Der Käfig des Körpers wird vor den Händen einmal unterteilt (gezeichnet mit einer Stufe
+  weniger: dieselbe Fläche wie vorher), jeder Finger wächst aus 2 × 4 Feldern des Handendes, Ringe aus 12 Punkten
+  (vorher 6) am Grund, mitten im Grundglied, an Mittel- und Endgelenk (dort etwas dicker), mitten in den Gliedern, am
+  Ballen und an der Kuppe. Eine Tabelle (`FINGER`, `DAUMEN`, im Bezug der Hand) gibt Käfig und Knochen dieselben
+  Gelenke. Der Handteller reicht 1 bis 1,5 cm über die Knöchel (die Haut zwischen den Fingern), hat Daumenballen,
+  Handballen, Mulde, gewölbten Rücken und Knöchel; der Daumen wächst aus einem schräg herausgezogenen Ballen (gerade aus
+  der Seite knickte er ein); Nägel als eigenes Material. Hand 18,4 cm (Handgelenk bis Spitze des Mittelfingers),
+  Handteller 9 cm breit, Mittelfinger 18,6 / 16,4 / 14,9 mm breit in den drei Gliedern.
+- **Der Gruß** drehte Ellbogen und Handgelenk um 84 bis 113 Grad (Ober-, Unterarm und Hand je auf kürzestem Weg zum
+  Ziel): die Haut fiel dort ein, das war der größte Teil der „deformierten Hand“. Jetzt ist der Ellbogen ein Scharnier
+  (der Oberarm dreht sich so, dass die Achse des Ellbogens quer zu beiden Knochen liegt) und die Hand dreht sich ohne
+  Drehung aus dem Unterarm; die Handfläche, die das gibt, ist die der Qualitätsrunde 1 auf 10 Grad. Zeige- und
+  Mittelfinger liegen aneinander (gespreizt las sich der Gruß als Victory-Zeichen), beide Spitzen an der Vorderkante
+  des Schirms (0,2 und 2,2 mm davor), Ring- und kleiner Finger locker gebeugt (zusammen etwa 55 Grad, rund), der Daumen
+  entspannt am Zeigefinger. `_fingerspitze` sucht die Spitze nur nahe der Achse des eigenen Fingers (sonst fand der
+  Zeigefinger die des längeren Mittelfingers neben ihm).
+- **Die Bewegungen** (`bewegungen()`, `figur.jfs --param pose=NAME`): je Arm vor, zur Seite, hoch, Ellbogen 110 Grad,
+  Unterarm 80 Grad gedreht (je zur Hälfte in Unterarm und Hand), Hand 60 Grad gebeugt und 50 gestreckt, Faust,
+  gespreizt; Kopf gedreht, Nicken, Rücken gebeugt und gedreht, Sitzen, Schritt, der Gruß. Bis die Prüfung der Bewegung
+  in modeltool kam, eigene Messungen (Skripte bei den Bildern): was sich in einem Bereich bewegt, der stillstehen
+  soll, die Dehnung jeder Kante, Ecken, die in den Körper geraten.
+- **Die Prüfung der Bewegung** (nach dem Merge von `claude/g2w2r-bewegung`; `figur.jfs` und `strassenecke.jfs` rufen
+  `model.expect_motion()`, `figur.jfs` neben `model.expect_fit()`). Befunde (Gruppen) ohne Regeln: vor dieser Runde 177
+  (148), nach der Hand und dem Gruß 175 (32 verrutscht, 4 folgt nicht, 56 Gewicht fremd, 16 knickt ein, 2 verdreht, 16
+  gedehnt, 3 umgeklappt, 25 durchdringt sich, 20 Gelenk daneben, 1 außerhalb des Gelenks), nach den Gewichten 115 (101:
+  14 verrutscht, 36 Gewicht fremd, 14 knickt ein, 2 verdreht, 8 gedehnt, 21 durchdringt sich, 20 Gelenk daneben), mit
+  den Regeln 0 (101 erlaubt). Geändert: der Hüftring tiefer (y = 1,035; bei 1,07 wechselte das Gewicht 7 cm über dem
+  Gelenk), der Halsring an `spine_03` (am Hals trug er dessen Gewicht über die Schultern), Ringe vor dem Handgelenk am
+  Unterarm, quer über den Handteller vor den Knöcheln, an Knie und Knöchel; die Ferse fest am Fuß, der Kopf über der Nase
+  am Kopf; das Grundgelenk des Daumens 16 mm weiter entlang des Daumens, der Knochen der Hand endet an den Knöcheln. Was
+  bleibt, steht in `beweglichkeit()` (`figur_bau.jfs`), je Regel ein Grund und ein knapper Betrag: Schulterblatt und
+  Seite der Brust gehen mit dem Arm (bis 21 mm, 14 % Oberarm, 1,6-fach gedehnt), Schulter und Ellbogen knicken wie
+  Linear Blend Skinning bei halben Gewichten ein (34 % und 47 %), die Innenseite der Beugen faltet in sich, der Unterarm
+  um 80 Grad gedreht (das Bonbon, 37 %), die Gewichte wechseln 6,6 und 7,7 cm über Hüft- und Halsgelenk (die Ringe) und
+  bis 12 mm vor den Grundgelenken der Finger, die Haut zwischen den Fingern gehört beiden Nachbarn (bis 16 %), die Faust
+  (Mittelgelenke 33 %, die Finger aneinander, die Haut über den Knöcheln 2,1-fach), der Daumen höchstens 30 Grad über
+  die Hand (`model.joint_range`). Der Gruß braucht für Hand und Finger keine Regel; was er zeigt, sind Schulter und
+  Ellbogen.
+
+**Zahlen.** Figur 54 584 Dreiecke (vorher 56 888, Budget 60 000), Höhe 1,786 m; Szene 197 878 (vorher 200 182). Die
+Prüfung der Passung (`modeltool --pruefen`) findet an der Szene nichts und an der Figur in jeder der 26 Bewegungen
+nichts (`figur.jfs --param pose=NAME --pruefen`). Was ein Gelenk bewegt, wo es stillstehen soll: gehobener Arm unter der
+Brust 0,0 mm, Sitzen an der Taille 1,7 mm, Schritt 0,6, Kopf gedreht oder genickt unter dem Hals 0, Rücken gebeugt oder
+gedreht an den Beinen 0. Die stärkste Dehnung einer Kante (gezeichnet zu Ruhe): Arm hoch 2,56 (die Seite zwischen
+Brustring und Achsel) und 0,12 (vorn an der Schulter, die Haut faltet sich), Arm vor 1,60 / 0,16, Ellbogen 110 Grad 1,34
+/ 0,12, Sitzen 2,29 / 0,17, Kopf gedreht 1,32 / 0,74. Ecken, die mehr als 3 mm in den Körper geraten: Ellbogen 110 Grad
+43 (die Beuge), Faust 179 (Kuppen in der Handfläche, die Finger aneinander), Gruß 106 (vor allem der Ellbogen, 138 Grad
+gebeugt), sonst 0 bis 3. Die Drehung der Gelenke im Gruß: Ellbogen 5 Grad, Handgelenk 0 (vorher 84 bis 113), dafür dreht
+sich der Oberarm in der Schulter um 67 Grad (die Schulter ist groß, die Haut verteilt es). `modeltool --checksum`: die
+erste Zeile unverändert (`ff9e060c8233c600`), die zweite `modeltool stilprobe checksum=593493ec85300c60 results=6596812`
+unter Windows und Linux (WSL). `build_rs.py test modeltool`: 9 von 9 unter Windows und unter Linux.
+
+**Damit es nicht wiederkommt**: Gewichte aus der Wärme der Knochen an breiten Körpern brauchen Ringe fester Ecken
+zwischen Rumpf und Gliedern (`_guertel`); Posen beugen Gelenke um die Achsen der Ruhe (`beuge_finger`, `beuge_hand`,
+`beuge_ellbogen`, `_scharnier`) statt Knochen auf kürzestem Weg auf ein Ziel zu richten; jede Pose der Figur läuft durch
+die Prüfung der Passung (`model.expect_fit()` in `figur.jfs`, die Regeln in `passung()`) und die Prüfung der Bewegung
+(`model.expect_motion()` in `figur.jfs` und `strassenecke.jfs`, die Regeln in `beweglichkeit()`).
+
+**Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2r-figur\`: die Hand vorher und nachher (`hand_ruhe_`,
+`hand_faust_`, `hand_gruss_vorher_nachher.png`: oben vorher, unten nachher, je drei Richtungen), der Rumpf im Gruß
+(`rumpf_arm_waerme_vorher_nachher.png`: was der gehobene Arm bewegt, grau unter 1 mm, gelb bis 2, orange bis 10, rot
+darüber, der Arm selbst hellblau; oben vorher, unten nachher, vorn und von der Seite), jede Bewegung von vorn und von
+der Seite (`bewegung_NAME.png`, die Hände nah), die Ansicht `figur` am Morgen und am Abend; der Gruß mit zwei Fingern
+(`hand_gruss_runde2b.png`, `figur_morgen_runde2b.png`); in `bewegung_final\` die Liste der Prüfung (`bewegung.txt`, 0
+Befunde) und, was ihre Regeln erlauben (`bewegung_ohne_regeln.txt`, `ohne_regeln_bewegungsbogen_N.png`); in
+`werkzeug\` die Skripte der Messungen.
+
+**Offen**: Der Ballen des Daumens: schon 30 Grad über die Hand verliert er 60 % seines Querschnitts und faltet bis 27 mm
+in die Handfläche (Ballen und Handteller teilen sich die Gewichte von Hand und Mittelhandknochen schlecht; ein eigener
+Knochen oder eine Korrekturform fehlt). Die Prüfung der Bewegung misst Falten (*durchdringt sich*) in Kästen entlang der
+Achsen der Welt: dieselbe Figur, um 28 Grad gedreht wie in der Straßenecke, gibt 47 statt 27 mm an der Hand, 124 statt
+97 mm an der Schulter, 25 statt 19 mm in der Faust; gerade ausgerichtet (0 und 90 Grad) zählt sie eine Berührung in der
+Achsel als Kreuzung und misst Achsel und Ellbogen als eine Falte über 270 mm (gedreht 26 mm), um 45 Grad findet sie eine
+Falte von 108 mm an der rechten Sohle im Schritt. Die Regeln decken 0 und 28 Grad. Was Linear Blend Skinning nicht kann:
+Eine Drehung um die eigene Achse zieht die Haut im Gelenk zusammen (der Unterarm 80 Grad allein: ein Fünftel am
+Ellbogen; darum in den Posen zur Hälfte in der Hand). Ein Knochen für die Drehung im Unterarm (und im Oberarm) teilte
+sie auf drei Gelenke auf, braucht aber 58 statt 56 Knochen, und die Gruppe `stilprobe` von `modeltool --check` prüft 56
+(`selftest_subdiv.rs`); Dual-Quaternion-Skinning in render3d hielte das Volumen ohne neue Knochen. Stark gebeugte
+Ellbogen und Hüften falten die Haut in der Beuge in sich (dagegen helfen nur Korrekturformen). Die Schulter faltet sich
+vorn, wenn der Arm nach vorn oder oben geht; die Seite unter der Achsel dehnt sich beim ganz gehobenen Arm auf das
+2,6-fache (der Brustring liegt 7 cm unter der Achsel). Die Haut zwischen den Fingern reicht über die ganze Dicke der
+Hand (die Finger wachsen aus nebeneinander liegenden Feldern).
+
+## Welle 2, Qualitätsrunde 2: zusammengeführt (Stand 08.12.2026)
+
+Türen, Figur und die Prüfung der Bewegung liegen zusammen auf `claude/g2w2`. Die Regeln der Passung stehen alle in den
+Modulen, die die Teile bauen (`haus_teile.jfs`, `eckhaus_bau.jfs`, `ladenhaus_bau.jfs`, `strasse_bau.jfs`,
+`laterne_bau.jfs`, `auto_bau.jfs`, `figur_bau.jfs`); `apps/modeltool/tests/stilprobe_regeln.jfs` ist weg, die Prüfung in der
+Suite (`tests/stilprobe_passung.uis`) läuft ohne `--regeln`. Jedes Modell ruft `model.expect_fit()`, Figur und Szene auch
+`model.expect_motion()`: ein Befund bricht ihren Bau ab. Über die ganze Szene (3143 Stücke, 198 550 Dreiecke): **0 Befunde
+der Passung, 0 der Bewegung** (26 Posen). Nachdem die Prüfung der Bewegung im Rahmen der Figur misst und Falten einzeln,
+fielen fünf Ausnahmen der Figur weg oder wurden enger (der Ballen in der Hand 26 statt 48 mm, die Beuge des Ellbogens 21
+statt 275 mm; Daumen, Schulter und Faust kreuzen sich nicht): 85 Befunde sind erlaubt, jede Regel mit ihrem Grund in
+`beweglichkeit()`. Die Prüfsummen von modeltool: `ff9e060c8233c600` unverändert, die zweite Zeile
+`modeltool stilprobe checksum=a374e8c1599a5e30 results=6593730`.
+
+Entschieden, solange der Nutzer nichts anderes sagt: die Hebel des Wagens innen links neben dem Fahrer, das Trittbrett
+bleibt kurz (man steigt hinten über das flache Ende des Kotflügels, wie an Wagen der Zeit), das Lenkrad bleibt, wo es ist
+(die Knie reichen an seinen Rand), keine Knochen für die Drehung, die Nägel bleiben. Offen: der Ballen des Daumens (schon
+bei 30 Grad über die Hand verliert er 60 % seines Querschnitts; ein eigener Knochen oder eine Korrekturform),
+Dual-Quaternion-Skinning in render3d (vor den Stadtbewohnern, Wellen 4 und 5), eine Toleranz für die Wahl der Achse in
+`uv_box` von lib/geom (modeltool hat dafür `uv_box_in`), die Rinnen am mittleren Giebelhaus, die Texturen `sandstone`
+und `slab`.
+
+## Welle 3c: Spielsysteme (Stand 08.12.2026)
+
+Die Spielsysteme liegen allgemein in `lib/game` (Beschreibung und Dateiformate: [GAMECORE.md, „Spielsysteme“](GAMECORE.md#spielsysteme-spiel-2-welle-3c)),
+ohne GPU, ohne Dateizugriff, deterministisch, der Zustand einfache Daten in fester Reihenfolge (S5):
+
+- **Benutzen** (`game::interact`): `Usable`-Komponenten (Kugel oder Quader, Reichweite, Text des Hinweises, Aktion, an/aus,
+  Priorität, der eigene Körper), `pick` über den Blick der Kamera mit Verdeckung durch `lib/physics`, in der dritten Person die
+  Reichweite ab dem Kopf der Figur; ein Druck gibt ein `UseEvent`.
+- **Bedingungen und Wirkungen** (`game::story`): eine kleine Sprache über Marken, Zähler, Geld, Dinge und Aufträge
+  (`flag(tür.offen) and money >= 350`), geprüft beim Zerlegen, Fehler mit Zeile und Spalte; Wirkungen ganz oder gar nicht.
+- **Dialoge** aus einem eigenen Textformat (Knoten, Zeilen je Sprecher, Antworten mit Bedingungen und Wirkungen, Sprünge),
+  ein Läufer, der als Daten gespeichert werden kann, und eine Prüfung für die Tests des Inhalts. **Texte: der deutsche Text
+  steht in der Datei und ist sein eigener Schlüssel** (wie in `ui::i18n::Catalog`), `@schlüssel` gibt einen festen.
+- **Aufträge** mit Schritten, Bedingungen, Belohnungen, Zuständen, Ereignissen und einem Tagebuch; **Geld** in ganzen Pfennig
+  (eine Zahlung ohne Deckung wird abgewiesen, `charge` macht Schulden), **Inventar** mit Stapeln, Plätzen und Gewicht, die Dinge
+  aus einer Datei.
+- **Speichern**: ein Behälter mit Kopf, Abschnitten, Versionen, Migration und CRC-32; abgeschnittene und veränderte Daten werden
+  ohne Panik abgewiesen; gleicher Zustand, gleiche Bytes. Die Welt geht über `SaveId` und die Komponenten, die die App wählt.
+- **Zwischensequenzen** (`game::cutscene`): Kamera mit weichem An- und Abfahren (und Kurven), Wege der Figuren als Ziele für die
+  Animation, Untertitel, Balken, Wirkungen bei Takten; überspringbar, jede Wirkung genau einmal.
+
+**Tests** in `apps/gametest` (Gruppen `use`, `cond`, `dialog`, `money`, `quest`, `save`, `cutscene`, `story`, alle in `--check`):
+182 Prüfungen (17, 12, 25, 27, 27, 37, 27, 10), 0 falsch unter Windows, Linux (WSL) und im Browser (WebAssembly in Node), dazu
+`build_rs.py test gametest` unter Windows und Linux (alle Skripte bestanden); die Prüfsummen `--checksum` und `--netsum` unverändert. Jede Referenz ist eine eigene des
+Tests (Werte von Hand, ein Baumauswerter für Bedingungen, ein Modell des Inventars, CRC-32 Bit für Bit, Strahlen gegen die
+Geometrie); absichtlich eingebaute Fehler (eine Kurve, die Stapelgröße, ein Vergleich, der Anfangswert der Prüfsumme, die Wahl bei
+Gleichstand, Zeilen mit Bedingung, der letzte Schritt eines Auftrags) fand jeder seine Gruppe. Die kleine Geschichte „Die Taschenuhr“ (mit Frau Kessler sprechen, den Auftrag
+bekommen, die Ladentür öffnen, die Unruhfeder benutzen und nehmen, bei Händler Albrecht 3,50 Mark bezahlen, die Uhr an der
+Werkbank reparieren, zurückbringen, die Zwischensequenz) endet gespeichert und geladen an drei Stellen mit derselben Prüfsumme
+wie ohne Speichern. Die neue Zeile `gametest storysum=cceb36ebd708b800 values=14325` ist unter Windows, Linux (WSL) und im Browser (WebAssembly in
+Node, alle drei Bündel) gleich.
+
+**Entschieden, solange der Nutzer nichts anderes sagt**: englische Schlüsselwörter in den Dateien (`node`, `answer`, `step`,
+`camera`), deutsche Namen und Texte des Inhalts; Geld in den Dateien in Pfennig (`pay 350`, keine Kommazahlen); eine Antwort,
+deren Wirkungen nicht gehen, bleibt wählbar und wird abgewiesen (statt sie zu verstecken: die Bedingung schreibt der Inhalt
+selbst, `if money >= 350`); das Ende eines Knotens beendet den Dialog; eine Zwischensequenz pausiert in der Test-App den Dialog,
+der sie startete. **Offen**: Wege über einen Graphen, Verkehr, Tageszeit (andere Wellen); Spielstände der Zellen aus dem
+Nachladen (Welle 3a) bekommen ihre `SaveId` vom Inhalt; Wünsche an JFScript: keine.
+
+## Welle 3a: Zellen und Nachladen, komprimierte Texturen
+
+Stand 2026-12-08, Zweig `claude/g2w3-zellen` (Basis 7bfeff356), noch nicht gemergt; beschrieben in
+[GAMECORE.md, Zellen und Nachladen](GAMECORE.md#zellen-und-nachladen-spiel-2-welle-3a).
+
+- **`lib/game`** (nur Ergänzungen): `cells` (Raster aus Zellen von 128 m, `Origin`: der Ursprung des Bildes in Schritten von
+  512 m mit einem `Rebase`, `Streamer`: die Zellen eines Pakets um Fokuspunkte, laden bis 320 m, verwerfen ab 448 m, die nächste
+  zuerst, Budgets je Bild, im Hintergrund dekodiert auf den Assets samt den Bäumen der Kollision, `ready_around`; `CellColliders`:
+  die Kollision einer Zelle in eine `physics::World` oder `Simulation` und wieder heraus) und `cellfile` (die Datei je Zelle und das
+  Paket der Welt mit Materialien, Texturen und der Liste der Zellen: versioniert, Little-Endian, Abschnitte, jede Zahl geprüft, ein
+  Hash über die ganze Datei).
+- **`lib/physics`** (Ergänzungen): `active_edge_flags` und `TriMesh::with_edge_flags`: die aktiven Kanten über die ganze Szene,
+  jeder Zelle ihr Teil, damit eine Grenze für die Figur wie eine Kante im Inneren eines Netzes ist. Die Prüfsummen von
+  `physicstest` unverändert.
+- **`render3d`** (Ergänzungen): `RendererDesc::compressed_textures` (alle Felder BC7 auf einem Gerät mit BC),
+  `add_texture_levels` (fertige Stufen, BC7 oder RGBA8; BC7 ohne BC auf der CPU dekodiert, für Browser, iOS, Android), `ktx2`
+  (Schreiber und Leser der Untermenge: BC7 und RGBA8, sRGB und linear, alle Stufen). Shader und Bindungen unverändert;
+  Normalenkarten in BC7.
+- **`game_render3d`**: `CellScene` (die Texturen einer Zelle über die Assets, dann ihre Meshes und Instanzen; beim Verwerfen alles
+  wieder weg, was keine andere Zelle braucht; höchstens 4 Texturen je Bild), `follow(&Origin, &mut Scene)`.
+- **`modeltool SZENE.jfs --zellen ORDNER`** (cellbake.rs): schneidet das glTF einer Szene in Zellen (jedes Primitiv ganz in die
+  Zelle seiner Mitte, die Figur ausgelassen), schreibt `world.pack`, `cells/X_Z.cell` und `tex/NAME.ktx2`, Byte für Byte
+  wiederholbar; `--gelaende`: die Kollision der Testlandschaft je Zelle; `--zeigen DIR`: die gebackene Welt gestreamt, gemessen
+  und gezeichnet (cellshow.rs). Nichts darin kennt die Stilprobe: Das Marktviertel der Welle 3b geht genauso.
+- **Tests**: `gametest --test cells` (382 841 Prüfungen: Raster, Ursprung, Format mit jeder Kürzung und jedem gekippten Bit,
+  der Streamer gegen ein Modell seiner Regeln; eine Figur 40 s über die Zellen der Testlandschaft, während sie kommen und gehen
+  und der Ursprung springt: **bitgleich** mit einer Welt aus allen Zellen, 2,9 · 10⁻¹³ m von einem einzigen Netz; Starrkörper
+  bitgleich, während ferne Zellen kommen und gehen), `render3dtest --test cells` (gestreamt gegen eine große Szene: **0 Pixel**
+  anders in 48 Bildern, Voll und Basis; das Gelände an drei Ursprüngen 0 Pixel), `--test compressed` (BC7 auf der GPU gegen BC7 auf
+  der CPU: **0 Pixel**; KTX2 gekürzt, gekippt, gefälscht), `modeltool --test zellen` (zweimal gebacken: dieselben Bytes). Unter der
+  Validierungsschicht 0 Fehler; unter Linux (WSL, llvmpipe) grün. Neue Prüfsumme `gametest cellsum=438b7aa7a1bfaeda`, gleich unter
+  Windows und Linux, ebenso die Bytes des Bäckers (`zellen checksum=f386c2acfc1750b5` für die Stilprobe mit Texturen zu 128). Die
+  Prüfsummen von gametest (`8edfe993e4ffcb65`), physicstest (alle fünf) und modeltool (`ff9e060c8233c600`, `a374e8c1599a5e30`)
+  unverändert.
+- **Messung** (Ryzen 5 3600, RTX 2070 SUPER, unter Last): die Zelle mit den Häusern der Stilprobe (86 000 Dreiecke, 6,4 MB) in
+  40–60 ms dekodiert und 125–140 ms für die Kollision gebaut (beides auf dem Thread des Laders), 12,7 MB im Speicher, 4,6 MB auf der
+  GPU; eine Zelle der Testlandschaft 0,63 MB, 35 ms, 1,8 MB. Die 145 Texturen der Stilprobe auf der GPU 268 MB statt 1074 MB;
+  BC7 `normal` kodiert sie in 27 bis 80 s. Im Flug über die Zellen: ohne Grenze für Texturen ein Bild von **1075 ms** (33 Texturen
+  und die Zelle der Häuser auf einmal), mit 4 Texturen je Bild höchstens **20,4 ms**, Median 0,9 ms.
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w3-zellen\`: je Ansicht das große Bild, die Zellen mit BC7 und mit
+  RGBA8, die Unterschiede; das Nahpaar `nah_balken_ausschnitt_ohne_kompression.png` / `nah_balken_ausschnitt_bc7.png`. Das
+  abgenommene Aussehen bleibt: BC7 ändert im Mittel weniger als eine halbe Stufe.
+
+Entschieden (die Gründe in GAMECORE.md): Zellen von 128 m; die Zellen in `lib/game`, kein eigenes Crate; die Physik verschiebt nie
+ihren Ursprung (`f64`), Zellen haben `f32` relativ zu ihrer Ecke; ein eigenes Format statt glTF; KTX2 nur BC7 und RGBA8 ohne
+Superkompression; Normalenkarten in BC7, nicht BC5 (eigene Felder und Shader, WebGPU hat die Bindungen nicht); die Stufe `normal`
+des Kodierers; gebackene Dateien werden erzeugt, nicht eingecheckt (die Stilprobe allein 214 MB). Gefunden: Neben einem
+Fensterpfosten des Eckhauses liegen Pfosten und Putz in einer Ebene (ein Streifen, den die Rundung entscheidet,
+`nah_balken_unterschied.png`). Offen: die CPU-Kopie der Meshes einer gezeigten Zelle freigeben, geteilte Meshes im Paket, die
+Höhen des Geländes aus den Zellen, ASTC für Telefone, das Spiel (Welle 4a) backt seine Welt beim Bauen.
+
+## Welle 3b: Stadt 1, der Markt (Stand 08.12.2026)
+
+Zweig `claude/g2w3-stadt` (Basis origin/main 7bfeff356), noch nicht gemergt. Der erste Teil der Stadt in JFScript im Stil
+der abgenommenen Stilprobe und aus ihren Bauteilen: [`apps/game2/content/stadt`](../apps/game2/content/stadt/README.md).
+
+- **Die Bauteile der Stilprobe, unverändert geladen.** `modeltool` lässt einen Ordner Module aus Ordnern daneben laden, die
+  er in einer Datei `importe.txt` nennt (`run.rs`, `SHARED_FILE`; gefragt wird nur, wenn ein Import sonst abgelehnt würde,
+  nie für einen Ordner darüber): die Stadt lädt `../stilprobe/haus_teile.jfs`, `material.jfs` und die Häuser der Stilprobe.
+  Die Stilprobe bleibt Byte für Byte.
+- **Die Grammatik der Häuser** (`haus.jfs`): ein Haus aus Parzelle, Samen und Vorgaben. Fachwerk (das Erdgeschoss gemauert,
+  darüber Fachwerk mit Auskragungen), Putz, Backstein, Stein; ein bis drei Obergeschosse; Erdgeschosse mit Haustür, Laden
+  (Schaufenster mit Waren, Ladentür, Schild mit einem erfundenen Namen in einer Strichschrift), Werkstatttor oder
+  Hofeinfahrt; Dächer mit der Traufe oder dem Giebel zur Straße, Krüppelwalm, Walm an freien Ecken, Mansarde (`dach.jfs`:
+  Reihen von Biberschwänzen auf jeder konvexen Fläche, Gratziegel), Gauben, Kastenerker, Schornsteine, Rinnen und Fallrohre
+  (zwischen zwei Giebelhäusern eine Kastenrinne auf der Krone: das offene Problem der Rinnen am mittleren Giebelhaus der
+  Stilprobe ist für die Häuser der Stadt gelöst), Hausnummern, Straßenschilder. Nachbarn unterscheiden sich in Breite, Höhe,
+  Farbe, Dach und Einzelheiten; dieselben Bauteile und Maße halten die Straße zusammen.
+- **Was jedes Haus prüft** (assert beim Bau): Türen licht mindestens 2,10 x 0,9 m, eine Tür zur Straße und eine zum Hof,
+  kein Fenster von einem Balken geschnitten, die Fenster zwischen Brüstung und Decke ihres Geschosses, Türen auf dem Boden
+  des Erdgeschosses, nichts unter dem Gehweg, das Dach über dem ganzen Grundriss, nichts über die Grenze zum Nachbarn; dazu
+  die Passung (`model.expect_fit()`), ihre Regeln je mit Grund in den Modulen.
+- **Das Viertel** (`markt.jfs`; der Plan als reine Daten in `plan_markt.jfs`, tauschbar gegen den Export eines
+  Zeichenprogramms): der Markt (60 x 44 m) mit Brunnen, Bänken und Bogenlampen; die Bahnhofstraße und die Schloßstraße mit
+  dem Gleis der Straßenbahn (Rillenschienen, sechs Auslegermasten, Fahrdraht, die Haltestelle „Markt" vor dem Rathaus), die
+  Brückengasse; Gehwege mit gerundeten Bordsteinen, Rinnen, Gullys, Gaslaternen; Hofmauern auf den Grenzen der Parzellen;
+  32 Häuser der Grammatik und die vier der Stilprobe an der Ecke zur Brückengasse. **Die Werkstatt des Großonkels** ist der
+  Laden des Uhrmachers der Stilprobe: hinter seiner Tür (licht 2,18 x 2,06 m) liegt ein leerer Raum von 7,2 x 6,5 x 2,75 m
+  für Welle 4a. **Rathaus und Kirche**: ihre Parzellen bleiben leer, Kies und Grenzsteine. Das Viertel liegt flach; an
+  einem Hang bekämen Häuser Sockel (README).
+- **Zahlen**: 1 144 754 Dreiecke in 8500 Teilen, 140 x 112 m (x -70 bis 70, z -52 bis 60) in den vier Zellen von 128 m um
+  den Ursprung: (-1,-1) 18 Instanzen, 354 148 Dreiecke; (-1,0) 18, 394 280; (0,-1) 17, 267 516; (0,0) 8, 128 810 (Instanzen:
+  Häuser, die Stilprobe als eine, Möbel, Masten, Schienen und Draht, nach ihrem Ankerpunkt; Häuser der Bahnhofstraße und die
+  Werkstatt liegen über einer Grenze von Zellen). Die Passung: 33 180 Stücke, 0 Befunde.
+- **Viele Samen**: 25 Reihen zu 8 Häusern Wand an Wand (`reihe.jfs`, je mit Ecken an beiden Enden, alle Bauarten, Dächer
+  und Erdgeschosse): 200 Häuser, alle gebaut mit ihren Prüfungen, 0 Befunde der Passung. Gefunden und behoben unterwegs:
+  Walme ohne First, Fallrohre vor den Fenstern der Seite, Erker in der Traufe, Gesimse, die an einer Ecke frei endeten, und
+  ein Zufall, der nahe Samen gleich machte (ein Generator allein ist affin: jetzt wird jeder Samen gemischt).
+- **Bilder** (`modeltool --szene DATEI.jfs --out DIR`, neu: jede Szene im Bild der Stilprobe, `szene.rs` mit dem Licht von
+  `sample_look.rs`) in `Documents\JFLib-wip-archiv\g2w3-stadt\`: der Markt aus 62 m, 16 m und in Augenhöhe, die drei
+  Straßen in Augenhöhe, je am Morgen und am Abend; Brunnen, Werkstatt (mit dem Raum hinter der Tür), Mast, Haltestelle;
+  je eine Fassade und ein Nahbild (3 cm = 16 Pixel) von dreizehn Häusern.
+- **Messung** (`--szene markt.jfs --bench`, 1920 x 1080, FXAA, alles an, RTX 2070 SUPER, Release, die CPU daneben voll mit
+  anderen Läufen): GPU je Bild 6,1 bis 9,5 ms im Median (95. Perzentil 8,7 bis 11,8 ms), also 105 bis 165 Bilder/s; das Ziel
+  von 144 halten zwei von fünf Ansichten. Das Viertel sind 8500 Instanzen (ein Teil, eine Instanz); die Zellen (Welle 3a)
+  werden Teile gleichen Materials zusammenfassen müssen.
+- **Tests**: `modeltool --test stadt` (`tests/stadt.uis`: das Viertel, seine Zählung, leere Bauplätze, die Passung; acht
+  Häuser über die Spielarten, zwei Reihen) und `tests/stadt_passung.uis` (das Viertel aus seinen Dateien); die dritte Zeile
+  von `modeltool --checksum`: `modeltool stadt checksum=eb64376d873e13c2 results=20211762`, gleich unter Windows und Linux
+  (WSL); die ersten beiden unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`). `build_rs.py test modeltool`: Windows und
+  Linux 12 von 12.
+
+Offen: Innenräume und die Einzelstücke (Welle 4); das Viertel an seinem Ort in der Welt und am Hang; Detailstufen (die
+Häuser haben je 20 000 bis 45 000 Dreiecke); die Texturen `sandstone` und `slab` (Holzmaserung aus der Nähe, wie in der
+Stilprobe).

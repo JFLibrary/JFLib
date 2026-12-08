@@ -1,0 +1,625 @@
+// Der Tourenwagen der Stilprobe: ein offener Doppelphaeton um 1912 der erfundenen Marke „Eider" (keine echte Marke, kein
+// Schriftzug; das Abzeichen am Kühler ist ein Flügelrad).  Holzspeichenräder mit Messingnaben und hellen Reifen,
+// Kotflügel, die in die Trittbretter laufen, ein Messingkühler mit Waben, eine Motorhaube mit Lüftungsschlitzen, eine
+// Spritzwand mit Windschutzscheibe im Messingrahmen, zwei Sitzbänke in rotem Leder, vorn und hinten je zwei Türen,
+// rechts gelenkt, Schalt- und Bremshebel innen links neben dem Fahrer, zwei Karbidscheinwerfer und zwei
+// Petroleumlaternen aus Messing, eine Ballhupe an der Lenksäule mit Schlangenrohr, ein Ersatzrad hinten auf einem
+// Träger am Rahmen, das Verdeck hinten zusammengelegt.  bauen() gibt die
+// Teile: der Wagen steht auf y = 0, mittig, die Front nach +z.
+//
+// So gebaut, dass nichts schwebt oder durchsticht (Qualitätsrunde der Welle 2): Jedes angebaute Teil hängt an den Maßen
+// des Teils, auf dem es sitzt (der Sitz am Boden und an den Innenwänden der Wanne, der Träger des Ersatzrads am Rahmen,
+// das Rad am Träger), und wird nach seiner Box gesetzt (_an), nicht nach dem Ursprung seines Bausteins: geom.box steht
+// auf y = 0, geom.sphere und geom.torus liegen auf y = 0, und rotate_* dreht um den Ursprung, nicht um das Teil.  Wo ein
+// Teil auf einer Unterteilungsfläche sitzt (die Wanne), fragt das Skript die Fläche selbst ab (_flaeche: die Mitten des
+// drei Mal unterteilten Käfigs liegen auf rund 1 mm auf der Fläche, die mesh() zeichnet).  _beruehrt und _frei prüfen beim
+// Bau, dass Teile sich berühren oder Abstand halten; ein Fehler bricht den Bau mit seinem Namen ab.
+
+let ht = import("haus_teile.jfs")
+
+// ---- Maße (Meter); alles Übrige hängt an ihnen
+let R = 0.43          // Radius der Räder über dem Reifen: die Achsen auf y = R, die Reifen stehen auf y = 0
+let RT = 0.05         // halbe Stärke des Reifens
+let ZV = 1.45         // Vorderachse
+let ZH = -1.45        // Hinterachse
+let SP = 0.69         // halbe Spurweite
+let YR = 0.62         // Oberkante des Rahmens
+let RX = 0.42         // Mitte der Längsträger
+let RB = 0.07         // ihre Breite
+let RH = 0.14         // ihre Höhe
+let RL = 1.85         // ihre Enden bei z = ±RL
+let BW = 0.6          // halbe Breite der Karosserie außen: 3,5 cm innen vor den Reifen (SP - RT)
+let WAND = 0.035      // Stärke ihrer Wand
+let YB = YR - 0.02    // Unterseite der Wanne (sie liegt auf den Trägern)
+let TH = 0.52         // Höhe der Wanne
+let KF = 0.14         // halbe Breite der Kotflügel
+let XK = BW + 0.003 + KF   // Mitte der Kotflügel und Trittbretter: ihre Innenkante 3 mm neben der Karosserie
+
+fn masse() {
+  return {l: 4.16, w: 1.77, h: 1.725}
+}
+
+// ---- Die Regeln der Passung (modeltool --pruefen, model.expect_fit): was am Wagen gewollt ineinander steckt, mit der
+// Tiefe, die die Konstruktion festlegt.  Ein Rad: Speichen in Nabe und Felge, die Felge im Eisenband, das Band unter dem
+// Fuß des Reifens; die Achsen stecken in den Naben (der Rahmen ist ein Teil mit Achsen, Federn, Querträgern)
+model.allow(["speichen *", "ersatz speichen"], ["nabe *", "felge *", "ersatz nabe", "ersatz felge"])
+model.allow(["felge *", "ersatz felge"], ["reifenband *", "ersatz reifenband"], 0.006)
+model.allow(["reifenband *", "ersatz reifenband"], ["reifen *", "ersatz reifen"], 0.009)
+model.allow("nabe *", "rahmen")
+// Teile aus vielen Stücken: Speichen an der Nabe, Rahmen mit Achsen, Federn und Querträgern, der Scheibenrahmen, das
+// Lenkrad, die Hebel mit Bock und Knäufen, Stutzen und Abzeichen, die Bänder der Türen (Rohr und Lappen)
+for n in ["speichen *", "ersatz speichen", "rahmen", "einfuellstutzen", "abzeichen", "scheibenrahmen", "lenkrad", "hebel", "pedale", "halter", "tuerband *"] {
+  model.allow(n, n)
+}
+// das Ersatzrad: seine Nabe steckt im Bock auf dem hinteren Querträger
+model.allow("ersatz nabe", ["ersatzhalter", "rahmen"])
+model.allow("ersatzhalter", "rahmen", 0.021)
+// der Rahmen endet vorn und hinten frei (Rahmenhörner)
+model.exempt("rahmen", ["free_end"])
+// Kühler auf dem Querträger, Haube zwischen Kühler und Spritzwand, Schlitze und Scharnier auf der Haube, Spritzbleche
+// auf den Trägern, die Wanne auf den Trägern und 1 cm in der Spritzwand, der Scheibenrahmen mit seinen Füßen in ihr
+model.allow(["kuehlernetz", "waben", "einfuellstutzen", "abzeichen"], ["kuehler", "kuehlernetz", "waben"], 0.011)
+model.allow("motorhaube", ["kuehler", "spritzwand"], 0.003)
+model.allow(["luftschlitze", "haubenscharnier"], "motorhaube", 0.011)
+model.allow("spritzblech", "rahmen", 0.009)
+model.allow("karosserie", "rahmen", 0.021)
+model.allow("karosserie", "spritzwand", 0.011)
+model.allow("scheibenrahmen", "spritzwand", 0.081)
+model.allow(["windschutzscheibe", "scheibenrahmen"], ["windschutzscheibe", "scheibenrahmen"], 0.012)
+// Armaturenbrett an der vorderen Wand, die Instrumente auf ihm, die Lenksäule durch Brett und Wand in die Spritzwand,
+// das Lenkrad auf ihr, die Pedale aus dem Boden, der Bock der Hebel 1 cm im Boden
+model.allow("armaturenbrett", "karosserie", 0.02)
+model.allow("instrument", "armaturenbrett", 0.003)
+model.allow("lenksaeule", ["armaturenbrett", "karosserie", "spritzwand"])
+model.allow("lenkrad", "lenksaeule", 0.01)
+model.exempt("lenkrad", ["free_end"])
+model.allow("pedale", "karosserie", 0.016)
+model.allow("hebel", "karosserie", 0.015)
+// Türfugen, Griffe und Bänder auf der Wand (3 bis 6 mm in ihr), die Rohre der Bänder über der Fuge
+model.allow(["tuerfugen *", "tuergriff *", "tuerband *"], "karosserie", 0.007)
+model.allow("tuerband *", "tuerfugen *", 0.008)
+// die Bänke: Polster auf dem Kasten, die Lehne in Polster und Kasten, die Pfeifen auf der Lehne und unten im Polster,
+// der Kasten auf dem Boden
+model.allow("* sitz", "* sitzkasten", 0.011)
+model.allow("* lehne", ["* sitz", "* sitzkasten"], 0.011)
+model.allow("* pfeifen", ["* lehne", "* sitz"], 0.048)
+model.allow("* sitzkasten", "karosserie", 0.019)
+// Kotflügel, Streben, Trittbretter, Halter
+model.allow("kotfluegelstrebe", ["rahmen", "kotfluegel *"], 0.015)
+model.allow(["trittbrett", "trittbrettbelag", "trittbrettkante", "halter"], ["trittbrett", "trittbrettbelag", "trittbrettkante", "halter", "kotfluegel *", "rahmen"])
+// Lampen: ihre Stücke ineinander, die Halter in Kühler, Spritzwand, Wanne und Lampe
+model.allow(["* lampe", "* lampe glas", "* lampe spiegel", "* lampe kamin"], ["* lampe", "* lampe glas", "* lampe spiegel", "* lampe kamin"])
+model.allow(["lampenhalter", "laternenhalter", "schlussleuchtenhalter"], ["kuehler", "spritzwand", "karosserie", "* lampe"], 0.016)
+// die Hupe: das Rohr im Ball und im Trichter, wie die Lenksäule durch die Ecke des Armaturenbretts und die vordere Wand
+// der Wanne in die Spritzwand, der Ball an der Lenksäule
+model.allow("hupe rohr", ["hupe ball", "hupe trichter", "armaturenbrett", "karosserie", "spritzwand"])
+model.allow("hupe ball", "lenksaeule", 0.01)
+// das Verdeck liegt 1 cm im Rand der Wanne, die Spriegel aus den Haltern in das Tuch, die Halter an der Wand
+model.allow("verdeck", "karosserie", 0.011)
+model.allow("spriegel", ["verdeck", "verdeckhalter", "spriegel"])
+model.allow(["spriegel", "verdeckhalter"], "karosserie", 0.02)
+
+// ---- Bauen nach Maßen, Abfragen und Prüfungen
+
+/// m so verschoben, dass der Punkt `rel` ([0..1] je Achse) seiner Box auf p liegt
+fn _an(m, rel, p) {
+  let b = m.bounds()
+  return m.move(p[0] - (b.min.x + b.size.x * rel[0]), p[1] - (b.min.y + b.size.y * rel[1]), p[2] - (b.min.z + b.size.z * rel[2]))
+}
+
+/// die Fläche eines Käfigs an einer Stelle: von den Flächen des drei Mal unterteilten Käfigs c3, deren Mitte in der
+/// Box [lo, hi] liegt, das Größte (oder mit groesste = false das Kleinste) der Achse (0: x, 1: y, 2: z) ihrer Mitten.
+/// Die Box muss größer sein als eine Fläche nach den drei Stufen (ein Achtel einer Fläche des Käfigs)
+fn _flaeche(c3, lo, hi, achse, groesste = true) {
+  let fs = c3.faces_in(lo, hi)
+  assert(len(fs) > 0, "auto: keine Fläche in ${lo} .. ${hi}")
+  let v = groesste ? -1e9 : 1e9
+  for f in fs {
+    let q = c3.face_center(f)
+    let a = achse == 0 ? q.x : (achse == 1 ? q.y : q.z)
+    v = groesste ? math.max(v, a) : math.min(v, a)
+  }
+  return v
+}
+
+/// der Abstand der Boxen zweier Meshes (0, wenn sie sich überlappen)
+fn _abstand(a, b) {
+  let p = a.bounds()
+  let q = b.bounds()
+  let dx = math.max(0, math.max(q.min.x - p.max.x, p.min.x - q.max.x))
+  let dy = math.max(0, math.max(q.min.y - p.max.y, p.min.y - q.max.y))
+  let dz = math.max(0, math.max(q.min.z - p.max.z, p.min.z - q.max.z))
+  return math.sqrt(dx * dx + dy * dy + dz * dz)
+}
+
+/// prüft, dass a an b sitzt: die Boxen berühren sich (höchstens 1 mm auseinander)
+fn _beruehrt(a, b, was) {
+  let d = _abstand(a, b)
+  assert(d <= 0.001, "auto: ${was} schwebt (${math.round(d * 1000)} mm Abstand)")
+}
+
+/// prüft, dass a und b mindestens `min` auseinander liegen (Boxen; Abstand halten, nicht durchstechen)
+fn _frei(a, b, min, was) {
+  let d = _abstand(a, b)
+  assert(d >= min, "auto: ${was}: nur ${math.round(d * 1000)} mm Abstand, verlangt ${math.round(min * 1000)}")
+}
+
+// ---- Bauteile
+
+/// ein Holzspeichenrad, die Achse entlang x, die Mitte im Ursprung: Reifen, Eisenband, Felge, zwölf Speichen, Nabe mit
+/// der Kappe nach außen (seite 1: +x, -1: -x); Teile
+fn rad(seite) {
+  let t = []
+  let ri = R - 2 * RT                       // innen am Reifen: dort sitzt er auf dem Eisenband
+  // der Reifen: ein Torus um die Achse, nach seiner Box in die Mitte gesetzt (er liegt auf y = 0)
+  let reifen = _an(geom.torus(R - RT, RT, 40, 12).rotate_z(90), [0.5, 0.5, 0.5], [0, 0, 0])
+  t.push(ht.teil(reifen.uv(0.5), "gummi", "reifen"))
+  // das Eisenband unter dem Reifen (breiter als er an seinem Fuß), darunter die Felge aus Holz
+  t.push(ht.teil(geom.lathe([[ri - 0.012, -0.04], [ri + 0.008, -0.04], [ri + 0.008, 0.04], [ri - 0.012, 0.04]], 40, 30).rotate_z(90), "eisen", "reifenband"))
+  let felge = geom.lathe([[ri - 0.055, -0.035], [ri - 0.008, -0.035], [ri - 0.008, 0.035], [ri - 0.055, 0.035]], 40, 30).rotate_z(90)
+  t.push(ht.teil(felge.uv(0.5), "speichen", "felge"))
+  // die Speichen: an der Nabe breit, außen schmal; eine entlang +x von der Nabe bis in die Felge, zwölf um die Achse Y
+  // verteilt, dann die Achse nach x gedreht
+  let sp = geom.cone(0.026, ri - 0.03 - 0.085, 8, 0.016).scale(1.5, 1, 1).move(0, 0.085, 0).rotate_z(-90)
+  t.push(ht.teil(sp.radial(12).rotate_z(90).uv(0.4), "speichen", "speichen"))
+  // die Nabe: ein Drehkörper um y (die Kappe bei +y), +y nach außen gedreht
+  let nabe = geom.lathe([[0, -0.1], [0.07, -0.1], [0.09, -0.05], [0.09, 0.05], [0.06, 0.08], [0.045, 0.13], [0, 0.13]], 24, 35)
+  t.push(ht.teil(nabe.rotate_z(seite > 0 ? -90 : 90), "messing", "nabe"))
+  return t
+}
+
+/// ein Laternenkörper aus Messing (Trommel, Linse vorn nach +z, Kamin oben), Durchmesser d, tief lang; er steht auf
+/// y = 0, mittig in x und z
+fn lampe(d, tief) {
+  let r = d / 2
+  let t = []
+  let koerper = geom.lathe([[0, 0], [r * 0.7, 0], [r, tief * 0.3], [r, tief * 0.85], [r * 1.08, tief], [r * 0.9, tief], [0, tief]], 24, 35)
+  t.push(ht.teil(koerper.rotate_x(90).move(0, r, -tief * 0.5), "messing", "lampe"))
+  t.push(ht.teil(geom.sphere(r * 0.92, 24).scale(1, 1, 0.3).move(0, r - r * 0.92, tief * 0.5), "laternenglas", "lampe glas"))
+  t.push(ht.teil(geom.cylinder(r * 0.82, 0.004, 24).rotate_x(90).move(0, r, tief * 0.45), "gluehstrumpf", "lampe spiegel"))
+  t.push(ht.teil(geom.merge(geom.cylinder(r * 0.22, r * 0.5, 12).move(0, r * 1.85, -tief * 0.1), geom.cone(r * 0.32, r * 0.25, 12).move(0, r * 2.3, -tief * 0.1)), "messing", "lampe kamin"))
+  return t
+}
+
+/// die Teile einer Lampe an ihren Platz (f: mesh -> mesh) und ihr Körper (für die Prüfung des Halters)
+fn _lampe_an(t, teile, f, name) {
+  let k = nil
+  for p in teile {
+    let m = f(p.m)
+    if p.name == "lampe" { k = m }
+    t.push(ht.teil(m, p.mat, "${name} ${p.name}"))
+  }
+  return k
+}
+
+/// eine Sitzbank in rotem Leder: Kasten vom Boden bis unter das Polster, das Polster, die Lehne mit Pfeifen (Wülsten),
+/// nach hinten geneigt.  boden: die Oberseite des Bodens, iw: die halbe Breite zwischen den Innenwänden, vorn: die
+/// Vorderkante des Polsters.  {teile, lehne_hinten} (lehne_hinten: das Kleinste z der Lehne)
+fn sitzbank(boden, iw, vorn, name) {
+  let t = []
+  let bw = 2 * (iw - 0.012)     // 12 mm Luft zu den Innenwänden
+  let tief = 0.52
+  let ph = 0.16
+  let y0 = YR + 0.12            // Unterkante des Polsterkäfigs
+  let hinten = vorn - tief
+  // das Polster: die Kanten oben scharf
+  let kissen = cage.box(bw, ph, tief, 4, 1, 2).move(0, y0, vorn - tief / 2)
+  kissen = kissen.crease([-1, y0 + ph - 0.01, -3], [1, y0 + ph + 0.01, 3], 1)
+  t.push(ht.teil(kissen.mesh(2), "leder_rot", "${name} sitz"))
+  // seine Unterseite auf der Fläche, die gezeichnet wird
+  let k3 = kissen.subdivide(3)
+  let unten = _flaeche(k3, [-0.1, y0 - 0.01, vorn - tief / 2 - 0.05], [0.1, y0 + ph / 2, vorn - tief / 2 + 0.05], 1, false)
+  // die Lehne im eigenen Bezug: unten bei y = 0, die Vorderseite bei z = 0; um die vordere Unterkante 12 Grad nach
+  // hinten geneigt; die Pfeifen auf ihrer Vorderseite
+  let lh = 0.48
+  let ld = 0.14
+  let lehne = cage.box(bw, lh, ld, 6, 2, 1).move(0, 0, -ld / 2)
+  let l3 = lehne.subdivide(3)
+  let lv = _flaeche(l3, [-0.2, lh * 0.3, 0.0 - ld / 2], [0.2, lh * 0.7, 0.05], 2)
+  // die Pfeifen: Wülste mit runden Enden, oben 3,5 cm unter der gerundeten Kante der Lehne (sonst ragen ihre Enden über sie)
+  let lt = _flaeche(l3, [-0.2, lh - 0.1, lv - 0.04], [0.2, lh + 0.05, 0.05], 1)
+  let pr = 0.035
+  let pl = lt - 0.035 - 0.03
+  let wulst = geom.lathe([[0, 0], [pr * 0.7, 0.006], [pr, 0.025], [pr, pl - 0.025], [pr * 0.7, pl - 0.006], [0, pl]], 12, 50)
+  let pf = []
+  for k in 0..6 {
+    pf.push(wulst.move((k - 2.5) * bw / 6.2, 0.03, lv - 0.012))
+  }
+  // die Lehne steht auf dem Kasten hinter dem Polster, 4 cm in sein Ende geschoben: ihr tiefster Punkt (nach der
+  // Neigung, auf der gezeichneten Fläche) 5 mm in der Oberseite des Kastens (1 cm über der Unterseite des Polsters)
+  let kasten_oben = unten + 0.01
+  let lroh = lehne.mesh(2).rotate_x(-12)
+  let ly = kasten_oben - 0.005 - lroh.bounds().min.y
+  let lz = hinten + 0.04
+  let setze = fn(m) { return m.rotate_x(-12).move(0, ly, lz) }
+  let lm = lroh.move(0, ly, lz)
+  t.push(ht.teil(lm, "leder_rot", "${name} lehne"))
+  t.push(ht.teil(setze(geom.merge(pf)).uv(0.3), "leder_rot", "${name} pfeifen"))
+  // der Kasten: vom Boden (1 cm hinein) bis 1 cm in das Polster, unter Polster und Lehne
+  let lb = lm.bounds()
+  let kz0 = lz - ld * math.cos_deg(12) - 0.005
+  let kasten = geom.box(bw, kasten_oben - (boden - 0.01), vorn - 0.02 - kz0).move(0, boden - 0.01, (vorn - 0.02 + kz0) / 2)
+  t.push(ht.teil(kasten.uv(1), "lack", "${name} sitzkasten"))
+  return {teile: t, lehne_hinten: lb.min.z, lehne_oben: lb.max.y, polster: kissen.mesh(1)}
+}
+
+fn bauen() {
+  let t = []
+  // ---- die Räder
+  for z in [ZV, ZH] {
+    for s in [1, -1] {
+      let vh = z > 0 ? "v" : "h"
+      let lr = s > 0 ? "l" : "r"
+      for p in rad(s) {
+        t.push(ht.teil(p.m.move(s * SP, R, z), p.mat, "${p.name} ${vh}${lr}"))
+      }
+    }
+  }
+  // ---- Rahmen, Querträger, Achsen, Federn (schwarz)
+  let kz = ZV + 0.32            // Mitte des Kühlers
+  let rahmen = []
+  for s in [1, -1] {
+    rahmen.push(geom.box(RB, RH, 2 * RL).move(s * RX, YR - RH, 0))
+  }
+  let qh = RH * 0.6
+  rahmen.push(geom.box(2 * RX + RB, qh, 0.08).move(0, YR - qh, kz))              // vorn: der Kühler steht darauf
+  rahmen.push(geom.box(2 * RX + RB, qh, 0.06).move(0, YR - qh, -RL + 0.03))      // hinten: der Träger des Ersatzrads
+  rahmen.push(geom.cylinder(0.035, 2 * SP, 12).rotate_z(90).move(SP, R, ZV))
+  rahmen.push(geom.cylinder(0.045, 2 * SP, 12).rotate_z(90).move(SP, R, ZH))
+  rahmen.push(geom.box(1.0, 0.12, 0.25).move(0, R - 0.06, ZH))
+  // Blattfedern unter den Trägern: die Mitte liegt auf der Achse, die Enden steigen in den Träger (dort die Augen)
+  for z in [ZV, ZH] {
+    let ra = z > 0 ? 0.035 : 0.045
+    let fl = RL - ZV - 0.02
+    for s in [1, -1] {
+      let pfad = [[s * RX, R + ra + 0.02 + 0.07 * (2 * a - 1) * (2 * a - 1), z + fl * (2 * a - 1)] for a in list.linspace(0, 1, 9)]
+      rahmen.push(geom.sweep(profile.rect(0.06, 0.04), pfad, false, 40))
+    }
+  }
+  let rahmen_m = geom.merge(rahmen).uv(1)
+  t.push(ht.teil(rahmen_m, "lack_schwarz", "rahmen"))
+  // ---- der Kühler auf dem Querträger: ein Messingrahmen mit Waben, oben der Einfüllstutzen, auf den Waben das Abzeichen
+  let kw = 0.5
+  let kh = 0.62
+  let ky = YR
+  let kuehler = geom.difference(geom.box(kw, kh, 0.12).bevel(0.025, 2).move(0, ky, kz), geom.box(kw - 0.09, kh - 0.11, 0.3).move(0, ky + 0.045, kz + 0.1))
+  t.push(ht.teil(kuehler, "messing", "kuehler"))
+  t.push(ht.teil(geom.box(kw - 0.09, kh - 0.11, 0.02).move(0, ky + 0.045, kz + 0.02), "eisen", "kuehlernetz"))
+  let gitter = []
+  let k = 0
+  while k < 14 {
+    gitter.push(geom.box(kw - 0.1, 0.006, 0.01).move(0, ky + 0.08 + k * 0.034, kz + 0.035))
+    k += 1
+  }
+  k = 0
+  while k < 12 {
+    gitter.push(geom.box(0.006, kh - 0.12, 0.01).move(-kw / 2 + 0.07 + k * 0.033, ky + 0.05, kz + 0.035))
+    k += 1
+  }
+  let waben = geom.merge(gitter)
+  t.push(ht.teil(waben, "messing", "waben"))
+  t.push(ht.teil(geom.merge(geom.cylinder(0.035, 0.05, 16).move(0, ky + kh - 0.01, kz), geom.sphere(0.045, 16).scale(1, 0.5, 1).move(0, ky + kh + 0.035, kz)), "messing", "einfuellstutzen"))
+  // das Flügelrad: ein Ring und zwei Flügel (der rechte gespiegelt, nicht mit -1 skaliert), mit der Rückseite auf den Waben
+  let fluegel = geom.extrude([[0, 0], [0.08, 0.01], [0.13, 0.045], [0.1, 0.04], [0.05, 0.03], [0, 0.02]], 0.008).move(0.035, -0.005, 0)
+  let abz = geom.merge(geom.torus(0.04, 0.008, 24, 8).rotate_x(90).move(0, 0, -0.008), fluegel, fluegel.mirror("x"))
+  abz = _an(abz, [0.5, 0.5, 0], [0, ky + kh - 0.12, kz + 0.04 - 0.002])
+  t.push(ht.teil(abz, "messing", "abzeichen"))
+  _beruehrt(abz, waben, "das Abzeichen")
+  // ---- die Motorhaube: ein Profil mit gerundeten Kanten entlang z, Lüftungsschlitze an den Seiten, ein Scharnier oben
+  let hz0 = 0.72
+  let hz1 = kz - 0.06
+  let hb = 0.29
+  let profil = profile.rounded(2 * hb, 0.5, 0.09, 6)
+  let haube = geom.extrude(profile.move(profil, 0, 0.25), hz1 - hz0).move(0, YR, (hz0 + hz1) / 2)
+  t.push(ht.teil(haube.uv(1), "lack", "motorhaube"))
+  t.push(ht.teil(geom.cylinder(0.012, hz1 - hz0, 10).rotate_x(90).move(0, YR + 0.502, hz0), "messing", "haubenscharnier"))
+  let schlitze = []
+  for s in [1, -1] {
+    k = 0
+    while k < 10 {
+      schlitze.push(geom.box(0.012, 0.16, 0.035).bevel(0.004, 1).move(s * (hb + 0.004), YR + 0.2, hz0 + 0.12 + k * 0.065))
+      k += 1
+    }
+    // das Spritzblech zwischen dem Fuß der Haube und dem Träger (von oben kein Loch zur Straße)
+    let sb = RX + RB / 2 - hb
+    t.push(ht.teil(geom.box(sb, 0.008, hz1 - hz0).move(s * (hb + sb / 2), YR - 0.008, (hz0 + hz1) / 2), "lack_schwarz", "spritzblech"))
+  }
+  t.push(ht.teil(geom.merge(schlitze), "lack_schwarz", "luftschlitze"))
+  // ---- die Spritzwand, die Windschutzscheibe auf ihr
+  let swb = BW - 0.02          // ihre halbe Breite
+  let sw = geom.box(2 * swb, 0.58, 0.1).bevel(0.03, 2).move(0, YR, hz0 - 0.05)
+  t.push(ht.teil(sw.uv(1), "lack", "spritzwand"))
+  let wy = YR + 0.58
+  let wh = 0.5
+  let wrahmen = [geom.box(0.025, wh, 0.03).move(-0.52, wy, hz0 - 0.04), geom.box(0.025, wh, 0.03).move(0.52, wy, hz0 - 0.04),
+                 geom.box(1.06, 0.025, 0.03).move(0, wy + wh, hz0 - 0.04), geom.box(1.06, 0.025, 0.03).move(0, wy + wh * 0.5, hz0 - 0.04)]
+  for x in [-0.52, 0.52] {
+    wrahmen.push(geom.box(0.04, 0.12, 0.04).move(x, wy - 0.08, hz0 - 0.04))
+  }
+  t.push(ht.teil(geom.merge(wrahmen), "messing", "scheibenrahmen"))
+  t.push(ht.teil(geom.box(1.02, wh - 0.02, 0.008).move(0, wy + 0.01, hz0 - 0.04), "windschutz", "windschutzscheibe"))
+  // ---- die Karosserie: eine Wanne aus einem Käfig, hinten gerundet, die Kante oben scharf; vorn 1 cm in der Spritzwand
+  let wz0 = hz0 - 0.1 + 0.01
+  let wz1 = -1.78
+  let tub = cage.box(2 * BW, TH, wz0 - wz1, 4, 4, 8).move(0, YB, (wz0 + wz1) / 2)
+  tub = tub.crease([-2, YB + TH - 0.01, -3], [2, YB + TH + 0.01, 3], 2.5)
+  // oben offen: die Flächen der Oberseite weg, dann eine Wand mit Stärke
+  let top = tub.faces_in([-BW + 0.01, YB + TH - 0.01, -3], [BW - 0.01, YB + TH + 0.01, 3])
+  let rest = [f for f in 0..tub.faces if !top.contains(f)]
+  let wanne = tub.keep(rest).solidify(WAND, 6)
+  let wm = wanne.mesh(2)
+  t.push(ht.teil(wm, "lack", "karosserie"))
+  // die Fläche der Wanne zum Abfragen
+  let w3 = wanne.subdivide(3)
+  let boden = _flaeche(w3, [-0.3, YB + 0.005, -1.2], [0.3, YB + 0.1, 0.0], 1)
+  let iw = _flaeche(w3, [0.3, YB + 0.3, -1.2], [BW - 0.015, YB + 0.45, -0.2], 0)
+  let rand = _flaeche(w3, [BW - WAND - 0.005, YB + TH - 0.06, -0.6], [BW + 0.005, YB + TH + 0.05, -0.4], 1)
+  let ihinten = _flaeche(w3, [-0.2, YB + 0.2, wz1 + 0.01], [0.2, YB + 0.4, wz1 + 0.1], 2)
+  let ivorn = _flaeche(w3, [-0.2, YB + 0.3, wz0 - 0.1], [0.2, YB + 0.45, wz0 - 0.01], 2, false)
+  // die Außenseite links an einer Stelle (y, z): die Wand rechts ist ihr Spiegelbild
+  // (die Box größer als die Flächen nach drei Stufen: hier 1,6 cm hoch und 3,8 cm lang; die Wand ist in z eben)
+  let seite = fn(y, z) { return _flaeche(w3, [BW - 0.12, y - 0.009, z - 0.025], [BW + 0.01, y + 0.009, z + 0.025], 0) }
+  // ---- das Armaturenbrett an der Innenseite der vorderen Wand, die Instrumente auf ihm zum Fahrer
+  let brett = _an(ht.holz(1.0, 0.18, 0.04), [0.5, 1, 1], [0, rand - 0.02, ivorn + 0.003])
+  t.push(ht.teil(brett, "eiche_hell", "armaturenbrett"))
+  let bz = brett.bounds().min.z
+  for x in [-0.28, -0.12] {
+    t.push(ht.teil(geom.merge(geom.cylinder(0.035, 0.015, 20).rotate_x(-90).move(x, rand - 0.09, bz + 0.002), geom.torus(0.035, 0.006, 20, 6).rotate_x(-90).move(x, rand - 0.09, bz - 0.01)), "messing", "instrument"))
+  }
+  // ---- vier Türen (Qualitätsrunde 2: „das Auto soll vorne und hinten jeweils zwei Türen haben"): vorn neben der Bank
+  // des Fahrers und Beifahrers, hinten zwischen der Lehne vorn und dem hinteren Kotflügel; jede an ihrer vorderen Kante
+  // angeschlagen (dort zwei Bänder), der Griff hinten.  Die Fugen folgen der Wand von ihrer Unterkante bis unter den
+  // Rand, Bänder und Griff sitzen auf ihr.  Die vordere Tür beginnt, wo die Wand eben wird (davor rundet sie sich zur
+  // Spritzwand), und endet vor der Lehne
+  let dv0 = 0.36
+  let dv1 = -0.16
+  let dz0 = -0.42
+  let dz1 = -0.87
+  let tueren = [{vh: "v", z0: dv0, z1: dv1}, {vh: "h", z0: dz0, z1: dz1}]
+  let ys = list.linspace(YB + 0.012, rand - 0.012, 14)
+  for s in [1, -1] {
+    let lr = s > 0 ? "l" : "r"
+    for d in tueren {
+      // die Wand ist an beiden Fugen eben (1 mm): die Tür schwenkt nach außen, ohne an der Wand zu streifen
+      assert(math.abs(seite(rand - 0.1, d.z0) - BW) < 0.001 && math.abs(seite(rand - 0.1, d.z1) - BW) < 0.001, "auto: die Tür ${d.vh}${lr} liegt nicht auf der ebenen Wand")
+      let fugen = []
+      for z in [d.z0, d.z1] {
+        fugen.push(geom.sweep(profile.rect(0.006, 0.006), [[s * (seite(y, z) + 0.001), y, z] for y in ys], false, 40))
+      }
+      t.push(ht.teil(geom.merge(fugen), "lack_schwarz", "tuerfugen ${d.vh}${lr}"))
+      let gy = rand - 0.08
+      let gz = d.z1 + 0.09
+      let griff = geom.box(0.03, 0.025, 0.12).bevel(0.008, 1)
+      griff = _an(griff, [s > 0 ? 0 : 1, 0.5, 0.5], [s * (seite(gy, gz) - 0.006), gy, gz])
+      t.push(ht.teil(griff, "messing", "tuergriff ${d.vh}${lr}"))
+      // die Bänder: je ein Rohr auf der Fuge vorn, oben und unten auf der ebenen Wand, mit einem Lappen auf der Tür
+      let baender = []
+      for by in [rand - 0.1, YB + 0.2] {
+        let x = s * (seite(by, d.z0) - 0.003)
+        baender.push(_an(geom.cylinder(0.011, 0.07, 10), [s > 0 ? 0 : 1, 0.5, 0.5], [x, by, d.z0]))
+        baender.push(_an(geom.box(0.006, 0.05, 0.06), [s > 0 ? 0 : 1, 0.5, 1], [x, by, d.z0 - 0.005]))
+      }
+      t.push(ht.teil(geom.merge(baender), "messing", "tuerband ${d.vh}${lr}"))
+    }
+  }
+  // ---- die Sitze: Bänke in rotem Leder auf Kästen; hinten bleibt hinter der Lehne Platz für das Verdeck
+  let vorn = sitzbank(boden, iw, 0.21, "vorn")
+  for p in vorn.teile { t.push(p) }
+  let fond = sitzbank(boden, iw, -0.92, "fond")
+  for p in fond.teile { t.push(p) }
+  assert(vorn.lehne_hinten > dz0 - 0.15, "auto: die Lehne vorn reicht zu weit in die Tür")
+  assert(fond.lehne_hinten > ihinten + 0.03, "auto: die Lehne hinten steckt in der Rückwand")
+  // ---- Lenkrad (rechts) und Säule: die Säule auf der Achse des Rads bis in die Spritzwand
+  let lz = hz0 - 0.33
+  let lx = -0.32
+  let ly = YR + 0.62
+  let lenk = [geom.torus(0.2, 0.018, 32, 8).move(0, -0.018, 0), geom.cylinder(0.03, 0.05, 12)]
+  // die Speichen von der Nabe bis 8 mm in den Kranz (bis 0.18 endeten sie 2 mm vor ihm)
+  for a in [0, 90, 180, 270] {
+    lenk.push(geom.box(0.19, 0.015, 0.02).move(0.095, -0.0075, 0).rotate_y(a))
+  }
+  let lrad = geom.merge(lenk).rotate_x(-55).move(lx, ly, lz)
+  t.push(ht.teil(lrad, "speichen", "lenkrad"))
+  // die Achse des Rads zeigt nach rotate_x(-55) von der Nabe nach oben hinten: (0, cos 55, -sin 55); die Säule läuft
+  // die Gegenrichtung von der Nabe bis 4 cm in die Spritzwand
+  let ad = vec(0, -math.cos_deg(55), math.sin_deg(55))
+  let lang = (hz0 - 0.06 - lz) / ad.z
+  let saeule = geom.sweep(profile.circle(0.022, 10), [vec(lx, ly, lz), vec(lx, ly, lz) + ad * lang], false, 40)
+  t.push(ht.teil(saeule, "lack_schwarz", "lenksaeule"))
+  _beruehrt(saeule, sw, "die Lenksäule")
+  // die Pedale vor dem Fahrer: Stiele aus dem Boden, Platten aus Messing
+  let ped = []
+  for x in [lx - 0.1, lx, lx + 0.1] {
+    let st = geom.cylinder(0.01, 0.16, 8).rotate_x(25).move(x, boden - 0.01, wz0 - 0.2)
+    ped.push(st)
+    let sb = st.bounds()
+    ped.push(_an(geom.box(0.06, 0.012, 0.08).rotate_x(25), [0.5, 0.5, 0.5], [x, sb.max.y, sb.max.z - 0.01]))
+  }
+  let pm = geom.merge(ped)
+  t.push(ht.teil(pm, "messing", "pedale"))
+  // ---- Kotflügel und Trittbretter: ein Profil (flach mit umgebogener Kante) entlang eines Bogens über dem Rad
+  // (die äußersten Punkte bei ±KF: die Innenkante liegt so 3 mm neben der Karosserie)
+  let kprofil = [[-KF + 0.01, -0.035], [-KF + 0.02, 0.0], [KF - 0.02, 0.0], [KF - 0.01, -0.035], [KF, -0.03], [KF - 0.01, 0.015], [KF - 0.03, 0.03], [-KF + 0.03, 0.03], [-KF + 0.01, 0.015], [-KF, -0.03]]
+  let tb_y = 0.415            // Unterkante des Trittbretts
+  let tb_l = ZV - ZH - 1.9    // seine Länge
+  for s in [1, -1] {
+    let xk = s * XK
+    let lr = s > 0 ? "l" : "r"
+    // vorn: vom Kühler über das Rad nach hinten hinunter zum Trittbrett
+    let bogen_v = [[xk, R + 0.12, ZV + 0.62]]
+    for a in list.linspace(150, 20, 9) {
+      bogen_v.push([xk, R + (R + 0.1) * math.sin_deg(a) * 0.95, ZV + (R + 0.1) * math.cos_deg(a) * -1.0])
+    }
+    bogen_v.push([xk, 0.44, ZV - 0.78])
+    bogen_v.push([xk, 0.43, tb_l / 2])
+    let kv = geom.sweep(kprofil, bogen_v, false, 40).uv(1)
+    t.push(ht.teil(kv, "lack_schwarz", "kotfluegel v${lr}"))
+    // die vordere Tür beginnt hinter ihm: wo seine Oberseite (der Pfad + 3 cm) unter die Unterkante der Wanne sinkt,
+    // liegt er ganz unter der Tür; davor steigt er über das Rad
+    let j = len(bogen_v) - 1
+    while bogen_v[j][1] + 0.03 < YB { j -= 1 }
+    let c0 = bogen_v[j]
+    let c1 = bogen_v[j + 1]
+    let zkv = c0[2] + (c1[2] - c0[2]) * (YB - 0.03 - c0[1]) / (c1[1] - c0[1])
+    assert(zkv > dv0 + 0.03, "auto: die vordere Tür reicht in den Kotflügel (${zkv} m, Tür ab ${dv0} m)")
+    let bogen_h = [[xk, 0.43, -tb_l / 2], [xk, 0.45, ZH + 0.7]]
+    for a in list.linspace(160, 15, 9) {
+      bogen_h.push([xk, R + (R + 0.1) * math.sin_deg(a) * 0.95, ZH + (R + 0.1) * math.cos_deg(a) * -1.0])
+    }
+    bogen_h.push([xk, R + 0.02, ZH - 0.6])
+    let kh2 = geom.sweep(kprofil, bogen_h, false, 40).uv(1)
+    t.push(ht.teil(kh2, "lack_schwarz", "kotfluegel h${lr}"))
+    // die Tür endet vor ihm: wo seine Oberseite (der Pfad + 3 cm) über die Unterkante der Wanne steigt, liegt er hinter ihr
+    let i = 1
+    while bogen_h[i][1] + 0.03 < YB { i += 1 }
+    let a0 = bogen_h[i - 1]
+    let a1 = bogen_h[i]
+    let zk = a0[2] + (a1[2] - a0[2]) * (YB - 0.03 - a0[1]) / (a1[1] - a0[1])
+    assert(zk < dz1 - 0.03, "auto: die hintere Tür reicht in den Kotflügel (${zk} m, Tür bis ${dz1} m)")
+    // die Strebe vorn: vom Ende des Trägers zur Innenkante des Kotflügels vor dem Rad
+    let sz = RL - 0.03
+    let sa = math.acos((ZV - sz) / (R + 0.1))
+    let sy = R + (R + 0.1) * math.sin(sa) * 0.95 - 0.03
+    t.push(ht.teil(geom.sweep(profile.rect(0.025, 0.012), [[s * (RX + RB / 2 - 0.01), YR - 0.05, sz], [s * (XK - KF + 0.02), sy, sz]], false, 40), "lack_schwarz", "kotfluegelstrebe"))
+    // das Trittbrett mit Gummibelag und Messingkante
+    let tb = geom.box(2 * KF - 0.02, 0.03, tb_l).bevel(0.01, 1).move(xk, tb_y, 0)
+    t.push(ht.teil(tb.uv(1), "eiche_hell", "trittbrett"))
+    t.push(ht.teil(geom.box(2 * KF - 0.04, 0.006, tb_l - 0.02).move(xk, tb_y + 0.03, 0), "gummi", "trittbrettbelag"))
+    t.push(ht.teil(geom.box(0.012, 0.035, tb_l).move(xk + s * (KF - 0.01), tb_y - 0.005, 0), "messing", "trittbrettkante"))
+    // Halter: vom Träger hinunter und unter dem Brett hinaus
+    for z in [-0.35, 0.0, 0.35] {
+      let aussen = s * (RX + RB / 2)
+      let h1 = geom.box(0.03, YR - RH + 0.02 - (tb_y - 0.02), 0.04).move(aussen + s * 0.0, tb_y - 0.02, z)
+      let h2 = geom.box(XK - (RX + RB / 2), 0.02, 0.04).move(s * (RX + RB / 2 + (XK - RX - RB / 2) / 2), tb_y - 0.02, z)
+      t.push(ht.teil(geom.merge(h1, h2), "lack_schwarz", "halter"))
+    }
+    _frei(kh2, wm, 0.0, "der hintere Kotflügel und die Karosserie")
+  }
+  // ---- Schalt- und Bremshebel innen links neben dem Fahrer (außen auf dem Trittbrett standen sie vor der rechten
+  // vorderen Tür): ein Bock auf dem Boden vor der Bank, zwischen den Beinen von Fahrer und Beifahrer, zwei Hebel, nach
+  // hinten zur Hand des Fahrers geneigt, Knäufe auf ihren Enden auf der Höhe seiner Hand
+  let hebel = []
+  let bx = lx + 0.27
+  let bock = _an(geom.box(0.06, 0.1, 0.2).bevel(0.008, 1), [0.5, 0, 0.5], [bx, boden - 0.01, 0.4])
+  hebel.push(bock)
+  let bt = bock.bounds().max.y
+  let knauf_y = rand - 0.06
+  for h in [{zp: 0.44, w: 8}, {zp: 0.36, w: 14}] {
+    let hl = (knauf_y - (bt - 0.03)) / math.cos_deg(h.w)
+    hebel.push(geom.cylinder(0.012, hl, 8).rotate_x(-h.w).move(bx, bt - 0.03, h.zp))
+    hebel.push(_an(geom.sphere(0.026, 12), [0.5, 0.5, 0.5], [bx, knauf_y, h.zp - hl * math.sin_deg(h.w)]))
+  }
+  let hm = geom.merge(hebel)
+  t.push(ht.teil(hm, "messing", "hebel"))
+  // (frei von der Bank, die Knäufe vor ihrer Vorderkante; frei von Pedalen und Lenkrad)
+  _frei(hm, vorn.polster, 0.02, "die Hebel und die Bank vorn")
+  _frei(hm, pm, 0.05, "die Hebel und die Pedale")
+  _frei(hm, lrad, 0.01, "die Hebel und das Lenkrad")
+  // ---- das Ersatzrad hinten: der Querträger am Ende der Träger, ein Bock darauf, die Nabe steckt im Bock; das Rad
+  // steht unter dem Verdeck und hinter der Wanne
+  // das Verdeck (unten gebaut) liegt auf dem Rand hinter der Lehne hinten; das Rad 3 cm unter ihm
+  let vtief = 0.28
+  // (die Wölbung nur nach oben: um die Mitte gewölbt hing es in der Mitte 4 cm in die Rückwand)
+  let verdeck = cage.box(2 * BW + 0.02, 0.16, vtief, 4, 1, 2)
+  verdeck = verdeck.soft_scale([0, 0, 0], 0.4, [1, 1.2, 1.1])
+  let v3 = verdeck.subdivide(3)
+  let vroh0 = verdeck.mesh(2)
+  let vu = math.min(_flaeche(v3, [BW - 0.06, -0.1, -0.03], [BW - 0.02, 0.1, 0.03], 1, false), vroh0.bounds().min.y)
+  let vroh = verdeck.mesh(2)
+  let vrb = vroh.bounds()
+  let vm = vroh.move(0, rand - 0.01 - vu, fond.lehne_hinten - 0.015 - vrb.max.z)
+  let vb = vm.bounds()
+  let vz = (vb.min.z + vb.max.z) / 2
+  let ys2 = vb.min.y - R - 0.03                // die Mitte des Ersatzrads
+  let zs = -RL - 0.015 - RT                    // seine Ebene: der Reifen 1,5 cm hinter dem Querträger
+  for p in rad(1) {
+    t.push(ht.teil(p.m.rotate_y(90).move(0, ys2, zs), p.mat, "ersatz ${p.name}"))
+  }
+  let ebock = geom.box(0.1, ys2 + 0.04 - (YR - 0.02), 0.05).move(0, YR - 0.02, -RL + 0.025)
+  t.push(ht.teil(ebock, "lack_schwarz", "ersatzhalter"))
+  // ---- Scheinwerfer neben dem Kühler an einem Bügel von seiner Seite, Laternen an der Spritzwand, eine Schlussleuchte
+  for s in [1, -1] {
+    let sl = _lampe_an(t, lampe(0.24, 0.26), fn(m) { return m.move(s * 0.42, YR + 0.42, kz + 0.02) }, "scheinwerfer")
+    let lb = sl.bounds()
+    // (vom Kühler 1 cm in seine Seite bis 1,5 cm in die Lampe)
+    let halter = geom.cylinder(0.015, 0.42 - 0.12 + 0.015 - (kw / 2 - 0.01), 8).rotate_z(90)
+    halter = _an(halter, [s > 0 ? 0 : 1, 0.5, 0.5], [s * (kw / 2 - 0.01), (lb.min.y + lb.max.y) / 2, kz])
+    t.push(ht.teil(halter, "messing", "lampenhalter"))
+    _beruehrt(halter, sl, "der Scheinwerfer")
+    let ll = _lampe_an(t, lampe(0.13, 0.15), fn(m) { return m.move(s * (swb + 0.03 + 0.065), YR + 0.47, hz0 + 0.03) }, "laterne")
+    let lb2 = ll.bounds()
+    // (vom Rand der Spritzwand bis an die volle Weite der Trommel: ihr Ende hinten ist enger)
+    let lh = _an(geom.box(0.045, 0.02, 0.08), [s > 0 ? 0 : 1, 0.5, 0.5], [s * (swb - 0.01), (lb2.min.y + lb2.max.y) / 2, hz0])
+    t.push(ht.teil(lh, "messing", "laternenhalter"))
+    _beruehrt(lh, ll, "die Laterne")
+  }
+  let sx = -0.52
+  let sy2 = YR + 0.16
+  let srz = _flaeche(w3, [sx - 0.01, sy2 - 0.01, wz1 - 0.05], [sx + 0.01, sy2 + 0.01, wz1 + 0.08], 2, false)
+  let sll = _lampe_an(t, lampe(0.1, 0.12), fn(m) { return m.rotate_y(180).move(sx, sy2 - 0.05, srz - 0.03 - 0.06) }, "schlussleuchte")
+  let shb = _an(geom.box(0.02, 0.02, 0.04), [0.5, 0.5, 0], [sx, sy2, sll.bounds().max.z - 0.005])
+  t.push(ht.teil(shb, "messing", "schlussleuchtenhalter"))
+  // ---- die Hupe: der Ball an der Lenksäule unter dem Lenkrad, rechts neben ihr (dort drückt ihn die rechte Hand des
+  // Fahrers; außen an der Spritzwand, 80 cm vor seiner Schulter, erreichte er ihn nicht), das Rohr an der Säule entlang
+  // in die Spritzwand, aus ihrer rechten Seite an der Seite der Haube unter den Lüftungsschlitzen nach vorn (auf ihrer
+  // Höhe ging es durch sie), der Trichter (vorn weit)
+  let hy = YR + 0.15
+  let bm = vec(lx, ly, lz) + ad * 0.13 + vec(-0.06, 0, 0)
+  let ball = geom.sphere(0.045, 16).move(bm.x, bm.y - 0.045, bm.z)
+  t.push(ht.teil(ball, "gummi", "hupe ball"))
+  _beruehrt(ball, saeule, "der Ball der Hupe")
+  let innen = [bm, bm + ad * ((hz0 - 0.08 - bm.z) / ad.z)]
+  let tz = kz - 0.06 - 0.14                   // der schmale Anfang des Trichters: er endet vorn an der Rückseite des Kühlers
+  let rx = -(hb + 0.014)
+  let horn = [[-(swb - 0.015), hy, hz0 - 0.05], [-(swb + 0.045), hy, hz0 - 0.05], [-(swb + 0.045), hy, hz0 + 0.06], [-(swb - 0.1), hy, hz0 + 0.14], [rx, hy, hz0 + 0.26], [rx, hy, tz - 0.06], [-(hb + 0.07), hy, tz + 0.01]]
+  t.push(ht.teil(geom.merge(geom.sweep(profile.circle(0.014, 10), innen, false, 50), geom.sweep(profile.circle(0.014, 10), horn, false, 50)), "messing", "hupe rohr"))
+  let trichter = _an(geom.cone(0.07, 0.14, 20, 0.016).rotate_x(-90), [1, 0.5, 0], [-hb, hy, tz])
+  t.push(ht.teil(trichter, "messing", "hupe trichter"))
+  // ---- das Verdeck, hinten zusammengelegt: das Tuch als weicher Wulst auf dem Rand der Wanne hinter der Lehne, die
+  // Spriegel als Enden, die aus Haltern an den Seiten in das Tuch laufen
+  t.push(ht.teil(vm, "verdeck", "verdeck"))
+  // die Halter an den Seiten der Wanne vorn unter dem Verdeck (weiter hinten rundet sich die Wanne schon zum Heck)
+  let vhz = vb.max.z - 0.07
+  let vhx = seite(rand - 0.03, vhz)
+  for s in [1, -1] {
+    let vh = _an(geom.box(0.03, 0.06, 0.1), [s > 0 ? 0 : 1, 1, 0.5], [s * (vhx - 0.004), rand + 0.005, vhz])
+    t.push(ht.teil(vh, "messing", "verdeckhalter"))
+    let hx = s * (vhx + 0.012)
+    for dz in [-0.035, 0.0, 0.035] {
+      let ende = [[hx, rand - 0.03, vhz + dz], [hx, rand + 0.03, vhz + dz], [s * (BW - 0.06), (vb.min.y + vb.max.y) / 2, vz + dz * 2]]
+      t.push(ht.teil(geom.sweep(profile.rect(0.02, 0.035), ende, false, 40), "eiche_hell", "spriegel"))
+    }
+  }
+  // ---- Prüfungen beim Bau
+  _frei(vm, fond.polster, 0.02, "das Verdeck und das Polster hinten")
+  assert(vb.max.z < fond.lehne_hinten - 0.01, "auto: das Verdeck liegt auf der Lehne")
+  assert(ys2 + R + 0.01 < vb.min.y, "auto: das Ersatzrad stößt an das Verdeck")
+  assert(zs + 0.1 > -RL - 0.01 && zs + 0.1 < -RL + 0.05, "auto: die Nabe des Ersatzrads steckt nicht im Bock")
+  assert(zs + RT < -RL - 0.01, "auto: das Ersatzrad stößt an den Querträger")
+  assert(math.abs(-RL - wz1) < 0.1 && zs + RT < wz1 - 0.05, "auto: das Ersatzrad stößt an die Wanne")
+  assert(SP - RT - BW >= 0.03, "auto: die Reifen streifen die Karosserie")
+  // die Türen: über keinem Radkasten (die Kotflügel prüft ihr Pfad oben); jede führt zu einer Bank (über den Fußraum
+  // vor ihr bis an ihre Vorderkante, nicht hinter ihre Lehne); jede schwenkt um ihre Bänder nach außen auf, ohne etwas
+  // zu treffen: im Viertelkreis von der Wand bis eine Türbreite vor sie, über die Höhe der Tür, liegt kein anderes Teil
+  assert(ZV - R > dv0 + 0.3 && ZH + R < dz1 - 0.1, "auto: eine Tür liegt über einem Radkasten")
+  let boxen = [{name: p.name, b: p.m.bounds()} for p in t]
+  for d in tueren {
+    let bank = (d.vh == "v" ? vorn : fond).polster.bounds()
+    assert(d.z0 - d.z1 >= 0.4, "auto: die Tür ${d.vh} ist ${d.z0 - d.z1} m breit, ein Mensch braucht 0,4 m")
+    assert(d.z0 > bank.max.z && d.z1 <= bank.max.z + 0.15 && d.z1 >= bank.min.z, "auto: hinter der Tür ${d.vh} liegt keine Bank (Tür ${d.z1} bis ${d.z0}, Bank ${bank.min.z} bis ${bank.max.z})")
+    for s in [1, -1] {
+      let breit = d.z0 - d.z1
+      let schwenk = s > 0 ? [BW + 0.002, BW + breit + 0.03] : [-BW - breit - 0.03, -BW - 0.002]
+      for q in boxen {
+        // (nicht die Wanne selbst, ihre Türteile und der Rahmen unter ihr, dessen Box mit den Achsen bis an die Räder
+        // reicht; die Kotflügel prüfen ihre Pfade)
+        let eigen = q.name == "karosserie" || q.name == "rahmen" || q.name.starts_with("kotfluegel") || q.name.starts_with("tuer")
+        if !eigen {
+          let frei = q.b.max.x < schwenk[0] || q.b.min.x > schwenk[1] || q.b.max.y < YB || q.b.min.y > rand || q.b.max.z < d.z1 - 0.01 || q.b.min.z > d.z0 + 0.01
+          assert(frei, "auto: die Tür ${d.vh}${s > 0 ? "l" : "r"} schwenkt in ${q.name}")
+        }
+      }
+    }
+  }
+  return t
+}

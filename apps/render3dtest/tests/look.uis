@@ -1,0 +1,6 @@
+#!args --test soft,cascades,bloom,grading,exposure,detail,sky,look
+#!timeout 1200
+# (GAME2 wave 2b) the picture of style 1: the soft shadow's penumbra against a Monte-Carlo sun disc at two heights, a shadow
+# edge over the cascades' borders with and without the blend band, bloom's sum and threshold, a table of the identity and
+# a known one, the automatic exposure's histogram, goal and approach, detail textures by distance, the sky light on a
+# ball, every feature off again = the old picture byte for byte, refusals; Voll and Basis

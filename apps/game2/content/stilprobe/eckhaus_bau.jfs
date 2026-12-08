@@ -1,0 +1,286 @@
+// Das Eckhaus der Stilprobe: ein Erdgeschoss aus Sandsteinquadern mit rundbogiger Haustür, zwei Fachwerkgeschosse mit
+// ochsenblutroten Balken, die zur Straße und zur Seitengasse vorkragen, ein achteckiger Erker auf der Ecke mit eigenem
+// Schieferhelm auf einer Steinkonsole, ein Satteldach mit dem Giebel zur Gasse.  bauen() gibt die Teile im Bezug des
+// Hauses: die Front des Erdgeschosses bei z = 0 (vorn +z), die Gasse rechts (+x), das Haus von x = 0 bis W, z = 0 bis -D.
+
+let ht = import("haus_teile.jfs")
+
+let W = 9.0
+let D = 10.0
+let H0 = 3.4
+let H1 = 2.8
+let H2 = 2.7
+let J1 = 0.3
+let J2 = 0.25
+let NEIGUNG = 50
+let R = 1.35                 // Umkreis des Erkers
+let M = {balken: "eiche_rot", putz: "putz_ocker", rahmen: "rahmen", laden: "laden_gruen", bank: "eiche"}
+
+// ---- die Regeln der Passung für die Teile dieses Hauses (die der Bauteile stehen in haus_teile.jfs): der Erker steht
+// mit seiner hinteren Hälfte im Eckhaus, die Konsole unter ihm im Fachwerk
+model.allow("erker", ["gefach", "erker gefach", "geschoss", "konsole"])
+model.allow("konsole", ["gefach", "fachwerk", "geschoss"])
+// sein Helm aus Kranz, Kegel und Spitze sitzt auf dem Körper und geht durch das Dach
+model.allow(["erker helm", "erker kranz", "erker spitze"], ["erker helm", "erker kranz", "erker spitze", "erker", "dachraum", "giebel", "giebelfachwerk"])
+// er steht durch die Traufe: die Reihen enden an seinem Putz, seine Balken stehen 3 cm in sie
+model.allow(["dachseite", "ortgang"], ["erker fachwerk", "erker gefach"], 0.035)
+
+fn masse() {
+  return {w: W + J1 + J2, d: D, h: H0 + H1 + H2, front: J1 + J2}
+}
+
+/// eine Fassade (Bezug: x entlang, Außenseite z = 0) an die Front (z = dz) oder die Seite (x = W + dz), auf der Höhe y
+fn _front(teile, y, dz) {
+  return ht.platz(teile, fn(m) { return m.move(0, y, dz) })
+}
+
+fn _seite(teile, y, dz) {
+  return ht.platz(teile, fn(m) { return m.rotate_y(90).move(W + dz, y, dz) })
+}
+
+/// f: {links: true}, wenn links (x = 0) ein Nachbar anschließt: dann steht links nichts über die Wand
+fn bauen(f = {}) {
+  let t = []
+  let links = f.links ?? false
+  let x_links = links ? 0.0 : -0.25            // so weit nach links darf etwas reichen
+  // ---- Erdgeschoss aus Quadern: Öffnungen vorn (Tür mit Rundbogen, zwei Fenster) und zur Gasse (zwei Fenster)
+  let tuer = {x: 1.2, w: 1.3, h: 2.1}
+  let fv = [{x: 4.0, w: 1.1}, {x: 6.0, w: 1.1}]
+  let fs = [{x: 3.0, w: 1.1}, {x: 6.0, w: 1.1}]
+  let fy = 0.95
+  let fh = 1.55
+  let gw = 0.2                                 // Breite der Gewände
+  let yb = 0.3 + tuer.h                        // der Kämpfer des Bogens
+  let flur = 0.8                               // so tief ist der Flur hinter der Tür (die Blätter gehen nach innen auf)
+  let cuts = [geom.box(W, H0, D).move(W / 2, 0, -D / 2)]
+  // die Öffnung im Stein: unten gerade, oben der Rundbogen; hinter der Zarge der Flur, so hoch wie der Scheitel (dort
+  // schwenken die Blätter, deren Mitte bis in den Bogen reicht)
+  cuts.push(ht.kiste(tuer.x, 0.3, -0.12, tuer.x + tuer.w, yb, 0.5))
+  cuts.push(geom.cylinder(tuer.w / 2, 0.62, 24).rotate_x(90).move(tuer.x + tuer.w / 2, yb, -0.12))
+  cuts.push(ht.kiste(tuer.x, 0.3, -flur - 0.006, tuer.x + tuer.w, yb + tuer.w / 2 + 0.02, -0.11))
+  for o in fv {
+    cuts.push(geom.box(o.w, fh, 1.0).move(o.x + o.w / 2, fy, 0))
+  }
+  for o in fs {
+    cuts.push(geom.box(1.0, fh, o.w).move(W, fy, -o.x - o.w / 2))
+  }
+  t.push(ht.teil(geom.difference(cuts), "quader", "erdgeschoss"))
+  // der Sockel: eine Stufe aus Granit um das Haus
+  t.push(ht.teil(ht.kiste(links ? 0.0 : -0.05, 0, -D, W + 0.05, 0.3, 0.05).bevel(0.02, 1).uv(1), "granit", "sockel"))
+  // die Haustür mit Rundbogen: ein Gewände aus Sandstein, ein Bogen aus keilförmigen Steinen (die Fugen 1 cm), die Tür
+  // mit zwei Flügeln, die den Bogen ganz füllen (kein Oberlicht), Stufen
+  let gew = [ht.kiste(tuer.x - gw, 0.3, -0.04, tuer.x, yb, 0.08).bevel(0.01, 1), ht.kiste(tuer.x + tuer.w, 0.3, -0.04, tuer.x + tuer.w + gw, yb, 0.08).bevel(0.01, 1)]
+  let ri = tuer.w / 2
+  let ra = ri + 0.17
+  let k = 0
+  while k < 9 {
+    // ein Keilstein: außen gerade, innen ein Bogen aus vier Stücken (so liegt er an der Zarge der Tür an)
+    let a0 = 180.0 * k / 9.0 + 0.4
+    let a1 = 180.0 * (k + 1) / 9.0 - 0.4
+    let p = [[ra * math.cos_deg(a1), ra * math.sin_deg(a1)], [ra * math.cos_deg(a0), ra * math.sin_deg(a0)]]
+    for q in 0..5 {
+      let a = a0 + (a1 - a0) * q / 4
+      p.push([ri * math.cos_deg(a), ri * math.sin_deg(a)])
+    }
+    gew.push(geom.extrude(p, 0.12).move(tuer.x + tuer.w / 2, yb, 0.02))
+    k += 1
+  }
+  t.push(ht.teil(geom.merge(gew), "sandstein", "gewaende"))
+  // (die Zarge folgt dem Bogen, ihr Vieleck in dem der Öffnung; die Schwelle auf dem Sockel, 30 cm über dem Gehweg)
+  for p in ht.tuer(tuer.w, tuer.h, {holz: "tuer", stufe: "granit", sockel: 0.3, fluegel: 2, bogen: true, raum: flur}) {
+    t.push(ht.teil(p.m.move(tuer.x, 0.3, 0), p.mat, p.name))
+  }
+  // Fenster mit Gewänden vorn und zur Gasse: die Sohlbank bündig unter der Öffnung, Seiten und Sturz darauf; die Läden
+  // liegen vor den Gewänden (gefaltet, wo zwei Fenster nah beieinander stehen)
+  let fenster_eg = fn(x, w, platz) {
+    let p = []
+    let g = [
+      ht.kiste(x - gw - 0.05, fy - 0.1, -0.04, x + w + gw + 0.05, fy, 0.12),
+      ht.kiste(x - gw, fy, -0.02, x, fy + fh, 0.06),
+      ht.kiste(x + w, fy, -0.02, x + w + gw, fy + fh, 0.06),
+      ht.kiste(x - gw, fy + fh, -0.02, x + w + gw, fy + fh + gw, 0.06),
+    ]
+    p.push(ht.teil(geom.merge([s.bevel(0.01, 1) for s in g]), "sandstein", "gewaende"))
+    for q in ht.fenster(w, fh, {laden: "laden_gruen", platz: platz, vor: 0.065, raum: 0.494}) {
+      p.push(ht.teil(q.m.move(x, fy, 0), q.mat, q.name))
+    }
+    return p
+  }
+  // der Platz für die Läden: bis zur Mitte zwischen zwei Fenstern, sonst bis zum Gewände der Tür oder zur Hausecke
+  let tuer_rechts = tuer.x + tuer.w + gw
+  for p in fenster_eg(fv[0].x, fv[0].w, [fv[0].x - tuer_rechts - 0.02, (fv[1].x - fv[0].x - fv[0].w) / 2 - 0.01]) { t.push(p) }
+  for p in fenster_eg(fv[1].x, fv[1].w, [(fv[1].x - fv[0].x - fv[0].w) / 2 - 0.01, W - fv[1].x - fv[1].w - 0.02]) { t.push(p) }
+  for p in _seite(fenster_eg(fs[0].x, fs[0].w, [fs[0].x - 0.6, (fs[1].x - fs[0].x - fs[0].w) / 2 - 0.01]), 0, 0) { t.push(p) }
+  for p in _seite(fenster_eg(fs[1].x, fs[1].w, [(fs[1].x - fs[0].x - fs[0].w) / 2 - 0.01, D - fs[1].x - fs[1].w - 0.02]), 0, 0) { t.push(p) }
+  // ein Gesims aus Sandstein über dem Erdgeschoss, vorn und zur Gasse
+  t.push(ht.teil(ht.kiste(links ? 0.0 : -0.12, H0 - 0.16, -0.12, W + 0.12, H0, 0.12).bevel(0.02, 2).uv(1), "sandstein", "gesims"))
+  t.push(ht.teil(ht.kiste(W - 0.12, H0 - 0.16, -D, W + 0.12, H0, -0.12).bevel(0.02, 2).uv(1), "sandstein", "gesims"))
+  // ohne Nachbarn links läuft es auch um die linke Seite (sonst endete es dort 12 cm vor der Ecke in der Luft)
+  if !links {
+    t.push(ht.teil(ht.kiste(-0.12, H0 - 0.16, -D, 0.12, H0, -0.12).bevel(0.02, 2).uv(1), "sandstein", "gesims"))
+  }
+
+  // ---- die Fachwerkgeschosse
+  let geschosse = [
+    {y: H0, h: H1, j: J1, aus: J1, vorn: [1.1, 1.25, 0.9, 1.25, 0.9, 1.25, 2.65], seite: [2.6, 1.25, 1.0, 1.25, 1.0, 1.25, 0.9, 1.05]},
+    {y: H0 + H1, h: H2, j: J1 + J2, aus: J2, vorn: [1.1, 1.25, 0.9, 1.25, 0.9, 1.25, 2.9], seite: [2.85, 1.25, 1.0, 1.25, 1.0, 1.25, 0.9, 1.05]},
+  ]
+  let arten_vorn = ["mann", "fenster", "kreuz", "fenster", "kreuz", "fenster", "wand"]
+  let arten_seite = ["wand", "fenster", "kreuz", "fenster", "mann", "fenster", "kreuz", "mann"]
+  let erker_frei = R * 0.95                    // vor diesem Stück der Fassaden an der Ecke steht der Erker
+  for g in geschosse {
+    let fv2 = []
+    let i = 0
+    for w in g.vorn {
+      fv2.push({w: w, art: arten_vorn[i], seite: "links"})
+      i += 1
+    }
+    let fs2 = []
+    i = 0
+    for w in g.seite {
+      fs2.push({w: w, art: arten_seite[i], seite: "rechts"})
+      i += 1
+    }
+    let breite = W + g.j
+    let laenge = D + g.j
+    let mv = {balken: M.balken, putz: M.putz, rahmen: M.rahmen, laden: M.laden, bank: M.bank, rand: [0.02, erker_frei]}
+    let ms = {balken: M.balken, putz: M.putz, rahmen: M.rahmen, laden: M.laden, bank: M.bank, rand: [erker_frei, 0.02]}
+    for p in _front(ht.geschoss(breite, g.h, fv2, {bruest: 0.8, fh: 1.3}, mv), g.y, g.j) { t.push(p) }
+    for p in _seite(ht.geschoss(laenge, g.h, fs2, {bruest: 0.8, fh: 1.3}, ms), g.y, g.j) { t.push(p) }
+    // der Körper hinter den Fassaden
+    let bx = breite - ht.PUTZ
+    let bz = laenge - ht.PUTZ
+    t.push(ht.teil(geom.box(bx, g.h, bz).move(bx / 2, g.y, g.j - ht.PUTZ - bz / 2), M.putz, "geschoss"))
+    // die Auskragung vorn und zur Gasse (ohne Knaggen: an der Ecke sitzt der Erker)
+    let prev = g.j - g.aus
+    for p in _front(ht.auskragung(W + prev, g.aus, M.balken, "eiche_hell", false), g.y, prev) { t.push(p) }
+    for p in _seite(ht.auskragung(D + prev, g.aus, M.balken, "eiche_hell", false), g.y, prev) { t.push(p) }
+  }
+
+  // ---- der Erker auf der Ecke: ein Achteck um die Ecke des 1. OG, zwei Geschosse, auf einer Konsole.  Sichtbar sind
+  // fünf ganze Flächen (drei mit Fenstern, die schrägen zu den Fassaden mit Andreaskreuzen) und zwei halbe, die an die
+  // Fassaden stoßen; das Fachwerk der Flächen reicht an den Ecken des Achtecks auf Gehrung (ende) übereinander
+  let cx = W + J1
+  let cz = J1
+  let ap = R * math.cos_deg(22.5)                  // Abstand der Flächen von der Mitte
+  let fw = 2 * R * math.sin_deg(22.5)              // Breite einer Fläche
+  let y0 = H0 + 0.1
+  let hh = H1 + H2 - 0.1
+  let ende = ht.VOR * math.tan_deg(22.5) + 0.003
+  // (der Körper des Erkers steht 11 cm hinter den Flächen: dort liegt das Dunkel hinter den Fenstern)
+  let me = {balken: M.balken, putz: M.putz, rahmen: "rahmen", bank: "eiche", ende: ende, raum: ap - (R - 0.12) * math.cos_deg(22.5) - 0.006}
+  // der Körper: ein achteckiges Prisma (zum Teil im Haus)
+  t.push(ht.teil(geom.cylinder(R - 0.12, hh, 8).rotate_y(22.5).move(cx, y0, cz), M.putz, "erker"))
+  let stockwerke = [{y: y0, h: H1 - 0.1, fh: 1.25, wand: J1}, {y: y0 + H1 - 0.1, h: H2, fh: 1.2, wand: J1 + J2}]
+  for phi in [-45, 0, 45, 90, 135] {
+    let alpha = 90 - phi
+    let mitte = [cx + ap * math.cos_deg(phi), cz + ap * math.sin_deg(phi)]
+    let place = fn(m) { return m.move(-fw / 2, 0, 0).rotate_y(alpha).move(mitte[0], 0, mitte[1]) }
+    let art = phi == -45 || phi == 135 ? "kreuz" : "fenster"
+    for s in stockwerke {
+      for p in ht.platz(ht.geschoss(fw, s.h, [{w: fw, art: art}], {bruest: 0.75, fh: s.fh}, me), place) {
+        t.push(ht.teil(p.m.move(0, s.y, 0), p.mat, "erker ${p.name}"))
+      }
+    }
+  }
+  // die halben Flächen bei 180° (zur Front) und -90° (zur Gasse): von der Ecke des Achtecks bis an die Fassade; ein
+  // Eckständer, Schwelle, Rähm und ein Riegel
+  for phi in [180, -90] {
+    let alpha = 90 - phi
+    let mitte = [cx + ap * math.cos_deg(phi), cz + ap * math.sin_deg(phi)]
+    // im Bezug der Fläche (0 bis fw) liegt die Ecke des Achtecks bei fw; bei -90° läuft die Fläche andersherum
+    let dreh = phi == 180 ? fn(m) { return m } : fn(m) { return m.mirror("x").move(fw, 0, 0) }
+    let place = fn(m) { return dreh(m).move(-fw / 2, 0, 0).rotate_y(alpha).move(mitte[0], 0, mitte[1]) }
+    for s in stockwerke {
+      // die Fassade schneidet die Fläche bei x0 (vorn bei z = s.wand, zur Gasse bei x = W + s.wand: gleich weit)
+      let x0 = fw / 2 + s.wand - cz
+      let rest = []
+      rest.push(ht.balken(x0, ht.B / 2, fw + ende, ht.B / 2))
+      rest.push(ht.balken(x0, s.h - ht.B / 2, fw + ende, s.h - ht.B / 2))
+      rest.push(ht.balken(fw - ht.B / 2 + ende / 2, ht.B, fw - ht.B / 2 + ende / 2, s.h - ht.B, ht.B + ende))
+      if fw - ht.B - x0 > 0.1 {
+        rest.push(ht.balken(x0, s.h / 2, fw - ht.B, s.h / 2, ht.B * 0.9))
+      }
+      let teile = [ht.teil(geom.merge(rest), M.balken, "erker fachwerk"), ht.teil(ht.kiste(x0, 0, -ht.PUTZ, fw, s.h, 0), M.putz, "erker gefach")]
+      for p in ht.platz(teile, place) {
+        t.push(ht.teil(p.m.move(0, s.y, 0), p.mat, p.name))
+      }
+    }
+  }
+  // die Konsole: ein gedrehter Stein (achteckig), von einem Zapfen unten über Wulst und Kehlen zur Platte unter dem Erker
+  let kp = [[0, -1.55], [0.07, -1.53], [0.1, -1.45], [0.08, -1.37], [0.13, -1.3], [0.16, -1.24], [0.15, -1.18],
+            [0.24, -1.08], [0.38, -0.92], [0.56, -0.74], [0.78, -0.55], [0.95, -0.42], [1.02, -0.38], [1.02, -0.3],
+            [1.12, -0.24], [1.2, -0.18], [1.2, -0.1], [R + 0.06, -0.08], [R + 0.06, 0.0], [0, 0.0]]
+  t.push(ht.teil(geom.lathe(kp, 8, 30).rotate_y(22.5).move(cx, y0, cz).uv(1), "sandstein_gelb", "konsole"))
+  // der Helm: ein achteckiger Spitzhelm aus Schiefer über einem Kranzgesims, eine Spitze mit Kugel
+  let ytop = y0 + hh
+  t.push(ht.teil(geom.cylinder(R + 0.12, 0.18, 8).rotate_y(22.5).move(cx, ytop, cz).uv(1), M.balken, "erker kranz"))
+  t.push(ht.teil(geom.cone(R + 0.2, 3.1, 8).rotate_y(22.5).move(cx, ytop + 0.18, cz).uv(0.8), "schiefer", "erker helm"))
+  let spitze = geom.merge(geom.sphere(0.09, 12).move(cx, ytop + 3.15, cz), geom.cone(0.03, 0.7, 8).move(cx, ytop + 3.3, cz), geom.cylinder(0.025, 0.3, 8).move(cx, ytop + 3.0, cz))
+  t.push(ht.teil(spitze, "messing", "erker spitze"))
+
+  // ---- das Dach: First entlang x, der Giebel zur Gasse (x = W + J1 + J2), die Traufe vorn; links mit Nachbar ohne Überstand
+  let jw = J1 + J2
+  let yd = H0 + H1 + H2
+  let L = W + jw
+  let DD = D + jw
+  let ue_t = 0.5
+  let dmitte = [L / 2, jw / 2 - D / 2]
+  // der Erker steht durch die Traufe: die Reihen enden an seinem Putz (2 mm in ihm; seine Balken stehen 3 cm in die
+  // Reihen), bis zu seinem Kranz
+  let erker_prisma = geom.cylinder((ap - 0.002) / math.cos_deg(22.5), ytop + 0.18 - (yd - 1.0), 8).rotate_y(22.5).move(cx, yd - 1.0, cz)
+  let dach = ht.satteldach(L, DD, NEIGUNG, ue_t, [links ? 0.0 : 0.4, 0.4], "dach", erker_prisma.move(-dmitte[0], -yd, -dmitte[1]))
+  for p in dach.teile {
+    t.push(ht.teil(p.m.move(dmitte[0], yd, dmitte[1]), p.mat, p.name))
+  }
+  // der Giebel zur Gasse: ein Dreieck mit Fachwerk und zwei Fenstern (ohne Läden: neben ihnen stehen Sparren und Ständer)
+  let hg = DD / 2 * math.tan_deg(NEIGUNG)
+  let gieb = fn(m) { return m.rotate_y(90).move(W + jw, yd, jw) }
+  let gf = [{x: DD * 0.125 + 0.35, y: 0.5, w: 0.8, h: 1.0}, {x: DD * 0.875 - 0.35 - 0.8, y: 0.5, w: 0.8, h: 1.0}]
+  let dreieck = [[0, 0], [DD, 0], [DD / 2, hg]]
+  let giebel = [geom.extrude(dreieck, ht.PUTZ).move(0, 0, -ht.PUTZ / 2)]
+  for c in ht.loecher(gf, -ht.PUTZ - 0.05, 0.05) { giebel.push(c) }
+  t.push(ht.teil(gieb(geom.difference(giebel)), M.putz, "giebel"))
+  t.push(ht.teil(gieb(geom.extrude(dreieck, L - ht.PUTZ).move(0, 0, -L / 2 - ht.PUTZ / 2)), M.putz, "dachraum"))
+  let gb = [ht.balken(0, ht.B / 2, DD, ht.B / 2), ht.balken(0.1, 0.1, DD / 2, hg - 0.1), ht.balken(DD - 0.1, 0.1, DD / 2, hg - 0.1)]
+  let yr = hg * 0.42
+  let xr = DD / 2 * 0.42
+  gb.push(ht.balken(xr, yr, DD - xr, yr, ht.B * 0.9))
+  gb.push(ht.balken(DD / 2, ht.B, DD / 2, hg - 0.3))
+  for x in [DD * 0.25, DD * 0.75] {
+    gb.push(ht.balken(x, ht.B, x, yr - ht.B / 2))
+  }
+  gb.push(ht.balken(DD * 0.25 + 0.1, ht.B, DD / 2 - 0.1, yr - ht.B / 2, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
+  gb.push(ht.balken(DD * 0.75 - 0.1, ht.B, DD / 2 + 0.1, yr - ht.B / 2, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
+  for b in gb {
+    t.push(ht.teil(gieb(b), M.balken, "giebelfachwerk"))
+  }
+  // die Fenster zwischen Sparren und Ständern: geprüft, dass sie frei stehen
+  let sparren_innen = fn(y) { return 0.1 + (y - 0.1) * (DD / 2 - 0.1) / (hg - 0.2) + ht.B / 2 / math.sin_deg(math.atan2(hg - 0.2, DD / 2 - 0.1) * 180 / math.pi) }
+  for o in gf {
+    assert(o.x >= sparren_innen(o.y + o.h) + 0.05 && o.x + o.w <= DD * 0.25 - ht.B / 2 - 0.05 || o.x >= DD * 0.75 + ht.B / 2 + 0.05 && o.x + o.w <= DD - sparren_innen(o.y + o.h) - 0.05, "Giebelfenster bei ${o.x} stößt an Sparren oder Ständer")
+    for p in ht.fenster(o.w, o.h, {bank: "eiche"}) {
+      t.push(ht.teil(gieb(p.m.move(o.x, o.y, 0)), p.mat, p.name))
+    }
+  }
+  // Schornstein: sein Fuß unter der Dachfläche an seiner vorderen Kante
+  let zs = dmitte[1] - 0.5
+  let tn = math.tan_deg(NEIGUNG)
+  let fuss = yd + hg - (0.5 + 0.3) * tn - 0.1
+  for p in ht.schornstein(0.6, 0.6, yd + hg + 0.6 - fuss) {
+    t.push(ht.teil(p.m.move(1.6, fuss, zs), p.mat, p.name))
+  }
+  // die Rinne vorn: vom linken Rand bis vor den Erker (dort ein Boden), das Fallrohr links an den Fassaden hinunter
+  let y_rinne = yd - ue_t * tn
+  let z_rinne = jw + ue_t + 0.02
+  let x_r0 = links ? 0.05 : -0.2
+  let x_r1 = cx - math.sqrt((R + 0.15) * (R + 0.15) - (z_rinne - cz) * (z_rinne - cz))
+  t.push(ht.teil(ht.rinne(x_r1 - x_r0).move((x_r0 + x_r1) / 2, y_rinne, z_rinne), "zink", "rinne"))
+  for p in ht.fallrohr(y_rinne, z_rinne, [[H0 + H1, J1 + J2], [H0, J1], [0, 0]]) {
+    t.push(ht.teil(p.m.move(0.35, 0, 0), p.mat, p.name))
+  }
+  if links {
+    ht.pruefe_breite(t, 0, 99, "Eckhaus")
+  }
+  return t
+}

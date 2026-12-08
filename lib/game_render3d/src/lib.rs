@@ -18,6 +18,12 @@
 //                      up (models.rs)
 //   (G7i) Figure       a figure of rigid parts on lib/anim's skeleton: each part a mesh on a bone at an offset, one
 //                      instance; update(scene, place, model) moves the instances by the posed bones (figure.rs)
+//   (GAME2 wave 2a) SkinnedFigure   a figure of skinned meshes on lib/anim's skeleton: a posed mesh and an instance per
+//                      part, update(scene, place, model) sets the joints (model placements times the skin's inverse bind
+//                      matrices, joint_palette) for render3d's skinning on the GPU (skinned.rs)
+//   (GAME2 wave 3a) CellScene   the cells of lib/game's Streamer in a scene: the pack's KTX2 textures on Assets (BC7 up as it
+//                      is on a renderer with compressed textures, else decoded on the loader's thread), a cell's meshes and
+//                      instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs)
 //
 // Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 // same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -44,9 +50,13 @@ use game::{Entity, Pose, View, World};
 use gpu::{GpuError, Result};
 use render3d::{Camera, Instance, InstanceId, MaterialId, MeshId, Renderer, Scene};
 
+/// (GAME2 wave 3a) a streamed world's cells in a render3d scene, the scene's origin from lib/game's Origin
+pub mod cells;
 mod figure;
 mod models;
+mod skinned;
 pub use figure::{Figure, FigurePart, FigureStats, part_transform, placement};
+pub use skinned::{SkinnedFigure, SkinnedPart, joint_palette, skin_bones};
 pub use models::{Image, Model, ModelRef, ModelStats, Models, Part, Textures, IMAGE_PIXELS};
 
 /// what an entity looks like: a mesh and a material of the renderer the scene belongs to
