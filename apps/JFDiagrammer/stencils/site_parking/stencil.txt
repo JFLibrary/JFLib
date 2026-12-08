@@ -1,0 +1,16 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Parkplätze und Straßen (SH-194, JD47): Draufsichten in echter Größe (Masterseiten 1:100, große Anlagen 1:200).
+# Erzeugt von make_site.py.
+# Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Stellplätze nach EAR 05 (2,50 x 5,00 m), die Zahl einer Reihe per Ziehen oder in den Shape-Daten; Straßen
+# als Streifen auf der Achse (Zebrastreifen docken hinein), Markierungen in echter Breite.
+stencil: Parking and Roads
+file: site_parking
+name.de: Parkplätze und Straßen
+name.en: Parking and Roads
+name.es: Aparcamientos y calles
+name.it: Parcheggi e strade
+name.fr: Parkings et routes
+category: outdoor
+masters: parking_row_1, parking_space_1, straight_road, zebra_crossing, parking_row_2, radial_parking_row_1, radial_parking_row_2, parking_space_2, parking_bay_1, parking_bay_2, median_island_1, median_island_2, end_island_1, end_island_2, parking_island, corner_curb_1, corner_curb_2, corner_curb_3, dropped_curb, curb_ramp, junction_area, curved_road, road_junction_1, road_junction_2, traffic_island
+quick: 4

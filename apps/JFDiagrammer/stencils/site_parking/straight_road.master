@@ -1,0 +1,230 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Gerade Straße (SH-194; SH-164 „Straßen“): Streifen der Wege (KIND_WAY), 6,50 m breit, Asphalt in der kräftigeren Füllung des Designs ohne Umriss,
+# Leitlinie in der Mitte weiß 12 cm, 3 m Strich, 6 m Lücke (bis 60 Striche, 540 m).
+master: Straight road
+name.de: Gerade Straße
+name.en: Straight road
+name.es: Calle recta
+name.it: Strada diritta
+name.fr: Route droite
+prompt.de: Straße auf ihrer Achse mit unterbrochener Leitlinie: ziehen Sie die Enden, die Breite steht in den Shape-Daten; ein Zebrastreifen rastet ein.
+prompt.en: Road on its axis with a broken centre line: drag its ends, the width is in the shape data; a zebra crossing snaps in.
+prompt.es: Calle sobre su eje con línea discontinua: arrastre los extremos, la anchura está en los datos de forma; un paso de cebra encaja.
+prompt.it: Strada sul suo asse con linea tratteggiata: trascinarne le estremità, la larghezza è nei dati della forma; le strisce pedonali si inseriscono.
+prompt.fr: Route sur son axe avec ligne discontinue : faites glisser ses extrémités, la largeur est dans les données de forme ; un passage piéton s'insère.
+keywords.de: Straße, Fahrbahn, Leitlinie, Gemeindestraße, Erschließung, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: road, street, carriageway, centre line, access road, traffic, road, parking, site plan, traffic planning
+keywords.es: calle, carretera, calzada, línea central, tráfico, calle, aparcamiento, plano de situación
+keywords.it: strada, carreggiata, linea di mezzeria, traffico, strada, parcheggio, planimetria
+keywords.fr: route, rue, chaussée, ligne médiane, circulation, route, parking, plan de masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 4875 mm
+BeginX.us = 191.92913 in
+BeginY = 8125 mm
+BeginY.us = 319.88189 in
+EndX = 34875 mm
+EndX.us = 1373.0315 in
+EndY = 8125 mm
+EndY.us = 319.88189 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 106
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),50))
+FillBkgnd = FillForegnd
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = User.MW/User.S
+LineCap = 1
+LinePattern = 1
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# Art (2 Zäune und Mauern, 3 Wege und Straßen, 4 Hecken): gleiche Arten verbinden sich
+JFD_DockKind: Value = 3
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Breite der Leitlinie: 12 cm, höchstens 5 % der Fahrbahnbreite
+MW: Value = MIN(120 mm,Height*0.05)
+    Value.us = MIN(4.72441 in,Height*0.05)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Fahrbahn"
+       Prompt.en = "Width of the carriageway"
+       Prompt.es = "Anchura de la calzada"
+       Prompt.it = "Larghezza della carreggiata"
+       Prompt.fr = "Largeur de la chaussée"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 6.5 m
+       Value.us = 21.3 ft
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# Fahrbahn
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Leitlinie: 3 m Strich, 6 m Lücke; was über das Ende reicht, hat die Länge 0
+[Geometry]
+NoFill = TRUE
+MoveTo  X = MIN(Width,3000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,6000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,12000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,15000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,21000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,24000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,30000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,33000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,39000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,42000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,48000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,51000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,57000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,60000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,66000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,69000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,75000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,78000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,84000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,87000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,93000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,96000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,102000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,105000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,111000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,114000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,120000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,123000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,129000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,132000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,138000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,141000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,147000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,150000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,156000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,159000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,165000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,168000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,174000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,177000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,183000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,186000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,192000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,195000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,201000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,204000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,210000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,213000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,219000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,222000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,228000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,231000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,237000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,240000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,246000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,249000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,255000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,258000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,264000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,267000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,273000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,276000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,282000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,285000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,291000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,294000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,300000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,303000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,309000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,312000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,318000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,321000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,327000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,330000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,336000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,339000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,345000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,348000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,354000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,357000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,363000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,366000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,372000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,375000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,381000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,384000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,390000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,393000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,399000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,402000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,408000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,411000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,417000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,420000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,426000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,429000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,435000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,438000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,444000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,447000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,453000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,456000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,462000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,465000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,471000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,474000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,480000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,483000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,489000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,492000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,498000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,501000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,507000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,510000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,516000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,519000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,525000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,528000 mm); Y = Height*0.5
+MoveTo  X = MIN(Width,534000 mm); Y = Height*0.5
+LineTo  X = MIN(Width,537000 mm); Y = Height*0.5

@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Krankenwagen (SH-176; Visio: „Krankenwa…“): RTW 6,50 x 2,20 m; Kofferaufbau 4,30 m mit Dachluke, das schmalere
+# Fahrerhaus (2,00 m) mit Haube und Frontscheibe mit Fuge davor, der Blaulichtbalken quer über sein Dach wie beim
+# Polizeiwagen.
+master: Ambulance
+name.de: Krankenwagen
+name.en: Ambulance
+name.es: Ambulancia
+name.it: Ambulanza
+name.fr: Ambulance
+prompt.de: Rettungswagen (RTW) mit Kofferaufbau und Blaulichtbalken. Von oben, maßstäblich (6,5 x 2,2 m), die Fahrtrichtung nach rechts.
+prompt.en: Ambulance with a box body and a light bar. Top view, to scale (6.5 x 2.2 m), driving to the right.
+prompt.es: Ambulancia con caja y barra de luces. Vista superior, a escala (6,5 x 2,2 m), hacia la derecha.
+prompt.it: Ambulanza con cellula sanitaria e barra luminosa. Vista dall'alto, in scala (6,5 x 2,2 m), verso destra.
+prompt.fr: Ambulance avec cellule sanitaire et rampe lumineuse. Vue de dessus, à l'échelle (6,5 x 2,2 m), vers la droite.
+keywords.de: Rettungswagen, Krankenwagen, RTW, Rettungsdienst, Einsatzfahrzeug, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: ambulance, rescue vehicle, paramedic, emergency vehicle, vehicle, top view, traffic, site plan, to scale
+keywords.es: ambulancia, vehículo de emergencia, rescate, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: ambulanza, soccorso, mezzo di emergenza, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: ambulance, secours, véhicule d'urgence, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 6500 mm
+Width.us = 255.90551 in
+Height = 2420 mm
+Height.us = 95.27559 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Kofferaufbau
+[Geometry]
+MoveTo  X = 0; Y = Height*0.04545
+LineTo  X = Width*0.66154-User.J*0.5; Y = Height*0.04545
+LineTo  X = Width*0.66154-User.J*0.5; Y = Height*0.95455
+LineTo  X = 0; Y = Height*0.95455
+LineTo  X = 0; Y = Height*0.04545
+
+# Dachluke (Loch)
+[Geometry]
+MoveTo  X = Width*0.23077; Y = Height*0.35537
+LineTo  X = Width*0.33846; Y = Height*0.35537
+LineTo  X = Width*0.33846; Y = Height*0.64463
+LineTo  X = Width*0.23077; Y = Height*0.64463
+LineTo  X = Width*0.23077; Y = Height*0.35537
+
+# Fahrerhaus mit Haube
+[Geometry]
+MoveTo  X = Width*0.67385+User.J*0.5; Y = Height*0.08678
+LineTo  X = Width*0.94154; Y = Height*0.08678
+LineTo  X = Width; Y = Height*0.2438
+LineTo  X = Width; Y = Height*0.7562
+LineTo  X = Width*0.94154; Y = Height*0.91322
+LineTo  X = Width*0.67385+User.J*0.5; Y = Height*0.91322
+LineTo  X = Width*0.66154+User.J*0.5; Y = Height*0.88017
+LineTo  X = Width*0.66154+User.J*0.5; Y = Height*0.11983
+LineTo  X = Width*0.67385+User.J*0.5; Y = Height*0.08678
+
+# Blaulichtbalken: Loch im Dach
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0.16942
+LineTo  X = Width*0.73846; Y = Height*0.16942
+LineTo  X = Width*0.73846; Y = Height*0.83058
+LineTo  X = Width*0.7; Y = Height*0.83058
+LineTo  X = Width*0.7; Y = Height*0.16942
+
+# Blaulichtbalken
+[Geometry]
+MoveTo  X = Width*0.7+User.J; Y = Height*0.16942+User.J
+LineTo  X = Width*0.73846-User.J; Y = Height*0.16942+User.J
+LineTo  X = Width*0.73846-User.J; Y = Height*0.83058-User.J
+LineTo  X = Width*0.7+User.J; Y = Height*0.83058-User.J
+LineTo  X = Width*0.7+User.J; Y = Height*0.16942+User.J
+
+# Windschutzscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.81538; Y = Height*0.19421
+LineTo  X = Width*0.87692; Y = Height*0.14876
+LineTo  X = Width*0.87692; Y = Height*0.85124
+LineTo  X = Width*0.81538; Y = Height*0.80579
+LineTo  X = Width*0.81538; Y = Height*0.19421
+
+# Spiegel
+[Geometry]
+MoveTo  X = Width*0.8; Y = 0
+LineTo  X = Width*0.82154; Y = 0
+LineTo  X = Width*0.82154; Y = Height*0.08678-User.J
+LineTo  X = Width*0.8; Y = Height*0.08678-User.J
+LineTo  X = Width*0.8; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.8; Y = Height*0.91322+User.J
+LineTo  X = Width*0.82154; Y = Height*0.91322+User.J
+LineTo  X = Width*0.82154; Y = Height
+LineTo  X = Width*0.8; Y = Height
+LineTo  X = Width*0.8; Y = Height*0.91322+User.J

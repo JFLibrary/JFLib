@@ -1,0 +1,40 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Metallpfosten (SH-178, Visio: „Metallpfost…“): Rohr Ø 60 mm als Ring (Wand 6 mm, die Öffnung ein Loch).
+master: Metal post
+name.de: Metallpfosten
+name.en: Metal post
+name.es: Poste metálico
+name.it: Palo metallico
+name.fr: Poteau métallique
+prompt.de: Metallpfosten von oben (Rohr Ø 6 cm), in echter Größe.
+prompt.en: Metal post from above (tube Ø 6 cm), in real size.
+prompt.es: Poste metálico visto desde arriba (tubo Ø 6 cm), a tamaño real.
+prompt.it: Palo metallico visto dall'alto (tubo Ø 6 cm), in grandezza reale.
+prompt.fr: Poteau métallique vu de dessus (tube Ø 6 cm), en grandeur réelle.
+keywords.de: Pfosten, Metallpfosten, Rohrpfosten, Zaunpfosten, Stahlpfosten, Garten, Gartenplan, Außenanlage, Lageplan
+keywords.en: post, metal post, tube post, fence post, steel post, garden, garden plan, landscaping, site plan
+keywords.es: poste, poste metálico, poste de valla, tubo, jardín, plano de jardín, exteriores, plano de situación
+keywords.it: palo, palo metallico, paletto, tubo, giardino, progetto del giardino, esterni, planimetria
+keywords.fr: poteau, poteau métallique, piquet, tube, jardin, plan de jardin, aménagement extérieur, plan de masse
+scale: 1:100
+
+[Shape]
+Width = 60 mm
+Width.us = 2.3622 in
+Height = 60 mm
+Height.us = 2.3622 in
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 5 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+
+# Rohr
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# Rohr innen (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.4; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.4

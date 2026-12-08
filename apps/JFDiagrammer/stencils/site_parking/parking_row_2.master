@@ -1,0 +1,168 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Parkstreifen 2 (SH-194): Stellplätze senkrecht, Prop.Count 1 bis 30 zu Prop.SpaceWidth x Prop.SpaceDepth;
+# Width = Anzahl x Breite (Ziehen schickt per SETATREF die gerundete Anzahl in die Shape-Daten), Asphalt in der kräftigeren Füllung des Designs ohne
+# Umriss, die Trennlinien und die hintere Linie weiß in echter Breite (12 cm); Einfahrt unten.
+master: Parking row 2
+name.de: Parkstreifen 2
+name.en: Parking row 2
+name.es: Fila de aparcamiento 2
+name.it: Fila di parcheggi 2
+name.fr: Rangée de stationnement 2
+prompt.de: Reihe von Stellplätzen senkrecht zur Fahrgasse (2,50 x 5,00 m); ziehen Sie die Breite oder setzen Sie die Anzahl in den Shape-Daten.
+prompt.en: Row of parking spaces at right angles to the aisle (2.50 x 5.00 m); drag the width or set the number in the shape data.
+prompt.es: Fila de plazas en batería (2,50 x 5,00 m); arrastre la anchura o fije el número en los datos de forma.
+prompt.it: Fila di posti a pettine (2,50 x 5,00 m); trascinare la larghezza o impostare il numero nei dati della forma.
+prompt.fr: Rangée de places en bataille (2,50 x 5,00 m) ; tirez la largeur ou réglez le nombre dans les données de forme.
+keywords.de: Parkplatz, Stellplätze, Parkstreifen, Senkrechtparken, Parkierung, EAR, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: parking, parking spaces, parking row, perpendicular parking, traffic, road, parking, site plan, traffic planning
+keywords.es: aparcamiento, plazas, batería, tráfico, calle, aparcamiento, plano de situación
+keywords.it: parcheggio, posti auto, pettine, traffico, strada, parcheggio, planimetria
+keywords.fr: parking, places, stationnement en bataille, circulation, route, parking, plan de masse
+scale: 1:100
+
+[Shape]
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+Width = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(30,ROUND(SETATREFEXPR()/Prop.SpaceWidth,0)))))*Prop.SpaceWidth
+Width.us = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(30,ROUND(SETATREFEXPR()/Prop.SpaceWidth,0)))))*Prop.SpaceWidth
+Height = SETATREF(Prop.SpaceDepth,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.SpaceDepth,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillMatrix = 4
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = User.MW/User.S
+LineCap = 1
+LinePattern = 1
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Breite der Markierungen: 12 cm, höchstens 5 % der kleineren Seite
+MW: Value = MIN(120 mm,MIN(Width,Height)*0.05)
+    Value.us = MIN(4.72441 in,MIN(Width,Height)*0.05)
+# Stellplätze 1 bis 30
+N: Value = INT(MAX(1,MIN(30,Prop.Count)))
+
+[Property]
+Count: Type = 2
+       Label.de = "Stellplätze"
+       Label.en = "Spaces"
+       Label.es = "Plazas"
+       Label.it = "Posti"
+       Label.fr = "Places"
+       Prompt.de = "Anzahl der Stellplätze (1 bis 30); Ziehen an der Breite ändert sie"
+       Prompt.en = "Number of parking spaces (1 to 30); dragging the width changes it"
+       Prompt.es = "Número de plazas (1 a 30); arrastrar la anchura lo cambia"
+       Prompt.it = "Numero di posti (da 1 a 30); trascinare la larghezza lo cambia"
+       Prompt.fr = "Nombre de places (1 à 30) ; tirer la largeur le modifie"
+       Format = "0"
+       Value = 4
+SpaceWidth: Type = 2
+            Label.de = "Stellplatzbreite"
+            Label.en = "Space width"
+            Label.es = "Anchura de plaza"
+            Label.it = "Larghezza del posto"
+            Label.fr = "Largeur de place"
+            Prompt.de = "Breite eines Stellplatzes"
+            Prompt.en = "Width of one parking space"
+            Prompt.es = "Anchura de una plaza"
+            Prompt.it = "Larghezza di un posto"
+            Prompt.fr = "Largeur d'une place"
+            Format = "0.## u"
+            Format.us = "0.# u"
+            Value = 2.5 m
+            Value.us = 8.2 ft
+SpaceDepth: Type = 2
+            Label.de = "Stellplatztiefe"
+            Label.en = "Space depth"
+            Label.es = "Profundidad de plaza"
+            Label.it = "Profondità del posto"
+            Label.fr = "Profondeur de place"
+            Prompt.de = "Tiefe eines Stellplatzes"
+            Prompt.en = "Depth of one parking space"
+            Prompt.es = "Profundidad de una plaza"
+            Prompt.it = "Profondità di un posto"
+            Prompt.fr = "Profondeur d'une place"
+            Format = "0.## u"
+            Format.us = "0.# u"
+            Value = 5 m
+            Value.us = 16.4 ft
+
+# Asphalt
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Markierung: hintere Linie und die Trennlinien (die über User.N liegen auf der letzten)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width*MIN(1,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(1,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(2,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(2,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(3,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(3,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(4,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(4,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(5,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(5,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(6,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(6,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(7,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(7,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(8,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(8,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(9,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(9,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(10,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(10,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(11,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(11,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(12,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(12,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(13,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(13,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(14,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(14,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(15,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(15,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(16,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(16,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(17,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(17,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(18,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(18,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(19,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(19,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(20,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(20,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(21,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(21,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(22,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(22,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(23,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(23,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(24,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(24,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(25,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(25,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(26,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(26,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(27,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(27,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(28,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(28,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(29,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(29,User.N)/User.N; Y = Height
+MoveTo  X = Width*MIN(30,User.N)/User.N; Y = 0
+LineTo  X = Width*MIN(30,User.N)/User.N; Y = Height

@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Basketball-Dreipunktelinie (SH-209): Markierung allein, 8,325 x 13,20 m, die Grundlinie links: Bogen 6,75 m um den Punkt
+# unter dem Korb (1,575 m vor der Grundlinie), gerade Stücke 0,90 m von den Seitenlinien eines 15 m breiten Felds
+# (FIBA Art. 2.4.4); Linie weiß 5 cm mit dünnem Rand in der Variantenfarbe, eine Gruppe aus Rand und Linie.
+master: Basketball three-point line
+name.de: Basketball-Dreipunktelinie
+name.en: Basketball three-point line
+name.es: Línea de tres puntos
+name.it: Linea da tre punti
+name.fr: Ligne à trois points
+prompt.de: Dreipunktelinie des Basketballfelds nach FIBA (6,75 m), nur die Markierung.
+prompt.en: Three-point line of a basketball court to FIBA rules (6.75 m), the marking only.
+prompt.es: Línea de tres puntos de baloncesto según la FIBA (6,75 m), solo la marca.
+prompt.it: Linea da tre punti secondo la FIBA (6,75 m), solo la segnatura.
+prompt.fr: Ligne à trois points de basket-ball selon la FIBA (6,75 m), marquage seul.
+keywords.de: Dreipunktelinie, Dreier, Basketball, FIBA, Sport, Sportplatz, Spielfeld, Lageplan
+keywords.en: three-point line, three-pointer, basketball, FIBA, sports, sports ground, playing field, site plan
+keywords.es: línea de tres, triple, baloncesto, deporte, campo deportivo, terreno de juego
+keywords.it: linea da tre, tripla, pallacanestro, sport, campo sportivo, terreno di gioco
+keywords.fr: ligne à trois points, basket-ball, sport, terrain de sport, aire de jeu
+scale: 1:200
+
+[Shape]
+Width = 8325 mm
+Width.us = 327.75591 in
+Height = 13200 mm
+Height.us = 519.68504 in
+SelectMode = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Part Edge]
+
+[Shape]
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+LineWeight = MAX(50 mm*MIN(1,MIN(Width/(8325 mm),Height/(13200 mm)))/Sheet.1!User.S,0.35 pt)+0.7 pt
+LineWeight.us = MAX(1.9685 in*MIN(1,MIN(Width/(327.75591 in),Height/(519.68504 in)))/Sheet.1!User.S,0.35 pt)+0.7 pt
+LineCap = 1
+LinePattern = 1
+
+# Dreipunktelinie: Rand in der Variantenfarbe
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.00189
+LineTo  X = Width*0.35885; Y = Height*0.00189
+EllipticalArcTo  X = Width*0.997; Y = Height*0.5; A = Width*0.81752; B = Height*0.17981; C = 0 deg; D = Width/Height*1.58559
+EllipticalArcTo  X = Width*0.35885; Y = Height*0.99811; A = Width*0.81752; B = Height*0.82019; C = 0 deg; D = Width/Height*1.58559
+LineTo  X = 0; Y = Height*0.99811
+
+[Part Lines]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = MAX(50 mm*MIN(1,MIN(Width/(8325 mm),Height/(13200 mm)))/Sheet.1!User.S,0.35 pt)
+LineWeight.us = MAX(1.9685 in*MIN(1,MIN(Width/(327.75591 in),Height/(519.68504 in)))/Sheet.1!User.S,0.35 pt)
+LineCap = 1
+LinePattern = 1
+
+# Dreipunktelinie (weiß)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.00189
+LineTo  X = Width*0.35885; Y = Height*0.00189
+EllipticalArcTo  X = Width*0.997; Y = Height*0.5; A = Width*0.81752; B = Height*0.17981; C = 0 deg; D = Width/Height*1.58559
+EllipticalArcTo  X = Width*0.35885; Y = Height*0.99811; A = Width*0.81752; B = Height*0.82019; C = 0 deg; D = Width/Height*1.58559
+LineTo  X = 0; Y = Height*0.99811

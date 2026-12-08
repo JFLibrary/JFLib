@@ -1,0 +1,129 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Parkscheinautomat (SH-214, Visio: „Zahlautomat“): 0,60 x 0,42 m; vorn das schräge Bedienfeld mit Anzeige und
+# Kartenschlitz (Löcher), dahinter das Gehäusedach mit dem Solarmodul (Rahmen mit Loch, darin 4 x 2 Zellen), je mit Fuge.
+# Deutung: Zahlautomat als Parkscheinautomat.
+master: Pay station
+name.de: Parkscheinautomat
+name.en: Pay station
+name.es: Parquímetro
+name.it: Parcometro
+name.fr: Horodateur
+prompt.de: Parkscheinautomat von oben: Gehäuse mit Solarmodul auf dem Dach, vorn das Bedienfeld mit Anzeige und Kartenschlitz.
+prompt.en: Parking pay station from above: housing with a solar module on top, the control panel with display and card slot in front.
+prompt.es: Parquímetro visto desde arriba: carcasa con módulo solar arriba, delante el panel con pantalla y ranura.
+prompt.it: Parcometro visto dall'alto: armadio con modulo solare sopra, davanti il pannello con display e fessura.
+prompt.fr: Horodateur vu de dessus : boîtier avec module solaire sur le toit, devant le panneau avec écran et fente.
+keywords.de: Parkscheinautomat, Parkautomat, Parkuhr, Parkschein, Verkehr, Straße, Parkplatz, Lageplan
+keywords.en: pay station, parking meter, ticket machine, traffic, road, car park, site plan
+keywords.es: parquímetro, expendedor de tiques, tráfico, calle, aparcamiento
+keywords.it: parcometro, distributore di biglietti, traffico, strada, parcheggio
+keywords.fr: horodateur, parcmètre, ticket, circulation, route, parking
+scale: 1:100
+
+[Shape]
+Width = 600 mm
+Width.us = 23.62205 in
+Height = 420 mm
+Height.us = 16.53543 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Bedienfeld
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.28571-User.J*0.5
+LineTo  X = 0; Y = Height*0.28571-User.J*0.5
+LineTo  X = 0; Y = 0
+
+# Anzeige (Loch)
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.07143
+LineTo  X = Width*0.5; Y = Height*0.07143
+LineTo  X = Width*0.5; Y = Height*0.22619
+LineTo  X = Width*0.1; Y = Height*0.22619
+LineTo  X = Width*0.1; Y = Height*0.07143
+
+# Kartenschlitz (Loch)
+[Geometry]
+MoveTo  X = Width*0.65; Y = Height*0.12381
+LineTo  X = Width*0.9; Y = Height*0.12381
+LineTo  X = Width*0.9; Y = Height*0.17143
+LineTo  X = Width*0.65; Y = Height*0.17143
+LineTo  X = Width*0.65; Y = Height*0.12381
+
+# Gehäusedach
+[Geometry]
+MoveTo  X = 0; Y = Height*0.28571+User.J*0.5
+LineTo  X = Width; Y = Height*0.28571+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.28571+User.J*0.5
+
+# Solarmodul (Loch)
+[Geometry]
+MoveTo  X = Width*0.075; Y = Height*0.39286
+LineTo  X = Width*0.925; Y = Height*0.39286
+LineTo  X = Width*0.925; Y = Height*0.89286
+LineTo  X = Width*0.075; Y = Height*0.89286
+LineTo  X = Width*0.075; Y = Height*0.39286
+
+# Solarzellen
+[Geometry]
+MoveTo  X = Width*0.075+User.J; Y = Height*0.39286+User.J
+LineTo  X = Width*0.2875-User.J*0.5; Y = Height*0.39286+User.J
+LineTo  X = Width*0.2875-User.J*0.5; Y = Height*0.64286-User.J*0.5
+LineTo  X = Width*0.075+User.J; Y = Height*0.64286-User.J*0.5
+LineTo  X = Width*0.075+User.J; Y = Height*0.39286+User.J
+
+[Geometry]
+MoveTo  X = Width*0.2875+User.J*0.5; Y = Height*0.39286+User.J
+LineTo  X = Width*0.5-User.J*0.5; Y = Height*0.39286+User.J
+LineTo  X = Width*0.5-User.J*0.5; Y = Height*0.64286-User.J*0.5
+LineTo  X = Width*0.2875+User.J*0.5; Y = Height*0.64286-User.J*0.5
+LineTo  X = Width*0.2875+User.J*0.5; Y = Height*0.39286+User.J
+
+[Geometry]
+MoveTo  X = Width*0.5+User.J*0.5; Y = Height*0.39286+User.J
+LineTo  X = Width*0.7125-User.J*0.5; Y = Height*0.39286+User.J
+LineTo  X = Width*0.7125-User.J*0.5; Y = Height*0.64286-User.J*0.5
+LineTo  X = Width*0.5+User.J*0.5; Y = Height*0.64286-User.J*0.5
+LineTo  X = Width*0.5+User.J*0.5; Y = Height*0.39286+User.J
+
+[Geometry]
+MoveTo  X = Width*0.7125+User.J*0.5; Y = Height*0.39286+User.J
+LineTo  X = Width*0.925-User.J; Y = Height*0.39286+User.J
+LineTo  X = Width*0.925-User.J; Y = Height*0.64286-User.J*0.5
+LineTo  X = Width*0.7125+User.J*0.5; Y = Height*0.64286-User.J*0.5
+LineTo  X = Width*0.7125+User.J*0.5; Y = Height*0.39286+User.J
+
+[Geometry]
+MoveTo  X = Width*0.075+User.J; Y = Height*0.64286+User.J*0.5
+LineTo  X = Width*0.2875-User.J*0.5; Y = Height*0.64286+User.J*0.5
+LineTo  X = Width*0.2875-User.J*0.5; Y = Height*0.89286-User.J
+LineTo  X = Width*0.075+User.J; Y = Height*0.89286-User.J
+LineTo  X = Width*0.075+User.J; Y = Height*0.64286+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.2875+User.J*0.5; Y = Height*0.64286+User.J*0.5
+LineTo  X = Width*0.5-User.J*0.5; Y = Height*0.64286+User.J*0.5
+LineTo  X = Width*0.5-User.J*0.5; Y = Height*0.89286-User.J
+LineTo  X = Width*0.2875+User.J*0.5; Y = Height*0.89286-User.J
+LineTo  X = Width*0.2875+User.J*0.5; Y = Height*0.64286+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.5+User.J*0.5; Y = Height*0.64286+User.J*0.5
+LineTo  X = Width*0.7125-User.J*0.5; Y = Height*0.64286+User.J*0.5
+LineTo  X = Width*0.7125-User.J*0.5; Y = Height*0.89286-User.J
+LineTo  X = Width*0.5+User.J*0.5; Y = Height*0.89286-User.J
+LineTo  X = Width*0.5+User.J*0.5; Y = Height*0.64286+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.7125+User.J*0.5; Y = Height*0.64286+User.J*0.5
+LineTo  X = Width*0.925-User.J; Y = Height*0.64286+User.J*0.5
+LineTo  X = Width*0.925-User.J; Y = Height*0.89286-User.J
+LineTo  X = Width*0.7125+User.J*0.5; Y = Height*0.89286-User.J
+LineTo  X = Width*0.7125+User.J*0.5; Y = Height*0.64286+User.J*0.5

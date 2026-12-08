@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Pförtnerhaus (SH-214, Visio: „Wächterhä…“): 3,00 x 2,50 m im Grundriss (geschnitten wie ein Raum): Wände 17,5 cm als
+# vier Eckstücke, Fenster vorn (1,80 m) und an beiden Seiten (1,10 m) als Scheiben in der Wandmitte, hinten die Tür
+# (0,90 m) nach innen offen mit dem Aufschlag als Linie, innen der Tresen am Frontfenster; je mit Fuge.
+master: Guard house
+name.de: Pförtnerhaus
+name.en: Guard house
+name.es: Caseta de vigilancia
+name.it: Guardiola
+name.fr: Poste de garde
+prompt.de: Pförtnerhaus im Grundriss (3,00 x 2,50 m): Wände, Fenster nach drei Seiten, Tür hinten und der Tresen am Frontfenster.
+prompt.en: Guard house in plan (3.00 x 2.50 m): walls, windows on three sides, the door at the back and the counter at the front window.
+prompt.es: Caseta de vigilancia en planta (3,00 x 2,50 m): muros, ventanas en tres lados, la puerta detrás y el mostrador junto a la ventana.
+prompt.it: Guardiola in pianta (3,00 x 2,50 m): muri, finestre su tre lati, la porta dietro e il bancone alla finestra anteriore.
+prompt.fr: Poste de garde en plan (3,00 x 2,50 m) : murs, fenêtres sur trois côtés, la porte à l'arrière et le comptoir à la fenêtre.
+keywords.de: Pförtnerhaus, Pförtnerloge, Wachhaus, Stadtmobiliar, Außenanlage, Platz, Park, Lageplan
+keywords.en: guard house, gatehouse, security booth, street furniture, outdoor, square, park, site plan
+keywords.es: caseta, garita, control de acceso, mobiliario urbano, exterior, plaza, parque
+keywords.it: guardiola, portineria, casotto, arredo urbano, esterno, piazza, parco
+keywords.fr: poste de garde, loge, guérite, mobilier urbain, extérieur, place, parc
+scale: 1:100
+
+[Shape]
+Width = 3000 mm
+Width.us = 118.11024 in
+Height = 2500 mm
+Height.us = 98.4252 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Wände (vier Eckstücke)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.2; Y = 0
+LineTo  X = Width*0.2; Y = Height*0.07
+LineTo  X = Width*0.05833; Y = Height*0.07
+LineTo  X = Width*0.05833; Y = Height*0.28
+LineTo  X = 0; Y = Height*0.28
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.8; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.28
+LineTo  X = Width*0.94167; Y = Height*0.28
+LineTo  X = Width*0.94167; Y = Height*0.07
+LineTo  X = Width*0.8; Y = Height*0.07
+LineTo  X = Width*0.8; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.94167; Y = Height*0.72
+LineTo  X = Width; Y = Height*0.72
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.9; Y = Height
+LineTo  X = Width*0.9; Y = Height*0.93
+LineTo  X = Width*0.94167; Y = Height*0.93
+LineTo  X = Width*0.94167; Y = Height*0.72
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.72
+LineTo  X = Width*0.05833; Y = Height*0.72
+LineTo  X = Width*0.05833; Y = Height*0.93
+LineTo  X = Width*0.6; Y = Height*0.93
+LineTo  X = Width*0.6; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.72
+
+# Fenster
+[Geometry]
+MoveTo  X = Width*0.2+User.J; Y = Height*0.023
+LineTo  X = Width*0.8-User.J; Y = Height*0.023
+LineTo  X = Width*0.8-User.J; Y = Height*0.047
+LineTo  X = Width*0.2+User.J; Y = Height*0.047
+LineTo  X = Width*0.2+User.J; Y = Height*0.023
+
+[Geometry]
+MoveTo  X = Width*0.01917; Y = Height*0.28+User.J
+LineTo  X = Width*0.03917; Y = Height*0.28+User.J
+LineTo  X = Width*0.03917; Y = Height*0.72-User.J
+LineTo  X = Width*0.01917; Y = Height*0.72-User.J
+LineTo  X = Width*0.01917; Y = Height*0.28+User.J
+
+[Geometry]
+MoveTo  X = Width*0.96083; Y = Height*0.28+User.J
+LineTo  X = Width*0.98083; Y = Height*0.28+User.J
+LineTo  X = Width*0.98083; Y = Height*0.72-User.J
+LineTo  X = Width*0.96083; Y = Height*0.72-User.J
+LineTo  X = Width*0.96083; Y = Height*0.28+User.J
+
+# Tresen
+[Geometry]
+MoveTo  X = Width*0.05833+User.J; Y = Height*0.07+User.J
+LineTo  X = Width*0.94167-User.J; Y = Height*0.07+User.J
+LineTo  X = Width*0.94167-User.J; Y = Height*0.24
+LineTo  X = Width*0.05833+User.J; Y = Height*0.24
+LineTo  X = Width*0.05833+User.J; Y = Height*0.07+User.J
+
+# Türflügel
+[Geometry]
+MoveTo  X = Width*0.88667; Y = Height*0.57
+LineTo  X = Width*0.9; Y = Height*0.57
+LineTo  X = Width*0.9; Y = Height*0.93-User.J
+LineTo  X = Width*0.88667; Y = Height*0.93-User.J
+LineTo  X = Width*0.88667; Y = Height*0.57
+
+# Aufschlag
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.9; Y = Height*0.57
+ArcTo  X = Width*0.6; Y = Height*0.93; A = -Width*0.08787

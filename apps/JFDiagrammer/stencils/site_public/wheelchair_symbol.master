@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Rollstuhl-Markierung (SH-214, Visio: „Barrierefrei…“): Feld 1,50 x 1,50 m in der kräftigeren Füllung des Designs ohne
+# Umriss, darauf ein Rollstuhl von der Seite in Weiß (THEMEVAL("Light")), Strichbreite 10 cm in echter Größe (User.MW,
+# höchstens 7 % der kleineren Seite), runde Enden.  Eigene Zeichnung: der Rollstuhl ohne Person (großes Rad mit Nabe,
+# Lenkrad, Sitz, Lehne mit Schiebegriff, Armlehne, Fußstütze), kein Nachbau des internationalen Zeichens.
+master: Wheelchair marking
+name.de: Rollstuhl-Markierung
+name.en: Wheelchair marking
+name.es: Marca de silla de ruedas
+name.it: Segnaletica disabili
+name.fr: Marquage fauteuil roulant
+prompt.de: Bodenmarkierung für Behindertenstellplätze (1,50 x 1,50 m): Rollstuhl in Weiß auf farbigem Feld; auf den Stellplatz legen.
+prompt.en: Ground marking for accessible parking spaces (1.50 x 1.50 m): a wheelchair in white on a coloured square; place it on the space.
+prompt.es: Marca vial para plazas accesibles (1,50 x 1,50 m): silla de ruedas en blanco sobre un cuadro de color; colóquela sobre la plaza.
+prompt.it: Segnaletica orizzontale per posti disabili (1,50 x 1,50 m): sedia a rotelle bianca su un riquadro colorato; posizionarla sul posto.
+prompt.fr: Marquage au sol des places PMR (1,50 x 1,50 m) : fauteuil roulant en blanc sur un carré de couleur ; posez-le sur la place.
+keywords.de: Rollstuhl, barrierefrei, Behindertenparkplatz, Markierung, Verkehr, Straße, Parkplatz, Lageplan
+keywords.en: wheelchair, accessible, disabled parking, marking, traffic, road, car park, site plan
+keywords.es: silla de ruedas, accesible, plaza PMR, tráfico, calle, aparcamiento
+keywords.it: sedia a rotelle, accessibile, posto disabili, traffico, strada, parcheggio
+keywords.fr: fauteuil roulant, accessible, place PMR, circulation, route, parking
+scale: 1:100
+
+[Shape]
+Width = 1500 mm
+Width.us = 59.05512 in
+Height = 1500 mm
+Height.us = 59.05512 in
+QuickStyleFillMatrix = 4
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = User.MW/User.S
+LineCap = 0
+LinePattern = 1
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Strichbreite in echter Größe
+M0: Value = 100 mm
+    Value.us = 3.93701 in
+# Strichbreite, höchstens 7 % der kleineren Seite
+MW: Value = MIN(User.M0,MIN(Width,Height)*0.07)
+
+# Feld
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Rollstuhl (weiß): Rad mit Nabe, Lenkrad, Lehne mit Schiebegriff, Sitz, Vorderrahmen, Armlehne, Fußstütze
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.41333; Y = Height*0.38667; A = Width*0.41333+Width*0.24; B = Height*0.38667; C = Width*0.41333; D = Height*0.38667+Height*0.24
+Ellipse  X = Width*0.41333; Y = Height*0.38667; A = Width*0.41333+Width*0.02667; B = Height*0.38667; C = Width*0.41333; D = Height*0.38667+Height*0.02667
+Ellipse  X = Width*0.77333; Y = Height*0.2; A = Width*0.77333+Width*0.05333; B = Height*0.2; C = Width*0.77333; D = Height*0.2+Height*0.05333
+MoveTo  X = Width*0.17333; Y = Height*0.86667
+LineTo  X = Width*0.25333; Y = Height*0.86667
+LineTo  X = Width*0.28667; Y = Height*0.57333
+LineTo  X = Width*0.68667; Y = Height*0.57333
+LineTo  X = Width*0.77333; Y = Height*0.28
+MoveTo  X = Width*0.31333; Y = Height*0.71333
+LineTo  X = Width*0.58667; Y = Height*0.71333
+LineTo  X = Width*0.58667; Y = Height*0.57333
+MoveTo  X = Width*0.74; Y = Height*0.39333
+LineTo  X = Width*0.86667; Y = Height*0.39333

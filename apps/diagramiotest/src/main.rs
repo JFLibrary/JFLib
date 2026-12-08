@@ -119,6 +119,14 @@
 //                                         master and a drawing for the sizes for the Visio counter-check
 //   diagramiotest --write-jd46-overview DIR [--folder F]   (JD46) <folder>-alle.png and -alle-kontrast.png
 //                                         of the furnishing stencils
+//   diagramiotest --write-jd47-probe DIR   (JD47) probeblatt-jd47.vsdx and a PNG per page: the outdoor
+//                                         stencils at 1:100, roads and sports at 1:200 and a site plan at
+//                                         1:200 (stencil_site.rs)
+//   diagramiotest --write-jd47-overview DIR [--folder F]   (JD47) <folder>-alle.png and -alle-kontrast.png
+//                                         of the outdoor stencils
+//   diagramiotest --write-jd47-gegenprobe DIR   (JD47) the outdoor stencils, the site plan and the reflected
+//                                         ceiling plan, the probe sheet, every master and the sizes for the
+//                                         Visio counter-check
 //   diagramiotest --write-jd43-overview DIR   (JD43) <folder>-alle.png and -alle-kontrast.png of the
 //                                         flowchart norms and older notations (stencil_notations.rs)
 //   diagramiotest --write-jd43-probe DIR   (JD43) probeblatt-jd43.vsdx and a PNG per page: shapes, an
@@ -397,6 +405,7 @@ mod stencil_notations;
 // (JD30) the electrical stencils
 mod stencil_electrical;
 mod stencil_furnishing;
+mod stencil_site;
 // (JD35) the P3 electrical stencils
 mod stencil_electrical2;
 // (JD38) the process engineering stencils
@@ -587,6 +596,18 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd36-gegenprobe") {
         // (JD36) the stencils, templates and drawings for the Visio counter-check
         return stencil_bp::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd47-overview") {
+        // (JD47) <folder>-alle.png and -alle-kontrast.png of the outdoor stencils
+        return stencil_site::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd47-gegenprobe") {
+        // (JD47) the files of the Visio counter-check of the outdoor stencils
+        return stencil_site::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd47-probe") {
+        // (JD47) probeblatt-jd47.vsdx and a PNG per page
+        return stencil_site::probe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd46-overview") {
         // (JD46) <folder>-alle.png and -alle-kontrast.png of the furnishing stencils
@@ -977,6 +998,10 @@ fn run() -> i32 {
         // (JD46) the furnishing stencils
         if h.on("stencils/furnishing") {
             stencil_furnishing::run(&mut h);
+        }
+        // (JD47) the outdoor stencils
+        if h.on("stencils/outdoor") {
+            stencil_site::run(&mut h);
         }
         // (JD42) the software stencils
         if h.on("stencils/sw") {

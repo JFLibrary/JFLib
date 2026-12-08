@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Einfahrt (SH-178): Streifen der Wege (KIND_WAY), 3,00 m breit, getönt ohne Umriss, die Kanten als Linien.
+master: Driveway
+name.de: Einfahrt
+name.en: Driveway
+name.es: Entrada de vehículos
+name.it: Passo carrabile
+name.fr: Allée carrossable
+prompt.de: Zufahrt auf ihrer Achse: ziehen Sie die Enden, die Breite steht in den Shape-Daten; Wege verbinden sich Ende an Ende.
+prompt.en: Driveway on its axis: drag its ends, the width is in the shape data; ways join end to end.
+prompt.es: Entrada de vehículos sobre su eje: arrastre los extremos, la anchura está en los datos de forma.
+prompt.it: Passo carrabile sul suo asse: trascinarne le estremità, la larghezza è nei dati della forma.
+prompt.fr: Allée carrossable sur son axe : faites glisser ses extrémités, la largeur est dans les données de forme.
+keywords.de: Einfahrt, Zufahrt, Auffahrt, Garagenzufahrt, Weg, Belag, Garten, Gartenplan, Außenanlage, Lageplan
+keywords.en: driveway, access, drive, garage access, way, garden, garden plan, landscaping, site plan
+keywords.es: entrada, acceso, camino, jardín, plano de jardín, exteriores, plano de situación
+keywords.it: passo carrabile, accesso, vialetto, giardino, progetto del giardino, esterni, planimetria
+keywords.fr: allée, accès, entrée de garage, jardin, plan de jardin, aménagement extérieur, plan de masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 2250 mm
+BeginX.us = 88.58268 in
+BeginY = 3750 mm
+BeginY.us = 147.6378 in
+EndX = 10250 mm
+EndX.us = 403.54331 in
+EndY = 3750 mm
+EndY.us = 147.6378 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 106
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),75))
+FillBkgnd = FillForegnd
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# Art (2 Zäune und Mauern, 3 Wege und Straßen, 4 Hecken): gleiche Arten verbinden sich
+JFD_DockKind: Value = 3
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Wegs"
+       Prompt.en = "Width of the way"
+       Prompt.es = "Anchura del camino"
+       Prompt.it = "Larghezza del percorso"
+       Prompt.fr = "Largeur du chemin"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 3 m
+       Value.us = 9.8 ft
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# die Fläche
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Kanten (Bord)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height

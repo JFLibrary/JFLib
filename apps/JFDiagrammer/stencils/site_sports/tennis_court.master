@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Tennisplatz (SH-209): Anlage 36,57 x 18,29 m (Doppelfeld 23,77 x 10,97 m, Einzelfeld 8,23 m, Aufschlaglinie 6,40 m vom
+# Netz), Belag getönt ohne Umriss, Linien weiß 5 cm, das Netz als Linie über die ganze Breite samt Pfosten.
+master: Tennis court
+name.de: Tennisplatz
+name.en: Tennis court
+name.es: Pista de tenis
+name.it: Campo da tennis
+name.fr: Court de tennis
+prompt.de: Tennisplatz nach ITF-Regeln (Doppelfeld 23,77 x 10,97 m) mit Auslauf, Linien und Netz.
+prompt.en: Tennis court to ITF rules (doubles court 23.77 x 10.97 m) with run-off, lines and net.
+prompt.es: Pista de tenis según el reglamento ITF (23,77 x 10,97 m) con zona exterior, líneas y red.
+prompt.it: Campo da tennis secondo le regole ITF (23,77 x 10,97 m) con fascia di rispetto, linee e rete.
+prompt.fr: Court de tennis selon les règles ITF (23,77 x 10,97 m) avec dégagements, lignes et filet.
+keywords.de: Tennis, Tennisplatz, Sandplatz, Hartplatz, Spielfeld, ITF, Sport, Freizeit, Sportanlage, Spielplatz, Lageplan
+keywords.en: tennis, tennis court, clay court, hard court, court, sports, recreation, sports ground, playground, site plan
+keywords.es: tenis, pista, cancha, deporte, ocio, instalación deportiva, parque infantil
+keywords.it: tennis, campo, terra rossa, sport, tempo libero, impianto sportivo, parco giochi
+keywords.fr: tennis, court, terre battue, sport, loisirs, équipement sportif, aire de jeux
+scale: 1:200
+
+[Shape]
+Width = 36570 mm
+Width.us = 1439.76378 in
+Height = 18290 mm
+Height.us = 720.07874 in
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+QuickStyleFillMatrix = 4
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = MAX(50 mm*MIN(1,MIN(Width/(36570 mm),Height/(18290 mm)))/User.S,0.35 pt)
+LineWeight.us = MAX(1.9685 in*MIN(1,MIN(Width/(1439.76378 in),Height/(720.07874 in)))/User.S,0.35 pt)
+LineCap = 1
+LinePattern = 1
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Belag
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Linien (weiß, 5 cm)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.17501; Y = Height*0.20011
+LineTo  X = Width*0.82499; Y = Height*0.20011
+LineTo  X = Width*0.82499; Y = Height*0.79989
+LineTo  X = Width*0.17501; Y = Height*0.79989
+LineTo  X = Width*0.17501; Y = Height*0.20011
+MoveTo  X = Width*0.17501; Y = Height*0.27501
+LineTo  X = Width*0.82499; Y = Height*0.27501
+MoveTo  X = Width*0.17501; Y = Height*0.72499
+LineTo  X = Width*0.82499; Y = Height*0.72499
+MoveTo  X = Width*0.32499; Y = Height*0.27501
+LineTo  X = Width*0.32499; Y = Height*0.72499
+MoveTo  X = Width*0.67501; Y = Height*0.27501
+LineTo  X = Width*0.67501; Y = Height*0.72499
+MoveTo  X = Width*0.32499; Y = Height*0.5
+LineTo  X = Width*0.67501; Y = Height*0.5
+MoveTo  X = Width*0.17501; Y = Height*0.5
+LineTo  X = Width*0.17774; Y = Height*0.5
+MoveTo  X = Width*0.82226; Y = Height*0.5
+LineTo  X = Width*0.82499; Y = Height*0.5
+
+# Netz mit Pfosten 0,914 m außerhalb
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.15014
+LineTo  X = Width*0.5; Y = Height*0.84986

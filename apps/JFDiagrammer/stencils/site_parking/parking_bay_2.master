@@ -1,0 +1,165 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Parkbucht 2 (SH-194; Deutung: Bucht für mehrere Fahrzeuge, Prop.Count 1 bis 30, zwei voreingestellt): Längsparken 2,00 x 5,70 m (EAR 05),
+# die Enden zur Fahrbahn hin unter 45° angeschrägt (Schräge = Tiefe); Width = Anzahl x Länge + 2 x Tiefe (SETATREF), Height = Prop.Depth.
+# Asphalt in der kräftigeren Füllung des Designs ohne Umriss, die Stellplatzgrenzen quer weiß in echter Breite; Bord oben, Fahrbahn unten.
+master: Parking bay 2
+name.de: Parkbucht 2
+name.en: Parking bay 2
+name.es: Bahía de aparcamiento 2
+name.it: Piazzola di parcheggio 2
+name.fr: Encoche de stationnement 2
+prompt.de: Parkbucht am Fahrbahnrand für mehrere Fahrzeuge hintereinander (Längsparken 2,00 x 5,70 m), die Enden 45° angeschrägt; Anzahl, Länge und Tiefe in den Shape-Daten, Ziehen an der Breite ändert die Anzahl.
+prompt.en: Lay-by parking bay at the kerb for several vehicles in a line (parallel parking 2.00 x 5.70 m), its ends tapered at 45°; number, length and depth in the shape data, dragging the width changes the number.
+prompt.es: Bahía de aparcamiento junto a la calzada para varios vehículos en fila (aparcamiento en línea 2,00 x 5,70 m), extremos en chaflán a 45°; número, longitud y profundidad en los datos de forma, arrastrar la anchura cambia el número.
+prompt.it: Piazzola di parcheggio a bordo carreggiata per più veicoli in fila (sosta in linea 2,00 x 5,70 m), estremità smussate a 45°; numero, lunghezza e profondità nei dati della forma, trascinare la larghezza cambia il numero.
+prompt.fr: Encoche de stationnement en bord de chaussée pour plusieurs véhicules à la file (stationnement longitudinal 2,00 x 5,70 m), extrémités biaisées à 45° ; nombre, longueur et profondeur dans les données de forme ; tirer la largeur modifie le nombre.
+keywords.de: Parkbucht, Längsparken, Parallelparken, Parkstreifen, Fahrbahnrand, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: parking bay, lay-by, parallel parking, kerbside parking, traffic, road, parking, site plan, traffic planning
+keywords.es: bahía de aparcamiento, aparcamiento en línea, cordón, tráfico, calle, aparcamiento, plano de situación
+keywords.it: piazzola, sosta in linea, parcheggio parallelo, traffico, strada, parcheggio, planimetria
+keywords.fr: encoche, stationnement longitudinal, créneau, circulation, route, parking, plan de masse
+scale: 1:100
+
+[Shape]
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 4
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = User.MW/User.S
+LineCap = 1
+LinePattern = 1
+Width = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(30,ROUND((SETATREFEXPR()-Height*2)/Prop.SpaceLength,0)))))*Prop.SpaceLength+Height*2
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 ft))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Breite der Markierungen: 12 cm, höchstens 5 % der kleineren Seite
+MW: Value = MIN(120 mm,MIN(Width,Height)*0.05)
+    Value.us = MIN(4.72441 in,MIN(Width,Height)*0.05)
+# Stellplätze 1 bis 30
+N: Value = INT(MAX(1,MIN(30,Prop.Count)))
+
+[Property]
+Count: Type = 2
+       Label.de = "Stellplätze"
+       Label.en = "Spaces"
+       Label.es = "Plazas"
+       Label.it = "Posti"
+       Label.fr = "Places"
+       Prompt.de = "Anzahl der Stellplätze (1 bis 30); Ziehen an der Breite ändert sie"
+       Prompt.en = "Number of parking spaces (1 to 30); dragging the width changes it"
+       Prompt.es = "Número de plazas (1 a 30); arrastrar la anchura lo cambia"
+       Prompt.it = "Numero di posti (da 1 a 30); trascinare la larghezza lo cambia"
+       Prompt.fr = "Nombre de places (1 à 30) ; tirer la largeur le modifie"
+       Format = "0"
+       Value = 2
+SpaceLength: Type = 2
+             Label.de = "Stellplatzlänge"
+             Label.en = "Space length"
+             Label.es = "Longitud de plaza"
+             Label.it = "Lunghezza del posto"
+             Label.fr = "Longueur de place"
+             Prompt.de = "Länge eines Stellplatzes am Bord (ohne die Schrägen)"
+             Prompt.en = "Length of one space along the curb (without the tapers)"
+             Prompt.es = "Longitud de una plaza junto al bordillo (sin los chaflanes)"
+             Prompt.it = "Lunghezza di un posto lungo il cordolo (senza gli smussi)"
+             Prompt.fr = "Longueur d'une place le long de la bordure (sans les biais)"
+             Format = "0.## u"
+             Format.us = "0.# u"
+             Value = 5.7 m
+             Value.us = 18.7 ft
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe der Bucht von der Fahrbahn bis zum Bord"
+       Prompt.en = "Depth of the bay from the carriageway to the curb"
+       Prompt.es = "Profundidad de la bahía desde la calzada hasta el bordillo"
+       Prompt.it = "Profondità della piazzola dalla carreggiata al cordolo"
+       Prompt.fr = "Profondeur de l'encoche de la chaussée à la bordure"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 2 m
+       Value.us = 6.6 ft
+
+# Asphalt mit den Schrägen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width-Height; Y = Height
+LineTo  X = Height; Y = Height
+LineTo  X = 0; Y = 0
+
+# Markierung: Stellplatzgrenzen (die über User.N liegen auf der letzten)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Height; Y = 0
+LineTo  X = Height; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(1,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(1,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(2,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(2,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(3,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(3,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(4,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(4,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(5,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(5,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(6,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(6,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(7,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(7,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(8,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(8,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(9,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(9,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(10,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(10,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(11,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(11,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(12,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(12,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(13,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(13,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(14,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(14,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(15,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(15,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(16,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(16,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(17,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(17,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(18,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(18,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(19,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(19,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(20,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(20,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(21,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(21,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(22,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(22,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(23,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(23,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(24,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(24,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(25,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(25,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(26,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(26,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(27,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(27,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(28,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(28,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(29,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(29,User.N)/User.N; Y = Height
+MoveTo  X = Height+(Width-Height*2)*MIN(30,User.N)/User.N; Y = 0
+LineTo  X = Height+(Width-Height*2)*MIN(30,User.N)/User.N; Y = Height

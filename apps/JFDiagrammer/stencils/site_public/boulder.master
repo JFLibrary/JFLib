@@ -1,0 +1,121 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Findling (SH-214, Visio: „Felsbrocken“): 1,40 x 1,00 m (Prop.Length, Prop.Width), unregelmäßiger Umriss aus neun geraden
+# Kanten; die Oberseite als sechseckige Fläche, ringsum sechs Flanken, alle mit Fuge (die Fugen sind die Grate).
+master: Boulder
+name.de: Findling
+name.en: Boulder
+name.es: Roca
+name.it: Masso
+name.fr: Rocher
+prompt.de: Findling von oben: unregelmäßiger Stein mit Flächen (Facetten); Länge und Breite in den Shape-Daten.
+prompt.en: Boulder from above: irregular stone with facets; length and width in the shape data.
+prompt.es: Roca vista desde arriba: piedra irregular con caras; longitud y anchura en los datos de forma.
+prompt.it: Masso visto dall'alto: pietra irregolare con facce; lunghezza e larghezza nei dati della forma.
+prompt.fr: Rocher vu de dessus : pierre irrégulière à facettes ; longueur et largeur dans les données de forme.
+keywords.de: Findling, Felsbrocken, Stein, Naturstein, Garten, Terrasse, Gartenmöbel, Lageplan
+keywords.en: boulder, rock, stone, natural stone, garden, patio, garden furniture, site plan
+keywords.es: roca, piedra, peñasco, jardín, terraza, muebles de jardín
+keywords.it: masso, roccia, pietra, giardino, terrazza, mobili da giardino
+keywords.fr: rocher, bloc, pierre, jardin, terrasse, mobilier de jardin
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 1.4 m
+        Value.us = 4.6 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 1 m
+       Value.us = 3.3 ft
+
+# Flanken
+[Geometry]
+MoveTo  X = Width*0.08571+User.J*0.6552; Y = Height*0.08-User.J*0.1048
+LineTo  X = Width*0.44286; Y = 0
+LineTo  X = Width*0.77143-User.J*0.6058; Y = Height*0.06-User.J*0.079
+LineTo  X = Width*0.61429-User.J*0.2335; Y = Height*0.3-User.J*0.4852
+LineTo  X = Width*0.3+User.J*0.166; Y = Height*0.33-User.J*0.5125
+LineTo  X = Width*0.08571+User.J*0.6552; Y = Height*0.08-User.J*0.1048
+
+[Geometry]
+MoveTo  X = Width*0.77143+User.J*0.3539; Y = Height*0.06+User.J*0.3539
+LineTo  X = Width-User.J*0.4123; Y = Height*0.38-User.J*0.4123
+LineTo  X = Width*0.74286+User.J*0.1443; Y = Height*0.47-User.J*0.5515
+LineTo  X = Width*0.61429+User.J*0.7014; Y = Height*0.3-User.J*0.0253
+LineTo  X = Width*0.77143+User.J*0.3539; Y = Height*0.06+User.J*0.3539
+
+[Geometry]
+MoveTo  X = Width-User.J*0.0995; Y = Height*0.38+User.J*0.5403
+LineTo  X = Width*0.95; Y = Height*0.76
+LineTo  X = Width*0.7+User.J*0.4232; Y = Height-User.J*0.2902
+LineTo  X = Width*0.62143+User.J*0.5619; Y = Height*0.72+User.J*0.0629
+LineTo  X = Width*0.74286+User.J*0.3062; Y = Height*0.47+User.J*0.4388
+LineTo  X = Width-User.J*0.0995; Y = Height*0.38+User.J*0.5403
+
+[Geometry]
+MoveTo  X = Width*0.7-User.J*0.5627; Y = Height-User.J*0.0649
+LineTo  X = Width*0.32857+User.J*0.5034; Y = Height*0.94+User.J*0.0581
+LineTo  X = Width*0.37143+User.J*0.3802; Y = Height*0.73+User.J*0.4893
+LineTo  X = Width*0.62143-User.J*0.3369; Y = Height*0.72+User.J*0.5098
+LineTo  X = Width*0.7-User.J*0.5627; Y = Height-User.J*0.0649
+
+[Geometry]
+MoveTo  X = Width*0.32857-User.J*0.4445; Y = Height*0.94-User.J*0.2643
+LineTo  X = Width*0.06429; Y = Height*0.72
+LineTo  X = User.J*0.1566; Y = Height*0.36+User.J*0.6263
+LineTo  X = Width*0.24286-User.J*0.3099; Y = Height*0.52+User.J*0.4068
+LineTo  X = Width*0.37143-User.J*0.5546; Y = Height*0.73+User.J*0.1212
+LineTo  X = Width*0.32857-User.J*0.4445; Y = Height*0.94-User.J*0.2643
+
+[Geometry]
+MoveTo  X = User.J*0.1971; Y = Height*0.36-User.J*0.4599
+LineTo  X = Width*0.08571-User.J*0.2055; Y = Height*0.08+User.J*0.4796
+LineTo  X = Width*0.3-User.J*0.6045; Y = Height*0.33+User.J*0.1471
+LineTo  X = Width*0.24286-User.J*0.2586; Y = Height*0.52-User.J*0.6743
+LineTo  X = User.J*0.1971; Y = Height*0.36-User.J*0.4599
+
+# Oberseite
+[Geometry]
+MoveTo  X = Width*0.3+User.J*0.3413; Y = Height*0.33+User.J*0.4779
+LineTo  X = Width*0.61429-User.J*0.1843; Y = Height*0.3+User.J*0.5137
+LineTo  X = Width*0.74286-User.J*0.653; Y = Height*0.47+User.J*0.0711
+LineTo  X = Width*0.62143-User.J*0.2698; Y = Height*0.72-User.J*0.4925
+LineTo  X = Width*0.37143+User.J*0.2243; Y = Height*0.73-User.J*0.5066
+LineTo  X = Width*0.24286+User.J*0.5807; Y = Height*0.52-User.J*0.0908
+LineTo  X = Width*0.3+User.J*0.3413; Y = Height*0.33+User.J*0.4779

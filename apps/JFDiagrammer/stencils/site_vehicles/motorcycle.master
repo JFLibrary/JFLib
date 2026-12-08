@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Motorrad (SH-176): 2,15 x 0,85 m (Lenkerbreite); Hinterrad, Sitzbank, Tank und Vorderrad hintereinander, der Lenker in
+# zwei Hälften neben dem Tank, der Auspuff rechts neben dem Hinterrad, je mit Fuge.
+master: Motorcycle
+name.de: Motorrad
+name.en: Motorcycle
+name.es: Motocicleta
+name.it: Motocicletta
+name.fr: Moto
+prompt.de: Motorrad mit Lenker, Tank, Sitzbank und Auspuff rechts. Von oben, maßstäblich (2,15 x 0,85 m), die Fahrtrichtung nach rechts.
+prompt.en: Motorcycle with handlebar, tank, seat and exhaust on the right. Top view, to scale (2.15 x 0.85 m), driving to the right.
+prompt.es: Motocicleta con manillar, depósito, asiento y escape a la derecha. Vista superior, a escala (2,15 x 0,85 m), hacia la derecha.
+prompt.it: Motocicletta con manubrio, serbatoio, sella e scarico a destra. Vista dall'alto, in scala (2,15 x 0,85 m), verso destra.
+prompt.fr: Moto avec guidon, réservoir, selle et échappement à droite. Vue de dessus, à l'échelle (2,15 x 0,85 m), vers la droite.
+keywords.de: Motorrad, Krad, Zweirad, Motorradstellplatz, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: motorcycle, motorbike, two-wheeler, motorcycle parking, vehicle, top view, traffic, site plan, to scale
+keywords.es: motocicleta, moto, dos ruedas, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: motocicletta, moto, due ruote, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: moto, motocyclette, deux-roues, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 2150 mm
+Width.us = 84.64567 in
+Height = 850 mm
+Height.us = 33.46457 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Hinterrad
+[Geometry]
+MoveTo  X = 0; Y = Height*0.39412
+LineTo  X = Width*0.30233-User.J*0.5; Y = Height*0.39412
+LineTo  X = Width*0.30233-User.J*0.5; Y = Height*0.60588
+LineTo  X = 0; Y = Height*0.60588
+LineTo  X = 0; Y = Height*0.39412
+
+# Sitzbank
+[Geometry]
+MoveTo  X = Width*0.30233+User.J*0.5; Y = Height*0.34706
+LineTo  X = Width*0.5814-User.J*0.5; Y = Height*0.3
+LineTo  X = Width*0.5814-User.J*0.5; Y = Height*0.7
+LineTo  X = Width*0.30233+User.J*0.5; Y = Height*0.65294
+LineTo  X = Width*0.30233+User.J*0.5; Y = Height*0.34706
+
+# Tank
+[Geometry]
+MoveTo  X = Width*0.5814+User.J*0.5; Y = Height*0.26471
+LineTo  X = Width*0.67442; Y = Height*0.25294
+LineTo  X = Width*0.72558-User.J*0.5; Y = Height*0.33529
+LineTo  X = Width*0.72558-User.J*0.5; Y = Height*0.66471
+LineTo  X = Width*0.67442; Y = Height*0.74706
+LineTo  X = Width*0.5814+User.J*0.5; Y = Height*0.73529
+LineTo  X = Width*0.5814+User.J*0.5; Y = Height*0.26471
+
+# Vorderrad
+[Geometry]
+MoveTo  X = Width*0.72558+User.J*0.5; Y = Height*0.42353
+LineTo  X = Width; Y = Height*0.42353
+LineTo  X = Width; Y = Height*0.57647
+LineTo  X = Width*0.72558+User.J*0.5; Y = Height*0.57647
+LineTo  X = Width*0.72558+User.J*0.5; Y = Height*0.42353
+
+# Lenker
+[Geometry]
+MoveTo  X = Width*0.66977; Y = 0
+LineTo  X = Width*0.69767; Y = 0
+LineTo  X = Width*0.69767; Y = Height*0.25294-User.J
+LineTo  X = Width*0.66977; Y = Height*0.25294-User.J
+LineTo  X = Width*0.66977; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.66977; Y = Height*0.74706+User.J
+LineTo  X = Width*0.69767; Y = Height*0.74706+User.J
+LineTo  X = Width*0.69767; Y = Height
+LineTo  X = Width*0.66977; Y = Height
+LineTo  X = Width*0.66977; Y = Height*0.74706+User.J
+
+# Auspuff
+[Geometry]
+MoveTo  X = Width*0.09302; Y = Height*0.15882
+LineTo  X = Width*0.4093; Y = Height*0.15882
+LineTo  X = Width*0.4093; Y = Height*0.32353-User.J
+LineTo  X = Width*0.09302; Y = Height*0.32353-User.J
+LineTo  X = Width*0.09302; Y = Height*0.15882

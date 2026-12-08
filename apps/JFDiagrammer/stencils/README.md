@@ -54,7 +54,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `stencil` | ja | universeller Name der Schablone (NameU-artiger Schlüssel), z. B. `Basic Shapes` |
 | `file` | ja | Dateistamm der Ausgabe, z. B. `standard` → `jfd_standard_m.vssx`, `jfd_standard_u.vssx` |
 | `name.<sprache>` | ja, alle fünf | Titel in der Seitenleiste und im Menü „Weitere Shapes“ |
-| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD44) `services` (Untermenü Pläne und Grundrisse › Haustechnik), (JD45) `building` (Untermenü Pläne und Grundrisse › Gebäude und Sicherheit), (JD46) `furnishing` (Untermenü Pläne und Grundrisse › Einrichtung) |
+| `category` | ja | Kategorie in „Weitere Shapes“: `general`, `flowchart`, `business`, `engineering`, `network`, `maps`, `software`, `schedule`, `extras`, (JD32) `aws` (Untermenü Netzwerk › AWS), (JD35) `electrical` (Untermenü Konstruktion › Elektrotechnik), (JD38) `process` (Untermenü Konstruktion › Verfahrenstechnik), (JD39) `wireframe` und `website` (Untermenüs Software und Datenbank › Drahtmodell, › Webdiagramm), (JD41) `mechanical` (Untermenü Konstruktion › Maschinenbau), (JD42) `sw` (Untermenü Software und Datenbank › Software), (JD44) `services` (Untermenü Pläne und Grundrisse › Haustechnik), (JD45) `building` (Untermenü Pläne und Grundrisse › Gebäude und Sicherheit), (JD46) `furnishing` (Untermenü Pläne und Grundrisse › Einrichtung), (JD47) `outdoor` (Untermenü Pläne und Grundrisse › Außenanlagen) |
 | `masters` | ja | die Master-Dateien (ohne `.master`), durch Komma getrennt, in Anzeigereihenfolge |
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
@@ -1523,6 +1523,60 @@ Modulen `fu_office.py` (Bürogeräte, Zubehör, Personen), `fu_kitchen.py` (Küc
   Master auf Französisch abgelegt, Kopien gleich ihrer Quelle, Größe in beide Richtungen); Ansicht
   `diagramiotest --write-jd46-overview DIR [--folder F]` (mit `JFD_SOURCES_DIR=apps/JFDiagrammer` von der Platte),
   Probeblatt `--write-jd46-probe DIR`, Visio-Gegenprobe `--write-jd46-gegenprobe DIR`.
+
+## Außenanlagen (JD47)
+
+Acht Schablonen der Kategorie `outdoor` (Weitere Shapes › Pläne und Grundrisse › Außenanlagen, gelesen bei Bedarf wie die
+Einrichtung; FEATURES 4.2 und 4.8, P3): `site_exterior` „Außen“ (SH-164, für Unfall- und Tatortskizzen im Freien),
+`site_irrigation` „Bewässerung“ (SH-168), `site_vehicles` „Fahrzeuge“ (SH-176), `site_garden` „Gartenzubehör“ (SH-178),
+`site_parking` „Parkplätze und Straßen“ (SH-194), `site_plants` „Pflanzen“ (SH-196), `site_sports` „Sport- und
+Freizeitanlagen“ (SH-209) und `site_public` „Öffentliche Plätze“ (SH-214). Die Ordner tragen das Präfix `site_`, damit sie
+nicht mit den Karten-Schablonen zusammenstoßen. Die Master schreibt `make_site.py` (die vollständige Liste je Schablone,
+`--partial` beim Zeichnen) aus den Modulen `site_vehicles.py`, `site_plants.py`, `site_garden.py`, `site_parking.py`,
+`site_sports.py`, `site_public.py`, `site_irrigation.py` und `site_exterior.py`; Helfer `site_common.py`. Nach einer Änderung
+dort `python make_site.py [ORDNER …]` aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern.
+
+- **Look** (vom Nutzer mit dem Probeblatt abgenommen, 2026-12-08): Draufsichten in echter Größe im Stil der P2-Möbel (eine
+  Umrisslinie je Fläche, Flächen nebeneinander mit Fuge `User.J`, kleine Innenformen als Löcher). Masterseiten 1:100, große
+  Anlagen (Sportfelder, Stadion) 1:200: Visios Achterbereich hält die echte Größe auf Seiten von 1:12,5 bis 1:800
+  (1:25 bis 1:1600). Was man in der Größe wählt (Beläge, Rasen, Becken, Beete, Teiche), hat seine Maße als Shape-Daten in
+  Metern (US Fuß), `SETATREF(…+0 m)` wie JD46; Fahrzeuge, Bänke und Leuchten haben feste Maße, Bäume und Sträucher den
+  Kronendurchmesser in `Prop.Diameter`. Längen, die in Formeln mitrechnen (Musterabstände, Strichlängen), stehen in eigenen
+  User-Zellen (`User.P = 250 mm`): auf einer Seite außerhalb von Visios Achterbereich skaliert `instance::place` nur
+  eigenständige Konstanten mit. Markierungen sind 12 cm breit, höchstens ein Anteil des Shapes (5 %), damit sie dort
+  nicht zur Fläche werden.
+- **Farben** kommen aus den Variantenfarben des Designs und wechseln mit der Variante: Pflanzen und Rasen
+  `QuickStyleFillColor/LineColor 105`, Wasser 100, Asphalt und Stein 106, Ziegel 103, Holz und Kies 102 (`site_common.py`).
+  2D-Flächen nehmen die Füllung aus der Formatvorlagen-Liste (`QuickStyleFillMatrix` 3 hell, 4 kräftiger); 1D-Streifen
+  nehmen die Füllung in Visio immer aus der Verbinder-Liste, sie tönen die Variantenfarbe darum selbst
+  (`THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),k))`). Markierungen und Spielfeldlinien sind weiß (`THEMEVAL("Light")`)
+  in echter Breite (`LineWeight = 120 mm/User.S`, `User.S = ThePage!DrawingScale/ThePage!PageScale`), flache Enden.
+- **Streifen auf der Achse** wie die Wände und Kanäle (`User.JFD_WallAxis`, `User.JFD_WallThickness`, `diagram_core::plan`):
+  Zäune und Mauern `User.JFD_DockKind 2` (Tore docken hinein), Wege und Straßen `3` (Zebrastreifen docken hinein), Hecken
+  `4`, Fahrbahnmarkierungen `5`, Bäche `6`; Streifen anderer Art als Wände kleben nur Ende an Ende. Mauern reichen wie die
+  Wände an jedem Ende um die halbe Dicke weiter, damit zwei über Eck geschlossen sind. Die Breite steht in `Prop.Width`, Zaunpfosten im echten
+  Abstand `Prop.PostSpacing`. Wege und Straßen haben keinen Umriss und laufen ineinander.
+- **Beläge** (Pflaster, Platten, Rasen) sind Flächen mit ihrem Verlegemuster, das sich beim Ziehen mitdehnt: das Muster dient
+  der Erkennung, die einzelnen Steine sind nicht maßstäblich.
+- **Parkplätze:** Stellplätze nach EAR 05 (2,50 x 5,00 m); die Zahl einer Reihe per Ziehen oder in `Prop.Count`
+  (`Width = SETATREF(Prop.Count, …ROUND(SETATREFEXPR()/Prop.SpaceWidth,0)…)*Prop.SpaceWidth`, höchstens 30).
+- **Bewässerung:** Regner in echter Größe (Wurfweite und Sektor in den Shape-Daten) mit `User.JFD_InLine` und
+  `ShapeSplit 1`: sie setzen sich wie die Armaturen von JD38/JD44 in die Leitung, auf die sie fallen
+  (`autoconn::insert_inline`). Leitungen, Ventile und Steuergerät sind Symbole auf dem Papier über `make_pid` (JD38).
+- **Fahrzeuge** fahren nach rechts; Maße europäischer Fahrzeuge (EU 96/53). Für Unfallskizzen hat „Außen“ dazu
+  Seitenansichten und Fahrbahnmarkierungen.
+- **NameU:** Schlichte Namen („Compact car“, „Straight road“, „Deciduous tree A“, „Swings“) bleiben bei den Außenanlagen;
+  wo ein schlichter Name schon vergeben ist („Bus“, „Bicycle“, „Bollard“, „Hydrant“, „Manhole“, „Post“, „Bridge“, „Palm“,
+  „Waste bin“), trägt der Master einen genaueren („City bus“, „Bicycle top view“, „Street bollard“ …), denn Visio ersetzt
+  beim Ablegen einen Master gleichen NameU durch den der Zeichnung.
+- **Kopien:** Wo Visio dasselbe in mehreren Schablonen hat, schreibt dieselbe Funktion dieselbe Datei in jeden Ordner
+  (gleicher NameU). Master anderer Generatoren (Anmerkungen, Bemaßung, Titelblöcke, Kaktus aus Möbel, Kompass und
+  Referenzpunkt aus Beweismittel) kopiert `make_site.py` Byte für Byte, nur die erste Kommentarzeile nennt die Quelle.
+- Prüfen: `diagramiotest --check --only stencils/outdoor` (beide Fassungen, fünf Sprachen, Kategorie, NameU über alle
+  Schablonen eindeutig, jedes Master auf Französisch 1:200 abgelegt, Kopien gleich ihrer Quelle, Größe aus den Shape-Daten,
+  Streifen kleben Ende an Ende, Tor und Zebrastreifen docken, Regner in der Leitung); Ansicht
+  `diagramiotest --write-jd47-overview DIR [--folder F]` (mit `JFD_SOURCES_DIR=apps/JFDiagrammer` von der Platte),
+  Probeblatt `--write-jd47-probe DIR`, Visio-Gegenprobe `--write-jd47-gegenprobe DIR`.
 
 ## Datengrafiken (JD19)
 

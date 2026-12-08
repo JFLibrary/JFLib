@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Sprungbrett 1 m (SH-209): 5,30 x 1,00 m; Brett 4,80 x 0,50 m (World Aquatics FR 5: mindestens 4,80 x 0,50 m), darunter
+# der Bock 1,20 x 1,00 m (sichtbar hinter und neben dem Brett, U-förmig mit Fuge), die Drehrolle als Lager beidseits
+# des Bretts.
+master: Diving board 1
+name.de: Sprungbrett 1 m
+name.en: 1 m springboard
+name.es: Trampolín de 1 m
+name.it: Trampolino da 1 m
+name.fr: Tremplin de 1 m
+prompt.de: Sprungbrett 1 m von oben: Brett 4,80 x 0,50 m auf Bock mit Drehrolle.
+prompt.en: 1 m springboard from above: board 4.80 x 0.50 m on its stand with movable fulcrum.
+prompt.es: Trampolín de 1 m visto desde arriba: tabla de 4,80 x 0,50 m sobre soporte con rodillo móvil.
+prompt.it: Trampolino da 1 m visto dall'alto: tavola 4,80 x 0,50 m su cavalletto con rullo mobile.
+prompt.fr: Tremplin de 1 m vu de dessus : planche de 4,80 x 0,50 m sur chevalet avec rouleau mobile.
+keywords.de: Sprungbrett, Einmeterbrett, Springen, Freibad, Schwimmbecken, Schwimmbad, Wasser, Lageplan
+keywords.en: springboard, diving board, 1 m board, diving, swimming pool, pool, water, site plan
+keywords.es: trampolín, saltos, 1 m, piscina, agua, plano de situación
+keywords.it: trampolino, tuffi, 1 m, piscina, acqua, planimetria
+keywords.fr: tremplin, plongeon, 1 m, piscine, bassin, eau, plan de masse
+scale: 1:100
+
+[Shape]
+Width = 5300 mm
+Width.us = 208.66142 in
+Height = 1000 mm
+Height.us = 39.37008 in
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 5 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+
+# Bock
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.22642; Y = 0
+LineTo  X = Width*0.22642; Y = Height*0.25-User.J
+LineTo  X = Width*0.09434-User.J; Y = Height*0.25-User.J
+LineTo  X = Width*0.09434-User.J; Y = Height*0.75+User.J
+LineTo  X = Width*0.22642; Y = Height*0.75+User.J
+LineTo  X = Width*0.22642; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Drehrolle (Lager beidseits)
+[Geometry]
+MoveTo  X = Width*0.43396; Y = Height*0.08
+LineTo  X = Width*0.49057; Y = Height*0.08
+LineTo  X = Width*0.49057; Y = Height*0.25-User.J
+LineTo  X = Width*0.43396; Y = Height*0.25-User.J
+LineTo  X = Width*0.43396; Y = Height*0.08
+
+[Geometry]
+MoveTo  X = Width*0.43396; Y = Height*0.75+User.J
+LineTo  X = Width*0.49057; Y = Height*0.75+User.J
+LineTo  X = Width*0.49057; Y = Height*0.92
+LineTo  X = Width*0.43396; Y = Height*0.92
+LineTo  X = Width*0.43396; Y = Height*0.75+User.J
+
+# Brett
+[Geometry]
+MoveTo  X = Width*0.09434; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width*0.09434; Y = Height*0.75
+LineTo  X = Width*0.09434; Y = Height*0.25

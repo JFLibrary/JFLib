@@ -1,0 +1,127 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Maschendrahttor (SH-178, Visio: „Maschendr… (Tor)“): 1D längs im Zaun (User.JFD_Opening 1, Art Zaun), 1,00 m breit;
+# wie das Holzzauntor, die Torpfosten rund wie die des Maschendrahtzauns.
+master: Chain-link fence gate
+name.de: Maschendrahttor
+name.en: Chain-link fence gate
+name.es: Puerta de valla de malla
+name.it: Cancello a rete
+name.fr: Portillon grillagé
+prompt.de: Gartentor im Maschendrahtzaun: rastet in einen Zaun ein; Anschlag und Aufschlagseite im Kontextmenü.
+prompt.en: Garden gate in a chain-link fence: snaps into a fence; hinges and swing side in the context menu.
+prompt.es: Puerta de jardín en una valla de malla: encaja en una valla; bisagras y lado de apertura en el menú contextual.
+prompt.it: Cancello da giardino in una recinzione a rete: si inserisce in una recinzione; cerniere e lato di apertura nel menu contestuale.
+prompt.fr: Portillon dans une clôture grillagée : s'insère dans une clôture ; charnières et côté d'ouverture dans le menu contextuel.
+keywords.de: Tor, Gartentor, Zauntor, Maschendraht, Drahttor, Eingang, Garten, Gartenplan, Außenanlage, Lageplan
+keywords.en: gate, garden gate, fence gate, chain-link, wire gate, entrance, garden, garden plan, landscaping, site plan
+keywords.es: puerta, cancela, malla, entrada, jardín, plano de jardín, exteriores, plano de situación
+keywords.it: cancello, rete metallica, ingresso, giardino, progetto del giardino, esterni, planimetria
+keywords.fr: portail, portillon, grillage, entrée, jardin, plan de jardin, aménagement extérieur, plan de masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 150 mm
+BeginX.us = 5.90551 in
+BeginY = 1200 mm
+BeginY.us = 47.24409 in
+EndX = 1150 mm
+EndX.us = 45.27559 in
+EndY = 1200 mm
+EndY.us = 47.24409 in
+Height = 100 mm
+Height.us = 3.93701 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 106
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+
+[User]
+# sitzt in dem Streifen, auf den es fällt (diagram_core::plan)
+JFD_Opening: Value = 1
+# nur Streifen dieser Art
+JFD_DockKind: Value = 2
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# halbe Höhe der Abdeckung über der Zaunlinie
+M: Value = MAX(Height*0.5,1 mm*User.S)
+   Value.us = MAX(Height*0.5,0.04 in*User.S)
+# Bänder am Ende (rechts) oder am Anfang
+Hx: Value = IF(Prop.HingeRight,Width,0)
+Sx: Value = IF(Prop.HingeRight,-1,1)
+# Aufschlag zur einen oder anderen Seite
+D: Value = IF(Prop.OtherSide,-1,1)
+
+[Property]
+HingeRight: Type = 3
+            Label.de = "Anschlag rechts"
+            Label.en = "Hinges on the right"
+            Label.es = "Bisagras a la derecha"
+            Label.it = "Cerniere a destra"
+            Label.fr = "Charnières à droite"
+            Prompt.de = "Ja: die Bänder sitzen am Ende der Öffnung, sonst am Anfang"
+            Prompt.en = "Yes: the hinges sit at the end of the opening, else at its start"
+            Prompt.es = "Sí: las bisagras están al final de la abertura, si no al principio"
+            Prompt.it = "Sì: le cerniere sono alla fine dell'apertura, altrimenti all'inizio"
+            Prompt.fr = "Oui : les charnières sont à la fin de l'ouverture, sinon au début"
+            Value = FALSE
+OtherSide: Type = 3
+           Label.de = "Aufschlag gegenüber"
+           Label.en = "Opens to the other side"
+           Label.es = "Abre al otro lado"
+           Label.it = "Apre dall'altro lato"
+           Label.fr = "Ouvre de l'autre côté"
+           Prompt.de = "Ja: die Tür schlägt zur anderen Seite der Wand auf"
+           Prompt.en = "Yes: the door swings to the other side of the wall"
+           Prompt.es = "Sí: la puerta abre hacia el otro lado del muro"
+           Prompt.it = "Sì: la porta si apre verso l'altro lato del muro"
+           Prompt.fr = "Oui : la porte s'ouvre vers l'autre côté du mur"
+           Value = FALSE
+
+[Actions]
+HingeRight: Action = SETF(GETREF(Prop.HingeRight),NOT(Prop.HingeRight))
+            Checked = Prop.HingeRight
+            Menu.de = "Anschlag wechseln"
+            Menu.en = "Flip hinges"
+            Menu.es = "Cambiar bisagras"
+            Menu.it = "Inverti cerniere"
+            Menu.fr = "Inverser les charnières"
+OtherSide: Action = SETF(GETREF(Prop.OtherSide),NOT(Prop.OtherSide))
+           Checked = Prop.OtherSide
+           Menu.de = "Aufschlagseite wechseln"
+           Menu.en = "Swing to the other side"
+           Menu.es = "Abrir hacia el otro lado"
+           Menu.it = "Apri dall'altro lato"
+           Menu.fr = "Ouvrir de l'autre côté"
+
+# deckt den Zaun im Tor ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.5-User.M
+LineTo  X = Width; Y = Height*0.5-User.M
+LineTo  X = Width; Y = Height*0.5+User.M
+LineTo  X = 0; Y = Height*0.5+User.M
+LineTo  X = 0; Y = Height*0.5-User.M
+
+# Torpfosten (rund wie die des Zauns)
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 0; Y = Height*0.5; A = 0+0.6 mm*User.S; B = Height*0.5; C = 0; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width; Y = Height*0.5; A = Width+0.6 mm*User.S; B = Height*0.5; C = Width; D = Height*0.5+0.6 mm*User.S
+
+# Flügel und Aufschlag (Viertelkreis)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.Hx; Y = Height*0.5
+LineTo  X = User.Hx; Y = Height*0.5+User.D*Width
+EllipticalArcTo  X = Width-User.Hx; Y = Height*0.5; A = User.Hx+User.Sx*Width*0.70711; B = Height*0.5+User.D*Width*0.70711; C = 0 deg; D = 1

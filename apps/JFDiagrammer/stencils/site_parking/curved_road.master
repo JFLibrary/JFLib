@@ -1,0 +1,199 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Kurve (SH-194): Streifen der Wege (KIND_WAY) wie die Gerade Straße, 6,50 m breit, auf der Achse ein Kreisbogen durch Anfang, Ende und
+# die Pfeilhöhe am gelben Punkt (wie die Gekrümmte Wand von JD31), die Ränder konzentrisch (Radius ± Breite/2); Asphalt ohne Umriss,
+# Leitlinie auf dem Bogen weiß 12 cm, 3 m Strich, 6 m Lücke (bis 30 Striche, 270 m).  Die Achse ist ein Bogen: Zebrastreifen
+# docken nicht ein, Enden verbinden sich mit anderen Wegen.
+master: Curved road
+name.de: Kurve
+name.en: Curved road
+name.es: Calle curva
+name.it: Strada in curva
+name.fr: Route en courbe
+prompt.de: Straße im Bogen auf ihrer Achse mit Leitlinie: ziehen Sie die Enden, der gelbe Punkt setzt die Krümmung, die Breite steht in den Shape-Daten.
+prompt.en: Curved road on its axis with a centre line: drag its ends, the yellow handle sets the bend, the width is in the shape data.
+prompt.es: Calle curva sobre su eje con línea central: arrastre los extremos, el punto amarillo fija la curvatura, la anchura está en los datos de forma.
+prompt.it: Strada in curva sul suo asse con linea di mezzeria: trascinarne le estremità, il punto giallo fissa la curvatura, la larghezza è nei dati della forma.
+prompt.fr: Route en courbe sur son axe avec ligne médiane : faites glisser ses extrémités, la poignée jaune fixe la courbure, la largeur est dans les données de forme.
+keywords.de: Kurve, Straße, Bogen, Fahrbahn, Leitlinie, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: curve, road, bend, carriageway, centre line, traffic, road, parking, site plan, traffic planning
+keywords.es: curva, calle, calzada, línea central, tráfico, calle, aparcamiento, plano de situación
+keywords.it: curva, strada, carreggiata, mezzeria, traffico, strada, parcheggio, planimetria
+keywords.fr: courbe, virage, route, chaussée, ligne médiane, circulation, route, parking, plan de masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 4875 mm
+BeginX.us = 191.92913 in
+BeginY = 8125 mm
+BeginY.us = 319.88189 in
+EndX = 24875 mm
+EndX.us = 979.33071 in
+EndY = 8125 mm
+EndY.us = 319.88189 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 106
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),50))
+FillBkgnd = FillForegnd
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = User.MW/User.S
+LineCap = 1
+LinePattern = 1
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# Art (2 Zäune und Mauern, 3 Wege und Straßen, 4 Hecken): gleiche Arten verbinden sich
+JFD_DockKind: Value = 3
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Breite der Leitlinie: 12 cm, höchstens 5 % der Fahrbahnbreite
+MW: Value = MIN(120 mm,Height*0.05)
+    Value.us = MIN(4.72441 in,Height*0.05)
+# die Pfeilhöhe der Achse (vorzeichenbehaftet)
+Sg: Value = Controls.Bulge.Y-Height*0.5
+# nie null (Radius endlich)
+Sa: Value = IF(ABS(User.Sg)<1 mm,IF(User.Sg<0,-1 mm,1 mm),User.Sg)
+    Value.us = IF(ABS(User.Sg)<0.04 in,IF(User.Sg<0,-0.04 in,0.04 in),User.Sg)
+# der Radius der Achse, mit dem Vorzeichen der Pfeilhöhe
+R: Value = (Width*Width*0.25+User.Sa*User.Sa)/(2*User.Sa)
+# Faktor außen (Seite der Pfeilhöhe)
+Ko: Value = (User.R+Height*0.5*SIGN(User.Sa))/User.R
+# Faktor innen
+Ki: Value = (User.R-Height*0.5*SIGN(User.Sa))/User.R
+# der Mittelpunkt des Bogens (y)
+Cy: Value = Height*0.5+User.Sa-User.R
+# der Anfang der Achse vom Mittelpunkt aus (y)
+V: Value = User.R-User.Sa
+# die Länge der Achse (Bogenlänge)
+L: Value = ABS(User.R)*2*ATAN2(Width*0.5,ABS(User.R)-ABS(User.Sa))
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Fahrbahn"
+       Prompt.en = "Width of the carriageway"
+       Prompt.es = "Anchura de la calzada"
+       Prompt.it = "Larghezza della carreggiata"
+       Prompt.fr = "Largeur de la chaussée"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 6.5 m
+       Value.us = 21.3 ft
+
+[Controls]
+Bulge: X = Width*0.5; Y = Height*0.5+Width*0.15
+       XDyn = Controls.Bulge; YDyn = Controls.Bulge.Y
+       XCon = 1; YCon = 0; CanGlue = FALSE
+       Tip.de = "Krümmung ändern"
+       Tip.en = "Change the bend"
+       Tip.es = "Cambiar la curvatura"
+       Tip.it = "Modifica la curvatura"
+       Tip.fr = "Modifier la courbure"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse (ein Bogen: keine Strecke zum Einrasten)
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+ArcTo  X = Width; Y = Height*0.5; A = -User.Sa
+
+# die Fahrbahn zwischen den beiden Bögen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-Width*0.5*User.Ko; Y = User.Cy+(Height*0.5-User.Cy)*User.Ko
+ArcTo  X = Width*0.5+Width*0.5*User.Ko; Y = User.Cy+(Height*0.5-User.Cy)*User.Ko; A = -User.Sa*User.Ko
+LineTo  X = Width*0.5+Width*0.5*User.Ki; Y = User.Cy+(Height*0.5-User.Cy)*User.Ki
+ArcTo  X = Width*0.5-Width*0.5*User.Ki; Y = User.Cy+(Height*0.5-User.Cy)*User.Ki; A = User.Sa*User.Ki
+LineTo  X = Width*0.5-Width*0.5*User.Ko; Y = User.Cy+(Height*0.5-User.Cy)*User.Ko
+
+# Leitlinie auf dem Bogen: 3 m Strich, 6 m Lücke; was über das Ende reicht, hat die Länge 0
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,3000 mm)/User.R)+User.V*SIN(MIN(User.L,3000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,3000 mm)/User.R)+User.V*COS(MIN(User.L,3000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,6000 mm)/User.R)+User.V*SIN(MIN(User.L,6000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,6000 mm)/User.R)+User.V*COS(MIN(User.L,6000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,6000 mm)/User.R-MIN(User.L,3000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,12000 mm)/User.R)+User.V*SIN(MIN(User.L,12000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,12000 mm)/User.R)+User.V*COS(MIN(User.L,12000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,15000 mm)/User.R)+User.V*SIN(MIN(User.L,15000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,15000 mm)/User.R)+User.V*COS(MIN(User.L,15000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,15000 mm)/User.R-MIN(User.L,12000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,21000 mm)/User.R)+User.V*SIN(MIN(User.L,21000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,21000 mm)/User.R)+User.V*COS(MIN(User.L,21000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,24000 mm)/User.R)+User.V*SIN(MIN(User.L,24000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,24000 mm)/User.R)+User.V*COS(MIN(User.L,24000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,24000 mm)/User.R-MIN(User.L,21000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,30000 mm)/User.R)+User.V*SIN(MIN(User.L,30000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,30000 mm)/User.R)+User.V*COS(MIN(User.L,30000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,33000 mm)/User.R)+User.V*SIN(MIN(User.L,33000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,33000 mm)/User.R)+User.V*COS(MIN(User.L,33000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,33000 mm)/User.R-MIN(User.L,30000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,39000 mm)/User.R)+User.V*SIN(MIN(User.L,39000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,39000 mm)/User.R)+User.V*COS(MIN(User.L,39000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,42000 mm)/User.R)+User.V*SIN(MIN(User.L,42000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,42000 mm)/User.R)+User.V*COS(MIN(User.L,42000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,42000 mm)/User.R-MIN(User.L,39000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,48000 mm)/User.R)+User.V*SIN(MIN(User.L,48000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,48000 mm)/User.R)+User.V*COS(MIN(User.L,48000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,51000 mm)/User.R)+User.V*SIN(MIN(User.L,51000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,51000 mm)/User.R)+User.V*COS(MIN(User.L,51000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,51000 mm)/User.R-MIN(User.L,48000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,57000 mm)/User.R)+User.V*SIN(MIN(User.L,57000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,57000 mm)/User.R)+User.V*COS(MIN(User.L,57000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,60000 mm)/User.R)+User.V*SIN(MIN(User.L,60000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,60000 mm)/User.R)+User.V*COS(MIN(User.L,60000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,60000 mm)/User.R-MIN(User.L,57000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,66000 mm)/User.R)+User.V*SIN(MIN(User.L,66000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,66000 mm)/User.R)+User.V*COS(MIN(User.L,66000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,69000 mm)/User.R)+User.V*SIN(MIN(User.L,69000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,69000 mm)/User.R)+User.V*COS(MIN(User.L,69000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,69000 mm)/User.R-MIN(User.L,66000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,75000 mm)/User.R)+User.V*SIN(MIN(User.L,75000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,75000 mm)/User.R)+User.V*COS(MIN(User.L,75000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,78000 mm)/User.R)+User.V*SIN(MIN(User.L,78000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,78000 mm)/User.R)+User.V*COS(MIN(User.L,78000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,78000 mm)/User.R-MIN(User.L,75000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,84000 mm)/User.R)+User.V*SIN(MIN(User.L,84000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,84000 mm)/User.R)+User.V*COS(MIN(User.L,84000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,87000 mm)/User.R)+User.V*SIN(MIN(User.L,87000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,87000 mm)/User.R)+User.V*COS(MIN(User.L,87000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,87000 mm)/User.R-MIN(User.L,84000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,93000 mm)/User.R)+User.V*SIN(MIN(User.L,93000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,93000 mm)/User.R)+User.V*COS(MIN(User.L,93000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,96000 mm)/User.R)+User.V*SIN(MIN(User.L,96000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,96000 mm)/User.R)+User.V*COS(MIN(User.L,96000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,96000 mm)/User.R-MIN(User.L,93000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,102000 mm)/User.R)+User.V*SIN(MIN(User.L,102000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,102000 mm)/User.R)+User.V*COS(MIN(User.L,102000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,105000 mm)/User.R)+User.V*SIN(MIN(User.L,105000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,105000 mm)/User.R)+User.V*COS(MIN(User.L,105000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,105000 mm)/User.R-MIN(User.L,102000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,111000 mm)/User.R)+User.V*SIN(MIN(User.L,111000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,111000 mm)/User.R)+User.V*COS(MIN(User.L,111000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,114000 mm)/User.R)+User.V*SIN(MIN(User.L,114000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,114000 mm)/User.R)+User.V*COS(MIN(User.L,114000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,114000 mm)/User.R-MIN(User.L,111000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,120000 mm)/User.R)+User.V*SIN(MIN(User.L,120000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,120000 mm)/User.R)+User.V*COS(MIN(User.L,120000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,123000 mm)/User.R)+User.V*SIN(MIN(User.L,123000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,123000 mm)/User.R)+User.V*COS(MIN(User.L,123000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,123000 mm)/User.R-MIN(User.L,120000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,129000 mm)/User.R)+User.V*SIN(MIN(User.L,129000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,129000 mm)/User.R)+User.V*COS(MIN(User.L,129000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,132000 mm)/User.R)+User.V*SIN(MIN(User.L,132000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,132000 mm)/User.R)+User.V*COS(MIN(User.L,132000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,132000 mm)/User.R-MIN(User.L,129000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,138000 mm)/User.R)+User.V*SIN(MIN(User.L,138000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,138000 mm)/User.R)+User.V*COS(MIN(User.L,138000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,141000 mm)/User.R)+User.V*SIN(MIN(User.L,141000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,141000 mm)/User.R)+User.V*COS(MIN(User.L,141000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,141000 mm)/User.R-MIN(User.L,138000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,147000 mm)/User.R)+User.V*SIN(MIN(User.L,147000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,147000 mm)/User.R)+User.V*COS(MIN(User.L,147000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,150000 mm)/User.R)+User.V*SIN(MIN(User.L,150000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,150000 mm)/User.R)+User.V*COS(MIN(User.L,150000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,150000 mm)/User.R-MIN(User.L,147000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,156000 mm)/User.R)+User.V*SIN(MIN(User.L,156000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,156000 mm)/User.R)+User.V*COS(MIN(User.L,156000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,159000 mm)/User.R)+User.V*SIN(MIN(User.L,159000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,159000 mm)/User.R)+User.V*COS(MIN(User.L,159000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,159000 mm)/User.R-MIN(User.L,156000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,165000 mm)/User.R)+User.V*SIN(MIN(User.L,165000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,165000 mm)/User.R)+User.V*COS(MIN(User.L,165000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,168000 mm)/User.R)+User.V*SIN(MIN(User.L,168000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,168000 mm)/User.R)+User.V*COS(MIN(User.L,168000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,168000 mm)/User.R-MIN(User.L,165000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,174000 mm)/User.R)+User.V*SIN(MIN(User.L,174000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,174000 mm)/User.R)+User.V*COS(MIN(User.L,174000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,177000 mm)/User.R)+User.V*SIN(MIN(User.L,177000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,177000 mm)/User.R)+User.V*COS(MIN(User.L,177000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,177000 mm)/User.R-MIN(User.L,174000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,183000 mm)/User.R)+User.V*SIN(MIN(User.L,183000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,183000 mm)/User.R)+User.V*COS(MIN(User.L,183000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,186000 mm)/User.R)+User.V*SIN(MIN(User.L,186000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,186000 mm)/User.R)+User.V*COS(MIN(User.L,186000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,186000 mm)/User.R-MIN(User.L,183000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,192000 mm)/User.R)+User.V*SIN(MIN(User.L,192000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,192000 mm)/User.R)+User.V*COS(MIN(User.L,192000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,195000 mm)/User.R)+User.V*SIN(MIN(User.L,195000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,195000 mm)/User.R)+User.V*COS(MIN(User.L,195000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,195000 mm)/User.R-MIN(User.L,192000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,201000 mm)/User.R)+User.V*SIN(MIN(User.L,201000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,201000 mm)/User.R)+User.V*COS(MIN(User.L,201000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,204000 mm)/User.R)+User.V*SIN(MIN(User.L,204000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,204000 mm)/User.R)+User.V*COS(MIN(User.L,204000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,204000 mm)/User.R-MIN(User.L,201000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,210000 mm)/User.R)+User.V*SIN(MIN(User.L,210000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,210000 mm)/User.R)+User.V*COS(MIN(User.L,210000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,213000 mm)/User.R)+User.V*SIN(MIN(User.L,213000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,213000 mm)/User.R)+User.V*COS(MIN(User.L,213000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,213000 mm)/User.R-MIN(User.L,210000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,219000 mm)/User.R)+User.V*SIN(MIN(User.L,219000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,219000 mm)/User.R)+User.V*COS(MIN(User.L,219000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,222000 mm)/User.R)+User.V*SIN(MIN(User.L,222000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,222000 mm)/User.R)+User.V*COS(MIN(User.L,222000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,222000 mm)/User.R-MIN(User.L,219000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,228000 mm)/User.R)+User.V*SIN(MIN(User.L,228000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,228000 mm)/User.R)+User.V*COS(MIN(User.L,228000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,231000 mm)/User.R)+User.V*SIN(MIN(User.L,231000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,231000 mm)/User.R)+User.V*COS(MIN(User.L,231000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,231000 mm)/User.R-MIN(User.L,228000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,237000 mm)/User.R)+User.V*SIN(MIN(User.L,237000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,237000 mm)/User.R)+User.V*COS(MIN(User.L,237000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,240000 mm)/User.R)+User.V*SIN(MIN(User.L,240000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,240000 mm)/User.R)+User.V*COS(MIN(User.L,240000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,240000 mm)/User.R-MIN(User.L,237000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,246000 mm)/User.R)+User.V*SIN(MIN(User.L,246000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,246000 mm)/User.R)+User.V*COS(MIN(User.L,246000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,249000 mm)/User.R)+User.V*SIN(MIN(User.L,249000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,249000 mm)/User.R)+User.V*COS(MIN(User.L,249000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,249000 mm)/User.R-MIN(User.L,246000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,255000 mm)/User.R)+User.V*SIN(MIN(User.L,255000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,255000 mm)/User.R)+User.V*COS(MIN(User.L,255000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,258000 mm)/User.R)+User.V*SIN(MIN(User.L,258000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,258000 mm)/User.R)+User.V*COS(MIN(User.L,258000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,258000 mm)/User.R-MIN(User.L,255000 mm)/User.R)*0.5))
+MoveTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,264000 mm)/User.R)+User.V*SIN(MIN(User.L,264000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,264000 mm)/User.R)+User.V*COS(MIN(User.L,264000 mm)/User.R)
+ArcTo  X = Width*0.5-Width*0.5*COS(MIN(User.L,267000 mm)/User.R)+User.V*SIN(MIN(User.L,267000 mm)/User.R); Y = User.Cy+Width*0.5*SIN(MIN(User.L,267000 mm)/User.R)+User.V*COS(MIN(User.L,267000 mm)/User.R); A = -User.R*(1-COS((MIN(User.L,267000 mm)/User.R-MIN(User.L,264000 mm)/User.R)*0.5))

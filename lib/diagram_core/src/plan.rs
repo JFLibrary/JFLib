@@ -111,7 +111,9 @@ const OPENING_CELL: &str = "JFD_Opening";
 const KIND_CELL: &str = "JFD_DockKind";
 
 /// (JD44) the kind of a wall or opening (User.JFD_DockKind; 0 without the cell: building walls,
-/// doors and windows; 1: air ducts and what sits in them): only the same kind docks and joins
+/// doors and windows; 1: air ducts and what sits in them; (JD47) 2 fences and garden walls with
+/// their gates, 3 ways and roads with their crossings, 4 hedges, 5 road markings, 6 streams): only
+/// the same kind docks and joins
 pub fn dock_kind(doc: &Document, s: ShapeRef) -> f64 {
     structure::user_num(doc, s, KIND_CELL).unwrap_or(0.0)
 }
