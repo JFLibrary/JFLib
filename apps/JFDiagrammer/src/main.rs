@@ -311,6 +311,7 @@ mod shell;
 mod dlg_lang;
 mod dlg_spell;
 mod dlg_symbol;
+mod picture_tools;
 mod spell_opts;
 mod spell_setup;
 mod spell_text;
@@ -442,6 +443,8 @@ pub(crate) struct Diagrammer {
     /// (JD8 rest) Zeichentools, Bild aus Datei, Inhalte einfügen, Ebenen, Nach Typ auswählen
     pub draw: cmds_draw::DrawState,
     pub pictures: cmds_picture::PictureState,
+    /// (JD52, RK-02) Bildtools › Format: Zuschneiden, the dialogs
+    pub pictools: picture_tools::PictureTools,
     pub paste: cmds_paste::PasteState,
     pub layers: layers::LayerState,
     pub select: select_type::SelectState,
@@ -562,6 +565,7 @@ impl Diagrammer {
             pages: pages::PagesState::default(),
             draw: cmds_draw::DrawState::default(),
             pictures: cmds_picture::PictureState::default(),
+            pictools: picture_tools::PictureTools::default(),
             paste: cmds_paste::PasteState::default(),
             layers: layers::LayerState::default(),
             select: select_type::SelectState::default(),
@@ -771,6 +775,8 @@ impl App for Diagrammer {
         pages::dialogs(self, ui);
         // (JD52, RK-03) Funktionsübergreifendes Flussdiagramm › Seite: the question
         structures_cff::page_dialog(self, ui);
+        // (JD52, RK-02) Bildtools › Format: Bildkorrektur, Bilder komprimieren
+        picture_tools::dialogs(self, ui);
         // (JD8 rest) the dialogs of pictures, pasting, layers, select by type
         cmds_picture::dialog(self, ui);
         cmds_paste::dialog(self, ui);

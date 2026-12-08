@@ -33,6 +33,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD43) `glue::points_only`: a shape with GlueType 8 (Visio's visGlueTypeNoWalkingTo, the IDEF0 activity box) takes no glue as a whole; an end glued to the whole shape goes to its nearest connection point that takes glue (static glue: the end keeps its side)
 - (JD52) instance::bring_layers_in: a dropped master's layers named in the language of the drop (User.JFD_Layer<n> of the master page); place uses it
 - (JD52) structure::cff::rtl, set_direction (right to left: the list direction and the headings, laid out), reorient (a flowchart rebuilt in the other orientation, its shapes in their lanes and phases) and copy_to (the lanes and phases, empty, on another page)
+- (JD52) render::Adjust (a picture's Brightness, Contrast, Gamma, Transparency on ImageItem); ops::is_picture, picture_cells, picture_rect, crop_frame (the shape cropped, the picture where it was) and replace_picture (new bytes, the old part gone when unused)
 
 ### Changed
 

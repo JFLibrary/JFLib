@@ -60,6 +60,8 @@ pub(crate) enum Reg {
     Gantt,
     /// (JD40) Kalender-Tools › Kalender while the page shows a calendar sheet
     Calendar,
+    /// (JD52, RK-02) Bildtools › Format while a picture is selected
+    Picture,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -84,6 +86,7 @@ const L_GANTT_SET: &str = "Gantt-Diagramm-Tools";
 const L_GANTT: &str = "Gantt-Diagramm|Register";
 const L_CAL_SET: &str = "Kalender-Tools";
 const L_CAL: &str = "Kalender|Register";
+const L_PIC_SET: &str = "Bildtools";
 
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
@@ -110,6 +113,8 @@ pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     match app.selection_kind() {
         SEL_CONTAINER => v.push(Reg::Container),
         SEL_TEXT => v.push(Reg::Text),
+        // (JD52, RK-02) a picture selected
+        SEL_SHAPE if !crate::picture_tools::selected(app).is_empty() => v.push(Reg::Picture),
         _ => {}
     }
     v
@@ -133,6 +138,7 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Timeline => RibbonTab::context(tc(L_TL), t(L_TL_SET), ui.color(T_OK)),
             Reg::Gantt => RibbonTab::context(tc(L_GANTT), t(L_GANTT_SET), ui.color(T_OK)),
             Reg::Calendar => RibbonTab::context(tc(L_CAL), t(L_CAL_SET), ui.color(T_OK)),
+            Reg::Picture => RibbonTab::context(tc(L_CONTAINER), t(L_PIC_SET), ui.color(T_INFO)),
         })
         .collect()
 }
@@ -227,6 +233,15 @@ static CFF_ORIENT_MENU: [It; 2] = [C(CFF_HORIZONTAL), C(CFF_VERTICAL)];
 static CFF_DIR_MENU: [It; 2] = [C(CFF_LTR), C(CFF_RTL)];
 static CFF_MARGIN_MENU: [It; 4] = [C(CFF_MARGIN_0), C(CFF_MARGIN_1), C(CFF_MARGIN_2), C(CFF_MARGIN_3)];
 static CFF_STYLE_MENU: [It; 4] = [C(CFF_STYLE_1), C(CFF_STYLE_2), C(CFF_STYLE_3), C(CFF_STYLE_4)];
+// (JD52, RK-02) Bildtools › Format: the presets of Helligkeit and Kontrast, then the options
+static PIC_BRIGHT_MENU: [It; 11] = [
+    C(PIC_BRIGHT_1), C(PIC_BRIGHT_2), C(PIC_BRIGHT_3), C(PIC_BRIGHT_4), C(PIC_BRIGHT_5), C(PIC_BRIGHT_6), C(PIC_BRIGHT_7), C(PIC_BRIGHT_8), C(PIC_BRIGHT_9),
+    Sep, C(PIC_CORRECTIONS),
+];
+static PIC_CONTRAST_MENU: [It; 11] = [
+    C(PIC_CONTRAST_1), C(PIC_CONTRAST_2), C(PIC_CONTRAST_3), C(PIC_CONTRAST_4), C(PIC_CONTRAST_5), C(PIC_CONTRAST_6), C(PIC_CONTRAST_7), C(PIC_CONTRAST_8), C(PIC_CONTRAST_9),
+    Sep, C(PIC_CORRECTIONS),
+];
 static TEXTBOX_MENU: [It; 2] = [C(TEXT_BOX_H), C(TEXT_BOX_V)];
 static ORIENT_MENU: [It; 2] = [C(PORTRAIT), C(LANDSCAPE)];
 // (JD8 rest: pages) the paper sizes with their measures (page_size.rs)
@@ -396,6 +411,20 @@ static CONTAINER_FORMAT: [Group; 3] = [
 ];
 
 // i18n
+// (JD52, RK-02) Bildtools › Format: Linie and Effekte are the Start register's menus
+static PICTURE_TOOLS: [Group; 3] = [
+    Group("Anpassen", 0, &[
+        Col::Small(&[Sm::Menu(PIC_BRIGHTNESS, &PIC_BRIGHT_MENU), Sm::Menu(PIC_CONTRAST, &PIC_CONTRAST_MENU), Sm::Btn(PIC_AUTO_BALANCE)]),
+        Col::Small(&[Sm::Btn(PIC_COMPRESS)]),
+    ]),
+    Group("Bildformatvorlagen", 0, &[Col::Small(&[Sm::Menu(LINE_FORMAT, &LINE_MENU), Sm::Menu(SHAPE_EFFECTS, &EFFECTS_MENU)])]),
+    Group("Anordnen", 0, &[
+        Col::Small(&[Sm::Split(BRING_FRONT, &FRONT_MENU), Sm::Split(SEND_BACK, &BACK_MENU), Sm::Menu(PIC_ROTATE, &ROTATE_MENU)]),
+        Col::Big(PIC_CROP),
+    ]),
+];
+
+// i18n
 static TEXT_TOOLS: [Group; 3] = [
     Group("Schriftart", TEXT_DIALOG, &[Col::Fonts]),
     Group("Absatz", TEXT_DIALOG, &[Col::Small(&[
@@ -493,12 +522,13 @@ fn groups(reg: Reg) -> &'static [Group] {
         Reg::View => &VIEW,
         Reg::Container => &CONTAINER_FORMAT,
         Reg::Text => &TEXT_TOOLS,
+        Reg::Picture => &PICTURE_TOOLS,
         _ => &START,
     }
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 13] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Container, Reg::Text];
+const RIBBONS: [Reg; 14] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Container, Reg::Text, Reg::Picture];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {

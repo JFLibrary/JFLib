@@ -376,6 +376,72 @@ pub struct ImageItem {
     /// what ForeignData says it is (CompressionType, ForeignType), lower case: "png", "jpeg",
     /// "emf", "wmf", "bmp", "gif", "tiff" ... ("" unknown); the drawing side looks at the bytes
     pub format: String,
+    /// (JD52, RK-02) the picture cells: Brightness, Contrast, Gamma, Transparency
+    pub adjust: Adjust,
+}
+
+/// (JD52, RK-02) a picture's corrections, as its shape's cells hold them (Visio's Image
+/// Properties): Brightness and Contrast 0 to 1 (0.5: as it is), Gamma (1: as it is),
+/// Transparency 0 to 1.  How they act (Office's picture corrections; Visio 16 reads the cells but
+/// its PNG and SVG exports leave all but Transparency out, so its own look is not measured):
+/// each channel x (0 to 1) becomes ((x - 0.5) * k + 0.5 + (Brightness - 0.5)) ^ (1 / Gamma),
+/// with k = 1 / (1 - c) for c = Contrast - 0.5 above 0 and 1 + 2c below it (0.5 halves the
+/// contrast, 1 doubles it); the alpha times 1 - Transparency.  Blur, Sharpen and Denoise are
+/// kept, not drawn
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Adjust {
+    pub brightness: f64,
+    pub contrast: f64,
+    pub gamma: f64,
+    pub transparency: f64,
+}
+
+impl Default for Adjust {
+    fn default() -> Adjust {
+        Adjust { brightness: 0.5, contrast: 0.5, gamma: 1.0, transparency: 0.0 }
+    }
+}
+
+impl Adjust {
+    /// the cells change nothing
+    pub fn is_identity(&self) -> bool {
+        *self == Adjust::default()
+    }
+
+    /// a key for caches (the four values' bits)
+    pub fn key(&self) -> [u64; 4] {
+        [self.brightness, self.contrast, self.gamma, self.transparency].map(f64::to_bits)
+    }
+
+    /// the 256 values a channel takes (0 to 255 -> 0 to 255)
+    pub fn table(&self) -> [u8; 256] {
+        let c = (self.contrast.clamp(0.0, 1.0)) - 0.5;
+        let k = if c > 0.0 { 1.0 / (1.0 - c).max(1e-3) } else { 1.0 + 2.0 * c };
+        let b = self.brightness.clamp(0.0, 1.0) - 0.5;
+        let g = if self.gamma.is_finite() && self.gamma > 1e-3 { self.gamma } else { 1.0 };
+        let mut t = [0u8; 256];
+        for (i, v) in t.iter_mut().enumerate() {
+            let x = i as f64 / 255.0;
+            let mut y = ((x - 0.5) * k + 0.5 + b).clamp(0.0, 1.0);
+            if g != 1.0 && y > 0.0 {
+                y = crate::formula::math::pow(y, 1.0 / g);
+            }
+            *v = crate::formula::math::round(y.clamp(0.0, 1.0) * 255.0) as u8;
+        }
+        t
+    }
+
+    /// the alpha factor (1 - Transparency)
+    pub fn alpha(&self) -> f64 {
+        (1.0 - self.transparency).clamp(0.0, 1.0)
+    }
+
+    /// a straight (not premultiplied) ARGB pixel corrected; `t` = table()
+    pub fn pixel(&self, t: &[u8; 256], px: u32) -> u32 {
+        let a = crate::formula::math::round((px >> 24) as f64 * self.alpha()) as u32;
+        let (r, g, b) = (t[((px >> 16) & 255) as usize] as u32, t[((px >> 8) & 255) as usize] as u32, t[(px & 255) as usize] as u32);
+        a << 24 | r << 16 | g << 8 | b
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -1111,10 +1177,18 @@ impl<'d, 'm> Builder<'d, 'm> {
         let iw = self.num(sheet, "ImgWidth").filter(|v| *v > 0.0).unwrap_or(w);
         let ih = self.num(sheet, "ImgHeight").filter(|v| *v > 0.0).unwrap_or(h);
         let xform = Xform::scale(iw, ih).then(&Xform::translate(ox, oy)).then(m);
+        // (JD52, RK-02) the picture cells
+        let d = Adjust::default();
+        let adjust = Adjust {
+            brightness: self.num(sheet, "Brightness").unwrap_or(d.brightness),
+            contrast: self.num(sheet, "Contrast").unwrap_or(d.contrast),
+            gamma: self.num(sheet, "Gamma").unwrap_or(d.gamma),
+            transparency: self.num(sheet, "Transparency").unwrap_or(d.transparency),
+        };
         let clip = [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]].map(|p| m.apply(p));
         let corners = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]].map(|p| xform.apply(p));
         let bb = intersect(bbox_of(&corners), bbox_of(&clip));
-        self.items.push(Item { shape: r, top: self.top, bbox: bb, role: Role::Shape, kind: ItemKind::Image(Box::new(ImageItem { xform, clip, source, format })) });
+        self.items.push(Item { shape: r, top: self.top, bbox: bb, role: Role::Shape, kind: ItemKind::Image(Box::new(ImageItem { xform, clip, source, format, adjust })) });
     }
 
     /// LinePattern, LineWeight, LineColor (+Trans), LineCap; None: no line

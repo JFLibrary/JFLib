@@ -67506,6 +67506,16 @@ shape that shows it
                                       does not say) in paper inches, times the drawing units
                                       per paper inch, scaled down (proportionally) into `max`
   new_picture(tx, eng, owner, bytes, format, centre, size) -> ShapeRef
+  (JD52, RK-02) is_picture(doc, s)          a Foreign shape with a bitmap
+  picture_cells(tx, eng, shapes, cells)     Brightness, Contrast, Gamma, Transparency, Blur,
+                                      Sharpen, Denoise set (one transaction)
+  picture_rect(doc, s) -> [x, y, w, h]  where the picture lies in the shape (ImgOffsetX/Y,
+                                      ImgWidth/Height, the shape's local units)
+  crop_frame(tx, eng, s, &frame)        Zuschneiden: the shape to `frame`, the picture where it
+                                      was on the page (the Img cells as constants)
+  replace_picture(tx, eng, s, bytes, format, rect)   new bytes for the picture (Bilder
+                                      komprimieren): a new part, the old one gone when no other
+                                      shape shows it; `rect` the new picture's place
 
 How Visio keeps a picture ([MS-VSDX] ForeignData, Foreign shapes): a shape of Type
 "Foreign" with a ForeignData element (ForeignType="Bitmap", CompressionType "PNG", "JPEG",
@@ -67559,6 +67569,25 @@ written for it here, Annahme from [MS-VSDX]'s list of compression types).
   a picture of `format` with these bytes as a Foreign shape of `size` (drawing units) around
   `centre` on top of the owner's shapes; the bytes become a new media part -> the shape (an
   empty size or no bytes: Invalid)
+
+- **`fn is_picture(doc: &Document, s: ShapeRef) -> bool`**
+  whether a shape shows a bitmap (Type Foreign, ForeignType Bitmap or a picture's compression)
+
+- **`fn picture_cells(tx: &mut Transaction, eng: &mut Engine, shapes: &[ShapeRef], cells: &[(&str, f64, Option<crate::units::Unit>)]) -> Result<(), EditError>`**
+  the picture cells of shapes set: (cell, value, unit) each, recalculated
+
+- **`fn picture_rect(doc: &Document, s: ShapeRef) -> [f64; 4]`**
+  where the picture lies in the shape: x, y, width, height in its local coordinates (the
+  shape's box when the cells say nothing)
+
+- **`fn crop_frame(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, to: &super::Frame) -> Result<(), EditError>`**
+  Zuschneiden: the shape gets `to` (a frame of the same turn: a grip dragged), the picture stays
+  where it is on the page -- what lies outside the new box is cut off, a box larger than the
+  picture shows empty space (Visio's crop tool)
+
+- **`fn replace_picture(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, bytes: &[u8], format: PictureFormat, rect: [f64; 4]) -> Result<(), EditError>`**
+  new bytes for the shape's picture: a new part (the old one goes when no other shape shows it),
+  ForeignData's CompressionType after `format`, the picture's place `rect` (local x, y, w, h)
 
 ### `diagram_core/src/ops/points.rs`
 
@@ -69062,6 +69091,34 @@ inches (geometry times PageScale / DrawingScale).
   - `source: ImageSource`
   - `format: String` -- what ForeignData says it is (CompressionType, ForeignType), lower case: "png", "jpeg",
     "emf", "wmf", "bmp", "gif", "tiff" ... ("" unknown); the drawing side looks at the bytes
+  - `adjust: Adjust` -- (JD52, RK-02) the picture cells: Brightness, Contrast, Gamma, Transparency
+
+- **`struct Adjust`**
+  (JD52, RK-02) a picture's corrections, as its shape's cells hold them (Visio's Image
+  Properties): Brightness and Contrast 0 to 1 (0.5: as it is), Gamma (1: as it is),
+  Transparency 0 to 1.  How they act (Office's picture corrections; Visio 16 reads the cells but
+  its PNG and SVG exports leave all but Transparency out, so its own look is not measured):
+  each channel x (0 to 1) becomes ((x - 0.5) \* k + 0.5 + (Brightness - 0.5)) ^ (1 / Gamma),
+  with k = 1 / (1 - c) for c = Contrast - 0.5 above 0 and 1 + 2c below it (0.5 halves the
+  contrast, 1 doubles it); the alpha times 1 - Transparency.  Blur, Sharpen and Denoise are
+  kept, not drawn
+  - `brightness: f64`
+  - `contrast: f64`
+  - `gamma: f64`
+  - `transparency: f64`
+
+**`impl Adjust`**
+
+- **`fn is_identity(&self) -> bool`**
+  the cells change nothing
+- **`fn key(&self) -> [u64; 4]`**
+  a key for caches (the four values' bits)
+- **`fn table(&self) -> [u8; 256]`**
+  the 256 values a channel takes (0 to 255 -> 0 to 255)
+- **`fn alpha(&self) -> f64`**
+  the alpha factor (1 - Transparency)
+- **`fn pixel(&self, t: &[u8; 256], px: u32) -> u32`**
+  a straight (not premultiplied) ARGB pixel corrected; `t` = table()
 
 - **`enum ImageSource`**
   - `Part(Sym)` -- a part of the package: Document::parts, by name
@@ -76452,6 +76509,10 @@ MAX_SIDE: u32 = 8192
 
 - **`fn base64(s: &[u8]) -> Option<Vec<u8>>`**
   base64 with padding; whitespace is skipped; None: a character outside the alphabet
+
+- **`fn adjusted(p: &Picture, a: &diagram_core::render::Adjust) -> Picture`**
+  (JD52, RK-02) a picture with its shape's picture cells applied (Brightness, Contrast, Gamma,
+  Transparency: diagram_core::render::Adjust)
 
 ### `diagram_view/src/measure.rs`
 

@@ -33,6 +33,7 @@
 //                                         (stencil_business.rs), (JD27) probeblatt-jd27.png
 //   diagramiotest --write-jd29-overview DIR   (JD29) <folder>-alle.png (and -kontrast) of the
 //                                         software and database stencils only
+//   diagramiotest --write-jd52-gegenprobe DIR   (JD52) the Visio counter-check of the gaps P1/P2 (jd52.rs)
 //   diagramiotest --write-overview FOLDERS DIR   (JD52) <folder>-alle.png (and -kontrast) of the
 //                                         stencils named (comma-separated folders) only
 //   diagramiotest --write-jd29-gegenprobe DIR   (JD29) the software and database stencils, the
@@ -395,6 +396,7 @@ mod stencil_sw;
 mod stencil_bp;
 mod stencil_business;
 mod stencil_layers;
+mod jd52;
 // (JD43) the flowchart norms and the older software notations of P3
 mod stencil_notations;
 // (JD30) the electrical stencils
@@ -570,6 +572,10 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd28-gegenprobe") {
         // (JD28) the stencil, the template and drawings for the Visio counter-check
         return stencil_orgchart::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd52-gegenprobe") {
+        // (JD52) the files of the Visio counter-check of the gaps P1/P2
+        return jd52::gegenprobe(&dir);
     }
     if let Some(i) = args.iter().position(|a| a == "--write-overview") {
         // (JD52) <folder>-alle.png and -alle-kontrast.png of the stencils named

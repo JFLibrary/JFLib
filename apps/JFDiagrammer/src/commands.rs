@@ -303,6 +303,32 @@ commands! {
     CFF_STYLE_2 = 0x154B, "Grau|Flussdiagramm", 0, 0;
     CFF_STYLE_3 = 0x154C, "Farbig|Flussdiagramm", 0, 0;
     CFF_STYLE_4 = 0x154D, "Kontur|Flussdiagramm", 0, 0;
+    // (JD52, RK-02) Bildtools › Format (picture_tools.rs)
+    PIC_BRIGHTNESS = 0x1B40, "Helligkeit", JD_PIC_BRIGHTNESS, 0;
+    PIC_BRIGHT_1 = 0x1B41, "+40 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_2 = 0x1B42, "+30 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_3 = 0x1B43, "+20 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_4 = 0x1B44, "+10 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_5 = 0x1B45, "Normal|Helligkeit", 0, 0;
+    PIC_BRIGHT_6 = 0x1B46, "-10 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_7 = 0x1B47, "-20 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_8 = 0x1B48, "-30 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_9 = 0x1B49, "-40 %|Helligkeit", 0, 0;
+    PIC_CONTRAST = 0x1B4A, "Kontrast", JD_PIC_CONTRAST, 0;
+    PIC_CONTRAST_1 = 0x1B4B, "+40 %|Kontrast", 0, 0;
+    PIC_CONTRAST_2 = 0x1B4C, "+30 %|Kontrast", 0, 0;
+    PIC_CONTRAST_3 = 0x1B4D, "+20 %|Kontrast", 0, 0;
+    PIC_CONTRAST_4 = 0x1B4E, "+10 %|Kontrast", 0, 0;
+    PIC_CONTRAST_5 = 0x1B4F, "Normal|Kontrast", 0, 0;
+    PIC_CONTRAST_6 = 0x1B50, "-10 %|Kontrast", 0, 0;
+    PIC_CONTRAST_7 = 0x1B51, "-20 %|Kontrast", 0, 0;
+    PIC_CONTRAST_8 = 0x1B52, "-30 %|Kontrast", 0, 0;
+    PIC_CONTRAST_9 = 0x1B53, "-40 %|Kontrast", 0, 0;
+    PIC_CORRECTIONS = 0x1B54, "Bildkorrekturoptionen …", 0, 0;
+    PIC_AUTO_BALANCE = 0x1B55, "Automatischer Ausgleich", JD_PIC_AUTO_BALANCE, 0;
+    PIC_COMPRESS = 0x1B56, "Bilder komprimieren", JD_PIC_COMPRESS, 0;
+    PIC_ROTATE = 0x1B57, "Drehen|Bild", JD_ROTATE_RIGHT, 0;
+    PIC_CROP = 0x1B58, "Zuschneiden", JD_PIC_CROP, JD_PIC_CROP_L;
     // the shape's context menu
     SHAPE_DATA_DEFINE = 0x1600, "Shape-Daten definieren", 0, 0;
     HYPERLINK = 0x1601, "Hyperlink", 0, 0;
@@ -1069,6 +1095,8 @@ pub(crate) fn handler(id: u32) -> Option<Handler> {
 /// the command exists and works
 pub(crate) fn enabled(id: u32) -> bool {
     handler(id).is_some() || crate::structures_cmds::owns(id) || crate::layout_ui::owns(id) || crate::owned_cmds::owns(id)
+        // (JD52, RK-02) Bildtools › Format
+        || crate::picture_tools::owns(id)
         // (JD28) the register Organigramm
         || crate::orgchart_cmds::owns(id)
         // (JD33) the register Zeitachse
@@ -1122,6 +1150,8 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::a11y_check::available(app, id)
         // (JD20 spell) Rechtschreibung needs a drawing
         && crate::dlg_spell::available(app, id)
+        // (JD52, RK-02) the picture commands want a picture
+        && crate::picture_tools::available(app, id)
 }
 
 /// the toggle is on
@@ -1137,6 +1167,10 @@ pub(crate) fn checked(app: &Diagrammer, id: u32) -> bool {
     if crate::owned_cmds::owns(id) {
         return crate::owned_cmds::checked(app, id);
     }
+    // (JD52, RK-02) Bildtools › Format
+    if crate::picture_tools::owns(id) {
+        return crate::picture_tools::checked(app, id);
+    }
     CHECKED.iter().find(|c| c.0 == id).is_some_and(|c| (c.1)(app))
 }
 
@@ -1148,6 +1182,11 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     }
     if crate::layout_ui::owns(id) {
         return crate::layout_ui::run(app, ui, id);
+    }
+    // (JD52, RK-02) Bildtools › Format
+    if crate::picture_tools::owns(id) {
+        crate::picture_tools::run(app, ui, id);
+        return true;
     }
     // (JD28) the register Organigramm, a card's menu rows
     if crate::orgchart_cmds::owns(id) {

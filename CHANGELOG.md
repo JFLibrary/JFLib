@@ -135,6 +135,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **JFDiagrammer:** (JD52) The register Funktionsübergreifendes Flussdiagramm complete (RK-03): Einfügen › Seite asks whether the lanes come along onto the new page, Ausrichtung turns a flowchart that is there (its shapes keep their lane, phase and place in them), Richtung from left or from right (the lanes' or phases' headings on the right, Visio's list directions), Ränder for the lanes and phases, Formatvorlage with four looks
 - **diagram_core:** (JD52) structure::cff::rtl, set_direction (right to left: the list direction and the headings, laid out), reorient (a flowchart rebuilt in the other orientation, its shapes in their lanes and phases) and copy_to (the lanes and phases, empty, on another page)
 - **Tests:** (JD52) diagramiotest structures/cff/direction, cff/copy, cff/reorient, cff/copy-turned; JFDiagrammer cff_register.uis and symbol.uis
+- **JFDiagrammer:** (JD52) Bildtools › Format (RK-02), the context register of a selected picture: Helligkeit and Kontrast (Visio's presets), Bildkorrekturoptionen (Brightness, Contrast, Gamma, Transparency, Blur, Sharpen, Denoise), Automatischer Ausgleich, Bilder komprimieren (resolution, cropped areas deleted), Linie, Effekte, vor/zurück, Drehen and Zuschneiden (a grip crops, the picture stays on the page); pictures show Brightness, Contrast, Gamma and Transparency
+- **diagram_core:** (JD52) render::Adjust (a picture's Brightness, Contrast, Gamma, Transparency on ImageItem); ops::is_picture, picture_cells, picture_rect, crop_frame (the shape cropped, the picture where it was) and replace_picture (new bytes, the old part gone when unused)
+- **diagram_view:** (JD52) image::adjusted: a picture with its shape's corrections; PageView keeps decoded pictures per source and corrections
 
 ### Changed
 
