@@ -1876,6 +1876,8 @@ name = "render3dtest"
 version = "0.1.0"
 dependencies = [
  "jflib-build",
+ "jflib-game",
+ "jflib-game-render3d",
  "jflib-geom",
  "jflib-gfx",
  "jflib-gltf",
@@ -1883,6 +1885,7 @@ dependencies = [
  "jflib-img-core",
  "jflib-img-jpeg",
  "jflib-img-png",
+ "jflib-physics",
  "jflib-plat",
  "jflib-render3d",
  "jflib-rt",
