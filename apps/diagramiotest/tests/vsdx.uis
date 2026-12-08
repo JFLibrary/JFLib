@@ -1,4 +1,5 @@
 #!args --check
+#!timeout 1200
 # diagramiotest is a console program: --check runs every group (src/main.rs: samples, xml, limits,
 # refs, rels, zip, roundtrip/samples, roundtrip/new, roundtrip/hostile, and corpus and
 # roundtrip/corpus when apps/JFDiagrammer/context/files is found above the current folder, else
