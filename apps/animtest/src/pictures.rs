@@ -76,6 +76,12 @@ impl Off {
 
     /// record and submit a frame of a prepared scene (Scene::prepare), wait for the GPU
     pub fn draw(&mut self, r: &mut Renderer, s: &mut Scene) -> Result<()> {
+        self.draw_timed(r, s).map(|_| ())
+    }
+
+    /// (GAME2 wave 2a) draw -> the microseconds of recording (up to the submit) and of the submit and the wait
+    pub fn draw_timed(&mut self, r: &mut Renderer, s: &mut Scene) -> Result<(u64, u64)> {
+        let t0 = plat::time_us();
         let dev = r.device().clone();
         let mut e = dev.encoder()?;
         let color = ColorAttachment { view: self.color.view(), load: Load::Clear, clear: CLEAR, store: true,
@@ -85,13 +91,15 @@ impl Off {
         r.record(&mut e, s, color, Some(depth))?;
         e.copy_texture_to_buffer(TextureRegion::mip(&self.color, 0), &self.rb, DataLayout { offset: 0, bytes_per_row: self.stride, rows_per_image: 0 });
         e.barrier(Access::COPY_WRITE, Access::HOST_READ);
-        let id = dev.queue().submit([e.finish()?])?;
+        let cmd = e.finish()?;
+        let t1 = plat::time_us();
+        let id = dev.queue().submit([cmd])?;
         s.submitted(id);
         self.used = true;
         if !dev.wait(id, 20_000_000_000)? {
             return Err(GpuError::Unsupported("the GPU did not finish within 20 s"));
         }
-        Ok(())
+        Ok((t1 - t0, plat::time_us() - t1))
     }
 }
 
@@ -151,7 +159,7 @@ pub fn figure_parts(r: &mut Renderer, cube: MeshId) -> Result<Vec<FigurePart>> {
 }
 
 /// 2 x 2 box filter
-fn down(px: &[u8], w: u32, h: u32) -> Vec<u8> {
+pub fn down(px: &[u8], w: u32, h: u32) -> Vec<u8> {
     let (ow, oh) = (w / 2, h / 2);
     let mut o = vec![0u8; (ow * oh * 4) as usize];
     for y in 0..oh {
@@ -171,7 +179,7 @@ fn down(px: &[u8], w: u32, h: u32) -> Vec<u8> {
 }
 
 /// RGBA rows as a PNG (img_png takes B, G, R, x)
-fn png(rgba: &[u8], w: u32, h: u32) -> Vec<u8> {
+pub fn png(rgba: &[u8], w: u32, h: u32) -> Vec<u8> {
     let mut bgrx = Vec::with_capacity(rgba.len());
     for p in rgba.chunks_exact(4) {
         bgrx.extend_from_slice(&[p[2], p[1], p[0], 255]);
@@ -180,7 +188,7 @@ fn png(rgba: &[u8], w: u32, h: u32) -> Vec<u8> {
 }
 
 /// cells of w x h side by side, `cols` a row, a 4-pixel seam
-fn sheet(cells: &[Vec<u8>], w: u32, h: u32, cols: u32) -> (Vec<u8>, u32, u32) {
+pub fn sheet(cells: &[Vec<u8>], w: u32, h: u32, cols: u32) -> (Vec<u8>, u32, u32) {
     let rows = (cells.len() as u32).div_ceil(cols);
     let seam = 4u32;
     let (sw, sh) = (cols * w + (cols - 1) * seam, rows * h + (rows - 1) * seam);

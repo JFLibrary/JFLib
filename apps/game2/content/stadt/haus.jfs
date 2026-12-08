@@ -1,0 +1,1034 @@
+// Die Grammatik der Häuser der Stadt (Spiel 2, Welle 3b): ein Haus aus einer Parzelle, einem Samen und Vorgaben, im
+// Stil der Stilprobe und aus ihren Bauteilen (../stilprobe/haus_teile.jfs).  plan() entscheidet alles, was ein Haus
+// ausmacht (Bauart, Geschosse, Höhen, Auskragungen, Erdgeschoss, Fensterachsen, Dach, Gauben, Farben, Laden und Schild),
+// bauen() baut es daraus.  Nachbarn unterscheiden sich in Breite, Höhe, Farbe, Dach und Einzelheiten, die Straße liest
+// sich trotzdem als eine Stadt um 1912: dieselben Bauteile, dieselben Maße der Fenster und Türen, Farben einer Palette.
+//
+// Bezug wie die Häuser der Stilprobe: die Front des Erdgeschosses bei z = 0 (vorn +z, die Straße), links bei x = 0, das
+// Haus reicht bis x = W und z = -D; der Gehweg vor ihm und der Hof hinter ihm bei y = 0.  Obergeschosse von Fachwerk-
+// häusern kragen vor (bis z = J).
+//
+// Bauarten: "fachwerk" (Erdgeschoss gemauert und verputzt oder aus Quadern, darüber Fachwerk mit Auskragungen),
+// "putz" (verputzte Mauer, Gewände aus Sandstein, Gesimse), "backstein" (Ziegel, Gewände und Gesimse aus Sandstein),
+// "stein" (Erdgeschoss aus Quadern, darüber Putz mit Verdachungen über den Fenstern des ersten Stocks).
+// Dächer: "trauf" (Satteldach, die Traufe zur Straße, Gauben, an freien Ecken ein Walm oder ein Giebel), "giebel"
+// (Satteldach, der Giebel zur Straße), "kruppel" (der Giebel zur Straße mit einem Krüppelwalm), "mansarde" (die Traufe
+// zur Straße, Fenster in Gauben der steilen Fläche).
+// Erdgeschosse: "wohnen" (Haustür und Fenster), "laden" (Schaufenster, Ladentür, Schild), "werkstatt" (ein Tor mit
+// zwei Flügeln, Schild), "einfahrt" (ein Hoftor in die Durchfahrt, daneben die Haustür).
+//
+// Was jedes Haus prüft (assert beim Bau, pruefe() danach; die Passung prüft modeltool):
+// - jede Tür: lichte Höhe mindestens 2,10 m (ht.tuer), lichte Breite mindestens 0,9 m (fassade.tuer), Stufen gleich;
+// - jedes Haus hat eine Tür zur Straße (auf den Gehweg) und eine zum Hof;
+// - kein Fenster wird von einem Balken oder einer Geschossgrenze geschnitten, die Fenster eines Geschosses liegen
+//   zwischen seinem Boden (mit Brüstung) und seiner Decke, Türen beginnen auf dem Boden des Erdgeschosses (der Schwelle);
+// - nichts schwebt über dem Gehweg oder sinkt in ihn (nur die unterste Stufe und Prellsteine 2 cm);
+// - das Dach schließt: seine Deckung reicht über den ganzen Grundriss des obersten Geschosses, der Körper darunter steht
+//   auf dessen Krone;
+// - an einem Nachbarn reicht nichts über die Grenze der Parzelle (ht.pruefe_breite).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let zf = import("zufall.jfs")
+let fs = import("fassade.jfs")
+let dach = import("dach.jfs")
+
+let RINNE_RAND = 0.45      // auf der Seite des Fallrohrs bleibt so viel der Fassade frei (Fenster, Läden, Türen)
+
+// ---- Paletten einer Altstadt um 1912 (die Materialien: ../stilprobe/material.jfs und farben.jfs)
+let PUTZ = ["putz_creme", "putz_ocker", "putz_rosa", "putz_weiss", "putz_gruen", "putz_gelb", "putz_grau", "putz_blau", "putz_lachs", "putz_sand", "putz_hell"]
+let PUTZ_EG = ["putz_weiss", "putz_hell", "putz_grau", "putz_creme", "putz_sand"]
+let BALKEN = [[5, "eiche"], [3, "eiche_rot"], [2, "eiche_dunkel"], [1, "eiche_grau"]]
+let LAEDEN = ["laden_gruen", "laden_rot", "laden_blau", "laden_braun", "laden_ocker", "laden_grau"]
+let TUEREN = ["tuer", "tuer_gruen", "tuer_rot", "tuer_blau"]
+let LADENHOLZ = ["rahmen_gruen", "rahmen_braun", "rahmen_rot", "rahmen_blau"]
+let ZIEGEL = [[3, "ziegel"], [2, "ziegel_gelb"], [1, "ziegel_dunkel"]]
+// erfundene Geschäfte (keine echten Namen); die Waren in den Schaufenstern (fassade._waren)
+let GESCHAEFTE = [
+  {name: "BÄCKEREI HOFMANN", waren: "brot"}, {name: "KOLONIALWAREN SEIDEL", waren: "dose"},
+  {name: "TUCHHANDLUNG BRENNER", waren: "tuch"}, {name: "EISENWAREN LINDNER", waren: "werkzeug"},
+  {name: "SCHUHMACHER ELSNER", waren: "schuh"}, {name: "HUTMACHER KRÄMER", waren: "hut"},
+  {name: "DROGERIE WAGNER", waren: "flasche"}, {name: "WEINHANDLUNG ROTH", waren: "flasche"},
+  {name: "BUCHBINDEREI VOGT", waren: "kiste"}, {name: "KONDITOREI SOMMER", waren: "brot"},
+  {name: "MANUFAKTURWAREN FRANK", waren: "tuch"}, {name: "MILCHHANDLUNG BAUER", waren: "flasche"},
+  {name: "PAPIERWAREN HAHN", waren: "kiste"}, {name: "METZGEREI STEIN", waren: "kiste"},
+  {name: "SEIFENSIEDEREI LANG", waren: "kiste"}, {name: "MODEWAREN ZIMMER", waren: "hut"},
+]
+let WERKSTAETTEN = ["SCHLOSSEREI WEBER", "SCHREINEREI MAIER", "KLEMPNEREI FUCHS", "WAGNEREI KUHN", "BÖTTCHEREI HAAS", "SATTLEREI KELLER"]
+
+// ---- Regeln der Passung für Teile dieses Moduls: der Kastenerker (Mauerhäuser) steht in der Fassade auf Konsolen, sein
+// Dach aus Zink liegt auf ihm und an der Wand
+model.allow("kastenerker", ["geschoss", "gesims", "konsole", "gewaende", "lisene"])
+model.allow("konsole", ["geschoss", "erdgeschoss", "gesims", "kastenerker"])
+model.allow("erkerdach", ["kastenerker", "geschoss", "gesims"])
+// die Bänke seiner Fenster liegen 10 cm in ihm wie in jeder Wand
+model.allow("fensterbank", "kastenerker")
+// die Stufen der Hintertür stehen 2 cm im Hof
+model.allow("stufe", "hof", 0.021)
+
+// ================================================================== der Plan
+
+/// Ein Plan aus einer Parzelle: p {breite, tiefe (ohne: aus dem Samen), samen, links, rechts (true: dort steht ein
+/// Nachbar), ecke ("links" | "rechts": dort liegt eine Straße an der Seite; nil), nummer (die Hausnummer), vorgaben
+/// (Felder des Plans, die gesetzt statt gewürfelt werden: art, og (Zahl der Obergeschosse), dach, eg, name, farben ...)}
+fn plan(p) {
+  let r = zf.neu(p.samen)
+  let v = p.vorgaben ?? {}
+  let W = p.breite
+  assert(W >= 5.4 && W <= 14.5, "Haus: die Breite ${W} liegt nicht zwischen 5,4 und 14,5 m")
+  let nl = p.links ?? false
+  let nr = p.rechts ?? false
+  let ecke = p.ecke
+  assert(ecke == nil || (ecke == "links" && !nl) || (ecke == "rechts" && !nr), "Haus: eine Ecke an der Seite eines Nachbarn")
+  let art = v.art ?? zf.gewichtet(r, W < 7 ? [[7, "fachwerk"], [2.5, "putz"], [0.5, "backstein"]] : [[5, "fachwerk"], [2.5, "putz"], [1, "backstein"], [1.5, "stein"]])
+  let fw = art == "fachwerk"
+  let D = p.tiefe ?? zf.raster(zf.zw(r, 9.0, 11.5))
+  let og = v.og ?? (fw ? zf.gewichtet(r, [[2, 1], [5, 2], [1.5, 3]]) : zf.gewichtet(r, [[1, 1], [5, 2], [3, 3]]))
+  // das Dach: Giebel zur Straße nur bei schmalen Häusern; Mansarden nur bei Mauerhäusern
+  let dachart = v.dach ?? (fw ? (W <= 9.6 ? zf.gewichtet(r, [[4, "trauf"], [4, "giebel"], [2.5, "kruppel"]]) : "trauf") : zf.gewichtet(r, [[6, "trauf"], [3, "mansarde"]]))
+  // das Erdgeschoss
+  let eg = v.eg ?? (W < 6.6 ? zf.gewichtet(r, [[6, "wohnen"], [4, "laden"], [1, "werkstatt"]]) : (W < 9 ? zf.gewichtet(r, [[4, "wohnen"], [4, "laden"], [1, "werkstatt"], [2, "einfahrt"]]) : zf.gewichtet(r, [[3, "wohnen"], [5, "laden"], [1, "werkstatt"], [2, "einfahrt"]])))
+  // Höhen: das Erdgeschoss höher mit Laden, Werkstatt oder Einfahrt
+  let s = v.sockel ?? zf.raster(zf.zw(r, 0.15, 0.34), 0.01)
+  let h0 = zf.raster(zf.zw(r, 3.1, 3.35))
+  if eg != "wohnen" { h0 = zf.raster(zf.zw(r, 3.35, 3.55)) }
+  let hs = []
+  let js = []
+  for k in 0..og {
+    hs.push(fw ? zf.raster(zf.zw(r, 2.6, 2.85)) : zf.raster(zf.zw(r, 2.9, 3.2) - (k == og - 1 ? 0.15 : 0)))
+    // Fachwerk kragt in jedem Geschoss vor (oder in keinem)
+    js.push(0.0)
+  }
+  if fw && (v.auskragung ?? zf.ja(r, 0.75)) {
+    for k in 0..og { js[k] = zf.raster(zf.zw(r, 0.25, 0.38), 0.01) }
+  }
+  // Farben
+  let putz = v.putz ?? zf.wahl(r, PUTZ)
+  let wand = putz
+  let stein = zf.ja(r, 0.6) ? "sandstein" : "sandstein_gelb"
+  let eg_wand = putz
+  if fw { eg_wand = zf.ja(r, 0.25) ? "quader" : zf.wahl(r, PUTZ_EG) }
+  if art == "backstein" {
+    wand = zf.gewichtet(r, ZIEGEL)
+    eg_wand = wand
+    stein = wand == "ziegel_gelb" ? "sandstein" : "sandstein_gelb"
+  }
+  if art == "stein" { eg_wand = "quader" }
+  let laden = v.laden ?? (fw || zf.ja(r, 0.65) ? zf.wahl(r, LAEDEN) : nil)
+  let dachmat = v.dachmat ?? (dachart == "mansarde" ? zf.gewichtet(r, [[2, "schiefer"], [2, "dach_alt"], [1, "dach"]]) : zf.gewichtet(r, [[5, "dach"], [4, "dach_alt"], [1, "schiefer"]]))
+  let pl = {
+    W: W, D: D, links: nl, rechts: nr, ecke: ecke, nummer: p.nummer, samen: p.samen,
+    art: art, og: og, eg: eg, dach: dachart,
+    s: s, h0: h0, hs: hs, js: js,
+    neigung: v.neigung ?? (dachart == "mansarde" ? 70 : (fw ? zf.raster(zf.zw(r, 50, 58), 1) : zf.raster(zf.zw(r, 44, 52), 1))),
+    farben: {
+      putz: putz, wand: wand, eg: eg_wand, stein: stein, laden: laden,
+      balken: v.balken ?? zf.gewichtet(r, BALKEN), tuer: v.tuer ?? zf.wahl(r, TUEREN),
+      rahmen: art == "backstein" && zf.ja(r, 0.4) ? "rahmen_creme" : "rahmen",
+      sockel: art == "backstein" ? "ziegel_dunkel" : (zf.ja(r, 0.5) ? "sandstein" : "granit"),
+      ladenholz: v.ladenholz ?? zf.wahl(r, LADENHOLZ), dach: dachmat,
+    },
+    // die Seite des Fallrohrs vorn: zum Nachbarn hin, wenn einer da ist (an einer Ecke liegt die Ecke frei)
+    rohr: v.rohr ?? (ecke == "rechts" ? "links" : (ecke == "links" ? "rechts" : (zf.ja(r, 0.5) ? "links" : "rechts"))),
+    walm: v.walm ?? (dachart == "trauf" && !fw && zf.ja(r, 0.6)),
+    gauben: v.gauben ?? (dachart == "trauf" || dachart == "mansarde" ? int(math.min(3, math.floor((W - 1.0) / zf.zw(r, 2.6, 3.6)))) : 0),
+    erker: v.erker ?? (!fw && W >= 8.5 && og >= 2 && zf.ja(r, 0.35)),
+    name: v.name,
+    waren: v.waren,
+    // Straßenschilder: [{text, seite: "vorn" | "ecke", ende: "links" | "rechts"}], nur an Mauerhäusern (im ersten Stock
+    // zwischen dem Gesims und den Bänken der Fenster)
+    schilder: v.schilder ?? [],
+    flur: v.flur,
+    r: r,
+  }
+  // ein Name, den in diesem Viertel noch keiner trägt (p.vergeben: die vergebenen, ein Verzeichnis der Szene)
+  let vergeben = p.vergeben ?? {}
+  if eg == "laden" && pl.name == nil {
+    let i0 = zf.ganz(r, 0, len(GESCHAEFTE) - 1)
+    for k in 0..len(GESCHAEFTE) {
+      let g = GESCHAEFTE[(i0 + k) % len(GESCHAEFTE)]
+      if pl.name == nil && !vergeben.has(g.name) {
+        pl.name = g.name
+        pl.waren = pl.waren ?? g.waren
+      }
+    }
+  }
+  if eg == "werkstatt" && pl.name == nil {
+    let i0 = zf.ganz(r, 0, len(WERKSTAETTEN) - 1)
+    for k in 0..len(WERKSTAETTEN) {
+      let g = WERKSTAETTEN[(i0 + k) % len(WERKSTAETTEN)]
+      if pl.name == nil && !vergeben.has(g) { pl.name = g }
+    }
+  }
+  if pl.name != nil { vergeben[pl.name] = true }
+  return pl
+}
+
+// ================================================================== Bezüge der Fassaden
+
+/// die Fassaden eines Hauses: je eine Funktion mesh -> mesh aus dem Bezug der Fassade (x nach rechts von außen, y oben,
+/// außen +z) in den des Hauses; vorn bei z = j, hinten bei z = -D, links bei x = 0 (von z = -D bis j), rechts bei x = W
+fn _vorn(j) { return fn(m) { return m.move(0, 0, j) } }
+fn _hinten(W, D) { return fn(m) { return m.rotate_y(180).move(W, 0, -D) } }
+fn _links(D) { return fn(m) { return m.rotate_y(-90).move(0, 0, -D) } }
+fn _rechts(W, j) { return fn(m) { return m.rotate_y(90).move(W, 0, j) } }
+
+/// die Felder eines Fachwerkgeschosses der Länge L: Fensterfelder, dazwischen Kreuze, Männer oder Wände, außen halbe
+/// Männer; [{w, art, seite}].  Die Felder summieren sich genau auf L
+fn _felder(L, r, frei_l = 0, frei_r = 0) {
+  let fw = zf.raster(zf.zw(r, 1.15, 1.35))
+  let n = int(math.max(1, math.round((L - 1.0) / (fw + 1.0))))
+  while n > 1 {
+    let wm = (L - n * fw - 2 * 0.95) / (n - 1)
+    if wm >= 0.75 { break }
+    n -= 1
+  }
+  let wm = n > 1 ? zf.raster(math.min(1.1, (L - n * fw - 2 * 0.95) / (n - 1)), 0.01) : 0
+  let rest = L - n * fw - (n - 1) * wm
+  let we0 = zf.raster(rest / 2, 0.01)
+  let we1 = rest - we0
+  let felder = []
+  let ende = fn(w, seite) {
+    // ein breites Feld außen: ein halber Mann am Eckständer und eine Wand mit Riegeln
+    if w > 1.55 {
+      let a = 1.0
+      if seite == "links" { return [{w: a, art: "mann", seite: "links"}, {w: w - a, art: "wand"}] }
+      return [{w: w - a, art: "wand"}, {w: a, art: "mann", seite: "rechts"}]
+    }
+    return [{w: w, art: "mann", seite: seite}]
+  }
+  for f in ende(we0, "links") { felder.push(f) }
+  let mitte = zf.wahl(r, ["kreuz", "mann", "wand", "kreuz"])
+  for k in 0..n {
+    felder.push({w: fw, art: "fenster"})
+    if k < n - 1 {
+      if mitte == "mann" {
+        felder.push({w: wm, art: "mann", seite: k % 2 == 0 ? "rechts" : "links"})
+      } else {
+        felder.push({w: wm, art: mitte})
+      }
+    }
+  }
+  for f in ende(we1, "rechts") { felder.push(f) }
+  let summe = 0.0
+  for f in felder { summe += f.w }
+  assert(math.abs(summe - L) < 1e-6 && we0 >= 0.85 && we1 >= 0.85, "Fachwerk: die Felder (${summe}) passen nicht in ${L} m")
+  return felder
+}
+
+/// Fensterachsen einer Mauer der Länge L: die Mitten, frei bleiben links und rechts frei_l, frei_r; aw die Achsweite
+fn _achsen(L, frei_l, frei_r, aw) {
+  let n = int(math.max(1, math.floor((L - frei_l - frei_r) / aw)))
+  return [frei_l + (L - frei_l - frei_r) * (k + 0.5) / n for k in 0..n]
+}
+
+/// der Platz der Läden neben den Fenstern einer Reihe (Öffnungen [{x, w}] von links nach rechts): bis zur Mitte zwischen
+/// zwei Gewänden, außen bis zum Rand (rand_l, rand_r vom Ende der Fassade)
+fn _platz(off, L, rand_l, rand_r, g) {
+  let out = []
+  let i = 0
+  for o in off {
+    let links = i == 0 ? o.x - rand_l : (o.x - off[i - 1].x - off[i - 1].w) / 2 - 0.01
+    let rechts = i == len(off) - 1 ? L - rand_r - o.x - o.w : (off[i + 1].x - o.x - o.w) / 2 - 0.01
+    out.push([links, rechts])
+    i += 1
+  }
+  return out
+}
+
+// ================================================================== das Erdgeschoss vorn
+
+/// Die Elemente des Erdgeschosses vorn von links nach rechts: [{art, w (die Öffnung), aussen (mit Gewänden)}] und ihre
+/// Lage x; die Höhen (Schwelle s, Oberkanten), so dass alles unter y_max bleibt.  Gibt [{art, x, w, ...}]
+fn _eg_elemente(pl, frei_l, frei_r, mauer) {
+  let r = zf.zweig(pl.r, "eg")
+  let W = pl.W
+  let g = mauer ? fs.GEW : fs.GEW
+  let tuer = {art: "tuer", w: zf.raster(zf.zw(r, 1.1, 1.2), 0.01), rand: g}
+  let fenster = fn() { return {art: "fenster", w: zf.raster(zf.zw(r, 1.0, 1.15), 0.01), rand: g + 0.04} }
+  let el = []
+  let platz = W - frei_l - frei_r
+  if pl.eg == "laden" {
+    // ein Laden über die Breite, die übrig bleibt; bei breiten Häusern daneben die Haustür
+    let mit_tuer = W >= 8.4
+    let lw = mit_tuer ? platz - tuer.w - 2 * g - 3 * 0.35 : platz - 2 * 0.25
+    let tw = W >= 7 ? zf.raster(zf.zw(r, 1.7, 2.0), 0.01) : zf.raster(zf.zw(r, 1.1, 1.2), 0.01)
+    let oe = []
+    let rest = lw - tw - 0.26 * 3
+    if rest >= 2 * 1.3 + 0.26 && zf.ja(r, 0.75) {
+      let a = zf.raster((rest - 0.26) / 2, 0.01)
+      oe = [{art: "fenster", w: a}, {art: "tuer", w: tw}, {art: "fenster", w: rest - 0.26 - a}]
+    } else {
+      oe = zf.ja(r, 0.5) ? [{art: "tuer", w: tw}, {art: "fenster", w: rest}] : [{art: "fenster", w: rest}, {art: "tuer", w: tw}]
+    }
+    let laden = {art: "laden", w: lw, rand: 0, oe: oe}
+    if mit_tuer {
+      el = zf.ja(r, 0.5) ? [laden, tuer] : [tuer, laden]
+    } else {
+      el = [laden]
+    }
+  } else if pl.eg == "werkstatt" {
+    let ww = zf.raster(zf.zw(r, 2.1, 2.4), 0.01)
+    el = [{art: "werkstatt", w: ww, rand: 0.1}]
+    if platz - ww - 0.2 >= tuer.w + 2 * g + 0.5 { el.push(tuer) }
+    let f = fenster()
+    if platz - ww - 0.2 - tuer.w - 2 * g - 0.5 >= f.w + 2 * f.rand + 0.5 { el.push(f) }
+    if zf.ja(r, 0.5) { el.reverse() }
+  } else if pl.eg == "einfahrt" {
+    el = [{art: "einfahrt", w: zf.raster(zf.zw(r, 2.6, 2.8), 0.01), rand: g}, tuer]
+    let f = fenster()
+    while true {
+      let summe = 0.0
+      for e in el { summe += e.w + 2 * e.rand + 0.5 }
+      if summe + f.w + 2 * f.rand + 0.5 > platz { break }
+      el.push(f)
+      f = fenster()
+    }
+    if zf.ja(r, 0.5) { el.reverse() }
+  } else {
+    el = [tuer]
+    let f = fenster()
+    while true {
+      let summe = 0.0
+      for e in el { summe += e.w + 2 * e.rand + 0.5 }
+      if summe + f.w + 2 * f.rand + 0.5 > platz { break }
+      // die Tür außen oder in der Mitte: abwechselnd links und rechts von ihr
+      if zf.ja(r, 0.5) { el.push(f) } else { el.insert(0, f) }
+      f = fenster()
+    }
+  }
+  // gleich verteilt: die Lücken zwischen den Elementen und zu den Rändern gleich
+  let summe = 0.0
+  for e in el { summe += e.w + 2 * e.rand }
+  let luecke = (platz - summe) / (len(el) + 1)
+  assert(luecke >= 0.2, "Erdgeschoss ${pl.eg}: ${len(el)} Elemente passen nicht in ${platz} m")
+  // ein Laden ohne eigene Lücke nach außen, wenn er allein steht: er füllt die Breite
+  let x = frei_l + luecke
+  for e in el {
+    e.x = zf.raster(x + e.rand, 0.01)
+    x += e.w + 2 * e.rand + luecke
+  }
+  return el
+}
+
+// ================================================================== bauen
+
+/// Das Haus des Plans: {teile, info}.  info: {W, D, J (die größte Auskragung), hoehe (der First), traufe, tueren
+/// [{seite, x, y, w, h, licht_h, licht_b, aussen}], fenster [{fassade, geschoss, x, y, w, h}], ...}
+fn bauen(pl) {
+  let t = []
+  let W = pl.W
+  let D = pl.D
+  let f = pl.farben
+  let fw = pl.art == "fachwerk"
+  let nl = pl.links
+  let nr = pl.rechts
+  let r = zf.zweig(pl.r, "bau")
+  let info = {W: W, D: D, tueren: [], fenster: [], geschosse: []}
+  // die Geschosse: Unterkante, Höhe, Vorderseite
+  let Y = [0.0]
+  let H = [pl.h0]
+  let J = [0.0]
+  for k in 0..pl.og {
+    Y.push(Y[k] + H[k])
+    H.push(pl.hs[k])
+    J.push(J[k] + pl.js[k])
+  }
+  let n = len(Y)
+  let T = Y[n - 1] + H[n - 1]                      // die Mauerkrone
+  let Jt = J[n - 1]
+  for k in 0..n { info.geschosse.push({y: Y[k], h: H[k], j: J[k]}) }
+  // frei bleibende Ränder der Fassade vorn: das Fallrohr, Nachbarn
+  let rl = pl.rohr == "links" ? RINNE_RAND : 0.3
+  let rr = pl.rohr == "rechts" ? RINNE_RAND : 0.3
+  let x_rohr = pl.rohr == "links" ? 0.22 : W - 0.22
+  // an einer freien Traufe eines Giebelhauses läuft ein Fallrohr hinten an der Seite hinunter: dort bleibt die Seite frei
+  let giebeldach = pl.dach == "giebel" || pl.dach == "kruppel"
+  let rand_hinten = giebeldach ? RINNE_RAND : 0.3
+
+  // ---------------------------------------------------------------- Erdgeschoss
+  let s = pl.s
+  let el = _eg_elemente(pl, rl, rr, !fw)
+  // Höhen der Elemente, die Höhe des Erdgeschosses danach (unter den Balkenköpfen einer Auskragung oder dem Gesims)
+  let kopf = fw ? (J[1] > 0.05 ? 0.22 : 0.16) : 0.2
+  let t_h = zf.raster(zf.zw(r, 2.28, 2.4), 0.01)
+  let f_y = s + 0.75
+  let f_h = zf.raster(zf.zw(r, 1.4, 1.55), 0.01)
+  let y_sturz = math.max(s + 2.25, 2.5)
+  let oben = 0.0
+  for e in el {
+    if e.art == "tuer" { oben = math.max(oben, s + t_h + fs.GEW / 2 + 0.15) }
+    if e.art == "fenster" { oben = math.max(oben, f_y + f_h + fs.GEW) }
+    if e.art == "laden" { oben = math.max(oben, y_sturz + 0.14 + 0.36 + 0.1 + 0.1) }
+    if e.art == "werkstatt" { oben = math.max(oben, 2.55 + 0.1) }
+    if e.art == "einfahrt" { oben = math.max(oben, 2.85 + fs.GEW) }
+  }
+  H[0] = math.max(H[0], zf.raster(oben + kopf + 0.03, 0.01))
+  let hd = H[0] - pl.h0
+  if hd > 0 {
+    for k in 1..n { Y[k] += hd }
+    T += hd
+    for k in 0..n { info.geschosse[k] = {y: Y[k], h: H[k], j: J[k]} }
+  }
+  let y_max = H[0] - kopf
+  let cuts = [geom.box(W, H[0], D).move(W / 2, 0, -D / 2)]
+  let sockel_cuts = []
+  let tuer_vorn = nil
+  let laden_tuer = nil
+  let gew_stein = fw ? (f.eg == "quader" ? "sandstein" : f.stein) : f.stein
+  for e in el {
+    let b = nil
+    if e.art == "tuer" {
+      b = fs.tuer(e.x, s, e.w, t_h, {stein: gew_stein, schluss: s + t_h + fs.GEW / 2 + 0.15 <= y_max - 0.02, holz: f.tuer, zarge: "rahmen_braun", stufe: "sandstein", flur: 1.1})
+      tuer_vorn = tuer_vorn ?? b.tuer
+      info.tueren.push(b.tuer.merge({seite: "vorn", aussen: "gehweg", art: "haustuer"}))
+    } else if e.art == "fenster" {
+      b = fs.fenster(e.x, f_y, e.w, f_h, {stein: gew_stein, laden: f.laden, platz: _eg_platz(el, e, W, rl, rr), rahmen: f.rahmen})
+      info.fenster.push({fassade: "vorn", geschoss: 0, x: e.x, y: f_y, w: e.w, h: f_h})
+    } else if e.art == "laden" {
+      b = fs.laden(e.x, e.x + e.w, s, y_sturz, y_max, e.oe, {holz: f.ladenholz, name: pl.name, waren: pl.waren, flur: pl.flur ?? 1.2, tafel: "schild"})
+      info.tueren.push(b.tuer.merge({seite: "vorn", aussen: "gehweg", art: "ladentuer"}))
+      laden_tuer = b.tuer
+    } else if e.art == "werkstatt" {
+      b = fs.werkstatt(e.x, e.w, 2.55, y_max, {name: pl.name, holz: "rahmen_braun", tor: "tor", flur: 1.6})
+      info.tueren.push(b.tuer.merge({seite: "vorn", aussen: "gehweg", art: "werkstatt"}))
+    } else if e.art == "einfahrt" {
+      b = fs.einfahrt(e.x, e.w, 2.85, {stein: gew_stein, flur: 1.7})
+      info.tueren.push(b.tuer.merge({seite: "vorn", aussen: "gehweg", art: "einfahrt"}))
+    }
+    for p in b.teile { t.push(p) }
+    for c in b.schnitt {
+      cuts.push(c)
+      sockel_cuts.push(c)
+    }
+  }
+  // die Läden der Fenster im Erdgeschoss: ihr Platz neben den Gewänden bis zum nächsten Element
+  // (fs.fenster bekam [0.3, 0.3]: genug für gefaltete Läden; der Abstand zwischen den Elementen ist mindestens 0,5 m)
+  // die Hausnummer: rechts neben der Haustür in 1,9 m, sonst links; wo kein Platz ist, über dem Sturz
+  if pl.nummer != nil && tuer_vorn == nil && laden_tuer != nil {
+    // nur eine Ladentür: die Nummer auf dem Pfeiler rechts von ihr (oder links, wenn dort der Rand ist)
+    let rechts = laden_tuer.x + laden_tuer.w + 0.13
+    let px = rechts + 0.13 < W - rr ? rechts : laden_tuer.x - 0.13
+    for p in fs.nummer(pl.nummer, px, s + 1.95, 0.1) { t.push(p) }
+  }
+  if pl.nummer != nil && tuer_vorn != nil {
+    let tx = tuer_vorn.x + tuer_vorn.w + fs.GEW + 0.2
+    let frei = true
+    for e in el {
+      if e.x - fs.GEW - 0.05 < tx + 0.16 && e.x + e.w + fs.GEW > tx - 0.16 && e.x > tuer_vorn.x + 0.01 { frei = false }
+    }
+    if tx + 0.16 > W - (pl.rohr == "rechts" ? RINNE_RAND : 0.1) { frei = false }
+    if !frei {
+      tx = tuer_vorn.x - fs.GEW - 0.2
+      frei = tx - 0.16 >= (pl.rohr == "links" ? RINNE_RAND : 0.1)
+      for e in el {
+        if e.x + e.w + fs.GEW + 0.05 > tx - 0.16 && e.x - fs.GEW < tx + 0.16 && e.x < tuer_vorn.x - 0.01 { frei = false }
+      }
+    }
+    if frei {
+      for p in fs.nummer(pl.nummer, tx, s + 1.95, 0.0) { t.push(p) }
+    }
+  }
+  // die Rückseite des Erdgeschosses: die Hintertür in den Hof, ein, zwei Fenster
+  let hinten = _hinten(W, D)
+  let ht_x = zf.raster(zf.zw(r, 0.8, W - 2.2), 0.01)
+  let hb = fs.tuer(ht_x, s, 1.05, 2.25, {holz: f.tuer, zarge: "rahmen_braun", stufe: "sandstein", flur: 1.0})
+  for p in hb.teile { t.push(ht.teil(hinten(p.m), p.mat, p.name)) }
+  for c in hb.schnitt { cuts.push(hinten(c)) }
+  for c in hb.schnitt { sockel_cuts.push(hinten(c)) }
+  info.tueren.push(hb.tuer.merge({seite: "hinten", aussen: "hof", art: "hintertuer"}))
+  let hfen = []
+  for x in [0.5, W - 1.5] {
+    if x + 1.0 + 0.5 < ht_x || x > ht_x + 1.05 + 0.5 { hfen.push(x) }
+  }
+  for x in hfen {
+    let b = fs.fenster(x, f_y, 0.95, 1.25, {rahmen: f.rahmen})
+    for p in b.teile { t.push(ht.teil(hinten(p.m), p.mat, p.name)) }
+    for c in b.schnitt { cuts.push(hinten(c)) }
+    info.fenster.push({fassade: "hinten", geschoss: 0, x: x, y: f_y, w: 0.95, h: 1.25})
+  }
+  // eine Ecke: Fenster mit Gewänden auch an der Seite
+  if pl.ecke != nil {
+    let seite = pl.ecke == "links" ? _links(D) : _rechts(W, 0.0)
+    let ax = _achsen(D, 0.9, 0.9, 2.3)
+    let off = [{x: a - 0.55, w: 1.1} for a in ax]
+    // (links läuft die Seite von hinten nach vorn, rechts von vorn nach hinten)
+    let pz = pl.ecke == "links" ? _platz(off, D, rand_hinten, 0.3, fs.GEW) : _platz(off, D, 0.3, rand_hinten, fs.GEW)
+    let i = 0
+    for o in off {
+      let b = fs.fenster(o.x, f_y, o.w, f_h, {stein: gew_stein, laden: f.laden, platz: pz[i], rahmen: f.rahmen})
+      for p in b.teile { t.push(ht.teil(seite(p.m), p.mat, p.name)) }
+      for c in b.schnitt { cuts.push(seite(c)) }
+      info.fenster.push({fassade: "seite", geschoss: 0, x: o.x, y: f_y, w: o.w, h: f_h})
+      i += 1
+    }
+  }
+  t.push(ht.teil(geom.difference(cuts), f.eg, "erdgeschoss"))
+  // der Sockel: ein Band um das Haus (an Nachbarn bündig), aus dem die Türen geschnitten sind
+  let sh = math.max(s + 0.12, 0.35)
+  let sockel = ht.kiste(nl ? 0.0 : -0.04, 0, -D - 0.04, nr ? W : W + 0.04, sh, 0.04).bevel(0.015, 1)
+  let sc = [sockel]
+  for c in sockel_cuts { sc.push(c) }
+  t.push(ht.teil(geom.difference(sc).uv(1), f.sockel, "sockel"))
+  // das Gesims über dem Erdgeschoss (Mauerhäuser und Fachwerk ohne Auskragung): vorn, an freien Seiten herum
+  if !fw {
+    for p in _gesims(W, D, H[0], nl, nr, f.stein, 0.0) { t.push(p) }
+  }
+
+  // ---------------------------------------------------------------- Obergeschosse
+  let felder = fw ? _felder(W, r) : nil
+  let ax = fw ? nil : _achsen(W, rl, rr, zf.zw(r, 1.9, 2.3))
+  let ww = zf.raster(zf.zw(r, 1.0, 1.12), 0.01)
+  let erker = nil
+  // der Erker nur so breit, dass er die Gewände, Verdachungen und Läden der Fenster daneben frei lässt
+  let erker_max = ax != nil && len(ax) >= 3 ? 2 * (ax[1] - ax[0]) - ww - 2 * (fs.GEW + 0.1) - 0.2 : 0.0
+  if pl.erker && len(ax) >= 3 && erker_max >= 2.0 {
+    let mi = int(len(ax) / 2)
+    // über dem ersten Stock, bei mehr Geschossen über dem ersten und zweiten; nie im obersten (dort wäre die Traufe)
+    erker = {x: ax[mi], w: math.min(erker_max, zf.raster(zf.zw(r, 2.3, 2.7), 0.01)), t: zf.raster(zf.zw(r, 0.6, 0.8), 0.01), k1: int(math.min(2, pl.og - 1))}
+  }
+  for k in 1..n {
+    let y = Y[k]
+    let h = H[k]
+    let j = J[k]
+    let vorn = _vorn(j)
+    if fw {
+      // die Fassade vorn: das Fachwerk der Stilprobe; die Läden lassen am Fallrohr Platz
+      let m = {balken: f.balken, putz: f.putz, rahmen: f.rahmen, laden: f.laden, bank: "eiche", rand: [pl.rohr == "links" ? RINNE_RAND : 0.02, pl.rohr == "rechts" ? RINNE_RAND : 0.02]}
+      let fh = math.min(1.35, h - 1.3)
+      let gt = ht.geschoss(W, h, felder, {bruest: 0.8, fh: fh}, m)
+      _pruefe_fachwerk(gt, "vorn", k)
+      for p in gt { t.push(ht.teil(vorn(p.m).move(0, y, 0), p.mat, p.name)) }
+      for o in ht.fachwerk(W, h, felder, {bruest: 0.8, fh: fh}).oeffnungen {
+        if o.art == "fenster" { info.fenster.push({fassade: "vorn", geschoss: k, x: o.x, y: y + o.y, w: o.w, h: o.h}) }
+      }
+      // die Seite an einer Ecke
+      let x0 = 0.0
+      let x1 = W
+      if pl.ecke != nil {
+        let L = D + j
+        let fsd = _felder(L, zf.zweig(r, "seite"))
+        let ms = {balken: f.balken, putz: f.putz, rahmen: f.rahmen, laden: f.laden, bank: "eiche", rand: pl.ecke == "links" ? [rand_hinten, 0.02] : [0.02, rand_hinten]}
+        let st = ht.geschoss(L, h, fsd, {bruest: 0.8, fh: fh}, ms)
+        _pruefe_fachwerk(st, "seite", k)
+        let seite = pl.ecke == "links" ? _links(D) : _rechts(W, j)
+        for p in st { t.push(ht.teil(seite(p.m).move(0, y, 0), p.mat, p.name)) }
+        if pl.ecke == "links" { x0 = ht.PUTZ } else { x1 = W - ht.PUTZ }
+      }
+      // der Körper hinter den Fassaden, hinten mit Fenstern
+      let kc = [ht.kiste(x0, y, -D, x1, y + h, j - ht.PUTZ)]
+      for p in _hinten_fenster(W, D, y, h, f, info, k) {
+        if p.schnitt != nil { kc.push(p.schnitt) } else { t.push(p.teil) }
+      }
+      t.push(ht.teil(geom.difference(kc), f.putz, "geschoss"))
+      // die Auskragung: Balkenköpfe, Füllholz, Knaggen an den Enden (nicht über dem Fallrohr, nicht über einem Laden)
+      let aus = j - J[k - 1]
+      if aus > 0.05 {
+        for p in ht.auskragung(W, aus, f.balken, "eiche_hell", false) { t.push(ht.teil(p.m.move(0, y, J[k - 1]), p.mat, p.name)) }
+        if k == 1 && pl.eg == "wohnen" {
+          for xk in [0.15, W - 0.15] {
+            if math.abs(xk - x_rohr) > 0.3 && _frei_ueber(el, xk, 0.25) {
+              t.push(ht.teil(ht.knagge(aus + 0.05, 0.6).move(xk, y - 0.2, 0), f.balken, "knagge"))
+            }
+          }
+        }
+      } else if k == 1 {
+        // ohne Auskragung trägt ein Gesims den Übergang zum Fachwerk (die Schwelle steht 3 cm vor der Mauer)
+        t.push(ht.teil(ht.kiste(nl ? 0.0 : -0.06, y - 0.12, -0.04, nr ? W : W + 0.06, y, 0.08).bevel(0.015, 1).uv(1), f.stein, "gesims"))
+        // an freien Seiten läuft es herum (sonst endete es an der Ecke in der Luft)
+        if !nl { t.push(ht.teil(ht.kiste(-0.06, y - 0.12, -D, 0.04, y, -0.04).bevel(0.015, 1).uv(1), f.stein, "gesims")) }
+        if !nr { t.push(ht.teil(ht.kiste(W - 0.04, y - 0.12, -D, W + 0.06, y, -0.04).bevel(0.015, 1).uv(1), f.stein, "gesims")) }
+      }
+    } else {
+      // eine Mauer mit Fenstern auf den Achsen, Gewände aus Stein, über dem ersten Stock Verdachungen (Steinhäuser)
+      let fh = zf.raster(math.min(1.75, h - 1.25), 0.01)
+      let fy = y + 0.85
+      if k == n - 1 {
+        // unter dem Traufgesims (Satteldach: so tief, dass es unter dem Überstand bleibt; Mansarde: an der Krone)
+        let unten = pl.dach == "mansarde" ? T - 0.25 : T - 0.2 * math.tan_deg(pl.neigung) - 0.29
+        let verd = pl.art == "stein" && k == 1 ? 0.09 : 0.0
+        fh = math.min(fh, math.floor((unten - 0.05 - fs.GEW - verd - fy) * 100) / 100)
+      }
+      let kc = [ht.kiste(0, y, -D, W, y + h, 0)]
+      let off = []
+      for a in ax {
+        if erker == nil || math.abs(a - erker.x) > 0.01 || k > erker.k1 {
+          off.push({x: a - ww / 2, w: ww})
+        }
+      }
+      let pz = _platz(off, W, rl, rr, fs.GEW)
+      if erker != nil && k <= erker.k1 {
+        // die Läden neben dem Erker liegen nicht vor ihm
+        let e0 = erker.x - erker.w / 2
+        let e1 = erker.x + erker.w / 2
+        let q = 0
+        for o in off {
+          if o.x + o.w <= e0 { pz[q] = [pz[q][0], math.min(pz[q][1], e0 - o.x - o.w - 0.05)] }
+          if o.x >= e1 { pz[q] = [math.min(pz[q][0], o.x - e1 - 0.05), pz[q][1]] }
+          q += 1
+        }
+      }
+      let i = 0
+      for o in off {
+        let b = fs.fenster(o.x, fy, o.w, fh, {stein: f.stein, laden: f.laden, platz: pz[i], rahmen: f.rahmen, verdachung: pl.art == "stein" && k == 1})
+        for p in b.teile { t.push(p) }
+        for c in b.schnitt { kc.push(c) }
+        info.fenster.push({fassade: "vorn", geschoss: k, x: o.x, y: fy, w: o.w, h: fh})
+        i += 1
+      }
+      // die Seite an einer Ecke
+      if pl.ecke != nil {
+        let seite = pl.ecke == "links" ? _links(D) : _rechts(W, 0.0)
+        let sax = _achsen(D, 0.9, 0.9, 2.3)
+        let so = [{x: a - ww / 2, w: ww} for a in sax]
+        let spz = _platz(so, D, 0.3, 0.3, fs.GEW)
+        let q = 0
+        for o in so {
+          let b = fs.fenster(o.x, fy, o.w, fh, {stein: f.stein, laden: f.laden, platz: spz[q], rahmen: f.rahmen, verdachung: pl.art == "stein" && k == 1})
+          for p in b.teile { t.push(ht.teil(seite(p.m), p.mat, p.name)) }
+          for c in b.schnitt { kc.push(seite(c)) }
+          info.fenster.push({fassade: "seite", geschoss: k, x: o.x, y: fy, w: o.w, h: fh})
+          q += 1
+        }
+      }
+      for p in _hinten_fenster(W, D, y, h, f, info, k) {
+        if p.schnitt != nil { kc.push(p.schnitt) } else { t.push(p.teil) }
+      }
+      t.push(ht.teil(geom.difference(kc), f.wand, "geschoss"))
+      if k < n - 1 {
+        for p in _gesims(W, D, y + h, nl, nr, f.stein, 0.0) { t.push(p) }
+      }
+    }
+  }
+  // Straßenschilder im ersten Stock eines Mauerhauses, nahe der Ecke (nicht auf der Seite des Fallrohrs)
+  if len(pl.schilder) > 0 {
+    assert(!fw, "Haus ${pl.nummer}: Straßenschilder nur an Mauerhäusern")
+    for sd in pl.schilder {
+      let probe = fs.strassenschild(sd.text, 0, 0, 0)
+      let w = probe.w
+      let yc = Y[1] + 0.36
+      if sd.seite == "ecke" {
+        assert(pl.ecke != nil, "Haus ${pl.nummer}: ein Schild an der Ecke ohne Ecke")
+        let seite = pl.ecke == "links" ? _links(D) : _rechts(W, 0.0)
+        let xc = pl.ecke == "links" ? D - 0.4 - w / 2 : 0.4 + w / 2
+        for p in fs.strassenschild(sd.text, xc, yc, 0.0).teile { t.push(ht.teil(seite(p.m), p.mat, p.name)) }
+      } else {
+        let rand = sd.ende == pl.rohr ? RINNE_RAND + 0.05 : 0.4
+        let xc = sd.ende == "links" ? rand + w / 2 : W - rand - w / 2
+        for p in fs.strassenschild(sd.text, xc, yc, 0.0).teile { t.push(p) }
+      }
+    }
+  }
+  // der Kastenerker: vor der mittleren Achse über den ersten und zweiten Stock, auf zwei Konsolen
+  if erker != nil {
+    let stock = [[Y[k], H[k]] for k in 1..(erker.k1 + 1)]
+    for p in _kastenerker(erker, stock, f) { t.push(p) }
+  }
+
+  // ---------------------------------------------------------------- das Dach
+  let DT = D + Jt
+  let zc = Jt - DT / 2                              // die Mitte des obersten Geschosses in z
+  let d = _dach(pl, t, info, W, D, DT, T, Jt, zc, felder, ax, r)
+  // Rinnen und Fallrohre: vorn zum Fallrohr, hinten in den Hof
+  _rinnen(pl, t, W, D, Y, H, J, T, Jt, d, x_rohr, fw)
+  // Schornsteine
+  _schornsteine(pl, t, W, DT, T, zc, d, r)
+  info.J = Jt
+  info.traufe = T
+  info.hoehe = T + d.first
+  info.dach = d
+  if nl { ht.pruefe_breite(t, 0, 99, "Haus ${pl.nummer}") }
+  if nr { ht.pruefe_breite(t, -9, W, "Haus ${pl.nummer}") }
+  pruefe(pl, t, info)
+  return {teile: t, info: info}
+}
+
+/// der Platz der Läden eines Fensters im Erdgeschoss: bis zum Gewände (oder Pfeiler) des nächsten Elements, zwischen
+/// zwei Fenstern bis zur Mitte; außen bis zum Rand
+fn _eg_platz(el, e, W, rl, rr) {
+  let i = el.index(e)
+  let kante = fn(q) { return q.art == "laden" ? 0.05 : (q.art == "werkstatt" ? 0.1 : fs.GEW) }
+  let links = e.x - rl
+  if i > 0 {
+    let q = el[i - 1]
+    let gap = e.x - (q.x + q.w + kante(q))
+    links = q.art == "fenster" ? (e.x - q.x - q.w) / 2 - 0.01 : gap - 0.03
+  }
+  let rechts = W - rr - e.x - e.w
+  if i < len(el) - 1 {
+    let q = el[i + 1]
+    let gap = q.x - kante(q) - (e.x + e.w)
+    rechts = q.art == "fenster" ? (q.x - e.x - e.w) / 2 - 0.01 : gap - 0.03
+  }
+  return [links, rechts]
+}
+
+/// ob über den Elementen des Erdgeschosses bei x (± halb) Platz ist: kein Element dort
+fn _frei_ueber(el, x, halb) {
+  for e in el {
+    if e.x - 0.25 < x + halb && e.x + e.w + 0.25 > x - halb { return false }
+  }
+  return true
+}
+
+/// ein Gesims bei der Höhe y (Oberkante) vorn und an freien Seiten herum, 16 cm hoch, 12 cm vor der Wand (vorn bei z0)
+fn _gesims(W, D, y, nl, nr, mat, z0) {
+  let t = [ht.teil(ht.kiste(nl ? 0.0 : -0.12, y - 0.16, z0 - 0.12, nr ? W : W + 0.12, y, z0 + 0.12).bevel(0.02, 2).uv(1), mat, "gesims")]
+  if !nl { t.push(ht.teil(ht.kiste(-0.12, y - 0.16, -D, 0.12, y, z0 - 0.12).bevel(0.02, 2).uv(1), mat, "gesims")) }
+  if !nr { t.push(ht.teil(ht.kiste(W - 0.12, y - 0.16, -D, W + 0.12, y, z0 - 0.12).bevel(0.02, 2).uv(1), mat, "gesims")) }
+  return t
+}
+
+/// die Fenster der Rückseite eines Obergeschosses (in den Hof): ohne Läden, mit einer Bank; [{teil} | {schnitt}]
+fn _hinten_fenster(W, D, y, h, f, info, k) {
+  let out = []
+  let hinten = _hinten(W, D)
+  let fh = math.min(1.3, h - 1.25)
+  for a in _achsen(W, 0.5, 0.5, 2.8) {
+    let b = fs.fenster(a - 0.45, y + 0.85, 0.9, fh, {rahmen: f.rahmen})
+    for p in b.teile { out.push({teil: ht.teil(hinten(p.m), p.mat, p.name)}) }
+    for c in b.schnitt { out.push({schnitt: hinten(c)}) }
+    info.fenster.push({fassade: "hinten", geschoss: k, x: a - 0.45, y: y + 0.85, w: 0.9, h: fh})
+  }
+  return out
+}
+
+/// Ein Kastenerker vor einer Mauer: ein Kasten e.w breit, e.t tief über den Geschossen stock [[y, h], ..] (vom Boden des
+/// ersten 25 cm darüber bis 25 cm unter die Decke des letzten), in der Front zwei Fenster je Geschoss, auf zwei Konsolen
+/// aus Stein, oben ein Dach aus Zink, das zur Wand ansteigt (es bleibt unter den Fenstern des Geschosses darüber).  Teile
+fn _kastenerker(e, stock, f) {
+  let t = []
+  let x0 = e.x - e.w / 2
+  let x1 = e.x + e.w / 2
+  let y0 = stock[0][0]
+  let y1 = stock[len(stock) - 1][0] + stock[len(stock) - 1][1] - 0.25
+  let kc = [ht.kiste(x0, y0 + 0.25, -0.2, x1, y1, e.t)]
+  let ew = (e.w - 0.75) / 2
+  for st in stock {
+    let yy = st[0] + 0.85
+    let fh = math.min(1.45, st[1] - 1.35)
+    for xx in [x0 + 0.25, x1 - 0.25 - ew] {
+      let b = fs.fenster(xx, yy, ew, fh, {rahmen: f.rahmen})
+      for p in b.teile { t.push(ht.teil(p.m.move(0, 0, e.t), p.mat, p.name)) }
+      for c in b.schnitt { kc.push(c.move(0, 0, e.t)) }
+    }
+  }
+  t.push(ht.teil(geom.difference(kc), f.wand, "kastenerker"))
+  // Konsolen: zwei Steine unter dem Kasten, nach unten verjüngt
+  for xx in [x0 + 0.25, x1 - 0.25] {
+    let k = geom.extrude([[0, 0], [0, 0.45], [e.t + 0.02, 0.45], [e.t + 0.02, 0.33], [0.12, 0.0]], 0.22).rotate_y(-90).move(xx, y0 - 0.2, -0.02)
+    t.push(ht.teil(k.uv(1), f.stein, "konsole"))
+  }
+  // das Dach: ein Keil aus Zink, vorn 8 cm, an der Wand 35 cm hoch, 5 cm über den Kasten
+  let dk = geom.extrude([[-0.02, 0], [e.t + 0.06, 0], [e.t + 0.06, 0.08], [-0.02, 0.35]], e.w + 0.1).rotate_y(-90).move(e.x, y1, 0)
+  t.push(ht.teil(dk.uv(1), "zink", "erkerdach"))
+  return t
+}
+
+/// prüft ein Fachwerkgeschoss (Teile im Bezug der Fassade): kein Fenster wird von einem Balken geschnitten
+fn _pruefe_fachwerk(teile, was, k) {
+  let fen = [p.m.bounds() for p in teile if p.name == "fensterrahmen"]
+  for p in teile {
+    if p.name == "fachwerk" {
+      let b = p.m.bounds()
+      for q in fen {
+        let ox = math.min(b.max.x, q.max.x) - math.max(b.min.x, q.min.x)
+        let oy = math.min(b.max.y, q.max.y) - math.max(b.min.y, q.min.y)
+        // ein schräger Balken hat eine große Box: er darf sie nur außerhalb des Fensters haben
+        assert(ox <= 0.002 || oy <= 0.002, "Fachwerk ${was}, Geschoss ${k}: ein Balken (${b.min} bis ${b.max}) schneidet ein Fenster (${q.min} bis ${q.max})")
+      }
+    }
+  }
+}
+
+/// das Dach des Plans an seinen Platz; gibt {first (über der Krone), raum, ...}
+fn _dach(pl, t, info, W, D, DT, T, Jt, zc, felder, ax, r) {
+  let f = pl.farben
+  let fw = pl.art == "fachwerk"
+  let nl = pl.links
+  let nr = pl.rechts
+  let n = pl.neigung
+  let tn = math.tan_deg(n)
+  if pl.dach == "trauf" {
+    let ue_t = 0.45
+    let ende = fn(nachbar, ecke) {
+      if nachbar { return {art: "giebel", ue: 0.0} }
+      if pl.walm && ecke { return {art: "walm"} }
+      return {art: "giebel", ue: 0.35}
+    }
+    let enden = [ende(nl, pl.ecke == "links"), ende(nr, pl.ecke == "rechts")]
+    // ein Walm braucht Länge: der First muss hinter ihm noch 1,5 m lang sein (sonst an dieser Ecke ein Giebel)
+    let walme = (enden[0].art == "walm" ? 1 : 0) + (enden[1].art == "walm" ? 1 : 0)
+    if walme > 0 && W - walme * DT / 2 < 1.5 {
+      enden = [enden[0].art == "walm" ? {art: "giebel", ue: 0.35} : enden[0], enden[1].art == "walm" ? {art: "giebel", ue: 0.35} : enden[1]]
+    }
+    // vor einem freien Giebel endet der Körper unter dem Dach vor der Putzschicht des Giebelfelds
+    let ab = [enden[0].art == "giebel" && !nl ? ht.PUTZ : 0.01, enden[1].art == "giebel" && !nr ? ht.PUTZ : 0.01]
+    let d = dach.dach(W, DT, n, ue_t, enden, f.dach, ab)
+    let hin = fn(m) { return m.move(W / 2, T, zc) }
+    for p in d.teile { t.push(ht.teil(hin(p.m), p.mat, p.name)) }
+    t.push(ht.teil(hin(d.raum), fw ? f.putz : f.wand, "dachraum"))
+    // freie Giebel: ein Giebelfeld (Fachwerk mit Fenstern an einer Ecke, sonst Putz mit einer Luke)
+    for g in d.giebel {
+      let frei = (g.seite == -1 && !nl) || (g.seite == 1 && !nr)
+      if frei {
+        let strasse = (g.seite == -1 && pl.ecke == "links") || (g.seite == 1 && pl.ecke == "rechts")
+        let gf = fs.giebelfeld(DT, d.first, {putz: fw ? f.putz : f.wand, balken: fw ? f.balken : nil, fenster: strasse ? 2 : 1, rahmen: f.rahmen})
+        let seite = g.seite == -1 ? _links(D) : _rechts(W, Jt)
+        for p in gf.teile { t.push(ht.teil(seite(p.m).move(0, T, 0), p.mat, p.name)) }
+      }
+    }
+    // Gauben auf der vorderen Fläche, gleich verteilt zwischen den Enden (an einem Walm weiter innen)
+    let gauben = []
+    if pl.gauben > 0 && d.first > 2.6 {
+      let gw = zf.raster(zf.zw(r, 1.4, 1.7), 0.01)
+      let gh = 1.5
+      let x_a = enden[0].art == "walm" ? DT / 2 + 0.9 : 0.9
+      let x_b = enden[1].art == "walm" ? W - DT / 2 - 0.9 : W - 0.9
+      let ng = pl.gauben
+      while ng > 0 && ng * (gw + 0.9) > x_b - x_a { ng -= 1 }
+      let gz = Jt + ue_t - 1.3
+      let gy = T + (1.3 - ue_t) * tn
+      if gy + gh + gw / 2 * math.tan_deg(50) + 0.4 < T + d.first {
+        for q in 0..ng {
+          let gx = x_a + (x_b - x_a) * (q + 0.5) / ng
+          for p in dach.gaube(gx, gy, gz, gw, gh, {putz: fw ? f.putz : f.wand, balken: fw ? f.balken : nil, rahmen: f.rahmen, dach: f.dach}) { t.push(p) }
+          gauben.push({x: gx, w: gw})
+        }
+      }
+    }
+    if !fw {
+      // ein Traufgesims unter dem Überstand vorn und hinten
+      for p in _traufgesims(W, D, T, tn, nl, nr, f.stein, enden) { t.push(p) }
+    }
+    info.gauben = gauben
+    return {first: d.first, art: "trauf", enden: enden, ue: ue_t, raum: d.raum, gauben: gauben}
+  }
+  if pl.dach == "mansarde" {
+    // die steile Fläche beginnt auf dem Traufgesims (5 cm vor der Wand), die Rinne liegt auf ihm
+    let ue_t = 0.05
+    let h1 = zf.raster(zf.zw(r, 2.3, 2.6), 0.01)
+    let enden = [{art: "giebel", ue: nl ? 0.0 : 0.3}, {art: "giebel", ue: nr ? 0.0 : 0.3}]
+    let d = dach.mansarde(W, DT, 70, 30, h1, ue_t, enden, f.dach)
+    let hin = fn(m) { return m.move(W / 2, T, zc) }
+    for p in d.teile { t.push(ht.teil(hin(p.m), p.mat, p.name)) }
+    t.push(ht.teil(hin(d.raum), f.wand, "dachraum"))
+    // Gauben in der steilen Fläche über den Fensterachsen
+    let t1 = math.tan_deg(70)
+    let gz = -0.15
+    let gy = T + 0.02 + 0.15 * t1
+    let gw = 1.25
+    let gh = math.min(1.75, h1 - 0.15 * t1 - 0.2)
+    let gauben = []
+    for a in ax {
+      if a - gw / 2 > 0.6 && a + gw / 2 < W - 0.6 {
+        for p in dach.gaube(a, gy, gz, gw, gh, {putz: f.wand, balken: nil, rahmen: f.rahmen, dach: f.dach, bruest: 0.5}) { t.push(p) }
+        gauben.push({x: a, w: gw})
+      }
+    }
+    info.gauben = gauben
+    for p in _traufgesims(W, D, T + 0.04, 0.0, nl, nr, f.stein, enden) { t.push(p) }
+    return {first: d.first, art: "mansarde", enden: enden, ue: ue_t, raum: d.raum, knick: d.knick, gauben: gauben}
+  }
+  // Giebel zur Straße (mit oder ohne Krüppelwalm): der Giebel kragt vor, die Traufen an den Seiten; an Nachbarn endet die
+  // Deckung 2,2 cm vor der Wand, eine Kastenrinne liegt auf der Krone
+  let JG = fw ? 0.2 : 0.0
+  let L = DT + JG
+  let ue_s = [nr ? -0.022 : 0.4, nl ? -0.022 : 0.4]  // nach der Drehung: vorn (+z der Dachfläche) liegt rechts (+x)
+  let first = W / 2 * tn
+  let kr = pl.dach == "kruppel" ? zf.raster(first * zf.zw(r, 0.55, 0.68), 0.01) : nil
+  let vorn_ende = kr == nil ? {art: "giebel", ue: 0.45} : {art: "kruppel", ue: 0.45, h: kr}
+  let d = dach.dach(L, W, n, ue_s, [vorn_ende, {art: "giebel", ue: 0.3}], f.dach, [ht.PUTZ, ht.PUTZ])
+  let zm = Jt + JG - L / 2
+  let hin = fn(m) { return m.rotate_y(90).move(W / 2, T, zm) }
+  for p in d.teile { t.push(ht.teil(hin(p.m), p.mat, p.name)) }
+  t.push(ht.teil(hin(d.raum), fw ? f.putz : f.wand, "dachraum"))
+  // der Giebel vorn: auf der Auskragung, ein Feld mit Fachwerk und Fenstern (bis zum Krüppelwalm)
+  let hk = d.giebel[0].kruppel
+  let gf = fs.giebelfeld(W, first, {putz: fw ? f.putz : f.wand, balken: fw ? f.balken : nil, fenster: W >= 7.5 ? 3 : 2, kruppel: hk, rahmen: f.rahmen})
+  for p in gf.teile { t.push(ht.teil(p.m.move(0, T, Jt + JG), p.mat, p.name)) }
+  if JG > 0 {
+    for p in ht.auskragung(W, JG, f.balken, "eiche_hell", false) { t.push(ht.teil(p.m.move(0, T, Jt), p.mat, p.name)) }
+  }
+  // der Giebel hinten: Putz mit einer Luke
+  let gh = fs.giebelfeld(W, first, {putz: fw ? f.putz : f.wand, balken: nil, fenster: 1, rahmen: f.rahmen})
+  for p in gh.teile { t.push(ht.teil(_hinten(W, D)(p.m).move(0, T, 0), p.mat, p.name)) }
+  return {first: first, art: pl.dach, ue_s: ue_s, raum: d.raum, JG: JG}
+}
+
+/// ein Traufgesims unter dem Überstand einer Traufe vorn und hinten (Mauerhäuser): ein Profil, 25 cm hoch, 18 cm vor der
+/// Wand, so tief unter der Krone, dass es unter den Reihen der Deckung bleibt; an freien Giebeln endet es an der Ecke
+fn _traufgesims(W, D, T, tn, nl, nr, mat, enden) {
+  let t = []
+  let oben = T - 0.2 * tn - 0.04
+  let p = [[0, 0], [0.06, 0], [0.06, 0.05], [0.12, 0.09], [0.18, 0.17], [0.18, 0.25], [0, 0.25]]
+  // das Profil (Vorsprung, Höhe) entlang z gezogen, dann so gedreht, dass der Vorsprung nach +z zeigt
+  let leiste = geom.extrude(p, W).rotate_y(-90).move(W / 2, oben - 0.25, 0)
+  t.push(ht.teil(leiste.uv(1), mat, "traufgesims"))
+  t.push(ht.teil(leiste.rotate_y(180).move(W, 0, -D), mat, "traufgesims"))
+  return t
+}
+
+/// Rinnen an den Traufen und Fallrohre: vorn eins auf der Seite pl.rohr den Vorkragungen entlang, hinten eins in den Hof
+fn _rinnen(pl, t, W, D, Y, H, J, T, Jt, d, x_rohr, fw) {
+  let n = len(Y)
+  let tn = math.tan_deg(pl.neigung)
+  if d.art == "trauf" || d.art == "mansarde" {
+    let ue = d.ue
+    let y_r = T - ue * tn
+    let z_v = Jt + ue + 0.02
+    if d.art == "mansarde" {
+      // auf dem Traufgesims (seine Oberkante bei T)
+      y_r = T + 0.075
+      z_v = 0.1
+    }
+    for k in [0, 1] {
+      let z_r = k == 0 ? z_v : -D - (z_v - Jt)
+      let e0 = d.enden[0]
+      let e1 = d.enden[1]
+      let x0 = pl.links ? 0.05 : (e0.art == "walm" ? -ue + 0.1 : -0.2)
+      let x1 = pl.rechts ? W - 0.05 : (e1.art == "walm" ? W + ue - 0.1 : W + 0.2)
+      t.push(ht.teil(ht.rinne(x1 - x0).move((x0 + x1) / 2, y_r, z_r), "zink", "rinne"))
+    }
+    // vorn: das Fallrohr an den Wänden hinunter (Fachwerk: vor den Balken der Obergeschosse)
+    let w = _rohrwaende(Y, J, fw)
+    for p in ht.fallrohr(y_r, z_v, w) { t.push(ht.teil(p.m.move(x_rohr, 0, 0), p.mat, p.name)) }
+    // hinten in den Hof
+    let xh = pl.rohr == "links" ? W - 0.22 : 0.22
+    for p in ht.fallrohr(y_r, z_v - Jt, [[0, 0]]) { t.push(ht.teil(_hinten(W, D)(p.m.move(W - xh, 0, 0)), p.mat, p.name)) }
+    return nil
+  }
+  // Giebel zur Straße: Rinnen an freien Traufen (an der Seite, ein Fallrohr dort hinunter), Kastenrinnen an Nachbarn
+  // (ein Fallrohr vorn an der Fassade)
+  let L = D + Jt + d.JG
+  let zm = Jt + d.JG - L / 2
+  for s in [0, 1] {
+    let nachbar = s == 0 ? pl.links : pl.rechts
+    let xw = s == 0 ? 0.0 : W
+    let sg = s == 0 ? -1 : 1
+    if nachbar {
+      let xk = xw - sg * 0.1
+      t.push(ht.teil(dach.kastenrinne(L - 0.6).move(xk, T + 0.09, zm + 0.3), "zink", "kastenrinne"))
+      if (s == 0 && pl.rohr == "links") || (s == 1 && pl.rohr == "rechts") {
+        let w = _rohrwaende(Y, J, fw)
+        for p in ht.fallrohr(T + 0.08, Jt + d.JG - 0.35, w) { t.push(ht.teil(p.m.move(xk, 0, 0), p.mat, p.name)) }
+      }
+    } else {
+      let ue = 0.4
+      let y_r = T - ue * tn
+      let dreh = s == 0 ? -90 : 90
+      t.push(ht.teil(ht.rinne(L + 0.75).rotate_y(dreh).move(xw + sg * (ue + 0.02), y_r, zm + 0.075), "zink", "rinne"))
+      // das Fallrohr hinten an der Seite (vorn liegen an einer Ecke die Fenster der Seite)
+      for p in ht.fallrohr(y_r, ue + 0.02, [[0, 0]]) {
+        t.push(ht.teil(p.m.rotate_y(dreh).move(xw, 0, -D + 0.25), p.mat, p.name))
+      }
+    }
+  }
+  return nil
+}
+
+/// die Wände, an denen ein Fallrohr vorn hinunterläuft ([[y_unten, z_wand], ..] von oben, ht.fallrohr): Fachwerk vor den
+/// Balken jedes Geschosses, unten die Mauer; eine Wand nur, wo sich z ändert
+fn _rohrwaende(Y, J, fw) {
+  let w = []
+  let k = len(Y) - 1
+  while k >= 1 {
+    // (Mauerhäuser: je Geschoss ein Stück mit einem Versatz von 1 mm, so sitzen die Schellen zwischen den Gesimsen)
+    let z = fw ? J[k] + ht.VOR : 0.001 * ((len(Y) - 1 - k) % 2)
+    if len(w) > 0 && math.abs(w[len(w) - 1][1] - z) < 1e-9 {
+      w[len(w) - 1] = [Y[k], z]
+    } else {
+      w.push([Y[k], z])
+    }
+    k -= 1
+  }
+  if !fw {
+    w.push([0, 0.001 * ((len(Y) - 1) % 2)])
+  } else if len(w) > 0 && math.abs(w[len(w) - 1][1]) < 1e-9 {
+    w[len(w) - 1] = [0, 0]
+  } else {
+    w.push([0, 0])
+  }
+  return w
+}
+
+/// ein oder zwei Schornsteine auf der hinteren Fläche nahe dem First, ihr Fuß unter der Dachfläche
+fn _schornsteine(pl, t, W, DT, T, zc, d, r) {
+  let tn = math.tan_deg(pl.neigung)
+  if d.art == "trauf" {
+    let nsch = W >= 9 ? 2 : 1
+    for q in 0..nsch {
+      let x = nsch == 1 ? zf.zw(r, 1.2, W - 1.2) : (q == 0 ? zf.zw(r, 1.0, W / 2 - 1.0) : zf.zw(r, W / 2 + 1.0, W - 1.0))
+      // nicht in einer Gaube, nicht im Walm
+      let ok = true
+      for g in d.gauben ?? [] { if math.abs(x - g.x) < g.w / 2 + 0.6 { ok = false } }
+      if d.enden[0].art == "walm" && x < DT / 2 + 0.6 { ok = false }
+      if d.enden[1].art == "walm" && x > W - DT / 2 - 0.6 { ok = false }
+      if ok {
+        let zs = zc - 0.55
+        let fuss = T + (DT / 2 - (0.55 + 0.3)) * tn - 0.1
+        for p in ht.schornstein(0.55, 0.6, T + d.first + 0.7 - fuss) { t.push(ht.teil(p.m.move(x, fuss, zs), p.mat, p.name)) }
+      }
+    }
+  } else if d.art == "mansarde" {
+    let x = zf.zw(r, 1.2, W - 1.2)
+    let k = d.knick
+    // auf der flachen Fläche: der Fuß unter ihr an der vorderen Kante
+    let zs = zc - 0.6
+    let fuss = T + k.y + (k.z - 0.9) * math.tan_deg(30) - 0.1
+    for p in ht.schornstein(0.55, 0.6, T + d.first + 0.7 - fuss) { t.push(ht.teil(p.m.move(x, fuss, zs), p.mat, p.name)) }
+  } else {
+    // auf dem First eines Giebelhauses, im hinteren Drittel
+    let zs = zc - DT * 0.2
+    let fuss = T + d.first - 0.275 * tn - 0.1
+    for p in ht.schornstein(0.55, 0.7, T + d.first + 0.8 - fuss) { t.push(ht.teil(p.m.move(W / 2, fuss, zs), p.mat, p.name)) }
+  }
+}
+
+// ================================================================== Prüfungen
+
+/// Die Prüfungen eines gebauten Hauses (assert): Türen, Fenster in ihren Geschossen, nichts unter dem Gehweg, das Dach
+/// über dem Grundriss.  Gibt info
+fn pruefe(pl, t, info) {
+  let was = "Haus ${pl.nummer ?? ""} (Samen ${pl.samen})"
+  // Türen: licht mindestens 2,10 x 0,9; eine zur Straße, eine zum Hof
+  let vorn = 0
+  let hof = 0
+  for d in info.tueren {
+    assert(d.licht_h >= 2.1 - 1e-9 && d.licht_b >= 0.9 - 1e-9, "${was}: ${d.art} licht ${d.licht_b} x ${d.licht_h} m")
+    // die Schwelle auf dem Boden des Erdgeschosses (Haus- und Ladentüren) oder dem Gehweg (Tore)
+    assert(d.y == pl.s || d.y == 0.0, "${was}: ${d.art} beginnt bei ${d.y} m, das Erdgeschoss bei ${pl.s} m")
+    if d.aussen == "gehweg" { vorn += 1 }
+    if d.aussen == "hof" { hof += 1 }
+  }
+  assert(vorn >= 1 && hof >= 1, "${was}: ${vorn} Türen zur Straße, ${hof} zum Hof")
+  // jede Tür zur Straße mündet auf den Gehweg: ihre unterste Stufe (oder die Schwelle) auf y = 0 vor der Fassade
+  for d in info.tueren { assert(d.seite != "vorn" || d.aussen == "gehweg", "${was}: eine Tür vorn führt nicht auf den Gehweg") }
+  // Fenster: im eigenen Geschoss, über der Brüstung und unter der Decke
+  for fe in info.fenster {
+    let g = info.geschosse[fe.geschoss]
+    let boden = fe.geschoss == 0 ? pl.s : g.y
+    assert(fe.y >= boden + 0.6 - 1e-9 && fe.y + fe.h <= g.y + g.h - 0.15 + 1e-9, "${was}: Fenster ${fe.fassade} im Geschoss ${fe.geschoss} (${fe.y} bis ${fe.y + fe.h}) nicht zwischen Brüstung und Decke (${boden} bis ${g.y + g.h})")
+  }
+  // nichts unter dem Gehweg, außer Stufen und Prellsteinen (2 cm)
+  for p in t {
+    let b = p.m.bounds()
+    let tief = p.name == "stufe" || p.name == "prellstein" ? -0.0201 : -1e-6
+    assert(b.min.y >= tief, "${was}: ${p.name} reicht bis y = ${b.min.y} unter den Gehweg")
+  }
+  // das Dach deckt den Grundriss des obersten Geschosses: die Deckung reicht über ihn hinaus, der Körper unter ihm steht
+  // auf der Krone
+  let deck = nil
+  for p in t {
+    if p.name == "dachseite" {
+      let b = p.m.bounds()
+      deck = deck == nil ? {x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z} : {x0: math.min(deck.x0, b.min.x), x1: math.max(deck.x1, b.max.x), z0: math.min(deck.z0, b.min.z), z1: math.max(deck.z1, b.max.z)}
+    }
+  }
+  assert(deck != nil && deck.x0 <= 0.03 && deck.x1 >= info.W - 0.03 && deck.z0 <= -info.D + 0.01 && deck.z1 >= info.J - 0.01, "${was}: die Deckung (${deck}) deckt den Grundriss nicht")
+  let rb = nil
+  for p in t {
+    if p.name == "dachraum" { rb = p.m.bounds() }
+  }
+  assert(rb != nil && math.abs(rb.min.y - info.traufe) < 1e-6, "${was}: der Körper unter dem Dach steht nicht auf der Krone")
+  return info
+}

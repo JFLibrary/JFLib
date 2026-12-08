@@ -1,0 +1,77 @@
+// Die Materialien der Stadt (Spiel 2, Welle 3b): die Palette der Stilprobe (../stilprobe/material.jfs, unverändert) und
+// was die Stadt dazu braucht: mehr Farben für Putz, Ziegel und Holz einer Altstadt um 1912, Emaille für Schilder, Kies
+// der leeren Bauplätze, Hofpflaster, Schienen, Masten und Draht der Straßenbahn, Wasser des Brunnens, Waren in den
+// Schaufenstern.  all() legt beide fest.
+
+let mat = import("../stilprobe/material.jfs")
+
+let _defs = [
+  // Putz: weitere Farben gestrichenen Kalkputzes (die der Stilprobe: creme, ocker, rosa, weiß, grün)
+  ["putz_gelb", {texture: "plaster", color: "#e4cb8c", tile: 2.0, wear: 0.45, seed: 11}],
+  ["putz_grau", {texture: "plaster", color: "#d2ccbe", tile: 2.0, wear: 0.5, seed: 12}],
+  ["putz_blau", {texture: "plaster", color: "#bcc6c3", tile: 2.0, wear: 0.45, seed: 13}],
+  ["putz_lachs", {texture: "plaster", color: "#e6b896", tile: 2.0, wear: 0.4, seed: 14}],
+  ["putz_sand", {texture: "plaster", color: "#d9c4a0", tile: 2.0, wear: 0.5, seed: 15}],
+  ["putz_hell", {texture: "plaster", color: "#efe8d8", tile: 2.0, wear: 0.35, seed: 16}],
+  // Ziegel der Gründerzeit: rot und gelb, und ein dunkler Klinker für Sockel
+  ["ziegel_gelb", {texture: "brick", color: "#c8a46c", color2: "#cec6b2", tile: 1.0, wear: 0.35, seed: 2}],
+  ["ziegel_dunkel", {texture: "brick", color: "#7e3a28", color2: "#b4ab98", tile: 1.0, wear: 0.4, seed: 3}],
+  // Holz: Fachwerk und Läden in weiteren Farben
+  ["eiche_dunkel", {texture: "oak", color: "#3a281b", tile: 1.0, wear: 0.45, seed: 5}],
+  ["eiche_grau", {texture: "oak", color: "#5c5348", tile: 1.0, wear: 0.5, seed: 6}],
+  ["laden_braun", {texture: "boards", color: "#6a4a2c", color2: "#5a3f26", tile: 1.0, wear: 0.45, count: 6, seed: 5}],
+  ["laden_ocker", {texture: "boards", color: "#b5873a", color2: "#6f5236", tile: 1.0, wear: 0.45, count: 6, seed: 6}],
+  ["laden_grau", {texture: "boards", color: "#6f7b6c", color2: "#5a5244", tile: 1.0, wear: 0.4, count: 6, seed: 7}],
+  ["tuer_gruen", {texture: "boards", color: "#2d4a35", color2: "#24382a", tile: 1.0, wear: 0.3, count: 8, seed: 8}],
+  ["tuer_rot", {texture: "boards", color: "#6a2820", color2: "#4e1f18", tile: 1.0, wear: 0.3, count: 8, seed: 9}],
+  ["tuer_blau", {texture: "boards", color: "#2c4258", color2: "#22344a", tile: 1.0, wear: 0.3, count: 8, seed: 10}],
+  ["tor", {texture: "boards", color: "#5e4732", color2: "#4a3726", tile: 1.0, wear: 0.45, count: 8, seed: 11}],
+  ["rahmen_braun", {texture: "paint", color: "#4b3424", tile: 1.0, wear: 0.3, seed: 5}],
+  ["rahmen_rot", {texture: "paint", color: "#6d2b22", tile: 1.0, wear: 0.3, seed: 6}],
+  ["rahmen_blau", {texture: "paint", color: "#2e4762", tile: 1.0, wear: 0.3, seed: 7}],
+  ["rahmen_creme", {texture: "paint", color: "#ddd2b8", tile: 1.0, wear: 0.3, seed: 8}],
+  ["schild_rot", {texture: "paint", color: "#5e2219", tile: 1.0, wear: 0.2, seed: 9}],
+  ["schild_blau", {texture: "paint", color: "#1f324a", tile: 1.0, wear: 0.2, seed: 10}],
+  ["schild_hell", {texture: "paint", color: "#e6dcc2", tile: 1.0, wear: 0.25, seed: 11}],
+  ["schrift_dunkel", {texture: "paint", color: "#1b1d1f", tile: 0.5, wear: 0.15, seed: 12}],
+  // Emaille der Haus- und Straßenschilder
+  ["emaille_blau", {color: "#1d3c78", roughness: 0.25}],
+  ["emaille_weiss", {color: "#f0ede4", roughness: 0.25}],
+  // Böden: Kies der leeren Bauplätze, Pflaster der Höfe, Steine der Grenzen
+  ["kies", {texture: "granite", color: "#ab977a", tile: 0.6, seed: 3}],
+  ["hofpflaster", {texture: "cobble", color: "#857865", tile: 1.0, seed: 2}],
+  ["marktpflaster", {texture: "cobble", color: "#948774", tile: 1.0, seed: 3}],
+  // Metall: Schienen, Masten und Draht der Straßenbahn, Bänke
+  ["stahl", {texture: "cast_iron", color: "#4a4844", tile: 0.5, wear: 0.5, seed: 3}],
+  ["schiene", {texture: "zinc", color: "#76726c", tile: 1.0, wear: 0.6, seed: 2}],
+  ["mast_gruen", {texture: "cast_iron", color: "#22362b", tile: 0.5, wear: 0.4, seed: 4}],
+  ["kupfer", {texture: "brass", color: "#8f5a3a", tile: 0.25, wear: 0.5, seed: 3}],
+  ["porzellan", {color: "#f1eee6", roughness: 0.2}],
+  ["bank_holz", {texture: "boards", color: "#7a5a36", color2: "#5c4228", tile: 0.6, wear: 0.4, count: 8, seed: 12}],
+  // der Brunnen
+  ["wasser", {texture: "glass", color: "#2b4950", tile: 1.0, wear: 0.1, alpha: 0.78, seed: 2}],
+  ["brunnenstein", {texture: "sandstone", color: "#b99a76", tile: 1.0, wear: 0.5, seed: 3}],
+  // die Litfaßsäule: Plakate in Farben
+  ["plakat_gelb", {texture: "paint", color: "#d9b44a", tile: 0.5, wear: 0.35, seed: 13}],
+  ["plakat_rot", {texture: "paint", color: "#a33a2a", tile: 0.5, wear: 0.35, seed: 14}],
+  ["plakat_weiss", {texture: "paint", color: "#e7e0cc", tile: 0.5, wear: 0.4, seed: 15}],
+  // Waren in den Schaufenstern
+  ["brot", {texture: "leather", color: "#b07a3e", tile: 0.2, wear: 0.3, seed: 4}],
+  ["tuch_blau", {texture: "wool", color: "#38506e", tile: 0.2, wear: 0.2, seed: 5}],
+  ["tuch_rot", {texture: "wool", color: "#7a3530", tile: 0.2, wear: 0.2, seed: 6}],
+  ["dose", {texture: "lacquer", color: "#8a2f26", tile: 0.2, wear: 0.3, seed: 4}],
+  ["flasche", {color: "#3c5a3a", roughness: 0.15, alpha: 0.85}],
+]
+
+/// alle Materialien der Stilprobe und der Stadt festlegen
+fn all() {
+  mat.all()
+  for d in _defs {
+    model.material(d[0], d[1])
+  }
+}
+
+/// die Namen der Stadt (ohne die der Stilprobe)
+fn names() {
+  return [d[0] for d in _defs]
+}

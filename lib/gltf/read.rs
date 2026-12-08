@@ -33,7 +33,8 @@ struct View {
     stride: Option<usize>,
 }
 
-/// (G7i) a kept primitive whose file primitive has morph targets: where its vertices came from
+/// (G7i) a kept primitive whose file primitive has morph targets ((GAME2 wave 2a) or joints and weights): where its vertices
+/// came from
 pub(crate) struct MorphSrc {
     pub mesh: usize,
     /// its index in Mesh::primitives and in the file's primitives
@@ -43,6 +44,15 @@ pub(crate) struct MorphSrc {
     pub vertices: usize,
     /// flat normals: the file's vertex of each vertex of the primitive (None: the same vertices)
     pub flat: Option<Vec<u32>>,
+    /// (GAME2 wave 2a) it has morph targets; it has JOINTS_n / WEIGHTS_n
+    pub morph: bool,
+    pub skin: bool,
+}
+
+/// (GAME2 wave 2a) a primitive's attributes JOINTS_n or WEIGHTS_n (rig.rs reads them)
+pub(crate) fn skin_attribute(k: &str) -> bool {
+    let set = |p: &str| k.strip_prefix(p).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    set("JOINTS_") || set("WEIGHTS_")
 }
 
 pub(crate) struct Ctx<'a> {
@@ -429,7 +439,8 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
         }
     }
     // (G7i) skins, animations, morph targets: apart, so a file that loaded before still loads the same
-    match crate::rig::read(&mut cx, &doc) {
+    let src = core::mem::take(&mut cx.morph_src);
+    match crate::rig::read(&mut cx, &doc, &src) {
         Ok(r) => {
             doc.skins = r.skins;
             doc.animations = r.animations;
@@ -439,6 +450,17 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
         Err(e) => {
             cx.note(format!("skins, animations and morph targets were left out: {e}"));
             doc.animation_error = Some(e);
+        }
+    }
+    // (GAME2 wave 2a) the vertices' joints and weights: apart again, so the skins and animations that loaded before still load
+    // (without the skins nothing checks the joints: left out with them)
+    if doc.animation_error.is_none() && src.iter().any(|s| s.skin) {
+        match crate::rig::read_vertex(&mut cx, &doc, &src) {
+            Ok(v) => doc.vertex_skins = v,
+            Err(e) => {
+                cx.note(format!("the joints and weights of the vertices were left out: {e}"));
+                doc.vertex_skin_error = Some(e);
+            }
         }
     }
     doc.notes = cx.notes;
@@ -662,9 +684,11 @@ fn read_meshes(cx: &mut Ctx, materials: usize) -> Result<Vec<Mesh>> {
         for (pi, p) in prims.iter().enumerate() {
             let w = format!("mesh {mi} primitive {pi}");
             if let Some((prim, vertices, flat)) = read_primitive(cx, p, &w, materials)? {
-                // (G7i) where the vertices of a primitive with morph targets came from (rig.rs reads the targets)
-                if p.get("targets").is_some() {
-                    cx.morph_src.push(MorphSrc { mesh: mi, kept: mesh.primitives.len(), file: pi, vertices, flat });
+                // (G7i) where the vertices of a primitive with morph targets came from (rig.rs reads the targets); (GAME2 wave 2a)
+                // and of one with joints and weights
+                let (morph, skin) = (p.get("targets").is_some(), has_skin(p));
+                if morph || skin {
+                    cx.morph_src.push(MorphSrc { mesh: mi, kept: mesh.primitives.len(), file: pi, vertices, flat, morph, skin });
                 }
                 mesh.primitives.push(prim);
             }
@@ -674,8 +698,13 @@ fn read_meshes(cx: &mut Ctx, materials: usize) -> Result<Vec<Mesh>> {
     Ok(out)
 }
 
-/// a primitive as triangles, the file's vertex count, and (G7i, only for a primitive with morph targets) the file's vertex
-/// of each vertex when flat normals split them
+/// (GAME2 wave 2a) a file primitive with JOINTS_n or WEIGHTS_n
+fn has_skin(p: &Value) -> bool {
+    p.get("attributes").and_then(|a| a.as_object()).is_some_and(|a| a.iter().any(|(k, _)| skin_attribute(k)))
+}
+
+/// a primitive as triangles, the file's vertex count, and (G7i, only for a primitive with morph targets; GAME2 wave 2a, or
+/// joints and weights) the file's vertex of each vertex when flat normals split them
 #[allow(clippy::type_complexity)]
 fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<Option<(Primitive, usize, Option<Vec<u32>>)>> {
     let mode = index(p, "mode", w)?.unwrap_or(4);
@@ -702,7 +731,8 @@ fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<
         }
     };
     for (k, _) in attrs {
-        if !matches!(k.as_str(), "POSITION" | "NORMAL" | "TEXCOORD_0") {
+        // ((GAME2 wave 2a) joints and weights: rig.rs)
+        if !matches!(k.as_str(), "POSITION" | "NORMAL" | "TEXCOORD_0") && !skin_attribute(k) {
             cx.note(format!("the attribute {} is not read", short(k)));
         }
     }
@@ -764,7 +794,7 @@ fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<
         cx.note(String::from("primitives without a triangle are left out"));
         return Ok(None);
     }
-    let flat_src = if nrm.is_none() && p.get("targets").is_some() { Some(idx.clone()) } else { None };
+    let flat_src = if nrm.is_none() && (p.get("targets").is_some() || has_skin(p)) { Some(idx.clone()) } else { None };
     let v3 =|v: &[f32], i: usize| [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]];
     let v2 = |v: &[f32], i: usize| [v[i * 2], v[i * 2 + 1]];
     let prim = match nrm {

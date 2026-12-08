@@ -31,6 +31,11 @@ gfx.workspace = true
 img_core.workspace = true
 img_jpeg.workspace = true
 img_png.workspace = true
+# (GAME2 wave 3a) the test cells: lib/game's cell files and streamer, game_render3d's CellScene; physics' portable sine for the
+# terrain of the origin test
+game.workspace = true
+game_render3d.workspace = true
+physics.workspace = true
 
 [build-dependencies]
 jflib-build.workspace = true

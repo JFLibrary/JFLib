@@ -36,6 +36,18 @@
 //        heightfield as geometry clipmaps around the camera, levels of doubling spacing, their samples pulled from a
 //        TerrainSource as the camera moves, a morph towards each window's edge, four material layers blended by weights,
 //        in the camera's first pass and the sun's cascades (terrain.rs, terrain.wgsl)
+//   (GAME2 wave 2a, G7i) renderer.add_skinned_mesh(&MeshData, &SkinData), add_posed_mesh(skinned), scene.set_joints(id,
+//        &palette): skinning on the GPU, a compute pass at the start of the frame writes each posed mesh's vertices from the
+//        bind pose and its instance's joints (linear blend skinning, four joints per vertex); bounds from the posed joints
+//        (skin.rs, skin.wgsl)
+//   (GAME2 wave 2b) the picture of style 1, each part a scene's choice: scene.set_ao (GTAO on the ambient light),
+//        set_soft_shadows (PCSS, cascades blended), set_bloom, set_auto_exposure, set_grading (a 3D table), set_sky_light;
+//        MaterialDesc::detail, TerrainDesc::triplanar and normals (look.rs, look.wgsl, look_terrain.wgsl); a scene with AO,
+//        bloom, an automatic exposure or grading is drawn in linear light and finished by the passes of hdr.rs, hdr.wgsl
+//   (GAME2 wave 3a) RendererDesc::compressed_textures: on a device with BC textures every texture array is BC7 (a byte a
+//        texel); renderer.add_texture_levels(&TextureLevels): a texture with its mip levels given, BC7 blocks or RGBA8, up as
+//        it is or converted on the CPU into the arrays' format (BC7 decoded where the device has none); ktx2: the KTX2
+//        container of such textures, a writer and a reader of the subset (ktx2.rs, texture.rs)
 //
 // Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 // of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -59,7 +71,11 @@ use gpu::*;
 mod dfg;
 mod env;
 pub mod gltf;
+mod hdr;
 mod hiz;
+/// (GAME2 wave 3a) the KTX2 container of compressed and plain textures: the subset render3d draws
+pub mod ktx2;
+mod look;
 pub mod math;
 pub mod particles;
 mod post;
@@ -76,11 +92,14 @@ pub use dfg::{DFG, DFG_N, dfg_table};
 pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, from_half, to_half};
 pub use shadow::{CASCADES_MAX, Cascade, Shadows};
 pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
+pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
 pub use post::{Antialias, Outline};
 pub use quality::{GpuClass, Quality};
 pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
 pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
+pub use scene::skin::{SKIN_JOINTS_MAX, SkinData, SkinInfo, SkinStats};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
+pub use texture::{TexelFormat, TextureLevels, bc7_to_rgba, rgba_to_bc7};
 
 /// what a depth attachment of this engine clears to (reverse Z: 0 is infinitely far)
 pub const DEPTH_CLEAR: f32 = 0.0;
@@ -110,7 +129,8 @@ pub(crate) const PFRAME_AT: u64 = VM_AT + 256;
 pub(crate) const PFRAME_BYTES: u64 = 80;
 pub(crate) const PHEAD_AT: u64 = PFRAME_AT + PFRAME_BYTES;
 pub(crate) const POST_AT: u64 = PHEAD_AT + 16;
-pub(crate) const STAGE_BYTES: u64 = POST_AT + post::OUTLINE_BYTES;
+/// (GAME2 wave 2b) then look.rs's blocks (the Look of look.wgsl, the Hdr of hdr.wgsl)
+pub(crate) const STAGE_BYTES: u64 = look::STAGE_END;
 /// (G7f) the blended instances' list: that head, then 16 bytes per instance (key, slot, draw record, flags)
 pub(crate) const BLEND_HEAD: u64 = 16;
 pub(crate) const BLEND_ITEM: u64 = 16;
@@ -153,12 +173,55 @@ pub const POST_WGSL: &str = include_str!("post.wgsl");
 pub const PARTICLES_WGSL: &str = include_str!("particles.wgsl");
 /// (GAME2 wave 1c) the terrain's shaders: draw.wgsl with terrain.wgsl appended (they shade as the instances do)
 pub const TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"));
+/// (GAME2 wave 2b) the picture of style 1: draw.wgsl with look.wgsl appended (the main pass's look); the terrain's (draw.wgsl,
+/// terrain.wgsl, look.wgsl, look_terrain.wgsl); the passes after a scene in linear light
+pub const LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgsl"));
+pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"));
+pub const HDR_WGSL: &str = include_str!("hdr.wgsl");
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_LOOK_SPV: &[u32] = spv::FS_LOOK;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_LOOK_SPLIT_SPV: &[u32] = spv::FS_LOOK_SPLIT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_LOOK_SPLIT_MASK_SPV: &[u32] = spv::FS_LOOK_SPLIT_MASK;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_BLEND_LOOK_SPV: &[u32] = spv::FS_BLEND_LOOK;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_TERRAIN_LOOK_SPV: &[u32] = spv::FS_TERRAIN_LOOK;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_TERRAIN_LOOK_SPLIT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_HDR_SPV: &[u32] = spv::VS_HDR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_AO_SPV: &[u32] = spv::FS_AO;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_AO_BLUR_SPV: &[u32] = spv::FS_AO_BLUR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_COMPOSE_SPV: &[u32] = spv::FS_COMPOSE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_DOWN0_SPV: &[u32] = spv::FS_DOWN0;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_DOWN_SPV: &[u32] = spv::FS_DOWN;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_UP_SPV: &[u32] = spv::FS_UP;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_FINAL_SPV: &[u32] = spv::FS_FINAL;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_HISTOGRAM_SPV: &[u32] = spv::CS_HISTOGRAM;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_EXPOSURE_SPV: &[u32] = spv::CS_EXPOSURE;
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH;
+/// (GAME2 wave 2a) the skinning pass (skin.wgsl): its WGSL, and its entry point compiled
+pub const SKIN_WGSL: &str = include_str!("skin.wgsl");
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_SKIN_SPV: &[u32] = spv::CS_SKIN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const CULL_VM_SPV: &[u32] = spv::CULL_VM;
 #[cfg(not(target_arch = "wasm32"))]
@@ -237,11 +300,16 @@ pub struct RendererDesc {
     /// window's swapchain or a view of lib/ui shows).  false: the linear light as it is (tests that compare light, an
     /// app that encodes later).  sRGB formats are encoded by the hardware and float formats stay linear either way
     pub encode_srgb: bool,
+    /// (GAME2 wave 3a) keep textures in BC7 (a byte a texel instead of four) when the device has BC textures
+    /// (Features::texture_bc; Renderer::compressed_textures says whether it is so).  add_texture_levels then puts BC7 blocks
+    /// up as they are; add_texture's texels are encoded on the CPU (img_dds's fast mode: slow for many textures, meant for
+    /// a few made at run time).  false (the default): RGBA8 arrays, BC7 levels decoded on the CPU
+    pub compressed_textures: bool,
 }
 
 impl RendererDesc {
     pub const fn new(color: Format) -> RendererDesc {
-        RendererDesc { color, frames_in_flight: 2, encode_srgb: true }
+        RendererDesc { color, frames_in_flight: 2, encode_srgb: true, compressed_textures: false }
     }
 
     /// the fragment shaders encode sRGB with this description: encode_srgb and an 8-bit format without sRGB
@@ -456,11 +524,14 @@ pub struct MaterialDesc {
     pub double_sided: bool,
     /// (G7f) the cartoon look in place of glTF's BRDF (None: PBR)
     pub toon: Option<Toon>,
+    /// (GAME2 wave 2b) detail textures at a finer scale, fading with distance (look.rs Detail; drawn by scenes with look.wgsl's
+    /// pipelines, which a renderer with such a material gives every scene)
+    pub detail: Option<look::Detail>,
 }
 
 impl MaterialDesc {
     pub const fn new(material: Material) -> MaterialDesc {
-        MaterialDesc { material, blend: false, double_sided: false, toon: None }
+        MaterialDesc { material, blend: false, double_sided: false, toon: None, detail: None }
     }
 
     /// the lists and pipelines its instances take: Blend when blended, else the Material's
@@ -483,7 +554,12 @@ impl MaterialDesc {
             Some(k) => k.word()?,
             None => 0,
         };
-        let flags = if self.blend { FLAG_BLEND } else { 0 } | if self.double_sided { FLAG_DOUBLE } else { 0 } | if self.toon.is_some() { FLAG_TOON } else { 0 };
+        let flags = if self.blend { FLAG_BLEND } else { 0 } | if self.double_sided { FLAG_DOUBLE } else { 0 } | if self.toon.is_some() { FLAG_TOON } else { 0 }
+            | if self.detail.is_some() { look::FLAG_DETAIL } else { 0 };
+        // (GAME2 wave 2b) the detail's values and textures (look.rs keeps its row)
+        if let Some(d) = &self.detail {
+            d.words(t)?;
+        }
         Ok([b(c[0]), b(c[1]), b(c[2]), b(c[3]), b(e[0]), b(e[1]), b(e[2]), b(m.metallic), b(m.roughness), b(m.normal_scale),
             b(m.occlusion_strength), b(cutoff), t.word(&m.base_color_texture)?, t.word(&m.metallic_roughness_texture)?,
             t.word(&m.normal_texture)?, t.word(&m.occlusion_texture)?, t.word(&m.emissive_texture)?, flags, toon, 0])
@@ -633,6 +709,10 @@ pub struct Renderer {
     depth_used: Cell<bool>,
     /// (GAME2 wave 1c) the terrains' layout and pipelines, made with the first terrain
     pub(crate) terrain: Option<alloc::boxed::Box<terrain::Pipelines>>,
+    /// (GAME2 wave 2a) skinned and posed meshes, the skinning pass (skin.rs)
+    pub(crate) skins: scene::skin::Skins,
+    /// (GAME2 wave 2b) the detail table, the pipelines of look.wgsl and hdr.wgsl, the images of scenes in linear light
+    pub(crate) look: look::RendererLook,
 }
 
 struct Modules {
@@ -749,6 +829,8 @@ impl Renderer {
             b(5, BindingKind::StorageBufferRead, vf),
             // (G5c) the point and spot lights
             b(6, BindingKind::StorageBufferRead, Stages::FRAGMENT),
+            // (GAME2 wave 2b) look.wgsl's Look (the scene's lights buffer further on; the old entry points do not read it)
+            b(8, BindingKind::UniformBuffer, Stages::FRAGMENT),
         ])?;
         // (G7f) the blended instances' draw: the same without the visible list, with their blocks and both index pools (its
         // vertex shader pulls the indices itself)
@@ -762,6 +844,8 @@ impl Renderer {
             b(7, BindingKind::StorageBufferRead, vf),
             b(9, BindingKind::StorageBufferRead, vf),
             b(10, BindingKind::StorageBufferRead, vf),
+            // (GAME2 wave 2b) look.wgsl's Look
+            b(8, BindingKind::UniformBuffer, Stages::FRAGMENT),
         ])?;
         let sort_layout = dev.create_bind_group_layout(&[b(0, BindingKind::StorageBuffer, cs)])?;
         // (third review) their blocks: the sorted list, the lists' draw records, the sums, the arguments; `expand` (its
@@ -774,8 +858,9 @@ impl Renderer {
         let cull_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&cull_layout], push_constants: 20 })?;
         let late_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&cull_layout, &hiz_maker.read], push_constants: 20 })?;
         let scatter_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&scatter_layout], push_constants: 4 })?;
-        let textures = texture::Textures::new(dev)?;
-        let shadow = shadow::ShadowMap::new(dev)?;
+        let textures = texture::Textures::new(dev, desc.compressed_textures && dev.features().texture_bc)?;
+        let look = look::RendererLook::new(dev)?;
+        let shadow = shadow::ShadowMap::new(dev, &look.buf)?;
         // group 2 (the shadow map) is the main pass's alone: the shadow passes write it
         let draw_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&draw_layout, &textures.layout, &shadow.layout], push_constants: 4 })?;
         let shadow_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&draw_layout, &textures.layout], push_constants: 4 })?;
@@ -854,6 +939,8 @@ impl Renderer {
             depth: None,
             depth_used: Cell::new(false),
             terrain: None,
+            skins: scene::skin::Skins::default(),
+            look,
             dev: dev.clone(),
             desc: *desc,
             multi,
@@ -1048,22 +1135,29 @@ impl Renderer {
             q.write_buffer(&self.indices16.buf, first as u64 * 2, &short)?;
         }
         let info = MeshInfo { first_index: first, indices: ni, base_vertex: base, vertices: nv, wide, center, radius: math::sqrt(r2) };
+        self.set_mesh_slot(slot, id, info, room);
+        Ok(MeshId(id))
+    }
+
+    /// a new mesh in its slot's tables (add_mesh; (GAME2 wave 2a) posed meshes, room 0: they hold no indices); its sphere
+    /// the info's
+    pub(crate) fn set_mesh_slot(&mut self, slot: usize, id: u32, info: MeshInfo, room: u32) {
+        let sphere = (info.center, info.radius);
         if slot == self.meshes.len() {
             self.meshes.push(info);
             self.lods.push(Vec::new());
-            self.bounds.push((center, math::sqrt(r2)));
+            self.bounds.push(sphere);
             self.index_room.push(room);
             self.lod_users.push(0);
         } else {
             // (G7f) a place a removed mesh left: the scenes' lists of it take the new mesh's draw records
             self.meshes[slot] = info;
             self.lods[slot].clear();
-            self.bounds[slot] = (center, math::sqrt(r2));
+            self.bounds[slot] = sphere;
             self.index_room[slot] = room;
             self.mesh_gen = self.mesh_gen.wrapping_add(1);
         }
         self.counts.reg.lock().set(Kind::Mesh, slot, id);
-        Ok(MeshId(id))
     }
 
     fn pool(&self, p: PoolOf) -> &Pool {
@@ -1135,6 +1229,8 @@ impl Renderer {
         if self.lod_users[m] > own {
             return Err(GpuError::Invalid("remove_mesh: another mesh takes it as a detail level"));
         }
+        // (GAME2 wave 2a) a skinned mesh stays while posed meshes take their vertices from it
+        self.skins.check_remove(m)?;
         // (before the shared table says it is gone: a failed submission changes nothing)
         let fence = self.stamp()?;
         {
@@ -1161,6 +1257,9 @@ impl Renderer {
             },
         }
         self.mesh_ids.kill(m);
+        // (GAME2 wave 2a) a skinned mesh's joints and weights come free after the same submission (a posed mesh's indices are
+        // its skinned mesh's: its room of them is 0)
+        self.skins.removed(m, fence);
         self.removals = self.removals.wrapping_add(1);
         self.mesh_gen = self.mesh_gen.wrapping_add(1);
         Ok(())
@@ -1202,6 +1301,10 @@ impl Renderer {
         if lods.iter().any(|l| l.mesh.is_some_and(|x| self.mesh_ids.get(x.0).is_none())) {
             return Err(GpuError::Invalid("set_lods: a mesh the renderer does not have"));
         }
+        // (GAME2 wave 2a) a posed mesh's vertices are its instance's: no detail levels for it, nor as one
+        if self.skins.posed_source(m).is_some() || lods.iter().any(|l| l.mesh.is_some_and(|x| self.skins.posed_source(slot(x.0)).is_some())) {
+            return Err(GpuError::Invalid("set_lods: posed meshes have no detail levels and are none"));
+        }
         let falling = lods.windows(2).all(|w| w[1].below < w[0].below);
         if lods.len() > LODS_MAX || !falling || lods.iter().any(|l| !(l.below.is_finite() && l.below > 0.0)) {
             return Err(GpuError::Invalid("set_lods: at most LODS_MAX levels, thresholds finite, above 0 and falling"));
@@ -1237,6 +1340,20 @@ impl Renderer {
     pub fn add_texture(&mut self, d: &TextureData) -> Result<TextureId> {
         let dev = self.dev.clone();
         self.textures.add(&dev, d)
+    }
+
+    /// (GAME2 wave 3a) a texture with its mip levels given (TextureLevels: a class's size, every level; a KTX2 file's,
+    /// ktx2::Ktx2::levels): BC7 blocks go into BC7 arrays as they are and are decoded on the CPU into RGBA8 arrays (the
+    /// same texels: BC7 decodes exactly); RGBA8 levels go into RGBA8 arrays as they are and are encoded into BC7 arrays.
+    /// No resampling and no mip levels of its own (add_texture's)
+    pub fn add_texture_levels(&mut self, d: &TextureLevels) -> Result<TextureId> {
+        let dev = self.dev.clone();
+        self.textures.add_levels(&dev, d)
+    }
+
+    /// (GAME2 wave 3a) the texture arrays are BC7 (RendererDesc::compressed_textures on a device with BC textures)
+    pub fn compressed_textures(&self) -> bool {
+        self.textures.compressed()
     }
 
     /// (G7f) a texture goes: its id is invalid from now on, its layer is used again by the next texture of its class and
@@ -1291,6 +1408,7 @@ impl Renderer {
             self.material_tex[i] = tex;
         }
         self.mark_material(i as u32);
+        look::set_detail(self, i, d.detail.as_ref())?;
         self.counts.reg.lock().set(Kind::Material, i, id);
         Ok(MaterialId(id))
     }
@@ -1304,7 +1422,8 @@ impl Renderer {
         let w = self.materials[i][TOON_WORD];
         let unit = |k: u32| ((w >> k) & 255) as f32 / 255.0;
         let toon = (flags & FLAG_TOON != 0).then(|| Toon { bands: w & 255, softness: unit(8), rim: unit(16), rim_width: unit(24) });
-        self.set_material_desc(id, &MaterialDesc { material: *m, blend: flags & FLAG_BLEND != 0, double_sided: flags & FLAG_DOUBLE != 0, toon })
+        let detail = look::detail_of(self, i);
+        self.set_material_desc(id, &MaterialDesc { material: *m, blend: flags & FLAG_BLEND != 0, double_sided: flags & FLAG_DOUBLE != 0, toon, detail })
     }
 
     /// (G7f) a row of the table with glTF's BLEND and doubleSided; the next frame shows it.  A new alpha class or side
@@ -1323,7 +1442,7 @@ impl Renderer {
         self.textures.use_all(&tex, true);
         self.material_tex[i] = tex;
         self.mark_material(i as u32);
-        Ok(())
+        look::set_detail(self, i, d.detail.as_ref())
     }
 
     /// (G7f) a material goes: its id is invalid from now on, its textures lose a user, its place gets the next material
@@ -1341,6 +1460,7 @@ impl Renderer {
         }
         self.textures.use_all(&self.material_tex[i], false);
         self.material_tex[i] = [u32::MAX; 5];
+        look::drop_detail(self, i);
         self.material_ids.kill(i);
         self.removals = self.removals.wrapping_add(1);
         Ok(())
@@ -1380,6 +1500,8 @@ impl Renderer {
         if !self.materials.is_empty() {
             self.material_dirty = Some((0, self.materials.len() as u32));
         }
+        // (GAME2 wave 2b) and the detail table
+        self.look.up_done.set(false);
     }
 
     /// a depth buffer the renderer keeps, for frames recorded with depth None (sampled too: the occlusion test builds
@@ -1409,10 +1531,13 @@ impl Renderer {
         // (G5d) the pyramids of depth attachments no record used lately go; (G7f) the outlines' groups and FXAA's images too
         hiz::prune(&mut self.hiz, self.hiz_clock.get().saturating_sub(hiz::KEEP));
         post::prune(&mut self.post_nodes, self.hiz_clock.get().saturating_sub(hiz::KEEP));
+        hdr::prune(&mut self.look.nodes, self.hiz_clock.get().saturating_sub(hiz::KEEP));
         // the last ones never reached a frame: all of it again
         if !self.material_up_done.get() {
             self.material_dirty = Some((0, self.materials.len() as u32));
         }
+        // (GAME2 wave 2b) the detail table's changed rows
+        let detail_bytes = look::prepare_details(self, false)?;
         let n = self.materials.len() as u32;
         if n > self.material_cap {
             self.material_cap = n.max(self.material_cap * 2);
@@ -1420,13 +1545,13 @@ impl Renderer {
             self.bindings_gen += 1;
             self.material_dirty = Some((0, n));
         }
-        let Some((a, b)) = self.material_dirty.take() else { return Ok(0) };
+        let Some((a, b)) = self.material_dirty.take() else { return Ok(detail_bytes) };
         let size = (b - a) as u64 * MATERIAL_BYTES;
         let up = self.dev.create_buffer(&BufferDesc { size, usage: BufferUsage::NONE, memory: MemoryKind::Upload })?;
         up.write(0, &self.materials[a as usize..b as usize])?;
         self.material_up = Some((up, a as u64 * MATERIAL_BYTES, size));
         self.material_up_done.set(false);
-        Ok(size)
+        Ok(size + detail_bytes)
     }
 
     /// one frame of a prepared scene into e: its uploads, its culling, its render pass with a clear of
@@ -1454,6 +1579,8 @@ impl Renderer {
         if color.view.format() != self.desc.color {
             return Err(GpuError::Invalid("record: the colour target is not in the renderer's format"));
         }
+        // (GAME2 wave 2b) as given: the background's radiance of a scene in linear light
+        let clear_linear = color.clear;
         // (G5e2) the clear colour is linear light like the rest: encoded as the fragment shaders encode (an sRGB
         // target's hardware does the same with it)
         let color = if self.desc.encodes_srgb() { ColorAttachment { clear: srgb_clear(color.clear), ..color } } else { color };
@@ -1538,6 +1665,8 @@ impl Renderer {
         if let Some(t) = &s.terrain {
             t.copies(e, s.slot);
         }
+        // (GAME2 wave 2a) the skinning pass's jobs and palettes
+        self.skin_copies(e, s);
         for k in 0..cascades {
             e.copy_buffer(&f.stage, CASCADE_AT + k as u64 * CASCADE_STRIDE, &s.cascades[k].ubo, 0, VIEW_BYTES);
         }
@@ -1550,6 +1679,19 @@ impl Renderer {
         if !self.material_up_done.replace(true) {
             if let Some((up, at, size)) = &self.material_up {
                 e.copy_buffer(up, 0, &self.material_buf, *at, *size);
+            }
+        }
+        // (GAME2 wave 2b) the detail table's rows; the scene's Look (behind draw.wgsl's Lights in its lights buffer) and, in linear
+        // light, its Hdr block into the renderer's
+        if !self.look.up_done.replace(true) {
+            if let Some((up, at, size)) = &self.look.up {
+                e.copy_buffer(up, 0, &self.look.buf, *at, *size);
+            }
+        }
+        if let Some(v) = s.look.variant {
+            e.copy_buffer(&f.stage, look::LOOK_AT, &s.lights, look::LOOK_OFFSET, look::LOOK_BYTES);
+            if let (true, Some(p)) = (v != look::Variant::Plain, &self.look.post) {
+                e.copy_buffer(&f.stage, look::HDR_AT, &p.ubo, 0, look::HDR_BYTES);
             }
         }
         // (G7f) the blended instances' list: no instances yet; their blocks' arguments: none yet
@@ -1624,6 +1766,9 @@ impl Renderer {
         // reads them and before the vertex and fragment shaders read views, lights, instances and materials (and
         // before the stats copy phase 2's untouched records when it does not run)
         e.barrier(Access::COPY_WRITE | Access::COMPUTE_WRITE, Access::COMPUTE_READ | Access::COMPUTE_WRITE | Access::GRAPHICS_READ | Access::COPY_READ);
+        // (GAME2 wave 2a) the posed meshes' vertices (its time counts as the uploads'; the barrier after the visibility makes
+        // them visible to the vertex shaders, the one at the frame's start waited for the frame before's reads)
+        self.skin_dispatch(e, s);
         if let Some(ts) = ts {
             e.timestamp(ts, base + 1);
         }
@@ -1693,6 +1838,11 @@ impl Renderer {
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 7 + k as u32);
             }
+        }
+        // (GAME2 wave 2b) a scene in linear light: its passes into images of the renderer's and the passes after them (hdr.rs)
+        if let Some(v) = s.look.variant.filter(|v| *v != look::Variant::Plain) {
+            let ctx = hdr::Ctx { color, clear: clear_linear, depth, pyramid, outline: outline_group, image, vm, parts, ts, base, now };
+            return self.record_hdr(e, s, v, ctx);
         }
         // (G5d) phase 1 keeps colour and depth for phase 2 and leaves the depth buffer to the pyramid's compute shader:
         // its pass ends with DepthTarget -> Sampled (late fragment tests and depth writes before the shaders' reads),
@@ -1902,7 +2052,11 @@ impl Renderer {
                     if !s.runs.iter().any(|r| mine(&r)) {
                         continue;
                     }
-                    let pipe = if double {
+                    let pipe = if let Some(p) = s.look.variant.and_then(|v| self.look.pipes(v)) {
+                        // (GAME2 wave 2b) look.wgsl's (Scene::prepare made those of its runs)
+                        let Some(pipe) = &p.main[double as usize][class.index()][mirrored as usize] else { continue };
+                        pipe
+                    } else if double {
                         // (a double-sided material made them)
                         let Some(d) = &self.draw_double else { continue };
                         &d[class.index()][mirrored as usize]
@@ -1945,7 +2099,11 @@ impl Renderer {
     fn draw_particles<'a>(&'a self, e: &mut CommandEncoder<'a>, _s: &'a Scene, parts: Option<&'a scene::Particles>) {
         let Some(p) = parts else { return };
         let Some(g) = &p.render else { return };
-        e.set_render_pipeline(&self.post.particles);
+        // (GAME2 wave 2b) into the scene's image in linear light: hdr.rs's pipeline
+        match (_s.look.variant, &self.look.post) {
+            (Some(look::Variant::Hdr | look::Variant::Split), Some(h)) => e.set_render_pipeline(&h.particles),
+            _ => e.set_render_pipeline(&self.post.particles),
+        }
         e.set_bind_group(0, g);
         e.draw_indirect(&p.list.buf, 0);
     }
@@ -1955,6 +2113,8 @@ impl Renderer {
     /// and not written
     fn draw_blend<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene) {
         let (true, Some(pipe), Some(group), Some(b)) = (s.blend_on, &self.blend, &s.blend.render, &s.blocks) else { return };
+        // (GAME2 wave 2b) look.wgsl's
+        let pipe = s.look.variant.and_then(|v| self.look.blend(v)).unwrap_or(pipe);
         e.set_render_pipeline(pipe);
         e.set_bind_group(0, group);
         e.set_bind_group(1, &self.textures.group);

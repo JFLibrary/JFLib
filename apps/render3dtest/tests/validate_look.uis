@@ -1,0 +1,4 @@
+#!args --test soft,cascades,bloom,grading,exposure,detail,sky,look --validate
+#!timeout 1800
+# (GAME2 wave 2b) a part of the validation (validate.uis): the picture of style 1 (the HDR passes, ambient occlusion in
+# `look`) under VK_LAYER_KHRONOS_validation and synchronization validation; a validation error fails

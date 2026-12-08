@@ -39,6 +39,10 @@ use crate::post::{Antialias, OUTLINE_BYTES, Outline};
 use crate::shadow::{self, CASCADES_MAX, Cascade, Shadows};
 use crate::store::{Use, give, give_all, take};
 use crate::terrain::{Terrain, TerrainDesc, TerrainInfo, TerrainSource, TerrainUpdate};
+
+// (GAME2 wave 2a) skinning: a child of scene, it reads the slots
+#[path = "skin.rs"]
+pub(crate) mod skin;
 use crate::{ALPHA_CLASSES, AlphaClass, BLEND_ARGS, BLEND_AT, BLEND_HEAD, BLEND_ITEM, BLOCK_BYTES, BLOCK_TILE, CASCADE_AT, CASCADE_STRIDE, CHANGE_WORDS, Counts, DRAW_BYTES, INSTANCE_WORDS, Kind, MaterialId,
             LIGHTS_AT, MeshId, PFRAME_AT, PFRAME_BYTES, PHEAD_AT, POST_AT, Renderer, SORT_TILE, STAGE_BYTES, STAMPS, VM_AT, slot};
 
@@ -410,6 +414,8 @@ pub(crate) struct Slot {
     mirrored: bool,
     /// (G7f) the viewmodel's (its transform in the camera's space)
     vm: bool,
+    /// (GAME2 wave 2a) the sphere in place of its mesh's (centre, radius in its own coordinates): the caller's or its joints'
+    bounds: Option<([f64; 3], f64)>,
 }
 
 pub(crate) struct List {
@@ -639,6 +645,10 @@ pub struct Scene {
     pub(crate) particles: Option<Particles>,
     /// (GAME2 wave 1c) the terrain around the camera
     pub(crate) terrain: Option<alloc::boxed::Box<Terrain>>,
+    /// (GAME2 wave 2a) the joints and bounds of its instances, the skinning pass's jobs (skin.rs)
+    pub(crate) skin: skin::SceneSkin,
+    /// (GAME2 wave 2b) the picture of style 1: what the scene chose of look.rs and keeps for it
+    pub(crate) look: crate::look::SceneLook,
 }
 
 /// (G7f) an emitter of a scene: its description, its particles' next serial number, how often its place was left, alive
@@ -743,8 +753,13 @@ fn render_group(dev: &Device, r: &Renderer, ubo: &Buffer, instances: &Buffer, li
     dev.create_bind_group(&BindGroupDesc {
         layout: &r.draw_layout,
         entries: &[entry(0, ubo), entry(1, instances), entry(2, lights), entry(3, &r.material_buf), entry(4, visible),
-                   entry(5, &r.vertices.buf), entry(6, punctual)],
+                   entry(5, &r.vertices.buf), entry(6, punctual), look_entry(lights)],
     })
+}
+
+/// (GAME2 wave 2b) binding 8: look.wgsl's Look in the scene's lights buffer
+pub(crate) fn look_entry(lights: &Buffer) -> BindEntry<'_> {
+    BindEntry { binding: 8, resource: Resource::Buffer { buffer: lights, offset: crate::look::LOOK_OFFSET, size: crate::look::LOOK_BYTES } }
 }
 
 /// the buffers of a view of the scene's sizes, and its groups (ubo: another view's uniform block, else its own)
@@ -767,7 +782,7 @@ fn view_lists(dev: &Device, r: &Renderer, list_cap: u32, visible_cap: u32, spher
 /// right, y up, -z forward) taken to the world
 fn records(s: &Slot, r: &Renderer, origin: V3, cam: &Camera) -> ([f32; 4], [u32; INSTANCE_WORDS]) {
     // (G5d) the sphere grown to hold the mesh's detail levels
-    let (mc, mr) = r.bounds[slot(s.mesh)];
+    let (mc, mr) = s.bounds.unwrap_or(r.bounds[slot(s.mesh)]);
     let t = &s.t;
     let rot = math::rotation(t.rot);
     let (sx, sy, sz) = (t.scale[0] as f64, t.scale[1] as f64, t.scale[2] as f64);
@@ -812,7 +827,8 @@ impl Scene {
         let spheres = storage(&dev, cap as u64 * 16, none)?;
         let list_of = storage(&dev, cap as u64 * 4, none)?;
         let instances = storage(&dev, cap as u64 * 64, none)?;
-        let lights = dev.create_buffer(&BufferDesc { size: crate::LIGHTS_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?;
+        // ((GAME2 wave 2b) and look.wgsl's Look behind draw.wgsl's Lights)
+        let lights = dev.create_buffer(&BufferDesc { size: crate::look::LIGHTS_SIZE, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?;
         let template = dev.create_buffer(&BufferDesc { size: list_cap as u64 * DRAW_BYTES, usage: none, memory: MemoryKind::Device })?;
         let list_first = storage(&dev, list_cap as u64 * 16, none)?;
         let punctual_cap = 16u32;
@@ -910,6 +926,8 @@ impl Scene {
             time: 0.0,
             particles: None,
             terrain: None,
+            skin: skin::SceneSkin::default(),
+            look: crate::look::SceneLook::new(),
             dev,
         })
     }
@@ -1064,7 +1082,7 @@ impl Scene {
             Some(f) => f,
             None => {
                 let f = self.slots.len() as u32;
-                self.slots.push(Slot { t: i.transform, mesh: 0, material: 0, list: NO_LIST, era: 0, live: false, dirty: false, mirrored: false, vm: false });
+                self.slots.push(Slot { t: i.transform, mesh: 0, material: 0, list: NO_LIST, era: 0, live: false, dirty: false, mirrored: false, vm: false, bounds: None });
                 f
             }
         };
@@ -1076,6 +1094,7 @@ impl Scene {
         s.live = true;
         s.mirrored = mirrored;
         s.vm = vm;
+        s.bounds = None;
         let era = s.era;
         if vm {
             self.vm_slots.push(slot);
@@ -1107,6 +1126,8 @@ impl Scene {
         self.free.push(id.slot);
         self.live -= 1;
         self.mark(id.slot);
+        // (GAME2 wave 2a) its joints and bounds go with it
+        self.skin.forget(i);
         Ok(())
     }
 
@@ -1757,7 +1778,7 @@ impl Scene {
             self.blend.render = Some(dev.create_bind_group(&BindGroupDesc {
                 layout: &r.blend_layout,
                 entries: &[entry(0, &self.view.ubo), entry(1, &self.instances), entry(2, &self.lights), entry(3, &r.material_buf), entry(5, &r.vertices.buf),
-                           entry(6, &self.punctual_buf), entry(7, &b.buf), entry(9, &r.indices16.buf), entry(10, &r.indices32.buf)],
+                           entry(6, &self.punctual_buf), entry(7, &b.buf), entry(9, &r.indices16.buf), entry(10, &r.indices32.buf), look_entry(&self.lights)],
             })?);
         }
         if self.blend_on && (self.blend.sort.is_none() || blend_new) {
@@ -2043,6 +2064,8 @@ impl Scene {
                 f.readback = Some(self.dev.create_buffer(&BufferDesc { size, usage: BufferUsage::NONE, memory: MemoryKind::Readback })?);
             }
         }
+        // (GAME2 wave 2a) the spheres of posed instances, the skinning pass's jobs and palettes (skin.rs)
+        self.prepare_skin(r, slot)?;
         let k = self.dirty.len();
         if self.full_dirty || (k > 4096 && k * 8 > self.slots.len()) {
             self.upload_all(r)?;
@@ -2092,6 +2115,25 @@ impl Scene {
         self.punctual_dirty = false;
         // (G7f) the particles born since the last prepare, into this frame's upload buffer
         self.prepare_particles(slot)?;
+        // (GAME2 wave 2b) the picture of style 1: how the scene is drawn this frame, its pipelines, its blocks in the stage
+        let terrain = self.terrain.as_ref().map(|t| {
+            let d = &t.desc;
+            let first = d.layers[0].map_or(1.0, |l| l.scale as f64);
+            ([d.triplanar, d.normals], core::array::from_fn(|k| d.layers[k].map_or(first, |l| l.scale as f64)))
+        });
+        // (the look's pipelines its lists draw with: the renderer makes those it lacks)
+        let mut need = crate::look::Need { blend: self.blend_on, terrain: self.terrain.is_some(), ..Default::default() };
+        for run in &self.runs {
+            if run.class != AlphaClass::Blend {
+                need.main[run.double as usize][run.class.index().min(1)][run.mirrored as usize] = true;
+            }
+        }
+        let fr = crate::look::Frame { camera: &self.camera, sun: &self.sun, origin: self.origin, time: self.time, viewmodel: self.viewmodel.is_some(),
+                                      tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need };
+        crate::look::prepare(&mut self.look, r, &fr, &mut lights)?;
+        if let Some(t) = &mut self.terrain {
+            t.look = self.look.variant;
+        }
         let f = &self.frames[slot];
         // (G5d) the cascades take the camera's detail levels; (G7f) with a viewmodel the world's depth takes 0 ..= 0.5
         let depth = if self.viewmodel.is_some() { (0.5, 0.0) } else { (1.0, 0.0) };
@@ -2256,6 +2298,8 @@ impl Scene {
         self.prepared = false;
         self.sent = false;
         self.waited = false;
+        // (GAME2 wave 2b) the frame zeroed a new exposure state
+        self.look.submitted();
         // (G7f) the frame cleared a new ring and took the particles born for it
         if let Some(p) = &mut self.particles {
             p.fresh = false;

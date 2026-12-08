@@ -3,7 +3,7 @@
 //
 //   animtest --check [--quick]      every test group (tests/check.uis); exit code 1 when a check fails
 //   animtest --test NAME            one group: xform hierarchy sample events blend space machine root ik look gltf
-//                                   interp rig broken figure
+//                                   interp rig broken figure skin
 //   animtest --checksum             "animtest checksum=HEX": the demo figure walked, run, turned and waved for 20 s
 //                                   over uneven ground (machine, layer, IK, root motion, events), every bone's model
 //                                   placement folded bit for bit; "animtest gltf checksum=HEX": the test files read
@@ -13,6 +13,10 @@
 //                                   (with a GPU) render3d's set_transform, medians of N runs (default 3)
 //   animtest --pictures DIR         the demo figure offscreen: sheets of walk and run from the side and the front, the
 //                                   other clips, IK on steps, the look; PNG files into DIR (a GPU is needed)
+//   animtest --skin-pictures DIR    (GAME2 wave 2a) a smooth figure skinned on the GPU (skinfig.rs) walking and running, close
+//                                   views; PNG files into DIR
+//   animtest --bench-skin [--runs N] [--res WxH] [--basis]   (GAME2 wave 2a) 100 skinned figures of about 20 000 triangles and 60
+//                                   joints, 300 of about 4 000: CPU and GPU per frame, skinned and not (default 3 runs, 1920 x 1080)
 //   animtest --version | --help
 //
 // The references (refs.rs) share no code with lib/anim: 4 x 4 matrices multiplied out, slerp through the angle found
@@ -30,6 +34,7 @@ mod figure;
 mod gltf_t;
 mod pictures;
 mod refs;
+mod skinfig;
 mod t_core;
 mod t_figure;
 
@@ -135,7 +140,8 @@ impl Ctx {
 }
 
 /// the groups of --check, in order
-pub const ALL: &[&str] = &["xform", "hierarchy", "sample", "events", "blend", "space", "machine", "root", "ik", "look", "gltf", "interp", "rig", "broken", "figure"];
+pub const ALL: &[&str] = &["xform", "hierarchy", "sample", "events", "blend", "space", "machine", "root", "ik", "look", "gltf", "interp", "rig", "broken", "figure",
+                           "skin"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -161,6 +167,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "interp" => gltf_t::interp(&mut c),
             "rig" => gltf_t::rig(&mut c),
             "broken" => gltf_t::broken(&mut c),
+            // (GAME2 wave 2a) lib/game_render3d's skinned figures on render3d's skinning
+            "skin" => skinfig::run(&mut c),
             _ => t_figure::run(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -173,7 +181,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
 }
 
 fn usage() -> i32 {
-    out("Aufruf: animtest --check [--quick] | --test NAME | --checksum | --bench [--runs N] | --pictures DIR | --version | --help\n");
+    out("Aufruf: animtest --check [--quick] | --test NAME | --checksum | --bench [--runs N] | --pictures DIR | --skin-pictures DIR | --bench-skin [--runs N] [--res WxH] [--basis] | --version | --help\n");
     0
 }
 
@@ -206,6 +214,18 @@ fn run() -> i32 {
     }
     if let Some(dir) = value("--pictures") {
         return pictures::run(&dir);
+    }
+    // (GAME2 wave 2a) the smooth figure skinned on the GPU: pictures, the measurement
+    if let Some(dir) = value("--skin-pictures") {
+        return skinfig::pictures(&dir);
+    }
+    if args.iter().any(|a| a == "--bench-skin") {
+        let runs = value("--runs").and_then(|v| v.parse::<usize>().ok()).unwrap_or(3).max(1);
+        let (w, h) = value("--res").and_then(|r| {
+            let mut p = r.split('x').filter_map(|x| x.parse::<u32>().ok());
+            Some((p.next()?, p.next()?))
+        }).unwrap_or((1920, 1080));
+        return skinfig::bench(runs, w, h, args.iter().any(|a| a == "--basis"));
     }
     if let Some(name) = value("--test") {
         return run_groups(&[name.as_str()], quick);

@@ -1,0 +1,6 @@
+#!args --stilprobe build/modeltool-stilprobe --views figur --light morgen --tex 64 --res 480x270 --no-alt
+#!timeout 900
+# (GAME2 wave 2) the style sample in game 2's picture (src/sample_look.rs), small: the street corner through its .glb into
+# render3d, the figure skinned on the GPU from lib/anim's joints; the file's skin against modeltool's CPU deformation, the
+# GPU's figure against the same skinned in f64 on each of render3d's four paths (posed meshes through the look's
+# pipelines), the picture on the path it should take. Exit 3 when a check fails. The full pictures: --stilprobe DIR.
