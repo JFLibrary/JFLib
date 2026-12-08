@@ -48,6 +48,8 @@ import threading
 import time
 from pathlib import Path
 
+import pypi_dir
+
 ROOT = Path(__file__).resolve().parent.parent
 CORETEST = ROOT / "build" / "linux" / "coretest"
 PY = ROOT / "build" / "py-aioquic"
@@ -91,8 +93,12 @@ def start(args, ready="ready", wait=20):
         # (this try's process and box bound now: a reader of an earlier try that runs late reads
         # its own process, never this one's line)
         reader = threading.Thread(target=lambda p=p, box=box: box.append(p.stdout.readline()), daemon=True)
-        reader.start()
-        reader.join(wait)
+        try:
+            reader.start()
+            reader.join(wait)
+        except RuntimeError as e:
+            # no thread to be had: the process is not to stay
+            print(f"  (no thread to read the server's first line: {e})")
         line = (box[0] if box else "").strip()
         if line.startswith(ready):
             return p, port
@@ -369,13 +375,15 @@ if __name__ == "__main__":
 
 
 def ensure_aioquic():
-    if (PY / "aioquic").is_dir():
-        return True
-    print("  (aioquic: installing from PyPI into build/py-aioquic, wheels only)")
+    """aioquic and pylsqpack to import from PY (the kept folder, or this run's own) -> why not, or """""
+    global PY
+    if not (PY / "aioquic").is_dir():
+        print("  (aioquic: installing from PyPI into build/py-aioquic, wheels only)")
     # the versions of the documented runs (docs/EXTERNAL_SUITES.md); delete build/py-aioquic for
     # them anew
-    r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--only-binary", ":all:", "--target", str(PY), "aioquic==1.9.2", "pylsqpack==1.1.3"], capture_output=True, text=True)
-    return r.returncode == 0
+    packages, why = pypi_dir.ensure(PY, "aioquic", ["--only-binary", ":all:", "aioquic==1.9.2", "pylsqpack==1.1.3"], 600)
+    PY = packages or PY
+    return why
 
 
 def lines(text):
@@ -628,8 +636,9 @@ def h3_side(t, tmp):
             return
     srv, port = start([sys.executable, "-I", str(side), str(PY), "server", "PORT", str(tmp / "pki" / "server.pem"), str(tmp / "pki" / "server.key"), "h3"])
     if t.check(srv is not None, "aioquic's HTTP/3 server starts"):
-        output = Output(srv)
         try:
+            # (its reader's thread may not start: the server is stopped all the same)
+            output = Output(srv)
             r = subprocess.run([str(CORETEST), "--h3-client", f"https://localhost:{port}/2000000", "/0", "/777", "--ca", str(tmp / "pki" / "ca.pem")], capture_output=True, text=True, timeout=120)
             got_all(t, "netio's HTTP/3 client at aioquic: 2 MB, an empty body, 777 B", r, ["/2000000", "/0", "/777"])
             t.check(r.stdout.count("status 200") == 3, "netio's HTTP/3 client at aioquic: status 200 each time", r.stdout[-300:])
@@ -817,13 +826,16 @@ def qpack_side(t, tmp):
 
 def suite(t, name, fn, *args):
     """one suite: a process of it still running after its time (subprocess's TimeoutExpired, the
-    process killed) is a failed check of this suite, and the other suites still run"""
+    process killed) or a thread that does not start (RuntimeError) is a failed check of this suite,
+    and the other suites still run"""
     print(name)
     try:
         fn(t, *args)
     except subprocess.TimeoutExpired as e:
         cmd = " ".join(str(x) for x in e.cmd) if isinstance(e.cmd, (list, tuple)) else str(e.cmd)
         t.check(False, f"{name}: every process ended in time", f"{cmd[:200]} still running after {e.timeout} s")
+    except RuntimeError as e:
+        t.check(False, f"{name}: every thread started", str(e))
 
 
 def main():
@@ -839,8 +851,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix="quic_check") as d:
         tmp = Path(d)
         if not a.no_python and a.only in (None, "aioquic", "h3", "qpack"):
-            if not ensure_aioquic():
-                sys.exit("could not install aioquic")
+            why = ensure_aioquic()
+            if why:
+                sys.exit(f"could not install aioquic: {why}")
         if a.only in (None, "aioquic") and not a.no_python:
             suite(t, "aioquic", aioquic_side, tmp)
         if a.only in (None, "openssl"):

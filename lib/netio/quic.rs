@@ -244,6 +244,12 @@ impl<P: Proto> Inner<P> {
                 let _ = s.send_to(&out[..n], &from_addr(&to, self.v6));
             }
         }
+        // a move not decided: what came on the socket before it is answered there
+        if let Some(old) = self.old_sock.lock().clone() {
+            while let Some((n, to)) = st.conn.conn_mut().send_old(&mut out, t) {
+                let _ = old.send_to(&out[..n], &from_addr(&to, self.v6));
+            }
+        }
         st.out = out;
         any |= self.take_events(st);
         if st.conn.conn().is_closed() && st.closed.is_none() {
@@ -298,8 +304,13 @@ impl<P: Proto> Inner<P> {
         any
     }
 
-    fn recv(&self, d: &mut [u8], from: &SocketAddr) {
+    /// a datagram, read by socket `by` (a client's)
+    fn recv(&self, d: &mut [u8], from: &SocketAddr, by: Option<&Arc<UdpSocket>>) {
         let mut st = self.st.lock();
+        // (a thread that waited on the socket in use may have it come after a move took another)
+        if by.is_some_and(|s| self.old_sock.lock().as_ref().is_some_and(|o| Arc::ptr_eq(o, s))) {
+            st.conn.conn_mut().next_on_old_socket();
+        }
         st.conn.recv(d, heard(from, self.zone), now());
         self.pump(&mut st);
         // stream data and acknowledgments wake the calls that wait
@@ -723,11 +734,11 @@ fn client_loop<P: Proto>(inner: Arc<Inner<P>>) {
         let Some(sock) = inner.sock.lock().clone() else { return };
         let old = inner.old_sock.lock().clone();
         if let Some(o) = old {
-            recv_some(&o, &mut buf, OLD_SOCK_BUDGET, &mut |d, from| inner.recv(d, from));
+            recv_some(&o, &mut buf, OLD_SOCK_BUDGET, &mut |d, from| inner.recv(d, from, Some(&o)));
         }
         let wait_ms = if inner.old_sock.lock().is_some() { wait_ms.min(20) } else { wait_ms };
         match sock.recv_from(&mut buf, wait_ms) {
-            Ok((n, from)) => inner.recv(&mut buf[..n], &from),
+            Ok((n, from)) => inner.recv(&mut buf[..n], &from, Some(&sock)),
             Err(e) if e.kind == NetErrorKind::TimedOut => {}
             Err(_) => plat::sleep_ms(1),
         }
@@ -942,7 +953,7 @@ impl<P: Proto> SrvInner<P> {
             t.by_cid.get(dcid).and_then(|id| t.conns.get(id).map(|c| (*id, c.clone())))
         });
         if let Some((id, c)) = found {
-            c.recv(d, from);
+            c.recv(d, from, None);
             self.routes(id, &c);
             return c.st.lock().conn.timeout();
         }
@@ -982,7 +993,7 @@ impl<P: Proto> SrvInner<P> {
                     t.conns.insert(id, inner.clone());
                     id
                 };
-                inner.recv(d, from);
+                inner.recv(d, from, None);
                 self.routes(id, &inner);
                 let next = inner.st.lock().conn.timeout();
                 self.accepted.lock().push_back(inner);

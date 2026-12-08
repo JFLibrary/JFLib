@@ -1614,7 +1614,8 @@ fn h2_client_waits(t: &mut T) {
     }
     // the same limit of 0, but the first request answered whole: its finish, while another
     // request waits for a place, frees none (its stream closed before) and moves that wait's
-    // time on by nothing: timeout_ms (600) after it began, not after the finish 400 ms in
+    // time on by nothing: timeout_ms (1500) after it began, not after the finish 500 ms in (seen
+    // waiting before, done before the wait ended)
     if let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) {
         let port = l.local_addr().map_or(0, |a| a.port);
         let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
@@ -1629,30 +1630,59 @@ fn h2_client_waits(t: &mut T) {
             let _ = s.read(&mut b);
             plat::sleep_ms(50);
             let _ = s.write_all(&[0, 0, 1, 1, 0x05, 0, 0, 0, 1, 0x88]);
-            plat::sleep_ms(2000);
+            plat::sleep_ms(3500);
         }));
-        if let Some(h) = h2_client(t, port, 600) {
+        if let Some(h) = h2_client(t, port, 1500) {
             let rq = request_fields("GET", "http", "localhost", "/one", &Headers::new());
             let first = h.open(&rq, &[], None).ok().and_then(|id| h.head(id, None).ok().map(|(s, _)| (id, s)));
             let waited = first.map(|(id, status)| {
                 let h2 = h.clone();
+                // the finish done while the other request waited (it waits again after it)
+                let during = Arc::new(core::sync::atomic::AtomicBool::new(false));
+                let d2 = during.clone();
                 let fin = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
-                    plat::sleep_ms(400);
+                    let t0 = plat::time_us();
+                    while h2.test_places() == 0 && plat::time_us() - t0 < 5_000_000 {
+                        plat::sleep_ms(1);
+                    }
+                    plat::sleep_ms(500);
                     h2.finish(id);
+                    d2.store(h2.test_places() == 1, core::sync::atomic::Ordering::SeqCst);
                 }));
                 let t0 = plat::time_us();
                 let r = h.open(&rq, &[], None);
                 let ms = (plat::time_us() - t0) / 1000;
+                let during = fin.is_some() && during.load(core::sync::atomic::Ordering::SeqCst);
                 if let Some(th) = fin {
                     th.join();
                 }
-                (status, matches!(&r, Err((e, _)) if timed_out(e)), ms)
+                (status, matches!(&r, Err((e, _)) if timed_out(e)), during, ms)
             });
-            t.check(&format!("a closed stream's finish moves no wait for a place on ({waited:?})"), matches!(waited, Some((200, true, ms)) if (500..850).contains(&ms)));
+            t.check(&format!("a closed stream's finish while another request waits for a place moves that wait on by nothing ({waited:?})"), matches!(waited, Some((200, true, true, ms)) if (1400..1950).contains(&ms)));
         }
         if let Some(th) = th {
             th.join();
         }
+    }
+    // a place under the server's limit that comes past the wait's end of quiet (the read comes back
+    // late: 700 ms, timeout_ms 400) is not taken: a timeout; one in time (100 ms) is.  A stream's
+    // end, a limit that goes up and a GOAWAY alike
+    {
+        let late = |ms: u32, f: Vec<u8>| -> Option<(Result<u32, (bool, bool)>, u64)> {
+            let script = [(0u32, fr(h2::SETTINGS, 0, 0, &[0, 3, 0, 0, 0, 1])), (0, fr(h2::HEADERS, h2::END_HEADERS, 1, &[0x88])), (ms, f)];
+            let h = netio::h2::H2Client::new(alloc::boxed::Box::new(LateReads(plat::sync::Mutex::new(script.into_iter().collect()))), 400).ok()?;
+            let rq = request_fields("GET", "http", "localhost", "/one", &Headers::new());
+            let id = h.open(&rq, &[], None).ok()?;
+            h.head(id, None).ok()?;
+            let t0 = plat::time_us();
+            let r = h.open(&rq, &[], None).map_err(|e| (timed_out(&e.0), e.1));
+            Some((r, (plat::time_us() - t0) / 1000))
+        };
+        let ended = || fr(h2::DATA, h2::END_STREAM, 1, b"x");
+        let (up, away) = (fr(h2::SETTINGS, 0, 0, &[0, 3, 0, 0, 0, 2]), fr(h2::GOAWAY, 0, 0, &[0, 0, 0, 1, 0, 0, 0, 0]));
+        let in_time = late(100, ended());
+        let past = [late(700, ended()), late(700, up.clone()), late(700, away)];
+        t.check(&format!("a place that comes past the wait's end of quiet is not taken, one in time is ({in_time:?} in time, {past:?} past)"), matches!(in_time, Some((Ok(3), _))) && matches!(late(100, up), Some((Ok(3), _))) && past.iter().all(|r| matches!(r, Some((Err((true, false)), _)))));
     }
     // a server that answers with one 103 and then ends the connection: no hint to go again (the
     // request reached the server)
@@ -1854,6 +1884,30 @@ fn h2_client_waits(t: &mut T) {
             th.join();
         }
     }
+}
+
+/// a peer by a script: each read takes its time, whatever its timeout (as one whose thread is woken
+/// late), then gives the bytes; past the script nothing comes.  Writes go nowhere
+struct LateReads(plat::sync::Mutex<alloc::collections::VecDeque<(u32, Vec<u8>)>>);
+
+impl netio::Stream for LateReads {
+    fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
+        let next = self.0.lock().pop_front();
+        let Some((ms, b)) = next else {
+            plat::sleep_ms(5);
+            return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+        };
+        if ms > 0 {
+            plat::sleep_ms(ms);
+        }
+        let n = b.len().min(buf.len());
+        buf[..n].copy_from_slice(&b[..n]);
+        Ok(n)
+    }
+    fn write_all(&self, _: &[u8]) -> plat::net::NetResult<()> {
+        Ok(())
+    }
+    fn set_timeouts(&self, _: Option<u32>, _: Option<u32>) {}
 }
 
 /// a TCP stream whose writes of 8 KiB and more (a body's pieces, not a preface or a head) stop

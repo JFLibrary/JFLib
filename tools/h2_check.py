@@ -40,6 +40,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import pypi_dir
+
 ROOT = Path(__file__).resolve().parent.parent
 CORETEST = ROOT / "build" / "linux" / "coretest"
 PY = ROOT / "build" / "py-h2"
@@ -72,8 +74,12 @@ def ready(p, timeout=20):
     line) it is killed and reaped -> whether it is ready"""
     box = []
     th = threading.Thread(target=lambda: box.append(p.stdout.readline()), daemon=True)
-    th.start()
-    th.join(timeout)
+    try:
+        th.start()
+        th.join(timeout)
+    except RuntimeError as e:
+        # no thread to be had: the process is not to stay
+        print(f"  (no thread to read the server's first line: {e})")
     if box and box[0].strip() == "ready":
         return True
     p.kill()
@@ -271,14 +277,14 @@ def hpack_side(t, tmp):
     print("hpack: Python's hpack against netpkt::hpack, both ways")
     if not (PY / "hpack").exists():
         print("  (hpack, h2: installing from PyPI into build/py-h2)")
-        # within its own time: past it (or failed) hpack's check fails, h2spec still runs
-        r = run([sys.executable, "-m", "pip", "install", "-q", "--target", str(PY), "h2"], timeout=300, text=True)
-        if not t.check(r.returncode == 0, "hpack: Python's hpack installed from PyPI (300 s)", f"status {r.returncode}: " + r.stderr[-300:]):
-            shutil.rmtree(PY, ignore_errors=True)
-            return
+    # within its own time: past it (or failed) hpack's check fails, h2spec still runs
+    packages, why = pypi_dir.ensure(PY, "hpack", ["h2"], 300)
+    if packages is None:
+        t.check(False, "hpack: Python's hpack installed from PyPI (300 s)", why)
+        return
     side = tmp / "hpack_side.py"
     side.write_text(HPACK_SIDE)
-    py = lambda *a: run([sys.executable, "-I", str(side), str(PY)] + list(a), timeout=120, text=True)
+    py = lambda *a: run([sys.executable, "-I", str(side), str(packages)] + list(a), timeout=120, text=True)
     n = "300"
     # Python encodes, netio decodes
     blocks = tmp / "blocks.txt"

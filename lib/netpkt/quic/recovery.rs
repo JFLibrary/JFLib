@@ -67,6 +67,13 @@ pub struct SentPacket {
     pub cc_gen: u64,
 }
 
+impl SentPacket {
+    /// a probe of a larger datagram size: its loss is no sign of congestion
+    pub fn mtu_probe(&self) -> bool {
+        self.frames.iter().any(|f| matches!(f, Sent::MtuProbe(..)))
+    }
+}
+
 /// one packet number space's packets in flight
 #[derive(Default)]
 pub struct Space {
@@ -355,11 +362,12 @@ impl Space {
     /// packets sent after the first RTT sample more than `duration` apart, none acknowledged
     /// between them -> the send times of the two that establish it.  `broken(from, to)`: a
     /// packet of any space sent between the two times was acknowledged (RFC 9002 7.6.2: across
-    /// all spaces).  Each loss is paired with the earliest one no acknowledgement parts from it
+    /// all spaces).  Each loss is paired with the earliest one no acknowledgement parts from it.
+    /// A lost MTU probe is neither of the two (its size may be all that was wrong, RFC 9000 14.4)
     pub fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)> {
         let first = first_sample?;
         let mut state = None;
-        for (pn, p) in lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first) {
+        for (pn, p) in lost.iter().filter(|(_, p)| p.ack_eliciting && p.time > first && !p.mtu_probe()) {
             self.run.insert(*pn, (p.time, p.cc_gen));
             state = Some(p.cc_gen);
         }

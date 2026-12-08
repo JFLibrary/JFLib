@@ -1564,7 +1564,7 @@ fn netio_part(t: &mut T) {
     let stalled = slow_upload(&p, false);
     // (the server keeps the connection open until the client's result: open ends after its
     // timeout_ms of stall, well before any end of the peer's)
-    t.check(&format!("h3 netio: a final head that came before the upload stalled for timeout_ms is the answer, after about timeout_ms ({:?})", stalled.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2))), matches!(&stalled, Some((Ok(_), Some(Ok(200)), ms, _)) if *ms < 2000));
+    t.check(&format!("h3 netio: a final head that came before the upload stalled for timeout_ms is the answer, after about timeout_ms (500: {:?})", stalled.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2))), matches!(&stalled, Some((Ok(_), Some(Ok(200)), ms, _)) if (400..2000).contains(ms)));
     // the crate's Client over HTTP/3
     let mut client = netio::client::Client::new();
     let ca = p.ca.clone();

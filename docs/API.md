@@ -49052,6 +49052,8 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 - **`fn test_answers(&self) -> u64`**
   (tests) the answers (1xx and heads) that came for this connection's requests, all told,
   gone requests' too
+- **`fn test_places(&self) -> usize`**
+  (tests) the requests waiting for a place under the server's limit now
 - **`fn idle_since(&self) -> Option<u64>`**
   since when no request is open on it (None: one is, or a caller holds it to open one)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
@@ -60380,6 +60382,11 @@ MAX_IN_FLIGHT_PACKETS: usize = 16_384
     host starts one): a packet of an earlier one is delivered and repaired as any other,
     but samples no RTT and moves no window of the path in use now
 
+**`impl SentPacket`**
+
+- **`fn mtu_probe(&self) -> bool`**
+  a probe of a larger datagram size: its loss is no sign of congestion
+
 - **`struct Space`**
   one packet number space's packets in flight
   - `sent: BTreeMap<u64, SentPacket>`
@@ -60486,7 +60493,8 @@ MAX_LOST_TIMES: usize = 4096
   packets sent after the first RTT sample more than `duration` apart, none acknowledged
   between them -> the send times of the two that establish it.  `broken(from, to)`: a
   packet of any space sent between the two times was acknowledged (RFC 9002 7.6.2: across
-  all spaces).  Each loss is paired with the earliest one no acknowledgement parts from it
+  all spaces).  Each loss is paired with the earliest one no acknowledgement parts from it.
+  A lost MTU probe is neither of the two (its size may be all that was wrong, RFC 9000 14.4)
 - **`fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt, cc_gen: u64) -> Acked`**
   an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
   the RTT sample when the largest of them is new, sent under congestion state `cc_gen` (the
@@ -60804,6 +60812,12 @@ in, datagrams out, timers, streams for the program, events
 - **`fn test_evicted_span(&mut self, space: usize, lo: u64, hi: u64)`**
   (tests) a space's span of lost send times let go past its limit set, then the space's
   flight discarded as when its keys go
+- **`fn test_frames_on_old(&mut self, payload: &[u8], now: u64)`**
+  (tests) as test_frames with a 1-RTT packet, come on the socket a client used before its move
+- **`fn test_responses(&self) -> usize`**
+  (tests) the PATH_RESPONSEs waiting to go on the path in use
+- **`fn test_remote_cid(&self, seq: u64) -> Option<(Vec<u8>, [u8; 16])>`**
+  (tests) a connection ID of the peer's as its frame gave it, with the reset token
 - **`fn test_retire(&mut self, seq: u64)`**
   (tests) a connection ID of the peer's retired by this side (as after a failed move)
 - **`fn test_next_pn(&self, space: usize) -> u64`**
@@ -60823,8 +60837,16 @@ in, datagrams out, timers, streams for the program, events
 - **`fn debug_state(&self) -> String`**
   (tests) the timers and what waits, as text
 - **`fn on_timeout(&mut self, now: u64)`**
+- **`fn next_on_old_socket(&mut self)`**
+  a client that still reads the socket it used before its move (migrate): the datagram recv
+  takes next came there.  Its PATH_CHALLENGEs are answered on that path (RFC 9000 8.2.2):
+  send_old has the datagrams to send by that socket, until the move is decided
 - **`fn recv(&mut self, datagram: &mut [u8], from: Addr, now: u64)`**
   a datagram from `from`
+- **`fn send_old(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
+  the next datagram to send by the socket a client used before its move (None: nothing now):
+  the PATH_RESPONSEs to the PATH_CHALLENGEs that came there (next_on_old_socket), and nothing
+  else, so the server does not take the client to be back there (RFC 9000 9.1)
 - **`fn test_take_limits(&mut self, window: u64)`**
   (tests) the peer's transport parameters raise its stream windows to `window`, as if they
   came now (a client in 0-RTT: they wait for 1-RTT)

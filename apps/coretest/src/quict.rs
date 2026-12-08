@@ -231,6 +231,24 @@ fn frames(t: &mut T) {
     sb.note_acked(&[(7, 7)], None);
     let broken = sb.persistent_over(&lost(9, 200_000), Some(10), 100_000, &|_, _| false).is_some();
     t.check("quic recovery: persistent congestion over two losses apart, broken by an ACK between them", !first && second && !broken);
+    // a lost MTU probe is neither of the two (RFC 9000 14.4): before a loss, after one; its ACK
+    // between two losses parts them as any
+    let probe = |pn: u64, time: u64| {
+        let mut l = lost(pn, time);
+        l[0].1.frames = alloc::vec![netpkt::quic::recovery::Sent::MtuProbe(1452, 0), netpkt::quic::recovery::Sent::Ping];
+        l
+    };
+    let over = |a: &[(u64, netpkt::quic::recovery::SentPacket)], acked: Option<u64>, b: &[(u64, netpkt::quic::recovery::SentPacket)]| {
+        let mut s = netpkt::quic::recovery::Space::default();
+        let x = s.persistent_over(a, Some(10), 100_000, &|_, _| false);
+        if let Some(pn) = acked {
+            s.note_acked(&[(pn, pn)], None);
+        }
+        x.or(s.persistent_over(b, Some(10), 100_000, &|_, _| false))
+    };
+    let both: Vec<_> = probe(5, 1_000).into_iter().chain(lost(6, 50_000)).chain(probe(9, 200_000)).collect();
+    let got = [over(&probe(5, 1_000), None, &lost(9, 200_000)), over(&lost(5, 1_000), None, &probe(9, 200_000)), over(&both, None, &lost(10, 140_000)), over(&lost(5, 1_000), Some(7), &lost(9, 200_000)), over(&lost(5, 1_000), None, &lost(9, 200_000))];
+    t.eq("quic recovery: a lost MTU probe is no end of persistent congestion", got, [None, None, None, None, Some((1_000, 200_000))]);
     // the run's first packet (5) acknowledged late: no run begins there, 9 lost later is the
     // start of another, not persistent congestion with 5
     let mut sl5 = netpkt::quic::recovery::Space::default();
@@ -1894,15 +1912,143 @@ fn migration(t: &mut T) {
     }
     let moved = n.server().peer() == b;
     let mut to = Vec::new();
+    let mut spins = 0u32;
     while let Some((k, a)) = n.server().send(&mut buf, now) {
+        if spun(&mut spins) {
+            break;
+        }
         to.push((k, a));
-        if to.len() > 100 {
+    }
+    let asked = to.iter().filter(|d| d.1 == caddr() && d.0 >= 1200).count();
+    let there = to.iter().filter(|d| d.1 == b).count();
+    t.check(&format!("quic migration: the path left is asked within its own congestion window ({room:?}), not the new path's (moved {moved}, {asked} there, {there} to the copy's address)"), grown && moved && asked == 1 && there == 0);
+    // the copy of a packet (9) moved the server to B; then a packet of probing frames alone (11) and
+    // the client's next (10) from A, where it is: the highest with more than probing frames says
+    // where the peer is (RFC 9000 9.3), so the server is back on A
+    let mut n = Net::new(&p, qcfg(|c| c.mtu_discovery = false), None, false, None);
+    n.run(2000);
+    let _ = n.server().take_events();
+    let now = n.now;
+    let mut three = Vec::new();
+    for i in 0..2u8 {
+        if let Some(id) = n.c.open(true) {
+            let _ = n.c.write(id, &[i; 50]);
+        }
+        three.extend(n.c.send(&mut buf, now).map(|(k, _)| buf[..k].to_vec()));
+    }
+    // (a PATH_RESPONSE off the path goes alone)
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::PathChallenge([6; 8]));
+    n.c.test_frames_from(netpkt::quic::Level::App, &f, Addr::v4([10, 0, 0, 77], 443), 1200, now);
+    let probe = n.c.send(&mut buf, now).map(|(k, to)| (buf[..k].to_vec(), to));
+    let alone = probe.as_ref().is_some_and(|d| d.1 != saddr());
+    three.extend(probe.map(|d| d.0));
+    let b = Addr::v4([10, 9, 9, 4], 50046);
+    let mut at = Vec::new();
+    for (i, from) in [(0usize, b), (2, b), (1, caddr())] {
+        n.from = from;
+        if let Some(d) = three.get(i) {
+            n.to_server(&mut d.clone());
+        }
+        at.push(n.server().peer());
+    }
+    let back = has(&n.server().take_events(), |e| *e == Event::PathFailed(caddr()));
+    let (_, ok) = exchange(&mut n, 5000);
+    t.check(&format!("quic migration: a probing packet of a higher number keeps the server from no way back (the probe alone {alone}, at {at:?}, back {back}, then {ok})"), three.len() == 3 && alone && at == [b, b, caddr()] && back && ok && n.server().peer() == caddr());
+    // the client's own move, the server's PATH_CHALLENGE on the path left: it comes on the old
+    // socket and is answered there (RFC 9000 8.2.2), alone, in 1200 bytes, under that path's ID;
+    // the server goes on with the new path, and asks the old one no more
+    let mut n = Net::new(&p, qcfg(|c| c.mtu_discovery = false), None, false, None);
+    n.run(2000);
+    let _ = n.server().take_events();
+    let now = n.now;
+    let cid0 = n.server().local_cids().first().cloned().unwrap_or_default();
+    let moved = n.c.migrate(now);
+    // (data with it: probing frames alone move no server)
+    if let Some(id) = n.c.open(true) {
+        let _ = n.c.write(id, b"from the new port");
+    }
+    let newp = Addr::v4([10, 0, 0, 1], 50047);
+    n.from = newp;
+    let mut spins = 0u32;
+    while let Some((k, _)) = n.c.send(&mut buf, now) {
+        if spun(&mut spins) {
+            break;
+        }
+        n.to_server(&mut buf[..k].to_vec());
+    }
+    let (mut old, mut new) = (Vec::new(), Vec::new());
+    let mut spins = 0u32;
+    while let Some((k, to)) = n.server().send(&mut buf, now) {
+        if spun(&mut spins) {
+            break;
+        }
+        if to == caddr() { old.push(buf[..k].to_vec()) } else { new.push(buf[..k].to_vec()) }
+    }
+    let asked = old.len();
+    let none = n.c.send_old(&mut buf, now).is_none();
+    for mut d in old {
+        n.c.next_on_old_socket();
+        n.c.recv(&mut d, saddr(), now);
+    }
+    let answer = n.c.send_old(&mut buf, now).map(|(k, to)| (buf[..k].to_vec(), to));
+    let once = n.c.send_old(&mut buf, now).is_none();
+    let fits = answer.as_ref().is_some_and(|(d, to)| d.len() >= 1200 && *to == saddr() && d[1..9] == cid0[..]);
+    // the answer reaches the server from the old port: the challenge is answered, and nothing else
+    // in it says the client is there
+    n.from = caddr();
+    if let Some((mut d, _)) = answer {
+        n.to_server(&mut d);
+    }
+    let on_new = n.server().peer() == newp && n.server().fallback() == Some(caddr());
+    n.from = newp;
+    n.now += 200_000;
+    let later = n.now;
+    n.server().on_timeout(later);
+    let mut again = 0;
+    let mut spins = 0u32;
+    while let Some((_, to)) = n.server().send(&mut buf, later) {
+        if spun(&mut spins) {
+            break;
+        }
+        again += (to == caddr()) as u32;
+    }
+    for mut d in new {
+        n.c.recv(&mut d, saddr(), later);
+    }
+    let (_, ok) = exchange(&mut n, 5000);
+    let ev = n.server().take_events();
+    t.check(&format!("quic migration: a PATH_CHALLENGE on the path a client leaves is answered on its old socket (moved {moved}, asked {asked}, none before {none}, fits {fits}, once {once}, the server stays on the new path {on_new}, asks again {again}, then {ok})"), moved && asked == 1 && none && fits && once && on_new && again == 0 && ok && has(&ev, |e| *e == Event::Migrated(newp)) && !has(&ev, |e| matches!(e, Event::PathFailed(_))));
+    // ... the move fails before the answer goes: the old socket is the one in use again, and the
+    // answer goes as any on the path
+    let mut n = Net::new(&p, qcfg(|c| c.mtu_discovery = false), None, false, None);
+    n.run(2000);
+    let _ = n.c.take_events();
+    let now = n.now;
+    let moved = n.c.migrate(now);
+    let mut spins = 0u32;
+    while n.c.send(&mut buf, now).is_some() {
+        if spun(&mut spins) {
             break;
         }
     }
-    let asked = to.iter().filter(|d| d.1 == caddr() && d.0 >= 1200).count();
-    let there = to.iter().filter(|d| d.1 == b && d.0 >= 1200).count();
-    t.check(&format!("quic migration: the path left is asked within its own congestion window ({room:?}), not the new path's (moved {moved}, {asked} there, {there} to the copy's address)"), grown && moved && asked == 1 && there == 0);
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::PathChallenge([4; 8]));
+    n.c.test_frames_on_old(&f, now);
+    let mut failed = false;
+    for _ in 0..50 {
+        let Some(at) = n.c.timeout() else { break };
+        n.now = n.now.max(at);
+        n.c.on_timeout(n.now);
+        if has(&n.c.take_events(), |e| matches!(e, Event::PathFailed(_))) {
+            failed = true;
+            break;
+        }
+    }
+    let now = n.now;
+    let by_old = n.c.send_old(&mut buf, now).is_some();
+    let waits = n.c.test_responses();
+    t.check(&format!("quic migration: ... the move failed first: the answer waits for the path in use (moved {moved}, failed {failed}, by the old socket {by_old}, {waits} waiting)"), moved && failed && !by_old && waits == 1);
     // a client whose port changed under it (the old one dead): the old path's PATH_CHALLENGEs are
     // lost, and that is no congestion of the path in use, whose state the same host kept
     let mut n = Net::new(&p, qcfg(|c| c.mtu_discovery = false), None, false, None);
@@ -2165,11 +2311,12 @@ fn migration(t: &mut T) {
     let now = n.now;
     // (the path left is asked too)
     let mut to = Vec::new();
+    let mut spins = 0u32;
     while let Some((_, a)) = n.server().send(&mut buf, now) {
-        to.push(a);
-        if to.len() > 100 {
+        if spun(&mut spins) {
             break;
         }
+        to.push(a);
     }
     t.check(&format!("quic migration: the server answers on the new path before the client's next datagram ({} datagrams)", to.len()), sent && to.contains(&n.from) && to.iter().all(|a| *a == n.from || *a == caddr()));
     // the server's preferred address: asked for before the handshake is confirmed, no (and it
@@ -2215,6 +2362,9 @@ fn migration(t: &mut T) {
     let due = n.server().send(&mut buf, now).map(|(k, _)| buf[..k].to_vec());
     // (a datagram of the client's in flight: its PTO would come)
     let lost = n.c.open(true).map(|id| n.c.write(id, b"lost on its way")).is_some() && n.c.send(&mut buf, now).is_some();
+    // (the ID and its token as the server gave them: the same frame again but for Retire Prior To)
+    let given = n.c.test_remote_cid(top);
+    let (gcid, gtoken) = given.clone().unwrap_or_default();
     n.c.test_retire(top);
     let id = n.c.open(true);
     if let Some(id) = id {
@@ -2222,9 +2372,9 @@ fn migration(t: &mut T) {
         let _ = n.c.finish(id);
     }
     let mut f = Vec::new();
-    frame::put(&mut f, &Frame::NewConnectionId { seq: top, retire_prior_to: top, cid: &[0x77; 8], token: [0; 16] });
+    frame::put(&mut f, &Frame::NewConnectionId { seq: top, retire_prior_to: top, cid: &gcid, token: gtoken });
     n.c.test_frames(netpkt::quic::Level::App, &f, now);
-    let none_left = seqs(&n.c.debug_state()).is_empty() && !n.c.is_closed();
+    let none_left = given.is_some() && seqs(&n.c.debug_state()).is_empty() && !n.c.is_closing();
     // what would send something now: the server's datagram, challenges on the path and off it
     if let Some(mut d) = due.clone() {
         n.c.recv(&mut d, saddr(), now);
@@ -2280,18 +2430,49 @@ fn migration(t: &mut T) {
     let mut n = Net::new(&p, Config::default(), None, false, None);
     n.run(2000);
     let top = seqs(&n.c.debug_state()).into_iter().max().unwrap_or(0);
+    let given = n.c.test_remote_cid(top);
+    let (gcid, gtoken) = given.clone().unwrap_or_default();
     n.c.test_retire(top);
     let mut f = Vec::new();
-    frame::put(&mut f, &Frame::NewConnectionId { seq: top, retire_prior_to: top, cid: &[0x77; 8], token: [0; 16] });
+    frame::put(&mut f, &Frame::NewConnectionId { seq: top, retire_prior_to: top, cid: &gcid, token: gtoken });
     let now = n.now;
     n.c.test_frames(netpkt::quic::Level::App, &f, now);
+    // (the frame itself ended nothing: the close does)
+    let open = given.is_some() && seqs(&n.c.debug_state()).is_empty() && !n.c.is_closing();
     n.c.close(0, b"bye", now);
     let sent = n.c.send(&mut buf, now).is_some();
     let at = n.c.timeout();
     if let Some(at) = at {
         n.c.on_timeout(at);
     }
-    t.check(&format!("quic migration: ... a close without a connection ID goes nowhere, the connection ends (sent {sent}, at {at:?})"), top > 0 && !sent && n.c.is_closed());
+    t.check(&format!("quic migration: ... a close without a connection ID goes nowhere, the connection ends (open before {open}, sent {sent}, at {at:?})"), top > 0 && open && !sent && n.c.is_closed());
+    // ... but the preferred address's ID (1), not used yet, is as good on any path (RFC 9000 9.6.3):
+    // with Retire Prior To 1 and all others retired before, the connection goes on under it, the
+    // offer ends (no probe under an ID in use elsewhere)
+    let mut n = Net::new(&p, pref.clone(), None, false, None);
+    n.run(2000);
+    let held = seqs(&n.c.debug_state());
+    let top = held.iter().copied().max().unwrap_or(0);
+    let offer = n.c.preferred_address().map(|a| a.cid.clone());
+    let given = n.c.test_remote_cid(top);
+    let (gcid, gtoken) = given.clone().unwrap_or_default();
+    for seq in held.iter().filter(|s| **s > 1) {
+        n.c.test_retire(*seq);
+    }
+    let mut f = Vec::new();
+    frame::put(&mut f, &Frame::NewConnectionId { seq: top, retire_prior_to: 1, cid: &gcid, token: gtoken });
+    let now = n.now;
+    n.c.test_frames(netpkt::quic::Level::App, &f, now);
+    let (after, offered) = (seqs(&n.c.debug_state()), n.c.preferred_address().is_some());
+    if let Some(id) = n.c.open(true) {
+        let _ = n.c.write(id, b"goes on");
+    }
+    let first = n.c.send(&mut buf, now).map(|(k, _)| buf[..k].to_vec()).unwrap_or_default();
+    let under = first.len() > 9 && offer.as_deref() == Some(&first[1..9]);
+    n.to_server(&mut first.clone());
+    let probed = n.c.migrate_to_preferred(Addr::v4([10, 0, 0, 9], 4433), now);
+    let (_, ok) = exchange(&mut n, 5000);
+    t.check(&format!("quic migration: Retire Prior To leaves the preferred address's ID alone: the connection goes on under it, the offer ends ({held:?} held before, {after:?} after; under it {under}, offered still {offered}, probed {probed}, then {ok})"), given.is_some() && top > 1 && !held.contains(&1) && after == [1] && under && !offered && !probed && ok);
     // a connection ID of the server's that the client retired (sequence number 0, after a move
     // of its own): its NEW_CONNECTION_ID again (late, or sent again) is not taken back
     let mut n = Net::new(&p, Config::default(), None, false, None);
@@ -2661,6 +2842,56 @@ fn relay(server: plat::net::SocketAddr) -> Option<(plat::net::SocketAddr, Arc<co
     Some((at, hold, halt, th))
 }
 
+/// a UDP relay on loopback in front of `server` for a client that moves to a second port, each of its
+/// ports by a socket of its own (so the server sees the move).  What the server sends to the
+/// second port is held until the client answered from the first (700 ms at most: a move waits
+/// for a second) -> its address, the lengths of what came from the first port after the second was
+/// seen, the halt flag, its thread
+#[allow(clippy::type_complexity)]
+fn two_ports(server: plat::net::SocketAddr) -> Option<(plat::net::SocketAddr, Arc<plat::sync::Mutex<Vec<usize>>>, Arc<core::sync::atomic::AtomicBool>, Option<plat::Thread>)> {
+    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    use plat::net::{IpAddr, SocketAddr, UdpSocket};
+    let local = SocketAddr::new(IpAddr::LOCALHOST_V4, 0);
+    let front = UdpSocket::bind(&local).ok()?;
+    let at = front.local_addr().ok()?;
+    let backs = [UdpSocket::bind(&local).ok()?, UdpSocket::bind(&local).ok()?];
+    let (seen, halt) = (Arc::new(plat::sync::Mutex::new(Vec::new())), Arc::new(AtomicBool::new(false)));
+    let (s2, h2) = (seen.clone(), halt.clone());
+    let th = plat::thread_spawn(64 * 1024, alloc::boxed::Box::new(move || {
+        let mut buf = alloc::vec![0u8; 2048];
+        let mut clients: Vec<SocketAddr> = Vec::new();
+        let mut held: Vec<Vec<u8>> = Vec::new();
+        let (t0, mut moved) = (plat::time_us(), 0);
+        while !h2.load(SeqCst) && plat::time_us() - t0 < 60_000_000 {
+            // (1 ms each: 0 would wait for ever)
+            if let Ok((n, from)) = front.recv_from(&mut buf, 1) {
+                if !clients.contains(&from) && clients.len() < 2 {
+                    clients.push(from);
+                    moved = plat::time_us();
+                }
+                if let Some(i) = clients.iter().position(|c| *c == from) {
+                    if i == 0 && clients.len() == 2 {
+                        s2.lock().push(n);
+                    }
+                    let _ = backs[i].send_to(&buf[..n], &server);
+                }
+            }
+            if let (Ok((n, _)), Some(c)) = (backs[0].recv_from(&mut buf, 1), clients.first()) {
+                let _ = front.send_to(&buf[..n], c);
+            }
+            if let Ok((n, _)) = backs[1].recv_from(&mut buf, 1) {
+                held.push(buf[..n].to_vec());
+            }
+            if let Some(c) = clients.get(1).filter(|_| !s2.lock().is_empty() || plat::time_us() - moved > 700_000) {
+                for d in held.drain(..) {
+                    let _ = front.send_to(&d, c);
+                }
+            }
+        }
+    }));
+    Some((at, seen, halt, th))
+}
+
 /// a move begun after `before` (Connection::test_moves then) validated within `ms`: its
 /// Migrated -- not its failure back to the old path (PathFailed), which leaves no challenge either
 fn moved_within(c: &netio::quic::Connection, before: (u32, u32), ms: u64) -> bool {
@@ -2885,6 +3116,24 @@ pub fn netio_part(t: &mut T) {
     let moved = c.migrate();
     let confirmed = moved.is_ok() && moved_within(&c, before, 2000);
     t.check(&format!("quic netio: the client moves to a new port, confirmed ({confirmed}), then 200 KB"), confirmed && hq_get(&c, "/200000").is_ok_and(|b| b.len() == 200_000));
+    // the server asks the port left too while the move is checked: the answer comes from that port,
+    // not from the new one (RFC 9000 8.2.2), and the move goes on
+    if let Some((raddr, seen, halt, th)) = two_ports(addr) {
+        let r = Connection::connect(&raddr, netio::tls::ClientConfig { sessions: None, ..tls.clone() }, Options::default()).ok().map(|c| {
+            let first = hq_get(&c, "/1000").is_ok_and(|b| b.len() == 1000);
+            let before = c.test_moves();
+            let moved = c.migrate().is_ok() && moved_within(&c, before, 3000);
+            (first, moved, hq_get(&c, "/100000").is_ok_and(|b| b.len() == 100_000))
+        });
+        halt.store(true, core::sync::atomic::Ordering::SeqCst);
+        if let Some(th) = th {
+            th.join();
+        }
+        let from_old = seen.lock().clone();
+        t.check(&format!("quic netio: a PATH_CHALLENGE on the port a client leaves is answered from it ({r:?}, datagrams from it after the move {from_old:?})"), r == Some((true, true, true)) && !from_old.is_empty() && from_old.iter().all(|n| *n >= 1200));
+    } else {
+        t.check("quic netio: the relay of two ports", false);
+    }
     let tokens = c.tokens();
     t.check("quic netio: a NEW_TOKEN token came", !tokens.is_empty());
     c.close(0, "bye");

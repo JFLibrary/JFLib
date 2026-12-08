@@ -454,6 +454,9 @@ pub struct Conn {
     client_scid: Vec<u8>,
 
     path: Path,
+    /// the highest packet of the 1-RTT space with more than probing frames: a move follows those
+    /// alone (RFC 9000 9.3), a probe of a higher number says nothing of where the peer is
+    largest_non_probing: Option<u64>,
     old_path: Option<Path>,
     /// a server: the path the peer seems to have left (old_path) is asked too
     back: Option<Back>,
@@ -470,6 +473,11 @@ pub struct Conn {
     /// a client in 0-RTT has the server's transport parameters: its limits wait for 1-RTT
     limits_waiting: bool,
     responses: Vec<(Addr, [u8; 8])>,
+    /// a client whose move is not decided: the PATH_CHALLENGEs that came on the socket before it,
+    /// answered there (send_old); the next datagram came on it, the one at hand did
+    old_answers: Vec<[u8; 8]>,
+    next_on_old: bool,
+    dgram_on_old: bool,
     /// addresses off the path that sent PATH_CHALLENGEs: the bytes that came from each and the
     /// bytes answered to it (at most 3 times as many: RFC 9000 8.1, an address not validated)
     foreign: Vec<(Addr, u64, u64)>,
@@ -634,6 +642,7 @@ impl Conn {
             initial_dcid: None,
             client_scid: Vec::new(),
             path: Path::new(addr, validated),
+            largest_non_probing: None,
             old_path: None,
             back: None,
             old_cc: None,
@@ -643,6 +652,9 @@ impl Conn {
             cc_last: 0,
             limits_waiting: false,
             responses: Vec::new(),
+            old_answers: Vec::new(),
+            next_on_old: false,
+            dgram_on_old: false,
             foreign: Vec::new(),
             dgram_counted: false,
             preferred: None,
@@ -992,6 +1004,7 @@ impl Conn {
         self.path_gen += 1;
         self.old_path = None;
         self.back = None;
+        self.old_answers.clear();
         self.old_cc = None;
         self.cc_last += 1;
         self.cc_gen = self.cc_last;
@@ -1277,6 +1290,26 @@ impl Conn {
         self.discard_flight(space);
     }
 
+    /// (tests) as test_frames with a 1-RTT packet, come on the socket a client used before its move
+    #[doc(hidden)]
+    pub fn test_frames_on_old(&mut self, payload: &[u8], now: u64) {
+        self.dgram_on_old = !self.server && self.old_path.is_some();
+        self.test_frames(Level::App, payload, now);
+        self.dgram_on_old = false;
+    }
+
+    /// (tests) the PATH_RESPONSEs waiting to go on the path in use
+    #[doc(hidden)]
+    pub fn test_responses(&self) -> usize {
+        self.responses.iter().filter(|r| r.0 == self.path.addr).count()
+    }
+
+    /// (tests) a connection ID of the peer's as its frame gave it, with the reset token
+    #[doc(hidden)]
+    pub fn test_remote_cid(&self, seq: u64) -> Option<(Vec<u8>, [u8; 16])> {
+        self.remote_cids.iter().find(|c| c.seq == seq).and_then(|c| c.token.map(|t| (c.cid.clone(), t)))
+    }
+
     /// (tests) a connection ID of the peer's retired by this side (as after a failed move)
     #[doc(hidden)]
     pub fn test_retire(&mut self, seq: u64) {
@@ -1541,8 +1574,17 @@ impl Conn {
 
     // ------------------------------------------------------------------ receiving
 
+    /// a client that still reads the socket it used before its move (migrate): the datagram recv
+    /// takes next came there.  Its PATH_CHALLENGEs are answered on that path (RFC 9000 8.2.2):
+    /// send_old has the datagrams to send by that socket, until the move is decided
+    pub fn next_on_old_socket(&mut self) {
+        self.next_on_old = true;
+    }
+
     /// a datagram from `from`
     pub fn recv(&mut self, datagram: &mut [u8], from: Addr, now: u64) {
+        // (the move decided meanwhile: there is one path again)
+        self.dgram_on_old = core::mem::take(&mut self.next_on_old) && !self.server && self.old_path.is_some();
         if matches!(self.state, State::Draining(_) | State::Closed) {
             return;
         }
@@ -1808,8 +1850,11 @@ impl Conn {
         let info = self.frames(kind, level, &payload, from, now)?;
         // a packet of 1-RTT from another address: the peer moved (or probes it)
         if kind == Kind::Short && from != self.path.addr {
-            let largest = self.spaces[APP].largest.is_none_or(|l| pn > l);
+            let largest = self.largest_non_probing.is_none_or(|l| pn > l);
             self.on_new_address(from, info.probing_only, largest, now)?;
+        }
+        if space == APP && !info.probing_only {
+            self.largest_non_probing = self.largest_non_probing.max(Some(pn));
         }
         // the packet's frames may have dropped its space (the handshake confirmed): no ACK then
         let gone = match space {
@@ -2120,6 +2165,12 @@ impl Conn {
             Frame::StreamsBlocked { .. } => {}
             Frame::NewConnectionId { seq, retire_prior_to, cid, token } => self.on_new_cid(seq, retire_prior_to, cid, token)?,
             Frame::RetireConnectionId(seq) => self.on_retire_cid(seq)?,
+            // on the path a client is leaving: answered there
+            Frame::PathChallenge(d) if self.dgram_on_old && from == self.path.addr => {
+                if self.old_answers.len() < MAX_RESPONSES {
+                    self.old_answers.push(d);
+                }
+            }
             Frame::PathChallenge(d) => {
                 // from off the path: the datagram counts once for that address's budget
                 if from != self.path.addr && !self.dgram_counted {
@@ -2160,6 +2211,7 @@ impl Conn {
                         self.path.tokens.clear();
                         self.old_path = None;
                         self.back = None;
+                        self.old_answers.clear();
                         self.path_decided(true);
                         self.old_cc = None;
                         self.events.push_back(Event::Migrated(self.path.addr));
@@ -2282,6 +2334,14 @@ impl Conn {
                 if next.is_none() && probe_seq.is_some() {
                     self.probe = None;
                     next = probe_seq;
+                }
+                // none but the preferred address's, good for any path (RFC 9000 9.6.3): the offer
+                // ends with it, no probe goes under an ID in use elsewhere
+                if next.is_none() {
+                    if let Some(p) = self.preferred.take() {
+                        self.remote_cids.push(RemoteCid { seq: 1, cid: p.cid, token: Some(p.token) });
+                        next = Some(1);
+                    }
                 }
                 // none but the one kept for a move's failure: in use rather than a retired one
                 if next.is_none() {
@@ -2530,6 +2590,10 @@ impl Conn {
                 // the path it was on, with its MTU and its search as they stood (the congestion
                 // controller's datagram size its MTU again)
                 self.path = old;
+                // (what came on it is answered as anything on the path in use)
+                let room = MAX_RESPONSES.saturating_sub(self.responses.len());
+                let addr = self.path.addr;
+                self.responses.extend(self.old_answers.drain(..).take(room).map(|d| (addr, d)));
                 self.path_gen += 1;
                 // its congestion state, RTT and their generation as they were (what went on the
                 // failed path moves nothing of them; the bytes in flight stay counted); a move
@@ -2555,11 +2619,11 @@ impl Conn {
         }
     }
 
-    /// the next PATH_CHALLENGE on the path the peer left: when it goes (with room for it in that
-    /// path's congestion window), where to and with which connection ID -- the one kept for that
-    /// path, the one in use when the move took no other
-    fn back_due(&self) -> Option<(u64, Addr, &[u8])> {
-        let (b, old) = (self.back.as_ref()?, self.old_path.as_ref()?);
+    /// the path left while a move is checked, with room in its congestion window for a datagram:
+    /// its address and the connection ID to use there -- the one kept for it, the one in use when
+    /// the move took no other
+    fn left(&self) -> Option<(Addr, &[u8])> {
+        let old = self.old_path.as_ref()?;
         let window = self.old_cc.as_ref().map_or(self.cc.window, |c| c.0.window);
         if self.cc.in_flight + MIN_DATAGRAM > window || self.one_rtt.is_none() || self.dcid_gone {
             return None;
@@ -2570,7 +2634,37 @@ impl Conn {
         } else {
             &self.dcid
         };
-        Some((b.next, old.addr, cid))
+        Some((old.addr, cid))
+    }
+
+    /// the next PATH_CHALLENGE on the path the peer left: when it goes, where to and with which
+    /// connection ID
+    fn back_due(&self) -> Option<(u64, Addr, &[u8])> {
+        let at = self.back.as_ref()?.next;
+        self.left().map(|(to, cid)| (at, to, cid))
+    }
+
+    /// the 1-RTT key is as good as used up: what is left of it is for the close
+    fn key_spent(&self) -> bool {
+        self.one_rtt.as_ref().is_some_and(|k| k.tx_count >= crypto::confidentiality_limit(k.suite).saturating_sub(AEAD_CLOSE_ROOM))
+    }
+
+    /// the next datagram to send by the socket a client used before its move (None: nothing now):
+    /// the PATH_RESPONSEs to the PATH_CHALLENGEs that came there (next_on_old_socket), and nothing
+    /// else, so the server does not take the client to be back there (RFC 9000 9.1)
+    pub fn send_old(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)> {
+        if self.old_answers.is_empty() || buf.len() < MIN_DATAGRAM || !matches!(self.state, State::Established) || self.key_spent() {
+            return None;
+        }
+        let (to, cid) = self.left().map(|(to, cid)| (to, Vec::from(cid)))?;
+        let mut payload = Vec::new();
+        for d in core::mem::take(&mut self.old_answers) {
+            frame::put(&mut payload, &Frame::PathResponse(d));
+        }
+        let dg = self.build_lone(&cid, payload, buf.len(), Sent::PathResponse, NO_CC, now);
+        let n = dg.len().min(buf.len());
+        buf[..n].copy_from_slice(&dg[..n]);
+        (n > 0).then_some((n, to))
     }
 
     fn on_ack(&mut self, space: usize, ranges: &[(u64, u64)], delay: u64, now: u64) -> Result<(), (u64, &'static str)> {
@@ -2737,9 +2831,8 @@ impl Conn {
         for (_, p) in &lost {
             self.stats.lost_packets += 1;
             self.cc.on_lost(p);
-            let probe = p.frames.iter().any(|f| matches!(f, Sent::MtuProbe(..)));
             // a loss on an earlier path says nothing of this one's congestion
-            if p.in_flight && !probe && p.cc_gen == self.cc_gen {
+            if p.in_flight && !p.mtu_probe() && p.cc_gen == self.cc_gen {
                 newest = Some(newest.map_or(p.time, |n| n.max(p.time)));
             }
             for f in &p.frames {
@@ -3207,7 +3300,7 @@ impl Conn {
         // the key's confidentiality limit (RFC 9001 6.6): a key update comes before it; where
         // none could go by AEAD_CLOSE_ROOM packets before it, the connection closes with
         // AEAD_LIMIT_REACHED while the key has room for that close
-        if self.one_rtt.as_ref().is_some_and(|k| k.tx_count >= crypto::confidentiality_limit(k.suite).saturating_sub(AEAD_CLOSE_ROOM)) {
+        if self.key_spent() {
             self.fail(AEAD_LIMIT_REACHED, "a key at its confidentiality limit, no key update possible", now);
             return self.send(buf, now);
         }
