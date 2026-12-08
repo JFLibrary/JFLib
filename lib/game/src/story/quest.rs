@@ -164,6 +164,7 @@ impl QuestDefs {
         }
     }
 
+    /// the quest of this id
     pub fn get(&self, id: &str) -> Option<&QuestDef> {
         self.index.get(id).and_then(|&i| self.list.get(i))
     }
@@ -178,10 +179,12 @@ impl QuestDefs {
         self.list.iter()
     }
 
+    /// how many quests
     pub fn len(&self) -> usize {
         self.list.len()
     }
 
+    /// no quest
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
     }

@@ -87,6 +87,7 @@ pub fn catmull_rom(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, s: f64) -> Vec3 {
     (a + b + c + d) * 0.5
 }
 
+/// a key of the camera track: where the camera is at a tick and how it gets there from the key before
 #[derive(Clone, Debug, PartialEq)]
 pub struct CameraKey {
     pub tick: u32,
@@ -98,6 +99,7 @@ pub struct CameraKey {
     pub line: u32,
 }
 
+/// a key of the letterbox bars
 #[derive(Clone, Debug, PartialEq)]
 pub struct BarKey {
     pub tick: u32,
@@ -116,6 +118,7 @@ pub struct Cue {
     pub line: u32,
 }
 
+/// a point of a figure's path
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Waypoint {
     pub pos: Vec3,
@@ -147,6 +150,7 @@ impl Path {
     }
 }
 
+/// effects at a tick
 #[derive(Clone, Debug, PartialEq)]
 pub struct TimelineEvent {
     pub tick: u32,
@@ -663,12 +667,14 @@ impl TimelinePlayer {
         tl.length
     }
 
+    /// as bytes (a save in the middle of a cutscene)
     pub fn write(&self, w: &mut Writer) {
         w.u32(self.tick);
         w.u32(self.fired);
         w.bool(self.finished);
     }
 
+    /// from bytes of write
     pub fn read(r: &mut Reader<'_>) -> Result<TimelinePlayer, SaveError> {
         Ok(TimelinePlayer { tick: r.u32()?, fired: r.u32()?, finished: r.bool()? })
     }

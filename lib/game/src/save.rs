@@ -125,21 +125,27 @@ pub struct Writer {
 }
 
 impl Writer {
+    /// no bytes yet
     pub fn new() -> Writer {
         Writer::default()
     }
+    /// one byte
     pub fn u8(&mut self, v: u8) {
         self.buf.push(v);
     }
+    /// two bytes, little-endian
     pub fn u16(&mut self, v: u16) {
         self.buf.extend_from_slice(&v.to_le_bytes());
     }
+    /// four bytes, little-endian
     pub fn u32(&mut self, v: u32) {
         self.buf.extend_from_slice(&v.to_le_bytes());
     }
+    /// eight bytes, little-endian
     pub fn u64(&mut self, v: u64) {
         self.buf.extend_from_slice(&v.to_le_bytes());
     }
+    /// eight bytes, little-endian, two's complement
     pub fn i64(&mut self, v: i64) {
         self.buf.extend_from_slice(&v.to_le_bytes());
     }
@@ -147,6 +153,7 @@ impl Writer {
     pub fn f64(&mut self, v: f64) {
         self.u64(v.to_bits());
     }
+    /// 0 or 1
     pub fn bool(&mut self, v: bool) {
         self.u8(v as u8);
     }
@@ -160,6 +167,7 @@ impl Writer {
         self.u32(b.len() as u32);
         self.buf.extend_from_slice(b);
     }
+    /// x, y, z as f64
     pub fn vec3(&mut self, v: Vec3) {
         self.f64(v.x);
         self.f64(v.y);
@@ -212,21 +220,27 @@ impl<'a> Reader<'a> {
         Ok(a)
     }
 
+    /// one byte
     pub fn u8(&mut self) -> Result<u8, SaveError> {
         Ok(self.arr::<1>()?[0])
     }
+    /// two bytes, little-endian
     pub fn u16(&mut self) -> Result<u16, SaveError> {
         Ok(u16::from_le_bytes(self.arr()?))
     }
+    /// four bytes, little-endian
     pub fn u32(&mut self) -> Result<u32, SaveError> {
         Ok(u32::from_le_bytes(self.arr()?))
     }
+    /// eight bytes, little-endian
     pub fn u64(&mut self) -> Result<u64, SaveError> {
         Ok(u64::from_le_bytes(self.arr()?))
     }
+    /// eight bytes, little-endian, two's complement
     pub fn i64(&mut self) -> Result<i64, SaveError> {
         Ok(i64::from_le_bytes(self.arr()?))
     }
+    /// an f64 from its bits (any, also NaN: see finite)
     pub fn f64(&mut self) -> Result<f64, SaveError> {
         Ok(f64::from_bits(self.u64()?))
     }
@@ -238,6 +252,7 @@ impl<'a> Reader<'a> {
         }
         Ok(v)
     }
+    /// 0 or 1, else refused
     pub fn bool(&mut self) -> Result<bool, SaveError> {
         match self.u8()? {
             0 => Ok(false),
@@ -259,6 +274,7 @@ impl<'a> Reader<'a> {
         let n = self.u32()? as usize;
         self.take(n)
     }
+    /// three finite f64
     pub fn vec3(&mut self) -> Result<Vec3, SaveError> {
         Ok(Vec3::new(self.finite()?, self.finite()?, self.finite()?))
     }
@@ -466,7 +482,9 @@ pub struct SaveId(pub u64);
 
 /// a component a save can carry
 pub trait Persist: Sized + 'static {
+    /// the value as bytes
     fn write(&self, w: &mut Writer);
+    /// the value from bytes of write (refuse what does not fit, never panic)
     fn read(r: &mut Reader<'_>) -> Result<Self, SaveError>;
 }
 

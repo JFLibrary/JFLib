@@ -74,16 +74,19 @@ impl Usable {
         Usable { shape: UseShape::Box { center, half }, reach: DEFAULT_REACH, prompt: String::from(prompt), action: String::from(action), enabled: true, priority: 0, body: None }
     }
 
+    /// another reach (metres)
     pub fn with_reach(mut self, reach: f64) -> Usable {
         self.reach = reach;
         self
     }
 
+    /// another priority (the higher wins)
     pub fn with_priority(mut self, priority: i32) -> Usable {
         self.priority = priority;
         self
     }
 
+    /// its own collider: never hides it
     pub fn with_body(mut self, body: BodyId) -> Usable {
         self.body = Some(body);
         self

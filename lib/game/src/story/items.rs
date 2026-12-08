@@ -99,10 +99,12 @@ impl ItemDefs {
         self.list.iter()
     }
 
+    /// how many items
     pub fn len(&self) -> usize {
         self.list.len()
     }
 
+    /// no item
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
     }
