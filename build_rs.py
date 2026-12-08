@@ -52,6 +52,8 @@ The crates, their dependencies and the library's version come from the Cargo man
                                                                 check (errors only, the gaps are reported)
   options: --target win|linux|both|web|all|android|mac|ios (default both; run: win), --release, --out DIR, -j N (Cargo's jobs),
            --test-jobs N (test: scripts at the same time, section "test-jobs"),
+           --test-monitor N (test: the real windows on \\\\.\\DISPLAYN instead of the primary monitor; default
+                 jfgui_SUITE_MONITOR, which setx can keep; they never take the keyboard),
            --sim (ios: the simulator's build into ios-sim; mac and ios build on a Mac, docs/APPLE.md; mac: test NAME
                  too, programs with windows start in the logged-in session from SSH),
            --profile size|o2 (release variants, section "r13-measure"),
@@ -1631,6 +1633,9 @@ def script_timeout(uis):
 #    scripts with a lock in common never run at the same time -- desktop: real windows on the screen, one at a time
 #    per target (Windows' desktop and WSLg's; a test sees the other's windows as it sees anybody's), audio: the real
 #    output device, one at a time on both targets (WSLg plays into Windows' mix)
+#  * those real windows appear without activation and, with --test-monitor N or jfgui_SUITE_MONITOR=N (setx
+#    keeps it for every later run), on \\.\DISPLAYN instead of the primary monitor (test_desktop_env; WSLg places
+#    and activates the Linux ones itself)
 #  * "#!serial WHY" (or "serial WHY" in apps/NAME/tests/jobs.txt): alone, after the parallel part (it leaves its app's
 #    order): what fails under the load of the others
 #  * "#!only OS..." among a script's first five lines: it runs on these systems only, as with `cargo jflib test`
@@ -1654,6 +1659,40 @@ def test_jobs(value=None):
     """--test-jobs, else jfgui_TEST_JOBS, else half the logical CPUs"""
     v = value or os.environ.get("jfgui_TEST_JOBS")
     return max(1, int(v)) if v else max(1, (os.cpu_count() or 2) // 2)
+
+
+def user_env(name):
+    """(Windows) a variable of the user's environment as setx keeps it (HKCU\\Environment): there before a new
+    shell inherits it; None elsewhere or unset"""
+    if os.name != "nt":
+        return None
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+            return str(winreg.QueryValueEx(k, name)[0]).strip() or None
+    except OSError:
+        return None
+
+
+def test_desktop_env(monitor=None):
+    """section "test-jobs": the real windows of the scripts ("#!lock desktop") leave the user's keyboard alone
+    (jfgui_TEST_NOACTIVATE=1: shown without activation; the Linux programs in WSL get it through WSLENV) and on
+    Windows open on another monitor than the primary one when one is named: --test-monitor N, else
+    jfgui_SUITE_MONITOR (the environment, else the user's environment in the registry: a standing choice that
+    only this tool reads -- jfgui_TEST_MONITOR itself in the user's environment would move every app's windows),
+    else a jfgui_TEST_MONITOR this process has; the programs get it as jfgui_TEST_MONITOR
+    (plat::screen::test_monitor).  WSLg places the Linux windows itself (on the primary monitor) and activates
+    them: jfgui_TEST_MONITOR stays on Windows -> the monitor or None"""
+    os.environ.setdefault("jfgui_TEST_NOACTIVATE", "1")
+    mon = (monitor or os.environ.get("jfgui_SUITE_MONITOR") or user_env("jfgui_SUITE_MONITOR")
+           or os.environ.get("jfgui_TEST_MONITOR"))
+    if mon:
+        os.environ["jfgui_TEST_MONITOR"] = str(mon)
+    wsl = [v for v in os.environ.get("WSLENV", "").split(":") if v]
+    if not any(v.split("/")[0] == "jfgui_TEST_NOACTIVATE" for v in wsl):
+        wsl.append("jfgui_TEST_NOACTIVATE")
+    os.environ["WSLENV"] = ":".join(wsl)
+    return mon
 
 
 def script_markers(uis):
@@ -2588,6 +2627,9 @@ def main():
     ap.add_argument("--test-jobs", type=int, metavar="N",
                     help="test: scripts at the same time (section test-jobs; default jfgui_TEST_JOBS, else half the "
                          "logical CPUs; 1: one after the other)")
+    ap.add_argument("--test-monitor", metavar="N",
+                    help="test: the monitor the real windows open on (section test-jobs; default jfgui_SUITE_MONITOR, "
+                         "else the primary one; Windows: \\\\.\\DISPLAYN)")
     ap.add_argument("--quick", action="store_true",
                     help="test: without the crates' acceptance test and parity with asm; check: the rules alone, no Clippy")
     ap.add_argument("--bin", help="run: one of the app's further executables (apps/NAME/BINS)")
@@ -2711,6 +2753,9 @@ def main():
                     print(f"[{b.folder}] app {n}: {exe.relative_to(ROOT)} ({exe.stat().st_size} bytes)")
         elif a.cmd == "test":
             jobs = test_jobs(a.test_jobs)
+            mon = test_desktop_env(a.test_monitor)
+            print(f"test: real windows without the keyboard, on {f'monitor {mon}' if mon else 'the primary monitor'} "
+                  "(--test-monitor N, jfgui_SUITE_MONITOR)", flush=True)
             ok = run_app_suite(builders, a.name, jobs) if a.name else run_tests(builders, out, a.quick, jobs)
             print(f"test: {'ok' if ok else 'FAILED'} ({time.perf_counter() - t0:.1f} s)")
             return 0 if ok else 1

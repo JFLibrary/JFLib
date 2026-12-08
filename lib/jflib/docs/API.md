@@ -33934,6 +33934,9 @@ screen -- the monitors, the colour of any pixel on the screen, pictures of the s
                                     units), dpi, refresh rate, the primary one first; when the
                                     set or one of them changes, E_SETTINGS with SET_MONITORS
   monitor_at(x, y) -> Option<Monitor>   the monitor holding a desktop point, else the primary
+  test_monitor() / test_place(dx, dy)   (test aids) the monitor jfgui_TEST_MONITOR names and a
+                                    test window's place on it: real windows of the test suite
+                                    open there instead of on the primary monitor
   pick_available() -> bool          the user can pick a colour outside the app's windows here
   pick_start() -> Result<(), ScreenError>   the user clicks a pixel anywhere on the screen (Esc
                                     or a right click cancels); the answer is ScreenEvent::Color
@@ -34012,6 +34015,17 @@ before CGWindowListCreateImage), which need the user's screen recording right fo
 
 - **`fn monitor_at(x: i32, y: i32) -> Option<Monitor>`**
   the monitor holding the desktop point x, y, else the primary one
+
+- **`fn test_monitor() -> Option<Monitor>`**
+  (test aid) the monitor jfgui_TEST_MONITOR names, where tests put their real windows instead
+  of the primary monitor (`build_rs.py test` passes the variable on): a monitor's name, on
+  Windows also "N" for "\\\\.\\DISPLAYN" (the system's own numbers; elsewhere no numbering matches
+  the user's -- WSLg's outputs are rdp-0, rdp-3, ...); None when unset, empty, "0" or no such
+  monitor is connected
+
+- **`fn test_place(dx: i32, dy: i32) -> (i32, i32)`**
+  (test aid) the place of a test window: dx, dy from the top left of test_monitor()'s work area
+  (desktop units); without one dx, dy themselves, as before the variable
 
 - **`fn pick_available() -> bool`**
   whether the user can pick a colour anywhere on the screen here
@@ -35749,7 +35763,8 @@ wait, presentation, cursors                                     [src/plat/win/wi
        a window owned by window `owner`: WS_POPUP | WS_CAPTION | WS_SYSMENU (+ WS_THICKFRAME
        with PWF_RESIZABLE), WS_EX_TOOLWINDOW for PWF_TOOL (no taskbar button, not in
        Alt+Tab), WS_EX_NOACTIVATE for PWF_NOACTIVATE.  Created hidden; x, y = client origin
-       (PW_DEFAULT: system default / owner client origin + 32 px).  Without PWF_SYSFRAME the
+       (PW_DEFAULT: system default / owner client origin + 32 px; with jfgui_TEST_MONITOR a
+       top-level window opens on that monitor, screen.rs test_monitor).  Without PWF_SYSFRAME the
        caption is removed (the library draws the frame; DWM keeps shadow and corners).
   win_destroy(w)                    win_show(w, PWS_HIDE / SHOW / SHOWNA)
   win_activate(w)                   win_enable(w, on)
@@ -36626,7 +36641,8 @@ win_screen -- (screen.rs) the monitors, pictures of the screen and the colour pi
   capture_start(rect)          BitBlt (SRCCOPY | CAPTUREBLT) from the screen DC into a top-down
                                32-bit DIB section, answered at once (ScreenEvent::Shot)
   pick_start(test)             a frozen picture of the virtual desktop in a topmost window over
-                               all monitors, a magnifier (9 x 9 pixels) beside the pointer with
+                               all monitors (jfgui_TEST_MONITOR: over that one, not activated),
+                               a magnifier (9 x 9 pixels) beside the pointer with
                                the colour and its hex value; a left click, Enter or Space takes
                                the pixel under the pointer, the arrows move the pointer by one
                                pixel (Shift: ten), Esc / a right click cancels.  test = Some(x,
