@@ -1,0 +1,76 @@
+# icons.txt -- every ribbon icon of GameCAD: the table tools/mkicons.py reads (JFDiagrammer's format and drawing rules,
+# apps/JFDiagrammer/mkicons.py; the icons marked "aus JFDiagrammer" are its files, copied)
+#
+# [part] Title starts a part; a row:   n | stem | sizes | prio | Name | Ort | Motiv
+#   n      hex number: code point 0x10F200 + n (16 px), 0x10F600 + n (32 px); never reused
+#   stem   the files icons/STEM_16.svg and STEM_32.svg, the constants GC_STEM and GC_STEM_L
+
+[rahmen] Fenster, Backstage, Statusleiste
+010 | save | 16 32 | P1 | Speichern | Schnellzugriff, Backstage | aus JFDiagrammer
+011 | undo | 16 | P1 | Rückgängig | Schnellzugriff, Start | aus JFDiagrammer
+012 | redo | 16 | P1 | Wiederholen | Schnellzugriff, Start | aus JFDiagrammer
+013 | new | 16 32 | P1 | Neu | Backstage | aus JFDiagrammer
+014 | open | 16 32 | P1 | Öffnen | Backstage | aus JFDiagrammer
+015 | save_as | 32 | P1 | Speichern unter | Backstage | aus JFDiagrammer
+016 | export | 32 | P1 | Exportieren | Backstage | aus JFDiagrammer
+017 | close | 32 | P1 | Beenden | Backstage | aus JFDiagrammer
+018 | info | 32 | P1 | Info | Backstage | aus JFDiagrammer
+019 | back | 32 | P1 | Zurück | Backstage | aus JFDiagrammer
+01A | data_export | 16 32 | P1 | Als JFScript-Modul exportieren | Backstage · Exportieren | aus JFDiagrammer
+01B | pictures | 16 32 | P1 | Ansicht als Bild exportieren | Backstage · Exportieren | aus JFDiagrammer
+
+[start] Start
+020 | paste | 16 32 | P1 | Einfügen | Start · Zwischenablage | aus JFDiagrammer
+021 | cut | 16 | P1 | Ausschneiden | Start · Zwischenablage | aus JFDiagrammer
+022 | copy | 16 | P1 | Kopieren | Start · Zwischenablage | aus JFDiagrammer
+023 | pointer | 16 32 | P1 | Auswahl | Start, Zeichnen | aus JFDiagrammer
+024 | select_all | 16 | P1 | Alles auswählen | Start · Auswählen | aus JFDiagrammer
+025 | delete | 16 | P1 | Löschen | Start · Auswählen | Kreuz
+
+[zeichnen] Zeichnen
+030 | street | 16 32 | P1 | Straße | Zeichnen · Wege | Fahrbahn zwischen zwei Rändern, Mittellinie gestrichelt
+031 | lane | 16 32 | P1 | Gasse | Zeichnen · Wege | schmales Band mit Knick
+032 | path | 16 32 | P1 | Weg | Zeichnen · Wege | Trittsteine
+033 | country_road | 16 | P1 | Landstraße | Zeichnen · Wege | schräges Band
+034 | tram | 16 | P1 | Straßenbahn | Zeichnen · Wege | Wagen mit Stromabnehmer auf dem Gleis
+035 | railway | 16 | P1 | Eisenbahn | Zeichnen · Wege | Gleis mit Schwellen
+036 | parcel | 16 32 | P1 | Parzelle | Zeichnen · Flächen | Grundstück mit Haus, die Vorderseite betont
+037 | block | 16 | P1 | Baublock | Zeichnen · Flächen | Block mit Parzellengrenzen
+038 | square | 16 32 | P1 | Platz | Zeichnen · Flächen | Platzfläche mit Brunnen
+039 | green | 16 | P1 | Grün und Land | Zeichnen · Flächen | Baum
+03A | special | 16 32 | P1 | Sonderbau | Zeichnen · Gebäude | Giebelhaus mit Tor
+03B | river | 16 32 | P1 | Fluss | Zeichnen · Wasser | gewelltes Band
+03C | water | 16 32 | P1 | Wasserfläche | Zeichnen · Wasser | Teich mit Welle
+03D | bridge | 16 32 | P1 | Brücke | Zeichnen · Wasser | Fahrbahn auf Pfeilern über Wasser
+03E | point | 16 32 | P1 | Punkt | Zeichnen · Punkte | Stecknadel
+03F | wall | 16 | P1 | Mauer | Zeichnen · Punkte | Zinnenmauer
+040 | dimension | 16 32 | P1 | Messen | Zeichnen · Auswahl | aus JFDiagrammer (Maßlinie)
+041 | finish | 16 | P1 | Linie beenden | Zeichnen · Auswahl | Haken
+042 | point_back | 16 | P1 | Letzten Punkt zurücknehmen | Zeichnen · Auswahl | Rücktaste
+
+[ableiten] Ableiten
+050 | derive | 16 32 | P1 | Ableiten | Ableiten, Start | vier Blöcke, einer abgeleitet
+051 | lock | 16 32 | P1 | Sperren | Ableiten · Auswahl | geschlossenes Schloss
+052 | unlock | 16 32 | P1 | Freigeben | Ableiten · Auswahl | offenes Schloss
+
+[ansicht] Ansicht
+060 | zoom_in | 16 | P1 | Vergrößern | Ansicht · Zoom, Statusleiste | aus JFDiagrammer
+061 | zoom_out | 16 | P1 | Verkleinern | Ansicht · Zoom, Statusleiste | aus JFDiagrammer
+062 | zoom | 16 32 | P1 | Ganzer Plan | Ansicht · Zoom | aus JFDiagrammer
+063 | world | 16 32 | P1 | Die Welt | Ansicht · Ansichten | Globus
+064 | town | 16 32 | P1 | Die Stadt | Ansicht · Ansichten | zwei Häuser
+065 | oldtown | 16 32 | P1 | Die Altstadt | Ansicht · Ansichten | Ring mit Kirchturm
+066 | market | 16 32 | P1 | Der Markt | Ansicht · Ansichten | Marktstand
+067 | grid | 16 | P1 | Raster | Ansicht · Einblenden | aus JFDiagrammer
+068 | labels | 16 | P1 | Namen | Ansicht · Einblenden | Schild mit A
+069 | layer_properties | 16 | P1 | Ebenen | Ansicht · Bereiche | aus JFDiagrammer
+06A | shape_data | 16 | P1 | Eigenschaften | Ansicht · Bereiche | aus JFDiagrammer
+06B | task_panes | 16 32 | P1 | Bereiche | Ansicht · Bereiche | aus JFDiagrammer
+
+[pruefen] Prüfen
+070 | rules_check | 16 | P1 | Plan prüfen | Prüfen, Start | aus JFDiagrammer (Liste mit Haken)
+071 | check_diagram | 32 | P1 | Plan prüfen | Prüfen | aus JFDiagrammer
+072 | issues_window | 16 | P1 | Befunde | Prüfen · Befunde | aus JFDiagrammer
+073 | finding_next | 16 32 | P1 | Nächster Befund | Prüfen · Befunde | Ring und Pfeil nach rechts
+074 | finding_prev | 16 32 | P1 | Vorheriger Befund | Prüfen · Befunde | Ring und Pfeil nach links
+075 | sheet | 16 32 | P1 | Prüfbogen | Prüfen · Prüfbogen | Blatt mit rotem Ring

@@ -1,4 +1,4 @@
-// panel -- the side panel of the editor: the selection's properties (its name, its sort and what its kind has: widths,
+// panel -- the panes of the editor (docked by shell.rs): the selection's properties (its name, its sort and what its kind has: widths,
 // pavements, surface, dead ends, tracks, a river's widths, a parcel's use, floors, construction, roof and front, a
 // wall's height, a point's direction and line, a bridge's width), the layers (a kind each, shown or hidden; the grid)
 // and the findings of the checks (a click on one jumps to its place).  Every change of a value is a step of the undo
@@ -15,7 +15,6 @@ use crate::app::*;
 use crate::checks;
 use crate::model::*;
 
-const ID_TABS: u32 = ID_PANEL + 1;
 const ID_CHECKBTN: u32 = ID_PANEL + 20;
 /// the findings' list (its rows take the ids after it)
 const ID_LIST: u32 = 0x0030_0000;
@@ -39,16 +38,6 @@ const R_TRACKS: Range = Range::new(1, 8, 1, 0);
 const R_RADIUS: RangeF = RangeF::new(0.0, 50.0, 0.5, 2, 0);
 const R_PWIDTH: RangeF = RangeF::new(0.0, 200.0, 0.5, 2, 0);
 const R_SEED: Range = Range::new(0, i32::MAX, 1, 0);
-
-pub fn panel(e: &mut Editor, ui: &mut Ui) {
-    let names = [t("Eigenschaften"), t("Ebenen"), t("Befunde")];
-    ui.tabs(ID_TABS, &mut e.panel_tab, &names);
-    match e.panel_tab {
-        0 => props(e, ui),
-        1 => layers(e, ui),
-        _ => findings(e, ui),
-    }
-}
 
 fn caption(ui: &mut Ui, s: &str) {
     ui.text(TS_CAPTION | TX_SECONDARY, s);
@@ -79,7 +68,7 @@ fn choice(ui: &mut Ui, id: u32, label: &str, v: u8, subs: &[Sub]) -> Option<u8> 
     if ui.combobox(id, &mut x, &names) & EV_ACT != 0 && x != v as i32 && x >= 0 { Some(x as u8) } else { None }
 }
 
-fn props(e: &mut Editor, ui: &mut Ui) {
+pub fn props(e: &mut Editor, ui: &mut Ui) {
     ui.next_size(-1, -1);
     ui.scroll_begin(ID_PANEL + 5, SC_V);
     ui.box_begin(0, BOX_V | PAD_4, 6);
@@ -374,7 +363,7 @@ pub fn set_share(b: &mut [u8; 4], k: usize, n: u8) {
     *b = out;
 }
 
-fn layers(e: &mut Editor, ui: &mut Ui) {
+pub fn layers(e: &mut Editor, ui: &mut Ui) {
     caption(ui, t("Ebenen: was die Ansicht zeigt"));
     let mut changed = false;
     for (k, kind) in KINDS.iter().enumerate() {
@@ -398,12 +387,17 @@ fn layers(e: &mut Editor, ui: &mut Ui) {
         e.view.borrow_mut().grid = g != 0;
         e.ver += 1;
     }
+    let mut n = e.view.borrow().labels as i32;
+    if ui.checkbox(ID_GRID + 2, t("Namen"), &mut n) & EV_ACT != 0 {
+        e.view.borrow_mut().labels = n != 0;
+        e.ver += 1;
+    }
     if changed {
         e.rebuild();
     }
 }
 
-fn findings(e: &mut Editor, ui: &mut Ui) {
+pub fn findings(e: &mut Editor, ui: &mut Ui) {
     ui.box_begin(0, BOX_H | BOX_XCENTER, 6);
     if ui.button(ID_CHECKBTN, t("Prüfen")) & EV_ACT != 0 {
         ui.cmd_run(CMD_CHECK, 0);

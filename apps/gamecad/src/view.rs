@@ -42,8 +42,10 @@ pub struct View {
     pub d: RefCell<Drawing>,
     pub marks: Marks,
     pub grid: bool,
+    /// the names shown (Ansicht › Namen)
+    pub labels: bool,
     /// where the furniture and the grid were placed last
-    placed: Cell<Option<(Camera, (u32, u32), bool)>>,
+    placed: Cell<Option<(Camera, (u32, u32), bool, bool)>>,
     pub paints: Cell<u32>,
 }
 
@@ -58,7 +60,7 @@ fn style(color: u32, width: f32) -> Style {
 
 impl View {
     pub fn new(d: Drawing) -> View {
-        View { cam: Camera::new([0.0, 0.0], 4.0), size: (0, 0), dev: None, r: None, d: RefCell::new(d), marks: Marks::default(), grid: true, placed: Cell::new(None), paints: Cell::new(0) }
+        View { cam: Camera::new([0.0, 0.0], 4.0), size: (0, 0), dev: None, r: None, d: RefCell::new(d), marks: Marks::default(), grid: true, labels: true, placed: Cell::new(None), paints: Cell::new(0) }
     }
 
     /// the camera that shows a box with a margin
@@ -91,10 +93,10 @@ impl View {
     /// the overlay and the furniture of this frame into the scene
     fn prepare_scene(&self, s: &mut Drawing) {
         let (cam, size) = (self.cam, self.size);
-        if self.placed.get() != Some((cam, size, self.grid)) {
+        if self.placed.get() != Some((cam, size, self.grid, self.labels)) {
             let _ = s.furniture(&cam, size, "");
-            let _ = s.grid_for(&cam, self.grid);
-            self.placed.set(Some((cam, size, self.grid)));
+            let _ = s.grid_for(&cam, self.grid, self.labels);
+            self.placed.set(Some((cam, size, self.grid, self.labels)));
         }
         let m = &self.marks;
         let ov = s.s.overlay();

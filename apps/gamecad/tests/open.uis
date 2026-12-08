@@ -8,4 +8,5 @@ expect text:"„kaputt.citymap“ ist kein lesbarer Plan. Zeile 6: „sidewalk�
 click button:"OK"
 wait 200
 expect dialog:"GameCAD" missing
-expect text:"0 Objekte · 1 Befunde" exists
+expect text:"0 Objekte, keine Auswahl" exists
+expect text:"1 Befunde" exists

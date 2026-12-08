@@ -14,43 +14,6 @@ Lot	Perpendicular
 Mitte	Middle
 Raster	Grid
 Schnitt	Intersection
-&Neu	&New
-Ö&ffnen…	&Open…
-&Speichern	&Save
-Speichern &unter…	Save &as…
-Als &JFScript-Modul exportieren…	Export as &JFScript module…
-Ansicht als &Bild exportieren…	Export the view as &picture…
-&Beenden	E&xit
-&Rückgängig	&Undo
-&Wiederholen	&Redo
-&Löschen	&Delete
-Alles aus&wählen	Select &all
-Plan &prüfen	&Check the plan
-&Ganzer Plan	&Whole plan
-Die &Welt	The &world
-Die &Stadt	The &town
-Der &Markt	The &market
-Ver&größern	Zoom &in
-Ver&kleinern	Zoom &out
-&Raster	&Grid
-Linie &beenden	&Finish the line
-Letzten Punkt &zurücknehmen	&Take back the last point
-&Info …	&About …
-&Auswahl	&Select
-&Straße	&Street
-&Gasse	&Lane
-&Weg	&Path
-&Fluss	&River
-&Linie	&Line
-Flä&che	&Area
-&Punkt	P&oint
-&Brücke	&Bridge
-&Messen	&Measure
-&Ansicht	&View
-&Bearbeiten	&Edit
-&Datei	&File
-&Zeichnen	&Draw
-&Hilfe	&Help
 Geprüft: {} Befunde	Checked: {} findings
 Unbenannt	Untitled
 „{}“ lässt sich nicht lesen.	“{}” cannot be read.
@@ -60,7 +23,6 @@ Geöffnet: {} ({} Objekte, {} Bytes, FNV-1a {})	Opened: {} ({} objects, {} bytes
 Gespeichert: {} ({} Bytes, FNV-1a {})	Saved: {} ({} bytes, FNV-1a {})
 Exportiert: {} ({} Bytes; {} Befunde im Plan)	Exported: {} ({} bytes; {} findings in the plan)
 Bild exportiert: {} ({} × {})	Picture exported: {} ({} × {})
-Fang:	Snap:
 Klick wählt (Umschalt: dazu), Ziehen: Rahmen; Griffe ziehen; Entf löscht	Click selects (Shift: adds), drag: box; drag grips; Del deletes
 Klicks setzen die Ecken; Doppelklick oder Eingabe schließt die Fläche, Esc bricht ab	Clicks set the corners; a double click or Enter closes the area, Esc cancels
 Klick setzt den Punkt	A click places the point
@@ -69,14 +31,9 @@ Klicks messen eine Strecke; Doppelklick beendet, Esc löscht	Clicks measure a di
 Klicks setzen die Punkte der Mittellinie; Doppelklick oder Eingabe beendet, Rücktaste nimmt den letzten zurück	Clicks set the points of the centre line; a double click or Enter ends, Backspace takes back the last
 1 px = {} m	1 px = {} m
  (veraltet)	 (out of date)
-{} Objekte · {} Befunde{}	{} objects · {} findings{}
 Änderungen speichern?	Save the changes?
 Der Plan „{}“ hat ungespeicherte Änderungen.	The plan “{}” has unsaved changes.
 Nicht speichern	Don’t save
-Über GameCAD	About GameCAD
-GameCAD, Version {}	GameCAD, version {}
-Ein kleines CAD, um die Stadt von Spiel 2 in 2D zu zeichnen und zu planen.	A small CAD to draw and plan game 2’s town in 2D.
-Erstellt mit JFLib {}	Made with JFLib {}
 Fang	Snap
 Außerhalb der Welt	Outside the world
 Kein Zugang	No access
@@ -320,7 +277,6 @@ Backstein	Brick
 Sandstein	Sandstone
 Prüfung von „{}“: {} Befunde	Check of “{}”: {} findings
 # untranslated: rows added by `python build_rs.py i18n --update`; fill in the empty cells
-Ab&leiten	&Derive
 Abgeleitet: unverändert ({} Blöcke, {} Parzellen, {} Brücken)	Derived: unchanged ({} blocks, {} parcels, {} bridges)
 Abgeleitet: {} Blöcke, {} Parzellen, {} Brücken	Derived: {} blocks, {} parcels, {} bridges
 Der Plan lässt sich nicht ableiten: lib/geom hat das Wegenetz verweigert.	The plan cannot be derived: lib/geom refused the network of ways.
@@ -337,3 +293,95 @@ Neu ableiten	Derive again
 Mühle ohne Wasser	Mill without water
 {} reicht ins Wasser von {} ({} m² außerhalb einer Brücke)	{} reaches into the water of {} ({} m² outside a bridge)
 {} steht an keinem Wasser: eine Mühle steht an ihrem Graben, Fluss oder Teich (höchstens {} m davon)	{} stands at no water: a mill stands at its race, river or pond (at most {} m from it)
+Neu	New
+Öffnen…	Open…
+Speichern unter…	Save as…
+Als JFScript-Modul exportieren…	Export as a JFScript module…
+Ansicht als Bild exportieren…	Export the view as a picture…
+Beenden	Exit
+Alles auswählen	Select all
+Ausschneiden	Cut
+Plan prüfen	Check the plan
+Nächster Befund	Next finding
+Vorheriger Befund	Previous finding
+Prüfbogen speichern…	Save the inspection sheets…
+Ableiten	Derive
+Sperren	Lock
+Freigeben	Unlock
+Ganzer Plan	Whole plan
+Die Welt	The world
+Die Stadt	The town
+Die Altstadt	The old town
+Der Markt	The market
+Vergrößern	Zoom in
+Verkleinern	Zoom out
+Namen	Names
+Ebenen|Bereich	Layers
+Linie beenden	Finish the line
+Punkt zurücknehmen	Take back the point
+Info	About
+Raster|Fang	Grid
+Punkt|Art	Point
+Mauer	Wall
+Fläche|Art	Area
+Linie|Art	Line
+Neu aus Entwurf	New from a draft
+Datei	File
+Prüfbogen gespeichert: {} und {} Bilder ({} Befunde)	Inspection sheets saved: {} and {} pictures ({} findings)
+Neuer Plan aus Entwurf {}: noch nicht gespeichert	New plan from draft {}: not saved yet
+{} freigegeben: das nächste Ableiten macht sie neu	{} unlocked: the next derivation makes them again
+{} gesperrt: das Ableiten lässt sie, wie sie sind	{} locked: deriving leaves them as they are
+Befund {} von {}	Finding {} of {}
+{} kopiert	{} copied
+In der Zwischenablage ist kein Teil eines Plans	The clipboard holds no part of a plan
+{} eingefügt	{} pasted
+Exportieren	Export
+Ein neuer, leerer Plan: die Welt von 3 × 3 km	A new, empty plan: the world of 3 × 3 km
+Leerer Plan	Empty plan
+Der erste Entwurf der Stadt (ein Raster) als neuer, unbenannter Plan	The first draft of the town (a grid) as a new, unnamed plan
+Entwurf 1	Draft 1
+Der zweite Entwurf: die gewachsene Altstadt, als neuer, unbenannter Plan	The second draft, the grown old town, as a new, unnamed plan
+Entwurf 2	Draft 2
+Durchsuchen	Browse
+Einen Plan (.citymap) öffnen	Open a plan (.citymap)
+Zuletzt verwendet	Recent
+Hier erscheinen die Pläne, die Sie zuletzt geöffnet oder gespeichert haben.	The plans you opened or saved last appear here.
+Speichert in	Saves to
+Wählen Sie den Ort; der Plan wird als .citymap gespeichert.	Choose the place; the plan is saved as .citymap.
+Das JFScript-Modul citymap.jfs ist, was die Module der Stadt von Spiel 2 lesen; das Bild zeigt die Ansicht in doppelter Größe.	The JFScript module citymap.jfs is what the town modules of game 2 read; the picture shows the view at twice its size.
+JFScript-Modul	JFScript module
+Bild der Ansicht	Picture of the view
+Prüfbogen	Inspection sheets
+Version {}	Version {}
+Ein kleines CAD, um die Stadt von Spiel 2 in 2D zu zeichnen und zu planen: Straßen, Gassen, Plätze, Parzellen, Sonderbauten, Wasser, Grün; abgeleitete Blöcke und Parzellen, Prüfregeln, der Export als JFScript-Modul.	A small CAD to draw and plan the town of game 2 in 2D: streets, lanes, squares, parcels, special buildings, water, green; derived blocks and parcels, checks, the export as a JFScript module.
+Lizenzen	Licences
+GameCAD und JFLib stehen unter der MIT- oder der Apache-2.0-Lizenz, nach Ihrer Wahl. Alle Namen in den Entwürfen sind erfunden.	GameCAD and JFLib are under the MIT or the Apache 2.0 licence, at your choice. Every name in the drafts is invented.
+Ansicht	View
+Start	Home
+Zwischenablage	Clipboard
+Flächen	Areas
+Gebäude	Buildings
+Wasser	Water
+Block	Block
+Zoom	Zoom
+Ansichten	Views
+Einblenden	Show
+Bereiche	Panes
+Fronten (m)	Fronts (m)
+Schmalste Front	Narrowest front
+Schmalste Front der Parzellen (m); 0: die Vorgabe nach den Wegen des Blocks	The parcels' narrowest front (m); 0: the default by the block's ways
+Breiteste Front	Widest front
+Breiteste Front der Parzellen (m); 0: die Vorgabe nach den Wegen des Blocks	The parcels' widest front (m); 0: the default by the block's ways
+Tiefe	Depth
+Wie tief die Parzellen höchstens reichen (m); 0: die Vorgabe	How deep the parcels reach at most (m); 0: the default
+Samen	Seed
+Der Samen der Breiten: eine andere Zahl, eine andere Folge von Breiten; 0: aus der Lage des Blocks	The seed of the widths: another number, another sequence of widths; 0: from the block's place
+Fang: aus	Snap: off
+Fang: {}	Snap: {}
+Fang: an	Snap: on
+Fang: Zeichnen › Fang	Snap: Draw › Snap
+{} Befunde{}	{} findings{}
+Befunde zeigen	Show the findings
+{} Objekte, keine Auswahl	{} objects, nothing selected
+{} von {} Objekten ausgewählt	{} of {} objects selected
+Auswahl: {}	Selection: {}

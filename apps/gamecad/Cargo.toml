@@ -33,7 +33,7 @@ img_png.workspace = true
 text.workspace = true
 # the export's check: JFScript reads the module as it is (JFScript comes by git, as for modeltool; docs/GAME.md, E7)
 script = { package = "jfscript", git = "https://github.com/JFLibrary/JFScript" }
-style = { package = "jflib-style-winui", path = "../../styles/winui" }
+style = { package = "jflib-style-netlab", path = "../../styles/netlab" }
 
 [build-dependencies]
 jflib-build.workspace = true

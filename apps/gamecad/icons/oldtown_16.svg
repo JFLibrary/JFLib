@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Die Altstadt, 16 px</title>
+  <circle class="body" fill="#DCDEE1" cx="8" cy="8.5" r="6" stroke="#1D2228"/>
+  <path class="tint" stroke="#1F5FA8" d="M8.5 3V11M7 11.5H10V13.5H7Z"/>
+  <path class="ink" stroke="#1D2228" d="M6 6.5L8 4.5L10 6.5"/>
+</svg>

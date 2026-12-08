@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Ableiten, 32 px</title>
+  <rect class="body" fill="#DCDEE1" x="3.5" y="3.5" width="11" height="11" stroke="#1D2228"/>
+  <rect class="body" fill="#DCDEE1" x="17.5" y="3.5" width="11" height="11" stroke="#1D2228"/>
+  <rect class="body" fill="#DCDEE1" x="3.5" y="17.5" width="11" height="11" stroke="#1D2228"/>
+  <rect class="hi tint" fill="#C2D2E5" stroke="#1F5FA8" x="17.5" y="17.5" width="11" height="11"/>
+  <path class="ink" stroke="#1D2228" d="M9 4V14M23 4V14M9 18V28"/>
+  <path class="tint" stroke="#1F5FA8" d="M23 18V28"/>
+</svg>

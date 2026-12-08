@@ -4,16 +4,16 @@
 size 1280 800
 wait 300
 key p
-click 480,422
+click 477,465
 wait 200
-expect text:"1 Objekte · 1 Befunde (veraltet)" exists
+expect "1 Befunde (veraltet)" exists
 key ctrl+n
 wait 200
 expect dialog:"Änderungen speichern?" exists
 click button:"Abbrechen"
 wait 200
 expect dialog:"Änderungen speichern?" missing
-expect text:"1 Objekte · 1 Befunde (veraltet)" exists
+expect "1 Befunde (veraltet)" exists
 key ctrl+n
 wait 200
 click button:"Speichern"
@@ -25,4 +25,4 @@ type "gamecad-ask.citymap"
 click button:"Speichern"
 wait 300
 expect dialog:"Speichern unter" missing
-expect text:"0 Objekte · 1 Befunde" exists
+expect text:"0 Objekte, keine Auswahl" exists

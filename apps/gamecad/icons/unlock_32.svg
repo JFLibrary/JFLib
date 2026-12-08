@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Freigeben, 32 px</title>
+  <rect class="body" fill="#DCDEE1" x="3.5" y="14.5" width="17" height="14" stroke="#1D2228"/>
+  <path class="ink" stroke="#1D2228" d="M17.5 14V8C17.5 5 19.5 3.5 23 3.5S28.5 5 28.5 8V10"/>
+  <rect class="tint" fill="#1F5FA8" x="11" y="19" width="3" height="5"/>
+</svg>

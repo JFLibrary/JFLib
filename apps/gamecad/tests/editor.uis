@@ -1,16 +1,20 @@
 #!args --no-gpu --open apps/gamecad/plans/entwurf_1.citymap
 # GameCAD's editor on the first draft of the town: it opens whole and passes every rule; the market's view; a parcel
-# picked (the inn) and its floors changed in the side panel, undone; a layer hidden and shown; the findings; a measure.
+# picked (the inn) and its floors changed in the pane Eigenschaften, undone; a layer hidden and shown; the findings; a measure.
 size 1280 800
 wait 300
-expect text:"561 Objekte · 0 Befunde" exists
+expect text:"561 Objekte, keine Auswahl" exists
+expect text:"0 Befunde" exists
 expect text:"Parzellen: 375" exists
-# the market: the view at 0.312 m per pixel around (-230, 40), the view's middle (480, 422)
+# the market: the view at 0.347 m per pixel around (-230, 40), the view's middle (477, 465)
 cmd 15
 wait 200
-expect pixel 416 470 #EADCC2
-# the inn at the market (parcel 161): picked, its properties in the panel
-click 659,388
+expect pixel 420 508 #EADCC2
+# the inn at the market (parcel 161): picked, its properties in the pane (Befunde hidden: Eigenschaften takes the
+# whole side)
+cmd 31
+wait 200
+click 638,435
 wait 600
 expect #16787520 text "Gasthaus Zum Goldenen Hirsch"
 expect #16787571 value 3
@@ -20,7 +24,7 @@ key ctrl+a
 type "4\n"
 wait 200
 expect #16787571 text "4"
-expect "Rückgängig" enabled
+expect #8 enabled
 key ctrl+z
 wait 200
 expect #16787571 text "3"
@@ -29,15 +33,17 @@ click tab:"Ebenen"
 wait 200
 click "Parzellen (375)"
 wait 200
-expect pixel 699 397 #E8E2D6
+expect pixel 674 442 #E8E2D6
 click "Parzellen (375)"
 wait 200
 # (the inn is selected: blue)
-expect pixel 699 397 #5173DF
+expect pixel 674 442 #5173DF
 key esc
 wait 200
-expect pixel 699 397 #E89F7E
-# the findings
+expect pixel 674 442 #E89F7E
+# the findings (the pane shown again)
+cmd 31
+wait 200
 click tab:"Befunde"
 wait 200
 expect text:"0 Befunde (veraltet: F5 prüft neu)" exists
@@ -47,8 +53,8 @@ expect text:"0 Befunde" exists
 expect text:"Der Plan erfüllt alle Prüfregeln." exists
 # a measure across the market
 key m
-click 416,470
+click 420,508
 wait 600
-click 516,470
+click 508,508
 wait 200
 expect text:"Strecke 31,00 m, gesamt 31,00 m" exists

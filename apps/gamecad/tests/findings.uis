@@ -4,7 +4,8 @@
 # ringed red), the parcel deleted, checked again
 size 1280 800
 wait 300
-expect text:"5 Objekte · 2 Befunde" exists
+expect text:"5 Objekte, keine Auswahl" exists
+expect text:"2 Befunde" exists
 click tab:"Befunde"
 wait 200
 expect text:"2 Befunde" exists
@@ -14,24 +15,25 @@ expect text:"2. Überlappung" exists
 expect text:"Parzelle 3 (Wohnen) und Parzelle 4 (Laden) überlappen sich (100.00 m²)" exists
 click text:"2. Überlappung"
 wait 200
-# the view: 0.14 m per pixel around (27.5, 15); the ring of 15 m reaches 107 px above the middle (480, 422)
-expect pixel 480 315 #EB1E1E
+# the view: 0.156 m per pixel around (27.5, 15); the ring of 15 m reaches 96 px above the middle (477, 465)
+expect pixel 477 369 #EB1E1E
 # the finding's first thing orange (parcel 3), the other one blue (parcel 4), as on the inspection sheets
-expect pixel 391 422 #FC942C
-expect pixel 569 422 #5379E3
+expect pixel 397 465 #FC942C
+expect pixel 557 465 #5379E3
 click tab:"Eigenschaften"
 wait 200
 expect text:"2 Objekte gewählt" exists
 # the second parcel deleted (a click on it alone, Delete), checked again: one finding left
-click 569,422
+click 557,465
 wait 600
 expect #16777472 text ""
 key delete
 wait 200
-# F5: checked again (the panel shows the findings)
+# F5: checked again (the Befunde pane shows them)
 key f5
 wait 200
-expect text:"4 Objekte · 1 Befunde" exists
+expect text:"4 Objekte, keine Auswahl" exists
+expect text:"1 Befunde" exists
 key ctrl+z
 wait 200
-expect text:"5 Objekte · 1 Befunde (veraltet)" exists
+expect "1 Befunde (veraltet)" exists

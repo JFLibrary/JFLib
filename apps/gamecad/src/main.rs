@@ -23,15 +23,19 @@
 extern crate alloc;
 
 mod app;
+mod backstage;
 mod checks;
 mod derive;
 mod draw;
 mod export;
 mod format;
 mod geo;
+mod icons;
 mod labels;
 mod model;
 mod panel;
+mod ribbon;
+mod shell;
 mod sheet;
 mod t_core;
 mod t_draft;

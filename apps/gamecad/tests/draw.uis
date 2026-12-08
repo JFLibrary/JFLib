@@ -1,52 +1,53 @@
 #!args --no-gpu --camera 0 0 0.5 --save-dir build
-# GameCAD's editor headless (GC2): a new plan, the view at 0.5 m per pixel around the origin (the view spans x 0..960,
-# y 76..768, its middle (480, 422) is the plan's (0, 0); a metre is 2 px, north up).  The view paints through render2d's
+# GameCAD's editor headless (GC2): a new plan, the view at 0.5 m per pixel around the origin (the view spans x 0..954,
+# y 154..776 under the ribbon, the panes at the right; its middle (477, 465) is the plan's (0, 0); a metre is 2 px,
+# north up).  The view paints through render2d's
 # CPU path (--no-gpu): the same pixels on every machine.  Points snap to the 5 m grid and to what is drawn.
 size 1280 800
 wait 300
 # a street from (-50, 0) to (50, 0): two clicks, Enter ends it
 key s
-expect #1001 checked
-click 380,422
+expect #4259881 checked
+click 377,465
 wait 600
-click 580,422
+click 577,465
 key enter
 wait 200
 expect text:"Nebenstraße 1 gezeichnet (100,00 m)" exists
 expect text:"2 Punkte, 100,00 m lang" exists
 # a lane from the street's middle (it snaps there) 60 m to the south, a double click ends it
 key g
-click 481,423
+click 478,466
 wait 600
-click 480,542
-click 480,542
+click 477,585
+click 477,585
 wait 200
 expect text:"Gasse 2 gezeichnet (60,00 m)" exists
 # a parcel (the area tool's first kind) 20 x 20 m north of the street
 key a
-click 500,412
+click 497,455
 wait 600
-click 540,412
+click 537,455
 wait 600
-click 540,372
+click 537,415
 wait 600
-click 500,372
+click 497,415
 key enter
 wait 200
 expect text:"Parzelle 3 (Wohnen) gezeichnet (400,00 m²)" exists
 key esc
 wait 200
 # what the view shows: the carriageway, a pavement, the lane, the parcel
-expect pixel 430 418 #FBF9F4
-expect pixel 430 415 #DDD6C9
-expect pixel 482 482 #F4EFE4
-expect pixel 520 392 #E9CDAA
+expect pixel 427 461 #FBF9F4
+expect pixel 427 458 #DDD6C9
+expect pixel 479 525 #F4EFE4
+expect pixel 517 435 #E9CDAA
 # select the parcel, drag its corner (30, 25) to (35, 30): 500 m²
 key v
-click 520,392
+click 517,435
 wait 600
 expect text:"4 Ecken, 400,00 m²" exists
-drag 540,372 550,362 6
+drag 537,415 547,405 6
 wait 200
 expect text:"4 Ecken, 500,00 m²" exists
 # undo and redo
@@ -71,8 +72,9 @@ expect text:"plan.citymap – GameCAD" missing
 # and FNV-1a)
 key ctrl+n
 wait 200
-expect text:"0 Objekte · 1 Befunde" exists
-expect pixel 520 392 #F3F0E6
+expect text:"0 Objekte, keine Auswahl" exists
+expect text:"1 Befunde" exists
+expect pixel 517 435 #F3F0E6
 key ctrl+o
 wait 200
 expect dialog:"Öffnen" exists
@@ -100,4 +102,4 @@ wait 200
 expect #1048588 text "gamecad-draw.png"
 click button:"Speichern"
 wait 300
-expect text:"Bild exportiert: gamecad-draw.png (1920 × 1384)" exists
+expect text:"Bild exportiert: gamecad-draw.png (1908 × 1244)" exists

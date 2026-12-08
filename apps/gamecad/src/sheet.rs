@@ -41,12 +41,25 @@ pub fn market_centre(p: &Plan) -> P {
 }
 
 /// a view's box and title: the world, the town (what is built within 800 m of the market, parks, cemeteries and
-/// meadows within 450 m), the market (its square and 70 m around), all (the plan's box)
+/// meadows within 450 m), the old town (its lanes and the market, 30 m around), the market (its square and 70 m
+/// around), all (the plan's box), or a box of its own ("x0,y0,x1,y1")
 pub fn view_box(p: &Plan, view: &str) -> Option<([f64; 4], &'static str)> {
     let grow = |b: [f64; 4], m: f64| [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
     match view {
         "world" => Some((p.world, "die Welt")),
         "all" => Some((p.bounds(), "der ganze Plan")),
+        // the old town: its lanes and the market, 30 m around
+        "oldtown" => {
+            let mut b = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+            for it in p.items.iter().filter(|i| i.kind == Kind::Lane || i.kind == Kind::Square && i.sub == 1) {
+                let r = it.reach();
+                b = [b[0].min(r[0]), b[1].min(r[1]), b[2].max(r[2]), b[3].max(r[3])];
+            }
+            if b[0] > b[2] {
+                return None;
+            }
+            Some((grow(b, 30.0), "die Altstadt"))
+        }
         "market" => {
             let m = p.of(Kind::Square).find(|s| s.sub == 1)?;
             Some((grow(m.bounds(), 70.0), "der Markt"))
@@ -213,6 +226,27 @@ pub fn overview(p: &Plan, rep: &Report, w: u32, h: u32) -> gpu::Result<Vec<u8>> 
     Ok(draw::image(&mut d.s, &cam, w, h))
 }
 
+/// the inspection sheets of a plan into a folder: pruefbogen_N.png (the sheets of an earlier run go first: a plan with
+/// fewer findings leaves none behind) and befunde.png; the number of pictures written (0: none could be)
+pub fn write(p: &Plan, rep: &Report, dir: &str) -> usize {
+    let mut n = 0;
+    for k in 1..=(MAX_SHOWN / (COLS * ROWS) as usize + 1) {
+        let f = format!("{dir}/pruefbogen_{k}.png");
+        if plat::file_exists(&f) == 1 {
+            let _ = plat::delete(&f);
+        }
+    }
+    if let Ok(pg) = pages(p, rep) {
+        for (k, b) in pg.iter().enumerate() {
+            n += plat::write_file(&format!("{dir}/pruefbogen_{}.png", k + 1), b) as usize;
+        }
+    }
+    if let Some(b) = overview(p, rep, 1600, 1200).ok().and_then(|img| draw::png(&img, 1600, 1200)) {
+        n += plat::write_file(&format!("{dir}/befunde.png"), &b) as usize;
+    }
+    n
+}
+
 /// gamecad --pruefen PLAN --out DIR
 pub fn cli(plan: &str, dir: &str) -> i32 {
     let p = match crate::load(plan) {
@@ -230,25 +264,7 @@ pub fn cli(plan: &str, dir: &str) -> i32 {
     let list = checks::listing(&p, &rep);
     crate::out(&list);
     let mut ok = plat::write_file(&format!("{dir}/pruefung.txt"), list.as_bytes());
-    // (the sheets of an earlier run go: a plan with fewer findings leaves none behind)
-    for k in 1..=(MAX_SHOWN / (COLS * ROWS) as usize + 1) {
-        let f = format!("{dir}/pruefbogen_{k}.png");
-        if plat::file_exists(&f) == 1 {
-            let _ = plat::delete(&f);
-        }
-    }
-    match pages(&p, &rep) {
-        Ok(pg) => {
-            for (k, b) in pg.iter().enumerate() {
-                ok &= plat::write_file(&format!("{dir}/pruefbogen_{}.png", k + 1), b);
-            }
-        }
-        Err(_) => ok = false,
-    }
-    match overview(&p, &rep, 1600, 1200).ok().and_then(|img| draw::png(&img, 1600, 1200)) {
-        Some(b) => ok &= plat::write_file(&format!("{dir}/befunde.png"), &b),
-        None => ok = false,
-    }
+    ok &= write(&p, &rep, dir) > 0;
     if !ok {
         crate::out(&format!("{dir}: nicht alles geschrieben\n"));
         return 1;
