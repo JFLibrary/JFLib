@@ -50,8 +50,8 @@ def parking_row(k):
              "Width = Anzahl x Breite (Ziehen schickt per SETATREF die gerundete Anzahl in die Shape-Daten), Asphalt in der kräftigeren Füllung des Designs ohne\n"
              "Umriss, die Trennlinien und die hintere Linie weiß in echter Breite (12 cm); Einfahrt unten.", w * count, d, color=ASPHALT,
              paper=True)
-    m.cells(Width=(f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({MAX_SPACES},ROUND(SETATREFEXPR()/Prop.SpaceWidth,0)))))*Prop.SpaceWidth",
-                   f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({MAX_SPACES},ROUND(SETATREFEXPR()/Prop.SpaceWidth,0)))))*Prop.SpaceWidth"),
+    m.cells(Width=(f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({MAX_SPACES},ROUND((SETATREFEXPR()+0 m)/Prop.SpaceWidth,0)))))*Prop.SpaceWidth",
+                   f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({MAX_SPACES},ROUND((SETATREFEXPR()+0 ft)/Prop.SpaceWidth,0)))))*Prop.SpaceWidth"),
             Height=("SETATREF(Prop.SpaceDepth,SETATREFEVAL(SETATREFEXPR()+0 m))", "SETATREF(Prop.SpaceDepth,SETATREFEVAL(SETATREFEXPR()+0 ft))"))
     m.cells(QuickStyleFillMatrix=MID_FILL)
     mark_capped(m)
@@ -275,11 +275,11 @@ def radial_parking_row(k):
              2 * ro * math.sin(p), ro - ri * math.cos(p), color=ASPHALT, paper=True)
     m.cells(QuickStyleFillMatrix=MID_FILL)
     mark_capped(m)
-    inv = "MAX(1,MIN(User.M,ROUND(2*ASIN(MIN(1,SETATREFEXPR()/(2*User.Ro)))/User.T,0)))"
+    inv = "MAX(1,MIN(User.M,ROUND(2*ASIN(MIN(1,(SETATREFEXPR()+0 m)/(2*User.Ro)))/User.T,0)))"
     sag = "Prop.Radius*(1-COS(User.P))"
     m.cells(Width=f"2*User.Ro*SIN(MAX(1,MIN(User.M,INT(SETATREF(Prop.Count,SETATREFEVAL({inv})))))*User.T*0.5)",
-            Height=(f"SETATREF(Prop.SpaceDepth,SETATREFEVAL(MAX(SETATREFEXPR()*0.5,SETATREFEXPR()-{sag})+0 m))+{sag}",
-                    f"SETATREF(Prop.SpaceDepth,SETATREFEVAL(MAX(SETATREFEXPR()*0.5,SETATREFEXPR()-{sag})+0 ft))+{sag}"))
+            Height=(f"SETATREF(Prop.SpaceDepth,SETATREFEVAL(MAX((SETATREFEXPR()+0 m)*0.5,(SETATREFEXPR()+0 m)-{sag})+0 m))+{sag}",
+                    f"SETATREF(Prop.SpaceDepth,SETATREFEVAL(MAX((SETATREFEXPR()+0 ft)*0.5,(SETATREFEXPR()+0 ft)-{sag})+0 ft))+{sag}"))
     m.user_rows += [("T", "Prop.SpaceWidth/Prop.Radius", None, "Winkel eines Stellplatzes am inneren Bogen (Bogenmaß)"),
                     ("M", f"MAX(1,MIN({MAX_SPACES},INT(PI()/User.T)))", None, f"höchstens ein Halbkreis und {MAX_SPACES} Stellplätze"),
                     ("N", "MAX(1,MIN(User.M,INT(Prop.Count)))", None, "Stellplätze"),
@@ -352,12 +352,12 @@ def parking_bay(k):
     m.cells(QuickStyleFillMatrix=MID_FILL)
     mark_capped(m)
     if one:
-        m.cells(Width=("SETATREF(Prop.Length,SETATREFEVAL(MAX(SETATREFEXPR()*0.2,SETATREFEXPR()-Height*2)+0 m))+Height*2",
-                       "SETATREF(Prop.Length,SETATREFEVAL(MAX(SETATREFEXPR()*0.2,SETATREFEXPR()-Height*2)+0 ft))+Height*2"))
+        m.cells(Width=("SETATREF(Prop.Length,SETATREFEVAL(MAX((SETATREFEXPR()+0 m)*0.2,(SETATREFEXPR()+0 m)-Height*2)+0 m))+Height*2",
+                       "SETATREF(Prop.Length,SETATREFEVAL(MAX((SETATREFEXPR()+0 ft)*0.2,(SETATREFEXPR()+0 ft)-Height*2)+0 ft))+Height*2"))
         m.prop_rows.append(length_row("Length", BAY_L["label"], BAY_L["prompt"], l))
         xs = ["Height", "Width-Height"]
     else:
-        m.cells(Width=f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({MAX_SPACES},ROUND((SETATREFEXPR()-Height*2)/Prop.SpaceLength,0)))))"
+        m.cells(Width=f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({MAX_SPACES},ROUND(((SETATREFEXPR()+0 m)-Height*2)/Prop.SpaceLength,0)))))"
                       "*Prop.SpaceLength+Height*2")
         m.user_rows.append(("N", f"INT(MAX(1,MIN({MAX_SPACES},Prop.Count)))", None, f"Stellplätze 1 bis {MAX_SPACES}"))
         m.prop_rows += [{"name": "Count", "label": COUNT["label"], "prompt": COUNT["prompt"], "type": 2, "format": q("0"), "value": str(count)},

@@ -24,8 +24,8 @@ scale: 1:100
 [Shape]
 Height = 1000 mm
 Height.us = 39.37008 in
-Width = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(15,ROUND(SETATREFEXPR()/Prop.Spacing,0)))))*Prop.Spacing
-Width.us = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(15,ROUND(SETATREFEXPR()/Prop.Spacing,0)))))*Prop.Spacing
+Width = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(15,ROUND((SETATREFEXPR()+0 m)/Prop.Spacing,0)))))*Prop.Spacing
+Width.us = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(15,ROUND((SETATREFEXPR()+0 ft)/Prop.Spacing,0)))))*Prop.Spacing
 
 [User]
 # Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite

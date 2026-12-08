@@ -505,8 +505,8 @@ def bicycle_rack():
              f"15 x 15 cm, 1,00 m lang) im Abstand von 1,20 m; Prop.Count 1 bis {RACKS} Bügel zu Prop.Spacing, Width = Anzahl x Abstand\n"
              "(Ziehen schickt per SETATREF die gerundete Anzahl in die Shape-Daten); die Bügel über User.N liegen auf dem letzten und\n"
              "sind ausgeblendet.  Deutung: Fahrradgestell als Reihe von Anlehnbügeln, 5 Bügel.", pitch * count, H, cap=0.02)
-    m.cells(Width=(f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({RACKS},ROUND(SETATREFEXPR()/Prop.Spacing,0)))))*Prop.Spacing",
-                   f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({RACKS},ROUND(SETATREFEXPR()/Prop.Spacing,0)))))*Prop.Spacing"))
+    m.cells(Width=(f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({RACKS},ROUND((SETATREFEXPR()+0 m)/Prop.Spacing,0)))))*Prop.Spacing",
+                   f"SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN({RACKS},ROUND((SETATREFEXPR()+0 ft)/Prop.Spacing,0)))))*Prop.Spacing"))
     m.user_rows.append(("N", f"INT(MAX(1,MIN({RACKS},Prop.Count)))", None, f"Bügel 1 bis {RACKS}"))
     m.prop_rows += [{"name": "Count", "label": T("Bügel", "Stands", "Soportes", "Archetti", "Arceaux"),
                      "prompt": T(f"Anzahl der Bügel (1 bis {RACKS}); Ziehen an der Breite ändert sie",

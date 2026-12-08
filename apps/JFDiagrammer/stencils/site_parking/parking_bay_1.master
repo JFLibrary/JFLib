@@ -28,8 +28,8 @@ LineColor = THEMEGUARD(THEMEVAL("Light"))
 LineWeight = User.MW/User.S
 LineCap = 1
 LinePattern = 1
-Width = SETATREF(Prop.Length,SETATREFEVAL(MAX(SETATREFEXPR()*0.2,SETATREFEXPR()-Height*2)+0 m))+Height*2
-Width.us = SETATREF(Prop.Length,SETATREFEVAL(MAX(SETATREFEXPR()*0.2,SETATREFEXPR()-Height*2)+0 ft))+Height*2
+Width = SETATREF(Prop.Length,SETATREFEVAL(MAX((SETATREFEXPR()+0 m)*0.2,(SETATREFEXPR()+0 m)-Height*2)+0 m))+Height*2
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(MAX((SETATREFEXPR()+0 ft)*0.2,(SETATREFEXPR()+0 ft)-Height*2)+0 ft))+Height*2
 Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 m))
 Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 ft))
 

@@ -23,8 +23,8 @@ scale: 1:100
 [Shape]
 QuickStyleFillColor = 106
 QuickStyleLineColor = 106
-Width = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(30,ROUND(SETATREFEXPR()/Prop.SpaceWidth,0)))))*Prop.SpaceWidth
-Width.us = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(30,ROUND(SETATREFEXPR()/Prop.SpaceWidth,0)))))*Prop.SpaceWidth
+Width = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(30,ROUND((SETATREFEXPR()+0 m)/Prop.SpaceWidth,0)))))*Prop.SpaceWidth
+Width.us = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(30,ROUND((SETATREFEXPR()+0 ft)/Prop.SpaceWidth,0)))))*Prop.SpaceWidth
 Height = SETATREF(Prop.SpaceDepth,SETATREFEVAL(SETATREFEXPR()+0 m))
 Height.us = SETATREF(Prop.SpaceDepth,SETATREFEVAL(SETATREFEXPR()+0 ft))
 QuickStyleFillMatrix = 4

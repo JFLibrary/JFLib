@@ -1559,7 +1559,10 @@ dort `python make_site.py [ORDNER …]` aufrufen und das Ergebnis committen, die
 - **Beläge** (Pflaster, Platten, Rasen) sind Flächen mit ihrem Verlegemuster, das sich beim Ziehen mitdehnt: das Muster dient
   der Erkennung, die einzelnen Steine sind nicht maßstäblich.
 - **Parkplätze:** Stellplätze nach EAR 05 (2,50 x 5,00 m); die Zahl einer Reihe per Ziehen oder in `Prop.Count`
-  (`Width = SETATREF(Prop.Count, …ROUND(SETATREFEXPR()/Prop.SpaceWidth,0)…)*Prop.SpaceWidth`, höchstens 30).
+  (`Width = SETATREF(Prop.Count, …ROUND((SETATREFEXPR()+0 m)/Prop.SpaceWidth,0)…)*Prop.SpaceWidth`, höchstens 30). Visio 16
+  reicht `SETATREFEXPR()` die ganze neue Breite durch (nicht durch den Faktor geteilt), und setzt ein Programm sie per
+  ResultIU, als bloße Zahl in Zoll: ohne das `+0 m` wurden aus 12 m 30 Stellplätze (Visio-Gegenprobe JD47; Formel, Ergebnis
+  und Ziehen geben mit `+0 m` 5). Dasselbe gilt für jede Zähl- oder Umkehrformel mit `SETATREFEXPR()`.
 - **Bewässerung:** Regner in echter Größe (Wurfweite und Sektor in den Shape-Daten) mit `User.JFD_InLine` und
   `ShapeSplit 1`: sie setzen sich wie die Armaturen von JD38/JD44 in die Leitung, auf die sie fallen
   (`autoconn::insert_inline`). Leitungen, Ventile und Steuergerät sind Symbole auf dem Papier über `make_pid` (JD38).
