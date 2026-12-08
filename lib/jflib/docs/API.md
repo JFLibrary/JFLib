@@ -86862,7 +86862,9 @@ narrow place is cut off along a chord across it, where the parcel reaches that w
 edge, walking away from the narrow side); a parcel too small, or one that eight cuts do not mend, goes whole.
 What is cut or taken goes to the neighbour it shares the longest boundary with, if that neighbour stays without
 a defect, else to the yard land; a parcel in several parts keeps the largest.  The tip of land a junction
-leaves (MIN_LAND_TIP, 4 m) is wider than that width, so a corner parcel there stays one.
+leaves (MIN_LAND_TIP, 4 m) is wider than that width, so a corner parcel there stays one.  At the very end each
+parcel's fronts are taken from what it holds (its edges on the block's front edges), and a parcel left without a
+front (land-locked behind neighbours that took its stretch) goes to a neighbour or the yard land like a defect.
 ```
 
 - **`fn parcels(block: &Block, o: &ParcelOptions) -> Result<Parcels, Error>`**
