@@ -77,6 +77,7 @@ pub fn run(t: &mut T) {
     writer_carried_by_another(t);
     writers_sealed_together(t);
     writer_served_by_another(t);
+    write_deadline(t);
     nothing_sealed_after_an_error(t);
     nothing_left_behind_an_error(t);
     server_records(t);
@@ -348,8 +349,16 @@ fn answers_of_two_readers(t: &mut T) {
     steps = steps && c.test_read_flush().is_ok();
     let left = c.test_unsent();
     // the writer's flush sends the rest in order: the server reads the data under the keys both
-    // answers moved to
-    steps = steps && c.write_all(&[0x66]).is_ok();
+    // answers moved to (a thread of its own: a flush that waits without end fails the check, the
+    // run does not hang)
+    let c = Arc::new(c);
+    let (cc, wrote) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+    let w2 = wrote.clone();
+    let tw = plat::thread_spawn(0, Box::new(move || *w2.lock() = Some(cc.write_all(&[0x66]).is_ok())));
+    if !ended(alloc::vec![tw], &|| wrote.lock().is_some()) {
+        return t.check("answers of two readers: the writer's flush ends", false);
+    }
+    steps = steps && *wrote.lock() == Some(true);
     th.join();
     let total = got.load(SeqCst);
     t.check(&format!("answers of two readers: a reader sends only the answer at the front, the writer's records and the answer behind them go with the writer ({left} of {all} bytes left after the reader, the first answer {front}; the server read {total})"), steps && front > 0 && written > front + DATA && all > written && left == all - front && total == DATA + 1);
@@ -539,10 +548,15 @@ fn writers_sealed_together(t: &mut T) {
             let (tz, rz) = write(alloc::vec![0x5au8; 100]);
             let z_held = wait(&|| gate.entered[0].load(SeqCst));
             let (ta, ra) = write(alloc::vec![0x41u8; 4096]);
-            let a_sealed = wait(&|| c.test_now().is_some_and(|n| n.0 >= 4096));
-            let a_len = c.test_now().map_or(0, |n| n.0);
+            // A's length as the look that saw its records had it (None: not sealed in time)
+            let a_len = core::cell::Cell::new(None);
+            let a_sealed = wait(&|| {
+                a_len.set(a_len.get().or_else(|| c.test_now().map(|n| n.0).filter(|&n| n >= 4096)));
+                a_len.get().is_some()
+            });
+            let a_len = a_len.get();
             let (tb, rb) = write(alloc::vec![0x42u8; 100]);
-            let b_sealed = wait(&|| c.test_now().is_some_and(|n| n.0 > a_len));
+            let b_sealed = wait(&|| a_len.is_some_and(|a| c.test_now().is_some_and(|n| n.0 > a)));
             gate.open[0].store(true, SeqCst);
             // the call with A's records held: Z's are through, Z is done
             let a_held = wait(&|| gate.entered[1].load(SeqCst));
@@ -565,10 +579,10 @@ fn writers_sealed_together(t: &mut T) {
                 want.extend_from_slice(&[0x42u8; 100]);
             }
             let lens = gate.lens.lock().clone();
-            let calls = lens.len() >= 3 && (101..200).contains(&lens[0]) && lens[1] == a_len && (101..200).contains(&lens[2]);
+            let calls = lens.len() >= 3 && (101..200).contains(&lens[0]) && Some(lens[1]) == a_len && (101..200).contains(&lens[2]);
             let peer = got.lock().clone();
             if !(z_held && a_sealed && b_sealed && a_held && z_done && b_held && a_done && calls && !gate.expired.load(SeqCst) && results == (Some(true), Some(true), Some(!fail)) && peer == want) {
-                bad.push(format!("{round}: steps {z_held} {a_sealed} {b_sealed} {a_held} {z_done} {b_held} {a_done}, calls {lens:?} (A's {a_len}), results {results:?}, peer {} bytes", peer.len()));
+                bad.push(format!("{round}: steps {z_held} {a_sealed} {b_sealed} {a_held} {z_done} {b_held} {a_done}, calls {lens:?} (A's {a_len:?}), results {results:?}, peer {} bytes", peer.len()));
             }
         }
         t.check(&format!("writers sealed together, B's records {}: each call holds one writer's, A is done with its own ({bad:?})", if fail { "failing" } else { "held" }), bad.is_empty());
@@ -628,6 +642,37 @@ fn writer_served_by_another(t: &mut T) {
     let (lens, peer) = (gate.lens.lock().clone(), got.lock().clone());
     let (a, b) = (*ra.lock(), *rb.lock());
     t.check(&format!("a writer whose records another sends is done once they went, the other's own call held (steps {b_first} {a_waits} {b_own} {a_done}, A {a:?}, B {b:?}, calls {lens:?}, A's {a_len}, the peer {} bytes)", peer.len()), b_first && a_waits && b_own && a_done && a == Some(true) && b == Some(true) && lens.len() >= 2 && lens[0] == a_len && (101..200).contains(&lens[1]) && peer == want && !gate.expired.load(SeqCst));
+}
+
+/// a write deadline over TLS is the transport's: a peer that reads on, slowly, and write_all ends at it
+fn write_deadline(t: &mut T) {
+    let p = pki(61);
+    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
+        let Ok(s) = r else { return };
+        let mut b = alloc::vec![0u8; 16 * 1024];
+        while matches!(s.read(&mut b), Ok(n) if n > 0) {
+            plat::sleep_ms(5);
+        }
+    });
+    let Ok(c) = client(&addr, ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost")) else {
+        th.join();
+        return t.check("write deadline: handshake", false);
+    };
+    c.set_timeouts(Some(5000), Some(5000));
+    let t0 = plat::time_us();
+    c.set_write_deadline(Some(t0 + 300_000));
+    let msg = alloc::vec![7u8; 4 << 20];
+    let mut r = Ok(());
+    for _ in 0..64 {
+        r = c.write_all(&msg);
+        if r.is_err() {
+            break;
+        }
+    }
+    let ms = (plat::time_us() - t0) / 1000;
+    t.check(&format!("a write deadline over TLS: a slow reader's write_all ends at it ({:?} after {ms} ms of 300)", r.as_ref().map_err(|e| e.kind)), matches!(&r, Err(e) if e.kind == plat::net::NetErrorKind::TimedOut) && (250..2500).contains(&ms));
+    drop(c);
+    th.join();
 }
 
 /// a writer after the stream broke seals nothing (nothing that would only pile up)

@@ -25,7 +25,7 @@ python tools/dnssec_check.py          # DNSSEC against delv (zones of the intern
 python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
 python tools/ssh_check.py             # netio::ssh's client against OpenSSH's sshd, OpenSSH's ssh against netpkt::ssh's core, ssh-audit 3.9 (PyPI, 0.3 MB)
 python tools/h2_check.py              # netio's HTTP/2 against curl, Node's http2 (both ways), Python's hpack (PyPI, 0.1 MB), h2spec (Docker, 32 MB)
-python tools/quic_check.py            # netio's QUIC and HTTP/3 against aioquic 1.9.2 (both ways; PyPI with pylsqpack 1.1.3, pinned, into build/py-aioquic, beside it where other versions are there: delete it for a fresh install; 14 MB), OpenSSL 3.5's s_client -quic, pylsqpack (QPACK both ways)
+python tools/quic_check.py            # netio's QUIC and HTTP/3 against aioquic 1.9.2 (both ways; PyPI with pylsqpack 1.1.3, pinned, into build/py-aioquic-VERSIONS-PLATFORM-PYTHON: delete that folder for a fresh install; 14 MB), OpenSSL 3.5's s_client -quic, pylsqpack (QPACK both ways)
 python tools/ws_check.py --autobahn   # netio::ws (permessage-deflate on) against Node's ws, Python's websockets, the Autobahn|Testsuite 25.10.1 (Docker, 390 MB)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
@@ -765,7 +765,9 @@ Found with it and on the way:
 
 `python tools/quic_check.py` runs netio's QUIC (netpkt::quic with netio's TLS in QUIC's mode) and
 HTTP/3 (netpkt::h3, netpkt::qpack) against other implementations. aioquic 1.9.2 and pylsqpack 1.1.3
-come from PyPI into `build/py-aioquic` (wheels only) and run with `python -I`; the servers are
+come from PyPI into `build/py-aioquic-aioquic-1.9.2-pylsqpack-1.1.3-` and the platform and Python they
+are for (wheels only; another version or another Python has a folder of its own) and run with
+`python -I`; the servers are
 `coretest --quic-serve` (HTTP/0.9 over QUIC, the interop runner's "hq-interop") and
 `coretest --h3-serve` on free UDP ports of 127.0.0.1, aioquic's on others.
 

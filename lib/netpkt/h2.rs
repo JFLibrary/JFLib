@@ -35,7 +35,8 @@
 // opened and reset (Rapid Reset, CVE-2023-44487) and streams this side reset for the peer's faults
 // (MadeYouReset, CVE-2025-8671), refused ones too; noise_budget counts frames that carry no work
 // (PING, SETTINGS, PRIORITY, empty DATA and CONTINUATION, unknown types).  A stream that ends
-// normally and data that comes earn them back.  Without a clock: rates are the embedder's.
+// normally (not one answered 431) and data that comes earn them back.  Without a clock: rates are
+// the embedder's.
 
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::string::String;
@@ -246,6 +247,8 @@ struct Stream {
     head_sent: bool,
     /// a HEAD request's stream at a server: its answer has no content (RFC 9110 9.3.2)
     to_head: bool,
+    /// a request this side refused with an answer of its own (431): its end is no work done
+    refused: bool,
 }
 
 impl Stream {
@@ -266,6 +269,7 @@ impl Stream {
             head_alone: false,
             head_sent: false,
             to_head: false,
+            refused: false,
             peer_opened,
         }
     }
@@ -470,9 +474,14 @@ pub fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str> {
                 if authority.is_none_or(|a| a.is_empty()) || get(fields, b":authority").is_some_and(|a| a.is_empty()) {
                     return Some("an http or https request without an authority");
                 }
-                // no userinfo (RFC 9113 8.3.1, RFC 9114 4.3.1): host and port alone
-                if get(fields, b":authority").is_some_and(|a| a.contains(&b'@')) {
-                    return Some("an http or https :authority with userinfo");
+                // no userinfo (RFC 9113 8.3.1, RFC 9114 4.3.1; host has none either, RFC 9110 7.2):
+                // host and port alone
+                if authority.is_some_and(|a| a.contains(&b'@')) {
+                    return Some("an http or https authority with userinfo");
+                }
+                // a port alone names no host (RFC 9110 4.2.1, 4.2.2)
+                if authority.is_some_and(|a| a.starts_with(b":") || a.starts_with(b"[]")) {
+                    return Some("an http or https authority with an empty host");
                 }
             }
         }
@@ -1029,6 +1038,7 @@ impl Conn {
         s.head_got = true;
         let Some(fields) = fields else {
             // past max_header_list: 431, and no more of it is wanted
+            s.refused = true;
             self.streams.insert(id, s);
             self.respond(id, &[Field::new(b":status", b"431")], true);
             if !end {
@@ -1481,12 +1491,15 @@ impl Conn {
         }
     }
 
-    /// a stream done both ways goes, and a stream that ended normally earns its budget back
+    /// a stream done both ways goes, and a stream that ended normally earns its budget back (not one
+    /// whose request was refused: a peer would pay for its resets with them)
     fn maybe_close(&mut self, id: u32) {
         if self.streams.get(&id).is_some_and(|s| s.local_end && s.remote_end && s.pending.is_empty()) {
-            self.streams.remove(&id);
+            let refused = self.streams.remove(&id).is_some_and(|s| s.refused);
             self.events.push_back(Event::Closed { stream: id });
-            self.earn(1, 0);
+            if !refused {
+                self.earn(1, 0);
+            }
         }
     }
 }

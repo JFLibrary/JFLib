@@ -604,6 +604,15 @@ fn pool(t: &mut T) {
         let a = get(c, "/a");
         t.check(&format!("pool: {what} ({:?}, {} new)", got, srv.conns() - n), got.as_deref() == Some(want) && a.as_deref() == Some("a") && srv.conns() - n == new);
     };
+    // a request with a deadline leaves none on the connection it goes back to the pool with: the next one,
+    // without a deadline and after that time, uses it as before
+    let mut hurried = Client::new().with_pool(p.clone());
+    hurried.deadline_ms = 300;
+    let n = srv.conns();
+    let quick = get(&hurried, "/a");
+    plat::sleep_ms(400);
+    let late = get(&c, "/a");
+    t.check(&format!("pool: a deadline goes with its request ({quick:?}, after it {late:?}, {} new)", srv.conns() - n), quick.as_deref() == Some("a") && late.as_deref() == Some("a") && srv.conns() == n);
     step(&c, "/close", "c", 1, "Connection: close ends it", t);
     step(&c, "/noclen", "xyz", 1, "a body to the end of the connection ends it", t);
     step(&c, "/tecl", "q", 1, "Transfer-Encoding with Content-Length ends it", t);

@@ -15,7 +15,8 @@
 //             (netd keeps them, names go through getaddrinfo)
 //   TcpListener::bind(&addr) / accept() / accept_timeout(ms) / local_addr()
 //   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
-//             set_read_timeout / set_write_timeout (ms, None = block), set_nodelay,
+//             set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
+//             of all writes), set_nodelay,
 //             shutdown_write, peer_addr / local_addr, wait_readable(ms)
 //   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
 //             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
@@ -72,7 +73,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 // ------------------------------------------------------------------ addresses
 
@@ -2049,6 +2050,8 @@ pub struct TcpStream {
     s: Sock,
     read_ms: AtomicU32,
     write_ms: AtomicU32,
+    /// set_write_deadline (time_us; 0: none)
+    write_by: AtomicU64,
     #[cfg(any(windows, target_vendor = "apple"))]
     sends: SendGate,
 }
@@ -2164,6 +2167,7 @@ impl TcpStream {
             s: Sock(s),
             read_ms: AtomicU32::new(0),
             write_ms: AtomicU32::new(0),
+            write_by: AtomicU64::new(0),
             #[cfg(any(windows, target_vendor = "apple"))]
             sends: SendGate::default(),
         }
@@ -2238,6 +2242,13 @@ impl TcpStream {
         self.write_ms.store(ms.unwrap_or(0), Ordering::Relaxed);
     }
 
+    /// when every write has ended (time_us; None: no such end), beside the write timeout: a write that
+    /// waits for room ends there with TimedOut, and past it none begins -- so write_all keeps to it as
+    /// a whole, however steadily a slow peer reads
+    pub fn set_write_deadline(&self, by: Option<u64>) {
+        self.write_by.store(by.map_or(0, |b| b.max(1)), Ordering::Relaxed);
+    }
+
     pub fn set_nodelay(&self, on: bool) -> NetResult<()> {
         sys::set_opt(self.s.0, 6, 1, on as i32)
     }
@@ -2286,17 +2297,20 @@ impl TcpStream {
     }
 
     /// up to buf.len() bytes.  Without a write timeout the send blocks until the socket took all of
-    /// buf; with one (set_write_timeout) it takes what fits once there is room within the timeout
-    /// -- perhaps a part -- and never waits longer (TimedOut when no room came), also beside other
-    /// threads' writes on the same stream
+    /// buf; with one (set_write_timeout), or a deadline (set_write_deadline), it takes what fits once
+    /// there is room within them -- perhaps a part -- and never waits longer (TimedOut when no room
+    /// came), also beside other threads' writes on the same stream
     pub fn write(&self, buf: &[u8]) -> NetResult<usize> {
-        let ms = self.write_ms.load(Ordering::Relaxed);
-        if ms == 0 {
+        let (ms, by) = (self.write_ms.load(Ordering::Relaxed), self.write_by.load(Ordering::Relaxed));
+        if by != 0 && crate::time_us() >= by {
+            return Err(timed_out());
+        }
+        if ms == 0 && by == 0 {
             return self.sending(None, || sys::send_from(self.s.0, buf)).unwrap_or_else(|| Err(timed_out()));
         }
         // a blocking send of more than the free room would wait until the peer took the rest,
         // however long: only what the socket takes now, and back to the poll when that is nothing
-        let end = Some(now_ms() + u64::from(ms));
+        let end = [(ms != 0).then(|| now_ms() + u64::from(ms)), (by != 0).then_some(by / 1000)].into_iter().flatten().min();
         let mut missed = 0u32;
         loop {
             if !self.s.wait_until(sys::POLLOUT, end)? {

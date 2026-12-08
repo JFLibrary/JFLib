@@ -29,9 +29,9 @@
 // refused or a connection that ended before any answer, which goes again over TCP when its
 // method is idempotent.  A handshake this side's TLS refused (the server's certificate) is an
 // error, never TCP under another trust.  An origin silent over QUIC for all of connect_ms goes
-// over TCP for QUIC_RETRY_MS before QUIC is tried again (the client and its clones remember it;
-// an error at once is not remembered).  With a pool, one connection an origin's requests share,
-// as HTTP/2's.
+// over TCP for QUIC_RETRY_MS before QUIC is tried again (the client and its clones remember it, a
+// clone with a longer connect_ms tries again sooner; an error at once is not remembered).  With a
+// pool, one connection an origin's requests share, as HTTP/2's.
 //
 // The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 // its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -199,10 +199,11 @@ pub struct Client {
     /// connection among all of the origin's requests through the same settings callback, so
     /// what it gives depends on the origin alone (a client of other settings makes connections
     /// of its own).  A server that does not answer over QUIC within connect_ms gets the request
-    /// over TCP, and so do its next ones for QUIC_RETRY_MS.  None: TCP only
+    /// over TCP, and so do its next ones for QUIC_RETRY_MS (one that would give it more time than
+    /// it had, through a clone with a longer connect_ms, tries QUIC again).  None: TCP only
     pub quic: Option<QuicTls>,
-    /// origins that did not answer over QUIC lately ("host:port", until when), shared by clones
-    quic_failed: Arc<Mutex<Vec<(String, u64)>>>,
+    /// origins that did not answer over QUIC lately, shared by clones
+    quic_failed: Arc<Mutex<Vec<QuicFailed>>>,
     connector: Option<Connector>,
     proxy: Option<Proxy>,
     pool: Option<Arc<Pool>>,
@@ -293,9 +294,19 @@ const WRITE_PIECE: usize = 16 << 10;
 /// tried again
 pub const QUIC_RETRY_MS: u64 = 300_000;
 
+/// an origin ("host:port") silent over QUIC for `us` (a client's whole connect_ms): until `until`, no
+/// attempt that gives it no more time than that
+struct QuicFailed {
+    origin: String,
+    us: u64,
+    until: u64,
+}
+
 /// A stream whose reads and writes keep to a deadline: before each read and each piece of a
 /// write, its timeouts become the time left (at most `ms`), and past the deadline they fail with
-/// TimedOut.  Without a deadline it passes everything on as it is
+/// TimedOut; a write in many parts keeps to it as a whole (Stream::set_write_deadline, taken off
+/// again at the end: the next request on a kept connection has its own).  Without a deadline it
+/// passes everything on as it is
 struct Bounded<'a> {
     s: &'a dyn Stream,
     ms: u32,
@@ -307,6 +318,9 @@ struct Bounded<'a> {
 
 impl<'a> Bounded<'a> {
     fn new(s: &'a dyn Stream, ms: u32, deadline: Option<u64>) -> Self {
+        if deadline.is_some() {
+            s.set_write_deadline(deadline);
+        }
         Bounded { s, ms, deadline, late: core::sync::atomic::AtomicBool::new(false) }
     }
 
@@ -340,6 +354,14 @@ impl<'a> Bounded<'a> {
     }
 }
 
+impl Drop for Bounded<'_> {
+    fn drop(&mut self) {
+        if self.deadline.is_some() {
+            self.s.set_write_deadline(None);
+        }
+    }
+}
+
 impl Stream for Bounded<'_> {
     fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
         self.limit()?;
@@ -354,6 +376,9 @@ impl Stream for Bounded<'_> {
     }
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
         self.s.set_timeouts(read_ms, write_ms);
+    }
+    fn set_write_deadline(&self, by: Option<u64>) {
+        self.s.set_write_deadline(by);
     }
     fn shutdown(&self) {
         self.s.shutdown();
@@ -1135,7 +1160,8 @@ impl Client {
     // asked for, goes through a proxy, the origin failed over QUIC lately, or the server did
     // not answer over it in connect_ms or before the deadline).  The handshake gets connect_ms
     // for the first two addresses together, no more than the deadline leaves; an origin that
-    // had that whole time and did not answer goes over TCP for QUIC_RETRY_MS
+    // had that whole time and did not answer goes over TCP for QUIC_RETRY_MS, except for a
+    // request that would give it more (a clone's longer connect_ms)
     fn h3_for(&self, url: &Url, key: &Option<String>, deadline: Option<u64>) -> Result<Option<Leased<H3Client>>, HttpError> {
         let Some(make) = self.quic.as_ref() else { return Ok(None) };
         if !url.is_https() || self.proxy.as_ref().and_then(|p| p.for_url(url)).is_some() {
@@ -1151,15 +1177,15 @@ impl Client {
         }
         let origin = format!("{}:{}", url.host, url.port);
         let now = plat::time_us();
+        let full = now + self.connect_ms as u64 * 1000;
+        let until = deadline.map_or(full, |d| d.min(full));
         {
             let mut failed = self.quic_failed.lock();
-            failed.retain(|(_, until)| *until > now);
-            if failed.iter().any(|(o, _)| *o == origin) {
+            failed.retain(|f| f.until > now);
+            if failed.iter().any(|f| f.origin == origin && until.saturating_sub(now) <= f.us) {
                 return Ok(None);
             }
         }
-        let full = now + self.connect_ms as u64 * 1000;
-        let until = deadline.map_or(full, |d| d.min(full));
         // no lookup for a request whose time is over (as TCP's open)
         if deadline.is_some_and(|d| plat::time_us() >= d) {
             return Err(HttpError::Net(timed_out()));
@@ -1215,7 +1241,11 @@ impl Client {
             // remembered only when the server had the whole connect_ms and stayed silent in
             // every attempt (not cut by the deadline or the lookup, no error at once on this side)
             if tried > 0 && silent && until == full && granted + 50 >= self.connect_ms as u64 {
-                self.quic_failed.lock().push((origin, plat::time_us() + QUIC_RETRY_MS * 1000));
+                let us = self.connect_ms as u64 * 1000;
+                let mut failed = self.quic_failed.lock();
+                // (it covers the ones of less time before it; one of more time stays beside it)
+                failed.retain(|f| f.origin != origin || f.us > us);
+                failed.push(QuicFailed { origin, us, until: plat::time_us() + QUIC_RETRY_MS * 1000 });
             }
             return Ok(None);
         };

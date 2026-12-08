@@ -4,9 +4,10 @@ implementations (Linux).
     python tools/quic_check.py [--only aioquic|openssl|h3] [--no-python]
 
 Needs build/linux/coretest (python build_rs.py app coretest --target linux).  aioquic comes from
-PyPI into build/py-aioquic (pip install --target, wheels only, on the first run) and runs with
-python -I; OpenSSL's s_client -quic is the system's.  Nothing else is installed, no setting
-changes: the servers run as this user on free ports of 127.0.0.1.
+PyPI into build/py-aioquic-... (pip install --target, wheels only, on the first run; the name goes on
+with the versions, the platform and the Python) and runs with python -I; OpenSSL's s_client -quic is
+the system's.  Nothing else is installed, no setting changes: the servers run as this user on free
+ports of 127.0.0.1.
 
   aioquic   aioquic's client against netio's server (coretest --quic-serve, HTTP/0.9 of the interop
             runner, "hq-interop"): 5 MB down, 20 streams at once, a resumption, 0-RTT, a key
@@ -366,7 +367,8 @@ async def server(port, cert, key, mode):
     c.load_cert_chain(cert, key)
     store = {}
     await serve("127.0.0.1", port, configuration=c, create_protocol=H3 if mode == "h3" else Hq,
-                session_ticket_fetcher=store.pop, session_ticket_handler=lambda t: store.__setitem__(t.ticket, t),
+                # (a ticket is good once: none for one that was used, the handshake is a full one then)
+                session_ticket_fetcher=lambda t: store.pop(t, None), session_ticket_handler=lambda t: store.__setitem__(t.ticket, t),
                 retry=(mode == "retry"))
     print("ready", flush=True)
     await asyncio.Future()
@@ -383,7 +385,7 @@ if __name__ == "__main__":
 def ensure_aioquic():
     """aioquic and pylsqpack to import from PY (the kept folder, or this run's own) -> why not, or """""
     global PY
-    # the versions of the documented runs (docs/EXTERNAL_SUITES.md); delete build/py-aioquic for
+    # the versions of the documented runs (docs/EXTERNAL_SUITES.md); delete build/py-aioquic-* for
     # them anew
     packages, why = pypi_dir.ensure(PY, ["aioquic", "pylsqpack"], ["--only-binary", ":all:", "aioquic==1.9.2", "pylsqpack==1.1.3"], 600)
     PY = packages or PY

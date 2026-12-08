@@ -163,17 +163,7 @@ fn qpack_part(t: &mut T) {
     // the section by hand (an encoder would send the shorter literal): no table, a literal name
     // "x", the value Huffman-coded with its length as a 7-bit prefix integer
     let mut sec = alloc::vec![0x00, 0x00, 0x21, b'x'];
-    if hv.len() < 127 {
-        sec.push(0x80 | hv.len() as u8);
-    } else {
-        sec.push(0xff);
-        let mut r = hv.len() - 127;
-        while r >= 128 {
-            sec.push((r as u8 & 0x7f) | 0x80);
-            r >>= 7;
-        }
-        sec.push(r as u8);
-    }
+    put_prefixed(&mut sec, 0x80, 7, hv.len() as u64);
     sec.extend_from_slice(&hv);
     let mut small = Decoder::new(0, 0, 128);
     t.check(&format!("qpack: a field within the list's limit decoded, its Huffman code longer than that ({} bytes)", sec.len()), sec.len() > 128 && matches!(small.decode(0, &sec), Ok(Decoded::Fields(g)) if names(&g) == names(&tildes)));
@@ -228,26 +218,12 @@ fn qpack_part(t: &mut T) {
     t.check(&format!("qpack: a blocked section longer than the field list's limit allows is refused, not kept ({fits:?}, {over:?})"), matches!(fits, Ok(Decoded::Blocked)) && over.is_err());
     // an insert of a value that fits the table (96 KiB of 128 KiB) Huffman-coded to more than
     // the old bound of what may wait (bytes of 30-bit codes: 360 KiB), in two pieces: taken
-    let int = |out: &mut Vec<u8>, first: u8, n: u32, v: usize| {
-        let max = (1usize << n) - 1;
-        if v < max {
-            out.push(first | v as u8);
-        } else {
-            out.push(first | max as u8);
-            let mut r = v - max;
-            while r >= 128 {
-                out.push((r as u8 & 0x7f) | 0x80);
-                r >>= 7;
-            }
-            out.push(r as u8);
-        }
-    };
     let mut hv = Vec::new();
     netpkt::hpack::huffman_encode(&alloc::vec![0x16u8; 96 << 10], &mut hv);
     let mut ins = Vec::new();
-    int(&mut ins, 0x20, 5, 128 << 10);
+    put_prefixed(&mut ins, 0x20, 5, 128 << 10);
     ins.extend_from_slice(&[0x41, b'x']);
-    int(&mut ins, 0x80, 7, hv.len());
+    put_prefixed(&mut ins, 0x80, 7, hv.len() as u64);
     ins.extend_from_slice(&hv);
     let mut big = Decoder::new(128 << 10, 0, 1 << 20);
     let cut = 200 << 10;
@@ -1473,6 +1449,8 @@ fn netio_part(t: &mut T) {
         let scfg = netio::tls::ServerConfig::new(p.server.clone());
         let gate = Arc::new(core::sync::atomic::AtomicBool::new(false));
         let g2 = gate.clone();
+        let entered = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let e2 = entered.clone();
         let others = Arc::new(core::sync::atomic::AtomicU32::new(0));
         let o2 = others.clone();
         let gated: netio::server::Handler = Arc::new(move |r: &netio::http::Request| {
@@ -1480,6 +1458,7 @@ fn netio_part(t: &mut T) {
                 o2.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
                 return handler(r);
             }
+            e2.store(true, core::sync::atomic::Ordering::SeqCst);
             let start = plat::time_us();
             while !g2.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - start < 5_000_000 {
                 plat::sleep_ms(2);
@@ -1491,19 +1470,26 @@ fn netio_part(t: &mut T) {
                 let tls1 = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
                 match netio::h3::H3Client::connect(&one.local_addr(), tls1, netio::quic::Options::default()) {
                     Ok(c1) => {
-                        // the first handler waits for the gate, opened once the second request
-                        // is open (an error too): that one comes before the first answer and its
-                        // GOAWAY; the handler waits 5 s at most
+                        // the second request goes once the first's handler runs (within 5 s), which
+                        // waits for the gate, opened once the second is open (an error too): that
+                        // one comes before the first answer and its GOAWAY; the handler waits 5 s
+                        // at most
                         let slow = netio::h2::request_fields("GET", "https", "localhost", "/gate", &netio::http::Headers::new());
                         let rq = netio::h2::request_fields("GET", "https", "localhost", "/10", &netio::http::Headers::new());
-                        let (a, b) = (c1.open(&slow, &[], None), c1.open(&rq, &[], None));
+                        let a = c1.open(&slow, &[], None);
+                        let t0 = plat::time_us();
+                        while a.is_ok() && !entered.load(core::sync::atomic::Ordering::SeqCst) && plat::time_us() - t0 < 5_000_000 {
+                            plat::sleep_ms(2);
+                        }
+                        let running = entered.load(core::sync::atomic::Ordering::SeqCst);
+                        let b = c1.open(&rq, &[], None);
                         gate.store(true, core::sync::atomic::Ordering::SeqCst);
                         let ha = a.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
                         let hb = b.as_ref().ok().map(|id| c1.head(*id, None).map(|(s, _)| s));
                         // the refusal of the stream (HttpError::Bad), not the connection's end
                         // and its handler not called
                         let called = others.load(core::sync::atomic::Ordering::SeqCst);
-                        t.check(&format!("h3 netio: max_requests 1: the first of two answered, the second refused to go again, its handler not called ({called})"), matches!(ha, Some(Ok(200))) && matches!(hb, Some(Err((netio::client::HttpError::Bad, true)))) && called == 0);
+                        t.check(&format!("h3 netio: max_requests 1: the first of two answered, the second refused to go again, its handler not called ({called}; the first's running before {running})"), running && matches!(ha, Some(Ok(200))) && matches!(hb, Some(Err((netio::client::HttpError::Bad, true)))) && called == 0);
                     }
                     Err(e) => t.check(&format!("h3 netio: a client of the max_requests server ({})", e), false),
                 }
@@ -1855,6 +1841,19 @@ fn netio_part(t: &mut T) {
     let tried2 = drain(&mute);
     t.check("h3 netio: an origin silent over QUIC: the first request tries QUIC for connect_ms, then TCP", mute.is_some() && r1.as_ref().ok() == Some(&200) && ms1 >= 350 && tried1 > 0);
     t.check("h3 netio: ... the next goes over TCP without a QUIC attempt (the failure remembered)", r2.as_ref().ok() == Some(&200) && tried2 == 0);
+    // a clone (it shares the failures) that would give the origin more time tries QUIC again; then
+    // none does that gives it no more, whichever limit is the shorter
+    let with = |connect_ms: u32, deadline_ms: u32| {
+        let mut k = c.clone();
+        k.connect_ms = connect_ms;
+        k.deadline_ms = deadline_ms;
+        let (r, ms) = timed(&k);
+        (r.ok(), ms, drain(&mute) > 0)
+    };
+    let (shorter, longer) = (with(200, 0), with(800, 0));
+    let after = [with(400, 0), with(800, 0), with(60_000, 700)];
+    t.check(&format!("h3 netio: ... a clone that gives the origin more time (800 ms) tries QUIC again, one that does not (200 ms) goes over TCP ({shorter:?}, {longer:?})"), shorter.0 == Some(200) && !shorter.2 && longer.0 == Some(200) && longer.2 && longer.1 >= 700);
+    t.check(&format!("h3 netio: ... after that, none of up to 800 ms tries it (400, 800, a deadline of 700: {after:?})"), after.iter().all(|a| a.0 == Some(200) && !a.2));
     let (r3, ms3) = timed(&make(5000, 300));
     let timed_out = matches!(&r3, Err(HttpError::Net(e)) if e.kind == plat::net::NetErrorKind::TimedOut);
     t.check("h3 netio: ... a deadline of 300 ms ends the QUIC wait (connect_ms 5000): TimedOut after it", timed_out && (250..1500).contains(&ms3));

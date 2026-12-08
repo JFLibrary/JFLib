@@ -99,6 +99,10 @@ pub trait Stream: Send + Sync {
     fn write_all(&self, buf: &[u8]) -> NetResult<()>;
     /// timeouts for the following reads / writes (None: block)
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>);
+    /// when the following writes have ended (plat::time_us; None: no such end), beside the write
+    /// timeout, which a write_all in many parts may begin again and again.  TCP and TLS over it keep to
+    /// it; a stream that does not know it (the default) has the write timeout alone
+    fn set_write_deadline(&self, _by: Option<u64>) {}
     /// no more writes from this side
     fn shutdown(&self) {}
     /// whether bytes (or the end) can be read within `ms`
@@ -127,6 +131,9 @@ impl Stream for TcpStream {
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
         self.set_read_timeout(read_ms);
         self.set_write_timeout(write_ms);
+    }
+    fn set_write_deadline(&self, by: Option<u64>) {
+        TcpStream::set_write_deadline(self, by);
     }
     fn shutdown(&self) {
         let _ = self.shutdown_write();

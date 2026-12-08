@@ -5,8 +5,9 @@
 Needs build/linux/coretest (python build_rs.py app coretest --target linux), curl with HTTP/2
 (nghttp2) and Node (its http2 module).  h2spec runs in Docker (summerwind/h2spec, pulled on the
 first run; through `sg docker` while the user's docker group is not active in this session yet);
-Python's hpack comes from PyPI into build/py-h2 (pip install --target, on the first run).  Nothing
-else is installed, no setting changes: the servers run as this user on free ports of 127.0.0.1.
+Python's hpack comes from PyPI into build/py-h2-... (pip install --target, on the first run; the name
+goes on with the platform and the Python).  Nothing else is installed, no setting changes: the servers
+run as this user on free ports of 127.0.0.1.
 
   curl     curl's HTTP/2 against netio's server (coretest --h2-serve): h2c with prior knowledge
            and TLS with ALPN h2 (2 MB down, 1.5 MB up and back, a streamed answer, HEAD), and
@@ -327,7 +328,10 @@ def h2spec_side(t, plain, tls):
     print("h2spec: the conformance suite against netio's server")
     if docker(["image", "inspect", H2SPEC]).returncode != 0:
         print(f"  (h2spec: pulling {H2SPEC})")
-        docker(["pull", "-q", H2SPEC])
+        pull = docker(["pull", "-q", H2SPEC])
+        if pull.returncode != 0:
+            t.check(False, f"h2spec: its image {H2SPEC} pulled", f"status {pull.returncode}: " + pull.stderr[-300:])
+            return
     for name, args, known in (("TLS", ["-t", "-k", "-p", str(tls), "-P", "/big"], []), ("h2c", ["-p", str(plain), "-P", "/big"], ["Sends invalid connection preface"])):
         # a name of its own: a run past its time is removed (killing the docker client leaves the
         # container running in the daemon, still sending to the server the next run checks)

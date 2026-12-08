@@ -695,6 +695,10 @@ impl Stream for TlsStream {
         self.inner.set_timeouts(read_ms, write_ms);
     }
 
+    fn set_write_deadline(&self, by: Option<u64>) {
+        self.inner.set_write_deadline(by);
+    }
+
     fn shutdown(&self) {
         self.conn.lock().close();
         let _ = self.flush();

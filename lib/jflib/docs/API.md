@@ -30147,7 +30147,8 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             (netd keeps them, names go through getaddrinfo)
   TcpListener::bind(&addr) / accept() / accept_timeout(ms) / local_addr()
   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
-            set_read_timeout / set_write_timeout (ms, None = block), set_nodelay,
+            set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
+            of all writes), set_nodelay,
             shutdown_write, peer_addr / local_addr, wait_readable(ms)
   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
@@ -30348,6 +30349,10 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
   bounds each wait, not the whole write: a write takes what fits and returns that count, so
   write_all waits anew after each part -- a slow peer that keeps reading gets everything, one
   that stops reading ends it with TimedOut
+- **`fn set_write_deadline(&self, by: Option<u64>)`**
+  when every write has ended (time_us; None: no such end), beside the write timeout: a write that
+  waits for room ends there with TimedOut, and past it none begins -- so write_all keeps to it as
+  a whole, however steadily a slow peer reads
 - **`fn set_nodelay(&self, on: bool) -> NetResult<()>`**
 - **`fn set_keepalive(&self, on: bool) -> NetResult<()>`**
 - **`fn peer_uid(&self) -> Option<u32>`**
@@ -30360,9 +30365,9 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
   exactly buf.len() bytes (NetErrorKind::Eof if the peer closes first)
 - **`fn write(&self, buf: &[u8]) -> NetResult<usize>`**
   up to buf.len() bytes.  Without a write timeout the send blocks until the socket took all of
-  buf; with one (set_write_timeout) it takes what fits once there is room within the timeout
-  -- perhaps a part -- and never waits longer (TimedOut when no room came), also beside other
-  threads' writes on the same stream
+  buf; with one (set_write_timeout), or a deadline (set_write_deadline), it takes what fits once
+  there is room within them -- perhaps a part -- and never waits longer (TimedOut when no room
+  came), also beside other threads' writes on the same stream
 - **`fn write_all(&self, mut buf: &[u8]) -> NetResult<()>`**
 - **`fn wait_readable(&self, ms: u32) -> NetResult<bool>`**
   whether data (or the end) is waiting, within `ms`
@@ -48037,6 +48042,10 @@ Re-exports: `x509::der`
   - `fn write_all(&self, buf: &[u8]) -> NetResult<()>`
   - `fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>)`
     timeouts for the following reads / writes (None: block)
+  - `fn set_write_deadline(&self, _by: Option<u64>)`
+    when the following writes have ended (plat::time_us; None: no such end), beside the write
+    timeout, which a write_all in many parts may begin again and again.  TCP and TLS over it keep to
+    it; a stream that does not know it (the default) has the write timeout alone
   - `fn shutdown(&self)`
     no more writes from this side
   - `fn wait_readable(&self, _ms: u32) -> bool`
@@ -48397,9 +48406,9 @@ answer the request is a timeout (timeout_ms, the deadline), not TCP -- except a 
 refused or a connection that ended before any answer, which goes again over TCP when its
 method is idempotent.  A handshake this side's TLS refused (the server's certificate) is an
 error, never TCP under another trust.  An origin silent over QUIC for all of connect_ms goes
-over TCP for QUIC_RETRY_MS before QUIC is tried again (the client and its clones remember it;
-an error at once is not remembered).  With a pool, one connection an origin's requests share,
-as HTTP/2's.
+over TCP for QUIC_RETRY_MS before QUIC is tried again (the client and its clones remember it, a
+clone with a longer connect_ms tries again sooner; an error at once is not remembered).  With a
+pool, one connection an origin's requests share, as HTTP/2's.
 
 The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -48489,7 +48498,8 @@ that ends past the deadline, done or failed, is TimedOut).
     connection among all of the origin's requests through the same settings callback, so
     what it gives depends on the origin alone (a client of other settings makes connections
     of its own).  A server that does not answer over QUIC within connect_ms gets the request
-    over TCP, and so do its next ones for QUIC_RETRY_MS.  None: TCP only
+    over TCP, and so do its next ones for QUIC_RETRY_MS (one that would give it more time than
+    it had, through a clone with a longer connect_ms, tries QUIC again).  None: TCP only
 
 ```rust
 /// how long an origin that did not answer over QUIC (Client::quic) goes over TCP before QUIC is
@@ -59305,7 +59315,8 @@ makes this side work for nothing (ENHANCE_YOUR_CALM): reset_budget counts stream
 opened and reset (Rapid Reset, CVE-2023-44487) and streams this side reset for the peer's faults
 (MadeYouReset, CVE-2025-8671), refused ones too; noise_budget counts frames that carry no work
 (PING, SETTINGS, PRIORITY, empty DATA and CONTINUATION, unknown types).  A stream that ends
-normally and data that comes earn them back.  Without a clock: rates are the embedder's.
+normally (not one answered 431) and data that comes earn them back.  Without a clock: rates are
+the embedder's.
 ```
 
 ```rust

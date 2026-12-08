@@ -1,11 +1,14 @@
 """packages from PyPI in a folder of their own under build/ (pip install --target), kept for later
 runs (h2_check.py, quic_check.py)
 
+The kept folder's name says what is in it and what can import it: the versions asked for, the
+platform and the Python's ABI (py-aioquic-aioquic-1.9.2-pylsqpack-1.1.3-linux-x86_64-cpython-314-
+x86_64-linux-gnu), since wheels hold compiled modules.  Another Python, another system on the same
+tree or other versions have a folder of their own, and each run finds its own again.
+
 An install goes into a folder of the run's own beside the kept one and takes its name only once it
 is whole (a rename): runs at the same time each see a complete install, and one that fails or runs
-out of time removes its own files, never another's.  Where the name is taken by other versions, the
-install is kept under a name with its own (py-aioquic-aioquic-1.9.2-pylsqpack-1.1.3): the other one
-stays for a run that may use it, and later runs find this one.
+out of time removes its own files, never another's.
 """
 import atexit
 import os
@@ -13,19 +16,21 @@ import re
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
 from pathlib import Path
 
 
 def ensure(dest, packages, args, timeout):
-    """`packages` (a folder of each) in `dest`, in the versions `args` ask for ("name==1.2"), installed
-    with pip's `args` if one is not there -> (the folder to import from, "") or (None, why), within
-    `timeout` seconds"""
+    """`packages` (a folder of each) in a folder whose name starts with `dest`, in the versions `args`
+    ask for ("name==1.2"), for this Python, installed with pip's `args` if one is not there -> (the
+    folder to import from, "") or (None, why), within `timeout` seconds"""
     dest = Path(dest)
     # (a wheel's metadata says its version: NAME-VERSION.dist-info)
     versions = [a.replace("==", "-", 1).lower() for a in args if "==" in a]
-    # the kept folder, and where its name is taken by something else the one with the versions
-    kept = [dest, dest.parent / re.sub(r"[^A-Za-z0-9._-]", "_", "-".join([dest.name] + (versions or packages)))]
+    # (SOABI names the Python and its C library, on some systems not the processor: get_platform)
+    abi = [sysconfig.get_platform(), sysconfig.get_config_var("SOABI") or sys.implementation.cache_tag]
+    kept = dest.parent / re.sub(r"[^A-Za-z0-9._-]", "_", "-".join([dest.name] + (versions or packages) + abi))
 
     def whole_in(d):
         try:
@@ -34,10 +39,9 @@ def ensure(dest, packages, args, timeout):
             return False
         return all((d / p).is_dir() for p in packages) and all(v + ".dist-info" in there for v in versions)
 
-    for d in kept:
-        if whole_in(d):
-            return d, ""
-    print(f"  ({', '.join(packages)}: installing from PyPI under {dest.parent.name}/{dest.name})")
+    if whole_in(kept):
+        return kept, ""
+    print(f"  ({', '.join(packages)}: installing from PyPI into {kept.parent.name}/{kept.name})")
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
         own = Path(tempfile.mkdtemp(prefix=dest.name + "-", dir=dest.parent))
@@ -56,14 +60,14 @@ def ensure(dest, packages, args, timeout):
     finally:
         if not whole:
             shutil.rmtree(own, ignore_errors=True)
-    for d in kept:
-        try:
-            os.rename(own, d)
-            return d, ""
-        except OSError:
-            # another run's install is there (as good), or something else (left alone)
-            if whole_in(d):
-                shutil.rmtree(own, ignore_errors=True)
-                return d, ""
+    try:
+        os.rename(own, kept)
+        return kept, ""
+    except OSError:
+        # another run's install is there (as good), or something else (left alone: this run's own
+        # goes with it)
+        if whole_in(kept):
+            shutil.rmtree(own, ignore_errors=True)
+            return kept, ""
     atexit.register(shutil.rmtree, own, ignore_errors=True)
     return own, ""

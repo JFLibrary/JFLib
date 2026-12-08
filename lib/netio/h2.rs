@@ -265,16 +265,23 @@ impl H2Client {
             None => timeout_ms,
         };
         s.set_timeouts(Some(SLICE_MS), Some(first_ms));
+        if deadline.is_some() {
+            s.set_write_deadline(deadline);
+        }
         let c = Arc::new(H2Client { s, st: Mutex::new(st), cv: Condvar::new(), timeout_ms });
-        let st = c.flush(c.st.lock(), deadline);
+        let mut st = c.flush(c.st.lock(), deadline);
+        if !st.out.is_empty() || deadline.is_some_and(|d| plat::time_us() >= d) {
+            st.err.get_or_insert(timed_out());
+        }
         if let Some(e) = st.err.clone() {
+            // no connection: its drop ends the stream and writes nothing more (no rest of the
+            // preface, no GOAWAY: either would wait past the deadline)
+            st.sock_dead = true;
             return Err(e);
         }
-        if !st.out.is_empty() {
-            return Err(timed_out());
-        }
         drop(st);
-        if first_ms != timeout_ms {
+        if deadline.is_some() {
+            c.s.set_write_deadline(None);
             c.s.set_timeouts(Some(SLICE_MS), Some(timeout_ms));
         }
         Ok(c)

@@ -765,6 +765,16 @@ fn block(e: &mut Encoder, f: &[Field]) -> Vec<u8> {
     b
 }
 
+/// the frames of type ty in out
+fn count(out: &[u8], ty: u8) -> u32 {
+    let (mut n, mut at) = (0, 0);
+    while at + 9 <= out.len() {
+        n += (out[at + 3] == ty) as u32;
+        at += 9 + ((out[at] as usize) << 16 | (out[at + 1] as usize) << 8 | out[at + 2] as usize);
+    }
+    n
+}
+
 /// the code of the GOAWAY a server sent, or of the RST_STREAMs
 fn codes(out: &[u8], ty: u8) -> Vec<u32> {
     let mut v = Vec::new();
@@ -1054,6 +1064,29 @@ fn h2_floods(t: &mut T) {
         id += 2;
     }
     t.check(&format!("Rapid Reset: ENHANCE_YOUR_CALM after {} streams", id / 2), codes(&s.take_out(), h2::GOAWAY) == alloc::vec![h2::ENHANCE_YOUR_CALM] && (id / 2) < 300);
+    // ... a request refused for its list's size (431, whole with its head) between two of them earns
+    // nothing back: the budget of 4 resets ends the connection all the same, each 431 sent
+    let mut cfg = Config::default();
+    cfg.reset_budget = 4;
+    cfg.max_header_list = 1024;
+    let mut s = raw_server(cfg);
+    let mut e = Encoder::new();
+    let (mut id, mut refused, mut heads) = (1u32, 0, 0);
+    while !s.dead() && id < 200 {
+        s.push(&fr(h2::HEADERS, h2::END_HEADERS, id, &block(&mut e, &req("GET", "/"))));
+        s.push(&fr(h2::RST_STREAM, 0, id, &h2::CANCEL.to_be_bytes()));
+        if s.dead() {
+            break;
+        }
+        // (30 of the static table's accept-encoding: 1800 bytes of list in 30)
+        let mut large = block(&mut e, &req("GET", "/"));
+        large.extend([0x90; 30]);
+        s.push(&fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, id + 2, &large));
+        refused += 1;
+        heads += count(&s.take_out(), h2::HEADERS);
+        id += 4;
+    }
+    t.check(&format!("Rapid Reset with a request answered 431 after each: those earn no reset back ({refused} refused, {heads} answers)"), codes(&s.take_out(), h2::GOAWAY) == alloc::vec![h2::ENHANCE_YOUR_CALM] && (1..=5).contains(&refused) && heads == refused);
     // ... while streams that end normally keep the budget full
     let mut s = raw_server(Config::default());
     let mut e = Encoder::new();
@@ -1166,6 +1199,21 @@ fn h2_fields(t: &mut T) {
     t.check("a 204 with content-length", f(&[(":status", "204"), ("content-length", "0")], Kind::Response));
     t.eq("a 304 with content-length (allowed)", h2::check_fields(&fields(&[(":status", "304"), ("content-length", "10")]), Kind::Response), None);
     t.check("an https :authority with userinfo", f(&[(":method", "GET"), (":scheme", "https"), (":authority", "user@example.test"), (":path", "/")], Kind::Request));
+    // http and https name a host, in :authority as in host alone; another scheme's authority is its own
+    let named = |scheme: &str, by: &str, a: &str| {
+        let mut l = alloc::vec![(":method", "GET"), (":scheme", scheme), (":path", "/")];
+        l.insert(if by == "host" { 3 } else { 2 }, (by, a));
+        h2::check_fields(&fields(&l), Kind::Request)
+    };
+    let mut wrong = Vec::new();
+    for by in [":authority", "host"] {
+        for scheme in ["http", "https"] {
+            wrong.extend([":443", ":", "[]", "[]:443", "user@", "user@:443", "user@a"].iter().filter(|a| named(scheme, by, a).is_none()).map(|a| format!("{scheme} {by} {a:?} taken")));
+            wrong.extend(["a", "a:443", "a:", "192.0.2.1:80", "[::1]", "[2001:db8::1]:443"].iter().filter(|a| named(scheme, by, a).is_some()).map(|a| format!("{scheme} {by} {a:?} refused")));
+        }
+    }
+    t.check(&format!("an http or https request names a host: none but a port, empty brackets and userinfo refused, names and bracketed addresses taken ({wrong:?})"), wrong.is_empty());
+    t.eq("another scheme's :authority without a host (its own rules)", named("x", ":authority", ":443"), None);
     t.check("an empty :scheme", f(&[(":method", "GET"), (":scheme", ""), (":authority", "a"), (":path", "/")], Kind::Request));
     t.check("a :scheme that is not one (1x)", f(&[(":method", "GET"), (":scheme", "1x"), (":authority", "a"), (":path", "/")], Kind::Request));
     t.check("HTTPS in capitals gets the web rules (a fragment refused)", f(&[(":method", "GET"), (":scheme", "HTTPS"), (":authority", "a"), (":path", "/a#b")], Kind::Request));
@@ -1486,12 +1534,20 @@ fn h2_clocks(t: &mut T) {
     // a request body of a byte every 100 ms (10 bytes a second)
     if let Some((tcp, mut c)) = raw_client(t, port, Config::default()) {
         let id = c.request(&req("POST", "/echo"), false);
-        let seen = watch(&tcp, &mut c, 4000, &mut |c, _| {
+        let mut from = None;
+        let seen = watch(&tcp, &mut c, 4000, &mut |c, ms| {
             if let Some(id) = id {
                 c.send(id, b"x");
+                from.get_or_insert(ms);
             }
         }, &never);
-        t.check("a body of 10 bytes a second: the connection ends after read_ms", matches!(seen, Seen::End(ms) if ms < 1800));
+        // read_ms is 500: open until then (a little less: the server's clock starts with the head),
+        // counted from the body's first byte
+        let open = match (&seen, from) {
+            (Seen::End(ms), Some(from)) => Some(ms - from),
+            _ => None,
+        };
+        t.check(&format!("a body of 10 bytes a second: the connection ends after read_ms, not before ({open:?} ms after its first byte)"), open.is_some_and(|ms| (400..1800).contains(&ms)));
     }
     // PINGs do not keep an idle connection
     if let Some((tcp, mut c)) = raw_client(t, port, Config::default()) {
@@ -1883,14 +1939,31 @@ fn h2_client_waits(t: &mut T) {
     // a connection made for a request with a deadline: its preface goes within that (a peer that takes
     // nothing: 100 ms, not the connection's 5 s), and later writes have the connection's timeout
     {
-        let stuck = WriteFor(Arc::new(plat::sync::Mutex::new(Vec::new())), true);
+        let peer = |takes: Takes| WriteFor { log: Arc::new(plat::sync::Mutex::new(Vec::new())), by: Arc::new(plat::sync::Mutex::new(None)), calls: Arc::new(plat::sync::Mutex::new(Vec::new())), takes };
         let t0 = plat::time_us();
-        let r = netio::h2::H2Client::new_by(alloc::boxed::Box::new(stuck), 5000, Some(t0 + 100_000));
+        let r = netio::h2::H2Client::new_by(alloc::boxed::Box::new(peer(Takes::Nothing)), 5000, Some(t0 + 100_000));
         let ms = (plat::time_us() - t0) / 1000;
-        let over = netio::h2::H2Client::new_by(alloc::boxed::Box::new(WriteFor(Arc::new(plat::sync::Mutex::new(Vec::new())), false)), 5000, Some(plat::time_us()));
-        let log = Arc::new(plat::sync::Mutex::new(Vec::new()));
-        let fine = netio::h2::H2Client::new_by(alloc::boxed::Box::new(WriteFor(log.clone(), false)), 5000, Some(plat::time_us() + 1_000_000)).is_ok();
-        let set = log.lock().clone();
+        let over = netio::h2::H2Client::new_by(alloc::boxed::Box::new(peer(Takes::All)), 5000, Some(plat::time_us()));
+        let good = peer(Takes::All);
+        let (log, by) = (good.log.clone(), good.by.clone());
+        let fine = netio::h2::H2Client::new_by(alloc::boxed::Box::new(good), 5000, Some(plat::time_us() + 1_000_000)).is_ok();
+        let (set, left) = (log.lock().clone(), *by.lock());
+        // one whose preface went, but after the deadline, is no connection: it goes without a GOAWAY
+        // (a write of up to the connection's timeout), as one whose preface never went goes without it;
+        // one made in time says it
+        let calls_of = |takes: Takes| {
+            let p = peer(takes);
+            let calls = p.calls.clone();
+            let made = netio::h2::H2Client::new_by(alloc::boxed::Box::new(p), 5000, Some(plat::time_us() + 100_000)).is_ok();
+            let calls = calls.lock().clone();
+            (made, calls)
+        };
+        t.eq("a connection whose preface went too late writes nothing more as it goes, nor one whose time was over before it, one in time its GOAWAY (made, its calls)", [calls_of(Takes::Late), calls_of(Takes::Over), calls_of(Takes::Nothing), calls_of(Takes::All)], [(false, alloc::vec!["write", "shutdown"]), (false, alloc::vec!["shutdown"]), (false, alloc::vec!["write", "shutdown"]), (true, alloc::vec!["write", "write", "shutdown"])]);
+        // a byte each 50 ms: no wait comes near a timeout, all of it would take seconds
+        let t1 = plat::time_us();
+        let slow = netio::h2::H2Client::new_by(alloc::boxed::Box::new(peer(Takes::Slowly)), 5000, Some(t1 + 200_000));
+        let slow_ms = (plat::time_us() - t1) / 1000;
+        t.check(&format!("... also where the peer takes it byte by byte ({:?} after {slow_ms} ms), and the deadline goes with it ({left:?})", slow.as_ref().err().map(|e| format!("{e}"))), slow.as_ref().err().is_some_and(&timed_out) && (150..1500).contains(&slow_ms) && left.is_none());
         t.check(&format!("a connection's preface keeps to its request's deadline ({:?} after {ms} ms; past it {:?}; in time {fine}, write timeouts {set:?})", r.as_ref().err().map(|e| format!("{e}")), over.as_ref().err().map(|e| format!("{e}"))), r.as_ref().err().is_some_and(&timed_out) && (80..2000).contains(&ms) && over.as_ref().err().is_some_and(&timed_out) && fine && set.len() == 2 && set[0] <= 1000 && set[1] == 5000);
     }
     // a server that answers with one 103 and then ends the connection: no hint to go again (the
@@ -2109,24 +2182,68 @@ impl netio::Stream for Recorded {
     fn set_timeouts(&self, _: Option<u32>, _: Option<u32>) {}
 }
 
-/// a peer whose writes are taken at once, or (true) not at all: the write timeout passes then; the write
-/// timeouts set
-struct WriteFor(Arc<plat::sync::Mutex<Vec<u32>>>, bool);
+/// what a peer takes of a write: all at once (also where 50 ms past the write deadline went by as it was
+/// set), all but 50 ms after the write deadline, nothing (the write timeout passes then), or a byte each
+/// 50 ms, as TCP's write_all waits anew after each part, up to the write deadline
+#[derive(Clone, Copy, PartialEq)]
+enum Takes {
+    All,
+    Over,
+    Late,
+    Nothing,
+    Slowly,
+}
+
+/// such a peer, with the write timeouts set in turn, the write deadline set now and the calls that write
+/// or end
+struct WriteFor {
+    log: Arc<plat::sync::Mutex<Vec<u32>>>,
+    by: Arc<plat::sync::Mutex<Option<u64>>>,
+    calls: Arc<plat::sync::Mutex<Vec<&'static str>>>,
+    takes: Takes,
+}
 
 impl netio::Stream for WriteFor {
     fn read(&self, _: &mut [u8]) -> plat::net::NetResult<usize> {
         Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0))
     }
-    fn write_all(&self, _: &[u8]) -> plat::net::NetResult<()> {
-        if self.1 {
-            let ms = self.0.lock().last().copied().unwrap_or(0);
-            plat::sleep_ms(ms.min(8000));
-            return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+    fn write_all(&self, b: &[u8]) -> plat::net::NetResult<()> {
+        let late = || Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+        self.calls.lock().push("write");
+        match self.takes {
+            Takes::All | Takes::Over => Ok(()),
+            Takes::Late => {
+                let by = self.by.lock().unwrap_or(0);
+                plat::sleep_ms((by.saturating_sub(plat::time_us()) / 1000) as u32 + 50);
+                Ok(())
+            }
+            Takes::Nothing => {
+                let ms = self.log.lock().last().copied().unwrap_or(0);
+                plat::sleep_ms(ms.min(8000));
+                late()
+            }
+            Takes::Slowly => {
+                for _ in b {
+                    if self.by.lock().is_some_and(|by| plat::time_us() >= by) {
+                        return late();
+                    }
+                    plat::sleep_ms(50);
+                }
+                Ok(())
+            }
         }
-        Ok(())
     }
     fn set_timeouts(&self, _: Option<u32>, write_ms: Option<u32>) {
-        self.0.lock().push(write_ms.unwrap_or(u32::MAX));
+        self.log.lock().push(write_ms.unwrap_or(u32::MAX));
+    }
+    fn set_write_deadline(&self, by: Option<u64>) {
+        *self.by.lock() = by;
+        if let (Takes::Over, Some(by)) = (self.takes, by) {
+            plat::sleep_ms((by.saturating_sub(plat::time_us()) / 1000) as u32 + 50);
+        }
+    }
+    fn shutdown(&self) {
+        self.calls.lock().push("shutdown");
     }
 }
 
