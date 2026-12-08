@@ -1,0 +1,212 @@
+// (GAME2 wave 4b) simplify: references by hand and by brute force.  A flat grid goes to two triangles without moving
+// its outline (error 0, the same area); a sphere keeps a closed, outward surface whose sampled distance from the
+// original stays near the estimated error, with every vertex one of the original's (no new values) and its UV seam
+// whole; a cylinder keeps its hard edges on its caps; small pieces go whole; borders locked meet their neighbour
+// without a crack; deviation() against every triangle by brute force; the same bits twice.
+
+use alloc::vec;
+use alloc::vec::Vec;
+
+use crate::math::Vec3;
+use crate::simplify::*;
+use crate::{Mesh, cuboid, cylinder, sphere};
+
+/// a grid of n x n quads in the plane y = 0 from (0, 0) to (size, size), UV in metres, normals up
+fn grid(n: usize, size: f64, x0: f64) -> Mesh {
+    let mut positions = Vec::new();
+    let mut indices = Vec::new();
+    for j in 0..=n {
+        for i in 0..=n {
+            positions.push(Vec3::new(x0 + size * i as f64 / n as f64, 0.0, size * j as f64 / n as f64));
+        }
+    }
+    let at = |i: usize, j: usize| (j * (n + 1) + i) as u32;
+    for j in 0..n {
+        for i in 0..n {
+            // counter-clockwise from above (+y): (i, j), (i, j + 1), (i + 1, j + 1)
+            indices.extend_from_slice(&[at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i + 1, j)]);
+        }
+    }
+    let mut m = Mesh::from_triangles(positions, indices).unwrap();
+    m.normals = vec![Vec3::Y; m.vertex_count()];
+    m.uvs = m.positions.iter().map(|p| [p.x, p.z]).collect();
+    m
+}
+
+/// whether every vertex of `b` (position, normal, UV) is a vertex of `a`
+fn subset(a: &Mesh, b: &Mesh) -> bool {
+    (0..b.vertex_count()).all(|v| (0..a.vertex_count()).any(|w| a.positions[w] == b.positions[v] && a.normals[w] == b.normals[v] && a.uvs[w] == b.uvs[v]))
+}
+
+/// the distance of p from the closest triangle of m, every triangle tried (the reference of deviation())
+fn brute(m: &Mesh, p: Vec3) -> f64 {
+    let mut best = f64::INFINITY;
+    for t in 0..m.triangle_count() {
+        let c = m.corners(t);
+        let (_, d2) = crate::bvh::closest_on_triangle(p, &c);
+        best = best.min(crate::math::sqrt(d2));
+    }
+    best
+}
+
+#[test]
+fn flat_grid_to_two_triangles() {
+    let g = grid(12, 3.0, 0.0);
+    let s = simplify(&g, &Options::new(2)).unwrap();
+    assert_eq!(s.mesh.triangle_count(), 2, "a flat square needs two triangles");
+    assert_eq!(s.error, 0.0, "a plane moves nothing");
+    assert!((s.mesh.area() - 9.0).abs() < 1e-12, "area {}", s.mesh.area());
+    let b = s.mesh.bounds().unwrap();
+    assert_eq!((b.min, b.max), (Vec3::ZERO, Vec3::new(3.0, 0.0, 3.0)), "the outline stays");
+    assert!(subset(&g, &s.mesh));
+    // the four corners are the only points left
+    assert_eq!(s.mesh.point_count(), 4);
+}
+
+#[test]
+fn sphere_stays_closed_and_close() {
+    let m = sphere(1.0, 48, 24).unwrap();
+    let n = m.triangle_count();
+    for share in [0.5, 0.25, 0.1] {
+        let target = (n as f64 * share) as usize;
+        let s = simplify(&m, &Options::new(target)).unwrap();
+        let r = s.mesh.check();
+        assert!(s.mesh.triangle_count() <= target, "{share}: {} triangles for {target}", s.mesh.triangle_count());
+        assert!(r.closed() && r.outward() && r.degenerate == 0, "{share}: {:?}", r);
+        assert_eq!(r.components, 1);
+        assert!(subset(&m, &s.mesh), "no new vertex values");
+        let d = deviation(&m, &s.mesh).max(deviation(&s.mesh, &m));
+        // the sampled distance is of the order of the estimate (a sphere's chords: never far beyond it)
+        assert!(d <= 4.0 * s.error + 1e-12 && d > 0.0, "{share}: distance {d}, estimate {}", s.error);
+        // a tenth of the triangles still holds the volume within 10 % (the inscribed polyhedra of a sphere are smaller)
+        let v = s.mesh.volume();
+        assert!(v > 0.9 * m.volume() && v < 1.0001 * 4.18879020479, "{share}: volume {v}");
+    }
+}
+
+#[test]
+fn uv_seam_and_poles_kept() {
+    // a sphere from the lathe has a UV seam along one meridian (two vertices per point there) and poles
+    let m = sphere(1.0, 32, 16).unwrap();
+    let seam = |m: &Mesh| {
+        let mut per = vec![0usize; m.point_count()];
+        for &p in &m.points {
+            per[p as usize] += 1;
+        }
+        per.iter().filter(|&&k| k == 2).count()
+    };
+    assert!(seam(&m) > 0, "the reference sphere has a seam");
+    let s = simplify(&m, &Options::new(m.triangle_count() / 4)).unwrap();
+    // the seam is still a seam: its points keep two vertices, the UV on its two sides stay apart
+    assert!(seam(&s.mesh) >= 2, "seam points left: {}", seam(&s.mesh));
+    for v in 0..s.mesh.vertex_count() {
+        for w in v + 1..s.mesh.vertex_count() {
+            if s.mesh.points[v] == s.mesh.points[w] {
+                assert_ne!(s.mesh.uvs[v], s.mesh.uvs[w], "two vertices of a point with one UV");
+            }
+        }
+    }
+    // locked seams: no point of the seam moves, the seam keeps all its points
+    let l = simplify(&m, &Options { lock_seams: true, ..Options::new(m.triangle_count() / 4) }).unwrap();
+    assert_eq!(seam(&l.mesh), seam(&m));
+}
+
+#[test]
+fn hard_edges_of_a_cylinder() {
+    let m = cylinder(0.5, 2.0, 64).unwrap();
+    let s = simplify(&m, &Options::new(m.triangle_count() / 3)).unwrap();
+    let r = s.mesh.check();
+    assert!(r.closed() && r.outward(), "{r:?}");
+    let b = s.mesh.bounds().unwrap();
+    assert!((b.min.y - 0.0).abs() < 1e-12 && (b.max.y - 2.0).abs() < 1e-12, "the caps stay at their heights");
+    // every vertex with a cap's normal lies on its cap
+    for v in 0..s.mesh.vertex_count() {
+        let n = s.mesh.normals[v];
+        if n.y > 0.999 {
+            assert!((s.mesh.positions[v].y - 2.0).abs() < 1e-12);
+        }
+        if n.y < -0.999 {
+            assert!(s.mesh.positions[v].y.abs() < 1e-12);
+        }
+    }
+}
+
+#[test]
+fn small_pieces_go_whole() {
+    let big = cuboid(2.0, 2.0, 2.0).unwrap();
+    let screw = cuboid(0.01, 0.01, 0.01).unwrap().translated(Vec3::new(1.2, 1.0, 0.0));
+    let nut = cuboid(0.02, 0.02, 0.02).unwrap().translated(Vec3::new(-1.2, 1.0, 0.0));
+    let m = Mesh::merge(&[&big, &screw, &nut]).unwrap();
+    // (the diagonals: the screw's 17.3 mm, the nut's 34.6 mm)
+    let s = simplify(&m, &Options { drop_below: 0.04, ..Options::new(0) }).unwrap();
+    assert_eq!((s.dropped, s.dropped_triangles), (2, 24));
+    // the box keeps its 12 triangles: every corner is a corner of three hard edges
+    assert_eq!(s.mesh.triangle_count(), 12);
+    let s2 = simplify(&m, &Options { drop_below: 0.02, ..Options::new(0) }).unwrap();
+    assert_eq!(s2.dropped, 1, "only the screw is below 2 cm");
+}
+
+#[test]
+fn locked_borders_meet_without_a_crack() {
+    // two grids side by side, one border shared; each simplified alone with its border locked
+    let a = grid(10, 2.0, 0.0);
+    let b = grid(7, 2.0, 2.0);
+    let o = Options { lock_border: true, ..Options::new(2) };
+    let (sa, sb) = (simplify(&a, &o).unwrap(), simplify(&b, &o).unwrap());
+    assert!(sa.mesh.triangle_count() < a.triangle_count() && sb.mesh.triangle_count() < b.triangle_count());
+    // the points on x = 2 are the same as before on both sides
+    let on = |m: &Mesh| {
+        let mut v: Vec<[u64; 3]> = m.positions.iter().filter(|p| p.x == 2.0).map(|p| p.key()).collect();
+        v.sort_unstable();
+        v.dedup();
+        v
+    };
+    assert_eq!(on(&sa.mesh), on(&a));
+    assert_eq!(on(&sb.mesh), on(&b));
+    // unlocked, the border slides: the outline is kept, its points not
+    let free = simplify(&a, &Options::new(2)).unwrap();
+    assert_eq!(free.mesh.triangle_count(), 2);
+}
+
+#[test]
+fn deviation_against_brute_force() {
+    let m = sphere(1.0, 24, 12).unwrap();
+    let s = simplify(&m, &Options::new(m.triangle_count() / 5)).unwrap();
+    let mut worst = 0.0f64;
+    for t in 0..m.triangle_count() {
+        let [p0, p1, p2] = m.corners(t);
+        for p in [p0, p1, p2, (p0 + p1) * 0.5, (p1 + p2) * 0.5, (p2 + p0) * 0.5, (p0 + p1 + p2) / 3.0] {
+            worst = worst.max(brute(&s.mesh, p));
+        }
+    }
+    let d = deviation(&m, &s.mesh);
+    assert!((d - worst).abs() <= 1e-12, "deviation {d}, brute force {worst}");
+    assert_eq!(deviation(&Mesh::new(), &m), 0.0);
+    assert_eq!(deviation(&m, &Mesh::new()), f64::INFINITY);
+}
+
+#[test]
+fn error_limit_and_chain() {
+    let m = sphere(1.0, 48, 24).unwrap();
+    let s = simplify(&m, &Options { max_error: 0.002, ..Options::new(0) }).unwrap();
+    assert!(s.error <= 0.002 && s.mesh.triangle_count() < m.triangle_count() && s.mesh.triangle_count() > 64, "{} triangles, error {}", s.mesh.triangle_count(), s.error);
+    let chain = lod_chain(&m, &[0.5, 0.25, 0.125], &Options::new(0)).unwrap();
+    assert_eq!(chain.len(), 3);
+    for w in chain.windows(2) {
+        assert!(w[1].mesh.triangle_count() < w[0].mesh.triangle_count() && w[1].error >= w[0].error);
+    }
+}
+
+#[test]
+fn the_same_bits_twice() {
+    let m = sphere(0.7, 40, 20).unwrap().translated(Vec3::new(1e5, 3.0, -2e4));
+    let a = simplify(&m, &Options::new(300)).unwrap();
+    let b = simplify(&m, &Options::new(300)).unwrap();
+    assert_eq!(a.mesh.fingerprint(), b.mesh.fingerprint());
+    assert_eq!(a.error.to_bits(), b.error.to_bits());
+    // far from the origin as near it: a closed surface of the same size (the quadrics are taken about the box's centre;
+    // the positions round differently there, so the choices may differ in detail)
+    let near = simplify(&sphere(0.7, 40, 20).unwrap(), &Options::new(300)).unwrap();
+    assert!(a.mesh.check().closed() && near.mesh.check().closed());
+    assert!((a.error - near.error).abs() < 0.2 * near.error, "{} {}", a.error, near.error);
+}
