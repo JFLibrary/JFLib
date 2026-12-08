@@ -833,6 +833,10 @@ impl App for Diagrammer {
         if cmds_actions::command(self, ui, id) {
             return true;
         }
+        // (JD50) while the master window is open: closing closes it first
+        if master_edit::command(self, ui, id) {
+            return true;
+        }
         // (JD15, UI-12) Schließen and the window's close ask first when there are changes
         if ask_save::command(self, ui, id) {
             return true;

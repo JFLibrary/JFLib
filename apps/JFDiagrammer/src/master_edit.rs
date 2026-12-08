@@ -127,6 +127,20 @@ pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
     }
 }
 
+/// App::command first: while the master window is open, the window's close and Datei › Schließen
+/// close the master window (asking when it has changes), and the drawing's waiting commands do
+/// nothing (a shortcut too) -> handled
+pub(crate) fn command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
+    if !window::is_open(app) {
+        return false;
+    }
+    if id == UIC_CLOSE || id == CLOSE {
+        window::close(app, ui, None);
+        return true;
+    }
+    WAITING.contains(&id)
+}
+
 /// once a pass: the dialogs; Master bearbeiten shows in a shape's menu only for an instance
 pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     if window::shape_master(app).is_none() {
