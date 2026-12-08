@@ -248,6 +248,18 @@ pub fn line(st: &Stats) -> String {
 /// surface that stays against the mesh, at least the pieces dropped), and last no mesh at all below the size at which the
 /// whole mesh is `none_pixels` pixels high
 pub fn levels_of(mesh: &Mesh, radius: f64, o: &Opts, none_pixels: f64) -> Vec<Level> {
+    let mut levels = levels_above(mesh, radius, o, 0.0);
+    // the whole mesh gone below none_pixels: its diameter is that many pixels
+    let none = none_pixels / o.height;
+    if levels.last().is_none_or(|l| none < l.below) {
+        levels.push(Level { mesh: Mesh::new(), error: 2.0 * radius, below: none });
+    }
+    levels
+}
+
+/// (GAME2 wave 4b) the simplified levels of levels_of whose thresholds lie above `floor` (no level of nothing: the caller
+/// ends the chain, with an impostor or none)
+pub fn levels_above(mesh: &Mesh, radius: f64, o: &Opts, floor: f64) -> Vec<Level> {
     let mut levels: Vec<Level> = Vec::new();
     let mut prev = mesh.clone();
     if mesh.triangle_count() >= 64 {
@@ -268,14 +280,12 @@ pub fn levels_of(mesh: &Mesh, radius: f64, o: &Opts, none_pixels: f64) -> Vec<Le
             if levels.last().is_some_and(|l| below >= l.below) {
                 continue;
             }
+            if below <= floor {
+                break;
+            }
             prev = s.mesh.clone();
             levels.push(Level { mesh: s.mesh, error: err, below });
         }
-    }
-    // the whole mesh gone below none_pixels: its diameter is that many pixels
-    let none = none_pixels / o.height;
-    if levels.last().is_none_or(|l| none < l.below) {
-        levels.push(Level { mesh: Mesh::new(), error: 2.0 * radius, below: none });
     }
     levels
 }

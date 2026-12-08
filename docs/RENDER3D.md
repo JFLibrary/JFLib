@@ -59,6 +59,13 @@ for i in &imported.instances { scene.add(*i)?; }
 - **(GAME2 Welle 1c) Gelände** ([Gelände](#gelände-g7j)): `Scene::set_terrain(Option<&TerrainDesc>)`, `update_terrain(&dyn TerrainSource) -> TerrainUpdate`, `invalidate_terrain(min, max)`, `terrain()`, zum Testen `terrain_info() -> Option<TerrainInfo>` und `terrain_textures()`; `TerrainDesc { origin, spacing, levels, block, morph, sharpness, layers }` (`#[non_exhaustive]`, `TerrainDesc::new(TerrainLayer)`, `for_class(GpuClass)`, `window()`, `reach()`, `texture_size()`, `morph_width()`), `TerrainLayer { material, scale }` (`TerrainLayer::new`), der Trait `TerrainSource` (`samples(stufe, x0, z0, b, h, höhen, gewichte)`), `TerrainUpdate { rects, samples, bytes }`, `TerrainInfo { window, texture, morph_start, morph_width, starts, patches, triangles, gpu_bytes }`; `TERRAIN_LEVELS_MAX` (16), `TERRAIN_LAYERS` (4), `TERRAIN_BLOCK_MIN` (4), `TERRAIN_BLOCK_MAX` (62); `TERRAIN_WGSL`, `VS_TERRAIN_SPV`, `FS_TERRAIN_SPV`, `VS_TERRAIN_DEPTH_SPV`.
 - **(GAME2 Welle 2a) Skinning** ([Skinning](#skinning-g7i)): `Renderer::add_skinned_mesh(&MeshData, &SkinData)`, `add_posed_mesh(gehäutet)`, `skin_info(mesh) -> Option<SkinInfo { skinned, posed, joint_count, posed_meshes }>` (`#[non_exhaustive]`), `posed_bounds(mesh, &gelenke)`, zum Testen `vertex_buffer()`; `SkinData { joints, weights, joint_count }`; `Scene::set_joints(id, &[[f32; 12]])`, `joints(id)`, `set_bounds(id, Option<(mitte, radius)>)`, `instance_bounds(id)`, `skin_stats() -> SkinStats { instances, posed, vertices, joints, bytes }` (`#[non_exhaustive]`); `SKIN_JOINTS_MAX` (1024), `SKIN_WGSL`, `CS_SKIN_SPV`; `gltf::upload_skins(&mut renderer, &doc, &imported, szene) -> ImportedSkins { meshes, nodes, notes }`, `SkinnedNode { node, skin, parts }`.
 - **(GAME2 Welle 2b) Das Bild von Stil 1** ([Das Bild von Stil 1](#das-bild-von-stil-1-game2-welle-2b)): `Scene::set_ao(Option<&Ao>)`, `set_soft_shadows(Option<&SoftShadows>)`, `set_bloom(Option<&Bloom>)`, `set_auto_exposure(Option<&AutoExposure>)`, `set_grading(Option<&Lut>)`, `set_sky_light(Option<&SkyLight>)`, ihre Getter `ao`, `soft_shadows`, `bloom`, `auto_exposure`, `grading`, `sky_light`, zum Testen `exposure_buffer()` und `look_path()`; `Ao`, `SoftShadows`, `Bloom`, `AutoExposure`, `SkyLight`, `Detail` (`#[non_exhaustive]`, `new`), `Lut` (`new`, `from_fn`, `identity`, `size`, `data`, `apply`, `SIZE`), `Grade` (`NEUTRAL`, `color`, `lut`); `MaterialDesc::detail`; `TerrainDesc::triplanar`, `normals`; `Quality::ao`, `soft_shadows`, `bloom`; `LOOK_WGSL`, `TERRAIN_LOOK_WGSL`, `HDR_WGSL` und die Wörter ihrer Einstiegspunkte (`FS_LOOK_SPV` … `CS_EXPOSURE_SPV`).
+- **(GAME2 Welle 4b) Detailstufen, Schatten, Impostoren**: `Scene::set_lod_fade(band)`, `lod_fade()` ([Detailstufen
+  überblenden](#detailstufen-überblenden-game2-welle-4b)); `Scene::set_shadow_casters(bool)`, `shadow_casters()` ([Werfer der
+  Schatten](#werfer-der-schatten-game2-welle-4b)); `Renderer::add_impostor(&ImpostorBake)`, `is_impostor(mesh)`,
+  `render3d::impostor::{bake, ImpostorPart, ImpostorBake, IMPOSTOR_ATLAS_MAX, hemi_oct_dir, frame_dir, frame_axes}`
+  ([Impostoren](#impostoren-game2-welle-4b)); `Renderer::reserve_textures(size, srgb, layers)` (Platz in den Arrays vorweg: ein
+  Array wächst durch Kopieren aller Ebenen); `VS_IMPOSTOR_SPV`, `FS_IMPOSTOR_SPV`, `VS_IMPOSTOR_SHADOW_SPV`, `FS_IMPOSTOR_SHADOW_SPV`,
+  `FS_LOOK_IMPOSTOR_SPV`, `FS_LOOK_SPLIT_IMPOSTOR_SPV`.
 - **Die Tabelle der Split-Sum-Näherung**: `DFG`, `DFG_N`, `dfg_table()` ([PBR](#pbr-g5c)).
 - **Umgebungslicht** ([Umgebung](#umgebungslicht-g5c)): `Renderer::set_environment(&EnvironmentData::{Sky(Sky), Faces { size, rgba }})`, `Sky { zenith, horizon, ground, sun, glow }` (`Sky::DEFAULT`, `radiance(richtung)`), `Scene::set_environment(Option<f32>)` (Some(k): die Umgebung mal k statt `Sun::ambient`), zum Testen `Renderer::environment() -> Option<&Environment { size, levels, sh }>`, `env_dir`, `env_face`, `to_half`, `from_half`, `SKY_SIZE`.
 - **Punkt- und Spotlichter** ([Lichter](#punkt--und-spotlichter-g5c)): `Scene::set_lights(&[Light])`, `Scene::lights()`, `Light { kind, pos, direction, color, intensity, range }`, `Light::point(pos, color, intensity, range)`, `LightKind::{Point, Spot { inner, outer }}`; aus glTF `Imported::lights` und `Imported::suns`.
@@ -578,6 +585,87 @@ Geprüft: `render3dtest --test quality` (ohne Gerät: jede Klasse auf beiden Stu
 - **Keine Vereinfachung in der Bibliothek**: Der Aufrufer gibt die Meshes; `render3dtest` erzeugt sie (Kugeln mit weniger Segmenten). glTF bleibt, wie es ist (kein `MSFT_lod`).
 
 **Kleine Objekte auslassen (contribution culling) passt auf denselben Weg**: eine Stufe ohne Mesh. Sie kostet nichts, wenn sie keiner setzt, und gilt wie jede Stufe auch für die Schatten. Für die fernen Schattenkaskaden habe ich zusätzlich eine eigene Grenze in Texeln der Kaskade gebaut und gemessen (eine Wegwerf-Änderung, `Shadows::min_size`): In der Messszene sind die Würfel in der fernsten Kaskade 10 bis 30 Texel groß. Bis 4 Texel ließ sie nichts aus (Tiefe der fernsten Kaskade 1,81 ms gleich), mit 10 Texeln 1,65 ms, mit 30 Texeln fiel alles weg. Ihre 1,8 ms kommen also von der Zahl der Werfer, nicht von winzigen Werfern; eine Grenze, die etwas spart, nähme sichtbare Schatten weg. Die Messung trägt es nicht, die Grenze ist wieder entfernt.
+
+## Detailstufen überblenden (GAME2 Welle 4b)
+
+**`Scene::set_lod_fade(band)`**: Eine Instanz, deren Größe im Band über der Schwelle einer Stufe liegt (`t ≤ Größe < t (1 + band)`),
+wird mit beiden Stufen gezeichnet, die gröbere in den Zellen eines festen 8 × 8-Bayer-Musters unter ihrem Anteil
+`q / 128 = (t (1 + band) − Größe) / (t band)`, die feinere in den übrigen; unter der Schwelle nur die gröbere, wie ohne Band.
+So wächst der Anteil der gröberen Stufe mit dem Abstand stetig, statt an der Schwelle umzuspringen. 0 (die Vorgabe): kein Band,
+jedes Bild wie vorher.
+
+- **Wie es geht**: `cull.wgsl` (`fading`, `add_faded`) legt eine überblendende Instanz in die MASK-Listen der Meshes beider Stufen
+  (die Stufeneinträge in `list_first` nennen sie in ihren bisher leeren Wörtern z und w) und schreibt in die oberen 8 Bit ihres
+  Eintrags der sichtbaren Liste den Anteil (Bit 7 für die feinere Stufe); der Platz bleibt in den unteren 24 Bit. Die
+  Vertex-Shader maskieren den Eintrag (`SLOT_BITS`) und geben die 8 Bit als flaches `fade` weiter; `fs_mask`, `fs_look_mask`
+  und `fs_look_split_mask` verwerfen die Pixel der anderen Stufe (`faded`), zusammen mit dem Alpha-Test. Deckende Instanzen
+  bleiben in ihren deckenden Listen ohne `discard`, nur wer gerade überblendet, geht durch eine MASK-Pipeline. `prepare` legt
+  die MASK-Listen der Stufen mit Platz für alle an, die überblenden können (`fit_lists`).
+- **Die Kaskaden** überblenden nicht: Ihr Block hat kein Band, sie nehmen die Stufe der Kamera wie bisher (der Schatten springt
+  an der Schwelle, die Instanz nicht).
+- **Grenzen**: nicht für durchsichtige Materialien, die Waffe vor der Kamera und Szenen mit 2^24 Plätzen oder mehr (sie springen
+  an der Schwelle). Mit FXAA bleibt das Muster in der Überblendung sichtbar (Rasterpunkte über wenige Bilder); TAA würde es
+  über die Bilder mitteln.
+- **Geprüft**: `render3dtest --test fade` (142 Prüfungen auf Voll und Basis): zwei Platten an einem Ort (feinere links, gröbere
+  rechts, rot und grün über eine Textur) gegen das Muster auf der CPU Pixel für Pixel über, in und unter dem Band, die Einträge
+  der sichtbaren Listen (Platz, Byte des Anteils, MASK-Liste), beide Phasen der Verdeckung und die einfache Sichtbarkeit,
+  gespiegelt, MASK, die Kaskaden ohne einen überblendeten Eintrag, ein Flug, in dem der Anteil der gröberen Platte nie fällt;
+  ein Band ohne Stufen ändert kein Pixel. Die Galerie in sieben Formaten, die Bilder der Teststraße und der Cartoon-Bogen
+  bleiben Byte für Byte gleich.
+
+## Werfer der Schatten (GAME2 Welle 4b)
+
+**`Scene::set_shadow_casters(true)`**: Die Kaskaden lassen Werfer aus, deren Schatten nichts treffen kann, was die Kamera
+sieht. Ein Werfer bei P schattet einen Punkt R nur von R + t L aus (t ≥ 0, L zur Sonne); er liegt also in der Ansicht der
+Kamera, entlang L zur Sonne gezogen. Diese Hülle sind höchstens 12 Ebenen (`shadow::caster_planes`): jede Seite der Ansicht
+(die vier Seiten, die nahe Ebene, die ferne, wenn es eine gibt), deren Normale nicht gegen L zeigt, und für jedes Paar aus
+einer, die gegen L zeigt (a), und einer, die es nicht tut (b), die positive Kombination (b·L) a + (−a·L) b, die parallel zu L
+liegt. Sie gilt für die Hülle, ob die beiden Seiten eine Kante teilen oder nicht (eine positive Kombination gültiger
+Ungleichungen), und ist entlang ihrer gemeinsamen Kanten genau. Die Kugel eines Werfers wächst um die Reichweite der Filter
+seiner Kaskade (Versatz entlang der Normale, PCF, die Suche der weichen Schatten: 8 Texel plus `max_texels`), dann
+`in_view` in `cull.wgsl` gegen die Ebenen (`lodx.z` ihre Zahl, `lodx.w` die Reichweite).
+
+- **Genau**: Was ausgelassen wird, schattet kein Pixel; das Bild bleibt dasselbe. Die Ebenen stehen hinter dem Block der Kaskade
+  in ihrem Uniform-Puffer (jeder Ansicht 432 statt 240 Byte, `CASCADE_VIEW_BYTES`); die Kamera und die Kaskaden ohne den Test
+  laden weiter nur ihre 240 Byte hoch (`UploadInfo` unverändert).
+- **Geprüft**: `render3dtest --test casters`: eine Stadt aus Kästen, fünf Kameras (eine orthografisch), vier Sonnen (hoch, flach
+  von der Seite, von hinten, von vorn), der 3 × 3-Filter und weiche Schatten, am Ursprung und bei 1e6: 80 Bilder Byte für Byte
+  wie ohne den Test, die Kaskaden zeichnen 78 % der Werfer; ein kleiner Kasten knapp neben der Ansicht bleibt durch die
+  Reichweite der Filter. Bruchtest: die Ansicht von der Sonne weg gezogen ändert 32 von 80 Bildern.
+- **Gemessen** (der Markt, `--vergleich`): in den Ansichten der Straßen und Häuser 0,1 bis 0,4 ms weniger Schatten, auf dem
+  offenen Markt kaum (dort sieht die Kamera weit). Eine Prüfung gegen die Tiefe der Kamera (Werfer, deren gezogene Kugel hinter
+  allem liegt, was die Kamera sieht) spräche in einer Stadt mehr aus, braucht aber einen Tiefen-Vorpass vor den Kaskaden: nicht
+  gebaut (Frage in GAME2.md).
+
+## Impostoren (GAME2 Welle 4b)
+
+**`render3d::impostor::bake(&teile, frames, size)`** rechnet auf der CPU Bilder eines Objekts aus `frames × frames` Richtungen der
+oberen Halbkugel (hemi-oktaedrisch: der Punkt p des Quadrats −1 ..= 1 ist die Richtung (a, 1 − |a| − |b|, b) normiert mit
+a = (p.x + p.y)/2, b = (p.x − p.y)/2): je Richtung eine orthografische Ansicht der Kugel um die Teile, 2 × 2 Abtastungen je
+Texel, Texturen (nächstgelegen) und MASK-Löcher der Teile, zwei Atlanten: Albedo (sRGB, Alpha die Deckung) und Normalen im
+Bezug der Teile; leere Texel erben die Farbe ihres Nachbarn (der bilineare Filter holt an einer Kante kein Schwarz).
+**`Renderer::add_impostor(&bake)`** macht daraus ein Mesh: die zwei Atlanten als Texturen, ein Viereck, dessen vier Ecken statt
+einer Fläche das Impostor tragen (Mitte und Radius der Kugel, die Ecke, die Zahl der Bilder, die Texturwörter). Es ist ein
+Mesh wie jedes: Instanzen, Detailstufen (die letzte Stufe einer Krone), das Überblenden. Seine Listen sind MASK-Listen in
+eigenen Läufen (`ListInfo`, `Run::imp`), gezeichnet mit eigenen Pipelines ohne Culling.
+
+- **Zeichnen** (`draw.wgsl`): `vs_impostor` dreht das Viereck um die Mitte der Instanz zum Auge (orthografisch gegen die
+  Blickrichtung), Radius mal Skalierung; die Fragment-Shader nehmen die vier Bilder um die Richtung von der Mitte zum Auge (im
+  Bezug der Instanz), projizieren den Punkt des Pixels in jedes, mischen sie bilinear, verwerfen, was nicht gedeckt ist (und
+  im Überblenden die Pixel der anderen Stufe), und schattieren die Albedo mit der Normale des Atlas durch dieselbe Funktion
+  wie jedes Mesh (`shade`, `look_shade`; das Material der Instanz gibt die Antwort aufs Licht, matt). `fs_impostor` für den
+  alten Weg, `fs_look_impostor` und `fs_look_split_impostor` für die Wege des Bildes von Stil 1. Die Kaskaden drehen es zur
+  Sonne und nehmen die Bilder um ihre Richtung (`vs_impostor_shadow`, `fs_impostor_shadow`): der Schatten hat den Umriss des
+  Objekts von der Sonne aus.
+- **Geprüft**: `render3dtest --test impostor` (33 Prüfungen auf Voll und Basis) gegen das Objekt (eine Kugel, ein Kasten mit
+  Löchern, ein Pfosten) als Meshes in render3d: entlang von sechs Bildern die Deckung bis auf ihre Kanten gleich (ein Texel
+  des Atlas ist dort 3,6 Pixel), die Farben 0,4 bis 3,2 Stufen auseinander; zwischen den Bildern, gedreht und skaliert, 82
+  bis 92 % gemeinsame Deckung und Licht und Schatten auf derselben Seite; der Schatten auf dem Boden 97 % der Fläche des
+  Objekts; das Überblenden vom Objekt in sein Impostor; der Weg mit Himmelslicht, weichen Schatten, HDR und Verdeckung; zweimal
+  gebacken dieselben Bytes; die Konventionen gegen Formeln des Tests; was `add_impostor` verweigert.
+- **Grenzen**: Bilder aus Richtungen unter dem Horizont gibt es nicht (der Blick von unten nimmt den Horizont); keine Parallaxe
+  aus der Tiefe (das Alpha des Normalen-Atlas trägt sie, die Shader lesen sie nicht); zwischen den Bildern mischen sich vier
+  Umrisse (etwas weich). Gebackene Atlanten werden erzeugt, nicht eingecheckt.
 
 ## Zweite Warteschlange (G5d)
 

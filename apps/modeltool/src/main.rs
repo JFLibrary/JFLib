@@ -76,6 +76,9 @@ mod motionreport;
 mod motionrun;
 #[cfg(not(target_arch = "wasm32"))]
 mod motionsheet;
+// (GAME2 wave 4b) the plants in an avenue and a park (--park)
+#[cfg(not(target_arch = "wasm32"))]
+mod park;
 mod refs;
 #[cfg(not(target_arch = "wasm32"))]
 mod render;
@@ -517,6 +520,11 @@ fn run_main() -> i32 {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(file) = value("--szene") {
         return szene::run(&file, &args);
+    }
+    // (GAME2 wave 4b) the plants in an avenue and a park: levels of detail, impostors (park.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--park") {
+        return park::run(&dir, &args);
     }
     let size = value("--size").and_then(|v| v.parse::<u32>().ok()).unwrap_or(512).clamp(64, 4096);
     let tex = value("--tex").and_then(|v| v.parse::<usize>().ok()).unwrap_or(512).clamp(16, 2048).next_power_of_two();

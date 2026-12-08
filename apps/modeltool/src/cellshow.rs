@@ -2,7 +2,9 @@
 // game loads it (lib/game's Streamer, game_render3d's CellScene, Loading::Background), measured and drawn
 //
 //   modeltool --zellen OUT --zeigen DIR [--vergleich OUT_RGBA] [--views markt,ecke,...] [--res WxH] [--no-pictures] [--no-flight]
-//                                          [--texturen-je-bild N]
+//                                          [--texturen-je-bild N] [--bytes-je-bild N] [--reservieren SIZE]
+//        (GAME2 wave 4b: at most N bytes of textures per frame, CellScene::set_bytes_per_update; the arrays' room for every
+//        texture of SIZE texels made first, CellScene::reserve_textures)
 //
 // Measured (the console): per cell its file, the time to read it, to decode it (CellData::decode) and to build its collision
 // (Cell::build: the meshes' trees), the memory it then holds (Cell::memory_bytes) and its vertices and indices on the GPU;
@@ -244,6 +246,13 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
         let mut st = Streamed::new(pack, world, &r, p);
         if let Some(n) = arg(args, "--texturen-je-bild").and_then(|v| v.parse::<u32>().ok()) {
             st.cs.set_textures_per_update(n);
+        }
+        // (GAME2 wave 4b) at most N bytes of textures per frame; the arrays' room for all textures of SIZE texels made first
+        if let Some(n) = arg(args, "--bytes-je-bild").and_then(|v| v.parse::<u64>().ok()) {
+            st.cs.set_bytes_per_update(n);
+        }
+        if let Some(n) = arg(args, "--reservieren").and_then(|v| v.parse::<u32>().ok()) {
+            st.cs.reserve_textures(&mut r, n).map_err(e)?;
         }
         let mut target = Target::new(dev, w, h).map_err(e)?;
         let frames = 720;

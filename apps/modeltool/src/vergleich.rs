@@ -28,7 +28,7 @@ pub struct Sicht<'a> {
 
 /// the medians of a run: total, culling, shadows, phase 1, pyramid and phase 2's culling, phase 2 and after; visible
 #[derive(Clone, Copy, Debug, Default)]
-struct Mass {
+pub(crate) struct Mass {
     total: f64,
     cull: f64,
     shadow: f64,
@@ -44,7 +44,7 @@ fn median(mut v: Vec<f64>) -> f64 {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn mass(dev: &Device, r: &mut Renderer, s: &mut Scene, color: &Texture, first: &mut bool, frames: usize, warmup: usize, clear: [f32; 4]) -> core::result::Result<Mass, String> {
+pub(crate) fn mass(dev: &Device, r: &mut Renderer, s: &mut Scene, color: &Texture, first: &mut bool, frames: usize, warmup: usize, clear: [f32; 4]) -> core::result::Result<Mass, String> {
     let e = |x: GpuError| format!("{x}");
     s.set_stats(true);
     let _ = s.take_stats();
@@ -80,6 +80,14 @@ fn mass(dev: &Device, r: &mut Renderer, s: &mut Scene, color: &Texture, first: &
 /// the render3d features a way names beyond the levels' cross-fade (the depth pre-pass: not built)
 fn extra(s: &mut Scene, casters: bool, _prepass: bool) {
     s.set_shadow_casters(casters);
+}
+
+/// the medians over rounds of a way's runs as a line: total (its spread over the rounds) and where the time goes
+pub(crate) fn zeile(name: &str, got: &[Mass]) -> String {
+    let pick = |f: &dyn Fn(&Mass) -> f64| median(got.iter().map(f).collect());
+    let spread = got.iter().map(|x| x.total).fold(0.0f64, f64::max) - got.iter().map(|x| x.total).fold(f64::INFINITY, f64::min);
+    format!("{:<28} {:6.2} ms (Runden ±{:4.2})  Sicht {:4.2}  Schatten {:5.2}  Phase 1 {:5.2}  Pyramide {:4.2}  Phase 2 + danach {:5.2}; {:.0} sichtbar", name,
+            pick(&|x| x.total), spread, pick(&|x| x.cull), pick(&|x| x.shadow), pick(&|x| x.p1), pick(&|x| x.hiz), pick(&|x| x.rest), pick(&|x| x.visible))
 }
 
 /// a way to draw: its name and the scene

@@ -1460,6 +1460,14 @@ impl Renderer {
     }
 
     /// (GAME2 wave 3a) the texture arrays are BC7 (RendererDesc::compressed_textures on a device with BC textures)
+    /// (GAME2 wave 4b) room for `layers` textures of `size` texels (128 ..= 2048, a power of two) in one colour space, made
+    /// now: an array grows by copying every layer it holds, so a stream of textures that grows it several times stalls a
+    /// frame each time (a world's textures can be reserved before they stream in).  Invalid for another size; nothing when
+    /// there is room; at most the device's array layers
+    pub fn reserve_textures(&mut self, size: u32, srgb: bool, layers: u32) -> Result<()> {
+        self.textures.reserve(&self.dev, size, srgb, layers)
+    }
+
     pub fn compressed_textures(&self) -> bool {
         self.textures.compressed()
     }

@@ -443,3 +443,28 @@ boxes along strokes:
   kerning and tracking; the sample of every kind (`schilder.jfs`) fits with strict tolerances (0.5 mm), its broken
   variant (`--param fehler=1`) is found at every kind, a text that does not fit stops the build with a message.
 
+
+## Levels of detail, plants, impostors (game 2, wave 4b)
+
+- **Levels of a scene** (`src/gruppen.rs`): `--szene` merges a scene's parts by material in squares of 16 m (`--gruppe M`)
+  and gives each merged mesh a chain of levels from `geom::simplify` (borders of parts locked, pieces below 2.5 times the
+  error dropped whole, errors of 1, 2.5, 6, 15 and 40 cm; each level's error measured with `geom::simplify::deviation` and
+  turned into the projected size at which it is a pixel of 1080 rows: render3d's `Lod::below`). `--einzeln` draws every
+  part as its own instance as before wave 4b, `--keine-stufen` merges without levels.
+- **A/B measurement** (`src/vergleich.rs`): `--szene FILE --bench --vergleich einzeln,einzeln-stufen,gruppen,...` measures
+  several ways in turns in one renderer (the load of other programs falls on all alike); `+fade` the levels' cross-fade
+  (`Scene::set_lod_fade`), `+schattenwurf` the shadow casters' test (`Scene::set_shadow_casters`). Per view and way: the
+  median over `--runden` rounds and where the time goes (culling, shadows, phase 1, the pyramid, phase 2 and the passes
+  after it).
+- **Cells with levels** (`--zellen OUT --stufen`): every mesh of a cell gets its levels as more meshes of the cell and a file
+  `cells/X_Z.lod` (`game_render3d::cells::CellLods`) that links them; `CellScene::set_lods(true)` reads them. The console
+  shows each cell's triangles at full detail and at each level (the budgets). Without `--stufen` the bake is byte for byte
+  what it was.
+- **Plants** (`apps/game2/content/pflanzen`, README there): trees, bushes, hedges and grass in JFScript; the texture kinds
+  `bark`, `leaves`, `foliage`, `grass` (`src/texgen_pflanzen.rs`, beside texgen's kinds: the style sample's checksum stays);
+  `m.normals_from(center, amount)` turns normals away from a centre (a crown of clumps shades as one body).
+- **The park** (`src/park.rs`): `modeltool --park DIR` draws ten plant variants as instances in an avenue and a park, each
+  part with its levels, the crown's last level its impostor (`render3d::impostor::bake`, `Renderer::add_impostor`), the
+  other parts gone at the same distance, the cross-fade and the casters' test on; `vergleich_VIEW.png` beside each view
+  shows every tree as a full mesh on the left; `--bench` measures full meshes, levels, levels and impostors, with the fade
+  and with the casters' test.
