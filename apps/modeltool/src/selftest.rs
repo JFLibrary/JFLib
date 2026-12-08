@@ -1003,8 +1003,9 @@ fn script(c: &mut Ctx) {
     }
     let forms: usize = sigs.iter().map(|x| x.1.len()).sum();
     // (S3: 65 with 82 forms; GAME2 wave 2c: 50 more with 54 forms, the cage, the skeleton, model.skin/pose/camera/sun/surface,
-    // geom.along, profile.ellipse, four methods of a mesh; GAME2 quality round: model.allow, exempt, expect_fit)
-    c.check(sigs.len() == 118 && forms == 139, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    // geom.along, profile.ellipse, four methods of a mesh; GAME2 quality round: model.allow, exempt, expect_fit; round 2:
+    // model.expect_motion, motion_pose, joint_range, motion_allow)
+    c.check(sigs.len() == 122 && forms == 143, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");

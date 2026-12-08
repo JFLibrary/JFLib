@@ -694,3 +694,65 @@ apps/modeltool/tests/stilprobe_regeln.jfs`, 1,6 s). Die Prüfsummen von modeltoo
 zweite Zeile `modeltool stilprobe checksum=a9b1608daac3eb3b results=6654410`. Offen für den Nutzer: die Texturen
 `sandstone` und `slab` (Holzmaserung aus der Nähe), die Laterne an der Gasse statt an der Ecke, Rinnen am mittleren
 Giebelhaus, die um 15 cm tieferen Öffnungen, das Glas, die Matte des Trittbretts, die Geste des Grußes.
+
+## Welle 2, Qualitätsrunde 2: die Prüfung der Bewegung
+
+Stand 2026-12-08, Zweig `claude/g2w2r-bewegung` (Basis `claude/g2w2` 1e63d929b), noch nicht gemergt. Das Urteil des
+Nutzers nach der ersten Runde: „Die Hand ist immer noch stark deformiert, und wenn er den Arm hebt, verrutscht der
+gesamte Oberkörper unterhalb der Brust … vielleicht schaffst du das [Blau-Orange] auch für Körperbewegungen.“ Gebaut ist
+die Schwester der Prüfung der Passung für Figuren mit Haut ([modeltool, README](../apps/modeltool/README.md#the-motion-check-game-2-quality-round-2)):
+
+- **Was sie tut.** Jede Figur mit Skelett geht durch 26 Testposen (Ruhe; jeder Arm nach vorn, zur Seite und nach oben;
+  Ellbogen 120°; Unterarm 80° gedreht; Handgelenk 60°; Faust, gespreizte Finger, Daumen über die Handfläche; Kopf
+  gedreht und genickt; Rumpf gebeugt und gedreht; Sitzen; ein Schritt; die Pose des Modells, bei der Stilprobe der
+  Gruß), posiert genau wie die Bilder und render3d sie posieren (lib/anim, `geom::skin::deform`), und wird gegen die
+  Ruhe vermessen. Der Bereich eines Punkts ist der Knochen, zu dem er nach seiner Lage gehört (der nächste, den er
+  sieht), nicht nach den Gewichten, die geprüft werden. Befunde: *verrutscht* (ein Bereich bewegt sich, obwohl die
+  Pose ihn nicht bewegt, mit den Knochen, deren Gewichte ihn ziehen), *folgt nicht*, *Gewicht fremd*, *knickt ein* und
+  *verdreht* (der Querschnitt an einem Gelenk gegen das, was Linear Blend Skinning bei halben Gewichten hält: cos(σ/2)
+  beim Beugen, cos²(τ/2) beim Drehen, das „Bonbon“), *gedehnt*, *umgeklappt*, *durchdringt sich* (die Fläche in sich,
+  Falten in Gelenken eigens benannt), *durchdringt* (die Teile wie in der Passung), *Gelenk daneben*, *Knochen
+  daneben* (ein Knochen außerhalb seines Glieds, Finger kürzer oder länger als ihre Knochen), *außerhalb des Gelenks*
+  (die Pose des Modells dreht ein Gelenk über seinen Bereich).
+- **Aufruf.** `modeltool DATEI.jfs --bewegung [--posen P,..] [--regeln R.jfs]` (liest die Skripte von der Platte wie
+  `--pruefen`), `modeltool --stilprobe ORDNER --bewegung`: die Befunde in der Konsole, in `report.json` (`motion`), als
+  Liste `bewegung.txt` und als Prüfbogen `bewegungsbogen_N.png`: je Gruppe links die Ruhe, rechts die Pose aus einer
+  Kamera, der Bereich orange, die bewegten Knochen als Knochen blau, ein roter Ring an der schlimmsten Stelle. Im
+  Skript: `model.expect_motion()` (die Prüfung als Regel des Modells, Exit-Code 3), `model.motion_pose` (eigene
+  Posen), `model.joint_range` (der Bereich eines Gelenks), `model.motion_allow` (was ein Bereich zeigen darf).
+- **Die unverbesserte Figur** (56 Knochen, 28 502 Punkte, 56 888 Dreiecke, ohne Regeln): 236 Befunde in 190 Gruppen.
+  Gefunden ist, was der Nutzer sah: **der Oberkörper** (in `arm_up_l` bewegt sich die Seite des Rumpfs unter dem Arm
+  bis 125 mm, sie hängt zu 27 % am Oberarm und 29 % am Schlüsselbein; in allen drei Armposen und beim Sitzen, weil
+  auch die Oberschenkel bis 26 % in die Taille reichen): Die Wärme der Knochen hält den breiten Rumpf mit seinen
+  Wirbeln in der Mitte schwach, die Wärme der Arme und Beine fließt über Achsel und Hüfte in die Seiten. **Die Hand**:
+  Die Knochen der Finger sind viel länger als die gezeichneten Finger (die Fläche endet 17 bis 24 mm vor dem Ende des
+  letzten Knochens, der dritte liegt ganz, der zweite zum Teil außerhalb des Fingers), die Daumenknochen liegen bis 5
+  mm neben dem Daumen und enden 15 mm vor seiner Spitze; der kleine Finger zieht 37 % der Handfläche mit, Daumen und
+  Finger bis 13 % das Handgelenk; die Gewichte der Fingerwurzeln wechseln 9 bis 24 mm vor dem Knöchel; in der Faust
+  bleiben an den Knöcheln 61 bis 70 % des Querschnitts, wo Linear Blend Skinning 77 bis 87 % hielte. Und **im Gruß**
+  dreht die Pose selbst die rechte Hand kaputt: die Finger sind 67 bis 87° gegen die Hand verdreht (höchstens 15°),
+  Ring- und kleiner Finger 55° zur Seite gebogen, die Hand 69° gegen den Unterarm gedreht (höchstens 30°); an den
+  Knöcheln bleiben 23 bis 41 % des Querschnitts, am Handgelenk 37 %, am Ellbogen 33 %. Die Ursache: `pose_gruss`
+  richtet jeden Knochen mit `aim` ohne Drehung aus, die Kinder erben die um 70° gedrehte Hand nicht.
+- **Was keine Gewichte heilen** (6 Befunde, als solche benannt): der Ellbogen bei 120° (55 % gegen die Grenze 50 %), der
+  um 80° gedrehte Unterarm (63 % gegen 59 %, das Bonbon), zwei Gelenke der Faust; dazu 34 Falten in Gelenken (die
+  Innenseite einer starken Beuge schiebt sich mit Linear Blend Skinning ineinander). Fraglich, aber wahr: die Mitte
+  der Gewichte zwischen den Wirbeln 4 bis 5 cm neben dem Gelenk, Gewichte des Kiefers bis 18 % auf der Stirn (keine
+  Pose bewegt den Kiefer).
+- **Tests** (`modeltool --test motion`, `tests/motion.uis`, 57 Prüfungen) gegen geschlossene Formeln: ein sauberer
+  Zylinder (Mischung von Hand und aus der Wärme) gibt in 60° Beugung und 30° Drehung nichts; ein Fünftel Gewicht am
+  fernen Ende verrutscht um 0,2 · √(1/2 + 2r²) bei 90° (auf 10⁻⁹ m); 90° Drehung lassen cos²(45°) = 1/2 des
+  Querschnitts, 120° ein Viertel, 120° Beugung die Hälfte; ein Kastenrumpf, dessen Taille zu 10 % am Arm hängt,
+  verrutscht wie seine fernste Ecke, um die Schulter gedreht; ein Finger, dessen Mischung 1 cm hinter dem Gelenk
+  liegt, dessen letzter Knochen 2 cm über die Spitze reicht, über seinen Bereich gebogen; ein Arm 3 cm in den Rumpf;
+  die Regeln des Skripts und ihre Meldungen; zweimal dasselbe, auch für die Figur der Stilprobe. Bruchtests: die Ebene
+  der Ringe mit dem Kind statt nach den Gewichten gedreht 4 von 55 Prüfungen falsch, die Bereiche nach dem größten
+  Gewicht 2 von 57, ohne die Reichweite der Gelenke 4 von 57. Die Prüfsummen von modeltool unverändert
+  (`ff9e060c8233c600`, `a9b1608daac3eb3b`).
+- **Zeit**: die Figur durch 26 Posen in 5 bis 8 s (Entwicklungs-Build, andere Sitzungen daneben); das meiste ist die
+  Suche, ob sich die Fläche selbst schneidet (3 bis 5 s).
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w2r-bewegung\`.
+
+Offen: Dual-Quaternion-Skinning in render3d würde die Bonbons und das Einknicken großer Beugen beheben, die heute
+Grenze des Verfahrens sind; bis dahin halten Zwischenknochen (eine Drehung des Unterarms auf zwei Knochen verteilt) oder
+`model.joint_range` die Posen in dem, was Linear Blend Skinning trägt.

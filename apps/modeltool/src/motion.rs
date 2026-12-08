@@ -951,7 +951,10 @@ pub fn poses_for(model: &Model, rules: &Rules, body: &Body, bi: usize, opt: &Opt
         }
         let pose = crate::skinning::pose_from(&body.obj.local.bones, &p.rot, p.root, &body.sk);
         let moved = moved_of(&pose);
-        out.push(PoseInfo { name: p.name.clone(), title: format!("eigene Pose ({})", crate::host::place(&p.at)), body: bi, origin: Origin::Own(p.at.clone()), pose, moved, limited: Vec::new() });
+        // (the script's place without its folders: the title goes into a caption)
+        let at = crate::host::place(&p.at);
+        let at = at.rsplit(['/', '\\']).next().map_or(at.clone(), String::from);
+        out.push(PoseInfo { name: p.name.clone(), title: format!("eigene Pose ({})", at), body: bi, origin: Origin::Own(p.at.clone()), pose, moved, limited: Vec::new() });
     }
     out
 }
