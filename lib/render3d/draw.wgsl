@@ -133,6 +133,8 @@ struct VsOut {
     @location(2) uv: vec2f,
     // relative to the scene's origin, as the eye
     @location(3) world: vec3f,
+    // (GAME2 wave 4b) the detail levels' cross-fade: the high 8 bits of the entry (cull.wgsl), 0 when it does not fade
+    @location(4) @interpolate(flat) fade: u32,
 }
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -177,9 +179,13 @@ const NO_TEXTURE: u32 = 0xffffffffu;
 // the mode byte of repeating, trilinear sampling: the sampler's own
 const TRILINEAR_REPEAT: u32 = 128u;
 
+// (GAME2 wave 4b) an entry of a visible list: the slot in its low 24 bits (the high 8: the cross-fade, cull.wgsl)
+const SLOT_BITS: u32 = 0xffffffu;
+
 @vertex
 fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VsOut {
-    let inst = instances[visible[pc.first + ii]];
+    let entry = visible[pc.first + ii];
+    let inst = instances[entry & SLOT_BITS];
     let v = vertices[vi];
     let p = vec4f(v.position_u.xyz, 1.0);
     let world = vec4f(dot(inst.m0, p), dot(inst.m1, p), dot(inst.m2, p), 1.0);
@@ -190,7 +196,24 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VsOut
     out.material = inst.material;
     out.uv = vec2f(v.position_u.w, v.normal_v.w);
     out.world = world.xyz;
+    out.fade = entry >> 24u;
     return out;
+}
+
+// (GAME2 wave 4b) the pixel is not this level's in the cross-fade: an 8 x 8 Bayer pattern's threshold against the coarser
+// level's share q / 128 (fade: q, bit 7 for the finer level); 0 keeps every pixel
+fn faded(fade: u32, p: vec2f) -> bool {
+    if fade == 0u {
+        return false;
+    }
+    let x = u32(p.x) & 7u;
+    let y = u32(p.y) & 7u;
+    // the Bayer index from the bits of x and y interleaved (x ^ y in the even places)
+    let a = x ^ y;
+    let b = ((a & 1u) << 5u) | ((y & 1u) << 4u) | ((a & 2u) << 2u) | ((y & 2u) << 1u) | ((a & 4u) >> 1u) | ((y & 4u) >> 2u);
+    // the coarser level takes the pattern's cells below its share
+    let coarse = b * 2u < (fade & 0x7fu);
+    return coarse == ((fade & 0x80u) != 0u);
 }
 
 // one array (0 .. 4 sRGB, 5 .. 9 linear) at an explicit level (bilinear inside it)
@@ -330,7 +353,7 @@ struct ShadowOut {
 // a vertex of a cascade (its view_proj, orthographic): casters nearer the sun than the cascade's near plane
 // are flattened onto it (pancaking), so they cast without a depth range reaching the sun
 fn shadow_position(vi: u32, ii: u32) -> vec4f {
-    let inst = instances[visible[pc.first + ii]];
+    let inst = instances[visible[pc.first + ii] & SLOT_BITS];
     let v = vertices[vi];
     let p = vec4f(v.position_u.xyz, 1.0);
     let world = vec4f(dot(inst.m0, p), dot(inst.m1, p), dot(inst.m2, p), 1.0);
@@ -349,7 +372,7 @@ fn vs_depth(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
 fn vs_shadow(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> ShadowOut {
     var out: ShadowOut;
     out.position = shadow_position(vi, ii);
-    let inst = instances[visible[pc.first + ii]];
+    let inst = instances[visible[pc.first + ii] & SLOT_BITS];
     let v = vertices[vi];
     out.material = inst.material;
     out.uv = vec2f(v.position_u.w, v.normal_v.w);
@@ -698,7 +721,8 @@ fn fs_mask(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {
     let py = dpdyFine(f.world);
     let m = materials[f.material];
     let c = base_color(m, f.uv, dx, dy);
-    if c.w < m.alpha_cutoff {
+    // (GAME2 wave 4b) and the pixels another level of a cross-fade takes
+    if c.w < m.alpha_cutoff || faded(f.fade, f.position.xy) {
         discard;
     }
     return shade(m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front);

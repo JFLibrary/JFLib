@@ -20,6 +20,12 @@
 // (docs/RENDER3D.md "Zähler der Listen").  `early` and `late` see few instances; there the turns cost more than they
 // save, as did every way of counting in workgroup memory that was measured.
 //
+// (GAME2 wave 4b) The detail levels' cross-fade (view.lodx.y, the band: 0 none; the camera's views only): an instance whose
+// size lies within the band above a level's threshold goes into two lists, the MASK lists of the finer level's mesh and of
+// the coarser one's (the level entry's z and w), its slot in the low 24 bits of the entry and in the high 8 the share of
+// the coarser level in 128ths, bit 7 set for the finer one; the fragment shaders of the MASK pipelines keep the pixels of
+// their side of a fixed pattern (draw.wgsl faded).  Entries of instances that do not fade keep 0 there, as before.
+//
 // (G7f) BLEND: a list of blended instances (lists[l].z bit 31) is not drawn list by list.  The camera's culling
 // (`main_blend` without the occlusion test, `late` with it) puts each blended instance in view into one list for all of
 // them, `blend`, with the distance of its sphere's centre from the eye as the key of the sort that follows (sort.wgsl);
@@ -39,7 +45,8 @@ struct View {
     lod: vec4f,
     // (G7f) forward, and w 1 for an orthographic view (proj: depth = proj.z + proj.w z, clip x and y without a division)
     dir: vec4f,
-    // (G7f) x 1: the detail levels' camera is orthographic (a sphere's size is r lod.w at any distance)
+    // (G7f) x 1: the detail levels' camera is orthographic (a sphere's size is r lod.w at any distance); (GAME2 wave 4b) y the
+    // band of the levels' cross-fade (0: none)
     lodx: vec4f,
 }
 
@@ -137,6 +144,58 @@ fn add(i: u32, l: u32) {
     visible[info.x + n] = i;
 }
 
+// (GAME2 wave 4b) a fading instance: the finer level's MASK list and the coarser one's (NONE: that level draws nothing), the
+// coarser level's share in 128ths (1 ..= 127); l2 NONE and q 0 when it does not fade
+struct Fade {
+    l1: u32,
+    l2: u32,
+    q: u32,
+}
+
+// (GAME2 wave 4b) whether slot i with sphere s fades between two levels in this view, and into which lists
+fn fading(i: u32, s: vec4f) -> Fade {
+    var out = Fade(NONE, NONE, 0u);
+    let band = view.lodx.y;
+    if !(band > 0.0) || view.lod.w <= 0.0 {
+        return out;
+    }
+    let info = lists[list_of[i]];
+    let levels = info.z & LEVELS;
+    if levels == 0u {
+        return out;
+    }
+    let d = select(max(distance(s.xyz, view.lod.xyz), 1e-30), 1.0, view.lodx.x != 0.0);
+    let size = s.w * view.lod.w / d;
+    for (var k = 0u; k < levels; k++) {
+        let e = lists[info.y + k];
+        let t = bitcast<f32>(e.x);
+        if size >= t {
+            let top = t * (1.0 + band);
+            // (e.w: the finer level's MASK list; none for blended lists and the viewmodel's)
+            if size < top && e.w != NONE {
+                out.l1 = e.w;
+                out.l2 = e.z;
+                out.q = clamp(u32((top - size) / (t * band) * 128.0), 1u, 127u);
+            }
+            return out;
+        }
+    }
+    return out;
+}
+
+// (GAME2 wave 4b) a fading slot into its two lists: the finer level keeps the pattern's pixels at or above the coarser one's
+// share, the coarser those below it
+fn add_faded(i: u32, f: Fade) {
+    let a = lists[f.l1];
+    let n = atomicAdd(&draws[a.w].instance_count, 1u);
+    visible[a.x + n] = i | ((0x80u | f.q) << 24u);
+    if f.l2 != NONE {
+        let b = lists[f.l2];
+        let m = atomicAdd(&draws[b.w].instance_count, 1u);
+        visible[b.x + m] = i | (f.q << 24u);
+    }
+}
+
 // (G7f) the same in four turns by list (the header says why)
 fn add_turns(i: u32, l: u32) {
     let info = lists[l];
@@ -197,9 +256,16 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     if i >= pc.count {
         return;
     }
-    let l = chosen(i, spheres[i]);
+    let s = spheres[i];
+    let l = chosen(i, s);
     if l != NONE && !apart(l) {
-        add_turns(i, l);
+        // (GAME2 wave 4b) the camera's cross-fade (the cascades have no band)
+        let f = fading(i, s);
+        if f.l1 != NONE {
+            add_faded(i, f);
+        } else {
+            add_turns(i, l);
+        }
     }
 }
 
@@ -231,7 +297,13 @@ fn main_blend(@builtin(global_invocation_id) gid: vec3u) {
     if blended(l) {
         add_blend(i, s, l);
     } else {
-        add_turns(i, l);
+        // (GAME2 wave 4b) the camera's cross-fade
+        let f = fading(i, s);
+        if f.l1 != NONE {
+            add_faded(i, f);
+        } else {
+            add_turns(i, l);
+        }
     }
 }
 
@@ -251,7 +323,13 @@ fn early(@builtin(global_invocation_id) gid: vec3u) {
         // (G7f) blended instances only in phase 2: they need the whole opaque depth, and draw nothing into it; the
         // viewmodel's in its own view
         if l != NONE && !apart(l) {
-            add(i, l);
+            // (GAME2 wave 4b) the cross-fade
+            let f = fading(i, s);
+            if f.l1 != NONE {
+                add_faded(i, f);
+            } else {
+                add(i, l);
+            }
         }
     }
 }
@@ -338,7 +416,13 @@ fn late(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_ind
                 if !hide && blended(l) {
                     add_blend(i, s, l);
                 } else if !hide && !drawn {
-                    add(i, l);
+                    // (GAME2 wave 4b) the cross-fade
+                    let f = fading(i, s);
+                    if f.l1 != NONE {
+                        add_faded(i, f);
+                    } else {
+                        add(i, l);
+                    }
                 }
             }
         }

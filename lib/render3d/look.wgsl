@@ -447,7 +447,8 @@ fn fs_look_mask(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) ve
     let py = dpdyFine(f.world);
     let m = materials[f.material];
     let c = base_color(m, f.uv, dx, dy);
-    if c.w < m.alpha_cutoff {
+    // (GAME2 wave 4b) and the pixels another level of a cross-fade takes
+    if c.w < m.alpha_cutoff || faded(f.fade, f.position.xy) {
         discard;
     }
     return look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
@@ -471,7 +472,8 @@ fn fs_look_split_mask(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit
     let py = dpdyFine(f.world);
     let m = materials[f.material];
     let c = base_color(m, f.uv, dx, dy);
-    if c.w < m.alpha_cutoff {
+    // (GAME2 wave 4b) and the pixels another level of a cross-fade takes
+    if c.w < m.alpha_cutoff || faded(f.fade, f.position.xy) {
         discard;
     }
     return look_split(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
