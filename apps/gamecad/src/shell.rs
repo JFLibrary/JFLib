@@ -155,9 +155,11 @@ fn status(e: &mut Editor, ui: &mut Ui) {
         ui.repass();
     }
     ui.tooltip(t("Fang: Zeichnen › Fang"));
-    let msg = if e.status.is_empty() { String::from(e.hint()) } else { e.status.clone() };
+    // the last message, else what the tool wants next (short; the whole of either as the QuickInfo)
+    let (msg, long) = if e.status.is_empty() { (String::from(e.hint_short()), String::from(e.hint())) } else { (e.status.clone(), e.status.clone()) };
     ui.next_size(-1, 0);
     ui.text(TS_CAPTION | TX_ELLIPSIS, &msg);
+    ui.tooltip(&long);
     // the findings (a click shows the pane) and the selection
     let f = e.report.as_ref().map_or(0, |r| r.findings.len());
     let found = tf("{} Befunde{}", &[&format!("{f}"), if e.stale { t(" (veraltet)") } else { "" }]);
@@ -175,6 +177,7 @@ fn status(e: &mut Editor, ui: &mut Ui) {
     };
     ui.next_size(230, 0);
     ui.text(TS_CAPTION | TX_SECONDARY | TX_ELLIPSIS, &sel);
+    ui.tooltip(&sel);
     status_cmd(ui, ID_STATUS + 5, CMD_ZOOM_OUT);
     ui.next_size(110, 0);
     ui.text(TS_CAPTION | TX_SECONDARY, &tf("1 px = {} m", &[&fmt_m(cam.scale)]));

@@ -63,6 +63,13 @@ pub fn num(x: f64) -> String {
     format!("{}{}.{:02}", if c < 0 { "-" } else { "" }, a / 100, a % 100)
 }
 
+/// a number in metres as people read it: two decimals, the decimal comma in German, the point in English (the file and
+/// the export keep the point: num)
+pub fn shown(x: f64) -> String {
+    let s = num(x);
+    if ui::i18n::language() == ui::i18n::LANG_DE { s.replace('.', ",") } else { s }
+}
+
 /// a string in quotes with \" \\ \n \t escaped
 pub fn quote(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);

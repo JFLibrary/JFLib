@@ -645,9 +645,9 @@ fn widths(p: &Plan, r: &mut Report) {
         if w + 1e-9 < min || w - 1e-9 > max {
             let mid = at_length(&it.pts, 0.5 * length(&it.pts, false));
             let text = if w < min {
-                tf("{} ist {} m breit, eine {} mindestens {} m", &[&label(it), &crate::format::num(w), what, &crate::format::num(min)])
+                tf("{} ist {} m breit, eine {} mindestens {} m", &[&label(it), &crate::format::shown(w), what, &crate::format::shown(min)])
             } else {
-                tf("{} ist {} m breit, eine {} höchstens {} m (sonst eine Straße)", &[&label(it), &crate::format::num(w), what, &crate::format::num(max)])
+                tf("{} ist {} m breit, eine {} höchstens {} m (sonst eine Straße)", &[&label(it), &crate::format::shown(w), what, &crate::format::shown(max)])
             };
             r.findings.push(find(Rule::Width, it.id, 0, mid, 20.0, text));
         }
@@ -842,7 +842,7 @@ fn overlaps(p: &Plan, g: Option<&crate::derive::Geometry>, r: &mut Report) {
                     }
                 }
                 for (at, ar) in spots {
-                    r.findings.push(find(Rule::Overlap, a.id, b.id, at, 15.0, tf("{} und {} überlappen sich ({} m²)", &[&label(a), &label(b), &crate::format::num(ar)])));
+                    r.findings.push(find(Rule::Overlap, a.id, b.id, at, 15.0, tf("{} und {} überlappen sich ({} m²)", &[&label(a), &label(b), &crate::format::shown(ar)])));
                 }
                 continue;
             }
@@ -854,7 +854,7 @@ fn overlaps(p: &Plan, g: Option<&crate::derive::Geometry>, r: &mut Report) {
                     let text = if depth >= 999.0 {
                         tf("{} kreuzt {} ohne Brücke", &[&label(way), &label(water)])
                     } else {
-                        tf("{} kommt {} zu nahe (bis {} m)", &[&label(way), &label(water), &crate::format::num(depth)])
+                        tf("{} kommt {} zu nahe (bis {} m)", &[&label(way), &label(water), &crate::format::shown(depth)])
                     };
                     r.findings.push(find(Rule::Overlap, way.id, water.id, at, 15.0, text));
                 }
@@ -875,7 +875,7 @@ fn overlaps(p: &Plan, g: Option<&crate::derive::Geometry>, r: &mut Report) {
             }
             let _ = (rband, rother);
             for (at, depth) in cluster(spots) {
-                let text = tf("{} und {} überlappen sich (bis {} m tief)", &[&label(band), &label(other), &crate::format::num(depth)]);
+                let text = tf("{} und {} überlappen sich (bis {} m tief)", &[&label(band), &label(other), &crate::format::shown(depth)]);
                 let (fa, fb) = if band.kind <= other.kind { (band.id, other.id) } else { (other.id, band.id) };
                 r.findings.push(find(Rule::Overlap, fa, fb, at, 15.0, text));
             }
@@ -917,7 +917,7 @@ fn street_overlaps(p: &Plan, g: &crate::derive::Geometry, r: &mut Report) {
     }
     for ((way, id), (ar, at)) in worst {
         let (Some(w), Some(it)) = (p.get(way), p.get(id)) else { continue };
-        r.findings.push(find(Rule::Overlap, way, id, at, 15.0, tf("{} und {} überlappen sich ({} m²)", &[&label(w), &label(it), &crate::format::num(ar)])));
+        r.findings.push(find(Rule::Overlap, way, id, at, 15.0, tf("{} und {} überlappen sich ({} m²)", &[&label(w), &label(it), &crate::format::shown(ar)])));
     }
 }
 
@@ -1016,7 +1016,7 @@ fn street_water(p: &Plan, g: &crate::derive::Geometry, dry: &[(u32, u32)], r: &m
     }
     for ((way, water), (ar, at)) in worst {
         let (Some(w), Some(wa)) = (p.get(way), p.get(water)) else { continue };
-        r.findings.push(find(Rule::Overlap, way, water, at, 15.0, tf("{} reicht ins Wasser von {} ({} m² außerhalb einer Brücke)", &[&label(w), &label(wa), &crate::format::num(ar)])));
+        r.findings.push(find(Rule::Overlap, way, water, at, 15.0, tf("{} reicht ins Wasser von {} ({} m² außerhalb einer Brücke)", &[&label(w), &label(wa), &crate::format::shown(ar)])));
     }
 }
 
@@ -1051,7 +1051,7 @@ fn mills(p: &Plan, r: &mut Report) {
         }
         if !wet {
             r.findings.push(find(Rule::Mill, m.id, 0, centroid(&m.pts), 20.0,
-                                 tf("{} steht an keinem Wasser: eine Mühle steht an ihrem Graben, Fluss oder Teich (höchstens {} m davon)", &[&label(m), &crate::format::num(MILL_REACH)])));
+                                 tf("{} steht an keinem Wasser: eine Mühle steht an ihrem Graben, Fluss oder Teich (höchstens {} m davon)", &[&label(m), &crate::format::shown(MILL_REACH)])));
         }
     }
 }
@@ -1079,7 +1079,7 @@ fn bridges(p: &Plan, by_id: &BTreeMap<u32, &Item>, r: &mut Report) {
         }
         let need = if way.kind == Kind::Street { way.width } else { way.band_width() };
         if br.width + 1e-9 < need {
-            r.findings.push(find(Rule::Bridge, br.id, way.id, mid, rad, tf("{} ist {} m breit, schmaler als {} ({} m)", &[&label(br), &crate::format::num(br.width), &label(way), &crate::format::num(need)])));
+            r.findings.push(find(Rule::Bridge, br.id, way.id, mid, rad, tf("{} ist {} m breit, schmaler als {} ({} m)", &[&label(br), &crate::format::shown(br.width), &label(way), &crate::format::shown(need)])));
         }
         // its water: the given one, else the waters it crosses
         let waters: Vec<&Item> = match br.water {
@@ -1171,7 +1171,7 @@ fn tram(p: &Plan, by_id: &BTreeMap<u32, &Item>, r: &mut Report) {
             }
             let (d, _, _, pos) = closest_on_line(s.pts[0], &line.pts, false);
             if d > STOP_NEAR {
-                r.findings.push(find(Rule::Tram, s.id, line.id, s.pts[0], 15.0, tf("{} liegt {} m neben ihrer Linie {}", &[&label(s), &crate::format::num(d), &label(line)])));
+                r.findings.push(find(Rule::Tram, s.id, line.id, s.pts[0], 15.0, tf("{} liegt {} m neben ihrer Linie {}", &[&label(s), &crate::format::shown(d), &label(line)])));
                 continue;
             }
             stops.push((pos, s));
@@ -1226,7 +1226,7 @@ pub fn listing(p: &Plan, rep: &Report) -> String {
     o.push_str(&tf("Prüfung von „{}“: {} Befunde", &[&p.name, &format!("{}", rep.findings.len())]));
     o.push('\n');
     for (k, f) in rep.findings.iter().enumerate() {
-        o.push_str(&format!("{:>3}. [{}] {} (x {} y {})\n", k + 1, f.rule.token(), f.text, crate::format::num(f.at[0]), crate::format::num(f.at[1])));
+        o.push_str(&format!("{:>3}. [{}] {} (x {} y {})\n", k + 1, f.rule.token(), f.text, crate::format::shown(f.at[0]), crate::format::shown(f.at[1])));
     }
     o
 }

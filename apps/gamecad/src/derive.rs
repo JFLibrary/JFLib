@@ -389,7 +389,7 @@ pub fn derive(p: &Plan) -> Option<(Plan, Derived)> {
             let ps = match plan::parcels(piece, &o) {
                 Ok(ps) => ps,
                 Err(e) => {
-                    info.notes.push(alloc::format!("{} ({} / {})", e.message(), crate::format::num(ip[0]), crate::format::num(ip[1])));
+                    info.notes.push(alloc::format!("{} ({} / {})", e.message(), crate::format::shown(ip[0]), crate::format::shown(ip[1])));
                     continue;
                 }
             };

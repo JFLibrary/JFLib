@@ -20,7 +20,7 @@ click "Laden"
 wait 200
 expect #4259920 checked
 expect #4259881 unchecked
-expect text:"Klicks setzen die Ecken; Doppelklick oder Eingabe schließt die Fläche, Esc bricht ab" exists
+expect text:"Klicks: Ecken; Doppelklick schließt" exists
 # the snap Lot on and off (the status bar says what snaps)
 click "Lot"
 wait 200

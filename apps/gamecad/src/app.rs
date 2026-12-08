@@ -739,7 +739,8 @@ impl Editor {
         self.measure.clear();
         self.measure_done = false;
         self.drag = Drag::None;
-        self.status = String::from(self.hint());
+        // (the status bar shows the tool's short hint, the long one as its QuickInfo)
+        self.status = String::new();
         self.ver += 1;
     }
 
@@ -752,6 +753,18 @@ impl Editor {
             T_BRIDGE => t("Klick auf einen Weg, wo er ein Wasser kreuzt"),
             T_MEASURE => t("Klicks messen eine Strecke; Doppelklick beendet, Esc löscht"),
             _ => t("Klicks setzen die Punkte der Mittellinie; Doppelklick oder Eingabe beendet, Rücktaste nimmt den letzten zurück"),
+        }
+    }
+
+    /// what the tool wants next, short (the status bar at 1280 px; hint() is its QuickInfo)
+    pub fn hint_short(&self) -> &'static str {
+        match self.tool {
+            T_SELECT => t("Klick wählt, Ziehen: Rahmen, Entf löscht"),
+            T_AREA => t("Klicks: Ecken; Doppelklick schließt"),
+            T_POINT => t("Klick setzt den Punkt"),
+            T_BRIDGE => t("Klick auf einen Weg über Wasser"),
+            T_MEASURE => t("Klicks messen; Doppelklick beendet"),
+            _ => t("Klicks: Punkte; Doppelklick beendet"),
         }
     }
 
@@ -971,8 +984,7 @@ impl Editor {
 
 /// metres with two decimals, a decimal comma in German
 pub fn fmt_m(x: f64) -> String {
-    let s = file::num(x);
-    if i18n::language() == i18n::LANG_DE { s.replace('.', ",") } else { s }
+    file::shown(x)
 }
 
 pub fn snap_name(k: render2d::SnapKind) -> &'static str {

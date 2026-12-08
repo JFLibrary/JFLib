@@ -158,7 +158,7 @@ pub fn pages(p: &Plan, rep: &Report) -> gpu::Result<Vec<Vec<u8>>> {
                 page[at..at + src.len()].copy_from_slice(src);
             }
             let name = |id: u32| p.get(id).map_or(String::new(), checks::label);
-            let mut l3 = format!("x {} m, y {} m", crate::format::num(f.at[0]), crate::format::num(f.at[1]));
+            let mut l3 = format!("x {} m, y {} m", crate::format::shown(f.at[0]), crate::format::shown(f.at[1]));
             if f.a != 0 {
                 l3.push_str(&format!("   orange: {}", name(f.a)));
             }

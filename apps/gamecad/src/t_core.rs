@@ -402,10 +402,29 @@ pub fn checks(c: &mut Ctx) {
     p.add(item(Kind::Parcel, 0, "Zuviel", &[[20.0, 6.0], [40.0, 6.0], [40.0, 20.0], [20.0, 20.0]]));
     let rep = checks::check(&p);
     let f = &rep.findings[0];
-    c.ok(rep.findings.len() == 2 && f.rule == Rule::Overlap && f.a == id_of(&p, "Bäckerei") && f.b == id_of(&p, "Zuviel") && f.at == [25.0, 13.0] && f.text.contains("140.00 m²"),
+    c.ok(rep.findings.len() == 2 && f.rule == Rule::Overlap && f.a == id_of(&p, "Bäckerei") && f.b == id_of(&p, "Zuviel") && f.at == [25.0, 13.0] && f.text.contains(&format!("{} m²", crate::format::shown(140.0))),
          &format!("an overlap names both parcels, its place and its area: {:?}", rep.findings));
     let again = checks::check(&p);
     c.ok(again.findings == rep.findings, "the same plan, the same findings");
+    // numbers in the texts as people read them: a decimal comma in German, a point in English
+    let before = ui::i18n::language();
+    let mut narrow = sample();
+    let lane = id_of(&narrow, "Gerbergasse");
+    if let Some(i) = narrow.get_mut(lane) {
+        i.width = 2.0;
+    }
+    let text = |lang: u32| {
+        ui::i18n::set_language(lang);
+        let r = checks::check(&narrow);
+        let w = r.findings.iter().find(|f| f.rule == Rule::Width).map(|f| f.text.clone()).unwrap_or_default();
+        (w, checks::listing(&narrow, &r))
+    };
+    let (de, de_list) = text(ui::i18n::LANG_DE);
+    let (en, en_list) = text(ui::i18n::LANG_EN);
+    ui::i18n::set_language(before);
+    c.ok(de.contains("2,00 m") && de.contains("2,50 m") && !de.contains("2.00") && de_list.contains("2,00 m"),
+         &format!("a German finding with a decimal comma: {de}"));
+    c.ok(en.contains("2.00 m") && en.contains("2.50 m") && !en.contains("2,00") && en_list.contains("2.00 m"), &format!("an English finding with a point: {en}"));
 }
 
 pub fn export(c: &mut Ctx) {
