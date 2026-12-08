@@ -334,3 +334,6 @@ breiteste Front (m)	widest front (m)
 Tiefe (m)	depth (m)
 Samen der Breiten	seed of the widths
 Neu ableiten	Derive again
+Mühle ohne Wasser	Mill without water
+{} reicht ins Wasser von {} ({} m² außerhalb einer Brücke)	{} reaches into the water of {} ({} m² outside a bridge)
+{} steht an keinem Wasser: eine Mühle steht an ihrem Graben, Fluss oder Teich (höchstens {} m davon)	{} stands at no water: a mill stands at its race, river or pond (at most {} m from it)

@@ -81,10 +81,11 @@ GC3 (mit ihren Kreuzungen und runden Ecken; verweigert `lib/geom` das Wegenetz, 
 | Wegenetz | Straßen, Gassen, Wege und Plätze hängen zusammen (ein Ende im Band eines Wegs, Mittellinien, die sich kreuzen, ein Weg in oder an einem Platz) |
 | Offenes Ende | ein Ende, das nichts trifft, ist als Sackgasse markiert |
 | Breite | Gasse 2,5 bis 5 m, Straße 6 m Fahrbahn, Straße mit Straßenbahn 8 m Fahrbahn, Weg 1 m |
-| Überlappung | Parzellen, Sonderbauten, Plätze, Blöcke, Wasser, Gleise und Wege überlappen sich nicht (mehr als 5 cm oder 0,5 m²; ein Weg mit seiner Straßenfläche); Wege kreuzen Wege und laufen in Plätze; jedes Stück einer Mittellinie über Wasser liegt auf einer Brücke, die es ganz überspannt |
+| Überlappung | Parzellen, Sonderbauten, Plätze, Blöcke, Wasser, Gleise und Wege überlappen sich nicht (mehr als 5 cm oder 0,5 m²; ein Weg mit seiner Straßenfläche); Wege kreuzen Wege und laufen in Plätze; jedes Stück einer Mittellinie über Wasser liegt auf einer Brücke, die es ganz überspannt, und neben den Brücken bleibt die Straßenfläche aus dem Wasser (auch wo die Mittellinie trocken bleibt, etwa an einem Ufer) |
 | Brücke | sie liegt auf der Mittellinie ihres Wegs, ist mindestens so breit wie seine Fahrbahn, beide Enden liegen an Land, das Wasser fließt unter ihr durch |
 | Straßenbahn | sie fährt nur auf Fahrbahnen von Straßen und auf Plätzen; Haltestellen liegen höchstens 3 m neben ihr, höchstens 400 m auseinander, eine an jedem Ende (50 m) |
 | Startpunkt | genau einer |
+| Mühle | eine Mühle steht an ihrem Wasser: höchstens 1 m von einem Mühlgraben, Fluss oder Teich |
 
 ## Das Dateiformat (`.citymap`)
 
@@ -180,13 +181,16 @@ einmal laufen zu lassen, würde diese Änderungen überschreiben). Er bleibt als
 von Hand, seine Wege ohne Eckradius.
 
 `plans/entwurf_2.citymap`: die gewachsene Altstadt (die Entscheidung des Nutzers vom 08.12.2026). Ein ungleiches Oval
-aus vier Straßen, wo die Stadtmauer stand (Nordwall, Ostwall, Südwall, Westwall; Obertor, Untertor und Brückentor als
-Punkte; Reste der Mauer davor); der Markt als lange, ungleiche Aufweitung der Hohen Straße zwischen Westtor und
+aus vier Straßen, wo die Stadtmauer stand, jede nach ihrer Seite benannt und durch ihr Tor (Westwall im Westen,
+Nordwall im Norden mit dem Obertor, Ostwall am Fluss mit dem Brückentor, Südwall im Süden mit dem Untertor; die Tore
+als Punkte; Reste der Mauer davor); der Markt als lange, ungleiche Aufweitung der Hohen Straße zwischen Westtor und
 Brücke, mit Rathaus, Brunnen, Denkmal, der Uhrmacherei Haberland, zwölf benannten Läden und dem Gasthaus „Zum Goldenen
 Hirsch“; die Stadtkirche St. Martin auf ihrem eigenen Kirchplatz mit dem Kirchhof und der Lateinschule; kleine
 Plätze, wo Gassen sich treffen (Holzmarkt, Salzplatz, Brunnenplatz); gebogene Gassen, die dem Fluss und dem Hang
-folgen; vor dem Ostwall die Gerberstraße, der Mühlgraben mit der Kalmemühle und seinen abgeleiteten Stegen. Westlich
-des Rings das Bahnhofsviertel um 1890: gerade Straßen, größere Blöcke, Bahnhof, Bahnhofsplatz, Post, Hotel. Der Rest
+folgen, mit einem Knick, einer Sackgasse in einen Hof und versetzten Einmündungen; vor dem Ostwall die
+Gerberstraße, der Mühlgraben mit der Kalmemühle an seinem Ufer und seinen abgeleiteten Stegen. Westlich des Rings das
+Bahnhofsviertel um 1890: gerade Straßen, größere Blöcke, der Bahnhof am Gleis (dazwischen der Bahnsteig, ein Streifen
+des Bahnhofsplatzes, der um das Gebäude herum zum Vorplatz reicht), Post, Hotel. Der Rest
 (Fluss, Schloss, Festwiese, Dorf, Gut, Wald, Felder, Landstraßen, Straßenbahn mit acht Haltestellen) wie im ersten
 Entwurf. Die Blöcke und Parzellen sind von GC3 (Altstadt 5 bis 10 m Front, bis 32 m tief; am Fluss 6 bis 12 m; im
 Bahnhofsviertel 12 bis 20 m, bis 40 m tief), danach von Hand angepasst: die Läden am Markt benannt und behalten, das

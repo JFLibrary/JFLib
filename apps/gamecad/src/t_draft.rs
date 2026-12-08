@@ -253,6 +253,19 @@ pub fn draft2(c: &mut Ctx) {
     }
     let gates = p.of(Kind::Point).filter(|g| g.sub == 7 && wall.iter().any(|w| crate::geo::dist(*w, g.pts[0]) < 0.01)).count();
     c.ok(gates >= 2, &format!("{gates} gates on the ring"));
+    // each named by the side it lies on: the Nordwall the northernmost, the Ostwall (along the river) the easternmost
+    if ring.len() == 4 {
+        let cen: Vec<[f64; 2]> = ring.iter().map(|r| crate::geo::centroid(&r.pts)).collect();
+        let (n, e, s, w) = (cen[0], cen[1], cen[2], cen[3]);
+        c.ok(n[1] > e[1].max(s[1]).max(w[1]) && e[0] > n[0].max(s[0]).max(w[0]) && s[1] < n[1].min(e[1]).min(w[1]) && w[0] < n[0].min(e[0]).min(s[0]),
+             &format!("the ring's streets named by their sides: Nordwall {n:?}, Ostwall {e:?}, Südwall {s:?}, Westwall {w:?}"));
+    }
+    // the station at its tracks (a platform between them, no more), the mill at its race (the rule checks it too)
+    let rail = p.of(Kind::Railway).next();
+    let station_gap = special("station").zip(rail).map_or(f64::MAX, |(st, r)| {
+        st.pts.iter().map(|q| crate::geo::closest_on_line(*q, &r.pts, false).0).fold(f64::MAX, f64::min) - 0.5 * r.width
+    });
+    c.ok(station_gap <= 8.0, &format!("the station at its tracks: {} m from the rails", crate::format::num(station_gap)));
     let inside = |q: [f64; 2]| closed && crate::geo::inside(q, &wall);
     // the market: uneven (not a box), the fountain in it, the clock workshop and named shops at it, an inn
     let market = p.of(Kind::Square).find(|s| s.sub == 1);

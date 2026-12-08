@@ -313,6 +313,18 @@ pub fn checks(c: &mut Ctx) {
         let id = id_of(p, "Bachbrücke");
         p.remove(id);
     });
+    one(c, "a lane along the brook, its edge in the water", &[Rule::Overlap], &|p| {
+        let mut l = item(Kind::Lane, 0, "Ufergasse", &[[54.0, 0.0], [54.0, 50.0]]);
+        l.width = 5.0;
+        l.open = OPEN_END;
+        p.add(l);
+    });
+    one(c, "a mill away from water", &[Rule::Mill], &|p| {
+        p.add(item(Kind::Special, 7, "Mühle", &[[10.0, -26.0], [30.0, -26.0], [30.0, -6.5], [10.0, -6.5]]));
+    });
+    one(c, "a mill at the brook", &[], &|p| {
+        p.add(item(Kind::Special, 7, "Mühle", &[[36.0, -26.0], [54.6, -26.0], [54.6, -6.5], [36.0, -6.5]]));
+    });
     one(c, "the bridge too short", &[Rule::Overlap, Rule::Bridge], &|p| {
         let id = id_of(p, "Bachbrücke");
         if let Some(i) = p.get_mut(id) {

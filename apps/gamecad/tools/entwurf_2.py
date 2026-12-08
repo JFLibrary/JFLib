@@ -188,6 +188,21 @@ def ring_from(pts, q):
     return [p] + rest + [p]
 
 
+def crossing(p, q):
+    """the first place where polyline p crosses polyline q"""
+    for i in range(len(p) - 1):
+        for k in range(len(q) - 1):
+            a, b, c, d = p[i], p[i + 1], q[k], q[k + 1]
+            den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0])
+            if abs(den) < 1e-12:
+                continue
+            t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den
+            u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den
+            if 0 <= t <= 1 and 0 <= u <= 1:
+                return lerp(a, b, t)
+    raise ValueError('no crossing')
+
+
 def r2(p):
     return (round(p[0], 2), round(p[1], 2))
 
@@ -304,10 +319,30 @@ ne, rest = split_at(rest, G_E)
 se, sw = split_at(rest, G_S)
 nw[0], nw[-1], ne[0], ne[-1], se[0], se[-1], sw[0], sw[-1] = G_W, G_N, G_N, G_E, G_E, G_S, G_S, G_W
 RING_ALL = rounded(ring)
-nordwall = street('Nordwall', simplify(nw, 0.05), 7.0, 2.0, radius=5.0)
-ostwall = street('Ostwall', simplify(ne, 0.05), 7.0, 2.0, radius=5.0)
-suedwall = street('Südwall', simplify(se, 0.05), 7.0, 2.0, radius=5.0)
-westwall = street('Westwall', simplify(sw, 0.05), 7.0, 2.0, radius=5.0)
+# the ring's four streets by the side they lie on, each through its gate, from corner to corner (where the oval
+# turns from one side to the next and no lane meets it): Westwall west, Nordwall north, Ostwall east along the
+# river, Südwall south
+C_SW = r2(closest((-414, -140), RING, True)[1])
+C_NW = r2(closest((-386, 172), RING, True)[1])
+C_NE = r2(closest((-120, 214), RING, True)[1])
+C_SE = r2(closest((-100, -162), RING, True)[1])
+
+
+def through(arc, q):
+    """an arc simplified, with its gate q on it as a vertex, exactly"""
+    a, b = split_at(arc, q)
+    return simplify(a[:-1] + [q], 0.05) + simplify([q] + b[1:], 0.05)[1:]
+
+
+loop = ring_from(RING, C_SW)
+west_, rest = split_at(loop, C_NW)
+north_, rest = split_at(rest, C_NE)
+east_, south_ = split_at(rest, C_SE)
+west_[0], west_[-1], north_[0], north_[-1], east_[0], east_[-1], south_[0], south_[-1] = C_SW, C_NW, C_NW, C_NE, C_NE, C_SE, C_SE, C_SW
+westwall = street('Westwall', through(west_, G_W), 7.0, 2.0, radius=5.0)
+nordwall = street('Nordwall', through(north_, G_N), 7.0, 2.0, radius=5.0)
+ostwall = street('Ostwall', through(east_, G_E), 7.0, 2.0, radius=5.0)
+suedwall = street('Südwall', through(south_, G_S), 7.0, 2.0, radius=5.0)
 
 
 def dense(pts, step=2.0):
@@ -355,7 +390,8 @@ HOLZMARKT = [(-366, 110), (-344, 104), (-330, 120), (-344, 136), (-364, 130)]
 holz = square('Holzmarkt', 'square', HOLZMARKT, 'cobble')
 weber = curve([on(hohe, (-404, 1)), (-405, 30), (-398, 62), (-384, 92), on_sq(holz, (-366, 118))])
 lane('Webergasse', weber, 4.0)
-kraemer = curve([on(hohe, (-346, 9)), (-342, 40), (-344, 75), on_sq(holz, (-344, 104))])
+# (with a kink where it once went round a yard)
+kraemer = simplify(chaikin([on(hohe, (-346, 9)), (-343, 38), (-333, 52), (-341, 66), on_sq(holz, (-344, 104))], 1))
 lane('Krämergasse', kraemer, 4.5)
 schul = curve([on_sq(holz, (-334, 126)), (-316, 134), (-298, 140), on(obertor, (-281, 142))])
 lane('Schulgasse', schul, 4.0)
@@ -373,14 +409,19 @@ schmied = curve([on_sq(kirchplatz, (-145, 88)), (-120, 93), (-92, 101), (-70, 10
 lane('Schmiedgasse', schmied, 4.0)
 baecker = curve([on(bruecke, (-126, 37)), (-122, 62), on(schmied, (-117, 93))])
 lane('Bäckergasse', baecker, 3.5)
+# the brewers' lane goes on north a few metres further east, not straight on from the bakers' lane
 kirchhof_g = curve([on(obertor, (-274, 176)), (-240, 166), (-200, 158), (-160, 158), (-126, 164), (-100, 176), on(RING_ALL, (-82, 186))])
 lane('Kirchhofgasse', kirchhof_g, 4.0)
+brauer = curve([on(schmied, (-100, 99)), (-101, 130), on(kirchhof_g, (-104, 170))])
+lane('Brauergasse', brauer, 3.0)
 hirten = curve([on(kirchhof_g, (-190, 158)), (-186, 190), on(RING_ALL, (-180, 232))])
 lane('Hirtengasse', hirten, 3.0)
 
 # the south-east: the dyers' lane from the south gate's street to the bridge street, the salt square
 faerber = curve([on(untertor, (-237, -112)), (-200, -110), (-160, -98), (-126, -76), (-104, -42), (-94, 0), on(bruecke, (-90, 44))])
 lane('Färbergasse', faerber, 4.0)
+# across the Untertorstraße a little further south a dead end into a yard (not the dyers' lane going on)
+lane('Gerberhof', curve([on(untertor, (-237, -124)), (-252, -125), (-266, -121)]), 3.0, open_='end')
 SALZPLATZ = [(-178, -54), (-160, -60), (-150, -46), (-162, -32), (-178, -38)]
 salzpl = square('Salzplatz', 'square', SALZPLATZ, 'cobble')
 salz = curve([M_SE, (-196, -22), (-186, -34), on_sq(salzpl, (-178, -46))])
@@ -421,7 +462,10 @@ lane('Mühlweg', muehlweg, 4.5)
 # ---------------------------------------------------------------- the station quarter of about 1890
 
 add('railway', name='Bahnlinie', tracks=2, width=10.0, at=[(-900, 1536), (-830, 800), (-805, 400), (-795, 0), (-805, -300), (-850, -800), (-950, -1536)])
-BAHNHOFSPLATZ = rect(-765, -50, -700, 35)
+# the station stands at its tracks: between building and rails the platform (a strip of the station square, 6 m),
+# the square around the building's north side to its forecourt in the east
+STATION = rect(-784, -40, -764, 25)
+BAHNHOFSPLATZ = [(-790.5, -55), (-784.5, -55), (-784.5, 25.5), (-763.5, 25.5), (-763.5, -50), (-700, -50), (-700, 35), (-790.5, 35)]
 square('Bahnhofsplatz', 'station', BAHNHOFSPLATZ, 'paving')
 bahnhofstr = street('Bahnhofstraße', [(-700, -7.5), G_W], 10.0, 3.0, 'main', radius=5.0)
 BHF = [(-700, -7.5), G_W]
@@ -483,16 +527,24 @@ add('special', name='Stadtkirche St. Martin', sub='church', at=CHURCH)
 add('green', name='Kirchhof', sub='garden', at=KIRCHHOF)
 # the town hall on the market's north side, between the Obertorstraße and the Kirchgasse
 add('special', name='Rathaus', sub='town_hall', at=[r2(p) for p in quad_on(MARKET[7], MARKET[8], 0.18, 0.82, 20.0)])
-add('special', name='Bahnhof', sub='station', at=rect(-786, -40, -765.5, 25))
+add('special', name='Bahnhof', sub='station', at=STATION)
 add('special', name='Post', sub='post', at=[(-637.5, 1.0), (-611.5, 1.0), (-611.5, 24.0), (-643.5, 24.0), (-643.5, 7.0)])
 # the Latin school north of the lane on the church square's west side
 add('special', name='Lateinschule', sub='school', at=[r2(p) for p in quad_on(KIRCHPLATZ[5], KIRCHPLATZ[0], 0.03, 0.4, 17.0)])
 add('special', name='Schloß Hohenkalm', sub='castle', at=[(370, 305.5), (450, 305.5), (455, 385), (372, 388)])
 # the mill at the mill race, its front on the mill lane
+# the mill on its race: its east wall (the wheel's side) along the race's west bank, its south side on the mill lane
 mw_n = offset(muehlweg, 2.25 + 0.5)
-mill_a = on(mw_n, (-44, -112))
-mill_b = on(mw_n, (-21, -114))
-add('special', name='Kalmemühle', sub='mill', at=[r2(mill_a), r2(mill_b), r2((mill_b[0] - 0.5, mill_b[1] + 22)), r2((mill_a[0], mill_a[1] + 22))])
+bank = offset(RACE, -3.0 - 0.4)
+mill_b = crossing(mw_n, bank)
+s_b = closest(mill_b, bank)
+s_b = length(bank[:s_b[2] + 1]) + dist(bank[s_b[2]], mill_b)
+mill_c = at_length(bank, s_b - 20.0)[0]
+s_a = closest(mill_b, mw_n)
+s_a = length(mw_n[:s_a[2] + 1]) + dist(mw_n[s_a[2]], mill_b)
+mill_a = at_length(mw_n, s_a - 22.0)[0]
+mill_d = (mill_a[0] + mill_c[0] - mill_b[0], mill_a[1] + mill_c[1] - mill_b[1])
+add('special', name='Kalmemühle', sub='mill', at=[r2(mill_a), r2(mill_b), r2(mill_c), r2(mill_d)])
 
 # the parcels' ranges, as derived blocks GC3 takes them from (by the place of each new block): the old town narrow
 # and deep behind, the river front a little wider, the station quarter's plots wide

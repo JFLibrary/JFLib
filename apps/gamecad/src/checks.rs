@@ -15,10 +15,12 @@
 //   width       lanes 2.5 to 5 m, streets 6 m (the carriageway), streets the tram runs along 8 m, paths 1 m
 //   overlap     parcels, special buildings, squares, blocks, water, rails and ways do not overlap, except a way or a
 //               railway over water on a bridge (ways crossing ways and squares are a net, not an overlap); a way's
-//               area is its street area, and every stretch of a way's centre line over water lies on a bridge
+//               area is its street area: every stretch of a way's centre line over water lies on a bridge, and the
+//               street area off the bridges' decks stays out of the water (also along a bank)
 //   bridge      a bridge lies on its way, spans its water fully (both ends on land) and the water flows under it
 //   tram        the tram runs on streets and squares only; its stops lie on it at most STOP_GAP m apart, one at each end
 //   start       one start point for the figure
+//   mill        a mill stands at its water (within MILL_REACH m of a race, a river or a pond)
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -66,6 +68,7 @@ pub enum Rule {
     Bridge,
     Tram,
     Start,
+    Mill,
 }
 
 impl Rule {
@@ -80,6 +83,7 @@ impl Rule {
             Rule::Bridge => "bridge",
             Rule::Tram => "tram",
             Rule::Start => "start",
+            Rule::Mill => "mill",
         }
     }
 
@@ -95,6 +99,7 @@ impl Rule {
             Rule::Bridge => t("Brücke"),
             Rule::Tram => t("Straßenbahn"),
             Rule::Start => t("Startpunkt"),
+            Rule::Mill => t("Mühle ohne Wasser"),
         }
     }
 }
@@ -163,10 +168,12 @@ pub fn check(p: &Plan) -> Report {
     overlaps(p, g.as_ref(), &mut r);
     if let Some(g) = &g {
         street_overlaps(p, g, &mut r);
-        crossings(p, g, &mut r);
+        let dry = crossings(p, g, &mut r);
+        street_water(p, g, &dry, &mut r);
     }
     bridges(p, &by_id, &mut r);
     start(p, &mut r);
+    mills(p, &mut r);
     r.findings.sort_by(|x, y| {
         (x.rule, x.a, x.b).cmp(&(y.rule, y.a, y.b)).then(x.at[0].partial_cmp(&y.at[0]).unwrap_or(core::cmp::Ordering::Equal))
                                                    .then(x.at[1].partial_cmp(&y.at[1]).unwrap_or(core::cmp::Ordering::Equal))
@@ -914,8 +921,10 @@ fn street_overlaps(p: &Plan, g: &crate::derive::Geometry, r: &mut Report) {
     }
 }
 
-/// (GC3) every stretch of a way's centre line over water lies on a bridge (one that reaches both banks of it)
-fn crossings(p: &Plan, g: &crate::derive::Geometry, r: &mut Report) {
+/// (GC3) every stretch of a way's centre line over water lies on a bridge (one that reaches both banks of it); the
+/// pairs of way and water found so
+fn crossings(p: &Plan, g: &crate::derive::Geometry, r: &mut Report) -> Vec<(u32, u32)> {
+    let mut found = Vec::new();
     for c in &g.crossings {
         let way = g.line_item[c.line as usize];
         let water = g.water_item.get(c.water as usize).copied().unwrap_or(0);
@@ -926,6 +935,124 @@ fn crossings(p: &Plan, g: &crate::derive::Geometry, r: &mut Report) {
         }
         let (Some(w), Some(wa)) = (p.get(way), p.get(water)) else { continue };
         r.findings.push(find(Rule::Overlap, way, water, lerp(c.from, c.to, 0.5), (0.5 * c.span).clamp(15.0, 60.0), tf("{} kreuzt {} ohne Brücke", &[&label(w), &label(wa)])));
+        found.push((way, water));
+    }
+    found
+}
+
+/// a bridge's deck: the band of its segment, as wide as the bridge or its way, whichever is wider
+fn deck(p: &Plan, br: &Item) -> Option<Vec<P>> {
+    let (a, b) = (*br.pts.first()?, *br.pts.last()?);
+    let l = dist(a, b);
+    if l <= 0.0 {
+        return None;
+    }
+    let way = p.get(br.way).map_or(0.0, |w| w.band_width());
+    let h = 0.5 * br.width.max(way) + TOL;
+    let u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    let n = [-u[1] * h, u[0] * h];
+    Some(vec![[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]])
+}
+
+/// (GC3) the street area off the bridges stays out of the water, also where the centre line stays dry (a way along a
+/// bank, a bridge narrower than its way's end): one finding per way and water (pairs with a crossing without a
+/// bridge are found already)
+fn street_water(p: &Plan, g: &crate::derive::Geometry, dry: &[(u32, u32)], r: &mut Report) {
+    let decks: Vec<(Vec<P>, [f64; 4])> = p.of(Kind::Bridge).filter_map(|b| deck(p, b)).map(|d| {
+        let mut bx = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+        for q in &d {
+            bx = [bx[0].min(q[0]), bx[1].min(q[1]), bx[2].max(q[0]), bx[3].max(q[1])];
+        }
+        (d, bx)
+    }).collect();
+    let waters: Vec<[f64; 4]> = g.water.iter().map(|w| {
+        let mut bx = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+        for q in w.iter().flatten() {
+            bx = [bx[0].min(q[0]), bx[1].min(q[1]), bx[2].max(q[0]), bx[3].max(q[1])];
+        }
+        bx
+    }).collect();
+    let mut worst: BTreeMap<(u32, u32), (f64, P)> = BTreeMap::new();
+    for pc in &g.streets.pieces {
+        // a square's edge is no street
+        if let geom::plan::Owner::Edge(e) = pc.owner {
+            if g.net.edges.get(e as usize).is_some_and(|ed| g.line_square[ed.line as usize]) {
+                continue;
+            }
+        }
+        let mut pb = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+        for q in pc.contours.iter().flatten() {
+            pb = [pb[0].min(q[0]), pb[1].min(q[1]), pb[2].max(q[0]), pb[3].max(q[1])];
+        }
+        let way = g.piece_item(pc.owner);
+        for (k, body) in g.water.iter().enumerate() {
+            let water = g.water_item.get(k).copied().unwrap_or(0);
+            if !boxes_meet(pb, waters[k], TOL) || dry.contains(&(way, water)) {
+                continue;
+            }
+            let ops = [Operand::closed(pc.contours.clone()), Operand::closed(body.clone())];
+            let Ok(wet) = region::intersection(&ops, FillRule::NonZero) else { continue };
+            if region::area(&wet) <= AREA_TOL {
+                continue;
+            }
+            let over: Vec<Vec<P>> = decks.iter().filter(|(_, bx)| boxes_meet(pb, *bx, TOL)).map(|(d, _)| d.clone()).collect();
+            let left = if over.is_empty() {
+                wet
+            } else {
+                let ops = [Operand::closed(wet.into_iter().map(|c| c.points).collect()), Operand::closed(over)];
+                let Ok(l) = region::difference(&ops, FillRule::NonZero) else { continue };
+                l
+            };
+            let ar = region::area(&left);
+            if ar > AREA_TOL {
+                let big = left.iter().max_by(|u, v| area(&u.points).partial_cmp(&area(&v.points)).unwrap_or(core::cmp::Ordering::Equal));
+                let at = big.map_or([pb[0], pb[1]], |c| centroid(&c.points));
+                let e = worst.entry((way, water)).or_insert((0.0, at));
+                if ar > e.0 {
+                    *e = (ar, at);
+                }
+            }
+        }
+    }
+    for ((way, water), (ar, at)) in worst {
+        let (Some(w), Some(wa)) = (p.get(way), p.get(water)) else { continue };
+        r.findings.push(find(Rule::Overlap, way, water, at, 15.0, tf("{} reicht ins Wasser von {} ({} m² außerhalb einer Brücke)", &[&label(w), &label(wa), &crate::format::num(ar)])));
+    }
+}
+
+/// how far a mill may stand from its water (m)
+pub const MILL_REACH: f64 = 1.0;
+
+/// a mill stands at its water (a race, a river, a pond): an edge of it within MILL_REACH of the water's edge
+fn mills(p: &Plan, r: &mut Report) {
+    let waters: Vec<&Item> = p.items.iter().filter(|i| matches!(i.kind, Kind::River | Kind::Water) && i.pts.len() >= 2).collect();
+    for m in p.of(Kind::Special).filter(|i| i.sub_token() == "mill" && i.pts.len() >= 3) {
+        let n = m.pts.len();
+        let mut wet = false;
+        'edges: for e in 0..n {
+            let (a, b) = (m.pts[e], m.pts[(e + 1) % n]);
+            let k = ((dist(a, b) / 0.5) as usize).max(1);
+            for s in 0..=k {
+                let q = lerp(a, b, s as f64 / k as f64);
+                for w in &waters {
+                    let near = if w.kind == Kind::River {
+                        let (d, _, i, _) = closest_on_line(q, &w.pts, false);
+                        let (s0, s1) = (w.pts[i], w.pts[(i + 1).min(w.pts.len() - 1)]);
+                        d <= half(w, i, closest_on_seg(q, s0, s1).1) + MILL_REACH
+                    } else {
+                        inside(q, &w.pts) || closest_on_line(q, &w.pts, true).0 <= MILL_REACH
+                    };
+                    if near {
+                        wet = true;
+                        break 'edges;
+                    }
+                }
+            }
+        }
+        if !wet {
+            r.findings.push(find(Rule::Mill, m.id, 0, centroid(&m.pts), 20.0,
+                                 tf("{} steht an keinem Wasser: eine Mühle steht an ihrem Graben, Fluss oder Teich (höchstens {} m davon)", &[&label(m), &crate::format::num(MILL_REACH)])));
+        }
     }
 }
 

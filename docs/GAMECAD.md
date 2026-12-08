@@ -467,11 +467,44 @@ vertieft, dann abgeleitet: sie bleibt, die Nachbarn machen Platz).
 
 **Offen:**
 
-- `geom::plan::parcels` gibt in verwinkelten Blöcken selten eine Parzelle zurück, deren `fronts` noch die Front
-  nennen, die sie in der letzten Säuberung an Nachbarn abgegeben hat (in Entwurf 2 sechs, eingeschlossen hinter
-  anderen). Die App prüft die Vorderseite deshalb selbst nach und lässt solche weg; besser wäre es in `lib/geom`.
-- „Zu nah am Wasser“ (eine Straßenfläche, die ins Wasser ragt, ohne dass die Mittellinie es kreuzt) prüft die Regel
-  mit der Straßenfläche nicht mehr; nur noch gegen Wasserflächen, nicht gegen den Fluss.
+- ~~`geom::plan::parcels` gibt in verwinkelten Blöcken selten eine Parzelle zurück, deren `fronts` noch die Front
+  nennen, die sie in der letzten Säuberung an Nachbarn abgegeben hat~~: in `lib/geom` behoben (Nachtrag unten).
+- ~~„Zu nah am Wasser“ prüft die Regel mit der Straßenfläche nicht mehr~~: wieder da (Nachtrag unten).
 - Das Bahnhofsviertel hat am Bahnhofsplatz zwei unregelmäßige Parzellen (die runde Ecke des Platzes); das ist der
   Fall für Hand.
 - Danach (nach einem Ja): das Aussehen von JFDiagrammer (oben, „Weitere Entscheidungen“).
+
+### Nachtrag: Durchsicht 1 (08.12.2026)
+
+Die Durchsicht des Koordinators, behoben auf `claude/gamecad-app`:
+
+- **Die Ringstraßen nach ihren Seiten:** der Ring ist jetzt an seinen vier Ecken geteilt (wo das Oval von einer Seite
+  zur nächsten dreht und keine Gasse ihn trifft), jede Straße läuft durch ihr Tor: Westwall im Westen (Westtor),
+  Nordwall im Norden (Obertor), Ostwall am Fluss (Brückentor), Südwall im Süden (Untertor). Ein Test prüft, dass der
+  Nordwall der nördlichste ist, der Ostwall der östlichste und so fort.
+- **Die Kalmemühle an ihrem Graben:** ihre Ostwand (die Seite des Rads) liegt 0,4 m vor dem Westufer des Mühlgrabens,
+  ihre Südseite am Mühlweg. Neue Prüfregel „Mühle ohne Wasser“: eine Mühle steht höchstens 1 m von einem Mühlgraben,
+  Fluss oder Teich.
+- **Der Bahnhof am Gleis:** das Gebäude steht 6 m neben den Gleisen; dazwischen der Bahnsteig, ein Streifen des
+  Bahnhofsplatzes, der um die Nordseite des Gebäudes zum Vorplatz reicht. Ein Test prüft den Abstand zum Gleis.
+- **Wasser neben den Brücken** (Entscheidung des Koordinators): zusätzlich zu den Kreuzungen ist es ein Befund, wenn
+  die Straßenfläche außerhalb der Brückendecks ins Wasser eines Flusses, Grabens oder Teichs reicht, auch wenn die
+  Mittellinie trocken bleibt (ein Deck ist so breit wie die Brücke oder ihr Weg).
+- **Die Fronten in `geom::plan::parcels`** (Entscheidung des Koordinators, in `lib/geom` behoben): am Ende werden die
+  Fronten jeder Parzelle aus dem genommen, was sie hält (ihre Kanten auf den Frontkanten des Blocks); eine Parzelle
+  ohne Front danach (eingeschlossen hinter Nachbarn) geht wie ein Fehler an einen Nachbarn oder ins Hofland; eine
+  gewöhnliche Parzelle, deren neue Front aus dem Bereich fällt, heißt `out_of_range`. Die Unit-Tests prüfen jetzt, dass
+  jede Front auf ihrer Parzelle und auf dem Rand des Blocks liegt. Die Prüfsumme bleibt
+  `0x5f181b9780cb36d6`; die 30 zufälligen Netze geben 3805 Parzellen (vorher 3819: 14 eingeschlossene weniger), 203
+  außerhalb des Bereichs (vorher 151). Der Schutz in der App bleibt als Netz: auf Entwurf 2 lässt er jetzt 0 Parzellen
+  weg (vorher 6). Die Unit-Tests von `lib/geom` liefen unter Windows und unter Linux (WSL, 32 von 32, die Testdatei für
+  x86_64-unknown-linux-gnu unter Windows gebaut, mit gcc in WSL gelinkt).
+- **Entwurf 1** bleibt in `editor.uis` und den Tests der Standard.
+- **Gassen weniger gleichmäßig:** ein Knick in der Krämergasse, eine Sackgasse „Gerberhof“ in einen Hof, versetzt
+  gegenüber der Färbergasse, und die Brauergasse versetzt zur Bäckergasse statt in ihrer Flucht.
+
+Entwurf 2 danach: 1151 Objekte, 37 Blöcke, 849 abgeleitete Parzellen, 0 Befunde, leitet sich zu sich selbst ab.
+`gamecad --check` 199 von 199; die Skripte unter Windows und Linux je 7 von 7. Bilder mit dem Präfix `r1_` in
+`Documents\JFLib-wip-archiv\gamecad-app`: `r1_altstadt.png` (die Namen der Ringstraßen), `r1_muehle.png`,
+`r1_bahnhof.png`, `r1_pruefbogen_wasser.png` (die neue Wasserregel an einem Uferweg, der 0,7 m in den Fluss reicht),
+`r1_gassen_nordost.png`, `r1_gerberhof_kraemergasse.png`, `r1_markt.png`, `r1_stadt.png`.
