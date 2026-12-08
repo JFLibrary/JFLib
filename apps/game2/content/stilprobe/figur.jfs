@@ -4,7 +4,8 @@
 //   --param pose=NAME: eine der Bewegungen, an denen sie geprüft wird (figur_bau.jfs, bewegungen(): arm_vor_links,
 //     arm_seite_rechts, arm_hoch_links, ellbogen_rechts, unterarm_dreh_links, hand_beuge_rechts, faust_links, spreiz_rechts,
 //     kopf_dreh, nicken, ruecken_beuge, ruecken_dreh, sitzen, schritt, gruss, ...)
-// Die Passung ist eine Regel des Modells (model.expect_fit): die Regeln dazu stehen in figur_bau.jfs (passung)
+// Passung und Bewegung sind Regeln des Modells (model.expect_fit, model.expect_motion): die Regeln dazu stehen in
+// figur_bau.jfs (passung, beweglichkeit)
 let mat = import("material.jfs")
 let ht = import("haus_teile.jfs")
 let fig = import("figur_bau.jfs")
@@ -24,6 +25,7 @@ if pose != "ruhe" {
   model.pose(f.skelett, b.pose, b.get("wurzel", [0, 0, 0]))
 }
 model.expect_fit()
+model.expect_motion()
 model.budget(60000)
 model.expect_size(nil, 1.79, nil, 0.02)
 model.camera("close", [0.22, 1.7, 0.62], [0.0, 1.65, 0.0], 30)

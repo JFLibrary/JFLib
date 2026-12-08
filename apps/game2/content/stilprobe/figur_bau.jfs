@@ -29,7 +29,7 @@ let FINGER = [
 // der Daumen: das Sattelgelenk an der Wurzel (am Handgelenk, im Ballen), seine Richtung im Bezug der Hand (in der Ruhe
 // abgespreizt: so liegen die Gewichte sauber, die Posen legen ihn an) und die Längen von Mittelhandknochen, Grundglied und
 // Endglied
-let DAUMEN = {a: 0.014, b: 0.027, c: -0.006, d: [0.8, 0.48, -0.36], l: [0.04, 0.03, 0.026]}
+let DAUMEN = {a: 0.0268, b: 0.0347, c: -0.0118, d: [0.8, 0.48, -0.36], l: [0.024, 0.03, 0.026]}
 // beim Gruß zeigt die rechte Handfläche ungefähr hierhin: nach vorn, außen und unten (wie in der Qualitätsrunde 1; zum
 // Kopf hin zeigten die eingerollten Finger dem Mann ins Gesicht).  Genau gibt sie pose_gruss() aus dem Arm ohne Drehung
 // im Handgelenk
@@ -38,7 +38,7 @@ let DK = 0.015                      // der Kopf so viel tiefer als in Welle 2c (
 let HUE = [0.092, 0.94, 0.0]        // Hüftgelenk
 let KNIE = [0.1, 0.52, 0.015]
 let FUSS = [0.105, 0.085, -0.025]   // Knöchel
-let GUERTEL_HUEFTE = 1.07           // die Höhe des unteren Gürtels der Gewichte (skin): über ihm nimmt kein Bein Gewicht
+let GUERTEL_HUEFTE = 1.035          // die Höhe des unteren Gürtels der Gewichte (skin): über ihm nimmt kein Bein Gewicht
 let GUERTEL_HALS = 1.47             // ein Ring um den Fuß des Halses: unter ihm nimmt der Hals kein Gewicht
 
 fn _v(p) { return vec(p) }
@@ -523,7 +523,9 @@ fn _knochen() {
     // die Hand und die Finger aus derselben Tabelle wie der Käfig (_rahmen, _finger_gelenke, _daumen_gelenke)
     let r = _rahmen(s)
     let lst = fn(v) { return [v.x, v.y, v.z] }
-    b.push({name: "hand${n}", parent: "forearm${n}", head: m(HGL), tail: lst(r.p(KNOECHEL, 0, 0))})
+    // (der Knochen endet vor den Grundgelenken: reichte er bis ans Ende des Handtellers, nahm er den Fingern bis 1,2 cm
+    // hinter ihren Gelenken das Gewicht ab)
+    b.push({name: "hand${n}", parent: "forearm${n}", head: m(HGL), tail: lst(r.p(0.072, 0, 0))})
     // die Finger in der Reihenfolge des Skeletts von Welle 2c: kleiner, Ring-, Mittel-, Zeigefinger
     for k in [3, 2, 1, 0] {
       let g = _finger_gelenke(r, k)
@@ -624,22 +626,45 @@ fn bauen(name = "figur") {
   }
   t.push(ht.teil(geom.sweep(profile.circle(0.0025, 6), kette, false, 40), "gold", "${name} uhrkette"))
   passung(name)
+  beweglichkeit()
   return {teile: t, skelett: skelett()}
 }
 
-/// ein Gürtel um den Rumpf in der Höhe y: je 5 Grad um die Achse des Rumpfs der Punkt der Fläche, der y am nächsten
-/// liegt (die Mitten der Flächen des drei Mal unterteilten Körpers).  Kugeln um sie: die Ecken darin hängen fest an
-/// einem Knochen.  Kugeln, keine Box: modeltool setzt eine Box mit ihren zwei Ecken in die Welt, in der Szene ist die
-/// Figur um 28 Grad gedreht, und die Box griffe bis in die Ellbogen
-fn _guertel(y, breit = 0.24) {
+/// ein Ring um ein Glied: je 5 Grad um die Achse `achse` durch `mitte` der Punkt der Fläche (die Mitten der Flächen des
+/// drei Mal unterteilten Körpers, nicht weiter als `rmax` von der Achse, `nur` filtert), der der Ebene durch `mitte` quer
+/// zur Achse am nächsten liegt.  Kugeln um sie: die Ecken darin hängen fest an einem Knochen.  Kugeln, keine Box:
+/// modeltool setzt eine Box mit ihren zwei Ecken in die Welt, in der Szene ist die Figur um 28 Grad gedreht, und die Box
+/// griffe bis in die Ellbogen
+fn _ring(mitte, achse, rmax, nur = nil) {
   let k3 = _koerper3()
+  let a = _v(achse).normalized()
+  let e1 = (math.abs(a.y) < 0.9 ? vec(0, 1, 0) : vec(1, 0, 0)).cross(a).normalized()
+  let e2 = a.cross(e1)
   let best = [nil for i in 0..72]
-  for f in k3.faces_in([-breit, y - 0.008, -0.3], [breit, y + 0.008, 0.3]) {
-    let p = k3.face_center(f)
-    let i = math.min(71, int(math.floor((math.atan2(p.z, p.x) * 180 / math.pi + 180) / 5)))
-    if best[i] == nil || math.abs(p.y - y) < math.abs(best[i].y - y) { best[i] = p }
+  let bd = [9 for i in 0..72]
+  let r = vec(rmax, rmax, rmax)
+  for f in k3.faces_in(mitte - r, mitte + r) {
+    let q = k3.face_center(f)
+    let d = (q - mitte).dot(a)
+    let quer = (q - mitte) - a * d
+    if math.abs(d) < 0.008 && quer.length() < rmax && (nur == nil || nur(q)) {
+      let i = math.min(71, int(math.floor((math.atan2(quer.dot(e2), quer.dot(e1)) * 180 / math.pi + 180) / 5)))
+      if math.abs(d) < bd[i] { best[i] = q; bd[i] = math.abs(d) }
+    }
   }
   return [p for p in best if p != nil]
+}
+
+/// ein Gürtel um den Rumpf in der Höhe y (ein Ring um die senkrechte Achse der Figur)
+fn _guertel(y, breit = 0.24) {
+  return _ring(vec(0, y, 0), vec(0, 1, 0), breit, fn(q) { return math.abs(q.z) < 0.3 })
+}
+
+/// die Regeln eines Rings: Kugeln vom Halbmesser rad um seine Punkte, fest an `bone`
+fn _ring_regeln(regeln, punkte, rad, bone) {
+  for p in punkte {
+    regeln.push({center: p, radius: rad, bone: bone})
+  }
 }
 
 /// die Gewichte der Figur: Körper (alle Kleidung als eine Fläche), Kopf, Stiefel mit der Wärme der Knochen, Augen starr,
@@ -655,23 +680,38 @@ fn _guertel(y, breit = 0.24) {
 fn skin(sk, name = "figur") {
   let n = fn(x) { return "${name} ${x}" }
   let regeln = [{min: [-1, 1.5, -1], max: [1, 2, 1], only: ["neck", "spine_03", "head"]}]
-  for p in _guertel(1.24) {
-    regeln.push({center: p, radius: 0.016, bone: "spine_02"})
-  }
-  for p in _guertel(GUERTEL_HUEFTE) {
-    regeln.push({center: p, radius: 0.016, bone: "pelvis"})
-  }
-  for p in _guertel(GUERTEL_HALS, 0.09) {
-    regeln.push({center: p, radius: 0.012, bone: "spine_03"})
+  _ring_regeln(regeln, _guertel(1.24), 0.016, "spine_02")
+  // die Hüfte: ein Ring am Becken knapp über dem Gelenk von Becken und spine_01 (1,06; bei 1,07 wechselte das Gewicht
+  // 7 cm über dem Gelenk, ein zweiter Ring an spine_01 faltete den Bauch beim Vorbeugen in sich)
+  _ring_regeln(regeln, _guertel(GUERTEL_HUEFTE), 0.016, "pelvis")
+  // der Hals: ein Ring um seinen Fuß an spine_03 (ein Ring am Hals darüber trug sein Gewicht über die Schultern bis auf
+  // den Rücken)
+  _ring_regeln(regeln, _guertel(GUERTEL_HALS, 0.09), 0.01, "spine_03")
+  for s in [1, -1] {
+    let sd = s > 0 ? "_l" : "_r"
+    let r = _rahmen(s)
+    // vor dem Handgelenk ein Ring am Unterarm (der Daumen nahm am Unterarm bis 22 % Gewicht)
+    _ring_regeln(regeln, _ring(r.p(-0.025, 0, 0.006), r.u, 0.045), 0.009, "forearm${sd}")
+    // der Handteller vor den Grundgelenken (ohne die Haut zum Daumen): die Grundglieder nahmen am Handteller bis 37 %
+    let h = r.h
+    let w = r.w
+    _ring_regeln(regeln, _ring(r.p(0.045, 0, 0), r.u, 0.05, fn(q) { return (q - h).dot(w) < 0.04 }), 0.008, "hand${sd}")
+    // das Knie (zwei Ringe) und über dem Knöchel: Unterschenkel und Fuß nahmen am Oberschenkel und am Hosenbein bis 8 %
+    let bm = fn(y) { return vec(s * 0.1, y, 0.01) }
+    _ring_regeln(regeln, _ring(bm(0.62), vec(0, 1, 0), 0.1), 0.02, "thigh${sd}")
+    _ring_regeln(regeln, _ring(bm(0.42), vec(0, 1, 0), 0.1), 0.02, "calf${sd}")
+    _ring_regeln(regeln, _ring(bm(0.17), vec(0, 1, 0), 0.1), 0.02, "calf${sd}")
   }
   model.skin(sk, [n("haut"), n("hemd"), n("weste"), n("hose"), n("nagel")], {rules: regeln})
-  model.skin(sk, [n("kopf"), n("nase"), n("ohr l"), n("ohr r")], {rules: [{min: [-1, 0, -1], max: [1, 3, 1], only: ["head", "neck", "jaw"]}]})
+  // der Kopf über der Nase fest am Kopf (der Kiefer nahm an der Stirn 18 %, der Hals am Hinterkopf 11 %)
+  model.skin(sk, [n("kopf"), n("nase"), n("ohr l"), n("ohr r")], {rules: [{min: [-1, 0, -1], max: [1, 3, 1], only: ["head", "neck", "jaw"]}, {min: [-1, 1.625, -1], max: [1, 3, 1], bone: "head"}]})
   model.skin(sk, [n("bart l"), n("bart r"), n("braue l"), n("braue r"), n("haar"), n("lid l"), n("lid r")], {from: [n("kopf")]})
   model.skin(sk, [n("muetze"), n("schirm")], {bone: "head"})
   model.skin(sk, [n("auge l"), n("iris l"), n("pupille l")], {bone: "eye_l"})
   model.skin(sk, [n("auge r"), n("iris r"), n("pupille r")], {bone: "eye_r"})
-  model.skin(sk, [n("stiefel l"), n("sohle l")], {rules: [{min: [-1, -1, -1], max: [1, 2, 1], only: ["calf_l", "foot_l", "toe_l"]}]})
-  model.skin(sk, [n("stiefel r"), n("sohle r")], {rules: [{min: [-1, -1, -1], max: [1, 2, 1], only: ["calf_r", "foot_r", "toe_r"]}]})
+  // die Stiefel: die Ferse fest am Fuß (die Sohle nahm an der Ferse 12 % Zehen)
+  model.skin(sk, [n("stiefel l"), n("sohle l")], {rules: [{min: [-1, -1, -1], max: [1, 2, 1], only: ["calf_l", "foot_l", "toe_l"]}, {center: [0.105, 0.01, -0.05], radius: 0.08, bone: "foot_l"}]})
+  model.skin(sk, [n("stiefel r"), n("sohle r")], {rules: [{min: [-1, -1, -1], max: [1, 2, 1], only: ["calf_r", "foot_r", "toe_r"]}, {center: [-0.105, 0.01, -0.05], radius: 0.08, bone: "foot_r"}]})
   model.skin(sk, [n("aermel l"), n("aermel r"), n("knoepfe"), n("uhrkette"), n("kragen"), n("kragenknopf")], {from: [n("hemd"), n("weste"), n("haut")]})
 }
 
@@ -867,7 +907,13 @@ fn pose_gruss() {
   let rr = _rahmen(-1)
   let hd = vec(0.3, 0.5, 0.65).normalized()
   beuge_finger(pose, -1, [[0, 2, 1], [7, 12, 8], [20, 25, 12], [22, 26, 12]], [-5, 1.5, 5.5, 9])
-  beuge_daumen(pose, -1, 18, 4, [8, 6])
+  // der Daumen im Grundgelenk an den Zeigefinger gelegt: im Sattelgelenk gedreht, faltete sein Ballen in die Handfläche
+  beuge_daumen(pose, -1, 6, 0, [10, 6])
+  let dd = _daumen_dir(rr)
+  let zum = (rr.u - dd * rr.u.dot(dd)).normalized()
+  let unter = rr.n * -0.6 - rr.w * 0.8
+  unter = (unter - dd * unter.dot(dd)).normalized()
+  pose["thumb_02_r"] = _euler_von(_mm(_rot(dd.cross(zum).normalized(), 14), _rot(dd.cross(unter).normalized(), 10)))
   // Der Arm: das Handgelenk so, dass die höhere der Spitzen von Mittel- und Zeigefinger am Ziel liegt, der Ellbogen aus
   // einer Zwei-Knochen-Rechnung (Kosinussatz), der Ellbogen ein Scharnier (_scharnier).  Die Handfläche zeigt, wie es Arm
   // und Hand ohne Drehung im Handgelenk geben (zwei Runden: die Lage der Hand ändert, wo das Handgelenk sein muss); mit
@@ -1029,3 +1075,59 @@ fn passung(name = "figur") {
   model.allow([n("aermel *"), n("kragen"), n("kragenknopf"), n("knoepfe"), n("uhrkette")], koerper + [n("kragen"), n("kragenknopf")])
   model.allow(n("uhrkette"), n("knoepfe"), 0.005)
 }
+
+/// was die Prüfung der Bewegung (modeltool --bewegung) an der Figur gelten lässt, je Regel warum; bauen() ruft es auf.
+/// Gewichte, die falsch lagen, sind behoben (die Ringe in skin(), der Gruß ohne Drehung in Ellbogen und Handgelenk); was
+/// hier steht, ist die Grenze von Linear Blend Skinning oder so am Körper richtig.  Die Pose des Modells (der Gruß) braucht
+/// für Hand und Finger keine dieser Regeln.
+fn beweglichkeit() {
+  // der Daumen dreht sich im Sattelgelenk bis 30 Grad über die Hand (genug, um am Zeigefinger zu liegen); OFFEN: schon
+  // dabei verliert sein Ballen 60 % des Querschnitts und faltet 27 mm in die Handfläche: Ballen und Handteller teilen sich
+  // die Gewichte von Hand und Mittelhandknochen schlecht (ein eigener Knochen oder eine Korrekturform für den Ballen fehlt)
+  model.joint_range("thumb_01_*", 30)
+  model.motion_allow("thumb_01_*", "collapse", 0.61)
+  model.motion_allow("thumb_02_*", "collapse", 0.35)
+  // (die Tiefe einer Falte misst die Prüfung in Kästen entlang der Achsen der Welt: in der Straßenecke, die Figur um 28
+  // Grad gedreht, 47 mm statt 27 mm; ebenso unten an Schulter und Faust)
+  model.motion_allow("hand_*", "self", 0.048)
+  model.motion_allow("thumb_01_*", "self", 0.008)
+  model.motion_allow("thumb_02_*", "self", 0.013)
+  // das Schulterblatt geht mit, wenn der Arm nach vorn oder zur Seite geht: der Rücken über ihm bewegt sich bis 15 mm,
+  // die Haut dort dehnt sich bis auf das 1,6-fache, der Oberarm hat dort bis 10 % Gewicht
+  model.motion_allow(["spine_02", "spine_03"], "drift", 0.016)
+  model.motion_allow(["spine_02", "spine_03"], "leak", 0.11)
+  model.motion_allow(["spine_02", "spine_03", "neck"], "stretch", 0.62)
+  // ebenso die Seite der Brust unter der Achsel (der Ring unter der Brust liegt 6 cm unter ihr): bis 20 mm, 14 % Oberarm
+  model.motion_allow("clavicle_*", "drift", 0.021)
+  model.motion_allow("clavicle_*", "leak", 0.14)
+  model.motion_allow("clavicle_*", "stretch", 0.57)
+  // Schulter (Arm 94 bis 104 Grad gehoben) und Ellbogen (120 bis 125 Grad) knicken ein, wie Linear Blend Skinning es bei
+  // halben Gewichten tut; die Innenseite der Beuge (Achsel, Ellbogen) faltet in sich: nur Korrekturformen helfen
+  model.motion_allow("upperarm_*", "collapse", 0.34)
+  model.motion_allow("forearm_*", "collapse", 0.47)
+  // (gerade ausgerichtet zählt die Prüfung eine Berührung in der Achsel als Kreuzung und misst Achsel und Ellbogen als
+  // eine Falte über 270 mm; gedreht sind es 26 bis 28 mm am Ellbogen; die Schulter 97 mm, gedreht bis 124 mm)
+  model.motion_allow("upperarm_*", "self", 0.275)
+  model.motion_allow("clavicle_*", "self", 0.124)
+  // der Unterarm um 80 Grad gedreht: das Bonbon von Linear Blend Skinning (Dual-Quaternion-Skinning in render3d kommt)
+  model.motion_allow("forearm_*", "twist", 0.37)
+  // die Ringe an Hüfte und Hals halten Beine und Hals vom Rumpf fern; das Gewicht wechselt darum 6,6 cm über dem Gelenk von
+  // Becken und spine_01 (dort biegt sich die Lendenwirbelsäule) und 7,7 cm über dem Fuß des Halses (über dem Kragen)
+  model.motion_allow("spine_01", "joint", 0.067)
+  model.motion_allow("neck", "joint", 0.078)
+  // die Grundgelenke liegen 1 bis 1,5 cm vor dem Ende des Handtellers: das Gewicht wechselt zwischen Knöchel und
+  // Fingerhaut, bis 12 mm vom Gelenk; an Mittel- und Endgelenken 2 bis 5 mm dahinter
+  model.motion_allow(["index_01_*", "middle_01_*", "ring_01_*", "pinky_01_*"], "joint", 0.012)
+  model.motion_allow(["*_02_*", "*_03_*"], "joint", 0.005)
+  // die Haut zwischen den Fingern und zwischen Daumen und Zeigefinger gehört beiden Nachbarn
+  model.motion_allow(["hand_*", "thumb_01_*"], "leak", 0.16)
+  model.motion_allow(["thumb_02_*", "index_01_*", "middle_01_*", "ring_01_*", "pinky_01_*", "forearm_*"], "leak", 0.13)
+  model.motion_allow("pinky_02_*", "leak", 0.06)
+  // die Faust: Mittelgelenke 90 Grad gebeugt knicken ein wie bei halben Gewichten, die Finger drücken aneinander, die Haut
+  // über den Knöcheln dehnt sich, die Hand folgt den Grundgliedern ein paar Millimeter
+  model.motion_allow(["ring_02_*", "pinky_02_*"], "collapse", 0.33)
+  model.motion_allow(["index_01_*", "middle_01_*"], "self", 0.025)
+  model.motion_allow("hand_*", "stretch", 1.11)
+  model.motion_allow("hand_*", "drift", 0.007)
+}
+
