@@ -1687,7 +1687,9 @@ in `ShapeKeywords` (dort sucht auch Visio). Die Masterseite ist so groß wie das
   „<Art> Notch“, „<Art> Shapetacular“, dazu „Dynamic connector“, „Dotted-line report“, „Direct Additional
   Manager“, „Team frame“, „Three positions“, „Multiple shapes“, „Title“, „Title/Date“. Neue NameU dagegen
   prüfen (Dokument-Master einer mit Visios Vorlage neu angelegten Zeichnung); die Organigramm-Stile
-  hängen „ JFD“ an (`stencils/orgstyles/names`).
+  hängen „ JFD“ an (`stencils/orgstyles/names`). **Ausnahme: „Dynamic connector“** heißt wie bei Visio
+  und wird nicht umbenannt: Visios Verbinder-Werkzeug nimmt den Master dieses Namens aus dem Dokument,
+  unsere Verbinder sollen dort Visios sein.
 - `BaseID` ist ein fester GUID aus Schablone, NameU und Fassung.
 - `UniqueID` hängt zusätzlich vom Inhalt ab (den Zeilen der Fassung ohne Kommentare, dem SVG,
   der Bausprache, dem Schnell-Shape-Merkmal und der Version des Werkzeugs). Ein geänderter
