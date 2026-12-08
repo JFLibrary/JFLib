@@ -10,5 +10,5 @@ name.es: Carreteras
 name.it: Strade
 name.fr: Routes
 category: directions
-masters: road_square, road_round, road_flexible, curve_1, corner, junction_4, junction_3, roundabout, pattern_centre_line
+masters: road_square, road_round, road_flexible, curve_1, corner, junction_4, junction_3, roundabout, pattern_centre_line, bridge, curve_2, cloverleaf, diamond, road_break, road_thin
 quick: 4

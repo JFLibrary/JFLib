@@ -145,10 +145,10 @@ def map_starter():
     st.at("petrol", "map_landmarks", "Map petrol station", (228, 85))
     st.at("tree1", "map_landmarks", "Map deciduous tree", (60, 80))
     st.at("tree2", "map_landmarks", "Map deciduous tree", (80, 78))
-    st.at("goalflag", "map_landmarks", "Map destination", (262, 182))
+    st.at("goalflag", "map_landmarks", "Map destination", (272, 186))
     st.at("north_arrow", "map_landmarks", "Map north arrow", (275, 30))
     st.line("rail", "map_transport", "Map railway", (20, 18), (280, 18))
-    tip(st, (50, 190), 70, 22, TIP_2D)
+    tip(st, (60, 45), 70, 22, TIP_2D)
     return st
 
 

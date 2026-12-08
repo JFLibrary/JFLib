@@ -1,0 +1,65 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Straßenunterbrechung (SH-219, JD48): 1D-Öffnung der Straßen: ein heller schräger Streifen quer über die Straße
+# zwischen zwei dunklen Bruchlinien (//), etwas über die Ränder hinaus.
+master: Map road break
+name.de: Straßenunterbrechung
+name.en: Road break
+name.es: Interrupción de carretera
+name.it: Interruzione stradale
+name.fr: Coupure de route
+prompt.de: Unterbrechung: die Straße geht weiter, ist hier aber verkürzt gezeichnet; rastet in die Straße ein.
+prompt.en: Break: the road goes on but is drawn shortened here; snaps into the road.
+prompt.es: Interrupción: la carretera sigue pero aquí se dibuja acortada; encaja en la carretera.
+prompt.it: Interruzione: la strada prosegue ma qui è disegnata accorciata; si inserisce nella strada.
+prompt.fr: Coupure : la route continue mais est dessinée raccourcie ici ; s'insère dans la route.
+keywords.de: Unterbrechung, Bruch, verkürzt, Straße, Straße, Karte, Wegbeschreibung, Anfahrt
+keywords.en: break, interruption, shortened, road, road, street, map, directions
+keywords.es: interrupción, corte, carretera, carretera, calle, mapa, indicaciones
+keywords.it: interruzione, strada, strada, via, mappa, indicazioni
+keywords.fr: coupure, interruption, route, route, rue, carte, itinéraire
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 5 mm
+BeginY.us = 0.2 in
+EndX = 3 mm
+EndX.us = 0.12 in
+EndY = 5 mm
+EndY.us = 0.2 in
+Height = 5 mm
+Height.us = 0.2 in
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+LineWeight = 0.75 pt
+LinePattern = 1
+
+[User]
+# dockt in eine Straße bzw. Linie (diagram_core::plan)
+JFD_Opening: Value = 3
+# 2 Straßen, 3 Stadtbahn
+JFD_DockKind: Value = 2
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# der helle Streifen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = -0.8 mm*User.S
+LineTo  X = Width*0.55; Y = -0.8 mm*User.S
+LineTo  X = Width; Y = Height+0.8 mm*User.S
+LineTo  X = Width*0.45; Y = Height+0.8 mm*User.S
+LineTo  X = 0; Y = -0.8 mm*User.S
+
+# die Bruchlinien
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = -0.8 mm*User.S
+LineTo  X = Width*0.45; Y = Height+0.8 mm*User.S
+MoveTo  X = Width*0.55; Y = -0.8 mm*User.S
+LineTo  X = Width; Y = Height+0.8 mm*User.S

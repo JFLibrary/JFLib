@@ -9,5 +9,5 @@ name.es: Instalaciones recreativas
 name.it: Strutture ricreative
 name.fr: Équipements de loisirs
 category: directions
-masters: rec_campground, rec_campfire, rec_hiking, rec_swimming
+masters: rec_campground, rec_campfire, rec_hiking, rec_swimming, rec_restroom, rec_parking, rec_drinking_water, rec_scuba_diving, rec_skating, rec_motorhome, rec_marina, rec_snowmobile, rec_supplies, rec_shower, rec_canoe_access, rec_golf, rec_fishing, rec_downhill_skiing, rec_horse_riding, rec_amphitheatre, rec_boat_launch, rec_cross_country_skiing, rec_climbing, rec_kayaking, rec_snowboarding, rec_tennis, rec_volleyball, rec_handball
 quick: 4

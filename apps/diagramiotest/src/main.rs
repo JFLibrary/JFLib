@@ -616,6 +616,10 @@ fn run() -> i32 {
         // (JD48) probeblatt-jd48.vsdx and a PNG per page
         return stencil_directions::probe(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd48-gegenprobe") {
+        // (JD48) the stencils, the templates of VL-64 and their starters, the probe sheet and every shape for Visio
+        return stencil_directions::gegenprobe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd43-overview") {
         // (JD43) <folder>-alle.png and -alle-kontrast.png of the flowchart norms and older notations
         return stencil_notations::overview(&dir);

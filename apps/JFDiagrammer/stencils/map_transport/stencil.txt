@@ -10,5 +10,5 @@ name.es: Transporte
 name.it: Trasporti
 name.fr: Transports
 category: directions
-masters: stop_sign, give_way_sign, no_entry_sign, no_vehicles_sign, parking_sign, danger_sign, traffic_light, railway, town_dot, pattern_railway
+masters: stop_sign, give_way_sign, no_entry_sign, no_vehicles_sign, parking_sign, danger_sign, traffic_light, railway, town_dot, pattern_railway, route_number_1_sign, no_parking_sign, one_way_sign, railway_curve, motorway_sign, information_sign, arrow_sign, route_arrow, prohibition_sign, motorway_services_sign, european_route_sign, route_number_2_sign, smart_road_1, smart_road_2, smart_road_3, smart_road_distance, smart_junction_1, smart_junction_2, offset_road, junction_number_sign, pattern_centre_line
 quick: 4

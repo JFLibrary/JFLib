@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Umsteigestation (SH-218, JD48): 1D-Kapsel, Dicke 4 mm (der Durchmesser einer Station, Papiergröße), weiß mit dem
+# dunklen Ring der Stationen, die Halbkreise um Anfang und Ende; die Enden kleben an Verbindungspunkte (die Mitte
+# einer Station); der Name neben der Mitte, aufrecht.
+master: Metro transfer station
+name.de: Umsteigestation
+name.en: Transfer station
+name.es: Estación de transbordo
+name.it: Stazione di interscambio
+name.fr: Station de correspondance
+prompt.de: Umsteigestation: eine Kapsel zwischen den Stationen zweier Linien; Anfang und Ende auf die Stationen ziehen.
+prompt.en: Transfer station: a capsule between the stations of two lines; drag its begin and end onto the stations.
+prompt.es: Estación de transbordo: una cápsula entre las estaciones de dos líneas; arrastre inicio y fin sobre ellas.
+prompt.it: Stazione di interscambio: una capsula tra le stazioni di due linee; trascinare inizio e fine sulle stazioni.
+prompt.fr: Station de correspondance : une capsule entre les stations de deux lignes ; glisser début et fin sur les stations.
+keywords.de: Umsteigen, Umsteigestation, Knoten, Station, Stadtbahn, U-Bahn, Liniennetz, Linie
+keywords.en: transfer, interchange, connection, station, metro, subway, network map, line
+keywords.es: transbordo, correspondencia, metro, red, plano, línea
+keywords.it: interscambio, coincidenza, metropolitana, rete, mappa, linea
+keywords.fr: correspondance, échange, métro, réseau, plan, ligne
+text_style: Normal
+
+[Shape]
+BeginX = 3 mm
+BeginX.us = 0.12 in
+BeginY = 3 mm
+BeginY.us = 0.12 in
+EndX = 3 mm
+EndX.us = 0.12 in
+EndY = 11 mm
+EndY.us = 0.44 in
+Height = 4 mm*User.S
+Height.us = 0.16 in*User.S
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+LineWeight = 1.25 pt
+LinePattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = Width*0.5
+TxtPinY = -1 mm*User.S
+TxtWidth = 30 mm*User.S
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = 0 mm
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = -Angle
+VerticalAlign = 1
+
+[User]
+# Zeichnungseinheiten je Papiereinheit
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Character]
+Row  Size = 6 pt
+
+# die Kapsel: halbe Kreise um Anfang und Ende
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+ArcTo  X = Width; Y = Height; A = Height*0.5
+LineTo  X = 0; Y = Height
+ArcTo  X = 0; Y = 0; A = Height*0.5

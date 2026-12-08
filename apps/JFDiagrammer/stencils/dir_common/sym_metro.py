@@ -61,11 +61,13 @@ def station():
                 kw("Station, Haltestelle, Bahnhof, Stadtbahn", "station, stop, metro", "estación, parada, metro", "stazione, fermata, metropolitana",
                    "station, arrêt, métro"),
                 "Station (SH-218, JD48): 1D-Öffnung derselben Art wie die Linien (JFD_Opening 3, JFD_DockKind 3): Kreis mit dem\n"
-                "Durchmesser seiner Länge, weiß mit dunklem Ring; dockt in die Linie wie eine Tür in die Wand.", DOCK_METRO, 4.0, 2.0)
+                "Durchmesser seiner Länge, weiß mit dunklem Ring; dockt in die Linie wie eine Tür in die Wand; ein Verbindungspunkt in\n"
+                "der Mitte (Umsteigestation, Beschriftung).", DOCK_METRO, 4.0, 2.0)
     m.cells(FillForegnd=LIGHT, FillBkgnd=LIGHT, FillPattern="1", LineColor=DARK, LineWeight="1.25 pt", LinePattern="1",
             TxtPinX="Width*0.5", TxtPinY="Height*0.5+Width*0.5+0.5 mm*User.S", TxtWidth="30 mm*User.S", TxtHeight="4 mm*User.S",
             TxtLocPinX="TxtWidth*0.5", TxtLocPinY="0 mm", TxtAngle="-Angle", VerticalAlign="2")
     m.chars([{"Size": "6 pt"}])
+    m.connections([("Width*0.5", "Height*0.5")])
     m.geom([ellipse("Width*0.5", "Height*0.5", "Width*0.5", "Width*0.5")], comment="der Kreis (Durchmesser = Länge)")
     return m
 

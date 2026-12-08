@@ -1,0 +1,204 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Raute (SH-219, JD48): Gruppe: die Autobahn senkrecht unten, vier schräge Rampen (ein Teil, sie berühren sich nicht),
+# die Querstraße darüber mit dunklen Brückenrändern; Rampenbreite 60 %.
+master: Map diamond interchange
+name.de: Raute
+name.en: Diamond interchange
+name.es: Enlace en diamante
+name.it: Svincolo a diamante
+name.fr: Échangeur en losange
+prompt.de: Anschlussstelle als Raute: eine Straße kreuzt die Autobahn auf einer Brücke, vier schräge Rampen verbinden sie.
+prompt.en: Diamond interchange: a road crosses the motorway on a bridge, four slanting ramps link them.
+prompt.es: Enlace en diamante: una carretera cruza la autopista en un puente, cuatro rampas las unen.
+prompt.it: Svincolo a diamante: una strada attraversa l'autostrada su un ponte, quattro rampe le collegano.
+prompt.fr: Échangeur en losange : une route franchit l'autoroute sur un pont, quatre bretelles les relient.
+keywords.de: Raute, Anschlussstelle, Autobahn, Auffahrt, Abfahrt, Straße, Karte, Wegbeschreibung, Anfahrt
+keywords.en: diamond, interchange, motorway, ramp, exit, road, street, map, directions
+keywords.es: diamante, enlace, autopista, rampa, carretera, calle, mapa, indicaciones
+keywords.it: diamante, svincolo, autostrada, rampa, strada, via, mappa, indicazioni
+keywords.fr: losange, échangeur, autoroute, bretelle, route, rue, carte, itinéraire
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 40 mm
+Height.us = 1.6 in
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+ShdwPattern = 0
+LinePattern = 0
+LockAspect = 1
+SelectMode = 0
+DisplayMode = 1
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Straßen"
+       Prompt.en = "Width of the roads"
+       Prompt.es = "Anchura de las carreteras"
+       Prompt.it = "Larghezza delle strade"
+       Prompt.fr = "Largeur des routes"
+       Format = "0.0 u"
+       Format.us = "0.00 u"
+       Value = 6 mm*User.S
+       Value.us = 0.24 in*User.S
+
+[Actions]
+Width: Action = 0
+       Menu.de = "Breite"
+       Menu.en = "Width"
+       Menu.es = "Anchura"
+       Menu.it = "Larghezza"
+       Menu.fr = "Largeur"
+Width0: Action = SETF(GETREF(Prop.Width),"4 mm*User.S")
+        Checked = ABS(Prop.Width-4 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Schmal"
+        Menu.en = "Narrow"
+        Menu.es = "Estrecha"
+        Menu.it = "Stretta"
+        Menu.fr = "Étroite"
+Width1: Action = SETF(GETREF(Prop.Width),"6 mm*User.S")
+        Checked = ABS(Prop.Width-6 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Normal"
+        Menu.en = "Normal"
+        Menu.es = "Normal"
+        Menu.it = "Normale"
+        Menu.fr = "Normale"
+Width2: Action = SETF(GETREF(Prop.Width),"9 mm*User.S")
+        Checked = ABS(Prop.Width-9 mm*User.S)<0.01 mm*User.S; FlyoutChild = TRUE
+        Menu.de = "Breit"
+        Menu.en = "Wide"
+        Menu.es = "Ancha"
+        Menu.it = "Larga"
+        Menu.fr = "Large"
+
+[User]
+# die Breite (diagram_core::plan; Haltestellen, Brücken lesen sie)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# 2 Straßen, 3 Stadtbahn: nur dieselbe Art klebt und dockt (JD48)
+JFD_DockKind: Value = 2
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# die Rampe oben rechts von der Autobahn (A) zur Querstraße (B), bezogen auf die Mitte; N: Normale mal halbe Breite
+Hr: Value = Prop.Width*0.3
+Ax: Value = Prop.Width*0.5-User.Hr
+Ay: Value = Height*0.42
+Bx: Value = Width*0.3
+By: Value = Prop.Width*0.5-User.Hr
+L: Value = MAX(SQRT((User.Bx-User.Ax)^2+(User.By-User.Ay)^2),0.01 mm)
+Nx: Value = (User.Ay-User.By)/User.L*User.Hr
+Ny: Value = (User.Bx-User.Ax)/User.L*User.Hr
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+# die Achse: die beiden Straßen
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height
+
+[Part Under]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-Sheet.1!Prop.Width*0.5; Y = 0
+LineTo  X = Width*0.5+Sheet.1!Prop.Width*0.5; Y = 0
+LineTo  X = Width*0.5+Sheet.1!Prop.Width*0.5; Y = Height
+LineTo  X = Width*0.5-Sheet.1!Prop.Width*0.5; Y = Height
+LineTo  X = Width*0.5-Sheet.1!Prop.Width*0.5; Y = 0
+
+[Part Ramps]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5+(Sheet.1!User.Ax+Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.Ay+Sheet.1!User.Ny)
+LineTo  X = Width*0.5+(Sheet.1!User.Bx+Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.By+Sheet.1!User.Ny)
+LineTo  X = Width*0.5+(Sheet.1!User.Bx-Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.By-Sheet.1!User.Ny)
+LineTo  X = Width*0.5+(Sheet.1!User.Ax-Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.Ay-Sheet.1!User.Ny)
+LineTo  X = Width*0.5+(Sheet.1!User.Ax+Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.Ay+Sheet.1!User.Ny)
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-(Sheet.1!User.Ax+Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.Ay+Sheet.1!User.Ny)
+LineTo  X = Width*0.5-(Sheet.1!User.Bx+Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.By+Sheet.1!User.Ny)
+LineTo  X = Width*0.5-(Sheet.1!User.Bx-Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.By-Sheet.1!User.Ny)
+LineTo  X = Width*0.5-(Sheet.1!User.Ax-Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.Ay-Sheet.1!User.Ny)
+LineTo  X = Width*0.5-(Sheet.1!User.Ax+Sheet.1!User.Nx); Y = Height*0.5+(Sheet.1!User.Ay+Sheet.1!User.Ny)
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-(Sheet.1!User.Ax+Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.Ay+Sheet.1!User.Ny)
+LineTo  X = Width*0.5-(Sheet.1!User.Bx+Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.By+Sheet.1!User.Ny)
+LineTo  X = Width*0.5-(Sheet.1!User.Bx-Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.By-Sheet.1!User.Ny)
+LineTo  X = Width*0.5-(Sheet.1!User.Ax-Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.Ay-Sheet.1!User.Ny)
+LineTo  X = Width*0.5-(Sheet.1!User.Ax+Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.Ay+Sheet.1!User.Ny)
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5+(Sheet.1!User.Ax+Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.Ay+Sheet.1!User.Ny)
+LineTo  X = Width*0.5+(Sheet.1!User.Bx+Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.By+Sheet.1!User.Ny)
+LineTo  X = Width*0.5+(Sheet.1!User.Bx-Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.By-Sheet.1!User.Ny)
+LineTo  X = Width*0.5+(Sheet.1!User.Ax-Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.Ay-Sheet.1!User.Ny)
+LineTo  X = Width*0.5+(Sheet.1!User.Ax+Sheet.1!User.Nx); Y = Height*0.5-(Sheet.1!User.Ay+Sheet.1!User.Ny)
+
+[Part Over]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.5-Sheet.1!Prop.Width*0.5
+LineTo  X = Width; Y = Height*0.5-Sheet.1!Prop.Width*0.5
+LineTo  X = Width; Y = Height*0.5+Sheet.1!Prop.Width*0.5
+LineTo  X = 0; Y = Height*0.5+Sheet.1!Prop.Width*0.5
+LineTo  X = 0; Y = Height*0.5-Sheet.1!Prop.Width*0.5
+
+[Part Edges]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+LineWeight = 1 pt
+LinePattern = 1
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-Sheet.1!Prop.Width*0.5-2 mm*Sheet.1!User.S; Y = Height*0.5-Sheet.1!Prop.Width*0.5+0.6 mm*Sheet.1!User.S
+LineTo  X = Width*0.5+Sheet.1!Prop.Width*0.5+2 mm*Sheet.1!User.S; Y = Height*0.5-Sheet.1!Prop.Width*0.5+0.6 mm*Sheet.1!User.S
+MoveTo  X = Width*0.5-Sheet.1!Prop.Width*0.5-2 mm*Sheet.1!User.S; Y = Height*0.5+Sheet.1!Prop.Width*0.5+0.6 mm*Sheet.1!User.S
+LineTo  X = Width*0.5+Sheet.1!Prop.Width*0.5+2 mm*Sheet.1!User.S; Y = Height*0.5+Sheet.1!Prop.Width*0.5+0.6 mm*Sheet.1!User.S

@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Brücke (SH-219, JD48): 1D-Öffnung der Straßen (JFD_Opening 3, JFD_DockKind 2): die Fahrbahn in der Straßenfarbe,
+# an beiden Rändern ein dunkles Geländer mit schräg auslaufenden Enden (das Kartenzeichen der Brücke).
+master: Map bridge
+name.de: Brücke
+name.en: Bridge
+name.es: Puente
+name.it: Ponte
+name.fr: Pont
+prompt.de: Brücke; auf eine Straße gezogen rastet sie ein und wandert mit ihr, die Breite folgt der Straße.
+prompt.en: Bridge; dragged onto a road it snaps in and moves with it, its width follows the road.
+prompt.es: Puente; arrastrado sobre una carretera encaja y se mueve con ella.
+prompt.it: Ponte; trascinato su una strada si inserisce e si sposta con essa.
+prompt.fr: Pont ; glissé sur une route, il s'y insère et la suit.
+keywords.de: Brücke, Überführung, Fluss, Straße, Straße, Karte, Wegbeschreibung, Anfahrt
+keywords.en: bridge, overpass, river, road, road, street, map, directions
+keywords.es: puente, paso elevado, río, carretera, calle, mapa, indicaciones
+keywords.it: ponte, cavalcavia, fiume, strada, via, mappa, indicazioni
+keywords.fr: pont, passerelle, rivière, route, rue, carte, itinéraire
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 5 mm
+BeginY.us = 0.2 in
+EndX = 10 mm
+EndX.us = 0.4 in
+EndY = 5 mm
+EndY.us = 0.2 in
+Height = 5 mm
+Height.us = 0.2 in
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+LineWeight = 1 pt
+LinePattern = 1
+LineCap = 0
+TxtPinX = Width*0.5
+TxtPinY = Height+1.2 mm*User.S+0.5 mm*User.S
+TxtWidth = MAX(Width,10 mm*User.S)
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = 0 mm
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+VerticalAlign = 2
+
+[User]
+# dockt in eine Straße bzw. Linie (diagram_core::plan)
+JFD_Opening: Value = 3
+# 2 Straßen, 3 Stadtbahn
+JFD_DockKind: Value = 2
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 6 pt
+
+# die Fahrbahn über die Brücke
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = -0.6 mm*User.S
+LineTo  X = Width; Y = -0.6 mm*User.S
+LineTo  X = Width; Y = Height+0.6 mm*User.S
+LineTo  X = 0; Y = Height+0.6 mm*User.S
+LineTo  X = 0; Y = -0.6 mm*User.S
+
+# die Geländer, die Enden schräg nach außen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -1.2 mm*User.S; Y = Height+0.6 mm*User.S+1.2 mm*User.S
+LineTo  X = 0; Y = Height+0.6 mm*User.S
+LineTo  X = Width; Y = Height+0.6 mm*User.S
+LineTo  X = Width+1.2 mm*User.S; Y = Height+0.6 mm*User.S+1.2 mm*User.S
+MoveTo  X = -1.2 mm*User.S; Y = -0.6 mm*User.S-1.2 mm*User.S
+LineTo  X = 0; Y = -0.6 mm*User.S
+LineTo  X = Width; Y = -0.6 mm*User.S
+LineTo  X = Width+1.2 mm*User.S; Y = -0.6 mm*User.S-1.2 mm*User.S

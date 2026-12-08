@@ -10,5 +10,5 @@ name.es: Metro
 name.it: Metropolitana
 name.fr: Métro
 category: directions
-masters: metro_line, metro_line_round, metro_flexible, metro_station, metro_curve_1
+masters: metro_line, metro_line_round, metro_flexible, metro_station, metro_curve_1, metro_transfer, metro_callout, metro_curve_2
 quick: 4

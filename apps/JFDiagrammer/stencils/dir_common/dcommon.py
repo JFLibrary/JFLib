@@ -196,8 +196,14 @@ def wall_cells(m, kind, width_cell="Prop.Width", axis=None):
     return rows
 
 
-def road_text(m, size="6 pt"):
-    """the name on the road: on the axis, upright when the road runs to the left, in the light colour"""
+def road_text(m, size="6 pt", above=False):
+    """the name on the road: on the axis, upright when the road runs to the left, in the light colour; above=True:
+    over the road in the text colour (narrow roads)"""
+    if above:
+        m.cells(TxtPinX="Width*0.5", TxtPinY="Height+0.5 mm*User.S", TxtWidth="MAX(Width,10 mm*User.S)", TxtHeight=pS(4),
+                TxtLocPinX="TxtWidth*0.5", TxtLocPinY="0 mm", TxtAngle="IF(ABS(Angle)>90.5 deg,180 deg,0 deg)", VerticalAlign="2")
+        m.chars([{"Size": size}])
+        return
     # the text on a ground of the road colour: the centre line does not run through the name
     m.cells(TextBkgnd=ROAD, TextBkgndTrans="0%")
     m.cells(TxtPinX="Width*0.5", TxtPinY="Height*0.5", TxtWidth="MAX(Width-Height*2,Height*2)", TxtHeight="Height",
@@ -253,15 +259,15 @@ def width_prop(width, what):
 
 
 def road(file, name_u, names, prompts, keywords, comment, shape="square", width=5.0, length=40.0, centre=True,
-         presets=((3, 0.12), (5, 0.2), (8, 0.32))):
+         presets=((3, 0.12), (5, 0.2), (8, 0.32)), label_above=False):
     """a road (1-D on its axis; shape square, round or bend): band in the road colour, the dashed centre line, the
     axis; joins other roads"""
     m = master(file, name_u, names, prompts, more(keywords, ROAD_KW), comment, text_style="Normal")
     m.cells(BeginX=PL(0), BeginY=PL(width), EndX=PL(length), EndY=PL(width))
     m.cell("Height", "User.JFD_WallThickness")
     m.cells(FillForegnd=ROAD, FillBkgnd=ROAD, FillPattern="1", ShdwPattern="0", LineColor=MARK, LineWeight="0.75 pt",
-            LinePattern='USE("Map centre line pattern")', BeginArrow="0", EndArrow="0")
-    road_text(m)
+            LinePattern='USE("Map centre line pattern")' if centre else "1", BeginArrow="0", EndArrow="0")
+    road_text(m, above=label_above)
     if shape == "bend":
         m.cells(TxtPinY="Height*0.5+User.Sa")          # the name on the middle of the arc
     m.user(wall_cells(m, DOCK_ROAD, axis=3) + (BEND_USER if shape == "bend" else []))

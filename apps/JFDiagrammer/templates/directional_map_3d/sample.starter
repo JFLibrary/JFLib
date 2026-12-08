@@ -1,0 +1,83 @@
+# Erzeugt von templates/make_map_templates.py (JD48) -- nicht von Hand ändern.
+# Wegbeschreibung 3D (VL-64): Kacheln auf dem Raster, von hinten nach vorn, dann Gebäude, Bäume und Auto.
+starter: sample
+name.de: Beispiel: Anfahrt 3D
+name.en: Sample: Directions 3-D
+name.es: Ejemplo: cómo llegar 3D
+name.it: Esempio: come arrivare 3D
+name.fr: Exemple : plan d'accès 3D
+description.de: Derselbe Ausschnitt als isometrische Wegbeschreibung: Straßen, Kreuzung, Einmündung, Ecke, Gebäude, Bäume, Auto und Ziel.
+description.en: The same part of town as isometric directions: roads, crossroads, T-junction, corner, buildings, trees, a car and the goal.
+description.es: La misma zona en indicaciones isométricas: carreteras, cruce, intersección, esquina, edificios, árboles y destino.
+description.it: La stessa zona come indicazioni isometriche: strade, incrocio, diramazione, angolo, edifici, alberi e meta.
+description.fr: Le même quartier en plan d'accès isométrique : routes, carrefour, embranchement, angle, bâtiments, arbres et but.
+
+[Shapes]
+g1: Stencil = "map_directions_3d"; Master = "3-D straight road 1"
+    PinX = 120 mm; PinX.us = 4.3465 in; PinY = 130 mm; PinY.us = 4.7087 in
+g2: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+    PinX = 180 mm; PinX.us = 6.5197 in; PinY = 130 mm; PinY.us = 4.7087 in
+g3: Stencil = "map_directions_3d"; Master = "3-D straight road 1"
+    PinX = 130 mm; PinX.us = 4.7087 in; PinY = 125 mm; PinY.us = 4.5276 in
+g4: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+    PinX = 170 mm; PinX.us = 6.1575 in; PinY = 125 mm; PinY.us = 4.5276 in
+g5: Stencil = "map_directions_3d"; Master = "3-D straight road 1"
+    PinX = 140 mm; PinX.us = 5.0709 in; PinY = 120 mm; PinY.us = 4.3465 in
+g6: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+    PinX = 160 mm; PinX.us = 5.7953 in; PinY = 120 mm; PinY.us = 4.3465 in
+g7: Stencil = "map_directions_3d"; Master = "3-D crossroads"
+    PinX = 150 mm; PinX.us = 5.4331 in; PinY = 115 mm; PinY.us = 4.1654 in
+g8: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+    PinX = 140 mm; PinX.us = 5.0709 in; PinY = 110 mm; PinY.us = 3.9843 in
+g9: Stencil = "map_directions_3d"; Master = "3-D straight road 1"
+    PinX = 160 mm; PinX.us = 5.7953 in; PinY = 110 mm; PinY.us = 3.9843 in
+g10: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+     PinX = 130 mm; PinX.us = 4.7087 in; PinY = 105 mm; PinY.us = 3.8031 in
+g11: Stencil = "map_directions_3d"; Master = "3-D straight road 1"
+     PinX = 170 mm; PinX.us = 6.1575 in; PinY = 105 mm; PinY.us = 3.8031 in
+g12: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+     PinX = 120 mm; PinX.us = 4.3465 in; PinY = 100 mm; PinY.us = 3.622 in
+g13: Stencil = "map_directions_3d"; Master = "3-D three roads"
+     PinX = 180 mm; PinX.us = 6.5197 in; PinY = 100 mm; PinY.us = 3.622 in
+g14: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+     PinX = 170 mm; PinX.us = 6.1575 in; PinY = 95 mm; PinY.us = 3.4409 in
+g15: Stencil = "map_directions_3d"; Master = "3-D straight road 1"
+     PinX = 190 mm; PinX.us = 6.8819 in; PinY = 95 mm; PinY.us = 3.4409 in
+g16: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+     PinX = 160 mm; PinX.us = 5.7953 in; PinY = 90 mm; PinY.us = 3.2598 in
+g17: Stencil = "map_directions_3d"; Master = "3-D straight road 1"
+     PinX = 200 mm; PinX.us = 7.2441 in; PinY = 90 mm; PinY.us = 3.2598 in
+g18: Stencil = "map_directions_3d"; Master = "3-D corner 1"
+     PinX = 210 mm; PinX.us = 7.6063 in; PinY = 85 mm; PinY.us = 3.0787 in
+g19: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+     PinX = 200 mm; PinX.us = 7.2441 in; PinY = 80 mm; PinY.us = 2.8976 in
+g20: Stencil = "map_directions_3d"; Master = "3-D straight road 2"
+     PinX = 190 mm; PinX.us = 6.8819 in; PinY = 75 mm; PinY.us = 2.7165 in
+t1: Stencil = "map_directions_3d"; Master = "3-D block 1"
+    PinX = 150 mm; PinX.us = 5.4331 in; PinY = 135 mm; PinY.us = 4.8898 in
+t2: Stencil = "map_directions_3d"; Master = "3-D block 1"
+    PinX = 180 mm; PinX.us = 6.5197 in; PinY = 120 mm; PinY.us = 4.3465 in
+t3: Stencil = "map_directions_3d"; Master = "3-D tree"
+    PinX = 110 mm; PinX.us = 3.9843 in; PinY = 115 mm; PinY.us = 4.1654 in
+t4: Stencil = "map_directions_3d"; Master = "3-D tree"
+    PinX = 120 mm; PinX.us = 4.3465 in; PinY = 110 mm; PinY.us = 3.9843 in
+t5: Stencil = "map_directions_3d"; Master = "3-D petrol station 1"
+    PinX = 180 mm; PinX.us = 6.5197 in; PinY = 110 mm; PinY.us = 3.9843 in
+t6: Stencil = "map_directions_3d"; Master = "3-D car 1"
+    PinX = 170 mm; PinX.us = 6.1575 in; PinY = 105 mm; PinY.us = 3.8031 in
+t7: Stencil = "map_directions_3d"; Master = "3-D tree"
+    PinX = 140 mm; PinX.us = 5.0709 in; PinY = 100 mm; PinY.us = 3.622 in
+t8: Stencil = "map_directions_3d"; Master = "3-D block 1"
+    PinX = 220 mm; PinX.us = 7.9685 in; PinY = 100 mm; PinY.us = 3.622 in
+t9: Stencil = "map_directions_3d"; Master = "3-D block 1"
+    PinX = 230 mm; PinX.us = 8.3307 in; PinY = 85 mm; PinY.us = 3.0787 in
+goalflag: Stencil = "map_landmarks"; Master = "Map destination"
+          PinX = 190 mm; PinX.us = 6.8819 in; PinY = 79 mm; PinY.us = 2.8614 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 50 mm; PinX.us = 1.811 in; PinY = 190 mm; PinY.us = 6.8819 in
+     Width = 70 mm; Width.us = 2.5354 in; Height = 22 mm; Height.us = 0.7969 in
+     Text.de = "Tipp: Legen Sie Kacheln auf das Raster; der Pin einer Kachel ist die Mitte ihrer Bodenzelle. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Lay tiles on the grid; a tile's pin is the middle of its ground cell. You can delete this note."
+     Text.es = "Consejo: coloque baldosas en la cuadrícula; el pin de una baldosa es el centro de su celda. Puede eliminar esta nota."
+     Text.it = "Suggerimento: posa le tessere sulla griglia; il pin di una tessera è il centro della sua cella. Puoi eliminare questa nota."
+     Text.fr = "Astuce : posez les dalles sur la grille ; le repère d'une dalle est le milieu de sa case. Vous pouvez supprimer cette note."

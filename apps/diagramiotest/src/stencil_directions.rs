@@ -310,6 +310,149 @@ pub fn probe(dir: &str) -> i32 {
     if ok { 0 } else { 1 }
 }
 
+/// the templates of VL-64 (JD48)
+pub(crate) const TEMPLATES: [&str; 2] = ["directional_map", "directional_map_3d"];
+
+/// the templates of VL-64 built for measure m with only the stencils they need (the map stencils and the callouts of
+/// the starters' tip): fast enough for the check group
+fn vl64(m: Measure) -> Vec<(&'static str, Result<Vec<(diagram_io::template::BuiltTemplate, Vec<u8>)>, String>)> {
+    let mut st = Vec::new();
+    for f in FOLDERS.iter().copied().chain(["callouts"]) {
+        match stencil::build(&files_of("stencils", f), m) {
+            Ok(b) => st.push(b),
+            Err(e) => return TEMPLATES.iter().map(|&t| (t, Err(format!("stencils/{f}/{e}")))).collect(),
+        }
+    }
+    let lookup = |stem: &str| st.iter().find(|b| b.file == stem).map(|b| b.doc.clone());
+    TEMPLATES
+        .iter()
+        .map(|&f| (f, diagram_io::template::build_vstx(&files_of("templates", f), m, &lookup).map_err(|e| format!("templates/{f}/{e}"))))
+        .collect()
+}
+
+/// every visible master of the map stencils, a page per stencil (two when it does not fit), each at its own size with
+/// its German name under it; returns the document and a tag per page
+fn all_shapes_doc(docs: &[(&str, Document)]) -> Option<(Document, Vec<String>)> {
+    use diagram_core::MasterRef;
+    let st = crate::stencil_business::built("standard").ok()?;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let mut eng = crate::stencil_software::metrics_engine();
+    let eng = &mut eng;
+    let mut tags = Vec::new();
+    let mut pages = Vec::new();
+    // lay out first (sizes in mm), then place
+    for (folder, src) in docs {
+        let hidden = src.sym("Hidden");
+        let is_hidden = |m: MasterRef| src.master(m).and_then(|x| hidden.and_then(|s| diagram_core::attr(&x.header.attrs, s))).is_some_and(|v| src.str(v) == "1");
+        let masters: Vec<MasterRef> = src.masters().filter(|&m| !is_hidden(m)).collect();
+        let (mut x, mut y, mut row_h, mut part) = (15.0, 270.0, 0.0f64, 1);
+        let mut items: Vec<(usize, MasterRef, f64, f64, f64, f64)> = Vec::new();
+        for m in masters {
+            let nu = MasterTexts::of(src, m).name_u;
+            let (w, h) = crate::stencil_business::master_size(src, m);
+            let (w, h) = match one_d(src, &nu) {
+                Some(len) => (len, 8.0),
+                None => (w / MM, h / MM),
+            };
+            // a smart junction's arm reaches 15 mm beyond its box
+            let h = if nu.starts_with("Smart junction") { 42.0 } else { h };
+            let cw = w.max(34.0) + 8.0;
+            if x + cw > 410.0 {
+                x = 15.0;
+                y -= row_h + 14.0;
+                row_h = 0.0;
+            }
+            if y - h < 12.0 {
+                part += 1;
+                x = 15.0;
+                y = 270.0;
+                row_h = 0.0;
+            }
+            items.push((part, m, x, y, w, h));
+            x += cw;
+            row_h = row_h.max(h);
+        }
+        for p in 1..=part {
+            let tag = if part > 1 { format!("{folder}-{p}") } else { String::from(*folder) };
+            let page = add_page(&mut doc, pages.is_empty(), &tag, 420.0, 297.0, 1.0)?;
+            pages.push((page, *folder, p, items.iter().filter(|i| i.0 == p).cloned().collect::<Vec<_>>()));
+            tags.push(tag);
+        }
+    }
+    let mut tx = doc.transaction("all shapes");
+    for (page, folder, p, items) in &pages {
+        let Some(src) = find(docs, folder) else { continue };
+        label(&mut tx, &st, *page, (210.0, 287.0), 400.0, &format!("JD48 alle Shapes: {folder} ({p}), Design NetLab, 1:1"));
+        for &(_, m, x, y, w, h) in items {
+            let t = MasterTexts::of(src, m);
+            let nu = t.name_u.as_str();
+            if let Some(len) = one_d(src, nu) {
+                let yy = if nu.starts_with("Smart junction") { y - 20.0 } else { y - 4.0 };
+                let _ = line(&mut tx, eng, src, *page, nu, (x, yy), (x + len, yy));
+            } else {
+                at(&mut tx, eng, src, *page, nu, (x + w * 0.5, y - h * 0.5), (0.0, 0.0), None);
+            }
+            label(&mut tx, &st, *page, (x + w.max(34.0) * 0.5, y - h - 5.0), w.max(34.0) + 6.0, &t.names[0]);
+        }
+    }
+    let _ = tx.commit();
+    netlab(&mut doc);
+    Some((doc, tags))
+}
+
+/// diagramiotest --write-jd48-gegenprobe DIR
+pub fn gegenprobe(dir: &str) -> i32 {
+    let mut ok = true;
+    let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
+    for folder in FOLDERS {
+        for m in [Measure::Metric, Measure::Us] {
+            match stencil::build_vssx(&files_of("stencils", folder), m) {
+                Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
+                Err(e) => {
+                    out(&format!("error: stencils/{folder}/{e}\n"));
+                    ok = false;
+                }
+            }
+        }
+    }
+    let _ = plat::fs::mkdir_private(&format!("{dir}/vorlagen"));
+    for m in [Measure::Metric, Measure::Us] {
+        for (folder, r) in vl64(m) {
+            let Ok(forms) = r else {
+                out(&format!("error: templates/{folder}\n"));
+                ok = false;
+                continue;
+            };
+            for (b, bytes) in forms {
+                ok &= plat::write_file(&format!("{dir}/vorlagen/{}", b.vstx_name()), &bytes);
+                let (Some(starter), Measure::Metric) = (b.starter.as_ref(), m) else { continue };
+                let Ok(l) = vsdx::read(&bytes, &vsdx::Limits::VSDX) else {
+                    ok = false;
+                    continue;
+                };
+                let mut doc = l.doc;
+                diagram_io::template::to_drawing(&mut doc, 0);
+                let Some(page) = doc.pages().next() else { continue };
+                let name = format!("JD48-{folder}-{starter}");
+                ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
+                ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
+            }
+        }
+    }
+    match probe_doc() {
+        Some(doc) => ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD48-Probeblatt.vsdx")),
+        None => ok = false,
+    }
+    let docs = all_built();
+    let Some((mut doc, tags)) = all_shapes_doc(&docs) else { return 1 };
+    ok &= crate::stencil_business::save(&doc, &format!("{dir}/JD48-Alle-Shapes.vsdx"));
+    let pages: Vec<PageRef> = doc.pages().collect();
+    for (&p, tag) in pages.iter().zip(&tags) {
+        ok &= render_page(&mut doc, p, &format!("{dir}/JD48-Alle-Shapes-{tag}.png"), 110.0);
+    }
+    if ok { 0 } else { 1 }
+}
+
 // ---------------------------------------------------------------- the checks (stencils/directions)
 
 /// diagramiotest --check --only stencils/directions
@@ -345,6 +488,47 @@ pub fn run(h: &mut H) {
     if docs.len() == FOLDERS.len() {
         joins(h, &docs);
     }
+    starters(h);
+}
+
+// the starters of VL-64 as new drawings: the roads of the directions map joined to each other and to the junction and
+// curve, the stations docked into the metro line; the 3-D starter has its tiles
+fn starters(h: &mut H) {
+    let mut seen = 0;
+    for (folder, r) in vl64(Measure::Metric) {
+        let Ok(forms) = r else {
+            h.check(&format!("stencils/directions/starters/{folder}"), false, String::from("does not build"));
+            continue;
+        };
+        for (b, bytes) in forms {
+            if b.starter.is_none() {
+                continue;
+            }
+            let Ok(l) = vsdx::read(&bytes, &vsdx::Limits::VSDX) else { continue };
+            let mut doc = l.doc;
+            diagram_io::template::to_drawing(&mut doc, 0);
+            let Some(page) = doc.pages().next() else { continue };
+            seen += 1;
+            let shapes: Vec<ShapeRef> = doc.top_shapes(Owner::Page(page)).collect();
+            let walls = shapes.iter().filter(|&&s| plan::axis_section(&doc, s).is_some() && glue::is_one_d(&doc, s)).count();
+            let glued_ends: usize = shapes
+                .iter()
+                .filter(|&&s| plan::axis_section(&doc, s).is_some() && glue::is_one_d(&doc, s))
+                .map(|&s| [End::Begin, End::End].iter().filter(|&&e| glued_to(&doc, s, e).is_some()).count())
+                .sum();
+            let openings: Vec<ShapeRef> = shapes.iter().copied().filter(|&s| plan::opening_kind(&doc, s).is_some()).collect();
+            let docked = openings.iter().filter(|&&s| glued_to(&doc, s, End::Begin).is_some() && glued_to(&doc, s, End::End).is_some()).count();
+            let tag = format!("stencils/directions/starters/{folder}");
+            if folder == "directional_map" {
+                // main road twice at the junction, the station road and the park road at it, the school lane onto the main
+                // road, the goal road at the curve (begin) = at least 7 ends; two stations
+                h.check(&tag, walls >= 7 && glued_ends >= 7 && openings.len() == 2 && docked == 2, format!("{} shapes, {walls} roads and lines with {glued_ends} glued ends, stations docked {docked} of {}", shapes.len(), openings.len()));
+            } else {
+                h.check(&tag, shapes.len() >= 30, format!("{} shapes", shapes.len()));
+            }
+        }
+    }
+    h.check("stencils/directions/starters", seen == 2, format!("{seen} starters of VL-64"));
 }
 
 // the end of 1-D shape s (drawing mm)
@@ -405,8 +589,44 @@ fn joins(h: &mut H, docs: &[(&str, Document)]) {
         let hf = crate::stencil_plans::formula_of(tx.doc(), st, "Height");
         st_ok = glued_to(tx.doc(), st, End::Begin) == Some(l) && glued_to(tx.doc(), st, End::End) == Some(l) && hf.contains("JFD_WallThickness");
     }
+    // a road onto the axis of a smart road (a group, its axis a polyline through the bend point) and a road at the arm
+    // of a smart junction; a bridge docked into a road
+    let (mut s_ok, mut s_end, mut sj_ok, mut sj_end, mut br_ok) = (false, (0.0, 0.0), false, (0.0, 0.0), false);
+    if let Some(t) = find(docs, "map_transport") {
+        let s = line(&mut tx, &mut eng, t, page, "Smart road 1", (150.0, 30.0), (280.0, 30.0));
+        let e = line(&mut tx, &mut eng, r, page, "Map road", (190.0, 5.0), (190.0, 30.0));
+        if let (Some(s), Some(e)) = (s, e) {
+            let _ = plan::docked(&mut tx, &mut eng, owner, &[e], 2.0 * MM);
+            s_ok = glued_to(tx.doc(), e, End::End) == Some(s);
+            let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[s], [0.0, 5.0 * MM]);
+            recalc(&mut tx, &mut eng, s);
+            recalc(&mut tx, &mut eng, e);
+            s_end = end_of(tx.doc(), e, End::End);
+        }
+        let sj = line(&mut tx, &mut eng, t, page, "Smart junction 1", (150.0, 140.0), (230.0, 140.0));
+        let f = line(&mut tx, &mut eng, r, page, "Map road", (190.0, 155.5), (190.0, 200.0));
+        if let (Some(sj), Some(f)) = (sj, f) {
+            let _ = plan::docked(&mut tx, &mut eng, owner, &[f], 2.0 * MM);
+            sj_ok = glued_to(tx.doc(), f, End::Begin) == Some(sj);
+            let _ = diagram_core::ops::move_shapes(&mut tx, &mut eng, &[sj], [5.0 * MM, 0.0]);
+            recalc(&mut tx, &mut eng, sj);
+            recalc(&mut tx, &mut eng, f);
+            sj_end = end_of(tx.doc(), f, End::Begin);
+        }
+    }
+    let g = line(&mut tx, &mut eng, r, page, "Map road", (150.0, 80.0), (280.0, 80.0));
+    let br = line(&mut tx, &mut eng, r, page, "Map bridge", (200.0, 80.5), (210.0, 80.5));
+    if let (Some(g), Some(br)) = (g, br) {
+        let _ = plan::docked(&mut tx, &mut eng, owner, &[br], 2.0 * MM);
+        recalc(&mut tx, &mut eng, br);
+        let hf = crate::stencil_plans::formula_of(tx.doc(), br, "Height");
+        br_ok = glued_to(tx.doc(), br, End::Begin) == Some(g) && glued_to(tx.doc(), br, End::End) == Some(g) && hf.contains("JFD_WallThickness");
+    }
     let _ = tx.commit();
     let near = |p: (f64, f64), q: (f64, f64)| (p.0 - q.0).abs() < 0.01 && (p.1 - q.1).abs() < 0.01;
+    h.check("stencils/directions/smart", s_ok && near(s_end, (190.0, 35.0)), format!("road onto the smart road's axis {s_ok}, its end after the smart road moved up 5 mm {s_end:?}"));
+    h.check("stencils/directions/smartjunction", sj_ok && near(sj_end, (195.0, 155.0)), format!("road at the arm {sj_ok}, its begin after the junction moved 5 mm {sj_end:?}"));
+    h.check("stencils/directions/bridge", br_ok, format!("bridge docked into the road {br_ok}"));
     h.check("stencils/directions/join", t_glued && near(t_end, (70.0, 60.0)), format!("T-junction glued {t_glued}, its end after the road moved up 10 mm {t_end:?}"));
     h.check("stencils/directions/junction", j_ok && near(j_end, (195.0, 120.0)), format!("roads at the arms {j_ok}, the west road's end after the junction moved 5 mm {j_end:?}"));
     h.check("stencils/directions/station", st_ok, format!("station docked into the line {st_ok}"));
