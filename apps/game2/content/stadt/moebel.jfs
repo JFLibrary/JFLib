@@ -5,7 +5,7 @@
 
 let ht = import("../stilprobe/haus_teile.jfs")
 let lat = import("../stilprobe/laterne_bau.jfs")
-let sch = import("schrift.jfs")
+let schild_arten = import("schild.jfs")
 
 // ---- die Regeln der Passung: jedes Möbel ist aus Stücken zusammengesetzt, die ineinander stecken (verschraubt,
 // vergossen, gemauert); Wasser steht im Becken, die Strahlen fallen hinein
@@ -16,8 +16,8 @@ model.allow("bank *", "bank *")
 model.exempt("bank holz", "free_end")
 model.allow("litfass *", "litfass *")
 model.allow("pumpe *", "pumpe *")
-model.allow("haltestelle *", ["haltestelle *", "schrift", "nummer", "nummer rand"])
-model.allow(["nummer", "nummer rand"], "haltestelle *", 0.011)
+// (die Schellen der Haltestelle umfassen den Pfosten und halten die Fahne an ihrer Kante)
+model.allow("haltestelle *", "haltestelle *")
 // sie stehen auf dem Boden: die Fundamente 2 cm im Gehweg oder Pflaster
 model.allow(["bogenlampe fuss", "brunnen stufe", "litfass fuss", "pumpe sockel", "haltestelle pfosten", "bank gestell"], ["gehweg", "platz", "fahrbahn", "hof"], 0.021)
 
@@ -161,21 +161,21 @@ fn pumpe() {
   return t
 }
 
-/// Das Schild der Haltestelle: ein Pfosten aus Eisen, an ihm wie eine Fahne eine Tafel aus Emaille „HALTESTELLE", darunter
-/// eine mit dem Namen, beidseitig beschriftet; die Tafeln in der Ebene x-y (nach +x vom Pfosten).  Teile
+/// Das Schild der Haltestelle: ein Pfosten aus Eisen, an ihm wie eine Fahne die Tafel aus Emaille (schild.jfs, Art
+/// "haltestelle": „HALTESTELLE“ und der Name, beidseitig), gehalten von zwei Schellen um den Pfosten; die Tafel in der Ebene
+/// x-y (nach +x vom Pfosten).  Teile
 fn haltestelle(name) {
   let t = []
-  t.push(ht.teil(geom.cylinder(0.035, 2.75, 12).move(0, -0.02, 0).uv(0.5), "mast_gruen", "haltestelle pfosten"))
+  let rp = 0.035
+  t.push(ht.teil(geom.cylinder(rp, 2.75, 12).move(0, -0.02, 0).uv(0.5), "mast_gruen", "haltestelle pfosten"))
   t.push(ht.teil(geom.sphere(0.045, 12).move(0, 2.7, 0), "mast_gruen", "haltestelle pfosten"))
-  for zeile in [{text: "HALTESTELLE", y: 2.42}, {text: name, y: 2.16}] {
-    let s = sch.text(zeile.text, 0.075, 0.002)
-    let w = s.w + 0.14
-    let x0 = 0.035
-    let xc = x0 + w / 2
-    t.push(ht.teil(ht.kiste(x0, zeile.y, -0.006, x0 + w, zeile.y + 0.2, 0.006).bevel(0.003, 1), "emaille_weiss", "haltestelle tafel"))
-    let vorn = s.m.move(xc - s.w / 2, zeile.y + 0.1 - s.m.bounds().size.y / 2, 0.006)
-    t.push(ht.teil(vorn, "emaille_blau", "schrift"))
-    t.push(ht.teil(vorn.move(-xc, 0, 0).rotate_y(180).move(xc, 0, 0), "emaille_blau", "schrift"))
+  let r = schild_arten.bauen("haltestelle", name)
+  let y0 = 2.62 - r.h
+  for p in r.teile { t.push(ht.teil(p.m.move(rp, y0, 0), p.mat, p.name)) }
+  // die Schellen: ein Ring um den Pfosten und ein Band, das 8 mm über die Kante der Tafel greift (auf beiden Seiten)
+  for y in [y0 + 0.05, y0 + r.h - 0.07] {
+    t.push(ht.teil(geom.torus(rp + 0.004, 0.006, 16, 6).move(0, y + 0.004, 0), "mast_gruen", "haltestelle schelle"))
+    t.push(ht.teil(ht.kiste(rp - 0.004, y, -0.009, rp + 0.008, y + 0.02, 0.009), "mast_gruen", "haltestelle schelle"))
   }
   return t
 }

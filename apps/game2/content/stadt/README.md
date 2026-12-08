@@ -17,7 +17,8 @@ liegt nur Inhalt: Skripte in JFScript, die [modeltool](../../../modeltool/README
 | `strassen.jfs` | Fahrbahn, Platz, Höfe, Gehwege mit gerundeten Bordsteinen, Rinnen mit Gullys, Bauplätze mit Grenzsteinen, Hofmauern |
 | `bahn.jfs` | Rillenschienen, Auslegermasten mit Isolator und Klemme, der Fahrdraht |
 | `moebel.jfs` | Gaslaterne (die der Stilprobe), Bogenlampe, Brunnen, Bank, Litfaßsäule, Schwengelpumpe, Schild der Haltestelle |
-| `schrift.jfs` | eine Strichschrift (Großbuchstaben, Umlaute, Ziffern) für Schilder |
+| `schild.jfs` | **die Schilder**: ein System für alle Beschriftungen, die typografischen Regeln jeder Art an einer Stelle (`ARTEN`): Tafeln der Läden (erhabene vergoldete Buchstaben) und Werkstätten (gemalt), die Tafel des Uhrmachers, Straßenschilder und Hausnummern aus Emaille, die Fahne der Haltestelle; die Buchstaben aus echten Schriften (modeltool `geom.text`) |
+| `schilder.jfs` | jede Art von Schild an einer Wand zum Ansehen und Prüfen, mit Texten, die die Regeln zeigen, und Prüftexten mit jedem Zeichen (`--param fehler=1`: dieselben mit Fehlern, die die Passung finden muss) |
 | `farben.jfs` | die Palette: die der Stilprobe und was die Stadt dazu braucht (Putz, Ziegel, Holz, Emaille, Kies, Masten, Wasser, Waren) |
 | `zufall.jfs` | ein Zufallsstrom aus einem Samen, nur ganze Zahlen: bitgleich auf allen Zielen |
 | `haus_einzeln.jfs` | ein Haus der Grammatik allein, aus Parametern (zum Ansehen und Prüfen jeder Spielart) |
@@ -85,6 +86,26 @@ die Vorgaben im Plan (die Apotheke, das Gasthaus, Straßenschilder an Ecken).
 - an einem Nachbarn reicht nichts über die Grenze der Parzelle (`ht.pruefe_breite`): keine Rinne, kein Rohr, kein Ortgang,
   keine Traufe.
 
+## Die Schilder
+
+Alle Beschriftungen der Stadt baut `schild.jfs` nach einem System. Jede Art steht in `ARTEN` mit ihren Regeln: Schrift,
+Versalhöhe als Anteil der Höhe des Schilds, Ränder, Sperrung und ihr kleinster Wert, Tiefe und Fase der Buchstaben,
+Farben, ob die Art Versalien will und ob ein Text auf zwei Zeilen gehen darf. Die Buchstaben sind echte Umrisse:
+**DejaVu Serif Bold** auf den Tafeln (Läden: erhabene Buchstaben aus Blattgold, 8 mm, an der Vorderkante gefast;
+Werkstätten: gemalt, dunkel auf hell; der Uhrmacher: zwei Felder links und rechts der Uhr), **Inter SemiBold** auf Emaille
+(Straßenschilder und Hausnummern weiß auf dunkelblau mit weißem Rahmen und runden Ecken, die Fahne der Haltestelle blau
+auf weiß, beidseitig, „HALTESTELLE“ in Versalien). Die Schreibung bleibt, wie sie im Plan steht (echtes ß, Umlaute, „“,
+& . - und Ziffern); nur der Kopf der Haltestelle ist in Versalien (dann ß als SS, wie 1912).
+
+Ein Text, der zu lang ist, wird eingepasst: (1) enger gesperrt bis zum kleinsten Wert der Art, (2) kleiner gesetzt bis zu
+ihrem kleinsten Anteil, (3) auf zwei Zeilen, wo die Art es erlaubt (Läden), sonst (4) bricht der Bau mit einer Meldung ab.
+Nie wird eine Schrift in einer Richtung gestaucht. Die Buchstaben liegen bündig auf ihrer Tafel (assert beim Bau); die
+Passung findet sie, wenn sie schweben oder zu tief stecken (`schilder.jfs --param fehler=1`). Hausnummern sitzen neben
+der Haustür und nie hinter einem offenen Laden; wo daneben kein Platz ist, über der Tür.
+
+Die Tafel des Uhrmachers in der Stilprobe (`ladenhaus_bau.jfs`: Rauten und die Uhr) bleibt, wie sie ist; die Art
+`uhrmacher` zeigt `schilder.jfs`.
+
 **Die Passung** (`model.expect_fit()` in `markt.jfs`, `haus_einzeln.jfs`, `reihe.jfs`): was gewollt ineinander steckt, sagen
 die Module, die die Teile bauen, oben in der Datei mit `model.allow` und `model.exempt`, jede Zeile mit ihrem Grund; die Regeln
 der Stilprobe gelten mit ihren Namen weiter.
@@ -98,6 +119,8 @@ build/win/modeltool.exe apps/game2/content/stadt/markt.jfs --pruefen --no-images
 build/win/modeltool.exe apps/game2/content/stadt/haus_einzeln.jfs --param samen=17 --param breite=9.5 --param ecke=rechts --cameras
 build/win/modeltool.exe apps/game2/content/stadt/reihe.jfs --param samen=3 --no-images   # acht Häuser Wand an Wand
 build/win/modeltool.exe --test stadt                                               # die Gruppe stadt (eingebaut, auch im Browser)
+build/win/modeltool.exe apps/game2/content/stadt/schilder.jfs --pruefen           # jede Art von Schild, streng geprüft
+build/win/modeltool.exe --test schrift                                             # Schrift, Flächen, die Arten der Schilder
 build/win/modeltool.exe --checksum                                                 # die dritte Zeile: modeltool stadt
 ```
 

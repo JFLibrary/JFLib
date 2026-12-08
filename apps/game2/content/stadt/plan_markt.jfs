@@ -50,12 +50,12 @@ let zeilen = [
     {breite: 7.6, tiefe: 30.0, haus: {samen: 102, nummer: 6, vorgaben: {eg: "einfahrt"}}},
     {breite: 11.2, tiefe: 30.0, haus: {samen: 103, nummer: 4}},
     {breite: 6.4, tiefe: 30.0, haus: {samen: 104, nummer: 2}},
-    {breite: 8.8, tiefe: 30.0, haus: {samen: 105, nummer: 1, vorgaben: {eg: "laden", name: "GASTHAUS ZUM HIRSCH", waren: "flasche"}}},
+    {breite: 8.8, tiefe: 30.0, haus: {samen: 105, nummer: 1, vorgaben: {eg: "laden", name: "Gasthaus zum Hirsch", waren: "flasche"}}},
     {breite: 6.0, tiefe: 30.0, haus: {samen: 106, nummer: 2}},
     {breite: 7.6, tiefe: 30.0, haus: {samen: 107, nummer: 3}},
   ]},
   {name: "Nordzeile Ost", anfang: [13.0, -22.0], richtung: [1.0, 0.0], enden: ["frei", "nachbar"], parzellen: [
-    {breite: 8.2, tiefe: 30.0, haus: {samen: 201, nummer: 5, vorgaben: {art: "stein", eg: "laden", name: "APOTHEKE AM MARKT", waren: "flasche", schilder: [{text: "MARKT", seite: "vorn", ende: "links"}]}}},
+    {breite: 8.2, tiefe: 30.0, haus: {samen: 201, nummer: 5, vorgaben: {art: "stein", eg: "laden", name: "Apotheke am Markt", waren: "flasche", schilder: [{text: "Markt", seite: "vorn", ende: "links"}]}}},
     {breite: 6.6, tiefe: 30.0, haus: {samen: 202, nummer: 6}},
     {breite: 10.4, tiefe: 30.0, haus: {samen: 203, nummer: 2}},
     {breite: 7.0, tiefe: 30.0, haus: {samen: 204, nummer: 4}},
@@ -64,7 +64,7 @@ let zeilen = [
     {breite: 6.2, tiefe: 30.0, haus: {samen: 207, nummer: 10}},
   ]},
   {name: "Bahnhofstraße Süd", anfang: [-30.0, -9.0], richtung: [-1.0, 0.0], enden: ["ecke", "nachbar"], parzellen: [
-    {breite: 11.0, tiefe: 13.0, haus: {samen: 301, nummer: 1, vorgaben: {art: "putz", eg: "laden", name: "KOLONIALWAREN SEIDEL", waren: "dose", schilder: [{text: "BAHNHOFSTRASSE", seite: "vorn", ende: "links"}, {text: "MARKT", seite: "ecke"}]}}},
+    {breite: 11.0, tiefe: 13.0, haus: {samen: 301, nummer: 1, vorgaben: {art: "putz", eg: "laden", name: "Kolonialwaren Seidel", waren: "dose", schilder: [{text: "Bahnhofstraße", seite: "vorn", ende: "links"}, {text: "Markt", seite: "ecke"}]}}},
     {breite: 8.4, tiefe: 13.0, haus: {samen: 302, nummer: 3}},
     {breite: 6.8, tiefe: 13.0, haus: {samen: 303, nummer: 5}},
     {breite: 13.8, tiefe: 25.0, haus: {samen: 304, nummer: 7, vorgaben: {art: "putz", eg: "einfahrt"}}},
@@ -93,7 +93,7 @@ let zeilen = [
   ]},
   {name: "Schloßstraße Süd", anfang: [70.0, -9.0], richtung: [-1.0, 0.0], enden: ["nachbar", "frei"], parzellen: [
     {breite: 6.4, tiefe: 20.0, haus: {samen: 701, nummer: 3}},
-    {breite: 5.6, tiefe: 20.0, haus: {samen: 702, nummer: 1, vorgaben: {art: "backstein", eg: "laden", schilder: [{text: "SCHLOSSSTRASSE", seite: "vorn", ende: "rechts"}]}}},
+    {breite: 5.6, tiefe: 20.0, haus: {samen: 702, nummer: 1, vorgaben: {art: "backstein", eg: "laden", schilder: [{text: "Schloßstraße", seite: "vorn", ende: "rechts"}]}}},
   ]},
 ]
 
@@ -129,5 +129,5 @@ let moebel = [
 // Straßenschilder an Häusern stehen in den Vorgaben ihrer Häuser (schilder); eines an der Stilprobe (deren Module bleiben
 // unverändert): an der Seite des Eckhauses zur Brückengasse
 let schilder = [
-  {text: "BRÜCKENGASSE", stilprobe: "eckhaus", seite: "gasse"},
+  {text: "Brückengasse", stilprobe: "eckhaus", seite: "gasse"},
 ]

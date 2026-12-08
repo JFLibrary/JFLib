@@ -34,6 +34,8 @@ let _defs = [
   ["schild_blau", {texture: "paint", color: "#1f324a", tile: 1.0, wear: 0.2, seed: 10}],
   ["schild_hell", {texture: "paint", color: "#e6dcc2", tile: 1.0, wear: 0.25, seed: 11}],
   ["schrift_dunkel", {texture: "paint", color: "#1b1d1f", tile: 0.5, wear: 0.15, seed: 12}],
+  // Blattgold der erhabenen Buchstaben und Leisten auf den Tafeln der Läden (schild.jfs): Metall, das das Licht fängt
+  ["blattgold", {texture: "brass", color: "#d8aa4c", tile: 0.25, wear: 0.12, seed: 7}],
   // Emaille der Haus- und Straßenschilder
   ["emaille_blau", {color: "#1d3c78", roughness: 0.25}],
   ["emaille_weiss", {color: "#f0ede4", roughness: 0.25}],

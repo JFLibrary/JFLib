@@ -24,12 +24,14 @@ pub const SCENE: (&str, &str) = st!("markt.jfs");
 pub const HAUS: (&str, &str) = st!("haus_einzeln.jfs");
 /// a row of houses wall to wall
 pub const REIHE: (&str, &str) = st!("reihe.jfs");
+/// (GAME2 lettering) every kind of sign (schild.jfs) at a wall, with texts that show the rules
+pub const SCHILDER: (&str, &str) = st!("schilder.jfs");
 
 /// the modules they import, the declaration of the shared folder among them
 pub const MODULES: &[(&str, &str)] = &[
     st!("importe.txt"),
     st!("zufall.jfs"),
-    st!("schrift.jfs"),
+    st!("schild.jfs"),
     st!("farben.jfs"),
     st!("dach.jfs"),
     st!("fassade.jfs"),

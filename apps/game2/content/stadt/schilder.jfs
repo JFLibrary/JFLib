@@ -1,0 +1,131 @@
+// Die Schilder der Stadt zum Ansehen und Prüfen (schild.jfs): jede Art an einer Wand, mit Texten, die die Regeln zeigen
+// (eine Zeile, enger gesperrt, kleiner gesetzt, zwei Zeilen), dazu Prüftexte mit jedem Zeichen, das die Arten setzen.
+// Die Passung prüft streng: nichts schwebt und nichts steckt tiefer als 0,5 mm in einem anderen Teil, wo keine Regel es
+// erlaubt (Buchstaben und Rahmen liegen bündig auf ihrer Tafel).
+//   modeltool schilder.jfs --pruefen                   bauen und prüfen
+//   modeltool schilder.jfs --pruefen --param fehler=1  dieselben Schilder mit Fehlern (Buchstaben 4 mm vor der Tafel,
+//                                                      andere 3 mm in ihr): die Prüfung muss jeden finden (Prüfbogen)
+//   modeltool --szene schilder.jfs --out DIR           die Bilder (Kameras unten)
+//   modeltool schilder.jfs --param stufe=1             die Detailstufe für die Ferne
+
+let F = import("farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let laden = import("../stilprobe/ladenhaus_bau.jfs")
+let schild = import("schild.jfs")
+let moebel = import("moebel.jfs")
+
+model.name("Die Schilder der Stadt")
+F.all()
+
+let fehler = params.get("fehler", 0) == 1
+let stufe = params.get("stufe", 0)
+
+// die Wand und der Boden; die Platten aus Emaille stecken 1 cm in der Wand, der Pfosten der Haltestelle 2 cm im Boden
+model.add(ht.kiste(-0.5, 0, -0.3, 18.5, 3.6, 0), "putz_creme", "wand")
+model.add(ht.kiste(-0.5, -0.1, -0.3, 18.5, 0, 1.5), "gehweg", "boden")
+model.allow("nummer", "wand", 0.011)
+model.allow("haltestelle pfosten", "boden", 0.021)
+
+/// die Map basis mit den Feldern von mehr
+fn _mit(basis, mehr) {
+  let m = {}
+  for k in basis.keys() { m[k] = basis[k] }
+  for k in mehr.keys() { m[k] = mehr[k] }
+  return m
+}
+
+let zaehler = {}
+let dreiecke = {}
+
+/// ein Schild an die Wand: die Teile an (x, y) (die Ecke links unten), die Rückseite auf der Wand; mit fehler die Buchstaben
+/// des Schilds verschoben (vorn: 4 mm vor die Tafel, sonst 3 mm in sie)
+fn an_die_wand(art, r, x, y, fehler_art = nil) {
+  let n = 0
+  for p in r.teile {
+    let m = p.m.move(x, y, 0)
+    if fehler && fehler_art != nil && p.name == "schrift" {
+      m = m.move(0, 0, fehler_art == "vorn" ? 0.004 : -0.003)
+    }
+    model.add(m, p.mat, p.name)
+    n += p.m.tris
+  }
+  zaehler[art] = (zaehler[art] ?? 0) + 1
+  dreiecke[art] = (dreiecke[art] ?? 0) + n
+  let tx = r.zeilen
+  print("${art}: ${tx}  ${math.round(r.w * 1000) / 1000} x ${r.h} m, Versalhöhe ${math.round(r.cap * 10000) / 10} mm, Sperrung ${r.sperrung}, Stufe des Satzes ${r.stufe}, ${n} Dreiecke")
+  return r
+}
+
+let o = {stufe: stufe}
+// ---- Tafeln der Läden und Werkstätten (Reihe oben, Unterkante 2,6 m)
+an_die_wand("laden", schild.bauen("laden", "Kolonialwaren Seidel", _mit({w: 3.8, h: 0.5}, o)), 0.0, 2.6, "vorn")
+an_die_wand("werkstatt", schild.bauen("werkstatt", "Sattlerei Keller", _mit({w: 2.32, h: 0.42}, o)), 4.2, 2.64, "hinten")
+an_die_wand("laden", schild.bauen("laden", "Manufakturwaren und Weißwaren Frank", _mit({w: 2.8, h: 0.5}, o)), 6.9, 2.6)
+an_die_wand("laden", schild.bauen("laden", "Seifensiederei Lang", _mit({w: 2.3, h: 0.49}, o)), 10.1, 2.6)
+an_die_wand("laden", schild.bauen("laden", "Gasthaus „Zum Hirsch“", _mit({w: 3.3, h: 0.5}, o)), 12.8, 2.6)
+
+// ---- die Tafel des Uhrmachers mit der Uhr in der Mitte (Reihe in der Mitte)
+let uhr = an_die_wand("uhrmacher", schild.bauen("uhrmacher", ["Uhrmacher", "Reparaturen"], o), 0.0, 1.75, "hinten")
+for p in laden.uhr(0.2, "blattgold") {
+  model.add(p.m.move(uhr.w / 2, 1.75 + uhr.h / 2, uhr.vorn + 0.2 * 0.14), p.mat, p.name)
+}
+model.allow(["uhr gehaeuse", "uhr rand", "uhr blatt", "uhr zeiger"], ["uhr gehaeuse", "uhr rand", "uhr blatt", "uhr zeiger"], 0.004)
+
+// ---- Emaille: Straßenschilder und Hausnummern (Mitte die Unterkante 1,75 m)
+let xs = 8.0
+for name in ["Bahnhofstraße", "Schloßstraße", "Brückengasse"] {
+  let r = an_die_wand("strasse", schild.bauen("strasse", name, o), xs, 1.95, name == "Bahnhofstraße" ? "vorn" : nil)
+  xs += r.w + 0.25
+}
+let rm = an_die_wand("strasse", schild.bauen("strasse", "Markt", o), xs, 1.95)
+// eine Platte, die schmaler sein muss, als der Name braucht: enger gesperrt, dann kleiner
+an_die_wand("strasse", schild.bauen("strasse", "Brückengasse", _mit({max_w: 0.72}, o)), 8.0, 1.6)
+let xn = 9.2
+for n in ["1", "14", "7a"] {
+  let r = an_die_wand("nummer", schild.bauen("nummer", n, o), xn, 1.58, n == "14" ? "hinten" : nil)
+  xn += r.w + 0.2
+}
+
+// ---- die Haltestelle vor der Wand
+let hs = moebel.haltestelle("Markt")
+for p in hs {
+  let m = p.m.move(17.0, 0, 0.8)
+  if fehler && p.name == "schrift" { m = m.move(0, 0.0, 0.004) }
+  model.add(m, p.mat, p.name)
+}
+zaehler["haltestelle"] = 1
+dreiecke["haltestelle"] = 0
+for p in hs { if p.name == "schrift" || p.name == "haltestelle tafel" || p.name == "haltestelle rand" { dreiecke["haltestelle"] += p.m.tris } }
+
+// ---- Prüftexte: jedes Zeichen, das die Arten setzen, in beiden Schriften (Reihe unten)
+an_die_wand("pruef_serif", schild.bauen("laden", "ABCDEFGHIJKLMNOPQRSTUVWXYZ ÄÖÜ", _mit({w: 7.4, h: 0.4}, o)), 0.0, 1.05)
+an_die_wand("pruef_serif", schild.bauen("laden", "abcdefghijklmnopqrstuvwxyz äöüß", _mit({w: 7.4, h: 0.4}, o)), 0.0, 0.6)
+an_die_wand("pruef_serif", schild.bauen("laden", "0123456789 „Zitat“ & Punkt. Strich-", _mit({w: 7.4, h: 0.4}, o)), 0.0, 0.15)
+an_die_wand("pruef_grotesk", schild.bauen("strasse", "ABCDEFGHIJKLMNOPQRSTUVWXYZ ÄÖÜ", o), 8.0, 1.05)
+an_die_wand("pruef_grotesk", schild.bauen("strasse", "abcdefghijklmnopqrstuvwxyz äöüß", o), 8.0, 0.8)
+an_die_wand("pruef_grotesk", schild.bauen("strasse", "0123456789 „Zitat“ & Punkt. Strich-", o), 8.0, 0.55)
+
+let ks = dreiecke.keys()
+ks.sort()
+for k in ks { print("Dreiecke ${k}: ${dreiecke[k]} in ${zaehler[k]} Schildern") }
+
+model.expect_fit(0.0005, 0.0005)
+// Kameras: je Art ein Nahbild von vorn (3 cm sind mindestens 15 Pixel breit) und zwei schräg, dazu die ganze Wand
+model.camera("wand", [9.0, 1.8, 14.5], [9.0, 1.8, 0.0], 40, 1920, 1080)
+model.camera("laden_vorn", [1.9, 2.85, 2.6], [1.9, 2.85, 0.0], 36, 1920, 1080)
+model.camera("laden_links", [0.0, 2.2, 2.2], [1.9, 2.85, 0.0], 36, 1920, 1080)
+model.camera("laden_rechts", [3.9, 1.9, 2.0], [1.9, 2.85, 0.0], 36, 1920, 1080)
+model.camera("zwei_zeilen", [8.3, 2.85, 2.2], [8.3, 2.85, 0.0], 36, 1920, 1080)
+model.camera("werkstatt_vorn", [5.36, 2.85, 2.3], [5.36, 2.85, 0.0], 36, 1920, 1080)
+// (die Tafel des Uhrmachers wie die Nahbilder der Tafel der Stilprobe im Markt: aus 3 m, vorn und 40 Grad links und rechts)
+model.camera("uhrmacher_vorn", [3.7000, 1.9300, 3.0720], [3.7000, 1.9300, 0.0720], 34, 1920, 1080)
+model.camera("uhrmacher_links", [5.6284, 1.1800, 2.3701], [3.7000, 1.9300, 0.0720], 34, 1920, 1080)
+model.camera("uhrmacher_rechts", [1.7716, 0.8800, 2.3701], [3.7000, 1.9300, 0.0720], 34, 1920, 1080)
+model.camera("uhrmacher_nah", [1.85, 1.93, 2.072], [1.85, 1.93, 0.072], 34, 1920, 1080)
+model.camera("strasse_vorn", [8.45, 2.03, 1.1], [8.45, 2.03, 0.0], 36, 1920, 1080)
+model.camera("strasse_schmal", [8.43, 1.69, 1.0], [8.43, 1.69, 0.0], 36, 1920, 1080)
+model.camera("nummer_vorn", [9.8, 1.66, 0.9], [9.8, 1.66, 0.0], 30, 1920, 1080)
+model.camera("haltestelle_vorn", [17.35, 2.47, 2.0], [17.35, 2.47, 0.8], 36, 1920, 1080)
+model.camera("pruef_serif", [3.7, 0.75, 4.0], [3.7, 0.75, 0.0], 36, 1920, 1080)
+model.camera("pruef_grotesk", [9.15, 0.93, 1.4], [9.15, 0.93, 0.0], 36, 1920, 1080)
+model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)
