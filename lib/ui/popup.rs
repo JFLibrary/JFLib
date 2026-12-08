@@ -263,9 +263,9 @@ pub(crate) struct W {
     /// (U3) tooltip rectangle of its last pass (px), the pass that drew it
     tip_rect: [i32; 4],
     tip_seen: u32,
-    /// the tooltip layer's records and bytes before the tooltip of pass tip_seen (a second
-    /// tooltip in that pass replaces it)
-    tip_mark: (usize, u32),
+    /// the tooltip layer's records of the tooltip of pass tip_seen, start..end (a second
+    /// tooltip in that pass replaces it; the pass end raises it above what came after it)
+    tip_span: (usize, usize),
     /// (§6) the pointer it hangs below, its natural place (px, logical)
     tip_anchor: [i32; 4],
     tip_nat: [i32; 2],
@@ -2673,14 +2673,15 @@ impl Ui {
         // shorter text on top left the longer one showing at its sides)
         let t = L_TIP as usize;
         if self.wp.popup.tip_seen == self.frame {
-            let (n, len) = self.wp.popup.tip_mark;
+            let (s, e) = self.wp.popup.tip_span;
             let c = &mut self.wp.cmd;
-            if n <= c.layers[t].len() {
-                c.layers[t].truncate(n);
-                c.len[t] = len;
+            if s <= e && e <= c.layers[t].len() {
+                let bytes: u32 = c.layers[t][s..e].iter().map(crate::cmd::Cmd::size).sum();
+                c.layers[t].drain(s..e);
+                c.len[t] -= bytes;
             }
         }
-        self.wp.popup.tip_mark = (self.wp.cmd.layers[t].len(), self.wp.cmd.len[t]);
+        let start = self.wp.cmd.layers[t].len();
         let prev = self.layer_set(L_TIP);
         let st = self.style;
         let mut sp = Sp { label: Some(s), ..Sp::default() };
@@ -2719,9 +2720,27 @@ impl Ui {
         self.wp.ctx.last_rect = [x, y, w, h];
         self.wp.ctx.last_state = 0;
         self.sem(K_TEXT, 0, Some(s), 0);
+        self.wp.popup.tip_span = (start, self.wp.cmd.layers[t].len());
         self.layer_set(prev);
         self.wp.ctx.last_rect = lr;
         self.wp.ctx.last_state = ls;
+    }
+
+    /// (uiw_pass_end) the tooltip of this pass above everything else on the tooltip layer: a
+    /// widget drawn there after it (the lower row of a mini toolbar whose upper button shows
+    /// its tooltip) no longer covers it
+    pub(crate) fn tip_raise(&mut self) {
+        if self.wp.popup.tip_seen != self.frame {
+            return;
+        }
+        let wp = &mut self.wp;
+        let (s, e) = wp.popup.tip_span;
+        let l = &mut wp.cmd.layers[L_TIP as usize];
+        if s < e && e < l.len() {
+            l[s..].rotate_left(e - s);
+            let n = l.len();
+            wp.popup.tip_span = (n - (e - s), n);
+        }
     }
 
     // ------------------------------------------------------------------ runtime hook
