@@ -773,9 +773,9 @@ fn probe_doc() -> Option<(Document, Vec<ShapeRef>)> {
     // the bathroom: washbasin, WC and shower; cold and hot water from the washbasin along the wall,
     // a ball valve dropped on the cold water pipe
     let top = y1 - 150.0;
-    let wb = at(&mut tx, eng, sa, pb, "Washbasin", (xi + 2600.0, top - 240.0), None);
-    at(&mut tx, eng, sa, pb, "Toilet", (xi + 4500.0, top - 350.0), None);
-    at(&mut tx, eng, sa, pb, "Shower tray", (x1 - 150.0 - 450.0, y0 + 150.0 + 450.0), None);
+    let wb = at(&mut tx, eng, sa, pb, "Sanitary washbasin", (xi + 2600.0, top - 240.0), None);
+    at(&mut tx, eng, sa, pb, "Sanitary toilet", (xi + 4500.0, top - 350.0), None);
+    at(&mut tx, eng, sa, pb, "Sanitary shower tray", (x1 - 150.0 - 450.0, y0 + 150.0 + 450.0), None);
     if let Some(wb) = wb {
         for (k, row, xoff) in [(1usize, 0u32, 700.0), (2, 1, 400.0)] {
             let Some(p) = crate::stencil_business::put_1d(&mut tx, p1, pb, "Building pipe", (xi + 2600.0, top), (xi + xoff, y0 + 4500.0)) else { continue };

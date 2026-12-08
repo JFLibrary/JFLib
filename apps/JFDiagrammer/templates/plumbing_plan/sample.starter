@@ -60,11 +60,11 @@ store: Stencil = "walls"; Master = "Room"
 door3: Stencil = "walls"; Master = "Door"
        BeginX = 13885 mm; BeginX.us = 491.988 in; BeginY = 7200 mm; BeginY.us = 255.118 in
        EndX = 13000 mm; EndX.us = 460.63 in; EndY = 7200 mm; EndY.us = 255.118 in
-wb: Stencil = "sanitary"; Master = "Washbasin"
+wb: Stencil = "sanitary"; Master = "Sanitary washbasin"
     PinX = 9100 mm; PinX.us = 322.441 in; PinY = 9777.5 mm; PinY.us = 346.447 in
-wc: Stencil = "sanitary"; Master = "Toilet"
+wc: Stencil = "sanitary"; Master = "Sanitary toilet"
     PinX = 10050 mm; PinX.us = 356.102 in; PinY = 9667.5 mm; PinY.us = 342.549 in
-sh: Stencil = "sanitary"; Master = "Shower tray"
+sh: Stencil = "sanitary"; Master = "Sanitary shower tray"
     PinX = 10867.5 mm; PinX.us = 385.069 in; PinY = 9567.5 mm; PinY.us = 339.006 in
 vc: Stencil = "piping_valves1"; Master = "Building ball valve"
     PinX = 8250 mm; PinX.us = 292.323 in; PinY = 8417.5 mm; PinY.us = 298.258 in

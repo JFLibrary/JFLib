@@ -3,7 +3,7 @@
 # (Draufsicht 400 x 700 mm: Spülkasten, Becken mit Fuge, Öffnung als Loch; Seitenansicht 700 x 780 mm) oder
 # Wand-WC mit Unterputzspülkasten (Draufsicht 360 x 540 mm, Becken mit gerader Rückseite; Seitenansicht
 # 540 x 400 mm).  Anschlüsse: 1 Kaltwasser, 2 Abwasser.
-master: Toilet
+master: Sanitary toilet
 name.de: WC
 name.en: Toilet
 name.es: Inodoro
