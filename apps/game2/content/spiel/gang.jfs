@@ -1,0 +1,69 @@
+// Die Bewegungen der Figur im Spiel (Spiel 2, Welle 4a): Stehen, Gehen und Laufen als Schlüsselposen.  Nur Daten wie
+// orte.jfs: das Spiel liest sie selbst (game2_core, gang.rs: Clips von lib/anim, je Knochen die Drehung zwischen den
+// Schlüsseln mit slerp), figur_gang.jfs prüft jede Schlüsselpose mit der Prüfung der Bewegung von modeltool
+// (model.motion_pose, model.expect_motion) und der Passung.
+//
+// Eine Pose ist die von model.pose: je Knochen der Figur (../stilprobe/figur_bau.jfs, 56 Knochen) Euler-Winkel in Grad
+// [x, y, z] relativ zum Elternknochen, erst um x, dann y, dann z, um die Achsen der Figur (in Ruhe ist kein Knochen
+// gedreht).  Die Figur schaut nach +z, ihre linke Seite ist +x.  Damit: ein Oberschenkel oder Oberarm mit negativem x
+// schwingt nach vorn, ein Unterschenkel mit positivem x beugt das Knie, ein Fuß mit positivem x senkt die Zehen, ein
+// Rücken mit positivem x neigt sich nach vorn; ein Becken mit negativem y dreht die linke Hüfte nach vorn; ein linker
+// Oberarm mit negativem z (ein rechter mit positivem) kommt aus der A-Pose der Ruhe näher an den Körper.  Ein Ellbogen
+// beugt um seine Achse (quer zum Unterarm der Ruhe und zur Front der Figur, ein Scharnier): die Unterarme sind Beugungen
+// um 8, 10, 14, 24, 50, 55 und 60 Grad, in Euler-Winkel umgerechnet (um x allein gebeugt, bog der Unterarm beim Laufen
+// 20 bis 24 Grad zur Seite: ein Befund der Prüfung der Bewegung).  Das Knie beugt beim Laufen höchstens 78 Grad (bei 92
+// hielt Linear Blend Skinning nur noch 68 % des Querschnitts, und die Kniekehle faltete sich 7 mm in sich).
+//
+// Ein Clip läuft im Kreis: dauer Sekunden, die Schlüssel bei t (0 bis unter dauer), nach dem letzten wieder der erste.
+// Die Höhe der Figur setzt das Spiel: der tiefere Fuß steht auf dem Boden.  Gehen und Laufen beginnen mit dem linken Fuß
+// vorn; das Spiel spielt sie so schnell, wie die Figur sich bewegt (die Schrittlänge rechnet es aus den Posen).
+
+let clips = {
+  stehen: {dauer: 4.0, keys: [
+    {t: 0.0, pose: {spine_02: [0, 0, 0], upperarm_l: [3, 0, -15], upperarm_r: [3, 0, 15], forearm_l: [-6.96, -3.96, 0.24], forearm_r: [-6.96, 3.96, -0.24], head: [0, 0, 0]}},
+    {t: 2.0, pose: {spine_02: [-1.5, 0, 0], spine_03: [-1, 0, 0], upperarm_l: [4, 0, -14], upperarm_r: [4, 0, 14], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-8.7, 4.94, -0.38], head: [2, 4, 0]}},
+  ]},
+  gehen: {dauer: 1.1, keys: [
+    // der linke Fuß setzt mit der Ferse auf, der rechte stößt ab; der rechte Arm vorn
+    {t: 0.0, pose: {pelvis: [0, -4, 0], spine_01: [2, 3, 0], spine_02: [1, 3, 0], neck: [0, -2, 0],
+      thigh_l: [-24, 0, 0], calf_l: [6, 0, 0], foot_l: [6, 0, 0], thigh_r: [16, 0, 0], calf_r: [18, 0, 0], foot_r: [4, 0, 0], toe_r: [-20, 0, 0],
+      upperarm_l: [12, 0, -15], upperarm_r: [-14, 0, 15], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-21.13, 11.64, -2.18]}},
+    // der linke trägt, der rechte schwingt mit gebeugtem Knie vorbei
+    {t: 0.275, pose: {spine_01: [2, 0, 0], spine_02: [1, 0, 0],
+      thigh_l: [-4, 0, 0], calf_l: [4, 0, 0], foot_l: [0, 0, 0], thigh_r: [-12, 0, 0], calf_r: [46, 0, 0], foot_r: [-24, 0, 0],
+      upperarm_l: [2, 0, -15], upperarm_r: [-2, 0, 15], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-12.21, 6.89, -0.74]}},
+    // gespiegelt: der rechte setzt auf
+    {t: 0.55, pose: {pelvis: [0, 4, 0], spine_01: [2, -3, 0], spine_02: [1, -3, 0], neck: [0, 2, 0],
+      thigh_r: [-24, 0, 0], calf_r: [6, 0, 0], foot_r: [6, 0, 0], thigh_l: [16, 0, 0], calf_l: [18, 0, 0], foot_l: [4, 0, 0], toe_l: [-20, 0, 0],
+      upperarm_r: [12, 0, 15], upperarm_l: [-14, 0, -15], forearm_r: [-8.7, 4.94, -0.38], forearm_l: [-21.13, -11.64, 2.18]}},
+    {t: 0.825, pose: {spine_01: [2, 0, 0], spine_02: [1, 0, 0],
+      thigh_r: [-4, 0, 0], calf_r: [4, 0, 0], foot_r: [0, 0, 0], thigh_l: [-12, 0, 0], calf_l: [46, 0, 0], foot_l: [-24, 0, 0],
+      upperarm_r: [2, 0, 15], upperarm_l: [-2, 0, -15], forearm_r: [-12.21, 6.89, -0.74], forearm_l: [-12.21, -6.89, 0.74]}},
+  ]},
+  laufen: {dauer: 0.72, keys: [
+    // der linke Fuß landet, der rechte ist hinten abgestoßen; der Rumpf vorgeneigt, die Ellbogen gebeugt
+    {t: 0.0, pose: {pelvis: [0, -6, 0], spine_01: [6, 3, 0], spine_02: [4, 3, 0], neck: [-4, -2, 0], head: [-3, 0, 0],
+      thigh_l: [-34, 0, 0], calf_l: [14, 0, 0], foot_l: [12, 0, 0], thigh_r: [22, 0, 0], calf_r: [40, 0, 0], foot_r: [-10, 0, 0], toe_r: [-12, 0, 0],
+      upperarm_l: [28, 0, -14], upperarm_r: [-30, 0, 14], forearm_l: [-45.98, -22.34, 9.58], forearm_r: [-56.38, 25.45, -13.8]}},
+    // der linke trägt mit gebeugtem Knie, die rechte Ferse kommt hoch
+    {t: 0.18, pose: {spine_01: [6, 0, 0], spine_02: [4, 0, 0], neck: [-4, 0, 0], head: [-3, 0, 0],
+      thigh_l: [-6, 0, 0], calf_l: [20, 0, 0], foot_l: [-14, 0, 0], thigh_r: [-30, 0, 0], calf_r: [78, 0, 0], foot_r: [-20, 0, 0],
+      upperarm_l: [6, 0, -14], upperarm_r: [-8, 0, 14], forearm_l: [-51.12, -23.98, 11.6], forearm_r: [-51.12, 23.98, -11.6]}},
+    {t: 0.36, pose: {pelvis: [0, 6, 0], spine_01: [6, -3, 0], spine_02: [4, -3, 0], neck: [-4, 2, 0], head: [-3, 0, 0],
+      thigh_r: [-34, 0, 0], calf_r: [14, 0, 0], foot_r: [12, 0, 0], thigh_l: [22, 0, 0], calf_l: [40, 0, 0], foot_l: [-10, 0, 0], toe_l: [-12, 0, 0],
+      upperarm_r: [28, 0, 14], upperarm_l: [-30, 0, -14], forearm_r: [-45.98, 22.34, -9.58], forearm_l: [-56.38, -25.45, 13.8]}},
+    {t: 0.54, pose: {spine_01: [6, 0, 0], spine_02: [4, 0, 0], neck: [-4, 0, 0], head: [-3, 0, 0],
+      thigh_r: [-6, 0, 0], calf_r: [20, 0, 0], foot_r: [-14, 0, 0], thigh_l: [-30, 0, 0], calf_l: [78, 0, 0], foot_l: [-20, 0, 0],
+      upperarm_r: [6, 0, 14], upperarm_l: [-8, 0, -14], forearm_r: [-51.12, 23.98, -11.6], forearm_l: [-51.12, -23.98, 11.6]}},
+  ]},
+}
+
+// die Geschwindigkeiten (m/s), bei denen ein Clip allein spielt; dazwischen werden sie überblendet
+let tempo = {stehen: 0.0, gehen: 1.5, laufen: 4.5}
+
+// die Sohlen der Figur in Ruhe (im Bezug der Figur): Ferse und Ballen am Fuß, die Spitze an den Zehen; der tiefste
+// dieser Punkte steht in jeder Pose auf dem Boden
+let sohle = {
+  ferse_l: [0.105, 0.0, -0.085], ballen_l: [0.105, 0.0, 0.115], spitze_l: [0.105, 0.0, 0.2],
+  ferse_r: [-0.105, 0.0, -0.085], ballen_r: [-0.105, 0.0, 0.115], spitze_r: [-0.105, 0.0, 0.2],
+}

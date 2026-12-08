@@ -24,3 +24,8 @@ apps/gamecad/plans/*.citymap -text
 # checksum line): no line-ending conversion
 apps/game2/content/stadt/*.jfs -text
 apps/game2/content/stadt/importe.txt -text
+
+# game 2 itself (apps/game2/content/spiel): data the game parses (orte.jfs, gang.jfs) and scripts modeltool builds; LF
+# like the style sample and the town
+apps/game2/content/spiel/*.jfs -text
+apps/game2/content/spiel/*.txt -text

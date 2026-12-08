@@ -1,0 +1,58 @@
+// Die Orte des Spiels (Spiel 2, Welle 4a): was das Spiel und sein Inhalt vom Marktviertel wissen müssen, an einer Stelle.
+// Nur Daten (Zahlen, Listen, Felder): das Spiel liest die Datei selbst (game2_core, orte.rs: eine kleine Teilmenge von
+// JFScript, nur `let NAME = WERT`, Felder mit Namen, Listen, Zahlen, Texte, true und false), die Skripte des Inhalts mit
+// import("orte.jfs").  Zieht das Viertel um (Welle 4c: der Markt auf dem Plan von GameCAD), ändert sich nur diese Datei.
+//
+// Bezug: der des Marktviertels (../stadt/plan_markt.jfs): x nach Osten, y nach oben, z nach Süden, Meter; der Gehweg und
+// die Höfe auf y = 0, Fahrbahn und Platz auf y = -0,15.  Ein Blick ist eine Richtung [dx, dz] auf dem Boden (die Länge
+// zählt nicht): [0, 1] schaut nach Süden.
+
+// wo das Spiel beginnt: auf dem Pflaster des Markts vor der Werkstatt, mit Blick auf ihre Tür
+let start = {ort: [-3.95, -0.15, 13.0], blick: [0.0, 1.0]}
+
+// Die Werkstatt des Großonkels ist der Laden des Uhrmachers der Stilprobe (../stilprobe/ladenhaus_bau.jfs) im Viertel.
+// Ihr Bezug ist der des Hauses: die Front des Erdgeschosses bei z = 0, x von 0 bis 8 entlang der Front (von der Straße aus
+// von links nach rechts), das Haus nach -z.  ursprung und dreh setzen ihn in den Markt (markt.jfs: die Zeile "Markt Süd"
+// beginnt bei [30, 22] und läuft nach -x, die Stilprobe steht am Ende ihrer 52 m, der Laden 22,2 m links ihrer Ecke):
+// Markt = ursprung + (das Haus um dreh Grad um +y gedreht), hier (0,2 - x, y, 22 - z).
+let werkstatt = {
+  ursprung: [0.2, 0.0, 22.0],
+  dreh: 180,
+  // der Raum, den markt.jfs hinter der Ladentür aus dem Erdgeschoss schneidet: [x0, y0, z0, x1, y1, z1] im Bezug des
+  // Hauses (der Boden auf der Höhe der Schwelle)
+  raum: [0.42, 0.25, -7.5, 7.58, 3.0, -1.0],
+  // der Flur zwischen der Tür und dem Raum (ladenhaus_bau.jfs: die Öffnung der Tür bis 1,2 m tief)
+  flur: [3.05, 0.25, -1.2, 5.25, 2.5, 0.0],
+  // die Ladentür (ht.tuer mit zwei Flügeln, oben verglast): Öffnung von x = 3,05 bis 5,25, Schwelle auf 0,25, Sturz auf 2,5,
+  // Zarge 7 cm; die Flügel von bz0 = -0,095 bis -0,045 (die Leisten bis -0,025, der Knauf bis +0,042)
+  tuer: {
+    // je Flügel: die Angel [x, z] (die Achse senkrecht durch sie), die freie Kante x, wohin er aufgeht (+1: um +y nach innen
+    // gedreht, -1: um -y)
+    fluegel: [{angel: [3.12, -0.095], frei: 4.148, auf: 1}, {angel: [5.18, -0.095], frei: 4.152, auf: -1}],
+    // alles, was zu den Flügeln gehört (Blätter, Glas, Sprossen, Schlagleiste, Griffe), liegt ganz in dieser Box; die
+    // Zarge, die Stufen und der Boden nicht.  Das Spiel nimmt diese Teile aus der gebackenen Welt und bewegt sie selbst
+    box: [3.115, 0.245, -0.1, 5.185, 2.435, 0.05],
+    // die lichte Öffnung [Breite, Höhe] über der Schwelle und die Höhe der Schwelle
+    licht: [2.06, 2.18],
+    schwelle: 0.25,
+    // wo man sie benutzt: eine Box über die ganze Tür, ein Stück vor und hinter den Flügeln
+    benutzen: [3.12, 0.3, -0.25, 5.18, 2.4, 0.12],
+  },
+  // die Lampen der Werkstatt hängen an den Balken (werkstatt.jfs, Teile "lampe *"); ihr Licht im Spiel
+  licht: {farbe: [1.0, 0.78, 0.52], staerke: 9.0, reichweite: 6.0},
+}
+
+// der alte Wagen des Onkels (der Tourenwagen der Stilprobe): am Bordstein vor dem Giebelhaus links der Werkstatt, wo er
+// in der Stilprobe steht, nach Osten gerichtet; der Ort ist die Mitte zwischen den Achsen auf dem Pflaster
+let auto = {ort: [-11.8, -0.15, 17.95], blick: [1.0, 0.0]}
+
+// Leute auf dem Markt (Welle 4a: sie stehen; Wege und Tagesablauf kommen in Welle 5)
+let leute = [
+  // der Gläubiger, er wartet vor dem Nachbarhaus der Werkstatt
+  {name: "hagedorn", ort: [2.6, 0.0, 20.4], blick: [-0.6, -1.0], weste: "#4a4f5c"},
+  // ein Kunde: Kutscher Lindner, dessen Taschenuhr steht, beim Brunnen
+  {name: "lindner", ort: [2.4, -0.15, 12.6], blick: [-0.5, 1.0], weste: "#5b3d2c"},
+]
+
+// die Grenzen, in denen gefahren und gegangen wird (das Viertel, ../stadt/plan_markt.jfs: grenze), mit einem Rand
+let grenze = [-70.0, -52.0, 70.0, 60.0]
