@@ -84,7 +84,7 @@ let zeilen = [
     {breite: 8.6, tiefe: 22.0, haus: {samen: 501, nummer: 7}},
     {breite: 6.4, tiefe: 22.0, haus: {samen: 502, nummer: 8, vorgaben: {eg: "laden"}}},
     {breite: 9.6, tiefe: 22.0, haus: {samen: 503, nummer: 9}},
-    {breite: 27.4, tiefe: 22.0, stilprobe: true},
+    {breite: 27.4, tiefe: 12.5, stilprobe: true},
   ]},
   {name: "Brückengasse Ost", anfang: [-22.0, 34.5], richtung: [0.0, 1.0], enden: ["frei", "nachbar"], parzellen: [
     {breite: 7.4, tiefe: 22.0, haus: {samen: 601, nummer: 2, vorgaben: {eg: "werkstatt"}}},

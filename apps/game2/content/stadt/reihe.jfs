@@ -32,6 +32,7 @@ for i in 0..anzahl {
 }
 print("Reihe ${samen}: ${anzahl} Häuser, ${x} m: ${arten}")
 model.add(ht.kiste(-3.0, -0.15, -tiefe_max - 4.0, x + 3.0, 0.0, 3.0).uv(1), "gehweg", "gehweg")
+// die unterste Stufe und die Prellsteine stehen 2 cm im Boden (wie in der Stadt im Gehweg)
 model.allow(["stufe", "prellstein"], "gehweg", 0.021)
 model.expect_fit()
 model.camera("reihe", [x / 2, 6.0, 30.0], [x / 2, 6.0, 0], 50, 1800, 900)

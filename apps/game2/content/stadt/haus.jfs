@@ -756,6 +756,11 @@ fn _dach(pl, t, info, W, D, DT, T, Jt, zc, felder, ax, r) {
       return {art: "giebel", ue: 0.35}
     }
     let enden = [ende(nl, pl.ecke == "links"), ende(nr, pl.ecke == "rechts")]
+    // ein Walm braucht Länge: der First muss hinter ihm noch 1,5 m lang sein (sonst an dieser Ecke ein Giebel)
+    let walme = (enden[0].art == "walm" ? 1 : 0) + (enden[1].art == "walm" ? 1 : 0)
+    if walme > 0 && W - walme * DT / 2 < 1.5 {
+      enden = [enden[0].art == "walm" ? {art: "giebel", ue: 0.35} : enden[0], enden[1].art == "walm" ? {art: "giebel", ue: 0.35} : enden[1]]
+    }
     // vor einem freien Giebel endet der Körper unter dem Dach vor der Putzschicht des Giebelfelds
     let ab = [enden[0].art == "giebel" && !nl ? ht.PUTZ : 0.01, enden[1].art == "giebel" && !nr ? ht.PUTZ : 0.01]
     let d = dach.dach(W, DT, n, ue_t, enden, f.dach, ab)

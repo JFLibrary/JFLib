@@ -23,6 +23,13 @@ model.allow(_BODEN, _BODEN)
 model.allow("grenzstein", ["hof", "bauplatz *", "gehweg"], 0.11)
 // der Kies eines Bauplatzes liegt 1 cm hoch an den Sockeln der Häuser daneben (ihr Sockel steht 4 cm vor der Wand)
 model.allow("sockel", "bauplatz *", 0.011)
+// Hofmauern: an den Ecken ineinander gemauert, die Krone auf der Mauer; sie stoßen an die Rückwände der Häuser und stehen
+// dort 4 cm im Sockel (er steht vor der Wand); auf Bauplätzen im Kies
+model.allow(["hofmauer", "mauerkrone"], ["hofmauer", "mauerkrone"])
+model.allow("hofmauer", "sockel", 0.041)
+model.allow("hofmauer", "bauplatz *", 0.011)
+// die Krone endet bündig mit ihrer Mauer (an einer Straße, einem Durchgang): ein Ende auf der Mauer, kein Stab vor etwas
+model.exempt("mauerkrone", "free_end")
 
 /// der Umlaufsinn eines Vielecks [[x, z], ..]: 1 oder -1
 fn _sinn(p) {
@@ -222,13 +229,34 @@ fn bauen(plan) {
       let ix = (a[0] + b[0]) / 2 - p[0]
       let iz = (a[1] + b[1]) / 2 - p[1]
       let l = math.sqrt(ix * ix + iz * iz)
-      let cx = p[0] + 0.25 * ix / l * 1.41
-      let cz = p[1] + 0.25 * iz / l * 1.41
+      // 45 cm nach innen, frei von den Hofmauern auf der Grenze
+      let cx = p[0] + 0.45 * ix / l * 1.41
+      let cz = p[1] + 0.45 * iz / l * 1.41
       st.push(ht.kiste(cx - 0.09, -0.09, cz - 0.09, cx + 0.09, 0.22, cz + 0.09).bevel(0.02, 1))
     }
     t.push(ht.teil(geom.merge(st).uv(1), "granit", "grenzstein"))
   }
   return t
+}
+
+/// Eine Hofmauer von (x0, z0) bis (x1, z1) entlang x oder z (Bezug der Zeile, die Szene setzt sie): 24 cm stark, 2 m hoch,
+/// verputzt, oben eine Krone aus Sandstein, 2 cm breiter (die Fallrohre hinten an den Häusern laufen 22 cm neben der
+/// Grenze, ihre Schellen 15 cm); mitte: die Mauer liegt mittig auf der Linie, sonst ganz auf ihrer +z-Seite (entlang x)
+/// bzw. +x-Seite (entlang z).  Teile
+fn hofmauer(x0, z0, x1, z1, mitte = true) {
+  let d = 0.12
+  let a = mitte ? -d : 0.0
+  let b = mitte ? d : 2 * d
+  let m = nil
+  let k = nil
+  if math.abs(z1 - z0) < 1e-9 {
+    m = ht.kiste(math.min(x0, x1), 0, z0 + a, math.max(x0, x1), 1.92, z0 + b)
+    k = ht.kiste(math.min(x0, x1), 1.92, z0 + a - 0.02, math.max(x0, x1), 2.0, z0 + b + 0.02)
+  } else {
+    m = ht.kiste(x0 + a, 0, math.min(z0, z1), x0 + b, 1.92, math.max(z0, z1))
+    k = ht.kiste(x0 + a - 0.02, 1.92, math.min(z0, z1), x0 + b + 0.02, 2.0, math.max(z0, z1))
+  }
+  return [ht.teil(m.uv(1), "putz_grau", "hofmauer"), ht.teil(k.bevel(0.01, 1).uv(1), "sandstein", "mauerkrone")]
 }
 
 /// die Kante eines Gehwegs (die Bordsteinlinie) eines Blocks: für Straßenmöbel, die 30 cm hinter ihr stehen

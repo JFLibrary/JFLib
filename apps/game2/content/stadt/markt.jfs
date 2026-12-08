@@ -99,6 +99,8 @@ for z in plan.zeilen {
 }
 let haeuser = 0
 let hausinfo = []
+// die Tiefe jedes Hauses (sein Samen: die Hofmauern beginnen hinter ihm)
+let tiefen = {}
 // je Haus zwei Kameras: die Fassade aus 9 m (haus_..) und ein Nahbild des Erdgeschosses aus 4,5 m mit 24 Grad (nah_..: dort
 // sind 3 cm 16 Pixel eines Bildes von 1920 x 1080); je Zeile ein Kürzel
 let nahbilder = []
@@ -174,8 +176,9 @@ for z in plan.zeilen {
       let tx = len(h.info.tueren) > 0 && h.info.tueren[0].seite == "vorn" ? h.info.tueren[0].x + h.info.tueren[0].w / 2 : p.breite / 2
       let ox = a[0] + d[0] * (s + tx)
       let oz = a[1] + d[1] * (s + tx)
-      nahbilder.push({name: "haus_${kurz[z.name]}_${pl.nummer}", eye: [mx + nx * 9.0 + d[0] * 1.5, 1.7, mz + nz * 9.0 + d[1] * 1.5], target: [mx, h.info.traufe * 0.55, mz], fov: 62})
-      nahbilder.push({name: "nah_${kurz[z.name]}_${pl.nummer}", eye: [ox + nx * 4.5 + d[0] * 1.2, 1.7, oz + nz * 4.5 + d[1] * 1.2], target: [ox, 1.9, oz], fov: 24})
+      nahbilder.push({name: "haus_${kurz[z.name]}${i + 1}", eye: [mx + nx * 9.0 + d[0] * 1.5, 1.7, mz + nz * 9.0 + d[1] * 1.5], target: [mx, h.info.traufe * 0.55, mz], fov: 62})
+      nahbilder.push({name: "nah_${kurz[z.name]}${i + 1}", eye: [ox + nx * 4.5 + d[0] * 1.2, 1.7, oz + nz * 4.5 + d[1] * 1.2], target: [ox, 1.9, oz], fov: 24})
+      tiefen[p.haus.samen] = pl.D
       hausinfo.push({zeile: z.name, nummer: pl.nummer, art: pl.art, dach: pl.dach, eg: pl.eg, W: pl.W, D: pl.D, hoehe: h.info.hoehe, tueren: len(h.info.tueren), name: pl.name})
       haeuser += 1
     }
@@ -183,6 +186,53 @@ for z in plan.zeilen {
     i += 1
   }
 }
+
+// ---- die Hofmauern: mittig auf den Grenzen der Parzellen hinter den Häusern (von der Rückwand des tieferen Nachbarn bis
+// zur Grenze des Hofs; die Fallrohre hinten laufen 22 cm neben der Grenze, frei von ihr) und an ihrem Ende; nicht an einer
+// Ecke (dort liegt die Straße) und nicht in Durchgängen
+let mauern = []
+for z in plan.zeilen {
+  let d = z.richtung
+  let grad = math.atan2(-d[1], d[0]) * 180 / math.pi
+  let a = z.anfang
+  let welt0 = fn(m) { return m.rotate_y(grad).move(a[0], 0, a[1]) }
+  let s = 0.0
+  let n = len(z.parzellen)
+  let ps = []
+  for p in z.parzellen {
+    // (die Stilprobe: an ihrer linken Grenze steht das zweite Giebelhaus, 9 m tief; rechts liegt die Ecke)
+    let tief = p.frei != nil ? nil : (p.stilprobe ?? false ? 9.0 : tiefen[p.haus.samen])
+    ps.push({s: s, w: p.frei ?? p.breite, frei: p.frei != nil, tiefe: p.tiefe, haus: tief, hinten: !(p.stilprobe ?? false)})
+    s += p.frei ?? p.breite
+  }
+  for i in 0..n {
+    let q = ps[i]
+    if !q.frei {
+      // die Grenze hinten (ganz in der Parzelle); hinter der Stilprobe nicht: dort steht die Seite des ersten Hauses der
+      // Brückengasse und die Mauer seiner Parzelle
+      if q.hinten {
+        for t in strassen.hofmauer(q.s, -q.tiefe, q.s + q.w, -q.tiefe, false) { mauern.push(ht.teil(welt0(t.m), t.mat, t.name)) }
+      }
+      // die Grenze links: zum Vorgänger (geteilt), oder am Anfang der Zeile, wenn dort keine Ecke ist
+      let vor = i > 0 ? ps[i - 1] : nil
+      let links_mauer = vor == nil ? z.enden[0] != "ecke" : true
+      if links_mauer {
+        let von = vor != nil && !vor.frei ? math.max(q.haus, vor.haus) : q.haus
+        let bis = vor != nil && !vor.frei ? math.max(q.tiefe, vor.tiefe) : q.tiefe
+        let x = q.s
+        for t in strassen.hofmauer(x, -von, x, -bis) { mauern.push(ht.teil(welt0(t.m), t.mat, t.name)) }
+      }
+      // die Grenze rechts nur am Ende der Zeile (keine Ecke) oder vor einem Durchgang
+      let nach = i < n - 1 ? ps[i + 1] : nil
+      if (nach == nil && z.enden[1] != "ecke") || (nach != nil && nach.frei) {
+        let x = q.s + q.w
+        for t in strassen.hofmauer(x, -q.haus, x, -q.tiefe) { mauern.push(ht.teil(welt0(t.m), t.mat, t.name)) }
+      }
+    }
+  }
+}
+ht.add(mauern, fn(m) { return m })
+dreiecke_zellen(mauern)
 
 // ---- die Straßenbahn: Schienen und Draht (eine Instanz je Zelle, die sie berühren), die Masten einzeln
 let bl = plan.bahn.linie

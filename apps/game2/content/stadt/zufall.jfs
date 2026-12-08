@@ -17,10 +17,20 @@ fn samen(text) {
   return str(text).hash() % _M
 }
 
-/// ein neuer Strom; zwei Schritte vorweg, damit nahe Samen nicht mit nahen Zahlen beginnen
+/// ein Samen gemischt: ein linearer Schritt und ein Quadrat, zweimal (ein Generator allein ist affin: nahe Samen gäben
+/// Zahlen, die um denselben Abstand auseinander liegen, und Häuser derselben Zeile glichen sich)
+fn _misch(x) {
+  let y = x
+  for k in 0..2 {
+    y = (y * 1103515245 + 12345) % _M
+    y = (y * y + 1013904223 + y / 7) % _M
+  }
+  return y
+}
+
+/// ein neuer Strom aus einem gemischten Samen
 fn neu(s) {
-  let z = {s: (s % _M + _M) % _M}
-  zahl(z)
+  let z = {s: _misch((s % _M + _M) % _M)}
   zahl(z)
   return z
 }

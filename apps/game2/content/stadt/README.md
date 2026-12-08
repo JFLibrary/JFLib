@@ -14,7 +14,7 @@ liegt nur Inhalt: Skripte in JFScript, die [modeltool](../../../modeltool/README
 | `haus.jfs` | die Grammatik der Häuser: `plan(parzelle)` entscheidet, `bauen(plan)` baut, `pruefe()` prüft |
 | `fassade.jfs` | Fenster mit Gewänden, Haustüren, Läden mit Schaufenstern und Schild, Werkstatttore, Hofeinfahrten, Hausnummern, Straßenschilder, Giebelfelder |
 | `dach.jfs` | Dächer: Satteldach mit Giebel, Walm oder Krüppelwalm an jedem Ende, Mansarddach, Gauben, Kastenrinnen |
-| `strassen.jfs` | Fahrbahn, Platz, Höfe, Gehwege mit gerundeten Bordsteinen, Rinnen mit Gullys, Bauplätze mit Grenzsteinen |
+| `strassen.jfs` | Fahrbahn, Platz, Höfe, Gehwege mit gerundeten Bordsteinen, Rinnen mit Gullys, Bauplätze mit Grenzsteinen, Hofmauern |
 | `bahn.jfs` | Rillenschienen, Auslegermasten mit Isolator und Klemme, der Fahrdraht |
 | `moebel.jfs` | Gaslaterne (die der Stilprobe), Bogenlampe, Brunnen, Bank, Litfaßsäule, Schwengelpumpe, Schild der Haltestelle |
 | `schrift.jfs` | eine Strichschrift (Großbuchstaben, Umlaute, Ziffern) für Schilder |
@@ -42,7 +42,9 @@ Ursprung.
   Haltestelle „Markt" vor dem Rathaus. An der Südwestecke verlässt die **Brückengasse** den Markt nach Süden zum Fluss (8 m,
   Gehwege 1,8 m).
 - **Blöcke und Parzellen**: drei Blöcke (die Nordzeile, der Westblock, der Südostblock), ihre Parzellen 5,6 bis 13,8 m breit und
-  13 bis 30 m tief, an den Ecken zwei Durchgänge von 2,5 m zu den Höfen. 32 Häuser der Grammatik und die vier der Stilprobe.
+  13 bis 30 m tief, an den Ecken zwei Durchgänge zu den Höfen. 32 Häuser der Grammatik und die vier der Stilprobe. Hinter den
+  Häusern Hofmauern (2 m, verputzt, eine Krone aus Sandstein) mittig auf den Grenzen der Parzellen, von der Rückwand des
+  tieferen Nachbarn bis zur Grenze des Hofs, und an seinem Ende.
 - **Die Werkstatt des Großonkels** ist der Laden des Uhrmachers aus der Stilprobe (`ladenhaus_bau.jfs`), an der Südseite
   des Markts neben dem Eckhaus: hinter der verglasten Ladentür (lichte Höhe 2,18 m, Breite 2,06 m) liegt ein leerer Raum von
   7,2 x 6,5 m und 2,75 m Höhe (die Szene schneidet ihn aus dem Erdgeschoss; das Modul der Stilprobe bleibt unverändert).
@@ -109,7 +111,9 @@ build/win/modeltool.exe --szene apps/game2/content/stadt/markt.jfs --out DIR --e
 build/release/win/modeltool.exe --szene apps/game2/content/stadt/markt.jfs --bench --views markt_auge  # die Zeit der GPU je Bild
 ```
 
-Kameras der Szene: `markt_hoch`, `markt_mittel`, `markt_auge` (der Markt aus drei Höhen), `strasse_bahnhof`, `strasse_schloss`,
-`strasse_bruecke` (in Augenhöhe, 1,7 m), `brunnen`, `werkstatt`, `mast`, `mast_kopf`, `haltestelle`, und je Haus `haus_KK_N`
-(KK die Zeile: `nw` Nordzeile West, `no` Nordzeile Ost, `bs` Bahnhofstraße Süd, `mw` Markt West, `ms` Markt Süd, `bo`
-Brückengasse Ost, `ss` Schloßstraße Süd; N die Hausnummer), 4,5 m vor der Mitte des Erdgeschosses.
+Kameras der Szene: `markt_hoch`, `markt_mittel`, `markt_auge` (der Markt aus 62 m, 16 m und in Augenhöhe), `strasse_bahnhof`,
+`strasse_schloss`, `strasse_bruecke` (in Augenhöhe, 1,7 m), `brunnen`, `werkstatt`, `werkstatt_tuer`, `mast`, `mast_fuss`,
+`mast_kopf`, `haltestelle`, und je Haus `haus_KKN` (die Fassade aus 9 m) und `nah_KKN` (das Erdgeschoss an der ersten Tür
+aus 4,5 m mit 24 Grad: 3 cm sind dort 16 Pixel breit); KK die Zeile (`nw` Nordzeile West, `no` Nordzeile Ost, `bs`
+Bahnhofstraße Süd, `mw` Markt West, `ms` Markt Süd, `bo` Brückengasse Ost, `ss` Schloßstraße Süd), N die Parzelle in der
+Zeile (1 am Anfang).

@@ -108,7 +108,8 @@ fn bank() {
   for x in [-L / 2 + 0.15, L / 2 - 0.15] {
     let w = geom.extrude([[0.24, 0], [0.3, 0], [0.26, 0.42], [-0.16, 0.42], [-0.2, 0.0], [-0.14, 0.0], [-0.12, 0.36], [0.2, 0.36]], 0.04)
     wangen.push(w.rotate_y(-90).move(x, 0, 0))
-    wangen.push(geom.extrude([[-0.2, 0.36], [-0.14, 0.36], [-0.24, 0.86], [-0.3, 0.86]], 0.04).rotate_y(-90).move(x, 0, 0))
+    // (die Stütze der Lehne endet 2 cm unter der Oberkante der oberen Latte, hinter ihr)
+    wangen.push(geom.extrude([[-0.2, 0.36], [-0.14, 0.36], [-0.236, 0.84], [-0.296, 0.84]], 0.04).rotate_y(-90).move(x, 0, 0))
   }
   t.push(ht.teil(geom.merge(wangen).uv(0.5), "gusseisen", "bank gestell"))
   let latten = []
