@@ -59,7 +59,7 @@ pub enum Daylight {
 }
 
 impl Daylight {
-    fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Daylight::Morning => "morgen",
             Daylight::Evening => "abend",
@@ -89,7 +89,7 @@ pub(crate) struct Light {
 
 /// the settings of a time of day, with what the command line changes (--sun X,Y,Z, --key, --warmth, --sat, --contrast,
 /// --ao R, --ao-strength, --bloom: to try settings without building again)
-fn light_with(d: Daylight, args: &[String]) -> Light {
+pub(crate) fn light_with(d: Daylight, args: &[String]) -> Light {
     let mut l = light(d);
     let f = |k: &str| arg(args, k).and_then(|v| v.parse::<f32>().ok());
     if let Some(v) = arg(args, "--sun") {
@@ -161,7 +161,7 @@ pub(crate) fn camera(v: &View, aspect: f64) -> Camera {
 pub(crate) struct Parts(pub u32);
 
 pub(crate) const ALL: Parts = Parts(3);
-const OLD: Parts = Parts(0);
+pub(crate) const OLD: Parts = Parts(0);
 
 /// Light, shadows and the parts of the picture of a scene (at the device's Quality); without the sky light the sun has a
 /// uniform ambient light, the mean of sky and ground, as before wave 2b
@@ -427,7 +427,7 @@ pub(crate) fn diff(a: &[u8], b: &[u8], tol: u8) -> (usize, u8) {
     (n, most)
 }
 
-fn arg<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
+pub(crate) fn arg<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(|s| s.as_str())
 }
 

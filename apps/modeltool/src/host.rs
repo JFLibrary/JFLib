@@ -44,8 +44,9 @@ pub use cage::{CameraDef, LightDef, PartSkin, PoseDef, PoseRot, SkelObj, SkinMod
 /// (GAME2 quality round 2) the motion check's rules (model.expect_motion, motion_pose, joint_range, motion_allow)
 mod motion_api;
 
-/// the most triangles of all meshes a run makes, intermediate ones included (also those freed since)
-pub const ARENA_TRIANGLES: usize = 4_000_000;
+/// the most triangles of all meshes a run makes, intermediate ones included (also those freed since); (GAME2 wave 3b) 24
+/// million since a quarter of the town (35 houses, the streets, the furniture) makes about 6 million on the way (4 before)
+pub const ARENA_TRIANGLES: usize = 24_000_000;
 
 /// The script's interface: every function, value and type with its members, signatures in TypeScript's form and
 /// what each does (German); a function or method that takes several forms has one signature per form, in the

@@ -1040,3 +1040,58 @@ des Kodierers; gebackene Dateien werden erzeugt, nicht eingecheckt (die Stilprob
 Fensterpfosten des Eckhauses liegen Pfosten und Putz in einer Ebene (ein Streifen, den die Rundung entscheidet,
 `nah_balken_unterschied.png`). Offen: die CPU-Kopie der Meshes einer gezeigten Zelle freigeben, geteilte Meshes im Paket, die
 Höhen des Geländes aus den Zellen, ASTC für Telefone, das Spiel (Welle 4a) backt seine Welt beim Bauen.
+
+## Welle 3b: Stadt 1, der Markt (Stand 08.12.2026)
+
+Zweig `claude/g2w3-stadt` (Basis origin/main 7bfeff356), noch nicht gemergt. Der erste Teil der Stadt in JFScript im Stil
+der abgenommenen Stilprobe und aus ihren Bauteilen: [`apps/game2/content/stadt`](../apps/game2/content/stadt/README.md).
+
+- **Die Bauteile der Stilprobe, unverändert geladen.** `modeltool` lässt einen Ordner Module aus Ordnern daneben laden, die
+  er in einer Datei `importe.txt` nennt (`run.rs`, `SHARED_FILE`; gefragt wird nur, wenn ein Import sonst abgelehnt würde,
+  nie für einen Ordner darüber): die Stadt lädt `../stilprobe/haus_teile.jfs`, `material.jfs` und die Häuser der Stilprobe.
+  Die Stilprobe bleibt Byte für Byte.
+- **Die Grammatik der Häuser** (`haus.jfs`): ein Haus aus Parzelle, Samen und Vorgaben. Fachwerk (das Erdgeschoss gemauert,
+  darüber Fachwerk mit Auskragungen), Putz, Backstein, Stein; ein bis drei Obergeschosse; Erdgeschosse mit Haustür, Laden
+  (Schaufenster mit Waren, Ladentür, Schild mit einem erfundenen Namen in einer Strichschrift), Werkstatttor oder
+  Hofeinfahrt; Dächer mit der Traufe oder dem Giebel zur Straße, Krüppelwalm, Walm an freien Ecken, Mansarde (`dach.jfs`:
+  Reihen von Biberschwänzen auf jeder konvexen Fläche, Gratziegel), Gauben, Kastenerker, Schornsteine, Rinnen und Fallrohre
+  (zwischen zwei Giebelhäusern eine Kastenrinne auf der Krone: das offene Problem der Rinnen am mittleren Giebelhaus der
+  Stilprobe ist für die Häuser der Stadt gelöst), Hausnummern, Straßenschilder. Nachbarn unterscheiden sich in Breite, Höhe,
+  Farbe, Dach und Einzelheiten; dieselben Bauteile und Maße halten die Straße zusammen.
+- **Was jedes Haus prüft** (assert beim Bau): Türen licht mindestens 2,10 x 0,9 m, eine Tür zur Straße und eine zum Hof,
+  kein Fenster von einem Balken geschnitten, die Fenster zwischen Brüstung und Decke ihres Geschosses, Türen auf dem Boden
+  des Erdgeschosses, nichts unter dem Gehweg, das Dach über dem ganzen Grundriss, nichts über die Grenze zum Nachbarn; dazu
+  die Passung (`model.expect_fit()`), ihre Regeln je mit Grund in den Modulen.
+- **Das Viertel** (`markt.jfs`; der Plan als reine Daten in `plan_markt.jfs`, tauschbar gegen den Export eines
+  Zeichenprogramms): der Markt (60 x 44 m) mit Brunnen, Bänken und Bogenlampen; die Bahnhofstraße und die Schloßstraße mit
+  dem Gleis der Straßenbahn (Rillenschienen, sechs Auslegermasten, Fahrdraht, die Haltestelle „Markt" vor dem Rathaus), die
+  Brückengasse; Gehwege mit gerundeten Bordsteinen, Rinnen, Gullys, Gaslaternen; Hofmauern auf den Grenzen der Parzellen;
+  32 Häuser der Grammatik und die vier der Stilprobe an der Ecke zur Brückengasse. **Die Werkstatt des Großonkels** ist der
+  Laden des Uhrmachers der Stilprobe: hinter seiner Tür (licht 2,18 x 2,06 m) liegt ein leerer Raum von 7,2 x 6,5 x 2,75 m
+  für Welle 4a. **Rathaus und Kirche**: ihre Parzellen bleiben leer, Kies und Grenzsteine. Das Viertel liegt flach; an
+  einem Hang bekämen Häuser Sockel (README).
+- **Zahlen**: 1 144 754 Dreiecke in 8500 Teilen, 140 x 112 m (x -70 bis 70, z -52 bis 60) in den vier Zellen von 128 m um
+  den Ursprung: (-1,-1) 18 Instanzen, 354 148 Dreiecke; (-1,0) 18, 394 280; (0,-1) 17, 267 516; (0,0) 8, 128 810 (Instanzen:
+  Häuser, die Stilprobe als eine, Möbel, Masten, Schienen und Draht, nach ihrem Ankerpunkt; Häuser der Bahnhofstraße und die
+  Werkstatt liegen über einer Grenze von Zellen). Die Passung: 33 180 Stücke, 0 Befunde.
+- **Viele Samen**: 25 Reihen zu 8 Häusern Wand an Wand (`reihe.jfs`, je mit Ecken an beiden Enden, alle Bauarten, Dächer
+  und Erdgeschosse): 200 Häuser, alle gebaut mit ihren Prüfungen, 0 Befunde der Passung. Gefunden und behoben unterwegs:
+  Walme ohne First, Fallrohre vor den Fenstern der Seite, Erker in der Traufe, Gesimse, die an einer Ecke frei endeten, und
+  ein Zufall, der nahe Samen gleich machte (ein Generator allein ist affin: jetzt wird jeder Samen gemischt).
+- **Bilder** (`modeltool --szene DATEI.jfs --out DIR`, neu: jede Szene im Bild der Stilprobe, `szene.rs` mit dem Licht von
+  `sample_look.rs`) in `Documents\JFLib-wip-archiv\g2w3-stadt\`: der Markt aus 62 m, 16 m und in Augenhöhe, die drei
+  Straßen in Augenhöhe, je am Morgen und am Abend; Brunnen, Werkstatt (mit dem Raum hinter der Tür), Mast, Haltestelle;
+  je eine Fassade und ein Nahbild (3 cm = 16 Pixel) von dreizehn Häusern.
+- **Messung** (`--szene markt.jfs --bench`, 1920 x 1080, FXAA, alles an, RTX 2070 SUPER, Release, die CPU daneben voll mit
+  anderen Läufen): GPU je Bild 6,1 bis 9,5 ms im Median (95. Perzentil 8,7 bis 11,8 ms), also 105 bis 165 Bilder/s; das Ziel
+  von 144 halten zwei von fünf Ansichten. Das Viertel sind 8500 Instanzen (ein Teil, eine Instanz); die Zellen (Welle 3a)
+  werden Teile gleichen Materials zusammenfassen müssen.
+- **Tests**: `modeltool --test stadt` (`tests/stadt.uis`: das Viertel, seine Zählung, leere Bauplätze, die Passung; acht
+  Häuser über die Spielarten, zwei Reihen) und `tests/stadt_passung.uis` (das Viertel aus seinen Dateien); die dritte Zeile
+  von `modeltool --checksum`: `modeltool stadt checksum=eb64376d873e13c2 results=20211762`, gleich unter Windows und Linux
+  (WSL); die ersten beiden unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`). `build_rs.py test modeltool`: Windows und
+  Linux 12 von 12.
+
+Offen: Innenräume und die Einzelstücke (Welle 4); das Viertel an seinem Ort in der Welt und am Hang; Detailstufen (die
+Häuser haben je 20 000 bis 45 000 Dreiecke); die Texturen `sandstone` und `slab` (Holzmaserung aus der Nähe, wie in der
+Stilprobe).

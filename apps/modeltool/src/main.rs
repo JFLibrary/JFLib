@@ -31,6 +31,10 @@
 //                                                finding (also --report; --stilprobe DIR --bewegung: the style sample)
 //   modeltool --watch FILE.jfs [--param ...]     the observation mode: a window with the model, built again when
 //                                                the script or a module is saved (watch.rs, watch_ui.rs)
+//   modeltool --szene FILE.jfs --out DIR [--views V,..] [--light morgen,abend] [--res WxH] [--tex N] [--eye X,Y,Z
+//             --target X,Y,Z [--fov] [--name]] [--schatten M] [--alt] [--bench]   (GAME2 wave 3b) a scene script in game 2's
+//                                                picture, as --stilprobe draws the style sample (szene.rs); the script's
+//                                                cameras or a view of one's own; --bench the GPU's time per frame
 //   modeltool --bench FILE.jfs [--runs N] [--param ...]   JFScript's speed target (G6, S5): the run split into
 //                                                compiling, VM, host functions, checks; small loops (bench.rs)
 //   modeltool --version | --help
@@ -76,10 +80,16 @@ mod run;
 // (GAME2 wave 2) the style sample in game 2's picture (--stilprobe)
 #[cfg(not(target_arch = "wasm32"))]
 mod sample_look;
+// (GAME2 wave 3b) any scene script in game 2's picture (--szene)
+#[cfg(not(target_arch = "wasm32"))]
+mod szene;
 mod selftest;
 mod selftest_csg;
 mod selftest_fit;
 mod selftest_motion;
+// (GAME2 wave 3b) the town built in (stadt.rs) and its checks (group stadt)
+mod selftest_stadt;
+mod stadt;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;
@@ -135,6 +145,7 @@ fn usage() -> i32 {
     out("        modeltool --stilprobe ORDNER [--views markt,ecke,erker,figur,auto] [--light morgen,abend] [--res BxH] [--tex N] [--no-alt] [--bench]\n");
     out("        modeltool DATEI.jfs --pruefen [--regeln REGELN.jfs] | --stilprobe ORDNER --pruefen [--regeln REGELN.jfs] [--no-images]   (die Passung)\n");
     out("        modeltool DATEI.jfs --bewegung [--posen P,..] [--regeln REGELN.jfs] | --stilprobe ORDNER --bewegung [--posen P,..] [--no-images]   (die Bewegung)\n");
+    out("        modeltool --szene DATEI.jfs --out ORDNER [--views A,B] [--light morgen,abend] [--res BxH] [--tex N] [--eye X,Y,Z --target X,Y,Z [--fov G]] [--bench]   (eine Szene im Bild von Spiel 2)\n");
     out("Schreibt ORDNER/report.json, model.glb, front.png, side.png, top.png, iso.png und sheet.png (vorn | rechts über oben | schräg).\n");
     out("Exit-Code 0: gebaut und alle Prüfungen bestanden; 1: Fehler im Skript; 3: gebaut, aber eine Prüfung fehlgeschlagen; 2: Aufruf.\n");
     0
@@ -461,6 +472,9 @@ fn run_main() -> i32 {
         // (GAME2 wave 2c) the style sample, subdivision, skins and textures: a line of its own, the first unchanged
         let (sum, n) = checksum::stilprobe();
         out(&format!("modeltool stilprobe checksum={:016x} results={}\n", sum, n));
+        // (GAME2 wave 3b) the market quarter of the town: a line of its own, the first two unchanged
+        let (sum, n) = checksum::stadt();
+        out(&format!("modeltool stadt checksum={:016x} results={}\n", sum, n));
         return 0;
     }
     let quick = has("--quick");
@@ -488,6 +502,11 @@ fn run_main() -> i32 {
             return motionrun::stilprobe(&dir, &args);
         }
         return sample_look::run(&dir, &args);
+    }
+    // (GAME2 wave 3b) a scene script in game 2's picture
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(file) = value("--szene") {
+        return szene::run(&file, &args);
     }
     let size = value("--size").and_then(|v| v.parse::<u32>().ok()).unwrap_or(512).clamp(64, 4096);
     let tex = value("--tex").and_then(|v| v.parse::<usize>().ok()).unwrap_or(512).clamp(16, 2048).next_power_of_two();
