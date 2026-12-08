@@ -1220,12 +1220,13 @@ impl Conn {
     /// a stream whose halves are done goes; the peer may open another in its place.  A sending
     /// half is done when all of it, or its RESET_STREAM, was acknowledged (until then a lost
     /// packet's frames go again); a receiving half when the program read its end or the reset,
-    /// or stopped it and the peer's end came (its final size counted for the connection's
-    /// window, a lost STOP_SENDING sent again until then)
+    /// or stopped it and all of it or the peer's reset came (its final size counted for the
+    /// connection's window, a lost STOP_SENDING sent again until then, RFC 9000 13.3: a FIN with
+    /// pieces missing before it is not enough)
     fn gc(&mut self, id: u64) {
         let Some(s) = self.streams.get(&id) else { return };
         let send_done = s.send.as_ref().is_none_or(|x| x.done());
-        let recv_done = s.recv.as_ref().is_none_or(|r| r.done_read && !r.stop_pending && !r.max_pending && (r.final_size.is_some() || r.reset.is_some()));
+        let recv_done = s.recv.as_ref().is_none_or(|r| r.done_read && !r.stop_pending && !r.max_pending && r.all_in());
         if !(send_done && recv_done) {
             return;
         }
@@ -3648,7 +3649,9 @@ impl Conn {
         // the packets that elicit ACKs in flight are bounded too (MAX_IN_FLIGHT_PACKETS: their
         // records, the work of each ACK and PTO); ACKs and probes still go, an ACK frees room
         let in_flight: usize = self.spaces.iter().map(|s| s.flight.ack_eliciting_in_flight).sum();
-        let cc_ok = probe || (self.cc.can_send(self.path.mtu) && !paced && in_flight < recovery::MAX_IN_FLIGHT_PACKETS);
+        // (room for a datagram as large as this one may be: less than the path's MTU while its
+        // address is not validated)
+        let cc_ok = probe || (self.cc.can_send(limit) && !paced && in_flight < recovery::MAX_IN_FLIGHT_PACKETS);
         let mut packets: Vec<Building> = Vec::new();
         let mut used = 0;
         let levels: [(Kind, usize); 3] = [(Kind::Initial, INITIAL), (Kind::Handshake, HANDSHAKE), (Kind::Short, APP)];
@@ -3702,7 +3705,7 @@ impl Conn {
         let waiting = (self.initial.as_ref().is_some_and(|k| k.tx.is_some()) && self.has_eliciting(INITIAL))
             || (self.handshake.as_ref().is_some_and(|k| k.tx.is_some()) && self.has_eliciting(HANDSHAKE))
             || ((self.one_rtt.is_some() || self.early_tx.is_some()) && self.has_eliciting(APP));
-        if paced && !packets.iter().any(|b| b.ack_eliciting) && waiting && self.cc.can_send(self.path.mtu) {
+        if paced && !packets.iter().any(|b| b.ack_eliciting) && waiting && self.cc.can_send(limit) {
             self.pace_wait = Some(self.cc.pace_at());
         }
         // an MTU probe alone in its datagram
@@ -3783,7 +3786,7 @@ impl Conn {
             return None;
         }
         let size = PROBE_SIZES[self.path.mtu_index];
-        // the probe's own size within the congestion window (cc_ok looked at the path's MTU)
+        // the probe's own size within the congestion window (cc_ok looked at a datagram of the path's MTU)
         if size <= self.path.mtu || size > max || !self.cc.can_send(size) || self.mtu_probe.is_some_and(|p| p.0 == size && p.1 > 0 && self.spaces[APP].flight.sent.values().any(|s| s.frames.contains(&Sent::MtuProbe(size, self.path_gen)))) {
             return None;
         }

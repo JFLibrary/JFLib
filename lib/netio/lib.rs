@@ -100,8 +100,10 @@ pub trait Stream: Send + Sync {
     /// timeouts for the following reads / writes (None: block)
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>);
     /// when the following writes have ended (plat::time_us; None: no such end), beside the write
-    /// timeout, which a write_all in many parts may begin again and again.  TCP and TLS over it keep to
-    /// it; a stream that does not know it (the default) has the write timeout alone
+    /// timeout, which a write_all in many parts may begin again and again.  TCP, an SSH channel and TLS
+    /// over them keep to it.  The default does nothing: a stream of one's own without it has the write
+    /// timeout alone, and nobody else can end its write_all, so a call with a deadline over it
+    /// (Client::deadline_ms, h2::H2Client::new_by) may return after it, with TimedOut then
     fn set_write_deadline(&self, _by: Option<u64>) {}
     /// no more writes from this side
     fn shutdown(&self) {}

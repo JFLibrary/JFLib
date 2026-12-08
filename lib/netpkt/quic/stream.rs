@@ -265,7 +265,7 @@ impl RecvStream {
     /// data at `offset` -> how far `highest` moved (for the connection's window), or the error
     /// code (FLOW_CONTROL_ERROR past our limit, FINAL_SIZE_ERROR against a known final size)
     pub fn on_data(&mut self, offset: u64, data: &[u8], fin: bool) -> Result<u64, u64> {
-        let end = offset + data.len() as u64;
+        let end = offset.checked_add(data.len() as u64).ok_or(FLOW_CONTROL_ERROR)?;
         if let Some(f) = self.final_size {
             if end > f || (fin && end != f) {
                 return Err(FINAL_SIZE_ERROR);
@@ -293,8 +293,13 @@ impl RecvStream {
         }
         let grew = end.saturating_sub(self.highest);
         self.highest = self.highest.max(end);
-        if self.reset.is_some() || self.stop.is_some() {
-            return Ok(grew); // counted, not kept
+        // after a reset: counted, not kept; after a stop what came is known too (all_in), its bytes
+        // not kept
+        if self.reset.is_none() && self.stop.is_some() && end > offset.max(self.stop_at) {
+            self.have.insert(offset.max(self.stop_at), end);
+            if self.have.len() > MAX_PIECES {
+                return Err(PROTOCOL_VIOLATION);
+            }
         }
         // the part not read yet
         if keep {
@@ -375,9 +380,8 @@ impl RecvStream {
         (n, fin)
     }
 
-    /// every byte up to the final size came, read or not (after a stop: what had come by then,
-    /// later pieces are not kept), or the peer reset the stream -- a STOP_SENDING says nothing
-    /// more then
+    /// every byte up to the final size came, read or not (after a stop too, though none is kept), or
+    /// the peer reset the stream -- a STOP_SENDING says nothing more then
     pub fn all_in(&self) -> bool {
         let from = if self.stop.is_some() { self.stop_at } else { self.read };
         self.reset.is_some() || self.final_size.is_some_and(|f| self.have.covers(from, f))

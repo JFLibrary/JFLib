@@ -448,8 +448,10 @@ impl Space {
         out
     }
 
-    /// the packets lost by packet threshold or time threshold (RFC 9002 6.1); sets loss_time to
-    /// when the next packet would be
+    /// the packets lost by packet threshold or time threshold (RFC 9002 6.1: packets in flight alone);
+    /// sets loss_time to when the next packet would be.  The records of the others (an ACK without
+    /// padding) go by the same thresholds without a loss, their send times kept as a lost one's: a
+    /// late ACK of one still parts two losses
     pub fn detect_lost(&mut self, now: u64, rtt: &Rtt) -> Vec<(u64, SentPacket)> {
         self.loss_time = None;
         let Some(largest) = self.largest_acked else { return Vec::new() };
@@ -472,9 +474,11 @@ impl Space {
                             self.lost_evicted = Some(self.lost_evicted.map_or((t, t), |(lo, hi)| (lo.min(t), hi.max(t))));
                         }
                     }
-                    lost.push((pn, p));
+                    if p.in_flight {
+                        lost.push((pn, p));
+                    }
                 }
-            } else {
+            } else if p.in_flight {
                 let t = p.time + delay;
                 self.loss_time = Some(self.loss_time.map_or(t, |l| l.min(t)));
             }

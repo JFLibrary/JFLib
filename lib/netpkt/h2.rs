@@ -841,14 +841,14 @@ impl Conn {
                 if id == 0 {
                     return self.fail(PROTOCOL_ERROR, "PRIORITY on stream 0");
                 }
-                // of another length: a stream error (RFC 9113 6.3) -- none for an idle stream,
-                // which takes no RST_STREAM (5.1)
+                // of another length: a stream error (RFC 9113 6.3); an idle stream takes no
+                // RST_STREAM (5.1): the connection's error then (5.4.1)
                 if p.len() != 5 {
                     self.noise();
-                    if !self.is_idle(id) {
-                        self.stream_error(id, FRAME_SIZE_ERROR);
+                    if self.is_idle(id) {
+                        return self.fail(FRAME_SIZE_ERROR, "PRIORITY of another length than 5 on an idle stream");
                     }
-                    return;
+                    return self.stream_error(id, FRAME_SIZE_ERROR);
                 }
                 self.noise();
                 // priorities are not acted on (RFC 9113 5.3.2), but a stream may not depend on
@@ -1349,9 +1349,10 @@ impl Conn {
     }
 
     /// a server's final answer head on a stream (end: no body; a 204 or 304 has none, nor trailers:
-    /// without `end` it is refused, and so is a 1xx: informational's) -> whether it went
+    /// without `end` it is refused, and so is a 1xx: informational's, and a head the client would
+    /// find malformed: check_fields) -> whether it went (refused: another may still go)
     pub fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool {
-        if self.dead || (!end && head_alone(fields)) || interim(fields) {
+        if self.dead || (!end && head_alone(fields)) || interim(fields) || check_fields(fields, Kind::Response).is_some() {
             return false;
         }
         let Some(s) = self.streams.get_mut(&stream) else { return false };
@@ -1372,9 +1373,9 @@ impl Conn {
     }
 
     /// a server's 1xx head (103 Early Hints, 100 Continue; no 101, which HTTP/2 has not) -> whether it
-    /// went; another status is refused (respond's)
+    /// went; another status is refused (respond's), and so is a malformed head
     pub fn informational(&mut self, stream: u32, fields: &[Field]) -> bool {
-        if !interim(fields) || get(fields, b":status") == Some(b"101") {
+        if !interim(fields) || get(fields, b":status") == Some(b"101") || check_fields(fields, Kind::Response).is_some() {
             return false;
         }
         if self.dead || self.role != Role::Server || self.streams.get(&stream).is_none_or(|s| s.local_end || s.head_sent) {

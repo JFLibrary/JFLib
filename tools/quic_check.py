@@ -763,9 +763,10 @@ bad += 400 - len(read)
 if dynamic1 == 0:
     bad += 1
     print("pylsqpack's encoder named no dynamic entry in 400 sections")
-if acks == 0:
+# each of them acknowledged (RFC 9204 4.4.1), counted where the encoder took it
+if acks != dynamic1:
     bad += 1
-    print("netpkt's decoder acknowledged no section to pylsqpack's encoder")
+    print("netpkt's decoder acknowledged", acks, "of", dynamic1, "sections with dynamic entries")
 print("pylsqpack->netpkt", 400, "lists", bad, "bad", dynamic1, "with dynamic entries", acks, "acknowledged")
 
 # netpkt encodes, pylsqpack decodes

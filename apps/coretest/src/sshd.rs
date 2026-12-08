@@ -684,6 +684,32 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         },
         Err(e) => t.check(&format!("a slow socket: {}", e), false),
     }
+    // the same socket under a write deadline: the write ends by it whatever the write time is, one
+    // that begins after it takes nothing, and without it writes go on as before
+    match flaky() {
+        Ok((mut c, k)) => match c.auth_password(USER, PASSWORD).and_then(|_| c.session(None, Run::Shell)) {
+            Ok(ch) => {
+                let _ = read_until(&ch, b"sshd> ");
+                let st: &dyn Stream = &ch;
+                st.set_timeouts(Some(5000), Some(5000));
+                k.trickle.store(true, Ordering::Relaxed);
+                let t0 = plat::time_us();
+                st.set_write_deadline(Some(t0 + 200_000));
+                let r = st.write_all(&alloc::vec![b'a'; 200_000]);
+                let took = (plat::time_us() - t0) / 1000;
+                let late = st.write_all(b"zu spaet");
+                k.trickle.store(false, Ordering::Relaxed);
+                st.set_write_deadline(None);
+                let ok = st.write_all(b"\nweiter\n").is_ok();
+                let mut want = alloc::vec![b'a'; 200_000];
+                want.extend_from_slice(b"\nweiter\n");
+                let back = read_until(&ch, b"weiter\n");
+                t.check(&format!("a write deadline of 200 ms on that socket (a write time of 5 s): TimedOut after {took} ms, a write after it takes nothing, without it the next goes on ({} of {} bytes back)", back.len(), want.len()), is_timeout(&r) && (150..1500).contains(&took) && is_timeout(&late) && ok && back == want);
+            }
+            Err(e) => t.check(&format!("a write deadline: {}", e), false),
+        },
+        Err(e) => t.check(&format!("a write deadline: {}", e), false),
+    }
     // shutdown on a channel whose write waits (the socket takes nothing): the write gives up at
     // once (an SSH connection through the channel ends its writer so)
     match flaky() {

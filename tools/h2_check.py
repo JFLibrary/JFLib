@@ -326,7 +326,13 @@ def docker(args):
 
 def h2spec_side(t, plain, tls):
     print("h2spec: the conformance suite against netio's server")
-    if docker(["image", "inspect", H2SPEC]).returncode != 0:
+    there = docker(["image", "inspect", H2SPEC])
+    # ("No such image" is the only answer a pull is for: no answer in time, or none from the daemon, is a
+    # failure of the setup)
+    if there.returncode != 0 and "no such image" not in there.stderr.lower():
+        t.check(False, f"h2spec: docker says whether {H2SPEC} is there", f"status {there.returncode}: " + there.stderr[-300:])
+        return
+    if there.returncode != 0:
         print(f"  (h2spec: pulling {H2SPEC})")
         pull = docker(["pull", "-q", H2SPEC])
         if pull.returncode != 0:

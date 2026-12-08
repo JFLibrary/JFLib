@@ -248,7 +248,9 @@ impl H2Client {
     }
 
     /// as new, for a request with a deadline (plat::time_us): they go out within it, or the connection
-    /// is none; its later writes have timeout_ms each (requests with other deadlines share it)
+    /// is none (TimedOut); its later writes have timeout_ms each (requests with other deadlines share
+    /// it).  The call itself ends by the deadline over a stream that keeps to Stream::set_write_deadline
+    /// (TCP, an SSH channel, TLS over them), over another once that one's write_all returns
     pub fn new_by(s: Box<dyn Stream>, timeout_ms: u32, deadline: Option<u64>) -> Result<Arc<H2Client>, HttpError> {
         let mut cfg = core2::Config::default();
         cfg.auto_window = false;
@@ -721,9 +723,16 @@ impl H2Client {
 }
 
 impl Drop for H2Client {
-    /// the last holder lets go: GOAWAY, then the end of the stream
+    /// the last holder lets go: GOAWAY, then the end of the stream.  Bytes still here are those of a
+    /// request whose deadline passed while the server took no more: neither they nor a GOAWAY behind
+    /// them go now (that could wait for timeout_ms again), and TLS's goodbye does not wait either
     fn drop(&mut self) {
         let mut st = self.st.lock();
+        if !st.out.is_empty() {
+            drop(st);
+            self.s.set_write_deadline(Some(plat::time_us()));
+            return self.s.shutdown();
+        }
         if st.err.is_none() {
             st.core.goaway(core2::NO_ERROR);
         }
@@ -1013,6 +1022,17 @@ pub fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerC
     s.shutdown();
 }
 
+/// an answer's head -> whether it went.  One the core refuses (a 1xx or a status past 599 as the
+/// handler's final answer, a malformed field) is a 500 instead, whole: the client gets an answer, and
+/// the stream does not stay open
+fn head_out(srv: &mut Srv, stream: u32, fields: &[Field], end: bool) -> bool {
+    if srv.core.respond(stream, fields, end) {
+        return true;
+    }
+    srv.core.respond(stream, &response_fields(500, &Headers::new(), Some(0)), true);
+    false
+}
+
 /// a request through the handler, its answer out (a body as the windows take it)
 fn answer(srv: &mut Srv, stream: u32, r: Incoming, peer: SocketAddr, id: &Option<String>, handler: &Handler) {
     let (method, target) = (pseudo(&r.fields, b":method").unwrap_or(""), pseudo(&r.fields, b":path").unwrap_or(""));
@@ -1044,7 +1064,7 @@ fn answer(srv: &mut Srv, stream: u32, r: Incoming, peer: SocketAddr, id: &Option
         if status == 204 {
             headers.remove("content-length");
         }
-        srv.core.respond(stream, &response_fields(status, &headers, None), true);
+        head_out(srv, stream, &response_fields(status, &headers, None), true);
         return;
     }
     match body {
@@ -1052,20 +1072,18 @@ fn answer(srv: &mut Srv, stream: u32, r: Incoming, peer: SocketAddr, id: &Option
         // 9.3.2), none without one; else an empty body is 0
         Body::Empty => {
             let len = if head { None } else { (status >= 200 && status != 204 && status != 304).then_some(0) };
-            srv.core.respond(stream, &response_fields(status, &headers, len), true);
+            head_out(srv, stream, &response_fields(status, &headers, len), true);
         }
         Body::Bytes(b) => {
             let none = head || b.is_empty();
-            srv.core.respond(stream, &response_fields(status, &headers, Some(b.len() as u64)), none);
-            if !none {
+            if head_out(srv, stream, &response_fields(status, &headers, Some(b.len() as u64)), none) && !none {
                 srv.core.send(stream, &b);
                 srv.core.end(stream);
                 drain(srv, stream);
             }
         }
         Body::Stream { len, mut next } => {
-            srv.core.respond(stream, &response_fields(status, &headers, len), head);
-            if head {
+            if !head_out(srv, stream, &response_fields(status, &headers, len), head) || head {
                 return;
             }
             let mut piece = Vec::new();

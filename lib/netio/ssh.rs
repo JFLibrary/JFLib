@@ -689,7 +689,7 @@ impl Client {
         }
         let opened = self.inner.st.lock().chans.get(&id).and_then(|b| b.opened.clone());
         match opened {
-            Some(Ok(())) => Ok(Channel { inner: self.inner.clone(), id, read_ms: Mutex::new(None), write_ms: Mutex::new(None), shut: AtomicBool::new(false) }),
+            Some(Ok(())) => Ok(Channel { inner: self.inner.clone(), id, read_ms: Mutex::new(None), write_ms: Mutex::new(None), write_by: Mutex::new(None), shut: AtomicBool::new(false) }),
             Some(Err(text)) => {
                 self.inner.st.lock().chans.remove(&id);
                 Err(SshError::Protocol(format!("channel refused: {}", text)))
@@ -813,6 +813,8 @@ pub struct Channel {
     read_ms: Mutex<Option<u32>>,
     /// Stream::set_timeouts: how long a write waits for the window (None: until it opens)
     write_ms: Mutex<Option<u32>>,
+    /// Stream::set_write_deadline: when every write has ended
+    write_by: Mutex<Option<u64>>,
     /// eof or shutdown came: writes fail, and one that waits gives up (an SSH connection through
     /// this channel ends its writer so)
     shut: AtomicBool,
@@ -870,7 +872,8 @@ impl Channel {
     /// and at most WRITE_QUEUE (256 KiB) still waits in the core for the window.  What waits
     /// becomes packets as the window opens, and the writer thread writes them in their order
     /// without this call waiting for them.  It blocks until then, at most set_timeouts' write
-    /// time (TimedOut: the data stays queued all the same).  After eof or shutdown: Err (Reset),
+    /// time and until set_write_deadline's end (TimedOut: the data stays queued all the same; past
+    /// that end already as it begins: TimedOut, nothing taken).  After eof or shutdown: Err (Reset),
     /// and a write waiting then gives up
     pub fn write(&self, data: &[u8]) -> Result<(), SshError> {
         let id = self.id;
@@ -878,7 +881,12 @@ impl Channel {
         if self.shut.load(Ordering::Relaxed) {
             return Err(reset());
         }
-        let deadline = self.write_ms.lock().map(|m| plat::time_us().saturating_add(m as u64 * 1000));
+        let by = *self.write_by.lock();
+        if passed(by) {
+            return Err(timed_out());
+        }
+        let within = self.write_ms.lock().map(|m| plat::time_us().saturating_add(m as u64 * 1000));
+        let deadline = [within, by].into_iter().flatten().min();
         let (_, mark) = self.inner.with_mark(|st| st.core.send(id, data));
         // what the core made of it reached the socket (the writer thread writes it; a socket
         // write that failed is the error, though the core took the data), then the window takes
@@ -986,6 +994,9 @@ impl Stream for Channel {
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
         *self.read_ms.lock() = read_ms;
         *self.write_ms.lock() = write_ms;
+    }
+    fn set_write_deadline(&self, by: Option<u64>) {
+        *self.write_by.lock() = by;
     }
     fn shutdown(&self) {
         self.eof();

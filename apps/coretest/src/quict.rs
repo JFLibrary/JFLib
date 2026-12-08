@@ -214,6 +214,10 @@ fn frames(t: &mut T) {
     let mut one = [0u8; 4];
     let _ = rs.read(&mut one);
     t.check("quic streams: a window of one byte, read: MAX_STREAM_DATA again", rs.max_pending && rs.max == 2);
+    // an offset whose end no u64 holds: past our limit, as any other; an empty piece at the limit is none
+    let mut far = netpkt::quic::stream::RecvStream::new(100);
+    let got = [far.on_data(u64::MAX, b"x", false), far.on_data(u64::MAX, b"", false), far.on_data(100, b"x", false), far.on_data(100, b"", false)];
+    t.eq("quic streams: data whose end is past 2^64 is FLOW_CONTROL_ERROR, an empty piece at the limit is taken", got, [Err(netpkt::quic::FLOW_CONTROL_ERROR), Err(netpkt::quic::FLOW_CONTROL_ERROR), Err(netpkt::quic::FLOW_CONTROL_ERROR), Ok(100)]);
     // ACK-only packets the peer never acknowledges do not pile up
     let mut sp = netpkt::quic::recovery::Space::default();
     for pn in 0..(netpkt::quic::recovery::MAX_IN_FLIGHT_PACKETS as u64 + 100) {
@@ -272,12 +276,24 @@ fn frames(t: &mut T) {
     // and the packets far below it are lost; again it says nothing
     let mut s = netpkt::quic::recovery::Space::default();
     let mut rtt = netpkt::quic::recovery::Rtt::default();
-    for (pn, el) in [(1u64, true), (2, false), (9, false)] {
-        s.on_sent(pn, netpkt::quic::recovery::SentPacket { time: 1000 + pn, size: 50, ack_eliciting: el, in_flight: el, frames: Vec::new(), cc_gen: 0 });
+    // (2: an ACK alone, not in flight: no loss, RFC 9002 6.1; 3: an ACK with padding, in flight)
+    for (pn, el, fl) in [(1u64, true, true), (2, false, false), (3, false, true), (9, false, false)] {
+        s.on_sent(pn, netpkt::quic::recovery::SentPacket { time: 1000 + pn, size: 50, ack_eliciting: el, in_flight: fl, frames: Vec::new(), cc_gen: 0 });
     }
     s.sent.remove(&9);
     let seen: Vec<(bool, usize, Vec<u64>)> = (0..2).map(|_| s.on_ack(&[(9, 9)], 0, 2000, &mut rtt, 0)).map(|a| (a.new, a.acked.len(), a.lost.iter().map(|l| l.0).collect())).collect();
-    t.eq("quic recovery: an ACK of a packet whose record is gone finds the losses below it (new, records, lost)", seen, alloc::vec![(true, 0, alloc::vec![1, 2]), (false, 0, Vec::new())]);
+    t.eq("quic recovery: an ACK of a packet whose record is gone finds the losses below it (new, records, lost)", seen, alloc::vec![(true, 0, alloc::vec![1, 3]), (false, 0, Vec::new())]);
+    t.eq("quic recovery: an ACK alone below them is no loss, its record gone, its send time kept for a late ACK", (s.sent.contains_key(&2), s.take_late(&[(2, 2)])), (false, alloc::vec![1002]));
+    // nor does one that is still to be acknowledged set the loss timer: a packet in flight does
+    let timer = |in_flight: bool| {
+        let mut s = netpkt::quic::recovery::Space::default();
+        for (pn, fl) in [(1u64, in_flight), (2, true)] {
+            s.on_sent(pn, netpkt::quic::recovery::SentPacket { time: 1000, size: 50, ack_eliciting: fl, in_flight: fl, frames: Vec::new(), cc_gen: 0 });
+        }
+        let lost = s.on_ack(&[(2, 2)], 0, 1100, &mut netpkt::quic::recovery::Rtt::default(), 0).lost.len();
+        (lost, s.loss_time.is_some())
+    };
+    t.eq("quic recovery: the loss timer is for packets in flight (lost, timer; in flight, not)", [timer(true), timer(false)], [(0, true), (0, false)]);
     // a lost MTU probe is neither of the two (RFC 9000 14.4): before a loss, after one; its ACK
     // between two losses parts them as any
     let probe = |pn: u64, time: u64| {
@@ -773,7 +789,7 @@ fn handshake(t: &mut T) {
     t.check("quic: the client's Connected", has(&ce, |e| *e == Event::Connected));
     t.check("quic: the handshake is confirmed on both sides", n.c.is_confirmed() && n.s.as_ref().is_some_and(|s| s.is_confirmed()));
     t.eq("quic: ALPN", n.c.alpn(), Some(Vec::from(&b"hq-interop"[..])));
-    let se = n.server().take_events();
+    let se = n.s.as_mut().map(|s| s.take_events()).unwrap_or_default();
     t.check("quic: the server issued connection IDs", se.iter().filter(|e| matches!(e, Event::CidNew(_))).count() >= 3);
     t.check("quic: the client's Initial DCID is no longer routed", has(&se, |e| matches!(e, Event::CidRetired(_))));
     t.check("quic: the handshake needs no timer (no packet lost, none waited for)", no_timer);
@@ -1214,6 +1230,74 @@ fn streams(t: &mut T) {
     }
     let ce = n.c.take_events();
     t.check("quic streams: stopped with a FIN known and data missing: STOP_SENDING goes (the client hears code 9)", cid.is_some_and(|id| has(&ce, |e| *e == Event::Stopped { id, code: 9 })));
+    // the end of a stream before its first piece, the stream stopped, the packet with STOP_SENDING lost:
+    // the stream stays until its data or a reset came, so STOP_SENDING goes again (the client hears its
+    // code; nothing of the client's arrives meanwhile); the piece that was missing lets it go too
+    for lost in [true, false] {
+        let mut n = Net::new(&p, Config::default(), None, false, None);
+        n.run(2000);
+        let id = n.c.open(false).unwrap_or(0);
+        let _ = n.c.write(id, &[7u8; 3000]);
+        let _ = n.c.finish(id);
+        let mut buf = alloc::vec![0u8; 1500];
+        let mut data = Vec::new();
+        for _ in 0..50 {
+            while let Some((k, _)) = n.c.send(&mut buf, n.now) {
+                data.push(buf[..k].to_vec());
+            }
+            n.now += 100;
+        }
+        // all but the first reach the server, which stops the stream; what it sends is lost
+        let (from, now) = (n.from, n.now);
+        for d in data.iter_mut().skip(1) {
+            n.server().recv(d, from, now);
+        }
+        let _ = n.server().stop(id, 9);
+        let mut spins = 0u32;
+        while n.server().send(&mut buf, now).is_some() && !spun(&mut spins) {}
+        // (a stream that is gone is Unknown to a read)
+        let mut one = [0u8; 1];
+        let kept = n.server().read(id, &mut one).is_ok();
+        let over = if lost {
+            n.drop = |from_client, _| from_client;
+            n.run(2000);
+            has(&n.c.take_events(), |e| *e == Event::Stopped { id, code: 9 })
+        } else {
+            n.server().recv(&mut data[0], from, now);
+            n.server().read(id, &mut one) == Err(StreamError::Unknown)
+        };
+        t.check(&format!("quic streams: stopped with a FIN before missing data, the stream is kept ({} datagrams, kept {kept}): {} {over}", data.len(), if lost { "a lost STOP_SENDING goes again" } else { "the missing piece lets it go" }), data.len() >= 3 && kept && over);
+    }
+    // a datagram smaller than the path's MTU goes into what the congestion window has left (a path whose
+    // address is not validated yet, a small buffer), and nothing larger than that
+    {
+        let mut n = Net::new(&p, Config::default(), None, false, None);
+        n.run(2000);
+        let id = n.c.open(true).unwrap_or(0);
+        let _ = n.c.write(id, &[7u8; 60_000]);
+        let mut buf = alloc::vec![0u8; 1500];
+        let room = |c: &Conn| {
+            let s = c.debug_state();
+            let mut f = s.split(" cc ").nth(1)?.split(' ');
+            let (used, window) = (f.next()?.parse::<usize>().ok()?, f.nth(1)?.parse::<usize>().ok()?);
+            window.checked_sub(used)
+        };
+        // full datagrams, then smaller ones near the end: 500 to 1200 bytes left (what the pacer holds
+        // back goes a little later, long before a PTO)
+        let mut left = room(&n.c).unwrap_or(0);
+        for _ in 0..200 {
+            if left < 1200 {
+                break;
+            }
+            let _ = n.c.send(&mut buf[..if left >= 2400 { 1200 } else { 700 }], n.now);
+            left = room(&n.c).unwrap_or(0);
+            n.now += 20;
+        }
+        let now = n.now;
+        let over = n.c.send(&mut buf[..(left + 1).min(1200)], now).map(|r| r.0);
+        let fits = n.c.send(&mut buf[..left.min(1200)], now).map(|r| r.0);
+        t.check(&format!("quic: {left} bytes of the congestion window left: none larger goes ({over:?}), one of that size does ({fits:?})"), (500..1200).contains(&left) && over.is_none() && fits.is_some_and(|k| k <= left));
+    }
     // a stream window of 0 and data written: STREAM_DATA_BLOCKED goes though no byte may (the
     // server learns of the stream from it)
     let mut n = Net::new(&p, Config::default(), None, false, None);
@@ -1399,17 +1483,38 @@ fn retry(t: &mut T) {
         let first = c.send(&mut buf, NOW0).map(|(k, _)| buf[..k].to_vec()).unwrap_or_default();
         let (dcid, scid) = packet::parse(&first, 8).map(|h| (h.dcid.to_vec(), h.scid.to_vec())).unwrap_or_default();
         let token = tk.retry_token(&caddr(), &dcid, b"retryscd", NOW0 / 1000, [1; 12]);
-        // an Initial with the token, to an ID of its own choosing, 1200 bytes whole
-        let hl = packet::long_header_len(packet::Kind::Initial, 8, scid.len(), token.len(), 1, 1000);
-        let mut pkt = Vec::new();
-        packet::long_header(&mut pkt, packet::Kind::Initial, b"otherdst", &scid, &token, 0, 1, 1200 - hl - 1);
-        pkt.resize(1200, 0);
+        // an Initial with a token to an ID of its own choosing, 1200 bytes whole, a PING in it
+        let initial_with = |token: &[u8]| {
+            let hl = packet::long_header_len(packet::Kind::Initial, 8, scid.len(), token.len(), 1, 1000);
+            let mut pkt = Vec::new();
+            let pn_off = packet::long_header(&mut pkt, packet::Kind::Initial, b"otherdst", &scid, token, 0, 1, 1200 - hl - 1);
+            let hdr = pkt.len();
+            pkt.push(1);
+            pkt.resize(1200 - 16, 0);
+            let (client, _) = netpkt::quic::crypto::Keys::initial(b"otherdst");
+            let (aad, body) = pkt.split_at_mut(hdr);
+            let tag = client.packet.seal(0, aad, body);
+            pkt.extend_from_slice(&tag);
+            packet::protect(&mut pkt, pn_off, 1, &client.header);
+            pkt
+        };
         let policy = Policy { tokens: &tk, retry: true, reset_key: &[0; 32], may_reset: true };
-        let r = endpoint::unknown(&pkt, &caddr(), &policy, NOW0 / 1000, [4; 32]);
         // the answer an Initial (its CONNECTION_CLOSE with INVALID_TOKEN: the only Initial the
         // endpoint answers with), not a second Retry
-        let initial = matches!(&r, Action::Answer(a) if packet::parse(a, 8).is_some_and(|h| h.kind == packet::Kind::Initial));
-        t.check("quic Retry: a token sent with another ID than the Retry's is INVALID_TOKEN (an Initial's close), not accepted nor a second Retry", !dcid.is_empty() && initial);
+        let answered = |pkt: &[u8], at: u64| match endpoint::unknown(pkt, &caddr(), &policy, at, [4; 32]) {
+            Action::Answer(a) if packet::parse(&a, 8).is_some_and(|h| h.kind == packet::Kind::Initial) => "refused",
+            Action::Answer(_) => "answered",
+            Action::Accept(_) => "accepted",
+            Action::Drop => "dropped",
+        };
+        let good = initial_with(&token);
+        t.check("quic Retry: a token sent with another ID than the Retry's is INVALID_TOKEN (an Initial's close), not accepted nor a second Retry", !dcid.is_empty() && good.len() == 1200 && answered(&good, NOW0 / 1000) == "refused");
+        // ... for an Initial that is valid otherwise (RFC 9000 8.1.2): one whose protection does not hold is
+        // dropped, the token for another ID or gone stale
+        let mut broken = good.clone();
+        broken[1199] ^= 1;
+        let late = NOW0 / 1000 + netpkt::quic::endpoint::RETRY_TOKEN_MS + 1000;
+        t.eq("quic Retry: ... only for an Initial that opens (another ID, stale; then the same two with a broken tag)", [answered(&good, NOW0 / 1000), answered(&good, late), answered(&broken, NOW0 / 1000), answered(&broken, late)], ["refused", "refused", "dropped", "dropped"]);
     }
     // a client whose Retry token went stale before its second Initial: INVALID_TOKEN at once
     // (it would ignore a second Retry, RFC 9000 8.1.2)
@@ -3273,7 +3378,7 @@ fn slow_reader(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<(), netio::
 
 /// a move begun after `before` (Connection::test_moves then) validated within `ms`: its
 /// Migrated -- not its failure back to the old path (PathFailed), which leaves no challenge either
-fn moved_within(c: &netio::quic::Connection, before: (u32, u32), ms: u64) -> bool {
+pub(crate) fn moved_within(c: &netio::quic::Connection, before: (u32, u32), ms: u64) -> bool {
     let t0 = plat::time_us();
     loop {
         let (moved, failed) = c.test_moves();
@@ -3308,8 +3413,9 @@ fn hq_conn(c: Arc<netio::quic::Connection>, www: Option<String>) {
                 let path = line.strip_prefix("GET ").map(|p| p.trim().split(' ').next().unwrap_or("")).unwrap_or("");
                 match hq_body(path, www.as_deref()) {
                     Some(b) => {
-                        let _ = c2.write_all(id, &b);
-                        let _ = c2.finish(id);
+                        // the end only after all of it: a part followed by a FIN would read as
+                        // the whole answer
+                        let _ = if c2.write_all(id, &b).is_ok() { c2.finish(id) } else { c2.reset(id, 0x10c) };
                     }
                     None => {
                         let _ = c2.reset(id, 0x10c);

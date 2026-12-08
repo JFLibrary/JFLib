@@ -295,6 +295,8 @@ pub struct TlsStream {
     /// the write timeout of set_timeouts (u32::MAX: none), kept when a read shortens inner's
     /// read timeout
     write_ms: core::sync::atomic::AtomicU32,
+    /// set_write_deadline (0: none), inner's too: a write that begins after it seals nothing
+    write_by: core::sync::atomic::AtomicU64,
     /// the read timeout inner has now (u32::MAX: none)
     inner_read_ms: core::sync::atomic::AtomicU32,
 }
@@ -327,7 +329,7 @@ impl Drop for Writing<'_> {
 impl TlsStream {
     fn new(inner: Box<dyn Stream>, conn: Conn) -> TlsStream {
         let none = || core::sync::atomic::AtomicU32::new(u32::MAX);
-        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), inner_read_ms: none() }
+        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), write_by: core::sync::atomic::AtomicU64::new(0), inner_read_ms: none() }
     }
 
     /// Before the next read of inner in a read with a timeout (read_ms, begun at t0): past it,
@@ -419,6 +421,13 @@ impl TlsStream {
         // error is noted): nothing more is sealed
         if let Some(e) = self.werr.lock().clone() {
             return Err(e);
+        }
+        // past the write deadline nothing is sealed either (and no record number used): the
+        // transport would take none of it, which is an error of the stream's for good, while a write
+        // that has not begun leaves it whole
+        let by = self.write_by.load(core::sync::atomic::Ordering::Relaxed);
+        if by != 0 && plat::time_us() >= by {
+            return Err(NetError::new(plat::net::NetErrorKind::TimedOut, 0));
         }
         c.write_plain(data).map_err(to_net)?;
         Ok(c.writer_sealed())
@@ -696,6 +705,7 @@ impl Stream for TlsStream {
     }
 
     fn set_write_deadline(&self, by: Option<u64>) {
+        self.write_by.store(by.map_or(0, |b| b.max(1)), core::sync::atomic::Ordering::Relaxed);
         self.inner.set_write_deadline(by);
     }
 

@@ -165,11 +165,11 @@ fn put_int(out: &mut Vec<u8>, first: u8, n: u32, v: u64) {
     out.push(rest as u8);
 }
 
-/// reads an integer of an n-bit prefix -> (value, bytes); at most 8 continuation bytes (a
-/// longer one is an error, an incomplete one None)
 /// the largest integer QPACK carries (62 bits, as QUIC's varints)
 const MAX_INT: u64 = (1 << 62) - 1;
 
+/// reads an integer of an n-bit prefix -> (value, bytes); at most ten bytes after the prefix (one
+/// that goes on after them is an error at once, an incomplete one None)
 fn get_int(b: &[u8], n: u32) -> Result<Option<(u64, usize)>, ()> {
     let Some(&first) = b.first() else { return Ok(None) };
     let max = (1u64 << n) - 1;
@@ -182,9 +182,6 @@ fn get_int(b: &[u8], n: u32) -> Result<Option<(u64, usize)>, ()> {
     let mut acc = v as u128;
     let mut shift = 0u32;
     for (i, &c) in b[1..].iter().enumerate() {
-        if i >= 10 {
-            return Err(());
-        }
         acc += ((c & 0x7f) as u128) << shift;
         if acc > MAX_INT as u128 {
             return Err(());
@@ -193,6 +190,10 @@ fn get_int(b: &[u8], n: u32) -> Result<Option<(u64, usize)>, ()> {
         if c & 0x80 == 0 {
             v = acc as u64;
             return Ok(Some((v, i + 2)));
+        }
+        // the tenth, and it goes on: no byte after it makes it one
+        if i == 9 {
+            return Err(());
         }
     }
     Ok(None)

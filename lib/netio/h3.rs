@@ -151,14 +151,34 @@ pub struct H3Client {
 impl H3Client {
     /// connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
     /// handshake is complete, or at once when 0-RTT goes
-    pub fn connect(addr: &SocketAddr, mut tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError> {
+    pub fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError> {
+        H3Client::connect_told(addr, tls, options, &mut None, &|| {})
+    }
+
+    /// as connect; `sent` becomes when the first datagram went, with an error too (None: none did, the
+    /// time was over before it, so the server had none to answer in); `setup` (tests) runs before that
+    pub(crate) fn connect_told(addr: &SocketAddr, mut tls: tls::ClientConfig, options: Options, sent: &mut Option<u64>, setup: &dyn Fn()) -> Result<Arc<H3Client>, QuicError> {
         tls.alpn = alloc::vec![String::from(core3::ALPN)];
-        let (inner, driver, early) = q::connect_with(addr, tls, &options, H3::new)?;
+        let make = |c| {
+            setup();
+            H3::new(c)
+        };
+        let (inner, driver, early) = q::connect_with(addr, tls, &options, make, sent)?;
         let c = Arc::new(H3Client { inner, driver: Mutex::new(Some(driver)) });
         if !early {
-            c.inner.wait_connected(options.connect_ms, options.connect_by)?;
+            let r = c.inner.wait_connected(options.connect_ms, options.connect_by);
+            *sent = c.inner.st.lock().first_sent;
+            r?;
         }
         Ok(c)
+    }
+
+    /// (tests) connect_told -> its error and whether a datagram went
+    #[doc(hidden)]
+    pub fn test_connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options, setup: &dyn Fn()) -> (Option<QuicError>, bool) {
+        let mut sent = None;
+        let r = H3Client::connect_told(addr, tls, options, &mut sent, setup);
+        (r.err(), sent.is_some())
     }
 
     /// it takes another request (open, no GOAWAY)
@@ -526,12 +546,7 @@ fn serve_conn(inner: Arc<Inner<H3>>, cfg: ServerConfig, handler: Handler, stop: 
             client_id = Some(identify.as_ref().and_then(|f| if certs.is_empty() { None } else { f(&certs) }));
         }
         let id = client_id.clone().flatten();
-        // the peer's address as it is now (a migration moves it)
-        let peer = {
-            let st = inner.st.lock();
-            q::from_addr(&st.conn.h.q.peer(), false)
-        };
-        answer(&inner, stream, fields, end, peer, id, &cfg, &handler, &stop);
+        answer(&inner, stream, fields, end, id, &cfg, &handler, &stop);
         settle(&inner, stream);
         served += 1;
         if served >= cfg.max_requests {
@@ -582,18 +597,31 @@ fn write_by(cfg: &ServerConfig) -> Option<u64> {
     (cfg.write_ms > 0).then(|| plat::time_us() + cfg.write_ms as u64 * 1000)
 }
 
+/// an answer's head -> whether it went.  One the core refuses (a 1xx or a status past 599 as the
+/// handler's final answer, a malformed field) is a 500 instead, whole
 fn respond(inner: &Inner<H3>, stream: u64, fields: &[Field], end: bool, cfg: &ServerConfig) -> bool {
-    inner
-        .wait_until(write_by(cfg), |st| match st.conn.h.respond(stream, fields, end) {
+    // -> whether it went, whether its fields were refused
+    let go = |fields: &[Field], end: bool| {
+        let mut refused = false;
+        let r = inner.wait_until(write_by(cfg), |st| match st.conn.h.respond(stream, fields, end) {
             Ok(()) => Some(Ok(())),
             Err(H3Error::Blocked) => None,
-            Err(_) => Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown))),
-        })
-        .is_ok()
+            Err(e) => {
+                refused = matches!(e, H3Error::Fields(_));
+                Some(Err(QuicError::Stream(netpkt::quic::StreamError::Unknown)))
+            }
+        });
+        (r.is_ok(), refused)
+    };
+    let (went, refused) = go(fields, end);
+    if refused {
+        go(&crate::h2::response_fields(500, &Headers::new(), Some(0)), true);
+    }
+    went
 }
 
 #[allow(clippy::too_many_arguments)]
-fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: SocketAddr, client_id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool) {
+fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, client_id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool) {
     let method = String::from(pseudo(&fields, b":method").unwrap_or(""));
     let target = String::from(pseudo(&fields, b":path").unwrap_or(""));
     let Some(mut headers) = crate::h2::headers_of(&fields) else {
@@ -640,12 +668,17 @@ fn answer(inner: &Inner<H3>, stream: u64, fields: Vec<Field>, end: bool, peer: S
             }
         }
     }
-    let req = Request { method: method.clone(), target, headers, body, peer: Some(peer), client_id };
     // a request is let through to its handler here, once: after stop() none is (one already
-    // through runs out); stop() sets the flag before it closes the connections
-    if stop.load(Ordering::SeqCst) || inner.st.lock().closed.is_some() {
-        return;
-    }
+    // through runs out); stop() sets the flag before it closes the connections.  The peer's address
+    // is the one now (a migration may have moved it while the body came)
+    let peer = {
+        let st = inner.st.lock();
+        if stop.load(Ordering::SeqCst) || st.closed.is_some() {
+            return;
+        }
+        q::from_addr(&st.conn.h.q.peer(), false)
+    };
+    let req = Request { method: method.clone(), target, headers, body, peer: Some(peer), client_id };
     let Response { status, mut headers, body } = handler(&req);
     let head = method == "HEAD";
     // 204 and 304 carry no content (RFC 9110 15.3.5, 15.4.5), whatever the handler gave, and a

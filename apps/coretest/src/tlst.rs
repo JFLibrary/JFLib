@@ -78,6 +78,7 @@ pub fn run(t: &mut T) {
     writers_sealed_together(t);
     writer_served_by_another(t);
     write_deadline(t);
+    write_after_the_deadline(t);
     nothing_sealed_after_an_error(t);
     nothing_left_behind_an_error(t);
     server_records(t);
@@ -281,11 +282,17 @@ fn answers_behind_a_writer(t: &mut T) {
     let stuck = entered.load(SeqCst);
     ask.store(true, SeqCst);
     // the reader took the request and sealed the answer, owed apart from the writer's records
+    // (the look that saw it counts: the next may find the connection locked)
     let t0 = plat::time_us();
-    while !c.test_now().is_some_and(|n| n.1) && plat::time_us() - t0 < 5_000_000 {
+    let sealed = loop {
+        if c.test_now().is_some_and(|n| n.1) {
+            break true;
+        }
+        if plat::time_us() - t0 >= 5_000_000 {
+            break false;
+        }
         plat::sleep_ms(5);
-    }
-    let sealed = c.test_now().is_some_and(|n| n.1);
+    };
     // the reader went on past its answer (it read the data after the KeyUpdate) while the
     // writer is still held: it did not wait on the writer to send its answer
     wait(&got);
@@ -673,6 +680,28 @@ fn write_deadline(t: &mut T) {
     t.check(&format!("a write deadline over TLS: a slow reader's write_all ends at it ({:?} after {ms} ms of 300)", r.as_ref().map_err(|e| e.kind)), matches!(&r, Err(e) if e.kind == plat::net::NetErrorKind::TimedOut) && (250..2500).contains(&ms));
     drop(c);
     th.join();
+}
+
+/// a write that begins after the write deadline seals nothing: TimedOut, the stream whole, and without the
+/// deadline the next write goes (the peer reads its bytes alone)
+fn write_after_the_deadline(t: &mut T) {
+    let p = pki(62);
+    let (addr, th, got) = reading_server(&p);
+    let Ok(c) = client(&addr, ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost")) else {
+        th.join();
+        return t.check("a write after the deadline: handshake", false);
+    };
+    c.set_timeouts(Some(5000), Some(5000));
+    c.set_write_deadline(Some(plat::time_us()));
+    let late = c.write_all(&[1u8; 100]).map_err(|e| e.kind);
+    let sealed = c.test_unsent();
+    c.set_write_deadline(None);
+    let next = c.write_all(&[2u8; 100]).map_err(|e| e.kind);
+    c.shutdown();
+    drop(c);
+    th.join();
+    let peer = got.lock().clone();
+    t.check(&format!("a TLS write after its deadline seals nothing and leaves the stream whole ({late:?}, {sealed} bytes sealed, then {next:?}, the peer read {} bytes)", peer.len()), late == Err(plat::net::NetErrorKind::TimedOut) && sealed == 0 && next.is_ok() && peer == [2u8; 100]);
 }
 
 /// a writer after the stream broke seals nothing (nothing that would only pile up)

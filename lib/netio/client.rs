@@ -146,7 +146,8 @@ impl From<NetError> for HttpError {
 
 /// the TLS layer over a TCP connection to the URL's origin (Client::with_connector): the pool
 /// keeps connections per origin and connector, so the layer it makes may depend on the origin
-/// alone, not on the rest of the URL
+/// alone, not on the rest of the URL.  A stream of one's own passes set_write_deadline on to the
+/// connection, or writes may go on past deadline_ms (Stream::set_write_deadline)
 pub type Connector = Arc<dyn Fn(&Url, TcpStream) -> Result<Box<dyn Stream>, HttpError> + Send + Sync>;
 
 /// asked before a redirect is followed: (from, to) -> false: the 3xx answer is the result
@@ -1096,7 +1097,9 @@ impl Client {
         if !req.body.is_empty() || matches!(req.method, "POST" | "PUT" | "PATCH") || h.get("content-length").is_some() {
             h.set("content-length", &format!("{}", req.body.len()));
         }
-        let authority = String::from(h.get("host").unwrap_or(""));
+        // (a caller's Host without the blanks around it, which are no part of the field's value:
+        // RFC 9110 5.5)
+        let authority = String::from(h.get("host").unwrap_or("").trim_matches([' ', '\t']));
         let fields = h2::request_fields(req.method, &req.url.scheme, &authority, &target, &h);
         let id = c.open(&fields, req.body, deadline, self.timeout_ms)?;
         let r = (|| {
@@ -1215,15 +1218,17 @@ impl Client {
             let end = t + share * 1000;
             let tls = make(&url.host, url.port);
             let ms = end.saturating_sub(plat::time_us()) / 1000;
+            // this address's share is used up by its settings: the next one has what is left
             if ms == 0 {
-                break;
+                continue;
             }
             options.connect_ms = ms.min(u32::MAX as u64) as u32;
             // the end itself, down to the handshake's wait: setting up the socket and its thread
             // takes from it, not adds to it
             options.connect_by = Some(end);
             tried += 1;
-            match H3Client::connect(a, tls, options.clone()) {
+            let mut sent = None;
+            match H3Client::connect_told(a, tls, options.clone(), &mut sent, &|| {}) {
                 Ok(c) => {
                     got = Some(c);
                     break;
@@ -1233,7 +1238,9 @@ impl Client {
                 Err(crate::quic::QuicError::Closed { app: false, code, by_peer: false, reason }) if (0x100..0x200).contains(&code) => {
                     return Err(HttpError::Tls(format!("QUIC handshake refused: {}", reason)));
                 }
-                Err(crate::quic::QuicError::TimedOut) => granted += ms,
+                // (the time the server had: from the first datagram on, none when this side's
+                // setup took it all)
+                Err(crate::quic::QuicError::TimedOut) => granted += sent.map_or(0, |s| end.saturating_sub(s) / 1000),
                 Err(_) => silent = false,
             }
         }

@@ -48044,8 +48044,10 @@ Re-exports: `x509::der`
     timeouts for the following reads / writes (None: block)
   - `fn set_write_deadline(&self, _by: Option<u64>)`
     when the following writes have ended (plat::time_us; None: no such end), beside the write
-    timeout, which a write_all in many parts may begin again and again.  TCP and TLS over it keep to
-    it; a stream that does not know it (the default) has the write timeout alone
+    timeout, which a write_all in many parts may begin again and again.  TCP, an SSH channel and TLS
+    over them keep to it.  The default does nothing: a stream of one's own without it has the write
+    timeout alone, and nobody else can end its write_all, so a call with a deadline over it
+    (Client::deadline_ms, h2::H2Client::new_by) may return after it, with TimedOut then
   - `fn shutdown(&self)`
     no more writes from this side
   - `fn wait_readable(&self, _ms: u32) -> bool`
@@ -48466,7 +48468,8 @@ that ends past the deadline, done or failed, is TimedOut).
 - **`type Connector = Arc<dyn Fn(&Url, TcpStream) -> Result<Box<dyn Stream>, HttpError> + Send + Sync>`**
   the TLS layer over a TCP connection to the URL's origin (Client::with_connector): the pool
   keeps connections per origin and connector, so the layer it makes may depend on the origin
-  alone, not on the rest of the URL
+  alone, not on the rest of the URL.  A stream of one's own passes set_write_deadline on to the
+  connection, or writes may go on past deadline_ms (Stream::set_write_deadline)
 
 - **`type RedirectCheck = Arc<dyn Fn(&Url, &Url) -> bool + Send + Sync>`**
   asked before a redirect is followed: (from, to) -> false: the 3xx answer is the result
@@ -49059,7 +49062,9 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   the connection's preface and SETTINGS go out over s; requests may follow at once
 - **`fn new_by(s: Box<dyn Stream>, timeout_ms: u32, deadline: Option<u64>) -> Result<Arc<H2Client>, HttpError>`**
   as new, for a request with a deadline (plat::time_us): they go out within it, or the connection
-  is none; its later writes have timeout_ms each (requests with other deadlines share it)
+  is none (TimedOut); its later writes have timeout_ms each (requests with other deadlines share
+  it).  The call itself ends by the deadline over a stream that keeps to Stream::set_write_deadline
+  (TCP, an SSH channel, TLS over them), over another once that one's write_all returns
 - **`fn usable(&self) -> bool`**
   the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
   limit of streams leaves it usable: open waits for one of them to end)
@@ -49275,9 +49280,11 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
 
 **`impl H3Client`**
 
-- **`fn connect(addr: &SocketAddr, mut tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError>`**
+- **`fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError>`**
   connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
   handshake is complete, or at once when 0-RTT goes
+- **`fn test_connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options, setup: &dyn Fn()) -> (Option<QuicError>, bool)`**
+  (tests) connect_told -> its error and whether a datagram went
 - **`fn usable(&self) -> bool`**
   it takes another request (open, no GOAWAY)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)>`**
@@ -50357,7 +50364,8 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
   and at most WRITE_QUEUE (256 KiB) still waits in the core for the window.  What waits
   becomes packets as the window opens, and the writer thread writes them in their order
   without this call waiting for them.  It blocks until then, at most set_timeouts' write
-  time (TimedOut: the data stays queued all the same).  After eof or shutdown: Err (Reset),
+  time and until set_write_deadline's end (TimedOut: the data stays queued all the same; past
+  that end already as it begins: TimedOut, nothing taken).  After eof or shutdown: Err (Reset),
   and a write waiting then gives up
 - **`fn eof(&self)`**
   no more input from this side (the program sees the end of its input)
@@ -59452,10 +59460,11 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
   a client's request on a new stream -> its id (None: no stream may open now)
 - **`fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool`**
   a server's final answer head on a stream (end: no body; a 204 or 304 has none, nor trailers:
-  without `end` it is refused, and so is a 1xx: informational's) -> whether it went
+  without `end` it is refused, and so is a 1xx: informational's, and a head the client would
+  find malformed: check_fields) -> whether it went (refused: another may still go)
 - **`fn informational(&mut self, stream: u32, fields: &[Field]) -> bool`**
   a server's 1xx head (103 Early Hints, 100 Continue; no 101, which HTTP/2 has not) -> whether it
-  went; another status is refused (respond's)
+  went; another status is refused (respond's), and so is a malformed head
 - **`fn send(&mut self, stream: u32, data: &[u8])`**
   data on a stream (what the windows do not take waits, and at a server what comes before its
   final head; an answer to HEAD takes none)
@@ -60551,8 +60560,10 @@ MAX_LOST_TIMES: usize = 4096
   the RTT sample when the largest of them is new, sent under congestion state `cc_gen` (the
   path in use) and ack-eliciting
 - **`fn detect_lost(&mut self, now: u64, rtt: &Rtt) -> Vec<(u64, SentPacket)>`**
-  the packets lost by packet threshold or time threshold (RFC 9002 6.1); sets loss_time to
-  when the next packet would be
+  the packets lost by packet threshold or time threshold (RFC 9002 6.1: packets in flight alone);
+  sets loss_time to when the next packet would be.  The records of the others (an ACK without
+  padding) go by the same thresholds without a loss, their send times kept as a lost one's: a
+  late ACK of one still parts two losses
 - **`fn discard(&mut self) -> Vec<SentPacket>`**
   every packet, gone (the space's keys are dropped)
 
@@ -60681,9 +60692,8 @@ MAX_PIECES: usize = 4096
 - **`fn read(&mut self, out: &mut [u8]) -> (usize, bool)`**
   reads in order -> (bytes, the FIN reached); a reset stream reads nothing
 - **`fn all_in(&self) -> bool`**
-  every byte up to the final size came, read or not (after a stop: what had come by then,
-  later pieces are not kept), or the peer reset the stream -- a STOP_SENDING says nothing
-  more then
+  every byte up to the final size came, read or not (after a stop too, though none is kept), or
+  the peer reset the stream -- a STOP_SENDING says nothing more then
 - **`fn discard(&mut self)`**
   the program stopped reading (STOP_SENDING): the bytes kept go with their memory; what
   came stays known (all_in)

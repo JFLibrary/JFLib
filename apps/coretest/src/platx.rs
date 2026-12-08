@@ -248,6 +248,7 @@ fn stream_byte(i: usize) -> u8 {
 /// the write timeout), write_all ends at it, not when all is through; without a write timeout too; past
 /// it no write begins, and taken off again writes go on
 fn tcp_write_deadline(t: &mut T, ip: IpAddr, fam: &str) {
+    use core::sync::atomic::{AtomicBool, Ordering};
     for timeout in [Some(2000u32), None] {
         let made = (|| {
             let l = TcpListener::bind(&SocketAddr::new(ip, 0)).ok()?;
@@ -261,36 +262,70 @@ fn tcp_write_deadline(t: &mut T, ip: IpAddr, fam: &str) {
         };
         c.set_write_timeout(timeout);
         peer.set_read_timeout(Some(5000));
-        // 64 KiB, then 5 ms of rest: some 12 MB/s at most
+        // 64 KiB, then 5 ms of rest: some 12 MB/s at most; told to stop, it goes with what it has not read
+        // (the writer's connection is reset then)
+        let stop = alloc::sync::Arc::new(AtomicBool::new(false));
+        let s2 = stop.clone();
         let reader = plat::thread_spawn(0, alloc::boxed::Box::new(move || {
             let mut buf = alloc::vec![0u8; 64 << 10];
             while let Ok(1..) = peer.read(&mut buf) {
+                if s2.load(Ordering::SeqCst) {
+                    break;
+                }
                 plat::sleep_ms(5);
             }
         }));
-        let msg = alloc::vec![7u8; 8 << 20];
-        let t0 = plat::time_us();
-        c.set_write_deadline(Some(t0 + 400_000));
-        // (64 parts at most, 512 MB: more than any send buffer holds)
-        let mut r = Ok(());
-        for _ in 0..64 {
-            r = c.write_all(&msg);
-            if r.is_err() {
-                break;
+        let (tx, rx) = channel(1);
+        let writer = plat::thread_spawn(0, alloc::boxed::Box::new(move || {
+            let msg = alloc::vec![7u8; 8 << 20];
+            let t0 = plat::time_us();
+            c.set_write_deadline(Some(t0 + 400_000));
+            // (64 parts at most, 512 MB: more than any send buffer holds)
+            let mut r = Ok(());
+            for _ in 0..64 {
+                r = c.write_all(&msg);
+                if r.is_err() {
+                    break;
+                }
             }
-        }
-        let ms = (plat::time_us() - t0) / 1000;
-        let after = c.write(b"x").map_err(|e| e.kind);
-        c.set_write_deadline(None);
-        c.set_write_timeout(Some(5000));
-        let again = c.write(b"x").map_err(|e| e.kind);
-        drop(c);
-        if let Some(h) = reader {
+            let ms = (plat::time_us() - t0) / 1000;
+            let after = c.write(b"x").map_err(|e| e.kind);
+            c.set_write_deadline(None);
+            c.set_write_timeout(Some(5000));
+            let again = c.write(b"x").map_err(|e| e.kind);
+            let _ = tx.send((r.map_err(|e| e.kind), ms, after, again));
+        }));
+        // writes that go on past the deadline are ended after 10 s by the peer's reset
+        let got = rx.recv_timeout(10_000);
+        stop.store(got.is_err(), Ordering::SeqCst);
+        for h in [writer, reader].into_iter().flatten() {
             h.join();
         }
-        t.check(&format!("tcp {} write deadline (400 ms, write timeout {:?}): a slow reader's write_all ends at it ({:?} after {} ms), none begins after it ({:?}), taken off one goes ({:?})", fam, timeout, r.map_err(|e| e.kind), ms, after, again),
-                r.map_err(|e| e.kind) == Err(NetErrorKind::TimedOut) && (350..1500).contains(&ms) && after == Err(NetErrorKind::TimedOut) && again == Ok(1));
+        match got {
+            Ok((r, ms, after, again)) => t.check(&format!("tcp {} write deadline (400 ms, write timeout {:?}): a slow reader's write_all ends at it ({:?} after {} ms), none begins after it ({:?}), taken off one goes ({:?})", fam, timeout, r, ms, after, again),
+                r == Err(NetErrorKind::TimedOut) && (350..1500).contains(&ms) && after == Err(NetErrorKind::TimedOut) && again == Ok(1)),
+            Err(_) => t.check(&format!("tcp {} write deadline (400 ms, write timeout {:?}): a slow reader's write_all ends at it (none after 10 s)", fam, timeout), false),
+        }
     }
+    // a rest of less than a millisecond is time too: a write with room ends with TimedOut only once the
+    // deadline passed
+    let pair = (|| {
+        let l = TcpListener::bind(&SocketAddr::new(ip, 0)).ok()?;
+        let c = TcpStream::connect(&l.local_addr().ok()?, 2000).ok()?;
+        let (p, _) = l.accept_timeout(2000).ok()??;
+        Some((c, p))
+    })();
+    let Some((c, _peer)) = pair else { return t.check(&format!("tcp {} write deadline: connect", fam), false) };
+    let (mut went, mut early) = (0, 0);
+    for i in 0..200u64 {
+        let by = plat::time_us() + 200 + i * 7 % 700;
+        c.set_write_deadline(Some(by));
+        match c.write(b"x") {
+            Ok(_) => went += 1,
+            Err(_) => early += (plat::time_us() < by) as u32,
+        }
+    }
+    t.check(&format!("tcp {} write deadline less than a millisecond away: no write ends before it ({went} of 200 went, {early} ended early)", fam), early == 0 && went > 0);
 }
 
 /// a write timeout bounds each wait for room in the send buffer, not the whole write: write_all

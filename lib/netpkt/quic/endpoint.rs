@@ -144,6 +144,22 @@ fn initial_close(client_dcid: &[u8], client_scid: &[u8], our_scid: &[u8], code: 
     out
 }
 
+/// whether a client's Initial opens under the keys of its Destination Connection ID (RFC 9001 5.2;
+/// after a Retry that is the ID the Retry gave, or whichever the client chose instead)
+fn opens(d: &[u8], h: &packet::Header) -> bool {
+    let (client, _) = crypto::Keys::initial(h.dcid);
+    let Some(mut p) = d.get(..h.end).map(Vec::from) else { return false };
+    let Some((pn_len, pn)) = packet::unprotect(&mut p, h.pn_offset, h.end, &client.header) else { return false };
+    let hdr = h.pn_offset + pn_len;
+    if h.end < hdr + 16 {
+        return false;
+    }
+    let (aad, rest) = p.split_at_mut(hdr);
+    let (body, tag) = rest.split_at_mut(h.end - hdr - 16);
+    // (the first packets of a connection: their number is the truncated one)
+    <[u8; 16]>::try_from(&*tag).is_ok_and(|tag| client.packet.open(pn, aad, body, &tag))
+}
+
 /// what to do with a datagram no connection took
 #[derive(Debug)]
 pub enum Action {
@@ -187,18 +203,21 @@ pub fn unknown(d: &[u8], from: &Addr, policy: &Policy, now_ms: u64, random: [u8;
                 return Action::Drop;
             }
             let checked = if h.token.is_empty() { None } else { policy.tokens.check(h.token, from, now_ms) };
+            // the refusal of a token is for an Initial that is valid otherwise (RFC 9000 8.1.2): one
+            // that does not open is no client's, and dropped
+            let refuse = || if opens(d, &h) { Action::Answer(initial_close(h.dcid, h.scid, &random[8..8 + CID_LEN], INVALID_TOKEN)) } else { Action::Drop };
             let first = |odcid: &[u8], retried: bool, validated: bool| First { dcid: Vec::from(h.dcid), scid: Vec::from(h.scid), odcid: Vec::from(odcid), retried, validated, from: *from };
             match checked {
                 // the second Initial goes to the ID the Retry gave (RFC 9000 7.3: that ID becomes
                 // retry_source_connection_id); another with the token is refused
                 Some(TokenKind::Retry { odcid, retry_scid }) if retry_scid == h.dcid => Action::Accept(first(&odcid, true, true)),
-                Some(TokenKind::Retry { .. }) => Action::Answer(initial_close(h.dcid, h.scid, &random[8..8 + CID_LEN], INVALID_TOKEN)),
+                Some(TokenKind::Retry { .. }) => refuse(),
                 Some(TokenKind::New) => Action::Accept(first(h.dcid, false, true)),
                 // a Retry token that does not hold (expired, another address): the client took a
                 // Retry already and would ignore a second one -- INVALID_TOKEN at once instead
                 // of its handshake timing out (RFC 9000 8.1.2), whatever the policy says now (a
                 // server that asked for Retry when its table was full may not now)
-                None if h.token.first() == Some(&b'R') => Action::Answer(initial_close(h.dcid, h.scid, &random[8..8 + CID_LEN], INVALID_TOKEN)),
+                None if h.token.first() == Some(&b'R') => refuse(),
                 None if policy.retry => {
                     let mut scid = [0u8; CID_LEN];
                     scid.copy_from_slice(&random[8..8 + CID_LEN]);
