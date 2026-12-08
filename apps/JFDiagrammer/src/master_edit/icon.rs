@@ -70,9 +70,15 @@ impl Default for IconEd {
     }
 }
 
-/// Symbol bearbeiten for the target's master
+/// Symbol bearbeiten for the commands' master (the master window's, the explorer's)
 pub(crate) fn open(app: &mut Diagrammer, ui: &mut Ui) {
-    let Some(target) = ops::target(app) else { return };
+    if let Some(t) = ops::target(app) {
+        open_for(app, ui, t);
+    }
+}
+
+/// Symbol bearbeiten for this master
+pub(crate) fn open_for(app: &mut Diagrammer, ui: &mut Ui, target: Target) {
     let Some(doc) = ops::doc_of(app, target) else { return };
     let m = master(target);
     if doc.master(m).is_none() {

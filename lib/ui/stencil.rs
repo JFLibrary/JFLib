@@ -50,8 +50,9 @@
 // of StencilPanel::other_kinds (shapes dragged from the app's canvas): DroppedData with the same
 // place (the app reads ui.drop_data() in that pass).  Its title shows a pencil (IC_EDIT) before
 // the name, and with SD_DIRTY a "*" after it; screen readers hear labels.editing and
-// labels.changed as the tab's description.  Keys on a focused tile that the panel does not use
-// come to the app as TileKey (Del, F2, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+Left, Ctrl+Right).
+// labels.changed as the tab's description.  Keys on a focused tile of an editable stencil that the
+// panel does not use come to the app as TileKey (Del, F2, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A,
+// Ctrl+Left, Ctrl+Right); other stencils' tiles leave them to the app's shortcuts.
 // Screen readers and scripts: the panel is a box named labels.panel; the title rows are tabs
 // (K_TAB, selected = active: `click tab:"Allgemein"`, `expect tab:"Allgemein" selected`) --
 // a vertical tab list is what the title rows are, and scripts and the platforms' screen
@@ -317,7 +318,8 @@ pub enum StencilEvent {
     /// (JD50) a drag of StencilPanel::other_kinds was dropped onto the SD_EDITABLE stencil: at
     /// `before` in its tiles, `quick` into the quick part (its content: ui.drop_data() in this pass)
     DroppedData { stencil: u32, before: usize, quick: bool },
-    /// (JD50) a key on a focused tile that the panel leaves to the app: VK_DELETE, VK_F2, or
+    /// (JD50) a key on a focused tile of an SD_EDITABLE stencil that the panel leaves to the app:
+    /// VK_DELETE, VK_F2, or
     /// VK_C, VK_X, VK_V, VK_A, VK_LEFT, VK_RIGHT with MOD_CTRL (key = vk | mods << 16)
     TileKey { stencil: u32, tile: u32, key: u32 },
     /// "More shapes" or the empty state's link: the app opens its menu at `at` (window px, the
@@ -1011,8 +1013,11 @@ impl Ui {
                 self.wp.ctx.focus_visible = true;
                 self.repass();
             }
-            // (JD50) the keys the panel leaves to the app (an editable stencil's Del, F2 ...)
-            if let Some((stencil, tile)) = tile_of(p, st.items[f]) {
+            // (JD50) the keys the panel leaves to the app: an editable stencil's Del, F2 ... (the
+            // tiles of other stencils keep them for the app's own shortcuts: a tile dragged onto the
+            // page keeps the focus, and F2 then edits the dropped shape's text)
+            let editable = |key: u32| p.stencils.iter().any(|s| s.key == key && s.flags & SD_EDITABLE != 0);
+            if let Some((stencil, tile)) = tile_of(p, st.items[f]).filter(|(k, _)| editable(*k)) {
                 let tile = tile.key;
                 for (vk, mods) in [(VK_DELETE, 0), (VK_F2, 0), (VK_C, MOD_CTRL), (VK_X, MOD_CTRL), (VK_V, MOD_CTRL), (VK_A, MOD_CTRL), (VK_LEFT, MOD_CTRL), (VK_RIGHT, MOD_CTRL)] {
                     if self.kb_chord(vk, mods) {

@@ -246,7 +246,7 @@ fn subtree(doc: &Document, s: ShapeRef, out: &mut Vec<SheetRef>) {
     }
 }
 
-/// Master-Shape bearbeiten: the target's master in the window
+/// Master-Shape bearbeiten (the explorer's master) in the window
 pub(crate) fn open_target(app: &mut Diagrammer, ui: &mut Ui) {
     match super::ops::target(app) {
         Some(super::ops::Target::Stencil(key, m)) => open(app, ui, Src::Stencil(key, m)),

@@ -48,17 +48,16 @@ pub(crate) static TILE_MENU: [Mi; 3] = [Mi::Item(crate::master_edit::MI_COPY, "K
 // (JD50, RK-08) a tile of an editable stencil: the clipboard rows, Löschen, Umbenennen, Master
 // bearbeiten ▸ (master_edit.rs)
 // i18n
-pub(crate) static TILE_MENU_OWN: [Mi; 10] = [
+pub(crate) static TILE_MENU_OWN: [Mi; 9] = [
     Mi::Item(crate::master_edit::MI_CUT, "Ausschneiden", 0),
     Mi::Item(crate::master_edit::MI_COPY, "Kopieren", 0),
     Mi::Item(crate::master_edit::MI_PASTE, "Einfügen", 0),
     Mi::Item(MI_REMOVE_MASTER, "Löschen", 0),
     Mi::Sep,
     Mi::Item(crate::master_edit::MI_RENAME, "Umbenennen", 0),
-    Mi::Sub("Master bearbeiten", &[Mi::Cmd(MASTER_PROPS), Mi::Cmd(MASTER_ICON), Mi::Cmd(MASTER_EDIT)]),
+    Mi::Sub("Master bearbeiten", &[Mi::Item(crate::master_edit::MI_PROPS, "Master-Eigenschaften...", 0), Mi::Item(crate::master_edit::MI_ICON, "Symbol bearbeiten...", 0), Mi::Item(crate::master_edit::MI_EDIT, "Master-Shape bearbeiten", 0)]),
     Mi::Sep,
     Mi::Item(MI_ADD_FAVORITE, "Zu meinen Shapes hinzufügen", 0),
-    Mi::Sep,
 ];
 // (JD50, SL-08) Speichern unter, Schablone bearbeiten (checked while editable)
 // i18n
@@ -234,9 +233,14 @@ pub(crate) fn states(app: &mut Diagrammer, ui: &mut Ui) {
     // (JD50) the document stencil is saved with the drawing
     let editable = target_stencil(app).and_then(|k| app.stencils.get(k)).is_some_and(|l| l.editable && l.origin != stencils::Origin::Document);
     ui.cmd_state(STENCIL_SAVE, if editable { 0 } else { CF_DISABLED });
-    // (JD50) Einfügen in a tile's menu: a copied master or copied shapes
+    // (JD50) Einfügen in a tile's menu: a copied master or copied shapes; Master bearbeiten ▸ waits
+    // for the master window when the tile is the drawing's (or the window is open: another one)
     let paste = crate::master_edit::can_paste(app);
     ui.cmd_state(crate::master_edit::MI_PASTE, if paste { 0 } else { CF_DISABLED });
+    let (props, edit) = crate::master_edit::tile_rows(app);
+    ui.cmd_state(crate::master_edit::MI_PROPS, if props { 0 } else { CF_DISABLED });
+    ui.cmd_state(crate::master_edit::MI_ICON, if props { 0 } else { CF_DISABLED });
+    ui.cmd_state(crate::master_edit::MI_EDIT, if edit { 0 } else { CF_DISABLED });
 }
 
 /// the Shapes panel
@@ -370,8 +374,10 @@ fn handle(app: &mut Diagrammer, ui: &mut Ui, ev: StencilEvent) {
         }
         StencilEvent::TileMenu { stencil, tile, .. } => {
             st.menu_tile = Some((stencil, tile as usize));
-            // (JD50) the tile is the master commands' target now, not the explorer's master
+            // (JD50) the tile is the master commands' target now, not the explorer's master; its
+            // rows' states at once
             app.more.masters.ops.pick = None;
+            states(app, ui);
             let st = &mut app.stencils;
             let own = st.get(stencil).is_some_and(|l| l.editable);
             // at the pointer, or for the menu key at the tile with its first row focused

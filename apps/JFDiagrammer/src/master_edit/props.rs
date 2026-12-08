@@ -98,9 +98,15 @@ fn join(kind: i32, mode: i32, unscaled: i32) -> u32 {
     bit | m | if unscaled == 0 { scale } else { 0 }
 }
 
-/// Master-Eigenschaften for the target's master
+/// Master-Eigenschaften for the commands' master (the master window's, the explorer's)
 pub(crate) fn open(app: &mut Diagrammer, ui: &mut Ui) {
-    let Some(target) = ops::target(app) else { return };
+    if let Some(t) = ops::target(app) {
+        open_for(app, ui, t);
+    }
+}
+
+/// Master-Eigenschaften for this master
+pub(crate) fn open_for(app: &mut Diagrammer, ui: &mut Ui, target: Target) {
     let Some(doc) = ops::doc_of(app, target) else { return };
     let m = match target {
         Target::Stencil(_, m) | Target::Drawing(m) | Target::Window(m) => m,

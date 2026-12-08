@@ -4,9 +4,10 @@
 // from the page into a stencil (SL-10)
 //
 //   Target                       the master a command acts on: of an own stencil, of the drawing
-//   target(app)                  the edited master while the master window is open, else the tile
-//                                whose menu opened last (a tile of the document stencil: the
-//                                drawing's master)
+//   target(app)                  the commands' master (MASTER_PROPS ...): the edited one while the
+//                                master window is open, else the one the Zeichnungsexplorer chose
+//   tile_target(app)             the rows of a tile's menu and its keys: the tile's master (a tile of
+//                                the document stencil: the drawing's)
 //   toggle_edit / save_as / ask_close / order   the stencil commands
 //   toggle_document / refresh_document          Dokumentschablone anzeigen: a copy of the
 //                                drawing's masters (no pages), copied again when the drawing
@@ -98,13 +99,20 @@ pub(crate) fn target(app: &Diagrammer) -> Option<Target> {
     if let Some(m) = super::window::edited(app) {
         return Some(Target::Window(m));
     }
-    if let Some(p) = app.more.masters.ops.pick {
-        return Some(p);
-    }
+    app.more.masters.ops.pick
+}
+
+/// the master of the tile whose menu opened last (or that took a key)
+pub(crate) fn tile_target(app: &Diagrammer) -> Option<Target> {
     let (key, k) = app.stencils.menu_tile?;
     let l = app.stencils.get(key)?;
     let m = l.entries.get(k)?.master;
     Some(if l.origin == Origin::Document { Target::Drawing(m) } else { Target::Stencil(key, m) })
+}
+
+/// whether a target may be changed now (the drawing's masters wait while the master window is open)
+pub(crate) fn changeable(app: &Diagrammer, t: Target) -> bool {
+    !matches!(t, Target::Drawing(_)) || !super::window::is_open(app)
 }
 
 /// the document a target's master lives in
@@ -505,13 +513,18 @@ pub(crate) const MI_CUT: u32 = 0x7390;
 pub(crate) const MI_COPY: u32 = 0x7391;
 pub(crate) const MI_PASTE: u32 = 0x7392;
 pub(crate) const MI_RENAME: u32 = 0x7393;
+/// Master bearbeiten ▸ in a tile's menu
+pub(crate) const MI_PROPS: u32 = 0x7394;
+pub(crate) const MI_ICON: u32 = 0x7395;
+pub(crate) const MI_EDIT: u32 = 0x7396;
 
 /// a row of a tile's menu -> handled
 pub(crate) fn tile_command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
-    if !matches!(id, MI_CUT | MI_COPY | MI_PASTE | MI_RENAME) {
+    if !matches!(id, MI_CUT | MI_COPY | MI_PASTE | MI_RENAME | MI_PROPS | MI_ICON | MI_EDIT) {
         return false;
     }
     let Some((key, k)) = app.stencils.menu_tile else { return true };
+    let t = tile_target(app).filter(|&t| changeable(app, t));
     match id {
         MI_CUT => {
             copy(app, key, k);
@@ -519,7 +532,21 @@ pub(crate) fn tile_command(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
         }
         MI_COPY => copy(app, key, k),
         MI_PASTE => paste(app, ui, key, Some(k)),
-        _ => super::props::open(app, ui),
+        MI_ICON => {
+            if let Some(t) = t {
+                super::icon::open_for(app, ui, t);
+            }
+        }
+        MI_EDIT => match t {
+            Some(Target::Stencil(key, m)) if !super::window::is_open(app) => super::window::open(app, ui, super::window::Src::Stencil(key, m)),
+            Some(Target::Drawing(m)) => super::window::open(app, ui, super::window::Src::Drawing(m)),
+            _ => {}
+        },
+        _ => {
+            if let Some(t) = t {
+                super::props::open_for(app, ui, t);
+            }
+        }
     }
     ui.repass();
     true
@@ -573,7 +600,11 @@ pub(crate) fn tile_key(app: &mut Diagrammer, ui: &mut Ui, key: u32, k: usize, co
         }
         (VK_V, true) if editable => paste(app, ui, key, Some(k + 1)),
         (VK_DELETE, false) if editable => stencils::remove_master(app, ui, key, k),
-        (VK_F2, false) if editable => super::props::open(app, ui),
+        (VK_F2, false) if editable => {
+            if let Some(t) = tile_target(app).filter(|&t| changeable(app, t)) {
+                super::props::open_for(app, ui, t);
+            }
+        }
         (VK_LEFT, true) | (VK_RIGHT, true) if editable => {
             let to = if vk == VK_LEFT { k.saturating_sub(1) } else { k + 2 };
             if to != k {

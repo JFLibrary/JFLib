@@ -30,7 +30,16 @@ use ui::*;
 use crate::commands::*;
 use crate::Diagrammer;
 
-pub(crate) use ops::{ask_close, can_paste, delete_document_master, dropped_shapes, into_document, master_from_shapes, refresh_document, save_as, tile_command, tile_key, MI_COPY, MI_CUT, MI_PASTE, MI_RENAME};
+pub(crate) use ops::{ask_close, can_paste, delete_document_master, dropped_shapes, into_document, master_from_shapes, refresh_document, save_as, tile_command, tile_key, MI_COPY, MI_CUT, MI_EDIT, MI_ICON, MI_PASTE, MI_PROPS, MI_RENAME};
+
+/// whether the rows Master-Eigenschaften / Symbol bearbeiten and Master-Shape bearbeiten of the tile
+/// whose menu opens can run
+pub(crate) fn tile_rows(app: &Diagrammer) -> (bool, bool) {
+    match ops::tile_target(app) {
+        Some(t) => (ops::changeable(app, t), !window::is_open(app)),
+        None => (false, false),
+    }
+}
 pub(crate) use props::pattern_row;
 pub(crate) use window::{bar, is_open};
 
@@ -118,7 +127,7 @@ pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
             Some(_) => true,
             None => false,
         },
-        MASTER_EDIT => !open && matches!(ops::target(app), Some(ops::Target::Stencil(..) | ops::Target::Drawing(_))),
+        MASTER_EDIT => !open && matches!(ops::target(app), Some(ops::Target::Drawing(_))),
         MASTER_CLOSE | MASTER_DISCARD | MASTER_FIT => open,
         INSTANCE_MASTER => window::shape_master(app).is_some(),
         STYLE_DEFINE => app.opened.is_some() && !open,
