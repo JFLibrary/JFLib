@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - `geom::height` (game 2 wave 1c): `Heightfield` (f32 heights with spacing, origin and up to 8 weight layers; bilinear `height` and `normal`, `surface` on render3d's triangle split, `mesh` of a region for collision, `layer_weights`, `downsampled`, `checksum`) and `Landscape`, game 2's deterministic test landscape
 - (game 2 wave 2c) `geom::subdiv`: Catmull-Clark subdivision surfaces from cages (`Cage`, `Crease`, `Step`) with semi-sharp creases, builders, extrude / solidify / offset; `geom::skin`: bone-heat weights (`Skeleton`, `Bone`, `Rule`, `Options`, `weights`), `transfer` between meshes, `rigid`, linear blend skinning (`deform`), `bone_distance`; `geom::shape`: copies along a path, jitter, bend, ellipse
+- (GameCAD GC3) `plan`: the plan geometry of a town from a network of drawn ways: `Network::build` (lines with widths and corner radii, rings; issues as `Issue`), `streets()` (the street area as pieces with clean junctions and squares, without round caps), `Streets::blocks` (the land between the streets), `parcels` (`ParcelOptions`: front widths, depth, seed; slivers, spikes and land-locked pieces go to a neighbour or the yard; each parcel's fronts are what it holds at the end; `MIN_LAND_TIP`), `bridges` (where a way crosses water) and queries (`Nearest`, `Components`)
 
 ## [0.2.2] - 2026-12-02
 
