@@ -995,6 +995,8 @@ dependencies = [
 name = "jflib-geom"
 version = "0.2.2"
 dependencies = [
+ "jflib-gfx",
+ "jflib-img-png",
  "jflib-rt",
 ]
 
