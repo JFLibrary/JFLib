@@ -131,7 +131,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
   <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/rendezvous.rs](#netchansrcrendezvousrs) · [src/seal.rs](#netchansrcsealrs) · [src/host.rs](#netchansrchostrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
@@ -86447,6 +86447,507 @@ MERGE_RATIO: f64 = 1e-9
 - **`fn rounded_rect(w: f64, h: f64, r: f64, n: usize) -> Vec<[f64; 2]>`**
   a rectangle `w` x `h` centred on the origin with corners rounded by radius `r` (at most half the shorter
   side), `n` segments per corner, counter-clockwise
+
+### `geom/src/plan.rs`
+
+Source: [`lib/geom/src/plan.rs`](../lib/geom/src/plan.rs)
+
+```text
+plan -- plane geometry of maps and town plans (docs/GAMECAD.md, stage GC3): a network of centre lines with
+widths becomes street areas with clean crossings and junctions, the land between the streets blocks, a block
+its parcels along the street fronts, and where a street crosses water, a bridge.  Nothing in it knows a game
+or an editor: metres, x east, y north, any scale a CAD or a game uses.
+
+  Network::build(lines, options)    centre lines (Line: points, a width or one per point, a corner radius,
+                                     open or closed) noded into a planar graph: crossings, T-junctions and
+                                     ends that nearly touch (within Options::snap) found; Node (end, joint,
+                                     junction, crossing; its arms counter-clockwise), Edge (a piece of a
+                                     line between two nodes, its positions along the line), Face (the
+                                     bounded faces with their holes); Issue: what was left out or repaired
+  Network::streets()                Streets: the street area as Pieces that do not overlap, each owned by
+                                     an edge or a junction (Owner); every boundary edge says what it faces
+                                     (Facing: a street's side, a rounded corner, the seam to the next piece)
+  Streets::blocks(net, region)      Block: the land between the streets (a bounded face of the graph shrunk
+                                     to the street edges), with holes; inside a region also the land at its
+                                     outline; tiny and covered faces reported, not returned
+  parcels(block, options)           Parcel: a block cut along its street fronts, widths from a range and a
+                                     seed, cuts square to the front, a corner parcel on two streets, the
+                                     back in the middle between opposite fronts or at a depth (the land
+                                     behind left as yard); each parcel with its fronts and their streets
+  bridges(net, streets, water)      Bridge: where a street's centre line runs over water, the span along
+                                     it, the points on the banks, the deck (street area over the water)
+  queries                           locate (a point in contours, exact), area, polygon_distance, touches,
+                                     overlap_area; Network::nearest / distance / components / dead_ends /
+                                     line_length; Streets::locate / touching / outline / area / piece_of
+
+How the network is noded: the lines are cleaned (repeated points dropped; a line with a bad width, radius or
+coordinate or without length is left out with an Issue), then each open end within `snap` of another line
+moves onto it (a vertex or a crossing first, else the foot on the nearest segment), in the order of the lines.
+All segments go on region's integer grid (2^30 steps across the network's box) and through its snap rounding,
+so every crossing, every end on another line and every collinear overlap becomes a shared grid vertex, decided
+exactly, the same everywhere.  An end moved onto a segment is placed on a grid point whose pixel that segment
+passes, so the T is guaranteed.  Nodes are the vertices of degree other than 2 and those where the line
+changes; a closed line without a crossing gets one at its smallest vertex.  Arms are sorted by the exact angle
+of their first grid segment, faces traced as cycles (exact areas in i128), holes found by exact point tests.
+
+How the street area is built: each node of degree 3 or more gets a junction polygon: per arm its mouth across
+the street at distance s, between two neighbouring arms the corner (a circular fillet of the smaller of the two
+lines' radii, tangent to both street edges, on polyline arms found segment by segment; reduced when the arm is
+too short; a sharp corner; where the edges would meet at less than 60 degrees and no fillet of MIN_LAND_TIP / 2
+rounds them, a cut across where the land between them is MIN_LAND_TIP wide, so no needle of land is left; a
+step where the edges run parallel; a round join on a reflex side).  s is the larger of the two tangent
+distances on the arm and at least where the arm's strip leaves the other arms' strips, at most half the edge
+(the whole one towards an end; a dead end barely longer than the junction goes to it whole).  Nodes joined by
+an edge shorter than their widest half-widths together, or shorter than the reaches their junctions want along
+it (fillet tangents and needle cuts on the first segments), make one junction (two crossings a step apart, a
+staggered junction, crossings at shallow angles): its arms' polylines begin behind their nodes so that their
+sides reach across, sorted about the nodes' centre.  Each edge's strip (a quad per segment with the widths at
+its ends, a round join on the outer side of each bend, a round cap at a dead end when Options::round_ends) is
+cut straight across at the mouths: the part between them is the edge's piece, the parts from the nodes to the
+mouths go with the junction, and so do the whole strips of a cluster's short edges.  Piece of edge e = its part
+minus the parts of the edges before it; piece of junction n = its polygon with its arms' parts, minus the
+edges' pieces (an edge keeps its strip where a junction's corner reaches past a mouth) and the junctions before
+it (region's exact Boolean operations).  So junctions and edges meet edge to edge at the mouths, no two pieces
+overlap, together they are the union, and a bend through a joint (two lines meeting end to end) is a join, not
+a junction.  A hole in a piece smaller than Options::min_area that no other piece fills is filled, and the
+slits rounding can leave (a boundary out to a point and straight back) are removed from every contour.
+
+Blocks are region's decomposition of [region, street area]: every piece of land with its boundary marks,
+mapped back to the street piece and its Facing.  Parcels are laid out along the fronts of each block (see
+parcels.rs): rays square to the front, ending in the middle between opposite fronts, corners resolved like
+Vanegas' beta strips, overlaps and gaps resolved by one decomposition with the block, and at the end no parcel
+left with a sharp tip, a narrow place or too little area (cut off and given to a neighbour or to yard land).
+
+Deterministic like the rest of geom: + - * / and correctly rounded square roots in f64, sin / cos / atan2
+from the portable math, sorting with unique keys, no unordered containers, the topology on integers.
+Messages are German, like the crate's errors.
+```
+
+- **`type Pt = [f64; 2]`**
+  a point in metres (x east, y north)
+
+```rust
+/// the narrowest line width (metres); thinner lines are left out with an Issue
+MIN_WIDTH: f64 = 0.01
+/// the widest line (metres)
+MAX_WIDTH: f64 = 1000.0
+/// the most points of all lines together
+MAX_POINTS: usize = 1 << 20
+/// The narrowest tip of land (metres) a junction leaves between two streets meeting at less than 60 degrees: where
+/// their edges would meet in a needle (or a fillet narrower than this rounds them), the junction cuts across where
+/// the land between them is this wide.
+MIN_LAND_TIP: f64 = 4.0
+```
+
+- **`struct Line`**
+  A centre line: a street, a lane, a path, a river.  `width` is the full width (both sides); `widths`, when not
+  empty, one per point instead (linear between them).  `radius`: the corners where this line meets another are
+  rounded by the smaller of the two radii.  `closed`: the last point joins the first (a ring road).
+  - `points: Vec<Pt>`
+  - `width: f64`
+  - `widths: Vec<f64>`
+  - `radius: f64`
+  - `closed: bool`
+
+**`impl Line`**
+
+- **`fn new(points: Vec<Pt>, width: f64) -> Line`**
+  an open line of one width, sharp corners
+- **`fn with_radius(mut self, radius: f64) -> Line`**
+  the same with a corner radius
+- **`fn with_widths(mut self, widths: Vec<f64>) -> Line`**
+  the same with a width per point
+- **`fn ring(mut self) -> Line`**
+  the same, closed
+
+- **`struct Options`**
+  How a network is noded and drawn.
+  - `snap: f64` -- an open end this near another line (metres) moves onto it: a near miss becomes a junction, an end
+    that overshoots a little is pulled back; 0: only exact contact counts
+  - `tolerance: f64` -- how far an arc's chords may stray from it (metres): the fillets, joins and caps
+  - `round_ends: bool` -- dead ends rounded (a half circle) instead of cut square
+  - `min_area: f64` -- land pieces smaller than this (square metres) are reported (Issue::TinyBlock), not returned as blocks
+
+- **`enum Bad`**
+  What was wrong with a line that was left out.
+  - `Width` -- the width is not a number in MIN_WIDTH..=MAX_WIDTH
+  - `Widths` -- `widths` is not empty and has not one width per point
+  - `Radius` -- the radius is negative or not finite
+  - `Point` -- a coordinate is not finite
+
+- **`enum Issue`**
+  What building a network, its street areas or its blocks repaired, reduced or left out.
+  - `BadLine { line: u32, why: Bad }` -- a line was left out
+  - `ZeroLength { line: u32 }` -- a line without length (fewer than two distinct points) was left out
+  - `Snapped { line: u32, end: bool, from: Pt, to: Pt }` -- an end of a line (`end`: the last point, else the first) moved onto another line
+  - `Overlap { lines: [u32; 2], at: Pt }` -- two lines lie on each other along a stretch; the stretch belongs to the first
+  - `RadiusReduced { node: u32, radius: f64 }` -- the corner radius at a node had to shrink for lack of room (the smallest radius used there)
+  - `TinyBlock { at: Pt, area: f64 }` -- a piece of land smaller than Options::min_area
+  - `CoveredFace { face: u32 }` -- a bounded face of the graph without land: the streets cover it
+
+**`impl Issue`**
+
+- **`fn message(&self) -> String`**
+  the issue in words (German)
+
+- **`enum NodeKind`**
+  What a node is.
+  - `End` -- a dead end: one arm
+  - `Joint` -- two arms: one line ends where another begins, or the node of a closed line without crossings
+  - `Junction` -- three or more arms, at most one line passing through (a T, a Y, lines meeting at their ends)
+  - `Crossing` -- two or more lines passing through
+
+- **`struct Arm`**
+  An arm of a node: the edge and whether it starts at the node (else it ends there).
+  - `edge: u32`
+  - `out: bool`
+
+- **`struct Node`**
+  A node of the network.
+  - `point: Pt`
+  - `kind: NodeKind`
+  - `arms: Vec<Arm>` -- counter-clockwise by the direction the edges leave in, from east
+  - `lines: Vec<u32>` -- the lines with an arm here, rising
+
+- **`struct Edge`**
+  An edge: the piece of a line between two nodes, in the line's direction.
+  - `line: u32`
+  - `from: u32`
+  - `to: u32`
+  - `points: Vec<Pt>`
+  - `widths: Vec<f64>` -- the full width at each point
+  - `start: f64` -- where it starts and ends along its line (metres from the line's first point; on a closed line the end may
+    pass the line's length)
+  - `end: f64`
+  - `length: f64`
+  - `radius: f64`
+
+- **`struct Face`**
+  A bounded face of the planar graph: its boundary counter-clockwise as (edge, along the edge's direction), its
+  area (between the centre lines) and the outer boundaries of the parts of the network inside it.
+  - `boundary: Vec<(u32, bool)>`
+  - `area: f64`
+  - `holes: Vec<Vec<(u32, bool)>>`
+
+- **`struct Network`**
+  The planar graph of a set of centre lines (Network::build).
+  - `nodes: Vec<Node>`
+  - `edges: Vec<Edge>`
+  - `faces: Vec<Face>`
+  - `issues: Vec<Issue>`
+  - `options: Options`
+  - `lines: u32` -- the number of lines it was built from
+
+- **`enum Owner`**
+  What a street piece belongs to.
+  - `Edge(u32)`
+  - `Node(u32)`
+
+- **`enum Facing`**
+  What a boundary edge of a street piece or a block lies on.
+  - `Side { line: u32, edge: u32, left: bool }` -- the side of a street: its line, the edge, left or right of the edge's direction
+  - `End { line: u32, edge: u32 }` -- the square or round end of a street at a dead end
+  - `Corner { node: u32, lines: [u32; 2] }` -- the corner of a junction between two of its arms (the fillet)
+  - `Seam(Owner)` -- inside the street area: the seam to another piece (a junction's mouth)
+  - `Outline` -- the outline of the region (blocks)
+  - `Other` -- something else
+
+**`impl Facing`**
+
+- **`fn line(&self) -> Option<u32>`**
+  the line of a street side or end
+- **`fn is_front(&self) -> bool`**
+  a street's side, end or corner: where a parcel has its front
+
+- **`struct Piece`**
+  A piece of the street area: outer contours counter-clockwise, holes clockwise, and per contour what each edge
+  (from point i to point i + 1) faces.
+  - `owner: Owner`
+  - `contours: Vec<Vec<Pt>>`
+  - `facing: Vec<Vec<Facing>>`
+  - `area: f64`
+
+- **`struct Streets`**
+  The street area of a network (Network::streets): pieces that do not overlap.
+  - `pieces: Vec<Piece>`
+  - `issues: Vec<Issue>`
+
+- **`struct Block`**
+  A block: land between streets, outer contour counter-clockwise first, holes clockwise; per contour what each
+  edge faces.  `face`: the face of the graph it lies in; `outline`: it touches the region's outline.
+  - `contours: Vec<Vec<Pt>>`
+  - `facing: Vec<Vec<Facing>>`
+  - `face: Option<u32>`
+  - `area: f64`
+  - `outline: bool`
+
+- **`struct Blocks`**
+  The blocks of a network and what was too small for one.
+  - `blocks: Vec<Block>`
+  - `issues: Vec<Issue>`
+
+- **`struct ParcelOptions`**
+  How a block is cut into parcels.
+  - `min_width: f64` -- the range of front widths (metres)
+  - `max_width: f64`
+  - `max_depth: f64` -- the deepest a parcel reaches from its front (metres; an old town's plots are 20 to 40 m deep); f64::INFINITY:
+    always to the middle of the block (or to the outline of an open one)
+  - `seed: u64` -- the widths are drawn from this seed (the same seed, the same parcels)
+  - `corner_turn: f64` -- a front that turns by more than this (degrees, towards the block) is a corner: a corner parcel takes it
+  - `min_rest: f64` -- with a finite depth, land left behind the parcels from this area on (square metres) stays yard land
+    (Parcels::rest); smaller gaps join the parcel next to them.  (Every parcel also gets at least min(3 m,
+    min_width / 2) between facing edges, convex corners of PARCEL_MIN_ANGLE and min_width² / 4 in area.)
+
+- **`struct Front`**
+  A stretch of a parcel's boundary on a street: what it faces, its points, its length.
+  - `facing: Facing`
+  - `points: Vec<Pt>`
+  - `length: f64`
+
+- **`struct Parcel`**
+  A parcel: its contours (outer counter-clockwise first), its fronts in order along the block's boundary,
+  whether it takes a corner (fronts on two streets), whether a width had to leave the range, its area.
+  - `contours: Vec<Vec<Pt>>`
+  - `fronts: Vec<Front>`
+  - `corner: bool`
+  - `out_of_range: bool` -- its width along a street (a corner parcel: one of its two) lies outside the range: the run of front was
+    too short for the range, or too long for a whole number of widths in it
+  - `area: f64`
+
+**`impl Parcel`**
+
+- **`fn front_length(&self) -> f64`**
+  the length of its fronts along streets and corners
+
+- **`struct Parcels`**
+  The parcels of a block and the land behind them that no parcel takes (each an outer contour and holes).
+  - `parcels: Vec<Parcel>`
+  - `rest: Vec<Vec<Vec<Pt>>>`
+
+- **`struct Bridge`**
+  Where a street's centre line runs over water: the edge, its line, the water body (an index into the list
+  given), the points on the banks, their positions along the line, the span between them (metres along the
+  centre line), the street's width there and the deck (the street area over the water; a junction on the
+  water is not part of it).
+  - `edge: u32`
+  - `line: u32`
+  - `water: u32`
+  - `from: Pt`
+  - `to: Pt`
+  - `start: f64`
+  - `end: f64`
+  - `span: f64`
+  - `width: f64`
+  - `deck: Vec<Vec<Pt>>`
+
+- **`struct Nearest`**
+  The point of a network nearest to a given one: the edge, its line, the point, the distance, and where it lies
+  along the line.
+  - `edge: u32`
+  - `line: u32`
+  - `point: Pt`
+  - `distance: f64`
+  - `position: f64`
+
+- **`struct Components`**
+  The connected parts of a network: their number, the part of each node and of each edge (0, 1, ... in the
+  order of their first node).
+  - `count: u32`
+  - `of_node: Vec<u32>`
+  - `of_edge: Vec<u32>`
+
+### `geom/src/plan/area.rs`
+
+Source: [`lib/geom/src/plan/area.rs`](../lib/geom/src/plan/area.rs)
+
+```text
+area -- the street area of a network: a strip per edge (quads, round joins on the outer side of bends, round
+caps at dead ends on request), a junction polygon per node of three or more arms (mouths, fillets, sharp
+corners, chamfers, steps, round joins), and the pieces without overlaps through region's Boolean operations,
+each boundary edge with what it faces
+```
+
+**`impl Network`**
+
+- **`fn streets(&self) -> Result<Streets, Error>`**
+  The street area: a piece per junction (a node of three or more arms, or a cluster of them) and per edge,
+  none overlapping another; the junctions' pieces first, then the edges' in their order.  An edge's piece is
+  its strip between the mouths of the junctions at its ends, cut straight across there; a junction's piece is
+  its polygon with the parts of its arms' strips up to the mouths (and the strips of a cluster's short
+  edges), less what the edges' pieces and the junctions before it take.  Err only when region's limits are
+  exceeded.
+
+**`impl Streets`**
+
+- **`fn locate(&self, p: Pt) -> Option<usize>`**
+  the piece that holds `p` (inside or on its boundary; the first by index)
+- **`fn touching(&self, contours: &[Vec<Pt>], tol: f64) -> Vec<usize>`**
+  the pieces within `tol` of a region given by contours, rising
+- **`fn outline(&self) -> Result<Vec<Vec<Pt>>, Error>`**
+  the whole street area as one region (outer contours counter-clockwise, holes clockwise)
+- **`fn area(&self) -> f64`**
+  the street area in square metres
+- **`fn piece_of(&self, owner: Owner) -> Option<usize>`**
+  the piece of an edge or of a junction
+
+### `geom/src/plan/blocks.rs`
+
+Source: [`lib/geom/src/plan/blocks.rs`](../lib/geom/src/plan/blocks.rs)
+
+```text
+blocks -- the land between the streets: region's decomposition of [region, street area], every piece of land with
+what each boundary edge faces (back through the marks to the street piece), the face of the graph it lies in
+```
+
+**`impl Streets`**
+
+- **`fn blocks(&self, net: &Network, region: Option<&[Vec<Pt>]>) -> Result<Blocks, Error>`**
+  The blocks: every piece of land between the streets, inside `region` (closed contours, non-zero) or,
+  without one, inside the bounded faces of the network.  A block's outer contour comes first; `outline`
+  says it reaches the region's outline.  Land under Options::min_area is reported (Issue::TinyBlock),
+  slivers of rounding (under 1e-4 m², or thinner than a millimetre on average) are dropped silently, and
+  a bounded face without land is reported (Issue::CoveredFace).
+
+### `geom/src/plan/net.rs`
+
+Source: [`lib/geom/src/plan/net.rs`](../lib/geom/src/plan/net.rs)
+
+```text
+net -- the planar graph of centre lines: cleaning, snapping near misses, noding on region's grid (exact), nodes,
+edges along the lines, arms sorted by exact angles, faces as cycles with exact areas, holes; and the queries
+on the graph (nearest point, components, dead ends)
+```
+
+**`impl Network`**
+
+- **`fn build(lines: &[Line], options: &Options) -> Result<Network, Error>`**
+  The planar graph of `lines`.  Lines that cannot be used are left out with an Issue (and keep their
+  index); Err only beyond the limits (MAX_POINTS) or for options that are not numbers.
+- **`fn nearest(&self, p: Pt) -> Option<Nearest>`**
+  The point of the network nearest to `p` (None for an empty network).
+- **`fn distance(&self, p: Pt) -> f64`**
+  the distance from `p` to the nearest centre line (infinity for an empty network)
+- **`fn components(&self) -> Components`**
+  the connected parts
+- **`fn dead_ends(&self) -> Vec<u32>`**
+  the nodes with one arm (dead ends), rising
+- **`fn line_length(&self, line: u32) -> f64`**
+  the length of a line as it is in the network (its edges together; 0 for a line left out)
+
+### `geom/src/plan/parcels.rs`
+
+Source: [`lib/geom/src/plan/parcels.rs`](../lib/geom/src/plan/parcels.rs)
+
+```text
+parcels -- a block cut into parcels along its street fronts
+
+Each boundary loop of the block (the outer contour and the holes; the block lies on the left of each) is cut
+into elements: runs of front edges (a street's side or end), corners (a junction's fillet, or a vertex where
+the front turns towards the block by more than ParcelOptions::corner_turn), bends (where it turns away from
+the block by more, round a dead end's corners: the runs end there, each parcel square to its own edge, the
+wedge between them goes to a neighbour or stays yard) and blank stretches (the region's outline, anything
+else).  A corner gets a corner parcel with a width from the range on each street beside
+it; the rest of each run is cut into widths from the range (drawn from the seed, scaled to fill the run
+exactly; a run too short for the range goes to the corner parcels next to it, or is one parcel).
+
+The side of a parcel is a ray from its split point into the block, across the front (at a vertex the
+bisector of the two edges).  The ray ends in the middle between its front and an opposite one (a front edge
+whose direction into the block differs by more than about 110 degrees from the parcel's: where the ray is as
+far from that edge, its line or its ends, as from its own front), where it hits a blank edge or the boundary, at
+ParcelOptions::max_depth, or where it meets the other side ray of its parcel.  Between two opposite fronts
+this is the straight skeleton's middle line (also inside an acute corner, a triangle, a ring); fronts at
+about a right angle do not stop each other: their parcels overlap behind the corner parcel and the overlap
+goes to the corner parcel, then to the parcels of the longer run (the "beta strips" of Vanegas et al., 2012,
+which keep parcel sides square to the street instead of the skeleton's diagonal from the corner; the longer
+side of a block gets the deep parcels, the shorter side's parcels end at their backs).  Rather than the
+event simulation of a straight skeleton (fragile with parallel edges and simultaneous events), this needs
+only distances along rays and is local and deterministic.
+
+Each parcel is then the polygon of its front, its two rays and its back: the ends of more rays along its front
+(about every third of the smallest width; a corner parcel: the line between its two ray ends, or the point
+where they meet), so that the back follows the depth or the middle line.  These candidates
+and the block go through one decomposition: a face outside the block is dropped, a face covered by several
+candidates goes to a corner parcel, else to the one of the longer run, else to the nearer front; a face
+covered by none (land the rays did not reach) joins the parcel it shares the longest boundary with, or with a
+finite depth from ParcelOptions::min_rest on stays yard land (Parcels::rest); a thin spike left inside (under
+0.75 m wide on average) goes to the parcel it shares the most boundary with.  A scrap of front narrower than
+half the smallest width makes no parcel of its own.  So every parcel lies in its block and no two overlap.
+
+Last, no parcel may be a spike, a needle or a strip (tidy): a parcel needs at least min(3 m, half the smallest
+width) between any two of its edges that face each other across it, convex corners of at least
+PARCEL_MIN_ANGLE (20 degrees) and at least a quarter of the smallest width squared in area.  A sharp tip or a
+narrow place is cut off along a chord across it, where the parcel reaches that width (found by rays across the
+edge, walking away from the narrow side); a parcel too small, or one that eight cuts do not mend, goes whole.
+What is cut or taken goes to the neighbour it shares the longest boundary with, if that neighbour stays without
+a defect, else to the yard land; a parcel in several parts keeps the largest.  The tip of land a junction
+leaves (MIN_LAND_TIP, 4 m) is wider than that width, so a corner parcel there stays one.  At the very end each
+parcel's fronts are taken from what it holds (its edges on the block's front edges), and a parcel left without a
+front (land-locked behind neighbours that took its stretch) goes to a neighbour or the yard land like a defect.
+```
+
+- **`fn parcels(block: &Block, o: &ParcelOptions) -> Result<Parcels, Error>`**
+  Cut a block into parcels along its street fronts (the boundary edges facing a street's side, end or corner;
+  see the module comment of plan/parcels.rs for the rule).  Every parcel lies in the block, none overlaps
+  another, together with the rest they are the block.  A front width lies in the range unless a run of front
+  is too short for it (it then goes whole to one parcel, or to the corner parcels beside it); a corner parcel
+  has a width from the range on each of its two streets.  Err for a range or depth that are not numbers, or
+  beyond region's limits.
+
+*the last cleanup: no spikes, needles, strips*
+
+```rust
+/// The smallest inner angle (degrees) at a convex corner of a parcel; a sharper tip is cut off where the parcel is
+/// as wide as its smallest width.
+PARCEL_MIN_ANGLE: f64 = 20.0
+```
+
+### `geom/src/plan/util.rs`
+
+Source: [`lib/geom/src/plan/util.rs`](../lib/geom/src/plan/util.rs)
+
+```text
+util -- the small geometry of plan: vectors as [f64; 2], the location of a point in contours (exact), distances,
+arcs as chords, an interior point of a polygon, and the queries on polygons (area, distance, overlap)
+```
+
+- **`enum Location`**
+  Where a point lies in a region given by closed contours (outer contours and holes, filled where the winding
+  number is not 0).
+  - `Inside`
+  - `Boundary`
+  - `Outside`
+
+- **`fn locate(contours: &[Vec<Pt>], p: Pt) -> Location`**
+  The location of `p` in the contours (non-zero winding), decided exactly: on an edge is Boundary.
+
+- **`fn area(contours: &[Vec<Pt>]) -> f64`**
+  The area of contours: the sum of their signed areas (outer contours counter-clockwise count positive, holes
+  clockwise negative).
+
+- **`fn polygon_distance(a: &[Vec<Pt>], b: &[Vec<Pt>]) -> f64`**
+  The distance between two regions given by contours (0 when they overlap or touch): the nearest pair of
+  edges, or 0 when a point of one lies in the other.
+
+- **`fn touches(a: &[Vec<Pt>], b: &[Vec<Pt>], tol: f64) -> bool`**
+  whether two regions come within `tol` of each other (a parcel touches a street: tol a few centimetres)
+
+- **`fn overlap_area(a: &[Vec<Pt>], b: &[Vec<Pt>]) -> Result<f64, Error>`**
+  The area two regions share (each filled non-zero), through region's exact intersection.
+
+### `geom/src/plan/water.rs`
+
+Source: [`lib/geom/src/plan/water.rs`](../lib/geom/src/plan/water.rs)
+
+```text
+water -- where streets cross water: each edge's centre line clipped to each water body (its crossings with the
+water's boundary decided exactly, the pieces between them classified by their middle points), the span along
+the line, the points on the banks, and the deck: the edge's street piece over the water
+```
+
+- **`fn bridges(net: &Network, streets: &Streets, water: &[Vec<Vec<Pt>>]) -> Result<Vec<Bridge>, Error>`**
+  The bridges: for every water body (closed contours, filled non-zero; a river given as a line becomes one
+  through `Network::build(..).streets()?.outline()`) and every edge, each stretch of the edge's centre line over
+  the water.  In the order of the water bodies, then the edges, then along each edge.
 
 ### `geom/src/region.rs`
 

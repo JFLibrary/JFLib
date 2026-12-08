@@ -11,6 +11,10 @@ use alloc::vec::Vec;
 
 use crate::region::*;
 
+// plan (GameCAD GC3): networks, street areas, blocks, parcels, bridges; the pictures for review
+mod plan;
+mod plan_pictures;
+
 type Pt = [f64; 2];
 
 fn sq(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<Pt> {

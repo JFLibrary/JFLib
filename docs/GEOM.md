@@ -794,6 +794,15 @@ die UV in Metern der Teile durch sie. Die Karten stehen nach einem Bau in `DIR/t
 | `m.soft_move`, `m.jitter`, `m.bend`, `m.uv`, `geom.along`, `profile.ellipse` | Formen auf Meshes |
 
 
+## Ebene Pläne (GameCAD GC3)
+
+`plan` ([`lib/geom/src/plan.rs`](../lib/geom/src/plan.rs)) ist die Geometrie von Stadtplänen und Karten, für ein CAD
+wie für ein Spiel: Mittellinien mit Breiten werden ein ebener Graph (genoded mit dem Raster und dem Snap Rounding
+von `region.rs`), daraus Straßenflächen mit Kreuzungen und gerundeten Ecken als Stücke ohne Überlappung, die
+Baublöcke dazwischen, Parzellen entlang der Fronten eines Blocks und Brücken über Wasser, dazu die Abfragen der
+Prüfregeln. Aufbau, Entscheidungen, die Schnittstelle für GameCAD und die Tests stehen in
+[GAMECAD.md](GAMECAD.md), Abschnitt „Stand GC3: Geometrie“; die Unit-Tests in `lib/geom/src/tests/plan.rs`.
+
 ## Was JFScript braucht
 
 Was in Teil 1 fehlte und wie `modeltool` sich behilft. Gebaut wird es im Repository von JFScript, nach einem Ja des

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Die Welt, 16 px</title>
+  <circle class="body" fill="#DCDEE1" cx="8" cy="8" r="6.5" stroke="#1D2228"/>
+  <path class="ink" stroke="#1D2228" d="M8 2C5.5 4.5 5.5 11.5 8 14C10.5 11.5 10.5 4.5 8 2"/>
+  <path class="tint" stroke="#1F5FA8" d="M2 8.5H14"/>
+</svg>

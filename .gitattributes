@@ -17,6 +17,9 @@ apps/game2/content/stilprobe/*.jfs -text
 apps/coretest/tests/cms/** -text
 # formats::encoding's multi-byte indexes (tools/gen_encodings.py): little-endian words, byte for byte
 lib/formats/src/cjk.bin binary
+# GameCAD's plans (apps/gamecad/plans) are built into the program (include_bytes!) and must read back as the same bytes:
+# no line-ending conversion on checkout
+apps/gamecad/plans/*.citymap -text
 # game 2's town (apps/game2/content/stadt) is built into modeltool the same way (stadt.rs: the group stadt and the third
 # checksum line): no line-ending conversion
 apps/game2/content/stadt/*.jfs -text

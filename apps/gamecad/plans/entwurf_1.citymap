@@ -1,0 +1,5016 @@
+citymap 1
+name "Entwurf 1"
+world -1536.00 -1536.00 1536.00 1536.00
+next 562
+
+street 2
+  name "Bahnhofstraße"
+  class main
+  width 10.00
+  sidewalk 3.00
+  surface cobble
+  at -505.00 40.00
+  at -424.50 40.00
+
+street 3
+  name "Hohe Straße"
+  class main
+  width 9.00
+  sidewalk 2.00
+  surface cobble
+  at -420.00 40.00
+  at -270.00 40.00
+
+street 4
+  name "Brückenstraße"
+  class main
+  width 9.00
+  sidewalk 2.00
+  surface cobble
+  at -190.00 40.00
+  at -60.00 40.00
+  at 58.00 40.00
+  at 100.00 45.00
+
+street 5
+  name "Schloßstraße"
+  class main
+  width 8.00
+  sidewalk 1.50
+  surface paving
+  at 100.00 45.00
+  at 170.00 85.00
+  at 240.00 150.00
+  at 300.00 215.00
+  at 350.00 262.00
+  at 385.00 280.00
+
+street 6
+  name "Westwall"
+  class side
+  width 6.00
+  sidewalk 1.50
+  surface cobble
+  at -420.00 -170.00
+  at -420.00 230.00
+
+street 7
+  name "Ostwall"
+  class side
+  width 6.00
+  sidewalk 1.50
+  surface cobble
+  at -60.00 -170.00
+  at -60.00 230.00
+
+street 8
+  name "Nordwall"
+  class side
+  width 6.00
+  sidewalk 1.50
+  surface cobble
+  at -420.00 230.00
+  at 0.00 230.00
+
+street 9
+  name "Südwall"
+  class side
+  width 6.00
+  sidewalk 1.50
+  surface cobble
+  at -420.00 -170.00
+  at 0.00 -170.00
+
+street 10
+  name "Am Bahnhof"
+  class side
+  width 6.00
+  sidewalk 1.50
+  surface cobble
+  at -500.00 -65.00
+  at -500.00 150.00
+
+street 11
+  name "Gartenstraße"
+  class side
+  width 6.00
+  sidewalk 1.50
+  surface cobble
+  at -500.00 150.00
+  at -420.00 150.00
+
+street 12
+  name "Lindenstraße"
+  class side
+  width 6.00
+  sidewalk 1.50
+  surface cobble
+  at -500.00 -65.00
+  at -420.00 -65.00
+
+street 26
+  name "Landstraße nach Lindenhof"
+  class country
+  width 6.00
+  sidewalk 0.00
+  surface gravel
+  at -420.00 230.00
+  at -520.00 300.00
+  at -700.00 520.00
+  at -840.00 670.00
+
+street 27
+  name "Landstraße nach Erlenried"
+  class country
+  width 6.00
+  sidewalk 0.00
+  surface gravel
+  at 100.00 45.00
+  at 140.00 -150.00
+  at 200.00 -400.00
+  at 330.00 -650.00
+  at 480.00 -800.00
+
+street 28
+  name "Dorfstraße"
+  class side
+  width 6.00
+  sidewalk 1.00
+  surface gravel
+  open end
+  at 480.00 -800.00
+  at 760.00 -800.00
+
+street 29
+  name "Talstraße"
+  class country
+  width 6.00
+  sidewalk 0.00
+  surface gravel
+  open end
+  at -60.00 230.00
+  at -45.00 600.00
+  at -15.00 1000.00
+  at 40.00 1536.00
+
+lane 13
+  name "Webergasse"
+  width 4.00
+  surface cobble
+  at -345.00 -170.00
+  at -345.00 230.00
+
+lane 14
+  name "Schmiedgasse"
+  width 4.00
+  surface cobble
+  at -125.00 -170.00
+  at -125.00 230.00
+
+lane 15
+  name "Kirchgasse"
+  width 5.00
+  surface cobble
+  at -420.00 150.00
+  at -60.00 150.00
+
+lane 16
+  name "Hafnergasse"
+  width 4.00
+  surface cobble
+  at -420.00 -65.00
+  at -60.00 -65.00
+
+lane 17
+  name "Krämergasse"
+  width 4.00
+  surface cobble
+  at -268.00 70.00
+  at -268.00 150.00
+
+lane 18
+  name "Bäckergasse"
+  width 4.00
+  surface cobble
+  at -192.00 70.00
+  at -192.00 150.00
+
+lane 19
+  name "Salzgasse"
+  width 4.00
+  surface cobble
+  at -268.00 10.00
+  at -268.00 -65.00
+
+lane 20
+  name "Färbergasse"
+  width 4.00
+  surface cobble
+  at -192.00 10.00
+  at -192.00 -65.00
+
+lane 21
+  name "Küstergasse"
+  width 3.50
+  surface cobble
+  at -230.00 150.00
+  at -230.00 230.00
+
+lane 22
+  name "Mühlgasse"
+  width 3.50
+  surface cobble
+  at -230.00 -65.00
+  at -230.00 -170.00
+
+path 23
+  name "Uferweg"
+  kind bank
+  width 3.00
+  surface gravel
+  at 0.00 230.00
+  at 0.00 -300.00
+
+path 24
+  name "Festplatzweg"
+  kind footpath
+  width 3.00
+  surface gravel
+  at -150.00 -170.00
+  at -150.00 -300.00
+  at 0.00 -300.00
+
+path 25
+  name "Friedhofsweg"
+  kind footpath
+  width 2.50
+  surface gravel
+  open end
+  at -350.00 230.00
+  at -350.00 262.00
+
+path 30
+  name "Feldweg am Lindenhof"
+  kind field
+  width 3.00
+  surface earth
+  open end
+  at -900.00 700.00
+  at -1000.00 760.00
+  at -1200.00 800.00
+
+path 31
+  name "Waldweg zum Schloßberg"
+  kind forest
+  width 3.00
+  surface earth
+  open end
+  at 385.00 280.00
+  at 520.00 300.00
+  at 700.00 420.00
+  at 900.00 520.00
+
+path 32
+  name "Feldweg nach Erlenried"
+  kind field
+  width 3.00
+  surface earth
+  open both
+  at 760.00 -800.00
+  at 900.00 -760.00
+  at 1100.00 -820.00
+
+tram 553
+  name "Linie 1 Bahnhof – Schloß"
+  at -540.00 40.00
+  at -270.00 40.00
+  at -190.00 40.00
+  at 58.00 40.00
+  at 100.00 45.00
+  at 170.00 85.00
+  at 240.00 150.00
+  at 300.00 215.00
+  at 350.00 262.00
+  at 385.00 280.00
+
+railway 33
+  name "Bahnlinie"
+  tracks 2
+  width 10.00
+  at -760.00 1536.00
+  at -640.00 800.00
+  at -620.00 400.00
+  at -620.00 -300.00
+  at -660.00 -800.00
+  at -760.00 -1536.00
+
+river 1
+  name "Kalme"
+  kind river
+  at 150.00 1536.00 28.00
+  at 130.00 1100.00 28.00
+  at 90.00 700.00 30.00
+  at 55.00 450.00 32.00
+  at 40.00 250.00 34.00
+  at 30.00 100.00 34.00
+  at 35.00 -50.00 34.00
+  at 60.00 -250.00 36.00
+  at 110.00 -500.00 38.00
+  at 200.00 -900.00 40.00
+  at 260.00 -1200.00 40.00
+  at 300.00 -1536.00 40.00
+
+water 450
+  name "Schloßteich"
+  kind pond
+  at 450.00 410.00
+  at 520.00 400.00
+  at 532.00 450.00
+  at 462.00 466.00
+
+square 35
+  name "Marktplatz"
+  kind market
+  surface cobble
+  at -270.00 10.00
+  at -190.00 10.00
+  at -190.00 70.00
+  at -270.00 70.00
+
+square 36
+  name "Bahnhofsplatz"
+  kind station
+  surface paving
+  at -572.00 -5.00
+  at -505.00 -5.00
+  at -505.00 85.00
+  at -572.00 85.00
+
+square 37
+  name "Schloßhof"
+  kind court
+  surface gravel
+  at 360.00 255.00
+  at 420.00 255.00
+  at 420.00 305.00
+  at 360.00 305.00
+
+square 38
+  name "Dorfplatz"
+  kind square
+  surface gravel
+  at 580.00 -796.00
+  at 640.00 -796.00
+  at 640.00 -746.00
+  at 580.00 -746.00
+
+square 39
+  name "Gutshof Lindenhof"
+  kind court
+  surface gravel
+  at -900.00 640.00
+  at -840.00 640.00
+  at -840.00 700.00
+  at -900.00 700.00
+
+square 40
+  name "Kirchplatz"
+  kind church
+  surface cobble
+  at -228.00 152.50
+  at -127.00 152.50
+  at -127.00 176.00
+  at -228.00 176.00
+
+block 41
+  name "A1"
+  derived
+  at -415.50 152.50
+  at -347.00 152.50
+  at -347.00 225.50
+  at -415.50 225.50
+
+block 42
+  name "A2"
+  derived
+  at -343.00 152.50
+  at -231.75 152.50
+  at -231.75 225.50
+  at -343.00 225.50
+
+block 43
+  name "A4"
+  derived
+  at -123.00 152.50
+  at -64.50 152.50
+  at -64.50 225.50
+  at -123.00 225.50
+
+block 44
+  name "B1"
+  derived
+  at -415.50 46.50
+  at -347.00 46.50
+  at -347.00 147.50
+  at -415.50 147.50
+
+block 45
+  name "B2"
+  derived
+  at -343.00 46.50
+  at -270.00 46.50
+  at -270.00 147.50
+  at -343.00 147.50
+
+block 46
+  name "B3"
+  derived
+  at -266.00 70.00
+  at -194.00 70.00
+  at -194.00 147.50
+  at -266.00 147.50
+
+block 47
+  name "B4"
+  derived
+  at -190.00 46.50
+  at -127.00 46.50
+  at -127.00 147.50
+  at -190.00 147.50
+
+block 48
+  name "B5"
+  derived
+  at -123.00 46.50
+  at -64.50 46.50
+  at -64.50 147.50
+  at -123.00 147.50
+
+block 49
+  name "C1"
+  derived
+  at -415.50 -63.00
+  at -347.00 -63.00
+  at -347.00 33.50
+  at -415.50 33.50
+
+block 50
+  name "C2"
+  derived
+  at -343.00 -63.00
+  at -270.00 -63.00
+  at -270.00 33.50
+  at -343.00 33.50
+
+block 51
+  name "C3"
+  derived
+  at -266.00 -63.00
+  at -194.00 -63.00
+  at -194.00 10.00
+  at -266.00 10.00
+
+block 52
+  name "C4"
+  derived
+  at -190.00 -63.00
+  at -127.00 -63.00
+  at -127.00 33.50
+  at -190.00 33.50
+
+block 53
+  name "C5"
+  derived
+  at -123.00 -63.00
+  at -64.50 -63.00
+  at -64.50 33.50
+  at -123.00 33.50
+
+block 54
+  name "D1"
+  derived
+  at -415.50 -165.50
+  at -347.00 -165.50
+  at -347.00 -67.00
+  at -415.50 -67.00
+
+block 55
+  name "D2"
+  derived
+  at -343.00 -165.50
+  at -231.75 -165.50
+  at -231.75 -67.00
+  at -343.00 -67.00
+
+block 56
+  name "D3"
+  derived
+  at -228.25 -165.50
+  at -127.00 -165.50
+  at -127.00 -67.00
+  at -228.25 -67.00
+
+block 57
+  name "D4"
+  derived
+  at -123.00 -165.50
+  at -64.50 -165.50
+  at -64.50 -67.00
+  at -123.00 -67.00
+
+block 58
+  name "E1"
+  derived
+  at -55.50 46.50
+  at -1.50 46.50
+  at -1.50 225.50
+  at -55.50 225.50
+
+block 59
+  name "E2"
+  derived
+  at -55.50 -165.50
+  at -1.50 -165.50
+  at -1.50 33.50
+  at -55.50 33.50
+
+block 60
+  name "S1"
+  derived
+  at -495.50 48.00
+  at -424.50 48.00
+  at -424.50 145.50
+  at -495.50 145.50
+
+block 61
+  name "S2"
+  derived
+  at -495.50 -60.50
+  at -424.50 -60.50
+  at -424.50 32.00
+  at -495.50 32.00
+
+parcel 63
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -415.50 152.50
+  at -404.60 152.50
+  at -404.60 189.00
+  at -415.50 189.00
+
+parcel 64
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -415.50 189.00
+  at -404.60 189.00
+  at -404.60 225.50
+  at -415.50 225.50
+
+parcel 65
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -404.60 189.00
+  at -395.80 189.00
+  at -395.80 225.50
+  at -404.60 225.50
+
+parcel 66
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -395.80 189.00
+  at -384.80 189.00
+  at -384.80 225.50
+  at -395.80 225.50
+
+parcel 67
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -384.80 189.00
+  at -377.20 189.00
+  at -377.20 225.50
+  at -384.80 225.50
+
+parcel 68
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -377.20 152.50
+  at -367.10 152.50
+  at -367.10 189.00
+  at -377.20 189.00
+
+parcel 69
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -377.20 189.00
+  at -367.10 189.00
+  at -367.10 225.50
+  at -377.20 225.50
+
+parcel 70
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -367.10 152.50
+  at -357.20 152.50
+  at -357.20 189.00
+  at -367.10 189.00
+
+parcel 71
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -367.10 189.00
+  at -357.20 189.00
+  at -357.20 225.50
+  at -367.10 225.50
+
+parcel 72
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -357.20 152.50
+  at -347.00 152.50
+  at -347.00 189.00
+  at -357.20 189.00
+
+parcel 73
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -357.20 189.00
+  at -347.00 189.00
+  at -347.00 225.50
+  at -357.20 225.50
+
+parcel 74
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -343.00 152.50
+  at -335.00 152.50
+  at -335.00 189.00
+  at -343.00 189.00
+
+parcel 75
+  use workshop
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -343.00 189.00
+  at -335.00 189.00
+  at -335.00 225.50
+  at -343.00 225.50
+
+parcel 76
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -335.00 152.50
+  at -327.90 152.50
+  at -327.90 189.00
+  at -335.00 189.00
+
+parcel 77
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -335.00 189.00
+  at -327.90 189.00
+  at -327.90 225.50
+  at -335.00 225.50
+
+parcel 78
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -327.90 152.50
+  at -316.20 152.50
+  at -316.20 189.00
+  at -327.90 189.00
+
+parcel 79
+  use workshop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -327.90 189.00
+  at -316.20 189.00
+  at -316.20 225.50
+  at -327.90 225.50
+
+parcel 80
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -316.20 152.50
+  at -309.00 152.50
+  at -309.00 189.00
+  at -316.20 189.00
+
+parcel 81
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -316.20 189.00
+  at -309.00 189.00
+  at -309.00 225.50
+  at -316.20 225.50
+
+parcel 82
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -309.00 152.50
+  at -298.40 152.50
+  at -298.40 189.00
+  at -309.00 189.00
+
+parcel 83
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -309.00 189.00
+  at -298.40 189.00
+  at -298.40 225.50
+  at -309.00 225.50
+
+parcel 84
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -298.40 152.50
+  at -289.90 152.50
+  at -289.90 189.00
+  at -298.40 189.00
+
+parcel 85
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -298.40 189.00
+  at -289.90 189.00
+  at -289.90 225.50
+  at -298.40 225.50
+
+parcel 86
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -289.90 152.50
+  at -279.60 152.50
+  at -279.60 189.00
+  at -289.90 189.00
+
+parcel 87
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -289.90 189.00
+  at -279.60 189.00
+  at -279.60 225.50
+  at -289.90 225.50
+
+parcel 88
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -279.60 152.50
+  at -269.50 152.50
+  at -269.50 189.00
+  at -279.60 189.00
+
+parcel 89
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -279.60 189.00
+  at -269.50 189.00
+  at -269.50 225.50
+  at -279.60 225.50
+
+parcel 90
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -269.50 152.50
+  at -260.10 152.50
+  at -260.10 189.00
+  at -269.50 189.00
+
+parcel 91
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -269.50 189.00
+  at -260.10 189.00
+  at -260.10 225.50
+  at -269.50 225.50
+
+parcel 92
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -260.10 152.50
+  at -252.00 152.50
+  at -252.00 189.00
+  at -260.10 189.00
+
+parcel 93
+  use workshop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -260.10 189.00
+  at -252.00 189.00
+  at -252.00 225.50
+  at -260.10 225.50
+
+parcel 94
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -252.00 152.50
+  at -241.10 152.50
+  at -241.10 189.00
+  at -252.00 189.00
+
+parcel 95
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -252.00 189.00
+  at -241.10 189.00
+  at -241.10 225.50
+  at -252.00 225.50
+
+parcel 96
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -241.10 152.50
+  at -231.75 152.50
+  at -231.75 189.00
+  at -241.10 189.00
+
+parcel 97
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -241.10 189.00
+  at -231.75 189.00
+  at -231.75 225.50
+  at -241.10 225.50
+
+parcel 98
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 152.50
+  at -64.50 159.70
+  at -93.75 159.70
+  at -93.75 152.50
+
+parcel 99
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 152.50
+  at -93.75 159.70
+  at -123.00 159.70
+  at -123.00 152.50
+
+parcel 100
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 159.70
+  at -64.50 167.70
+  at -93.75 167.70
+  at -93.75 159.70
+
+parcel 101
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 159.70
+  at -93.75 167.70
+  at -123.00 167.70
+  at -123.00 159.70
+
+parcel 102
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 167.70
+  at -64.50 180.70
+  at -93.75 180.70
+  at -93.75 167.70
+
+parcel 103
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 167.70
+  at -93.75 180.70
+  at -123.00 180.70
+  at -123.00 167.70
+
+parcel 104
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 180.70
+  at -64.50 191.80
+  at -93.75 191.80
+  at -93.75 180.70
+
+parcel 105
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 180.70
+  at -93.75 191.80
+  at -123.00 191.80
+  at -123.00 180.70
+
+parcel 106
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 191.80
+  at -64.50 199.00
+  at -93.75 199.00
+  at -93.75 191.80
+
+parcel 107
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 191.80
+  at -93.75 199.00
+  at -123.00 199.00
+  at -123.00 191.80
+
+parcel 108
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 199.00
+  at -64.50 207.40
+  at -93.75 207.40
+  at -93.75 199.00
+
+parcel 109
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 199.00
+  at -93.75 207.40
+  at -123.00 207.40
+  at -123.00 199.00
+
+parcel 110
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 207.40
+  at -64.50 216.45
+  at -93.75 216.45
+  at -93.75 207.40
+
+parcel 111
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 207.40
+  at -93.75 216.45
+  at -123.00 216.45
+  at -123.00 207.40
+
+parcel 112
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 216.45
+  at -64.50 225.50
+  at -93.75 225.50
+  at -93.75 216.45
+
+parcel 113
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 216.45
+  at -93.75 225.50
+  at -123.00 225.50
+  at -123.00 216.45
+
+parcel 114
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -415.50 46.50
+  at -406.40 46.50
+  at -406.40 97.00
+  at -415.50 97.00
+
+parcel 115
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -415.50 97.00
+  at -406.40 97.00
+  at -406.40 147.50
+  at -415.50 147.50
+
+parcel 116
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -406.40 46.50
+  at -396.90 46.50
+  at -396.90 97.00
+  at -406.40 97.00
+
+parcel 117
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -406.40 97.00
+  at -396.90 97.00
+  at -396.90 147.50
+  at -406.40 147.50
+
+parcel 118
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -396.90 46.50
+  at -387.60 46.50
+  at -387.60 97.00
+  at -396.90 97.00
+
+parcel 119
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -396.90 97.00
+  at -387.60 97.00
+  at -387.60 147.50
+  at -396.90 147.50
+
+parcel 120
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -387.60 46.50
+  at -375.90 46.50
+  at -375.90 97.00
+  at -387.60 97.00
+
+parcel 121
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -387.60 97.00
+  at -375.90 97.00
+  at -375.90 147.50
+  at -387.60 147.50
+
+parcel 122
+  use workshop
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -375.90 46.50
+  at -363.40 46.50
+  at -363.40 97.00
+  at -375.90 97.00
+
+parcel 123
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -375.90 97.00
+  at -363.40 97.00
+  at -363.40 147.50
+  at -375.90 147.50
+
+parcel 124
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -363.40 46.50
+  at -355.20 46.50
+  at -355.20 97.00
+  at -363.40 97.00
+
+parcel 125
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -363.40 97.00
+  at -355.20 97.00
+  at -355.20 147.50
+  at -363.40 147.50
+
+parcel 126
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -355.20 46.50
+  at -347.00 46.50
+  at -347.00 97.00
+  at -355.20 97.00
+
+parcel 127
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -355.20 97.00
+  at -347.00 97.00
+  at -347.00 147.50
+  at -355.20 147.50
+
+parcel 128
+  name "Bäckerei Kranz"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 46.50
+  at -270.00 57.10
+  at -306.50 57.10
+  at -306.50 46.50
+
+parcel 129
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 46.50
+  at -306.50 57.10
+  at -343.00 57.10
+  at -343.00 46.50
+
+parcel 130
+  name "Kolonialwaren Seidel"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 57.10
+  at -270.00 67.60
+  at -306.50 67.60
+  at -306.50 57.10
+
+parcel 131
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 57.10
+  at -306.50 67.60
+  at -343.00 67.60
+  at -343.00 57.10
+
+parcel 132
+  name "Eisenwaren Lindner"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 67.60
+  at -270.00 78.90
+  at -306.50 78.90
+  at -306.50 67.60
+
+parcel 133
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 67.60
+  at -306.50 78.90
+  at -343.00 78.90
+  at -343.00 67.60
+
+parcel 134
+  name "Tuchhandlung Brandt"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 78.90
+  at -270.00 91.30
+  at -306.50 91.30
+  at -306.50 78.90
+
+parcel 135
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 78.90
+  at -306.50 91.30
+  at -343.00 91.30
+  at -343.00 78.90
+
+parcel 136
+  name "Apotheke am Markt"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 91.30
+  at -270.00 103.20
+  at -306.50 103.20
+  at -306.50 91.30
+
+parcel 137
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 91.30
+  at -306.50 103.20
+  at -343.00 103.20
+  at -343.00 91.30
+
+parcel 138
+  name "Metzgerei Vogt"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 103.20
+  at -270.00 111.90
+  at -306.50 111.90
+  at -306.50 103.20
+
+parcel 139
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 103.20
+  at -306.50 111.90
+  at -343.00 111.90
+  at -343.00 103.20
+
+parcel 140
+  name "Hutmacher Engel"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 111.90
+  at -270.00 119.50
+  at -306.50 119.50
+  at -306.50 111.90
+
+parcel 141
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 111.90
+  at -306.50 119.50
+  at -343.00 119.50
+  at -343.00 111.90
+
+parcel 142
+  name "Buchhandlung Röder"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 119.50
+  at -270.00 131.00
+  at -306.50 131.00
+  at -306.50 119.50
+
+parcel 143
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 119.50
+  at -306.50 131.00
+  at -343.00 131.00
+  at -343.00 119.50
+
+parcel 144
+  name "Schuhmacher Haas"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 131.00
+  at -270.00 139.25
+  at -306.50 139.25
+  at -306.50 131.00
+
+parcel 145
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 131.00
+  at -306.50 139.25
+  at -343.00 139.25
+  at -343.00 131.00
+
+parcel 146
+  name "Uhren und Schmuck Pohl"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 139.25
+  at -270.00 147.50
+  at -306.50 147.50
+  at -306.50 139.25
+
+parcel 147
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 139.25
+  at -306.50 147.50
+  at -343.00 147.50
+  at -343.00 139.25
+
+parcel 149
+  name "Drogerie Wendt"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -266.00 70.00
+  at -258.40 70.00
+  at -258.40 108.75
+  at -266.00 108.75
+
+parcel 150
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -266.00 108.75
+  at -258.40 108.75
+  at -258.40 147.50
+  at -266.00 147.50
+
+parcel 151
+  name "Konditorei Lämmle"
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -258.40 70.00
+  at -246.00 70.00
+  at -246.00 108.75
+  at -258.40 108.75
+
+parcel 152
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -258.40 108.75
+  at -246.00 108.75
+  at -246.00 147.50
+  at -258.40 147.50
+
+parcel 153
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -246.00 108.75
+  at -233.90 108.75
+  at -233.90 147.50
+  at -246.00 147.50
+
+parcel 154
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -233.90 108.75
+  at -225.20 108.75
+  at -225.20 147.50
+  at -233.90 147.50
+
+parcel 155
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -225.20 108.75
+  at -216.90 108.75
+  at -216.90 147.50
+  at -225.20 147.50
+
+parcel 156
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -216.90 70.00
+  at -205.10 70.00
+  at -205.10 108.75
+  at -216.90 108.75
+
+parcel 157
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -216.90 108.75
+  at -205.10 108.75
+  at -205.10 147.50
+  at -216.90 147.50
+
+parcel 158
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -205.10 70.00
+  at -194.00 70.00
+  at -194.00 108.75
+  at -205.10 108.75
+
+parcel 159
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -205.10 108.75
+  at -194.00 108.75
+  at -194.00 147.50
+  at -205.10 147.50
+
+parcel 160
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 46.50
+  at -127.00 54.70
+  at -158.50 54.70
+  at -158.50 46.50
+
+parcel 161
+  name "Gasthaus Zum Goldenen Hirsch"
+  use inn
+  floors 3 3
+  build timber 70 plaster 30
+  roof half_hip
+  at -158.50 46.50
+  at -158.50 54.70
+  at -190.00 54.70
+  at -190.00 46.50
+
+parcel 162
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 54.70
+  at -127.00 63.40
+  at -158.50 63.40
+  at -158.50 54.70
+
+parcel 163
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 54.70
+  at -158.50 63.40
+  at -190.00 63.40
+  at -190.00 54.70
+
+parcel 164
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 63.40
+  at -127.00 75.40
+  at -158.50 75.40
+  at -158.50 63.40
+
+parcel 165
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 63.40
+  at -158.50 75.40
+  at -190.00 75.40
+  at -190.00 63.40
+
+parcel 166
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 75.40
+  at -127.00 87.80
+  at -158.50 87.80
+  at -158.50 75.40
+
+parcel 167
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 75.40
+  at -158.50 87.80
+  at -190.00 87.80
+  at -190.00 75.40
+
+parcel 168
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 87.80
+  at -127.00 99.20
+  at -158.50 99.20
+  at -158.50 87.80
+
+parcel 169
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 87.80
+  at -158.50 99.20
+  at -190.00 99.20
+  at -190.00 87.80
+
+parcel 170
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 99.20
+  at -127.00 109.80
+  at -158.50 109.80
+  at -158.50 99.20
+
+parcel 171
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 99.20
+  at -158.50 109.80
+  at -190.00 109.80
+  at -190.00 99.20
+
+parcel 172
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 109.80
+  at -127.00 119.20
+  at -158.50 119.20
+  at -158.50 109.80
+
+parcel 173
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 109.80
+  at -158.50 119.20
+  at -190.00 119.20
+  at -190.00 109.80
+
+parcel 174
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 119.20
+  at -127.00 130.10
+  at -158.50 130.10
+  at -158.50 119.20
+
+parcel 175
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 119.20
+  at -158.50 130.10
+  at -190.00 130.10
+  at -190.00 119.20
+
+parcel 176
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 130.10
+  at -127.00 138.80
+  at -158.50 138.80
+  at -158.50 130.10
+
+parcel 177
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 130.10
+  at -158.50 138.80
+  at -190.00 138.80
+  at -190.00 130.10
+
+parcel 178
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 138.80
+  at -127.00 147.50
+  at -158.50 147.50
+  at -158.50 138.80
+
+parcel 179
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 138.80
+  at -158.50 147.50
+  at -190.00 147.50
+  at -190.00 138.80
+
+parcel 180
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 46.50
+  at -64.50 56.60
+  at -93.75 56.60
+  at -93.75 46.50
+
+parcel 181
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 46.50
+  at -93.75 56.60
+  at -123.00 56.60
+  at -123.00 46.50
+
+parcel 182
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 56.60
+  at -64.50 66.60
+  at -93.75 66.60
+  at -93.75 56.60
+
+parcel 183
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 56.60
+  at -93.75 66.60
+  at -123.00 66.60
+  at -123.00 56.60
+
+parcel 184
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 66.60
+  at -64.50 78.50
+  at -93.75 78.50
+  at -93.75 66.60
+
+parcel 185
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 66.60
+  at -93.75 78.50
+  at -123.00 78.50
+  at -123.00 66.60
+
+parcel 186
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 78.50
+  at -64.50 87.00
+  at -93.75 87.00
+  at -93.75 78.50
+
+parcel 187
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 78.50
+  at -93.75 87.00
+  at -123.00 87.00
+  at -123.00 78.50
+
+parcel 188
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 87.00
+  at -64.50 99.70
+  at -93.75 99.70
+  at -93.75 87.00
+
+parcel 189
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 87.00
+  at -93.75 99.70
+  at -123.00 99.70
+  at -123.00 87.00
+
+parcel 190
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 99.70
+  at -64.50 107.70
+  at -93.75 107.70
+  at -93.75 99.70
+
+parcel 191
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 99.70
+  at -93.75 107.70
+  at -123.00 107.70
+  at -123.00 99.70
+
+parcel 192
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 107.70
+  at -64.50 116.40
+  at -93.75 116.40
+  at -93.75 107.70
+
+parcel 193
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 107.70
+  at -93.75 116.40
+  at -123.00 116.40
+  at -123.00 107.70
+
+parcel 194
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 116.40
+  at -64.50 128.00
+  at -93.75 128.00
+  at -93.75 116.40
+
+parcel 195
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 116.40
+  at -93.75 128.00
+  at -123.00 128.00
+  at -123.00 116.40
+
+parcel 196
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 128.00
+  at -64.50 137.75
+  at -93.75 137.75
+  at -93.75 128.00
+
+parcel 197
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 128.00
+  at -93.75 137.75
+  at -123.00 137.75
+  at -123.00 128.00
+
+parcel 198
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 137.75
+  at -64.50 147.50
+  at -93.75 147.50
+  at -93.75 137.75
+
+parcel 199
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 137.75
+  at -93.75 147.50
+  at -123.00 147.50
+  at -123.00 137.75
+
+parcel 200
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -415.50 -63.00
+  at -404.40 -63.00
+  at -404.40 -14.75
+  at -415.50 -14.75
+
+parcel 201
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -415.50 -14.75
+  at -404.40 -14.75
+  at -404.40 33.50
+  at -415.50 33.50
+
+parcel 202
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -404.40 -63.00
+  at -395.90 -63.00
+  at -395.90 -14.75
+  at -404.40 -14.75
+
+parcel 203
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -404.40 -14.75
+  at -395.90 -14.75
+  at -395.90 33.50
+  at -404.40 33.50
+
+parcel 204
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -395.90 -63.00
+  at -386.80 -63.00
+  at -386.80 -14.75
+  at -395.90 -14.75
+
+parcel 205
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -395.90 -14.75
+  at -386.80 -14.75
+  at -386.80 33.50
+  at -395.90 33.50
+
+parcel 206
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -386.80 -63.00
+  at -378.50 -63.00
+  at -378.50 -14.75
+  at -386.80 -14.75
+
+parcel 207
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -386.80 -14.75
+  at -378.50 -14.75
+  at -378.50 33.50
+  at -386.80 33.50
+
+parcel 208
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -378.50 -63.00
+  at -368.00 -63.00
+  at -368.00 -14.75
+  at -378.50 -14.75
+
+parcel 209
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -378.50 -14.75
+  at -368.00 -14.75
+  at -368.00 33.50
+  at -378.50 33.50
+
+parcel 210
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -368.00 -63.00
+  at -358.50 -63.00
+  at -358.50 -14.75
+  at -368.00 -14.75
+
+parcel 211
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -368.00 -14.75
+  at -358.50 -14.75
+  at -358.50 33.50
+  at -368.00 33.50
+
+parcel 212
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -358.50 -63.00
+  at -347.00 -63.00
+  at -347.00 -14.75
+  at -358.50 -14.75
+
+parcel 213
+  use workshop
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -358.50 -14.75
+  at -347.00 -14.75
+  at -347.00 33.50
+  at -358.50 33.50
+
+parcel 214
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 -63.00
+  at -270.00 -53.80
+  at -306.50 -53.80
+  at -306.50 -63.00
+
+parcel 215
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 -63.00
+  at -306.50 -53.80
+  at -343.00 -53.80
+  at -343.00 -63.00
+
+parcel 216
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 -53.80
+  at -270.00 -41.10
+  at -306.50 -41.10
+  at -306.50 -53.80
+
+parcel 217
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 -53.80
+  at -306.50 -41.10
+  at -343.00 -41.10
+  at -343.00 -53.80
+
+parcel 218
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 -41.10
+  at -270.00 -30.30
+  at -306.50 -30.30
+  at -306.50 -41.10
+
+parcel 219
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 -41.10
+  at -306.50 -30.30
+  at -343.00 -30.30
+  at -343.00 -41.10
+
+parcel 220
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 -30.30
+  at -270.00 -19.60
+  at -306.50 -19.60
+  at -306.50 -30.30
+
+parcel 221
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 -30.30
+  at -306.50 -19.60
+  at -343.00 -19.60
+  at -343.00 -30.30
+
+parcel 222
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 -19.60
+  at -270.00 -9.40
+  at -306.50 -9.40
+  at -306.50 -19.60
+
+parcel 223
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 -19.60
+  at -306.50 -9.40
+  at -343.00 -9.40
+  at -343.00 -19.60
+
+parcel 224
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 -9.40
+  at -270.00 1.10
+  at -306.50 1.10
+  at -306.50 -9.40
+
+parcel 225
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 -9.40
+  at -306.50 1.10
+  at -343.00 1.10
+  at -343.00 -9.40
+
+parcel 226
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 1.10
+  at -270.00 8.60
+  at -306.50 8.60
+  at -306.50 1.10
+
+parcel 227
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 1.10
+  at -306.50 8.60
+  at -343.00 8.60
+  at -343.00 1.10
+
+parcel 228
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 8.60
+  at -270.00 16.10
+  at -306.50 16.10
+  at -306.50 8.60
+
+parcel 229
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 8.60
+  at -306.50 16.10
+  at -343.00 16.10
+  at -343.00 8.60
+
+parcel 230
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 16.10
+  at -270.00 24.80
+  at -306.50 24.80
+  at -306.50 16.10
+
+parcel 231
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 16.10
+  at -306.50 24.80
+  at -343.00 24.80
+  at -343.00 16.10
+
+parcel 232
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -270.00 24.80
+  at -270.00 33.50
+  at -306.50 33.50
+  at -306.50 24.80
+
+parcel 233
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -306.50 24.80
+  at -306.50 33.50
+  at -343.00 33.50
+  at -343.00 24.80
+
+parcel 235
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -266.00 -63.00
+  at -256.80 -63.00
+  at -256.80 -26.50
+  at -266.00 -26.50
+
+parcel 236
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -266.00 -26.50
+  at -256.80 -26.50
+  at -256.80 10.00
+  at -266.00 10.00
+
+parcel 237
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -256.80 -63.00
+  at -245.80 -63.00
+  at -245.80 -26.50
+  at -256.80 -26.50
+
+parcel 238
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -256.80 -26.50
+  at -245.80 -26.50
+  at -245.80 10.00
+  at -256.80 10.00
+
+parcel 239
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -245.80 -63.00
+  at -236.60 -63.00
+  at -236.60 -26.50
+  at -245.80 -26.50
+
+parcel 240
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -245.80 -26.50
+  at -236.60 -26.50
+  at -236.60 10.00
+  at -245.80 10.00
+
+parcel 241
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -236.60 -63.00
+  at -227.20 -63.00
+  at -227.20 -26.50
+  at -236.60 -26.50
+
+parcel 242
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -227.20 -63.00
+  at -215.90 -63.00
+  at -215.90 -26.50
+  at -227.20 -26.50
+
+parcel 243
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -227.20 -26.50
+  at -215.90 -26.50
+  at -215.90 10.00
+  at -227.20 10.00
+
+parcel 244
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -215.90 -63.00
+  at -204.10 -63.00
+  at -204.10 -26.50
+  at -215.90 -26.50
+
+parcel 245
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -215.90 -26.50
+  at -204.10 -26.50
+  at -204.10 10.00
+  at -215.90 10.00
+
+parcel 246
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -204.10 -63.00
+  at -194.00 -63.00
+  at -194.00 -26.50
+  at -204.10 -26.50
+
+parcel 247
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -204.10 -26.50
+  at -194.00 -26.50
+  at -194.00 10.00
+  at -204.10 10.00
+
+parcel 248
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 -63.00
+  at -127.00 -50.70
+  at -158.50 -50.70
+  at -158.50 -63.00
+
+parcel 249
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 -63.00
+  at -158.50 -50.70
+  at -190.00 -50.70
+  at -190.00 -63.00
+
+parcel 250
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 -50.70
+  at -127.00 -42.20
+  at -158.50 -42.20
+  at -158.50 -50.70
+
+parcel 251
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 -50.70
+  at -158.50 -42.20
+  at -190.00 -42.20
+  at -190.00 -50.70
+
+parcel 252
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 -42.20
+  at -127.00 -35.00
+  at -158.50 -35.00
+  at -158.50 -42.20
+
+parcel 253
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 -42.20
+  at -158.50 -35.00
+  at -190.00 -35.00
+  at -190.00 -42.20
+
+parcel 254
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 -35.00
+  at -127.00 -25.30
+  at -158.50 -25.30
+  at -158.50 -35.00
+
+parcel 255
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 -35.00
+  at -158.50 -25.30
+  at -190.00 -25.30
+  at -190.00 -35.00
+
+parcel 256
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 -25.30
+  at -127.00 -18.20
+  at -158.50 -18.20
+  at -158.50 -25.30
+
+parcel 257
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 -25.30
+  at -158.50 -18.20
+  at -190.00 -18.20
+  at -190.00 -25.30
+
+parcel 258
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 -18.20
+  at -127.00 -6.40
+  at -158.50 -6.40
+  at -158.50 -18.20
+
+parcel 259
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 -18.20
+  at -158.50 -6.40
+  at -190.00 -6.40
+  at -190.00 -18.20
+
+parcel 260
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 -6.40
+  at -127.00 6.60
+  at -158.50 6.60
+  at -158.50 -6.40
+
+parcel 261
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 -6.40
+  at -158.50 6.60
+  at -190.00 6.60
+  at -190.00 -6.40
+
+parcel 262
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 6.60
+  at -127.00 14.70
+  at -158.50 14.70
+  at -158.50 6.60
+
+parcel 263
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 6.60
+  at -158.50 14.70
+  at -190.00 14.70
+  at -190.00 6.60
+
+parcel 264
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 14.70
+  at -127.00 24.10
+  at -158.50 24.10
+  at -158.50 14.70
+
+parcel 265
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 14.70
+  at -158.50 24.10
+  at -190.00 24.10
+  at -190.00 14.70
+
+parcel 266
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -127.00 24.10
+  at -127.00 33.50
+  at -158.50 33.50
+  at -158.50 24.10
+
+parcel 267
+  use shop
+  floors 3 4
+  build timber 50 plaster 20 sandstone 30
+  roof gable
+  at -158.50 24.10
+  at -158.50 33.50
+  at -190.00 33.50
+  at -190.00 24.10
+
+parcel 268
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -63.00
+  at -64.50 -56.00
+  at -93.75 -56.00
+  at -93.75 -63.00
+
+parcel 269
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -93.75 -63.00
+  at -93.75 -56.00
+  at -123.00 -56.00
+  at -123.00 -63.00
+
+parcel 270
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -56.00
+  at -64.50 -48.30
+  at -93.75 -48.30
+  at -93.75 -56.00
+
+parcel 271
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -93.75 -56.00
+  at -93.75 -48.30
+  at -123.00 -48.30
+  at -123.00 -56.00
+
+parcel 272
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -48.30
+  at -64.50 -38.30
+  at -93.75 -38.30
+  at -93.75 -48.30
+
+parcel 273
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -93.75 -48.30
+  at -93.75 -38.30
+  at -123.00 -38.30
+  at -123.00 -48.30
+
+parcel 274
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -38.30
+  at -64.50 -26.30
+  at -93.75 -26.30
+  at -93.75 -38.30
+
+parcel 275
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -93.75 -38.30
+  at -93.75 -26.30
+  at -123.00 -26.30
+  at -123.00 -38.30
+
+parcel 276
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -26.30
+  at -64.50 -16.40
+  at -93.75 -16.40
+  at -93.75 -26.30
+
+parcel 277
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -93.75 -26.30
+  at -93.75 -16.40
+  at -123.00 -16.40
+  at -123.00 -26.30
+
+parcel 278
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -16.40
+  at -64.50 -7.10
+  at -93.75 -7.10
+  at -93.75 -16.40
+
+parcel 279
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -93.75 -16.40
+  at -93.75 -7.10
+  at -123.00 -7.10
+  at -123.00 -16.40
+
+parcel 280
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -7.10
+  at -64.50 3.30
+  at -93.75 3.30
+  at -93.75 -7.10
+
+parcel 281
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -93.75 -7.10
+  at -93.75 3.30
+  at -123.00 3.30
+  at -123.00 -7.10
+
+parcel 282
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 3.30
+  at -64.50 16.00
+  at -93.75 16.00
+  at -93.75 3.30
+
+parcel 283
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -93.75 3.30
+  at -93.75 16.00
+  at -123.00 16.00
+  at -123.00 3.30
+
+parcel 284
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 16.00
+  at -64.50 24.75
+  at -93.75 24.75
+  at -93.75 16.00
+
+parcel 285
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -93.75 16.00
+  at -93.75 24.75
+  at -123.00 24.75
+  at -123.00 16.00
+
+parcel 286
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 24.75
+  at -64.50 33.50
+  at -93.75 33.50
+  at -93.75 24.75
+
+parcel 287
+  use residential
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -93.75 24.75
+  at -93.75 33.50
+  at -123.00 33.50
+  at -123.00 24.75
+
+parcel 288
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -415.50 -165.50
+  at -402.80 -165.50
+  at -402.80 -116.25
+  at -415.50 -116.25
+
+parcel 289
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -415.50 -116.25
+  at -402.80 -116.25
+  at -402.80 -67.00
+  at -415.50 -67.00
+
+parcel 290
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -402.80 -165.50
+  at -392.30 -165.50
+  at -392.30 -116.25
+  at -402.80 -116.25
+
+parcel 291
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -402.80 -116.25
+  at -392.30 -116.25
+  at -392.30 -67.00
+  at -402.80 -67.00
+
+parcel 292
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -392.30 -165.50
+  at -382.80 -165.50
+  at -382.80 -116.25
+  at -392.30 -116.25
+
+parcel 293
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -392.30 -116.25
+  at -382.80 -116.25
+  at -382.80 -67.00
+  at -392.30 -67.00
+
+parcel 294
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -382.80 -165.50
+  at -370.40 -165.50
+  at -370.40 -116.25
+  at -382.80 -116.25
+
+parcel 295
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -382.80 -116.25
+  at -370.40 -116.25
+  at -370.40 -67.00
+  at -382.80 -67.00
+
+parcel 296
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -370.40 -165.50
+  at -360.70 -165.50
+  at -360.70 -116.25
+  at -370.40 -116.25
+
+parcel 297
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -370.40 -116.25
+  at -360.70 -116.25
+  at -360.70 -67.00
+  at -370.40 -67.00
+
+parcel 298
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -360.70 -165.50
+  at -353.85 -165.50
+  at -353.85 -116.25
+  at -360.70 -116.25
+
+parcel 299
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -360.70 -116.25
+  at -353.85 -116.25
+  at -353.85 -67.00
+  at -360.70 -67.00
+
+parcel 300
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -353.85 -165.50
+  at -347.00 -165.50
+  at -347.00 -116.25
+  at -353.85 -116.25
+
+parcel 301
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -353.85 -116.25
+  at -347.00 -116.25
+  at -347.00 -67.00
+  at -353.85 -67.00
+
+parcel 302
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -343.00 -165.50
+  at -330.30 -165.50
+  at -330.30 -116.25
+  at -343.00 -116.25
+
+parcel 303
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -343.00 -116.25
+  at -330.30 -116.25
+  at -330.30 -67.00
+  at -343.00 -67.00
+
+parcel 304
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -330.30 -165.50
+  at -322.70 -165.50
+  at -322.70 -116.25
+  at -330.30 -116.25
+
+parcel 305
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -330.30 -116.25
+  at -322.70 -116.25
+  at -322.70 -67.00
+  at -330.30 -67.00
+
+parcel 306
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -322.70 -165.50
+  at -312.80 -165.50
+  at -312.80 -116.25
+  at -322.70 -116.25
+
+parcel 307
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -322.70 -116.25
+  at -312.80 -116.25
+  at -312.80 -67.00
+  at -322.70 -67.00
+
+parcel 308
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -312.80 -165.50
+  at -302.40 -165.50
+  at -302.40 -116.25
+  at -312.80 -116.25
+
+parcel 309
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -312.80 -116.25
+  at -302.40 -116.25
+  at -302.40 -67.00
+  at -312.80 -67.00
+
+parcel 310
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -302.40 -165.50
+  at -292.90 -165.50
+  at -292.90 -116.25
+  at -302.40 -116.25
+
+parcel 311
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -302.40 -116.25
+  at -292.90 -116.25
+  at -292.90 -67.00
+  at -302.40 -67.00
+
+parcel 312
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -292.90 -165.50
+  at -285.80 -165.50
+  at -285.80 -116.25
+  at -292.90 -116.25
+
+parcel 313
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -292.90 -116.25
+  at -285.80 -116.25
+  at -285.80 -67.00
+  at -292.90 -67.00
+
+parcel 314
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -285.80 -165.50
+  at -275.00 -165.50
+  at -275.00 -116.25
+  at -285.80 -116.25
+
+parcel 315
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -285.80 -116.25
+  at -275.00 -116.25
+  at -275.00 -67.00
+  at -285.80 -67.00
+
+parcel 316
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -275.00 -165.50
+  at -263.60 -165.50
+  at -263.60 -116.25
+  at -275.00 -116.25
+
+parcel 317
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -275.00 -116.25
+  at -263.60 -116.25
+  at -263.60 -67.00
+  at -275.00 -67.00
+
+parcel 318
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -263.60 -165.50
+  at -251.00 -165.50
+  at -251.00 -116.25
+  at -263.60 -116.25
+
+parcel 319
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -263.60 -116.25
+  at -251.00 -116.25
+  at -251.00 -67.00
+  at -263.60 -67.00
+
+parcel 320
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -251.00 -165.50
+  at -241.38 -165.50
+  at -241.38 -116.25
+  at -251.00 -116.25
+
+parcel 321
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -251.00 -116.25
+  at -241.38 -116.25
+  at -241.38 -67.00
+  at -251.00 -67.00
+
+parcel 322
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -241.38 -165.50
+  at -231.75 -165.50
+  at -231.75 -116.25
+  at -241.38 -116.25
+
+parcel 323
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -241.38 -116.25
+  at -231.75 -116.25
+  at -231.75 -67.00
+  at -241.38 -67.00
+
+parcel 324
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -228.25 -165.50
+  at -216.95 -165.50
+  at -216.95 -116.25
+  at -228.25 -116.25
+
+parcel 325
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -228.25 -116.25
+  at -216.95 -116.25
+  at -216.95 -67.00
+  at -228.25 -67.00
+
+parcel 326
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -216.95 -165.50
+  at -208.35 -165.50
+  at -208.35 -116.25
+  at -216.95 -116.25
+
+parcel 327
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -216.95 -116.25
+  at -208.35 -116.25
+  at -208.35 -67.00
+  at -216.95 -67.00
+
+parcel 328
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -208.35 -165.50
+  at -197.35 -165.50
+  at -197.35 -116.25
+  at -208.35 -116.25
+
+parcel 329
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -208.35 -116.25
+  at -197.35 -116.25
+  at -197.35 -67.00
+  at -208.35 -67.00
+
+parcel 330
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -197.35 -165.50
+  at -190.25 -165.50
+  at -190.25 -116.25
+  at -197.35 -116.25
+
+parcel 331
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -197.35 -116.25
+  at -190.25 -116.25
+  at -190.25 -67.00
+  at -197.35 -67.00
+
+parcel 332
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -190.25 -165.50
+  at -178.15 -165.50
+  at -178.15 -116.25
+  at -190.25 -116.25
+
+parcel 333
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -190.25 -116.25
+  at -178.15 -116.25
+  at -178.15 -67.00
+  at -190.25 -67.00
+
+parcel 334
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -178.15 -165.50
+  at -168.75 -165.50
+  at -168.75 -116.25
+  at -178.15 -116.25
+
+parcel 335
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -178.15 -116.25
+  at -168.75 -116.25
+  at -168.75 -67.00
+  at -178.15 -67.00
+
+parcel 336
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -168.75 -165.50
+  at -160.25 -165.50
+  at -160.25 -116.25
+  at -168.75 -116.25
+
+parcel 337
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -168.75 -116.25
+  at -160.25 -116.25
+  at -160.25 -67.00
+  at -168.75 -67.00
+
+parcel 338
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -160.25 -165.50
+  at -150.45 -165.50
+  at -150.45 -116.25
+  at -160.25 -116.25
+
+parcel 339
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -160.25 -116.25
+  at -150.45 -116.25
+  at -150.45 -67.00
+  at -160.25 -67.00
+
+parcel 340
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -150.45 -165.50
+  at -137.55 -165.50
+  at -137.55 -116.25
+  at -150.45 -116.25
+
+parcel 341
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -150.45 -116.25
+  at -137.55 -116.25
+  at -137.55 -67.00
+  at -150.45 -67.00
+
+parcel 342
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -137.55 -165.50
+  at -127.00 -165.50
+  at -127.00 -116.25
+  at -137.55 -116.25
+
+parcel 343
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -137.55 -116.25
+  at -127.00 -116.25
+  at -127.00 -67.00
+  at -137.55 -67.00
+
+parcel 344
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -165.50
+  at -64.50 -155.60
+  at -93.75 -155.60
+  at -93.75 -165.50
+
+parcel 345
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -165.50
+  at -93.75 -155.60
+  at -123.00 -155.60
+  at -123.00 -165.50
+
+parcel 346
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -155.60
+  at -64.50 -147.80
+  at -93.75 -147.80
+  at -93.75 -155.60
+
+parcel 347
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -155.60
+  at -93.75 -147.80
+  at -123.00 -147.80
+  at -123.00 -155.60
+
+parcel 348
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -147.80
+  at -64.50 -136.70
+  at -93.75 -136.70
+  at -93.75 -147.80
+
+parcel 349
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -147.80
+  at -93.75 -136.70
+  at -123.00 -136.70
+  at -123.00 -147.80
+
+parcel 350
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -136.70
+  at -64.50 -125.30
+  at -93.75 -125.30
+  at -93.75 -136.70
+
+parcel 351
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -136.70
+  at -93.75 -125.30
+  at -123.00 -125.30
+  at -123.00 -136.70
+
+parcel 352
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -125.30
+  at -64.50 -115.00
+  at -93.75 -115.00
+  at -93.75 -125.30
+
+parcel 353
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -125.30
+  at -93.75 -115.00
+  at -123.00 -115.00
+  at -123.00 -125.30
+
+parcel 354
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -115.00
+  at -64.50 -106.50
+  at -93.75 -106.50
+  at -93.75 -115.00
+
+parcel 355
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -115.00
+  at -93.75 -106.50
+  at -123.00 -106.50
+  at -123.00 -115.00
+
+parcel 356
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -106.50
+  at -64.50 -97.60
+  at -93.75 -97.60
+  at -93.75 -106.50
+
+parcel 357
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -106.50
+  at -93.75 -97.60
+  at -123.00 -97.60
+  at -123.00 -106.50
+
+parcel 358
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -97.60
+  at -64.50 -86.90
+  at -93.75 -86.90
+  at -93.75 -97.60
+
+parcel 359
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -97.60
+  at -93.75 -86.90
+  at -123.00 -86.90
+  at -123.00 -97.60
+
+parcel 360
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -86.90
+  at -64.50 -76.95
+  at -93.75 -76.95
+  at -93.75 -86.90
+
+parcel 361
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -86.90
+  at -93.75 -76.95
+  at -123.00 -76.95
+  at -123.00 -86.90
+
+parcel 362
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -64.50 -76.95
+  at -64.50 -67.00
+  at -93.75 -67.00
+  at -93.75 -76.95
+
+parcel 363
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -93.75 -76.95
+  at -93.75 -67.00
+  at -123.00 -67.00
+  at -123.00 -76.95
+
+parcel 364
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 46.50
+  at -1.50 56.10
+  at -55.50 56.10
+  at -55.50 46.50
+
+parcel 365
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 56.10
+  at -1.50 66.40
+  at -55.50 66.40
+  at -55.50 56.10
+
+parcel 366
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 66.40
+  at -1.50 78.60
+  at -55.50 78.60
+  at -55.50 66.40
+
+parcel 367
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 78.60
+  at -1.50 89.10
+  at -55.50 89.10
+  at -55.50 78.60
+
+parcel 368
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 89.10
+  at -1.50 100.00
+  at -55.50 100.00
+  at -55.50 89.10
+
+parcel 369
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 100.00
+  at -1.50 109.20
+  at -55.50 109.20
+  at -55.50 100.00
+
+parcel 370
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 109.20
+  at -1.50 122.10
+  at -55.50 122.10
+  at -55.50 109.20
+
+parcel 371
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 122.10
+  at -1.50 135.70
+  at -55.50 135.70
+  at -55.50 122.10
+
+parcel 372
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 135.70
+  at -1.50 147.40
+  at -55.50 147.40
+  at -55.50 135.70
+
+parcel 373
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 147.40
+  at -1.50 158.60
+  at -55.50 158.60
+  at -55.50 147.40
+
+parcel 374
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 158.60
+  at -1.50 172.00
+  at -55.50 172.00
+  at -55.50 158.60
+
+parcel 375
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 172.00
+  at -1.50 183.10
+  at -55.50 183.10
+  at -55.50 172.00
+
+parcel 376
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 183.10
+  at -1.50 195.90
+  at -55.50 195.90
+  at -55.50 183.10
+
+parcel 377
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 195.90
+  at -1.50 209.10
+  at -55.50 209.10
+  at -55.50 195.90
+
+parcel 378
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 209.10
+  at -1.50 217.30
+  at -55.50 217.30
+  at -55.50 209.10
+
+parcel 379
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 217.30
+  at -1.50 225.50
+  at -55.50 225.50
+  at -55.50 217.30
+
+parcel 380
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -165.50
+  at -1.50 -154.10
+  at -55.50 -154.10
+  at -55.50 -165.50
+
+parcel 381
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -154.10
+  at -1.50 -143.60
+  at -55.50 -143.60
+  at -55.50 -154.10
+
+parcel 382
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -143.60
+  at -1.50 -130.20
+  at -55.50 -130.20
+  at -55.50 -143.60
+
+parcel 383
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -130.20
+  at -1.50 -119.10
+  at -55.50 -119.10
+  at -55.50 -130.20
+
+parcel 384
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -119.10
+  at -1.50 -108.50
+  at -55.50 -108.50
+  at -55.50 -119.10
+
+parcel 385
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -108.50
+  at -1.50 -95.90
+  at -55.50 -95.90
+  at -55.50 -108.50
+
+parcel 386
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -95.90
+  at -1.50 -83.00
+  at -55.50 -83.00
+  at -55.50 -95.90
+
+parcel 387
+  use residential
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -83.00
+  at -1.50 -69.80
+  at -55.50 -69.80
+  at -55.50 -83.00
+
+parcel 388
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -69.80
+  at -1.50 -60.50
+  at -55.50 -60.50
+  at -55.50 -69.80
+
+parcel 389
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -60.50
+  at -1.50 -48.50
+  at -55.50 -48.50
+  at -55.50 -60.50
+
+parcel 390
+  use workshop
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -48.50
+  at -1.50 -38.60
+  at -55.50 -38.60
+  at -55.50 -48.50
+
+parcel 391
+  use workshop
+  floors 2 3
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -38.60
+  at -1.50 -24.80
+  at -55.50 -24.80
+  at -55.50 -38.60
+
+parcel 392
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -24.80
+  at -1.50 -10.30
+  at -55.50 -10.30
+  at -55.50 -24.80
+
+parcel 393
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -10.30
+  at -1.50 -1.10
+  at -55.50 -1.10
+  at -55.50 -10.30
+
+parcel 394
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 -1.10
+  at -1.50 8.20
+  at -55.50 8.20
+  at -55.50 -1.10
+
+parcel 395
+  use yard
+  floors 1 1
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 8.20
+  at -1.50 22.70
+  at -55.50 22.70
+  at -55.50 8.20
+
+parcel 396
+  use residential
+  floors 2 2
+  build timber 80 plaster 20
+  roof gable
+  at -1.50 22.70
+  at -1.50 33.50
+  at -55.50 33.50
+  at -55.50 22.70
+
+parcel 398
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -495.50 48.00
+  at -480.80 48.00
+  at -480.80 96.75
+  at -495.50 96.75
+
+parcel 399
+  use shop
+  floors 2 3
+  build plaster 40 brick 60
+  roof mansard
+  at -495.50 96.75
+  at -480.80 96.75
+  at -480.80 145.50
+  at -495.50 145.50
+
+parcel 400
+  use residential
+  floors 2 3
+  build plaster 40 brick 60
+  roof mansard
+  at -480.80 96.75
+  at -465.90 96.75
+  at -465.90 145.50
+  at -480.80 145.50
+
+parcel 401
+  use residential
+  floors 2 3
+  build plaster 100
+  roof hip
+  at -465.90 96.75
+  at -452.10 96.75
+  at -452.10 145.50
+  at -465.90 145.50
+
+parcel 402
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof half_hip
+  at -452.10 48.00
+  at -438.30 48.00
+  at -438.30 96.75
+  at -452.10 96.75
+
+parcel 403
+  use residential
+  floors 2 3
+  build plaster 100
+  roof hip
+  at -452.10 96.75
+  at -438.30 96.75
+  at -438.30 145.50
+  at -452.10 145.50
+
+parcel 404
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -438.30 48.00
+  at -424.50 48.00
+  at -424.50 96.75
+  at -438.30 96.75
+
+parcel 405
+  use residential
+  floors 2 3
+  build plaster 40 brick 60
+  roof mansard
+  at -438.30 96.75
+  at -424.50 96.75
+  at -424.50 145.50
+  at -438.30 145.50
+
+parcel 406
+  use residential
+  floors 2 3
+  build plaster 40 brick 60
+  roof mansard
+  at -495.50 -60.50
+  at -482.40 -60.50
+  at -482.40 -14.25
+  at -495.50 -14.25
+
+parcel 407
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -495.50 -14.25
+  at -482.40 -14.25
+  at -482.40 32.00
+  at -495.50 32.00
+
+parcel 408
+  use shop
+  floors 2 3
+  build plaster 40 brick 60
+  roof mansard
+  at -482.40 -60.50
+  at -469.70 -60.50
+  at -469.70 -14.25
+  at -482.40 -14.25
+
+parcel 409
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -482.40 -14.25
+  at -469.70 -14.25
+  at -469.70 32.00
+  at -482.40 32.00
+
+parcel 410
+  use residential
+  floors 2 3
+  build plaster 40 brick 60
+  roof mansard
+  at -469.70 -60.50
+  at -454.80 -60.50
+  at -454.80 -14.25
+  at -469.70 -14.25
+
+parcel 411
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -469.70 -14.25
+  at -454.80 -14.25
+  at -454.80 32.00
+  at -469.70 32.00
+
+parcel 412
+  use shop
+  floors 2 3
+  build plaster 40 brick 60
+  roof mansard
+  at -454.80 -60.50
+  at -440.30 -60.50
+  at -440.30 -14.25
+  at -454.80 -14.25
+
+parcel 413
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at -454.80 -14.25
+  at -440.30 -14.25
+  at -440.30 32.00
+  at -454.80 32.00
+
+parcel 414
+  use residential
+  floors 2 3
+  build plaster 100
+  roof hip
+  at -440.30 -60.50
+  at -424.50 -60.50
+  at -424.50 -14.25
+  at -440.30 -14.25
+
+parcel 415
+  use shop
+  floors 2 4
+  build timber 60 plaster 40
+  roof gable
+  at -440.30 -14.25
+  at -424.50 -14.25
+  at -424.50 32.00
+  at -440.30 32.00
+
+parcel 420
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at 490.00 -796.00
+  at 511.80 -796.00
+  at 511.80 -756.00
+  at 490.00 -756.00
+
+parcel 421
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at 511.80 -796.00
+  at 535.30 -796.00
+  at 535.30 -756.00
+  at 511.80 -756.00
+
+parcel 422
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at 535.30 -796.00
+  at 557.30 -796.00
+  at 557.30 -756.00
+  at 535.30 -756.00
+
+parcel 423
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof half_hip
+  at 557.30 -796.00
+  at 580.00 -796.00
+  at 580.00 -756.00
+  at 557.30 -756.00
+
+parcel 424
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at 640.00 -796.00
+  at 665.20 -796.00
+  at 665.20 -756.00
+  at 640.00 -756.00
+
+parcel 425
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof half_hip
+  at 665.20 -796.00
+  at 685.10 -796.00
+  at 685.10 -756.00
+  at 665.20 -756.00
+
+parcel 426
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof half_hip
+  at 685.10 -796.00
+  at 703.30 -796.00
+  at 703.30 -756.00
+  at 685.10 -756.00
+
+parcel 427
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof gable
+  at 703.30 -796.00
+  at 723.00 -796.00
+  at 723.00 -756.00
+  at 703.30 -756.00
+
+parcel 428
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof gable
+  at 723.00 -796.00
+  at 741.50 -796.00
+  at 741.50 -756.00
+  at 723.00 -756.00
+
+parcel 429
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at 741.50 -796.00
+  at 760.00 -796.00
+  at 760.00 -756.00
+  at 741.50 -756.00
+
+parcel 430
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof gable
+  at 490.00 -844.00
+  at 509.80 -844.00
+  at 509.80 -804.00
+  at 490.00 -804.00
+
+parcel 431
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof gable
+  at 509.80 -844.00
+  at 528.60 -844.00
+  at 528.60 -804.00
+  at 509.80 -804.00
+
+parcel 432
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof half_hip
+  at 528.60 -844.00
+  at 550.70 -844.00
+  at 550.70 -804.00
+  at 528.60 -804.00
+
+parcel 433
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at 550.70 -844.00
+  at 569.60 -844.00
+  at 569.60 -804.00
+  at 550.70 -804.00
+
+parcel 434
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at 569.60 -844.00
+  at 592.60 -844.00
+  at 592.60 -804.00
+  at 569.60 -804.00
+
+parcel 435
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof half_hip
+  at 592.60 -844.00
+  at 613.60 -844.00
+  at 613.60 -804.00
+  at 592.60 -804.00
+
+parcel 436
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof gable
+  at 613.60 -844.00
+  at 638.50 -844.00
+  at 638.50 -804.00
+  at 613.60 -804.00
+
+parcel 437
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof half_hip
+  at 638.50 -844.00
+  at 658.90 -844.00
+  at 658.90 -804.00
+  at 638.50 -804.00
+
+parcel 438
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at 658.90 -844.00
+  at 680.70 -844.00
+  at 680.70 -804.00
+  at 658.90 -804.00
+
+parcel 439
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof gable
+  at 680.70 -844.00
+  at 705.20 -844.00
+  at 705.20 -804.00
+  at 680.70 -804.00
+
+parcel 440
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof gable
+  at 705.20 -844.00
+  at 729.50 -844.00
+  at 729.50 -804.00
+  at 705.20 -804.00
+
+parcel 441
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at 729.50 -844.00
+  at 744.75 -844.00
+  at 744.75 -804.00
+  at 729.50 -804.00
+
+parcel 442
+  use residential
+  floors 1 2
+  build timber 50 plaster 50
+  roof gable
+  at 744.75 -844.00
+  at 760.00 -844.00
+  at 760.00 -804.00
+  at 744.75 -804.00
+
+parcel 445
+  name "Scheune"
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof gable
+  at -950.00 645.00
+  at -900.00 645.00
+  at -900.00 695.00
+  at -950.00 695.00
+
+parcel 446
+  name "Stall"
+  use yard
+  floors 1 1
+  build timber 50 plaster 50
+  roof half_hip
+  at -895.00 590.00
+  at -850.00 590.00
+  at -850.00 640.00
+  at -895.00 640.00
+
+special 62
+  name "Schule"
+  kind school
+  at -404.60 152.50
+  at -377.20 152.50
+  at -377.20 189.00
+  at -404.60 189.00
+
+special 148
+  name "Rathaus"
+  kind town_hall
+  at -246.00 70.00
+  at -216.90 70.00
+  at -216.90 108.75
+  at -246.00 108.75
+
+special 234
+  name "Uhrmacherei Haberland"
+  kind clock_workshop
+  at -236.60 -26.50
+  at -227.20 -26.50
+  at -227.20 10.00
+  at -236.60 10.00
+
+special 397
+  name "Post"
+  kind post
+  at -480.80 48.00
+  at -452.10 48.00
+  at -452.10 96.75
+  at -480.80 96.75
+
+special 416
+  name "Stadtkirche St. Martin"
+  kind church
+  at -200.00 176.00
+  at -150.00 176.00
+  at -150.00 221.00
+  at -200.00 221.00
+
+special 418
+  name "Bahnhof"
+  kind station
+  at -612.00 0.00
+  at -572.00 0.00
+  at -572.00 80.00
+  at -612.00 80.00
+
+special 419
+  name "Schloß Hohenkalm"
+  kind castle
+  at 370.00 305.00
+  at 450.00 305.00
+  at 455.00 385.00
+  at 372.00 388.00
+
+special 443
+  name "Kapelle Erlenried"
+  kind chapel
+  at 595.00 -746.00
+  at 625.00 -746.00
+  at 625.00 -724.00
+  at 595.00 -724.00
+
+special 444
+  name "Gut Lindenhof"
+  kind estate
+  at -895.00 700.00
+  at -845.00 700.00
+  at -845.00 742.00
+  at -895.00 742.00
+
+green 417
+  name "Kirchhof"
+  kind garden
+  at -228.00 176.00
+  at -127.00 176.00
+  at -127.00 225.50
+  at -228.00 225.50
+
+green 447
+  name "Festwiese"
+  kind meadow
+  at -240.00 -430.00
+  at -30.00 -430.00
+  at -30.00 -280.00
+  at -240.00 -280.00
+
+green 448
+  name "Friedhof"
+  kind cemetery
+  at -400.00 262.00
+  at -300.00 262.00
+  at -300.00 340.00
+  at -400.00 340.00
+
+green 449
+  name "Schloßpark"
+  kind park
+  at 300.00 240.00
+  at 560.00 220.00
+  at 600.00 480.00
+  at 320.00 520.00
+
+green 451
+  name "Hohenkalmer Wald"
+  kind forest
+  at 650.00 -300.00
+  at 1536.00 -300.00
+  at 1536.00 1536.00
+  at 400.00 1536.00
+  at 380.00 700.00
+  at 620.00 560.00
+  at 650.00 300.00
+
+green 452
+  name "Lindenhofer Holz"
+  kind forest
+  at -1536.00 900.00
+  at -1100.00 900.00
+  at -1000.00 1536.00
+  at -1536.00 1536.00
+
+green 453
+  name "Südholz"
+  kind forest
+  at -1536.00 -1536.00
+  at -900.00 -1536.00
+  at -1000.00 -1100.00
+  at -1536.00 -900.00
+
+green 454
+  name "Oberfeld"
+  kind field
+  at -1050.00 450.00
+  at -960.00 450.00
+  at -960.00 620.00
+  at -1050.00 620.00
+
+green 455
+  name "Lindenäcker"
+  kind field
+  at -1300.00 480.00
+  at -1100.00 480.00
+  at -1100.00 760.00
+  at -1300.00 760.00
+
+green 456
+  name "Lindenwiese"
+  kind meadow
+  at -1000.00 740.00
+  at -860.00 740.00
+  at -860.00 860.00
+  at -1000.00 860.00
+
+green 457
+  name "Westfeld"
+  kind field
+  at -1300.00 -600.00
+  at -800.00 -600.00
+  at -800.00 -200.00
+  at -1300.00 -200.00
+
+green 458
+  name "Mittelfeld"
+  kind field
+  at -1300.00 -150.00
+  at -760.00 -150.00
+  at -760.00 300.00
+  at -1300.00 300.00
+
+green 459
+  name "Kalmewiesen"
+  kind meadow
+  at 120.00 -1100.00
+  at 230.00 -1100.00
+  at 300.00 -1500.00
+  at 180.00 -1500.00
+
+green 460
+  name "Erlenrieder Feld"
+  kind field
+  at 480.00 -1000.00
+  at 800.00 -1000.00
+  at 800.00 -860.00
+  at 480.00 -860.00
+
+green 461
+  name "Nordfeld"
+  kind field
+  at 480.00 -700.00
+  at 800.00 -700.00
+  at 800.00 -560.00
+  at 480.00 -560.00
+
+green 462
+  name "Bachwiese"
+  kind meadow
+  at 140.00 300.00
+  at 260.00 330.00
+  at 280.00 480.00
+  at 160.00 560.00
+
+green 463
+  name "Gärten am Ostwall"
+  kind garden
+  at 4.00 150.00
+  at 10.00 150.00
+  at 14.00 225.00
+  at 4.00 225.00
+
+green 464
+  name "Nordacker"
+  kind field
+  at -560.00 420.00
+  at -80.00 420.00
+  at -80.00 780.00
+  at -560.00 780.00
+
+green 465
+  name "Obere Kalmewiesen"
+  kind meadow
+  at -5.00 420.00
+  at 40.00 420.00
+  at 60.00 900.00
+  at 10.00 900.00
+
+green 466
+  name "Langer Acker"
+  kind field
+  at -560.00 840.00
+  at -80.00 840.00
+  at -80.00 1250.00
+  at -560.00 1250.00
+
+green 467
+  name "Obstwiese am Nordwall"
+  kind garden
+  at -280.00 262.00
+  at -90.00 262.00
+  at -90.00 380.00
+  at -280.00 380.00
+
+green 468
+  name "Südacker"
+  kind field
+  at -560.00 -500.00
+  at -280.00 -500.00
+  at -280.00 -900.00
+  at -560.00 -900.00
+
+green 469
+  name "Schützenwiese"
+  kind meadow
+  at -260.00 -480.00
+  at -60.00 -480.00
+  at -60.00 -900.00
+  at -260.00 -900.00
+
+green 470
+  name "Kalmeacker"
+  kind field
+  at 220.00 -120.00
+  at 560.00 -150.00
+  at 600.00 -520.00
+  at 330.00 -560.00
+
+green 471
+  name "Erlenwiese"
+  kind meadow
+  at 820.00 -900.00
+  at 1100.00 -900.00
+  at 1100.00 -620.00
+  at 820.00 -620.00
+
+green 472
+  name "Erlenholz"
+  kind forest
+  at 900.00 -1536.00
+  at 1536.00 -1536.00
+  at 1536.00 -980.00
+  at 1150.00 -1050.00
+
+green 473
+  name "Feldgehölz"
+  kind forest
+  at -1480.00 120.00
+  at -1340.00 90.00
+  at -1320.00 220.00
+  at -1460.00 260.00
+
+green 474
+  name "Gutsacker"
+  kind field
+  at -1300.00 330.00
+  at -1100.00 330.00
+  at -1100.00 460.00
+  at -1300.00 460.00
+
+wall 475
+  name "Stadtmauer"
+  kind town_wall
+  height 6.00
+  at -425.00 238.00
+  at -300.00 238.00
+
+wall 476
+  name "Stadtmauer"
+  kind town_wall
+  height 6.00
+  at -428.00 -60.00
+  at -428.00 -178.00
+  at -300.00 -178.00
+
+wall 477
+  name "Parkmauer"
+  kind park_wall
+  height 2.50
+  at 330.00 512.00
+  at 595.00 474.00
+  at 575.00 300.00
+
+wall 478
+  kind fence
+  height 1.50
+  closed
+  at -398.00 264.00
+  at -302.00 264.00
+  at -302.00 338.00
+  at -398.00 338.00
+
+point 479
+  name "Marktbrunnen"
+  kind fountain
+  at -250.00 56.00
+
+point 480
+  name "Stadtgründerdenkmal"
+  kind monument
+  at -212.00 24.00
+
+point 481
+  kind column
+  at -196.00 16.00
+
+point 482
+  kind column
+  at -515.00 75.00
+
+point 483
+  name "Obertor"
+  kind gate
+  angle 90.00
+  at -420.00 236.00
+
+point 484
+  kind bench
+  angle 180.00
+  at -262.00 66.00
+
+point 485
+  kind bench
+  angle 180.00
+  at -238.00 66.00
+
+point 486
+  kind bench
+  angle 180.00
+  at -214.00 66.00
+
+point 487
+  kind lamp
+  at -410.00 45.50
+
+point 488
+  kind lamp
+  at -380.00 45.50
+
+point 489
+  kind lamp
+  at -350.00 45.50
+
+point 490
+  kind lamp
+  at -320.00 45.50
+
+point 491
+  kind lamp
+  at -290.00 45.50
+
+point 492
+  kind lamp
+  at -180.00 45.50
+
+point 493
+  kind lamp
+  at -150.00 45.50
+
+point 494
+  kind lamp
+  at -120.00 45.50
+
+point 495
+  kind lamp
+  at -90.00 45.50
+
+point 496
+  kind lamp_electric
+  at -490.00 46.50
+
+point 497
+  kind lamp_electric
+  at -465.00 46.50
+
+point 498
+  kind lamp_electric
+  at -440.00 46.50
+
+point 499
+  kind lamp
+  at -262.00 18.00
+
+point 500
+  kind lamp
+  at -198.00 18.00
+
+point 501
+  kind lamp
+  at -262.00 62.00
+
+point 502
+  kind lamp
+  at -198.00 62.00
+
+point 503
+  kind tree
+  at 7.00 -280.00
+
+point 504
+  kind tree
+  at 7.00 -255.00
+
+point 505
+  kind tree
+  at 7.00 -230.00
+
+point 506
+  kind tree
+  at 7.00 -205.00
+
+point 507
+  kind tree
+  at 7.00 -180.00
+
+point 508
+  kind tree
+  at 7.00 -155.00
+
+point 509
+  kind tree
+  at 7.00 -130.00
+
+point 510
+  kind tree
+  at 7.00 -105.00
+
+point 511
+  kind tree
+  at 7.00 -80.00
+
+point 512
+  kind tree
+  at 7.00 -55.00
+
+point 513
+  kind tree
+  at 7.00 -30.00
+
+point 514
+  kind tree
+  at 7.00 -5.00
+
+point 515
+  kind tree
+  at 7.00 20.00
+
+point 516
+  kind tree
+  at 7.00 45.00
+
+point 517
+  kind tree
+  at 7.00 70.00
+
+point 518
+  kind tree
+  at 7.00 95.00
+
+point 519
+  kind tree
+  at 7.00 120.00
+
+point 520
+  kind tree
+  at 7.00 145.00
+
+point 521
+  kind tree
+  at 7.00 170.00
+
+point 522
+  kind tree
+  at 7.00 195.00
+
+point 523
+  kind tree
+  at 7.00 220.00
+
+point 524
+  kind tree
+  at -565.00 0.00
+
+point 525
+  kind tree
+  at -565.00 80.00
+
+point 526
+  kind tree
+  at -512.00 0.00
+
+point 527
+  kind tree
+  at -512.00 80.00
+
+point 528
+  kind tree
+  at 330.00 300.00
+
+point 529
+  kind tree
+  at 350.00 400.00
+
+point 530
+  kind tree
+  at 420.00 450.00
+
+point 531
+  kind tree
+  at 500.00 330.00
+
+point 532
+  kind tree
+  at 540.00 380.00
+
+point 533
+  kind tree
+  at 340.00 470.00
+
+point 534
+  kind tree
+  at 560.00 260.00
+
+point 535
+  kind tree
+  at 480.00 260.00
+
+point 536
+  kind tree
+  at 500.00 -770.00
+
+point 537
+  kind tree
+  at 540.00 -770.00
+
+point 538
+  kind tree
+  at 580.00 -770.00
+
+point 539
+  kind tree
+  at 620.00 -770.00
+
+point 540
+  kind tree
+  at 660.00 -770.00
+
+point 541
+  kind tree
+  at 700.00 -770.00
+
+point 542
+  kind tree
+  at 740.00 -770.00
+
+point 543
+  kind bench
+  angle 270.00
+  at 5.00 -248.00
+
+point 544
+  kind bench
+  angle 270.00
+  at 5.00 -198.00
+
+point 545
+  kind bench
+  angle 270.00
+  at 5.00 -148.00
+
+point 546
+  kind bench
+  angle 270.00
+  at 5.00 -98.00
+
+point 547
+  kind bench
+  angle 270.00
+  at 5.00 -48.00
+
+point 548
+  kind bench
+  angle 270.00
+  at 5.00 2.00
+
+point 549
+  kind bench
+  angle 270.00
+  at 5.00 52.00
+
+point 550
+  kind bench
+  angle 270.00
+  at 5.00 102.00
+
+point 551
+  kind bench
+  angle 270.00
+  at 5.00 152.00
+
+point 552
+  kind bench
+  angle 270.00
+  at 5.00 202.00
+
+point 554
+  name "Bahnhof"
+  kind stop
+  line 553
+  at -540.00 40.00
+
+point 555
+  name "Hohe Straße"
+  kind stop
+  line 553
+  at -400.00 40.00
+
+point 556
+  name "Markt"
+  kind stop
+  line 553
+  at -230.00 40.00
+
+point 557
+  name "Ostwall"
+  kind stop
+  line 553
+  at -60.00 40.00
+
+point 558
+  name "Kalmeufer"
+  kind stop
+  line 553
+  at 100.00 45.00
+
+point 559
+  name "Schloßberg"
+  kind stop
+  line 553
+  at 240.00 150.00
+
+point 560
+  name "Schloß"
+  kind stop
+  line 553
+  at 385.00 280.00
+
+point 561
+  kind start
+  angle 90.00
+  at -560.00 30.00
+
+bridge 34
+  name "Alte Brücke"
+  kind stone
+  width 13.00
+  way 4
+  water 1
+  at 6.00 40.00
+  at 58.00 40.00

@@ -62,6 +62,8 @@ mod mesh;
 mod normals;
 /// 2D profiles: area, orientation, triangulation and the profiles of the modelling API
 pub mod poly;
+/// (GameCAD GC3) plane geometry of plans: networks of centre lines, street areas, blocks, parcels, bridges
+pub mod plan;
 /// plane regions with holes: Boolean operations and the decomposition of an overlay (snap rounding)
 pub mod region;
 /// (GAME2 wave 1c) heightfields and the test landscape

@@ -1,0 +1,8 @@
+citymap 1
+name "Kaputt"
+
+lane 1
+  width 3.50
+  sidewalk 2.00
+  at 0.00 0.00
+  at 0.00 -60.00
