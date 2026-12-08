@@ -131,7 +131,9 @@ fn snap_ends(cl: &mut [Clean], snap: f64, issues: &mut Vec<Issue>) -> Vec<(usize
                     }
                     let (a, b) = c.seg(k);
                     let (d, _) = seg_dist(p, a, b);
-                    if a == p || b == p || (orient2d(a, b, p) == 0 && d == 0.0) {
+                    // on the segment exactly: collinear and inside its box
+                    let inside = min(a[0], b[0]) <= p[0] && p[0] <= max(a[0], b[0]) && min(a[1], b[1]) <= p[1] && p[1] <= max(a[1], b[1]);
+                    if a == p || b == p || (inside && orient2d(a, b, p) == 0) {
                         touching = true;
                     }
                     if d <= snap {
@@ -294,39 +296,53 @@ impl Network {
         let Some(grid) = Grid::new([lo_hi[0], lo_hi[1]], [lo_hi[2], lo_hi[3]]) else { return Ok(empty(issues)) };
         // the grid points; ends moved onto a segment or a crossing placed where snap rounding joins them
         let mut gp: Vec<Vec<P>> = cl.iter().map(|c| c.pts.iter().map(|&p| grid.to_int(p)).collect()).collect();
-        for &(ci, pi, target) in &fixes {
-            if cl[ci].pts.len() < 2 {
-                continue;
+        // (repeated until nothing moves: a later fix may move a segment an earlier one leans on by a step)
+        for _ in 0..4 {
+            let mut moved = false;
+            for &(ci, pi, target) in &fixes {
+                if cl[ci].pts.len() < 2 {
+                    continue;
+                }
+                let seg_g = |c: usize, k: usize| (gp[c][k], gp[c][(k + 1) % gp[c].len()]);
+                let q = match target {
+                    Target::Vertex => None,
+                    Target::Foot(cj, k) => {
+                        if cl[cj].pts.len() < 2 || k >= cl[cj].segs() {
+                            None
+                        } else {
+                            let (ga, gb) = seg_g(cj, k);
+                            if pixel_entry(ga, gb, gp[ci][pi]).is_some() {
+                                None
+                            } else {
+                                let (a, b) = cl[cj].seg(k);
+                                let (d, t) = seg_dist(cl[ci].pts[pi], a, b);
+                                let q0 = grid.to_int(lerp(a, b, t));
+                                let order: [[i64; 2]; 9] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+                                (d <= options.snap * 1.5)
+                                    .then(|| order.iter().map(|o| [q0[0] + o[0], q0[1] + o[1]]).find(|&q| pixel_entry(ga, gb, q).is_some()))
+                                    .flatten()
+                            }
+                        }
+                    }
+                    Target::Cross([(c1, k1), (c2, k2)]) => {
+                        if k1 >= cl[c1].segs() || k2 >= cl[c2].segs() {
+                            None
+                        } else {
+                            let ((a, b), (c, d)) = (seg_g(c1, k1), seg_g(c2, k2));
+                            crossing(a, b, c, d)
+                        }
+                    }
+                };
+                if let Some(q) = q {
+                    if gp[ci][pi] != q {
+                        gp[ci][pi] = q;
+                        cl[ci].pts[pi] = clean(grid.to_f64(q));
+                        moved = true;
+                    }
+                }
             }
-            let seg_g = |c: usize, k: usize| (gp[c][k], gp[c][(k + 1) % gp[c].len()]);
-            let q = match target {
-                Target::Vertex => None,
-                Target::Foot(cj, k) => {
-                    if cl[cj].pts.len() < 2 || k >= cl[cj].segs() {
-                        None
-                    } else {
-                        let (a, b) = cl[cj].seg(k);
-                        let (d, t) = seg_dist(cl[ci].pts[pi], a, b);
-                        let (ga, gb) = seg_g(cj, k);
-                        let q0 = grid.to_int(lerp(a, b, t));
-                        let order: [[i64; 2]; 9] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
-                        (d <= options.snap * 1.5)
-                            .then(|| order.iter().map(|o| [q0[0] + o[0], q0[1] + o[1]]).find(|&q| pixel_entry(ga, gb, q).is_some()))
-                            .flatten()
-                    }
-                }
-                Target::Cross([(c1, k1), (c2, k2)]) => {
-                    if k1 >= cl[c1].segs() || k2 >= cl[c2].segs() {
-                        None
-                    } else {
-                        let ((a, b), (c, d)) = (seg_g(c1, k1), seg_g(c2, k2));
-                        crossing(a, b, c, d)
-                    }
-                }
-            };
-            if let Some(q) = q {
-                gp[ci][pi] = q;
-                cl[ci].pts[pi] = clean(grid.to_f64(q));
+            if !moved {
+                break;
             }
         }
         // the input points come back with their own bits, the rest from the grid

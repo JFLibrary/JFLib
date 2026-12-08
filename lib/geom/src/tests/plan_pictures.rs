@@ -208,6 +208,15 @@ fn plan_pictures() {
         Line::new(vec![[190.0, 60.0], [190.0, 20.0]], 5.0).with_radius(2.0),
     ];
     scene(&dir, "plan_cross_t_y.png", &lines, region(0.0, 0.0, 220.0, 220.0), Vec::new(), 4.0);
+    // 1b: a staggered junction (side streets 4 m apart: one junction) beside two T-junctions 15 m apart
+    let lines = vec![
+        Line::new(vec![[0.0, 50.0], [160.0, 50.0]], 10.0).with_radius(4.0),
+        Line::new(vec![[40.0, 50.0], [40.0, 100.0]], 6.0).with_radius(3.0),
+        Line::new(vec![[44.0, 50.0], [44.0, 0.0]], 6.0).with_radius(3.0),
+        Line::new(vec![[105.0, 50.0], [105.0, 100.0]], 6.0).with_radius(3.0),
+        Line::new(vec![[120.0, 50.0], [120.0, 0.0]], 6.0).with_radius(3.0),
+    ];
+    scene(&dir, "plan_staggered.png", &lines, region(0.0, 0.0, 160.0, 100.0), Vec::new(), 6.0);
     // 2: a grid of 3 x 3 blocks with parcels
     let mut grid = Vec::new();
     for i in 0..4 {

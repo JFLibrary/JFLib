@@ -495,6 +495,81 @@ fn nested_rings_and_holes() {
     assert!(lines.contains(&0) && lines.contains(&1));
 }
 
+// ---------------------------------------------------------------- tiny and covered faces, deep plots
+
+// three streets round a triangle of side `a` (equilateral), each 30 m longer at both ends
+fn triangle(a: f64) -> Vec<Line> {
+    let p = [[0.0, 0.0], [a, 0.0], [a * 0.5, a * 0.75f64.sqrt()]];
+    (0..3)
+        .map(|i| {
+            let (u, v) = (p[i], p[(i + 1) % 3]);
+            let d = [(v[0] - u[0]) / a, (v[1] - u[1]) / a];
+            Line::new(vec![[u[0] - 30.0 * d[0], u[1] - 30.0 * d[1]], [v[0] + 30.0 * d[0], v[1] + 30.0 * d[1]]], 8.0)
+        })
+        .collect()
+}
+
+#[test]
+fn tiny_and_covered_faces() {
+    // side 10: the inradius (2.9 m) is less than the half-width, the streets cover the face
+    let (net, st) = build(&triangle(10.0), &opts());
+    assert_eq!(net.faces.len(), 1);
+    let b = st.blocks(&net, None).unwrap();
+    assert!(b.blocks.is_empty());
+    assert_eq!(b.issues, vec![Issue::CoveredFace { face: 0 }]);
+    // side 20: a triangle of land with inradius 20 / (2 sqrt 3) - 4 = 1.77 m, about 16 m², under min_area 20
+    let o = Options { min_area: 20.0, ..opts() };
+    let (net, st) = build(&triangle(20.0), &o);
+    let b = st.blocks(&net, None).unwrap();
+    assert!(b.blocks.is_empty());
+    let r = 20.0 / (2.0 * 3.0f64.sqrt()) - 4.0;
+    let expect = 3.0 * 3.0f64.sqrt() * r * r;
+    assert!(matches!(b.issues[..], [Issue::TinyBlock { area, .. }] if close(area, expect, 1e-6)), "{:?} {}", b.issues, expect);
+    // with the default min_area of 1 m² it is a block, and its face is not covered
+    let (net, st) = build(&triangle(20.0), &opts());
+    let b = st.blocks(&net, None).unwrap();
+    assert_eq!(b.blocks.len(), 1);
+    assert!(b.issues.is_empty());
+    assert_eq!(b.blocks[0].face, Some(0));
+}
+
+#[test]
+fn deep_plots_and_yard_land() {
+    // a block 200 x 100 between two long streets and two short ones
+    let lines = vec![
+        Line::new(vec![[-20.0, 0.0], [220.0, 0.0]], 8.0),
+        Line::new(vec![[-20.0, 108.0], [220.0, 108.0]], 8.0),
+        Line::new(vec![[0.0, -20.0], [0.0, 128.0]], 8.0),
+        Line::new(vec![[200.0, -20.0], [200.0, 128.0]], 8.0),
+    ];
+    let (net, st) = build(&lines, &opts());
+    let b = st.blocks(&net, None).unwrap();
+    assert_eq!(b.blocks.len(), 1);
+    let bl = &b.blocks[0];
+    assert!(close(bl.area, 192.0 * 100.0, 1e-6));
+    // to the middle: the long sides' parcels 50 m deep, no yard
+    let deep = ParcelOptions { max_depth: f64::INFINITY, ..ParcelOptions::default() };
+    let pr = parcels(bl, &deep).unwrap();
+    check_parcels(bl, &pr, &deep);
+    assert!(pr.rest.is_empty());
+    let mid = pr.parcels.iter().filter(|p| !p.corner && p.fronts.iter().all(|f| f.facing.line() == Some(0))).collect::<Vec<_>>();
+    assert!(mid.len() >= 8);
+    for p in &mid {
+        let top = p.contours[0].iter().map(|q| q[1]).fold(f64::NEG_INFINITY, f64::max);
+        assert!(close(top, 54.0, 1e-6), "{top}");
+    }
+    // at most 30 m deep: the middle stays yard land, 40 m across less what the short sides' parcels take
+    let shallow = ParcelOptions { max_depth: 30.0, ..ParcelOptions::default() };
+    let pr = parcels(bl, &shallow).unwrap();
+    check_parcels(bl, &pr, &shallow);
+    let yard: f64 = pr.rest.iter().map(|r| area(r)).sum();
+    assert!(yard > 40.0 * 100.0 && yard < 40.0 * 192.0, "{yard}");
+    // the same seed, the same parcels; another seed, other widths
+    assert_eq!(parcels(bl, &shallow).unwrap(), pr);
+    let other = parcels(bl, &ParcelOptions { seed: 2, ..shallow }).unwrap();
+    assert_ne!(other, pr);
+}
+
 // ---------------------------------------------------------------- bad input
 
 #[test]
@@ -553,12 +628,17 @@ fn overlapping_lines_and_ends_on_lines() {
     assert!(close(len, 100.0, 1e-9));
     assert!(close(st.area(), 800.0, 1e-6), "{}", st.area());
     assert!(pieces_disjoint(&st));
-    // a line ending exactly on another's vertex, and one ending exactly in the middle of a segment
+    // a line ending exactly on another's vertex, one ending exactly in the middle of a segment, one ending
+    // exactly on a slanted segment (a point the foot's arithmetic does not reach exactly)
     let lines = [
         Line::new(vec![[0.0, 0.0], [30.0, 0.0], [100.0, 0.0]], 8.0),
         Line::new(vec![[30.0, 0.0], [30.0, 40.0]], 6.0),
         Line::new(vec![[70.0, -40.0], [70.0, 0.0]], 6.0),
     ];
+    let slant = [Line::new(vec![[0.0, 0.0], [90.0, 30.0]], 8.0), Line::new(vec![[30.0, 10.0], [20.0, 60.0]], 6.0)];
+    let net = Network::build(&slant, &opts()).unwrap();
+    assert!(net.issues.is_empty(), "{:?}", net.issues);
+    assert_eq!(net.nodes.iter().filter(|n| n.kind == NodeKind::Junction).count(), 1);
     let (net, st) = build(&lines, &opts());
     assert_eq!(net.nodes.iter().filter(|n| n.kind == NodeKind::Junction).count(), 2);
     assert!(net.issues.iter().all(|i| !matches!(i, Issue::Snapped { .. })));
@@ -739,12 +819,13 @@ fn hash_contours(h: &mut u64, cs: &[Vec<Pt>]) {
     }
 }
 
-// a checksum over the network, street pieces, blocks and parcels of the grid, the ring and the river
+// a checksum over the network, street pieces, blocks and parcels of the grid, the ring and the river (the ring's
+// points from geom's portable sin and cos, so that the input is the same on every target too)
 pub(crate) fn checksum() -> u64 {
     let mut h = 0xCBF2_9CE4_8422_2325u64;
     let ring: Vec<Pt> = (0..48).map(|i| {
         let t = 2.0 * PI * i as f64 / 48.0;
-        [75.0 + 120.0 * t.cos(), 75.0 + 120.0 * t.sin()]
+        [75.0 + 120.0 * crate::math::cos(t), 75.0 + 120.0 * crate::math::sin(t)]
     }).collect();
     let mut lines = grid_lines(3.0);
     lines.push(Line::new(ring, 9.0).ring().with_radius(4.0));
@@ -772,8 +853,15 @@ pub(crate) fn checksum() -> u64 {
     h
 }
 
+// The checksum of the scene in checksum(): the same on every target (+ - * / and correctly rounded roots, the
+// portable sin / cos / atan2, the topology on integers); checked on Windows x86-64 and on wasm32 (the scene built
+// as a cdylib and run in Node, 2026-12-08).  It changes with any change to plan's results: then check
+// the pictures and put the new value here (and in docs/GAMECAD.md, "Stand GC3").
+const CHECKSUM: u64 = 0xdf17_428a_17a2_b09d;
+
 #[test]
 fn deterministic() {
     let a = checksum();
     assert_eq!(a, checksum());
+    assert_eq!(a, CHECKSUM, "plan checksum {a:#018x}");
 }

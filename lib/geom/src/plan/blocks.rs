@@ -79,11 +79,6 @@ impl Streets {
             if a < 1e-4 || a < perimeter * 1e-3 {
                 continue;
             }
-            if a < net.options.min_area {
-                let at = interior_point(&contours).unwrap_or(contours[0][0]);
-                issues.push(Issue::TinyBlock { at, area: a });
-                continue;
-            }
             // the face: the side of an edge the block borders
             let face = facing.iter().flatten().find_map(|f| match *f {
                 Facing::Side { edge, left, .. } => {
@@ -95,12 +90,33 @@ impl Streets {
             if let Some(f) = face {
                 has_land[f as usize] = true;
             }
+            if a < net.options.min_area {
+                let at = interior_point(&contours).unwrap_or(contours[0][0]);
+                issues.push(Issue::TinyBlock { at, area: a });
+                continue;
+            }
             blocks.push(Block { contours, facing, face, area: a, outline });
         }
+        // a face without land, if it lies in the region
         for (f, &land) in has_land.iter().enumerate() {
-            if !land {
-                issues.push(Issue::CoveredFace { face: f as u32 });
+            if land {
+                continue;
             }
+            if let Some(r) = region {
+                let ring: Vec<Pt> = net.faces[f]
+                    .boundary
+                    .iter()
+                    .flat_map(|&(e, fwd)| {
+                        let p = &net.edges[e as usize].points;
+                        let m = p.len();
+                        (0..m - 1).map(move |k| if fwd { p[k] } else { p[m - 1 - k] })
+                    })
+                    .collect();
+                if interior_point(&[ring]).is_none_or(|q| locate(r, q) != Location::Inside) {
+                    continue;
+                }
+            }
+            issues.push(Issue::CoveredFace { face: f as u32 });
         }
         Ok(Blocks { blocks, issues })
     }

@@ -23,7 +23,7 @@
 //                                      it, the points on the banks, the deck (street area over the water)
 //   queries                           locate (a point in contours, exact), area, polygon_distance, touches,
 //                                      overlap_area; Network::nearest / distance / components / dead_ends /
-//                                      line_length; Streets::locate / touching / outline / area
+//                                      line_length; Streets::locate / touching / outline / area / piece_of
 //
 // How the network is noded: the lines are cleaned (repeated points dropped; a line with a bad width, radius or
 // coordinate or without length is left out with an Issue), then each open end within `snap` of another line
@@ -41,10 +41,13 @@
 // the corner (a circular fillet of the smaller of the two lines' radii, tangent to both street edges, on
 // polyline arms found segment by segment; reduced when the arm is too short; a sharp corner, a chamfer for
 // acute angles without room, a step where the edges run parallel, a round join on a reflex side).  s is the
-// larger of the two tangent distances on the arm, at most half the edge (the whole one towards an end).  Piece
-// of junction n = its polygon minus the junctions before it; piece of edge e = its strip minus every junction
-// and the strips of the edges before it (region's exact Boolean operations): no two pieces overlap, together
-// they are the union, and a bend through a joint (two lines meeting end to end) is a join, not a junction.
+// larger of the two tangent distances on the arm, at most half the edge (the whole one towards an end).  Nodes
+// joined by an edge shorter than their widest half-widths together (two crossings a step apart, a staggered
+// junction) make one junction: its arms' polylines begin behind their nodes so that their sides reach across,
+// sorted about the nodes' centre.  Piece of junction n = its polygon minus the junctions before it; piece of
+// edge e = its strip minus every junction and the strips of the edges before it (region's exact Boolean
+// operations): no two pieces overlap, together they are the union, and a bend through a joint (two lines
+// meeting end to end) is a join, not a junction.
 //
 // Blocks are region's decomposition of [region, street area]: every piece of land with its boundary marks,
 // mapped back to the street piece and its Facing.  Parcels are laid out along the fronts of each block (see
