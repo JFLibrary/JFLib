@@ -154,9 +154,9 @@ for z in plan.zeilen {
       // dem ersten Fenster, unter dem Gesims
       for sd in plan.schilder {
         if sd.stilprobe == "eckhaus" {
-          let ss = fs.strassenschild(sd.text, 0, 0, 0)
+          let ssw = fs.strassenschild_breite(sd.text)
           // (hinter der Konsole des Erkers, die um die Ecke reicht, und über dem ersten Fenster der Seite)
-          for q in fs.strassenschild(sd.text, 1.9 + ss.w / 2, 2.98, 0.0).teile {
+          for q in fs.strassenschild(sd.text, 1.9 + ssw / 2, 2.98, 0.0).teile {
             teile.push(ht.teil(q.m.rotate_y(90), q.mat, q.name))
           }
         }
@@ -242,7 +242,7 @@ for ms in plan.bahn.masten {
   setze(bahn.mast(ms[0], ms[1], bahn.z_bei(bl, ms[0]), plan.bahn.fahrdraht), fn(m) { return m }, ms[0], ms[1], "mast")
 }
 let hs = plan.bahn.haltestelle
-setze(moebel.haltestelle("MARKT"), fn(m) { return m.move(hs[0], 0, hs[1]) }, hs[0], hs[1], "haltestelle")
+setze(moebel.haltestelle("Markt"), fn(m) { return m.move(hs[0], 0, hs[1]) }, hs[0], hs[1], "haltestelle")
 
 // ---- die Straßenmöbel: auf dem Gehweg (y = 0) oder dem Pflaster des Platzes (y = -0.15)
 let moebel_zahl = 0

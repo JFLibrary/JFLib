@@ -90,6 +90,8 @@ mod selftest_motion;
 // (GAME2 wave 3b) the town built in (stadt.rs) and its checks (group stadt)
 mod selftest_stadt;
 mod stadt;
+// (GAME2 lettering) text from font outlines and the sign kinds (group schrift)
+mod selftest_schrift;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;

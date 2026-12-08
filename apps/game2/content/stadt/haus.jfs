@@ -44,16 +44,16 @@ let LADENHOLZ = ["rahmen_gruen", "rahmen_braun", "rahmen_rot", "rahmen_blau"]
 let ZIEGEL = [[3, "ziegel"], [2, "ziegel_gelb"], [1, "ziegel_dunkel"]]
 // erfundene Geschäfte (keine echten Namen); die Waren in den Schaufenstern (fassade._waren)
 let GESCHAEFTE = [
-  {name: "BÄCKEREI HOFMANN", waren: "brot"}, {name: "KOLONIALWAREN SEIDEL", waren: "dose"},
-  {name: "TUCHHANDLUNG BRENNER", waren: "tuch"}, {name: "EISENWAREN LINDNER", waren: "werkzeug"},
-  {name: "SCHUHMACHER ELSNER", waren: "schuh"}, {name: "HUTMACHER KRÄMER", waren: "hut"},
-  {name: "DROGERIE WAGNER", waren: "flasche"}, {name: "WEINHANDLUNG ROTH", waren: "flasche"},
-  {name: "BUCHBINDEREI VOGT", waren: "kiste"}, {name: "KONDITOREI SOMMER", waren: "brot"},
-  {name: "MANUFAKTURWAREN FRANK", waren: "tuch"}, {name: "MILCHHANDLUNG BAUER", waren: "flasche"},
-  {name: "PAPIERWAREN HAHN", waren: "kiste"}, {name: "METZGEREI STEIN", waren: "kiste"},
-  {name: "SEIFENSIEDEREI LANG", waren: "kiste"}, {name: "MODEWAREN ZIMMER", waren: "hut"},
+  {name: "Bäckerei Hofmann", waren: "brot"}, {name: "Kolonialwaren Seidel", waren: "dose"},
+  {name: "Tuchhandlung Brenner", waren: "tuch"}, {name: "Eisenwaren Lindner", waren: "werkzeug"},
+  {name: "Schuhmacher Elsner", waren: "schuh"}, {name: "Hutmacher Krämer", waren: "hut"},
+  {name: "Drogerie Wagner", waren: "flasche"}, {name: "Weinhandlung Roth", waren: "flasche"},
+  {name: "Buchbinderei Vogt", waren: "kiste"}, {name: "Konditorei Sommer", waren: "brot"},
+  {name: "Manufakturwaren Frank", waren: "tuch"}, {name: "Milchhandlung Bauer", waren: "flasche"},
+  {name: "Papierwaren Hahn", waren: "kiste"}, {name: "Metzgerei Stein", waren: "kiste"},
+  {name: "Seifensiederei Lang", waren: "kiste"}, {name: "Modewaren Zimmer", waren: "hut"},
 ]
-let WERKSTAETTEN = ["SCHLOSSEREI WEBER", "SCHREINEREI MAIER", "KLEMPNEREI FUCHS", "WAGNEREI KUHN", "BÖTTCHEREI HAAS", "SATTLEREI KELLER"]
+let WERKSTAETTEN = ["Schlosserei Weber", "Schreinerei Maier", "Klempnerei Fuchs", "Wagnerei Kuhn", "Böttcherei Haas", "Sattlerei Keller"]
 
 // ---- Regeln der Passung für Teile dieses Moduls: der Kastenerker (Mauerhäuser) steht in der Fassade auf Konsolen, sein
 // Dach aus Zink liegt auf ihm und an der Wand
@@ -374,6 +374,7 @@ fn bauen(pl) {
   let sockel_cuts = []
   let tuer_vorn = nil
   let laden_tuer = nil
+  let werk_tor = nil
   let gew_stein = fw ? (f.eg == "quader" ? "sandstein" : f.stein) : f.stein
   for e in el {
     let b = nil
@@ -391,6 +392,7 @@ fn bauen(pl) {
     } else if e.art == "werkstatt" {
       b = fs.werkstatt(e.x, e.w, 2.55, y_max, {name: pl.name, holz: "rahmen_braun", tor: "tor", flur: 1.6})
       info.tueren.push(b.tuer.merge({seite: "vorn", aussen: "gehweg", art: "werkstatt"}))
+      werk_tor = werk_tor ?? b.tuer
     } else if e.art == "einfahrt" {
       b = fs.einfahrt(e.x, e.w, 2.85, {stein: gew_stein, flur: 1.7})
       info.tueren.push(b.tuer.merge({seite: "vorn", aussen: "gehweg", art: "einfahrt"}))
@@ -410,23 +412,54 @@ fn bauen(pl) {
     let px = rechts + 0.13 < W - rr ? rechts : laden_tuer.x - 0.13
     for p in fs.nummer(pl.nummer, px, s + 1.95, 0.1) { t.push(p) }
   }
-  if pl.nummer != nil && tuer_vorn != nil {
-    let tx = tuer_vorn.x + tuer_vorn.w + fs.GEW + 0.2
-    let frei = true
-    for e in el {
-      if e.x - fs.GEW - 0.05 < tx + 0.16 && e.x + e.w + fs.GEW > tx - 0.16 && e.x > tuer_vorn.x + 0.01 { frei = false }
+  // die Haustür, sonst das Tor der Werkstatt: neben ihr die Nummer (eine Werkstatt ohne Haustür hat ihre am Tor)
+  let nt = tuer_vorn ?? (laden_tuer == nil ? werk_tor : nil)
+  if pl.nummer != nil && nt != nil {
+    // die halbe Platte und 3 cm; ein Fenster belegt seine Gewände und, wenn es Läden hat, den Platz der offenen Läden (die
+    // Angel 6 cm neben der Öffnung, ein Laden so breit wie der halbe Flügel und 2 cm): keine Nummer hinter einem Laden
+    let haustuer = tuer_vorn != nil
+    let rahmen = haustuer && gew_stein != nil ? fs.GEW : 0.1
+    let halb = fs.nummer_breite(pl.nummer) / 2 + 0.03
+    let belegt = fn(e) {
+      let rand = e.art == "fenster" && f.laden != nil ? 0.06 + e.w / 2 + 0.04 : (e.art == "werkstatt" ? 0.1 : fs.GEW)
+      return [e.x - rand, e.x + e.w + rand]
     }
-    if tx + 0.16 > W - (pl.rohr == "rechts" ? RINNE_RAND : 0.1) { frei = false }
-    if !frei {
-      tx = tuer_vorn.x - fs.GEW - 0.2
-      frei = tx - 0.16 >= (pl.rohr == "links" ? RINNE_RAND : 0.1)
+    let frei_bei = fn(x, rechts) {
       for e in el {
-        if e.x + e.w + fs.GEW + 0.05 > tx - 0.16 && e.x - fs.GEW < tx + 0.16 && e.x < tuer_vorn.x - 0.01 { frei = false }
+        let b = belegt(e)
+        let seite = rechts ? e.x > nt.x + 0.01 : e.x < nt.x - 0.01
+        if seite && b[0] - 0.05 < x + halb && b[1] + 0.05 > x - halb { return false }
       }
+      return true
     }
-    if frei {
-      for p in fs.nummer(pl.nummer, tx, s + 1.95, 0.0) { t.push(p) }
+    let tx = nt.x + nt.w + rahmen + 0.2
+    let ty = s + 1.95
+    let tz = 0.0
+    let frei = frei_bei(tx, true) && tx + halb <= W - (pl.rohr == "rechts" ? RINNE_RAND : 0.1)
+    if !frei {
+      tx = nt.x - rahmen - 0.2
+      frei = frei_bei(tx, false) && tx - halb >= (pl.rohr == "links" ? RINNE_RAND : 0.1)
     }
+    // sonst auf dem Sturz einer Haustür aus Stein (die Platte, 16 cm hoch, auf seinen 17 cm; rechts neben dem Schlussstein,
+    // wenn sie einen hat), sonst auf dem Putz über ihr (über dem Tor einer Werkstatt hängt ihr Schild)
+    let nw = fs.nummer_breite(pl.nummer)
+    let schluss = s + t_h + fs.GEW / 2 + 0.15 <= y_max - 0.02
+    let nx = schluss ? nt.x + nt.w / 2 + 0.14 + 0.03 + nw / 2 : nt.x + nt.w / 2
+    if !frei && haustuer && gew_stein != nil {
+      tx = nx
+      ty = s + t_h + fs.GEW / 2
+      tz = 0.04
+      frei = tx + nw / 2 <= nt.x + nt.w + fs.GEW - 0.03
+    }
+    if !frei && haustuer {
+      tx = nx
+      ty = s + t_h + (gew_stein != nil ? fs.GEW : 0.08) + 0.03 + 0.08
+      tz = 0.0
+      frei = tx + nw / 2 <= nt.x + nt.w + rahmen && ty + 0.08 <= y_max - 0.02
+    }
+    // jedes Haus hat seine Nummer
+    assert(frei, "Haus ${pl.nummer}: kein Platz für die Hausnummer (neben der Tür Läden, über ihr kein Platz)")
+    for p in fs.nummer(pl.nummer, tx, ty, tz) { t.push(p) }
   }
   // die Rückseite des Erdgeschosses: die Hintertür in den Hof, ein, zwei Fenster
   let hinten = _hinten(W, D)
@@ -603,8 +636,7 @@ fn bauen(pl) {
   if len(pl.schilder) > 0 {
     assert(!fw, "Haus ${pl.nummer}: Straßenschilder nur an Mauerhäusern")
     for sd in pl.schilder {
-      let probe = fs.strassenschild(sd.text, 0, 0, 0)
-      let w = probe.w
+      let w = fs.strassenschild_breite(sd.text)
       let yc = Y[1] + 0.36
       if sd.seite == "ecke" {
         assert(pl.ecke != nil, "Haus ${pl.nummer}: ein Schild an der Ecke ohne Ecke")

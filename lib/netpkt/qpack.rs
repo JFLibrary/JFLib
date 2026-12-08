@@ -600,10 +600,11 @@ impl Decoder {
 
 // ------------------------------------------------------------------ the encoder
 
-/// the sections that name dynamic entries and wait for their acknowledgment, and the references in them, at
-/// most: past either a section names static entries and literals alone (a decoder that never
-/// acknowledges them, as RFC 9204 2.2.2.1 asks, costs no more)
+/// the sections that name dynamic entries and wait for their acknowledgment, at most: past it, or past
+/// MAX_OPEN_REFS, a section names static entries and literals alone (a decoder that never acknowledges
+/// them, as RFC 9204 2.2.2.1 asks, costs no more)
 pub const MAX_OPEN_SECTIONS: usize = 1024;
+/// the references in those sections, at most
 pub const MAX_OPEN_REFS: usize = 16 * 1024;
 
 /// an encoder: field sections, with entries of its dynamic table when the peer allows one

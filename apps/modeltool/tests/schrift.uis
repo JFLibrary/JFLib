@@ -1,0 +1,8 @@
+#!args --test schrift
+#!timeout 600
+# (GAME2 lettering) Text from real font outlines (modeltool's geom.text, geom.text_size, geom.region; host/lettering.rs) and
+# the sign kinds of game 2's town (apps/game2/content/stadt/schild.jfs): lib/geom's Fill (regions with holes cut into
+# triangles, the inset, the extruded solid with a chamfer) against exact areas and Euler characteristics, lib/text's
+# flattened outlines against a fine flattening, every character the kinds set in both fonts as closed solids with open
+# holes, the bevel kept, kerning and tracking; the sample of every kind (schilder.jfs) fits with strict tolerances, its
+# broken variant (fehler=1) is found at every kind, a text that does not fit stops the build with a message.

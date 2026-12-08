@@ -9,22 +9,17 @@
 // keine Vorgabe; assert prüft beim Bau, was ein Mensch braucht (Türen) und dass Teile ihren Platz haben.
 
 let ht = import("../stilprobe/haus_teile.jfs")
-let sch = import("schrift.jfs")
+let schild_arten = import("schild.jfs")
 
 let TUER_BREIT = 0.9     // lichte Breite einer Tür mindestens (die Stilprobe verlangt 0,8; die Stadt 0,9)
 let GEW = 0.17           // Breite der Gewände
 let NISCHE = 0.5         // so tief reicht die Öffnung eines Fensters in die Mauer (dahinter das Dunkel des Raums)
 
-// ---- die Regeln der Passung der neuen Teile (die der Stilprobe gelten mit ihren Namen weiter):
-// Schrift: die Striche eines Buchstabens stoßen ineinander (überblattet), liegen auf ihrem Schild; ein Strich endet frei
-// (das ist ein Buchstabe: E, F, T ...)
-model.allow("schrift", "schrift")
-model.exempt("schrift", "free_end")
+// ---- die Regeln der Passung der neuen Teile (die der Stilprobe gelten mit ihren Namen weiter; die Schilder selbst
+// baut schild.jfs: Buchstaben und Rahmen liegen bündig auf ihrer Tafel, ohne Regel):
 // Hausnummern und Straßenschilder: Emaille auf einer Platte, die 1 cm in der Wand steckt (sie ist angeschraubt)
-model.allow(["nummer", "nummer rand"], ["nummer", "nummer rand", "schrift"])
 model.allow("nummer", ["erdgeschoss", "geschoss", "gewaende", "sockel", "gefach", "ladenfront"], 0.011)
-// das Schild eines Ladens: der Rand auf der Tafel; Waren der Auslage stehen auf ihrem Brett und ineinander (gestapelt)
-model.allow("schild rand", ["schild", "schild rand"], 0.004)
+// Waren der Auslage stehen auf ihrem Brett und ineinander (gestapelt)
 model.allow("ware", ["ware", "auslage"], 0.01)
 // Verdachungen über Fenstern: auf dem Sturz der Gewände und in der Mauer
 model.allow("verdachung", ["gewaende", "geschoss", "erdgeschoss", "verdachung", "gesims"])
@@ -145,34 +140,11 @@ fn _waren(art, w) {
   return t
 }
 
-/// Ein Schild mit Text: eine Tafel von x0 bis x1, y0 bis y0 + sh, vorn bei z = z0 + 0.06 (die Rückseite bei z0), ein Rand
-/// aus o.rand ("gold"), der Text in o.schrift ("gold") so hoch, wie er auf die Tafel passt.  Teile
-fn schild(x0, x1, y0, sh, text, z0, o = {}) {
-  let t = []
-  let zt = z0 + 0.06
-  t.push(ht.teil(ht.kiste(x0, y0, z0, x1, y0 + sh, zt).bevel(0.01, 1).uv(1), o.tafel ?? "schild", "schild"))
-  let r = 0.035
-  let rd = 0.02
-  let rm = o.rand ?? "gold"
-  let rand = [ht.kiste(x0 + r, y0 + r, zt, x1 - r, y0 + r + rd, zt + 0.012), ht.kiste(x0 + r, y0 + sh - r - rd, zt, x1 - r, y0 + sh - r, zt + 0.012),
-              ht.kiste(x0 + r, y0 + r + rd, zt, x0 + r + rd, y0 + sh - r - rd, zt + 0.012), ht.kiste(x1 - r - rd, y0 + r + rd, zt, x1 - r, y0 + sh - r - rd, zt + 0.012)]
-  t.push(ht.teil(geom.merge(rand), rm, "schild rand"))
-  if text != nil && text != "" {
-    let frei_w = x1 - x0 - 2 * (r + rd) - 0.12
-    let frei_h = sh - 2 * (r + rd) - 0.08
-    // so hoch, wie die Tafel zwischen dem Rand erlaubt (Umlaute reichen höher: nach der Box des Texts gemessen)
-    let h = math.min(frei_h / 1.15, 0.3)
-    let tx = sch.text(text, h, 0.008)
-    let k = math.min(1.0, math.min(frei_w / tx.w, frei_h / tx.m.bounds().size.y))
-    if k < 1 {
-      h = h * k * 0.999
-      tx = sch.text(text, h, 0.008)
-    }
-    assert(h >= 0.06, "Schild ${text}: auf ${x1 - x0} m passt der Text nur ${h} m hoch")
-    let hb = tx.m.bounds().size.y
-    t.push(ht.teil(tx.m.move((x0 + x1) / 2 - tx.w / 2, y0 + sh / 2 - hb / 2, zt), o.schrift ?? "gold", "schrift"))
-  }
-  return t
+/// Ein Schild der Art art (schild.jfs: "laden", "werkstatt") mit Text: eine Tafel von x0 bis x1, y0 bis y0 + sh, die
+/// Rückseite bei z0, vorn 6 cm davor; o.tafel ein anderes Holz der Tafel.  Teile
+fn schild(art, x0, x1, y0, sh, text, z0, o = {}) {
+  let r = schild_arten.bauen(art, text, {w: x1 - x0, h: sh, tafel: o.tafel})
+  return ht.platz(r.teile, fn(m) { return m.move(x0, y0, z0) })
 }
 
 /// Ein Laden: von x0 bis x1 eine Front aus Holz (o.holz) mit Pfeilern, Schaufenstern und der Ladentür (oe: die Felder
@@ -215,7 +187,7 @@ fn laden(x0, x1, s, y_sturz, y_max, oe, o = {}) {
   let sh = math.min(0.5, y_max - 0.1 - ya)
   assert(sh >= 0.26, "Laden: kein Platz für das Schild (${sh} m)")
   let yt = ya + sh
-  for p in schild(x0 + 0.12, x1 - 0.12, ya, sh, o.name, 0.03, {tafel: o.tafel ?? "schild", rand: o.rand ?? "gold", schrift: o.schrift ?? "gold"}) { t.push(p) }
+  for p in schild("laden", x0 + 0.12, x1 - 0.12, ya, sh, o.name, 0.03, {tafel: o.tafel}) { t.push(p) }
   let ge0 = o.ende_links ?? false ? x0 - 0.15 : x0
   let ge1 = o.ende_rechts ?? false ? x1 + 0.15 : x1
   t.push(ht.teil(ht.kiste(ge0, yt, -0.02, ge1, yt + 0.1, 0.24).bevel(0.025, 2).uv(1), holz, "gesims"))
@@ -262,7 +234,7 @@ fn werkstatt(x, w, h, y_max, o = {}) {
   let oben = h + tuer_oben({stein: o.stein})
   if o.name != nil && y_max - oben - 0.08 >= 0.3 {
     let sh = math.min(0.42, y_max - oben - 0.08)
-    for p in schild(x - 0.1, x + w + 0.1, oben + 0.04, sh, o.name, 0.0, {tafel: o.tafel ?? "schild_hell", rand: o.rand ?? "rahmen_braun", schrift: o.schrift ?? "schrift_dunkel"}) { t.push(p) }
+    for p in schild("werkstatt", x - 0.1, x + w + 0.1, oben + 0.04, sh, o.name, 0.0, {tafel: o.tafel}) { t.push(p) }
   }
   return {teile: t, schnitt: r.schnitt, tuer: r.tuer}
 }
@@ -280,45 +252,28 @@ fn einfahrt(x, w, h, o = {}) {
   return {teile: t, schnitt: r.schnitt, tuer: r.tuer}
 }
 
-/// Eine Hausnummer: ein Schild aus blauer Emaille mit weißem Rand und weißen Ziffern, die Mitte bei (cx, cy), die
-/// Rückseite bei z0 (1 cm in der Wand).  Teile
+/// Eine Hausnummer (schild.jfs, Art "nummer"): ein Schild aus blauer Emaille mit weißem Rahmen und weißen Ziffern, die
+/// Mitte bei (cx, cy), seine Rückseite 1 cm in der Wand bei z0.  Teile
 fn nummer(n, cx, cy, z0) {
-  let t = []
-  let text = str(n)
-  let h = 0.085
-  let w = math.max(0.2, sch.breite(text, h) + 0.09)
-  let ph = 0.16
-  let zv = z0 + 0.012
-  t.push(ht.teil(ht.kiste(cx - w / 2, cy - ph / 2, z0 - 0.01, cx + w / 2, cy + ph / 2, zv).bevel(0.004, 1), "emaille_blau", "nummer"))
-  let r = 0.012
-  let rd = 0.008
-  let rand = [ht.kiste(cx - w / 2 + r, cy - ph / 2 + r, zv, cx + w / 2 - r, cy - ph / 2 + r + rd, zv + 0.002), ht.kiste(cx - w / 2 + r, cy + ph / 2 - r - rd, zv, cx + w / 2 - r, cy + ph / 2 - r, zv + 0.002),
-              ht.kiste(cx - w / 2 + r, cy - ph / 2 + r + rd, zv, cx - w / 2 + r + rd, cy + ph / 2 - r - rd, zv + 0.002), ht.kiste(cx + w / 2 - r - rd, cy - ph / 2 + r + rd, zv, cx + w / 2 - r, cy + ph / 2 - r - rd, zv + 0.002)]
-  t.push(ht.teil(geom.merge(rand), "emaille_weiss", "nummer rand"))
-  let tx = sch.text(text, h, 0.002)
-  let hb = tx.m.bounds().size.y
-  t.push(ht.teil(tx.m.move(cx - tx.w / 2, cy - hb / 2, zv), "emaille_weiss", "schrift"))
-  return t
+  let r = schild_arten.bauen("nummer", str(n))
+  return ht.platz(r.teile, fn(m) { return m.move(cx - r.w / 2, cy - r.h / 2, z0) })
 }
 
-/// Ein Straßenschild: blaue Emaille mit weißem Rand und dem Namen in weiß, die Mitte bei (cx, cy), die Rückseite bei z0.
-/// Teile
+/// die Breite des Schilds einer Hausnummer
+fn nummer_breite(n) {
+  return schild_arten.breite("nummer", str(n))
+}
+
+/// Ein Straßenschild (schild.jfs, Art "strasse"): blaue Emaille mit weißem Rahmen und dem Namen in weiß, die Mitte bei
+/// (cx, cy), die Rückseite 1 cm in der Wand bei z0.  {teile, w}
 fn strassenschild(name, cx, cy, z0) {
-  let t = []
-  let h = 0.075
-  let w = sch.breite(name, h) + 0.12
-  let ph = 0.17
-  let zv = z0 + 0.012
-  t.push(ht.teil(ht.kiste(cx - w / 2, cy - ph / 2, z0 - 0.01, cx + w / 2, cy + ph / 2, zv).bevel(0.004, 1), "emaille_blau", "nummer"))
-  let r = 0.014
-  let rd = 0.008
-  let rand = [ht.kiste(cx - w / 2 + r, cy - ph / 2 + r, zv, cx + w / 2 - r, cy - ph / 2 + r + rd, zv + 0.002), ht.kiste(cx - w / 2 + r, cy + ph / 2 - r - rd, zv, cx + w / 2 - r, cy + ph / 2 - r, zv + 0.002),
-              ht.kiste(cx - w / 2 + r, cy - ph / 2 + r + rd, zv, cx - w / 2 + r + rd, cy + ph / 2 - r - rd, zv + 0.002), ht.kiste(cx + w / 2 - r - rd, cy - ph / 2 + r + rd, zv, cx + w / 2 - r, cy + ph / 2 - r - rd, zv + 0.002)]
-  t.push(ht.teil(geom.merge(rand), "emaille_weiss", "nummer rand"))
-  let tx = sch.text(name, h, 0.002)
-  let hb = tx.m.bounds().size.y
-  t.push(ht.teil(tx.m.move(cx - tx.w / 2, cy - hb / 2, zv), "emaille_weiss", "schrift"))
-  return {teile: t, w: w}
+  let r = schild_arten.bauen("strasse", name)
+  return {teile: ht.platz(r.teile, fn(m) { return m.move(cx - r.w / 2, cy - r.h / 2, z0) }), w: r.w}
+}
+
+/// die Breite eines Straßenschilds für den Namen (ohne es zu bauen)
+fn strassenschild_breite(name) {
+  return schild_arten.breite("strasse", name)
 }
 
 /// Ein Giebelfeld über der Breite B, hg hoch (ein Dreieck; mit kruppel eine Höhe darunter: ein Trapez bis dort): die

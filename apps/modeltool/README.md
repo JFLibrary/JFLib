@@ -358,6 +358,7 @@ builds by hand, Ctrl+Q ends.
 | `src/motion.rs`, `src/motionmeasure.rs`, `src/motiongeom.rs` | (game 2) the motion check: the body, the regions, the test poses and the joints' ranges, the run; the measurements; the geometry under them |
 | `src/motionreport.rs`, `src/motionrun.rs`, `src/motionsheet.rs`, `src/host/motion_api.rs` | (game 2) its report, `--bewegung`, the inspection sheet, the script's `model.expect_motion`, `motion_pose`, `joint_range`, `motion_allow` |
 | `tests/motion.uis`, `src/selftest_motion.rs` | (game 2) the motion check's tests (group `motion`) |
+| `src/host/lettering.rs`, `src/selftest_schrift.rs`, `tests/schrift.uis` | (game 2) `geom.text`, `geom.text_size`, `geom.region`: text from font outlines and regions with holes as solids; their checks (group `schrift`) |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |
 | `PACKAGE`, `TARGETS`, `GLIBC` | name, version, app id; the targets; linked against glibc on Linux (the GPU) |
@@ -412,3 +413,33 @@ houses, streets, the tram, street furniture and the market quarter as a scene sc
   file with `model.expect_fit`).
 - **Limits.** A run may make 24 million triangles in all its meshes, intermediate ones included (4 million before wave
   3b; the quarter makes about 6 million).
+
+## Lettering from font outlines (game 2, signs of the town)
+
+The signs of the town (`apps/game2/content/stadt/schild.jfs`) set their text from the outlines of real fonts instead of
+boxes along strokes:
+
+- **`geom.text(text, font, cap, depth, options)`** (`src/host/lettering.rs`): one line, shaped by lib/text_shape
+  (kerning from GPOS or kern, ligatures), each glyph's outline from lib/text flattened in font units to a tolerance
+  (`text::outline::Outline::polygons`), scaled uniformly so that the font's cap height is `cap` metres, the baseline on
+  y = 0, the line's start at x = 0; all contours of the line one region (non-zero), cut into triangles and extruded
+  (`geom::fill::Fill`) from z = 0 (the back, on the board) to z = depth. Options: `tracking` (thousandths of an em,
+  between glyphs), `tolerance` (metres, default cap / 400), `bevel` (a 45 degree chamfer on the front edge; where it
+  does not fit, half of it, a quarter, none: the bevel taken comes back), `smooth` (degrees, 35). It returns
+  `{m, w, cap, xh, asc, desc, ink: {x0, y0, x1, y1}, glyphs, bevel}`; `geom.text_size(text, font, cap, tracking)` the
+  measures without the solid (cheap, for fitting a text). Fonts: `"DejaVu Serif Bold"` (lib/doc_view/assets, Bitstream
+  Vera licence, DejaVu changes public domain) and `"Inter SemiBold"` (styles/netlab/assets, SIL OFL 1.1), built in from
+  where they lie (no copies); both licences allow embedding in a program and using the outlines for models (their texts
+  beside the files). A character the font lacks, a line break or an unknown font is an error naming it.
+- **`geom.region(contours, depth, options)`**: any region of contours (outer contours and holes, `rule` `"evenodd"`
+  (default) or `"nonzero"`) as such a solid, with the same `bevel` and `smooth`: the border line of an enamel plate, a
+  ring, a cut-out ornament.
+- **Deterministic**: integer font units in, positions only through + - * / (and the correctly rounded square root of
+  the chamfer's normals), the region decided by geom::region's exact snap rounding: the same bits on Windows, Linux and
+  the browser (the town's checksum line covers every sign).
+- **Checks**: the group `schrift` of `--check` (`tests/schrift.uis`): Fill against exact areas and Euler characteristics,
+  the inset exact on axis-parallel edges, a chamfer too wide refused; the flattening against a fine one; every character
+  the kinds set in both fonts closed and outward with open holes, the bevel kept, geom.text_size equal to the solid,
+  kerning and tracking; the sample of every kind (`schilder.jfs`) fits with strict tolerances (0.5 mm), its broken
+  variant (`--param fehler=1`) is found at every kind, a text that does not fit stops the build with a message.
+

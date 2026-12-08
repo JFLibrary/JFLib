@@ -1095,3 +1095,65 @@ der abgenommenen Stilprobe und aus ihren Bauteilen: [`apps/game2/content/stadt`]
 Offen: Innenräume und die Einzelstücke (Welle 4); das Viertel an seinem Ort in der Welt und am Hang; Detailstufen (die
 Häuser haben je 20 000 bis 45 000 Dreiecke); die Texturen `sandstone` und `slab` (Holzmaserung aus der Nähe, wie in der
 Stilprobe).
+
+## Schilder und Schrift (Stand 08.12.2026)
+
+Zweig `claude/g2-schrift` (Basis origin/main e62d8cda9), noch nicht gemergt. Der Nutzer sah die Beschriftung der Schilder
+„wie rausgebrochene verschobene Stücke" (Welle 3b setzte jeden Strich einer Strichschrift als eigenen Quader, die sich an den
+Ecken überlappten) und wollte ein einheitliches System. Jetzt sind alle Buchstaben der Stadt echte Umrisse von Schriften,
+nach Regeln gesetzt, die je Art von Schild an einer Stelle stehen.
+
+- **Text aus Umrissen** (modeltool, `src/host/lettering.rs`): `geom.text(text, font, cap, depth, options)` setzt eine Zeile
+  mit `lib/text_shape` (Unterschneidung aus GPOS oder kern, Ligaturen), nimmt die Umrisse jedes Zeichens aus `lib/text`,
+  macht die Kurven zu Kanten mit einer Toleranz in Metern (neu: `text::outline::Outline::polygons`), skaliert gleichmäßig
+  auf die Versalhöhe `cap` (nie in einer Richtung gestaucht) und macht aus allen Umrissen der Zeile einen Körper (neu:
+  `geom::fill::Fill`, Löcher in O, A, B, e, 8 bleiben offen) mit einer Fase an der Vorderkante, die das Licht fängt. Er
+  gibt das Netz und die Maße (Vorschub, Versal- und x-Höhe, die Box der Umrisse). `geom.text_size` misst nur,
+  `geom.region` macht aus beliebigen Umrissen mit Löchern einen Körper (der Rahmen einer Emailleplatte). Schriften aus dem
+  Repository, wo sie liegen: **DejaVu Serif Bold** (`lib/doc_view/assets`, Lizenz von Bitstream Vera, die Änderungen von
+  DejaVu gemeinfrei) und **Inter SemiBold** (`styles/netlab/assets`, SIL Open Font License 1.1); beide erlauben, sie in ein
+  Programm einzubauen und ihre Umrisse für Modelle zu nehmen. Bitgleich: ganzzahlige Einheiten der Schrift hinein, nur
+  + - * / und die korrekt gerundete Wurzel, die Fläche exakt entschieden (region.rs).
+- **Die Arten** (`apps/game2/content/stadt/schild.jfs`, `ARTEN`): Tafel eines Ladens (erhabene Buchstaben aus Blattgold,
+  8 mm, gefast), Tafel einer Werkstatt (gemalt, dunkel auf hell), die Tafel des Uhrmachers (zwei Felder links und rechts der
+  Uhr), Straßenschild und Hausnummer aus Emaille (weiß auf dunkelblau, weißer Rahmen als Linie, runde Ecken), die Fahne der
+  Haltestelle (blau auf weiß, beidseitig, „HALTESTELLE" in Versalien). Je Art: Schrift, Versalhöhe als Anteil der Höhe,
+  Ränder, Sperrung und ihr kleinster Wert, Tiefe, Fase, Farben, Versalien oder nicht, eine oder zwei Zeilen. Ein zu langer
+  Text wird eingepasst: Sperrung, dann kleiner, dann zwei Zeilen (Läden), sonst bricht der Bau mit einer Meldung ab.
+  Schreibung wie im Plan: „Kolonialwaren Seidel", „Schloßstraße", „Bahnhofstraße" (die Namen im Plan und in der Grammatik
+  jetzt so statt in Versalien).
+- **Nachgebessert (2026-12-08, Nutzer)**: Aus der Straße waren die Namen der Läden schlecht zu lesen: zu klein (Versalhöhe
+  0,34 der Tafel) und das Blattgold als spiegelndes Messing, das den Himmel spiegelte und auf dem dunklen Grün oliv wirkte.
+  Jetzt 0,46 der Tafel (so viel die Unterlängen erlauben: 23 cm bei 50 cm), der Rand links und rechts 0,45 Versalhöhen
+  (vorher 0,6), der Uhrmacher 0,40; das Blattgold ein heller, matter Anstrich wie das Gold der Stilprobe. Lange Namen auf
+  schmalen Tafeln begrenzt weiter die Breite. Bilder `nachgebessert_*` (alt | erste Fassung | jetzt).
+- **Passung**: Buchstaben und Rahmenlinien liegen bündig auf ihrer Tafel (assert beim Bau). Die Szene: 0 Befunde.
+  `schilder.jfs` (jede Art an einer Wand, die Regeln an Beispielen, Prüftexte mit jedem Zeichen) prüft streng (0,5 mm): 0
+  Befunde; mit `--param fehler=1` (Buchstaben 4 mm vor oder 3 mm in ihrer Tafel) findet die Prüfung jede Art (104 Befunde
+  in 7 Gruppen, Prüfbogen).
+- **Hausnummern**: Die alte Platzierung prüfte Fenster, aber nicht ihre offenen Läden: die 14 am Markt West hing halb hinter
+  einem Laden. Jetzt belegt ein Fenster mit Läden auch deren Platz; die Nummer sitzt neben der Tür, sonst auf dem Sturz aus
+  Stein (rechts vom Schlussstein), sonst über der Tür; eine Werkstatt ohne Haustür hat sie am Tor. Jedes Haus hat seine
+  Nummer (assert): im Markt 32 statt 27; 15 Reihen zu 8 Häusern (`reihe.jfs`, Samen 1 bis 15) bauen so, 0 Befunde.
+- **Dreiecke**: der Markt 1 192 100 statt 1 144 754 (+47 346, +4,1 %); die Schilder darin 114 250 statt 66 904: die 16
+  Tafeln der Läden je etwa 4 500 statt 2 500 (erhabene Buchstaben mit Fase), die Werkstatt 2 436 statt 1 812, die Platten aus
+  Emaille je etwa 970 statt 660 (runde Ecken, Rahmen als Fläche; 37 statt 32, weil jetzt jedes Haus eine Nummer hat), die
+  Haltestelle 3 844 statt 3 336. Je Schild in `schilder.jfs`: Laden „Kolonialwaren Seidel" 4 888, Werkstatt 2 436,
+  Uhrmacher 5 828 (ohne Uhr), Straßenschild „Bahnhofstraße" 2 952, Hausnummer 600 bis 892, Haltestelle 3 436. Die
+  Toleranz der Kurven ist 1/300 der Versalhöhe (0,57 mm bei 17 cm: aus 1,5 m unter einem halben Pixel). Detailstufe 1
+  (`o.stufe`, für Zellen in der Ferne): dreimal gröber, ohne Fase, etwa die Hälfte (Laden 2 512, Uhrmacher 3 040,
+  Straßenschild 2 440).
+- **Prüfsummen**: `modeltool stadt checksum=6db66cf49fd1d8e0 results=20706004` (nach der Nachbesserung; die erste Fassung
+  360511fa350ee6e9, gleich unter Windows und Linux (WSL)); die
+  ersten beiden unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`). Die Stilprobe ist Byte für Byte, wie sie war; die
+  Tafel des Uhrmachers dort trägt weiter Rauten und Uhr (die Art `uhrmacher` zeigt `schilder.jfs`; ob sie Buchstaben
+  bekommt, entscheidet der Nutzer).
+- **Tests**: `modeltool --test schrift` (neu, `tests/schrift.uis`, 193 Prüfungen), `--test stadt` (37), `cargo test -p
+  jflib-geom --lib` (16, davon 2 neu); `build_rs.py test modeltool` unter Windows und Linux je 14 von 14.
+- **Bilder** in `Documents\JFLib-wip-archiv\g2-schrift\`: je Art vorher und nachher nebeneinander mit denselben Kameras
+  (vorn, morgens und abends; `*_vorher_nachher_*`), dieselben Schilder nachher schräg von links und rechts, zwei
+  Übersichten (Bahnhofstraße, Nordzeile), der Prüfbogen der Schilder mit Fehlern, die Prüftexte mit jedem Zeichen und die
+  Wand mit allen Arten.
+
+Offen: ob die Tafel des Uhrmachers in der Stilprobe Buchstaben bekommt und welche; Inter „6" und „9" behalten eine Fase von
+0,5 mm nicht (dort halbiert; Emaille hat keine Fase); Detailstufen der Zellen nutzen `o.stufe` noch nicht.

@@ -9,6 +9,8 @@
 //   shear(k), transform(from, a, b, c, d), translate(from, dx, dy)
 //   owner_set / owner_is        "prepared" tracking: a box query leaves the untransformed
 //                               outline of (font context, glyph) in the buffer
+//   polygons(tolerance)         (GAME2 lettering) the contours as polygons in font units (f64),
+//                               curves flattened to a tolerance: glyphs as geometry (3D letters)
 //
 // Points f32 x, y (font units, y up) + u8 tags; contour ends u32 (last point index).
 // TrueType contours (OLT_ON / OLT_OFF) follow the implied-midpoint rules; cubic contours
@@ -366,6 +368,108 @@ impl Outline {
         }
     }
 
+    /// (GAME2 lettering) Every contour of the buffer as a polygon in font units (y up), in f64: TrueType contours
+    /// walked like [`Outline::emit`] (implied on-curve points between two control points), cubic contours from their
+    /// first on-curve point; each curve cut into equal steps of its parameter, as many as Wang's bound needs for no
+    /// point of the curve to lie farther than `tolerance` font units from the polygon (at most [`POLY_MAX_STEPS`] per
+    /// curve; a tolerance not above 0 gives that many).  Straight edges keep their two points.  The first point is not
+    /// repeated at the end; a contour of fewer than three points is left out, as are consecutive equal points.  Only
+    /// + - * / and comparisons on the points as they are (no transform, no zones), so the same numbers on every target.
+    pub fn polygons(&self, tolerance: f64) -> Vec<Vec<[f64; 2]>> {
+        let tags = &self.tags;
+        let at = |i: usize| -> [f64; 2] { [self.pts[i].0 as f64, self.pts[i].1 as f64] };
+        let mid = |a: [f64; 2], b: [f64; 2]| -> [f64; 2] { [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5] };
+        let mut out = Vec::new();
+        let mut first = 0usize;
+        for &e in &self.ends {
+            let last = e as usize;
+            if last >= self.pts.len() || last + 1 <= first {
+                first = last + 1;
+                continue;
+            }
+            let n = last - first + 1;
+            let mut poly: Vec<[f64; 2]> = Vec::with_capacity(n * 2);
+            if tags[first..=last].contains(&OLT_CUBIC) {
+                // from the first on-curve point: lines, quadratics (one control point) and cubics (two)
+                if let Some(s) = (first..=last).find(|&i| tags[i] & OLT_ON != 0) {
+                    let mut cur = at(s);
+                    poly.push(cur);
+                    let mut ctl: Vec<[f64; 2]> = Vec::with_capacity(2);
+                    let mut idx = s;
+                    for _ in 0..n {
+                        idx = if idx < last { idx + 1 } else { first };
+                        let p = at(idx);
+                        if tags[idx] & OLT_ON == 0 {
+                            if ctl.len() < 2 {
+                                ctl.push(p);
+                            }
+                            continue;
+                        }
+                        match ctl.len() {
+                            0 => poly.push(p),
+                            1 => flatten_quad(&mut poly, cur, ctl[0], p, tolerance),
+                            _ => flatten_cubic(&mut poly, cur, ctl[0], ctl[1], p, tolerance),
+                        }
+                        ctl.clear();
+                        cur = p;
+                    }
+                }
+            } else {
+                // TrueType: the walk of emit
+                let (start, mut next, mut left);
+                if tags[first] & OLT_ON != 0 {
+                    start = at(first);
+                    next = first + 1;
+                    left = n - 1;
+                } else if tags[last] & OLT_ON != 0 {
+                    start = at(last);
+                    next = first;
+                    left = n - 1;
+                } else {
+                    start = mid(at(last), at(first));
+                    next = first;
+                    left = n;
+                }
+                poly.push(start);
+                let mut cur = start;
+                let mut pending: Option<[f64; 2]> = None;
+                while left > 0 {
+                    left -= 1;
+                    let i = next;
+                    next += 1;
+                    let p = at(i);
+                    if tags[i] & OLT_ON != 0 {
+                        match pending.take() {
+                            Some(c) => flatten_quad(&mut poly, cur, c, p, tolerance),
+                            None => poly.push(p),
+                        }
+                        cur = p;
+                    } else {
+                        if let Some(c) = pending {
+                            let m = mid(c, p);
+                            flatten_quad(&mut poly, cur, c, m, tolerance);
+                            cur = m;
+                        }
+                        pending = Some(p);
+                    }
+                }
+                if let Some(c) = pending {
+                    flatten_quad(&mut poly, cur, c, start, tolerance);
+                }
+            }
+            // the closing point (the start again) and repeated points go
+            poly.dedup();
+            while poly.len() > 1 && poly.first() == poly.last() {
+                poly.pop();
+            }
+            if poly.len() >= 3 {
+                out.push(poly);
+            }
+            first = last + 1;
+        }
+        out
+    }
+
     // a cubic contour: start at the first on-curve point, n steps around
     fn emit_cubic(&self, path: &mut Path, load: &dyn Fn(usize) -> (f32, f32), first: usize, last: usize, n: usize) {
         let tags = &self.tags;
@@ -399,6 +503,64 @@ impl Outline {
         }
         path.close();
     }
+}
+
+/// the most steps [`Outline::polygons`] cuts one curve into
+pub const POLY_MAX_STEPS: usize = 64;
+
+// The steps of a curve for a tolerance: the smallest n with tol^2 n^4 >= k^2 |second difference|^2 (Wang's bound, k
+// = d (d - 1) / 8 for degree d: 1/4 quadratic, 3/4 cubic; squared so no root is taken).
+fn poly_steps(dd2: f64, k2: f64, tol: f64) -> usize {
+    if !(tol > 0.0) {
+        return POLY_MAX_STEPS;
+    }
+    let need = k2 * dd2;
+    let t2 = tol * tol;
+    let mut n = 1usize;
+    while n < POLY_MAX_STEPS {
+        let nf = n as f64;
+        if t2 * nf * nf * nf * nf >= need {
+            break;
+        }
+        n += 1;
+    }
+    n
+}
+
+// the quadratic p0 c p1 into poly (p0 is there already): the points at t = i / n, p1 last
+fn flatten_quad(poly: &mut Vec<[f64; 2]>, p0: [f64; 2], c: [f64; 2], p1: [f64; 2], tol: f64) {
+    let (dx, dy) = (p0[0] - (c[0] + c[0]) + p1[0], p0[1] - (c[1] + c[1]) + p1[1]);
+    let n = poly_steps(dx * dx + dy * dy, 0.0625, tol);
+    for i in 1..n {
+        let t = i as f64 / n as f64;
+        let u = 1.0 - t;
+        let (b0, b1, b2) = (u * u, 2.0 * u * t, t * t);
+        poly.push([p0[0] * b0 + c[0] * b1 + p1[0] * b2, p0[1] * b0 + c[1] * b1 + p1[1] * b2]);
+    }
+    poly.push(p1);
+}
+
+// the cubic p0 c1 c2 p3 into poly (p0 is there already), p3 last
+fn flatten_cubic(poly: &mut Vec<[f64; 2]>, p0: [f64; 2], c1: [f64; 2], c2: [f64; 2], p3: [f64; 2], tol: f64) {
+    let (ax, ay) = (p0[0] - (c1[0] + c1[0]) + c2[0], p0[1] - (c1[1] + c1[1]) + c2[1]);
+    let (bx, by) = (c1[0] - (c2[0] + c2[0]) + p3[0], c1[1] - (c2[1] + c2[1]) + p3[1]);
+    let dd2 = maxsd(ax * ax + ay * ay, bx * bx + by * by);
+    let n = poly_steps(dd2, 0.5625, tol);
+    for i in 1..n {
+        let t = i as f64 / n as f64;
+        let u = 1.0 - t;
+        let (uu, tt) = (u * u, t * t);
+        let (b0, b1, b2, b3) = (uu * u, 3.0 * uu * t, 3.0 * u * tt, tt * t);
+        poly.push([
+            p0[0] * b0 + c1[0] * b1 + c2[0] * b2 + p3[0] * b3,
+            p0[1] * b0 + c1[1] * b1 + c2[1] * b2 + p3[1] * b3,
+        ]);
+    }
+    poly.push(p3);
+}
+
+fn maxsd(a: f64, b: f64) -> f64 {
+    if a > b { a } else { b }
 }
 
 // the zone mapping of FS_SHARP: piecewise linear through the snapped zones (pixels, y up)

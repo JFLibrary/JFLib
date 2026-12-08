@@ -19,6 +19,9 @@
 //                  decomposition of an overlay (Visio's Fragment) of contour sets, non-zero or even-odd,
 //                  open polylines as cutters; every output edge marks the input edge it lies on;
 //                  decided by snap rounding on an integer grid (exact, the same bits everywhere)
+//   fill           (GAME2 lettering) Fill: a region of contours with holes (any rule) cut into triangles (pieces
+//                  without holes by region's decomposition, each by ear clipping), its boundary moved inward
+//                  (mitred), extruded into a closed solid with a chamfered front edge (raised letters of a sign)
 //   Report         closed, manifold, outward, degenerate triangles, normals, bounds, area, volume, Euler
 //                  characteristic, components; json()
 //   height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
@@ -72,10 +75,13 @@ pub mod subdiv;
 pub mod skin;
 /// (GAME2 wave 2c) copies along a path, jitter, bend; more profiles
 pub mod shape;
+/// (GAME2 lettering) a region with holes in triangles and extruded into a solid with a chamfered front edge
+pub mod fill;
 
 pub use build::{DEFAULT_SMOOTH_DEG, arch, cone, cuboid, cylinder, extrude, lathe, prism, sphere, stairs, sweep, torus};
 pub use check::{DEGENERATE_RATIO, NORMAL_TOLERANCE, Report, fnum};
 pub use csg::{MAX_CELLS, MAX_PLANES, Plane, Solid, WELD_RATIO, bevel, difference, intersection, union};
+pub use fill::Fill;
 pub use height::{Heightfield, Landscape};
 pub use math::{Aabb, Affine, Axis, Vec3};
 pub use mesh::{Fnv, Mesh};
