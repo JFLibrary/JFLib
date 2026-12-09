@@ -105,7 +105,9 @@ pub(crate) struct Own {
 /// `own.asides`, or, where the store makes them (`own.clock`), a probe of the clock
 /// `clock.<suffix>` (leaf CLOCK); the suffix tmp_suffix's (24 hex digits).  These names are
 /// reserved: tmp/ is the store's, and a file of another's with such a name is taken for the
-/// store's own (tidied once it is a day old).  Anything else in tmp/ is not the store's: never
+/// store's own -- an upload or a probe of the clock is removed once it is a day old, an old
+/// version aside whenever the next holder tidies (put back where its object is missing, removed
+/// where it is there), whatever its age.  Anything else in tmp/ is not the store's: never
 /// removed, and a place that holds it is no place for a new repository.
 pub(crate) fn tmp_name<'a>(name: &'a str, own: &Own) -> Option<(&'a str, bool)> {
     let (head, suffix) = name.rsplit_once('.')?;

@@ -54,10 +54,10 @@ fn ss_unsynced(srv: &SftpSrv, root: &str) -> Box<dyn Store> {
     }
 }
 
-fn store_of(srv: &SftpSrv, root: &str, retry: Retry) -> Option<SftpStore> {
+fn store_of(srv: &SftpSrv, root: &str, retry: Retry, case: &str) -> Option<SftpStore> {
     let s = client(srv, retry).map(|c| SftpStore::new(c, root));
     if s.is_none() {
-        NO_SESSION.lock().push(String::from(root));
+        NO_SESSION.lock().push(format!("{} ({})", case, root));
     }
     s
 }
@@ -96,18 +96,19 @@ fn short() -> LockTimes {
 
 fn locks(t: &mut T, srv: &SftpSrv) {
     let p = "repos/lock";
-    let Some(a) = store_of(srv, p, quick()) else { return };
-    let a = a.with_lock_times(short());
-    let g = a.lock();
-    t.check("sftp lock: taken, one lock object", g.is_ok() && srv.files(&format!("{}/locks", p)).len() == 1);
-    t.check("sftp lock: a second holder is kept out", matches!(ss(srv, p).lock(), Err(CasError::InUse)));
-    t.check("sftp lock: the clock's probe files are gone", srv.files(&format!("{}/tmp", p)).is_empty());
-    for k in srv.files(&format!("{}/locks", p)) {
-        srv.remove(&k);
+    if let Some(a) = store_of(srv, p, quick(), "lock: taken, kept, lost") {
+        let a = a.with_lock_times(short());
+        let g = a.lock();
+        t.check("sftp lock: taken, one lock object", g.is_ok() && srv.files(&format!("{}/locks", p)).len() == 1);
+        t.check("sftp lock: a second holder is kept out", matches!(ss(srv, p).lock(), Err(CasError::InUse)));
+        t.check("sftp lock: the clock's probe files are gone", srv.files(&format!("{}/tmp", p)).is_empty());
+        for k in srv.files(&format!("{}/locks", p)) {
+            srv.remove(&k);
+        }
+        plat::sleep_ms(400);
+        t.check("sftp lock: removed behind its back: the next write is InUse", matches!(a.put(Kind::Snapshot, "w1", b"1"), Err(CasError::InUse)) && srv.file(&format!("{}/snapshots/w1.snap", p)).is_none());
+        drop(g);
     }
-    plat::sleep_ms(400);
-    t.check("sftp lock: removed behind its back: the next write is InUse", matches!(a.put(Kind::Snapshot, "w1", b"1"), Err(CasError::InUse)) && srv.file(&format!("{}/snapshots/w1.snap", p)).is_none());
-    drop(g);
     // the server's clock decides: it runs two hours behind the local one
     srv.set_clock(-7200);
     let other = format!("{}/locks/00aa11bb.lock", p);
@@ -131,7 +132,7 @@ fn locks(t: &mut T, srv: &SftpSrv) {
     // a rename or a REMOVE tried again after a broken connection asks the lock first: somebody
     // took it meanwhile (its objects gone), so nothing more is written or removed
     let every = LockTimes { stale_s: 1800, refresh_ms: 600_000, check_ms: 0, lost_ms: 900_000 };
-    if let Some(a) = store_of(srv, p, quick()) {
+    if let Some(a) = store_of(srv, p, quick(), "lock: a rename or REMOVE after the lock was taken") {
         let a = a.with_lock_times(every);
         let g = a.lock();
         srv.fault(Fault::RenameLost);
@@ -144,7 +145,7 @@ fn locks(t: &mut T, srv: &SftpSrv) {
     }
     let l2 = format!("{}/snapshots/l2.snap", p);
     srv.set_file(&l2, b"2");
-    if let Some(a) = store_of(srv, p, quick()) {
+    if let Some(a) = store_of(srv, p, quick(), "lock: a replacement losing its lock") {
         let a = a.with_lock_times(every);
         let g = a.lock();
         srv.fault(Fault::RemoveLost);
@@ -170,7 +171,7 @@ fn locks(t: &mut T, srv: &SftpSrv) {
     // the old one stays aside, not moved back; the next holder puts it back
     srv.set_extensions(false, true);
     let r1 = format!("{}/snapshots/r1.snap", p);
-    if let Some(a) = store_of(srv, p, quick()) {
+    if let Some(a) = store_of(srv, p, quick(), "lock: a replacement whose old one stays aside") {
         let a = a.with_lock_times(every);
         let g = a.lock();
         let first = a.put(Kind::Snapshot, "r1", b"old");
@@ -194,7 +195,7 @@ fn locks(t: &mut T, srv: &SftpSrv) {
         srv.set_file(f, b"x");
         srv.age(f, 2 * 86_400);
     }
-    if let Some(a) = store_of(srv, p, quick()) {
+    if let Some(a) = store_of(srv, p, quick(), "lock: tidying stops once the lock is lost") {
         srv.fault(Fault::RemoveLost);
         let g = a.with_lock_times(every).lock();
         let left: Vec<String> = srv.files(&format!("{}/tmp", p)).into_iter().filter(|f| f.ends_with(".pack.0000000000000001aaaaaaaa")).collect();
@@ -305,56 +306,17 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     let r2 = repo.save_snapshot(&snap("f2", alloc::vec![dir_of(tid)], 0), &signer);
     t.check(&format!("sftp faults: a file stored by half is refused ({:?})", r2), matches!(r2, Err(CasError::Io(_))) && repo.snapshot_ids() == ["f1"] && srv.files(&format!("{}/tmp", p)).is_empty());
     drop(repo);
-    // a server without posix-rename: repo.json is replaced by moving the old one aside; its new
-    // version not getting in place moves the old one back
-    srv.set_extensions(false, true);
-    let Some(single) = store_of(srv, p, Retry::NONE) else { return };
-    let Ok(repo) = Repo::open_in(single, Unlock::Master(&master)) else {
-        t.check("sftp faults: reopen", false);
-        return;
-    };
-    let config = format!("{}/repo.json", p);
-    let before = srv.file(&config);
-    srv.fault(Fault::RenamePass);
-    srv.fault(Fault::RenameFail);
-    let cut = repo.set_immutable_days(9);
-    t.check(&format!("sftp faults: repo.json replaced without posix-rename, its new version not in place: the old one back ({:?})", cut.as_ref().err()), cut.is_err() && before.is_some() && srv.file(&config) == before && srv.files(&format!("{}/tmp", p)).is_empty());
-    // ... and the way back failing too: the old one lies aside in tmp/, the new one is gone
-    srv.fault(Fault::RenamePass);
-    srv.fault(Fault::RenameFail);
-    srv.fault(Fault::RenameFail);
-    let cut = repo.set_immutable_days(9);
-    let left = srv.files(&format!("{}/tmp", p));
-    t.check(&format!("sftp faults: ... the way back failing too: repo.json missing, the old one aside ({:?}, {:?})", cut.as_ref().err(), left), cut.is_err() && srv.file(&config).is_none() && left.len() == 1 && left[0].contains("/tmp/repo.json.old.") && srv.file(&left[0]) == before);
-    // a snapshot saved again, the same way: still listed and read from tmp/ meanwhile
-    let snap_file = format!("{}/snapshots/f1.snap", p);
-    let snap_before = srv.file(&snap_file);
-    srv.fault(Fault::RenamePass);
-    srv.fault(Fault::RenameFail);
-    srv.fault(Fault::RenameFail);
-    let again = repo.save_snapshot(&snap("f1", alloc::vec![dir_of(tid)], 0), &signer);
-    t.check(&format!("sftp faults: a snapshot saved again whose new version and way back fail: still listed and read ({:?})", again.as_ref().err()), again.is_err() && srv.file(&snap_file).is_none() && repo.snapshot_ids() == ["f1"] && repo.load_snapshot("f1").is_ok());
-    drop(repo);
-    srv.set_extensions(true, true);
-    // two days later the next holder opens it with the old repo.json and puts both back
-    for f in srv.files(&format!("{}/tmp", p)) {
-        srv.age(&f, 2 * 86_400);
-    }
-    let back = Repo::open_in(ss(srv, p), Unlock::Master(&master));
-    t.check(&format!("sftp faults: ... two days later the repository opens with the old one ({:?})", back.as_ref().err()), back.as_ref().is_ok_and(|r| r.immutable_days() == 0 && r.load_snapshot("f1").is_ok()));
-    t.check("sftp faults: ... and its holder put both back in place (not swept for their age)", srv.file(&config) == before && srv.file(&snap_file) == snap_before && srv.files(&format!("{}/tmp", p)).is_empty());
-    t.check("sftp faults: ... a change of the config goes through", back.as_ref().is_ok_and(|r| r.set_immutable_days(10).is_ok()) && srv.file(&config) != before);
-    drop(back);
+    replaced_without_rename(t, srv, p, master, &signer, tid);
     // a rename done whose answer was lost: the put is done; one cut off before it was done:
     // tried again by the store (netfs does not, a rename is not idempotent)
-    if let Some(a) = store_of(srv, "repos/renames", quick()) {
+    if let Some(a) = store_of(srv, "repos/renames", quick(), "a rename whose answer was lost") {
         srv.fault(Fault::RenameDone);
         let r = a.put(Kind::Snapshot, "r1", b"done");
         t.check(&format!("sftp faults: a rename done whose answer is lost: the put is done ({:?})", r.as_ref().err()), r.is_ok() && srv.file("repos/renames/snapshots/r1.snap").as_deref() == Some(&b"done"[..]) && srv.files("repos/renames/tmp").is_empty());
     }
     // (DropRename cuts the protocol's RENAME: a server without posix-rename, a new session)
     srv.set_extensions(false, true);
-    if let Some(b) = store_of(srv, "repos/renames", quick()) {
+    if let Some(b) = store_of(srv, "repos/renames", quick(), "a RENAME cut off (no posix-rename)") {
         srv.fault(Fault::DropRename);
         let r = b.put(Kind::Snapshot, "r2", b"again");
         t.check(&format!("sftp faults: a rename cut off before it was done: tried again by the store ({:?})", r.as_ref().err()), r.is_ok() && srv.faults_used() && srv.file("repos/renames/snapshots/r2.snap").as_deref() == Some(&b"again"[..]) && srv.files("repos/renames/tmp").is_empty());
@@ -364,7 +326,7 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     // hosts before older ones were removed first): the later one is read, by the time its name
     // carries before the random part
     srv.set_extensions(false, true);
-    if let Some(none) = store_of(srv, "repos/leftovers", Retry::NONE) {
+    if let Some(none) = store_of(srv, "repos/leftovers", Retry::NONE, "two old versions of repo.json aside") {
         let config = "repos/leftovers/repo.json";
         srv.remove(config);
         let (earlier, later) = ("repos/leftovers/tmp/repo.json.old.18eea8f600000001aaaaaaaa", "repos/leftovers/tmp/repo.json.old.18eea8f600000002bbbbbbbb");
@@ -460,4 +422,50 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     let g = repo.gc(&mut |_, _| true);
     t.check("sftp faults: with the listings whole: gc takes the garbage only", g.is_ok_and(|g| g.packs_deleted > 0) && content(&repo, &ids) == data);
     t.check("sftp faults: the check", repo.check(true, &mut |_, _| true).is_ok_and(|c| c.ok() && c.snapshots == 1));
+}
+
+// A server without posix-rename: repo.json and a snapshot replaced by moving the old one aside,
+// then two days later the next holder.  (A case of its own: a session that cannot be made, or a
+// repository that does not open, ends this case alone, not the ones after it.)
+fn replaced_without_rename(t: &mut T, srv: &SftpSrv, p: &str, master: [u8; 32], signer: &Keypair, tid: [u8; 32]) {
+    // a server without posix-rename: repo.json is replaced by moving the old one aside; its new
+    // version not getting in place moves the old one back
+    srv.set_extensions(false, true);
+    let Some(single) = store_of(srv, p, Retry::NONE, "a replacement without posix-rename") else { return };
+    let Ok(repo) = Repo::open_in(single, Unlock::Master(&master)) else {
+        t.check("sftp faults: reopen", false);
+        return;
+    };
+    let config = format!("{}/repo.json", p);
+    let before = srv.file(&config);
+    srv.fault(Fault::RenamePass);
+    srv.fault(Fault::RenameFail);
+    let cut = repo.set_immutable_days(9);
+    t.check(&format!("sftp faults: repo.json replaced without posix-rename, its new version not in place: the old one back ({:?})", cut.as_ref().err()), cut.is_err() && before.is_some() && srv.file(&config) == before && srv.files(&format!("{}/tmp", p)).is_empty());
+    // ... and the way back failing too: the old one lies aside in tmp/, the new one is gone
+    srv.fault(Fault::RenamePass);
+    srv.fault(Fault::RenameFail);
+    srv.fault(Fault::RenameFail);
+    let cut = repo.set_immutable_days(9);
+    let left = srv.files(&format!("{}/tmp", p));
+    t.check(&format!("sftp faults: ... the way back failing too: repo.json missing, the old one aside ({:?}, {:?})", cut.as_ref().err(), left), cut.is_err() && srv.file(&config).is_none() && left.len() == 1 && left[0].contains("/tmp/repo.json.old.") && srv.file(&left[0]) == before);
+    // a snapshot saved again, the same way: still listed and read from tmp/ meanwhile
+    let snap_file = format!("{}/snapshots/f1.snap", p);
+    let snap_before = srv.file(&snap_file);
+    srv.fault(Fault::RenamePass);
+    srv.fault(Fault::RenameFail);
+    srv.fault(Fault::RenameFail);
+    let again = repo.save_snapshot(&snap("f1", alloc::vec![dir_of(tid)], 0), signer);
+    t.check(&format!("sftp faults: a snapshot saved again whose new version and way back fail: still listed and read ({:?})", again.as_ref().err()), again.is_err() && srv.file(&snap_file).is_none() && repo.snapshot_ids() == ["f1"] && repo.load_snapshot("f1").is_ok());
+    drop(repo);
+    srv.set_extensions(true, true);
+    // two days later the next holder opens it with the old repo.json and puts both back
+    for f in srv.files(&format!("{}/tmp", p)) {
+        srv.age(&f, 2 * 86_400);
+    }
+    let back = Repo::open_in(ss(srv, p), Unlock::Master(&master));
+    t.check(&format!("sftp faults: ... two days later the repository opens with the old one ({:?})", back.as_ref().err()), back.as_ref().is_ok_and(|r| r.immutable_days() == 0 && r.load_snapshot("f1").is_ok()));
+    t.check("sftp faults: ... and its holder put both back in place (not swept for their age)", srv.file(&config) == before && srv.file(&snap_file) == snap_before && srv.files(&format!("{}/tmp", p)).is_empty());
+    t.check("sftp faults: ... a change of the config goes through", back.as_ref().is_ok_and(|r| r.set_immutable_days(10).is_ok()) && srv.file(&config) != before);
+    drop(back);
 }

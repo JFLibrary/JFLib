@@ -59538,7 +59538,9 @@ breaks (the stream ends or a read waits longer than the timeout) is Error::Conne
 connector the operation is tried again on a new session, as Retry says -- every operation but
 rename, which is not idempotent: tried again after one the server did carry out (its answer
 lost), it would find its source gone (NotFound), so it is the caller's to try again
-(Sftp::retry).  A protocol error ends the session too, without a second try.
+(Sftp::retry); and an exclusive write once its OPEN is sent (that OPEN may have made the file,
+and a second one with EXCL would be refused by it: the caller takes a new name).  New sessions
+that could not be made before an operation went out follow Retry for every one.  A protocol error ends the session too, without a second try.
 ```
 
 - **`type Connector = Box<dyn Fn() -> Result<Box<dyn Stream>> + Send + Sync>`**

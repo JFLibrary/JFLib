@@ -35,7 +35,9 @@
 // connector the operation is tried again on a new session, as Retry says -- every operation but
 // rename, which is not idempotent: tried again after one the server did carry out (its answer
 // lost), it would find its source gone (NotFound), so it is the caller's to try again
-// (Sftp::retry).  A protocol error ends the session too, without a second try.
+// (Sftp::retry); and an exclusive write once its OPEN is sent (that OPEN may have made the file,
+// and a second one with EXCL would be refused by it: the caller takes a new name).  New sessions
+// that could not be made before an operation went out follow Retry for every one.  A protocol error ends the session too, without a second try.
 
 pub mod proto;
 
@@ -197,8 +199,8 @@ impl Session {
     }
 
     // the answers still due (after an error in the middle of a pipeline), thrown away; a stream
-    // that breaks or an answer that breaks the protocol on the way is the error (the session is
-    // gone: op_with drops it, and tries again on a new one where it may)
+    // that breaks or an answer that breaks the protocol on the way marks the session broken
+    // (op_with drops it after the operation, whose first error stays its answer)
     // (each id with what its request asks for: Some(n) a READ of n bytes -- DATA of 1..=n bytes
     // or a status -- None a status alone; another answer breaks the protocol, and the session)
     fn drain(&mut self, ids: impl Iterator<Item = (u32, Option<u64>)>) -> Result<()> {
@@ -290,7 +292,9 @@ impl Session {
             };
             if let Err(e) = r {
                 if !matches!(e, Error::Connection(_) | Error::Protocol(_)) {
-                    self.drain(inflight.iter().map(|x| (x.0, Some(x.2))).collect::<Vec<_>>().into_iter())?;
+                    // (a drain that breaks marks the session broken -- op_with drops it -- and the
+                    // first error stays the answer)
+                    let _ = self.drain(inflight.iter().map(|x| (x.0, Some(x.2))).collect::<Vec<_>>().into_iter());
                 }
                 return Err(e);
             }
@@ -329,7 +333,8 @@ impl Session {
             let Some(id) = inflight.pop_front() else { return Ok(()) };
             if let Err(e) = self.wait(id).and_then(status_ok) {
                 if !matches!(e, Error::Connection(_) | Error::Protocol(_)) {
-                    self.drain(inflight.iter().map(|id| (*id, None)).collect::<Vec<_>>().into_iter())?;
+                    // (as in read_at: the first error stays the answer, a broken session is dropped)
+                    let _ = self.drain(inflight.iter().map(|id| (*id, None)).collect::<Vec<_>>().into_iter());
                 }
                 return Err(e);
             }

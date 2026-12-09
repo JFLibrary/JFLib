@@ -248,12 +248,13 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
     let before = srv.connections();
     let r = c.write_file("f/plain", &data, Write::default());
     t.check(&format!("sftp faults: ... one that is not exclusive: written again on a new session ({:?})", r), r.is_ok() && c.read_file("f/plain").ok().flatten().as_deref() == Some(&data[..]) && srv.connections() == before + 1);
-    // a failed WRITE whose connection breaks while the rest of the pipeline is read: the session
-    // is gone (not kept for the next operation), and the write is tried again on a new one
+    // a failed WRITE whose connection breaks while the rest of the pipeline is read: the WRITE's
+    // error is the answer, and the session is gone -- the next operation runs on a new one
     srv.fault(Fault::WriteFailCut);
-    let before = srv.connections();
     let r = c.write_file("f/wfc", &data, Write::default());
-    t.check(&format!("sftp faults: a failed WRITE whose connection breaks while the pipeline drains: a new session, written again ({:?})", r), r.is_ok() && c.read_file("f/wfc").ok().flatten().as_deref() == Some(&data[..]) && srv.connections() == before + 1);
+    let before = srv.connections();
+    let st = c.stat("f/obj");
+    t.check(&format!("sftp faults: a failed WRITE whose connection breaks while the pipeline drains: the WRITE's error, the session dropped ({:?})", r), matches!(r, Err(Error::Server { status: 4, .. })) && st.is_ok_and(|a| a.is_some()) && srv.connections() == before + 1);
     // `go` before every try, also one that follows new sessions that could not be made (they may
     // take long): a removal whose caller says no by then is not sent
     let port = srv.port;
@@ -373,7 +374,7 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
     let w = c.write_file("f/wwt", &data, Write::default());
     let before = srv.connections();
     let st = c.stat("f/obj");
-    t.check(&format!("sftp faults: an answer of another kind while a pipeline drains: the session dropped ({:?})", w), w.is_err() && st.is_ok_and(|a| a.is_some()) && srv.connections() == before + 1);
+    t.check(&format!("sftp faults: an answer of another kind while a pipeline drains: the WRITE's error, the session dropped ({:?})", w), matches!(w, Err(Error::Server { status: 4, .. })) && st.is_ok_and(|a| a.is_some()) && srv.connections() == before + 1);
     // the size FSTAT names is a hint: a file larger than it is read to its end
     srv.fault(Fault::SmallFstat);
     t.eq("sftp faults: FSTAT naming half the size: the file read to its end", c.read_file("f/obj").ok().flatten(), Some(data.clone()));
