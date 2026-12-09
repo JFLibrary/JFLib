@@ -1158,6 +1158,101 @@ nach Regeln gesetzt, die je Art von Schild an einer Stelle stehen.
 Offen: ob die Tafel des Uhrmachers in der Stilprobe Buchstaben bekommt und welche; Inter „6" und „9" behalten eine Fase von
 0,5 mm nicht (dort halbiert; Emaille hat keine Fase); Detailstufen der Zellen nutzen `o.stufe` noch nicht.
 
+## Welle 4b: Detailstufen, Pflanzen, Impostoren, Schatten, Bildrate (Stand 09.12.2026)
+
+Zweig `claude/g2w4-gruen` (Basis 7c2477674), noch nicht gemergt. Bilder in `Documents\JFLib-wip-archiv\g2w4-gruen\park\`.
+
+- **Vereinfachen** (`geom::simplify`, [GEOM.md](GEOM.md#vereinfachen-game2-welle-4b)): Halbkanten-Kollapse nach
+  quadratischem Fehler, bitgleich; Nähte (UV, harte Kanten, Materialgrenzen), Ränder und Umrisse bleiben; Ziel als Zahl
+  oder Fehler; kleine Stücke fallen ganz; `deviation` misst den Fehler. 9 Unit-Tests.
+- **Detailstufen in modeltool** (`src/gruppen.rs`): `--szene` fasst Teile eines Materials in Quadraten von 16 m zusammen und
+  gibt jedem Netz Stufen mit 1, 2,5, 6, 15 und 40 cm Fehler, gemessen; die Schwelle einer Stufe ist der Abstand, ab dem ihr
+  Fehler unter einem Pixel von 1080 Zeilen liegt. Vorgabe jetzt (`--einzeln`: wie vor 4b). Folge: in der Ferne weniger
+  Feinheiten, nah unverändert.
+- **Überblenden** (`Scene::set_lod_fade`, [RENDER3D.md](RENDER3D.md#detailstufen-überblenden-game2-welle-4b)): im Band über
+  einer Schwelle beide Stufen im 8 × 8-Bayer-Muster, der Anteil stetig; ohne Band jedes Bild wie vorher (Galerie in sieben
+  Formaten, Teststraße, Cartoon-Bogen Byte für Byte). Mit FXAA bleibt das Muster in der Überblendung sichtbar (TAA würde es
+  mitteln).
+- **Werfer der Schatten** (`Scene::set_shadow_casters`, [RENDER3D.md](RENDER3D.md#werfer-der-schatten-game2-welle-4b)): die
+  Kaskaden lassen Werfer aus, deren Schatten die Ansicht nicht erreicht (die Ansicht zur Sonne gezogen, bis 12 Ebenen); Bilder
+  Byte für Byte gleich (80 Bilder im Test), 78 % der Werfer gezeichnet; am Markt in Häuseransichten 0,2 bis 0,6 ms weniger
+  Schatten (`haus_bs3` 2,04 → 1,48, `haus_bs4` 1,54 → 1,06, `haus_no4` 1,36 → 0,97), auf dem offenen Platz kaum.
+- **Impostoren** (`render3d::impostor::bake`, `Renderer::add_impostor`,
+  [RENDER3D.md](RENDER3D.md#impostoren-game2-welle-4b)): 8 × 8 hemi-oktaedrische Bilder (Albedo und Normalen) auf der CPU,
+  ein Viereck zur Kamera, vier Bilder gemischt, beleuchtet wie ein Mesh (alle drei Wege von Stil 1), Schatten zur Sonne
+  gedreht; als letzte Stufe einer Krone mit Überblenden. Atlanten werden erzeugt, nicht eingecheckt.
+- **Pflanzen** (`apps/game2/content/pflanzen`, README dort): Linde, Rosskastanie, Platane, Apfel, Birne, Strauch, Hecke,
+  Gras im Stil 1, aus Art und Samen; kleine API (`pflanzen.jfs`: `baum`, `busch`, `hecke`, `gras`, `masse`); Texturen Rinde,
+  Laub, Blätter, Gras (`texgen_pflanzen.rs`). Jedes Modell 0 Befunde der Passung, Prüfbogen mit `--pruefen`; Gruppe
+  `modeltool --test pflanzen` (82 Prüfungen: Passung, Stamm auf dem Boden, Äste vom Stamm in die Krone, Höhe wie `masse()`,
+  gleicher Samen gleiche Bits). Wind: nicht gebaut.
+- **Park und Allee** (`modeltool --park DIR`): 268 Pflanzen (10 Spielarten, 1266 Instanzen) mit Stufen, Impostoren,
+  Überblenden und Werfer-Test; je Ansicht ein Bild morgens und abends und `vergleich_*.png` (links alles voll, rechts wie
+  gezeichnet). Abweichung von voller Auflösung: Allee 65 718, Park 49 530, hoch 237 205, fern 119 581, nah 113 865 von
+  2 073 600 Pixeln, davon um mehr als 24 Stufen 4 135, 1 583, 20 751, 7 062, 8 362. `--uebergang`: `uebergang.png`, die
+  erste Linde der Allee aus 0,6 bis 1,6 D (D = 201 m, wo ihre Krone zum Impostor wird; Zeilen: alles voll, ohne Überblenden,
+  mit), und die Schatten jeder Ansicht mit und ohne Werfer-Test: 0 Pixel anders in allen fünf (Weg 1; mit der Belichtung,
+  die sich über die Bilder anpasst, unterscheiden sich schon zwei Aufnahmen hintereinander). Zuerst sprangen Stamm und
+  Blätter zu früh oder die Krone vor ihnen (die Kugel, nach der render3d wählt, umfasst bei der Krone das Impostor): jetzt
+  kommen alle Schwellen aus diesen Kugeln (RENDER3D.md, Impostoren).
+- **Zellen mit Stufen** (`modeltool --zellen OUT --stufen`, `game_render3d::cells::CellLods`, `CellScene::set_lods`): die
+  Stufen als weitere Netze der Zelle und `cells/X_Z.lod`; ohne `--stufen` wie vorher. Stilprobe in 128-m-Zellen, Dreiecke je
+  Stufe: Zelle −1 0 86 464 → 21 910 → 10 344 → 5 350 → 3 232 → 2 670; −1 −1 31 150 → 12 266 → 3 890 → 2 560 → 340; Dateien
+  zusammen 11,0 → 15,1 MB.
+- **Texturen beim Nachladen** (`CellScene::set_bytes_per_update`, `reserve_textures`, `Renderer::reserve_textures`): höchstens
+  so viele Bytes je Bild (eine Textur geht immer), die Arrays vorher in voller Größe statt mehrfach verdoppelt und kopiert.
+  Flug über die Stilprobe (720 Bilder, 1080p, je Bild bis die GPU fertig ist; schlechtestes Bild mit Texturen nach dem
+  ersten, zwei Läufe, der Rechner nebenbei benutzt): ohne beides 51,2 ms (ein Lauf gestört: 281 ms), nur reserviert 22,1 und
+  11,4 ms, reserviert und 1,5 MB je Bild 15,6 und 5,8 ms, dazu Stufen und Überblenden 9,4 und 12,4 ms. Texturen auf der GPU
+  268,4 → 202,7 MB (kein Platz aus dem Verdoppeln). Das schlechteste Bild ohne Begrenzung zeigte die große Zelle (86 464
+  Dreiecke hoch): Netze einer Zelle verteilt das nicht.
+
+**Bildrate am Markt** (`--szene markt.jfs --bench --vergleich`, 1920 × 1080, RTX 2070 SUPER, ms je Bild, Median über Runden):
+
+| Ansicht | einzeln (vorher) | gruppen | + Werfer | + Überblenden + Werfer |
+| --- | ---: | ---: | ---: | ---: |
+| ruhige GPU (2 Runden): markt_hoch | 6,53 | 5,97 | | |
+| markt_mittel | 4,74 | 4,54 | | |
+| markt_auge | 4,47 | 4,54 | | |
+| strasse_bahnhof | 6,33 | 5,74 | | |
+| strasse_schloss | 5,48 | 4,99 | | |
+| strasse_bruecke | 6,75 | 6,02 | | |
+| unter Last (3 Runden, `--tex 1024`): markt_hoch | 8,29 | 7,73 | 7,86 | 8,12 |
+| markt_mittel | 7,59 | 7,26 | 7,09 | 6,78 |
+| markt_auge | 6,52 | 6,58 | 6,47 | 6,45 |
+| strasse_bahnhof | 8,97 | 8,76 | 8,46 | 9,15 |
+| strasse_schloss | 8,27 | 7,62 | 7,60 | 7,65 |
+| strasse_bruecke | 10,26 | 9,54 | 8,90 | 9,55 |
+| Summe aller 77 Ansichten | 552,6 | 542,9 | 538,3 | 540,9 |
+
+Auf ruhiger GPU liegen schon vorher alle Hauptansichten über 144 Bildern je Sekunde (148 bis 224), gruppiert 166 bis 220; die
+105 bis 165 aus Welle 3b waren unter Last gemessen. Unter Last (Browser und andere Programme auf der GPU, 33 %) streuen die
+Runden um bis zu ±1 ms; die Wege wechseln sich je Runde ab, die Last trifft alle gleich. Gewinn: gruppiert 1,8 %, mit Werfer-Test
+2,6 % über alle Ansichten; das Überblenden kostet bis 0,6 ms (Instanzen im Band werden zweimal gezeichnet).
+
+**Pflanzen** (`--park --bench`, 3 Runden, unter Last; in Klammern der ruhigere erste Lauf):
+
+| Ansicht | alles voll | Stufen bis nichts | Stufen, Impostoren | + Überblenden | + Werfer-Test |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| allee | 9,53 (6,99) | 7,50 (5,91) | 7,77 (5,78) | 8,21 (5,99) | 8,33 (6,20) |
+| park | 10,06 (7,29) | 8,32 (6,11) | 9,14 (6,36) | 9,15 (6,54) | 8,47 (5,88) |
+| hoch | 9,60 (7,16) | 5,80 (4,25) | 7,35 (5,32) | 8,54 (5,78) | 8,34 (5,73) |
+| fern | 5,68 (4,02) | 2,15 (1,61) | 3,67 (2,41) | 4,09 (2,47) | 3,95 (2,47) |
+| nah | 9,79 (7,96) | 8,14 (5,61) | 8,59 (7,04) | 9,07 (7,21) | 9,06 (7,19) |
+
+„Stufen bis nichts" lässt ferne Bäume verschwinden (fern: 2 sichtbar), der faire Vergleich ist voll gegen Impostoren: 10 bis
+35 % weniger. Ein Impostor kostet im Fragment-Shader mehr als ein Mesh gleicher Fläche (acht Texturzugriffe, Verwerfen).
+
+**Prüfungen**: `render3dtest --test all --validate` (ohne `window`: 1 661 Prüfungen, Validierung 0 Fehler), darin neu `fade`, `casters`, `impostor` (33), `celllods`;
+`modeltool --test pflanzen` (82), `--test pflanzen --quick` (26); `cargo test -p jflib-geom` (simplify 9); `build_rs.py
+check` (Regeln, Clippy); `gendoc --check`; `cargo check -p jflib` für Windows, Linux, wasm32, Android. **Prüfsummen**:
+`modeltool --checksum` Zeilen 1 bis 3 unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`, `6db66cf49fd1d8e0`), neu Zeile
+4 `modeltool pflanzen checksum=172f1bd1943cf7c7 results=1800701`, gleich unter Windows und Linux (WSL).
+
+Offen: Wind (nicht gebaut); Impostoren billiger (drei Bilder statt vier, ein Atlas); Netze großer Zellen auf mehrere Bilder
+verteilen; ob `--szene` den Werfer-Test als Vorgabe nimmt (Bilder gleich, 0,2 bis 0,6 ms in Häuseransichten); die Stadt
+(4c) nutzt die Pflanzen und die Stufen der Zellen noch nicht.
+
 ## Welle 4c: Stadt 2 aus dem Plan (Stand 09.12.2026)
 
 Zweig `claude/g2w4-stadt2` (Basis 7c2477674: origin/main c5ead4bf1 mit GameCAD und der Zweig der Schilder), noch nicht

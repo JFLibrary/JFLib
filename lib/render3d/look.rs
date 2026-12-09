@@ -447,6 +447,8 @@ pub(crate) struct Need {
     pub main: [[[bool; 2]; 2]; 2],
     pub blend: bool,
     pub terrain: bool,
+    /// (GAME2 wave 4b) impostors
+    pub impostor: bool,
 }
 
 /// 0 ..= 15 by a place in a 4 x 4 tile (hdr.wgsl bayer)
@@ -628,6 +630,8 @@ pub(crate) struct Pipes {
     pub main: [[[Option<RenderPipeline>; 2]; 2]; 2],
     pub blend: Option<RenderPipeline>,
     pub terrain: Option<RenderPipeline>,
+    /// (GAME2 wave 4b) impostors (fs_look_impostor, fs_look_split_impostor)
+    pub impostor: Option<RenderPipeline>,
 }
 
 /// the renderer's: the detail table (a row per material slot), the pipelines of the variants, the HDR passes'
@@ -662,6 +666,8 @@ pub(crate) struct Modules {
     pub fs_terrain_look: ShaderModule,
     pub fs_terrain_look_split: ShaderModule,
     pub hdr: [ShaderModule; 10],
+    /// (GAME2 wave 4b) fs_look_impostor, fs_look_split_impostor
+    pub imp: [ShaderModule; 2],
 }
 
 /// hdr.wgsl's entry points in the order of Modules::hdr
@@ -681,6 +687,7 @@ fn modules(dev: &Device) -> Result<Modules> {
         fs_terrain_look_split: m(crate::FS_TERRAIN_LOOK_SPLIT_SPV)?,
         hdr: [m(crate::VS_HDR_SPV)?, m(crate::FS_AO_SPV)?, m(crate::FS_AO_BLUR_SPV)?, m(crate::FS_COMPOSE_SPV)?, m(crate::FS_DOWN0_SPV)?, m(crate::FS_DOWN_SPV)?,
               m(crate::FS_UP_SPV)?, m(crate::FS_FINAL_SPV)?, m(crate::CS_HISTOGRAM_SPV)?, m(crate::CS_EXPOSURE_SPV)?],
+        imp: [m(crate::FS_LOOK_IMPOSTOR_SPV)?, m(crate::FS_LOOK_SPLIT_IMPOSTOR_SPV)?],
     })
 }
 
@@ -694,7 +701,8 @@ fn modules(dev: &Device) -> Result<Modules> {
         fs_look_mask: l.clone(),
         fs_look_split: l.clone(),
         fs_look_split_mask: l.clone(),
-        fs_blend_look: l,
+        fs_blend_look: l.clone(),
+        imp: [l.clone(), l],
         vs_terrain: t.clone(),
         fs_terrain_look: t.clone(),
         fs_terrain_look_split: t,
@@ -829,8 +837,9 @@ impl Renderer {
             }
             todo.blend = todo.blend && p.blend.is_none();
             todo.terrain = todo.terrain && p.terrain.is_none();
+            todo.impostor = todo.impostor && p.impostor.is_none();
         }
-        if !todo.blend && !todo.terrain && todo.main.iter().flatten().flatten().all(|w| !*w) {
+        if !todo.blend && !todo.terrain && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
             return Ok(());
         }
         if todo.terrain {
@@ -909,12 +918,23 @@ impl Renderer {
             }
             _ => None,
         };
+        // (GAME2 wave 4b) impostors: both faces, look.wgsl's fragment shader of the variant
+        let impostor = if !todo.impostor {
+            None
+        } else {
+            let (module, entry) = if v == Variant::Split { (&m.imp[1], "fs_look_split_impostor") } else { (&m.imp[0], "fs_look_impostor") };
+            let ienc: &[Constant] = if enc { &[Constant { id: 0, value: 1.0 }] } else { &[] };
+            Some(look_pipeline(dev, &self.draw_pl, ShaderStage::new(&self.md.imp[0], "vs_impostor"), ShaderStage { module, entry, constants: ienc }, targets, true, false)?)
+        };
         let slot = match v {
             Variant::Plain => &mut self.look.plain,
             Variant::Hdr => &mut self.look.hdr,
             Variant::Split => &mut self.look.split,
         };
         let p = slot.get_or_insert_with(Default::default);
+        if impostor.is_some() {
+            p.impostor = impostor;
+        }
         for (d, row) in main.into_iter().enumerate() {
             for (c, pair) in row.into_iter().enumerate() {
                 for (k, made) in pair.into_iter().enumerate() {

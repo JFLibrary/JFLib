@@ -447,7 +447,8 @@ fn fs_look_mask(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) ve
     let py = dpdyFine(f.world);
     let m = materials[f.material];
     let c = base_color(m, f.uv, dx, dy);
-    if c.w < m.alpha_cutoff {
+    // (GAME2 wave 4b) and the pixels another level of a cross-fade takes
+    if c.w < m.alpha_cutoff || faded(f.fade, f.position.xy) {
         discard;
     }
     return look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
@@ -471,7 +472,8 @@ fn fs_look_split_mask(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit
     let py = dpdyFine(f.world);
     let m = materials[f.material];
     let c = base_color(m, f.uv, dx, dy);
-    if c.w < m.alpha_cutoff {
+    // (GAME2 wave 4b) and the pixels another level of a cross-fade takes
+    if c.w < m.alpha_cutoff || faded(f.fade, f.position.xy) {
         discard;
     }
     return look_split(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
@@ -493,4 +495,35 @@ fn fs_blend_look(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) 
     let a = clamp(c.w, 0.0, 1.0);
     let s = look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, !front, f.position.xy));
     return vec4f(s.xyz * a, a);
+}
+
+// (GAME2 wave 4b) impostors in the picture of style 1 (draw.wgsl's impostor_sample)
+@fragment
+fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
+    let q = impostor_q(f);
+    let dqx = dpdxFine(q);
+    let dqy = dpdyFine(q);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let i = impostor_sample(f, q, dqx, dqy, false, true);
+    if i.albedo.w < 0.5 || faded(f.fade, f.position.xy) {
+        discard;
+    }
+    let m = impostor_material(f.material);
+    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+}
+
+@fragment
+fn fs_look_split_impostor(f: ImpOut) -> LookSplit {
+    let q = impostor_q(f);
+    let dqx = dpdxFine(q);
+    let dqy = dpdyFine(q);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let i = impostor_sample(f, q, dqx, dqy, false, true);
+    if i.albedo.w < 0.5 || faded(f.fade, f.position.xy) {
+        discard;
+    }
+    let m = impostor_material(f.material);
+    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }

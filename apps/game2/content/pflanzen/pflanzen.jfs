@@ -1,0 +1,33 @@
+// Die Pflanzen der Stadt (Spiel 2, Welle 4b): das, was die Stadt (und Stadt 2) aufruft.  Jede Funktion gibt die Teile
+// {m, mat, name} eines Modells auf y = 0 (der Stamm, der Fuß mittig über dem Ursprung), aus einer Art und einem Samen;
+// ht.platz(teile, f) aus haus_teile.jfs setzt sie an ihren Platz.  Die Materialien legt materialien() fest (einmal je Modell).
+//
+//   let pf = import("../pflanzen/pflanzen.jfs")     (in importe.txt: ../pflanzen)
+//   pf.materialien()
+//   pf.baum("linde", 3)        Arten: linde, kastanie, platane, apfel, birne (pf.BAEUME)
+//   pf.busch(7)  pf.hecke(6.0, 2)  pf.gras(11)
+//   pf.masse("linde")          {hoehe, krone_r, stamm_r}: wie viel Platz ein Baum braucht (ohne ihn zu bauen)
+
+let arten = import("arten.jfs")
+let baum_m = import("baum.jfs")
+let busch_m = import("busch.jfs")
+
+let BAEUME = arten.NAMEN
+
+fn materialien() { arten.materialien() }
+
+fn baum(art, samen) { return baum_m.bauen(art, samen) }
+
+fn busch(samen, hoehe = 2.2) { return busch_m.busch(samen, hoehe) }
+
+fn hecke(laenge, samen, hoehe = 1.4, tiefe = 0.8) { return busch_m.hecke(laenge, samen, hoehe, tiefe) }
+
+fn gras(samen, hoehe = 0.4) { return busch_m.gras(samen, hoehe) }
+
+// (die Ballen sitzen auf der Schale der Krone, deren Scheitel a.hoehe ist, und ragen um ihren Radius darüber hinaus: die
+// Maße sind die des Baums, im Mittel über die Samen)
+fn masse(art) {
+  let a = arten.art(art)
+  let ballen = a.krone_r * a.ballen_r
+  return {hoehe: a.hoehe + ballen * a.ballen_h, krone_r: a.krone_r + ballen, stamm_r: a.stamm_r}
+}

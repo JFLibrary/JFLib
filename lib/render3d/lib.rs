@@ -73,6 +73,8 @@ mod env;
 pub mod gltf;
 mod hdr;
 mod hiz;
+/// (GAME2 wave 4b) impostors: a mesh's pictures from a hemisphere of directions, baked on the CPU, drawn as one quad
+pub mod impostor;
 /// (GAME2 wave 3a) the KTX2 container of compressed and plain textures: the subset render3d draws
 pub mod ktx2;
 mod look;
@@ -109,6 +111,10 @@ pub const FRAMES_MAX: usize = 3;
 /// a view's uniform block: cull.wgsl's View (draw.wgsl declares its first 224 bytes); (G7f) 240 with the orthographic
 /// camera's forward and flags
 pub(crate) const VIEW_BYTES: u64 = 240;
+/// (GAME2 wave 4b) a cascade's block with the casters' planes (Scene::set_shadow_casters): the view's 240 bytes, then
+/// shadow::CASTER_PLANES planes; every view's uniform buffer has this size (cull.wgsl declares it all), the camera's and
+/// the viewmodel's views and cascades without the test upload their first VIEW_BYTES
+pub(crate) const CASCADE_VIEW_BYTES: u64 = VIEW_BYTES + 16 * shadow::CASTER_PLANES as u64;
 /// (G5d) the most detail levels of a mesh
 pub const LODS_MAX: usize = 8;
 /// draw.wgsl's Lights: sun, ambient, exposure, tone mapper, shadows, 4 cascades of 64 bytes, the environment
@@ -118,7 +124,7 @@ pub(crate) const LIGHTS_BYTES: u64 = 480;
 pub(crate) const LIGHTS_AT: u64 = 256;
 /// (G5c) where the cascades' views lie in it, and how far apart
 pub(crate) const CASCADE_AT: u64 = 736;
-pub(crate) const CASCADE_STRIDE: u64 = 256;
+pub(crate) const CASCADE_STRIDE: u64 = 448;
 /// (G7f) where the blended instances' list's head lies in it (a block's vertices, instances 0, 0, 0), behind it their
 /// blocks' arguments (blocks.wgsl Args: the dispatch 0, 1, 1, then the draw: a block's vertices, blocks 0, 0, 0)
 pub(crate) const BLEND_AT: u64 = CASCADE_AT + CASCADE_STRIDE * CASCADES_MAX as u64;
@@ -180,6 +186,19 @@ pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_s
 pub const HDR_WGSL: &str = include_str!("hdr.wgsl");
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_SPV: &[u32] = spv::FS_LOOK;
+/// (GAME2 wave 4b) impostors: draw.wgsl's vertex shaders and fragment shaders, look.wgsl's of the picture of style 1
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_IMPOSTOR_SPV: &[u32] = spv::VS_IMPOSTOR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_IMPOSTOR_SPV: &[u32] = spv::FS_IMPOSTOR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::VS_IMPOSTOR_SHADOW;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::FS_IMPOSTOR_SHADOW;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_LOOK_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK;
 #[cfg(not(target_arch = "wasm32"))]
@@ -651,6 +670,12 @@ pub struct Renderer {
     shadow_depth: RenderPipeline,
     shadow_mask: RenderPipeline,
     mask_in_shadow: bool,
+    /// (GAME2 wave 4b) impostors: the main pass's pipeline (draw.wgsl's fs_impostor; look.rs has those of its variants), the
+    /// cascades'; per mesh slot whether it is an impostor, and its two textures
+    imp_draw: RenderPipeline,
+    imp_shadow: RenderPipeline,
+    pub(crate) imp: Vec<bool>,
+    imp_tex: Vec<Option<(TextureId, TextureId)>>,
     pub(crate) shadow: shadow::ShadowMap,
     /// (G5c) the environment as the GPU holds it, None before set_environment
     pub(crate) env: Option<Environment>,
@@ -737,6 +762,8 @@ struct Modules {
     blocks: [ShaderModule; 6],
     cull_vm: ShaderModule,
     post: post::PostModules,
+    /// (GAME2 wave 4b) impostors: vs_impostor, fs_impostor, vs_impostor_shadow, fs_impostor_shadow
+    imp: [ShaderModule; 4],
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -747,7 +774,8 @@ fn modules(dev: &Device) -> Result<Modules> {
     Ok(Modules { cull: m(CULL_SPV)?, cull_blend: m(CULL_BLEND_SPV)?, cull_early: m(CULL_EARLY_SPV)?, cull_late: m(CULL_LATE_SPV)?, hiz_depth: m(HIZ_DEPTH_SPV)?, hiz_down: m(HIZ_DOWN_SPV)?,
                  scatter: m(SCATTER_SPV)?, vs: m(VS_SPV)?, fs: m(FS_SPV)?, fs_mask: m(FS_MASK_SPV)?, vs_depth: m(VS_DEPTH_SPV)?, vs_shadow: m(VS_SHADOW_SPV)?,
                  fs_shadow: m(FS_SHADOW_SPV)?, vs_blend: m(VS_BLEND_SPV)?, fs_blend: m(FS_BLEND_SPV)?, sort_local: m(SORT_LOCAL_SPV)?, sort_global: m(SORT_GLOBAL_SPV)?,
-                 blocks: [m(BLOCKS_COUNT_SPV)?, m(BLOCKS_UP_SPV)?, m(BLOCKS_TOP_SPV)?, m(BLOCKS_DOWN_SPV)?, m(BLOCKS_ONE_SPV)?, m(BLOCKS_EXPAND_SPV)?], cull_vm: m(CULL_VM_SPV)?, post })
+                 blocks: [m(BLOCKS_COUNT_SPV)?, m(BLOCKS_UP_SPV)?, m(BLOCKS_TOP_SPV)?, m(BLOCKS_DOWN_SPV)?, m(BLOCKS_ONE_SPV)?, m(BLOCKS_EXPAND_SPV)?], cull_vm: m(CULL_VM_SPV)?, post,
+                 imp: [m(VS_IMPOSTOR_SPV)?, m(FS_IMPOSTOR_SPV)?, m(VS_IMPOSTOR_SHADOW_SPV)?, m(FS_IMPOSTOR_SHADOW_SPV)?] })
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -761,8 +789,9 @@ fn modules(dev: &Device) -> Result<Modules> {
     let q = ShaderModule::from_wgsl(dev, PARTICLES_WGSL)?;
     let post = post::PostModules { vs_full: p.clone(), fs_outline: p.clone(), fs_fxaa: p, cs_particles: q.clone(), vs_particle: q.clone(), fs_particle: q };
     Ok(Modules { cull: c.clone(), cull_blend: c.clone(), cull_early: c.clone(), cull_late: c.clone(), cull_vm: c, hiz_depth: h.clone(), hiz_down: h, scatter: ShaderModule::from_wgsl(dev, SCATTER_WGSL)?,
-                 vs: d.clone(), fs: d.clone(), fs_mask: d.clone(), vs_depth: d.clone(), vs_shadow: d.clone(), fs_shadow: d.clone(), vs_blend: d.clone(), fs_blend: d,
-                 sort_local: s.clone(), sort_global: s, blocks: [b.clone(), b.clone(), b.clone(), b.clone(), b.clone(), b], post })
+                 vs: d.clone(), fs: d.clone(), fs_mask: d.clone(), vs_depth: d.clone(), vs_shadow: d.clone(), fs_shadow: d.clone(), vs_blend: d.clone(), fs_blend: d.clone(),
+                 sort_local: s.clone(), sort_global: s, blocks: [b.clone(), b.clone(), b.clone(), b.clone(), b.clone(), b], post,
+                 imp: [d.clone(), d.clone(), d.clone(), d] })
 }
 
 /// (G7f) the main pass's pipelines of one side for a listed class: back faces culled, or (double) none, the shading
@@ -898,6 +927,20 @@ impl Renderer {
         });
         let shadow_depth = depth_only(ShaderStage::new(&md.vs_depth, "vs_depth"), None)?;
         let shadow_mask = depth_only(ShaderStage::new(&md.vs_shadow, "vs_shadow"), Some(ShaderStage::new(&md.fs_shadow, "fs_shadow")))?;
+        // (GAME2 wave 4b) impostors: a quad turned toward the eye (or the sun), both faces, the pixels their pictures leave out dropped
+        let imp_shadow = depth_only(ShaderStage::new(&md.imp[2], "vs_impostor_shadow"), Some(ShaderStage::new(&md.imp[3], "fs_impostor_shadow")))?;
+        let imp_constants: &[Constant] = if enc { &[Constant { id: 0, value: 1.0 }] } else { &[] };
+        let imp_draw = dev.create_render_pipeline(&RenderPipelineDesc {
+            layout: &draw_pl,
+            vertex: ShaderStage::new(&md.imp[0], "vs_impostor"),
+            fragment: Some(ShaderStage { module: &md.imp[1], entry: "fs_impostor", constants: imp_constants }),
+            buffers: &[],
+            topology: Topology::Triangles,
+            cull: Cull::None,
+            front_cw: false,
+            targets: &[ColorTarget { format: desc.color, blend: None, write_mask: 0xF }],
+            depth: Some(DepthState { format: Format::Depth32Float, write: true, compare: Compare::Greater }),
+        })?;
         let (f, l) = (dev.features(), dev.limits());
         let multi = dev.level() == Level::Voll && f.multi_draw_indirect && f.draw_indirect_first_instance;
         // what the bindings and one dispatch can reach
@@ -973,6 +1016,10 @@ impl Renderer {
             shadow_depth,
             shadow_mask,
             mask_in_shadow: true,
+            imp_draw,
+            imp_shadow,
+            imp: Vec::new(),
+            imp_tex: Vec::new(),
             shadow,
             env: None,
             textures,
@@ -1139,6 +1186,57 @@ impl Renderer {
         Ok(MeshId(id))
     }
 
+    /// (GAME2 wave 4b) an impostor (impostor::bake) as a mesh: its two atlases as textures (albedo sRGB, normals linear, trilinear),
+    /// a quad of four vertices that carry the impostor (draw.wgsl: the sphere's centre and radius, the corner, the frames a
+    /// side, the texture words); its sphere the baked one.  An instance of it, or a mesh's detail level that names it, is drawn
+    /// facing the camera with the pictures of the four directions around the view, lit like a mesh (its instance's material
+    /// gives the lights' response, matte); its lists are MASK lists (the pictures' coverage).  remove_mesh takes the textures
+    /// with it.  Invalid for a bake whose atlases do not hold frames * size squared texels or whose sphere is not finite
+    pub fn add_impostor(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId> {
+        let n = b.atlas();
+        let bytes = (n as usize) * (n as usize) * 4;
+        if !(2..=32).contains(&b.frames) || b.size < 8 || n > impostor::IMPOSTOR_ATLAS_MAX || b.albedo.len() != bytes || b.normal.len() != bytes {
+            return Err(GpuError::Invalid("add_impostor: frames 2 ..= 32, size >= 8, frames * size <= 2048, atlases of that many texels"));
+        }
+        if !(b.radius.is_finite() && b.radius > 0.0 && b.center.iter().all(|c| c.is_finite())) {
+            return Err(GpuError::Invalid("add_impostor: a sphere of finite centre and radius"));
+        }
+        let ta = self.add_texture(&TextureData { width: n, height: n, rgba: &b.albedo, srgb: true, nearest: false })?;
+        let tn = match self.add_texture(&TextureData { width: n, height: n, rgba: &b.normal, srgb: false, nearest: false }) {
+            Ok(t) => t,
+            Err(e) => {
+                let _ = self.remove_texture(ta);
+                return Err(e);
+            }
+        };
+        let wa = self.textures.word(&Some(TextureRef { texture: ta, sampling: Sampling::LINEAR }))?;
+        let wn = self.textures.word(&Some(TextureRef { texture: tn, sampling: Sampling::LINEAR }))?;
+        let positions = [b.center; 4];
+        let normals: [[f32; 3]; 4] = core::array::from_fn(|k| [k as f32, b.frames as f32, f32::from_bits(wa)]);
+        let uvs = [[b.radius, f32::from_bits(wn)]; 4];
+        let mesh = match self.add_mesh(&MeshData { positions: &positions, normals: &normals, uvs: &uvs, indices: &[0, 1, 3, 0, 3, 2] }) {
+            Ok(m) => m,
+            Err(e) => {
+                let _ = self.remove_texture(ta);
+                let _ = self.remove_texture(tn);
+                return Err(e);
+            }
+        };
+        let m = slot(mesh.0);
+        let center = [b.center[0] as f64, b.center[1] as f64, b.center[2] as f64];
+        self.meshes[m].center = center;
+        self.meshes[m].radius = b.radius as f64;
+        self.bounds[m] = (center, b.radius as f64);
+        self.imp[m] = true;
+        self.imp_tex[m] = Some((ta, tn));
+        Ok(mesh)
+    }
+
+    /// (GAME2 wave 4b) whether a mesh is an impostor (add_impostor)
+    pub fn is_impostor(&self, mesh: MeshId) -> bool {
+        self.mesh_ids.get(mesh.0).is_some_and(|m| self.imp[m])
+    }
+
     /// a new mesh in its slot's tables (add_mesh; (GAME2 wave 2a) posed meshes, room 0: they hold no indices); its sphere
     /// the info's
     pub(crate) fn set_mesh_slot(&mut self, slot: usize, id: u32, info: MeshInfo, room: u32) {
@@ -1149,12 +1247,16 @@ impl Renderer {
             self.bounds.push(sphere);
             self.index_room.push(room);
             self.lod_users.push(0);
+            self.imp.push(false);
+            self.imp_tex.push(None);
         } else {
             // (G7f) a place a removed mesh left: the scenes' lists of it take the new mesh's draw records
             self.meshes[slot] = info;
             self.lods[slot].clear();
             self.bounds[slot] = sphere;
             self.index_room[slot] = room;
+            self.imp[slot] = false;
+            self.imp_tex[slot] = None;
             self.mesh_gen = self.mesh_gen.wrapping_add(1);
         }
         self.counts.reg.lock().set(Kind::Mesh, slot, id);
@@ -1260,6 +1362,12 @@ impl Renderer {
         // (GAME2 wave 2a) a skinned mesh's joints and weights come free after the same submission (a posed mesh's indices are
         // its skinned mesh's: its room of them is 0)
         self.skins.removed(m, fence);
+        // (GAME2 wave 4b) an impostor's pictures go with it
+        if let Some((a, b)) = self.imp_tex[m].take() {
+            self.imp[m] = false;
+            self.remove_texture(a)?;
+            self.remove_texture(b)?;
+        }
         self.removals = self.removals.wrapping_add(1);
         self.mesh_gen = self.mesh_gen.wrapping_add(1);
         Ok(())
@@ -1352,6 +1460,14 @@ impl Renderer {
     }
 
     /// (GAME2 wave 3a) the texture arrays are BC7 (RendererDesc::compressed_textures on a device with BC textures)
+    /// (GAME2 wave 4b) room for `layers` textures of `size` texels (128 ..= 2048, a power of two) in one colour space, made
+    /// now: an array grows by copying every layer it holds, so a stream of textures that grows it several times stalls a
+    /// frame each time (a world's textures can be reserved before they stream in).  Invalid for another size; nothing when
+    /// there is room; at most the device's array layers
+    pub fn reserve_textures(&mut self, size: u32, srgb: bool, layers: u32) -> Result<()> {
+        self.textures.reserve(&self.dev, size, srgb, layers)
+    }
+
     pub fn compressed_textures(&self) -> bool {
         self.textures.compressed()
     }
@@ -1667,8 +1783,10 @@ impl Renderer {
         }
         // (GAME2 wave 2a) the skinning pass's jobs and palettes
         self.skin_copies(e, s);
+        // ((GAME2 wave 4b) with the casters' test the planes behind the view)
+        let cascade_bytes = if s.casters_on() { CASCADE_VIEW_BYTES } else { VIEW_BYTES };
         for k in 0..cascades {
-            e.copy_buffer(&f.stage, CASCADE_AT + k as u64 * CASCADE_STRIDE, &s.cascades[k].ubo, 0, VIEW_BYTES);
+            e.copy_buffer(&f.stage, CASCADE_AT + k as u64 * CASCADE_STRIDE, &s.cascades[k].ubo, 0, cascade_bytes);
         }
         // (G5c) the point and spot lights, when they changed (the barrier below makes them visible to the
         // fragment shader; the one above waited for the frame before's reads)
@@ -1829,6 +1947,8 @@ impl Renderer {
                 let layer = DepthAttachment { view: &self.shadow.layers[k], load: Load::Clear, clear: DEPTH_CLEAR, store: true, before: Layout::Sampled, after: Layout::Sampled };
                 e.begin_render(&RenderPassDesc { color: &[], depth: Some(layer) });
                 self.draw_shadow(e, s, &s.cascades[k]);
+                // (GAME2 wave 4b) impostors toward the sun
+                self.draw_impostors(e, s, &s.cascades[k], &self.imp_shadow, false);
                 // (GAME2 wave 1c) the terrain casts
                 if let Some(t) = &s.terrain {
                     t.draw(e, self, 1 + k, true);
@@ -1869,6 +1989,7 @@ impl Renderer {
         };
         e.begin_render(&RenderPassDesc { color: &[cat(0)], depth: Some(dat(0)) });
         self.draw_lists(e, s, &s.view, false);
+        self.draw_impostors(e, s, &s.view, &self.imp_draw, true);
         // (GAME2 wave 1c) the terrain after the camera's first lists (what they cover it skips at the depth test), in the
         // occlusion test's pyramid
         if let Some(t) = &s.terrain {
@@ -1913,6 +2034,7 @@ impl Renderer {
             }
             e.begin_render(&RenderPassDesc { color: &[cat(1)], depth: Some(dat(1)) });
             self.draw_lists(e, s, &s.late, false);
+            self.draw_impostors(e, s, &s.late, &self.imp_draw, true);
             if !outline {
                 self.draw_blend(e, s);
                 self.draw_particles(e, s, parts);
@@ -1961,7 +2083,8 @@ impl Renderer {
             return;
         }
         let holes = |c: AlphaClass| c == AlphaClass::Mask && self.mask_in_shadow;
-        // (G7f) blended instances cast no shadows (their lists are not in the cascades' either)
+        // (G7f) blended instances cast no shadows (their lists are not in the cascades' either); (GAME2 wave 4b) impostors cast
+        // with their own pipeline (draw_impostors)
         let casts = |c: AlphaClass| c != AlphaClass::Blend;
         let mut bound: Option<bool> = None;
         let mut set = |e: &mut CommandEncoder<'a>, h: bool| -> bool {
@@ -1978,7 +2101,7 @@ impl Renderer {
             // (first record, count, wide, holes, room) of the merged runs
             let mut merged: Vec<(u32, u32, bool, bool, bool)> = Vec::new();
             // ((G7f) the viewmodel casts no shadows)
-            for r in s.runs.iter().filter(|r| casts(r.class) && !r.vm) {
+            for r in s.runs.iter().filter(|r| casts(r.class) && !r.vm && !r.imp) {
                 let h = holes(r.class);
                 match merged.last_mut() {
                     Some(m) if m.0 + m.1 == r.first && m.2 == r.wide && m.3 == h => {
@@ -2001,7 +2124,7 @@ impl Renderer {
             let mut wide = None;
             for &i in &s.order {
                 let l = &s.lists[i as usize];
-                if l.room > 0 && casts(l.class) && !l.vm {
+                if l.room > 0 && casts(l.class) && !l.vm && !l.imp {
                     if set(e, holes(l.class)) {
                         wide = None;
                     }
@@ -2048,7 +2171,7 @@ impl Renderer {
         for mirrored in [false, true] {
             for class in AlphaClass::LISTED {
                 for double in [false, true] {
-                    let mine = |r: &&scene::Run| r.mirrored == mirrored && r.class == class && r.double == double && r.vm == vm && r.room;
+                    let mine = |r: &&scene::Run| r.mirrored == mirrored && r.class == class && r.double == double && r.vm == vm && r.room && !r.imp;
                     if !s.runs.iter().any(|r| mine(&r)) {
                         continue;
                     }
@@ -2079,7 +2202,7 @@ impl Renderer {
                         let mut bound = None;
                         for &i in &s.order {
                             let l = &s.lists[i as usize];
-                            if l.room > 0 && l.mirrored == mirrored && l.class == class && l.double == double && l.vm == vm {
+                            if l.room > 0 && l.mirrored == mirrored && l.class == class && l.double == double && l.vm == vm && !l.imp {
                                 if bound != Some(l.wide) {
                                     self.bind_indices(e, l.wide);
                                     bound = Some(l.wide);
@@ -2089,6 +2212,40 @@ impl Renderer {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /// (GAME2 wave 4b) one view's impostor lists into the running pass with `pipe` (main: the shadow map's group too); Voll a
+    /// multi-draw per run, Basis a draw per list (as draw_lists)
+    pub(crate) fn draw_impostors<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene, v: &'a scene::ViewLists, pipe: &'a RenderPipeline, main: bool) {
+        if !s.runs.iter().any(|r| r.imp && r.room) {
+            return;
+        }
+        e.set_render_pipeline(pipe);
+        e.set_bind_group(0, &v.render);
+        e.set_bind_group(1, &self.textures.group);
+        if main {
+            e.set_bind_group(2, &self.shadow.group);
+        }
+        if self.multi {
+            e.push_constants(0, &[0u32]);
+            for r in s.runs.iter().filter(|r| r.imp && r.room) {
+                self.bind_indices(e, r.wide);
+                e.draw_indexed_indirect_multi(&v.draws, r.first as u64 * DRAW_BYTES, r.count, DRAW_BYTES as u32);
+            }
+        } else {
+            let mut bound = None;
+            for &i in &s.order {
+                let l = &s.lists[i as usize];
+                if l.room > 0 && l.imp {
+                    if bound != Some(l.wide) {
+                        self.bind_indices(e, l.wide);
+                        bound = Some(l.wide);
+                    }
+                    e.push_constants(0, &[l.first]);
+                    e.draw_indexed_indirect(&v.draws, l.record as u64 * DRAW_BYTES);
                 }
             }
         }

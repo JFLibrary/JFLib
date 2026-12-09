@@ -1,0 +1,19 @@
+// Ein Strauch, eine Hecke und Gras als ein Modell (Spiel 2, Welle 4b).  modeltool busch_modell.jfs --beauty --tex 1024
+let arten = import("arten.jfs")
+let busch = import("busch.jfs")
+model.name("Strauch, Hecke, Gras")
+arten.materialien()
+let samen = params.get("samen", 1)
+let setze = fn(teile, dx, dz) {
+  for t in teile {
+    model.add(t.m.move(dx, 0, dz), t.mat, t.name)
+  }
+}
+setze(busch.busch(samen), -2.5, 0)
+setze(busch.hecke(4.0, samen), 1.5, 0)
+for k in 0..6 {
+  setze(busch.gras(samen * 10 + k), -1.0 + 0.45 * k, 1.6)
+}
+model.budget(16000)
+model.expect_fit()
+model.camera("nah", [1.0, 1.6, 6.5], [0, 0.8, 0.5], 50)

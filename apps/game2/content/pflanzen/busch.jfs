@@ -1,0 +1,87 @@
+// Büsche, Hecken und Gras (Spiel 2, Welle 4b), im Stil der Bäume (baum.jfs): Laubballen mit Blattkarten, Hecken als
+// geschnittene Körper, Gras als gekreuzte Karten.
+//
+//   busch(samen, hoehe = 2.2)        ein Strauch (Flieder, Hasel): mehrere dünne Stämme aus einem Fuß, oben Ballen
+//   hecke(laenge, samen, hoehe = 1.4, tiefe = 0.8)   eine geschnittene Hecke (Hainbuche, Liguster) entlang x, mittig
+//   gras(samen, hoehe = 0.4)         ein Grasbüschel aus drei gekreuzten Karten
+//
+// Jede gibt die Teile {m, mat, name}, auf y = 0.  Die Regeln der Passung stehen hier wie in baum.jfs.
+
+let zufall = import("zufall.jfs")
+let baum = import("baum.jfs")
+
+model.allow("busch stamm*", ["busch stamm*"])
+model.allow("busch laub", ["busch stamm*", "busch laub"])
+model.allow("busch blaetter", ["busch laub", "busch stamm*", "busch blaetter"])
+model.exempt("busch blaetter", ["hidden"])
+model.allow("gras", ["gras"])
+
+/// ein Strauch: 4 bis 7 Stämme aus einem Fuß, die sich nach außen neigen, oben und an den Seiten Laubballen
+fn busch(samen, hoehe = 2.2) {
+  let z = zufall.neu(zufall.samen("busch ${samen}"))
+  let t = []
+  let stamm = []
+  let laub = []
+  let karten = []
+  let n = zufall.ganz(z, 4, 7)
+  let breite = hoehe * 0.55
+  for k in 0..n {
+    let a = 360.0 * k / n + zufall.zw(z, -20, 20)
+    let neig = zufall.zw(z, 0.25, 0.55)
+    let h = hoehe * zufall.zw(z, 0.65, 0.9)
+    let ende = vec(math.cos_deg(a) * breite * neig, h, math.sin_deg(a) * breite * neig)
+    let pfad = baum.bogen(vec(math.cos_deg(a) * 0.04, 0, math.sin_deg(a) * 0.04), ende, vec(math.cos_deg(a) * 0.1, 0, math.sin_deg(a) * 0.1), 3)
+    let r0 = 0.03 * zufall.zw(z, 0.8, 1.2)
+    stamm.push(baum.roehre(pfad, [r0, r0 * 0.8, r0 * 0.6, r0 * 0.4], 6, true, fn(x) { return 1.0 }).mesh(1))
+    // ein Ballen um das Ende, kleinere weiter unten
+    let r = hoehe * zufall.zw(z, 0.22, 0.3)
+    let b = {c: ende - vec(0, r * 0.3, 0), r: r, h: r * 0.85}
+    laub.push(baum.ballen_mesh(b.c, b.r, b.h, z))
+    for i in 0..6 {
+      let az = zufall.zw(z, 0, 360)
+      let el = zufall.zw(z, -0.3, 0.9)
+      let dir = vec(math.cos_deg(az) * math.sqrt(1.0 - el * el), el, math.sin_deg(az) * math.sqrt(1.0 - el * el))
+      let c = b.c + vec(dir.x * b.r, dir.y * b.h, dir.z * b.r) * 0.98
+      karten.push(baum.karte_mesh(c, dir, 0.4, 0.5, zufall.zw(z, 0, 360)))
+    }
+  }
+  let st = geom.merge(stamm)
+  t.push(baum.teil(st, "rinde_busch", "busch stamm"))
+  t.push(baum.teil(geom.merge(laub), "laub_busch", "busch laub"))
+  t.push(baum.teil(geom.merge(karten), "blatt_busch", "busch blaetter"))
+  // auf dem Boden: der tiefste Punkt der Stämme auf y = 0
+  let boden = st.bounds().min.y
+  return [baum.teil(x.m.move(0, -boden, 0), x.mat, x.name) for x in t]
+}
+
+/// eine geschnittene Hecke von x = -laenge/2 bis laenge/2: ein Körper mit leicht gewölbter Krone und weichen Kanten, die
+/// Seiten etwas unruhig (die Schnitte des Gärtners), auf y = 0
+fn hecke(laenge, samen, hoehe = 1.4, tiefe = 0.8) {
+  let z = zufall.neu(zufall.samen("hecke ${samen}"))
+  let n = math.max(2, int(laenge / 0.6))
+  let k = cage.box(laenge, hoehe, tiefe, n, 3, 2)
+  // unruhig: an zufälligen Stellen der Seiten etwas eingedellt oder vorstehend
+  for i in 0..(n * 2) {
+    let x = zufall.zw(z, -laenge / 2, laenge / 2)
+    let s = zufall.ja(z, 0.5) ? 1.0 : -1.0
+    k = k.soft_move(vec(x, hoehe * zufall.zw(z, 0.3, 0.9), s * tiefe / 2), 0.5, vec(0, 0, s * zufall.zw(z, -0.05, 0.06)))
+  }
+  // unten eingezogen (die Hecke steht auf ihren Stämmen), die Kanten oben gerundet: eine Stufe scharf am Fuß
+  k = k.crease(vec(-laenge, -0.01, -tiefe), vec(laenge, 0.01, tiefe), 10)
+  return [baum.teil(k.mesh(2), "laub_hecke", "hecke laub")]
+}
+
+/// ein Grasbüschel: drei Karten über Kreuz (60 Grad), hoehe hoch, unten im Boden
+fn gras(samen, hoehe = 0.4) {
+  let z = zufall.neu(zufall.samen("gras ${samen}"))
+  let karten = []
+  let b = hoehe * zufall.zw(z, 0.9, 1.3)
+  let dreh = zufall.zw(z, 0, 60)
+  for k in 0..3 {
+    let a = dreh + 60.0 * k
+    let h = hoehe * zufall.zw(z, 0.85, 1.15)
+    // eine stehende dünne Platte (3 mm, wie die Blattkarten: geschlossen, beide Seiten Gras) auf dem Boden
+    karten.push(geom.box(b, h, 0.003).uv(1.0).rotate_y(a))
+  }
+  return [baum.teil(geom.merge(karten), "gras", "gras")]
+}
