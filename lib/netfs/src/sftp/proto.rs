@@ -11,8 +11,9 @@
 //
 // Everything a peer sends is bounded: a packet's length (MAX_PACKET), every string by what is
 // left of its packet, the entries of a NAME and the extensions by the bytes they need at least;
-// a packet with bytes left over or too few is an error.  Names are bytes on the wire; they are
-// read as UTF-8 (other bytes become U+FFFD).
+// a packet with bytes left over or too few is an error.  Names are bytes on the wire; paths and
+// file names are UTF-8, and one that is not is refused, never changed (U+FFFD for a byte that is
+// no letter could stand for another file); other text (messages, long names) is read leniently.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -451,7 +452,7 @@ pub fn parse_limits(d: &[u8]) -> Result<(u64, u64, u64, u64)> {
 /// (the two paths of posix-rename) or (the handle of fsync) from an extension's bytes
 pub fn parse_ext_paths(d: &[u8]) -> Result<(String, String)> {
     let mut r = R(d);
-    let v = (r.string()?, r.string()?);
+    let v = (r.name()?, r.name()?);
     r.end()?;
     Ok(v)
 }
@@ -496,8 +497,8 @@ impl<'a> R<'a> {
     fn string(&mut self) -> Result<String> {
         Ok(String::from_utf8_lossy(&self.bytes()?).into_owned())
     }
-    // a file name of a NAME answer: UTF-8, or refused -- a name changed on the way (U+FFFD for a
-    // byte that is no letter) could stand for another file in the next request
+    // a path or file name (of a request, of a NAME answer): UTF-8, or refused -- a name changed
+    // on the way (U+FFFD for a byte that is no letter) could stand for another file
     fn name(&mut self) -> Result<String> {
         String::from_utf8(self.bytes()?).map_err(|_| Error::Protocol(String::from("SFTP: a file name that is not UTF-8 (refused, not changed)")))
     }
@@ -544,22 +545,22 @@ pub fn parse_request(body: &[u8]) -> Result<(u32, Request)> {
     let kind = r.u8()?;
     let id = r.u32()?;
     let req = match kind {
-        OPEN => Request::Open { path: r.string()?, flags: r.u32()?, attrs: Attrs::get(&mut r)? },
+        OPEN => Request::Open { path: r.name()?, flags: r.u32()?, attrs: Attrs::get(&mut r)? },
         CLOSE => Request::Close { handle: r.bytes()? },
         READ => Request::Read { handle: r.bytes()?, off: r.u64()?, len: r.u32()? },
         WRITE => Request::Write { handle: r.bytes()?, off: r.u64()?, data: r.bytes()? },
-        LSTAT => Request::Lstat(r.string()?),
+        LSTAT => Request::Lstat(r.name()?),
         FSTAT => Request::Fstat(r.bytes()?),
-        SETSTAT => Request::Setstat { path: r.string()?, attrs: Attrs::get(&mut r)? },
+        SETSTAT => Request::Setstat { path: r.name()?, attrs: Attrs::get(&mut r)? },
         FSETSTAT => Request::Fsetstat { handle: r.bytes()?, attrs: Attrs::get(&mut r)? },
-        OPENDIR => Request::Opendir(r.string()?),
+        OPENDIR => Request::Opendir(r.name()?),
         READDIR => Request::Readdir(r.bytes()?),
-        REMOVE => Request::Remove(r.string()?),
-        MKDIR => Request::Mkdir { path: r.string()?, attrs: Attrs::get(&mut r)? },
-        RMDIR => Request::Rmdir(r.string()?),
-        REALPATH => Request::Realpath(r.string()?),
-        STAT => Request::Stat(r.string()?),
-        RENAME => Request::Rename { from: r.string()?, to: r.string()? },
+        REMOVE => Request::Remove(r.name()?),
+        MKDIR => Request::Mkdir { path: r.name()?, attrs: Attrs::get(&mut r)? },
+        RMDIR => Request::Rmdir(r.name()?),
+        REALPATH => Request::Realpath(r.name()?),
+        STAT => Request::Stat(r.name()?),
+        RENAME => Request::Rename { from: r.name()?, to: r.name()? },
         EXTENDED => {
             let name = r.string()?;
             let data = Vec::from(r.0);

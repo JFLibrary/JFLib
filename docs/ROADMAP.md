@@ -3222,12 +3222,16 @@ Crates, die einer JF-App folgen:
   Sitzung, die bei einer Operation brach (auch hinter einem anderen Fehler, im CLOSE), wird verworfen; ein
   Schreiben, dessen Größe der Server nicht nennt, ist ein Fehler; Dateinamen, die kein UTF-8 sind, werden
   abgewiesen statt verändert; `netfs_interop.py` zählt eine SFTP-Sitzung, die nicht zustande kam, als Fehler
-  statt auf `Folder` auszuweichen. Behoben
+  statt auf `Folder` auszuweichen. Aus CodeRabbits zweitem Review von #78: die Grenzen des Servers werden
+  eingehalten, nie angehoben (die Paketgrenze je Anfrage samt Handle); ein exklusives Schreiben wird nach
+  dem OPEN nicht wiederholt, `SftpStore` nimmt dann einen neuen Namen; `Sftp::rename_if` fragt die Sperre,
+  sobald die Sitzung steht; READDIR ohne Fortschritt und ein Fehler nach OPENDIR sind Fehler, kein NotFound;
+  auch Pfade in Anfragen müssen UTF-8 sein; ein CLOSE mit falschem Antworttyp verwirft die Sitzung. Behoben
   noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt; mit U26a und U26b 252) und `--only cas` (565; die Schutzmechanismen fielen entfernt
+  große Pakete schickt; mit U26a und U26b 263) und `--only cas` (566; die Schutzmechanismen fielen entfernt
   durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Die Bibliothek nimmt jeden

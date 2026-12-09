@@ -77,6 +77,14 @@ pub enum Fault {
     NoFstatSize,
     /// a READ: answered after half a second (an operation that keeps its session busy)
     SlowRead,
+    /// a READDIR: an empty NAME (no progress)
+    EmptyName,
+    /// an OPENDIR: "." among its entries twice
+    DotTwice,
+    /// a READDIR: SSH_FX_NO_SUCH_FILE (after the OPENDIR found the folder)
+    ReaddirGone,
+    /// a CLOSE: answered with ATTRS where a status is due
+    CloseWrongType,
 }
 
 struct Node {
@@ -103,6 +111,8 @@ struct Shared {
     fsyncs: AtomicU32,
     /// the connection closes once the answer now on its way is sent
     close_after: AtomicBool,
+    /// (packet, read, write) as limits@openssh.com names them, and enforced (0: none)
+    limits: Mutex<(u64, u64, u64)>,
     /// (from, to, gone): when a tmp/ folder is opened next, `from` moved to `to`, `gone` removed
     on_tmp_list: Mutex<Option<(String, String, String)>>,
 }
@@ -130,6 +140,7 @@ impl SftpSrv {
             connections: AtomicU32::new(0),
             fsyncs: AtomicU32::new(0),
             close_after: AtomicBool::new(false),
+            limits: Mutex::new((256 * 1024, 32 * 1024, 32 * 1024)),
             on_tmp_list: Mutex::new(None),
         });
         let s2 = st.clone();
@@ -168,6 +179,12 @@ impl SftpSrv {
     }
 
     /// whether VERSION names posix-rename@openssh.com / fsync@openssh.com (for new sessions)
+    /// the limits named by limits@openssh.com and enforced: a READ or WRITE over them, or a
+    /// request or answer over the packet limit, is answered with SSH_FX_FAILURE (0: none)
+    pub fn set_limits(&self, packet: u64, read: u64, write: u64) {
+        *self.st.limits.lock() = (packet, read, write);
+    }
+
     pub fn set_extensions(&self, posix_rename: bool, fsync: bool) {
         self.st.posix_rename.store(posix_rename, Ordering::SeqCst);
         self.st.fsync.store(fsync, Ordering::SeqCst);
@@ -363,8 +380,13 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             }
         }
         Request::Close { handle } => {
-            if fault_for(st, &[Fault::CutClose]).is_some() {
-                return None;
+            match fault_for(st, &[Fault::CutClose, Fault::CloseWrongType]) {
+                Some(Fault::CutClose) => return None,
+                Some(Fault::CloseWrongType) => {
+                    handles.remove(handle);
+                    return Some(Reply::Attrs(Attrs::default()));
+                }
+                _ => {}
             }
             match handles.remove(handle) {
                 Some(_) => status(codes::OK),
@@ -373,6 +395,10 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
         }
         Request::Read { handle, off, len } => {
             let Some(Open::File { path, .. }) = handles.get(handle) else { return Some(status(codes::FAILURE)) };
+            let (packet, rmax, _) = *st.limits.lock();
+            if (rmax > 0 && *len as u64 > rmax) || (packet > 0 && 13 + *len as u64 > packet) {
+                return Some(status(codes::FAILURE));
+            }
             match fault_for(st, &[Fault::CutRead, Fault::ShortRead, Fault::LongData, Fault::SlowRead]) {
                 Some(Fault::CutRead) => return None,
                 Some(Fault::SlowRead) => {
@@ -405,6 +431,10 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
         }
         Request::Write { handle, off, data } => {
             let Some(Open::File { path, write: true }) = handles.get(handle) else { return Some(status(codes::PERMISSION_DENIED)) };
+            let (packet, _, wmax) = *st.limits.lock();
+            if (wmax > 0 && data.len() as u64 > wmax) || (packet > 0 && 21 + (handle.len() + data.len()) as u64 > packet) {
+                return Some(status(codes::FAILURE));
+            }
             let f = fault_for(st, &[Fault::WriteFail, Fault::ShortStore, Fault::CutWrite, Fault::WriteFailCut]);
             if f == Some(Fault::WriteFail) {
                 return Some(status(codes::FAILURE));
@@ -460,6 +490,9 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             }
             let sub = if p.is_empty() { String::new() } else { format!("{}/", p) };
             let mut entries = alloc::vec![Name { name: String::from("."), long: String::new(), attrs: attrs(&nodes[&p]) }];
+            if fault_for(st, &[Fault::DotTwice]).is_some() {
+                entries.push(entries[0].clone());
+            }
             for (k, n) in nodes.range(sub.clone()..) {
                 let Some(rest) = k.strip_prefix(&sub) else { break };
                 if rest.is_empty() || rest.contains('/') {
@@ -475,8 +508,11 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             new_handle(Open::Dir { entries, done: false }, handles)
         }
         Request::Readdir(handle) => {
-            if fault_for(st, &[Fault::CutReaddir]).is_some() {
-                return None;
+            match fault_for(st, &[Fault::CutReaddir, Fault::EmptyName, Fault::ReaddirGone]) {
+                Some(Fault::CutReaddir) => return None,
+                Some(Fault::EmptyName) => return Some(Reply::Name(Vec::new())),
+                Some(Fault::ReaddirGone) => return Some(status(codes::NO_SUCH_FILE)),
+                _ => {}
             }
             match handles.get_mut(handle) {
                 Some(Open::Dir { entries, done }) => {
@@ -582,7 +618,10 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
                 }
                 None => status(codes::FAILURE),
             },
-            proto::EXT_LIMITS => Reply::Extended(proto::ext_limits((256 * 1024, 32 * 1024, 32 * 1024, 64))),
+            proto::EXT_LIMITS => {
+                let (p, r, w) = *st.limits.lock();
+                Reply::Extended(proto::ext_limits((p, r, w, 64)))
+            }
             _ => status(codes::OP_UNSUPPORTED),
         },
     })

@@ -99,6 +99,9 @@ struct Session {
     read_len: u64,
     write_len: u64,
     window: usize,
+    /// the server's packet limit (limits@openssh.com; 0: none named): a WRITE's data and a
+    /// READ's answer must fit in it with their headers
+    packet_max: u64,
     /// the stream broke or an answer broke the protocol (also in a CLOSE or while a pipeline
     /// drained, behind another error): op_with drops the session after this operation
     broken: bool,
@@ -108,7 +111,7 @@ impl Session {
     fn start(stream: Box<dyn Stream>, timeout_ms: u32, window: usize) -> Result<Session> {
         stream.set_timeouts(Some(timeout_ms), Some(timeout_ms));
         stream.write_all(&proto::init(proto::VERSION)).map_err(conn)?;
-        let mut s = Session { stream, framer: Framer::new(proto::MAX_PACKET), next: 1, pending: BTreeSet::new(), early: BTreeMap::new(), ext: Vec::new(), read_len: CHUNK, write_len: CHUNK, window: window.max(1), broken: false };
+        let mut s = Session { stream, framer: Framer::new(proto::MAX_PACKET), next: 1, pending: BTreeSet::new(), early: BTreeMap::new(), ext: Vec::new(), read_len: CHUNK, write_len: CHUNK, window: window.max(1), packet_max: 0, broken: false };
         let (v, ext) = proto::parse_version(&s.packet()?)?;
         if v < proto::VERSION {
             return Err(Error::Protocol(format!("SFTP: the server speaks version {}", v)));
@@ -117,18 +120,16 @@ impl Session {
         if s.has(proto::EXT_LIMITS) {
             if let Reply::Extended(d) = s.call(Request::Extended { name: String::from(proto::EXT_LIMITS), data: Vec::new() })? {
                 let (packet, read, write, _) = proto::parse_limits(&d)?;
-                // (0: no limit named)
+                // (0: no limit named; every other limit is kept, never raised -- a server that
+                // enforces it would refuse more; the packet limit is applied per request, as a
+                // WRITE's header holds its handle)
                 if read > 0 {
                     s.read_len = s.read_len.min(read);
                 }
                 if write > 0 {
                     s.write_len = s.write_len.min(write);
                 }
-                if packet > 1024 {
-                    s.write_len = s.write_len.min(packet - 1024);
-                }
-                s.read_len = s.read_len.max(512);
-                s.write_len = s.write_len.max(512);
+                s.packet_max = packet;
             }
         }
         Ok(s)
@@ -211,7 +212,13 @@ impl Session {
 
     fn close(&mut self, handle: Vec<u8>) -> Result<()> {
         let r = self.call(Request::Close { handle })?;
-        status_ok(r)
+        // (another answer than a status breaks the protocol: the session is not kept, also where
+        // this error stays behind another one)
+        let r = status_ok(r);
+        if matches!(r, Err(Error::Protocol(_))) {
+            self.broken = true;
+        }
+        r
     }
 
     fn fstat(&mut self, handle: &[u8]) -> Result<Attrs> {
@@ -230,7 +237,12 @@ impl Session {
         let mut eof: Option<u64> = None;
         loop {
             while inflight.len() < self.window && next < end && eof.is_none() {
-                let n = self.read_len.min(end - next);
+                // (the answer's DATA must fit in a packet: type, id and the length before it)
+                let room = if self.packet_max > 0 { self.packet_max.saturating_sub(13) } else { u64::MAX };
+                if room == 0 {
+                    return protocol("SFTP: the server's packet limit leaves no room for a READ's data");
+                }
+                let n = self.read_len.min(room).min(end - next);
                 let id = self.send(&Request::Read { handle: Vec::from(handle), off: next, len: n as u32 })?;
                 inflight.push_back((id, next, n));
                 next += n;
@@ -290,7 +302,12 @@ impl Session {
         let mut inflight: VecDeque<u32> = VecDeque::new();
         loop {
             while inflight.len() < self.window && pos < data.len() {
-                let n = (self.write_len as usize).min(data.len() - pos);
+                // (the request must fit in a packet: type, id, the handle, offset and length)
+                let room = if self.packet_max > 0 { self.packet_max.saturating_sub(21 + handle.len() as u64) } else { u64::MAX };
+                if room == 0 {
+                    return protocol("SFTP: the server's packet limit leaves no room for a WRITE's data");
+                }
+                let n = (self.write_len.min(room) as usize).min(data.len() - pos);
                 let id = self.send(&Request::Write { handle: Vec::from(handle), off: pos as u64, data: Vec::from(&data[pos..pos + n]) })?;
                 inflight.push_back(id);
                 pos += n;
@@ -360,18 +377,19 @@ impl Sftp {
 
     // an operation on the session, on a new one after a broken connection
     fn op<T>(&self, f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
-        self.op_with(true, &|| true, f)
+        self.op_with(&|| true, &|| true, f)
     }
 
     // `again`: whether an operation cut off by a broken connection is tried again in a new
-    // session (not for one that is not idempotent: rename).  `go` is asked before every try, once
+    // session, asked when it broke (not for one that is not idempotent: rename; not for an
+    // exclusive write whose file is made).  `go` is asked before every try, once
     // its session is there (after new sessions that could not be made, or a slow handshake) and
     // with nothing held -- `go` may use this client itself (cas renews a lock object through
     // it) -- and the session is taken right after it: one busy with another caller's operation
     // is waited for and `go` asked again, so no try goes out on an answer of `go` grown old.
     // Stopped before the first try, the error before after a failed one.  A session that broke
     // in an operation (also behind another error: a CLOSE, a pipeline drained) is dropped.
-    fn op_with<T>(&self, again: bool, go: &dyn Fn() -> bool, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
+    fn op_with<T>(&self, again: &dyn Fn() -> bool, go: &dyn Fn() -> bool, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
         let mut tries = 0;
         let mut last: Option<Error> = None;
         loop {
@@ -414,7 +432,7 @@ impl Sftp {
             match r {
                 Err(e @ Error::Connection(_)) => {
                     *g = None;
-                    if again && self.connect.is_some() && tries < self.retry.attempts {
+                    if again() && self.connect.is_some() && tries < self.retry.attempts {
                         drop(g);
                         plat::sleep_ms(self.retry.wait_ms(tries));
                         last = Some(e);
@@ -521,15 +539,16 @@ impl Sftp {
     /// before it is tried again after a broken connection (the connection's error then; a renewal
     /// of a lock object: not after lost_ms)
     pub fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool> {
-        // (an exclusive write whose OPEN came back with a handle made the file: a try after a
-        // broken connection writes it again without EXCL -- with it, OPEN would be refused by the
-        // file this call made.  One whose OPEN went unanswered cannot tell: refused, as EXCL says)
-        let mut made = false;
-        self.op_with(true, go, |s| {
-            let excl = how.exclusive && !made;
-            let flags = open::WRITE | open::CREAT | open::TRUNC | if excl { open::EXCL } else { 0 };
+        // (an exclusive write whose OPEN came back with a handle made the file: once the
+        // connection breaks after that, it is not tried again -- with EXCL its OPEN would be
+        // refused by that file, and without it the name may by then be another's file, which
+        // SFTP cannot tell apart; the caller chooses a new name.  A try whose OPEN went unanswered
+        // is tried again with EXCL, which refuses a file that is there, whoever made it.)
+        let made = core::cell::Cell::new(false);
+        self.op_with(&|| !(how.exclusive && made.get()), go, |s| {
+            let flags = open::WRITE | open::CREAT | open::TRUNC | if how.exclusive { open::EXCL } else { 0 };
             let h = s.open(path, flags, Attrs { perm: Some(0o600), ..Attrs::default() })?;
-            made = made || how.exclusive;
+            made.set(true);
             let r = (|| {
                 s.write_at(&h, data)?;
                 let synced = how.fsync && s.has(proto::EXT_FSYNC);
@@ -564,13 +583,30 @@ impl Sftp {
                 r => return status_ok(r).and_then(|_| protocol("SFTP: OPENDIR without a handle")),
             };
             let mut out: Vec<Name> = Vec::new();
-            // (a name given twice stands in for one left out)
+            // (a name given twice stands in for one left out; "." and ".." too, which are passed
+            // over: a listing that only repeats them would never end)
             let mut names: BTreeSet<String> = BTreeSet::new();
+            // (after OPENDIR the folder is there: a NotFound now is no missing folder -- a caller
+            // would take it for an empty one)
+            let there = |e: Error| match e {
+                Error::NotFound => Error::Server { status: codes::NO_SUCH_FILE as u16, code: String::from("SSH_FX_NO_SUCH_FILE"), message: String::from("the folder's listing broke off after OPENDIR") },
+                e => e,
+            };
             loop {
                 match s.call(Request::Readdir(h.clone()))? {
+                    // (an empty NAME is no progress: a server answering so would keep the listing
+                    // going for ever)
+                    Reply::Name(list) if list.is_empty() => {
+                        let _ = s.close(h);
+                        return protocol("SFTP: an empty NAME answer to READDIR");
+                    }
                     Reply::Name(list) => {
                         for n in list {
                             if n.name == "." || n.name == ".." {
+                                if !names.insert(n.name.clone()) {
+                                    let _ = s.close(h);
+                                    return Err(Error::Protocol(format!("SFTP: the folder entry {:?} named twice", n.name)));
+                                }
                                 continue;
                             }
                             if n.name.is_empty() || n.name.contains('/') {
@@ -589,11 +625,11 @@ impl Sftp {
                     r => {
                         let e = status_ok(r).and_then(|_| protocol::<()>("SFTP: READDIR answered with OK"));
                         let _ = s.close(h);
-                        return e.map(|_| Vec::new());
+                        return e.map(|_| Vec::new()).map_err(there);
                     }
                 }
             }
-            s.close(h)?;
+            s.close(h).map_err(there)?;
             Ok(out)
         })
     }
@@ -621,7 +657,7 @@ impl Sftp {
     /// make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again after a
     /// broken connection (the failure is the answer)
     pub fn remove_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()> {
-        self.op_with(true, go, |s| match status_ok(s.call(Request::Remove(String::from(path)))?) {
+        self.op_with(&|| true, go, |s| match status_ok(s.call(Request::Remove(String::from(path)))?) {
             Err(Error::NotFound) => Ok(()),
             r => r,
         })
@@ -641,7 +677,14 @@ impl Sftp {
     /// connection: a rename the server carried out whose answer was lost would find its source
     /// gone (NotFound); Sftp::retry for a caller's own tries.
     pub fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()> {
-        self.op_with(false, &|| true, |s| {
+        self.rename_if(from, to, replace, &|| true)
+    }
+
+    /// rename, asking `go` once the session is there, right before it is sent (Stopped: not
+    /// sent) -- a caller that may lose its right to rename meanwhile (cas: its lock, while a new
+    /// session is made) sends nothing then.  Not tried again, as rename.
+    pub fn rename_if(&self, from: &str, to: &str, replace: bool, go: &dyn Fn() -> bool) -> Result<()> {
+        self.op_with(&|| false, go, |s| {
             let req = if replace {
                 if !s.has(proto::EXT_POSIX_RENAME) {
                     return Err(status_err(codes::OP_UNSUPPORTED, "the server has no posix-rename@openssh.com"));

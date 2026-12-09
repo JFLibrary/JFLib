@@ -225,6 +225,15 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     let saved = r.as_ref().is_ok_and(|repo| repo.save_snapshot(&snap("t1", alloc::vec![], 0), &signer).is_ok());
     t.check(&format!("sftp faults: a root named \"tmp\": created, a snapshot saved below it ({:?})", r.as_ref().err()), saved && srv.file("tmp/snapshots/t1.snap").is_some() && srv.file("tmp/repo.json").is_some());
     drop(r);
+    // a put whose connection breaks after its upload's file was made: tried again under a new
+    // name (the file of the try before is left for the next holder's tidying)
+    let pw = "repos/cutwrite";
+    let st = ss(srv, pw);
+    srv.fault(Fault::CutWrite);
+    let r = st.put(Kind::Snapshot, "w1", b"w1");
+    drop(st);
+    let left = srv.files(&format!("{}/tmp", pw));
+    t.check(&format!("sftp faults: a put cut off after its upload's OPEN: written under a new name ({:?}, {:?})", r, left), r.is_ok() && srv.file(&format!("{}/snapshots/w1.snap", pw)).as_deref() == Some(&b"w1"[..]) && left.len() == 1);
     // a pack deleted while an old version of it lies aside (a replacement without posix-rename
     // whose removal of it failed): the old version goes with it, so tidying never brings the
     // deleted pack back

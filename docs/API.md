@@ -59599,6 +59599,10 @@ lost), it would find its source gone (NotFound), so it is the caller's to try ag
   which the server refuses when the target is there.  Not tried again after a broken
   connection: a rename the server carried out whose answer was lost would find its source
   gone (NotFound); Sftp::retry for a caller's own tries.
+- **`fn rename_if(&self, from: &str, to: &str, replace: bool, go: &dyn Fn() -> bool) -> Result<()>`**
+  rename, asking `go` once the session is there, right before it is sent (Stopped: not
+  sent) -- a caller that may lose its right to rename meanwhile (cas: its lock, while a new
+  session is made) sends nothing then.  Not tried again, as rename.
 - **`fn realpath(&self, path: &str) -> Result<String>`**
   the server's absolute form of a path ("." : the folder the session starts in)
 
@@ -59623,8 +59627,9 @@ bytes and back, without I/O, for both sides
 
 Everything a peer sends is bounded: a packet's length (MAX_PACKET), every string by what is
 left of its packet, the entries of a NAME and the extensions by the bytes they need at least;
-a packet with bytes left over or too few is an error.  Names are bytes on the wire; they are
-read as UTF-8 (other bytes become U+FFFD).
+a packet with bytes left over or too few is an error.  Names are bytes on the wire; paths and
+file names are UTF-8, and one that is not is refused, never changed (U+FFFD for a byte that is
+no letter could stand for another file); other text (messages, long names) is read leniently.
 ```
 
 ```rust

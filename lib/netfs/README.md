@@ -99,8 +99,8 @@ itself, or it says nothing about it; one that leaves members out cannot be found
 says nothing of how many there are. Keys come URL-encoded, so a key with characters XML
 cannot carry still lists. A missing bucket is an error, not an empty one. A PROPFIND answer must list only
 entries directly in the folder asked for, each once, give every file its size and time and carry
-no error status; anything else is an error too. SFTP's packets are bounded, a folder's listing
-must name each entry once and every name in UTF-8 (a name changed on the way could stand for
+no error status; anything else is an error too. SFTP's packets are bounded and the server's limits kept, a folder's listing
+must make progress, name each entry once and every name in UTF-8 (a name changed on the way could stand for
 another file), a file written must have its size afterwards, told by the server, and its CLOSE must succeed, and an answer to no request or more data than
 asked for ends the session.
 

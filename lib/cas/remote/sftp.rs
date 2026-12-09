@@ -130,8 +130,19 @@ impl Inner {
     // the server's clock: the modification time of a file written now
     fn clock(&self) -> CasResult<i64> {
         self.folder("tmp")?;
-        let probe = self.at(&format!("tmp/{}.{}", CLOCK, super::tmp_suffix()));
-        self.sftp.write_file(&probe, b"", Write { exclusive: true, fsync: false }).map_err(|e| self.err("cannot ask the clock of", e))?;
+        // (a probe whose connection broke after it was made is left for tidy_tmp: the next try
+        // takes a new name, as a put does)
+        let retry = self.sftp.retry();
+        let mut tries = 0;
+        let probe = loop {
+            tries += 1;
+            let probe = self.at(&format!("tmp/{}.{}", CLOCK, super::tmp_suffix()));
+            match self.sftp.write_file(&probe, b"", Write { exclusive: true, fsync: false }) {
+                Ok(_) => break probe,
+                Err(netfs::Error::Connection(_)) if tries < retry.attempts => plat::sleep_ms(retry.wait_ms(tries)),
+                Err(e) => return Err(self.err("cannot ask the clock of", e)),
+            }
+        };
         let t = self.sftp.stat(&probe);
         let _ = self.sftp.remove(&probe);
         match t {
@@ -235,7 +246,9 @@ impl SftpStore {
         loop {
             self.lock.guard(ticket)?;
             tries += 1;
-            let Err(e) = i.sftp.rename(from, to, replace) else { return Ok(()) };
+            // (the lock asked again right before it is sent, once its session is there: a new
+            // session after a broken connection may take until the lock is gone)
+            let Err(e) = i.sftp.rename_if(from, to, replace, &|| self.lock.still(ticket)) else { return Ok(()) };
             let source = i.sftp.stat(from);
             if matches!(source, Ok(None)) && matches!(i.sftp.stat(to), Ok(Some(a)) if a.is_file() && a.size == Some(size)) {
                 return Ok(());
@@ -428,15 +441,31 @@ impl Store for SftpStore {
         let (dir, leaf) = rel.rsplit_once('/').unwrap_or(("", rel.as_str()));
         i.folder(dir)?;
         i.folder("tmp")?;
-        let tmp = i.at(&format!("tmp/{}.{}", leaf, super::tmp_suffix()));
-        // (the file in tmp/ goes under the write's lock only: else the next holder's tidy_tmp)
+        // (sent, and tried again, only under the write's lock.  A try whose connection broke after
+        // its file was made is not written again -- whose file the name holds then cannot be
+        // told -- so the next try takes a new name, and the file of the one before is left for
+        // the next holder's tidy_tmp)
+        let retry = i.sftp.retry();
+        let mut tries = 0;
+        let tmp = loop {
+            tries += 1;
+            let tmp = i.at(&format!("tmp/{}.{}", leaf, super::tmp_suffix()));
+            self.lock.guard(ticket)?;
+            match i.sftp.write_file_if(&tmp, data, Write { exclusive: true, fsync: true }, &|| self.lock.still(ticket)) {
+                Ok(_) => break tmp,
+                Err(netfs::Error::Connection(_)) if tries < retry.attempts => plat::sleep_ms(retry.wait_ms(tries)),
+                Err(e) => {
+                    // (the file in tmp/ goes under the write's lock only: else the next holder's
+                    // tidy_tmp)
+                    let _ = self.remove_under(&tmp, ticket);
+                    return Err(self.lost_or(ticket, i.err("cannot write", e)));
+                }
+            }
+        };
         let undo = |e: CasError| {
             let _ = self.remove_under(&tmp, ticket);
             e
         };
-        // (sent, and tried again, only under the write's lock)
-        self.lock.guard(ticket)?;
-        i.sftp.write_file_if(&tmp, data, Write { exclusive: true, fsync: true }, &|| self.lock.still(ticket)).map_err(|e| undo(self.lost_or(ticket, i.err("cannot write", e))))?;
         let size = data.len() as u64;
         // (posix-rename replaces atomically)
         let atomic = i.sftp.has(netfs::sftp::proto::EXT_POSIX_RENAME).unwrap_or(false);

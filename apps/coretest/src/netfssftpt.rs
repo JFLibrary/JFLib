@@ -126,6 +126,17 @@ fn codec(t: &mut T) {
     }
     odd.extend_from_slice(&0u32.to_be_bytes());
     t.check("sftp codec: a file name that is not UTF-8 is refused, not changed", matches!(proto::parse_reply(&odd), Err(Error::Protocol(_))));
+    // ... and a path of a request too (a server's side), also in posix-rename's paths
+    let mut req = alloc::vec![proto::REMOVE, 0, 0, 0, 7];
+    req.extend_from_slice(&2u32.to_be_bytes());
+    req.extend_from_slice(b"a\xff");
+    t.check("sftp codec: a request's path that is not UTF-8 is refused, not changed", matches!(proto::parse_request(&req), Err(Error::Protocol(_))));
+    let mut paths = Vec::new();
+    for part in [&b"a\xff"[..], &b"b"[..]] {
+        paths.extend_from_slice(&(part.len() as u32).to_be_bytes());
+        paths.extend_from_slice(part);
+    }
+    t.check("sftp codec: ... and posix-rename's paths", matches!(proto::parse_ext_paths(&paths), Err(Error::Protocol(_))));
     let mut extra = Vec::from(&proto::reply(3, &reps[1])[4..]);
     extra.push(0);
     t.check("sftp codec: bytes left over", matches!(proto::parse_reply(&extra), Err(Error::Protocol(_))));
@@ -208,13 +219,18 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
     srv.fault(Fault::WriteFail);
     t.check("sftp faults: a WRITE that fails", matches!(c.write_file("f/w", &data, Write::default()), Err(Error::Server { status: 4, .. })));
     t.check("sftp faults: ... and the session goes on", c.read_file("f/obj").ok().flatten().as_deref() == Some(&data[..]));
-    // an exclusive write whose connection breaks after its OPEN made the file: written again on a
-    // new session, its own file without EXCL (with it, OPEN would refuse the file this call made)
+    // an exclusive write whose connection breaks after its OPEN made the file: not written again
+    // (with EXCL the file this call made refuses it, and without it the name may by then hold
+    // another's file) -- the connection's error, the caller takes a new name; a write that is not
+    // exclusive is written again on a new session
+    srv.fault(Fault::CutWrite);
+    let r = c.write_file("f/excl", &data, Write { exclusive: true, fsync: false });
+    t.check(&format!("sftp faults: an exclusive write cut off after its OPEN: not written again, the connection's error ({:?})", r), matches!(r, Err(Error::Connection(_))) && c.stat("f/excl").is_ok_and(|a| a.is_some()));
+    t.check("sftp faults: ... and an exclusive write onto a file that is there refused", c.write_file("f/excl", b"x", Write { exclusive: true, fsync: false }).is_err());
     srv.fault(Fault::CutWrite);
     let before = srv.connections();
-    let r = c.write_file("f/excl", &data, Write { exclusive: true, fsync: false });
-    t.check(&format!("sftp faults: an exclusive write cut off after its OPEN: written again on a new session ({:?})", r), r.is_ok() && c.read_file("f/excl").ok().flatten().as_deref() == Some(&data[..]) && srv.connections() == before + 1);
-    t.check("sftp faults: ... and an exclusive write onto a file that is there still refused", c.write_file("f/excl", b"x", Write { exclusive: true, fsync: false }).is_err());
+    let r = c.write_file("f/plain", &data, Write::default());
+    t.check(&format!("sftp faults: ... one that is not exclusive: written again on a new session ({:?})", r), r.is_ok() && c.read_file("f/plain").ok().flatten().as_deref() == Some(&data[..]) && srv.connections() == before + 1);
     // a failed WRITE whose connection breaks while the rest of the pipeline is read: the session
     // is gone (not kept for the next operation), and the write is tried again on a new one
     srv.fault(Fault::WriteFailCut);
@@ -283,6 +299,43 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
     let rn = c.rename("f/ren-a", "f/ren-b", true);
     t.check(&format!("sftp faults: a CLOSE cut off behind a failed WRITE: that error, and the dead session dropped ({:?}, {:?})", w, rn), matches!(w, Err(Error::Server { .. })) && rn.is_ok() && srv.connections() == before + 1);
     let _ = c.remove("f/ren-b");
+    // ... and a CLOSE answered with another type than a status: the protocol broken, the session
+    // dropped behind the WRITE's error too
+    let _ = c.write_file("f/ren-c", b"c", Write::default());
+    srv.fault(Fault::WriteFail);
+    srv.fault(Fault::CloseWrongType);
+    let w = c.write_file("f/wct", &data, Write::default());
+    let before = srv.connections();
+    let rn = c.rename("f/ren-c", "f/ren-d", true);
+    t.check(&format!("sftp faults: a CLOSE answered with ATTRS behind a failed WRITE: that error, the session dropped ({:?}, {:?})", w, rn), matches!(w, Err(Error::Server { .. })) && rn.is_ok() && srv.connections() == before + 1);
+    let _ = c.remove("f/ren-d");
+    // listings: an empty NAME (no progress), "." twice, a READDIR whose folder is gone after its
+    // OPENDIR -- errors, the last one no NotFound (which a caller takes for a missing folder)
+    srv.fault(Fault::EmptyName);
+    t.check("sftp faults: a READDIR answered with an empty NAME: an error, not a listing that never ends", matches!(c.list("f"), Err(Error::Protocol(_))));
+    srv.fault(Fault::DotTwice);
+    t.check("sftp faults: a listing naming \".\" twice: an error", matches!(c.list("f"), Err(Error::Protocol(_))));
+    srv.fault(Fault::ReaddirGone);
+    let r = c.list("f");
+    t.check(&format!("sftp faults: a READDIR answered NO_SUCH_FILE after its OPENDIR: an error, not NotFound ({:?})", r.as_ref().err()), matches!(r, Err(Error::Server { status: 2, .. })));
+    t.check("sftp faults: ... a folder that is not there is NotFound", matches!(c.list("f/none"), Err(Error::NotFound)));
+    // a rename whose caller says no once its session is there: not sent
+    let _ = c.write_file("f/rif", b"r", Write::default());
+    let r = c.rename_if("f/rif", "f/rif2", true, &|| false);
+    t.check(&format!("sftp faults: rename_if whose go says no: Stopped, nothing renamed ({:?})", r), r == Err(Error::Stopped) && c.stat("f/rif").is_ok_and(|a| a.is_some()) && c.stat("f/rif2") == Ok(None));
+    let _ = c.remove("f/rif");
+    // the server's limits kept, never raised: a write limit of 128 bytes, then a packet limit of
+    // 300 bytes (the WRITE's header with its handle counted) -- enforced by the server
+    let small: Vec<u8> = (0..1000u32).map(|i| (i % 251) as u8).collect();
+    for (lim, what) in [((0u64, 0u64, 128u64), "a write limit of 128 bytes"), ((300, 0, 0), "a packet limit of 300 bytes")] {
+        srv.set_limits(lim.0, lim.1, lim.2);
+        let lc = client(srv, quick());
+        let w = lc.as_ref().map(|l| l.write_file("f/lim", &small, Write::default()));
+        let back = lc.as_ref().and_then(|l| l.read_file("f/lim").ok().flatten());
+        t.check(&format!("sftp faults: {}: kept, written and read back ({:?})", what, w), matches!(w, Some(Ok(_))) && back.as_deref() == Some(&small[..]));
+    }
+    srv.set_limits(256 * 1024, 32 * 1024, 32 * 1024);
+    let _ = c.remove("f/lim");
     // a server that tells no size of the file written: the write cannot be checked, so it fails
     srv.fault(Fault::NoFstatSize);
     let r = c.write_file("f/nosize", b"abc", Write::default());
