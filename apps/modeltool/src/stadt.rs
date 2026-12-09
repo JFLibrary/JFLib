@@ -61,7 +61,10 @@ pub const MODULES: &[(&str, &str)] = &[
     sp!("laterne_bau.jfs"),
 ];
 
-/// import() for the built-in town
+/// import() for the built-in town (its trees from the built-in plants, wave 4b: stadt/importe.txt shares ../pflanzen)
 pub fn loader(path: &str) -> Result<String, String> {
-    MODULES.iter().find(|m| m.0 == path).map(|m| String::from(m.1)).ok_or_else(|| String::from("die Datei gibt es nicht"))
+    match MODULES.iter().find(|m| m.0 == path) {
+        Some(m) => Ok(String::from(m.1)),
+        None => crate::pflanzen::loader(path),
+    }
 }

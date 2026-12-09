@@ -17,6 +17,8 @@ model.allow(["schiene"], ["bruecke fahrbahn"])
 model.exempt("bruecke bohlen", "free_end")
 // die Abdeckung endet bündig mit ihrer Brüstung, die Holme des Geländers auf den Endpfosten: keine Stäbe vor etwas
 model.exempt(["bruecke abdeckung", "bruecke gelaender"], "free_end")
+// die Masten der Straßenbahn auf der Brücke stehen auf ihrem Gehweg (2 cm in ihm)
+model.allow("mast fuss", "bruecke gehweg", 0.021)
 
 /// der Umriss eines Segmentbogens über der Sehne von x0 bis x1 bei y0 mit dem Stich f: Punkte [x, y] gegen den
 /// Uhrzeigersinn, unten bis y_unten geschlossen

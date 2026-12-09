@@ -10,6 +10,7 @@
 let F = import("farben.jfs")
 let sb = import("stadt_bau.jfs")
 let sp = import("stadtplan.jfs")
+let einzel = import("einzel.jfs")
 
 model.name("Stadt 2: die Stadt aus dem Plan")
 F.all()
@@ -28,6 +29,10 @@ let s = sb.bauen(B, {boden_rand: 8.0})
 let BUDGET_DREIECKE = 3500000
 let BUDGET_INSTANZEN = 400
 print("Stadt: Zellen ${i0},${k0} bis ${i1},${k1}: ${s.haeuser} Häuser, ${s.zwickel} Zwickel, ${s.moebel} Möbel, ${s.baeume} Bäume")
+let bs = sb.baum_stat
+let arten = bs.arten.keys()
+arten.sort()
+print("Bäume: ${[a + " " + str(bs.arten[a]) for a in arten]}, Größe ${math.round(bs.s_min * 100) / 100} bis 1 (im Mittel ${bs.n > 0 ? math.round(bs.s_summe / bs.n * 100) / 100 : 0}), ${len(bs.weg)} nicht gebaut")
 let z = sb.zellen()
 let ks = z.keys()
 ks.sort()
@@ -52,4 +57,28 @@ let ww = B.x1 - B.x0
 // (oben: senkrecht über den Zellen, Norden oben, das Bild so groß wie der Ausschnitt des Plans: gamecad --png --view)
 model.camera("oben", [mx, ww * 1.1, mz + 0.05], [mx, 0, mz], 50, 1200, 1200)
 model.camera("schraeg", [mx - ww * 0.5, ww * 0.45, mz + ww * 0.7], [mx, 0, mz], 50, 1920, 1080)
+// Ansichten mit Bäumen (Welle 4b): je eine, wenn ihr Auge im Block liegt
+let ANSICHTEN = [
+  // vom Nordrand des Markts zum Kirchplatz mit seinen Linden, in Augenhöhe, und von oben
+  {name: "markt_kirchplatz", eye: [-207.0, 1.7, -34.0], target: [-193.0, 5.0, -95.0], fov: 60},
+  {name: "kirchplatz_oben", eye: [-188.0, 60.0, -20.0], target: [-205.0, 0.0, -90.0], fov: 55},
+  // der Uferweg an der Kalme: die Reihe der Bäume
+  {name: "uferweg", eye: [-6.5, 1.7, -10.0], target: [-1.5, 5.0, -110.0], fov: 38},
+  {name: "uferweg_hoch", eye: [-24.0, 14.0, -4.0], target: [2.0, 2.0, -85.0], fov: 45},
+  // die Obstwiese am Nordwall: Äpfel und Birnen
+  {name: "obstwiese", eye: [-150.0, 9.0, -262.0], target: [-200.0, 1.0, -300.0], fov: 60},
+  {name: "obstwiese_nah", eye: [-168.0, 1.7, -268.0], target: [-200.0, 3.0, -285.0], fov: 60},
+  // der Park am Schloss
+  {name: "park", eye: [400.0, 1.7, -400.0], target: [440.0, 6.0, -470.0], fov: 60},
+]
+for v in ANSICHTEN {
+  if sp.im(B, v.eye[0], v.eye[2]) { model.camera(v.name, v.eye, v.target, v.fov, 1920, 1080) }
+}
+// die Brücken im Block: von der Seite über dem Wasser, schräg vom Ufer, über die Fahrbahn (mit der Straßenbahn)
+for br in sp.plan.bridges {
+  if sp.im(B, (br.a[0] + br.b[0]) / 2, (br.a[1] + br.b[1]) / 2) {
+    let ks = einzel.bruecken_kameras(br)
+    for name in ks.keys() { model.camera("bruecke_${br.id}_${name}", ks[name][0], ks[name][1], ks[name][2], 1920, 1080) }
+  }
+}
 model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)

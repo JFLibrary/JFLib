@@ -1298,7 +1298,7 @@ GameCAD, [die README der Stadt](../apps/game2/content/stadt/README.md) die Modul
   Ofen, Lampen) und die **Offizin der Apotheke** (Ladentisch, Regal mit Flaschen, Schubladenschrank) hinter ihren Türen (im
   Erdgeschoss des Hauses der Grammatik ausgeschnitten, das Dunkel hinter Fenstern und Türen entfernt; hinter dem Flur der
   Tür eine Stufe auf den Sockel).
-- **Bäume**: aus den Punkten des Plans und in Parks, Gärten und dem Kirchhof verstreut, alle durch eine Funktion
+- **Bäume**: aus den Punkten des Plans und in Parks, Gärten und auf dem Friedhof verstreut, alle durch eine Funktion
   (`stadt_bau.baum`, ein Platzhalter aus Stamm und Krone) zum Tausch gegen die Modelle von Welle 4b.
 - **Die ganze Stadt** (`stadt.jfs`): ein Block von Zellen je Lauf (die ganze Stadt sind mehr Dreiecke, als ein Lauf von
   modeltool machen darf), jedes Haus in der Zelle der Mitte seiner Front; Budgets je Zelle 3,5 Millionen Dreiecke und 400
@@ -1336,3 +1336,38 @@ Einzelstücke; das Gelände (GC5); Parkplätze (GameCAD kennt keine Punkte dafü
 Bäume des Plans auf schmalen Gehwegen vor Häusern (bei z = -70 zwischen x = -695 und -515) sind im Plan zu verschieben;
 gebackene Zellen um 100 bis 160 MB (Detailstufen, geteilte Netze gleicher Häuser); die Halle des Rathauses ist noch karg;
 der Weiler im Südosten.
+
+### Welle 4c, Nachtrag: die Pflanzen von Welle 4b in der Stadt (09.12.2026)
+
+Der Zweig von Welle 4b (`claude/g2w4-gruen`) ist in `claude/g2w4-stadt2` zusammengeführt; `stadt_bau.baum` baut jetzt
+ihre Bäume (`../pflanzen`, in `importe.txt` freigegeben; das eingebaute modeltool lädt sie über `pflanzen::loader`).
+
+- **Welche Art wohin**: an Straßen, auf Plätzen und in Parks Linde, Rosskastanie oder Platane nach der Nummer des Baums, auf
+  dem Friedhof Linden und Kastanien, in Gärten und Höfen Äpfel und Birnen; Büsche und Hecken keine (der Plan hat keine).
+  Gebaut: 376 Bäume, 93 Linden, 74 Kastanien, 56 Platanen, 108 Äpfel, 45 Birnen (Punkte des Plans 33, Parks 143,
+  Friedhof 57, Gärten 143).
+- **Wie groß**: der Platz um den Stamm (bis zu den Bauplätzen der Häuser mit 1,4 m für Vorsprünge, Traufen und Rinnen, den
+  Sonderbauten, dem Fahrdraht, den Auslegern der Masten, Laternen, Säulen, Brunnen, Denkmälern, Schildern der Haltestellen,
+  drei Viertel des Abstands zum nächsten Baum) gegen die Krone aus `pf.masse` (8 % Rand): ausgewachsen oder kleiner bis 55 %
+  (Obstbäume 60 %), im Mittel 92 %; der Stamm mit Wurzelanlauf frei von Bordsteinen und Ufern.
+- **Samen**: aus der Nummer des Baums, aber nur Samen, deren Baum allein die Passung ohne Befund besteht (1 bis 16 je Art
+  geprüft; bei Platane 3 und Apfel 6, 13, 15 schweben Blattkarten Millimeter vor dem Laub oder stecken im Stamm, ebenso bei
+  manchen großen Samen; das ist eine Sache von `pflanzen/baum.jfs`, dort nicht geändert).
+- **GameCAD** verstreut Bäume weiter (Park 16 m, Friedhof 11 m, Gärten 9 m), nicht auf Sonderbauten und nicht neben Bäumen des
+  Plans; die Straßenbahn bekommt Masten auf Brücken (auf ihrem Gehweg, 1 m innen an der Brüstung), die Alte Brücke einen in
+  der Mitte (vorher spannte der Draht 70 m frei).
+- **Nicht gebaut** (14, im Plan zu verschieben): die Allee des Plans bei z = -70 zwischen x = -715 und -475 (Bäume 227 bis
+  239: elf stehen 1 bis 2,5 m vor Häusern, 230 und 238 auf der Fahrbahn, 234 0,24 m vom Bordstein) und ein Parkbaum am Schloss
+  (456,75, -339,51).
+- **Gemessen** (alle 66 Zellen, je ein Lauf mit Passung): 0 Befunde in jeder Zelle; 32,0 Millionen Dreiecke (ohne echte
+  Bäume 22,7), 1 999 Instanzen; die Zellen mit Park 0,8 bis 1,3 Millionen, der Friedhof 1,65 Millionen; die dichteste Zelle
+  weiter -4,-1 (1,99 Millionen); alle Zellen nacheinander 32 min. `modeltool --checksum`: Zeilen 1, 2 und 4 unverändert
+  (`ff9e060c8233c600`, `a374e8c1599a5e30`, `pflanzen 172f1bd1943cf7c7`), die dritte jetzt `modeltool stadt
+  checksum=9303df700f75a9ab results=16163379` (das Marktviertel lädt die Pflanzen und legt ihre Materialien fest; auf dem
+  Markt selbst stehen keine Bäume).
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w4-stadt2\baeume\` (der Markt zum Kirchplatz, der Kirchplatz
+  von oben, der Uferweg, die Obstwiese, der Park, die Alte Brücke mit der Straßenbahn, die Zelle -3,-1 schräg) und
+  `einzel_bridge2\` (die Brücke allein: von der Seite, schräg, über die Fahrbahn).
+- **Aufgefallen bei 4b**: `modeltool --szene` mit Stufen (der neue Weg) bricht bei der Zelle -3,-1 ab („set_lods: ... thresholds
+  ... falling“: die Abstände der Stufen einer Gruppe steigen wieder); mit `--einzeln` geht es.
+

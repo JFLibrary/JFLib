@@ -22,6 +22,7 @@ let fs = import("fassade.jfs")
 let zf = import("zufall.jfs")
 let einzel = import("einzel.jfs")
 let innen = import("innen.jfs")
+let pf = import("../pflanzen/pflanzen.jfs")
 
 let plan = sp.plan
 
@@ -31,9 +32,6 @@ model.allow(["zwickel", "zwickel kante"], ["zwickel", "zwickel kante", "hof", "g
 // (das Gesims eines Hauses, das um eine Ecke läuft, endet im Putz des Zwickels daneben)
 model.allow("zwickel", ["gesims", "traufgesims"], 0.03)
 // die Fahne der Haltestelle und die Bäume (Platzhalter) stehen 2 cm im Boden
-model.allow(["baum stamm"], ["hof", "gehweg", "gasse", "pfad", "gruen", "land", "platz"], 0.021)
-model.allow("baum krone", "baum krone")
-model.allow("baum stamm", "baum krone")
 
 // ---- Statistik je Zelle von 128 m: Instanzen (Häuser, Möbel, Masten, Böden je Zelle) und Dreiecke
 let _zellen = {}
@@ -390,21 +388,29 @@ fn _in_ringen(ringe, x, z) {
   return innen
 }
 
-/// Ein Baum: DER Platzhalter für die Bäume der Stadt (Welle 4b baut die echten in apps/game2/content/pflanzen; beim
-/// Zusammenführen wird nur diese Funktion getauscht).  t: {at [x, z], kind ("tree": aus dem Plan, "park", "garden",
-/// "cemetery": in seinem Grün verstreut), seed}.  Teile im Bezug des Baums (der Fuß bei 0, 0, 0)
-fn baum(t) {
-  let r = zf.neu(t.seed)
-  // die Bäume an Straßen (Punkte des Plans) schlank: sie stehen auf Gehwegen bis 1,5 m vor den Häusern
-  let strasse = t.kind == "tree"
-  let h = strasse ? zf.zw(r, 6.5, 7.5) : zf.zw(r, 7.0, 11.0)
-  let k = strasse ? zf.zw(r, 0.85, 1.0) : zf.zw(r, 2.2, 3.4)
-  let teile = [ht.teil(geom.cone(0.22, h * 0.55, 10, 0.14).move(0, -0.02, 0).uv(0.5), "eiche_dunkel", "baum stamm")]
-  // die Krone sitzt auf dem Stamm (er reicht 0,5 m in sie), eine zweite Kugel steckt in der ersten
-  let kr = [geom.sphere(k, 12, 8).scale(1.0, 0.85, 1.0).move(0, h * 0.55 - 0.5, 0)]
-  kr.push(geom.sphere(k * 0.75, 10, 6).move(k * 0.45, h * 0.55 - 0.5 + k * 0.6, k * 0.2))
-  teile.push(ht.teil(geom.union(kr).uv(1), "rasen", "baum krone"))
-  return teile
+/// Ein Baum: die eine Stelle, an der die Stadt ihre Bäume baut (die Pflanzen von Welle 4b, apps/game2/content/pflanzen).
+/// t: {at [x, z], kind ("tree": ein Punkt des Plans, "park", "garden", "cemetery": in seinem Grün verstreut), seed (beim
+/// Punkt des Plans seine Nummer)}, art (pflanzen.BAEUME), s der Maßstab (1: ausgewachsen wie pf.masse).  Teile im Bezug
+/// des Baums (der Fuß bei 0, 0, 0), gedreht nach seinem Samen
+fn baum(t, art, s) {
+  let dreh = zf.zw(zf.neu(t.seed + 7), 0.0, 360.0)
+  return ht.platz(pf.baum(art, samen_von(t, art)), fn(m) { return m.scale(s, s, s).rotate_y(dreh) })
+}
+
+/// die Samen der Pflanzen, deren Bäume allein die Passung ohne Befund bestehen (pflanze.jfs, geprüft am 09.12.2026: bei
+/// Platane 3 und Apfel 6, 13, 15 schweben Blattkarten Millimeter vor dem Laub oder stecken im Stamm; auch bei manchen großen
+/// Samen).  Ein Baum nimmt den Samen aus seiner Nummer: dieselbe Nummer, derselbe Baum
+let SAMEN = {
+  linde: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+  kastanie: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+  platane: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+  apfel: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 16],
+  birne: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+}
+
+fn samen_von(t, art) {
+  let l = SAMEN[art]
+  return l[t.seed % len(l)]
 }
 
 /// die Straßenmöbel der Punkte im Bereich: Brunnen, Denkmäler, Laternen, Bänke, Litfaßsäulen (die Haltestellen baut
@@ -434,30 +440,138 @@ fn moebel_bauen(b) {
   return n
 }
 
-/// die Bäume im Bereich, jeder durch baum()
-/// steht ein Baum näher als 2,2 m vor der Front eines Hauses? (seine Krone träfe Gesimse und Vorsprünge der Geschosse)
-fn _vor_haus(x, z) {
-  for p in plan.parcels {
-    for lot in p.lots {
-      if math.abs(lot.a[0] - x) > 30 || math.abs(lot.a[1] - z) > 30 { continue }
-      if _abstand_ring([lot.a, lot.b], x, z) < 2.2 { return true }
-    }
-  }
-  return false
+/// die Arten, die an einen Platz passen, die erste nach dem Samen: an Straßen, auf Plätzen und in Parks Linde, Rosskastanie,
+/// Platane; auf dem Friedhof Linden und Kastanien; in Gärten und Höfen Äpfel und Birnen.  Die zweite ist die kleinere, wenn
+/// die erste keinen Platz hat
+fn _baumarten(t, grund) {
+  let z = zf.neu(t.seed)
+  if t.kind == "garden" || grund == "yard" { return zf.ja(z, 0.6) ? ["apfel", "birne"] : ["birne"] }
+  if t.kind == "cemetery" { return zf.ja(z, 0.7) ? ["linde"] : ["kastanie", "linde"] }
+  let erste = zf.wahl(z, ["linde", "kastanie", "platane"])
+  return erste == "linde" ? ["linde"] : [erste, "linde"]
 }
 
-fn baeume(b) {
+/// der Abstand eines Punkts von einem Zug [[x, z], ..] (offen)
+fn _abstand_zug(p, x, z) {
+  let best = 1e9
+  for i in 0..(len(p) - 1) {
+    best = math.min(best, _abstand_ring([p[i], p[i + 1]], x, z))
+  }
+  return best
+}
+
+fn _enger(pl, d, was) {
+  if d < pl.r {
+    pl.r = d
+    pl.was = was
+  }
+}
+
+/// der Platz der Krone eines Baums bei (x, z), {r (m), was ihn begrenzt}: bis zu den Häusern (ihren Bauplätzen, 1,4 m für
+/// Vorsprünge, Traufen und Rinnen), den Sonderbauten (1 m), dem Fahrdraht (0,8 m) und den Auslegern der Masten, den
+/// Laternen, Säulen, Brunnen, Denkmälern und Schildern der Haltestellen, und drei Viertel des Abstands zum nächsten Baum
+fn _platz(t) {
+  let x = t.at[0]
+  let z = t.at[1]
+  let pl = {r: 99.0, was: "nichts"}
+  for p in plan.parcels {
+    for lot in p.lots {
+      if math.abs(lot.a[0] - x) > 45 || math.abs(lot.a[1] - z) > 45 { continue }
+      let l = sp.lage(lot)
+      let d = lot.depth
+      let ring = [lot.a, lot.b, [lot.b[0] - l.nx * d, lot.b[1] - l.nz * d], [lot.a[0] - l.nx * d, lot.a[1] - l.nz * d]]
+      let a = _in_ringen([ring], x, z) ? 0.0 : _abstand_ring(ring, x, z)
+      _enger(pl, a - 1.4, "Haus auf Parzelle ${p.id}")
+    }
+  }
+  for s in plan.specials {
+    let a = _in_ringen([s.ring], x, z) ? 0.0 : _abstand_ring(s.ring, x, z)
+    _enger(pl, a - 1.0, "${s.kind} ${s.id}")
+  }
+  for line in plan.trams {
+    _enger(pl, _abstand_zug(line.points, x, z) - 0.8, "Fahrdraht")
+    for st in line.stops {
+      if st.sign != nil { _enger(pl, _abstand_ring([st.sign, st.sign], x, z) - 0.6, "Schild der Haltestelle") }
+    }
+  }
+  for m in plan.tram_poles { _enger(pl, _abstand_ring([m.at, m.to], x, z) - 0.5, "Mast") }
+  let frei = {lamp: 0.7, lamp_electric: 0.7, column: 1.0, fountain: 3.5, monument: 2.0}
+  for q in plan.points {
+    let a = frei[q.kind]
+    if a != nil { _enger(pl, _abstand_ring([q.at, q.at], x, z) - a, q.kind) }
+  }
+  for o in plan.trees {
+    if o.seed == t.seed && o.at[0] == x && o.at[1] == z { continue }
+    if math.abs(o.at[0] - x) > 30 || math.abs(o.at[1] - z) > 30 { continue }
+    let dx = o.at[0] - x
+    let dz = o.at[1] - z
+    _enger(pl, 0.75 * math.sqrt(dx * dx + dz * dz), "Baum daneben")
+  }
+  return pl
+}
+
+/// der Boden unter einem Punkt: die Art der Fläche, in der er liegt
+fn _boden_bei(at) {
+  let c = sp.zelle(at[0], at[1])
+  for q in plan.ground {
+    if q.cell[0] == c[0] && q.cell[1] == c[1] && _in_ringen(q.rings, at[0], at[1]) { return q.kind }
+  }
+  return "land"
+}
+
+let _pflanzen_farben = {da: false}
+
+/// was die Bäume eines Laufs taten: je Art wie viele, die kleinste Größe, die nicht gebauten
+let baum_stat = {arten: {}, orte: {}, s_min: 1.0, s_summe: 0.0, n: 0, weg: []}
+
+/// die Bäume im Bereich, jeder durch baum(): seine Art nach dem Platz, so groß, wie der Platz erlaubt (pf.masse); die zu
+/// engen nennt der Lauf (baum_stat.weg); nur_zaehlen: nichts bauen, nur entscheiden und zählen
+fn baeume(b, nur_zaehlen = false) {
   let n = 0
   for t in plan.trees {
-    if sp.im(b, t.at[0], t.at[1]) {
-      // (Bäume des Plans auf schmalen Gehwegen dicht vor Häusern fallen weg; im Plan zu verschieben)
-      if _vor_haus(t.at[0], t.at[1]) {
-        print("Baum bei ${t.at[0]} ${t.at[1]}: zu nah vor einem Haus, nicht gebaut")
-        continue
+    if !sp.im(b, t.at[0], t.at[1]) { continue }
+    let wer = t.kind == "tree" ? "Baum ${t.seed} (Plan)" : "Baum (${t.kind})"
+    let wo = "${t.at[0]} ${t.at[1]}"
+    let grund = _boden_bei(t.at)
+    if grund == "water" || grund == "road" || grund == "rail" {
+      print("${wer} bei ${wo}: auf ${grund}, nicht gebaut")
+      baum_stat.weg.push({wer: wer, at: t.at, grund: "auf ${grund}"})
+      continue
+    }
+    let pl = _platz(t)
+    // der Fuß: frei von Bordsteinen, Rinnen und Ufern (der Stamm mit seinem Wurzelanlauf)
+    let kante = 99.0
+    for l in plan.ground_lines {
+      if math.abs(l.points[0][0] - t.at[0]) > 300 || math.abs(l.points[0][1] - t.at[1]) > 300 { continue }
+      kante = math.min(kante, _abstand_zug(l.points, t.at[0], t.at[1]))
+    }
+    let gebaut = false
+    let wahl = nil
+    for art in _baumarten(t, grund) {
+      if gebaut { continue }
+      let ma = pf.masse(art)
+      let s = math.min(1.0, pl.r / (1.08 * ma.krone_r))
+      let s_min = art == "apfel" || art == "birne" ? 0.6 : 0.55
+      if s >= s_min && kante >= 0.55 + 1.6 * ma.stamm_r * s {
+        let y = hoehe(grund)
+        if !nur_zaehlen { setze(baum(t, art, s), fn(m) { return m.move(t.at[0], y, t.at[1]) }, t.at[0], t.at[1], "baum") }
+        baum_stat.arten[art] = (baum_stat.arten[art] ?? 0) + 1
+        let ort = baum_stat.orte[t.kind] ?? {}
+        ort[art] = (ort[art] ?? 0) + 1
+        baum_stat.orte[t.kind] = ort
+        baum_stat.s_min = math.min(baum_stat.s_min, s)
+        baum_stat.s_summe += s
+        baum_stat.n += 1
+        n += 1
+        gebaut = true
+      } else if wahl == nil {
+        wahl = {art: art, s: s, kante: kante}
       }
-      let y = hoehe(_grund_bei(t.at))
-      setze(baum(t), fn(m) { return m.move(t.at[0], y, t.at[1]) }, t.at[0], t.at[1], "baum")
-      n += 1
+    }
+    if !gebaut {
+      let grund_text = wahl.kante < 0.55 + 1.6 * pf.masse(wahl.art).stamm_r * wahl.s ? "${math.round(wahl.kante * 100) / 100} m vom Bordstein" : "Platz ${math.round(pl.r * 10) / 10} m (${pl.was}), ${wahl.art} bräuchte ${math.round(pf.masse(wahl.art).krone_r * 1.08 * 0.55 * 10) / 10} m"
+      print("${wer} bei ${wo}: zu eng, nicht gebaut: ${grund_text}")
+      baum_stat.weg.push({wer: wer, at: t.at, grund: grund_text})
     }
   }
   return n
@@ -536,7 +650,13 @@ fn bauen(b, o = {}) {
   }
   if o.bahn ?? true { bahn_bauen(b) }
   if o.moebel ?? true { ergebnis.moebel = moebel_bauen(b) }
-  if o.baeume ?? true { ergebnis.baeume = baeume(b) }
+  if o.baeume ?? true {
+    if !_pflanzen_farben.da {
+      pf.materialien()
+      _pflanzen_farben.da = true
+    }
+    ergebnis.baeume = baeume(b)
+  }
   // die Haltestellen als Anker
   for line in plan.trams {
     for st in line.stops {

@@ -38,10 +38,11 @@ let o = v.ort
 let W = v.W
 let D = v.D
 let k = r.kameras ?? {}
+// (eine Brücke bringt ihre eigenen: von der Seite über dem Wasser, schräg vom Ufer, über die Fahrbahn)
 let vorn = o(W / 2, 1.7, 22.0 + W * 0.3)
-model.camera("vorn", vorn, o(W / 2, 8.0, -D / 2), 55, 1920, 1080)
-model.camera("schraeg", o(W + 12.0, 1.7, 16.0), o(W / 2, 7.0, -D / 2), 55, 1920, 1080)
-model.camera("fern", o(-W * 1.2, 45.0, 70.0 + W), o(W / 2, 4.0, -D / 2), 45, 1920, 1080)
+if k["vorn"] == nil && k["seite"] == nil { model.camera("vorn", vorn, o(W / 2, 8.0, -D / 2), 55, 1920, 1080) }
+if k["schraeg"] == nil { model.camera("schraeg", o(W + 12.0, 1.7, 16.0), o(W / 2, 7.0, -D / 2), 55, 1920, 1080) }
+if k["seite"] == nil { model.camera("fern", o(-W * 1.2, 45.0, 70.0 + W), o(W / 2, 4.0, -D / 2), 45, 1920, 1080) }
 if r.anker[0] != nil {
   let t = r.anker[0].at
   model.camera("tuer", [t[0] + v.l.nx * 5.0 + v.l.dx * 1.0, 1.7, t[2] + v.l.nz * 5.0 + v.l.dz * 1.0], [t[0], 1.8, t[2]], 40, 1920, 1080)

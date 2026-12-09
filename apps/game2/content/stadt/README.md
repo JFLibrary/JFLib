@@ -44,7 +44,7 @@ Stadt flach auf y = 0, der Fluss 2 m tief in sie eingeschnitten.
 | `zufall.jfs` | ein Zufallsstrom aus einem Samen, nur ganze Zahlen: bitgleich auf allen Zielen |
 | `haus_einzeln.jfs` | ein Haus der Grammatik allein, aus Parametern |
 | `reihe.jfs` | eine Reihe von Häusern Wand an Wand mit zufälligen Breiten |
-| `importe.txt` | erlaubt den Skripten dieses Ordners, Module aus `../stilprobe` zu laden (modeltool, `run.rs`: `SHARED_FILE`) |
+| `importe.txt` | erlaubt den Skripten dieses Ordners, Module aus `../stilprobe` und `../pflanzen` zu laden (modeltool, `run.rs`: `SHARED_FILE`) |
 
 **Die Stilprobe bleibt, wie sie ist.** Die Stadt lädt ihre Module (`haus_teile.jfs`, `material.jfs`, `eckhaus_bau.jfs`,
 `giebelhaus_bau.jfs`, `ladenhaus_bau.jfs`, `laterne_bau.jfs`) aus dem Ordner daneben; die zweite Prüfsumme von modeltool (die
@@ -74,11 +74,17 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   Export (`tram_poles`: alle 30 m auf dem Gehweg, auf Plätzen auf dem Pflaster; näher als 1,5 m vor Häusern ein kürzerer
   Mast unter den Traufen), die Schilder der Haltestellen. Unter den Brücken keine Ufermauer: dort ihre Widerlager.
 - **Möbel und Bäume** aus den Punkten des Plans (Brunnen, Denkmal, Gas- und Bogenlampen, Bänke, Litfaßsäulen) und aus dem
-  Export (`trees`: die Bäume der Punkte und in Parks, Gärten und dem Kirchhof verstreut). **Die Bäume gehen durch eine
-  Funktion** (`stadt_bau.baum`), heute ein Platzhalter (Stamm und Krone); Welle 4b baut die echten in
-  `apps/game2/content/pflanzen`, beim Zusammenführen wird nur sie getauscht. Bäume des Plans, die näher als 2,2 m vor
-  der Front eines Hauses stehen (auf schmalen Gehwegen), baut die Stadt nicht und nennt sie im Lauf; im Plan zu
-  verschieben.
+  Export (`trees`: die Bäume der Punkte und, verstreut, die der Parks, Gärten und des Friedhofs). **Die Bäume gehen durch
+  eine Funktion** (`stadt_bau.baum`): die Pflanzen von Welle 4b (`../pflanzen`, `importe.txt`). Die Art nach dem Platz
+  (`_baumarten`): an Straßen, auf Plätzen und in Parks Linde, Rosskastanie oder Platane nach der Nummer des Baums, auf dem
+  Friedhof Linden und Kastanien, in Gärten und Höfen Äpfel und Birnen; Büsche und Hecken keine (der Plan hat keine). Der
+  Samen der Pflanze aus der Nummer (`samen_von`: aus Samen, deren Bäume allein ohne Befund sind). Wie groß ein Baum ist,
+  sagt sein Platz (`_platz`): bis zu den Häusern (ihre Bauplätze, 1,4 m für Vorsprünge, Traufen, Rinnen), den Sonderbauten
+  (1 m), dem Fahrdraht (0,8 m) und den Auslegern, Laternen, Säulen, Brunnen, Denkmälern, Schildern der Haltestellen, drei
+  Viertel des Abstands zum nächsten Baum; die Krone (`pf.masse`, 8 % Rand) so groß wie ausgewachsen oder kleiner, bis auf
+  55 % (Obstbäume 60 %); der Stamm mit seinem Wurzelanlauf frei von Bordsteinen und Ufern. Bäume, die so keinen Platz
+  haben oder auf Fahrbahn, Gleis oder Wasser stünden, baut die Stadt nicht und nennt sie im Lauf (Nummer, Ort, was
+  fehlt); im Plan zu verschieben.
 - **Sonderbauten** (`einzel.jfs`): Rathaus am Markt, Stadtkirche St. Martin am Kirchplatz, Bahnhof mit Bahnsteig und zwei
   Gleisen, Kalmemühle am Mühlgraben, Brücken (die Alte Brücke über die Kalme, der Steg des Mühlwegs aus Stein, zwei Stege
   aus Holz über den Mühlgraben). Noch nicht gebaut: das Schloß (sein Platz bleibt frei, der Hügel kommt mit GC5), die

@@ -30,7 +30,7 @@ model.allow(BOEDEN, BOEDEN)
 model.exempt(BOEDEN, "free_end")
 // was auf dem Boden steht, steht 2 cm in ihm (die unterste Stufe, Prellsteine, die Füße der Masten, Laternen, Möbel,
 // Bäume), auf jeder Art von Boden
-model.allow(["stufe", "prellstein", "mast fuss", "haltestelle pfosten", "baum stamm", "bogenlampe fuss", "brunnen stufe", "litfass fuss",
+model.allow(["stufe", "prellstein", "mast fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen stufe", "litfass fuss",
              "pumpe sockel", "bank gestell", "denkmal stufe", "sockel", "laterne *"], BOEDEN, 0.021)
 
 /// Material und Name des Teils einer Fläche nach Art und Belag
