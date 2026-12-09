@@ -700,9 +700,17 @@ fn memory(t: &mut T) {
     pump(&mut c, &mut s, &mut ce, &mut se);
     t.check("the channel ends after it", !c.channel_open(id));
 
-    // a changed byte on the wire, a disconnect
+    // a changed byte on the wire, a disconnect (a channel still there sends nothing more)
     let (mut c, mut s) = logged_in(&["aes128-ctr"], host_ed());
     let (mut ce, mut se) = (Vec::new(), Vec::new());
+    let over = {
+        let (mut c, _s) = logged_in(&["aes128-ctr"], host_ed());
+        let id = c.open_session();
+        let before = c.channel_sends(id);
+        c.disconnect(ssh::DISC_BY_APPLICATION, "bye");
+        (before, c.channel_open(id), c.channel_sends(id))
+    };
+    t.eq("a channel of a connection this side ended is there and sends nothing (before, there, after)", over, (true, true, false));
     let _ = c.open_session();
     let mut w = c.take_out();
     let n = w.len();

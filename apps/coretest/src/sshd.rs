@@ -790,17 +790,17 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
                 let st: &dyn Stream = &ch;
                 k.stall.store(true, Ordering::Relaxed);
                 let part = alloc::vec![b'a'; 3 << 20];
-                let mut taken = Vec::new();
+                // (100 calls at most: one that always takes something ends with the last count, no Ok(0))
+                let (mut taken, mut last) = (Vec::new(), None);
                 while taken.len() < 100 {
-                    match st.write_now(&part) {
+                    last = st.write_now(&part);
+                    match last {
                         Some(Ok(n @ 1..)) => taken.push(n),
-                        r => {
-                            let (all, most) = (taken.iter().sum::<usize>(), taken.iter().max().copied().unwrap_or(0));
-                            t.check(&format!("a channel's write_now with a socket that stalls: {all} bytes in {} calls of {most} at most, then {r:?}", taken.len()), r == Some(Ok(0)) && all == (2 << 20) + (256 << 10) && most == 256 << 10);
-                            break;
-                        }
+                        _ => break,
                     }
                 }
+                let (all, most) = (taken.iter().sum::<usize>(), taken.iter().max().copied().unwrap_or(0));
+                t.check(&format!("a channel's write_now with a socket that stalls: {all} bytes in {} calls of {most} at most, then {last:?}", taken.len()), last == Some(Ok(0)) && all == (2 << 20) + (256 << 10) && most == 256 << 10);
             }
             Err(e) => t.check(&format!("write_now with a socket that stalls: {}", e), false),
         },
@@ -808,7 +808,7 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
     }
     let Ok((mut c, _)) = flaky() else { return t.check("write_now beside an eof: connect", false) };
     let login = c.auth_password(USER, PASSWORD).is_ok();
-    let (mut runs, mut wrong) = (0, Vec::new());
+    let (mut runs, mut wrong, mut idle) = (0, Vec::new(), 0);
     for i in 0..60u32 {
         let Ok(ch) = exec(&c) else { break };
         let ch = Arc::new(ch);
@@ -823,8 +823,14 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
                 }
             }
         }));
+        // (the writer is under way, call after call, when the eof comes; a little later each time)
         let t0 = plat::time_us();
-        while plat::time_us() - t0 < 300 + i as u64 * 17 {
+        while *taken.lock() == 0 && plat::time_us() - t0 < 5_000_000 {
+            core::hint::spin_loop();
+        }
+        idle += (w.is_none() || *taken.lock() == 0) as u32;
+        let t0 = plat::time_us();
+        while plat::time_us() - t0 < i as u64 * 17 {
             core::hint::spin_loop();
         }
         ch.eof();
@@ -838,7 +844,12 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
             wrong.push((taken, got));
         }
     }
-    t.check(&format!("what a channel's write_now took beside another thread's eof is what the program got ({runs} of 60 runs, others {wrong:?})"), login && runs == 60 && wrong.is_empty());
+    t.check(&format!("what a channel's write_now took beside another thread's eof is what the program got ({runs} of 60 runs, {idle} without a writer under way, others {wrong:?})"), login && runs == 60 && idle == 0 && wrong.is_empty());
+    // a channel kept past the connection's close takes nothing more
+    let Ok(ch) = exec(&c) else { return t.check("write_now after the connection's close: a channel", false) };
+    c.close();
+    let (now, write) = (Stream::write_now(&ch, b"x"), ch.write(b"x"));
+    t.check(&format!("a channel after its connection's close: write_now {now:?}, write {:?}", write.as_ref().map_err(|e| format!("{e}"))), matches!(now, Some(Err(_))) && write.is_err());
 }
 
 /// a socket that misbehaves when told (Knobs)

@@ -48086,7 +48086,9 @@ Re-exports: `x509::der`
   - `fn set_write_deadline(&self, _by: Option<u64>)`
     when the following writes have ended (plat::time_us; None: no such end), beside the write
     timeout, which a write_all in many parts may begin again and again.  TCP, an SSH channel and TLS
-    over them keep to it.  The default does nothing: a stream of one's own without it has the write
+    over them keep to it.  TimedOut says that not all of it went in time, not that nothing arrives: what
+    the stream had taken by then may still go (TCP's send buffer; an SSH channel queues a write whole).
+    The default does nothing: a stream of one's own without it has the write
     timeout alone, and nobody else can end its write_all, so a call with a deadline over it
     (Client::deadline_ms, h2::H2Client::new_by) may return after it, with TimedOut then
   - `fn write_deadline(&self) -> Option<u64>`
@@ -49148,8 +49150,10 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
   stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
   answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
-  go again).  TimedOut: what of the request still waits by then does not go any more; a piece of it that
-  another thread is just writing (frames of 16 KiB together, or a single one) may go
+  go again).  TimedOut: what of the request's content still waits by then does not go any more.  A head
+  that waits goes later all the same (HPACK needs it), but made malformed and followed by a reset:
+  no request the server acts on.  A piece that another thread is just writing (frames of 16 KiB
+  together, or a single one) may go as it is
 - **`fn body(&self, id: u32, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
   the body piece by piece to sink (false from it: stop) -> its length; past max: TooLarge
 - **`fn finish(&self, id: u32)`**
@@ -50637,10 +50641,8 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   sealed some of them (a KeyUpdate's answer), the threads that wait for the write to end
 - **`fn test_seal(&self, data: &[u8]) -> NetResult<u64>`**
   (tests) the two steps of a write apart: its records sealed -> where they end, then sent (by the
-  deadline that is set then)
+  deadline that is set then; the writers after it and a flush wait for that)
 - **`fn test_send(&self, end: u64) -> NetResult<()>`**
-- **`fn test_hold(&self, f: &dyn Fn())`**
-  (tests) f with the connection locked
 - **`fn peer_certs(&self) -> Vec<Cert>`**
   the peer's certificate chain (leaf first)
 - **`fn last_error(&self) -> Option<TlsError>`**
@@ -58214,7 +58216,8 @@ MAX_BCRYPT_ROUNDS: u32 = 10_000
 - **`fn channel_open(&self, id: u32) -> bool`**
   the channel is still there
 - **`fn channel_sends(&self, id: u32) -> bool`**
-  send takes data on it: there, and neither its end nor its close asked for (send drops it then)
+  send takes data on it: there, and neither its end nor its close asked for, nor the connection over
+  (send drops it then)
 - **`fn channel_pending(&self, id: u32) -> usize`**
   bytes that wait for a channel's window
 

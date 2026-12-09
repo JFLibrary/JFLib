@@ -887,12 +887,20 @@ impl Channel {
         if self.shut.load(Ordering::Relaxed) {
             return Err(reset());
         }
-        if passed(by) {
-            return Err(timed_out());
-        }
         let within = self.write_ms.lock().map(|m| plat::time_us().saturating_add(m as u64 * 1000));
         let deadline = [within, by].into_iter().flatten().min();
-        let (_, mark) = self.inner.with_mark(|st| st.core.send(id, data));
+        // (looked at with the connection locked, right before the core takes it: another channel may hold it
+        // past the deadline, and a connection this side closed would drop it)
+        let (took, mark) = self.inner.with_mark(|st| match &st.err {
+            Some(e) => Err(e.clone()),
+            None if st.core.dead() => Err(reset()),
+            None if passed(by) => Err(timed_out()),
+            None => {
+                st.core.send(id, data);
+                Ok(())
+            }
+        });
+        took?;
         // what the core made of it reached the socket (the writer thread writes it; a socket
         // write that failed is the error, though the core took the data), then the window takes
         // the rest down to WRITE_QUEUE
@@ -1018,19 +1026,15 @@ impl Stream for Channel {
         self.inner.wait(Some(d), false, &mut |st| st.chans.get(&id).is_none_or(|b| !b.out.is_empty() || b.eof)).is_ok()
     }
     fn write_now(&self, buf: &[u8]) -> Option<NetResult<usize>> {
-        let id = self.id;
-        if self.shut.load(Ordering::Relaxed) {
-            return Some(Err(NetError::new(NetErrorKind::Reset, 0)));
-        }
-        if passed(*self.write_by.lock()) {
-            return Some(Ok(0));
-        }
+        let (id, by) = (self.id, *self.write_by.lock());
         // the core takes it behind what waits there, as much as is left of WRITE_QUEUE; the connection's writer
-        // thread sends it (whether the channel takes data is looked at with the same lock: an eof of another
-        // thread's would have the core drop what this says it took)
+        // thread sends it.  All is looked at with the connection locked, right before that: another thread's
+        // eof, or the connection's close, would have the core drop what this says it took, and another
+        // channel may hold the connection past the deadline
         Some(self.inner.with(|st| match &st.err {
             Some(e) => Err(net(e.clone())),
             None if !st.core.channel_sends(id) => Err(NetError::new(NetErrorKind::Reset, 0)),
+            None if passed(by) => Ok(0),
             None => {
                 let n = buf.len().min(WRITE_QUEUE.saturating_sub(st.core.channel_pending(id)));
                 st.core.send(id, &buf[..n]);

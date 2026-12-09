@@ -2899,9 +2899,10 @@ impl Core {
     pub fn channel_open(&self, id: u32) -> bool {
         self.chans.contains_key(&id)
     }
-    /// send takes data on it: there, and neither its end nor its close asked for (send drops it then)
+    /// send takes data on it: there, and neither its end nor its close asked for, nor the connection over
+    /// (send drops it then)
     pub fn channel_sends(&self, id: u32) -> bool {
-        self.chans.get(&id).is_some_and(|c| !c.eof_want && !c.close_want)
+        self.phase != Phase::Dead && self.chans.get(&id).is_some_and(|c| !c.eof_want && !c.close_want)
     }
     /// bytes that wait for a channel's window
     pub fn channel_pending(&self, id: u32) -> usize {

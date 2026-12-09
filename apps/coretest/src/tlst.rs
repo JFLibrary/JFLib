@@ -76,15 +76,15 @@ pub fn run(t: &mut T) {
     writer_results_apart(t);
     writer_carried_by_another(t);
     writers_sealed_together(t);
-    writer_served_by_another(t);
+    writer_waits_for_its_turn(t);
+    empty_write(t);
     write_deadline(t);
     write_after_the_deadline(t);
     deadline_behind_a_writer(t);
     turn_after_the_deadline(t);
     deadline_goes_along(t);
     deadline_taken_off_meanwhile(t);
-    deadline_of_the_records(t);
-    gone_in_time(t);
+    deadline_before_its_turn(t);
     transport_deadline_kept(t);
     many_requests_one_answer(t);
     finished_that_does_not_go(t);
@@ -533,16 +533,15 @@ fn writer_carried_by_another(t: &mut T) {
     t.check(&format!("writers in turn: A done while B's own write is held, B done, C an error, the peer has A's then B's bytes (steps {first} {b_sealed} {second} {c_sealed}, A early {a_early}; A {a:?}, B {b:?}, C {cr:?}, {} bytes; calls {lens:?})", peer.len()), first && b_sealed && second && c_sealed && a_early && a == Some(true) && b == Some(true) && cr == Some(false) && peer == want && calls && !gate.expired.load(SeqCst));
 }
 
-/// Z's write held; A seals and waits, then B seals and waits: whichever of the two writes next, the
-/// call holds A's records alone (Z done meanwhile), and A is done once they went, while B's are
+/// Z's write held; A seals and waits, then B seals and waits: whichever of the two wakes first, the next
+/// call is A's with its records alone (Z done meanwhile), and A is done once they went, while B's are
 /// held or fail in the call after -- A succeeds, B has the outcome of its own records
 fn writers_sealed_together(t: &mut T) {
     use core::sync::atomic::Ordering::SeqCst;
     let p = pki(57);
     for fail in [false, true] {
         let mut bad = Vec::new();
-        // (several times: A or B may be the one to write A's records; writer_served_by_another has B
-        // do it)
+        // (several times: A or B may be the one to wake first; writer_waits_for_its_turn has B come first)
         for round in 0..6 {
             let (addr, th, got) = reading_server(&p);
             let gate = SeqGateState::new(if fail { 2 } else { 3 });
@@ -614,10 +613,9 @@ fn writers_sealed_together(t: &mut T) {
     }
 }
 
-/// A's records sealed, A not at the transport yet: B, sealed behind it, makes the call with A's records
-/// (held), A waits for it; let through, A is done while B's own call is held -- the writer whose
-/// records another sends
-fn writer_served_by_another(t: &mut T) {
+/// A's records sealed, A not at the transport yet: B, sealed behind it, waits for A and makes no call of its own;
+/// A comes, its call has its own deadline and its records alone, and A is done while B's own call is held
+fn writer_waits_for_its_turn(t: &mut T) {
     use core::sync::atomic::Ordering::SeqCst;
     let p = pki(58);
     let (addr, th, got) = reading_server(&p);
@@ -629,9 +627,10 @@ fn writer_served_by_another(t: &mut T) {
     });
     let Some(c) = c else {
         th.join();
-        return t.check("a writer served by another: handshake", false);
+        return t.check("a writer waits for its turn: handshake", false);
     };
     gate.armed.store(true, SeqCst);
+    gate.bys.lock().clear();
     let c = Arc::new(c);
     let wait = |f: &dyn Fn() -> bool| {
         let t0 = plat::time_us();
@@ -647,26 +646,74 @@ fn writer_served_by_another(t: &mut T) {
         let r2 = r.clone();
         (plat::thread_spawn(0, Box::new(move || *r2.lock() = Some(f(&cc)))), r)
     };
-    let (tb, rb) = run(Box::new(|c| c.write_all(&[0x42u8; 100]).is_ok()));
-    // B in the call with A's records, then A comes to send its own
-    let b_first = wait(&|| gate.entered[0].load(SeqCst));
+    let of_b = Some(plat::time_us() + 9_000_000);
+    let (tb, rb) = run(Box::new(move |c| c.write_all_by(&[0x42u8; 100], of_b).is_ok()));
+    // B asleep, with no call made
+    let b_waits = wait(&|| c.test_now().is_some_and(|n| n.2 == 1)) && !gate.entered[0].load(SeqCst);
+    let of_a = Some(plat::time_us() + 8_000_000);
+    c.set_write_deadline(of_a);
     let (ta, ra) = run(Box::new(move |c| end.is_some_and(|e| c.test_send(e).is_ok())));
-    // (A asleep until B's call ends: its wake-up is what is checked, not a look at what went before)
-    let a_waits = wait(&|| c.test_now().is_some_and(|n| n.2 == 1)) && ra.lock().is_none();
+    let a_own = wait(&|| gate.entered[0].load(SeqCst));
     gate.open[0].store(true, SeqCst);
     let b_own = wait(&|| gate.entered[1].load(SeqCst));
     let a_done = wait(&|| ra.lock().is_some()) && rb.lock().is_none();
     gate.open[1].store(true, SeqCst);
     if !ended(alloc::vec![ta, tb], &|| ra.lock().is_some() && rb.lock().is_some()) {
-        return t.check(&format!("a writer served by another: both end (A {:?}, B {:?})", *ra.lock(), *rb.lock()), false);
+        return t.check(&format!("a writer waits for its turn: both end (A {:?}, B {:?})", *ra.lock(), *rb.lock()), false);
     }
+    c.set_write_deadline(None);
+    let bys = gate.bys.lock().clone();
     c.shutdown();
     th.join();
     let mut want = alloc::vec![0x41u8; 4096];
     want.extend_from_slice(&[0x42u8; 100]);
     let (lens, peer) = (gate.lens.lock().clone(), got.lock().clone());
     let (a, b) = (*ra.lock(), *rb.lock());
-    t.check(&format!("a writer whose records another sends is done once they went, the other's own call held (steps {b_first} {a_waits} {b_own} {a_done}, A {a:?}, B {b:?}, calls {lens:?}, A's {a_len}, the peer {} bytes)", peer.len()), b_first && a_waits && b_own && a_done && a == Some(true) && b == Some(true) && lens.len() >= 2 && lens[0] == a_len && (101..200).contains(&lens[1]) && peer == want && !gate.expired.load(SeqCst));
+    t.check(&format!("a TLS writer waits until the one before it sent its records, each with its own deadline (steps {b_waits} {a_own} {b_own} {a_done}, A {a:?}, B {b:?}, calls {lens:?}, A's {a_len}, {} with their deadlines, the peer {} bytes)", bys.len(), peer.len()), b_waits && a_own && b_own && a_done && a == Some(true) && b == Some(true) && bys == [of_a, of_b] && lens.len() >= 2 && lens[0] == a_len && (101..200).contains(&lens[1]) && peer == want && !gate.expired.load(SeqCst));
+}
+
+/// a write of nothing has nothing to wait for: it ends at once beside a writer held in the transport, with a
+/// deadline that is over too, and leaves the stream whole; on a broken one it says so
+fn empty_write(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    let p = pki(71);
+    let (addr, th, got) = reading_server(&p);
+    let gate = SeqGateState::new(2);
+    gate.open[1].store(true, SeqCst);
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        th.join();
+        return t.check("a write of nothing: handshake", false);
+    };
+    gate.armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let (ca, ra) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+    let ra2 = ra.clone();
+    let ta = plat::thread_spawn(0, Box::new(move || *ra2.lock() = Some(ca.write_all(&[1u8; 100]).map_err(|e| e.kind))));
+    let t0 = plat::time_us();
+    while !gate.entered[0].load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+        plat::sleep_ms(2);
+    }
+    let held = gate.entered[0].load(SeqCst);
+    let t0 = plat::time_us();
+    let nothing = [Some(t0 + 100_000), Some(t0), None].map(|by| c.write_all_by(&[], by).map_err(|e| e.kind));
+    let ms = (plat::time_us() - t0) / 1000;
+    gate.open[0].store(true, SeqCst);
+    if !ended(alloc::vec![ta], &|| ra.lock().is_some()) {
+        return t.check("a write of nothing: the other writer ends", false);
+    }
+    let next = c.write_all(&[2u8; 100]).map_err(|e| e.kind);
+    // (the third call fails)
+    let broken = c.write_all(&[3u8; 100]).is_err() && c.write_all(&[]).is_err();
+    c.shutdown();
+    drop(c);
+    th.join();
+    let (a, n) = (*ra.lock(), got.lock().len());
+    t.check(&format!("a TLS write of nothing beside a held writer ends at once and breaks nothing ({nothing:?} in {ms} ms, the writer {a:?}, then {next:?}, broken {broken}, the peer read {n} bytes)"), held && nothing == [Ok(()); 3] && ms < 80 && a == Some(Ok(())) && next == Ok(()) && broken && n == 200);
 }
 
 /// a writer with a deadline does not wait past it for another's write (without one, held in the transport):
@@ -868,114 +915,43 @@ fn deadline_taken_off_meanwhile(t: &mut T) {
     }
 }
 
-/// a writer that sends another's records calls the transport with that one's deadline; past it they do not go at
-/// all, the stream is broken for both
-fn deadline_of_the_records(t: &mut T) {
+/// a writer whose turn does not come by its deadline (A sealed before it, without one, and is not at the transport
+/// yet) ends there, not by A's; its records are lost with the stream, which A learns as it comes: no call is made
+fn deadline_before_its_turn(t: &mut T) {
     use core::sync::atomic::Ordering::SeqCst;
     use plat::net::NetErrorKind::TimedOut;
     let p = pki(70);
-    for past in [false, true] {
-        let (addr, th, got) = reading_server(&p);
-        let gate = SeqGateState::new(2);
-        gate.open.iter().for_each(|o| o.store(true, SeqCst));
-        let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
-        let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
-            tcp.set_read_timeout(Some(5000));
-            tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
-        });
-        let Some(c) = c else {
-            th.join();
-            return t.check("the records' deadline: handshake", false);
-        };
-        gate.armed.store(true, SeqCst);
-        gate.bys.lock().clear();
-        // (A seals and does not come to send; B, without a deadline, sends what is there)
-        let by = plat::time_us() + if past { 100_000 } else { 8_000_000 };
-        c.set_write_deadline(Some(by));
-        let a = c.test_seal(&[1u8; 100]);
-        c.set_write_deadline(None);
-        while past && plat::time_us() <= by {
-            plat::sleep_ms(5);
-        }
-        let b = c.write_all(&[2u8; 100]).map_err(|e| e.kind);
-        let a = a.and_then(|end| c.test_send(end)).map_err(|e| e.kind);
-        let bys = gate.bys.lock().clone();
-        c.shutdown();
-        drop(c);
+    let (addr, th, got) = reading_server(&p);
+    let gate = SeqGateState::new(0);
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
         th.join();
-        let n = got.lock().len();
-        let right = if past { b == Err(TimedOut) && a == Err(TimedOut) && bys.is_empty() && n == 0 } else { b == Ok(()) && a == Ok(()) && bys == [Some(by), None] && n == 200 };
-        t.check(&format!("a TLS writer sends another's records by that one's deadline ({}: {b:?}, the other {a:?}, {} calls, the peer read {n} bytes)", if past { "past it" } else { "before it" }, bys.len()), right);
-    }
-}
-
-/// a writer whose records another thread's call took in time succeeds, though that thread has the connection again
-/// only after the deadline
-fn gone_in_time(t: &mut T) {
-    use core::sync::atomic::Ordering::SeqCst;
-    let p = pki(71);
-    let mut seen = Vec::new();
-    // (which of the two gets the connection first is the system's: several times)
-    for _ in 0..5 {
-        let (addr, th, got) = reading_server(&p);
-        let gate = SeqGateState::new(2);
-        gate.open[1].store(true, SeqCst);
-        let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
-        let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
-            tcp.set_read_timeout(Some(5000));
-            tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
-        });
-        let Some(c) = c else {
-            th.join();
-            return t.check("gone in time: handshake", false);
-        };
-        gate.armed.store(true, SeqCst);
-        let c = Arc::new(c);
-        let by = plat::time_us() + 400_000;
-        c.set_write_deadline(Some(by));
-        let a = c.test_seal(&[1u8; 100]).unwrap_or(0);
-        // B takes A's records along, held in the transport
-        c.set_write_deadline(None);
-        let (cb, rb) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
-        let rb2 = rb.clone();
-        let tb = plat::thread_spawn(0, Box::new(move || *rb2.lock() = Some(cb.write_all(&[2u8; 100]).map_err(|e| e.kind))));
+        return t.check("a deadline before its turn: handshake", false);
+    };
+    gate.armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let a = c.test_seal(&[1u8; 100]);
+    let (cb, rb) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+    let rb2 = rb.clone();
+    let tb = plat::thread_spawn(0, Box::new(move || {
         let t0 = plat::time_us();
-        while !gate.entered[0].load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
-            plat::sleep_ms(2);
-        }
-        c.set_write_deadline(Some(by));
-        let ra = Arc::new(plat::sync::Mutex::new(None));
-        let ta = plat::sync::Mutex::new(None);
-        let in_time = core::sync::atomic::AtomicBool::new(false);
-        c.test_hold(&|| {
-            // A comes for the connection, then B's call ends and B comes for it too; they get it past the deadline
-            let (ca, ra2) = (c.clone(), ra.clone());
-            *ta.lock() = plat::thread_spawn(0, Box::new(move || {
-                let r = ca.test_send(a).map_err(|e| e.kind);
-                *ra2.lock() = Some(r);
-            }));
-            plat::sleep_ms(40);
-            gate.open[0].store(true, SeqCst);
-            plat::sleep_ms(60);
-            in_time.store(plat::time_us() < by, SeqCst);
-            while plat::time_us() < by + 20_000 {
-                plat::sleep_ms(5);
-            }
-        });
-        let ta = ta.lock().take();
-        if !ended(alloc::vec![ta, tb], &|| ra.lock().is_some() && rb.lock().is_some()) {
-            return t.check("gone in time: both writers end", false);
-        }
-        c.set_write_deadline(None);
-        c.shutdown();
-        drop(c);
-        th.join();
-        // (a machine too slow for the times says nothing)
-        if in_time.load(SeqCst) {
-            seen.push((*ra.lock(), *rb.lock(), got.lock().len()));
-        }
+        let r = cb.write_all_by(&[2u8; 100], Some(t0 + 200_000)).map_err(|e| e.kind);
+        *rb2.lock() = Some((r, (plat::time_us() - t0) / 1000));
+    }));
+    if !ended(alloc::vec![tb], &|| rb.lock().is_some()) {
+        return t.check("a deadline before its turn: the writer ends", false);
     }
-    t.check(&format!("a TLS writer whose records went in time with another's call succeeds, seen only after its deadline ({seen:?})"), !seen.is_empty() && seen.iter().all(|s| *s == (Some(Ok(())), Some(Ok(())), 200)));
+    let a = a.and_then(|end| c.test_send(end)).map_err(|e| e.kind);
+    let calls = gate.lens.lock().len();
+    c.shutdown();
+    drop(c);
+    th.join();
+    let (b, n) = (*rb.lock(), got.lock().len());
+    t.check(&format!("a TLS writer's own deadline ends its wait for its turn ({b:?} of 200 ms, then the one before it {a:?}, {calls} calls, the peer read {n} bytes)"), matches!(b, Some((Err(TimedOut), 150..=1500))) && a == Err(TimedOut) && calls == 0 && n == 0);
 }
 
 /// the write deadline a TCP stream came with holds for the handshake over it: past it no ClientHello goes; one

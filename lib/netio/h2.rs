@@ -482,7 +482,7 @@ impl H2Client {
         }
     }
 
-    /// what of a request has not gone does not go any more (give_up of the queue), and the server hears that the
+    /// what of a request still waits does not go as one any more (give_up of the queue), and the server hears that the
     /// stream ended; a stream still open gives its place up
     fn give_up(st: &mut St, id: u32, now: u64) {
         // (once: the head that stands in the queue as no request is not to be made so again)
@@ -626,8 +626,9 @@ impl H2Client {
         }
     }
 
-    /// a wait ran out of time: what of its request has not gone by now does not go any more, though its caller
-    /// comes to finish it only later (another thread may send the queue before)
+    /// a wait ran out of time: its request is given up now (what of it waits: content goes no more, a head as no
+    /// request), though its caller comes to finish it only later (another thread may send the queue
+    /// before).  A piece another thread has taken from the queue to write goes as it is
     fn late(st: &mut St, who: Who) -> HttpError {
         if let Who::Head(id) | Who::Body(id) = who {
             if st.core.pending(id) > 0 || queued(&st.out, id) {
@@ -785,8 +786,10 @@ impl H2Client {
     /// the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
     /// stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
     /// answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
-    /// go again).  TimedOut: what of the request still waits by then does not go any more; a piece of it that
-    /// another thread is just writing (frames of 16 KiB together, or a single one) may go
+    /// go again).  TimedOut: what of the request's content still waits by then does not go any more.  A head
+    /// that waits goes later all the same (HPACK needs it), but made malformed and followed by a reset:
+    /// no request the server acts on.  A piece that another thread is just writing (frames of 16 KiB
+    /// together, or a single one) may go as it is
     pub fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
         let quiet = self.timeout_of(id);
         let (r, mut st) = match self.wait(deadline, quiet, Who::Head(id), &mut |st| st.rx.get(&id).is_none_or(|r| r.met(true))) {
