@@ -1379,7 +1379,7 @@ fn last_word(t: &mut T) {
         ("a transport that takes nothing", true, "stalls", None, 0..=0, 900..2500),
         ("a transport that takes nothing, a write timeout of 100 ms", true, "stalls 100", None, 0..=0, 80..700),
         ("a transport that takes nothing, its timeouts taken off meanwhile", false, "stalls lifted", None, 0..=0, 900..2500),
-        ("a transport that takes nothing, a call that takes its timeouts off held in it", false, "stalls paused", None, 0..=0, 900..2500),
+        ("a transport that takes nothing, a call that takes its timeouts off held in it", false, "stalls paused", None, 0..=0, 900..1300),
         ("a transport that takes nothing, a write deadline of 200 ms", true, "stalls by", None, 0..=0, 100..800),
         ("a transport that takes nothing", false, "stalls", None, 0..=0, 900..2500),
         ("a transport that takes nothing, a read of 300 ms", false, "stalls", Some(300), 0..=0, 150..800),
@@ -1458,7 +1458,7 @@ fn last_word(t: &mut T) {
             }
         }
         // (another thread's call that takes the timeouts off held in the transport, after it passed whatever
-        // the stream looks at, while the read comes to its last word)
+        // the stream looks at, while the read comes to its last word: 500 ms of its second go by meanwhile)
         let held = pause.as_ref().map(|p| {
             p.armed.store(true, SeqCst);
             let cp = c.clone();

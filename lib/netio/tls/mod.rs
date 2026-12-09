@@ -691,14 +691,15 @@ impl TlsStream {
             let end = [by.map(|by| by.max(now + 1000)), set].into_iter().flatten().fold(most, u64::min);
             let _ = self.send_with(false, None, Some(end), true, &|out| {
                 out.chunks(1).try_for_each(|b| {
+                    // (the last timeouts inner gets: another thread's would lift the limit; the time left is
+                    // reckoned with the lock, which such a thread may have held a while)
+                    let mut last = self.last_word.lock();
+                    *last = true;
                     let left = end.saturating_sub(plat::time_us());
                     if left == 0 {
                         return Err(NetError::new(NetErrorKind::TimedOut, 0));
                     }
-                    // (the last timeouts inner gets: another thread's would lift the limit)
                     let ms = Some(left.div_ceil(1000) as u32);
-                    let mut last = self.last_word.lock();
-                    *last = true;
                     self.inner.set_timeouts(ms, ms);
                     drop(last);
                     self.inner.write_all_by(b, Some(end))
