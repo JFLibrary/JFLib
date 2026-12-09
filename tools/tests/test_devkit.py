@@ -487,8 +487,10 @@ class ApiDiffTest(Temp):
     def test_doc_hidden(self):
         """#[doc(hidden)] keeps a name out of API.md and the snapshot (docs/VERSIONING.md): alone or
         among other attributes, under its doc comment; items, methods (those of a hidden type too),
-        trait members, fields, variants, impl blocks, macros; a hidden module or pub use is no path
-        to what it names, a pub use that is not hidden still is"""
+        trait members, fields, variants, impl blocks, macros, the impls of a hidden trait; a module
+        hidden from outside or inside (#![doc(hidden)]) or a hidden pub use is no path to what it
+        names, nor is a pub use of the hidden module; a pub use that is not hidden still reaches an
+        item of a hidden module (a file or inline), also one beside a hidden use of the same text"""
         lib = """//! demo
 /// documented, then hidden
 #[doc(hidden)]
@@ -542,26 +544,46 @@ pub use private::hook_reexported;
 pub use private::keep_reexported;
 #[doc(hidden)]
 pub use outside::HookOutside;
+#[doc(hidden)]
+pub mod inl { pub fn keep_inline() {} pub fn hook_inline_mod() {} }
+pub use inl::keep_inline;
+pub use crate::quiet as q;
+mod plats;
+#[cfg(windows)]
+pub use plats::keep_cfg;
+#[cfg(target_os = "linux")]
+#[doc(hidden)]
+pub use plats::keep_cfg;
+pub mod inner_file;
+pub mod inner_inline { #![doc(hidden)] pub fn hook_inner_inline() {} }
+#[doc(hidden)]
+pub trait HookTrait {}
+impl HookTrait for Shown {}
 """
         files = {"lib.rs": lib, "quiet.rs": "pub fn hook_in_module() {}\npub fn keep_through_use() {}\n",
-                 "private.rs": "pub fn hook_reexported() {}\npub fn keep_reexported() {}\n"}
-        keep = ("Shown", "keep_field", "keep_method", "Keep", "keep_member", "keep_through_use", "keep_reexported")
+                 "private.rs": "pub fn hook_reexported() {}\npub fn keep_reexported() {}\n",
+                 "plats.rs": "pub fn keep_cfg() {}\n", "inner_file.rs": "//! hidden\n#![doc(hidden)]\npub fn hook_inner_file() {}\n"}
+        keep = ("Shown", "keep_field", "keep_method", "Keep", "keep_member", "keep_through_use", "keep_reexported",
+                "keep_inline", "keep_cfg")
         with self.library({"demo": files}):
             text, _w = gendoc.generate()
             lines = apidiff.current_lines()
         hidden = ("hook_fn", "hook_inline", "HOOK_CONST", "HOOK_STATIC", "HookAlias", "HookType", "hook_type_method",
                   "HookEnum", "hook_field", "hook_method", "hook_impl_method", "HookVariant", "hook_member", "hook_macro",
-                  "hook_in_module", "hook_reexported", "HookOutside")
+                  "hook_in_module", "hook_reexported", "HookOutside", "hook_inline_mod", "hook_inner_file",
+                  "hook_inner_inline", "HookTrait")
         for name in hidden:
             self.assertNotIn(name, text)
         for name in keep:
             self.assertIn(name, text)
         self.assertEqual([ln for ln in lines if any(name in ln[0] + ln[2] for name in hidden)], [])
         paths = {ln[0] for ln in lines}
-        self.assertFalse(any(p.startswith("demo::quiet") for p in paths))
         for name in ("demo::Shown", "demo::Shown.keep_field", "demo::Shown::keep_method", "demo::Kind::Keep",
-                     "demo::Tr::keep_member", "demo::keep_through_use", "demo::keep_reexported"):
+                     "demo::Tr::keep_member", "demo::keep_through_use", "demo::keep_reexported", "demo::keep_inline",
+                     "demo::keep_cfg"):
             self.assertIn(name, paths)
+        for gone in ("demo::quiet", "demo::q::", "demo::inl", "demo::inner_file", "demo::inner_inline"):
+            self.assertFalse(any(p.startswith(gone) for p in paths), gone)
 
     @contextlib.contextmanager
     def library(self, crates):

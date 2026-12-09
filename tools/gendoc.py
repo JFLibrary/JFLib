@@ -20,7 +20,9 @@ What ends up in API.md, per crate (the CRATES table below sets order and groupin
 modules, items re-exported with `pub use` (globs too, through private modules), pub methods
 of public types, every method of a public trait.  Left out, as rustdoc does and as
 docs/VERSIONING.md says: whatever is marked #[doc(hidden)] -- items, methods, trait members,
-fields, variants, impl blocks; a hidden `pub mod` or `pub use` is no path to what it names.
+fields, variants, impl blocks; a module hidden so (or by #![doc(hidden)] inside), a hidden `pub
+use` and a `pub use` of a hidden module are no path to what they name, while a `pub use` that is
+not hidden still reaches an item of a hidden module (is_hidden: not #[cfg_attr(.., doc(hidden))]).
 An item's text is its /// comment; consts, fields and variants also take the // comment that
 ends their line, consts the plain // lines right above them.  Files of #[cfg(windows)] / #[cfg(target_os = "linux")] /
 #[cfg(target_vendor = "apple")] modules are marked (Windows) / (Linux) / (Apple).  A module
@@ -325,7 +327,9 @@ DOC_ATTR = re.compile(r"#\[\s*doc\s*\((.*)\)\s*\]$")
 
 def is_hidden(attrs):
     """#[doc(hidden)] among the (squashed) attributes: not part of the public API
-    (docs/VERSIONING.md), so neither in API.md nor in the API snapshot (apidiff.py)"""
+    (docs/VERSIONING.md), so neither in API.md nor in the API snapshot (apidiff.py).
+    #[cfg_attr(COND, doc(hidden))] does not count: no cfg is evaluated here, so an item hidden
+    only under a condition stays listed (in the snapshot too, the safe side)"""
     for a in attrs:
         m = DOC_ATTR.match(a)
         if m and "hidden" in (p.strip() for p in m.group(1).split(",")):
@@ -458,6 +462,19 @@ class Parser:
             else:
                 notes = []
         return title, notes
+
+    def inner_attrs(self, start, end):
+        """the #![..] attributes at the start of a file or block body, written as #[..]"""
+        c = self.clean
+        out, pos = [], start
+        while True:
+            while pos < end and c[pos].isspace():
+                pos += 1
+            if not c.startswith("#![", pos):
+                return out
+            e = match_close(c, pos + 2)
+            out.append("#[" + squash(self.src[pos + 3:e + 1]))
+            pos = e + 1
 
     def items(self, start, end):
         """the items between start and end (the file or a block body)"""
@@ -608,16 +625,17 @@ class Module:
         self.items = []         # every item but mod / use (source order)
         self.children = {}      # name -> [Module]: one per cfg variant (`mod native` per platform)
         self.inline = []        # inline child modules (mod x { .. }) in source order
-        self.uses = []          # (vis, [(segments, alias, glob)], text)
-        self.hidden_uses = set()    # the text of each #[doc(hidden)] pub use
+        self.uses = []          # (vis, [(segments, alias, glob)], text, #[doc(hidden)])
         self.header = []
-        # #[doc(hidden)] pub mod: no path into it (an item it holds is public only through a pub use)
+        # #[doc(hidden)] pub mod (or #![doc(hidden)] inside): no path into it (an item it holds is
+        # public only through a pub use)
         self.hidden = item is not None and is_hidden(item.attrs)
 
 
 def load_module(path, name, parent, cfg, vis, files, item=None):
     mod = Module(path, name, parent, cfg, vis, item)
     p = Parser(path)
+    mod.hidden = mod.hidden or is_hidden(p.inner_attrs(0, len(p.clean)))
     files.append(mod)
     mod.header = p.header()
     child_dir = path.parent if path.name in ("lib.rs", "mod.rs") else path.parent / path.stem
@@ -634,6 +652,7 @@ def fill_module(mod, p, items, child_dir, file_dir, files):
         if it.kind == "mod":
             if it.body is not None:                             # mod name { .. }
                 sub = Module(mod.path, it.name, mod, it.cfg, it.vis, it)
+                sub.hidden = sub.hidden or is_hidden(p.inner_attrs(*it.body))
                 mod.children.setdefault(it.name, []).append(sub)
                 mod.inline.append(sub)
                 fill_module(sub, p, p.items(*it.body), child_dir / it.name, file_dir, files)
@@ -648,9 +667,7 @@ def fill_module(mod, p, items, child_dir, file_dir, files):
             if f.exists():
                 mod.children.setdefault(it.name, []).append(load_module(f, it.name, mod, it.cfg, it.vis, files, it))
         elif it.kind == "use":
-            mod.uses.append((it.vis, parse_use(it.sig), it.sig))
-            if is_hidden(it.attrs):
-                mod.hidden_uses.add(it.sig)
+            mod.uses.append((it.vis, parse_use(it.sig), it.sig, is_hidden(it.attrs)))
         elif it.kind not in ("extern_crate", "extern_block", "other"):
             mod.items.append(it)
 
@@ -735,8 +752,8 @@ class Crate:
             for ch in variants:
                 if ch.vis == "pub" and not ch.hidden:
                     self.visit_ns(ch)
-        for vis, trees, text in mod.uses:
-            if vis != "pub" or text in mod.hidden_uses:
+        for vis, trees, text, hidden in mod.uses:
+            if vis != "pub" or hidden:
                 continue
             ext = False
             for segs, alias, glob in trees:
@@ -747,7 +764,7 @@ class Crate:
                         self.flatten(target, True)
                     elif not glob and len(rest) == 1:
                         self.mark(target, rest[0])
-                    elif not glob and not rest:
+                    elif not glob and not rest and not target.hidden:
                         self.visit_ns(target)
             if ext and not via_use and (mod, text) not in self.external:
                 self.external.append((mod, text))
@@ -767,7 +784,7 @@ class Crate:
             found = True
         if found or depth > 8:
             return
-        for vis, trees, text in mod.uses:
+        for _vis, trees, _text, _hidden in mod.uses:
             for segs, alias, glob in trees:
                 for target, rest in self.resolve(mod, segs):
                     if target is None:
@@ -1001,7 +1018,8 @@ class Writer:
 
     # ---- sections
     def module_body(self, crate, f, show, header=True):
-        """header block, re-exports of other crates, items, inline modules"""
+        """header block, re-exports of other crates, items, inline modules (a hidden one too when
+        a pub use reaches into it)"""
         if header and f.header:
             self.p("```text", *f.header, "```", "")
         for m, text in crate.external:
@@ -1009,7 +1027,7 @@ class Writer:
                 self.p(f"Re-exports: {code(re.sub(r'^pub use ', '', text))}", "")
         self.items(crate, f, f.items, show)
         for sub in f.inline:
-            if id(sub) not in crate.ns:
+            if not (id(sub) in crate.ns or sub.hidden and has_public(crate, sub)):
                 continue
             self.p(f"**{code('mod ' + sub.name)}**" + (f" *({sub.cfg})*" if sub.cfg and sub.cfg != f.cfg else ""),
                    "")
@@ -1029,7 +1047,7 @@ def has_public(crate, f):
     for it in f.items:
         if id(it) in crate.reach or (it.kind == "impl" and public_methods(crate, it)):
             return True
-    return any(m is f for m, _ in crate.external) or any(id(s) in crate.ns and has_public(crate, s)
+    return any(m is f for m, _ in crate.external) or any((id(s) in crate.ns or s.hidden) and has_public(crate, s)
                                                        for s in f.inline)
 
 

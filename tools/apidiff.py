@@ -324,8 +324,8 @@ class PathWalk:
                 for ch in variants:
                     if ch.vis == "pub" and not ch.hidden:
                         self.export(c, ch, f"{path}::{name}")
-            for vis, trees, text in mod.uses:
-                if vis == "pub" and text not in mod.hidden_uses:
+            for vis, trees, text, hid in mod.uses:
+                if vis == "pub" and not hid:
                     for segs, alias, glob in trees:
                         self.reexport(c, mod, strip_self(segs), alias, glob, path)
         finally:
@@ -344,7 +344,7 @@ class PathWalk:
                 self.cross(c, tc, (dest, via, mod, glob), self.export, tc, target, path)
             elif not glob and len(rest) == 1:
                 self.cross(c, tc, (dest, via, mod, glob), self.mark, tc, target, rest[0], dest)
-            elif not glob and not rest:
+            elif not glob and not rest and not target.hidden:
                 self.cross(c, tc, (dest, via, mod, glob), self.export, tc, target, dest)
 
     def cross(self, c, tc, record, fn, *args):
@@ -392,7 +392,7 @@ class PathWalk:
     @staticmethod
     def imported(mod, name):
         """the path a `use` of mod (not a glob) brings in as `name`, or None"""
-        for _vis, trees, _text in mod.uses:
+        for _vis, trees, _text, _hidden in mod.uses:
             for segs, alias, glob in trees:
                 segs = strip_self(segs)
                 if not glob and segs and (alias or segs[-1]) == name and segs != [name]:
@@ -414,11 +414,12 @@ class PathWalk:
                     self.add(it, m, path, c)
                     found = True
         for ch in mod.children.get(name, ()):
-            self.export(c, ch, path)
+            if not ch.hidden:
+                self.export(c, ch, path)
             found = True
         if found or depth > 8:
             return
-        for vis, trees, text in mod.uses:
+        for _vis, trees, _text, _hidden in mod.uses:
             for segs, alias, glob in trees:
                 segs = strip_self(segs)
                 if not glob and (alias or (segs[-1] if segs else "")) != name:
@@ -431,7 +432,7 @@ class PathWalk:
                         self.cross(c, tc, None, self.mark, tc, target, name, path, depth + 1)
                     elif not glob and len(rest) == 1:
                         self.cross(c, tc, (path, via, mod, False), self.mark, tc, target, rest[0], path, depth + 1)
-                    elif not glob and not rest:
+                    elif not glob and not rest and not target.hidden:
                         self.cross(c, tc, (path, via, mod, False), self.export, tc, target, path)
 
 
@@ -511,6 +512,10 @@ def crate_lines(crate, kind="full"):
         crates.setdefault(c.name, c)
     own = {it.name for m in crate.all_modules() for it in m.items if it.kind in TYPE_KINDS}
     for c in crates.values():
+        traits = [it for m in c.all_modules() for it in m.items if it.kind == "trait"]
+        # the impls of a #[doc(hidden)] trait are hidden too (by name in the impl's crate; a name
+        # that a visible trait of the crate has as well keeps them)
+        hidden_traits = {t.name for t in traits if hidden(t)} - {t.name for t in traits if not hidden(t)}
         homes = {}                                  # type name -> {module path}: same name, other type?
         if c is not crate:
             for m in c.all_modules():
@@ -535,6 +540,8 @@ def crate_lines(crate, kind="full"):
                 tpath = here or cands[0][1]
                 if is_trait:
                     trait = re.split(r"\bfor\b", impl_head(it.sig), maxsplit=1)[0]
+                    if re.sub(r"<.*", "", trait).strip().split("::")[-1] in hidden_traits:
+                        continue
                     out.append((tpath, "impl", "impl " + trait.strip(), flags_of(it)))
                     continue
                 for m in it.members:
