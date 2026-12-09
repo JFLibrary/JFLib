@@ -1,11 +1,16 @@
-// Die Arten der Pflanzen (Spiel 2, Welle 4b): Bäume einer Flussstadt um 1912 und ihre Maße, Büsche, Hecken, Gras; dazu ihre
+// Die Arten der Pflanzen (Spiel 2, Welle 4b; Kronen nach Stil 1 seit der Runde nach Welle 4): Bäume einer Flussstadt um 1912 und ihre Maße, Büsche, Hecken, Gras; dazu ihre
 // Materialien (die erzeugten Texturen von modeltool: bark, foliage, leaves, grass; texgen_pflanzen.rs).
 //
-//   art(name)        die Maße einer Baumart: hoehe (m), stamm_h (bis zum Ansatz der Krone), stamm_r, krone_r, ballen (wie
-//                    viele), ballen_r (Anteil des Kronenradius), ballen_h (Stauchung), unten (wie weit die Ballen die Schale
-//                    hinab reichen: 1 oben, -1 unten), aeste (Hauptäste), biege (wie weit sich ein Ast hebt, Anteil seiner
-//                    Länge), lappen (Wurzeln um den Fuß), karten (Blattkarten je Ballen), karte (ihre Größe, m), fruechte
-//                    (je Ballen), frucht_r
+//   art(name)        die Maße einer Baumart: hoehe (m, der Scheitel der Hülle der Krone), stamm_h (bis zum Ansatz der Krone),
+//                    stamm_r, krone_r (der Halbmesser der Hülle), form (ei, kuppel, offen, schirm, hoch: die Hülle je Höhe),
+//                    leit (ein Leittrieb trägt die oberste Masse), massen (wie viele Laubmassen), masse_r (ihr Halbmesser,
+//                    Anteil von krone_r), klumpen (je Masse, mit dem Kern), klumpen_r (Anteil von masse_r), kern_r (der Kern,
+//                    Anteil von masse_r), kissen (Höhe eines Klumpens zu seiner Breite), luecke (wie weit die Massen hinaus
+//                    rücken: Lücken in der Krone), steil (wie sehr sich die Äste heben), knorrig (Knicke der Äste, Anteil ihrer
+//                    Länge), ast_r (die Hauptäste, Anteil des Kopfs des Stamms), u_unten, u_oben (die Massen zwischen diesen
+//                    Höhen der Krone), lappen (Wurzeln um den Fuß), karten (Blattkarten je Klumpen), karte (ihre Größe, m),
+//                    fruechte (je Klumpen), frucht_r; m_hoehe, m_krone: der gebaute Baum im Mittel über die Samen 1 bis 16
+//                    (masse_messen.jfs), was pflanzen.masse() sagt
 //   materialien()    alle Materialien der Pflanzen festlegen
 //   NAMEN            die Baumarten
 //
@@ -15,21 +20,30 @@
 let NAMEN = ["linde", "kastanie", "platane", "apfel", "birne"]
 
 let _ARTEN = {
-  // Winterlinde: eiförmige, dichte Krone, glatte bis längsrissige graue Rinde, kleine herzförmige Blätter
-  linde: {name: "linde", hoehe: 16.0, stamm_h: 3.8, stamm_r: 0.42, krone_r: 4.4, ballen: 28, ballen_r: 0.4, ballen_h: 0.9, unten: -0.75,
-          aeste: 6, biege: 0.18, lappen: 5, karten: 22, karte: 1.2, fruechte: 0, frucht_r: 0.0},
-  // Rosskastanie: breite, gewölbte Krone, große Blätter, dunkle, schuppige Rinde
-  kastanie: {name: "kastanie", hoehe: 15.0, stamm_h: 3.2, stamm_r: 0.36, krone_r: 6.2, ballen: 24, ballen_r: 0.43, ballen_h: 0.72, unten: -0.4,
-             aeste: 7, biege: 0.22, lappen: 6, karten: 20, karte: 1.4, fruechte: 0, frucht_r: 0.0},
-  // Platane: hohe, offene Krone (weniger, größere Ballen), Rinde in Platten (Oliv, Creme, Grau)
-  platane: {name: "platane", hoehe: 18.0, stamm_h: 4.8, stamm_r: 0.34, krone_r: 6.4, ballen: 18, ballen_r: 0.4, ballen_h: 0.78, unten: -0.45,
-            aeste: 6, biege: 0.12, lappen: 5, karten: 24, karte: 1.3, fruechte: 0, frucht_r: 0.0},
-  // Apfel: niedriger, knorriger Stamm, runde Krone mit hängenden Ästen, rote Äpfel
-  apfel: {name: "apfel", hoehe: 5.6, stamm_h: 1.5, stamm_r: 0.14, krone_r: 2.7, ballen: 13, ballen_r: 0.48, ballen_h: 0.78, unten: -0.6,
-          aeste: 5, biege: 0.1, lappen: 4, karten: 16, karte: 0.7, fruechte: 4, frucht_r: 0.045},
-  // Birne: schlanke, hochovale Krone, grüngelbe Birnen
-  birne: {name: "birne", hoehe: 8.0, stamm_h: 1.9, stamm_r: 0.16, krone_r: 2.3, ballen: 14, ballen_r: 0.5, ballen_h: 1.15, unten: -0.55,
-          aeste: 5, biege: 0.14, lappen: 4, karten: 16, karte: 0.7, fruechte: 3, frucht_r: 0.05},
+  // Winterlinde: hohe, dichte, eiförmige bis herzförmige Krone mit Leittrieb und vielen kleinen Massen (feines Laub), glatte
+  // bis längsrissige graue Rinde, kleine herzförmige Blätter
+  linde: {name: "linde", m_hoehe: 16.5, m_krone: 5.8, hoehe: 17.0, stamm_h: 3.6, stamm_r: 0.42, krone_r: 4.3, form: "ei", leit: true, massen: 11, masse_r: 0.34,
+          klumpen: 7, klumpen_r: 0.5, kern_r: 0.72, kissen: 0.8, luecke: 0.12, steil: 0.75, knorrig: 0.0, ast_r: 0.48,
+          u_unten: 0.08, u_oben: 0.74, lappen: 5, karten: 12, karte: 1.2, fruechte: 0, frucht_r: 0.0},
+  // Rosskastanie: breite, schwere Kuppel aus großen Laubmassen auf wenigen starken Ästen, dunkelgrün, große gefingerte
+  // Blätter, dunkle, schuppige Rinde
+  kastanie: {name: "kastanie", m_hoehe: 13.5, m_krone: 9.2, hoehe: 15.0, stamm_h: 3.0, stamm_r: 0.5, krone_r: 6.6, form: "kuppel", leit: false, massen: 8, masse_r: 0.42,
+             klumpen: 7, klumpen_r: 0.52, kern_r: 0.76, kissen: 0.72, luecke: 0.0, steil: 0.45, knorrig: 0.03, ast_r: 0.8,
+             u_unten: 0.04, u_oben: 0.58, lappen: 6, karten: 14, karte: 1.6, fruechte: 0, frucht_r: 0.0},
+  // Platane: hohe, offene, unregelmäßige Krone, wenige Massen weit auseinander (große Lücken), krumme Äste, Rinde in Platten
+  // (Oliv, Creme, Grau), gelappte Blätter
+  platane: {name: "platane", m_hoehe: 16.9, m_krone: 9.3, hoehe: 18.0, stamm_h: 4.6, stamm_r: 0.36, krone_r: 6.6, form: "offen", leit: false, massen: 8, masse_r: 0.38,
+            klumpen: 7, klumpen_r: 0.52, kern_r: 0.72, kissen: 0.75, luecke: 0.22, steil: 0.62, knorrig: 0.07, ast_r: 0.72,
+            u_unten: 0.14, u_oben: 0.7, lappen: 5, karten: 14, karte: 1.4, fruechte: 0, frucht_r: 0.0},
+  // Apfel: kleine, breite, niedrige Krone auf einem kurzen, knorrigen Stamm, die Äste fast waagrecht, im Sommer grüne bis
+  // halbrote Äpfel
+  apfel: {name: "apfel", m_hoehe: 5.7, m_krone: 4.2, hoehe: 5.6, stamm_h: 1.4, stamm_r: 0.15, krone_r: 3.1, form: "schirm", leit: false, massen: 6, masse_r: 0.4,
+          klumpen: 6, klumpen_r: 0.5, kern_r: 0.7, kissen: 0.72, luecke: 0.05, steil: 0.3, knorrig: 0.05, ast_r: 0.6,
+          u_unten: 0.22, u_oben: 0.68, lappen: 4, karten: 10, karte: 0.8, fruechte: 3, frucht_r: 0.04},
+  // Birne: schmalere, aufrechte Krone, die Äste steil, grüne Birnen
+  birne: {name: "birne", m_hoehe: 8.4, m_krone: 3.0, hoehe: 8.2, stamm_h: 1.8, stamm_r: 0.17, krone_r: 2.3, form: "hoch", leit: true, massen: 8, masse_r: 0.34,
+          klumpen: 5, klumpen_r: 0.5, kern_r: 0.72, kissen: 0.85, luecke: 0.04, steil: 0.9, knorrig: 0.04, ast_r: 0.55,
+          u_unten: 0.12, u_oben: 0.7, lappen: 4, karten: 10, karte: 0.8, fruechte: 2, frucht_r: 0.045},
 }
 
 /// die Maße einer Baumart (ein Name aus NAMEN)
@@ -48,23 +62,24 @@ let _MATERIAL = [
   ["rinde_birne", {texture: "bark", color: "#4a4038", color2: "#1f1915", tile: 0.6, wear: 0.4, count: 13, seed: 5}],
   ["rinde_busch", {texture: "bark", color: "#6a5c4c", color2: "#2e2620", tile: 0.4, wear: 0.3, count: 6, seed: 6}],
   // Laub als Masse (deckend) und als Karten (ausgeschnitten)
-  ["laub_linde", {texture: "foliage", color: "#557532", color2: "#1d2c12", tile: 0.9, count: 9, seed: 1}],
-  ["blatt_linde", {texture: "leaves", color: "#5d7d36", tile: 1.2, count: 6, seed: 1}],
-  ["laub_kastanie", {texture: "foliage", color: "#47682a", color2: "#16240f", tile: 1.2, count: 5, seed: 2}],
-  ["blatt_kastanie", {texture: "leaves", color: "#4f7030", tile: 1.4, count: 4, seed: 2}],
-  ["laub_platane", {texture: "foliage", color: "#67853a", color2: "#22321a", tile: 1.1, count: 6, seed: 3}],
-  ["blatt_platane", {texture: "leaves", color: "#6c8a3d", tile: 1.3, count: 5, seed: 3}],
-  ["laub_apfel", {texture: "foliage", color: "#5b7c35", color2: "#1e2d13", tile: 0.6, count: 10, seed: 4}],
-  ["blatt_apfel", {texture: "leaves", color: "#62833a", tile: 0.7, count: 7, seed: 4}],
-  ["laub_birne", {texture: "foliage", color: "#4f7431", color2: "#1a2a12", tile: 0.6, count: 10, seed: 5}],
-  ["blatt_birne", {texture: "leaves", color: "#577a34", tile: 0.7, count: 7, seed: 5}],
-  ["laub_busch", {texture: "foliage", color: "#5c7a38", color2: "#1c2a14", tile: 0.5, count: 9, seed: 6}],
-  ["blatt_busch", {texture: "leaves", color: "#65843e", tile: 0.4, count: 7, seed: 6}],
-  ["laub_hecke", {texture: "foliage", color: "#4d6c2c", color2: "#18260f", tile: 0.5, count: 14, seed: 7}],
+  ["laub_linde", {texture: "foliage", color: "#5a7a33", color2: "#1b2a10", tile: 1.1, count: 112, seed: 1}],
+  ["blatt_linde", {texture: "leaves", color: "#516f2f", tile: 1.0, count: 111, seed: 1}],
+  ["laub_kastanie", {texture: "foliage", color: "#3e5d25", color2: "#111d0a", tile: 1.5, count: 206, seed: 2}],
+  ["blatt_kastanie", {texture: "leaves", color: "#3b5a24", tile: 1.4, count: 207, seed: 2}],
+  ["laub_platane", {texture: "foliage", color: "#6d8b3b", color2: "#24341a", tile: 1.3, count: 307, seed: 3}],
+  ["blatt_platane", {texture: "leaves", color: "#637f36", tile: 1.2, count: 305, seed: 3}],
+  ["laub_apfel", {texture: "foliage", color: "#5b7d36", color2: "#1d2c13", tile: 0.7, count: 410, seed: 4}],
+  ["blatt_apfel", {texture: "leaves", color: "#547333", tile: 0.7, count: 409, seed: 4}],
+  ["laub_birne", {texture: "foliage", color: "#4c6f2f", color2: "#172810", tile: 0.7, count: 410, seed: 5}],
+  ["blatt_birne", {texture: "leaves", color: "#49682c", tile: 0.7, count: 409, seed: 5}],
+  ["laub_busch", {texture: "foliage", color: "#5c7a38", color2: "#1c2a14", tile: 0.6, count: 110, seed: 6}],
+  ["blatt_busch", {texture: "leaves", color: "#587537", tile: 0.45, count: 109, seed: 6}],
+  ["laub_hecke", {texture: "foliage", color: "#4d6c2c", color2: "#18260f", tile: 0.5, count: 414, seed: 7}],
+  ["blatt_hecke", {texture: "leaves", color: "#557530", tile: 0.3, count: 409, seed: 7}],
   ["gras", {texture: "grass", color: "#6b8a3a", tile: 0.5, count: 26, seed: 8}],
   // Früchte
-  ["frucht_apfel", {color: "#b83a24", roughness: 0.45}],
-  ["frucht_birne", {color: "#b8b04a", roughness: 0.5}],
+  ["frucht_apfel", {color: "#9a7a2c", roughness: 0.45}],
+  ["frucht_birne", {color: "#8fa040", roughness: 0.5}],
 ]
 
 /// alle Materialien der Pflanzen festlegen

@@ -475,3 +475,28 @@ boxes along strokes:
 - **Streaming** (`--zellen OUT --zeigen DIR`): `--bytes-je-bild N` puts at most N bytes of textures up per frame
   (`CellScene::set_bytes_per_update`), `--reservieren SIZE` makes the arrays' room for every texture first
   (`CellScene::reserve_textures`), `--stufen [--fade B]` reads the levels of a world baked with `--stufen`.
+
+## Compact cells, one world from several runs, greenery in style 1 (game 2, round after wave 4)
+
+```sh
+modeltool SCENE.jfs --zellen OUT                          # the cells in version 2 (compact) unless --zellformat 1
+modeltool SCENE.jfs --zellen OUT --normalen 8 --lz4       # 8-bit normals, LZ4 instead of Zstandard 3 (--zstd N)
+modeltool stadt.jfs --param i0=-4 --param k0=-1 --zellen OUT --anhaengen --nur-zellen -4,-1,-4,-1   # a block into a world
+modeltool --zellen OUT --zeigen DIR --gegen OTHER [--sicht NAME:X,Y,Z:X,Y,Z[:FOV] ...]  # two worlds from the same views
+modeltool --zellen OUT --zeigen DIR --flug X,Y,Z:X,Y,Z --flugbilder 6 --no-pictures     # a flight anywhere, pictures on the way
+modeltool --park DIR --pflanzen OLD_FOLDER                # the park with the plants of another folder (an older state)
+modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind of plant side by side
+```
+
+- **Version 2 of the cell file** (lib/game `cellfile/compact.rs`, docs/GAMECORE.md "Kompakte Zellen"): positions in 16 or 24
+  bits on a power-of-two grid per mesh (at most 0.12 mm off), octahedral normals, uv in 16-bit steps or f32, indices as
+  differences, the colliders lossless with their trees (physics `TriMesh::with_tree`), every section Zstandard 3 (or LZ4).
+  The market's cells: 76.9 MB -> 9.8 MB, loading 3.8 times faster. `--zellformat 1` writes version 1 byte for byte as before.
+- **Appending** (`--anhaengen`): the world in OUT is read; the run's textures with the same bytes and colour space and its
+  materials equal after that are taken, the others added (a texture under a name of its own if the name is taken); cells of
+  the same id are replaced; `--nur-zellen` writes only the block a run is for. The script's printed lines (the town's
+  "Anker ...") go to the console.
+- **The cells' table** (`--zeigen`): the file's version, decoding, the collision (built in version 1, checked from its tree in
+  version 2), what the streamer's load takes, memory, the vertices on the GPU and what a quantized vertex format would take.
+- **Plants** (apps/game2/content/pflanzen, README there): crowns of leaf masses with gaps on visible limbs, each kind by its
+  outline and leaves (`texgen_pflanzen.rs`: `count` from 100 gives the leaf's outline in the hundreds), bushes to the ground.

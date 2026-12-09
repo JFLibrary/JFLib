@@ -11,7 +11,8 @@
 //                      first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
 //                      Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
 //                      within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
-//   Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes
+//   Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes (a version-2
+//                      file's meshes from their stored trees, not built)
 //   CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
 //                      the rest of the world are not touched (World::add / remove change no other body's results)
 //
@@ -272,14 +273,30 @@ pub struct Cell {
 
 impl Cell {
     /// a cell's data -> its bodies built (a mesh's tree, its edges as the file gives them), the raw collider data dropped
-    pub fn build(mut data: CellData, file_bytes: usize) -> Result<Cell, FormatError> {
+    pub fn build(data: CellData, file_bytes: usize) -> Result<Cell, FormatError> {
+        Cell::build_with_trees(data, Vec::new(), file_bytes)
+    }
+
+    /// (GAME2 round after wave 4) a cell's data and the meshes CellData::decode_with_trees made from the trees its file
+    /// stores (per collider; None or missing: built here as Cell::build does) -> its bodies, the raw collider data dropped.
+    /// A mesh from its tree is the one Cell::build makes, bit for bit, without building it (a compact cell's collision in
+    /// linear time)
+    pub fn build_with_trees(mut data: CellData, trees: Vec<Option<TriMesh>>, file_bytes: usize) -> Result<Cell, FormatError> {
         let o = Vec3::from(data.origin());
         let mut bodies = Vec::with_capacity(data.colliders.len());
+        let mut trees = trees.into_iter();
         for c in &mut data.colliders {
             let rot = Quat::new(c.rot[0], c.rot[1], c.rot[2], c.rot[3]);
             let iso = Iso::new(o + Vec3::from(c.pos), rot);
-            let shape = match &mut c.shape {
-                ColliderShape::Mesh { positions, indices, flags } => {
+            let given = trees.next().flatten();
+            let shape = match (&mut c.shape, given) {
+                (ColliderShape::Mesh { positions, indices, flags }, Some(m)) => {
+                    *positions = Vec::new();
+                    *indices = Vec::new();
+                    *flags = Vec::new();
+                    Shape::mesh(m)
+                }
+                (ColliderShape::Mesh { positions, indices, flags }, None) => {
                     let opt = physics::MeshOptions::default();
                     let m = if flags.is_empty() { TriMesh::with_options(positions, indices, &opt) } else { TriMesh::with_edge_flags(positions, indices, flags, &opt) };
                     let m = m.map_err(|e| FormatError::Invalid(alloc::format!("a collision mesh: {e:?}")))?;
@@ -288,7 +305,7 @@ impl Cell {
                     *flags = Vec::new();
                     Shape::mesh(m)
                 }
-                ColliderShape::Box { half } => Shape::cuboid(Vec3::from(*half)),
+                (ColliderShape::Box { half }, _) => Shape::cuboid(Vec3::from(*half)),
             };
             bodies.push(CellBody { shape, iso, layers: c.layers });
         }
@@ -314,8 +331,9 @@ impl Cell {
 
 impl Asset for Cell {
     fn decode(bytes: &[u8], _files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> Result<Cell, String> {
-        let data = CellData::decode(bytes).map_err(|e| alloc::format!("{e}"))?;
-        Cell::build(data, bytes.len()).map_err(|e| alloc::format!("{e}"))
+        // (a version-2 file's colliders come with their trees: nothing to build)
+        let (data, trees) = CellData::decode_with_trees(bytes).map_err(|e| alloc::format!("{e}"))?;
+        Cell::build_with_trees(data, trees, bytes.len()).map_err(|e| alloc::format!("{e}"))
     }
 }
 

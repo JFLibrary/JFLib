@@ -127,7 +127,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
   <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
-  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
+  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
@@ -79314,6 +79314,19 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
   used.  A piece of a larger surface (a cell of a streamed world) built with the flags [`active_edge_flags`]
   computed over the whole surface meets a shape at its open border as the whole mesh would: the edge it shares with
   the next piece stays flat.  IndexCount also when `flags` does not have one byte per triangle
+- **`fn tree_order(&self) -> &[u32]`**
+  (GAME2 round after wave 4) the tree's order of the triangles: per stored triangle its index in the caller's list.  With
+  [`TriMesh::nodes`] what [`TriMesh::with_tree`] takes to make the mesh again without building its tree
+- **`fn with_tree(positions: &[[f32; 3]], indices: &[u32], flags: &[u8], opt: &MeshOptions, order: &[u32], nodes: &[BvhNode]) -> Result<TriMesh, MeshError>`**
+  (GAME2 round after wave 4) the mesh a build made, from its tree instead of building one: the same positions, indices
+  and flags (empty: its own active edges at `opt.active_edge_cos`, as [`TriMesh::with_options`]; else one byte per
+  triangle as [`TriMesh::with_edge_flags`]), the tree's order ([`TriMesh::tree_order`]) and nodes ([`TriMesh::nodes`])
+  of a mesh built from them.  Checked, not trusted (a file may hold them): the order names each triangle with an area
+  once; the nodes are one tree from node 0 (an inner node's children after it, every node reached once, no deeper than
+  the traversals' stack), its leaves hold every stored triangle once, every box is the box of what lies in it (equal as
+  numbers: the sign of a zero is the caller's, as the build left it).  Then the mesh is the built one, bit for bit, in
+  linear time.  IndexCount for counts that do not fit, IndexRange for an order or a tree that is not one, NotFinite.
+  `opt.max_leaf` is not used
 - **`fn triangle_count(&self) -> usize`**
   the number of triangles in the caller's list (with the ones left out for having no area)
 - **`fn stored_triangle_count(&self) -> usize`**
@@ -81207,6 +81220,13 @@ cases: every truncation, bit flips, forged counts).  The hash catches a flipped 
 
 The files hold no paths: a cell of id (x, z) is cells/X_Z.cell beside the pack, a texture tex/NAME.ktx2, NAME of
 a-z 0-9 _ - only (a pack cannot name a file outside its folder).
+
+(GAME2 round after wave 4, S15) Version 2 of the cell file (cellfile/compact.rs): the same cell with its meshes
+quantized (positions in 16- or 24-bit steps of the mesh's grid, normals octahedral, uv in 16-bit steps or f32, indices as
+differences), its colliders lossless with their trees, every section compressed (Zstandard or LZ4).
+CellData::encode_compact writes it, CellData::decode reads both versions, CellData::decode_with_trees also gives the
+colliders' meshes made from their stored trees (cells::Cell takes them: loading builds no tree).  The pack is the same
+for both.
 ```
 
 ```rust
@@ -81245,6 +81265,9 @@ PACK_HASH_AT: usize = 32
 - **`fn file_hash(b: &[u8], at: usize) -> u64`**
   a file's hash: FNV-1a over its bytes in words of 8 (the last one padded with zeros), the hash's own 8 bytes at `at`
   taken as zeros, then the length
+
+- **`fn cell_version(b: &[u8]) -> Result<u32, FormatError>`**
+  (GAME2 round after wave 4) the version of a cell file (1 or 2), from its header (the body is not looked at)
 
 - **`struct CellMesh`**
   a mesh of a cell: one normal and one uv per position, three indices per triangle (counter-clockwise from outside),
@@ -81320,8 +81343,17 @@ PACK_HASH_AT: usize = 32
   meshes through their placement's corners, a collider by its points or corners)
 - **`fn encode(&self) -> Vec<u8>`**
   the cell file's bytes
+- **`fn encode_compact(&self, o: &CompactOptions) -> Vec<u8>`**
+  (GAME2 round after wave 4) the cell file's bytes in version 2 (cellfile/compact.rs): the meshes quantized, the
+  colliders lossless with their trees, the sections compressed as `o` says.  decode() gives the cell back with every
+  position within half a step of its mesh's grid (position_grid), unit normals within the octahedral map's cell, uv
+  within half a step or exact, everything else exact
+- **`fn decode_with_trees(b: &[u8]) -> Result<(CellData, Vec<Option<physics::TriMesh>>), FormatError>`**
+  (GAME2 round after wave 4) a cell file of either version -> the cell and, per collider, its mesh made from the tree
+  the file stores (physics::TriMesh::with_tree: checked in linear time, the same mesh as Cell::build makes; None for
+  a box, a version-1 file, a mesh stored without its tree)
 - **`fn decode(b: &[u8]) -> Result<CellData, FormatError>`**
-  a cell file's bytes -> the cell (never panics; refuses what is wrong)
+  a cell file's bytes -> the cell (never panics; refuses what is wrong); either version
 
 - **`struct CellHeader`**
   a cell file's header: what a streamer reads without the body
@@ -81335,7 +81367,7 @@ PACK_HASH_AT: usize = 32
 **`impl CellHeader`**
 
 - **`fn read(b: &[u8]) -> Result<CellHeader, FormatError>`**
-  the header of a cell file (the body is not looked at)
+  the header of a cell file of either version (the body is not looked at)
 
 - **`enum AlphaMode`**
   how a material's alpha works (glTF's alphaMode)
@@ -81423,6 +81455,73 @@ PACK_HASH_AT: usize = 32
 - **`fn decode(b: &[u8]) -> Result<Pack, FormatError>`**
   a pack's bytes -> the pack (never panics; refuses what is wrong)
 
+### `game/src/cellfile/compact.rs`
+
+Source: [`lib/game/src/cellfile/compact.rs`](../../../lib/game/src/cellfile/compact.rs)
+
+```text
+compact -- (GAME2 round after wave 4, decision S15) version 2 of the cell file: the same cell as version 1, its meshes
+quantized and every section compressed (docs/GAMECORE.md "Kompakte Zellen")
+
+The header is version 1's (128 bytes, the same fields, the version 2) with the sections' decompressed length in bytes
+120..128 (never 0: a header that says 2 with zeros there is a version-1 header with another number, an unknown
+version).  The body: sections as in version 1 (a tag, a length, the bytes, padded to 4), each section's bytes a codec
+(1 LZ4, 2 Zstandard: lib/compress's ids), three zero bytes, its decompressed length and the compressed bytes.
+
+  QMSH   the meshes.  Per mesh its counts, a mode (positions in 16 or 24 bits, normals in 16 or 8 bits, uv quantized
+         or as f32), the grid of its positions and of its uv, then the streams: positions as steps of 2^k from the grid's
+         origin (position_grid: 16 bits with k the smallest that holds the mesh's extent in 65534 steps and its largest
+         coordinate in 2^24 - 2^16; where that step would be coarser than 2^-12 m, 24 bits with the step 2^-12 or the
+         smallest that holds the mesh in 2^24 - 2 steps: the decoded value (q + o) * 2^k is exact in f32, the error at most
+         half a step on each axis: 0.12 mm up to 2 km from the cell's corner, a surface 1 mm over another stays over it),
+         normals in the octahedral map (the
+         nearest of four cells), uv as 16-bit steps like the positions or as f32 where a step would be coarser than
+         2^-11, indices as the zigzag difference to the one before in LEB128.  Each 16-bit stream as differences to the
+         vertex before, its low bytes then its high bytes (the compressor sees runs of small numbers).
+  INST   the instances as version 1 writes them.
+  QCOL   the colliders: placements as in version 1; a mesh's positions lossless (f32: the physics' bits do not change;
+         each axis as differences of the bits, in byte planes), its indices like the meshes', its flags; and its tree
+         (physics::TriMesh::nodes and tree_order of the mesh built at bake time: each node's first and count, the
+         order, the zeros of the boxes that are -0) so loading checks it in linear time instead of building it
+         (TriMesh::with_tree).  The boxes are not stored: they are the boxes of the triangles in each node.
+
+decode never panics and refuses what is wrong (every count against what is left, every decompressed length exact, every
+index in range, the tree by TriMesh::with_tree); gametest's group cells2 cuts, flips and forges it.
+```
+
+```rust
+/// the compact format's version
+VERSION: u32 = 2
+/// the most a cell's sections may hold decompressed (1 GiB)
+MAX_RAW: u64 = 1 << 30
+```
+
+- **`enum CellCodec`**
+  how sections are compressed
+  - `Lz4` -- LZ4 blocks: the fastest decoding, larger files
+  - `Zstd(i32)` -- Zstandard at this level (1 ..= 19)
+
+- **`struct CompactOptions`**
+  how a cell is written in version 2 (CellData::encode_compact)
+  - `normal_bits: u8` -- the normals' bits per value in the octahedral map: 16 or 8
+  - `uv_step_log2: i32` -- uv in 16-bit steps when a step is at most 2^uv_step_log2 (else f32, lossless)
+  - `codec: CellCodec`
+  - `trees: bool` -- the colliders' trees stored, so loading checks them instead of building them
+
+- **`fn grid_exponent(lo: f64, hi: f64) -> i32`**
+  the grid's exponent for values lo ..= hi: the smallest k with (hi - lo) / 2^k &lt;= 65534 and max(|lo|, |hi|) / 2^k &lt;=
+  2^24 - 2^16 (an origin and its 16-bit steps within 2^24: every value exact in f32)
+
+```rust
+/// the coarsest step of positions in 16 bits (2^-12 m: a quarter of a millimetre); a mesh that would need a coarser one is
+/// written in 24 bits
+POSITION_STEP_LOG2: i32 = -12
+```
+
+- **`fn position_grid(lo: [f64; 3], hi: [f64; 3]) -> (i32, u8)`**
+  the grid of a mesh's positions, from the box of its positions (min, max per axis) -> (k, bits): the step 2^k and 16 or 24
+  bits per value (see the module header); the error of every decoded coordinate is at most 2^(k - 1)
+
 ### `game/src/cells.rs`
 
 Source: [`lib/game/src/cells.rs`](../../../lib/game/src/cells.rs)
@@ -81441,7 +81540,8 @@ him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und 
                      first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
                      Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
                      within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
-  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes
+  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes (a version-2
+                     file's meshes from their stored trees, not built)
   CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
                      the rest of the world are not touched (World::add / remove change no other body's results)
 
@@ -81537,8 +81637,13 @@ ORIGIN_STEP: f64 = 512.0
 
 **`impl Cell`**
 
-- **`fn build(mut data: CellData, file_bytes: usize) -> Result<Cell, FormatError>`**
+- **`fn build(data: CellData, file_bytes: usize) -> Result<Cell, FormatError>`**
   a cell's data -> its bodies built (a mesh's tree, its edges as the file gives them), the raw collider data dropped
+- **`fn build_with_trees(mut data: CellData, trees: Vec<Option<TriMesh>>, file_bytes: usize) -> Result<Cell, FormatError>`**
+  (GAME2 round after wave 4) a cell's data and the meshes CellData::decode_with_trees made from the trees its file
+  stores (per collider; None or missing: built here as Cell::build does) -> its bodies, the raw collider data dropped.
+  A mesh from its tree is the one Cell::build makes, bit for bit, without building it (a compact cell's collision in
+  linear time)
 - **`fn memory_bytes(&self) -> usize`**
   the bytes it holds in memory: its meshes' vectors and its colliders (a mesh's vertices, triangles and tree)
 

@@ -17,12 +17,22 @@
 //
 // The files hold no paths: a cell of id (x, z) is cells/X_Z.cell beside the pack, a texture tex/NAME.ktx2, NAME of
 // a-z 0-9 _ - only (a pack cannot name a file outside its folder).
+//
+// (GAME2 round after wave 4, S15) Version 2 of the cell file (cellfile/compact.rs): the same cell with its meshes
+// quantized (positions in 16- or 24-bit steps of the mesh's grid, normals octahedral, uv in 16-bit steps or f32, indices as
+// differences), its colliders lossless with their trees, every section compressed (Zstandard or LZ4).
+// CellData::encode_compact writes it, CellData::decode reads both versions, CellData::decode_with_trees also gives the
+// colliders' meshes made from their stored trees (cells::Cell takes them: loading builds no tree).  The pack is the same
+// for both.
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::cells::CellId;
+
+mod compact;
+pub use compact::{CellCodec, CompactOptions, MAX_RAW, POSITION_STEP_LOG2, VERSION as COMPACT_VERSION, grid_exponent, position_grid};
 
 /// the first 8 bytes of a cell file
 pub const CELL_MAGIC: [u8; 8] = *b"JFCELL\r\n";
@@ -273,8 +283,13 @@ fn section<'a>(list: &[([u8; 4], &'a [u8])], tag: &[u8; 4]) -> Result<Option<&'a
     Ok(found)
 }
 
-/// the header's common part: magic, version, header length -> the reader after it
+/// the header's common part: magic, version (1), header length -> the reader after it
 fn open<'a>(b: &'a [u8], magic: &[u8; 8], header: usize) -> Result<(Reader<'a>, &'a [u8]), FormatError> {
+    open_versions(b, magic, header, &[FORMAT_VERSION]).map(|(r, rest, _)| (r, rest))
+}
+
+/// the header's common part with the versions a reader knows -> the reader after it, the body, the version
+fn open_versions<'a>(b: &'a [u8], magic: &[u8; 8], header: usize, known: &[u32]) -> Result<(Reader<'a>, &'a [u8], u32), FormatError> {
     if b.len() < 16 {
         return Err(if b.len() >= 8 && &b[..8] != magic { FormatError::Magic } else { FormatError::Truncated });
     }
@@ -284,7 +299,7 @@ fn open<'a>(b: &'a [u8], magic: &[u8; 8], header: usize) -> Result<(Reader<'a>, 
     let mut r = Reader::new(b);
     r.take(8)?;
     let version = r.u32()?;
-    if version != FORMAT_VERSION {
+    if !known.contains(&version) {
         return Err(FormatError::Version(version));
     }
     let hlen = r.u32()? as usize;
@@ -294,7 +309,22 @@ fn open<'a>(b: &'a [u8], magic: &[u8; 8], header: usize) -> Result<(Reader<'a>, 
     if b.len() < header {
         return Err(FormatError::Truncated);
     }
-    Ok((r, &b[header..]))
+    Ok((r, &b[header..], version))
+}
+
+/// (version 2) the sections' decompressed length from a cell file's header (bytes 120..128; 0 in version 1)
+fn header_raw_len(b: &[u8]) -> Result<u64, FormatError> {
+    if b.len() < CELL_HEADER {
+        return Err(FormatError::Truncated);
+    }
+    let mut r = Reader::new(&b[120..CELL_HEADER]);
+    r.u64()
+}
+
+/// (GAME2 round after wave 4) the version of a cell file (1 or 2), from its header (the body is not looked at)
+pub fn cell_version(b: &[u8]) -> Result<u32, FormatError> {
+    CellHeader::read(b)?;
+    Ok(u32::from_le_bytes([b[8], b[9], b[10], b[11]]))
 }
 
 /// the body after a header that gives its length and the file's hash: exactly that long, the hash right
@@ -621,9 +651,33 @@ impl CellData {
         h.b
     }
 
-    /// a cell file's bytes -> the cell (never panics; refuses what is wrong)
+    /// (GAME2 round after wave 4) the cell file's bytes in version 2 (cellfile/compact.rs): the meshes quantized, the
+    /// colliders lossless with their trees, the sections compressed as `o` says.  decode() gives the cell back with every
+    /// position within half a step of its mesh's grid (position_grid), unit normals within the octahedral map's cell, uv
+    /// within half a step or exact, everything else exact
+    pub fn encode_compact(&self, o: &CompactOptions) -> Vec<u8> {
+        compact::encode(self, o)
+    }
+
+    /// (GAME2 round after wave 4) a cell file of either version -> the cell and, per collider, its mesh made from the tree
+    /// the file stores (physics::TriMesh::with_tree: checked in linear time, the same mesh as Cell::build makes; None for
+    /// a box, a version-1 file, a mesh stored without its tree)
+    pub fn decode_with_trees(b: &[u8]) -> Result<(CellData, Vec<Option<physics::TriMesh>>), FormatError> {
+        let head = CellHeader::read(b)?;
+        if cell_version(b)? == COMPACT_VERSION {
+            return compact::decode(b, true);
+        }
+        let n = head.counts.colliders as usize;
+        let cell = CellData::decode(b)?;
+        Ok((cell, (0..n).map(|_| None).collect()))
+    }
+
+    /// a cell file's bytes -> the cell (never panics; refuses what is wrong); either version
     pub fn decode(b: &[u8]) -> Result<CellData, FormatError> {
         let head = CellHeader::read(b)?;
+        if cell_version(b)? == COMPACT_VERSION {
+            return compact::decode(b, false).map(|x| x.0);
+        }
         let body = body_checked(b, &b[CELL_HEADER..], head.body_len, head.hash, CELL_HASH_AT)?;
         let list = sections(body)?;
         let mut cell = CellData::new(head.id, head.size);
@@ -814,9 +868,9 @@ pub struct CellHeader {
 }
 
 impl CellHeader {
-    /// the header of a cell file (the body is not looked at)
+    /// the header of a cell file of either version (the body is not looked at)
     pub fn read(b: &[u8]) -> Result<CellHeader, FormatError> {
-        let (mut r, _) = open(b, &CELL_MAGIC, CELL_HEADER)?;
+        let (mut r, _, version) = open_versions(b, &CELL_MAGIC, CELL_HEADER, &[FORMAT_VERSION, COMPACT_VERSION])?;
         let id = CellId::new(r.i32()?, r.i32()?);
         let size = r.f64()?;
         if !(size.is_finite() && size > 0.0) {
@@ -836,8 +890,14 @@ impl CellHeader {
             collision_triangles: r.u64()?,
             vertices: r.u64()?,
         };
-        if r.take(CELL_HEADER - 120)?.iter().any(|&x| x != 0) {
+        let rest = r.take(CELL_HEADER - 120)?;
+        if version == FORMAT_VERSION && rest.iter().any(|&x| x != 0) {
             return Err(bad("the header's reserved bytes"));
+        }
+        // (version 2: the sections' decompressed length, never 0; a header that says 2 with zeros there is a version-1
+        // header with another number)
+        if version == COMPACT_VERSION && rest.iter().all(|&x| x == 0) {
+            return Err(FormatError::Version(version));
         }
         Ok(CellHeader { id, size, body_len, hash, bounds: (lo, hi), counts })
     }

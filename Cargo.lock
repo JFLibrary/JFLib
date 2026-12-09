@@ -629,6 +629,7 @@ version = "0.1.0"
 dependencies = [
  "jflib-base",
  "jflib-build",
+ "jflib-compress",
  "jflib-game",
  "jflib-game-render3d",
  "jflib-geom",
@@ -1022,6 +1023,7 @@ name = "jflib-game"
 version = "0.2.2"
 dependencies = [
  "jflib-base",
+ "jflib-compress",
  "jflib-netchan",
  "jflib-physics",
  "jflib-plat",
