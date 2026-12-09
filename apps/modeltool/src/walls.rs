@@ -15,7 +15,7 @@
 // How it works (deterministic like the fit check: f64, + - * / and the square root, every list in a fixed order):
 //   - the walls: the triangles of the wall parts that stand upright (|n.y| < 0.05), grouped into planes (the same part,
 //     the same outward normal, the same offset within a centimetre), each plane rastered in cells of `cell` m;
-//   - a cell is plain when a ray from 0.6 m in front of it straight at it meets nothing before the wall and the wall
+//   - a cell is plain when a ray from 0.7 m in front of it straight at it meets nothing before the wall and the wall
 //     there is a wall part's face looking out (a neighbour's wall on the same plane, met from inside, covers it; any
 //     other part in front of it or on it is a detail: a window, a frame, a beam, a shutter, a sign, a pipe, paint);
 //   - the largest square of plain cells; only when it reaches `side` is visibility asked: a cell is seen when one of
@@ -43,7 +43,8 @@ const GRID: f64 = 1.0;
 /// the grid of the ground's top faces
 const GROUND_GRID: f64 = 2.0;
 /// a ray to see a cell's detail starts this far in front of it
-const DEPTH: f64 = 0.6;
+/// (more than the town's 0.65 m, within which a neighbour covers a wall: a gap that narrow is no place to look from)
+const DEPTH: f64 = 0.7;
 /// the fan of rays that ask whether a cell is seen: the cosine and sine of 0, 15, 30, 45, 60, 75 degrees
 const FAN: [(f64, f64); 11] = [
     (1.0, 0.0),

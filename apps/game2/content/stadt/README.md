@@ -238,7 +238,8 @@ python apps/game2/content/stadt/stadt_zellen.py build/release/win/modeltool.exe 
 **Die Prüfung der kahlen Wände** (nach Welle 4, S16; `modeltool --waende`, `walls.rs`, die Regeln in `waende.txt`): jede Wand,
 die man von öffentlichem Raum aus sieht (Straße, Platz, Gasse, Weg, Grün, Ufer), trägt kein kahles Quadrat von 2,5 m: dort
 ist eine Öffnung oder ein Teil vor ihr (Fenster, Rahmen, Laden, Balken, Gesims, Schild, Rohr, Malerei). Eine Wand ist kahl,
-wo Strahlen aus 60 cm vor ihr (fünf je Feld von 25 cm) nichts vor ihr treffen; gesehen, wo ein waagrechter Strahl von ihr
+wo Strahlen aus 70 cm vor ihr (fünf je Feld von 25 cm) nichts vor ihr treffen (eine Wand, vor der näher ein Nachbar
+steht, sieht man nicht: die Stadt deckt sie bis 0,65 m); gesehen, wo ein waagrechter Strahl von ihr
 (gerade und bis 75 Grad zur Seite) über öffentlichen Boden geht, bevor er auf etwas trifft (Bäume, Masten, Laternen und
 Draht verdecken nichts), bis 20 m weit. Ein Lauf einer Zelle baut die Häuser bis 25 m um sie als Hüllen dazu (`--param
 rand=25`), damit die Häuser am Rand nicht frei stehen; Befunde zählen nur in der Zelle (`--waende-bereich`). Ausnahmen

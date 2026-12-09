@@ -484,7 +484,7 @@ boxes along strokes:
   opening or a detail in front of it. The rules are a text file beside the script (`waende.txt`, or `--waende-regeln`):
   `wand` the plain wall parts, `oeffentlich` and `privat` the ground, `durchsichtig` what one sees through (trees, masts,
   wires), `seite`, `raster`, `weit`, and `ausnahme PART reason` (the reason is required). A wall is rastered in cells of
-  `raster` m; a cell is plain when five rays from 60 cm in front of it (its middle and four points around it, so that
+  `raster` m; a cell is plain when five rays from 70 cm in front of it (its middle and four points around it, so that
   nothing 9 cm wide slips between them) meet only the wall's own outward face; a plain square asks whether it is seen:
   eleven level rays (the normal and 15 to 75 degrees to either side) that cross public ground before anything opaque,
   within `weit` m. `--waende-bereich` counts only findings in that area (a cell built with a margin of houses around it).
