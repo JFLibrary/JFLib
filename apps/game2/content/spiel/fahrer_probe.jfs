@@ -1,0 +1,213 @@
+// Probe (Spiel 2, nach Welle 4, S14): kann die Figur der Stilprobe am Steuer des Tourenwagens sitzen, die Füße an den
+// Pedalen, die Hände am Kranz des Lenkrads?  Wagen und Figur kommen unverändert aus ../stilprobe; die Pose rechnet dieses
+// Skript (Beine mit dem Kosinussatz vom Hüftgelenk zum Knöchel über dem Pedal, Arme als Scharnier wie figur_bau.jfs).
+// Ein Werkzeug, kein Modell des Spiels: es hat kein model.expect_fit und kein model.expect_motion, damit es den Bau und die
+// Suite nicht bricht; die Befunde zeigen --pruefen und --bewegung.
+//
+//   modeltool fahrer_probe.jfs --pruefen --cameras                 die Passung mit Prüfbogen, die Bilder der fünf Kameras
+//   modeltool fahrer_probe.jfs --bewegung --posen fahren             die Prüfung der Bewegung der Pose
+//   --param fuss=bogen|ballen|boden   der Fuß mit dem Gewölbe oder dem Ballen auf der Platte des Pedals, oder flach auf
+//                                     dem Boden davor (az: z des Knöchels)
+//   --param hz=-0.17 hy=0.985         das Hüftgelenk im Wagen (z, y; die Mitte des Fahrers bei x = -0,32 vor dem Lenkrad)
+//   --param lehne=6 becken=0          der Rumpf nach hinten geneigt (Grad, negativ: vor), das Becken nach hinten gekippt
+//   --param rad=neu rad_y rad_z rad_neigung pedale   ein höheres, steileres Lenkrad und verschobene Pedale (Vorschlag)
+//
+// Ergebnis am 09.12.2026 (docs/GAME2.md, „Nach Welle 4: Spiel"): Mit diesem Wagen geht es nicht.  Das Polster liegt bei
+// y = 0,90 (26 cm über dem Boden), der Kranz des Lenkrads (Mitte bei y = 1,24, z = 0,39, 55 Grad geneigt) reicht unten bis
+// y = 1,06 bei z = 0,26 bis 0,29, die Platten der Pedale liegen bei y = 0,80, z = 0,46.  Mit den Füßen auf den Pedalen
+// stehen die Knie bei y = 1,23 bis 1,29, und die Schienbeine kreuzen die untere Hälfte des Kranzes (die Passung: lenkrad
+// 58 mm in figur hose; die Zehen 31 mm in der Stirnwand); flach auf dem Boden davor 39 mm.  An den Kranz bei 9 und 3 Uhr
+// reichen die Hände von der Lehne aus nicht (Schulter bis Handgelenk 0,57 m, der Arm 0,52 m): wer vorrückt, schiebt die
+// Knie tiefer in ihn (59 mm).  Auch mit einem höheren Lenkrad (rad=neu, rad_y=1.42, rad_z=0.38) und 6 cm zurückgesetzten
+// Pedalen, das in der Passung nichts mehr trifft, beugen sich Hüfte und Knie über 91 Grad (100 und 94): mehr, als Linear
+// Blend Skinning an der Figur hält (die Prüfung der Bewegung: 64 und 67 % des Querschnitts).  Der Platz des Fahrers muss
+// mit der Figur neu gebaut werden (Sitz höher oder weiter hinten, Pedale tiefer und weiter vorn, das Lenkrad höher und
+// steiler): eine Änderung der Stilprobe, nur mit dem Ja des Nutzers.
+let mat = import("../stilprobe/material.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let fig = import("../stilprobe/figur_bau.jfs")
+let auto = import("../stilprobe/auto_bau.jfs")
+model.name("Probe: die Figur am Steuer des Wagens")
+mat.all()
+// (ein Vorschlag, nicht der Wagen: --param rad=neu setzt Lenkrad, Säule und Hupenball höher und steiler, das Rohr der
+// Hupe fällt weg; --param pedale=DZ verschiebt die Pedale entlang z)
+let rad_neu = params.get("rad", "") == "neu"
+let RC0 = vec(-0.32, 1.24, 0.39)
+let RC1 = vec(-0.32, params.get("rad_y", 1.44), params.get("rad_z", 0.40))
+let RNEIG = params.get("rad_neigung", 65)
+let pdz = params.get("pedale", 0.0)
+let umbau = fn(p) {
+  if rad_neu && (p.name == "lenkrad" || p.name == "lenksaeule" || p.name == "hupe ball") {
+    return p.m.move(-RC0.x, -RC0.y, -RC0.z).rotate_x(-(RNEIG - 55)).move(RC1.x, RC1.y, RC1.z)
+  }
+  if rad_neu && p.name == "hupe rohr" { return nil }
+  if p.name == "pedale" { return p.m.move(0, 0, pdz) }
+  return p.m
+}
+let wagen = []
+for p in auto.bauen() {
+  let m = umbau(p)
+  if m != nil { wagen.push(ht.teil(m, p.mat, p.name)) }
+}
+ht.add(wagen, fn(m) { return m })
+let f = fig.bauen()
+ht.add(f.teile, fn(m) { return m })
+fig.skin(f.skelett)
+model.surface(["figur haut", "figur hemd", "figur weste", "figur hose", "figur nagel"])
+
+// ---- die Rechnung der Posen wie in figur_bau.jfs (_lage, _scharnier, _drall sind dort privat)
+let _I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+fn mm(a, b) { return [[a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] for j in 0..3] for i in 0..3] }
+fn mt(m) { return [[m[j][i] for j in 0..3] for i in 0..3] }
+fn mv(m, v) { return vec(m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z, m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z, m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z) }
+fn rot(a, grad) {
+  let n = a.normalized()
+  let c = math.cos_deg(grad)
+  let s = math.sin_deg(grad)
+  let t = 1 - c
+  return [[t * n.x * n.x + c, t * n.x * n.y - s * n.z, t * n.x * n.z + s * n.y],
+          [t * n.x * n.y + s * n.z, t * n.y * n.y + c, t * n.y * n.z - s * n.x],
+          [t * n.x * n.z - s * n.y, t * n.y * n.z + s * n.x, t * n.z * n.z + c]]
+}
+fn euler(e) { return mm(rot(vec(0, 0, 1), e[2]), mm(rot(vec(0, 1, 0), e[1]), rot(vec(1, 0, 0), e[0]))) }
+fn bogen(a, b) {
+  let ax = a.cross(b)
+  let l = ax.length()
+  if l < 1e-12 { return _I }
+  return rot(ax / l, math.atan2(l, a.dot(b)) * 180 / math.pi)
+}
+fn drall(ruhe, seite, ziel, soll) {
+  let a = vec(ziel).normalized()
+  let p1 = mv(bogen(vec(ruhe).normalized(), a), vec(seite))
+  p1 = (p1 - a * p1.dot(a)).normalized()
+  let q = vec(soll)
+  q = (q - a * q.dot(a)).normalized()
+  return math.atan2(p1.cross(q).dot(a), p1.dot(q)) * 180 / math.pi
+}
+// die Knochen aus figur_bau.jfs (_knochen), die eine Pose hier dreht, Eltern vor Kindern
+fn knochen(sk) {
+  let par = {pelvis: "root", spine_01: "pelvis", spine_02: "spine_01", spine_03: "spine_02", neck: "spine_03", head: "neck"}
+  let out = [{name: "root", head: sk.head("root"), tail: sk.tail("root")}]
+  for b in ["pelvis", "spine_01", "spine_02", "spine_03", "neck", "head"] { out.push({name: b, parent: par[b], head: sk.head(b), tail: sk.tail(b)}) }
+  for n in ["_l", "_r"] {
+    out.push({name: "clavicle${n}", parent: "spine_03", head: sk.head("clavicle${n}"), tail: sk.tail("clavicle${n}")})
+    out.push({name: "upperarm${n}", parent: "clavicle${n}", head: sk.head("upperarm${n}"), tail: sk.tail("upperarm${n}")})
+    out.push({name: "forearm${n}", parent: "upperarm${n}", head: sk.head("forearm${n}"), tail: sk.tail("forearm${n}")})
+    out.push({name: "hand${n}", parent: "forearm${n}", head: sk.head("hand${n}"), tail: sk.tail("hand${n}")})
+    out.push({name: "thigh${n}", parent: "pelvis", head: sk.head("thigh${n}"), tail: sk.tail("thigh${n}")})
+    out.push({name: "calf${n}", parent: "thigh${n}", head: sk.head("calf${n}"), tail: sk.tail("calf${n}")})
+    out.push({name: "foot${n}", parent: "calf${n}", head: sk.head("foot${n}"), tail: sk.tail("foot${n}")})
+  }
+  return out
+}
+fn lage(kn, pose) {
+  let welt = {}
+  for b in kn {
+    let par = b.get("parent", nil)
+    let pr = par == nil ? _I : welt[par].rot
+    let e = pose.get(b.name, nil)
+    let r = pr
+    if e != nil {
+      if type(e) == "list" {
+        r = mm(pr, euler(e))
+      } else {
+        let to = vec(e.aim).normalized()
+        r = mm(rot(to, e.get("twist", 0)), bogen((vec(b.tail) - vec(b.head)).normalized(), to))
+      }
+    }
+    let kopf = par == nil ? vec(b.head) : welt[par].kopf + mv(welt[par].rot, vec(b.head) - welt[par].ruhe)
+    welt[b.name] = {rot: r, kopf: kopf, ruhe: vec(b.head), ende: vec(b.tail)}
+  }
+  return welt
+}
+fn scharnier(sk, pose, s, S, E, W) {
+  let n = s > 0 ? "_l" : "_r"
+  let du0 = (sk.head("forearm${n}") - sk.head("upperarm${n}")).normalized()
+  let df0 = (sk.head("hand${n}") - sk.head("forearm${n}")).normalized()
+  let h0 = df0.cross(vec(0, 0, 1)).normalized()
+  let dU = (E - S).normalized()
+  let dF = (W - E).normalized()
+  let h = dU.cross(dF)
+  if h.length() < 1e-6 { h = mv(bogen(du0, dU), h0) }
+  h = h.normalized()
+  let hu = (h0 - du0 * h0.dot(du0)).normalized()
+  let hf = (h0 - df0 * h0.dot(df0)).normalized()
+  pose["upperarm${n}"] = {aim: dU, twist: drall(du0, hu, dU, h)}
+  pose["forearm${n}"] = {aim: dF, twist: drall(df0, hf, dF, h)}
+}
+
+let fuss = params.get("fuss", "bogen")
+let hz = params.get("hz", -0.17)
+let hy = params.get("hy", 0.985)
+let lean = params.get("lehne", 6)
+// die Wurzel: die Hüftgelenke bei (x -0,32 ± 0,092, hy, hz) im Wagen
+let W = vec(-0.32, hy - 0.94, hz)
+let sk = f.skelett
+let kn = knochen(sk)
+let becken = params.get("becken", 0)
+let pose = {pelvis: [-becken, 0, 0], spine_01: [(becken - lean) / 3, 0, 0], spine_02: [(becken - lean) / 3, 0, 0], spine_03: [(becken - lean) / 3, 0, 0], neck: [lean * 0.6, 0, 0], head: [lean * 0.5, 0, 0]}
+let LO = (sk.head("calf_l") - sk.head("thigh_l")).length()
+let LU = (sk.head("foot_l") - sk.head("calf_l")).length()
+for s in [1, -1] {
+  let n = s > 0 ? "_l" : "_r"
+  let H = sk.head("thigh${n}")
+  // das Ziel des Knöchels im Wagen, dann im Bezug der Figur
+  let px = s > 0 ? -0.22 : -0.42
+  let A = vec(px, 0.897, 0.449 + pdz)
+  let fdir = vec(0, -0.423, 0.906)
+  if fuss == "ballen" { A = vec(px, 0.933, 0.372 + pdz) }
+  if fuss == "boden" { A = vec(px, 0.72, params.get("az", 0.28)); fdir = vec(0, -0.15, 1) }
+  A = A - W
+  let d = (A - H).length()
+  assert(d < LO + LU, "das Bein reicht nicht: ${d}")
+  let al = (LO * LO - LU * LU + d * d) / (2 * d)
+  let h = math.sqrt(LO * LO - al * al)
+  let e = (A - H).normalized()
+  let up = vec(0, 1, 0)
+  let perp = (up - e * up.dot(e)).normalized()
+  let K = H + e * al + perp * h
+  pose["thigh${n}"] = {aim: K - H}
+  pose["calf${n}"] = {aim: A - K}
+  // der Fuß entlang der Platte (Zehen 25 Grad nach unten); in Ruhe zeigt er 20,8 Grad nach unten
+  let rot = math.atan2(-fdir.y, fdir.z) * 180 / math.pi
+  pose["foot${n}"] = {aim: vec(0, -math.sin_deg(20.8 + rot), math.cos_deg(20.8 + rot))}
+  print("Bein ${n}: Knie ${K + W}, Knöchel ${A + W}, Beugung ${180 - math.acos((LO * LO + LU * LU - d * d) / (2 * LO * LU)) * 180 / math.pi}")
+}
+// die Arme: die Handgelenke 7,5 cm vor dem Kranz bei 9 und 3 Uhr (die Hände um ihn)
+let NG = rad_neu ? RNEIG : 55
+let RC = rad_neu ? RC1 : RC0
+let C = vec(RC.x, RC.y - 0.018 * math.cos_deg(NG), RC.z + 0.018 * math.sin_deg(NG))
+let U = vec(0, math.sin_deg(NG), math.cos_deg(NG))
+let NA = vec(0, math.cos_deg(NG), -math.sin_deg(NG))
+let w0 = lage(kn, pose)
+for s in [1, -1] {
+  let n = s > 0 ? "_l" : "_r"
+  let griff = C + vec(s * 0.2, 0, 0) - W
+  let S = w0["upperarm${n}"].kopf
+  let Wr = griff + NA * 0.03 - vec(s * 0.075, 0, 0) - U * 0.01
+  let a = (sk.head("forearm${n}") - sk.head("upperarm${n}")).length()
+  let b = (sk.head("hand${n}") - sk.head("forearm${n}")).length()
+  let dv = Wr - S
+  let d = dv.length()
+  print("Arm ${n}: Schulter ${S + W}, Handgelenk ${Wr + W}, Abstand ${d} (Arm ${a + b})")
+  let dd = math.min(d, a + b - 0.001)
+  let along = (a * a - b * b + dd * dd) / (2 * dd)
+  let hh = math.sqrt(math.max(0, a * a - along * along))
+  let dir = dv / d
+  let pol = vec(s * 0.5, -1, -0.2)
+  let pp = (pol - dir * pol.dot(dir)).normalized()
+  scharnier(sk, pose, s, S, S + dir * along + pp * hh, S + dir * dd)
+  fig.beuge_finger(pose, s, [[55, 65, 40], [58, 68, 42], [60, 70, 44], [62, 72, 46]])
+  fig.beuge_daumen(pose, s, 20, 30, [15, 10])
+}
+model.pose(f.skelett, pose, W)
+model.motion_pose("fahren", f.skelett, pose, W)
+model.allow("figur hose", ["vorn sitz", "vorn pfeifen", "vorn lehne"], 0.03)
+model.allow(["figur weste", "figur hemd"], ["vorn pfeifen", "vorn lehne"], 0.03)
+model.allow(["figur sohle *", "figur stiefel *"], ["pedale", "karosserie"], 0.01)
+model.allow(["figur haut", "figur nagel"], "lenkrad", 0.02)
+model.camera("fahrerseite", [-1.25, 1.35, 0.05], [-0.32, 1.1, 0.12], 45, 1600, 1100)
+model.camera("beifahrerseite", [1.5, 1.55, 0.0], [-0.32, 1.15, 0.1], 40, 1600, 1100)
+model.camera("vorn", [-0.25, 1.75, 2.3], [-0.32, 1.2, 0.0], 35, 1600, 1100)
+model.camera("hinten_oben", [-0.05, 2.35, -1.5], [-0.32, 1.1, 0.25], 40, 1600, 1100)
+model.camera("beine", [-1.0, 1.5, 0.8], [-0.32, 1.05, 0.3], 40, 1600, 1100)
