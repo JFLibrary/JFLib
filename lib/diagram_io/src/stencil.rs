@@ -223,6 +223,9 @@ pub const LAYERS: &[(&str, [&str; 5])] = &[
     ("Entities", ["Entitäten", "Entities", "Entidades", "Entità", "Entités"]),
     ("Relationships", ["Beziehungen", "Relationships", "Relaciones", "Relazioni", "Relations"]),
     ("Categories", ["Kategorien", "Categories", "Categorías", "Categorie", "Catégories"]),
+    ("Table Inheritance", ["Tabellenvererbung", "Table inheritance", "Herencia de tablas", "Ereditarietà di tabelle", "Héritage de tables"]),
+    ("Type Inheritance", ["Typvererbung", "Type inheritance", "Herencia de tipos", "Ereditarietà di tipi", "Héritage de types"]),
+    ("Composite Types", ["Zusammengesetzte Typen", "Composite types", "Tipos compuestos", "Tipi composti", "Types composites"]),
     ("Web Site Map Shapes", ["Websiteübersicht", "Web site map shapes", "Formas de mapa del sitio web", "Forme mappa del sito", "Formes de plan de site"]),
     ("Controls", ["Steuerelemente", "Controls", "Controles", "Controlli", "Contrôles"]),
     ("Common Icons", ["Allgemeine Symbole", "Common icons", "Iconos comunes", "Icone comuni", "Icônes courantes"]),
@@ -239,6 +242,10 @@ pub const LAYERS: &[(&str, [&str; 5])] = &[
     ("Window", ["Fenster", "Window", "Ventana", "Finestra", "Fenêtre"]),
     ("Space", ["Raum", "Space", "Espacio", "Spazio", "Espace"]),
     ("Column", ["Stütze", "Column", "Columna", "Pilastro", "Poteau"]),
+    ("Beam", ["Unterzug", "Beam", "Viga", "Trave", "Poutre"]),
+    ("Opening Element", ["Öffnungselement", "Opening element", "Elemento de abertura", "Elemento di apertura", "Élément d'ouverture"]),
+    ("Grid Line", ["Rasterlinie", "Grid line", "Línea de rejilla", "Linea della griglia", "Ligne de grille"]),
+    ("Grid Origin", ["Rasterursprung", "Grid origin", "Origen de la rejilla", "Origine della griglia", "Origine de la grille"]),
     ("Stair", ["Treppe", "Stair", "Escalera", "Scala", "Escalier"]),
     ("Landing", ["Podest", "Landing", "Rellano", "Pianerottolo", "Palier"]),
     ("Ramp", ["Rampe", "Ramp", "Rampa", "Rampa", "Rampe"]),
@@ -253,9 +260,11 @@ pub const LAYERS: &[(&str, [&str; 5])] = &[
     ("Furniture", ["Möbel", "Furniture", "Mobiliario", "Arredi", "Mobilier"]),
     ("Movable Furnishings", ["Bewegliche Einrichtung", "Movable furnishings", "Mobiliario móvil", "Arredi mobili", "Mobilier mobile"]),
     ("Non-Movable Furnishings", ["Feste Einrichtung", "Non-movable furnishings", "Mobiliario fijo", "Arredi fissi", "Mobilier fixe"]),
+    ("Humans", ["Personen", "Humans", "Personas", "Persone", "Personnes"]),
     ("Equipment", ["Geräte", "Equipment", "Equipamiento", "Attrezzature", "Équipement"]),
     ("Electrical Appliance", ["Elektrogeräte", "Electrical appliance", "Electrodomésticos", "Elettrodomestici", "Appareils électriques"]),
     ("Computer", ["Computer", "Computer", "Equipos", "Computer", "Ordinateurs"]),
+    ("Printer", ["Drucker", "Printer", "Impresoras", "Stampanti", "Imprimantes"]),
     ("HVAC", ["HLK", "HVAC", "Climatización", "HVAC", "CVC"]),
     ("Flow Equipment", ["Anlagenteile", "Flow equipment", "Equipos de flujo", "Apparecchiature di flusso", "Équipements de flux"]),
     ("Flow Segment", ["Leitungsabschnitte", "Flow segment", "Segmentos de flujo", "Segmenti di flusso", "Segments de flux"]),
@@ -263,6 +272,7 @@ pub const LAYERS: &[(&str, [&str; 5])] = &[
     ("Flow Terminal", ["Endgeräte", "Flow terminal", "Terminales de flujo", "Terminali", "Terminaux"]),
     ("Flow Controller", ["Stellglieder", "Flow controller", "Reguladores de flujo", "Regolatori di flusso", "Régulateurs de débit"]),
     ("Piping", ["Rohrleitungen", "Piping", "Tuberías", "Tubazioni", "Tuyauterie"]),
+    ("Built in Accessory", ["Einbauzubehör", "Built-in accessory", "Accesorios integrados", "Accessori integrati", "Accessoires intégrés"]),
     ("Valve", ["Armaturen", "Valve", "Válvulas", "Valvole", "Vannes"]),
     ("Pipelines", ["Leitungen", "Pipelines", "Conducciones", "Condotte", "Canalisations"]),
     ("Instrument", ["Instrumente", "Instrument", "Instrumentos", "Strumenti", "Instruments"]),
@@ -327,6 +337,134 @@ fn parse_categories(file: &str, e: &Entry) -> Result<Option<String>, SourceError
         return Err(err(file, e.line, format!("shape_categories: „{v}“ ist keine Liste von Kategorien (A;B ohne Leerraum um ;, - für keine)")));
     }
     Ok(Some(String::from(v)))
+}
+
+// (JD52, SH-G02) layers.txt beside stencil.txt: the layers and categories of the stencil's masters,
+// kept apart from stencil.txt and the masters, which the make_*.py generators write anew.  Before
+// the first section `layer:` and `shape_categories:` for every master (as in stencil.txt, which then
+// must not set them as well); a section `[stem, stem*]` sets them for the masters whose file stem
+// matches (`*` any run of characters; the first section that matches counts, a section matching no
+// master is an error).  A master's own `layer:` / `shape_categories:` in its header beats both
+const LAYERS_TXT: &str = "layers.txt";
+
+struct LayerRule {
+    pats: Vec<String>,
+    line: u32,
+    layers: Option<Vec<String>>,
+    categories: Option<Option<String>>,
+    used: bool,
+}
+
+#[derive(Default)]
+struct LayersTxt {
+    layers: Option<(Vec<String>, u32)>,
+    categories: Option<(Option<String>, u32)>,
+    rules: Vec<LayerRule>,
+}
+
+// `*` matches any run of characters, everything else itself
+fn stem_matches(pat: &str, stem: &str) -> bool {
+    let (p, s) = (pat.as_bytes(), stem.as_bytes());
+    let (mut i, mut j) = (0, 0);
+    let mut star: Option<(usize, usize)> = None;
+    while j < s.len() {
+        if i < p.len() && p[i] == b'*' {
+            star = Some((i, j));
+            i += 1;
+        } else if i < p.len() && p[i] == s[j] {
+            i += 1;
+            j += 1;
+        } else if let Some((si, sj)) = star {
+            i = si + 1;
+            j = sj + 1;
+            star = Some((si, sj + 1));
+        } else {
+            return false;
+        }
+    }
+    p[i..].iter().all(|&c| c == b'*')
+}
+
+fn layers_txt(text: &str) -> Result<LayersTxt, SourceError> {
+    const F: &str = LAYERS_TXT;
+    let mut out = LayersTxt::default();
+    for (k, raw) in text.lines().enumerate() {
+        let line = k as u32 + 1;
+        let l = raw.trim();
+        if l.is_empty() || l.starts_with('#') {
+            continue;
+        }
+        if let Some(inner) = l.strip_prefix('[').and_then(|x| x.strip_suffix(']')) {
+            let pats: Vec<String> = inner.split(',').map(|p| String::from(p.trim())).collect();
+            if pats.iter().any(|p| p.is_empty() || !p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '*')) {
+                return Err(err(F, line, format!("[{inner}]: Dateistämme der Master (Buchstaben, Ziffern, _, - und *), durch Kommas getrennt")));
+            }
+            out.rules.push(LayerRule { pats, line, layers: None, categories: None, used: false });
+            continue;
+        }
+        let Some((key, value)) = l.split_once(':') else {
+            return Err(err(F, line, format!("„{l}“ ist weder `layer:`, `shape_categories:` noch [Master]")));
+        };
+        let e = Entry { name: String::from(key.trim()), lang: None, variant: None, value: String::from(value.trim()), line, file: None };
+        let rule = out.rules.last_mut();
+        match (e.name.as_str(), rule) {
+            ("layer", Some(r)) if r.layers.is_none() => r.layers = Some(parse_layers(F, &e)?),
+            ("shape_categories", Some(r)) if r.categories.is_none() => r.categories = Some(parse_categories(F, &e)?),
+            ("layer", None) if out.layers.is_none() => out.layers = Some((parse_layers(F, &e)?, line)),
+            ("shape_categories", None) if out.categories.is_none() => out.categories = Some((parse_categories(F, &e)?, line)),
+            ("layer" | "shape_categories", _) => return Err(err(F, line, format!("{}: doppelt", e.name))),
+            _ => return Err(err(F, line, format!("unbekannter Schlüssel {} (bekannt: layer, shape_categories)", e.name))),
+        }
+    }
+    if let Some(r) = out.rules.iter().find(|r| r.layers.is_none() && r.categories.is_none()) {
+        return Err(err(F, r.line, "der Abschnitt setzt weder layer: noch shape_categories:"));
+    }
+    Ok(out)
+}
+
+// (JD52) layers.txt applied to the stencil and its masters
+fn apply_layers_txt(text: &str, st_text: &str, st: &mut StencilInfo, infos: &mut [MasterInfo], m: Measure) -> Result<(), SourceError> {
+    let mut lt = layers_txt(text)?;
+    let src = stencil_src::parse("stencil.txt", st_text, false)?;
+    let es = stencil_src::resolve("stencil.txt", &src.header, m)?;
+    if let Some((layers, line)) = lt.layers.take() {
+        if let Some(e) = single("stencil.txt", &es, "layer")? {
+            return Err(err("stencil.txt", e.line, format!("layer: steht schon in {LAYERS_TXT} (Zeile {line})")));
+        }
+        st.layers = layers;
+    }
+    if let Some((cats, line)) = lt.categories.take() {
+        if let Some(e) = single("stencil.txt", &es, "shape_categories")? {
+            return Err(err("stencil.txt", e.line, format!("shape_categories: steht schon in {LAYERS_TXT} (Zeile {line})")));
+        }
+        st.categories = cats;
+    }
+    for mi in infos.iter_mut() {
+        let stem = mi.file.strip_suffix(".master").unwrap_or(&mi.file);
+        let Some(r) = lt.rules.iter_mut().find(|r| r.pats.iter().any(|p| stem_matches(p, stem))) else {
+            continue;
+        };
+        r.used = true;
+        if let Some(l) = &r.layers {
+            if mi.layers.is_some() {
+                return Err(err(&mi.file, mi.line, format!("layer: steht im Master und in {LAYERS_TXT} (Zeile {})", r.line)));
+            }
+            mi.layers = Some(l.clone());
+        }
+        // a master with its own msvShapeCategories keeps them, as with the stencil's
+        if let Some(c) = &r.categories {
+            if mi.categories.is_some() {
+                return Err(err(&mi.file, mi.line, format!("shape_categories: steht im Master und in {LAYERS_TXT} (Zeile {})", r.line)));
+            }
+            if !mi.own_categories {
+                mi.categories = Some(c.clone());
+            }
+        }
+    }
+    if let Some(r) = lt.rules.iter().find(|r| !r.used) {
+        return Err(err(LAYERS_TXT, r.line, format!("[{}] trifft keinen Master", r.pats.join(", "))));
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------- what a section may hold
@@ -2014,7 +2152,7 @@ fn fit_sizes(doc: &mut Document, infos: &[MasterInfo], mrefs: &[MasterRef], meas
 /// build the stencil of one folder for one measure (see the module comment)
 pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result<Built, SourceError> {
     let text = files("stencil.txt").ok_or_else(|| err("stencil.txt", 0, "stencil.txt fehlt"))?;
-    let st = stencil_info(&text, measure)?;
+    let mut st = stencil_info(&text, measure)?;
     let mut infos: Vec<MasterInfo> = Vec::with_capacity(st.masters.len());
     for stem in &st.masters {
         let file = format!("{stem}.master");
@@ -2027,6 +2165,10 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result
     }
     if infos.is_empty() {
         return Err(err("stencil.txt", st.masters_line, "masters: keine Master"));
+    }
+    // (JD52, SH-G02) the layers and categories of layers.txt
+    if let Some(lt) = files(LAYERS_TXT) {
+        apply_layers_txt(&lt, &text, &mut st, &mut infos, measure)?;
     }
     let mut doc = vsdx::new_document(DocKind::Stencil, measure);
     // (JD22, JD28) a date field (NOW(), the title blocks of stencils/backgrounds, Titel/Datum)

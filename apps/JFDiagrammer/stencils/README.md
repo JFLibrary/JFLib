@@ -59,7 +59,7 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
 | `notice` | nein | (JD32) ein Vermerk, der mit der Datei reist (Namensnennung und Lizenz fremder Symbole): die Dokumenteigenschaft „Kommentare“ (`dc:description`) und `Built::notice`; JFDiagrammer zeigt die Vermerke der eingebauten Schablonen unter Datei › Info; `\n` ist ein Zeilenumbruch |
-| `layer` | nein | (JD52, SH-G02) die Ebene(n) aller Master, durch Komma getrennt: NameUniv aus `diagram_io::stencil::LAYERS` (`Flowchart`, `Building Envelope`, `Wall` …; die Namen in fünf Sprachen stehen dort); eine andere ist ein Baufehler. Ein Master kann abweichen (Kopfzeile `layer`). Regel: Hat Visio eine Schablone derselben Art, folgen die Ebenen deren Mastern (dieselben NameU, damit sie in gemischten Zeichnungen verschmelzen); haben Visios Master dort keine, bekommen unsere auch keine |
+| `layer` | nein | (JD52, SH-G02) die Ebene(n) aller Master, durch Komma getrennt: NameUniv aus `diagram_io::stencil::LAYERS` (`Flowchart`, `Building Envelope`, `Wall` …; die Namen in fünf Sprachen stehen dort); eine andere ist ein Baufehler. Ein Master kann abweichen (Kopfzeile `layer`). Die Schablonen von JFDiagrammer setzen beides in `layers.txt` (siehe „Ebenen und Kategorien“). Regel: Hat Visio eine Schablone derselben Art, folgen die Ebenen deren Mastern (dieselben NameU, damit sie in gemischten Zeichnungen verschmelzen); haben Visios Master dort keine, bekommen unsere auch keine |
 | `shape_categories` | nein | (JD52, SH-G02) `User.msvShapeCategories` aller Master, die keine eigene haben (Visios Liste, `;` dazwischen, z. B. `Network` oder `Wall`); ein Master mit eigener Zeile in `[User]` oder Kopfzeile `shape_categories` behält seine |
 
 ## Master-Dateien (`*.master`)
@@ -1849,10 +1849,23 @@ seine Ebenen auf die Seite (`instance::place`, `bring_layers_in`), benannt in de
 Ebene der Seite mit gleichem `NameUniv` wird genommen, keine zweite angelegt (so auch Visios eigene Ebene
 „Connector“). `shape_categories:` schreibt `User.msvShapeCategories` an das Master-Shape. Beides geht in die
 `UniqueID` ein; ein Master ohne Ebene und Kategorie behält seine. Die Ebenen folgen Visios eigener Schablone
-derselben Art (ihre NameU, aus Visio 16 gelesen; Zuordnung je Gruppe im JD52-Abgleich). Im Einsatz (Beleg,
-JD52): `flowchart` (Flowchart, wie Visios Standardflussdiagramm), `net_computers` (keine Ebene wie bei Visio,
-Kategorie Network), `walls` (wie Visios Wände, Türen und Fenster: Building Envelope mit Wall, Door, Window
-oder Column, die Fläche Space, Maße Dimensions, die Beschriftung Notations). Prüfen:
+derselben Art (ihre NameU, aus Visio 16 gelesen; Zuordnung je Gruppe im JD52-Abgleich). Hat Visio dort keine
+Ebene, bekommen unsere Master keine (Grundformen, Blöcke, Pfeile, Netzwerk, AWS, UML …); für Gruppen ohne
+Visio-Gegenstück gilt die eigene Zuordnung (`Network`, `Software`, `Security`).
+
+**`layers.txt`:** Die Zuordnung steht je Ordner in `layers.txt` neben `stencil.txt`, von Hand gepflegt; die
+`make_*.py` schreiben `stencil.txt` und die Master neu, diese Datei lassen sie stehen. Vor dem ersten
+Abschnitt gelten `layer:` und `shape_categories:` für alle Master (wie in `stencil.txt`, das sie dann nicht
+auch setzen darf); ein Abschnitt `[stem, stem_*]` setzt sie für die Master, deren Dateistamm passt (`*` für
+beliebig viele Zeichen; der erste passende Abschnitt zählt, `-` für keine). Ein Abschnitt, der keinen Master
+trifft, ist ein Baufehler, ebenso `layer:` im Abschnitt für einen Master, der seine Ebene selbst im Kopf
+setzt; ein Master mit eigener `msvShapeCategories`-Zeile behält seine Kategorien. Verbinder (Dynamic
+connector und die Verbinder einer Gruppe, deren Visio-Schablone sie dort hat) stehen auf `Connector`;
+Linienmuster, Linienenden und versteckte Master (`line_pattern`, `line_end`, `hidden`) auf keiner. Derselbe
+Master als Kopie in mehreren Schablonen (gleicher NameU, gleicher Text) bekommt überall die Ebenen und
+Kategorien der Schablone, aus der er stammt (etwa die Unterschränke in `bath_kitchen` die aus `cabinets`, die
+Beschriftungen in `interior` und `site_exterior` die aus `annotations`), sonst wichen die UniqueIDs ab.
+`walls` setzt seine Ebenen über `make_walls.py` in den Master-Köpfen. Prüfen:
 `diagramiotest --check --only stencils/layers`.
 
 ## Netzwerk und Rack (JD13)

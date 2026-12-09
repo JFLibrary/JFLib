@@ -1,0 +1,10 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Instrument
+
+[pattern_pneumatic, pattern_electric, pattern_data, pattern_capillary, pattern_hydraulic, pattern_em_guided, pattern_em_unguided, pattern_mechanical, pattern_traced, pattern_electric_tracing]
+layer: -
+shape_categories: -
+
+[signal_line, pneumatic_signal, electric_signal, data_link, capillary_tube, hydraulic_signal, em_signal, radio_signal, mechanical_link, traced_line, electric_tracing]
+layer: Signal Line

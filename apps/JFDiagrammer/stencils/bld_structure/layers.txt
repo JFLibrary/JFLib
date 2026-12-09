@@ -1,0 +1,34 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+shape_categories: Wall
+
+[wall, outer_wall, curved_wall, room, room_l, room_t, room_hatched, room_l_hatched, room_t_hatched]
+layer: Building Envelope, Wall
+
+[door, revolving_door, sliding_door, folding_door, double_door, door_*]
+layer: Building Envelope, Door
+
+[window, window_*, curtain_wall]
+layer: Building Envelope, Window
+
+[column_rect, column_round, pillar, corner_pillar]
+layer: Building Envelope, Column
+
+[beam]
+layer: Beam
+
+[grid_line]
+layer: Grid Line
+
+[grid_origin]
+layer: Grid Origin
+
+[opening]
+layer: Opening Element
+
+[slab]
+layer: Slab
+
+[dimension, room_dimensions]
+layer: Dimensions
+shape_categories: Dimension

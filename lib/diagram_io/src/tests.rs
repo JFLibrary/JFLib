@@ -315,6 +315,65 @@ fn stencil_layers_and_categories() {
     assert!(refused(build("shape_categories: A; B\n", "", ""), "keine Liste"));
 }
 
+// (JD52, SH-G02) layers.txt beside stencil.txt: the stencil's layers and categories, sections by
+// master stem (`*`), the first that matches counts; a master's own header beats it
+#[test]
+fn stencil_layers_txt() {
+    use crate::stencil;
+    use diagram_core::{Owner, ShapeRef, SheetRef};
+
+    let names = "name.de: A\nname.en: A\nname.es: A\nname.it: A\nname.fr: A\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n";
+    let body = "\n[Shape]\nWidth = 20 mm\nHeight = 10 mm\n\n[Geometry]\nMoveTo  X = 0; Y = 0\nLineTo  X = Width; Y = 0\nLineTo  X = Width; Y = Height\nLineTo  X = 0; Y = 0\n";
+    let master = |nu: &str, head: &str| alloc::format!("master: {nu}\n{names}{head}{body}");
+    let build = |st_extra: &str, layers: &str| {
+        let s = alloc::format!("stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: flowchart\nmasters: box, own, plain, door_1, door_2\n{st_extra}");
+        let l = alloc::string::String::from(layers);
+        let ms = [master("Box", ""), master("Own", "layer: Callout\n"), master("Plain", ""), master("Door 1", ""), master("Door 2", "")];
+        let files = move |f: &str| match f {
+            "stencil.txt" => Some(s.clone()),
+            "layers.txt" if !l.is_empty() => Some(l.clone()),
+            "box.master" => Some(ms[0].clone()),
+            "own.master" => Some(ms[1].clone()),
+            "plain.master" => Some(ms[2].clone()),
+            "door_1.master" => Some(ms[3].clone()),
+            "door_2.master" => Some(ms[4].clone()),
+            _ => None,
+        };
+        stencil::build(&files, Measure::Metric)
+    };
+    let built = build("", "# comment\nlayer: Flowchart\nshape_categories: Flowchart\n\n[plain]\nlayer: -\n\n[door_*, box]\nlayer: Building Envelope, Door\nshape_categories: -\n").expect("builds");
+    let doc = &built.doc;
+    let ms: alloc::vec::Vec<diagram_core::MasterRef> = doc.masters().collect();
+    let univ = |m| doc.section_rows(SheetRef::Master(m), diagram_core::SecKey::one(doc.sym("Layer").expect("Layer"))).into_iter().map(|r| alloc::string::String::from(r.text("NameUniv").unwrap_or(""))).collect::<alloc::vec::Vec<_>>();
+    let cats = |m: diagram_core::MasterRef| {
+        let s = SheetRef::Shape(ShapeRef { owner: Owner::Master(m), slot: doc.master(m).and_then(|x| x.master_shape()).expect("master shape") });
+        doc.sym("msvShapeCategories").and_then(|r| doc.resolve(s, &diagram_core::CellAddr::row(diagram_core::SecKey::one(doc.sym("User").unwrap()), diagram_core::RowKey::Named(r), doc.sym("Value").unwrap())).value().text()).map(|t| alloc::string::String::from(doc.str(t)))
+    };
+    // box: the first section naming it; own: its header; plain: no layer, the categories; door_2: door_*
+    assert_eq!(univ(ms[0]), ["Building Envelope", "Door"]);
+    assert_eq!(cats(ms[0]), None);
+    assert_eq!(univ(ms[1]), ["Callout"]);
+    assert_eq!(cats(ms[1]).as_deref(), Some("Flowchart"));
+    assert!(univ(ms[2]).is_empty());
+    assert_eq!(cats(ms[2]).as_deref(), Some("Flowchart"));
+    assert_eq!(univ(ms[4]), ["Building Envelope", "Door"]);
+    // the same as stencil.txt saying it
+    let same = build("layer: Flowchart\nshape_categories: Flowchart\n", "").expect("builds");
+    let by_txt = build("", "layer: Flowchart\nshape_categories: Flowchart\n").expect("builds");
+    let uid = |b: &stencil::Built, k: usize| b.doc.masters().nth(k).and_then(|m| b.doc.master(m)).and_then(|m| m.header.unique_id).map(|u| alloc::string::String::from(b.doc.str(u)));
+    assert_eq!(uid(&same, 0), uid(&by_txt, 0));
+    // refused: a section for no master, the key in both files, a layer over a master's own, unknown keys
+    let refused = |r: Result<stencil::Built, stencil::SourceError>, what: &str| r.err().is_some_and(|e| e.message.contains(what));
+    assert!(refused(build("", "[window_*]\nlayer: Window\n"), "trifft keinen Master"));
+    // a section after one that takes all its masters
+    assert!(refused(build("", "[door_*]\nlayer: Door\n\n[door_2]\nlayer: Window\n"), "trifft keinen Master"));
+    assert!(refused(build("layer: Flowchart\n", "layer: Callout\n"), "steht schon in layers.txt"));
+    assert!(refused(build("", "[own]\nlayer: Window\n"), "steht im Master"));
+    assert!(refused(build("", "colour: red\n"), "unbekannter Schlüssel"));
+    assert!(refused(build("", "[box]\n"), "weder layer"));
+    assert!(refused(build("", "layer: Flowchart\nlayer: Callout\n"), "doppelt"));
+}
+
 // (JD26) the logical sheet numbers of a group master become IDs, strings stay as written
 #[test]
 fn stencil_sheet_ids() {

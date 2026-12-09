@@ -1,0 +1,22 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Piping
+
+[pattern_traced, pattern_electric, pattern_pneumatic, pattern_hydraulic, pattern_capillary, pattern_em_unguided, pattern_data, pattern_mechanical, pattern_electric_tracing]
+layer: -
+shape_categories: -
+
+[pipe, traced_pipe, signal_line, electric_line, pneumatic_line, hydraulic_line, capillary_line, radiation_line, system_link, mechanical_link, electric_tracing, double_walled, insulated, jacketed]
+layer: Piping, Flow Segment
+
+[crossing, junction, cross, elbow, expansion_joint, size_change, reducer, expansion_loop, slip_socket, hose, restrictor, flap, pipe_stop, vibration_damper, access_point]
+layer: Piping, Flow Fitting
+
+[anchor, guide, pipe_support, pipe_hanger, foundation, weight_load]
+layer: Piping, Built in Accessory
+
+[spray_nozzle]
+layer: Piping, Flow Terminal
+
+[agitator]
+layer: Piping, Flow Equipment

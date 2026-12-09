@@ -9,4 +9,3 @@ name.fr: Ordinateurs et moniteurs
 category: network
 masters: pc, laptop, tablet, monitor_lcd, pc_virtual, terminal, tablet_pen, pda, monitor_crt, wdm, data_pipeline
 quick: 4
-shape_categories: Network

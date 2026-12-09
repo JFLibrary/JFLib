@@ -1,0 +1,27 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+shape_categories: Building
+
+[stair_*, escalator, walking_line]
+layer: Building Envelope, Stair
+
+[landing, landing_corner]
+layer: Building Envelope, Landing
+
+[ramp, loading_ramp]
+layer: Building Envelope, Ramp
+
+[handrail, handrail_corner, guard_rail]
+layer: Building Envelope, Railing
+
+[lift, lift_freight, lift_panorama, shaft]
+layer: Building Envelope
+
+[toilet, washbasin, urinal, sink, bathtub, shower, washroom_1, washroom_2]
+layer: Fixture, Plumbing Fixture
+
+[vanity]
+layer: Fixture, Counter Or Shelf
+
+[cubicles]
+layer: Fixture, Non-Movable Furnishings

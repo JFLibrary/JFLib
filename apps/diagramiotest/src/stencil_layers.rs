@@ -1,19 +1,23 @@
 // stencil_layers -- (JD52, SH-G02) layers and shape categories in JFDiagrammer's stencils: what
-// `layer:` and `shape_categories:` (stencil.txt, a master's header) write, on the stencils that use
-// them so far (flowchart, net_computers, walls), and what a drop brings to the page.  The layers
-// follow Visio's own stencil of the kind (their NameU, read from Visio 16's stencils): Visio's
-// Wände, Türen und Fenster has exactly these layers on as many masters, its Computer und Monitore
-// none, its Standardflussdiagramm Flowchart
+// `layer:` and `shape_categories:` (layers.txt beside stencil.txt, a master's header) write, and what a
+// drop brings to the page.  The layers follow Visio's own stencil of the kind (their NameU, read from
+// Visio 16's stencils): Visio's Wände, Türen und Fenster has exactly these layers on as many masters,
+// its Computer und Monitore none, its Standardflussdiagramm Flowchart, its Verbinder Connector, its
+// BPMN-Grundformen Flowchart with the flows on Connector, its Fahrzeuge Vehicles (the turning circles
+// also Civil Site Work), its Pflanzen Plant with New Trees or New Plants
 //
 //   stencils/layers/<folder>   every master on the layers its stencil and header give (the master
 //                       page's Layer rows: Name in German, NameUniv; User.JFD_Layer<n> with five
 //                       names; every shape of it with LayerMember), its msvShapeCategories
 //   stencils/layers/known      every layer of every stencil is one of diagram_io's LAYERS (a
 //                       stencil with another one does not build), its names in five languages
+//   stencils/layers/copies     a master that is a copy in several stencils (the same NameU, the same
+//                       text) has the same layers, categories and UniqueID in each
 //   stencils/layers/drop       a wall, a door and a window dropped in English: the page gets
 //                       Building Envelope, Wall, Door, Window named in English; a door dropped in
 //                       German takes the page's layers; the shapes on the page's layers
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -33,9 +37,54 @@ type Want = (&'static str, Of, &'static [(&'static str, Of)]);
 
 const BW: &[&str] = &["Building Envelope", "Wall"];
 
-const WANT: [Want; 3] = [
+const CONN: &[&str] = &["Connector"];
+const TURN: Of = (&["Vehicles", "Civil Site Work"], Some("Site"));
+const TREE: Of = (&["Plant", "New Trees"], Some("Site"));
+
+const WANT: [Want; 7] = [
     ("flowchart", (&["Flowchart"], None), &[]),
     ("net_computers", (&[], Some("Network")), &[]),
+    ("connectors", (CONN, None), &[]),
+    (
+        "bpmn",
+        (&["Flowchart"], None),
+        &[
+            ("Text annotation", (&["Callout"], None)),
+            ("Sequence flow", (CONN, None)),
+            ("Association", (CONN, None)),
+            ("Message flow", (CONN, None)),
+            ("Group", (&["Container"], None)),
+            ("Pool/Lane", (&["Container"], None)),
+        ],
+    ),
+    (
+        "site_vehicles",
+        (&["Vehicles"], Some("Site")),
+        &[
+            ("Turning circle truck", TURN),
+            ("Turning circle bus", TURN),
+            ("Turning circle very large", TURN),
+            ("Turning circle large", TURN),
+            ("Turning circle small", TURN),
+        ],
+    ),
+    (
+        "site_plants",
+        (&["Plant", "New Plants"], Some("Site")),
+        &[
+            ("Deciduous tree A", TREE),
+            ("Deciduous tree B", TREE),
+            ("Deciduous tree C", TREE),
+            ("Conifer A", TREE),
+            ("Conifer B", TREE),
+            ("Conifer C", TREE),
+            ("Evergreen broadleaf tree", TREE),
+            ("Palm tree", TREE),
+            ("Plant label", (&["Plant", "Notations"], None)),
+            // furniture's cactus, a copy: its layers and categories
+            ("Cactus", (&["Furniture", "Movable Furnishings"], Some("Furniture"))),
+        ],
+    ),
     (
         "walls",
         (&[], Some("Wall")),
@@ -127,31 +176,50 @@ pub fn run(h: &mut H) {
     drop(h);
 }
 
-// every layer any stencil names is one of LAYERS with five names (a stencil with another does not build)
+// every layer any stencil names is one of LAYERS with five names (a stencil with another does not
+// build); a master copied into several stencils is the same master in each
 fn known(h: &mut H) {
     let mut folders: Vec<&'static str> = SOURCES.iter().filter(|s| s.0 == "stencils").map(|s| s.1).collect();
     folders.dedup();
     let mut bad: Vec<String> = Vec::new();
     let mut with = 0;
+    // (NameU, the master's text) -> (folder, layers, categories, UniqueID)
+    let mut seen: BTreeMap<(String, String), Vec<(&'static str, Vec<(String, String)>, Option<String>, Option<String>)>> = BTreeMap::new();
     for f in folders {
         let files = files_of("stencils", f);
-        if files("stencil.txt").is_none() {
-            continue;
-        }
+        let Some(st) = files("stencil.txt") else { continue };
         let Some(d) = built(f) else { continue };
+        let stems: Vec<String> = st.lines().find_map(|l| l.strip_prefix("masters:")).map(|v| v.split(',').map(|x| String::from(x.trim())).collect()).unwrap_or_default();
         let mut any = false;
-        for m in d.masters() {
-            for (name, univ) in layer_rows(&d, m) {
+        for (k, m) in d.masters().enumerate() {
+            let rows = layer_rows(&d, m);
+            for (name, univ) in &rows {
                 any = true;
                 if !stencil::LAYERS.iter().any(|l| l.0 == univ && l.1[0] == name) {
                     bad.push(format!("{f}/{}: {univ} ({name})", name_u(&d, m)));
                 }
             }
+            let Some(text) = stems.get(k).and_then(|s| files(&format!("{s}.master"))) else { continue };
+            let cats = master_shape(&d, m).and_then(|s| user_text(&d, SheetRef::Shape(s), "msvShapeCategories"));
+            let uid = d.master(m).and_then(|x| x.header.unique_id).map(|u| String::from(d.str(u)));
+            seen.entry((name_u(&d, m), text)).or_default().push((f, rows, cats, uid));
         }
         with += any as usize;
     }
     let five = stencil::LAYERS.iter().all(|l| l.1.iter().all(|n| !n.is_empty()));
     h.check("stencils/layers/known", bad.is_empty() && five, format!("{with} stencils with layers, {} layers known; unknown {bad:?}", stencil::LAYERS.len()));
+    let mut copies = 0;
+    let mut differ: Vec<String> = Vec::new();
+    for ((nu, _), l) in &seen {
+        if l.len() < 2 {
+            continue;
+        }
+        copies += 1;
+        if l.iter().any(|x| (&x.1, &x.2, &x.3) != (&l[0].1, &l[0].2, &l[0].3)) {
+            differ.push(format!("{nu}: {}", l.iter().map(|x| format!("{} {:?} {:?}", x.0, x.1.iter().map(|r| r.1.as_str()).collect::<Vec<_>>(), x.2)).collect::<Vec<_>>().join(" | ")));
+        }
+    }
+    h.check("stencils/layers/copies", differ.is_empty() && copies > 0, if differ.is_empty() { format!("{copies} masters copied into several stencils, each the same") } else { differ.join("; ") });
 }
 
 // a wall, a door, a window in English, a door in German: the page's layers

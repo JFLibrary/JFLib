@@ -1,0 +1,17 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+shape_categories: Schedule
+
+[callout_side_box_90, callout_side_line]
+layer: Callout
+shape_categories: -
+
+[gantt_tick]
+layer: -
+shape_categories: -
+
+[gantt_chart, task, milestone, summary_task, gantt_column, task_bar, milestone_symbol, summary_bar, gantt_today, gantt_title, gantt_legend]
+layer: Gantt
+
+[gantt_link]
+layer: Connector

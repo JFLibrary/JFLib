@@ -1,0 +1,11 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Furniture, Non-Movable Furnishings
+shape_categories: Furniture
+
+[corner_connector, rounded_corner_connector]
+layer: Furniture, Movable Furnishings
+shape_categories: Furniture
+
+[drawer_unit, file_cabinet, open_shelf, lateral_file]
+layer: Furniture, Movable Furnishings
