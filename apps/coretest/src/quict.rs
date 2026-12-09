@@ -3775,6 +3775,14 @@ pub fn netio_part(t: &mut T) {
     let tokens = c.tokens();
     t.check("quic netio: a NEW_TOKEN token came", !tokens.is_empty());
     c.close(0, "bye");
+    // a wait past its deadline on a connection that ended by then gets that end, not TimedOut (a refused
+    // certificate is no silence of the server's)
+    let t0 = plat::time_us();
+    while c.closed().is_none() && plat::time_us() - t0 < 3_000_000 {
+        plat::sleep_ms(2);
+    }
+    let past = c.test_wait_by(plat::time_us());
+    t.check(&format!("quic netio: a wait past its deadline on a connection that ended is that end ({past:?})"), c.closed().is_some() && past.as_ref().is_err_and(|e| *e != netio::quic::QuicError::TimedOut));
     drop(c);
     // resumption with 0-RTT
     let opts = { let mut o = Options::default(); o.early = true; o.quic.token = tokens.first().cloned().unwrap_or_default(); o };

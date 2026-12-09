@@ -210,9 +210,13 @@ pub struct ServerConfig {
     /// 0xffffffff, RFC 9001 4.6.1; QUIC's flow control bounds the data).  A ticket that allows more than the server takes now is resumed
     /// without 0-RTT.  Early data can be replayed by an attacker (RFC 8446 8, E.5): the
     /// server takes it only from a ClientHello within 10 seconds of the ticket's age and the
-    /// first time it comes (Tickets::replay_check), keeps it apart (TlsStream::read_early) and
-    /// hands it to read() only once the handshake is done.  With 0-RTT taken, accept returns
-    /// after the server's flight, before the client's Finished
+    /// first time it comes (Tickets::replay_check), and over TCP keeps it apart (TlsStream::read_early)
+    /// and hands it to read() only once the handshake is done; with 0-RTT taken, accept returns
+    /// after the server's flight, before the client's Finished.  In QUIC early data comes in the streams
+    /// like the rest (Stats::early_bytes counts it): h3::H3Server hands a request that came in 0-RTT to
+    /// its handler with no mark, so a server that takes 0-RTT does only what may be done twice on any
+    /// request.  The register of what came is the process's own unless Tickets::replay_check gives a shared
+    /// one: servers that share tickets without it take the same early data once each
     pub early_data: u32,
     /// the OCSP responses to staple for the certificates shown, to clients that ask for one
     /// (netio::ocsp::refresh keeps them current).  None: no stapling
@@ -314,7 +318,8 @@ pub struct TlsStream {
     /// inner cannot write without waiting (Stream::write_now said so): reads send nothing
     no_now: core::sync::atomic::AtomicBool,
     /// end_dying writes the last word with timeouts of its own on inner: nobody else sets them meanwhile
-    last_word: core::sync::atomic::AtomicBool,
+    /// (looked at and inner's timeouts set with this lock held, end_dying's too)
+    last_word: Mutex<bool>,
 }
 
 /// a thread in the transport's write (Conn::writing).  One that leaves it by a panic the program catches
@@ -354,7 +359,7 @@ impl TlsStream {
     fn new(inner: Box<dyn Stream>, conn: Conn) -> TlsStream {
         let none = || core::sync::atomic::AtomicU32::new(u32::MAX);
         let by = inner.write_deadline();
-        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), write_by: Mutex::new(by), inner_read_ms: none(), no_now: core::sync::atomic::AtomicBool::new(false), last_word: core::sync::atomic::AtomicBool::new(false) }
+        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), write_by: Mutex::new(by), inner_read_ms: none(), no_now: core::sync::atomic::AtomicBool::new(false), last_word: Mutex::new(false) }
     }
 
     /// Before the next read of inner in a read with a timeout (read_ms, begun at t0): past it,
@@ -371,9 +376,12 @@ impl TlsStream {
             return Err(NetError::new(NetErrorKind::TimedOut, 0));
         }
         let rest = (read_ms as u64 - spent) as u32;
-        if self.inner_read_ms.swap(rest, Relaxed) != rest && !self.last_word.load(Relaxed) {
-            let w = self.write_ms.load(Relaxed);
-            self.inner.set_timeouts(Some(rest), (w != u32::MAX).then_some(w));
+        if self.inner_read_ms.swap(rest, Relaxed) != rest {
+            let last = self.last_word.lock();
+            if !*last {
+                let w = self.write_ms.load(Relaxed);
+                self.inner.set_timeouts(Some(rest), (w != u32::MAX).then_some(w));
+            }
         }
         if !self.inner.wait_readable(rest) {
             return Err(NetError::new(NetErrorKind::TimedOut, 0));
@@ -681,16 +689,18 @@ impl TlsStream {
             let (now, set) = (plat::time_us(), *self.write_by.lock());
             let most = now + self.write_ms.load(Relaxed).clamp(1, LAST_WORD_MS) as u64 * 1000;
             let end = [by.map(|by| by.max(now + 1000)), set].into_iter().flatten().fold(most, u64::min);
-            // (the timeouts below are the last ones inner gets: another thread's would lift the limit)
-            self.last_word.store(true, Relaxed);
             let _ = self.send_with(false, None, Some(end), true, &|out| {
                 out.chunks(1).try_for_each(|b| {
                     let left = end.saturating_sub(plat::time_us());
                     if left == 0 {
                         return Err(NetError::new(NetErrorKind::TimedOut, 0));
                     }
+                    // (the last timeouts inner gets: another thread's would lift the limit)
                     let ms = Some(left.div_ceil(1000) as u32);
+                    let mut last = self.last_word.lock();
+                    *last = true;
                     self.inner.set_timeouts(ms, ms);
+                    drop(last);
                     self.inner.write_all_by(b, Some(end))
                 })
             });
@@ -931,7 +941,8 @@ impl Stream for TlsStream {
         self.write_ms.store(write_ms.unwrap_or(u32::MAX), Relaxed);
         self.inner_read_ms.store(read_ms.unwrap_or(u32::MAX), Relaxed);
         // (not while the last word goes with timeouts of its own: the stream is over anyway)
-        if !self.last_word.load(Relaxed) {
+        let last = self.last_word.lock();
+        if !*last {
             self.inner.set_timeouts(read_ms, write_ms);
         }
     }

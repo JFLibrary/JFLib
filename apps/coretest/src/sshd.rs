@@ -839,6 +839,8 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
                 let r = Stream::write_now(&*c2, &[b'x'; 10]);
                 let to = plat::time_us();
                 match r {
+                    // (a call that took nothing is no call that took bytes)
+                    Some(Ok(0)) => {}
                     Some(Ok(n)) => (taken, last) = (taken + n, (from, to)),
                     _ => {
                         *s2.lock() = Some((taken, last, (from, to)));

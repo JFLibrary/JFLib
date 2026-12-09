@@ -2270,7 +2270,8 @@ impl TcpStream {
 
     /// when every write has ended (time_us; None: no such end), beside the write timeout: a write that
     /// waits for room ends there with TimedOut, and past it none begins -- so write_all keeps to it as
-    /// a whole, however steadily a slow peer reads
+    /// a whole, however steadily a slow peer reads.  write, write_all and write_now keep to it;
+    /// write_all_by has a deadline of its own in its place (None: none, whatever this one is)
     pub fn set_write_deadline(&self, by: Option<u64>) {
         self.write_by.store(by.map_or(0, |b| b.max(1)), Ordering::Relaxed);
     }

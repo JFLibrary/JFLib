@@ -376,7 +376,9 @@ impl<P: Proto> Inner<P> {
             // past the deadline nothing more is done -- a request not opened, data not taken --
             // however late the lock came free
             if deadline.is_some_and(|d| now() >= d) {
-                return Err(QuicError::TimedOut);
+                // (an end the connection had by then is its answer: a certificate this side refused is no
+                // silence of the server's, which a caller may take as one, h3_for's fall back to TCP)
+                return Err(st.closed.clone().unwrap_or(QuicError::TimedOut));
             }
             let r = ready(&mut st);
             // what the call gave the connection goes now (a partial write too)
@@ -588,6 +590,12 @@ impl Connection {
         }
         self.inner.pump(&mut st);
         r
+    }
+
+    /// (tests) a wait for nothing until `by` -> how it ends
+    #[doc(hidden)]
+    pub fn test_wait_by(&self, by: u64) -> Result<(), QuicError> {
+        self.inner.wait_until(Some(by), |_| None)
     }
 
     /// (tests) a client's moves decided so far: (validated, failed back to the old path)

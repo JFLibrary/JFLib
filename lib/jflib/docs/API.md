@@ -30477,7 +30477,8 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 - **`fn set_write_deadline(&self, by: Option<u64>)`**
   when every write has ended (time_us; None: no such end), beside the write timeout: a write that
   waits for room ends there with TimedOut, and past it none begins -- so write_all keeps to it as
-  a whole, however steadily a slow peer reads
+  a whole, however steadily a slow peer reads.  write, write_all and write_now keep to it;
+  write_all_by has a deadline of its own in its place (None: none, whatever this one is)
 - **`fn write_deadline(&self) -> Option<u64>`**
   set_write_deadline's as it is now
 - **`fn set_nodelay(&self, on: bool) -> NetResult<()>`**
@@ -49533,6 +49534,8 @@ datagram or timer.
   the next stream the peer opened (waits up to the connection's timeout)
 - **`fn reset(&self, id: u64, code: u64) -> Result<(), QuicError>`**
   resets the sending half of a stream
+- **`fn test_wait_by(&self, by: u64) -> Result<(), QuicError>`**
+  (tests) a wait for nothing until `by` -> how it ends
 - **`fn test_moves(&self) -> (u32, u32)`**
   (tests) a client's moves decided so far: (validated, failed back to the old path)
 - **`fn test_abort_memory(&self, n: usize)`**
@@ -50860,9 +50863,13 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
     0xffffffff, RFC 9001 4.6.1; QUIC's flow control bounds the data).  A ticket that allows more than the server takes now is resumed
     without 0-RTT.  Early data can be replayed by an attacker (RFC 8446 8, E.5): the
     server takes it only from a ClientHello within 10 seconds of the ticket's age and the
-    first time it comes (Tickets::replay_check), keeps it apart (TlsStream::read_early) and
-    hands it to read() only once the handshake is done.  With 0-RTT taken, accept returns
-    after the server's flight, before the client's Finished
+    first time it comes (Tickets::replay_check), and over TCP keeps it apart (TlsStream::read_early)
+    and hands it to read() only once the handshake is done; with 0-RTT taken, accept returns
+    after the server's flight, before the client's Finished.  In QUIC early data comes in the streams
+    like the rest (Stats::early_bytes counts it): h3::H3Server hands a request that came in 0-RTT to
+    its handler with no mark, so a server that takes 0-RTT does only what may be done twice on any
+    request.  The register of what came is the process's own unless Tickets::replay_check gives a shared
+    one: servers that share tickets without it take the same early data once each
   - `ocsp: Option<Arc<Staples>>` -- the OCSP responses to staple for the certificates shown, to clients that ask for one
     (netio::ocsp::refresh keeps them current).  None: no stapling
 

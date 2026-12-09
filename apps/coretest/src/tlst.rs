@@ -1306,6 +1306,16 @@ struct Stalls {
     each: u32,
     armed: Arc<core::sync::atomic::AtomicBool>,
     write_ms: core::sync::atomic::AtomicU32,
+    pause: Option<Arc<Pause>>,
+}
+
+/// Stalls' set_timeouts, once `armed`: the first call that takes the write timeout off (`held`) waits in it for another
+/// call (`other`, which goes on) or 500 ms, then does what it came for
+#[derive(Default)]
+struct Pause {
+    armed: core::sync::atomic::AtomicBool,
+    held: core::sync::atomic::AtomicBool,
+    other: core::sync::atomic::AtomicBool,
 }
 
 impl Stream for Stalls {
@@ -1329,7 +1339,18 @@ impl Stream for Stalls {
         Ok(())
     }
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
-        self.write_ms.store(write_ms.unwrap_or(u32::MAX), core::sync::atomic::Ordering::SeqCst);
+        use core::sync::atomic::Ordering::SeqCst;
+        if let Some(p) = self.pause.as_ref().filter(|p| p.armed.load(SeqCst)) {
+            if write_ms.is_none() && !p.held.swap(true, SeqCst) {
+                let t0 = plat::time_us();
+                while !p.other.load(SeqCst) && plat::time_us() - t0 < 500_000 {
+                    plat::sleep_ms(1);
+                }
+            } else if write_ms.is_some() {
+                p.other.store(true, SeqCst);
+            }
+        }
+        self.write_ms.store(write_ms.unwrap_or(u32::MAX), SeqCst);
         self.tcp.set_read_timeout(read_ms);
     }
     fn wait_readable(&self, ms: u32) -> bool {
@@ -1358,6 +1379,7 @@ fn last_word(t: &mut T) {
         ("a transport that takes nothing", true, "stalls", None, 0..=0, 900..2500),
         ("a transport that takes nothing, a write timeout of 100 ms", true, "stalls 100", None, 0..=0, 80..700),
         ("a transport that takes nothing, its timeouts taken off meanwhile", false, "stalls lifted", None, 0..=0, 900..2500),
+        ("a transport that takes nothing, a call that takes its timeouts off held in it", false, "stalls paused", None, 0..=0, 900..2500),
         ("a transport that takes nothing, a write deadline of 200 ms", true, "stalls by", None, 0..=0, 100..800),
         ("a transport that takes nothing", false, "stalls", None, 0..=0, 900..2500),
         ("a transport that takes nothing, a read of 300 ms", false, "stalls", Some(300), 0..=0, 150..800),
@@ -1397,6 +1419,7 @@ fn last_word(t: &mut T) {
         let gate = SeqGateState::new(3);
         (1..3).for_each(|i| gate.open[i].store(true, SeqCst));
         let armed = Arc::new(AtomicBool::new(false));
+        let pause = (over == "stalls paused").then(|| Arc::new(Pause::default()));
         let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
         let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
             tcp.set_read_timeout(Some(5000));
@@ -1404,7 +1427,7 @@ fn last_word(t: &mut T) {
                 "tcp" => Box::new(tcp),
                 "both" => Box::new(Both(Arc::new(tcp))),
                 "gate" => Box::new(SeqGate { tcp, s: gate.clone() }),
-                _ => Box::new(Stalls { tcp, each: if over == "slow" { 90 } else { u32::MAX }, armed: armed.clone(), write_ms: core::sync::atomic::AtomicU32::new(u32::MAX) }),
+                _ => Box::new(Stalls { tcp, each: if over == "slow" { 90 } else { u32::MAX }, armed: armed.clone(), write_ms: core::sync::atomic::AtomicU32::new(u32::MAX), pause: pause.clone() }),
             };
             tls::connect(inner, ccfg).ok()
         });
@@ -1434,6 +1457,18 @@ fn last_word(t: &mut T) {
                 plat::sleep_ms(2);
             }
         }
+        // (another thread's call that takes the timeouts off held in the transport, after it passed whatever
+        // the stream looks at, while the read comes to its last word)
+        let held = pause.as_ref().map(|p| {
+            p.armed.store(true, SeqCst);
+            let cp = c.clone();
+            let th = plat::thread_spawn(0, Box::new(move || cp.set_timeouts(None, None)));
+            let t0 = plat::time_us();
+            while !p.held.load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+                plat::sleep_ms(1);
+            }
+            th
+        });
         // (another thread takes the stream's timeouts off again and again while the word goes)
         let lifting = Arc::new(AtomicBool::new(over == "stalls lifted"));
         let lifter = lifting.load(SeqCst).then(|| {
@@ -1458,6 +1493,9 @@ fn last_word(t: &mut T) {
         lifting.store(false, SeqCst);
         if let Some(Some(l)) = lifter {
             l.join();
+        }
+        if let Some(Some(h)) = held {
+            h.join();
         }
         let held = over != "gate" || wrote.lock().is_none();
         gate.open[0].store(true, SeqCst);
@@ -1618,7 +1656,23 @@ fn end_beside_a_shutdown(t: &mut T) {
 fn shutdown_beside_a_writer(t: &mut T) {
     use core::sync::atomic::Ordering::SeqCst;
     let p = pki(77);
-    let (addr, th, got) = reading_server(&p);
+    // (the server reads the data to the end, then wants the transport's end too)
+    let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) else { return t.check("a shutdown beside a writer: the port", false) };
+    let addr = l.local_addr().unwrap_or(SocketAddr::new(IpAddr::LOCALHOST_V4, 0));
+    let (seen, scfg) = (Arc::new(plat::sync::Mutex::new(None)), ServerConfig::new(p.server.clone()));
+    let s2 = seen.clone();
+    let th = plat::thread_spawn(0, Box::new(move || {
+        let Ok(Some((tcp, _))) = l.accept_timeout(5000) else { return };
+        tcp.set_read_timeout(Some(4000));
+        let tcp = Arc::new(tcp);
+        let Ok(s) = tls::accept(Box::new(Both(tcp.clone())), scfg) else { return };
+        let (mut b, mut got) = (alloc::vec![0u8; 4096], Vec::new());
+        while let Ok(k @ 1..) = s.read(&mut b) {
+            got.extend_from_slice(&b[..k]);
+        }
+        let eof = matches!(tcp.read(&mut b), Ok(0));
+        *s2.lock() = Some((got, eof));
+    }));
     let gate = SeqGateState::new(1);
     let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
     let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
@@ -1626,7 +1680,9 @@ fn shutdown_beside_a_writer(t: &mut T) {
         tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
     });
     let Some(c) = c else {
-        th.join();
+        if let Some(th) = th {
+            th.join();
+        }
         return t.check("a shutdown beside a writer: handshake", false);
     };
     gate.armed.store(true, SeqCst);
@@ -1648,10 +1704,13 @@ fn shutdown_beside_a_writer(t: &mut T) {
     if !ended(alloc::vec![ta], &|| ra.lock().is_some()) {
         return t.check("a shutdown beside a writer: the writer ends", false);
     }
-    th.join();
-    let (a, n) = (*ra.lock(), got.lock().clone());
+    // (the client is kept until the server is through: the end it sees is the writer's)
+    if !ended(alloc::vec![th], &|| seen.lock().is_some()) {
+        return t.check("a shutdown beside a writer: the peer ends", false);
+    }
+    let (a, seen) = (*ra.lock(), seen.lock().clone());
     drop(c);
-    t.check(&format!("a TLS shutdown whose flush failed does not cut another writer's call short (B {b:?}, the shutdown {ms} ms while A was held {held}, A {a:?}, the peer read {} bytes and the end)", n.len()), b == Err(plat::net::NetErrorKind::TimedOut) && ms < 500 && held && a == Some(Ok(())) && n == [1u8; 100]);
+    t.check(&format!("a TLS shutdown whose flush failed does not cut another writer's call short (B {b:?}, the shutdown {ms} ms while A was held {held}, A {a:?}, the peer read {:?} bytes, the transport's end {:?})", seen.as_ref().map(|s| s.0.len()), seen.as_ref().map(|s| s.1)), b == Err(plat::net::NetErrorKind::TimedOut) && ms < 500 && held && a == Some(Ok(())) && seen == Some((alloc::vec![1u8; 100], true)));
 }
 
 /// a fatal error a read finds while A is in its call and B has sealed and waits for its turn: A's call ends as it
@@ -1811,7 +1870,7 @@ fn shutdown_beside_a_read(t: &mut T) {
     drop(c);
     let mut want = alloc::vec![1u8; 100];
     want.extend([2u8; 100]);
-    t.check(&format!("a local shutdown while a read waits: what comes for the read is no end of the peer's, the writers' records and the close_notify go in order (steps {reading} {a_held} {b_waits} {both_wait} {read_ends}; A {a:?}, B {b:?}, the peer got {} bytes, a clean end {:?})", seen.as_ref().map_or(0, |s| s.0.len()), seen.as_ref().map(|s| s.1)), reading && a_held && b_waits && both_wait && read_ends && a == Some(true) && b == Some(true) && seen == Some((want, true)));
+    t.check(&format!("a local shutdown while a read waits: what comes for the read is no end of the peer's, the writers' records and the close_notify go in order (steps {reading} {a_held} {b_waits} {both_wait} {read_ends}; A {a:?}, B {b:?}, the peer got {} bytes, a clean end {:?})", seen.as_ref().map_or(0, |s| s.0.len()), seen.as_ref().map(|s| s.1)), reading && a_held && b_waits && both_wait && read_ends && *rr.lock() == Some(true) && a == Some(true) && b == Some(true) && seen == Some((want, true)));
 }
 
 /// a transport whose write_now takes nothing and `slow` ms to say so; it notes when each write_now ended, and when
