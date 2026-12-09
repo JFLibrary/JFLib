@@ -1003,6 +1003,9 @@ impl Stream for Channel {
     fn set_write_deadline(&self, by: Option<u64>) {
         *self.write_by.lock() = by;
     }
+    fn write_deadline(&self) -> Option<u64> {
+        *self.write_by.lock()
+    }
     fn write_all_by(&self, buf: &[u8], by: Option<u64>) -> NetResult<()> {
         self.write_until(buf, by).map_err(net)
     }
@@ -1022,15 +1025,16 @@ impl Stream for Channel {
         if passed(*self.write_by.lock()) {
             return Some(Ok(0));
         }
-        // the core takes it behind what waits there (no more than write leaves), the connection's writer thread
-        // sends it
+        // the core takes it behind what waits there, as much as is left of WRITE_QUEUE; the connection's writer
+        // thread sends it (whether the channel takes data is looked at with the same lock: an eof of another
+        // thread's would have the core drop what this says it took)
         Some(self.inner.with(|st| match &st.err {
             Some(e) => Err(net(e.clone())),
-            None if !st.core.channel_open(id) => Err(NetError::new(NetErrorKind::Reset, 0)),
-            None if st.core.channel_pending(id) > WRITE_QUEUE => Ok(0),
+            None if !st.core.channel_sends(id) => Err(NetError::new(NetErrorKind::Reset, 0)),
             None => {
-                st.core.send(id, buf);
-                Ok(buf.len())
+                let n = buf.len().min(WRITE_QUEUE.saturating_sub(st.core.channel_pending(id)));
+                st.core.send(id, &buf[..n]);
+                Ok(n)
             }
         }))
     }

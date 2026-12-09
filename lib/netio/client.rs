@@ -381,6 +381,9 @@ impl Stream for Bounded<'_> {
     fn set_write_deadline(&self, by: Option<u64>) {
         self.s.set_write_deadline(by);
     }
+    fn write_deadline(&self) -> Option<u64> {
+        self.s.write_deadline()
+    }
     fn shutdown(&self) {
         self.s.shutdown();
     }

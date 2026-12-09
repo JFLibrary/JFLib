@@ -669,6 +669,7 @@ fn memory(t: &mut T) {
     pump(&mut c, &mut s, &mut ce, &mut se);
     t.check("exec", se.iter().any(|e| matches!(e, Event::ChannelRequest { request: Request::Exec(x), .. } if x == "sha256")));
     let big: Vec<u8> = (0..(3u32 << 20) + 17).map(|i| (i.wrapping_mul(2654435761) >> 24) as u8).collect();
+    t.check("a channel sends until its end is asked for", c.channel_sends(id) && !c.channel_sends(id + 7));
     c.send(id, &big);
     t.check("what the window does not take waits", c.channel_pending(id) == big.len() - (2 << 20));
     let sid = Vec::from(c.session_id());

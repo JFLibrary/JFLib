@@ -1965,7 +1965,7 @@ fn h2_client_waits(t: &mut T) {
     {
         let late = |ms: u32, f: Vec<u8>| -> Option<(Result<u32, (bool, bool)>, u64)> {
             let script = [(0u32, fr(h2::SETTINGS, 0, 0, &[0, 3, 0, 0, 0, 1])), (0, fr(h2::HEADERS, h2::END_HEADERS, 1, &[0x88])), (ms, f)];
-            let h = netio::h2::H2Client::new(alloc::boxed::Box::new(LateReads(plat::sync::Mutex::new(script.into_iter().collect()))), 400).ok()?;
+            let h = netio::h2::H2Client::new(alloc::boxed::Box::new(LateReads(plat::sync::Mutex::new(script.into_iter().collect()), Default::default())), 400).ok()?;
             let rq = request_fields("GET", "http", "localhost", "/one", &Headers::new());
             let id = h.open(&rq, &[], None).ok()?;
             h.head(id, None).ok()?;
@@ -1979,6 +1979,25 @@ fn h2_client_waits(t: &mut T) {
         let past = [late(700, ended()), late(700, up.clone()), late(700, away)];
         t.check(&format!("a place that comes past the wait's end of quiet is not taken, one in time is ({in_time:?} in time, {past:?} past)"), matches!(in_time, Some((Ok(3), _))) && matches!(late(100, up), Some((Ok(3), _))) && past.iter().all(|r| matches!(r, Some((Err((true, false)), _)))));
     }
+    // an upload with a byte more than the window (65,536): the window that lets it go comes past the wait's end of
+    // quiet (the read comes back late: 700 ms, timeout_ms 400), the byte does not go any more and the stream is
+    // reset; in time (100 ms) the upload ends
+    {
+        let upload = |ms: u32| -> Option<(bool, usize, bool, usize)> {
+            let mut more = fr(h2::WINDOW_UPDATE, 0, 0, &1000u32.to_be_bytes());
+            more.extend(fr(h2::WINDOW_UPDATE, 0, 1, &1000u32.to_be_bytes()));
+            let script = [(0u32, fr(h2::SETTINGS, 0, 0, &[])), (ms, more), (0, fr(h2::HEADERS, h2::END_HEADERS | h2::END_STREAM, 1, &[0x88]))];
+            let wrote = Arc::new(plat::sync::Mutex::new(Vec::new()));
+            let h = netio::h2::H2Client::new(alloc::boxed::Box::new(LateReads(plat::sync::Mutex::new(script.into_iter().collect()), wrote.clone())), 400).ok()?;
+            let id = h.open(&request_fields("POST", "http", "localhost", "/up", &Headers::new()), &alloc::vec![1u8; 65_536], None).ok()?;
+            let late = h.head(id, None).as_ref().is_err_and(|e| timed_out(&e.0));
+            h.finish(id);
+            let all = wrote.lock().clone();
+            let of = frames_of(&all, 1);
+            Some((late, of.iter().filter(|f| f.0 == h2::DATA).map(|f| f.2).sum(), of.iter().any(|f| f.0 == h2::DATA && f.1 & h2::END_STREAM != 0), of.iter().filter(|f| f.0 == h2::RST_STREAM).count()))
+        };
+        t.eq("what of an upload a window lets go past the wait's end of quiet does not go (timed out, its bytes, their end, resets)", [upload(700), upload(100)], [Some((true, 65_535, false, 1)), Some((false, 65_536, true, 0))]);
+    }
     // a wait judged by the event that brings what it is for: a head in time (8 ms of 10) stays in time
     // whatever comes after it before the waiting thread runs (DATA at 25 ms), one at 25 ms is late;
     // the same for a piece of the body
@@ -1986,7 +2005,7 @@ fn h2_client_waits(t: &mut T) {
         let head = || fr(h2::HEADERS, h2::END_HEADERS, 1, &[0x88]);
         let data = || fr(h2::DATA, 0, 1, b"x");
         let judge = |for_head: bool, at: &[(u64, Vec<u8>)]| -> Option<bool> {
-            let h = netio::h2::H2Client::new(alloc::boxed::Box::new(LateReads(plat::sync::Mutex::new(Default::default()))), 10).ok()?;
+            let h = netio::h2::H2Client::new(alloc::boxed::Box::new(LateReads(plat::sync::Mutex::new(Default::default()), Default::default())), 10).ok()?;
             let id = h.open(&request_fields("GET", "http", "localhost", "/one", &Headers::new()), &[], None).ok()?;
             let t0 = plat::time_us();
             // (the head before a wait for the body: in time, taken by its own wait)
@@ -2004,7 +2023,7 @@ fn h2_client_waits(t: &mut T) {
     // of 10) gives none, so the place of 15 ms is late; under a limit of 1 the same end gives it in time
     {
         let judge = |limit: u8, up: bool| {
-            let h = netio::h2::H2Client::new(alloc::boxed::Box::new(LateReads(plat::sync::Mutex::new(Default::default()))), 10).ok()?;
+            let h = netio::h2::H2Client::new(alloc::boxed::Box::new(LateReads(plat::sync::Mutex::new(Default::default()), Default::default())), 10).ok()?;
             h.open(&request_fields("GET", "http", "localhost", "/one", &Headers::new()), &[], None).ok()?;
             let t0 = plat::time_us();
             let set = |n: u8| fr(h2::SETTINGS, 0, 0, &[0, 3, 0, 0, 0, n]);
@@ -2188,6 +2207,55 @@ fn h2_client_waits(t: &mut T) {
             let seen: Vec<(u32, Vec<u8>)> = s.take_events().into_iter().filter_map(|e| if let Event::Headers { stream, fields, .. } = e { Some((stream, fields.iter().find(|f| f.name == b"x-of").map(|f| f.value.clone()).unwrap_or_default())) } else { None }).collect();
             let resets = codes(&s.take_out(), h2::RST_STREAM);
             t.check(&format!("a request whose deadline passed with its head in the queue is none to the server ({how}; the writer held {entered}, {seen:?}, reset {resets:?}), the connection goes on"), entered && late && next && !s.dead() && seen == [(1, b"/up".to_vec()), (5, b"/next".to_vec())] && resets == [h2::PROTOCOL_ERROR]);
+        }
+        // ... once, though its wait's end and its finish both give it up: a line more at the end of its block, in the
+        // block's last frame where that has room (16,384 bytes), else in one of its own
+        {
+            let late_head = |pad: usize| -> Option<(Vec<(u8, u8, usize)>, usize, bool)> {
+                use core::sync::atomic::Ordering::SeqCst;
+                let p = peer(Takes::Held);
+                let (wrote, gate) = (p.wrote.clone(), p.gate.clone());
+                let c = netio::h2::H2Client::new(alloc::boxed::Box::new(p), 5000).ok()?;
+                let fields = |m: &str, path: &str, pad: usize| {
+                    let mut h = netio::http::Headers::new();
+                    h.set("x-pad", &"~".repeat(pad));
+                    netio::h2::request_fields(m, "http", "localhost", path, &h)
+                };
+                gate.1.store(false, SeqCst);
+                gate.0.store(false, SeqCst);
+                let (c2, up) = (c.clone(), fields("POST", "/up", 1));
+                let a = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
+                    let _ = c2.open(&up, &alloc::vec![1u8; 60_000], None);
+                }));
+                let t2 = plat::time_us();
+                while !gate.0.load(SeqCst) && plat::time_us() - t2 < 5_000_000 {
+                    plat::sleep_ms(2);
+                }
+                let id = c.open_timed(&fields("POST", "/late", pad), &[], None, 20).unwrap_or(0);
+                let late = c.head(id, None).is_err();
+                c.finish(id);
+                gate.1.store(true, SeqCst);
+                if let Some(a) = a {
+                    a.join();
+                }
+                let next = c.open(&fields("GET", "/next", 2), &[], None).is_ok();
+                let all = wrote.lock().clone();
+                let mut s = Conn::server(Config::default());
+                s.push(&all);
+                let seen: Vec<u32> = s.take_events().into_iter().filter_map(|e| if let Event::Headers { stream, .. } = e { Some(stream) } else { None }).collect();
+                // (the lines "X: 1" in it)
+                let lines = all.windows(5).filter(|w| *w == [0, 1, b'X', 1, b'1']).count();
+                Some((frames_of(&all, 3).into_iter().filter(|f| f.0 != h2::RST_STREAM).collect(), lines, late && next && !s.dead() && seen == [1, 5]))
+            };
+            // (what a block of this padding is without the line)
+            let base = late_head(16_000).map_or(0, |r| r.0.first().map_or(0, |f| f.2).wrapping_sub(5));
+            let pad = |last: usize| 16_000 + last.wrapping_sub(base).min(384);
+            let (h, e) = (h2::HEADERS, h2::END_HEADERS);
+            t.eq("a head given up twice has one line more, in its last frame or, where that is full, in a second", [late_head(1), late_head(pad(16_379)), late_head(pad(16_380))].map(|r| r.map(|(f, lines, ok)| (f.len(), lines, f.first().map(|f| (f.0, f.1, f.2 > 16_000)), f.last().map(|f| (f.0, f.1, f.2.max(60))), ok))), [
+                Some((1, 1, Some((h, e, false)), Some((h, e, 60)), true)),
+                Some((1, 1, Some((h, e, true)), Some((h, e, 16_384)), true)),
+                Some((2, 1, Some((h, 0, true)), Some((h2::CONTINUATION, e, 60)), true)),
+            ]);
         }
         t.check(&format!("a connection's preface keeps to its request's deadline ({:?} after {ms} ms; past it {:?}; in time {fine}, write timeouts {set:?})", r.as_ref().err().map(|e| format!("{e}")), over.as_ref().err().map(|e| format!("{e}"))), r.as_ref().err().is_some_and(&timed_out) && (80..2000).contains(&ms) && over.as_ref().err().is_some_and(&timed_out) && fine && set.len() == 2 && set[0] <= 1000 && set[1] == 5000);
     }
@@ -2443,6 +2511,19 @@ impl netio::Stream for AgreedH2 {
     }
 }
 
+/// (type, flags, length) of each frame of a stream in what a client wrote, its preface first
+fn frames_of(all: &[u8], stream: u32) -> Vec<(u8, u8, usize)> {
+    let (mut of, mut at) = (Vec::new(), h2::PREFACE.len());
+    while at + 9 <= all.len() {
+        let len = (all[at] as usize) << 16 | (all[at + 1] as usize) << 8 | all[at + 2] as usize;
+        if u32::from_be_bytes([all[at + 5], all[at + 6], all[at + 7], all[at + 8]]) == stream {
+            of.push((all[at + 3], all[at + 4], len));
+        }
+        at += 9 + len;
+    }
+    of
+}
+
 /// what a peer takes of a write: all at once (also where 50 ms past the write deadline went by as it was
 /// set), all but 50 ms after the write deadline, nothing (the write timeout passes then), or a byte each
 /// 50 ms, as TCP's write_all waits anew after each part, up to the write deadline, or each write whole
@@ -2537,8 +2618,8 @@ impl netio::Stream for WriteFor {
 }
 
 /// a peer by a script: each read takes its time, whatever its timeout (as one whose thread is woken
-/// late), then gives the bytes; past the script nothing comes.  Writes go nowhere
-struct LateReads(plat::sync::Mutex<alloc::collections::VecDeque<(u32, Vec<u8>)>>);
+/// late), then gives the bytes; past the script nothing comes.  It keeps what is written
+struct LateReads(plat::sync::Mutex<alloc::collections::VecDeque<(u32, Vec<u8>)>>, Arc<plat::sync::Mutex<Vec<u8>>>);
 
 impl netio::Stream for LateReads {
     fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
@@ -2554,7 +2635,8 @@ impl netio::Stream for LateReads {
         buf[..n].copy_from_slice(&b[..n]);
         Ok(n)
     }
-    fn write_all(&self, _: &[u8]) -> plat::net::NetResult<()> {
+    fn write_all(&self, b: &[u8]) -> plat::net::NetResult<()> {
+        self.1.lock().extend_from_slice(b);
         Ok(())
     }
     fn set_timeouts(&self, _: Option<u32>, _: Option<u32>) {}

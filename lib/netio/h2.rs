@@ -119,11 +119,19 @@ fn give_up(out: &mut VecDeque<u8>, stream: u32) -> (usize, usize) {
                 if f[3] == core2::HEADERS {
                     f[4] &= !core2::END_STREAM;
                 }
-                // the block's end: one more line, in a frame of its own (this one may be full)
+                // the block's end: one more line, in this frame where every server takes one of that size, else
+                // in one of its own (a server may take few more frames to a block than these)
                 let end = f[4] & core2::END_HEADERS != 0;
-                f[4] &= !core2::END_HEADERS;
+                let fits = len - 9 + NO_REQUEST.len() <= WRITE_PIECE;
+                if end && fits {
+                    f.extend(NO_REQUEST);
+                    let n = f.len() - 9;
+                    f[..3].copy_from_slice(&(n as u32).to_be_bytes()[1..]);
+                } else if end {
+                    f[4] &= !core2::END_HEADERS;
+                }
                 kept.extend(f);
-                if end {
+                if end && !fits {
                     kept.extend([0, 0, NO_REQUEST.len() as u8, core2::CONTINUATION, core2::END_HEADERS]);
                     kept.extend(stream.to_be_bytes());
                     kept.extend(NO_REQUEST);
@@ -216,6 +224,8 @@ struct Rx {
     reset: Option<u32>,
     /// this side found the server's message malformed: no answer, though a head came before
     wrong: bool,
+    /// given up: what of it had not gone is out of the queue, or stands there as no request (once)
+    given_up: bool,
     /// when the server last said something for it: a frame, or its request body taken further
     /// (it opened then too)
     at: u64,
@@ -462,10 +472,11 @@ impl H2Client {
         st
     }
 
-    /// requests whose deadline passed and that still have something to send, in the queue or the core (their
+    /// requests whose time is over, by their deadline or a server that was quiet too long (what came after that
+    /// lets nothing more of them go), and that still have something to send, in the queue or the core (their
     /// threads have not come to say so): as finish gives them up
     fn lapse(st: &mut St, now: u64) {
-        let late: Vec<u32> = st.rx.iter().filter(|(id, r)| r.deadline.is_some_and(|d| now >= d) && (st.core.pending(**id) > 0 || queued(&st.out, **id))).map(|(id, _)| *id).collect();
+        let late: Vec<u32> = st.rx.iter().filter(|(id, r)| !r.given_up && (r.lapsed || r.deadline.is_some_and(|d| now >= d)) && (st.core.pending(**id) > 0 || queued(&st.out, **id))).map(|(id, _)| *id).collect();
         for id in late {
             H2Client::give_up(st, id, now);
         }
@@ -474,6 +485,10 @@ impl H2Client {
     /// what of a request has not gone does not go any more (give_up of the queue), and the server hears that the
     /// stream ended; a stream still open gives its place up
     fn give_up(st: &mut St, id: u32, now: u64) {
+        // (once: the head that stands in the queue as no request is not to be made so again)
+        if st.rx.get_mut(&id).is_none_or(|r| core::mem::replace(&mut r.given_up, true)) {
+            return;
+        }
         let out = st.core.take_out();
         st.out.extend(out);
         let (frames, bytes) = give_up(&mut st.out, id);
@@ -770,7 +785,8 @@ impl H2Client {
     /// the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
     /// stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
     /// answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
-    /// go again).  TimedOut: what of the request has not gone by then does not go any more
+    /// go again).  TimedOut: what of the request still waits by then does not go any more; a piece of it that
+    /// another thread is just writing (frames of 16 KiB together, or a single one) may go
     pub fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
         let quiet = self.timeout_of(id);
         let (r, mut st) = match self.wait(deadline, quiet, Who::Head(id), &mut |st| st.rx.get(&id).is_none_or(|r| r.met(true))) {

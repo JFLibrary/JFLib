@@ -83,6 +83,10 @@ pub fn run(t: &mut T) {
     turn_after_the_deadline(t);
     deadline_goes_along(t);
     deadline_taken_off_meanwhile(t);
+    deadline_of_the_records(t);
+    gone_in_time(t);
+    transport_deadline_kept(t);
+    many_requests_one_answer(t);
     finished_that_does_not_go(t);
     answer_without_room(t);
     fatal_error_ends_the_transport(t);
@@ -803,7 +807,8 @@ fn deadline_taken_off_meanwhile(t: &mut T) {
     let p = pki(67);
     for over_tls in [true, false] {
         let hold = Arc::new(AtomicBool::new(true));
-        let (h2, scfg) = (hold.clone(), ServerConfig::new(p.server.clone()));
+        let read = Arc::new(AtomicBool::new(false));
+        let (h2, r2, scfg) = (hold.clone(), read.clone(), ServerConfig::new(p.server.clone()));
         let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) else { return t.check("a deadline taken off: the port", false) };
         let addr = l.local_addr().unwrap_or(SocketAddr::new(IpAddr::LOCALHOST_V4, 0));
         let th = plat::thread_spawn(0, Box::new(move || {
@@ -815,6 +820,7 @@ fn deadline_taken_off_meanwhile(t: &mut T) {
                 if !matches!(s.read(&mut b), Ok(1..)) {
                     break;
                 }
+                r2.store(true, SeqCst);
                 plat::sleep_ms(5);
             }
         }));
@@ -835,13 +841,16 @@ fn deadline_taken_off_meanwhile(t: &mut T) {
         let (cw, r) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
         let r2 = r.clone();
         let t0 = plat::time_us();
-        c.set_write_deadline(Some(t0 + 500_000));
+        c.set_write_deadline(Some(t0 + 1_500_000));
         let w = plat::thread_spawn(0, Box::new(move || {
             let e = cw.write_all(&msg).map_err(|e| e.kind);
             *r2.lock() = Some((e, (plat::time_us() - t0) / 1000));
         }));
-        plat::sleep_ms(250);
-        let under_way = r.lock().is_none();
+        // (the peer has read of it: the write began, and with it took its deadline)
+        while !read.load(SeqCst) && plat::time_us() - t0 < 1_300_000 {
+            plat::sleep_ms(2);
+        }
+        let under_way = read.load(SeqCst) && r.lock().is_none();
         c.set_write_deadline(None);
         let ends = {
             let t1 = plat::time_us();
@@ -855,7 +864,197 @@ fn deadline_taken_off_meanwhile(t: &mut T) {
         for th in [w, th].into_iter().flatten() {
             th.join();
         }
-        t.check(&format!("a write's deadline taken off while it goes on ends it all the same ({}: under way {under_way}, {ends:?} of 500 ms)", if over_tls { "TLS" } else { "TCP" }), under_way && matches!(ends, Some((Err(plat::net::NetErrorKind::TimedOut), 400..=1400))));
+        t.check(&format!("a write's deadline taken off while it goes on ends it all the same ({}: under way {under_way}, {ends:?} of 1500 ms)", if over_tls { "TLS" } else { "TCP" }), under_way && matches!(ends, Some((Err(plat::net::NetErrorKind::TimedOut), 1400..=3000))));
+    }
+}
+
+/// a writer that sends another's records calls the transport with that one's deadline; past it they do not go at
+/// all, the stream is broken for both
+fn deadline_of_the_records(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    use plat::net::NetErrorKind::TimedOut;
+    let p = pki(70);
+    for past in [false, true] {
+        let (addr, th, got) = reading_server(&p);
+        let gate = SeqGateState::new(2);
+        gate.open.iter().for_each(|o| o.store(true, SeqCst));
+        let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+        let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+            tcp.set_read_timeout(Some(5000));
+            tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+        });
+        let Some(c) = c else {
+            th.join();
+            return t.check("the records' deadline: handshake", false);
+        };
+        gate.armed.store(true, SeqCst);
+        gate.bys.lock().clear();
+        // (A seals and does not come to send; B, without a deadline, sends what is there)
+        let by = plat::time_us() + if past { 100_000 } else { 8_000_000 };
+        c.set_write_deadline(Some(by));
+        let a = c.test_seal(&[1u8; 100]);
+        c.set_write_deadline(None);
+        while past && plat::time_us() <= by {
+            plat::sleep_ms(5);
+        }
+        let b = c.write_all(&[2u8; 100]).map_err(|e| e.kind);
+        let a = a.and_then(|end| c.test_send(end)).map_err(|e| e.kind);
+        let bys = gate.bys.lock().clone();
+        c.shutdown();
+        drop(c);
+        th.join();
+        let n = got.lock().len();
+        let right = if past { b == Err(TimedOut) && a == Err(TimedOut) && bys.is_empty() && n == 0 } else { b == Ok(()) && a == Ok(()) && bys == [Some(by), None] && n == 200 };
+        t.check(&format!("a TLS writer sends another's records by that one's deadline ({}: {b:?}, the other {a:?}, {} calls, the peer read {n} bytes)", if past { "past it" } else { "before it" }, bys.len()), right);
+    }
+}
+
+/// a writer whose records another thread's call took in time succeeds, though that thread has the connection again
+/// only after the deadline
+fn gone_in_time(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    let p = pki(71);
+    let mut seen = Vec::new();
+    // (which of the two gets the connection first is the system's: several times)
+    for _ in 0..5 {
+        let (addr, th, got) = reading_server(&p);
+        let gate = SeqGateState::new(2);
+        gate.open[1].store(true, SeqCst);
+        let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+        let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+            tcp.set_read_timeout(Some(5000));
+            tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+        });
+        let Some(c) = c else {
+            th.join();
+            return t.check("gone in time: handshake", false);
+        };
+        gate.armed.store(true, SeqCst);
+        let c = Arc::new(c);
+        let by = plat::time_us() + 400_000;
+        c.set_write_deadline(Some(by));
+        let a = c.test_seal(&[1u8; 100]).unwrap_or(0);
+        // B takes A's records along, held in the transport
+        c.set_write_deadline(None);
+        let (cb, rb) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+        let rb2 = rb.clone();
+        let tb = plat::thread_spawn(0, Box::new(move || *rb2.lock() = Some(cb.write_all(&[2u8; 100]).map_err(|e| e.kind))));
+        let t0 = plat::time_us();
+        while !gate.entered[0].load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+            plat::sleep_ms(2);
+        }
+        c.set_write_deadline(Some(by));
+        let ra = Arc::new(plat::sync::Mutex::new(None));
+        let ta = plat::sync::Mutex::new(None);
+        let in_time = core::sync::atomic::AtomicBool::new(false);
+        c.test_hold(&|| {
+            // A comes for the connection, then B's call ends and B comes for it too; they get it past the deadline
+            let (ca, ra2) = (c.clone(), ra.clone());
+            *ta.lock() = plat::thread_spawn(0, Box::new(move || {
+                let r = ca.test_send(a).map_err(|e| e.kind);
+                *ra2.lock() = Some(r);
+            }));
+            plat::sleep_ms(40);
+            gate.open[0].store(true, SeqCst);
+            plat::sleep_ms(60);
+            in_time.store(plat::time_us() < by, SeqCst);
+            while plat::time_us() < by + 20_000 {
+                plat::sleep_ms(5);
+            }
+        });
+        let ta = ta.lock().take();
+        if !ended(alloc::vec![ta, tb], &|| ra.lock().is_some() && rb.lock().is_some()) {
+            return t.check("gone in time: both writers end", false);
+        }
+        c.set_write_deadline(None);
+        c.shutdown();
+        drop(c);
+        th.join();
+        // (a machine too slow for the times says nothing)
+        if in_time.load(SeqCst) {
+            seen.push((*ra.lock(), *rb.lock(), got.lock().len()));
+        }
+    }
+    t.check(&format!("a TLS writer whose records went in time with another's call succeeds, seen only after its deadline ({seen:?})"), !seen.is_empty() && seen.iter().all(|s| *s == (Some(Ok(())), Some(Ok(())), 200)));
+}
+
+/// the write deadline a TCP stream came with holds for the handshake over it: past it no ClientHello goes; one
+/// still to come lets it be made
+fn transport_deadline_kept(t: &mut T) {
+    let p = pki(72);
+    let made = [true, false].map(|past| {
+        let l = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)).ok()?;
+        let addr = l.local_addr().ok()?;
+        let n = Arc::new(plat::sync::Mutex::new(None));
+        let (n2, scfg) = (n.clone(), ServerConfig::new(p.server.clone()));
+        let th = plat::thread_spawn(0, Box::new(move || {
+            let Ok(Some((tcp, _))) = l.accept_timeout(5000) else { return };
+            tcp.set_read_timeout(Some(5000));
+            *n2.lock() = if past { tcp.read(&mut [0u8; 4096]).ok() } else { tls::accept(Box::new(tcp), scfg).ok().map(|_| 1) };
+        }));
+        let r = TcpStream::connect(&addr, 2000).ok().map(|tcp| {
+            tcp.set_read_timeout(Some(5000));
+            tcp.set_write_deadline(Some(plat::time_us() + if past { 0 } else { 8_000_000 }));
+            tls::connect(Box::new(tcp), ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost")).map(|_| ()).map_err(|e| matches!(e, TlsError::Net(e) if e.kind == plat::net::NetErrorKind::TimedOut))
+        });
+        if let Some(th) = th {
+            th.join();
+        }
+        let n = *n.lock();
+        r.map(|r| (r, n))
+    });
+    t.eq("a TLS handshake keeps to the write deadline its transport came with (past it: TimedOut, the server reads nothing; before it: made)", made, [Some((Err(true), Some(0))), Some((Ok(()), Some(1)))]);
+}
+
+/// a peer that asks for new keys again and again and takes nothing has one answer waiting, not one each (two where
+/// a part of the first went); once it takes them, data goes both ways with the right keys
+fn many_requests_one_answer(t: &mut T) {
+    use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
+    let p = pki(73);
+    for (room, want) in [(0usize, 1u32), (10, 2)] {
+        let ask = Arc::new(AtomicBool::new(false));
+        let seen = Arc::new(plat::sync::Mutex::new((0, Vec::new())));
+        let narrow = (Arc::new(plat::sync::Mutex::new(Some(usize::MAX))), Arc::new(AtomicBool::new(false)), Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
+        let (a2, s2, left) = (ask.clone(), seen.clone(), narrow.0.clone());
+        let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
+            let Ok(s) = r else { return };
+            s.set_timeouts(Some(5000), None);
+            let t0 = plat::time_us();
+            while !a2.load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+                plat::sleep_ms(2);
+            }
+            let first = s.test_key_update(true).is_ok();
+            // (what there is room for of the first one's answer went, before the next is asked for)
+            while *left.lock() != Some(0) && plat::time_us() - t0 < 5_000_000 {
+                plat::sleep_ms(2);
+            }
+            let asked = first && (0..200).all(|_| s.test_key_update(true).is_ok()) && s.write_all(b"asked").is_ok();
+            let mut b = [0u8; 256];
+            let n = s.read(&mut b).unwrap_or(0);
+            *s2.lock() = (asked as u32, b[..n].to_vec());
+            s.shutdown();
+        });
+        let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+        let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| tls::connect(Box::new(Narrow { tcp, room: narrow.0.clone(), stuck: narrow.1.clone(), now: narrow.2.clone(), all: narrow.3.clone() }), ccfg).ok());
+        let Some(c) = c else {
+            ask.store(true, SeqCst);
+            th.join();
+            return t.check("many requests for new keys: handshake", false);
+        };
+        c.set_timeouts(Some(5000), None);
+        *narrow.0.lock() = Some(room);
+        ask.store(true, SeqCst);
+        let mut b = [0u8; 64];
+        let got = c.read(&mut b).map(|n| b[..n].to_vec()).unwrap_or_default();
+        let waits = c.test_unsent();
+        *narrow.0.lock() = Some(usize::MAX);
+        let after = c.write_all(b"after them").is_ok();
+        let left = c.test_unsent();
+        drop(c);
+        th.join();
+        let (asked, data) = seen.lock().clone();
+        // (a KeyUpdate's record: header 5, message 5, its type 1, tag 16)
+        t.check(&format!("201 requests for new keys with room for {room} bytes: {waits} bytes of answers wait, then {left}, data both ways ({}, {})", got.len(), data.len()), asked == 1 && got == b"asked" && waits == want as usize * 27 - room && after && left == 0 && data == b"after them");
     }
 }
 

@@ -2005,6 +2005,10 @@ impl Sock {
             if let Some(n) = sys::poll(&mut fds, ms)? {
                 return Ok(n > 0);
             }
+            // (interrupted with the time over: what is there now came too late, and no more signals are waited out)
+            if passed(end) {
+                return Ok(false);
+            }
         }
     }
 
@@ -2271,6 +2275,11 @@ impl TcpStream {
         self.write_by.store(by.map_or(0, |b| b.max(1)), Ordering::Relaxed);
     }
 
+    /// set_write_deadline's as it is now
+    pub fn write_deadline(&self) -> Option<u64> {
+        Some(self.write_by.load(Ordering::Relaxed)).filter(|&by| by != 0)
+    }
+
     pub fn set_nodelay(&self, on: bool) -> NetResult<()> {
         sys::set_opt(self.s.0, 6, 1, on as i32)
     }
@@ -2323,8 +2332,7 @@ impl TcpStream {
     /// there is room within them -- perhaps a part -- and never waits longer (TimedOut when no room
     /// came), also beside other threads' writes on the same stream
     pub fn write(&self, buf: &[u8]) -> NetResult<usize> {
-        let by = self.write_by.load(Ordering::Relaxed);
-        self.write_until(buf, (by != 0).then_some(by))
+        self.write_until(buf, self.write_deadline())
     }
 
     /// write with the end `by` (None: none)
@@ -2362,8 +2370,7 @@ impl TcpStream {
     }
 
     pub fn write_all(&self, buf: &[u8]) -> NetResult<()> {
-        let by = self.write_by.load(Ordering::Relaxed);
-        self.write_all_by(buf, (by != 0).then_some(by))
+        self.write_all_by(buf, self.write_deadline())
     }
 
     /// write_all with a deadline of its own (time_us; None: none) in place of set_write_deadline's: another
@@ -2388,8 +2395,7 @@ impl TcpStream {
     /// whatever the write timeout is (0 as well while another thread's blocking write holds the socket,
     /// and past set_write_deadline's end)
     pub fn write_now(&self, buf: &[u8]) -> NetResult<usize> {
-        let by = self.write_by.load(Ordering::Relaxed);
-        if by != 0 && crate::time_us() >= by {
+        if passed(self.write_deadline()) {
             return Ok(0);
         }
         match self.sending(Some(crate::time_us()), || sys::send_now(self.s.0, buf)) {

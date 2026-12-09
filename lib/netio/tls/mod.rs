@@ -282,6 +282,9 @@ fn to_net(e: TlsError) -> NetError {
 /// how long a read waits for bytes at a time while an answer of its side waits for a writer to leave
 const OWED_TURN_MS: u32 = 20;
 
+/// what a read offers the transport at a time of what it sends without waiting
+const NOW_PIECE: usize = 16 * 1024;
+
 /// TLS over a stream
 pub struct TlsStream {
     inner: Box<dyn Stream>,
@@ -300,8 +303,11 @@ pub struct TlsStream {
     /// read timeout
     write_ms: core::sync::atomic::AtomicU32,
     /// set_write_deadline, inner's too (the two change together, under this lock): a write that begins
-    /// after it seals nothing, one that waits for another thread's write gives up at it
+    /// after it seals nothing, one that waits for another thread's write gives up at it.  At first the one
+    /// inner came with
     write_by: Mutex<Option<u64>>,
+    /// how far the transport took the stream, as each call says it before its thread has the connection again
+    went: core::sync::atomic::AtomicU64,
     /// the read timeout inner has now (u32::MAX: none)
     inner_read_ms: core::sync::atomic::AtomicU32,
     /// inner cannot write without waiting (Stream::write_now said so): reads send nothing
@@ -336,7 +342,8 @@ impl Drop for Writing<'_> {
 impl TlsStream {
     fn new(inner: Box<dyn Stream>, conn: Conn) -> TlsStream {
         let none = || core::sync::atomic::AtomicU32::new(u32::MAX);
-        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), write_by: Mutex::new(None), inner_read_ms: none(), no_now: core::sync::atomic::AtomicBool::new(false) }
+        let by = inner.write_deadline();
+        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), write_by: Mutex::new(by), went: core::sync::atomic::AtomicU64::new(0), inner_read_ms: none(), no_now: core::sync::atomic::AtomicBool::new(false) }
     }
 
     /// Before the next read of inner in a read with a timeout (read_ms, begun at t0): past it,
@@ -436,10 +443,11 @@ impl TlsStream {
             return Err(NetError::new(NetErrorKind::TimedOut, 0));
         }
         c.write_plain(data).map_err(to_net)?;
-        Ok(c.writer_sealed())
+        Ok(c.writer_sealed(by))
     }
 
-    /// (tests) the two steps of a write apart: its records sealed -> where they end, then sent
+    /// (tests) the two steps of a write apart: its records sealed -> where they end, then sent (by the
+    /// deadline that is set then)
     #[doc(hidden)]
     pub fn test_seal(&self, data: &[u8]) -> NetResult<u64> {
         let by = *self.write_by.lock();
@@ -450,7 +458,15 @@ impl TlsStream {
     pub fn test_send(&self, end: u64) -> NetResult<()> {
         // (copied first: the guard would live as long as the call)
         let by = *self.write_by.lock();
+        self.conn.lock().test_writer_by(end, by);
         self.send_out(false, Some(end), by).map_err(to_net)
+    }
+
+    /// (tests) f with the connection locked
+    #[doc(hidden)]
+    pub fn test_hold(&self, f: &dyn Fn()) {
+        let _c = self.conn.lock();
+        f();
     }
 
     /// sends what the connection has sealed
@@ -503,14 +519,23 @@ impl TlsStream {
     /// through -- nor does what is owed behind the last writer's hold that one (a read's to send,
     /// owed_turn).  A failed write breaks the stream for every writer (werr): what is sealed then
     /// goes nowhere, nothing more is; a writer whose records went before succeeds all the same.
-    /// So does a writer whose records have not gone by `by` (its write deadline, as it was when it
-    /// sealed them), waiting for another's write or with its turn come after it: its records cannot
-    /// be taken out of their sequence, and nobody would send them in its place.
+    /// So does a writer whose records have not gone by its write deadline (`by`, as it was when it
+    /// sealed them), waiting for another's write, or with its or another's turn come after it: its records
+    /// cannot be taken out of their sequence, and nobody sends them late in its place -- each call has the
+    /// deadline of the writer whose records it takes.  Whether a call went in time says the call itself
+    /// (`went`), not when its thread had the connection again.
     /// A stream a read found broken by the peer (Conn::dying): whoever leaves last ends it (end_dying).
     fn send_out(&self, reader: bool, upto: Option<u64>, by: Option<u64>) -> Result<(), TlsError> {
+        use core::sync::atomic::Ordering::SeqCst;
+        // the stream broke by a deadline
+        let late = |c: &mut Conn| {
+            *self.werr.lock() = Some(NetError::new(NetErrorKind::TimedOut, 0));
+            c.discard_out();
+            self.wrote.notify_all();
+        };
         let mut c = self.conn.lock();
         let r = loop {
-            if upto.is_some_and(|end| c.sent_ok() >= end) {
+            if upto.is_some_and(|end| c.sent_ok().max(self.went.load(SeqCst)) >= end) {
                 break Ok(());
             }
             // (before the look whether anything is left: a flush whose own write failed has nothing left
@@ -524,9 +549,11 @@ impl TlsStream {
             }
             let left_ms = by.map(|by| by.saturating_sub(plat::time_us()).div_ceil(1000).min(u32::MAX as u64) as u32);
             if left_ms == Some(0) {
-                *self.werr.lock() = Some(NetError::new(NetErrorKind::TimedOut, 0));
-                c.discard_out();
-                self.wrote.notify_all();
+                // (a call that ended since the look above, in time)
+                if upto.is_some_and(|end| self.went.load(SeqCst) >= end) {
+                    break Ok(());
+                }
+                late(&mut c);
                 break Err(TlsError::Net(NetError::new(NetErrorKind::TimedOut, 0)));
             }
             if c.writing {
@@ -538,25 +565,30 @@ impl TlsStream {
                 c.waiting -= 1;
                 continue;
             }
-            let take = if !reader {
-                c.next_writer_end()
+            let (take, batch) = if !reader {
+                c.next_batch()
             } else if c.writer_to_come() {
-                c.owed.filter(|o| o.0 == 0).map_or(0, |o| o.1)
+                (c.owed.filter(|o| o.0 == 0).map_or(0, |o| o.1), None)
             } else {
-                c.unsent()
+                (c.unsent(), None)
             };
             if take == 0 {
                 break Ok(());
             }
             if reader {
-                // what goes at once; the bytes leave the queue by what the transport took of them
-                let (out, start) = (c.peek_front(take), c.taken());
+                // what goes at once, a piece at a time (a copy, made again for each try); the bytes leave the
+                // queue by what the transport took of them
+                let (out, start) = (c.peek_front(take.min(NOW_PIECE)), c.taken());
                 c.writing = true;
                 drop(c);
                 let mut held = Writing { s: self, upto, over: false };
                 let r = self.inner.write_now(&out);
                 held.over = true;
+                if let Some(Ok(n)) = &r {
+                    self.went.fetch_max(start + (*n).min(out.len()) as u64, SeqCst);
+                }
                 c = self.conn.lock();
+                c.peeked();
                 c.writing = false;
                 self.wrote.notify_all();
                 match r {
@@ -579,14 +611,23 @@ impl TlsStream {
                 }
                 continue;
             }
+            // (the deadline the records were sealed with, whoever's they are: another thread may have changed the
+            // stream's since)
+            let by = batch.unwrap_or(by);
+            if by.is_some_and(|by| plat::time_us() >= by) {
+                late(&mut c);
+                continue;
+            }
             let out = c.take_front(take);
             let end = c.taken();
             c.writing = true;
             drop(c);
             let mut held = Writing { s: self, upto, over: false };
-            // (its own deadline, as it was sealed with: another thread may change the stream's meanwhile)
             let r = self.inner.write_all_by(&out, by);
             held.over = true;
+            if r.is_ok() {
+                self.went.fetch_max(end, SeqCst);
+            }
             c = self.conn.lock();
             c.writing = false;
             match r {
@@ -829,6 +870,10 @@ impl Stream for TlsStream {
         let mut own = self.write_by.lock();
         *own = by;
         self.inner.set_write_deadline(by);
+    }
+
+    fn write_deadline(&self) -> Option<u64> {
+        *self.write_by.lock()
     }
 
     fn shutdown(&self) {

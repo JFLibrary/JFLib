@@ -376,7 +376,7 @@ pub fn run(t: &mut T) {
     };
     let rsa = ssh::KeyPair::rsa(2048, &mut rnd).expect("rsa");
     let logins = Arc::new(Logins { keys: alloc::vec![blob_of(KEY_PUB).unwrap_or_default(), e256.blob(), rsa.blob()] });
-    let port = spawn(22, logins);
+    let port = spawn(24, logins);
     t.check("test server", port != 0);
     let host_fp = ssh::fingerprint(&W::default().str("ssh-ed25519").bytes(&host_key().public).0);
 
@@ -700,6 +700,9 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         }
         Err(e) => t.check(&format!("a channel's write_now: {}", e), false),
     }
+    // ... to a program that reads nothing: no more than 256 KiB wait for its window, whatever one call brings,
+    // and what it said it took beside another thread's eof is what the program got
+    write_now_bounds(t, &flaky);
     // the same socket under a write deadline: the write ends by it whatever the write time is, one
     // that begins after it takes nothing, and without it writes go on as before
     match flaky() {
@@ -772,6 +775,70 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         }
         Err(e) => t.check(&format!("a stuck write: {}", e), false),
     }
+}
+
+/// a channel's write_now takes no more than fits (a window of 2 MiB, then 256 KiB that wait for it), however much a
+/// call brings, then nothing; and all it said it took reaches the program, also where another thread ends the
+/// input meanwhile
+fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), SshError>) {
+    use ssh::Run;
+    // (the program says how many bytes came)
+    let exec = |c: &Client| c.session(None, Run::Exec(String::from("sha256")));
+    match flaky() {
+        Ok((mut c, k)) => match c.auth_password(USER, PASSWORD).and_then(|_| exec(&c)) {
+            Ok(ch) => {
+                let st: &dyn Stream = &ch;
+                k.stall.store(true, Ordering::Relaxed);
+                let part = alloc::vec![b'a'; 3 << 20];
+                let mut taken = Vec::new();
+                while taken.len() < 100 {
+                    match st.write_now(&part) {
+                        Some(Ok(n @ 1..)) => taken.push(n),
+                        r => {
+                            let (all, most) = (taken.iter().sum::<usize>(), taken.iter().max().copied().unwrap_or(0));
+                            t.check(&format!("a channel's write_now with a socket that stalls: {all} bytes in {} calls of {most} at most, then {r:?}", taken.len()), r == Some(Ok(0)) && all == (2 << 20) + (256 << 10) && most == 256 << 10);
+                            break;
+                        }
+                    }
+                }
+            }
+            Err(e) => t.check(&format!("write_now with a socket that stalls: {}", e), false),
+        },
+        Err(e) => t.check(&format!("write_now with a socket that stalls: {}", e), false),
+    }
+    let Ok((mut c, _)) = flaky() else { return t.check("write_now beside an eof: connect", false) };
+    let login = c.auth_password(USER, PASSWORD).is_ok();
+    let (mut runs, mut wrong) = (0, Vec::new());
+    for i in 0..60u32 {
+        let Ok(ch) = exec(&c) else { break };
+        let ch = Arc::new(ch);
+        let (c2, taken) = (ch.clone(), Arc::new(plat::sync::Mutex::new(0usize)));
+        let t2 = taken.clone();
+        let w = plat::thread_spawn(0, Box::new(move || {
+            let t0 = plat::time_us();
+            while plat::time_us() - t0 < 5_000_000 {
+                match Stream::write_now(&*c2, &[b'x'; 10]) {
+                    Some(Ok(n)) => *t2.lock() += n,
+                    _ => break,
+                }
+            }
+        }));
+        let t0 = plat::time_us();
+        while plat::time_us() - t0 < 300 + i as u64 * 17 {
+            core::hint::spin_loop();
+        }
+        ch.eof();
+        if let Some(w) = w {
+            w.join();
+        }
+        let got = String::from_utf8_lossy(&read_until(&ch, b"\n")).trim().rsplit(' ').next().and_then(|n| n.parse().ok()).unwrap_or(usize::MAX);
+        runs += 1;
+        let taken = *taken.lock();
+        if got != taken {
+            wrong.push((taken, got));
+        }
+    }
+    t.check(&format!("what a channel's write_now took beside another thread's eof is what the program got ({runs} of 60 runs, others {wrong:?})"), login && runs == 60 && wrong.is_empty());
 }
 
 /// a socket that misbehaves when told (Knobs)

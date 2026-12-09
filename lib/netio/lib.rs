@@ -105,6 +105,12 @@ pub trait Stream: Send + Sync {
     /// timeout alone, and nobody else can end its write_all, so a call with a deadline over it
     /// (Client::deadline_ms, h2::H2Client::new_by) may return after it, with TimedOut then
     fn set_write_deadline(&self, _by: Option<u64>) {}
+    /// set_write_deadline's as it is now (the default, and a stream without one: None).  TLS begins with that
+    /// of the stream it is put over: a stream of one's own that keeps a deadline and has write_all_by says it
+    /// here too
+    fn write_deadline(&self) -> Option<u64> {
+        None
+    }
     /// write_all with a deadline of its own in place of set_write_deadline's (which another thread may change
     /// meanwhile, for the writes after this one).  The default has set_write_deadline's as it is then
     fn write_all_by(&self, buf: &[u8], _by: Option<u64>) -> NetResult<()> {
@@ -148,6 +154,9 @@ impl Stream for TcpStream {
     }
     fn set_write_deadline(&self, by: Option<u64>) {
         TcpStream::set_write_deadline(self, by);
+    }
+    fn write_deadline(&self) -> Option<u64> {
+        TcpStream::write_deadline(self)
     }
     fn write_all_by(&self, buf: &[u8], by: Option<u64>) -> NetResult<()> {
         TcpStream::write_all_by(self, buf, by)

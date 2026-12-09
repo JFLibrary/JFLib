@@ -30369,6 +30369,8 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
   when every write has ended (time_us; None: no such end), beside the write timeout: a write that
   waits for room ends there with TimedOut, and past it none begins -- so write_all keeps to it as
   a whole, however steadily a slow peer reads
+- **`fn write_deadline(&self) -> Option<u64>`**
+  set_write_deadline's as it is now
 - **`fn set_nodelay(&self, on: bool) -> NetResult<()>`**
 - **`fn set_keepalive(&self, on: bool) -> NetResult<()>`**
 - **`fn peer_uid(&self) -> Option<u32>`**
@@ -48087,6 +48089,10 @@ Re-exports: `x509::der`
     over them keep to it.  The default does nothing: a stream of one's own without it has the write
     timeout alone, and nobody else can end its write_all, so a call with a deadline over it
     (Client::deadline_ms, h2::H2Client::new_by) may return after it, with TimedOut then
+  - `fn write_deadline(&self) -> Option<u64>`
+    set_write_deadline's as it is now (the default, and a stream without one: None).  TLS begins with that
+    of the stream it is put over: a stream of one's own that keeps a deadline and has write_all_by says it
+    here too
   - `fn write_all_by(&self, buf: &[u8], _by: Option<u64>) -> NetResult<()>`
     write_all with a deadline of its own in place of set_write_deadline's (which another thread may change
     meanwhile, for the writes after this one).  The default has set_write_deadline's as it is then
@@ -49142,7 +49148,8 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
   stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
   answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
-  go again).  TimedOut: what of the request has not gone by then does not go any more
+  go again).  TimedOut: what of the request still waits by then does not go any more; a piece of it that
+  another thread is just writing (frames of 16 KiB together, or a single one) may go
 - **`fn body(&self, id: u32, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
   the body piece by piece to sink (false from it: stop) -> its length; past max: TooLarge
 - **`fn finish(&self, id: u32)`**
@@ -50629,8 +50636,11 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   must not wait for a lock that write may hold): the bytes sealed and not sent, whether a read
   sealed some of them (a KeyUpdate's answer), the threads that wait for the write to end
 - **`fn test_seal(&self, data: &[u8]) -> NetResult<u64>`**
-  (tests) the two steps of a write apart: its records sealed -> where they end, then sent
+  (tests) the two steps of a write apart: its records sealed -> where they end, then sent (by the
+  deadline that is set then)
 - **`fn test_send(&self, end: u64) -> NetResult<()>`**
+- **`fn test_hold(&self, f: &dyn Fn())`**
+  (tests) f with the connection locked
 - **`fn peer_certs(&self) -> Vec<Cert>`**
   the peer's certificate chain (leaf first)
 - **`fn last_error(&self) -> Option<TlsError>`**
@@ -58203,6 +58213,8 @@ MAX_BCRYPT_ROUNDS: u32 = 10_000
   closes the channel when what waits went out
 - **`fn channel_open(&self, id: u32) -> bool`**
   the channel is still there
+- **`fn channel_sends(&self, id: u32) -> bool`**
+  send takes data on it: there, and neither its end nor its close asked for (send drops it then)
 - **`fn channel_pending(&self, id: u32) -> usize`**
   bytes that wait for a channel's window
 

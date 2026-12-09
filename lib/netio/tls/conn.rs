@@ -439,12 +439,16 @@ pub struct Conn {
     /// far the transport took them (its writes that went)
     taken: u64,
     sent_ok: u64,
-    /// TlsStream: where the records of each writer whose send is not over end, and whether a
-    /// thread writes to the transport now
-    ends: VecDeque<u64>,
+    /// TlsStream: where the records of each writer whose send is not over end, with its deadline, and
+    /// whether a thread writes to the transport now
+    ends: VecDeque<(u64, Option<u64>)>,
     pub(crate) writing: bool,
     /// (tests) the threads that wait for it to end
     pub(crate) waiting: usize,
+    /// a KeyUpdate that answers the peer's, sealed and perhaps not gone: where it begins and ends in the
+    /// stream of all; and how far a copy of the queue's front is being offered to the transport (peek_front)
+    answer: Option<(u64, u64)>,
+    offered: u64,
     /// TlsStream: a read found the peer's records wrong, its alert is sealed and the transport's end is due
     pub(crate) dying: bool,
     plain: Vec<u8>,
@@ -601,6 +605,8 @@ impl Conn {
             ends: VecDeque::new(),
             writing: false,
             waiting: 0,
+            answer: None,
+            offered: 0,
             dying: false,
             plain: Vec::new(),
             rd: None,
@@ -899,14 +905,19 @@ impl Conn {
     }
 
     /// a writer sealed its records -> where they end (writer_done when its send is over)
-    pub(crate) fn writer_sealed(&mut self) -> u64 {
+    pub(crate) fn writer_sealed(&mut self, by: Option<u64>) -> u64 {
         let end = self.taken + self.out.len() as u64;
-        self.ends.push_back(end);
+        self.ends.push_back((end, by));
         end
     }
 
+    /// (tests) another deadline for the writer whose records end at `end`
+    pub(crate) fn test_writer_by(&mut self, end: u64, by: Option<u64>) {
+        self.ends.iter_mut().filter(|e| e.0 == end).for_each(|e| e.1 = by);
+    }
+
     pub(crate) fn writer_done(&mut self, end: u64) {
-        if let Some(i) = self.ends.iter().position(|e| *e == end) {
+        if let Some(i) = self.ends.iter().position(|e| e.0 == end) {
             self.ends.remove(i);
         }
     }
@@ -914,17 +925,18 @@ impl Conn {
     /// something is sealed behind the last writer's records (or beside none): what reads sealed while a
     /// writer wrote, theirs to send once it left
     pub(crate) fn owing(&self) -> bool {
-        self.out.len() > 0 && (self.owed.is_some() || self.ends.back().is_none_or(|e| *e < self.taken + self.out.len() as u64))
+        self.out.len() > 0 && (self.owed.is_some() || self.ends.back().is_none_or(|e| e.0 < self.taken + self.out.len() as u64))
     }
 
     /// a writer's records are sealed and have not gone yet
     pub(crate) fn writer_to_come(&self) -> bool {
-        self.ends.iter().any(|e| *e > self.sent_ok)
+        self.ends.iter().any(|e| e.0 > self.sent_ok)
     }
 
-    /// what is sealed up to where the next writer's records end (all of it behind the last's)
-    pub(crate) fn next_writer_end(&self) -> usize {
-        self.ends.iter().find(|e| **e > self.taken).map_or(self.out.len(), |e| ((*e - self.taken) as usize).min(self.out.len()))
+    /// what is sealed up to where the next writer's records end, and that one's deadline (all of it behind
+    /// the last's, nobody's)
+    pub(crate) fn next_batch(&self) -> (usize, Option<Option<u64>>) {
+        self.ends.iter().find(|e| e.0 > self.taken).map_or((self.out.len(), None), |e| (((e.0 - self.taken) as usize).min(self.out.len()), Some(e.1)))
     }
 
     /// the transport took the stream's bytes up to `upto` (a write that went)
@@ -952,8 +964,22 @@ impl Conn {
     }
 
     /// a copy of the first n bytes of what is sealed (they stay until it is known how many went)
-    pub(crate) fn peek_front(&self, n: usize) -> Vec<u8> {
-        self.out.peek(n)
+    pub(crate) fn peek_front(&mut self, n: usize) -> Vec<u8> {
+        let out = self.out.peek(n);
+        self.offered = self.taken + out.len() as u64;
+        out
+    }
+
+    /// that copy's write is over
+    pub(crate) fn peeked(&mut self) {
+        self.offered = 0;
+    }
+
+    /// an answer to a KeyUpdate waits as the last record of all, no byte of it gone or on its way: it stands
+    /// for the next request too (RFC 8446 4.6.3: several while this side is silent, a single update), so a
+    /// peer that asks and asks and reads nothing has one waiting, not a queue
+    fn answer_waits(&self) -> bool {
+        self.answer.is_some_and(|(from, to)| to == self.taken + self.out.len() as u64 && from >= self.taken.max(self.offered))
     }
 
     /// the first n bytes of what is sealed (a reader's owed records at the front)
@@ -1542,8 +1568,10 @@ impl Conn {
                 crypto::zeroize(peer_secret);
                 *peer_secret = next;
                 self.set_rd(Some(c));
-                if requested == 1 {
+                if requested == 1 && !self.answer_waits() {
+                    let from = self.taken + self.out.len() as u64;
                     self.send_key_update(false)?;
+                    self.answer = Some((from, self.taken + self.out.len() as u64));
                 }
                 Ok(())
             }

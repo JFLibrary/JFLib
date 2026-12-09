@@ -343,22 +343,38 @@ fn tcp_write_now(t: &mut T, ip: IpAddr, fam: &str) {
     c.set_write_deadline(Some(plat::time_us()));
     let late = c.write_now(b"x").map_err(|e| e.kind);
     c.set_write_deadline(None);
-    let t0 = plat::time_us();
-    let (mut sent, mut none, mut bad) = (0usize, 0, None);
-    // (a moment of nothing taken, several times: full on both sides)
-    while none < 20 && bad.is_none() && sent < 512 << 20 {
-        let part: Vec<u8> = (sent..sent + 60_000).map(stream_byte).collect();
-        match c.write_now(&part) {
-            Ok(0) => {
-                none += 1;
-                plat::sleep_ms(5);
+    // (in a thread of its own: a write_now that waits after all is a failed check, not a run that hangs)
+    let (tx, rx) = channel(1);
+    let writer = plat::thread_spawn(0, alloc::boxed::Box::new(move || {
+        let t0 = plat::time_us();
+        let (mut sent, mut none, mut bad) = (0usize, 0, None);
+        // (a moment of nothing taken, several times: full on both sides)
+        while none < 20 && bad.is_none() && sent < 512 << 20 {
+            let part: Vec<u8> = (sent..sent + 60_000).map(stream_byte).collect();
+            match c.write_now(&part) {
+                Ok(0) => {
+                    none += 1;
+                    plat::sleep_ms(5);
+                }
+                Ok(n) => (sent, none) = (sent + n, 0),
+                Err(e) => bad = Some(e.kind),
             }
-            Ok(n) => (sent, none) = (sent + n, 0),
-            Err(e) => bad = Some(e.kind),
         }
+        let ms = (plat::time_us() - t0) / 1000;
+        let _ = c.shutdown_write();
+        let _ = tx.send((sent, none, bad, ms));
+    }));
+    let Ok((sent, none, bad, ms)) = rx.recv_timeout(20_000) else {
+        // (the peer's end ends the write that waits)
+        drop(peer);
+        if let Some(h) = writer {
+            h.join();
+        }
+        return t.check(&format!("tcp {} write_now: fills the buffers without waiting (no end after 20 s)", fam), false);
+    };
+    if let Some(h) = writer {
+        h.join();
     }
-    let ms = (plat::time_us() - t0) / 1000;
-    let _ = c.shutdown_write();
     peer.set_read_timeout(Some(3000));
     let (mut got, mut right, mut buf) = (0usize, true, alloc::vec![0u8; 64 << 10]);
     while let Ok(n @ 1..) = peer.read(&mut buf) {
