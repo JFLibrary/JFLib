@@ -906,6 +906,12 @@ def load_crate(name):
 
 def impl_type(sig):
     """'impl<'a> Sp<'a>' -> ('Sp', False); 'impl Style for WinUi' -> ('WinUi', True)"""
+    path, trait = impl_path(sig)
+    return path[-1], trait
+
+
+def impl_path(sig):
+    """'impl inner::T' -> (['inner', 'T'], False): the path of the type an impl block is for"""
     s = re.sub(r"^(unsafe\s+)?impl\s*", "", sig)
     if s.startswith("<"):
         depth = 0
@@ -918,19 +924,31 @@ def impl_type(sig):
     if trait:
         s = re.split(r"\bfor\b", s, maxsplit=1)[1].strip()
     s = re.sub(r"<.*", "", s.split(" where ")[0]).strip()
-    return s.split("::")[-1].strip("&* "), trait
+    path = [x.strip("&* ") for x in s.split("::") if x.strip("&* ")]
+    return path or [""], trait
+
+
+def own_types(crate, mod, sig):
+    """[(module, type item)] an impl block of mod names (by its path: `impl inner::T` the T of
+    inner, `impl T` the T of mod); [] when the path leads to no type of that name here (another
+    crate, an alias the path does not follow: then the name decides)"""
+    path, _trait = impl_path(sig)
+    if mod is None:
+        return []
+    homes = [mod] if len(path) == 1 else [t for t, rest in crate.resolve(mod, path[:-1]) if t is not None and not rest]
+    return [(m, x) for m in homes for x in m.items if x.name == path[-1] and x.kind in ("struct", "enum", "union", "type")]
 
 
 def public_methods(crate, it, mod=None):
     """the members of an inherent impl block of a public type that are pub (none of them nor the
-    block marked #[doc(hidden)]).  The type is the one of that name in the impl's module `mod`
-    when it defines one (a hidden or private type beside a public namesake elsewhere), else any
-    public type of that name"""
+    block marked #[doc(hidden)]).  The type is the one the impl's path names from its module
+    `mod` when there is one (own_types: a hidden or private type beside a public namesake
+    elsewhere), else any public type of that name"""
     ty, trait = impl_type(it.sig)
     if trait or is_hidden(it.attrs):
         return []
-    here = [x for x in mod.items if x.name == ty and x.kind in ("struct", "enum", "union", "type")] if mod else []
-    if not (any(id(x) in crate.reach for x in here) if here else ty in crate.types):
+    here = own_types(crate, mod, it.sig)
+    if not (any(id(x) in crate.reach for _m, x in here) if here else ty in crate.types):
         return []
     return [m for m in it.members if m.vis == "pub" and m.kind in ("fn", "const", "type") and not is_hidden(m.attrs)]
 

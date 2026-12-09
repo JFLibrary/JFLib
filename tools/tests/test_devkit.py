@@ -489,7 +489,8 @@ class ApiDiffTest(Temp):
         among other attributes, under its doc comment; items, methods (those of a hidden type too),
         trait members, fields (of tuple structs and inside variants too: `_` in a tuple), variants,
         impl blocks, macros, the impls of a hidden trait (not of an outside trait of the same name),
-        an impl of a hidden type beside a public namesake; not `alias = "a,hidden"`; a module
+        an impl of a hidden type beside a public namesake (also named by a path: `impl twin::Shown`,
+        and a path picks the right one of two public namesakes); not `alias = "a,hidden"`; a module
         hidden from outside or inside (#![doc(hidden)]) or a hidden pub use is no path to what it
         names, nor is a pub use of the hidden module; a pub use that is not hidden still reaches an
         item of a hidden module (a file or inline, or a module inside it), also one beside a hidden
@@ -572,6 +573,10 @@ impl HookTrait for Shown {}
 pub trait Debug {}
 impl core::fmt::Debug for Shown {}
 pub mod twin { #[doc(hidden)] pub struct Shown; impl Shown { pub fn hook_twin_method(&self) {} } }
+impl twin::Shown { pub fn hook_path_method(&self) {} }
+pub mod other { pub struct Other; }
+pub mod other2 { pub struct Other; }
+impl other2::Other { pub fn keep_path_method(&self) {} }
 #[doc(hidden)]
 pub mod mac {
     #[macro_export]
@@ -592,7 +597,8 @@ pub use mac::child::keep_nested;
         hidden = ("hook_fn", "hook_inline", "HOOK_CONST", "HOOK_STATIC", "HookAlias", "HookType", "hook_type_method",
                   "HookEnum", "hook_field", "hook_method", "hook_impl_method", "HookVariant", "hook_member", "hook_macro",
                   "hook_in_module", "hook_reexported", "HookOutside", "hook_inline_mod", "hook_inner_file",
-                  "hook_inner_inline", "HookTrait", "hook_secret", "HookTupField", "hook_twin_method", "hook_nested")
+                  "hook_inner_inline", "HookTrait", "hook_secret", "HookTupField", "hook_twin_method", "hook_nested",
+                  "hook_path_method")
         for name in hidden:
             self.assertNotIn(name, text)
         for name in keep:
@@ -601,14 +607,15 @@ pub use mac::child::keep_nested;
         paths = {ln[0] for ln in lines}
         for name in ("demo::Shown", "demo::Shown.keep_field", "demo::Shown::keep_method", "demo::Kind::Keep",
                      "demo::Tr::keep_member", "demo::keep_through_use", "demo::keep_reexported", "demo::keep_inline",
-                     "demo::keep_cfg", "demo::Kind::Rec", "demo::keep_alias", "demo::keep_macro", "demo::keep_nested"):
+                     "demo::keep_cfg", "demo::Kind::Rec", "demo::keep_alias", "demo::keep_macro", "demo::keep_nested",
+                     "demo::other2::Other::keep_path_method"):
             self.assertIn(name, paths)
         sigs = {(ln[0], ln[2]) for ln in lines}
         for want in (("demo::Kind::Rec", "Rec { keep_visible: u32 }"), ("demo::Kind::Pair", "Pair(_, u8)"),
                      ("demo::Tup", "struct Tup(_, pub u16)"), ("demo::Shown", "impl core::fmt::Debug")):
             self.assertIn(want, sigs)
         for gone in ("demo::quiet", "demo::q::", "demo::inl", "demo::inner_file", "demo::inner_inline", "demo::Debug",
-                     "demo::twin::", "demo::mac::"):
+                     "demo::twin::", "demo::mac::", "demo::other::Other::"):
             self.assertFalse(any(p.startswith(gone) for p in paths), gone)
 
     @contextlib.contextmanager

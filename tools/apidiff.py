@@ -554,15 +554,16 @@ def crate_lines(crate, kind="full"):
                 if it.kind != "impl" or hidden(it):
                     continue
                 ty, is_trait = gendoc.impl_type(it.sig)
-                here_types = [x for x in mod.items if x.name == ty and x.kind in ("struct", "enum", "union", "type")]
-                if here_types and not any(id(x) in shown for x in here_types):
+                here_types = gendoc.own_types(c, mod, it.sig)    # the type the impl's path names
+                if here_types and not any(id(x) in shown for _m, x in here_types):
                     continue                        # a hidden or private type beside a shown namesake
                 cands = types.get((c.name, ty))
                 if not cands and c is crate and is_trait and ty not in own:
                     cands = [mp for (cn, tn), v in types.items() if tn == ty and cn != c.name for mp in v]
                 if not cands:
                     continue
-                here = next((p for m, p in cands if m is mod), None)
+                own_mods = [m for m, _x in here_types] or [mod]
+                here = next((p for m, p in cands if any(m is h for h in own_mods)), None)
                 if here is None and c is not crate and len(homes.get(ty, ())) != 1:
                     continue                        # another crate's type of a name it uses twice
                 tpath = here or cands[0][1]
