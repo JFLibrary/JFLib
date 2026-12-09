@@ -88,6 +88,7 @@ pub fn run(t: &mut T) {
     transport_deadline_kept(t);
     many_requests_one_answer(t);
     finished_that_does_not_go(t);
+    last_word(t);
     answer_without_room(t);
     fatal_error_ends_the_transport(t);
     nothing_sealed_after_an_error(t);
@@ -1284,6 +1285,155 @@ fn fatal_error_ends_the_transport(t: &mut T) {
         drop(c);
         let want = if writer { 100 } else { 0 };
         t.check(&format!("a fatal error of a read {}: the peer gets the alert and the end, the stream kept ({r:?} after {ms} ms, {seen:?})", if writer { "beside a held writer" } else if plain { "over a transport without write_now" } else { "alone" }), r.is_err() && held && ms < 3000 && matches!(&seen, Some((n, a, true)) if *n == want && a.contains("20")));
+    }
+}
+
+/// a transport without write_now whose writes, once `armed`, take nothing: TimedOut after the write timeout it has
+/// then (10 s without one)
+struct Stalls {
+    tcp: TcpStream,
+    armed: Arc<core::sync::atomic::AtomicBool>,
+    write_ms: core::sync::atomic::AtomicU32,
+}
+
+impl Stream for Stalls {
+    fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
+        self.tcp.read(buf)
+    }
+    fn write_all(&self, buf: &[u8]) -> plat::net::NetResult<()> {
+        use core::sync::atomic::Ordering::SeqCst;
+        if self.armed.load(SeqCst) {
+            plat::sleep_ms(self.write_ms.load(SeqCst).min(10_000));
+            return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+        }
+        self.tcp.write_all(buf)
+    }
+    fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
+        self.write_ms.store(write_ms.unwrap_or(u32::MAX), core::sync::atomic::Ordering::SeqCst);
+        self.tcp.set_read_timeout(read_ms);
+    }
+    fn wait_readable(&self, ms: u32) -> bool {
+        self.tcp.wait_readable(ms).unwrap_or(true)
+    }
+    fn shutdown(&self) {
+        let _ = self.tcp.shutdown_write();
+    }
+}
+
+/// a connection's last word, then the transport's end, by the read that ended it, while the program only keeps the
+/// stream: the answer to the close_notify of a TLS 1.2 peer over a transport with write_now, one without and
+/// beside a held writer; over one that takes nothing the end alone, soon (1 s, or what the read has left), for
+/// that and for a fatal error's alert
+fn last_word(t: &mut T) {
+    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let p = pki(74);
+    // (a record of 2 bytes: header 5, type 1, tag 16; the writer's of 100 before it)
+    const ALERT: usize = 24;
+    for (what, close, over, read_ms, want, ms) in [
+        ("TCP", true, "tcp", None, ALERT, 0..700),
+        ("a transport without write_now", true, "both", None, ALERT, 0..700),
+        ("a held writer before it", true, "gate", None, 122 + ALERT, 0..700),
+        ("a transport that takes nothing", true, "stalls", None, 0, 900..2500),
+        ("a transport that takes nothing, a write timeout of 100 ms", true, "stalls 100", None, 0, 80..700),
+        ("a transport that takes nothing, a write deadline of 200 ms", true, "stalls by", None, 0, 100..800),
+        ("a transport that takes nothing", false, "stalls", None, 0, 900..2500),
+        ("a transport that takes nothing, a read of 300 ms", false, "stalls", Some(300), 0, 150..800),
+    ] {
+        let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) else { return t.check("a last word: the port", false) };
+        let addr = l.local_addr().unwrap_or(SocketAddr::new(IpAddr::LOCALHOST_V4, 0));
+        let (go, end) = (Arc::new(AtomicBool::new(false)), Arc::new(plat::sync::Mutex::new(None)));
+        let (g2, e2, scfg) = (go.clone(), end.clone(), ServerConfig::new(p.server.clone()));
+        let th = plat::thread_spawn(0, Box::new(move || {
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
+            s.set_read_timeout(Some(5000));
+            let tcp = Arc::new(s);
+            let Ok(s) = tls::accept(Box::new(Both(tcp.clone())), scfg) else { return };
+            let t0 = plat::time_us();
+            while !g2.load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+                plat::sleep_ms(2);
+            }
+            if close {
+                s.shutdown();
+            } else {
+                let mut bad = alloc::vec![23u8, 3, 3, 0, 40];
+                bad.extend([0x5a; 40]);
+                let _ = tcp.write_all(&bad);
+            }
+            // the bytes that come, and whether the end does
+            let (mut b, mut n) = ([0u8; 4096], 0);
+            tcp.set_read_timeout(Some(4000));
+            let eof = loop {
+                match tcp.read(&mut b) {
+                    Ok(0) => break true,
+                    Ok(k) => n += k,
+                    Err(_) => break false,
+                }
+            };
+            *e2.lock() = Some((n, eof));
+        }));
+        let gate = SeqGateState::new(3);
+        (1..3).for_each(|i| gate.open[i].store(true, SeqCst));
+        let armed = Arc::new(AtomicBool::new(false));
+        let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+        let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+            tcp.set_read_timeout(Some(5000));
+            let inner: Box<dyn Stream> = match over {
+                "tcp" => Box::new(tcp),
+                "both" => Box::new(Both(Arc::new(tcp))),
+                "gate" => Box::new(SeqGate { tcp, s: gate.clone() }),
+                _ => Box::new(Stalls { tcp, armed: armed.clone(), write_ms: core::sync::atomic::AtomicU32::new(u32::MAX) }),
+            };
+            tls::connect(inner, ccfg).ok()
+        });
+        let Some(c) = c else {
+            go.store(true, SeqCst);
+            if let Some(th) = th {
+                th.join();
+            }
+            return t.check("a last word: handshake", false);
+        };
+        if close {
+            c.test_close_as_v12();
+        }
+        armed.store(true, SeqCst);
+        c.set_timeouts(read_ms, (over == "stalls 100").then_some(100));
+        if over == "stalls by" {
+            c.set_write_deadline(Some(plat::time_us() + 200_000));
+        }
+        let c = Arc::new(c);
+        let (wrote, mut w) = (Arc::new(plat::sync::Mutex::new(None)), None);
+        if over == "gate" {
+            gate.armed.store(true, SeqCst);
+            let (cw, w2) = (c.clone(), wrote.clone());
+            w = plat::thread_spawn(0, Box::new(move || *w2.lock() = Some(cw.write_all(&[1u8; 100]).is_ok())));
+            let t0 = plat::time_us();
+            while !gate.entered[0].load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+                plat::sleep_ms(2);
+            }
+        }
+        go.store(true, SeqCst);
+        // (in a thread of its own: a read that does not come back fails the check, the run does not hang)
+        let (cr, read) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+        let r2 = read.clone();
+        let tr = plat::thread_spawn(0, Box::new(move || {
+            let t0 = plat::time_us();
+            let r = cr.read(&mut [0u8; 64]).map_err(|e| e.kind);
+            *r2.lock() = Some((r, (plat::time_us() - t0) / 1000));
+        }));
+        let came = ended(alloc::vec![tr], &|| read.lock().is_some());
+        let held = over != "gate" || wrote.lock().is_none();
+        gate.open[0].store(true, SeqCst);
+        if !came || over == "gate" && !ended(alloc::vec![w], &|| wrote.lock().is_some()) {
+            return t.check(&format!("a last word over {what}: the read and the writer end"), false);
+        }
+        // (the stream is kept until the server has seen the end)
+        if !ended(alloc::vec![th], &|| end.lock().is_some()) {
+            return t.check(&format!("a last word over {what}: the peer ends"), false);
+        }
+        let (seen, r) = (*end.lock(), *read.lock());
+        drop(c);
+        let right = r.is_some_and(|(r, took)| (if close { r == Ok(0) } else { r.is_err() }) && ms.contains(&took));
+        t.check(&format!("a connection's last word over {what} ({}): the peer gets it and the end ({r:?}, {seen:?} of {want} bytes)", if close { "the answer to a TLS 1.2 close_notify" } else { "a fatal error's alert" }), right && held && seen == Some((want, true)));
     }
 }
 

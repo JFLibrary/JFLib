@@ -707,10 +707,13 @@ fn memory(t: &mut T) {
         let (mut c, _s) = logged_in(&["aes128-ctr"], host_ed());
         let id = c.open_session();
         let before = c.channel_sends(id);
+        // (not open yet: what is sent waits)
+        c.send(id, b"abc");
         c.disconnect(ssh::DISC_BY_APPLICATION, "bye");
-        (before, c.channel_open(id), c.channel_sends(id))
+        c.send(id, b"defg");
+        (before, c.channel_open(id), c.channel_sends(id), c.channel_pending(id))
     };
-    t.eq("a channel of a connection this side ended is there and sends nothing (before, there, after)", over, (true, true, false));
+    t.eq("a channel of a connection this side ended is there and takes nothing (before, there, after, what waits)", over, (true, true, false, 3));
     let _ = c.open_session();
     let mut w = c.take_out();
     let n = w.len();

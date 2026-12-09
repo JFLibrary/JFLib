@@ -50625,6 +50625,8 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   (tests) send an application data record without data
 - **`fn test_key_update(&self, request: bool) -> NetResult<()>`**
   (tests) a KeyUpdate of our own, `request`: the peer's keys too
+- **`fn test_close_as_v12(&self)`**
+  (tests) from here on this connection closes by TLS 1.2's rules
 - **`fn test_read_seal(&self) -> NetResult<()>`**
   (tests) as a read that takes a KeyUpdate and seals the answer: owed, not sent yet
 - **`fn test_write_seal(&self, data: &[u8]) -> NetResult<()>`**
@@ -50806,6 +50808,8 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 - **`fn suite(&self) -> u16`**
   the negotiated cipher suite
 - **`fn take_out(&mut self) -> Vec<u8>`**
+- **`fn test_close_as_v12(&mut self)`**
+  (tests) from here on this connection closes by TLS 1.2's rules (its records stay as they are)
 - **`fn test_key_updates(&self) -> u32`**
   (tests) the peer's KeyUpdates taken since the last application data either way
 - **`fn unsent(&self) -> usize`**
@@ -58204,11 +58208,11 @@ MAX_BCRYPT_ROUNDS: u32 = 10_000
 - **`fn reply(&mut self, id: u32, ok: bool)`**
   answers a request with want_reply
 - **`fn send(&mut self, id: u32, data: &[u8])`**
-  data on a channel (what its window does not take waits)
+  data on a channel (what its window does not take waits); dropped where channel_sends says no
 - **`fn send_ext(&mut self, id: u32, code: u32, data: &[u8]) -> usize`**
   stderr data on a channel, as much as the window and one packet take now -> the bytes that
   went.  Unlike send's data, the rest does not wait: nothing goes while send's data waits
-  or the channel is not open (or ends); the embedder sends the rest later or drops it
+  or the channel is not open (or ends, or the connection is over); the embedder sends the rest later or drops it
 - **`fn eof(&mut self, id: u32)`**
   no more data from us on this channel
 - **`fn close(&mut self, id: u32)`**

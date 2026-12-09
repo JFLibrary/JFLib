@@ -449,7 +449,8 @@ pub struct Conn {
     /// stream of all; and how far a copy of the queue's front is being offered to the transport (peek_front)
     answer: Option<(u64, u64)>,
     offered: u64,
-    /// TlsStream: a read found the peer's records wrong, its alert is sealed and the transport's end is due
+    /// TlsStream: a read ended the connection (the peer's records wrong, or a TLS 1.2 peer closed it), its
+    /// last word is sealed and the transport's end is due
     pub(crate) dying: bool,
     plain: Vec<u8>,
     rd: Option<Cipher>,
@@ -983,6 +984,12 @@ impl Conn {
         self.owed = self.owed.filter(|o| o.1 > n).map(|(from, to)| (from.saturating_sub(n), to - n));
         self.taken += n as u64;
         self.out.take(n)
+    }
+
+    /// (tests) from here on this connection closes by TLS 1.2's rules (its records stay as they are)
+    #[doc(hidden)]
+    pub fn test_close_as_v12(&mut self) {
+        self.v12 = true;
     }
 
     /// (tests) the peer's KeyUpdates taken since the last application data either way

@@ -285,6 +285,9 @@ const OWED_TURN_MS: u32 = 20;
 /// what a read offers the transport at a time of what it sends without waiting
 const NOW_PIECE: usize = 16 * 1024;
 
+/// the longest a connection's last word (end_dying) waits for a transport that cannot write without waiting
+const LAST_WORD_MS: u32 = 1000;
+
 /// TLS over a stream
 pub struct TlsStream {
     inner: Box<dyn Stream>,
@@ -380,6 +383,12 @@ impl TlsStream {
     pub fn test_key_update(&self, request: bool) -> NetResult<()> {
         self.conn.lock().test_key_update(request).map_err(to_net)?;
         self.flush().map_err(to_net)
+    }
+
+    /// (tests) from here on this connection closes by TLS 1.2's rules
+    #[doc(hidden)]
+    pub fn test_close_as_v12(&self) {
+        self.conn.lock().test_close_as_v12();
     }
 
     /// (tests) as a read that takes a KeyUpdate and seals the answer: owed, not sent yet
@@ -514,7 +523,7 @@ impl TlsStream {
     /// sealed them), waiting for its turn or with it come after that: its records cannot be taken out of
     /// their sequence, and nobody sends them in its place.  (What a call that timed out gave the transport
     /// may still arrive, as Stream::set_write_deadline says.)
-    /// A stream a read found broken by the peer (Conn::dying): whoever leaves last ends it (end_dying).
+    /// A connection a read ended (Conn::dying): whoever leaves last ends the transport (end_dying).
     fn send_out(&self, reader: bool, upto: Option<u64>, by: Option<u64>) -> Result<(), TlsError> {
         let mut c = self.conn.lock();
         let r = loop {
@@ -615,20 +624,30 @@ impl TlsStream {
         let last = !c.writing && !c.writer_to_come() && core::mem::take(&mut c.dying);
         drop(c);
         if last {
-            self.end_dying();
+            self.end_dying(by);
         }
         r
     }
 
-    /// a fatal error's end (RFC 8446 6.2: the alert, then the connection closes), by the read that found it
-    /// or the writer that was in its way and leaves last: the alert if the transport has room for it (a
-    /// peer that takes nothing gets the end alone; a transport without write_now is written to as by any
-    /// writer, it is the last thing it gets), then the transport's end -- also where the program keeps the
-    /// stream after the error
-    fn end_dying(&self) {
+    /// a connection's last word -- a fatal error's alert (RFC 8446 6.2), the answer to a TLS 1.2 peer's
+    /// close_notify (RFC 5246 7.2.1) -- then the transport's end, by the read that ended it or the writer
+    /// that was in its way and leaves last, also where the program only keeps the stream then.  The word
+    /// goes if the transport has room for it: a peer that takes nothing gets the end alone.  A transport
+    /// without write_now is written to, for LAST_WORD_MS at most, no longer than `by` (the end of the
+    /// read or write that does it, a millisecond at least) and than its write timeout and deadline
+    fn end_dying(&self, by: Option<u64>) {
+        use core::sync::atomic::Ordering::Relaxed;
         let _ = self.try_flush();
-        if self.no_now.load(core::sync::atomic::Ordering::Relaxed) {
-            let _ = self.flush();
+        if self.no_now.load(Relaxed) {
+            let (now, set) = (plat::time_us(), *self.write_by.lock());
+            let most = now + self.write_ms.load(Relaxed).clamp(1, LAST_WORD_MS) as u64 * 1000;
+            let end = [by.map(|by| by.max(now + 1000)), set].into_iter().flatten().fold(most, u64::min);
+            if end > now {
+                // (a transport that knows no deadline has its timeout at least)
+                let ms = Some((end - now).div_ceil(1000) as u32);
+                self.inner.set_timeouts(ms, ms);
+                let _ = self.send_out(false, None, Some(end));
+            }
         }
         self.inner.shutdown();
     }
@@ -798,20 +817,21 @@ impl Stream for TlsStream {
                 let r = c.feed(&raw[..n]);
                 // what the read sealed is owed (marked with the connection locked: see send_out)
                 c.owe(before);
-                // the records were wrong: the connection ends, here unless a writer is in the way (it
-                // does it as it leaves: this read does not wait on it)
+                // the records were wrong, or a TLS 1.2 peer closed the connection (this side with it): it
+                // ends, here unless a writer is in the way (it does it as it leaves: this read does not
+                // wait on it)
+                let over = r.is_err() || c.closed();
                 let busy = c.writing || c.writer_to_come();
-                c.dying |= r.is_err() && busy;
-                let ends = r.is_err() && !busy;
-                (r, ends)
+                c.dying |= over && busy;
+                (r, over && !busy)
             };
-            if let Err(e) = r {
-                *self.last_error.lock() = Some(e);
-                if ends {
-                    self.end_dying();
-                }
-                return Err(to_net(e));
+            if let Err(e) = &r {
+                *self.last_error.lock() = Some(*e);
             }
+            if ends {
+                self.end_dying((read_ms != u32::MAX).then(|| t0 + read_ms as u64 * 1000));
+            }
+            r.map_err(to_net)?;
             let _ = self.try_flush(); // KeyUpdate answers (not waiting on a writer)
         }
     }

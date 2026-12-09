@@ -813,7 +813,10 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
     // the eof's call and one of the writer's overlap; rounds until 150 did (the system may run one after the other)
     let (mut runs, mut at_once, mut bad) = (0u32, 0, None);
     while runs < 500 && at_once < 150 && bad.is_none() {
-        let Ok(ch) = exec(&c) else { break };
+        let Ok(ch) = exec(&c) else {
+            bad = Some((false, None, None));
+            break;
+        };
         let ch = Arc::new(ch);
         let (ready, go) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
         // (the bytes taken, the end of the last call that took some and the beginning of the refused one)
@@ -841,11 +844,16 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
                 }
             }
         }));
+        // (no thread: nothing to wait for)
+        let Some(w) = w else {
+            bad = Some((false, None, None));
+            break;
+        };
         let t0 = plat::time_us();
         while !ready.load(Ordering::SeqCst) && plat::time_us() - t0 < 5_000_000 {
             core::hint::spin_loop();
         }
-        let first = w.is_some() && ready.load(Ordering::SeqCst);
+        let first = ready.load(Ordering::SeqCst);
         go.store(true, Ordering::SeqCst);
         let t0 = plat::time_us();
         while plat::time_us() - t0 < (runs % 40) as u64 * 3 {
@@ -854,9 +862,7 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
         let from = plat::time_us();
         ch.eof();
         let to = plat::time_us();
-        if let Some(w) = w {
-            w.join();
-        }
+        w.join();
         let got = String::from_utf8_lossy(&read_until(&ch, b"\n")).trim().rsplit(' ').next().and_then(|n| n.parse::<usize>().ok());
         runs += 1;
         let seen = *seen.lock();
