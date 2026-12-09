@@ -129,6 +129,10 @@ Entschieden vom Nutzer am 08.12.2026:
   das Menüband aus `lib/ui` (`ribbon`, `ribbon_shell`) mit einer Datei-Seite (Backstage) und Zugriffstasten, Register
   Start, Zeichnen, Ableiten, Ansicht und Prüfen, angedockte Seitenleisten für Eigenschaften, Ebenen und Befunde, eine
   Statusleiste; geprüft an Bildschirmfotos neben JFDiagrammer.
+- **GameCAD wird allgemein** (der Nutzer am 09.12.2026): ein Werkzeug für jedes Spiel mit JFLib, nicht nur für Spiel 2,
+  dessen Teile (Häuser, Bäume, Laternen) es heute kennt. Umgebaut wird später, zusammen mit der Engine-IDE. Bis dahin
+  bekommt es keine Punktarten nur für ein Spiel, sondern eine allgemeine **Markierung**: ein Punkt mit Namen und
+  Richtung, den das Spiel selbst deutet (Spiel 2 etwa `auto_onkel` für den Platz des Wagens).
 
 ## Stand GC1 und GC2 (08.12.2026)
 
