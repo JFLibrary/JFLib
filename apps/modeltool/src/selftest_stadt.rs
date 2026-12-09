@@ -9,7 +9,8 @@
 // and the pharmacy are furnished.  The logical checks of a house are asserts in the grammar (haus.jfs: pruefe), a broken one fails the run.
 // (after wave 4, S16) The check for bare walls (walls.rs): the town's rules (waende.txt) read, broken rules refused, and on
 // two houses on a pavement a bare one found on each of its four sides, one with frames all round not; an exception and the
-// area of --waende-bereich leave the bare one out.
+// area of --waende-bereich leave the bare one out.  The market quarter has yards behind its houses, the anchor auto_onkel
+// (the plan's marker at the uncle's car) and the stop's anchor on the market's paving.
 
 use alloc::format;
 use alloc::string::String;
@@ -104,6 +105,11 @@ pub fn stadt(c: &mut Ctx) {
     c.check(n("innen theke") >= 4 && n("innen ofen") >= 8 && n("innen taefelung") >= 2 && n("innen regal") >= 1, || String::from("markt.jfs: the interiors"));
     c.check(n("mast") >= 4 && n("haltestelle tafel") >= 1 && n("schiene") >= 1 && n("fahrdraht") >= 1, || String::from("markt.jfs: the tram"));
     c.check(n("fahrbahn") >= 1 && n("platz") >= 1 && n("gehweg") >= 1 && n("bordstein") >= 1 && n("hof") >= 1, || String::from("markt.jfs: the ground"));
+    // (after wave 4) the yards behind the houses, the plan's marker at the uncle's car as an anchor, the stop's anchor on the
+    // market's paving (15 cm below the pavements)
+    c.check(n("hof weg") >= 5 && n("hof zaun pfosten") + n("hofmauer") >= 3, || format!("markt.jfs: the yards ({} paths)", n("hof weg")));
+    c.check(r.output.contains("Anker auto_onkel: -302.99 0.0 14.51 Gier -11.9"), || String::from("markt.jfs: the anchor auto_onkel"));
+    c.check(r.output.contains("Anker haltestelle_244: -255.23 -0.15 -19.01"), || String::from("markt.jfs: the stop's anchor on the ground"));
     let o = crate::fitrun::check(&r.model, &crate::fit::Rules::default());
     c.check(o.findings.is_empty(), || format!("markt.jfs: fit: {}", crate::fitrun::console(&r.model, &o, 5)));
     // houses of the grammar: every kind of roof and ground floor, alone (one at a corner on either side, a narrow one)

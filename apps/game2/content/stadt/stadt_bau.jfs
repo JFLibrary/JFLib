@@ -365,7 +365,10 @@ fn deckung(g, seite, eigen, vergeben, fuge) {
       let uf = math.min(poly[0][0], poly[1][0])
       gb = {mitte: uf - o.ms.Jt + o.ms.DT / 2, halb: o.ms.DT / 2, first: o.ms.first}
     }
-    decken.push({u0: r[0], u1: r[1], h: o.ms.T, giebel: gb})
+    // (ein Nachbar in derselben Richtung: vorn und hinten reicht seine Traufe 0,6 m über seine Wände, so weit keine Fenster,
+    // die an ihr anstießen; einer, der nur mit einer Ecke anstößt, deckt nur dort)
+    let ue = gleich ? 0.6 : 0.0
+    decken.push({u0: r[0] - ue, u1: r[1] + ue, h: o.ms.T, giebel: gb})
   }
   for s in plan.specials {
     let hs = _GEBAUT[s.kind]
@@ -489,7 +492,17 @@ fn _hof(p, i, lot, l, pl, h, x0, w0, fu, vergeben) {
     }
     return true
   }
-  while tiefe + 0.5 <= 25.0 && innen(tiefe + 0.5) { tiefe += 0.5 }
+  // (am Ufer endet der Hof 0,6 m vor der Ufermauer: auf ihr liegt eine Kante aus Sandstein, 45 cm breit)
+  let am_ufer = fn(z) {
+    for xs in [0.05, pl.W / 2, pl.W - 0.05] {
+      let wx = lot.a[0] + l.dx * (x0 + xs) - l.nx * z
+      let wz = lot.a[1] + l.dz * (x0 + xs) - l.nz * z
+      if _nah_ufer(wx, wz, 0.6) { return true }
+    }
+    return false
+  }
+  while tiefe + 0.5 <= 25.0 && innen(tiefe + 0.5) && !am_ufer(tiefe + 0.5) { tiefe += 0.5 }
+  while tiefe > 0.5 && am_ufer(tiefe) { tiefe -= 0.5 }
   // (ein Zaun rechts nur zu einem Nachbarn in derselben Reihe: an einer Ecke stünde er vor der Front eines anderen Hauses)
   let hb = hof_m.bauen({W: pl.W, D: pl.D, tiefe: tiefe, samen: p.id * 16 + i + 1, nutzung: nutz, tuer: tuer, rechts: fu.r_nb != nil, rechts_tief: rt, hinten: true, baeume: baeume})
   let welt = w0
@@ -797,6 +810,29 @@ fn _baumarten(t, grund) {
 }
 
 /// der Abstand eines Punkts von einem Zug [[x, z], ..] (offen)
+/// die Ufer (ground_lines: bank) nach Zellen, einmal für den Lauf
+let _ufer_netz = {da: false, netz: {}}
+
+/// ob (x, z) näher als d an einem Ufer seiner Zelle liegt (die Linien einer Zelle liegen in ihr)
+fn _nah_ufer(x, z, d) {
+  if !_ufer_netz.da {
+    for gl in plan.ground_lines {
+      if gl.kind == "bank" {
+        let k = "${gl.cell[0]},${gl.cell[1]}"
+        let l = _ufer_netz.netz[k] ?? []
+        l.push(gl.points)
+        _ufer_netz.netz[k] = l
+      }
+    }
+    _ufer_netz.da = true
+  }
+  let c = sp.zelle(x, z)
+  for p in _ufer_netz.netz["${c[0]},${c[1]}"] ?? [] {
+    if _abstand_zug(p, x, z) < d { return true }
+  }
+  return false
+}
+
 fn _abstand_zug(p, x, z) {
   let best = 1e9
   for i in 0..(len(p) - 1) {

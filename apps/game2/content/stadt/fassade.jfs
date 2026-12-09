@@ -453,6 +453,13 @@ fn giebelfeld(B, hg, o = {}) {
     if top > yr + 0.6 {
       gb.push(ht.balken(xr(yr) + 0.1, yr, B - xr(yr) - 0.1, yr, ht.B * 0.9))
     }
+    // (nach Welle 4) in einem hohen Giebel weitere Kehlriegel alle 2,2 m darüber, solange sie 1 m lang sind: kein Feld
+    // höher als 2 m
+    let yk = yr + 2.2
+    while top > yk + 0.8 && B - 2 * xr(yk) - 0.2 >= 1.0 {
+      gb.push(ht.balken(xr(yk) + 0.1, yk, B - xr(yk) - 0.1, yk, ht.B * 0.9))
+      yk += 2.2
+    }
     if mitte {
       gb.push(ht.balken(B / 2, ht.B, B / 2, top - (hk == nil ? 0.3 : ht.B)))
     }

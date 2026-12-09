@@ -15,6 +15,7 @@ let st = import("strassen.jfs")
 
 let TIEF = 0.15           // die Fahrbahn unter dem Gehweg
 let BS = 0.2              // Bordstein
+let KANTE = 0.008         // (nach Welle 4) so weit steht seine Oberkante über dem Gehweg
 let RI = 0.42             // Rinne
 let GULLY = 18.0          // Abstand der Gullys
 let WASSER = -2.0         // der Wasserspiegel
@@ -32,6 +33,9 @@ model.exempt(BOEDEN, "free_end")
 // Bäume), auf jeder Art von Boden
 model.allow(["stufe", "prellstein", "mast fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen stufe", "litfass fuss",
              "pumpe sockel", "bank gestell", "denkmal stufe", "sockel", "laterne *"], BOEDEN, 0.021)
+// (auf dem Bordstein, der 8 mm höher liegt, 2,8 cm)
+model.allow(["stufe", "prellstein", "mast fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen stufe", "litfass fuss",
+             "pumpe sockel", "bank gestell", "denkmal stufe", "sockel", "laterne *"], "bordstein", 0.03)
 
 /// Material und Name des Teils einer Fläche nach Art und Belag (weiler: die Zelle liegt in einem Weiler: die Höfe aus
 /// gestampfter Erde, der Rand der Dorfstraße aus Kies)
@@ -209,7 +213,8 @@ fn kanten(cell, bruecken = [], weiler = false) {
     } else if l.kind == "kerb" {
       // umgekehrt: die Fahrbahn rechts (+x des Profils); der Bordstein im Gehweg, oben gefast zur Fahrbahn, die Rinne davor
       let pf = _pfad(p, 0)
-      bord.push(geom.sweep([[-BS, -TIEF - 0.12], [0, -TIEF - 0.12], [0, -0.03], [-0.03, 0.0], [-BS, 0.0]], pf, false, 20))
+      // (nach Welle 4: die Oberkante 8 mm über dem Gehweg; bündig mit ihm gewannen beide Flächen abwechselnd die Tiefe)
+      bord.push(geom.sweep([[-BS, -TIEF - 0.12], [0, -TIEF - 0.12], [0, -0.03 + KANTE], [-0.03, KANTE], [-BS, KANTE]], pf, false, 20))
       rinne.push(geom.sweep([[0, -TIEF - 0.1], [RI, -TIEF - 0.1], [RI, -TIEF + 0.004], [0, -TIEF + 0.004]], pf, false, 30))
       // die Gullys auf der Rinne: ihre Mitte RI / 2 rechts des umgekehrten Zugs (links der Linie)
       for q in entlang(p, GULLY, GULLY / 2) {

@@ -751,8 +751,9 @@ fn bauen(pl) {
     for c in b.schnitt { cuts.push(hinten(c)) }
     info.fenster.push({fassade: "hinten", geschoss: 0, x: x, y: f_y, w: 0.95, h: 1.25})
   }
-  // eine Ecke, eine freie Seite: Fenster mit Gewänden auch an der Seite; an einer freien Seite vielleicht eine Seitentür
-  // statt des hintersten Fensters (in die Lücke, auf den Platz)
+  // eine Ecke, eine freie Seite: Fenster mit Gewänden auch an der Seite; an einer Ecke vielleicht eine Seitentür statt des
+  // hintersten Fensters (auf den Gehweg der Seitenstraße; an einer freien Seite nicht: dort kann der Hof eines Nachbarn
+  // liegen, in den ihre Stufen reichten)
   for sd in ausg {
     let links = sd.seite == "links"
     let seite = links ? _links(D) : _rechts(W, 0.0)
@@ -760,7 +761,7 @@ fn bauen(pl) {
     let off = [{x: a - 0.55, w: 1.1, art: "fenster"} for a in ax]
     // (links läuft die Seite von hinten nach vorn, rechts von vorn nach hinten: das hinterste Fenster links das erste)
     let rs = zf.zweig(r, "seitentuer_${sd.seite}")
-    if sd.art == "frei" && len(off) >= 3 && pl.eg != "einfahrt" && zf.ja(rs, 0.5) {
+    if sd.art == "ecke" && len(off) >= 3 && pl.eg != "einfahrt" && zf.ja(rs, 0.5) {
       let q = links ? 0 : len(off) - 1
       off[q] = {x: ax[q] - 0.525, w: 1.05, art: "tuer"}
     }
@@ -774,7 +775,7 @@ fn bauen(pl) {
           cuts.push(seite(c))
           sockel_cuts.push(seite(c))
         }
-        info.tueren.push(b.tuer.merge({seite: "seite", aussen: "hof", art: "seitentuer"}))
+        info.tueren.push(b.tuer.merge({seite: "seite", aussen: "gehweg", art: "seitentuer"}))
       } else {
         let b = fs.fenster(o.x, f_y, o.w, f_h, {stein: gew_stein, laden: f.laden, platz: pz[i], rahmen: f.rahmen})
         for p in b.teile { t.push(ht.teil(seite(p.m), p.mat, p.name)) }
@@ -1050,7 +1051,8 @@ fn _seiten(pl, D) {
       }
       stuecke = neu
     }
-    let iv = [s for s in stuecke if s[1] - s[0] >= 2.0]
+    // (ein Stück ab 1,05 m nimmt ein Fenster samt Gewänden, ein schmales)
+    let iv = [s for s in stuecke if s[1] - s[0] >= 1.05]
     out.push({seite: seite, art: len(iv) > 0 ? "teil" : "wand", iv: iv, decken: dk})
   }
   return out
@@ -1065,11 +1067,14 @@ fn _teil_fenster(sd, D, w) {
     // (gleich verteilt, so viele, wie mit 0,6 m Wand zwischen zwei Fenstern samt Gewänden und 10 cm an den Enden passen:
     // auch über ein gedecktes Stück hinweg bleibt so zwischen zwei Fenstern kein kahles Feld von 2,5 m)
     let L = s[1] - s[0]
-    let n = int(math.max(1, math.floor((L + 0.4) / (w + 0.94))))
+    // (in einem kurzen Stück ein schmaleres Fenster, bis 0,6 m: 22 cm an jeder Seite für die Gewände)
+    let ww = math.min(w, L - 0.44)
+    if ww < 0.6 { continue }
+    let n = int(math.max(1, math.floor((L + 0.4) / (ww + 0.94))))
     for k in 0..n {
       let u = s[0] + L * (k + 0.5) / n
       let x = sd.seite == "links" ? D - u : u
-      off.push({x: x - w / 2, w: w, rand: [s[0], s[1]]})
+      off.push({x: x - ww / 2, w: ww, rand: [s[0], s[1]]})
     }
   }
   return off

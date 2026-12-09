@@ -75,12 +75,14 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   verputzt, hat eine Abdeckung auf den Kanten des Giebels und, wo ein Feld von 2 x 2 m frei bleibt, eine gemalte Reklame
   (erfundene Waren und Namen, `haus.REKLAMEN`; keine echten Marken). Die Rückseiten haben Fenster in gleichem Abstand,
   Giebel aus Putz Reihen von Luken, Zwickel an einer Straße ein Hoftor und je Geschoss ein Fenster, das Rathaus Fenster
-  auch unten an den Seiten und hinten und Tafeln für Bekanntmachungen in der Laube. Fenster an Rückseiten, zwischen
+  auch unten an den Seiten und hinten und Tafeln für Bekanntmachungen in der Laube, die Kalmemühle Fenster unten ringsum
+  (rechts nicht hinter dem Rad); hohe Giebel aus Fachwerk weitere Kehlriegel alle 2,2 m. Fenster an Rückseiten, zwischen
   Nachbarn, in den oberen Reihen der Giebel, in Zwickeln und an Ställen sind schlichter (`fassade.fenster_leicht`: ein
   Kreuzstock ohne Flügel, Sprossen und Läden, ein Fünftel der Dreiecke), damit eine dichte Zelle in einem Lauf von
   modeltool bleibt (24 Millionen Dreiecke mit Zwischenständen); die Fenster zur Straße und an Ecken sind die der Stilprobe.
 - **Höfe** (`hof.jfs`, nach Welle 4): hinter jedem Haus ein Hof bis an das Ende seiner Parzelle (höchstens 25 m hinter der
-  Front, nicht in einen anderen Bauplatz), nach der Nutzung und dem Samen der Parzelle: am Haus Pflaster, ein Weg aus Kies
+  Front, nicht in einen anderen Bauplatz, am Ufer 0,6 m vor der Ufermauer mit ihrer Kante), nach der Nutzung und dem
+  Samen der Parzelle: am Haus Pflaster, ein Weg aus Kies
   von der Hintertür nach hinten (frei, wie der Platz vor der Tür), daneben Erde oder Rasen mit Beeten, einem Obstbaum
   (durch `baum`), Schuppen, Holz, Wäsche, Fässern, beim Gasthaus ein Wagen und ein Tor nach hinten; zum Nachbarn ein Zaun
   oder eine Mauer 20 cm innen (frei von Gewänden und Läden eines Nachbarn mit Fenstern auf der Grenze), hinten ein Zaun.
@@ -101,7 +103,8 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   6,5 x 2,75 m für Welle 4a), zweites Giebelhaus; das Straßenschild „Hafnergasse" am Eckhaus.
 - **Der Boden** je Zelle von 128 m (Export `ground`, `ground_lines`): Fahrbahn (Pflaster), Platz (Kopfsteinpflaster), Gehweg
   (Platten), Gasse, Weg (Kies, Erde), Hof, Grün (Rasen, Wiese, Erde), Gleisbett, Land, Wasser über einer Sohle aus Steinen;
-  Bordsteine aus Granit mit Rinne und Gullys, wo die tiefe Fahrbahn an anderes grenzt; Ufermauern aus Quadern mit einer Kante
+  Bordsteine aus Granit mit Rinne und Gullys, wo die tiefe Fahrbahn an anderes grenzt (ihre Oberkante 8 mm über dem Gehweg:
+  bündig gewannen Gehweg und Bordstein abwechselnd die Tiefe); Ufermauern aus Quadern mit einer Kante
   aus Sandstein am Wasser. Die Flächen einer Zelle füllen sie genau einmal.
 - **Straßenbahn**: Rillenschienen entlang der Linie des Plans (auch über die Alte Brücke), Fahrdraht, Auslegermasten aus dem
   Export (`tram_poles`: alle 30 m auf dem Gehweg, auf Plätzen auf dem Pflaster; näher als 1,5 m vor Häusern ein kürzerer
