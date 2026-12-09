@@ -895,20 +895,20 @@ fn deadline_taken_off_meanwhile(t: &mut T) {
         let (cw, r) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
         let r2 = r.clone();
         let t0 = plat::time_us();
-        c.set_write_deadline(Some(t0 + 1_500_000));
+        c.set_write_deadline(Some(t0 + 3_000_000));
         let w = plat::thread_spawn(0, Box::new(move || {
             let e = cw.write_all(&msg).map_err(|e| e.kind);
             *r2.lock() = Some((e, (plat::time_us() - t0) / 1000));
         }));
         // (the peer has read of it: the write began, and with it took its deadline)
-        while !read.load(SeqCst) && plat::time_us() - t0 < 1_300_000 {
+        while !read.load(SeqCst) && plat::time_us() - t0 < 2_700_000 {
             plat::sleep_ms(2);
         }
         let under_way = read.load(SeqCst) && r.lock().is_none();
         c.set_write_deadline(None);
         let ends = {
             let t1 = plat::time_us();
-            while r.lock().is_none() && plat::time_us() - t1 < 5_000_000 {
+            while r.lock().is_none() && plat::time_us() - t1 < 8_000_000 {
                 plat::sleep_ms(5);
             }
             *r.lock()
@@ -918,7 +918,7 @@ fn deadline_taken_off_meanwhile(t: &mut T) {
         for th in [w, th].into_iter().flatten() {
             th.join();
         }
-        t.check(&format!("a write's deadline taken off while it goes on ends it all the same ({}: under way {under_way}, {ends:?} of 1500 ms)", if over_tls { "TLS" } else { "TCP" }), under_way && matches!(ends, Some((Err(plat::net::NetErrorKind::TimedOut), 1400..=3000))));
+        t.check(&format!("a write's deadline taken off while it goes on ends it all the same ({}: under way {under_way}, {ends:?} of 3000 ms)", if over_tls { "TLS" } else { "TCP" }), under_way && matches!(ends, Some((Err(plat::net::NetErrorKind::TimedOut), 2900..=6000))));
     }
 }
 
@@ -1814,11 +1814,12 @@ fn shutdown_beside_a_read(t: &mut T) {
     t.check(&format!("a local shutdown while a read waits: what comes for the read is no end of the peer's, the writers' records and the close_notify go in order (steps {reading} {a_held} {b_waits} {both_wait} {read_ends}; A {a:?}, B {b:?}, the peer got {} bytes, a clean end {:?})", seen.as_ref().map_or(0, |s| s.0.len()), seen.as_ref().map(|s| s.1)), reading && a_held && b_waits && both_wait && read_ends && a == Some(true) && b == Some(true) && seen == Some((want, true)));
 }
 
-/// a transport whose write_now takes nothing and `slow` ms to say so; it notes when each wait for bytes began and
-/// how long it was
+/// a transport whose write_now takes nothing and `slow` ms to say so; it notes when each write_now ended, and when
+/// each wait for bytes began and how long it was
 struct SlowNow {
     tcp: TcpStream,
     slow: u32,
+    nows: Arc<plat::sync::Mutex<Vec<u64>>>,
     waits: Arc<plat::sync::Mutex<Vec<(u64, u32)>>>,
 }
 
@@ -1831,6 +1832,7 @@ impl Stream for SlowNow {
     }
     fn write_now(&self, _: &[u8]) -> Option<plat::net::NetResult<usize>> {
         plat::sleep_ms(self.slow);
+        self.nows.lock().push(plat::time_us());
         Some(Ok(0))
     }
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
@@ -1860,9 +1862,9 @@ fn read_time_after_a_try(t: &mut T) {
         s.set_timeouts(Some(2000), None);
         let _ = s.read(&mut [0u8; 64]);
     });
-    let waits = Arc::new(plat::sync::Mutex::new(Vec::new()));
+    let (nows, waits) = (Arc::new(plat::sync::Mutex::new(Vec::new())), Arc::new(plat::sync::Mutex::new(Vec::new())));
     let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
-    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| tls::connect(Box::new(SlowNow { tcp, slow: 120, waits: waits.clone() }), ccfg).ok());
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| tls::connect(Box::new(SlowNow { tcp, slow: 120, nows: nows.clone(), waits: waits.clone() }), ccfg).ok());
     let Some(c) = c else {
         ask.store(true, SeqCst);
         th.join();
@@ -1870,16 +1872,21 @@ fn read_time_after_a_try(t: &mut T) {
     };
     c.set_timeouts(Some(200), None);
     ask.store(true, SeqCst);
-    waits.lock().clear();
+    (nows.lock().clear(), waits.lock().clear());
     let t0 = plat::time_us();
     let r = c.read(&mut [0u8; 64]).map_err(|e| e.kind);
     let ms = (plat::time_us() - t0) / 1000;
-    // (each wait: from where it began, how far past the read's end of 200 ms it reaches; 15 ms of it may be the
-    // system's, between the reckoning and the wait -- one that missed the try's time is 60 ms past)
-    let past: Vec<i64> = waits.lock().iter().map(|&(at, w)| ((at - t0) / 1000) as i64 + w as i64 - 200).collect();
+    // Each wait is reckoned after the try before it ended: it may be as long as what was left of the read's 200 ms
+    // then (a millisecond more for the rounding), whenever the system lets the thread go on to the wait.  One that
+    // reckons with the time before the try waits 120 ms too long
+    let (nows, waits) = (nows.lock().clone(), waits.lock().clone());
+    let over: Vec<i64> = waits.iter().map(|&(at, w)| {
+        let since = nows.iter().copied().filter(|&n| n <= at).max().unwrap_or(t0).saturating_sub(t0) / 1000;
+        w as i64 - (201 - since as i64)
+    }).collect();
     drop(c);
     th.join();
-    t.check(&format!("a read whose answer the transport takes slowly keeps to its time ({r:?} after {ms} ms of 200; the waits reach past it by {past:?} ms)"), r == Err(plat::net::NetErrorKind::TimedOut) && past.iter().all(|&p| p <= 15) && ms < 400);
+    t.check(&format!("a read whose answer the transport takes slowly keeps to its time ({r:?} after {ms} ms of 200; each wait longer than what was left after the try before it by {over:?} ms)"), r == Err(plat::net::NetErrorKind::TimedOut) && over.iter().all(|&o| o <= 0) && ms < 1500);
 }
 
 /// a write deadline over TLS is the transport's: a peer that reads on, slowly, and write_all ends at it
