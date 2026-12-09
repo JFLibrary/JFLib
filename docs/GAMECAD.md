@@ -601,3 +601,39 @@ oder im Wasser, die Datei der Stadt ist der Export, JFScript liest die neuen Abs
 **Offen**: das Gelände (GC5) mit den Höhen der Straßen; Parkplätze als Punkte (GameCAD kennt keine); Splitter zwischen den
 Flächen gehen an die Höfe statt an den richtigen Nachbarn; einige Bordsteine (16 von 1 081 Stücken) liegen an Fugen zweier
 Fahrbahnen statt am Rand; die Bauplätze sind Rechtecke (an Biegungen Zwickel dazwischen).
+
+## Nach Welle 4: die Markierung, die Weiler (09.12.2026)
+
+Nach der Entscheidung S17 (GameCAD wird später allgemein; bis dahin eine Punktart mit Namen) und S16 (der Weiler, die
+Bäume des Plans):
+
+- **Die Markierung** (`marker`, Zeichnen › Punkte › Markierung): ein Punkt mit Name und Richtung, den das Spiel selbst
+  deutet; GameCAD kennt keine Punktarten nur für ein Spiel. Eine neue heißt `markierung_1`, `markierung_2` ... (die erste
+  freie Nummer); Name und Richtung in der Seitenleiste Eigenschaften, die erklärt, was eine Markierung ist, und sagt, wenn
+  der Name fehlt oder schon vergeben ist; gezeichnet als violette Raute mit einem Strich in ihrer Richtung und dem Namen. Die
+  Regel „Markierung“ der Prüfung: jede hat einen Namen ohne Leerzeichen an seinen Enden, keine zwei denselben. Der Export
+  nennt sie im eigenen Abschnitt `markers` (`{id, name, at, bearing, ground}`), nicht unter `points`; Bäume und Masten
+  übersehen sie. Die Stadt von Spiel 2 macht aus jeder Markierung einen Anker unter ihrem Namen.
+- **Versionen der Datei**: eine Datei sagt die kleinste Version, die alles in ihr fasst: 1 wie bisher, 2 mit einer
+  Markierung. Entwurf 1 bleibt Byte für Byte, ein älteres GameCAD liest jeden Plan ohne Markierung weiter; eine Datei der
+  Version 1 mit einer Markierung und eine der Version 3 verweigert der Leser mit Zeile und Grund. Das Gelände (GC5) wird
+  so Version 3.
+- **Entwurf 2**: die Markierung `auto_onkel` am Wagen des Großonkels in der Hafnergasse (Spiel 2 [-302,99, 14,51], 11,88
+  Grad, wie `content/spiel/orte.jfs` ihn hat); die Allee des Plans an der Rosenstraße (Bäume 227 bis 239, 1 m vor den
+  Häusern auf 2,5 m Gehweg, zwei auf der Fahrbahn: keiner war gebaut) steht jetzt auf dem Land 3 m südlich des Gehwegs der
+  Lindenstraße; ein Obstgarten (96 x 37 m) hinter den westlichen Höfen von Erlenried. Geändert, wie man den Plan ändert
+  (die Datei, dann `--derive`: dieselben Bytes, 0 Befunde), `citymap.jfs` neu exportiert.
+- **Weiler** (`town.rs`): Parzellen mit Bauplätzen außerhalb der Zellen der Stadt bilden Weiler (Gruppen innerhalb von
+  100 m), jeder mit eigenen Zellen (24 m Rand, ganze Zellen, getrennt von denen der Stadt) mit Boden, Bordsteinen, Ufern und
+  Bäumen wie die der Stadt; der Export nennt sie in `town.hamlets` (Entwurf 2: Erlenried, Zellen 3,5 bis 5,6, 18
+  Bauplätze auf 8 Parzellen). Bäume im Park halten 7 m Abstand zu Sonderbauten (Friedhof 5 m, Garten 4 m): ein Parkbaum
+  4,6 m neben dem Platz des Schlosses hatte keinen Platz für seine Krone.
+
+**Tests**: `gamecad --check` 237 von 237 (t_core: die Versionen der Datei, die Markierung hin und zurück, ihre Regel, der
+Export und JFScript; t_draft: Entwurf 2 hat `auto_onkel` am Wagen; t_town: die 18 Bauplätze des Weilers in seinen Zellen,
+sein Boden füllt jede Zelle einmal, die Bäume des Obstgartens, JFScript liest `town.hamlets` und `markers`);
+`tests/marker.uis` (der Editor: Entwurf 2 offen um `auto_onkel`, 0 Befunde, ein Klick wählt sie, die Seitenleiste erklärt
+sie, eine zweite gesetzt heißt `markierung_1`, weiter 0 Befunde, zurückgenommen).
+
+**Offen**: die Bauplätze im Weiler reichen bis an das Ende der Parzelle (die Stadt rechnet den Platz ihrer Bäume dort mit
+den Bauten der Höfe); GameCAD allgemein (S17, später).

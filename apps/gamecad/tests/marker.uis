@@ -1,0 +1,24 @@
+#!args --no-gpu --open apps/gamecad/plans/entwurf_2.citymap --camera -302.99 -14.51 0.08
+# (S17) The marker in the editor: Entwurf 2 opens with its marker auto_onkel at the uncle's car in the Hafnergasse (the view
+# centred on it: (477, 465), 12.5 px a metre), it passes every rule; a click picks it and the pane Eigenschaften shows its
+# kind, name and direction; a second marker set with the point tool (Zeichnen › Punkte › Markierung) gets the first free
+# name markierung_1, the plan still passes (two different names); undone.
+size 1280 800
+wait 300
+expect text:"0 Befunde" exists
+click 477,465
+wait 600
+expect text:"Auswahl: Markierung 1456 „auto_onkel“" exists
+expect text:"Eine Markierung ist ein Punkt mit Namen und Richtung, den das Spiel selbst deutet: es findet sie an ihrem Namen." exists
+cmd 101 10
+click 557,465
+wait 600
+expect text:"Markierung 1458 „markierung_1“ gesetzt" exists
+key f5
+wait 200
+expect text:"0 Befunde" exists
+key ctrl+z
+wait 200
+key f5
+wait 200
+expect text:"0 Befunde" exists
