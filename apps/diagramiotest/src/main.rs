@@ -1,7 +1,9 @@
 // diagramiotest -- the tests of the diagram codecs (lib/diagram_io), after the pattern of codectest
 //
-//   diagramiotest --check [--only NAME]   every group, or those whose names start with NAME;
-//                                         exit code 1 when a check fails (tests/vsdx.uis runs it)
+//   diagramiotest --check [--only A,B] [--except C,D]   every group, or those whose names start
+//                                         with A or B, without those starting with C or D; exit
+//                                         code 1 when a check fails (tests/vsdx*.uis run it, each
+//                                         a share of the groups)
 //   diagramiotest --corpus DIR            the local load tests with the files in DIR (default: the
 //                                         first apps/JFDiagrammer/context/files above the current
 //                                         folder; skipped when there is none)
@@ -464,16 +466,25 @@ pub const QUICK_US: u64 = 1_000_000;
 pub struct H {
     pub ok: u32,
     pub failed: u32,
-    only: Option<String>,
+    /// --only A,B: the names' prefixes that run (empty: all)
+    only: Vec<String>,
+    /// --except A,B: the names' prefixes that don't, even when --only names them (the scripts
+    /// tests/vsdx*.uis split the groups so: each of their runs stays within the script timeout)
+    except: Vec<String>,
+}
+
+/// "a,b" -> ["a", "b"] (empty parts dropped)
+fn prefixes(v: Option<String>) -> Vec<String> {
+    v.map(|s| s.split(',').filter(|p| !p.is_empty()).map(String::from).collect()).unwrap_or_default()
 }
 
 impl H {
     pub fn on(&self, name: &str) -> bool {
-        self.only.as_ref().is_none_or(|o| name.starts_with(o.as_str()))
+        (self.only.is_empty() || self.only.iter().any(|o| name.starts_with(o.as_str()))) && !self.except.iter().any(|e| name.starts_with(e.as_str()))
     }
     /// whether a group runs: `on`, or --only names one of its checks (each check then asks `on`)
     pub fn under(&self, group: &str) -> bool {
-        self.only.as_ref().is_none_or(|o| group.starts_with(o.as_str()) || o.starts_with(group))
+        (self.only.is_empty() || self.only.iter().any(|o| group.starts_with(o.as_str()) || o.starts_with(group))) && !self.except.iter().any(|e| group.starts_with(e.as_str()))
     }
     pub fn check(&mut self, name: &str, cond: bool, what: String) {
         if cond {
@@ -960,10 +971,10 @@ fn run() -> i32 {
     let check = args.iter().any(|a| a == "--check");
     let corpus_dir = arg(&args, "--corpus");
     if !check && corpus_dir.is_none() {
-        out("Aufruf: diagramiotest --check [--only NAME] [--corpus DIR] | --corpus DIR | --write-samples DIR | --write-golden DIR | --write-drawings DIR | --render-corpus DIR [--width PX] | --write-stencils DIR | --write-stencil-previews DIR | --write-gegenprobe DIR\n");
+        out("Aufruf: diagramiotest --check [--only A,B] [--except C,D] [--corpus DIR] | --corpus DIR | --write-samples DIR | --write-golden DIR | --write-drawings DIR | --render-corpus DIR [--width PX] | --write-stencils DIR | --write-stencil-previews DIR | --write-gegenprobe DIR\n");
         return 2;
     }
-    let mut h = H { ok: 0, failed: 0, only: arg(&args, "--only") };
+    let mut h = H { ok: 0, failed: 0, only: prefixes(arg(&args, "--only")), except: prefixes(arg(&args, "--except")) };
     let t0 = plat::time_us();
     if check {
         if h.on("samples") {
@@ -1135,7 +1146,9 @@ fn run() -> i32 {
         a11y::run(&mut h);
         // (JD17) the binary stencils of 2003-2010 (subgroups vss/cfb, vss/stream ...)
         vss::run(&mut h);
-        vss_sample::run(&mut h);
+        if h.on("vss/sample") {
+            vss_sample::run(&mut h);
+        }
         // (JD21) line jumps
         if h.on("jumps") {
             jumps::check(&mut h);
