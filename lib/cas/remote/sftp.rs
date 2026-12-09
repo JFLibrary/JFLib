@@ -51,16 +51,16 @@ use netfs::sftp::{Sftp, Write};
 use plat::sync::Mutex;
 
 use super::lock::{self, LockRoom, LockState, LockTimes, Ticket};
-use super::{aside_of, io_err, name_at, object_path, tmp_name, ASIDE, CLOCK};
+use super::{aside_of, io_err, name_at, object_path, tmp_name, Own, ASIDE, CLOCK};
 use crate::store::{Kind, Store, StoreLock};
 use crate::{CasError, CasResult};
 
 /// files of tmp/ this old are what a crash left
 const TMP_STALE_S: i64 = 86_400;
 
-/// the objects whose old versions this store sets aside in tmp/ (remote::tmp_name): every kind,
-/// as a put without posix-rename replaces any object that is there
-const ASIDES: &[Kind] = &[Kind::Config, Kind::Pack, Kind::Index, Kind::Snapshot];
+/// what this store makes in tmp/ besides uploads (remote::tmp_name): old versions of every kind
+/// (a put without posix-rename replaces any object that is there that way) and probes of the clock
+const OWN: Own = Own { asides: &[Kind::Config, Kind::Pack, Kind::Index, Kind::Snapshot], clock: true };
 
 /// a repository in a folder of an SFTP server
 pub struct SftpStore {
@@ -89,16 +89,17 @@ impl Inner {
         format!("{}{}", self.root, rel)
     }
 
-    // a folder below the root and its parents, made where they are not there
+    // a folder below the root and its parents, made where they are not there (known by their
+    // full paths alone: a root named like one of the store's folders, "tmp", is no "tmp/" below it)
     fn folder(&self, rel: &str) -> CasResult<()> {
         let rel = rel.trim_matches('/');
-        if self.made.lock().contains(rel) {
+        let full = self.at(rel);
+        let full = full.trim_end_matches('/');
+        if self.made.lock().contains(full) {
             return Ok(());
         }
         // the root's own folders first ("backups", "backups/office"), then those below it
         let mut at = String::new();
-        let full = self.at(rel);
-        let full = full.trim_end_matches('/');
         let abs = full.starts_with('/');
         for part in full.split('/').filter(|p| !p.is_empty()) {
             if !at.is_empty() || abs {
@@ -111,7 +112,6 @@ impl Inner {
             self.sftp.mkdir(&at).map_err(|e| self.err("cannot make a folder in", e))?;
             self.made.lock().insert(at.clone());
         }
-        self.made.lock().insert(String::from(rel));
         Ok(())
     }
 
@@ -222,7 +222,7 @@ impl SftpStore {
 
     // the old versions of `leaf` moved aside in tmp/ (their names), newest first
     fn aside(&self, leaf: &str) -> CasResult<Vec<String>> {
-        Ok(self.tmp_files()?.into_iter().filter(|(n, _, _)| tmp_name(n, ASIDES) == Some((leaf, true))).map(|(n, _, _)| n).collect())
+        Ok(self.tmp_files()?.into_iter().filter(|(n, _, _)| tmp_name(n, &OWN) == Some((leaf, true))).map(|(n, _, _)| n).collect())
     }
 
     // rename `from` onto `to` (a file of `size` bytes; `replace`: posix-rename), the lock asked
@@ -265,7 +265,7 @@ impl SftpStore {
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for (name, size, t) in &files {
             let path = i.at(&format!("tmp/{}", name));
-            let leaf = match tmp_name(name, ASIDES) {
+            let leaf = match tmp_name(name, &OWN) {
                 None => continue,
                 Some((_, false)) => {
                     if now.is_some_and(|n| *t != 0 && n.saturating_sub(*t) >= TMP_STALE_S) && !remove(&path) {
@@ -310,7 +310,7 @@ impl SftpStore {
             }
         }
         for (n, size, _) in files {
-            let Some((leaf, true)) = tmp_name(&n, ASIDES) else { continue };
+            let Some((leaf, true)) = tmp_name(&n, &OWN) else { continue };
             if let Some((k, id)) = aside_of(leaf) {
                 if k == kind && !out.iter().any(|(m, _)| *m == id) {
                     out.push((id, size));
@@ -355,7 +355,7 @@ impl Store for SftpStore {
             }
             let ours: fn(&netfs::sftp::proto::Name) -> bool = match e.name.as_str() {
                 "locks" => |f| f.attrs.is_file() && f.name.strip_suffix(".lock").is_some_and(lock::lock_name_ok),
-                "tmp" => |f| f.attrs.is_file() && tmp_name(&f.name, ASIDES).is_some(),
+                "tmp" => |f| f.attrs.is_file() && tmp_name(&f.name, &OWN).is_some(),
                 _ => |_| false,
             };
             if !i.entries(&e.name)?.iter().all(ours) {
@@ -476,9 +476,11 @@ impl Store for SftpStore {
         // (every removal asks the lock it began with, before its first try and its tries again)
         let ticket = self.lock.begin()?;
         let _one = matches!(kind, Kind::Config | Kind::Snapshot).then(|| i.replacing.lock());
-        // old versions left aside first, oldest first (they would else come back in its place):
-        // cut off on the way, what was read before is still what is read
-        if matches!(kind, Kind::Config | Kind::Snapshot) {
+        // old versions left aside first, oldest first (they would else come back in its place --
+        // tidy_tmp puts back an old version whose object is missing, and a put without
+        // posix-rename sets aside any kind): cut off on the way, what was read before is still
+        // what is read.  (For a pack or an index that costs a listing of tmp/ per delete.)
+        if OWN.asides.contains(&kind) {
             for n in self.aside(key.rsplit('/').next().unwrap_or(""))?.iter().rev() {
                 self.remove_under(&i.at(&format!("tmp/{}", n)), ticket)?;
             }

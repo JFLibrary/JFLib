@@ -66,6 +66,11 @@ pub enum Fault {
     /// an OPENDIR: its last entry answered as the one before it (one name twice, the other left
     /// out)
     DupEntry,
+    /// a WRITE: nothing stored, the connection closes instead of the answer
+    CutWrite,
+    /// a WRITE: SSH_FX_FAILURE, nothing stored, and the connection closes after that answer (the
+    /// rest of a pipeline is never answered)
+    WriteFailCut,
 }
 
 struct Node {
@@ -90,6 +95,8 @@ struct Shared {
     stop: AtomicBool,
     connections: AtomicU32,
     fsyncs: AtomicU32,
+    /// the connection closes once the answer now on its way is sent
+    close_after: AtomicBool,
     /// (from, to, gone): when a tmp/ folder is opened next, `from` moved to `to`, `gone` removed
     on_tmp_list: Mutex<Option<(String, String, String)>>,
 }
@@ -116,6 +123,7 @@ impl SftpSrv {
             stop: AtomicBool::new(false),
             connections: AtomicU32::new(0),
             fsyncs: AtomicU32::new(0),
+            close_after: AtomicBool::new(false),
             on_tmp_list: Mutex::new(None),
         });
         let s2 = st.clone();
@@ -312,7 +320,7 @@ fn serve(st: &Shared, s: TcpStream) {
             Some(Fault::BigPacket) => out[..4].copy_from_slice(&((proto::MAX_PACKET + 1) as u32).to_be_bytes()),
             _ => {}
         }
-        if s.write_all(&out).is_err() {
+        if s.write_all(&out).is_err() || st.close_after.swap(false, Ordering::SeqCst) {
             return;
         }
     }
@@ -378,8 +386,15 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
         }
         Request::Write { handle, off, data } => {
             let Some(Open::File { path, write: true }) = handles.get(handle) else { return Some(status(codes::PERMISSION_DENIED)) };
-            let f = fault_for(st, &[Fault::WriteFail, Fault::ShortStore]);
+            let f = fault_for(st, &[Fault::WriteFail, Fault::ShortStore, Fault::CutWrite, Fault::WriteFailCut]);
             if f == Some(Fault::WriteFail) {
+                return Some(status(codes::FAILURE));
+            }
+            if f == Some(Fault::CutWrite) {
+                return None;
+            }
+            if f == Some(Fault::WriteFailCut) {
+                st.close_after.store(true, Ordering::SeqCst);
                 return Some(status(codes::FAILURE));
             }
             let mut nodes = st.nodes.lock();

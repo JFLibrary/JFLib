@@ -219,6 +219,26 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     let r = Repo::create_in(ss(srv, "repos/crashedupload"), &opts(master, None, &signer));
     t.check(&format!("sftp faults: ... an upload, a probe of the clock and an old version of a pack a crashed create left in tmp/ are no repository ({:?})", r.as_ref().err()), r.is_ok());
     drop(r);
+    // a root named like one of the store's folders: its own tmp/ is made below it (the folders
+    // made are known by their full paths, "tmp" the root is no "tmp/tmp")
+    let r = Repo::create_in(ss(srv, "tmp"), &opts(master, None, &signer));
+    let saved = r.as_ref().is_ok_and(|repo| repo.save_snapshot(&snap("t1", alloc::vec![], 0), &signer).is_ok());
+    t.check(&format!("sftp faults: a root named \"tmp\": created, a snapshot saved below it ({:?})", r.as_ref().err()), saved && srv.file("tmp/snapshots/t1.snap").is_some() && srv.file("tmp/repo.json").is_some());
+    drop(r);
+    // a pack deleted while an old version of it lies aside (a replacement without posix-rename
+    // whose removal of it failed): the old version goes with it, so tidying never brings the
+    // deleted pack back
+    let pp = "repos/packaside";
+    let pack = "cd".repeat(32);
+    let aside = format!("{}/tmp/{}.pack.old.0000000000000001aaaaaaaa", pp, pack);
+    let st = ss(srv, pp);
+    let put_ok = st.put(Kind::Pack, &pack, b"new").is_ok();
+    srv.set_file(&aside, b"old");
+    let del = st.delete(Kind::Pack, &pack);
+    drop(st);
+    let g = ss(srv, pp).lock();
+    t.check(&format!("sftp faults: a pack deleted with an old version aside: both gone, not brought back by the next holder ({:?})", del), put_ok && del.is_ok() && g.is_ok() && srv.file(&aside).is_none() && srv.file(&format!("{}/data/cd/{}.pack", pp, pack)).is_none());
+    drop(g);
     srv.remove(&format!("{}/stray", p));
     let Ok(repo) = Repo::create_in(ss(srv, p), &opts(master, None, &signer)) else {
         t.check("sftp faults: create", false);

@@ -59556,9 +59556,9 @@ lost), it would find its source gone (NotFound), so it is the caller's to try ag
 - **`fn connect(connect: Connector) -> Result<Sftp>`**
   sessions from `connect`: the first now, another one whenever a connection broke
 - **`fn retry(&self) -> Retry`**
-  tries of an operation whose connection broke (with a connector)
   the tries of this client (for a caller that tries a rename again itself)
 - **`fn with_retry(mut self, r: Retry) -> Sftp`**
+  tries of an operation whose connection broke (with a connector)
 - **`fn with_timeout(mut self, ms: u32) -> Sftp`**
   the longest a read or write of the stream waits (30 s); for the sessions made from here on
   and the one there is
@@ -60293,7 +60293,7 @@ on netfs's clients
   tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
                                   an old version moved aside while repo.json or a snapshot is
                                   replaced ("<file>.old.<suffix>") and whose object it is;
-  tmp_name, CLOCK                 what in tmp/ is a store's own (uploads, old versions aside,
+  tmp_name, Own, CLOCK            what in tmp/ is a store's own (uploads, old versions aside,
                                   SFTP's clock probes): anything else there is left alone
 
 One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3

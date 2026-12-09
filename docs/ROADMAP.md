@@ -3210,12 +3210,19 @@ Crates, die einer JF-App folgen:
   siebten Review die Regel für `tmp/` (`remote::tmp_name`: nur eigene Uploads, beiseitegelegte Fassungen und
   Uhrproben `tmp/clock.<Suffix>` werden weggeräumt, fremde Dateien in `tmp/` oder `locks/` machen den Ort
   ungeeignet für ein neues Repository), `Sftp::write_file_if` und `remove_if` fragen auch vor dem ersten
-  Versuch (`Error::Stopped`), und ein Listing, das einen Namen zweimal nennt, ist ein Fehler. Behoben
+  Versuch (`Error::Stopped`), und ein Listing, das einen Namen zweimal nennt, ist ein Fehler. Aus dem Review
+  von github-actions (2026-12-09): ein exklusives Schreiben, dessen Verbindung nach dem OPEN abriss, schreibt
+  seine eigene Datei auf einer neuen Sitzung noch einmal (ohne EXCL); `go` wird auch vor einem Versuch nach
+  gescheiterten neuen Sitzungen gefragt; ein Strom, der beim Abräumen einer Pipeline bricht, beendet die
+  Sitzung; `read_file` ohne Größe weist eine Datei über der Grenze ab statt sie abgeschnitten zu liefern;
+  `SftpStore` kennt angelegte Ordner nur nach vollem Pfad (eine Wurzel „tmp“ bekommt ihr eigenes `tmp/`),
+  ein Löschen entfernt Altstände jeder Art (ein gelöschtes Pack kommt beim Aufräumen nicht zurück), und
+  Uhrproben in `tmp/` gehören nur `SftpStore`. Behoben
   noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt; mit U26a und U26b 244) und `--only cas` (562; die Schutzmechanismen fielen entfernt
+  große Pakete schickt; mit U26a und U26b 248) und `--only cas` (565; die Schutzmechanismen fielen entfernt
   durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Die Bibliothek nimmt jeden

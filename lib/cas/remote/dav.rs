@@ -68,7 +68,7 @@ use netfs::dav::Dav;
 use plat::sync::Mutex;
 
 use super::lock::{self, LockKeeper, LockRoom, LockState, LockTimes, Ticket};
-use super::{aside_of, io_err, name_at, object_path, tmp_name, ASIDE};
+use super::{aside_of, io_err, name_at, object_path, tmp_name, Own, ASIDE};
 use crate::store::{Kind, Store, StoreLock};
 use crate::{CasError, CasResult};
 
@@ -86,8 +86,9 @@ pub enum DavLock {
 /// files of tmp/ this old are what a crash left
 const TMP_STALE_S: i64 = 86_400;
 
-/// the objects whose old versions this store sets aside in tmp/ (remote::tmp_name)
-const ASIDES: &[Kind] = &[Kind::Config, Kind::Snapshot];
+/// what this store makes in tmp/ besides uploads (remote::tmp_name): old versions of repo.json
+/// and snapshots, no probes of the clock
+const OWN: Own = Own { asides: &[Kind::Config, Kind::Snapshot], clock: false };
 
 /// a repository in a folder of a WebDAV server
 pub struct DavStore {
@@ -291,7 +292,7 @@ impl DavStore {
 
     // the old versions of `leaf` moved aside in tmp/, newest first
     fn aside(&self, leaf: &str) -> CasResult<Vec<netfs::dav::Entry>> {
-        Ok(self.tmp_files()?.0.into_iter().filter(|e| tmp_name(e.name(), ASIDES) == Some((leaf, true))).collect())
+        Ok(self.tmp_files()?.0.into_iter().filter(|e| tmp_name(e.name(), &OWN) == Some((leaf, true))).collect())
     }
 
     // MOVE `from` onto `to` (a file of `size` bytes), the write's lock (`ticket`) asked before
@@ -337,7 +338,7 @@ impl DavStore {
         // leaf -> whether its other old versions may go
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for e in &files {
-            let leaf = match tmp_name(e.name(), ASIDES) {
+            let leaf = match tmp_name(e.name(), &OWN) {
                 None => continue,
                 Some((_, false)) => {
                     if now.is_some_and(|n| n.saturating_sub(e.modified) >= TMP_STALE_S) && !remove(&e.path) {
@@ -383,7 +384,7 @@ impl DavStore {
             }
         }
         for e in files {
-            let Some((leaf, true)) = tmp_name(e.name(), ASIDES) else { continue };
+            let Some((leaf, true)) = tmp_name(e.name(), &OWN) else { continue };
             if let Some((k, id)) = aside_of(leaf) {
                 if k == kind && !out.iter().any(|(n, _)| *n == id) {
                     out.push((id, e.size));
@@ -436,7 +437,7 @@ impl Store for DavStore {
                     let ours: Option<fn(&netfs::dav::Entry) -> bool> = match n {
                         "data" | "index" | "snapshots" => Some(|_| false),
                         "locks" => Some(|f| !f.dir && f.name().strip_suffix(".lock").is_some_and(lock::lock_name_ok)),
-                        "tmp" => Some(|f| !f.dir && tmp_name(f.name(), ASIDES).is_some()),
+                        "tmp" => Some(|f| !f.dir && tmp_name(f.name(), &OWN).is_some()),
                         _ => None,
                     };
                     if let (true, Some(ours)) = (e.dir, ours) {

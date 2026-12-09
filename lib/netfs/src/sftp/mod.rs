@@ -179,13 +179,14 @@ impl Session {
         self.wait(id)
     }
 
-    // the answers still due (after an error in the middle of a pipeline), thrown away
-    fn drain(&mut self, ids: impl Iterator<Item = u32>) {
+    // the answers still due (after an error in the middle of a pipeline), thrown away; a stream
+    // that breaks or an answer that breaks the protocol on the way is the error (the session is
+    // gone: op_with drops it, and tries again on a new one where it may)
+    fn drain(&mut self, ids: impl Iterator<Item = u32>) -> Result<()> {
         for id in ids {
-            if self.wait(id).is_err() {
-                return;
-            }
+            self.wait(id)?;
         }
+        Ok(())
     }
 
     fn open(&mut self, path: &str, flags: u32, attrs: Attrs) -> Result<Vec<u8>> {
@@ -250,7 +251,7 @@ impl Session {
             };
             if let Err(e) = r {
                 if !matches!(e, Error::Connection(_) | Error::Protocol(_)) {
-                    self.drain(inflight.iter().map(|x| x.0).collect::<Vec<_>>().into_iter());
+                    self.drain(inflight.iter().map(|x| x.0).collect::<Vec<_>>().into_iter())?;
                 }
                 return Err(e);
             }
@@ -284,7 +285,7 @@ impl Session {
             let Some(id) = inflight.pop_front() else { return Ok(()) };
             if let Err(e) = self.wait(id).and_then(status_ok) {
                 if !matches!(e, Error::Connection(_) | Error::Protocol(_)) {
-                    self.drain(inflight.iter().copied().collect::<Vec<_>>().into_iter());
+                    self.drain(inflight.iter().copied().collect::<Vec<_>>().into_iter())?;
                 }
                 return Err(e);
             }
@@ -314,12 +315,12 @@ impl Sftp {
         Ok(Sftp { connect: Some(connect), s: Mutex::new(Some(s)), retry: Retry::default(), timeout_ms: 30_000, window: 16 })
     }
 
-    /// tries of an operation whose connection broke (with a connector)
     /// the tries of this client (for a caller that tries a rename again itself)
     pub fn retry(&self) -> Retry {
         self.retry
     }
 
+    /// tries of an operation whose connection broke (with a connector)
     pub fn with_retry(mut self, r: Retry) -> Sftp {
         self.retry = r;
         self
@@ -350,15 +351,17 @@ impl Sftp {
     }
 
     // `again`: whether an operation cut off by a broken connection is tried again in a new
-    // session (not for one that is not idempotent: rename), each try, the first too, after `go`
-    // says so (Stopped before the first)
+    // session (not for one that is not idempotent: rename).  `go` is asked before every try --
+    // also one that follows new sessions that could not be made, which may take long: Stopped
+    // before the first, the error before after a failed one
     fn op_with<T>(&self, again: bool, go: &dyn Fn() -> bool, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
-        if !go() {
-            return Err(Error::Stopped);
-        }
         let mut tries = 0;
+        let mut last: Option<Error> = None;
         loop {
             tries += 1;
+            if !go() {
+                return Err(last.unwrap_or(Error::Stopped));
+            }
             let mut g = self.s.lock();
             if g.is_none() {
                 let Some(c) = &self.connect else { return Err(Error::Connection(String::from("the SFTP session has ended"))) };
@@ -368,6 +371,7 @@ impl Sftp {
                         if matches!(e, Error::Connection(_)) && tries < self.retry.attempts {
                             drop(g);
                             plat::sleep_ms(self.retry.wait_ms(tries));
+                            last = Some(e);
                             continue;
                         }
                         return Err(e);
@@ -381,9 +385,7 @@ impl Sftp {
                     if again && self.connect.is_some() && tries < self.retry.attempts {
                         drop(g);
                         plat::sleep_ms(self.retry.wait_ms(tries));
-                        if !go() {
-                            return Err(e);
-                        }
+                        last = Some(e);
                         continue;
                     }
                     return Err(e);
@@ -437,8 +439,13 @@ impl Sftp {
                             let part = s.read_at(&h, out.len() as u64, 1 << 20)?;
                             let done = part.len() < 1 << 20;
                             out.extend_from_slice(&part);
-                            if done || out.len() as u64 > MAX_FILE {
+                            if done {
                                 return Ok(out);
+                            }
+                            // (past the limit with more to come: refused as a file of a size
+                            // named over it is, never a file cut off and taken for whole)
+                            if out.len() as u64 > MAX_FILE {
+                                return Err(Error::Protocol(format!("SFTP: a file of more than {} bytes to read whole", MAX_FILE)));
                             }
                         }
                     }
@@ -481,9 +488,15 @@ impl Sftp {
     /// before it is tried again after a broken connection (the connection's error then; a renewal
     /// of a lock object: not after lost_ms)
     pub fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool> {
+        // (an exclusive write whose OPEN came back with a handle made the file: a try after a
+        // broken connection writes it again without EXCL -- with it, OPEN would be refused by the
+        // file this call made.  One whose OPEN went unanswered cannot tell: refused, as EXCL says)
+        let mut made = false;
         self.op_with(true, go, |s| {
-            let flags = open::WRITE | open::CREAT | open::TRUNC | if how.exclusive { open::EXCL } else { 0 };
+            let excl = how.exclusive && !made;
+            let flags = open::WRITE | open::CREAT | open::TRUNC | if excl { open::EXCL } else { 0 };
             let h = s.open(path, flags, Attrs { perm: Some(0o600), ..Attrs::default() })?;
+            made = made || how.exclusive;
             let r = (|| {
                 s.write_at(&h, data)?;
                 let synced = how.fsync && s.has(proto::EXT_FSYNC);
@@ -615,7 +628,6 @@ impl Sftp {
     }
 }
 
-/// a session of a test or a tool over a stream that is there already (no connector)
 impl core::fmt::Debug for Sftp {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("Sftp").field("reconnects", &self.connect.is_some()).finish_non_exhaustive()

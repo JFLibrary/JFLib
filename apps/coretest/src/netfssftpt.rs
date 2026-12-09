@@ -8,11 +8,15 @@
 // the operation again; without a connector an error and the session ended), READs that answer
 // half (asked again), a WRITE that fails (the session goes on) or is stored by half, an answer
 // to no request, a packet over the limit, more data than asked, a server without posix-rename
-// and fsync.
+// and fsync; an exclusive write whose connection breaks after its OPEN (written again, its own
+// file), a failed WRITE whose connection breaks while the pipeline drains (the session goes), and
+// `go` asked before a try that follows new sessions that could not be made.
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
+use core::sync::atomic::{AtomicU32, Ordering};
 
 use netfs::sftp::proto::{self, codes, open, Attrs, Framer, Name, Reply, Request};
 use netfs::sftp::{connector, Sftp, Write};
@@ -196,6 +200,42 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
     srv.fault(Fault::WriteFail);
     t.check("sftp faults: a WRITE that fails", matches!(c.write_file("f/w", &data, Write::default()), Err(Error::Server { status: 4, .. })));
     t.check("sftp faults: ... and the session goes on", c.read_file("f/obj").ok().flatten().as_deref() == Some(&data[..]));
+    // an exclusive write whose connection breaks after its OPEN made the file: written again on a
+    // new session, its own file without EXCL (with it, OPEN would refuse the file this call made)
+    srv.fault(Fault::CutWrite);
+    let before = srv.connections();
+    let r = c.write_file("f/excl", &data, Write { exclusive: true, fsync: false });
+    t.check(&format!("sftp faults: an exclusive write cut off after its OPEN: written again on a new session ({:?})", r), r.is_ok() && c.read_file("f/excl").ok().flatten().as_deref() == Some(&data[..]) && srv.connections() == before + 1);
+    t.check("sftp faults: ... and an exclusive write onto a file that is there still refused", c.write_file("f/excl", b"x", Write { exclusive: true, fsync: false }).is_err());
+    // a failed WRITE whose connection breaks while the rest of the pipeline is read: the session
+    // is gone (not kept for the next operation), and the write is tried again on a new one
+    srv.fault(Fault::WriteFailCut);
+    let before = srv.connections();
+    let r = c.write_file("f/wfc", &data, Write::default());
+    t.check(&format!("sftp faults: a failed WRITE whose connection breaks while the pipeline drains: a new session, written again ({:?})", r), r.is_ok() && c.read_file("f/wfc").ok().flatten().as_deref() == Some(&data[..]) && srv.connections() == before + 1);
+    // `go` before every try, also one that follows new sessions that could not be made (they may
+    // take long): a removal whose caller says no by then is not sent
+    let port = srv.port;
+    let calls = Arc::new(AtomicU32::new(0));
+    let cc = calls.clone();
+    let conn = connector(move || {
+        if cc.fetch_add(1, Ordering::SeqCst) == 1 {
+            return Err(Error::Connection(String::from("refused once")));
+        }
+        let s = plat::net::TcpStream::connect(&plat::net::SocketAddr::new(plat::net::IpAddr::LOCALHOST_V4, port), 5000).map_err(|e| Error::Connection(format!("{}", e)))?;
+        Ok(alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn netio::Stream>)
+    });
+    match Sftp::connect(conn).map(|s| s.with_retry(quick()).with_timeout(5000)) {
+        Ok(flaky) => {
+            let _ = c.write_file("f/victim", b"v", Write::default());
+            srv.fault(Fault::RemoveLost);
+            let asked = AtomicU32::new(0);
+            let r = flaky.remove_if("f/victim", &|| asked.fetch_add(1, Ordering::SeqCst) < 2);
+            t.check(&format!("sftp faults: go asked before a try after a new session that could not be made: the removal not sent ({:?}, asked {} times)", r, asked.load(Ordering::SeqCst)), matches!(r, Err(Error::Connection(_))) && asked.load(Ordering::SeqCst) == 3 && c.stat("f/victim").is_ok_and(|a| a.is_some()));
+            let _ = c.remove("f/victim");
+        }
+        Err(e) => t.check(&format!("sftp faults: a client with a connector that fails once ({:?})", e), false),
+    }
     srv.fault(Fault::ShortStore);
     let r = c.write_file("f/short", b"twelve bytes", Write::default());
     t.check(&format!("sftp faults: a WRITE stored by half is found by its size ({:?})", r), matches!(r, Err(Error::Server { .. })));

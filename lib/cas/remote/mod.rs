@@ -17,7 +17,7 @@
 //   tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
 //                                   an old version moved aside while repo.json or a snapshot is
 //                                   replaced ("<file>.old.<suffix>") and whose object it is;
-//   tmp_name, CLOCK                 what in tmp/ is a store's own (uploads, old versions aside,
+//   tmp_name, Own, CLOCK            what in tmp/ is a store's own (uploads, old versions aside,
 //                                   SFTP's clock probes): anything else there is left alone
 //
 // One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
@@ -91,21 +91,29 @@ pub(crate) const ASIDE: &str = ".old.";
 /// the name of SFTP's probe of the server's clock in tmp/ ("clock.<suffix>")
 pub(crate) const CLOCK: &str = "clock";
 
+/// What a store makes in tmp/ besides its uploads (tmp_name): the kinds whose old versions it
+/// sets aside (DavStore repo.json and snapshots, SftpStore all), and whether it writes probes of
+/// the clock (SftpStore)
+pub(crate) struct Own {
+    pub asides: &'static [Kind],
+    pub clock: bool,
+}
+
 /// A file of tmp/ a store makes, as (the object's file name, whether an old version moved
 /// aside): an upload `<leaf>.<suffix>`, `leaf` an object's file name (repo.json, <pack>.pack,
 /// <pack>.idx, <id>.snap), an old version `<leaf>.old.<suffix>` of an object of a kind in
-/// `asides` (the kinds the store sets aside: DavStore repo.json and snapshots, SftpStore all), or
-/// a probe of the clock `clock.<suffix>` (leaf CLOCK), the suffix tmp_suffix's (24 hex digits).
-/// Anything else in tmp/ is not the store's: never removed, and a place that holds it is no place
-/// for a new repository.
-pub(crate) fn tmp_name<'a>(name: &'a str, asides: &[Kind]) -> Option<(&'a str, bool)> {
+/// `own.asides`, or, where the store makes them (`own.clock`), a probe of the clock
+/// `clock.<suffix>` (leaf CLOCK); the suffix tmp_suffix's (24 hex digits).  Anything else in tmp/
+/// is not the store's: never removed, and a place that holds it is no place for a new repository.
+pub(crate) fn tmp_name<'a>(name: &'a str, own: &Own) -> Option<(&'a str, bool)> {
     let (head, suffix) = name.rsplit_once('.')?;
     if suffix.len() != 24 || !suffix.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
         return None;
     }
     if head == CLOCK {
-        return Some((head, false));
+        return own.clock.then_some((head, false));
     }
+    let asides = own.asides;
     let (leaf, aside) = match head.strip_suffix(ASIDE.trim_end_matches('.')) {
         Some(l) => (l, true),
         None => (head, false),
