@@ -10,6 +10,9 @@
 //   modeltool --park DIR --bench [--views a,b] [--frames N] [--warmup N] [--runden N]
 //        the GPU's time per frame of each view, in turns: every tree a full mesh, levels to none, levels and impostors, with
 //        the cross-fade, with the casters' test
+//   modeltool --park DIR --uebergang
+//        DIR/uebergang.png: a lime through the switch to its impostor (rows: full mesh, without the cross-fade, with it); the
+//        shadows of each view with the casters' test and without: the pixels that differ (0)
 //
 // The ways share one renderer: their meshes are copies of the variants' (the levels are a mesh's), the materials and textures
 // the variants' glTF put up once.
@@ -309,8 +312,8 @@ fn run_in(dir: &str, args: &[String]) -> Result<(), String> {
     }
     out(&format!("  {} Pflanzen ({} Instanzen) auf {} ({:?}, Klasse {:?})\n", counts[0], counts[1], adapter.info().name, dev.level(), q.class));
     let views: Vec<(&str, [f64; 3], [f64; 3], f64)> = SICHTEN.iter().copied().filter(|v| arg(args, "--views").is_none_or(|x| x.split(',').any(|n| n == v.0))).collect();
-    let configure = |s: &mut Scene, l: &sample_look::Light, eye: [f64; 3], target: [f64; 3], fade: bool, casters: bool| -> Result<(), String> {
-        sample_look::configure(s, &q, l, ALL).map_err(|x| e("configure", x))?;
+    let configure = |s: &mut Scene, l: &sample_look::Light, eye: [f64; 3], target: [f64; 3], fade: bool, casters: bool, parts: sample_look::Parts| -> Result<(), String> {
+        sample_look::configure(s, &q, l, parts).map_err(|x| e("configure", x))?;
         crate::szene::schatten_fuer(s, &q, eye, target, args).map_err(|x| e("Schatten", x))?;
         // (the far view's shadows reach as far as its trees)
         let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
@@ -340,7 +343,7 @@ fn run_in(dir: &str, args: &[String]) -> Result<(), String> {
                 for (k, &(_, sc, fade, casters)) in tests.iter().enumerate() {
                     let s = &mut scenes[sc];
                     s.set_camera(&cam);
-                    configure(s, &l, eye, target, fade, casters)?;
+                    configure(s, &l, eye, target, fade, casters, ALL)?;
                     got[k].push(crate::vergleich::mass(&dev, &mut r, s, &color, &mut first, frames, warmup, l.clear)?);
                 }
             }
@@ -355,6 +358,73 @@ fn run_in(dir: &str, args: &[String]) -> Result<(), String> {
         return Err(format!("kann den Ordner {dir} nicht anlegen"));
     }
     let mut off = Off::new(&dev, w, h).map_err(|x| e("Ziel", x))?;
+    // (--uebergang) the first lime of the avenue through the switch to its impostor, the camera stepping back from it (from 0.6
+    // to 1.6 times the distance D of the switch; the cross-fade from 0.87 D): rows every tree a full mesh, levels and
+    // impostors without the cross-fade, with it; then each view with the casters' test and without (the same pixels)
+    if args.iter().any(|a| a == "--uebergang") {
+        let l = sample_look::light_with(Daylight::Morning, args);
+        let (v, pos, _, sc) = places[0];
+        // the crown's sphere (the largest of the variant's parts, its impostor included)
+        let (mut centre, mut radius) = ([0.0f64; 3], 0.0f64);
+        for &(m, _) in &per_way[2][v].parts {
+            if let Some((c, rr)) = r.cull_sphere(m) {
+                if rr > radius {
+                    (centre, radius) = (c, rr);
+                }
+            }
+        }
+        let sc = sc as f64;
+        let target = [pos[0] + centre[0] * sc, pos[1] + centre[1] * sc, pos[2] + centre[2] * sc];
+        let fov = 50.0f64;
+        let (si, co) = geom::math::sin_cos_deg(fov * 0.5);
+        let fy = co / si;
+        let dd = radius * sc * fy / IMP_SIZE;
+        let steps = [0.6, 0.75, 0.84, 0.88, 0.91, 0.94, 0.97, 1.0, 1.04, 1.15, 1.35, 1.6];
+        let (cw, ch) = (200u32, 200u32);
+        let rows: [(usize, bool); 3] = [(0, false), (2, false), (2, true)];
+        let (sw, sh) = (cw * steps.len() as u32, ch * rows.len() as u32);
+        let mut strip = vec![0u8; (sw * sh * 4) as usize];
+        let n = geom::math::sqrt(0.29 * 0.29 + 0.05 * 0.05 + 1.0);
+        for (ri, &(scene, fade)) in rows.iter().enumerate() {
+            for (k, &f) in steps.iter().enumerate() {
+                let d = f * dd;
+                let eye = [target[0] - 0.29 / n * d, target[1] + 0.05 / n * d, target[2] - 1.0 / n * d];
+                let cam = sample_look::camera(&View { name: "park", eye, target, fov }, w as f64 / h as f64);
+                let s = &mut scenes[scene];
+                s.set_camera(&cam);
+                configure(s, &l, eye, target, fade, fade, ALL)?;
+                let px = sample_look::shoot(&mut off, &mut r, s, l.clear).map_err(|x| e("Bild", x))?;
+                for y in 0..ch {
+                    for x in 0..cw {
+                        let src = (((h / 2 - ch / 2 + y) * w + (w / 2 - cw / 2 + x)) * 4) as usize;
+                        let dst = (((ri as u32 * ch + y) * sw + k as u32 * cw + x) * 4) as usize;
+                        strip[dst..dst + 4].copy_from_slice(&px[src..src + 4]);
+                    }
+                }
+            }
+        }
+        let file = format!("{dir}/uebergang.png");
+        if !plat::write_file(&file, &png(&strip, sw, sh)) {
+            return Err(format!("kann {file} nicht schreiben"));
+        }
+        out(&format!("  {file}: die Linde bei {:.0} m (D = {dd:.0} m, Kugel {:.2} m) bis {:.0} m; oben alles voll, Mitte ohne, unten mit Überblenden\n",
+                     steps[0] * dd, radius * sc, steps[steps.len() - 1] * dd));
+        for &(name, eye, target, fov) in &views {
+            let cam = sample_look::camera(&View { name: "park", eye, target, fov }, w as f64 / h as f64);
+            let s = &mut scenes[2];
+            s.set_camera(&cam);
+            let mut shots = Vec::new();
+            for casters in [false, true] {
+                configure(s, &l, eye, target, true, casters, sample_look::Parts(1))?;
+                shots.push(sample_look::shoot(&mut off, &mut r, s, l.clear).map_err(|x| e("Bild", x))?);
+            }
+            let differ = shots[0].chunks_exact(4).zip(shots[1].chunks_exact(4)).filter(|(a, b)| a != b).count();
+            // (path 1: soft shadows and the sky light without the exposure that adapts over the frames, which made every pixel
+            // of the second picture differ)
+            out(&format!("  {name}: Schatten mit und ohne Werfer-Test (Weg 1): {differ} Pixel anders\n"));
+        }
+        return Ok(());
+    }
     let lights: Vec<Daylight> = match arg(args, "--light") {
         Some(v) => [Daylight::Morning, Daylight::Evening].into_iter().filter(|d| v.split(',').any(|n| n == d.name())).collect(),
         None => vec![Daylight::Morning, Daylight::Evening],
@@ -372,7 +442,7 @@ fn run_in(dir: &str, args: &[String]) -> Result<(), String> {
             };
             let s = &mut scenes[way];
             s.set_camera(&cam);
-            configure(s, &l, eye, target, true, true)?;
+            configure(s, &l, eye, target, true, true, ALL)?;
             let px = sample_look::shoot(&mut off, &mut r, s, l.clear).map_err(|x| e("Bild", x))?;
             let file = format!("{dir}/{name}_{}.png", d.name());
             if !plat::write_file(&file, &png(&px, w, h)) {
@@ -383,7 +453,7 @@ fn run_in(dir: &str, args: &[String]) -> Result<(), String> {
                 // the same view with every tree a full mesh (left) and as drawn (right)
                 let f = &mut scenes[0];
                 f.set_camera(&cam);
-                configure(f, &l, eye, target, false, false)?;
+                configure(f, &l, eye, target, false, false, ALL)?;
                 let full = sample_look::shoot(&mut off, &mut r, f, l.clear).map_err(|x| e("Bild", x))?;
                 let (mut n, mut big) = (0u64, 0u64);
                 for (a, b) in full.chunks_exact(4).zip(px.chunks_exact(4)) {
