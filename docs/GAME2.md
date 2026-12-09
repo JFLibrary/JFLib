@@ -1158,9 +1158,10 @@ nach Regeln gesetzt, die je Art von Schild an einer Stelle stehen.
 Offen: ob die Tafel des Uhrmachers in der Stilprobe Buchstaben bekommt und welche; Inter „6" und „9" behalten eine Fase von
 0,5 mm nicht (dort halbiert; Emaille hat keine Fase); Detailstufen der Zellen nutzen `o.stufe` noch nicht.
 
-## Welle 4a: Spielbar, Teil 1 (Stand 08.12.2026)
+## Welle 4a: Spielbar, Teil 1 (Stand 09.12.2026)
 
-Zweig `claude/g2w4-spiel` (Basis 7c2477674: origin/main c5ead4bf1 mit dem Zweig der Schilder), noch nicht gemergt. Der erste
+Zweig `claude/g2w4-spiel` (Basis 7c2477674: origin/main c5ead4bf1 mit dem Zweig der Schilder; am 09.12.2026 der Zweig von
+Welle 4c, `claude/g2w4-stadt2`, hineingemergt und das Spiel auf Stadt 2 umgehängt), noch nicht nach main gemergt. Der erste
 spielbare Teil von Spiel 2: [`apps/game2`](../apps/game2/README.md) (das Fenster) und `apps/game2/crates/game2_core` (die Logik
 ohne GPU), dazu Inhalt in `apps/game2/content/spiel`. Kein Rust in `lib/`, kein Skript der Stilprobe oder der Stadt geändert
 (die zweite Prüfsumme von modeltool bleibt `a374e8c1599a5e30`).
@@ -1170,20 +1171,38 @@ ohne GPU), dazu Inhalt in `apps/game2/content/spiel`. Kein Rust in `lib/`, kein 
   (`Follow`, über der rechten Schulter, vor Wänden hereingezogen), die Tür, der Wagen, die Leute, das Benutzen (`lib/game`
   `Usable` und `pick` aus dem Blick der Kamera, Reichweite ab dem Kopf), die Geschichte (`lib/game` story: Geld in Pfennig,
   Inventar, Auftrag, Marken), der Dialog, die Meldungen. Die Prüfsummen sind unter Windows und Linux gleich (unten).
-- **Die Welt** backt `apps/game2/tools/welt.py` beim Bauen mit modeltool (erzeugt, nicht eingecheckt): das Marktviertel in vier
-  Zellen (`markt.jfs --zellen`, 1 192 100 Dreiecke, 220 Texturen BC7, 389 MB; `zellen checksum=aa563fe85b4d9156`, zweimal
-  gebacken dieselben Bytes), die Werkstatt innen, die Figur in Ruhe und den Wagen als glTF. Das Spiel streamt die Zellen um die
+- **Die Welt** backt `apps/game2/tools/welt.py` beim Bauen mit modeltool (erzeugt, nicht eingecheckt): das Marktviertel von
+  Stadt 2 (`../stadt/markt.jfs --zellen`: der Markt des Plans mit seinen Häusern, dem Rathaus, der Stilprobe an ihrer Ecke,
+  dem Boden der vier Zellen -3,-1, -3,0, -2,-1, -2,0; 951 098 Dreiecke in 6 403 Instanzen, 211 Texturen BC7, 356 MB;
+  `zellen checksum=1869372dc3dfe962`, zweimal gebacken dieselben Bytes; 3 min mit dem Release-Build von modeltool), die
+  Werkstatt innen, die Figur in Ruhe und den Wagen als glTF. Das Spiel streamt die Zellen um die
   Figur oder den Wagen (`lib/game` Streamer, `game_render3d` CellScene; im Fenster im Hintergrund, in Skripten und Bildern in
   jedem Bild) und tickt erst, wenn die Zellen um den Fokus da sind. Ohne gebackene Welt spielt das Fenster einen Nachbau aus
   Kisten (dieselben Orte), so laufen die Tests überall.
 - **Alle Orte aus einer Datei** (`content/spiel/orte.jfs`, eine Teilmenge von JFScript, die das Spiel selbst liest und die
-  Skripte mit `import` lesen): der Start, der Bezug der Werkstatt im Markt (Raum, Flur, die Ladentür mit den Angeln und der
-  Box ihrer Flügel), der Platz des Wagens, die Leute. Zieht der Markt auf den Plan von GameCAD (Welle 4c), ändert sich nur diese
-  Datei. Gebraucht habe ich aus der Stadt: die Lage der Stilprobe in `markt.jfs` und die Maße der Tür aus `ladenhaus_bau.jfs`
-  und `ht.tuer` (abgeleitet, nicht gelesen); benannte Anker der Stadt (Tür, Raum, Parkplätze) würden das ersetzen.
+  Skripte mit `import` lesen): der Start, der Bezug der Werkstatt in der Stadt (Raum, Flur, die Ladentür mit den Angeln und der
+  Box ihrer Flügel), die Gasse neben ihr, der Platz des Wagens, die Leute, die Anker der Stadt, aus denen das gelesen ist.
+  **Auf Stadt 2 (09.12.2026)**: der Bezug kommt aus dem Anker `werkstatt_tuer` der Stadt (die Mitte der Ladentür auf der
+  Schwelle bei x = 4,15 im Bezug des Ladens, ihr Blick: Drehung 168,12 Grad; `ursprung [-278.285507, 0, 15.620166]`), die
+  Anker `werkstatt_tuer`, `werkstatt_raum`, `haltestelle_244` und `rathaus_portal` stehen mit ihren Werten aus der README
+  der Stadt in `orte.jfs`. Weil das Spiel die Datei ohne Interpreter liest, stehen dort Zahlen, keine Formeln; geprüft wird
+  dreifach: `content/spiel/lage.jfs` baut die Stilprobe und das Rathaus wie die Stadt (`stadt_bau.bauen` nur mit ihnen,
+  15 s), nimmt die Anker ungerundet und bricht ab, wenn `orte.jfs` den Bezug nicht auf 1e-5 hat, die genannten Anker nicht
+  auf ihre Rundung, Start, Lindner und Wagen nicht mehr bei Haltestelle, Brunnen und Gasse stehen (mit den Zeilen, die in die
+  Datei gehören); `welt.py` lässt es vor jedem Backen laufen und schreibt die Anker in `welt.txt`; `game2 --check` vergleicht
+  sie (`welt`) und den Bezug mit den genannten Ankern (`daten`), dazu den Boden der Stadt unter Start, Leuten und Wagen (auf
+  2 cm). Gesetzt: der **Start** an der Haltestelle „Markt" (1,6 m neben ihrem Schild, Blick zum Brunnen; der Start des Plans
+  liegt am Bahnhof, x = -720, außerhalb der vier Zellen des Marktviertels), **Kutscher Lindner** am Marktbrunnen (4 m von
+  seiner Mitte, zur Haltestelle), **Herr Hagedorn** vor dem Giebelhaus links der Werkstatt auf dem Gehweg, der **Wagen** in
+  der **Hafnergasse** neben dem Eckhaus der Stilprobe, die Haube zum Markt (der Plan kennt keine Parkplätze; die Gasse ist
+  die Straße gleich neben der Werkstatt, ohne Straßenbahn, und der Wagen fährt aus ihr geradeaus auf den Markt; 0,2 m
+  westlich ihrer Mitte: links ragen die Stufen und Schaufenster der Läden gegenüber bis 0,33 m in die 4 m breite Gasse,
+  rechts bleiben 1,3 m zum Aussteigen; 0,7 m weiter westlich schrammte er an ihnen entlang), die Grenzen des Bereichs von
+  `markt.jfs`.
 - **Die Tür öffnet sich.** Ihre Flügel bleiben in der gebackenen Zelle; das Spiel findet ihre Instanzen über die Box aus
-  `orte.jfs` (Blätter, Glas, Sprossen, Schlagleiste, Griffe) und dreht sie um ihre Angeln nach innen (88 Grad in 0,9 s). Ihre
-  Dreiecke (1492) nimmt es aus der Kollision der Zelle: die Zelle wird aus den Rohdaten ihrer Datei ohne sie gebaut, mit den
+  `orte.jfs` (Blätter, Glas, Sprossen, Schlagleiste, Griffe: jede Ecke ihres Netzes, an ihren Platz gesetzt, in der Box im
+  Bezug des Hauses, die mit ihm gedreht ist) und dreht sie um ihre Angeln nach innen (88 Grad in 0,9 s). Ihre
+  Dreiecke (1494 in Stadt 2) nimmt es aus der Kollision der Zelle: die Zelle wird aus den Rohdaten ihrer Datei ohne sie gebaut, mit den
   aktiven Kanten des Bäckers (über die ganze Szene; erst über `TriMesh::edge_flags` je Dreieck suchte das 55 s, jetzt 0,6 s).
   Die Flügel sind im Spiel zwei kinematische Kisten. Geschlossen hält die Tür die Figur auf; offen geht sie durch (licht 2,06 x
   2,18 m, die Kapsel 0,56 m breit, 1,80 hoch); sie schließt nicht, solange jemand in ihr steht. Weder modeltool noch `lib/`
@@ -1203,14 +1222,23 @@ ohne GPU), dazu Inhalt in `apps/game2/content/spiel`. Kein Rust in `lib/`, kein 
   (`figur_gang.jfs`): 0 Befunde. Gefunden und behoben: beim Laufen bog der Unterarm 20 bis 24 Grad zur Seite (um x gebeugt statt
   um die Achse des Ellbogens; jetzt Scharnierbeugungen, in Euler-Winkel umgerechnet), das Knie bei 92 Grad hielt nur 68 % des
   Querschnitts (jetzt höchstens 78 Grad). Die Leute (Herr Hagedorn, Kutscher Lindner) sind dieselbe Figur mit Westen in
-  eigenen Farben.
+  eigenen Farben. Nach der Durchsicht der Bilder (09.12.2026): im Stehen hielt die Figur die Arme steif vom Körper (17 Grad
+  von der Senkrechten, nah an der A-Pose der Ruhe mit 32); jetzt hängen sie im Stehen bei 6 bis 7 Grad, beim Gehen bei 11
+  (beim Laufen 18); die Prüfung der Bewegung bleibt bei 0 Befunden.
+- **Die hellen Flecken an den Wänden der Werkstatt** waren die Stellen des Putzes der Stilprobe, an denen die Farbe
+  abgeplatzt ist (`texgen.rs`, `plaster`: der hellere Kalk darunter, eine Delle mit dunklem Rand; beim Samen 13 je Kachel
+  von 2 m eine Stelle, darum an jeder Wand in derselben Höhe; `wear` verschiebt nur die Schwelle). Erst im Ton des Anstrichs
+  (`color2`) und mit flacherem Relief blieben Dellen mit dunklem Rand im Streiflicht der Lampen; jetzt hat der Putz der
+  Werkstatt den Samen 5, der keine solche Stelle hat (die Samen 1 bis 60 je Kachel gezählt: 31 ohne), kaum Verwitterung
+  (`wear: 0.1`) und für alle Fälle den Kalk im Ton des Anstrichs; die Decke (Samen 21) hatte keine. modeltool ist nicht
+  geändert (die Stilprobe nutzt denselben Putz).
 - **Geschichte**: Herr Hagedorn von der Darlehenskasse (der Dialog über die 1200 Mark Schulden, Raten zu 20 Mark), Kutscher
   Lindner mit seiner Taschenuhr (der Auftrag: öffnen an der Werkbank, eine Zugfeder aus dem Schubladenschrank, einsetzen,
   zurückbringen: 3,50 Mark), das Kassenbuch des Onkels; Geld als „12,00 M“, ein Inventar (Schlüssel, Uhr, Feder). Was ein Ding
   der Werkstatt tut, steht in `geschichte/benutzen.txt` (`use DING if BEDINGUNG do WIRKUNGEN say "TEXT"`, die Sprache von
   `lib/game`). Speichern und Laden mit `lib/game` save (511 Bytes; ein Spielstand wird über das laufende Spiel gelegt).
 - **Der Wagen** der Stilprobe auf dem Fahrzeug von `lib/physics` (das Testauto mit den Rädern des Modells: 0,43 m, Achsen bei
-  ±1,45 m); einsteigen, eine Automatik (hoch über 1700, runter unter 800 U/min), S bremst und fährt im Stand rückwärts, die
+  ±1,45 m), in der Hafnergasse; einsteigen, eine Automatik (hoch über 1700, runter unter 800 U/min), S bremst und fährt im Stand rückwärts, die
   Handbremse, aussteigen nur im Stand (auf der Fahrerseite, sonst links). Die Kamera folgt hinter ihm. Die Figur ist im Wagen
   verborgen.
 - **Fenster**: Startmenü, HUD (Geld, Taschen, Auftrag, Hinweis, Meldung, im Wagen Geschwindigkeit und Gang), der Dialog unten
@@ -1218,18 +1246,24 @@ ohne GPU), dazu Inhalt in `apps/game2/content/spiel`. Kein Rust in `lib/`, kein 
   den Pfeiltasten oder der rechten Maustaste: nie ein Pointer-Lock, in keinem Lauf. Deutsch, Englisch als zweite Sprache (87
   Texte in `src/locales/ui.tsv`, `--lang en`; `build_rs.py i18n game2`: 0 Fehler).
 
-**Tests.** `game2 --check` (Windows, mit der gebackenen Welt): `daten` 41, `gang` 1100, `spiel` 20, `speichern` 53, `welt` 17,
-`menu` 466, `bild` 3 Prüfungen (1700), alle bestanden. Das gespielte Skript (`game2_core/ablauf.rs`: Lindner, die Tür, Werkbank,
-Schubladen, Werkbank, Kassenbuch, zurück zu Lindner, Hagedorn, der Wagen hin und zurück, aussteigen) läuft im Nachbau und in der
-gebackenen Welt bis zum Ende (dort 49 s Spielzeit, der Wagen fuhr 17,2 m). Prüfsummen `game2 --sums`:
-`nachbau=cc61d7185d4c1ebf values=1434`, `welt=56f5f3172fcb0d30 values=1169`, **gleich unter Windows und Linux (WSL)** (die
-zweite mit der gebackenen Welt dieses Standes: `zellen checksum=aa563fe85b4d9156`, die Werkstatt mit Decke). Fenster
-(headless): `start.uis`, `dialog.uis`, `werkstatt.uis`, `auto.uis`, `englisch.uis`; `build_rs.py test game2` unter Windows 6
-von 6 (98 s) und unter Linux 6 von 6 (314 s, llvmpipe, die gebackene Welt über einen Link). modeltool:
-`werkstatt_passung.uis` (Passung mit Prüfbogen), `figur_gang.uis` (Bewegung mit Prüfbogen).
+**Tests** (Stand 09.12.2026, auf Stadt 2). `game2 --check` (Windows, mit der gebackenen Welt): `daten` 47, `gang` 1100,
+`spiel` 20, `speichern` 53, `welt` 27, `menu` 466, `bild` 3 Prüfungen (1716), alle bestanden. Das gespielte Skript
+(`game2_core/ablauf.rs`: von der Haltestelle zu Lindner am Brunnen, über den Markt zur Tür, Werkbank, Schubladen, Werkbank,
+Kassenbuch, zurück zu Lindner, Hagedorn, über den Gehweg in die Hafnergasse zum Wagen, aus ihr hinaus auf den Markt, ein
+Stück zurück, aussteigen) läuft im Nachbau und in der gebackenen Welt bis zum Ende (dort 105 s Spielzeit, der Wagen fuhr
+28,6 m). Prüfsummen `game2 --sums`: `nachbau=57b7e7a1155260b0 values=2439`, `welt=c5e12138af19fd34 values=2441`, **gleich
+unter Windows und Linux (WSL)** (die zweite mit der gebackenen Welt dieses Standes: `zellen checksum=1869372dc3dfe962`).
+Fenster (headless): `start.uis`, `dialog.uis`, `werkstatt.uis`, `auto.uis`, `englisch.uis`; `build_rs.py test game2` unter
+Windows 6 von 6 (79 s) und unter Linux 6 von 6 (154 s, llvmpipe, die gebackene Welt über einen Link). modeltool: `werkstatt_passung.uis` (Passung mit Prüfbogen),
+`figur_gang.uis` (Bewegung mit Prüfbogen); `build_rs.py test modeltool` unter Windows 16 von 16 (212 s); `modeltool --checksum`: die drei Zeilen unverändert
+(`ff9e060c8233c600`, die Stilprobe `a374e8c1599a5e30`, die Stadt `4aaed9edfec7f29c` wie in Welle 4c). (Vorher auf Stadt 1:
+`nachbau=cc61d7185d4c1ebf`, `welt=56f5f3172fcb0d30`.)
 
-**Messung** (`game2 --bench`, Release, 1920 x 1080, Klasse High mit allem von `Quality`, Morgen, 240 Bilder nach 60, die Zeit
-der GPU aus den Zeitstempeln; RTX 2070 SUPER, die CPU zu 74 % belegt von anderen Sitzungen): hinter der Figur auf dem Markt
+**Messung auf Stadt 2** (09.12.2026, dieselbe Messung, die CPU zu 63 % belegt): auf dem Markt bei Lindner 4,30 ms im Median
+(233 Bilder/s), 95. Perzentil 4,58 ms; in der Werkstatt 5,66 / 6,17 ms (177); hinter dem Wagen auf dem Markt 4,53 / 4,79 ms
+(221); 6 742 Instanzen. Beide Werte halten jetzt 144 Bilder/s (das Marktviertel von Stadt 2 hat 6 403 Instanzen statt
+8 520). Vorher, auf Stadt 1 (`game2 --bench`, Release, 1920 x 1080, Klasse High mit allem von `Quality`, Morgen, 240 Bilder
+nach 60, die Zeit der GPU aus den Zeitstempeln; RTX 2070 SUPER, die CPU zu 74 % belegt von anderen Sitzungen): hinter der Figur auf dem Markt
 6,54 ms im Median (153 Bilder/s), 95. Perzentil 8,29 ms; in der Werkstatt 5,91 / 7,43 ms (169); hinter dem Wagen auf dem Platz
 6,62 / 7,78 ms (151). Der Median hält das Ziel von 144 Bildern/s, das 95. Perzentil nicht ganz. Gezeichnet werden immer alle
 8859 Instanzen (die Zellen fassen nichts zusammen, keine Detailstufen; in der Werkstatt verdeckt die Hi-Z das Viertel, die
@@ -1237,7 +1271,10 @@ Kaskaden der Schatten nicht): das Feld der Welle 4b. Die Iris Xe war nicht errei
 Laden: die vier Zellen mit Kollision in 3,3 bis 3,7 s (Entwicklungs-Build), offscreen alle gezeigt nach 2,5 s; die Kollision
 der Zelle mit der Tür ohne die Flügel 0,6 s.
 
-**Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w4-spiel\`: `bilder\` (offscreen, 1920 x 1080, je Morgen und Abend:
+**Bilder** auf Stadt 2 (09.12.2026) in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w4-spiel\neu\` (offscreen, 1920 x 1080,
+je Morgen und Abend: dieselben Ansichten wie unten, dazu `markt_rathaus` (die Figur und Lindner am Brunnen, dahinter das
+Rathaus mit seiner Laube) und `werkstatt_tuer_vom_markt` (die offene Tür mit der Figur von 9 m vor dem Haus); `neu\fenster\`
+die Bilder der Skripte des Fensters). Vorher, auf Stadt 1: `bilder\` (offscreen, 1920 x 1080, je Morgen und Abend:
 `markt_lindner` und `markt_hagedorn` in der dritten Person, `tuer_offen` (die Flügel nach innen, die Werkstatt dahinter),
 `werkstatt_hinter_der_figur`, `werkbank_figur`, `werkstatt_vom_flur`, `werkstatt_ecke`, `werkstatt_pult`, `auto_fahrt`),
 `fenster\` (das Fenster headless mit HUD, 1280 x 720: `start`, `dialog_zeile`, `dialog_antworten`, `auftrag`, `tuer_offen`,
@@ -1252,7 +1289,17 @@ jedem Bild bis alles da ist (ein Skript zeichnet nur für seine Bilder, seine Uh
 Werkstatt ist ein Modell neben dem Viertel (glTF, an den Bezug des Hauses gesetzt), nicht in den Zellen: so bleibt der Bäcker,
 wie er ist; in der großen Welt mit vielen Innenräumen gehören Innenräume in die Zellen (mit Detailstufen von Welle 4b).
 
-**Offen**: die Figur im Wagen; Türen des Wagens und das Lenkrad bewegen sich nicht; das Gefühl beim Gehen, Laufen und Fahren
+**Für Welle 4c** (auf Stadt 2 gefunden, nichts in `content/stadt` geändert): die Anker der Haltestellen haben y = 0,0
+(`stadt_bau.jfs`: `at: [st.sign[0], 0.0, st.sign[1]]`), die README sagt „die Höhe des Bodens dort" (am Schild der Haltestelle
+„Markt" liegt das Pflaster bei -0,15); `--zellen` druckt die Ausgabe des Skripts nicht, die Zeilen „Anker ..." von
+`markt.jfs` sieht man beim Backen nicht (darum `lage.jfs`); der Kopf von `stadt.jfs` nennt `stadt_zellen.py`, das es im
+Repo nicht gibt; die Läden an der Westseite der Hafnergasse ragen mit Stufen und Schaufenstern bis 0,33 m in die Gasse (für
+einen Parkplatz dort zählt die freie Breite, 3,6 m in 15 cm Höhe); der Plan nennt die Werkstatt „Uhrmacherei Haberland" (der
+Onkel hat im Spiel noch keinen Namen).
+
+**Offen**: die Stadt zwischen Bahnhof und Markt im Spiel (jeder Lauf von `stadt.jfs` backt seine Zellen in ein eigenes
+`world.pack` mit eigenen Materialien und Texturen; das Spiel streamt aus einem: es braucht ein Zusammenführen der Packs oder
+`--zellen` in ein bestehendes Pack); der Name des Kutschers (der Plan hat ein Geschäft „Eisenwaren Lindner"); die Figur im Wagen; Türen des Wagens und das Lenkrad bewegen sich nicht; das Gefühl beim Gehen, Laufen und Fahren
 prüft der Nutzer von Hand; Hinweise im Bild statt nur unten (ein Umriss am Ding, S10); die Texte der Geschichte stehen in Dateien,
 `build_rs.py i18n` zählt sie darum als „unused“ (keine Fehler); `cargo test` von `game2_core` linkt unter Windows nicht
 (`__CxxFrameHandler3` über `lib/plat`), die Prüfungen laufen darum wie bei Spiel 1 als Gruppen von `game2 --check`.
