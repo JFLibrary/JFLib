@@ -3,7 +3,7 @@
 //
 //   round      random cells written in version 2 and read back: instances and colliders exact, every position within half
 //              a step of its mesh's grid (the step 2^k, k the smallest with the mesh's widest extent within 65534 steps and its
-//              largest coordinate within 2^24 steps: the error below max(extent / 65534, |coordinate| / 2^24)) and on the
+//              largest coordinate within 2^24 - 2^16 steps: the error below max(extent / 65534, |coordinate| / (2^24 - 2^16))) and on the
 //              grid exactly, normals of unit length within the octahedral map's cell (16 and 8 bits: the largest angle
 //              measured), uv within half a step or exact (f32 where the step would be coarser than 2^-11), indices exact; the
 //              same bytes twice; version 1 untouched
@@ -99,7 +99,7 @@ fn compare(cell: &CellData, back: &CellData, o: &CompactOptions) -> Result<(f64,
             .map(|a| m.positions.iter().fold(f64::NEG_INFINITY, |x, p| x.max(p[a] as f64)) - m.positions.iter().fold(f64::INFINITY, |x, p| x.min(p[a] as f64)))
             .fold(0.0, f64::max);
         let maxabs = m.positions.iter().flat_map(|p| p.iter()).fold(0.0f64, |x, v| x.max((*v as f64).abs()));
-        let bound = (extent / 65534.0).max(maxabs / 16_777_216.0);
+        let bound = (extent / 65534.0).max(maxabs / 16_711_680.0);
         for (p, q) in m.positions.iter().zip(&b.positions) {
             for a in 0..3 {
                 let e = (q[a] as f64 - p[a] as f64).abs();
@@ -154,6 +154,12 @@ fn round(c: &mut Ctx) {
             }
             for p in &mut cell.meshes[0].positions {
                 p[0] = p[0] * 0.001 + 3000.0;
+            }
+        }
+        // (a small mesh just below a power of two: its origin near 2^24 steps, the steps must still fit)
+        if k % 4 == 3 {
+            for p in &mut cell.meshes[0].positions {
+                p[2] = p[2] * 0.0005 + 4095.9;
             }
         }
         let v1 = cell.encode();

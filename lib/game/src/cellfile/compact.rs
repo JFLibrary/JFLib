@@ -8,7 +8,7 @@
 //
 //   QMSH   the meshes.  Per mesh its counts, a mode (normals in 16 or 8 bits, uv quantized or as f32), the grid of its
 //          positions and of its uv, then the streams: positions as 16-bit steps of 2^k from the grid's origin (k the
-//          smallest with the mesh's extent within 65534 steps and its largest coordinate within 2^24: the decoded value
+//          smallest with the mesh's extent within 65534 steps and its largest coordinate within 2^24 - 2^16: the decoded value
 //          (q + o) * 2^k is exact in f32, the error at most half a step on each axis), normals in the octahedral map (the
 //          nearest of four cells), uv as 16-bit steps like the positions or as f32 where a step would be coarser than
 //          2^-11, indices as the zigzag difference to the one before in LEB128.  Each 16-bit stream as differences to the
@@ -220,11 +220,12 @@ const K_MAX: i32 = 100;
 const SPAN: f64 = 65534.0;
 const EXACT: i64 = 1 << 24;
 
-/// the grid's exponent for values lo ..= hi: the smallest k with (hi - lo) / 2^k <= 65534 and max(|lo|, |hi|) / 2^k <= 2^24
+/// the grid's exponent for values lo ..= hi: the smallest k with (hi - lo) / 2^k <= 65534 and max(|lo|, |hi|) / 2^k <=
+/// 2^24 - 2^16 (an origin and its 16-bit steps within 2^24: every value exact in f32)
 pub fn grid_exponent(lo: f64, hi: f64) -> i32 {
     let maxabs = if lo.abs() > hi.abs() { lo.abs() } else { hi.abs() };
     let a = ceil_log2((hi - lo) / SPAN);
-    let b = ceil_log2(maxabs / EXACT as f64);
+    let b = ceil_log2(maxabs / (EXACT - 65536) as f64);
     (if a > b { a } else { b }).clamp(K_MIN, K_MAX)
 }
 
