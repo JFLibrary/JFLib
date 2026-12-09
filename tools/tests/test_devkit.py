@@ -484,6 +484,85 @@ class ApiDiffTest(Temp):
         self.assertEqual([(what, ln[0], detail) for what, ln, detail in d["breaking"]],
                          [("changed", "demo::kernel::Stat.n", "n: u64")])
 
+    def test_doc_hidden(self):
+        """#[doc(hidden)] keeps a name out of API.md and the snapshot (docs/VERSIONING.md): alone or
+        among other attributes, under its doc comment; items, methods (those of a hidden type too),
+        trait members, fields, variants, impl blocks, macros; a hidden module or pub use is no path
+        to what it names, a pub use that is not hidden still is"""
+        lib = """//! demo
+/// documented, then hidden
+#[doc(hidden)]
+pub fn hook_fn() {}
+#[inline] #[doc(hidden)]
+pub fn hook_inline() {}
+#[cfg(any(windows, unix))]
+#[doc(hidden)]
+pub const HOOK_CONST: u32 = 1;
+#[doc(hidden)]
+pub static HOOK_STATIC: u32 = 2;
+#[doc(hidden)]
+pub type HookAlias = u32;
+#[doc(hidden)]
+#[derive(Default)]
+pub struct HookType { pub x: u32 }
+impl HookType { pub fn hook_type_method(&self) {} }
+#[doc(hidden)]
+pub enum HookEnum { A }
+/// shown
+pub struct Shown {
+    /// shown
+    pub keep_field: u32,
+    /// documented, then hidden
+    #[doc(hidden)]
+    pub hook_field: u32,
+}
+impl Shown {
+    pub fn keep_method(&self) {}
+    /// documented, then hidden
+    #[doc(hidden)]
+    pub fn hook_method(&self) {}
+}
+#[doc(hidden)]
+impl Shown { pub fn hook_impl_method(&self) {} }
+pub enum Kind { Keep, #[doc(hidden)] HookVariant }
+pub trait Tr {
+    fn keep_member(&self);
+    #[doc(hidden)]
+    fn hook_member(&self);
+}
+#[doc(hidden)]
+#[macro_export]
+macro_rules! hook_macro { () => {} }
+#[doc(hidden)]
+pub mod quiet;
+pub use quiet::keep_through_use;
+mod private;
+#[doc(hidden)]
+pub use private::hook_reexported;
+pub use private::keep_reexported;
+#[doc(hidden)]
+pub use outside::HookOutside;
+"""
+        files = {"lib.rs": lib, "quiet.rs": "pub fn hook_in_module() {}\npub fn keep_through_use() {}\n",
+                 "private.rs": "pub fn hook_reexported() {}\npub fn keep_reexported() {}\n"}
+        keep = ("Shown", "keep_field", "keep_method", "Keep", "keep_member", "keep_through_use", "keep_reexported")
+        with self.library({"demo": files}):
+            text, _w = gendoc.generate()
+            lines = apidiff.current_lines()
+        hidden = ("hook_fn", "hook_inline", "HOOK_CONST", "HOOK_STATIC", "HookAlias", "HookType", "hook_type_method",
+                  "HookEnum", "hook_field", "hook_method", "hook_impl_method", "HookVariant", "hook_member", "hook_macro",
+                  "hook_in_module", "hook_reexported", "HookOutside")
+        for name in hidden:
+            self.assertNotIn(name, text)
+        for name in keep:
+            self.assertIn(name, text)
+        self.assertEqual([ln for ln in lines if any(name in ln[0] + ln[2] for name in hidden)], [])
+        paths = {ln[0] for ln in lines}
+        self.assertFalse(any(p.startswith("demo::quiet") for p in paths))
+        for name in ("demo::Shown", "demo::Shown.keep_field", "demo::Shown::keep_method", "demo::Kind::Keep",
+                     "demo::Tr::keep_member", "demo::keep_through_use", "demo::keep_reexported"):
+            self.assertIn(name, paths)
+
     @contextlib.contextmanager
     def library(self, crates):
         """crates {name: files} as the library (gendoc's CRATES, all "full") under a scratch lib/"""

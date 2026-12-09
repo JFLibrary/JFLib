@@ -18,9 +18,11 @@ What ends up in API.md, per crate (the CRATES table below sets order and groupin
   * re-exports of other crates (`pub use rt::os::{exit, ...}`) as one line each.
 "Public" means reachable from another crate: pub items of the crate root and of `pub mod`
 modules, items re-exported with `pub use` (globs too, through private modules), pub methods
-of public types, every method of a public trait.  An item's text is its /// comment; consts,
-fields and variants also take the // comment that ends their line, consts the plain //
-lines right above them.  Files of #[cfg(windows)] / #[cfg(target_os = "linux")] /
+of public types, every method of a public trait.  Left out, as rustdoc does and as
+docs/VERSIONING.md says: whatever is marked #[doc(hidden)] -- items, methods, trait members,
+fields, variants, impl blocks; a hidden `pub mod` or `pub use` is no path to what it names.
+An item's text is its /// comment; consts, fields and variants also take the // comment that
+ends their line, consts the plain // lines right above them.  Files of #[cfg(windows)] / #[cfg(target_os = "linux")] /
 #[cfg(target_vendor = "apple")] modules are marked (Windows) / (Linux) / (Apple).  A module
 declared once per platform under one name (plat/process.rs: three `mod native`, each with its
 own #[cfg] and #[path]) keeps every variant: a path through it (`pub use native::Child`) reaches
@@ -314,7 +316,21 @@ class Item:
         self.cfg = ""
         self.members = []                   # impl / trait: items of the block
         self.fields = []                    # struct / enum: (vis, text, doc, trailing)
+        self.field_attrs = []               # struct / enum: the attributes of each of fields
         self.__dict__.update(kw)
+
+
+DOC_ATTR = re.compile(r"#\[\s*doc\s*\((.*)\)\s*\]$")
+
+
+def is_hidden(attrs):
+    """#[doc(hidden)] among the (squashed) attributes: not part of the public API
+    (docs/VERSIONING.md), so neither in API.md nor in the API snapshot (apidiff.py)"""
+    for a in attrs:
+        m = DOC_ATTR.match(a)
+        if m and "hidden" in (p.strip() for p in m.group(1).split(",")):
+            return True
+    return False
 
 
 def classify(h):
@@ -487,16 +503,16 @@ class Parser:
             if kind in ("impl", "trait") and body:
                 it.members = self.items(*body)
             elif kind in ("struct", "enum", "union") and body:
-                it.fields = self.fields(body[0], body[1], kind)
+                it.fields, it.field_attrs = self.fields(body[0], body[1], kind)
             out.append(it)
             pos = (body[1] + 1) if body else hend + 1
             prev_line = self.line_of(pos) + 1
         return out
 
     def fields(self, start, end, kind):
-        """struct fields / enum variants: [(vis, text, doc, trailing)]"""
+        """struct fields / enum variants: ([(vis, text, doc, trailing)], [their attributes])"""
         c = self.clean
-        out = []
+        out, out_attrs = [], []
         pos = start
         while pos < end:
             while pos < end and (c[pos].isspace() or c[pos] == ","):
@@ -504,8 +520,11 @@ class Parser:
             if pos >= end:
                 break
             fstart = pos
+            attrs = []
             while c.startswith("#[", pos):
-                pos = match_close(c, c.index("[", pos)) + 1
+                e = match_close(c, c.index("[", pos))
+                attrs.append(squash(self.src[pos:e + 1]))
+                pos = e + 1
                 while pos < end and c[pos].isspace():
                     pos += 1
             depth, j = 0, pos                       # the field ends at a ',' at depth 0
@@ -526,8 +545,9 @@ class Parser:
             if text:
                 out.append((vis, text, self.docs(self.line_of(fstart), self.line_of(pos)),
                             trailing_comment(self.src, min(j + 1, end))))
+                out_attrs.append(attrs)
             pos = j + 1
-        return out
+        return out, out_attrs
 
 
 def parse_use(text):
@@ -589,7 +609,10 @@ class Module:
         self.children = {}      # name -> [Module]: one per cfg variant (`mod native` per platform)
         self.inline = []        # inline child modules (mod x { .. }) in source order
         self.uses = []          # (vis, [(segments, alias, glob)], text)
+        self.hidden_uses = set()    # the text of each #[doc(hidden)] pub use
         self.header = []
+        # #[doc(hidden)] pub mod: no path into it (an item it holds is public only through a pub use)
+        self.hidden = item is not None and is_hidden(item.attrs)
 
 
 def load_module(path, name, parent, cfg, vis, files, item=None):
@@ -626,6 +649,8 @@ def fill_module(mod, p, items, child_dir, file_dir, files):
                 mod.children.setdefault(it.name, []).append(load_module(f, it.name, mod, it.cfg, it.vis, files, it))
         elif it.kind == "use":
             mod.uses.append((it.vis, parse_use(it.sig), it.sig))
+            if is_hidden(it.attrs):
+                mod.hidden_uses.add(it.sig)
         elif it.kind not in ("extern_crate", "extern_block", "other"):
             mod.items.append(it)
 
@@ -702,16 +727,16 @@ class Crate:
             return
         self.done.add(key)
         for it in mod.items:
-            if it.vis == "pub" or is_exported_macro(it):
+            if (it.vis == "pub" or is_exported_macro(it)) and not is_hidden(it.attrs):
                 self.reach.add(id(it))
                 if via_use:
                     self.rexp.add(id(it))
         for variants in mod.children.values():
             for ch in variants:
-                if ch.vis == "pub":
+                if ch.vis == "pub" and not ch.hidden:
                     self.visit_ns(ch)
         for vis, trees, text in mod.uses:
-            if vis != "pub":
+            if vis != "pub" or text in mod.hidden_uses:
                 continue
             ext = False
             for segs, alias, glob in trees:
@@ -728,15 +753,17 @@ class Crate:
                 self.external.append((mod, text))
 
     def mark(self, mod, name, depth=0):
-        """the item `name` of mod is re-exported"""
+        """the item `name` of mod is re-exported (but one marked #[doc(hidden)])"""
         found = False
         for it in mod.items:
             if it.name == name:
-                self.reach.add(id(it))
-                self.rexp.add(id(it))
+                if not is_hidden(it.attrs):
+                    self.reach.add(id(it))
+                    self.rexp.add(id(it))
                 found = True
         for ch in mod.children.get(name, ()):
-            self.visit_ns(ch)
+            if not ch.hidden:
+                self.visit_ns(ch)
             found = True
         if found or depth > 8:
             return
@@ -783,11 +810,12 @@ def impl_type(sig):
 
 
 def public_methods(crate, it):
-    """the members of an inherent impl block of a public type that are pub"""
+    """the members of an inherent impl block of a public type that are pub (none of them nor the
+    block marked #[doc(hidden)])"""
     ty, trait = impl_type(it.sig)
-    if trait or ty not in crate.types:
+    if trait or ty not in crate.types or is_hidden(it.attrs):
         return []
-    return [m for m in it.members if m.vis == "pub" and m.kind in ("fn", "const", "type")]
+    return [m for m in it.members if m.vis == "pub" and m.kind in ("fn", "const", "type") and not is_hidden(m.attrs)]
 
 
 # ---------------------------------------------------------------- markdown
@@ -958,14 +986,14 @@ class Writer:
         self.p(*doc_md(it.doc or ([it.trailing] if it.trailing else []), "  "))
         if it.kind == "trait":
             for m in it.members:
-                if m.kind in ("fn", "const", "type"):
+                if m.kind in ("fn", "const", "type") and not is_hidden(m.attrs):
                     self.note(f, f"{it.name}::{m.name}", m.doc)
                     sig = re.sub(r'^pub\s+', '', m.sig)     # outside the f-string: Python 3.11 (README)
                     self.p(f"  - {code(sig)}")
                     self.p(*doc_md(m.doc, "    "))
         elif it.kind in ("struct", "union", "enum"):
-            for vis, text, doc, trailing in it.fields:
-                if vis != "pub":
+            for (vis, text, doc, trailing), attrs in zip(it.fields, it.field_attrs):
+                if vis != "pub" or is_hidden(attrs):
                     continue
                 d = doc + ([trailing] if trailing else [])
                 self.p(f"  - {code(text)}" + (f" -- {esc(d[0].strip())}" if d else ""))

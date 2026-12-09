@@ -229,7 +229,7 @@ def flags_of(it, extra=()):
 
 
 def hidden(it):
-    return any(re.match(r"#\[doc\s*\(\s*hidden", a) for a in it.attrs)
+    return gendoc.is_hidden(it.attrs)
 
 
 def derives(it):
@@ -322,10 +322,10 @@ class PathWalk:
                     self.add(it, m, f"{path}::{it.name}", c)
             for name, variants in mod.children.items():
                 for ch in variants:
-                    if ch.vis == "pub":
+                    if ch.vis == "pub" and not ch.hidden:
                         self.export(c, ch, f"{path}::{name}")
             for vis, trees, text in mod.uses:
-                if vis == "pub":
+                if vis == "pub" and text not in mod.hidden_uses:
                     for segs, alias, glob in trees:
                         self.reexport(c, mod, strip_self(segs), alias, glob, path)
         finally:
@@ -480,14 +480,14 @@ def crate_lines(crate, kind="full"):
             all_pub = it.body is not None and all(v == "pub" for v, _, _, _ in fields) \
                 and not any("non_exhaustive" in a for a in it.attrs)
             out.append((path, it.kind, sig, flags_of(it, ["all-pub"] if all_pub and fields else [])))
-            for vis, text, _, _ in fields:
-                if vis == "pub":
+            for (vis, text, _, _), attrs in zip(fields, it.field_attrs):
+                if vis == "pub" and not gendoc.is_hidden(attrs):
                     out.append((f"{path}.{text.split(':')[0].strip()}", "field", bare(text), flags_of(it)))
         elif it.kind == "enum":
             out.append((path, "enum", sig, flags_of(it)))
-            for _, text, _, _ in it.fields:
+            for (_, text, _, _), attrs in zip(it.fields, it.field_attrs):
                 vname = re.match(r"[A-Za-z_]\w*", text)
-                if vname:
+                if vname and not gendoc.is_hidden(attrs):
                     out.append((f"{path}::{vname.group(0)}", "variant", re.sub(r"\s*=.*$", "", bare(text)), flags_of(it)))
         elif it.kind == "trait":
             out.append((path, "trait", sig, flags_of(it)))
@@ -521,7 +521,7 @@ def crate_lines(crate, kind="full"):
             if walk.skipped(c, mod):
                 continue
             for it in mod.items:
-                if it.kind != "impl":
+                if it.kind != "impl" or hidden(it):
                     continue
                 ty, is_trait = gendoc.impl_type(it.sig)
                 cands = types.get((c.name, ty))
