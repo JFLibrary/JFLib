@@ -146,7 +146,7 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | 1 Grundlagen | **gebaut** (06.12.2026): `lib/anim`, Figuren aus starren Teilen (eine Demo der Technik, nicht der Stil); `lib/gltf` liest Skins und Animationen | **gebaut**: Fahrzeuge in `lib/physics` | **gebaut**: Gelände in `render3d` (Höhenfeld, Clipmaps, gemischte Materialien) |
 | 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
 | 3 Welt | **gebaut** (08.12.2026): Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | **gebaut**: Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | **gebaut**: Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
-| 4 Spielbar | `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren | Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten | Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft |
+| 4 Spielbar | **gebaut** (09.12.2026, mit der Runde danach): `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren; danach die Kamera über der Schulter, Haberland, die Zeit jedes Bildes (der Fahrer am Steuer offen: der Platz im Wagen ist zu eng) | **gebaut**: Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten; danach Kronen in Stil 1, Büsche bis zum Boden, kompakte Zellen (Version 2), eine Welt aus mehreren Läufen | **gebaut**: Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft; danach jede sichtbare Seite ausgearbeitet, Höfe, der Weiler Erlenried, die Markierung `auto_onkel` |
 | 5 Leben | Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
 | 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
 
@@ -1825,3 +1825,39 @@ Markierung in GameCAD, kleine Fehler. Bilder in `C:\Users\jakob\Documents\JFLib-
   Innenraum; ein Haus auf einem 6 m flachen Bauplatz in der Hafnergasse rückt nur 15 cm zurück (seine Stufen 0,22 m in der
   Gasse, 64 m vom Wagen); die Höfe sind nicht begehbar geprüft (der Weg zur Hintertür und vor ihr bleibt frei, `assert`),
   nicht mit einer Figur.
+
+## Nach Welle 4: zusammengeführt (Stand 09.12.2026)
+
+Zweig `claude/g2w5` (Basis af1548c4b): die Zweige `claude/g2w5-spiel`, `claude/g2w5-gruen` und `claude/g2w5-stadt` gemergt
+(nur die Abschnitte am Ende dieser Datei und der README von modeltool trafen sich; beide Seiten behalten), dazu origin/main
+(U27, PR 76).  Dazu vom Koordinator:
+
+- **Der Wagen auf der Markierung** (S17): `content/spiel/orte.jfs` nennt den Anker `auto_onkel` mit seiner Gier;
+  `lage.jfs` prüft, dass der Wagen auf ihm steht (1 cm, 0,1 Grad), und jede Gier `NAME_gier` gegen ihren Anker;
+  `game2 --check` (daten) ebenso.  Der Platz selbst blieb, er lag schon auf wenige Millimeter auf der Markierung.  Der
+  Anker der Haltestelle in `orte.jfs` auf der Höhe des Pflasters (-0,15), wie die Stadt ihn jetzt druckt.
+- **Der Bordstein**: Agent c hob seine Oberkante 8 mm über den Gehweg (gegen das Flimmern, das Agent b sah).  Damit kam die
+  Figur im Spiel vom Markt nicht mehr auf den Gehweg vor der Werkstatt (`game2 --check`, welt: 1,19 m vor dem Ziel).  Der
+  Grund: beim Steigen sucht der Charakter von lib/physics 2 cm hinter der Kante begehbaren Boden; dort lag die Fase von
+  45 Grad, steiler als die 40 Grad von Spiel 2.  Vorher trug ihn der Rand des Gehwegs, der bündig über die Fase ragte (eben
+  die Fläche, die flimmerte).  Jetzt ist die Fase flach (6 mm auf 3 cm, 11 Grad) und die Stirn reicht 2 mm über den Gehweg;
+  die Oberkante bleibt 8 mm darüber.  Eine Probe mit bündiger Kante bestand, die flache Fase besteht ebenso.
+
+Prüfsummen auf diesem Stand, gleich unter Windows und Linux (WSL):
+
+- modeltool: Zeile 1 `ff9e060c8233c600`, Zeile 2 (Stilprobe) `a374e8c1599a5e30` (beide unverändert), Zeile 3 `stadt
+  checksum=0736222e8314984d results=19734663` (die Seiten, Höfe und Reklamen von c, die Maße der Pflanzen von b, der flache
+  Bordstein), Zeile 4 `pflanzen checksum=0c0398cc7a7dbcfd results=2420774` (b).
+- `game2 --sums`: `nachbau=006df978590d9e47` (a), `welt=c882b89c23aef972` (values=2649; mit bündiger Kante war es a's
+  `868298f554fb85f2`, die Figur steigt jetzt über die flache Fase).  Die Zellen des Marktviertels in Version 2:
+  `zellen checksum=e6d6f6877dbc3721` (welt.txt).
+- `game2 --check`: 1749 von 1749.
+
+Eine Falle beim Prüfen: `welt.py` baut modeltool nur, wenn es fehlt.  Ein `modeltool.exe` von vor einer Änderung am Inhalt
+backt richtig (es liest die Skripte von der Platte), rechnet aber die dritte Zeile von `--checksum` mit dem Inhalt, den es
+beim Bauen eingebettet hat.  So sah es kurz nach einem Unterschied zwischen Windows und Linux aus; neu gebaut stimmten beide.
+
+Offene Fragen an den Nutzer aus dieser Runde: der Platz des Fahrers im Wagen (Sitz, Pedale, Lenkrad; ändert Zeile 2);
+AO in halber Auflösung und/oder drei Kaskaden; die Werte der Kamera und der verborgene Zeiger beim Umsehen; die Kronen
+(dichter?); die ganze Stadt als eine Welt (jetzt oder in Welle 5); die Fenster der Stilprobe überall (braucht in modeltool
+Drehen und Verschieben in einem Schritt); bis zu drei Reklamen je Brandwand; Kirche und Bahnhof vorerst ausgenommen.

@@ -15,6 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Vehicles on the `Simulation` (game 2 wave 1b): `add_vehicle(chassis, VehicleParams)`, `remove_vehicle`, `vehicle`, `vehicles`, `set_vehicle_input`; wheels as cylinder (default), sphere or ray casts along the suspension, implicit springs and dampers with a bump stop, combined-slip tyres in a friction ellipse that hold a braked car on a slope, Ackermann steering, an engine with a torque curve, automatic clutch, gears and reverse, an open differential, brakes, a handbrake, rolling resistance and drag, solved inside the solver per substep (a cloned Simulation carries its vehicles); per wheel contact, compression, load, spin, slip and forces (`Vehicle`, `WheelState`, `VehicleParams`, `WheelParams`, `Tyre`, `Engine`, `Gearbox`, `WheelCast`, `VehicleInput`, `VehicleError`, `MAX_WHEELS`)
 - `Simulation::set_world_motion(on)` (off by default): each step reports the bodies' motion to the World as `World::set_moving` does, so a character controller is pushed by cars and falling crates and carried by a cart or a kinematic tram
 - (game 2 wave 3a) `active_edge_flags` and `TriMesh::with_edge_flags`: a mesh cut into pieces keeps the active edges of the whole surface, so a character meets a cell border like an edge inside one mesh
+- (game 2 after wave 4) `TriMesh::with_tree` and `TriMesh::tree_order`: a mesh from the tree a build made, checked in linear time instead of built (the same mesh bit for bit); `TriMesh` derives `PartialEq`
 
 ## [0.2.2] - 2026-12-02
 
