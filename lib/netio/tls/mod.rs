@@ -503,6 +503,11 @@ impl TlsStream {
         if no_now() || !self.conn.lock().owing() {
             return Ok(true);
         }
+        // (the time once more: the try may have taken some)
+        let spent = plat::time_us().saturating_sub(t0) / 1000;
+        if read_ms != u32::MAX && spent >= read_ms as u64 {
+            return Err(NetError::new(NetErrorKind::TimedOut, 0));
+        }
         let rest = if read_ms == u32::MAX { OWED_TURN_MS } else { OWED_TURN_MS.min((read_ms as u64 - spent) as u32) };
         Ok(self.inner.wait_readable(rest))
     }
@@ -526,11 +531,12 @@ impl TlsStream {
     /// A connection a read ended (Conn::dying): whoever leaves last ends the transport (end_dying).
     fn send_out(&self, reader: bool, upto: Option<u64>, by: Option<u64>) -> Result<(), TlsError> {
         // (its own deadline, as it was sealed with: another thread may change the stream's meanwhile)
-        self.send_with(reader, upto, by, &|out| self.inner.write_all_by(out, by))
+        self.send_with(reader, upto, by, false, &|out| self.inner.write_all_by(out, by))
     }
 
-    /// send_out, a writer's and a flush's call to the transport by `write`
-    fn send_with(&self, reader: bool, upto: Option<u64>, by: Option<u64>, write: &dyn Fn(&[u8]) -> NetResult<()>) -> Result<(), TlsError> {
+    /// send_out, a writer's and a flush's call to the transport by `write`; a flush that `hands over` does not
+    /// wait for another thread's call: that one is to end the transport as it leaves (Conn::dying)
+    fn send_with(&self, reader: bool, upto: Option<u64>, by: Option<u64>, hands_over: bool, write: &dyn Fn(&[u8]) -> NetResult<()>) -> Result<(), TlsError> {
         let mut c = self.conn.lock();
         let r = loop {
             if upto.is_some_and(|end| c.sent_ok() >= end) {
@@ -541,6 +547,16 @@ impl TlsStream {
             if let Some(e) = self.werr.lock().clone() {
                 c.discard_out();
                 break Err(TlsError::Net(e));
+            }
+            // a read found the connection over while writers' records wait (Conn::dying): none of them goes, nor
+            // what is sealed behind them -- after a fatal error nothing more (RFC 8446 6.2), after a TLS 1.2
+            // peer's close_notify its pending writes are discarded (RFC 5246 7.2.1), and the last word cannot
+            // skip their record numbers.  A call under way ends as it ends
+            if c.dying && !c.writing && !hands_over {
+                *self.werr.lock() = Some(to_net(TlsError::Closed));
+                c.discard_out();
+                self.wrote.notify_all();
+                continue;
             }
             if c.unsent() == 0 && upto.is_none() && !c.writing {
                 break Ok(());
@@ -556,6 +572,10 @@ impl TlsStream {
             let next = c.next_writer();
             if c.writing || !reader && next.is_some() && next != upto {
                 if reader {
+                    break Ok(());
+                }
+                if hands_over && c.writing {
+                    c.dying = true;
                     break Ok(());
                 }
                 c.waiting += 1;
@@ -641,9 +661,9 @@ impl TlsStream {
     /// without write_now is written to, for LAST_WORD_MS at most, no longer than `by` (the end of the
     /// read or write that does it, a millisecond at least) and than its write timeout and deadline: a byte
     /// at a time, each with the time that is left as its timeout, so that the whole ends by then also over
-    /// one that knows no deadline and whose timeout begins again with each part it takes.  Where another
-    /// thread's call is under way then (a shutdown's flush that took the word), that one ends the transport
-    /// as it leaves, this one does not wait for it; otherwise no call begins after the end
+    /// one that knows no deadline and whose timeout begins again with each part it takes -- unless another
+    /// thread's call is under way: that one ends the transport as it leaves, this one does not wait for it.
+    /// Then the transport's end (end_transport)
     fn end_dying(&self, by: Option<u64>) {
         use core::sync::atomic::Ordering::Relaxed;
         let _ = self.try_flush();
@@ -651,7 +671,7 @@ impl TlsStream {
             let (now, set) = (plat::time_us(), *self.write_by.lock());
             let most = now + self.write_ms.load(Relaxed).clamp(1, LAST_WORD_MS) as u64 * 1000;
             let end = [by.map(|by| by.max(now + 1000)), set].into_iter().flatten().fold(most, u64::min);
-            let _ = self.send_with(false, None, Some(end), &|out| {
+            let _ = self.send_with(false, None, Some(end), true, &|out| {
                 out.chunks(1).try_for_each(|b| {
                     let left = end.saturating_sub(plat::time_us());
                     if left == 0 {
@@ -663,6 +683,13 @@ impl TlsStream {
                 })
             });
         }
+        self.end_transport();
+    }
+
+    /// the transport's end, by end_dying or shutdown: where another thread's call is under way then (a
+    /// writer's own, a shutdown's flush that took the word), that one ends it as it leaves, this one does
+    /// not wait for it nor cut it short; otherwise no call begins after the end
+    fn end_transport(&self) {
         {
             let mut c = self.conn.lock();
             if c.writing {
@@ -905,8 +932,9 @@ impl Stream for TlsStream {
 
     fn shutdown(&self) {
         self.conn.lock().close();
+        // (a flush that fails -- another writer's deadline broke the stream -- may leave a writer in its call)
         let _ = self.flush();
-        self.inner.shutdown();
+        self.end_transport();
     }
 
     fn end_is_clean(&self) -> bool {

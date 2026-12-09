@@ -91,6 +91,9 @@ pub fn run(t: &mut T) {
     last_word(t);
     half_close(t);
     end_beside_a_shutdown(t);
+    shutdown_beside_a_writer(t);
+    nothing_after_a_fatal_error(t);
+    read_time_after_a_try(t);
     answer_without_room(t);
     fatal_error_ends_the_transport(t);
     nothing_sealed_after_an_error(t);
@@ -1241,7 +1244,7 @@ fn fatal_error_ends_the_transport(t: &mut T) {
             let alert = s.last_error();
             tcp.set_read_timeout(Some(3000));
             let eof = matches!(tcp.read(&mut b), Ok(0));
-            *e2.lock() = Some((total, format!("{alert:?}"), eof));
+            *e2.lock() = Some((total, alert, eof));
         }));
         let gate = SeqGateState::new(3);
         (1..3).for_each(|i| gate.open[i].store(true, SeqCst));
@@ -1286,7 +1289,7 @@ fn fatal_error_ends_the_transport(t: &mut T) {
         let seen = end.lock().clone();
         drop(c);
         let want = if writer { 100 } else { 0 };
-        t.check(&format!("a fatal error of a read {}: the peer gets the alert and the end, the stream kept ({r:?} after {ms} ms, {seen:?})", if writer { "beside a held writer" } else if plain { "over a transport without write_now" } else { "alone" }), r.is_err() && held && ms < 3000 && matches!(&seen, Some((n, a, true)) if *n == want && a.contains("20")));
+        t.check(&format!("a fatal error of a read {}: the peer gets the alert and the end, the stream kept ({r:?} after {ms} ms, {seen:?})", if writer { "beside a held writer" } else if plain { "over a transport without write_now" } else { "alone" }), r.is_err() && held && ms < 3000 && matches!(&seen, Some((n, Some(TlsError::PeerAlert(tls::conn::AL_BAD_RECORD_MAC)), true)) if *n == want));
     }
 }
 
@@ -1512,11 +1515,20 @@ fn half_close(t: &mut T) {
 fn end_beside_a_shutdown(t: &mut T) {
     use core::sync::atomic::Ordering::SeqCst;
     let p = pki(76);
+    // (over a transport that has write_now, and over one known to have none, where an answer the shutdown takes
+    // along waits)
+    for no_now in [false, true] {
     // (the server reads to the end: whether the client said it, and the bytes of data before)
     let seen = Arc::new(plat::sync::Mutex::new(None));
     let s2 = seen.clone();
-    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
-        let Ok(s) = r else { return };
+    let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) else { return t.check("an end beside a shutdown: the port", false) };
+    let addr = l.local_addr().unwrap_or(SocketAddr::new(IpAddr::LOCALHOST_V4, 0));
+    let scfg = ServerConfig::new(p.server.clone());
+    let th = plat::thread_spawn(0, Box::new(move || {
+        let Ok(Some((tcp, _))) = l.accept_timeout(5000) else { return };
+        tcp.set_read_timeout(Some(3000));
+        let tcp = Arc::new(tcp);
+        let Ok(s) = tls::accept(Box::new(Both(tcp.clone())), scfg) else { return };
         let (mut b, mut n) = (alloc::vec![0u8; 4096], 0);
         let clean = loop {
             match s.read(&mut b) {
@@ -1525,8 +1537,10 @@ fn end_beside_a_shutdown(t: &mut T) {
                 Err(_) => break false,
             }
         };
-        *s2.lock() = Some((n, clean));
-    });
+        // (and the transport's end behind it)
+        let eof = matches!(tcp.read(&mut b), Ok(0));
+        *s2.lock() = Some((n, clean, eof));
+    }));
     let gate = SeqGateState::new(1);
     let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
     let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
@@ -1534,9 +1548,16 @@ fn end_beside_a_shutdown(t: &mut T) {
         tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
     });
     let Some(c) = c else {
-        th.join();
+        if let Some(th) = th {
+            th.join();
+        }
         return t.check("an end beside a shutdown: handshake", false);
     };
+    if no_now {
+        gate.no_now.store(true, SeqCst);
+        let _ = c.test_read_seal();
+        let _ = c.test_read_flush();
+    }
     // (not by write_now: the shutdown's flush writes)
     gate.armed.store(true, SeqCst);
     let c = Arc::new(c);
@@ -1551,15 +1572,211 @@ fn end_beside_a_shutdown(t: &mut T) {
         plat::sleep_ms(2);
     }
     let held = gate.entered[0].load(SeqCst);
+    let t1 = plat::time_us();
     c.test_end();
+    let ms = (plat::time_us() - t1) / 1000;
     gate.open[0].store(true, SeqCst);
     if !ended(alloc::vec![ts], &|| done.load(SeqCst)) {
         return t.check("an end beside a shutdown: the shutdown ends", false);
     }
-    th.join();
+    if !ended(alloc::vec![th], &|| seen.lock().is_some()) {
+        return t.check("an end beside a shutdown: the server ends", false);
+    }
     let (seen, lens) = (*seen.lock(), gate.lens.lock().clone());
     drop(c);
-    t.check(&format!("a TLS transport's end beside another thread's shutdown in its call: that one ends it as it leaves, the peer gets its close_notify (held {held}, calls {lens:?}; data, a clean end: {seen:?})"), held && lens == [24] && seen == Some((0, true)));
+    // (the answer of 27 bytes before the close_notify where it waited)
+    let want = if no_now { 27 + 24 } else { 24 };
+    t.check(&format!("a TLS transport's end beside another thread's shutdown in its call{}: that one ends it as it leaves, the end does not wait for it ({ms} ms), the peer gets its close_notify (held {held}, calls {lens:?}; data, a clean end, the transport's: {seen:?})", if no_now { ", without write_now" } else { "" }), held && ms < 300 && lens == [want] && seen == Some((0, true, true)));
+    }
+}
+
+/// a shutdown whose flush fails (another writer's deadline broke the stream) while a writer is in its call does not
+/// cut that call short: the writer ends the transport as it leaves, its records went
+fn shutdown_beside_a_writer(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    let p = pki(77);
+    let (addr, th, got) = reading_server(&p);
+    let gate = SeqGateState::new(1);
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        th.join();
+        return t.check("a shutdown beside a writer: handshake", false);
+    };
+    gate.armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let (ca, ra) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+    let ra2 = ra.clone();
+    let ta = plat::thread_spawn(0, Box::new(move || *ra2.lock() = Some(ca.write_all(&[1u8; 100]).map_err(|e| e.kind))));
+    let t0 = plat::time_us();
+    while !gate.entered[0].load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+        plat::sleep_ms(2);
+    }
+    // B's deadline passes while it waits: the stream is broken for writes; then B's shutdown
+    let b = c.write_all_by(&[2u8; 100], Some(plat::time_us() + 100_000)).map_err(|e| e.kind);
+    let t1 = plat::time_us();
+    c.shutdown();
+    let ms = (plat::time_us() - t1) / 1000;
+    let held = ra.lock().is_none();
+    gate.open[0].store(true, SeqCst);
+    if !ended(alloc::vec![ta], &|| ra.lock().is_some()) {
+        return t.check("a shutdown beside a writer: the writer ends", false);
+    }
+    th.join();
+    let (a, n) = (*ra.lock(), got.lock().clone());
+    drop(c);
+    t.check(&format!("a TLS shutdown whose flush failed does not cut another writer's call short (B {b:?}, the shutdown {ms} ms while A was held {held}, A {a:?}, the peer read {} bytes and the end)", n.len()), b == Err(plat::net::NetErrorKind::TimedOut) && ms < 500 && held && a == Some(Ok(())) && n == [1u8; 100]);
+}
+
+/// a fatal error a read finds while A is in its call and B has sealed and waits for its turn: A's call ends as it
+/// ends, B's records do not go (nothing more after a fatal error, RFC 8446 6.2), nor the alert behind them; A ends
+/// the transport as it leaves.  The peer gets A's record and the end
+fn nothing_after_a_fatal_error(t: &mut T) {
+    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let p = pki(79);
+    let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) else { return t.check("nothing after a fatal error: the port", false) };
+    let addr = l.local_addr().unwrap_or(SocketAddr::new(IpAddr::LOCALHOST_V4, 0));
+    let (go, seen) = (Arc::new(AtomicBool::new(false)), Arc::new(plat::sync::Mutex::new(None)));
+    let (g2, s2, scfg) = (go.clone(), seen.clone(), ServerConfig::new(p.server.clone()));
+    let th = plat::thread_spawn(0, Box::new(move || {
+        let Ok(Some((tcp, _))) = l.accept_timeout(5000) else { return };
+        tcp.set_read_timeout(Some(4000));
+        let tcp = Arc::new(tcp);
+        let Ok(_s) = tls::accept(Box::new(Both(tcp.clone())), scfg) else { return };
+        let t0 = plat::time_us();
+        while !g2.load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+            plat::sleep_ms(2);
+        }
+        let mut bad = alloc::vec![23u8, 3, 3, 0, 40];
+        bad.extend([0x5a; 40]);
+        let _ = tcp.write_all(&bad);
+        // the bytes that come, and whether the end does
+        let (mut b, mut n) = ([0u8; 4096], 0);
+        let eof = loop {
+            match tcp.read(&mut b) {
+                Ok(0) => break true,
+                Ok(k) => n += k,
+                Err(_) => break false,
+            }
+        };
+        *s2.lock() = Some((n, eof));
+    }));
+    // (a second call would go: B's, as far as the transport is concerned)
+    let gate = SeqGateState::new(2);
+    gate.open[1].store(true, SeqCst);
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        go.store(true, SeqCst);
+        if let Some(th) = th {
+            th.join();
+        }
+        return t.check("nothing after a fatal error: handshake", false);
+    };
+    gate.armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let write = |byte: u8| {
+        let (cc, r) = (c.clone(), Arc::new(plat::sync::Mutex::new(None)));
+        let r2 = r.clone();
+        (plat::thread_spawn(0, Box::new(move || *r2.lock() = Some(cc.write_all(&[byte; 100]).map_err(|e| e.kind)))), r)
+    };
+    let wait = |f: &dyn Fn() -> bool| {
+        let t0 = plat::time_us();
+        while !f() && plat::time_us() - t0 < 5_000_000 {
+            plat::sleep_ms(2);
+        }
+        f()
+    };
+    let (ta, ra) = write(1);
+    let a_held = wait(&|| gate.entered[0].load(SeqCst));
+    let (tb, rb) = write(2);
+    let b_waits = wait(&|| c.test_now().is_some_and(|n| n.2 == 1));
+    go.store(true, SeqCst);
+    let r = c.read(&mut [0u8; 64]).map_err(|e| e.kind);
+    gate.open[0].store(true, SeqCst);
+    if !ended(alloc::vec![ta, tb], &|| ra.lock().is_some() && rb.lock().is_some()) {
+        return t.check("nothing after a fatal error: both writers end", false);
+    }
+    if !ended(alloc::vec![th], &|| seen.lock().is_some()) {
+        return t.check("nothing after a fatal error: the peer ends", false);
+    }
+    let (a, b, lens, seen) = (*ra.lock(), *rb.lock(), gate.lens.lock().clone(), *seen.lock());
+    drop(c);
+    // (A's record: 100 bytes, header 5, type 1, tag 16)
+    t.check(&format!("after a fatal error a writer whose turn had not come sends nothing, nor the alert behind it ({a_held} {b_waits}, the read {r:?}; A {a:?}, B {b:?}, calls {lens:?}, the peer got {seen:?})"), a_held && b_waits && r.is_err() && a == Some(Ok(())) && b.is_some_and(|b| b.is_err()) && lens == [122] && seen == Some((122, true)));
+}
+
+/// a transport whose write_now takes nothing and `slow` ms to say so; it notes when each wait for bytes began and
+/// how long it was
+struct SlowNow {
+    tcp: TcpStream,
+    slow: u32,
+    waits: Arc<plat::sync::Mutex<Vec<(u64, u32)>>>,
+}
+
+impl Stream for SlowNow {
+    fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
+        self.tcp.read(buf)
+    }
+    fn write_all(&self, buf: &[u8]) -> plat::net::NetResult<()> {
+        self.tcp.write_all(buf)
+    }
+    fn write_now(&self, _: &[u8]) -> Option<plat::net::NetResult<usize>> {
+        plat::sleep_ms(self.slow);
+        Some(Ok(0))
+    }
+    fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
+        self.tcp.set_read_timeout(read_ms);
+        self.tcp.set_write_timeout(write_ms);
+    }
+    fn wait_readable(&self, ms: u32) -> bool {
+        self.waits.lock().push((plat::time_us(), ms));
+        self.tcp.wait_readable(ms).unwrap_or(true)
+    }
+}
+
+/// a read with an answer to send that the transport takes slowly (120 ms a try, 200 ms for the read): each wait for
+/// bytes ends by the read's end, also after a try that took time, and the read ends with TimedOut soon after it
+fn read_time_after_a_try(t: &mut T) {
+    use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let p = pki(78);
+    let ask = Arc::new(AtomicBool::new(false));
+    let a2 = ask.clone();
+    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
+        let Ok(s) = r else { return };
+        let t0 = plat::time_us();
+        while !a2.load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+            plat::sleep_ms(2);
+        }
+        let _ = s.test_key_update(true);
+        s.set_timeouts(Some(2000), None);
+        let _ = s.read(&mut [0u8; 64]);
+    });
+    let waits = Arc::new(plat::sync::Mutex::new(Vec::new()));
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| tls::connect(Box::new(SlowNow { tcp, slow: 120, waits: waits.clone() }), ccfg).ok());
+    let Some(c) = c else {
+        ask.store(true, SeqCst);
+        th.join();
+        return t.check("the read's time after a try: handshake", false);
+    };
+    c.set_timeouts(Some(200), None);
+    ask.store(true, SeqCst);
+    waits.lock().clear();
+    let t0 = plat::time_us();
+    let r = c.read(&mut [0u8; 64]).map_err(|e| e.kind);
+    let ms = (plat::time_us() - t0) / 1000;
+    // (each wait: from where it began, how far past the read's end of 200 ms it reaches)
+    let past: Vec<i64> = waits.lock().iter().map(|&(at, w)| ((at - t0) / 1000) as i64 + w as i64 - 200).collect();
+    drop(c);
+    th.join();
+    t.check(&format!("a read whose answer the transport takes slowly keeps to its time ({r:?} after {ms} ms of 200; the waits reach past it by {past:?} ms)"), r == Err(plat::net::NetErrorKind::TimedOut) && past.iter().all(|&p| p <= 2) && ms < 400);
 }
 
 /// a write deadline over TLS is the transport's: a peer that reads on, slowly, and write_all ends at it
@@ -1721,11 +1938,13 @@ struct SeqGateState {
     lens: plat::sync::Mutex<Vec<usize>>,
     /// the deadlines write_all_by was called with
     bys: plat::sync::Mutex<Vec<Option<u64>>>,
+    /// write_now is not there (None)
+    no_now: core::sync::atomic::AtomicBool,
 }
 
 impl SeqGateState {
     fn new(gates: usize) -> Arc<SeqGateState> {
-        Arc::new(SeqGateState { gates, armed: Default::default(), writes: Default::default(), entered: Default::default(), open: Default::default(), expired: Default::default(), broken: Default::default(), lens: plat::sync::Mutex::new(Vec::new()), bys: plat::sync::Mutex::new(Vec::new()) })
+        Arc::new(SeqGateState { gates, armed: Default::default(), writes: Default::default(), entered: Default::default(), open: Default::default(), expired: Default::default(), broken: Default::default(), lens: plat::sync::Mutex::new(Vec::new()), bys: plat::sync::Mutex::new(Vec::new()), no_now: Default::default() })
     }
 }
 
@@ -1773,6 +1992,9 @@ impl Stream for SeqGate {
         self.tcp.write_all(buf)
     }
     fn write_now(&self, buf: &[u8]) -> Option<plat::net::NetResult<usize>> {
+        if self.s.no_now.load(core::sync::atomic::Ordering::SeqCst) {
+            return None;
+        }
         Some(self.pass(buf).and_then(|_| self.tcp.write_now(buf)))
     }
     fn write_all_by(&self, buf: &[u8], by: Option<u64>) -> plat::net::NetResult<()> {

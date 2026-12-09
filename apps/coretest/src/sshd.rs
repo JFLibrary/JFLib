@@ -810,7 +810,8 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
     let login = c.auth_password(USER, PASSWORD).is_ok();
     // Each round: the writer has had a first call succeed and waits; both go on together, the writer call after
     // call until one is refused, the eof a little later each round.  A round counts as one of both at once when
-    // the eof's call and one of the writer's overlap; rounds until 150 did (the system may run one after the other)
+    // the eof's call and one of the writer's last two (the last that took bytes, the refused one) overlap, from
+    // its beginning to its end; rounds until 150 did (the system may run one after the other)
     let (mut runs, mut at_once, mut bad) = (0u32, 0, None);
     while runs < 500 && at_once < 150 && bad.is_none() {
         let Ok(ch) = exec(&c) else {
@@ -819,7 +820,7 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
         };
         let ch = Arc::new(ch);
         let (ready, go) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
-        // (the bytes taken, the end of the last call that took some and the beginning of the refused one)
+        // (the bytes taken, when the last call that took some and the refused one began and ended)
         let seen = Arc::new(plat::sync::Mutex::new(None));
         let (c2, r2, g2, s2) = (ch.clone(), ready.clone(), go.clone(), seen.clone());
         let w = plat::thread_spawn(0, Box::new(move || {
@@ -832,13 +833,15 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
             while !g2.load(Ordering::SeqCst) && plat::time_us() - t0 < 5_000_000 {
                 core::hint::spin_loop();
             }
-            let mut last = 0;
+            let mut last = (0, 0);
             while plat::time_us() - t0 < 5_000_000 {
                 let from = plat::time_us();
-                match Stream::write_now(&*c2, &[b'x'; 10]) {
-                    Some(Ok(n)) => (taken, last) = (taken + n, plat::time_us()),
+                let r = Stream::write_now(&*c2, &[b'x'; 10]);
+                let to = plat::time_us();
+                match r {
+                    Some(Ok(n)) => (taken, last) = (taken + n, (from, to)),
                     _ => {
-                        *s2.lock() = Some((taken, last, from));
+                        *s2.lock() = Some((taken, last, (from, to)));
                         return;
                     }
                 }
@@ -867,7 +870,10 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
         runs += 1;
         let seen = *seen.lock();
         match seen {
-            Some((taken, last, refused)) if first && got == Some(taken) => at_once += (last >= from || refused <= to) as u32,
+            Some((taken, last, refused)) if first && got == Some(taken) => {
+                let meets = |(a, b): (u64, u64)| a <= to && b >= from;
+                at_once += (meets(last) || meets(refused)) as u32;
+            }
             _ => bad = Some((first, seen.map(|s| s.0), got)),
         }
     }
