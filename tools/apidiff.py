@@ -568,9 +568,12 @@ def crate_lines(crate, kind="full"):
             if walk.skipped(c, mod):
                 continue
             for it in mod.items:
-                if it.kind != "impl" or hidden(it):
+                if it.kind != "impl":
                     continue
                 ty, is_trait = gendoc.impl_type(it.sig)
+                if hidden(it) and not is_trait:
+                    continue                        # its methods are hidden; a hidden impl of a visible
+                                                    # trait still holds (a bound T: Trait relies on it)
                 here_types = gendoc.own_types(c, mod, it.sig)    # the type the impl's path names
                 if here_types and not any(id(x) in shown for _m, x in here_types):
                     continue                        # a hidden or private type beside a shown namesake

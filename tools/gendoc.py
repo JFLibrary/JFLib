@@ -373,10 +373,11 @@ def split_top(s):
     return parts
 
 
-def hide_fields(text):
+def hide_fields(text, rest=True):
     """a tuple struct's signature or an enum variant without the names of its #[doc(hidden)]
     fields: each becomes `_` in a tuple (the positions stay), braces end in `..` instead (a pattern
-    without `..` must change when the first one comes); unchanged when none is hidden"""
+    without `..` must change when the first one comes; not when `rest` is False: a variant that is
+    #[non_exhaustive] already needs `..`); unchanged when none is hidden"""
     if "hidden" not in text:
         return text
     c = lex(text)[0]
@@ -418,7 +419,8 @@ def hide_fields(text):
         return text
     if c[k] == "(":
         return text[:k] + "(" + ", ".join(fields) + ")" + text[e + 1:]
-    return text[:k] + "{ " + ", ".join(fields + [".."]) + " }" + text[e + 1:]
+    inner = ", ".join(fields + ([".."] if rest else []))
+    return text[:k] + ("{ " + inner + " }" if inner else "{}") + text[e + 1:]
 
 
 def classify(h):
@@ -637,7 +639,7 @@ class Parser:
             if m:
                 text = text[m.end():]
             if kind == "enum":                              # V { #[doc(hidden)] x: u32, .. }, V(..)
-                text = hide_fields(text)
+                text = hide_fields(text, rest=not any("non_exhaustive" in a for a in attrs))
             if text:
                 out.append((vis, text, self.docs(self.line_of(fstart), self.line_of(pos)),
                             trailing_comment(self.src, min(j + 1, end))))
