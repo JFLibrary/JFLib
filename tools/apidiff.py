@@ -8,7 +8,9 @@
 
 The public API (docs/VERSIONING.md) is what docs/API.md documents and the facade jflib shows: the
 crates of gendoc's CRATES table but REPO_ONLY (codec crates: their root, their re-exports and
-CODEC_EXTRA), every item another crate can name, minus #[doc(hidden)] and #[cfg(test)].  A
+CODEC_EXTRA), every item another crate can name, minus #[doc(hidden)] and #[cfg(test)] (an
+exhaustive enum with hidden variants and a struct a literal builds with hidden pub fields keep
+one `(hidden)` line: a match and a literal must cover them, so the first one counts).  A
 snapshot's lines of a REPO_ONLY crate (0.1.0 still has plugin's) are left out of the comparison.  gendoc's parser reads the sources; this
 file walks the modules again to find each item's public paths and keeps the shortest one, so
 moving an item between modules that are glob re-exported (ui's files) changes nothing.
@@ -67,6 +69,10 @@ ROOT = TOOLS.parent
 SNAP_DIR = ROOT / "docs" / "api"
 SEMVER = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?")
 TYPE_KINDS = ("struct", "enum", "union", "trait", "type")
+# the one line that stands for the #[doc(hidden)] variants of an exhaustive enum and the hidden pub
+# fields of a struct a literal can build: their names are no part of the API, that they are there
+# is (a match without _ and a literal must cover them)
+HIDDEN = "(hidden)"
 
 
 # ---------------------------------------------------------------- versions
@@ -210,6 +216,8 @@ def item_sig(it):
     if it.kind == "macro":
         return f"macro_rules! {it.name}"
     s = bare(it.sig)
+    if it.kind == "struct" and it.body is None:     # a tuple struct: the types of its hidden fields
+        s = gendoc.hide_fields(s, keep_types=tuple_buildable(it))   # where code outside calls S(..)
     if it.kind in ("const", "static"):
         s = re.sub(r"\s*=(?!=).*$", "", s)        # the value is no part of the API
     return s
@@ -223,13 +231,22 @@ def flags_of(it, extra=()):
     f = [cfg_flag(it.cfg)] + list(extra)
     if any(a.startswith("#[deprecated") for a in it.attrs):
         f.append("deprecated")
-    if any("non_exhaustive" in a for a in it.attrs):
+    if gendoc.is_non_exhaustive(it.attrs):
         f.append("non-exhaustive")
     return [x for x in f if x]
 
 
 def hidden(it):
-    return any(re.match(r"#\[doc\s*\(\s*hidden", a) for a in it.attrs)
+    return gendoc.is_hidden(it.attrs)
+
+
+def tuple_buildable(it):
+    """whether code outside can call a tuple struct's constructor: every field pub, no
+    #[non_exhaustive]"""
+    fl = gendoc.field_list(it.sig)
+    if gendoc.is_non_exhaustive(it.attrs) or fl is None or it.sig[fl[0]] != "(":
+        return False
+    return all(re.match(r"pub\b(?!\s*\()", it.sig[f:b].strip()) for a, b, _attrs, f in fl[2] if it.sig[a:b].strip())
 
 
 def derives(it):
@@ -283,6 +300,9 @@ class PathWalk:
         self.seen = {}                  # (id(module), path) -> {id(item)} exported there
         self.trace = []                 # the id sets that collect what add() adds (seen, foreign)
         self.export(crate, crate.root, crate.name)
+        for it, m in exported_macros(crate):    # at the root, also from a hidden or private module
+            if not self.skipped(crate, m):
+                self.add(it, m, f"{crate.name}::{it.name}", crate)
 
     @staticmethod
     def skipped(c, mod):
@@ -322,10 +342,10 @@ class PathWalk:
                     self.add(it, m, f"{path}::{it.name}", c)
             for name, variants in mod.children.items():
                 for ch in variants:
-                    if ch.vis == "pub":
+                    if ch.vis == "pub" and not ch.hidden:
                         self.export(c, ch, f"{path}::{name}")
-            for vis, trees, text in mod.uses:
-                if vis == "pub":
+            for vis, trees, text, hid in mod.uses:
+                if vis == "pub" and not hid:
                     for segs, alias, glob in trees:
                         self.reexport(c, mod, strip_self(segs), alias, glob, path)
         finally:
@@ -344,7 +364,7 @@ class PathWalk:
                 self.cross(c, tc, (dest, via, mod, glob), self.export, tc, target, path)
             elif not glob and len(rest) == 1:
                 self.cross(c, tc, (dest, via, mod, glob), self.mark, tc, target, rest[0], dest)
-            elif not glob and not rest:
+            elif not glob and not rest and not target.hidden:
                 self.cross(c, tc, (dest, via, mod, glob), self.export, tc, target, dest)
 
     def cross(self, c, tc, record, fn, *args):
@@ -392,7 +412,7 @@ class PathWalk:
     @staticmethod
     def imported(mod, name):
         """the path a `use` of mod (not a glob) brings in as `name`, or None"""
-        for _vis, trees, _text in mod.uses:
+        for _vis, trees, _text, _hidden in mod.uses:
             for segs, alias, glob in trees:
                 segs = strip_self(segs)
                 if not glob and segs and (alias or segs[-1]) == name and segs != [name]:
@@ -414,11 +434,12 @@ class PathWalk:
                     self.add(it, m, path, c)
                     found = True
         for ch in mod.children.get(name, ()):
-            self.export(c, ch, path)
+            if not ch.hidden:
+                self.export(c, ch, path)
             found = True
         if found or depth > 8:
             return
-        for vis, trees, text in mod.uses:
+        for _vis, trees, _text, _hidden in mod.uses:
             for segs, alias, glob in trees:
                 segs = strip_self(segs)
                 if not glob and (alias or (segs[-1] if segs else "")) != name:
@@ -431,8 +452,30 @@ class PathWalk:
                         self.cross(c, tc, None, self.mark, tc, target, name, path, depth + 1)
                     elif not glob and len(rest) == 1:
                         self.cross(c, tc, (path, via, mod, False), self.mark, tc, target, rest[0], path, depth + 1)
-                    elif not glob and not rest:
+                    elif not glob and not rest and not target.hidden:
                         self.cross(c, tc, (path, via, mod, False), self.export, tc, target, path)
+
+
+def trait_hidden(walk, c, mod, trait, by_name):
+    """whether the trait an impl in mod (crate c) names is #[doc(hidden)]: the trait of that name
+    the module defines, imports or a path reaches (in c or another crate of CRATES; one outside
+    them, core::fmt::Debug, is not); a bare name that comes in by a glob or the prelude goes by
+    name (by_name: names that only hidden traits of c have)"""
+    segs = [x for x in re.sub(r"<.*", "", trait).strip().split("::") if x]
+    if not segs:
+        return False
+    if len(segs) == 1:
+        here = [t for t in mod.items if t.kind == "trait" and t.name == segs[0]]
+        if here:
+            return all(hidden(t) for t in here)
+        if PathWalk.imported(mod, segs[0]) is None:
+            return segs[0] in by_name
+    for tc, target, rest, _via in walk.targets(c, mod, segs):
+        if tc is not None and len(rest) == 1:
+            found = [t for t in target.items if t.kind == "trait" and t.name == rest[0]]
+            if found:
+                return all(hidden(t) for t in found)
+    return False
 
 
 def best(paths):
@@ -446,7 +489,8 @@ def shows(c, it, mod, kind):
     if kind != "codec":
         return True
     extra = gendoc.CODEC_EXTRA.get(c.name, {})
-    return mod is c.root or id(it) in c.rexp or extra.get(mod.name) == "*" or it.name in extra.get(mod.name, [])
+    return mod is c.root or id(it) in c.rexp or gendoc.is_exported_macro(it) \
+        or extra.get(mod.name) == "*" or it.name in extra.get(mod.name, [])     # a macro: the root's
 
 
 def mod_path(mod):
@@ -478,17 +522,30 @@ def crate_lines(crate, kind="full"):
         if it.kind in ("struct", "union"):
             fields = [f for f in it.fields]
             all_pub = it.body is not None and all(v == "pub" for v, _, _, _ in fields) \
-                and not any("non_exhaustive" in a for a in it.attrs)
+                and not gendoc.is_non_exhaustive(it.attrs)
             out.append((path, it.kind, sig, flags_of(it, ["all-pub"] if all_pub and fields else [])))
-            for vis, text, _, _ in fields:
-                if vis == "pub":
+            some_hidden = False
+            for (vis, text, _, _), attrs in zip(fields, it.field_attrs):
+                if vis == "pub" and gendoc.is_hidden(attrs):
+                    some_hidden = True
+                elif vis == "pub":
                     out.append((f"{path}.{text.split(':')[0].strip()}", "field", bare(text), flags_of(it)))
+            if some_hidden and all_pub:             # a literal must name them: that they are there counts
+                out.append((f"{path}.{HIDDEN}", "field", "#[doc(hidden)] fields", flags_of(it)))
         elif it.kind == "enum":
             out.append((path, "enum", sig, flags_of(it)))
-            for _, text, _, _ in it.fields:
+            some_hidden = False
+            for (_, text, _, _), attrs in zip(it.fields, it.field_attrs):
                 vname = re.match(r"[A-Za-z_]\w*", text)
-                if vname:
+                if vname and gendoc.is_hidden(attrs):
+                    some_hidden = True
+                elif vname:                         # a variant is built outside unless #[non_exhaustive]
+                    ne = gendoc.is_non_exhaustive(attrs)
+                    text = gendoc.hide_fields(text, rest=not ne, keep_types=not ne)
                     out.append((f"{path}::{vname.group(0)}", "variant", re.sub(r"\s*=.*$", "", bare(text)), flags_of(it)))
+            if some_hidden and not gendoc.is_non_exhaustive(it.attrs):
+                # a match without _ must cover them: the first one is a new variant (breaking)
+                out.append((f"{path}::{HIDDEN}", "variant", "#[doc(hidden)] variants", flags_of(it)))
         elif it.kind == "trait":
             out.append((path, "trait", sig, flags_of(it)))
             for m in it.members:
@@ -511,6 +568,10 @@ def crate_lines(crate, kind="full"):
         crates.setdefault(c.name, c)
     own = {it.name for m in crate.all_modules() for it in m.items if it.kind in TYPE_KINDS}
     for c in crates.values():
+        traits = [it for m in c.all_modules() for it in m.items if it.kind == "trait"]
+        # a trait name that comes in by a glob or the prelude: hidden when only hidden traits of
+        # the crate have it (trait_hidden)
+        hidden_traits = {t.name for t in traits if hidden(t)} - {t.name for t in traits if not hidden(t)}
         homes = {}                                  # type name -> {module path}: same name, other type?
         if c is not crate:
             for m in c.all_modules():
@@ -524,17 +585,26 @@ def crate_lines(crate, kind="full"):
                 if it.kind != "impl":
                     continue
                 ty, is_trait = gendoc.impl_type(it.sig)
+                if hidden(it) and not is_trait:
+                    continue                        # its methods are hidden; a hidden impl of a visible
+                                                    # trait still holds (a bound T: Trait relies on it)
+                here_types = gendoc.own_types(c, mod, it.sig)    # the type the impl's path names
+                if here_types and not any(id(x) in shown for _m, x in here_types):
+                    continue                        # a hidden or private type beside a shown namesake
                 cands = types.get((c.name, ty))
                 if not cands and c is crate and is_trait and ty not in own:
                     cands = [mp for (cn, tn), v in types.items() if tn == ty and cn != c.name for mp in v]
                 if not cands:
                     continue
-                here = next((p for m, p in cands if m is mod), None)
+                own_mods = [m for m, _x in here_types] or [mod]
+                here = next((p for m, p in cands if any(m is h for h in own_mods)), None)
                 if here is None and c is not crate and len(homes.get(ty, ())) != 1:
                     continue                        # another crate's type of a name it uses twice
                 tpath = here or cands[0][1]
                 if is_trait:
                     trait = re.split(r"\bfor\b", impl_head(it.sig), maxsplit=1)[0]
+                    if trait_hidden(walk, c, mod, trait, hidden_traits):
+                        continue
                     out.append((tpath, "impl", "impl " + trait.strip(), flags_of(it)))
                     continue
                 for m in it.members:
