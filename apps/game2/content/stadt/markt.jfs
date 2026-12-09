@@ -42,7 +42,7 @@ let tu = st.tuer
 let l = st.l
 model.camera("markt_hoch", [-300, 70, 75], [-255, 0, -14], 50, 1920, 1080)
 model.camera("markt_mittel", [-205, 16, 8], [-262, 4, -12], 58, 1920, 1080)
-model.camera("markt_auge", [-214, 1.7, -2], [-285, 5, 10], 60, 1920, 1080)
+model.camera("markt_auge", [-212, 1.7, 7], [-285, 5, 10], 60, 1920, 1080)
 model.camera("markt_nord", [-282, 1.7, 8], [-222, 6, -44], 60, 1920, 1080)
 model.camera("werkstatt", [tu[0] + l.nx * 9 + l.dx * 3, 1.7, tu[2] + l.nz * 9 + l.dz * 3], [tu[0] - l.dx * 2, 3.2, tu[2] - l.dz * 2], 50, 1920, 1080)
 model.camera("werkstatt_tuer", [tu[0] + l.nx * 3.6 + l.dx * 0.8, 1.7, tu[2] + l.nz * 3.6 + l.dz * 0.8], [tu[0], 1.6, tu[2]], 26, 1920, 1080)

@@ -68,14 +68,16 @@ fn stein(x0, x1, w, xw0, xw1, fb) {
     }
   }
   if len(wb) > 0 { t.push(ht.teil(geom.merge(wb).uv(1), "sandstein", "bruecke pfeiler")) }
-  // das Gesims unter den Brüstungen, die Brüstungen mit Abdeckplatten: über dem Wasser bis auf die Ufer (xw0 .. xw1; an
-  // Land stehen dort oft Häuser an der Gasse)
+  // das Gesims unter den Brüstungen, die Brüstungen mit Abdeckplatten: über dem Wasser bis auf die Kante der Ufer (an Land
+  // stehen dort oft Häuser an der Gasse)
+  let bx0 = xw0 + 0.15
+  let bx1 = xw1 - 0.15
   for sg in [-1, 1] {
     let za = sg > 0 ? w / 2 - 0.45 : -w / 2
     let zb = sg > 0 ? w / 2 : -w / 2 + 0.45
-    t.push(ht.teil(ht.kiste(xw0, deck - 0.45, math.min(za, zb) - (sg < 0 ? 0.12 : 0.0), xw1, deck - 0.2, math.max(za, zb) + (sg > 0 ? 0.12 : 0.0)).bevel(0.02, 1).uv(1), "sandstein", "bruecke gesims"))
-    t.push(ht.teil(ht.kiste(xw0, deck - 0.2, za, xw1, 0.95, zb).uv(1), "sandstein", "bruecke bruestung"))
-    t.push(ht.teil(ht.kiste(xw0, 0.93, za - 0.05, xw1, 1.07, zb + 0.05).bevel(0.02, 1).uv(1), "sandstein_gelb", "bruecke abdeckung"))
+    t.push(ht.teil(ht.kiste(bx0, deck - 0.45, math.min(za, zb) - (sg < 0 ? 0.12 : 0.0), bx1, deck - 0.2, math.max(za, zb) + (sg > 0 ? 0.12 : 0.0)).bevel(0.02, 1).uv(1), "sandstein", "bruecke gesims"))
+    t.push(ht.teil(ht.kiste(bx0, deck - 0.2, za, bx1, 0.95, zb).uv(1), "sandstein", "bruecke bruestung"))
+    t.push(ht.teil(ht.kiste(bx0, 0.93, za - 0.05, bx1, 1.07, zb + 0.05).bevel(0.02, 1).uv(1), "sandstein_gelb", "bruecke abdeckung"))
   }
   // die Oberfläche: die Fahrbahn aus Pflaster in der Mitte, die Gehwege aus Platten auf ihrer Höhe, Bordsteine dazwischen
   let innen = w / 2 - 0.45
