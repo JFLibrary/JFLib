@@ -38,6 +38,7 @@ Leveleditoren); `csg.rs` passt dafür nicht (siehe dort).
 | Boolesche Operationen auf konvexen Zellen (`Solid`), Abschrägen | [`csg.rs`](../lib/geom/src/csg.rs) |
 | exakte Arithmetik: Erweiterungen nach Shewchuk, `orient2d`, Ebenen und ihre Schnittpunkte | [`exact.rs`](../lib/geom/src/exact.rs) |
 | ebene Regionen: Vereinigung, Schnitt, Differenz, XOR, Zerlegung, Schneider (Snap Rounding) | [`region.rs`](../lib/geom/src/region.rs), Tests in [`tests.rs`](../lib/geom/src/tests.rs) |
+| (GAME2 Welle 4b) Vereinfachen für Detailstufen: Kollapse nach quadratischem Fehler, Abweichung messen | [`simplify.rs`](../lib/geom/src/simplify.rs) |
 | (GAME2 Welle 1c) Höhenfelder, die Testlandschaft von Spiel 2 | [`height.rs`](../lib/geom/src/height.rs), Tests in [`apps/render3dtest/terraintest.rs`](../apps/render3dtest/terraintest.rs) (`--test landscape`) |
 | (GAME2 Welle 2c) Unterteilungsflächen: Käfige, Catmull-Clark mit Kanten, Grenzfläche, Bausteine | [`subdiv.rs`](../lib/geom/src/subdiv.rs) |
 | (GAME2 Welle 2c) Gewichte aus dem Skelett: Wärme der Knochen, Regeln, Übertragen, Verformen | [`skin.rs`](../lib/geom/src/skin.rs), [`bvh.rs`](../lib/geom/src/bvh.rs) |
@@ -802,6 +803,34 @@ von `region.rs`), daraus Straßenflächen mit Kreuzungen und gerundeten Ecken al
 Baublöcke dazwischen, Parzellen entlang der Fronten eines Blocks und Brücken über Wasser, dazu die Abfragen der
 Prüfregeln. Aufbau, Entscheidungen, die Schnittstelle für GameCAD und die Tests stehen in
 [GAMECAD.md](GAMECAD.md), Abschnitt „Stand GC3: Geometrie“; die Unit-Tests in `lib/geom/src/tests/plan.rs`.
+
+## Vereinfachen (GAME2 Welle 4b)
+
+`simplify` ([`lib/geom/src/simplify.rs`](../lib/geom/src/simplify.rs)) macht aus einem Mesh eines mit weniger Dreiecken, für
+Detailstufen: Halbkanten-Kollapse auf den Punkten des Meshes (seiner Topologie), gewählt nach dem quadratischen Fehler von
+Garland und Heckbert, in Durchgängen wie der Vereinfacher von meshoptimizer. Ein Kollaps legt einen Punkt auf einen
+Nachbarn; jede Ecke des Punkts nimmt die passende Ecke des Nachbarn, so sind Lage, Normale und UV von allem, was bleibt,
+die des Originals (nichts interpoliert).
+
+- **Was bleibt**: Ränder (eine Kante mit einem Dreieck) und Nähte (eine Kante, an der die zwei Dreiecke andere Ecken ihrer
+  Punkte nehmen: eine UV-Naht, eine harte Kante, eine Materialgrenze, wenn die Teile in einem Mesh liegen) gleiten nur
+  entlang ihrer selbst; ihre Quadriken haben eine Ebene quer zur Kante, so behalten sie ihre Linie. Ein Punkt, an dem
+  Nähte zusammenkommen, ein Fächer, eine Kegelspitze mit einer Normale je Fläche bleibt, wo er ist. `lock_border` hält
+  Ränder ganz fest (Teile, die an ein anderes Mesh stoßen), `lock_seams` die Nähte. Die Umrisse bleiben, weil ein Kollaps
+  kein Dreieck um mehr als etwa 75 Grad dreht und die Link-Bedingung hält (eine geschlossene Fläche bleibt geschlossen).
+- **Ziel oder Fehler**: `Options::new(ziel)` hält bei `ziel` Dreiecken an, `max_error` (Meter) bei dem größten erlaubten
+  Fehler; `drop_below` lässt zusammenhängende Stücke kleiner als dieses Maß (die Diagonale ihrer Box) zuerst ganz fallen
+  (eine Schraube ist in der Ferne nichts, und kein Kollaps macht eine Box kleiner).
+- **`deviation(a, b)`** misst, was eine Vereinfachung geändert hat: den größten Abstand von Proben der einen Fläche zur
+  anderen (über `Bvh::closest`); modeltool macht daraus den Abstand, ab dem eine Stufe gezeigt werden darf (ein Pixel von
+  1080 Zeilen). `lod_chain(m, verhaeltnisse, o)` baut eine Kette auf einmal.
+- **Bitgleich**: + − × ÷ und die korrekt gerundete Wurzel in f64, jede Sortierung mit eindeutigem Schlüssel, kein Hashing:
+  dasselbe Mesh gibt auf jedem Ziel dieselben Bits.
+- **Tests** (`lib/geom/src/tests/simplify.rs`, 9): ein ebenes Gitter wird zwei Dreiecke, eine Kugel bleibt geschlossen und
+  nah, eine UV-Naht und die harten Kanten eines Zylinders bleiben, kleine Stücke fallen nach Maß, feste Ränder bewegen sich
+  nicht, `deviation` gegen eine Rechnung mit roher Kraft, die Fehlergrenze und die Kette, zweimal dieselben Bits.
+- **Gebraucht** von modeltool: die Stufen gruppierter Szenen (`gruppen.rs`), der Zellen (`--zellen --stufen`) und der
+  Pflanzen (`--park`), [RENDER3D.md](RENDER3D.md) für das Zeichnen und Überblenden.
 
 ## Was JFScript braucht
 
