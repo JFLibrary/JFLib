@@ -25,13 +25,13 @@ mat.all()
 // die Materialien der Werkstatt (die übrigen sind die der Stilprobe)
 model.material("dielen", {texture: "boards", color: "#8a6744", color2: "#5e4630", tile: 1.2, wear: 0.5, count: 6, seed: 11})
 model.material("taefelung", {texture: "boards", color: "#5a3c27", color2: "#3f2a1c", tile: 1.0, wear: 0.3, count: 5, seed: 12})
-// Putz innen: kaum verwittert (keine Regenstreifen), und wo der Putz der Stilprobe Stellen hat, an denen die Farbe
-// abgeplatzt ist (der hellere Kalk darunter: helle Flecken an der Wand, je Kachel von 2 m einer), hat er hier den Kalk
-// im Ton des Anstrichs: color2 so, dass der Kalk (halb die aufgehellte Farbe, halb color2) so hell ist wie der Anstrich im
-// Mittel (0,94 der Farbe); das Relief flacher (relief: die Dellen der Stellen standen im Streiflicht der Lampen deutlich
-// hervor), es bleiben flache Dellen
-model.material("wand_innen", {texture: "plaster", color: "#e4d7b8", color2: "#c4b38b", tile: 2.0, wear: 0.1, relief: 0.35, seed: 13})
-model.material("decke_innen", {texture: "plaster", color: "#efeadc", color2: "#c8c1af", tile: 2.5, wear: 0.05, relief: 0.5, seed: 21})
+// Putz innen: kaum verwittert (keine Regenstreifen) und ohne die Stellen, an denen die Farbe abgeplatzt ist (der Putz der
+// Stilprobe hat je Kachel einige: der hellere Kalk darunter in einer Delle mit dunklem Rand, an jeder Wand in derselben
+// Höhe; die Durchsicht der Bilder fand sie als helle Flecken).  Der Samen 5 hat keine (unter den Samen 1 bis 60 je
+// Kachel gezählt), die Decke mit dem Samen 21 auch nicht; und sollte doch eine kommen, hat ihr Kalk den Ton des Anstrichs:
+// color2 so, dass der Kalk (halb die aufgehellte Farbe, halb color2) so hell ist wie der Anstrich im Mittel (0,94 der Farbe)
+model.material("wand_innen", {texture: "plaster", color: "#e4d7b8", color2: "#c4b38b", tile: 2.0, wear: 0.1, seed: 5})
+model.material("decke_innen", {texture: "plaster", color: "#efeadc", color2: "#c8c1af", tile: 2.5, wear: 0.05, seed: 21})
 model.material("nussbaum", {texture: "oak", color: "#5c3b25", tile: 0.8, wear: 0.25, roughness: 0.45, seed: 14})
 model.material("werkbank_holz", {texture: "oak", color: "#a07650", tile: 1.0, wear: 0.55, seed: 15})
 model.material("filz", {texture: "wool", color: "#2f5240", tile: 0.3, wear: 0.3, seed: 16})
