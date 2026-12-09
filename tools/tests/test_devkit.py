@@ -547,6 +547,9 @@ pub struct S2(pub [u8; (2 > 1) as usize], #[doc(hidden)] pub HookTupField);
 pub enum Open2 { A, #[doc(hidden)] HookOpen }
 pub struct Part { pub keep_part: u32, #[doc(hidden)] pub hook_part: u32, private: u32 }
 pub enum Kind3 { #[non_exhaustive] Rec3 { keep_three: u32, #[doc(hidden)] hook_three: u32 } }
+pub enum Kind4 { #[doc(alias = "non_exhaustive")] Rec4 { keep_four: u32, #[doc(hidden)] hook_four: u32 } }
+#[doc(alias = "non_exhaustive")]
+pub enum Kind5 { A, #[doc(hidden)] HookFive }
 #[doc(hidden)]
 impl Clone for Shown { fn clone(&self) -> Self { Shown } }
 #[doc(alias = "a,hidden,b")]
@@ -621,7 +624,7 @@ mod private_inline {
                   "HookEnum", "hook_field", "hook_method", "hook_impl_method", "HookVariant", "hook_member", "hook_macro",
                   "hook_in_module", "hook_reexported", "HookOutside", "hook_inline_mod", "hook_inner_file",
                   "hook_inner_inline", "HookTrait", "hook_secret", "HookTupField", "hook_twin_method", "hook_nested",
-                  "hook_path_method", "hook_three")
+                  "hook_path_method", "hook_three", "hook_four", "HookFive")
         for name in hidden:
             self.assertNotIn(name, text)
         for name in keep:
@@ -645,6 +648,8 @@ mod private_inline {
                      ("demo::Kind::(hidden)", "#[doc(hidden)] variants"),        # an exhaustive enum: one line
                      ("demo::Shown.(hidden)", "#[doc(hidden)] fields"),          # a struct a literal builds: one line
                      ("demo::Kind3::Rec3", "Rec3 { keep_three: u32 }"),          # #[non_exhaustive]: no ..
+                     ("demo::Kind4::Rec4", "Rec4 { keep_four: u32, .. }"),       # a doc alias of that name is no
+                     ("demo::Kind5::(hidden)", "#[doc(hidden)] variants"),       # #[non_exhaustive]
                      ("demo::Shown", "impl Clone")):                             # a hidden impl of a visible trait
             self.assertIn(want, sigs)
         for gone in ("demo::quiet", "demo::q::", "demo::inl", "demo::inner_file", "demo::inner_inline", "demo::Debug",

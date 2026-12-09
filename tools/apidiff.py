@@ -229,7 +229,7 @@ def flags_of(it, extra=()):
     f = [cfg_flag(it.cfg)] + list(extra)
     if any(a.startswith("#[deprecated") for a in it.attrs):
         f.append("deprecated")
-    if any("non_exhaustive" in a for a in it.attrs):
+    if gendoc.is_non_exhaustive(it.attrs):
         f.append("non-exhaustive")
     return [x for x in f if x]
 
@@ -511,7 +511,7 @@ def crate_lines(crate, kind="full"):
         if it.kind in ("struct", "union"):
             fields = [f for f in it.fields]
             all_pub = it.body is not None and all(v == "pub" for v, _, _, _ in fields) \
-                and not any("non_exhaustive" in a for a in it.attrs)
+                and not gendoc.is_non_exhaustive(it.attrs)
             out.append((path, it.kind, sig, flags_of(it, ["all-pub"] if all_pub and fields else [])))
             some_hidden = False
             for (vis, text, _, _), attrs in zip(fields, it.field_attrs):
@@ -530,7 +530,7 @@ def crate_lines(crate, kind="full"):
                     some_hidden = True
                 elif vname:
                     out.append((f"{path}::{vname.group(0)}", "variant", re.sub(r"\s*=.*$", "", bare(text)), flags_of(it)))
-            if some_hidden and not any("non_exhaustive" in a for a in it.attrs):
+            if some_hidden and not gendoc.is_non_exhaustive(it.attrs):
                 # a match without _ must cover them: the first one is a new variant (breaking)
                 out.append((f"{path}::{HIDDEN}", "variant", "#[doc(hidden)] variants", flags_of(it)))
         elif it.kind == "trait":

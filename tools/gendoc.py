@@ -339,6 +339,12 @@ def is_hidden(attrs):
     return False
 
 
+def is_non_exhaustive(attrs):
+    """#[non_exhaustive] among the (squashed) attributes (the attribute itself, not a doc alias
+    or another text holding the word)"""
+    return any(re.match(r"#\[\s*non_exhaustive\s*\]$", a) for a in attrs)
+
+
 def top_commas(c, start, end):
     """the commas of c[start:end] outside brackets; c is lexed (comments and the contents of
     string and char literals blanked, lifetimes kept).  Each bracket kind is tracked on a stack:
@@ -639,7 +645,7 @@ class Parser:
             if m:
                 text = text[m.end():]
             if kind == "enum":                              # V { #[doc(hidden)] x: u32, .. }, V(..)
-                text = hide_fields(text, rest=not any("non_exhaustive" in a for a in attrs))
+                text = hide_fields(text, rest=not is_non_exhaustive(attrs))
             if text:
                 out.append((vis, text, self.docs(self.line_of(fstart), self.line_of(pos)),
                             trailing_comment(self.src, min(j + 1, end))))
