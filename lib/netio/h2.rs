@@ -80,6 +80,18 @@ fn piece(out: &mut VecDeque<u8>) -> Vec<u8> {
     out.drain(..n.min(out.len())).collect()
 }
 
+/// the queue has a frame of the stream's request: its head or its content
+fn queued(out: &VecDeque<u8>, stream: u32) -> bool {
+    let mut at = 0;
+    while let Some(len) = unit(out, at) {
+        if matches!(out.get(at + 3), Some(&(core2::DATA | core2::HEADERS | core2::CONTINUATION))) && (0..4).all(|i| out.get(at + 5 + i) == Some(&stream.to_be_bytes()[i])) {
+            return true;
+        }
+        at += len;
+    }
+    false
+}
+
 /// a field line no server takes (RFC 9113 8.2.1: an uppercase name is malformed, a stream error, no request
 /// to process), without a change to HPACK's table: a literal "X: 1", not indexed
 const NO_REQUEST: [u8; 5] = [0x00, 0x01, b'X', 0x01, b'1'];
@@ -89,17 +101,11 @@ const NO_REQUEST: [u8; 5] = [0x00, 0x01, b'X', 0x01, b'1'];
 /// one the server does not act on, never ended and malformed, with the stream's reset behind it -- a
 /// request its caller was told has timed out is not carried out later
 fn give_up(out: &mut VecDeque<u8>, stream: u32) -> (usize, usize) {
-    let is = |out: &VecDeque<u8>, at: usize| (0..4).all(|i| out.get(at + 5 + i) == Some(&stream.to_be_bytes()[i]));
-    let (mut at, mut any) = (0, false);
-    while let Some(len) = unit(out, at) {
-        any |= is(out, at) && matches!(out.get(at + 3), Some(&(core2::DATA | core2::HEADERS | core2::CONTINUATION)));
-        at += len;
-    }
-    if !any {
+    if !queued(out, stream) {
         return (0, 0);
     }
+    let mut at = 0;
     let (mut frames, mut bytes, mut kept) = (0, 0, VecDeque::with_capacity(out.len() + 16));
-    at = 0;
     while let Some(len) = unit(out, at) {
         let mut f: Vec<u8> = out.range(at..(at + len).min(out.len())).copied().collect();
         at += len;
@@ -430,12 +436,17 @@ impl H2Client {
 
     /// the core's bytes join the queue; unless another thread is writing, this one sends the
     /// queue a piece at a time outside the lock, until it is empty or the deadline has passed
-    /// (the rest waits for the next thread that flushes)
+    /// (the rest waits for the next thread that flushes).  Before each piece the requests whose own
+    /// deadline passed are given up: this thread sends nothing of them, whoever's they are
     fn flush<'a>(&'a self, mut st: MutexGuard<'a, St>, deadline: Option<u64>) -> MutexGuard<'a, St> {
         let out = st.core.take_out();
         st.out.extend(out);
         // a socket that failed takes nothing more; a protocol error's GOAWAY still goes
         while !st.writing && !st.sock_dead && !st.out.is_empty() && deadline.is_none_or(|d| plat::time_us() < d) {
+            H2Client::lapse(&mut st, plat::time_us());
+            if st.out.is_empty() {
+                break;
+            }
             let piece = piece(&mut st.out);
             st.writing = true;
             drop(st);
@@ -449,6 +460,44 @@ impl H2Client {
             self.cv.notify_all();
         }
         st
+    }
+
+    /// requests whose deadline passed and that still have something to send, in the queue or the core (their
+    /// threads have not come to say so): as finish gives them up
+    fn lapse(st: &mut St, now: u64) {
+        let late: Vec<u32> = st.rx.iter().filter(|(id, r)| r.deadline.is_some_and(|d| now >= d) && (st.core.pending(**id) > 0 || queued(&st.out, **id))).map(|(id, _)| *id).collect();
+        for id in late {
+            H2Client::give_up(st, id, now);
+        }
+    }
+
+    /// what of a request has not gone does not go any more (give_up of the queue), and the server hears that the
+    /// stream ended; a stream still open gives its place up
+    fn give_up(st: &mut St, id: u32, now: u64) {
+        let out = st.core.take_out();
+        st.out.extend(out);
+        let (frames, bytes) = give_up(&mut st.out, id);
+        // a place under the server's limit comes free only from a stream still open (one the
+        // core closed freed its place then): no wait for one is moved on by this alone
+        let (was, open) = (H2Client::ready(&st.core), st.core.is_open(id));
+        // the stream goes first, with what of its upload the core still holds: the window the frames below
+        // give back is the other streams', not its own again
+        if open {
+            st.core.reset(id, core2::CANCEL);
+        }
+        if frames > 0 {
+            // (a stream the last of them ended here: the server hears of it, unless it reset it itself)
+            let by_server = st.rx.get(&id).is_some_and(|r| r.reset.is_some());
+            st.core.withdrawn(id, bytes, !open && !by_server);
+        }
+        if open {
+            H2Client::events(st, now);
+            if !was && H2Client::ready(&st.core) {
+                H2Client::place(st, now);
+            }
+        }
+        let out = st.core.take_out();
+        st.out.extend(out);
     }
 
     /// a place under the server's limit is there since `now` (a stream ended, the limit went up, or
@@ -562,6 +611,17 @@ impl H2Client {
         }
     }
 
+    /// a wait ran out of time: what of its request has not gone by now does not go any more, though its caller
+    /// comes to finish it only later (another thread may send the queue before)
+    fn late(st: &mut St, who: Who) -> HttpError {
+        if let Who::Head(id) | Who::Body(id) = who {
+            if st.core.pending(id) > 0 || queued(&st.out, id) {
+                H2Client::give_up(st, id, plat::time_us());
+            }
+        }
+        timed_out()
+    }
+
     /// the timeout of stream id's request
     fn timeout_of(&self, id: u32) -> u32 {
         self.st.lock().rx.get(&id).map_or(self.timeout_ms, |r| r.timeout_ms)
@@ -589,7 +649,7 @@ impl H2Client {
         loop {
             // past the deadline nothing counts as done, an answer that came late neither
             if deadline.is_some_and(|d| plat::time_us() >= d) {
-                return Err(timed_out());
+                return Err(H2Client::late(&mut st, who));
             }
             // quiet past its time before what came now (the read came back late, or another thread
             // read while this one slept): a timeout, before an answer, a place or a later error
@@ -598,7 +658,7 @@ impl H2Client {
                 Who::Place(k) => st.places.get(&k).is_some_and(|p| p.lapsed),
             };
             if lapsed {
-                return Err(timed_out());
+                return Err(H2Client::late(&mut st, who));
             }
             if done(&mut st) {
                 return Ok(st);
@@ -613,7 +673,7 @@ impl H2Client {
             };
             let until = deadline.map_or(quiet, |d| d.min(quiet));
             if now >= until {
-                return Err(timed_out());
+                return Err(H2Client::late(&mut st, who));
             }
             if let Some(r) = on.and_then(|id| st.rx.get_mut(&id)) {
                 r.quiet_until = Some(quiet);
@@ -710,7 +770,7 @@ impl H2Client {
     /// the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
     /// stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
     /// answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
-    /// go again)
+    /// go again).  TimedOut: what of the request has not gone by then does not go any more
     pub fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
         let quiet = self.timeout_of(id);
         let (r, mut st) = match self.wait(deadline, quiet, Who::Head(id), &mut |st| st.rx.get(&id).is_none_or(|r| r.met(true))) {
@@ -780,29 +840,12 @@ impl H2Client {
     /// that waited behind another thread's write is carried out later (give_up)
     pub fn finish(&self, id: u32) {
         let mut st = self.st.lock();
-        let Some(rx) = st.rx.remove(&id) else { return };
+        if !st.rx.contains_key(&id) {
+            return;
+        }
         let now = plat::time_us();
-        let out = st.core.take_out();
-        st.out.extend(out);
-        let (frames, bytes) = give_up(&mut st.out, id);
-        // a place under the server's limit comes free only from a stream still open (one the
-        // core closed freed its place then): no wait for one is moved on by this alone
-        let (was, open) = (H2Client::ready(&st.core), st.core.is_open(id));
-        // the stream goes first, with what of its upload the core still holds: the window the frames below
-        // give back is the other streams', not its own again
-        if open {
-            st.core.reset(id, core2::CANCEL);
-        }
-        if frames > 0 {
-            // (a stream the last of them ended here: the server hears of it, unless it reset it itself)
-            st.core.withdrawn(id, bytes, !open && rx.reset.is_none());
-        }
-        if open {
-            H2Client::events(&mut st, now);
-            if !was && H2Client::ready(&st.core) {
-                H2Client::place(&mut st, now);
-            }
-        }
+        H2Client::give_up(&mut st, id, now);
+        let Some(rx) = st.rx.remove(&id) else { return };
         if st.rx.is_empty() {
             st.idle_from = now;
         }

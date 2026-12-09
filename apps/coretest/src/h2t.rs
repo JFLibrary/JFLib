@@ -1136,6 +1136,28 @@ fn h2_floods(t: &mut T) {
         id += 4;
     }
     t.check(&format!("Rapid Reset with a request answered 431 after each: those earn no reset back ({refused} refused, {heads} answers)"), codes(&s.take_out(), h2::GOAWAY) == alloc::vec![h2::ENHANCE_YOUR_CALM] && (1..=5).contains(&refused) && heads == refused);
+    // withdrawn on a stream still open resets it first: what the core held of it takes none of the window its
+    // frames give back, which another stream uses
+    let mut c = Conn::client(Config::default());
+    // (a server's SETTINGS_INITIAL_WINDOW_SIZE of 1 MiB, its connection's window as it begins)
+    c.push(&fr(h2::SETTINGS, 0, 0, &[0, 4, 0, 16, 0, 0]));
+    let (a, b) = (c.request(&req("POST", "/a"), false).unwrap_or(0), c.request(&req("POST", "/b"), false).unwrap_or(0));
+    let _ = c.take_out();
+    c.send(a, &alloc::vec![1; 200_000]);
+    c.send(b, &alloc::vec![2; 1000]);
+    let sizes = |out: &[u8], id: u32| {
+        let (mut n, mut at) = (0, 0);
+        while at + 9 <= out.len() {
+            let len = (out[at] as usize) << 16 | (out[at + 1] as usize) << 8 | out[at + 2] as usize;
+            n += if out[at + 3] == h2::DATA && out[at + 5..at + 9] == id.to_be_bytes() { len } else { 0 };
+            at += 9 + len;
+        }
+        n
+    };
+    let first = c.take_out();
+    c.withdrawn(a, sizes(&first, a), true);
+    let then = c.take_out();
+    t.eq("Conn::withdrawn of an open stream: its frames and what it held gone, one reset, the window another's (DATA of the two before, after, resets)", ([sizes(&first, a), sizes(&first, b)], [sizes(&then, a), sizes(&then, b)], codes(&then, h2::RST_STREAM)), ([65_535, 0], [0, 1000], alloc::vec![h2::CANCEL]));
     // ... while streams that end normally keep the budget full
     let mut s = raw_server(Config::default());
     let mut e = Encoder::new();
@@ -1998,7 +2020,7 @@ fn h2_client_waits(t: &mut T) {
     // a connection made for a request with a deadline: its preface goes within that (a peer that takes
     // nothing: 100 ms, not the connection's 5 s), and later writes have the connection's timeout
     {
-        let peer = |takes: Takes| WriteFor { say: plat::sync::Mutex::new(Vec::new()), wrote: Arc::new(plat::sync::Mutex::new(Vec::new())), log: Arc::new(plat::sync::Mutex::new(Vec::new())), by: Arc::new(plat::sync::Mutex::new(None)), calls: Arc::new(plat::sync::Mutex::new(Vec::new())), takes };
+        let peer = |takes: Takes| WriteFor { gate: Arc::new((core::sync::atomic::AtomicBool::new(false), core::sync::atomic::AtomicBool::new(true))), say: plat::sync::Mutex::new(Vec::new()), wrote: Arc::new(plat::sync::Mutex::new(Vec::new())), log: Arc::new(plat::sync::Mutex::new(Vec::new())), by: Arc::new(plat::sync::Mutex::new(None)), calls: Arc::new(plat::sync::Mutex::new(Vec::new())), takes };
         let t0 = plat::time_us();
         let r = netio::h2::H2Client::new_by(alloc::boxed::Box::new(peer(Takes::Nothing)), 5000, Some(t0 + 100_000));
         let ms = (plat::time_us() - t0) / 1000;
@@ -2116,75 +2138,76 @@ fn h2_client_waits(t: &mut T) {
             t.check("a large upload's connection", false);
         }
         // a request without a body whose head waits behind another's write until its deadline passed: the head
-        // goes (HPACK needs it), but as none the server takes; the one after it is read right
-        let p = peer(Takes::Pause);
-        let wrote = p.wrote.clone();
-        if let Ok(c) = netio::h2::H2Client::new(alloc::boxed::Box::new(p), 5000) {
+        // goes (HPACK needs it), but as none the server takes; the one after it is read right.  Its thread says so
+        // before the write ends, or comes only after it (the writer sees the deadline itself), or its wait ran out
+        // before it and it lets go only after it (by its timeout, without a deadline)
+        for how in ["given up before the write ended", "its thread late", "its wait over, given up late"] {
+            let p = peer(Takes::Held);
+            let (wrote, gate) = (p.wrote.clone(), p.gate.clone());
+            let Ok(c) = netio::h2::H2Client::new(alloc::boxed::Box::new(p), 5000) else {
+                t.check("a head that waits: the connection", false);
+                break;
+            };
             let fields = |m: &str, path: &str| {
                 let mut h = netio::http::Headers::new();
                 h.set("x-of", path);
                 netio::h2::request_fields(m, "http", "localhost", path, &h)
             };
+            use core::sync::atomic::Ordering::SeqCst;
+            gate.1.store(false, SeqCst);
+            gate.0.store(false, SeqCst);
             let (c2, up) = (c.clone(), fields("POST", "/up"));
             let a = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
                 let _ = c2.open(&up, &alloc::vec![1u8; 60_000], None);
             }));
+            // (the other thread is in its write, held there: this one's waits in the queue)
+            let t2 = plat::time_us();
+            while !gate.0.load(SeqCst) && plat::time_us() - t2 < 5_000_000 {
+                plat::sleep_ms(2);
+            }
+            let entered = gate.0.load(SeqCst);
+            let deadline = (how != "its wait over, given up late").then(|| plat::time_us() + 10_000);
+            let id = c.open_timed(&fields("POST", "/late"), &[], deadline, if deadline.is_some() { 5000 } else { 20 }).unwrap_or(0);
+            let over = || c.head(id, deadline).as_ref().is_err_and(|e| timed_out(&e.0));
             plat::sleep_ms(30);
-            // (the other thread is in its first write of 60 ms: this one's waits in the queue)
-            let deadline = Some(plat::time_us() + 10_000);
-            let late = c.open(&fields("POST", "/late"), &[], deadline).is_ok_and(|id| {
-                let h = c.head(id, deadline);
+            let mut late = how != "its thread late" && over();
+            if how == "given up before the write ended" {
                 c.finish(id);
-                h.as_ref().is_err_and(|e| timed_out(&e.0))
-            });
+            }
+            gate.1.store(true, SeqCst);
             if let Some(a) = a {
                 a.join();
             }
+            if how == "its thread late" {
+                late = over();
+            }
+            c.finish(id);
             let next = c.open(&fields("GET", "/next"), &[], None).is_ok();
             let mut s = Conn::server(Config::default());
             s.push(&wrote.lock());
             let seen: Vec<(u32, Vec<u8>)> = s.take_events().into_iter().filter_map(|e| if let Event::Headers { stream, fields, .. } = e { Some((stream, fields.iter().find(|f| f.name == b"x-of").map(|f| f.value.clone()).unwrap_or_default())) } else { None }).collect();
             let resets = codes(&s.take_out(), h2::RST_STREAM);
-            t.check(&format!("a request given up with its head in the queue is none to the server ({seen:?}, reset {resets:?}), the connection goes on"), late && next && !s.dead() && seen == [(1, b"/up".to_vec()), (5, b"/next".to_vec())] && resets == [h2::PROTOCOL_ERROR]);
-        } else {
-            t.check("a head that waits: the connection", false);
+            t.check(&format!("a request whose deadline passed with its head in the queue is none to the server ({how}; the writer held {entered}, {seen:?}, reset {resets:?}), the connection goes on"), entered && late && next && !s.dead() && seen == [(1, b"/up".to_vec()), (5, b"/next".to_vec())] && resets == [h2::PROTOCOL_ERROR]);
         }
         t.check(&format!("a connection's preface keeps to its request's deadline ({:?} after {ms} ms; past it {:?}; in time {fine}, write timeouts {set:?})", r.as_ref().err().map(|e| format!("{e}")), over.as_ref().err().map(|e| format!("{e}"))), r.as_ref().err().is_some_and(&timed_out) && (80..2000).contains(&ms) && over.as_ref().err().is_some_and(&timed_out) && fine && set.len() == 2 && set[0] <= 1000 && set[1] == 5000);
     }
     // a 204 followed by content in the same read is no answer (the head alone would pass: nobody reads on
     // after a 204); one that ends with its head is
-    for (what, body, want) in [("with content after it", &b"x"[..], None), ("alone", &b""[..], Some(204))] {
-        let Some(l) = bound(t, TcpListener::bind(&local(0)).ok()) else { break };
-        let port = l.local_addr().map_or(0, |a| a.port);
-        let th = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
-            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
-            let mut core = Conn::server(Config::default());
-            let mut buf = alloc::vec![0u8; 32 * 1024];
-            s.set_read_timeout(Some(3000));
-            while let Ok(n @ 1..) = s.read(&mut buf) {
-                core.push(&buf[..n]);
-                if core.take_events().iter().any(|e| matches!(e, Event::Headers { .. })) {
-                    break;
-                }
-            }
-            let mut out = core.take_out();
-            let end = if body.is_empty() { h2::END_STREAM } else { 0 };
-            out.extend(fr(h2::HEADERS, h2::END_HEADERS | end, 1, &block(&mut Encoder::new(), &fields(&[(":status", "204")]))));
-            if !body.is_empty() {
-                out.extend(fr(h2::DATA, h2::END_STREAM, 1, body));
-            }
-            let _ = s.write_all(&out);
-            // until the client is done
-            while matches!(s.read(&mut buf), Ok(1..)) {}
-        }));
-        let mut c = netio::client::Client::new();
-        c.h2c = true;
-        c.timeout_ms = 3000;
-        let r = netio::Url::parse(&format!("http://localhost:{}/", port)).ok_or(HttpError::Bad).and_then(|u| c.get(&u, &Headers::new())).map(|r| r.status);
-        t.check(&format!("h2 client: a 204 {what}: {:?}", r.as_ref().map_err(|e| format!("{e}"))), r.as_ref().ok().copied() == want && (want.is_some() || r.as_ref().is_err_and(|e| !timed_out(e))));
-        if let Some(th) = th {
-            th.join();
+    for (what, body, want) in [("with content after it", &b"x"[..], false), ("alone", &b""[..], true)] {
+        let end = if body.is_empty() { h2::END_STREAM } else { 0 };
+        let mut say = fr(h2::SETTINGS, 0, 0, &[]);
+        say.extend(fr(h2::HEADERS, h2::END_HEADERS | end, 1, &block(&mut Encoder::new(), &fields(&[(":status", "204")]))));
+        if !body.is_empty() {
+            say.extend(fr(h2::DATA, h2::END_STREAM, 1, body));
         }
+        let p = WriteFor { say: plat::sync::Mutex::new(say), wrote: Arc::new(plat::sync::Mutex::new(Vec::new())), log: Arc::new(plat::sync::Mutex::new(Vec::new())), by: Arc::new(plat::sync::Mutex::new(None)), calls: Arc::new(plat::sync::Mutex::new(Vec::new())), gate: Default::default(), takes: Takes::All };
+        let r = netio::h2::H2Client::new(alloc::boxed::Box::new(p), 3000).map_err(|e| (e, false)).and_then(|c| {
+            let id = c.open(&request_fields("GET", "http", "localhost", "/", &Headers::new()), &[], None)?;
+            let h = c.head(id, Some(plat::time_us() + 3_000_000)).map(|h| h.0);
+            c.finish(id);
+            h
+        });
+        t.check(&format!("h2 client: a 204 {what}: {:?}", r.as_ref().map_err(|e| format!("{}", e.0))), if want { matches!(r, Ok(204)) } else { matches!(r, Err((HttpError::Bad, false))) });
     }
     // a server that answers with one 103 and then ends the connection: no hint to go again (the
     // request reached the server)
@@ -2423,7 +2446,7 @@ impl netio::Stream for AgreedH2 {
 /// what a peer takes of a write: all at once (also where 50 ms past the write deadline went by as it was
 /// set), all but 50 ms after the write deadline, nothing (the write timeout passes then), or a byte each
 /// 50 ms, as TCP's write_all waits anew after each part, up to the write deadline, or each write whole
-/// after 60 ms
+/// after 60 ms, or once its gate is open
 #[derive(Clone, Copy, PartialEq)]
 enum Takes {
     All,
@@ -2432,11 +2455,14 @@ enum Takes {
     Nothing,
     Slowly,
     Pause,
+    Held,
 }
 
 /// such a peer, with what it took, the write timeouts set in turn, the write deadline set now and the calls
 /// that write or end
 struct WriteFor {
+    /// Held: a write came to the gate, the gate is open
+    gate: Arc<(core::sync::atomic::AtomicBool, core::sync::atomic::AtomicBool)>,
     /// what it says, once
     say: plat::sync::Mutex<Vec<u8>>,
     wrote: Arc<plat::sync::Mutex<Vec<u8>>>,
@@ -2472,6 +2498,16 @@ impl netio::Stream for WriteFor {
             }
             Takes::Pause => {
                 plat::sleep_ms(60);
+                self.wrote.lock().extend_from_slice(b);
+                Ok(())
+            }
+            Takes::Held => {
+                use core::sync::atomic::Ordering::SeqCst;
+                self.gate.0.store(true, SeqCst);
+                let t0 = plat::time_us();
+                while !self.gate.1.load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+                    plat::sleep_ms(2);
+                }
                 self.wrote.lock().extend_from_slice(b);
                 Ok(())
             }

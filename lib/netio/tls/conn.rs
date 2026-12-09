@@ -394,6 +394,11 @@ impl Out {
         self.len
     }
 
+    /// a copy of the first n bytes (at most all of them)
+    fn peek(&self, n: usize) -> Vec<u8> {
+        self.list.iter().flatten().take(n).copied().collect()
+    }
+
     /// the first n bytes (at most all of them)
     fn take(&mut self, n: usize) -> Vec<u8> {
         let n = n.min(self.len);
@@ -944,6 +949,11 @@ impl Conn {
                 None => (before, after),
             });
         }
+    }
+
+    /// a copy of the first n bytes of what is sealed (they stay until it is known how many went)
+    pub(crate) fn peek_front(&self, n: usize) -> Vec<u8> {
+        self.out.peek(n)
     }
 
     /// the first n bytes of what is sealed (a reader's owed records at the front)

@@ -237,6 +237,7 @@ fn tcp(t: &mut T, ip: IpAddr) {
         t.check(&format!("tcp {} refused", fam), r.is_err_and(|e| e.kind == NetErrorKind::Refused || e.kind == NetErrorKind::TimedOut));
     }
     tcp_write_timeout(t, ip, fam);
+    tcp_write_now(t, ip, fam);
 }
 
 /// the bytes tcp_write_timeout sends (no short period: a part lost or twice shows)
@@ -326,6 +327,45 @@ fn tcp_write_deadline(t: &mut T, ip: IpAddr, fam: &str) {
         }
     }
     t.check(&format!("tcp {} write deadline less than a millisecond away: no write ends before it ({went} of 200 went, {early} ended early)", fam), early == 0 && went > 0);
+}
+
+/// write_now takes what fits at once and never waits: to a peer that does not read it ends with 0 once the buffers
+/// are full, the peer then reads what went, in order; past the write deadline it takes nothing
+fn tcp_write_now(t: &mut T, ip: IpAddr, fam: &str) {
+    let pair = (|| {
+        let l = TcpListener::bind(&SocketAddr::new(ip, 0)).ok()?;
+        let c = TcpStream::connect(&l.local_addr().ok()?, 2000).ok()?;
+        let (p, _) = l.accept_timeout(2000).ok()??;
+        Some((c, p))
+    })();
+    let Some((c, peer)) = pair else { return t.check(&format!("tcp {} write_now: connect", fam), false) };
+    // (while there is room: the deadline alone keeps it from going)
+    c.set_write_deadline(Some(plat::time_us()));
+    let late = c.write_now(b"x").map_err(|e| e.kind);
+    c.set_write_deadline(None);
+    let t0 = plat::time_us();
+    let (mut sent, mut none, mut bad) = (0usize, 0, None);
+    // (a moment of nothing taken, several times: full on both sides)
+    while none < 20 && bad.is_none() && sent < 512 << 20 {
+        let part: Vec<u8> = (sent..sent + 60_000).map(stream_byte).collect();
+        match c.write_now(&part) {
+            Ok(0) => {
+                none += 1;
+                plat::sleep_ms(5);
+            }
+            Ok(n) => (sent, none) = (sent + n, 0),
+            Err(e) => bad = Some(e.kind),
+        }
+    }
+    let ms = (plat::time_us() - t0) / 1000;
+    let _ = c.shutdown_write();
+    peer.set_read_timeout(Some(3000));
+    let (mut got, mut right, mut buf) = (0usize, true, alloc::vec![0u8; 64 << 10]);
+    while let Ok(n @ 1..) = peer.read(&mut buf) {
+        right &= buf[..n].iter().enumerate().all(|(i, &b)| b == stream_byte(got + i));
+        got += n;
+    }
+    t.check(&format!("tcp {} write_now: fills the buffers without waiting ({sent} bytes in {ms} ms, {bad:?}), nothing past the deadline ({late:?}), the peer reads {got} in order", fam), bad.is_none() && none == 20 && sent > 0 && ms < 8000 && late == Ok(0) && got == sent && right);
 }
 
 /// a write timeout bounds each wait for room in the send buffer, not the whole write: write_all

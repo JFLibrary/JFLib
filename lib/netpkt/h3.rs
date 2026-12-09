@@ -707,11 +707,15 @@ impl Conn {
         let room = self.q.writable(stream);
         let mut n = 0;
         if !data.is_empty() {
-            // a frame header of up to 9 bytes, then what fits
-            if room <= 9 {
+            // the frame's header, then what fits behind it; a piece of a few bytes only where the stream's
+            // buffer never has room for more
+            let mut take = data.len().min(room.saturating_sub(2));
+            while take > 0 && 1 + varint_len(take as u64) + take > room {
+                take -= 1;
+            }
+            if take == 0 || (take < data.len() && room <= 9 && self.q.send_capacity() > 9) {
                 return Ok(0);
             }
-            let take = data.len().min(room - 1 - varint_len(room as u64));
             let mut out = Vec::with_capacity(take + 9);
             put_varint(&mut out, DATA);
             put_varint(&mut out, take as u64);

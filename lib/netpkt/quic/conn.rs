@@ -574,6 +574,8 @@ pub struct Stats {
     pub sent_bytes: u64,
     pub recv_bytes: u64,
     pub key_updates: u64,
+    /// a server: the bytes of stream data that came in 0-RTT packets
+    pub early_bytes: u64,
 }
 
 fn token_of(key: &[u8; 32], cid: &[u8]) -> [u8; 16] {
@@ -2152,6 +2154,9 @@ impl Conn {
                 let Some(s) = self.streams.get_mut(&id) else { return Ok(()) };
                 let recv = s.recv.as_mut().ok_or((STREAM_STATE_ERROR, "STREAM on a stream of ours that only sends"))?;
                 let grew = recv.on_data(offset, data, fin).map_err(|c| (c, "STREAM data"))?;
+                if level == Level::Early {
+                    self.stats.early_bytes += data.len() as u64;
+                }
                 self.rx_data += grew;
                 if self.rx_data > self.rx_max_data {
                     return Err((FLOW_CONTROL_ERROR, "more data than MAX_DATA allows"));

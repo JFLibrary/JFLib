@@ -17,7 +17,8 @@
 //   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
 //             set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
 //             of all writes), set_nodelay,
-//             shutdown_write, peer_addr / local_addr, wait_readable(ms), wait_writable(ms)
+//             shutdown_write, peer_addr / local_addr, wait_readable(ms), write_now(buf)
+//             (what the send buffer takes at once, perhaps nothing)
 //   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
 //             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
 //             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
@@ -2322,16 +2323,21 @@ impl TcpStream {
     /// there is room within them -- perhaps a part -- and never waits longer (TimedOut when no room
     /// came), also beside other threads' writes on the same stream
     pub fn write(&self, buf: &[u8]) -> NetResult<usize> {
-        let (ms, by) = (self.write_ms.load(Ordering::Relaxed), self.write_by.load(Ordering::Relaxed));
-        if by != 0 && crate::time_us() >= by {
+        let by = self.write_by.load(Ordering::Relaxed);
+        self.write_until(buf, (by != 0).then_some(by))
+    }
+
+    /// write with the end `by` (None: none)
+    fn write_until(&self, buf: &[u8], by: Option<u64>) -> NetResult<usize> {
+        let ms = self.write_ms.load(Ordering::Relaxed);
+        if passed(by) {
             return Err(timed_out());
         }
-        if ms == 0 && by == 0 {
+        if ms == 0 && by.is_none() {
             return self.sending(None, || sys::send_from(self.s.0, buf)).unwrap_or_else(|| Err(timed_out()));
         }
         // a blocking send of more than the free room would wait until the peer took the rest,
         // however long: only what the socket takes now, and back to the poll when that is nothing
-        let by = (by != 0).then_some(by);
         let end = [(ms != 0).then(|| crate::time_us() + u64::from(ms) * 1000), by].into_iter().flatten().min();
         let mut missed = 0u32;
         loop {
@@ -2355,9 +2361,16 @@ impl TcpStream {
         }
     }
 
-    pub fn write_all(&self, mut buf: &[u8]) -> NetResult<()> {
+    pub fn write_all(&self, buf: &[u8]) -> NetResult<()> {
+        let by = self.write_by.load(Ordering::Relaxed);
+        self.write_all_by(buf, (by != 0).then_some(by))
+    }
+
+    /// write_all with a deadline of its own (time_us; None: none) in place of set_write_deadline's: another
+    /// thread that sets or takes off that one meanwhile changes the writes after this one alone
+    pub fn write_all_by(&self, mut buf: &[u8], by: Option<u64>) -> NetResult<()> {
         while !buf.is_empty() {
-            let n = self.write(buf)?;
+            let n = self.write_until(buf, by)?;
             if n == 0 {
                 return Err(NetError::new(NetErrorKind::Reset, 0));
             }
@@ -2371,9 +2384,19 @@ impl TcpStream {
         self.s.wait(sys::POLLIN, Some(ms))
     }
 
-    /// whether the send buffer has room (a small write goes without waiting), within `ms`
-    pub fn wait_writable(&self, ms: u32) -> NetResult<bool> {
-        self.s.wait(sys::POLLOUT, Some(ms))
+    /// as much of buf as the send buffer takes at once -> how much that is, 0 for nothing: it never waits,
+    /// whatever the write timeout is (0 as well while another thread's blocking write holds the socket,
+    /// and past set_write_deadline's end)
+    pub fn write_now(&self, buf: &[u8]) -> NetResult<usize> {
+        let by = self.write_by.load(Ordering::Relaxed);
+        if by != 0 && crate::time_us() >= by {
+            return Ok(0);
+        }
+        match self.sending(Some(crate::time_us()), || sys::send_now(self.s.0, buf)) {
+            Some(Err(e)) if sys::would_block(&e) => Ok(0),
+            Some(r) => r,
+            None => Ok(0),
+        }
     }
 
     /// no more writes from this side (the peer reads the end)

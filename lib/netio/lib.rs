@@ -105,16 +105,23 @@ pub trait Stream: Send + Sync {
     /// timeout alone, and nobody else can end its write_all, so a call with a deadline over it
     /// (Client::deadline_ms, h2::H2Client::new_by) may return after it, with TimedOut then
     fn set_write_deadline(&self, _by: Option<u64>) {}
+    /// write_all with a deadline of its own in place of set_write_deadline's (which another thread may change
+    /// meanwhile, for the writes after this one).  The default has set_write_deadline's as it is then
+    fn write_all_by(&self, buf: &[u8], _by: Option<u64>) -> NetResult<()> {
+        self.write_all(buf)
+    }
     /// no more writes from this side
     fn shutdown(&self) {}
     /// whether bytes (or the end) can be read within `ms`
     fn wait_readable(&self, _ms: u32) -> bool {
         true
     }
-    /// whether a small write goes without waiting, within `ms` (the default: yes, nobody knows) -- TLS asks
-    /// it before a read sends an answer of its own, so that a peer that takes nothing does not hold the read
-    fn wait_writable(&self, _ms: u32) -> bool {
-        true
+    /// as much of buf as goes without waiting -> how much (0: nothing now); None: this stream cannot do
+    /// that (the default).  TLS sends with it what a read has to answer (a KeyUpdate), so that a peer that
+    /// takes nothing does not hold the read; over a stream without it such an answer goes with the next
+    /// write
+    fn write_now(&self, _buf: &[u8]) -> Option<NetResult<usize>> {
+        None
     }
     /// after read gave Ok(0): whether the peer ended the stream in order.  TLS: only after its
     /// close_notify -- a TCP end without one may be an attacker cutting a body that runs to the
@@ -142,13 +149,16 @@ impl Stream for TcpStream {
     fn set_write_deadline(&self, by: Option<u64>) {
         TcpStream::set_write_deadline(self, by);
     }
+    fn write_all_by(&self, buf: &[u8], by: Option<u64>) -> NetResult<()> {
+        TcpStream::write_all_by(self, buf, by)
+    }
     fn shutdown(&self) {
         let _ = self.shutdown_write();
     }
     fn wait_readable(&self, ms: u32) -> bool {
         TcpStream::wait_readable(self, ms).unwrap_or(true)
     }
-    fn wait_writable(&self, ms: u32) -> bool {
-        TcpStream::wait_writable(self, ms).unwrap_or(true)
+    fn write_now(&self, buf: &[u8]) -> Option<NetResult<usize>> {
+        Some(TcpStream::write_now(self, buf))
     }
 }

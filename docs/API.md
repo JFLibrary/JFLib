@@ -30164,7 +30164,8 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
             set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
             of all writes), set_nodelay,
-            shutdown_write, peer_addr / local_addr, wait_readable(ms), wait_writable(ms)
+            shutdown_write, peer_addr / local_addr, wait_readable(ms), write_now(buf)
+            (what the send buffer takes at once, perhaps nothing)
   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
@@ -30383,11 +30384,16 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
   buf; with one (set_write_timeout), or a deadline (set_write_deadline), it takes what fits once
   there is room within them -- perhaps a part -- and never waits longer (TimedOut when no room
   came), also beside other threads' writes on the same stream
-- **`fn write_all(&self, mut buf: &[u8]) -> NetResult<()>`**
+- **`fn write_all(&self, buf: &[u8]) -> NetResult<()>`**
+- **`fn write_all_by(&self, mut buf: &[u8], by: Option<u64>) -> NetResult<()>`**
+  write_all with a deadline of its own (time_us; None: none) in place of set_write_deadline's: another
+  thread that sets or takes off that one meanwhile changes the writes after this one alone
 - **`fn wait_readable(&self, ms: u32) -> NetResult<bool>`**
   whether data (or the end) is waiting, within `ms`
-- **`fn wait_writable(&self, ms: u32) -> NetResult<bool>`**
-  whether the send buffer has room (a small write goes without waiting), within `ms`
+- **`fn write_now(&self, buf: &[u8]) -> NetResult<usize>`**
+  as much of buf as the send buffer takes at once -> how much that is, 0 for nothing: it never waits,
+  whatever the write timeout is (0 as well while another thread's blocking write holds the socket,
+  and past set_write_deadline's end)
 - **`fn shutdown_write(&self) -> NetResult<()>`**
   no more writes from this side (the peer reads the end)
 - **`fn peer_addr(&self) -> NetResult<SocketAddr>`**
@@ -48081,13 +48087,18 @@ Re-exports: `x509::der`
     over them keep to it.  The default does nothing: a stream of one's own without it has the write
     timeout alone, and nobody else can end its write_all, so a call with a deadline over it
     (Client::deadline_ms, h2::H2Client::new_by) may return after it, with TimedOut then
+  - `fn write_all_by(&self, buf: &[u8], _by: Option<u64>) -> NetResult<()>`
+    write_all with a deadline of its own in place of set_write_deadline's (which another thread may change
+    meanwhile, for the writes after this one).  The default has set_write_deadline's as it is then
   - `fn shutdown(&self)`
     no more writes from this side
   - `fn wait_readable(&self, _ms: u32) -> bool`
     whether bytes (or the end) can be read within `ms`
-  - `fn wait_writable(&self, _ms: u32) -> bool`
-    whether a small write goes without waiting, within `ms` (the default: yes, nobody knows) -- TLS asks
-    it before a read sends an answer of its own, so that a peer that takes nothing does not hold the read
+  - `fn write_now(&self, _buf: &[u8]) -> Option<NetResult<usize>>`
+    as much of buf as goes without waiting -> how much (0: nothing now); None: this stream cannot do
+    that (the default).  TLS sends with it what a read has to answer (a KeyUpdate), so that a peer that
+    takes nothing does not hold the read; over a stream without it such an answer goes with the next
+    write
   - `fn end_is_clean(&self) -> bool`
     after read gave Ok(0): whether the peer ended the stream in order.  TLS: only after its
     close_notify -- a TCP end without one may be an attacker cutting a body that runs to the
@@ -49131,7 +49142,7 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
   stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
   answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
-  go again)
+  go again).  TimedOut: what of the request has not gone by then does not go any more
 - **`fn body(&self, id: u32, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
   the body piece by piece to sink (false from it: stop) -> its length; past max: TooLarge
 - **`fn finish(&self, id: u32)`**
@@ -49182,7 +49193,9 @@ datagram or timer.
   - `connect_ms: u32` -- a client: how long connect waits for the handshake (0: timeout_ms)
   - `connect_by: Option<u64>` -- a client: when connect gives up at the latest (plat::time_us; None: connect_ms alone) --
     an end fixed before the socket and its thread are set up, which their time does not move
-  - `early: bool` -- a client: send 0-RTT when a session allows it (connect returns before the handshake ends)
+  - `early: bool` -- a client: send 0-RTT when a session allows it (connect returns before the handshake ends).  Whoever
+    sees it can send it again (RFC 8446 8): only what does no harm twice -- H3Client sends safe requests
+    in it alone, on a quic::Connection that is the program's to keep to
   - `retry: bool` -- a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
   - `max_conns: usize` -- a server: the connections it keeps at once (more are refused)
   - `new_tokens: bool` -- a server: NEW_TOKEN tokens to its clients, for their next connections
@@ -49322,7 +49335,8 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
 
 - **`fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError>`**
   connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
-  handshake is complete, or at once when 0-RTT goes
+  handshake is complete, or at once when 0-RTT goes (Options::early): safe requests (GET, HEAD,
+  OPTIONS, TRACE) go in it, the others once the handshake is complete
 - **`fn test_connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options, setup: &dyn Fn()) -> (Option<QuicError>, bool)`**
   (tests) connect_told -> its error and whether a datagram went
 - **`fn usable(&self) -> bool`**
@@ -50568,7 +50582,8 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
     its first handshake (peer_certs) for up to 7 days, while the same client_auth trust asks
     for them and takes them again (each resumption checks them).  None: no tickets
   - `early_data: u32` -- 0-RTT (needs tickets): the most bytes of early data a client may send with a ticket; 0
-    (the default): none.  A ticket that allows more than the server takes now is resumed
+    (the default): none.  In QUIC any other value turns it on and is no limit in bytes (its tickets say
+    0xffffffff, RFC 9001 4.6.1; QUIC's flow control bounds the data).  A ticket that allows more than the server takes now is resumed
     without 0-RTT.  Early data can be replayed by an attacker (RFC 8446 8, E.5): the
     server takes it only from a ClientHello within 10 seconds of the ticket's age and the
     first time it comes (Tickets::replay_check), keeps it apart (TlsStream::read_early) and
@@ -59518,8 +59533,9 @@ MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
 - **`fn withdrawn(&mut self, stream: u32, bytes: usize, rst: bool)`**
   DATA frames of a client's request that take_out gave and that went nowhere (an embedder's queue let
   go of them: the request is given up), `bytes` of content in all: they count for the connection's
-  window no more.  Where the last of them ended the stream here, `rst` tells the server so (not one
-  that reset the stream itself); a stream still open is the caller's to reset
+  window no more, which is the other streams' then.  A stream still open is reset first (CANCEL: what
+  the core holds of it goes too); where the last of those frames ended it here, `rst` tells the server so
+  (not one that reset the stream itself)
 - **`fn reset(&mut self, stream: u32, code: u32)`**
   a stream ended from this side (CANCEL, NO_ERROR after a whole answer, ...)
 - **`fn goaway(&mut self, code: u32)`**
@@ -60151,8 +60167,12 @@ NEW_TOKEN_MS: u64 = 86_400_000
 - **`fn retry_token(&self, addr: &Addr, odcid: &[u8], retry_scid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
   a Retry's token for a client at `addr` whose first Initial went to `odcid`, the Retry
   giving it `retry_scid` (its second Initial must go to that one)
+  `nonce`: 12 bytes never used before with this key (random ones; a second token under the same
+  nonce gives both away and lets others be forged)
 - **`fn new_token(&self, addr: &Addr, now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
   a token for NEW_TOKEN (its next connections from the same address skip the Retry)
+  `nonce`: 12 bytes never used before with this key (random ones; a second token under the same
+  nonce gives both away and lets others be forged)
 - **`fn check(&self, token: &[u8], addr: &Addr, now_ms: u64) -> Option<TokenKind>`**
   a token of ours, fresh, for this address (None: not one, another address, too old)
 
@@ -60842,6 +60862,7 @@ in, datagrams out, timers, streams for the program, events
   - `sent_bytes: u64`
   - `recv_bytes: u64`
   - `key_updates: u64`
+  - `early_bytes: u64` -- a server: the bytes of stream data that came in 0-RTT packets
 
 - **`struct First`**
   what a connection's server knows of the client's first Initial

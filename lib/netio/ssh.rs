@@ -876,12 +876,17 @@ impl Channel {
     /// that end already as it begins: TimedOut, nothing taken).  After eof or shutdown: Err (Reset),
     /// and a write waiting then gives up
     pub fn write(&self, data: &[u8]) -> Result<(), SshError> {
+        let by = *self.write_by.lock();
+        self.write_until(data, by)
+    }
+
+    /// write with the end `by` (None: none)
+    fn write_until(&self, data: &[u8], by: Option<u64>) -> Result<(), SshError> {
         let id = self.id;
         let reset = || SshError::Net(NetError::new(NetErrorKind::Reset, 0));
         if self.shut.load(Ordering::Relaxed) {
             return Err(reset());
         }
-        let by = *self.write_by.lock();
         if passed(by) {
             return Err(timed_out());
         }
@@ -998,6 +1003,9 @@ impl Stream for Channel {
     fn set_write_deadline(&self, by: Option<u64>) {
         *self.write_by.lock() = by;
     }
+    fn write_all_by(&self, buf: &[u8], by: Option<u64>) -> NetResult<()> {
+        self.write_until(buf, by).map_err(net)
+    }
     fn shutdown(&self) {
         self.eof();
     }
@@ -1006,10 +1014,24 @@ impl Stream for Channel {
         let d = plat::time_us().saturating_add(ms as u64 * 1000);
         self.inner.wait(Some(d), false, &mut |st| st.chans.get(&id).is_none_or(|b| !b.out.is_empty() || b.eof)).is_ok()
     }
-    fn wait_writable(&self, ms: u32) -> bool {
+    fn write_now(&self, buf: &[u8]) -> Option<NetResult<usize>> {
         let id = self.id;
-        let d = plat::time_us().saturating_add(ms as u64 * 1000);
-        // (nothing of the channel's waits for the window: what is written goes to the socket's writer)
-        self.inner.wait(Some(d), false, &mut |st| st.err.is_some() || !st.core.channel_open(id) || st.core.channel_pending(id) == 0).is_ok()
+        if self.shut.load(Ordering::Relaxed) {
+            return Some(Err(NetError::new(NetErrorKind::Reset, 0)));
+        }
+        if passed(*self.write_by.lock()) {
+            return Some(Ok(0));
+        }
+        // the core takes it behind what waits there (no more than write leaves), the connection's writer thread
+        // sends it
+        Some(self.inner.with(|st| match &st.err {
+            Some(e) => Err(net(e.clone())),
+            None if !st.core.channel_open(id) => Err(NetError::new(NetErrorKind::Reset, 0)),
+            None if st.core.channel_pending(id) > WRITE_QUEUE => Ok(0),
+            None => {
+                st.core.send(id, buf);
+                Ok(buf.len())
+            }
+        }))
     }
 }

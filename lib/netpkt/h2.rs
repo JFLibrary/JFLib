@@ -1432,17 +1432,20 @@ impl Conn {
 
     /// DATA frames of a client's request that take_out gave and that went nowhere (an embedder's queue let
     /// go of them: the request is given up), `bytes` of content in all: they count for the connection's
-    /// window no more.  Where the last of them ended the stream here, `rst` tells the server so (not one
-    /// that reset the stream itself); a stream still open is the caller's to reset
+    /// window no more, which is the other streams' then.  A stream still open is reset first (CANCEL: what
+    /// the core holds of it goes too); where the last of those frames ended it here, `rst` tells the server so
+    /// (not one that reset the stream itself)
     pub fn withdrawn(&mut self, stream: u32, bytes: usize, rst: bool) {
         if self.dead {
             return;
         }
-        self.conn_send += bytes as i64;
-        if rst && !self.streams.contains_key(&stream) {
+        if self.streams.contains_key(&stream) {
+            self.reset(stream, CANCEL);
+        } else if rst {
             self.put(RST_STREAM, 0, stream, &CANCEL.to_be_bytes());
             self.remember(stream);
         }
+        self.conn_send += bytes as i64;
         self.flush_all();
     }
 

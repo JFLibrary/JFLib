@@ -2433,7 +2433,11 @@ fn migration(t: &mut T) {
     n.server().test_frames_from(netpkt::quic::Level::App, &f, b, 60, now);
     let acked_b = counted(&n.server().debug_state()).unwrap_or(0);
     // (two of its packets acknowledged; what asks it counts there)
-    let mut want = out_a - lens.iter().take(2).sum::<u64>() + to.iter().filter(|d| d.1 == caddr()).map(|d| d.0 as u64).sum::<u64>();
+    let two = lens.iter().take(2).sum::<u64>();
+    let Some(rest) = out_a.checked_sub(two) else {
+        return t.check(&format!("quic migration: what is in flight counts on its path: {out_a} bytes out, less than the first two packets ({two})"), false);
+    };
+    let mut want = rest + to.iter().filter(|d| d.1 == caddr()).map(|d| d.0 as u64).sum::<u64>();
     let mut back = None;
     for _ in 0..100 {
         let at = n.server().timeout().unwrap_or(n.now);
@@ -3534,8 +3538,9 @@ pub(crate) fn moved_within(c: &netio::quic::Connection, before: (u32, u32), ms: 
     }
 }
 
-/// serves one connection's streams, each in a thread of its own: "GET /path\r\n", the body
-fn hq_conn(c: Arc<netio::quic::Connection>, www: Option<String>) {
+/// serves one connection's streams, each in a thread of its own: "GET /path\r\n", the body; `say`: a line
+/// for each request that came in 0-RTT
+fn hq_conn(c: Arc<netio::quic::Connection>, www: Option<String>, say: bool) {
     while let Ok(id) = c.accept_stream() {
         let c2 = c.clone();
         let www = www.clone();
@@ -3550,6 +3555,10 @@ fn hq_conn(c: Arc<netio::quic::Connection>, www: Option<String>) {
                 };
                 let line = String::from_utf8_lossy(&req).into_owned();
                 let path = line.strip_prefix("GET ").map(|p| p.trim().split(' ').next().unwrap_or("")).unwrap_or("");
+                // (--quic-serve) a request whose bytes came in 0-RTT packets, for tools/quic_check.py
+                if say && c2.stats().early_bytes >= req.len() as u64 {
+                    plat::write_stdout(format!("early {path}\n").as_bytes());
+                }
                 match hq_body(path, www.as_deref()) {
                     Some(b) => {
                         // the end only after all of it: a part followed by a FIN would read as
@@ -3604,7 +3613,7 @@ pub fn netio_part(t: &mut T) {
                 let c = s2.lock().accept(200);
                 if let Some(c) = c {
                     let c = Arc::new(c);
-                    let _ = plat::thread_spawn(128 * 1024, alloc::boxed::Box::new(move || hq_conn(c, None)));
+                    let _ = plat::thread_spawn(128 * 1024, alloc::boxed::Box::new(move || hq_conn(c, None, false)));
                 }
             }
         }),
@@ -3806,7 +3815,7 @@ pub fn netio_part(t: &mut T) {
             128 * 1024,
             alloc::boxed::Box::new(move || {
                 if let Some(c) = s3.lock().accept(5000) {
-                    hq_conn(Arc::new(c), None);
+                    hq_conn(Arc::new(c), None, false);
                 }
             }),
         );
@@ -3836,7 +3845,7 @@ pub fn serve(port: u16) -> i32 {
         if let Some(c) = srv.accept(0) {
             let c = Arc::new(c);
             let w = www.clone();
-            let _ = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || hq_conn(c, w)));
+            let _ = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || hq_conn(c, w, true)));
         }
     }
 }

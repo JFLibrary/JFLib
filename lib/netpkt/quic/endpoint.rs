@@ -86,11 +86,15 @@ impl Tokens {
 
     /// a Retry's token for a client at `addr` whose first Initial went to `odcid`, the Retry
     /// giving it `retry_scid` (its second Initial must go to that one)
+    /// `nonce`: 12 bytes never used before with this key (random ones; a second token under the same
+    /// nonce gives both away and lets others be forged)
     pub fn retry_token(&self, addr: &Addr, odcid: &[u8], retry_scid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8> {
         self.seal(b'R', addr, odcid, retry_scid, now_ms, nonce)
     }
 
     /// a token for NEW_TOKEN (its next connections from the same address skip the Retry)
+    /// `nonce`: 12 bytes never used before with this key (random ones; a second token under the same
+    /// nonce gives both away and lets others be forged)
     pub fn new_token(&self, addr: &Addr, now_ms: u64, nonce: [u8; 12]) -> Vec<u8> {
         self.seal(b'N', addr, &[], &[], now_ms, nonce)
     }

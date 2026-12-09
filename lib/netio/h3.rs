@@ -153,7 +153,8 @@ pub struct H3Client {
 
 impl H3Client {
     /// connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
-    /// handshake is complete, or at once when 0-RTT goes
+    /// handshake is complete, or at once when 0-RTT goes (Options::early): safe requests (GET, HEAD,
+    /// OPTIONS, TRACE) go in it, the others once the handshake is complete
     pub fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError> {
         H3Client::connect_told(addr, tls, options, &mut None, &|| {})
     }
@@ -206,9 +207,12 @@ impl H3Client {
     /// as open, the request's waits within its own timeout_ms (a client that took the shared
     /// connection with another timeout than the one that made it)
     pub fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)> {
+        // before the handshake's end a request goes in 0-RTT, which whoever sees it can send again: a safe
+        // one alone (RFC 8470 4), the others wait for it
+        let safe = matches!(pseudo(fields, b":method"), Some("GET" | "HEAD" | "OPTIONS" | "TRACE"));
         let id = self
             .inner
-            .wait_until(self.inner.until_ms(deadline, timeout_ms), |st| match st.conn.h.request(fields, body.is_empty()) {
+            .wait_until(self.inner.until_ms(deadline, timeout_ms), |st| match if safe || st.connected { st.conn.h.request(fields, body.is_empty()) } else { Err(H3Error::Blocked) } {
                 Ok(id) => {
                     st.conn.rx.insert(id, Rx { timeout_ms, ..Rx::default() });
                     Some(Ok(id))

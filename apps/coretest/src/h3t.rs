@@ -657,7 +657,11 @@ fn h3_upload(t: &mut T) {
     n.scfg = small;
     n.run(1000);
     let data = pattern(1_000_000);
-    let id = n.c.request(&request("/echo", "POST"), false).unwrap_or(0);
+    let asked = n.c.request(&request("/echo", "POST"), false);
+    let (Some(_), Ok(id)) = (&n.s, &asked) else {
+        return t.check(&format!("h3: a POST of 1 MB: the handshake ({}), the request ({asked:?})", n.s.is_some()), false);
+    };
+    let id = *id;
     let (mut up, mut answered, mut kept, mut whole) = (0, false, Vec::new(), false);
     let (mut echo, mut end, mut rounds, mut most) = (Vec::new(), false, 0, 0);
     let mut buf = alloc::vec![0u8; 16 * 1024];
@@ -926,6 +930,33 @@ fn h3_part(t: &mut T) {
         let bad = [ask(&mut m, &["1"], true), ask(&mut m, &["+1"], false), ask(&mut m, &["1", "2"], false)];
         let good = [ask(&mut m, &["0"], true), ask(&mut m, &[], true), ask(&mut m, &["1"], false)];
         t.check(&format!("h3: a request of content-length 1 that ends with its head, or of none that is a length, is refused before a stream opens ({bad:?}), others go ({good:?})"), bad.iter().all(|r| matches!(r, Err(h3::H3Error::Fields(_)))) && good == [Ok(4), Ok(8), Ok(12)]);
+    }
+    // a server whose send buffer holds 8 bytes: an answer of 5 goes in DATA frames of what fits, to its end
+    {
+        let mut m = Net::new(h3_client(&crate::tlst::pki(97)), crate::tlst::pki(97));
+        m.scfg.send_buffer = 8;
+        m.run(1000);
+        let id = m.c.request(&fl(&[(":method", "GET"), (":scheme", "https"), (":authority", "a"), (":path", "/")]), true).unwrap_or(0);
+        m.run(100);
+        let _ = m.server().take_events();
+        let head = m.server().respond(id, &fl(&[(":status", "200")]), false);
+        let (mut off, mut back, mut end, mut b) = (0, Vec::new(), false, [0u8; 64]);
+        for _ in 0..200 {
+            if off < 5 {
+                off += m.server().send_body(id, &b"hello"[off..], true).unwrap_or(0);
+            }
+            m.run(30);
+            let now = m.now;
+            let _ = m.c.take_events();
+            if let Ok((k, fin)) = m.c.read_body(id, &mut b, now) {
+                back.extend_from_slice(&b[..k]);
+                end = fin;
+            }
+            if end {
+                break;
+            }
+        }
+        t.check(&format!("h3: an answer through a send buffer of 8 bytes (head {head:?}, {off} of 5 taken, {:?} read, end {end})", String::from_utf8_lossy(&back)), head.is_ok() && off == 5 && back == b"hello" && end);
     }
     // a head larger than a stream's send buffer can ever hold: refused for good (not Blocked,
     // which a caller would wait on) before the encoder changes (no section left waiting for an
@@ -2153,6 +2184,45 @@ fn netio_part(t: &mut T) {
             Ok((first, second))
         });
         t.check(&format!("h3 netio: a client that moved while its body came: the handler has its new address ({moved:?})"), matches!(&moved, Ok(((true, a), (true, b))) if *a != 0 && *b != 0 && a != b));
+    }
+    // a client that sends 0-RTT: a safe request goes before the handshake is done (here it never is: nobody
+    // answers), another waits for its end (RFC 8470 4) -- and goes then
+    {
+        use plat::net::{IpAddr, SocketAddr, UdpSocket};
+        let sessions = Arc::new(netio::tls::Sessions::new(8));
+        let tls = || {
+            let mut c = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+            c.sessions = Some(sessions.clone());
+            c
+        };
+        // a ticket of the server's for the next connection
+        let ticket = || {
+            let Ok(c) = netio::h3::H3Client::connect(&addr, tls(), netio::quic::Options::default()) else { return false };
+            let _ = get(&c, "GET", "/10", &[]);
+            let t0 = plat::time_us();
+            while sessions.len() == 0 && plat::time_us() - t0 < 3_000_000 {
+                plat::sleep_ms(5);
+            }
+            sessions.len() > 0
+        };
+        let mut early = netio::quic::Options::default();
+        early.early = true;
+        let mute = UdpSocket::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)).ok();
+        let nobody = mute.as_ref().and_then(|m| m.local_addr().ok()).unwrap_or(addr);
+        let had = ticket();
+        let r = netio::h3::H3Client::connect(&nobody, tls(), early.clone()).map(|c| {
+            ["POST", "PUT", "X-OWN", "GET"].map(|m| {
+                let r = c.open(&netio::h2::request_fields(m, "https", "localhost", "/echo", &netio::http::Headers::new()), &[], Some(plat::time_us() + 150_000));
+                match r {
+                    Ok(_) => "went",
+                    Err((HttpError::Net(e), false)) if e.kind == plat::net::NetErrorKind::TimedOut => "waited",
+                    Err(_) => "failed",
+                }
+            })
+        });
+        let again = ticket();
+        let post = netio::h3::H3Client::connect(&addr, tls(), early).map_err(|e| format!("{e}")).and_then(|c| get(&c, "POST", "/echo", b"late"));
+        t.check(&format!("h3 netio: before the handshake's end a safe request alone goes in 0-RTT (a ticket {had}: POST, PUT, X-OWN, GET {:?}), the others after it (a ticket {again}: {post:?})", r.as_ref().map_err(|e| format!("{e}"))), had && again && r.as_ref().is_ok_and(|r| *r == ["waited", "waited", "waited", "went"]) && post == Ok((200, b"late".to_vec())));
     }
     // a QUIC attempt whose time was over before its first datagram went says so (the server had none to
     // answer in, and is not remembered as silent for it), one the server did not answer says it went

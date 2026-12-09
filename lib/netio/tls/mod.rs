@@ -206,7 +206,8 @@ pub struct ServerConfig {
     /// for them and takes them again (each resumption checks them).  None: no tickets
     pub tickets: Option<Arc<Tickets>>,
     /// 0-RTT (needs tickets): the most bytes of early data a client may send with a ticket; 0
-    /// (the default): none.  A ticket that allows more than the server takes now is resumed
+    /// (the default): none.  In QUIC any other value turns it on and is no limit in bytes (its tickets say
+    /// 0xffffffff, RFC 9001 4.6.1; QUIC's flow control bounds the data).  A ticket that allows more than the server takes now is resumed
     /// without 0-RTT.  Early data can be replayed by an attacker (RFC 8446 8, E.5): the
     /// server takes it only from a ClientHello within 10 seconds of the ticket's age and the
     /// first time it comes (Tickets::replay_check), keeps it apart (TlsStream::read_early) and
@@ -303,6 +304,8 @@ pub struct TlsStream {
     write_by: Mutex<Option<u64>>,
     /// the read timeout inner has now (u32::MAX: none)
     inner_read_ms: core::sync::atomic::AtomicU32,
+    /// inner cannot write without waiting (Stream::write_now said so): reads send nothing
+    no_now: core::sync::atomic::AtomicBool,
 }
 
 /// a thread in the transport's write (Conn::writing).  One that leaves it by a panic the program catches
@@ -333,7 +336,7 @@ impl Drop for Writing<'_> {
 impl TlsStream {
     fn new(inner: Box<dyn Stream>, conn: Conn) -> TlsStream {
         let none = || core::sync::atomic::AtomicU32::new(u32::MAX);
-        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), write_by: Mutex::new(None), inner_read_ms: none() }
+        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), write_by: Mutex::new(None), inner_read_ms: none(), no_now: core::sync::atomic::AtomicBool::new(false) }
     }
 
     /// Before the next read of inner in a read with a timeout (read_ms, begun at t0): past it,
@@ -418,8 +421,8 @@ impl TlsStream {
     }
 
     /// a writer's records sealed -> where they end (its result is theirs, not that of records sealed
-    /// after them) and the write deadline it has
-    fn seal(&self, data: &[u8]) -> NetResult<(u64, Option<u64>)> {
+    /// after them); `by`: its write deadline
+    fn seal(&self, data: &[u8], by: Option<u64>) -> NetResult<u64> {
         let mut c = self.conn.lock();
         // the stream broke on a write before (looked at with the connection locked, under which an
         // error is noted): nothing more is sealed
@@ -429,18 +432,18 @@ impl TlsStream {
         // past the write deadline nothing is sealed either (and no record number used): the
         // transport would take none of it, which is an error of the stream's for good, while a write
         // that has not begun leaves it whole
-        let by = *self.write_by.lock();
         if by.is_some_and(|by| plat::time_us() >= by) {
             return Err(NetError::new(NetErrorKind::TimedOut, 0));
         }
         c.write_plain(data).map_err(to_net)?;
-        Ok((c.writer_sealed(), by))
+        Ok(c.writer_sealed())
     }
 
     /// (tests) the two steps of a write apart: its records sealed -> where they end, then sent
     #[doc(hidden)]
     pub fn test_seal(&self, data: &[u8]) -> NetResult<u64> {
-        self.seal(data).map(|s| s.0)
+        let by = *self.write_by.lock();
+        self.seal(data, by)
     }
 
     #[doc(hidden)]
@@ -461,7 +464,9 @@ impl TlsStream {
     /// blocks (its deadline would pass), and that writer leaves once its own records went; a read
     /// sends it then (owed_turn), or the next write or the end of the stream does, still in order.
     /// (A KeyUpdate's answer has to go before the next application data alone, RFC 8446 4.6.3.)  Only
-    /// while the transport has room for it: a read does not wait for a peer that takes nothing
+    /// what the transport takes at once (Stream::write_now), perhaps a part of a record: the rest stays
+    /// where it is, at the front, and goes before all else -- a read does not wait for a peer that takes
+    /// nothing
     fn try_flush(&self) -> Result<(), TlsError> {
         self.send_out(true, None, None)
     }
@@ -469,9 +474,10 @@ impl TlsStream {
     /// Before a read of inner: what reads sealed while a writer wrote goes now if that one left; while
     /// it has not, bytes are waited for in short turns, so it goes soon after -> false: none came in
     /// this turn (look again).  (A stream of inner whose wait_readable does not wait: with its next
-    /// bytes)
+    /// bytes; one without write_now: with the next write)
     fn owed_turn(&self, t0: u64, read_ms: u32) -> NetResult<bool> {
-        if !self.conn.lock().owing() {
+        let no_now = || self.no_now.load(core::sync::atomic::Ordering::Relaxed);
+        if no_now() || !self.conn.lock().owing() {
             return Ok(true);
         }
         let spent = plat::time_us().saturating_sub(t0) / 1000;
@@ -479,7 +485,7 @@ impl TlsStream {
             return Err(NetError::new(NetErrorKind::TimedOut, 0));
         }
         let _ = self.try_flush();
-        if !self.conn.lock().owing() {
+        if no_now() || !self.conn.lock().owing() {
             return Ok(true);
         }
         let rest = if read_ms == u32::MAX { OWED_TURN_MS } else { OWED_TURN_MS.min((read_ms as u64 - spent) as u32) };
@@ -503,15 +509,18 @@ impl TlsStream {
     /// A stream a read found broken by the peer (Conn::dying): whoever leaves last ends it (end_dying).
     fn send_out(&self, reader: bool, upto: Option<u64>, by: Option<u64>) -> Result<(), TlsError> {
         let mut c = self.conn.lock();
-        // a reader looks first whether the transport has room
-        let mut room = !reader;
         let r = loop {
-            if upto.is_some_and(|end| c.sent_ok() >= end) || (c.unsent() == 0 && upto.is_none() && !c.writing) {
+            if upto.is_some_and(|end| c.sent_ok() >= end) {
                 break Ok(());
             }
+            // (before the look whether anything is left: a flush whose own write failed has nothing left
+            // either, and is no success -- the handshake's last one least of all)
             if let Some(e) = self.werr.lock().clone() {
                 c.discard_out();
                 break Err(TlsError::Net(e));
+            }
+            if c.unsent() == 0 && upto.is_none() && !c.writing {
+                break Ok(());
             }
             let left_ms = by.map(|by| by.saturating_sub(plat::time_us()).div_ceil(1000).min(u32::MAX as u64) as u32);
             if left_ms == Some(0) {
@@ -539,16 +548,34 @@ impl TlsStream {
             if take == 0 {
                 break Ok(());
             }
-            if !room {
-                // (with the turn taken: no writer fills the transport between this look and the write)
+            if reader {
+                // what goes at once; the bytes leave the queue by what the transport took of them
+                let (out, start) = (c.peek_front(take), c.taken());
                 c.writing = true;
                 drop(c);
-                room = self.inner.wait_writable(0);
+                let mut held = Writing { s: self, upto, over: false };
+                let r = self.inner.write_now(&out);
+                held.over = true;
                 c = self.conn.lock();
                 c.writing = false;
                 self.wrote.notify_all();
-                if !room {
-                    break Ok(());
+                match r {
+                    None => {
+                        self.no_now.store(true, core::sync::atomic::Ordering::Relaxed);
+                        break Ok(());
+                    }
+                    Some(Ok(n)) => {
+                        let n = n.min(out.len());
+                        c.take_front(n);
+                        c.note_sent(start + n as u64);
+                        if n < out.len() {
+                            break Ok(());
+                        }
+                    }
+                    Some(Err(e)) => {
+                        *self.werr.lock() = Some(e);
+                        c.discard_out();
+                    }
                 }
                 continue;
             }
@@ -557,7 +584,8 @@ impl TlsStream {
             c.writing = true;
             drop(c);
             let mut held = Writing { s: self, upto, over: false };
-            let r = self.inner.write_all(&out);
+            // (its own deadline, as it was sealed with: another thread may change the stream's meanwhile)
+            let r = self.inner.write_all_by(&out, by);
             held.over = true;
             c = self.conn.lock();
             c.writing = false;
@@ -584,10 +612,14 @@ impl TlsStream {
 
     /// a fatal error's end (RFC 8446 6.2: the alert, then the connection closes), by the read that found it
     /// or the writer that was in its way and leaves last: the alert if the transport has room for it (a
-    /// peer that takes nothing gets the end alone), then the transport's end -- also where the program
-    /// keeps the stream after the error
+    /// peer that takes nothing gets the end alone; a transport without write_now is written to as by any
+    /// writer, it is the last thing it gets), then the transport's end -- also where the program keeps the
+    /// stream after the error
     fn end_dying(&self) {
         let _ = self.try_flush();
+        if self.no_now.load(core::sync::atomic::Ordering::Relaxed) {
+            let _ = self.flush();
+        }
         self.inner.shutdown();
     }
 
@@ -775,7 +807,12 @@ impl Stream for TlsStream {
     }
 
     fn write_all(&self, data: &[u8]) -> NetResult<()> {
-        let (end, by) = self.seal(data)?;
+        let by = *self.write_by.lock();
+        self.write_all_by(data, by)
+    }
+
+    fn write_all_by(&self, data: &[u8], by: Option<u64>) -> NetResult<()> {
+        let end = self.seal(data, by)?;
         self.send_out(false, Some(end), by).map_err(to_net)
     }
 
@@ -809,10 +846,6 @@ impl Stream for TlsStream {
             return true;
         }
         self.inner.wait_readable(ms)
-    }
-
-    fn wait_writable(&self, ms: u32) -> bool {
-        self.inner.wait_writable(ms)
     }
 
     fn alpn(&self) -> Option<String> {

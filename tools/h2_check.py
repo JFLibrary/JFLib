@@ -156,7 +156,7 @@ def curl_side(t, plain, tls, ca):
         r, got = fetch(flags, "/stream")
         t.check(r.returncode == 0 and r.stdout == b"200 2" and got == STREAM, f"curl {name}: a streamed answer", f"{len(got)} bytes, sha256 {sha(got)[:16]}, {r.stdout[:40]!r}, status {r.returncode} " + r.stderr[-200:].decode(errors="replace"))
         r = run(base + flags + ["-I", url + "/big"])
-        t.check(r.returncode == 0 and b"HTTP/2 200" in r.stdout and b"content-length: 2000000" in r.stdout.lower(), f"curl {name}: HEAD", r.stdout[:200] + r.stderr[-200:])
+        t.check(r.returncode == 0 and b"HTTP/2 200" in r.stdout and re.findall(rb"(?mi)^content-length:[ \t]*([^\r\n]*?)[ \t]*\r?$", r.stdout) == [b"2000000"], f"curl {name}: HEAD", r.stdout[:200] + r.stderr[-200:])
         old = ["--http1.1"] + [f for f in flags if f not in ("--http2", "--http2-prior-knowledge")]
         r, got = fetch(old, "/big")
         t.check(r.returncode == 0 and r.stdout == b"200 1.1" and got == BIG, f"curl {name}: HTTP/1.1 on the same port", f"{len(got)} bytes, {r.stdout[:40]!r}, status {r.returncode} " + r.stderr[-200:].decode(errors="replace"))

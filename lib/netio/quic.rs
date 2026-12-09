@@ -77,7 +77,9 @@ pub struct Options {
     /// a client: when connect gives up at the latest (plat::time_us; None: connect_ms alone) --
     /// an end fixed before the socket and its thread are set up, which their time does not move
     pub connect_by: Option<u64>,
-    /// a client: send 0-RTT when a session allows it (connect returns before the handshake ends)
+    /// a client: send 0-RTT when a session allows it (connect returns before the handshake ends).  Whoever
+    /// sees it can send it again (RFC 8446 8): only what does no harm twice -- H3Client sends safe requests
+    /// in it alone, on a quic::Connection that is the program's to keep to
     pub early: bool,
     /// a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
     pub retry: bool,

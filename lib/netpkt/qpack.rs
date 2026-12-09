@@ -221,8 +221,8 @@ fn str_len(b: &[u8], n: u32, max: usize) -> Result<Option<usize>, ()> {
     if len > if first & (1 << n) != 0 { max.saturating_mul(4) } else { max } {
         return Err(());
     }
-    // (get_int read within b: k <= b.len(); no sum that may overflow on a 32-bit target)
-    Ok((len <= b.len() - k).then_some(k + len))
+    // (get_int read within b: k <= b.len(); the sum only once it is known to lie within b)
+    Ok((len <= b.len() - k).then(|| k + len))
 }
 
 /// reads a string whose H bit is bit n of its first byte -> (bytes, length read)

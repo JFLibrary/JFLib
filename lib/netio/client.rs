@@ -387,8 +387,11 @@ impl Stream for Bounded<'_> {
     fn wait_readable(&self, ms: u32) -> bool {
         self.s.wait_readable(ms)
     }
-    fn wait_writable(&self, ms: u32) -> bool {
-        self.s.wait_writable(ms)
+    fn write_now(&self, buf: &[u8]) -> Option<plat::net::NetResult<usize>> {
+        self.s.write_now(buf)
+    }
+    fn write_all_by(&self, buf: &[u8], by: Option<u64>) -> plat::net::NetResult<()> {
+        self.s.write_all_by(buf, by)
     }
     fn end_is_clean(&self) -> bool {
         self.s.end_is_clean()
@@ -758,7 +761,11 @@ impl Pool {
         let now = plat::time_us();
         let (found, gone) = {
             let mut l = self.lists.lock();
-            l.idle.retain(|c| now.saturating_sub(c.since_us) < self.idle_ms as u64 * 1000);
+            // (what goes is dropped after the lock, which every kind's requests need: a stream of a program's
+            // own connector may take its time to end)
+            let (keep, old): (Vec<_>, Vec<_>) = core::mem::take(&mut l.idle).into_iter().partition(|c| now.saturating_sub(c.since_us) < self.idle_ms as u64 * 1000);
+            l.idle = keep;
+            let mut gone: Vec<Gone> = old.into_iter().map(Gone::H1).collect();
             let mut found = None;
             while let Some(i) = l.idle.iter().rposition(|c| c.key == key) {
                 let c = l.idle.remove(i);
@@ -767,8 +774,10 @@ impl Pool {
                     found = Some((c.conn, c.via));
                     break;
                 }
+                gone.push(Gone::H1(c));
             }
-            (found, self.trim(&mut l, false))
+            gone.extend(self.trim(&mut l, false));
+            (found, gone)
         };
         drop(gone);
         found

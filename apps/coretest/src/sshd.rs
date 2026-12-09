@@ -684,6 +684,22 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         },
         Err(e) => t.check(&format!("a slow socket: {}", e), false),
     }
+    // write_now on a channel: taken at once and echoed, nothing past the write deadline, an error after eof
+    match flaky().map(|(c, _)| c).and_then(|mut c| c.auth_password(USER, PASSWORD).and_then(|_| c.session(None, Run::Shell)).map(|ch| (c, ch))) {
+        Ok((_c, ch)) => {
+            let _ = read_until(&ch, b"sshd> ");
+            let st: &dyn Stream = &ch;
+            let first = st.write_now(b"jetzt\n");
+            let back = read_until(&ch, b"jetzt\n");
+            st.set_write_deadline(Some(plat::time_us()));
+            let late = st.write_now(b"x");
+            st.set_write_deadline(None);
+            ch.eof();
+            let after = st.write_now(b"x");
+            t.check(&format!("a channel's write_now: {first:?}, past the deadline {late:?}, after eof {:?}", after.as_ref().map(|r| r.is_err())), first == Some(Ok(6)) && back == b"jetzt\n" && late == Some(Ok(0)) && matches!(after, Some(Err(_))));
+        }
+        Err(e) => t.check(&format!("a channel's write_now: {}", e), false),
+    }
     // the same socket under a write deadline: the write ends by it whatever the write time is, one
     // that begins after it takes nothing, and without it writes go on as before
     match flaky() {

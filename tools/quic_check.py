@@ -438,6 +438,8 @@ def aioquic_side(t, tmp):
             continue
         ca = tmp / "ca.pem"
         try:
+            # (its reader's thread may not start: the server is stopped all the same)
+            said = Output(srv)
             r = py("client", port, ca, "plain", "/5000000", "/1", "/100000")
             got_all(t, "aioquic client: 5 MB, 1 byte, 100 KB" + tag, r, ["/5000000", "/1", "/100000"])
             t.check(f"retries {int(retry)}\n" in r.stdout, f"aioquic client: {'a Retry came first' if retry else 'no Retry came'}" + tag, r.stdout[-300:])
@@ -452,6 +454,8 @@ def aioquic_side(t, tmp):
             r = py("client", port, ca, "early", "/2000", "/4000")
             got_all(t, "aioquic client: 0-RTT", r, ["/2000", "/4000"])
             t.check("early True" in r.stdout, "aioquic client: the 0-RTT data was taken", r.stdout[-300:] + r.stderr[-300:])
+            # (the request itself: netio's server counts the stream bytes that came in 0-RTT packets)
+            t.check(said.until(lambda s: "early /4000\n" in s, 5) and said.text().count("early ") == 1, "aioquic client: its request came to netio in 0-RTT", said.text()[-300:])
             r = py("client", port, ca, "keyupdate", "/100000", "/2000000", "/3000")
             got_all(t, "aioquic client: a key update after the first answer, 2 MB under the new keys", r, ["/100000", "/2000000", "/3000"])
             t.check("keyphase 0 1" in r.stdout, "aioquic client: packets went out under the next key phase", r.stdout[-300:])
