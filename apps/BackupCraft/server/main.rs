@@ -301,7 +301,15 @@ fn serve() -> i32 {
     if let Some(r) = &db.recovery().repaired {
         out(&format!("Datenbank repariert: {}\n", r));
     }
-    let set_up = db.get(ctx::C_META, "server").and_then(|v| v.get("setup").and_then(|x| x.as_bool())).unwrap_or(false);
+    // read so that a page that cannot be read is an error (Store::get gives None): it must not
+    // pass for a server not set up, which may make new keys
+    let mut set_up = false;
+    if let Err(e) = db.write(|view, _| {
+        set_up = view.get(ctx::C_META, "server")?.and_then(|v| v.get("setup").and_then(|x| x.as_bool())).unwrap_or(false);
+        Ok::<(), datastore::StoreError>(())
+    }) {
+        return fail(&format!("{} (Datenbank {}; mit --repair wird gerettet, was sich lesen lässt)", e, plat::fs::join(&data, "db")));
+    }
     let keys = match Keys::load(&keydir, !set_up) {
         Ok(k) => k,
         Err(e) => return fail(&format!("{} -- ein eingerichteter Server startet nicht ohne seine Schlüssel", e)),
@@ -329,8 +337,11 @@ fn serve() -> i32 {
         out(&format!("SHA-256: {}\n", pki.ca_fingerprint()));
         return 0;
     }
-    Ops::interrupt_stale(&db);
-    interrupt_sessions(&db);
+    // a damaged page found here, or a write whose outcome is unknown, would refuse every later
+    // write: stop before serving
+    if let Err(e) = Ops::interrupt_stale(&db).and_then(|_| interrupt_sessions(&db)).and_then(|_| db.writable()) {
+        return fail(&format!("{} (Datenbank {}; mit --repair wird gerettet, was sich lesen lässt)", e, plat::fs::join(&data, "db")));
+    }
     let ctx = Arc::new(Ctx {
         data: data.clone(),
         db,
@@ -410,12 +421,13 @@ fn agent_of(ctx: &Ctx, cert: &netio::x509::Cert) -> Option<String> {
 }
 
 /// sessions (and their jobs) that were running when the server stopped
-fn interrupt_sessions(db: &Store) {
+fn interrupt_sessions(db: &Store) -> Result<(), datastore::StoreError> {
     use bc_proto::model::{Session, SessionStatus};
     let t = util::now();
     let mut jobs = alloc::collections::BTreeSet::new();
-    let _ = db.write(|data, tx| {
-        for (id, v) in data.get(ctx::C_SESSIONS).into_iter().flatten() {
+    db.write(|view, tx| {
+        // (through the sessions without holding them all)
+        view.scan(ctx::C_SESSIONS, core::ops::Bound::Unbounded, |id, v| {
             if let Some(mut s) = Session::from_json(v) {
                 if s.status == SessionStatus::Running {
                     s.status = SessionStatus::Failed;
@@ -425,16 +437,17 @@ fn interrupt_sessions(db: &Store) {
                     tx.put(ctx::C_SESSIONS, id, s.to_json());
                 }
             }
-        }
-        for (id, v) in data.get(C_JOBS).into_iter().flatten() {
-            if jobs.contains(id) || bc_proto::j::str_of(v, "last_status") == "running" {
-                let mut v = v.clone();
+            true
+        })?;
+        for (id, mut v) in view.list(C_JOBS)? {
+            if jobs.contains(&id) || bc_proto::j::str_of(&v, "last_status") == "running" {
                 v.insert("last_status", bc_proto::j::Value::string("failed"));
-                tx.put(C_JOBS, id, v);
+                tx.put(C_JOBS, &id, v);
             }
         }
         Ok::<(), datastore::StoreError>(())
-    });
+    })
+    .map(|_| ())
 }
 
 /// the scheduler: due jobs start, expired tokens and old operations go (every 15 s)

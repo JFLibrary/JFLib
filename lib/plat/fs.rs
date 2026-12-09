@@ -2414,17 +2414,23 @@ mod apl {
         let out = list_stream(dir, &|name| lstat(&super::join(path, name)).and_then(|m| m.kind).unwrap_or(FileKind::Other));
         // SAFETY: our stream.
         unsafe { ffi::closedir(dir) };
-        Some(out)
+        out
     }
 
     // the entries of an open stream; `unknown`: the kind of an entry the file system does not
-    // name (d_type 0)
-    fn list_stream(dir: *mut core::ffi::c_void, unknown: &dyn Fn(&str) -> FileKind) -> Vec<DirEntry> {
+    // name (d_type 0) -> None when readdir failed (it returns NULL at the end and on an error;
+    // errno, cleared before, tells them apart: a list that may lack entries is no listing)
+    fn list_stream(dir: *mut core::ffi::c_void, unknown: &dyn Fn(&str) -> FileKind) -> Option<Vec<DirEntry>> {
         let mut out = Vec::new();
         loop {
+            // SAFETY: __error returns the calling thread's errno slot, always valid.
+            unsafe { *ffi::__error() = 0 };
             // SAFETY: an open stream; the entry stays valid until the next readdir.
             let e = unsafe { ffi::readdir(dir) };
             if e.is_null() {
+                if ffi::errno() != 0 {
+                    return None;
+                }
                 break;
             }
             // SAFETY: e is an entry of this stream with d_namlen bytes of name; no reference to the
@@ -2445,7 +2451,7 @@ mod apl {
                 out.push(DirEntry { name, kind });
             }
         }
-        out
+        Some(out)
     }
 
     pub fn read_link(path: &str) -> Option<String> {
@@ -2762,7 +2768,7 @@ mod apl {
             let out = list_stream(dir, &|name| self.lstat(name).and_then(|m| m.kind).unwrap_or(FileKind::Other));
             // SAFETY: our stream (closes the descriptor).
             unsafe { ffi::closedir(dir) };
-            Some(out)
+            out
         }
 
         pub fn open_file(&self, name: &str) -> Option<crate::File> {
