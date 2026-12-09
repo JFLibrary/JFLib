@@ -850,8 +850,15 @@ impl Conn {
         n
     }
 
+    /// nothing more comes: the connection is over, or the peer closed its side (in TLS 1.3 this one may go on
+    /// writing then)
     pub fn closed(&self) -> bool {
         self.state == State::Closed || self.peer_closed
+    }
+
+    /// the connection is over both ways
+    pub(crate) fn over(&self) -> bool {
+        self.state == State::Closed
     }
 
     /// the peer sent close_notify (an orderly end, not a cut connection)

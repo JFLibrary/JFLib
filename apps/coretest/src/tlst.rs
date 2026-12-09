@@ -89,6 +89,7 @@ pub fn run(t: &mut T) {
     many_requests_one_answer(t);
     finished_that_does_not_go(t);
     last_word(t);
+    half_close(t);
     answer_without_room(t);
     fatal_error_ends_the_transport(t);
     nothing_sealed_after_an_error(t);
@@ -1288,10 +1289,11 @@ fn fatal_error_ends_the_transport(t: &mut T) {
     }
 }
 
-/// a transport without write_now whose writes, once `armed`, take nothing: TimedOut after the write timeout it has
-/// then (10 s without one)
+/// a transport without write_now and deadlines whose writes, once `armed`, take a byte each `each` ms, the write
+/// timeout it has (10 s without one) beginning again with each; one longer than that takes nothing
 struct Stalls {
     tcp: TcpStream,
+    each: u32,
     armed: Arc<core::sync::atomic::AtomicBool>,
     write_ms: core::sync::atomic::AtomicU32,
 }
@@ -1302,11 +1304,18 @@ impl Stream for Stalls {
     }
     fn write_all(&self, buf: &[u8]) -> plat::net::NetResult<()> {
         use core::sync::atomic::Ordering::SeqCst;
-        if self.armed.load(SeqCst) {
-            plat::sleep_ms(self.write_ms.load(SeqCst).min(10_000));
-            return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+        if !self.armed.load(SeqCst) {
+            return self.tcp.write_all(buf);
         }
-        self.tcp.write_all(buf)
+        for b in buf.chunks(1) {
+            let ms = self.write_ms.load(SeqCst).min(10_000);
+            plat::sleep_ms(ms.min(self.each));
+            if ms < self.each {
+                return Err(plat::net::NetError::new(plat::net::NetErrorKind::TimedOut, 0));
+            }
+            self.tcp.write_all(b)?;
+        }
+        Ok(())
     }
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
         self.write_ms.store(write_ms.unwrap_or(u32::MAX), core::sync::atomic::Ordering::SeqCst);
@@ -1323,21 +1332,23 @@ impl Stream for Stalls {
 /// a connection's last word, then the transport's end, by the read that ended it, while the program only keeps the
 /// stream: the answer to the close_notify of a TLS 1.2 peer over a transport with write_now, one without and
 /// beside a held writer; over one that takes nothing the end alone, soon (1 s, or what the read has left), for
-/// that and for a fatal error's alert
+/// that and for a fatal error's alert, and over one that takes a byte at a time what went by then
 fn last_word(t: &mut T) {
     use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
     let p = pki(74);
     // (a record of 2 bytes: header 5, type 1, tag 16; the writer's of 100 before it)
     const ALERT: usize = 24;
     for (what, close, over, read_ms, want, ms) in [
-        ("TCP", true, "tcp", None, ALERT, 0..700),
-        ("a transport without write_now", true, "both", None, ALERT, 0..700),
-        ("a held writer before it", true, "gate", None, 122 + ALERT, 0..700),
-        ("a transport that takes nothing", true, "stalls", None, 0, 900..2500),
-        ("a transport that takes nothing, a write timeout of 100 ms", true, "stalls 100", None, 0, 80..700),
-        ("a transport that takes nothing, a write deadline of 200 ms", true, "stalls by", None, 0, 100..800),
-        ("a transport that takes nothing", false, "stalls", None, 0, 900..2500),
-        ("a transport that takes nothing, a read of 300 ms", false, "stalls", Some(300), 0, 150..800),
+        ("TCP", true, "tcp", None, ALERT..=ALERT, 0..700),
+        ("a transport without write_now", true, "both", None, ALERT..=ALERT, 0..700),
+        ("a held writer before it", true, "gate", None, 122 + ALERT..=122 + ALERT, 0..700),
+        ("a transport that takes a byte each 90 ms", true, "slow", None, 3..=15, 900..1600),
+        ("a transport that takes a byte each 90 ms", false, "slow", None, 3..=15, 900..1600),
+        ("a transport that takes nothing", true, "stalls", None, 0..=0, 900..2500),
+        ("a transport that takes nothing, a write timeout of 100 ms", true, "stalls 100", None, 0..=0, 80..700),
+        ("a transport that takes nothing, a write deadline of 200 ms", true, "stalls by", None, 0..=0, 100..800),
+        ("a transport that takes nothing", false, "stalls", None, 0..=0, 900..2500),
+        ("a transport that takes nothing, a read of 300 ms", false, "stalls", Some(300), 0..=0, 150..800),
     ] {
         let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) else { return t.check("a last word: the port", false) };
         let addr = l.local_addr().unwrap_or(SocketAddr::new(IpAddr::LOCALHOST_V4, 0));
@@ -1381,7 +1392,7 @@ fn last_word(t: &mut T) {
                 "tcp" => Box::new(tcp),
                 "both" => Box::new(Both(Arc::new(tcp))),
                 "gate" => Box::new(SeqGate { tcp, s: gate.clone() }),
-                _ => Box::new(Stalls { tcp, armed: armed.clone(), write_ms: core::sync::atomic::AtomicU32::new(u32::MAX) }),
+                _ => Box::new(Stalls { tcp, each: if over == "slow" { 90 } else { u32::MAX }, armed: armed.clone(), write_ms: core::sync::atomic::AtomicU32::new(u32::MAX) }),
             };
             tls::connect(inner, ccfg).ok()
         });
@@ -1433,7 +1444,60 @@ fn last_word(t: &mut T) {
         let (seen, r) = (*end.lock(), *read.lock());
         drop(c);
         let right = r.is_some_and(|(r, took)| (if close { r == Ok(0) } else { r.is_err() }) && ms.contains(&took));
-        t.check(&format!("a connection's last word over {what} ({}): the peer gets it and the end ({r:?}, {seen:?} of {want} bytes)", if close { "the answer to a TLS 1.2 close_notify" } else { "a fatal error's alert" }), right && held && seen == Some((want, true)));
+        t.check(&format!("a connection's last word over {what} ({}): the peer gets it and the end ({r:?}, {seen:?} of {want:?} bytes)", if close { "the answer to a TLS 1.2 close_notify" } else { "a fatal error's alert" }), right && held && seen.is_some_and(|(n, eof)| eof && want.contains(&n)));
+    }
+}
+
+/// a TLS 1.3 peer's close_notify ends its side alone (RFC 8446 6.1): after the end a read sees, this side still
+/// writes, and its own shutdown ends the connection then -- over TCP and over a transport without write_now
+fn half_close(t: &mut T) {
+    let p = pki(75);
+    for plain in [false, true] {
+        let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) else { return t.check("a half-close: the port", false) };
+        let addr = l.local_addr().unwrap_or(SocketAddr::new(IpAddr::LOCALHOST_V4, 0));
+        let (seen, scfg) = (Arc::new(plat::sync::Mutex::new(None)), ServerConfig::new(p.server.clone()));
+        let s2 = seen.clone();
+        let th = plat::thread_spawn(0, Box::new(move || {
+            let Ok(Some((s, _))) = l.accept_timeout(5000) else { return };
+            s.set_read_timeout(Some(5000));
+            let tcp = Arc::new(s);
+            let Ok(s) = tls::accept(Box::new(Both(tcp.clone())), scfg) else { return };
+            let _ = s.write_all(b"all of it");
+            s.shutdown();
+            let (mut b, mut n) = ([0u8; 4096], 0);
+            let eof = loop {
+                match tcp.read(&mut b) {
+                    Ok(0) => break true,
+                    Ok(k) => n += k,
+                    Err(_) => break false,
+                }
+            };
+            *s2.lock() = Some((n, eof));
+        }));
+        let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+        let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+            tcp.set_read_timeout(Some(5000));
+            let inner: Box<dyn Stream> = if plain { Box::new(Both(Arc::new(tcp))) } else { Box::new(tcp) };
+            tls::connect(inner, ccfg).ok()
+        });
+        let r = c.map(|c| {
+            let (mut b, mut got) = ([0u8; 64], Vec::new());
+            let end = loop {
+                match c.read(&mut b) {
+                    Ok(0) => break true,
+                    Ok(n) => got.extend_from_slice(&b[..n]),
+                    Err(_) => break false,
+                }
+            };
+            let wrote = [c.write_all(&[1u8; 100]), c.write_all(&[2u8; 100])].map(|r| r.map_err(|e| e.kind));
+            c.shutdown();
+            (got == b"all of it" && end, wrote)
+        });
+        if let Some(th) = th {
+            th.join();
+        }
+        // (two records of 100 bytes and the close_notify)
+        t.eq(&format!("a TLS 1.3 peer closed its side: this one reads the end and still writes{} (read, written, what the peer got)", if plain { ", without write_now" } else { "" }), (r, *seen.lock()), (Some((true, [Ok(()); 2])), Some((2 * 122 + 24, true))));
     }
 }
 

@@ -50795,6 +50795,8 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
   that do no harm twice); what is not read here comes first from read_plain once the
   handshake is done
 - **`fn closed(&self) -> bool`**
+  nothing more comes: the connection is over, or the peer closed its side (in TLS 1.3 this one may go on
+  writing then)
 - **`fn peer_closed(&self) -> bool`**
   the peer sent close_notify (an orderly end, not a cut connection)
 - **`fn test_force_status(&mut self)`**
