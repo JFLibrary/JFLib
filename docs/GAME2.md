@@ -1842,12 +1842,21 @@ Zweig `claude/g2w5` (Basis af1548c4b): die Zweige `claude/g2w5-spiel`, `claude/g
   45 Grad, steiler als die 40 Grad von Spiel 2.  Vorher trug ihn der Rand des Gehwegs, der bündig über die Fase ragte (eben
   die Fläche, die flimmerte).  Jetzt ist die Fase flach (6 mm auf 3 cm, 11 Grad) und die Stirn reicht 2 mm über den Gehweg;
   die Oberkante bleibt 8 mm darüber.  Eine Probe mit bündiger Kante bestand, die flache Fase besteht ebenso.
+- **Die Zäune im Weiler**: die volle Testreihe fand in `modeltool/waende.uis` (Erlenried, Zelle 4,6) einen Befund der
+  Passung: der Stamm einer Kastanie des Plans auf dem Dorfplatz (580, 770) steckte 53 mm tief im Vorderzaun eines Hofs.
+  Erst die beiden Zweige zusammen: b machte den Stamm der Kastanie dicker (0,36 -> 0,5 m, mit dem Wurzelanlauf unten
+  0,73 m), c zog die Zäune vorn ohne Blick auf die Bäume vor der Front.  Jetzt lassen die Zäune vorn (`weiler.jfs`:
+  `_zaun_frei`, in `hof_bauen` und `wiese_bauen`) 1 m um jeden Baum des Plans an der Parzelle frei.  Die ganze Stadt
+  danach (`stadt_zellen.py`, Release-Build, Windows): 72 Zellen, 905 Häuser, 478 Höfe, 42,5 Millionen Dreiecke,
+  2 701 Instanzen, **0 Zellen mit Befund** (20 min).
 
 Prüfsummen auf diesem Stand, gleich unter Windows und Linux (WSL):
 
 - modeltool: Zeile 1 `ff9e060c8233c600`, Zeile 2 (Stilprobe) `a374e8c1599a5e30` (beide unverändert), Zeile 3 `stadt
-  checksum=0736222e8314984d results=19734663` (die Seiten, Höfe und Reklamen von c, die Maße der Pflanzen von b, der flache
-  Bordstein), Zeile 4 `pflanzen checksum=0c0398cc7a7dbcfd results=2420774` (b).
+  checksum=cf0ebaee5f34a01e results=19734663` (die Seiten, Höfe und Reklamen von c, die Maße der Pflanzen von b, der flache
+  Bordstein; vor den Zäunen des Weilers `0736222e8314984d` mit ebenso vielen Werten: der Markt baut sich gleich, die Zeile
+  zählt den Brennstoff des Skripts mit, und den kosten die neuen Zeilen von `weiler.jfs` beim Import), Zeile 4 `pflanzen
+  checksum=0c0398cc7a7dbcfd results=2420774` (b).
 - `game2 --sums`: `nachbau=006df978590d9e47` (a), `welt=c882b89c23aef972` (values=2649; mit bündiger Kante war es a's
   `868298f554fb85f2`, die Figur steigt jetzt über die flache Fase).  Die Zellen des Marktviertels in Version 2:
   `zellen checksum=e6d6f6877dbc3721` (welt.txt).

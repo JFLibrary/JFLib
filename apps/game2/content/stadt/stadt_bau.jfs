@@ -420,7 +420,10 @@ fn weiler_bauen(b, vergeben) {
     if !sp.im(b, mx, mz) || !im_weiler(mx, mz) { continue }
     // (die Bäume des Plans auf der Parzelle: der Hof und die Wiese lassen um sie Platz)
     let pb = [q.at for q in plan.trees if _in_ringen([p.ring], q.at[0], q.at[1])]
-    let w = len(p.lots) > 0 && p.use != "yard" ? weiler.hof_bauen(p, vergeben, pb) : weiler.wiese_bauen(p, pb)
+    // (nach Welle 4: die Zäune vorn lassen um die Bäume des Plans eine Lücke, auch um die knapp vor der Front, auf dem
+    // Dorfplatz; die Zäune prüfen nur die, die ihnen näher als 1 m kommen)
+    let zb = [q.at for q in plan.trees if math.abs(q.at[0] - mx) < 60 && math.abs(q.at[1] - mz) < 60]
+    let w = len(p.lots) > 0 && p.use != "yard" ? weiler.hof_bauen(p, vergeben, pb, zb) : weiler.wiese_bauen(p, pb, zb)
     let welt = w.r.welt
     let l = w.r.l
     let ort = fn(x, z) { return [w.r.a[0] + l.dx * x + l.nx * z, w.r.a[1] + l.dz * x + l.nz * z] }

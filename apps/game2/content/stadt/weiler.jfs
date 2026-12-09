@@ -209,12 +209,41 @@ fn _lokal(rr, q) {
   return [qx * rr.l.dx + qz * rr.l.dz, qx * rr.l.nx + qz * rr.l.nz]
 }
 
+// (nach Welle 4) so weit bleibt ein Zaun von der Mitte eines Baums des Plans: der Stamm mit seinem Wurzelanlauf misst
+// unten höchstens 1,45 * stamm_r (die Kastanie 0,73 m); ein Baum auf dem Dorfplatz steht oft knapp vor der Front
+let ZAUN_FREI = 1.0
+
+/// ein Zaun entlang x bei z von x0 bis x1 (hof.zaun), mit einer Lücke um jeden Baum baeume ([[x, z], ..] im Bezug), der ihm
+/// näher als ZAUN_FREI käme; Stücke unter 0,3 m fallen weg
+fn _zaun_frei(x0, z, x1, h, baeume) {
+  let stuecke = [[x0, x1]]
+  for q in baeume {
+    let dz = math.abs(q[1] - z)
+    if dz >= ZAUN_FREI { continue }
+    let w = math.sqrt(ZAUN_FREI * ZAUN_FREI - dz * dz)
+    let neu = []
+    for s in stuecke {
+      if q[0] + w <= s[0] || q[0] - w >= s[1] { neu.push(s) } else {
+        if q[0] - w - s[0] >= 0.3 { neu.push([s[0], q[0] - w]) }
+        if s[1] - (q[0] + w) >= 0.3 { neu.push([q[0] + w, s[1]]) }
+      }
+    }
+    stuecke = neu
+  }
+  let t = []
+  for s in stuecke {
+    for q in hof.zaun(s[0], z, s[1], z, h) { t.push(q) }
+  }
+  return t
+}
+
 /// Ein Bauernhof auf der Parzelle p (mit Bauplätzen): das Wohnhaus vorn links (die Grammatik der Stadt, Fachwerk, der
 /// Giebel zur Straße), der Stall vorn rechts längs der Grenze, die Scheune quer hinten (auf einer Parzelle unter 30 m Tiefe
 /// keine), der Hof dazwischen mit Misthaufen, Brunnen, Wagen und Holz, vorn ein Tor, wo zwischen Haus und Stall Platz ist;
-/// um die Bäume des Plans auf der Parzelle (baeume: [[x, z], ..] in der Stadt) bleibt 1,2 m frei.
+/// um die Bäume des Plans auf der Parzelle (baeume: [[x, z], ..] in der Stadt) bleibt 1,2 m frei; die Zäune vorn lassen
+/// um die Bäume des Plans an der Parzelle (zaun_baeume, in der Stadt, auch die davor) eine Lücke.
 /// {teile, bauten [{teile, name, mitte}], baeume, r}
-fn hof_bauen(p, vergeben, plan_baeume = []) {
+fn hof_bauen(p, vergeben, plan_baeume = [], zaun_baeume = []) {
   let an = anlage(p)
   let rr = an.rr
   let W = rr.W
@@ -299,17 +328,19 @@ fn hof_bauen(p, vergeben, plan_baeume = []) {
   if tr - tl >= 4.4 {
     let tb = 3.4
     let tx = (tl + tr) / 2 - tb / 2
+    let zb = [_lokal(rr, q) for q in zaun_baeume]
     for q in hof.tor(tb, 1.8) { t.push(ht.teil(q.m.move(tx, 0, -0.6), q.mat, q.name)) }
-    for q in hof.zaun(tl, -0.6, tx - 0.32, -0.6, 1.3) { t.push(q) }
-    for q in hof.zaun(tx + tb + 0.32, -0.6, tr, -0.6, 1.3) { t.push(q) }
+    for q in _zaun_frei(tl, -0.6, tx - 0.32, 1.3, zb) { t.push(q) }
+    for q in _zaun_frei(tx + tb + 0.32, -0.6, tr, 1.3, zb) { t.push(q) }
   }
   return {teile: t, bauten: bauten, baeume: [], r: rr}
 }
 
 /// Eine Wiese oder ein Garten auf einer Parzelle ohne Bauplätze im Weiler: Obstbäume auf der Wiese (die Krone ganz auf der
 /// Parzelle, keiner näher als 6 m an einem Baum des Plans: plan_baeume [[x, z], ..] in der Stadt) oder Beete (nicht unter
-/// ihnen), vorn ein Zaun mit einer Pforte.  {teile, bauten, baeume, r}
-fn wiese_bauen(p, plan_baeume = []) {
+/// ihnen), vorn ein Zaun mit einer Pforte (mit einer Lücke um die Bäume des Plans an der Parzelle: zaun_baeume, in der
+/// Stadt).  {teile, bauten, baeume, r}
+fn wiese_bauen(p, plan_baeume = [], zaun_baeume = []) {
   let rr = rahmen(p)
   let W = rr.W
   let T = rr.T
@@ -351,7 +382,8 @@ fn wiese_bauen(p, plan_baeume = []) {
   }
   // vorn ein Lattenzaun mit einer Pforte in der Mitte
   let pf = W / 2 - 0.5
-  for q in hof.zaun(0.3, -0.6, pf, -0.6, 1.1) { t.push(q) }
-  for q in hof.zaun(pf + 1.0, -0.6, W - 0.3, -0.6, 1.1) { t.push(q) }
+  let zb = [_lokal(rr, q) for q in zaun_baeume]
+  for q in _zaun_frei(0.3, -0.6, pf, 1.1, zb) { t.push(q) }
+  for q in _zaun_frei(pf + 1.0, -0.6, W - 0.3, 1.1, zb) { t.push(q) }
   return {teile: t, bauten: [], baeume: baeume, r: rr}
 }

@@ -97,7 +97,8 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   hinten quer die Scheune (verputzter Bruchstein mit Lüftungsschlitzen, das Tor zum Hof, Giebel aus Fachwerk), dazwischen der
   Hof aus Erde mit Misthaufen, Ziehbrunnen, Leiterwagen und Holz, vorn ein Hoftor, wo Platz ist; die Parzellen ohne Bauplätze
   sind Obstwiesen oder Gärten mit Zaun und Pforte. Die Dorfstraße hat statt Bordsteinen ein Bankett aus Erde, die Ränder Kies.
-  Bäume des Plans auf einer Parzelle bleiben frei; ihr Platz rechnet mit den Bauten des Hofs.
+  Bäume des Plans auf einer Parzelle bleiben frei; ihr Platz rechnet mit den Bauten des Hofs. Die Zäune vorn lassen 1 m um
+  jeden Baum des Plans frei, auch um die knapp vor der Front auf dem Dorfplatz (der Stamm mit seinem Wurzelanlauf).
 - **Die Stilprobe** steht auf dem Sonderbau der Werkstatt (`clock_workshop`, 27,4 x 10 m an der Ecke der Südseite des Markts
   zur Hafnergasse): Eckhaus an der Gasse, Giebelhaus, die Werkstatt des Großonkels (hinter der Tür der leere Raum von 7,2 x
   6,5 x 2,75 m für Welle 4a), zweites Giebelhaus; das Straßenschild „Hafnergasse" am Eckhaus.
