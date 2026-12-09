@@ -145,7 +145,7 @@ fn locks(t: &mut T, srv: &SftpSrv) {
     }
     let l2 = format!("{}/snapshots/l2.snap", p);
     srv.set_file(&l2, b"2");
-    if let Some(a) = store_of(srv, p, quick(), "lock: a replacement losing its lock") {
+    if let Some(a) = store_of(srv, p, quick(), "lock: a REMOVE cut off while the lock was taken") {
         let a = a.with_lock_times(every);
         let g = a.lock();
         srv.fault(Fault::RemoveLost);
@@ -171,7 +171,9 @@ fn locks(t: &mut T, srv: &SftpSrv) {
     // the old one stays aside, not moved back; the next holder puts it back
     srv.set_extensions(false, true);
     let r1 = format!("{}/snapshots/r1.snap", p);
-    if let Some(a) = store_of(srv, p, quick(), "lock: a replacement whose old one stays aside") {
+    let aside_store = store_of(srv, p, quick(), "lock: a replacement whose old one stays aside");
+    let prepared = aside_store.is_some();
+    if let Some(a) = aside_store {
         let a = a.with_lock_times(every);
         let g = a.lock();
         let first = a.put(Kind::Snapshot, "r1", b"old");
@@ -183,9 +185,13 @@ fn locks(t: &mut T, srv: &SftpSrv) {
         drop(g);
     }
     srv.set_extensions(true, true);
-    let g = ss(srv, p).lock();
-    t.check("sftp lock: ... the next holder puts it back", g.is_ok() && srv.file(&r1).as_deref() == Some(&b"old"[..]) && !srv.files(&format!("{}/tmp", p)).iter().any(|f| f.contains(".old.")));
-    drop(g);
+    // (only where the replacement above ran: without its session there is nothing to put back,
+    // and the failed session is reported at the end)
+    if prepared {
+        let g = ss(srv, p).lock();
+        t.check("sftp lock: ... the next holder puts it back", g.is_ok() && srv.file(&r1).as_deref() == Some(&b"old"[..]) && !srv.files(&format!("{}/tmp", p)).iter().any(|f| f.contains(".old.")));
+        drop(g);
+    }
     for f in srv.files(&format!("{}/tmp", p)) {
         srv.remove(&f);
     }
