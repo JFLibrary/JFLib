@@ -1,294 +1,71 @@
-// Stadt 1, das Marktviertel (Spiel 2, Welle 3b): der Markt einer erfundenen Kleinstadt im Sommer 1912 mit den Häusern um
-// ihn, drei Straßen, die ihn für einen Block verlassen (die Bahnhofstraße nach Westen, die Schloßstraße nach Osten, die
-// Brückengasse nach Süden zum Fluss), der Straßenbahn Bahnhof - Markt - Schloß, dem Brunnen, Laternen, Bänken.  An der
-// Ecke zur Brückengasse steht die Stilprobe (Eckhaus, Giebelhaus, die Werkstatt des Großonkels, das zweite Giebelhaus),
-// die Werkstatt mit einem Ladenraum hinter der Tür (betreten wird er in Welle 4a).  Die Parzellen des Rathauses und der
-// Kirche bleiben leer (Kies und Grenzsteine; gebaut in Welle 4c).
+// Das Marktviertel (Spiel 2, Welle 4c): der Markt der Stadt aus dem Plan (GameCAD, Entwurf 2: stadtplan.jfs), mit den
+// Häusern an ihm und eine Zeile dahinter, die kleine Szene der Prüfungen (modeltool --test stadt, die dritte Zeile von
+// modeltool --checksum).  Gebaut wird wie die ganze Stadt (stadt.jfs) von stadt_bau.jfs: der Boden der vier Zellen, die
+// den Bereich berühren, die Häuser der Parzellen mit ihrer Front in ihm, die Stilprobe an der Ecke zur Hafnergasse (die
+// Werkstatt des Großonkels mit dem leeren Raum hinter der Tür, eingerichtet in Welle 4a), das Rathaus am Markt, die
+// Straßenbahn mit der Haltestelle „Markt", Brunnen, Denkmal, Laternen, Bänke.
 //
-// Eine Szene wie ../stilprobe/strassenecke.jfs: die Teile der Modelle an ihrem Platz im Bezug des Viertels (plan_markt.jfs:
-// x nach Osten, z nach Süden, der Gehweg bei y = 0).  Der Plan steht in plan_markt.jfs (nur Daten), die Häuser baut die
-// Grammatik (haus.jfs), die Böden strassen.jfs, die Möbel moebel.jfs, die Bahn bahn.jfs.
 //   modeltool markt.jfs --no-images                    bauen und prüfen (Passung: model.expect_fit)
 //   modeltool --szene markt.jfs --out DIR              die Bilder im Bild von Spiel 2 (sample_look.rs)
 
 let F = import("farben.jfs")
-let ht = import("../stilprobe/haus_teile.jfs")
-let eck = import("../stilprobe/eckhaus_bau.jfs")
-let gieb = import("../stilprobe/giebelhaus_bau.jfs")
-let laden = import("../stilprobe/ladenhaus_bau.jfs")
-let plan = import("plan_markt.jfs")
-let haus = import("haus.jfs")
-let strassen = import("strassen.jfs")
-let moebel = import("moebel.jfs")
-let bahn = import("bahn.jfs")
-let fs = import("fassade.jfs")
+let sb = import("stadt_bau.jfs")
+let sp = import("stadtplan.jfs")
 
-model.name("Stadt 1: der Markt")
+model.name("Stadt 2: der Markt aus dem Plan")
 F.all()
 
-// ---- Statistik je Zelle von 128 m (für die Zellen der Welle 3a): Instanzen (Häuser, Möbel, Masten) und Dreiecke
-let ZELLE = 128.0
-let zellen = {}
-let _zelle = fn(x, z) { return "${int(math.floor(x / ZELLE))},${int(math.floor(z / ZELLE))}" }
-let zaehle = fn(x, z, teile, art) {
-  let k = _zelle(x, z)
-  let e = zellen[k] ?? {instanzen: 0, dreiecke: 0, arten: {}}
-  e.instanzen += 1
-  e.arten[art] = (e.arten[art] ?? 0) + 1
-  zellen[k] = e
-}
-let dreiecke_zellen = fn(teile) {
-  for p in teile {
-    let c = p.m.bounds().center
-    let k = _zelle(c.x, c.z)
-    let e = zellen[k] ?? {instanzen: 0, dreiecke: 0, arten: {}}
-    e.dreiecke += p.m.tris
-    zellen[k] = e
-  }
-}
-let setze = fn(teile, f, x, z, art) {
-  let pl = ht.platz(teile, f)
-  ht.add(pl, fn(m) { return m })
-  zaehle(x, z, pl, art)
-  dreiecke_zellen(pl)
-}
+// der Bereich: der Markt (x -320 bis -190, z -47 bis 19) und ein Rand um ihn; Häuser nur an ihm (die Parzellen mit ihrer
+// Front am Markt und die, deren Front höchstens 9 m vom Markt entfernt ist: die Ecken der Gassen), damit die Prüfungen
+// schnell bleiben; die ganze Stadt baut stadt.jfs
+let B = {x0: -342.0, z0: -72.0, x1: -170.0, z1: 46.0}
+let markt = sp.plan.squares.filter(fn(q) { return q.kind == "market" })[0]
+let s = sb.bauen(B, {wege: [markt.id], nah: {ring: markt.ring, d: 9.0}})
 
-/// die Höhe des Bodens bei (x, z): 0 auf einem Gehweg oder Hof, -0.15 auf der Fahrbahn und dem Platz
-fn _hoehe(x, z) {
-  for b in plan.bloecke {
-    for l in strassen.laeufe(b, 0.0) {
-      let fl = [p for p in l.fassade]
-      let k = len(l.bord) - 1
-      while k >= 0 {
-        fl.push(l.bord[k])
-        k -= 1
-      }
-      if _innen(fl, x, z) { return 0.0 }
-    }
-    if _innen(b.umriss, x, z) { return 0.0 }
-  }
-  return plan.bezug.fahrbahn
+print("Markt: ${s.haeuser} Häuser (davon 4 der Stilprobe), ${s.zwickel} Zwickel, ${s.moebel} Möbel, ${s.baeume} Bäume")
+for z in sb.zellen_zeilen() { print(z) }
+for a in s.anker {
+  print("Anker ${a.name}: ${math.round(a.at[0] * 100) / 100} ${math.round(a.at[1] * 100) / 100} ${math.round(a.at[2] * 100) / 100} Gier ${math.round(a.gier * 10) / 10}")
 }
-
-/// ob (x, z) im Vieleck p liegt (Strahl nach +x, gerade oder ungerade)
-fn _innen(p, x, z) {
-  let innen = false
-  let n = len(p)
-  for i in 0..n {
-    let a = p[i]
-    let b = p[(i + 1) % n]
-    if (a[1] > z) != (b[1] > z) {
-      let xs = a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
-      if xs > x { innen = !innen }
-    }
-  }
-  return innen
-}
-
-// ---- die Böden: Fahrbahn, Platz, Höfe, Gehwege, Bordsteine, Rinnen, Bauplätze
-let boden = strassen.bauen(plan)
-ht.add(boden, fn(m) { return m })
-dreiecke_zellen(boden)
-
-// ---- die Häuserzeilen; die Namen der Läden und Werkstätten einmal im Viertel (die des Plans zuerst vergeben)
-let vergeben = {}
-for z in plan.zeilen {
-  for p in z.parzellen {
-    if p.haus != nil && p.haus.vorgaben != nil && p.haus.vorgaben.name != nil { vergeben[p.haus.vorgaben.name] = true }
-  }
-}
-let haeuser = 0
-let hausinfo = []
-// die Tiefe jedes Hauses (sein Samen: die Hofmauern beginnen hinter ihm)
-let tiefen = {}
-// je Haus zwei Kameras: die Fassade aus 9 m (haus_..) und ein Nahbild des Erdgeschosses aus 4,5 m mit 24 Grad (nah_..: dort
-// sind 3 cm 16 Pixel eines Bildes von 1920 x 1080); je Zeile ein Kürzel
-let nahbilder = []
-let kurz = {"Nordzeile West": "nw", "Nordzeile Ost": "no", "Bahnhofstraße Süd": "bs", "Markt West": "mw", "Markt Süd": "ms", "Brückengasse Ost": "bo", "Schloßstraße Süd": "ss"}
-for z in plan.zeilen {
-  let d = z.richtung
-  let grad = math.atan2(-d[1], d[0]) * 180 / math.pi
-  let a = z.anfang
-  let n = len(z.parzellen)
-  let s = 0.0
-  let i = 0
-  // ein Ort entlang der Zeile in den Bezug des Viertels: x entlang der Fassaden ab dem Anfang, z nach vorn (zur Straße)
-  let welt = fn(off) { return fn(m) { return m.move(off, 0, 0).rotate_y(grad).move(a[0], 0, a[1]) } }
-  for p in z.parzellen {
-    if p.frei != nil {
-      s += p.frei
-      i += 1
-      continue
-    }
-    let vor = i > 0 ? z.parzellen[i - 1] : nil
-    let nach = i < n - 1 ? z.parzellen[i + 1] : nil
-    let links = vor == nil ? z.enden[0] == "nachbar" : vor.frei == nil
-    let rechts = nach == nil ? z.enden[1] == "nachbar" : nach.frei == nil
-    let mx = a[0] + d[0] * (s + p.breite / 2)
-    let mz = a[1] + d[1] * (s + p.breite / 2)
-    if p.stilprobe ?? false {
-      // die Stilprobe in ihrem Bezug (die Ecke bei x = 0, die Häuser nach -x, vorn +z) an das rechte Ende der Parzelle
-      let teile = []
-      let we = eck.masse().w - eck.masse().front
-      let wg = gieb.masse().w
-      let wl = laden.masse().w
-      for q in eck.bauen({links: true}) { teile.push(ht.teil(q.m.move(-we, 0, 0), q.mat, q.name)) }
-      for q in gieb.bauen({links: true, rechts: true}) { teile.push(ht.teil(q.m.move(-we - wg, 0, 0), q.mat, q.name)) }
-      // die Werkstatt des Großonkels: hinter der Ladentür ein Raum bis 1,5 m vor die Rückwand (das Dunkel des Flurs fällt
-      // weg), 2,75 m hoch; eingerichtet wird er in Welle 4a
-      for q in laden.bauen({links: true, rechts: true}) {
-        let b = q.m.bounds()
-        if q.name == "raum" && b.min.z < -1.0 {
-          // (das Dunkel hinter der Tür: der Raum geht weiter)
-        } else if q.name == "erdgeschoss" {
-          let raum = ht.kiste(0.42, 0.25, -7.5, laden.masse().w - 0.42, 3.0, -1.0)
-          teile.push(ht.teil(geom.difference(q.m, raum).move(-we - wg - wl, 0, 0), q.mat, "erdgeschoss"))
-        } else {
-          teile.push(ht.teil(q.m.move(-we - wg - wl, 0, 0), q.mat, q.name))
-        }
-      }
-      for q in gieb.bauen({balken: "eiche_rot", putz: "putz_rosa", eg: "putz_ocker", laden: "laden_gruen", links: true, rechts: true}) {
-        teile.push(ht.teil(q.m.move(-we - wg - wl - wg, 0, 0), q.mat, q.name))
-      }
-      // das Straßenschild an der Seite des Eckhauses (zur Gasse, +x): auf dem Erdgeschoss aus Quadern zwischen der Ecke und
-      // dem ersten Fenster, unter dem Gesims
-      for sd in plan.schilder {
-        if sd.stilprobe == "eckhaus" {
-          let ssw = fs.strassenschild_breite(sd.text)
-          // (hinter der Konsole des Erkers, die um die Ecke reicht, und über dem ersten Fenster der Seite)
-          for q in fs.strassenschild(sd.text, 1.9 + ssw / 2, 2.98, 0.0).teile {
-            teile.push(ht.teil(q.m.rotate_y(90), q.mat, q.name))
-          }
-        }
-      }
-      let f = welt(s + p.breite)
-      setze(teile, f, mx, mz, "stilprobe")
-      haeuser += 4
-    } else {
-      let ecke = vor == nil && z.enden[0] == "ecke" ? "links" : (nach == nil && z.enden[1] == "ecke" ? "rechts" : nil)
-      let pl = haus.plan({breite: p.breite, samen: p.haus.samen, links: links, rechts: rechts, ecke: ecke, nummer: p.haus.nummer ?? (i + 1), vorgaben: p.haus.vorgaben ?? {}, vergeben: vergeben})
-      let h = haus.bauen(pl)
-      setze(h.teile, welt(s), mx, mz, "haus")
-      // die Normale der Fassade (zur Straße); die Fassade aus 9 m, ein wenig seitlich, bis zum Dach; das Nahbild aus 4,5 m auf die
-      // erste Tür (oder die Mitte des Erdgeschosses)
-      let nx = -d[1]
-      let nz = d[0]
-      let tx = len(h.info.tueren) > 0 && h.info.tueren[0].seite == "vorn" ? h.info.tueren[0].x + h.info.tueren[0].w / 2 : p.breite / 2
-      let ox = a[0] + d[0] * (s + tx)
-      let oz = a[1] + d[1] * (s + tx)
-      nahbilder.push({name: "haus_${kurz[z.name]}${i + 1}", eye: [mx + nx * 9.0 + d[0] * 1.5, 1.7, mz + nz * 9.0 + d[1] * 1.5], target: [mx, h.info.traufe * 0.55, mz], fov: 62})
-      nahbilder.push({name: "nah_${kurz[z.name]}${i + 1}", eye: [ox + nx * 4.5 + d[0] * 1.2, 1.7, oz + nz * 4.5 + d[1] * 1.2], target: [ox, 1.9, oz], fov: 24})
-      tiefen[p.haus.samen] = pl.D
-      hausinfo.push({zeile: z.name, nummer: pl.nummer, art: pl.art, dach: pl.dach, eg: pl.eg, W: pl.W, D: pl.D, hoehe: h.info.hoehe, tueren: len(h.info.tueren), name: pl.name})
-      haeuser += 1
-    }
-    s += p.breite
-    i += 1
-  }
-}
-
-// ---- die Hofmauern: mittig auf den Grenzen der Parzellen hinter den Häusern (von der Rückwand des tieferen Nachbarn bis
-// zur Grenze des Hofs; die Fallrohre hinten laufen 22 cm neben der Grenze, frei von ihr) und an ihrem Ende; nicht an einer
-// Ecke (dort liegt die Straße) und nicht in Durchgängen
-let mauern = []
-for z in plan.zeilen {
-  let d = z.richtung
-  let grad = math.atan2(-d[1], d[0]) * 180 / math.pi
-  let a = z.anfang
-  let welt0 = fn(m) { return m.rotate_y(grad).move(a[0], 0, a[1]) }
-  let s = 0.0
-  let n = len(z.parzellen)
-  let ps = []
-  for p in z.parzellen {
-    // (die Stilprobe: an ihrer linken Grenze steht das zweite Giebelhaus, 9 m tief; rechts liegt die Ecke)
-    let tief = p.frei != nil ? nil : (p.stilprobe ?? false ? 9.0 : tiefen[p.haus.samen])
-    ps.push({s: s, w: p.frei ?? p.breite, frei: p.frei != nil, tiefe: p.tiefe, haus: tief, hinten: !(p.stilprobe ?? false)})
-    s += p.frei ?? p.breite
-  }
-  for i in 0..n {
-    let q = ps[i]
-    if !q.frei {
-      // die Grenze hinten (ganz in der Parzelle); hinter der Stilprobe nicht: dort steht die Seite des ersten Hauses der
-      // Brückengasse und die Mauer seiner Parzelle
-      if q.hinten {
-        for t in strassen.hofmauer(q.s, -q.tiefe, q.s + q.w, -q.tiefe, false) { mauern.push(ht.teil(welt0(t.m), t.mat, t.name)) }
-      }
-      // die Grenze links: zum Vorgänger (geteilt), oder am Anfang der Zeile, wenn dort keine Ecke ist
-      let vor = i > 0 ? ps[i - 1] : nil
-      let links_mauer = vor == nil ? z.enden[0] != "ecke" : true
-      if links_mauer {
-        let von = vor != nil && !vor.frei ? math.max(q.haus, vor.haus) : q.haus
-        let bis = vor != nil && !vor.frei ? math.max(q.tiefe, vor.tiefe) : q.tiefe
-        let x = q.s
-        for t in strassen.hofmauer(x, -von, x, -bis) { mauern.push(ht.teil(welt0(t.m), t.mat, t.name)) }
-      }
-      // die Grenze rechts nur am Ende der Zeile (keine Ecke) oder vor einem Durchgang
-      let nach = i < n - 1 ? ps[i + 1] : nil
-      if (nach == nil && z.enden[1] != "ecke") || (nach != nil && nach.frei) {
-        let x = q.s + q.w
-        for t in strassen.hofmauer(x, -q.haus, x, -q.tiefe) { mauern.push(ht.teil(welt0(t.m), t.mat, t.name)) }
-      }
-    }
-  }
-}
-ht.add(mauern, fn(m) { return m })
-dreiecke_zellen(mauern)
-
-// ---- die Straßenbahn: Schienen und Draht (eine Instanz je Zelle, die sie berühren), die Masten einzeln
-let bl = plan.bahn.linie
-setze(bahn.schienen(bl, plan.bahn.spur), fn(m) { return m }, (bl[0][0] + bl[len(bl) - 1][0]) / 2, bl[0][1], "schienen")
-setze(bahn.draht(bl, plan.bahn.fahrdraht), fn(m) { return m }, (bl[0][0] + bl[len(bl) - 1][0]) / 2, bl[0][1], "fahrdraht")
-for ms in plan.bahn.masten {
-  setze(bahn.mast(ms[0], ms[1], bahn.z_bei(bl, ms[0]), plan.bahn.fahrdraht), fn(m) { return m }, ms[0], ms[1], "mast")
-}
-let hs = plan.bahn.haltestelle
-setze(moebel.haltestelle("Markt"), fn(m) { return m.move(hs[0], 0, hs[1]) }, hs[0], hs[1], "haltestelle")
-
-// ---- die Straßenmöbel: auf dem Gehweg (y = 0) oder dem Pflaster des Platzes (y = -0.15)
-let moebel_zahl = 0
-for m in plan.moebel {
-  let art = m[0]
-  let x = m[1]
-  let z = m[2]
-  let dreh = m[3]
-  // auf dem Platz oder auf einem Gehweg?  Was innerhalb des Platzes nicht auf einem Gehweg steht, steht auf dem Pflaster
-  let y = _hoehe(x, z)
-  let teile = art == "gaslaterne" ? moebel.gaslaterne() : (art == "bogenlampe" ? moebel.bogenlampe() : (art == "brunnen" ? moebel.brunnen() : (art == "bank" ? moebel.bank() : (art == "litfass" ? moebel.litfass() : moebel.pumpe()))))
-  setze(teile, fn(q) { return q.rotate_y(dreh).move(x, y, z) }, x, z, art)
-  moebel_zahl += 1
-}
-
-// ---- was gebaut ist
-print("Markt: ${haeuser} Häuser (davon 4 der Stilprobe), ${moebel_zahl} Möbel, ${len(plan.bahn.masten)} Masten")
-let ks = zellen.keys()
-ks.sort()
-for k in ks {
-  let e = zellen[k]
-  print("Zelle ${k}: ${e.instanzen} Instanzen ${e.arten}, ${e.dreiecke} Dreiecke")
-}
-for h in hausinfo {
+for h in s.info {
   let nm = h.name ?? "-"
-  print("  ${h.zeile} ${h.nummer}: ${h.art}, ${h.dach}, ${h.eg}, ${nm}, ${h.W} x ${h.D} m, First ${math.round(h.hoehe * 100) / 100} m")
+  print("  ${h.id} Nr. ${h.nummer}: ${h.art}, ${h.dach}, ${h.eg}, ${nm}, ${h.W} x ${h.D} m, First ${math.round(h.hoehe * 100) / 100} m")
 }
 
-model.budget(2000000)
+model.budget(4000000)
 model.expect_fit()
-// Ansichten (die Bilder rechnet modeltool --szene markt.jfs --out DIR [--views ..]): der Markt aus drei Höhen, die drei Straßen
-// in Augenhöhe (1,7 m), Nahbilder der Häuser, des Brunnens, der Werkstatt, der Masten
-model.camera("markt_hoch", [-45, 62, 72], [0, 0, 0], 50, 1920, 1080)
-model.camera("markt_mittel", [26, 16, 19], [-8, 3, -10], 58, 1920, 1080)
-model.camera("markt_auge", [18, 1.7, 16], [-10, 4, -14], 60, 1920, 1080)
-model.camera("strasse_bahnhof", [-68, 1.7, -14.2], [-20, 4.5, -15.5], 55, 1920, 1080)
-model.camera("strasse_schloss", [68, 1.7, -16.8], [20, 4.5, -15.5], 55, 1920, 1080)
-model.camera("strasse_bruecke", [-26.6, 1.7, 59], [-26, 4.0, 18], 55, 1920, 1080)
-model.camera("brunnen", [4.5, 1.7, 12.5], [0, 1.4, 6], 50, 1920, 1080)
-model.camera("werkstatt", [1.5, 1.7, 14.2], [-3.4, 3.2, 22], 50, 1920, 1080)
-model.camera("werkstatt_tuer", [-3.0, 1.7, 18.4], [-3.95, 1.6, 22], 26, 1920, 1080)
-model.camera("mast", [-12.0, 1.7, -16.5], [-16, 3.2, -19.75], 50, 1920, 1080)
-model.camera("mast_fuss", [-13.6, 1.0, -17.4], [-16, 0.65, -19.75], 30, 1920, 1080)
-model.camera("mast_kopf", [-13.6, 4.4, -14.2], [-16.0, 5.8, -15.6], 40, 1920, 1080)
-model.camera("haltestelle", [-2.3, 1.7, -18.0], [-3.6, 2.2, -20.15], 50, 1920, 1080)
-for c in nahbilder {
+
+// Ansichten: der Markt aus drei Höhen, die Werkstatt, ihre Tür, der Brunnen, die Haltestelle; je Haus die Fassade und ein
+// Nahbild
+let st = s.stilprobe
+let tu = st.tuer
+let l = st.l
+model.camera("markt_hoch", [-300, 70, 75], [-255, 0, -14], 50, 1920, 1080)
+model.camera("markt_mittel", [-205, 16, 8], [-262, 4, -12], 58, 1920, 1080)
+model.camera("markt_auge", [-212, 1.7, 7], [-285, 5, 10], 60, 1920, 1080)
+model.camera("markt_nord", [-282, 1.7, 8], [-222, 6, -44], 60, 1920, 1080)
+model.camera("werkstatt", [tu[0] + l.nx * 9 + l.dx * 3, 1.7, tu[2] + l.nz * 9 + l.dz * 3], [tu[0] - l.dx * 2, 3.2, tu[2] - l.dz * 2], 50, 1920, 1080)
+model.camera("werkstatt_tuer", [tu[0] + l.nx * 3.6 + l.dx * 0.8, 1.7, tu[2] + l.nz * 3.6 + l.dz * 0.8], [tu[0], 1.6, tu[2]], 26, 1920, 1080)
+model.camera("brunnen", [-256, 1.7, -36], [-262, 1.4, -30], 50, 1920, 1080)
+model.camera("haltestelle", [-251, 1.7, -14], [-255.2, 2.2, -19], 50, 1920, 1080)
+// die Hafnergasse an der Seite des Eckhauses: aus der Gasse zum Markt
+let ecke = sp.sonderbau("clock_workshop").front.b
+model.camera("hafnergasse", [ecke[0] + l.dx * 2.0 - l.nx * 16.0, 1.7, ecke[1] + l.dz * 2.0 - l.nz * 16.0], [ecke[0] + l.dx * 1.0 + l.nx * 4.0, 4.0, ecke[1] + l.dz * 1.0 + l.nz * 4.0], 55, 1920, 1080)
+// die Räume hinter den Türen: aus der Tür hinein (die Tür steht für das Bild offen: die Kamera steht hinter ihr)
+let anker = {}
+for a in s.anker { anker[a.name] = a }
+for raum in ["gaststube", "offizin", "rathaus_halle"] {
+  let r = anker[raum == "rathaus_halle" ? "rathaus_halle" : "${raum}_raum"]
+  let t = anker[raum == "rathaus_halle" ? "rathaus_portal" : "${raum}_tuer"]
+  if r != nil && t != nil {
+    let dx = r.at[0] - t.at[0]
+    let dz = r.at[2] - t.at[2]
+    let d = math.sqrt(dx * dx + dz * dz)
+    // 1,2 m hinter der Tür im Raum, zur Rückwand
+    model.camera("innen_${raum}", [t.at[0] + dx / d * 1.3, r.at[1] + 1.6, t.at[2] + dz / d * 1.3], [r.at[0] + dx / d * 2.0, r.at[1] + 1.1, r.at[2] + dz / d * 2.0], 70, 1920, 1080)
+  }
+}
+for c in s.kameras {
   model.camera(c.name, c.eye, c.target, c.fov, 1920, 1080)
 }
 model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)

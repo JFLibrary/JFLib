@@ -1,12 +1,8 @@
-// Straßen, Gehwege, Bordsteine, Rinnen und Böden der Stadt (Spiel 2, Welle 3b), aus dem Plan eines Viertels
-// (plan_markt.jfs): die Fahrbahn aus Kleinpflaster über das ganze Viertel, der Platz aus Kopfsteinpflaster, je Block ein
-// Boden auf der Höhe der Gehwege (die Höfe), vor seinen Kanten Gehwege aus Sandsteinplatten mit einem Bordstein aus
-// Granit, an äußeren Ecken gerundet, davor eine Rinne aus drei Reihen Pflaster mit Gullys; die reservierten Parzellen
-// mit Kies und Grenzsteinen.  Die Profile von Bordstein und Rinne wie in der Stilprobe (../stilprobe/strasse_bau.jfs);
-// die Rinne hier oben flach, 4 mm über der Fahrbahn (die Fahrbahn liegt unter ihr durch).
+// Straßen der Stadt (Spiel 2, Welle 3b): die Gullys auf den Rinnen, die Hofmauern und die Regeln der Passung der Böden.
+// (Welle 3b baute hier auch Fahrbahn, Gehwege und Bordsteine aus dem Plan des Marktviertels; seit Welle 4c kommt der Boden
+// aus GameCADs Export: boden.jfs.)  Die Profile von Bordstein und Rinne wie in der Stilprobe (../stilprobe/strasse_bau.jfs).
 //
-// Ebenen: der Gehweg und die Höfe oben bei y = 0, die Fahrbahn 15 cm tiefer.  Das Viertel liegt flach; an einem Hang
-// bekäme jeder Block die Höhe seiner Ecken und jedes Haus einen Sockel bis zum tiefsten Punkt davor (README).
+// Ebenen: der Gehweg und die Höfe oben bei y = 0, die Fahrbahn 15 cm tiefer.
 
 let ht = import("../stilprobe/haus_teile.jfs")
 
@@ -31,141 +27,6 @@ model.allow("hofmauer", "bauplatz *", 0.011)
 // die Krone endet bündig mit ihrer Mauer (an einer Straße, einem Durchgang): ein Ende auf der Mauer, kein Stab vor etwas
 model.exempt("mauerkrone", "free_end")
 
-/// der Umlaufsinn eines Vielecks [[x, z], ..]: 1 oder -1
-fn _sinn(p) {
-  let a = 0.0
-  let n = len(p)
-  for i in 0..n {
-    let q = p[(i + 1) % n]
-    a += p[i][0] * q[1] - q[0] * p[i][1]
-  }
-  return a > 0 ? 1 : -1
-}
-
-/// die Kanten eines Blocks: {a, b, d (Richtung), n (Normale nach außen), w (Gehweg oder nil)}
-fn _kanten(block) {
-  let p = block.umriss
-  let s = _sinn(p)
-  let out = []
-  let n = len(p)
-  for i in 0..n {
-    let a = p[i]
-    let b = p[(i + 1) % n]
-    let dx = b[0] - a[0]
-    let dz = b[1] - a[1]
-    let L = math.sqrt(dx * dx + dz * dz)
-    let d = [dx / L, dz / L]
-    // außen: bei positivem Umlaufsinn (x nach rechts, z nach unten) liegt das Innere links der Richtung
-    let nn = s > 0 ? [d[1], -d[0]] : [-d[1], d[0]]
-    out.push({a: a, b: b, d: d, n: nn, w: block.gehweg[i], L: L})
-  }
-  return out
-}
-
-/// der Schnittpunkt der Geraden {x: x·n1 = c1} und {x: x·n2 = c2}
-fn _schnitt(n1, c1, n2, c2) {
-  let det = n1[0] * n2[1] - n1[1] * n2[0]
-  return [(c1 * n2[1] - c2 * n1[1]) / det, (n1[0] * c2 - n2[0] * c1) / det]
-}
-
-/// Die Läufe eines Blocks: je Folge von Kanten mit Gehweg die Punkte der Bordsteinlinie, um extra nach außen versetzt
-/// (0: die Kante des Gehwegs, an der der Bordstein beginnt), an äußeren Ecken ein Bogen (Radius block.radius auf der
-/// Kante des Gehwegs), an inneren Ecken der Schnitt; dazu die Ecken der Fassaden.  [{bord: [[x, z], ..], fassade: [..]}]
-fn laeufe(block, extra) {
-  let k = _kanten(block)
-  let n = len(k)
-  let R = block.radius ?? 2.0
-  // der Anfang eines Laufs: eine Kante mit Gehweg, deren Vorgängerin keinen hat
-  let out = []
-  for i0 in 0..n {
-    let vor = k[(i0 + n - 1) % n]
-    if k[i0].w != nil && vor.w == nil {
-      let bord = []
-      let fassade = [k[i0].a]
-      let e = k[i0]
-      bord.push([e.a[0] + (e.w + extra) * e.n[0], e.a[1] + (e.w + extra) * e.n[1]])
-      let i = i0
-      while true {
-        let e1 = k[i % n]
-        let e2 = k[(i + 1) % n]
-        if e2.w == nil {
-          bord.push([e1.b[0] + (e1.w + extra) * e1.n[0], e1.b[1] + (e1.w + extra) * e1.n[1]])
-          fassade.push(e1.b)
-          break
-        }
-        fassade.push(e1.b)
-        let konvex = e2.d[0] * e1.n[0] + e2.d[1] * e1.n[1] < 0
-        let c1 = e1.a[0] * e1.n[0] + e1.a[1] * e1.n[1]
-        let c2 = e2.a[0] * e2.n[0] + e2.a[1] * e2.n[1]
-        if konvex {
-          let c = _schnitt(e1.n, c1 + e1.w - R, e2.n, c2 + e2.w - R)
-          let a1 = math.atan2(e1.n[1], e1.n[0]) * 180 / math.pi
-          let a2 = math.atan2(e2.n[1], e2.n[0]) * 180 / math.pi
-          let da = a2 - a1
-          while da > 180 { da -= 360 }
-          while da <= -180 { da += 360 }
-          let m = int(math.max(4, math.ceil(math.abs(da) / 7.5)))
-          for q in 0..(m + 1) {
-            let a = a1 + da * q / m
-            bord.push([c[0] + (R + extra) * math.cos_deg(a), c[1] + (R + extra) * math.sin_deg(a)])
-          }
-        } else {
-          bord.push(_schnitt(e1.n, c1 + e1.w + extra, e2.n, c2 + e2.w + extra))
-        }
-        i += 1
-        assert(i < i0 + n, "Block ${block.name}: ein Gehweg ringsum hat keinen Anfang")
-      }
-      out.push({bord: bord, fassade: fassade})
-    }
-  }
-  return out
-}
-
-/// die Punkte eines Linienzugs [[x, z], ..] als Pfad [[x, y, z], ..] in der Richtung, in der die Straße rechts liegt
-fn _pfad(p, y, umkehren) {
-  let q = [[a[0], y, a[1]] for a in p]
-  if umkehren { q.reverse() }
-  return q
-}
-
-/// ob ein Lauf umgekehrt werden muss, damit die Straße (die Normale seiner ersten Kante) rechts liegt
-fn _rechts(block, lauf) {
-  let a = lauf.bord[0]
-  let b = lauf.bord[1]
-  let d = [b[0] - a[0], b[1] - a[1]]
-  // rechts der Richtung (x, z) mit y oben: (-dz, dx)
-  let k = _kanten(block)
-  let n = nil
-  for e in k {
-    if e.w != nil && n == nil && math.abs(e.a[0] - lauf.fassade[0][0]) < 1e-9 && math.abs(e.a[1] - lauf.fassade[0][1]) < 1e-9 { n = e.n }
-  }
-  return -d[1] * n[0] + d[0] * n[1] < 0
-}
-
-/// Punkte entlang eines Linienzugs alle abstand Meter (mit der Richtung dort), die Enden frei: [[x, z, Grad]]
-fn _entlang(p, abstand, rand) {
-  let out = []
-  let s0 = rand
-  let gesamt = 0.0
-  let k = 0
-  while k < len(p) - 1 {
-    let a = p[k]
-    let b = p[k + 1]
-    let L = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
-    while s0 <= gesamt + L && L > 1.5 {
-      let t = (s0 - gesamt) / L
-      if t * L > 0.5 && (1 - t) * L > 0.5 {
-        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / math.pi])
-      }
-      s0 += abstand
-    }
-    if s0 < gesamt + L { s0 = gesamt + L }
-    gesamt += L
-    k += 1
-  }
-  return out
-}
-
 /// ein Gully: ein Gitter aus Gusseisen auf der Rinne, längs der Rinne (Richtung grad in der Ebene x-z), die Mitte (x, z)
 fn gully(x, z, grad) {
   let g = [ht.kiste(-0.25, -TIEF + 0.004, -RI / 2 + 0.03, 0.25, -TIEF + 0.014, RI / 2 - 0.03)]
@@ -174,69 +35,6 @@ fn gully(x, z, grad) {
     g.push(ht.kiste(xx - 0.0175, -TIEF + 0.014, -RI / 2 + 0.05, xx + 0.0175, -TIEF + 0.024, RI / 2 - 0.05))
   }
   return geom.merge(g).rotate_y(-grad).move(x, 0, z)
-}
-
-/// Die Böden eines Viertels aus seinem Plan (plan_markt.jfs): Teile
-fn bauen(plan) {
-  let t = []
-  let g = plan.grenze
-  // die Fahrbahn über das ganze Viertel (20 cm stark), der Platz aus ihr geschnitten und eigens gepflastert
-  let pu = plan.platz.umriss
-  let px0 = math.min(pu[0][0], pu[2][0])
-  let px1 = math.max(pu[0][0], pu[2][0])
-  let pz0 = math.min(pu[0][1], pu[2][1])
-  let pz1 = math.max(pu[0][1], pu[2][1])
-  let boden = ht.kiste(g[0], -TIEF - 0.2, g[1], g[2], -TIEF, g[3])
-  t.push(ht.teil(geom.difference(boden, ht.kiste(px0, -TIEF - 0.3, pz0, px1, -TIEF + 0.1, pz1)).uv(1), "pflaster", "fahrbahn"))
-  t.push(ht.teil(ht.kiste(px0, -TIEF - 0.2, pz0, px1, -TIEF, pz1).uv(1), plan.platz.pflaster, "platz"))
-  for b in plan.bloecke {
-    // der Boden des Blocks auf der Höhe der Gehwege: die Höfe (die Häuser stehen auf ihm)
-    t.push(ht.teil(geom.prism(b.umriss, TIEF).move(0, -TIEF, 0).uv(1), "hofpflaster", "hof"))
-    for l in laeufe(b, 0.0) {
-      // der Gehweg zwischen den Fassaden und dem Bordstein
-      let fl = [p for p in l.fassade]
-      let k = len(l.bord) - 1
-      while k >= 0 {
-        fl.push(l.bord[k])
-        k -= 1
-      }
-      t.push(ht.teil(geom.prism(fl, TIEF).move(0, -TIEF, 0).uv(1), "gehweg", "gehweg"))
-      let um = _rechts(b, l)
-      // der Bordstein: ein Profil (oben gefast) entlang seiner Mitte, außen 15 cm über der Fahrbahn
-      let bm = laeufe(b, BS / 2).filter(fn(q) { return q.fassade[0] == l.fassade[0] })[0]
-      let bord = geom.sweep([[-BS / 2, -TIEF - 0.12], [BS / 2, -TIEF - 0.12], [BS / 2, -0.03], [BS / 2 - 0.03, 0.0], [-BS / 2, 0.0]], _pfad(bm.bord, 0, um), false, 20)
-      t.push(ht.teil(bord.uv(1), "granit", "bordstein"))
-      // die Rinne davor: drei Reihen Pflaster, oben flach 4 mm über der Fahrbahn
-      let rm = laeufe(b, BS + RI / 2).filter(fn(q) { return q.fassade[0] == l.fassade[0] })[0]
-      let rinne = geom.sweep([[-RI / 2, -TIEF - 0.1], [RI / 2, -TIEF - 0.1], [RI / 2, -TIEF + 0.004], [-RI / 2, -TIEF + 0.004]], _pfad(rm.bord, 0, um), false, 30)
-      t.push(ht.teil(rinne.uv(1), "katzenkopf", "rinne"))
-      let gl = []
-      for q in _entlang(rm.bord, GULLY, GULLY / 2) { gl.push(gully(q[0], q[1], q[2])) }
-      if len(gl) > 0 { t.push(ht.teil(geom.merge(gl), "gusseisen", "gully")) }
-    }
-  }
-  // die reservierten Parzellen: Kies, 1 cm über dem Hof, Grenzsteine an den Ecken
-  for r in plan.reserviert {
-    t.push(ht.teil(geom.prism(r.umriss, TIEF + 0.01).move(0, -TIEF, 0).uv(1), "kies", "bauplatz ${r.name}"))
-    let st = []
-    let s = _sinn(r.umriss)
-    let n = len(r.umriss)
-    for i in 0..n {
-      let p = r.umriss[i]
-      // 25 cm nach innen
-      let a = r.umriss[(i + n - 1) % n]
-      let b = r.umriss[(i + 1) % n]
-      let ix = (a[0] + b[0]) / 2 - p[0]
-      let iz = (a[1] + b[1]) / 2 - p[1]
-      let l = math.sqrt(ix * ix + iz * iz)
-      // 45 cm nach innen, frei von den Hofmauern auf der Grenze
-      let cx = p[0] + 0.45 * ix / l * 1.41
-      let cz = p[1] + 0.45 * iz / l * 1.41
-      st.push(ht.kiste(cx - 0.09, -0.09, cz - 0.09, cx + 0.09, 0.22, cz + 0.09).bevel(0.02, 1))
-    }
-    t.push(ht.teil(geom.merge(st).uv(1), "granit", "grenzstein"))
-  }
-  return t
 }
 
 /// Eine Hofmauer von (x0, z0) bis (x1, z1) entlang x oder z (Bezug der Zeile, die Szene setzt sie): 24 cm stark, 2 m hoch,
@@ -259,10 +57,3 @@ fn hofmauer(x0, z0, x1, z1, mitte = true) {
   return [ht.teil(m.uv(1), "putz_grau", "hofmauer"), ht.teil(k.bevel(0.01, 1).uv(1), "sandstein", "mauerkrone")]
 }
 
-/// die Kante eines Gehwegs (die Bordsteinlinie) eines Blocks: für Straßenmöbel, die 30 cm hinter ihr stehen
-fn kante(plan, name) {
-  for b in plan.bloecke {
-    if b.name == name { return laeufe(b, 0.0) }
-  }
-  return nil
-}

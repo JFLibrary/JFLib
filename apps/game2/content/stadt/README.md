@@ -1,63 +1,107 @@
-# Die Stadt von Spiel 2: das Marktviertel (Welle 3b)
+# Die Stadt von Spiel 2: die Stadt aus dem Plan (Welle 3b, 4c)
 
-Der erste Teil der Stadt aus [GAME2.md](../../../../docs/GAME2.md) („Die Stadt (G7n)", Welle 3b): der Markt einer erfundenen
-Kleinstadt im Sommer 1912 mit den Häusern um ihn, drei Straßen, die ihn für einen Block verlassen, der Straßenbahn, dem
-Brunnen und den Straßenmöbeln, im Stil der abgenommenen [Stilprobe](../stilprobe/README.md) und aus ihren Bauteilen. Hier
-liegt nur Inhalt: Skripte in JFScript, die [modeltool](../../../modeltool/README.md) baut, prüft und zeichnet.
+Die Stadt aus [GAME2.md](../../../../docs/GAME2.md) („Die Stadt (G7n)"): eine erfundene Kleinstadt im Sommer 1912, gebaut aus
+dem Plan, den [GameCAD](../../../gamecad/README.md) zeichnet (Entwurf 2, `apps/gamecad/plans/entwurf_2.citymap`; Stufe GC6 in
+[GAMECAD.md](../../../../docs/GAMECAD.md)), im Stil der abgenommenen [Stilprobe](../stilprobe/README.md) und aus ihren
+Bauteilen. Hier liegt nur Inhalt: Skripte in JFScript, die [modeltool](../../../modeltool/README.md) baut, prüft und
+zeichnet.
+
+**Der Plan ist die eine Wahrheit** (Entscheidung des Nutzers vom 08.12.2026): Lage, Wege, Plätze, Parzellen mit Nutzung,
+Geschossen, Bauweise, Dach und Namen, Sonderbauten, Punkte stehen in GameCAD. `citymap.jfs` ist sein Export; er wird nicht
+von Hand geändert, sondern neu exportiert:
+
+```sh
+build/win/gamecad.exe --export apps/gamecad/plans/entwurf_2.citymap apps/game2/content/stadt/citymap.jfs
+```
+
+(`gamecad --check`, Gruppe `town`, prüft, dass die Datei hier der Export des Entwurfs ist.) Was die Grammatik darüber hinaus
+braucht, leitet GameCAD beim Export ab: die Bauplätze der Häuser, Hausnummern, den Boden je Zelle von 128 m, Bordsteine und
+Ufer, die Masten der Straßenbahn, die Schilder der Haltestellen, Bäume. Das Gelände (GC5) kommt später: bis dahin liegt die
+Stadt flach auf y = 0, der Fluss 2 m tief in sie eingeschnitten.
 
 ## Was hier ist
 
 | Datei | Was |
 | --- | --- |
-| `markt.jfs` | die Szene: das Viertel aus dem Plan, die Häuser der Grammatik, die Stilprobe an der Ecke zur Brückengasse, die Böden, die Bahn, die Möbel; druckt je Zelle von 128 m Instanzen und Dreiecke; Kameras für die Bilder |
-| `plan_markt.jfs` | **der Plan, nur Daten**: Grenze, Platz, Straßen (Mittellinien, Breiten, Gehwege), Blöcke (Umrisse, Gehweg je Kante, Radius der Bordsteine), Häuserzeilen (Anfang, Richtung, Parzellen mit Breite, Tiefe, Samen, Hausnummer, Vorgaben), reservierte Parzellen, die Bahn (Gleisachse, Spur, Fahrdraht, Masten, Haltestelle), Möbel (Art, x, z, Drehung). Er lässt sich gegen den Export eines Zeichenprogramms tauschen, ohne die Grammatik anzufassen |
+| `citymap.jfs` | **der Plan**: GameCADs Export des Entwurfs 2 (erzeugt, nicht ändern) |
+| `stadtplan.jfs` | liest den Plan: Zellen, Bereiche, Wege nach Nummer, die Lage eines Bauplatzes, aus einer Parzelle die Eingabe der Grammatik (Nutzung, Geschosse, Bauweise, Dach, Name, Waren, Hausnummer, Nachbarn, Ecken, Straßenschilder; an Biegungen rücken Häuser ein, damit Traufen frei bleiben) |
+| `stadt_bau.jfs` | baut einen Bereich der Stadt: den Boden seiner Zellen, die Häuser auf ihren Bauplätzen, Zwickel zwischen Häusern an Biegungen, die Stilprobe an ihrer Ecke, Straßenbahn (Schienen, Draht, Masten, Haltestellen), Straßenmöbel und Bäume der Punkte, Sonderbauten, Brücken, die Räume hinter Türen; zählt je Zelle Instanzen und Dreiecke; nennt die Anker |
+| `boden.jfs` | der Boden je Zelle aus dem Export: Platten nach Art auf ihren Höhen, Bordsteine mit Rinne und Gullys, Ufermauern mit Kante, Wasser und Sohle |
+| `markt.jfs` | **die kleine Szene**: das Marktviertel aus dem Plan (der Boden von vier Zellen, die Häuser am Markt), die Szene der Prüfungen und der dritten Prüfsumme |
+| `stadt.jfs` | **die ganze Stadt**, ein Block von Zellen je Lauf (`--param i0 k0 i1 k1`), mit Budgets je Zelle; gebacken mit `--zellen` |
+| `einzel.jfs`, `einzelstueck.jfs` | die Sonderbauten des Plans und ein Einzelstück allein zum Ansehen und Prüfen (`--param art=town_hall`, `church`, `station`, `mill`, `bridge`, `footbridge`) |
+| `rathaus.jfs`, `kirche.jfs`, `bahnhof.jfs`, `muehle.jfs`, `bruecke.jfs` | die Einzelstücke: Rathaus, Stadtkirche, Bahnhof mit Bahnsteig und Gleisen, Kalmemühle mit Wasserrad, Brücken aus Stein und Holz |
+| `innen.jfs` | Innenräume aus Modulen: Dielen, Decken mit Balken, Täfelung, Putz, Tische, Stühle, Bänke, Theke, Regale, Fässer, Kachelofen, Schrank, Lampen, Treppe; die Halle des Rathauses, die Gaststube des „Goldenen Hirsch", die Offizin der Apotheke |
 | `haus.jfs` | die Grammatik der Häuser: `plan(parzelle)` entscheidet, `bauen(plan)` baut, `pruefe()` prüft |
 | `fassade.jfs` | Fenster mit Gewänden, Haustüren, Läden mit Schaufenstern und Schild, Werkstatttore, Hofeinfahrten, Hausnummern, Straßenschilder, Giebelfelder |
 | `dach.jfs` | Dächer: Satteldach mit Giebel, Walm oder Krüppelwalm an jedem Ende, Mansarddach, Gauben, Kastenrinnen |
-| `strassen.jfs` | Fahrbahn, Platz, Höfe, Gehwege mit gerundeten Bordsteinen, Rinnen mit Gullys, Bauplätze mit Grenzsteinen, Hofmauern |
-| `bahn.jfs` | Rillenschienen, Auslegermasten mit Isolator und Klemme, der Fahrdraht |
+| `strassen.jfs` | (Welle 3b) Gullys, Hofmauern und die Regeln der Böden |
+| `bahn.jfs` | Rillenschienen (auch als Zug entlang einer gekrümmten Linie), Auslegermasten mit Isolator und Klemme, der Fahrdraht |
 | `moebel.jfs` | Gaslaterne (die der Stilprobe), Bogenlampe, Brunnen, Bank, Litfaßsäule, Schwengelpumpe, Schild der Haltestelle |
-| `schild.jfs` | **die Schilder**: ein System für alle Beschriftungen, die typografischen Regeln jeder Art an einer Stelle (`ARTEN`): Tafeln der Läden (erhabene vergoldete Buchstaben) und Werkstätten (gemalt), die Tafel des Uhrmachers, Straßenschilder und Hausnummern aus Emaille, die Fahne der Haltestelle; die Buchstaben aus echten Schriften (modeltool `geom.text`) |
-| `schilder.jfs` | jede Art von Schild an einer Wand zum Ansehen und Prüfen, mit Texten, die die Regeln zeigen, und Prüftexten mit jedem Zeichen (`--param fehler=1`: dieselben mit Fehlern, die die Passung finden muss) |
-| `farben.jfs` | die Palette: die der Stilprobe und was die Stadt dazu braucht (Putz, Ziegel, Holz, Emaille, Kies, Masten, Wasser, Waren) |
+| `schild.jfs` | **die Schilder**: ein System für alle Beschriftungen (`ARTEN`), die Buchstaben aus echten Schriften (modeltool `geom.text`) |
+| `schilder.jfs` | jede Art von Schild an einer Wand zum Ansehen und Prüfen |
+| `farben.jfs` | die Palette: die der Stilprobe und was die Stadt dazu braucht (Putz, Ziegel, Holz, Emaille, Kies, Masten, Wasser, Waren, Rasen, Erde, Schotter, Flussbett, Dielen) |
 | `zufall.jfs` | ein Zufallsstrom aus einem Samen, nur ganze Zahlen: bitgleich auf allen Zielen |
-| `haus_einzeln.jfs` | ein Haus der Grammatik allein, aus Parametern (zum Ansehen und Prüfen jeder Spielart) |
-| `reihe.jfs` | eine Reihe von Häusern Wand an Wand mit zufälligen Breiten (die Prüfung vieler Samen mit Nachbarn) |
+| `haus_einzeln.jfs` | ein Haus der Grammatik allein, aus Parametern |
+| `reihe.jfs` | eine Reihe von Häusern Wand an Wand mit zufälligen Breiten |
 | `importe.txt` | erlaubt den Skripten dieses Ordners, Module aus `../stilprobe` zu laden (modeltool, `run.rs`: `SHARED_FILE`) |
 
 **Die Stilprobe bleibt, wie sie ist.** Die Stadt lädt ihre Module (`haus_teile.jfs`, `material.jfs`, `eckhaus_bau.jfs`,
-`giebelhaus_bau.jfs`, `ladenhaus_bau.jfs`, `laterne_bau.jfs`) aus dem Ordner daneben: `importe.txt` nennt ihn, modeltool fragt
-nach dieser Datei nur, wenn ein Import sonst abgelehnt würde, und nur für Module neben dem Ordner, nie darüber. Die zweite
-Prüfsumme von modeltool (die Stilprobe, `a374e8c1599a5e30`) ist unverändert.
+`giebelhaus_bau.jfs`, `ladenhaus_bau.jfs`, `laterne_bau.jfs`) aus dem Ordner daneben; die zweite Prüfsumme von modeltool (die
+Stilprobe, `a374e8c1599a5e30`) ist unverändert.
 
-## Das Viertel
+## Die Stadt aus dem Plan
 
-Bezug: x nach Osten, z nach Süden, y nach oben, Meter; der Gehweg und die Höfe auf y = 0, Fahrbahn und Platz 15 cm tiefer.
-Das Viertel reicht von x = -70 bis 70 und von z = -52 bis 60 (140 x 112 m); es liegt in den vier Zellen von 128 m um den
-Ursprung.
+Bezug: x nach Osten, z nach Süden (z = -y des Plans), y nach oben, Meter; Gehweg, Gassen, Plätze ohne Straße, Höfe und Land
+auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 15 cm tiefer; das Wasser 2 m unter dem Gehweg.
 
-- **Der Markt**: 60 x 44 m zwischen den Fassaden (x = -30 bis 30, z = -22 bis 22), Kopfsteinpflaster, in der Mitte der Brunnen
-  mit drei Bänken, zwei Bogenlampen. An seinem Nordrand läuft die Hauptstraße durch: nach Westen die **Bahnhofstraße**, nach
-  Osten die **Schloßstraße** (je 13 m zwischen den Fassaden, Gehwege 2,5 und 2,2 m), in ihrer Mitte das Gleis der
-  Straßenbahn Bahnhof - Markt - Schloß (Meterspur, eingleisig) mit sechs Auslegermasten am nördlichen Gehweg und der
-  Haltestelle „Markt" vor dem Rathaus. An der Südwestecke verlässt die **Brückengasse** den Markt nach Süden zum Fluss (8 m,
-  Gehwege 1,8 m).
-- **Blöcke und Parzellen**: drei Blöcke (die Nordzeile, der Westblock, der Südostblock), ihre Parzellen 5,6 bis 13,8 m breit und
-  13 bis 30 m tief, an den Ecken zwei Durchgänge zu den Höfen. 32 Häuser der Grammatik und die vier der Stilprobe. Hinter den
-  Häusern Hofmauern (2 m, verputzt, eine Krone aus Sandstein) mittig auf den Grenzen der Parzellen, von der Rückwand des
-  tieferen Nachbarn bis zur Grenze des Hofs, und an seinem Ende.
-- **Die Werkstatt des Großonkels** ist der Laden des Uhrmachers aus der Stilprobe (`ladenhaus_bau.jfs`), an der Südseite
-  des Markts neben dem Eckhaus: hinter der verglasten Ladentür (lichte Höhe 2,18 m, Breite 2,06 m) liegt ein leerer Raum von
-  7,2 x 6,5 m und 2,75 m Höhe (die Szene schneidet ihn aus dem Erdgeschoss; das Modul der Stilprobe bleibt unverändert).
-  Eingerichtet wird er in Welle 4a.
-- **Die reservierten Parzellen** (Welle 4c baut dort): das **Rathaus** an der Nordseite des Markts (x = -13 bis 13, z = -52 bis
-  -22) und die **Kirche** an seiner Ostseite (x = 30 bis 58, z = -9 bis 40). Sie sind deutlich als leer zu erkennen: eine
-  Fläche aus Kies 1 cm über den Höfen (Teile `bauplatz rathaus`, `bauplatz kirche`), Grenzsteine aus Granit an ihren
-  Ecken (`grenzstein`), keine Platzhalter. Die Häuser daneben haben dort eine freie Seite (eine Brandwand, ein Giebel mit
-  Ortgang).
-- **Hänge**: das Viertel liegt flach (der Markt darf es). Der Plan kennt die Höhe des Gehwegs und der Fahrbahn; an einem Hang
-  bekäme jeder Block die Höhe seiner Ecken und jedes Haus einen Sockel bis zum tiefsten Punkt des Gehwegs vor ihm (`sockel`
-  im Plan eines Hauses: die Schwelle über dem Gehweg, die Stufen folgen ihr; heute 0,15 bis 0,34 m).
+- **Häuser**: je Parzelle (außer Höfen) ihre Bauplätze aus dem Export (`lots`: die Front von a nach b, von der Straße gesehen
+  a links; die Tiefe; was an den Seiten liegt: ein Haus, eine Ecke, nichts; die Hausnummer an ihrem Weg, links ungerade,
+  rechts gerade, um einen Platz der Reihe nach). Bauplätze über 14,5 m sind geteilt, das schmalste Haus hat 4,5 m (die
+  Grammatik nimmt jetzt 4,5 statt 5,4 m: schmale Häuser an Biegungen). Was die Parzelle sagt, setzt die Grammatik
+  (Nutzung: Laden, Werkstatt, Gasthaus, Wohnen; Geschosse von bis; Bauweise nach Anteilen; Dach; Name und Waren), der
+  Rest wird aus der Nummer der Parzelle gewürfelt. Zwei Bauplätze, die an einer Biegung unter einem Winkel aneinanderstoßen,
+  rücken ein, bis ihre Traufen frei sind; der Spalt dazwischen ist ein **Zwickel** (verputzt, bis unter die niedrigere
+  Traufe). An einer Ecke trägt ein Mauerhaus das Straßenschild seines Wegs.
+- **Die Stilprobe** steht auf dem Sonderbau der Werkstatt (`clock_workshop`, 27,4 x 10 m an der Ecke der Südseite des Markts
+  zur Hafnergasse): Eckhaus an der Gasse, Giebelhaus, die Werkstatt des Großonkels (hinter der Tür der leere Raum von 7,2 x
+  6,5 x 2,75 m für Welle 4a), zweites Giebelhaus; das Straßenschild „Hafnergasse" am Eckhaus.
+- **Der Boden** je Zelle von 128 m (Export `ground`, `ground_lines`): Fahrbahn (Pflaster), Platz (Kopfsteinpflaster), Gehweg
+  (Platten), Gasse, Weg (Kies, Erde), Hof, Grün (Rasen, Wiese, Erde), Gleisbett, Land, Wasser über einer Sohle aus Steinen;
+  Bordsteine aus Granit mit Rinne und Gullys, wo die tiefe Fahrbahn an anderes grenzt; Ufermauern aus Quadern mit einer Kante
+  aus Sandstein am Wasser. Die Flächen einer Zelle füllen sie genau einmal.
+- **Straßenbahn**: Rillenschienen entlang der Linie des Plans (auch über die Alte Brücke), Fahrdraht, Auslegermasten aus dem
+  Export (`tram_poles`: alle 30 m auf dem Gehweg, auf Plätzen auf dem Pflaster; näher als 1,5 m vor Häusern ein kürzerer
+  Mast unter den Traufen), die Schilder der Haltestellen. Unter den Brücken keine Ufermauer: dort ihre Widerlager.
+- **Möbel und Bäume** aus den Punkten des Plans (Brunnen, Denkmal, Gas- und Bogenlampen, Bänke, Litfaßsäulen) und aus dem
+  Export (`trees`: die Bäume der Punkte und in Parks, Gärten und dem Kirchhof verstreut). **Die Bäume gehen durch eine
+  Funktion** (`stadt_bau.baum`), heute ein Platzhalter (Stamm und Krone); Welle 4b baut die echten in
+  `apps/game2/content/pflanzen`, beim Zusammenführen wird nur sie getauscht. Bäume des Plans, die näher als 2,2 m vor
+  der Front eines Hauses stehen (auf schmalen Gehwegen), baut die Stadt nicht und nennt sie im Lauf; im Plan zu
+  verschieben.
+- **Sonderbauten** (`einzel.jfs`): Rathaus am Markt, Stadtkirche St. Martin am Kirchplatz, Bahnhof mit Bahnsteig und zwei
+  Gleisen, Kalmemühle am Mühlgraben, Brücken (die Alte Brücke über die Kalme, der Steg des Mühlwegs aus Stein, zwei Stege
+  aus Holz über den Mühlgraben). Noch nicht gebaut: das Schloß (sein Platz bleibt frei, der Hügel kommt mit GC5), die
+  Lateinschule, die Post, die Tore.
+
+## Anker für das Spiel
+
+Die Szenen drucken je Anker eine Zeile `Anker NAME: x y z Gier g` (y die Höhe des Bodens dort, Gier in Grad wie Spiel 2: 0
+blickt nach -z, Norden). Die Namen bleiben fest; die Werte folgen dem Plan.
+
+| Anker | Ort (Entwurf 2) |
+| --- | --- |
+| `werkstatt_tuer` | die Ladentür der Werkstatt des Großonkels, ihre Mitte auf der Schwelle, der Blick hinaus zum Markt: -282,35 0,25 14,77, Gier -11,9 |
+| `werkstatt_raum` | die Mitte des leeren Raums hinter ihr: -283,07 0,25 18,96 |
+| `rathaus_portal`, `rathaus_halle` | das Portal des Rathauses in der Laube und die Mitte seiner Halle |
+| `gaststube_tuer`, `gaststube_raum` | die Tür des Gasthauses „Zum Goldenen Hirsch" und seine Gaststube |
+| `offizin_tuer`, `offizin_raum` | die Ladentür der Apotheke am Markt und ihre Offizin |
+| `haltestelle_244` | das Schild der Haltestelle „Markt" (je Haltestelle `haltestelle_ID` mit ihrem Namen) |
+| `kirche_suedportal`, `kirche_westportal`, `bahnhof_eingang`, `bahnhof_bahnsteig`, `muehle_tuer`, `bruecke_ID` | die Türen der Sonderbauten, der Bahnsteig, die Mitte jeder Brücke |
+| (Plan) `start` | der Startpunkt der Figur am Bahnhof steht im Export (`start`) |
+
+Parkplätze hat der Plan noch nicht (GameCAD kennt keine Punkte dieser Art); bis dahin nimmt das Spiel den Markt vor der
+Werkstatt.
 
 ## Die Grammatik der Häuser
 
@@ -114,7 +158,10 @@ der Stilprobe gelten mit ihren Namen weiter.
 
 ```sh
 python build_rs.py app modeltool
-build/win/modeltool.exe apps/game2/content/stadt/markt.jfs --no-images            # das Viertel, Passung (rund 3 min im Entwicklungs-Build)
+build/win/modeltool.exe apps/game2/content/stadt/markt.jfs --no-images            # das Marktviertel aus dem Plan, Passung
+build/release/win/modeltool.exe apps/game2/content/stadt/stadt.jfs --param i0=-3 --param k0=-1 --no-images   # eine Zelle der Stadt
+build/release/win/modeltool.exe apps/game2/content/stadt/stadt.jfs --param i0=-3 --param k0=-1 --zellen OUT  # gebacken
+build/win/modeltool.exe apps/game2/content/stadt/einzelstueck.jfs --param art=church --pruefen   # ein Einzelstück
 build/win/modeltool.exe apps/game2/content/stadt/markt.jfs --pruefen --no-images  # dazu die Liste und der Prüfbogen
 build/win/modeltool.exe apps/game2/content/stadt/haus_einzeln.jfs --param samen=17 --param breite=9.5 --param ecke=rechts --cameras
 build/win/modeltool.exe apps/game2/content/stadt/reihe.jfs --param samen=3 --no-images   # acht Häuser Wand an Wand
@@ -134,9 +181,8 @@ build/win/modeltool.exe --szene apps/game2/content/stadt/markt.jfs --out DIR --e
 build/release/win/modeltool.exe --szene apps/game2/content/stadt/markt.jfs --bench --views markt_auge  # die Zeit der GPU je Bild
 ```
 
-Kameras der Szene: `markt_hoch`, `markt_mittel`, `markt_auge` (der Markt aus 62 m, 16 m und in Augenhöhe), `strasse_bahnhof`,
-`strasse_schloss`, `strasse_bruecke` (in Augenhöhe, 1,7 m), `brunnen`, `werkstatt`, `werkstatt_tuer`, `mast`, `mast_fuss`,
-`mast_kopf`, `haltestelle`, und je Haus `haus_KKN` (die Fassade aus 9 m) und `nah_KKN` (das Erdgeschoss an der ersten Tür
-aus 4,5 m mit 24 Grad: 3 cm sind dort 16 Pixel breit); KK die Zeile (`nw` Nordzeile West, `no` Nordzeile Ost, `bs`
-Bahnhofstraße Süd, `mw` Markt West, `ms` Markt Süd, `bo` Brückengasse Ost, `ss` Schloßstraße Süd), N die Parzelle in der
-Zeile (1 am Anfang).
+Kameras des Marktviertels: `markt_hoch`, `markt_mittel`, `markt_auge`, `markt_nord` (der Markt von oben, aus 16 m, in
+Augenhöhe von Osten und von Süden), `werkstatt`, `werkstatt_tuer`, `brunnen`, `haltestelle`, `hafnergasse` (aus der Gasse
+zur Ecke der Stilprobe), `innen_gaststube`, `innen_offizin`, `innen_rathaus_halle` (die Räume, aus der Tür hinein), und je
+Haus `haus_P_I` (die Fassade aus 9 m) und `nah_P_I` (das Erdgeschoss an der ersten Tür aus 4,5 m), P die Nummer der
+Parzelle im Plan, I der Bauplatz. `einzelstueck.jfs`: `vorn`, `schraeg`, `fern`, `tuer`; `stadt.jfs`: `oben`, `schraeg`.

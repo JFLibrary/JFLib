@@ -7,7 +7,7 @@
 size 1280 800
 wait 300
 expect tab:"Start" selected
-expect text:"1151 Objekte, keine Auswahl" exists
+expect text:"1153 Objekte, keine Auswahl" exists
 expect "0 Befunde" exists
 # Zeichnen: the area tool for shops from Parzelle's menu
 click tab:"Zeichnen"
@@ -79,10 +79,10 @@ expect text:"1 kopiert" exists
 key ctrl+v
 wait 200
 expect text:"1 eingefügt" exists
-expect text:"Auswahl: Parzelle 1324 (Laden)" exists
+expect text:"Auswahl: Parzelle 1456 (Laden)" exists
 key ctrl+z
 wait 200
-expect text:"Auswahl: Parzelle 1324 (Laden)" missing
+expect text:"Auswahl: Parzelle 1456 (Laden)" missing
 # the backstage: Datei shows Öffnen with the plans used last; Esc returns to the plan
 click tab:"Datei"
 wait 300

@@ -1,0 +1,561 @@
+// Die Stadt aus dem Plan bauen (Spiel 2, Welle 4c, GameCAD GC6): ein Bereich der Stadt mit allem, was der Plan
+// (stadtplan.jfs: GameCADs Export des Entwurfs 2) dort hat: der Boden der Zellen, die ihn berühren (boden.jfs), die
+// Häuser der Grammatik (haus.jfs) auf den Bauplätzen der Parzellen mit ihrer Front im Bereich, Zwickel zwischen Häusern,
+// deren Bauplätze an einer Biegung auseinanderlaufen, die Stilprobe an ihrer Ecke (die Werkstatt des Großonkels mit dem
+// leeren Raum hinter der Tür), Straßenbahn (Schienen, Fahrdraht, Masten, Haltestellen), Straßenmöbel und Bäume der
+// Punkte, die Sonderbauten.  Zählt je Zelle von 128 m Instanzen und Dreiecke.
+//
+//   let sb = import("stadt_bau.jfs")
+//   let s = sb.bauen({x0: .., z0: .., x1: .., z1: ..}, {haeuser: true, ...})   -> {zellen, haeuser, anker, kameras}
+
+let F = import("farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let eck = import("../stilprobe/eckhaus_bau.jfs")
+let gieb = import("../stilprobe/giebelhaus_bau.jfs")
+let laden = import("../stilprobe/ladenhaus_bau.jfs")
+let sp = import("stadtplan.jfs")
+let haus = import("haus.jfs")
+let boden = import("boden.jfs")
+let moebel = import("moebel.jfs")
+let bahn = import("bahn.jfs")
+let fs = import("fassade.jfs")
+let zf = import("zufall.jfs")
+let einzel = import("einzel.jfs")
+let innen = import("innen.jfs")
+
+let plan = sp.plan
+
+// die Zwickel zwischen zwei Häusern: verputzt, oben eine Abdeckung aus Sandstein; sie stehen an den Brandwänden der
+// Häuser (Berührung) und auf dem Hof
+model.allow(["zwickel", "zwickel kante"], ["zwickel", "zwickel kante", "hof", "gehweg", "gasse", "platz", "sockel"])
+// (das Gesims eines Hauses, das um eine Ecke läuft, endet im Putz des Zwickels daneben)
+model.allow("zwickel", ["gesims", "traufgesims"], 0.03)
+// die Fahne der Haltestelle und die Bäume (Platzhalter) stehen 2 cm im Boden
+model.allow(["baum stamm"], ["hof", "gehweg", "gasse", "pfad", "gruen", "land", "platz"], 0.021)
+model.allow("baum krone", "baum krone")
+model.allow("baum stamm", "baum krone")
+
+// ---- Statistik je Zelle von 128 m: Instanzen (Häuser, Möbel, Masten, Böden je Zelle) und Dreiecke
+let _zellen = {}
+fn _eintrag(x, z) {
+  let c = sp.zelle(x, z)
+  let k = "${c[0]},${c[1]}"
+  let e = _zellen[k] ?? {zelle: c, instanzen: 0, dreiecke: 0, arten: {}}
+  _zellen[k] = e
+  return e
+}
+
+/// Teile an ihren Platz ins Modell, als eine Instanz einer Art bei (x, z); die Dreiecke in die Zelle ihrer Mitte
+let _teile = 0
+fn setze(teile, f, x, z, art) {
+  let pl = ht.platz(teile, f)
+  ht.add(pl, fn(m) { return m })
+  if params.get("teile", 0) == 1 { print("Teile ${_teile} bis ${_teile + len(pl) - 1}: ${art} bei ${math.round(x * 10) / 10}, ${math.round(z * 10) / 10}") }
+  _teile += len(pl)
+  let e = _eintrag(x, z)
+  e.instanzen += 1
+  e.arten[art] = (e.arten[art] ?? 0) + 1
+  for p in pl {
+    let c = p.m.bounds().center
+    _eintrag(c.x, c.z).dreiecke += p.m.tris
+  }
+  return pl
+}
+
+/// die Zellen und ihre Zählung
+fn zellen() {
+  return _zellen
+}
+
+/// der nächste Weg (Straße oder Gasse) zu einem Punkt: {name, d}
+fn naechster_weg(x, z) {
+  let best = {name: "", d: 1e9}
+  for liste in [plan.streets, plan.lanes] {
+    for w in liste {
+      let p = w.points
+      for i in 0..(len(p) - 1) {
+        let a = p[i]
+        let b = p[i + 1]
+        let dx = b[0] - a[0]
+        let dz = b[1] - a[1]
+        let l2 = dx * dx + dz * dz
+        let t = l2 > 0 ? math.max(0, math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)) : 0
+        let qx = a[0] + dx * t - x
+        let qz = a[1] + dz * t - z
+        let d = math.sqrt(qx * qx + qz * qz)
+        if d < best.d { best = {name: w.name, d: d} }
+      }
+    }
+  }
+  return best
+}
+
+// ---------------------------------------------------------------- die Stilprobe an ihrer Ecke
+
+/// Die vier Häuser der Stilprobe auf dem Sonderbau der Werkstatt (clock_workshop): die Ecke des Eckhauses am Ende b der
+/// Front (von der Straße gesehen rechts), die Häuser von dort nach a: Eckhaus, Giebelhaus, die Werkstatt des Großonkels
+/// (der Laden des Uhrmachers, hinter der Tür ein leerer Raum von 7,2 x 6,5 x 2,75 m für Welle 4a), Giebelhaus.  Das
+/// Straßenschild der Gasse an der Seite des Eckhauses.  Gibt {teile, anker}
+fn stilprobe(s) {
+  let teile = []
+  let we = eck.masse().w - eck.masse().front
+  let wg = gieb.masse().w
+  let wl = laden.masse().w
+  for q in eck.bauen({links: true}) { teile.push(ht.teil(q.m.move(-we, 0, 0), q.mat, q.name)) }
+  for q in gieb.bauen({links: true, rechts: true}) { teile.push(ht.teil(q.m.move(-we - wg, 0, 0), q.mat, q.name)) }
+  for q in laden.bauen({links: true, rechts: true}) {
+    let b = q.m.bounds()
+    if q.name == "raum" && b.min.z < -1.0 {
+      // (das Dunkel hinter der Tür: der Raum geht weiter)
+    } else if q.name == "erdgeschoss" {
+      let raum = ht.kiste(0.42, 0.25, -7.5, laden.masse().w - 0.42, 3.0, -1.0)
+      teile.push(ht.teil(geom.difference(q.m, raum).move(-we - wg - wl, 0, 0), q.mat, "erdgeschoss"))
+    } else {
+      teile.push(ht.teil(q.m.move(-we - wg - wl, 0, 0), q.mat, q.name))
+    }
+  }
+  for q in gieb.bauen({balken: "eiche_rot", putz: "putz_rosa", eg: "putz_ocker", laden: "laden_gruen", links: true, rechts: true}) {
+    teile.push(ht.teil(q.m.move(-we - wg - wl - wg, 0, 0), q.mat, q.name))
+  }
+  // die Lage: x des Bezugs entlang der Front von a nach b, die Ecke bei b
+  let f = s.front
+  let l = sp.lage({a: f.a, b: f.b})
+  // die Gasse an der Seite des Eckhauses: der nächste Weg 2,5 m neben der Ecke, 4 m hinter der Front
+  let gx = f.b[0] + l.dx * 2.5 - l.nx * 4.0
+  let gz = f.b[1] + l.dz * 2.5 - l.nz * 4.0
+  let gasse = naechster_weg(gx, gz)
+  if gasse.d < 4.0 && gasse.name != "" {
+    let ssw = fs.strassenschild_breite(gasse.name)
+    for q in fs.strassenschild(gasse.name, 1.9 + ssw / 2, 2.98, 0.0).teile {
+      teile.push(ht.teil(q.m.rotate_y(90), q.mat, q.name))
+    }
+  }
+  let welt = fn(m) { return m.rotate_y(l.grad).move(f.b[0], 0, f.b[1]) }
+  // die Anker: die Tür der Werkstatt (ihre Mitte auf der Schwelle, der Blick aus ihr zum Markt), der Raum dahinter
+  let ort = fn(x, y, z) {
+    return [f.b[0] + l.dx * x + l.nx * z, y, f.b[1] + l.dz * x + l.nz * z]
+  }
+  let tuer_x = -we - wg - wl + 4.15
+  let gier = math.atan2(-l.nx, -l.nz) * 180 / math.pi
+  let anker = [
+    {name: "werkstatt_tuer", at: ort(tuer_x, 0.25, 0.0), gier: gier},
+    {name: "werkstatt_raum", at: ort(-we - wg - wl / 2, 0.25, -4.25), gier: gier},
+  ]
+  return {teile: teile, welt: welt, anker: anker, mitte: ort(-13.7, 0, -5), tuer: ort(tuer_x, 0, 0), l: l}
+}
+
+// ---------------------------------------------------------------- Häuser und Zwickel
+
+/// der Zwickel zwischen zwei Häusern, deren Bauplätze einander an der Seite gegenüberliegen (r: das rechte Ende des
+/// einen, l: das linke des anderen; je {ecke [x, z], innen [nx, nz] (die Richtung der Seite nach hinten), tiefe, hoehe}):
+/// ein Körper vom Gehweg bis unter die niedrigere Traufe, so tief wie das flachere Haus.  Teile (oder [])
+fn zwickel(r, l) {
+  let dx = l.ecke[0] - r.ecke[0]
+  let dz = l.ecke[1] - r.ecke[1]
+  let spalt = math.sqrt(dx * dx + dz * dz)
+  let d = math.min(r.tiefe, l.tiefe) - 0.4
+  let a1 = [r.ecke[0] + r.innen[0] * d, r.ecke[1] + r.innen[1] * d]
+  let a2 = [l.ecke[0] + l.innen[0] * d, l.ecke[1] + l.innen[1] * d]
+  let ex = a2[0] - a1[0]
+  let ez = a2[1] - a1[1]
+  let hinten = math.sqrt(ex * ex + ez * ez)
+  if math.max(spalt, hinten) < 0.06 || d < 1.0 { return [] }
+  // die Seiten dürfen sich nicht kreuzen: der Umlauf vorn r, l, hinten l, r
+  let ring = [r.ecke, l.ecke, a2, a1]
+  if spalt < 0.03 { ring = [r.ecke, a2, a1] }
+  if hinten < 0.03 { ring = [r.ecke, l.ecke, a1] }
+  let h = math.min(r.hoehe, l.hoehe) - 0.35
+  if h < 2.5 { return [] }
+  let fl = [[p[0], p[1]] for p in ring]
+  let t = [ht.teil(platte_hoch(fl, 0.0, h).uv(1), "putz_grau", "zwickel")]
+  t.push(ht.teil(platte_hoch(fl, h, 0.08).uv(1), "sandstein", "zwickel kante"))
+  return t
+}
+
+/// ein Körper über einem Ring [[x, z], ..] von y0 an, h hoch
+fn platte_hoch(ring, y0, h) {
+  return geom.region([ring], h).rotate_x(90).move(0, y0 + h, 0)
+}
+
+/// die Läden und Gasthäuser des Plans mit einem Raum hinter der Tür (nach dem Namen der Parzelle)
+let INNENRAEUME = {"Gasthaus Zum Goldenen Hirsch": "gaststube", "Apotheke am Markt": "offizin"}
+let innen_anker = []
+
+/// Die Häuser der Parzellen mit ihrer Front im Bereich b, die Zwickel zwischen ihnen.  {haeuser, info, kameras}
+fn haeuser(b, vergeben, wege = nil, nah = nil) {
+  let liste = sp.parzellen(b)
+  // nur die Parzellen an den Wegen wege, oder deren erster Bauplatz höchstens nah.d m von einem Ring nah.ring entfernt ist
+  if wege != nil {
+    liste = liste.filter(fn(p) {
+      if wege.contains(p.front.way) { return true }
+      if nah == nil { return false }
+      let l = sp.lage(p.lots[0])
+      return _abstand_ring(nah.ring, l.mx, l.mz) <= nah.d
+    })
+  }
+  let ecken = []
+  let info = []
+  let kameras = []
+  let n = 0
+  for p in liste {
+    for i in 0..len(p.lots) {
+      let lot = p.lots[i]
+      let hp = sp.haus(p, i, vergeben)
+      let pl = haus.plan(hp)
+      let h = haus.bauen(pl)
+      let l = sp.lage(lot)
+      let x0 = hp.x0
+      let w0 = sp.welt(lot)
+      let teile = h.teile
+      // ein Raum hinter der Tür (die Gaststube, die Offizin der Apotheke): eingerichtet aus den Modulen von innen.jfs
+      let raumart = i == 0 ? INNENRAEUME[p.name] : nil
+      if raumart != nil && pl.D >= 5.5 {
+        teile = innen.raum_haus(teile, pl, raumart)
+        let r = innen.raum_von(pl)
+        let ort = fn(x, y, z) { return [lot.a[0] + l.dx * (x0 + x) + l.nx * z, y, lot.a[1] + l.dz * (x0 + x) + l.nz * z] }
+        let tu = len(h.info.tueren) > 0 ? h.info.tueren[0] : {x: pl.W / 2, w: 0}
+        innen_anker.push({name: "${raumart}_tuer", text: p.name, at: ort(tu.x + tu.w / 2, pl.s, 0.0), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
+        innen_anker.push({name: "${raumart}_raum", text: p.name, at: ort((r.x0 + r.x1) / 2, r.y0 + 0.03, (r.z0 + r.z1) / 2), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
+      }
+      setze(teile, fn(m) { return w0(m.move(x0, 0, 0)) }, l.mx, l.mz, "haus")
+      n += 1
+      // die Ecken für die Zwickel: die Ecken des Hauses an der Front, die Seiten nach hinten (-n)
+      let ea = [lot.a[0] + l.dx * x0, lot.a[1] + l.dz * x0]
+      let eb = [lot.a[0] + l.dx * (x0 + pl.W), lot.a[1] + l.dz * (x0 + pl.W)]
+      ecken.push({lot: lot, l: l, D: pl.D, traufe: h.info.traufe, a: ea, b: eb})
+      info.push({id: p.id, nummer: pl.nummer, art: pl.art, dach: pl.dach, eg: pl.eg, W: pl.W, D: pl.D, hoehe: h.info.hoehe, name: pl.name, weg: p.front.way})
+      if len(kameras) < 400 {
+        let tx = len(h.info.tueren) > 0 && h.info.tueren[0].seite == "vorn" ? h.info.tueren[0].x + h.info.tueren[0].w / 2 : pl.W / 2
+        let ox = lot.a[0] + l.dx * tx
+        let oz = lot.a[1] + l.dz * tx
+        kameras.push({name: "haus_${p.id}_${i}", eye: [l.mx + l.nx * 9.0 + l.dx * 1.5, 1.7, l.mz + l.nz * 9.0 + l.dz * 1.5], target: [l.mx, h.info.traufe * 0.55, l.mz], fov: 62})
+        kameras.push({name: "nah_${p.id}_${i}", eye: [ox + l.nx * 4.5 + l.dx * 1.2, 1.7, oz + l.nz * 4.5 + l.dz * 1.2], target: [ox, 1.9, oz], fov: 24})
+      }
+    }
+  }
+  // die Zwickel: zu jedem rechten Ende das linke Ende eines anderen Hauses höchstens 2,5 m daneben
+  let zw = 0
+  for e in ecken {
+    if e.lot.right != "house" { continue }
+    for o in ecken {
+      if o.lot.left == "house" && o.lot != e.lot {
+        let dx = o.lot.a[0] - e.lot.b[0]
+        let dz = o.lot.a[1] - e.lot.b[1]
+        if dx * dx + dz * dz <= 2.5 * 2.5 && e.l.dx * o.l.dx + e.l.dz * o.l.dz > 0.3 {
+          let r = {ecke: e.b, innen: [-e.l.nx, -e.l.nz], tiefe: e.D, hoehe: e.traufe}
+          let li = {ecke: o.a, innen: [-o.l.nx, -o.l.nz], tiefe: o.D, hoehe: o.traufe}
+          let t = zwickel(r, li)
+          if len(t) > 0 {
+            setze(t, fn(m) { return m }, (e.lot.b[0] + o.lot.a[0]) / 2, (e.lot.b[1] + o.lot.a[1]) / 2, "zwickel")
+            zw += 1
+          }
+        }
+      }
+    }
+  }
+  return {haeuser: n, zwickel: zw, info: info, kameras: kameras, anker: innen_anker}
+}
+
+// ---------------------------------------------------------------- Straßenbahn, Möbel, Bäume
+
+/// die Höhe des Bodens unter einem Punkt des Plans
+fn hoehe(grund) {
+  return grund == "road" || grund == "plaza" ? -0.15 : 0.0
+}
+
+/// die Schienen, der Fahrdraht, die Masten und die Haltestellen der Linien im Bereich (die Stücke der Linie, deren Mitte
+/// im Bereich liegt; über Wasser keine: dort liegt die Brücke)
+fn bahn_bauen(b) {
+  let FAHRDRAHT = 5.6
+  for line in plan.trams {
+    let p = line.points
+    let stuecke = []
+    let cur = []
+    for i in 0..(len(p) - 1) {
+      let mx = (p[i][0] + p[i + 1][0]) / 2
+      let mz = (p[i][1] + p[i + 1][1]) / 2
+      let auf_bruecke = false
+      for br in plan.bridges {
+        let dx = br.b[0] - br.a[0]
+        let dz = br.b[1] - br.a[1]
+        let l2 = dx * dx + dz * dz
+        let t = ((mx - br.a[0]) * dx + (mz - br.a[1]) * dz) / l2
+        let qx = br.a[0] + dx * t - mx
+        let qz = br.a[1] + dz * t - mz
+        if t > -0.02 && t < 1.02 && qx * qx + qz * qz < br.width * br.width / 4 { auf_bruecke = true }
+      }
+      if sp.im(b, mx, mz) {
+        if len(cur) == 0 { cur.push(p[i]) }
+        cur.push(p[i + 1])
+      } else if len(cur) > 0 {
+        stuecke.push(cur)
+        cur = []
+      }
+    }
+    if len(cur) > 0 { stuecke.push(cur) }
+    for s in stuecke {
+      // je Zelle eine Instanz: die Stücke nach Zellen geteilt
+      let teil = []
+      let zc = nil
+      for i in 0..len(s) {
+        let c = sp.zelle(s[i][0], s[i][1])
+        if zc != nil && (c[0] != zc[0] || c[1] != zc[1]) && len(teil) > 1 {
+          teil.push(s[i])
+          _gleis(teil, FAHRDRAHT)
+          teil = [s[i]]
+        } else {
+          teil.push(s[i])
+        }
+        zc = c
+      }
+      if len(teil) > 1 { _gleis(teil, FAHRDRAHT) }
+    }
+    for st in line.stops {
+      if st.sign != nil && sp.im(b, st.sign[0], st.sign[1]) {
+        // die Tafel quer zum Gleis, vom Pfosten zum Gleis hin
+        let dx = st.at[0] - st.sign[0]
+        let dz = st.at[1] - st.sign[1]
+        let g = math.atan2(-dz, dx) * 180 / math.pi
+        let y = hoehe(_grund_bei(st.sign))
+        setze(moebel.haltestelle(st.name), fn(m) { return m.rotate_y(g).move(st.sign[0], y, st.sign[1]) }, st.sign[0], st.sign[1], "haltestelle")
+      }
+    }
+  }
+  for m in plan.tram_poles {
+    if sp.im(b, m.at[0], m.at[1]) {
+      let dx = m.to[0] - m.at[0]
+      let dz = m.to[1] - m.at[1]
+      let aus = math.sqrt(dx * dx + dz * dz)
+      // der Mast im Bezug von bahn.mast: am Ursprung, das Gleis bei z = -aus; gedreht, so dass -z zum Gleis zeigt
+      let g = math.atan2(-dx, -dz) * 180 / math.pi
+      let y = hoehe(_grund_bei(m.at))
+      // (der Fahrdraht hängt 5,6 m über der Fahrbahn, auch wenn der Mast tiefer auf dem Platz steht; näher als 1,5 m an
+      // den Häusern endet der Mast knapp über dem Ausleger, unter ihren Traufen)
+      let kurz = (m.house ?? 3.0) < 1.5
+      let H = kurz ? bahn.FAHRBAHN + 5.6 - y + 0.55 + 0.95 : 8.2
+      setze(bahn.mast(0.0, 0.0, -aus, 5.6 - y, H), fn(q) { return q.rotate_y(g).move(m.at[0], y, m.at[1]) }, m.at[0], m.at[1], "mast")
+    }
+  }
+}
+
+fn _gleis(linie, h) {
+  let mx = (linie[0][0] + linie[len(linie) - 1][0]) / 2
+  let mz = (linie[0][1] + linie[len(linie) - 1][1]) / 2
+  setze(bahn.schienen_zug(linie, 1.0), fn(m) { return m }, mx, mz, "schienen")
+  setze(bahn.draht(linie, h), fn(m) { return m }, mx, mz, "fahrdraht")
+}
+
+// der Boden unter einem Punkt, wo der Plan keinen Punkt hat (die Masten): auf dem Platz oder dem Gehweg
+fn _grund_bei(at) {
+  for q in plan.ground {
+    if q.kind == "plaza" || q.kind == "road" {
+      let c = sp.zelle(at[0], at[1])
+      if q.cell[0] == c[0] && q.cell[1] == c[1] && _in_ringen(q.rings, at[0], at[1]) { return q.kind }
+    }
+  }
+  return "walk"
+}
+
+/// der Abstand eines Punkts vom Rand eines Rings [[x, z], ..]
+fn _abstand_ring(ring, x, z) {
+  let best = 1e9
+  let n = len(ring)
+  for i in 0..n {
+    let a = ring[i]
+    let b = ring[(i + 1) % n]
+    let dx = b[0] - a[0]
+    let dz = b[1] - a[1]
+    let l2 = dx * dx + dz * dz
+    let t = l2 > 0 ? math.max(0, math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)) : 0
+    let qx = a[0] + dx * t - x
+    let qz = a[1] + dz * t - z
+    best = math.min(best, math.sqrt(qx * qx + qz * qz))
+  }
+  return best
+}
+
+fn _in_ringen(ringe, x, z) {
+  let innen = false
+  for p in ringe {
+    let n = len(p)
+    for i in 0..n {
+      let a = p[i]
+      let b = p[(i + 1) % n]
+      if (a[1] > z) != (b[1] > z) {
+        let xs = a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+        if xs > x { innen = !innen }
+      }
+    }
+  }
+  return innen
+}
+
+/// Ein Baum: DER Platzhalter für die Bäume der Stadt (Welle 4b baut die echten in apps/game2/content/pflanzen; beim
+/// Zusammenführen wird nur diese Funktion getauscht).  t: {at [x, z], kind ("tree": aus dem Plan, "park", "garden",
+/// "cemetery": in seinem Grün verstreut), seed}.  Teile im Bezug des Baums (der Fuß bei 0, 0, 0)
+fn baum(t) {
+  let r = zf.neu(t.seed)
+  // die Bäume an Straßen (Punkte des Plans) schlank: sie stehen auf Gehwegen bis 1,5 m vor den Häusern
+  let strasse = t.kind == "tree"
+  let h = strasse ? zf.zw(r, 6.5, 7.5) : zf.zw(r, 7.0, 11.0)
+  let k = strasse ? zf.zw(r, 0.85, 1.0) : zf.zw(r, 2.2, 3.4)
+  let teile = [ht.teil(geom.cone(0.22, h * 0.55, 10, 0.14).move(0, -0.02, 0).uv(0.5), "eiche_dunkel", "baum stamm")]
+  // die Krone sitzt auf dem Stamm (er reicht 0,5 m in sie), eine zweite Kugel steckt in der ersten
+  let kr = [geom.sphere(k, 12, 8).scale(1.0, 0.85, 1.0).move(0, h * 0.55 - 0.5, 0)]
+  kr.push(geom.sphere(k * 0.75, 10, 6).move(k * 0.45, h * 0.55 - 0.5 + k * 0.6, k * 0.2))
+  teile.push(ht.teil(geom.union(kr).uv(1), "rasen", "baum krone"))
+  return teile
+}
+
+/// die Straßenmöbel der Punkte im Bereich: Brunnen, Denkmäler, Laternen, Bänke, Litfaßsäulen (die Haltestellen baut
+/// bahn_bauen, die Bäume baeume); die Drehung aus der Richtung des Punkts (Grad von Norden im Uhrzeigersinn; das Möbel
+/// blickt mit +z dorthin)
+fn moebel_bauen(b) {
+  let n = 0
+  for q in plan.points {
+    let x = q.at[0]
+    let z = q.at[1]
+    if !sp.im(b, x, z) || q.ground == "water" { continue }
+    let teile = nil
+    let art = q.kind
+    if art == "fountain" { teile = moebel.brunnen() }
+    if art == "bench" { teile = moebel.bank() }
+    if art == "lamp" { teile = moebel.gaslaterne() }
+    if art == "lamp_electric" { teile = moebel.bogenlampe() }
+    if art == "column" { teile = moebel.litfass() }
+    if art == "monument" { teile = einzel.denkmal(q.name) }
+    if teile != nil {
+      let y = hoehe(q.ground)
+      let g = 180 - q.bearing
+      setze(teile, fn(m) { return m.rotate_y(g).move(x, y, z) }, x, z, art)
+      n += 1
+    }
+  }
+  return n
+}
+
+/// die Bäume im Bereich, jeder durch baum()
+/// steht ein Baum näher als 2,2 m vor der Front eines Hauses? (seine Krone träfe Gesimse und Vorsprünge der Geschosse)
+fn _vor_haus(x, z) {
+  for p in plan.parcels {
+    for lot in p.lots {
+      if math.abs(lot.a[0] - x) > 30 || math.abs(lot.a[1] - z) > 30 { continue }
+      if _abstand_ring([lot.a, lot.b], x, z) < 2.2 { return true }
+    }
+  }
+  return false
+}
+
+fn baeume(b) {
+  let n = 0
+  for t in plan.trees {
+    if sp.im(b, t.at[0], t.at[1]) {
+      // (Bäume des Plans auf schmalen Gehwegen dicht vor Häusern fallen weg; im Plan zu verschieben)
+      if _vor_haus(t.at[0], t.at[1]) {
+        print("Baum bei ${t.at[0]} ${t.at[1]}: zu nah vor einem Haus, nicht gebaut")
+        continue
+      }
+      let y = hoehe(_grund_bei(t.at))
+      setze(baum(t), fn(m) { return m.move(t.at[0], y, t.at[1]) }, t.at[0], t.at[1], "baum")
+      n += 1
+    }
+  }
+  return n
+}
+
+// ---------------------------------------------------------------- der Bereich
+
+/// Baut den Bereich b {x0, z0, x1, z1}: o {boden (die Zellen, die ihn berühren; boden_rand: auch die bis so viele Meter
+/// daneben), haeuser, stilprobe, bahn, moebel, baeume, sonderbauten, bruecken: true/false; wege, nah: nur diese Häuser}.  Gibt {haeuser, zwickel, moebel, baeume, anker, info, kameras}
+fn bauen(b, o = {}) {
+  let ergebnis = {haeuser: 0, zwickel: 0, moebel: 0, baeume: 0, anker: [], info: [], kameras: []}
+  if o.boden ?? true {
+    // (o.boden_rand: auch der Boden der Zellen daneben, auf dem die Häuser an der Grenze mit Stufen und Vorsprüngen stehen)
+    let r = o.boden_rand ?? 0.0
+    let bb = {x0: b.x0 - r, z0: b.z0 - r, x1: b.x1 + r, z1: b.z1 + r}
+    let zl = boden.nach_zellen(plan)
+    for k in zl.keys() {
+      let c = zl[k]
+      if sp.zelle_im(bb, c.zelle) {
+        let cx = (c.zelle[0] + 0.5) * sp.ZELLE
+        let cz = (c.zelle[1] + 0.5) * sp.ZELLE
+        let fl = boden.flaechen(c)
+        if len(fl) > 0 { setze(fl, fn(m) { return m }, cx, cz, "boden") }
+        let ka = boden.kanten(c, plan.bridges)
+        if len(ka) > 0 { setze(ka, fn(m) { return m }, cx, cz, "kanten") }
+      }
+    }
+  }
+  // die Namen der Läden: die des Plans zuerst vergeben, die Grammatik nimmt für Läden ohne Namen einen freien
+  let vergeben = {}
+  for p in plan.parcels {
+    if p.name != "" { vergeben[p.name] = true }
+  }
+  if o.stilprobe ?? true {
+    let s = sp.sonderbau("clock_workshop")
+    let c = s.front
+    let mx = (c.a[0] + c.b[0]) / 2
+    let mz = (c.a[1] + c.b[1]) / 2
+    if sp.im(b, mx, mz) {
+      let st = stilprobe(s)
+      setze(st.teile, st.welt, st.mitte[0], st.mitte[2], "stilprobe")
+      for a in st.anker { ergebnis.anker.push(a) }
+      ergebnis.stilprobe = st
+      ergebnis.haeuser += 4
+    }
+  }
+  if o.haeuser ?? true {
+    let h = haeuser(b, vergeben, o.wege, o.nah)
+    ergebnis.haeuser += h.haeuser
+    ergebnis.zwickel = h.zwickel
+    ergebnis.info = h.info
+    ergebnis.kameras = h.kameras
+    for a in h.anker { ergebnis.anker.push(a) }
+  }
+  if o.sonderbauten ?? true {
+    for s in plan.specials {
+      let c = s.front
+      if c != nil && s.kind != "clock_workshop" && sp.im(b, (c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2) {
+        let r = einzel.bauen(s)
+        if r != nil {
+          setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], s.kind)
+          for a in r.anker { ergebnis.anker.push(a) }
+        }
+      }
+    }
+  }
+  if o.bruecken ?? true {
+    for br in plan.bridges {
+      let mx = (br.a[0] + br.b[0]) / 2
+      let mz = (br.a[1] + br.b[1]) / 2
+      if sp.im(b, mx, mz) {
+        let r = einzel.bruecke_bauen(br)
+        if r != nil { setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], "bruecke") }
+      }
+    }
+  }
+  if o.bahn ?? true { bahn_bauen(b) }
+  if o.moebel ?? true { ergebnis.moebel = moebel_bauen(b) }
+  if o.baeume ?? true { ergebnis.baeume = baeume(b) }
+  // die Haltestellen als Anker
+  for line in plan.trams {
+    for st in line.stops {
+      if st.sign != nil && sp.im(b, st.sign[0], st.sign[1]) {
+        ergebnis.anker.push({name: "haltestelle_${st.id}", text: st.name, at: [st.sign[0], 0.0, st.sign[1]], gier: 0.0})
+      }
+    }
+  }
+  return ergebnis
+}
+
+/// die Zählung je Zelle als Zeilen
+fn zellen_zeilen() {
+  let out = []
+  let ks = _zellen.keys()
+  ks.sort()
+  for k in ks {
+    let e = _zellen[k]
+    out.push("Zelle ${k}: ${e.instanzen} Instanzen ${e.arten}, ${e.dreiecke} Dreiecke")
+  }
+  return out
+}

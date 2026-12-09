@@ -1,6 +1,6 @@
 #!args apps/game2/content/stadt/markt.jfs --out build/modeltool-stadt --no-images --force
 #!timeout 1200
-# (GAME2 wave 3b) the market quarter of game 2's town from its files (as a game's content tool reads them; its modules from
+# (GAME2 wave 3b, 4c) the market quarter of game 2's town (from the plan's export) from its files (as a game's content tool reads them; its modules from
 # apps/game2/content/stadt and, through importe.txt, the style sample's from apps/game2/content/stilprobe): built, checked
 # (closed, outward, budget) and fit-checked, since markt.jfs calls model.expect_fit(): exit 3 on a finding.  The pictures:
 # modeltool --szene apps/game2/content/stadt/markt.jfs --out DIR.

@@ -1,0 +1,195 @@
+// Das Rathaus am Markt (Spiel 2, Welle 4c): ein Einzelstück im Stil der Stilprobe auf dem Sonderbau des Plans
+// (town_hall), die Front zum Markt.  Unten eine Laube aus Sandstein (fünf Bögen, dahinter die Halle mit dem Portal und
+// Fenstern), darüber der Ratssaal mit hohen Fenstern und Verdachungen, ein zweites Geschoss, Eckquader, Gesimse; ein
+// Walmdach aus Biberschwänzen mit Gauben, auf dem First ein Dachreiter mit Uhren nach vorn und hinten, Glockenstube,
+// Haube aus Schiefer, Knauf und Wetterfahne.  Hinter dem Portal die Halle des Rathauses (innen.jfs richtet sie ein).
+//
+// Bezug: x entlang der Front (0 bis W, von der Straße gesehen von links nach rechts), vorn z = 0 (+z der Markt), das
+// Haus bis z = -D, der Gehweg auf y = 0.
+//
+//   let rh = import("rathaus.jfs")
+//   rh.bauen(W, D)   -> {teile, tuer: {x, y, w, h}, halle: {x0, x1, z0, z1, y0, y1}, hoehe}
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let fs = import("fassade.jfs")
+let dach = import("dach.jfs")
+let laden = import("../stilprobe/ladenhaus_bau.jfs")
+
+let H0 = 4.4        // Erdgeschoss (die Laube)
+let H1 = 4.6        // der Ratssaal
+let H2 = 3.6        // das zweite Geschoss
+let SOCKEL = 0.45
+let LAUBE = 3.8     // so tief reicht die Laube hinter die Front
+let MAUER = 0.6
+
+model.allow(["rathaus *"], ["rathaus *"])
+model.allow(["rathaus sockel", "rathaus pfeiler", "rathaus laube"], ["hof", "gehweg", "platz"], 0.021)
+model.allow(["rathaus eckquader", "rathaus gesims"], ["geschoss", "erdgeschoss"])
+model.allow(["gewaende", "verdachung"], ["rathaus *"])
+model.allow(["dachreiter *"], ["dachreiter *", "dachseite", "first", "dachraum", "uhr *"])
+model.allow(["uhr *"], ["dachreiter *"])
+
+/// die Bögen der Laube in einer Mauer der Stärke d (von z = 0 nach -d): n Öffnungen w breit, der Kämpfer bei hk, ein
+/// Halbkreis darüber; Pfeiler dazwischen.  Die Schnittkörper (für geom.difference)
+fn _boegen(x0, n, w, p, hk, d) {
+  let c = []
+  for k in 0..n {
+    let x = x0 + k * (w + p)
+    c.push(ht.kiste(x, -0.1, -d - 0.1, x + w, hk, 0.1))
+    c.push(geom.cylinder(w / 2, d + 0.2, 32).rotate_x(-90).move(x + w / 2, hk, 0.1))
+  }
+  return c
+}
+
+/// Das Rathaus über W x D.  Teile und Maße
+fn bauen(W, D) {
+  let t = []
+  let n = 6
+  let p = 0.8                              // die Pfeiler der Laube
+  let w = (W - 2 * 1.2 - (n - 1) * p) / n  // die Bögen
+  let hk = H0 - 0.55 - w / 2               // der Kämpfer: ein Bogen von w / 2 darüber, 15 cm unter der Decke der Laube
+  let y1 = H0
+  let y2 = H0 + H1
+  let y3 = H0 + H1 + H2
+  // ---- der Sockel und das Erdgeschoss aus Quadern: die Laube vorn (offen, mit Bögen), dahinter die Halle
+  let halle = {x0: 1.5, x1: W - 1.5, z0: -D + 1.0, z1: -LAUBE - MAUER, y0: 0.15, y1: y1 - 0.3}
+  // der Sockel: unter den Bögen, der Laube und der Halle offen (dort der Boden)
+  let so = [ht.kiste(-0.05, -0.02, -D - 0.05, W + 0.05, SOCKEL, 0.05)]
+  so.push(ht.kiste(1.0, -0.1, -LAUBE, W - 1.0, SOCKEL + 0.1, -MAUER + 0.001))
+  so.push(ht.kiste(halle.x0, -0.1, halle.z0, halle.x1, SOCKEL + 0.1, halle.z1))
+  for k in 0..n {
+    let x = 1.2 + k * (w + p)
+    so.push(ht.kiste(x, -0.1, -MAUER - 0.1, x + w, SOCKEL + 0.1, 0.2))
+  }
+  // und unter dem Portal (die Wand zwischen Laube und Halle): dort die Schwelle
+  so.push(ht.kiste(W / 2 - 1.1, 0.15, -LAUBE - MAUER - 0.1, W / 2 + 1.1, SOCKEL + 0.1, -LAUBE + 0.1))
+  t.push(ht.teil(geom.difference(so).uv(1), "granit", "rathaus sockel"))
+  // der Boden der Halle: Platten aus Sandstein auf der Höhe der Schwelle
+  t.push(ht.teil(ht.kiste(halle.x0, 0.0, halle.z0, halle.x1, halle.y0, halle.z1).uv(1), "sandstein", "rathaus boden"))
+  let eg = [ht.kiste(0, SOCKEL, -D, W, y1, 0)]
+  // die Laube: der Raum hinter den Bögen bis LAUBE, von der Seite her geschlossen
+  eg.push(ht.kiste(1.0, -0.1, -LAUBE, W - 1.0, y1 - 0.4, -MAUER + 0.001))
+  for c in _boegen(1.2, n, w, p, hk, MAUER) { eg.push(c) }
+  // die Halle hinter dem Portal (eingerichtet von innen.jfs): von der Laube bis 1 m vor die Rückwand
+  eg.push(ht.kiste(halle.x0, halle.y0, halle.z0, halle.x1, halle.y1, halle.z1))
+  // das Portal in der Rückwand der Laube (der Mitte gegenüber), Fenster daneben; sie gehören zur Wand bei z = -LAUBE
+  let tw = 2.2
+  let tx = W / 2 - tw / 2
+  let portal = fs.tuer(tx, 0.15, tw, 2.6, {stein: "sandstein", schluss: true, fluegel: 2, holz: "tuer_gruen", zarge: "rahmen_braun", flur: MAUER - 0.01, stufe: "sandstein"})
+  // (ohne die dunkle Platte am Ende des Flurs: dahinter liegt die Halle)
+  for q in portal.teile {
+    if q.name != "raum" { t.push(ht.teil(q.m.move(0, 0, -LAUBE), q.mat, q.name)) }
+  }
+  for c in portal.schnitt { eg.push(c.move(0, 0, -LAUBE)) }
+  for k in [0, 1, 4, 5] {
+    let x = 1.2 + k * (w + p) + w / 2 - 0.6
+    let f = fs.fenster(x, 1.1, 1.2, 1.7, {stein: "sandstein", rahmen: "rahmen"})
+    for q in f.teile { t.push(ht.teil(q.m.move(0, 0, -LAUBE), q.mat, q.name)) }
+    for c in f.schnitt { eg.push(c.move(0, 0, -LAUBE)) }
+  }
+  let egm = geom.difference(eg)
+  t.push(ht.teil(egm.uv(1), "quader", "erdgeschoss"))
+  // die Pfeiler der Laube: vorn Vorlagen aus Sandstein mit Kämpfern
+  let pf = []
+  for k in 0..(n + 1) {
+    let x = k == 0 ? 1.2 - 0.25 : (k == n ? W - 1.2 - 0.05 : 1.2 + k * (w + p) - p)
+    let xb = k == 0 ? 1.2 + 0.05 : (k == n ? W - 1.2 + 0.25 : x + p)
+    pf.push(ht.kiste(x - 0.05, SOCKEL, 0.0, xb + 0.05, hk, 0.12))
+    pf.push(ht.kiste(x - 0.12, hk, 0.0, xb + 0.12, hk + 0.22, 0.18).bevel(0.02, 1))
+  }
+  t.push(ht.teil(geom.merge(pf).uv(1), "sandstein", "rathaus pfeiler"))
+  // ---- Gesims über der Laube, die Obergeschosse verputzt mit Eckquadern und Fenstern
+  t.push(ht.teil(ht.kiste(-0.1, y1, -D - 0.1, W + 0.1, y1 + 0.28, 0.14).bevel(0.03, 1).uv(1), "sandstein", "rathaus gesims"))
+  let achsen = 7
+  let aw = W / achsen
+  for g in [{y: y1 + 0.28, h: H1 - 0.28, fh: 2.6, fw: 1.3, bruest: 0.95, verd: true}, {y: y2, h: H2, fh: 1.95, fw: 1.2, bruest: 0.85, verd: false}] {
+    let kc = [ht.kiste(0, g.y, -D, W, g.y + g.h, 0)]
+    // vorn und hinten je achsen Fenster, an den Seiten vier
+    for seite in ["vorn", "hinten"] {
+      for k in 0..achsen {
+        let x = aw * (k + 0.5) - g.fw / 2
+        let f = fs.fenster(x, g.y + g.bruest, g.fw, g.fh, {stein: "sandstein", rahmen: "rahmen", verdachung: g.verd})
+        let lege = seite == "vorn" ? fn(m) { return m } : fn(m) { return m.rotate_y(180).move(W, 0, -D) }
+        for q in f.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
+        for c in f.schnitt { kc.push(lege(c)) }
+      }
+    }
+    for seite in [-1, 1] {
+      let sa = 4
+      for k in 0..sa {
+        let x = (D / sa) * (k + 0.5) - g.fw / 2
+        let f = fs.fenster(x, g.y + g.bruest, g.fw, g.fh, {stein: "sandstein", rahmen: "rahmen", verdachung: g.verd})
+        // links: x des Bezugs der Fassade von hinten nach vorn; rechts von vorn nach hinten
+        let lege = seite == -1 ? fn(m) { return m.rotate_y(-90).move(0, 0, -D) } : fn(m) { return m.rotate_y(90).move(W, 0, 0) }
+        for q in f.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
+        for c in f.schnitt { kc.push(lege(c)) }
+      }
+    }
+    t.push(ht.teil(geom.difference(kc).uv(1), "putz_ocker", "geschoss"))
+    // Gesims über dem Geschoss
+    t.push(ht.teil(ht.kiste(-0.08, g.y + g.h - 0.2, -D - 0.08, W + 0.08, g.y + g.h, 0.08).bevel(0.02, 1).uv(1), "sandstein", "rathaus gesims"))
+  }
+  // Eckquader an den vier Ecken der Obergeschosse: abwechselnd lang und kurz
+  let eq = []
+  let yq = y1 + 0.28
+  let lang = true
+  while yq + 0.42 < y3 - 0.2 {
+    let a = lang ? 0.7 : 0.4
+    for c in [[0, 0, 1, 1], [W, 0, -1, 1], [0, -D, 1, -1], [W, -D, -1, -1]] {
+      // je Ecke ein Stein entlang x (a lang) und einer entlang z (der andere)
+      let b = lang ? 0.4 : 0.7
+      eq.push(ht.kiste(math.min(c[0], c[0] + c[2] * a), yq, math.min(c[1], c[1] + c[3] * 0.04), math.max(c[0], c[0] + c[2] * a), yq + 0.4, math.max(c[1], c[1] + c[3] * 0.04)))
+      eq.push(ht.kiste(math.min(c[0], c[0] - c[2] * 0.04), yq, math.min(c[1], c[1] - c[3] * b), math.max(c[0], c[0] - c[2] * 0.04), yq + 0.4, math.max(c[1], c[1] - c[3] * b)))
+    }
+    yq += 0.42
+    lang = !lang
+  }
+  t.push(ht.teil(geom.merge([q.bevel(0.01, 1) for q in eq]).uv(1), "sandstein", "rathaus eckquader"))
+  // das Traufgesims
+  t.push(ht.teil(ht.kiste(-0.12, y3, -D - 0.12, W + 0.12, y3 + 0.32, 0.12).bevel(0.04, 2).uv(1), "sandstein", "rathaus gesims"))
+  // ---- das Walmdach mit Gauben, der Dachreiter auf dem First
+  let yd = y3 + 0.32
+  let d = dach.dach(W + 0.24, D + 0.24, 52, 0.3, [{art: "walm"}, {art: "walm"}], "dach_alt")
+  for q in d.teile { t.push(ht.teil(q.m.move(W / 2, yd, -D / 2), q.mat, q.name)) }
+  t.push(ht.teil(d.raum.move(W / 2, yd, -D / 2).uv(1), "putz_ocker", "dachraum"))
+  let tn = math.tan_deg(52)
+  for k in [1, 3, 5] {
+    let gx = aw * (k + 0.5)
+    // die Gaube 2,2 m hinter der Traufe vorn: dort liegt die Fläche so hoch
+    let gz = 0.15 - 2.2
+    let gy = yd + (2.2 - 0.15 + 0.15) * tn - 0.1
+    for q in dach.gaube(gx, gy, gz, 1.5, 1.9, {putz: "putz_ocker", balken: nil, rahmen: "rahmen", dach: "dach_alt", bruest: 0.5}) { t.push(q) }
+  }
+  // der Dachreiter: ein Sockel aus Holz auf dem First, die Uhrstube mit zwei Uhren, die Glockenstube mit Schallöffnungen,
+  // eine Haube aus Schiefer, Knauf und Wetterfahne
+  let yf = yd + d.first
+  let xr = W / 2
+  let zr = -D / 2
+  let rs = []
+  rs.push(ht.kiste(xr - 1.3, yf - 1.3 * math.tan_deg(52) - 0.15, zr - 1.3, xr + 1.3, yf + 2.4, zr + 1.3))
+  t.push(ht.teil(geom.merge(rs).uv(1), "schiefer", "dachreiter stube"))
+  for s in [1, -1] {
+    for q in laden.uhr(1.5, "messing", false) {
+      t.push(ht.teil(q.m.rotate_y(s == 1 ? 0 : 180).move(xr, yf + 1.2, zr + s * 1.3), q.mat, q.name))
+    }
+  }
+  t.push(ht.teil(ht.kiste(xr - 1.45, yf + 2.4, zr - 1.45, xr + 1.45, yf + 2.6, zr + 1.45).bevel(0.03, 1).uv(1), "eiche_dunkel", "dachreiter gesims"))
+  // die Glockenstube: acht Pfosten und ein Kranz, dazwischen offen; darin die Glocke
+  let gl = []
+  for k in 0..8 {
+    let a = k * 45 + 22.5
+    gl.push(geom.box(0.16, 2.0, 0.16).move(xr + 1.05 * math.cos_deg(a), yf + 2.6, zr + 1.05 * math.sin_deg(a)))
+  }
+  gl.push(geom.cylinder(1.2, 0.2, 8).rotate_y(22.5).move(xr, yf + 4.6, zr))
+  t.push(ht.teil(geom.merge(gl).uv(1), "eiche_dunkel", "dachreiter stube"))
+  t.push(ht.teil(geom.cylinder(0.95, 0.12, 8).rotate_y(22.5).move(xr, yf + 2.6, zr).uv(1), "eiche_dunkel", "dachreiter stube"))
+  t.push(ht.teil(geom.lathe([[0, 0], [0.42, 0], [0.4, 0.08], [0.3, 0.45], [0.22, 0.7], [0, 0.72]], 20, 40).move(xr, yf + 3.2, zr), "messing", "dachreiter glocke"))
+  t.push(ht.teil(geom.cylinder(0.03, 0.9, 8).move(xr, yf + 3.9, zr), "eisen", "dachreiter glocke"))
+  // die Haube: geschweift aus Schiefer, Knauf, Stange und Fahne
+  let haube = [[0, 0], [1.4, 0], [1.3, 0.35], [0.85, 0.9], [0.45, 1.8], [0.28, 2.6], [0.16, 3.3], [0, 3.5]]
+  t.push(ht.teil(geom.lathe(haube, 8, 60).rotate_y(22.5).move(xr, yf + 4.8, zr).uv(1), "schiefer", "dachreiter haube"))
+  t.push(ht.teil(geom.sphere(0.22, 16).move(xr, yf + 8.22, zr), "gold", "dachreiter knauf"))
+  t.push(ht.teil(geom.cylinder(0.03, 1.6, 8).move(xr, yf + 8.5, zr), "eisen", "dachreiter fahne"))
+  t.push(ht.teil(geom.box(0.9, 0.5, 0.02).move(xr + 0.47, yf + 9.4, zr), "gold", "dachreiter fahne"))
+  return {teile: t, tuer: {x: tx, w: tw, z: -LAUBE, y: 0.15, h: 2.6}, halle: halle, hoehe: yf + 10.1, laube: LAUBE}
+}

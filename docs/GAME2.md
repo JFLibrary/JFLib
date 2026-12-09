@@ -1262,3 +1262,87 @@ Programm ohne Interpreter lesen darf (`orte.jfs` und `gang.jfs` nutzen sie schon
 dass eine Datei sie einhält); ein Typ für Drehungen (Quaternion oder Achse und Winkel mit `euler()`), damit Posen Gelenke um ihre
 eigenen Achsen beugen können, ohne die Euler-Winkel draußen auszurechnen (die Ellbogen in `gang.jfs`); `json.encode(wert)`, damit
 modeltool beim Backen Daten für ein Spiel schreiben kann.
+
+## Welle 4c: Stadt 2 aus dem Plan (Stand 09.12.2026)
+
+Zweig `claude/g2w4-stadt2` (Basis 7c2477674: origin/main c5ead4bf1 mit GameCAD und der Zweig der Schilder), noch nicht
+gemergt. Die Entscheidung des Nutzers vom 08.12.2026: Stadt 2 wird direkt aus GameCADs Plan „Entwurf 2“ gebaut (der Plan ist
+die eine Wahrheit für die Lage; GC6), der Markt zieht auf den Markt des Plans, das Gelände (GC5) kommt später: bis dahin ist
+die Stadt flach, der Fluss in ein Bett in ihr geschnitten. [GAMECAD.md, „Stand GC6“](GAMECAD.md) beschreibt die Seite von
+GameCAD, [die README der Stadt](../apps/game2/content/stadt/README.md) die Module.
+
+- **Die Anbindung (GC6).** Die Module der Stadt lesen GameCADs Export (`apps/game2/content/stadt/citymap.jfs`) statt
+  `plan_markt.jfs`. GameCAD leitet dazu ab, was die Grammatik braucht: je Parzelle die Bauplätze ihrer Häuser (Rechtecke an
+  der Front, an Biegungen schmaler, über 14,5 m geteilt, mit Nachbarn und Ecken) und die Hausnummern; je Zelle von 128 m den
+  Boden nach Art, Bordsteine und Ufer; die Masten der Straßenbahn, die Schilder der Haltestellen, Bäume. Nutzung, Geschosse,
+  Bauweise, Dach und Namen der Parzellen setzt die Grammatik, den Rest würfelt sie aus der Nummer der Parzelle (die in
+  GameCAD fest bleibt). Häuser ab 4,5 m (vorher 5,4: schmale Bauplätze an Biegungen; ein schmaler Giebel hat dann ein
+  Fenster ohne Mittelständer; eine schmale Werkstatt wird ein Laden mit ihrem Schild). Wo zwei Bauplätze an einer Biegung
+  unter einem Winkel aneinanderstoßen, rücken die Häuser ein, bis ihre Traufen frei sind; dazwischen ein Zwickel aus Putz bis
+  unter die niedrigere Traufe.
+- **Der Markt auf dem Plan.** Der Markt des Entwurfs (130 x 65 m, elf Ecken) mit 2,5 m Gehweg vor den Häusern und dem
+  Pflaster tiefer in der Mitte, auf das Hohe Straße und Brückenstraße münden; die Straßenbahn quer über ihn mit der
+  Haltestelle „Markt“ und Masten auf dem Pflaster; Brunnen, Denkmal, Laternen, Bänke, Litfaßsäule aus den Punkten des Plans;
+  die Läden des Plans mit ihren Namen (Apotheke am Markt, Bäckerei Kranz, Tuchhandlung Brandt ...) und das Gasthaus „Zum
+  Goldenen Hirsch“. **Die Stilprobe** steht an der Ecke der Südseite zur Hafnergasse (im Plan dafür der Sonderbau der
+  Werkstatt 27,4 x 10 m, die Gasse an der Seite des Eckhauses): Eckhaus, Giebelhaus, die Werkstatt des Großonkels mit dem
+  leeren Raum hinter der Tür (7,2 x 6,5 x 2,75 m, für Welle 4a), zweites Giebelhaus. Die Anker, die das Spiel braucht
+  (Tür und Raum der Werkstatt, Portal und Halle des Rathauses, Gaststube, Offizin, Haltestellen, Türen der Sonderbauten),
+  stehen mit Namen in der README; Parkplätze kennt der Plan noch nicht.
+- **Einzelstücke im Stil 1** (`einzelstueck.jfs --param art=...` zeigt und prüft jedes allein): das **Rathaus** am Markt
+  (eine Laube aus sechs Bögen, dahinter die Halle mit dem Portal, der Ratssaal mit hohen Fenstern und Verdachungen, ein
+  Walmdach mit Gauben, ein Dachreiter mit zwei Uhren, Glocke, Haube, Knauf und Fahne); die **Stadtkirche St. Martin**
+  (Westturm mit Portal, Uhren, Glockenstube mit Schallbrettern und achteckigem Helm, das Schiff mit Strebepfeilern und
+  Spitzbogenfenstern mit Maßwerk, das Südportal zum Kirchplatz, der Chor mit Achteckschluss); der **Bahnhof** um 1890
+  (Halle mit drei Bogentüren und Bogenfenster, Uhr im Giebel, zwei Flügel aus Backstein, zum Bahnsteig drei Türen, das
+  Bahnsteigdach auf gusseisernen Säulen, die Kante aus Granit, zwei Gleise mit Schwellen im Schotter entlang der Bahn des
+  Plans); die **Kalmemühle** am Mühlgraben (Fachwerk über Quadern, Tor und Tür, das Wasserrad mit Kränzen, Speichen,
+  Schaufeln und Welle im Graben); die **Brücken** (die Alte Brücke über die Kalme mit Segmentbögen auf Pfeilern mit
+  Wellenbrechern, Brüstungen, Fahrbahn mit Bordsteinen und den Schienen der Straßenbahn; der Steg des Mühlwegs aus Stein;
+  zwei Holzstege über den Mühlgraben); ein **Denkmal**. Der **Fluss** liegt 2 m unter der Stadt in seinem Bett aus Steinen
+  zwischen Ufermauern mit einer Kante aus Sandstein, der Uferweg daneben. Jedes Einzelstück: 0 Befunde der Passung, Türen
+  mit lichter Höhe (fs.tuer), Stufen, nichts schwebt.
+- **Innenräume aus Modulen** (`innen.jfs`): Dielen, Decken mit Balken, Täfelung, Putz, Tische, Stühle, Bänke, Theke, Regale
+  mit Waren, Fässer, Kachelofen, Schubladenschrank, Lampen, Treppe; damit die **Halle des Rathauses** (Unterzug auf zwei
+  Pfosten, langer Tisch mit Bänken, Ofen, Uhr), die **Gaststube** des „Goldenen Hirsch“ (Theke, Fässer, Tisch mit Stühlen,
+  Ofen, Lampen) und die **Offizin der Apotheke** (Ladentisch, Regal mit Flaschen, Schubladenschrank) hinter ihren Türen (im
+  Erdgeschoss des Hauses der Grammatik ausgeschnitten, das Dunkel hinter Fenstern und Türen entfernt; hinter dem Flur der
+  Tür eine Stufe auf den Sockel).
+- **Bäume**: aus den Punkten des Plans und in Parks, Gärten und dem Kirchhof verstreut, alle durch eine Funktion
+  (`stadt_bau.baum`, ein Platzhalter aus Stamm und Krone) zum Tausch gegen die Modelle von Welle 4b.
+- **Die ganze Stadt** (`stadt.jfs`): ein Block von Zellen je Lauf (die ganze Stadt sind mehr Dreiecke, als ein Lauf von
+  modeltool machen darf), jedes Haus in der Zelle der Mitte seiner Front; Budgets je Zelle 3,5 Millionen Dreiecke und 400
+  Instanzen; die Passung prüft jeden Lauf. Gemessen (09.12.2026, Release-Build, je
+  Zelle ein Lauf mit Passung, Windows, RTX 2070 Super): 66 Zellen (11 x 6, -7,-4 bis 3,1), 905 Häuser (901 der
+  Grammatik, 4 der Stilprobe), 496 Zwickel, 22,7 Millionen Dreiecke, 2 296 Instanzen; die 17 dichten Zellen im Mittel 1,27
+  Millionen Dreiecke, die dichteste (-4,-1: die Gassen westlich des Markts) 1,99 Millionen (Budget 3,5), höchstens 146
+  Instanzen (-2,0; Budget 400); ein Lauf je dichter Zelle 50 bis 160 s (im Mittel 91 s), alle 66 nacheinander 33 min. Die
+  Passung: 0 Befunde in jeder Zelle. Gebacken (`--zellen`, Texturen 64 Texel, ohne BC7): die Zelle des Markts West (-3,-1)
+  126,6 MB, Ost (-2,-1) 101,4 MB, die dichteste gebackene (-2,0) 158,2 MB, das Bahnhofsviertel (-6,0) 74,9 MB, rund 85
+  Byte je Dreieck mit dem Netz der Kollision; die Texturen 17 bis 19 MB je Lauf. Zwei dichte Zellen in einem Lauf sind
+  schon mehr als 24 Millionen Dreiecke mit Zwischenständen (die Grenze eines Laufs): die Stadt wird Zelle für Zelle gebaut.
+  Die 18 Bauplätze des Weilers im Südosten (8 Parzellen, nicht abgeleitet) liegen außerhalb der Zellen der Stadt und
+  bleiben ungebaut.
+- **Die kleine Szene** (`markt.jfs`, die Gruppe `stadt` und die dritte Prüfsumme): der Boden der vier Zellen um den Markt,
+  die Häuser am Markt, das Rathaus, die Räume, die Straßenbahn. 29 Häuser (4 der Stilprobe), 9 Zwickel, 6 Möbel, 951 000
+  Dreiecke in 6 403 Instanzen, 0 Befunde der Passung.
+
+Tests: `gamecad --check` 218 von 218 (Windows und Linux: `test gamecad --target win/linux`, 8 von 8
+Skripten); `modeltool --test stadt` 73 von 73 (Windows), `test modeltool --target linux` 14 von 14 Skripten;
+`modeltool --checksum`: Zeile 1 und 2 unverändert (`ff9e060c8233c600 results=234941`, `a374e8c1599a5e30
+results=6593730`), die dritte neu `modeltool stadt checksum=4aaed9edfec7f29c results=16163379`, gleich unter Windows und
+Linux (vorher `6db66cf49fd1d8e0 results=20706004`: das Marktviertel ist jetzt das des Plans, mit Rathaus, Räumen und
+Denkmal, statt des Viertels aus `plan_markt.jfs`); jede der 66 Zellen und jedes Einzelstück mit 0 Befunden;
+`python build_rs.py check` (Lint und Clippy) grün.
+
+Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w4-stadt2\`: `plan/` (der Plan: die Stadt, der Markt, die Ecke der
+Stilprobe, die vier Zellen um den Markt), `stadt/zelle_I_K/` (je Zelle der Ausschnitt des Plans `plan.png` neben der
+gebauten Zelle senkrecht von oben `oben_*.png` und schräg, morgens und abends: -3,-1 und -2,-1 der Markt, -4,-1 die Gassen,
+-6,0 der Bahnhof), `markt/` (der Markt in Augenhöhe, von oben, die Werkstatt, die Hafnergasse, Brunnen, Haltestelle, die
+drei Räume), `einzel_*/` (Rathaus, Kirche, Bahnhof, Mühle, Brücke: vorn, schräg, fern, an der Tür).
+
+Offen: das Schloss (sein Platz bleibt frei; mit GC5 und dem Hügel), Lateinschule, Post und Tore als
+Einzelstücke; das Gelände (GC5); Parkplätze (GameCAD kennt keine Punkte dafür); die Bäume als Platzhalter (Welle 4b); sechs
+Bäume des Plans auf schmalen Gehwegen vor Häusern (bei z = -70 zwischen x = -695 und -515) sind im Plan zu verschieben;
+gebackene Zellen um 100 bis 160 MB (Detailstufen, geteilte Netze gleicher Häuser); die Halle des Rathauses ist noch karg;
+der Weiler im Südosten.
