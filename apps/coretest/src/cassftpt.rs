@@ -313,6 +313,8 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     t.check(&format!("sftp faults: a file stored by half is refused ({:?})", r2), matches!(r2, Err(CasError::Io(_))) && repo.snapshot_ids() == ["f1"] && srv.files(&format!("{}/tmp", p)).is_empty());
     drop(repo);
     replaced_without_rename(t, srv, p, master, &signer, tid);
+    // (the server's extensions back, also where the case ended early)
+    srv.set_extensions(true, true);
     // a rename done whose answer was lost: the put is done; one cut off before it was done:
     // tried again by the store (netfs does not, a rename is not idempotent)
     if let Some(a) = store_of(srv, "repos/renames", quick(), "a rename whose answer was lost") {
