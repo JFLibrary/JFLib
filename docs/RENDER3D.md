@@ -663,6 +663,13 @@ eigenen Läufen (`ListInfo`, `Run::imp`), gezeichnet mit eigenen Pipelines ohne 
   bis 92 % gemeinsame Deckung und Licht und Schatten auf derselben Seite; der Schatten auf dem Boden 97 % der Fläche des
   Objekts; das Überblenden vom Objekt in sein Impostor; der Weg mit Himmelslicht, weichen Schatten, HDR und Verdeckung; zweimal
   gebacken dieselben Bytes; die Konventionen gegen Formeln des Tests; was `add_impostor` verweigert.
+- **Ein Objekt aus Teilen** (ein Baum: Stamm, Äste, Laub, Blätter je ein Mesh): Das Impostor ist die letzte Stufe eines
+  Teils (der Krone), die anderen Teile enden dort in keiner Stufe. Die Größe, nach der render3d eine Stufe wählt, ist die der
+  Kugel, die alle Stufen eines Meshes umfasst (`Renderer::cull_sphere`); die Kugel der Krone umfasst ihr Impostor und ist
+  größer als die Krone. Die Schwellen der anderen Teile müssen aus diesen Kugeln kommen (Schwelle × Kugel des Teils / Kugel
+  der Krone), sonst verschwinden Stamm und Blätter vor dem Wechsel oder die Krone vor ihnen (`modeltool --park` zeigte
+  beides, bevor es so rechnete); etwas später als die Krone (×0,92), so überlappen sich die Teile mit dem Impostor statt
+  eine Lücke zu lassen.
 - **Grenzen**: Bilder aus Richtungen unter dem Horizont gibt es nicht (der Blick von unten nimmt den Horizont); keine Parallaxe
   aus der Tiefe (das Alpha des Normalen-Atlas trägt sie, die Shader lesen sie nicht); zwischen den Bildern mischen sich vier
   Umrisse (etwas weich). Gebackene Atlanten werden erzeugt, nicht eingecheckt.

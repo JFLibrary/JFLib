@@ -4,7 +4,7 @@
 // of the other parts none at the same distance (their thresholds scaled by their spheres), the levels' cross-fade, the shadow
 // cascades' test of their casters; in the light of the style sample (sample_look.rs).
 //
-//   modeltool --park DIR [--res WxH] [--tex N] [--light morgen,abend] [--views a,b] [--ohne-vergleich]
+//   modeltool --park DIR [--res WxH] [--tex N] [--light morgen,abend] [--views a,b] [--ohne-vergleich] [--fade B] [--weg voll|stufen]
 //        the pictures DIR/VIEW_LIGHT.png in the game's way; DIR/vergleich_VIEW.png: the same view with every tree a mesh of full
 //        detail (left), as drawn (right); the numbers of the variants, levels and impostors on the console
 //   modeltool --park DIR --bench [--views a,b] [--frames N] [--warmup N] [--runden N]
@@ -126,35 +126,61 @@ fn pflanze(r: &mut Renderer, doc: &gltf::Document, imported: &render3d::gltf::Im
             }
         }
     }
-    let mut parts = Vec::new();
+    // every part with its levels; the crown first (its sphere, the impostor's included, sets the distance of the switch)
+    let mut order: Vec<(usize, usize)> = Vec::new();
+    order.push((biggest.0, biggest.1));
     for (mi, m) in doc.meshes.iter().enumerate() {
-        for (pi, p) in m.primitives.iter().enumerate() {
-            let material = match p.material {
-                Some(k) => imported.materials[k],
-                None => imported.default_material.ok_or("kein Material")?,
-            };
-            let g = geom_of(p);
-            let base = add(r, &g)?.ok_or("ein leerer Teil")?;
-            st[0] += g.triangle_count();
-            if art != Art::Voll {
-                let radius = r.mesh_info(base).map_or(1.0, |x| x.radius);
-                // (far away the distances alike: a part's threshold scaled by its sphere against the crown's switches with it)
-                let floor = IMP_SIZE * radius / biggest.2.max(1e-9);
-                let mut lods = Vec::new();
-                for l in crate::gruppen::levels_above(&g, radius, &o, floor) {
-                    st[1] += l.mesh.triangle_count();
-                    lods.push(Lod { mesh: add(r, &l.mesh)?, below: l.below as f32 });
-                }
-                let last = if (mi, pi) == (biggest.0, biggest.1) && art == Art::Impostor { imp } else { None };
-                if last.is_some() {
-                    st[2] += 1;
-                }
-                lods.push(Lod { mesh: last, below: floor as f32 });
-                r.set_lods(base, &lods).map_err(|e| format!("set_lods: {e}"))?;
-                st[3] += lods.len();
+        for pi in 0..m.primitives.len() {
+            if (mi, pi) != (biggest.0, biggest.1) {
+                order.push((mi, pi));
             }
-            parts.push((base, material));
         }
+    }
+    let mut parts = Vec::new();
+    let mut crown_sphere = biggest.2.max(1e-9);
+    for (mi, pi) in order {
+        let p = &doc.meshes[mi].primitives[pi];
+        let material = match p.material {
+            Some(k) => imported.materials[k],
+            None => imported.default_material.ok_or("kein Material")?,
+        };
+        let g = geom_of(p);
+        let base = add(r, &g)?.ok_or("ein leerer Teil")?;
+        st[0] += g.triangle_count();
+        if art != Art::Voll {
+            let radius = r.mesh_info(base).map_or(1.0, |x| x.radius);
+            let crown = (mi, pi) == (biggest.0, biggest.1);
+            // the projected size render3d takes is the sphere's that holds every level (Renderer::cull_sphere: the crown's
+            // holds its impostor, larger than the crown); every part switches where the crown does: at the distance at which
+            // the crown's sphere is IMP_SIZE, the others a little later (their centres lie elsewhere: their last level
+            // overlaps the impostor instead of leaving a gap)
+            let floor = |sphere: f64| if crown { IMP_SIZE } else { 0.92 * IMP_SIZE * sphere / crown_sphere };
+            let mut lods = Vec::new();
+            for l in crate::gruppen::levels_above(&g, radius, &o, floor(radius)) {
+                st[1] += l.mesh.triangle_count();
+                lods.push(Lod { mesh: add(r, &l.mesh)?, below: l.below as f32 });
+            }
+            let last = if crown && art == Art::Impostor { imp } else { None };
+            if last.is_some() {
+                st[2] += 1;
+            }
+            lods.push(Lod { mesh: last, below: floor(radius) as f32 });
+            r.set_lods(base, &lods).map_err(|e| format!("set_lods: {e}"))?;
+            // (its sphere with its levels: the threshold again from it)
+            let sphere = r.cull_sphere(base).map_or(radius, |x| x.1);
+            if crown {
+                crown_sphere = sphere;
+            } else if !lods.is_empty() {
+                let f = floor(sphere) as f32;
+                if lods.len() < 2 || f < lods[lods.len() - 2].below {
+                    let n = lods.len();
+                    lods[n - 1].below = f;
+                    r.set_lods(base, &lods).map_err(|e| format!("set_lods: {e}"))?;
+                }
+            }
+            st[3] += lods.len();
+        }
+        parts.push((base, material));
     }
     Ok(Pflanze { parts })
 }
@@ -291,7 +317,8 @@ fn run_in(dir: &str, args: &[String]) -> Result<(), String> {
         let d = geom::math::sqrt((0..3).map(|k| (target[k] - eye[k]) * (target[k] - eye[k])).sum::<f64>());
         let reach = (d * 2.5).clamp(90.0, 400.0);
         s.set_shadows(Some(&Shadows { distance: reach, split: 0.75, reach: reach * 1.4, ..base })).map_err(|x| e("Schatten", x))?;
-        s.set_lod_fade(if fade { FADE } else { 0.0 });
+        let band = arg(args, "--fade").and_then(|v| v.parse::<f32>().ok()).unwrap_or(FADE);
+        s.set_lod_fade(if fade { band } else { 0.0 });
         s.set_shadow_casters(casters);
         Ok(())
     };
@@ -337,7 +364,13 @@ fn run_in(dir: &str, args: &[String]) -> Result<(), String> {
         let l = sample_look::light_with(d, args);
         for &(name, eye, target, fov) in &views {
             let cam = sample_look::camera(&View { name: "park", eye, target, fov }, w as f64 / h as f64);
-            let s = &mut scenes[2];
+            // (--weg voll|stufen: the pictures in another way, for comparisons)
+            let way = match arg(args, "--weg") {
+                Some("voll") => 0,
+                Some("stufen") => 1,
+                _ => 2,
+            };
+            let s = &mut scenes[way];
             s.set_camera(&cam);
             configure(s, &l, eye, target, true, true)?;
             let px = sample_look::shoot(&mut off, &mut r, s, l.clear).map_err(|x| e("Bild", x))?;
