@@ -8,7 +8,9 @@
 // sample's figure has its own path in --stilprobe).
 //
 //   modeltool --szene FILE.jfs --out DIR [--views a,b] [--light morgen,abend] [--res WxH] [--tex N] [--param K=V ...]
-//             [--eye X,Y,Z --target X,Y,Z [--fov DEG] [--name NAME]] [--schatten M] [--alt]
+//             [--eye X,Y,Z --target X,Y,Z [--fov DEG] [--name NAME]] [--kameras FILE] [--schatten M] [--alt]
+//   (game 2 after wave 4) --kameras FILE: views of one's own from a text file, a line each `NAME X,Y,Z X,Y,Z [FOV]` (eye,
+//   target; # a comment), all drawn from one build of the scene (pictures before and after, close-ups of findings)
 //   modeltool --szene FILE.jfs --bench [--views a] [--frames N] [--warmup N]   the GPU's time per frame of each view
 //   (GAME2 wave 4b) the parts merged by material in squares of 16 m with levels of detail (gruppen.rs); --einzeln: every part
 //   its own instance as before, --keine-stufen: merged without levels, --gruppe M: squares of M metres
@@ -163,10 +165,39 @@ pub fn run(file: &str, args: &[String]) -> i32 {
             target,
             fov: arg(args, "--fov").and_then(|v| v.parse::<f64>().ok()).unwrap_or(50.0).clamp(1.0, 150.0),
         }),
+        // (with --kameras only those, unless --views names some of the script's)
+        _ if arg(args, "--kameras").is_some() && arg(args, "--views").is_none() => {}
         _ => {
             for c in &run.model.cameras {
                 if arg(args, "--views").is_none_or(|v| v.split(',').any(|n| n == c.name)) {
                     views.push(Sicht { name: c.name.clone(), eye: [c.eye.x, c.eye.y, c.eye.z], target: [c.target.x, c.target.y, c.target.z], fov: c.fov });
+                }
+            }
+        }
+    }
+    // (game 2 after wave 4) views from a file: NAME X,Y,Z X,Y,Z [FOV]
+    if let Some(kf) = arg(args, "--kameras") {
+        let Some(text) = plat::read_file(kf).and_then(|b| String::from_utf8(b).ok()) else {
+            out(&format!("modeltool: kann {kf} nicht lesen\n"));
+            return 2;
+        };
+        for l in text.lines() {
+            let w: Vec<&str> = l.split('#').next().unwrap_or("").split_whitespace().collect();
+            if w.is_empty() {
+                continue;
+            }
+            let p3 = |s: &str| -> Option<[f64; 3]> {
+                let v: Vec<f64> = s.split(',').filter_map(|x| x.trim().parse::<f64>().ok()).collect();
+                (v.len() == 3).then(|| [v[0], v[1], v[2]])
+            };
+            match (w.get(1).and_then(|s| p3(s)), w.get(2).and_then(|s| p3(s))) {
+                (Some(eye), Some(target)) => {
+                    let fov = w.get(3).and_then(|s| s.parse::<f64>().ok()).unwrap_or(50.0).clamp(1.0, 150.0);
+                    views.push(Sicht { name: String::from(w[0]), eye, target, fov });
+                }
+                _ => {
+                    out(&format!("modeltool: {kf}: keine Ansicht: {l}\n"));
+                    return 2;
                 }
             }
         }
