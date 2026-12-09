@@ -2,9 +2,10 @@
 // of game2_core (ablauf.rs) in the baked world, drawn as the window draws it (szene.rs: render3d at the GPU's Quality),
 // without the HUD (the window's scripts take those shots: tests/*.uis)
 //
-//   --bilder DIR   at the play's marks: the market in the third person (the start), the open door, the workshop inside
-//                  (behind the figure, and from the corridor), the figure at the bench, the car on the square (behind it while
-//                  it drives), each morning and evening, 1920 x 1080 (--res WxH)
+//   --bilder DIR   at the play's marks: the market in the third person (the start), the same with the town hall behind
+//                  (orte.jfs: anchor rathaus_portal), the open door (behind the figure, and from the market), the workshop
+//                  inside (behind the figure, and from the corridor), the figure at the bench, the car on the square (behind
+//                  it while it drives), each morning and evening, 1920 x 1080 (--res WxH)
 //   --bench        the GPU's time per frame at 1920 x 1080 in three views (the market behind the figure, the workshop, behind the
 //                  car), 240 frames after 60, median and 95th percentile (render3d's timestamps), morning
 //   bild           the scene offscreen at 480 x 270 (SKIP without a GPU or the baked world): every cell shown, the door's leaves
@@ -201,8 +202,21 @@ pub fn run(dir: &str) -> i32 {
             gesehen += 1;
             let mut aufnahmen: Vec<(&str, Option<(Vec3, Vec3)>)> = Vec::new();
             match m {
-                "auftrag" => aufnahmen.push(("markt_lindner", None)),
-                "tuer" => aufnahmen.push(("tuer_offen", None)),
+                "auftrag" => {
+                    aufnahmen.push(("markt_lindner", None));
+                    // the figure and the coachman with the town hall behind them: from 5 m behind the figure, away from
+                    // the town hall's portal, 2 m high, towards the portal 8 m up (its roof turret in the picture)
+                    if let Some(r) = orte.anker("rathaus_portal") {
+                        let f = st.s.ort();
+                        let d = Vec3::new(r.x - f.x, 0.0, r.z - f.z).normalize_or_zero();
+                        aufnahmen.push(("markt_rathaus", Some((f - d * 5.0 + Vec3::new(0.0, 2.0, 0.0), r + Vec3::new(0.0, 8.0, 0.0)))));
+                    }
+                }
+                "tuer" => {
+                    aufnahmen.push(("tuer_offen", None));
+                    // the open door from the market: 9 m in front of the house, a little to the left
+                    aufnahmen.push(("werkstatt_tuer_vom_markt", Some((ws.welt(Vec3::new(2.4, 1.7, 9.0)), ws.welt(Vec3::new(4.15, 1.9, 0.0))))));
+                }
                 "drinnen" => aufnahmen.push(("werkstatt_hinter_der_figur", None)),
                 "repariert" => {
                     aufnahmen.push(("werkbank_figur", None));

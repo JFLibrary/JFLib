@@ -3,19 +3,21 @@
 The second game of the JFLib game engine ([docs/GAME.md](../../docs/GAME.md); the game's own document:
 [docs/GAME2.md](../../docs/GAME2.md)): an invented small town in the summer of 1912, in the third person, in style 1
 ("stilisiert-detailliert"). "Spiel 2" and `game2` are working names; the user picks the real name later. Wave 4a is the first
-playable part: the market quarter of town 1 (wave 3b) streamed in cells (wave 3a), the figure of the style sample walking and
+playable part: the market quarter of town 2 (wave 4c: built from GameCAD's plan "Entwurf 2", the style sample at the market's
+south corner on the Hafnergasse) streamed in cells (wave 3a), the figure of the style sample walking and
 running (skinned on the GPU, its gait from key poses that modeltool's motion check passes), the great-uncle's workshop behind the
 clock maker's shop door (the door opens, the figure walks in; the room is furnished as a clock maker's workshop of 1912), a
 dialog with the creditor about the debts, a coachman's pocket watch to repair as a quest with steps (take it, open it at the
 bench, a mainspring from the drawers, fit it, return it: 3,50 Mark), money in Pfennig shown as Mark ("12,00 M"), a small
-inventory, saving and loading, the uncle's old car to drive on the square, a HUD and a pause menu. German, English as the second
-language (`--lang en`). No sound yet (wave 5).
+inventory, saving and loading, the uncle's old car (parked in the Hafnergasse beside the workshop) to drive onto the square, a
+HUD and a pause menu. The game starts at the tram stop "Markt", the coachman waits by the market fountain, the creditor in
+front of the house next to the workshop. German, English as the second language (`--lang en`). No sound yet (wave 5).
 
 ## Run
 
 ```sh
 python build_rs.py app modeltool                 # once: modeltool bakes the world
-python apps/game2/tools/welt.py                  # the world into build/game2-welt (about 5 to 9 minutes; deterministic)
+python apps/game2/tools/welt.py --release        # the world into build/game2-welt (deterministic; checks orte.jfs against the plan first)
 python build_rs.py app game2
 build/win/game2.exe                              # the window (build/win/game2-welt links to the bake)
 build/win/game2.exe --abend --lang en            # the evening light, the English texts
@@ -45,14 +47,19 @@ click) answer, Esc pauses. In the car: W throttle, S brake (standing: reverse), 
 | `src/bilder.rs` | `--bilder`, `--bench`, the group `bild` |
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
 | `src/locales/ui.tsv` | the texts in German and English (the window's and the story's) |
-| `tools/welt.py` | bakes the world: the market's cells, the workshop's furniture, the figure in its rest pose, the car |
-| `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `geschichte/` (items, quest, dialogs, use rules) |
+| `tools/welt.py` | bakes the world: first `lage.jfs` (orte.jfs against the plan), then the market's cells (`content/stadt/markt.jfs`), the workshop's furniture, the figure in its rest pose, the car; the town's anchors as the bake printed them into `welt.txt` |
+| `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `geschichte/` (items, quest, dialogs, use rules) |
 
-The places in the town come from one data file (`content/spiel/orte.jfs`): the start, the workshop's frame in the market (the
-room, the corridor, the door with its leaves' hinges and box), the car's parking place, the people. Moving the game onto another
-town (wave 4c) changes that file. The door's leaves are found in the baked cells by that box: their triangles leave the
-collision (built again from the cell's file with the baker's active edges, `welt::bodies_ohne`), their instances turn about the
-hinges as the door opens.
+The places in the town come from one data file (`content/spiel/orte.jfs`): the start, the workshop's frame in the town (the
+room, the corridor, the door with its leaves' hinges and box), the lane beside it, the car's parking place, the people, the
+town's anchors they were read from (`content/stadt/README.md`, "Anker für das Spiel"). The game reads it without an
+interpreter, so it holds numbers, not formulas; `content/spiel/lage.jfs` computes the workshop's frame from the plan exactly as
+the town places the style sample and stops (with the lines that belong into orte.jfs) when the file does not have it, and checks
+that the start is by the tram stop, the coachman by the fountain and the car in the lane. `welt.py` runs it before every bake;
+`game2 --check` compares the anchors the bake printed with orte.jfs (`welt`) and the frame with the anchors orte.jfs names
+(`daten`). The door's leaves are found in the baked cells by that box (every corner of a part, placed, inside the box in the
+house's frame): their triangles leave the collision (built again from the cell's file with the baker's active edges,
+`welt::bodies_ohne`), their instances turn about the hinges as the door opens.
 
 ## Tests
 
