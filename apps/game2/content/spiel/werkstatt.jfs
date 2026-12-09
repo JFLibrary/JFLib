@@ -1,0 +1,484 @@
+// Die Werkstatt des Großonkels von innen (Spiel 2, Welle 4a): die Werkstatt eines Uhrmachers um 1912 im Raum hinter der
+// Ladentür des Uhrmachers der Stilprobe.  Der Raum selbst (Wände, Decke, der Boden der Öffnung) gehört dem Haus im Viertel
+// (../stadt/markt.jfs schneidet ihn aus dem Erdgeschoss); hier steht, was hineinkommt: Dielen, Täfelung und Putz an den
+// Wänden, eine geweißte Decke mit Balken, zwei Hängelampen, die Werkbank mit Schraubstock, Drehstuhl, Glassturz, Lupe und Werkzeug, der
+// Hocker, der Schubladenschrank für die Ersatzteile, das Regal mit Uhren, die Standuhr, Wanduhren, das Pult mit dem
+// Kassenbuch und dem Tintenfass, ein Stuhl, die Ladentheke mit einer Vitrine voller Taschenuhren.
+//
+// Bezug: der des Hauses (orte.jfs, werkstatt): die Front bei z = 0, x entlang der Front, das Haus nach -z; der Raum aus
+// orte.jfs (werkstatt.raum), die Öffnung des Flurs in seiner vorderen Wand.  Das Spiel setzt das Modell mit ursprung und
+// dreh an seinen Platz im Markt und sucht einige Teile nach ihrem Namen: "werkstatt werkbank" (die Platte: dort wird
+// repariert), "werkstatt schubladenschrank" (die Ersatzteile), "werkstatt kassenbuch", "werkstatt lampe birne *" (das
+// Licht).  Gebaut wird jedes Stück zwischen seinen Ecken (ht.kiste, ht.latte) oder an einen Punkt gesetzt, nie gedreht und
+// danach von Hand verschoben (die Regeln oben in ../stilprobe/haus_teile.jfs).
+//   modeltool werkstatt.jfs --cameras --tex 1024        die Ansichten unten
+//   modeltool werkstatt.jfs --pruefen                    die Passung mit Liste und Prüfbogen (auch in der Suite:
+//                                                        apps/modeltool/tests/werkstatt_passung.uis)
+
+let mat = import("../stilprobe/material.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let laden = import("../stilprobe/ladenhaus_bau.jfs")
+let O = import("orte.jfs")
+
+model.name("Die Werkstatt des Uhrmachers, innen")
+mat.all()
+// die Materialien der Werkstatt (die übrigen sind die der Stilprobe)
+model.material("dielen", {texture: "boards", color: "#8a6744", color2: "#5e4630", tile: 1.2, wear: 0.5, count: 6, seed: 11})
+model.material("taefelung", {texture: "boards", color: "#5a3c27", color2: "#3f2a1c", tile: 1.0, wear: 0.3, count: 5, seed: 12})
+// Putz innen: kaum verwittert (keine Regenstreifen) und ohne die Stellen, an denen die Farbe abgeplatzt ist (der Putz der
+// Stilprobe hat je Kachel einige: der hellere Kalk darunter in einer Delle mit dunklem Rand, an jeder Wand in derselben
+// Höhe; die Durchsicht der Bilder fand sie als helle Flecken).  Der Samen 5 hat keine (unter den Samen 1 bis 60 je
+// Kachel gezählt), die Decke mit dem Samen 21 auch nicht; und sollte doch eine kommen, hat ihr Kalk den Ton des Anstrichs:
+// color2 so, dass der Kalk (halb die aufgehellte Farbe, halb color2) so hell ist wie der Anstrich im Mittel (0,94 der Farbe)
+model.material("wand_innen", {texture: "plaster", color: "#e4d7b8", color2: "#c4b38b", tile: 2.0, wear: 0.1, seed: 5})
+model.material("decke_innen", {texture: "plaster", color: "#efeadc", color2: "#c8c1af", tile: 2.5, wear: 0.05, seed: 21})
+model.material("nussbaum", {texture: "oak", color: "#5c3b25", tile: 0.8, wear: 0.25, roughness: 0.45, seed: 14})
+model.material("werkbank_holz", {texture: "oak", color: "#a07650", tile: 1.0, wear: 0.55, seed: 15})
+model.material("filz", {texture: "wool", color: "#2f5240", tile: 0.3, wear: 0.3, seed: 16})
+model.material("papier", {texture: "linen", color: "#efe5c9", tile: 0.2, wear: 0.2, count: 80, seed: 17})
+model.material("einband", {texture: "leather", color: "#5e2418", tile: 0.3, wear: 0.4, seed: 18})
+model.material("tinte", {color: "#12141a", roughness: 0.15})
+model.material("emaille", {texture: "paint", color: "#2b4b3b", tile: 0.5, wear: 0.15, roughness: 0.3, seed: 19})
+model.material("emaille_innen", {color: "#f1ead6", roughness: 0.35})
+model.material("birne", {color: "#fff4d8", roughness: 0.1})
+model.material("stahl", {texture: "zinc", color: "#6f7478", tile: 0.3, wear: 0.3, seed: 20})
+
+// ---- Die Regeln der Passung für die Teile dieses Moduls (die der Uhren stehen in ladenhaus_bau.jfs): kleine Baugruppen aus
+// Metall und Holz sind in sich verschraubt, verzapft oder gesteckt; ihre Stücke stecken ineinander, jedes in seiner Gruppe
+let _GRUPPEN = ["werkstatt schraubstock", "werkstatt drehstuhl", "werkstatt lupe", "werkstatt hocker", "werkstatt zange", "werkstatt hammer", "werkstatt feile", "werkstatt tintenfass",
+                "werkstatt sturz uhrwerk", "werkstatt stuhl", "werkstatt pult aufsatz", "werkstatt regulator pendel", "werkstatt standuhr pendel"]
+for g in _GRUPPEN {
+  model.allow(g, g)
+}
+// die Schraubenzieher stecken in den Löchern ihres Ständers, die Haken des Werkzeugbretts in ihm, das Werkzeug hängt mit
+// einem Loch an ihnen, die Feder steht im Tintenfass, das Uhrwerk unter der Glocke (sie ist aus einem Stück Glas)
+model.allow("werkstatt schraubenzieher", ["werkstatt staender", "werkstatt schraubenzieher"])
+model.allow("werkstatt haken", "werkstatt werkzeugbrett", 0.02)
+model.allow("werkstatt haken", ["werkstatt zange", "werkstatt hammer", "werkstatt feile"], 0.016)
+model.allow("werkstatt feder", "werkstatt tintenfass")
+model.allow("werkstatt sturz uhrwerk", "werkstatt sturz glas")
+// das Glas der Vitrine sitzt 5 mm in der Nut ihres Rahmens, der Pendel hängt hinter dem Glas der Standuhr in ihrem Kasten
+model.allow("werkstatt vitrine glas", "werkstatt vitrine", 0.006)
+// das Kabel der Lampen geht 1 cm in den Balken (eine Rosette) und in den Schirm, die Birne sitzt in der Fassung oben im
+// Schirm
+model.allow("werkstatt lampe kabel *", ["werkstatt balken", "werkstatt lampe schirm *"], 0.012)
+model.allow("werkstatt lampe birne *", ["werkstatt lampe schirm *", "werkstatt lampe kabel *"], 0.05)
+
+// ---- der Raum
+let R = O.werkstatt.raum
+let X0 = R[0]
+let Y0 = R[1]
+let Z0 = R[2]
+let X1 = R[3]
+let Y1 = R[4]
+let Z1 = R[5]
+let F = O.werkstatt.flur
+let DX0 = F[0]
+let DX1 = F[3]
+let DY1 = F[4]
+let BODEN = 0.03                  // die Dielen
+let FY = Y0 + BODEN               // die Oberkante der Dielen
+let LAMBRIS = 1.0                 // die Höhe der Täfelung
+let LT = 0.03                     // ihre Stärke
+let PT = 0.02                     // die Stärke des Putzes darüber
+let KR = 0.05                     // die Tiefe der Abschlussleiste auf der Täfelung
+let YP = FY + LAMBRIS + 0.04      // die Unterkante des Putzes (auf der Leiste)
+
+let teile = []
+fn T(m, mt, name) {
+  teile.push(ht.teil(m, mt, "werkstatt ${name}"))
+}
+fn K(x0, y0, z0, x1, y1, z1) { return ht.kiste(x0, y0, z0, x1, y1, z1) }
+/// ein gefastes Brett zwischen seinen Ecken
+fn B(x0, y0, z0, x1, y1, z1, f = 0.004) {
+  let m = ht.kiste(x0, y0, z0, x1, y1, z1)
+  return m.bevel(math.min(f, math.min(math.min(x1 - x0, y1 - y0), z1 - z0) * 0.3), 1).uv(1)
+}
+/// ein senkrechter Zylinder mit dem Fuß bei (x, y, z)
+fn zyl(r, h, x, y, z, seg = 16) { return geom.cylinder(r, h, seg).move(x, y, z) }
+/// ein Zylinder entlang x von x0 bis x1 durch (y, z)
+fn zyl_x(r, x0, x1, y, z, seg = 12) { return geom.cylinder(r, x1 - x0, seg).rotate_z(-90).move(x0, y, z) }
+/// ein Zylinder entlang z von z0 bis z1 durch (x, y)
+fn zyl_z(r, z0, z1, x, y, seg = 12) { return geom.cylinder(r, z1 - z0, seg).rotate_x(90).move(x, y, z0) }
+/// eine Uhr (ladenhaus_bau.jfs) mit dem Blatt in der Richtung blick ("+x", "-x", "+z", "-z"), die Rückseite ihres Gehäuses
+/// an der Ebene, auf der sie sitzt, die Mitte des Blatts bei (a, y) auf ihr (a: z für eine Wand quer zu x, sonst x)
+fn uhr(name, d, mt, blick, ebene, a, y) {
+  let tg = d * 0.14
+  for p in laden.uhr(d, mt) {
+    // (das Gehäuse reicht von z = -tg bis 0: um tg nach vorn, dann gedreht)
+    let m = p.m.move(0, 0, tg)
+    if blick == "+z" { m = m.move(a, y, ebene) }
+    if blick == "-z" { m = m.rotate_y(180).move(a, y, ebene) }
+    if blick == "+x" { m = m.rotate_y(90).move(ebene, y, a) }
+    if blick == "-x" { m = m.rotate_y(-90).move(ebene, y, a) }
+    teile.push(ht.teil(m, p.mat, "werkstatt ${name} ${p.name}"))
+  }
+}
+
+// ---- Boden, Wände, Decke
+T(K(X0, Y0, Z0, X1, FY, Z1).uv(1), "dielen", "boden")
+// die Täfelung: unten an allen Wänden, vorn links und rechts der Öffnung des Flurs; die Wand hinten über die ganze Breite,
+// die Seiten an sie
+let lam = [K(X0, FY, Z0, X1, FY + LAMBRIS, Z0 + LT), K(X0, FY, Z0 + LT, X0 + LT, FY + LAMBRIS, Z1), K(X1 - LT, FY, Z0 + LT, X1, FY + LAMBRIS, Z1),
+           K(X0 + LT, FY, Z1 - LT, DX0, FY + LAMBRIS, Z1), K(DX1, FY, Z1 - LT, X1 - LT, FY + LAMBRIS, Z1)]
+T(geom.merge(lam).uv(1), "taefelung", "taefelung")
+// Leisten auf der Täfelung (alle 0,6 m) und die Fußleiste, die Abschlussleiste oben
+let leisten = []
+fn _leisten_x(xa, xb, z, s) {
+  // eine Wand quer zu z (vorn oder hinten), die Leisten auf ihrer Seite zum Raum (s: +1 nach +z, -1 nach -z)
+  let n = int(math.floor((xb - xa) / 0.6))
+  for i in 1..n {
+    let x = xa + i * (xb - xa) / n
+    if s > 0 { leisten.push(B(x - 0.02, FY + 0.1, z, x + 0.02, FY + LAMBRIS, z + 0.012)) } else { leisten.push(B(x - 0.02, FY + 0.1, z - 0.012, x + 0.02, FY + LAMBRIS, z)) }
+  }
+}
+fn _leisten_z(za, zb, x, s) {
+  let n = int(math.floor((zb - za) / 0.6))
+  for i in 1..n {
+    let z = za + i * (zb - za) / n
+    if s > 0 { leisten.push(B(x, FY + 0.1, z - 0.02, x + 0.012, FY + LAMBRIS, z + 0.02)) } else { leisten.push(B(x - 0.012, FY + 0.1, z - 0.02, x, FY + LAMBRIS, z + 0.02)) }
+  }
+}
+_leisten_x(X0 + LT, X1 - LT, Z0 + LT, 1)
+_leisten_z(Z0 + LT, Z1 - LT, X0 + LT, 1)
+_leisten_z(Z0 + LT, Z1 - LT, X1 - LT, -1)
+_leisten_x(X0 + LT, DX0, Z1 - LT, -1)
+_leisten_x(DX1, X1 - LT, Z1 - LT, -1)
+T(geom.merge(leisten), "nussbaum", "leisten")
+// die Fußleiste vor der Täfelung (10 cm hoch, 2 cm stark), die Abschlussleiste auf ihr
+let fuss = [K(X0 + LT, FY, Z0 + LT, X1 - LT, FY + 0.1, Z0 + LT + 0.02), K(X0 + LT, FY, Z0 + LT + 0.02, X0 + LT + 0.02, FY + 0.1, Z1 - LT),
+            K(X1 - LT - 0.02, FY, Z0 + LT + 0.02, X1 - LT, FY + 0.1, Z1 - LT), K(X0 + LT + 0.02, FY, Z1 - LT - 0.02, DX0, FY + 0.1, Z1 - LT),
+            K(DX1, FY, Z1 - LT - 0.02, X1 - LT - 0.02, FY + 0.1, Z1 - LT)]
+T(geom.merge(fuss).uv(1), "nussbaum", "fussleiste")
+let kranz = [B(X0, FY + LAMBRIS, Z0, X1, YP, Z0 + KR), B(X0, FY + LAMBRIS, Z0 + KR, X0 + KR, YP, Z1), B(X1 - KR, FY + LAMBRIS, Z0 + KR, X1, YP, Z1),
+             B(X0 + KR, FY + LAMBRIS, Z1 - KR, DX0, YP, Z1), B(DX1, FY + LAMBRIS, Z1 - KR, X1 - KR, YP, Z1)]
+T(geom.merge(kranz), "nussbaum", "abschlussleiste")
+// der Putz darüber bis unter die Decke; über der Öffnung des Flurs ein Sturz; die Decke geweißt (2 cm unter der des Hauses,
+// auf dem Putz der Wände)
+let YD = Y1 - 0.02
+let putz = [K(X0, YP, Z0, X1, YD, Z0 + PT), K(X0, YP, Z0 + PT, X0 + PT, YD, Z1), K(X1 - PT, YP, Z0 + PT, X1, YD, Z1),
+            K(X0 + PT, YP, Z1 - PT, DX0, YD, Z1), K(DX1, YP, Z1 - PT, X1 - PT, YD, Z1), K(DX0, DY1, Z1 - PT, DX1, YD, Z1)]
+T(geom.merge(putz).uv(1), "wand_innen", "putz")
+T(K(X0, YD, Z0, X1, Y1, Z1).uv(1), "decke_innen", "decke")
+// die Deckenbalken quer über den Raum, von Putz zu Putz, unter der Decke
+let BZ = [-2.1, -3.6, -5.1, -6.6]
+let BALKEN_U = YD - 0.2
+let balken = []
+for z in BZ {
+  balken.push(ht.latte(X0 + PT, BALKEN_U, z - 0.08, X1 - PT, YD, z + 0.08))
+}
+T(geom.merge(balken), "eiche", "balken")
+
+// ---- die Hängelampen: an einem Balken ein Kabel, ein Schirm aus grüner Emaille (innen weiß), darunter die Birne
+fn lampe(n, x, z, unten) {
+  let ys = unten + 0.14                  // die Oberkante des Schirms
+  T(zyl(0.006, BALKEN_U - ys + 0.02, x, ys - 0.01, z, 8), "eisen", "lampe kabel ${n}")
+  let schirm = geom.lathe([[0.03, 0.14], [0.05, 0.13], [0.14, 0.06], [0.2, 0.0], [0.195, 0.0], [0.135, 0.055], [0.045, 0.125], [0.025, 0.13]], 32, 40)
+  T(schirm.move(x, unten, z), "emaille", "lampe schirm ${n}")
+  T(geom.sphere(0.045, 16).move(x, unten + 0.09, z), "birne", "lampe birne ${n}")
+}
+
+// ---- die Werkbank an der rechten Wand (x hoch): der Uhrmacher sitzt vor ihr und schaut nach +x
+let WB = {x0: 6.72, x1: 7.46, z0: -5.1, z1: -2.7, h: FY + 0.95}
+let wt = WB.h - 0.06
+T(B(WB.x0, wt, WB.z0, WB.x1, WB.h, WB.z1, 0.008), "werkbank_holz", "werkbank")
+// unter der Platte am hinteren Ende ein Schubladenblock (er trägt die Platte), vorn zwei Beine mit Querholz, eine Strebe zum Block
+let SB = {z0: WB.z0 + 0.02, z1: WB.z0 + 0.82}
+T(B(WB.x0 + 0.03, FY, SB.z0, WB.x1 - 0.02, wt, SB.z1, 0.006), "nussbaum", "werkbank block")
+let fr = []
+let kn = []
+let yy = FY + 0.06
+for i in 0..4 {
+  let h = [0.14, 0.18, 0.22, 0.26][i]
+  fr.push(B(WB.x0 + 0.015, yy, SB.z0 + 0.03, WB.x0 + 0.03, yy + h - 0.01, SB.z1 - 0.03, 0.003))
+  kn.push(geom.sphere(0.014, 12).move(WB.x0 + 0.001, yy + h / 2 - 0.014, (SB.z0 + SB.z1) / 2))
+  yy += h
+}
+T(geom.merge(fr), "nussbaum", "werkbank schubladen")
+T(geom.merge(kn), "messing", "werkbank knoepfe")
+let beine = []
+for x in [WB.x0 + 0.04, WB.x1 - 0.11] {
+  beine.push(B(x, FY, WB.z1 - 0.1, x + 0.07, wt, WB.z1 - 0.03))
+}
+beine.push(B(WB.x0 + 0.11, FY + 0.12, WB.z1 - 0.09, WB.x1 - 0.11, FY + 0.18, WB.z1 - 0.04))
+beine.push(B(WB.x1 - 0.1, FY + 0.12, SB.z1, WB.x1 - 0.04, FY + 0.18, WB.z1 - 0.1))
+T(geom.merge(beine), "werkbank_holz", "werkbank beine")
+// auf der Platte: eine Unterlage aus Filz, der Schraubstock, der Drehstuhl, der Glassturz über einem Uhrwerk, eine Lupe,
+// der Ständer mit Schraubenziehern
+let OBEN = WB.h
+T(K(WB.x0 + 0.04, OBEN, -4.3, WB.x0 + 0.42, OBEN + 0.004, -3.75), "filz", "werkbank unterlage")
+// der Schraubstock vorn links (zum Hocker hin)
+let sz = -3.05
+let st = [K(WB.x0 + 0.08, OBEN, sz - 0.1, WB.x0 + 0.26, OBEN + 0.035, sz + 0.1), K(WB.x0 + 0.12, OBEN + 0.035, sz - 0.06, WB.x0 + 0.24, OBEN + 0.09, sz + 0.06),
+          K(WB.x0 + 0.08, OBEN + 0.035, sz - 0.07, WB.x0 + 0.12, OBEN + 0.12, sz + 0.07), K(WB.x0 + 0.24, OBEN + 0.035, sz - 0.07, WB.x0 + 0.28, OBEN + 0.12, sz + 0.07)]
+st.push(zyl_x(0.011, WB.x0 + 0.02, WB.x0 + 0.08, OBEN + 0.07, sz))
+st.push(zyl_z(0.005, sz - 0.09, sz + 0.09, WB.x0 + 0.04, OBEN + 0.07))
+st.push(geom.sphere(0.01, 10).move(WB.x0 + 0.04, OBEN + 0.07, sz - 0.095))
+st.push(geom.sphere(0.01, 10).move(WB.x0 + 0.04, OBEN + 0.07, sz + 0.095))
+T(geom.merge(st), "eisen", "schraubstock")
+// der Drehstuhl des Uhrmachers: ein Bett, Spindel- und Reitstock, eine Riemenscheibe
+let dz = -3.45
+let dr = [K(WB.x0 + 0.25, OBEN, dz - 0.2, WB.x0 + 0.31, OBEN + 0.03, dz + 0.2), K(WB.x0 + 0.24, OBEN + 0.03, dz - 0.19, WB.x0 + 0.32, OBEN + 0.11, dz - 0.09),
+          K(WB.x0 + 0.245, OBEN + 0.03, dz + 0.05, WB.x0 + 0.315, OBEN + 0.09, dz + 0.12)]
+dr.push(zyl_z(0.012, dz - 0.09, dz + 0.05, WB.x0 + 0.28, OBEN + 0.08))
+dr.push(zyl_z(0.045, dz - 0.23, dz - 0.19, WB.x0 + 0.28, OBEN + 0.075, 24))
+T(geom.merge(dr), "stahl", "drehstuhl")
+// der Glassturz: ein Sockel aus Nussbaum, darauf ein Uhrwerk aus Messing (Platine und Räder), darüber die Glasglocke
+let gx = WB.x1 - 0.2
+let gz = -3.55
+T(zyl(0.1, 0.025, gx, OBEN, gz, 32), "nussbaum", "sockel")
+let werk = [zyl(0.055, 0.008, gx, OBEN + 0.025, gz, 24), zyl(0.006, 0.07, gx - 0.03, OBEN + 0.033, gz, 8), zyl(0.006, 0.07, gx + 0.03, OBEN + 0.033, gz, 8),
+            zyl(0.035, 0.004, gx - 0.03, OBEN + 0.06, gz, 24), zyl(0.025, 0.004, gx + 0.03, OBEN + 0.075, gz, 24), zyl(0.05, 0.006, gx, OBEN + 0.103, gz, 24)]
+T(geom.merge(werk), "messing", "sturz uhrwerk")
+let glocke = geom.lathe([[0.0, 0.0], [0.085, 0.0], [0.085, 0.2], [0.07, 0.26], [0.04, 0.29], [0.0, 0.3]], 32, 40)
+T(glocke.move(gx, OBEN + 0.025, gz), "glas", "sturz glas")
+// die Lupe liegt auf dem Filz
+let lx = WB.x0 + 0.3
+let lz = -3.9
+let lu = [geom.torus(0.04, 0.006, 24, 8).move(lx, OBEN + 0.004, lz), zyl(0.038, 0.004, lx, OBEN + 0.008, lz, 24)]
+lu.push(zyl_x(0.008, lx - 0.17, lx - 0.04, OBEN + 0.012, lz))
+T(geom.merge(lu), "messing", "lupe")
+// der Ständer mit fünf Schraubenziehern
+let sx = WB.x1 - 0.16
+let sz2 = -4.12
+T(B(sx - 0.05, OBEN, sz2 - 0.12, sx + 0.05, OBEN + 0.06, sz2 + 0.12), "nussbaum", "staender")
+let sch = []
+for i in 0..5 {
+  let z = sz2 - 0.09 + i * 0.045
+  sch.push(zyl(0.008, 0.09, sx, OBEN + 0.03, z, 10))
+  sch.push(zyl(0.0025, 0.06, sx, OBEN + 0.12, z, 6))
+}
+T(geom.merge(sch), "werkbank_holz", "schraubenzieher")
+// das Werkzeugbrett an der Wand über der Werkbank, mit Haken, zwei Zangen, einem Hammer und einer Feile
+let wbx = X1 - PT
+T(B(wbx - 0.025, OBEN + 0.35, -4.6, wbx, OBEN + 0.85, -3.25), "nussbaum", "werkzeugbrett")
+let haken = []
+for z in [-4.4, -4.1, -3.8, -3.5] {
+  haken.push(zyl_x(0.005, wbx - 0.09, wbx - 0.01, OBEN + 0.72, z, 8))
+}
+T(geom.merge(haken), "eisen", "haken")
+// eine Zange hängt mit ihrem Gelenk am Haken, mit dem Rücken am Brett: zwei Schenkel nach unten, die Backen oben
+let TX = wbx - 0.025
+fn zange(z) {
+  let y = OBEN + 0.72
+  let t = [K(TX - 0.012, y - 0.2, z - 0.025, TX, y - 0.004, z - 0.012), K(TX - 0.012, y - 0.2, z + 0.012, TX, y - 0.004, z + 0.025),
+           K(TX - 0.016, y - 0.005, z - 0.018, TX, y + 0.05, z + 0.018)]
+  T(geom.merge(t), "eisen", "zange")
+}
+zange(-4.4)
+zange(-4.1)
+// der Hammer: der Stiel hängt am Haken, der Kopf unten
+let hz = -3.8
+T(geom.merge(zyl(0.009, 0.24, TX - 0.009, OBEN + 0.48, hz, 10), K(TX - 0.024, OBEN + 0.44, hz - 0.045, TX, OBEN + 0.48, hz + 0.045)), "eisen", "hammer")
+// die Feile mit Heft
+T(geom.merge(zyl(0.01, 0.08, TX - 0.01, OBEN + 0.645, -3.5, 10), K(TX - 0.006, OBEN + 0.45, -3.508, TX, OBEN + 0.645, -3.492)), "stahl", "feile")
+// der Hocker vor der Werkbank: drei Beine, ein Ring, die runde Sitzfläche
+let hk = {x: WB.x0 - 0.45, z: -3.5, h: FY + 0.66}
+let hb = []
+for i in 0..3 {
+  let a = i * 120
+  let x = hk.x + 0.12 * math.cos(a * math.pi / 180)
+  let z = hk.z + 0.12 * math.sin(a * math.pi / 180)
+  hb.push(zyl(0.018, hk.h - 0.04 - FY, x, FY, z, 10))
+}
+hb.push(geom.torus(0.12, 0.008, 24, 8).move(hk.x, FY + 0.25, hk.z))
+hb.push(zyl(0.18, 0.04, hk.x, hk.h - 0.04, hk.z, 32).bevel(0.008, 1))
+T(geom.merge(hb), "werkbank_holz", "hocker")
+// darüber eine Lampe
+lampe(1, WB.x0 + 0.25, BZ[1], OBEN + 0.75)
+
+// ---- der Schubladenschrank an der hinteren Wand rechts: die Ersatzteile in 5 x 4 Schubladen mit Knöpfen und Schildchen
+let SS = {x0: 5.75, x1: 7.0, z0: Z0 + LT + 0.03, z1: Z0 + LT + 0.5, h: FY + 1.25}
+T(B(SS.x0, FY, SS.z0, SS.x1, SS.h - 0.04, SS.z1, 0.006), "nussbaum", "schubladenschrank")
+T(B(SS.x0 - 0.02, SS.h - 0.04, SS.z0, SS.x1 + 0.02, SS.h, SS.z1 + 0.03, 0.01), "nussbaum", "schubladenschrank deckel")
+let sf = []
+let sk = []
+let sl = []
+let cw = (SS.x1 - SS.x0 - 0.06) / 4
+let ch = (SS.h - 0.04 - FY - 0.14) / 5
+for r in 0..5 {
+  for c in 0..4 {
+    let x0 = SS.x0 + 0.03 + c * cw
+    let y0 = FY + 0.1 + r * ch
+    sf.push(B(x0 + 0.006, y0 + 0.006, SS.z1, x0 + cw - 0.006, y0 + ch - 0.006, SS.z1 + 0.015, 0.003))
+    sk.push(geom.sphere(0.011, 10).move(x0 + cw / 2, y0 + ch * 0.4, SS.z1 + 0.026))
+    sl.push(K(x0 + cw / 2 - 0.035, y0 + ch * 0.62, SS.z1 + 0.015, x0 + cw / 2 + 0.035, y0 + ch * 0.62 + 0.025, SS.z1 + 0.018))
+  }
+}
+T(geom.merge(sf), "nussbaum", "schubladen")
+T(geom.merge(sk), "messing", "schubladen knoepfe")
+T(geom.merge(sl), "messing", "schubladen schilder")
+
+// ---- das Regal an der hinteren Wand: Seiten, Rückwand, Böden; darauf Kaminuhren, Kästchen, Gläser
+let RG = {x0: 2.85, x1: 5.35, z0: Z0 + LT + 0.03, z1: Z0 + LT + 0.43, h: FY + 2.1}
+let rg = [B(RG.x0, FY, RG.z0, RG.x0 + 0.025, RG.h, RG.z1), B(RG.x1 - 0.025, FY, RG.z0, RG.x1, RG.h, RG.z1), K(RG.x0 + 0.025, FY, RG.z0, RG.x1 - 0.025, RG.h - 0.025, RG.z0 + 0.012)]
+let boeden = [FY + 0.06, FY + 0.5, FY + 0.92, FY + 1.32, FY + 1.7, RG.h - 0.025]
+for y in boeden {
+  rg.push(B(RG.x0 + 0.025, y, RG.z0 + 0.012, RG.x1 - 0.025, y + 0.025, RG.z1))
+}
+// die Blende unten
+rg.push(K(RG.x0 + 0.025, FY, RG.z1 - 0.02, RG.x1 - 0.025, FY + 0.06, RG.z1))
+T(geom.merge(rg), "nussbaum", "regal")
+// Kaminuhren: ein Gehäuse mit Giebel, das Blatt vorn (nach +z)
+fn kaminuhr(n, x, y, w, h, t) {
+  let zb = RG.z1 - 0.04 - t
+  let g = [B(x - w / 2, y + 0.02, zb, x + w / 2, y + h, zb + t, 0.006), B(x - w / 2 - 0.01, y, zb - 0.005, x + w / 2 + 0.01, y + 0.02, zb + t + 0.005)]
+  g.push(B(x - w / 2 - 0.008, y + h, zb - 0.005, x + w / 2 + 0.008, y + h + 0.025, zb + t + 0.005))
+  T(geom.merge(g), "nussbaum", "kaminuhr ${n}")
+  uhr("kaminuhr ${n}", w * 0.62, "messing", "+z", zb + t, x, y + h * 0.55)
+}
+kaminuhr(1, RG.x0 + 0.35, boeden[2] + 0.025, 0.24, 0.3, 0.12)
+kaminuhr(2, RG.x0 + 0.95, boeden[2] + 0.025, 0.2, 0.26, 0.11)
+kaminuhr(3, RG.x0 + 1.6, boeden[3] + 0.025, 0.28, 0.28, 0.13)
+kaminuhr(4, RG.x0 + 2.15, boeden[1] + 0.025, 0.22, 0.3, 0.12)
+kaminuhr(5, RG.x0 + 0.45, boeden[4] + 0.025, 0.2, 0.24, 0.1)
+// Kästchen und Gläser mit Kleinteilen
+let ka = []
+let gl = []
+for e in [[0.25, 1, 0.16, 0.08], [0.6, 1, 0.2, 0.1], [1.4, 1, 0.18, 0.12], [1.75, 2, 0.22, 0.09], [2.1, 3, 0.16, 0.1], [0.9, 4, 0.2, 0.08], [1.5, 4, 0.16, 0.12], [2.05, 4, 0.24, 0.09]] {
+  let x = RG.x0 + e[0]
+  let y = boeden[e[1]] + 0.025
+  ka.push(B(x - e[2] / 2, y, RG.z0 + 0.05, x + e[2] / 2, y + e[3], RG.z0 + 0.25, 0.004))
+}
+for e in [[1.2, 2], [1.32, 2], [1.44, 2], [0.4, 3], [0.52, 3], [2.2, 2]] {
+  let x = RG.x0 + e[0]
+  let y = boeden[e[1]] + 0.025
+  gl.push(zyl(0.045, 0.12, x, y, RG.z1 - 0.12, 20))
+  gl.push(zyl(0.047, 0.02, x, y + 0.12, RG.z1 - 0.12, 20))
+}
+T(geom.merge(ka), "einband", "kaestchen")
+T(geom.merge(gl), "zink", "dosen")
+
+// ---- die Standuhr in der Ecke hinten links: Sockel, Kasten mit Glasfenster vor dem Pendel, Kopf mit Blatt und Gesims
+let SU = {x: 0.95, z0: Z0 + LT + 0.03, t: 0.3}
+let su = [B(SU.x - 0.26, FY, SU.z0, SU.x + 0.26, FY + 0.32, SU.z0 + SU.t + 0.04, 0.01), B(SU.x - 0.2, FY + 0.32, SU.z0, SU.x + 0.2, FY + 1.42, SU.z0 + SU.t, 0.008),
+          B(SU.x - 0.25, FY + 1.42, SU.z0, SU.x + 0.25, FY + 1.92, SU.z0 + SU.t + 0.03, 0.008), B(SU.x - 0.28, FY + 1.92, SU.z0, SU.x + 0.28, FY + 2.0, SU.z0 + SU.t + 0.06, 0.015)]
+T(geom.merge(su), "nussbaum", "standuhr")
+T(K(SU.x - 0.12, FY + 0.5, SU.z0 + SU.t, SU.x + 0.12, FY + 1.3, SU.z0 + SU.t + 0.006), "glas", "standuhr fenster")
+// das Pendel hinter dem Glas (vor dem Kasten, im Fenster sichtbar): Stange und Linse
+T(geom.merge(K(SU.x - 0.006, FY + 0.8, SU.z0 + SU.t + 0.006, SU.x + 0.006, FY + 1.28, SU.z0 + SU.t + 0.012), zyl_z(0.055, SU.z0 + SU.t + 0.006, SU.z0 + SU.t + 0.016, SU.x, FY + 0.8, 24)), "messing", "standuhr pendel")
+uhr("standuhr", 0.3, "messing", "+z", SU.z0 + SU.t + 0.03, SU.x, FY + 1.67)
+
+// ---- das Pult an der linken Wand mit dem Kassenbuch, ein Stuhl davor; darüber Wanduhren
+let PU = {x0: X0 + LT + 0.06, x1: X0 + LT + 0.81, z0: -4.75, z1: -3.25, h: FY + 0.76}
+let pt = PU.h - 0.04
+T(B(PU.x0, pt, PU.z0, PU.x1, PU.h, PU.z1, 0.008), "nussbaum", "pult")
+let pb = []
+for x in [PU.x0 + 0.03, PU.x1 - 0.09] {
+  for z in [PU.z0 + 0.03, PU.z1 - 0.09] {
+    pb.push(B(x, FY, z, x + 0.06, pt, z + 0.06))
+  }
+}
+// die Zarge unter der Platte mit einer Schublade vorn (nach +x)
+pb.push(K(PU.x0 + 0.09, pt - 0.12, PU.z0 + 0.03, PU.x1 - 0.09, pt, PU.z0 + 0.05))
+pb.push(K(PU.x0 + 0.09, pt - 0.12, PU.z1 - 0.05, PU.x1 - 0.09, pt, PU.z1 - 0.03))
+pb.push(K(PU.x0 + 0.03, pt - 0.12, PU.z0 + 0.09, PU.x0 + 0.05, pt, PU.z1 - 0.09))
+T(geom.merge(pb), "nussbaum", "pult beine")
+T(B(PU.x1 - 0.09, pt - 0.12, PU.z0 + 0.15, PU.x1 - 0.07, pt, PU.z1 - 0.15, 0.003), "nussbaum", "pult schublade")
+T(geom.sphere(0.013, 12).move(PU.x1 - 0.07 + 0.013, pt - 0.065, (PU.z0 + PU.z1) / 2), "messing", "pult knopf")
+// der Aufsatz hinten auf dem Pult: Fächer für Papiere
+let au = [K(PU.x0, PU.h, PU.z0, PU.x0 + 0.25, PU.h + 0.02, PU.z1), K(PU.x0, PU.h + 0.32, PU.z0, PU.x0 + 0.25, PU.h + 0.34, PU.z1), K(PU.x0, PU.h + 0.02, PU.z0, PU.x0 + 0.25, PU.h + 0.32, PU.z0 + 0.02),
+          K(PU.x0, PU.h + 0.02, PU.z1 - 0.02, PU.x0 + 0.25, PU.h + 0.32, PU.z1)]
+for i in 1..5 {
+  let z = PU.z0 + i * (PU.z1 - PU.z0) / 5
+  au.push(K(PU.x0, PU.h + 0.02, z - 0.008, PU.x0 + 0.25, PU.h + 0.32, z + 0.008))
+}
+au.push(K(PU.x0 + 0.06, PU.h + 0.17, PU.z0 + 0.02, PU.x0 + 0.25, PU.h + 0.185, PU.z1 - 0.02))
+T(geom.merge(au), "nussbaum", "pult aufsatz")
+// Papiere in den Fächern
+let pa = []
+for i in [0, 2, 3] {
+  let z0 = PU.z0 + 0.02 + i * (PU.z1 - PU.z0) / 5 + 0.008
+  pa.push(K(PU.x0 + 0.03, PU.h + 0.02, z0 + 0.02, PU.x0 + 0.22, PU.h + 0.06, z0 + 0.22))
+}
+T(geom.merge(pa), "papier", "papiere")
+// das Kassenbuch, aufgeschlagen: der Einband, zwei Blöcke Seiten
+let kb = {x: (PU.x0 + PU.x1) / 2 + 0.12, z: (PU.z0 + PU.z1) / 2}
+T(K(kb.x - 0.16, PU.h, kb.z - 0.24, kb.x + 0.16, PU.h + 0.006, kb.z + 0.24), "einband", "kassenbuch")
+T(geom.merge(K(kb.x - 0.15, PU.h + 0.006, kb.z - 0.23, kb.x + 0.15, PU.h + 0.02, kb.z - 0.004), K(kb.x - 0.15, PU.h + 0.006, kb.z + 0.004, kb.x + 0.15, PU.h + 0.016, kb.z + 0.23)), "papier", "kassenbuch seiten")
+// das Tintenfass mit der Feder
+let tx = PU.x0 + 0.33
+let tz = PU.z1 - 0.18
+T(geom.merge(zyl(0.032, 0.05, tx, PU.h, tz, 20), zyl(0.014, 0.012, tx, PU.h + 0.05, tz, 12)), "tinte", "tintenfass")
+T(geom.merge(zyl(0.003, 0.16, tx, PU.h + 0.03, tz, 6)), "schild", "feder")
+// der Stuhl: Sitz, vier Beine, die Lehne hinten (nach +x)
+let SL = {x0: PU.x1 + 0.22, x1: PU.x1 + 0.64, z0: -4.2, z1: -3.78, h: FY + 0.46}
+let sb = []
+for x in [SL.x0 + 0.02, SL.x1 - 0.06] {
+  for z in [SL.z0 + 0.02, SL.z1 - 0.06] {
+    sb.push(B(x, FY, z, x + 0.04, SL.h - 0.03, z + 0.04))
+  }
+}
+sb.push(B(SL.x0, SL.h - 0.03, SL.z0, SL.x1, SL.h, SL.z1, 0.006))
+for z in [SL.z0 + 0.02, SL.z1 - 0.06] {
+  sb.push(B(SL.x1 - 0.06, SL.h, z, SL.x1 - 0.02, SL.h + 0.45, z + 0.04))
+}
+sb.push(B(SL.x1 - 0.065, SL.h + 0.3, SL.z0 + 0.02, SL.x1 - 0.015, SL.h + 0.45, SL.z1 - 0.02, 0.008))
+sb.push(B(SL.x1 - 0.06, SL.h + 0.12, SL.z0 + 0.06, SL.x1 - 0.02, SL.h + 0.17, SL.z1 - 0.06))
+T(geom.merge(sb), "nussbaum", "stuhl")
+// die Wanduhren über dem Pult: ein Regulator mit Pendelkasten, zwei runde
+let wx = X0 + PT
+let rgz = (PU.z0 + PU.z1) / 2
+let rgk = [B(wx, FY + 1.45, rgz - 0.18, wx + 0.14, FY + 2.35, rgz + 0.18, 0.008), B(wx, FY + 2.35, rgz - 0.21, wx + 0.16, FY + 2.42, rgz + 0.21, 0.01),
+           B(wx, FY + 1.4, rgz - 0.2, wx + 0.15, FY + 1.45, rgz + 0.2, 0.01)]
+T(geom.merge(rgk), "nussbaum", "regulator")
+T(K(wx + 0.14, FY + 1.5, rgz - 0.12, wx + 0.146, FY + 1.95, rgz + 0.12), "glas", "regulator fenster")
+T(geom.merge(K(wx + 0.146, FY + 1.62, rgz - 0.005, wx + 0.152, FY + 1.95, rgz + 0.005), zyl_x(0.045, wx + 0.146, wx + 0.156, FY + 1.62, rgz, 24)), "messing", "regulator pendel")
+uhr("regulator", 0.26, "messing", "+x", wx + 0.14, rgz, FY + 2.15)
+uhr("wanduhr 1", 0.3, "nussbaum", "+x", wx, PU.z0 + 0.15, FY + 1.95)
+uhr("wanduhr 2", 0.22, "messing", "+x", wx, PU.z1 - 0.12, FY + 2.05)
+
+// ---- die Ladentheke vorn links: ein Korpus mit Füllungen, die Platte, darauf eine Vitrine mit Taschenuhren
+let TH = {x0: X0 + 0.25, x1: X0 + 2.05, z0: -2.75, z1: -2.2, h: FY + 0.95}
+T(B(TH.x0 + 0.03, FY, TH.z0 + 0.03, TH.x1 - 0.03, TH.h - 0.04, TH.z1 - 0.03, 0.006), "nussbaum", "theke")
+T(B(TH.x0, TH.h - 0.04, TH.z0, TH.x1, TH.h, TH.z1, 0.01), "eiche_hell", "theke platte")
+// Füllungen auf der Seite zur Tür (nach +z)
+let tf = []
+let nf = 3
+let fw = (TH.x1 - TH.x0 - 0.06 - 0.08 * (nf + 1)) / nf
+for i in 0..nf {
+  let x0 = TH.x0 + 0.03 + 0.08 + i * (fw + 0.08)
+  tf.push(B(x0, FY + 0.14, TH.z1 - 0.03, x0 + fw, TH.h - 0.14, TH.z1 - 0.012, 0.004))
+}
+T(geom.merge(tf), "nussbaum", "theke fuellungen")
+// die Vitrine: ein Rahmen aus Nussbaum, Glas in seiner Nut, darin Taschenuhren auf Filz
+let VI = {x0: TH.x0 + 0.15, x1: TH.x0 + 0.95, z0: TH.z0 + 0.08, z1: TH.z1 - 0.08, y: TH.h, h: 0.22}
+let vr = [K(VI.x0, VI.y, VI.z0, VI.x1, VI.y + 0.03, VI.z1)]
+for x in [VI.x0, VI.x1 - 0.02] {
+  for z in [VI.z0, VI.z1 - 0.02] {
+    vr.push(K(x, VI.y + 0.03, z, x + 0.02, VI.y + VI.h, z + 0.02))
+  }
+}
+vr.push(K(VI.x0, VI.y + VI.h, VI.z0, VI.x1, VI.y + VI.h + 0.02, VI.z1))
+T(geom.merge(vr), "nussbaum", "vitrine")
+let vg = [K(VI.x0 + 0.015, VI.y + 0.025, VI.z1 - 0.015, VI.x1 - 0.015, VI.y + VI.h + 0.005, VI.z1 - 0.011), K(VI.x0 + 0.015, VI.y + 0.025, VI.z0 + 0.011, VI.x1 - 0.015, VI.y + VI.h + 0.005, VI.z0 + 0.015),
+          K(VI.x0 + 0.011, VI.y + 0.025, VI.z0 + 0.015, VI.x0 + 0.015, VI.y + VI.h + 0.005, VI.z1 - 0.015), K(VI.x1 - 0.015, VI.y + 0.025, VI.z0 + 0.015, VI.x1 - 0.011, VI.y + VI.h + 0.005, VI.z1 - 0.015)]
+T(geom.merge(vg), "glas", "vitrine glas")
+T(K(VI.x0 + 0.02, VI.y + 0.03, VI.z0 + 0.02, VI.x1 - 0.02, VI.y + 0.034, VI.z1 - 0.02), "filz", "vitrine filz")
+let tu = []
+let tb = []
+for i in 0..4 {
+  let x = VI.x0 + 0.12 + i * 0.18
+  let z = (VI.z0 + VI.z1) / 2
+  tu.push(zyl(0.028, 0.012, x, VI.y + 0.034, z, 24))
+  tu.push(zyl(0.006, 0.008, x, VI.y + 0.034, z - 0.034, 8))
+  tb.push(zyl(0.024, 0.0015, x, VI.y + 0.046, z, 24))
+}
+T(geom.merge(tu), "gold", "taschenuhren")
+T(geom.merge(tb), "auge", "taschenuhren blatt")
+// eine Wanduhr an der vorderen Wand rechts der Öffnung, darüber die zweite Lampe in der Mitte des Raums
+uhr("wanduhr 3", 0.34, "nussbaum", "-z", Z1 - PT, 6.3, FY + 1.85)
+lampe(2, 3.6, BZ[2], FY + 1.95)
+
+for t in teile {
+  model.add(t.m, t.mat, t.name)
+}
+model.budget(90000)
+model.expect_size(X1 - X0, Y1 - Y0, Z1 - Z0, 0.002)
+model.expect_fit()
+// die Ansichten: vom Flur in den Raum, auf die Werkbank, auf das Pult, auf das Regal
+model.camera("eingang", [4.15, FY + 1.65, -1.05], [4.0, FY + 1.0, -5.5], 70, 1920, 1080)
+model.camera("werkbank", [5.6, FY + 1.6, -2.6], [7.1, FY + 1.0, -3.8], 55, 1920, 1080)
+model.camera("pult", [2.6, FY + 1.6, -2.7], [0.9, FY + 1.1, -4.0], 55, 1920, 1080)
+model.camera("regal", [4.6, FY + 1.6, -3.6], [4.0, FY + 1.1, -7.3], 60, 1920, 1080)
+model.sun([0.3, 0.8, 0.5], 1.0, 1.0)

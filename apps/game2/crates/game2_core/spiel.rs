@@ -1,0 +1,812 @@
+// spiel -- game 2's state and its tick: a pure function of the state and the tick's input at a fixed rate (S5: the same
+// bits on every target, so a server could run it later)
+//
+//   Eingabe     what the player does in one tick: walk (forward, side), run, turn the camera, zoom, use, the dialog's
+//               answer or "go on", the car's handbrake
+//   Spiel       the Simulation (the static world the window or the tests put in; the door's two leaves as kinematic
+//               boxes; the car: a chassis with a lib/physics vehicle; the people as fixed capsules), the figure (lib/physics'
+//               character controller), the camera (lib/game's Follow, behind the figure or the car), what can be used
+//               (lib/game's Usable in a World: the door, the people, the car, the workshop's things), the story (lib/game:
+//               money, items, quests, flags), the dialog that runs, the message of the moment, the hint under the gaze
+//
+// A tick: (1) a dialog that runs takes the input (go on, an answer) and nothing moves; (2) the camera turns and zooms;
+// (3) on foot the controller moves the figure along the camera's ground direction, the figure turns towards where it
+// goes; in the car the input is throttle, brake and steering with an automatic gearbox; (4) the door's leaves swing
+// towards open or shut; (5) the Simulation steps (the car and the leaves); (6) on foot: the hint under the gaze
+// (lib/game's pick from the camera, reach from the figure's head) and a press of "use" (the door, a person: a dialog,
+// the car: in, a thing of the workshop: the rules of benutzen.txt); in the car "use" gets out; (7) the story's quests
+// (Story::update) and its events as messages; (8) the camera follows.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+use game::camera::{wrap_angle, Follow, View};
+use game::interact::{pick, Gaze, Usable};
+use game::story::{format_money, DialogRunner, DialogStep, QuestState, Story, StoryEvent};
+use game::{Entity, Pose, Transform, World};
+use physics::math::{atan2, clamp, sincos, sqrt};
+use physics::{BodyId, CharacterController, CharacterInput, CharacterParams, CharacterState, Filter, Iso, MassProps, Mat3, Quat, RigidBody, Shape, Simulation, Vec3, VehicleId,
+              VehicleInput, VehicleParams, WheelParams};
+
+use crate::inhalt::Inhalt;
+use crate::orte::Orte;
+use crate::welt::{Nutzding, EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
+
+/// ticks per second
+pub const TAKTE: u32 = 60;
+/// one tick (s)
+pub const DT: f64 = 1.0 / TAKTE as f64;
+
+/// the figure's capsule and speeds: a man of 1,80 m who walks 1,5 m/s and runs 4,5; steps up to 32 cm (the shop's steps
+/// are 12,5 cm, a kerb 15)
+pub fn figur_params() -> CharacterParams {
+    CharacterParams {
+        radius: 0.28,
+        height: 1.8,
+        crouch_height: 1.2,
+        walk_speed: 1.5,
+        run_speed: 4.5,
+        crouch_speed: 1.0,
+        accel: 10.0,
+        friction: 8.0,
+        stop_speed: 1.0,
+        air_control: 0.1,
+        gravity: 9.81,
+        jump_height: 0.4,
+        step_height: 0.32,
+        max_slope_deg: 40.0,
+        skin: 0.005,
+        max_speed: 10.0,
+        max_fall_speed: 30.0,
+    }
+}
+
+/// the head above the feet (the camera's target, the reach of "use")
+pub const KOPF: f64 = 1.62;
+/// how far the figure reaches with "use" from its head
+pub const REICHWEITE: f64 = 2.2;
+/// the camera looks over the figure's right shoulder: its target this far right of the head (so the figure does not hide
+/// what it looks at)
+pub const SCHULTER: f64 = 0.42;
+/// the camera behind the figure and behind the car
+pub const ABSTAND_FIGUR: f64 = 3.0;
+pub const ABSTAND_AUTO: f64 = 7.0;
+/// how fast the figure turns towards where it goes (rad/s)
+pub const DREHEN: f64 = 9.0;
+/// the door opens or shuts in this many seconds; its leaves open 88 degrees
+pub const TUER_ZEIT: f64 = 0.9;
+pub const TUER_WINKEL: f64 = 88.0 * core::f64::consts::PI / 180.0;
+/// a message stays this many ticks
+pub const MELDUNG_TAKTE: u64 = 5 * TAKTE as u64;
+
+/// the car (the test car of lib/physics' docs with the style sample's wheels: radius 0.43, axles at ±1.45 m, track 1.38)
+pub const AUTO_HALB: Vec3 = Vec3::new(0.8, 0.45, 2.1);
+/// the chassis' centre above the ground at rest (the model's origin is on the ground between the axles)
+pub const AUTO_HOCH: f64 = 0.97;
+pub const RAD_RADIUS: f64 = 0.43;
+pub const RAD_SPUR: f64 = 0.69;
+pub const RAD_ACHSE: f64 = 1.45;
+pub const RAD_NABE: f64 = -0.46;
+
+/// what the player does in one tick
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Eingabe {
+    /// -1 back .. 1 forward (on foot: walk; in the car: throttle, brake and reverse)
+    pub vor: f64,
+    /// -1 left .. 1 right (on foot: sideways; in the car: steering)
+    pub seite: f64,
+    pub laufen: bool,
+    /// the camera's turn this tick (radians; right and down positive, as lib/game's look)
+    pub blick_x: f64,
+    pub blick_y: f64,
+    /// zoom notches (the wheel)
+    pub zoom: f64,
+    /// "use" pressed this tick
+    pub benutzen: bool,
+    /// a dialog's answer chosen this tick (0: the first)
+    pub antwort: Option<u8>,
+    /// a dialog's line read: go on
+    pub weiter: bool,
+    /// the car's handbrake
+    pub bremse: bool,
+}
+
+/// on foot or in the car
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Modus {
+    ZuFuss,
+    ImAuto,
+}
+
+/// what a running dialog shows
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Anzeige {
+    /// a line: the speaker's name, the text (German keys)
+    Zeile { sprecher: String, text: String },
+    /// the answers offered
+    Wahl(Vec<String>),
+}
+
+/// a dialog that runs
+#[derive(Clone, Debug)]
+pub struct Gespraech {
+    /// the dialog's index in Inhalt::dialoge
+    pub dialog: usize,
+    pub laeufer: DialogRunner,
+    pub anzeige: Anzeige,
+}
+
+/// a text for the HUD: the German key and the values of its "{}" (filled by the window after translating)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Meldung {
+    pub text: String,
+    pub werte: Vec<String>,
+    /// shown until this tick
+    pub bis: u64,
+}
+
+/// what the window can hear or show of a tick (sounds come with wave 5)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ereignis {
+    TuerAuf,
+    TuerZu,
+    Eingestiegen,
+    Ausgestiegen,
+    Geld,
+}
+
+/// the hint under the gaze
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hinweis {
+    pub text: String,
+    pub anker: Vec3,
+}
+
+/// the shop door
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tuer {
+    pub offen: bool,
+    /// 0 shut .. 1 open
+    pub auf: f64,
+    pub aufgeschlossen: bool,
+    pub koerper: [BodyId; 2],
+}
+
+/// the car
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Wagen {
+    pub koerper: BodyId,
+    pub fahrzeug: VehicleId,
+    pub gang: i32,
+    /// the camera's own turn away from behind the car decays after this many ticks without one
+    pub frei: u32,
+}
+
+/// a person standing on the market
+#[derive(Clone, Debug, PartialEq)]
+pub struct Leute {
+    pub name: String,
+    pub ort: Vec3,
+    pub gier: f64,
+    pub koerper: BodyId,
+}
+
+/// the game
+pub struct Spiel {
+    pub takt: u64,
+    pub orte: Arc<Orte>,
+    pub inhalt: Arc<Inhalt>,
+    pub sim: Simulation,
+    pub ctl: CharacterController,
+    pub figur: CharacterState,
+    /// the figure's yaw (where its body faces)
+    pub gier: f64,
+    pub kamera: Follow,
+    /// the camera's distance after the pull in front of walls (the window draws from there)
+    pub kamera_abstand: f64,
+    pub modus: Modus,
+    pub tuer: Tuer,
+    pub wagen: Wagen,
+    pub leute: Vec<Leute>,
+    /// the things that can be used (lib/game's World of Usable)
+    pub dinge: World,
+    e_tuer: Entity,
+    e_auto: Entity,
+    pub story: Story,
+    pub gespraech: Option<Gespraech>,
+    pub meldung: Option<Meldung>,
+    pub hinweis: Option<Hinweis>,
+    pub ereignisse: Vec<Ereignis>,
+}
+
+/// the leaves' boxes (half size) and their centres closed, in the house's frame
+fn fluegel_kasten(o: &Orte, k: usize) -> (Vec3, Vec3) {
+    let t = &o.werkstatt.tuer;
+    let f = &t.fluegel[k];
+    let (a, b) = if f.angel[0] < f.frei { (f.angel[0], f.frei) } else { (f.frei, f.angel[0]) };
+    let h = t.licht[1];
+    let half = Vec3::new(0.5 * (b - a), 0.5 * h, 0.025);
+    let mitte = Vec3::new(0.5 * (a + b), t.schwelle + 0.5 * h, -0.07);
+    (half, mitte)
+}
+
+/// a leaf's placement in the market at an opening of `auf` (0 .. 1)
+pub fn fluegel_iso(o: &Orte, k: usize, auf: f64) -> Iso {
+    let w = &o.werkstatt;
+    let f = &w.tuer.fluegel[k];
+    let (_, mitte) = fluegel_kasten(o, k);
+    let angel = Vec3::new(f.angel[0], 0.0, f.angel[1]);
+    let q = Quat::from_axis_angle(Vec3::Y, f.auf * TUER_WINKEL * auf);
+    let c = angel + q.rotate(Vec3::new(mitte.x - angel.x, mitte.y, mitte.z - angel.z));
+    Iso::new(w.welt(c), w.drehung().mul(q))
+}
+
+/// the turn of a leaf about its hinge at an opening (radians, in the house's frame) and its hinge in the market
+pub fn fluegel_drehung(o: &Orte, k: usize, auf: f64) -> (Vec3, Quat) {
+    let w = &o.werkstatt;
+    let f = &w.tuer.fluegel[k];
+    (w.welt(Vec3::new(f.angel[0], 0.0, f.angel[1])), Quat::from_axis_angle(Vec3::Y, f.auf * TUER_WINKEL * auf))
+}
+
+/// the chassis' placement for a parking place: the ground point between the axles, the yaw
+pub fn auto_iso(ort: Vec3, gier: f64) -> Iso {
+    Iso::new(ort + Vec3::new(0.0, AUTO_HOCH, 0.0), Quat::from_axis_angle(Vec3::Y, gier))
+}
+
+/// the car's vehicle: the library's test car (engine, gears) with the model's wheels
+pub fn auto_params() -> VehicleParams {
+    let mut wheels = Vec::new();
+    for (x, z, vorn) in [(-RAD_SPUR, -RAD_ACHSE, true), (RAD_SPUR, -RAD_ACHSE, true), (-RAD_SPUR, RAD_ACHSE, false), (RAD_SPUR, RAD_ACHSE, false)] {
+        let mut w = WheelParams::at(Vec3::new(x, RAD_NABE, z));
+        w.radius = RAD_RADIUS;
+        if vorn {
+            w.steer = 1.0;
+        } else {
+            w.driven = true;
+            w.brake = 700.0;
+            w.handbrake = 600.0;
+        }
+        wheels.push(w);
+    }
+    VehicleParams { wheels, mask: EBENE_WELT | EBENE_TUER | EBENE_AUTO, ..VehicleParams::default() }
+}
+
+fn chassis(iso: Iso) -> RigidBody {
+    RigidBody::dynamic(Shape::cuboid(AUTO_HALB), iso)
+        .with_mass(MassProps::new(1200.0, Vec3::new(0.0, -0.2, 0.0), Mat3::diagonal(Vec3::new(1845.0, 2020.0, 337.0))))
+        .with_layers(EBENE_AUTO, EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO)
+}
+
+/// the yaw of a placement's forward (-Z)
+pub fn gier_von_iso(iso: &Iso) -> f64 {
+    let f = iso.rot.rotate(Vec3::new(0.0, 0.0, -1.0));
+    atan2(-f.x, -f.z)
+}
+
+/// the camera's target behind a figure whose feet are at `fuss`, the camera turned by `yaw`: over the right shoulder
+pub fn schulter(fuss: Vec3, yaw: f64) -> Vec3 {
+    let (_, rechts, _) = game::camera::basis(yaw, 0.0);
+    fuss + Vec3::new(0.0, KOPF, 0.0) + rechts * SCHULTER
+}
+
+/// the text of a counter shown as money ("12,50")
+pub fn geld(v: i64) -> String {
+    format_money(v, ',')
+}
+
+impl Spiel {
+    /// a new game: the door, the car, the people and the story as the content starts them, the figure at the start;
+    /// `dinge` the workshop's things (nutzdinge_nachbau for the replica, the baked model's parts in the window).  The
+    /// static world goes into `sim` from outside (welt.rs) before the first tick
+    pub fn neu(orte: Arc<Orte>, inhalt: Arc<Inhalt>, nutz: &[Nutzding]) -> Spiel {
+        let mut sim = Simulation::new();
+        // the door's leaves: kinematic boxes, shut
+        let blatt = |sim: &mut Simulation, k: usize| {
+            let (half, _) = fluegel_kasten(&orte, k);
+            sim.add(RigidBody::kinematic(Shape::cuboid(half), fluegel_iso(&orte, k, 0.0)).with_layers(EBENE_TUER, u32::MAX)).expect("ein Flügel der Tür")
+        };
+        let koerper = [blatt(&mut sim, 0), blatt(&mut sim, 1)];
+        // the car at its place
+        let a = orte.auto;
+        let kw = sim.add(chassis(auto_iso(a.ort, a.gier))).expect("das Fahrgestell");
+        let fahrzeug = sim.add_vehicle(kw, auto_params()).expect("das Fahrzeug");
+        // (parked: the handbrake on)
+        sim.set_vehicle_input(fahrzeug, VehicleInput { throttle: 0.0, brake: 1.0, steer: 0.0, gear: 0, handbrake: 1.0 });
+        // the people: fixed capsules where they stand
+        let mut leute = Vec::new();
+        let mut dinge = World::new();
+        for p in &orte.leute {
+            let k = sim.add(RigidBody::fixed(Shape::capsule(0.62, 0.28), Iso::at(p.ort.ort + Vec3::new(0.0, 0.9, 0.0))).with_layers(EBENE_LEUTE, u32::MAX)).expect("eine Person");
+            leute.push(Leute { name: p.name.clone(), ort: p.ort.ort, gier: p.ort.gier, koerper: k });
+            let prompt = match p.name.as_str() {
+                "hagedorn" => "Mit Herrn Hagedorn sprechen",
+                "lindner" => "Mit Kutscher Lindner sprechen",
+                _ => "Ansprechen",
+            };
+            dinge.spawn_with((Pose::at(p.ort.ort), Usable::sphere(Vec3::new(0.0, 1.45, 0.0), 0.45, prompt, &format!("rede:{}", p.name)).with_reach(REICHWEITE).with_body(k)));
+        }
+        // the door: one box over both leaves, in the house's frame
+        let w = &orte.werkstatt;
+        let b = &w.tuer.benutzen;
+        let mitte = w.welt(Vec3::new(0.5 * (b[0] + b[3]), 0.5 * (b[1] + b[4]), 0.5 * (b[2] + b[5])));
+        let half = Vec3::new(0.5 * (b[3] - b[0]), 0.5 * (b[4] - b[1]), 0.5 * (b[5] - b[2]));
+        let e_tuer = dinge.spawn_with((Pose::new(Transform::new(mitte, w.drehung())), Usable::boxed(Vec3::ZERO, half, "Werkstatt aufschließen", "tuer").with_reach(REICHWEITE)));
+        // the car: a box around it (its pose follows the chassis)
+        let e_auto = dinge.spawn_with((Pose::new(Transform::new(auto_iso(a.ort, a.gier).pos, Quat::from_axis_angle(Vec3::Y, a.gier))), Usable::boxed(Vec3::ZERO, Vec3::new(1.0, 0.95, 2.2), "Einsteigen", "auto").with_reach(REICHWEITE).with_body(kw)));
+        // the workshop's things
+        for n in nutz {
+            let k = &n.kasten;
+            let mitte = w.welt(Vec3::new(0.5 * (k[0] + k[3]), 0.5 * (k[1] + k[4]), 0.5 * (k[2] + k[5])));
+            let half = Vec3::new(0.5 * (k[3] - k[0]), 0.5 * (k[4] - k[1]), 0.5 * (k[5] - k[2]));
+            dinge.spawn_with((Pose::new(Transform::new(mitte, w.drehung())), Usable::boxed(Vec3::ZERO, half, n.hinweis, n.aktion).with_reach(REICHWEITE)));
+        }
+        let story = inhalt.anfang();
+        let s = orte.start;
+        let mut kamera = Follow::new(schulter(s.ort, s.gier), ABSTAND_FIGUR);
+        kamera.yaw = s.gier;
+        kamera.pitch = -0.22;
+        kamera.min_distance = 0.8;
+        kamera.max_distance = 12.0;
+        kamera.pitch_min = -1.1;
+        kamera.pitch_max = 0.6;
+        Spiel {
+            takt: 0,
+            sim,
+            ctl: CharacterController::new(figur_params()),
+            figur: CharacterState::new(s.ort),
+            gier: s.gier,
+            kamera,
+            kamera_abstand: ABSTAND_FIGUR,
+            modus: Modus::ZuFuss,
+            tuer: Tuer { offen: false, auf: 0.0, aufgeschlossen: false, koerper },
+            wagen: Wagen { koerper: kw, fahrzeug, gang: 1, frei: 0 },
+            leute,
+            dinge,
+            e_tuer,
+            e_auto,
+            story,
+            gespraech: None,
+            meldung: None,
+            hinweis: None,
+            ereignisse: Vec::new(),
+            orte,
+            inhalt,
+        }
+    }
+
+    /// the figure's feet
+    pub fn ort(&self) -> Vec3 {
+        self.figur.position
+    }
+
+    /// the figure's horizontal speed
+    pub fn tempo(&self) -> f64 {
+        let v = self.figur.velocity;
+        sqrt(v.x * v.x + v.z * v.z)
+    }
+
+    /// the chassis' placement
+    pub fn auto_lage(&self) -> Iso {
+        self.sim.iso(self.wagen.koerper).unwrap_or(Iso::IDENTITY)
+    }
+
+    /// the car's speed along its forward (m/s)
+    pub fn auto_tempo(&self) -> f64 {
+        self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.speed())
+    }
+
+    /// where the camera looks from (after the pull in front of walls)
+    pub fn ansicht(&self) -> View {
+        let (forward, _, up) = game::camera::basis(self.kamera.yaw, self.kamera.pitch);
+        View { eye: self.kamera.target - forward * self.kamera_abstand, forward, up }
+    }
+
+    /// where the game's focus is (the cells load around it): the figure, or the car while driving
+    pub fn fokus(&self) -> Vec3 {
+        match self.modus {
+            Modus::ZuFuss => self.figur.position,
+            Modus::ImAuto => self.auto_lage().pos,
+        }
+    }
+
+    /// a message for the HUD
+    pub fn melde(&mut self, text: &str, werte: Vec<String>) {
+        self.meldung = Some(Meldung { text: String::from(text), werte, bis: self.takt + MELDUNG_TAKTE });
+    }
+
+    /// one tick
+    pub fn tick(&mut self, e: &Eingabe) {
+        self.ereignisse.clear();
+        if self.meldung.as_ref().is_some_and(|m| m.bis <= self.takt) {
+            self.meldung = None;
+        }
+        // (1) a dialog
+        if self.gespraech.is_some() {
+            self.gespraech_tick(e);
+        }
+        let reden = self.gespraech.is_some();
+        // (2) the camera
+        if !reden {
+            self.kamera.look(e.blick_x, e.blick_y);
+            if e.zoom != 0.0 {
+                self.kamera.zoom(e.zoom);
+            }
+        }
+        // (3) the figure or the car
+        let leer = Eingabe::default();
+        let e = if reden { &leer } else { e };
+        match self.modus {
+            Modus::ZuFuss => self.gehen(e),
+            Modus::ImAuto => self.fahren(e),
+        }
+        // (4) the door
+        let ziel = if self.tuer.offen { 1.0 } else { 0.0 };
+        let schritt = DT / TUER_ZEIT;
+        let auf = if self.tuer.auf < ziel { (self.tuer.auf + schritt).min(ziel) } else { (self.tuer.auf - schritt).max(ziel) };
+        self.tuer.auf = auf;
+        for k in 0..2 {
+            let iso = fluegel_iso(&self.orte, k, auf);
+            self.sim.move_kinematic(self.tuer.koerper[k], iso, DT);
+        }
+        // (5) the physics
+        self.sim.step(DT);
+        // the car's usable follows it
+        let lage = self.auto_lage();
+        if let Some(mut p) = self.dinge.get_mut::<Pose>(self.e_auto) {
+            p.now = Transform::new(lage.pos, lage.rot);
+            p.prev = p.now;
+        }
+        // (6) use
+        self.hinweis = None;
+        let prompt = if !self.tuer.aufgeschlossen { "Werkstatt aufschließen" } else if self.tuer.offen { "Tür schließen" } else { "Tür öffnen" };
+        if let Some(mut u) = self.dinge.get_mut::<Usable>(self.e_tuer) {
+            if u.prompt != prompt {
+                u.prompt = String::from(prompt);
+            }
+        }
+        if let Some(mut u) = self.dinge.get_mut::<Usable>(self.e_auto) {
+            u.enabled = self.modus == Modus::ZuFuss;
+        }
+        if !reden {
+            match self.modus {
+                Modus::ZuFuss => {
+                    let kopf = self.figur.position + Vec3::new(0.0, KOPF, 0.0);
+                    let gaze = Gaze::third_person(self.ansicht(), kopf);
+                    let ziel = pick(&self.dinge, &gaze, Some((self.sim.world(), &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO))))
+                        .map(|t| (String::from(t.prompt()), t.anchor, t.usable.action.clone()));
+                    if let Some((text, anker, aktion)) = ziel {
+                        if e.benutzen {
+                            self.benutzen(&aktion);
+                        } else {
+                            self.hinweis = Some(Hinweis { text, anker });
+                        }
+                    }
+                }
+                Modus::ImAuto => {
+                    if e.benutzen {
+                        self.aussteigen();
+                    } else {
+                        self.hinweis = Some(Hinweis { text: String::from("Aussteigen"), anker: self.auto_lage().pos });
+                    }
+                }
+            }
+        }
+        // (7) the story
+        self.story.update();
+        self.geschichte();
+        // (8) the camera's target and its pull in front of walls
+        self.kamera_folgen(!reden && (e.blick_x != 0.0 || e.blick_y != 0.0));
+        self.takt += 1;
+    }
+
+    fn gehen(&mut self, e: &Eingabe) {
+        let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
+        let input = CharacterInput { wish, run: e.laufen, jump: false, crouch: false };
+        let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO);
+        let (st, _ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
+        self.figur = st;
+        // the body turns towards where it walks (not when it barely moves)
+        let v = self.figur.velocity;
+        if v.x * v.x + v.z * v.z > 0.04 {
+            let ziel = atan2(-v.x, -v.z);
+            let d = wrap_angle(ziel - self.gier);
+            let max = DREHEN * DT;
+            self.gier = wrap_angle(self.gier + clamp(d, -max, max));
+        }
+    }
+
+    fn fahren(&mut self, e: &Eingabe) {
+        let speed = self.auto_tempo();
+        let rpm = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.rpm());
+        let mut ein = VehicleInput { throttle: 0.0, brake: 0.0, steer: clamp(-e.seite, -1.0, 1.0), gear: self.wagen.gang, handbrake: if e.bremse { 1.0 } else { 0.0 } };
+        if e.vor > 0.0 {
+            if self.wagen.gang < 1 {
+                if speed > -0.5 { self.wagen.gang = 1 } else { ein.brake = e.vor }
+            }
+            if self.wagen.gang >= 1 {
+                ein.throttle = e.vor.min(1.0);
+            }
+        } else if e.vor < 0.0 {
+            if self.wagen.gang >= 1 && speed > 0.5 {
+                ein.brake = (-e.vor).min(1.0);
+            } else {
+                self.wagen.gang = -1;
+                ein.throttle = (-e.vor).min(1.0);
+            }
+        }
+        // the automatic gearbox: up above 1700 rpm, down below 800
+        if self.wagen.gang >= 1 {
+            if rpm > 1700.0 && self.wagen.gang < 3 {
+                self.wagen.gang += 1;
+            } else if rpm < 800.0 && self.wagen.gang > 1 {
+                self.wagen.gang -= 1;
+            }
+        }
+        ein.gear = self.wagen.gang;
+        self.sim.set_vehicle_input(self.wagen.fahrzeug, ein);
+    }
+
+    fn kamera_folgen(&mut self, gedreht: bool) {
+        match self.modus {
+            Modus::ZuFuss => {
+                self.kamera.target = schulter(self.figur.position, self.kamera.yaw);
+            }
+            Modus::ImAuto => {
+                let l = self.auto_lage();
+                self.kamera.target = l.pos + Vec3::new(0.0, 0.9, 0.0);
+                // behind the car unless the player turned the camera in the last second
+                if gedreht {
+                    self.wagen.frei = TAKTE;
+                } else if self.wagen.frei > 0 {
+                    self.wagen.frei -= 1;
+                } else {
+                    let ziel = gier_von_iso(&l);
+                    let d = wrap_angle(ziel - self.kamera.yaw);
+                    let max = 2.0 * DT;
+                    self.kamera.yaw = wrap_angle(self.kamera.yaw + clamp(d, -max, max));
+                }
+            }
+        }
+        // the eye in front of what is in the way (the figure has no body; the car's chassis is left out while driving)
+        let filter = match self.modus {
+            Modus::ZuFuss => Filter::mask(EBENE_WELT | EBENE_TUER),
+            Modus::ImAuto => Filter::mask(EBENE_WELT | EBENE_TUER).excluding(self.wagen.koerper),
+        };
+        let (_, d) = self.kamera.view_in(self.sim.world(), &filter, 0.2);
+        self.kamera_abstand = d;
+    }
+
+    /// a press of "use" on an action
+    pub fn benutzen(&mut self, aktion: &str) {
+        if aktion == "tuer" {
+            self.tuer_benutzen();
+        } else if aktion == "auto" {
+            self.einsteigen();
+        } else if let Some(name) = aktion.strip_prefix("rede:") {
+            self.reden(name);
+        } else {
+            self.regel(aktion);
+        }
+    }
+
+    fn tuer_benutzen(&mut self) {
+        if !self.tuer.aufgeschlossen {
+            if self.story.state.inventory.count("schluessel") > 0 {
+                self.tuer.aufgeschlossen = true;
+                self.tuer.offen = true;
+                self.ereignisse.push(Ereignis::TuerAuf);
+                self.melde("Sie schließen die Werkstatt auf.", Vec::new());
+            } else {
+                self.melde("Abgeschlossen.", Vec::new());
+            }
+            return;
+        }
+        if self.tuer.offen {
+            // not on someone standing in the leaves' way
+            let h = self.orte.werkstatt.haus(self.figur.position);
+            let f = &self.orte.werkstatt.flur;
+            if h.x > f[0] - 0.3 && h.x < f[3] + 0.3 && h.z > -1.25 && h.z < 0.2 {
+                self.melde("Die Tür lässt sich nicht schließen, solange jemand in ihr steht.", Vec::new());
+                return;
+            }
+            self.tuer.offen = false;
+            self.ereignisse.push(Ereignis::TuerZu);
+        } else {
+            self.tuer.offen = true;
+            self.ereignisse.push(Ereignis::TuerAuf);
+        }
+    }
+
+    fn einsteigen(&mut self) {
+        self.modus = Modus::ImAuto;
+        self.wagen.gang = 1;
+        self.wagen.frei = 0;
+        self.kamera.distance = ABSTAND_AUTO;
+        self.kamera.pitch = -0.2;
+        self.figur.velocity = Vec3::ZERO;
+        self.ereignisse.push(Ereignis::Eingestiegen);
+    }
+
+    /// out of the car on the driver's side (right), else the other; not while it moves
+    pub fn aussteigen(&mut self) -> bool {
+        if self.auto_tempo().abs() > 1.0 {
+            self.melde("Erst anhalten.", Vec::new());
+            return false;
+        }
+        let l = self.auto_lage();
+        let shape = self.ctl.capsule(false);
+        for x in [1.35, -1.35] {
+            let p = l.transform_point(Vec3::new(x, 0.0, -0.2));
+            // the ground under that point
+            let von = Vec3::new(p.x, p.y + 1.5, p.z);
+            let Some((_, hit)) = self.sim.world().ray_cast(von, Vec3::new(0.0, -1.0, 0.0), 4.0, &Filter::mask(EBENE_WELT)) else { continue };
+            let fuss = hit.point + Vec3::new(0.0, 0.01, 0.0);
+            let st = CharacterState::new(fuss);
+            let iso = self.ctl.capsule_iso(&st);
+            let mut im = Vec::new();
+            self.sim.world().overlap(&shape, &iso, &Filter::ALL, &mut im);
+            if im.is_empty() {
+                self.figur = st;
+                self.gier = gier_von_iso(&l);
+                self.modus = Modus::ZuFuss;
+                self.sim.set_vehicle_input(self.wagen.fahrzeug, VehicleInput { throttle: 0.0, brake: 1.0, steer: 0.0, gear: 0, handbrake: 1.0 });
+                self.kamera.distance = ABSTAND_FIGUR;
+                self.kamera.pitch = -0.22;
+                self.ereignisse.push(Ereignis::Ausgestiegen);
+                return true;
+            }
+        }
+        self.melde("Hier kann man nicht aussteigen.", Vec::new());
+        false
+    }
+
+    fn reden(&mut self, name: &str) {
+        let Some((i, _)) = self.inhalt.dialog(name) else { return };
+        self.gespraech = Some(Gespraech { dialog: i, laeufer: DialogRunner::new(), anzeige: Anzeige::Wahl(Vec::new()) });
+        self.gespraech_weiter();
+        // the figure stands, faces the one it talks to
+        self.figur.velocity = Vec3::ZERO;
+        if let Some(p) = self.leute.iter().find(|p| p.name == name) {
+            let d = p.ort - self.figur.position;
+            self.gier = atan2(-d.x, -d.z);
+        }
+    }
+
+    /// the runner to the next line or choice; the dialog ends at its end
+    fn gespraech_weiter(&mut self) {
+        let inhalt = self.inhalt.clone();
+        let Some(g) = self.gespraech.as_mut() else { return };
+        let d = &inhalt.dialoge[g.dialog].1;
+        match g.laeufer.next(d, &mut self.story) {
+            DialogStep::Line { speaker, name, text } => {
+                g.anzeige = Anzeige::Zeile { sprecher: name.map_or_else(|| String::from(speaker), |n| n.text.clone()), text: text.text.clone() };
+            }
+            DialogStep::Choose(a) => {
+                g.anzeige = Anzeige::Wahl(a.iter().map(|t| t.text.clone()).collect());
+            }
+            DialogStep::End | DialogStep::Stuck => {
+                self.gespraech = None;
+            }
+        }
+    }
+
+    fn gespraech_tick(&mut self, e: &Eingabe) {
+        let Some(g) = self.gespraech.as_ref() else { return };
+        match &g.anzeige {
+            Anzeige::Zeile { .. } => {
+                if e.weiter || e.benutzen {
+                    self.gespraech_weiter();
+                }
+            }
+            Anzeige::Wahl(a) => {
+                if let Some(n) = e.antwort {
+                    if (n as usize) < a.len() {
+                        let inhalt = self.inhalt.clone();
+                        let g = self.gespraech.as_mut().unwrap_or_else(|| unreachable!());
+                        let d = &inhalt.dialoge[g.dialog].1;
+                        if g.laeufer.choose(d, &mut self.story, n as usize).is_ok() {
+                            self.gespraech_weiter();
+                        } else {
+                            self.melde("Das geht nicht.", Vec::new());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// the first rule of benutzen.txt for this thing whose condition holds
+    fn regel(&mut self, ding: &str) {
+        let inhalt = self.inhalt.clone();
+        for r in inhalt.regeln.iter().filter(|r| r.ding == ding) {
+            if r.wenn.as_ref().is_some_and(|c| !c.eval(&self.story)) {
+                continue;
+            }
+            if let Some(fx) = &r.tue {
+                if self.story.apply(fx).is_err() {
+                    self.melde("Das geht nicht.", Vec::new());
+                    return;
+                }
+            }
+            if let Some(t) = &r.sage {
+                // {geld:ZÄHLER}: a counter as money
+                let mut werte = Vec::new();
+                let mut text = String::new();
+                let mut rest = t.as_str();
+                while let Some(a) = rest.find("{geld:") {
+                    text.push_str(&rest[..a]);
+                    let Some(b) = rest[a..].find('}') else { break };
+                    let name = &rest[a + 6..a + b];
+                    werte.push(format!("{} M", geld(self.story.state.counters.get(name).copied().unwrap_or(0))));
+                    text.push_str("{}");
+                    rest = &rest[a + b + 1..];
+                }
+                text.push_str(rest);
+                self.melde(&text, werte);
+            }
+            return;
+        }
+    }
+
+    /// the story's events as messages
+    fn geschichte(&mut self) {
+        let ev = self.story.take_events();
+        for e in ev {
+            match e {
+                StoryEvent::QuestStarted(q) => {
+                    let t = self.inhalt.auftraege.get(&q).map(|d| d.title.text.clone()).unwrap_or(q);
+                    self.melde("Neuer Auftrag: {}", alloc::vec![t]);
+                }
+                StoryEvent::QuestDone(q) => {
+                    let t = self.inhalt.auftraege.get(&q).map(|d| d.title.text.clone()).unwrap_or(q);
+                    self.melde("Auftrag erledigt: {}", alloc::vec![t]);
+                }
+                StoryEvent::Money { from, to } => {
+                    self.ereignisse.push(Ereignis::Geld);
+                    if to > from {
+                        self.melde("Sie erhalten {}.", alloc::vec![format!("{} M", geld(to - from))]);
+                    } else {
+                        self.melde("Sie zahlen {}.", alloc::vec![format!("{} M", geld(from - to))]);
+                    }
+                }
+                StoryEvent::Items { item, from, to } if to > from && self.meldung.is_none() => {
+                    let t = self.inhalt.dinge.get(&item).map(|d| d.name.text.clone()).unwrap_or(item);
+                    self.melde("Erhalten: {}", alloc::vec![t]);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// the line of the quest that runs: its title and the text of its step (German keys)
+    pub fn auftrag(&self) -> Option<(String, String)> {
+        let j = self.story.journal();
+        let e = j.iter().rev().find(|e| matches!(e.state, QuestState::Active(_)))?;
+        Some((e.title.text.clone(), e.current.map_or_else(String::new, |s| s.text.clone())))
+    }
+
+    /// the money in the wallet
+    pub fn geld(&self) -> i64 {
+        self.story.state.wallet.balance
+    }
+
+    /// the items held: name (German key) and count
+    pub fn inventar(&self) -> Vec<(String, u32)> {
+        let mut out: Vec<(String, u32)> = Vec::new();
+        for s in self.story.state.inventory.stacks() {
+            let name = self.inhalt.dinge.get(&s.item).map(|d| d.name.text.clone()).unwrap_or_else(|| s.item.clone());
+            match out.iter_mut().find(|(n, _)| *n == name) {
+                Some(e) => e.1 += s.count,
+                None => out.push((name, s.count)),
+            }
+        }
+        out
+    }
+
+    /// the yaw of the car's camera target (for the window: the eye)
+    pub fn sincos_gier(&self) -> (f64, f64) {
+        sincos(self.gier)
+    }
+}

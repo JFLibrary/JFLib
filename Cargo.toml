@@ -180,6 +180,8 @@ members = [
     "apps/game1/crates/game1_core",
     "apps/game1-server",
     "apps/gamecad",
+    "apps/game2",
+    "apps/game2/crates/game2_core",
 ]
 
 # The one version of the library (rt::VERSION; `build_rs.py release` writes it, docs/VERSIONING.md)

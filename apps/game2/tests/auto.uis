@@ -1,0 +1,29 @@
+#!timeout 600
+# game2's window headless: the car.  `cmd 12` puts the figure beside the uncle's old car in the Hafnergasse: "[E] Einsteigen";
+# E gets in (the camera behind the car, the speed and the gear in the HUD), W drives out of the lane onto the square for three
+# seconds, the handbrake (Space) stops it, E gets out beside it.  Shots while it drives, morning and evening (`cmd 14`).
+click "Neues Spiel"
+wait 3000
+cmd 12
+wait 600
+expect text:"[E]  Einsteigen" exists
+key e
+wait 600
+expect text:"[E]  Aussteigen" exists
+expect text:"0 km/h  ·  Gang 1" exists
+keydown w
+wait 3000
+shot build/game2_auto_fahrt.png
+cmd 14
+wait 300
+shot build/game2_auto_fahrt_abend.png
+keyup w
+keydown space
+wait 5000
+keyup space
+wait 500
+expect text:"0 km/h  ·  Gang 1" exists
+key e
+wait 600
+expect text:"[E]  Aussteigen" missing
+expect_nowarn

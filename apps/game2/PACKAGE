@@ -1,0 +1,18 @@
+# apps/game2/PACKAGE: the app's identity and packages (docs/PACKAGING.md)
+#   python tools/package.py game2 --formats all
+# version= is the app's own version (MAJOR.MINOR.PATCH, docs/VERSIONING.md); the program reads it as rt::app_version!().
+# "Spiel 2" and game2 are working names: the user picks the real name later (docs/GAME2.md, "Fragen an den Nutzer").
+display=Spiel 2
+version=0.1.0
+publisher=JFLib
+summary=Eine Kleinstadt im Sommer 1912: die Werkstatt des Großonkels, Uhren reparieren, Schulden abzahlen
+description=Spiel 2: eine erfundene Kleinstadt im Sommer 1912 in der dritten Person. Die Werkstatt des verschwundenen Großonkels am Markt, ein Kunde mit einer Taschenuhr, der Gläubiger, der alte Wagen des Onkels. Welle 4a, der erste spielbare Teil.
+generic=Spiel
+categories=Game;AdventureGame;
+deb_name=game2
+# Flatpak, AppStream and the MSIX identity: the user's own apps are org.jfreund.* (a working id until the name)
+app_id=org.jfreund.game2
+homepage=https://github.com/JFLibrary/JFLib
+default_win=winui
+default_linux=winui
+styles=winui

@@ -1,0 +1,31 @@
+#!timeout 600
+# game2's window headless: the workshop.  `cmd 11` puts the figure in front of its shop door: "[E] Werkstatt aufschließen";
+# E unlocks it with the key from the pocket and the two leaves swing in; W walks through the corridor into the room; `cmd 13`
+# stands at the bench: "[E] Werkbank benutzen" (without the coachman's job there is nothing to do); `cmd 14` the evening
+# light.  Shots: the open door, inside, the bench, the bench in the evening.
+click "Neues Spiel"
+wait 3000
+cmd 11
+wait 600
+expect text:"[E]  Werkstatt aufschließen" exists
+key e
+wait 1500
+expect text:"Sie schließen die Werkstatt auf." exists
+expect text:"[E]  Tür schließen" exists
+shot build/game2_tuer_offen.png
+keydown w
+wait 3600
+keyup w
+wait 300
+shot build/game2_drinnen.png
+cmd 13
+wait 600
+expect text:"[E]  Werkbank benutzen" exists
+key e
+wait 300
+expect text:"An der Werkbank gibt es gerade nichts zu tun." exists
+shot build/game2_werkbank.png
+cmd 14
+wait 600
+shot build/game2_werkbank_abend.png
+expect_nowarn

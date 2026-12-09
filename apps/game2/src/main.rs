@@ -1,0 +1,153 @@
+// game2 -- Spiel 2 (working name), wave 4a (docs/GAME2.md): a small town in the summer of 1912 in the third person.  The
+// great-uncle's workshop at the market, a coachman's pocket watch to repair, the creditor, the uncle's old car.  Windows,
+// Linux and macOS (S7: the desktop first).
+//
+//   game2                          the window: start menu, the game, pause (save, load, quit) (src/app.rs)
+//   game2 --welt DIR               the baked world from DIR (default: build/game2-welt beside the program's folder;
+//                                  python apps/game2/tools/welt.py bakes it)
+//   game2 --abend                  the evening light instead of the morning's
+//   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
+//   game2 --test NAME[,NAME]       groups: daten gang spiel speichern welt menu bild
+//   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
+//                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
+//   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
+//                                  inside, the car; morning and evening) (src/bilder.rs)
+//   game2 --bench                  the frame's time offscreen at 1920 x 1080 in the views of the pictures (src/bilder.rs)
+//
+// The parts: game2_core (crates/game2_core: places, gait, story, the state and its tick, saves, the scripted play), the
+// baked world on disk (welt.rs), the scene (szene.rs: render3d in a ui.gpu_view or offscreen), the window (app.rs), the
+// pictures and the measurement (bilder.rs), the tests (t_*.rs).
+#![no_std]
+#![no_main]
+#![deny(unsafe_code)]
+
+extern crate alloc;
+
+mod app;
+mod bilder;
+mod szene;
+mod t_daten;
+mod t_menu;
+mod t_spiel;
+mod texte;
+mod welt;
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+/// the app's own version: version= of apps/game2/PACKAGE
+pub const APP_VERSION: &str = rt::app_version!();
+
+pub fn out(s: &str) {
+    plat::write_stdout(s.as_bytes());
+}
+
+/// the value of an option (`--name VALUE`)
+pub fn arg(name: &str) -> Option<String> {
+    let a: Vec<String> = plat::args();
+    a.iter().position(|x| x == name).and_then(|i| a.get(i + 1)).cloned()
+}
+
+pub fn flag(name: &str) -> bool {
+    plat::args().iter().any(|a| a == name)
+}
+
+/// the counters of a test group and its first failures
+pub struct Ctx {
+    pub group: &'static str,
+    pub checks: u64,
+    pub failed: u64,
+    pub skipped: bool,
+    pub quick: bool,
+    shown: u32,
+}
+
+impl Ctx {
+    pub fn new(group: &'static str, quick: bool) -> Ctx {
+        Ctx { group, checks: 0, failed: 0, skipped: false, quick, shown: 0 }
+    }
+
+    /// count a check; print the message of the first 12 failures of the group
+    pub fn check(&mut self, ok: bool, msg: impl FnOnce() -> String) -> bool {
+        self.checks += 1;
+        if !ok {
+            self.failed += 1;
+            if self.shown < 12 {
+                self.shown += 1;
+                out(&format!("FAIL {}: {}\n", self.group, msg()));
+            }
+        }
+        ok
+    }
+
+    /// a note in the output (measured values)
+    pub fn note(&self, s: &str) {
+        out(&format!("  {}: {}\n", self.group, s));
+    }
+
+    /// the group cannot run here (no baked world, no GPU)
+    pub fn skip(&mut self, why: &str) {
+        self.skipped = true;
+        out(&format!("SKIP {}: {}\n", self.group, why));
+    }
+}
+
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "speichern", "welt", "menu", "bild"];
+
+fn run_groups(names: &[&str], quick: bool) -> i32 {
+    let (mut checks, mut failed) = (0u64, 0u64);
+    for &name in names {
+        let Some(&group) = ALL.iter().find(|g| **g == name) else {
+            out(&format!("game2: unknown group {} (groups: {})\n", name, ALL.join(" ")));
+            return 2;
+        };
+        let mut c = Ctx::new(group, quick);
+        let t0 = plat::time_us();
+        match group {
+            "daten" => t_daten::run(&mut c),
+            "gang" => t_daten::gang(&mut c),
+            "spiel" => t_spiel::spiel(&mut c),
+            "speichern" => t_spiel::speichern(&mut c),
+            "welt" => t_spiel::welt(&mut c),
+            "menu" => t_menu::run(&mut c),
+            _ => bilder::test(&mut c),
+        }
+        let ms = (plat::time_us() - t0) / 1000;
+        out(&format!("{:<10} {:>8} checks, {} failed{} ({} ms)\n", group, c.checks, c.failed, if c.skipped { ", skipped" } else { "" }, ms));
+        checks += c.checks;
+        failed += c.failed;
+    }
+    out(&format!("game2: {} von {} Prüfungen bestanden\n", checks - failed, checks));
+    if failed == 0 { 0 } else { 1 }
+}
+
+fn run() -> i32 {
+    let quick = flag("--quick");
+    if flag("--version") || flag("-V") {
+        out(&format!("game2 {} (JFLib {})\n", APP_VERSION, plat::VERSION));
+        return 0;
+    }
+    if flag("--sums") {
+        return t_spiel::sums();
+    }
+    if let Some(dir) = arg("--bilder") {
+        return bilder::run(&dir);
+    }
+    if flag("--bench") {
+        return bilder::bench();
+    }
+    if let Some(name) = arg("--test") {
+        let names: Vec<&str> = name.split(',').collect();
+        return run_groups(&names, quick);
+    }
+    if flag("--check") {
+        return run_groups(ALL, quick);
+    }
+    app::launch()
+}
+
+ui::main!({
+    ui::i18n::set_catalog(ui::i18n::Catalog::from_tsv(texte::UI_TSV).with_library_languages());
+    run()
+});

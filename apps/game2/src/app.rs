@@ -1,0 +1,741 @@
+// app -- game 2's window: a ui.gpu_view over the whole window (szene.rs) with the HUD, the dialog and the menus over it
+//
+//   start menu    a new game, the saved game, quit; the controls in a line
+//   playing       the game ticks at 60 Hz from the clock (game2_core); W A S D walk along the camera's ground direction, Shift
+//                 runs, the arrow keys or the right mouse button held turn the camera (never a pointer lock: the pointer
+//                 stays free in every run), the wheel zooms, E uses (the hint at the bottom says what), Esc pauses; in the
+//                 car W throttle, S brake and reverse, A D steer, Space the handbrake, E out
+//   HUD           the money ("12,00 M"), what is in the pockets, the quest of the moment and its step, the hint, a message;
+//                 in the car the speed and the gear
+//   dialog        the line at the bottom with the speaker's name (E, Enter or Space goes on), the answers as buttons (the
+//                 keys 1 to 9 as well)
+//   pause         go on, save, load, the start menu, quit
+//
+// The world: the baked one (welt.rs; python apps/game2/tools/welt.py) streamed around the figure or the car (the cells'
+// collision into the game's Simulation as they come, the door's cell without its leaves); without it the replica of
+// game2_core (boxes) with a note, so the window and its tests run anywhere.  Until the cells around the focus are in, the
+// game does not tick ("Die Stadt wird geladen").  Saved games: data://spielstand.sav, a script's run mem:// (the person's
+// own are never touched).  No sound (wave 5).
+//
+// Scripted commands (tests/*.uis: `cmd N`, only in a run with --script): 10 in front of the coachman, 11 in front of the
+// workshop's door, 12 beside the car, 13 in the workshop at the bench (the door open), 14 morning / evening.
+
+use alloc::format;
+use alloc::rc::Rc;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+use core::cell::RefCell;
+
+use game::cells::CellEvent;
+use game2_core::gang::Gangwerk;
+use game2_core::inhalt::Inhalt;
+use game2_core::orte::Orte;
+use game2_core::spiel::{Anzeige, Eingabe, Modus, Spiel, DT};
+use game2_core::welt::{self, Zellkoerper};
+use game2_core::{speicher, NAME};
+use physics::Vec3;
+use ui::*;
+
+use crate::szene::{Bild, Moment, Szene, Tageszeit};
+use crate::texte::{geld, meldung, t};
+use crate::welt::Welt;
+
+const ID_VIEW: u32 = 100;
+const ID_NEU: u32 = 110;
+const ID_LADEN: u32 = 111;
+const ID_ENDE: u32 = 112;
+const ID_WEITER: u32 = 113;
+const ID_SPEICHERN: u32 = 114;
+const ID_LADEN2: u32 = 115;
+const ID_MENU: u32 = 116;
+const ID_ENDE2: u32 = 117;
+const ID_ANTWORT: u32 = 130;
+const ID_PANEL: u32 = 150;
+const ID_ROLL: u32 = 151;
+pub const TIMER_FRAME: u32 = 1;
+pub const CMD_QUIT: u32 = 1;
+pub const CMD_LINDNER: u32 = 10;
+pub const CMD_TUER: u32 = 11;
+pub const CMD_AUTO: u32 = 12;
+pub const CMD_WERKBANK: u32 = 13;
+pub const CMD_ZEIT: u32 = 14;
+
+static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
+
+const DESC: AppDesc = AppDesc { title: NAME, flags: AF_RESIZABLE | AF_GPU_3D | AF_DARK, w: 1280, h: 720, min_w: 640, min_h: 400, cmds: &CMDS, ..AppDesc::NONE };
+
+/// the camera's turn with the arrow keys (rad/s) and the mouse (rad per pixel)
+const DREH_TASTEN: f64 = 1.8;
+const DREH_MAUS: f64 = 0.005;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Zustand {
+    Start,
+    Spielen,
+    Pause,
+}
+
+/// the game's window
+pub struct App2 {
+    szene: Rc<RefCell<Szene>>,
+    ver: u32,
+    welt: Option<Arc<Welt>>,
+    orte: Arc<Orte>,
+    inhalt: Arc<Inhalt>,
+    spiel: Option<Spiel>,
+    zk: Zellkoerper,
+    /// the workshop's furniture: its triangles in the market and the things to use (taken from the scene once)
+    innen: Option<(Vec<[f32; 3]>, Vec<u32>)>,
+    innen_nutz: Vec<game2_core::welt::Nutzding>,
+    zustand: Zustand,
+    /// keys held (plat's codes)
+    tasten: Vec<u32>,
+    /// presses since the last tick
+    benutzen: bool,
+    weiter: bool,
+    antwort: Option<u8>,
+    blick: (f64, f64),
+    zoom: f64,
+    /// the right button's last pointer place while it is held
+    maus: Option<(i32, i32)>,
+    akku: f64,
+    last_us: u64,
+    vorher: Option<Moment>,
+    jetzt: Option<Moment>,
+    gang: Gangwerk,
+    leute_gang: Vec<Gangwerk>,
+    zeit: Tageszeit,
+    scripted: bool,
+    datei: &'static str,
+    hinweis_menu: String,
+    shown: Zustand,
+    /// the frame in which a key Esc toggled the pause (the same Esc may come again as UIC_ESCAPE)
+    esc: u32,
+    /// the frames drawn a second (measured twice a second)
+    rate: (u64, u64, f64),
+}
+
+impl App2 {
+    pub fn new() -> App2 {
+        let scripted = plat::args().iter().any(|a| a == "--script");
+        let orte = Arc::new(Orte::eingebaut().unwrap_or_else(|e| panic!("orte.jfs: {e}")));
+        let inhalt = Arc::new(Inhalt::eingebaut().unwrap_or_else(|e| panic!("{e}")));
+        let welt = crate::welt::ordner().and_then(|d| Welt::laden(&d).ok()).map(Arc::new);
+        let nachbau = if welt.is_none() {
+            let mut s = physics::Simulation::new();
+            welt::nachbau(&mut s, &orte);
+            Some(s)
+        } else {
+            None
+        };
+        let szene = Szene::neu(welt.clone(), orte.clone(), nachbau.as_ref()).unwrap_or_else(|e| panic!("{e}"));
+        let zeit = if plat::args().iter().any(|a| a == "--abend") { Tageszeit::Abend } else { Tageszeit::Morgen };
+        let n = orte.leute.len();
+        let hinweis_menu = if welt.is_none() { t("Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)") } else { String::new() };
+        let a = App2 {
+            szene: Rc::new(RefCell::new(szene)),
+            ver: 0,
+            welt,
+            orte,
+            inhalt,
+            spiel: None,
+            zk: Zellkoerper::neu(),
+            innen: None,
+            innen_nutz: Vec::new(),
+            zustand: Zustand::Start,
+            tasten: Vec::new(),
+            benutzen: false,
+            weiter: false,
+            antwort: None,
+            blick: (0.0, 0.0),
+            zoom: 0.0,
+            maus: None,
+            akku: 0.0,
+            last_us: 0,
+            vorher: None,
+            jetzt: None,
+            gang: Gangwerk::default(),
+            leute_gang: alloc::vec![Gangwerk::default(); n],
+            zeit,
+            scripted,
+            datei: if scripted { "mem://game2/spielstand.sav" } else { "data://spielstand.sav" },
+            hinweis_menu,
+            shown: Zustand::Spielen,
+            esc: u32::MAX,
+            rate: (0, 0, 0.0),
+        };
+        a.szene.borrow_mut().bild.zeit = zeit;
+        a
+    }
+
+    /// a new game: the content's start, the static world (the workshop's furniture and the bounds; the cells come as they
+    /// are streamed in, the replica at once)
+    fn neues_spiel(&mut self) {
+        let mut sz = self.szene.borrow_mut();
+        let nutz = match sz.innen() {
+            Some(i) => {
+                let n = i.nutz.clone();
+                // (the furniture's collision once: taken from the scene, kept for a second game)
+                self.innen = Some((i.pos, i.idx));
+                n
+            }
+            None => self.innen_nutz.clone(),
+        };
+        drop(sz);
+        self.innen_nutz = nutz.clone();
+        let mut s = Spiel::neu(self.orte.clone(), self.inhalt.clone(), &nutz[..]);
+        if self.welt.is_some() {
+            if let Some((p, i)) = &self.innen {
+                welt::statisch(&mut s.sim, p, i);
+            }
+            welt::grenzen(&mut s.sim, &self.orte);
+        } else {
+            let n = welt::nutzdinge_nachbau();
+            s = Spiel::neu(self.orte.clone(), self.inhalt.clone(), &n);
+            welt::nachbau(&mut s.sim, &self.orte);
+        }
+        // the cells already in (a second game): their collision again
+        self.zk = Zellkoerper::neu();
+        if let Some(st) = self.szene.borrow().streamer.as_ref() {
+            for id in st.live() {
+                if let Some(c) = st.cell(id) {
+                    zeige_zelle(&mut self.zk, &self.welt, &self.orte, id, c, &mut s.sim);
+                }
+            }
+        }
+        self.vorher = Some(Moment::von(&s));
+        self.jetzt = self.vorher;
+        self.spiel = Some(s);
+        self.akku = 0.0;
+        self.zustand = Zustand::Spielen;
+    }
+
+    fn speichern(&mut self) {
+        if let Some(s) = &self.spiel {
+            let ok = plat::write_file(self.datei, &speicher::speichern(s));
+            self.hinweis_menu = t(if ok { "Gespeichert." } else { "Das geht nicht." });
+        }
+    }
+
+    fn laden(&mut self) {
+        let Some(b) = plat::read_file(self.datei) else {
+            self.hinweis_menu = t("Kein Spielstand.");
+            return;
+        };
+        if self.spiel.is_none() {
+            self.neues_spiel();
+        }
+        let Some(s) = self.spiel.as_mut() else { return };
+        match speicher::laden(s, &b) {
+            Ok(()) => {
+                self.vorher = Some(Moment::von(s));
+                self.jetzt = self.vorher;
+                self.hinweis_menu = t("Geladen.");
+                self.zustand = Zustand::Spielen;
+            }
+            Err(_) => self.hinweis_menu = t("Der Spielstand lässt sich nicht lesen."),
+        }
+    }
+
+    fn pause_umschalten(&mut self) {
+        self.zustand = match self.zustand {
+            Zustand::Spielen => Zustand::Pause,
+            Zustand::Pause => Zustand::Spielen,
+            z => z,
+        };
+        self.hinweis_menu.clear();
+    }
+
+    fn halt(&self, k: u32) -> bool {
+        self.tasten.contains(&k)
+    }
+
+    /// the input of the next tick from the keys held and the presses since the last
+    fn eingabe(&mut self, dt: f64) -> Eingabe {
+        let ax = |a: bool, b: bool| (a as i32 - b as i32) as f64;
+        let vor = ax(self.halt(plat::KC_W), self.halt(plat::KC_S));
+        let seite = ax(self.halt(plat::KC_D), self.halt(plat::KC_A));
+        let dx = ax(self.halt(plat::KC_RIGHT), self.halt(plat::KC_LEFT)) * DREH_TASTEN * dt + self.blick.0;
+        let dy = ax(self.halt(plat::KC_DOWN), self.halt(plat::KC_UP)) * DREH_TASTEN * dt + self.blick.1;
+        let laufen = self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_SHIFT_RIGHT);
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse: self.halt(plat::KC_SPACE) };
+        self.blick = (0.0, 0.0);
+        self.zoom = 0.0;
+        self.benutzen = false;
+        self.weiter = false;
+        self.antwort = None;
+        e
+    }
+
+    /// the cells' events into the game's collision
+    fn streamen(&mut self) {
+        let Some(s) = self.spiel.as_mut() else { return };
+        let fokus = s.fokus();
+        let ev = self.szene.borrow_mut().streamen(fokus);
+        if ev.is_empty() {
+            return;
+        }
+        let sz = self.szene.borrow();
+        let Some(st) = sz.streamer.as_ref() else { return };
+        for e in &ev {
+            match e {
+                CellEvent::Show(id) => {
+                    if let Some(c) = st.cell(*id) {
+                        zeige_zelle(&mut self.zk, &self.welt, &self.orte, *id, c, &mut s.sim);
+                    }
+                }
+                CellEvent::Hide(id) => {
+                    self.zk.verbergen(*id, &mut s.sim);
+                }
+                CellEvent::Failed(..) => {}
+            }
+        }
+    }
+
+    /// the frame's picture from the last two ticks
+    fn bild(&mut self, dt: f64) {
+        let Some(s) = &self.spiel else { return };
+        let (Some(a), Some(b)) = (self.vorher, self.jetzt) else { return };
+        let k = (self.akku / DT).clamp(0.0, 1.0);
+        {
+            let sz = self.szene.borrow();
+            self.gang.step(sz.gang_takt(), if s.modus == Modus::ZuFuss { s.tempo() } else { 0.0 }, dt);
+            for g in self.leute_gang.iter_mut() {
+                g.step(sz.gang_takt(), 0.0, dt);
+            }
+        }
+        let mut sz = self.szene.borrow_mut();
+        let bild: &mut Bild = &mut sz.bild;
+        bild.setzen(s, &a, &b, k, self.gang, &self.leute_gang);
+        bild.zeit = self.zeit;
+    }
+
+    /// (scripts) the figure at a place, the camera at a point
+    fn stelle(&mut self, ort: Vec3, ziel: Vec3) {
+        let Some(s) = self.spiel.as_mut() else { return };
+        if s.modus == Modus::ImAuto {
+            s.aussteigen();
+        }
+        s.figur = physics::CharacterState::new(ort);
+        for _ in 0..3 {
+            let d = ziel - game2_core::spiel::schulter(ort, s.kamera.yaw);
+            let h = physics::math::sqrt(d.x * d.x + d.z * d.z);
+            s.kamera.yaw = physics::math::atan2(-d.x, -d.z);
+            s.kamera.pitch = physics::math::atan2(d.y, h);
+        }
+        s.gier = s.kamera.yaw;
+        s.kamera.target = game2_core::spiel::schulter(ort, s.kamera.yaw);
+        s.gespraech = None;
+        self.vorher = Some(Moment::von(s));
+        self.jetzt = self.vorher;
+    }
+
+    fn panel(ui: &mut Ui, w: i32, h: i32, pw: i32, ph: i32) {
+        let edge = ui.dp(16);
+        let (pw, ph) = (ui.dp(pw).min(w - 2 * edge).max(1), ui.dp(ph).min(h - 2 * edge).max(1));
+        let (x, y) = ((w - pw) / 2, (h - ph) / 2);
+        ui.draw_color(0xE61C_2230);
+        ui.draw_rrect(x - edge, y - edge, pw + 2 * edge, ph + 2 * edge, ui.dp(14));
+        ui.next_rect_px(x, y, pw, ph);
+        ui.scroll_begin(ID_ROLL, SC_V | BOX_V);
+        ui.next_size(-1, 0);
+        ui.box_begin(ID_PANEL, BOX_V, 8);
+    }
+
+    fn panel_end(ui: &mut Ui) {
+        ui.box_end();
+        ui.scroll_end();
+    }
+
+    fn knopf(ui: &mut Ui, id: u32, label: &str) -> bool {
+        ui.next_size(-1, 0);
+        ui.button(id, label) & EV_ACT != 0
+    }
+
+    fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
+        App2::panel(ui, w, h, 440, 370);
+        ui.heading(1, TS_TITLE, &t(NAME));
+        ui.text(TS_BODY | TX_WRAP, &t("Eine Kleinstadt im Sommer 1912"));
+        ui.spacer(8);
+        if App2::knopf(ui, ID_NEU, &t("Neues Spiel")) {
+            self.neues_spiel();
+            ui.focus(ID_VIEW);
+        }
+        if App2::knopf(ui, ID_LADEN, &t("Spiel laden")) {
+            self.laden();
+            ui.focus(ID_VIEW);
+        }
+        if App2::knopf(ui, ID_ENDE, &t("Beenden")) {
+            ui.quit();
+        }
+        ui.spacer(6);
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause"));
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen"));
+        if !self.hinweis_menu.is_empty() {
+            ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
+        }
+        App2::panel_end(ui);
+    }
+
+    fn menu_pause(&mut self, ui: &mut Ui, w: i32, h: i32) {
+        App2::panel(ui, w, h, 360, 380);
+        ui.heading(1, TS_TITLE, &t("Pause"));
+        ui.spacer(6);
+        if App2::knopf(ui, ID_WEITER, &t("Weiterspielen")) {
+            self.zustand = Zustand::Spielen;
+            ui.focus(ID_VIEW);
+        }
+        if App2::knopf(ui, ID_SPEICHERN, &t("Speichern")) {
+            self.speichern();
+        }
+        if App2::knopf(ui, ID_LADEN2, &t("Laden")) {
+            self.laden();
+            if self.zustand == Zustand::Spielen {
+                ui.focus(ID_VIEW);
+            }
+        }
+        if App2::knopf(ui, ID_MENU, &t("Hauptmenü")) {
+            self.spiel = None;
+            self.zustand = Zustand::Start;
+        }
+        if App2::knopf(ui, ID_ENDE2, &t("Beenden")) {
+            ui.quit();
+        }
+        if !self.hinweis_menu.is_empty() {
+            ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
+        }
+        App2::panel_end(ui);
+    }
+
+    /// a block of lines on a dark plate at (x, y) (anchored by ax: 0 left, 1 centre, 2 right), as text widgets (the
+    /// scripts' `expect text:` sees them); the first line strong
+    fn block(ui: &mut Ui, x: i32, y: i32, ax: u8, zeilen: &[String], stark: bool) {
+        if zeilen.is_empty() {
+            return;
+        }
+        let lh = ui.dp(22);
+        let pad = ui.dp(10);
+        let bw = zeilen.iter().map(|z| text_w(z, ui.dp(15))).max().unwrap_or(0) + 2 * pad;
+        let bh = zeilen.len() as i32 * lh + 2 * pad - ui.dp(4);
+        let x0 = match ax {
+            0 => x,
+            1 => x - bw / 2,
+            _ => x - bw,
+        };
+        ui.draw_color(0xB01A_1E28);
+        ui.draw_rrect(x0, y, bw, bh, ui.dp(8));
+        for (i, z) in zeilen.iter().enumerate() {
+            ui.next_rect_px(x0 + pad, y + pad + i as i32 * lh, bw - 2 * pad, lh);
+            ui.text(if i == 0 && stark { TS_BODY_STRONG } else { TS_BODY }, z);
+        }
+    }
+
+    fn hud(&mut self, ui: &mut Ui, w: i32, h: i32) {
+        let Some(s) = &self.spiel else { return };
+        let m = ui.dp(16);
+        // the money and the pockets
+        let mut links = alloc::vec![geld(s.geld())];
+        for (name, n) in s.inventar() {
+            links.push(if n > 1 { format!("{} × {}", n, t(&name)) } else { t(&name) });
+        }
+        App2::block(ui, m, m, 0, &links, true);
+        // the quest
+        if let Some((titel, schritt)) = s.auftrag() {
+            App2::block(ui, w - m, m, 2, &[t(&titel), t(&schritt)], true);
+        }
+        // the car's speed and gear
+        let unten = h - m - ui.dp(44);
+        if s.modus == Modus::ImAuto {
+            let kmh = (s.auto_tempo().abs() * 3.6 + 0.5) as i64;
+            let gang = match s.wagen.gang {
+                -1 => t("rückwärts"),
+                0 => t("Leerlauf"),
+                g => crate::texte::fuell(&t("Gang {}"), &[format!("{g}")]),
+            };
+            App2::block(ui, m, unten, 0, &[format!("{}  ·  {}", crate::texte::fuell(&t("{} km/h"), &[format!("{kmh}")]), gang)], true);
+        }
+        // the message and the hint
+        if let Some(me) = &s.meldung {
+            // (above the hint; while a dialog's box covers the bottom, at the top)
+            let y = if s.gespraech.is_some() { m } else { unten - ui.dp(56) };
+            App2::block(ui, w / 2, y, 1, &[meldung(&me.text, &me.werte)], false);
+        }
+        if s.gespraech.is_none() {
+            if let Some(hw) = &s.hinweis {
+                App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
+            }
+        }
+        if !self.szene.borrow().bereit(s.fokus(), 40.0) {
+            App2::block(ui, w / 2, h / 2, 1, &[t("Die Stadt wird geladen …")], true);
+        }
+    }
+
+    /// the dialog: the line or the answers in a box at the bottom
+    fn gespraech(&mut self, ui: &mut Ui, w: i32, h: i32) {
+        let Some(g) = self.spiel.as_ref().and_then(|s| s.gespraech.as_ref()) else { return };
+        let anzeige = g.anzeige.clone();
+        let edge = ui.dp(16);
+        let pw = (w - 4 * edge).min(ui.dp(760));
+        // (as high as its rows: the name, the line and "Weiter", or the answers)
+        let zeilen = match &anzeige {
+            Anzeige::Zeile { .. } => 3,
+            Anzeige::Wahl(a) => a.len().max(1) as i32,
+        };
+        let ph = (ui.dp(16) + zeilen * ui.dp(38)).min(h / 2);
+        let (x, y) = ((w - pw) / 2, h - ph - 2 * edge);
+        ui.draw_color(0xEE1A_1E28);
+        ui.draw_rrect(x - edge, y - edge, pw + 2 * edge, ph + 2 * edge, ui.dp(12));
+        ui.next_rect_px(x, y, pw, ph);
+        ui.box_begin(ID_PANEL + 1, BOX_V, 6);
+        match anzeige {
+            Anzeige::Zeile { sprecher, text } => {
+                ui.text(TS_BODY_STRONG, &t(&sprecher));
+                // (the quotation marks of the language: „…“ in German, “…” in English)
+                let (auf, zu) = if ui::i18n::language_code() == "de" { ("„", "“") } else { ("“", "”") };
+                ui.text(TS_BODY | TX_WRAP, &format!("{auf}{}{zu}", t(&text)));
+                ui.spacer(4);
+                if App2::knopf(ui, ID_ANTWORT, &format!("{}  [E]", t("Weiter"))) {
+                    self.weiter = true;
+                    ui.focus(ID_VIEW);
+                }
+            }
+            Anzeige::Wahl(a) => {
+                for (i, txt) in a.iter().enumerate() {
+                    if App2::knopf(ui, ID_ANTWORT + 1 + i as u32, &format!("{}. {}", i + 1, t(txt))) {
+                        self.antwort = Some(i as u8);
+                        ui.focus(ID_VIEW);
+                    }
+                }
+            }
+        }
+        ui.box_end();
+    }
+}
+
+/// a cell's collision into the game (the door's cell built again from its file without the leaves)
+fn zeige_zelle(zk: &mut Zellkoerper, welt: &Option<Arc<Welt>>, o: &Orte, id: game::cells::CellId, c: &game::cells::Cell, sim: &mut physics::Simulation) {
+    let ohne = [o.werkstatt.tuer_kasten()];
+    if welt::betroffen(c, &ohne) {
+        if let Some(w) = welt {
+            let p = format!("{}/{}", w.zellen(), game::cellfile::cell_path(id));
+            if let Some(d) = plat::read_file(&p).and_then(|b| game::cellfile::CellData::decode(&b).ok()) {
+                let (bodies, weg) = welt::bodies_ohne(&d, &ohne);
+                zk.weg += weg;
+                zk.zeigen(id, &bodies, sim);
+                return;
+            }
+        }
+    }
+    zk.zeigen(id, &c.bodies, sim);
+}
+
+/// a key's place (plat::KC_*): its code, or where the platform or a script gives none, from its virtual key (letters,
+/// digits, Esc, Enter, Space, the arrows, Shift)
+fn taste(k: &KeyEvent) -> u32 {
+    if k.code != 0 {
+        return k.code;
+    }
+    match k.vk {
+        v @ 0x41..=0x5A => plat::KC_A + (v - 0x41),
+        v @ 0x31..=0x39 => plat::KC_1 + (v - 0x31),
+        VK_ESCAPE => plat::KC_ESCAPE,
+        VK_RETURN => plat::KC_ENTER,
+        VK_SPACE => plat::KC_SPACE,
+        VK_LEFT => plat::KC_LEFT,
+        VK_RIGHT => plat::KC_RIGHT,
+        VK_UP => plat::KC_UP,
+        VK_DOWN => plat::KC_DOWN,
+        VK_SHIFT => plat::KC_SHIFT_LEFT,
+        _ => 0,
+    }
+}
+
+fn text(ui: &mut Ui, x: i32, y: i32, s: &str, px: i32, bold: bool, color: u32) {
+    // (a shadow under the text keeps it readable on every background)
+    ui.draw_color(0xA000_0000);
+    ui.draw_text(x + 1, y + 1, s, ((px as u32) << 16) | if bold { FONT_BOLD } else { FONT_REG });
+    ui.draw_color(color);
+    ui.draw_text(x, y, s, ((px as u32) << 16) | if bold { FONT_BOLD } else { FONT_REG });
+}
+
+/// an estimate of a text's width (to centre and align it right)
+fn text_w(s: &str, px: i32) -> i32 {
+    (s.chars().count() as f64 * px as f64 * 0.55) as i32
+}
+
+impl App for App2 {
+    fn frame(&mut self, ui: &mut Ui) {
+        let (w, h) = (ui.fb().w, ui.fb().h);
+        let now_us = plat::task::now_us();
+        let dt = if self.last_us == 0 { 0.0 } else { (now_us.saturating_sub(self.last_us) as f64 * 1e-6).min(0.25) };
+        self.last_us = now_us;
+        self.ver = self.ver.wrapping_add(1);
+        let drawn = self.szene.borrow().stats.frames;
+        if now_us >= self.rate.0 + 500_000 {
+            self.rate = (now_us, drawn, drawn.saturating_sub(self.rate.1) as f64 * 1e6 / now_us.saturating_sub(self.rate.0).max(1) as f64);
+        }
+        ui.next_rect_px(0, 0, w, h);
+        ui.next_flags(HB_KEYS);
+        ui.canvas_label("Spiel");
+        let inp = ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone();
+        // the keys while the view has the focus
+        if inp.ev & EV_FOCUS != 0 {
+            while let Some(k) = ui.key_event_take() {
+                let code = taste(&k);
+                if k.down {
+                    if !self.tasten.contains(&code) {
+                        self.tasten.push(code);
+                    }
+                    if !k.repeat {
+                        match code {
+                            plat::KC_ESCAPE => {
+                                self.pause_umschalten();
+                                self.esc = self.ver;
+                            }
+                            plat::KC_E => {
+                                let zeile = self.spiel.as_ref().and_then(|s| s.gespraech.as_ref()).is_some_and(|g| matches!(g.anzeige, Anzeige::Zeile { .. }));
+                                if zeile { self.weiter = true } else { self.benutzen = true }
+                            }
+                            plat::KC_ENTER | plat::KC_SPACE => self.weiter = true,
+                            c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => self.antwort = Some((c - plat::KC_1) as u8),
+                            _ => {}
+                        }
+                    }
+                } else {
+                    self.tasten.retain(|&c| c != code);
+                }
+            }
+        } else {
+            self.tasten.clear();
+        }
+        // the mouse: the right button held turns the camera (no pointer lock), the wheel zooms
+        if inp.btn & (1 << BTN_RIGHT) != 0 {
+            if let Some((x0, y0)) = self.maus {
+                self.blick.0 += (inp.x - x0) as f64 * DREH_MAUS;
+                self.blick.1 += (inp.y - y0) as f64 * DREH_MAUS;
+            }
+            self.maus = Some((inp.x, inp.y));
+        } else {
+            self.maus = None;
+        }
+        if inp.wheel_y != 0 {
+            self.zoom += inp.wheel_y as f64 / 120.0;
+        }
+        // the game: cells around it, then its ticks from the clock (none while the cells around it are not in)
+        if self.spiel.is_some() {
+            self.streamen();
+            let fokus = self.spiel.as_ref().map_or(Vec3::ZERO, |s| s.fokus());
+            let bereit = self.szene.borrow().bereit(fokus, 40.0);
+            if self.zustand == Zustand::Spielen && bereit {
+                self.akku += dt;
+                let mut n = 0;
+                while self.akku >= DT && n < 8 {
+                    let e = self.eingabe(DT);
+                    if let Some(s) = self.spiel.as_mut() {
+                        s.tick(&e);
+                        self.vorher = self.jetzt;
+                        self.jetzt = Some(Moment::von(s));
+                    }
+                    self.akku -= DT;
+                    n += 1;
+                }
+                if n == 8 {
+                    self.akku = 0.0;
+                }
+            }
+            self.bild(dt);
+        } else {
+            // the start menu over the market from above the start, the camera turning slowly
+            let mut sz = self.szene.borrow_mut();
+            let o = self.orte.start;
+            let a = now_us as f64 * 1e-6 * 0.05;
+            let a = a - anim::floor(a / core::f64::consts::TAU) * core::f64::consts::TAU;
+            let (sn, cs) = physics::math::sincos(a);
+            let eye = o.ort + Vec3::new(18.0 * sn, 9.0, 18.0 * cs);
+            let fwd = (o.ort + Vec3::new(0.0, 3.0, 6.0) - eye).normalize_or_zero();
+            sz.bild.ansicht = game::View { eye, forward: fwd, up: Vec3::Y };
+            sz.bild.zeit = self.zeit;
+            drop(sz);
+            self.szene.borrow_mut().streamen(o.ort);
+        }
+        ui.timer(TIMER_FRAME, 1);
+        match self.zustand {
+            Zustand::Start => self.menu_start(ui, w, h),
+            Zustand::Spielen => {
+                self.hud(ui, w, h);
+                self.gespraech(ui, w, h);
+            }
+            Zustand::Pause => {
+                self.hud(ui, w, h);
+                self.menu_pause(ui, w, h);
+            }
+        }
+        // a menu that opens takes the focus (Tab and Enter work), back in the game the view
+        if self.zustand != self.shown {
+            self.shown = self.zustand;
+            match self.zustand {
+                Zustand::Start => ui.focus_quiet(ID_NEU),
+                Zustand::Pause => ui.focus_quiet(ID_WEITER),
+                Zustand::Spielen => ui.focus_quiet(ID_VIEW),
+            }
+        }
+        if let Some(f) = self.szene.borrow().fehler.clone() {
+            text(ui, 12, h - 30, &f, 14, false, 0xFFFF_8080);
+        }
+    }
+
+    fn command(&mut self, ui: &mut Ui, id: u32, arg: u32) -> bool {
+        match id {
+            CMD_QUIT => ui.quit(),
+            CMD_LINDNER | CMD_TUER | CMD_AUTO | CMD_WERKBANK if self.scripted => {
+                if self.spiel.is_none() {
+                    self.neues_spiel();
+                }
+                let o = self.orte.clone();
+                let w = &o.werkstatt;
+                match id {
+                    CMD_LINDNER => {
+                        let p = o.leute.iter().find(|p| p.name == "lindner").map_or(Vec3::ZERO, |p| p.ort.ort);
+                        let von = p + (o.start.ort - p).normalize_or_zero() * 1.3;
+                        self.stelle(Vec3::new(von.x, p.y, von.z), p + Vec3::new(0.0, 1.45, 0.0));
+                    }
+                    CMD_TUER => self.stelle(w.welt(Vec3::new(4.15, 0.0, 1.6)), w.welt(Vec3::new(4.15, 1.4, 0.0))),
+                    CMD_AUTO => {
+                        let a = o.auto;
+                        let (s, c) = physics::math::sincos(a.gier);
+                        let p = a.ort + Vec3::new(c, 0.0, -s) * 1.3 - Vec3::new(-s, 0.0, -c) * 1.0;
+                        self.stelle(p, a.ort + Vec3::new(0.0, 0.9, 0.0));
+                    }
+                    _ => {
+                        if let Some(s) = self.spiel.as_mut() {
+                            s.tuer.aufgeschlossen = true;
+                            s.tuer.offen = true;
+                        }
+                        self.stelle(w.welt(Vec3::new(6.2, 0.28, -3.95)), w.welt(Vec3::new(7.0, 1.35, -3.95)));
+                    }
+                }
+                self.zustand = Zustand::Spielen;
+                ui.focus(ID_VIEW);
+            }
+            CMD_ZEIT if self.scripted => {
+                self.zeit = if self.zeit == Tageszeit::Morgen { Tageszeit::Abend } else { Tageszeit::Morgen };
+            }
+            UIC_ESCAPE => {
+                // (Esc: the pause, and back; not twice for one press)
+                if self.esc != self.ver {
+                    self.pause_umschalten();
+                    self.esc = self.ver;
+                }
+            }
+            UIC_TIMER if arg == TIMER_FRAME => ui.invalidate(),
+            _ => return false,
+        }
+        true
+    }
+}
+
+pub fn launch() -> i32 {
+    ui::launch(&DESC, App2::new(), &style::STYLE)
+}
+
