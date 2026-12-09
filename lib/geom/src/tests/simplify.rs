@@ -210,3 +210,17 @@ fn the_same_bits_twice() {
     assert!(a.mesh.check().closed() && near.mesh.check().closed());
     assert!((a.error - near.error).abs() < 0.2 * near.error, "{} {}", a.error, near.error);
 }
+
+/// (follow-up of wave 4b) Mesh::closest_points: on a box the closest point to one outside a face is its foot on the face,
+/// the normal the face's outward one, the distance right; inside, the nearest face; none for a mesh without triangles
+#[test]
+fn closest_points_on_a_box() {
+    let m = cuboid(2.0, 2.0, 2.0).unwrap();
+    let r = m.closest_points(&[Vec3::new(3.0, 1.0, 0.25), Vec3::new(0.2, 1.0, -0.9), Vec3::new(0.0, 5.0, 0.0)]);
+    assert_eq!(r.len(), 3);
+    let near = |a: Vec3, b: Vec3| (a - b).length() < 1e-12;
+    assert!(near(r[0].0, Vec3::new(1.0, 1.0, 0.25)) && near(r[0].1, Vec3::new(1.0, 0.0, 0.0)) && (r[0].2 - 2.0).abs() < 1e-12, "{:?}", r[0]);
+    assert!(near(r[1].0, Vec3::new(0.2, 1.0, -1.0)) && near(r[1].1, Vec3::new(0.0, 0.0, -1.0)) && (r[1].2 - 0.1).abs() < 1e-12, "{:?}", r[1]);
+    assert!(near(r[2].0, Vec3::new(0.0, 2.0, 0.0)) && near(r[2].1, Vec3::new(0.0, 1.0, 0.0)) && (r[2].2 - 3.0).abs() < 1e-12, "{:?}", r[2]);
+    assert!(Mesh::new().closest_points(&[Vec3::ZERO]).is_empty());
+}

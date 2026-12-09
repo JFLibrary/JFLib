@@ -4,9 +4,11 @@
 //
 //   let pf = import("../pflanzen/pflanzen.jfs")     (in importe.txt: ../pflanzen)
 //   pf.materialien()
-//   pf.baum("linde", 3)        Arten: linde, kastanie, platane, apfel, birne (pf.BAEUME)
+//   pf.baum("linde", 3)        Arten: linde, kastanie, platane, apfel, birne (pf.BAEUME); jeder Samen (eine ganze Zahl) gibt
+//                              einen Baum, der die Passung besteht
+//   pf.baum("linde", 3, 0.7)   derselbe Baum auf 70 % verkleinert (für enge Straßen; die Passung bleibt, wie sie ist)
 //   pf.busch(7)  pf.hecke(6.0, 2)  pf.gras(11)
-//   pf.masse("linde")          {hoehe, krone_r, stamm_r}: wie viel Platz ein Baum braucht (ohne ihn zu bauen)
+//   pf.masse("linde", 0.7)     {hoehe, krone_r, stamm_r}: wie viel Platz ein Baum braucht (ohne ihn zu bauen)
 
 let arten = import("arten.jfs")
 let baum_m = import("baum.jfs")
@@ -16,7 +18,14 @@ let BAEUME = arten.NAMEN
 
 fn materialien() { arten.materialien() }
 
-fn baum(art, samen) { return baum_m.bauen(art, samen) }
+/// der Baum der Art aus dem Samen, auf groesse verkleinert (1: ausgewachsen wie masse; um den Fuß, gleichmäßig: was sich
+/// berührt oder ineinandersteckt, tut es weiter)
+fn baum(art, samen, groesse = 1.0) {
+  assert(groesse > 0.0 && groesse <= 1.5, "baum: groesse zwischen 0 und 1.5, nicht ${groesse}")
+  let t = baum_m.bauen(art, samen)
+  if groesse == 1.0 { return t }
+  return [baum_m.teil(x.m.scale(groesse, groesse, groesse), x.mat, x.name) for x in t]
+}
 
 fn busch(samen, hoehe = 2.2) { return busch_m.busch(samen, hoehe) }
 
@@ -26,8 +35,8 @@ fn gras(samen, hoehe = 0.4) { return busch_m.gras(samen, hoehe) }
 
 // (die Ballen sitzen auf der Schale der Krone, deren Scheitel a.hoehe ist, und ragen um ihren Radius darüber hinaus: die
 // Maße sind die des Baums, im Mittel über die Samen)
-fn masse(art) {
+fn masse(art, groesse = 1.0) {
   let a = arten.art(art)
   let ballen = a.krone_r * a.ballen_r
-  return {hoehe: a.hoehe + ballen * a.ballen_h, krone_r: a.krone_r + ballen, stamm_r: a.stamm_r}
+  return {hoehe: (a.hoehe + ballen * a.ballen_h) * groesse, krone_r: (a.krone_r + ballen) * groesse, stamm_r: a.stamm_r * groesse}
 }

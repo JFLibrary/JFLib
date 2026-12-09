@@ -11,8 +11,11 @@
 //   2. Je Ballen ein Ast: die Hauptäste gehen vom Kopf des Stamms zu den Ballen der ersten Ordnung, die Nebenäste vom
 //      nächsten Hauptast zu den übrigen.  Jeder Ast beginnt im Holz, aus dem er wächst, und endet in seinem Ballen.
 //   3. Der Stamm: Ringe entlang einer leicht geneigten Linie, unten breiter mit Wurzeln (Lappen), oben schmaler; flach auf y = 0.
-//   4. Die Ballen: ein unterteilter Würfel, gestaucht, an zufälligen Stellen weich ein- und ausgedellt; die Blattkarten sitzen
-//      halb in ihrer Oberfläche und zeigen nach außen.
+//   4. Die Ballen: ein unterteilter Würfel, gestaucht, an zufälligen Stellen weich ein- und ausgedellt.  Die Blattkarten
+//      stehen auf der wirklichen Oberfläche ihres Ballens (m.closest: der nächste Punkt der Fläche zu einem Punkt außen), ein
+//      Drittel ihrer Länge darin, zwei Drittel hinaus, entlang der Normale dort; Karten und Früchte, die den Stamm träfen,
+//      entfallen.  (Vorher saßen sie auf dem Ellipsoid der Box des Ballens: wo er eingedellt war, schwebten sie davor, und am
+//      Kopf des Stamms steckten Karten tiefer Ballen in ihm; so fielen einzelne Samen durch die Passung.)
 //
 // Die Regeln der Passung (modeltool --pruefen, model.expect_fit): Äste stecken in Stamm und Ästen, die Ballen in ihren Ästen
 // und ineinander, die Karten in den Ballen, die Früchte in den Ballen; eine Karte, die ganz in einem Nachbarballen liegt, ist
@@ -129,6 +132,88 @@ fn karte_mesh(c, n, b, l, dreh) {
   return k.move(c)
 }
 
+/// v um die Einheitsachse k um grad gedreht (rechtshändig, wie m.rotate)
+fn _dreh(v, k, grad) {
+  let c = math.cos_deg(grad)
+  let s = math.sin_deg(grad)
+  return v * c + vec.cross(k, v) * s + k * (vec.dot(k, v) * (1.0 - c))
+}
+
+/// eine Blattkarte (3 mm dick, b breit, l lang) um c, ihre Länge entlang der Einheitsachse achse, ihre Fläche quer zu der
+/// Einheitsnormale quer (senkrecht auf achse); die UV der großen Seiten in Metern: ein geschlossener Körper
+fn karte_achse(c, achse, quer, b, l) {
+  let k = geom.box(b, 0.003, l).move(0, -0.0015, 0).uv(1.0)
+  // y nach quer: um y x quer; dann z (wohin es dabei ging) um quer nach achse
+  let z1 = vec(0, 0, 1)
+  let ax = vec.cross(vec(0, 1, 0), quer)
+  let s = ax.length()
+  if s > 1e-6 {
+    let g = math.atan2(s, quer.y) * 180.0 / math.pi
+    k = k.rotate(g, ax * (1.0 / s))
+    z1 = _dreh(z1, ax * (1.0 / s), g)
+  } else if quer.y < 0 {
+    k = k.rotate_x(180)
+    z1 = vec(0, 0, -1)
+  }
+  let g2 = math.atan2(vec.dot(vec.cross(z1, achse), quer), vec.dot(z1, achse)) * 180.0 / math.pi
+  return k.rotate(g2, quer).move(c)
+}
+
+/// der kleinste Abstand von p zur Strecke a-b
+fn _zur_strecke(p, a, b) {
+  let ab = b - a
+  let t = math.clamp(vec.dot(p - a, ab) / math.max(vec.dot(ab, ab), 1e-12), 0.0, 1.0)
+  return (p - (a + ab * t)).length()
+}
+
+/// ob ein Stück um die Strecke von p nach q (mit rand Metern ringsum) den Stamm träfe: seine Achse (pfad) mit den Radien der
+/// Ringe des Käfigs (die Lappen des Wurzelanlaufs eingerechnet)
+fn _am_stamm(p, q, rand, pfad, radien) {
+  for i in 0..5 {
+    let x = vec.lerp(p, q, i / 4.0)
+    for k in 0..(len(pfad) - 1) {
+      if _zur_strecke(x, pfad[k], pfad[k + 1]) < math.max(radien[k], radien[k + 1]) * 1.2 + rand + 0.03 {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+/// die Blattkarten eines Ballens (sein Netz lm, seine Box bb): n Karten der Größe groesse (die Art: a.karte) an zufälligen
+/// Stellen der wirklichen Oberfläche, je eine entlang der Normale dort (um bis zu 19 Grad gekippt), ein Drittel innen; die
+/// den Stamm träfen, entfallen.  Gibt die Netze, die Normalen von mitte weg gedreht
+fn blattkarten(lm, bb, n, groesse, z, mitte, stamm_pfad, stamm_radien) {
+  let ex = bb.size * 0.5
+  let ziele = []
+  let wahl = []
+  for k in 0..n {
+    let az = zufall.zw(z, 0, 360)
+    let el = zufall.zw(z, -0.45, 0.95)
+    let dir = vec(math.cos_deg(az) * math.sqrt(1.0 - el * el), el, math.sin_deg(az) * math.sqrt(1.0 - el * el))
+    // (ein Punkt außen auf der Richtung; der nächste Punkt der Fläche dazu ist der Fuß der Karte)
+    ziele.push(bb.center + vec(dir.x * ex.x, dir.y * ex.y, dir.z * ex.z) * 1.3)
+    wahl.push({l: groesse * zufall.zw(z, 1.0, 1.4), b: groesse * zufall.zw(z, 0.8, 1.2), kipp: zufall.zw(z, -0.35, 0.35),
+               q: vec(zufall.zw(z, -1, 1), zufall.zw(z, -1, 1), zufall.zw(z, -1, 1))})
+  }
+  let fuss = lm.closest(ziele)
+  let out = []
+  for k in 0..n {
+    let s = fuss[k].point
+    let nn = fuss[k].normal
+    let w = wahl[k]
+    let quer = vec.cross(nn, w.q)
+    if quer.length() < 1e-3 { continue }
+    quer = quer.normalized()
+    let achse = (nn + vec.cross(quer, nn) * w.kipp).normalized()
+    // vom Fuß ein Drittel hinein, zwei Drittel hinaus
+    let c = s + achse * (w.l / 6.0)
+    if _am_stamm(c - achse * (w.l * 0.5), c + achse * (w.l * 0.5), w.b * 0.5, stamm_pfad, stamm_radien) { continue }
+    out.push(karte_achse(c, achse, quer, w.b, w.l).normals_from(mitte, 0.5))
+  }
+  return out
+}
+
 /// die Teile eines Baums der Art `art` (ein Name aus arten.jfs) mit dem Samen `samen`
 fn bauen(art, samen) {
   let a = arten.art(art)
@@ -225,6 +310,8 @@ fn bauen(art, samen) {
     radien.push(a.stamm_r * (1.0 + anlauf - 0.28 * s))
   }
   let stamm = roehre(pfad, radien, ring_n, true, wurzeln).mesh(1)
+  let stamm_pfad = pfad
+  let stamm_radien = radien
   t.push(teil(stamm, "rinde_${a.name}", "${a.name} stamm"))
   t.push(teil(geom.merge(aeste), "rinde_${a.name}", "${a.name} aeste"))
   if len(neben) > 0 {
@@ -237,21 +324,11 @@ fn bauen(art, samen) {
   for b in ballen {
     let lm = ballen_mesh(b.c, b.r, b.h, z)
     laub.push(lm.normals_from(mitte, 0.55))
-    // die Karten auf dem Ellipsoid der Box des Ballens (die Unterteilung und die Dellen machen ihn größer als r)
+    // die Karten stehen auf der Oberfläche des Ballens und ragen mit zwei Dritteln hinaus: so brechen sie den Umriss der Krone
     let bb = lm.bounds()
-    huellen.push(bb)
-    let ex = bb.size * 0.5
-    let nk = a.karten
-    for k in 0..nk {
-      let az = zufall.zw(z, 0, 360)
-      let el = zufall.zw(z, -0.45, 0.95)
-      let dir = vec(math.cos_deg(az) * math.sqrt(1.0 - el * el), el, math.sin_deg(az) * math.sqrt(1.0 - el * el))
-      // die Karte steht quer zur Oberfläche (ihre Fläche enthält die Richtung nach außen) und ragt mit einem Drittel ihrer
-      // Länge hinaus: so bricht sie den Umriss der Krone
-      let l = a.karte * zufall.zw(z, 1.0, 1.4)
-      let c = bb.center + vec(dir.x * ex.x, dir.y * ex.y, dir.z * ex.z) * 0.88 + dir * (l * 0.38)
-      let quer = vec.cross(dir, vec(zufall.zw(z, -1, 1), zufall.zw(z, -1, 1), zufall.zw(z, -1, 1))).normalized()
-      karten.push(karte_mesh(c, quer, a.karte * zufall.zw(z, 0.8, 1.2), l, zufall.zw(z, 0, 360)).normals_from(mitte, 0.5))
+    huellen.push({bb: bb, m: lm})
+    for k in blattkarten(lm, bb, a.karten, a.karte, z, mitte, stamm_pfad, stamm_radien) {
+      karten.push(k)
     }
   }
   t.push(teil(geom.merge(laub), "laub_${a.name}", "${a.name} laub"))
@@ -259,14 +336,19 @@ fn bauen(art, samen) {
   // ---- Früchte (Obstbäume): kleine Kugeln halb in der Oberfläche der Ballen
   if a.fruechte > 0 {
     let fr = []
-    // auf dem Ellipsoid der Box jedes Ballens (wie die Karten), die Mitte knapp innen: halb aus dem Laub
-    for bb in huellen {
-      let ex = bb.size * 0.5
+    // auf der Oberfläche jedes Ballens (wie die Karten), die Mitte knapp außen: zum größten Teil im Laub, keine am Stamm
+    for h in huellen {
+      let ex = h.bb.size * 0.5
+      let ziele = []
       for k in 0..a.fruechte {
         let az = zufall.zw(z, 0, 360)
         let el = zufall.zw(z, -0.7, 0.5)
         let dir = vec(math.cos_deg(az) * math.sqrt(1.0 - el * el), el, math.sin_deg(az) * math.sqrt(1.0 - el * el))
-        let c = bb.center + vec(dir.x * ex.x, dir.y * ex.y, dir.z * ex.z) * 0.86
+        ziele.push(h.bb.center + vec(dir.x * ex.x, dir.y * ex.y, dir.z * ex.z) * 1.3)
+      }
+      for f in h.m.closest(ziele) {
+        let c = f.point + f.normal * (a.frucht_r * 0.35)
+        if _am_stamm(c, c, a.frucht_r, stamm_pfad, stamm_radien) { continue }
         fr.push(geom.sphere(a.frucht_r, 10).move(c.x, c.y - a.frucht_r, c.z))
       }
     }

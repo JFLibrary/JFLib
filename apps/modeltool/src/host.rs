@@ -93,12 +93,13 @@ pub fn api() -> Api {
         .method("bend(radius: float): mesh", "um die Z-Achse gebogen: x läuft als Bogen mit diesem Radius um (0, radius, 0); negativ hängt durch")
         .method("uv(meters: float = 1): mesh", "UV jetzt per Box-Projektion an dieser Stelle (meters je Einheit) und behalten: die Maserung folgt dem Teil, wenn es danach gedreht wird")
         // (GAME2 wave 4b)
-        .method("normals_from(center: vec | list, amount: float = 1): mesh", "die Normalen zur Richtung von center weg gedreht (amount 0: wie sie sind, 1: ganz): eine Krone aus Laubballen schattiert wie ein Körper statt wie einzelne Kugeln");
+        .method("normals_from(center: vec | list, amount: float = 1): mesh", "die Normalen zur Richtung von center weg gedreht (amount 0: wie sie sind, 1: ganz): eine Krone aus Laubballen schattiert wie ein Körper statt wie einzelne Kugeln")
+        .method("closest(points: list): list", "je Punkt der Liste der nächste Punkt der Oberfläche: {point, normal (des Dreiecks, nach außen), distance}; so sitzt etwas sicher auf einer verbeulten Fläche (eine Blattkarte auf ihrem Laubballen)");
     // (S2) a mesh's methods no longer go as functions geom.NAME(m, ..) (undocumented until then): what to take
     let mut gone: Vec<String> = Vec::new();
     for m in &mesh.methods {
         // (GAME2 wave 2c: methods added since never were functions)
-        if ["soft_move", "jitter", "bend", "uv", "normals_from"].contains(&m.name.as_str()) {
+        if ["soft_move", "jitter", "bend", "uv", "normals_from", "closest"].contains(&m.name.as_str()) {
             continue;
         }
         if !gone.contains(&m.name) {
@@ -1335,6 +1336,23 @@ impl ModelHost<'_> {
             }
             "area" => return Ok(Value::Float(m.area())),
             "volume" => return Ok(Value::Float(m.volume())),
+            // (GAME2 wave 4b, follow-up) the closest points of the surface to a list of points: one tree of the triangles
+            // for all of them (geom::Bvh; ties to the lower triangle: deterministic)
+            "closest" => {
+                let pts = points3(cx, name, arg(rest, 0), "points")?;
+                cx.spend(1 + m.triangle_count() as u64 / 32 + pts.len() as u64 * 4)?;
+                let found = m.closest_points(&pts);
+                if found.len() != pts.len() {
+                    return Err(throw(cx, name, "das Mesh hat keine Dreiecke"));
+                }
+                let mut out = Vec::with_capacity(found.len());
+                for (q, n, d) in found {
+                    let point = new_vec(cx, &[q.x, q.y, q.z])?;
+                    let normal = new_vec(cx, &[n.x, n.y, n.z])?;
+                    out.push(map_of(cx, &[("point", point), ("normal", normal), ("distance", Value::Float(d))])?);
+                }
+                return cx.new_list(out);
+            }
             "check" => {
                 let r = m.check();
                 cx.spend(1 + r.triangles as u64 / 64)?;

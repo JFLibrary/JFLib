@@ -14,6 +14,8 @@ use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
 pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen"];
+/// (follow-up of wave 4b) groups that run only when named: minutes long
+pub const EXTRA: &[&str] = &["pflanzen_samen"];
 
 /// xorshift64*: the same numbers on every target
 pub struct Rng(pub u64);
@@ -74,8 +76,8 @@ impl Ctx {
 pub fn run(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
     for &name in names {
-        let Some(&group) = ALL.iter().find(|g| **g == name) else {
-            out(&format!("modeltool: unbekannte Gruppe {} (Gruppen: {})\n", name, ALL.join(" ")));
+        let Some(&group) = ALL.iter().chain(EXTRA.iter()).find(|g| **g == name) else {
+            out(&format!("modeltool: unbekannte Gruppe {} (Gruppen: {}; nur mit Namen: {})\n", name, ALL.join(" "), EXTRA.join(" ")));
             return 2;
         };
         let mut c = Ctx { group, checks: 0, failed: 0, quick, shown: 0 };
@@ -109,6 +111,7 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "schrift" => crate::selftest_schrift::schrift(&mut c),
             // (GAME2 wave 4b) the plants
             "pflanzen" => crate::selftest_pflanzen::pflanzen(&mut c),
+            "pflanzen_samen" => crate::selftest_pflanzen::pflanzen_samen(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -745,7 +748,7 @@ fn host_objects(c: &mut Ctx) {
     let want = [
         "mesh.tris ist nur lesbar: ein mesh ändert sich nie; jede Methode gibt ein neues",
         // (GAME2 wave 2c: soft_move, jitter, bend, uv added)
-        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check, soft_move, jitter, bend, uv, normals_from)",
+        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check, soft_move, jitter, bend, uv, normals_from, closest)",
         "tris ist eine Eigenschaft von mesh, keine Methode – ohne Klammern: .tris",
         "move ist eine Methode von mesh, keine Eigenschaft – mit Klammern: move(..)",
         "mesh hat keine Eigenschaft mesh (es gibt: tris)",
@@ -1014,8 +1017,8 @@ fn script(c: &mut Ctx) {
     // (S3: 65 with 82 forms; GAME2 wave 2c: 50 more with 54 forms, the cage, the skeleton, model.skin/pose/camera/sun/surface,
     // geom.along, profile.ellipse, four methods of a mesh; GAME2 quality round: model.allow, exempt, expect_fit; round 2:
     // model.expect_motion, motion_pose, joint_range, motion_allow; GAME2 lettering: geom.text, text_size, region; GAME2 wave
-    // 4b: m.normals_from)
-    c.check(sigs.len() == 126 && forms == 147, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    // 4b: m.normals_from, m.closest)
+    c.check(sigs.len() == 127 && forms == 148, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");

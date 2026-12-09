@@ -57,6 +57,56 @@ fn pruefen(c: &mut Ctx, was: &str, r: &crate::run::Run, hoehe: Option<f64>) {
     }
 }
 
+/// (follow-up of wave 4b) seeds that failed the fit check before the leaf cards stood on their clump's real surface
+/// (wave 4c found them in the town): leaf cards floating off dented clumps, cards of low clumps in the trunk
+const ALTE_FEHLER: &[(&str, u64)] =
+    &[("platane", 3), ("apfel", 6), ("apfel", 13), ("apfel", 15), ("linde", 3829108726), ("kastanie", 2436572950), ("platane", 2917241871)];
+
+/// the seeds of a sweep: 1 ..= small, then `large` ones spread over the whole range of u32 (a fixed stream: the same
+/// seeds on every run and target)
+pub fn samen_liste(small: u64, large: u64) -> Vec<u64> {
+    let mut v: Vec<u64> = (1..=small).collect();
+    let mut x: u64 = 0x2545_f491_4f6c_dd1d;
+    for _ in 0..large {
+        x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        v.push(x >> 32);
+    }
+    v
+}
+
+/// every kind of pflanze.jfs over the seeds: each plant fits and stands as pruefen() checks; the trees' heights against
+/// masse()
+fn sweep(c: &mut Ctx, small: u64, large: u64) {
+    let (pn, ps) = crate::pflanzen::PFLANZE;
+    let arten = ["linde", "kastanie", "platane", "apfel", "birne", "busch"];
+    for art in arten {
+        let h = hoehe_von(art);
+        let mut seeds = samen_liste(small, large);
+        seeds.extend(ALTE_FEHLER.iter().filter(|x| x.0 == art).map(|x| x.1));
+        let (checks, failed) = (c.checks, c.failed);
+        for s in seeds {
+            let p = [(String::from("art"), String::from(art)), (String::from("samen"), format!("{s}"))];
+            let r = bauen(pn, ps, &p);
+            let was = format!("pflanze.jfs art={art} samen={s}");
+            if !c.check(r.ok(), || format!("{was}: {}", erster(&r))) {
+                continue;
+            }
+            pruefen(c, &was, &r, h);
+        }
+        crate::out(&format!("  pflanzen {art}: {small} kleine und {large} große Samen: {} Prüfungen, {} fehlgeschlagen\n", c.checks - checks, c.failed - failed));
+    }
+}
+
+/// (follow-up of wave 4b) the group pflanzen_samen: the sweep of many seeds (64 small and 16 large per kind; minutes, not
+/// in the suite's scripts: modeltool --test pflanzen_samen)
+pub fn pflanzen_samen(c: &mut Ctx) {
+    if c.quick {
+        sweep(c, 8, 2);
+    } else {
+        sweep(c, 64, 16);
+    }
+}
+
 /// pflanzen.jfs's masse(art).hoehe (None: the script failed)
 fn hoehe_von(art: &str) -> Option<f64> {
     let src = format!("let pf = import(\"pflanzen.jfs\")\nprint(pf.masse(\"{art}\").hoehe)\n");
@@ -97,6 +147,13 @@ pub fn pflanzen(c: &mut Ctx) {
     c.check(bits(&a) != bits(&d), || String::from("linde.jfs samen 2 and 3: the same tree"));
     if !c.quick && d.ok() {
         pruefen(c, "linde.jfs samen 3", &d, linde);
+    }
+    // many seeds of every kind (the share of the suite: 8 small and 2 large per kind and the seeds that once failed;
+    // pflanzen_samen takes 64 small and 16 large per kind)
+    if c.quick {
+        sweep(c, 1, 0);
+    } else {
+        sweep(c, 8, 2);
     }
     // one plant by kind and seed
     let (pn, ps) = crate::pflanzen::PFLANZE;
