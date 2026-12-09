@@ -1,5 +1,7 @@
 # Der Inhalt des Spiels baut auf der Stilprobe auf: die Figur, ihre Bauteile und Materialien (figur_bau.jfs, haus_teile.jfs,
 # material.jfs, ladenhaus_bau.jfs) importiert er aus dem Ordner daneben, unverändert (modeltool, run.rs: SHARED_FILE); die
-# Lage der Werkstatt (lage.jfs) liest den Plan der Stadt (../stadt/stadtplan.jfs).
+# Lage der Werkstatt (lage.jfs) liest den Plan der Stadt (../stadt/stadtplan.jfs), und die Stadt baut ihre Bäume aus den
+# Pflanzen (../pflanzen, Welle 4b).
 ../stilprobe
 ../stadt
+../pflanzen

@@ -1347,7 +1347,9 @@ ohne GPU), dazu Inhalt in `apps/game2/content/spiel`. Kein Rust in `lib/`, kein 
 Kassenbuch, zurück zu Lindner, Hagedorn, über den Gehweg in die Hafnergasse zum Wagen, aus ihr hinaus auf den Markt, ein
 Stück zurück, aussteigen) läuft im Nachbau und in der gebackenen Welt bis zum Ende (dort 105 s Spielzeit, der Wagen fuhr
 28,6 m). Prüfsummen `game2 --sums`: `nachbau=57b7e7a1155260b0 values=2439`, `welt=c5e12138af19fd34 values=2441`, **gleich
-unter Windows und Linux (WSL)** (die zweite mit der gebackenen Welt dieses Standes: `zellen checksum=1869372dc3dfe962`).
+unter Windows und Linux (WSL)** (die zweite mit der gebackenen Welt dieses Standes: `zellen checksum=1869372dc3dfe962`; zusammengeführt mit Welle 4b, mit den
+Bäumen und den neuen Namen der Läden, `zellen checksum=ca453d552fede374` und beide Summen gleich; dafür nimmt
+`content/spiel/importe.txt` auch `../pflanzen`, weil `lage.jfs` die Stadt baut).
 Fenster (headless): `start.uis`, `dialog.uis`, `werkstatt.uis`, `auto.uis`, `englisch.uis`; `build_rs.py test game2` unter
 Windows 6 von 6 (79 s) und unter Linux 6 von 6 (154 s, llvmpipe, die gebackene Welt über einen Link). modeltool: `werkstatt_passung.uis` (Passung mit Prüfbogen),
 `figur_gang.uis` (Bewegung mit Prüfbogen); `build_rs.py test modeltool` unter Windows 16 von 16 (212 s); `modeltool --checksum`: die drei Zeilen unverändert
