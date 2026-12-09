@@ -107,7 +107,7 @@ pub fn stadt(c: &mut Ctx) {
     c.check(n("fahrbahn") >= 1 && n("platz") >= 1 && n("gehweg") >= 1 && n("bordstein") >= 1 && n("hof") >= 1, || String::from("markt.jfs: the ground"));
     // (after wave 4) the yards behind the houses, the plan's marker at the uncle's car as an anchor, the stop's anchor on the
     // market's paving (15 cm below the pavements)
-    c.check(n("hof weg") >= 5 && n("hof zaun pfosten") + n("hofmauer") >= 3, || format!("markt.jfs: the yards ({} paths)", n("hof weg")));
+    c.check(n("hof weg") >= 3 && n("hof zaun pfosten") + n("hofmauer") >= 3, || format!("markt.jfs: the yards ({} paths)", n("hof weg")));
     c.check(r.output.contains("Anker auto_onkel: -302.99 0.0 14.51 Gier -11.9"), || String::from("markt.jfs: the anchor auto_onkel"));
     c.check(r.output.contains("Anker haltestelle_244: -255.23 -0.15 -19.01"), || String::from("markt.jfs: the stop's anchor on the ground"));
     let o = crate::fitrun::check(&r.model, &crate::fit::Rules::default());

@@ -424,15 +424,13 @@ fn weiler_bauen(b, vergeben) {
     let welt = w.r.welt
     let l = w.r.l
     let ort = fn(x, z) { return [w.r.a[0] + l.dx * x + l.nx * z, w.r.a[1] + l.dz * x + l.nz * z] }
+    // (die Instanzen eines Hofs gehören wie ein Haus der Stadt zu der Zelle, in der die Mitte der Front liegt: zu dem Lauf,
+    // der ihn baut)
     for bt in w.bauten {
-      let m = ort(bt.mitte[0], bt.mitte[1])
-      setze(bt.teile, welt, m[0], m[1], bt.name)
+      setze(bt.teile, welt, mx, mz, bt.name)
       weiler_stat.bauten += 1
     }
-    if len(w.teile) > 0 {
-      let m = ort(w.r.W / 2, -w.r.T / 2)
-      setze(w.teile, welt, m[0], m[1], "hof")
-    }
+    if len(w.teile) > 0 { setze(w.teile, welt, mx, mz, "hof") }
     for bm in w.baeume {
       let ma = pf.masse(bm.art)
       let s = math.min(1.0, bm.r / (1.08 * ma.krone_r))
