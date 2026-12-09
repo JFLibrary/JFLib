@@ -90,6 +90,7 @@ pub fn run(t: &mut T) {
     finished_that_does_not_go(t);
     last_word(t);
     half_close(t);
+    end_beside_a_shutdown(t);
     answer_without_room(t);
     fatal_error_ends_the_transport(t);
     nothing_sealed_after_an_error(t);
@@ -1480,7 +1481,8 @@ fn half_close(t: &mut T) {
             let inner: Box<dyn Stream> = if plain { Box::new(Both(Arc::new(tcp))) } else { Box::new(tcp) };
             tls::connect(inner, ccfg).ok()
         });
-        let r = c.map(|c| {
+        // (the client is kept until the server is through: the end it sees is the client's shutdown)
+        let r = c.as_ref().map(|c| {
             let (mut b, mut got) = ([0u8; 64], Vec::new());
             let end = loop {
                 match c.read(&mut b) {
@@ -1489,16 +1491,75 @@ fn half_close(t: &mut T) {
                     Err(_) => break false,
                 }
             };
+            // (the end the peer said, not the transport's alone)
+            let said = Stream::end_is_clean(c);
             let wrote = [c.write_all(&[1u8; 100]), c.write_all(&[2u8; 100])].map(|r| r.map_err(|e| e.kind));
             c.shutdown();
-            (got == b"all of it" && end, wrote)
+            (got == b"all of it" && end && said, wrote)
         });
         if let Some(th) = th {
             th.join();
         }
+        drop(c);
         // (two records of 100 bytes and the close_notify)
         t.eq(&format!("a TLS 1.3 peer closed its side: this one reads the end and still writes{} (read, written, what the peer got)", if plain { ", without write_now" } else { "" }), (r, *seen.lock()), (Some((true, [Ok(()); 2])), Some((2 * 122 + 24, true))));
     }
+}
+
+/// the transport's end a read does while another thread's shutdown is in its call with the close_notify (it took
+/// the word): that one ends it as it leaves, the read does not cut its call short -- the peer gets the record
+/// and the end
+fn end_beside_a_shutdown(t: &mut T) {
+    use core::sync::atomic::Ordering::SeqCst;
+    let p = pki(76);
+    // (the server reads to the end: whether the client said it, and the bytes of data before)
+    let seen = Arc::new(plat::sync::Mutex::new(None));
+    let s2 = seen.clone();
+    let (addr, th) = server(ServerConfig::new(p.server.clone()), move |r| {
+        let Ok(s) = r else { return };
+        let (mut b, mut n) = (alloc::vec![0u8; 4096], 0);
+        let clean = loop {
+            match s.read(&mut b) {
+                Ok(0) => break Stream::end_is_clean(&s),
+                Ok(k) => n += k,
+                Err(_) => break false,
+            }
+        };
+        *s2.lock() = Some((n, clean));
+    });
+    let gate = SeqGateState::new(1);
+    let ccfg = ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let c = TcpStream::connect(&addr, 2000).ok().and_then(|tcp| {
+        tcp.set_read_timeout(Some(5000));
+        tls::connect(Box::new(SeqGate { tcp, s: gate.clone() }), ccfg).ok()
+    });
+    let Some(c) = c else {
+        th.join();
+        return t.check("an end beside a shutdown: handshake", false);
+    };
+    // (not by write_now: the shutdown's flush writes)
+    gate.armed.store(true, SeqCst);
+    let c = Arc::new(c);
+    let (cs, done) = (c.clone(), Arc::new(core::sync::atomic::AtomicBool::new(false)));
+    let d2 = done.clone();
+    let ts = plat::thread_spawn(0, Box::new(move || {
+        cs.shutdown();
+        d2.store(true, SeqCst);
+    }));
+    let t0 = plat::time_us();
+    while !gate.entered[0].load(SeqCst) && plat::time_us() - t0 < 5_000_000 {
+        plat::sleep_ms(2);
+    }
+    let held = gate.entered[0].load(SeqCst);
+    c.test_end();
+    gate.open[0].store(true, SeqCst);
+    if !ended(alloc::vec![ts], &|| done.load(SeqCst)) {
+        return t.check("an end beside a shutdown: the shutdown ends", false);
+    }
+    th.join();
+    let (seen, lens) = (*seen.lock(), gate.lens.lock().clone());
+    drop(c);
+    t.check(&format!("a TLS transport's end beside another thread's shutdown in its call: that one ends it as it leaves, the peer gets its close_notify (held {held}, calls {lens:?}; data, a clean end: {seen:?})"), held && lens == [24] && seen == Some((0, true)));
 }
 
 /// a write deadline over TLS is the transport's: a peer that reads on, slowly, and write_all ends at it

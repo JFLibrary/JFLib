@@ -641,7 +641,9 @@ impl TlsStream {
     /// without write_now is written to, for LAST_WORD_MS at most, no longer than `by` (the end of the
     /// read or write that does it, a millisecond at least) and than its write timeout and deadline: a byte
     /// at a time, each with the time that is left as its timeout, so that the whole ends by then also over
-    /// one that knows no deadline and whose timeout begins again with each part it takes
+    /// one that knows no deadline and whose timeout begins again with each part it takes.  Where another
+    /// thread's call is under way then (a shutdown's flush that took the word), that one ends the transport
+    /// as it leaves, this one does not wait for it; otherwise no call begins after the end
     fn end_dying(&self, by: Option<u64>) {
         use core::sync::atomic::Ordering::Relaxed;
         let _ = self.try_flush();
@@ -661,7 +663,22 @@ impl TlsStream {
                 })
             });
         }
+        {
+            let mut c = self.conn.lock();
+            if c.writing {
+                c.dying = true;
+                return;
+            }
+            self.werr.lock().get_or_insert(to_net(TlsError::Closed));
+            c.discard_out();
+        }
         self.inner.shutdown();
+    }
+
+    /// (tests) the transport's end as a read that ended the connection does it
+    #[doc(hidden)]
+    pub fn test_end(&self) {
+        self.end_dying(None);
     }
 
     /// run until the handshake is done

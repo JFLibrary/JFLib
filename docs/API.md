@@ -50645,6 +50645,8 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
   (tests) the two steps of a write apart: its records sealed -> where they end, then sent (by the
   deadline that is set then; the writers after it and a flush wait for that)
 - **`fn test_send(&self, end: u64) -> NetResult<()>`**
+- **`fn test_end(&self)`**
+  (tests) the transport's end as a read that ended the connection does it
 - **`fn peer_certs(&self) -> Vec<Cert>`**
   the peer's certificate chain (leaf first)
 - **`fn last_error(&self) -> Option<TlsError>`**
@@ -50796,7 +50798,7 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
   handshake is done
 - **`fn closed(&self) -> bool`**
   nothing more comes: the connection is over, or the peer closed its side (in TLS 1.3 this one may go on
-  writing then)
+  writing then).  What came before it may still wait to be read (has_plain, read_plain)
 - **`fn peer_closed(&self) -> bool`**
   the peer sent close_notify (an orderly end, not a cut connection)
 - **`fn test_force_status(&mut self)`**

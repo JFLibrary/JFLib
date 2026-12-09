@@ -851,7 +851,7 @@ impl Conn {
     }
 
     /// nothing more comes: the connection is over, or the peer closed its side (in TLS 1.3 this one may go on
-    /// writing then)
+    /// writing then).  What came before it may still wait to be read (has_plain, read_plain)
     pub fn closed(&self) -> bool {
         self.state == State::Closed || self.peer_closed
     }

@@ -871,7 +871,7 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
             _ => bad = Some((first, seen.map(|s| s.0), got)),
         }
     }
-    t.check(&format!("what a channel's write_now took beside another thread's eof is what the program got ({runs} rounds, {at_once} of both at once; another (first call, taken, got): {bad:?})"), login && at_once > 0 && bad.is_none());
+    t.check(&format!("what a channel's write_now took beside another thread's eof is what the program got ({runs} rounds, {at_once} of both at once; another (first call, taken, got): {bad:?})"), login && at_once == 150 && bad.is_none());
     // a channel kept past the connection's close takes nothing more
     let Ok(ch) = exec(&c) else { return t.check("write_now after the connection's close: a channel", false) };
     c.close();
