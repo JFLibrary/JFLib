@@ -10,21 +10,31 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
   python apps/game2/tools/welt.py --link          only the link build/<target>/game2-welt to the bake (python3 in WSL
                                                   for the Linux build's: build/linux/game2-welt)
 
+First it runs apps/game2/content/spiel/lage.jfs: the style sample and the town hall built as the town builds them
+(content/stadt/stadt_bau.jfs on GameCAD's plan, content/stadt/citymap.jfs), their anchors unrounded, the workshop's frame
+from the shop door's anchor, checked against content/spiel/orte.jfs; it stops with the lines that belong into orte.jfs
+when the town has moved.  (The cells' bake prints no script output, so the anchors come from this run.)
+
 What it makes (the game finds game2-welt in its own folder, apps/game2/src/welt.rs: the tool links build/win/game2-welt,
 or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a junction on Windows, a symbolic link elsewhere):
 
-  welt/          the market quarter (apps/game2/content/stadt/markt.jfs) in cells of 128 m: world.pack, cells/X_Z.cell,
-                 tex/NAME.ktx2 (modeltool --zellen; BC7 at img_dds' level normal)
+  welt/          the market quarter of town 2 (apps/game2/content/stadt/markt.jfs: the market of GameCAD's plan with its
+                 houses, the town hall, the style sample at its corner, the ground of the four cells it touches) in cells
+                 of 128 m: world.pack, cells/X_Z.cell, tex/NAME.ktx2 (modeltool --zellen; BC7 at img_dds' level normal)
   werkstatt/     the workshop's furniture (apps/game2/content/spiel/werkstatt.jfs) as model.glb with its textures
   figur/         the style sample's figure in its rest pose with its skin (figur.jfs --param pose=ruhe)
   auto/          the style sample's car (auto.jfs)
-  welt.txt       what was baked: the cells' checksum, the size and SHA-256 of each glb, the stamp of the inputs
+  welt.txt       what was baked: the cells' checksum, the size and SHA-256 of each glb, the town's anchors as lage.jfs
+                 printed them ("anker NAME x y z gier G": game2 --check welt compares them with orte.jfs), the stamp of
+                 the inputs
 
 The bake is deterministic (modeltool runs JFScript with software floats; the cells' bytes are the same on every run and
 system: "zellen checksum=" in welt.txt).  It takes about 5 minutes with a development build of modeltool (the market's
-script 3 of them, the textures' BC7 1), 2 with a release build.  Nothing changed since the last bake (the content's files,
+script 3 of them, the textures' BC7 1), 2 with a release build (town 2's market, 09.12.2026: 6 minutes with a release build).  Nothing changed since the last bake (the content's files,
 modeltool's program, the options): it says so and stops."""
 import hashlib
+import re
+import shutil
 import subprocess
 import sys
 import time
@@ -121,8 +131,24 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     log = []
     print(f"die Welt von Spiel 2 nach {out} (modeltool: {modeltool.relative_to(ROOT)})")
+    # the workshop's frame in the town: orte.jfs must have it (lage.jfs stops with the lines that belong there)
+    lage = run([modeltool, CONTENT / "spiel" / "lage.jfs", "--no-images", "--force", "--out", ROOT / "build" / "game2-lage"], log)
+    for l in lage.splitlines():
+        if "werkstatt ursprung" in l or "passt" in l:
+            print("  " + l.strip())
+    # (the cells of an earlier bake go: a moved town has other cells)
+    if (out / "welt").exists():
+        shutil.rmtree(out / "welt")
     zellen = run([modeltool, CONTENT / "stadt" / "markt.jfs", "--zellen", out / "welt", "--tex", tex, "--bc7", bc7], log)
     summe = next((l.strip() for l in zellen.splitlines() if "zellen checksum=" in l), "zellen checksum=?")
+    # the anchors of the town as lage.jfs printed them ("Anker NAME: x y z Gier g", unrounded)
+    anker = []
+    for l in lage.splitlines():
+        m = re.match(r"\s*Anker ([a-z0-9_]+): (\S+) (\S+) (\S+) Gier (\S+)", l)
+        if m:
+            anker.append(f"anker {m.group(1)} {m.group(2)} {m.group(3)} {m.group(4)} gier {m.group(5)}")
+    if not anker:
+        raise SystemExit("lage.jfs nannte keine Anker (Anker NAME: x y z Gier g)")
     glbs = []
     for name, script, extra in (("werkstatt", CONTENT / "spiel" / "werkstatt.jfs", []),
                                 ("figur", CONTENT / "stilprobe" / "figur.jfs", ["--param", "pose=ruhe"]),
@@ -131,7 +157,7 @@ def main():
         glb = out / name / "model.glb"
         data = glb.read_bytes()
         glbs.append(f"{name}/model.glb {len(data)} {hashlib.sha256(data).hexdigest()}")
-    lines = [f"# die Welt von Spiel 2, gebacken von apps/game2/tools/welt.py ({' '.join(options)})", summe] + glbs + [f"stempel {st}"]
+    lines = [f"# die Welt von Spiel 2, gebacken von apps/game2/tools/welt.py ({' '.join(options)})", summe] + glbs + anker + [f"stempel {st}"]
     manifest.write_text("\n".join(lines) + "\n", encoding="utf-8")
     (out / "welt.log").write_text("\n".join(log), encoding="utf-8")
     print("\n".join(lines[1:]))

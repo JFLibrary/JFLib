@@ -4,7 +4,9 @@
 //   daten   the subset of JFScript: values by hand (numbers exactly as written, fields in order, comments, trailing commas),
 //           12 broken files each with its line and column; orte.jfs: the places where they must be (the start on the
 //           square, the door between the street and the room, its leaves in the opening, the clear opening at least
-//           2,10 x 0,9 m as the house's rule, the car and the people inside the bounds and not in each other); the story:
+//           2,10 x 0,9 m as the house's rule, the car and the people inside the bounds and not in each other, the house's
+//           frame gives the town's anchors it names (the shop door and its yaw, the room: to their rounding), the car in
+//           the lane beside the corner house, the coachman by the fountain, the start by the tram stop); the story:
 //           no finding of lib/game's validations (dialogs, quests, items, the use rules' references), every quest step
 //           reachable by a rule or a dialog; the money's text ("12,00", "3,50", "1200,00")
 //   gang    the clips on a figure's legs (the style sample's joints: hip, knee, ankle, toe): every key's rotation as
@@ -97,6 +99,24 @@ pub fn run(c: &mut Ctx) {
     }
     let mitte = w.raum_mitte();
     c.check(w.im_raum(mitte + Vec3::new(0.0, 0.5, 0.0)), || String::from("the room's middle"));
+    // the town's anchors (rounded to 1 cm and 0.1 degrees in its README): the house's frame gives them
+    let nah = |a: Option<Vec3>, b: Vec3| a.is_some_and(|a| (a.x - b.x).abs() <= 0.006 && (a.y - b.y).abs() <= 0.006 && (a.z - b.z).abs() <= 0.006);
+    let tuer = w.welt(Vec3::new(0.5 * (t.fluegel[0].angel[0] + t.fluegel[1].angel[0]), t.schwelle, 0.0));
+    c.check(nah(o.anker("werkstatt_tuer"), tuer), || format!("the anchor werkstatt_tuer {:?}, the frame gives {tuer:?}", o.anker("werkstatt_tuer")));
+    c.check(nah(o.anker("werkstatt_raum"), w.raum_mitte()), || format!("the anchor werkstatt_raum {:?}, the frame gives {:?}", o.anker("werkstatt_raum"), w.raum_mitte()));
+    // (the anchor's yaw looks out of the door: the house's +z)
+    let raus = w.drehung().rotate(Vec3::new(0.0, 0.0, 1.0));
+    let gier = game2_core::orte::gier_von(raus.x, raus.z).to_degrees();
+    c.check(o.anker_zahl("werkstatt_tuer_gier").is_some_and(|g| (g - gier).abs() <= 0.051), || format!("the anchor's yaw {:?}, the frame gives {gier:.3}", o.anker_zahl("werkstatt_tuer_gier")));
+    // the car in the lane beside the corner house (in the house's frame between its sides, behind the front), the coachman
+    // 3,6 to 5 m from the fountain's middle, the start within 3 m of the tram stop's sign
+    let wa = w.haus(o.auto.ort);
+    let g = &o.gasse;
+    c.check(wa.x > g.ecke + 0.9 && wa.x < g.ecke + g.breite - 0.9 && wa.z < -2.2, || format!("the car at {wa:?} of the house, the lane from x = {} on", g.ecke));
+    let eben = |a: Vec3, b: Vec3| Vec3::new(a.x - b.x, 0.0, a.z - b.z).length();
+    let brunnen = o.anker("marktbrunnen").unwrap_or(Vec3::splat(1e9));
+    c.check(o.leute.iter().any(|p| p.name == "lindner" && (3.6..=5.0).contains(&eben(p.ort.ort, brunnen))), || String::from("Lindner not by the fountain"));
+    c.check(o.anker("haltestelle_244").is_some_and(|h| eben(o.start.ort, h) <= 3.0), || String::from("the start not by the tram stop"));
     // ---- the story
     match Inhalt::eingebaut() {
         Ok(i) => {

@@ -1,25 +1,49 @@
-// Die Orte des Spiels (Spiel 2, Welle 4a): was das Spiel und sein Inhalt vom Marktviertel wissen müssen, an einer Stelle.
+// Die Orte des Spiels (Spiel 2, Welle 4a): was das Spiel und sein Inhalt von der Stadt wissen müssen, an einer Stelle.
 // Nur Daten (Zahlen, Listen, Felder): das Spiel liest die Datei selbst (game2_core, orte.rs: eine kleine Teilmenge von
 // JFScript, nur `let NAME = WERT`, Felder mit Namen, Listen, Zahlen, Texte, true und false), die Skripte des Inhalts mit
-// import("orte.jfs").  Zieht das Viertel um (Welle 4c: der Markt auf dem Plan von GameCAD), ändert sich nur diese Datei.
+// import("orte.jfs").
 //
-// Bezug: der des Marktviertels (../stadt/plan_markt.jfs): x nach Osten, y nach oben, z nach Süden, Meter; der Gehweg und
-// die Höfe auf y = 0, Fahrbahn und Platz auf y = -0,15.  Ein Blick ist eine Richtung [dx, dz] auf dem Boden (die Länge
-// zählt nicht): [0, 1] schaut nach Süden.
+// Die Stadt ist Stadt 2 aus dem Plan (Welle 4c: GameCAD, Entwurf 2, ../stadt/citymap.jfs; der Markt bei x -320 bis -190,
+// z -47 bis 19).  Was hier steht, kommt aus ihren Ankern (../stadt/README.md, „Anker für das Spiel") und aus dem Plan:
+//   - der Bezug der Werkstatt aus dem Anker ihrer Tür, wie ../stadt/stadt_bau.jfs die Stilprobe an ihre Ecke setzt:
+//     lage.jfs baut dazu die Stilprobe und das Rathaus wie die Stadt und bricht ab, wenn diese Datei den Bezug oder die
+//     Anker unten nicht hat (mit den Zeilen, die hierher gehören); welt.py lässt lage.jfs vor dem Backen laufen und
+//     schreibt die Anker der Stadt in welt.txt, game2 --check vergleicht sie mit dieser Datei;
+//   - die Haltestelle „Markt" (Anker haltestelle_244), der Marktbrunnen (Punkt 139 des Plans), die Hafnergasse (Gasse 35)
+//     aus dem Plan; lage.jfs prüft, dass Start, Lindner und der Wagen noch bei ihnen stehen.
+// Zieht die Stadt um, ändert sich nur diese Datei.
+//
+// Bezug: der der Stadt: x nach Osten, y nach oben, z nach Süden, Meter; Gehwege, Gassen und Höfe auf y = 0, die Mitte des
+// Markts 15 cm tiefer.  Ein Blick ist eine Richtung [dx, dz] auf dem Boden (die Länge zählt nicht): [0, 1] schaut nach
+// Süden.
 
-// wo das Spiel beginnt: auf dem Pflaster des Markts vor der Werkstatt, mit Blick auf ihre Tür
-let start = {ort: [-3.95, -0.15, 13.0], blick: [0.0, 1.0]}
+// die Anker der Stadt, die diese Datei nutzt (../stadt/README.md; Gier in Grad, 0 blickt nach -z): zum Nachlesen und für
+// die Prüfungen (welt.py, game2 --check welt)
+let anker = {
+  werkstatt_tuer: [-282.35, 0.25, 14.77],
+  werkstatt_tuer_gier: -11.9,
+  werkstatt_raum: [-283.07, 0.25, 18.96],
+  haltestelle_244: [-255.23, 0.0, -19.01],
+  rathaus_portal: [-232.55, 0.15, -49.28],
+  // (kein Anker der Stadt: der Punkt 139 des Plans, auf dem Pflaster des Markts)
+  marktbrunnen: [-262.0, -0.15, -30.0],
+}
 
-// Die Werkstatt des Großonkels ist der Laden des Uhrmachers der Stilprobe (../stilprobe/ladenhaus_bau.jfs) im Viertel.
-// Ihr Bezug ist der des Hauses: die Front des Erdgeschosses bei z = 0, x von 0 bis 8 entlang der Front (von der Straße aus
-// von links nach rechts), das Haus nach -z.  ursprung und dreh setzen ihn in den Markt (markt.jfs: die Zeile "Markt Süd"
-// beginnt bei [30, 22] und läuft nach -x, die Stilprobe steht am Ende ihrer 52 m, der Laden 22,2 m links ihrer Ecke):
-// Markt = ursprung + (das Haus um dreh Grad um +y gedreht), hier (0,2 - x, y, 22 - z).
+// wo das Spiel beginnt: an der Haltestelle „Markt", als käme man mit der Straßenbahn vom Bahnhof (der Start des Plans
+// liegt am Bahnhof, x -720, außerhalb der vier Zellen des Marktviertels, die das Spiel backt); 1,6 m neben ihrem Schild
+// auf der Seite des Brunnens, mit Blick auf Kutscher Lindner am Brunnen
+let start = {ort: [-254.0, -0.15, -20.0], blick: [-0.625, -0.781]}
+
+// Die Werkstatt des Großonkels ist der Laden des Uhrmachers der Stilprobe (../stilprobe/ladenhaus_bau.jfs) auf dem
+// Sonderbau der Werkstatt des Plans (Uhrmacherei Haberland an der Südseite des Markts, die Ecke zur Hafnergasse).  Ihr
+// Bezug ist der des Hauses: die Front des Erdgeschosses bei z = 0, x von 0 bis 8 entlang der Front (von der Straße aus von
+// links nach rechts), das Haus nach -z.  ursprung und dreh setzen ihn in die Stadt (lage.jfs):
+// Stadt = ursprung + (das Haus um dreh Grad um +y gedreht).
 let werkstatt = {
-  ursprung: [0.2, 0.0, 22.0],
-  dreh: 180,
-  // der Raum, den markt.jfs hinter der Ladentür aus dem Erdgeschoss schneidet: [x0, y0, z0, x1, y1, z1] im Bezug des
-  // Hauses (der Boden auf der Höhe der Schwelle)
+  ursprung: [-278.285507, 0.0, 15.620166],
+  dreh: 168.119959,
+  // der Raum, den die Stadt (stadt_bau.jfs, stilprobe) hinter der Ladentür aus dem Erdgeschoss schneidet:
+  // [x0, y0, z0, x1, y1, z1] im Bezug des Hauses (der Boden auf der Höhe der Schwelle)
   raum: [0.42, 0.25, -7.5, 7.58, 3.0, -1.0],
   // der Flur zwischen der Tür und dem Raum (ladenhaus_bau.jfs: die Öffnung der Tür bis 1,2 m tief)
   flur: [3.05, 0.25, -1.2, 5.25, 2.5, 0.0],
@@ -42,17 +66,27 @@ let werkstatt = {
   licht: {farbe: [1.0, 0.78, 0.52], staerke: 9.0, reichweite: 6.0},
 }
 
-// der alte Wagen des Onkels (der Tourenwagen der Stilprobe): am Bordstein vor dem Giebelhaus links der Werkstatt, wo er
-// in der Stilprobe steht, nach Osten gerichtet; der Ort ist die Mitte zwischen den Achsen auf dem Pflaster
-let auto = {ort: [-11.8, -0.15, 17.95], blick: [1.0, 0.0]}
+// die Gasse an der Seite des Eckhauses der Stilprobe (Plan: Gasse 35, Pflaster auf y = 0): im Bezug des Hauses der
+// Werkstatt von x = ecke (die Seitenwand des Eckhauses) bis ecke + breite, von der Front (z = 0,77) nach -z
+let gasse = {name: "Hafnergasse", ecke: 22.2, breite: 4.0}
+
+// der alte Wagen des Onkels (der Tourenwagen der Stilprobe): in der Hafnergasse neben dem Eckhaus, die Haube zum Markt.
+// Der Plan kennt noch keine Parkplätze; die Gasse ist die Straße gleich neben der Werkstatt, ohne Straßenbahn, und der
+// Wagen fährt aus ihr geradeaus auf den Markt.  Im Bezug des Hauses x = 24,4 (0,2 m westlich der Mitte der Gasse: rechts,
+// auf der Seite des Fahrers, bleiben 1,3 m bis zur Wand des Eckhauses zum Aussteigen, links 0,85 m bis zu den Läden
+// gegenüber, deren Stufen und Schaufenster in die Gasse ragen), z = -4 (die Haube 1,8 m hinter der Front).  Der Ort ist
+// die Mitte zwischen den Achsen auf dem Pflaster
+let auto = {ort: [-302.986, 0.0, 14.511], blick: [0.205863, -0.978581]}
 
 // Leute auf dem Markt (Welle 4a: sie stehen; Wege und Tagesablauf kommen in Welle 5)
 let leute = [
-  // der Gläubiger, er wartet vor dem Nachbarhaus der Werkstatt
-  {name: "hagedorn", ort: [2.6, 0.0, 20.4], blick: [-0.6, -1.0], weste: "#4a4f5c"},
-  // ein Kunde: Kutscher Lindner, dessen Taschenuhr steht, beim Brunnen
-  {name: "lindner", ort: [2.4, -0.15, 12.6], blick: [-0.5, 1.0], weste: "#5b3d2c"},
+  // der Gläubiger: er wartet vor dem Giebelhaus links der Werkstatt auf dem Gehweg (im Bezug des Hauses x = -2,4,
+  // z = 1,6), den Blick zur Tür und zum Markt
+  {name: "hagedorn", ort: [-275.608, 0.0, 14.549], blick: [-0.327, -0.945], weste: "#4a4f5c"},
+  // ein Kunde: Kutscher Lindner, dessen Taschenuhr steht, am Marktbrunnen (4 m von seiner Mitte, zur Haltestelle hin)
+  {name: "lindner", ort: [-259.501, -0.15, -26.877], blick: [0.625, 0.781], weste: "#5b3d2c"},
 ]
 
-// die Grenzen, in denen gefahren und gegangen wird (das Viertel, ../stadt/plan_markt.jfs: grenze), mit einem Rand
-let grenze = [-70.0, -52.0, 70.0, 60.0]
+// die Grenzen, in denen gefahren und gegangen wird: der Bereich des Marktviertels (../stadt/markt.jfs: B), in dem die
+// Häuser am Markt stehen; der Boden seiner vier Zellen reicht weiter
+let grenze = [-342.0, -72.0, -170.0, 46.0]

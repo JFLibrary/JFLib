@@ -43,7 +43,7 @@ use crate::welt::{Innen, Welt};
 /// every cell of the world's pack read, decoded and its collision put into the simulation without the door's leaves ->
 /// the triangles taken out
 pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, String> {
-    let ohne = [o.werkstatt.kasten_welt(&o.werkstatt.tuer.kasten)];
+    let ohne = [o.werkstatt.tuer_kasten()];
     let mut zk = Zellkoerper::neu();
     for pc in &w.pack.cells {
         let p = format!("{}/{}", w.zellen(), cell_path(pc.id));
@@ -491,11 +491,12 @@ impl Szene {
         let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
         let q = Quality::of(dev);
         let w = &self.orte.werkstatt;
-        // the ground beyond the quarter: a plate 30 cm under the pavement
+        // the ground beyond the quarter: a plate 30 cm under the pavement, 1.2 km around the quarter's middle
         let boden = [[-600.0f32, -0.3, -600.0], [600.0, -0.3, -600.0], [600.0, -0.3, 600.0], [-600.0, -0.3, 600.0]];
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
-        s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Boden", x))?;
+        let gr = self.orte.grenze;
+        s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
         let Some(welt) = self.welt.clone() else {
             // the replica: its boxes, the figure, the people and the car as boxes
             let wuerfel = geom_wuerfel();
@@ -634,17 +635,30 @@ impl Szene {
         if g.tuer.is_empty() && gezeigt {
             if let (Some(c), Some(cells)) = (self.streamer.as_ref().and_then(|st| st.cell(g.tuer_zelle)), g.cells.as_ref()) {
                 let ws = &self.orte.werkstatt;
-                let (lo, hi) = ws.kasten_welt(&ws.tuer.kasten);
-                let o = c.data.origin();
+                let kasten = ws.tuer_kasten();
+                let (lo, hi) = kasten.welt();
+                let o = Vec3::from(c.data.origin());
                 let ids = cells.instances(g.tuer_zelle);
                 let mitte = 0.5 * (ws.tuer.fluegel[0].angel[0] + ws.tuer.fluegel[1].angel[0]);
                 for (k, inst) in c.data.instances.iter().enumerate() {
                     let Some(m) = c.data.meshes.get(inst.mesh as usize) else { continue };
+                    // a part of the leaves: every corner of its mesh, placed, in the box of the house's frame (first the
+                    // boxes around both in the town, to pass most of the cell's instances by quickly)
+                    let rot = Quat::new(inst.rot[0] as f64, inst.rot[1] as f64, inst.rot[2] as f64, inst.rot[3] as f64);
+                    let pos = o + Vec3::from(inst.pos);
+                    let p = |v: &[f32; 3]| pos + rot.rotate(Vec3::new(v[0] as f64 * inst.scale[0] as f64, v[1] as f64 * inst.scale[1] as f64, v[2] as f64 * inst.scale[2] as f64));
                     let (a, b) = m.bounds();
-                    let p = |v: [f32; 3]| Vec3::new(o[0] + inst.pos[0] + v[0] as f64, o[1] + inst.pos[1] + v[1] as f64, o[2] + inst.pos[2] + v[2] as f64);
-                    let (pa, pb) = (p(a), p(b));
-                    let drin = |q: Vec3| q.x >= lo.x - 1e-4 && q.x <= hi.x + 1e-4 && q.y >= lo.y - 1e-4 && q.y <= hi.y + 1e-4 && q.z >= lo.z - 1e-4 && q.z <= hi.z + 1e-4;
-                    if drin(pa) && drin(pb) {
+                    let (mut ilo, mut ihi) = (Vec3::splat(f64::INFINITY), Vec3::splat(f64::NEG_INFINITY));
+                    for e in 0..8 {
+                        let q = p(&[if e & 1 == 0 { a[0] } else { b[0] }, if e & 2 == 0 { a[1] } else { b[1] }, if e & 4 == 0 { a[2] } else { b[2] }]);
+                        ilo = ilo.min(q);
+                        ihi = ihi.max(q);
+                    }
+                    if ilo.x > hi.x || ihi.x < lo.x || ilo.y > hi.y || ihi.y < lo.y || ilo.z > hi.z || ihi.z < lo.z {
+                        continue;
+                    }
+                    if !m.positions.is_empty() && m.positions.iter().all(|v| kasten.innen(p(v), 1e-4)) {
+                        let (pa, pb) = (p(&a), p(&b));
                         let hx = ws.haus((pa + pb) * 0.5).x;
                         let fl = if (hx < mitte) == (ws.tuer.fluegel[0].angel[0] < mitte) { 0 } else { 1 };
                         if let Some(&id) = ids.get(k) {

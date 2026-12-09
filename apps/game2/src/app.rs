@@ -515,7 +515,7 @@ impl App2 {
 
 /// a cell's collision into the game (the door's cell built again from its file without the leaves)
 fn zeige_zelle(zk: &mut Zellkoerper, welt: &Option<Arc<Welt>>, o: &Orte, id: game::cells::CellId, c: &game::cells::Cell, sim: &mut physics::Simulation) {
-    let ohne = [o.werkstatt.kasten_welt(&o.werkstatt.tuer.kasten)];
+    let ohne = [o.werkstatt.tuer_kasten()];
     if welt::betroffen(c, &ohne) {
         if let Some(w) = welt {
             let p = format!("{}/{}", w.zellen(), game::cellfile::cell_path(id));

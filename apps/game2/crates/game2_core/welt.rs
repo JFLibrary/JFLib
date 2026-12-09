@@ -4,14 +4,15 @@
 //
 //   EBENE_*        the physics layers: the world, the door's leaves, the people, the car
 //   Zellkoerper    the colliders of the cells the streamer shows: like lib/game's CellColliders, but a cell that reaches
-//                  into one of the exception boxes (the door leaves of orte.jfs; betroffen) goes in with bodies built again
-//                  from its file's raw data without the triangles inside them (bodies_ohne: the baker's active edges kept);
-//                  a cell without such triangles goes in as it was built
+//                  into one of the exception boxes (the door leaves of orte.jfs, a box in the house's frame turned with it;
+//                  betroffen) goes in with bodies built again from its file's raw data without the triangles inside them
+//                  (bodies_ohne: the baker's active edges kept); a cell without such triangles goes in as it was built
 //   innen          the workshop's furniture as one static mesh (its triangles in the market's frame)
 //   grenzen        four walls at the quarter's bounds (beyond them is nothing to stand on)
 //   Nachbau        the replica: the square, the pavement in front of the south row, the shop's house with its door
-//                  opening, steps, corridor and room, its neighbours' walls, the workshop's furniture as boxes; the same
-//                  places as orte.jfs and werkstatt.jfs, so the logic tests walk the same ways as in the baked world
+//                  opening, steps, corridor and room, its neighbours' walls up to the lane beside the corner house, the
+//                  lane, the workshop's furniture as boxes; the same places as orte.jfs and werkstatt.jfs, so the logic tests
+//                  walk the same ways as in the baked world
 //
 // Deterministic: meshes are built from the same f32 in the same order; nothing here reads a clock.
 
@@ -22,7 +23,7 @@ use game::cellfile::{CellData, ColliderShape};
 use game::cells::{Cell, CellBody, CellId};
 use physics::{BodyId, Iso, MeshOptions, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
-use crate::orte::Orte;
+use crate::orte::{Kasten, Orte};
 
 /// the static world: cells, furniture, bounds
 pub const EBENE_WELT: u32 = 1;
@@ -33,16 +34,12 @@ pub const EBENE_LEUTE: u32 = 4;
 /// the car's chassis
 pub const EBENE_AUTO: u32 = 8;
 
-/// a box [min, max] in the market
-pub type Kasten = (Vec3, Vec3);
-
-fn innen(p: Vec3, k: &Kasten) -> bool {
-    p.x >= k.0.x && p.x <= k.1.x && p.y >= k.0.y && p.y <= k.1.y && p.z >= k.0.z && p.z <= k.1.z
-}
-
-/// does a box [min, max] touch one of the exception boxes
+/// does a box [min, max] of the town touch the box around one of the exception boxes
 fn beruehrt(lo: Vec3, hi: Vec3, ohne: &[Kasten]) -> bool {
-    ohne.iter().any(|k| lo.x <= k.1.x && hi.x >= k.0.x && lo.y <= k.1.y && hi.y >= k.0.y && lo.z <= k.1.z && hi.z >= k.0.z)
+    ohne.iter().any(|k| {
+        let (a, b) = k.welt();
+        lo.x <= b.x && hi.x >= a.x && lo.y <= b.y && hi.y >= a.y && lo.z <= b.z && hi.z >= a.z
+    })
 }
 
 /// does a cell (its meshes' box) reach into one of the exception boxes: then its collision is built again from its file's
@@ -54,7 +51,7 @@ pub fn betroffen(cell: &Cell, ohne: &[Kasten]) -> bool {
 }
 
 /// a cell's static bodies from its file's data (CellData::decode, before Cell::build drops the colliders' raw data) without
-/// the triangles whose three corners lie in one of the boxes (market frame), the active edges as the baker computed them over
+/// the triangles whose three corners lie in one of the boxes (each in its own frame), the active edges as the baker computed them over
 /// the whole scene -> the bodies and how many triangles went
 pub fn bodies_ohne(data: &CellData, ohne: &[Kasten]) -> (Vec<CellBody>, usize) {
     let o = Vec3::from(data.origin());
@@ -69,7 +66,7 @@ pub fn bodies_ohne(data: &CellData, ohne: &[Kasten]) -> (Vec<CellBody>, usize) {
                 let (mut idx, mut fl) = (Vec::with_capacity(indices.len()), Vec::with_capacity(flags.len()));
                 for (t, tri) in indices.chunks_exact(3).enumerate() {
                     let ecken = [welt(tri[0]), welt(tri[1]), welt(tri[2])];
-                    if ohne.iter().any(|k| ecken.iter().all(|p| innen(*p, k))) {
+                    if ohne.iter().any(|k| ecken.iter().all(|p| k.innen(*p, 0.0))) {
                         weg += 1;
                         continue;
                     }
@@ -210,12 +207,15 @@ pub fn nachbau(sim: &mut Simulation, o: &Orte) {
     let [x0, z0, x1, z1] = o.grenze;
     // the square and the streets: pavement 15 cm under the pavement of the walks
     kiste(sim, Vec3::new(x0, -1.0, z0), Vec3::new(x1, -0.15, z1));
-    // the house's frame: the front at z = 0 (market z = 22), x 0 to 8; the walk in front of the south row 2.5 m deep
+    // the house's frame: the front at z = 0, x 0 to 8; the walk in front of the south row 2.5 m deep, on to the far side of
+    // the lane beside the corner house (gasse: from x = ecke, breite wide, on the walk's height, back from the front)
     let r = w.raum;
     let f = w.flur;
     let t = &w.tuer;
+    let (ge, gb) = (o.gasse.ecke, o.gasse.breite);
     let hk = |sim: &mut Simulation, k: [f64; 6]| haus_kiste(sim, o, k);
-    hk(sim, [-30.0, -1.0, 0.0, 30.0, 0.0, 2.5]);
+    hk(sim, [-30.0, -1.0, 0.0, ge + gb, 0.0, 2.5]);
+    hk(sim, [ge, -1.0, -30.0, ge + gb, 0.0, 0.0]);
     // the house: base and the walls around the room, the front wall with the corridor's opening, the ceiling
     hk(sim, [0.0, -1.0, -9.0, 8.0, r[1], 0.0]);
     hk(sim, [0.0, r[1], -9.0, r[0], 3.3, 0.0]);
@@ -232,9 +232,10 @@ pub fn nachbau(sim: &mut Simulation, o: &Orte) {
     // two steps of 12.5 cm up to the threshold: the podium 35 cm deep, the step below 30 cm more
     hk(sim, [f[0] - 0.15, -0.02, 0.0, f[3] + 0.15, t.schwelle, 0.35]);
     hk(sim, [f[0] - 0.25, -0.02, 0.35, f[3] + 0.25, 0.5 * t.schwelle, 0.65]);
-    // the neighbours: walls to the left and right of the shop
+    // the neighbours: walls to the left and right of the shop (on the right up to the lane), the houses across the lane
     hk(sim, [-30.0, 0.0, -9.0, 0.0, 10.0, 0.0]);
-    hk(sim, [8.0, 0.0, -9.0, 30.0, 10.0, 0.0]);
+    hk(sim, [8.0, 0.0, -9.0, ge, 10.0, 0.0]);
+    hk(sim, [ge + gb, 0.0, -30.0, ge + gb + 20.0, 10.0, 0.0]);
     // the floor boards (3 cm) and the furniture
     hk(sim, [r[0], r[1], r[2], r[3], r[1] + 0.03, r[5]]);
     for k in MOEBEL_NACHBAU {

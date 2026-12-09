@@ -11,7 +11,9 @@
 //               without saving (the car within a centimetre: its wheels' inner state starts from rest); save, load, save
 //               gives the same bytes; every cut and a flipped bit of a save refused, the game left as it was
 //   welt        the same play in the baked world (its four cells' collision without the door's leaves, the furniture of
-//               werkstatt.jfs, the bounds); SKIP without it (python apps/game2/tools/welt.py)
+//               werkstatt.jfs, the bounds); the anchors the bake printed (welt.txt) as orte.jfs has them (the shop door
+//               and the room from the house's frame, to the print's rounding); the start, the people and the car on the
+//               ground of the baked town (within 2 cm); SKIP without it (python apps/game2/tools/welt.py)
 
 use alloc::format;
 use alloc::string::String;
@@ -323,6 +325,7 @@ pub fn welt(c: &mut Ctx) {
     };
     c.note(&format!("die Welt aus {dir}: {} Körper in {:.1} s, {weg} Dreiecke der Türflügel aus der Kollision genommen", s.sim.len(), (plat::time_us() - t0) as f64 / 1e6));
     c.check(weg >= 200, || format!("nur {weg} Dreiecke der Türflügel aus der Kollision genommen"));
+    anker_und_boden(c, &dir, &s);
     let (sum, p, st) = spielen(&mut s);
     pruefe_ablauf(c, "Welt", &s, &p, &st);
     c.note(&format!("Prüfsumme {:016x} ({} Werte)", sum.h, sum.n));
@@ -330,6 +333,49 @@ pub fn welt(c: &mut Ctx) {
     if let Ok((mut s2, _)) = welt_spiel(&w) {
         let h = gegen_die_tuer(&mut s2);
         c.check(h.z > -0.02, || format!("die geschlossene Tür der Welt: die Figur kam bis z = {:.3} im Haus", h.z));
+    }
+}
+
+/// the anchors of the bake (welt.txt: "anker NAME x y z gier G", as the town's script printed them, rounded to 1 cm and
+/// 0.1 degrees) against orte.jfs, and the ground under the places of orte.jfs in the baked town
+fn anker_und_boden(c: &mut Ctx, dir: &str, s: &Spiel) {
+    let o = &s.orte;
+    let w = &o.werkstatt;
+    let txt = plat::read_file(&format!("{dir}/welt.txt")).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    let mut gebacken: Vec<(String, Vec3, f64)> = Vec::new();
+    for l in txt.lines() {
+        let t: Vec<&str> = l.split_whitespace().collect();
+        if t.len() == 7 && t[0] == "anker" && t[5] == "gier" {
+            if let (Ok(x), Ok(y), Ok(z), Ok(g)) = (t[2].parse::<f64>(), t[3].parse::<f64>(), t[4].parse::<f64>(), t[6].parse::<f64>()) {
+                gebacken.push((String::from(t[1]), Vec3::new(x, y, z), g));
+            }
+        }
+    }
+    let finde = |n: &str| gebacken.iter().find(|a| a.0 == n).map(|a| (a.1, a.2));
+    let nah = |a: Vec3, b: Vec3| (a.x - b.x).abs() <= 0.006 && (a.y - b.y).abs() <= 0.006 && (a.z - b.z).abs() <= 0.006;
+    let t = &w.tuer;
+    let tuer = w.welt(Vec3::new(0.5 * (t.fluegel[0].angel[0] + t.fluegel[1].angel[0]), t.schwelle, 0.0));
+    let raus = w.drehung().rotate(Vec3::new(0.0, 0.0, 1.0));
+    let gier = game2_core::orte::gier_von(raus.x, raus.z).to_degrees();
+    c.check(finde("werkstatt_tuer").is_some_and(|(p, g)| nah(p, tuer) && (g - gier).abs() <= 0.051), || format!("die Tür der Werkstatt: gebacken {:?}, orte.jfs {tuer:?} Gier {gier:.3}", finde("werkstatt_tuer")));
+    c.check(finde("werkstatt_raum").is_some_and(|(p, _)| nah(p, w.raum_mitte())), || format!("der Raum der Werkstatt: gebacken {:?}, orte.jfs {:?}", finde("werkstatt_raum"), w.raum_mitte()));
+    for (n, p) in &o.anker {
+        if let Some((q, _)) = finde(n) {
+            c.check((p.x - q.x).abs() <= 0.006 && (p.z - q.z).abs() <= 0.006, || format!("der Anker {n}: gebacken {q:?}, orte.jfs {p:?}"));
+        }
+    }
+    c.note(&format!("{} Anker im Backen, {} davon in orte.jfs", gebacken.len(), o.anker.iter().filter(|(n, _)| finde(n).is_some()).count()));
+    // the ground under the start, the people and the car (the town's collision)
+    let boden = |p: Vec3| {
+        s.sim.world().ray_cast(Vec3::new(p.x, p.y + 1.0, p.z), Vec3::new(0.0, -1.0, 0.0), 3.0, &physics::Filter::mask(welt::EBENE_WELT)).map(|(_, h)| h.point.y)
+    };
+    let mut orte_: Vec<(String, Vec3)> = alloc::vec![(String::from("start"), o.start.ort), (String::from("auto"), o.auto.ort)];
+    for p in &o.leute {
+        orte_.push((p.name.clone(), p.ort.ort));
+    }
+    for (n, p) in orte_ {
+        let b = boden(p);
+        c.check(b.is_some_and(|y| (y - p.y).abs() <= 0.02), || format!("{n}: orte.jfs y = {:.3}, der Boden der Stadt dort {b:?}", p.y));
     }
 }
 

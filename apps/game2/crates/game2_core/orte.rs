@@ -1,10 +1,11 @@
 // orte -- the places of the game in the market quarter (apps/game2/content/spiel/orte.jfs): where it starts, the
-// workshop (its frame in the market, the room, the corridor, the shop door with its two leaves), the car's parking place,
-// the people on the market, the quarter's bounds.  Read once from the data file (daten.rs); everything else of the game
-// that depends on the town comes from here, so moving the game onto another town changes that one file.
+// workshop (its frame in the town, the room, the corridor, the shop door with its two leaves), the lane beside it, the
+// car's parking place, the people on the market, the quarter's bounds, the town's anchors it was read from.  Read once
+// from the data file (daten.rs); everything else of the game that depends on the town comes from here, so moving the game
+// onto another town changes that one file (content/spiel/lage.jfs checks it against the plan).
 //
-// Frames: the market's (x east, y up, z south, metres) and the workshop's house (the front at z = 0, x along the front,
-// the house towards -z; Werkstatt::welt puts a point of it into the market).  A view direction [dx, dz] becomes a yaw in
+// Frames: the town's (x east, y up, z south, metres) and the workshop's house (the front at z = 0, x along the front,
+// the house towards -z; Werkstatt::welt puts a point of it into the town).  A view direction [dx, dz] becomes a yaw in
 // lib/game's and lib/physics' convention (yaw 0 looks along -Z, positive turns left): yaw = atan2(-dx, -dz).
 
 use alloc::format;
@@ -36,6 +37,35 @@ pub struct Fluegel {
     pub frei: f64,
     /// +1: opens by turning about +y, -1: about -y
     pub auf: f64,
+}
+
+/// a box [lo, hi] in a frame placed in the town (`lage`): the shop door's leaves in the house's frame
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Kasten {
+    pub lage: Iso,
+    pub lo: Vec3,
+    pub hi: Vec3,
+}
+
+impl Kasten {
+    /// is a point of the town inside (with `rand` metres of slack)
+    pub fn innen(&self, p: Vec3, rand: f64) -> bool {
+        let q = self.lage.inverse_transform_point(p);
+        q.x >= self.lo.x - rand && q.x <= self.hi.x + rand && q.y >= self.lo.y - rand && q.y <= self.hi.y + rand && q.z >= self.lo.z - rand && q.z <= self.hi.z + rand
+    }
+
+    /// the box around it in the town (min, max)
+    pub fn welt(&self) -> (Vec3, Vec3) {
+        let mut lo = Vec3::splat(f64::INFINITY);
+        let mut hi = Vec3::splat(f64::NEG_INFINITY);
+        for i in 0..8 {
+            let p = Vec3::new(if i & 1 == 0 { self.lo.x } else { self.hi.x }, if i & 2 == 0 { self.lo.y } else { self.hi.y }, if i & 4 == 0 { self.lo.z } else { self.hi.z });
+            let w = self.lage.transform_point(p);
+            lo = lo.min(w);
+            hi = hi.max(w);
+        }
+        (lo, hi)
+    }
 }
 
 /// the shop door of the workshop
@@ -87,17 +117,19 @@ impl Werkstatt {
         self.drehung().inverse_rotate(p - self.ursprung)
     }
 
-    /// a box of the house [x0, y0, z0, x1, y1, z1] as the box around it in the market (min, max)
+    /// a box of the house [x0, y0, z0, x1, y1, z1] placed in the town
+    pub fn kasten(&self, k: &[f64; 6]) -> Kasten {
+        Kasten { lage: self.iso(), lo: Vec3::new(k[0], k[1], k[2]), hi: Vec3::new(k[3], k[4], k[5]) }
+    }
+
+    /// a box of the house [x0, y0, z0, x1, y1, z1] as the box around it in the town (min, max)
     pub fn kasten_welt(&self, k: &[f64; 6]) -> (Vec3, Vec3) {
-        let mut lo = Vec3::splat(f64::INFINITY);
-        let mut hi = Vec3::splat(f64::NEG_INFINITY);
-        for i in 0..8 {
-            let p = Vec3::new(k[if i & 1 == 0 { 0 } else { 3 }], k[if i & 2 == 0 { 1 } else { 4 }], k[if i & 4 == 0 { 2 } else { 5 }]);
-            let w = self.welt(p);
-            lo = lo.min(w);
-            hi = hi.max(w);
-        }
-        (lo, hi)
+        self.kasten(k).welt()
+    }
+
+    /// the box that holds every part of the shop door's leaves
+    pub fn tuer_kasten(&self) -> Kasten {
+        self.kasten(&self.tuer.kasten)
     }
 
     /// the floor of the room (y in the market)
@@ -127,15 +159,28 @@ pub struct Person {
     pub weste: [f32; 3],
 }
 
+/// the lane beside the corner house of the style sample: in the workshop's house frame from x = ecke to ecke + breite,
+/// from the front towards -z
+#[derive(Clone, Debug, PartialEq)]
+pub struct Gasse {
+    pub name: String,
+    pub ecke: f64,
+    pub breite: f64,
+}
+
 /// every place of the game
 #[derive(Clone, Debug, PartialEq)]
 pub struct Orte {
     pub start: Ort,
     pub werkstatt: Werkstatt,
+    pub gasse: Gasse,
     pub auto: Ort,
     pub leute: Vec<Person>,
     /// [x0, z0, x1, z1]
     pub grenze: [f64; 4],
+    /// the town's anchors the file names (../stadt/README.md): points [x, y, z] and numbers (a yaw in degrees) by name
+    pub anker: Vec<(String, Vec3)>,
+    pub anker_zahlen: Vec<(String, f64)>,
 }
 
 /// the yaw of a view direction [dx, dz]
@@ -221,6 +266,32 @@ impl Orte {
             leute.push(Person { name, ort: o, weste });
         }
         let grenze = get("grenze")?.zahlen::<4>().ok_or("orte.jfs: grenze [x0, z0, x1, z1] fehlt")?;
-        Ok(Orte { start, werkstatt, auto, leute, grenze })
+        let g = get("gasse")?;
+        let gasse = Gasse {
+            name: String::from(g.get("name").and_then(|v| v.text()).ok_or("orte.jfs: gasse.name fehlt")?),
+            ecke: g.get("ecke").and_then(|v| v.zahl()).ok_or("orte.jfs: gasse.ecke fehlt")?,
+            breite: g.get("breite").and_then(|v| v.zahl()).ok_or("orte.jfs: gasse.breite fehlt")?,
+        };
+        let (mut anker, mut anker_zahlen) = (Vec::new(), Vec::new());
+        for (n, v) in get("anker")?.felder().ok_or("orte.jfs: anker ist kein Feld")? {
+            if let Some(p) = v.zahlen::<3>() {
+                anker.push((n.clone(), Vec3::new(p[0], p[1], p[2])));
+            } else if let Some(z) = v.zahl() {
+                anker_zahlen.push((n.clone(), z));
+            } else {
+                return Err(format!("orte.jfs: anker.{n}: ein Punkt [x, y, z] oder eine Zahl"));
+            }
+        }
+        Ok(Orte { start, werkstatt, gasse, auto, leute, grenze, anker, anker_zahlen })
+    }
+
+    /// a named anchor of the town (a point)
+    pub fn anker(&self, name: &str) -> Option<Vec3> {
+        self.anker.iter().find(|(n, _)| n == name).map(|(_, p)| *p)
+    }
+
+    /// a named number of the anchors (a yaw in degrees)
+    pub fn anker_zahl(&self, name: &str) -> Option<f64> {
+        self.anker_zahlen.iter().find(|(n, _)| n == name).map(|(_, z)| *z)
     }
 }

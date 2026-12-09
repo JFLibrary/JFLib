@@ -1,7 +1,7 @@
 #!timeout 600
-# game2's window headless: the car.  `cmd 12` puts the figure beside the uncle's old car at the kerb: "[E] Einsteigen"; E gets
-# in (the camera behind the car, the speed and the gear in the HUD), W drives along the square for three seconds, the handbrake
-# (Space) stops it, E gets out beside it.  Shots while it drives, morning and evening (`cmd 14`).
+# game2's window headless: the car.  `cmd 12` puts the figure beside the uncle's old car in the Hafnergasse: "[E] Einsteigen";
+# E gets in (the camera behind the car, the speed and the gear in the HUD), W drives out of the lane onto the square for three
+# seconds, the handbrake (Space) stops it, E gets out beside it.  Shots while it drives, morning and evening (`cmd 14`).
 click "Neues Spiel"
 wait 3000
 cmd 12

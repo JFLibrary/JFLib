@@ -41,7 +41,7 @@ pub enum Schritt {
     Antworte(u8, &'static str),
     /// drive with this input for so many ticks
     Fahre { vor: f64, seite: f64, takte: u32 },
-    /// brake until the car stands
+    /// brake until the car stands (against its motion: S forward, W backward, and the handbrake)
     Halte,
     /// nothing for so many ticks
     Warte(u32),
@@ -288,7 +288,7 @@ impl Spieler {
                         self.falsch(s, String::from("der Wagen hält nicht"));
                         break;
                     }
-                    e.vor = -1.0;
+                    e.vor = if s.auto_tempo() > 0.0 { -1.0 } else { 1.0 };
                     e.bremse = true;
                     return e;
                 }
@@ -392,21 +392,25 @@ pub fn geschichte(o: &Orte) -> Vec<Schritt> {
     v.push(Weiter);
     v.push(Antworte(2, "Ich muss weiter."));
     v.push(Marke("schulden"));
-    // the car: in, along the square, back, out
+    // the car in the lane beside the corner house, its bonnet to the market: along the walk to the lane's mouth in front
+    // of it, into the lane on the driver's side (right of the car, its +X turned by the yaw), in, out onto the square,
+    // back, out
     let a = o.auto;
     let (s, c) = physics::math::sincos(a.gier);
-    // (the driver's side: right of the car, its +X turned by the yaw; behind its middle, clear of the lantern at the kerb)
     let rechts = Vec3::new(c, 0.0, -s);
     let vorn = Vec3::new(-s, 0.0, -c);
+    let vor_gasse = a.ort + rechts * 1.3 + vorn * 5.5;
     let an_auto = a.ort + rechts * 1.3 - vorn * 1.0;
+    v.push(Gehe { ziel: vor_gasse, laufen: false, nah: 0.3 });
     v.push(Gehe { ziel: an_auto, laufen: false, nah: 0.25 });
     v.push(Schaue(a.ort + Vec3::new(0.0, 0.9, 0.0)));
     v.push(Benutze("Einsteigen"));
     v.push(Marke("auto"));
-    v.push(Fahre { vor: 1.0, seite: 0.0, takte: 180 });
-    v.push(Fahre { vor: 0.6, seite: -0.6, takte: 150 });
+    // (out of the lane straight onto the square, then a gentle curve to the right into the open square; a little back)
+    v.push(Fahre { vor: 1.0, seite: 0.0, takte: 240 });
+    v.push(Fahre { vor: 0.5, seite: 0.4, takte: 120 });
     v.push(Halte);
-    v.push(Fahre { vor: -1.0, seite: 0.0, takte: 90 });
+    v.push(Fahre { vor: -1.0, seite: 0.0, takte: 60 });
     v.push(Halte);
     v.push(Warte(30));
     v.push(Marke("gefahren"));
