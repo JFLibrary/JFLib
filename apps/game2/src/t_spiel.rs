@@ -279,6 +279,31 @@ pub fn speichern(c: &mut Ctx) {
         let d = (n.auto_lage().pos - auto_ende).length();
         c.check(d < 0.01 || !vor_dem_auto && m.marke != "schulden" && d < 0.5, || format!("{}: der Wagen steht am Ende {d:.4} m anders", m.marke));
     }
+    // a save made in the middle of the creditor's first line by a version that still called the great-uncle Brenner (S13):
+    // loaded, the line shows this version's text (the dialog's place is saved, its text comes from the dialog now); a
+    // choice shows the answers of now
+    if let Ok(mut alt) = nachbau_spiel() {
+        alt.benutzen("rede:hagedorn");
+        let erste = alt.gespraech.as_ref().map(|g| g.anzeige.clone());
+        if let Some(g) = alt.gespraech.as_mut() {
+            g.anzeige = game2_core::spiel::Anzeige::Zeile { sprecher: String::from("Herr Hagedorn"), text: String::from("Ah, Sie sind gewiss der Großneffe des alten Brenner. Hagedorn, von der Darlehenskasse.") };
+        }
+        let b = speicher::speichern(&alt);
+        if let Ok(mut n) = nachbau_spiel() {
+            let ok = speicher::laden(&mut n, &b).is_ok();
+            let jetzt = n.gespraech.as_ref().map(|g| g.anzeige.clone());
+            c.check(ok && jetzt == erste && matches!(&jetzt, Some(game2_core::spiel::Anzeige::Zeile { text, .. }) if text.contains("des alten Haberland")), || format!("an old save in the creditor's line: {jetzt:?}"));
+            // on to the choice, saved and loaded: the same answers
+            n.tick(&Eingabe { weiter: true, ..Eingabe::default() });
+            n.tick(&Eingabe { weiter: true, ..Eingabe::default() });
+            let wahl = n.gespraech.as_ref().map(|g| g.anzeige.clone());
+            let b2 = speicher::speichern(&n);
+            if let Ok(mut m) = nachbau_spiel() {
+                let ok2 = speicher::laden(&mut m, &b2).is_ok();
+                c.check(ok2 && matches!(&wahl, Some(game2_core::spiel::Anzeige::Wahl(a)) if !a.is_empty()) && m.gespraech.as_ref().map(|g| g.anzeige.clone()) == wahl, || format!("a save at the creditor's choice: {wahl:?}"));
+            }
+        }
+    }
     // damaged saves: every cut, and one bit flipped at every 7th byte, refused; the game stays as it was
     if let Some(m) = st.iter().find(|m| m.marke == "repariert") {
         let Ok(mut n) = nachbau_spiel() else { return };

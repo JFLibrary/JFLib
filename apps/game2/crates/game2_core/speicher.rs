@@ -12,7 +12,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use game::save::{Reader, SaveBuilder, SaveError, SaveFile, Writer};
-use game::story::{DialogRunner, STATE_TAG, STATE_VERSION};
+use game::story::dialog::Stmt;
+use game::story::{DialogRunner, DialogStep, STATE_TAG, STATE_VERSION};
 use physics::{CharacterState, Iso, Quat, Vec3, VehicleInput};
 
 use crate::spiel::{fluegel_iso, Anzeige, Gespraech, Meldung, Modus, Spiel};
@@ -163,6 +164,31 @@ fn lesen(r: &mut Reader<'_>, dialoge: usize) -> Result<Gelesen, SaveError> {
     Ok(Gelesen { takt, modus, figur, gier, kamera, tuer: (tuer.0, tuer.1.clamp(0.0, 1.0), tuer.2), auto: (Iso::new(pos, q), lin, ang, gang as i32, frei), meldung, gespraech })
 }
 
+/// what a dialog that runs shows, from the dialog as the game has it now (not from the save): the line the runner showed
+/// last (the statement before its place), or the answers its open choice offers on the loaded story.  A save of an older
+/// version shows the texts of this one (S13: the great-uncle's name changed after wave 4).  None: the runner's place is no
+/// line of this dialog (the save's own text stays)
+fn anzeige_jetzt(s: &Spiel, g: &Gespraech) -> Option<Anzeige> {
+    let d = &s.inhalt.dialoge.get(g.dialog)?.1;
+    if g.laeufer.choosing.is_some() {
+        let mut r = g.laeufer;
+        let mut story = s.story.clone();
+        return match r.next(d, &mut story) {
+            DialogStep::Choose(a) => Some(Anzeige::Wahl(a.iter().map(|t| t.text.clone()).collect())),
+            _ => None,
+        };
+    }
+    let node = d.nodes.get(g.laeufer.node as usize)?;
+    let (stmt, _) = node.stmts.get((g.laeufer.pc as usize).checked_sub(1)?)?;
+    match stmt {
+        Stmt::Line { speaker, text, .. } => {
+            let name = d.speaker(speaker).and_then(|sp| sp.name.as_ref()).map_or_else(|| speaker.clone(), |n| n.text.clone());
+            Some(Anzeige::Zeile { sprecher: name, text: text.text.clone() })
+        }
+        _ => None,
+    }
+}
+
 /// a save laid over the game (see the module header) -> Err without a change when the bytes are not a save of this game
 pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     let f = SaveFile::parse(bytes, APP).map_err(|e| format!("{e}"))?;
@@ -200,7 +226,10 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     s.wagen.frei = frei;
     s.sim.set_vehicle_input(s.wagen.fahrzeug, VehicleInput { throttle: 0.0, brake: 0.0, steer: 0.0, gear: gang, handbrake: if g.modus == Modus::ZuFuss { 1.0 } else { 0.0 } });
     s.meldung = g.meldung;
-    s.gespraech = g.gespraech;
+    s.gespraech = g.gespraech.map(|mut gs| {
+        gs.anzeige = anzeige_jetzt(s, &gs).unwrap_or(gs.anzeige);
+        gs
+    });
     s.hinweis = None;
     s.ereignisse.clear();
     let ziel = match s.modus {

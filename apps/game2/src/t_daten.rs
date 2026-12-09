@@ -129,6 +129,16 @@ pub fn run(c: &mut Ctx) {
             }
             let s = i.anfang();
             c.check(s.state.wallet.balance == 1200 && s.state.inventory.count("schluessel") == 1 && s.state.counters.get("schulden") == Some(&120000), || String::from("the start: 12 Mark, the key, the debts"));
+            // the names (S13): the great-uncle is Haberland (the creditor names him, the ledger and the coachman too), the
+            // coachman stays Lindner; the uncle's old name is nowhere, not in the English texts either
+            let texte: Vec<String> = i.dialoge.iter().flat_map(|(_, d)| d.texts().into_iter().map(|t| t.text.clone())).chain(i.regeln.iter().filter_map(|r| r.sage.clone())).collect();
+            let nennt = |n: &str| texte.iter().filter(|t| t.contains(n)).count();
+            c.check(nennt("Brenner") == 0 && !crate::texte::UI_TSV.contains("Brenner"), || String::from("the great-uncle's old name Brenner is still in a text"));
+            c.check(nennt("des alten Haberland") == 1 && nennt("Haberlands Kassenbuch") == 1 && nennt("Haberlands Werkstatt") == 1, || format!("the great-uncle Haberland: {} {} {}", nennt("des alten Haberland"), nennt("Haberlands Kassenbuch"), nennt("Haberlands Werkstatt")));
+            c.check(i.dialoge.iter().any(|(n, d)| n == "lindner" && d.speakers.iter().any(|s| s.name.as_ref().is_some_and(|t| t.text == "Kutscher Lindner"))), || String::from("the coachman is not Kutscher Lindner"));
+            for k in ["old Haberland's great-nephew", "Uncle Haberland's ledger", "Haberland's workshop"] {
+                c.check(crate::texte::UI_TSV.contains(k), || format!("the English text „{k}“ is missing"));
+            }
         }
         Err(e) => {
             c.check(false, || e);
