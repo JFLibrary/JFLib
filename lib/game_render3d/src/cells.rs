@@ -96,7 +96,7 @@ impl CellLods {
     }
 
     /// the bytes of a file -> its levels (never panics: a wrong magic, a short file, more than render3d::LODS_MAX levels, a
-    /// size not finite or not above 0, or bytes left over: Err)
+    /// size not finite or not above 0, sizes that do not fall, or bytes left over: Err)
     pub fn decode(b: &[u8]) -> core::result::Result<CellLods, String> {
         if b.len() < 12 || &b[..8] != LOD_MAGIC {
             return Err(String::from("not a cell's levels (JFCLOD01)"));
@@ -124,6 +124,9 @@ impl CellLods {
                 let below = f32::from_bits(u32_at(&mut at)?);
                 if !(below.is_finite() && below > 0.0) {
                     return Err(String::from("a cell's levels: a size not above 0"));
+                }
+                if levels.last().is_some_and(|l: &(Option<u32>, f32)| below >= l.1) {
+                    return Err(String::from("a cell's levels: sizes that do not fall"));
                 }
                 levels.push(((mesh != u32::MAX).then_some(mesh), below));
             }
@@ -339,6 +342,12 @@ impl CellScene {
     /// a cell is in the scene
     pub fn is_shown(&self, id: CellId) -> bool {
         self.cells.get(&id).is_some_and(|c| c.shown)
+    }
+
+    /// (GAME2 wave 4b) the meshes a shown cell put on the renderer, in the order of its file (its levels of detail among
+    /// them); empty for a cell that is not shown
+    pub fn cell_meshes(&self, id: CellId) -> &[MeshId] {
+        self.cells.get(&id).map_or(&[], |c| &c.meshes[..])
     }
 
     /// the instances of a shown cell
@@ -565,16 +574,18 @@ impl CellScene {
         if let (Some(a), Some(h)) = (&self.lods, self.cells.get(&id).and_then(|c| c.lods.as_ref())) {
             if let Some(l) = a.get(h) {
                 for (m, levels) in &l.0.meshes {
+                    // (a mesh or a level the cell does not have: that mesh without levels, as a file that cannot be read)
                     let Some(&base) = meshes.get(*m as usize) else { continue };
-                    let mut lods = Vec::with_capacity(levels.len());
-                    for (mesh, below) in levels {
-                        let mesh = match mesh {
-                            Some(k) => Some(*meshes.get(*k as usize).ok_or(GpuError::Invalid("CellScene: a level names a mesh the cell does not have"))?),
-                            None => None,
-                        };
-                        lods.push(render3d::Lod { mesh, below: *below });
+                    let lods: Option<Vec<render3d::Lod>> = levels
+                        .iter()
+                        .map(|(mesh, below)| match mesh {
+                            Some(k) => meshes.get(*k as usize).map(|&x| render3d::Lod { mesh: Some(x), below: *below }),
+                            None => Some(render3d::Lod { mesh: None, below: *below }),
+                        })
+                        .collect();
+                    if let Some(lods) = lods {
+                        r.set_lods(base, &lods)?;
                     }
-                    r.set_lods(base, &lods)?;
                 }
             }
         }

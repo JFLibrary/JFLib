@@ -1458,7 +1458,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 47] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 48] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1476,7 +1476,8 @@ pub fn run() -> i32 {
                                           // (GAME2 wave 3a) cells and compressed textures (celltest.rs)
                                           ("cells", crate::celltest::cells), ("compressed", crate::celltest::compressed),
                                           // (GAME2 wave 4b) the detail levels' cross-fade (fadetest.rs)
-                                          ("fade", crate::fadetest::fade), ("casters", crate::castertest::casters), ("impostor", crate::imptest::impostor)];
+                                          ("fade", crate::fadetest::fade), ("casters", crate::castertest::casters), ("impostor", crate::imptest::impostor),
+                                          ("celllods", crate::celllodtest::celllods)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();

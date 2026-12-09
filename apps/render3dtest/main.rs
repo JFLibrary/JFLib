@@ -101,6 +101,9 @@
 //        impostor    (GAME2 wave 4b) impostors against the object drawn as meshes: along frames (coverage, colour), between them
 //                    (coverage, light), turned and scaled, the sun's shadow, the cross-fade into the impostor, the look path,
 //                    the bake's bytes and conventions, refusals (imptest.rs)
+//        celllods    (GAME2 wave 4b) a streamed world's levels of detail (CellLods, CellScene::set_lods) against set_lods
+//                    directly, their file's refusals; texture uploads by a byte budget, the arrays' room made first
+//                    (celllodtest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -162,6 +165,9 @@ mod fadetest;
 // (GAME2 wave 4b) impostors
 #[cfg(not(target_arch = "wasm32"))]
 mod imptest;
+// (GAME2 wave 4b) a streamed world's levels of detail and texture uploads
+#[cfg(not(target_arch = "wasm32"))]
+mod celllodtest;
 #[cfg(not(target_arch = "wasm32"))]
 mod g7ftest;
 #[cfg(not(target_arch = "wasm32"))]

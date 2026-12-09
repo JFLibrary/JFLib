@@ -2,9 +2,10 @@
 // game loads it (lib/game's Streamer, game_render3d's CellScene, Loading::Background), measured and drawn
 //
 //   modeltool --zellen OUT --zeigen DIR [--vergleich OUT_RGBA] [--views markt,ecke,...] [--res WxH] [--no-pictures] [--no-flight]
-//                                          [--texturen-je-bild N] [--bytes-je-bild N] [--reservieren SIZE]
+//                                          [--texturen-je-bild N] [--bytes-je-bild N] [--reservieren SIZE] [--stufen [--fade B]]
 //        (GAME2 wave 4b: at most N bytes of textures per frame, CellScene::set_bytes_per_update; the arrays' room for every
-//        texture of SIZE texels made first, CellScene::reserve_textures)
+//        texture of SIZE texels made first, CellScene::reserve_textures; the levels of a world baked with --stufen,
+//        CellScene::set_lods, and their cross-fade, Scene::set_lod_fade)
 //
 // Measured (the console): per cell its file, the time to read it, to decode it (CellData::decode) and to build its collision
 // (Cell::build: the meshes' trees), the memory it then holds (Cell::memory_bytes) and its vertices and indices on the GPU;
@@ -254,6 +255,11 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
         if let Some(n) = arg(args, "--reservieren").and_then(|v| v.parse::<u32>().ok()) {
             st.cs.reserve_textures(&mut r, n).map_err(e)?;
         }
+        // (GAME2 wave 4b) the cells' levels of detail (a world baked with --stufen), and their cross-fade
+        if args.iter().any(|a| a == "--stufen") {
+            st.cs.set_lods(true);
+            s.set_lod_fade(arg(args, "--fade").and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0));
+        }
         let mut target = Target::new(dev, w, h).map_err(e)?;
         let frames = 720;
         let mut times: Vec<(f64, f64, u32, u32, u64, u32)> = Vec::with_capacity(frames);
@@ -280,6 +286,9 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
         }
         let worst = times.iter().enumerate().max_by(|a, b| a.1 .1.total_cmp(&b.1 .1)).map(|(k, t)| (k, *t)).unwrap_or((0, (0.0, 0.0, 0, 0, 0, 0)));
         let worst_stream = times.iter().map(|t| t.0).fold(0.0, f64::max);
+        // ((GAME2 wave 4b) the first frame makes the pipelines: the worst after it, and the worst of frames that put textures up)
+        let worst_later = times.iter().skip(1).map(|t| t.1).fold(0.0, f64::max);
+        let worst_tex = times.iter().skip(1).filter(|t| t.5 > 0).map(|t| t.1).fold(0.0, f64::max);
         let mut sorted: Vec<f64> = times.iter().map(|t| t.1).collect();
         sorted.sort_by(|a, b| a.total_cmp(b));
         let quiet: Vec<f64> = times.iter().filter(|t| t.2 == 0 && t.3 == 0 && t.4 == 0 && t.5 == 0).map(|t| t.1).collect();
@@ -305,6 +314,7 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
             worst_stream,
             st.origin.rebases()
         ));
+        out(&format!("  nach dem ersten Bild höchstens {worst_later:.2} ms, Bilder mit Texturen höchstens {worst_tex:.2} ms\n"));
         out(&format!("  Texturen auf der GPU (BC7): {:.1} MB\n", r.texture_bytes() as f64 / 1e6));
     }
     if args.iter().any(|a| a == "--no-pictures") {
