@@ -55,16 +55,28 @@ fn pow2(k: i32) -> f64 {
     v
 }
 
-/// a mesh's position grid as the format defines it: the exponent of the widest axis
-fn mesh_k(m: &CellMesh) -> i32 {
-    (0..3)
-        .map(|a| {
-            let lo = m.positions.iter().fold(f64::INFINITY, |x, p| x.min(p[a] as f64));
-            let hi = m.positions.iter().fold(f64::NEG_INFINITY, |x, p| x.max(p[a] as f64));
-            grid_exponent(lo, hi)
-        })
-        .max()
-        .unwrap_or(0)
+/// a mesh's position grid as the format defines it, written out: 16 bits with the exponent of the widest axis, or where its
+/// step would be coarser than 2^-12, 24 bits with 2^-12 or what the mesh's largest coordinate and extent need in 2^24 - 2
+/// steps -> (k, bits); checked against position_grid
+fn mesh_k(m: &CellMesh) -> (i32, u8) {
+    let axis = |a: usize| {
+        let lo = m.positions.iter().fold(f64::INFINITY, |x, p| x.min(p[a] as f64));
+        let hi = m.positions.iter().fold(f64::NEG_INFINITY, |x, p| x.max(p[a] as f64));
+        (lo, hi)
+    };
+    let k16 = (0..3).map(|a| grid_exponent(axis(a).0, axis(a).1)).max().unwrap_or(0);
+    if k16 <= -12 {
+        return (k16, 16);
+    }
+    let mut k = -12;
+    for a in 0..3 {
+        let (lo, hi) = axis(a);
+        let need = lo.abs().max(hi.abs()).max(hi - lo) / 16_777_214.0;
+        while pow2(k) < need {
+            k += 1;
+        }
+    }
+    (k, 24)
 }
 
 /// the angle between two directions (degrees)
@@ -93,13 +105,19 @@ fn compare(cell: &CellData, back: &CellData, o: &CompactOptions) -> Result<(f64,
         if m.indices != b.indices || m.positions.len() != b.positions.len() || b.normals.len() != b.positions.len() || b.uvs.len() != b.positions.len() {
             return Err(String::from("a mesh's counts or indices"));
         }
-        let k = mesh_k(m);
+        let (k, bits) = mesh_k(m);
         let step = pow2(k);
+        let lo3 = [0, 1, 2].map(|a| m.positions.iter().fold(f64::INFINITY, |x, p| x.min(p[a] as f64)));
+        let hi3 = [0, 1, 2].map(|a| m.positions.iter().fold(f64::NEG_INFINITY, |x, p| x.max(p[a] as f64)));
+        if !m.positions.is_empty() && game::cellfile::position_grid(lo3, hi3) != (k, bits) {
+            return Err(format!("position_grid {:?}, written out ({k}, {bits})", game::cellfile::position_grid(lo3, hi3)));
+        }
         let extent = (0..3)
             .map(|a| m.positions.iter().fold(f64::NEG_INFINITY, |x, p| x.max(p[a] as f64)) - m.positions.iter().fold(f64::INFINITY, |x, p| x.min(p[a] as f64)))
             .fold(0.0, f64::max);
         let maxabs = m.positions.iter().flat_map(|p| p.iter()).fold(0.0f64, |x, v| x.max((*v as f64).abs()));
-        let bound = (extent / 65534.0).max(maxabs / 16_711_680.0);
+        // (16 bits: below max(extent / 65534, |coordinate| / (2^24 - 2^16)); 24 bits: 2^-13 or the coordinate's share)
+        let bound = if bits == 16 { (extent / 65534.0).max(maxabs / 16_711_680.0) } else { (pow2(-13) * 1.000001).max(maxabs / 16_777_214.0).max(extent / 16_777_214.0) };
         for (p, q) in m.positions.iter().zip(&b.positions) {
             for a in 0..3 {
                 let e = (q[a] as f64 - p[a] as f64).abs();
@@ -154,6 +172,12 @@ fn round(c: &mut Ctx) {
             }
             for p in &mut cell.meshes[0].positions {
                 p[0] = p[0] * 0.001 + 3000.0;
+            }
+        }
+        // (every eighth: a mesh of 300 m, in 24 bits)
+        if k % 8 == 5 {
+            for p in &mut cell.meshes[0].positions {
+                p[0] *= 2.0;
             }
         }
         // (a small mesh just below a power of two: its origin near 2^24 steps, the steps must still fit)

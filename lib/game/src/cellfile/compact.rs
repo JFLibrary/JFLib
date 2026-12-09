@@ -6,10 +6,13 @@
 // version).  The body: sections as in version 1 (a tag, a length, the bytes, padded to 4), each section's bytes a codec
 // (1 LZ4, 2 Zstandard: lib/compress's ids), three zero bytes, its decompressed length and the compressed bytes.
 //
-//   QMSH   the meshes.  Per mesh its counts, a mode (normals in 16 or 8 bits, uv quantized or as f32), the grid of its
-//          positions and of its uv, then the streams: positions as 16-bit steps of 2^k from the grid's origin (k the
-//          smallest with the mesh's extent within 65534 steps and its largest coordinate within 2^24 - 2^16: the decoded value
-//          (q + o) * 2^k is exact in f32, the error at most half a step on each axis), normals in the octahedral map (the
+//   QMSH   the meshes.  Per mesh its counts, a mode (positions in 16 or 24 bits, normals in 16 or 8 bits, uv quantized
+//          or as f32), the grid of its positions and of its uv, then the streams: positions as steps of 2^k from the grid's
+//          origin (position_grid: 16 bits with k the smallest that holds the mesh's extent in 65534 steps and its largest
+//          coordinate in 2^24 - 2^16; where that step would be coarser than 2^-12 m, 24 bits with the step 2^-12 or the
+//          smallest that holds the mesh in 2^24 - 2 steps: the decoded value (q + o) * 2^k is exact in f32, the error at most
+//          half a step on each axis: 0.12 mm up to 2 km from the cell's corner, a surface 1 mm over another stays over it),
+//          normals in the octahedral map (the
 //          nearest of four cells), uv as 16-bit steps like the positions or as f32 where a step would be coarser than
 //          2^-11, indices as the zigzag difference to the one before in LEB128.  Each 16-bit stream as differences to the
 //          vertex before, its low bytes then its high bytes (the compressor sees runs of small numbers).
@@ -258,6 +261,62 @@ fn origin_ok(o: i32, k: i32) -> bool {
     (K_MIN..=K_MAX).contains(&k) && (o as i64).abs() <= EXACT && o as i64 + 65535 <= EXACT
 }
 
+/// the coarsest step of positions in 16 bits (2^-12 m: a quarter of a millimetre); a mesh that would need a coarser one is
+/// written in 24 bits
+pub const POSITION_STEP_LOG2: i32 = -12;
+
+/// the grid of a mesh's positions, from the box of its positions (min, max per axis) -> (k, bits): the step 2^k and 16 or 24
+/// bits per value (see the module header); the error of every decoded coordinate is at most 2^(k - 1)
+pub fn position_grid(lo: [f64; 3], hi: [f64; 3]) -> (i32, u8) {
+    let k16 = (0..3).map(|c| grid_exponent(lo[c], hi[c])).max().unwrap_or(0);
+    if k16 <= POSITION_STEP_LOG2 {
+        return (k16, 16);
+    }
+    let mut k = POSITION_STEP_LOG2;
+    for c in 0..3 {
+        let maxabs = if lo[c].abs() > hi[c].abs() { lo[c].abs() } else { hi[c].abs() };
+        k = k.max(ceil_log2(maxabs / (EXACT - 2) as f64)).max(ceil_log2((hi[c] - lo[c]) / (EXACT - 2) as f64));
+    }
+    (k.clamp(K_MIN, K_MAX), 24)
+}
+
+/// values on the grid of exponent k in 24 bits: the origin (in steps) and each value's steps from it
+fn quantize24(v: &[f32], k: i32) -> (i32, Vec<u32>) {
+    let step = pow2(k);
+    let lo = v.iter().fold(f64::INFINITY, |a, &x| if (x as f64) < a { x as f64 } else { a });
+    if v.is_empty() {
+        return (0, Vec::new());
+    }
+    let o = floor_f64(lo / step);
+    let q = v.iter().map(|&x| (round_f64(x as f64 / step) - o).clamp(0, (1 << 24) - 1) as u32).collect();
+    (o as i32, q)
+}
+
+/// 24-bit values as differences to the one before (modulo 2^24), in three byte planes
+fn put_u24s(w: &mut Vec<u8>, v: &[u32]) {
+    let mut prev = 0u32;
+    let d: Vec<u32> = v.iter().map(|&x| {
+        let r = x.wrapping_sub(prev) & 0xff_ffff;
+        prev = x;
+        r
+    }).collect();
+    for s in [0, 8, 16] {
+        w.extend(d.iter().map(|x| (*x >> s) as u8));
+    }
+}
+
+fn get_u24s(r: &mut Reader, n: usize) -> Result<Vec<u32>, FormatError> {
+    let b = r.take(n.checked_mul(3).ok_or(FormatError::Truncated)?)?;
+    let mut out = Vec::with_capacity(n);
+    let mut prev = 0u32;
+    for k in 0..n {
+        let d = b[k] as u32 | (b[n + k] as u32) << 8 | (b[2 * n + k] as u32) << 16;
+        prev = prev.wrapping_add(d) & 0xff_ffff;
+        out.push(prev);
+    }
+    Ok(out)
+}
+
 // ---------------------------------------------------------------- normals in the octahedral map
 
 fn oct_unfold(u: f64, v: f64) -> [f64; 3] {
@@ -368,11 +427,7 @@ fn mesh_bytes(w: &mut Vec<u8>, m: &CellMesh, o: &CompactOptions) {
     let (ru, rv) = (range(&u), range(&v));
     let (ku, kv) = if nv > 0 { (grid_exponent(ru.0, ru.1), grid_exponent(rv.0, rv.1)) } else { (0, 0) };
     let uv_raw = nv > 0 && (ku > o.uv_step_log2 || kv > o.uv_step_log2);
-    let mode = (nb == 16) as u8 | (uv_raw as u8) << 1;
-    w.extend_from_slice(&(nv as u32).to_le_bytes());
-    w.extend_from_slice(&(m.indices.len() as u32).to_le_bytes());
-    w.push(mode);
-    // positions: one grid for the three axes (the step of the widest), an origin each
+    // positions: one grid for the three axes, an origin each
     let mut lo = [f64::INFINITY; 3];
     let mut hi = [f64::NEG_INFINITY; 3];
     for p in &m.positions {
@@ -381,16 +436,27 @@ fn mesh_bytes(w: &mut Vec<u8>, m: &CellMesh, o: &CompactOptions) {
             hi[k] = hi[k].max(p[k] as f64);
         }
     }
-    let k = if nv > 0 { (0..3).map(|c| grid_exponent(lo[c], hi[c])).max().unwrap_or(0) } else { 0 };
+    let (k, pbits) = if nv > 0 { position_grid(lo, hi) } else { (0, 16) };
+    let mode = (nb == 16) as u8 | (uv_raw as u8) << 1 | ((pbits == 24) as u8) << 2;
+    w.extend_from_slice(&(nv as u32).to_le_bytes());
+    w.extend_from_slice(&(m.indices.len() as u32).to_le_bytes());
+    w.push(mode);
     w.push(k as i8 as u8);
     w.push(ku as i8 as u8);
     w.push(kv as i8 as u8);
     let mut planes = Vec::new();
+    let mut planes24 = Vec::new();
     for c in 0..3 {
         let comp: Vec<f32> = m.positions.iter().map(|p| p[c]).collect();
-        let (origin, q) = quantize(&comp, k);
-        w.extend_from_slice(&origin.to_le_bytes());
-        planes.push(q);
+        if pbits == 24 {
+            let (origin, q) = quantize24(&comp, k);
+            w.extend_from_slice(&origin.to_le_bytes());
+            planes24.push(q);
+        } else {
+            let (origin, q) = quantize(&comp, k);
+            w.extend_from_slice(&origin.to_le_bytes());
+            planes.push(q);
+        }
     }
     let uvq = if uv_raw {
         None
@@ -403,6 +469,9 @@ fn mesh_bytes(w: &mut Vec<u8>, m: &CellMesh, o: &CompactOptions) {
     };
     for q in &planes {
         put_u16s(w, q);
+    }
+    for q in &planes24 {
+        put_u24s(w, q);
     }
     // normals
     let enc: Vec<(u16, u16)> = m.normals.iter().map(|n| oct_encode(*n, nb)).collect();
@@ -620,15 +689,15 @@ fn read_mesh(r: &mut Reader) -> Result<CellMesh, FormatError> {
     let nv = r.u32()? as usize;
     let ni = r.u32()? as usize;
     let mode = r.arr::<1>()?[0];
-    if mode & !3 != 0 {
+    if mode & !7 != 0 {
         return Err(bad("a mesh's mode"));
     }
-    let (n16, uv_raw) = (mode & 1 != 0, mode & 2 != 0);
+    let (n16, uv_raw, p24) = (mode & 1 != 0, mode & 2 != 0, mode & 4 != 0);
     if nv as u64 > MAX_COUNT as u64 || ni as u64 > MAX_COUNT as u64 || ni % 3 != 0 {
         return Err(bad("a mesh's counts"));
     }
-    // the least the streams take: positions 6, normals 2 or 4, uv 4 or 8 bytes a vertex, an index a byte
-    let need = nv as u64 * (6 + if n16 { 4 } else { 2 } + if uv_raw { 8 } else { 4 }) + ni as u64;
+    // the least the streams take: positions 6 or 9, normals 2 or 4, uv 4 or 8 bytes a vertex, an index a byte
+    let need = nv as u64 * (if p24 { 9 } else { 6 } + if n16 { 4 } else { 2 } + if uv_raw { 8 } else { 4 }) + ni as u64;
     let ks = r.arr::<3>()?;
     let (k, ku, kv) = (ks[0] as i8 as i32, ks[1] as i8 as i32, ks[2] as i8 as i32);
     let origin = [r.i32()?, r.i32()?, r.i32()?];
@@ -636,15 +705,27 @@ fn read_mesh(r: &mut Reader) -> Result<CellMesh, FormatError> {
     if need > r.left() as u64 {
         return Err(FormatError::Truncated);
     }
-    if nv > 0 && (!origin.iter().all(|&o| origin_ok(o, k)) || (!uv_raw && !(origin_ok(uvo[0], ku) && origin_ok(uvo[1], kv)))) {
+    let pos_ok = |o: i32| if p24 { (K_MIN..=K_MAX).contains(&k) && (o as i64).abs() <= EXACT } else { origin_ok(o, k) };
+    if nv > 0 && (!origin.iter().all(|&o| pos_ok(o)) || (!uv_raw && !(origin_ok(uvo[0], ku) && origin_ok(uvo[1], kv)))) {
         return Err(bad("a mesh's grid"));
     }
     let mut m = CellMesh { positions: vec![[0.0; 3]; nv], normals: Vec::with_capacity(nv), uvs: vec![[0.0; 2]; nv], indices: Vec::new() };
     let step = pow2f(k.clamp(-126, 127));
     for c in 0..3 {
-        let q = get_u16s(r, nv)?;
-        for (p, &x) in m.positions.iter_mut().zip(&q) {
-            p[c] = (x as i32 + origin[c]) as f32 * step;
+        if p24 {
+            // (24 bits: each value checked to stay within 2^24 steps, exact in f32)
+            for (p, x) in m.positions.iter_mut().zip(get_u24s(r, nv)?) {
+                let v = x as i64 + origin[c] as i64;
+                if v.abs() > EXACT {
+                    return Err(bad("a mesh's grid"));
+                }
+                p[c] = v as f32 * step;
+            }
+        } else {
+            let q = get_u16s(r, nv)?;
+            for (p, &x) in m.positions.iter_mut().zip(&q) {
+                p[c] = (x as i32 + origin[c]) as f32 * step;
+            }
         }
     }
     if n16 {

@@ -1176,14 +1176,9 @@ fn tests_v2(c: &mut crate::selftest::Ctx, doc: &gltf::Document, v1: &Baked) {
         // every position within half a step of its mesh's grid
         let mut worst = 0.0f64;
         for (m1, m2) in d1.meshes.iter().zip(&d2.meshes) {
-            let k = (0..3)
-                .map(|ax| {
-                    let lo = m1.positions.iter().fold(f64::INFINITY, |x, p| x.min(p[ax] as f64));
-                    let hi = m1.positions.iter().fold(f64::NEG_INFINITY, |x, p| x.max(p[ax] as f64));
-                    game::cellfile::grid_exponent(lo, hi)
-                })
-                .max()
-                .unwrap_or(0);
+            let lo = [0, 1, 2].map(|ax| m1.positions.iter().fold(f64::INFINITY, |x, p| x.min(p[ax] as f64)));
+            let hi = [0, 1, 2].map(|ax| m1.positions.iter().fold(f64::NEG_INFINITY, |x, p| x.max(p[ax] as f64)));
+            let k = game::cellfile::position_grid(lo, hi).0;
             let step = f64::from_bits(((k + 1023) as u64) << 52);
             for (p, q) in m1.positions.iter().zip(&m2.positions) {
                 for ax in 0..3 {

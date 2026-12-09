@@ -19,7 +19,7 @@
 // a-z 0-9 _ - only (a pack cannot name a file outside its folder).
 //
 // (GAME2 round after wave 4, S15) Version 2 of the cell file (cellfile/compact.rs): the same cell with its meshes
-// quantized (positions in 16-bit steps of the mesh's grid, normals octahedral, uv in 16-bit steps or f32, indices as
+// quantized (positions in 16- or 24-bit steps of the mesh's grid, normals octahedral, uv in 16-bit steps or f32, indices as
 // differences), its colliders lossless with their trees, every section compressed (Zstandard or LZ4).
 // CellData::encode_compact writes it, CellData::decode reads both versions, CellData::decode_with_trees also gives the
 // colliders' meshes made from their stored trees (cells::Cell takes them: loading builds no tree).  The pack is the same
@@ -32,7 +32,7 @@ use alloc::vec::Vec;
 use crate::cells::CellId;
 
 mod compact;
-pub use compact::{CellCodec, CompactOptions, MAX_RAW, VERSION as COMPACT_VERSION, grid_exponent};
+pub use compact::{CellCodec, CompactOptions, MAX_RAW, POSITION_STEP_LOG2, VERSION as COMPACT_VERSION, grid_exponent, position_grid};
 
 /// the first 8 bytes of a cell file
 pub const CELL_MAGIC: [u8; 8] = *b"JFCELL\r\n";
@@ -653,7 +653,7 @@ impl CellData {
 
     /// (GAME2 round after wave 4) the cell file's bytes in version 2 (cellfile/compact.rs): the meshes quantized, the
     /// colliders lossless with their trees, the sections compressed as `o` says.  decode() gives the cell back with every
-    /// position within half a step of its mesh's grid (grid_exponent), unit normals within the octahedral map's cell, uv
+    /// position within half a step of its mesh's grid (position_grid), unit normals within the octahedral map's cell, uv
     /// within half a step or exact, everything else exact
     pub fn encode_compact(&self, o: &CompactOptions) -> Vec<u8> {
         compact::encode(self, o)
