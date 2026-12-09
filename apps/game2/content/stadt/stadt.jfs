@@ -49,6 +49,7 @@ model.expect_fit()
 let mx = (B.x0 + B.x1) / 2
 let mz = (B.z0 + B.z1) / 2
 let ww = B.x1 - B.x0
-model.camera("oben", [mx, ww * 1.1, mz + ww * 0.25], [mx, 0, mz], 50, 1920, 1080)
+// (oben: senkrecht über den Zellen, Norden oben, das Bild so groß wie der Ausschnitt des Plans: gamecad --png --view)
+model.camera("oben", [mx, ww * 1.1, mz + 0.05], [mx, 0, mz], 50, 1200, 1200)
 model.camera("schraeg", [mx - ww * 0.5, ww * 0.45, mz + ww * 0.7], [mx, 0, mz], 50, 1920, 1080)
 model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)
