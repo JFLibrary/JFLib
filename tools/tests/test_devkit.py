@@ -500,7 +500,9 @@ class ApiDiffTest(Temp):
         snapshot keeps one `(hidden)` line for the hidden variants of an exhaustive enum and the
         hidden pub fields of a struct a literal builds: the first hidden variant is breaking (a
         #[non_exhaustive] variant gets no `..`); and a hidden impl of a visible trait (a bound
-        T: Trait relies on it)"""
+        T: Trait relies on it); there a hidden tuple field keeps its type where code outside calls the
+        constructor (a tuple variant, a tuple struct of pub fields), while API.md shows `_`;
+        attributes count without their comments"""
         lib = """//! demo
 /// documented, then hidden
 #[doc(hidden)]
@@ -550,6 +552,12 @@ pub enum Kind3 { #[non_exhaustive] Rec3 { keep_three: u32, #[doc(hidden)] hook_t
 pub enum Kind4 { #[doc(alias = "non_exhaustive")] Rec4 { keep_four: u32, #[doc(hidden)] hook_four: u32 } }
 #[doc(alias = "non_exhaustive")]
 pub enum Kind5 { A, #[doc(hidden)] HookFive }
+pub struct Tup2(#[doc(hidden)] pub HookTupField, u16);
+pub enum Kind6 { #[non_exhaustive] Pair6(#[doc(hidden)] HookTupField, u8) }
+#[non_exhaustive /* more to come */]
+pub enum Open3 { A, #[doc(hidden)] HookOpen3 }
+#[doc(/* not for users */ hidden)]
+pub fn hook_commented() {}
 #[doc(hidden)]
 impl Clone for Shown { fn clone(&self) -> Self { Shown } }
 #[doc(alias = "a,hidden,b")]
@@ -624,7 +632,7 @@ mod private_inline {
                   "HookEnum", "hook_field", "hook_method", "hook_impl_method", "HookVariant", "hook_member", "hook_macro",
                   "hook_in_module", "hook_reexported", "HookOutside", "hook_inline_mod", "hook_inner_file",
                   "hook_inner_inline", "HookTrait", "hook_secret", "HookTupField", "hook_twin_method", "hook_nested",
-                  "hook_path_method", "hook_three", "hook_four", "HookFive")
+                  "hook_path_method", "hook_three", "hook_four", "HookFive", "HookOpen3", "hook_commented")
         for name in hidden:
             self.assertNotIn(name, text)
         for name in keep:
@@ -633,7 +641,10 @@ mod private_inline {
         for name in ("keep_codec_macro", "keep_codec_top_macro"):  # a codec crate: macros are the root's
             self.assertIn(name, text)
         self.assertNotIn("not_shown_codec", text)
-        self.assertEqual([ln for ln in lines if any(name in ln[0] + ln[2] for name in hidden)], [])
+        # the snapshot keeps a hidden tuple field's type where code outside calls the constructor
+        # (positional arguments name no field): HookTupField may stand there
+        self.assertEqual([ln for ln in lines if any(name in ln[0] + ln[2] for name in hidden if name != "HookTupField")], [])
+        self.assertEqual([ln[3] for ln in lines if ln[:2] == ("demo::Open3", "enum")], ["non-exhaustive"])
         paths = {ln[0] for ln in lines}
         for name in ("demo::Shown", "demo::Shown.keep_field", "demo::Shown::keep_method", "demo::Kind::Keep",
                      "demo::Tr::keep_member", "demo::keep_through_use", "demo::keep_reexported", "demo::keep_inline",
@@ -642,9 +653,11 @@ mod private_inline {
                      "cod::keep_codec_top_macro"):
             self.assertIn(name, paths)
         sigs = {(ln[0], ln[2]) for ln in lines}
-        for want in (("demo::Kind::Rec", "Rec { keep_visible: u32, .. }"), ("demo::Kind::Pair", "Pair(_, u8)"),
-                     ("demo::Tup", "struct Tup(_, pub u16)"), ("demo::Shown", "impl core::fmt::Debug"),
-                     ("demo::S1", "struct S1(pub Marker<')'>, _)"), ("demo::S2", "struct S2(pub [u8; (2 > 1) as usize], _)"),
+        for want in (("demo::Kind::Rec", "Rec { keep_visible: u32, .. }"), ("demo::Kind::Pair", "Pair(HookTupField, u8)"),
+                     ("demo::Tup", "struct Tup(pub HookTupField, pub u16)"), ("demo::Shown", "impl core::fmt::Debug"),
+                     ("demo::S1", "struct S1(pub Marker<')'>, pub HookTupField)"),
+                     ("demo::S2", "struct S2(pub [u8; (2 > 1) as usize], pub HookTupField)"),
+                     ("demo::Tup2", "struct Tup2(_, u16)"), ("demo::Kind6::Pair6", "Pair6(_, u8)"),   # not built outside
                      ("demo::Kind::(hidden)", "#[doc(hidden)] variants"),        # an exhaustive enum: one line
                      ("demo::Shown.(hidden)", "#[doc(hidden)] fields"),          # a struct a literal builds: one line
                      ("demo::Kind3::Rec3", "Rec3 { keep_three: u32 }"),          # #[non_exhaustive]: no ..
@@ -667,6 +680,10 @@ mod private_inline {
                        for x in ("", ", #[doc(hidden)] b: u32"))
         d = apidiff.diff(self.crate(plain), self.crate(more))
         self.assertEqual((d["breaking"], d["added"]), ([], []))
+        # the type of a hidden positional argument of a constructor code outside calls is part of it
+        was, now = ({"lib.rs": "//! demo\npub enum G { V(#[doc(hidden)] " + t + ") }\n"} for t in ("u32", "String"))
+        d = apidiff.diff(self.crate(was), self.crate(now))
+        self.assertEqual([(what, ln[0]) for what, ln, _ in d["breaking"]], [("changed", "demo::G::V")])
 
     @contextlib.contextmanager
     def library(self, crates, kinds=None):

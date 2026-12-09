@@ -216,6 +216,8 @@ def item_sig(it):
     if it.kind == "macro":
         return f"macro_rules! {it.name}"
     s = bare(it.sig)
+    if it.kind == "struct" and it.body is None:     # a tuple struct: the types of its hidden fields
+        s = gendoc.hide_fields(s, keep_types=tuple_buildable(it))   # where code outside calls S(..)
     if it.kind in ("const", "static"):
         s = re.sub(r"\s*=(?!=).*$", "", s)        # the value is no part of the API
     return s
@@ -236,6 +238,15 @@ def flags_of(it, extra=()):
 
 def hidden(it):
     return gendoc.is_hidden(it.attrs)
+
+
+def tuple_buildable(it):
+    """whether code outside can call a tuple struct's constructor: every field pub, no
+    #[non_exhaustive]"""
+    fl = gendoc.field_list(it.sig)
+    if gendoc.is_non_exhaustive(it.attrs) or fl is None or it.sig[fl[0]] != "(":
+        return False
+    return all(re.match(r"pub\b(?!\s*\()", it.sig[f:b].strip()) for a, b, _attrs, f in fl[2] if it.sig[a:b].strip())
 
 
 def derives(it):
@@ -528,7 +539,9 @@ def crate_lines(crate, kind="full"):
                 vname = re.match(r"[A-Za-z_]\w*", text)
                 if vname and gendoc.is_hidden(attrs):
                     some_hidden = True
-                elif vname:
+                elif vname:                         # a variant is built outside unless #[non_exhaustive]
+                    ne = gendoc.is_non_exhaustive(attrs)
+                    text = gendoc.hide_fields(text, rest=not ne, keep_types=not ne)
                     out.append((f"{path}::{vname.group(0)}", "variant", re.sub(r"\s*=.*$", "", bare(text)), flags_of(it)))
             if some_hidden and not gendoc.is_non_exhaustive(it.attrs):
                 # a match without _ must cover them: the first one is a new variant (breaking)

@@ -379,17 +379,14 @@ def split_top(s):
     return parts
 
 
-def hide_fields(text, rest=True):
-    """a tuple struct's signature or an enum variant without the names of its #[doc(hidden)]
-    fields: each becomes `_` in a tuple (the positions stay), braces end in `..` instead (a pattern
-    without `..` must change when the first one comes; not when `rest` is False: a variant that is
-    #[non_exhaustive] already needs `..`); unchanged when none is hidden"""
-    if "hidden" not in text:
-        return text
+def field_list(text):
+    """(k, e, [(a, b, attrs, f)]) of the field list of a tuple struct's signature or an enum
+    variant: text[k] is its first ( or { outside brackets, text[e] the one closing it; per field its
+    span a..b, its #[..] attributes and where the field itself begins (f); None without one"""
     c = lex(text)[0]
     stack, k = [], 0
-    while k < len(c) and not (c[k] in "({" and not stack):        # the field list: the first ( or {
-        if c[k] in "([{<":                                         # outside brackets
+    while k < len(c) and not (c[k] in "({" and not stack):
+        if c[k] in "([{<":
             stack.append(c[k])
         elif c[k] == ">":
             if stack and stack[-1] == "<" and c[k - 1:k] != "-":
@@ -401,9 +398,9 @@ def hide_fields(text, rest=True):
                 stack.pop()
         k += 1
     if k >= len(c):
-        return text
+        return None
     e = match_close(c, k)
-    fields, hidden, a = [], 0, k + 1
+    parts, a = [], k + 1
     for b in top_commas(c, k + 1, e) + [e]:
         f, attrs = a, []
         while f < b and c[f].isspace():
@@ -414,16 +411,33 @@ def hide_fields(text, rest=True):
             f = q + 1
             while f < b and c[f].isspace():
                 f += 1
+        parts.append((a, b, attrs, f))
+        a = b + 1
+    return k, e, parts
+
+
+def hide_fields(text, rest=True, keep_types=False):
+    """a tuple struct's signature or an enum variant without the names of its #[doc(hidden)]
+    fields: each becomes `_` in a tuple (the positions stay; with keep_types its type stays, the
+    attributes go: a constructor called with positional arguments names no field, so the snapshot
+    keeps them where code outside can call it), braces end in `..` instead (a pattern without `..`
+    must change when the first one comes; not when `rest` is False: a variant that is
+    #[non_exhaustive] already needs `..`); unchanged when none is hidden"""
+    fl = field_list(text) if "hidden" in text else None
+    if fl is None:
+        return text
+    k, e, parts = fl
+    fields, hidden = [], 0
+    for a, b, attrs, f in parts:
         if is_hidden(attrs):
             hidden += 1
-            if c[k] == "(":
-                fields.append("_")
+            if text[k] == "(":
+                fields.append(text[f:b].strip() if keep_types else "_")
         elif text[a:b].strip():
             fields.append(text[a:b].strip())
-        a = b + 1
     if not hidden:
         return text
-    if c[k] == "(":
+    if text[k] == "(":
         return text[:k] + "(" + ", ".join(fields) + ")" + text[e + 1:]
     inner = ", ".join(fields + ([".."] if rest else []))
     return text[:k] + ("{ " + inner + " }" if inner else "{}") + text[e + 1:]
@@ -565,7 +579,7 @@ class Parser:
             if not c.startswith("#![", pos):
                 return out
             e = match_close(c, pos + 2)
-            out.append("#[" + squash(self.src[pos + 3:e + 1]))
+            out.append("#[" + squash(self.nocom[pos + 3:e + 1]))
             pos = e + 1
 
     def items(self, start, end):
@@ -586,7 +600,7 @@ class Parser:
             attrs = []
             while c.startswith("#[", pos) or c.startswith("#![", pos):
                 e = match_close(c, c.index("[", pos))
-                attrs.append(squash(self.src[pos:e + 1]))
+                attrs.append(squash(self.nocom[pos:e + 1]))     # comments out: #[non_exhaustive /* x */]
                 pos = e + 1
                 while pos < end and c[pos].isspace():
                     pos += 1
@@ -609,8 +623,6 @@ class Parser:
                       doc=self.docs(first, self.line_of(pos)), title=title, notes=notes, trailing="")
             if body is None:
                 it.trailing = trailing_comment(self.src, min(hend + 1, end))
-                if kind == "struct":                        # struct S(#[doc(hidden)] pub u32, ..);
-                    it.sig = hide_fields(it.sig)
             if kind in ("impl", "trait") and body:
                 it.members = self.items(*body)
             elif kind in ("struct", "enum", "union") and body:
@@ -635,7 +647,7 @@ class Parser:
             attrs = []
             while c.startswith("#[", pos):
                 e = match_close(c, c.index("[", pos))
-                attrs.append(squash(self.src[pos:e + 1]))
+                attrs.append(squash(self.nocom[pos:e + 1]))
                 pos = e + 1
                 while pos < j and c[pos].isspace():
                     pos += 1
@@ -644,8 +656,6 @@ class Parser:
             vis = "pub" if kind == "enum" else (squash(m.group(1)) if m else "")
             if m:
                 text = text[m.end():]
-            if kind == "enum":                              # V { #[doc(hidden)] x: u32, .. }, V(..)
-                text = hide_fields(text, rest=not is_non_exhaustive(attrs))
             if text:
                 out.append((vis, text, self.docs(self.line_of(fstart), self.line_of(pos)),
                             trailing_comment(self.src, min(j + 1, end))))
@@ -1020,6 +1030,8 @@ def cut_value(sig):
 
 def show_sig(it):
     s = re.sub(r"^pub(\s*\([^)]*\))?\s+", "", it.sig)
+    if it.kind == "struct" and it.body is None:         # struct S(#[doc(hidden)] pub u32, ..);
+        return hide_fields(s)
     if it.kind == "macro":
         return f"{it.name}!(...)"
     if it.kind == "static":
@@ -1132,6 +1144,8 @@ class Writer:
             for (vis, text, doc, trailing), attrs in zip(it.fields, it.field_attrs):
                 if vis != "pub" or is_hidden(attrs):
                     continue
+                if it.kind == "enum":                   # V { #[doc(hidden)] x: u32, .. }, V(_, ..)
+                    text = hide_fields(text, rest=not is_non_exhaustive(attrs))
                 d = doc + ([trailing] if trailing else [])
                 self.p(f"  - {code(text)}" + (f" -- {esc(d[0].strip())}" if d else ""))
                 self.p(*doc_md(d[1:], "    "))
