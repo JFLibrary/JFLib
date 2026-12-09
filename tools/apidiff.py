@@ -283,6 +283,9 @@ class PathWalk:
         self.seen = {}                  # (id(module), path) -> {id(item)} exported there
         self.trace = []                 # the id sets that collect what add() adds (seen, foreign)
         self.export(crate, crate.root, crate.name)
+        for it, m in exported_macros(crate):    # at the root, also from a hidden or private module
+            if not self.skipped(crate, m):
+                self.add(it, m, f"{crate.name}::{it.name}", crate)
 
     @staticmethod
     def skipped(c, mod):
@@ -436,6 +439,28 @@ class PathWalk:
                         self.cross(c, tc, (path, via, mod, False), self.export, tc, target, path)
 
 
+def trait_hidden(walk, c, mod, trait, by_name):
+    """whether the trait an impl in mod (crate c) names is #[doc(hidden)]: the trait of that name
+    the module defines, imports or a path reaches (in c or another crate of CRATES; one outside
+    them, core::fmt::Debug, is not); a bare name that comes in by a glob or the prelude goes by
+    name (by_name: names that only hidden traits of c have)"""
+    segs = [x for x in re.sub(r"<.*", "", trait).strip().split("::") if x]
+    if not segs:
+        return False
+    if len(segs) == 1:
+        here = [t for t in mod.items if t.kind == "trait" and t.name == segs[0]]
+        if here:
+            return all(hidden(t) for t in here)
+        if PathWalk.imported(mod, segs[0]) is None:
+            return segs[0] in by_name
+    for tc, target, rest, _via in walk.targets(c, mod, segs):
+        if tc is not None and len(rest) == 1:
+            found = [t for t in target.items if t.kind == "trait" and t.name == rest[0]]
+            if found:
+                return all(hidden(t) for t in found)
+    return False
+
+
 def best(paths):
     return min(paths, key=lambda p: (p.count("::"), p))
 
@@ -513,8 +538,8 @@ def crate_lines(crate, kind="full"):
     own = {it.name for m in crate.all_modules() for it in m.items if it.kind in TYPE_KINDS}
     for c in crates.values():
         traits = [it for m in c.all_modules() for it in m.items if it.kind == "trait"]
-        # the impls of a #[doc(hidden)] trait are hidden too (by name in the impl's crate; a name
-        # that a visible trait of the crate has as well keeps them)
+        # a trait name that comes in by a glob or the prelude: hidden when only hidden traits of
+        # the crate have it (trait_hidden)
         hidden_traits = {t.name for t in traits if hidden(t)} - {t.name for t in traits if not hidden(t)}
         homes = {}                                  # type name -> {module path}: same name, other type?
         if c is not crate:
@@ -529,6 +554,9 @@ def crate_lines(crate, kind="full"):
                 if it.kind != "impl" or hidden(it):
                     continue
                 ty, is_trait = gendoc.impl_type(it.sig)
+                here_types = [x for x in mod.items if x.name == ty and x.kind in ("struct", "enum", "union", "type")]
+                if here_types and not any(id(x) in shown for x in here_types):
+                    continue                        # a hidden or private type beside a shown namesake
                 cands = types.get((c.name, ty))
                 if not cands and c is crate and is_trait and ty not in own:
                     cands = [mp for (cn, tn), v in types.items() if tn == ty and cn != c.name for mp in v]
@@ -540,7 +568,7 @@ def crate_lines(crate, kind="full"):
                 tpath = here or cands[0][1]
                 if is_trait:
                     trait = re.split(r"\bfor\b", impl_head(it.sig), maxsplit=1)[0]
-                    if re.sub(r"<.*", "", trait).strip().split("::")[-1] in hidden_traits:
+                    if trait_hidden(walk, c, mod, trait, hidden_traits):
                         continue
                     out.append((tpath, "impl", "impl " + trait.strip(), flags_of(it)))
                     continue

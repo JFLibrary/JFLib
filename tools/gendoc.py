@@ -17,12 +17,14 @@ What ends up in API.md, per crate (the CRATES table below sets order and groupin
     (compact code blocks, grouped by the `// ---- title` separators of the source);
   * re-exports of other crates (`pub use rt::os::{exit, ...}`) as one line each.
 "Public" means reachable from another crate: pub items of the crate root and of `pub mod`
-modules, items re-exported with `pub use` (globs too, through private modules), pub methods
-of public types, every method of a public trait.  Left out, as rustdoc does and as
-docs/VERSIONING.md says: whatever is marked #[doc(hidden)] -- items, methods, trait members,
-fields, variants, impl blocks; a module hidden so (or by #![doc(hidden)] inside), a hidden `pub
-use` and a `pub use` of a hidden module are no path to what they name, while a `pub use` that is
-not hidden still reaches an item of a hidden module (is_hidden: not #[cfg_attr(.., doc(hidden))]).
+modules, items re-exported with `pub use` (globs too, through private modules), #[macro_export]
+macros (at the root, from any module), pub methods of public types (an impl block belongs to the
+type of its own module when that defines one of the name), every method of a public trait.  Left
+out, as rustdoc does and as docs/VERSIONING.md says: whatever is marked #[doc(hidden)] -- items,
+methods, trait members, fields (a tuple's as `_`, also inside variants), variants, impl blocks; a
+module hidden so (or by #![doc(hidden)] inside), a hidden `pub use` and a `pub use` of a hidden
+module are no path to what they name, while a `pub use` that is not hidden still reaches an item
+of a hidden module (is_hidden: not #[cfg_attr(.., doc(hidden))]).
 An item's text is its /// comment; consts, fields and variants also take the // comment that
 ends their line, consts the plain // lines right above them.  Files of #[cfg(windows)] / #[cfg(target_os = "linux")] /
 #[cfg(target_vendor = "apple")] modules are marked (Windows) / (Linux) / (Apple).  A module
@@ -332,9 +334,87 @@ def is_hidden(attrs):
     only under a condition stays listed (in the snapshot too, the safe side)"""
     for a in attrs:
         m = DOC_ATTR.match(a)
-        if m and "hidden" in (p.strip() for p in m.group(1).split(",")):
+        if m and any(p.strip() == "hidden" for p in split_top(m.group(1))):
             return True
     return False
+
+
+def skip_string(s, k):
+    """the index of the '"' closing the string literal that opens at s[k]"""
+    k += 1
+    while k < len(s) and s[k] != '"':
+        k += 2 if s[k] == "\\" else 1
+    return k
+
+
+def close_of(s, k):
+    """the index of the bracket closing s[k] in source text (string literals skipped)"""
+    depth = 0
+    while k < len(s):
+        ch = s[k]
+        if ch == '"':
+            k = skip_string(s, k)
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth == 0:
+                return k
+        k += 1
+    return len(s) - 1
+
+
+def split_top(s):
+    """s split at the commas outside brackets (<..> too) and string literals"""
+    parts, depth, k, a = [], 0, 0, 0
+    while k < len(s):
+        ch = s[k]
+        if ch == '"':
+            k = skip_string(s, k)
+        elif ch in "([{<":
+            depth += 1
+        elif ch in ")]}" or (ch == ">" and s[k - 1:k] != "-"):
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(s[a:k])
+            a = k + 1
+        k += 1
+    parts.append(s[a:])
+    return parts
+
+
+def hide_fields(text):
+    """a tuple struct's signature or an enum variant without its #[doc(hidden)] fields: `_` in a
+    tuple (the positions stay), left out of braces; unchanged when none is hidden"""
+    if "hidden" not in text:
+        return text
+    depth, k = 0, 0
+    while k < len(text) and not (text[k] in "({" and depth == 0):     # the field list: the first
+        if text[k] == "<":                                              # ( or { outside <..>
+            depth += 1
+        elif text[k] == ">" and text[k - 1:k] != "-":
+            depth -= 1
+        k += 1
+    if k >= len(text):
+        return text
+    e = close_of(text, k)
+    fields, changed = [], False
+    for part in split_top(text[k + 1:e]):
+        f, attrs = part.strip(), []
+        while f.startswith("#["):
+            a = close_of(f, 1)
+            attrs.append(squash(f[:a + 1]))
+            f = f[a + 1:].strip()
+        if is_hidden(attrs):
+            changed = True
+            if text[k] == "(":
+                fields.append("_")
+        elif part.strip():
+            fields.append(part.strip())
+    if not changed:
+        return text
+    inner = ", ".join(fields)
+    return text[:k] + (f"({inner})" if text[k] == "(" else "{ " + inner + " }" if inner else "{}") + text[e + 1:]
 
 
 def classify(h):
@@ -517,6 +597,8 @@ class Parser:
                       doc=self.docs(first, self.line_of(pos)), title=title, notes=notes, trailing="")
             if body is None:
                 it.trailing = trailing_comment(self.src, min(hend + 1, end))
+                if kind == "struct":                        # struct S(#[doc(hidden)] pub u32, ..);
+                    it.sig = hide_fields(it.sig)
             if kind in ("impl", "trait") and body:
                 it.members = self.items(*body)
             elif kind in ("struct", "enum", "union") and body:
@@ -559,6 +641,8 @@ class Parser:
             vis = "pub" if kind == "enum" else (squash(m.group(1)) if m else "")
             if m:
                 text = text[m.end():]
+            if kind == "enum":                              # V { #[doc(hidden)] x: u32, .. }, V(..)
+                text = hide_fields(text)
             if text:
                 out.append((vis, text, self.docs(self.line_of(fstart), self.line_of(pos)),
                             trailing_comment(self.src, min(j + 1, end))))
@@ -631,6 +715,13 @@ class Module:
         # public only through a pub use)
         self.hidden = item is not None and is_hidden(item.attrs)
 
+    def concealed(self):
+        """hidden, or inside a hidden module"""
+        m = self
+        while m is not None and not m.hidden:
+            m = m.parent
+        return m is not None
+
 
 def load_module(path, name, parent, cfg, vis, files, item=None):
     mod = Module(path, name, parent, cfg, vis, item)
@@ -691,6 +782,10 @@ class Crate:
         self.done = set()
         self.external = []                      # (module, text): pub use of another crate
         self.visit_ns(self.root)
+        for m in self.all_modules():            # #[macro_export]: at the crate root, from any module
+            for it in m.items:
+                if is_exported_macro(it) and not is_hidden(it.attrs):
+                    self.reach.add(id(it))
         self.types = {it.name for m in self.all_modules() for it in m.items
                       if id(it) in self.reach and it.kind in ("struct", "enum", "union", "trait", "type")}
 
@@ -826,11 +921,16 @@ def impl_type(sig):
     return s.split("::")[-1].strip("&* "), trait
 
 
-def public_methods(crate, it):
+def public_methods(crate, it, mod=None):
     """the members of an inherent impl block of a public type that are pub (none of them nor the
-    block marked #[doc(hidden)])"""
+    block marked #[doc(hidden)]).  The type is the one of that name in the impl's module `mod`
+    when it defines one (a hidden or private type beside a public namesake elsewhere), else any
+    public type of that name"""
     ty, trait = impl_type(it.sig)
-    if trait or ty not in crate.types or is_hidden(it.attrs):
+    if trait or is_hidden(it.attrs):
+        return []
+    here = [x for x in mod.items if x.name == ty and x.kind in ("struct", "enum", "union", "type")] if mod else []
+    if not (any(id(x) in crate.reach for x in here) if here else ty in crate.types):
         return []
     return [m for m in it.members if m.vis == "pub" and m.kind in ("fn", "const", "type") and not is_hidden(m.attrs)]
 
@@ -959,7 +1059,7 @@ class Writer:
         run = []
         for it in items:
             if it.kind == "impl":
-                ms = public_methods(crate, it)
+                ms = public_methods(crate, it, f)
                 if not ms:
                     continue
                 self.consts(f, run)
@@ -1018,8 +1118,8 @@ class Writer:
 
     # ---- sections
     def module_body(self, crate, f, show, header=True):
-        """header block, re-exports of other crates, items, inline modules (a hidden one too when
-        a pub use reaches into it)"""
+        """header block, re-exports of other crates, items, inline modules (a hidden one, or one
+        inside it, too when a pub use reaches into it)"""
         if header and f.header:
             self.p("```text", *f.header, "```", "")
         for m, text in crate.external:
@@ -1027,7 +1127,7 @@ class Writer:
                 self.p(f"Re-exports: {code(re.sub(r'^pub use ', '', text))}", "")
         self.items(crate, f, f.items, show)
         for sub in f.inline:
-            if not (id(sub) in crate.ns or sub.hidden and has_public(crate, sub)):
+            if not (id(sub) in crate.ns or sub.concealed() and has_public(crate, sub)):
                 continue
             self.p(f"**{code('mod ' + sub.name)}**" + (f" *({sub.cfg})*" if sub.cfg and sub.cfg != f.cfg else ""),
                    "")
@@ -1045,9 +1145,9 @@ class Writer:
 
 def has_public(crate, f):
     for it in f.items:
-        if id(it) in crate.reach or (it.kind == "impl" and public_methods(crate, it)):
+        if id(it) in crate.reach or (it.kind == "impl" and public_methods(crate, it, f)):
             return True
-    return any(m is f for m, _ in crate.external) or any((id(s) in crate.ns or s.hidden) and has_public(crate, s)
+    return any(m is f for m, _ in crate.external) or any((id(s) in crate.ns or s.concealed()) and has_public(crate, s)
                                                        for s in f.inline)
 
 
@@ -1067,7 +1167,7 @@ def ui_section(w, crate):
         slug = w.heading(3, title)
         entries.append((title, slug))
         methods = [m.name for f in fs for it in f.items if it.kind == "impl" and impl_type(it.sig)[0] == "Ui"
-                   for m in public_methods(crate, it) if m.kind == "fn"]
+                   for m in public_methods(crate, it, f) if m.kind == "fn"]
         if methods:
             glance.append(f"- [{title}](#{slug}): " + ", ".join(f"`{m}`" for m in methods))
         if len(fs) == 1:

@@ -115,9 +115,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
-  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
+  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs) · [abi.rs](#rtabirs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
-  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/sign/mod.rs](#pdfsrcsignmodrs) · [src/sign/verify.rs](#pdfsrcsignverifyrs) · [src/shading.rs](#pdfsrcshadingrs)
+  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/sign/mod.rs](#pdfsrcsignmodrs) · [src/sign/verify.rs](#pdfsrcsignverifyrs) · [src/shading.rs](#pdfsrcshadingrs)
 - [diagram_view](#diagram_view) -- draws diagram pages (the display list of diagram_core) on render2d and gfx
   <br>[src/export/mod.rs](#diagram_viewsrcexportmodrs) · [src/export/pdf.rs](#diagram_viewsrcexportpdfrs) · [src/export/raster.rs](#diagram_viewsrcexportrasterrs) · [src/export/svg.rs](#diagram_viewsrcexportsvgrs) · [src/fonts.rs](#diagram_viewsrcfontsrs) · [src/image.rs](#diagram_viewsrcimagers) · [src/measure.rs](#diagram_viewsrcmeasurers) · [src/view.rs](#diagram_viewsrcviewrs)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
@@ -75460,6 +75460,42 @@ callback such as a window procedure: core panics once more there, with one of NO
   `std::panic::catch_unwind`, whose payload holds the message alone.  None when no panic came
   since the last call (or the program is built with `panic = "abort"`).
 
+### `rt/abi.rs`
+
+Source: [`lib/rt/abi.rs`](../../../lib/rt/abi.rs)
+
+```text
+abi -- the calling convention of plugins and loadable modules (docs/ARM64.md, decision 4)
+
+  rt::plugin_abi!(fn(args) -> ret)                 the type of such a function pointer
+  rt::plugin_abi! { #[attrs] pub fn name(args) -> ret { body } }   such a function
+
+x86-64 keeps the Win64 convention on every system (extern "win64": the plugins and modules
+built so far stay loadable, and a record holds the same pointers on Windows and Linux); every
+other processor takes the system's C convention (extern "C").  On ARM64 that is AAPCS64 on
+Linux, Android and Apple and Microsoft's ARM64 convention on Windows: for the integer and
+pointer arguments and results of these ABIs the two pass the same registers (x0-x7, the
+result in x0 / x1), Windows only keeps x18 for itself, which code from rustc never touches.
+A plugin or module is built per processor and system anyway (docs/ARM64.md, decision 4: an
+x86-64 file is refused on ARM64 with LIBE_ARCH and the other way round).
+
+Used by plat (plib.rs, modhost.rs, modabi.rs), the module runtime modules/modrt (a copy of
+this file in its shared/), the modules and the plugins' hosts (JFPainter).  A function the
+host runs under plat::guard_call must have this convention.
+```
+
+- **`plugin_abi!(...)`**
+  The calling convention of plugins and modules: `extern "win64"` on x86-64, `extern "C"`
+  elsewhere (docs/ARM64.md, decision 4).  `plugin_abi!(fn(u32) -> u32)` is the type of such a
+  function pointer; `plugin_abi! { pub fn f(a: u32) -> u32 { a } }` defines such a function
+  (attributes, visibility, `unsafe`, generics and the body pass through unchanged).
+
+- **`plugin_abi!(...)`**
+  The calling convention of plugins and modules: `extern "win64"` on x86-64, `extern "C"`
+  elsewhere (docs/ARM64.md, decision 4).  `plugin_abi!(fn(u32) -> u32)` is the type of such a
+  function pointer; `plugin_abi! { pub fn f(a: u32) -> u32 { a } }` defines such a function
+  (attributes, visibility, `unsafe`, generics and the body pass through unchanged).
+
 ## pdf
 
 *PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)* -- crate root [`lib/pdf/src/lib.rs`](../../../lib/pdf/src/lib.rs)
@@ -76790,26 +76826,6 @@ a page that needs more gives Error::Limit.
   the size of a page drawn at dpi: width and height in pixels (the crop box after /Rotate)
 - **`fn render(&self, page: usize, opt: &RenderOptions) -> Result<gfx::Surface, Error>`**
   draw a page into a new surface (premultiplied ARGB, gfx::FMT_PARGB)
-
-### `pdf/src/read/render/shade.rs`
-
-Source: [`lib/pdf/src/read/render/shade.rs`](../../../lib/pdf/src/read/render/shade.rs)
-
-```text
-Shadings and patterns (ISO 32000-1, 8.7): function-based, axial and radial shadings by pixel
-(axial and radial through a table of 1024 colours over their domain, with Extend), the mesh
-shadings (free-form and lattice triangles, Coons and tensor-product patches, the patches
-cut into a grid of triangles fine enough for the device; each vertex, and each patch, begins
-on a byte as Poppler and pdf.js read them) drawn with Gouraud colours and without
-antialiasing between their triangles; sh fills the clip (and the shading's BBox),
-a shading pattern fills a path, with its Background where the shading does not reach.
-Tiling patterns draw one cell at device resolution into a tile (coloured, or uncoloured in
-the colour of the scn) that repeats with the pattern's steps.
-```
-
-**`impl Shading`**
-
-- **`fn parse(doc: &Document, o: &Object, res: &Dict, oi: &super::color::Oi, intent: u8) -> Option<Shading>`**
 
 ### `pdf/src/read/text.rs`
 
