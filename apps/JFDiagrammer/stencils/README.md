@@ -1864,7 +1864,8 @@ connector und die Verbinder einer Gruppe, deren Visio-Schablone sie dort hat) st
 Linienmuster, Linienenden und versteckte Master (`line_pattern`, `line_end`, `hidden`) auf keiner. Derselbe
 Master als Kopie in mehreren Schablonen (gleicher NameU, gleicher Text) bekommt überall die Ebenen und
 Kategorien der Schablone, aus der er stammt (etwa die Unterschränke in `bath_kitchen` die aus `cabinets`, die
-Beschriftungen in `interior` und `site_exterior` die aus `annotations`), sonst wichen die UniqueIDs ab.
+Beschriftungen in `interior` und `site_exterior` die aus `annotations`), damit derselbe Master aus jeder
+Schablone gleich abgelegt wird.
 `walls` setzt seine Ebenen über `make_walls.py` in den Master-Köpfen. Prüfen:
 `diagramiotest --check --only stencils/layers`.
 

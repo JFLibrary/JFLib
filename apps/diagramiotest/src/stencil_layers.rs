@@ -12,7 +12,8 @@
 //   stencils/layers/known      every layer of every stencil is one of diagram_io's LAYERS (a
 //                       stencil with another one does not build), its names in five languages
 //   stencils/layers/copies     a master that is a copy in several stencils (the same NameU, the same
-//                       text) has the same layers, categories and UniqueID in each
+//                       text) has the same layers and categories in each (its UniqueID differs: it
+//                       counts the stencil's NameU)
 //   stencils/layers/drop       a wall, a door and a window dropped in English: the page gets
 //                       Building Envelope, Wall, Door, Window named in English; a door dropped in
 //                       German takes the page's layers; the shapes on the page's layers
@@ -183,8 +184,8 @@ fn known(h: &mut H) {
     folders.dedup();
     let mut bad: Vec<String> = Vec::new();
     let mut with = 0;
-    // (NameU, the master's text) -> (folder, layers, categories, UniqueID)
-    let mut seen: BTreeMap<(String, String), Vec<(&'static str, Vec<(String, String)>, Option<String>, Option<String>)>> = BTreeMap::new();
+    // (NameU, the master's text) -> (folder, layers, categories)
+    let mut seen: BTreeMap<(String, String), Vec<(&'static str, Vec<(String, String)>, Option<String>)>> = BTreeMap::new();
     for f in folders {
         let files = files_of("stencils", f);
         let Some(st) = files("stencil.txt") else { continue };
@@ -201,8 +202,7 @@ fn known(h: &mut H) {
             }
             let Some(text) = stems.get(k).and_then(|s| files(&format!("{s}.master"))) else { continue };
             let cats = master_shape(&d, m).and_then(|s| user_text(&d, SheetRef::Shape(s), "msvShapeCategories"));
-            let uid = d.master(m).and_then(|x| x.header.unique_id).map(|u| String::from(d.str(u)));
-            seen.entry((name_u(&d, m), text)).or_default().push((f, rows, cats, uid));
+            seen.entry((name_u(&d, m), text)).or_default().push((f, rows, cats));
         }
         with += any as usize;
     }
@@ -215,7 +215,7 @@ fn known(h: &mut H) {
             continue;
         }
         copies += 1;
-        if l.iter().any(|x| (&x.1, &x.2, &x.3) != (&l[0].1, &l[0].2, &l[0].3)) {
+        if l.iter().any(|x| (&x.1, &x.2) != (&l[0].1, &l[0].2)) {
             differ.push(format!("{nu}: {}", l.iter().map(|x| format!("{} {:?} {:?}", x.0, x.1.iter().map(|r| r.1.as_str()).collect::<Vec<_>>(), x.2)).collect::<Vec<_>>().join(" | ")));
         }
     }
