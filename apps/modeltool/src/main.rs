@@ -96,6 +96,9 @@ mod selftest_motion;
 // (GAME2 wave 3b) the town built in (stadt.rs) and its checks (group stadt)
 mod selftest_stadt;
 mod stadt;
+// (GAME2 wave 4b) the plants built in (pflanzen.rs) and their checks (group pflanzen)
+mod pflanzen;
+mod selftest_pflanzen;
 // (GAME2 lettering) text from font outlines and the sign kinds (group schrift)
 mod selftest_schrift;
 mod selftest_subdiv;
@@ -488,6 +491,9 @@ fn run_main() -> i32 {
         // (GAME2 wave 3b) the market quarter of the town: a line of its own, the first two unchanged
         let (sum, n) = checksum::stadt();
         out(&format!("modeltool stadt checksum={:016x} results={}\n", sum, n));
+        // (GAME2 wave 4b) the plants: a line of its own, the first three unchanged
+        let (sum, n) = checksum::pflanzen();
+        out(&format!("modeltool pflanzen checksum={:016x} results={}\n", sum, n));
         return 0;
     }
     let quick = has("--quick");

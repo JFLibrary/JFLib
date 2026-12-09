@@ -12,12 +12,13 @@ let pf = import("../pflanzen/pflanzen.jfs")     // (importe.txt der Stadt: ../pf
 pf.materialien()                                // einmal je Modell
 ht.add(ht.platz(pf.baum("linde", 3), fn(m) { return m.rotate_y(40).move(x, 0, z) }), fn(m) { return m })
 pf.busch(7)   pf.hecke(6.0, 2)   pf.gras(11)    // die Teile {m, mat, name}, auf y = 0
-pf.masse("kastanie")                            // {hoehe, krone_r, stamm_r}: der Platz, ohne zu bauen
+pf.masse("kastanie")                            // {hoehe, krone_r, stamm_r}: der Platz, ohne zu bauen (im Mittel der Samen)
 ```
 
-Arten (`pf.BAEUME`): `linde` (Winterlinde, 16 m, eiförmige dichte Krone), `kastanie` (Rosskastanie, 15 m, breite Kuppel),
-`platane` (18 m, hohe offene Krone, Rinde in Platten), `apfel` (5,6 m, runde Krone, rote Äpfel), `birne` (8 m, hochoval,
-grüngelbe Birnen). Dazu `busch` (Flieder oder Hasel: mehrere Stämme aus einem Fuß), `hecke` (geschnitten, Länge frei),
+Arten (`pf.BAEUME`, Höhen nach `pf.masse`): `linde` (Winterlinde, 17,6 m, eiförmige dichte Krone), `kastanie` (Rosskastanie,
+16,9 m, breite Kuppel), `platane` (20 m, hohe offene Krone, Rinde in Platten), `apfel` (6,6 m, runde Krone, rote Äpfel),
+`birne` (9,3 m, hochoval, grüngelbe Birnen). Ein Samen ändert die Höhe um bis zu 10 %. (`hoehe` in `arten.jfs` ist der Scheitel
+der Schale, auf der die Ballen sitzen; sie ragen um ihren Radius darüber, `masse` rechnet das ein.) Dazu `busch` (Flieder oder Hasel: mehrere Stämme aus einem Fuß), `hecke` (geschnitten, Länge frei),
 `gras` (ein Büschel aus drei gekreuzten Karten).
 
 ## Wie ein Baum entsteht (`baum.jfs`)
@@ -38,6 +39,13 @@ grüngelbe Birnen). Dazu `busch` (Flieder oder Hasel: mehrere Stämme aus einem 
 Die Maße je Art stehen in `arten.jfs` (`art(name)`), ebenso die Materialien (`materialien()`).
 
 ## Prüfungen
+
+`modeltool --test pflanzen` (`apps/modeltool/src/selftest_pflanzen.rs`, die Dateien eingebaut über `src/pflanzen.rs`: auch im
+Browser) baut alle Modelle und `pflanze.jfs` über die Arten und prüft je Modell: geschlossen, außen, im Budget, die Passung
+ohne Befund, nichts unter dem Boden, der tiefste Punkt des Stamms auf y = 0, die Äste vom Stamm bis in die Krone, die Höhe
+wie `masse()` (±15 %), derselbe Samen dieselben Bits, ein anderer Samen ein anderer Baum. `tests/pflanzen_passung.uis` baut
+`linde.jfs` aus der Datei wie ein Werkzeug des Spiels. Die vierte Zeile von `modeltool --checksum` (`pflanzen`) deckt die
+Modelle, die vereinfachten Teile der Linde und die Texturen der Pflanzen ab: unter Windows und Linux gleich.
 
 Jedes Modell (`linde.jfs`, `kastanie.jfs`, `platane.jfs`, `apfel.jfs`, `birne.jfs`, `busch_modell.jfs`, `pflanze.jfs` mit
 `--param art=..`) ruft `model.expect_fit()`: geschlossen, außen, keine entarteten Dreiecke, im Budget und **0 Befunde der

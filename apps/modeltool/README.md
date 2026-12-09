@@ -462,9 +462,16 @@ boxes along strokes:
   what it was.
 - **Plants** (`apps/game2/content/pflanzen`, README there): trees, bushes, hedges and grass in JFScript; the texture kinds
   `bark`, `leaves`, `foliage`, `grass` (`src/texgen_pflanzen.rs`, beside texgen's kinds: the style sample's checksum stays);
-  `m.normals_from(center, amount)` turns normals away from a centre (a crown of clumps shades as one body).
+  `m.normals_from(center, amount)` turns normals away from a centre (a crown of clumps shades as one body). The files are
+  built in (`src/pflanzen.rs`); `--test pflanzen` checks every model (closed, budget, fit, trunk on the ground, branches
+  into the crown, height as `masse()` says, the same seed the same bits); `--checksum` has a fourth line `pflanzen`.
 - **The park** (`src/park.rs`): `modeltool --park DIR` draws ten plant variants as instances in an avenue and a park, each
   part with its levels, the crown's last level its impostor (`render3d::impostor::bake`, `Renderer::add_impostor`), the
   other parts gone at the same distance, the cross-fade and the casters' test on; `vergleich_VIEW.png` beside each view
   shows every tree as a full mesh on the left; `--bench` measures full meshes, levels, levels and impostors, with the fade
-  and with the casters' test.
+  and with the casters' test; `--fade B` sets the band (0.15), `--weg voll|stufen` draws the pictures another way. A part's
+  last level switches where the crown's does: render3d takes the projected size of the sphere that holds every level (the
+  crown's holds its impostor), so the thresholds come from those spheres (`Renderer::cull_sphere`).
+- **Streaming** (`--zellen OUT --zeigen DIR`): `--bytes-je-bild N` puts at most N bytes of textures up per frame
+  (`CellScene::set_bytes_per_update`), `--reservieren SIZE` makes the arrays' room for every texture first
+  (`CellScene::reserve_textures`), `--stufen [--fade B]` reads the levels of a world baked with `--stufen`.

@@ -1,0 +1,7 @@
+#!args --test pflanzen
+#!timeout 1200
+# (GAME2 wave 4b) Game 2's plants (apps/game2/content/pflanzen, built in by src/pflanzen.rs): the five trees, the bush with a
+# hedge and grass and pflanze.jfs over its kinds build closed, outward and within their budgets, and the fit check finds
+# nothing (its rules are in baum.jfs and busch.jfs); the logic: the trunk's lowest point at y = 0 and nothing below the
+# ground, the trunk reaches into its crown, a tree as tall as its kind; the same seed the same bits, another seed another
+# tree.
