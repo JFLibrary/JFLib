@@ -71,6 +71,12 @@ pub enum Fault {
     /// a WRITE: SSH_FX_FAILURE, nothing stored, and the connection closes after that answer (the
     /// rest of a pipeline is never answered)
     WriteFailCut,
+    /// a CLOSE: the connection closes instead of the answer
+    CutClose,
+    /// an FSTAT: the attributes without the size
+    NoFstatSize,
+    /// a READ: answered after half a second (an operation that keeps its session busy)
+    SlowRead,
 }
 
 struct Node {
@@ -356,14 +362,27 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
                 }
             }
         }
-        Request::Close { handle } => match handles.remove(handle) {
-            Some(_) => status(codes::OK),
-            None => status(codes::FAILURE),
-        },
+        Request::Close { handle } => {
+            if fault_for(st, &[Fault::CutClose]).is_some() {
+                return None;
+            }
+            match handles.remove(handle) {
+                Some(_) => status(codes::OK),
+                None => status(codes::FAILURE),
+            }
+        }
         Request::Read { handle, off, len } => {
             let Some(Open::File { path, .. }) = handles.get(handle) else { return Some(status(codes::FAILURE)) };
-            match fault_for(st, &[Fault::CutRead, Fault::ShortRead, Fault::LongData]) {
+            match fault_for(st, &[Fault::CutRead, Fault::ShortRead, Fault::LongData, Fault::SlowRead]) {
                 Some(Fault::CutRead) => return None,
+                Some(Fault::SlowRead) => {
+                    plat::sleep_ms(500);
+                    let nodes = st.nodes.lock();
+                    let Some(n) = nodes.get(path) else { return Some(status(codes::NO_SUCH_FILE)) };
+                    let o = (*off as usize).min(n.data.len());
+                    let e = (o + *len as usize).min(n.data.len());
+                    if o >= n.data.len() { status(codes::EOF) } else { Reply::Data(Vec::from(&n.data[o..e])) }
+                }
                 f => {
                     let nodes = st.nodes.lock();
                     let Some(n) = nodes.get(path) else { return Some(status(codes::NO_SUCH_FILE)) };
@@ -410,6 +429,7 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
         }
         Request::Fstat(handle) => match handles.get(handle) {
             Some(Open::File { path, .. }) => match st.nodes.lock().get(path) {
+                Some(n) if fault_for(st, &[Fault::NoFstatSize]).is_some() => Reply::Attrs(Attrs { size: None, ..attrs(n) }),
                 Some(n) => Reply::Attrs(attrs(n)),
                 None => status(codes::NO_SUCH_FILE),
             },

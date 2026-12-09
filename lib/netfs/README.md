@@ -100,7 +100,8 @@ says nothing of how many there are. Keys come URL-encoded, so a key with charact
 cannot carry still lists. A missing bucket is an error, not an empty one. A PROPFIND answer must list only
 entries directly in the folder asked for, each once, give every file its size and time and carry
 no error status; anything else is an error too. SFTP's packets are bounded, a folder's listing
-must name each entry once, a file written must have its size afterwards and its CLOSE must succeed, and an answer to no request or more data than
+must name each entry once and every name in UTF-8 (a name changed on the way could stand for
+another file), a file written must have its size afterwards, told by the server, and its CLOSE must succeed, and an answer to no request or more data than
 asked for ends the session.
 
 Transient failures (the connection, 500, 502, 503, 504, 429 and S3's `SlowDown`) are tried again

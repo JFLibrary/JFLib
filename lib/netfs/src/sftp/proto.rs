@@ -496,6 +496,11 @@ impl<'a> R<'a> {
     fn string(&mut self) -> Result<String> {
         Ok(String::from_utf8_lossy(&self.bytes()?).into_owned())
     }
+    // a file name of a NAME answer: UTF-8, or refused -- a name changed on the way (U+FFFD for a
+    // byte that is no letter) could stand for another file in the next request
+    fn name(&mut self) -> Result<String> {
+        String::from_utf8(self.bytes()?).map_err(|_| Error::Protocol(String::from("SFTP: a file name that is not UTF-8 (refused, not changed)")))
+    }
     // a count of entries, each at least `min` bytes: no more than the packet can hold
     fn count(&mut self, min: usize) -> Result<usize> {
         let n = self.u32()? as usize;
@@ -588,7 +593,7 @@ pub fn parse_reply(body: &[u8]) -> Result<(u32, Reply)> {
             let n = r.count(12)?;
             let mut list = Vec::with_capacity(n);
             for _ in 0..n {
-                list.push(Name { name: r.string()?, long: r.string()?, attrs: Attrs::get(&mut r)? });
+                list.push(Name { name: r.name()?, long: r.string()?, attrs: Attrs::get(&mut r)? });
             }
             Reply::Name(list)
         }

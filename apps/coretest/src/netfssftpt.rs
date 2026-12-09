@@ -118,6 +118,14 @@ fn codec(t: &mut T) {
     bad.extend_from_slice(&1_000_000u32.to_be_bytes());
     bad.extend_from_slice(&[0u8; 12]);
     t.check("sftp codec: a NAME claiming more entries than it holds", matches!(proto::parse_reply(&bad), Err(Error::Protocol(_))));
+    // a file name that is not UTF-8: refused, never changed into another name (U+FFFD)
+    let mut odd = alloc::vec![proto::NAME, 0, 0, 0, 1, 0, 0, 0, 1];
+    for part in [&b"a\xff"[..], &b"x"[..]] {
+        odd.extend_from_slice(&(part.len() as u32).to_be_bytes());
+        odd.extend_from_slice(part);
+    }
+    odd.extend_from_slice(&0u32.to_be_bytes());
+    t.check("sftp codec: a file name that is not UTF-8 is refused, not changed", matches!(proto::parse_reply(&odd), Err(Error::Protocol(_))));
     let mut extra = Vec::from(&proto::reply(3, &reps[1])[4..]);
     extra.push(0);
     t.check("sftp codec: bytes left over", matches!(proto::parse_reply(&extra), Err(Error::Protocol(_))));
@@ -229,13 +237,56 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
         Ok(flaky) => {
             let _ = c.write_file("f/victim", b"v", Write::default());
             srv.fault(Fault::RemoveLost);
-            let asked = AtomicU32::new(0);
-            let r = flaky.remove_if("f/victim", &|| asked.fetch_add(1, Ordering::SeqCst) < 2);
-            t.check(&format!("sftp faults: go asked before a try after a new session that could not be made: the removal not sent ({:?}, asked {} times)", r, asked.load(Ordering::SeqCst)), matches!(r, Err(Error::Connection(_))) && asked.load(Ordering::SeqCst) == 3 && c.stat("f/victim").is_ok_and(|a| a.is_some()));
+            // (go says no once the connector was asked a third time: after the session that could
+            // not be made, before the one that was -- asked after a session is there, the try is
+            // not sent)
+            let r = flaky.remove_if("f/victim", &|| calls.load(Ordering::SeqCst) < 3);
+            t.check(&format!("sftp faults: go asked before a try after a new session that could not be made: the removal not sent ({:?})", r), matches!(r, Err(Error::Connection(_))) && calls.load(Ordering::SeqCst) == 3 && c.stat("f/victim").is_ok_and(|a| a.is_some()));
             let _ = c.remove("f/victim");
         }
         Err(e) => t.check(&format!("sftp faults: a client with a connector that fails once ({:?})", e), false),
     }
+    // go asked once the session is free: a removal that waits for another caller's operation
+    // on the session, and whose caller says no meanwhile, is not sent
+    if let Some(shared) = client(srv, quick()).map(Arc::new) {
+        let _ = c.write_file("f/victim2", b"v", Write::default());
+        let allowed = Arc::new(core::sync::atomic::AtomicBool::new(true));
+        srv.fault(Fault::SlowRead);
+        let s1 = shared.clone();
+        let reader = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
+            let _ = s1.read_file("f/obj");
+        }));
+        plat::sleep_ms(150);
+        let (s2, a2) = (shared.clone(), allowed.clone());
+        let out: Arc<plat::sync::Mutex<Option<netfs::Result<()>>>> = Arc::new(plat::sync::Mutex::new(None));
+        let o2 = out.clone();
+        let remover = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
+            *o2.lock() = Some(s2.remove_if("f/victim2", &|| a2.load(Ordering::SeqCst)));
+        }));
+        plat::sleep_ms(100);
+        allowed.store(false, Ordering::SeqCst);
+        let started = reader.is_some() && remover.is_some();
+        for th in [reader, remover].into_iter().flatten() {
+            th.join();
+        }
+        let r = out.lock().take();
+        t.check(&format!("sftp faults: a removal that waited for a busy session, its go turned no meanwhile: not sent ({:?})", r), started && matches!(r, Some(Err(Error::Stopped))) && c.stat("f/victim2").is_ok_and(|a| a.is_some()));
+        let _ = c.remove("f/victim2");
+    }
+    // a CLOSE whose connection breaks behind another error: the error is the answer, the broken
+    // session is dropped (the next operation, a rename not tried again, gets a new one)
+    let _ = c.write_file("f/ren-a", b"a", Write::default());
+    srv.fault(Fault::WriteFail);
+    srv.fault(Fault::CutClose);
+    let w = c.write_file("f/wcc", &data, Write::default());
+    let before = srv.connections();
+    let rn = c.rename("f/ren-a", "f/ren-b", true);
+    t.check(&format!("sftp faults: a CLOSE cut off behind a failed WRITE: that error, and the dead session dropped ({:?}, {:?})", w, rn), matches!(w, Err(Error::Server { .. })) && rn.is_ok() && srv.connections() == before + 1);
+    let _ = c.remove("f/ren-b");
+    // a server that tells no size of the file written: the write cannot be checked, so it fails
+    srv.fault(Fault::NoFstatSize);
+    let r = c.write_file("f/nosize", b"abc", Write::default());
+    t.check(&format!("sftp faults: FSTAT without the size of the file written: an error ({:?})", r), matches!(r, Err(Error::Server { .. })));
     srv.fault(Fault::ShortStore);
     let r = c.write_file("f/short", b"twelve bytes", Write::default());
     t.check(&format!("sftp faults: a WRITE stored by half is found by its size ({:?})", r), matches!(r, Err(Error::Server { .. })));

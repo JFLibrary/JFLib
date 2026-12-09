@@ -99,13 +99,16 @@ struct Session {
     read_len: u64,
     write_len: u64,
     window: usize,
+    /// the stream broke or an answer broke the protocol (also in a CLOSE or while a pipeline
+    /// drained, behind another error): op_with drops the session after this operation
+    broken: bool,
 }
 
 impl Session {
     fn start(stream: Box<dyn Stream>, timeout_ms: u32, window: usize) -> Result<Session> {
         stream.set_timeouts(Some(timeout_ms), Some(timeout_ms));
         stream.write_all(&proto::init(proto::VERSION)).map_err(conn)?;
-        let mut s = Session { stream, framer: Framer::new(proto::MAX_PACKET), next: 1, pending: BTreeSet::new(), early: BTreeMap::new(), ext: Vec::new(), read_len: CHUNK, write_len: CHUNK, window: window.max(1) };
+        let mut s = Session { stream, framer: Framer::new(proto::MAX_PACKET), next: 1, pending: BTreeSet::new(), early: BTreeMap::new(), ext: Vec::new(), read_len: CHUNK, write_len: CHUNK, window: window.max(1), broken: false };
         let (v, ext) = proto::parse_version(&s.packet()?)?;
         if v < proto::VERSION {
             return Err(Error::Protocol(format!("SFTP: the server speaks version {}", v)));
@@ -153,7 +156,10 @@ impl Session {
     fn send(&mut self, r: &Request) -> Result<u32> {
         let id = self.next;
         self.next = self.next.wrapping_add(1).max(1);
-        self.stream.write_all(&proto::request(id, r)).map_err(conn)?;
+        if let Err(e) = self.stream.write_all(&proto::request(id, r)) {
+            self.broken = true;
+            return Err(conn(e));
+        }
         self.pending.insert(id);
         Ok(id)
     }
@@ -163,8 +169,15 @@ impl Session {
             return Ok(r);
         }
         loop {
-            let (rid, rep) = proto::parse_reply(&self.packet()?)?;
+            let (rid, rep) = match self.packet().and_then(|p| proto::parse_reply(&p)) {
+                Ok(x) => x,
+                Err(e) => {
+                    self.broken = true;
+                    return Err(e);
+                }
+            };
             if !self.pending.remove(&rid) {
+                self.broken = true;
                 return protocol("SFTP: an answer to no request");
             }
             if rid == id {
@@ -351,35 +364,54 @@ impl Sftp {
     }
 
     // `again`: whether an operation cut off by a broken connection is tried again in a new
-    // session (not for one that is not idempotent: rename).  `go` is asked before every try --
-    // also one that follows new sessions that could not be made, which may take long: Stopped
-    // before the first, the error before after a failed one
+    // session (not for one that is not idempotent: rename).  `go` is asked before every try, once
+    // its session is there (after new sessions that could not be made, or a slow handshake) and
+    // with nothing held -- `go` may use this client itself (cas renews a lock object through
+    // it) -- and the session is taken right after it: one busy with another caller's operation
+    // is waited for and `go` asked again, so no try goes out on an answer of `go` grown old.
+    // Stopped before the first try, the error before after a failed one.  A session that broke
+    // in an operation (also behind another error: a CLOSE, a pipeline drained) is dropped.
     fn op_with<T>(&self, again: bool, go: &dyn Fn() -> bool, mut f: impl FnMut(&mut Session) -> Result<T>) -> Result<T> {
         let mut tries = 0;
         let mut last: Option<Error> = None;
         loop {
             tries += 1;
-            if !go() {
-                return Err(last.unwrap_or(Error::Stopped));
-            }
-            let mut g = self.s.lock();
-            if g.is_none() {
-                let Some(c) = &self.connect else { return Err(Error::Connection(String::from("the SFTP session has ended"))) };
-                match c().and_then(|st| Session::start(st, self.timeout_ms, self.window)) {
-                    Ok(s) => *g = Some(s),
-                    Err(e) => {
-                        if matches!(e, Error::Connection(_)) && tries < self.retry.attempts {
-                            drop(g);
-                            plat::sleep_ms(self.retry.wait_ms(tries));
-                            last = Some(e);
-                            continue;
+            {
+                let mut g = self.s.lock();
+                if g.is_none() {
+                    let Some(c) = &self.connect else { return Err(Error::Connection(String::from("the SFTP session has ended"))) };
+                    match c().and_then(|st| Session::start(st, self.timeout_ms, self.window)) {
+                        Ok(s) => *g = Some(s),
+                        Err(e) => {
+                            if matches!(e, Error::Connection(_)) && tries < self.retry.attempts {
+                                drop(g);
+                                plat::sleep_ms(self.retry.wait_ms(tries));
+                                last = Some(e);
+                                continue;
+                            }
+                            return Err(e);
                         }
-                        return Err(e);
                     }
                 }
             }
-            let Some(s) = g.as_mut() else { continue };
-            match f(s) {
+            if !go() {
+                return Err(last.unwrap_or(Error::Stopped));
+            }
+            let Some(mut g) = self.s.try_lock() else {
+                // (busy: waited for at the top, `go` asked again -- not counted as a try)
+                tries -= 1;
+                plat::sleep_ms(1);
+                continue;
+            };
+            let Some(s) = g.as_mut() else {
+                tries -= 1;
+                continue;
+            };
+            let r = f(s);
+            if g.as_ref().is_some_and(|s| s.broken) {
+                *g = None;
+            }
+            match r {
                 Err(e @ Error::Connection(_)) => {
                     *g = None;
                     if again && self.connect.is_some() && tries < self.retry.attempts {
@@ -437,15 +469,16 @@ impl Sftp {
                         let mut out = Vec::new();
                         loop {
                             let part = s.read_at(&h, out.len() as u64, 1 << 20)?;
+                            // (over the limit: refused as a file of a size named over it is,
+                            // before anything more is kept -- never a file cut off and taken for
+                            // whole; one of exactly MAX_FILE bytes ends with an empty read)
+                            if (out.len() + part.len()) as u64 > MAX_FILE {
+                                return Err(Error::Protocol(format!("SFTP: a file of more than {} bytes to read whole", MAX_FILE)));
+                            }
                             let done = part.len() < 1 << 20;
                             out.extend_from_slice(&part);
                             if done {
                                 return Ok(out);
-                            }
-                            // (past the limit with more to come: refused as a file of a size
-                            // named over it is, never a file cut off and taken for whole)
-                            if out.len() as u64 > MAX_FILE {
-                                return Err(Error::Protocol(format!("SFTP: a file of more than {} bytes to read whole", MAX_FILE)));
                             }
                         }
                     }
@@ -503,11 +536,13 @@ impl Sftp {
                 if synced {
                     status_ok(s.call(Request::Extended { name: String::from(proto::EXT_FSYNC), data: proto::ext_handle(&h) })?)?;
                 }
-                let size = s.fstat(&h)?.size;
-                if size.is_some_and(|n| n != data.len() as u64) {
-                    return Err(Error::Server { status: codes::FAILURE as u16, code: String::from("short write"), message: format!("the server holds {} of {} bytes", size.unwrap_or(0), data.len()) });
+                // (the size the server holds must be told and be the bytes written: a write that
+                // cannot be checked is no write that succeeded)
+                match s.fstat(&h)?.size {
+                    Some(n) if n == data.len() as u64 => Ok(synced),
+                    Some(n) => Err(Error::Server { status: codes::FAILURE as u16, code: String::from("short write"), message: format!("the server holds {} of {} bytes", n, data.len()) }),
+                    None => Err(Error::Server { status: codes::FAILURE as u16, code: String::from("no size"), message: String::from("the server tells no size of the file written, so the write cannot be checked") }),
                 }
-                Ok(synced)
             })();
             match r {
                 Ok(synced) => s.close(h).map(|_| synced),

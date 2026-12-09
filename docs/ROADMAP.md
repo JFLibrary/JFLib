@@ -3217,12 +3217,17 @@ Crates, die einer JF-App folgen:
   Sitzung; `read_file` ohne Größe weist eine Datei über der Grenze ab statt sie abgeschnitten zu liefern;
   `SftpStore` kennt angelegte Ordner nur nach vollem Pfad (eine Wurzel „tmp“ bekommt ihr eigenes `tmp/`),
   ein Löschen entfernt Altstände jeder Art (ein gelöschtes Pack kommt beim Aufräumen nicht zurück), und
-  Uhrproben in `tmp/` gehören nur `SftpStore`. Behoben
+  Uhrproben in `tmp/` gehören nur `SftpStore`. Aus CodeRabbits Review von #78 (2026-12-09): `go` wird erst
+  gefragt, wenn die Sitzung bereitsteht, ohne gehaltene Sperre, und die Sitzung gleich danach genommen; eine
+  Sitzung, die bei einer Operation brach (auch hinter einem anderen Fehler, im CLOSE), wird verworfen; ein
+  Schreiben, dessen Größe der Server nicht nennt, ist ein Fehler; Dateinamen, die kein UTF-8 sind, werden
+  abgewiesen statt verändert; `netfs_interop.py` zählt eine SFTP-Sitzung, die nicht zustande kam, als Fehler
+  statt auf `Folder` auszuweichen. Behoben
   noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt; mit U26a und U26b 248) und `--only cas` (565; die Schutzmechanismen fielen entfernt
+  große Pakete schickt; mit U26a und U26b 252) und `--only cas` (565; die Schutzmechanismen fielen entfernt
   durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Die Bibliothek nimmt jeden

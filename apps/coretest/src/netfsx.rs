@@ -440,12 +440,22 @@ fn sftp() -> i32 {
     }
     // a repository's whole life, and the lock
     let repo = k("repo");
+    // (a session that cannot be made is counted as a failure: the store's checks then run on a
+    // store that refuses every call -- never on another backend, which could pass them)
+    let no_session = core::sync::atomic::AtomicU32::new(0);
     crate::cast::store(&mut t, "sftp store", &|| match mk() {
         Ok(s) => Box::new(SftpStore::new(s, &repo)),
-        Err(_) => Box::new(cas::Folder::new("mem://interop-sftp-no-session")),
+        Err(_) => {
+            no_session.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
+            Box::new(Refusing)
+        }
     });
+    let lost = no_session.load(core::sync::atomic::Ordering::SeqCst);
+    t.check(&format!("sftp store: every session made ({} could not be)", lost), lost == 0);
     let lp = k("lock");
-    if let (Ok(s1), Ok(s2)) = (mk(), mk()) {
+    let (m1, m2) = (mk(), mk());
+    t.check(&format!("lock: two sessions for two holders ({:?}, {:?})", m1.as_ref().err(), m2.as_ref().err()), m1.is_ok() && m2.is_ok());
+    if let (Ok(s1), Ok(s2)) = (m1, m2) {
         let a = SftpStore::new(s1, &lp).with_lock_times(crate::casremt::short());
         let g = a.lock();
         let locks = c.list(&format!("{}/locks", lp)).unwrap_or_default();
@@ -461,6 +471,33 @@ fn sftp() -> i32 {
     t.check("clean up", rm_tree(&c, &run).is_ok() && c.stat(&run) == Ok(None));
     plat::write_stdout(format!("interop sftp {}:{}: {} ok, {} failed\n", host, port, t.ok, t.failed).as_bytes());
     if t.failed == 0 { 0 } else { 1 }
+}
+
+// a store whose every call fails (where the store under test could not be made)
+struct Refusing;
+
+impl cas::store::Store for Refusing {
+    fn location(&self) -> String {
+        String::from("sftp: no session")
+    }
+    fn init(&self) -> cas::CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn lock(&self) -> cas::CasResult<cas::store::StoreLock> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn get(&self, _: Kind, _: &str) -> cas::CasResult<Option<Vec<u8>>> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn put(&self, _: Kind, _: &str, _: &[u8]) -> cas::CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn delete(&self, _: Kind, _: &str) -> cas::CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn list(&self, _: Kind) -> cas::CasResult<Vec<(String, u64)>> {
+        Err(CasError::Io(String::from("no session")))
+    }
 }
 
 // a folder and everything below it
