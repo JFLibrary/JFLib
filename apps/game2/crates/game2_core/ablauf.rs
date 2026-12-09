@@ -24,7 +24,7 @@ use physics::math::{atan2, sqrt};
 use physics::Vec3;
 
 use crate::orte::Orte;
-use crate::spiel::{schulter, Anzeige, Eingabe, Modus, Spiel};
+use crate::spiel::{Anzeige, Eingabe, Modus, Spiel};
 
 /// a step of a scripted play
 #[derive(Clone, Debug, PartialEq)]
@@ -95,6 +95,8 @@ impl Summe {
         self.f(s.kamera.yaw);
         self.f(s.kamera.pitch);
         self.f(s.kamera_abstand);
+        self.f(s.kamera_seite);
+        self.u(s.kamera_nah as u64);
         self.f(s.tuer.auf);
         self.u(s.tuer.offen as u64 | (s.tuer.aufgeschlossen as u64) << 1);
         let l = s.auto_lage();
@@ -196,17 +198,8 @@ impl Spieler {
                     return e;
                 }
                 Schritt::Schaue(ziel) => {
-                    // the camera's ray goes through its target over the shoulder: aim from there (twice: the shoulder turns
-                    // with the yaw)
-                    let mut gier = s.kamera.yaw;
-                    let mut nick = s.kamera.pitch;
-                    for _ in 0..3 {
-                        let von = schulter(s.ort(), gier);
-                        let d = ziel - von;
-                        let h = sqrt(d.x * d.x + d.z * d.z);
-                        gier = atan2(-d.x, -d.z);
-                        nick = atan2(d.y, h);
-                    }
+                    // the camera's ray goes through its pivot over the shoulder: aim from there (kamera.rs, blick_auf)
+                    let (gier, nick) = s.blick_auf(ziel);
                     e.blick_x = -wrap_angle(gier - s.kamera.yaw);
                     e.blick_y = -(nick - s.kamera.pitch);
                     self.naechster();

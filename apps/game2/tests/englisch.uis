@@ -13,7 +13,7 @@ expect text:"[E]  Talk to Lindner the coachman" exists
 key e
 wait 300
 expect text:"Lindner the coachman" exists
-expect text:"“You are the new clockmaker, aren't you? My pocket watch has stopped since yesterday.”" exists
+expect text:"“You are the new clockmaker in Haberland's workshop, aren't you? My pocket watch has stopped since yesterday.”" exists
 key e
 wait 300
 click "1. Give it here, I will repair it."

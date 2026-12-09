@@ -4,3 +4,5 @@
 # the baked world (--welt DIR, by default build/game2-welt beside the program's folder) and --bilder DIR: the folders named
 # on the command line
 fs.user
+# game pads (src/app.rs: ui.gamepads, the sticks walk and turn the camera; the Flatpak gets --device=input, docs/PACKAGING.md)
+gamepad

@@ -2,14 +2,16 @@
 // of game2_core (ablauf.rs) in the baked world, drawn as the window draws it (szene.rs: render3d at the GPU's Quality),
 // without the HUD (the window's scripts take those shots: tests/*.uis)
 //
-//   --bilder DIR   at the play's marks: the market in the third person (the start), the same with the town hall behind
+//   --bilder DIR   at the play's marks: the market over the figure's shoulder (the start), the same with the town hall behind
 //                  (orte.jfs: anchor rathaus_portal), the open door (behind the figure, and from the market), the workshop
-//                  inside (behind the figure, and from the corridor), the figure at the bench, the car on the square (behind
-//                  it while it drives), each morning and evening, 1920 x 1080 (--res WxH)
-//   --bench        the GPU's time per frame at 1920 x 1080 in three views (the market behind the figure, the workshop, behind the
-//                  car), 240 frames after 60, median and 95th percentile (render3d's timestamps), morning
+//                  inside (behind the figure, and from the corridor), the figure at the bench, the figure walking into the
+//                  Hafnergasse to the car (the camera between the lane's walls), the car on the square (behind it while it
+//                  drives), each morning and evening, 1920 x 1080 (--res WxH)
+//   --bench        (messung.rs) the frame's time: the quarter loading, three views, the scripted play
 //   bild           the scene offscreen at 480 x 270 (SKIP without a GPU or the baked world): every cell shown, the door's leaves
-//                  found in their cell, the figure's place in the picture is not the sky's colour
+//                  found in their cell; the camera over the shoulder: the figure's chest left of the picture's middle (kamera.rs:
+//                  the pivot right of the head) and not the sky's colour there, the picture's middle beside it not the
+//                  figure's
 
 use alloc::format;
 use alloc::string::String;
@@ -17,7 +19,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::ablauf::{self, Schritt, Spieler};
+use game2_core::ablauf::{self, Spieler};
 use game2_core::gang::Gangwerk;
 use game2_core::spiel::{Spiel, DT};
 use gpu::{Access, Buffer, BufferDesc, BufferUsage, ColorAttachment, DataLayout, Device, DeviceDesc, GpuError, Layout, Load, MemoryKind, Texture, TextureDesc, TextureRegion, TextureUsage};
@@ -52,7 +54,15 @@ impl Off {
 
     /// one frame of the scene; `read`: copy it back and wait (rows without padding, RGBA)
     pub fn frame(&mut self, dev: &Device, v: &mut Szene, read: bool) -> gpu::Result<Option<Vec<u8>>> {
+        Ok(self.frame_zeiten(dev, v, read)?.0)
+    }
+
+    /// the same -> the picture, the microseconds of the scene's prepare (cells, figures, render3d's prepare) and of the rest
+    /// (record, submit, the wait for the GPU, the read back)
+    pub fn frame_zeiten(&mut self, dev: &Device, v: &mut Szene, read: bool) -> gpu::Result<(Option<Vec<u8>>, u64, u64)> {
+        let t0 = plat::time_us();
         v.prepare(self.w, self.h)?;
+        let t1 = plat::time_us();
         let mut e = dev.encoder()?;
         let color = ColorAttachment { view: self.color.view(), load: Load::Clear, clear: [0.0; 4], store: true, before: if self.used { Layout::CopySrc } else { Layout::Undefined }, after: Layout::CopySrc };
         v.record(&mut e, color)?;
@@ -68,7 +78,7 @@ impl Off {
             return Err(GpuError::Invalid("the GPU did not finish within 20 s"));
         }
         if !read {
-            return Ok(None);
+            return Ok((None, t1 - t0, plat::time_us() - t1));
         }
         let mut raw = vec![0u8; self.rb.size() as usize];
         self.rb.read(0, &mut raw)?;
@@ -76,7 +86,7 @@ impl Off {
         for y in 0..self.h as usize {
             img.extend_from_slice(&raw[y * self.stride as usize..y * self.stride as usize + (self.w * 4) as usize]);
         }
-        Ok(Some(img))
+        Ok((Some(img), t1 - t0, plat::time_us() - t1))
     }
 }
 
@@ -89,18 +99,18 @@ pub fn device() -> Result<Device, String> {
 }
 
 /// a game in the baked world and its scene on a device, every cell shown and its textures up
-struct Studio {
-    dev: Device,
-    s: Spiel,
-    sz: Szene,
-    off: Off,
-    vorher: Moment,
-    gang: Gangwerk,
-    leute: Vec<Gangwerk>,
+pub struct Studio {
+    pub dev: Device,
+    pub s: Spiel,
+    pub sz: Szene,
+    pub off: Off,
+    pub vorher: Moment,
+    pub gang: Gangwerk,
+    pub leute: Vec<Gangwerk>,
 }
 
 impl Studio {
-    fn neu(w: u32, h: u32) -> Result<Studio, String> {
+    pub fn neu(w: u32, h: u32) -> Result<Studio, String> {
         let dir = crate::welt::ordner().ok_or("keine gebackene Welt (python apps/game2/tools/welt.py)")?;
         let welt = Arc::new(Welt::laden(&dir)?);
         let (s, _) = crate::t_spiel::welt_spiel(&welt)?;
@@ -126,7 +136,7 @@ impl Studio {
     }
 
     /// the picture now from the game's state (the gaits stepped by a tick)
-    fn bild(&mut self, zeit: Tageszeit) {
+    pub fn bild(&mut self, zeit: Tageszeit) {
         let jetzt = Moment::von(&self.s);
         let g = self.sz.gang_takt().clone();
         self.gang.step(&g, if self.s.modus == game2_core::spiel::Modus::ZuFuss { self.s.tempo() } else { 0.0 }, DT);
@@ -164,7 +174,7 @@ fn speichern(dir: &str, name: &str, img: &[u8], w: u32, h: u32) -> bool {
     ok
 }
 
-fn aufloesung() -> (u32, u32) {
+pub fn aufloesung() -> (u32, u32) {
     crate::arg("--res").and_then(|r| {
         let (a, b) = r.split_once('x')?;
         Some((a.parse().ok()?, b.parse().ok()?))
@@ -193,8 +203,9 @@ pub fn run(dir: &str) -> i32 {
     let mut gesehen = 0;
     let orte = st.s.orte.clone();
     let ws = orte.werkstatt;
-    // the pictures at the marks and a few ticks after some of them (the car once it moves)
+    // the pictures at the marks and a few ticks after some of them (the car once it moves), and in the lane on the way to it
     let mut nach_auto: Option<u64> = None;
+    let mut gasse = false;
     while !p.fertig() && st.s.takt < 6 * 3600 {
         let e = p.eingabe(&st.s);
         while gesehen < p.marken.len() {
@@ -255,6 +266,22 @@ pub fn run(dir: &str) -> i32 {
             out(&format!("game2 --bilder: {x}\n"));
             return 1;
         }
+        // (walking into the lane: 3 m before the car's middle, on foot)
+        let a = orte.auto.ort;
+        if !gasse && st.s.modus == game2_core::spiel::Modus::ZuFuss && p.marken.iter().any(|m| m.0 == "schulden") && Vec3::new(st.s.ort().x - a.x, 0.0, st.s.ort().z - a.z).length() < 3.0 {
+            gasse = true;
+            for zeit in [Tageszeit::Morgen, Tageszeit::Abend] {
+                st.bild(zeit);
+                match st.schuss(12) {
+                    Ok(img) => {
+                        if !speichern(&dir, &format!("hafnergasse_{}", if zeit == Tageszeit::Morgen { "morgen" } else { "abend" }), &img, w, h) {
+                            fehler += 1;
+                        }
+                    }
+                    Err(_) => fehler += 1,
+                }
+            }
+        }
         if nach_auto.is_some_and(|t| st.s.takt == t) {
             for zeit in [Tageszeit::Morgen, Tageszeit::Abend] {
                 st.bild(zeit);
@@ -274,68 +301,6 @@ pub fn run(dir: &str) -> i32 {
         return 1;
     }
     if fehler == 0 { 0 } else { 1 }
-}
-
-/// --bench: the GPU's time per frame in three views
-pub fn bench() -> i32 {
-    let (w, h) = aufloesung();
-    let mut st = match Studio::neu(w, h) {
-        Ok(s) => s,
-        Err(e) => {
-            out(&format!("game2 --bench: {e}\n"));
-            return 1;
-        }
-    };
-    if let Some(q) = st.sz.quality() {
-        out(&format!("  Messung: {w} x {h}, Klasse {:?}, 240 Bilder nach 60, Morgen\n", q.class));
-    }
-    // the views: behind the figure on the market (the start), in the workshop, behind the car on the square
-    let schritte = ablauf::geschichte(&st.s.orte);
-    let mut p = Spieler::neu(schritte);
-    let mut gesehen = 0;
-    let mut ansichten: Vec<(&str, Moment)> = Vec::new();
-    while !p.fertig() && st.s.takt < 6 * 3600 {
-        let e = p.eingabe(&st.s);
-        while gesehen < p.marken.len() {
-            let m = p.marken[gesehen].0;
-            gesehen += 1;
-            if matches!(m, "auftrag" | "drinnen" | "gefahren") {
-                ansichten.push((m, Moment::von(&st.s)));
-            }
-        }
-        if p.fertig() {
-            break;
-        }
-        st.s.tick(&e);
-        let _ = Schritt::Warte(0);
-    }
-    for (name, m) in ansichten {
-        st.sz.bild.setzen(&st.s, &m, &m, 1.0, Gangwerk::default(), &[]);
-        st.sz.bild.zeit = Tageszeit::Morgen;
-        if let Some(sc) = st.sz.scene_mut() {
-            sc.set_stats(true);
-            let _ = sc.take_stats();
-        }
-        for _ in 0..300 {
-            if st.off.frame(&st.dev, &mut st.sz, false).is_err() {
-                return 1;
-            }
-        }
-        let Some(sc) = st.sz.scene_mut() else { return 1 };
-        sc.collect_stats();
-        let stats = sc.take_stats();
-        sc.set_stats(false);
-        // (the first 60 frames of the view warm up: its exposure settles)
-        let mut t: Vec<f64> = stats.iter().skip(60).filter_map(|x| x.stamps.map(|a| a[3] - a[0])).collect();
-        t.sort_by(|a, b| a.total_cmp(b));
-        if t.is_empty() {
-            out(&format!("  {name}: keine Zeitstempel\n"));
-            continue;
-        }
-        let (med, p95) = (t[t.len() / 2], t[(t.len() * 95 / 100).min(t.len() - 1)]);
-        out(&format!("  {name:<9} GPU {med:6.2} ms Median, {p95:6.2} ms 95. Perzentil ({:.0} Bilder/s), {} Instanzen\n", 1000.0 / med, st.sz.instanzen()));
-    }
-    0
 }
 
 /// the group bild
@@ -362,13 +327,22 @@ pub fn test(c: &mut Ctx) {
     c.check(st.sz.stats.tuer_teile >= 5, || format!("{} Teile der Türflügel in ihrer Zelle gefunden", st.sz.stats.tuer_teile));
     match img {
         Ok(img) => {
-            // the figure stands in the middle of the lower half: not the sky's colour there
+            // the figure's chest (1.25 m over its feet) where the view puts it: left of the middle, not the sky's colour
             let (w, h) = (480usize, 270usize);
+            let v = st.sz.bild.ansicht;
+            let brust = st.s.ort() + Vec3::new(0.0, 1.25, 0.0) - v.eye;
+            let (x, y, z) = (brust.dot(v.right()), brust.dot(v.up), brust.dot(v.forward));
+            let (s, co) = physics::math::sincos(0.5 * st.sz.bild.fov);
+            let t = s / co;
+            let px_x = ((x / (z * t * w as f64 / h as f64) + 1.0) * 0.5 * w as f64) as i64;
+            let px_y = ((1.0 - y / (z * t)) * 0.5 * h as f64) as i64;
+            c.check(z > 1.0 && px_x > w as i64 / 4 && px_x < w as i64 * 47 / 100 && px_y > 0 && px_y < h as i64, || format!("die Brust der Figur bei Pixel ({px_x}, {px_y}), {z:.2} m vor dem Auge: nicht links der Bildmitte"));
             let px = |x: usize, y: usize| &img[(y * w + x) * 4..(y * w + x) * 4 + 3];
-            let mitte = px(w / 2, h * 3 / 4);
             let himmel = px(w / 2, 2);
-            let d: i32 = mitte.iter().zip(himmel).map(|(a, b)| (*a as i32 - *b as i32).abs()).sum();
-            c.check(d > 40, || format!("die Figur nicht zu sehen: {mitte:?} gegen den Himmel {himmel:?}"));
+            let fig = px(px_x.clamp(0, w as i64 - 1) as usize, px_y.clamp(0, h as i64 - 1) as usize);
+            let d: i32 = fig.iter().zip(himmel).map(|(a, b)| (*a as i32 - *b as i32).abs()).sum();
+            c.check(d > 40, || format!("die Figur nicht zu sehen: {fig:?} gegen den Himmel {himmel:?}"));
+            c.note(&format!("die Brust der Figur bei Pixel ({px_x}, {px_y}) von {w} x {h}"));
         }
         Err(e) => {
             c.check(false, || e);

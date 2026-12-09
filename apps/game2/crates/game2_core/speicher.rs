@@ -12,7 +12,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use game::save::{Reader, SaveBuilder, SaveError, SaveFile, Writer};
-use game::story::{DialogRunner, STATE_TAG, STATE_VERSION};
+use game::story::dialog::Stmt;
+use game::story::{DialogRunner, DialogStep, STATE_TAG, STATE_VERSION};
 use physics::{CharacterState, Iso, Quat, Vec3, VehicleInput};
 
 use crate::spiel::{fluegel_iso, Anzeige, Gespraech, Meldung, Modus, Spiel};
@@ -21,7 +22,9 @@ use crate::spiel::{fluegel_iso, Anzeige, Gespraech, Meldung, Modus, Spiel};
 pub const APP: [u8; 4] = *b"SPL2";
 pub const VERSION: u32 = 1;
 const TAG: [u8; 4] = *b"SPIE";
-const TAG_VERSION: u16 = 1;
+/// (2: after wave 4, the camera over the shoulder: its shoulder, the feet's height it follows, the spring arm's ticks; a
+/// save of version 1 starts them from the figure)
+const TAG_VERSION: u16 = 2;
 
 fn schreib_strs(w: &mut Writer, v: &[String]) {
     w.u32(v.len() as u32);
@@ -54,6 +57,11 @@ fn schreiben(s: &Spiel, w: &mut Writer) {
     w.f64(s.kamera.pitch);
     w.f64(s.kamera.distance);
     w.f64(s.kamera_abstand);
+    w.f64(s.kamera_seite);
+    w.f64(s.kamera_hoehe);
+    w.u32(s.kamera_halten);
+    w.u32(s.kamera_halten_seite);
+    w.bool(s.kamera_nah);
     w.bool(s.tuer.offen);
     w.f64(s.tuer.auf);
     w.bool(s.tuer.aufgeschlossen);
@@ -112,13 +120,15 @@ struct Gelesen {
     figur: CharacterState,
     gier: f64,
     kamera: [f64; 4],
+    /// (version 2) shoulder, height, the two spring ticks, near; None in a save of version 1
+    schulter: Option<(f64, f64, u32, u32, bool)>,
     tuer: (bool, f64, bool),
     auto: (Iso, Vec3, Vec3, i32, u32),
     meldung: Option<Meldung>,
     gespraech: Option<Gespraech>,
 }
 
-fn lesen(r: &mut Reader<'_>, dialoge: usize) -> Result<Gelesen, SaveError> {
+fn lesen(r: &mut Reader<'_>, version: u16, dialoge: usize) -> Result<Gelesen, SaveError> {
     let takt = r.u64()?;
     let modus = match r.u8()? {
         0 => Modus::ZuFuss,
@@ -133,6 +143,7 @@ fn lesen(r: &mut Reader<'_>, dialoge: usize) -> Result<Gelesen, SaveError> {
     figur.grounded = grounded;
     let gier = r.finite()?;
     let kamera = [r.finite()?, r.finite()?, r.finite()?, r.finite()?];
+    let schulter = if version >= 2 { Some((r.finite()?, r.finite()?, r.u32()?, r.u32()?, r.bool()?)) } else { None };
     let tuer = (r.bool()?, r.finite()?, r.bool()?);
     let pos = r.vec3()?;
     let q = Quat::new(r.finite()?, r.finite()?, r.finite()?, r.finite()?);
@@ -160,7 +171,32 @@ fn lesen(r: &mut Reader<'_>, dialoge: usize) -> Result<Gelesen, SaveError> {
         None
     };
     r.end()?;
-    Ok(Gelesen { takt, modus, figur, gier, kamera, tuer: (tuer.0, tuer.1.clamp(0.0, 1.0), tuer.2), auto: (Iso::new(pos, q), lin, ang, gang as i32, frei), meldung, gespraech })
+    Ok(Gelesen { takt, modus, figur, gier, kamera, schulter, tuer: (tuer.0, tuer.1.clamp(0.0, 1.0), tuer.2), auto: (Iso::new(pos, q), lin, ang, gang as i32, frei), meldung, gespraech })
+}
+
+/// what a dialog that runs shows, from the dialog as the game has it now (not from the save): the line the runner showed
+/// last (the statement before its place), or the answers its open choice offers on the loaded story.  A save of an older
+/// version shows the texts of this one (S13: the great-uncle's name changed after wave 4).  None: the runner's place is no
+/// line of this dialog (the save's own text stays)
+fn anzeige_jetzt(s: &Spiel, g: &Gespraech) -> Option<Anzeige> {
+    let d = &s.inhalt.dialoge.get(g.dialog)?.1;
+    if g.laeufer.choosing.is_some() {
+        let mut r = g.laeufer;
+        let mut story = s.story.clone();
+        return match r.next(d, &mut story) {
+            DialogStep::Choose(a) => Some(Anzeige::Wahl(a.iter().map(|t| t.text.clone()).collect())),
+            _ => None,
+        };
+    }
+    let node = d.nodes.get(g.laeufer.node as usize)?;
+    let (stmt, _) = node.stmts.get((g.laeufer.pc as usize).checked_sub(1)?)?;
+    match stmt {
+        Stmt::Line { speaker, text, .. } => {
+            let name = d.speaker(speaker).and_then(|sp| sp.name.as_ref()).map_or_else(|| speaker.clone(), |n| n.text.clone());
+            Some(Anzeige::Zeile { sprecher: name, text: text.text.clone() })
+        }
+        _ => None,
+    }
 }
 
 /// a save laid over the game (see the module header) -> Err without a change when the bytes are not a save of this game
@@ -170,7 +206,10 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
         return Err(format!("ein Spielstand einer neueren Version ({})", f.version));
     }
     let eigen = f.need(TAG).map_err(|e| format!("{e}"))?;
-    let g = lesen(&mut eigen.reader(), s.inhalt.dialoge.len()).map_err(|e| format!("{e}"))?;
+    if eigen.version > TAG_VERSION {
+        return Err(format!("ein Spielstand einer neueren Version (Abschnitt {})", eigen.version));
+    }
+    let g = lesen(&mut eigen.reader(), eigen.version, s.inhalt.dialoge.len()).map_err(|e| format!("{e}"))?;
     // the story first: a refused read leaves it as it was
     let st = f.need(STATE_TAG).map_err(|e| format!("{e}"))?;
     let mut story = s.story.clone();
@@ -185,6 +224,12 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     s.kamera.pitch = g.kamera[1];
     s.kamera.distance = g.kamera[2];
     s.kamera_abstand = g.kamera[3];
+    let (seite, hoehe, halten, halten_seite, nah) = g.schulter.unwrap_or((crate::kamera::SEITE, g.figur.position.y, crate::kamera::HALTEN, crate::kamera::HALTEN, false));
+    s.kamera_seite = seite;
+    s.kamera_hoehe = hoehe;
+    s.kamera_halten = halten;
+    s.kamera_halten_seite = halten_seite;
+    s.kamera_nah = nah;
     s.tuer.offen = g.tuer.0;
     s.tuer.auf = g.tuer.1;
     s.tuer.aufgeschlossen = g.tuer.2;
@@ -200,13 +245,21 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     s.wagen.frei = frei;
     s.sim.set_vehicle_input(s.wagen.fahrzeug, VehicleInput { throttle: 0.0, brake: 0.0, steer: 0.0, gear: gang, handbrake: if g.modus == Modus::ZuFuss { 1.0 } else { 0.0 } });
     s.meldung = g.meldung;
-    s.gespraech = g.gespraech;
+    s.gespraech = g.gespraech.map(|mut gs| {
+        gs.anzeige = anzeige_jetzt(s, &gs).unwrap_or(gs.anzeige);
+        gs
+    });
     s.hinweis = None;
     s.ereignisse.clear();
-    let ziel = match s.modus {
-        Modus::ZuFuss => crate::spiel::schulter(s.figur.position, s.kamera.yaw),
-        Modus::ImAuto => iso.pos + Vec3::new(0.0, 0.9, 0.0),
+    // the camera's limits as on foot or in the car, the pivot from the restored state
+    let auto = s.modus == Modus::ImAuto;
+    s.kamera.min_distance = if auto { 3.0 } else { crate::kamera::ARM_MIN };
+    s.kamera.max_distance = if auto { 14.0 } else { crate::kamera::ARM_MAX };
+    s.kamera.pitch_min = if auto { -1.1 } else { crate::kamera::NICK_MIN };
+    s.kamera.pitch_max = if auto { 0.4 } else { crate::kamera::NICK_MAX };
+    s.kamera.target = match s.modus {
+        Modus::ZuFuss => s.drehpunkt(s.kamera.yaw, s.kamera_seite),
+        Modus::ImAuto => iso.pos + Vec3::new(0.0, crate::kamera::AUTO_DREHPUNKT, 0.0),
     };
-    s.kamera.target = ziel;
     Ok(())
 }

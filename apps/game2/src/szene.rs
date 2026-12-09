@@ -79,10 +79,11 @@ pub fn laden() -> Loading {
     }
 }
 
-/// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
-fn sofort() -> bool {
-    !matches!(laden(), Loading::Background)
-}
+/// (after wave 4, the frame times) at most about this many bytes of textures go up a frame while cells stream in (CellScene's
+/// budget of wave 4b; one texture always goes): the window's frames while the quarter loads around the figure.  1.5 MB is
+/// about one texture of 1024 texels in BC7 with its levels; wave 4b measured its worst frame over the style sample 51.2 ms
+/// without, 5.8 to 15.6 ms with it and the arrays reserved (game2 --bench, "Laden", measures it here)
+pub const TEXTUR_BUDGET: u64 = 1_500_000;
 
 /// the time of day
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -137,11 +138,14 @@ fn norm(v: [f64; 3]) -> [f64; 3] {
 }
 
 /// the picture of style 1 at the GPU's Quality: sun with soft shadows over the cascades, sky light, ambient occlusion,
-/// HDR with automatic exposure, bloom, a gentle grade, FXAA
+/// HDR with automatic exposure, bloom, a gentle grade, FXAA.  (After wave 4, the frame times) the cascades test their casters
+/// against the view swept toward the sun (wave 4b, Scene::set_shadow_casters: exact, the same picture; game2 --bench
+/// --bench-teil vergleich measures it on the scripted play)
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     s.set_sun(&Sun { direction: norm(l.sonne), color: l.farbe, ambient: [0.0; 3] });
     let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
     s.set_shadows(Some(&Shadows { distance: 60.0, split: 0.75, reach: 120.0, ..base }))?;
+    s.set_shadow_casters(true);
     let mut sl = SkyLight::new(l.himmel, l.boden);
     sl.glow = l.glanz;
     s.set_sky_light(Some(&sl))?;
@@ -189,7 +193,7 @@ pub struct Bild {
     pub ansicht: View,
     /// the vertical field of view (radians)
     pub fov: f64,
-    /// the figure (None while it drives)
+    /// the figure (None while it drives, and while the camera's eye is so near it that it would look into it)
     pub figur: Option<Figurbild>,
     pub leute: Vec<Figurbild>,
     pub auto: Iso,
@@ -255,7 +259,7 @@ impl Bild {
         let fwd = a.blick.lerp(b.blick, k).normalize_or_zero();
         self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: b.hoch };
         let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
-        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
+        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
         for (i, p) in s.leute.iter().enumerate() {
             if let (Some(g), Some(fb)) = (leute.get(i), self.leute.get_mut(i)) {
                 *fb = Figurbild { ort: p.ort, gier: p.gier, gang: *g };
@@ -277,6 +281,10 @@ pub struct Stats {
     pub waiting: u32,
     /// the door's leaves found in its cell
     pub tuer_teile: u32,
+    /// the last frame: textures and cells put up, their triangles (CellScene's updates of that frame added up)
+    pub textures_up: u32,
+    pub cells_up: u32,
+    pub triangles_up: u64,
 }
 
 /// one skinned figure on the GPU with its pose
@@ -336,6 +344,11 @@ pub struct Szene {
     gd: GangDaten,
     /// the gait's clips without a skeleton: their lengths, speeds and strides (what a Gangwerk steps by)
     takt: Gang,
+    /// how cells and textures load (laden(): threads in the window, in frames offscreen and in scripts)
+    laden: Loading,
+    /// the cells' textures go up within TEXTUR_BUDGET a frame and the renderer's arrays are reserved for all of them first
+    /// (false: as in wave 4a, every texture that is ready at once, the arrays growing as they come; game2 --bench compares)
+    pub budget: bool,
     gpu: Option<Gpu>,
     /// the last error of the GPU's side (the window shows it)
     pub fehler: Option<String>,
@@ -430,11 +443,16 @@ impl Szene {
     /// the scene of the baked world, or (None) of the replica with its boxes (static bodies of a Simulation in the layer
     /// EBENE_WELT: welt::nachbau)
     pub fn neu(welt: Option<Arc<Welt>>, orte: Arc<Orte>, nachbau: Option<&Simulation>) -> Result<Szene, String> {
+        Szene::mit_laden(welt, orte, nachbau, laden())
+    }
+
+    /// the same with a way of loading of its own (game2 --bench: the window's threads offscreen)
+    pub fn mit_laden(welt: Option<Arc<Welt>>, orte: Arc<Orte>, nachbau: Option<&Simulation>, laden: Loading) -> Result<Szene, String> {
         let gd = GangDaten::eingebaut()?;
         let (innen, streamer) = match &welt {
             Some(w) => {
                 let params = StreamParams { load_radius: 260.0, unload_radius: 380.0, ..StreamParams::default() };
-                (Some(Innen::aus(&w.werkstatt, &orte)?), Some(Streamer::new(&w.pack, &w.zellen(), params, laden())))
+                (Some(Innen::aus(&w.werkstatt, &orte)?), Some(Streamer::new(&w.pack, &w.zellen(), params, laden)))
             }
             None => (None, None),
         };
@@ -449,7 +467,12 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), bild, stats: Stats::default(), innen, gd, takt, gpu: None, fehler: None })
+        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), bild, stats: Stats::default(), innen, gd, takt, laden, budget: true, gpu: None, fehler: None })
+    }
+
+    /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
+    fn sofort(&self) -> bool {
+        !matches!(self.laden, Loading::Background)
     }
 
     /// the gait for stepping a Gangwerk
@@ -518,7 +541,12 @@ impl Szene {
             return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None });
         };
         // the cells: every live one again (a new device)
-        let mut cells = CellScene::new(&welt.pack, &welt.zellen(), laden(), &r);
+        let mut cells = CellScene::new(&welt.pack, &welt.zellen(), self.laden, &r);
+        if self.budget {
+            // (the arrays at their full size at once instead of doubled and copied while the cells come; the bake's size)
+            cells.set_bytes_per_update(TEXTUR_BUDGET);
+            cells.reserve_textures(&mut r, welt.tex).map_err(|x| e("Texturen", x))?;
+        }
         if let Some(st) = &self.streamer {
             for id in st.live() {
                 if let Some(c) = st.cell(id) {
@@ -608,6 +636,7 @@ impl Szene {
 
     /// everything into the scene for a frame of w x h
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
+        let sofort = self.sofort();
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
         // the cells
         if let (Some(cells), Some(st)) = (g.cells.as_mut(), self.streamer.as_ref()) {
@@ -615,15 +644,20 @@ impl Szene {
                 cells.apply(&ev, st, &mut g.r, &mut g.s)?;
             }
             let mut cs = cells.update(st, &mut g.r, &mut g.s)?;
+            let (mut tex, mut zellen, mut dreiecke) = (cs.textures_up, cs.cells_up, cs.triangles_up);
             // (a script's headless run draws only for its shots, offscreen pictures want everything: there the cells that
             // wait for textures come in at once)
             let mut n = 0;
-            while cs.waiting > 0 && sofort() && n < 400 {
+            while cs.waiting > 0 && sofort && n < 400 {
                 cs = cells.update(st, &mut g.r, &mut g.s)?;
+                tex += cs.textures_up;
+                zellen += cs.cells_up;
+                dreiecke += cs.triangles_up;
                 n += 1;
             }
             self.stats.cells = cs.shown;
             self.stats.waiting = cs.waiting;
+            (self.stats.textures_up, self.stats.cells_up, self.stats.triangles_up) = (tex, zellen, dreiecke);
         }
         // the light of the time of day
         if g.zeit != Some(self.bild.zeit) {

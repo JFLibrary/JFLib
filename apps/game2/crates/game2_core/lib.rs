@@ -8,6 +8,8 @@
 //              the people, the bounds
 //   gang       standing, walking and running as lib/anim clips from gang.jfs, blended by speed, the feet on the ground
 //   inhalt     items, quests, dialogs and the use rules of the workshop from their text files (lib/game's story)
+//   kamera     the camera over the shoulder (S14): the pivot right of the head, free look, the spring arm against
+//              walls, the swing back behind the car
 //   welt       the static world in the Simulation: the cells' collision without the door's leaves, the furniture,
 //              the bounds; a replica of the market around the workshop for tests without the baked world
 //   spiel      Spiel: the figure, the camera, the door, the car, the people, the things to use, the story, the
@@ -27,6 +29,8 @@ pub mod daten;
 pub mod gang;
 /// the story's content
 pub mod inhalt;
+/// the camera over the shoulder
+pub mod kamera;
 /// the places in the town
 pub mod orte;
 /// saved games

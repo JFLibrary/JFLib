@@ -5,7 +5,8 @@
 # walking and running on the figure's legs and, with the baked world, on its 56 bones: the loop closes, the lower foot on the
 # ground, the weights by speed), spiel (the scripted play in the replica of the market: the coachman's watch from the job to the
 # pay, the door, the bench, the drawers, the ledger, the creditor, the car; the closed door stops the figure, the door does not
-# shut on it, no getting out of a moving car; the same checksum twice), speichern (a save at every mark laid over a new game and
+# shut on it, no getting out of a moving car; the same checksum twice), kamera (the camera over the shoulder, after wave 4: framing,
+# free look, walls, the figure hidden near the eye, steps, the car), speichern (a save at every mark laid over a new game and
 # played on: the same state as without saving; damaged saves refused), welt (the same play in the baked market: its collision
 # without the door's leaves, the workshop's furniture), menu (every text in German and English, their characters in the fonts)
 # and bild (the baked world offscreen).  welt and bild need the baked world (python apps/game2/tools/welt.py: SKIP without it);

@@ -5,7 +5,7 @@
 //               answer or "go on", the car's handbrake
 //   Spiel       the Simulation (the static world the window or the tests put in; the door's two leaves as kinematic
 //               boxes; the car: a chassis with a lib/physics vehicle; the people as fixed capsules), the figure (lib/physics'
-//               character controller), the camera (lib/game's Follow, behind the figure or the car), what can be used
+//               character controller), the camera (kamera.rs: over the shoulder, behind the car), what can be used
 //               (lib/game's Usable in a World: the door, the people, the car, the workshop's things), the story (lib/game:
 //               money, items, quests, flags), the dialog that runs, the message of the moment, the hint under the gaze
 //
@@ -15,7 +15,7 @@
 // towards open or shut; (5) the Simulation steps (the car and the leaves); (6) on foot: the hint under the gaze
 // (lib/game's pick from the camera, reach from the figure's head) and a press of "use" (the door, a person: a dialog,
 // the car: in, a thing of the workshop: the rules of benutzen.txt); in the car "use" gets out; (7) the story's quests
-// (Story::update) and its events as messages; (8) the camera follows.
+// (Story::update) and its events as messages; (8) the camera follows (kamera.rs: the pivot, the spring arm).
 
 use alloc::format;
 use alloc::string::String;
@@ -31,6 +31,7 @@ use physics::{BodyId, CharacterController, CharacterInput, CharacterParams, Char
               VehicleInput, VehicleParams, WheelParams};
 
 use crate::inhalt::Inhalt;
+use crate::kamera;
 use crate::orte::Orte;
 use crate::welt::{Nutzding, EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
 
@@ -67,12 +68,6 @@ pub fn figur_params() -> CharacterParams {
 pub const KOPF: f64 = 1.62;
 /// how far the figure reaches with "use" from its head
 pub const REICHWEITE: f64 = 2.2;
-/// the camera looks over the figure's right shoulder: its target this far right of the head (so the figure does not hide
-/// what it looks at)
-pub const SCHULTER: f64 = 0.42;
-/// the camera behind the figure and behind the car
-pub const ABSTAND_FIGUR: f64 = 3.0;
-pub const ABSTAND_AUTO: f64 = 7.0;
 /// how fast the figure turns towards where it goes (rad/s)
 pub const DREHEN: f64 = 9.0;
 /// the door opens or shuts in this many seconds; its leaves open 88 degrees
@@ -101,6 +96,8 @@ pub struct Eingabe {
     /// the camera's turn this tick (radians; right and down positive, as lib/game's look)
     pub blick_x: f64,
     pub blick_y: f64,
+    /// the player holds the view (the right mouse button, the pad's right stick): in the car it does not swing back
+    pub umsehen: bool,
     /// zoom notches (the wheel)
     pub zoom: f64,
     /// "use" pressed this tick
@@ -203,9 +200,19 @@ pub struct Spiel {
     pub figur: CharacterState,
     /// the figure's yaw (where its body faces)
     pub gier: f64,
+    /// yaw, pitch, the arm's wanted length (the wheel), the pivot as target (kamera.rs)
     pub kamera: Follow,
-    /// the camera's distance after the pull in front of walls (the window draws from there)
+    /// the arm's length after the spring arm (the window draws from there)
     pub kamera_abstand: f64,
+    /// the shoulder (the pivot right of the head) after the spring arm
+    pub kamera_seite: f64,
+    /// the feet's height as the pivot follows it (a spring over steps)
+    pub kamera_hoehe: f64,
+    /// ticks since the arm and the shoulder were last pulled in (they ease out after kamera::HALTEN)
+    pub kamera_halten: u32,
+    pub kamera_halten_seite: u32,
+    /// the eye is so near the figure that the window hides it
+    pub kamera_nah: bool,
     pub modus: Modus,
     pub tuer: Tuer,
     pub wagen: Wagen,
@@ -285,12 +292,6 @@ pub fn gier_von_iso(iso: &Iso) -> f64 {
     atan2(-f.x, -f.z)
 }
 
-/// the camera's target behind a figure whose feet are at `fuss`, the camera turned by `yaw`: over the right shoulder
-pub fn schulter(fuss: Vec3, yaw: f64) -> Vec3 {
-    let (_, rechts, _) = game::camera::basis(yaw, 0.0);
-    fuss + Vec3::new(0.0, KOPF, 0.0) + rechts * SCHULTER
-}
-
 /// the text of a counter shown as money ("12,50")
 pub fn geld(v: i64) -> String {
     format_money(v, ',')
@@ -344,21 +345,26 @@ impl Spiel {
         }
         let story = inhalt.anfang();
         let s = orte.start;
-        let mut kamera = Follow::new(schulter(s.ort, s.gier), ABSTAND_FIGUR);
+        let mut kamera = Follow::new(s.ort, kamera::ARM);
         kamera.yaw = s.gier;
-        kamera.pitch = -0.22;
-        kamera.min_distance = 0.8;
-        kamera.max_distance = 12.0;
-        kamera.pitch_min = -1.1;
-        kamera.pitch_max = 0.6;
-        Spiel {
+        kamera.pitch = kamera::NICK;
+        kamera.min_distance = kamera::ARM_MIN;
+        kamera.max_distance = kamera::ARM_MAX;
+        kamera.pitch_min = kamera::NICK_MIN;
+        kamera.pitch_max = kamera::NICK_MAX;
+        let mut spiel = Spiel {
             takt: 0,
             sim,
             ctl: CharacterController::new(figur_params()),
             figur: CharacterState::new(s.ort),
             gier: s.gier,
             kamera,
-            kamera_abstand: ABSTAND_FIGUR,
+            kamera_abstand: kamera::ARM,
+            kamera_seite: kamera::SEITE,
+            kamera_hoehe: s.ort.y,
+            kamera_halten: 0,
+            kamera_halten_seite: 0,
+            kamera_nah: false,
             modus: Modus::ZuFuss,
             tuer: Tuer { offen: false, auf: 0.0, aufgeschlossen: false, koerper },
             wagen: Wagen { koerper: kw, fahrzeug, gang: 1, frei: 0 },
@@ -373,7 +379,9 @@ impl Spiel {
             ereignisse: Vec::new(),
             orte,
             inhalt,
-        }
+        };
+        spiel.kamera_setzen();
+        spiel
     }
 
     /// the figure's feet
@@ -496,8 +504,8 @@ impl Spiel {
         // (7) the story
         self.story.update();
         self.geschichte();
-        // (8) the camera's target and its pull in front of walls
-        self.kamera_folgen(!reden && (e.blick_x != 0.0 || e.blick_y != 0.0));
+        // (8) the camera's pivot and its spring arm
+        self.kamera_folgen(!reden && (e.umsehen || e.blick_x != 0.0 || e.blick_y != 0.0));
         self.takt += 1;
     }
 
@@ -548,36 +556,6 @@ impl Spiel {
         self.sim.set_vehicle_input(self.wagen.fahrzeug, ein);
     }
 
-    fn kamera_folgen(&mut self, gedreht: bool) {
-        match self.modus {
-            Modus::ZuFuss => {
-                self.kamera.target = schulter(self.figur.position, self.kamera.yaw);
-            }
-            Modus::ImAuto => {
-                let l = self.auto_lage();
-                self.kamera.target = l.pos + Vec3::new(0.0, 0.9, 0.0);
-                // behind the car unless the player turned the camera in the last second
-                if gedreht {
-                    self.wagen.frei = TAKTE;
-                } else if self.wagen.frei > 0 {
-                    self.wagen.frei -= 1;
-                } else {
-                    let ziel = gier_von_iso(&l);
-                    let d = wrap_angle(ziel - self.kamera.yaw);
-                    let max = 2.0 * DT;
-                    self.kamera.yaw = wrap_angle(self.kamera.yaw + clamp(d, -max, max));
-                }
-            }
-        }
-        // the eye in front of what is in the way (the figure has no body; the car's chassis is left out while driving)
-        let filter = match self.modus {
-            Modus::ZuFuss => Filter::mask(EBENE_WELT | EBENE_TUER),
-            Modus::ImAuto => Filter::mask(EBENE_WELT | EBENE_TUER).excluding(self.wagen.koerper),
-        };
-        let (_, d) = self.kamera.view_in(self.sim.world(), &filter, 0.2);
-        self.kamera_abstand = d;
-    }
-
     /// a press of "use" on an action
     pub fn benutzen(&mut self, aktion: &str) {
         if aktion == "tuer" {
@@ -623,8 +601,13 @@ impl Spiel {
         self.modus = Modus::ImAuto;
         self.wagen.gang = 1;
         self.wagen.frei = 0;
-        self.kamera.distance = ABSTAND_AUTO;
-        self.kamera.pitch = -0.2;
+        self.kamera.min_distance = 3.0;
+        self.kamera.max_distance = 14.0;
+        self.kamera.distance = kamera::ABSTAND_AUTO;
+        self.kamera.pitch = kamera::NICK_AUTO;
+        self.kamera.pitch_min = -1.1;
+        self.kamera.pitch_max = 0.4;
+        self.kamera_setzen();
         self.figur.velocity = Vec3::ZERO;
         self.ereignisse.push(Ereignis::Eingestiegen);
     }
@@ -652,8 +635,14 @@ impl Spiel {
                 self.gier = gier_von_iso(&l);
                 self.modus = Modus::ZuFuss;
                 self.sim.set_vehicle_input(self.wagen.fahrzeug, VehicleInput { throttle: 0.0, brake: 1.0, steer: 0.0, gear: 0, handbrake: 1.0 });
-                self.kamera.distance = ABSTAND_FIGUR;
-                self.kamera.pitch = -0.22;
+                self.kamera.min_distance = kamera::ARM_MIN;
+                self.kamera.max_distance = kamera::ARM_MAX;
+                self.kamera.distance = kamera::ARM;
+                self.kamera.pitch = kamera::NICK;
+                self.kamera.pitch_min = kamera::NICK_MIN;
+                self.kamera.pitch_max = kamera::NICK_MAX;
+                self.kamera.yaw = self.gier;
+                self.kamera_setzen();
                 self.ereignisse.push(Ereignis::Ausgestiegen);
                 return true;
             }
