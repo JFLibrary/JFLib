@@ -1,0 +1,22 @@
+// Eine Pflanze nach Art und Samen (Spiel 2, Welle 4b): was modeltool --park für jede Spielart baut.
+//   modeltool pflanze.jfs --param art=linde --param samen=2     Arten: linde, kastanie, platane, apfel, birne, busch, hecke, gras
+let pf = import("pflanzen.jfs")
+pf.materialien()
+let art = params.get("art", "linde")
+let samen = params.get("samen", 1)
+let teile = []
+if art == "busch" {
+  teile = pf.busch(samen)
+} else if art == "hecke" {
+  teile = pf.hecke(6.0, samen)
+} else if art == "gras" {
+  teile = pf.gras(samen)
+} else {
+  teile = pf.baum(art, samen)
+}
+model.name("Pflanze ${art} ${samen}")
+for t in teile {
+  model.add(t.m, t.mat, t.name)
+}
+model.budget(40000)
+model.expect_fit()

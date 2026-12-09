@@ -96,7 +96,7 @@ wait 200
 expect #1048588 text "citymap.jfs"
 click button:"Speichern"
 wait 300
-expect text:"Exportiert: citymap.jfs (2057 Bytes; 4 Befunde im Plan)" exists
+expect text:"Exportiert: citymap.jfs (2472 Bytes; 4 Befunde im Plan)" exists
 cmd 6
 wait 200
 expect #1048588 text "gamecad-draw.png"

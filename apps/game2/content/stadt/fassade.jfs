@@ -187,7 +187,10 @@ fn laden(x0, x1, s, y_sturz, y_max, oe, o = {}) {
   let sh = math.min(0.5, y_max - 0.1 - ya)
   assert(sh >= 0.26, "Laden: kein Platz für das Schild (${sh} m)")
   let yt = ya + sh
-  for p in schild("laden", x0 + 0.12, x1 - 0.12, ya, sh, o.name, 0.03, {tafel: o.tafel}) { t.push(p) }
+  // (ohne Namen keine Tafel: lieber keine als eine leere; die Wand bleibt zwischen Architrav und Gesims)
+  if o.name != nil && o.name != "" {
+    for p in schild("laden", x0 + 0.12, x1 - 0.12, ya, sh, o.name, 0.03, {tafel: o.tafel}) { t.push(p) }
+  }
   let ge0 = o.ende_links ?? false ? x0 - 0.15 : x0
   let ge1 = o.ende_rechts ?? false ? x1 + 0.15 : x1
   t.push(ht.teil(ht.kiste(ge0, yt, -0.02, ge1, yt + 0.1, 0.24).bevel(0.025, 2).uv(1), holz, "gesims"))
@@ -232,7 +235,7 @@ fn werkstatt(x, w, h, y_max, o = {}) {
   let r = tuer(x, 0.0, w, h, {holz: o.tor ?? "tor", zarge: o.holz ?? "rahmen_braun", fluegel: 2, flur: o.flur ?? 1.6, stein: o.stein})
   for p in r.teile { t.push(p) }
   let oben = h + tuer_oben({stein: o.stein})
-  if o.name != nil && y_max - oben - 0.08 >= 0.3 {
+  if o.name != nil && o.name != "" && y_max - oben - 0.08 >= 0.3 {
     let sh = math.min(0.42, y_max - oben - 0.08)
     for p in schild("werkstatt", x - 0.1, x + w + 0.1, oben + 0.04, sh, o.name, 0.0, {tafel: o.tafel}) { t.push(p) }
   }
@@ -297,8 +300,12 @@ fn giebelfeld(B, hg, o = {}) {
   if n > 0 && top > yf + fh + 0.35 {
     let x_l = innen(yf + fh)                                  // so weit links beginnt der freie Platz in der Höhe des Sturzes
     let x_r = B - x_l
+    // (Welle 4c) in einem schmalen Giebel passen links und rechts des Mittelständers keine zwei Fenster: dann eines in
+    // der Mitte ohne Ständer, oder keines
+    let schmal = mitte && 2 * (fw + 0.25) > x_r - x_l - ht.B - 0.12
+    if schmal { mitte = false }
     let frei = x_r - x_l - (mitte ? ht.B + 0.12 : 0)
-    let k = n
+    let k = schmal ? math.min(n, 1) : n
     while k > 0 && k * (fw + 0.25) > frei { k -= 1 }
     if k > 0 {
       if mitte {
@@ -322,6 +329,8 @@ fn giebelfeld(B, hg, o = {}) {
   }
   // eine Luke oben, wenn Platz ist (über dem Kehlriegel)
   let yr = math.min(top * 0.55, yf + fh + 0.45)
+  // (Welle 4c) in niedrigen Giebeln nicht über die Fenster: dann höher oder keiner
+  if len(off) > 0 { yr = math.max(yr, yf + fh + 0.1 + ht.B * 0.5) }
   let schicht = [geom.extrude(poly, ht.PUTZ).move(0, 0, -ht.PUTZ / 2)]
   for c in ht.loecher(off, -ht.PUTZ - 0.05, 0.05) { schicht.push(c) }
   t.push(ht.teil(geom.difference(schicht), o.putz, "giebel"))

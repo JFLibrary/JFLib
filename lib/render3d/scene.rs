@@ -437,10 +437,15 @@ pub(crate) struct List {
     pub wide: bool,
     /// its draw record
     pub record: u32,
+    /// (GAME2 wave 4b) its mesh is an impostor: drawn by the impostor pipelines
+    pub imp: bool,
 }
 
 /// a slot in no list (none settled yet)
 const NO_LIST: u32 = u32::MAX;
+
+/// (GAME2 wave 4b) a faded entry of a visible list keeps its slot in the low 24 bits (the fade in the high 8: cull.wgsl)
+pub(crate) const FADE_SLOTS: u32 = 1 << 24;
 
 /// a run of draw records side by side with the same width of indices, side and alpha class: one multi-draw on Voll.
 /// room: one of its lists has room (instances may land there)
@@ -455,6 +460,8 @@ pub(crate) struct Run {
     /// (G7f) the viewmodel's
     pub vm: bool,
     pub room: bool,
+    /// (GAME2 wave 4b) of impostors
+    pub imp: bool,
 }
 
 /// (G7f) the blended instances' list: draw record and entries (BLEND_HEAD + cap * BLEND_ITEM bytes, cap a power of two
@@ -610,6 +617,11 @@ pub struct Scene {
     pub(crate) reset_hidden: bool,
     hidden_fresh: bool,
     pub(crate) occlusion: bool,
+    /// (GAME2 wave 4b) the detail levels' cross-fade: the band above a threshold over which an instance fades from the finer
+    /// level into the coarser one (a share of the threshold; 0: none, the levels switch at their thresholds)
+    lod_fade: f32,
+    /// (GAME2 wave 4b) the cascades leave out casters whose shadow cannot fall into the camera's view (set_shadow_casters)
+    casters: bool,
     /// (G5c) one per cascade of the sun, made when shadows want them
     pub(crate) cascades: Vec<ViewLists>,
     pub(crate) frames: Vec<FrameSlot>,
@@ -768,7 +780,8 @@ fn view_lists(dev: &Device, r: &Renderer, list_cap: u32, visible_cap: u32, spher
               lights: &Buffer, punctual: &Buffer, hidden: &Buffer, blend: &Buffer, ubo: Option<&Buffer>) -> Result<ViewLists> {
     let ubo = match ubo {
         Some(u) => u.clone(),
-        None => dev.create_buffer(&BufferDesc { size: crate::VIEW_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?,
+        // ((GAME2 wave 4b) room for a cascade's casters' planes in every view: cull.wgsl declares them)
+        None => dev.create_buffer(&BufferDesc { size: crate::CASCADE_VIEW_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?,
     };
     let draws = storage(dev, list_cap as u64 * DRAW_BYTES, BufferUsage::INDIRECT)?;
     let visible = storage(dev, visible_cap as u64 * 4, BufferUsage::NONE)?;
@@ -900,6 +913,8 @@ impl Scene {
             reset_hidden: false,
             hidden_fresh: true,
             occlusion: true,
+            lod_fade: 0.0,
+            casters: false,
             cascades: Vec::new(),
             frames,
             ts: None,
@@ -954,7 +969,7 @@ impl Scene {
         let (side, c, d, v) = (mirrored as usize, class.index(), double as usize, vm as usize);
         if self.list_of_mesh[m][side][c][d][v] == NO_LIST {
             self.list_of_mesh[m][side][c][d][v] = self.lists.len() as u32;
-            self.lists.push(List { mesh: m as u32, id: mesh, mirrored, class, double, vm, count: 0, room: 0, cap: 0, first: 0, wide: false, record: 0 });
+            self.lists.push(List { mesh: m as u32, id: mesh, mirrored, class, double, vm, count: 0, room: 0, cap: 0, first: 0, wide: false, record: 0, imp: false });
             self.lists_dirty = true;
         }
         let l = self.list_of_mesh[m][side][c][d][v];
@@ -979,7 +994,11 @@ impl Scene {
                 }
                 continue;
             }
-            let k = r.kind_of(s.material);
+            let mut k = r.kind_of(s.material);
+            // (GAME2 wave 4b) an impostor's instances are MASK (the pictures' coverage), whatever their material
+            if r.imp.get(slot(s.mesh)).copied().unwrap_or(false) {
+                k.class = AlphaClass::Mask;
+            }
             if s.list != NO_LIST {
                 let l = &self.lists[s.list as usize];
                 if l.mesh as usize == slot(s.mesh) && l.mirrored == s.mirrored && l.class == k.class && l.double == k.double && l.vm == s.vm {
@@ -1003,6 +1022,7 @@ impl Scene {
         for l in &mut self.lists {
             l.room = l.count;
         }
+        let fade = self.fading();
         for i in 0..self.lists.len() {
             let (mesh, mirrored, class, double, count) = (self.lists[i].mesh, self.lists[i].mirrored, self.lists[i].class, self.lists[i].double, self.lists[i].count);
             let vm = self.lists[i].vm;
@@ -1011,8 +1031,23 @@ impl Scene {
             }
             for k in 0..r.lods[mesh as usize].len() {
                 if let Some(t) = r.lods[mesh as usize][k].mesh {
-                    let to = self.list_for(t.0, mirrored, class, double, vm) as usize;
+                    // ((GAME2 wave 4b) an impostor level: its MASK list)
+                    let tc = if r.imp[slot(t.0)] { AlphaClass::Mask } else { class };
+                    let to = self.list_for(t.0, mirrored, tc, double, vm) as usize;
                     self.lists[to].room += count;
+                }
+            }
+            // (GAME2 wave 4b) a fading instance goes into the MASK lists of its mesh and of each level's mesh (two of them at
+            // a time, a list's own instances at most once each)
+            if fade && !vm && class != AlphaClass::Blend && !r.lods[mesh as usize].is_empty() {
+                let id = self.lists[i].id;
+                let own = self.list_for(id, mirrored, AlphaClass::Mask, double, vm) as usize;
+                self.lists[own].room += count;
+                for k in 0..r.lods[mesh as usize].len() {
+                    if let Some(t) = r.lods[mesh as usize][k].mesh {
+                        let to = self.list_for(t.0, mirrored, AlphaClass::Mask, double, vm) as usize;
+                        self.lists[to].room += count;
+                    }
                 }
             }
         }
@@ -1281,6 +1316,53 @@ impl Scene {
 
     pub fn occlusion(&self) -> bool {
         self.occlusion
+    }
+
+    /// (GAME2 wave 4b) the detail levels cross-fade (docs/RENDER3D.md "Detailstufen überblenden"): an instance whose projected
+    /// size lies within `band` (a share, 0 to 1) above a level's threshold is drawn with both levels, the finer one in the
+    /// pixels of a fixed 8 x 8 pattern the coarser one leaves out, the coarser one's share growing toward its threshold; below
+    /// it only the coarser level, as without a band.  Fading instances draw through the MASK pipelines of their lists' meshes
+    /// (lists made here, with room for them); the shadow cascades take the camera's level as without a band.  0 (the
+    /// default): no fade, every picture as before.  Not for blended materials, the viewmodel or a scene of 2^24 slots or more
+    /// (they switch at the threshold)
+    pub fn set_lod_fade(&mut self, band: f32) {
+        let band = if band.is_finite() { band.clamp(0.0, 1.0) } else { 0.0 };
+        if band != self.lod_fade {
+            // (the MASK lists of the levels come with the next prepare, so does their place in the table)
+            if (band > 0.0) != (self.lod_fade > 0.0) {
+                self.lists_dirty = true;
+            }
+            self.lod_fade = band;
+        }
+    }
+
+    /// (GAME2 wave 4b) the band of the detail levels' cross-fade (0: none)
+    pub fn lod_fade(&self) -> f32 {
+        self.lod_fade
+    }
+
+    /// (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see
+    /// (docs/RENDER3D.md "Werfer der Schatten"): the camera's view swept toward the sun as up to 12 planes, each caster's
+    /// sphere grown by what the filters of its cascade reach (the normal's offset, PCF, the soft shadows' search); exact:
+    /// what is left out shadows no pixel, the picture stays the same, the cascades draw less.  false (the default): every
+    /// caster in a cascade's box, as before
+    pub fn set_shadow_casters(&mut self, on: bool) {
+        self.casters = on;
+    }
+
+    /// (GAME2 wave 4b) whether the cascades test their casters against the swept view
+    pub fn shadow_casters(&self) -> bool {
+        self.casters
+    }
+
+    /// (GAME2 wave 4b) the casters' test runs this frame (it is on and the sun casts)
+    pub(crate) fn casters_on(&self) -> bool {
+        self.casters && !self.cascade_info.is_empty()
+    }
+
+    /// (GAME2 wave 4b) the cross-fade is on and every slot fits the 24 bits a faded entry of a visible list keeps for it
+    fn fading(&self) -> bool {
+        self.lod_fade > 0.0 && self.slots.len() < FADE_SLOTS as usize
     }
 
     /// (G5d; tests, tools) phase 2's draw records and visible list after a frame (laid out as draws_buffer and
@@ -1820,6 +1902,8 @@ impl Scene {
         let n = self.lists.len();
         for l in &mut self.lists {
             l.wide = r.meshes[l.mesh as usize].wide;
+            // (GAME2 wave 4b) impostors' lists apart (their runs, their pipelines)
+            l.imp = r.imp[l.mesh as usize];
             // (G7f) the id in its slot now (a removed mesh's list serves the next one there)
             l.id = r.mesh_ids.id(l.mesh as usize);
         }
@@ -1831,13 +1915,14 @@ impl Scene {
         // ((G7f) the viewmodel's after the world's: their runs apart)
         self.order.sort_by_key(|&i| {
             let l = &lists[i as usize];
-            (l.vm, l.wide, l.class.index(), l.double, l.mirrored, i)
+            (l.vm, l.imp, l.wide, l.class.index(), l.double, l.mirrored, i)
         });
         for (k, &i) in self.order.iter().enumerate() {
             self.lists[i as usize].record = k as u32;
         }
         let mut places: Vec<[u32; 4]> = Vec::with_capacity(n);
         let mut levels: Vec<[u32; 4]> = Vec::new();
+        let fade = self.fading();
         let mut draws = vec![[0u32; 5]; n];
         for l in &mut self.lists {
             let m = &r.meshes[l.mesh as usize];
@@ -1848,9 +1933,22 @@ impl Scene {
             // (G7f) the number of levels and the list's flags (cull.wgsl: 32-bit indices, double-sided, mirrored, blended)
             let flags = (l.vm as u32) << 27 | (l.wide as u32) << 28 | (l.double as u32) << 29 | (l.mirrored as u32) << 30 | ((l.class == AlphaClass::Blend) as u32) << 31;
             places.push([first, (n + levels.len()) as u32, lods.len() as u32 | flags, l.record]);
+            // (GAME2 wave 4b) with the cross-fade each level also names the MASK list of its mesh and of the level before (the
+            // list's own mesh before the first): a fading instance is drawn into those
+            let mask_of = |m: usize| -> u32 {
+                if !fade || l.vm || l.class == AlphaClass::Blend {
+                    return NO_LIST;
+                }
+                self.list_of_mesh.get(m).map_or(NO_LIST, |x| x[l.mirrored as usize][AlphaClass::Mask.index()][l.double as usize][0])
+            };
+            let mut before = mask_of(l.mesh as usize);
             for d in lods {
-                let to = d.mesh.map_or(NO_LIST, |t| self.list_of_mesh.get(slot(t.0)).map_or(NO_LIST, |x| x[l.mirrored as usize][l.class.index()][l.double as usize][l.vm as usize]));
-                levels.push([d.below.to_bits(), to, 0, 0]);
+                // ((GAME2 wave 4b) an impostor level: its MASK list)
+                let tc = |t: MeshId| if r.imp[slot(t.0)] { AlphaClass::Mask.index() } else { l.class.index() };
+                let to = d.mesh.map_or(NO_LIST, |t| self.list_of_mesh.get(slot(t.0)).map_or(NO_LIST, |x| x[l.mirrored as usize][tc(t)][l.double as usize][l.vm as usize]));
+                let mask = d.mesh.map_or(NO_LIST, |t| mask_of(slot(t.0)));
+                levels.push([d.below.to_bits(), to, mask, before]);
+                before = mask;
             }
             // (Basis: no first instance is sure to work: the list's start is an offset of the vertex buffer)
             draws[l.record as usize] = [m.indices, 0, m.first_index, m.base_vertex, if r.multi { first } else { 0 }];
@@ -1862,8 +1960,8 @@ impl Scene {
         for &i in &self.order {
             let l = &self.lists[i as usize];
             match self.runs.last_mut() {
-                Some(r) if r.wide == l.wide && r.mirrored == l.mirrored && r.class == l.class && r.double == l.double && r.vm == l.vm => r.count += 1,
-                _ => self.runs.push(Run { first: l.record, count: 1, wide: l.wide, mirrored: l.mirrored, class: l.class, double: l.double, vm: l.vm, room: false }),
+                Some(r) if r.wide == l.wide && r.mirrored == l.mirrored && r.class == l.class && r.double == l.double && r.vm == l.vm && r.imp == l.imp => r.count += 1,
+                _ => self.runs.push(Run { first: l.record, count: 1, wide: l.wide, mirrored: l.mirrored, class: l.class, double: l.double, vm: l.vm, room: false, imp: l.imp }),
             }
         }
         let info = self.info_len as u64 * 16;
@@ -2124,7 +2222,10 @@ impl Scene {
         // (the look's pipelines its lists draw with: the renderer makes those it lacks)
         let mut need = crate::look::Need { blend: self.blend_on, terrain: self.terrain.is_some(), ..Default::default() };
         for run in &self.runs {
-            if run.class != AlphaClass::Blend {
+            // (GAME2 wave 4b) impostors: their own pipeline
+            if run.imp {
+                need.impostor = true;
+            } else if run.class != AlphaClass::Blend {
                 need.main[run.double as usize][run.class.index().min(1)][run.mirrored as usize] = true;
             }
         }
@@ -2137,11 +2238,25 @@ impl Scene {
         let f = &self.frames[slot];
         // (G5d) the cascades take the camera's detail levels; (G7f) with a viewmodel the world's depth takes 0 ..= 0.5
         let depth = if self.viewmodel.is_some() { (0.5, 0.0) } else { (1.0, 0.0) };
-        let view = self.camera.view_block(self.origin, depth);
+        let mut view = self.camera.view_block(self.origin, depth);
+        // (GAME2 wave 4b) the cross-fade's band (the camera's views only: the cascades take the levels without it)
+        if self.fading() {
+            view[57] = self.lod_fade;
+        }
         let lod = [view[48], view[49], view[50], view[51]];
+        // (GAME2 wave 4b) the casters' test: the swept view's planes, per cascade the reach of its filters (in its texels: the
+        // normal's offset 2, the receiver's bias, PCF's tent 2, the soft shadows' search, a few for rounding)
+        let swept = if self.casters_on() { shadow::caster_planes(&self.camera, self.sun.direction) } else { Vec::new() };
+        let reach = 8.0 + self.look.soft.map_or(0.0, |s| s.max_texels as f64);
         for (k, c) in self.cascade_info.iter().enumerate() {
             lights[16 + k * 16..32 + k * 16].copy_from_slice(&c.receiver(self.origin));
-            f.stage.write(CASCADE_AT + k as u64 * CASCADE_STRIDE, &c.view_block(self.origin, lod, view[56]))?;
+            let mut block = c.view_block(self.origin, lod, view[56]);
+            if self.casters_on() {
+                block[58] = swept.len() as f32;
+                block[59] = (reach * c.texel) as f32;
+                f.stage.write(CASCADE_AT + k as u64 * CASCADE_STRIDE + crate::VIEW_BYTES, &shadow::caster_block(&swept, self.origin))?;
+            }
+            f.stage.write(CASCADE_AT + k as u64 * CASCADE_STRIDE, &block)?;
         }
         f.stage.write(0, &view)?;
         f.stage.write(LIGHTS_AT, &lights)?;
@@ -2206,6 +2321,9 @@ impl Scene {
             }
         }
         self.upload.bytes += crate::VIEW_BYTES * (1 + self.cascade_info.len() as u64) + crate::LIGHTS_BYTES;
+        if self.casters_on() {
+            self.upload.bytes += (crate::CASCADE_VIEW_BYTES - crate::VIEW_BYTES) * self.cascade_info.len() as u64;
+        }
         self.prepared = true;
         Ok(())
     }

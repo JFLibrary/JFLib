@@ -24,3 +24,6 @@ apps/gamecad/plans/*.citymap -text
 # checksum line): no line-ending conversion
 apps/game2/content/stadt/*.jfs -text
 apps/game2/content/stadt/importe.txt -text
+# game 2's plants (apps/game2/content/pflanzen) are built into modeltool the same way (the group pflanzen and the fourth
+# checksum line): no line-ending conversion
+apps/game2/content/pflanzen/*.jfs -text

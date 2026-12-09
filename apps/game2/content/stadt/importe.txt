@@ -1,3 +1,5 @@
 # Die Stadt baut auf den Bauteilen der Stilprobe auf: ihre Module (haus_teile.jfs, material.jfs, die *_bau.jfs)
-# importiert sie aus diesem Ordner daneben, unverändert (modeltool, run.rs: SHARED_FILE).
+# importiert sie aus diesem Ordner daneben, unverändert (modeltool, run.rs: SHARED_FILE); ihre Bäume aus den Pflanzen
+# (Welle 4b, pflanzen.jfs).
 ../stilprobe
+../pflanzen

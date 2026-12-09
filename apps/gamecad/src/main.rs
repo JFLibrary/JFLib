@@ -5,7 +5,7 @@
 //
 //   gamecad [PLAN.citymap]                  the editor (src/app.rs): draw, check, save, export
 //   gamecad --check [--quick]               every test group without a window (tests/check.uis); exit code 1 on a failure
-//   gamecad --test NAME[,NAME]              groups: model file fuzz checks export script draw derive draft draft2
+//   gamecad --test NAME[,NAME]              groups: model file fuzz checks export script draw derive draft draft2 town
 //   gamecad --pruefen PLAN [--out DIR]      the plan's checks: DIR/pruefung.txt, DIR/pruefbogen_N.png (the place ringed
 //                                           red, the two things involved orange and blue), DIR/befunde.png; exit 3 on a
 //                                           finding
@@ -41,7 +41,9 @@ mod shell;
 mod sheet;
 mod t_core;
 mod t_draft;
+mod t_town;
 mod tools;
+mod town;
 mod view;
 
 use alloc::format;
@@ -83,7 +85,7 @@ impl Ctx {
     }
 }
 
-pub const GROUPS: &[&str] = &["model", "file", "fuzz", "checks", "export", "script", "draw", "derive", "draft", "draft2"];
+pub const GROUPS: &[&str] = &["model", "file", "fuzz", "checks", "export", "script", "draw", "derive", "draft", "draft2", "town"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -104,6 +106,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "draw" => t_core::draw(&mut c),
             "derive" => t_draft::derive(&mut c),
             "draft2" => t_draft::draft2(&mut c),
+            "town" => t_town::town(&mut c),
             _ => t_draft::draft(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

@@ -414,6 +414,10 @@ impl Renderer {
         let (att, n) = ops(0);
         e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(0)) });
         self.draw_lists(e, s, &s.view, false);
+        // (GAME2 wave 4b) impostors with look.wgsl's pipeline of this variant
+        if let Some(ip) = self.look.pipes(v).and_then(|p| p.impostor.as_ref()) {
+            self.draw_impostors(e, s, &s.view, ip, true);
+        }
         if let Some(t) = &s.terrain {
             t.draw(e, self, 0, false);
         }
@@ -454,6 +458,9 @@ impl Renderer {
             let (att, n) = ops(1);
             e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(1)) });
             self.draw_lists(e, s, &s.late, false);
+            if let Some(ip) = self.look.pipes(v).and_then(|p| p.impostor.as_ref()) {
+                self.draw_impostors(e, s, &s.late, ip, true);
+            }
             if blend_here {
                 self.draw_blend(e, s);
                 self.draw_particles(e, s, c.parts);

@@ -137,6 +137,55 @@ pub fn run() -> (u64, u64) {
     (h.h.0, h.n)
 }
 
+/// (GAME2 wave 4b) the fourth line: game 2's plants built from their scripts (every model file: every part's bits and
+/// material, the checks of the whole model), the linde's parts simplified (geom::simplify to a quarter and to 5 cm, small
+/// pieces dropped), every plant texture kind at 64 texels (the bytes of the three maps), the same on every target
+pub fn pflanzen() -> (u64, u64) {
+    let mut h = Hash { h: Fnv::new(), n: 0 };
+    for (k, &(name, src)) in crate::pflanzen::MODELLE.iter().enumerate() {
+        let mut loader = crate::pflanzen::loader;
+        let r = run::run_script(name, src, &[], &mut loader);
+        h.u(r.problems.len() as u64);
+        h.u(r.fuel);
+        for p in &r.model.parts {
+            h.mesh(&p.mesh);
+            h.u(p.material as u64);
+        }
+        let a = run::analyse(&r.model);
+        h.report(&a.whole);
+        h.u(a.fingerprint);
+        if k == 0 {
+            for p in &r.model.parts {
+                let mut o = geom::simplify::Options::new(p.mesh.triangle_count() / 4);
+                o.max_error = 0.05;
+                o.drop_below = 0.1;
+                match geom::simplify::simplify(&p.mesh.weld(0.0), &o) {
+                    Ok(s) => {
+                        h.mesh(&s.mesh);
+                        h.u(s.error.to_bits());
+                        h.u(s.dropped as u64);
+                    }
+                    Err(_) => h.u(u64::MAX),
+                }
+            }
+        }
+    }
+    for &(kind, _) in crate::texgen_pflanzen::KINDS {
+        let mut s = crate::texgen::TexSpec::new(kind);
+        s.seed = 5;
+        let t = crate::texgen::generate(&s, 64);
+        for map in [&t.albedo, &t.normal, &t.orm] {
+            let mut f = Fnv::new();
+            for b in map.iter() {
+                f.u(*b as u64);
+            }
+            h.u(f.0);
+            h.n += map.len() as u64;
+        }
+    }
+    (h.h.0, h.n)
+}
+
 /// (GAME2 wave 3b) the third line: the market quarter of the town built from its scripts (every part's bits and material,
 /// the checks of the whole model; the fit check is the group stadt's), the same on every target
 pub fn stadt() -> (u64, u64) {

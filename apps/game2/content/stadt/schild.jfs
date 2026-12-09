@@ -356,6 +356,8 @@ fn _haltestelle(name, o) {
 /// (die Breite einer Platte höchstens), stufe (0 nah, 1 fern), tafel, rahmen, farbe (andere Materialien als die der Art).
 /// Der Uhrmacher nimmt zwei Texte (eine Liste oder „links | rechts“).
 fn bauen(art_name, text, o = {}) {
+  // (ein Schild ohne Text ist ein Fehler des Aufrufers: eine leere Tafel sieht wie ein vergessener Name aus)
+  assert(text != nil && text != "", "Schild ${art_name}: ohne Text")
   if art_name == "laden" || art_name == "werkstatt" { return _tafel_schild(art_name, text, o) }
   if art_name == "uhrmacher" { return _uhrmacher(text, o) }
   if art_name == "strasse" || art_name == "nummer" { return _emaille(art_name, text, o) }

@@ -63,6 +63,9 @@ mod fitgeom;
 mod fitrun;
 #[cfg(not(target_arch = "wasm32"))]
 mod fitsheet;
+// (GAME2 wave 4b) a scene's parts merged by material and place, with levels of detail (--szene)
+#[cfg(not(target_arch = "wasm32"))]
+mod gruppen;
 mod host;
 mod json;
 // (GAME2 quality round 2) the motion check of skinned figures (--bewegung, model.expect_motion)
@@ -73,6 +76,9 @@ mod motionreport;
 mod motionrun;
 #[cfg(not(target_arch = "wasm32"))]
 mod motionsheet;
+// (GAME2 wave 4b) the plants in an avenue and a park (--park)
+#[cfg(not(target_arch = "wasm32"))]
+mod park;
 mod refs;
 #[cfg(not(target_arch = "wasm32"))]
 mod render;
@@ -90,12 +96,23 @@ mod selftest_motion;
 // (GAME2 wave 3b) the town built in (stadt.rs) and its checks (group stadt)
 mod selftest_stadt;
 mod stadt;
+// (GAME2 wave 4b) the plants built in (pflanzen.rs) and their checks (group pflanzen)
+mod pflanzen;
+mod selftest_pflanzen;
+// (follow-up of wave 4b) the levels of detail of grouped scenes and cells (group stufen)
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_stufen;
 // (GAME2 lettering) text from font outlines and the sign kinds (group schrift)
 mod selftest_schrift;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;
 mod texgen;
+// (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
+mod texgen_pflanzen;
+// (GAME2 wave 4b) several ways to draw a scene measured in turns (--szene --bench --vergleich)
+#[cfg(not(target_arch = "wasm32"))]
+mod vergleich;
 // the observation mode (no files and no window in the browser)
 #[cfg(not(target_arch = "wasm32"))]
 mod watch;
@@ -477,6 +494,9 @@ fn run_main() -> i32 {
         // (GAME2 wave 3b) the market quarter of the town: a line of its own, the first two unchanged
         let (sum, n) = checksum::stadt();
         out(&format!("modeltool stadt checksum={:016x} results={}\n", sum, n));
+        // (GAME2 wave 4b) the plants: a line of its own, the first three unchanged
+        let (sum, n) = checksum::pflanzen();
+        out(&format!("modeltool pflanzen checksum={:016x} results={}\n", sum, n));
         return 0;
     }
     let quick = has("--quick");
@@ -509,6 +529,11 @@ fn run_main() -> i32 {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(file) = value("--szene") {
         return szene::run(&file, &args);
+    }
+    // (GAME2 wave 4b) the plants in an avenue and a park: levels of detail, impostors (park.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--park") {
+        return park::run(&dir, &args);
     }
     let size = value("--size").and_then(|v| v.parse::<u32>().ok()).unwrap_or(512).clamp(64, 4096);
     let tex = value("--tex").and_then(|v| v.parse::<usize>().ok()).unwrap_or(512).clamp(16, 2048).next_power_of_two();

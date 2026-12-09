@@ -328,7 +328,7 @@ fn along(a: P, b: P, c: P, d: P) -> bool {
 
 /// how long each edge of a ring lies along the street area's front edges, per way or square: for every edge the
 /// best (target, length); samples every 0.5 m
-fn touching_area(ring: &[P], f: &Fronts) -> Vec<(u32, f64)> {
+pub(crate) fn touching_area(ring: &[P], f: &Fronts) -> Vec<(u32, f64)> {
     let n = ring.len();
     let mut out = vec![(0u32, 0.0f64); n];
     for e in 0..n {

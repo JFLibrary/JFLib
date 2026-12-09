@@ -1,8 +1,10 @@
 #!args --test stadt
 #!timeout 1200
-# (GAME2 wave 3b) The first quarter of game 2's town (apps/game2/content/stadt, built in by src/stadt.rs): the market quarter
-# builds with what its plan says (36 houses, 4 of them the style sample's, 19 pieces of street furniture, 6 tram poles),
-# closed, outward, within its budget, the parcels of the town hall and the church empty, and the fit check finds nothing
-# (its rules are in the modules that build the parts); houses of the grammar over its kinds (roofs, ground floors, corners)
-# and two rows of eight wall to wall build and fit.  A house's logical checks (doors, windows, floors, roofs, party walls)
-# are asserts in the grammar: a broken one fails the build.  The third checksum line (--checksum) is compared by hand.
+# (GAME2 wave 3b, 4c) Game 2's town (apps/game2/content/stadt, built in by src/stadt.rs): the market quarter of the plan
+# (GameCAD's export of Entwurf 2, citymap.jfs) builds with what the plan puts there (the houses on the market, 4 of them the
+# style sample's at its corner, the town hall, the tram's stop and poles, the furniture), names the anchors the game uses,
+# closed, outward, within its budget, and the fit check finds nothing (its rules are in the modules that build the parts);
+# houses of the grammar over its kinds (roofs, ground floors, corners, a narrow one) and two rows of eight wall to wall
+# build and fit; the town hall and the church alone build and fit.  A house's logical checks (doors, windows, floors,
+# roofs, party walls) are asserts in the grammar: a broken one fails the build.  The third checksum line (--checksum) is
+# compared by hand.

@@ -36,6 +36,9 @@
 //                  summing to 1) by bone heat with visibility, rules per region (only these bones, fixed to one),
 //                  transfer to another mesh by the closest point, linear blend skinning for pictures and checks
 //   shape          (GAME2 wave 2c) copies along a path, jitter of the points, a bend about Z; an ellipse profile
+//   simplify       (GAME2 wave 4b) fewer triangles for levels of detail: half-edge collapses on the points by quadric
+//                  error, borders and seams (UV, hard edges) slide along themselves or stay, small pieces dropped, the
+//                  surface kept a surface; a chain of levels; the sampled distance between two surfaces
 //   math           Vec3, Aabb, Affine in f64; sqrt correctly rounded, sin / cos / atan2 from rt's portable
 //                  math, sin_cos_deg exact at multiples of 90 degrees
 //
@@ -77,6 +80,8 @@ pub mod skin;
 pub mod shape;
 /// (GAME2 lettering) a region with holes in triangles and extruded into a solid with a chamfered front edge
 pub mod fill;
+/// (GAME2 wave 4b) fewer triangles for levels of detail: quadric-error collapses that keep borders, seams and hard edges
+pub mod simplify;
 
 pub use build::{DEFAULT_SMOOTH_DEG, arch, cone, cuboid, cylinder, extrude, lathe, prism, sphere, stairs, sweep, torus};
 pub use check::{DEGENERATE_RATIO, NORMAL_TOLERANCE, Report, fnum};

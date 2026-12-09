@@ -14,6 +14,8 @@ use crate::region::*;
 // plan (GameCAD GC3): networks, street areas, blocks, parcels, bridges; the pictures for review
 mod plan;
 mod plan_pictures;
+// (GAME2 wave 4b) simplify: levels of detail
+mod simplify;
 
 type Pt = [f64; 2];
 

@@ -1100,7 +1100,10 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
     for (src, list) in [(render3d::CULL_WGSL, &[("CULL", "main"), ("CULL_BLEND", "main_blend"), ("CULL_EARLY", "early"), ("CULL_LATE", "late"), ("CULL_VM", "main_vm")][..]),
                         (render3d::SCATTER_WGSL, &[("SCATTER", "main")][..]),
                         (render3d::DRAW_WGSL, &[("VS", "vs"), ("FS", "fs"), ("FS_MASK", "fs_mask"), ("VS_DEPTH", "vs_depth"), ("VS_SHADOW", "vs_shadow"), ("FS_SHADOW", "fs_shadow"),
-                                                ("VS_BLEND", "vs_blend"), ("FS_BLEND", "fs_blend")][..]),
+                                                ("VS_BLEND", "vs_blend"), ("FS_BLEND", "fs_blend"),
+                                                // (GAME2 wave 4b) impostors
+                                                ("VS_IMPOSTOR", "vs_impostor"), ("FS_IMPOSTOR", "fs_impostor"), ("VS_IMPOSTOR_SHADOW", "vs_impostor_shadow"),
+                                                ("FS_IMPOSTOR_SHADOW", "fs_impostor_shadow")][..]),
                         (render3d::HIZ_WGSL, &[("HIZ_DEPTH", "from_depth"), ("HIZ_DOWN", "down")][..]),
                         (render3d::SORT_WGSL, &[("SORT_LOCAL", "sort_local"), ("SORT_GLOBAL", "sort_global")][..]),
                         (render3d::BLOCKS_WGSL, &[("BLOCKS_COUNT", "count"), ("BLOCKS_UP", "up"), ("BLOCKS_TOP", "top"), ("BLOCKS_DOWN", "down"), ("BLOCKS_ONE", "one"),
@@ -1112,7 +1115,8 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                         (render3d::SKIN_WGSL, &[("CS_SKIN", "skin")][..]),
                         // (GAME2 wave 2b) the picture of style 1
                         (render3d::LOOK_WGSL, &[("FS_LOOK", "fs_look"), ("FS_LOOK_MASK", "fs_look_mask"), ("FS_LOOK_SPLIT", "fs_look_split"),
-                                                ("FS_LOOK_SPLIT_MASK", "fs_look_split_mask"), ("FS_BLEND_LOOK", "fs_blend_look")][..]),
+                                                ("FS_LOOK_SPLIT_MASK", "fs_look_split_mask"), ("FS_BLEND_LOOK", "fs_blend_look"),
+                                                ("FS_LOOK_IMPOSTOR", "fs_look_impostor"), ("FS_LOOK_SPLIT_IMPOSTOR", "fs_look_split_impostor")][..]),
                         (render3d::TERRAIN_LOOK_WGSL, &[("FS_TERRAIN_LOOK", "fs_terrain_look"), ("FS_TERRAIN_LOOK_SPLIT", "fs_terrain_look_split")][..]),
                         (render3d::HDR_WGSL, &[("VS_HDR", "vs_hdr"), ("FS_AO", "fs_ao"), ("FS_AO_BLUR", "fs_ao_blur"), ("FS_COMPOSE", "fs_compose"), ("FS_DOWN0", "fs_down0"),
                                                ("FS_DOWN", "fs_down"), ("FS_UP", "fs_up"), ("FS_FINAL", "fs_final"), ("CS_HISTOGRAM", "cs_histogram"),
@@ -1174,13 +1178,17 @@ fn shaders(t: &mut T) {
                                        ("VS_TERRAIN", render3d::VS_TERRAIN_SPV), ("FS_TERRAIN", render3d::FS_TERRAIN_SPV), ("VS_TERRAIN_DEPTH", render3d::VS_TERRAIN_DEPTH_SPV),
                                        ("CS_SKIN", render3d::CS_SKIN_SPV)];
     // (GAME2 wave 2b) the picture of style 1
-    let look: [(&str, &[u32]); 17] = [("FS_LOOK", render3d::FS_LOOK_SPV), ("FS_LOOK_MASK", render3d::FS_LOOK_MASK_SPV), ("FS_LOOK_SPLIT", render3d::FS_LOOK_SPLIT_SPV),
+    let look: [(&str, &[u32]); 23] = [("FS_LOOK", render3d::FS_LOOK_SPV), ("FS_LOOK_MASK", render3d::FS_LOOK_MASK_SPV), ("FS_LOOK_SPLIT", render3d::FS_LOOK_SPLIT_SPV),
                                       ("FS_LOOK_SPLIT_MASK", render3d::FS_LOOK_SPLIT_MASK_SPV), ("FS_BLEND_LOOK", render3d::FS_BLEND_LOOK_SPV),
                                       ("FS_TERRAIN_LOOK", render3d::FS_TERRAIN_LOOK_SPV), ("FS_TERRAIN_LOOK_SPLIT", render3d::FS_TERRAIN_LOOK_SPLIT_SPV),
                                       ("VS_HDR", render3d::VS_HDR_SPV), ("FS_AO", render3d::FS_AO_SPV), ("FS_AO_BLUR", render3d::FS_AO_BLUR_SPV),
                                       ("FS_COMPOSE", render3d::FS_COMPOSE_SPV), ("FS_DOWN0", render3d::FS_DOWN0_SPV), ("FS_DOWN", render3d::FS_DOWN_SPV),
                                       ("FS_UP", render3d::FS_UP_SPV), ("FS_FINAL", render3d::FS_FINAL_SPV), ("CS_HISTOGRAM", render3d::CS_HISTOGRAM_SPV),
-                                      ("CS_EXPOSURE", render3d::CS_EXPOSURE_SPV)];
+                                      ("CS_EXPOSURE", render3d::CS_EXPOSURE_SPV),
+                                      // (GAME2 wave 4b) impostors
+                                      ("VS_IMPOSTOR", render3d::VS_IMPOSTOR_SPV), ("FS_IMPOSTOR", render3d::FS_IMPOSTOR_SPV),
+                                      ("VS_IMPOSTOR_SHADOW", render3d::VS_IMPOSTOR_SHADOW_SPV), ("FS_IMPOSTOR_SHADOW", render3d::FS_IMPOSTOR_SHADOW_SPV),
+                                      ("FS_LOOK_IMPOSTOR", render3d::FS_LOOK_IMPOSTOR_SPV), ("FS_LOOK_SPLIT_IMPOSTOR", render3d::FS_LOOK_SPLIT_IMPOSTOR_SPV)];
     let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).copied().collect();
     for (name, embedded) in table {
         let made = v.iter().find(|x| x.0 == name).map_or(&[][..], |x| &x.1[..]);
@@ -1450,7 +1458,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 44] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 48] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1466,7 +1474,10 @@ pub fn run() -> i32 {
                                           ("bloom", crate::looktest::bloom), ("grading", crate::looktest::grading), ("exposure", crate::looktest::exposure),
                                           ("detail", crate::looktest::detail), ("sky", crate::looktest::sky), ("look", crate::looktest::look),
                                           // (GAME2 wave 3a) cells and compressed textures (celltest.rs)
-                                          ("cells", crate::celltest::cells), ("compressed", crate::celltest::compressed)];
+                                          ("cells", crate::celltest::cells), ("compressed", crate::celltest::compressed),
+                                          // (GAME2 wave 4b) the detail levels' cross-fade (fadetest.rs)
+                                          ("fade", crate::fadetest::fade), ("casters", crate::castertest::casters), ("impostor", crate::imptest::impostor),
+                                          ("celllods", crate::celllodtest::celllods)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();

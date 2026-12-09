@@ -664,10 +664,30 @@ impl Textures {
         }
     }
 
+    /// (GAME2 wave 4b) room for `layers` textures of a class and colour space at once (one growth now instead of several while
+    /// textures stream in: each copies every layer there is); nothing when the array has the room
+    pub fn reserve(&mut self, dev: &Device, size: u32, srgb: bool, layers: u32) -> Result<()> {
+        if !size.is_power_of_two() || !(CLASS_MIN..=CLASS_MAX).contains(&size) {
+            return Err(GpuError::Invalid("reserve_textures: a square of 128, 256, 512, 1024 or 2048 texels"));
+        }
+        let class = class_of(size, size);
+        let (s, c) = (srgb as usize, class as usize);
+        let want = layers.min(self.max_layers);
+        if self.arrays[s][c].cap >= want {
+            return Ok(());
+        }
+        self.grow_to(dev, s, c, size, class + 8, want)
+    }
+
     /// twice the layers (4 at first): a new array, the old layers copied across through a buffer
     fn grow(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32) -> Result<()> {
+        self.grow_to(dev, s, c, size, mips, 0)
+    }
+
+    /// (GAME2 wave 4b) grow: twice the layers or `want`, whichever is more
+    fn grow_to(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32, want: u32) -> Result<()> {
         let (used, old_cap) = (self.arrays[s][c].used, self.arrays[s][c].cap);
-        let cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.min(self.max_layers);
+        let cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.max(want).min(self.max_layers);
         let format = array_format(s == 1, self.compressed);
         let t = dev.create_texture(&TextureDesc { width: size, height: size, depth: 1, layers: cap, mips, format,
                                                   usage: TextureUsage::SAMPLED | TextureUsage::COPY_DST | TextureUsage::COPY_SRC, cube: false })?;

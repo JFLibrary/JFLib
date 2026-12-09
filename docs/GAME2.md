@@ -1157,3 +1157,264 @@ nach Regeln gesetzt, die je Art von Schild an einer Stelle stehen.
 
 Offen: ob die Tafel des Uhrmachers in der Stilprobe Buchstaben bekommt und welche; Inter „6" und „9" behalten eine Fase von
 0,5 mm nicht (dort halbiert; Emaille hat keine Fase); Detailstufen der Zellen nutzen `o.stufe` noch nicht.
+
+## Welle 4b: Detailstufen, Pflanzen, Impostoren, Schatten, Bildrate (Stand 09.12.2026)
+
+Zweig `claude/g2w4-gruen` (Basis 7c2477674), noch nicht gemergt. Bilder in `Documents\JFLib-wip-archiv\g2w4-gruen\park\`.
+
+- **Vereinfachen** (`geom::simplify`, [GEOM.md](GEOM.md#vereinfachen-game2-welle-4b)): Halbkanten-Kollapse nach
+  quadratischem Fehler, bitgleich; Nähte (UV, harte Kanten, Materialgrenzen), Ränder und Umrisse bleiben; Ziel als Zahl
+  oder Fehler; kleine Stücke fallen ganz; `deviation` misst den Fehler. 9 Unit-Tests.
+- **Detailstufen in modeltool** (`src/gruppen.rs`): `--szene` fasst Teile eines Materials in Quadraten von 16 m zusammen und
+  gibt jedem Netz Stufen mit 1, 2,5, 6, 15 und 40 cm Fehler, gemessen; die Schwelle einer Stufe ist der Abstand, ab dem ihr
+  Fehler unter einem Pixel von 1080 Zeilen liegt. Vorgabe jetzt (`--einzeln`: wie vor 4b). Folge: in der Ferne weniger
+  Feinheiten, nah unverändert.
+- **Überblenden** (`Scene::set_lod_fade`, [RENDER3D.md](RENDER3D.md#detailstufen-überblenden-game2-welle-4b)): im Band über
+  einer Schwelle beide Stufen im 8 × 8-Bayer-Muster, der Anteil stetig; ohne Band jedes Bild wie vorher (Galerie in sieben
+  Formaten, Teststraße, Cartoon-Bogen Byte für Byte). Mit FXAA bleibt das Muster in der Überblendung sichtbar (TAA würde es
+  mitteln).
+- **Werfer der Schatten** (`Scene::set_shadow_casters`, [RENDER3D.md](RENDER3D.md#werfer-der-schatten-game2-welle-4b)): die
+  Kaskaden lassen Werfer aus, deren Schatten die Ansicht nicht erreicht (die Ansicht zur Sonne gezogen, bis 12 Ebenen); Bilder
+  Byte für Byte gleich (80 Bilder im Test), 78 % der Werfer gezeichnet; am Markt in Häuseransichten 0,2 bis 0,6 ms weniger
+  Schatten (`haus_bs3` 2,04 → 1,48, `haus_bs4` 1,54 → 1,06, `haus_no4` 1,36 → 0,97), auf dem offenen Platz kaum.
+- **Impostoren** (`render3d::impostor::bake`, `Renderer::add_impostor`,
+  [RENDER3D.md](RENDER3D.md#impostoren-game2-welle-4b)): 8 × 8 hemi-oktaedrische Bilder (Albedo und Normalen) auf der CPU,
+  ein Viereck zur Kamera, vier Bilder gemischt, beleuchtet wie ein Mesh (alle drei Wege von Stil 1), Schatten zur Sonne
+  gedreht; als letzte Stufe einer Krone mit Überblenden. Atlanten werden erzeugt, nicht eingecheckt.
+- **Pflanzen** (`apps/game2/content/pflanzen`, README dort): Linde, Rosskastanie, Platane, Apfel, Birne, Strauch, Hecke,
+  Gras im Stil 1, aus Art und Samen; kleine API (`pflanzen.jfs`: `baum`, `busch`, `hecke`, `gras`, `masse`); Texturen Rinde,
+  Laub, Blätter, Gras (`texgen_pflanzen.rs`). Jedes Modell 0 Befunde der Passung, Prüfbogen mit `--pruefen`; Gruppe
+  `modeltool --test pflanzen` (82 Prüfungen: Passung, Stamm auf dem Boden, Äste vom Stamm in die Krone, Höhe wie `masse()`,
+  gleicher Samen gleiche Bits). Wind: nicht gebaut.
+- **Park und Allee** (`modeltool --park DIR`): 268 Pflanzen (10 Spielarten, 1266 Instanzen) mit Stufen, Impostoren,
+  Überblenden und Werfer-Test; je Ansicht ein Bild morgens und abends und `vergleich_*.png` (links alles voll, rechts wie
+  gezeichnet). Abweichung von voller Auflösung: Allee 65 718, Park 49 530, hoch 237 205, fern 119 581, nah 113 865 von
+  2 073 600 Pixeln, davon um mehr als 24 Stufen 4 135, 1 583, 20 751, 7 062, 8 362. `--uebergang`: `uebergang.png`, die
+  erste Linde der Allee aus 0,6 bis 1,6 D (D = 201 m, wo ihre Krone zum Impostor wird; Zeilen: alles voll, ohne Überblenden,
+  mit), und die Schatten jeder Ansicht mit und ohne Werfer-Test: 0 Pixel anders in allen fünf (Weg 1; mit der Belichtung,
+  die sich über die Bilder anpasst, unterscheiden sich schon zwei Aufnahmen hintereinander). Zuerst sprangen Stamm und
+  Blätter zu früh oder die Krone vor ihnen (die Kugel, nach der render3d wählt, umfasst bei der Krone das Impostor): jetzt
+  kommen alle Schwellen aus diesen Kugeln (RENDER3D.md, Impostoren).
+- **Zellen mit Stufen** (`modeltool --zellen OUT --stufen`, `game_render3d::cells::CellLods`, `CellScene::set_lods`): die
+  Stufen als weitere Netze der Zelle und `cells/X_Z.lod`; ohne `--stufen` wie vorher. Stilprobe in 128-m-Zellen, Dreiecke je
+  Stufe: Zelle −1 0 86 464 → 21 910 → 10 344 → 5 350 → 3 232 → 2 670; −1 −1 31 150 → 12 266 → 3 890 → 2 560 → 340; Dateien
+  zusammen 11,0 → 15,1 MB.
+- **Texturen beim Nachladen** (`CellScene::set_bytes_per_update`, `reserve_textures`, `Renderer::reserve_textures`): höchstens
+  so viele Bytes je Bild (eine Textur geht immer), die Arrays vorher in voller Größe statt mehrfach verdoppelt und kopiert.
+  Flug über die Stilprobe (720 Bilder, 1080p, je Bild bis die GPU fertig ist; schlechtestes Bild mit Texturen nach dem
+  ersten, zwei Läufe, der Rechner nebenbei benutzt): ohne beides 51,2 ms (ein Lauf gestört: 281 ms), nur reserviert 22,1 und
+  11,4 ms, reserviert und 1,5 MB je Bild 15,6 und 5,8 ms, dazu Stufen und Überblenden 9,4 und 12,4 ms. Texturen auf der GPU
+  268,4 → 202,7 MB (kein Platz aus dem Verdoppeln). Das schlechteste Bild ohne Begrenzung zeigte die große Zelle (86 464
+  Dreiecke hoch): Netze einer Zelle verteilt das nicht.
+
+**Bildrate am Markt** (`--szene markt.jfs --bench --vergleich`, 1920 × 1080, RTX 2070 SUPER, ms je Bild, Median über Runden):
+
+| Ansicht | einzeln (vorher) | gruppen | + Werfer | + Überblenden + Werfer |
+| --- | ---: | ---: | ---: | ---: |
+| ruhige GPU (2 Runden): markt_hoch | 6,53 | 5,97 | | |
+| markt_mittel | 4,74 | 4,54 | | |
+| markt_auge | 4,47 | 4,54 | | |
+| strasse_bahnhof | 6,33 | 5,74 | | |
+| strasse_schloss | 5,48 | 4,99 | | |
+| strasse_bruecke | 6,75 | 6,02 | | |
+| unter Last (3 Runden, `--tex 1024`): markt_hoch | 8,29 | 7,73 | 7,86 | 8,12 |
+| markt_mittel | 7,59 | 7,26 | 7,09 | 6,78 |
+| markt_auge | 6,52 | 6,58 | 6,47 | 6,45 |
+| strasse_bahnhof | 8,97 | 8,76 | 8,46 | 9,15 |
+| strasse_schloss | 8,27 | 7,62 | 7,60 | 7,65 |
+| strasse_bruecke | 10,26 | 9,54 | 8,90 | 9,55 |
+| Summe aller 77 Ansichten | 552,6 | 542,9 | 538,3 | 540,9 |
+
+Auf ruhiger GPU liegen schon vorher alle Hauptansichten über 144 Bildern je Sekunde (148 bis 224), gruppiert 166 bis 220; die
+105 bis 165 aus Welle 3b waren unter Last gemessen. Unter Last (Browser und andere Programme auf der GPU, 33 %) streuen die
+Runden um bis zu ±1 ms; die Wege wechseln sich je Runde ab, die Last trifft alle gleich. Gewinn: gruppiert 1,8 %, mit Werfer-Test
+2,6 % über alle Ansichten; das Überblenden kostet bis 0,6 ms (Instanzen im Band werden zweimal gezeichnet).
+
+**Pflanzen** (`--park --bench`, 3 Runden, unter Last; in Klammern der ruhigere erste Lauf):
+
+| Ansicht | alles voll | Stufen bis nichts | Stufen, Impostoren | + Überblenden | + Werfer-Test |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| allee | 9,53 (6,99) | 7,50 (5,91) | 7,77 (5,78) | 8,21 (5,99) | 8,33 (6,20) |
+| park | 10,06 (7,29) | 8,32 (6,11) | 9,14 (6,36) | 9,15 (6,54) | 8,47 (5,88) |
+| hoch | 9,60 (7,16) | 5,80 (4,25) | 7,35 (5,32) | 8,54 (5,78) | 8,34 (5,73) |
+| fern | 5,68 (4,02) | 2,15 (1,61) | 3,67 (2,41) | 4,09 (2,47) | 3,95 (2,47) |
+| nah | 9,79 (7,96) | 8,14 (5,61) | 8,59 (7,04) | 9,07 (7,21) | 9,06 (7,19) |
+
+„Stufen bis nichts" lässt ferne Bäume verschwinden (fern: 2 sichtbar), der faire Vergleich ist voll gegen Impostoren: 10 bis
+35 % weniger. Ein Impostor kostet im Fragment-Shader mehr als ein Mesh gleicher Fläche (acht Texturzugriffe, Verwerfen).
+
+**Prüfungen**: `render3dtest --test all --validate` (ohne `window`: 1 661 Prüfungen, Validierung 0 Fehler), darin neu `fade`, `casters`, `impostor` (33), `celllods`;
+`modeltool --test pflanzen` (82), `--test pflanzen --quick` (26); `cargo test -p jflib-geom` (simplify 9); `build_rs.py
+check` (Regeln, Clippy); `gendoc --check`; `cargo check -p jflib` für Windows, Linux, wasm32, Android. **Prüfsummen**:
+`modeltool --checksum` Zeilen 1 bis 3 unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`, `6db66cf49fd1d8e0`), neu Zeile
+4 `modeltool pflanzen checksum=172f1bd1943cf7c7 results=1800701`, gleich unter Windows und Linux (WSL).
+
+Offen: Wind (nicht gebaut); Impostoren billiger (drei Bilder statt vier, ein Atlas); Netze großer Zellen auf mehrere Bilder
+verteilen; ob `--szene` den Werfer-Test als Vorgabe nimmt (Bilder gleich, 0,2 bis 0,6 ms in Häuseransichten); die Stadt
+(4c) nutzt die Pflanzen und die Stufen der Zellen noch nicht.
+
+## Welle 4c: Stadt 2 aus dem Plan (Stand 09.12.2026)
+
+Zweig `claude/g2w4-stadt2` (Basis 7c2477674: origin/main c5ead4bf1 mit GameCAD und der Zweig der Schilder), noch nicht
+gemergt. Die Entscheidung des Nutzers vom 08.12.2026: Stadt 2 wird direkt aus GameCADs Plan „Entwurf 2“ gebaut (der Plan ist
+die eine Wahrheit für die Lage; GC6), der Markt zieht auf den Markt des Plans, das Gelände (GC5) kommt später: bis dahin ist
+die Stadt flach, der Fluss in ein Bett in ihr geschnitten. [GAMECAD.md, „Stand GC6“](GAMECAD.md) beschreibt die Seite von
+GameCAD, [die README der Stadt](../apps/game2/content/stadt/README.md) die Module.
+
+- **Die Anbindung (GC6).** Die Module der Stadt lesen GameCADs Export (`apps/game2/content/stadt/citymap.jfs`) statt
+  `plan_markt.jfs`. GameCAD leitet dazu ab, was die Grammatik braucht: je Parzelle die Bauplätze ihrer Häuser (Rechtecke an
+  der Front, an Biegungen schmaler, über 14,5 m geteilt, mit Nachbarn und Ecken) und die Hausnummern; je Zelle von 128 m den
+  Boden nach Art, Bordsteine und Ufer; die Masten der Straßenbahn, die Schilder der Haltestellen, Bäume. Nutzung, Geschosse,
+  Bauweise, Dach und Namen der Parzellen setzt die Grammatik, den Rest würfelt sie aus der Nummer der Parzelle (die in
+  GameCAD fest bleibt). Häuser ab 4,5 m (vorher 5,4: schmale Bauplätze an Biegungen; ein schmaler Giebel hat dann ein
+  Fenster ohne Mittelständer; eine schmale Werkstatt wird ein Laden mit ihrem Schild). Wo zwei Bauplätze an einer Biegung
+  unter einem Winkel aneinanderstoßen, rücken die Häuser ein, bis ihre Traufen frei sind; dazwischen ein Zwickel aus Putz bis
+  unter die niedrigere Traufe.
+- **Der Markt auf dem Plan.** Der Markt des Entwurfs (130 x 65 m, elf Ecken) mit 2,5 m Gehweg vor den Häusern und dem
+  Pflaster tiefer in der Mitte, auf das Hohe Straße und Brückenstraße münden; die Straßenbahn quer über ihn mit der
+  Haltestelle „Markt“ und Masten auf dem Pflaster; Brunnen, Denkmal, Laternen, Bänke, Litfaßsäule aus den Punkten des Plans;
+  die Läden des Plans mit ihren Namen (Apotheke am Markt, Bäckerei Kranz, Tuchhandlung Brandt ...) und das Gasthaus „Zum
+  Goldenen Hirsch“. **Die Stilprobe** steht an der Ecke der Südseite zur Hafnergasse (im Plan dafür der Sonderbau der
+  Werkstatt 27,4 x 10 m, die Gasse an der Seite des Eckhauses): Eckhaus, Giebelhaus, die Werkstatt des Großonkels mit dem
+  leeren Raum hinter der Tür (7,2 x 6,5 x 2,75 m, für Welle 4a), zweites Giebelhaus. Die Anker, die das Spiel braucht
+  (Tür und Raum der Werkstatt, Portal und Halle des Rathauses, Gaststube, Offizin, Haltestellen, Türen der Sonderbauten),
+  stehen mit Namen in der README; Parkplätze kennt der Plan noch nicht.
+- **Einzelstücke im Stil 1** (`einzelstueck.jfs --param art=...` zeigt und prüft jedes allein): das **Rathaus** am Markt
+  (eine Laube aus sechs Bögen, dahinter die Halle mit dem Portal, der Ratssaal mit hohen Fenstern und Verdachungen, ein
+  Walmdach mit Gauben, ein Dachreiter mit zwei Uhren, Glocke, Haube, Knauf und Fahne); die **Stadtkirche St. Martin**
+  (Westturm mit Portal, Uhren, Glockenstube mit Schallbrettern und achteckigem Helm, das Schiff mit Strebepfeilern und
+  Spitzbogenfenstern mit Maßwerk, das Südportal zum Kirchplatz, der Chor mit Achteckschluss); der **Bahnhof** um 1890
+  (Halle mit drei Bogentüren und Bogenfenster, Uhr im Giebel, zwei Flügel aus Backstein, zum Bahnsteig drei Türen, das
+  Bahnsteigdach auf gusseisernen Säulen, die Kante aus Granit, zwei Gleise mit Schwellen im Schotter entlang der Bahn des
+  Plans); die **Kalmemühle** am Mühlgraben (Fachwerk über Quadern, Tor und Tür, das Wasserrad mit Kränzen, Speichen,
+  Schaufeln und Welle im Graben); die **Brücken** (die Alte Brücke über die Kalme mit Segmentbögen auf Pfeilern mit
+  Wellenbrechern, Brüstungen, Fahrbahn mit Bordsteinen und den Schienen der Straßenbahn; der Steg des Mühlwegs aus Stein;
+  zwei Holzstege über den Mühlgraben); ein **Denkmal**. Der **Fluss** liegt 2 m unter der Stadt in seinem Bett aus Steinen
+  zwischen Ufermauern mit einer Kante aus Sandstein, der Uferweg daneben. Jedes Einzelstück: 0 Befunde der Passung, Türen
+  mit lichter Höhe (fs.tuer), Stufen, nichts schwebt.
+- **Innenräume aus Modulen** (`innen.jfs`): Dielen, Decken mit Balken, Täfelung, Putz, Tische, Stühle, Bänke, Theke, Regale
+  mit Waren, Fässer, Kachelofen, Schubladenschrank, Lampen, Treppe; damit die **Halle des Rathauses** (Unterzug auf zwei
+  Pfosten, langer Tisch mit Bänken, Ofen, Uhr), die **Gaststube** des „Goldenen Hirsch“ (Theke, Fässer, Tisch mit Stühlen,
+  Ofen, Lampen) und die **Offizin der Apotheke** (Ladentisch, Regal mit Flaschen, Schubladenschrank) hinter ihren Türen (im
+  Erdgeschoss des Hauses der Grammatik ausgeschnitten, das Dunkel hinter Fenstern und Türen entfernt; hinter dem Flur der
+  Tür eine Stufe auf den Sockel).
+- **Bäume**: aus den Punkten des Plans und in Parks, Gärten und auf dem Friedhof verstreut, alle durch eine Funktion
+  (`stadt_bau.baum`, ein Platzhalter aus Stamm und Krone) zum Tausch gegen die Modelle von Welle 4b.
+- **Die ganze Stadt** (`stadt.jfs`): ein Block von Zellen je Lauf (die ganze Stadt sind mehr Dreiecke, als ein Lauf von
+  modeltool machen darf), jedes Haus in der Zelle der Mitte seiner Front; Budgets je Zelle 3,5 Millionen Dreiecke und 400
+  Instanzen; die Passung prüft jeden Lauf. Gemessen (09.12.2026, Release-Build, je
+  Zelle ein Lauf mit Passung, Windows, RTX 2070 Super): 66 Zellen (11 x 6, -7,-4 bis 3,1), 905 Häuser (901 der
+  Grammatik, 4 der Stilprobe), 496 Zwickel, 22,7 Millionen Dreiecke, 2 296 Instanzen; die 17 dichten Zellen im Mittel 1,27
+  Millionen Dreiecke, die dichteste (-4,-1: die Gassen westlich des Markts) 1,99 Millionen (Budget 3,5), höchstens 146
+  Instanzen (-2,0; Budget 400); ein Lauf je dichter Zelle 50 bis 160 s (im Mittel 91 s), alle 66 nacheinander 33 min. Die
+  Passung: 0 Befunde in jeder Zelle. Gebacken (`--zellen`, Texturen 64 Texel, ohne BC7): die Zelle des Markts West (-3,-1)
+  126,6 MB, Ost (-2,-1) 101,4 MB, die dichteste gebackene (-2,0) 158,2 MB, das Bahnhofsviertel (-6,0) 74,9 MB, rund 85
+  Byte je Dreieck mit dem Netz der Kollision; die Texturen 17 bis 19 MB je Lauf. Zwei dichte Zellen in einem Lauf sind
+  schon mehr als 24 Millionen Dreiecke mit Zwischenständen (die Grenze eines Laufs): die Stadt wird Zelle für Zelle gebaut.
+  Die 18 Bauplätze des Weilers im Südosten (8 Parzellen, nicht abgeleitet) liegen außerhalb der Zellen der Stadt und
+  bleiben ungebaut.
+- **Die kleine Szene** (`markt.jfs`, die Gruppe `stadt` und die dritte Prüfsumme): der Boden der vier Zellen um den Markt,
+  die Häuser am Markt, das Rathaus, die Räume, die Straßenbahn. 29 Häuser (4 der Stilprobe), 9 Zwickel, 6 Möbel, 951 000
+  Dreiecke in 6 403 Instanzen, 0 Befunde der Passung.
+
+Tests: `gamecad --check` 218 von 218 (Windows und Linux: `test gamecad --target win/linux`, 8 von 8
+Skripten); `modeltool --test stadt` 73 von 73 (Windows), `test modeltool --target linux` 14 von 14 Skripten;
+`modeltool --checksum`: Zeile 1 und 2 unverändert (`ff9e060c8233c600 results=234941`, `a374e8c1599a5e30
+results=6593730`), die dritte neu `modeltool stadt checksum=4aaed9edfec7f29c results=16163379`, gleich unter Windows und
+Linux (vorher `6db66cf49fd1d8e0 results=20706004`: das Marktviertel ist jetzt das des Plans, mit Rathaus, Räumen und
+Denkmal, statt des Viertels aus `plan_markt.jfs`); jede der 66 Zellen und jedes Einzelstück mit 0 Befunden;
+`python build_rs.py check` (Lint und Clippy) grün.
+
+Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w4-stadt2\`: `plan/` (der Plan: die Stadt, der Markt, die Ecke der
+Stilprobe, die vier Zellen um den Markt), `stadt/zelle_I_K/` (je Zelle der Ausschnitt des Plans `plan.png` neben der
+gebauten Zelle senkrecht von oben `oben_*.png` und schräg, morgens und abends: -3,-1 und -2,-1 der Markt, -4,-1 die Gassen,
+-6,0 der Bahnhof), `markt/` (der Markt in Augenhöhe, von oben, die Werkstatt, die Hafnergasse, Brunnen, Haltestelle, die
+drei Räume), `einzel_*/` (Rathaus, Kirche, Bahnhof, Mühle, Brücke: vorn, schräg, fern, an der Tür).
+
+Offen: das Schloss (sein Platz bleibt frei; mit GC5 und dem Hügel), Lateinschule, Post und Tore als
+Einzelstücke; das Gelände (GC5); Parkplätze (GameCAD kennt keine Punkte dafür); die Bäume als Platzhalter (Welle 4b); sechs
+Bäume des Plans auf schmalen Gehwegen vor Häusern (bei z = -70 zwischen x = -695 und -515) sind im Plan zu verschieben;
+gebackene Zellen um 100 bis 160 MB (Detailstufen, geteilte Netze gleicher Häuser); die Halle des Rathauses ist noch karg;
+der Weiler im Südosten.
+
+### Welle 4c, Nachtrag: die Pflanzen von Welle 4b in der Stadt (09.12.2026)
+
+Der Zweig von Welle 4b (`claude/g2w4-gruen`) ist in `claude/g2w4-stadt2` zusammengeführt; `stadt_bau.baum` baut jetzt
+ihre Bäume (`../pflanzen`, in `importe.txt` freigegeben; das eingebaute modeltool lädt sie über `pflanzen::loader`).
+
+- **Welche Art wohin**: an Straßen, auf Plätzen und in Parks Linde, Rosskastanie oder Platane nach der Nummer des Baums, auf
+  dem Friedhof Linden und Kastanien, in Gärten und Höfen Äpfel und Birnen; Büsche und Hecken keine (der Plan hat keine).
+  Gebaut: 376 Bäume, 93 Linden, 74 Kastanien, 56 Platanen, 108 Äpfel, 45 Birnen (Punkte des Plans 33, Parks 143,
+  Friedhof 57, Gärten 143).
+- **Wie groß**: der Platz um den Stamm (bis zu den Bauplätzen der Häuser mit 1,4 m für Vorsprünge, Traufen und Rinnen, den
+  Sonderbauten, dem Fahrdraht, den Auslegern der Masten, Laternen, Säulen, Brunnen, Denkmälern, Schildern der Haltestellen,
+  drei Viertel des Abstands zum nächsten Baum) gegen die Krone aus `pf.masse` (8 % Rand): ausgewachsen oder kleiner bis 55 %
+  (Obstbäume 60 %), im Mittel 92 %; der Stamm mit Wurzelanlauf frei von Bordsteinen und Ufern.
+- **Samen**: aus der Nummer des Baums, aber nur Samen, deren Baum allein die Passung ohne Befund besteht (1 bis 16 je Art
+  geprüft; bei Platane 3 und Apfel 6, 13, 15 schweben Blattkarten Millimeter vor dem Laub oder stecken im Stamm, ebenso bei
+  manchen großen Samen; das ist eine Sache von `pflanzen/baum.jfs`, dort nicht geändert).
+- **GameCAD** verstreut Bäume weiter (Park 16 m, Friedhof 11 m, Gärten 9 m), nicht auf Sonderbauten und nicht neben Bäumen des
+  Plans; die Straßenbahn bekommt Masten auf Brücken (auf ihrem Gehweg, 1 m innen an der Brüstung), die Alte Brücke einen in
+  der Mitte (vorher spannte der Draht 70 m frei).
+- **Nicht gebaut** (14, im Plan zu verschieben): die Allee des Plans bei z = -70 zwischen x = -715 und -475 (Bäume 227 bis
+  239: elf stehen 1 bis 2,5 m vor Häusern, 230 und 238 auf der Fahrbahn, 234 0,24 m vom Bordstein) und ein Parkbaum am Schloss
+  (456,75, -339,51).
+- **Gemessen** (alle 66 Zellen, je ein Lauf mit Passung): 0 Befunde in jeder Zelle; 32,0 Millionen Dreiecke (ohne echte
+  Bäume 22,7), 1 999 Instanzen; die Zellen mit Park 0,8 bis 1,3 Millionen, der Friedhof 1,65 Millionen; die dichteste Zelle
+  weiter -4,-1 (1,99 Millionen); alle Zellen nacheinander 32 min. `modeltool --checksum`: Zeilen 1, 2 und 4 unverändert
+  (`ff9e060c8233c600`, `a374e8c1599a5e30`, `pflanzen 172f1bd1943cf7c7`), die dritte jetzt `modeltool stadt
+  checksum=9303df700f75a9ab results=16163379` (das Marktviertel lädt die Pflanzen und legt ihre Materialien fest; auf dem
+  Markt selbst stehen keine Bäume).
+- **Bilder** in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w4-stadt2\baeume\` (der Markt zum Kirchplatz, der Kirchplatz
+  von oben, der Uferweg, die Obstwiese, der Park, die Alte Brücke mit der Straßenbahn, die Zelle -3,-1 schräg) und
+  `einzel_bridge2\` (die Brücke allein: von der Seite, schräg, über die Fahrbahn).
+- **Aufgefallen bei 4b**: `modeltool --szene` mit Stufen (der neue Weg) bricht bei der Zelle -3,-1 ab („set_lods: ... thresholds
+  ... falling“: die Abstände der Stufen einer Gruppe steigen wieder); mit `--einzeln` geht es.
+
+
+## Welle 4b, Nachbesserung: jeder Samen, Stufen in dichten Zellen, Größe, Namen der Läden (Stand 09.12.2026)
+
+Zweig `claude/g2w4-gruen` (darin `claude/g2w4-stadt2` bis b74514199, vorgespult), noch nicht gemergt. Was Welle 4c beim
+Einsetzen der Pflanzen fand, und die leeren Tafeln in Stadt 2. Bilder in `Documents\JFLib-wip-archiv\g2w4-gruen\nachbessern\`.
+
+- **Jeder Samen besteht die Passung**: Platane 3, Apfel 6, 13, 15 und große Samen (Linde 3829108726, Kastanie 2436572950,
+  Platane 2917241871) fielen durch. Ursache: Die Blattkarten saßen auf dem Ellipsoid der Box ihres Ballens, ihre Länge in
+  ihrer Fläche zufällig gedreht; wo ein Ballen eingedellt war, schwebte eine Karte 8 bis 122 mm davor, und Karten tiefer
+  Ballen steckten 6 bis 76 mm im Kopf des Stamms (der Stamm reicht 15 % über den Ansatz der Äste). Jetzt steht jede Karte auf
+  dem nächsten Punkt der wirklichen Oberfläche ihres Ballens (neu: `geom::Mesh::closest_points`, im Skript `m.closest(punkte)`),
+  ihre Länge entlang der Normale dort (bis 19 Grad gekippt), ein Drittel darin; Karten und Früchte, die den Stamm träfen,
+  entfallen. Alle Bäume ändern sich dabei etwas (der Zufall wird anders gezogen), Form und Größe nicht.
+  `modeltool --test pflanzen` prüft jede Art über die Samen 1 bis 8, zwei große und die alten Fehlerfälle (67 Pflanzen, im
+  Debug-Build etwa 5 min); `--test pflanzen_samen` (nur mit Namen) 64 kleine und 16 große Samen je Art und die Fehlerfälle:
+  487 Pflanzen, 3 249 Prüfungen, 0 fehlgeschlagen (13 min im Release-Build). Die Liste `stadt_bau.SAMEN` ist weg: der
+  Samen eines Baums ist seine Nummer.
+- **`--szene` auf Zelle -3,-1**: Eine Gruppe hatte zwei Stufen, deren Fehler sich in der 16. Stelle unterschieden
+  (0,18704352825254286 und ...367); ihre Schwellen fielen in f64, waren in f32 aber gleich, und `set_lods` nimmt gleiche
+  Schwellen nicht. (Die Zeile der Stufen nannte den größten Fehler je Stufe, das las sich wie Abstände 22, 160, 18 m; sie
+  sagt jetzt „Fehler bis".) `gruppen::push_level` hält die Schwellen einer Kette 5 % auseinander (eine, die das nicht ist,
+  ersetzt die letzte, wenn sie weniger Dreiecke hat, sonst entfällt sie), `gruppen::chain_ok` prüft eine Kette wie
+  `set_lods`, vorher. Für `--szene`, `--zellen --stufen` und `--park`. `modeltool --test stufen` (`tests/stufen.uis`, nur
+  mit Namen): der Fall von oben, jede Gruppe des Marktviertels und der Zelle -3,-1, jede Kette der Teile des Markts.
+- **Größe der Bäume**: `pf.baum(art, samen, groesse)` und `pf.masse(art, groesse)` verkleinern einen Baum gleichmäßig um den
+  Fuß (was sich berührt, berührt sich weiter); `stadt_bau.baum` nimmt das statt `m.scale`. Ein junger Baum mit anderen
+  Verhältnissen (dünnerer Stamm, weniger Ballen) wäre mehr: nicht gebaut.
+- **Namen der Läden**: Ein Laden ohne Namen im Plan nahm den nächsten freien von 16 Namen, eine Werkstatt von 6, in der
+  Reihenfolge des Laufs; in dichten Zellen gingen sie aus und die Tafel blieb leer (Kirchgasse am Markt). Jetzt: ein Gewerbe
+  nach den Waren im Schaufenster (Läden) oder aus den Werkstätten, dazu einer von 97 erfundenen, häufigen Familiennamen der
+  Zeit (ohne Lindner und Haberland), aus der Nummer des Bauplatzes; `stadt_bau.bauen` vergibt sie für die ganze Stadt in der
+  Reihenfolge des Plans, so heißt ein Haus gleich, welcher Block auch gebaut wird, und kein Name kommt zweimal vor. Die Namen
+  des Plans gehen vor. Ohne Namen keine Tafel; `schild.bauen` bricht ab, wenn ein Schild keinen Text hat. In der Stadt: 306
+  Geschäfte, 216 Läden und 90 Werkstätten, 6 mit Namen aus dem Plan (Apotheke am Markt, Gasthaus Zum Goldenen Hirsch, Gasthaus
+  zur Brücke, Hotel Bahnhof, Buchhandlung Röder, Uhren und Schmuck Pohl), 300 aus Gewerbe und Familie; keiner ohne Namen,
+  kein Name doppelt (ohne die Vergabe in der Reihenfolge des Plans, nur aus der Nummer, waren es 18 doppelte). Die Würfe der
+  Häuser bleiben, wie sie waren: nur Name und Waren ändern sich. `stadt.jfs` nennt die Geschäfte seines Blocks.
+- **Die ganze Stadt** (66 Zellen, je ein Lauf mit Passung, Release-Build, Windows): 0 Befunde in jeder Zelle; 905 Häuser,
+  376 Bäume, 34,4 Millionen Dreiecke (die Summe der Läufe mit dem Boden der Nachbarzellen); der längste Lauf 122 s, alle
+  nacheinander 32 min.
+- **Prüfsummen**: Zeilen 1 und 2 unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`), 3 `modeltool stadt
+  checksum=16240daf95fca299 results=16091300` (die Namen, die Waren, die Bäume des Markts), 4 `modeltool pflanzen
+  checksum=b73aff3fcc49c53f results=1800701` (die Karten), gleich unter Windows und Linux (WSL).
+- **Bilder**: `samen_ART_SAMEN.png` (je fehlender Samen: vorher | nachher, nah an der Stelle des Befunds),
+  `vorher_ART_SAMEN\pruefbogen_1.png` (der Prüfbogen des Befunds vorher), `nachher_ART_SAMEN.txt` (0 Befunde),
+  `zelle_-3_-1\` (`--szene`, gruppiert mit Stufen: schräg und von oben, morgens und abends), `zelle_-2_-1\markt_kirchplatz_morgen.png`
+  (die Kirchgasse am Markt: die vorher leeren Tafeln mit Namen), `markt\` (Marktviertel, `--szene`).
