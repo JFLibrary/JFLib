@@ -1062,9 +1062,10 @@ fn _seiten(pl, D) {
 fn _teil_fenster(sd, D, w) {
   let off = []
   for s in sd.iv {
-    // (gleich verteilt, etwa alle 2 m, mindestens 0,6 m Wand zwischen zwei Fenstern samt Gewänden)
+    // (gleich verteilt, so viele, wie mit 0,6 m Wand zwischen zwei Fenstern samt Gewänden und 10 cm an den Enden passen:
+    // auch über ein gedecktes Stück hinweg bleibt so zwischen zwei Fenstern kein kahles Feld von 2,5 m)
     let L = s[1] - s[0]
-    let n = int(math.max(1, math.floor((L - 0.4) / 1.95)))
+    let n = int(math.max(1, math.floor((L + 0.4) / (w + 0.94))))
     for k in 0..n {
       let u = s[0] + L * (k + 0.5) / n
       let x = sd.seite == "links" ? D - u : u
