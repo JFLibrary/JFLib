@@ -1,10 +1,13 @@
 // Die ganze Stadt aus dem Plan (Spiel 2, Welle 4c, GameCAD GC6): die Altstadt des Entwurfs 2 mit dem Bahnhofsviertel, dem
 // Fluss und dem Schloßberg, gebaut von stadt_bau.jfs auf den Zellen von 128 m, die GameCAD als Stadt ausgibt
-// (citymap.jfs: town.cells).  Ein Lauf baut einen Block von Zellen (--param i0, k0, i1, k1; ohne: die Zelle des Markts),
-// denn die ganze Stadt sind etwa 20 Millionen Dreiecke, mehr als ein Lauf von modeltool machen darf: jedes Haus gehört
-// zu der Zelle, in der die Mitte seiner Front liegt, der Boden zu seiner Zelle.  Gebacken wird Zelle für Zelle:
+// (citymap.jfs: town.cells), und der Weiler Erlenried im Südosten auf seinen eigenen Zellen (town.hamlets).  Ein Lauf baut
+// einen Block von Zellen (--param i0, k0, i1, k1; ohne: die Zelle des Markts), denn die ganze Stadt sind etwa 30 Millionen
+// Dreiecke, mehr als ein Lauf von modeltool machen darf: jedes Haus gehört zu der Zelle, in der die Mitte seiner Front
+// liegt, der Boden zu seiner Zelle.  Gebacken wird Zelle für Zelle:
 //   modeltool stadt.jfs --param i0=-3 --param k0=-1 --param i1=-3 --param k1=-1 --zellen OUT    (eine Zelle)
-//   python apps/game2/content/stadt/stadt_zellen.py MODELTOOL OUT                              (alle, mit Messung)
+//   python apps/game2/content/stadt/stadt_zellen.py MODELTOOL OUT                              (alle, mit Passung und Wänden)
+// --param rand=M baut auch die Häuser und Sonderbauten mit ihrer Front bis M Meter um den Block (die Umgebung für die
+// Prüfung der kahlen Wände, modeltool --waende --waende-bereich: was ihre Wände verdeckt; nicht zum Backen).
 // Je Zelle gelten Budgets für Dreiecke und Instanzen (unten); die Passung prüft jeden Lauf.
 
 let F = import("farben.jfs")
@@ -20,10 +23,15 @@ let i0 = int(params.get("i0", -3))
 let k0 = int(params.get("k0", -1))
 let i1 = int(params.get("i1", i0))
 let k1 = int(params.get("k1", k0))
-assert(i0 >= c.i0 && i1 <= c.i1 && k0 >= c.k0 && k1 <= c.k1, "Zellen ${i0},${k0} bis ${i1},${k1} liegen nicht in der Stadt (${c.i0},${c.k0} bis ${c.i1},${c.k1})")
+// der Block liegt in der Stadt oder in einem Weiler (citymap.jfs: town.hamlets)
+let bloecke = [c]
+for h in sp.plan.town.hamlets { bloecke.push(h) }
+assert(len([q for q in bloecke if i0 >= q.i0 && i1 <= q.i1 && k0 >= q.k0 && k1 <= q.k1]) > 0, "Zellen ${i0},${k0} bis ${i1},${k1} liegen nicht in der Stadt (${c.i0},${c.k0} bis ${c.i1},${c.k1}) und in keinem Weiler")
 let B = sp.zellen_bereich(i0, k0, i1, k1)
 // (der Boden der Zellen daneben dazu: Häuser an der Grenze stehen mit Stufen und Vorsprüngen auf ihm; er zählt dort)
-let s = sb.bauen(B, {boden_rand: 8.0})
+let rand = params.get("rand", 0.0) * 1.0
+// (--param hoefe=0: ohne die Höfe hinter den Häusern)
+let s = sb.bauen(B, {boden_rand: 8.0, rand: rand, hoefe: params.get("hoefe", 1) == 1})
 
 // die Budgets je Zelle (Welle 3a: die Zelle mit den Häusern der Stilprobe hat 86 000 Dreiecke; die Stadt ist dichter)
 let BUDGET_DREIECKE = 3500000
@@ -41,6 +49,7 @@ for k in ks {
   let im_lauf = e.zelle[0] >= i0 && e.zelle[0] <= i1 && e.zelle[1] >= k0 && e.zelle[1] <= k1
   print("Zelle ${k}: ${e.instanzen} Instanzen ${e.arten}, ${e.dreiecke} Dreiecke${im_lauf ? "" : " (Nachbar)"}")
   if im_lauf {
+    print("  Dreiecke je Art: ${e.dreiecke_arten}")
     assert(e.dreiecke <= BUDGET_DREIECKE, "Zelle ${k}: ${e.dreiecke} Dreiecke, mehr als das Budget von ${BUDGET_DREIECKE}")
     assert(e.instanzen <= BUDGET_INSTANZEN, "Zelle ${k}: ${e.instanzen} Instanzen, mehr als das Budget von ${BUDGET_INSTANZEN}")
   }
@@ -48,12 +57,14 @@ for k in ks {
 // die Läden und Werkstätten des Blocks mit ihren Namen (Parzelle/Hausnummer; die Namen aus dem Plan oder aus Gewerbe und
 // Familie nach dem Bauplatz, haus.jfs: gewerbe_name)
 for h in s.info {
-  if h.eg == "laden" || h.eg == "werkstatt" { print("Geschäft ${h.id}/${h.nummer}: ${h.eg} ${h.name ?? "-"}") }
+  if !h.rand && (h.eg == "laden" || h.eg == "werkstatt") { print("Geschäft ${h.id}/${h.nummer}: ${h.eg} ${h.name ?? "-"}") }
 }
+if rand > 0 { print("Rand: ${len([h for h in s.info if h.rand])} Häuser bis ${rand} m um die Zellen (Umgebung der Prüfung der Wände)") }
 for a in s.anker {
   print("Anker ${a.name}: ${math.round(a.at[0] * 100) / 100} ${math.round(a.at[1] * 100) / 100} ${math.round(a.at[2] * 100) / 100} Gier ${math.round(a.gier * 10) / 10}")
 }
-model.budget(BUDGET_DREIECKE * (i1 - i0 + 1) * (k1 - k0 + 1) + 2000000)
+// (der Rand: die Häuser um den Block, bis 3 Millionen Dreiecke mehr)
+model.budget(BUDGET_DREIECKE * (i1 - i0 + 1) * (k1 - k0 + 1) + 2000000 + (rand > 0 ? 3000000 : 0))
 model.expect_fit()
 // eine Ansicht von oben auf die Zellen, eine schräg
 let mx = (B.x0 + B.x1) / 2

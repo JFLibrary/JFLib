@@ -1,0 +1,30 @@
+# Die Prüfung der kahlen Wände (Spiel 2 nach Welle 4, S16): modeltool DATEI.jfs --waende (apps/modeltool/src/walls.rs)
+# liest diese Regeln.  Eine Wand, die man von öffentlichem Raum aus sieht (Straße, Platz, Park, Ufer, eine offene Lücke),
+# trägt kein kahles Quadrat von `seite` Metern: dort ist eine Öffnung oder ein Teil vor ihr (Fenster, Rahmen, Laden,
+# Balken, Gesims, Schild, Rohr, Malerei).  Was ein Nachbar ganz verdeckt, prüft sie nicht.  Namen mit * als Platzhalter,
+# Namen mit Leerzeichen in Anführungszeichen; eine Ausnahme nennt einen Teil und ihren Grund.
+
+# das größte kahle Quadrat, das noch kein Befund ist (m): eine Fassade mit Fenstern hat zwischen ihren Reihen Streifen
+# von 1,0 bis 1,6 m Höhe; eine kahle Seitenwand 6 bis 12 m
+seite 2.5
+# das Raster einer Wand (m) und wie weit man sieht (m)
+raster 0.25
+weit 20
+
+# die glatten Wände: die Körper der Häuser (Grammatik und Stilprobe), Zwickel, Brandwände, die Mauern der Sonderbauten
+wand erdgeschoss geschoss gefach dachraum giebel zwickel kastenerker gaube erker brandwand "brandwand *"
+wand "kirche schiff" "kirche turm" "kirche chor" "kirche giebel" "kirche glockenstube" "kirche wichhaus"
+wand "bahnhof erdgeschoss" "bahnhof geschoss" "bahnhof giebel" "bahnhof halle"
+wand "hof *wand" "weiler *wand" "weiler giebel" "weiler gefach"
+
+# der Boden: öffentlich (von dort sieht man hin) und privat (Höfe)
+oeffentlich fahrbahn platz gehweg gasse pfad gruen land gleisbett "wasser fluss" flussbett bordstein rinne gully ufermauer uferkante weg bankett
+privat hof "hof *boden"
+
+# was den Blick nicht verstellt: Bäume, Masten, Laternen, Draht
+durchsichtig "* stamm" "* aeste" "* blaetter" "* fruechte" "* laub" fahrdraht mast "mast *" ausleger isolator klemme
+durchsichtig "laterne *" "bogenlampe *" helm schaft fuss krone spitze ringe ranken gluehstrumpf scheiben "kopf *" leiterbuegel
+
+# Ausnahmen (je mit Grund): die Einzelstücke von Welle 4c, deren Gliederung noch aussteht
+ausnahme "kirche *" Die Stadtkirche ist ein Einzelstück aus Quadern (Welle 4c): der Westturm ist bis zur Glockenstube ohne Öffnungen, das Schiff zwischen den Strebepfeilern unter den hohen Fenstern glatt, wie an einer gotischen Stadtkirche; Gesimse, Blenden und Schlitze an Turm und Chor kommen mit der Überarbeitung der Einzelstücke
+ausnahme "bahnhof *" Das Empfangsgebäude (Welle 4c) aus Backstein: die Halle und die Flügel tragen ihre Gliederung aus Sandstein nur an Ecken und Gesimsen; Fenster in den Flanken der Halle und ein Schriftzug kommen mit der Überarbeitung der Einzelstücke

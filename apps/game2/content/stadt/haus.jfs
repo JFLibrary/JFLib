@@ -31,6 +31,7 @@ let ht = import("../stilprobe/haus_teile.jfs")
 let zf = import("zufall.jfs")
 let fs = import("fassade.jfs")
 let dach = import("dach.jfs")
+let schild = import("schild.jfs")
 
 let RINNE_RAND = 0.45      // auf der Seite des Fallrohrs bleibt so viel der Fassade frei (Fenster, Läden, Türen)
 
@@ -100,6 +101,11 @@ model.allow("erkerdach", ["kastenerker", "geschoss", "gesims"])
 model.allow("fensterbank", "kastenerker")
 // die Stufen der Hintertür stehen 2 cm im Hof
 model.allow("stufe", "hof", 0.021)
+// (nach Welle 4) die Reklame auf einer Brandwand ist auf den Putz gemalt: sie liegt bis 1,2 cm in ihm (am Giebel steht der
+// Körper unter dem Dach 1 cm hinter der Grenze); die Abdeckung einer Brandwand über dem Dach des Nachbarn liegt auf der
+// Wand und über den Rändern der Deckung, der Rinne und des Fallrohrs
+model.allow(["reklame", "reklame rand", "reklame schrift"], ["geschoss", "gefach", "erdgeschoss", "dachraum", "fachwerk", "giebel", "dachseite"], 0.016)
+model.allow("brandwand abdeckung", ["dachseite", "first", "grat", "dachraum", "rinne", "kastenrinne", "fallrohr", "rohrschelle", "schornstein", "schornsteinkopf", "gaube *", "geschoss", "gefach", "fachwerk"])
 
 // ================================================================== der Plan
 
@@ -115,6 +121,9 @@ fn plan(p) {
   let nr = p.rechts ?? false
   let ecke = p.ecke
   assert(ecke == nil || (ecke == "links" && !nl) || (ecke == "rechts" && !nr), "Haus: eine Ecke an der Seite eines Nachbarn")
+  // (nach Welle 4, S16) eine Seite ohne Nachbarn sieht man: an einem Platz, an einer Lücke, an einem Park, am Ufer.  Sie ist
+  // wie eine Ecke ausgearbeitet (Fenster mit Gewänden und Läden in jedem Geschoss, das Fachwerk, der Giebel mit Fenstern),
+  // nur ohne Straßenschild (_seiten; was eine Seite wirklich deckt, sagt p.deckung)
   let art = v.art ?? zf.gewichtet(r, W < 7 ? [[7, "fachwerk"], [2.5, "putz"], [0.5, "backstein"]] : [[5, "fachwerk"], [2.5, "putz"], [1, "backstein"], [1.5, "stein"]])
   let fw = art == "fachwerk"
   let D = p.tiefe ?? zf.raster(zf.zw(r, 9.0, 11.5))
@@ -173,6 +182,9 @@ fn plan(p) {
     // Straßenschilder: [{text, seite: "vorn" | "ecke", ende: "links" | "rechts"}], nur an Mauerhäusern (im ersten Stock
     // zwischen dem Gesims und den Bänken der Fenster)
     schilder: v.schilder ?? [],
+    // (nach Welle 4) was die Seiten deckt: {links, rechts} je [{u0, u1, h, giebel}] (stadt_bau.deckung; nil: ein Nachbar
+    // deckt die Seite ganz, ohne Nachbarn ist sie frei)
+    deckung: p.deckung,
     flur: v.flur,
     r: r,
   }
@@ -339,6 +351,223 @@ fn _eg_elemente(pl, frei_l, frei_r, mauer) {
   return el
 }
 
+// ---- (nach Welle 4, S16) Reklamen auf Brandwänden, die über einem niedrigeren Nachbarn frei stehen: eine Ware und ein
+// erfundener Name der Zeit (keine Marke), die Farben einer gemalten Wand
+// ([Ware, vor dem Namen, nach ihm])
+let REKLAMEN = [
+  ["Malzkaffee", "", " & Sohn"], ["Zigarren", "Tabakfabrik ", ""], ["Seife", "Seifensiederei ", ""], ["Nähmaschinen", "", " & Co."],
+  ["Fahrräder", "Fahrradhandlung ", ""], ["Kohlen", "Kohlenhandlung ", ""], ["Möbel", "Möbelhaus ", ""], ["Schokolade", "", " & Cie."],
+  ["Kaffee", "Rösterei ", ""], ["Bier", "Brauerei ", ""], ["Mehl", "Mühle ", ""], ["Hüte", "Hutfabrik ", ""], ["Kakao", "", " Nachf."],
+  ["Wein", "Weinkellerei ", ""],
+]
+let REKLAME_FARBEN = [["reklame_creme", "reklame_rot"], ["reklame_gruen", "reklame_hell"], ["reklame_ocker", "reklame_braun"], ["reklame_weiss", "reklame_blau"]]
+
+/// die Höhe des Giebels eines Dachs über der Krone im Abstand q von seiner Mitte (z), an den Seiten eines Hauses (0: kein
+/// Giebel dort: die Traufe eines Giebelhauses)
+fn _giebel_hoehe(d, DT, q) {
+  if d.art == "trauf" { return math.max(0.0, d.first * (1 - q / (DT / 2))) }
+  if d.art == "mansarde" {
+    let zk = d.knick.z
+    let h1 = d.knick.y
+    if q >= DT / 2 { return 0.0 }
+    if q >= zk { return h1 * (DT / 2 - q) / (DT / 2 - zk) }
+    return h1 + (d.first - h1) * (1 - q / zk)
+  }
+  return 0.0
+}
+
+/// (nach Welle 4, S16) Was von einer Seite, die ein Nachbar ganz oder zum Teil deckt (sd: "teil", "wand"), über ihm frei
+/// steht: die Fläche der Seite (Geschosse, Giebel) ohne das, was die Nachbarn decken (sd.decken), und ohne die freien
+/// Stücke mit Fenstern, in einem Raster von 0,5 m.  Steht darin ein Feld von mindestens 2 x 2 m frei, eine gemalte Reklame
+/// (so groß, dass um sie kein kahles Quadrat von 2,5 m bleibt; ein Rest bekommt eine zweite); steht der Giebel über dem
+/// Nachbarn frei, eine Abdeckung auf seinen Kanten.  Teile im Bezug des Hauses
+fn _brandwand(pl, sd, W, D, Y, H, J, T, Jt, DT, zc, d, f, r) {
+  let t = []
+  let G = 0.5
+  let links = sd.seite == "links"
+  let gmax = _giebel_hoehe(d, DT, 0.0)
+  let umin = -Jt
+  let nu = int(math.ceil((D - umin) / G))
+  let nv = int(math.ceil((T + gmax) / G))
+  let n = len(Y)
+  let frei = []
+  let giebel_frei = 0
+  for k in 0..nv {
+    let v = (k + 0.5) * G
+    for i in 0..nu {
+      let u = umin + (i + 0.5) * G
+      let mein = false
+      if v < T {
+        // (eine Reklame beginnt 80 cm über dem Boden: darunter liegt der Sockel)
+        for q in 0..n {
+          if v >= Y[q] && v < Y[q] + H[q] && u >= -J[q] && u <= D && v >= 0.8 { mein = true }
+        }
+      } else {
+        // (im Giebel bis 45 cm unter seine Kante: dort liegen die Ziegel und die Abdeckung)
+        mein = v - T <= _giebel_hoehe(d, DT, math.abs(-u - zc)) - 0.45
+      }
+      let gedeckt = false
+      for c in sd.decken {
+        if u >= c.u0 - 0.15 && u <= c.u1 + 0.15 {
+          if v <= c.h + 0.1 { gedeckt = true }
+          if c.giebel != nil && math.abs(u - c.giebel.mitte) < c.giebel.halb && v <= c.h + c.giebel.first * (1 - math.abs(u - c.giebel.mitte) / c.giebel.halb) + 0.1 { gedeckt = true }
+        }
+      }
+      let fenster = false
+      for s in sd.iv {
+        if v < T && u >= s[0] && u <= s[1] { fenster = true }
+      }
+      let f1 = mein && !gedeckt && !fenster
+      frei.push(f1)
+      if f1 && v >= T { giebel_frei += 1 }
+    }
+  }
+  let seite = links ? _links(D) : _rechts(W, 0.0)
+  // die Reklamen: das größte freie Rechteck (mindestens 4 x 4 Felder), bis drei
+  for nr in 0..3 {
+    let best = nil
+    let hoch = [0 for i in 0..nu]
+    for k in 0..nv {
+      for i in 0..nu { hoch[i] = frei[k * nu + i] ? hoch[i] + 1 : 0 }
+      for i in 0..nu {
+        let mh = 99999
+        for j in i..nu {
+          mh = math.min(mh, hoch[j])
+          if mh < 4 { break }
+          if j - i + 1 >= 4 {
+            let a = (j - i + 1) * mh
+            if best == nil || a > best.a { best = {a: a, i0: i, i1: j, k1: k, h: mh} }
+          }
+        }
+      }
+    }
+    if best == nil { break }
+    let u0 = umin + best.i0 * G
+    let u1 = umin + (best.i1 + 1) * G
+    let v1 = (best.k1 + 1) * G
+    let v0 = v1 - best.h * G
+    let rw = u1 - u0
+    let rh = v1 - v0
+    let aw = math.min(rw - 0.6, 9.0)
+    let ah = math.min(rh - 0.6, 5.5)
+    if rw - aw > 4.4 { aw = rw - 4.4 }
+    if rh - ah > 4.4 { ah = rh - 4.4 }
+    ah = math.min(ah, aw * 1.1)
+    // (die Felder der Reklame sind nicht mehr frei)
+    let uc = (u0 + u1) / 2
+    let vc = (v0 + v1) / 2
+    for k in 0..nv {
+      for i in 0..nu {
+        let u = umin + (i + 0.5) * G
+        let v = (k + 0.5) * G
+        if math.abs(u - uc) <= aw / 2 + 0.25 && math.abs(v - vc) <= ah / 2 + 0.25 { frei[k * nu + i] = false }
+      }
+    }
+    if aw < 1.0 || ah < 0.8 { continue }
+    let rz = zf.zweig(r, "reklame_${sd.seite}_${nr}")
+    let rk = REKLAMEN[zf.ganz(rz, 0, len(REKLAMEN) - 1)]
+    let fam = FAMILIEN[zf.ganz(rz, 0, len(FAMILIEN) - 1)]
+    let fb = REKLAME_FARBEN[zf.ganz(rz, 0, len(REKLAME_FARBEN) - 1)]
+    let sch = schild.bauen("reklame", [rk[0], rk[1] + fam + rk[2]], {w: aw, h: ah, grund: fb[0], farbe: fb[1], hinten: -0.012})
+    // im Bezug der Seite: links x = D - u (von hinten nach vorn), rechts x = u
+    let x = links ? D - uc - aw / 2 : uc - aw / 2
+    for p in sch.teile { t.push(ht.teil(seite(p.m.move(x, vc - ah / 2, 0)), p.mat, p.name)) }
+  }
+  // die Abdeckung auf den Kanten des Giebels, wenn er über dem Nachbarn frei steht: ein Stein von 18 cm Breite, 30 cm über
+  // der Linie des Giebels, ganz auf dem eigenen Grund
+  if giebel_frei >= 4 && gmax > 0.5 {
+    let pts = []
+    let m = 12
+    for q in 0..(m + 1) {
+      let z = Jt - DT * q / m
+      pts.push([z, T + _giebel_hoehe(d, DT, math.abs(z - zc))])
+    }
+    let x0 = links ? 0.0 : W - 0.18
+    let stuecke = []
+    for q in 0..m {
+      let a = pts[q]
+      let b = pts[q + 1]
+      if a[1] - T < 0.05 && b[1] - T < 0.05 { continue }
+      // ein Viereck in der Ebene z-y, 18 cm dick entlang x
+      let poly = [[-a[0], a[1] - 0.05], [-b[0], b[1] - 0.05], [-b[0], b[1] + 0.3], [-a[0], a[1] + 0.3]]
+      stuecke.push(geom.extrude(poly, 0.18).rotate_y(90).move(x0 + 0.09, 0, 0))
+    }
+    if len(stuecke) > 0 { t.push(ht.teil(geom.merge(stuecke).uv(1), f.stein, "brandwand abdeckung")) }
+  }
+  return t
+}
+
+// ================================================================== Maße ohne Bau
+
+/// Die Maße eines Hauses, wie bauen() sie rechnet, ohne es zu bauen: {Y, H, J (je Geschoss Unterkante, Höhe, Vorderseite),
+/// T (die Mauerkrone), Jt (die Vorderseite des obersten Geschosses), DT (seine Tiefe), first (die Höhe des Dachs über der
+/// Krone), dach}.  (Gebraucht für die Nachbarn: wie hoch und tief ein Haus neben einem anderen steht, und für die Hülle
+/// der Häuser am Rand eines Laufs; bauen() prüft, dass es dieselbe Krone hat)
+fn masse(pl) {
+  let fw = pl.art == "fachwerk"
+  let r = zf.zweig(pl.r, "bau")
+  let Y = [0.0]
+  let H = [pl.h0]
+  let J = [0.0]
+  for k in 0..pl.og {
+    Y.push(Y[k] + H[k])
+    H.push(pl.hs[k])
+    J.push(J[k] + pl.js[k])
+  }
+  let n = len(Y)
+  let rl = pl.rohr == "links" ? RINNE_RAND : 0.3
+  let rr = pl.rohr == "rechts" ? RINNE_RAND : 0.3
+  let s = pl.s
+  let el = _eg_elemente(pl, rl, rr, !fw)
+  let kopf = fw ? (J[1] > 0.05 ? 0.22 : 0.16) : 0.2
+  let t_h = zf.raster(zf.zw(r, 2.28, 2.4), 0.01)
+  let f_y = s + 0.75
+  let f_h = zf.raster(zf.zw(r, 1.4, 1.55), 0.01)
+  let y_sturz = math.max(s + 2.25, 2.5)
+  let oben = 0.0
+  for e in el {
+    if e.art == "tuer" { oben = math.max(oben, s + t_h + fs.GEW / 2 + 0.15) }
+    if e.art == "fenster" { oben = math.max(oben, f_y + f_h + fs.GEW) }
+    if e.art == "laden" { oben = math.max(oben, y_sturz + 0.14 + 0.36 + 0.1 + 0.1) }
+    if e.art == "werkstatt" { oben = math.max(oben, 2.55 + 0.1) }
+    if e.art == "einfahrt" { oben = math.max(oben, 2.85 + fs.GEW) }
+  }
+  H[0] = math.max(H[0], zf.raster(oben + kopf + 0.03, 0.01))
+  let hd = H[0] - pl.h0
+  if hd > 0 {
+    for k in 1..n { Y[k] += hd }
+  }
+  let T = Y[n - 1] + H[n - 1]
+  let Jt = J[n - 1]
+  let DT = pl.D + Jt
+  let tn = math.tan_deg(pl.neigung)
+  let first = pl.dach == "trauf" ? DT / 2 * tn : (pl.dach == "mansarde" ? 2.45 + (DT / 2 - 0.9) * math.tan_deg(30) : pl.W / 2 * tn)
+  return {Y: Y, H: H, J: J, T: T, Jt: Jt, DT: DT, first: first, dach: pl.dach}
+}
+
+/// Die Hülle eines Hauses: die Körper seiner Geschosse und seines Dachs ohne Einzelheiten (wenige Dreiecke).  Für die
+/// Häuser am Rand eines Laufs, der die Wände prüft (stadt.jfs --param rand): sie verdecken, was ihre Nachbarn verdecken;
+/// gebacken wird sie nie.  Teile "huelle", "huelle dach" im Bezug des Hauses
+fn huelle(pl, m = nil) {
+  let ms = m ?? masse(pl)
+  let W = pl.W
+  let D = pl.D
+  let t = []
+  for k in 0..len(ms.Y) {
+    t.push(ht.teil(ht.kiste(0, ms.Y[k], -D, W, ms.Y[k] + ms.H[k], ms.J[k]), pl.farben.wand, "huelle"))
+  }
+  let T = ms.T
+  let zc = ms.Jt - ms.DT / 2
+  if pl.dach == "trauf" || pl.dach == "mansarde" {
+    let h = ms.DT / 2
+    let prof = pl.dach == "trauf" ? [[-h, 0], [h, 0], [0, ms.first]] : [[-h, 0], [h, 0], [h - 0.9, 2.45], [0, ms.first], [-h + 0.9, 2.45]]
+    t.push(ht.teil(geom.extrude(prof, W).rotate_y(90).move(W / 2, T, zc), pl.farben.dach, "huelle dach"))
+  } else {
+    t.push(ht.teil(geom.extrude([[0, 0], [W, 0], [W / 2, ms.first]], ms.DT).move(0, T, zc), pl.farben.dach, "huelle dach"))
+  }
+  return t
+}
+
 // ================================================================== bauen
 
 /// Das Haus des Plans: {teile, info}.  info: {W, D, J (die größte Auskragung), hoehe (der First), traufe, tueren
@@ -366,6 +595,12 @@ fn bauen(pl) {
   let T = Y[n - 1] + H[n - 1]                      // die Mauerkrone
   let Jt = J[n - 1]
   for k in 0..n { info.geschosse.push({y: Y[k], h: H[k], j: J[k]}) }
+  // (nach Welle 4) die Seiten: ausgearbeitet (Ecke, frei), zum Teil gedeckt (Fenster in den freien Stücken), Brandwand
+  let seiten = _seiten(pl, D)
+  let ausg = [sd for sd in seiten if sd.art == "ecke" || sd.art == "frei"]
+  let teil = [sd for sd in seiten if sd.art == "teil"]
+  pl._seiten = seiten
+  info.seiten = seiten
   // frei bleibende Ränder der Fassade vorn: das Fallrohr, Nachbarn
   let rl = pl.rohr == "links" ? RINNE_RAND : 0.3
   let rr = pl.rohr == "rechts" ? RINNE_RAND : 0.3
@@ -498,26 +733,65 @@ fn bauen(pl) {
   for c in hb.schnitt { cuts.push(hinten(c)) }
   for c in hb.schnitt { sockel_cuts.push(hinten(c)) }
   info.tueren.push(hb.tuer.merge({seite: "hinten", aussen: "hof", art: "hintertuer"}))
+  // (nach Welle 4) Fenster auf Achsen wie in den Obergeschossen hinten, die Tür ausgenommen (vorher je eines an den Enden:
+  // die Rückseiten, die man durch Lücken und über Höfe sieht, waren über 3 m kahl)
   let hfen = []
-  for x in [0.5, W - 1.5] {
-    if x + 1.0 + 0.5 < ht_x || x > ht_x + 1.05 + 0.5 { hfen.push(x) }
+  // links und rechts der Tür je so viele, wie mit 1 m Wand dazwischen passen, gleich verteilt
+  for zone in [[0.5, ht_x - 0.45], [ht_x + 1.05 + 0.45, W - 0.5]] {
+    let L = zone[1] - zone[0]
+    let k = int(math.floor((L + 1.0) / 1.95))
+    for q in 0..k {
+      hfen.push(zone[0] + (L - (k * 0.95 + (k - 1) * 1.0)) / 2 + q * 1.95)
+    }
   }
   for x in hfen {
-    let b = fs.fenster(x, f_y, 0.95, 1.25, {rahmen: f.rahmen})
+    // (nach Welle 4: schlichte Fenster auf der Rückseite, fassade.fenster_leicht)
+    let b = fs.fenster_leicht(x, f_y, 0.95, 1.25, {rahmen: f.rahmen})
     for p in b.teile { t.push(ht.teil(hinten(p.m), p.mat, p.name)) }
     for c in b.schnitt { cuts.push(hinten(c)) }
     info.fenster.push({fassade: "hinten", geschoss: 0, x: x, y: f_y, w: 0.95, h: 1.25})
   }
-  // eine Ecke: Fenster mit Gewänden auch an der Seite
-  if pl.ecke != nil {
-    let seite = pl.ecke == "links" ? _links(D) : _rechts(W, 0.0)
+  // eine Ecke, eine freie Seite: Fenster mit Gewänden auch an der Seite; an einer freien Seite vielleicht eine Seitentür
+  // statt des hintersten Fensters (in die Lücke, auf den Platz)
+  for sd in ausg {
+    let links = sd.seite == "links"
+    let seite = links ? _links(D) : _rechts(W, 0.0)
     let ax = _achsen(D, 0.9, 0.9, 2.3)
-    let off = [{x: a - 0.55, w: 1.1} for a in ax]
-    // (links läuft die Seite von hinten nach vorn, rechts von vorn nach hinten)
-    let pz = pl.ecke == "links" ? _platz(off, D, rand_hinten, 0.3, fs.GEW) : _platz(off, D, 0.3, rand_hinten, fs.GEW)
+    let off = [{x: a - 0.55, w: 1.1, art: "fenster"} for a in ax]
+    // (links läuft die Seite von hinten nach vorn, rechts von vorn nach hinten: das hinterste Fenster links das erste)
+    let rs = zf.zweig(r, "seitentuer_${sd.seite}")
+    if sd.art == "frei" && len(off) >= 3 && pl.eg != "einfahrt" && zf.ja(rs, 0.5) {
+      let q = links ? 0 : len(off) - 1
+      off[q] = {x: ax[q] - 0.525, w: 1.05, art: "tuer"}
+    }
+    let pz = links ? _platz(off, D, rand_hinten, 0.3, fs.GEW) : _platz(off, D, 0.3, rand_hinten, fs.GEW)
     let i = 0
     for o in off {
-      let b = fs.fenster(o.x, f_y, o.w, f_h, {stein: gew_stein, laden: f.laden, platz: pz[i], rahmen: f.rahmen})
+      if o.art == "tuer" {
+        let b = fs.tuer(o.x, s, o.w, 2.25, {stein: gew_stein, holz: f.tuer, zarge: "rahmen_braun", stufe: "sandstein", flur: 1.0})
+        for p in b.teile { t.push(ht.teil(seite(p.m), p.mat, p.name)) }
+        for c in b.schnitt {
+          cuts.push(seite(c))
+          sockel_cuts.push(seite(c))
+        }
+        info.tueren.push(b.tuer.merge({seite: "seite", aussen: "hof", art: "seitentuer"}))
+      } else {
+        let b = fs.fenster(o.x, f_y, o.w, f_h, {stein: gew_stein, laden: f.laden, platz: pz[i], rahmen: f.rahmen})
+        for p in b.teile { t.push(ht.teil(seite(p.m), p.mat, p.name)) }
+        for c in b.schnitt { cuts.push(seite(c)) }
+        info.fenster.push({fassade: "seite", geschoss: 0, x: o.x, y: f_y, w: o.w, h: f_h})
+      }
+      i += 1
+    }
+  }
+  // eine zum Teil gedeckte Seite: Fenster in ihren freien Stücken (Mauerhäuser mit Gewänden, Fachwerkhäuser verputzt)
+  for sd in teil {
+    let seite = sd.seite == "links" ? _links(D) : _rechts(W, 0.0)
+    let off = _teil_fenster(sd, D, 1.0)
+    let i = 0
+    for o in off {
+      // (ohne Läden: die Lücke neben dem Nachbarn ist schmal, und ein Lauf einer dichten Zelle bleibt unter seiner Grenze)
+      let b = fs.fenster_leicht(o.x, f_y, o.w, f_h, {stein: fw ? nil : gew_stein, rahmen: f.rahmen})
       for p in b.teile { t.push(ht.teil(seite(p.m), p.mat, p.name)) }
       for c in b.schnitt { cuts.push(seite(c)) }
       info.fenster.push({fassade: "seite", geschoss: 0, x: o.x, y: f_y, w: o.w, h: f_h})
@@ -563,21 +837,35 @@ fn bauen(pl) {
       for o in ht.fachwerk(W, h, felder, {bruest: 0.8, fh: fh}).oeffnungen {
         if o.art == "fenster" { info.fenster.push({fassade: "vorn", geschoss: k, x: o.x, y: y + o.y, w: o.w, h: o.h}) }
       }
-      // die Seite an einer Ecke
+      // die Seiten an einer Ecke und die freien Seiten: Fachwerk wie vorn
       let x0 = 0.0
       let x1 = W
-      if pl.ecke != nil {
+      for sd in ausg {
+        let links = sd.seite == "links"
         let L = D + j
-        let fsd = _felder(L, zf.zweig(r, "seite"))
-        let ms = {balken: f.balken, putz: f.putz, rahmen: f.rahmen, laden: f.laden, bank: "eiche", rand: pl.ecke == "links" ? [rand_hinten, 0.02] : [0.02, rand_hinten]}
+        let fsd = _felder(L, zf.zweig(r, sd.art == "ecke" ? "seite" : "seite_${sd.seite}"))
+        let ms = {balken: f.balken, putz: f.putz, rahmen: f.rahmen, laden: f.laden, bank: "eiche", rand: links ? [rand_hinten, 0.02] : [0.02, rand_hinten]}
         let st = ht.geschoss(L, h, fsd, {bruest: 0.8, fh: fh}, ms)
         _pruefe_fachwerk(st, "seite", k)
-        let seite = pl.ecke == "links" ? _links(D) : _rechts(W, j)
+        let seite = links ? _links(D) : _rechts(W, j)
         for p in st { t.push(ht.teil(seite(p.m).move(0, y, 0), p.mat, p.name)) }
-        if pl.ecke == "links" { x0 = ht.PUTZ } else { x1 = W - ht.PUTZ }
+        if links { x0 = ht.PUTZ } else { x1 = W - ht.PUTZ }
       }
       // der Körper hinter den Fassaden, hinten mit Fenstern
       let kc = [ht.kiste(x0, y, -D, x1, y + h, j - ht.PUTZ)]
+      // die freien Stücke einer zum Teil gedeckten Seite: Fenster im Putz (ohne Fachwerk)
+      for sd in teil {
+        let seite = sd.seite == "links" ? _links(D) : _rechts(W, 0.0)
+        let off = _teil_fenster(sd, D, 0.95)
+        let q = 0
+        for o in off {
+          let b = fs.fenster_leicht(o.x, y + 0.85, o.w, fh, {rahmen: f.rahmen})
+          for p in b.teile { t.push(ht.teil(seite(p.m), p.mat, p.name)) }
+          for c in b.schnitt { kc.push(seite(c)) }
+          info.fenster.push({fassade: "seite", geschoss: k, x: o.x, y: y + 0.85, w: o.w, h: fh})
+          q += 1
+        }
+      }
       for p in _hinten_fenster(W, D, y, h, f, info, k) {
         if p.schnitt != nil { kc.push(p.schnitt) } else { t.push(p.teil) }
       }
@@ -637,9 +925,22 @@ fn bauen(pl) {
         info.fenster.push({fassade: "vorn", geschoss: k, x: o.x, y: fy, w: o.w, h: fh})
         i += 1
       }
-      // die Seite an einer Ecke
-      if pl.ecke != nil {
-        let seite = pl.ecke == "links" ? _links(D) : _rechts(W, 0.0)
+      // die freien Stücke einer zum Teil gedeckten Seite: Fenster mit Gewänden
+      for sd in teil {
+        let seite = sd.seite == "links" ? _links(D) : _rechts(W, 0.0)
+        let toff = _teil_fenster(sd, D, ww)
+        let q = 0
+        for o in toff {
+          let b = fs.fenster_leicht(o.x, fy, o.w, fh, {stein: f.stein, rahmen: f.rahmen})
+          for p in b.teile { t.push(ht.teil(seite(p.m), p.mat, p.name)) }
+          for c in b.schnitt { kc.push(seite(c)) }
+          info.fenster.push({fassade: "seite", geschoss: k, x: o.x, y: fy, w: o.w, h: fh})
+          q += 1
+        }
+      }
+      // die Seiten an einer Ecke und die freien Seiten: Fenster auf Achsen wie vorn
+      for sd in ausg {
+        let seite = sd.seite == "links" ? _links(D) : _rechts(W, 0.0)
         let sax = _achsen(D, 0.9, 0.9, 2.3)
         let so = [{x: a - ww / 2, w: ww} for a in sax]
         let spz = _platz(so, D, 0.3, 0.3, fs.GEW)
@@ -691,16 +992,86 @@ fn bauen(pl) {
   let d = _dach(pl, t, info, W, D, DT, T, Jt, zc, felder, ax, r)
   // Rinnen und Fallrohre: vorn zum Fallrohr, hinten in den Hof
   _rinnen(pl, t, W, D, Y, H, J, T, Jt, d, x_rohr, fw)
+  // (nach Welle 4) was über einem Nachbarn frei steht: Reklamen, die Abdeckung des Giebels
+  for sd in seiten {
+    if sd.art == "teil" || sd.art == "wand" {
+      for p in _brandwand(pl, sd, W, D, Y, H, J, T, Jt, DT, zc, d, f, r) { t.push(p) }
+    }
+  }
   // Schornsteine
   _schornsteine(pl, t, W, DT, T, zc, d, r)
   info.J = Jt
   info.traufe = T
   info.hoehe = T + d.first
   info.dach = d
-  if nl { ht.pruefe_breite(t, 0, 99, "Haus ${pl.nummer}") }
-  if nr { ht.pruefe_breite(t, -9, W, "Haus ${pl.nummer}") }
+  let ist_teil = fn(s) { return len([sd for sd in teil if sd.seite == s]) > 0 }
+  // (eine Reklame ist auf die Brandwand gemalt: ihre Farbe liegt 3 mm vor der Grenze)
+  let gemalt = ["reklame", "reklame rand", "reklame schrift"]
+  if nl && !ist_teil("links") { ht.pruefe_breite(t, 0, 99, "Haus ${pl.nummer}", gemalt) }
+  if nr && !ist_teil("rechts") { ht.pruefe_breite(t, -9, W, "Haus ${pl.nummer}", gemalt) }
+  // (masse() rechnet die Höhen wie hier: die Nachbarn und die Hüllen am Rand verlassen sich darauf)
+  let ms = masse(pl)
+  assert(math.abs(ms.T - T) < 1e-9 && math.abs(ms.Jt - Jt) < 1e-9, "Haus ${pl.nummer}: masse() gibt die Krone ${ms.T}, bauen() ${T}")
   pruefe(pl, t, info)
   return {teile: t, info: info}
+}
+
+/// (nach Welle 4, S16) Die Seiten eines Hauses: [{seite: "links" | "rechts", art, iv, decken}].  art: "ecke" (eine Straße
+/// an der Seite), "frei" (nichts deckt sie: ausgearbeitet wie vorn), "teil" (ein Nachbar oder ein Haus dicht davor deckt
+/// sie zum Teil: in den freien Stücken iv [[u0, u1], ..] Fenster; u entlang der Seite von der Front nach hinten), "wand"
+/// (gedeckt: eine Brandwand; was über dem Nachbarn frei steht, bekommt _brandwand).  decken: was sie deckt (pl.deckung)
+fn _seiten(pl, D) {
+  let out = []
+  for seite in ["links", "rechts"] {
+    let nachbar = seite == "links" ? pl.links : pl.rechts
+    if pl.ecke == seite {
+      out.push({seite: seite, art: "ecke", iv: [], decken: []})
+      continue
+    }
+    let dk = (pl.deckung ?? {})[seite]
+    if dk == nil { dk = nachbar ? [{u0: -9.0, u1: 99.0, h: 999.0, giebel: nil}] : [] }
+    if len(dk) == 0 && !nachbar {
+      out.push({seite: seite, art: "frei", iv: [], decken: []})
+      continue
+    }
+    // die Stücke von 0 bis D, die nichts deckt (10 cm Luft)
+    let stuecke = [[0.0, D]]
+    for c in dk {
+      let neu = []
+      for s in stuecke {
+        let a = c.u0 - 0.1
+        let b = c.u1 + 0.1
+        if b <= s[0] || a >= s[1] {
+          neu.push(s)
+        } else {
+          if a > s[0] { neu.push([s[0], a]) }
+          if b < s[1] { neu.push([b, s[1]]) }
+        }
+      }
+      stuecke = neu
+    }
+    let iv = [s for s in stuecke if s[1] - s[0] >= 2.0]
+    out.push({seite: seite, art: len(iv) > 0 ? "teil" : "wand", iv: iv, decken: dk})
+  }
+  return out
+}
+
+/// die Fenster eines Geschosses in den freien Stücken einer teilweise gedeckten Seite (sd.iv): auf Achsen in jedem Stück,
+/// im Bezug der Seite (links läuft x von hinten nach vorn: x = D - u; rechts von vorn nach hinten: x = u); fy, fh ihre
+/// Höhe, stein ihre Gewände (nil: keine), w ihre Breite.  [{x, w}]
+fn _teil_fenster(sd, D, w) {
+  let off = []
+  for s in sd.iv {
+    // (gleich verteilt, etwa alle 2 m, mindestens 0,6 m Wand zwischen zwei Fenstern samt Gewänden)
+    let L = s[1] - s[0]
+    let n = int(math.max(1, math.floor((L - 0.4) / 1.95)))
+    for k in 0..n {
+      let u = s[0] + L * (k + 0.5) / n
+      let x = sd.seite == "links" ? D - u : u
+      off.push({x: x - w / 2, w: w, rand: [s[0], s[1]]})
+    }
+  }
+  return off
 }
 
 /// der Platz der Läden eines Fensters im Erdgeschoss: bis zum Gewände (oder Pfeiler) des nächsten Elements, zwischen
@@ -744,8 +1115,9 @@ fn _hinten_fenster(W, D, y, h, f, info, k) {
   let out = []
   let hinten = _hinten(W, D)
   let fh = math.min(1.3, h - 1.25)
-  for a in _achsen(W, 0.5, 0.5, 2.8) {
-    let b = fs.fenster(a - 0.45, y + 0.85, 0.9, fh, {rahmen: f.rahmen})
+  // (nach Welle 4: auf Achsen von etwa 2,2 m wie vorn; vorher 2,8 m)
+  for a in _achsen(W, 0.6, 0.6, 2.2) {
+    let b = fs.fenster_leicht(a - 0.45, y + 0.85, 0.9, fh, {rahmen: f.rahmen})
     for p in b.teile { out.push({teil: ht.teil(hinten(p.m), p.mat, p.name)}) }
     for c in b.schnitt { out.push({schnitt: hinten(c)}) }
     info.fenster.push({fassade: "hinten", geschoss: k, x: a - 0.45, y: y + 0.85, w: 0.9, h: fh})
@@ -832,7 +1204,8 @@ fn _dach(pl, t, info, W, D, DT, T, Jt, zc, felder, ax, r) {
     for g in d.giebel {
       let frei = (g.seite == -1 && !nl) || (g.seite == 1 && !nr)
       if frei {
-        let strasse = (g.seite == -1 && pl.ecke == "links") || (g.seite == 1 && pl.ecke == "rechts")
+        // (an einer Ecke und an einer freien Seite: zwei Fenster wie an der Straße)
+        let strasse = len([sd for sd in pl._seiten if sd.art != "wand" && ((g.seite == -1 && sd.seite == "links") || (g.seite == 1 && sd.seite == "rechts"))]) > 0
         let gf = fs.giebelfeld(DT, d.first, {putz: fw ? f.putz : f.wand, balken: fw ? f.balken : nil, fenster: strasse ? 2 : 1, rahmen: f.rahmen})
         let seite = g.seite == -1 ? _links(D) : _rechts(W, Jt)
         for p in gf.teile { t.push(ht.teil(seite(p.m).move(0, T, 0), p.mat, p.name)) }
@@ -869,10 +1242,20 @@ fn _dach(pl, t, info, W, D, DT, T, Jt, zc, felder, ax, r) {
     let ue_t = 0.05
     let h1 = zf.raster(zf.zw(r, 2.3, 2.6), 0.01)
     let enden = [{art: "giebel", ue: nl ? 0.0 : 0.3}, {art: "giebel", ue: nr ? 0.0 : 0.3}]
-    let d = dach.mansarde(W, DT, 70, 30, h1, ue_t, enden, f.dach)
+    // (nach Welle 4) an einer Ecke und einer freien Seite ein Giebel mit Fenstern vor dem Körper unter dem Dach
+    let ausg = fn(s) { return len([sd for sd in pl._seiten if sd.seite == s && (sd.art == "ecke" || sd.art == "frei")]) > 0 }
+    let ab = [ausg("links") ? ht.PUTZ : 0.01, ausg("rechts") ? ht.PUTZ : 0.01]
+    let d = dach.mansarde(W, DT, 70, 30, h1, ue_t, enden, f.dach, ab)
     let hin = fn(m) { return m.move(W / 2, T, zc) }
     for p in d.teile { t.push(ht.teil(hin(p.m), p.mat, p.name)) }
     t.push(ht.teil(hin(d.raum), f.wand, "dachraum"))
+    for s in ["links", "rechts"] {
+      if ausg(s) {
+        let gf = fs.mansardgiebel(DT, d.profil, {putz: f.wand, rahmen: f.rahmen})
+        let seite = s == "links" ? _links(D) : _rechts(W, Jt)
+        for p in gf.teile { t.push(ht.teil(seite(p.m).move(0, T, 0), p.mat, p.name)) }
+      }
+    }
     // Gauben in der steilen Fläche über den Fensterachsen
     let t1 = math.tan_deg(70)
     let gz = -0.15
@@ -910,8 +1293,8 @@ fn _dach(pl, t, info, W, D, DT, T, Jt, zc, felder, ax, r) {
   if JG > 0 {
     for p in ht.auskragung(W, JG, f.balken, "eiche_hell", false) { t.push(ht.teil(p.m.move(0, T, Jt), p.mat, p.name)) }
   }
-  // der Giebel hinten: Putz mit einer Luke
-  let gh = fs.giebelfeld(W, first, {putz: fw ? f.putz : f.wand, balken: nil, fenster: 1, rahmen: f.rahmen})
+  // der Giebel hinten: Putz mit einem Fenster, ab 7 m Breite zwei (nach Welle 4: man sieht ihn über die Höfe)
+  let gh = fs.giebelfeld(W, first, {putz: fw ? f.putz : f.wand, balken: nil, fenster: W >= 7.0 ? 2 : 1, rahmen: f.rahmen})
   for p in gh.teile { t.push(ht.teil(_hinten(W, D)(p.m).move(0, T, 0), p.mat, p.name)) }
   return {first: first, art: pl.dach, ue_s: ue_s, raum: d.raum, JG: JG}
 }

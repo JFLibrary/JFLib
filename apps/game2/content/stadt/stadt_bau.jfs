@@ -23,14 +23,23 @@ let zf = import("zufall.jfs")
 let einzel = import("einzel.jfs")
 let innen = import("innen.jfs")
 let pf = import("../pflanzen/pflanzen.jfs")
+let hof_m = import("hof.jfs")
+let weiler = import("weiler.jfs")
 
 let plan = sp.plan
 
+// die Hüllen der Häuser am Rand eines Laufs (stadt.jfs --param rand, für die Prüfung der Wände): sie stehen nur da, damit
+// sie verdecken, was ihre Häuser verdecken; die Passung sieht über sie hinweg (nie gebacken, nie in einem Bild)
+model.allow(["huelle", "huelle dach"], "*")
+model.exempt(["huelle", "huelle dach"], ["floats", "hidden", "coincident", "free_end", "open", "penetrates"])
 // die Zwickel zwischen zwei Häusern: verputzt, oben eine Abdeckung aus Sandstein; sie stehen an den Brandwänden der
 // Häuser (Berührung) und auf dem Hof
 model.allow(["zwickel", "zwickel kante"], ["zwickel", "zwickel kante", "hof", "gehweg", "gasse", "platz", "sockel"])
 // (das Gesims eines Hauses, das um eine Ecke läuft, endet im Putz des Zwickels daneben)
 model.allow("zwickel", ["gesims", "traufgesims"], 0.03)
+// das Tor eines Zwickels steht in seiner Nische, die Fenster in ihm wie in jeder Wand
+model.allow("zwickel tor", ["zwickel", "hof", "gehweg", "gasse", "platz"], 0.021)
+model.allow(["fensterbank", "gewaende", "fensterrahmen", "raum"], "zwickel")
 // die Fahne der Haltestelle und die Bäume (Platzhalter) stehen 2 cm im Boden
 
 // ---- Statistik je Zelle von 128 m: Instanzen (Häuser, Möbel, Masten, Böden je Zelle) und Dreiecke
@@ -38,7 +47,7 @@ let _zellen = {}
 fn _eintrag(x, z) {
   let c = sp.zelle(x, z)
   let k = "${c[0]},${c[1]}"
-  let e = _zellen[k] ?? {zelle: c, instanzen: 0, dreiecke: 0, arten: {}}
+  let e = _zellen[k] ?? {zelle: c, instanzen: 0, dreiecke: 0, arten: {}, dreiecke_arten: {}}
   _zellen[k] = e
   return e
 }
@@ -55,7 +64,10 @@ fn setze(teile, f, x, z, art) {
   e.arten[art] = (e.arten[art] ?? 0) + 1
   for p in pl {
     let c = p.m.bounds().center
-    _eintrag(c.x, c.z).dreiecke += p.m.tris
+    let e2 = _eintrag(c.x, c.z)
+    e2.dreiecke += p.m.tris
+    // (nach Welle 4: auch je Art, für die Budgets der Höfe)
+    e2.dreiecke_arten[art] = (e2.dreiecke_arten[art] ?? 0) + p.m.tris
   }
   return pl
 }
@@ -165,7 +177,48 @@ fn zwickel(r, l) {
   let h = math.min(r.hoehe, l.hoehe) - 0.35
   if h < 2.5 { return [] }
   let fl = [[p[0], p[1]] for p in ring]
-  let t = [ht.teil(platte_hoch(fl, 0.0, h).uv(1), "putz_grau", "zwickel")]
+  // (für die Fenster und das Tor ein Körper, den Boolesche Operationen nehmen: ein Viereck als zwei Dreiecke vereint)
+  let koerper = len(fl) == 4 ? geom.union([platte_hoch([fl[0], fl[1], fl[2]], 0.0, h), platte_hoch([fl[0], fl[2], fl[3]], 0.0, h)]) : platte_hoch(fl, 0.0, h)
+  let t = []
+  // (nach Welle 4, S16) ein Zwickel, den man von der Straße sieht und der mindestens 1,8 m breit ist, ist eine schmale
+  // Fassade: unten ein Hoftor, darüber je Geschoss ein Fenster in der Mitte
+  if spalt >= 1.8 {
+    let ux = dx / spalt
+    let uz = dz / spalt
+    // nach außen: die Richtung von der Mitte hinten zur Mitte vorn
+    let ox = (r.ecke[0] + l.ecke[0] - a1[0] - a2[0]) / 2
+    let oz = (r.ecke[1] + l.ecke[1] - a1[1] - a2[1]) / 2
+    let ol = math.sqrt(ox * ox + oz * oz)
+    let nx = ox / ol
+    let nz = oz / ol
+    // der Bezug der Fassade: x entlang der Front von r nach l, y oben, z nach außen; gedreht so, dass +x auf (ux, uz) und +z
+    // auf (nx, nz) liegt (eine Spiegelung, wenn die beiden andersherum stehen)
+    let spiegel = ux * nz - uz * nx < 0
+    let grad = math.atan2(-uz, ux) * 180 / math.pi
+    let an = fn(m) {
+      let q = spiegel ? m.mirror("z") : m
+      return q.rotate_y(grad).move(r.ecke[0], 0, r.ecke[1])
+    }
+    let schnitt = [koerper]
+    let tb = math.min(1.3, spalt - 0.5)
+    let tx = (spalt - tb) / 2
+    t.push(ht.teil(an(ht.kiste(tx, 0.0, -0.08, tx + tb, 2.2, -0.04)).uv(1), "tor", "zwickel tor"))
+    schnitt.push(an(ht.kiste(tx, 0.0, -0.5, tx + tb, 2.2, 0.3)))
+    let y = 3.1
+    while y + 1.0 <= h - 0.45 {
+      // (eine flache Nische, 12 cm: der Zwickel ist ein Keil, dahinter liegen die Häuser; das Dunkel des Raums darin)
+      let fx = spalt / 2 - 0.35
+      let b = fs.fenster_leicht(fx, y, 0.7, 1.0, {rahmen: "rahmen"})
+      for p in b.teile {
+        if p.name != "raum" { t.push(ht.teil(an(p.m), p.mat, p.name)) }
+      }
+      t.push(ht.teil(an(ht.kiste(fx, y, -0.12, fx + 0.7, y + 1.0, -0.114)), "raum", "raum"))
+      schnitt.push(an(ht.kiste(fx, y, -0.12, fx + 0.7, y + 1.0, 0.3)))
+      y += 3.0
+    }
+    koerper = geom.difference(schnitt)
+  }
+  t.push(ht.teil(koerper.uv(1), "putz_grau", "zwickel"))
   t.push(ht.teil(platte_hoch(fl, h, 0.08).uv(1), "sandstein", "zwickel kante"))
   return t
 }
@@ -182,9 +235,288 @@ let innen_anker = []
 /// die Namen der Läden und Werkstätten ohne Namen im Plan, je "PARZELLE_BAUPLATZ" {name, waren} (bauen() füllt sie)
 let laden_namen = {}
 
-/// Die Häuser der Parzellen mit ihrer Front im Bereich b, die Zwickel zwischen ihnen.  {haeuser, info, kameras}
-fn haeuser(b, vergeben, wege = nil, nah = nil) {
-  let liste = sp.parzellen(b)
+// ---------------------------------------------------------------- was die Seiten eines Hauses deckt (nach Welle 4, S16)
+
+/// je Bauplatz ("PARZELLE_I") der Grundriss seines Hauses und seine Maße, ohne es zu bauen: {ecken [vorn links, vorn
+/// rechts, hinten rechts, hinten links] ([x, z]), l (stadtplan.lage), ms (haus.masse), W, D, dach}
+let _grund = {}
+fn _grundriss(p, i, vergeben) {
+  let key = "${p.id}_${i}"
+  let g = _grund[key]
+  if g != nil { return g }
+  let hp = sp.haus(p, i, vergeben)
+  let lot = sp.versetzt(p.lots[i], hp.rueck)
+  let pl = haus.plan(hp)
+  let ms = haus.masse(pl)
+  let l = sp.lage(lot)
+  let a = [lot.a[0] + l.dx * hp.x0, lot.a[1] + l.dz * hp.x0]
+  let b = [a[0] + l.dx * pl.W, a[1] + l.dz * pl.W]
+  let D = pl.D
+  g = {ecken: [a, b, [b[0] - l.nx * D, b[1] - l.nz * D], [a[0] - l.nx * D, a[1] - l.nz * D]], l: l, ms: ms, W: pl.W, D: D, dach: pl.dach}
+  _grund[key] = g
+  return g
+}
+
+/// die Bauplätze nach Feldern von 32 m (ihre vordere Mitte), einmal für den Lauf: {"i,k": [[p, i], ..]}
+let _platz_netz = {da: false, netz: {}}
+fn _bauplaetze_bei(x, z) {
+  if !_platz_netz.da {
+    for p in plan.parcels {
+      for i in 0..len(p.lots) {
+        let l = sp.lage(p.lots[i])
+        let k = "${int(math.floor(l.mx / 32))},${int(math.floor(l.mz / 32))}"
+        let liste = _platz_netz.netz[k] ?? []
+        liste.push([p, i])
+        _platz_netz.netz[k] = liste
+      }
+    }
+    _platz_netz.da = true
+  }
+  let out = []
+  let cx = int(math.floor(x / 32))
+  let cz = int(math.floor(z / 32))
+  for i in (cx - 1)..(cx + 2) {
+    for k in (cz - 1)..(cz + 2) {
+      for e in _platz_netz.netz["${i},${k}"] ?? [] { out.push(e) }
+    }
+  }
+  return out
+}
+
+/// die Sonderbauten, die gebaut werden, mit der Höhe, bis zu der sie eine Wand neben sich decken (der Ring als Grundriss;
+/// Schloss, Post, Schule, Kapelle, Gut und Tore stehen noch nicht)
+let _GEBAUT = {church: 11.0, town_hall: 10.0, station: 9.0, mill: 7.0, clock_workshop: 10.5}
+
+/// ein konvexes Vieleck [[u, w], ..] auf den Streifen w0 <= w <= w1 beschnitten: [u_min, u_max] oder nil
+fn _streifen(poly, w0, w1) {
+  let pts = poly
+  for grenze in [[w0, 1.0], [w1, -1.0]] {
+    let out = []
+    let n = len(pts)
+    for i in 0..n {
+      let a = pts[i]
+      let b = pts[(i + 1) % n]
+      let da = (a[1] - grenze[0]) * grenze[1]
+      let db = (b[1] - grenze[0]) * grenze[1]
+      if da >= 0 { out.push(a) }
+      if (da >= 0) != (db >= 0) {
+        let t = da / (da - db)
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+      }
+    }
+    pts = out
+    if len(pts) == 0 { return nil }
+  }
+  let u0 = 1e9
+  let u1 = -1e9
+  for q in pts {
+    u0 = math.min(u0, q[0])
+    u1 = math.max(u1, q[0])
+  }
+  return [u0, u1]
+}
+
+/// Was die Seite eines Hauses (g: _grundriss, seite "links" | "rechts") deckt: [{u0, u1, h, giebel}], u entlang der Seite
+/// von der Front nach hinten (m), h die Höhe, bis zu der der Nachbar die Wand deckt (seine Mauerkrone; ein Sonderbau seine
+/// Höhe aus _GEBAUT), giebel {mitte, halb, first} ein Giebel darüber, der auch deckt (ein Nachbar mit Satteldach in
+/// derselben Flucht).  Ein Nachbar an einer Biegung (die Fronten stoßen unter einem Winkel aneinander) deckt nur, was der
+/// Zwickel zwischen beiden deckt.  Häuser, die dicht (0,45 m) vor der Wand stehen, decken sie.
+fn deckung(g, seite, eigen, vergeben, fuge) {
+  let l = g.l
+  let F = seite == "links" ? g.ecken[0] : g.ecken[1]
+  // u nach hinten, w nach außen
+  let bx = -l.nx
+  let bz = -l.nz
+  let ox = seite == "links" ? -l.dx : l.dx
+  let oz = seite == "links" ? -l.dz : l.dz
+  let uw = fn(c) { return [(c[0] - F[0]) * bx + (c[1] - F[1]) * bz, (c[0] - F[0]) * ox + (c[1] - F[1]) * oz] }
+  let decken = []
+  // ein Spalt zum Nachbarn oder eine Biegung: der Zwickel (stadt_bau.zwickel: bis 0,4 m vor das Ende des flacheren Hauses,
+  // bis 35 cm unter die niedrigere Traufe); an einer Biegung deckt der Nachbar selbst nichts
+  let biegung = false
+  if fuge != nil {
+    let o = _grundriss(fuge.p, fuge.i, vergeben)
+    let ec = seite == "links" ? o.ecken[1] : o.ecken[0]
+    let spalt = math.sqrt((ec[0] - F[0]) * (ec[0] - F[0]) + (ec[1] - F[1]) * (ec[1] - F[1]))
+    biegung = math.abs(fuge.winkel) > 2.0
+    if (biegung || spalt >= 0.06) && math.min(g.D, o.D) - 0.4 >= 1.0 && math.min(g.ms.T, o.ms.T) - 0.35 >= 2.5 {
+      decken.push({u0: 0.0, u1: math.min(g.D, o.D) - 0.4, h: math.min(g.ms.T, o.ms.T) - 0.35, giebel: nil})
+    }
+  }
+  for e in _bauplaetze_bei(F[0], F[1]) {
+    let key = "${e[0].id}_${e[1]}"
+    if key == eigen || (fuge != nil && biegung && key == "${fuge.p.id}_${fuge.i}") { continue }
+    let o = _grundriss(e[0], e[1], vergeben)
+    let poly = [uw(c) for c in o.ecken]
+    let wmax = -1e9
+    let wmin = 1e9
+    for q in poly {
+      wmax = math.max(wmax, q[1])
+      wmin = math.min(wmin, q[1])
+    }
+    // (ein Haus bis 0,65 m vor der Wand deckt sie: in den Spalt dazwischen sieht man nicht hinein)
+    if wmax < 0.2 || wmin < -0.6 || wmin > 0.65 { continue }
+    let r = _streifen(poly, -0.3, 0.65)
+    if r == nil || r[1] < -1.0 || r[0] > g.D + 0.5 { continue }
+    // ein Nachbar in derselben Richtung mit Satteldach (Traufe zur Straße) oder Mansarde: sein Giebel deckt mit
+    let gleich = l.dx * o.l.dx + l.dz * o.l.dz > 0.98
+    let gb = nil
+    if gleich && (o.dach == "trauf" || o.dach == "mansarde") {
+      let uf = math.min(poly[0][0], poly[1][0])
+      gb = {mitte: uf - o.ms.Jt + o.ms.DT / 2, halb: o.ms.DT / 2, first: o.ms.first}
+    }
+    decken.push({u0: r[0], u1: r[1], h: o.ms.T, giebel: gb})
+  }
+  for s in plan.specials {
+    let hs = _GEBAUT[s.kind]
+    if hs == nil || len(s.ring) < 3 { continue }
+    if math.abs(s.ring[0][0] - F[0]) > 120 || math.abs(s.ring[0][1] - F[1]) > 120 { continue }
+    let poly = [uw(c) for c in s.ring]
+    // (ein Ring muss nicht konvex sein: seine Hülle reicht, um zu sehen, ob er an der Wand liegt)
+    let wmin = 1e9
+    let wmax = -1e9
+    for q in poly {
+      wmin = math.min(wmin, q[1])
+      wmax = math.max(wmax, q[1])
+    }
+    if wmax < 0.2 || wmin < -0.6 || wmin > 1.1 { continue }
+    let r = _streifen(poly, -0.3, 1.1)
+    if r == nil || r[1] < -1.0 || r[0] > g.D + 0.5 { continue }
+    decken.push({u0: r[0], u1: r[1], h: hs, giebel: nil})
+  }
+  return decken
+}
+
+/// die Hülle eines Sonderbaus am Rand eines Laufs (die Umgebung der Prüfung der Wände): sein Ring als Körper, h hoch
+fn _huelle_sonderbau(s, h) {
+  // (geom.prism: der Grundriss [[x, z], ..] von y = 0 nach oben)
+  // (gezählt bei der Mitte seiner Front: sie liegt außerhalb des Laufs)
+  let c = s.front
+  setze([ht.teil(geom.prism(s.ring, h), "putz_grau", "huelle")], fn(q) { return q }, (c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, "huelle")
+}
+
+/// ob (x, z) in den Zellen eines Weilers liegt (citymap.jfs: town.hamlets)
+fn im_weiler(x, z) {
+  let c = sp.zelle(x, z)
+  for h in plan.town.hamlets {
+    if c[0] >= h.i0 && c[0] <= h.i1 && c[1] >= h.k0 && c[1] <= h.k1 { return true }
+  }
+  return false
+}
+
+/// was der Weiler eines Laufs tat: Höfe, Wiesen und Gärten, Bauten, Bäume
+let weiler_stat = {hoefe: 0, wiesen: 0, bauten: 0, baeume: 0}
+
+/// Die Parzellen eines Weilers im Bereich b (ihre Front darin): die mit Bauplätzen als Bauernhöfe (weiler.hof_bauen), die
+/// ohne als Wiesen und Gärten (weiler.wiese_bauen); ihre Obstbäume durch baum()
+fn weiler_bauen(b, vergeben) {
+  for p in plan.parcels {
+    if p.front == nil { continue }
+    let mx = (p.front.a[0] + p.front.b[0]) / 2
+    let mz = (p.front.a[1] + p.front.b[1]) / 2
+    if !sp.im(b, mx, mz) || !im_weiler(mx, mz) { continue }
+    // (die Bäume des Plans auf der Parzelle: der Hof und die Wiese lassen um sie Platz)
+    let pb = [q.at for q in plan.trees if _in_ringen([p.ring], q.at[0], q.at[1])]
+    let w = len(p.lots) > 0 && p.use != "yard" ? weiler.hof_bauen(p, vergeben, pb) : weiler.wiese_bauen(p, pb)
+    let welt = w.r.welt
+    let l = w.r.l
+    let ort = fn(x, z) { return [w.r.a[0] + l.dx * x + l.nx * z, w.r.a[1] + l.dz * x + l.nz * z] }
+    for bt in w.bauten {
+      let m = ort(bt.mitte[0], bt.mitte[1])
+      setze(bt.teile, welt, m[0], m[1], bt.name)
+      weiler_stat.bauten += 1
+    }
+    if len(w.teile) > 0 {
+      let m = ort(w.r.W / 2, -w.r.T / 2)
+      setze(w.teile, welt, m[0], m[1], "hof")
+    }
+    for bm in w.baeume {
+      let ma = pf.masse(bm.art)
+      let s = math.min(1.0, bm.r / (1.08 * ma.krone_r))
+      if s >= 0.6 {
+        let q = ort(bm.x, bm.z)
+        setze(baum({at: q, kind: "garden", seed: p.id * 16 + len(w.baeume) + int(bm.x * 10)}, bm.art, s), fn(m) { return m.move(q[0], 0.0, q[1]) }, q[0], q[1], "baum")
+        weiler_stat.baeume += 1
+      }
+    }
+    if len(w.bauten) > 0 { weiler_stat.hoefe += 1 } else { weiler_stat.wiesen += 1 }
+  }
+}
+
+/// was die Höfe eines Laufs taten: wie viele, Dinge nach Art, Obstbäume
+let hof_stat = {hoefe: 0, dinge: {}, baeume: 0}
+let _opt = {hoefe: true}
+
+/// Der Hof hinter einem Haus (hof.jfs): seine Tiefe aus dem Bauplatz, die Hintertür, der Nachbar rechts (wie tief sein Haus
+/// reicht), die Bäume des Plans darin; die Obstbäume, die hof.bauen vorschlägt, durch baum() (so groß, wie der Hof erlaubt)
+fn _hof(p, i, lot, l, pl, h, x0, w0, fu, vergeben) {
+  let hinten = [d for d in h.info.tueren if d.seite == "hinten"]
+  if len(hinten) == 0 { return nil }
+  let d = hinten[0]
+  // (die Hintertür im Bezug der Rückseite: x von rechts nach links; im Bezug des Hauses W - x)
+  let tuer = {x0: pl.W - d.x - d.w, x1: pl.W - d.x}
+  let rt = 0.0
+  if fu.r_nb != nil { rt = _grundriss(fu.r_nb[0], fu.r_nb[1], vergeben).D }
+  // die Bäume des Plans im Hof, im Bezug des Hauses
+  let baeume = []
+  for b in plan.trees {
+    if math.abs(b.at[0] - l.mx) > 40 || math.abs(b.at[1] - l.mz) > 40 { continue }
+    let px = b.at[0] - lot.a[0]
+    let pz = b.at[1] - lot.a[1]
+    baeume.push([px * l.dx + pz * l.dz - x0, px * l.nx + pz * l.nz])
+  }
+  let nutz = i == 0 ? p.use : "residential"
+  // die Tiefe des Hofs: der Bauplatz reicht meist nur 11,5 m tief (GameCAD: so tief wird ein Haus), die Parzelle weiter;
+  // der Hof reicht hinter dem Haus so weit, wie sein Rechteck (die Breite des Hauses) in der Parzelle bleibt und in keinen
+  // anderen Bauplatz der Parzelle reicht, in Schritten von 0,5 m, höchstens 25 m hinter die Front
+  let tiefe = lot.depth
+  let innen = fn(z) {
+    for xs in [0.05, pl.W / 2, pl.W - 0.05] {
+      let wx = lot.a[0] + l.dx * (x0 + xs) - l.nx * z
+      let wz = lot.a[1] + l.dz * (x0 + xs) - l.nz * z
+      if !_in_ringen([p.ring], wx, wz) { return false }
+      for j in 0..len(p.lots) {
+        if j != i {
+          let o = p.lots[j]
+          let ol = sp.lage(o)
+          let qx = wx - o.a[0]
+          let qz = wz - o.a[1]
+          let u = qx * ol.dx + qz * ol.dz
+          let v = -(qx * ol.nx + qz * ol.nz)
+          if u > -0.05 && u < ol.w + 0.05 && v > -0.05 && v < o.depth + 0.05 { return false }
+        }
+      }
+    }
+    return true
+  }
+  while tiefe + 0.5 <= 25.0 && innen(tiefe + 0.5) { tiefe += 0.5 }
+  // (ein Zaun rechts nur zu einem Nachbarn in derselben Reihe: an einer Ecke stünde er vor der Front eines anderen Hauses)
+  let hb = hof_m.bauen({W: pl.W, D: pl.D, tiefe: tiefe, samen: p.id * 16 + i + 1, nutzung: nutz, tuer: tuer, rechts: fu.r_nb != nil, rechts_tief: rt, hinten: true, baeume: baeume})
+  let welt = w0
+  if len(hb.teile) > 0 {
+    setze(hb.teile, welt, l.mx - l.nx * (pl.D + 3), l.mz - l.nz * (pl.D + 3), "hof")
+    hof_stat.hoefe += 1
+    for dg in hb.dinge { hof_stat.dinge[dg.name] = (hof_stat.dinge[dg.name] ?? 0) + 1 }
+  }
+  for b in hb.baeume {
+    let ma = pf.masse(b.art)
+    let s = math.min(1.0, b.r / (1.08 * ma.krone_r))
+    if s >= 0.6 {
+      let wx = lot.a[0] + l.dx * (x0 + b.x) + l.nx * b.z
+      let wz = lot.a[1] + l.dz * (x0 + b.x) + l.nz * b.z
+      let t = {at: [wx, wz], kind: "garden", seed: p.id * 16 + i + 1}
+      setze(baum(t, b.art, s), fn(m) { return m.move(wx, 0.0, wz) }, wx, wz, "baum")
+      hof_stat.baeume += 1
+    }
+  }
+  return hb
+}
+
+/// Die Häuser der Parzellen mit ihrer Front im Bereich b, die Zwickel zwischen ihnen.  {haeuser, info, kameras}; kern: der
+/// Bereich, dessen Häuser zählen (die anderen sind der Rand, die Umgebung für die Prüfung der Wände: info.rand)
+fn haeuser(b, vergeben, wege = nil, nah = nil, kern = nil) {
+  // (die Parzellen eines Weilers baut weiler_bauen als Höfe)
+  let liste = sp.parzellen(b).filter(fn(p) { return !im_weiler(sp.lage(p.lots[0]).mx, sp.lage(p.lots[0]).mz) })
   // nur die Parzellen an den Wegen wege, oder deren erster Bauplatz höchstens nah.d m von einem Ring nah.ring entfernt ist
   if wege != nil {
     liste = liste.filter(fn(p) {
@@ -200,8 +532,9 @@ fn haeuser(b, vergeben, wege = nil, nah = nil) {
   let n = 0
   for p in liste {
     for i in 0..len(p.lots) {
-      let lot = p.lots[i]
       let hp = sp.haus(p, i, vergeben)
+      // (an einer schmalen Gasse hinter die Grenze versetzt)
+      let lot = sp.versetzt(p.lots[i], hp.rueck)
       // (der Name, den bauen() diesem Laden in der Reihenfolge des Plans gab)
       let ln = laden_namen["${p.id}_${i}"]
       if ln != nil && hp.vorgaben.name == nil {
@@ -210,13 +543,23 @@ fn haeuser(b, vergeben, wege = nil, nah = nil) {
         hp.vorgaben.laden_name = true
       }
       let pl = haus.plan(hp)
-      let h = haus.bauen(pl)
+      // (nach Welle 4, S16) was seine Seiten deckt: die Nachbarn, Häuser dicht vor ihnen, Sonderbauten
+      let gr = _grundriss(p, i, vergeben)
+      let fu = sp.fugen()["${p.id}_${i}"]
+      pl.deckung = {
+        links: deckung(gr, "links", "${p.id}_${i}", vergeben, fu.l_nb != nil ? {p: fu.l_nb[0], i: fu.l_nb[1], winkel: fu.l} : nil),
+        rechts: deckung(gr, "rechts", "${p.id}_${i}", vergeben, fu.r_nb != nil ? {p: fu.r_nb[0], i: fu.r_nb[1], winkel: fu.r} : nil),
+      }
       let l = sp.lage(lot)
       let x0 = hp.x0
       let w0 = sp.welt(lot)
+      // am Rand (nur die Umgebung der Prüfung der Wände): die Hülle des Hauses statt des Hauses
+      let am_rand = kern != nil && !sp.im(kern, sp.lage(p.lots[0]).mx, sp.lage(p.lots[0]).mz)
+      let ms = am_rand ? haus.masse(pl) : nil
+      let h = am_rand ? {teile: haus.huelle(pl, ms), info: {traufe: ms.T, hoehe: ms.T + ms.first, tueren: []}} : haus.bauen(pl)
       let teile = h.teile
       // ein Raum hinter der Tür (die Gaststube, die Offizin der Apotheke): eingerichtet aus den Modulen von innen.jfs
-      let raumart = i == 0 ? INNENRAEUME[p.name] : nil
+      let raumart = i == 0 && !am_rand ? INNENRAEUME[p.name] : nil
       if raumart != nil && pl.D >= 5.5 {
         teile = innen.raum_haus(teile, pl, raumart)
         let r = innen.raum_von(pl)
@@ -225,14 +568,21 @@ fn haeuser(b, vergeben, wege = nil, nah = nil) {
         innen_anker.push({name: "${raumart}_tuer", text: p.name, at: ort(tu.x + tu.w / 2, pl.s, 0.0), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
         innen_anker.push({name: "${raumart}_raum", text: p.name, at: ort((r.x0 + r.x1) / 2, r.y0 + 0.03, (r.z0 + r.z1) / 2), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
       }
-      setze(teile, fn(m) { return w0(m.move(x0, 0, 0)) }, l.mx, l.mz, "haus")
-      n += 1
+      // (gedreht und an den Bauplatz geschoben, x0 in der Verschiebung: zwei Kopien je Teil statt drei)
+      let wh = fn(m) { return m.rotate_y(l.grad).move(lot.a[0] + l.dx * x0, 0, lot.a[1] + l.dz * x0) }
+      setze(teile, wh, l.mx, l.mz, am_rand ? "huelle" : "haus")
+      if !am_rand { n += 1 }
+      // (nach Welle 4, S16) der Hof dahinter, nach der Nutzung der Parzelle (der erste Bauplatz trägt sie), mit seinen
+      // Obstbäumen
+      if !am_rand && _opt.hoefe {
+        _hof(p, i, lot, l, pl, h, x0, wh, fu, vergeben)
+      }
       // die Ecken für die Zwickel: die Ecken des Hauses an der Front, die Seiten nach hinten (-n)
       let ea = [lot.a[0] + l.dx * x0, lot.a[1] + l.dz * x0]
       let eb = [lot.a[0] + l.dx * (x0 + pl.W), lot.a[1] + l.dz * (x0 + pl.W)]
-      ecken.push({lot: lot, l: l, D: pl.D, traufe: h.info.traufe, a: ea, b: eb})
-      info.push({id: p.id, nummer: pl.nummer, art: pl.art, dach: pl.dach, eg: pl.eg, W: pl.W, D: pl.D, hoehe: h.info.hoehe, name: pl.name, weg: p.front.way})
-      if len(kameras) < 400 {
+      ecken.push({lot: lot, l: l, D: pl.D, traufe: h.info.traufe, a: ea, b: eb, rand: am_rand})
+      info.push({id: p.id, nummer: pl.nummer, art: pl.art, dach: pl.dach, eg: pl.eg, W: pl.W, D: pl.D, hoehe: h.info.hoehe, name: pl.name, weg: p.front.way, rand: am_rand})
+      if len(kameras) < 400 && !am_rand {
         let tx = len(h.info.tueren) > 0 && h.info.tueren[0].seite == "vorn" ? h.info.tueren[0].x + h.info.tueren[0].w / 2 : pl.W / 2
         let ox = lot.a[0] + l.dx * tx
         let oz = lot.a[1] + l.dz * tx
@@ -246,7 +596,7 @@ fn haeuser(b, vergeben, wege = nil, nah = nil) {
   for e in ecken {
     if e.lot.right != "house" { continue }
     for o in ecken {
-      if o.lot.left == "house" && o.lot != e.lot {
+      if o.lot.left == "house" && o.lot != e.lot && !(e.rand && o.rand) {
         let dx = o.lot.a[0] - e.lot.b[0]
         let dz = o.lot.a[1] - e.lot.b[1]
         if dx * dx + dz * dz <= 2.5 * 2.5 && e.l.dx * o.l.dx + e.l.dz * o.l.dz > 0.3 {
@@ -470,6 +820,16 @@ fn _platz(t) {
   let z = t.at[1]
   let pl = {r: 99.0, was: "nichts"}
   for p in plan.parcels {
+    // (ein Hof im Weiler: seine Bauten mit ihren Traufen, 0,5 m Rand; seine Bauplätze reichen bis hinten)
+    if len(p.lots) > 0 && math.abs(p.front.a[0] - x) < 60 && math.abs(p.front.a[1] - z) < 60 && im_weiler((p.front.a[0] + p.front.b[0]) / 2, (p.front.a[1] + p.front.b[1]) / 2) {
+      if p.use != "yard" {
+        for g in weiler.grundrisse(p) {
+          let a = _in_ringen([g], x, z) ? 0.0 : _abstand_ring(g, x, z)
+          _enger(pl, a - 0.5, "Hof auf Parzelle ${p.id}")
+        }
+      }
+      continue
+    }
     for lot in p.lots {
       if math.abs(lot.a[0] - x) > 45 || math.abs(lot.a[1] - z) > 45 { continue }
       let l = sp.lage(lot)
@@ -575,9 +935,20 @@ fn baeume(b, nur_zaehlen = false) {
 // ---------------------------------------------------------------- der Bereich
 
 /// Baut den Bereich b {x0, z0, x1, z1}: o {boden (die Zellen, die ihn berühren; boden_rand: auch die bis so viele Meter
-/// daneben), haeuser, stilprobe, bahn, moebel, baeume, sonderbauten, bruecken: true/false; wege, nah: nur diese Häuser}.  Gibt {haeuser, zwickel, moebel, baeume, anker, info, kameras}
+/// daneben), haeuser, stilprobe, bahn, moebel, baeume, sonderbauten, bruecken: true/false; wege, nah: nur diese Häuser;
+/// rand: auch die Häuser und Sonderbauten mit ihrer Front bis so viele Meter um b (die Umgebung der Häuser in b für die
+/// Prüfung der Wände, modeltool --waende: was ihre Wände verdeckt; sie zählen nicht als Häuser des Bereichs)}.  Gibt
+/// {haeuser, zwickel, moebel, baeume, anker, info, kameras}
 fn bauen(b, o = {}) {
   let ergebnis = {haeuser: 0, zwickel: 0, moebel: 0, baeume: 0, anker: [], info: [], kameras: []}
+  let rand = o.rand ?? 0.0
+  let br = rand > 0 ? {x0: b.x0 - rand, z0: b.z0 - rand, x1: b.x1 + rand, z1: b.z1 + rand} : b
+  _opt.hoefe = o.hoefe ?? true
+  // die Materialien der Pflanzen (die Bäume der Höfe kommen mit den Häusern, vor den Bäumen des Plans)
+  if (_opt.hoefe || (o.baeume ?? true)) && !_pflanzen_farben.da {
+    pf.materialien()
+    _pflanzen_farben.da = true
+  }
   if o.boden ?? true {
     // (o.boden_rand: auch der Boden der Zellen daneben, auf dem die Häuser an der Grenze mit Stufen und Vorsprüngen stehen)
     let r = o.boden_rand ?? 0.0
@@ -588,9 +959,9 @@ fn bauen(b, o = {}) {
       if sp.zelle_im(bb, c.zelle) {
         let cx = (c.zelle[0] + 0.5) * sp.ZELLE
         let cz = (c.zelle[1] + 0.5) * sp.ZELLE
-        let fl = boden.flaechen(c)
+        let fl = boden.flaechen(c, im_weiler(cx, cz))
         if len(fl) > 0 { setze(fl, fn(m) { return m }, cx, cz, "boden") }
-        let ka = boden.kanten(c, plan.bridges)
+        let ka = boden.kanten(c, plan.bridges, im_weiler(cx, cz))
         if len(ka) > 0 { setze(ka, fn(m) { return m }, cx, cz, "kanten") }
       }
     }
@@ -624,16 +995,20 @@ fn bauen(b, o = {}) {
       for a in st.anker { ergebnis.anker.push(a) }
       ergebnis.stilprobe = st
       ergebnis.haeuser += 4
+    } else if sp.im(br, mx, mz) {
+      // am Rand: die Hülle (die Häuser der Stilprobe: Krone um 10 m)
+      _huelle_sonderbau(s, 10.5)
     }
   }
   if o.haeuser ?? true {
-    let h = haeuser(b, vergeben, o.wege, o.nah)
+    let h = haeuser(br, vergeben, o.wege, o.nah, rand > 0 ? b : nil)
     ergebnis.haeuser += h.haeuser
     ergebnis.zwickel = h.zwickel
     ergebnis.info = h.info
     ergebnis.kameras = h.kameras
     for a in h.anker { ergebnis.anker.push(a) }
   }
+  if o.weiler ?? true { weiler_bauen(b, vergeben) }
   if o.sonderbauten ?? true {
     for s in plan.specials {
       let c = s.front
@@ -643,6 +1018,8 @@ fn bauen(b, o = {}) {
           setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], s.kind)
           for a in r.anker { ergebnis.anker.push(a) }
         }
+      } else if c != nil && s.kind != "clock_workshop" && sp.im(br, (c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2) && _GEBAUT[s.kind] != nil {
+        _huelle_sonderbau(s, _GEBAUT[s.kind])
       }
     }
   }
@@ -669,8 +1046,16 @@ fn bauen(b, o = {}) {
   for line in plan.trams {
     for st in line.stops {
       if st.sign != nil && sp.im(b, st.sign[0], st.sign[1]) {
-        ergebnis.anker.push({name: "haltestelle_${st.id}", text: st.name, at: [st.sign[0], 0.0, st.sign[1]], gier: 0.0})
+        // (nach Welle 4: y die Höhe des Bodens dort, wie die README sagt; bis Welle 4 stand dort 0,0)
+        ergebnis.anker.push({name: "haltestelle_${st.id}", text: st.name, at: [st.sign[0], hoehe(_grund_bei(st.sign)), st.sign[1]], gier: 0.0})
       }
+    }
+  }
+  // (S17) die Markierungen des Plans als Anker unter ihrem Namen (auto_onkel: der Platz des Wagens des Großonkels); die
+  // Richtung des Plans im Uhrzeigersinn von Norden, die Gier von Spiel 2 andersherum
+  for mk in plan.markers ?? [] {
+    if sp.im(b, mk.at[0], mk.at[1]) {
+      ergebnis.anker.push({name: mk.name, at: [mk.at[0], hoehe(_grund_bei(mk.at)), mk.at[1]], gier: -mk.bearing})
     }
   }
   return ergebnis
