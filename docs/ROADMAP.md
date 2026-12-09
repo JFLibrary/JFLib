@@ -3191,23 +3191,140 @@ Crates, die einer JF-App folgen:
   nicht geprüft (nicht installiert, keine MinIO-Binärdateien mehr); WebDAV nur mit Basic-Anmeldung (kein
   Digest); BackupCraft bietet die Speicher noch nicht an; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich sichern, bräuchten
   geteilte Sperren und einen Index, der nachgeladen wird; das Sperrobjekt hat dafür schon `exclusive`).
-- **P2** · *teilweise* (2026-11-22, U9) · `datastore`: Indizes und Verschlüsselung auf der Platte sind da.
-  Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)) liegen im RAM neben den Daten, jeder Commit hält sie
-  aktuell: auf einem Feld (`Index::field("owner.id")`, ein Array gibt je Element einen Schlüssel) oder einer
-  Funktion des Datensatzes (`Index::by`), auf Wunsch eindeutig (`unique()`: eine Transaktion, die das bräche, wird
-  vor dem Schreiben abgelehnt, `StoreError::Conflict`); `find`, `find_one`, `range` in beide Richtungen mit
-  Grenze, `count_key`. Schlüssel sind Strings, Wahrheitswerte und ganze Zahlen, genau. Verschlüsselung
-  ([`datastore/seal.rs`](../lib/datastore/seal.rs)): `Store::open_encrypted` und `Journal::open_encrypted` mit einem
-  32-Byte-Schlüssel versiegeln Snapshots, jeden Rahmen des Logs und jede Zeile eines Journals
-  (XChaCha20-Poly1305); eine Schlüssel-ID im Snapshot unterscheidet einen falschen Schlüssel von Schaden
-  (`StoreError::Key`, nie „repariert“). `rekey` verschlüsselt einen Speicher, wechselt den Schlüssel oder
-  entschlüsselt, über einen Snapshot und ohne Zwischenzustand; `Journal::rekey` schreibt die Monate neu und ist
-  nach einer Unterbrechung wiederholbar. Behoben: Unter Windows schlug ein zweites `compact()` ohne Transaktion
-  dazwischen fehl (das Log wurde ein zweites Mal geöffnet). Geprüft in `coretest --only datastore` (95, auch unter
-  Wine; ein Zufallsmodell gegen `filter`), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: weiter
-  alles im RAM und als JSON; Indizes werden nicht gespeichert (nach jedem Öffnen neu angelegt); Löschen und
-  Zurückspielen ganzer Dateien durch jemanden, der den Ordner schreiben kann, findet die Verschlüsselung nicht;
-  nicht auf Android und im Web.
+- **P2** · *teilweise* (2026-11-22, U9; 2026-12-05, U27a) · `datastore`: Indizes und Verschlüsselung (U9), die
+  Datensätze in einer Seitendatei auf der Platte statt im RAM (U27a). Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)):
+  jeder Commit hält sie aktuell, auf einem Feld (`Index::field("owner.id")`, ein Array gibt je Element einen
+  Schlüssel) oder einer Funktion des Datensatzes (`Index::by`; nach einem Öffnen erst, wenn `add_index` ihn
+  wieder anmeldet, also vor dem ersten Schreiben), auf Wunsch eindeutig (`unique()`: eine
+  Transaktion, die das bräche, wird vor dem Schreiben abgelehnt, `StoreError::Conflict`); `find`, `find_one`,
+  `range` in beide Richtungen mit Grenze, `count_key`. Schlüssel sind Strings, Wahrheitswerte und ganze Zahlen,
+  genau. Verschlüsselung ([`datastore/seal.rs`](../lib/datastore/seal.rs)): `Store::open_encrypted` und
+  `Journal::open_encrypted` mit einem 32-Byte-Schlüssel versiegeln jede Seite, jeden Rahmen des Logs und jede
+  Zeile eines Journals (XChaCha20-Poly1305); eine Schlüssel-ID in der Meta-Seite unterscheidet einen falschen
+  Schlüssel von Schaden (`StoreError::Key`, nie „repariert“). `rekey` verschlüsselt einen Speicher, wechselt den
+  Schlüssel oder entschlüsselt, ohne Zwischenzustand; `Journal::rekey` schreibt die Monate neu und ist nach einer
+  Unterbrechung wiederholbar. Behoben (U9): Unter Windows schlug ein zweites `compact()` ohne Transaktion
+  dazwischen fehl (das Log wurde ein zweites Mal geöffnet).
+
+  Auf der Platte (U27a): Die Datensätze liegen in B+-Bäumen aus Seiten zu 4 KiB in `data.jfs`
+  ([`datastore/page.rs`](../lib/datastore/page.rs), [`btree.rs`](../lib/datastore/btree.rs)), das WAL davor bleibt
+  (ein fsync je Commit mit `Options::durable`, ohne keiner; Rahmen wie bisher). Ein Checkpoint schreibt die geänderten Seiten per Copy-on-Write an
+  freie Stellen, synct und schreibt dann die Meta-Seite in den anderen von zwei Slots; jeder Zeiger trägt die
+  Prüfsumme seiner Seite (im Klartext zweimal xxHash64: gegen Schaden und Seiten aus anderer Zeit, nicht gegen
+  Absicht; versiegelt das AEAD-Tag), so fallen eine beschädigte und eine aus früherem Stand zurückgelegte Seite
+  beim Lesen auf (BLAKE3 kostete 20 µs je Seite: `crypto::blake3` ist portabler Code ohne SIMD, 194 MB/s).
+  Öffnen liest die Meta-Seite und das WAL seit dem letzten Checkpoint, nicht mehr jeden Datensatz. Kodierung: JSON in Seiten und WAL (nach Abwägung gegen eine Binärkodierung). Indizes sind
+  Bäume derselben Datei, die Checkpoints mit den Datensätzen ändern, und passen nach jedem Absturz zu ihnen;
+  `Index::field` steht mit dem Pfad im Katalog und wird ab jedem Öffnen ohne `add_index` gepflegt, `Index::by` mit
+  einer Version (`Index::version`); ein neuer Index wird in Stücken gebaut. Scheitert der Ersatz eines Index mit `Conflict`, bleibt der alte erhalten -- außer bei einem nach dem Öffnen nicht wieder angemeldeten `Index::by`, dessen Sammlung sich geändert hat: den verwirft schon der Checkpoint vor dem Neubau. Die Closure von `write` liest über
+  eine `View` statt `&Data` (bricht die API); neu sind `scan` (in Stücken, ohne die Sperre dazwischen),
+  `vacuum`, `check`, `damage` und `Options::cache_bytes`. Eine beschädigte Seite lassen die Leser aus (`scan` endet dort mit `Corrupt`), `damage()`
+  nennt sie, Commits werden abgelehnt, bis ein Öffnen mit `repair` den lesbaren Rest rettet. Eine beschädigte
+  neueste Meta-Seite gilt nur dann als Absturz beim Schreiben, wenn das WAL lückenlos an die vorige anschließt,
+  sonst `Corrupt` (ein stilles Zurückfallen auf die vorige fand der erste Testlauf). Ein Speicher von 0.2 wird
+  beim ersten Öffnen umgewandelt. Grenzen: ids bis 1000 Bytes, Namen bis 255, Pfad oder Version eines Index bis
+  1000, ein Indexeintrag bis 1 KiB (Textschlüssel und id zusammen 1020), ein Datensatz bis 16 MiB JSON, 1 Mio. Werte und 200 000 je Array oder Objekt, ein Text darin (auch ein Feldname) bis 8 MiB, kein Wert in mehr als 32 Arrays oder Objekten, eine Transaktion bis 400 000 Datensätze und 4 Mio. JSON-Werte. Nach der
+  Review (CodeRabbit) behoben, je mit einem Test, der ohne den Fix fehlschlägt: eine abgebrochene Umwandlung
+  hinterließ eine leere Meta-Seite, und das nächste Öffnen löschte die Dateien von 0.2; eine gewachsene
+  Rahmenlänge galt als zerrissenes Ende und schnitt den letzten bestätigten Rahmen ab; eine Reparatur ohne
+  gültige Meta-Seite leerte die Seitendatei (jetzt `data.bad`), schnitt ein Log nach einem Checkpoint bei 0 ab
+  und prüfte einen anderen Schlüssel erst, nachdem sie Dateien geändert hatte; ein Checkpoint, der die Datei
+  kürzt, schnitt die Seiten des vorigen ab; eine neueste Meta-Seite mit beschädigter Magic oder fremder
+  Schlüssel-ID wurde still übergangen; `drop_index` galt erst ab dem nächsten Checkpoint (ein Absturz brachte
+  einen eindeutigen Index über ein Duplikat zurück); ein ersetzter Index war nach einem `Conflict` weg; die
+  Wiedergabe einer Reparatur brach an einer beschädigten Seite ab; ein beschädigter Katalog ließ sich nicht
+  reparieren; `check()` las aus dem Cache. Aus der zweiten Review (Claude): eine nicht lesbare Dateigröße galt als
+  leere Datei und leerte sie; eine leere `data.jfs` neben einem Log nach einem Checkpoint schnitt das Log bei 0
+  ab; ein Speicher von 0.2 mit ids über 1000 Bytes ließ sich nicht mehr öffnen (mit `repair` jetzt ohne sie
+  umgewandelt und genannt); eine zerrissene Meta-Seite von `add_index` oder `drop_index` verlangte `repair`
+  (jetzt trägt auch die versiegelte Meta-Seite die Seq im Kopf, gleiche Seq heißt: nichts verloren); ein
+  einzelner Lesefehler sperrte alle Writes. Aus der dritten Review (CodeRabbit): eine Reparatur schrieb eine
+  leere Meta-Seite vor dem Wiedereinspielen (abgebrochen, schnitt die nächste das Log ab), eine kleine
+  beschädigte Seitendatei wurde ohne Meldung neu angelegt, ein geleerter Meta-Slot galt als unbenutzt,
+  `add_index` über einer beschädigten Seite sperrte keine Commits, `check()` las die Freiliste nicht, ein
+  Datensatz von 0.2 über 16 MiB verhinderte die Umwandlung auch mit `repair`; dazu BackupCraft: ein nicht
+  lesbarer Setup-Eintrag konnte neue Schlüssel anlegen lassen, das Entfernen eines Hosts prüfte den Commit
+  nicht. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
+  nach dem Umbenennen nicht wieder geöffnete Seitendatei sperren jetzt weitere Writes bis zum nächsten Öffnen
+  (ohne Fehlerinjektion in `plat` nicht testbar). Aus der siebten Review (CodeRabbit): nach `vacuum` und
+  `rekey` stand im anderen Meta-Slot die leere erste Meta-Seite der neuen Datei, und eine Reparatur nach
+  einem beschädigten Slot fiel auf einen leeren Speicher zurück (jetzt geht die Meta-Seite in beide Slots);
+  ein Speicher von 0.2 ohne lesbaren Snapshot wurde mit einem falschen Schlüssel und `repair` leer
+  umgewandelt und sein Log gelöscht (jetzt prüfen die Rahmen den Schlüssel, und was eine Reparatur nicht
+  nutzen konnte, bleibt als `<Name>.bad`); die Umwandlung hält keine Kopie des Logs mehr. Aus der achten
+  Review (CodeRabbit): blieb nach einer dauerhaften Meta-Seite von `drop_index` das Leeren des Logs aus, hing
+  das nächste Öffnen neue Rahmen lückenlos an die alte Marke, und eine später beschädigte Meta-Seite spielte
+  ein Duplikat in den alten eindeutigen Index (jetzt leert das Öffnen ein solches Log, bevor geschrieben wird);
+  `check()` übersah eine ältere, gültige Meta-Seite im aktiven Slot; ein Log, das sich nicht syncen oder
+  zurückschneiden ließ, sperrte keine weiteren Writes; die Dateien von 0.2 gingen schon vor dem Ende des
+  Öffnens, und was eine Reparatur behalten sollte, ging nach einem Absturz oder einem gescheiterten
+  Umbenennen verloren (jetzt nennt `legacy.keep` sie vor der Meta-Seite, entfernt wird erst am Ende; bestätigt nichts den Schlüssel, bleibt auch ein Log mit zerrissenem letzten Rahmen). Aus der neunten Review
+  (CodeRabbit): ein Log, das sich nach einem Checkpoint nicht leeren ließ, nahm weitere Rahmen hinter den
+  alten an (jetzt gesperrt bis zum nächsten Öffnen); `check()` übersah im anderen Slot eine andere Meta-Seite
+  derselben Generation; ein Rahmen der anderen Art (versiegelt im Klartext-Speicher oder umgekehrt, die Magic
+  liegt außerhalb der Prüfsumme) galt trotz gültiger Meta-Seite als falscher Schlüssel, so dass auch
+  `repair` nicht half (jetzt Schaden); `drop_index` ließ den Katalogeintrag einer leeren Sammlung stehen. Aus der zehnten Review (CodeRabbit): zwei
+  verschiedene Meta-Seiten derselben Generation öffnete der Speicher still mit Slot 0 (jetzt wie ein beschädigter
+  Slot: ohne anschließendes Log `Corrupt`); ein Indexbau hielt die Einträge eines ganzen Stücks Datensätze im
+  Speicher (jetzt höchstens 16 MiB) und ließ nach einem Fehler in einer Reparatur seine Seiten unerreichbar in der
+  Datei liegen (im Test 7152 statt 2525 belegte Seiten); die Aufräumarbeit an Dateien von 0.2 hielt einen
+  fehlgeschlagenen `stat` für eine fehlende Datei; ohne `durable` synchronisierte der Speicher trotzdem Ordner. Dazu: ein kleiner Rahmen konnte
+  über die ids in jedem Vorwärtsschlüssel ein Vielfaches an Indexeinträgen im Speicher erzeugen, ohne dass die
+  Log-Schwelle einen Checkpoint auslöste (jetzt höchstens 64 MiB Einträge je Transaktion, und die Einträge im
+  Speicher zählen zur Schwelle `snapshot_bytes`). Aus der elften Review (CodeRabbit): auch die
+  Einträge, die ein Löschen wegnimmt, und die eines wieder angemeldeten `Index::by` zählen zu diesen Grenzen;
+  der Name einer `.bad`-Datei kommt aus einem Listing statt aus einem `stat`, der fehlschlagen kann. Auf
+  Nachfrage: das Öffnen schreibt beim Wiedereinspielen Checkpoints, sobald die Änderungen im Speicher die
+  Schwelle überschreiten (ein Log, das mit einer größeren geschrieben wurde); der Indexbau prüft seine 16 MiB
+  auch innerhalb eines Datensatzes; zwei verschiedene Meta-Seiten einer Generation mit gleicher Seq oder ohne
+  `wal.log` sind `Corrupt`; `plat` liefert unter macOS und iOS kein Listing mehr, das nach einem
+  `readdir`-Fehler Einträge auslässt (dort nicht gebaut: das Apple-Target ist hier nicht installiert). Aus der zwölften Review
+  (CodeRabbit): das Öffnen spielt das Log Rahmen für Rahmen aus den gelesenen Bytes ein, ohne alle Nutzlasten
+  zu kopieren; unveränderte Indexschlüssel einer Änderung werden nicht im Speicher gehalten; die Slot-Kopie ohne
+  `wal.log` gilt nur für eine Meta-Seite der ersten Generation (eine spätere neben einem beschädigten Slot
+  wäre sonst still verloren); die Reparatur eines Gleichstands baut die Indizes neu. Die Checkpoints beim Einspielen gelten auch für eine Reparatur, ein gescheiterter beendet das Öffnen; `.bad`-Namen werden ohne Groß- und Kleinschreibung verglichen. Aus der dreizehnten Review (CodeRabbit):
+  `check()` prüft jeden Indexeintrag gegen die Datensätze (ein Eintrag zu einem gelöschten Datensatz fiel keinem
+  Leser auf); keine Checkpoints beim Einspielen über einem unsicheren Katalog; ein Schaden im Checkpoint einer
+  Reparatur führt zum toleranten Neuschreiben statt zum Abbruch; in einem Log von 0.2 bestätigt schon der erste
+  gelesene Rahmen die Art des Speichers. Aus der vierzehnten Review (CodeRabbit): die Indexprüfung von
+  `check()` liest jeden Rückwärtseintrag einmal (linear, nicht quadratisch je Datensatz); eine Reparatur, die die
+  Indizes ohnehin neu baut, hält beim Einspielen keine Indexschlüssel; Dateien von 0.2 neben einem Speicher, den
+  eine Reparatur mit verlorenen Datensätzen öffnet, bleiben als `.bad`. Aus der fünfzehnten Review
+  (CodeRabbit): eine Freiliste mit einer belegten Seite fiel nicht auf, und der Checkpoint einer Reparatur überschrieb
+  deren Datensätze (jetzt prüfen es `check()` und `repair`, dieses vor dem Einspielen; ein normales Öffnen nicht, es
+  müsste dafür alle Bäume lesen); ein doppelter Schlüssel im Rückwärtseintrag verdeckte einen überzähligen Eintrag;
+  `legacy.keep` entstand erst nach dem Neuschreiben. Aus der sechzehnten Review (CodeRabbit): `check()` verglich die
+  Schlüssel eines `Index::field` nicht mit den Datensätzen (jetzt rechnet es sie neu aus; beim `Index::by` kennt sie
+  nur die Funktion); eine Umwandlung, die mit `repair` Datensätze auslässt, löschte das Log, das sie noch enthielt;
+  ein normales Öffnen räumte übrig gebliebene Dateien von 0.2 weg, ohne die umgewandelten Bäume zu lesen; ein
+  Snapshot von 0.2 mit beschädigter Magic oder Schlüssel-ID galt als falscher Schlüssel, und `repair` kam nie zum
+  älteren; ein Scan hielt zwei Stücke zugleich. Aus der siebzehnten Review (CodeRabbit): eine Reparatur übernahm
+  einen Datensatz, der kein JSON ist, und ließ dafür den Feldindex weg (jetzt fehlt nur dieser Datensatz, und
+  `check()` liest jeden Datensatz als JSON); begann ein umgewandelter Speicher ohne gültige Meta-Seite wieder beim
+  Log, räumte das Öffnen die übrig gebliebenen Dateien von 0.2 weg; ein bis auf die Magic abgeschnittener Snapshot
+  von 0.2 galt als falscher Schlüssel. Aus der achtzehnten Review (CodeRabbit): lagen noch Dateien von 0.2 da, prüfte
+  ein normales Öffnen die Bäume erst nach dem Einspielen und die Freiliste gar nicht, ein Checkpoint konnte also eine
+  belegte Seite überschreiben (jetzt beides vorher); ein Snapshot von 0.2 mit falscher Magic, hinter der Schlüssel-ID
+  oder vor der vollen Mindestlänge abgeschnitten, galt noch als falscher Schlüssel; zwei Datensätze ohne gültiges
+  UTF-8 in verschiedenen Sammlungen wurden gleich benannt (jetzt stehen Sammlung und id in Anführungszeichen und
+  maskiert, so liest sich kein Paar wie ein anderes). Nicht begrenzt: eine Reparatur, die die Indizes neu baut, hält die
+  Änderungen des Logs im Speicher (das Log liest das Öffnen ohnehin ganz).
+  Geprüft in `coretest --only datastore` (496, unter Wine 484: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
+  20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (2205 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 175 unter Wine: nie eine bestätigte Transaktion verloren)
+  und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
+  etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
+  Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem
+  neu angelegten Index); Speicher beim Abfragen 69 MB (0.2: 1006 MB); `get` 13–15 µs (0.2: 3–6 µs), `find` mit
+  1000 Treffern 7,5–8,6 ms (0.2: 2,2–9,6 ms), `range` von 20 40 µs (0.2: 40–55 µs), `filter` über alles
+  1,3–1,5 s (0.2: 0,12–0,26 s: jeder Datensatz wird aus JSON gelesen). Passt alles in den Cache (100 000
+  Datensätze), ist `get` 6 µs (0.2: 3 µs) und `find` gleich schnell.
+  Offen: Wer den Ordner schreiben kann, kann die ganze Seitendatei samt WAL zurücklegen oder das Ende des WAL
+  abschneiden, ohne dass es auffällt (U27b: Kette über WAL und Meta-Seiten, Anker außerhalb des Ordners,
+  verkettete Journale); nicht im Web (U27c: OPFS in `plat`; auf Android ist `datastore` seit AN3 da); Lesen
+  und Schreiben teilen eine Sperre (`filter` und `list` halten Commits auf).
 - **P3** · *teilweise* · `doc_*` (jfWord): DOCX nur im eigenen Profil vollständig, andere
   Dateien nur als Textstücke; kein ODT, XLSX oder PPTX; RTF und HTML nur für die Zwischenablage.
 - **P3** · *teilweise* · `eapm`: nur EAP-MD5 und EAP-PWD (für den Simulator). WPA-Enterprise

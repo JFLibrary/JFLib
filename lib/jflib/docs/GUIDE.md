@@ -2927,10 +2927,11 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   let reg = r.register(&mdns::Service::new("Lab server", "_http._tcp", 8080).txt("path", Some(b"/")))?;
   let name = reg.wait(5000)?;   // "Lab server._http._tcp.local", or "Lab server (2)..." when taken
   ```
-* `datastore::Store` -- JSON collections in a crash-safe journal database with transactions;
-  `Journal` for append-only logs. Secondary indexes in memory (`add_index` with `Index::field`
-  or `Index::by`, `unique()` refusing what breaks it with `StoreError::Conflict`; `find`,
-  `find_one`, `range`), and encryption at rest (`Store::open_encrypted`,
+* `datastore::Store` -- JSON collections in a crash-safe page file on the disk (larger than
+  memory if need be, opened without reading every record) with a write-ahead log and
+  transactions; `Journal` for append-only logs. Secondary indexes stored with the records
+  (`add_index` with `Index::field` or `Index::by`, `unique()` refusing what breaks it with
+  `StoreError::Conflict`; `find`, `find_one`, `range`), and encryption at rest (`Store::open_encrypted`,
   `Journal::open_encrypted` with a 32-byte key, for example from `plat::secret::secret_get`;
   `rekey` encrypts, changes the key or decrypts).
 * `cas::Repo` -- content-addressed, deduplicated, encrypted repositories with signed snapshots:
