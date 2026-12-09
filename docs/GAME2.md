@@ -1371,3 +1371,50 @@ ihre Bäume (`../pflanzen`, in `importe.txt` freigegeben; das eingebaute modelto
 - **Aufgefallen bei 4b**: `modeltool --szene` mit Stufen (der neue Weg) bricht bei der Zelle -3,-1 ab („set_lods: ... thresholds
   ... falling“: die Abstände der Stufen einer Gruppe steigen wieder); mit `--einzeln` geht es.
 
+
+## Welle 4b, Nachbesserung: jeder Samen, Stufen in dichten Zellen, Größe, Namen der Läden (Stand 09.12.2026)
+
+Zweig `claude/g2w4-gruen` (darin `claude/g2w4-stadt2` bis b74514199, vorgespult), noch nicht gemergt. Was Welle 4c beim
+Einsetzen der Pflanzen fand, und die leeren Tafeln in Stadt 2. Bilder in `Documents\JFLib-wip-archiv\g2w4-gruen\nachbessern\`.
+
+- **Jeder Samen besteht die Passung**: Platane 3, Apfel 6, 13, 15 und große Samen (Linde 3829108726, Kastanie 2436572950,
+  Platane 2917241871) fielen durch. Ursache: Die Blattkarten saßen auf dem Ellipsoid der Box ihres Ballens, ihre Länge in
+  ihrer Fläche zufällig gedreht; wo ein Ballen eingedellt war, schwebte eine Karte 8 bis 122 mm davor, und Karten tiefer
+  Ballen steckten 6 bis 76 mm im Kopf des Stamms (der Stamm reicht 15 % über den Ansatz der Äste). Jetzt steht jede Karte auf
+  dem nächsten Punkt der wirklichen Oberfläche ihres Ballens (neu: `geom::Mesh::closest_points`, im Skript `m.closest(punkte)`),
+  ihre Länge entlang der Normale dort (bis 19 Grad gekippt), ein Drittel darin; Karten und Früchte, die den Stamm träfen,
+  entfallen. Alle Bäume ändern sich dabei etwas (der Zufall wird anders gezogen), Form und Größe nicht.
+  `modeltool --test pflanzen` prüft jede Art über die Samen 1 bis 8, zwei große und die alten Fehlerfälle (67 Pflanzen, im
+  Debug-Build etwa 5 min); `--test pflanzen_samen` (nur mit Namen) 64 kleine und 16 große Samen je Art und die Fehlerfälle:
+  487 Pflanzen, 3 249 Prüfungen, 0 fehlgeschlagen (13 min im Release-Build). Die Liste `stadt_bau.SAMEN` ist weg: der
+  Samen eines Baums ist seine Nummer.
+- **`--szene` auf Zelle -3,-1**: Eine Gruppe hatte zwei Stufen, deren Fehler sich in der 16. Stelle unterschieden
+  (0,18704352825254286 und ...367); ihre Schwellen fielen in f64, waren in f32 aber gleich, und `set_lods` nimmt gleiche
+  Schwellen nicht. (Die Zeile der Stufen nannte den größten Fehler je Stufe, das las sich wie Abstände 22, 160, 18 m; sie
+  sagt jetzt „Fehler bis".) `gruppen::push_level` hält die Schwellen einer Kette 5 % auseinander (eine, die das nicht ist,
+  ersetzt die letzte, wenn sie weniger Dreiecke hat, sonst entfällt sie), `gruppen::chain_ok` prüft eine Kette wie
+  `set_lods`, vorher. Für `--szene`, `--zellen --stufen` und `--park`. `modeltool --test stufen` (`tests/stufen.uis`, nur
+  mit Namen): der Fall von oben, jede Gruppe des Marktviertels und der Zelle -3,-1, jede Kette der Teile des Markts.
+- **Größe der Bäume**: `pf.baum(art, samen, groesse)` und `pf.masse(art, groesse)` verkleinern einen Baum gleichmäßig um den
+  Fuß (was sich berührt, berührt sich weiter); `stadt_bau.baum` nimmt das statt `m.scale`. Ein junger Baum mit anderen
+  Verhältnissen (dünnerer Stamm, weniger Ballen) wäre mehr: nicht gebaut.
+- **Namen der Läden**: Ein Laden ohne Namen im Plan nahm den nächsten freien von 16 Namen, eine Werkstatt von 6, in der
+  Reihenfolge des Laufs; in dichten Zellen gingen sie aus und die Tafel blieb leer (Kirchgasse am Markt). Jetzt: ein Gewerbe
+  nach den Waren im Schaufenster (Läden) oder aus den Werkstätten, dazu einer von 97 erfundenen, häufigen Familiennamen der
+  Zeit (ohne Lindner und Haberland), aus der Nummer des Bauplatzes; `stadt_bau.bauen` vergibt sie für die ganze Stadt in der
+  Reihenfolge des Plans, so heißt ein Haus gleich, welcher Block auch gebaut wird, und kein Name kommt zweimal vor. Die Namen
+  des Plans gehen vor. Ohne Namen keine Tafel; `schild.bauen` bricht ab, wenn ein Schild keinen Text hat. In der Stadt: 306
+  Geschäfte, 216 Läden und 90 Werkstätten, 6 mit Namen aus dem Plan (Apotheke am Markt, Gasthaus Zum Goldenen Hirsch, Gasthaus
+  zur Brücke, Hotel Bahnhof, Buchhandlung Röder, Uhren und Schmuck Pohl), 300 aus Gewerbe und Familie; keiner ohne Namen,
+  kein Name doppelt (ohne die Vergabe in der Reihenfolge des Plans, nur aus der Nummer, waren es 18 doppelte). Die Würfe der
+  Häuser bleiben, wie sie waren: nur Name und Waren ändern sich. `stadt.jfs` nennt die Geschäfte seines Blocks.
+- **Die ganze Stadt** (66 Zellen, je ein Lauf mit Passung, Release-Build, Windows): 0 Befunde in jeder Zelle; 905 Häuser,
+  376 Bäume, 34,4 Millionen Dreiecke (die Summe der Läufe mit dem Boden der Nachbarzellen); der längste Lauf 122 s, alle
+  nacheinander 32 min.
+- **Prüfsummen**: Zeilen 1 und 2 unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`), 3 `modeltool stadt
+  checksum=16240daf95fca299 results=16091300` (die Namen, die Waren, die Bäume des Markts), 4 `modeltool pflanzen
+  checksum=b73aff3fcc49c53f results=1800701` (die Karten), gleich unter Windows und Linux (WSL).
+- **Bilder**: `samen_ART_SAMEN.png` (je fehlender Samen: vorher | nachher, nah an der Stelle des Befunds),
+  `vorher_ART_SAMEN\pruefbogen_1.png` (der Prüfbogen des Befunds vorher), `nachher_ART_SAMEN.txt` (0 Befunde),
+  `zelle_-3_-1\` (`--szene`, gruppiert mit Stufen: schräg und von oben, morgens und abends), `zelle_-2_-1\markt_kirchplatz_morgen.png`
+  (die Kirchgasse am Markt: die vorher leeren Tafeln mit Namen), `markt\` (Marktviertel, `--szene`).
