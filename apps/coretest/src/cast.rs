@@ -313,6 +313,33 @@ pub(crate) fn dir_of(tid: cas::ChunkId) -> Node {
     Node { name: String::from("/x"), kind: NodeKind::Dir, tree: Some(tid), ..Node::default() }
 }
 
+// a store whose every call fails (where the store under test could not be made)
+pub(crate) struct Refusing;
+
+impl Store for Refusing {
+    fn location(&self) -> String {
+        String::from("sftp: no session")
+    }
+    fn init(&self) -> CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn lock(&self) -> CasResult<StoreLock> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn get(&self, _: Kind, _: &str) -> CasResult<Option<Vec<u8>>> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn put(&self, _: Kind, _: &str, _: &[u8]) -> CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn delete(&self, _: Kind, _: &str) -> CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn list(&self, _: Kind) -> CasResult<Vec<(String, u64)>> {
+        Err(CasError::Io(String::from("no session")))
+    }
+}
+
 /// a repository's life in the store mk() hands out (each call: a new handle on the same place)
 pub(crate) fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
     let c = |s: &str| format!("{tag}: {s}");

@@ -3226,12 +3226,17 @@ Crates, die einer JF-App folgen:
   eingehalten, nie angehoben (die Paketgrenze je Anfrage samt Handle); ein exklusives Schreiben wird nach
   dem OPEN nicht wiederholt, `SftpStore` nimmt dann einen neuen Namen; `Sftp::rename_if` fragt die Sperre,
   sobald die Sitzung steht; READDIR ohne Fortschritt und ein Fehler nach OPENDIR sind Fehler, kein NotFound;
-  auch Pfade in Anfragen müssen UTF-8 sein; ein CLOSE mit falschem Antworttyp verwirft die Sitzung. Behoben
+  auch Pfade in Anfragen müssen UTF-8 sein; ein CLOSE mit falschem Antworttyp verwirft die Sitzung. Aus
+  CodeRabbits drittem Review von #78: ohne `fsync@openssh.com` keine Puts, außer `SftpStore::allow_unsynced`;
+  ein exklusives Schreiben wird nach dem gesendeten OPEN nie wiederholt; beim Abräumen einer Pipeline zählt der
+  Antworttyp; `read_file` liest bis zum Dateiende; Handles höchstens 256 Bytes, INIT-Erweiterungen ganz; die
+  Tests weichen nie auf `Folder` aus, synchronisieren über einen Handshake und brechen nur die Snapshot-Liste
+  ab. Begründet nicht geändert: Prüfung und Senden unter einer Sperre (das wäre Fencing). Behoben
   noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt; mit U26a und U26b 263) und `--only cas` (566; die Schutzmechanismen fielen entfernt
+  große Pakete schickt; mit U26a und U26b 269) und `--only cas` (569; die Schutzmechanismen fielen entfernt
   durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Die Bibliothek nimmt jeden

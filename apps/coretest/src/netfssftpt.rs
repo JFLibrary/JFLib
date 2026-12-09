@@ -137,6 +137,23 @@ fn codec(t: &mut T) {
         paths.extend_from_slice(part);
     }
     t.check("sftp codec: ... and posix-rename's paths", matches!(proto::parse_ext_paths(&paths), Err(Error::Protocol(_))));
+    // a handle is at most 256 bytes; INIT's extensions are whole pairs
+    let handle = |n: usize| {
+        let mut p = alloc::vec![proto::HANDLE, 0, 0, 0, 9];
+        p.extend_from_slice(&(n as u32).to_be_bytes());
+        p.extend_from_slice(&alloc::vec![7u8; n]);
+        p
+    };
+    t.check("sftp codec: a handle of 256 bytes taken, one of 257 refused", matches!(proto::parse_reply(&handle(256)), Ok((9, Reply::Handle(_)))) && matches!(proto::parse_reply(&handle(257)), Err(Error::Protocol(_))));
+    let init = Vec::from(&proto::init(proto::VERSION)[4..]);
+    let mut odd_init = init.clone();
+    odd_init.push(1);
+    let mut ext_init = init.clone();
+    for part in [&b"x@y"[..], &b"1"[..]] {
+        ext_init.extend_from_slice(&(part.len() as u32).to_be_bytes());
+        ext_init.extend_from_slice(part);
+    }
+    t.check("sftp codec: an INIT with a stray byte after its version refused, one with a whole extension taken", matches!(proto::parse_init(&odd_init), Err(Error::Protocol(_))) && proto::parse_init(&ext_init) == Ok(proto::VERSION) && proto::parse_init(&init) == Ok(proto::VERSION));
     let mut extra = Vec::from(&proto::reply(3, &reps[1])[4..]);
     extra.push(0);
     t.check("sftp codec: bytes left over", matches!(proto::parse_reply(&extra), Err(Error::Protocol(_))));
@@ -267,21 +284,34 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
     if let Some(shared) = client(srv, quick()).map(Arc::new) {
         let _ = c.write_file("f/victim2", b"v", Write::default());
         let allowed = Arc::new(core::sync::atomic::AtomicBool::new(true));
+        // (the server holds the READ's answer until it is let go: the session stays busy however
+        // the threads are scheduled, and go turns no before it is free)
+        srv.hold_slow(true);
         srv.fault(Fault::SlowRead);
         let s1 = shared.clone();
         let reader = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
             let _ = s1.read_file("f/obj");
         }));
-        plat::sleep_ms(150);
+        let mut busy = false;
+        for _ in 0..400 {
+            if srv.slow_read_in() {
+                busy = true;
+                break;
+            }
+            plat::sleep_ms(5);
+        }
         let (s2, a2) = (shared.clone(), allowed.clone());
         let out: Arc<plat::sync::Mutex<Option<netfs::Result<()>>>> = Arc::new(plat::sync::Mutex::new(None));
         let o2 = out.clone();
         let remover = plat::thread_spawn(256 * 1024, alloc::boxed::Box::new(move || {
             *o2.lock() = Some(s2.remove_if("f/victim2", &|| a2.load(Ordering::SeqCst)));
         }));
+        // (the remover's time to come to the busy session: only for what a remover that asks go
+        // too early would do -- this one cannot go on before the READ is let go)
         plat::sleep_ms(100);
         allowed.store(false, Ordering::SeqCst);
-        let started = reader.is_some() && remover.is_some();
+        srv.hold_slow(false);
+        let started = busy && reader.is_some() && remover.is_some();
         for th in [reader, remover].into_iter().flatten() {
             th.join();
         }
@@ -336,6 +366,27 @@ fn faults(t: &mut T, srv: &SftpSrv, c: &Sftp) {
     }
     srv.set_limits(256 * 1024, 32 * 1024, 32 * 1024);
     let _ = c.remove("f/lim");
+    // a failed WRITE whose pipeline drains an answer of another kind (ATTRS for a WRITE): the
+    // protocol broken, the session dropped
+    srv.fault(Fault::WriteFail);
+    srv.fault(Fault::WriteWrongType);
+    let w = c.write_file("f/wwt", &data, Write::default());
+    let before = srv.connections();
+    let st = c.stat("f/obj");
+    t.check(&format!("sftp faults: an answer of another kind while a pipeline drains: the session dropped ({:?})", w), w.is_err() && st.is_ok_and(|a| a.is_some()) && srv.connections() == before + 1);
+    // the size FSTAT names is a hint: a file larger than it is read to its end
+    srv.fault(Fault::SmallFstat);
+    t.eq("sftp faults: FSTAT naming half the size: the file read to its end", c.read_file("f/obj").ok().flatten(), Some(data.clone()));
+    // an exclusive OPEN carried out whose answer was lost: not tried again (with EXCL it would be
+    // refused by the file it made) -- the connection's error, the file left
+    srv.fault(Fault::CutOpen);
+    let r = c.write_file("f/cutopen", b"x", Write { exclusive: true, fsync: false });
+    t.check(&format!("sftp faults: an exclusive OPEN whose answer was lost: the connection's error, not a refusal ({:?})", r), matches!(r, Err(Error::Connection(_))) && c.stat("f/cutopen").is_ok_and(|a| a.is_some()));
+    let _ = c.remove("f/cutopen");
+    // a MKDIR answered with another kind than a status: an error, no STAT taken for an answer
+    srv.fault(Fault::MkdirWrongType);
+    let r = c.mkdir("f");
+    t.check(&format!("sftp faults: a MKDIR answered with ATTRS: a protocol error, not \"there already\" ({:?})", r), matches!(r, Err(Error::Protocol(_))));
     // a server that tells no size of the file written: the write cannot be checked, so it fails
     srv.fault(Fault::NoFstatSize);
     let r = c.write_file("f/nosize", b"abc", Write::default());

@@ -521,8 +521,14 @@ pub fn parse_init(body: &[u8]) -> Result<u32> {
     if r.u8()? != INIT {
         return protocol("SFTP: no INIT");
     }
-    // (extensions of a client may follow; this server has none to take)
-    r.u32()
+    let v = r.u32()?;
+    // (extensions of a client may follow, each a name and its data: read whole, none taken --
+    // bytes that are no whole pair are an error)
+    while !r.0.is_empty() {
+        r.string()?;
+        r.bytes()?;
+    }
+    Ok(v)
 }
 
 /// VERSION's version and extensions
@@ -588,7 +594,14 @@ pub fn parse_reply(body: &[u8]) -> Result<(u32, Reply)> {
             }
             Reply::Status { code, message }
         }
-        HANDLE => Reply::Handle(r.bytes()?),
+        HANDLE => {
+            // (a handle is at most 256 bytes, SFTP v3)
+            let h = r.bytes()?;
+            if h.len() > 256 {
+                return protocol("SFTP: a handle of more than 256 bytes");
+            }
+            Reply::Handle(h)
+        }
         DATA => Reply::Data(r.bytes()?),
         NAME => {
             let n = r.count(12)?;

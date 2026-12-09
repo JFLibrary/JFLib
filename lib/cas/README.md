@@ -103,7 +103,9 @@ them.
 `jflib-netfs`'s `Sftp` over an SSH channel (for now one that runs sftp-server as a command:
 `netio::ssh` has no `subsystem` request yet). A file is made in `tmp/` exclusively, written,
 synced (`fsync@openssh.com`), its size checked, and renamed onto its name with
-`posix-rename@openssh.com`, which replaces a file atomically; on a server without it a file that
+`posix-rename@openssh.com`, which replaces a file atomically (a server without
+`fsync@openssh.com` gets no puts, as none would be durable, unless `allow_unsynced` takes that
+on); on a server without it a file that
 is there is replaced as on WebDAV, by moving the old version aside first and back on a failure. Its lock
 is made of lock objects, their age measured by the server's clock (the time of a file written
 for that).

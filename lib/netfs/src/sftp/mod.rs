@@ -9,6 +9,8 @@
 //   sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
 //   sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
 //   sftp.write_file_if(.., go)       tried again after a broken connection only while go() says so
+//                                    -- an exclusive write never (its OPEN may have made the
+//                                    file: the connection's error, the caller takes a new name)
 //   sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
 //   sftp.mkdir(path) -> bool         false: a folder is there already
 //   sftp.remove(path) / rmdir(path)  one that is not there is fine
@@ -196,9 +198,20 @@ impl Session {
     // the answers still due (after an error in the middle of a pipeline), thrown away; a stream
     // that breaks or an answer that breaks the protocol on the way is the error (the session is
     // gone: op_with drops it, and tries again on a new one where it may)
-    fn drain(&mut self, ids: impl Iterator<Item = u32>) -> Result<()> {
-        for id in ids {
-            self.wait(id)?;
+    // (each id with what its request asks for: Some(n) a READ of n bytes -- DATA of 1..=n bytes
+    // or a status -- None a status alone; another answer breaks the protocol, and the session)
+    fn drain(&mut self, ids: impl Iterator<Item = (u32, Option<u64>)>) -> Result<()> {
+        for (id, read) in ids {
+            let rep = self.wait(id)?;
+            let fits = match (&rep, read) {
+                (Reply::Status { .. }, _) => true,
+                (Reply::Data(d), Some(n)) => !d.is_empty() && d.len() as u64 <= n,
+                _ => false,
+            };
+            if !fits {
+                self.broken = true;
+                return protocol("SFTP: an answer of another kind than its request, in a pipeline drained");
+            }
         }
         Ok(())
     }
@@ -276,7 +289,7 @@ impl Session {
             };
             if let Err(e) = r {
                 if !matches!(e, Error::Connection(_) | Error::Protocol(_)) {
-                    self.drain(inflight.iter().map(|x| x.0).collect::<Vec<_>>().into_iter())?;
+                    self.drain(inflight.iter().map(|x| (x.0, Some(x.2))).collect::<Vec<_>>().into_iter())?;
                 }
                 return Err(e);
             }
@@ -315,7 +328,7 @@ impl Session {
             let Some(id) = inflight.pop_front() else { return Ok(()) };
             if let Err(e) = self.wait(id).and_then(status_ok) {
                 if !matches!(e, Error::Connection(_) | Error::Protocol(_)) {
-                    self.drain(inflight.iter().copied().collect::<Vec<_>>().into_iter())?;
+                    self.drain(inflight.iter().map(|id| (*id, None)).collect::<Vec<_>>().into_iter())?;
                 }
                 return Err(e);
             }
@@ -479,26 +492,24 @@ impl Sftp {
                 Err(e) => return Err(e),
             };
             let r = (|| {
-                let size = s.fstat(&h)?.size;
-                match size {
-                    Some(n) if n > MAX_FILE => Err(Error::Protocol(format!("SFTP: a file of {} bytes to read whole", n))),
-                    Some(n) => s.read_at(&h, 0, n),
-                    None => {
-                        let mut out = Vec::new();
-                        loop {
-                            let part = s.read_at(&h, out.len() as u64, 1 << 20)?;
-                            // (over the limit: refused as a file of a size named over it is,
-                            // before anything more is kept -- never a file cut off and taken for
-                            // whole; one of exactly MAX_FILE bytes ends with an empty read)
-                            if (out.len() + part.len()) as u64 > MAX_FILE {
-                                return Err(Error::Protocol(format!("SFTP: a file of more than {} bytes to read whole", MAX_FILE)));
-                            }
-                            let done = part.len() < 1 << 20;
-                            out.extend_from_slice(&part);
-                            if done {
-                                return Ok(out);
-                            }
-                        }
+                // (the size FSTAT names is a hint: the file is read to its end, a READ that comes
+                // back short or empty -- one that grew since is never cut off and taken for whole)
+                let mut out = match s.fstat(&h)?.size {
+                    Some(n) if n > MAX_FILE => return Err(Error::Protocol(format!("SFTP: a file of {} bytes to read whole", n))),
+                    Some(n) => s.read_at(&h, 0, n)?,
+                    None => Vec::new(),
+                };
+                loop {
+                    let part = s.read_at(&h, out.len() as u64, 1 << 20)?;
+                    // (over the limit: refused as a file of a size named over it is, before
+                    // anything more is kept; one of exactly MAX_FILE bytes ends with an empty read)
+                    if (out.len() + part.len()) as u64 > MAX_FILE {
+                        return Err(Error::Protocol(format!("SFTP: a file of more than {} bytes to read whole", MAX_FILE)));
+                    }
+                    let done = part.len() < 1 << 20;
+                    out.extend_from_slice(&part);
+                    if done {
+                        return Ok(out);
                     }
                 }
             })();
@@ -530,7 +541,10 @@ impl Sftp {
 
     /// Write a file (made or emptied first; `exclusive`: refused when it is there) -> whether it
     /// was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
-    /// bytes written, and CLOSE must succeed.
+    /// bytes written, and CLOSE must succeed.  An exclusive write is not tried again after a
+    /// broken connection, whatever Retry allows: its OPEN may have made the file (also where the
+    /// answer was lost), and whose file the name holds then cannot be told -- the connection's
+    /// error is the answer, and a caller that tries again takes a new name.
     pub fn write_file(&self, path: &str, data: &[u8], how: Write) -> Result<bool> {
         self.write_file_if(path, data, how, &|| true)
     }
@@ -539,16 +553,13 @@ impl Sftp {
     /// before it is tried again after a broken connection (the connection's error then; a renewal
     /// of a lock object: not after lost_ms)
     pub fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool> {
-        // (an exclusive write whose OPEN came back with a handle made the file: once the
-        // connection breaks after that, it is not tried again -- with EXCL its OPEN would be
-        // refused by that file, and without it the name may by then be another's file, which
-        // SFTP cannot tell apart; the caller chooses a new name.  A try whose OPEN went unanswered
-        // is tried again with EXCL, which refuses a file that is there, whoever made it.)
-        let made = core::cell::Cell::new(false);
-        self.op_with(&|| !(how.exclusive && made.get()), go, |s| {
+        // (an exclusive write is not tried again once its OPEN is sent: the OPEN may have made the
+        // file, its answer lost or not -- with EXCL a second OPEN would be refused by that file,
+        // and without it the name may by then be another's file, which SFTP cannot tell apart;
+        // the connection's error goes to the caller, which chooses a new name)
+        self.op_with(&|| !how.exclusive, go, |s| {
             let flags = open::WRITE | open::CREAT | open::TRUNC | if how.exclusive { open::EXCL } else { 0 };
             let h = s.open(path, flags, Attrs { perm: Some(0o600), ..Attrs::default() })?;
-            made.set(true);
             let r = (|| {
                 s.write_at(&h, data)?;
                 let synced = how.fsync && s.has(proto::EXT_FSYNC);
@@ -640,6 +651,8 @@ impl Sftp {
             let r = s.call(Request::Mkdir { path: String::from(path), attrs: Attrs { perm: Some(0o700), ..Attrs::default() } })?;
             match status_ok(r) {
                 Ok(()) => Ok(true),
+                // (another answer than a status breaks the protocol: no STAT after it)
+                Err(e @ Error::Protocol(_)) => Err(e),
                 Err(e) => match s.call(Request::Stat(String::from(path)))? {
                     Reply::Attrs(a) if a.is_dir() => Ok(false),
                     _ => Err(e),

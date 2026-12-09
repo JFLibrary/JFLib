@@ -4,19 +4,25 @@
 //   SftpStore::new(sftp, "backups/office")   relative to the folder the session starts in, or
 //                                            absolute ("/srv/backup/office")
 //   .with_lock_times(LockTimes)
+//   .allow_unsynced()                        a server without fsync@openssh.com: puts that are
+//                                            not durable (else refused)
 //   store.sftp()
 //
 // Objects as Folder lays them out (remote::object_path) below the folder; tmp/ for files on
 // their way, locks/ for lock objects.
 //
 // A put: the file in tmp/ made exclusively (OPEN with CREAT and EXCL, only the owner's), written,
-// fsync@openssh.com where the server has it, its size checked, then renamed onto the object's
-// name with posix-rename@openssh.com -- rename(2) on the server, which replaces a file
-// atomically.  A server without that extension gets the protocol's RENAME, which only takes a
-// free name: a file that is there (repo.json and a snapshot saved again, the files a repository
+// synced with fsync@openssh.com, its size checked, then renamed onto the object's name with
+// posix-rename@openssh.com -- rename(2) on the server, which replaces a file atomically.  A
+// server without fsync@openssh.com cannot make a put durable (the Store rule), so its puts are
+// refused unless the caller takes that on (allow_unsynced).  A server without posix-rename gets
+// the protocol's RENAME, which only takes a free name: a file that is there (repo.json and a snapshot saved again, the files a repository
 // replaces) is then replaced as DavStore replaces those two -- the old version moved aside
 // (tmp/<file>.old.<time><random>), the new one renamed onto the free name, the old one removed; a
-// failure moves the old one back (only while the lock is held), and where it stays, get and list
+// failure moves the old one back (only while the lock is held: an attempt -- a rename of the new
+// one carried out whose answer was lost and could not be confirmed leaves the new version in
+// place while the put fails, which the Store rule allows: the write may have gone through), and
+// where it stays, get and list
 // read repo.json and snapshots from tmp/ while they are missing and the next holder of the lock
 // puts any of them back.  As in DavStore, a reader that finds neither looks at the place again,
 // and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
@@ -30,8 +36,10 @@
 // file system's on both sides; it is asked before the lock objects are listed (a slow listing
 // makes nothing older).  Taking the lock, the store puts back what was moved aside and is
 // missing, removes what was moved aside of an object that is there, and removes uploads and
-// probes of the clock in tmp/ older than a day (a file of tmp/ the store does not make --
-// remote::tmp_name -- is never removed) -- each removal asking the lock first, stopping once it
+// probes of the clock in tmp/ older than a day (the store knows its files by name alone,
+// remote::tmp_name: tmp/ is the store's, and a file of another's there that has one of its
+// names -- <object file>.<24 hex digits>, <object file>.old.<24 hex digits>,
+// clock.<24 hex digits> -- is taken for its own; any other name is never removed) -- each removal asking the lock first, stopping once it
 // is lost (and then no lock is handed out).  As in DavStore, tidying is best effort: a lock
 // taken says nothing of a tidy tmp/.  As in DavStore, every removal asks the write's lock before its
 // first try, a replacement removes older versions aside first, get_range of repo.json and
@@ -67,6 +75,8 @@ pub struct SftpStore {
     inner: Arc<Inner>,
     lock: Arc<LockState>,
     times: LockTimes,
+    /// puts on a server without fsync@openssh.com taken on (not durable)
+    unsynced: bool,
 }
 
 struct Inner {
@@ -202,7 +212,15 @@ impl SftpStore {
             (false, false) => format!("{}/", r),
         };
         let location = format!("sftp:{}", if root.is_empty() { "." } else { root.trim_end_matches('/') });
-        SftpStore { inner: Arc::new(Inner { sftp, root, location, made: Mutex::new(BTreeSet::new()), replacing: Mutex::new(()) }), lock: LockState::new(), times: LockTimes::default() }
+        SftpStore { inner: Arc::new(Inner { sftp, root, location, made: Mutex::new(BTreeSet::new()), replacing: Mutex::new(()) }), lock: LockState::new(), times: LockTimes::default(), unsynced: false }
+    }
+
+    /// Puts on a server without fsync@openssh.com, where none is durable: a crash of the server
+    /// may lose an object whose put returned (the Store rule asks otherwise).  Without this such
+    /// a server's puts are refused.
+    pub fn allow_unsynced(mut self) -> SftpStore {
+        self.unsynced = true;
+        self
     }
 
     /// the times of the lock (LockTimes::default: 30 minutes)
@@ -439,6 +457,10 @@ impl Store for SftpStore {
         // (a replacement of repo.json or a snapshot: one of this store at a time)
         let _one = matches!(kind, Kind::Config | Kind::Snapshot).then(|| i.replacing.lock());
         let (dir, leaf) = rel.rsplit_once('/').unwrap_or(("", rel.as_str()));
+        // (durable or refused: a server without fsync@openssh.com cannot sync the file)
+        if !self.unsynced && !i.sftp.has(netfs::sftp::proto::EXT_FSYNC).map_err(|e| i.err("cannot write", e))? {
+            return Err(CasError::Io(format!("{}: the server has no fsync@openssh.com, so a put would not be durable (SftpStore::allow_unsynced takes that on)", i.location)));
+        }
         i.folder(dir)?;
         i.folder("tmp")?;
         // (sent, and tried again, only under the write's lock.  A try whose connection broke after
@@ -452,7 +474,11 @@ impl Store for SftpStore {
             let tmp = i.at(&format!("tmp/{}.{}", leaf, super::tmp_suffix()));
             self.lock.guard(ticket)?;
             match i.sftp.write_file_if(&tmp, data, Write { exclusive: true, fsync: true }, &|| self.lock.still(ticket)) {
-                Ok(_) => break tmp,
+                Ok(synced) if synced || self.unsynced => break tmp,
+                Ok(_) => {
+                    let _ = self.remove_under(&tmp, ticket);
+                    return Err(CasError::Io(format!("{}: the file was not synced (fsync@openssh.com), so the put would not be durable", i.location)));
+                }
                 Err(netfs::Error::Connection(_)) if tries < retry.attempts => plat::sleep_ms(retry.wait_ms(tries)),
                 Err(e) => {
                     // (the file in tmp/ goes under the write's lock only: else the next holder's

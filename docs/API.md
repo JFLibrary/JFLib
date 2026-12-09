@@ -59512,6 +59512,8 @@ the channel of an SSH session (netio::ssh::Client::session) or a test's socket
   sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
   sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
   sftp.write_file_if(.., go)       tried again after a broken connection only while go() says so
+                                   -- an exclusive write never (its OPEN may have made the
+                                   file: the connection's error, the caller takes a new name)
   sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
   sftp.mkdir(path) -> bool         false: a folder is there already
   sftp.remove(path) / rmdir(path)  one that is not there is fine
@@ -59576,7 +59578,10 @@ lost), it would find its source gone (NotFound), so it is the caller's to try ag
 - **`fn write_file(&self, path: &str, data: &[u8], how: Write) -> Result<bool>`**
   Write a file (made or emptied first; `exclusive`: refused when it is there) -> whether it
   was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
-  bytes written, and CLOSE must succeed.
+  bytes written, and CLOSE must succeed.  An exclusive write is not tried again after a
+  broken connection, whatever Retry allows: its OPEN may have made the file (also where the
+  answer was lost), and whose file the name holds then cannot be told -- the connection's
+  error is the answer, and a caller that tries again takes a new name.
 - **`fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool>`**
   write_file, asking `go` before every try, the first too (Stopped before the first), and
   before it is tried again after a broken connection (the connection's error then; a renewal
@@ -60674,19 +60679,25 @@ a hosting account), through netfs::sftp::Sftp
   SftpStore::new(sftp, "backups/office")   relative to the folder the session starts in, or
                                            absolute ("/srv/backup/office")
   .with_lock_times(LockTimes)
+  .allow_unsynced()                        a server without fsync@openssh.com: puts that are
+                                           not durable (else refused)
   store.sftp()
 
 Objects as Folder lays them out (remote::object_path) below the folder; tmp/ for files on
 their way, locks/ for lock objects.
 
 A put: the file in tmp/ made exclusively (OPEN with CREAT and EXCL, only the owner's), written,
-fsync@openssh.com where the server has it, its size checked, then renamed onto the object's
-name with posix-rename@openssh.com -- rename(2) on the server, which replaces a file
-atomically.  A server without that extension gets the protocol's RENAME, which only takes a
-free name: a file that is there (repo.json and a snapshot saved again, the files a repository
+synced with fsync@openssh.com, its size checked, then renamed onto the object's name with
+posix-rename@openssh.com -- rename(2) on the server, which replaces a file atomically.  A
+server without fsync@openssh.com cannot make a put durable (the Store rule), so its puts are
+refused unless the caller takes that on (allow_unsynced).  A server without posix-rename gets
+the protocol's RENAME, which only takes a free name: a file that is there (repo.json and a snapshot saved again, the files a repository
 replaces) is then replaced as DavStore replaces those two -- the old version moved aside
 (tmp/<file>.old.<time><random>), the new one renamed onto the free name, the old one removed; a
-failure moves the old one back (only while the lock is held), and where it stays, get and list
+failure moves the old one back (only while the lock is held: an attempt -- a rename of the new
+one carried out whose answer was lost and could not be confirmed leaves the new version in
+place while the put fails, which the Store rule allows: the write may have gone through), and
+where it stays, get and list
 read repo.json and snapshots from tmp/ while they are missing and the next holder of the lock
 puts any of them back.  As in DavStore, a reader that finds neither looks at the place again,
 and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
@@ -60700,8 +60711,10 @@ tmp/ for each listing of the locks (tmp/clock.<suffix>, removed again), so the t
 file system's on both sides; it is asked before the lock objects are listed (a slow listing
 makes nothing older).  Taking the lock, the store puts back what was moved aside and is
 missing, removes what was moved aside of an object that is there, and removes uploads and
-probes of the clock in tmp/ older than a day (a file of tmp/ the store does not make --
-remote::tmp_name -- is never removed) -- each removal asking the lock first, stopping once it
+probes of the clock in tmp/ older than a day (the store knows its files by name alone,
+remote::tmp_name: tmp/ is the store's, and a file of another's there that has one of its
+names -- <object file>.<24 hex digits>, <object file>.old.<24 hex digits>,
+clock.<24 hex digits> -- is taken for its own; any other name is never removed) -- each removal asking the lock first, stopping once it
 is lost (and then no lock is handed out).  As in DavStore, tidying is best effort: a lock
 taken says nothing of a tidy tmp/.  As in DavStore, every removal asks the write's lock before its
 first try, a replacement removes older versions aside first, get_range of repo.json and
@@ -60720,6 +60733,10 @@ there has no objects, as in Folder.
 
 - **`fn new(sftp: Sftp, root: &str) -> SftpStore`**
   the repository in the folder `root` of `sftp` ("" for the session's folder)
+- **`fn allow_unsynced(mut self) -> SftpStore`**
+  Puts on a server without fsync@openssh.com, where none is durable: a crash of the server
+  may lose an object whose put returned (the Store rule asks otherwise).  Without this such
+  a server's puts are refused.
 - **`fn with_lock_times(mut self, t: LockTimes) -> SftpStore`**
   the times of the lock (LockTimes::default: 30 minutes)
 - **`fn sftp(&self) -> &Sftp`**

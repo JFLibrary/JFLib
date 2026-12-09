@@ -75,7 +75,8 @@ pub enum Fault {
     CutClose,
     /// an FSTAT: the attributes without the size
     NoFstatSize,
-    /// a READ: answered after half a second (an operation that keeps its session busy)
+    /// a READ: `slow_in` set, then answered once `slow_hold` is cleared (an operation that keeps
+    /// its session busy for as long as the test wants)
     SlowRead,
     /// a READDIR: an empty NAME (no progress)
     EmptyName,
@@ -85,6 +86,14 @@ pub enum Fault {
     ReaddirGone,
     /// a CLOSE: answered with ATTRS where a status is due
     CloseWrongType,
+    /// a WRITE: answered with ATTRS where a status is due, nothing stored
+    WriteWrongType,
+    /// an FSTAT: half the file's size (the size a hint the file has outgrown)
+    SmallFstat,
+    /// an OPEN: carried out (the file made), the connection closes instead of the answer
+    CutOpen,
+    /// a MKDIR: answered with the ATTRS of a folder where a status is due, nothing made
+    MkdirWrongType,
 }
 
 struct Node {
@@ -95,7 +104,7 @@ struct Node {
 
 enum Open {
     File { path: String, write: bool },
-    Dir { entries: Vec<Name>, done: bool },
+    Dir { path: String, entries: Vec<Name>, done: bool },
 }
 
 struct Shared {
@@ -113,6 +122,11 @@ struct Shared {
     close_after: AtomicBool,
     /// (packet, read, write) as limits@openssh.com names them, and enforced (0: none)
     limits: Mutex<(u64, u64, u64)>,
+    /// SlowRead: set when the READ came, the answer held while `slow_hold` is set
+    slow_in: AtomicBool,
+    slow_hold: AtomicBool,
+    /// READDIR faults (CutReaddir) only for folders below this path, where set
+    readdir_path: Mutex<Option<String>>,
     /// (from, to, gone): when a tmp/ folder is opened next, `from` moved to `to`, `gone` removed
     on_tmp_list: Mutex<Option<(String, String, String)>>,
 }
@@ -141,6 +155,9 @@ impl SftpSrv {
             fsyncs: AtomicU32::new(0),
             close_after: AtomicBool::new(false),
             limits: Mutex::new((256 * 1024, 32 * 1024, 32 * 1024)),
+            slow_in: AtomicBool::new(false),
+            slow_hold: AtomicBool::new(false),
+            readdir_path: Mutex::new(None),
             on_tmp_list: Mutex::new(None),
         });
         let s2 = st.clone();
@@ -179,6 +196,20 @@ impl SftpSrv {
     }
 
     /// whether VERSION names posix-rename@openssh.com / fsync@openssh.com (for new sessions)
+    /// SlowRead's answer held (`true`) or let go; whether its READ has come
+    pub fn hold_slow(&self, on: bool) {
+        self.st.slow_hold.store(on, Ordering::SeqCst);
+    }
+
+    pub fn slow_read_in(&self) -> bool {
+        self.st.slow_in.load(Ordering::SeqCst)
+    }
+
+    /// READDIR faults only for folders below `p` (None: all)
+    pub fn set_readdir_path(&self, p: Option<&str>) {
+        *self.st.readdir_path.lock() = p.map(String::from);
+    }
+
     /// the limits named by limits@openssh.com and enforced: a READ or WRITE over them, or a
     /// request or answer over the packet limit, is answered with SSH_FX_FAILURE (0: none)
     pub fn set_limits(&self, packet: u64, read: u64, write: u64) {
@@ -363,6 +394,11 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             let p = norm(path);
             let mut nodes = st.nodes.lock();
             let exists = nodes.get(&p).map(|n| n.dir);
+            // (carried out, its answer lost: the file made, the connection closed)
+            if exists.is_none() && flags & open::CREAT != 0 && nodes.get(parent(&p)).is_some_and(|n| n.dir) && fault_for(st, &[Fault::CutOpen]).is_some() {
+                nodes.insert(p, Node { dir: false, data: Vec::new(), mtime: t });
+                return None;
+            }
             match exists {
                 Some(true) => status(codes::FAILURE),
                 Some(false) if flags & open::CREAT != 0 && flags & open::EXCL != 0 => status(codes::FAILURE),
@@ -402,7 +438,10 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             match fault_for(st, &[Fault::CutRead, Fault::ShortRead, Fault::LongData, Fault::SlowRead]) {
                 Some(Fault::CutRead) => return None,
                 Some(Fault::SlowRead) => {
-                    plat::sleep_ms(500);
+                    st.slow_in.store(true, Ordering::SeqCst);
+                    while st.slow_hold.load(Ordering::SeqCst) {
+                        plat::sleep_ms(5);
+                    }
                     let nodes = st.nodes.lock();
                     let Some(n) = nodes.get(path) else { return Some(status(codes::NO_SUCH_FILE)) };
                     let o = (*off as usize).min(n.data.len());
@@ -435,9 +474,12 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             if (wmax > 0 && data.len() as u64 > wmax) || (packet > 0 && 21 + (handle.len() + data.len()) as u64 > packet) {
                 return Some(status(codes::FAILURE));
             }
-            let f = fault_for(st, &[Fault::WriteFail, Fault::ShortStore, Fault::CutWrite, Fault::WriteFailCut]);
+            let f = fault_for(st, &[Fault::WriteFail, Fault::ShortStore, Fault::CutWrite, Fault::WriteFailCut, Fault::WriteWrongType]);
             if f == Some(Fault::WriteFail) {
                 return Some(status(codes::FAILURE));
+            }
+            if f == Some(Fault::WriteWrongType) {
+                return Some(Reply::Attrs(Attrs::default()));
             }
             if f == Some(Fault::CutWrite) {
                 return None;
@@ -460,6 +502,7 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
         Request::Fstat(handle) => match handles.get(handle) {
             Some(Open::File { path, .. }) => match st.nodes.lock().get(path) {
                 Some(n) if fault_for(st, &[Fault::NoFstatSize]).is_some() => Reply::Attrs(Attrs { size: None, ..attrs(n) }),
+                Some(n) if fault_for(st, &[Fault::SmallFstat]).is_some() => Reply::Attrs(Attrs { size: Some(n.data.len() as u64 / 2), ..attrs(n) }),
                 Some(n) => Reply::Attrs(attrs(n)),
                 None => status(codes::NO_SUCH_FILE),
             },
@@ -505,17 +548,23 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
                 let n = entries.len();
                 entries[n - 1] = entries[n - 2].clone();
             }
-            new_handle(Open::Dir { entries, done: false }, handles)
+            new_handle(Open::Dir { path: p.clone(), entries, done: false }, handles)
         }
         Request::Readdir(handle) => {
-            match fault_for(st, &[Fault::CutReaddir, Fault::EmptyName, Fault::ReaddirGone]) {
+            // (READDIR faults only below the path set, where one is)
+            let here = match (handles.get(handle), st.readdir_path.lock().as_deref()) {
+                (Some(Open::Dir { path, .. }), Some(fp)) => path.starts_with(fp),
+                _ => true,
+            };
+            let f = if here { fault_for(st, &[Fault::CutReaddir, Fault::EmptyName, Fault::ReaddirGone]) } else { None };
+            match f {
                 Some(Fault::CutReaddir) => return None,
                 Some(Fault::EmptyName) => return Some(Reply::Name(Vec::new())),
                 Some(Fault::ReaddirGone) => return Some(status(codes::NO_SUCH_FILE)),
                 _ => {}
             }
             match handles.get_mut(handle) {
-                Some(Open::Dir { entries, done }) => {
+                Some(Open::Dir { entries, done, .. }) => {
                     if *done || entries.is_empty() {
                         *done = true;
                         status(codes::EOF)
@@ -556,6 +605,9 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
         Request::Mkdir { path, .. } => {
             let p = norm(path);
             let mut nodes = st.nodes.lock();
+            if let (Some(n), Some(_)) = (nodes.get(&p), fault_for(st, &[Fault::MkdirWrongType])) {
+                return Some(Reply::Attrs(attrs(n)));
+            }
             if nodes.contains_key(&p) {
                 return Some(status(codes::FAILURE));
             }

@@ -29,15 +29,37 @@ use crate::netfssftpt::{client, quick};
 use crate::sftpsrv::{Fault, SftpSrv};
 use crate::T;
 
+// the places whose session could not be made: each is a failure (run checks at the end), and
+// its store refuses every call -- never another backend that could pass the checks
+static NO_SESSION: plat::sync::Mutex<Vec<String>> = plat::sync::Mutex::new(Vec::new());
+
 fn ss(srv: &SftpSrv, root: &str) -> Box<dyn Store> {
     match client(srv, quick()) {
         Some(c) => Box::new(SftpStore::new(c, root)),
-        None => Box::new(cas::Folder::new("mem://cassftpt-no-session")),
+        None => {
+            NO_SESSION.lock().push(String::from(root));
+            Box::new(crate::cast::Refusing)
+        }
+    }
+}
+
+// (a server without fsync@openssh.com: puts that are not durable taken on)
+fn ss_unsynced(srv: &SftpSrv, root: &str) -> Box<dyn Store> {
+    match client(srv, quick()) {
+        Some(c) => Box::new(SftpStore::new(c, root).allow_unsynced()),
+        None => {
+            NO_SESSION.lock().push(String::from(root));
+            Box::new(crate::cast::Refusing)
+        }
     }
 }
 
 fn store_of(srv: &SftpSrv, root: &str, retry: Retry) -> Option<SftpStore> {
-    client(srv, retry).map(|c| SftpStore::new(c, root))
+    let s = client(srv, retry).map(|c| SftpStore::new(c, root));
+    if s.is_none() {
+        NO_SESSION.lock().push(String::from(root));
+    }
+    s
 }
 
 pub fn run(t: &mut T) {
@@ -47,17 +69,23 @@ pub fn run(t: &mut T) {
     };
     store(t, "sftp", &|| ss(&srv, "repos/one"));
     srv.set_extensions(false, false);
-    store(t, "sftp, plain rename", &|| ss(&srv, "repos/two"));
+    // (without fsync@openssh.com a put is not durable: refused, unless taken on)
+    let refused = ss(&srv, "repos/nosync").put(Kind::Snapshot, "n1", b"1");
+    t.check(&format!("sftp: a server without fsync: a put refused ({:?})", refused), matches!(refused, Err(CasError::Io(_))) && srv.file("repos/nosync/snapshots/n1.snap").is_none());
+    store(t, "sftp, plain rename, unsynced", &|| ss_unsynced(&srv, "repos/two"));
     srv.set_extensions(true, true);
     layout(t, &srv);
     locks(t, &srv);
     faults(t, &srv);
+    let lost = core::mem::take(&mut *NO_SESSION.lock());
+    t.check(&format!("sftp: every session made (none for {:?})", lost), lost.is_empty());
 }
 
 fn layout(t: &mut T, srv: &SftpSrv) {
     let files = srv.files("repos/one");
     t.check(&format!("sftp layout: the files of a folder ({})", files.len()), files.iter().any(|f| f == "repos/one/repo.json") && files.iter().any(|f| f.starts_with("repos/one/snapshots/")) && files.iter().any(|f| f.starts_with("repos/one/index/")));
-    t.check("sftp layout: packs below their first two characters", files.iter().filter(|f| f.starts_with("repos/one/data/")).all(|f| f.len() > 23 && f[15..17] == f[18..20] && f.ends_with(".pack")));
+    let packs: Vec<&String> = files.iter().filter(|f| f.starts_with("repos/one/data/")).collect();
+    t.check(&format!("sftp layout: packs below their first two characters ({})", packs.len()), !packs.is_empty() && packs.iter().all(|f| f.len() > 23 && f[15..17] == f[18..20] && f.ends_with(".pack")));
     t.check("sftp layout: nothing left in tmp/, no lock objects", !files.iter().any(|f| f.starts_with("repos/one/tmp/") || f.starts_with("repos/one/locks/")));
     t.check("sftp layout: fsync used", srv.fsyncs() > 0);
 }
@@ -161,10 +189,10 @@ fn locks(t: &mut T, srv: &SftpSrv) {
         srv.remove(&f);
     }
     // the lock lost while the holder tidies tmp/: it stops and leaves the rest
-    for n in ["aa", "bb"] {
-        let f = format!("{}/tmp/{}.pack.0000000000000001aaaaaaaa", p, n.repeat(32));
-        srv.set_file(&f, b"x");
-        srv.age(&f, 2 * 86_400);
+    let uploads: Vec<String> = ["aa", "bb"].iter().map(|n| format!("{}/tmp/{}.pack.0000000000000001aaaaaaaa", p, n.repeat(32))).collect();
+    for f in &uploads {
+        srv.set_file(f, b"x");
+        srv.age(f, 2 * 86_400);
     }
     if let Some(a) = store_of(srv, p, quick()) {
         srv.fault(Fault::RemoveLost);
@@ -174,7 +202,7 @@ fn locks(t: &mut T, srv: &SftpSrv) {
         drop(g);
     }
     let g = ss(srv, p).lock();
-    t.check("sftp lock: ... the next holder tidies them", g.is_ok() && !srv.files(&format!("{}/tmp", p)).iter().any(|f| f.ends_with(".pack.0011")));
+    t.check("sftp lock: ... the next holder tidies them", g.is_ok() && uploads.iter().all(|f| srv.file(f).is_none()));
     drop(g);
     for f in srv.files(&format!("{}/tmp", p)).into_iter().chain(srv.files(&format!("{}/locks", p))) {
         srv.remove(&f);
@@ -237,6 +265,15 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     // a pack deleted while an old version of it lies aside (a replacement without posix-rename
     // whose removal of it failed): the old version goes with it, so tidying never brings the
     // deleted pack back
+    // an upload whose exclusive OPEN was carried out with its answer lost: tried again under a new
+    // name (the file of the try before left for tidying)
+    let po = "repos/cutopen";
+    let st = ss(srv, po);
+    srv.fault(Fault::CutOpen);
+    let r = st.put(Kind::Snapshot, "o1", b"o1");
+    drop(st);
+    let left = srv.files(&format!("{}/tmp", po));
+    t.check(&format!("sftp faults: a put whose exclusive OPEN lost its answer: written under a new name ({:?}, {:?})", r, left), r.is_ok() && srv.file(&format!("{}/snapshots/o1.snap", po)).as_deref() == Some(&b"o1"[..]) && left.len() == 1);
     let pp = "repos/packaside";
     let pack = "cd".repeat(32);
     let aside = format!("{}/tmp/{}.pack.old.0000000000000001aaaaaaaa", pp, pack);
@@ -412,9 +449,13 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     let _ = put(&mut w, &r.bytes(200_000));
     let _ = w.finish();
     let before = srv.files(p);
+    // (only the listing of the snapshots breaks, every time: the indexes and packs list whole,
+    // so gc stops at the snapshots, not before them)
+    srv.set_readdir_path(Some(&format!("{}/snapshots", p)));
     srv.sticky(Fault::CutReaddir);
     let g = repo.gc(&mut |_, _| true);
     srv.clear();
+    srv.set_readdir_path(None);
     t.check("sftp faults: gc whose listings keep breaking stops and removes nothing", g.is_err() && srv.files(p) == before);
     let g = repo.gc(&mut |_, _| true);
     t.check("sftp faults: with the listings whole: gc takes the garbage only", g.is_ok_and(|g| g.packs_deleted > 0) && content(&repo, &ids) == data);
