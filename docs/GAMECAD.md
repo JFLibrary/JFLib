@@ -570,8 +570,9 @@ Boden, auf dem er steht; je Haltestelle der Platz ihres Schilds; die Zellen der 
 11 x 6 Zellen von -7,-4 bis 3,1); je Zelle ihr Boden nach Art (Fahrbahnen und die Mitte der Plätze, auf die eine Straße
 mündet, 15 cm unter Gehwegen, Gassen, Wegen, Höfen, Grün, Gleisen, Land; Wasser) auf den Millimeter, der jede Zelle genau
 einmal füllt; die Bordsteine und Ufer je Zelle; die Masten der Straßenbahn neben dem Gleis, 1,5 m vor den Häusern (wo der
-Gehweg schmal ist, bis 6 m weiter oder zurück, sonst 1,2 m: dort ein kürzerer Mast); Bäume in Parks, Gärten und dem
-Kirchhof. Die Fahrbahnen sind ein eigenes Netz aus den Straßen allein (Fahrbahnbreite, Eckradius plus Gehweg: der
+Gehweg schmal ist, bis 6 m weiter oder zurück, sonst 1,2 m: dort ein kürzerer Mast; auf Brücken auf ihrem Gehweg, 1 m innen
+an der Brüstung); Bäume in Parks (alle 16 m), auf dem Friedhof (11 m) und in Gärten (9 m), nicht auf Sonderbauten und nicht
+neben den Bäumen des Plans. Die Fahrbahnen sind ein eigenes Netz aus den Straßen allein (Fahrbahnbreite, Eckradius plus Gehweg: der
 Bordstein läuft parallel zur Ecke des Blocks), Plätze bekommen 2,5 m Gehweg an ihrem Rand, Straßen laufen über ihn auf das
 Pflaster. Ringe, die sich nach dem Runden berühren, liegen 1 mm auseinander, Splitter zwischen den Flächen gehen an die
 Höfe, Nadeln fallen weg (sonst gäbe eine Platte Kanten mit vier Flächen).

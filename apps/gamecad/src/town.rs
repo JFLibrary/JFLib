@@ -997,8 +997,22 @@ fn poles(p: &Plan, gr: &Grounds, t: &mut Town) {
             let q = geo::at_length(&line.pts, s);
             let d = sub(geo::at_length(&line.pts, s + 0.5), geo::at_length(&line.pts, s - 0.5));
             s += POLE_STEP;
-            // not on a bridge (its poles stand on it), not outside the town
-            if !inside(q) || water.edge_dist(q, 12.0) < 10.0 || water.has(q) {
+            if !inside(q) {
+                continue;
+            }
+            // over the water and near it: on a bridge, the pole on its walkway, 1 m inside its parapet (the bridge's
+            // width); else none
+            if water.edge_dist(q, 12.0) < 10.0 || water.has(q) {
+                let br = p.of(Kind::Bridge).find(|b| b.pts.len() >= 2 && geo::dist_seg(q, b.pts[0], b.pts[1]) < b.width / 2.0);
+                if let Some(br) = br {
+                    let (_, foot, _, _) = geo::closest_on_line(q, &br.pts[..2], false);
+                    let ax = sub(br.pts[1], br.pts[0]);
+                    let n = left(ax);
+                    let c = add(foot, mul(n, prefer * (br.width / 2.0 - 1.0)));
+                    if (1.5..=10.0).contains(&dist(c, q)) && spots.iter().all(|s| dist(*s, c) >= 1.5) {
+                        t.poles.push(Pole { at: c, to: q, line: line.id, house: house_dist(gr, c) });
+                    }
+                }
                 continue;
             }
             // 1.5 m from the houses, where the pavement is narrow a few metres on or back along the track; else 1.2 m
@@ -1068,10 +1082,15 @@ fn trees(p: &Plan, gr: &Grounds, t: &mut Town) {
         }
     }
     let paved = Where::new(&gr.areas.iter().filter(|a| matches!(a.0, "road" | "plaza" | "square" | "walk" | "lane" | "path" | "water" | "rail")).flat_map(|a| a.2.clone()).collect());
+    // (not on a special building's ground, built or kept for later, nor beside a tree the plan places)
+    let specials: Vec<Vec<P>> = p.of(Kind::Special).map(|it| it.pts.clone()).collect();
+    let planned: Vec<P> = t.trees.iter().map(|q| q.at).collect();
     for g in p.of(Kind::Green) {
+        // (the spacing of grown trees: limes, chestnuts and planes in parks with crowns of 12 to 18 m, a looser grid in the
+        // cemetery, fruit trees in gardens with crowns of 7 to 8 m)
         let step = match g.sub_token() {
-            "park" => 11.0,
-            "cemetery" => 8.0,
+            "park" => 16.0,
+            "cemetery" => 11.0,
             "garden" => 9.0,
             _ => continue,
         };
@@ -1093,6 +1112,10 @@ fn trees(p: &Plan, gr: &Grounds, t: &mut Town) {
                 }
                 let edge = (0..g.pts.len()).map(|i| geo::dist_seg(q, g.pts[i], g.pts[(i + 1) % g.pts.len()])).fold(f64::MAX, f64::min);
                 if edge < 3.0 || paved.edge_dist(q, 4.0) < 2.5 {
+                    continue;
+                }
+                let near_special = specials.iter().any(|r| geo::inside(q, r) || (0..r.len()).any(|i| geo::dist_seg(q, r[i], r[(i + 1) % r.len()]) < 4.0));
+                if near_special || planned.iter().any(|w| geo::dist(*w, q) < 0.6 * step) {
                     continue;
                 }
                 t.trees.push(Tree { at: q, kind: g.sub_token(), seed: h });
