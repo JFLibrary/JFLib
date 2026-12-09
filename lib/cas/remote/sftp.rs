@@ -27,8 +27,10 @@
 // puts any of them back.  As in DavStore, a reader that finds neither looks at the place again,
 // and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
 // rename is not idempotent, so netfs does not try it again: the store does, while its source is
-// there and the lock still held (asked before every try).  SFTP has no fsync of a folder: a
-// rename survives a crash of the server as far as its file system keeps it.
+// there and the lock still held (asked before every try).  SFTP has no fsync of a folder
+// (fsync@openssh.com takes file handles alone): a rename survives a crash of the server as far
+// as its file system keeps it -- the one rule of the Store a server cannot be asked for, and so
+// no reason to refuse every server (allow_unsynced is for the file's own sync).
 //
 // The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
 // tells no time of the server's: its clock is the modification time of a small file written to
@@ -333,6 +335,8 @@ impl SftpStore {
     // as DavStore does (a replacement under way is aside while tmp/ is listed, or in place again
     // by the second listing).
     fn listed_aside(&self, kind: Kind, dir: &str) -> CasResult<Vec<(String, u64)>> {
+        // (under the lock of this store's replacements, as get)
+        let _one = self.inner.replacing.lock();
         let mut out = self.listed(kind, dir)?;
         let files = self.tmp_files()?;
         for (n, size) in self.listed(kind, dir)? {
@@ -421,7 +425,13 @@ impl Store for SftpStore {
             return Ok(None);
         }
         // a replacement that left its old version in tmp/ -- or one under way, whose new
-        // version is in place by the time its old one has gone from tmp/: the place again
+        // version is in place by the time its old one has gone from tmp/: the place again.
+        // (Under the lock of this store's replacements: two of them one after the other could
+        // else hide the object from each of the reads in turn.)
+        let _one = i.replacing.lock();
+        if let Some(b) = read(&key)? {
+            return Ok(Some(b));
+        }
         if let Some(n) = self.aside(key.rsplit('/').next().unwrap_or(""))?.first() {
             if let Some(b) = read(&i.at(&format!("tmp/{}", n)))? {
                 return Ok(Some(b));

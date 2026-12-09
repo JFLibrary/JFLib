@@ -59512,8 +59512,9 @@ the channel of an SSH session (netio::ssh::Client::session) or a test's socket
   sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
   sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
   sftp.write_file_if(.., go)       tried again after a broken connection only while go() says so
-                                   -- an exclusive write never (its OPEN may have made the
-                                   file: the connection's error, the caller takes a new name)
+                                   -- an exclusive write not once its OPEN is sent (it may
+                                   have made the file: the connection's error, the caller
+                                   takes a new name); new sessions before that follow Retry
   sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
   sftp.mkdir(path) -> bool         false: a folder is there already
   sftp.remove(path) / rmdir(path)  one that is not there is fine
@@ -59579,9 +59580,10 @@ lost), it would find its source gone (NotFound), so it is the caller's to try ag
   Write a file (made or emptied first; `exclusive`: refused when it is there) -> whether it
   was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
   bytes written, and CLOSE must succeed.  An exclusive write is not tried again after a
-  broken connection, whatever Retry allows: its OPEN may have made the file (also where the
-  answer was lost), and whose file the name holds then cannot be told -- the connection's
-  error is the answer, and a caller that tries again takes a new name.
+  connection that broke once its OPEN was sent, whatever Retry allows: the OPEN may have made
+  the file (also where the answer was lost), and whose file the name holds then cannot be
+  told -- the connection's error is the answer, and a caller that tries again takes a new
+  name.  New sessions that could not be made before the OPEN follow Retry as for any call.
 - **`fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool>`**
   write_file, asking `go` before every try, the first too (Stopped before the first), and
   before it is tried again after a broken connection (the connection's error then; a renewal
@@ -60702,8 +60704,10 @@ read repo.json and snapshots from tmp/ while they are missing and the next holde
 puts any of them back.  As in DavStore, a reader that finds neither looks at the place again,
 and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
 rename is not idempotent, so netfs does not try it again: the store does, while its source is
-there and the lock still held (asked before every try).  SFTP has no fsync of a folder: a
-rename survives a crash of the server as far as its file system keeps it.
+there and the lock still held (asked before every try).  SFTP has no fsync of a folder
+(fsync@openssh.com takes file handles alone): a rename survives a crash of the server as far
+as its file system keeps it -- the one rule of the Store a server cannot be asked for, and so
+no reason to refuse every server (allow_unsynced is for the file's own sync).
 
 The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
 tells no time of the server's: its clock is the modification time of a small file written to

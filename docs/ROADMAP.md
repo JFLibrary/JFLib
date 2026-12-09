@@ -3231,7 +3231,10 @@ Crates, die einer JF-App folgen:
   ein exklusives Schreiben wird nach dem gesendeten OPEN nie wiederholt; beim Abräumen einer Pipeline zählt der
   Antworttyp; `read_file` liest bis zum Dateiende; Handles höchstens 256 Bytes, INIT-Erweiterungen ganz; die
   Tests weichen nie auf `Folder` aus, synchronisieren über einen Handshake und brechen nur die Snapshot-Liste
-  ab. Begründet nicht geändert: Prüfung und Senden unter einer Sperre (das wäre Fencing). Behoben
+  ab. Begründet nicht geändert: Prüfung und Senden unter einer Sperre (das wäre Fencing). Danach: Lesen von
+  `repo.json` und Snapshots wartet auf die Ersetzungen des Speichers (auch `DavStore`); ein exklusives Schreiben
+  folgt vor dem OPEN dem Retry. Begründet nicht geändert: ein fsync des Ordners nach dem Umbenennen (SFTP hat
+  keines; OpenSSH synct nur Datei-Handles). Behoben
   noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,

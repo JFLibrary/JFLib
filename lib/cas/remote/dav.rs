@@ -376,6 +376,8 @@ impl DavStore {
     // place again by the second listing (a reader without the lock never misses one that is
     // being replaced; one replaced twice within a listing remains possible).
     fn listed_aside(&self, kind: Kind, dir: &str) -> CasResult<Vec<(String, u64)>> {
+        // (under the lock of this store's replacements, as get)
+        let _one = self.inner.replacing.lock();
         let mut out = self.listed(kind, dir)?;
         let (files, _) = self.tmp_files()?;
         for (n, size) in self.listed(kind, dir)? {
@@ -514,7 +516,13 @@ impl Store for DavStore {
             return Ok(None);
         }
         // a replacement that left its old version in tmp/ -- or one under way, whose new
-        // version is in place by the time its old one has gone from tmp/: the place again
+        // version is in place by the time its old one has gone from tmp/: the place again.
+        // (Under the lock of this store's replacements: two of them one after the other could
+        // else hide the object from each of the reads in turn.)
+        let _one = i.replacing.lock();
+        if let Some(b) = read(&key)? {
+            return Ok(Some(b));
+        }
         if let Some(e) = self.aside(key.rsplit('/').next().unwrap_or(""))?.first() {
             if let Some(b) = read(&e.path)? {
                 return Ok(Some(b));

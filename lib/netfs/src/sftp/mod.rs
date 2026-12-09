@@ -9,8 +9,9 @@
 //   sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
 //   sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
 //   sftp.write_file_if(.., go)       tried again after a broken connection only while go() says so
-//                                    -- an exclusive write never (its OPEN may have made the
-//                                    file: the connection's error, the caller takes a new name)
+//                                    -- an exclusive write not once its OPEN is sent (it may
+//                                    have made the file: the connection's error, the caller
+//                                    takes a new name); new sessions before that follow Retry
 //   sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
 //   sftp.mkdir(path) -> bool         false: a folder is there already
 //   sftp.remove(path) / rmdir(path)  one that is not there is fine
@@ -542,9 +543,10 @@ impl Sftp {
     /// Write a file (made or emptied first; `exclusive`: refused when it is there) -> whether it
     /// was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
     /// bytes written, and CLOSE must succeed.  An exclusive write is not tried again after a
-    /// broken connection, whatever Retry allows: its OPEN may have made the file (also where the
-    /// answer was lost), and whose file the name holds then cannot be told -- the connection's
-    /// error is the answer, and a caller that tries again takes a new name.
+    /// connection that broke once its OPEN was sent, whatever Retry allows: the OPEN may have made
+    /// the file (also where the answer was lost), and whose file the name holds then cannot be
+    /// told -- the connection's error is the answer, and a caller that tries again takes a new
+    /// name.  New sessions that could not be made before the OPEN follow Retry as for any call.
     pub fn write_file(&self, path: &str, data: &[u8], how: Write) -> Result<bool> {
         self.write_file_if(path, data, how, &|| true)
     }
