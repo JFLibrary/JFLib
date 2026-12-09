@@ -904,6 +904,7 @@ version = "0.2.2"
 name = "jflib-datastore"
 version = "0.2.2"
 dependencies = [
+ "jflib-compress",
  "jflib-crypto",
  "jflib-formats",
  "jflib-plat",

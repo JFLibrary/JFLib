@@ -148,7 +148,7 @@ table in `crates/bc_proto/api.rs` that the server routes by).
 BLAKE3 digest, a lock-out after failed logins, the roles viewer < restore < operator < admin per
 route, an audit entry for every change (also for agents).
 
-**Data directory of the server.** `db/` (datastore: snapshot + write-ahead journal, crash-safe),
+**Data directory of the server.** `db/` (datastore: page file + write-ahead log, crash-safe),
 `journal/` (audit and session logs), `keys/` (master, signing and recovery keys), `pki/` (CA,
 server and client certificates; the keys sealed with the master key), `logs/`,
 `config_backups/`, `setup.token` (until the setup). A set-up server does not start without its

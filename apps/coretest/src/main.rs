@@ -20,6 +20,10 @@
 //   python build_rs.py app coretest
 //   build/win/coretest.exe [--only NAME] [--bench] [--vectors FILE]  (FILE: tools/crypto_check.py,
 //                                     tools/wycheproof_check.py, tools/limbo_check.py)
+//   build/linux/coretest --ds-crash-child DIR SEED / --ds-crash-verify DIR SEED LAST   (dstool.rs,
+//                                     driven by tools/ds_crash.py)
+//   build/linux/coretest --ds-bench DIR [--load] [--records N]   lib/datastore with many records
+//                                     (dsbench.rs)
 //   (build_rs.py test runs it through tests/all.uis; --script is ignored)
 //   build/linux/coretest --s3-serve PORT | --netfs-against s3 ...   tools/netfs_interop.py (netfsx.rs)
 //   Android (docs/ANDROID.md, AN0): a program without a UI, python tools/android_console.py coretest;
@@ -67,7 +71,11 @@ mod rngt;
 mod s3srv;
 #[cfg(not(target_os = "android"))]
 mod sshd;
+mod dsbench;
+mod dstool;
 mod store;
+mod store2;
+mod store3;
 mod tlst;
 mod tlsweb;
 mod systrust;
@@ -145,6 +153,15 @@ impl T {
 
 fn run() -> i32 {
     let args = plat::args();
+    // the datastore tools when their flag is the first argument, before any other mode: the
+    // arguments after it are theirs (a flag where their folder belongs is refused, never a
+    // second mode -- `--ds-bench --bench` is no crypto benchmark)
+    match args.get(1).map(String::as_str) {
+        Some("--ds-crash-child") => return dstool::crash_child(),
+        Some("--ds-crash-verify") => return dstool::crash_verify(),
+        Some("--ds-bench") => return dsbench::bench(),
+        _ => {}
+    }
     let only = plat::arg_value("--only").map(String::from);
     if let Some(f) = plat::arg_value("--vectors") {
         return crypto::vectors(&f);

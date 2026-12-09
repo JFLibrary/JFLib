@@ -47871,35 +47871,54 @@ window and 4 MiB; the tables move with it.
 
 ```text
 datastore -- an embedded, crash-safe store for one server process: collections of JSON
-records (id -> value) kept in memory, made durable by a write-ahead log and snapshots, plus
-append-only journals for logs that grow without bound (audit, session logs)
+records (id -> value) in a page file on the disk, larger than memory if need be, made durable
+by a write-ahead log, with secondary indexes that are stored too; plus append-only journals
+for logs that grow without bound (audit, session logs)
 
   Store::open(dir) / open_with(dir, Options) -> Result<Store, StoreError>
-  get(coll, id) / list(coll) / count(coll) / ids(coll)          (clones of the values)
-  write(|tx| { tx.put(coll, id, v); tx.delete(coll, id); }) -> Result<seq>
+  get(coll, id) / list(coll) / count(coll) / ids(coll) / filter / scan   (copies of the values)
+  write(|view, tx| { view.get(..)?; tx.put(coll, id, v); tx.delete(coll, id); Ok(()) }) -> Result<seq>
   update(coll, id, |v| ...)                                     read-modify-write in one txn
-  compact()                                                     snapshot now
+  compact() / vacuum() / check()                                checkpoint now / rewrite the
+                                page file compactly / read the pages of the current trees,
+                                both meta slots and the free list from the disk (not the
+                                pages only the checkpoint before still holds)
   add_index(coll, name, Index::field("owner").unique()) / find / find_one / range
-                                secondary indexes in memory (index.rs), unique ones refuse a
-                                transaction that breaks them (StoreError::Conflict)
+                                secondary indexes (index.rs), stored; unique ones refuse a
+                                transaction that breaks them (StoreError::Conflict) -- an
+                                Index::by once add_index added it again after an open
   Store::open_encrypted(dir, opts, &key) / rekey(Some(&key) | None)   encryption at rest
-                                (seal.rs): snapshots and log sealed, rekey encrypts, changes
-                                the key or decrypts
+                                (seal.rs): pages and log sealed, rekey encrypts, changes the
+                                key or decrypts
   Journal::open(dir, durable) / open_encrypted(dir, durable, &key) / append(name, yyyymm,
        &value) / tail(name, n) / read_month(name, yyyymm) / rekey
 
-Files in `dir`: LOCK, snap-<seq>.bcs, wal-<first seq>.log; journal/<name>/<yyyymm>.jl.
-  snapshot: "BCS1" seq:u64 | colls:u32 | per collection name, records:u32 | per record id,
-            JSON | BLAKE3 of everything before (32 bytes); encrypted: "BCE1" (seal.rs)
-  WAL frame: "BCW1" len:u32 seq:u64 payload BLAKE3(len ‖ seq ‖ payload)[..16]; the payload is
-            a JSON array of ["put", coll, id, value] / ["del", coll, id]; encrypted: "BCW2"
-            and the payload sealed (seal.rs)
-A transaction is one frame, written and fsynced before it becomes visible.  Opening loads the
-newest valid snapshot and replays the frames after it.  A torn frame at the very end (a crash
-during a write) is cut off; a damaged frame with intact data behind it stops the open with
-StoreError::Corrupt unless Options::repair is set (then the log is cut there).  An encrypted
-store always has a snapshot (one at seq 0 when it is new): its key id names the key.  A store
-opened with the wrong key, or one of the other kind, is StoreError::Key, never repaired.
+Files in `dir`: LOCK, data.jfs (page.rs, btree.rs), wal.log (wal.rs); journal/<name>/<yyyymm>.jl.
+  data.jfs   pages of 4 KiB: two meta slots, then B+ trees -- the catalog (a collection ->
+             its tree and count, an index -> its tree and definition), a tree per collection
+             (id -> the record's JSON) and one per index (index.rs) -- and the free list
+  wal.log    a frame per transaction since the last checkpoint: its records' JSON
+A transaction is one frame, written and fsynced (unless Options::durable is off) before it
+becomes visible; its changes also go into the overlay (per collection: id -> JSON or deleted, the count's change, the indexes'
+entries).  When the log outgrows Options::snapshot_bytes, a checkpoint writes the overlay into
+the trees by copy-on-write -- new pages only, the meta page last, into the other slot -- and
+empties the log.  Opening reads the meta page and replays the frames after its seq.  A frame
+at the very end that is incomplete, or whose magic or checksum is wrong, is cut off: a write a crash tore -- or
+damage to the last confirmed transaction, which looks the same when no intact frame follows it;
+Options::repair is not asked, Recovery::truncated_bytes is the only sign.  Every other damage stops
+the open with StoreError::Corrupt unless Options::repair is set (then the log is cut there): a frame
+with an intact one behind it, and, also at the very end, one no torn write leaves -- a length over
+64 MiB, or a checksum that holds over a payload that does not authenticate, is no transaction or
+does not follow the frame before.
+A store opened with the wrong key, or one of the other kind, is
+StoreError::Key, never repaired.  A page that does not match the check its pointer keeps is
+damage, found when it is read from the disk (one in the cache is not read again; check() empties
+the cache first): the readers of Store leave it out (Store::scan and the View stop with Corrupt
+instead), Store::damage names it and every later commit of this Store is refused; an open
+with repair saves what can be read, an open without it starts with no damage known until a
+read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
+open; 0.2 cannot read the result, so keep a copy of the folder from before that open to go
+back).
 ```
 
 ### `datastore` crate root
@@ -47910,8 +47929,12 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`enum StoreError`**
   - `Locked` -- another process holds the store
   - `Io(String)` -- reading or writing a file failed
-  - `Corrupt(String)` -- a damaged log frame with intact data behind it (open with repair to cut the log there)
-  - `TooLarge` -- a record or transaction over the size limits
+  - `Corrupt(String)` -- damage: a log frame with intact data behind it (open with repair to cut the log there),
+    a page or meta page that does not check out (open with repair to save what can be read)
+  - `TooLarge` -- a record or transaction over the size limits (a transaction: 64 MiB, 400 000 records,
+    4 000 000 JSON values, 64 MiB of index changes), an id over 1000 bytes, a name of a
+    collection or index over 255, the path or version of an index over 1000, an index key that
+    makes an entry over 1 KiB
   - `Conflict(String)` -- a transaction or a new index that would give two records the key of a unique index
   - `Key(String)` -- the store is encrypted and no key was given, it is not and one was, or it is sealed
     with another key
@@ -47920,16 +47943,49 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`type StoreResult<T> = Result<T, StoreError>`**
 
 - **`struct Options`**
-  - `snapshot_bytes: u64` -- write a snapshot (and start a new log) when the log grows beyond this
-  - `repair: bool` -- cut a damaged log at the damage instead of refusing to open
-  - `durable: bool` -- fsync every transaction (off only for tests and bulk imports)
+  - `snapshot_bytes: u64` -- write a checkpoint (the changes into the page file) and empty the log when the log grows
+    beyond this, or the index entries of the changes since the last one (held in memory).  It
+    is asked after a transaction, so it is no hard bound: one transaction may pass it, and a
+    checkpoint that fails before its meta page leaves the changes in memory for the next try.  One
+    that fails later -- the meta page, or the emptying of the log after it -- stops writes until
+    the store is opened again (writable() says so); the transactions are in the log or in the page
+    file by then, and the open finishes it
+  - `repair: bool` -- cut a damaged log at the damage instead of refusing to open, and save what can be read of
+    a damaged page file (damaged pages and the records on them are lost, a record that is no
+    JSON too).  A page file with
+    no valid meta page at all is kept as data.bad (data.bad.2, .3, ... when the name is
+    taken: nothing is overwritten; two empty slots with nothing behind them hold nothing to
+    keep) and the store
+    starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
+    is the transactions since it only.  The one exception: a file of no more than its two
+    meta slots, nothing in them that claims more than the first generation and no wal.log in
+    the folder (a new store cut off while its first meta page was written: wal.log comes
+    after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
+    hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON, over
+    1 000 000 JSON values or with over 200 000 in one array or object: only its logs can hold
+    such a record, 0.2 wrote no snapshot with one), named in
+    Recovery::repaired; the files of 0.2 it could not use whole (a damaged snapshot, a log cut
+    and the logs after it; all of them when it left records out, and when a converted store
+    starts again from the log while they are still there) are kept as &lt;name>.bad.
+    A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
+    changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
+    no checkpoint may go into a damaged file (the open reads the log whole anyway).
+    Keep a copy of the folder before a repair -- and before the first open of a store of 0.2
+    with this version, which converts it: 0.2 cannot read the result, so going back needs
+    that copy
+  - `durable: bool` -- fsync every transaction and checkpoint (off only for tests and bulk imports)
+  - `cache_bytes: usize` -- the pages kept in memory, in bytes (at least 64 pages, about 256 KiB, also for 0)
 
 - **`struct Recovery`**
   what open() found
-  - `snapshot_seq: u64`
+  - `snapshot_seq: u64` -- the seq of the checkpoint the open started from
   - `frames_replayed: u64`
-  - `truncated_bytes: u64` -- bytes cut from the end of the log (a torn last write)
-  - `repaired: Option<String>` -- the damage that was cut away with Options::repair
+  - `truncated_bytes: u64` -- bytes cut from the end of the log, with and without Options::repair: a last frame that is
+    incomplete, or whose magic or checksum is wrong, as a crash tears it -- or as damage later leaves it, when it
+    may have been a confirmed transaction (nothing follows it that would tell the two apart)
+  - `repaired: Option<String>` -- the damage that was cut away with Options::repair (a record or an index as "collection"/"name",
+    quoted and escaped)
+  - `migrated: bool` -- the store was one of 0.2 (snapshots and logs) and is a page file now
 
 - **`struct Tx`**
   the changes of one transaction
@@ -47940,8 +47996,25 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`fn delete(&mut self, coll: &str, id: &str)`**
 - **`fn is_empty(&self) -> bool`**
 
-- **`type Data = BTreeMap<String, BTreeMap<String, Value>>`**
-  the records of every collection: collection -> id -> value
+- **`struct View<'a>`**
+  a view of the store inside a transaction (Store::write): the records as they are before it
+
+**`impl View<'_>`**
+
+- **`fn get(&self, coll: &str, id: &str) -> StoreResult<Option<Value>>`**
+- **`fn contains(&self, coll: &str, id: &str) -> StoreResult<bool>`**
+- **`fn count(&self, coll: &str) -> usize`**
+- **`fn ids(&self, coll: &str) -> StoreResult<Vec<String>>`**
+  the ids of a collection, in order
+- **`fn list(&self, coll: &str) -> StoreResult<Vec<(String, Value)>>`**
+  every record of a collection, ordered by id
+- **`fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()>`**
+  the records of a collection from `from` on, ordered by id; f(id, value) -> go on (it may
+  read through the view too)
+- **`fn find(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Vec<(String, Value)>>`**
+- **`fn find_one(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Option<(String, Value)>>`**
+- **`fn range(&self, coll: &str, index: &str, keys: impl RangeBounds<Key>, order: Order, limit: usize) -> StoreResult<Vec<(String, Value)>>`**
+- **`fn count_key(&self, coll: &str, index: &str, key: &Key) -> StoreResult<usize>`**
 
 - **`struct Store`**
   the store (share it between threads by reference or Arc)
@@ -47958,19 +48031,39 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
   whether the store is encrypted
 - **`fn recovery(&self) -> &Recovery`**
   what open() found and repaired
+- **`fn damage(&self) -> Option<String>`**
+  the damage a read found since this open (None: none); this Store refuses commits from
+  then on.  It is not stored: an open without repair starts with none known again, and a
+  commit that reads no damaged page goes through.  An I/O error of a read is no damage:
+  the readers that return a Result return it, get and contains give None and false, list,
+  filter and ids what they read before it
 - **`fn seq(&self) -> u64`**
-  the sequence number of the last transaction
+  the sequence number of the last transaction (add_index and drop_index take one too)
+- **`fn pages(&self) -> (u64, u64)`**
+  the page file: its pages (of 4 KiB) and how many of them are free
 - **`fn get(&self, coll: &str, id: &str) -> Option<Value>`**
+  one record (None also for one on a damaged page: see damage())
 - **`fn contains(&self, coll: &str, id: &str) -> bool`**
 - **`fn list(&self, coll: &str) -> Vec<(String, Value)>`**
-  every record of a collection, ordered by id
+  every record of a collection, ordered by id (in memory at once: scan goes through them)
 - **`fn filter(&self, coll: &str, mut f: impl FnMut(&str, &Value) -> bool) -> Vec<(String, Value)>`**
   the records for which `f` holds
 - **`fn ids(&self, coll: &str) -> Vec<String>`**
 - **`fn count(&self, coll: &str) -> usize`**
-- **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&Data, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
-  run a transaction: the changes `f` records become durable and visible together
-  (f sees the current data; nothing is written when it returns Err or records nothing)
+- **`fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()>`**
+  the records of a collection from `from` on, ordered by id, without holding them all;
+  f(id, value) -> go on.  It reads a few hundred at a time and calls f
+  without the lock in between (f may use the store; a record a commit adds or changes
+  meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
+  does not leave out a damaged page: it stops with Corrupt there; f saw the records of the
+  chunks before, not those of the chunk that holds the page.  A chunk ends after the record
+  that passes 4 MiB of JSON (ids and the JSON text): up to 4 MiB and that last record (of up
+  to 16 MiB) at once -- as text.  In memory the values take more than their JSON (an array of
+  many nulls, say, takes several times its text)
+- **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&View<'_>, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
+  run a transaction: the changes `f` records become durable (synced, unless
+  Options::durable is off) and visible together (f sees the records as they are before it;
+  nothing is written when it returns Err or records nothing)
 - **`fn put(&self, coll: &str, id: &str, v: Value) -> StoreResult<u64>`**
   put one record
 - **`fn delete(&self, coll: &str, id: &str) -> StoreResult<u64>`**
@@ -47978,22 +48071,58 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`fn update(&self, coll: &str, id: &str, f: impl FnOnce(&mut Value)) -> StoreResult<Option<Value>>`**
   change one record in place (None: it does not exist)
 - **`fn compact(&self) -> StoreResult<()>`**
-  write a snapshot now and start a new log
+  write a checkpoint now: the changes into the page file, the log emptied
+- **`fn vacuum(&self) -> StoreResult<()>`**
+  write the page file anew without its free pages (data.new, then renamed onto data.jfs:
+  a crash in between leaves the old one; where a rename deletes the target first --
+  Android's documents -- only data.new, whole, which the next open takes)
+- **`fn check(&self) -> StoreResult<()>`**
+  read the pages of the current trees from the disk (not from the cache) and check them,
+  both meta slots (the active one holds the meta page the store runs on, the other no newer
+  one), the stored free list, the order of every tree, the counts, that every record is JSON, and every index entry
+  against the records (each names a record whose keys hold it; the keys an Index::field holds
+  are computed again from the records, what an Index::by should hold only its function knows),
+  and that no page is used twice or free and in use -> Corrupt
+  with what is wrong (then also damage()); Io when a read failed and nothing was found
+  damaged.  Pages only the
+  checkpoint before still holds (for a repair) are not read
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**
-  encrypt the store with `key`, change its key, or (None) keep it in the clear again: a
-  snapshot under the new key and a new log, then every other snapshot and log goes (they
-  are under the old key).  Removed, not wiped: on an SSD nothing promises the old blocks
-  are gone.  A crash in between leaves the new snapshot, which the new key opens.  Err(Io)
-  after the switch names files under the old key that could not be removed
+  encrypt the store with `key`, change its key, or (None) keep it in the clear again: the
+  page file written anew under the new key (data.new, renamed onto data.jfs), the log
+  emptied.  A crash before the rename leaves the store under the old key, one after it under
+  the new key; where a rename deletes the target first (Android's documents), a crash
+  between the two leaves data.new, which the next open takes: under the new key.  Keep both
+  keys until the rename is durable: rekey returned Ok with Options::durable on, or, after a
+  crash or an error, an open with the new key and durable on gave a Store whose writable() is
+  Ok (the open syncs the folder; where it cannot it still opens, but takes no writes).  Until
+  then a power cut can bring the old file back, under the old key; with durable off nothing
+  syncs the rename, and only the system writing the folder ends that.  Nor can it be synced in a
+  folder that is none of the operating system (a mount, as Android's content://): there neither
+  Ok says that the rename is durable, and the old key is to be kept.  Files a repair kept
+  (data.bad, &lt;name>.bad) are not rewritten: they stay under the key they were written with, or in
+  the clear, so keep that key as long as they may be needed.  The old file is replaced, not
+  wiped: on an SSD nothing promises its blocks are gone
 - **`fn add_index(&self, coll: &str, name: &str, def: Index) -> StoreResult<()>`**
-  index the records of a collection (built now from what is there, kept up to date by
-  every commit; replaces an index of the same name).  A unique index over records that
-  share a key is refused (Conflict), and from then on every transaction that would make
-  two share one.  Indexes are not stored: add them after each open
-- **`fn drop_index(&self, coll: &str, name: &str) -> bool`**
-  remove an index -> whether there was one
+  index the records of a collection.  The index is stored and every commit keeps it up to
+  date; an Index::field is there after every open without add_index (again with the same
+  definition: nothing to do), an Index::by is taken again by add_index with the same
+  version -- until then it does nothing (a unique one refuses nothing: add it before the
+  first write).  Another definition under the name is built before it replaces the old
+  index (a Conflict keeps the old one -- unless it is an Index::by not added since the open
+  whose collection changed, which the checkpoint before the build drops).  A unique index
+  over records that share a key is refused (Conflict), and from then on every transaction
+  that would make two share one
+- **`fn drop_index(&self, coll: &str, name: &str) -> StoreResult<bool>`**
+  remove an index -> whether there was one.  It is durable when this returns (a commit of
+  its own, after a checkpoint; with Options::durable off only once the system wrote it): a
+  crash cannot bring it back over transactions it would have refused
+- **`fn writable(&self) -> StoreResult<()>`**
+  whether this Store takes writes: Err after damage a read found or a write whose outcome
+  on the disk is unknown -- a meta page, a log that could not be synced or cut back (both
+  until the next open) -- as the next commit would say.  Ok is no proof of durability where
+  nothing can be synced: with Options::durable off, and for the folder of a mount (content://)
 - **`fn index_names(&self, coll: &str) -> Vec<String>`**
-  the names of a collection's indexes
+  the names of a collection's indexes (an Index::by not added since the open is not there)
 - **`fn find(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Vec<(String, Value)>>`**
   the records that have `key` in the index, ordered by id
 - **`fn find_one(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Option<(String, Value)>>`**
@@ -48011,18 +48140,34 @@ Source: [`lib/datastore/index.rs`](../lib/datastore/index.rs)
 
 ```text
 index -- secondary indexes of a collection: keys of a record (a field, or a function of the
-record) -> the ids that have them, kept in memory beside the data and updated by every
-commit.  A unique index refuses a transaction that would give two records one key
-(StoreError::Conflict) before anything is written.
+record) -> the ids that have them.  Each index is a tree of its own in the page file
+(btree.rs), changed by the checkpoints like the records, so it is there after an open and
+matches the records after every crash -- an Index::by only while add_index takes it again
+after each open before a checkpoint finds its collection changed: such a checkpoint drops it
+(below), and later opens find it gone (add_index after changes but before that checkpoint
+still takes it, with the changes; until then it checks nothing, so a unique one belongs
+before the first write); the changes since the last checkpoint stay in memory
+beside it (fwd, rev).  A unique index refuses a transaction that would give two records one
+key (StoreError::Conflict) before anything is written.
 
   Key            Bool < Int < Str (by kind, then value); Key::of(&Value): strings, booleans
                  and integral numbers (i64 and u64), nothing else
-  Index::field("owner.id") / Index::by(|id, v| keys) / .unique()
+  Index::field("owner.id") / Index::by(|id, v| keys).version("2") / .unique()
   Store::add_index / drop_index / find / find_one / range (lib.rs)
 
-Indexes are not stored: an app adds them after every open, and they are built from the
-records then (one pass).  An array at a field's path gives one key per element; missing
-members, null, objects and fractions give none (the record is not in the index).
+Entries of an index tree:
+  0x01 | enc(key) | id      -> empty      one per key of a record
+  0x02 | id                 -> enc(key)*  the keys of a record, to take them out again
+enc keeps the order of Key: 0x10 b | 0x20 i128 big-endian with the sign bit flipped |
+0x30 the string with 0x00 written 0x00 0xFF, then 0x00 0x00.  No enc is the start of
+another, and an id (UTF-8) never holds 0xFF, so key ranges are byte ranges.
+
+An Index::field is described in the catalog (path, unique): the store keeps it up to date
+from the open on, without add_index.  An Index::by is code; the catalog keeps its version.
+add_index with the same version takes the stored tree again; a checkpoint while it is not
+added (its collection changed) drops it, and add_index then builds it anew.  An array at a
+field's path gives one key per element; missing members, null, objects and fractions give
+none (the record is not in the index).
 ```
 
 - **`enum Key`**
@@ -48044,11 +48189,20 @@ members, null, objects and fractions give none (the record is not in the index).
 
 - **`fn field(path: &str) -> Index`**
   the value at a path of members, '.' between them ("owner" or "owner.id"); an array
-  there gives a key for each element that is one (Key::of)
+  there gives a key for each element that is one (Key::of).  The store keeps the path (at
+  most 1000 bytes) and keeps the index up to date from every open on
 - **`fn by(f: impl Fn(&str, &Value) -> Vec<Key> + Send + Sync + 'static) -> Index`**
   keys computed from a record (its id and value): a member name with a '.', several
   fields together (as one Key::Str), a fraction scaled to an integer.  The keys of a
-  record are kept with it, so they are removed exactly when it changes
+  record are kept with it, so they are removed exactly when it changes.  The index is
+  stored with its version (Index::version): give it a new one when the function changes.
+  The store cannot keep the function: after an open the index does nothing until add_index
+  adds it again (find gives NoIndex, a unique one refuses nothing -- add it before the first
+  write; a key two records came to share meanwhile makes that add_index a Conflict)
+- **`fn version(mut self, v: &str) -> Index`**
+  the version of an Index::by (at most 1000 bytes): add_index takes a stored index of the
+  same name again only under the same version (and builds it anew under another).  No
+  effect on Index::field
 - **`fn unique(mut self) -> Index`**
   no two records may share a key (a record may have a key twice)
 - **`fn is_unique(&self) -> bool`**
