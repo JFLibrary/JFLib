@@ -15,7 +15,7 @@ use crate::{examples, out, run};
 /// the groups in the order --check runs them
 pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen"];
 /// (follow-up of wave 4b) groups that run only when named: minutes long
-pub const EXTRA: &[&str] = &["pflanzen_samen"];
+pub const EXTRA: &[&str] = &["pflanzen_samen", "stufen"];
 
 /// xorshift64*: the same numbers on every target
 pub struct Rng(pub u64);
@@ -112,6 +112,8 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             // (GAME2 wave 4b) the plants
             "pflanzen" => crate::selftest_pflanzen::pflanzen(&mut c),
             "pflanzen_samen" => crate::selftest_pflanzen::pflanzen_samen(&mut c),
+            #[cfg(not(target_arch = "wasm32"))]
+            "stufen" => crate::selftest_stufen::stufen(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

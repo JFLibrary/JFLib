@@ -49,6 +49,48 @@ pub struct Level {
     pub below: f64,
 }
 
+/// (follow-up of wave 4b) a threshold at least this much below the one before: a level whose threshold is not 5 % lower
+/// than its predecessor's would show for a few metres at most, and two thresholds that differ only in their last bits are
+/// one in f32, which Renderer::set_lods refuses (town 2's cell -3,-1: two levels of a group with errors 0.18704352825254286
+/// and ...367, both 0.6746943 in f32)
+const STEP: f64 = 0.95;
+
+/// a level onto a chain: when its threshold is not STEP below the last one's it replaces the last if it has fewer
+/// triangles (with the lower threshold of the two), else it is left out -> whether it was taken
+pub fn push_level(levels: &mut Vec<Level>, l: Level) -> bool {
+    match levels.last_mut() {
+        Some(last) if l.below > last.below * STEP => {
+            if l.mesh.triangle_count() < last.mesh.triangle_count() {
+                let below = l.below.min(last.below);
+                *last = Level { below, error: l.error.max(last.error), mesh: l.mesh };
+                true
+            } else {
+                false
+            }
+        }
+        _ => {
+            levels.push(l);
+            true
+        }
+    }
+}
+
+/// whether Renderer::set_lods takes a chain: at most LODS_MAX levels, thresholds finite, above 0 and falling in f32
+pub fn chain_ok(levels: &[Level]) -> Result<(), String> {
+    if levels.len() > render3d::LODS_MAX {
+        return Err(format!("{} Stufen (höchstens {})", levels.len(), render3d::LODS_MAX));
+    }
+    let mut before = f32::INFINITY;
+    for (k, l) in levels.iter().enumerate() {
+        let b = l.below as f32;
+        if !(b.is_finite() && b > 0.0 && b < before) {
+            return Err(format!("Stufe {}: Schwelle {b:e} nach {before:e}", k + 1));
+        }
+        before = b;
+    }
+    Ok(())
+}
+
 /// the parts of one material in one square
 pub struct Group {
     /// the document's material (None: glTF's default)
@@ -156,14 +198,12 @@ pub fn groups(doc: &gltf::Document, o: &Opts) -> (Vec<Group>, Stats) {
                 // dropped everything is off by the whole mesh, its diameter
                 let err = if s.mesh.triangle_count() == 0 { 2.0 * radius } else { deviation(&s.mesh, &mesh).max(s.error).max(opt.drop_below) };
                 let below = 2.0 * o.pixel * radius / (err * o.height);
-                if let Some(l) = levels.last() {
-                    if below >= l.below {
-                        continue;
-                    }
-                }
-                prev = s.mesh.clone();
                 let empty = s.mesh.triangle_count() == 0;
-                levels.push(Level { mesh: s.mesh, error: err, below });
+                let m = s.mesh.clone();
+                if !push_level(&mut levels, Level { mesh: s.mesh, error: err, below }) {
+                    continue;
+                }
+                prev = m;
                 if empty {
                     break;
                 }
@@ -225,6 +265,7 @@ pub fn upload_keep(r: &mut Renderer, s: &mut Scene, imported: &render3d::gltf::I
             for l in &g.levels {
                 lods.push(Lod { mesh: add(r, &l.mesh)?, below: l.below as f32 });
             }
+            chain_ok(&g.levels).map_err(|e| format!("die Stufen der Gruppe bei {:.2} {:.2} {:.2}: {e}", g.centre.x, g.centre.y, g.centre.z))?;
             r.set_lods(base, &lods).map_err(|e| format!("set_lods: {e}"))?;
         }
         s.add(Instance { mesh: base, material, transform: Transform::at([g.centre.x, g.centre.y, g.centre.z]) }).map_err(|e| format!("Scene::add: {e}"))?;
@@ -237,7 +278,8 @@ pub fn upload_keep(r: &mut Renderer, s: &mut Scene, imported: &render3d::gltf::I
 pub fn line(st: &Stats) -> String {
     let mut s = format!("{} Teile in {} Gruppen, {} Dreiecke; Stufen:", st.parts, st.groups, st.triangles);
     for (k, t) in st.level_triangles.iter().enumerate() {
-        s.push_str(&format!(" {} ({} Gruppen, {} Dreiecke, bis {:.3} m)", k + 1, st.level_groups[k], t, st.level_error[k]));
+        // (the largest error of a level over the groups, metres; a level of nothing is off by its group's diameter)
+        s.push_str(&format!(" {} ({} Gruppen, {} Dreiecke, Fehler bis {:.3} m)", k + 1, st.level_groups[k], t, st.level_error[k]));
     }
     s.push_str(&format!("; {:.1} s", st.ms / 1000.0));
     s
@@ -251,9 +293,7 @@ pub fn levels_of(mesh: &Mesh, radius: f64, o: &Opts, none_pixels: f64) -> Vec<Le
     let mut levels = levels_above(mesh, radius, o, 0.0);
     // the whole mesh gone below none_pixels: its diameter is that many pixels
     let none = none_pixels / o.height;
-    if levels.last().is_none_or(|l| none < l.below) {
-        levels.push(Level { mesh: Mesh::new(), error: 2.0 * radius, below: none });
-    }
+    push_level(&mut levels, Level { mesh: Mesh::new(), error: 2.0 * radius, below: none });
     levels
 }
 
@@ -277,14 +317,13 @@ pub fn levels_above(mesh: &Mesh, radius: f64, o: &Opts, floor: f64) -> Vec<Level
             }
             let err = deviation(&s.mesh, mesh).max(s.error).max(opt.drop_below);
             let below = 2.0 * o.pixel * radius / (err * o.height);
-            if levels.last().is_some_and(|l| below >= l.below) {
-                continue;
-            }
             if below <= floor {
                 break;
             }
-            prev = s.mesh.clone();
-            levels.push(Level { mesh: s.mesh, error: err, below });
+            let m = s.mesh.clone();
+            if push_level(&mut levels, Level { mesh: s.mesh, error: err, below }) {
+                prev = m;
+            }
         }
     }
     levels

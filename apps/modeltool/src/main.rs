@@ -99,6 +99,9 @@ mod stadt;
 // (GAME2 wave 4b) the plants built in (pflanzen.rs) and their checks (group pflanzen)
 mod pflanzen;
 mod selftest_pflanzen;
+// (follow-up of wave 4b) the levels of detail of grouped scenes and cells (group stufen)
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_stufen;
 // (GAME2 lettering) text from font outlines and the sign kinds (group schrift)
 mod selftest_schrift;
 mod selftest_subdiv;
