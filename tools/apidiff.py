@@ -478,7 +478,8 @@ def shows(c, it, mod, kind):
     if kind != "codec":
         return True
     extra = gendoc.CODEC_EXTRA.get(c.name, {})
-    return mod is c.root or id(it) in c.rexp or extra.get(mod.name) == "*" or it.name in extra.get(mod.name, [])
+    return mod is c.root or id(it) in c.rexp or gendoc.is_exported_macro(it) \
+        or extra.get(mod.name) == "*" or it.name in extra.get(mod.name, [])     # a macro: the root's
 
 
 def mod_path(mod):

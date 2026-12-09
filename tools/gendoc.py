@@ -1170,6 +1170,13 @@ def has_public(crate, f):
                                                        or has_macro(crate, s) for s in f.inline)
 
 
+def inline_tree(m):
+    """the inline modules in module m, at any depth"""
+    for s in m.inline:
+        yield s
+        yield from inline_tree(s)
+
+
 def has_macro(crate, m):
     """whether module m or one inside it defines a public #[macro_export] macro (it is public at
     the crate root, also from a private module)"""
@@ -1222,12 +1229,14 @@ def codec_section(w, crate):
             continue
         want = extra.get(f.name, [])
 
-        def show(it, want=want):
-            return id(it) in crate.rexp or (id(it) in crate.reach and (want == "*" or it.name in want))
-        if any(show(it) for it in f.items):
+        def show(it, want=want):                # a #[macro_export] macro is the crate root's
+            return id(it) in crate.rexp or (id(it) in crate.reach and (want == "*" or it.name in want
+                                                                     or is_exported_macro(it)))
+        items = f.items + [it for s in inline_tree(f) for it in s.items if is_exported_macro(it)]
+        if any(show(it) for it in items):
             where = f" (`{crate.name}::{f.name}`)" if id(f) in crate.ns else ""
             w.p(f"From {link(f.path)}{where}:", "")
-            w.items(crate, f, f.items, show)
+            w.items(crate, f, items, show)
         if id(f) in crate.ns and f.parent is root:
             mods.append(f)
     if mods:

@@ -495,7 +495,8 @@ class ApiDiffTest(Temp):
         hidden from outside or inside (#![doc(hidden)]) or a hidden pub use is no path to what it
         names, nor is a pub use of the hidden module; a pub use that is not hidden still reaches an
         item of a hidden module (a file or inline, or a module inside it), also one beside a hidden
-        use of the same text; a #[macro_export] macro of a hidden or private module is at the root.  The
+        use of the same text; a #[macro_export] macro of a hidden or private module is at the root
+        (in a codec crate too, from any of its modules).  The
         snapshot keeps one `(hidden)` line for the hidden variants of an exhaustive enum and the
         hidden pub fields of a struct a literal builds: the first hidden variant is breaking (a
         #[non_exhaustive] variant gets no `..`); and a hidden impl of a visible trait (a bound
@@ -610,7 +611,10 @@ mod private_inline {
                 "keep_inline", "keep_cfg", "keep_visible", "Pair(_, u8)", "Tup(_, pub u16)", "keep_alias", "keep_macro",
                 "keep_nested", "S1(pub Marker<')'>, _)", "S2(pub [u8; (2 > 1) as usize], _)", "Rec { keep_visible: u32, .. }",
                 "keep_private_macro")
-        with self.library({"demo": files}):
+        cod = {"lib.rs": "//! cod\nmod inner;\npub fn root_fn() {}\n",      # a codec crate: its file modules show
+               "inner.rs": "mod deep {\n    #[macro_export]\n    macro_rules! keep_codec_macro { () => {} }\n}\n"   # less
+                           "#[macro_export]\nmacro_rules! keep_codec_top_macro { () => {} }\npub fn not_shown_codec() {}\n"}
+        with self.library({"demo": files, "cod": cod}, kinds={"cod": "codec"}):
             text, _w = gendoc.generate()
             lines = apidiff.current_lines()
         hidden = ("hook_fn", "hook_inline", "HOOK_CONST", "HOOK_STATIC", "HookAlias", "HookType", "hook_type_method",
@@ -623,12 +627,16 @@ mod private_inline {
         for name in keep:
             self.assertIn(name, text)
         self.assertNotIn("not_public_inline", text)       # a private inline module shows its macros only
+        for name in ("keep_codec_macro", "keep_codec_top_macro"):  # a codec crate: macros are the root's
+            self.assertIn(name, text)
+        self.assertNotIn("not_shown_codec", text)
         self.assertEqual([ln for ln in lines if any(name in ln[0] + ln[2] for name in hidden)], [])
         paths = {ln[0] for ln in lines}
         for name in ("demo::Shown", "demo::Shown.keep_field", "demo::Shown::keep_method", "demo::Kind::Keep",
                      "demo::Tr::keep_member", "demo::keep_through_use", "demo::keep_reexported", "demo::keep_inline",
                      "demo::keep_cfg", "demo::Kind::Rec", "demo::keep_alias", "demo::keep_macro", "demo::keep_nested",
-                     "demo::other2::Other::keep_path_method", "demo::keep_private_macro"):
+                     "demo::other2::Other::keep_path_method", "demo::keep_private_macro", "cod::keep_codec_macro",
+                     "cod::keep_codec_top_macro"):
             self.assertIn(name, paths)
         sigs = {(ln[0], ln[2]) for ln in lines}
         for want in (("demo::Kind::Rec", "Rec { keep_visible: u32, .. }"), ("demo::Kind::Pair", "Pair(_, u8)"),
@@ -656,8 +664,9 @@ mod private_inline {
         self.assertEqual((d["breaking"], d["added"]), ([], []))
 
     @contextlib.contextmanager
-    def library(self, crates):
-        """crates {name: files} as the library (gendoc's CRATES, all "full") under a scratch lib/"""
+    def library(self, crates, kinds=None):
+        """crates {name: files} as the library (gendoc's CRATES, "full" but `kinds` {name: kind})
+        under a scratch lib/"""
         for name, files in crates.items():
             d = self.dir / "lib" / name
             if d.exists():
@@ -665,7 +674,7 @@ mod private_inline {
             for rel, text in files.items():
                 self.write(f"lib/{name}/{rel}", text)
         with mock.patch.object(gendoc, "LIB", self.dir / "lib"), \
-                mock.patch.object(gendoc, "CRATES", [(n, n, "full") for n in crates]), \
+                mock.patch.object(gendoc, "CRATES", [(n, n, (kinds or {}).get(n, "full")) for n in crates]), \
                 mock.patch.dict(gendoc._CRATES, clear=True), mock.patch.dict(apidiff._WALKS, clear=True):
             yield
 
