@@ -60156,7 +60156,8 @@ MAX_VARINT: u64 = (1 << 62) - 1
 - **`fn varint(&mut self) -> Option<u64>`**
   a variable-length integer
 - **`fn varint_min(&mut self) -> Option<(u64, bool)>`**
-  a variable-length integer in its shortest form (frame types, RFC 9000 12.4)
+  a variable-length integer and whether it came in its shortest form (Some also for a longer one: false
+  then).  RFC 9000 12.4 asks the shortest of frame types: a caller that needs it refuses false
 
 - **`struct Ranges`**
   a set of u64 ranges [start, end) in order, merged; bounded only by a call of cap(n) (the

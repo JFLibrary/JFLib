@@ -313,11 +313,14 @@ pub struct TlsStream {
     inner_read_ms: core::sync::atomic::AtomicU32,
     /// inner cannot write without waiting (Stream::write_now said so): reads send nothing
     no_now: core::sync::atomic::AtomicBool,
+    /// end_dying writes the last word with timeouts of its own on inner: nobody else sets them meanwhile
+    last_word: core::sync::atomic::AtomicBool,
 }
 
 /// a thread in the transport's write (Conn::writing).  One that leaves it by a panic the program catches
 /// (panic = "unwind") gives the turn back all the same: how much went is not known, so the stream is
-/// broken, what is sealed goes nowhere, and those who wait are woken to learn it
+/// broken, what is sealed goes nowhere, and those who wait are woken to learn it; the transport's end a
+/// read left to it (Conn::dying) comes then
 struct Writing<'a> {
     s: &'a TlsStream,
     upto: Option<u64>,
@@ -329,14 +332,21 @@ impl Drop for Writing<'_> {
         if self.over {
             return;
         }
-        let mut c = self.s.conn.lock();
-        *self.s.werr.lock() = Some(NetError::new(NetErrorKind::Other, 0));
-        c.discard_out();
-        c.writing = false;
-        if let Some(end) = self.upto {
-            c.writer_done(end);
+        let ends = {
+            let mut c = self.s.conn.lock();
+            *self.s.werr.lock() = Some(NetError::new(NetErrorKind::Other, 0));
+            c.discard_out();
+            c.writing = false;
+            if let Some(end) = self.upto {
+                c.writer_done(end);
+            }
+            self.s.wrote.notify_all();
+            // (the transport's end a read left to this call: nothing more goes, nobody else would do it)
+            core::mem::take(&mut c.dying)
+        };
+        if ends {
+            self.s.inner.shutdown();
         }
-        self.s.wrote.notify_all();
     }
 }
 
@@ -344,7 +354,7 @@ impl TlsStream {
     fn new(inner: Box<dyn Stream>, conn: Conn) -> TlsStream {
         let none = || core::sync::atomic::AtomicU32::new(u32::MAX);
         let by = inner.write_deadline();
-        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), write_by: Mutex::new(by), inner_read_ms: none(), no_now: core::sync::atomic::AtomicBool::new(false) }
+        TlsStream { inner, conn: Mutex::new(conn), wrote: Condvar::new(), werr: Mutex::new(None), last_error: Mutex::new(None), read_ms: none(), write_ms: none(), write_by: Mutex::new(by), inner_read_ms: none(), no_now: core::sync::atomic::AtomicBool::new(false), last_word: core::sync::atomic::AtomicBool::new(false) }
     }
 
     /// Before the next read of inner in a read with a timeout (read_ms, begun at t0): past it,
@@ -361,7 +371,7 @@ impl TlsStream {
             return Err(NetError::new(NetErrorKind::TimedOut, 0));
         }
         let rest = (read_ms as u64 - spent) as u32;
-        if self.inner_read_ms.swap(rest, Relaxed) != rest {
+        if self.inner_read_ms.swap(rest, Relaxed) != rest && !self.last_word.load(Relaxed) {
             let w = self.write_ms.load(Relaxed);
             self.inner.set_timeouts(Some(rest), (w != u32::MAX).then_some(w));
         }
@@ -671,6 +681,8 @@ impl TlsStream {
             let (now, set) = (plat::time_us(), *self.write_by.lock());
             let most = now + self.write_ms.load(Relaxed).clamp(1, LAST_WORD_MS) as u64 * 1000;
             let end = [by.map(|by| by.max(now + 1000)), set].into_iter().flatten().fold(most, u64::min);
+            // (the timeouts below are the last ones inner gets: another thread's would lift the limit)
+            self.last_word.store(true, Relaxed);
             let _ = self.send_with(false, None, Some(end), true, &|out| {
                 out.chunks(1).try_for_each(|b| {
                     let left = end.saturating_sub(plat::time_us());
@@ -869,14 +881,16 @@ impl Stream for TlsStream {
             }
             let (r, ends) = {
                 let mut c = self.conn.lock();
-                let before = c.unsent();
+                let (before, was) = (c.unsent(), c.over());
                 let r = c.feed(&raw[..n]);
                 // what the read sealed is owed (marked with the connection locked: see send_out)
                 c.owe(before);
                 // the records were wrong, or a TLS 1.2 peer closed the connection (this side with it): it
                 // ends, here unless a writer is in the way (it does it as it leaves: this read does not
-                // wait on it).  A TLS 1.3 peer's close_notify ends its side alone (RFC 8446 6.1)
-                let over = r.is_err() || c.over();
+                // wait on it).  A TLS 1.3 peer's close_notify ends its side alone (RFC 8446 6.1), and a
+                // connection this side closed before (its shutdown: what was sealed goes, close_notify last)
+                // is that shutdown's to end
+                let over = !was && (r.is_err() || c.over());
                 let busy = c.writing || c.writer_to_come();
                 c.dying |= over && busy;
                 (r, over && !busy)
@@ -916,7 +930,10 @@ impl Stream for TlsStream {
         self.read_ms.store(read_ms.unwrap_or(u32::MAX), Relaxed);
         self.write_ms.store(write_ms.unwrap_or(u32::MAX), Relaxed);
         self.inner_read_ms.store(read_ms.unwrap_or(u32::MAX), Relaxed);
-        self.inner.set_timeouts(read_ms, write_ms);
+        // (not while the last word goes with timeouts of its own: the stream is over anyway)
+        if !self.last_word.load(Relaxed) {
+            self.inner.set_timeouts(read_ms, write_ms);
+        }
     }
 
     fn set_write_deadline(&self, by: Option<u64>) {

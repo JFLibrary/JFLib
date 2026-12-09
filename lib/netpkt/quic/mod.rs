@@ -345,7 +345,8 @@ impl<'a> Rd<'a> {
         Some(v)
     }
 
-    /// a variable-length integer in its shortest form (frame types, RFC 9000 12.4)
+    /// a variable-length integer and whether it came in its shortest form (Some also for a longer one: false
+    /// then).  RFC 9000 12.4 asks the shortest of frame types: a caller that needs it refuses false
     pub fn varint_min(&mut self) -> Option<(u64, bool)> {
         let n = 1usize << (self.b.first()? >> 6);
         let v = self.varint()?;
