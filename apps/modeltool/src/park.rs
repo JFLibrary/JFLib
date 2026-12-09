@@ -10,6 +10,8 @@
 //   modeltool --park DIR --bench [--views a,b] [--frames N] [--warmup N] [--runden N]
 //        the GPU's time per frame of each view, in turns: every tree a full mesh, levels to none, levels and impostors, with
 //        the cross-fade, with the casters' test
+//   modeltool --park DIR ... --pflanzen ORDNER
+//        (GAME2 round after wave 4) the plants from another folder (an older state beside the new: pictures of both)
 //   modeltool --park DIR --uebergang
 //        DIR/uebergang.png: a lime through the switch to its impostor (rows: full mesh, without the cross-fade, with it); the
 //        shadows of each view with the casters' test and without: the pixels that differ (0)
@@ -64,9 +66,9 @@ enum Art {
     Impostor,
 }
 
-/// a variant's glTF from pflanze.jfs on the disk
-fn doc_of(art: &str, seed: u32, tex: usize) -> Result<gltf::Document, String> {
-    let file = "apps/game2/content/pflanzen/pflanze.jfs";
+/// a variant's glTF from pflanze.jfs on the disk (in `folder`)
+fn doc_of(folder: &str, art: &str, seed: u32, tex: usize) -> Result<gltf::Document, String> {
+    let file = &format!("{}/pflanze.jfs", folder.trim_end_matches(['/', '\\']));
     let src = plat::read_file(file).and_then(|b| String::from_utf8(b).ok()).ok_or_else(|| format!("kann {file} nicht lesen (aus dem Ordner des Repositorys starten)"))?;
     let dir = crate::run::script_dir(file);
     let mut loader = |p: &str| crate::run::file_loader(&dir, p);
@@ -249,8 +251,9 @@ fn run_in(dir: &str, args: &[String]) -> Result<(), String> {
     let t0 = plat::time_us();
     // the variants' glTF
     let mut docs = Vec::new();
+    let folder = arg(args, "--pflanzen").unwrap_or("apps/game2/content/pflanzen");
     for (art, seed) in VARIANTEN {
-        docs.push(doc_of(art, seed, tex)?);
+        docs.push(doc_of(folder, art, seed, tex)?);
     }
     let t1 = plat::time_us();
     out(&format!("{} Spielarten gebaut in {:.1} s (Texturen {tex})\n", docs.len(), (t1 - t0) as f64 / 1e6));
