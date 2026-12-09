@@ -1577,3 +1577,90 @@ Einsetzen der Pflanzen fand, und die leeren Tafeln in Stadt 2. Bilder in `Docume
   `vorher_ART_SAMEN\pruefbogen_1.png` (der Prüfbogen des Befunds vorher), `nachher_ART_SAMEN.txt` (0 Befunde),
   `zelle_-3_-1\` (`--szene`, gruppiert mit Stufen: schräg und von oben, morgens und abends), `zelle_-2_-1\markt_kirchplatz_morgen.png`
   (die Kirchgasse am Markt: die vorher leeren Tafeln mit Namen), `markt\` (Marktviertel, `--szene`).
+
+## Nach Welle 4: Spiel (Stand 09.12.2026)
+
+Zweig `claude/g2w5-spiel` (Basis af1548c4b), noch nicht gemergt. Die Antworten S13 bis S15 für das Spiel: Namen, Schulterkamera,
+die Figur am Steuer, die Bildzeit. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w5-spiel\` (`kamera\`, `fahrer\`,
+`bildrate\`). Kein Rust in `lib/`, kein Skript der Stilprobe, der Stadt oder der Pflanzen geändert.
+
+- **Namen (S13).** Der Großonkel heißt Haberland: Hagedorn begrüßt einen als „Großneffe des alten Haberland“, das Kassenbuch
+  ist „Onkel Haberlands Kassenbuch“, Kutscher Lindner fragt nach dem neuen Uhrmacher „in Haberlands Werkstatt“ (Deutsch und
+  Englisch); der Kutscher bleibt Lindner. Ein Spielstand speichert im Gespräch nur dessen Stelle; beim Laden kommen Zeile und
+  Antworten jetzt aus dem Dialog, wie das Spiel ihn hat, nicht aus dem Spielstand: ein alter Spielstand zeigt die neuen Namen.
+- **Schulterkamera (S14)** (`game2_core/kamera.rs`). Der Blick geht durch einen Drehpunkt 0,45 m rechts vom Kopf und 8 cm
+  über ihm, das Auge 2,1 m dahinter (das Mausrad: 1 bis 4,5 m), leicht von oben (−0,1 rad): die Figur steht rund 12 Grad
+  links der Bildmitte. Rechte Maustaste gehalten (nie ein Pointer-Lock, der Zeiger bleibt frei), Pfeiltasten oder der rechte
+  Stick eines Pads drehen den Blick um die Figur. **Entschieden**: Im Stehen dreht sich die Figur nicht mit; losgelassen
+  bleibt der Blick, wo er ist (er schwenkt zu Fuß nicht von selbst zurück); W A S D gehen entlang des Blicks, und die Figur
+  dreht sich dorthin, wohin sie geht: beim Losgehen nach vorn dreht sie sich in den Blick (in rund 0,3 s). Im Wagen bleibt die
+  Kamera hinter ihm; gehalten bleibt der Blick, eine Sekunde nach dem Loslassen schwenkt er zurück. Gegen Wände ein Federarm:
+  eine Kugel von 0,18 m vom Kopf zur Schulter und vom Drehpunkt zum Auge; sie zieht sofort herein (das Auge liegt nie hinter
+  einer Wand) und erst nach 12 Takten wieder hinaus, höchstens 2,5 m/s (oder 8 % je Takt), so springt sie an einem Pfosten
+  nicht. Die Höhe des Drehpunkts folgt den Füßen mit einer Feder (Stufen, Bordsteine: höchstens 14 statt 39 mm je Takt).
+  Kommt das Auge dem Kopf näher als 0,33 m oder dem Körper als 0,3 m (eine Ecke mit Wänden hinten und rechts), wird die Figur
+  ausgeblendet (render3d kennt kein Überblenden je Instanz), 5 cm weiter wieder gezeigt; der Drehpunkt steigt über den Kopf, je
+  enger Arm und Schulter werden. Ein Pad (`PERMISSIONS`: `gamepad`): linker Stick gehen oder lenken, rechter Stick schauen, A
+  benutzen oder weiter, B Handbremse, die Trigger Gas und Bremse im Wagen, Start Pause. Spielstände: Abschnitt `SPIE` Version 2
+  mit Schulter, Höhe und Federn (Version 1 wird gelesen).
+- **Die Figur am Steuer (S14): mit diesem Wagen nicht möglich, nicht gebaut.** Die Probe `content/spiel/fahrer_probe.jfs`
+  setzt die Figur der Stilprobe in den Tourenwagen der Stilprobe (beide unverändert), rechnet die Beine vom Hüftgelenk zu einem
+  Knöchel über den Pedalen und die Arme an den Kranz bei 9 und 3 Uhr und lässt Passung und Bewegung prüfen. Maße des Wagens: das
+  Polster bei y = 0,90 (26 cm über dem Boden des Fußraums), die Platten der Pedale bei y = 0,80, z = 0,46, 25 Grad nach vorn
+  geneigt, die Stirnwand bei z = 0,60, das Lenkrad mit der Mitte bei y = 1,24, z = 0,39, 55 Grad geneigt, Kranz 0,2 m: sein
+  tiefster Punkt bei y = 1,06, 16 cm über dem Polster, bei z = 0,26 bis 0,29. Befunde (Prüfbogen in `fahrer\`):
+  - Füße auf den Pedalen, Rücken an der Lehne: die Knie stehen bei y = 1,23 bis 1,29 (86 bis 101 Grad gebeugt), die Schienbeine
+    kreuzen die untere Hälfte des Kranzes: „lenkrad steckt 58 mm tief in figur hose“; die Zehen 31 mm in der Stirnwand;
+  - die Füße flach auf dem Boden vor den Pedalen: der Kranz 39 mm in den Knien, die Stiefel in den Stielen der Pedale;
+  - die Hände erreichen den Kranz von der Lehne aus nicht (Schulter bis Handgelenk 0,57 m, der Arm 0,52 m); wer vorrückt, um
+    ihn zu greifen, schiebt die Knie tiefer hinein (59 mm); mit gespreizten Knien (50 Grad) kämen die Schienbeine am Kranz
+    vorbei, das rechte Knie stünde aber 6 cm außen über der Tür;
+  - selbst mit einem höheren, steileren Lenkrad (die Probe kann es: `--param rad=neu rad_y=1.42 rad_z=0.38`, 65 Grad) und 6 cm
+    zurückgesetzten Pedalen, wo die Passung an der Figur nichts mehr findet, beugen sich Hüfte und Knie über 91 Grad (100 und
+    94): mehr, als Linear Blend Skinning an dieser Figur hält (die Prüfung der Bewegung: 64 und 67 % des Querschnitts,
+    „Gewichte helfen nicht“), und ein gekipptes Becken lässt die Taille einknicken (27 %).
+  Der Platz des Fahrers muss mit der Figur neu gebaut werden: Sitz höher oder weiter hinten, Pedale tiefer und weiter vorn,
+  das Lenkrad höher und steiler; das ändert die Stilprobe (zweite Prüfsumme von modeltool) und braucht das Ja des Nutzers. Bis
+  dahin bleibt die Figur im Wagen verborgen; Ein- und Aussteigen wie in Welle 4a (aussteigen an der Tür des Fahrers).
+- **Bildzeit (S15).** `game2 --bench` misst jetzt jedes Bild einzeln (`src/messung.rs`): die CPU (Takt, Streamer, die Szene
+  vorbereiten, Aufzeichnen und Warten) und die Durchgänge der GPU aus den Zeitstempeln von render3d (Hochladen, Sichtbarkeit,
+  Kaskaden, Phase 1, Pyramide und Sicht von Phase 2, Phase 2 mit AO, HDR und FXAA), dazu die hochgeladenen Texturen und
+  Zellen; drei Teile: das Viertel lädt wie im Fenster (Threads), mit und ohne Budget der Texturen; die drei Ansichten; das
+  gespielte Skript, ein Bild je Takt; je Teil Median, 95. und 99. Perzentil, das langsamste Bild, die GPU nach den Marken
+  des Spiels und die langsamsten Bilder mit dem, was sie taten. `--bench-teil vergleich` spielt die Bilder des Skripts unter
+  Varianten der Einstellungen ab, abwechselnd in Blöcken von 30 Bildern (die übrige Last des Rechners trifft alle gleich),
+  `--bench-bilder DIR` dieselben drei Bilder je Variante. Gefunden (RTX 2070 SUPER; der Rechner war während aller Messungen
+  von zwei anderen Agenten und einem weiteren Nutzer der GPU belegt, 25 bis 60 %):
+  - Im Spiel bestimmt die GPU die Bildzeit, die CPU bleibt im 95. Perzentil unter 0,7 ms (der Takt 0,05 bis 0,08 ms im
+    Median, die Szene vorbereiten 0,3 bis 0,4 ms). Die GPU im gespielten Skript: 5,5 ms im Median, 7,1 ms (141 Bilder/s) im
+    95. Perzentil, am meisten auf dem Weg von Hagedorn in die Hafnergasse (6,1 / 7,5 ms); die drei Ansichten 4,5 / 4,6 ms
+    (der Markt), 5,0 / 5,4 (die Werkstatt), 4,5 / 5,3 (hinter dem Wagen); ihre langsamen Bilder sind Ansichten mit vielen
+    Werfern in den Kaskaden (die Schatten im 95. Perzentil 2,1 ms gegen 1,2 im Median, unter mehr Last bis 4), dazu AO und
+    die Durchgänge danach (2,1 ms im Median).
+  - Einzelne Bilder von 15 bis 36 ms fallen in jedem Lauf auf andere Bilder (die Last der anderen Prozesse), nicht auf das
+    Spiel; Streamer und Zellen sind nach dem Laden still (die vier Zellen des Viertels liegen immer im Radius).
+  - Laden (zum Vergleich nach den kompakten Zellen von Agent b): das erste Bild 59 ms (47 ms die Szene vorbereiten); jede
+    Zelle, die in die Szene kommt, 9 bis 11 ms im Vorbereiten ihres Bildes (`game_render3d` CellScene); die Bilder, in denen
+    die ersten Texturen hochgehen, 15 bis 25 ms im Warten (einmal je Lauf), mit wie ohne Budget; alles da nach 1,1 s (mit
+    Budget, 310 Bilder) und 0,7 s (ohne, 138 Bilder).
+  Geändert in `szene.rs`: der Werfer-Test der Kaskaden (Welle 4b, `Scene::set_shadow_casters`) ist an: dieselben Bilder Byte
+  für Byte, unter Last der Median 7,14 → 6,97 ms, Bilder über 6,94 ms 1094 → 1053 von 2098; beim Laden gehen die Texturen
+  mit höchstens 1,5 MB je Bild hoch, die Arrays vorher in voller Größe (Welle 4b, `set_bytes_per_update`,
+  `reserve_textures`): beim Laden (zwei Läufe) Median 3,96 → 3,09 und 3,69 → 2,58 ms, 95. Perzentil 6,57 → 5,46 und 13,41 →
+  4,88 ms. **Gemessen, nicht geändert** (es ändert das Bild, die Entscheidung des Nutzers, Bilder in `bildrate\`,
+  `vergleich_ORT_N.png`: 0 wie 4a, 1 jetzt, 2 AO halb, 3 drei Kaskaden): AO in halber Auflösung 7,14 → 5,36 ms im Median
+  (Bilder über 6,94 ms 584 von 2098), drei statt vier Kaskaden 6,23 ms. Detailstufen in den Zellen (`--zellen --stufen`)
+  nicht versucht: die Zellen baut in dieser Runde Agent b neu (kompakt); nach dem Zusammenführen messen. Zellen und Laden
+  (`lib/game`, `game_render3d/src/cells.rs`, das Backen) nicht angefasst.
+
+**Prüfungen.** `game2 --check`: `daten` 53, `gang` 1100, `spiel` 20, `kamera` 21 (neu), `speichern` 55, `welt` 27, `menu`
+466, `bild` 4 (1746), alle bestanden, unter Windows und Linux (WSL). `build_rs.py test game2`: Windows 7 von 7 (neu
+`kamera.uis`: die rechte Maustaste und der Stick des Pads als Eingaben des Skripts, nie die echte Maus; 90 s), Linux 7 von 7
+(202 s, llvmpipe, die gebackene Welt über den Link von `welt.py --link`). Prüfsummen `game2 --sums`:
+`nachbau=006df978590d9e47 values=2649`, `welt=868298f554fb85f2 values=2649`, gleich unter Windows und Linux (vorher
+`57b7e7a1155260b0` / `c5e12138af19fd34`; geändert durch die Texte mit Haberland und die Kamera); die Zellen unverändert
+(`zellen checksum=ca453d552fede374`), modeltool nicht geändert.
+
+**Offen**: der Platz des Fahrers im Wagen (oben); Einsteigen an der Tür des Fahrers mit kurzem Übergang (hängt am Sitzen);
+der Zeiger könnte bei gehaltener rechter Taste verborgen werden (nicht gebaut: verbergen, nie fangen); Antworten im Dialog mit
+dem Pad; das Gefühl der Kamera prüft der Nutzer von Hand.

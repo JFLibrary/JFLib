@@ -24,7 +24,8 @@ build/win/game2.exe --abend --lang en            # the evening light, the Englis
 build/win/game2.exe --check                      # every test group without a window
 build/win/game2.exe --sums                       # the checksums of the scripted play
 build/win/game2.exe --bilder DIR [--res WxH]     # pictures of the scripted play offscreen, morning and evening
-build/release/win/game2.exe --bench              # the GPU's time per frame in three views at 1920 x 1080
+build/release/win/game2.exe --bench              # every frame's time at 1920 x 1080: the quarter loading, three views, the play
+build/release/win/game2.exe --bench --bench-teil vergleich --bench-bilder DIR   # the picture's settings compared on the play
 python build_rs.py test game2                    # tests/*.uis
 ```
 
@@ -53,7 +54,8 @@ brake in the car, Start pauses. The figure is hidden while it drives: it cannot 
 | `src/welt.rs` | the baked world on disk: where it is, the pack and the three glTF documents, what the game takes from the workshop's model (its triangles, the things to use by their parts' names, the lamps) |
 | `src/szene.rs` | render3d in a ui.gpu_view or offscreen: the cells (lib/game's Streamer, game_render3d's CellScene), the door's leaves found among the cell's instances and turned about their hinges, the workshop's furniture and lamps, the figure and the people skinned on the GPU (their vests in their own colours), the car (body and wheels from the vehicle), the light of the style sample at the GPU's Quality, morning or evening; the replica's boxes |
 | `src/app.rs` | the window: start menu, ticks from the clock (none until the cells around the focus are in), the HUD (text widgets on dark plates), the dialog box, the pause menu with save and load, scripted commands for the tests |
-| `src/bilder.rs` | `--bilder`, `--bench`, the group `bild` |
+| `src/bilder.rs` | `--bilder`, the group `bild` |
+| `src/messung.rs` | `--bench`: per frame the CPU's parts (tick, streamer, the scene's prepare, the wait) and the GPU's passes (render3d's timestamps), the textures and cells put up; the quarter streamed in as in the window (with and without the textures' budget), three views, the scripted play; the slowest frames; `--bench-teil vergleich`: variants of the picture's settings taking turns over the play's pictures |
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
 | `src/locales/ui.tsv` | the texts in German and English (the window's and the story's) |
 | `tools/welt.py` | bakes the world: first `lage.jfs` (orte.jfs against the plan), then the market's cells (`content/stadt/markt.jfs`), the workshop's furniture, the figure in its rest pose, the car; the town's anchors as the bake printed them into `welt.txt` |
