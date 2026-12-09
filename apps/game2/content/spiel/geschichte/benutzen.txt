@@ -1,0 +1,10 @@
+# Was ein Druck auf „Benutzen" an einem Ding der Werkstatt tut (Spiel 2, Welle 4a): je Ding gilt die erste Zeile, deren
+# Bedingung gilt.  use DING [if BEDINGUNG] [do WIRKUNGEN] [say "TEXT"]; Bedingungen und Wirkungen wie in den Dialogen
+# (lib/game, story).  {geld:ZÄHLER} im Text zeigt einen Zähler als Geld.  Tür, Leute und Wagen sind Sache des Spiels.
+use werkbank if at(taschenuhr, oeffnen) and has(taschenuhr) do set uhr.offen say "Sie öffnen den Deckel. Die Zugfeder ist gebrochen."
+use werkbank if at(taschenuhr, feder) say "Ohne eine neue Zugfeder geht es nicht weiter."
+use werkbank if at(taschenuhr, einsetzen) and has(zugfeder) do take zugfeder; set uhr.repariert say "Die neue Feder sitzt. Die Uhr tickt wieder."
+use werkbank say "An der Werkbank gibt es gerade nichts zu tun."
+use schubladen if active(taschenuhr) and not has(zugfeder) and not flag(uhr.repariert) do give zugfeder say "Eine Zugfeder aus der Schublade „Federn“."
+use schubladen say "Schrauben, Federn, Räder und Zeiger, alles fein sortiert."
+use kassenbuch say "Das Kassenbuch des Onkels. Schulden bei der Darlehenskasse: {geld:schulden}."

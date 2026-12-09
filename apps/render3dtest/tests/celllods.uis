@@ -1,0 +1,5 @@
+#!args --test celllods
+# (GAME2 wave 4b) a streamed world's levels of detail: CellLods (cells/X_Z.lod) written, read back and refused when wrong;
+# cells streamed with CellScene::set_lods against the same meshes with Renderer::set_lods directly (near, middle, far);
+# without levels the box stays; a bad .lod leaves its mesh without levels; texture uploads spread by
+# CellScene::set_bytes_per_update, the arrays' room made by reserve_textures; Voll and Basis

@@ -1,0 +1,212 @@
+// speicher -- a saved game of game 2 as bytes (lib/game's save: header, sections, CRC-32): the story's state (lib/game,
+// section "STRY") and the game's own (section "SPIE": the tick, on foot or in the car, the figure, the camera, the door, the
+// car, the dialog that runs, the message).  The window writes the bytes to data://spielstand.sav (a script's run to mem://).
+//
+// Loading lays the save over the running game: its static world stays (the window's cells, the furniture), the door's
+// leaves and the car are put where the save has them.  A car is saved with its placement and velocities; its wheels'
+// inner state (spin, springs) starts again from rest, so a car loaded in motion settles for a moment.  Everything else
+// continues as it would have (spiel_t: save, load, continue gives the same checksum as continuing).
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use game::save::{Reader, SaveBuilder, SaveError, SaveFile, Writer};
+use game::story::{DialogRunner, STATE_TAG, STATE_VERSION};
+use physics::{CharacterState, Iso, Quat, Vec3, VehicleInput};
+
+use crate::spiel::{fluegel_iso, Anzeige, Gespraech, Meldung, Modus, Spiel};
+
+/// the app's tag in its saves and the version of its data
+pub const APP: [u8; 4] = *b"SPL2";
+pub const VERSION: u32 = 1;
+const TAG: [u8; 4] = *b"SPIE";
+const TAG_VERSION: u16 = 1;
+
+fn schreib_strs(w: &mut Writer, v: &[String]) {
+    w.u32(v.len() as u32);
+    for s in v {
+        w.str(s);
+    }
+}
+
+fn lies_strs(r: &mut Reader<'_>) -> Result<Vec<String>, SaveError> {
+    let n = r.count(4)?;
+    let mut v = Vec::with_capacity(n);
+    for _ in 0..n {
+        v.push(r.string()?);
+    }
+    Ok(v)
+}
+
+/// the game's own section
+fn schreiben(s: &Spiel, w: &mut Writer) {
+    w.u64(s.takt);
+    w.u8(match s.modus {
+        Modus::ZuFuss => 0,
+        Modus::ImAuto => 1,
+    });
+    w.vec3(s.figur.position);
+    w.vec3(s.figur.velocity);
+    w.bool(s.figur.grounded);
+    w.f64(s.gier);
+    w.f64(s.kamera.yaw);
+    w.f64(s.kamera.pitch);
+    w.f64(s.kamera.distance);
+    w.f64(s.kamera_abstand);
+    w.bool(s.tuer.offen);
+    w.f64(s.tuer.auf);
+    w.bool(s.tuer.aufgeschlossen);
+    let l = s.auto_lage();
+    w.vec3(l.pos);
+    for q in [l.rot.x, l.rot.y, l.rot.z, l.rot.w] {
+        w.f64(q);
+    }
+    let (lin, ang) = s.sim.velocity(s.wagen.koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
+    w.vec3(lin);
+    w.vec3(ang);
+    w.i64(s.wagen.gang as i64);
+    w.u32(s.wagen.frei);
+    match &s.meldung {
+        Some(m) => {
+            w.bool(true);
+            w.str(&m.text);
+            schreib_strs(w, &m.werte);
+            w.u64(m.bis);
+        }
+        None => w.bool(false),
+    }
+    match &s.gespraech {
+        Some(g) => {
+            w.bool(true);
+            w.u32(g.dialog as u32);
+            g.laeufer.write(w);
+            match &g.anzeige {
+                Anzeige::Zeile { sprecher, text } => {
+                    w.u8(0);
+                    w.str(sprecher);
+                    w.str(text);
+                }
+                Anzeige::Wahl(a) => {
+                    w.u8(1);
+                    schreib_strs(w, a);
+                }
+            }
+        }
+        None => w.bool(false),
+    }
+}
+
+/// a save of the game
+pub fn speichern(s: &Spiel) -> Vec<u8> {
+    let mut b = SaveBuilder::new(APP, VERSION);
+    b.section(STATE_TAG, STATE_VERSION, |w| s.story.write_state(w));
+    b.section(TAG, TAG_VERSION, |w| schreiben(s, w));
+    b.finish()
+}
+
+/// what a save holds of the game's own state, read before anything changes
+struct Gelesen {
+    takt: u64,
+    modus: Modus,
+    figur: CharacterState,
+    gier: f64,
+    kamera: [f64; 4],
+    tuer: (bool, f64, bool),
+    auto: (Iso, Vec3, Vec3, i32, u32),
+    meldung: Option<Meldung>,
+    gespraech: Option<Gespraech>,
+}
+
+fn lesen(r: &mut Reader<'_>, dialoge: usize) -> Result<Gelesen, SaveError> {
+    let takt = r.u64()?;
+    let modus = match r.u8()? {
+        0 => Modus::ZuFuss,
+        1 => Modus::ImAuto,
+        _ => return Err(r.malformed("modus")),
+    };
+    let position = r.vec3()?;
+    let velocity = r.vec3()?;
+    let grounded = r.bool()?;
+    let mut figur = CharacterState::new(position);
+    figur.velocity = velocity;
+    figur.grounded = grounded;
+    let gier = r.finite()?;
+    let kamera = [r.finite()?, r.finite()?, r.finite()?, r.finite()?];
+    let tuer = (r.bool()?, r.finite()?, r.bool()?);
+    let pos = r.vec3()?;
+    let q = Quat::new(r.finite()?, r.finite()?, r.finite()?, r.finite()?);
+    let lin = r.vec3()?;
+    let ang = r.vec3()?;
+    let gang = r.i64()?;
+    if !(-1..=3).contains(&gang) {
+        return Err(r.malformed("gang"));
+    }
+    let frei = r.u32()?;
+    let meldung = if r.bool()? { Some(Meldung { text: r.string()?, werte: lies_strs(r)?, bis: r.u64()? }) } else { None };
+    let gespraech = if r.bool()? {
+        let dialog = r.u32()? as usize;
+        if dialog >= dialoge {
+            return Err(r.malformed("dialog"));
+        }
+        let laeufer = DialogRunner::read(r)?;
+        let anzeige = match r.u8()? {
+            0 => Anzeige::Zeile { sprecher: r.string()?, text: r.string()? },
+            1 => Anzeige::Wahl(lies_strs(r)?),
+            _ => return Err(r.malformed("anzeige")),
+        };
+        Some(Gespraech { dialog, laeufer, anzeige })
+    } else {
+        None
+    };
+    r.end()?;
+    Ok(Gelesen { takt, modus, figur, gier, kamera, tuer: (tuer.0, tuer.1.clamp(0.0, 1.0), tuer.2), auto: (Iso::new(pos, q), lin, ang, gang as i32, frei), meldung, gespraech })
+}
+
+/// a save laid over the game (see the module header) -> Err without a change when the bytes are not a save of this game
+pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
+    let f = SaveFile::parse(bytes, APP).map_err(|e| format!("{e}"))?;
+    if f.version > VERSION {
+        return Err(format!("ein Spielstand einer neueren Version ({})", f.version));
+    }
+    let eigen = f.need(TAG).map_err(|e| format!("{e}"))?;
+    let g = lesen(&mut eigen.reader(), s.inhalt.dialoge.len()).map_err(|e| format!("{e}"))?;
+    // the story first: a refused read leaves it as it was
+    let st = f.need(STATE_TAG).map_err(|e| format!("{e}"))?;
+    let mut story = s.story.clone();
+    story.read_state(&mut st.reader(), st.version).map_err(|e| format!("{e}"))?;
+    story.take_events();
+    s.story = story;
+    s.takt = g.takt;
+    s.modus = g.modus;
+    s.figur = g.figur;
+    s.gier = g.gier;
+    s.kamera.yaw = g.kamera[0];
+    s.kamera.pitch = g.kamera[1];
+    s.kamera.distance = g.kamera[2];
+    s.kamera_abstand = g.kamera[3];
+    s.tuer.offen = g.tuer.0;
+    s.tuer.auf = g.tuer.1;
+    s.tuer.aufgeschlossen = g.tuer.2;
+    for k in 0..2 {
+        let iso = fluegel_iso(&s.orte, k, s.tuer.auf);
+        s.sim.set_iso(s.tuer.koerper[k], iso);
+        s.sim.set_velocity(s.tuer.koerper[k], Vec3::ZERO, Vec3::ZERO);
+    }
+    let (iso, lin, ang, gang, frei) = g.auto;
+    s.sim.set_iso(s.wagen.koerper, iso);
+    s.sim.set_velocity(s.wagen.koerper, lin, ang);
+    s.wagen.gang = gang;
+    s.wagen.frei = frei;
+    s.sim.set_vehicle_input(s.wagen.fahrzeug, VehicleInput { throttle: 0.0, brake: 0.0, steer: 0.0, gear: gang, handbrake: if g.modus == Modus::ZuFuss { 1.0 } else { 0.0 } });
+    s.meldung = g.meldung;
+    s.gespraech = g.gespraech;
+    s.hinweis = None;
+    s.ereignisse.clear();
+    let ziel = match s.modus {
+        Modus::ZuFuss => crate::spiel::schulter(s.figur.position, s.kamera.yaw),
+        Modus::ImAuto => iso.pos + Vec3::new(0.0, 0.9, 0.0),
+    };
+    s.kamera.target = ziel;
+    Ok(())
+}

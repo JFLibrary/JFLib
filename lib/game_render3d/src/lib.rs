@@ -23,7 +23,9 @@
 //                      matrices, joint_palette) for render3d's skinning on the GPU (skinned.rs)
 //   (GAME2 wave 3a) CellScene   the cells of lib/game's Streamer in a scene: the pack's KTX2 textures on Assets (BC7 up as it
 //                      is on a renderer with compressed textures, else decoded on the loader's thread), a cell's meshes and
-//                      instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs)
+//                      instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs); (GAME2 wave
+//                      4b) the cells' levels of detail (CellLods, set_lods), a byte budget for textures per update, the
+//                      texture arrays' room made before streaming (reserve_textures)
 //
 // Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 // same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`

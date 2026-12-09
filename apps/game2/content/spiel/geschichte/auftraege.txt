@@ -1,0 +1,8 @@
+# Die Aufträge (Spiel 2, Welle 4a): lib/game, story/quest.rs.  Ein Schritt ist erledigt, wenn seine Bedingung gilt; der
+# letzte wartet auf "advance" (Kutscher Lindner nimmt seine Uhr zurück, lindner.txt), dann die Belohnung: 3,50 Mark.
+quest taschenuhr "Die Taschenuhr des Kutschers"
+  step oeffnen "Öffne die Taschenuhr an der Werkbank." when flag(uhr.offen)
+  step feder "Hole eine Zugfeder aus dem Schubladenschrank." when has(zugfeder)
+  step einsetzen "Setze die Zugfeder an der Werkbank ein." when flag(uhr.repariert)
+  step zurueck "Bring Kutscher Lindner seine Uhr zurück."
+  reward earn 350; set ruf.uhrmacher

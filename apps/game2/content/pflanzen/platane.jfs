@@ -1,0 +1,13 @@
+// Ein Platane als eigenes Modell (Spiel 2, Welle 4b).  modeltool platane.jfs --beauty --tex 1024 [--param samen=2]
+let arten = import("arten.jfs")
+let baum = import("baum.jfs")
+model.name("Platane")
+arten.materialien()
+let samen = params.get("samen", 1)
+for t in baum.bauen("platane", samen) {
+  model.add(t.m, t.mat, t.name)
+}
+model.budget(36000)
+model.expect_fit()
+model.camera("nah", [9.0, 2.0, 10.5], [0, 7.0, 0], 50)
+model.camera("fern", [28.0, 4.0, 32.0], [0, 8.0, 0], 40)

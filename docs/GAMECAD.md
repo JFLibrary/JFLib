@@ -92,7 +92,7 @@ Stelle rot umkreist, die beiden beteiligten Dinge orange und blau, wie auf den P
 | GC3 Ableitungen | Straßenflächen mit Kreuzungen, Blöcke, Parzellen, Brücken; die Geometrie allgemein in `lib/geom` |
 | GC4 3D-Vorschau | Baukörper in `render3d` |
 | GC5 Gelände | Höhenpunkte und Höhenlinien; Tal, Schlossberg, Flussbett; daraus das Höhenfeld von Spiel 2 |
-| GC6 Anbindung | die Module der Stadt bauen aus dem Plan; `modeltool` baut die ganze Stadt; Zellen (Welle 3a) |
+| GC6 Anbindung | die Module der Stadt bauen aus dem Plan; `modeltool` baut die ganze Stadt; Zellen (Welle 3a). **Gebaut** (Welle 4c, 09.12.2026): siehe „Stand GC6“ am Ende |
 | GC7 Handy | später und ohne Eile (der Nutzer am 08.12.2026: erst einmal unwichtig) |
 
 ## Jetzt (08.12.2026)
@@ -550,3 +550,50 @@ offen), `stil_register_*.png`, `stil_menue_parzelle.png`, `stil_backstage_*.png`
 Nicht nachgebaut: das Anpassen des Schnellzugriffs (JFDiagrammers ▾ mit seiner Liste, gespeichert in seinen
 Einstellungen; GameCAD hat noch keine), Dialogstarter in den Gruppen (GameCAD hat keine Dialoge dafür), der
 Zoom-Schieber der Statusleiste (der Maßstab in Metern je Pixel passt zu einem Plan besser).
+
+## Stand GC6: die Stadt aus dem Plan (09.12.2026)
+
+Welle 4c von Spiel 2 ([GAME2.md](GAME2.md), „Welle 4c“), Zweig `claude/g2w4-stadt2` (Basis 7c2477674), noch nicht gemergt.
+Entschieden vom Nutzer am 08.12.2026: Stadt 2 wird direkt aus dem Plan „Entwurf 2“ gebaut, der Plan ist die eine Wahrheit
+für die Lage, der Markt zieht auf den Plan; das Gelände (GC5) kommt später, bis dahin liegt die Stadt flach und der Fluss
+in einem Bett darin.
+
+**Die Anbindung.** Die Module der Stadt (`apps/game2/content/stadt`) lesen `citymap.jfs`, den Export des Entwurfs 2; der
+alte Plan des Marktviertels in JFScript (`plan_markt.jfs`) ist weg. Die Datei liegt bei der Stadt und wird mit
+`gamecad --export apps/gamecad/plans/entwurf_2.citymap apps/game2/content/stadt/citymap.jfs` neu geschrieben; die Gruppe
+`town` von `gamecad --check` schlägt fehl, wenn sie nicht der Export des Entwurfs ist.
+
+**Was der Export dazu ableitet** (`src/town.rs`, Version 1 des Exports wächst nur): je Parzelle ihre Vorderseite als Zug,
+ihre Hausnummer und die Bauplätze ihrer Häuser (Rechtecke an der Front, die in die Parzelle passen; an Biegungen schmaler
+oder flacher; über 14,5 m geteilt; was an den Seiten liegt: ein Haus, auch ein Sonderbau, eine Ecke, nichts); je Punkt der
+Boden, auf dem er steht; je Haltestelle der Platz ihres Schilds; die Zellen der Stadt (128 m wie die Zellen von Spiel 2,
+11 x 6 Zellen von -7,-4 bis 3,1); je Zelle ihr Boden nach Art (Fahrbahnen und die Mitte der Plätze, auf die eine Straße
+mündet, 15 cm unter Gehwegen, Gassen, Wegen, Höfen, Grün, Gleisen, Land; Wasser) auf den Millimeter, der jede Zelle genau
+einmal füllt; die Bordsteine und Ufer je Zelle; die Masten der Straßenbahn neben dem Gleis, 1,5 m vor den Häusern (wo der
+Gehweg schmal ist, bis 6 m weiter oder zurück, sonst 1,2 m: dort ein kürzerer Mast; auf Brücken auf ihrem Gehweg, 1 m innen
+an der Brüstung); Bäume in Parks (alle 16 m), auf dem Friedhof (11 m) und in Gärten (9 m), nicht auf Sonderbauten und nicht
+neben den Bäumen des Plans. Die Fahrbahnen sind ein eigenes Netz aus den Straßen allein (Fahrbahnbreite, Eckradius plus Gehweg: der
+Bordstein läuft parallel zur Ecke des Blocks), Plätze bekommen 2,5 m Gehweg an ihrem Rand, Straßen laufen über ihn auf das
+Pflaster. Ringe, die sich nach dem Runden berühren, liegen 1 mm auseinander, Splitter zwischen den Flächen gehen an die
+Höfe, Nadeln fallen weg (sonst gäbe eine Platte Kanten mit vier Flächen).
+
+**Entwurf 2 geändert, wie man ihn in GameCAD ändert** (die Datei von Hand bzw. mit einem Skript, dann `--derive`, 0
+Befunde, leitet sich zu sich selbst ab): der Sonderbau der Uhrmacherei ist jetzt die Fläche der vier Häuser der Stilprobe
+(27,4 x 10 m) an der Ecke der Südseite des Markts zur Hafnergasse; die Hafnergasse beginnt dafür 7 m weiter östlich am
+Markt und läuft an der Seite des Eckhauses entlang (Eckradius 0); die Apotheke am Markt (jetzt aus Sandstein) und die
+Metzgerei Vogt sind auf abgeleiteten Parzellen neu benannt, Kolonialwaren Seidel ist verputzt. 1153 Objekte, 37 Blöcke,
+890 Parzellen (851 abgeleitet).
+
+**Zahlen**: 919 Bauplätze auf 824 Parzellen (16 sind Höfe), 50 Parzellen zu schmal für ein Haus (ihre Front ist dann ein Zwickel oder bleibt
+Hof); 66 Zellen mit 252 Flächen und 132 Linien (Bordsteine und Ufer); 37 Masten, 8 Schilder, 680 Bäume; der Export 1,05 MB (vorher 0,56 MB),
+in 0,4 bis 0,9 s.
+
+**Tests**: `gamecad --check` 218 von 218 (neu die Gruppe `town`, 17 Prüfungen: jeder Bauplatz so breit wie ein Haus, tief
+genug, in seiner Parzelle, keiner über einem anderen, Nachbarn und Ecken, jede Nummer einmal an ihrem Weg, der Boden füllt
+jede Zelle (auf 10 m² genau: was 1 mm auseinander liegt), die Arten des Bodens, Bordsteine mit der Fahrbahn links (höchstens
+2 % ohne), Ufer mit dem Wasser links, Masten neben dem Gleis, ein Schild je Haltestelle, Bäume, kein Bauplatz auf einem Weg, einem Platz, den Gleisen
+oder im Wasser, die Datei der Stadt ist der Export, JFScript liest die neuen Abschnitte); im Test `export` hat jede Haltestelle jetzt ihr Schild.
+
+**Offen**: das Gelände (GC5) mit den Höhen der Straßen; Parkplätze als Punkte (GameCAD kennt keine); Splitter zwischen den
+Flächen gehen an die Höfe statt an den richtigen Nachbarn; einige Bordsteine (16 von 1 081 Stücken) liegen an Fugen zweier
+Fahrbahnen statt am Rand; die Bauplätze sind Rechtecke (an Biegungen Zwickel dazwischen).

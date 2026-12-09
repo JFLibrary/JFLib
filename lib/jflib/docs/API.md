@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -131,7 +131,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/bvh.rs](#geomsrcbvhrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs) · [src/simplify.rs](#geomsrcsimplifyrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
   <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/rendezvous.rs](#netchansrcrendezvousrs) · [src/seal.rs](#netchansrcsealrs) · [src/host.rs](#netchansrchostrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
@@ -23008,6 +23008,13 @@ LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgs ...
 TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
 HDR_WGSL: &str = include_str!("hdr.wgsl")
 FS_LOOK_SPV: &[u32] = spv::FS_LOOK
+/// (GAME2 wave 4b) impostors: draw.wgsl's vertex shaders and fragment shaders, look.wgsl's of the picture of style 1
+VS_IMPOSTOR_SPV: &[u32] = spv::VS_IMPOSTOR
+FS_IMPOSTOR_SPV: &[u32] = spv::FS_IMPOSTOR
+VS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::VS_IMPOSTOR_SHADOW
+FS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::FS_IMPOSTOR_SHADOW
+FS_LOOK_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR
+FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR
 FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK
 FS_LOOK_SPLIT_SPV: &[u32] = spv::FS_LOOK_SPLIT
 FS_LOOK_SPLIT_MASK_SPV: &[u32] = spv::FS_LOOK_SPLIT_MASK
@@ -23222,6 +23229,15 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`fn add_mesh(&mut self, m: &MeshData) -> Result<MeshId>`**
   a mesh into the pools (they grow; nothing waits).  The vertices must be there in equal numbers, the
   indices in threes and in range, positions finite.
+- **`fn add_impostor(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId>`**
+  (GAME2 wave 4b) an impostor (impostor::bake) as a mesh: its two atlases as textures (albedo sRGB, normals linear, trilinear),
+  a quad of four vertices that carry the impostor (draw.wgsl: the sphere's centre and radius, the corner, the frames a
+  side, the texture words); its sphere the baked one.  An instance of it, or a mesh's detail level that names it, is drawn
+  facing the camera with the pictures of the four directions around the view, lit like a mesh (its instance's material
+  gives the lights' response, matte); its lists are MASK lists (the pictures' coverage).  remove_mesh takes the textures
+  with it.  Invalid for a bake whose atlases do not hold frames \* size squared texels or whose sphere is not finite
+- **`fn is_impostor(&self, mesh: MeshId) -> bool`**
+  (GAME2 wave 4b) whether a mesh is an impostor (add_impostor)
 - **`fn remove_mesh(&mut self, id: MeshId) -> Result<()>`**
   (G7f) a mesh goes: its id is invalid from now on, its vertices and indices are used again (once the frames that may
   still draw it are done, store.rs), its place gets the next mesh with a new id.  Invalid for a mesh the renderer does
@@ -23254,8 +23270,13 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   ktx2::Ktx2::levels): BC7 blocks go into BC7 arrays as they are and are decoded on the CPU into RGBA8 arrays (the
   same texels: BC7 decodes exactly); RGBA8 levels go into RGBA8 arrays as they are and are encoded into BC7 arrays.
   No resampling and no mip levels of its own (add_texture's)
-- **`fn compressed_textures(&self) -> bool`**
+- **`fn reserve_textures(&mut self, size: u32, srgb: bool, layers: u32) -> Result<()>`**
   (GAME2 wave 3a) the texture arrays are BC7 (RendererDesc::compressed_textures on a device with BC textures)
+  (GAME2 wave 4b) room for `layers` textures of `size` texels (128 ..= 2048, a power of two) in one colour space, made
+  now: an array grows by copying every layer it holds, so a stream of textures that grows it several times stalls a
+  frame each time (a world's textures can be reserved before they stream in).  Invalid for another size; nothing when
+  there is room; at most the device's array layers
+- **`fn compressed_textures(&self) -> bool`**
 - **`fn remove_texture(&mut self, id: TextureId) -> Result<()>`**
   (G7f) a texture goes: its id is invalid from now on, its layer is used again by the next texture of its class and
   colour space (the arrays do not shrink).  Invalid for a texture the renderer does not have and one that a material
@@ -23450,6 +23471,76 @@ SkinnedFigure: from an anim pose).  upload draws such a node as any other, in it
   (or its largest joint + 1), the materials those of `imported` (upload of the same document; glTF's default material where
   a primitive has none).  The nodes of `scene` (None: the file's) with a skin come back as figures.  Left out with a note: a
   primitive whose skin has more than SKIN_JOINTS_MAX joints.  Errors as add_skinned_mesh's
+
+### `render3d/impostor.rs`
+
+Source: [`lib/render3d/impostor.rs`](../../../lib/render3d/impostor.rs)
+
+```text
+impostor -- (GAME2 wave 4b) impostors: a mesh (or the parts of a tree) baked into pictures from a hemisphere of directions,
+drawn far away as one quad facing the camera (draw.wgsl vs_impostor, the fragment shaders after it; docs/RENDER3D.md
+"Impostoren").
+
+  bake(&parts, frames, size)        on the CPU: frames x frames pictures of `size` texels on a hemi-octahedral grid of
+                                    directions (the upper hemisphere: a tree is seen from the side and above), each an
+                                    orthographic view of the parts' sphere along its direction: albedo (sRGB, alpha the
+                                    coverage of 2 x 2 samples per texel), normals in the parts' frame (0 ..= 1; alpha the
+                                    depth), MASK parts with their holes; empty texels take the colour of the nearest covered
+                                    ones (bilinear filtering at an edge fetches no black)
+  Renderer::add_impostor(&bake)     both atlases as textures, a quad of four vertices carrying the impostor (lib.rs): a mesh
+                                    like any other for instances and detail levels (the last level of a tree), its lists
+                                    drawn by the impostor pipelines
+
+The directions: a point p of the square -1 ..= 1 is the direction (a, 1 - |a| - |b|, b) normalized with a = (p.x + p.y) / 2,
+b = (p.x - p.y) / 2; frame (i, j) is p = (i, j) / (frames - 1) * 2 - 1.  A frame's camera looks along -d with right =
+normalize(y x d) (x x d for d along y) and up = d x right; a point q (relative to the centre, in units of the radius) is at
+(q.right, -q.up) / 2 + 1/2 of the frame's picture (rows from the top).  The shaders use the same conventions.
+Deterministic: + - * / and square roots in f32 and f64, the same bytes on every target.
+```
+
+- **`struct ImpostorPart<'a>`**
+  a part of what an impostor shows: triangles with normals and uv in the parts' common frame, its colour (linear RGBA) times
+  an optional texture (RGBA, sRGB colour, repeating, sampled nearest), below `alpha_cutoff` a hole (MASK)
+  - `positions: &'a [[f32; 3]]`
+  - `normals: &'a [[f32; 3]]`
+  - `uvs: &'a [[f32; 2]]`
+  - `indices: &'a [u32]`
+  - `base_color: [f32; 4]`
+  - `texture: Option<TextureData<'a>>`
+  - `alpha_cutoff: Option<f32>`
+
+- **`struct ImpostorBake`**
+  the baked pictures of an impostor (bake): `frames` x `frames` pictures of `size` texels in two square atlases of
+  frames \* size texels (rows from the top, 4 bytes a texel), the sphere they show (centre and radius in the parts' frame)
+  - `frames: u32`
+  - `size: u32`
+  - `albedo: Vec<u8>` -- sRGB colour, alpha the coverage
+  - `normal: Vec<u8>` -- the normal in the parts' frame as n / 2 + 1/2, alpha the depth toward the camera (0 the far side of the sphere, 1 the near)
+  - `center: [f32; 3]`
+  - `radius: f32`
+
+**`impl ImpostorBake`**
+
+- **`fn atlas(&self) -> u32`**
+  the side of the atlases in texels
+
+```rust
+/// the most frames a side and texels a frame (an atlas of at most 2048 texels: render3d's largest class)
+IMPOSTOR_ATLAS_MAX: u32 = 2048
+```
+
+- **`fn hemi_oct_dir(px: f64, py: f64) -> [f64; 3]`**
+  the direction of a point of the square (see the module header)
+
+- **`fn frame_axes(d: V3) -> (V3, V3)`**
+  a frame's camera: (right, up) across its direction d
+
+- **`fn frame_dir(i: u32, j: u32, frames: u32) -> V3`**
+  the direction of frame (i, j) of `frames` a side
+
+- **`fn bake(parts: &[ImpostorPart], frames: u32, size: u32) -> Option<ImpostorBake>`**
+  the impostor of `parts`: `frames` x `frames` pictures of `size` texels (frames 2 ..= 32, frames \* size at most
+  IMPOSTOR_ATLAS_MAX, size at least 8); None for nothing to bake (no triangles) or sizes out of range
 
 ### `render3d/ktx2.rs`
 
@@ -24146,6 +24237,24 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (G5d) the camera's occlusion test against a depth pyramid in two phases (docs/RENDER3D.md "Verdeckung"): true
   at first.  It runs when the depth attachment can be sampled (the renderer's own can) and culling is on
 - **`fn occlusion(&self) -> bool`**
+- **`fn set_lod_fade(&mut self, band: f32)`**
+  (GAME2 wave 4b) the detail levels cross-fade (docs/RENDER3D.md "Detailstufen überblenden"): an instance whose projected
+  size lies within `band` (a share, 0 to 1) above a level's threshold is drawn with both levels, the finer one in the
+  pixels of a fixed 8 x 8 pattern the coarser one leaves out, the coarser one's share growing toward its threshold; below
+  it only the coarser level, as without a band.  Fading instances draw through the MASK pipelines of their lists' meshes
+  (lists made here, with room for them); the shadow cascades take the camera's level as without a band.  0 (the
+  default): no fade, every picture as before.  Not for blended materials, the viewmodel or a scene of 2^24 slots or more
+  (they switch at the threshold)
+- **`fn lod_fade(&self) -> f32`**
+  (GAME2 wave 4b) the band of the detail levels' cross-fade (0: none)
+- **`fn set_shadow_casters(&mut self, on: bool)`**
+  (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see
+  (docs/RENDER3D.md "Werfer der Schatten"): the camera's view swept toward the sun as up to 12 planes, each caster's
+  sphere grown by what the filters of its cascade reach (the normal's offset, PCF, the soft shadows' search); exact:
+  what is left out shadows no pixel, the picture stays the same, the cascades draw less.  false (the default): every
+  caster in a cascade's box, as before
+- **`fn shadow_casters(&self) -> bool`**
+  (GAME2 wave 4b) whether the cascades test their casters against the swept view
 - **`fn late_buffers(&self) -> (&Buffer, &Buffer)`**
   (G5d; tests, tools) phase 2's draw records and visible list after a frame (laid out as draws_buffer and
   visible_buffer, which hold phase 1's with the occlusion test)
@@ -87628,7 +87737,9 @@ instances of a render3d scene, only what changed is written, the scene's origin 
                      matrices, joint_palette) for render3d's skinning on the GPU (skinned.rs)
   (GAME2 wave 3a) CellScene   the cells of lib/game's Streamer in a scene: the pack's KTX2 textures on Assets (BC7 up as it
                      is on a renderer with compressed textures, else decoded on the loader's thread), a cell's meshes and
-                     instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs)
+                     instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs); (GAME2 wave
+                     4b) the cells' levels of detail (CellLods, set_lods), a byte budget for textures per update, the
+                     texture arrays' room made before streaming (reserve_textures)
 
 Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -87761,6 +87872,26 @@ TEXTURES_PER_UPDATE: u32 = 4
   a texture of the pack in RGBA8 (an Asset): a BC7 file decoded on the loader's thread, for a renderer without compressed
   textures
 
+- **`struct CellLods`**
+  (GAME2 wave 4b) a cell's levels of detail (`cells/X_Z.lod` beside its cell file, CellLods::path): per mesh of the cell
+  that has levels, its index and its levels, each another mesh of the cell (or none) and the projected size below which it
+  shows (render3d::Lod).  A world baked with levels (modeltool --zellen --stufen) has one per cell; CellScene::set_lods makes
+  a scene read them.  The file: "JFCLOD01", the count of meshes, per mesh its index, its count of levels, per level the mesh
+  (u32::MAX: none) and the size (f32 bits), little-endian
+  - `meshes: Vec<(u32, Vec<(Option<u32>, f32)>)>`
+
+**`impl CellLods`**
+
+- **`fn path(id: CellId) -> String`**
+  the file of a cell's levels beside the pack
+- **`fn encode(&self) -> Vec<u8>`**
+- **`fn decode(b: &[u8]) -> core::result::Result<CellLods, String>`**
+  the bytes of a file -> its levels (never panics: a wrong magic, a short file, more than render3d::LODS_MAX levels, a
+  size not finite or not above 0, sizes that do not fall, or bytes left over: Err)
+
+- **`struct CellLodsAsset(pub CellLods)`**
+  (GAME2 wave 4b) a cell's levels as an Asset
+
 - **`fn sampling(bits: u8) -> Sampling`**
   a render3d Sampling from the pack's byte (cellfile::TexSlot)
 
@@ -87788,10 +87919,25 @@ TEXTURES_PER_UPDATE: u32 = 4
   the pack's materials and textures for `renderer` (its textures read as `loading` says, beside the pack in `base`)
 - **`fn set_textures_per_update(&mut self, n: u32)`**
   at most this many textures go up per update (TEXTURES_PER_UPDATE unless set; 0: all that are ready)
+- **`fn set_bytes_per_update(&mut self, bytes: u64)`**
+  (GAME2 wave 4b) at most about this many bytes of textures go up per update (their levels as the files hold them; 0, the
+  default: no limit but the count of set_textures_per_update).  A texture always goes when none has this update, so a
+  large one is not held back: 4 textures of 1024 texels in one frame took 36 ms (docs/GAME2.md, wave 3a); a budget of
+  one such texture spreads them over frames
+- **`fn reserve_textures(&self, r: &mut Renderer, size: u32) -> Result<()>`**
+  (GAME2 wave 4b) room for every texture of the pack in the renderer's arrays now, if they are all `size` texels square
+  (the bake's --tex): the arrays grow once here instead of several times while cells stream in (Renderer::reserve_textures)
+- **`fn set_lods(&mut self, on: bool)`**
+  (GAME2 wave 4b) the cells' levels of detail (a world baked with them: CellLods beside each cell): a cell shown after
+  this waits for its file too and sets its meshes' levels (Renderer::set_lods) when it goes into the scene; a file that
+  cannot be read leaves the cell without levels.  false (the default): no levels are read
 - **`fn pack(&self) -> &Pack`**
   the pack it draws
 - **`fn is_shown(&self, id: CellId) -> bool`**
   a cell is in the scene
+- **`fn cell_meshes(&self, id: CellId) -> &[MeshId]`**
+  (GAME2 wave 4b) the meshes a shown cell put on the renderer, in the order of its file (its levels of detail among
+  them); empty for a cell that is not shown
 - **`fn instances(&self, id: CellId) -> &[InstanceId]`**
   the instances of a shown cell
 - **`fn texture(&self, t: u32) -> Option<TextureId>`**
@@ -88094,6 +88240,9 @@ built from primitives, profiles and operations, checked, the same bits on every 
                  summing to 1) by bone heat with visibility, rules per region (only these bones, fixed to one),
                  transfer to another mesh by the closest point, linear blend skinning for pictures and checks
   shape          (GAME2 wave 2c) copies along a path, jitter of the points, a bend about Z; an ellipse profile
+  simplify       (GAME2 wave 4b) fewer triangles for levels of detail: half-edge collapses on the points by quadric
+                 error, borders and seams (UV, hard edges) slide along themselves or stay, small pieces dropped, the
+                 surface kept a surface; a chain of levels; the sampled distance between two surfaces
   math           Vec3, Aabb, Affine in f64; sqrt correctly rounded, sin / cos / atan2 from rt's portable
                  math, sin_cos_deg exact at multiples of 90 degrees
 
@@ -89587,6 +89736,25 @@ ROCK: usize = 3
 - **`fn noise2(x: f64, z: f64, seed: u32) -> f64`**
   value noise on the integer lattice, -1 .. 1, faded between the four corners
 
+### `geom/src/bvh.rs`
+
+Source: [`lib/geom/src/bvh.rs`](../../../lib/geom/src/bvh.rs)
+
+```text
+bvh -- (GAME2 wave 2c) a bounding volume hierarchy over a mesh's triangles for skin.rs: whether a segment
+crosses the surface (is a bone visible from a point) and the closest point of the surface (weights carried
+from one mesh to another).  Built by splitting at the median of the triangles' middles along the longest axis
+of their box (sorted with the triangle as the tie-break), so the tree and every answer are the same on every
+target.
+```
+
+**`impl crate::Mesh`**
+
+- **`fn closest_points(&self, points: &[Vec3]) -> Vec<(Vec3, Vec3, f64)>`**
+  (GAME2 wave 4b, follow-up) for each point the closest point of the mesh's surface: (that point, the outward normal of
+  its triangle (from the winding), the distance).  One hierarchy for all points; ties go to the lower triangle, so the
+  answers are the same on every target.  Empty for a mesh without triangles
+
 ### `geom/src/subdiv.rs`
 
 Source: [`lib/geom/src/subdiv.rs`](../../../lib/geom/src/subdiv.rs)
@@ -89983,6 +90151,74 @@ SLIVER_RATIO: f64 = 1e-7
   chamfered at 45 degrees by `bevel` (0: square edges): normals smooth across edges flatter than `smooth_deg`
   (0: flat), UV by box projection in metres.  An empty fill gives an empty mesh.  Err for a depth not above 0, a
   chamfer not below the depth, or an inset that does not fit ([`Fill::inset`]).
+
+### `geom/src/simplify.rs`
+
+Source: [`lib/geom/src/simplify.rs`](../../../lib/geom/src/simplify.rs)
+
+```text
+simplify -- (GAME2 wave 4b) fewer triangles for levels of detail: half-edge collapses on the points of a mesh (its
+topology), chosen by the quadric error of Garland and Heckbert (1997), in passes as meshoptimizer's simplifier makes
+them.  A collapse moves a point onto a neighbour; every vertex of the point takes the matching vertex of the
+neighbour, so positions, normals and UV of what stays are the original's (no new values, nothing interpolated).
+
+  Point kinds      by the edges at a point: an edge of one triangle is a border, an edge whose two triangles use other
+                   vertices of its points (a UV seam, a hard edge) a seam, more than two triangles or both in one
+                   direction complex.  A point with no such edge and one vertex is free and may go to any neighbour; a
+                   point on two border edges slides along the border, one on two seam edges with two vertices along the
+                   seam (each of its vertices onto the one on its side); every other point (a corner of seams, a border
+                   meeting a seam, a fan, a cone's tip with a normal per face) stays where it is.  Options lock borders
+                   (meshes that meet another along their border: a material's part next to another's) or seams.
+  Error            each point's quadric: the planes of its triangles weighted by area, borders and seams with a plane
+                   across the edge (so a border or a seam keeps its line); the error of a collapse is the root of the
+                   summed quadric at the target over the summed area, metres; a pass collapses the cheapest first and
+                   stops at the target count or the largest error allowed.
+  Validity         the link condition on points (no edge of the result where none should be: the surface stays a
+                   surface, a closed one closed), no triangle turned by more than about 75 degrees or to nothing.
+  Pieces           connected pieces smaller than a size (the diagonal of their box) may go first, whole: at a distance
+                   a screw is nothing, and no collapse makes a box smaller.
+
+Deterministic: + - * / and the correctly rounded square root in f64, every sort with a unique key, no hashing; the
+same mesh and options give the same bits on every target.  deviation() measures what a simplification changed
+(the largest distance of samples of one surface from the other, through bvh.rs), for tests and for choosing the
+distance at which a level may show.
+```
+
+- **`struct Options`**
+  How a mesh is simplified: [`Options::new`] with the target, then the fields.
+  - `target: usize` -- stop when the mesh has this many triangles or fewer
+  - `max_error: f64` -- never make a collapse whose error is above this (metres); `f64::INFINITY`: the target alone decides
+  - `drop_below: f64` -- drop connected pieces whose box has a smaller diagonal than this (metres) before anything else; 0 keeps every piece
+  - `lock_border: bool` -- points on a border never move (true for meshes that meet another along their border); false: they slide along it
+  - `lock_seams: bool` -- points on a seam (UV, hard edge) never move; false: they slide along it
+
+**`impl Options`**
+
+- **`const fn new(target: usize) -> Options`**
+  down to `target` triangles, any error, every piece kept, borders and seams sliding along themselves
+
+- **`struct Simplified`**
+  What [`simplify`] made.
+  - `mesh: Mesh` -- the mesh: the vertices that stay, renumbered in the order the triangles first use them; points as they were
+  - `error: f64` -- the largest error of a collapse made (metres; 0 when none was made)
+  - `dropped: usize` -- pieces dropped for their size, and their triangles
+  - `dropped_triangles: usize`
+  - `collapses: usize` -- collapses made, passes over the mesh
+  - `passes: usize`
+
+- **`fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error>`**
+  `m` with fewer triangles (see the module header).  Err for a mesh whose arrays do not fit together.
+
+- **`fn deviation(a: &Mesh, b: &Mesh) -> f64`**
+  The largest distance (metres) from samples of `a`'s surface (its vertices, the middles of its edges and triangles) to
+  `b`'s surface; `deviation(a, b).max(deviation(b, a))` is the two-sided distance a simplification moved the surface
+  (sampled).  0 for an empty `a`, infinity for an empty `b`.
+
+- **`fn lod_chain(m: &Mesh, ratios: &[f64], o: &Options) -> Result<Vec<Simplified>, Error>`**
+  A chain of levels of detail of `m`: for each ratio in `ratios` (falling, each in (0, 1]: the share of `m`'s triangles a
+  level keeps) a simplification of the level before, with the options' other fields (`target` is set per level, the
+  errors add up: each level's error is the sum of the errors so far).  A level that could not get below the one before
+  ends the chain.
 
 ## netchan
 

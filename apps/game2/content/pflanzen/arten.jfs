@@ -1,0 +1,75 @@
+// Die Arten der Pflanzen (Spiel 2, Welle 4b): Bäume einer Flussstadt um 1912 und ihre Maße, Büsche, Hecken, Gras; dazu ihre
+// Materialien (die erzeugten Texturen von modeltool: bark, foliage, leaves, grass; texgen_pflanzen.rs).
+//
+//   art(name)        die Maße einer Baumart: hoehe (m), stamm_h (bis zum Ansatz der Krone), stamm_r, krone_r, ballen (wie
+//                    viele), ballen_r (Anteil des Kronenradius), ballen_h (Stauchung), unten (wie weit die Ballen die Schale
+//                    hinab reichen: 1 oben, -1 unten), aeste (Hauptäste), biege (wie weit sich ein Ast hebt, Anteil seiner
+//                    Länge), lappen (Wurzeln um den Fuß), karten (Blattkarten je Ballen), karte (ihre Größe, m), fruechte
+//                    (je Ballen), frucht_r
+//   materialien()    alle Materialien der Pflanzen festlegen
+//   NAMEN            die Baumarten
+//
+// Maße nach Bäumen in Alleen und Gärten (ausgewachsen, nicht die größten): Linde 16 m, Rosskastanie 15 m, Platane 18 m,
+// Apfel 5,5 m, Birne 8 m; die Kronen etwas kompakter als in der Natur, wie es der Stil der Stadt will.
+
+let NAMEN = ["linde", "kastanie", "platane", "apfel", "birne"]
+
+let _ARTEN = {
+  // Winterlinde: eiförmige, dichte Krone, glatte bis längsrissige graue Rinde, kleine herzförmige Blätter
+  linde: {name: "linde", hoehe: 16.0, stamm_h: 3.8, stamm_r: 0.42, krone_r: 4.4, ballen: 28, ballen_r: 0.4, ballen_h: 0.9, unten: -0.75,
+          aeste: 6, biege: 0.18, lappen: 5, karten: 22, karte: 1.2, fruechte: 0, frucht_r: 0.0},
+  // Rosskastanie: breite, gewölbte Krone, große Blätter, dunkle, schuppige Rinde
+  kastanie: {name: "kastanie", hoehe: 15.0, stamm_h: 3.2, stamm_r: 0.36, krone_r: 6.2, ballen: 24, ballen_r: 0.43, ballen_h: 0.72, unten: -0.4,
+             aeste: 7, biege: 0.22, lappen: 6, karten: 20, karte: 1.4, fruechte: 0, frucht_r: 0.0},
+  // Platane: hohe, offene Krone (weniger, größere Ballen), Rinde in Platten (Oliv, Creme, Grau)
+  platane: {name: "platane", hoehe: 18.0, stamm_h: 4.8, stamm_r: 0.34, krone_r: 6.4, ballen: 18, ballen_r: 0.4, ballen_h: 0.78, unten: -0.45,
+            aeste: 6, biege: 0.12, lappen: 5, karten: 24, karte: 1.3, fruechte: 0, frucht_r: 0.0},
+  // Apfel: niedriger, knorriger Stamm, runde Krone mit hängenden Ästen, rote Äpfel
+  apfel: {name: "apfel", hoehe: 5.6, stamm_h: 1.5, stamm_r: 0.14, krone_r: 2.7, ballen: 13, ballen_r: 0.48, ballen_h: 0.78, unten: -0.6,
+          aeste: 5, biege: 0.1, lappen: 4, karten: 16, karte: 0.7, fruechte: 4, frucht_r: 0.045},
+  // Birne: schlanke, hochovale Krone, grüngelbe Birnen
+  birne: {name: "birne", hoehe: 8.0, stamm_h: 1.9, stamm_r: 0.16, krone_r: 2.3, ballen: 14, ballen_r: 0.5, ballen_h: 1.15, unten: -0.55,
+          aeste: 5, biege: 0.14, lappen: 4, karten: 16, karte: 0.7, fruechte: 3, frucht_r: 0.05},
+}
+
+/// die Maße einer Baumart (ein Name aus NAMEN)
+fn art(name) {
+  let a = _ARTEN[name]
+  assert(a != nil, "arten.art: keine Baumart \"${name}\" (es gibt: ${NAMEN})")
+  return a
+}
+
+let _MATERIAL = [
+  // Rinde
+  ["rinde_linde", {texture: "bark", color: "#6c665c", color2: "#2e2a26", tile: 1.0, wear: 0.35, count: 11, seed: 1}],
+  ["rinde_kastanie", {texture: "bark", color: "#5a4c41", color2: "#261e19", tile: 1.0, wear: 0.4, count: 8, seed: 2}],
+  ["rinde_platane", {texture: "bark", color: "#9c9a78", tile: 1.6, wear: 0.2, count: 1, seed: 3}],
+  ["rinde_apfel", {texture: "bark", color: "#5e5146", color2: "#2a221c", tile: 0.6, wear: 0.55, count: 7, seed: 4}],
+  ["rinde_birne", {texture: "bark", color: "#4a4038", color2: "#1f1915", tile: 0.6, wear: 0.4, count: 13, seed: 5}],
+  ["rinde_busch", {texture: "bark", color: "#6a5c4c", color2: "#2e2620", tile: 0.4, wear: 0.3, count: 6, seed: 6}],
+  // Laub als Masse (deckend) und als Karten (ausgeschnitten)
+  ["laub_linde", {texture: "foliage", color: "#557532", color2: "#1d2c12", tile: 0.9, count: 9, seed: 1}],
+  ["blatt_linde", {texture: "leaves", color: "#5d7d36", tile: 1.2, count: 6, seed: 1}],
+  ["laub_kastanie", {texture: "foliage", color: "#47682a", color2: "#16240f", tile: 1.2, count: 5, seed: 2}],
+  ["blatt_kastanie", {texture: "leaves", color: "#4f7030", tile: 1.4, count: 4, seed: 2}],
+  ["laub_platane", {texture: "foliage", color: "#67853a", color2: "#22321a", tile: 1.1, count: 6, seed: 3}],
+  ["blatt_platane", {texture: "leaves", color: "#6c8a3d", tile: 1.3, count: 5, seed: 3}],
+  ["laub_apfel", {texture: "foliage", color: "#5b7c35", color2: "#1e2d13", tile: 0.6, count: 10, seed: 4}],
+  ["blatt_apfel", {texture: "leaves", color: "#62833a", tile: 0.7, count: 7, seed: 4}],
+  ["laub_birne", {texture: "foliage", color: "#4f7431", color2: "#1a2a12", tile: 0.6, count: 10, seed: 5}],
+  ["blatt_birne", {texture: "leaves", color: "#577a34", tile: 0.7, count: 7, seed: 5}],
+  ["laub_busch", {texture: "foliage", color: "#5c7a38", color2: "#1c2a14", tile: 0.5, count: 9, seed: 6}],
+  ["blatt_busch", {texture: "leaves", color: "#65843e", tile: 0.4, count: 7, seed: 6}],
+  ["laub_hecke", {texture: "foliage", color: "#4d6c2c", color2: "#18260f", tile: 0.5, count: 14, seed: 7}],
+  ["gras", {texture: "grass", color: "#6b8a3a", tile: 0.5, count: 26, seed: 8}],
+  // Früchte
+  ["frucht_apfel", {color: "#b83a24", roughness: 0.45}],
+  ["frucht_birne", {color: "#b8b04a", roughness: 0.5}],
+]
+
+/// alle Materialien der Pflanzen festlegen
+fn materialien() {
+  for d in _MATERIAL {
+    model.material(d[0], d[1])
+  }
+}

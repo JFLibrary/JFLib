@@ -1,0 +1,89 @@
+// Die ganze Stadt aus dem Plan (Spiel 2, Welle 4c, GameCAD GC6): die Altstadt des Entwurfs 2 mit dem Bahnhofsviertel, dem
+// Fluss und dem Schloßberg, gebaut von stadt_bau.jfs auf den Zellen von 128 m, die GameCAD als Stadt ausgibt
+// (citymap.jfs: town.cells).  Ein Lauf baut einen Block von Zellen (--param i0, k0, i1, k1; ohne: die Zelle des Markts),
+// denn die ganze Stadt sind etwa 20 Millionen Dreiecke, mehr als ein Lauf von modeltool machen darf: jedes Haus gehört
+// zu der Zelle, in der die Mitte seiner Front liegt, der Boden zu seiner Zelle.  Gebacken wird Zelle für Zelle:
+//   modeltool stadt.jfs --param i0=-3 --param k0=-1 --param i1=-3 --param k1=-1 --zellen OUT    (eine Zelle)
+//   python apps/game2/content/stadt/stadt_zellen.py MODELTOOL OUT                              (alle, mit Messung)
+// Je Zelle gelten Budgets für Dreiecke und Instanzen (unten); die Passung prüft jeden Lauf.
+
+let F = import("farben.jfs")
+let sb = import("stadt_bau.jfs")
+let sp = import("stadtplan.jfs")
+let einzel = import("einzel.jfs")
+
+model.name("Stadt 2: die Stadt aus dem Plan")
+F.all()
+
+let c = sp.plan.town.cells
+let i0 = int(params.get("i0", -3))
+let k0 = int(params.get("k0", -1))
+let i1 = int(params.get("i1", i0))
+let k1 = int(params.get("k1", k0))
+assert(i0 >= c.i0 && i1 <= c.i1 && k0 >= c.k0 && k1 <= c.k1, "Zellen ${i0},${k0} bis ${i1},${k1} liegen nicht in der Stadt (${c.i0},${c.k0} bis ${c.i1},${c.k1})")
+let B = sp.zellen_bereich(i0, k0, i1, k1)
+// (der Boden der Zellen daneben dazu: Häuser an der Grenze stehen mit Stufen und Vorsprüngen auf ihm; er zählt dort)
+let s = sb.bauen(B, {boden_rand: 8.0})
+
+// die Budgets je Zelle (Welle 3a: die Zelle mit den Häusern der Stilprobe hat 86 000 Dreiecke; die Stadt ist dichter)
+let BUDGET_DREIECKE = 3500000
+let BUDGET_INSTANZEN = 400
+print("Stadt: Zellen ${i0},${k0} bis ${i1},${k1}: ${s.haeuser} Häuser, ${s.zwickel} Zwickel, ${s.moebel} Möbel, ${s.baeume} Bäume")
+let bs = sb.baum_stat
+let arten = bs.arten.keys()
+arten.sort()
+print("Bäume: ${[a + " " + str(bs.arten[a]) for a in arten]}, Größe ${math.round(bs.s_min * 100) / 100} bis 1 (im Mittel ${bs.n > 0 ? math.round(bs.s_summe / bs.n * 100) / 100 : 0}), ${len(bs.weg)} nicht gebaut")
+let z = sb.zellen()
+let ks = z.keys()
+ks.sort()
+for k in ks {
+  let e = z[k]
+  let im_lauf = e.zelle[0] >= i0 && e.zelle[0] <= i1 && e.zelle[1] >= k0 && e.zelle[1] <= k1
+  print("Zelle ${k}: ${e.instanzen} Instanzen ${e.arten}, ${e.dreiecke} Dreiecke${im_lauf ? "" : " (Nachbar)"}")
+  if im_lauf {
+    assert(e.dreiecke <= BUDGET_DREIECKE, "Zelle ${k}: ${e.dreiecke} Dreiecke, mehr als das Budget von ${BUDGET_DREIECKE}")
+    assert(e.instanzen <= BUDGET_INSTANZEN, "Zelle ${k}: ${e.instanzen} Instanzen, mehr als das Budget von ${BUDGET_INSTANZEN}")
+  }
+}
+// die Läden und Werkstätten des Blocks mit ihren Namen (Parzelle/Hausnummer; die Namen aus dem Plan oder aus Gewerbe und
+// Familie nach dem Bauplatz, haus.jfs: gewerbe_name)
+for h in s.info {
+  if h.eg == "laden" || h.eg == "werkstatt" { print("Geschäft ${h.id}/${h.nummer}: ${h.eg} ${h.name ?? "-"}") }
+}
+for a in s.anker {
+  print("Anker ${a.name}: ${math.round(a.at[0] * 100) / 100} ${math.round(a.at[1] * 100) / 100} ${math.round(a.at[2] * 100) / 100} Gier ${math.round(a.gier * 10) / 10}")
+}
+model.budget(BUDGET_DREIECKE * (i1 - i0 + 1) * (k1 - k0 + 1) + 2000000)
+model.expect_fit()
+// eine Ansicht von oben auf die Zellen, eine schräg
+let mx = (B.x0 + B.x1) / 2
+let mz = (B.z0 + B.z1) / 2
+let ww = B.x1 - B.x0
+// (oben: senkrecht über den Zellen, Norden oben, das Bild so groß wie der Ausschnitt des Plans: gamecad --png --view)
+model.camera("oben", [mx, ww * 1.1, mz + 0.05], [mx, 0, mz], 50, 1200, 1200)
+model.camera("schraeg", [mx - ww * 0.5, ww * 0.45, mz + ww * 0.7], [mx, 0, mz], 50, 1920, 1080)
+// Ansichten mit Bäumen (Welle 4b): je eine, wenn ihr Auge im Block liegt
+let ANSICHTEN = [
+  // vom Nordrand des Markts zum Kirchplatz mit seinen Linden, in Augenhöhe, und von oben
+  {name: "markt_kirchplatz", eye: [-207.0, 1.7, -34.0], target: [-193.0, 5.0, -95.0], fov: 60},
+  {name: "kirchplatz_oben", eye: [-188.0, 60.0, -20.0], target: [-205.0, 0.0, -90.0], fov: 55},
+  // der Uferweg an der Kalme: die Reihe der Bäume
+  {name: "uferweg", eye: [-6.5, 1.7, -10.0], target: [-1.5, 5.0, -110.0], fov: 38},
+  {name: "uferweg_hoch", eye: [-24.0, 14.0, -4.0], target: [2.0, 2.0, -85.0], fov: 45},
+  // die Obstwiese am Nordwall: Äpfel und Birnen
+  {name: "obstwiese", eye: [-150.0, 9.0, -262.0], target: [-200.0, 1.0, -300.0], fov: 60},
+  {name: "obstwiese_nah", eye: [-168.0, 1.7, -268.0], target: [-200.0, 3.0, -285.0], fov: 60},
+  // der Park am Schloss
+  {name: "park", eye: [400.0, 1.7, -400.0], target: [440.0, 6.0, -470.0], fov: 60},
+]
+for v in ANSICHTEN {
+  if sp.im(B, v.eye[0], v.eye[2]) { model.camera(v.name, v.eye, v.target, v.fov, 1920, 1080) }
+}
+// die Brücken im Block: von der Seite über dem Wasser, schräg vom Ufer, über die Fahrbahn (mit der Straßenbahn)
+for br in sp.plan.bridges {
+  if sp.im(B, (br.a[0] + br.b[0]) / 2, (br.a[1] + br.b[1]) / 2) {
+    let ks = einzel.bruecken_kameras(br)
+    for name in ks.keys() { model.camera("bruecke_${br.id}_${name}", ks[name][0], ks[name][1], ks[name][2], 1920, 1080) }
+  }
+}
+model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)

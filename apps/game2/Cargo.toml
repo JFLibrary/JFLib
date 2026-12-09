@@ -1,0 +1,43 @@
+[package]
+name = "game2"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+
+[[bin]]
+name = "game2"
+path = "src/main.rs"
+test = false
+bench = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rt.workspace = true
+plat.workspace = true
+base.workspace = true
+physics.workspace = true
+game.workspace = true
+anim.workspace = true
+# the game's logic without a GPU (tick, story, places, gait, saves)
+game2_core = { path = "crates/game2_core" }
+# drawing: render3d in a ui.gpu_view, the cells through game_render3d, the figure, the car and the workshop through gltf
+game_render3d.workspace = true
+render3d.workspace = true
+gpu.workspace = true
+gltf.workspace = true
+# --bilder (src/bilder.rs)
+img_png.workspace = true
+ui.workspace = true
+# the group "menu": the texts' characters in the app's fonts
+text.workspace = true
+style = { package = "jflib-style-winui", path = "../../styles/winui" }
+
+[build-dependencies]
+jflib-build.workspace = true

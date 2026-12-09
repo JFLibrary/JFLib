@@ -39,13 +39,15 @@ use crate::out;
 pub struct BakeOptions {
     /// a cell's side (metres)
     pub cell: f64,
+    /// (GAME2 wave 4b) levels of detail of every mesh (gruppen.rs), written as cells/X_Z.lod (game_render3d::cells::CellLods)
+    pub lods: bool,
     /// BC7 at this level of img_dds (BCQ_FAST, BCQ_NORMAL, BCQ_SLOW); None: RGBA8
     pub bc7: Option<u32>,
 }
 
 impl Default for BakeOptions {
     fn default() -> BakeOptions {
-        BakeOptions { cell: 128.0, bc7: Some(img_dds::BCQ_NORMAL) }
+        BakeOptions { cell: 128.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false }
     }
 }
 
@@ -69,6 +71,8 @@ pub struct BakeReport {
 pub struct Baked {
     pub pack: Pack,
     pub cells: Vec<(CellId, Vec<u8>)>,
+    /// (GAME2 wave 4b) the cells' levels (with BakeOptions::lods; empty without): the file, the triangles per level of the cell
+    pub lods: Vec<(CellId, Vec<u8>, Vec<u64>)>,
     pub textures: Vec<(String, Vec<u8>)>,
     pub report: BakeReport,
 }
@@ -79,6 +83,9 @@ impl Baked {
         let mut v = vec![(String::from("world.pack"), self.pack.encode())];
         for (id, b) in &self.cells {
             v.push((cell_path(*id), b.clone()));
+        }
+        for (id, b, _) in &self.lods {
+            v.push((game_render3d::cells::CellLods::path(*id), b.clone()));
         }
         for (n, b) in &self.textures {
             v.push((texture_path(n), b.clone()));
@@ -366,7 +373,13 @@ pub fn bake_doc(doc: &gltf::Document, o: &BakeOptions) -> Result<Baked, String> 
     // ---- the active edges over the whole scene, then each cell's collision mesh welded
     let flags = physics::active_edge_flags(&world_pos, &world_idx, physics::ACTIVE_EDGE_COS).map_err(|e| format!("die Kollision: {e:?}"))?;
     let mut out_cells = Vec::with_capacity(cells.len());
+    let mut out_lods = Vec::new();
     for (id, mut b) in cells {
+        // (GAME2 wave 4b) every mesh's levels as more meshes of the cell, their links in the cell's .lod
+        if o.lods {
+            let (file, per) = cell_lods(&mut b.data);
+            out_lods.push((id, file, per));
+        }
         if !b.coll_idx.is_empty() {
             let (positions, indices) = weld(&b.coll_pos, &b.coll_idx);
             let f: Vec<u8> = b.coll_tri.iter().map(|&t| flags[t as usize]).collect();
@@ -378,7 +391,63 @@ pub fn bake_doc(doc: &gltf::Document, o: &BakeOptions) -> Result<Baked, String> 
         out_cells.push((id, bytes));
     }
     report.total_us = plat::time_us() - t0;
-    Ok(Baked { pack, cells: out_cells, textures, report })
+    Ok(Baked { pack, cells: out_cells, lods: out_lods, textures, report })
+}
+
+/// (GAME2 wave 4b) a cell's meshes with levels of detail (gruppen::levels_of: geom::simplify to errors of 1 to 40 cm, measured,
+/// thresholds for a pixel of 1080 rows, none below 1.5 pixels): the levels appended to the cell's meshes, the links as a
+/// CellLods file; the triangles of the cell's instances at full detail and at each level (where a mesh has fewer levels, its
+/// last)
+fn cell_lods(data: &mut CellData) -> (Vec<u8>, Vec<u64>) {
+    let o = crate::gruppen::Opts::default();
+    let mut links = game_render3d::cells::CellLods::default();
+    let n = data.meshes.len();
+    let mut chains: Vec<Vec<u64>> = vec![Vec::new(); n];
+    for k in 0..n {
+        let m = &data.meshes[k];
+        let nv = m.positions.len();
+        let raw = geom::Mesh {
+            positions: m.positions.iter().map(|p| geom::Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
+            normals: m.normals.iter().map(|p| geom::Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
+            uvs: m.uvs.iter().map(|u| [u[0] as f64, u[1] as f64]).collect(),
+            points: (0..nv as u32).collect(),
+            indices: m.indices.clone(),
+        };
+        if raw.validate().is_err() {
+            continue;
+        }
+        let g = raw.weld(0.0);
+        let Some(b) = g.bounds() else { continue };
+        let c = b.center();
+        let radius = g.positions.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
+        let levels = crate::gruppen::levels_of(&g, radius, &o, 1.5);
+        let mut list = Vec::with_capacity(levels.len());
+        chains[k].push((g.triangle_count()) as u64);
+        for l in levels {
+            if l.mesh.triangle_count() == 0 {
+                list.push((None, l.below as f32));
+                chains[k].push(0);
+                continue;
+            }
+            let idx = data.meshes.len() as u32;
+            data.meshes.push(game::cellfile::CellMesh { positions: l.mesh.positions_f32(), normals: l.mesh.normals_f32(), uvs: l.mesh.uvs_f32(), indices: l.mesh.indices.clone() });
+            list.push((Some(idx), l.below as f32));
+            chains[k].push(l.mesh.triangle_count() as u64);
+        }
+        if !list.is_empty() {
+            links.meshes.push((k as u32, list));
+        }
+    }
+    // the cell's triangles per level: each instance's mesh at that level (or its last)
+    let deepest = chains.iter().map(|c| c.len()).max().unwrap_or(1);
+    let mut per = vec![0u64; deepest];
+    for i in &data.instances {
+        let Some(c) = chains.get(i.mesh as usize) else { continue };
+        for (lvl, t) in per.iter_mut().enumerate() {
+            *t += c.get(lvl).or(c.last()).copied().unwrap_or(0);
+        }
+    }
+    (links.encode(), per)
 }
 
 /// positions welded by their bits (-0 = +0), the triangles on the welded ones; the first of equal positions stays
@@ -465,7 +534,7 @@ pub fn bake_terrain(hf: &geom::height::Heightfield, region: [i32; 4], cell: f64)
     pack.cells.sort_by_key(|c| c.id);
     cells.sort_by_key(|c| c.0);
     report.total_us = plat::time_us() - t0;
-    Ok(Baked { pack, cells, textures: Vec::new(), report })
+    Ok(Baked { pack, cells, lods: Vec::new(), textures: Vec::new(), report })
 }
 
 /// the style sample's scene (built in) as a glTF document, with textures of `tex` texels
@@ -569,6 +638,10 @@ fn summary(b: &Baked, dir: &str) -> String {
             bytes.len() as f64 / 1e6
         ));
     }
+    // (GAME2 wave 4b) the budgets: each cell's triangles at full detail and at its levels
+    for (id, file, per) in &b.lods {
+        t.push_str(&format!("  Stufen der Zelle {:>3} {:>3}: {} Dreiecke je Stufe ({} Bytes)\n", id.x, id.z, per.iter().map(|x| format!("{x}")).collect::<Vec<_>>().join(", "), file.len()));
+    }
     t.push_str(&format!("  zellen checksum={:016x}\n", b.checksum()));
     t
 }
@@ -670,7 +743,7 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
             out(&measure_bc7(&doc, step.parse::<usize>().unwrap_or(1)));
             return 0;
         }
-        bake_doc(&doc, &BakeOptions { cell, bc7 })
+        bake_doc(&doc, &BakeOptions { cell, bc7, lods: args.iter().any(|a| a == "--stufen") })
     };
     let baked = match baked {
         Ok(b) => b,
@@ -699,7 +772,7 @@ pub fn tests(c: &mut crate::selftest::Ctx) {
             return;
         }
     };
-    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL) };
+    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false };
     let (a, b) = match (bake_doc(&doc, &o), bake_doc(&doc, &o)) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(e), _) | (_, Err(e)) => {

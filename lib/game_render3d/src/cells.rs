@@ -62,6 +62,92 @@ impl Asset for KtxTextureRgba {
     }
 }
 
+/// (GAME2 wave 4b) a cell's levels of detail (`cells/X_Z.lod` beside its cell file, CellLods::path): per mesh of the cell
+/// that has levels, its index and its levels, each another mesh of the cell (or none) and the projected size below which it
+/// shows (render3d::Lod).  A world baked with levels (modeltool --zellen --stufen) has one per cell; CellScene::set_lods makes
+/// a scene read them.  The file: "JFCLOD01", the count of meshes, per mesh its index, its count of levels, per level the mesh
+/// (u32::MAX: none) and the size (f32 bits), little-endian
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CellLods {
+    pub meshes: Vec<(u32, Vec<(Option<u32>, f32)>)>,
+}
+
+const LOD_MAGIC: &[u8; 8] = b"JFCLOD01";
+
+impl CellLods {
+    /// the file of a cell's levels beside the pack
+    pub fn path(id: CellId) -> String {
+        format!("cells/{}_{}.lod", id.x, id.z)
+    }
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut b = Vec::new();
+        b.extend_from_slice(LOD_MAGIC);
+        b.extend_from_slice(&(self.meshes.len() as u32).to_le_bytes());
+        for (m, levels) in &self.meshes {
+            b.extend_from_slice(&m.to_le_bytes());
+            b.extend_from_slice(&(levels.len() as u32).to_le_bytes());
+            for (mesh, below) in levels {
+                b.extend_from_slice(&mesh.unwrap_or(u32::MAX).to_le_bytes());
+                b.extend_from_slice(&below.to_bits().to_le_bytes());
+            }
+        }
+        b
+    }
+
+    /// the bytes of a file -> its levels (never panics: a wrong magic, a short file, more than render3d::LODS_MAX levels, a
+    /// size not finite or not above 0, sizes that do not fall, or bytes left over: Err)
+    pub fn decode(b: &[u8]) -> core::result::Result<CellLods, String> {
+        if b.len() < 12 || &b[..8] != LOD_MAGIC {
+            return Err(String::from("not a cell's levels (JFCLOD01)"));
+        }
+        let mut at = 8usize;
+        let u32_at = |at: &mut usize| -> core::result::Result<u32, String> {
+            let s = b.get(*at..*at + 4).ok_or_else(|| String::from("a cell's levels cut short"))?;
+            *at += 4;
+            Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+        };
+        let n = u32_at(&mut at)? as usize;
+        if n > b.len() / 8 {
+            return Err(String::from("a cell's levels: too many meshes for the file"));
+        }
+        let mut out = CellLods { meshes: Vec::with_capacity(n) };
+        for _ in 0..n {
+            let m = u32_at(&mut at)?;
+            let k = u32_at(&mut at)? as usize;
+            if k > render3d::LODS_MAX {
+                return Err(String::from("a cell's levels: more than LODS_MAX levels"));
+            }
+            let mut levels = Vec::with_capacity(k);
+            for _ in 0..k {
+                let mesh = u32_at(&mut at)?;
+                let below = f32::from_bits(u32_at(&mut at)?);
+                if !(below.is_finite() && below > 0.0) {
+                    return Err(String::from("a cell's levels: a size not above 0"));
+                }
+                if levels.last().is_some_and(|l: &(Option<u32>, f32)| below >= l.1) {
+                    return Err(String::from("a cell's levels: sizes that do not fall"));
+                }
+                levels.push(((mesh != u32::MAX).then_some(mesh), below));
+            }
+            out.meshes.push((m, levels));
+        }
+        if at != b.len() {
+            return Err(String::from("a cell's levels: bytes after them"));
+        }
+        Ok(out)
+    }
+}
+
+/// (GAME2 wave 4b) a cell's levels as an Asset
+pub struct CellLodsAsset(pub CellLods);
+
+impl Asset for CellLodsAsset {
+    fn decode(bytes: &[u8], _files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> core::result::Result<Self, String> {
+        CellLods::decode(bytes).map(CellLodsAsset)
+    }
+}
+
 /// the two ways the textures are read
 enum Store {
     Raw(Assets<KtxTexture>, Vec<Option<Handle<KtxTexture>>>),
@@ -142,6 +228,8 @@ struct CellSlot {
     /// the pack's materials and textures it names, each once
     materials: Vec<u32>,
     textures: Vec<u32>,
+    /// (GAME2 wave 4b) its levels' file, when the scene reads them
+    lods: Option<Handle<CellLodsAsset>>,
 }
 
 /// what a CellScene holds now and did in its last update
@@ -172,6 +260,11 @@ pub struct CellScene {
     cells: BTreeMap<CellId, CellSlot>,
     /// textures put up per update at most (0: no limit)
     textures_per_update: u32,
+    /// (GAME2 wave 4b) bytes of textures put up per update at most (0: no limit; one texture always goes)
+    bytes_per_update: u64,
+    /// (GAME2 wave 4b) the cells' levels of detail, read when set_lods says so
+    lods: Option<Assets<CellLodsAsset>>,
+    loading: Loading,
     last: CellSceneStats,
 }
 
@@ -196,6 +289,9 @@ impl CellScene {
             materials: alloc::vec![MatState::default(); pack.materials.len()],
             cells: BTreeMap::new(),
             textures_per_update: TEXTURES_PER_UPDATE,
+            bytes_per_update: 0,
+            lods: None,
+            loading,
             last: CellSceneStats::default(),
         }
     }
@@ -203,6 +299,39 @@ impl CellScene {
     /// at most this many textures go up per update (TEXTURES_PER_UPDATE unless set; 0: all that are ready)
     pub fn set_textures_per_update(&mut self, n: u32) {
         self.textures_per_update = n;
+    }
+
+    /// (GAME2 wave 4b) at most about this many bytes of textures go up per update (their levels as the files hold them; 0, the
+    /// default: no limit but the count of set_textures_per_update).  A texture always goes when none has this update, so a
+    /// large one is not held back: 4 textures of 1024 texels in one frame took 36 ms (docs/GAME2.md, wave 3a); a budget of
+    /// one such texture spreads them over frames
+    pub fn set_bytes_per_update(&mut self, bytes: u64) {
+        self.bytes_per_update = bytes;
+    }
+
+    /// (GAME2 wave 4b) room for every texture of the pack in the renderer's arrays now, if they are all `size` texels square
+    /// (the bake's --tex): the arrays grow once here instead of several times while cells stream in (Renderer::reserve_textures)
+    pub fn reserve_textures(&self, r: &mut Renderer, size: u32) -> Result<()> {
+        let srgb = self.pack.textures.iter().filter(|t| t.srgb).count() as u32;
+        let linear = self.pack.textures.len() as u32 - srgb;
+        if srgb > 0 {
+            r.reserve_textures(size, true, srgb)?;
+        }
+        if linear > 0 {
+            r.reserve_textures(size, false, linear)?;
+        }
+        Ok(())
+    }
+
+    /// (GAME2 wave 4b) the cells' levels of detail (a world baked with them: CellLods beside each cell): a cell shown after
+    /// this waits for its file too and sets its meshes' levels (Renderer::set_lods) when it goes into the scene; a file that
+    /// cannot be read leaves the cell without levels.  false (the default): no levels are read
+    pub fn set_lods(&mut self, on: bool) {
+        if on && self.lods.is_none() {
+            self.lods = Some(Assets::new(self.loading));
+        } else if !on {
+            self.lods = None;
+        }
     }
 
     /// the pack it draws
@@ -213,6 +342,12 @@ impl CellScene {
     /// a cell is in the scene
     pub fn is_shown(&self, id: CellId) -> bool {
         self.cells.get(&id).is_some_and(|c| c.shown)
+    }
+
+    /// (GAME2 wave 4b) the meshes a shown cell put on the renderer, in the order of its file (its levels of detail among
+    /// them); empty for a cell that is not shown
+    pub fn cell_meshes(&self, id: CellId) -> &[MeshId] {
+        self.cells.get(&id).map_or(&[], |c| &c.meshes[..])
     }
 
     /// the instances of a shown cell
@@ -279,7 +414,8 @@ impl CellScene {
                 }
             }
         }
-        self.cells.insert(id, CellSlot { shown: false, meshes: Vec::new(), instances: Vec::new(), materials, textures });
+        let lods = self.lods.as_mut().map(|a| a.load(&format!("{}{}", self.base, CellLods::path(id))));
+        self.cells.insert(id, CellSlot { shown: false, meshes: Vec::new(), instances: Vec::new(), materials, textures, lods });
         Ok(())
     }
 
@@ -327,6 +463,7 @@ impl CellScene {
         let mut st = CellSceneStats::default();
         // ---- textures
         let mut up = 0u32;
+        let mut bytes = 0u64;
         let limit = if self.textures_per_update == 0 { u32::MAX } else { self.textures_per_update };
         let changes = match &mut self.store {
             Store::Raw(a, _) => a.update(),
@@ -337,6 +474,10 @@ impl CellScene {
             if self.textures[t].id.is_some() || self.textures[t].users == 0 || up >= limit {
                 continue;
             }
+            // ((GAME2 wave 4b) the byte budget: once one has gone)
+            if self.bytes_per_update > 0 && up > 0 && bytes >= self.bytes_per_update {
+                break;
+            }
             let k: Option<&Ktx2> = match &self.store {
                 Store::Raw(a, h) => h[t].as_ref().and_then(|h| a.get(h)).map(|k| &k.0),
                 Store::Rgba(a, h) => h[t].as_ref().and_then(|h| a.get(h)).map(|k| &k.0),
@@ -345,15 +486,27 @@ impl CellScene {
             if k.srgb != self.pack.textures[t].srgb {
                 return Err(GpuError::Invalid("CellScene: a texture's file and the pack disagree about its colour space"));
             }
+            let size: u64 = k.levels.iter().map(|l| l.len() as u64).sum();
+            if self.bytes_per_update > 0 && up > 0 && bytes + size > self.bytes_per_update {
+                break;
+            }
             let id = k.with_levels(|l| r.add_texture_levels(l))?;
             self.textures[t].id = Some(id);
             up += 1;
+            bytes += size;
         }
         st.textures_up = up;
-        // ---- cells whose textures are up
+        // ---- cells whose textures are up (and, GAME2 wave 4b, whose levels are read or cannot be)
+        if let Some(a) = &mut self.lods {
+            a.update();
+        }
         let waiting: Vec<CellId> = self.cells.iter().filter(|(_, c)| !c.shown).map(|(&id, _)| id).collect();
         for id in waiting {
-            let ready = self.cells[&id].textures.iter().all(|&t| self.textures[t as usize].id.is_some());
+            let lods_ready = match (&self.lods, &self.cells[&id].lods) {
+                (Some(a), Some(h)) => a.state(h) != State::Loading,
+                _ => true,
+            };
+            let ready = lods_ready && self.cells[&id].textures.iter().all(|&t| self.textures[t as usize].id.is_some());
             if !ready {
                 continue;
             }
@@ -416,6 +569,25 @@ impl CellScene {
         let mut meshes = Vec::with_capacity(cell.data.meshes.len());
         for m in &cell.data.meshes {
             meshes.push(r.add_mesh(&MeshData { positions: &m.positions, normals: &m.normals, uvs: &m.uvs, indices: &m.indices })?);
+        }
+        // (GAME2 wave 4b) its levels of detail, when read
+        if let (Some(a), Some(h)) = (&self.lods, self.cells.get(&id).and_then(|c| c.lods.as_ref())) {
+            if let Some(l) = a.get(h) {
+                for (m, levels) in &l.0.meshes {
+                    // (a mesh or a level the cell does not have: that mesh without levels, as a file that cannot be read)
+                    let Some(&base) = meshes.get(*m as usize) else { continue };
+                    let lods: Option<Vec<render3d::Lod>> = levels
+                        .iter()
+                        .map(|(mesh, below)| match mesh {
+                            Some(k) => meshes.get(*k as usize).map(|&x| render3d::Lod { mesh: Some(x), below: *below }),
+                            None => Some(render3d::Lod { mesh: None, below: *below }),
+                        })
+                        .collect();
+                    if let Some(lods) = lods {
+                        r.set_lods(base, &lods)?;
+                    }
+                }
+            }
         }
         let o = cell.data.origin();
         let mut instances = Vec::with_capacity(cell.data.instances.len());

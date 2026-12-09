@@ -10,6 +10,8 @@
 //   modeltool --szene FILE.jfs --out DIR [--views a,b] [--light morgen,abend] [--res WxH] [--tex N] [--param K=V ...]
 //             [--eye X,Y,Z --target X,Y,Z [--fov DEG] [--name NAME]] [--schatten M] [--alt]
 //   modeltool --szene FILE.jfs --bench [--views a] [--frames N] [--warmup N]   the GPU's time per frame of each view
+//   (GAME2 wave 4b) the parts merged by material in squares of 16 m with levels of detail (gruppen.rs); --einzeln: every part
+//   its own instance as before, --keine-stufen: merged without levels, --gruppe M: squares of M metres
 //
 // Exit code 0: drawn; 1: the script failed; 2: no GPU, no file, a file not written; 3: a view drawn on another path than
 // it should take (render3d's look_path: 3 with everything, 2 without occlusion on a device without it).
@@ -57,8 +59,9 @@ fn params(args: &[String]) -> Vec<(String, String)> {
     p
 }
 
-/// the scene in a renderer: every instance of the file, and a plate far below as the ground beyond the scene
-fn buehne(dev: &Device, doc: &gltf::Document, b: &geom::Aabb) -> core::result::Result<(Renderer, Scene, usize, usize), String> {
+/// the scene in a renderer: every instance of the file (or, GAME2 wave 4b, its parts merged by material and square with
+/// levels of detail: gruppen.rs), and a plate far below as the ground beyond the scene
+fn buehne(dev: &Device, doc: &gltf::Document, b: &geom::Aabb, g: Option<&crate::gruppen::Opts>) -> core::result::Result<(Renderer, Scene, usize, usize), String> {
     let e = |w: &str, x: GpuError| format!("{w}: {x}");
     let mut r = Renderer::new(dev, &RendererDesc::new(Format::Rgba8Unorm)).map_err(|x| e("Renderer", x))?;
     let imported = render3d::gltf::upload(&mut r, doc, None).map_err(|x| e("gltf::upload", x))?;
@@ -67,10 +70,17 @@ fn buehne(dev: &Device, doc: &gltf::Document, b: &geom::Aabb) -> core::result::R
     }
     let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
     let (mut triangles, mut instances) = (0usize, 0usize);
-    for (i, inst) in doc.instances(None).iter().zip(&imported.instances) {
-        triangles += doc.meshes[i.mesh].primitives[i.primitive].indices.len() / 3;
-        s.add(*inst).map_err(|x| e("Scene::add", x))?;
-        instances += 1;
+    if let Some(o) = g {
+        let (groups, st) = crate::gruppen::groups(doc, o);
+        out(&format!("  {}\n", crate::gruppen::line(&st)));
+        triangles = st.triangles;
+        instances = crate::gruppen::upload(&mut r, &mut s, &imported, &groups)?;
+    } else {
+        for (i, inst) in doc.instances(None).iter().zip(&imported.instances) {
+            triangles += doc.meshes[i.mesh].primitives[i.primitive].indices.len() / 3;
+            s.add(*inst).map_err(|x| e("Scene::add", x))?;
+            instances += 1;
+        }
     }
     // the ground beyond the scene: a plate 5 cm under its lowest point, 2 km wide
     let c = Vec3::new(0.5 * (b.min.x + b.max.x), b.min.y - 0.07, 0.5 * (b.min.z + b.max.z));
@@ -85,7 +95,12 @@ fn buehne(dev: &Device, doc: &gltf::Document, b: &geom::Aabb) -> core::result::R
 /// the cascades' reach for a view: the style sample's settings, as far as the view's target is away (times 2.5, at
 /// least 70 m) or --schatten M
 fn schatten(s: &mut Scene, q: &Quality, v: &Sicht, args: &[String]) -> Result<()> {
-    let d = geom::math::sqrt((0..3).map(|k| (v.target[k] - v.eye[k]) * (v.target[k] - v.eye[k])).sum::<f64>());
+    schatten_fuer(s, q, v.eye, v.target, args)
+}
+
+/// the same for a view from eye to target (vergleich.rs)
+pub fn schatten_fuer(s: &mut Scene, q: &Quality, eye: [f64; 3], target: [f64; 3], args: &[String]) -> Result<()> {
+    let d = geom::math::sqrt((0..3).map(|k| (target[k] - eye[k]) * (target[k] - eye[k])).sum::<f64>());
     let weit = arg(args, "--schatten").and_then(|x| x.parse::<f64>().ok()).unwrap_or((d * 2.5).max(70.0));
     let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
     s.set_shadows(Some(&Shadows { distance: weit, split: 0.75, reach: weit * 1.4, ..base }))
@@ -202,7 +217,19 @@ pub fn run(file: &str, args: &[String]) -> i32 {
         }
     };
     let q = Quality::of(&dev);
-    let (mut r, mut s, triangles, instances) = match buehne(&dev, &doc, &bounds) {
+    let grouping = crate::gruppen::Opts {
+        lod: !args.iter().any(|a| a == "--keine-stufen"),
+        cell: arg(args, "--gruppe").and_then(|v| v.parse::<f64>().ok()).filter(|v| *v > 0.5).unwrap_or(16.0),
+        ..Default::default()
+    };
+    let single = args.iter().any(|a| a == "--einzeln");
+    // (GAME2 wave 4b) several ways in turns: vergleich.rs
+    if let (true, Some(ways)) = (bench, arg(args, "--vergleich")) {
+        let vs: Vec<crate::vergleich::Sicht> = views.iter().map(|v| crate::vergleich::Sicht { name: &v.name, eye: v.eye, target: v.target, fov: v.fov }).collect();
+        out(&format!("  {} ({:?}, Klasse {:?})\n", adapter.info().name, dev.level(), q.class));
+        return crate::vergleich::run(&dev, &doc, &bounds, &q, &vs, w, h, args, ways);
+    }
+    let (mut r, mut s, triangles, instances) = match buehne(&dev, &doc, &bounds, (!single).then_some(&grouping)) {
         Ok(x) => x,
         Err(e) => {
             out(&format!("modeltool: {e}\n"));
@@ -319,6 +346,19 @@ fn messen(dev: &Device, r: &mut Renderer, s: &mut Scene, q: &Quality, views: &[S
         t.sort_by(|a, b| a.total_cmp(b));
         let (m, p95) = if t.is_empty() { (0.0, 0.0) } else { (t[t.len() / 2], t[(t.len() * 95 / 100).min(t.len() - 1)]) };
         out(&format!("  {:<14} {what} {m:6.2} ms Median, {p95:6.2} ms 95. Perzentil (Weg {})\n", v.name, s.look_path()));
+        // (GAME2 wave 4b) where the time goes: medians of the parts render3d stamps
+        let med = |f: &dyn Fn(&render3d::FrameStats) -> f64| -> f64 {
+            let mut v: Vec<f64> = stats.iter().filter(|x| x.frame as usize >= warmup && x.stamps.is_some()).map(f).collect();
+            v.sort_by(|a, b| a.total_cmp(b));
+            if v.is_empty() { 0.0 } else { v[v.len() / 2] }
+        };
+        let vis = med(&|x| x.visible as f64);
+        let cull = med(&|x| x.stamps.map_or(0.0, |a| a[2] - a[1]) + x.cascades.iter().map(|c| c[0]).sum::<f64>());
+        let shadow = med(&|x| x.cascades.iter().map(|c| c[1]).sum::<f64>());
+        let p1 = med(&|x| x.draw - x.occlusion[2]);
+        let rest = med(&|x| x.occlusion[2]);
+        let hiz = med(&|x| x.occlusion[0] + x.occlusion[1]);
+        out(&format!("  {:<14}     Sicht {cull:5.2}, Schatten {shadow:5.2}, Phase 1 {p1:5.2}, Pyramide + Sicht 2 {hiz:5.2}, Phase 2 + danach {rest:5.2} ms; {vis:.0} sichtbar\n", ""));
     }
     Ok(())
 }

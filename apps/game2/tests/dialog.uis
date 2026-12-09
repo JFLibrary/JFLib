@@ -1,0 +1,37 @@
+#!timeout 600
+# game2's window headless: a dialog and the quest.  `cmd 10` puts the figure in front of Kutscher Lindner by the fountain, the
+# hint says "[E] Mit Kutscher Lindner sprechen"; E begins the dialog (his name, his line), E goes on, the answers are buttons
+# (and the keys 1 to 9): asking for the pay first, then taking the watch.  The quest "Die Taschenuhr des Kutschers" shows in the
+# HUD with its first step, the watch in the pockets.  Shots of the line and the answers (morning).
+click "Neues Spiel"
+wait 3000
+cmd 10
+wait 600
+expect text:"[E]  Mit Kutscher Lindner sprechen" exists
+key e
+wait 300
+expect text:"Kutscher Lindner" exists
+expect text:"„Sie sind doch der neue Uhrmacher? Meine Taschenuhr steht seit gestern still.“" exists
+shot build/game2_dialog_zeile.png
+key e
+wait 300
+expect "1. Geben Sie her, ich repariere sie." exists
+expect "2. Was ist es Ihnen wert?" exists
+expect "3. Heute nicht." exists
+shot build/game2_dialog_antworten.png
+click "2. Was ist es Ihnen wert?"
+wait 300
+expect text:"„Drei Mark fünfzig, wenn sie wieder geht.“" exists
+key e
+wait 300
+expect "2. Heute nicht." exists
+key 1
+wait 300
+expect text:"„Gut. Ich warte hier am Brunnen.“" exists
+key e
+wait 600
+expect text:"Die Taschenuhr des Kutschers" exists
+expect text:"Öffne die Taschenuhr an der Werkbank." exists
+expect text:"Taschenuhr des Kutschers" exists
+shot build/game2_auftrag.png
+expect_nowarn

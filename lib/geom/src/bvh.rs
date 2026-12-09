@@ -256,3 +256,26 @@ pub(crate) fn closest_on_triangle(p: Vec3, t: &[Vec3; 3]) -> ([f64; 3], f64) {
     let (v, w) = (vb * denom, vc * denom);
     at([1.0 - v - w, v, w])
 }
+
+impl crate::Mesh {
+    /// (GAME2 wave 4b, follow-up) for each point the closest point of the mesh's surface: (that point, the outward normal of
+    /// its triangle (from the winding), the distance).  One hierarchy for all points; ties go to the lower triangle, so the
+    /// answers are the same on every target.  Empty for a mesh without triangles
+    pub fn closest_points(&self, points: &[Vec3]) -> Vec<(Vec3, Vec3, f64)> {
+        let tris: Vec<[Vec3; 3]> =
+            self.indices.chunks_exact(3).map(|t| [self.positions[t[0] as usize], self.positions[t[1] as usize], self.positions[t[2] as usize]]).collect();
+        if tris.is_empty() {
+            return Vec::new();
+        }
+        let normals: Vec<Vec3> = tris.iter().map(|t| (t[1] - t[0]).cross(t[2] - t[0]).try_normalize().unwrap_or(Vec3::Y)).collect();
+        let bvh = Bvh::new(tris.clone());
+        let mut out = Vec::with_capacity(points.len());
+        for &p in points {
+            if let Some((t, w, d2)) = bvh.closest(p) {
+                let tr = &tris[t as usize];
+                out.push((tr[0] * w[0] + tr[1] * w[1] + tr[2] * w[2], normals[t as usize], crate::math::sqrt(d2)));
+            }
+        }
+        out
+    }
+}
