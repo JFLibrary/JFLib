@@ -1129,23 +1129,28 @@ class Writer:
                 self.p(*doc_md(d[1:], "    "))
 
     # ---- sections
-    def module_body(self, crate, f, show, header=True):
+    def module_body(self, crate, f, show, header=True, macros_only=False):
         """header block, re-exports of other crates, items, inline modules (a hidden one, or one
-        inside it, too when a pub use reaches into it)"""
+        inside it, too when a pub use reaches into it; of any other, its #[macro_export] macros:
+        macros_only)"""
         if header and f.header:
             self.p("```text", *f.header, "```", "")
         for m, text in crate.external:
             if m is f:
                 self.p(f"Re-exports: {code(re.sub(r'^pub use ', '', text))}", "")
-        self.items(crate, f, f.items, show)
+        self.items(crate, f, [it for it in f.items if is_exported_macro(it)] if macros_only else f.items, show)
         for sub in f.inline:
-            if not (id(sub) in crate.ns or sub.concealed() and has_public(crate, sub)):
+            if not macros_only and (id(sub) in crate.ns or sub.concealed() and has_public(crate, sub)):
+                only = False
+            elif has_macro(crate, sub):
+                only = True
+            else:
                 continue
             self.p(f"**{code('mod ' + sub.name)}**" + (f" *({sub.cfg})*" if sub.cfg and sub.cfg != f.cfg else ""),
                    "")
             if sub.item is not None and sub.item.doc:
                 self.p(*doc_md(sub.item.doc, ""), "")
-            self.module_body(crate, sub, show, header=False)
+            self.module_body(crate, sub, show, header=False, macros_only=only)
 
     def file_section(self, crate, f, level, show):
         name = f"`{crate.name}/{f.path.relative_to(LIB / crate.name).as_posix()}`"
@@ -1160,7 +1165,14 @@ def has_public(crate, f):
         if id(it) in crate.reach or (it.kind == "impl" and public_methods(crate, it, f)):
             return True
     return any(m is f for m, _ in crate.external) or any((id(s) in crate.ns or s.concealed()) and has_public(crate, s)
-                                                       for s in f.inline)
+                                                       or has_macro(crate, s) for s in f.inline)
+
+
+def has_macro(crate, m):
+    """whether module m or one inside it defines a public #[macro_export] macro (it is public at
+    the crate root, also from a private module)"""
+    return any(is_exported_macro(it) and id(it) in crate.reach for it in m.items) or \
+        any(has_macro(crate, s) for s in m.inline)
 
 
 def ui_section(w, crate):

@@ -495,7 +495,7 @@ class ApiDiffTest(Temp):
         hidden from outside or inside (#![doc(hidden)]) or a hidden pub use is no path to what it
         names, nor is a pub use of the hidden module; a pub use that is not hidden still reaches an
         item of a hidden module (a file or inline, or a module inside it), also one beside a hidden
-        use of the same text; a #[macro_export] macro of a hidden module is at the root.  The
+        use of the same text; a #[macro_export] macro of a hidden or private module is at the root.  The
         snapshot keeps one `(hidden)` line for the hidden variants of an exhaustive enum and the
         hidden pub fields of a struct a literal builds: the first hidden variant is breaking"""
         lib = """//! demo
@@ -592,13 +592,19 @@ pub mod mac {
     pub mod child { pub fn keep_nested() {} pub fn hook_nested() {} }
 }
 pub use mac::child::keep_nested;
+mod private_inline {
+    #[macro_export]
+    macro_rules! keep_private_macro { () => {} }
+    pub fn not_public_inline() {}
+}
 """
         files = {"lib.rs": lib, "quiet.rs": "pub fn hook_in_module() {}\npub fn keep_through_use() {}\n",
                  "private.rs": "pub fn hook_reexported() {}\npub fn keep_reexported() {}\n",
                  "plats.rs": "pub fn keep_cfg() {}\n", "inner_file.rs": "//! hidden\n#![doc(hidden)]\npub fn hook_inner_file() {}\n"}
         keep = ("Shown", "keep_field", "keep_method", "Keep", "keep_member", "keep_through_use", "keep_reexported",
                 "keep_inline", "keep_cfg", "keep_visible", "Pair(_, u8)", "Tup(_, pub u16)", "keep_alias", "keep_macro",
-                "keep_nested", "S1(pub Marker<')'>, _)", "S2(pub [u8; (2 > 1) as usize], _)", "Rec { keep_visible: u32, .. }")
+                "keep_nested", "S1(pub Marker<')'>, _)", "S2(pub [u8; (2 > 1) as usize], _)", "Rec { keep_visible: u32, .. }",
+                "keep_private_macro")
         with self.library({"demo": files}):
             text, _w = gendoc.generate()
             lines = apidiff.current_lines()
@@ -611,12 +617,13 @@ pub use mac::child::keep_nested;
             self.assertNotIn(name, text)
         for name in keep:
             self.assertIn(name, text)
+        self.assertNotIn("not_public_inline", text)       # a private inline module shows its macros only
         self.assertEqual([ln for ln in lines if any(name in ln[0] + ln[2] for name in hidden)], [])
         paths = {ln[0] for ln in lines}
         for name in ("demo::Shown", "demo::Shown.keep_field", "demo::Shown::keep_method", "demo::Kind::Keep",
                      "demo::Tr::keep_member", "demo::keep_through_use", "demo::keep_reexported", "demo::keep_inline",
                      "demo::keep_cfg", "demo::Kind::Rec", "demo::keep_alias", "demo::keep_macro", "demo::keep_nested",
-                     "demo::other2::Other::keep_path_method"):
+                     "demo::other2::Other::keep_path_method", "demo::keep_private_macro"):
             self.assertIn(name, paths)
         sigs = {(ln[0], ln[2]) for ln in lines}
         for want in (("demo::Kind::Rec", "Rec { keep_visible: u32, .. }"), ("demo::Kind::Pair", "Pair(_, u8)"),
