@@ -793,6 +793,24 @@ impl Drawing {
                 disc(self, 3, 1.0, 0xFFB0_2828)?;
                 self.req(id, 3, &it.name, 2.5, 0xFFB0_2828, Place::Around(c, 2.2));
             }
+            POINT_MARKER => {
+                // (S17) a marker: a violet diamond with a white middle and a tick in its direction, its name beside it
+                let d = angle_dir(it.angle);
+                let n = [d[1], -d[0]];
+                let dia = [add(c, mul(d, 2.2)), add(c, mul(n, 2.2)), sub(c, mul(d, 2.2)), sub(c, mul(n, 2.2))];
+                let sty = self.style(key | 1, || Style::new(0xFF7A_3FA8))?;
+                let shapes = [Shape::Polyline { points: &dia, closed: true }];
+                self.put(id, l.points, sty, &Shape::Fill { rings: &[&shapes] })?;
+                disc(self, 2, 0.7, 0xFFFF_FFFF)?;
+                let tick = [add(c, mul(d, 2.2)), add(c, mul(d, 4.6))];
+                let sty = self.style(key | 3, || {
+                    let mut s = st(0xFF7A_3FA8, 0.6, Unit::Drawing);
+                    s.cap = Cap::Butt;
+                    s
+                })?;
+                self.put(id, l.points, sty, &Shape::Polyline { points: &tick, closed: false })?;
+                self.req(id, 3, &it.name, 2.2, 0xFF5A_2A80, Place::Around(c, 2.4));
+            }
             _ => {
                 // the start: an arrow in its direction
                 let d = angle_dir(it.angle);
