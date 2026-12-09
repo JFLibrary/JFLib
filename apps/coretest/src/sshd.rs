@@ -808,43 +808,64 @@ fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), 
     }
     let Ok((mut c, _)) = flaky() else { return t.check("write_now beside an eof: connect", false) };
     let login = c.auth_password(USER, PASSWORD).is_ok();
-    let (mut runs, mut wrong, mut idle) = (0, Vec::new(), 0);
-    for i in 0..60u32 {
+    // Each round: the writer has had a first call succeed and waits; both go on together, the writer call after
+    // call until one is refused, the eof a little later each round.  A round counts as one of both at once when
+    // the eof's call and one of the writer's overlap; rounds until 150 did (the system may run one after the other)
+    let (mut runs, mut at_once, mut bad) = (0u32, 0, None);
+    while runs < 500 && at_once < 150 && bad.is_none() {
         let Ok(ch) = exec(&c) else { break };
         let ch = Arc::new(ch);
-        let (c2, taken) = (ch.clone(), Arc::new(plat::sync::Mutex::new(0usize)));
-        let t2 = taken.clone();
+        let (ready, go) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        // (the bytes taken, the end of the last call that took some and the beginning of the refused one)
+        let seen = Arc::new(plat::sync::Mutex::new(None));
+        let (c2, r2, g2, s2) = (ch.clone(), ready.clone(), go.clone(), seen.clone());
         let w = plat::thread_spawn(0, Box::new(move || {
+            let mut taken = match Stream::write_now(&*c2, &[b'x'; 10]) {
+                Some(Ok(n @ 1..)) => n,
+                _ => return,
+            };
+            r2.store(true, Ordering::SeqCst);
             let t0 = plat::time_us();
+            while !g2.load(Ordering::SeqCst) && plat::time_us() - t0 < 5_000_000 {
+                core::hint::spin_loop();
+            }
+            let mut last = 0;
             while plat::time_us() - t0 < 5_000_000 {
+                let from = plat::time_us();
                 match Stream::write_now(&*c2, &[b'x'; 10]) {
-                    Some(Ok(n)) => *t2.lock() += n,
-                    _ => break,
+                    Some(Ok(n)) => (taken, last) = (taken + n, plat::time_us()),
+                    _ => {
+                        *s2.lock() = Some((taken, last, from));
+                        return;
+                    }
                 }
             }
         }));
-        // (the writer is under way, call after call, when the eof comes; a little later each time)
         let t0 = plat::time_us();
-        while *taken.lock() == 0 && plat::time_us() - t0 < 5_000_000 {
+        while !ready.load(Ordering::SeqCst) && plat::time_us() - t0 < 5_000_000 {
             core::hint::spin_loop();
         }
-        idle += (w.is_none() || *taken.lock() == 0) as u32;
+        let first = w.is_some() && ready.load(Ordering::SeqCst);
+        go.store(true, Ordering::SeqCst);
         let t0 = plat::time_us();
-        while plat::time_us() - t0 < i as u64 * 17 {
+        while plat::time_us() - t0 < (runs % 40) as u64 * 3 {
             core::hint::spin_loop();
         }
+        let from = plat::time_us();
         ch.eof();
+        let to = plat::time_us();
         if let Some(w) = w {
             w.join();
         }
-        let got = String::from_utf8_lossy(&read_until(&ch, b"\n")).trim().rsplit(' ').next().and_then(|n| n.parse().ok()).unwrap_or(usize::MAX);
+        let got = String::from_utf8_lossy(&read_until(&ch, b"\n")).trim().rsplit(' ').next().and_then(|n| n.parse::<usize>().ok());
         runs += 1;
-        let taken = *taken.lock();
-        if got != taken {
-            wrong.push((taken, got));
+        let seen = *seen.lock();
+        match seen {
+            Some((taken, last, refused)) if first && got == Some(taken) => at_once += (last >= from || refused <= to) as u32,
+            _ => bad = Some((first, seen.map(|s| s.0), got)),
         }
     }
-    t.check(&format!("what a channel's write_now took beside another thread's eof is what the program got ({runs} of 60 runs, {idle} without a writer under way, others {wrong:?})"), login && runs == 60 && idle == 0 && wrong.is_empty());
+    t.check(&format!("what a channel's write_now took beside another thread's eof is what the program got ({runs} rounds, {at_once} of both at once; another (first call, taken, got): {bad:?})"), login && at_once > 0 && bad.is_none());
     // a channel kept past the connection's close takes nothing more
     let Ok(ch) = exec(&c) else { return t.check("write_now after the connection's close: a channel", false) };
     c.close();
