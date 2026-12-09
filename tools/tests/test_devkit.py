@@ -487,14 +487,17 @@ class ApiDiffTest(Temp):
     def test_doc_hidden(self):
         """#[doc(hidden)] keeps a name out of API.md and the snapshot (docs/VERSIONING.md): alone or
         among other attributes, under its doc comment; items, methods (those of a hidden type too),
-        trait members, fields (of tuple structs and inside variants too: `_` in a tuple), variants,
+        trait members, fields (of tuple structs and inside variants too: `_` in a tuple, `..` in
+        braces; brackets in char literals and comparisons in array lengths do not cut), variants,
         impl blocks, macros, the impls of a hidden trait (not of an outside trait of the same name),
         an impl of a hidden type beside a public namesake (also named by a path: `impl twin::Shown`,
         and a path picks the right one of two public namesakes); not `alias = "a,hidden"`; a module
         hidden from outside or inside (#![doc(hidden)]) or a hidden pub use is no path to what it
         names, nor is a pub use of the hidden module; a pub use that is not hidden still reaches an
         item of a hidden module (a file or inline, or a module inside it), also one beside a hidden
-        use of the same text; a #[macro_export] macro of a hidden module is at the root"""
+        use of the same text; a #[macro_export] macro of a hidden module is at the root.  The
+        snapshot keeps one `(hidden)` line for the hidden variants of an exhaustive enum and the
+        hidden pub fields of a struct a literal builds: the first hidden variant is breaking"""
         lib = """//! demo
 /// documented, then hidden
 #[doc(hidden)]
@@ -535,6 +538,11 @@ pub enum Kind { Keep, #[doc(hidden)] HookVariant, Rec { #[doc(hidden)] hook_secr
 #[doc(hidden)]
 pub struct HookTupField;
 pub struct Tup(#[doc(hidden)] pub HookTupField, pub u16);
+pub struct S1(pub Marker<')'>, #[doc(hidden)] pub HookTupField);
+pub struct S2(pub [u8; (2 > 1) as usize], #[doc(hidden)] pub HookTupField);
+#[non_exhaustive]
+pub enum Open2 { A, #[doc(hidden)] HookOpen }
+pub struct Part { pub keep_part: u32, #[doc(hidden)] pub hook_part: u32, private: u32 }
 #[doc(alias = "a,hidden,b")]
 pub fn keep_alias() {}
 pub trait Tr {
@@ -590,7 +598,7 @@ pub use mac::child::keep_nested;
                  "plats.rs": "pub fn keep_cfg() {}\n", "inner_file.rs": "//! hidden\n#![doc(hidden)]\npub fn hook_inner_file() {}\n"}
         keep = ("Shown", "keep_field", "keep_method", "Keep", "keep_member", "keep_through_use", "keep_reexported",
                 "keep_inline", "keep_cfg", "keep_visible", "Pair(_, u8)", "Tup(_, pub u16)", "keep_alias", "keep_macro",
-                "keep_nested")
+                "keep_nested", "S1(pub Marker<')'>, _)", "S2(pub [u8; (2 > 1) as usize], _)", "Rec { keep_visible: u32, .. }")
         with self.library({"demo": files}):
             text, _w = gendoc.generate()
             lines = apidiff.current_lines()
@@ -611,12 +619,22 @@ pub use mac::child::keep_nested;
                      "demo::other2::Other::keep_path_method"):
             self.assertIn(name, paths)
         sigs = {(ln[0], ln[2]) for ln in lines}
-        for want in (("demo::Kind::Rec", "Rec { keep_visible: u32 }"), ("demo::Kind::Pair", "Pair(_, u8)"),
-                     ("demo::Tup", "struct Tup(_, pub u16)"), ("demo::Shown", "impl core::fmt::Debug")):
+        for want in (("demo::Kind::Rec", "Rec { keep_visible: u32, .. }"), ("demo::Kind::Pair", "Pair(_, u8)"),
+                     ("demo::Tup", "struct Tup(_, pub u16)"), ("demo::Shown", "impl core::fmt::Debug"),
+                     ("demo::S1", "struct S1(pub Marker<')'>, _)"), ("demo::S2", "struct S2(pub [u8; (2 > 1) as usize], _)"),
+                     ("demo::Kind::(hidden)", "#[doc(hidden)] variants"),        # an exhaustive enum: one line
+                     ("demo::Shown.(hidden)", "#[doc(hidden)] fields")):         # a struct a literal builds: one line
             self.assertIn(want, sigs)
         for gone in ("demo::quiet", "demo::q::", "demo::inl", "demo::inner_file", "demo::inner_inline", "demo::Debug",
-                     "demo::twin::", "demo::mac::", "demo::other::Other::"):
+                     "demo::twin::", "demo::mac::", "demo::other::Other::", "demo::Open2::(hidden)", "demo::Part.(hidden)"):
             self.assertFalse(any(p.startswith(gone) for p in paths), gone)
+        # the first hidden variant of an exhaustive enum breaks a match without _, a second one adds nothing
+        one, two, three = ({"lib.rs": "//! demo\npub enum E { A" + more + " }\n"}
+                           for more in ("", ", #[doc(hidden)] B", ", #[doc(hidden)] B, #[doc(hidden)] C"))
+        first = apidiff.diff(self.crate(one), self.crate(two))
+        self.assertEqual([(what, ln[0]) for what, ln, _ in first["breaking"]], [("variant", "demo::E::(hidden)")])
+        second = apidiff.diff(self.crate(two), self.crate(three))
+        self.assertEqual((second["breaking"], second["added"]), ([], []))
 
     @contextlib.contextmanager
     def library(self, crates):

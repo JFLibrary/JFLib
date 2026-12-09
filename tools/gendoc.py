@@ -339,82 +339,86 @@ def is_hidden(attrs):
     return False
 
 
-def skip_string(s, k):
-    """the index of the '"' closing the string literal that opens at s[k]"""
-    k += 1
-    while k < len(s) and s[k] != '"':
-        k += 2 if s[k] == "\\" else 1
-    return k
-
-
-def close_of(s, k):
-    """the index of the bracket closing s[k] in source text (string literals skipped)"""
-    depth = 0
-    while k < len(s):
-        ch = s[k]
-        if ch == '"':
-            k = skip_string(s, k)
-        elif ch in "([{":
-            depth += 1
+def top_commas(c, start, end):
+    """the commas of c[start:end] outside brackets; c is lexed (comments and the contents of
+    string and char literals blanked, lifetimes kept).  Each bracket kind is tracked on a stack:
+    `>` closes only a `<` that is innermost (a comparison inside `[u8; (2 > 1) as usize]` or
+    `{ N > 1 }` changes nothing, nor does `->`), a ), ] or } also closes the `<` left open inside
+    it (`[u8; 1 << 2]`)"""
+    out, stack = [], []
+    for j in range(start, end):
+        ch = c[j]
+        if ch in "([{<":
+            stack.append(ch)
+        elif ch == ">":
+            if stack and stack[-1] == "<" and c[j - 1:j] != "-":
+                stack.pop()
         elif ch in ")]}":
-            depth -= 1
-            if depth == 0:
-                return k
-        k += 1
-    return len(s) - 1
+            while stack and stack[-1] == "<":
+                stack.pop()
+            if stack:
+                stack.pop()
+        elif ch == "," and not stack:
+            out.append(j)
+    return out
 
 
 def split_top(s):
-    """s split at the commas outside brackets (<..> too) and string literals"""
-    parts, depth, k, a = [], 0, 0, 0
-    while k < len(s):
-        ch = s[k]
-        if ch == '"':
-            k = skip_string(s, k)
-        elif ch in "([{<":
-            depth += 1
-        elif ch in ")]}" or (ch == ">" and s[k - 1:k] != "-"):
-            depth -= 1
-        elif ch == "," and depth == 0:
-            parts.append(s[a:k])
-            a = k + 1
-        k += 1
+    """s split at the commas outside brackets, string and char literals (top_commas)"""
+    parts, a = [], 0
+    for k in top_commas(lex(s)[0], 0, len(s)):
+        parts.append(s[a:k])
+        a = k + 1
     parts.append(s[a:])
     return parts
 
 
 def hide_fields(text):
-    """a tuple struct's signature or an enum variant without its #[doc(hidden)] fields: `_` in a
-    tuple (the positions stay), left out of braces; unchanged when none is hidden"""
+    """a tuple struct's signature or an enum variant without the names of its #[doc(hidden)]
+    fields: each becomes `_` in a tuple (the positions stay), braces end in `..` instead (a pattern
+    without `..` must change when the first one comes); unchanged when none is hidden"""
     if "hidden" not in text:
         return text
-    depth, k = 0, 0
-    while k < len(text) and not (text[k] in "({" and depth == 0):     # the field list: the first
-        if text[k] == "<":                                              # ( or { outside <..>
-            depth += 1
-        elif text[k] == ">" and text[k - 1:k] != "-":
-            depth -= 1
+    c = lex(text)[0]
+    stack, k = [], 0
+    while k < len(c) and not (c[k] in "({" and not stack):        # the field list: the first ( or {
+        if c[k] in "([{<":                                         # outside brackets
+            stack.append(c[k])
+        elif c[k] == ">":
+            if stack and stack[-1] == "<" and c[k - 1:k] != "-":
+                stack.pop()
+        elif c[k] in ")]}":
+            while stack and stack[-1] == "<":
+                stack.pop()
+            if stack:
+                stack.pop()
         k += 1
-    if k >= len(text):
+    if k >= len(c):
         return text
-    e = close_of(text, k)
-    fields, changed = [], False
-    for part in split_top(text[k + 1:e]):
-        f, attrs = part.strip(), []
-        while f.startswith("#["):
-            a = close_of(f, 1)
-            attrs.append(squash(f[:a + 1]))
-            f = f[a + 1:].strip()
+    e = match_close(c, k)
+    fields, hidden, a = [], 0, k + 1
+    for b in top_commas(c, k + 1, e) + [e]:
+        f, attrs = a, []
+        while f < b and c[f].isspace():
+            f += 1
+        while c.startswith("#[", f):
+            q = match_close(c, f + 1)
+            attrs.append(squash(text[f:q + 1]))
+            f = q + 1
+            while f < b and c[f].isspace():
+                f += 1
         if is_hidden(attrs):
-            changed = True
-            if text[k] == "(":
+            hidden += 1
+            if c[k] == "(":
                 fields.append("_")
-        elif part.strip():
-            fields.append(part.strip())
-    if not changed:
+        elif text[a:b].strip():
+            fields.append(text[a:b].strip())
+        a = b + 1
+    if not hidden:
         return text
-    inner = ", ".join(fields)
-    return text[:k] + (f"({inner})" if text[k] == "(" else "{ " + inner + " }" if inner else "{}") + text[e + 1:]
+    if c[k] == "(":
+        return text[:k] + "(" + ", ".join(fields) + ")" + text[e + 1:]
+    return text[:k] + "{ " + ", ".join(fields + [".."]) + " }" + text[e + 1:]
 
 
 def classify(h):
@@ -612,30 +616,21 @@ class Parser:
         """struct fields / enum variants: ([(vis, text, doc, trailing)], [their attributes])"""
         c = self.clean
         out, out_attrs = [], []
-        pos = start
-        while pos < end:
-            while pos < end and (c[pos].isspace() or c[pos] == ","):
+        a = start
+        for j in top_commas(c, start, end) + [end]:     # a field ends at a ',' outside brackets
+            pos, a = a, j + 1
+            while pos < j and c[pos].isspace():
                 pos += 1
-            if pos >= end:
-                break
+            if pos >= j:
+                continue
             fstart = pos
             attrs = []
             while c.startswith("#[", pos):
                 e = match_close(c, c.index("[", pos))
                 attrs.append(squash(self.src[pos:e + 1]))
                 pos = e + 1
-                while pos < end and c[pos].isspace():
+                while pos < j and c[pos].isspace():
                     pos += 1
-            depth, j = 0, pos                       # the field ends at a ',' at depth 0
-            while j < end:
-                ch = c[j]
-                if ch in "([{<":
-                    depth += 1
-                elif ch in ")]}" or (ch == ">" and c[j - 1] != "-"):
-                    depth -= 1
-                elif ch == "," and depth == 0:
-                    break
-                j += 1
             text = squash(self.nocom[pos:j])
             m = re.match(r"(pub(?:\s*\([^)]*\))?)\s+", text)
             vis = "pub" if kind == "enum" else (squash(m.group(1)) if m else "")
@@ -647,7 +642,6 @@ class Parser:
                 out.append((vis, text, self.docs(self.line_of(fstart), self.line_of(pos)),
                             trailing_comment(self.src, min(j + 1, end))))
                 out_attrs.append(attrs)
-            pos = j + 1
         return out, out_attrs
 
 

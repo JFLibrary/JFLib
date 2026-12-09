@@ -8,7 +8,9 @@
 
 The public API (docs/VERSIONING.md) is what docs/API.md documents and the facade jflib shows: the
 crates of gendoc's CRATES table but REPO_ONLY (codec crates: their root, their re-exports and
-CODEC_EXTRA), every item another crate can name, minus #[doc(hidden)] and #[cfg(test)].  A
+CODEC_EXTRA), every item another crate can name, minus #[doc(hidden)] and #[cfg(test)] (an
+exhaustive enum with hidden variants and a struct a literal builds with hidden pub fields keep
+one `(hidden)` line: a match and a literal must cover them, so the first one counts).  A
 snapshot's lines of a REPO_ONLY crate (0.1.0 still has plugin's) are left out of the comparison.  gendoc's parser reads the sources; this
 file walks the modules again to find each item's public paths and keeps the shortest one, so
 moving an item between modules that are glob re-exported (ui's files) changes nothing.
@@ -67,6 +69,10 @@ ROOT = TOOLS.parent
 SNAP_DIR = ROOT / "docs" / "api"
 SEMVER = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?")
 TYPE_KINDS = ("struct", "enum", "union", "trait", "type")
+# the one line that stands for the #[doc(hidden)] variants of an exhaustive enum and the hidden pub
+# fields of a struct a literal can build: their names are no part of the API, that they are there
+# is (a match without _ and a literal must cover them)
+HIDDEN = "(hidden)"
 
 
 # ---------------------------------------------------------------- versions
@@ -506,15 +512,26 @@ def crate_lines(crate, kind="full"):
             all_pub = it.body is not None and all(v == "pub" for v, _, _, _ in fields) \
                 and not any("non_exhaustive" in a for a in it.attrs)
             out.append((path, it.kind, sig, flags_of(it, ["all-pub"] if all_pub and fields else [])))
+            some_hidden = False
             for (vis, text, _, _), attrs in zip(fields, it.field_attrs):
-                if vis == "pub" and not gendoc.is_hidden(attrs):
+                if vis == "pub" and gendoc.is_hidden(attrs):
+                    some_hidden = True
+                elif vis == "pub":
                     out.append((f"{path}.{text.split(':')[0].strip()}", "field", bare(text), flags_of(it)))
+            if some_hidden and all_pub:             # a literal must name them: that they are there counts
+                out.append((f"{path}.{HIDDEN}", "field", "#[doc(hidden)] fields", flags_of(it)))
         elif it.kind == "enum":
             out.append((path, "enum", sig, flags_of(it)))
+            some_hidden = False
             for (_, text, _, _), attrs in zip(it.fields, it.field_attrs):
                 vname = re.match(r"[A-Za-z_]\w*", text)
-                if vname and not gendoc.is_hidden(attrs):
+                if vname and gendoc.is_hidden(attrs):
+                    some_hidden = True
+                elif vname:
                     out.append((f"{path}::{vname.group(0)}", "variant", re.sub(r"\s*=.*$", "", bare(text)), flags_of(it)))
+            if some_hidden and not any("non_exhaustive" in a for a in it.attrs):
+                # a match without _ must cover them: the first one is a new variant (breaking)
+                out.append((f"{path}::{HIDDEN}", "variant", "#[doc(hidden)] variants", flags_of(it)))
         elif it.kind == "trait":
             out.append((path, "trait", sig, flags_of(it)))
             for m in it.members:
