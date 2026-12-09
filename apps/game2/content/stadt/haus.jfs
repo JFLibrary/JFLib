@@ -42,18 +42,54 @@ let LAEDEN = ["laden_gruen", "laden_rot", "laden_blau", "laden_braun", "laden_oc
 let TUEREN = ["tuer", "tuer_gruen", "tuer_rot", "tuer_blau"]
 let LADENHOLZ = ["rahmen_gruen", "rahmen_braun", "rahmen_rot", "rahmen_blau"]
 let ZIEGEL = [[3, "ziegel"], [2, "ziegel_gelb"], [1, "ziegel_dunkel"]]
-// erfundene Geschäfte (keine echten Namen); die Waren in den Schaufenstern (fassade._waren)
-let GESCHAEFTE = [
-  {name: "Bäckerei Hofmann", waren: "brot"}, {name: "Kolonialwaren Seidel", waren: "dose"},
-  {name: "Tuchhandlung Brenner", waren: "tuch"}, {name: "Eisenwaren Lindner", waren: "werkzeug"},
-  {name: "Schuhmacher Elsner", waren: "schuh"}, {name: "Hutmacher Krämer", waren: "hut"},
-  {name: "Drogerie Wagner", waren: "flasche"}, {name: "Weinhandlung Roth", waren: "flasche"},
-  {name: "Buchbinderei Vogt", waren: "kiste"}, {name: "Konditorei Sommer", waren: "brot"},
-  {name: "Manufakturwaren Frank", waren: "tuch"}, {name: "Milchhandlung Bauer", waren: "flasche"},
-  {name: "Papierwaren Hahn", waren: "kiste"}, {name: "Metzgerei Stein", waren: "kiste"},
-  {name: "Seifensiederei Lang", waren: "kiste"}, {name: "Modewaren Zimmer", waren: "hut"},
+// Läden und Werkstätten, denen der Plan keinen Namen gibt: ein Gewerbe nach den Waren in den Schaufenstern
+// (fassade._waren) oder für eine Werkstatt, dazu ein Familienname der Zeit (erfunden: häufige Namen, keine Firma; ohne
+// Lindner und Haberland, die Namen der Geschichte sind).  Beides aus der Nummer des Bauplatzes (p.samen): ein Haus heißt
+// gleich, ob seine Zelle allein gebaut wird oder mit anderen (vorher nahm ein Laden den nächsten freien von 16 Namen, eine
+// Werkstatt von 6, in der Reihenfolge des Laufs: in dichten Zellen gingen sie aus, und die Tafel blieb leer)
+let WARENARTEN = ["brot", "dose", "tuch", "werkzeug", "schuh", "hut", "flasche", "kiste"]
+let GEWERBE = {
+  brot: ["Bäckerei", "Konditorei"], dose: ["Kolonialwaren", "Spezereien"], tuch: ["Tuchhandlung", "Manufakturwaren", "Weißwaren"],
+  werkzeug: ["Eisenwaren", "Haushaltwaren"], schuh: ["Schuhmacher", "Schuhwaren"], hut: ["Hutmacher", "Modewaren", "Putzgeschäft"],
+  flasche: ["Drogerie", "Weinhandlung", "Milchhandlung"], kiste: ["Buchbinderei", "Papierwaren", "Metzgerei", "Seifensiederei", "Kurzwaren"],
+}
+let WERKSTATT_GEWERBE = ["Schlosserei", "Schreinerei", "Klempnerei", "Wagnerei", "Böttcherei", "Sattlerei", "Schmiede", "Drechslerei", "Glaserei"]
+let FAMILIEN = [
+  "Hofmann", "Seidel", "Brenner", "Elsner", "Krämer", "Wagner", "Roth", "Vogt", "Sommer", "Frank", "Bauer", "Hahn",
+  "Stein", "Lang", "Zimmer", "Weber", "Maier", "Fuchs", "Kuhn", "Haas", "Keller", "Schubert", "Neumann", "Schulze",
+  "Köhler", "Richter", "Wolf", "Schröder", "Becker", "Hartmann", "Krüger", "Lehmann", "Walter", "Peters", "Möller",
+  "König", "Huber", "Fiedler", "Herrmann", "Graf", "Ludwig", "Pohl", "Engel", "Horn", "Brandt", "Winkler", "Arnold",
+  "Thiel", "Sauer", "Ernst", "Kraus", "Seifert", "Böhm", "Scholz", "Jäger", "Berger", "Voigt", "Ulrich", "Kühn",
+  "Pfeiffer", "Haupt", "Beck", "Lorenz", "Franke", "Kramer", "Schuster", "Dietrich", "Schütz", "Werner", "Günther",
+  "Kolb", "Gärtner", "Ebert", "Busse", "Reuter", "Stahl", "Hesse", "Kunz", "Martens", "Wendt", "Rieger", "Nagel",
+  "Wirth", "Lutz", "Brückner", "Heinrich", "Mohr", "Hecht", "Gerber", "Probst", "Stark", "Hauck", "Sander", "Wiegand",
+  "Kessler", "Riedel", "Lenz"
 ]
-let WERKSTAETTEN = ["Schlosserei Weber", "Schreinerei Maier", "Klempnerei Fuchs", "Wagnerei Kuhn", "Böttcherei Haas", "Sattlerei Keller"]
+
+/// der Name eines Ladens oder einer Werkstatt: ein Gewerbe aus der Liste und ein Familienname, gewählt aus samen (der
+/// Nummer des Bauplatzes); keiner aus vergeben (die Namen des Plans, in der Stadt auch die schon vergebenen: stadt_bau.bauen
+/// vergibt alle in der Reihenfolge des Plans); nil, wenn keiner passt
+fn gewerbe_name(samen, gewerbe, plan_namen) {
+  let z = zf.neu(samen * 131 + 17)
+  let g = gewerbe[zf.ganz(z, 0, len(gewerbe) - 1)]
+  let f0 = zf.ganz(z, 0, len(FAMILIEN) - 1)
+  for k in 0..len(FAMILIEN) {
+    let n = "${g} ${FAMILIEN[(f0 + k) % len(FAMILIEN)]}"
+    if !plan_namen.has(n) { return n }
+  }
+  return nil
+}
+
+/// Name und Waren eines Erdgeschosses eg ("laden", "werkstatt"; sonst kein Name) ohne Namen im Plan: die Waren, wie der
+/// Plan sie sagt, sonst aus samen; das Gewerbe nach ihnen (eine Werkstatt aus ihren), gewerbe_name.  {name, waren}
+fn laden_name(samen, eg, waren, vergeben) {
+  if eg == "laden" {
+    let w = waren ?? WARENARTEN[zf.ganz(zf.neu(samen * 211 + 5), 0, len(WARENARTEN) - 1)]
+    return {name: gewerbe_name(samen, GEWERBE[w] ?? GEWERBE.kiste, vergeben), waren: w}
+  }
+  if eg == "werkstatt" { return {name: gewerbe_name(samen, WERKSTATT_GEWERBE, vergeben), waren: waren} }
+  return {name: nil, waren: waren}
+}
 
 // ---- Regeln der Passung für Teile dieses Moduls: der Kastenerker (Mauerhäuser) steht in der Fassade auf Konsolen, sein
 // Dach aus Zink liegt auf ihm und an der Wand
@@ -140,26 +176,19 @@ fn plan(p) {
     flur: v.flur,
     r: r,
   }
-  // ein Name, den in diesem Viertel noch keiner trägt (p.vergeben: die vergebenen, ein Verzeichnis der Szene)
-  let vergeben = p.vergeben ?? {}
-  if eg == "laden" && pl.name == nil {
-    let i0 = zf.ganz(r, 0, len(GESCHAEFTE) - 1)
-    for k in 0..len(GESCHAEFTE) {
-      let g = GESCHAEFTE[(i0 + k) % len(GESCHAEFTE)]
-      if pl.name == nil && !vergeben.has(g.name) {
-        pl.name = g.name
-        pl.waren = pl.waren ?? g.waren
-      }
+  // ein Name aus Gewerbe und Familie nach der Nummer des Bauplatzes (p.vergeben: die Namen, die der Plan vergibt; sie gehen
+  // vor).  (Der Zug aus r bleibt, wie er war: das Haus würfelt danach weiter wie vorher)
+  let plan_namen = p.vergeben ?? {}
+  let samen = p.samen ?? 0
+  // (v.laden_name: die Stadt gab den Namen schon, in der Reihenfolge des Plans; gezogen wird wie für einen ohne Namen)
+  if (eg == "laden" || eg == "werkstatt") && (pl.name == nil || (v.laden_name ?? false)) {
+    zf.ganz(r, 0, eg == "laden" ? 15 : 5)
+    if pl.name == nil {
+      let n = laden_name(samen, eg, pl.waren, plan_namen)
+      pl.name = n.name
+      pl.waren = n.waren
     }
   }
-  if eg == "werkstatt" && pl.name == nil {
-    let i0 = zf.ganz(r, 0, len(WERKSTAETTEN) - 1)
-    for k in 0..len(WERKSTAETTEN) {
-      let g = WERKSTAETTEN[(i0 + k) % len(WERKSTAETTEN)]
-      if pl.name == nil && !vergeben.has(g) { pl.name = g }
-    }
-  }
-  if pl.name != nil { vergeben[pl.name] = true }
   return pl
 }
 

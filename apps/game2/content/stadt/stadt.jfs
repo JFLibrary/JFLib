@@ -45,6 +45,11 @@ for k in ks {
     assert(e.instanzen <= BUDGET_INSTANZEN, "Zelle ${k}: ${e.instanzen} Instanzen, mehr als das Budget von ${BUDGET_INSTANZEN}")
   }
 }
+// die Läden und Werkstätten des Blocks mit ihren Namen (Parzelle/Hausnummer; die Namen aus dem Plan oder aus Gewerbe und
+// Familie nach dem Bauplatz, haus.jfs: gewerbe_name)
+for h in s.info {
+  if h.eg == "laden" || h.eg == "werkstatt" { print("Geschäft ${h.id}/${h.nummer}: ${h.eg} ${h.name ?? "-"}") }
+}
 for a in s.anker {
   print("Anker ${a.name}: ${math.round(a.at[0] * 100) / 100} ${math.round(a.at[1] * 100) / 100} ${math.round(a.at[2] * 100) / 100} Gier ${math.round(a.gier * 10) / 10}")
 }

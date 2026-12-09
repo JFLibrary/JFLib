@@ -78,7 +78,8 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   eine Funktion** (`stadt_bau.baum`): die Pflanzen von Welle 4b (`../pflanzen`, `importe.txt`). Die Art nach dem Platz
   (`_baumarten`): an Straßen, auf Plätzen und in Parks Linde, Rosskastanie oder Platane nach der Nummer des Baums, auf dem
   Friedhof Linden und Kastanien, in Gärten und Höfen Äpfel und Birnen; Büsche und Hecken keine (der Plan hat keine). Der
-  Samen der Pflanze aus der Nummer (`samen_von`: aus Samen, deren Bäume allein ohne Befund sind). Wie groß ein Baum ist,
+  Samen der Pflanze ist die Nummer des Baums (jeder Samen gibt einen Baum ohne Befund), seine Größe geht als `groesse` an
+  `pf.baum` (gleichmäßig um den Fuß verkleinert). Wie groß ein Baum ist,
   sagt sein Platz (`_platz`): bis zu den Häusern (ihre Bauplätze, 1,4 m für Vorsprünge, Traufen, Rinnen), den Sonderbauten
   (1 m), dem Fahrdraht (0,8 m) und den Auslegern, Laternen, Säulen, Brunnen, Denkmälern, Schildern der Haltestellen, drei
   Viertel des Abstands zum nächsten Baum; die Krone (`pf.masse`, 8 % Rand) so groß wie ausgewachsen oder kleiner, bis auf
@@ -121,6 +122,15 @@ Kastenerker, Farben aus einer Palette einer Altstadt um 1912. `haus.bauen()` bau
 Rinnen, Fallrohre, Schornsteine) und denen der Stadt. Nachbarn unterscheiden sich in Breite, Höhe, Farbe, Dach und
 Einzelheiten; dieselben Bauteile und Maße halten die Straße als eine Stadt zusammen. Was ein Haus nicht würfeln soll, setzen
 die Vorgaben im Plan (die Apotheke, das Gasthaus, Straßenschilder an Ecken).
+
+**Namen der Läden und Werkstätten** (`haus.gewerbe_name`): der Name aus dem Plan, sonst ein Gewerbe nach den Waren im
+Schaufenster (Bäckerei, Konditorei, Kolonialwaren, Tuchhandlung, Eisenwaren, Schuhmacher, Hutmacher, Drogerie, Metzgerei, ...;
+eine Werkstatt: Schlosserei, Schreinerei, Wagnerei, Schmiede, ...) und ein Familienname der Zeit (97 erfundene, häufige Namen;
+keine Firmen; ohne Lindner und Haberland, die Namen der Geschichte sind), beides aus der Nummer des Bauplatzes: ein Haus heißt
+gleich, ob seine Zelle allein gebaut wird oder mit anderen; ein Name, den der Plan einem anderen Haus gibt, wird nicht noch
+einmal vergeben. Ein Laden ohne Namen bekommt keine Tafel (lieber keine als eine leere); `schild.bauen` bricht mit einer
+Meldung ab, wenn ein Schild keinen Text hat. `stadt.jfs` nennt die Läden und Werkstätten seines Blocks (`Geschäft
+PARZELLE/NUMMER: ...`).
 
 **Was jedes Haus beim Bau prüft** (`assert`; ein Bruch bricht den Bau mit seiner Zeile ab):
 

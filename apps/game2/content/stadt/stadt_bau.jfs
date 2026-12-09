@@ -179,6 +179,9 @@ fn platte_hoch(ring, y0, h) {
 let INNENRAEUME = {"Gasthaus Zum Goldenen Hirsch": "gaststube", "Apotheke am Markt": "offizin"}
 let innen_anker = []
 
+/// die Namen der Läden und Werkstätten ohne Namen im Plan, je "PARZELLE_BAUPLATZ" {name, waren} (bauen() füllt sie)
+let laden_namen = {}
+
 /// Die Häuser der Parzellen mit ihrer Front im Bereich b, die Zwickel zwischen ihnen.  {haeuser, info, kameras}
 fn haeuser(b, vergeben, wege = nil, nah = nil) {
   let liste = sp.parzellen(b)
@@ -199,6 +202,13 @@ fn haeuser(b, vergeben, wege = nil, nah = nil) {
     for i in 0..len(p.lots) {
       let lot = p.lots[i]
       let hp = sp.haus(p, i, vergeben)
+      // (der Name, den bauen() diesem Laden in der Reihenfolge des Plans gab)
+      let ln = laden_namen["${p.id}_${i}"]
+      if ln != nil && hp.vorgaben.name == nil {
+        hp.vorgaben.name = ln.name
+        hp.vorgaben.waren = ln.waren
+        hp.vorgaben.laden_name = true
+      }
       let pl = haus.plan(hp)
       let h = haus.bauen(pl)
       let l = sp.lage(lot)
@@ -390,27 +400,12 @@ fn _in_ringen(ringe, x, z) {
 
 /// Ein Baum: die eine Stelle, an der die Stadt ihre Bäume baut (die Pflanzen von Welle 4b, apps/game2/content/pflanzen).
 /// t: {at [x, z], kind ("tree": ein Punkt des Plans, "park", "garden", "cemetery": in seinem Grün verstreut), seed (beim
-/// Punkt des Plans seine Nummer)}, art (pflanzen.BAEUME), s der Maßstab (1: ausgewachsen wie pf.masse).  Teile im Bezug
-/// des Baums (der Fuß bei 0, 0, 0), gedreht nach seinem Samen
+/// Punkt des Plans seine Nummer: der Samen der Pflanze)}, art (pflanzen.BAEUME), s die Größe (1: ausgewachsen wie
+/// pf.masse).  Teile im Bezug des Baums (der Fuß bei 0, 0, 0), gedreht nach seinem Samen.  (Jeder Samen gibt einen Baum, der
+/// allein die Passung besteht: modeltool --test pflanzen, pflanzen_samen)
 fn baum(t, art, s) {
   let dreh = zf.zw(zf.neu(t.seed + 7), 0.0, 360.0)
-  return ht.platz(pf.baum(art, samen_von(t, art)), fn(m) { return m.scale(s, s, s).rotate_y(dreh) })
-}
-
-/// die Samen der Pflanzen, deren Bäume allein die Passung ohne Befund bestehen (pflanze.jfs, geprüft am 09.12.2026: bei
-/// Platane 3 und Apfel 6, 13, 15 schweben Blattkarten Millimeter vor dem Laub oder stecken im Stamm; auch bei manchen großen
-/// Samen).  Ein Baum nimmt den Samen aus seiner Nummer: dieselbe Nummer, derselbe Baum
-let SAMEN = {
-  linde: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-  kastanie: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-  platane: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-  apfel: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 16],
-  birne: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-}
-
-fn samen_von(t, art) {
-  let l = SAMEN[art]
-  return l[t.seed % len(l)]
+  return ht.platz(pf.baum(art, t.seed, s), fn(m) { return m.rotate_y(dreh) })
 }
 
 /// die Straßenmöbel der Punkte im Bereich: Brunnen, Denkmäler, Laternen, Bänke, Litfaßsäulen (die Haltestellen baut
@@ -600,10 +595,23 @@ fn bauen(b, o = {}) {
       }
     }
   }
-  // die Namen der Läden: die des Plans zuerst vergeben, die Grammatik nimmt für Läden ohne Namen einen freien
+  // die Namen der Läden: die des Plans zuerst, dann für jeden Laden und jede Werkstatt ohne Namen einer aus Gewerbe und
+  // Familie (haus.laden_name), alle in der Reihenfolge des Plans: ein Haus heißt gleich, welcher Block auch gebaut wird,
+  // und kein Name kommt zweimal vor
   let vergeben = {}
   for p in plan.parcels {
     if p.name != "" { vergeben[p.name] = true }
+  }
+  for p in plan.parcels {
+    if len(p.lots) == 0 || !(p.use == "shop" || p.use == "inn" || p.use == "workshop") { continue }
+    let hp = sp.haus(p, 0, vergeben)
+    let v = hp.vorgaben
+    if v.name != nil { continue }
+    let n = haus.laden_name(hp.samen, v.eg, v.waren, vergeben)
+    if n.name != nil {
+      vergeben[n.name] = true
+      laden_namen["${p.id}_0"] = n
+    }
   }
   if o.stilprobe ?? true {
     let s = sp.sonderbau("clock_workshop")
