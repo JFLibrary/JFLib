@@ -7,7 +7,7 @@
 //                                  python apps/game2/tools/welt.py bakes it)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
-//   game2 --test NAME[,NAME]       groups: daten gang spiel speichern welt menu bild
+//   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
@@ -27,6 +27,7 @@ mod app;
 mod bilder;
 mod szene;
 mod t_daten;
+mod t_kamera;
 mod t_menu;
 mod t_spiel;
 mod texte;
@@ -93,7 +94,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "speichern", "welt", "menu", "bild"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -108,6 +109,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "daten" => t_daten::run(&mut c),
             "gang" => t_daten::gang(&mut c),
             "spiel" => t_spiel::spiel(&mut c),
+            "kamera" => t_kamera::run(&mut c),
             "speichern" => t_spiel::speichern(&mut c),
             "welt" => t_spiel::welt(&mut c),
             "menu" => t_menu::run(&mut c),

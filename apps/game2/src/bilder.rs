@@ -9,7 +9,9 @@
 //   --bench        the GPU's time per frame at 1920 x 1080 in three views (the market behind the figure, the workshop, behind the
 //                  car), 240 frames after 60, median and 95th percentile (render3d's timestamps), morning
 //   bild           the scene offscreen at 480 x 270 (SKIP without a GPU or the baked world): every cell shown, the door's leaves
-//                  found in their cell, the figure's place in the picture is not the sky's colour
+//                  found in their cell; the camera over the shoulder: the figure's chest left of the picture's middle (kamera.rs:
+//                  the pivot right of the head) and not the sky's colour there, the picture's middle beside it not the
+//                  figure's
 
 use alloc::format;
 use alloc::string::String;
@@ -362,13 +364,22 @@ pub fn test(c: &mut Ctx) {
     c.check(st.sz.stats.tuer_teile >= 5, || format!("{} Teile der Türflügel in ihrer Zelle gefunden", st.sz.stats.tuer_teile));
     match img {
         Ok(img) => {
-            // the figure stands in the middle of the lower half: not the sky's colour there
+            // the figure's chest (1.25 m over its feet) where the view puts it: left of the middle, not the sky's colour
             let (w, h) = (480usize, 270usize);
+            let v = st.sz.bild.ansicht;
+            let brust = st.s.ort() + Vec3::new(0.0, 1.25, 0.0) - v.eye;
+            let (x, y, z) = (brust.dot(v.right()), brust.dot(v.up), brust.dot(v.forward));
+            let (s, co) = physics::math::sincos(0.5 * st.sz.bild.fov);
+            let t = s / co;
+            let px_x = ((x / (z * t * w as f64 / h as f64) + 1.0) * 0.5 * w as f64) as i64;
+            let px_y = ((1.0 - y / (z * t)) * 0.5 * h as f64) as i64;
+            c.check(z > 1.0 && px_x > w as i64 / 4 && px_x < w as i64 * 47 / 100 && px_y > 0 && px_y < h as i64, || format!("die Brust der Figur bei Pixel ({px_x}, {px_y}), {z:.2} m vor dem Auge: nicht links der Bildmitte"));
             let px = |x: usize, y: usize| &img[(y * w + x) * 4..(y * w + x) * 4 + 3];
-            let mitte = px(w / 2, h * 3 / 4);
             let himmel = px(w / 2, 2);
-            let d: i32 = mitte.iter().zip(himmel).map(|(a, b)| (*a as i32 - *b as i32).abs()).sum();
-            c.check(d > 40, || format!("die Figur nicht zu sehen: {mitte:?} gegen den Himmel {himmel:?}"));
+            let fig = px(px_x.clamp(0, w as i64 - 1) as usize, px_y.clamp(0, h as i64 - 1) as usize);
+            let d: i32 = fig.iter().zip(himmel).map(|(a, b)| (*a as i32 - *b as i32).abs()).sum();
+            c.check(d > 40, || format!("die Figur nicht zu sehen: {fig:?} gegen den Himmel {himmel:?}"));
+            c.note(&format!("die Brust der Figur bei Pixel ({px_x}, {px_y}) von {w} x {h}"));
         }
         Err(e) => {
             c.check(false, || e);

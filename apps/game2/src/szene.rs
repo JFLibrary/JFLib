@@ -189,7 +189,7 @@ pub struct Bild {
     pub ansicht: View,
     /// the vertical field of view (radians)
     pub fov: f64,
-    /// the figure (None while it drives)
+    /// the figure (None while it drives, and while the camera's eye is so near it that it would look into it)
     pub figur: Option<Figurbild>,
     pub leute: Vec<Figurbild>,
     pub auto: Iso,
@@ -255,7 +255,7 @@ impl Bild {
         let fwd = a.blick.lerp(b.blick, k).normalize_or_zero();
         self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: b.hoch };
         let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
-        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
+        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
         for (i, p) in s.leute.iter().enumerate() {
             if let (Some(g), Some(fb)) = (leute.get(i), self.leute.get_mut(i)) {
                 *fb = Figurbild { ort: p.ort, gier: p.gier, gang: *g };

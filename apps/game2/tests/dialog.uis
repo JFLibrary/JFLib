@@ -11,7 +11,7 @@ expect text:"[E]  Mit Kutscher Lindner sprechen" exists
 key e
 wait 300
 expect text:"Kutscher Lindner" exists
-expect text:"„Sie sind doch der neue Uhrmacher? Meine Taschenuhr steht seit gestern still.“" exists
+expect text:"„Sie sind doch der neue Uhrmacher in Haberlands Werkstatt? Meine Taschenuhr steht seit gestern still.“" exists
 shot build/game2_dialog_zeile.png
 key e
 wait 300

@@ -31,16 +31,25 @@ python build_rs.py test game2                    # tests/*.uis
 Without a baked world the window plays the replica of the market around the workshop (game2_core's `welt::nachbau`, drawn as
 boxes) with a note in the start menu; the groups `welt` and `bild` are skipped.
 
-**Controls.** W A S D walk along the camera's ground direction, Shift runs, the arrow keys or the right mouse button held turn
-the camera (no pointer lock, ever: the pointer stays free), the wheel zooms, E uses what the hint at the bottom names (a door,
-a person, the car, the workbench, the drawers, the ledger), in a dialog E, Enter or Space goes on and the keys 1 to 9 (or a
-click) answer, Esc pauses. In the car: W throttle, S brake (standing: reverse), A D steer, Space the handbrake, E out.
+**Controls.** The camera looks over the figure's right shoulder (S14; `game2_core/kamera.rs`): the figure a little left of the
+picture's middle, the eye 0.45 m right of and 0.3 m above the head, 2.1 m behind (the wheel: 1 to 4.5 m). W A S D walk along
+the camera's ground direction, Shift runs; the figure turns towards where it walks, so starting to walk forward turns it into
+the view. The right mouse button held (no pointer lock, ever: the pointer stays free) or the arrow keys turn the view around
+the figure; standing, the figure does not turn with it, and the view stays where it is left when the button is released. Walls
+pull the camera in at once and let it out again slowly (a sphere cast from the head to the shoulder and on to the eye); when
+the eye comes too near the figure, the figure is hidden. E uses what the hint at the bottom names (a door, a person, the car, the
+workbench, the drawers, the ledger), in a dialog E, Enter or Space goes on and the keys 1 to 9 (or a click) answer, Esc pauses.
+In the car: W throttle, S brake (standing: reverse), A D steer, Space the handbrake, E out; the camera behind the car, the
+right button held turns it there too and it swings back a second after it is released. A pad (the first one): the left stick
+walks or steers, the right stick turns the camera, A uses or goes on, B the handbrake, the right trigger throttle and the left
+brake in the car, Start pauses. The figure is hidden while it drives: it cannot sit at the wheel of the style sample's car
+(`content/spiel/fahrer_probe.jfs`, docs/GAME2.md "Nach Welle 4: Spiel").
 
 ## The parts
 
 | Where | What |
 | --- | --- |
-| `crates/game2_core` | the logic without a GPU, a tick a pure function of state and input at 60 Hz (S5): `orte.rs` (the places of the market, from `content/spiel/orte.jfs`), `gang.rs` (standing, walking, running as lib/anim clips from `content/spiel/gang.jfs`, blended by speed, the feet on the ground), `inhalt.rs` (items, quest, dialogs, use rules from `content/spiel/geschichte/`), `welt.rs` (the static world: the cells' collision without the door's leaves, the furniture, the bounds; the replica), `spiel.rs` (the figure with lib/physics' character controller, the camera over the shoulder, the door's two leaves as kinematic boxes, the car with a lib/physics vehicle and an automatic gearbox, the people, lib/game's Usable and story, dialogs, messages), `speicher.rs` (lib/game's save), `ablauf.rs` (a scripted play and its checksum), `daten.rs` (the subset of JFScript the game reads itself) |
+| `crates/game2_core` | the logic without a GPU, a tick a pure function of state and input at 60 Hz (S5): `orte.rs` (the places of the market, from `content/spiel/orte.jfs`), `gang.rs` (standing, walking, running as lib/anim clips from `content/spiel/gang.jfs`, blended by speed, the feet on the ground), `inhalt.rs` (items, quest, dialogs, use rules from `content/spiel/geschichte/`), `welt.rs` (the static world: the cells' collision without the door's leaves, the furniture, the bounds; the replica), `kamera.rs` (the camera over the shoulder: the pivot right of the head, free look, the spring arm against walls, the figure hidden near the eye, the swing back behind the car), `spiel.rs` (the figure with lib/physics' character controller, the door's two leaves as kinematic boxes, the car with a lib/physics vehicle and an automatic gearbox, the people, lib/game's Usable and story, dialogs, messages), `speicher.rs` (lib/game's save), `ablauf.rs` (a scripted play and its checksum), `daten.rs` (the subset of JFScript the game reads itself) |
 | `src/welt.rs` | the baked world on disk: where it is, the pack and the three glTF documents, what the game takes from the workshop's model (its triangles, the things to use by their parts' names, the lamps) |
 | `src/szene.rs` | render3d in a ui.gpu_view or offscreen: the cells (lib/game's Streamer, game_render3d's CellScene), the door's leaves found among the cell's instances and turned about their hinges, the workshop's furniture and lamps, the figure and the people skinned on the GPU (their vests in their own colours), the car (body and wheels from the vehicle), the light of the style sample at the GPU's Quality, morning or evening; the replica's boxes |
 | `src/app.rs` | the window: start menu, ticks from the clock (none until the cells around the focus are in), the HUD (text widgets on dark plates), the dialog box, the pause menu with save and load, scripted commands for the tests |
@@ -48,7 +57,7 @@ click) answer, Esc pauses. In the car: W throttle, S brake (standing: reverse), 
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
 | `src/locales/ui.tsv` | the texts in German and English (the window's and the story's) |
 | `tools/welt.py` | bakes the world: first `lage.jfs` (orte.jfs against the plan), then the market's cells (`content/stadt/markt.jfs`), the workshop's furniture, the figure in its rest pose, the car; the town's anchors as the bake printed them into `welt.txt` |
-| `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `geschichte/` (items, quest, dialogs, use rules) |
+| `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `fahrer_probe.jfs` (a probe: the figure at the wheel of the style sample's car, with the fit and motion checks; it does not fit, see docs/GAME2.md), `geschichte/` (items, quest, dialogs, use rules) |
 
 The places in the town come from one data file (`content/spiel/orte.jfs`): the start, the workshop's frame in the town (the
 room, the corridor, the door with its leaves' hinges and box), the lane beside it, the car's parking place, the people, the
@@ -69,10 +78,17 @@ matrices, the loops close, the lower foot on the ground at every phase and speed
 walking, the weights by speed, the phase by speed / stride; on the legs of the figure and, with the baked world, on its 56
 bones), `spiel` (the scripted play in the replica: the coachman's watch from the job to the pay, the workshop's door, bench,
 drawers and ledger, the creditor, the car; the closed door stops the figure, the door does not shut on one in it, no getting out
-of a moving car; twice the same checksum), `speichern` (a save at every mark laid over a new game and played on: the same
-state; save, load, save the same bytes; every cut and flipped bits refused), `welt` (the same play in the baked market),
+of a moving car; twice the same checksum), `kamera` (the camera over the shoulder with synthetic input: the framing, free look
+without turning the figure, the view left where it was, walking turns the figure into it; through the workshop, along the
+lane with the view across, in a corner and in the car at every tick nothing between the head and the eye and the eye in no
+wall, the figure hidden rather than cut; the arm pulled in at once and eased out, few reversals; the pivot smooth over the
+steps; the car's view held and swinging back; a save while the arm eases out), `speichern` (a save at every mark laid over a
+new game and played on: the same state; save, load, save the same bytes; every cut and flipped bits refused; an old save in
+the middle of a dialog shows the texts of now), `welt` (the same play in the baked market),
 `menu` (every text in German and English, the characters in the fonts), `bild` (the baked world offscreen). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
-`auto.uis` (in, drive, handbrake, out), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
+`auto.uis` (in, drive, handbrake, out), `kamera.uis` (the right button dragged and the pad's right stick turn the view, the
+view stays, W turns the figure into it, in the car the view held and its swing back; a script's run shows where the camera
+looks in a line of its own), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
 workshop's fit, with the inspection sheet), `figur_gang.uis` (the gait's key poses through the motion check).
