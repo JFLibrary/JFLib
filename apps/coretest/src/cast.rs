@@ -536,7 +536,13 @@ pub(crate) fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
     for n in &gone {
         let _ = mk().delete(Kind::Pack, n);
     }
-    let Ok(repo) = Repo::open_in(mk(), Unlock::Master(&master)) else { return };
+    let repo = match Repo::open_in(mk(), Unlock::Master(&master)) {
+        Ok(r) => r,
+        Err(e) => {
+            t.check(&format!("{} ({:?})", c("a repository with an index whose pack is gone opens"), e), false);
+            return;
+        }
+    };
     t.check(&c("an index whose pack is gone is not loaded"), wrote && !gone.is_empty() && !extra.is_empty() && extra.iter().all(|id| !repo.has_chunk(id)));
     let fixed = repo.repair_index();
     let left = mk().list(Kind::Index).unwrap_or_default();
