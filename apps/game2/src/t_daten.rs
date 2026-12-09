@@ -113,6 +113,10 @@ pub fn run(c: &mut Ctx) {
     let wa = w.haus(o.auto.ort);
     let g = &o.gasse;
     c.check(wa.x > g.ecke + 0.9 && wa.x < g.ecke + g.breite - 0.9 && wa.z < -2.2, || format!("the car at {wa:?} of the house, the lane from x = {} on", g.ecke));
+    // (after wave 4, S17) the car on the plan's marker auto_onkel (the town's anchor of that name, rounded to 1 cm and 0.1
+    // degrees)
+    c.check(o.anker("auto_onkel").is_some_and(|m| (m.x - o.auto.ort.x).abs() <= 0.006 && (m.z - o.auto.ort.z).abs() <= 0.006), || format!("the car at {:?}, the marker auto_onkel {:?}", o.auto.ort, o.anker("auto_onkel")));
+    c.check(o.anker_zahl("auto_onkel_gier").is_some_and(|g| (g - o.auto.gier.to_degrees()).abs() <= 0.051), || format!("the car's yaw {:.3}, the marker's {:?}", o.auto.gier.to_degrees(), o.anker_zahl("auto_onkel_gier")));
     let eben = |a: Vec3, b: Vec3| Vec3::new(a.x - b.x, 0.0, a.z - b.z).length();
     let brunnen = o.anker("marktbrunnen").unwrap_or(Vec3::splat(1e9));
     c.check(o.leute.iter().any(|p| p.name == "lindner" && (3.6..=5.0).contains(&eben(p.ort.ort, brunnen))), || String::from("Lindner not by the fountain"));

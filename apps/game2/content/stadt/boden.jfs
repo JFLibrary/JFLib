@@ -213,8 +213,11 @@ fn kanten(cell, bruecken = [], weiler = false) {
     } else if l.kind == "kerb" {
       // umgekehrt: die Fahrbahn rechts (+x des Profils); der Bordstein im Gehweg, oben gefast zur Fahrbahn, die Rinne davor
       let pf = _pfad(p, 0)
-      // (nach Welle 4: die Oberkante 8 mm über dem Gehweg; bündig mit ihm gewannen beide Flächen abwechselnd die Tiefe)
-      bord.push(geom.sweep([[-BS, -TIEF - 0.12], [0, -TIEF - 0.12], [0, -0.03 + KANTE], [-0.03, KANTE], [-BS, KANTE]], pf, false, 20))
+      // (nach Welle 4: die Oberkante 8 mm über dem Gehweg; bündig mit ihm gewannen beide Flächen abwechselnd die Tiefe.  Die
+      // Fase flach, 6 mm auf 3 cm (11 Grad): die Figur sucht beim Steigen 2 cm hinter der Kante begehbaren Boden, eine Fase
+      // von 45 Grad ist steiler als ihre 40 und hielt sie auf dem Markt fest (game2 --check welt); die Stirn reicht bis 2 mm
+      // über den Gehweg, so steht sein Rand nirgends aus der Fase)
+      bord.push(geom.sweep([[-BS, -TIEF - 0.12], [0, -TIEF - 0.12], [0, KANTE - 0.006], [-0.03, KANTE], [-BS, KANTE]], pf, false, 20))
       rinne.push(geom.sweep([[0, -TIEF - 0.1], [RI, -TIEF - 0.1], [RI, -TIEF + 0.004], [0, -TIEF + 0.004]], pf, false, 30))
       // die Gullys auf der Rinne: ihre Mitte RI / 2 rechts des umgekehrten Zugs (links der Linie)
       for q in entlang(p, GULLY, GULLY / 2) {

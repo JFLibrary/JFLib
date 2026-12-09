@@ -76,8 +76,14 @@ if math.abs(O.gasse.ecke - ecke) > 1e-5 || math.abs(O.gasse.breite - gasse.width
 let nah = fn(p, q, d) { return math.abs(p[0] - q[0]) <= d && math.abs(p[2] - q[2]) <= d }
 for name in O.anker.keys() {
   let v = O.anker[name]
-  if name == "werkstatt_tuer_gier" {
-    if math.abs(v - tuer.gier) > 0.051 { fehler.push("anker.${name} ist ${v}, die Stadt sagt ${r6(tuer.gier)}") }
+  if name.ends_with("_gier") {
+    // (die Gier eines Ankers: NAME_gier zu NAME)
+    let a = anker[name.slice(0, len(name) - 5)]
+    if a == nil {
+      fehler.push("anker.${name}: die Stadt nennt den Anker dazu im Bereich des Spiels nicht")
+    } else if math.abs(v - a.gier) > 0.051 {
+      fehler.push("anker.${name} ist ${v}, die Stadt sagt ${r6(a.gier)}")
+    }
   } else if name == "marktbrunnen" {
     // (ein Punkt des Plans, kein Anker der Stadt)
   } else if anker[name] == nil {
@@ -118,6 +124,16 @@ for p in O.leute {
 // der Wagen in der Gasse, Hagedorn auf dem Gehweg vor den Häusern (im Bezug des Hauses)
 let wa = haus(O.auto.ort)
 print("der Wagen im Bezug des Hauses: x ${r6(wa[0])}, z ${r6(wa[1])}")
+// (nach Welle 4, S17) der Wagen auf der Markierung auto_onkel des Plans: ihr Ort auf 1 cm, ihre Richtung auf 0,1 Grad (die
+// Gier von Spiel 2: 0 blickt nach -z, [dx, dz] = [-sin, -cos])
+let mk = anker["auto_onkel"]
+if mk == nil {
+  fehler.push("die Stadt nennt die Markierung auto_onkel im Bereich des Spiels nicht")
+} else {
+  if !nah(O.auto.ort, mk.at, 0.01) { fehler.push("auto.ort ist ${O.auto.ort}, die Markierung auto_onkel sagt ${mk.at}") }
+  let g = math.atan2(-O.auto.blick[0], -O.auto.blick[1]) * 180.0 / math.pi
+  if math.abs(g - mk.gier) > 0.1 { fehler.push("der Blick des Wagens hat die Gier ${r6(g)}, die Markierung auto_onkel sagt ${r6(mk.gier)}") }
+}
 if wa[0] < ecke + 0.9 || wa[0] > ecke + gasse.width - 0.9 || wa[1] > -2.2 || wa[1] < -10.0 {
   fehler.push("der Wagen steht nicht in der Gasse neben dem Eckhaus (x ${ecke + 0.9} bis ${ecke + gasse.width - 0.9}, z -10 bis -2,2)")
 }
