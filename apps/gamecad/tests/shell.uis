@@ -1,0 +1,96 @@
+#!args --no-gpu --open apps/gamecad/plans/entwurf_2.citymap
+# GameCAD in JFDiagrammer's look (shell.rs, ribbon.rs, backstage.rs) on the second draft: the register row and its
+# ribbons, a draw tool picked by kind from a menu (Zeichnen › Parzelle › Laden), a snap ticked and unticked, the old
+# town's view, the names off and on, the pane Ebenen hidden and shown, key tips (Alt, then P: Prüfen), a derived
+# parcel locked and freed again (Ableiten), copied and pasted 10 m to the south-east, the backstage (Datei) and back.
+# Ids: a ribbon control 4259840 + its command (CMD_* of app.rs).
+size 1280 800
+wait 300
+expect tab:"Start" selected
+expect text:"1153 Objekte, keine Auswahl" exists
+expect "0 Befunde" exists
+# Zeichnen: the area tool for shops from Parzelle's menu
+click tab:"Zeichnen"
+wait 200
+expect tab:"Zeichnen" selected
+expect "Wasserfläche" exists
+click #4259920
+wait 200
+click "Laden"
+wait 200
+expect #4259920 checked
+expect #4259881 unchecked
+expect text:"Klicks: Ecken; Doppelklick schließt" exists
+# the snap Lot on and off (the status bar says what snaps)
+click "Lot"
+wait 200
+expect "Lot" checked
+click "Lot"
+wait 200
+expect "Lot" unchecked
+key v
+wait 200
+# Ansicht: the old town, the names off and on, the pane Ebenen hidden and shown
+click tab:"Ansicht"
+wait 200
+click "Die Altstadt"
+wait 300
+expect text:"1 px = 0,85 m" exists
+click "Namen"
+wait 200
+expect #4259868 unchecked
+click "Namen"
+wait 200
+expect #4259868 checked
+click #4259870
+wait 200
+expect tab:"Ebenen" missing
+click #4259870
+wait 200
+expect tab:"Ebenen" exists
+# key tips: Alt shows them, P opens Prüfen; the draft has no findings: no next one
+key alt
+wait 200
+key p
+wait 200
+expect tab:"Prüfen" selected
+expect #4259872 disabled
+# Ableiten: a derived parcel at the market picked (the market's view), locked, freed
+cmd 15
+wait 300
+click 380,330
+wait 600
+expect text:"Auswahl: Parzelle 1205 (Laden)" exists
+click tab:"Ableiten"
+wait 200
+expect #4259875 enabled
+expect #4259876 disabled
+click #4259875
+wait 200
+expect text:"1 gesperrt: das Ableiten lässt sie, wie sie sind" exists
+expect #4259876 enabled
+click #4259876
+wait 200
+expect text:"1 freigegeben: das nächste Ableiten macht sie neu" exists
+# the clipboard: the parcel copied, pasted as a new one, undone
+key ctrl+c
+wait 200
+expect text:"1 kopiert" exists
+key ctrl+v
+wait 200
+expect text:"1 eingefügt" exists
+expect text:"Auswahl: Parzelle 1456 (Laden)" exists
+key ctrl+z
+wait 200
+expect text:"Auswahl: Parzelle 1456 (Laden)" missing
+# the backstage: Datei shows Öffnen with the plans used last; Esc returns to the plan
+click tab:"Datei"
+wait 300
+expect text:"Zuletzt verwendet" exists
+click "Info"
+wait 200
+expect text:"GameCAD" exists
+key esc
+wait 300
+expect text:"Zuletzt verwendet" missing
+expect tab:"Ableiten" selected

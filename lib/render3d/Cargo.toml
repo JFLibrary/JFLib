@@ -22,6 +22,10 @@ workspace = true
 rt.workspace = true
 gpu.workspace = true
 gltf.workspace = true
+# (GAME2 wave 3a) the BC7 codec of compressed textures (decoded where a device has no BC, encoded into BC7 arrays); gfx: its
+# Surface
+img_dds.workspace = true
+gfx.workspace = true
 
 # docs.rs: Linux, Windows, the browser and Android, not docs.rs's five defaults (32-bit Windows is none
 # of JFLib's targets; macOS and iOS are, their pages are not built on docs.rs yet)

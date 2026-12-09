@@ -8,6 +8,9 @@
 //                                Shadows::for_level of the device's level) and the scene's size against the target's
 //   Quality::for_adapter(&info, level), Quality::for_class(class, level)   the same without a device (tests, a choice
 //                                made before the device)
+//   (GAME2 wave 2b) Quality::ao, soft_shadows, bloom: what the class affords of the picture of style 1 (look.rs): the
+//                                occlusion's resolution and samples, the soft filter's taps, the bloom; the look's own values
+//                                (radius, sun disc, strength) are a start an app sets to its taste, the costs stay
 //
 // The classes (measured with game 1 in 1080p, docs/GAME1.md "Messwerte"): Intel's HD and UHD Graphics (generations 9
 // to 12 with up to 32 execution units) draw a frame of game 1 in 18 to 28 ms with 4 x 2048 shadows and reach 60 frames
@@ -16,6 +19,7 @@
 
 use gpu::{AdapterInfo, AdapterKind, Device, Level};
 
+use crate::look::{Ao, Bloom, SoftShadows};
 use crate::shadow::Shadows;
 
 /// how much a GPU can draw, as far as it says (GpuClass::of)
@@ -64,6 +68,12 @@ impl GpuClass {
     }
 }
 
+/// (GAME2 wave 2b) the look's own values in Quality's defaults: the occlusion's radius (m), the sun's disc (radians across),
+/// the bloom's strength
+const LOOK_AO_RADIUS: f32 = 1.0;
+const LOOK_SUN_ANGLE: f32 = 0.02;
+const LOOK_BLOOM: f32 = 0.12;
+
 /// a GPU's defaults (Quality::of): its class, the sun's shadows, the scene's size
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
@@ -74,18 +84,34 @@ pub struct Quality {
     /// the scene's width and height against the target's (0 < scale <= 1; below 1 the app draws the scene into a
     /// smaller image and stretches it over the target, as game 1's setting "Auflösung" does)
     pub scale: f64,
+    /// (GAME2 wave 2b) ambient occlusion (Scene::set_ao): High at full resolution, 3 slices of 4 steps; Medium at half, 2 of
+    /// 3; Low and Software none
+    pub ao: Option<Ao>,
+    /// (GAME2 wave 2b) soft shadows (Scene::set_soft_shadows): High 16 taps and a search of 12, Medium 12 and 8, Low 8 and 6
+    /// (penumbras up to 12 texels), Software none (the 3 x 3 filter)
+    pub soft_shadows: Option<SoftShadows>,
+    /// (GAME2 wave 2b) bloom (Scene::set_bloom): High 6 levels, Medium 5, Low and Software none
+    pub bloom: Option<Bloom>,
 }
 
 impl Quality {
     /// the defaults of a class on a device of this level: High as Shadows::for_level (4 x 2048 on Voll, 2 x 1024 on
-    /// Basis), Medium 2 x 1024 (Shadows::BASIS), Low and Software 2 x 1024 at 75 %
+    /// Basis), Medium 2 x 1024 (Shadows::BASIS), Low and Software 2 x 1024 at 75 %; (GAME2 wave 2b) the picture's parts as
+    /// the fields say
     pub const fn for_class(class: GpuClass, level: Level) -> Quality {
         let (shadows, scale) = match class {
             GpuClass::High => (Shadows::for_level(level), 1.0),
             GpuClass::Medium => (Shadows::BASIS, 1.0),
             GpuClass::Low | GpuClass::Software => (Shadows::BASIS, 0.75),
         };
-        Quality { class, shadows: Some(shadows), scale }
+        let (ao, soft, bloom) = match class {
+            GpuClass::High => (Some(Ao::new(LOOK_AO_RADIUS)), Some(SoftShadows::new(LOOK_SUN_ANGLE)), Some(Bloom::new(LOOK_BLOOM))),
+            GpuClass::Medium => (Some(Ao { half: true, slices: 2, steps: 3, ..Ao::new(LOOK_AO_RADIUS) }),
+                                 Some(SoftShadows { taps: 12, search: 8, ..SoftShadows::new(LOOK_SUN_ANGLE) }), Some(Bloom { levels: 5, ..Bloom::new(LOOK_BLOOM) })),
+            GpuClass::Low => (None, Some(SoftShadows { taps: 8, search: 6, max_texels: 12.0, ..SoftShadows::new(LOOK_SUN_ANGLE) }), None),
+            GpuClass::Software => (None, None, None),
+        };
+        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom }
     }
 
     /// the defaults of an adapter on a device of this level

@@ -1,0 +1,7 @@
+#!args apps/game2/content/spiel/werkstatt.jfs --out build/modeltool-werkstatt --pruefen --no-images --force
+#!timeout 600
+# (GAME2 wave 4a) the great-uncle's workshop inside (apps/game2/content/spiel/werkstatt.jfs: floor boards, panelling and plaster,
+# beams, lamps, the bench with vice, lathe, glass dome and tools, the stool, the drawer cabinet, the shelf with clocks, the
+# long-case clock, wall clocks, the desk with the ledger and the inkwell, a chair, the counter with a showcase of pocket
+# watches), built from its file and fit-checked with the inspection sheet (--pruefen): exit 3 on a finding, the sheet then in
+# build/modeltool-werkstatt/pruefbogen_N.png; its intended joints are model.allow lines at the top of the script.

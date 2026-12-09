@@ -5,9 +5,11 @@
 // parser (random and mutated packets, round trips of valid ones), the server's and the client's
 // protocol (random and mutated datagrams and stream messages; UDP clients after a real handshake,
 // so the sealed phase gets them too), one connection's acks and pieces of large messages (FRAGMENT,
-// random heads among them), sealed packets (every changed byte fails the tag, the genuine ones open
-// to what was sent).  Nothing may panic; the decoder's
-// buffer and messages stay within their limits, the server within its caps.
+// random heads among them; half of them with congestion control: its window never below two
+// datagrams, never more in flight than was sent), the rendezvous's control messages (random bytes,
+// round trips) and a HostCore fed random datagrams and punches, sealed packets (every changed byte
+// fails the tag, the genuine ones open to what was sent).  Nothing may panic; the decoder's buffer
+// and messages stay within their limits, the server within its caps.
 
 use alloc::format;
 use alloc::vec::Vec;
@@ -15,6 +17,7 @@ use alloc::vec::Vec;
 use netchan::conn::{Conn, Settings};
 use netchan::endpoint::{ClientCore, Out, Route, ServerConfig, ServerCore, State};
 use netchan::packet::{self, Packet};
+use netchan::rendezvous::{Control, HostConfig, HostCore, Intro};
 use netchan::seal::Keys;
 use plat::net::{IpAddr, SocketAddr};
 
@@ -209,7 +212,7 @@ fn any_packet(rng: &mut Rng, payload: &[u8]) -> Vec<u8> {
         piece[1] = 2 + rng.below(8) as u8;
         piece[0] = rng.below(piece[1] as usize) as u8;
     }
-    let p = match rng.below(9) {
+    let p = match rng.below(11) {
         0 => Packet::Connect { protocol: PROTOCOL, nonce: rng.next_u64(), max_payload: rng.next_u64() as u32 },
         1 => Packet::Challenge { nonce: rng.next_u64(), time: rng.next_u64() as u32, mac },
         2 => Packet::Response { protocol: PROTOCOL, nonce: rng.next_u64(), time: rng.next_u64() as u32, mac, flags: rng.below(3) as u8, key: arr(rng), max_payload: rng.next_u64() as u32 },
@@ -218,6 +221,8 @@ fn any_packet(rng: &mut Rng, payload: &[u8]) -> Vec<u8> {
         5 => Packet::Data { token: rng.next_u64() as u32, seq: rng.next_u64() as u16, ack: rng.next_u64() as u16, bits: rng.next_u64() as u32, payload },
         6 => Packet::Reliable { token: rng.next_u64() as u32, seq: rng.next_u64() as u16, ack: rng.next_u64() as u16, bits: rng.next_u64() as u32, payload },
         7 => Packet::Fragment { token: rng.next_u64() as u32, seq: rng.next_u64() as u16, ack: rng.next_u64() as u16, bits: rng.next_u64() as u32, payload: &piece },
+        8 => Packet::Punch { intro: rng.next_u64(), flags: rng.below(4) as u8, mac },
+        9 => Packet::Relayed { token: rng.next_u64() as u32, seq: rng.next_u64() as u16, ack: rng.next_u64() as u16, bits: rng.next_u64() as u32, payload },
         _ => Packet::Disconnect { token: rng.next_u64() as u32, seq: rng.next_u64() as u16, reason: rng.next_u64() as u8, tag: &tag },
     };
     p.to_vec(rng.chance(0.5))
@@ -428,10 +433,21 @@ pub fn run(quick: bool) -> Ctx {
     for _ in 0..n {
         let set = Settings { timeout_ms: 5000, keepalive_ms: 100, packets_per_s: 1000, bytes_per_s: 1 << 20 };
         let mut conn = Conn::new(1, rng.chance(0.3), set, 0).with_fragments(max_unreliable);
+        if rng.chance(0.5) {
+            conn = conn.with_congestion(200);
+        }
         let mut out = Vec::new();
         let mut now = 0u64;
         let mut decided = 0u64;
+        let mut broke = 0u64;
         let mut sent = 0u64;
+        // (the congestion window's invariants after every send, before any ack, and after every packet
+        // taken in: a count too high for a while then lowered by an ack showed nowhere; CodeRabbit on
+        // #72)
+        let broken = |conn: &Conn| {
+            let sent_bytes = conn.stats().bytes_sent;
+            conn.congestion().is_some_and(|g| g.window < 400 || g.in_flight > sent_bytes)
+        };
         for _ in 0..200 {
             now += rng.below(5000) as u64;
             if rng.chance(0.5) {
@@ -445,6 +461,7 @@ pub fn run(quick: bool) -> Ctx {
                     sent += 1;
                 }
             }
+            broke += broken(&conn) as u64;
             let near = conn.next_seq().wrapping_sub(rng.below(100) as u16);
             let ack = if rng.chance(0.5) { near } else { rng.next_u64() as u16 };
             if rng.chance(0.3) {
@@ -465,6 +482,7 @@ pub fn run(quick: bool) -> Ctx {
                     decided += 1;
                 }
             }
+            broke += broken(&conn) as u64;
         }
         if decided > sent {
             bad += 1;
@@ -473,10 +491,78 @@ pub fn run(quick: bool) -> Ctx {
         if st.delivered + st.lost != decided {
             bad += 1;
         }
+        if conn.congestion().is_some_and(|g| g.window < 400 || g.in_flight > st.bytes_sent) || broke > 0 {
+            bad += 1;
+        }
         cases += 1;
     }
-    c.check(bad == 0, || format!("conn: {} runs decided more than they sent or miscounted", bad));
+    c.check(bad == 0, || format!("conn: {} runs decided more than they sent, miscounted, or broke the congestion window", bad));
     c.check(over == 0, || format!("conn: the reassembly held more than 4 x max_unreliable {} times", over));
+    // the rendezvous's control messages: random bytes never panic, every valid one survives a round trip
+    let n = c.n(100_000);
+    let mut ctl_bad = 0u64;
+    for _ in 0..n {
+        let mut b = rng.some_bytes(0, 120);
+        if !b.is_empty() {
+            b[0] = 1 + rng.below(5) as u8;
+        }
+        let _ = Control::decode(&b);
+        let addr = |rng: &mut Rng| {
+            if rng.chance(0.5) {
+                SocketAddr::new(IpAddr::V4([rng.next_u64() as u8, 1, 2, 3]), rng.next_u64() as u16)
+            } else {
+                SocketAddr::new(IpAddr::V6(arr(rng)), rng.next_u64() as u16)
+            }
+        };
+        let locals: Vec<SocketAddr> = (0..rng.below(5)).map(|_| addr(&mut rng)).collect();
+        let key = if rng.chance(0.5) { Some(arr::<32>(&mut rng)) } else { None };
+        let ctl = match rng.below(4) {
+            0 => Control::WhoAmI,
+            1 => Control::Seen(addr(&mut rng)),
+            2 => Control::Register { locals, key },
+            _ => Control::Intro(Intro { id: rng.next_u64(), host: rng.chance(0.5), key: arr(&mut rng), room: rng.next_u64() as u16, peer_key: key, public: addr(&mut rng), locals }),
+        };
+        let e = ctl.encode();
+        if Control::decode(&e) != Some(ctl) {
+            ctl_bad += 1;
+        }
+        let mut m = e.clone();
+        mutate(&mut rng, &mut m);
+        let _ = Control::decode(&m);
+        cases += 3;
+    }
+    c.check(ctl_bad == 0, || format!("control: {} valid messages did not survive encode and decode", ctl_bad));
+
+    // a HostCore: random and mutated datagrams and punches from a few addresses, its link to one
+    // rendezvous among them; nothing panics
+    let n = c.n(50_000);
+    let mut hc = HostCore::new(HostConfig { server: Some(server_cfg()), peer: client_cfg(), punch_ms: 200, relay: true }, [11; 32], 1_000_000);
+    let rv = SocketAddr::new(IpAddr::V4([10, 3, 0, 1]), 7000);
+    let link = hc.connect(rv, client_cfg(), 1_000_000);
+    let mut now = 1_000_000u64;
+    for k in 0..n {
+        now += rng.below(3000) as u64;
+        let from = if rng.chance(0.3) { rv } else { SocketAddr::new(IpAddr::V4([10, 3, 1, rng.below(4) as u8]), 2000 + rng.below(3) as u16) };
+        let payload = rng.some_bytes(0, 300);
+        let mut b = if rng.chance(0.2) {
+            Packet::Punch { intro: rng.below(4) as u64, flags: rng.below(4) as u8, mac: arr(&mut rng) }.to_vec(false)
+        } else {
+            any_packet(&mut rng, &payload)
+        };
+        if rng.chance(0.5) {
+            mutate(&mut rng, &mut b);
+        }
+        hc.datagram(from, &b, now);
+        if k % 7 == 0 {
+            hc.tick(now);
+        }
+        if k % 101 == 0 {
+            let _ = hc.whoami(link, now);
+        }
+        while hc.take_out().is_some() {}
+        while hc.poll_event().is_some() {}
+        cases += 1;
+    }
     crate::out(&format!("fuzz    {} cases (seed 0x6e657474)\n", cases));
     c
 }

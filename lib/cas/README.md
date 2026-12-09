@@ -100,7 +100,8 @@ so a program that forces `DavLock::Objects` on a server with class 2 must do so 
 them.
 
 `cas::remote::SftpStore` keeps a repository in a folder of an SFTP server, through
-`jflib-netfs`'s `Sftp` over an SSH channel. A file is made in `tmp/` exclusively, written,
+`jflib-netfs`'s `Sftp` over an SSH channel (for now one that runs sftp-server as a command:
+`netio::ssh` has no `subsystem` request yet). A file is made in `tmp/` exclusively, written,
 synced (`fsync@openssh.com`), its size checked, and renamed onto its name with
 `posix-rename@openssh.com`, which replaces a file atomically; on a server without it a file that
 is there is replaced as on WebDAV, by moving the old version aside first and back on a failure. Its lock

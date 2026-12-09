@@ -1,0 +1,377 @@
+// Die Schilder der Stadt (Spiel 2): ein System für alle Beschriftungen.  Jede Art von Schild steht in ARTEN mit ihren
+// typografischen Regeln an einer Stelle: Schrift, Versalhöhe als Anteil der Höhe des Schilds, Ränder, Sperrung und ihr
+// kleinster Wert, Tiefe und Fase der Buchstaben, Farben, ob die Art Versalien will und ob ein Text auf zwei Zeilen gehen
+// darf.  Die Buchstaben sind echte Umrisse aus Schriften des Repositorys (modeltool: geom.text, mit Unterschneidung,
+// nie in einer Richtung gestaucht): DejaVu Serif Bold für die Tafeln der Läden und Werkstätten, Inter SemiBold für
+// Emaille (Straßenschilder, Hausnummern, die Haltestelle).  Die Schreibung bleibt, wie sie im Plan steht: echtes ß,
+// Umlaute, „“, & . - und Ziffern; nur eine Art, die Versalien will, schreibt groß (dann wird ß zu SS, wie 1912).
+//
+// Ein Text, der zu lang ist, wird in dieser Reihenfolge eingepasst: (1) die Sperrung bis zu ihrem kleinsten Wert,
+// (2) die Schrift kleiner bis zum kleinsten Anteil, (3) zwei Zeilen, wo die Art es erlaubt (Bruch an dem Leerzeichen,
+// das die Zeilen am gleichsten macht), sonst (4) bricht der Bau mit einer Meldung ab.
+//
+// Der Bezug eines Schilds (bauen): x von links nach rechts (0 bis w), y nach oben (0 bis h), z = 0 die Fläche, an der
+// es hängt (die Wand, die Ladenfront), vorn +z.  Tafeln aus Holz stehen auf z = 0 und sind 6 cm tief; Platten aus
+// Emaille stecken 1 cm in der Wand (angeschraubt) und stehen 12 mm vor; die Fahne der Haltestelle ist beidseitig und
+// liegt mittig auf z = 0.  Die Buchstaben und die Linie eines Rahmens liegen bündig auf der Vorderseite ihrer Tafel
+// (assert beim Bau; die Passung sieht, ob etwas schwebt oder zu tief steckt).
+//
+//   bauen(art, text, o)     ein Schild: {teile, w, h, vorn (z der Vorderseite), zeilen, cap, sperrung}
+//   setzen(art, text, ...)  nur der Satz: Zeilen, Versalhöhe, Sperrung, die nach den Regeln passen
+//   ARTEN                   die Regeln je Art
+//
+// o.stufe: die Detailstufe (0 nah, 1 fern: Kurven gröber, keine Fase; für Zellen in der Ferne).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+
+let SERIF = "DejaVu Serif Bold"
+let GROTESK = "Inter SemiBold"
+
+// ---- die Regeln je Art.  Längen in Metern; anteil: die Versalhöhe als Anteil der Höhe des Schilds; abstand: der Rand
+// links und rechts zwischen Rahmen und Schrift in Versalhöhen; luft: so viel Platz bleibt oben und unten mindestens
+// zwischen der Schrift (Oberlängen, Umlaute, Unterlängen) und dem Rahmen; sperrung: Tausendstel des Gevierts;
+// zeilenabstand: von Grundlinie zu Grundlinie in Versalhöhen; toleranz: so weit weichen die Kanten der Buchstaben höchstens
+// von den Kurven der Schrift ab, als Anteil der Versalhöhe; tief: die Tiefe der Buchstaben in Metern; fase: ihre Fase an
+// der Vorderkante als Anteil der Versalhöhe
+// Die Versalhöhe einer Tafel ist so groß, wie die Unterlängen es erlauben (0,46: bei 50 cm Tafel 23 cm); vorher 0,34, das
+// war aus der Straße heraus zu klein zu lesen (Nutzer, 2026-12-08: größer und ein helles, mattes Gold).  Ein langer Name
+// wird nach den Regeln unten kleiner gesetzt.
+let _TAFEL = {
+  schrift: SERIF, versal: false,
+  anteil: 0.46, anteil_min: 0.26, zeilen: 2, anteil_zwei: 0.23, anteil_zwei_min: 0.19, zeilenabstand: 1.32,
+  abstand: 0.45, luft: 0.006, sperrung: 15, sperrung_min: -20, toleranz: 1.0 / 300,
+  // erhabene vergoldete Buchstaben: 8 mm, an der Vorderkante gefast (0,9 % der Versalhöhe: 2 mm bei 23 cm), damit sie
+  // das Licht fangen
+  tief: 0.008, fase: 0.009,
+  farbe: "blattgold", tafel: "schild", rahmen: "blattgold",
+  // die Tafel: 6 cm Holz mit gebrochenen Kanten, darauf ein Rahmen aus Leisten 3,5 cm vom Rand, 2 cm breit
+  tafel_tief: 0.06, rand: 0.035, leiste: 0.02, leiste_tief: 0.012,
+}
+
+let ARTEN = {
+  // die Tafel eines Ladens: erhabene vergoldete Buchstaben auf gestrichenem Holz
+  laden: _TAFEL,
+  // die Tafel einer Werkstatt: dieselbe Typografie, die Buchstaben gemalt (eine Schicht Farbe, 0,8 mm), dunkel auf hell
+  werkstatt: _mit(_TAFEL, {tief: 0.0008, fase: 0.0, farbe: "schrift_dunkel", tafel: "schild_hell", rahmen: "rahmen_braun", sperrung: 20}),
+  // die Tafel der Werkstatt des Uhrmachers (das Schild der Stilprobe, 7,4 x 0,36 m): zwei Felder links und rechts der Uhr
+  // in der Mitte (Durchmesser 20 cm, je 12 cm Abstand), eine Zeile je Feld, beide gleich groß und gleich gesperrt
+  uhrmacher: _mit(_TAFEL, {anteil: 0.4, anteil_min: 0.28, zeilen: 1, uhr: 0.2, uhr_abstand: 0.12, sperrung: 40}),
+  // das Straßenschild: weiße Schrift auf dunkelblauer Emaille, ein weißer Rahmen als Linie, runde Ecken; die Breite folgt dem
+  // Namen; keine engere Sperrung als 0, eine Zeile
+  strasse: {
+    schrift: GROTESK, versal: false,
+    anteil: 0.44, anteil_min: 0.37, zeilen: 1, abstand: 0.55, luft: 0.004, sperrung: 15, sperrung_min: 0, toleranz: 1.0 / 300,
+    tief: 0.0008, fase: 0.0, farbe: "emaille_weiss", platte: "emaille_blau", linie: "emaille_weiss",
+    h: 0.17, radius: 0.022, rand: 0.009, linie_breite: 0.007, hinten: -0.01, vorn: 0.012,
+  },
+  // die Hausnummer: wie das Straßenschild, fast quadratisch (mindestens 20 cm breit), die Ziffern größer
+  nummer: {
+    schrift: GROTESK, versal: false,
+    anteil: 0.53, anteil_min: 0.45, zeilen: 1, abstand: 0.45, luft: 0.004, sperrung: 0, sperrung_min: -10, toleranz: 1.0 / 300,
+    tief: 0.0008, fase: 0.0, farbe: "emaille_weiss", platte: "emaille_blau", linie: "emaille_weiss",
+    h: 0.16, min_w: 0.2, radius: 0.02, rand: 0.009, linie_breite: 0.007, hinten: -0.01, vorn: 0.012,
+  },
+  // das Schild der Haltestelle: eine Fahne aus weißer Emaille, beidseitig blau beschriftet, oben „HALTESTELLE“ in Versalien
+  // und weit gesperrt, darunter der Name der Haltestelle größer, wie geschrieben
+  haltestelle: {
+    schrift: GROTESK, versal: false,
+    anteil: 0.28, anteil_min: 0.24, zeilen: 1, abstand: 0.6, luft: 0.004, sperrung: 15, sperrung_min: 0, toleranz: 1.0 / 300,
+    kopf: "Haltestelle", kopf_anteil: 0.17, kopf_sperrung: 90, kopf_versal: true, zeilen_luft: 0.75,
+    tief: 0.0008, fase: 0.0, farbe: "emaille_blau", platte: "emaille_weiss", linie: "emaille_blau",
+    h: 0.29, radius: 0.025, rand: 0.01, linie_breite: 0.008, hinten: -0.006, vorn: 0.006, beidseitig: true,
+  },
+}
+
+/// die Map basis mit den Feldern von mehr
+fn _mit(basis, mehr) {
+  let m = {}
+  for k in basis.keys() { m[k] = basis[k] }
+  for k in mehr.keys() { m[k] = mehr[k] }
+  return m
+}
+
+/// die Regeln einer Art
+fn art(name) {
+  assert(ARTEN.has(name), "Schild: eine Art \"${name}\" gibt es nicht (es gibt: ${ARTEN.keys()})")
+  return ARTEN[name]
+}
+
+/// der Text, wie ihn die Art schreibt (Versalien nur, wo sie es will: dann ß als SS)
+fn _schreibung(a, text, versal = nil) {
+  return (versal ?? a.versal) ? text.upper() : text
+}
+
+/// die Breite der Schrift einer Zeile (die Box ihrer Umrisse) bei der Versalhöhe cap und der Sperrung s
+fn _breite(a, t, cap, s) {
+  let m = geom.text_size(t, a.schrift, cap, s)
+  return m.ink.x1 - m.ink.x0
+}
+
+/// ob n Zeilen der Versalhöhe cap senkrecht in ein Feld der Höhe fh passen: die Zeilen mittig (ihre Versalhöhen), was
+/// über und unter sie reicht (Umlaute, Oberlängen, Unterlängen), mit der Luft der Art
+fn _passt_hoch(a, zeilen, cap, fh) {
+  let n = len(zeilen)
+  let L = (a.zeilenabstand ?? 1.3) * cap
+  let band = cap + (n - 1) * L
+  let base0 = (fh - band) / 2 + (n - 1) * L
+  for i in 0..n {
+    let m = geom.text_size(zeilen[i], a.schrift, cap, 0)
+    let yb = base0 - i * L
+    if yb + m.ink.y0 < a.luft - 1e-9 || yb + m.ink.y1 > fh - a.luft + 1e-9 { return false }
+  }
+  return true
+}
+
+/// die größte Sperrung zwischen s_max und s_min (ganze Tausendstel), bei der alle Zeilen in die Breite fw passen; nil:
+/// keine (die Breite wächst linear mit der Sperrung)
+fn _sperrung(a, zeilen, cap, fw, s_max, s_min) {
+  let s = s_max
+  for z in zeilen {
+    let w1 = _breite(a, z, cap, s_max)
+    if w1 > fw {
+      let w0 = _breite(a, z, cap, s_min)
+      if w0 > fw { return nil }
+      // linear zwischen den beiden Messungen, abgerundet auf ganze Tausendstel, dann geprüft
+      let t = int(math.floor(s_min + (s_max - s_min) * (fw - w0) / (w1 - w0)))
+      while t > s_min && _breite(a, z, cap, t) > fw { t -= 1 }
+      s = math.min(s, t)
+    }
+  }
+  return s
+}
+
+/// Der Satz eines Texts für ein Feld fw x fh auf einem Schild der Höhe h nach den Regeln der Art: {zeilen, cap,
+/// sperrung, stufe} mit stufe 1 (die Sperrung genügte), 2 (kleiner gesetzt), 3 (zwei Zeilen).  Bricht ab, wenn der Text
+/// auch so nicht passt.
+fn setzen(art_name, text, fw, fh, h) {
+  let a = art(art_name)
+  let t = _schreibung(a, text)
+  let cap0 = a.anteil * h
+  // (1) die Sperrung, (2) kleiner: Breite und Höhe wachsen linear mit der Versalhöhe
+  let r = _einpassen(a, [t], cap0, a.anteil_min * h, fw, fh)
+  if r != nil { return r }
+  // (3) zwei Zeilen: an dem Leerzeichen, das die längere Zeile am kürzesten macht
+  let woerter = t.split(" ")
+  if (a.zeilen ?? 1) >= 2 && len(woerter) >= 2 {
+    let cap2 = a.anteil_zwei * h
+    let best = nil
+    for i in 1..len(woerter) {
+      let z = [" ".join(woerter.slice(0, i)), " ".join(woerter.slice(i, len(woerter)))]
+      let w = math.max(_breite(a, z[0], cap2, a.sperrung), _breite(a, z[1], cap2, a.sperrung))
+      if best == nil || w < best.w { best = {z: z, w: w} }
+    }
+    let r2 = _einpassen(a, best.z, cap2, a.anteil_zwei_min * h, fw, fh)
+    if r2 != nil {
+      r2.stufe = 3
+      return r2
+    }
+  }
+  assert(false, "Schild ${art_name}: „${text}“ passt nicht auf ${math.round(fw * 1000) / 1000} m (Versalhöhe bis ${math.round(a.anteil_min * h * 1000)} mm, Sperrung bis ${a.sperrung_min}${(a.zeilen ?? 1) >= 2 ? ", auch auf zwei Zeilen nicht" : ""})")
+}
+
+/// die Zeilen bei der Versalhöhe cap0, erst enger gesperrt, dann kleiner bis cap_min; nil: passt nicht
+fn _einpassen(a, zeilen, cap0, cap_min, fw, fh) {
+  if _passt_hoch(a, zeilen, cap0, fh) {
+    let s = _sperrung(a, zeilen, cap0, fw, a.sperrung, a.sperrung_min)
+    if s != nil { return {zeilen: zeilen, cap: cap0, sperrung: s, stufe: 1} }
+  }
+  // kleiner: die Breite bei der kleinsten Sperrung und die Höhe geben die größte Versalhöhe, die passt
+  let w = 0.0
+  for z in zeilen { w = math.max(w, _breite(a, z, cap0, a.sperrung_min)) }
+  let cap = math.min(cap0, cap0 * fw / w) * 0.999
+  while cap >= cap_min && !_passt_hoch(a, zeilen, cap, fh) { cap = cap * 0.98 }
+  if cap < cap_min { return nil }
+  return {zeilen: zeilen, cap: cap, sperrung: a.sperrung_min, stufe: 2}
+}
+
+/// die Buchstaben der gesetzten Zeilen in ein Feld (x0, y0, fw x fh), die Rückseite bei z: je Zeile mittig nach der Box
+/// ihrer Umrisse, die Versalhöhen der Zeilen senkrecht mittig.  Teile
+fn _buchstaben(a, satz, x0, y0, fw, fh, z, o = {}) {
+  let t = []
+  let stufe = o.stufe ?? 0
+  let n = len(satz.zeilen)
+  let L = (a.zeilenabstand ?? 1.3) * satz.cap
+  let base0 = y0 + (fh - (satz.cap + (n - 1) * L)) / 2 + (n - 1) * L
+  let tol = satz.cap * a.toleranz * (stufe > 0 ? 3 : 1)
+  let fase = stufe > 0 ? 0.0 : a.fase * satz.cap
+  for i in 0..n {
+    let r = geom.text(satz.zeilen[i], a.schrift, satz.cap, a.tief, {tracking: satz.sperrung, tolerance: tol, bevel: fase})
+    let x = x0 + fw / 2 - (r.ink.x0 + r.ink.x1) / 2
+    let m = r.m.move(x, base0 - i * L, z)
+    // bündig auf der Fläche: die Rückseite genau auf z, so tief wie die Art sagt, nicht über das Feld hinaus
+    let b = m.bounds()
+    assert(b.min.z == z && math.abs(b.size.z - a.tief) < 1e-9, "Schild: die Buchstaben liegen nicht bündig auf (${b.min.z} statt ${z})")
+    assert(b.min.x >= x0 - 1e-9 && b.max.x <= x0 + fw + 1e-9 && b.min.y >= y0 - 1e-9 && b.max.y <= y0 + fh + 1e-9, "Schild: „${satz.zeilen[i]}“ reicht über sein Feld")
+    t.push(ht.teil(m, o.farbe ?? a.farbe, "schrift"))
+  }
+  return t
+}
+
+// ---------------------------------------------------------------- Tafeln aus Holz (Laden, Werkstatt, Uhrmacher)
+
+/// die Tafel w x h mit ihrem Rahmen aus Leisten: Teile; die Vorderseite der Tafel bei z = a.tafel_tief
+fn _tafel(a, w, h, o = {}) {
+  let t = []
+  let zt = a.tafel_tief
+  t.push(ht.teil(ht.kiste(0, 0, 0, w, h, zt).bevel(0.01, 1).uv(1), o.tafel ?? a.tafel, "schild"))
+  let r = a.rand
+  let rd = a.leiste
+  let z1 = zt + a.leiste_tief
+  let leisten = [ht.kiste(r, r, zt, w - r, r + rd, z1), ht.kiste(r, h - r - rd, zt, w - r, h - r, z1),
+                 ht.kiste(r, r + rd, zt, r + rd, h - r - rd, z1), ht.kiste(w - r - rd, r + rd, zt, w - r, h - r - rd, z1)]
+  t.push(ht.teil(geom.merge(leisten), o.rahmen ?? a.rahmen, "schild rand"))
+  return t
+}
+
+/// Eine Tafel w x h der Art (laden, werkstatt) mit dem Text, im Bezug des Schilds.  {teile, w, h, vorn, zeilen, cap,
+/// sperrung, stufe}
+fn _tafel_schild(art_name, text, o) {
+  let a = art(art_name)
+  let w = o.w
+  let h = o.h
+  assert(w != nil && h != nil, "Schild ${art_name}: braucht o.w und o.h (die Größe der Tafel)")
+  let t = _tafel(a, w, h, o)
+  let innen = a.rand + a.leiste
+  let fh = h - 2 * innen
+  // der Rand links und rechts hängt von der Versalhöhe ab: mit der Versalhöhe der Art gerechnet (kleiner gesetzt wird
+  // der Rand nicht kleiner)
+  let seite = innen + a.abstand * a.anteil * h
+  let fw = w - 2 * seite
+  if text == nil || text == "" { return {teile: t, w: w, h: h, vorn: a.tafel_tief, zeilen: [], cap: 0.0, sperrung: 0, stufe: 0} }
+  let satz = setzen(art_name, text, fw, fh, h)
+  for p in _buchstaben(a, satz, seite, innen, fw, fh, a.tafel_tief, o) { t.push(p) }
+  return {teile: t, w: w, h: h, vorn: a.tafel_tief, zeilen: satz.zeilen, cap: satz.cap, sperrung: satz.sperrung, stufe: satz.stufe}
+}
+
+/// Die Tafel des Uhrmachers (w x h, die der Stilprobe: 7,4 x 0,36 m): zwei Texte links und rechts der Uhr in der Mitte,
+/// gleich groß und gleich gesperrt; die Uhr selbst baut, wer die Tafel baut (sie liegt auf der Tafel).  {teile, ...}
+fn _uhrmacher(text, o) {
+  let a = art("uhrmacher")
+  let w = o.w ?? 7.4
+  let h = o.h ?? 0.36
+  let felder = type(text) == "list" ? text : text.split(" | ")
+  assert(len(felder) == 2, "Schild uhrmacher: zwei Texte (links und rechts der Uhr), nicht ${felder}")
+  let t = _tafel(a, w, h, o)
+  let innen = a.rand + a.leiste
+  let fh = h - 2 * innen
+  let seite = innen + a.abstand * a.anteil * h
+  let mitte = a.uhr / 2 + a.uhr_abstand
+  let fw = w / 2 - mitte - seite
+  let s1 = setzen("uhrmacher", felder[0], fw, fh, h)
+  let s2 = setzen("uhrmacher", felder[1], fw, fh, h)
+  // beide gleich: die kleinere Versalhöhe, die engere Sperrung
+  let satz = {cap: math.min(s1.cap, s2.cap), sperrung: math.min(s1.sperrung, s2.sperrung), stufe: math.max(s1.stufe, s2.stufe)}
+  for p in _buchstaben(a, _mit(satz, {zeilen: s1.zeilen}), seite, innen, fw, fh, a.tafel_tief, o) { t.push(p) }
+  for p in _buchstaben(a, _mit(satz, {zeilen: s2.zeilen}), w / 2 + mitte, innen, fw, fh, a.tafel_tief, o) { t.push(p) }
+  return {teile: t, w: w, h: h, vorn: a.tafel_tief, zeilen: [s1.zeilen[0], s2.zeilen[0]], cap: satz.cap, sperrung: satz.sperrung, stufe: satz.stufe}
+}
+
+// ---------------------------------------------------------------- Platten aus Emaille (Straße, Hausnummer, Haltestelle)
+
+/// ein Rechteck w x h mit runden Ecken (Radius r), links unten bei (x, y)
+fn _rund(x, y, w, h, r) {
+  return profile.move(profile.rounded(w, h, r, 6), x + w / 2, y + h / 2)
+}
+
+/// die Platte w x h aus Emaille von z0 bis z1 mit runden Ecken und dem Rahmen als Linie auf der Vorderseite (beidseitig:
+/// auch auf der Rückseite): Teile
+fn _platte(a, w, h, z0, z1, namen) {
+  let t = []
+  t.push(ht.teil(geom.extrude(_rund(0, 0, w, h, a.radius), z1 - z0).move(0, 0, (z0 + z1) / 2).bevel(0.002, 1), a.platte, namen[0]))
+  let r = a.rand
+  let lb = a.linie_breite
+  let ring = geom.region([_rund(r, r, w - 2 * r, h - 2 * r, a.radius - r), _rund(r + lb, r + lb, w - 2 * (r + lb), h - 2 * (r + lb), a.radius - r - lb)], a.tief)
+  t.push(ht.teil(ring.move(0, 0, z1), a.linie, namen[1]))
+  if a.beidseitig ?? false {
+    t.push(ht.teil(ring.move(-w / 2, 0, 0).rotate_y(180).move(w / 2, 0, z0), a.linie, namen[1]))
+  }
+  return t
+}
+
+/// die Breite einer Platte (strasse, nummer) für den Text: der Text mit der Sperrung der Art und die Ränder, mindestens
+/// a.min_w, höchstens o.max_w (dann wird eingepasst)
+fn _emaille_w(a, text, o = {}) {
+  let seite = a.rand + a.linie_breite + a.abstand * a.anteil * a.h
+  let w = math.max(a.min_w ?? 0.0, _breite(a, _schreibung(a, text), a.anteil * a.h, a.sperrung) + 2 * seite)
+  return o.max_w != nil ? math.min(w, o.max_w) : w
+}
+
+/// die Breite der Fahne einer Haltestelle für den Namen: die längere Zeile und die Ränder
+fn _haltestelle_w(a, name) {
+  let seite = a.rand + a.linie_breite + a.abstand * a.anteil * a.h
+  let kopf = _schreibung(a, a.kopf, a.kopf_versal)
+  return math.max(_breite(a, kopf, a.kopf_anteil * a.h, a.kopf_sperrung), _breite(a, name, a.anteil * a.h, a.sperrung)) + 2 * seite
+}
+
+/// Eine Platte der Art (strasse, nummer) mit dem Text: so breit, wie der Text braucht (mindestens a.min_w; o.max_w: höchstens
+/// so breit, dann eingepasst).  {teile, w, h, vorn, zeilen, cap, sperrung, stufe}
+fn _emaille(art_name, text, o) {
+  let a = art(art_name)
+  let h = a.h
+  let innen = a.rand + a.linie_breite
+  let seite = innen + a.abstand * a.anteil * h
+  let fh = h - 2 * innen
+  let w = _emaille_w(a, text, o)
+  let satz = setzen(art_name, text, w - 2 * seite, fh, h)
+  let teile = _platte(a, w, h, a.hinten, a.vorn, ["nummer", "nummer rand"])
+  for p in _buchstaben(a, satz, seite, innen, w - 2 * seite, fh, a.vorn, o) { teile.push(p) }
+  return {teile: teile, w: w, h: h, vorn: a.vorn, zeilen: satz.zeilen, cap: satz.cap, sperrung: satz.sperrung, stufe: satz.stufe}
+}
+
+/// Das Schild einer Haltestelle: oben die Zeile der Art (in Versalien, weit gesperrt), darunter der Name; beide Seiten
+/// gleich beschriftet.  {teile, w, h, vorn, zeilen, cap, sperrung, stufe}
+fn _haltestelle(name, o) {
+  let a = art("haltestelle")
+  let h = a.h
+  let innen = a.rand + a.linie_breite
+  let seite = innen + a.abstand * a.anteil * h
+  let fh = h - 2 * innen
+  let kopf = _schreibung(a, a.kopf, a.kopf_versal)
+  let k_cap = a.kopf_anteil * h
+  let n_cap = a.anteil * h
+  let w = _haltestelle_w(a, name)
+  let fw = w - 2 * seite
+  // die beiden Zeilen: der Kopf oben, der Name darunter, zwischen ihnen zeilen_luft Versalhöhen des Kopfs; das Band von der
+  // Grundlinie des Namens bis über die Versalien des Kopfs senkrecht mittig
+  let g = a.zeilen_luft * k_cap
+  let base_n = innen + (fh - (n_cap + g + k_cap)) / 2
+  let base_k = base_n + n_cap + g
+  let teile = _platte(a, w, h, a.hinten, a.vorn, ["haltestelle tafel", "haltestelle rand"])
+  let zeilen = [{t: kopf, cap: k_cap, s: a.kopf_sperrung, y: base_k}, {t: name, cap: n_cap, s: a.sperrung, y: base_n}]
+  for z in zeilen {
+    let r = geom.text(z.t, a.schrift, z.cap, a.tief, {tracking: z.s, tolerance: z.cap * a.toleranz * ((o.stufe ?? 0) > 0 ? 3 : 1)})
+    let x = seite + fw / 2 - (r.ink.x0 + r.ink.x1) / 2
+    let vorn = r.m.move(x, z.y, a.vorn)
+    let b = vorn.bounds()
+    assert(b.min.y >= innen + a.luft - 1e-9 && b.max.y <= h - innen - a.luft + 1e-9, "Schild haltestelle: „${z.t}“ reicht über sein Feld")
+    teile.push(ht.teil(vorn, a.farbe, "schrift"))
+    // die Rückseite: gespiegelt um die Mitte der Platte, bündig auf ihrer Rückseite
+    teile.push(ht.teil(vorn.move(-w / 2, 0, -a.vorn).rotate_y(180).move(w / 2, 0, a.hinten), a.farbe, "schrift"))
+  }
+  return {teile: teile, w: w, h: h, vorn: a.vorn, zeilen: [kopf, name], cap: n_cap, sperrung: a.sperrung, stufe: 1}
+}
+
+/// Ein Schild der Art art_name ("laden", "werkstatt", "uhrmacher", "strasse", "nummer", "haltestelle") mit dem Text im
+/// Bezug des Schilds (oben): {teile, w, h, vorn, zeilen, cap, sperrung, stufe}.  o: w, h (die Größe einer Tafel), max_w
+/// (die Breite einer Platte höchstens), stufe (0 nah, 1 fern), tafel, rahmen, farbe (andere Materialien als die der Art).
+/// Der Uhrmacher nimmt zwei Texte (eine Liste oder „links | rechts“).
+fn bauen(art_name, text, o = {}) {
+  // (ein Schild ohne Text ist ein Fehler des Aufrufers: eine leere Tafel sieht wie ein vergessener Name aus)
+  assert(text != nil && text != "", "Schild ${art_name}: ohne Text")
+  if art_name == "laden" || art_name == "werkstatt" { return _tafel_schild(art_name, text, o) }
+  if art_name == "uhrmacher" { return _uhrmacher(text, o) }
+  if art_name == "strasse" || art_name == "nummer" { return _emaille(art_name, text, o) }
+  if art_name == "haltestelle" { return _haltestelle(text, o) }
+  assert(false, "Schild: eine Art \"${art_name}\" gibt es nicht (es gibt: ${ARTEN.keys()})")
+}
+
+/// die Breite, die ein Schild einer Platte (strasse, nummer, haltestelle) für den Text braucht (ohne es zu bauen)
+fn breite(art_name, text, o = {}) {
+  let a = art(art_name)
+  return art_name == "haltestelle" ? _haltestelle_w(a, text) : _emaille_w(a, text, o)
+}
+
+/// die Höhe eines Schilds einer Platte
+fn hoehe(art_name) {
+  return art(art_name).h
+}

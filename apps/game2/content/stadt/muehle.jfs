@@ -1,0 +1,117 @@
+// Die Kalmemühle (Spiel 2, Welle 4c): ein Einzelstück im Stil der Stilprobe auf dem Sonderbau des Plans (mill) an ihrem
+// Mühlgraben: ein Erdgeschoss aus Quadern mit der Haustür und dem Tor für die Säcke, zwei Obergeschosse aus Fachwerk über
+// Putz, ein steiles Satteldach mit Giebeln aus Fachwerk und einer Ladeluke unter einem Aufzugsbalken; an der Seite zum
+// Graben das Wasserrad (zwei Kränze, Speichen, Schaufeln) auf seiner Welle, die in die Mauer führt, unten im Wasser.
+//
+// Bezug wie die Sonderbauten (einzel.jfs): x entlang der Front (von a nach b), vorn z = 0 (+z der Mühlweg), das Haus bis
+// z = -D; der Graben jenseits von x = W.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let fs = import("fassade.jfs")
+let dach = import("dach.jfs")
+let boden = import("boden.jfs")
+
+model.allow(["muehle *"], ["muehle *"])
+// die Mühle steht mit ihrer Seite zum Graben auf dessen Ufermauer
+model.allow(["muehle *", "erdgeschoss", "gewaende", "sockel"], ["ufermauer", "uferkante"])
+// (Erdgeschoss, Sockel und Geschosse heißen wie die der Häuser: ihre Regeln gelten; die Balken liegen auf dem Putz)
+model.allow(["muehle fachwerk"], ["geschoss", "erdgeschoss", "giebel", "dachraum"])
+model.allow(["gewaende", "verdachung", "stufe", "schlussstein"], ["muehle *"])
+model.allow(["muehle rad *"], ["wasser fluss", "flussbett", "ufermauer", "uferkante", "muehle *", "muehle rad *", "erdgeschoss", "sockel"])
+model.allow(["dachseite", "first", "dachraum", "ortgang"], ["muehle *"])
+model.allow(["giebel", "giebelfachwerk", "fensterrahmen", "glas", "gardine", "raum", "fensterbank"], ["muehle *", "dachraum"])
+
+/// Die Mühle über W x D, das Rad an der Seite x = W.  {teile, tuer: {x, y}, rad: [x, y, z]}
+fn bauen(W, D) {
+  let t = []
+  let H0 = 3.6
+  let H1 = 2.9
+  let y1 = 0.4 + H0
+  let y2 = y1 + H1
+  let y3 = y2 + H1
+  // der Sockel, unter dem Tor offen (es geht vom Boden aus in die Durchfahrt)
+  let so = geom.difference(ht.kiste(-0.05, -0.02, -D - 0.05, W + 0.05, 0.4, 0.05), ht.kiste(W / 2 - 1.7, -0.1, -2.0, W / 2 + 1.7, 0.5, 0.2))
+  t.push(ht.teil(so.uv(1), "granit", "sockel"))
+  // das Erdgeschoss: die Haustür, das Tor, Fenster vorn; hinten und an den Seiten Fenster
+  let eg = [ht.kiste(0, 0.4, -D, W, y1, 0)]
+  let tu = fs.tuer(3.0, 0.4, 1.2, 2.3, {stein: "sandstein", schluss: true, holz: "tuer", zarge: "rahmen_braun", flur: 1.4, stufe: "sandstein"})
+  for q in tu.teile { t.push(q) }
+  for c in tu.schnitt { eg.push(c) }
+  let tor = fs.einfahrt(W / 2 - 1.5, 3.0, 2.9, {flur: 1.6})
+  for q in tor.teile { t.push(q) }
+  for c in tor.schnitt { eg.push(c) }
+  for x in [6.0, W - 6.0, W - 3.2] {
+    let f = fs.fenster(x, 1.4, 1.0, 1.3, {stein: "sandstein", rahmen: "rahmen", laden: "laden_gruen"})
+    for q in f.teile { t.push(q) }
+    for c in f.schnitt { eg.push(c) }
+  }
+  let hinten = fn(m) { return m.rotate_y(180).move(W, 0, -D) }
+  for x in [3.0, 8.0, 13.0, 18.0] {
+    let f = fs.fenster(x, 1.4, 1.0, 1.3, {stein: "sandstein", rahmen: "rahmen"})
+    for q in f.teile { t.push(ht.teil(hinten(q.m), q.mat, q.name)) }
+    for c in f.schnitt { eg.push(hinten(c)) }
+  }
+  t.push(ht.teil(geom.difference(eg).uv(1), "quader", "erdgeschoss"))
+  // die Obergeschosse: Putz mit Fenstern, Balken davor (Schwelle, Rähm, Ständer zwischen den Fenstern)
+  for g in [{y: y1, h: H1}, {y: y2, h: H1}] {
+    let kc = [ht.kiste(0, g.y, -D, W, g.y + g.h, 0)]
+    let balken = []
+    for seite in [0, 1, 2, 3] {
+      let L = seite == 0 || seite == 2 ? W : D
+      let lege = seite == 0 ? fn(m) { return m } : (seite == 1 ? fn(m) { return m.rotate_y(90).move(W, 0, 0) } : (seite == 2 ? hinten : fn(m) { return m.rotate_y(-90).move(0, 0, -D) }))
+      let n = int(math.max(2, math.floor(L / 3.2)))
+      for k in 0..n {
+        let x = L * (k + 0.5) / n - 0.5
+        let f = fs.fenster(x, g.y + 0.85, 1.0, 1.25, {stein: nil, rahmen: "rahmen", bank: "eiche"})
+        for q in f.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
+        for c in f.schnitt { kc.push(lege(c)) }
+        // die Ständer zwischen den Fenstern
+        if k > 0 {
+          let xs = L * k / n
+          balken.push(lege(ht.kiste(xs - 0.1, g.y + 0.2, 0.0, xs + 0.1, g.y + g.h - 0.2, 0.04)))
+        }
+      }
+      balken.push(lege(ht.kiste(0.0, g.y, 0.0, L, g.y + 0.2, 0.04)))
+      balken.push(lege(ht.kiste(0.0, g.y + g.h - 0.2, 0.0, L, g.y + g.h, 0.04)))
+      balken.push(lege(ht.kiste(0.0, g.y + 0.2, 0.0, 0.2, g.y + g.h - 0.2, 0.04)))
+      balken.push(lege(ht.kiste(L - 0.2, g.y + 0.2, 0.0, L, g.y + g.h - 0.2, 0.04)))
+    }
+    t.push(ht.teil(geom.difference(kc).uv(1), "putz_creme", "geschoss"))
+    t.push(ht.teil(geom.merge(balken).uv(1), "eiche_dunkel", "muehle fachwerk"))
+  }
+  // das Dach: Satteldach, der First entlang x, Giebel an den Seiten mit Fachwerk; eine Ladeluke im Giebel zur Straße hin
+  // gibt es nicht (die Traufe zur Straße), dafür am Giebel über dem Rad
+  let d = dach.dach(W, D, 50, 0.4, [{art: "giebel", ue: 0.35}, {art: "giebel", ue: 0.35}], "dach_alt", [0.17, 0.17])
+  for q in d.teile { t.push(ht.teil(q.m.move(W / 2, y3, -D / 2), q.mat, q.name)) }
+  t.push(ht.teil(d.raum.move(W / 2, y3, -D / 2).uv(1), "putz_creme", "dachraum"))
+  for sg in [-1, 1] {
+    let gf = fs.giebelfeld(D, d.first, {balken: "eiche_dunkel", putz: "putz_creme", fenster: 2, rahmen: "rahmen"})
+    let lege = sg < 0 ? fn(m) { return m.rotate_y(-90).move(0, y3, -D) } : fn(m) { return m.rotate_y(90).move(W, y3, 0) }
+    for q in gf.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
+  }
+  // das Wasserrad am Graben: die Welle aus der Mauer, zwei Kränze, Speichen, Schaufeln
+  let R = 2.6
+  let B = 1.3
+  let xr = W + 0.45 + B / 2
+  let yr = 0.35
+  let zr = -D / 2
+  let rad = []
+  for sx in [-1, 1] {
+    let x = xr + sx * B / 2
+    rad.push(geom.torus(R, 0.09, 32, 8).rotate_z(90).move(x, yr, zr))
+    rad.push(geom.torus(R * 0.55, 0.07, 24, 6).rotate_z(90).move(x, yr, zr))
+    for k in 0..8 {
+      rad.push(ht.kiste(-0.06, 0.0, -0.06, 0.06, R, 0.06).rotate_x(k * 45).move(x, yr, zr))
+    }
+  }
+  // die Naben auf der Welle
+  for sx in [-1, 1] { rad.push(geom.cylinder(0.32, 0.3, 16).rotate_z(-90).move(xr + sx * B / 2 - 0.15, yr, zr)) }
+  t.push(ht.teil(geom.merge(rad).uv(0.5), "eiche_dunkel", "muehle rad kranz"))
+  let sch = []
+  for k in 0..24 {
+    sch.push(ht.kiste(xr - B / 2 - 0.05, R - 0.5, -0.03, xr + B / 2 + 0.05, R + 0.08, 0.03).move(-xr, 0, 0).rotate_x(k * 15 + 7.5).move(xr, yr, zr))
+  }
+  t.push(ht.teil(geom.merge(sch).uv(0.5), "eiche", "muehle rad schaufel"))
+  t.push(ht.teil(geom.cylinder(0.18, xr + B / 2 + 0.1 - (W - 0.4), 16).rotate_z(-90).move(W - 0.4, yr, zr).uv(0.5), "eisen", "muehle rad welle"))
+  return {teile: t, tuer: {x: 3.6, y: 0.4}, rad: [xr, yr, zr]}
+}

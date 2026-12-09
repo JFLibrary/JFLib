@@ -57,9 +57,11 @@ deletes, lists a folder (PROPFIND with Depth 1) and takes, renews and gives up e
 servers with class 2; `Lock::timeout_s` is the time the server says it granted, which may be less
 than asked (RFC 4918 10.7).
 
-SFTP runs over any of JFLib's streams; over SSH that is a channel of `netio::ssh`. With a
-connector the client makes a new session whenever a connection breaks and tries the operation
-again:
+SFTP runs over any of JFLib's streams; over SSH that is a channel of `netio::ssh`. That channel
+runs sftp-server as a command for now (`Run::Exec` with its path, `/usr/lib/openssh/sftp-server`
+on Debian and Ubuntu): `netio::ssh` does not send the `subsystem` request yet, so accounts that
+allow SFTP alone (`ForceCommand internal-sftp`) refuse it. With a connector the client makes a
+new session whenever a connection breaks and tries the operation again:
 
 ```rust
 use jflib::netfs::sftp::{connector, Sftp, Write};

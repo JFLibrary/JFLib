@@ -1,0 +1,35 @@
+// Die Figur der Stilprobe in den Bewegungen des Spiels (Spiel 2, Welle 4a): jede Schlüsselpose von Stehen, Gehen und
+// Laufen (gang.jfs) geht durch die Prüfung der Bewegung von modeltool, dazu die 26 Testposen der Figur; ein Befund bricht
+// den Bau ab (Exit-Code 3).  Die Figur selbst kommt unverändert aus der Stilprobe (figur_bau.jfs, über importe.txt), mit
+// ihren Regeln (passung, beweglichkeit); hier steht nichts, was ihr etwas erlaubt.
+//   modeltool figur_gang.jfs --bewegung --no-images         die Liste (bewegung.txt) und, bei einem Befund, der Prüfbogen
+//   modeltool figur_gang.jfs --param pose=gehen_1 --beauty   eine der Posen ansehen (pose: NAME_N, N ab 0)
+let mat = import("../stilprobe/material.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let fig = import("../stilprobe/figur_bau.jfs")
+let G = import("gang.jfs")
+model.name("Figur im Spiel: Stehen, Gehen, Laufen")
+mat.all()
+let f = fig.bauen()
+ht.add(f.teile, fn(m) { return m })
+fig.skin(f.skelett)
+model.surface(["figur haut", "figur hemd", "figur weste", "figur hose", "figur nagel"])
+let zeige = params.get("pose", "")
+let namen = []
+for clip in ["stehen", "gehen", "laufen"] {
+  let c = G.clips[clip]
+  let i = 0
+  for k in c.keys {
+    let name = "${clip}_${i}"
+    model.motion_pose(name, f.skelett, k.pose)
+    namen.push(name)
+    if name == zeige {
+      model.pose(f.skelett, k.pose)
+    }
+    i += 1
+  }
+}
+assert(zeige == "" || namen.contains(zeige), "figur_gang.jfs: eine Pose \"${zeige}\" gibt es nicht (${namen})")
+model.expect_motion()
+model.expect_fit()
+model.budget(60000)

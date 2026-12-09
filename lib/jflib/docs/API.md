@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -127,13 +127,13 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
   <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
-  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/input.rs](#gamesrcinputrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/sparse.rs](#gamesrcsparsers) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
+  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
-  <br>[lib.rs](#game_render3d-crate-root) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs)
+  <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/bvh.rs](#geomsrcbvhrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs) · [src/simplify.rs](#geomsrcsimplifyrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
-  <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
+  <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/rendezvous.rs](#netchansrcrendezvousrs) · [src/seal.rs](#netchansrcsealrs) · [src/host.rs](#netchansrchostrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
   <br>[lib.rs](#sheet_io-crate-root) · [src/csv.rs](#sheet_iosrccsvrs) · [src/xlsx.rs](#sheet_iosrcxlsxrs) · [src/xlsx_write.rs](#sheet_iosrcxlsx_writers)
 - [img_jp2](#img_jp2) -- JPEG 2000 decoder
@@ -14845,6 +14845,8 @@ outline -- glyph outline buffer, path emitter and the operations of synthetic st
   shear(k), transform(from, a, b, c, d), translate(from, dx, dy)
   owner_set / owner_is        "prepared" tracking: a box query leaves the untransformed
                               outline of (font context, glyph) in the buffer
+  polygons(tolerance)         (GAME2 lettering) the contours as polygons in font units (f64),
+                              curves flattened to a tolerance: glyphs as geometry (3D letters)
 
 Points f32 x, y (font units, y up) + u8 tags; contour ends u32 (last point index).
 TrueType contours (OLT_ON / OLT_OFF) follow the implied-midpoint rules; cubic contours
@@ -14906,6 +14908,19 @@ F_INV30: f32 = 0.033333335
 - **`fn emit(&self, path: &mut Path, gp: &Gp, zones: Option<&Zones>)`**
   append every contour to the path (gp transform, composite offset dx / dy honoured;
   zones: FS_SHARP vertical fitting)  [ol_emit]
+- **`fn polygons(&self, tolerance: f64) -> Vec<Vec<[f64; 2]>>`**
+  (GAME2 lettering) Every contour of the buffer as a polygon in font units (y up), in f64: TrueType contours
+  walked like [`Outline::emit`] (implied on-curve points between two control points), cubic contours from their
+  first on-curve point; each curve cut into equal steps of its parameter, as many as Wang's bound needs for no
+  point of the curve to lie farther than `tolerance` font units from the polygon (at most [`POLY_MAX_STEPS`] per
+  curve; a tolerance not above 0 gives that many).  Straight edges keep their two points.  The first point is not
+  repeated at the end; a contour of fewer than three points is left out, as are consecutive equal points.  Only
+  + - \* / and comparisons on the points as they are (no transform, no zones), so the same numbers on every target.
+
+```rust
+/// the most steps [`Outline::polygons`] cuts one curve into
+POLY_MAX_STEPS: usize = 64
+```
 
 - **`fn cubic(path: &mut Path, p: [f32; 8])`**
   flatten the cubic {p0, c1, c2, p3} (device px; p0 is the current point) into the path,
@@ -22940,6 +22955,18 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        heightfield as geometry clipmaps around the camera, levels of doubling spacing, their samples pulled from a
        TerrainSource as the camera moves, a morph towards each window's edge, four material layers blended by weights,
        in the camera's first pass and the sun's cascades (terrain.rs, terrain.wgsl)
+  (GAME2 wave 2a, G7i) renderer.add_skinned_mesh(&MeshData, &SkinData), add_posed_mesh(skinned), scene.set_joints(id,
+       &palette): skinning on the GPU, a compute pass at the start of the frame writes each posed mesh's vertices from the
+       bind pose and its instance's joints (linear blend skinning, four joints per vertex); bounds from the posed joints
+       (skin.rs, skin.wgsl)
+  (GAME2 wave 2b) the picture of style 1, each part a scene's choice: scene.set_ao (GTAO on the ambient light),
+       set_soft_shadows (PCSS, cascades blended), set_bloom, set_auto_exposure, set_grading (a 3D table), set_sky_light;
+       MaterialDesc::detail, TerrainDesc::triplanar and normals (look.rs, look.wgsl, look_terrain.wgsl); a scene with AO,
+       bloom, an automatic exposure or grading is drawn in linear light and finished by the passes of hdr.rs, hdr.wgsl
+  (GAME2 wave 3a) RendererDesc::compressed_textures: on a device with BC textures every texture array is BC7 (a byte a
+       texel); renderer.add_texture_levels(&TextureLevels): a texture with its mip levels given, BC7 blocks or RGBA8, up as
+       it is or converted on the CPU into the arrays' format (BC7 decoded where the device has none); ktx2: the KTX2
+       container of such textures, a writer and a reader of the subset (ktx2.rs, texture.rs)
 
 Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -22975,9 +23002,41 @@ POST_WGSL: &str = include_str!("post.wgsl")
 PARTICLES_WGSL: &str = include_str!("particles.wgsl")
 /// (GAME2 wave 1c) the terrain's shaders: draw.wgsl with terrain.wgsl appended (they shade as the instances do)
 TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+/// (GAME2 wave 2b) the picture of style 1: draw.wgsl with look.wgsl appended (the main pass's look); the terrain's (draw.wgsl,
+/// terrain.wgsl, look.wgsl, look_terrain.wgsl); the passes after a scene in linear light
+LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgs ...
+TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+HDR_WGSL: &str = include_str!("hdr.wgsl")
+FS_LOOK_SPV: &[u32] = spv::FS_LOOK
+/// (GAME2 wave 4b) impostors: draw.wgsl's vertex shaders and fragment shaders, look.wgsl's of the picture of style 1
+VS_IMPOSTOR_SPV: &[u32] = spv::VS_IMPOSTOR
+FS_IMPOSTOR_SPV: &[u32] = spv::FS_IMPOSTOR
+VS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::VS_IMPOSTOR_SHADOW
+FS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::FS_IMPOSTOR_SHADOW
+FS_LOOK_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR
+FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR
+FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK
+FS_LOOK_SPLIT_SPV: &[u32] = spv::FS_LOOK_SPLIT
+FS_LOOK_SPLIT_MASK_SPV: &[u32] = spv::FS_LOOK_SPLIT_MASK
+FS_BLEND_LOOK_SPV: &[u32] = spv::FS_BLEND_LOOK
+FS_TERRAIN_LOOK_SPV: &[u32] = spv::FS_TERRAIN_LOOK
+FS_TERRAIN_LOOK_SPLIT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT
+VS_HDR_SPV: &[u32] = spv::VS_HDR
+FS_AO_SPV: &[u32] = spv::FS_AO
+FS_AO_BLUR_SPV: &[u32] = spv::FS_AO_BLUR
+FS_COMPOSE_SPV: &[u32] = spv::FS_COMPOSE
+FS_DOWN0_SPV: &[u32] = spv::FS_DOWN0
+FS_DOWN_SPV: &[u32] = spv::FS_DOWN
+FS_UP_SPV: &[u32] = spv::FS_UP
+FS_FINAL_SPV: &[u32] = spv::FS_FINAL
+CS_HISTOGRAM_SPV: &[u32] = spv::CS_HISTOGRAM
+CS_EXPOSURE_SPV: &[u32] = spv::CS_EXPOSURE
 VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN
 FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN
 VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH
+/// (GAME2 wave 2a) the skinning pass (skin.wgsl): its WGSL, and its entry point compiled
+SKIN_WGSL: &str = include_str!("skin.wgsl")
+CS_SKIN_SPV: &[u32] = spv::CS_SKIN
 CULL_VM_SPV: &[u32] = spv::CULL_VM
 VS_FULL_SPV: &[u32] = spv::VS_FULL
 FS_OUTLINE_SPV: &[u32] = spv::FS_OUTLINE
@@ -23022,6 +23081,10 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
     encode the colours to sRGB, by the definition, as an sRGB target's hardware does (true, the default: what a
     window's swapchain or a view of lib/ui shows).  false: the linear light as it is (tests that compare light, an
     app that encodes later).  sRGB formats are encoded by the hardware and float formats stay linear either way
+  - `compressed_textures: bool` -- (GAME2 wave 3a) keep textures in BC7 (a byte a texel instead of four) when the device has BC textures
+    (Features::texture_bc; Renderer::compressed_textures says whether it is so).  add_texture_levels then puts BC7 blocks
+    up as they are; add_texture's texels are encoded on the CPU (img_dds's fast mode: slow for many textures, meant for
+    a few made at run time).  false (the default): RGBA8 arrays, BC7 levels decoded on the CPU
 
 **`impl RendererDesc`**
 
@@ -23129,6 +23192,8 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   - `double_sided: bool` -- glTF's doubleSided: back faces are not culled; they are lit with their normal turned round (the whole shading
     normal, as the glTF sample viewer turns the tangent frame).  Both sides cast shadows (every material does)
   - `toon: Option<Toon>` -- (G7f) the cartoon look in place of glTF's BRDF (None: PBR)
+  - `detail: Option<look::Detail>` -- (GAME2 wave 2b) detail textures at a finer scale, fading with distance (look.rs Detail; drawn by scenes with look.wgsl's
+    pipelines, which a renderer with such a material gives every scene)
 
 **`impl MaterialDesc`**
 
@@ -23164,6 +23229,15 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`fn add_mesh(&mut self, m: &MeshData) -> Result<MeshId>`**
   a mesh into the pools (they grow; nothing waits).  The vertices must be there in equal numbers, the
   indices in threes and in range, positions finite.
+- **`fn add_impostor(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId>`**
+  (GAME2 wave 4b) an impostor (impostor::bake) as a mesh: its two atlases as textures (albedo sRGB, normals linear, trilinear),
+  a quad of four vertices that carry the impostor (draw.wgsl: the sphere's centre and radius, the corner, the frames a
+  side, the texture words); its sphere the baked one.  An instance of it, or a mesh's detail level that names it, is drawn
+  facing the camera with the pictures of the four directions around the view, lit like a mesh (its instance's material
+  gives the lights' response, matte); its lists are MASK lists (the pictures' coverage).  remove_mesh takes the textures
+  with it.  Invalid for a bake whose atlases do not hold frames \* size squared texels or whose sphere is not finite
+- **`fn is_impostor(&self, mesh: MeshId) -> bool`**
+  (GAME2 wave 4b) whether a mesh is an impostor (add_impostor)
 - **`fn remove_mesh(&mut self, id: MeshId) -> Result<()>`**
   (G7f) a mesh goes: its id is invalid from now on, its vertices and indices are used again (once the frames that may
   still draw it are done, store.rs), its place gets the next mesh with a new id.  Invalid for a mesh the renderer does
@@ -23191,6 +23265,18 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   a texture into the array of its size class with all its mip levels (texture.rs: resampled when it is
   not 128, 256, 512, 1024 or 2048 square).  The upload goes with the next submission.  (G7f) A layer a removed
   texture left is used first
+- **`fn add_texture_levels(&mut self, d: &TextureLevels) -> Result<TextureId>`**
+  (GAME2 wave 3a) a texture with its mip levels given (TextureLevels: a class's size, every level; a KTX2 file's,
+  ktx2::Ktx2::levels): BC7 blocks go into BC7 arrays as they are and are decoded on the CPU into RGBA8 arrays (the
+  same texels: BC7 decodes exactly); RGBA8 levels go into RGBA8 arrays as they are and are encoded into BC7 arrays.
+  No resampling and no mip levels of its own (add_texture's)
+- **`fn reserve_textures(&mut self, size: u32, srgb: bool, layers: u32) -> Result<()>`**
+  (GAME2 wave 3a) the texture arrays are BC7 (RendererDesc::compressed_textures on a device with BC textures)
+  (GAME2 wave 4b) room for `layers` textures of `size` texels (128 ..= 2048, a power of two) in one colour space, made
+  now: an array grows by copying every layer it holds, so a stream of textures that grows it several times stalls a
+  frame each time (a world's textures can be reserved before they stream in).  Invalid for another size; nothing when
+  there is room; at most the device's array layers
+- **`fn compressed_textures(&self) -> bool`**
 - **`fn remove_texture(&mut self, id: TextureId) -> Result<()>`**
   (G7f) a texture goes: its id is invalid from now on, its layer is used again by the next texture of its class and
   colour space (the arrays do not shrink).  Invalid for a texture the renderer does not have and one that a material
@@ -23344,6 +23430,10 @@ notes: uv sets other than 0, world matrices with shear (drawn without it).
   let doc = ::gltf::load(&bytes, &mut |uri| read(dir, uri), &::gltf::Limits::DEFAULT)?;
   let imported = render3d::gltf::upload(&mut renderer, &doc, None)?;
   for i in &imported.instances { scene.add(*i)?; }
+
+(GAME2 wave 2a) upload_skins: the primitives with joints and weights as skinned meshes (Renderer::add_skinned_mesh), the
+scene's nodes with a skin as figures (SkinnedNode); a figure's posed meshes and joints are the caller's (lib/game_render3d's
+SkinnedFigure: from an anim pose).  upload draws such a node as any other, in its bind pose, at its world matrix.
 ```
 
 - **`struct Imported`**
@@ -23361,6 +23451,356 @@ notes: uv sets other than 0, world matrices with shear (drawn without it).
 
 - **`fn upload(r: &mut Renderer, doc: &g::Document, scene: Option<usize>) -> Result<Imported>`**
   the document's meshes, textures, materials, and the instances of `scene` (None: the document's)
+
+- **`struct SkinnedNode`**
+  (GAME2 wave 2a) a node of the scene with a skin and a mesh: a figure
+  - `node: usize`
+  - `skin: usize` -- the document's skin (its joints, inverse bind matrices; anim::Rig::from_skin makes its skeleton)
+  - `parts: Vec<(MeshId, MaterialId)>` -- per primitive of the node's mesh with joints and weights: its skinned mesh (the bind pose; Renderer::add_posed_mesh
+    makes a figure's own) and its material
+
+- **`struct ImportedSkins`**
+  (GAME2 wave 2a) what upload_skins made of a Document
+  - `meshes: Vec<Vec<Option<MeshId>>>` -- the skinned mesh of each primitive with joints and weights: meshes[mesh][primitive] (None: none)
+  - `nodes: Vec<SkinnedNode>` -- the scene's nodes with a skin, in the scene's order
+  - `notes: Vec<String>` -- what was left out (once each)
+
+- **`fn upload_skins(r: &mut Renderer, doc: &g::Document, imported: &Imported, scene: Option<usize>) -> Result<ImportedSkins>`**
+  (GAME2 wave 2a) the primitives of a Document with joints and weights (Document::vertex_skins) as skinned meshes: per vertex
+  the four strongest joints (gltf::VertexSkin::strongest), as many joints as the largest skin of a node that draws the mesh
+  (or its largest joint + 1), the materials those of `imported` (upload of the same document; glTF's default material where
+  a primitive has none).  The nodes of `scene` (None: the file's) with a skin come back as figures.  Left out with a note: a
+  primitive whose skin has more than SKIN_JOINTS_MAX joints.  Errors as add_skinned_mesh's
+
+### `render3d/impostor.rs`
+
+Source: [`lib/render3d/impostor.rs`](../../../lib/render3d/impostor.rs)
+
+```text
+impostor -- (GAME2 wave 4b) impostors: a mesh (or the parts of a tree) baked into pictures from a hemisphere of directions,
+drawn far away as one quad facing the camera (draw.wgsl vs_impostor, the fragment shaders after it; docs/RENDER3D.md
+"Impostoren").
+
+  bake(&parts, frames, size)        on the CPU: frames x frames pictures of `size` texels on a hemi-octahedral grid of
+                                    directions (the upper hemisphere: a tree is seen from the side and above), each an
+                                    orthographic view of the parts' sphere along its direction: albedo (sRGB, alpha the
+                                    coverage of 2 x 2 samples per texel), normals in the parts' frame (0 ..= 1; alpha the
+                                    depth), MASK parts with their holes; empty texels take the colour of the nearest covered
+                                    ones (bilinear filtering at an edge fetches no black)
+  Renderer::add_impostor(&bake)     both atlases as textures, a quad of four vertices carrying the impostor (lib.rs): a mesh
+                                    like any other for instances and detail levels (the last level of a tree), its lists
+                                    drawn by the impostor pipelines
+
+The directions: a point p of the square -1 ..= 1 is the direction (a, 1 - |a| - |b|, b) normalized with a = (p.x + p.y) / 2,
+b = (p.x - p.y) / 2; frame (i, j) is p = (i, j) / (frames - 1) * 2 - 1.  A frame's camera looks along -d with right =
+normalize(y x d) (x x d for d along y) and up = d x right; a point q (relative to the centre, in units of the radius) is at
+(q.right, -q.up) / 2 + 1/2 of the frame's picture (rows from the top).  The shaders use the same conventions.
+Deterministic: + - * / and square roots in f32 and f64, the same bytes on every target.
+```
+
+- **`struct ImpostorPart<'a>`**
+  a part of what an impostor shows: triangles with normals and uv in the parts' common frame, its colour (linear RGBA) times
+  an optional texture (RGBA, sRGB colour, repeating, sampled nearest), below `alpha_cutoff` a hole (MASK)
+  - `positions: &'a [[f32; 3]]`
+  - `normals: &'a [[f32; 3]]`
+  - `uvs: &'a [[f32; 2]]`
+  - `indices: &'a [u32]`
+  - `base_color: [f32; 4]`
+  - `texture: Option<TextureData<'a>>`
+  - `alpha_cutoff: Option<f32>`
+
+- **`struct ImpostorBake`**
+  the baked pictures of an impostor (bake): `frames` x `frames` pictures of `size` texels in two square atlases of
+  frames \* size texels (rows from the top, 4 bytes a texel), the sphere they show (centre and radius in the parts' frame)
+  - `frames: u32`
+  - `size: u32`
+  - `albedo: Vec<u8>` -- sRGB colour, alpha the coverage
+  - `normal: Vec<u8>` -- the normal in the parts' frame as n / 2 + 1/2, alpha the depth toward the camera (0 the far side of the sphere, 1 the near)
+  - `center: [f32; 3]`
+  - `radius: f32`
+
+**`impl ImpostorBake`**
+
+- **`fn atlas(&self) -> u32`**
+  the side of the atlases in texels
+
+```rust
+/// the most frames a side and texels a frame (an atlas of at most 2048 texels: render3d's largest class)
+IMPOSTOR_ATLAS_MAX: u32 = 2048
+```
+
+- **`fn hemi_oct_dir(px: f64, py: f64) -> [f64; 3]`**
+  the direction of a point of the square (see the module header)
+
+- **`fn frame_axes(d: V3) -> (V3, V3)`**
+  a frame's camera: (right, up) across its direction d
+
+- **`fn frame_dir(i: u32, j: u32, frames: u32) -> V3`**
+  the direction of frame (i, j) of `frames` a side
+
+- **`fn bake(parts: &[ImpostorPart], frames: u32, size: u32) -> Option<ImpostorBake>`**
+  the impostor of `parts`: `frames` x `frames` pictures of `size` texels (frames 2 ..= 32, frames \* size at most
+  IMPOSTOR_ATLAS_MAX, size at least 8); None for nothing to bake (no triangles) or sizes out of range
+
+### `render3d/ktx2.rs`
+
+Source: [`lib/render3d/ktx2.rs`](../../../lib/render3d/ktx2.rs)
+
+```text
+ktx2 -- (GAME2 wave 3a) the KTX2 container (Khronos KTX 2.0) for the textures render3d draws: the subset a streamed world
+needs, written and read without a library
+
+  Ktx2 { format, srgb, size, levels }      a square texture with every mip level (TextureLevels' rules: 128 ..= 2048
+                                           texels, a power of two, down to 1 x 1)
+  ktx2.write() -> bytes                    the file: header, level index, a Basic Data Format Descriptor, one key
+                                           (KTXwriter), the levels from the smallest to the largest, each aligned
+  Ktx2::read(bytes) -> Result<Ktx2>        the file back; refuses everything outside the subset and every length, offset
+                                           or count that does not fit (the levels must lie where the specification puts
+                                           them: the smallest first, each aligned, after the descriptor and the
+                                           key-value data), never panics
+  ktx2.with_levels(|l| ...)                TextureLevels for Renderer::add_texture_levels
+
+The subset (docs/GAMECORE.md "Komprimierte Texturen"): vkFormat VK_FORMAT_BC7_UNORM_BLOCK (145) and BC7_SRGB_BLOCK (146),
+VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression
+(the files are compressed by BC7 itself; Zstandard would cost a second decoder for a third of the bytes); every level.
+BC5 for normal maps is not taken: render3d keeps one format per array and reads normals as rgb (a texture of BC5 would need
+arrays of its own, more bindings than WebGPU's 16 sampled textures a stage leave, and a reconstruction of z in the
+shaders); BC7 keeps the normal maps as they are.  The Data Format Descriptor is written as the specification has it for
+these formats (colour model BC7 or RGBSDA, primaries BT.709, the transfer function sRGB or linear) and read back checked
+against vkFormat: a file whose descriptor says another colour space than its format is refused.
+```
+
+```rust
+/// the first 12 bytes of a KTX2 file: «KTX 20»\r\n\x1a\n
+IDENTIFIER: [u8; 12] = [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x ...
+/// Vulkan's numbers of the formats of the subset
+VK_FORMAT_R8G8B8A8_UNORM: u32 = 37
+VK_FORMAT_R8G8B8A8_SRGB: u32 = 43
+VK_FORMAT_BC7_UNORM_BLOCK: u32 = 145
+VK_FORMAT_BC7_SRGB_BLOCK: u32 = 146
+```
+
+- **`enum Ktx2Error`**
+  why a file was refused
+  - `Identifier` -- not a KTX2 file
+  - `Truncated` -- shorter than its index says
+  - `Format(u32)` -- a vkFormat outside the subset (BC7, RGBA8)
+  - `Shape` -- a size, a level count or a shape outside the subset (3D, arrays, cube maps, supercompression, not square, not a class's
+    size, levels missing)
+  - `Layout` -- an offset, a length or a descriptor that does not fit
+
+- **`struct Ktx2`**
+  a texture of the subset (see the module header)
+  - `format: TexelFormat`
+  - `srgb: bool`
+  - `size: u32` -- texels a side
+  - `levels: Vec<Vec<u8>>` -- level k: (size >> k) texels a side, TextureLevels' bytes
+
+**`impl Ktx2`**
+
+- **`fn with_levels<R>(&self, f: impl FnOnce(&TextureLevels) -> R) -> R`**
+  the levels as Renderer::add_texture_levels takes them
+- **`fn write(&self) -> Option<Vec<u8>>`**
+  the file's bytes (None: the size or the levels are outside the subset)
+- **`fn read(b: &[u8]) -> Result<Ktx2, Ktx2Error>`**
+  a file of the subset -> the texture (never panics; refuses what lies outside the subset or does not fit)
+
+### `render3d/look.rs`
+
+Source: [`lib/render3d/look.rs`](../../../lib/render3d/look.rs)
+
+```text
+look -- (GAME2 wave 2b) the picture of style 1 (docs/RENDER3D.md "Das Bild von Stil 1", docs/GAME2.md S10): soft light with
+ambient occlusion, soft shadows of the sun, a sky light, detail textures, and linear light with an exposure, bloom and
+grading after the scene.  Every part is a scene's choice: a scene with none of them is drawn by the pipelines it was drawn
+by before, word for word.
+
+  Scene::set_ao(Some(&Ao))                       GTAO from the depth buffer, on the ambient and sky light only (hdr.wgsl)
+  Scene::set_soft_shadows(Some(&SoftShadows))    the sun's shadows filtered by the penumbra its disc casts (PCSS), the
+                                                 cascades blended over a band along their edges (look.wgsl)
+  Scene::set_bloom(Some(&Bloom))                 the light above a threshold spread over a chain of halved images, its sum kept
+  Scene::set_auto_exposure(Some(&AutoExposure))  the exposure from a histogram of the luminance, approached over time
+  Scene::set_grading(Some(&Lut))                 a 3D table after the tone mapper (Lut::identity changes nothing; Grade)
+  Scene::set_sky_light(Some(&SkyLight))          a hemisphere of sky and ground and a glow towards the sun: the ambient light
+  MaterialDesc::detail                           a material's detail albedo and normal at a finer scale, fading with distance
+  TerrainDesc::triplanar, TerrainDesc::normals   the terrain's layers from the sides on steep slopes, their normal maps
+  Quality::ao, soft_shadows, bloom               what a GPU of a class affords of them
+
+How a scene is drawn (Variant, settled by prepare): with none of these by the old pipelines; with soft shadows, a sky
+light, detail materials or the terrain's options by look.wgsl's pipelines into the target as before (tone mapped in the
+fragment shader: Plain); with AO, bloom, an automatic exposure or grading in linear light into Rgba16Float images of the
+renderer's and then hdr.wgsl's passes into the target (Hdr; with AO the direct and the ambient light apart, two images:
+Split).  hdr.rs records those passes.
+```
+
+- **`struct Ao`**
+  (GAME2 wave 2b) ambient occlusion in screen space (Scene::set_ao): GTAO over the depth buffer, a blur over its noise that
+  keeps edges in depth, at full or half resolution, acting on the ambient light and the sky light only (not on the sun,
+  the point and spot lights or emission).  Made with `new` and changed field by field (it may grow)
+  - `radius: f32` -- how far an occluder reaches, world units (above 0)
+  - `falloff: f32` -- the last share of the radius over which an occluder fades out (0 &lt; falloff &lt;= 1)
+  - `strength: f32` -- 0 ..= 2: 1 as computed, 0 none, above 1 darker (1 - strength (1 - ao), not below 0)
+  - `slices: u32` -- planes through the view per pixel (1 ..= 4) and samples on either side in each (1 ..= 8)
+  - `steps: u32`
+  - `half: bool` -- computed at half the width and height and brought up by depth (about a quarter of the cost)
+  - `thickness: f32` -- 0 ..= 4: thin occluders' compensation (the screen sees only an occluder's front: GTAO takes it as infinitely thick;
+    with t > 0 a sample's distance in depth counts 1 + t times for the fade, so thin things in front of a point occlude
+    less); 0: none
+
+**`impl Ao`**
+
+- **`const fn new(radius: f32) -> Ao`**
+  reaching `radius` world units: falloff 0.4, strength 1, 3 slices of 5 steps, full resolution
+
+- **`struct SoftShadows`**
+  (GAME2 wave 2b) soft shadows of the sun (Scene::set_soft_shadows): the penumbra a disc of the sun casts, wider the farther
+  the blocker (a search for blockers in the cascade's map, then a filter of the penumbra's radius: PCSS), and the cascades
+  blended over a band along their edges.  None: the old 3 x 3 filter.  Made with `new` and changed field by field
+  - `sun_angle: f32` -- the sun's disc, its angle across in radians (the real sun 0.0093; a softer picture takes more)
+  - `taps: u32` -- the filter's taps (4 ..= 32) and the blocker search's (4 ..= 16)
+  - `search: u32`
+  - `max_texels: f32` -- the widest penumbra's radius in texels of a cascade's map (1 ..= 64): the search reaches this far, a wider penumbra
+    stays this wide
+  - `blend: f32` -- 0 ..= 0.5: the band along the edge of what a cascade's map holds (share of its half width) over which it blends into
+    the next one (beyond the last: into sunlight); 0: hard seams as with the old filter
+
+**`impl SoftShadows`**
+
+- **`const fn new(sun_angle: f32) -> SoftShadows`**
+  a sun disc of `sun_angle` radians: 16 taps, a search of 12, at most 24 texels, a band of 0.15
+
+- **`struct Bloom`**
+  (GAME2 wave 2b) bloom (Scene::set_bloom): the bright part of the image (after the exposure) spread over a chain of halved
+  images and back; in its place goes `strength` of it spread and the rest stays: the light's sum is kept, and below
+  threshold - knee nothing changes.  Made with `new` and changed field by field
+  - `threshold: f32` -- the luminance above which light spreads, and the soft knee below it (0 &lt;= knee &lt;= threshold)
+  - `knee: f32`
+  - `strength: f32` -- 0 ..= 1: the share of the bright part that spreads
+  - `radius: f32` -- 0 ..= 1: how much of each level comes from the coarser ones (more: wider)
+  - `levels: u32` -- halvings (2 ..= 7): how far it reaches
+
+**`impl Bloom`**
+
+- **`const fn new(strength: f32) -> Bloom`**
+  `strength` of the light above luminance 1 (knee 0.5) spreads, radius 0.7 over 6 levels
+
+- **`struct AutoExposure`**
+  (GAME2 wave 2b) the exposure from the image (Scene::set_auto_exposure): a histogram of the luminance (of the scene's
+  light times Scene::exposure), its mean log between the darkest and the brightest shares left out, the factor that brings
+  that mean to `key`, approached over the time Scene::set_time gives.  The first frame takes it at once.  Made with `new`
+  - `key: f32` -- the mean luminance the image is brought to (0.18: middle grey)
+  - `min: f32` -- the factor's bounds (0 &lt; min &lt;= max)
+  - `max: f32`
+  - `speed_up: f32` -- how fast it follows, per second, towards a brighter and towards a darker image (0: it keeps the first frame's)
+  - `speed_down: f32`
+  - `low: f32` -- shares of the darkest and the brightest samples left out (low + high &lt; 1)
+  - `high: f32`
+
+**`impl AutoExposure`**
+
+- **`const fn new(key: f32) -> AutoExposure`**
+  towards `key`: factors 1/64 ..= 64, 3 per second up and 1.5 down, the darkest 30 % and the brightest 5 % left out
+
+- **`struct Lut`**
+  (GAME2 wave 2b) a grading table (Scene::set_grading): n x n x n colours over 0 ..= 1 in each channel (r fastest), looked
+  up after the tone mapper, trilinear.  With n = 2^k + 1 (17, 33, 65) the identity is exact: Lut::identity changes no pixel
+
+**`impl Lut`**
+
+- **`const SIZE: u32 = 33`**
+  the size Grade::lut takes
+- **`fn new(size: u32, data: Vec<[f32; 3]>) -> Result<Lut>`**
+  n points a side, the colours (r fastest, then g, then b); Invalid for n outside 2 ..= 65, the wrong number of colours
+  or colours that are not finite
+- **`fn from_fn(size: u32, f: &dyn Fn([f32; 3]) -> [f32; 3]) -> Result<Lut>`**
+  the table of f at its points (f takes and gives linear colours in 0 ..= 1)
+- **`fn identity(size: u32) -> Result<Lut>`**
+  the identity: each point its own colour
+- **`fn size(&self) -> u32`**
+- **`fn data(&self) -> &[[f32; 3]]`**
+- **`fn apply(&self, c: [f32; 3]) -> [f32; 3]`**
+  the lookup as the GPU does it (hdr.wgsl grade: trilinear, a + t (b - a), the same order), for tools and tests
+
+- **`struct Grade`**
+  (GAME2 wave 2b) a colour grade made into a Lut (Grade::lut): lift, gamma and gain per channel (as in film grading:
+  gain (c + lift (1 - c)), then to the power 1 / gamma), contrast about mid grey and saturation on the sRGB-encoded values,
+  warmth (more red and less blue, or the other way).  On the tone mapper's output in 0 ..= 1.  NEUTRAL changes nothing
+  - `lift: [f32; 3]`
+  - `gamma: [f32; 3]`
+  - `gain: [f32; 3]`
+  - `contrast: f32` -- 1: none; above 1 more
+  - `saturation: f32`
+  - `warmth: f32` -- -1 ..= 1: towards blue, none, towards warm yellow-red
+
+**`impl Grade`**
+
+- **`const NEUTRAL: Grade = Grade { lift: [0.0; 3], gamma: [1.0; 3], gain: [1.0; 3], ...`**
+- **`fn color(&self, c: [f32; 3]) -> [f32; 3]`**
+  the grade of a linear colour in 0 ..= 1 (f64 on the CPU)
+- **`fn lut(&self, size: u32) -> Result<Lut>`**
+  the table of this grade, n points a side (Lut::SIZE)
+
+- **`struct SkyLight`**
+  (GAME2 wave 2b) a sky light (Scene::set_sky_light): the ambient light as a hemisphere of `sky` above and of `ground`
+  below (a face looking up sees the sky, a wall half of each), with a hemisphere of `glow` around the sun's side on top
+  (walls towards the sun's side brighter than those away from it).  Radiances, linear, before the exposure.  It takes the
+  place of Sun::ambient and of the environment for the diffuse and the specular ambient light.  Made with `new`
+  - `sky: [f32; 3]`
+  - `ground: [f32; 3]`
+  - `glow: [f32; 3]`
+
+**`impl SkyLight`**
+
+- **`const fn new(sky: [f32; 3], ground: [f32; 3]) -> SkyLight`**
+  sky above and ground below, no glow
+
+- **`struct Detail`**
+  (GAME2 wave 2b) a material's detail textures (MaterialDesc::detail): a second albedo and normal map at `scale` times the
+  material's uv, fading out between fade[0] and fade[1] from the eye.  The albedo is linear and multiplies the base colour
+  by 1 + strength (2 a - 1) (0.5 changes nothing); the normal map adds to the material's in its tangent space.  Drawn in a
+  scene with look.wgsl's pipelines (any feature of this file on, or a material with details in the renderer).  Made with
+  `new` and changed field by field
+  - `albedo: Option<TextureRef>`
+  - `normal: Option<TextureRef>`
+  - `scale: f32` -- the detail's uv: the material's times this (above 0)
+  - `strength: f32` -- 0 ..= 1: the albedo's strength
+  - `normal_scale: f32`
+  - `fade: [f32; 2]` -- where it begins to fade and where it is gone (0 &lt;= fade[0] &lt; fade[1])
+
+**`impl Detail`**
+
+- **`const fn new(scale: f32) -> Detail`**
+  at `scale` times the uv, full strength, fading out from 4 to 16 world units
+
+**`impl crate::Scene`**
+
+- **`fn set_ao(&mut self, ao: Option<&Ao>) -> Result<()>`**
+  (GAME2 wave 2b) ambient occlusion on the ambient and sky light (Ao); None: none.  The scene is then drawn in linear
+  light, the direct and the ambient light apart, and the HDR passes follow (docs/RENDER3D.md "Das Bild von Stil 1").
+  The depth attachment must be sampled (the renderer's own is); Invalid for values out of range
+- **`fn ao(&self) -> Option<Ao>`**
+- **`fn set_soft_shadows(&mut self, s: Option<&SoftShadows>) -> Result<()>`**
+  (GAME2 wave 2b) the sun's shadows soft (SoftShadows); None: the 3 x 3 filter as before
+- **`fn soft_shadows(&self) -> Option<SoftShadows>`**
+- **`fn set_bloom(&mut self, b: Option<&Bloom>) -> Result<()>`**
+  (GAME2 wave 2b) bloom (Bloom); None: none
+- **`fn bloom(&self) -> Option<Bloom>`**
+- **`fn set_auto_exposure(&mut self, a: Option<&AutoExposure>) -> Result<()>`**
+  (GAME2 wave 2b) the exposure from the image (AutoExposure), on top of Scene::exposure; None: that one alone.  A new
+  setting starts again from its first frame
+- **`fn auto_exposure(&self) -> Option<AutoExposure>`**
+- **`fn set_grading(&mut self, lut: Option<&Lut>) -> Result<()>`**
+  (GAME2 wave 2b) a grading table after the tone mapper (Lut, Grade::lut); None: none
+- **`fn grading(&self) -> Option<&Lut>`**
+- **`fn set_sky_light(&mut self, s: Option<&SkyLight>) -> Result<()>`**
+  (GAME2 wave 2b) the ambient light as a sky light (SkyLight); None: Sun::ambient or the environment as before
+- **`fn sky_light(&self) -> Option<SkyLight>`**
+- **`fn exposure_buffer(&self) -> Option<&Buffer>`**
+  (GAME2 wave 2b; tests) the automatic exposure's state on the GPU: f32 exposure, its goal, the mean log2 luminance, u32
+  frames seen, then 128 bins (zeroed after each frame), None before the first frame that had one
+- **`fn look_path(&self) -> u32`**
+  (GAME2 wave 2b; tests) how the last prepare draws the scene: 0 as before, 1 look.wgsl into the target, 2 in linear
+  light with the HDR passes, 3 the same with the light apart for ambient occlusion
 
 ### `render3d/math.rs`
 
@@ -23528,6 +23968,9 @@ takes the hint for its "automatic" settings, and what Shadows::for_level gives s
                                Shadows::for_level of the device's level) and the scene's size against the target's
   Quality::for_adapter(&info, level), Quality::for_class(class, level)   the same without a device (tests, a choice
                                made before the device)
+  (GAME2 wave 2b) Quality::ao, soft_shadows, bloom: what the class affords of the picture of style 1 (look.rs): the
+                               occlusion's resolution and samples, the soft filter's taps, the bloom; the look's own values
+                               (radius, sun disc, strength) are a start an app sets to its taste, the costs stay
 
 The classes (measured with game 1 in 1080p, docs/GAME1.md "Messwerte"): Intel's HD and UHD Graphics (generations 9
 to 12 with up to 32 execution units) draw a frame of game 1 in 18 to 28 ms with 4 x 2048 shadows and reach 60 frames
@@ -23553,12 +23996,18 @@ time; discrete GPUs (an NVIDIA T500 at the low end) stay far above.
   - `shadows: Option<Shadows>` -- the sun's shadows (Scene::set_shadows; None: none)
   - `scale: f64` -- the scene's width and height against the target's (0 &lt; scale &lt;= 1; below 1 the app draws the scene into a
     smaller image and stretches it over the target, as game 1's setting "Auflösung" does)
+  - `ao: Option<Ao>` -- (GAME2 wave 2b) ambient occlusion (Scene::set_ao): High at full resolution, 3 slices of 4 steps; Medium at half, 2 of
+    3; Low and Software none
+  - `soft_shadows: Option<SoftShadows>` -- (GAME2 wave 2b) soft shadows (Scene::set_soft_shadows): High 16 taps and a search of 12, Medium 12 and 8, Low 8 and 6
+    (penumbras up to 12 texels), Software none (the 3 x 3 filter)
+  - `bloom: Option<Bloom>` -- (GAME2 wave 2b) bloom (Scene::set_bloom): High 6 levels, Medium 5, Low and Software none
 
 **`impl Quality`**
 
 - **`const fn for_class(class: GpuClass, level: Level) -> Quality`**
   the defaults of a class on a device of this level: High as Shadows::for_level (4 x 2048 on Voll, 2 x 1024 on
-  Basis), Medium 2 x 1024 (Shadows::BASIS), Low and Software 2 x 1024 at 75 %
+  Basis), Medium 2 x 1024 (Shadows::BASIS), Low and Software 2 x 1024 at 75 %; (GAME2 wave 2b) the picture's parts as
+  the fields say
 - **`fn for_adapter(info: &AdapterInfo, level: Level) -> Quality`**
   the defaults of an adapter on a device of this level
 - **`fn of(dev: &Device) -> Quality`**
@@ -23788,6 +24237,24 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (G5d) the camera's occlusion test against a depth pyramid in two phases (docs/RENDER3D.md "Verdeckung"): true
   at first.  It runs when the depth attachment can be sampled (the renderer's own can) and culling is on
 - **`fn occlusion(&self) -> bool`**
+- **`fn set_lod_fade(&mut self, band: f32)`**
+  (GAME2 wave 4b) the detail levels cross-fade (docs/RENDER3D.md "Detailstufen überblenden"): an instance whose projected
+  size lies within `band` (a share, 0 to 1) above a level's threshold is drawn with both levels, the finer one in the
+  pixels of a fixed 8 x 8 pattern the coarser one leaves out, the coarser one's share growing toward its threshold; below
+  it only the coarser level, as without a band.  Fading instances draw through the MASK pipelines of their lists' meshes
+  (lists made here, with room for them); the shadow cascades take the camera's level as without a band.  0 (the
+  default): no fade, every picture as before.  Not for blended materials, the viewmodel or a scene of 2^24 slots or more
+  (they switch at the threshold)
+- **`fn lod_fade(&self) -> f32`**
+  (GAME2 wave 4b) the band of the detail levels' cross-fade (0: none)
+- **`fn set_shadow_casters(&mut self, on: bool)`**
+  (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see
+  (docs/RENDER3D.md "Werfer der Schatten"): the camera's view swept toward the sun as up to 12 planes, each caster's
+  sphere grown by what the filters of its cascade reach (the normal's offset, PCF, the soft shadows' search); exact:
+  what is left out shadows no pixel, the picture stays the same, the cascades draw less.  false (the default): every
+  caster in a cascade's box, as before
+- **`fn shadow_casters(&self) -> bool`**
+  (GAME2 wave 4b) whether the cascades test their casters against the swept view
 - **`fn late_buffers(&self) -> (&Buffer, &Buffer)`**
   (G5d; tests, tools) phase 2's draw records and visible list after a frame (laid out as draws_buffer and
   visible_buffer, which hold phase 1's with the occlusion test)
@@ -23895,6 +24362,114 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (x, z) modulo the size, in Layout::Sampled (they can be copied from: TextureUsage::COPY_SRC)
 - **`fn submitted(&mut self, id: SubmitId)`**
   the frame went to the GPU: Queue::submit's or Swapchain::present's answer
+
+### `render3d/skin.rs`
+
+Source: [`lib/render3d/skin.rs`](../../../lib/render3d/skin.rs)
+
+```text
+skin -- (GAME2 wave 2a, G7i) skinning on the GPU (docs/RENDER3D.md "Skinning (G7i)"): figures as smooth meshes whose
+vertices follow up to four joints each, by linear blend skinning in a compute pass at the start of a frame (skin.wgsl).
+
+  Renderer::add_skinned_mesh(&MeshData, &SkinData)   a mesh with four joints and weights per vertex (weights checked and
+                                                     normalised, unorm16 on the GPU): drawn as it is in its bind pose, and
+                                                     the source of posed meshes
+  Renderer::add_posed_mesh(skinned)                  a mesh of vertices of its own and the skinned mesh's indices: the
+                                                     skinning pass writes its vertices every frame from the bind pose and the
+                                                     joints of its instance (one instance per scene: one per figure)
+  Scene::set_joints(id, &[[f32; 12]])                an instance's palette: per joint the 3 x 4 matrix (rows) from the bind
+                                                     pose to the instance's own coordinates, the joint's model placement times
+                                                     its inverse bind matrix; empty: the bind pose
+  Scene::set_bounds(id, Some((centre, radius)))      the sphere culling takes for an instance in place of its mesh's
+  Renderer::posed_bounds(mesh, &joints)              the sphere the scene takes for a posed instance with these joints
+
+A posed mesh is a mesh like any other to everything after the skinning pass: its instance has a list of its own, the
+camera's visibility, the occlusion test's two phases, the sun's cascades and blended instances draw it with draw.wgsl's
+vertex shaders unchanged.  Its bounding sphere comes from the posed joints: per joint the sphere of the vertices it moves
+(in the bind pose, made once), through the joint's matrix (the radius times a bound of the matrix's largest stretch); a
+vertex is a mix of its joints' images of it, so it lies in the sphere around all of them.
+
+The scene's part (a child module of scene: it reads the slots): per slot the joints and the caller's bounds, the live
+slots of posed meshes; per frame the jobs (one per posed mesh) and the palettes in the frame's upload buffer, copied with
+the frame's other copies, the pass right after (Renderer::record).
+```
+
+```rust
+/// (GAME2 wave 2a) the most joints of a skin (the palette of an instance)
+SKIN_JOINTS_MAX: u32 = 1024
+```
+
+- **`struct SkinData<'a>`**
+  (GAME2 wave 2a) the skin of a mesh (Renderer::add_skinned_mesh): per vertex four joints and their weights.  Like
+  MeshData, copied to the GPU; the renderer keeps no copy
+  - `joints: &'a [[u16; 4]]` -- per vertex four joints: places in an instance's palette, below joint_count (a joint of weight 0 moves nothing)
+  - `weights: &'a [[f32; 4]]` -- per vertex the four joints' weights: finite, not negative, not all 0; normalised here (they need not sum to 1), and
+    rounded to 16 bits that sum to exactly 1 (the largest remainders round up)
+  - `joint_count: u32` -- the joints of the skin, 1 ..= SKIN_JOINTS_MAX: an instance's palette has this many matrices
+
+- **`struct SkinInfo`**
+  (GAME2 wave 2a) what a mesh is to skinning (Renderer::skin_info)
+  - `skinned: MeshId` -- the skinned mesh: the mesh itself, or the one a posed mesh takes its bind pose and indices from
+  - `posed: bool` -- a posed mesh: the skinning pass writes its vertices
+  - `joint_count: u32` -- the joints of the skin
+  - `posed_meshes: u32` -- the posed meshes of the skinned mesh that are alive
+
+- **`struct SkinStats`**
+  (GAME2 wave 2a) what the last prepare of a scene gave the skinning pass (Scene::skin_stats)
+  - `instances: u32` -- posed instances, of them with joints (the others copy the bind pose)
+  - `posed: u32`
+  - `vertices: u64` -- vertices the pass writes
+  - `joints: u32` -- joints of the palettes
+  - `bytes: u64` -- bytes the frame copies for it (jobs and palettes)
+
+**`impl Renderer`**
+
+- **`fn add_skinned_mesh(&mut self, m: &MeshData, s: &SkinData) -> Result<MeshId>`**
+  (GAME2 wave 2a) a mesh with a skin: per vertex four joints and weights (SkinData).  Drawn as any mesh in its bind pose
+  (the positions given); posed meshes made from it (add_posed_mesh) follow the joints of their instances.  Invalid as
+  add_mesh, and for joints and weights not one per vertex, a joint at or beyond joint_count, weights that are not finite,
+  negative or all 0, joint_count 0 or above SKIN_JOINTS_MAX
+- **`fn add_posed_mesh(&mut self, skinned: MeshId) -> Result<MeshId>`**
+  (GAME2 wave 2a) a posed mesh of a skinned mesh: vertices of its own (as many as the skinned mesh's) and the skinned
+  mesh's indices.  The skinning pass of a scene writes its vertices every frame, before anything is drawn, from the
+  skinned mesh's bind pose and the joints of its instance (Scene::set_joints; none: the bind pose).  One instance per
+  scene (prepare: Invalid otherwise): a posed mesh per figure.  No detail levels.  Its bounding sphere is the bind pose's
+  until joints are set; then the posed joints' (posed_bounds).  remove_mesh takes it away; the skinned mesh stays until
+  its posed meshes are gone.  Invalid for a mesh that is not a skinned mesh of this renderer
+- **`fn skin_info(&self, mesh: MeshId) -> Option<SkinInfo>`**
+  (GAME2 wave 2a) what a mesh is to skinning: None for a mesh without a skin (and one the renderer does not have)
+- **`fn posed_bounds(&self, mesh: MeshId, joints: &[[f32; 12]]) -> Option<([f64; 3], f64)>`**
+  (GAME2 wave 2a) the bounding sphere (centre, radius in the mesh's coordinates) a scene takes for an instance of a
+  skinned or posed mesh with these joints: around each joint's sphere of the vertices it moves (bind pose) through
+  the joint's matrix, widened for f32's rounding.  Every vertex the skinning pass writes lies inside.  None for a mesh
+  without a skin and for joints not as many as the skin's
+- **`fn vertex_buffer(&self) -> &Buffer`**
+  (GAME2 wave 2a; tests) the pool of every mesh's vertices: 32 bytes each (position and u, normal and v), a mesh's from
+  MeshInfo::base_vertex; a posed mesh's as the last skinning pass wrote them
+
+**`impl Scene`**
+
+- **`fn set_joints(&mut self, id: InstanceId, joints: &[[f32; 12]]) -> Result<()>`**
+  (GAME2 wave 2a) an instance's joints: per joint of its skin the 3 x 4 matrix (three rows) that takes a vertex of the
+  bind pose (the skinned mesh's coordinates) to the instance's own coordinates, the joint's model placement times its
+  inverse bind matrix (game_render3d::SkinnedFigure makes them from an anim pose).  The skinning pass blends a vertex's
+  four by its weights; the instance's transform places the result in the world (large coordinates stay in the
+  transform's f64).  Empty: none, the bind pose.  With the next prepare, which checks that the instance's mesh is posed
+  (Renderer::add_posed_mesh) and that there are as many as its skin has joints (Invalid otherwise).  Invalid for a
+  removed instance, values that are not finite and more than SKIN_JOINTS_MAX
+- **`fn joints(&self, id: InstanceId) -> Result<&[[f32; 12]]>`**
+  (GAME2 wave 2a) an instance's joints (empty: none)
+- **`fn set_bounds(&mut self, id: InstanceId, bounds: Option<([f64; 3], f64)>) -> Result<()>`**
+  (GAME2 wave 2a) the bounding sphere the visibility takes for an instance (centre and radius in its own coordinates,
+  through its transform as a mesh's sphere goes) in place of its mesh's or its joints' (Renderer::posed_bounds); None:
+  those again.  For meshes whose vertices move by other means, and for tests (a sphere too small cuts what lies
+  outside it).  With the next prepare.  Invalid for a removed instance and values that are not finite or a negative
+  radius
+- **`fn instance_bounds(&self, id: InstanceId) -> Result<Option<([f64; 3], f64)>>`**
+  (GAME2 wave 2a; tests) the sphere the last prepare took for an instance in place of its mesh's (the caller's
+  set_bounds, else its joints'); None: its mesh's
+- **`fn skin_stats(&self) -> SkinStats`**
+  (GAME2 wave 2a) what the last prepare gave the skinning pass
 
 ### `render3d/shadow.rs`
 
@@ -24020,6 +24595,9 @@ TERRAIN_BLOCK_MIN: u32 = 4
   - `sharpness: f32` -- 0 ..= 1: how much of the strongest weight the other layers lose before the weights are normalised (0: the weights
     as they come, smooth; towards 1: the strongest layer alone, hard edges)
   - `layers: [Option<TerrainLayer>; TERRAIN_LAYERS]` -- the layers; the first one is needed, a missing one is drawn as the first
+  - `triplanar: bool` -- (GAME2 wave 2b) on steep slopes the layers' textures are projected from the sides too (along x and z), blended by the
+    normal (triplanar): rock faces without stretched texels.  Drawn with look.wgsl (look_terrain.wgsl)
+  - `normals: bool` -- (GAME2 wave 2b) the layers' materials' normal maps (on each projection)
 
 **`impl TerrainDesc`**
 
@@ -24088,6 +24666,14 @@ submission, after a barrier from Sampled: frames still reading the array finish 
 list of free layers and the next texture of that class and colour space takes it (the barrier from Sampled above is
 what makes that safe against frames in flight).  Refused while a material names it: each texture counts the material
 rows that do.
+
+(GAME2 wave 3a) Compressed textures: a renderer made with RendererDesc::compressed_textures on a device with BC
+textures keeps every array in BC7 (Bc7Srgb, Bc7Unorm: a byte a texel instead of four); the shaders and the binding
+model stay as they are (an array's format is not the shader's business, and WebGPU allows 16 sampled textures a stage:
+a second set of ten arrays would not fit).  add_texture_levels takes a texture with its levels given (a KTX2 file's,
+ktx2.rs): BC7 blocks go up as they are, or are decoded on the CPU into RGBA8 where the arrays are RGBA8 (no BC on the
+device, the browser without it, iOS, Android); RGBA8 levels go up as they are, or are encoded (img_dds, the fast mode)
+into BC7 arrays, as add_texture's texels are there.
 ```
 
 ```rust
@@ -24104,6 +24690,35 @@ CLASS_MAX: u32 = CLASS_MIN << (CLASSES - 1)
   - `rgba: &'a [u8]`
   - `srgb: bool` -- colour (base colour, emissive): sRGB; data (metallic-roughness, normals, occlusion): linear
   - `nearest: bool` -- it is drawn with a nearest filter: a resampling to its class keeps the texels (else bilinear)
+
+- **`enum TexelFormat`**
+  (GAME2 wave 3a) how the texels of TextureLevels are stored
+  - `Rgba8` -- 4 bytes a texel: r g b a, straight alpha
+  - `Bc7` -- BC7 blocks: 16 bytes for 4 x 4 texels (a level under 4 texels a side: one block)
+
+- **`struct TextureLevels<'a>`**
+  (GAME2 wave 3a) a texture with every mip level given (Renderer::add_texture_levels; a KTX2 file's levels): a square of a
+  class's size (128, 256, 512, 1024 or 2048), level k (size >> k) texels a side down to 1 x 1, rows from the top (BC7:
+  rows of blocks)
+  - `size: u32`
+  - `format: TexelFormat`
+  - `srgb: bool` -- colour (sRGB) or data (linear), as TextureData::srgb
+  - `levels: &'a [&'a [u8]]`
+
+**`impl TextureLevels<'_>`**
+
+- **`fn level_bytes(size: u32, k: u32, format: TexelFormat) -> usize`**
+  the bytes level k of a texture of `size` texels takes in `format`
+- **`fn level_count(size: u32) -> u32`**
+  the levels a texture of `size` has (1 x 1 the last)
+
+- **`fn bc7_to_rgba(blocks: &[u8], n: u32) -> Option<Vec<u8>>`**
+  (GAME2 wave 3a) BC7 blocks of an n x n level as RGBA8 texels (img_dds's decoder; BC7 decodes exactly as the GPU's);
+  None when the blocks are too few
+
+- **`fn rgba_to_bc7(rgba: &[u8], n: u32, quality: u32) -> Option<Vec<u8>>`**
+  (GAME2 wave 3a) RGBA8 texels of an n x n level as BC7 blocks (img_dds's encoder at `quality`: img_dds::BCQ_FAST, BCQ_NORMAL
+  or BCQ_SLOW; block rows on plat's thread pool), None when the texels are too few
 
 - **`struct TextureId(pub u32)`**
   a texture of a Renderer.  (G7f) As MeshId: a place and how often it was used before (Renderer::remove_texture)
@@ -25648,7 +26263,7 @@ Files are untrusted input: every index, offset, length and count is checked, siz
 (Limits), and a file that breaks a rule is an Err, never a panic.  A file whose extensionsRequired names
 anything but KHR_lights_punctual (Draco, meshopt, KTX2 / basisu, quantization, texture transforms, ...) is
 Error::Unsupported; other extensions and what this model has no place for (cameras, tangents, colours, further
-uv sets, the vertex attributes JOINTS_n and WEIGHTS_n) are ignored.  KHR_lights_punctual (G5c) is read as
+uv sets) are ignored.  (GAME2 wave 2a) JOINTS_n and WEIGHTS_n are read with the skins (Document::vertex_skins).  KHR_lights_punctual (G5c) is read as
 untrusted as the rest: types, colours, intensities, ranges and cone angles checked, the lights limited.  URIs
 that leave the file's folder (absolute paths, "..", a scheme) are refused before the closure sees them.
 
@@ -25712,6 +26327,10 @@ to the same meshes, materials, nodes and scenes.
   - `rigs: Vec<NodeRig>` -- (G7i) the nodes with a skin or morph weights of their own (ascending node index)
   - `animation_error: Option<Error>` -- (G7i) why skins, animations and morph targets were left out (they broke a rule or a limit; the rest of the
     file loaded): None when they were read, or the file has none
+  - `vertex_skins: Vec<VertexSkin>` -- (GAME2 wave 2a) the joints and weights of the primitives that have them (JOINTS_n, WEIGHTS_n; ascending mesh, then
+    primitive): read after the skins (left out when they are), checked against them
+  - `vertex_skin_error: Option<Error>` -- (GAME2 wave 2a) why the joints and weights were left out (they broke a rule or Limits::animation_values; the skins,
+    animations and morph targets loaded as before): None when they were read, or the file has none
 
 - **`struct Mesh`**
   a mesh: primitives with a material each
@@ -25912,6 +26531,11 @@ read.rs keeps the Document it read before G7i when this part fails, with the err
   Morph         a mesh's morph targets per primitive (positions and normals per vertex of Primitive, so flat
                 normals' split vertices too), its default weights; read, not applied
   NodeRig       a node's skin and its own morph weights
+  VertexSkin    (GAME2 wave 2a) a primitive's JOINTS_n and WEIGHTS_n: four joints and weights per vertex and set (sets 0,
+                1, ... up to SKIN_SETS_MAX, as the file has them), the joints checked against the skin of every node that
+                draws the mesh, the weights not negative and normalised over all sets of a vertex; read after the rest of
+                this part (read_vertex_skins) and apart from it: when they break a rule, Document::vertex_skin_error says so
+                and the skins, animations and morph targets stay as they were read before wave 2a
 
 The sampler's values are not changed (no normalising of rotations): what the file says, read back exactly.
 ```
@@ -25994,6 +26618,35 @@ The sampler's values are not changed (no normalising of rotations): what the fil
   (G7i) a node's skin and morph weights, if it has either
 - **`fn morph_of(&self, mesh: usize) -> Option<&Morph>`**
   (G7i) a mesh's morph targets, if it has some
+
+```rust
+/// (GAME2 wave 2a) the most sets of joints and weights (JOINTS_0 .. JOINTS_3) a primitive may have: 16 joints per vertex
+SKIN_SETS_MAX: usize = 4
+```
+
+- **`struct VertexSkin`**
+  (GAME2 wave 2a) the joints and weights of a primitive's vertices (JOINTS_n and WEIGHTS_n), for skinning (render3d's skinned
+  meshes take the four strongest: strongest)
+  - `mesh: usize`
+  - `primitive: usize` -- its place in Mesh::primitives
+  - `sets: usize` -- the sets of four (JOINTS_0 with WEIGHTS_0, then \_1, ...): 1 ..= SKIN_SETS_MAX
+  - `joints: Vec<[u16; 4]>` -- per vertex of the Primitive and set four joints, places in the joints of the skin of the node that draws it: vertex
+    v's set k at v \* sets + k (flat normals' split vertices have their file vertex's)
+  - `weights: Vec<[f32; 4]>` -- their weights, not negative, normalised: a vertex's weights over all its sets sum to 1 (to f32's rounding)
+
+**`impl VertexSkin`**
+
+- **`fn vertices(&self) -> usize`**
+  the vertices (of the Primitive)
+- **`fn strongest(&self, v: usize) -> ([u16; 4], [f32; 4])`**
+  a vertex's four strongest joints with their weights, normalised again to sum to 1: what a skinned mesh of four joints
+  per vertex draws.  A joint named twice counts with the sum of its weights; the stronger first, of equal ones the
+  lower joint; places beyond the joints that have weight hold joint 0 with weight 0
+
+**`impl Document`**
+
+- **`fn vertex_skin(&self, mesh: usize, primitive: usize) -> Option<&VertexSkin>`**
+  (GAME2 wave 2a) the joints and weights of a primitive (mesh, its place in Mesh::primitives), if it has them
 
 ### `gltf/write.rs`
 
@@ -33405,6 +34058,9 @@ screen -- the monitors, the colour of any pixel on the screen, pictures of the s
                                     units), dpi, refresh rate, the primary one first; when the
                                     set or one of them changes, E_SETTINGS with SET_MONITORS
   monitor_at(x, y) -> Option<Monitor>   the monitor holding a desktop point, else the primary
+  test_monitor() / test_place(dx, dy)   (test aids) the monitor jfgui_TEST_MONITOR names and a
+                                    test window's place on it: real windows of the test suite
+                                    open there instead of on the primary monitor
   pick_available() -> bool          the user can pick a colour outside the app's windows here
   pick_start() -> Result<(), ScreenError>   the user clicks a pixel anywhere on the screen (Esc
                                     or a right click cancels); the answer is ScreenEvent::Color
@@ -33483,6 +34139,17 @@ before CGWindowListCreateImage), which need the user's screen recording right fo
 
 - **`fn monitor_at(x: i32, y: i32) -> Option<Monitor>`**
   the monitor holding the desktop point x, y, else the primary one
+
+- **`fn test_monitor() -> Option<Monitor>`**
+  (test aid) the monitor jfgui_TEST_MONITOR names, where tests put their real windows instead
+  of the primary monitor (`build_rs.py test` passes the variable on): a monitor's name, on
+  Windows also "N" for "\\\\.\\DISPLAYN" (the system's own numbers; elsewhere no numbering matches
+  the user's -- WSLg's outputs are rdp-0, rdp-3, ...); None when unset, empty, "0" or no such
+  monitor is connected
+
+- **`fn test_place(dx: i32, dy: i32) -> (i32, i32)`**
+  (test aid) the place of a test window: dx, dy from the top left of test_monitor()'s work area
+  (desktop units); without one dx, dy themselves, as before the variable
 
 - **`fn pick_available() -> bool`**
   whether the user can pick a colour anywhere on the screen here
@@ -35220,7 +35887,8 @@ wait, presentation, cursors                                     [src/plat/win/wi
        a window owned by window `owner`: WS_POPUP | WS_CAPTION | WS_SYSMENU (+ WS_THICKFRAME
        with PWF_RESIZABLE), WS_EX_TOOLWINDOW for PWF_TOOL (no taskbar button, not in
        Alt+Tab), WS_EX_NOACTIVATE for PWF_NOACTIVATE.  Created hidden; x, y = client origin
-       (PW_DEFAULT: system default / owner client origin + 32 px).  Without PWF_SYSFRAME the
+       (PW_DEFAULT: system default / owner client origin + 32 px; with jfgui_TEST_MONITOR a
+       top-level window opens on that monitor, screen.rs test_monitor).  Without PWF_SYSFRAME the
        caption is removed (the library draws the frame; DWM keeps shadow and corners).
   win_destroy(w)                    win_show(w, PWS_HIDE / SHOW / SHOWNA)
   win_activate(w)                   win_enable(w, on)
@@ -36097,7 +36765,8 @@ win_screen -- (screen.rs) the monitors, pictures of the screen and the colour pi
   capture_start(rect)          BitBlt (SRCCOPY | CAPTUREBLT) from the screen DC into a top-down
                                32-bit DIB section, answered at once (ScreenEvent::Shot)
   pick_start(test)             a frozen picture of the virtual desktop in a topmost window over
-                               all monitors, a magnifier (9 x 9 pixels) beside the pointer with
+                               all monitors (jfgui_TEST_MONITOR: over that one, not activated),
+                               a magnifier (9 x 9 pixels) beside the pointer with
                                the colour and its hex value; a left click, Enter or Space takes
                                the pixel under the pointer, the arrows move the pointer by one
                                pixel (Shift: ten), Esc / a right click cancels.  test = Some(x,
@@ -47202,35 +47871,54 @@ window and 4 MiB; the tables move with it.
 
 ```text
 datastore -- an embedded, crash-safe store for one server process: collections of JSON
-records (id -> value) kept in memory, made durable by a write-ahead log and snapshots, plus
-append-only journals for logs that grow without bound (audit, session logs)
+records (id -> value) in a page file on the disk, larger than memory if need be, made durable
+by a write-ahead log, with secondary indexes that are stored too; plus append-only journals
+for logs that grow without bound (audit, session logs)
 
   Store::open(dir) / open_with(dir, Options) -> Result<Store, StoreError>
-  get(coll, id) / list(coll) / count(coll) / ids(coll)          (clones of the values)
-  write(|tx| { tx.put(coll, id, v); tx.delete(coll, id); }) -> Result<seq>
+  get(coll, id) / list(coll) / count(coll) / ids(coll) / filter / scan   (copies of the values)
+  write(|view, tx| { view.get(..)?; tx.put(coll, id, v); tx.delete(coll, id); Ok(()) }) -> Result<seq>
   update(coll, id, |v| ...)                                     read-modify-write in one txn
-  compact()                                                     snapshot now
+  compact() / vacuum() / check()                                checkpoint now / rewrite the
+                                page file compactly / read the pages of the current trees,
+                                both meta slots and the free list from the disk (not the
+                                pages only the checkpoint before still holds)
   add_index(coll, name, Index::field("owner").unique()) / find / find_one / range
-                                secondary indexes in memory (index.rs), unique ones refuse a
-                                transaction that breaks them (StoreError::Conflict)
+                                secondary indexes (index.rs), stored; unique ones refuse a
+                                transaction that breaks them (StoreError::Conflict) -- an
+                                Index::by once add_index added it again after an open
   Store::open_encrypted(dir, opts, &key) / rekey(Some(&key) | None)   encryption at rest
-                                (seal.rs): snapshots and log sealed, rekey encrypts, changes
-                                the key or decrypts
+                                (seal.rs): pages and log sealed, rekey encrypts, changes the
+                                key or decrypts
   Journal::open(dir, durable) / open_encrypted(dir, durable, &key) / append(name, yyyymm,
        &value) / tail(name, n) / read_month(name, yyyymm) / rekey
 
-Files in `dir`: LOCK, snap-<seq>.bcs, wal-<first seq>.log; journal/<name>/<yyyymm>.jl.
-  snapshot: "BCS1" seq:u64 | colls:u32 | per collection name, records:u32 | per record id,
-            JSON | BLAKE3 of everything before (32 bytes); encrypted: "BCE1" (seal.rs)
-  WAL frame: "BCW1" len:u32 seq:u64 payload BLAKE3(len ‖ seq ‖ payload)[..16]; the payload is
-            a JSON array of ["put", coll, id, value] / ["del", coll, id]; encrypted: "BCW2"
-            and the payload sealed (seal.rs)
-A transaction is one frame, written and fsynced before it becomes visible.  Opening loads the
-newest valid snapshot and replays the frames after it.  A torn frame at the very end (a crash
-during a write) is cut off; a damaged frame with intact data behind it stops the open with
-StoreError::Corrupt unless Options::repair is set (then the log is cut there).  An encrypted
-store always has a snapshot (one at seq 0 when it is new): its key id names the key.  A store
-opened with the wrong key, or one of the other kind, is StoreError::Key, never repaired.
+Files in `dir`: LOCK, data.jfs (page.rs, btree.rs), wal.log (wal.rs); journal/<name>/<yyyymm>.jl.
+  data.jfs   pages of 4 KiB: two meta slots, then B+ trees -- the catalog (a collection ->
+             its tree and count, an index -> its tree and definition), a tree per collection
+             (id -> the record's JSON) and one per index (index.rs) -- and the free list
+  wal.log    a frame per transaction since the last checkpoint: its records' JSON
+A transaction is one frame, written and fsynced (unless Options::durable is off) before it
+becomes visible; its changes also go into the overlay (per collection: id -> JSON or deleted, the count's change, the indexes'
+entries).  When the log outgrows Options::snapshot_bytes, a checkpoint writes the overlay into
+the trees by copy-on-write -- new pages only, the meta page last, into the other slot -- and
+empties the log.  Opening reads the meta page and replays the frames after its seq.  A frame
+at the very end that is incomplete, or whose magic or checksum is wrong, is cut off: a write a crash tore -- or
+damage to the last confirmed transaction, which looks the same when no intact frame follows it;
+Options::repair is not asked, Recovery::truncated_bytes is the only sign.  Every other damage stops
+the open with StoreError::Corrupt unless Options::repair is set (then the log is cut there): a frame
+with an intact one behind it, and, also at the very end, one no torn write leaves -- a length over
+64 MiB, or a checksum that holds over a payload that does not authenticate, is no transaction or
+does not follow the frame before.
+A store opened with the wrong key, or one of the other kind, is
+StoreError::Key, never repaired.  A page that does not match the check its pointer keeps is
+damage, found when it is read from the disk (one in the cache is not read again; check() empties
+the cache first): the readers of Store leave it out (Store::scan and the View stop with Corrupt
+instead), Store::damage names it and every later commit of this Store is refused; an open
+with repair saves what can be read, an open without it starts with no damage known until a
+read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
+open; 0.2 cannot read the result, so keep a copy of the folder from before that open to go
+back).
 ```
 
 ### `datastore` crate root
@@ -47241,8 +47929,12 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`enum StoreError`**
   - `Locked` -- another process holds the store
   - `Io(String)` -- reading or writing a file failed
-  - `Corrupt(String)` -- a damaged log frame with intact data behind it (open with repair to cut the log there)
-  - `TooLarge` -- a record or transaction over the size limits
+  - `Corrupt(String)` -- damage: a log frame with intact data behind it (open with repair to cut the log there),
+    a page or meta page that does not check out (open with repair to save what can be read)
+  - `TooLarge` -- a record or transaction over the size limits (a transaction: 64 MiB, 400 000 records,
+    4 000 000 JSON values, 64 MiB of index changes), an id over 1000 bytes, a name of a
+    collection or index over 255, the path or version of an index over 1000, an index key that
+    makes an entry over 1 KiB
   - `Conflict(String)` -- a transaction or a new index that would give two records the key of a unique index
   - `Key(String)` -- the store is encrypted and no key was given, it is not and one was, or it is sealed
     with another key
@@ -47251,16 +47943,49 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`type StoreResult<T> = Result<T, StoreError>`**
 
 - **`struct Options`**
-  - `snapshot_bytes: u64` -- write a snapshot (and start a new log) when the log grows beyond this
-  - `repair: bool` -- cut a damaged log at the damage instead of refusing to open
-  - `durable: bool` -- fsync every transaction (off only for tests and bulk imports)
+  - `snapshot_bytes: u64` -- write a checkpoint (the changes into the page file) and empty the log when the log grows
+    beyond this, or the index entries of the changes since the last one (held in memory).  It
+    is asked after a transaction, so it is no hard bound: one transaction may pass it, and a
+    checkpoint that fails before its meta page leaves the changes in memory for the next try.  One
+    that fails later -- the meta page, or the emptying of the log after it -- stops writes until
+    the store is opened again (writable() says so); the transactions are in the log or in the page
+    file by then, and the open finishes it
+  - `repair: bool` -- cut a damaged log at the damage instead of refusing to open, and save what can be read of
+    a damaged page file (damaged pages and the records on them are lost, a record that is no
+    JSON too).  A page file with
+    no valid meta page at all is kept as data.bad (data.bad.2, .3, ... when the name is
+    taken: nothing is overwritten; two empty slots with nothing behind them hold nothing to
+    keep) and the store
+    starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
+    is the transactions since it only.  The one exception: a file of no more than its two
+    meta slots, nothing in them that claims more than the first generation and no wal.log in
+    the folder (a new store cut off while its first meta page was written: wal.log comes
+    after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
+    hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON, over
+    1 000 000 JSON values or with over 200 000 in one array or object: only its logs can hold
+    such a record, 0.2 wrote no snapshot with one), named in
+    Recovery::repaired; the files of 0.2 it could not use whole (a damaged snapshot, a log cut
+    and the logs after it; all of them when it left records out, and when a converted store
+    starts again from the log while they are still there) are kept as &lt;name>.bad.
+    A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
+    changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
+    no checkpoint may go into a damaged file (the open reads the log whole anyway).
+    Keep a copy of the folder before a repair -- and before the first open of a store of 0.2
+    with this version, which converts it: 0.2 cannot read the result, so going back needs
+    that copy
+  - `durable: bool` -- fsync every transaction and checkpoint (off only for tests and bulk imports)
+  - `cache_bytes: usize` -- the pages kept in memory, in bytes (at least 64 pages, about 256 KiB, also for 0)
 
 - **`struct Recovery`**
   what open() found
-  - `snapshot_seq: u64`
+  - `snapshot_seq: u64` -- the seq of the checkpoint the open started from
   - `frames_replayed: u64`
-  - `truncated_bytes: u64` -- bytes cut from the end of the log (a torn last write)
-  - `repaired: Option<String>` -- the damage that was cut away with Options::repair
+  - `truncated_bytes: u64` -- bytes cut from the end of the log, with and without Options::repair: a last frame that is
+    incomplete, or whose magic or checksum is wrong, as a crash tears it -- or as damage later leaves it, when it
+    may have been a confirmed transaction (nothing follows it that would tell the two apart)
+  - `repaired: Option<String>` -- the damage that was cut away with Options::repair (a record or an index as "collection"/"name",
+    quoted and escaped)
+  - `migrated: bool` -- the store was one of 0.2 (snapshots and logs) and is a page file now
 
 - **`struct Tx`**
   the changes of one transaction
@@ -47271,8 +47996,25 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`fn delete(&mut self, coll: &str, id: &str)`**
 - **`fn is_empty(&self) -> bool`**
 
-- **`type Data = BTreeMap<String, BTreeMap<String, Value>>`**
-  the records of every collection: collection -> id -> value
+- **`struct View<'a>`**
+  a view of the store inside a transaction (Store::write): the records as they are before it
+
+**`impl View<'_>`**
+
+- **`fn get(&self, coll: &str, id: &str) -> StoreResult<Option<Value>>`**
+- **`fn contains(&self, coll: &str, id: &str) -> StoreResult<bool>`**
+- **`fn count(&self, coll: &str) -> usize`**
+- **`fn ids(&self, coll: &str) -> StoreResult<Vec<String>>`**
+  the ids of a collection, in order
+- **`fn list(&self, coll: &str) -> StoreResult<Vec<(String, Value)>>`**
+  every record of a collection, ordered by id
+- **`fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()>`**
+  the records of a collection from `from` on, ordered by id; f(id, value) -> go on (it may
+  read through the view too)
+- **`fn find(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Vec<(String, Value)>>`**
+- **`fn find_one(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Option<(String, Value)>>`**
+- **`fn range(&self, coll: &str, index: &str, keys: impl RangeBounds<Key>, order: Order, limit: usize) -> StoreResult<Vec<(String, Value)>>`**
+- **`fn count_key(&self, coll: &str, index: &str, key: &Key) -> StoreResult<usize>`**
 
 - **`struct Store`**
   the store (share it between threads by reference or Arc)
@@ -47289,19 +48031,39 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
   whether the store is encrypted
 - **`fn recovery(&self) -> &Recovery`**
   what open() found and repaired
+- **`fn damage(&self) -> Option<String>`**
+  the damage a read found since this open (None: none); this Store refuses commits from
+  then on.  It is not stored: an open without repair starts with none known again, and a
+  commit that reads no damaged page goes through.  An I/O error of a read is no damage:
+  the readers that return a Result return it, get and contains give None and false, list,
+  filter and ids what they read before it
 - **`fn seq(&self) -> u64`**
-  the sequence number of the last transaction
+  the sequence number of the last transaction (add_index and drop_index take one too)
+- **`fn pages(&self) -> (u64, u64)`**
+  the page file: its pages (of 4 KiB) and how many of them are free
 - **`fn get(&self, coll: &str, id: &str) -> Option<Value>`**
+  one record (None also for one on a damaged page: see damage())
 - **`fn contains(&self, coll: &str, id: &str) -> bool`**
 - **`fn list(&self, coll: &str) -> Vec<(String, Value)>`**
-  every record of a collection, ordered by id
+  every record of a collection, ordered by id (in memory at once: scan goes through them)
 - **`fn filter(&self, coll: &str, mut f: impl FnMut(&str, &Value) -> bool) -> Vec<(String, Value)>`**
   the records for which `f` holds
 - **`fn ids(&self, coll: &str) -> Vec<String>`**
 - **`fn count(&self, coll: &str) -> usize`**
-- **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&Data, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
-  run a transaction: the changes `f` records become durable and visible together
-  (f sees the current data; nothing is written when it returns Err or records nothing)
+- **`fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()>`**
+  the records of a collection from `from` on, ordered by id, without holding them all;
+  f(id, value) -> go on.  It reads a few hundred at a time and calls f
+  without the lock in between (f may use the store; a record a commit adds or changes
+  meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
+  does not leave out a damaged page: it stops with Corrupt there; f saw the records of the
+  chunks before, not those of the chunk that holds the page.  A chunk ends after the record
+  that passes 4 MiB of JSON (ids and the JSON text): up to 4 MiB and that last record (of up
+  to 16 MiB) at once -- as text.  In memory the values take more than their JSON (an array of
+  many nulls, say, takes several times its text)
+- **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&View<'_>, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
+  run a transaction: the changes `f` records become durable (synced, unless
+  Options::durable is off) and visible together (f sees the records as they are before it;
+  nothing is written when it returns Err or records nothing)
 - **`fn put(&self, coll: &str, id: &str, v: Value) -> StoreResult<u64>`**
   put one record
 - **`fn delete(&self, coll: &str, id: &str) -> StoreResult<u64>`**
@@ -47309,22 +48071,58 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`fn update(&self, coll: &str, id: &str, f: impl FnOnce(&mut Value)) -> StoreResult<Option<Value>>`**
   change one record in place (None: it does not exist)
 - **`fn compact(&self) -> StoreResult<()>`**
-  write a snapshot now and start a new log
+  write a checkpoint now: the changes into the page file, the log emptied
+- **`fn vacuum(&self) -> StoreResult<()>`**
+  write the page file anew without its free pages (data.new, then renamed onto data.jfs:
+  a crash in between leaves the old one; where a rename deletes the target first --
+  Android's documents -- only data.new, whole, which the next open takes)
+- **`fn check(&self) -> StoreResult<()>`**
+  read the pages of the current trees from the disk (not from the cache) and check them,
+  both meta slots (the active one holds the meta page the store runs on, the other no newer
+  one), the stored free list, the order of every tree, the counts, that every record is JSON, and every index entry
+  against the records (each names a record whose keys hold it; the keys an Index::field holds
+  are computed again from the records, what an Index::by should hold only its function knows),
+  and that no page is used twice or free and in use -> Corrupt
+  with what is wrong (then also damage()); Io when a read failed and nothing was found
+  damaged.  Pages only the
+  checkpoint before still holds (for a repair) are not read
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**
-  encrypt the store with `key`, change its key, or (None) keep it in the clear again: a
-  snapshot under the new key and a new log, then every other snapshot and log goes (they
-  are under the old key).  Removed, not wiped: on an SSD nothing promises the old blocks
-  are gone.  A crash in between leaves the new snapshot, which the new key opens.  Err(Io)
-  after the switch names files under the old key that could not be removed
+  encrypt the store with `key`, change its key, or (None) keep it in the clear again: the
+  page file written anew under the new key (data.new, renamed onto data.jfs), the log
+  emptied.  A crash before the rename leaves the store under the old key, one after it under
+  the new key; where a rename deletes the target first (Android's documents), a crash
+  between the two leaves data.new, which the next open takes: under the new key.  Keep both
+  keys until the rename is durable: rekey returned Ok with Options::durable on, or, after a
+  crash or an error, an open with the new key and durable on gave a Store whose writable() is
+  Ok (the open syncs the folder; where it cannot it still opens, but takes no writes).  Until
+  then a power cut can bring the old file back, under the old key; with durable off nothing
+  syncs the rename, and only the system writing the folder ends that.  Nor can it be synced in a
+  folder that is none of the operating system (a mount, as Android's content://): there neither
+  Ok says that the rename is durable, and the old key is to be kept.  Files a repair kept
+  (data.bad, &lt;name>.bad) are not rewritten: they stay under the key they were written with, or in
+  the clear, so keep that key as long as they may be needed.  The old file is replaced, not
+  wiped: on an SSD nothing promises its blocks are gone
 - **`fn add_index(&self, coll: &str, name: &str, def: Index) -> StoreResult<()>`**
-  index the records of a collection (built now from what is there, kept up to date by
-  every commit; replaces an index of the same name).  A unique index over records that
-  share a key is refused (Conflict), and from then on every transaction that would make
-  two share one.  Indexes are not stored: add them after each open
-- **`fn drop_index(&self, coll: &str, name: &str) -> bool`**
-  remove an index -> whether there was one
+  index the records of a collection.  The index is stored and every commit keeps it up to
+  date; an Index::field is there after every open without add_index (again with the same
+  definition: nothing to do), an Index::by is taken again by add_index with the same
+  version -- until then it does nothing (a unique one refuses nothing: add it before the
+  first write).  Another definition under the name is built before it replaces the old
+  index (a Conflict keeps the old one -- unless it is an Index::by not added since the open
+  whose collection changed, which the checkpoint before the build drops).  A unique index
+  over records that share a key is refused (Conflict), and from then on every transaction
+  that would make two share one
+- **`fn drop_index(&self, coll: &str, name: &str) -> StoreResult<bool>`**
+  remove an index -> whether there was one.  It is durable when this returns (a commit of
+  its own, after a checkpoint; with Options::durable off only once the system wrote it): a
+  crash cannot bring it back over transactions it would have refused
+- **`fn writable(&self) -> StoreResult<()>`**
+  whether this Store takes writes: Err after damage a read found or a write whose outcome
+  on the disk is unknown -- a meta page, a log that could not be synced or cut back (both
+  until the next open) -- as the next commit would say.  Ok is no proof of durability where
+  nothing can be synced: with Options::durable off, and for the folder of a mount (content://)
 - **`fn index_names(&self, coll: &str) -> Vec<String>`**
-  the names of a collection's indexes
+  the names of a collection's indexes (an Index::by not added since the open is not there)
 - **`fn find(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Vec<(String, Value)>>`**
   the records that have `key` in the index, ordered by id
 - **`fn find_one(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Option<(String, Value)>>`**
@@ -47342,18 +48140,34 @@ Source: [`lib/datastore/index.rs`](../../../lib/datastore/index.rs)
 
 ```text
 index -- secondary indexes of a collection: keys of a record (a field, or a function of the
-record) -> the ids that have them, kept in memory beside the data and updated by every
-commit.  A unique index refuses a transaction that would give two records one key
-(StoreError::Conflict) before anything is written.
+record) -> the ids that have them.  Each index is a tree of its own in the page file
+(btree.rs), changed by the checkpoints like the records, so it is there after an open and
+matches the records after every crash -- an Index::by only while add_index takes it again
+after each open before a checkpoint finds its collection changed: such a checkpoint drops it
+(below), and later opens find it gone (add_index after changes but before that checkpoint
+still takes it, with the changes; until then it checks nothing, so a unique one belongs
+before the first write); the changes since the last checkpoint stay in memory
+beside it (fwd, rev).  A unique index refuses a transaction that would give two records one
+key (StoreError::Conflict) before anything is written.
 
   Key            Bool < Int < Str (by kind, then value); Key::of(&Value): strings, booleans
                  and integral numbers (i64 and u64), nothing else
-  Index::field("owner.id") / Index::by(|id, v| keys) / .unique()
+  Index::field("owner.id") / Index::by(|id, v| keys).version("2") / .unique()
   Store::add_index / drop_index / find / find_one / range (lib.rs)
 
-Indexes are not stored: an app adds them after every open, and they are built from the
-records then (one pass).  An array at a field's path gives one key per element; missing
-members, null, objects and fractions give none (the record is not in the index).
+Entries of an index tree:
+  0x01 | enc(key) | id      -> empty      one per key of a record
+  0x02 | id                 -> enc(key)*  the keys of a record, to take them out again
+enc keeps the order of Key: 0x10 b | 0x20 i128 big-endian with the sign bit flipped |
+0x30 the string with 0x00 written 0x00 0xFF, then 0x00 0x00.  No enc is the start of
+another, and an id (UTF-8) never holds 0xFF, so key ranges are byte ranges.
+
+An Index::field is described in the catalog (path, unique): the store keeps it up to date
+from the open on, without add_index.  An Index::by is code; the catalog keeps its version.
+add_index with the same version takes the stored tree again; a checkpoint while it is not
+added (its collection changed) drops it, and add_index then builds it anew.  An array at a
+field's path gives one key per element; missing members, null, objects and fractions give
+none (the record is not in the index).
 ```
 
 - **`enum Key`**
@@ -47375,11 +48189,20 @@ members, null, objects and fractions give none (the record is not in the index).
 
 - **`fn field(path: &str) -> Index`**
   the value at a path of members, '.' between them ("owner" or "owner.id"); an array
-  there gives a key for each element that is one (Key::of)
+  there gives a key for each element that is one (Key::of).  The store keeps the path (at
+  most 1000 bytes) and keeps the index up to date from every open on
 - **`fn by(f: impl Fn(&str, &Value) -> Vec<Key> + Send + Sync + 'static) -> Index`**
   keys computed from a record (its id and value): a member name with a '.', several
   fields together (as one Key::Str), a fraction scaled to an integer.  The keys of a
-  record are kept with it, so they are removed exactly when it changes
+  record are kept with it, so they are removed exactly when it changes.  The index is
+  stored with its version (Index::version): give it a new one when the function changes.
+  The store cannot keep the function: after an open the index does nothing until add_index
+  adds it again (find gives NoIndex, a unique one refuses nothing -- add it before the first
+  write; a key two records came to share meanwhile makes that add_index a Conflict)
+- **`fn version(mut self, v: &str) -> Index`**
+  the version of an Index::by (at most 1000 bytes): add_index takes a stored index of the
+  same name again only under the same version (and builds it anew under another).  No
+  effect on Index::field
 - **`fn unique(mut self) -> Index`**
   no two records may share a key (a record may have a key twice)
 - **`fn is_unique(&self) -> bool`**
@@ -79045,6 +79868,12 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
   A static triangle mesh with its tree.  Triangles have two sides.  Triangles without area (all three
   corners on a line) are left out: they cannot be hit and their edges belong to their neighbours.
 
+- **`fn active_edge_flags(positions: &[[f32; 3]], indices: &[u32], active_edge_cos: f64) -> Result<Vec<u8>, MeshError>`**
+  (GAME2 wave 3a) the active-edge bits [`TriMesh::new`] would give each triangle of the caller's list, with the threshold
+  `active_edge_cos` ([`MeshOptions`]); 0 for a triangle without area.  Computed over a whole surface and cut into pieces,
+  they make the pieces meet shapes as the whole does ([`TriMesh::with_edge_flags`]).  The bits of a triangle do not
+  depend on the order of the triangles: an edge's flags come from the two triangles that share it (welded by position)
+
 **`impl TriMesh`**
 
 - **`fn new(positions: &[[f32; 3]], indices: &[u32]) -> Result<TriMesh, MeshError>`**
@@ -79052,6 +79881,12 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
   defaults
 - **`fn with_options(positions: &[[f32; 3]], indices: &[u32], opt: &MeshOptions) -> Result<TriMesh, MeshError>`**
   a mesh as [`TriMesh::new`] makes it, with the threshold of the active edges and the leaf size of `opt`
+- **`fn with_edge_flags(positions: &[[f32; 3]], indices: &[u32], flags: &[u8], opt: &MeshOptions) -> Result<TriMesh, MeshError>`**
+  (GAME2 wave 3a) a mesh whose active edges the caller gives, one byte per triangle of the caller's list (the bits of
+  [`TriMesh::edge_flags`]; a triangle left out for having no area ignores its byte); `opt.active_edge_cos` is not
+  used.  A piece of a larger surface (a cell of a streamed world) built with the flags [`active_edge_flags`]
+  computed over the whole surface meets a shape at its open border as the whole mesh would: the edge it shares with
+  the next piece stays flat.  IndexCount also when `flags` does not have one byte per triangle
 - **`fn triangle_count(&self) -> usize`**
   the number of triangles in the caller's list (with the ones left out for having no area)
 - **`fn stored_triangle_count(&self) -> usize`**
@@ -80507,6 +81342,19 @@ tick, input actions, camera controllers; without a GPU, so a game's server runs 
                  references, unloading; the kinds are types (Asset::decode; glTF and images in game_render3d)
   audio          (G7b part 2) SpatialAudio over plat::audio's mixer: a listener (the camera's View), Emitter
                  components and sounds at points, the gain by distance (Attenuation), the pan by direction
+  interact       (game 2 wave 3c) Usable components, pick: what lies under the gaze within reach, not hidden by
+                 lib/physics' bodies; the hint's data, the press as a UseEvent
+  story          (game 2 wave 3c) flags, counters, money (Wallet, integer Pfennig), an inventory, quests: plain
+                 data in a stable order (State); conditions and effects as text (Cond, Effects); dialogs, quests
+                 and items from text files; a DialogRunner; validations for content tests
+  cutscene       (game 2 wave 3c) Timeline from a text file: camera keys with ease, figure paths, subtitles,
+                 letterbox bars, effects at ticks; sampled per tick, skippable (TimelinePlayer)
+  save           (game 2 wave 3c) a saved game as bytes: header, sections, CRC-32, migration; SaveId and
+                 Persist for the World's components the app chooses
+  cells          (GAME2 wave 3a) a large world in square cells (Grid, CellId) loaded around focus points and dropped
+                 behind them (Streamer: radii with hysteresis, nearest first, a budget per update, decoded on Assets),
+                 their static colliders in a physics::World (CellColliders), the drawing origin that follows the
+                 camera in whole steps (Origin, Rebase); cellfile: the cell files and the world's pack
 
 render3d is not a dependency: the bridge that puts entities with a mesh into a render3d scene is the
 crate game_render3d.  Everything here is deterministic: no unordered containers, no threads, no clock
@@ -80907,6 +81755,662 @@ PITCH_LIMIT: f64 = 89.0 * core::f64::consts::PI / 180.0
   input in -1 ..= 1, the three together at most speed
 - **`fn view(&self) -> View`**
   the view from the eye
+
+### `game/src/cellfile.rs`
+
+Source: [`lib/game/src/cellfile.rs`](../../../lib/game/src/cellfile.rs)
+
+```text
+cellfile -- (GAME2 wave 3a) the files of a streamed world (docs/GAMECORE.md "Zellen"): one file per cell, one pack
+per world
+
+  CellData       a cell: its meshes (positions, normals, uv, indices; f32 relative to the cell's origin), its
+                 instances (a mesh, a material of the pack, a placement relative to the origin: f64 position, f32
+                 rotation and scale), its static colliders (triangle meshes with their active edges, boxes), its
+                 bounds and counts for budgets.  encode() -> bytes, decode(bytes) -> CellData
+  Pack           the world: the cells' size and the list of cells there are (id, bytes, counts, bounds), the
+                 materials the cells name (factors, alpha mode, textures by index) and the textures (a name and a
+                 colour space; each lies beside the pack as tex/NAME.ktx2): what cells share lies outside them
+
+Both formats: little-endian, a fixed header (a magic, the version, the header's length, the body's length and a
+64-bit hash of the whole file), then sections (a tag of four bytes and a length) that a reader of this version skips
+when it does not know them.  Every count and length is checked against what is left before anything is allocated,
+every index against what it indexes; decode never panics and refuses what is wrong with an error (gametest's fuzz
+cases: every truncation, bit flips, forged counts).  The hash catches a flipped bit anywhere before a number is used.
+
+The files hold no paths: a cell of id (x, z) is cells/X_Z.cell beside the pack, a texture tex/NAME.ktx2, NAME of
+a-z 0-9 _ - only (a pack cannot name a file outside its folder).
+```
+
+```rust
+/// the first 8 bytes of a cell file
+CELL_MAGIC: [u8; 8] = *b"JFCELL\r\n"
+/// the first 8 bytes of a pack
+PACK_MAGIC: [u8; 8] = *b"JFPACK\r\n"
+/// the format's version (both files)
+FORMAT_VERSION: u32 = 1
+/// the fixed header of a cell file, bytes
+CELL_HEADER: usize = 128
+/// the fixed header of a pack, bytes
+PACK_HEADER: usize = 64
+/// no texture (a material's slot), no material
+NONE: u32 = u32::MAX
+/// the most of anything a file may count (meshes, vertices, instances ...): 2^28
+MAX_COUNT: u32 = 1 << 28
+/// the longest texture name
+MAX_NAME: usize = 64
+```
+
+- **`enum FormatError`**
+  why a file was refused
+  - `Magic` -- not this kind of file (the magic)
+  - `Version(u32)` -- a version this reader does not know
+  - `Truncated` -- shorter than its header or its lengths say
+  - `Hash` -- the body's hash does not match: the file changed after it was written
+  - `Invalid(String)` -- a count, length, index or value that cannot be (what is wrong)
+
+```rust
+/// where the hash lies in a cell file's header and in a pack's
+CELL_HASH_AT: usize = 40
+PACK_HASH_AT: usize = 32
+```
+
+- **`fn file_hash(b: &[u8], at: usize) -> u64`**
+  a file's hash: FNV-1a over its bytes in words of 8 (the last one padded with zeros), the hash's own 8 bytes at `at`
+  taken as zeros, then the length
+
+- **`struct CellMesh`**
+  a mesh of a cell: one normal and one uv per position, three indices per triangle (counter-clockwise from outside),
+  positions relative to the cell's origin
+  - `positions: Vec<[f32; 3]>`
+  - `normals: Vec<[f32; 3]>`
+  - `uvs: Vec<[f32; 2]>`
+  - `indices: Vec<u32>`
+
+**`impl CellMesh`**
+
+- **`fn triangles(&self) -> u64`**
+  its triangles
+- **`fn bounds(&self) -> ([f32; 3], [f32; 3])`**
+  the box around its positions (min, max); +inf / -inf when it has none
+
+- **`struct CellInstance`**
+  an instance of a cell's mesh: a material of the pack, a placement relative to the cell's origin (rotate by rot, scale
+  along the rotated axes, move by pos)
+  - `mesh: u32` -- the cell's mesh
+  - `material: u32` -- the pack's material
+  - `pos: [f64; 3]`
+  - `rot: [f32; 4]` -- a unit quaternion (x, y, z, w)
+  - `scale: [f32; 3]`
+
+- **`enum ColliderShape`**
+  what a static collider is
+  - `Mesh { positions: Vec<[f32; 3]>, indices: Vec<u32>, flags: Vec<u8> }` -- a triangle mesh in the collider's frame; `flags`: the active edges per triangle (physics::active_edge_flags over
+    the whole surface the cell was cut from), empty: the mesh finds its own
+  - `Box { half: [f64; 3] }` -- a box with these half sizes around the collider's frame
+
+- **`struct CellCollider`**
+  a static collider of a cell: a shape placed relative to the cell's origin, in physics layers
+  - `pos: [f64; 3]`
+  - `rot: [f64; 4]` -- a unit quaternion (x, y, z, w)
+  - `layers: u32` -- physics::World's layers (1 unless set)
+  - `shape: ColliderShape`
+
+**`impl CellCollider`**
+
+- **`fn triangles(&self) -> u64`**
+  its triangles (a box: 0)
+
+- **`struct CellCounts`**
+  what a cell holds, for budgets: the cell file's header has them
+  - `meshes: u32`
+  - `instances: u32`
+  - `colliders: u32`
+  - `materials: u32` -- the materials its instances name (each once)
+  - `triangles: u64` -- triangles of its meshes; of its instances (each instance its mesh's); of its colliders
+  - `instance_triangles: u64`
+  - `collision_triangles: u64`
+  - `vertices: u64` -- vertices of its meshes
+
+- **`struct CellData`**
+  a cell of a streamed world (see the module header)
+  - `id: CellId`
+  - `size: f64` -- the cell's side (metres); its origin is (x \* size, 0, z \* size)
+  - `meshes: Vec<CellMesh>`
+  - `instances: Vec<CellInstance>`
+  - `colliders: Vec<CellCollider>`
+
+**`impl CellData`**
+
+- **`fn new(id: CellId, size: f64) -> CellData`**
+  an empty cell
+- **`fn origin(&self) -> [f64; 3]`**
+  the origin its positions are relative to
+- **`fn counts(&self) -> CellCounts`**
+  the counts of its header
+- **`fn bounds(&self) -> ([f32; 3], [f32; 3])`**
+  the box around its instances and colliders relative to the origin (min, max: what a view culls; the instances'
+  meshes through their placement's corners, a collider by its points or corners)
+- **`fn encode(&self) -> Vec<u8>`**
+  the cell file's bytes
+- **`fn decode(b: &[u8]) -> Result<CellData, FormatError>`**
+  a cell file's bytes -> the cell (never panics; refuses what is wrong)
+
+- **`struct CellHeader`**
+  a cell file's header: what a streamer reads without the body
+  - `id: CellId`
+  - `size: f64`
+  - `body_len: u64`
+  - `hash: u64`
+  - `bounds: ([f32; 3], [f32; 3])` -- relative to the cell's origin
+  - `counts: CellCounts`
+
+**`impl CellHeader`**
+
+- **`fn read(b: &[u8]) -> Result<CellHeader, FormatError>`**
+  the header of a cell file (the body is not looked at)
+
+- **`enum AlphaMode`**
+  how a material's alpha works (glTF's alphaMode)
+  - `Opaque`
+  - `Mask` -- fragments below `alpha_cutoff` are not drawn
+  - `Blend` -- blended over what is behind
+
+- **`struct TexSlot`**
+  a texture slot of a material: a texture of the pack (NONE: none) and how it is sampled (render3d's Sampling as a
+  byte: wrap u in bits 0-1, wrap v in 2-3 (0 repeat, 1 clamp, 2 mirror), magnification nearest (4), minification
+  nearest (5), mip levels in 6-7 (0 none, 1 nearest, 2 linear))
+  - `texture: u32`
+  - `sampling: u8`
+
+**`impl TexSlot`**
+
+- **`const EMPTY: TexSlot = TexSlot { texture: NONE, sampling: 0 }`**
+  no texture
+- **`const LINEAR: u8 = 2 << 6`**
+  repeating, trilinear (render3d's Sampling::LINEAR)
+- **`const fn linear(t: u32) -> TexSlot`**
+  texture t, repeating and trilinear
+
+- **`struct PackMaterial`**
+  a material of the pack: glTF's metallic-roughness material as render3d draws it
+  - `name: String`
+  - `base_color: [f32; 4]` -- linear rgb and alpha
+  - `metallic: f32`
+  - `roughness: f32`
+  - `emissive: [f32; 3]`
+  - `normal_scale: f32`
+  - `occlusion_strength: f32`
+  - `alpha: AlphaMode`
+  - `alpha_cutoff: f32`
+  - `double_sided: bool`
+  - `base_color_texture: TexSlot` -- base colour (sRGB), metallic-roughness (linear: g roughness, b metallic), normal, occlusion (r), emissive (sRGB)
+  - `metallic_roughness_texture: TexSlot`
+  - `normal_texture: TexSlot`
+  - `occlusion_texture: TexSlot`
+  - `emissive_texture: TexSlot`
+
+**`impl PackMaterial`**
+
+- **`fn color(name: &str, c: [f32; 4]) -> PackMaterial`**
+  a dull material of one linear colour
+- **`fn slots(&self) -> [TexSlot; 5]`**
+  its five slots (base colour, metallic-roughness, normal, occlusion, emissive)
+
+- **`struct PackTexture`**
+  a texture of the pack: tex/NAME.ktx2 beside it
+  - `name: String` -- a-z 0-9 _ - only, 1 ..= MAX_NAME bytes
+  - `srgb: bool` -- colour (sRGB) or data (linear)
+
+- **`struct PackCell`**
+  a cell the pack lists (the streamer reads no cell to learn which there are)
+  - `id: CellId`
+  - `bytes: u64` -- the file's bytes
+  - `counts: CellCounts`
+  - `bounds: ([f32; 3], [f32; 3])` -- relative to the cell's origin
+
+- **`struct Pack`**
+  the pack of a world (see the module header)
+  - `cell_size: f64` -- the cells' side (metres)
+  - `cells: Vec<PackCell>` -- by id (x, then z: CellId's order), each once
+  - `materials: Vec<PackMaterial>`
+  - `textures: Vec<PackTexture>`
+
+- **`fn name_ok(n: &str) -> bool`**
+  whether a texture's name is one a pack may hold
+
+- **`fn cell_path(id: CellId) -> String`**
+  a cell's file beside the pack
+
+- **`fn texture_path(name: &str) -> String`**
+  a texture's file beside the pack
+
+**`impl Pack`**
+
+- **`fn new(cell_size: f64) -> Pack`**
+  an empty pack of cells of `cell_size` metres
+- **`fn cell(&self, id: CellId) -> Option<&PackCell>`**
+  the listed cell of `id`
+- **`fn encode(&self) -> Vec<u8>`**
+  the pack's bytes
+- **`fn decode(b: &[u8]) -> Result<Pack, FormatError>`**
+  a pack's bytes -> the pack (never panics; refuses what is wrong)
+
+### `game/src/cells.rs`
+
+Source: [`lib/game/src/cells.rs`](../../../lib/game/src/cells.rs)
+
+```text
+cells -- (GAME2 wave 3a, G7j) a large world in square cells that are loaded around the player and dropped behind
+him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und Nachladen")
+
+  CellId, Grid       cell (x, z) covers x * size <= X < (x + 1) * size and the same along Z (128 m unless set; any
+                     height); cell_of, origin, distance (horizontal, to the cell's square), cells_within
+  Origin             where the GPU's coordinates start: world positions stay f64 (Pose), the drawing origin moves in
+                     whole steps (512 m unless set) once the eye is more than a step away on an axis, and update()
+                     says so with a Rebase (from, to); what the GPU sees is relative to it (relative() -> f32)
+  Streamer           the cells of a Pack (cellfile.rs) around one or more focus points: within load_radius they are
+                     loaded, beyond unload_radius (larger: hysteresis) dropped, in between kept; loads start nearest
+                     first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
+                     Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
+                     within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
+  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes
+  CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
+                     the rest of the world are not touched (World::add / remove change no other body's results)
+
+Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
+f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
+So a figure walks the same bits across cell borders and rebases as in one world that holds every cell at once
+(gametest's group cells).  Deterministic as the rest of lib/game; with Loading::Background only the update a cell
+becomes Ready in depends on the machine: a game keeps its simulation waiting while ready_around(p, r) is false.
+```
+
+```rust
+/// a cell's side unless set (metres; docs/GAMECORE.md: why 128)
+CELL_SIZE: f64 = 128.0
+/// the drawing origin's step unless set (metres): the same as game_render3d's ORIGIN_STEP
+ORIGIN_STEP: f64 = 512.0
+```
+
+- **`struct CellId`**
+  a cell: its column (x) and row (z); ordered by x, then z
+  - `x: i32`
+  - `z: i32`
+
+**`impl CellId`**
+
+- **`const fn new(x: i32, z: i32) -> CellId`**
+- **`const fn key(self) -> u64`**
+  the cell as one number (physics::World's user value of its colliders): x in the high 32 bits, z in the low
+- **`const fn from_key(k: u64) -> CellId`**
+  the cell of a key
+
+- **`struct Grid`**
+  the square cells of a world (see the module header)
+
+**`impl Grid`**
+
+- **`fn new(size: f64) -> Option<Grid>`**
+  cells of `size` metres (None unless finite and positive; a power of two keeps origins exact)
+- **`fn size(&self) -> f64`**
+  a cell's side
+- **`fn cell_of(&self, p: Vec3) -> CellId`**
+  the cell a point lies in (its x and z)
+- **`fn origin(&self, id: CellId) -> Vec3`**
+  the corner the cell's positions are relative to: (x \* size, 0, z \* size)
+- **`fn distance_sq(&self, id: CellId, p: Vec3) -> f64`**
+  the squared horizontal distance from p to the cell's square (0 inside it)
+- **`fn distance(&self, id: CellId, p: Vec3) -> f64`**
+  the horizontal distance from p to the cell's square (0 inside it)
+- **`fn cells_within(&self, p: Vec3, r: f64) -> Vec<CellId>`**
+  the cells whose square comes within r of p (horizontally), by id
+
+- **`struct Rebase`**
+  the drawing origin moved (Origin::update): what was relative to `from` is relative to `to` now (to - from is a
+  whole number of steps on each axis)
+  - `from: Vec3`
+  - `to: Vec3`
+
+- **`struct Origin`**
+  where the GPU's coordinates start (see the module header)
+
+**`impl Origin`**
+
+- **`fn new(step: f64) -> Origin`**
+  at the world's origin, moving in steps of `step` metres (at least 1; a power of two keeps every multiple exact)
+- **`fn at(&self) -> Vec3`**
+  where it is
+- **`fn step(&self) -> f64`**
+  its step
+- **`fn rebases(&self) -> u64`**
+  how often it moved
+- **`fn snap(&self, p: Vec3) -> Vec3`**
+  p rounded to the step on each axis
+- **`fn update(&mut self, eye: Vec3) -> Option<Rebase>`**
+  the eye this frame: once it is more than a step from the origin on an axis, the origin moves to the eye rounded to
+  the step -> the Rebase (as game_render3d's Bridge::follow decides for a render3d scene)
+- **`fn set(&mut self, p: Vec3) -> Rebase`**
+  move it to p rounded to the step (a teleport, a loaded game) -> the Rebase
+- **`fn relative(&self, p: Vec3) -> [f32; 3]`**
+  a world position as the GPU sees it: relative to the origin, in f32
+
+- **`struct CellBody`**
+  a static collider of a decoded cell: its shape (a mesh's tree built while decoding), where it is in the world, its
+  layers
+  - `shape: Shape`
+  - `iso: Iso`
+  - `layers: u32`
+
+- **`struct Cell`**
+  a decoded cell (the Asset of a cell file): its data (the colliders' raw data left out: they are `bodies`) and its
+  colliders ready for a physics::World
+  - `data: CellData`
+  - `bodies: Vec<CellBody>`
+  - `file_bytes: usize` -- the file's bytes
+
+**`impl Cell`**
+
+- **`fn build(mut data: CellData, file_bytes: usize) -> Result<Cell, FormatError>`**
+  a cell's data -> its bodies built (a mesh's tree, its edges as the file gives them), the raw collider data dropped
+- **`fn memory_bytes(&self) -> usize`**
+  the bytes it holds in memory: its meshes' vectors and its colliders (a mesh's vertices, triangles and tree)
+
+- **`struct StreamParams`**
+  how far around the focus points cells are kept and how fast they come (metres, per update)
+  - `load_radius: f64` -- a cell whose square comes within this of a focus point is loaded
+  - `unload_radius: f64` -- a loaded cell farther than this from every focus point is dropped (at least load_radius: in between a cell stays
+    as it is, so walking along a border does not load and drop the same cells again and again)
+  - `requests_per_update: u32` -- loads started per update, nearest first
+  - `shows_per_update: u32` -- cells handed over per update (Show), nearest first; at least one when one is ready
+  - `show_triangles: u64` -- and the triangles they may bring (their instances' and colliders'): the next cell waits for the next update once
+    this is reached (the first always goes)
+
+- **`enum CellState`**
+  where a cell of the streamer is
+  - `Loading` -- its file is read and decoded
+  - `Ready` -- decoded, waiting to be handed over
+  - `Live` -- handed over (Show): its colliders and instances belong in the world
+  - `Failed` -- not read or not decoded (Failed): it stays so until it is dropped
+
+- **`enum CellEvent`**
+  what an update asks of the caller
+  - `Show(CellId)` -- the cell is ready: put its colliders into the physics world and its instances into the scene (Streamer::cell)
+  - `Hide(CellId)` -- the cell goes: take them out (its data may be gone after the next update)
+  - `Failed(CellId, String)` -- the cell's file could not be read or decoded
+
+- **`struct StreamStats`**
+  what a streamer did so far and holds now
+  - `loading: u32`
+  - `ready: u32`
+  - `live: u32`
+  - `failed: u32`
+  - `requested: u64` -- loads started, cells shown, hidden, failed so far
+  - `shown: u64`
+  - `hidden: u64`
+  - `failures: u64`
+  - `bytes_read: u64` -- the bytes of the cell files decoded so far
+
+- **`struct Streamer`**
+  the cells of a world around focus points (see the module header)
+
+**`impl Streamer`**
+
+- **`fn new(pack: &Pack, base: &str, params: StreamParams, mode: Loading) -> Streamer`**
+  the cells of `pack`, whose files lie in `base` (a folder of the VFS: app://, data://, mem://, a path; cells/X_Z.cell
+  beside the pack), decoded as `mode` says
+- **`fn grid(&self) -> &Grid`**
+- **`fn params(&self) -> &StreamParams`**
+- **`fn set_params(&mut self, p: StreamParams)`**
+  change the radii and budgets (they act from the next update)
+- **`fn is_listed(&self, id: CellId) -> bool`**
+  whether the pack lists a cell
+- **`fn update(&mut self, foci: &[Vec3]) -> Vec<CellEvent>`**
+  once a frame (or a tick): drop what is beyond unload_radius of every focus point, start loads within load_radius,
+  take decodes that finished, hand over what is ready within the budget -> what the caller must do, in this order
+- **`fn cell(&self, id: CellId) -> Option<&Cell>`**
+  a decoded cell (Ready or Live)
+- **`fn state(&self, id: CellId) -> Option<CellState>`**
+  where a cell is (None: not held)
+- **`fn live(&self) -> Vec<CellId>`**
+  the cells handed over, by id
+- **`fn ready_around(&self, p: Vec3, r: f64) -> bool`**
+  every cell the pack lists within r of p is live: the figure at p has its ground and walls (a game holds its
+  simulation while this is false, a loading screen; a cell that failed keeps it false)
+- **`fn stats(&self) -> StreamStats`**
+  what it holds now and did so far
+- **`fn wait_loaded(&mut self, timeout_us: u64) -> bool`**
+  Background: wait until no cell is loading (at most timeout_us; tests, a loading screen) -> none is.  The cells
+  that became ready meanwhile are handed over by the next updates as usual
+- **`fn assets(&self) -> &Assets<Cell>`**
+  the asset store of the cells (its stats: what is decoded and held)
+- **`fn asset_of(&self, id: CellId) -> Option<AssetId>`**
+  the id of a cell's asset (None: not held)
+
+- **`trait StaticBodies`**
+  where a cell's colliders go: a physics::World (the queries, the character controller) or a physics::Simulation (rigid
+  bodies: a collider becomes a fixed body there)
+  - `fn add_static(&mut self, shape: Shape, iso: Iso, layers: u32, user: u64) -> Option<BodyId>`
+    a static body -> its id (None: refused)
+  - `fn remove_static(&mut self, id: BodyId) -> bool`
+    a body out again -> it was there
+
+- **`struct CellColliders`**
+  the colliders of the shown cells in a physics::World or Simulation (see the module header)
+
+**`impl CellColliders`**
+
+- **`fn new() -> CellColliders`**
+- **`fn add(&mut self, id: CellId, cell: &Cell, world: &mut dyn StaticBodies) -> usize`**
+  a cell's colliders into the world (static bodies at their place, in their layers, the cell's key as their user
+  value) -> how many; a cell already in is left as it is (0)
+- **`fn remove(&mut self, id: CellId, world: &mut dyn StaticBodies) -> usize`**
+  a cell's colliders out of the world -> how many went
+- **`fn bodies(&self, id: CellId) -> &[BodyId]`**
+  the bodies of a cell in the world
+- **`fn cells(&self) -> Vec<CellId>`**
+  the cells whose colliders are in, by id
+- **`fn apply(&mut self, ev: &CellEvent, streamer: &Streamer, world: &mut dyn StaticBodies) -> usize`**
+  a Show or Hide of the streamer applied to the world (Failed: nothing) -> bodies added or removed
+
+### `game/src/cutscene.rs`
+
+Source: [`lib/game/src/cutscene.rs`](../../../lib/game/src/cutscene.rs)
+
+```text
+cutscene -- timelines for cutscenes: tracks keyed by tick, sampled at the tick rate, skippable (docs/GAMECORE.md
+"Zwischensequenzen")
+
+  file   := "timeline" NAME { line }                       one statement per line, in any order after the first
+  line   := "rate" N                                       ticks per second (default 60: FixedTick's)
+          | "length" N                                     the last tick (default: where the last track ends)
+          | "figure" NAME                                  a figure the timeline moves (paths name declared ones)
+          | "camera" TICK "eye" X Y Z "target" X Y Z [ "fov" DEG ] [ "ease" EASE ] [ "curve" ]
+                                                           a camera key: eye, the point looked at, the vertical
+                                                           field of view (default the key before's, else 60); ease
+                                                           and curve shape the way from the key before to this one
+          | "bars" TICK AMOUNT [ "ease" EASE ]              letterbox bars: 0 none, 1 full (the app's height)
+          | "text" TICK DURATION TEXT [ "speaker" NAME ]    a subtitle shown for DURATION ticks
+          | "path" FIGURE TICK                              a figure's walk from TICK over the points that follow
+          | "point" X Y Z [ "speed" M/S ] [ "wait" TICKS ]    a point of the last path: the figure waits there, then
+                                                           walks to the next point at the speed (default the
+                                                           point's before, else 1.4 m/s)
+          | "at" TICK "do" EFFECTS                          effects at a tick (story::Effects; play, event for the app)
+  EASE   := linear | in | out | inout      u, u², u (2 - u), u² (3 - 2u) of the fraction u of the way; camera
+                                           keys default to inout (the camera starts and stops softly at a key;
+                                           linear keys let it pass), bars to linear
+
+Between two camera keys eye and target move on the straight line, or with "curve" on a Catmull-Rom spline through
+the keys around them (the end keys doubled), both at the eased fraction; the fov follows it linearly.  Before
+the first key the first holds, after the last the last.  Paths give targets for the app's animation (where the
+figure should be, its heading as a yaw, its speed, whether it walks, waits or has arrived), not poses.
+
+  Timeline::parse, problems(&Known): keys out of order or at one tick, things past an explicit length, paths of
+                 undeclared figures or overlapping each other, unknown items, quests, timelines in the effects
+  sample(tick) -> Frame { camera, bars, texts, figures }: a pure function of the tick (+ - * /, physics' sqrt
+                 and atan2: the same bits everywhere)
+  TimelinePlayer { tick, fired, finished }: tick(&tl, &mut story) runs the effects due and returns the tick to
+                 sample; skip runs every effect not run yet (each exactly once) and stands at the end: the same state
+                 as playing to the end.  Plain data (write / read)
+```
+
+```rust
+/// ticks per second unless set
+DEFAULT_RATE: u32 = 60
+/// a figure's speed unless set (m/s)
+WALK_SPEED: f64 = 1.4
+/// the field of view unless set (degrees)
+DEFAULT_FOV: f64 = 60.0
+/// the most ticks a timeline may have
+MAX_TICK: u32 = 100_000_000
+```
+
+- **`enum Ease`**
+  how a way between two keys is timed
+  - `Linear`
+  - `In`
+  - `Out`
+  - `InOut`
+
+- **`fn ease(e: Ease, u: f64) -> f64`**
+  the eased fraction of u (0..=1)
+
+- **`fn catmull_rom(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, s: f64) -> Vec3`**
+  a point of a uniform Catmull-Rom spline between p1 (s 0) and p2 (s 1)
+
+- **`struct CameraKey`**
+  a key of the camera track: where the camera is at a tick and how it gets there from the key before
+  - `tick: u32`
+  - `eye: Vec3`
+  - `target: Vec3`
+  - `fov: f64`
+  - `ease: Ease`
+  - `curve: bool`
+  - `line: u32`
+
+- **`struct BarKey`**
+  a key of the letterbox bars
+  - `tick: u32`
+  - `amount: f64`
+  - `ease: Ease`
+  - `line: u32`
+
+- **`struct Cue`**
+  a subtitle
+  - `start: u32`
+  - `duration: u32`
+  - `text: Text`
+  - `speaker: Option<String>`
+  - `line: u32`
+
+- **`struct Waypoint`**
+  a point of a figure's path
+  - `pos: Vec3`
+  - `speed: f64` -- m/s on the way to the next point
+  - `wait: u32` -- ticks to wait here first
+
+- **`struct Path`**
+  a figure's walk
+  - `figure: String`
+  - `start: u32`
+  - `points: Vec<Waypoint>`
+  - `durations: Vec<f64>` -- ticks of each way (point i to i + 1)
+  - `line: u32`
+
+**`impl Path`**
+
+- **`fn end(&self) -> f64`**
+  the tick it arrives (a fraction)
+
+- **`struct TimelineEvent`**
+  effects at a tick
+  - `tick: u32`
+  - `effects: Effects`
+  - `line: u32`
+
+- **`struct Timeline`**
+  a timeline
+  - `id: String`
+  - `rate: u32`
+  - `length: u32` -- the last tick
+  - `explicit_length: bool` -- length came from the file
+  - `figures: Vec<String>`
+  - `camera: Vec<CameraKey>`
+  - `bars: Vec<BarKey>`
+  - `texts: Vec<Cue>`
+  - `paths: Vec<Path>`
+  - `events: Vec<TimelineEvent>` -- in the order of their ticks (one tick: the file's order)
+
+- **`struct CameraShot`**
+  where the camera is at a tick
+  - `eye: Vec3`
+  - `target: Vec3`
+  - `fov: f64` -- vertical field of view in degrees
+
+**`impl CameraShot`**
+
+- **`fn view(&self) -> Option<View>`**
+  the View (Y up); None when eye and target coincide
+
+- **`enum Walk`**
+  what a figure does at a tick
+  - `Before` -- its path has not begun: at the first point
+  - `Walking`
+  - `Waiting`
+  - `Arrived` -- at the last point
+
+- **`struct FigureTarget<'a>`**
+  where a figure should be at a tick (a target for the app's animation)
+  - `figure: &'a str`
+  - `pos: Vec3`
+  - `heading: f64` -- the yaw it faces (0 along -Z, positive to the left, as camera::basis)
+  - `speed: f64` -- m/s (0 unless walking)
+  - `walk: Walk`
+
+- **`struct Frame<'a>`**
+  a timeline at a tick
+  - `tick: u32`
+  - `camera: Option<CameraShot>` -- None without camera keys
+  - `bars: f64` -- letterbox bars 0..=1
+  - `texts: Vec<&'a Cue>` -- the subtitles shown, in the file's order
+  - `figures: Vec<FigureTarget<'a>>` -- one per path that has a figure at this tick: the path that began last before it (or the first, before all)
+
+**`impl Timeline`**
+
+- **`fn parse(src: &str) -> Result<Timeline, ParseError>`**
+  a timeline from its file
+- **`fn problems(&self, known: &Known) -> Vec<Problem>`**
+  what is wrong with the timeline as content (empty: nothing found)
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+- **`fn camera_at(&self, tick: u32) -> Option<CameraShot>`**
+  the camera at a tick
+- **`fn bars_at(&self, tick: u32) -> f64`**
+  the letterbox bars at a tick (0 without keys)
+- **`fn path_at<'a>(&'a self, p: &'a Path, tick: u32) -> FigureTarget<'a>`**
+  where a path's figure should be at a tick
+- **`fn sample(&self, tick: u32) -> Frame<'_>`**
+  everything at a tick
+
+- **`struct TimelinePlayer`**
+  plays a timeline: plain data
+  - `tick: u32` -- the next tick
+  - `fired: u32` -- events run so far (in the timeline's order)
+  - `finished: bool`
+
+**`impl TimelinePlayer`**
+
+- **`fn new() -> TimelinePlayer`**
+  at tick 0, nothing run
+- **`fn tick(&mut self, tl: &Timeline, story: &mut Story) -> Option<u32>`**
+  run the effects due at the next tick and return that tick to sample, then move on; None after the last
+  (the last tick also runs effects placed after the length)
+- **`fn skip(&mut self, tl: &Timeline, story: &mut Story) -> u32`**
+  to the end: every effect not run yet runs now, once, in order; returns the last tick (sample it for the end
+  state)
+- **`fn write(&self, w: &mut Writer)`**
+  as bytes (a save in the middle of a cutscene)
+- **`fn read(r: &mut Reader<'_>) -> Result<TimelinePlayer, SaveError>`**
+  from bytes of write
 
 ### `game/src/input.rs`
 
@@ -81354,6 +82858,114 @@ PAD_DIR_RELEASE: f64 = 0.4
   the game does not play starts pad play and fires nothing, nor does its release; the active pad gone
   during pad play pauses.  Call it once a frame, before reading the actions, also without pads (an
   empty slice lets the active pad go)
+
+### `game/src/interact.rs`
+
+Source: [`lib/game/src/interact.rs`](../../../lib/game/src/interact.rs)
+
+```text
+interact -- using things: what lies under the gaze within reach, the hint for the UI, the press as an event
+(docs/GAMECORE.md "Benutzen")
+
+  Usable (a component)   a shape in the entity's frame (its Pose: position and rotation, no scale; without a
+                         Pose in the world's frame): a sphere (a point is a small one) or a box; reach (metres from
+                         the Gaze's `from`), a prompt (a text id: the app draws the hint), an action id (what a
+                         press means to the app), enabled, priority, the body of its own collider (that does not
+                         hide it)
+  Gaze { view, from, distance }   the ray: from the camera's eye along its forward up to `distance`; reach is
+                         measured from `from` (the eye in first person, the figure's head in third person: the
+                         camera may be metres behind)
+  pick(world, gaze, blockers) -> Option<UseTarget>   every enabled Usable the ray enters (t: metres along the
+                         ray) within the gaze's distance and its own reach, not hidden by a body of the physics
+                         World that the ray hits more than SKIN before it (the filter's layers; the Usable's own
+                         body never hides it); of those the highest priority, then the nearest along the ray, then
+                         the lowest entity index: the same pick on every target
+  UseTarget              the entity, its Usable (prompt, action), where the ray enters it, the shape's centre in
+                         the world (where a hint goes), the distances; press() -> UseEvent { entity, action }
+
+Only + - * / and lib/physics' square root: the same bits everywhere.
+```
+
+```rust
+/// reach unless set: 2 m
+DEFAULT_REACH: f64 = 2.0
+/// how far a gaze looks unless set: 50 m
+DEFAULT_GAZE: f64 = 50.0
+/// a body the ray hits up to this much (metres) before the shape does not hide it (the shape's own surface)
+SKIN: f64 = 1e-3
+```
+
+- **`enum UseShape`**
+  the shape a Usable is used by, in the entity's frame
+  - `Sphere { center: Vec3, radius: f64 }` -- a ball (a point: a small radius)
+  - `Box { center: Vec3, half: Vec3 }` -- a box along the entity's axes
+
+- **`struct Usable`**
+  a thing that can be used: a component
+  - `shape: UseShape`
+  - `reach: f64` -- metres from the gaze's `from` to where the ray enters the shape
+  - `prompt: String` -- the text id of the hint ("Tür öffnen" or a key: the app draws it)
+  - `action: String` -- what a press means (the app decides what it does)
+  - `enabled: bool`
+  - `priority: i32` -- the higher wins when the ray enters several
+  - `body: Option<BodyId>` -- its own collider in the physics World: never hides it
+
+**`impl Usable`**
+
+- **`fn sphere(center: Vec3, radius: f64, prompt: &str, action: &str) -> Usable`**
+  a ball, enabled, reach DEFAULT_REACH, priority 0
+- **`fn boxed(center: Vec3, half: Vec3, prompt: &str, action: &str) -> Usable`**
+  a box, enabled, reach DEFAULT_REACH, priority 0
+- **`fn with_reach(mut self, reach: f64) -> Usable`**
+  another reach (metres)
+- **`fn with_priority(mut self, priority: i32) -> Usable`**
+  another priority (the higher wins)
+- **`fn with_body(mut self, body: BodyId) -> Usable`**
+  its own collider: never hides it
+
+- **`struct Gaze`**
+  where the gaze goes and where reach is measured from
+  - `view: View` -- the ray: view.eye along view.forward (a unit vector)
+  - `from: Vec3` -- where reach is measured from
+  - `distance: f64` -- how far the ray goes
+
+**`impl Gaze`**
+
+- **`fn first_person(view: View) -> Gaze`**
+  first person: reach from the eye, DEFAULT_GAZE
+- **`fn third_person(view: View, from: Vec3) -> Gaze`**
+  third person: the camera's ray, reach from the figure's `from`
+
+- **`struct UseTarget<'a>`**
+  what the gaze picked
+  - `entity: Entity`
+  - `usable: &'a Usable`
+  - `point: Vec3` -- where the ray enters the shape
+  - `t: f64` -- metres along the ray
+  - `distance: f64` -- metres from the gaze's `from` to the point
+  - `anchor: Vec3` -- the shape's centre in the world: where a hint goes
+
+- **`struct UseEvent`**
+  a press on a target
+  - `entity: Entity`
+  - `action: String`
+
+**`impl UseTarget<'_>`**
+
+- **`fn prompt(&self) -> &str`**
+  the text id of the hint
+- **`fn press(&self) -> UseEvent`**
+  a press on it
+
+- **`fn ray_sphere(o: Vec3, d: Vec3, c: Vec3, r: f64) -> Option<f64>`**
+  where the ray o + d t (d a unit vector) enters the ball, t >= 0 (0 when o is inside)
+
+- **`fn ray_box(o: Vec3, d: Vec3, c: Vec3, h: Vec3, q: Quat) -> Option<f64>`**
+  where the ray o + d t enters the box (centre c, half extents h, turned by q), t >= 0 (0 when o is inside)
+
+- **`fn pick<'w>(world: &'w World, gaze: &Gaze, blockers: Option<(&PhysicsWorld, &Filter)>) -> Option<UseTarget<'w>>`**
+  what the gaze picks (see the module's comment); `blockers`: the physics World and the filter of the bodies that
+  hide things (exclude the figure's own capsule)
 
 ### `game/src/net/arena.rs`
 
@@ -83095,6 +84707,213 @@ correctly rounded square root of lib/physics: the same bits on every target.
   the state a frame shows at alpha (FixedTick::alpha: 0 at the start of the tick, towards 1 at its
   end): prev.lerp(now, alpha)
 
+### `game/src/save.rs`
+
+Source: [`lib/game/src/save.rs`](../../../lib/game/src/save.rs)
+
+```text
+save -- a saved game as bytes: a versioned container with a header, sections and a checksum; the library makes
+and checks the bytes, the app writes and reads the file (plat::write_file, data://)
+
+  layout (little-endian)
+    0   4  magic "JFSV"
+    4   2  FORMAT (1): the container's layout
+    6   2  0 (reserved)
+    8   4  the app's tag (four bytes of its choice: a save of another game is refused)
+    12  4  the app's data version (migrate raises an older one step by step)
+    16  4  the number of sections
+    20  4  the length of the whole file, checksum included
+    24     sections: tag (4), version (2), 0 (2), length (4), the bytes
+    end-4  CRC-32 (IEEE, as zlib) of everything before it
+
+  SaveBuilder::new(app, version).section(tag, version, |w| ..).finish() -> bytes; the same state gives the same
+                 bytes (nothing of a clock or an address goes in)
+  SaveFile::parse(bytes, app) -> the version and the sections, or SaveError: refused when short, the magic, the
+                 layout, the app, the length (cut off or grown), the checksum or the section table does not fit;
+                 never a panic, whatever the bytes.  migrate(current, step) raises an older version, refuses a newer
+  Writer, Reader the primitives of a section (u8 .. u64, i64, f64 as its bits, bool, str); a Reader refuses what
+                 runs past its end, a count larger than the bytes left could hold, strings that are not UTF-8
+  SaveId         a component: an entity's name in saves, stable across runs (the content gives it).  write_ids /
+                 write_column::<T: Persist> save the World's entities with a SaveId and their components in the
+                 order of the ids; read_ids / read_column parse (nothing changes yet); apply_ids / apply_column put
+                 them into a world: an entity whose SaveId is not in the save goes, one that is missing is spawned,
+                 a component without a record is removed.  Pose is Persist (its now; prev = now after loading)
+
+The story's state is a section (story::STATE_TAG); the app adds its own sections and chooses the components.
+```
+
+```rust
+/// the magic of a save
+MAGIC: [u8; 4] = *b"JFSV"
+/// the container's layout
+FORMAT: u16 = 1
+/// bytes of the header
+HEADER: usize = 24
+/// bytes of a section's head
+SECTION_HEAD: usize = 12
+```
+
+- **`enum SaveError`**
+  why bytes were refused
+  - `TooShort` -- shorter than a header and a checksum
+  - `BadMagic` -- not "JFSV"
+  - `Format(u16)` -- a container layout this library does not read
+  - `OtherApp([u8; 4])` -- a save of another app (its tag)
+  - `Length { header: u32, actual: usize }` -- the length in the header is not the length of the bytes (cut off, or something grew)
+  - `Checksum` -- the checksum does not match: the bytes changed
+  - `TooNew { version: u32, current: u32 }` -- the app's data is newer than this program reads
+  - `Malformed { section: [u8; 4], at: usize, what: &'static str }` -- a section (or the section table: tag 0000) does not read as it should
+  - `Missing([u8; 4])` -- a section the reader needs is not there
+  - `Migration(String)` -- a migration step failed or did not raise the version
+
+- **`fn crc32(data: &[u8]) -> u32`**
+  CRC-32 (IEEE 802.3, reflected, as zlib and PNG): "123456789" -> 0xcbf43926
+
+- **`struct Writer`**
+  the bytes of a section
+  - `buf: Vec<u8>`
+
+**`impl Writer`**
+
+- **`fn new() -> Writer`**
+  no bytes yet
+- **`fn u8(&mut self, v: u8)`**
+  one byte
+- **`fn u16(&mut self, v: u16)`**
+  two bytes, little-endian
+- **`fn u32(&mut self, v: u32)`**
+  four bytes, little-endian
+- **`fn u64(&mut self, v: u64)`**
+  eight bytes, little-endian
+- **`fn i64(&mut self, v: i64)`**
+  eight bytes, little-endian, two's complement
+- **`fn f64(&mut self, v: f64)`**
+  its bits: exact
+- **`fn bool(&mut self, v: bool)`**
+  0 or 1
+- **`fn str(&mut self, s: &str)`**
+  the length (u32) and the UTF-8 bytes
+- **`fn bytes(&mut self, b: &[u8])`**
+  the length (u32) and the bytes
+- **`fn vec3(&mut self, v: Vec3)`**
+  x, y, z as f64
+
+- **`struct Reader<'a>`**
+  reads a section's bytes; refuses what does not fit, never panics
+
+**`impl<'a> Reader<'a>`**
+
+- **`fn new(data: &'a [u8], tag: [u8; 4]) -> Reader<'a>`**
+  the bytes of a section with this tag (for messages)
+- **`fn pos(&self) -> usize`**
+  where it reads
+- **`fn left(&self) -> usize`**
+  bytes left
+- **`fn malformed(&self, what: &'static str) -> SaveError`**
+  an error at the current place
+- **`fn u8(&mut self) -> Result<u8, SaveError>`**
+  one byte
+- **`fn u16(&mut self) -> Result<u16, SaveError>`**
+  two bytes, little-endian
+- **`fn u32(&mut self) -> Result<u32, SaveError>`**
+  four bytes, little-endian
+- **`fn u64(&mut self) -> Result<u64, SaveError>`**
+  eight bytes, little-endian
+- **`fn i64(&mut self) -> Result<i64, SaveError>`**
+  eight bytes, little-endian, two's complement
+- **`fn f64(&mut self) -> Result<f64, SaveError>`**
+  an f64 from its bits (any, also NaN: see finite)
+- **`fn finite(&mut self) -> Result<f64, SaveError>`**
+  a finite f64
+- **`fn bool(&mut self) -> Result<bool, SaveError>`**
+  0 or 1, else refused
+- **`fn string(&mut self) -> Result<String, SaveError>`**
+  a string of str()
+- **`fn bytes(&mut self) -> Result<&'a [u8], SaveError>`**
+  bytes of bytes()
+- **`fn vec3(&mut self) -> Result<Vec3, SaveError>`**
+  three finite f64
+- **`fn count(&mut self, min_bytes: usize) -> Result<usize, SaveError>`**
+  a count (u32) of things of at least `min_bytes` each: refused when the bytes left cannot hold them
+- **`fn end(&self) -> Result<(), SaveError>`**
+  everything read
+
+- **`struct Section`**
+  a section of a save
+  - `tag: [u8; 4]`
+  - `version: u16` -- the layout of its bytes (the writer's choice)
+  - `data: Vec<u8>`
+
+**`impl Section`**
+
+- **`fn reader(&self) -> Reader<'_>`**
+  a Reader over its bytes
+
+- **`struct SaveBuilder`**
+  makes the bytes of a save
+
+**`impl SaveBuilder`**
+
+- **`fn new(app: [u8; 4], version: u32) -> SaveBuilder`**
+  a save of the app with this tag, its data at this version
+- **`fn section(&mut self, tag: [u8; 4], version: u16, write: impl FnOnce(&mut Writer)) -> &mut SaveBuilder`**
+  a section, its bytes from `write`.  Panics when the tag is there already (a mistake of the program)
+- **`fn put(&mut self, s: Section) -> &mut SaveBuilder`**
+  a section made elsewhere.  Panics when the tag is there already
+- **`fn finish(&self) -> Vec<u8>`**
+  the bytes
+
+- **`struct SaveFile`**
+  a save read back: the app's data version and the sections in their order
+  - `app: [u8; 4]`
+  - `version: u32`
+  - `sections: Vec<Section>`
+
+**`impl SaveFile`**
+
+- **`fn parse(bytes: &[u8], app: [u8; 4]) -> Result<SaveFile, SaveError>`**
+  check and split the bytes of a save of the app `app`
+- **`fn section(&self, tag: [u8; 4]) -> Option<&Section>`**
+  the section with this tag
+- **`fn need(&self, tag: [u8; 4]) -> Result<&Section, SaveError>`**
+  the section with this tag, or SaveError::Missing
+- **`fn section_mut(&mut self, tag: [u8; 4]) -> Option<&mut Section>`**
+  the section with this tag to change (a migration)
+- **`fn migrate(&mut self, current: u32, step: &mut dyn FnMut(&mut SaveFile) -> Result<(), SaveError>) -> Result<(), SaveError>`**
+  bring an older save to `current`: `step` is called while the version is older and must raise it (each call
+  one version, say); a newer save is refused (TooNew)
+- **`fn to_bytes(&self) -> Vec<u8>`**
+  the bytes again (the same as the save's when nothing changed)
+
+- **`struct SaveId(pub u64)`**
+  an entity's name in saves: stable across runs (the content or the game gives it, not the World)
+
+- **`trait Persist: Sized + 'static`**
+  a component a save can carry
+  - `fn write(&self, w: &mut Writer)`
+    the value as bytes
+  - `fn read(r: &mut Reader<'_>) -> Result<Self, SaveError>`
+    the value from bytes of write (refuse what does not fit, never panic)
+
+- **`fn write_ids(world: &World, w: &mut Writer)`**
+  the SaveIds of the world's entities, ascending
+
+- **`fn write_column<T: Persist>(world: &World, w: &mut Writer)`**
+  the component T of every entity with a SaveId, in the order of the ids
+
+- **`fn read_ids(r: &mut Reader<'_>) -> Result<Vec<SaveId>, SaveError>`**
+  the ids of write_ids (strictly ascending, else refused)
+
+- **`fn read_column<T: Persist>(r: &mut Reader<'_>) -> Result<Vec<(SaveId, T)>, SaveError>`**
+  the records of write_column::&lt;T> (ids strictly ascending)
+
+- **`fn apply_ids(world: &mut World, ids: &[SaveId]) -> Vec<(SaveId, Entity)>`**
+  make the world's named entities those of the save: an entity whose SaveId is not in `ids` is despawned, an id
+  without an entity gets a new one (with its SaveId).  Returns the ids with their entities, ascending
+
+- **`fn apply_column<T: 'static>(world: &mut World, map: &[(SaveId, Entity)], values: Vec<(SaveId, T)>)`**
+  put the records of read_column::&lt;T> on the entities of apply_ids; a mapped entity without a record loses its T
+
 ### `game/src/sparse.rs`
 
 Source: [`lib/game/src/sparse.rs`](../../../lib/game/src/sparse.rs)
@@ -83192,6 +85011,685 @@ gone ones.
   history that ends with the same entities (versions are kept)
 - **`fn index_bytes(&self) -> usize`**
   the bytes of the sparse index's pages (a measure for tests)
+
+### `game/src/story/mod.rs`
+
+Source: [`lib/game/src/story/mod.rs`](../../../lib/game/src/story/mod.rs)
+
+```text
+story -- the game systems of a story: flags, counters, money, an inventory and quests as plain data, conditions
+and effects over them, dialogs and quests from text files (docs/GAMECORE.md "Spielsysteme")
+
+  Story          the content's definitions (ItemDefs, QuestDefs) and the State; apply(&Effects) all or nothing,
+                 update() (the quests' conditions), journal(), take_events(); implements Facts
+  State          flags (a sorted set), counters (a sorted map, 0 unless set), the Wallet, the Inventory, the
+                 quests' progress (a sorted map) and the counter of started quests: plain data in a stable order,
+                 written and read by Story::write_state / read_state (a section of a save, save.rs)
+  Facts          what a condition asks; Story answers it, an app may answer it itself
+  Cond, Effects  conditions and effect lists (cond.rs, effect.rs); Dialog and DialogRunner (dialog.rs); quests
+                 (quest.rs); Wallet (money.rs); ItemDefs, Inventory (items.rs); the lexer, ParseError, Text, Problem
+                 (text.rs)
+  Known          what the content defines, for the validation of dialogs and timelines (unknown items, quests,
+                 steps, timelines)
+
+Deterministic like the rest of lib/game: ordered containers only, integers for money and counts, quests in the
+order of their file, events in the order things happened.  Nothing reads a clock.
+```
+
+- **`trait Facts`**
+  what a condition asks about a story
+  - `fn flag(&self, name: &str) -> bool`
+    is the flag set
+  - `fn counter(&self, name: &str) -> i64`
+    a counter (0 unless set)
+  - `fn money(&self) -> i64`
+    the money's balance in the smallest unit
+  - `fn items(&self, item: &str) -> i64`
+    how many of the item the inventory holds
+  - `fn quest(&self, quest: &str) -> QuestState`
+    the state of a quest
+  - `fn quest_at(&self, quest: &str, step: &str) -> bool`
+    is the quest active at the step of that name
+
+- **`struct State`**
+  the state of a story: plain data in a stable order
+  - `flags: BTreeSet<String>`
+  - `counters: BTreeMap<String, i64>`
+  - `wallet: Wallet`
+  - `inventory: Inventory`
+  - `quests: BTreeMap<String, QuestProgress>`
+  - `started: u32` -- quests started so far (the next one's order)
+
+- **`enum StoryEvent`**
+  what happened to a story, in order (Story::take_events)
+  - `Flag { name: String, on: bool }` -- a flag changed
+  - `Counter { name: String, value: i64 }` -- a counter changed
+  - `Money { from: i64, to: i64 }` -- the balance changed
+  - `Items { item: String, from: u32, to: u32 }` -- the count of an item changed
+  - `QuestStarted(String)`
+  - `QuestStep { quest: String, step: u32 }` -- the quest is at a new step (index from 0)
+  - `QuestDone(String)`
+  - `QuestFailed(String)`
+  - `Play(String)` -- the effect play: a timeline for the app
+  - `Event(String)` -- the effect event: the app's own
+  - `Refused(EffectError)` -- effects that were refused as a whole (a dialog's do, a timeline's at)
+  - `Blocked { quest: String, error: EffectError }` -- a quest's step is done but its effects were refused (no room for the reward); update tries again
+
+- **`enum EffectErrorKind`**
+  why an effect was refused
+  - `NotEnoughMoney(NotEnoughMoney)`
+  - `Inventory(InventoryError)`
+  - `UnknownQuest(String)`
+  - `QuestNotActive(String)` -- advance, finish and fail need an active quest
+  - `TooDeep` -- quests that start or finish each other deeper than 16 times
+
+- **`struct EffectError`**
+  an effect refused: which of the list (index from 0) and why; nothing of the list was applied
+  - `index: usize`
+  - `effect: Effect`
+  - `kind: EffectErrorKind`
+
+- **`struct JournalEntry<'a>`**
+  a quest in the journal
+  - `quest: &'a str`
+  - `title: &'a Text`
+  - `state: QuestState`
+  - `current: Option<&'a Text>` -- the current step's text while the quest is active
+  - `done: Vec<&'a Text>` -- the texts of the steps behind it (all for a done quest)
+
+```rust
+/// the section of a save that holds a story's state
+STATE_TAG: [u8; 4] = *b"STRY"
+/// the layout of that section
+STATE_VERSION: u16 = 1
+```
+
+- **`struct Story`**
+  the definitions of the content and the state of a story
+  - `items: ItemDefs`
+  - `quests: QuestDefs`
+  - `state: State`
+
+**`impl Story`**
+
+- **`fn new(items: ItemDefs, quests: QuestDefs) -> Story`**
+  a story with these definitions and an empty state (no money, an inventory without limits)
+- **`fn take_events(&mut self) -> Vec<StoryEvent>`**
+  the events since the last call, in order
+- **`fn events(&self) -> &[StoryEvent]`**
+  the events not taken yet
+- **`fn apply(&mut self, effects: &Effects) -> Result<(), EffectError>`**
+  apply the effects in order, all or nothing: Err leaves state and events as they were
+- **`fn apply_or_report(&mut self, effects: &Effects) -> bool`**
+  apply the effects; refused ones become a StoryEvent::Refused (a dialog's do, a timeline's at)
+- **`fn update(&mut self)`**
+  the quests' conditions, in the order of their file: start when, fail when, and the current step's when (a
+  quest may pass several steps in one call; quests later in the file see what earlier ones changed)
+- **`fn quest_state(&self, quest: &str) -> QuestState`**
+  the state of a quest
+- **`fn journal(&self) -> Vec<JournalEntry<'_>>`**
+  the started quests in the order they started
+- **`fn write_state(&self, w: &mut Writer)`**
+  the state as bytes (the section STATE_TAG of a save, layout STATE_VERSION)
+- **`fn read_state(&mut self, r: &mut Reader<'_>, version: u16) -> Result<(), SaveError>`**
+  the state from bytes of write_state; Err leaves the story as it was.  Events not taken are dropped on success
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text of the definitions, for a catalogue
+
+- **`fn facts<'a>(quests: &'a QuestDefs, state: &'a State) -> impl Facts + 'a`**
+  the facts of a state under some quests' definitions (conditions without a Story)
+
+- **`struct Known`**
+  what the content defines, for validations (a set left None is not checked)
+  - `items: Option<BTreeSet<String>>`
+  - `quests: Option<BTreeMap<String, Vec<String>>>` -- each quest with its steps
+  - `timelines: Option<BTreeSet<String>>`
+
+**`impl Known`**
+
+- **`fn new() -> Known`**
+  nothing is checked
+- **`fn of(story: &Story) -> Known`**
+  the items and quests of a story
+- **`fn with_timelines(mut self, names: &[&str]) -> Known`**
+  these timelines are known too
+- **`fn check(&self, refs: &Refs, line: u32, out: &mut Vec<Problem>)`**
+  the problems of refs at a line, appended to `out`
+
+### `game/src/story/cond.rs`
+
+Source: [`lib/game/src/story/cond.rs`](../../../lib/game/src/story/cond.rs)
+
+```text
+cond -- conditions: a small expression language over the facts of a story (flags, counters, money, item
+counts, quest states), parsed from one line of text, evaluated against anything that implements Facts
+
+  cond   := or
+  or     := and { ("or" | "||") and }
+  and    := unary { ("and" | "&&") unary }
+  unary  := ("not" | "!") unary | cmp
+  cmp    := sum [ ("==" | "!=" | "<" | "<=" | ">" | ">=") sum ]
+  sum    := prod { ("+" | "-") prod }
+  prod   := neg { "*" neg }
+  neg    := "-" neg | atom
+  atom   := INT | "true" | "false" | "money" | "(" cond ")"
+          | "flag" "(" NAME ")"            a flag is set                          (yes / no)
+          | "counter" "(" NAME ")"         a counter (0 unless set)               (number)
+          | "items" "(" NAME ")"           how many of an item the inventory holds (number)
+          | "has" "(" NAME ")"             items(NAME) >= 1                       (yes / no)
+          | "active" | "done" | "failed" | "started" "(" QUEST ")"   the quest's state (started: any but not
+                                           started)                               (yes / no)
+          | "step" "(" QUEST ")"           the number of the quest's current step from 1 while it is active,
+                                           else 0                                 (number)
+          | "at" "(" QUEST "," STEP ")"    the quest is active at the step of that name (yes / no)
+
+Types are checked while parsing: and, or, not take yes / no; comparisons and + - * take numbers; the whole is
+yes / no.  Money is in the smallest unit (Pfennig: 350 is 3,50 Mark), counters and money are i64, the arithmetic
+saturates.  Errors name line and column; nesting deeper than 32 is refused; nothing panics on any input.
+```
+
+```rust
+/// how deep parentheses, not and minus may nest
+MAX_DEPTH: u32 = 32
+```
+
+- **`struct Cond`**
+  a condition: true or false for a state of the story
+
+- **`struct Refs`**
+  the names a condition or an effect list refers to (for a validation against what the content defines)
+  - `flags: Vec<String>`
+  - `counters: Vec<String>`
+  - `items: Vec<String>`
+  - `quests: Vec<String>`
+  - `steps: Vec<(String, String)>` -- (quest, step) of at(...)
+  - `timelines: Vec<String>`
+
+**`impl Cond`**
+
+- **`fn parse(text: &str) -> Result<Cond, ParseError>`**
+  a condition from one line of text (all of it)
+- **`fn always() -> Cond`**
+  the condition that is always true
+- **`fn source(&self) -> &str`**
+  the text it was parsed from (tokens as written, one space apart)
+- **`fn eval(&self, facts: &dyn Facts) -> bool`**
+  is it true for these facts
+- **`fn refs(&self, refs: &mut Refs)`**
+  the names it refers to, added to `refs`
+
+### `game/src/story/dialog.rs`
+
+Source: [`lib/game/src/story/dialog.rs`](../../../lib/game/src/story/dialog.rs)
+
+```text
+dialog -- dialogs from text files: nodes of lines by speakers, answers with conditions and effects, jumps; a
+runner that steps through one deterministically; a validation for content tests
+
+  file    := "dialog" NAME { "speaker" NAME [TEXT] } { "node" NAME { stmt } }       one statement per line
+  stmt    := SPEAKER ":" TEXT [ "if" COND ]                          a line, said when the condition holds
+           | "answer" TEXT [ "if" COND ] [ "do" EFFECTS ] [ "->" TARGET ]
+                                                                   an answer, offered when the condition holds;
+                                                                   choosing it runs its effects (all or nothing:
+                                                                   refused, the choice stays open) and jumps;
+                                                                   without a target the node goes on after its
+                                                                   answers
+           | "do" EFFECTS                                          effects (refused ones: StoryEvent::Refused)
+           | "->" TARGET                                           a jump: a node, or end
+           | "end"                                               the dialog ends
+           | "if" COND ( "->" TARGET | "do" EFFECTS | "end" )      the same when the condition holds
+  TEXT    := "..." [ @key ]      inline German text; its key for a catalogue is the text unless @key names one
+
+           dialog uhrmacher
+           speaker meister "Meister Brenner"
+           speaker du
+           node start
+             meister: "Na, junger Mann?"
+             if done(taschenuhr) -> fertig
+             answer "Haben Sie Arbeit für mich?" if not started(taschenuhr) do start taschenuhr -> auftrag
+             answer "Auf Wiedersehen." -> end
+           node auftrag
+             meister: "Bringen Sie mir eine Unruhfeder."
+           node fertig
+             meister: "Danke!"
+
+The first node is the start.  Consecutive answers form one choice; when none of them is offered the node goes on
+after them.  The end of a node ends the dialog (no falling into the next).  A runner that passes 10 000
+statements without a line or a choice (jumps in a circle) stops: DialogStep::Stuck.
+
+  Dialog::parse(src), problems(&Known): unknown jumps, nodes no jump reaches, speakers not declared, statements
+                 after an unconditional jump or end, one key with two texts, unknown items, quests, steps,
+                 timelines
+  DialogRunner   node, statement, the open choice, ended: plain data (write / read for a save in a dialog);
+                 next(&dialog, &mut story) -> DialogStep (Line, Choose, End, Stuck), choose(&dialog, &mut story, n)
+```
+
+```rust
+/// statements a runner passes without a line or a choice before it gives up
+STEP_LIMIT: u32 = 10_000
+```
+
+- **`enum Target`**
+  where a jump goes
+  - `End`
+  - `Node(String)`
+
+- **`struct Answer`**
+  an answer
+  - `text: Text`
+  - `cond: Option<Cond>`
+  - `effects: Effects`
+  - `target: Option<Target>`
+
+- **`enum Stmt`**
+  a statement of a node
+  - `Line { speaker: String, text: Text, cond: Option<Cond> }`
+  - `Answer(Answer)`
+  - `Do { effects: Effects, cond: Option<Cond> }`
+  - `Jump { target: Target, cond: Option<Cond> }`
+  - `End { cond: Option<Cond> }`
+
+- **`struct Node`**
+  a node: its statements with their lines
+  - `id: String`
+  - `stmts: Vec<(Stmt, u32)>`
+  - `line: u32`
+
+- **`struct Speaker`**
+  a speaker as declared
+  - `id: String`
+  - `name: Option<Text>`
+  - `line: u32`
+
+- **`struct Dialog`**
+  a dialog
+  - `id: String`
+  - `speakers: Vec<Speaker>`
+  - `nodes: Vec<Node>`
+
+**`impl Dialog`**
+
+- **`fn parse(src: &str) -> Result<Dialog, ParseError>`**
+  a dialog from its file
+- **`fn node(&self, id: &str) -> Option<u32>`**
+  the node of this name
+- **`fn speaker(&self, id: &str) -> Option<&Speaker>`**
+  the speaker of this name
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text (speakers' names, lines, answers), for a catalogue
+- **`fn problems(&self, known: &Known) -> Vec<Problem>`**
+  what is wrong with the dialog as content (empty: nothing found)
+
+- **`enum DialogStep<'d>`**
+  what a runner shows next
+  - `Line { speaker: &'d str, name: Option<&'d Text>, text: &'d Text }` -- a line: the speaker's id, its declared name, the text
+  - `Choose(Vec<&'d Text>)` -- the answers offered now (choose(n) takes the n-th)
+  - `End`
+  - `Stuck` -- 10 000 statements without a line or a choice (jumps in a circle): the dialog ends
+
+- **`enum ChooseError`**
+  why a choice was not taken
+  - `NotChoosing` -- no choice is open
+  - `NoSuchAnswer` -- fewer answers are offered
+  - `Refused(EffectError)` -- the answer's effects were refused (the choice stays open)
+
+- **`struct DialogRunner`**
+  steps through a dialog: plain data
+  - `node: u32` -- the node (index in the file's order)
+  - `pc: u32` -- the next statement of the node
+  - `choosing: Option<u32>` -- the first answer of the open choice
+  - `ended: bool`
+
+**`impl DialogRunner`**
+
+- **`fn new() -> DialogRunner`**
+  at the start of a dialog (its first node)
+- **`fn next<'d>(&mut self, d: &'d Dialog, story: &mut Story) -> DialogStep<'d>`**
+  the next line or choice (effects and jumps on the way are run)
+- **`fn choose(&mut self, d: &Dialog, story: &mut Story, n: usize) -> Result<(), ChooseError>`**
+  take the n-th answer offered now (from 0): its effects all or nothing, then its jump
+- **`fn write(&self, w: &mut Writer)`**
+  as bytes (a save in the middle of a dialog)
+- **`fn read(r: &mut Reader<'_>) -> Result<DialogRunner, SaveError>`**
+  from bytes of write (indices past the dialog end it when it runs)
+
+### `game/src/story/effect.rs`
+
+Source: [`lib/game/src/story/effect.rs`](../../../lib/game/src/story/effect.rs)
+
+```text
+effect -- what dialogs, quests and timelines do to a story: a list of effects, parsed from text, applied by
+Story::apply all or nothing
+
+  effects := effect { ";" effect }
+  effect  := "set" FLAG | "clear" FLAG                      a flag on, off
+           | "counter" NAME ("=" | "+=" | "-=") INT          a counter set, raised, lowered (saturating)
+           | "give" ITEM [N] | "take" ITEM [N]               items into the inventory (refused without room) and
+                                                             out of it (refused with fewer); N from 1, default 1
+           | "earn" AMOUNT | "pay" AMOUNT | "charge" AMOUNT   money in Pfennig: earn adds; pay takes and is refused
+                                                             where the balance would fall below the wallet's
+                                                             credit; charge takes even into debt
+           | "start" QUEST | "advance" QUEST | "finish" QUEST | "fail" QUEST
+                                                             start (nothing when it was started before); the
+                                                             current step done, on to the next (the last: the
+                                                             quest is done); done at once with its reward; failed
+           | "play" TIMELINE | "event" NAME                  for the app: a timeline to start, an event of its own
+
+The list ends at the end of the line or before a token that cannot continue it (-> in a dialog, if, ...).
+```
+
+```rust
+/// the largest amount of money an effect names (10^12 Pfennig); balances saturate at MONEY_MAX
+AMOUNT_MAX: i64 = 1_000_000_000_000
+/// the largest number of items an effect names
+COUNT_MAX: i64 = 1_000_000
+```
+
+- **`enum CounterOp`**
+  how a counter changes
+  - `Set`
+  - `Add`
+
+- **`enum Effect`**
+  one effect
+  - `Set(String)` -- a flag on
+  - `Clear(String)` -- a flag off
+  - `Counter(String, CounterOp, i64)` -- a counter: set to the value, or the value added (negative: subtracted)
+  - `Give(String, u32)` -- items into the inventory
+  - `Take(String, u32)` -- items out of the inventory
+  - `Earn(i64)` -- money in (Pfennig)
+  - `Pay(i64)` -- money out, refused below the credit
+  - `Charge(i64)` -- money out, also into debt
+  - `Start(String)` -- start a quest
+  - `Advance(String)` -- the quest's current step done
+  - `Finish(String)` -- the quest done with its reward
+  - `Fail(String)` -- the quest failed
+  - `Play(String)` -- a timeline for the app to start
+  - `Event(String)` -- an event of the app's own
+
+- **`struct Effects`**
+  a list of effects, applied in order and all or nothing (Story::apply)
+  - `list: Vec<Effect>`
+
+```rust
+/// the words that begin an effect
+VERBS: [&str; 14] = ["set", "clear", "counter", "give", "take", "earn", "pay" ...
+```
+
+**`impl Effects`**
+
+- **`fn parse(text: &str) -> Result<Effects, ParseError>`**
+  effects from one line of text (all of it), e.g. "give unruhfeder; pay 350"
+- **`fn is_empty(&self) -> bool`**
+  no effect
+- **`fn refs(&self, r: &mut Refs)`**
+  the names the effects refer to, added to `refs`
+
+### `game/src/story/items.rs`
+
+Source: [`lib/game/src/story/items.rs`](../../../lib/game/src/story/items.rs)
+
+```text
+items -- item definitions from a file and an inventory of stacks with a limit
+
+  file  := { "item" NAME TEXT { "stack" N | "weight" N } }       one item per line, in any order of its attributes
+           item uhrfeder "Uhrfeder" stack 10 weight 2
+           item taschenuhr "Taschenuhr" @item.taschenuhr weight 80
+  ItemDef { id, name, stack, weight }   stack: how many make one stack (1: not stackable, the default), weight in
+                                      grams (0 unless given)
+  Inventory { stacks, max_slots, max_weight }   a stack per slot, in the order they came; add fills the item's
+                                      stacks first (in slot order), then new slots at the end; take empties the
+                                      item's last stacks first, an empty stack leaves its slot (the others keep their
+                                      order).  So all of an item's stacks are full but its last.  add is all or
+                                      nothing: refused when the new slots or the weight would pass the limits
+```
+
+```rust
+/// the most of an item one stack holds
+STACK_MAX: u32 = 1_000_000
+```
+
+- **`struct ItemDef`**
+  an item as the content defines it
+  - `id: String` -- its name in conditions and effects
+  - `name: Text` -- its name for people
+  - `stack: u32` -- how many make one stack (1: not stackable)
+  - `weight: u32` -- grams
+  - `line: u32` -- the line of the file
+
+- **`struct ItemDefs`**
+  the items of the content, in the order of their file
+
+**`impl ItemDefs`**
+
+- **`fn parse(src: &str) -> Result<ItemDefs, ParseError>`**
+  the items of a file
+- **`fn add(&mut self, def: ItemDef)`**
+  an item from code (replaces one of the same id)
+- **`fn get(&self, id: &str) -> Option<&ItemDef>`**
+  the item of this id
+- **`fn iter(&self) -> impl Iterator<Item = &ItemDef> + '_`**
+  in the order of the file
+- **`fn len(&self) -> usize`**
+  how many items
+- **`fn is_empty(&self) -> bool`**
+  no item
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+
+- **`struct Stack`**
+  a stack of one item in a slot
+  - `item: String`
+  - `count: u32`
+
+- **`enum InventoryError`**
+  why the inventory refused
+  - `UnknownItem(String)` -- the content does not define the item
+  - `NoSlot { item: String, slots_needed: u32 }` -- more slots than max_slots
+  - `TooHeavy { item: String, weight: u64 }` -- heavier than max_weight
+  - `NotEnough { item: String, have: u32, need: u32 }` -- fewer than asked for
+
+- **`struct Inventory`**
+  stacks of items in slots, with a limit of slots and of weight
+  - `max_slots: u32` -- the most slots (u32::MAX: no limit)
+  - `max_weight: u64` -- the most grams (u64::MAX: no limit)
+
+**`impl Inventory`**
+
+- **`const fn new(max_slots: u32, max_weight: u64) -> Inventory`**
+  empty, with these limits
+- **`const fn unlimited() -> Inventory`**
+  empty, without limits
+- **`fn stacks(&self) -> &[Stack]`**
+  the stacks in slot order
+- **`fn slots(&self) -> u32`**
+  slots in use
+- **`fn count(&self, item: &str) -> u32`**
+  how many of the item there are
+- **`fn weight(&self, defs: &ItemDefs) -> u64`**
+  grams of all stacks (items the definitions do not know weigh nothing)
+- **`fn can_add(&self, defs: &ItemDefs, item: &str, n: u32) -> Result<u32, InventoryError>`**
+  would add(defs, item, n) succeed; Ok gives the number of new slots
+- **`fn add(&mut self, defs: &ItemDefs, item: &str, n: u32) -> Result<(), InventoryError>`**
+  n of the item in: its stacks filled in slot order, then new stacks at the end; refused as a whole
+- **`fn take(&mut self, item: &str, n: u32) -> Result<(), InventoryError>`**
+  n of the item out: its last stacks first; refused as a whole when there are fewer
+
+### `game/src/story/money.rs`
+
+Source: [`lib/game/src/story/money.rs`](../../../lib/game/src/story/money.rs)
+
+```text
+money -- a wallet in whole numbers of the smallest unit (Pfennig in 1912: 1 Mark = 100 Pfennig), never a float
+
+  Wallet { balance, credit }   earn adds; pay takes and is refused where the balance would fall below -credit
+                               (credit 0: never below zero); charge takes even beyond (a debt); balances saturate
+                               at +-MONEY_MAX
+  format_money(v, sep)         "3,50", "-0,05", "1234,00": major units, the separator, two digits
+```
+
+```rust
+/// where balances saturate: 10^15 of the smallest unit
+MONEY_MAX: i64 = 1_000_000_000_000_000
+/// smallest units in a major unit (Pfennig in a Mark)
+MINOR_PER_MAJOR: i64 = 100
+```
+
+- **`struct NotEnoughMoney`**
+  why a payment was refused
+  - `have: i64` -- the balance
+  - `need: i64` -- the payment
+
+- **`struct Wallet`**
+  money: a balance and how far it may go below zero through pay
+  - `balance: i64` -- the balance in the smallest unit (negative: a debt)
+  - `credit: i64` -- how far pay may take the balance below zero (0: not at all)
+
+**`impl Wallet`**
+
+- **`const fn new(balance: i64) -> Wallet`**
+  a wallet with a balance and no credit
+- **`fn earn(&mut self, amount: i64)`**
+  money in (a negative amount is taken as 0)
+- **`fn can_pay(&self, amount: i64) -> bool`**
+  could pay `amount` now
+- **`fn pay(&mut self, amount: i64) -> Result<(), NotEnoughMoney>`**
+  money out; refused (nothing changes) where the balance would fall below -credit
+- **`fn charge(&mut self, amount: i64)`**
+  money out, also into debt
+
+- **`fn format_money(v: i64, sep: char) -> String`**
+  an amount as major units, `sep` and two digits of the minor unit: 350 -> "3,50", -5 -> "-0,05"
+
+### `game/src/story/quest.rs`
+
+Source: [`lib/game/src/story/quest.rs`](../../../lib/game/src/story/quest.rs)
+
+```text
+quest -- quests from a file: steps in order, the conditions that finish a step, rewards, the states
+
+  file   := { "quest" NAME TEXT  { qline } }       a quest's lines follow its quest line (indenting is free)
+  qline  := "step" NAME TEXT [ "when" COND ] [ "do" EFFECTS ]   a step: its text for the journal; when the
+                                                  condition holds (Story::update) the step is done; its effects
+                                                  run then.  Without when only the effect advance finishes it
+          | "reward" EFFECTS                      run when the quest is done (more reward lines add up)
+          | "start" "when" COND                   Story::update starts the quest when it holds
+          | "fail" "when" COND                    Story::update fails the active quest when it holds
+
+           quest taschenuhr "Die Taschenuhr"
+             step feder "Besorge eine Unruhfeder." when has(unruhfeder)
+             step reparieren "Repariere die Uhr in der Werkstatt." when flag(uhr.repariert)
+             reward earn 500; set ruf.uhrmacher
+
+  QuestState    NotStarted, Active(step index from 0), Done, Failed
+  QuestProgress the state, the order it started in (for the journal), blocked (its step's effects were refused)
+```
+
+- **`enum QuestState`**
+  where a quest is
+  - `NotStarted`
+  - `Active(u32)` -- at this step (index from 0)
+  - `Done`
+  - `Failed`
+
+- **`struct QuestProgress`**
+  a quest's state in a story
+  - `state: QuestState`
+  - `order: u32` -- the how-many-th quest it was to start (the journal's order)
+  - `blocked: bool` -- its step's effects were refused (no room for the reward): Story::update tries again and reports it once
+
+- **`struct StepDef`**
+  a step of a quest
+  - `id: String`
+  - `text: Text`
+  - `when: Option<Cond>` -- finishes the step when it holds
+  - `effects: Effects` -- run when the step is done
+  - `line: u32`
+
+- **`struct QuestDef`**
+  a quest as the content defines it
+  - `id: String`
+  - `title: Text`
+  - `steps: Vec<StepDef>`
+  - `reward: Effects` -- run when the quest is done
+  - `start_when: Option<Cond>`
+  - `fail_when: Option<Cond>`
+  - `line: u32`
+
+**`impl QuestDef`**
+
+- **`fn step_index(&self, step: &str) -> Option<u32>`**
+  the index of a step by its name
+
+- **`struct QuestDefs`**
+  the quests of the content, in the order of their file
+
+**`impl QuestDefs`**
+
+- **`fn parse(src: &str) -> Result<QuestDefs, ParseError>`**
+  the quests of a file
+- **`fn add(&mut self, def: QuestDef)`**
+  a quest from code (replaces one of the same id); it needs a step
+- **`fn get(&self, id: &str) -> Option<&QuestDef>`**
+  the quest of this id
+- **`fn at(&self, i: usize) -> Option<&QuestDef>`**
+  the quest at a place of the file's order
+- **`fn iter(&self) -> impl Iterator<Item = &QuestDef> + '_`**
+  in the order of the file
+- **`fn len(&self) -> usize`**
+  how many quests
+- **`fn is_empty(&self) -> bool`**
+  no quest
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+
+### `game/src/story/text.rs`
+
+Source: [`lib/game/src/story/text.rs`](../../../lib/game/src/story/text.rs)
+
+```text
+text -- what the text formats of story and cutscene share: the lexer (lines of tokens with their line and
+column), parse errors that say where, texts with a key for translation, problems of a validation
+
+  lex(src) -> lines        one line per line of the file that holds a token; a token is a name (a letter or _,
+                           then letters, digits, _ and .), a number (digits, at most one . between digits), a
+                           string in "..." (escapes \" \\ \n), a key (@ and name characters) or a symbol
+                           (-> == != <= >= += -= && || ( ) , ; : < > = + - * !); # starts a comment to the end
+                           of the line (not inside a string).  A BOM and the \r of \r\n are dropped
+  Cursor                   the tokens of one line for a parser: peek, next, expect_*, err (an error at the
+                           token, or at the end of the line)
+  ParseError { line, column, message }   columns count characters (not bytes) from 1
+  Text { text, key }       a text of the content, German inline; its key for a catalogue is the text itself
+                           (as ui::i18n::Catalog keys its rows by the source text) unless @key names one
+  Problem { line, message }   what a validation found
+
+Never panics on any input: every index is checked, numbers are parsed with checked arithmetic.
+```
+
+- **`struct ParseError`**
+  where a text file is wrong: line and column (both from 1; a column counts characters) and what is wrong
+  - `line: u32`
+  - `column: u32`
+  - `message: String`
+
+- **`struct Problem`**
+  what a validation found in a file that parsed (an unknown jump, a node nobody reaches, ...): the line and
+  what is wrong
+  - `line: u32`
+  - `message: String`
+
+- **`struct Text`**
+  a text of the content: the inline text (German in the files of game 2) and an explicit key, if the file
+  gave one with @key.  A catalogue looks it up by `key()`: the explicit key, else the text itself
+  - `text: String` -- the inline text
+  - `explicit: Option<String>` -- the key of `@key`, if any
+
+**`impl Text`**
+
+- **`fn new(text: &str) -> Text`**
+  a text without an explicit key
+- **`fn key(&self) -> &str`**
+  the key a catalogue finds it by: the explicit key, else the text
 
 ### `game/src/tick.rs`
 
@@ -83453,6 +85951,14 @@ instances of a render3d scene, only what changed is written, the scene's origin 
                      up (models.rs)
   (G7i) Figure       a figure of rigid parts on lib/anim's skeleton: each part a mesh on a bone at an offset, one
                      instance; update(scene, place, model) moves the instances by the posed bones (figure.rs)
+  (GAME2 wave 2a) SkinnedFigure   a figure of skinned meshes on lib/anim's skeleton: a posed mesh and an instance per
+                     part, update(scene, place, model) sets the joints (model placements times the skin's inverse bind
+                     matrices, joint_palette) for render3d's skinning on the GPU (skinned.rs)
+  (GAME2 wave 3a) CellScene   the cells of lib/game's Streamer in a scene: the pack's KTX2 textures on Assets (BC7 up as it
+                     is on a renderer with compressed textures, else decoded on the loader's thread), a cell's meshes and
+                     instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs); (GAME2 wave
+                     4b) the cells' levels of detail (CellLods, set_lods), a byte budget for textures per update, the
+                     texture arrays' room made before streaming (reserve_textures)
 
 Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -83545,6 +86051,138 @@ ORIGIN_STEP: f64 = 512.0
   the scene's origin follows the eye: once the eye is more than one step from the origin on an
   axis, the origin moves to the eye rounded to the step (Scene::set_origin uploads every instance
   once) -> it moved
+
+### `game_render3d/src/cells.rs`
+
+Source: [`lib/game_render3d/src/cells.rs`](../../../lib/game_render3d/src/cells.rs)
+
+```text
+cells -- (GAME2 wave 3a) the cells of a streamed world (lib/game's Streamer) in a render3d scene, and the scene's
+origin from lib/game's Origin (docs/GAMECORE.md "Zellen und Nachladen")
+
+  CellScene::new(&pack, base, loading, &renderer)   the pack's materials and textures, nothing loaded yet
+  cs.apply(&event, &streamer, &mut renderer, &mut scene)   Show: the cell's textures are asked for (tex/NAME.ktx2 beside
+                      the pack, on lib/game's Assets: read and decoded in the background, shared by every cell that
+                      names them); the cell waits until they are up.  Hide: its instances leave the scene, its meshes
+                      the renderer, its materials and textures once no other cell names them
+  cs.update(&streamer, &mut renderer, &mut scene)   once a frame: textures that finished go up (Renderer::add_texture_levels:
+                      BC7 as it is on a renderer with compressed textures, else RGBA8 decoded on the loader's thread);
+                      waiting cells whose textures are all up go into the scene: meshes (Renderer::add_mesh), the
+                      materials they need, one instance per instance of the cell at its cell's origin plus its place
+  follow(&origin, &mut scene)   the scene's origin where lib/game's Origin is (Scene::set_origin uploads every instance
+                      once): the GPU's f32 positions relative to it, a cell's are exact (its origin and the drawing origin
+                      are whole multiples of the cell's size and the step)
+
+A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
+pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
+```
+
+```rust
+/// textures put up per update unless set (CellScene::set_textures_per_update): 33 textures and a cell of 86 000 triangles in
+/// one frame took a second (the texture arrays grow by copying), 4 at a time kept the worst frame of the style sample's
+/// streaming at 20 ms (docs/GAMECORE.md "Zellen und Nachladen")
+TEXTURES_PER_UPDATE: u32 = 4
+```
+
+- **`struct KtxTexture(pub Ktx2)`**
+  a texture of the pack as its KTX2 file has it (an Asset; BC7 or RGBA8)
+
+- **`struct KtxTextureRgba(pub Ktx2)`**
+  a texture of the pack in RGBA8 (an Asset): a BC7 file decoded on the loader's thread, for a renderer without compressed
+  textures
+
+- **`struct CellLods`**
+  (GAME2 wave 4b) a cell's levels of detail (`cells/X_Z.lod` beside its cell file, CellLods::path): per mesh of the cell
+  that has levels, its index and its levels, each another mesh of the cell (or none) and the projected size below which it
+  shows (render3d::Lod).  A world baked with levels (modeltool --zellen --stufen) has one per cell; CellScene::set_lods makes
+  a scene read them.  The file: "JFCLOD01", the count of meshes, per mesh its index, its count of levels, per level the mesh
+  (u32::MAX: none) and the size (f32 bits), little-endian
+  - `meshes: Vec<(u32, Vec<(Option<u32>, f32)>)>`
+
+**`impl CellLods`**
+
+- **`fn path(id: CellId) -> String`**
+  the file of a cell's levels beside the pack
+- **`fn encode(&self) -> Vec<u8>`**
+- **`fn decode(b: &[u8]) -> core::result::Result<CellLods, String>`**
+  the bytes of a file -> its levels (never panics: a wrong magic, a short file, more than render3d::LODS_MAX levels, a
+  size not finite or not above 0, sizes that do not fall, or bytes left over: Err)
+
+- **`struct CellLodsAsset(pub CellLods)`**
+  (GAME2 wave 4b) a cell's levels as an Asset
+
+- **`fn sampling(bits: u8) -> Sampling`**
+  a render3d Sampling from the pack's byte (cellfile::TexSlot)
+
+- **`fn material_desc(m: &PackMaterial, tex: &dyn Fn(u32) -> Option<TextureId>) -> MaterialDesc`**
+  a pack's material as render3d's, with its textures' ids (None for a slot without one or a texture not up)
+
+- **`struct CellSceneStats`**
+  what a CellScene holds now and did in its last update
+  - `shown: u32` -- cells in the scene, cells waiting for textures
+  - `waiting: u32`
+  - `textures: u32` -- textures and materials up; textures loading
+  - `materials: u32`
+  - `loading: u32`
+  - `textures_up: u32` -- the last update: textures put up, cells put into the scene, their triangles
+  - `cells_up: u32`
+  - `triangles_up: u64`
+  - `failed: u32` -- textures that failed to load (their cells stay waiting)
+
+- **`struct CellScene`**
+  the cells of a streamed world in a render3d scene (see the module header)
+
+**`impl CellScene`**
+
+- **`fn new(pack: &Pack, base: &str, loading: Loading, renderer: &Renderer) -> CellScene`**
+  the pack's materials and textures for `renderer` (its textures read as `loading` says, beside the pack in `base`)
+- **`fn set_textures_per_update(&mut self, n: u32)`**
+  at most this many textures go up per update (TEXTURES_PER_UPDATE unless set; 0: all that are ready)
+- **`fn set_bytes_per_update(&mut self, bytes: u64)`**
+  (GAME2 wave 4b) at most about this many bytes of textures go up per update (their levels as the files hold them; 0, the
+  default: no limit but the count of set_textures_per_update).  A texture always goes when none has this update, so a
+  large one is not held back: 4 textures of 1024 texels in one frame took 36 ms (docs/GAME2.md, wave 3a); a budget of
+  one such texture spreads them over frames
+- **`fn reserve_textures(&self, r: &mut Renderer, size: u32) -> Result<()>`**
+  (GAME2 wave 4b) room for every texture of the pack in the renderer's arrays now, if they are all `size` texels square
+  (the bake's --tex): the arrays grow once here instead of several times while cells stream in (Renderer::reserve_textures)
+- **`fn set_lods(&mut self, on: bool)`**
+  (GAME2 wave 4b) the cells' levels of detail (a world baked with them: CellLods beside each cell): a cell shown after
+  this waits for its file too and sets its meshes' levels (Renderer::set_lods) when it goes into the scene; a file that
+  cannot be read leaves the cell without levels.  false (the default): no levels are read
+- **`fn pack(&self) -> &Pack`**
+  the pack it draws
+- **`fn is_shown(&self, id: CellId) -> bool`**
+  a cell is in the scene
+- **`fn cell_meshes(&self, id: CellId) -> &[MeshId]`**
+  (GAME2 wave 4b) the meshes a shown cell put on the renderer, in the order of its file (its levels of detail among
+  them); empty for a cell that is not shown
+- **`fn instances(&self, id: CellId) -> &[InstanceId]`**
+  the instances of a shown cell
+- **`fn texture(&self, t: u32) -> Option<TextureId>`**
+  a texture of the pack, once it is up
+- **`fn material(&self, m: u32) -> Option<MaterialId>`**
+  a material of the pack, once a shown cell uses it
+- **`fn apply(&mut self, ev: &CellEvent, streamer: &Streamer, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  a Show or Hide of the streamer (Failed: nothing)
+- **`fn show(&mut self, id: CellId, cell: &Cell) -> Result<()>`**
+  a cell to show: its textures are asked for; it goes into the scene with the update after they are up
+- **`fn hide(&mut self, id: CellId, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  a cell goes: its instances, its meshes, and materials and textures no other cell names
+- **`fn update(&mut self, streamer: &Streamer, r: &mut Renderer, s: &mut Scene) -> Result<CellSceneStats>`**
+  once a frame (before Scene::prepare): textures that finished go up, waiting cells whose textures are all up go into
+  the scene -> what it holds and did
+- **`fn stats(&self) -> CellSceneStats`**
+  what the last update did
+- **`fn clear(&mut self, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  every cell out of the scene and the renderer (a new world, a lost device: then forget, and show the live cells
+  again)
+- **`fn wait_loaded(&mut self, timeout_us: u64) -> bool`**
+  Background: wait until no texture is loading (at most timeout_us; tests, a loading screen) -> none is.  The textures
+  go up with the next update
+
+- **`fn follow(origin: &Origin, scene: &mut Scene) -> bool`**
+  the scene's origin where lib/game's Origin is -> it moved (Scene::set_origin uploads every instance once)
 
 ### `game_render3d/src/figure.rs`
 
@@ -83717,6 +86355,67 @@ IMAGE_PIXELS: u64 = 1 << 26
 - **`fn model_entities(&self) -> u32`**
   entities drawn through sync_models now
 
+### `game_render3d/src/skinned.rs`
+
+Source: [`lib/game_render3d/src/skinned.rs`](../../../lib/game_render3d/src/skinned.rs)
+
+```text
+skinned -- (GAME2 wave 2a, G7i) skinned figures: lib/anim's skeleton drives render3d's skinning on the GPU.  Each part of a
+figure (a skinned mesh with a material, e.g. one per material of a glTF skin's mesh) gets a posed mesh of its own and one
+instance; each frame the bones' model placements times the skin's inverse bind matrices are the joints of every part
+(Scene::set_joints), and the instances follow the figure's place.  Beside Figure (figure.rs), the figures of rigid parts,
+which stay for things with joints that do not bend (wheels, doors, clockwork, tools).
+
+  SkinnedPart            a skinned mesh (Renderer::add_skinned_mesh, render3d::gltf::SkinnedNode::parts) and its material
+  joint_palette          the joints from model placements: per joint of the skin the 4 x 4 product model[bone] * inverse
+                         bind (column-major, glTF's), as the three rows render3d takes; a joint without a bone: its inverse
+                         bind matrix alone
+  skin_bones             per joint of a glTF skin the bone of an anim::Rig made from it (Rig::from_skin)
+  SkinnedFigure::add     a posed mesh and an instance per part at `place`, posed by `model`; update(scene, place, model) sets
+                         the joints and moves the instances; remove(renderer, scene) takes both away
+
+The model space is the skeleton's (anim::Skeleton::model); `place` puts it in the world, so for a glTF rig it is the
+figure's place times Rig::base.  The palette is made in f64 (+ - * only, the same bits on every target) and rounded to f32
+once; large coordinates stay in the instances' transforms.
+```
+
+- **`struct SkinnedPart`**
+  a part of a skinned figure: a skinned mesh and its material
+  - `mesh: MeshId` -- a skinned mesh of the renderer (the figure makes a posed mesh of it)
+  - `material: MaterialId`
+
+- **`fn joint_palette(model: &[Placement], bones: &[usize], inverse_bind: &[[f64; 16]], out: &mut [[f32; 12]])`**
+  the joints from model placements: out[j] = model[bones[j]] \* inverse_bind[j] as three rows of f32 (a bone beyond `model`
+  or usize::MAX: the inverse bind matrix alone, a missing inverse bind matrix: the identity).  Joints of `out` beyond
+  `bones`: the identity
+
+- **`fn skin_bones(rig: &anim::Rig, skin: &gltf::Skin) -> Vec<usize>`**
+  per joint of a glTF skin the bone of a rig made from it (anim::Rig::from_skin): usize::MAX where the rig has no bone for
+  the joint's node
+
+- **`struct SkinnedFigure`**
+  a skinned figure as posed meshes and instances of one scene
+
+**`impl SkinnedFigure`**
+
+- **`fn add(renderer: &mut Renderer, scene: &mut Scene, parts: Vec<SkinnedPart>, bones: Vec<usize>, inverse_bind: Vec<[f64; 16]>, place: &game::Transform, model: &[Placement]) -> Result<SkinnedFigure>`**
+  a posed mesh of each part's skinned mesh and an instance of it in `scene` at `place` (a game Transform: the skeleton's
+  model space in the world), posed by the bones' model placements `model`; `bones` and `inverse_bind` per joint of the
+  skin (skin_bones; gltf::Skin::inverse_bind) -> the figure.  Invalid for a part whose mesh is not a skinned mesh of
+  `renderer`; on an error what was made so far is taken away again
+- **`fn update(&mut self, scene: &mut Scene, place: &game::Transform, model: &[Placement]) -> Result<()>`**
+  the joints for `model` set on every part (Scene::set_joints, with the next prepare), the instances moved when `place`
+  changed.  Invalid when the scene refuses a transform (not finite) or the joints (not finite)
+- **`fn remove(self, renderer: &mut Renderer, scene: &mut Scene) -> Result<()>`**
+  the instances out of the scene, the posed meshes out of the renderer (the first error, after trying all)
+- **`fn parts(&self) -> &[SkinnedPart]`**
+- **`fn posed_meshes(&self) -> &[MeshId]`**
+  the posed mesh of each part (in the order of parts)
+- **`fn instances(&self) -> &[InstanceId]`**
+  the instance of each part (in the order of parts)
+- **`fn palette(&self) -> &[[f32; 12]]`**
+  the joints update set last (as many as the largest part's skin has)
+
 ## geom
 
 *Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks* -- crate root [`lib/geom/src/lib.rs`](../../../lib/geom/src/lib.rs)
@@ -83743,12 +86442,26 @@ built from primitives, profiles and operations, checked, the same bits on every 
                  decomposition of an overlay (Visio's Fragment) of contour sets, non-zero or even-odd,
                  open polylines as cutters; every output edge marks the input edge it lies on;
                  decided by snap rounding on an integer grid (exact, the same bits everywhere)
+  fill           (GAME2 lettering) Fill: a region of contours with holes (any rule) cut into triangles (pieces
+                 without holes by region's decomposition, each by ear clipping), its boundary moved inward
+                 (mitred), extruded into a closed solid with a chamfered front edge (raised letters of a sign)
   Report         closed, manifold, outward, degenerate triangles, normals, bounds, area, volume, Euler
                  characteristic, components; json()
   height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
                  normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
                  tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
                  fields, roads) from an integer hash
+  subdiv         (GAME2 wave 2c) Cage: polygons with a UV per corner, a tag per face and creases; Catmull-Clark
+                 with sharp and semi-sharp creases and boundaries, limit positions, triangle meshes per tag;
+                 builders (box of quads, sheet, loft with caps, lathe), extrude a region along steps, solidify,
+                 soft moves, weld, mirror, select and tag faces, crease by box or along a tag's border
+  skin           (GAME2 wave 2c) Skeleton of bone segments with parents; weights per vertex (at most four,
+                 summing to 1) by bone heat with visibility, rules per region (only these bones, fixed to one),
+                 transfer to another mesh by the closest point, linear blend skinning for pictures and checks
+  shape          (GAME2 wave 2c) copies along a path, jitter of the points, a bend about Z; an ellipse profile
+  simplify       (GAME2 wave 4b) fewer triangles for levels of detail: half-edge collapses on the points by quadric
+                 error, borders and seams (UV, hard edges) slide along themselves or stay, small pieces dropped, the
+                 surface kept a surface; a chain of levels; the sampled distance between two surfaces
   math           Vec3, Aabb, Affine in f64; sqrt correctly rounded, sin / cos / atan2 from rt's portable
                  math, sin_cos_deg exact at multiples of 90 degrees
 
@@ -84473,6 +87186,507 @@ MERGE_RATIO: f64 = 1e-9
   a rectangle `w` x `h` centred on the origin with corners rounded by radius `r` (at most half the shorter
   side), `n` segments per corner, counter-clockwise
 
+### `geom/src/plan.rs`
+
+Source: [`lib/geom/src/plan.rs`](../../../lib/geom/src/plan.rs)
+
+```text
+plan -- plane geometry of maps and town plans (docs/GAMECAD.md, stage GC3): a network of centre lines with
+widths becomes street areas with clean crossings and junctions, the land between the streets blocks, a block
+its parcels along the street fronts, and where a street crosses water, a bridge.  Nothing in it knows a game
+or an editor: metres, x east, y north, any scale a CAD or a game uses.
+
+  Network::build(lines, options)    centre lines (Line: points, a width or one per point, a corner radius,
+                                     open or closed) noded into a planar graph: crossings, T-junctions and
+                                     ends that nearly touch (within Options::snap) found; Node (end, joint,
+                                     junction, crossing; its arms counter-clockwise), Edge (a piece of a
+                                     line between two nodes, its positions along the line), Face (the
+                                     bounded faces with their holes); Issue: what was left out or repaired
+  Network::streets()                Streets: the street area as Pieces that do not overlap, each owned by
+                                     an edge or a junction (Owner); every boundary edge says what it faces
+                                     (Facing: a street's side, a rounded corner, the seam to the next piece)
+  Streets::blocks(net, region)      Block: the land between the streets (a bounded face of the graph shrunk
+                                     to the street edges), with holes; inside a region also the land at its
+                                     outline; tiny and covered faces reported, not returned
+  parcels(block, options)           Parcel: a block cut along its street fronts, widths from a range and a
+                                     seed, cuts square to the front, a corner parcel on two streets, the
+                                     back in the middle between opposite fronts or at a depth (the land
+                                     behind left as yard); each parcel with its fronts and their streets
+  bridges(net, streets, water)      Bridge: where a street's centre line runs over water, the span along
+                                     it, the points on the banks, the deck (street area over the water)
+  queries                           locate (a point in contours, exact), area, polygon_distance, touches,
+                                     overlap_area; Network::nearest / distance / components / dead_ends /
+                                     line_length; Streets::locate / touching / outline / area / piece_of
+
+How the network is noded: the lines are cleaned (repeated points dropped; a line with a bad width, radius or
+coordinate or without length is left out with an Issue), then each open end within `snap` of another line
+moves onto it (a vertex or a crossing first, else the foot on the nearest segment), in the order of the lines.
+All segments go on region's integer grid (2^30 steps across the network's box) and through its snap rounding,
+so every crossing, every end on another line and every collinear overlap becomes a shared grid vertex, decided
+exactly, the same everywhere.  An end moved onto a segment is placed on a grid point whose pixel that segment
+passes, so the T is guaranteed.  Nodes are the vertices of degree other than 2 and those where the line
+changes; a closed line without a crossing gets one at its smallest vertex.  Arms are sorted by the exact angle
+of their first grid segment, faces traced as cycles (exact areas in i128), holes found by exact point tests.
+
+How the street area is built: each node of degree 3 or more gets a junction polygon: per arm its mouth across
+the street at distance s, between two neighbouring arms the corner (a circular fillet of the smaller of the two
+lines' radii, tangent to both street edges, on polyline arms found segment by segment; reduced when the arm is
+too short; a sharp corner; where the edges would meet at less than 60 degrees and no fillet of MIN_LAND_TIP / 2
+rounds them, a cut across where the land between them is MIN_LAND_TIP wide, so no needle of land is left; a
+step where the edges run parallel; a round join on a reflex side).  s is the larger of the two tangent
+distances on the arm and at least where the arm's strip leaves the other arms' strips, at most half the edge
+(the whole one towards an end; a dead end barely longer than the junction goes to it whole).  Nodes joined by
+an edge shorter than their widest half-widths together, or shorter than the reaches their junctions want along
+it (fillet tangents and needle cuts on the first segments), make one junction (two crossings a step apart, a
+staggered junction, crossings at shallow angles): its arms' polylines begin behind their nodes so that their
+sides reach across, sorted about the nodes' centre.  Each edge's strip (a quad per segment with the widths at
+its ends, a round join on the outer side of each bend, a round cap at a dead end when Options::round_ends) is
+cut straight across at the mouths: the part between them is the edge's piece, the parts from the nodes to the
+mouths go with the junction, and so do the whole strips of a cluster's short edges.  Piece of edge e = its part
+minus the parts of the edges before it; piece of junction n = its polygon with its arms' parts, minus the
+edges' pieces (an edge keeps its strip where a junction's corner reaches past a mouth) and the junctions before
+it (region's exact Boolean operations).  So junctions and edges meet edge to edge at the mouths, no two pieces
+overlap, together they are the union, and a bend through a joint (two lines meeting end to end) is a join, not
+a junction.  A hole in a piece smaller than Options::min_area that no other piece fills is filled, and the
+slits rounding can leave (a boundary out to a point and straight back) are removed from every contour.
+
+Blocks are region's decomposition of [region, street area]: every piece of land with its boundary marks,
+mapped back to the street piece and its Facing.  Parcels are laid out along the fronts of each block (see
+parcels.rs): rays square to the front, ending in the middle between opposite fronts, corners resolved like
+Vanegas' beta strips, overlaps and gaps resolved by one decomposition with the block, and at the end no parcel
+left with a sharp tip, a narrow place or too little area (cut off and given to a neighbour or to yard land).
+
+Deterministic like the rest of geom: + - * / and correctly rounded square roots in f64, sin / cos / atan2
+from the portable math, sorting with unique keys, no unordered containers, the topology on integers.
+Messages are German, like the crate's errors.
+```
+
+- **`type Pt = [f64; 2]`**
+  a point in metres (x east, y north)
+
+```rust
+/// the narrowest line width (metres); thinner lines are left out with an Issue
+MIN_WIDTH: f64 = 0.01
+/// the widest line (metres)
+MAX_WIDTH: f64 = 1000.0
+/// the most points of all lines together
+MAX_POINTS: usize = 1 << 20
+/// The narrowest tip of land (metres) a junction leaves between two streets meeting at less than 60 degrees: where
+/// their edges would meet in a needle (or a fillet narrower than this rounds them), the junction cuts across where
+/// the land between them is this wide.
+MIN_LAND_TIP: f64 = 4.0
+```
+
+- **`struct Line`**
+  A centre line: a street, a lane, a path, a river.  `width` is the full width (both sides); `widths`, when not
+  empty, one per point instead (linear between them).  `radius`: the corners where this line meets another are
+  rounded by the smaller of the two radii.  `closed`: the last point joins the first (a ring road).
+  - `points: Vec<Pt>`
+  - `width: f64`
+  - `widths: Vec<f64>`
+  - `radius: f64`
+  - `closed: bool`
+
+**`impl Line`**
+
+- **`fn new(points: Vec<Pt>, width: f64) -> Line`**
+  an open line of one width, sharp corners
+- **`fn with_radius(mut self, radius: f64) -> Line`**
+  the same with a corner radius
+- **`fn with_widths(mut self, widths: Vec<f64>) -> Line`**
+  the same with a width per point
+- **`fn ring(mut self) -> Line`**
+  the same, closed
+
+- **`struct Options`**
+  How a network is noded and drawn.
+  - `snap: f64` -- an open end this near another line (metres) moves onto it: a near miss becomes a junction, an end
+    that overshoots a little is pulled back; 0: only exact contact counts
+  - `tolerance: f64` -- how far an arc's chords may stray from it (metres): the fillets, joins and caps
+  - `round_ends: bool` -- dead ends rounded (a half circle) instead of cut square
+  - `min_area: f64` -- land pieces smaller than this (square metres) are reported (Issue::TinyBlock), not returned as blocks
+
+- **`enum Bad`**
+  What was wrong with a line that was left out.
+  - `Width` -- the width is not a number in MIN_WIDTH..=MAX_WIDTH
+  - `Widths` -- `widths` is not empty and has not one width per point
+  - `Radius` -- the radius is negative or not finite
+  - `Point` -- a coordinate is not finite
+
+- **`enum Issue`**
+  What building a network, its street areas or its blocks repaired, reduced or left out.
+  - `BadLine { line: u32, why: Bad }` -- a line was left out
+  - `ZeroLength { line: u32 }` -- a line without length (fewer than two distinct points) was left out
+  - `Snapped { line: u32, end: bool, from: Pt, to: Pt }` -- an end of a line (`end`: the last point, else the first) moved onto another line
+  - `Overlap { lines: [u32; 2], at: Pt }` -- two lines lie on each other along a stretch; the stretch belongs to the first
+  - `RadiusReduced { node: u32, radius: f64 }` -- the corner radius at a node had to shrink for lack of room (the smallest radius used there)
+  - `TinyBlock { at: Pt, area: f64 }` -- a piece of land smaller than Options::min_area
+  - `CoveredFace { face: u32 }` -- a bounded face of the graph without land: the streets cover it
+
+**`impl Issue`**
+
+- **`fn message(&self) -> String`**
+  the issue in words (German)
+
+- **`enum NodeKind`**
+  What a node is.
+  - `End` -- a dead end: one arm
+  - `Joint` -- two arms: one line ends where another begins, or the node of a closed line without crossings
+  - `Junction` -- three or more arms, at most one line passing through (a T, a Y, lines meeting at their ends)
+  - `Crossing` -- two or more lines passing through
+
+- **`struct Arm`**
+  An arm of a node: the edge and whether it starts at the node (else it ends there).
+  - `edge: u32`
+  - `out: bool`
+
+- **`struct Node`**
+  A node of the network.
+  - `point: Pt`
+  - `kind: NodeKind`
+  - `arms: Vec<Arm>` -- counter-clockwise by the direction the edges leave in, from east
+  - `lines: Vec<u32>` -- the lines with an arm here, rising
+
+- **`struct Edge`**
+  An edge: the piece of a line between two nodes, in the line's direction.
+  - `line: u32`
+  - `from: u32`
+  - `to: u32`
+  - `points: Vec<Pt>`
+  - `widths: Vec<f64>` -- the full width at each point
+  - `start: f64` -- where it starts and ends along its line (metres from the line's first point; on a closed line the end may
+    pass the line's length)
+  - `end: f64`
+  - `length: f64`
+  - `radius: f64`
+
+- **`struct Face`**
+  A bounded face of the planar graph: its boundary counter-clockwise as (edge, along the edge's direction), its
+  area (between the centre lines) and the outer boundaries of the parts of the network inside it.
+  - `boundary: Vec<(u32, bool)>`
+  - `area: f64`
+  - `holes: Vec<Vec<(u32, bool)>>`
+
+- **`struct Network`**
+  The planar graph of a set of centre lines (Network::build).
+  - `nodes: Vec<Node>`
+  - `edges: Vec<Edge>`
+  - `faces: Vec<Face>`
+  - `issues: Vec<Issue>`
+  - `options: Options`
+  - `lines: u32` -- the number of lines it was built from
+
+- **`enum Owner`**
+  What a street piece belongs to.
+  - `Edge(u32)`
+  - `Node(u32)`
+
+- **`enum Facing`**
+  What a boundary edge of a street piece or a block lies on.
+  - `Side { line: u32, edge: u32, left: bool }` -- the side of a street: its line, the edge, left or right of the edge's direction
+  - `End { line: u32, edge: u32 }` -- the square or round end of a street at a dead end
+  - `Corner { node: u32, lines: [u32; 2] }` -- the corner of a junction between two of its arms (the fillet)
+  - `Seam(Owner)` -- inside the street area: the seam to another piece (a junction's mouth)
+  - `Outline` -- the outline of the region (blocks)
+  - `Other` -- something else
+
+**`impl Facing`**
+
+- **`fn line(&self) -> Option<u32>`**
+  the line of a street side or end
+- **`fn is_front(&self) -> bool`**
+  a street's side, end or corner: where a parcel has its front
+
+- **`struct Piece`**
+  A piece of the street area: outer contours counter-clockwise, holes clockwise, and per contour what each edge
+  (from point i to point i + 1) faces.
+  - `owner: Owner`
+  - `contours: Vec<Vec<Pt>>`
+  - `facing: Vec<Vec<Facing>>`
+  - `area: f64`
+
+- **`struct Streets`**
+  The street area of a network (Network::streets): pieces that do not overlap.
+  - `pieces: Vec<Piece>`
+  - `issues: Vec<Issue>`
+
+- **`struct Block`**
+  A block: land between streets, outer contour counter-clockwise first, holes clockwise; per contour what each
+  edge faces.  `face`: the face of the graph it lies in; `outline`: it touches the region's outline.
+  - `contours: Vec<Vec<Pt>>`
+  - `facing: Vec<Vec<Facing>>`
+  - `face: Option<u32>`
+  - `area: f64`
+  - `outline: bool`
+
+- **`struct Blocks`**
+  The blocks of a network and what was too small for one.
+  - `blocks: Vec<Block>`
+  - `issues: Vec<Issue>`
+
+- **`struct ParcelOptions`**
+  How a block is cut into parcels.
+  - `min_width: f64` -- the range of front widths (metres)
+  - `max_width: f64`
+  - `max_depth: f64` -- the deepest a parcel reaches from its front (metres; an old town's plots are 20 to 40 m deep); f64::INFINITY:
+    always to the middle of the block (or to the outline of an open one)
+  - `seed: u64` -- the widths are drawn from this seed (the same seed, the same parcels)
+  - `corner_turn: f64` -- a front that turns by more than this (degrees, towards the block) is a corner: a corner parcel takes it
+  - `min_rest: f64` -- with a finite depth, land left behind the parcels from this area on (square metres) stays yard land
+    (Parcels::rest); smaller gaps join the parcel next to them.  (Every parcel also gets at least min(3 m,
+    min_width / 2) between facing edges, convex corners of PARCEL_MIN_ANGLE and min_width² / 4 in area.)
+
+- **`struct Front`**
+  A stretch of a parcel's boundary on a street: what it faces, its points, its length.
+  - `facing: Facing`
+  - `points: Vec<Pt>`
+  - `length: f64`
+
+- **`struct Parcel`**
+  A parcel: its contours (outer counter-clockwise first), its fronts in order along the block's boundary,
+  whether it takes a corner (fronts on two streets), whether a width had to leave the range, its area.
+  - `contours: Vec<Vec<Pt>>`
+  - `fronts: Vec<Front>`
+  - `corner: bool`
+  - `out_of_range: bool` -- its width along a street (a corner parcel: one of its two) lies outside the range: the run of front was
+    too short for the range, or too long for a whole number of widths in it
+  - `area: f64`
+
+**`impl Parcel`**
+
+- **`fn front_length(&self) -> f64`**
+  the length of its fronts along streets and corners
+
+- **`struct Parcels`**
+  The parcels of a block and the land behind them that no parcel takes (each an outer contour and holes).
+  - `parcels: Vec<Parcel>`
+  - `rest: Vec<Vec<Vec<Pt>>>`
+
+- **`struct Bridge`**
+  Where a street's centre line runs over water: the edge, its line, the water body (an index into the list
+  given), the points on the banks, their positions along the line, the span between them (metres along the
+  centre line), the street's width there and the deck (the street area over the water; a junction on the
+  water is not part of it).
+  - `edge: u32`
+  - `line: u32`
+  - `water: u32`
+  - `from: Pt`
+  - `to: Pt`
+  - `start: f64`
+  - `end: f64`
+  - `span: f64`
+  - `width: f64`
+  - `deck: Vec<Vec<Pt>>`
+
+- **`struct Nearest`**
+  The point of a network nearest to a given one: the edge, its line, the point, the distance, and where it lies
+  along the line.
+  - `edge: u32`
+  - `line: u32`
+  - `point: Pt`
+  - `distance: f64`
+  - `position: f64`
+
+- **`struct Components`**
+  The connected parts of a network: their number, the part of each node and of each edge (0, 1, ... in the
+  order of their first node).
+  - `count: u32`
+  - `of_node: Vec<u32>`
+  - `of_edge: Vec<u32>`
+
+### `geom/src/plan/area.rs`
+
+Source: [`lib/geom/src/plan/area.rs`](../../../lib/geom/src/plan/area.rs)
+
+```text
+area -- the street area of a network: a strip per edge (quads, round joins on the outer side of bends, round
+caps at dead ends on request), a junction polygon per node of three or more arms (mouths, fillets, sharp
+corners, chamfers, steps, round joins), and the pieces without overlaps through region's Boolean operations,
+each boundary edge with what it faces
+```
+
+**`impl Network`**
+
+- **`fn streets(&self) -> Result<Streets, Error>`**
+  The street area: a piece per junction (a node of three or more arms, or a cluster of them) and per edge,
+  none overlapping another; the junctions' pieces first, then the edges' in their order.  An edge's piece is
+  its strip between the mouths of the junctions at its ends, cut straight across there; a junction's piece is
+  its polygon with the parts of its arms' strips up to the mouths (and the strips of a cluster's short
+  edges), less what the edges' pieces and the junctions before it take.  Err only when region's limits are
+  exceeded.
+
+**`impl Streets`**
+
+- **`fn locate(&self, p: Pt) -> Option<usize>`**
+  the piece that holds `p` (inside or on its boundary; the first by index)
+- **`fn touching(&self, contours: &[Vec<Pt>], tol: f64) -> Vec<usize>`**
+  the pieces within `tol` of a region given by contours, rising
+- **`fn outline(&self) -> Result<Vec<Vec<Pt>>, Error>`**
+  the whole street area as one region (outer contours counter-clockwise, holes clockwise)
+- **`fn area(&self) -> f64`**
+  the street area in square metres
+- **`fn piece_of(&self, owner: Owner) -> Option<usize>`**
+  the piece of an edge or of a junction
+
+### `geom/src/plan/blocks.rs`
+
+Source: [`lib/geom/src/plan/blocks.rs`](../../../lib/geom/src/plan/blocks.rs)
+
+```text
+blocks -- the land between the streets: region's decomposition of [region, street area], every piece of land with
+what each boundary edge faces (back through the marks to the street piece), the face of the graph it lies in
+```
+
+**`impl Streets`**
+
+- **`fn blocks(&self, net: &Network, region: Option<&[Vec<Pt>]>) -> Result<Blocks, Error>`**
+  The blocks: every piece of land between the streets, inside `region` (closed contours, non-zero) or,
+  without one, inside the bounded faces of the network.  A block's outer contour comes first; `outline`
+  says it reaches the region's outline.  Land under Options::min_area is reported (Issue::TinyBlock),
+  slivers of rounding (under 1e-4 m², or thinner than a millimetre on average) are dropped silently, and
+  a bounded face without land is reported (Issue::CoveredFace).
+
+### `geom/src/plan/net.rs`
+
+Source: [`lib/geom/src/plan/net.rs`](../../../lib/geom/src/plan/net.rs)
+
+```text
+net -- the planar graph of centre lines: cleaning, snapping near misses, noding on region's grid (exact), nodes,
+edges along the lines, arms sorted by exact angles, faces as cycles with exact areas, holes; and the queries
+on the graph (nearest point, components, dead ends)
+```
+
+**`impl Network`**
+
+- **`fn build(lines: &[Line], options: &Options) -> Result<Network, Error>`**
+  The planar graph of `lines`.  Lines that cannot be used are left out with an Issue (and keep their
+  index); Err only beyond the limits (MAX_POINTS) or for options that are not numbers.
+- **`fn nearest(&self, p: Pt) -> Option<Nearest>`**
+  The point of the network nearest to `p` (None for an empty network).
+- **`fn distance(&self, p: Pt) -> f64`**
+  the distance from `p` to the nearest centre line (infinity for an empty network)
+- **`fn components(&self) -> Components`**
+  the connected parts
+- **`fn dead_ends(&self) -> Vec<u32>`**
+  the nodes with one arm (dead ends), rising
+- **`fn line_length(&self, line: u32) -> f64`**
+  the length of a line as it is in the network (its edges together; 0 for a line left out)
+
+### `geom/src/plan/parcels.rs`
+
+Source: [`lib/geom/src/plan/parcels.rs`](../../../lib/geom/src/plan/parcels.rs)
+
+```text
+parcels -- a block cut into parcels along its street fronts
+
+Each boundary loop of the block (the outer contour and the holes; the block lies on the left of each) is cut
+into elements: runs of front edges (a street's side or end), corners (a junction's fillet, or a vertex where
+the front turns towards the block by more than ParcelOptions::corner_turn), bends (where it turns away from
+the block by more, round a dead end's corners: the runs end there, each parcel square to its own edge, the
+wedge between them goes to a neighbour or stays yard) and blank stretches (the region's outline, anything
+else).  A corner gets a corner parcel with a width from the range on each street beside
+it; the rest of each run is cut into widths from the range (drawn from the seed, scaled to fill the run
+exactly; a run too short for the range goes to the corner parcels next to it, or is one parcel).
+
+The side of a parcel is a ray from its split point into the block, across the front (at a vertex the
+bisector of the two edges).  The ray ends in the middle between its front and an opposite one (a front edge
+whose direction into the block differs by more than about 110 degrees from the parcel's: where the ray is as
+far from that edge, its line or its ends, as from its own front), where it hits a blank edge or the boundary, at
+ParcelOptions::max_depth, or where it meets the other side ray of its parcel.  Between two opposite fronts
+this is the straight skeleton's middle line (also inside an acute corner, a triangle, a ring); fronts at
+about a right angle do not stop each other: their parcels overlap behind the corner parcel and the overlap
+goes to the corner parcel, then to the parcels of the longer run (the "beta strips" of Vanegas et al., 2012,
+which keep parcel sides square to the street instead of the skeleton's diagonal from the corner; the longer
+side of a block gets the deep parcels, the shorter side's parcels end at their backs).  Rather than the
+event simulation of a straight skeleton (fragile with parallel edges and simultaneous events), this needs
+only distances along rays and is local and deterministic.
+
+Each parcel is then the polygon of its front, its two rays and its back: the ends of more rays along its front
+(about every third of the smallest width; a corner parcel: the line between its two ray ends, or the point
+where they meet), so that the back follows the depth or the middle line.  These candidates
+and the block go through one decomposition: a face outside the block is dropped, a face covered by several
+candidates goes to a corner parcel, else to the one of the longer run, else to the nearer front; a face
+covered by none (land the rays did not reach) joins the parcel it shares the longest boundary with, or with a
+finite depth from ParcelOptions::min_rest on stays yard land (Parcels::rest); a thin spike left inside (under
+0.75 m wide on average) goes to the parcel it shares the most boundary with.  A scrap of front narrower than
+half the smallest width makes no parcel of its own.  So every parcel lies in its block and no two overlap.
+
+Last, no parcel may be a spike, a needle or a strip (tidy): a parcel needs at least min(3 m, half the smallest
+width) between any two of its edges that face each other across it, convex corners of at least
+PARCEL_MIN_ANGLE (20 degrees) and at least a quarter of the smallest width squared in area.  A sharp tip or a
+narrow place is cut off along a chord across it, where the parcel reaches that width (found by rays across the
+edge, walking away from the narrow side); a parcel too small, or one that eight cuts do not mend, goes whole.
+What is cut or taken goes to the neighbour it shares the longest boundary with, if that neighbour stays without
+a defect, else to the yard land; a parcel in several parts keeps the largest.  The tip of land a junction
+leaves (MIN_LAND_TIP, 4 m) is wider than that width, so a corner parcel there stays one.  At the very end each
+parcel's fronts are taken from what it holds (its edges on the block's front edges), and a parcel left without a
+front (land-locked behind neighbours that took its stretch) goes to a neighbour or the yard land like a defect.
+```
+
+- **`fn parcels(block: &Block, o: &ParcelOptions) -> Result<Parcels, Error>`**
+  Cut a block into parcels along its street fronts (the boundary edges facing a street's side, end or corner;
+  see the module comment of plan/parcels.rs for the rule).  Every parcel lies in the block, none overlaps
+  another, together with the rest they are the block.  A front width lies in the range unless a run of front
+  is too short for it (it then goes whole to one parcel, or to the corner parcels beside it); a corner parcel
+  has a width from the range on each of its two streets.  Err for a range or depth that are not numbers, or
+  beyond region's limits.
+
+*the last cleanup: no spikes, needles, strips*
+
+```rust
+/// The smallest inner angle (degrees) at a convex corner of a parcel; a sharper tip is cut off where the parcel is
+/// as wide as its smallest width.
+PARCEL_MIN_ANGLE: f64 = 20.0
+```
+
+### `geom/src/plan/util.rs`
+
+Source: [`lib/geom/src/plan/util.rs`](../../../lib/geom/src/plan/util.rs)
+
+```text
+util -- the small geometry of plan: vectors as [f64; 2], the location of a point in contours (exact), distances,
+arcs as chords, an interior point of a polygon, and the queries on polygons (area, distance, overlap)
+```
+
+- **`enum Location`**
+  Where a point lies in a region given by closed contours (outer contours and holes, filled where the winding
+  number is not 0).
+  - `Inside`
+  - `Boundary`
+  - `Outside`
+
+- **`fn locate(contours: &[Vec<Pt>], p: Pt) -> Location`**
+  The location of `p` in the contours (non-zero winding), decided exactly: on an edge is Boundary.
+
+- **`fn area(contours: &[Vec<Pt>]) -> f64`**
+  The area of contours: the sum of their signed areas (outer contours counter-clockwise count positive, holes
+  clockwise negative).
+
+- **`fn polygon_distance(a: &[Vec<Pt>], b: &[Vec<Pt>]) -> f64`**
+  The distance between two regions given by contours (0 when they overlap or touch): the nearest pair of
+  edges, or 0 when a point of one lies in the other.
+
+- **`fn touches(a: &[Vec<Pt>], b: &[Vec<Pt>], tol: f64) -> bool`**
+  whether two regions come within `tol` of each other (a parcel touches a street: tol a few centimetres)
+
+- **`fn overlap_area(a: &[Vec<Pt>], b: &[Vec<Pt>]) -> Result<f64, Error>`**
+  The area two regions share (each filled non-zero), through region's exact intersection.
+
+### `geom/src/plan/water.rs`
+
+Source: [`lib/geom/src/plan/water.rs`](../../../lib/geom/src/plan/water.rs)
+
+```text
+water -- where streets cross water: each edge's centre line clipped to each water body (its crossings with the
+water's boundary decided exactly, the pieces between them classified by their middle points), the span along
+the line, the points on the banks, and the deck: the edge's street piece over the water
+```
+
+- **`fn bridges(net: &Network, streets: &Streets, water: &[Vec<Vec<Pt>>]) -> Result<Vec<Bridge>, Error>`**
+  The bridges: for every water body (closed contours, filled non-zero; a river given as a line becomes one
+  through `Network::build(..).streets()?.outline()`) and every edge, each stretch of the edge's centre line over
+  the water.  In the order of the water bodies, then the edges, then along each edge.
+
 ### `geom/src/region.rs`
 
 Source: [`lib/geom/src/region.rs`](../../../lib/geom/src/region.rs)
@@ -84741,6 +87955,490 @@ ROCK: usize = 3
 - **`fn noise2(x: f64, z: f64, seed: u32) -> f64`**
   value noise on the integer lattice, -1 .. 1, faded between the four corners
 
+### `geom/src/bvh.rs`
+
+Source: [`lib/geom/src/bvh.rs`](../../../lib/geom/src/bvh.rs)
+
+```text
+bvh -- (GAME2 wave 2c) a bounding volume hierarchy over a mesh's triangles for skin.rs: whether a segment
+crosses the surface (is a bone visible from a point) and the closest point of the surface (weights carried
+from one mesh to another).  Built by splitting at the median of the triangles' middles along the longest axis
+of their box (sorted with the triangle as the tie-break), so the tree and every answer are the same on every
+target.
+```
+
+**`impl crate::Mesh`**
+
+- **`fn closest_points(&self, points: &[Vec3]) -> Vec<(Vec3, Vec3, f64)>`**
+  (GAME2 wave 4b, follow-up) for each point the closest point of the mesh's surface: (that point, the outward normal of
+  its triangle (from the winding), the distance).  One hierarchy for all points; ties go to the lower triangle, so the
+  answers are the same on every target.  Empty for a mesh without triangles
+
+### `geom/src/subdiv.rs`
+
+Source: [`lib/geom/src/subdiv.rs`](../../../lib/geom/src/subdiv.rs)
+
+```text
+subdiv -- (GAME2 wave 2c) subdivision surfaces for shaped forms: a cage of polygons (points, faces of three or
+more corners, a UV per corner, a tag per face, sharpness on edges) refined by Catmull-Clark with sharp and
+semi-sharp creases (DeRose, Kass and Truong 1998, the rules of OpenSubdiv without Chaikin's averaging: an edge
+of sharpness s is sharp for floor(s) levels, a fraction blends the smooth and the sharp rule, its children
+carry s - 1), boundaries as infinitely sharp creases whose corners (points of one face) stay where they are,
+and UV interpolated linearly in every face (seams stay seams).  limit() puts the points of an all-quad cage
+onto the limit surface; to_mesh() / to_mesh_tag() make triangle meshes with normals shared across every edge
+but the infinitely sharp ones (the normals are those of the whole surface, so the parts of two tags meet
+without a seam in the light).
+
+The builders are what a script models with: a box of quads, a sheet, a loft through rings with caps (a pole, a
+polygon, a grid), a lathe; extrude a region of faces along steps (box modelling: arms, legs and fingers out of a
+body), solidify a sheet into a shell with a rim, soft moves and scales of the points near a centre; transform,
+merge, weld, select faces by a box, tag them, crease edges by a box or along the border of a tag.
+
+Deterministic like the rest of the crate: + - * / and the correctly rounded square root, sums in a fixed order,
+sorting with unique keys, no hash maps.
+```
+
+```rust
+/// Sharpness at and above this is infinite: the crease never decays and normals split across it (stored as
+/// `f64::INFINITY`).
+SHARP: f64 = 10.0
+/// The most levels of one [`Cage::subdivide`].
+MAX_LEVELS: usize = 6
+/// The most faces a cage may have, a subdivided one included.
+MAX_FACES: usize = 1 << 22
+```
+
+- **`struct Crease`**
+  A crease: the edge between points `a` &lt; `b` and its sharpness (above 0; infinite at [`SHARP`] and above).
+  - `a: u32`
+  - `b: u32`
+  - `sharpness: f64`
+
+- **`enum Cap`**
+  How a loft closes an end of rings that are loops.
+  - `None` -- left open (a boundary)
+  - `Pole(f64)` -- a fan of triangles to a point at the ring's middle, moved outward by the value (metres)
+  - `Point(Vec3)` -- a fan of triangles to this point
+  - `Ngon` -- one polygon of all the ring's points
+  - `Grid(usize, f64)` -- a grid of quads a x b where the ring has 2 (a + b) points; its inner points lie on the Coons patch of the
+    ring, moved outward by up to the value in the middle (a dome)
+
+- **`struct Step`**
+  One step of [`Cage::extrude`]: the new ring is the region's boundary loop, scaled about the loop's middle by
+  `scale` along the world axes, turned by `twist` degrees about the path and by the rotation that carries the
+  region's normal into the path's direction, and moved to the loop's middle plus `offset`.
+  - `offset: Vec3`
+  - `scale: Vec3`
+  - `twist: f64`
+
+- **`struct Cage`**
+  A polygon mesh for subdivision: points, faces (corners of face `f` are `corners[starts[f] .. starts[f + 1]]`,
+  counter-clockwise from outside), a UV per corner, a tag per face (what it becomes: a material, a garment) and
+  creases (sorted by `(a, b)`, one per edge).  Every point is a corner of some face; every edge has one or two
+  faces, two in opposite directions; the faces around a point form one fan.
+  - `points: Vec<Vec3>`
+  - `starts: Vec<u32>`
+  - `corners: Vec<u32>`
+  - `uvs: Vec<[f64; 2]>`
+  - `tags: Vec<u32>`
+  - `creases: Vec<Crease>`
+
+**`impl Cage`**
+
+- **`fn new(points: Vec<Vec3>, faces: &[Vec<u32>]) -> Result<Cage, Error>`**
+  A cage of points and faces (lists of point indices, counter-clockwise from outside), UV 0, tag 0, no
+  creases; Err for a face of fewer than three corners or a repeated point, an index out of range, a point no
+  face uses, an edge of more than two faces or two faces running the same way along it, a point where two fans
+  of faces meet.
+- **`fn face_count(&self) -> usize`**
+  the number of faces
+- **`fn face(&self, f: usize) -> &[u32]`**
+  the corners of face `f`
+- **`fn face_center(&self, f: usize) -> Vec3`**
+  the mean of face `f`'s points
+- **`fn face_normal_sum(&self, f: usize) -> Vec3`**
+  the area-weighted normal of face `f` (Newell's sum, half its length is the area of a planar face)
+- **`fn bounds(&self) -> Option<Aabb>`**
+  the box around every point, None for no points
+- **`fn sharpness(&self, a: u32, b: u32) -> f64`**
+  the sharpness of the edge between points `a` and `b` (0 without a crease)
+- **`fn validate(&self) -> Result<(), Error>`**
+  whether the arrays fit together and the cage is a manifold (see [`Cage::new`])
+- **`fn subdivide(&self, levels: usize) -> Result<Cage, Error>`**
+  `levels` levels of Catmull-Clark (0 ..= [`MAX_LEVELS`]); after the first every face is a quad
+- **`fn limit(&self) -> Result<Cage, Error>`**
+  The points moved onto the limit surface (the masks of Halstead et al.: (n² v + 4 Σ e + Σ d) / (n (n + 5))
+  for a smooth point of valence n, (e₁ + 4 v + e₂) / 6 on a crease, corners stay).  Err unless every face is
+  a quad (subdivide once first).  Edges count as sharp when their sharpness is above 0.
+- **`fn to_mesh(&self) -> Result<Mesh, Error>`**
+  the triangle mesh of every face (see [`Cage::to_mesh_where`])
+- **`fn to_mesh_tag(&self, tag: u32) -> Result<Option<Mesh>, Error>`**
+  the triangle mesh of the faces of tag `tag` (None when it has none)
+- **`fn to_mesh_where(&self, keep: impl Fn(u32) -> bool) -> Result<Mesh, Error>`**
+  The triangle mesh of the faces whose tag passes `keep`: the points are the topology (a UV seam does not open
+  it), each corner its face's UV, normals shared across every edge but the infinitely sharp ones and the
+  boundary, weighted by the triangles' angles and computed over the whole surface (two tags meet without a seam
+  in the light).
+- **`fn transformed(&self, a: &Affine) -> Cage`**
+  The cage mapped by `a` (a map that mirrors turns every face round, so they stay outward)
+- **`fn flipped(&self) -> Cage`**
+  every face's corners in the other order (inside out)
+- **`fn merge(cages: &[&Cage]) -> Result<Cage, Error>`**
+  The cages as one (points, faces and creases of each after those before; parts stay apart until welded).
+- **`fn weld(&self, tolerance: f64) -> Result<Cage, Error>`**
+  Points at the same place joined into one (bit-equal for `tolerance` 0, else within `tolerance` on every axis,
+  through chains): a half and its mirror image welded along the plane between them are one surface.  A face
+  whose corners fall together loses the repeated ones (and goes with fewer than three); creases of edges that
+  join keep the larger sharpness.  Err when the result is no manifold.
+- **`fn faces_in(&self, b: &Aabb) -> Vec<u32>`**
+  the faces whose middle lies in `b` (bounds included), in order
+- **`fn faces_tagged(&self, tag: u32) -> Vec<u32>`**
+  the faces of tag `tag`, in order
+- **`fn tagged(&self, faces: &[u32], tag: u32) -> Result<Cage, Error>`**
+  the cage with these faces tagged `tag`; Err for a face out of range
+- **`fn creased(&self, pick: impl Fn(u32, u32) -> Option<f64>) -> Cage`**
+  the cage with the sharpness of every edge `pick(a, b)` chooses set (0 removes a crease, [`SHARP`] and above
+  is infinite)
+- **`fn crease_in(&self, b: &Aabb, sharpness: f64) -> Cage`**
+  every edge with both points in `b` creased with `sharpness`
+- **`fn crease_border(&self, tag: u32, sharpness: f64) -> Result<Cage, Error>`**
+  every edge between a face of tag `tag` and a face of another tag creased with `sharpness` (the border of a
+  garment, a cuff)
+- **`fn soft_move(&self, center: Vec3, radius: f64, offset: Vec3) -> Cage`**
+  The points near `center` moved by `offset` times a smooth falloff of their distance d: (1 - (d / radius)²)²
+  inside `radius`, 0 outside (a soft brush: a nose, a cheek, a sag)
+- **`fn soft_scale(&self, center: Vec3, radius: f64, scale: Vec3) -> Cage`**
+  The points near `center` scaled about it by `scale` (per axis), blended with the same falloff as
+  [`Cage::soft_move`]
+- **`fn extrude(&self, faces: &[u32], steps: &[Step], side_tag: Option<u32>, cap: Cap) -> Result<Cage, Error>`**
+  Extrude a region of faces (one piece without holes, inside the surface): its boundary loop is copied once
+  per step and the copies joined by quads (tagged `side_tag`, else as the region's first face); the region's
+  faces move to the last copy, carried with it (their inner points too), or, with `cap` a [`Cap::Grid`], are
+  replaced by a new grid of quads there (fingers out of a palm).  A step's ring is the loop scaled about the
+  loop's middle along the world axes, twisted about the path, turned with the path from the region's normal
+  (rotation-minimising frames) and moved by its offset from the loop's middle.
+- **`fn subset(&self, faces: &[u32]) -> Result<Cage, Error>`**
+  Only the faces `faces` (in their order), the points they use numbered again in order, the creases between them
+  kept: a piece of a surface to build on (hair from a head, a garment from a body).  Err for a face out of range or
+  none.
+- **`fn offset(&self, distance: f64) -> Cage`**
+  Every point moved by `distance` along its normal (the sum of its faces' Newell normals): a layer over a surface
+  (cloth over a body, hair over a head); negative moves inward
+- **`fn solidify(&self, thickness: f64, rim_sharpness: f64) -> Result<Cage, Error>`**
+  A shell of a sheet: the faces again, `thickness` behind them (along the points' normals, inward), turned
+  round, and a rim of quads along every boundary edge joining the two; the rim's edges creased with
+  `rim_sharpness` (0: none) so the edge of a garment or a brim stays crisp.  A closed cage gives two nested
+  shells.
+- **`fn cuboid(w: f64, h: f64, d: f64, nx: usize, ny: usize, nz: usize) -> Result<Cage, Error>`**
+  A box w x h x d (x, y, z) of quads, nx x ny x nz across its faces, standing on y = 0, centred over the
+  origin (as geom's box); UV in metres by face as [`Mesh::uv_box`] projects them.  The grid's coordinates are
+  symmetric about the middle bit for bit (a half and its mirror image weld).
+- **`fn sheet(w: f64, d: f64, nx: usize, nz: usize) -> Result<Cage, Error>`**
+  A sheet w x d on y = 0 facing +Y, nx x nz quads, centred over the origin, UV (x, -z) in metres; open (its
+  border is a boundary).
+- **`fn loft(rings: &[Vec<Vec3>], loops: bool, start: Cap, end: Cap) -> Result<Cage, Error>`**
+  A loft through `rings` (each a list of points, all of one length): quads between neighbouring rings; `loops`:
+  each ring closes on itself (a tube), else the rings are open lines (a strip with a boundary).  The faces
+  point outward: rings are taken counter-clockwise about the path (the way from the first ring's middle to the
+  last's), turned round otherwise.  Ends of loops close with `start` and `end`.  UV in metres: u along the
+  rings (their mean length), v along the path; the caps projected onto their plane.
+- **`fn lathe(profile: &[[f64; 2]], segments: usize) -> Result<Cage, Error>`**
+  A lathe: the profile `[[radius, y], ...]` turned about the Y axis in `segments` steps, as rings of a loft; a
+  first or last point on the axis (radius 0) closes that end with a pole there, otherwise the end stays open.
+
+**`impl Mesh`**
+
+- **`fn soft_move(&self, center: Vec3, radius: f64, offset: Vec3) -> Mesh`**
+  The vertices near `center` moved by `offset` times the falloff of [`Cage::soft_move`] (a sagging ridge, a
+  leaning wall); normals computed again within their smoothing groups
+
+### `geom/src/skin.rs`
+
+Source: [`lib/geom/src/skin.rs`](../../../lib/geom/src/skin.rs)
+
+```text
+skin -- (GAME2 wave 2c) skin weights from a skeleton: per vertex up to four joints whose weights sum to 1,
+smooth across the surface.  The method is the bone heat of Baran and Popović ("Automatic Rigging and Animation of
+3D Characters", 2007), as Blender's automatic weights use it: each bone is a heat source for the points it is the
+nearest visible bone of (the segment from the point to the bone crosses no triangle), with a strength c / d² for
+the distance d, and the heat spreads over the surface: (K + M H) w_b = M H p_b with the cotangent stiffness K
+(weights clamped to a small positive floor, an M-matrix), the lumped areas M, the strengths H and p_b = 1 where b
+is the nearest bone (shared on exact ties).  Every w_b lies in [0, 1] and they sum to 1 at every point (K has the
+constant in its kernel), joints blend over a width that follows the thickness of the limb, and parts of the
+surface that touch a bone only through another part (the inner thigh and the other leg) do not take its weight.
+Solved per bone by conjugate gradients with a Jacobi preconditioner, a fixed order of every sum: the same bits on
+every target.  Then per point the largest four (ties: the lower bone), normalised.
+
+Rules override it in a region of space (a box, a sphere): `only` keeps the heat and the weights to a list of bones
+(the jaw's region, a hand), `fixed` binds the points to one bone (an eyeball, a button).  transfer() carries the
+weights of one mesh to another by the closest point (a cap from the head, a waistcoat from the body: both then
+move as one); deform() applies matrices (linear blend skinning) for pictures and checks.  geom depends on rt only:
+the skeleton here is segments with parents; lib/anim drives the same bones by name.
+```
+
+```rust
+/// The most joints a vertex keeps (glTF's JOINTS_0 / WEIGHTS_0).
+MAX_INFLUENCES: usize = 4
+/// The most bones of a skeleton.
+MAX_BONES: usize = 1024
+```
+
+- **`struct Bone`**
+  A bone: a segment from `head` to `tail` (metres, in the pose the mesh was modelled in), its parent's index
+  (before it) and whether it takes weights (a root that only places the figure does not).
+  - `name: String`
+  - `parent: Option<usize>`
+  - `head: Vec3`
+  - `tail: Vec3`
+  - `deform: bool`
+
+- **`struct Skeleton`**
+  Bones in order, every parent before its children, names unique.
+  - `bones: Vec<Bone>`
+
+**`impl Skeleton`**
+
+- **`fn new(bones: Vec<Bone>) -> Result<Skeleton, Error>`**
+  Err for a parent after its child, a repeated or empty name, a point that is not finite, more than
+  [`MAX_BONES`]
+- **`fn find(&self, name: &str) -> Option<usize>`**
+  the index of the bone named `name`
+- **`fn transformed(&self, a: &Affine) -> Skeleton`**
+  the skeleton mapped by `a` (heads and tails)
+
+- **`enum Region`**
+  Where a rule applies.
+  - `All`
+  - `Box(Aabb)` -- bounds included
+  - `Sphere(Vec3, f64)` -- centre and radius
+
+**`impl Region`**
+
+- **`fn contains(&self, p: Vec3) -> bool`**
+
+- **`struct Rule`**
+  An override of the weights in a region: `only` (not empty) keeps the heat and the weights to these bones;
+  `fixed` binds the points to one bone with weight 1 (the heat around it then blends into it).
+  - `region: Region`
+  - `only: Vec<usize>`
+  - `fixed: Option<usize>`
+
+- **`struct Options`**
+  The options of [`weights`].
+  - `rules: Vec<Rule>` -- later rules win where regions overlap
+  - `influences: usize` -- joints per vertex, 1 ..= [`MAX_INFLUENCES`]
+  - `heat: f64` -- the heat constant c (Baran and Popović's 1): larger is sharper at the joints
+  - `min_weight: f64` -- weights below this go before the largest are normalised
+
+- **`struct Weights`**
+  Per vertex the joints (bone indices) and weights, the largest first, unused slots joint 0 weight 0; the weights
+  of a vertex sum to 1.
+  - `joints: Vec<[u16; 4]>`
+  - `weights: Vec<[f64; 4]>`
+
+**`impl Weights`**
+
+- **`fn of(&self, v: usize, b: usize) -> f64`**
+  the weight of bone `b` at vertex `v`
+- **`fn fingerprint(&self) -> u64`**
+  the weights as a whole (FNV-1a over the bits)
+- **`fn range(&self, from: usize, to: usize) -> Weights`**
+  the weights of the vertices [from, to) (a part of a merged mesh)
+
+- **`fn weights(mesh: &Mesh, skel: &Skeleton, opt: &Options) -> Result<Weights, Error>`**
+  Skin weights of `mesh` for `skel` (see the module comment); one entry per vertex (the vertices of a point get the
+  same).  Err without a deforming bone, for a rule's bone out of range or an influence count out of 1 ..= 4.
+
+- **`fn transfer(target: &Mesh, source: &Mesh, w: &Weights, influences: usize) -> Result<Weights, Error>`**
+  The weights of `source` (one entry per vertex) carried to `target` by the closest point of the source's surface
+  (the corners' weights blended by the barycentric weights there, the largest `influences` kept, normalised).
+
+- **`fn rigid(mesh: &Mesh, bone: usize) -> Weights`**
+  Every vertex bound to bone `bone` alone (a rigid part).
+
+- **`fn deform(mesh: &Mesh, w: &Weights, mats: &[Affine]) -> Result<Mesh, Error>`**
+  Linear blend skinning: each vertex moved by the weighted sum of its joints' matrices (`mats[b]`: the bone's pose
+  after the inverse of its rest), the normal by their linear parts, normalised.  Err when the counts differ or a
+  joint has no matrix.
+
+- **`fn bone_distance(p: Vec3, b: &Bone) -> f64`**
+  the distance of a point to a bone's segment (for checks and tools)
+
+### `geom/src/shape.rs`
+
+Source: [`lib/geom/src/shape.rs`](../../../lib/geom/src/shape.rs)
+
+```text
+shape -- (GAME2 wave 2c) more operations for shaped forms on meshes: copies along a path (tiles along a ridge,
+railings, spokes on a rim, setts along a kerb's curve), an irregular jitter of the points (hewn stones, crooked
+beams), a bend about an axis (a sagging beam, a curved mudguard) and the profiles game 2's models ask for
+(an ellipse, a moulding's cyma).  Deterministic as the rest: the jitter hashes the point's number and a seed.
+```
+
+**`impl Mesh`**
+
+- **`fn along(&self, path: &[Vec3], count: usize, up: Vec3) -> Result<Mesh, Error>`**
+  `count` copies placed at equal distances along the polyline `path` (the first at its start, the last at its
+  end; one copy: the middle), each turned so its +X runs along the path and its +Y stays as near `up` as the
+  path allows (its +Z across), then moved there.  Err for fewer than two path points, a path without length, a
+  count of 0 or too many triangles.
+- **`fn jitter(&self, amount: f64, seed: u64) -> Mesh`**
+  Every point moved by up to `amount` metres in each axis, a hash of its number and `seed` (the vertices of a
+  point move together, so hard edges stay closed); normals computed again within their groups.  A hewn stone, a
+  crooked beam: jitter a subdivided box a little.
+- **`fn bend(&self, radius: f64) -> Result<Mesh, Error>`**
+  Bent about the Z axis: a point at x keeps its distance along X as an arc of the circle through the origin
+  with radius `radius` around (0, `radius`, 0) (a positive radius bends the ends up, a sag is negative); y
+  stays the distance from that arc.  Normals computed again.  Err for a radius of 0 or not finite.
+
+- **`fn ellipse(rx: f64, ry: f64, n: usize) -> Vec<[f64; 2]>`**
+  An ellipse of `n` points about the origin with half axes rx, ry (counter-clockwise, the first at +x).
+
+### `geom/src/fill.rs`
+
+Source: [`lib/geom/src/fill.rs`](../../../lib/geom/src/fill.rs)
+
+```text
+fill -- (GAME2 lettering) a plane region in triangles and as a solid: the faces that contours enclose (outer
+contours and holes, nested, overlapping, filled by a rule; region.rs decides the overlay) cut into pieces without
+holes, each piece into triangles (poly::triangulate, ear clipping), then extruded along Z into a closed solid whose
+front edge may be chamfered: the raised letters of a sign, a cut-out logo, a slab with openings.
+
+  Fill::new(contours, rule)          the region: its points, triangles, pieces and boundary
+  fill.inset(width)                  the points with the boundary moved inward by width (mitred corners)
+  fill.extrude(depth, bevel, smooth) the closed solid from z = 0 to z = depth, the front edge chamfered at 45 degrees
+
+How a region with holes becomes triangles: region::decompose gives its faces; a face that keeps a hole gets a cutter,
+a vertical line through the middle of the hole from below the whole region to above it, and the decomposition runs
+again.  The line crosses the hole and the material around it above and below, so no piece keeps that hole; one that
+still has one (contours that touch or overlap in some other way) gets another cutter at another place, at most
+MAX_CUT_ROUNDS times.  Each piece's contour then goes to poly::triangulate.  Every input point keeps its bits; the
+points where a cutter crosses an edge lie on region.rs's grid (moved by at most half a step, 10^-9 of the extent).
+Points are shared where pieces meet (the same overlay vertex has the same bits), so the triangles of neighbouring
+pieces join without a gap and the solid is closed.
+
+The solid: the back face (z = 0) and the front face (z = depth) from the triangles, a wall along every boundary edge.
+With a chamfer the boundary points of the front face move inward by `bevel` (each corner on its mitre, at most
+MITRE_LIMIT times `bevel` from the corner, as a sign maker's router would leave it), the walls end `bevel` below the
+front and a band at 45 degrees joins them to it; the front face is cut into triangles again from the moved points.
+An inset that does not fit (an edge that turns round, a piece that crosses itself: a stroke thinner than twice the
+chamfer) is an error that says so: the caller can take a smaller chamfer.  Normals smooth up to the given angle (the
+walls of a curve round, corners hard), UV by box projection in metres.
+
+Deterministic like the rest of the crate: + - * / and the correctly rounded square root (the unit normals of the
+inset), sorting with unique keys, ordered maps, no threads.
+```
+
+```rust
+/// the most rounds of cutting holes open before a region counts as one that cannot be cut into triangles
+MAX_CUT_ROUNDS: usize = 4
+/// a corner of the inset moves at most this many times the width (a sharp corner's mitre is shortened there)
+MITRE_LIMIT: f64 = 3.0
+```
+
+- **`struct Fill`**
+  A plane region in triangles: `points` (the input's points with their bits, and where cutters crossed edges),
+  `triangles` counter-clockwise over them, `pieces` (the region cut into parts without holes, each a counter-clockwise
+  contour of point indices; the triangles are theirs, piece after piece) and `boundary`, the region's edges (from,
+  to) with the region on their left, in the order of the pieces.
+  - `points: Vec<[f64; 2]>`
+  - `triangles: Vec<[u32; 3]>`
+  - `pieces: Vec<Vec<u32>>`
+  - `boundary: Vec<[u32; 2]>`
+
+```rust
+/// a triangle is a sliver when its height above its longest edge is below this fraction of that edge (a hundred times
+/// what Mesh::check counts as without area, so what the triangulation leaves passes the check with room)
+SLIVER_RATIO: f64 = 1e-7
+```
+
+**`impl Fill`**
+
+- **`fn new(contours: &[Vec<[f64; 2]>], rule: FillRule) -> Result<Fill, Error>`**
+  The region the contours enclose under `rule` (closed contours: the last point joins the first; outer
+  contours and holes in any order and direction, overlapping, touching), cut into triangles.  An empty region
+  gives an empty fill.  Err for a coordinate that is not finite, more edges than region.rs takes, or a region
+  that could not be cut into pieces without holes or into triangles.
+- **`fn inset(&self, width: f64) -> Result<Vec<[f64; 2]>, Error>`**
+  The points with the boundary moved inward by `width` (the region shrunk, as the front face of a chamfered
+  solid): a point on the boundary moves along the mitre of its two boundary edges (by `width` from each, a point
+  on a straight edge along its normal; a sharp corner at most MITRE_LIMIT times `width`), a point inside stays.
+  Err when that does not fit: two boundary contours touch in a point, an edge turns round, or a piece crosses
+  itself (a part of the region narrower than about twice the width).  `width` not above 0: the points as they are.
+- **`fn extrude(&self, depth: f64, bevel: f64, smooth_deg: f64) -> Result<Mesh, Error>`**
+  The region as a closed solid from z = 0 (the back) to z = `depth` (the front, facing +z), its front edge
+  chamfered at 45 degrees by `bevel` (0: square edges): normals smooth across edges flatter than `smooth_deg`
+  (0: flat), UV by box projection in metres.  An empty fill gives an empty mesh.  Err for a depth not above 0, a
+  chamfer not below the depth, or an inset that does not fit ([`Fill::inset`]).
+
+### `geom/src/simplify.rs`
+
+Source: [`lib/geom/src/simplify.rs`](../../../lib/geom/src/simplify.rs)
+
+```text
+simplify -- (GAME2 wave 4b) fewer triangles for levels of detail: half-edge collapses on the points of a mesh (its
+topology), chosen by the quadric error of Garland and Heckbert (1997), in passes as meshoptimizer's simplifier makes
+them.  A collapse moves a point onto a neighbour; every vertex of the point takes the matching vertex of the
+neighbour, so positions, normals and UV of what stays are the original's (no new values, nothing interpolated).
+
+  Point kinds      by the edges at a point: an edge of one triangle is a border, an edge whose two triangles use other
+                   vertices of its points (a UV seam, a hard edge) a seam, more than two triangles or both in one
+                   direction complex.  A point with no such edge and one vertex is free and may go to any neighbour; a
+                   point on two border edges slides along the border, one on two seam edges with two vertices along the
+                   seam (each of its vertices onto the one on its side); every other point (a corner of seams, a border
+                   meeting a seam, a fan, a cone's tip with a normal per face) stays where it is.  Options lock borders
+                   (meshes that meet another along their border: a material's part next to another's) or seams.
+  Error            each point's quadric: the planes of its triangles weighted by area, borders and seams with a plane
+                   across the edge (so a border or a seam keeps its line); the error of a collapse is the root of the
+                   summed quadric at the target over the summed area, metres; a pass collapses the cheapest first and
+                   stops at the target count or the largest error allowed.
+  Validity         the link condition on points (no edge of the result where none should be: the surface stays a
+                   surface, a closed one closed), no triangle turned by more than about 75 degrees or to nothing.
+  Pieces           connected pieces smaller than a size (the diagonal of their box) may go first, whole: at a distance
+                   a screw is nothing, and no collapse makes a box smaller.
+
+Deterministic: + - * / and the correctly rounded square root in f64, every sort with a unique key, no hashing; the
+same mesh and options give the same bits on every target.  deviation() measures what a simplification changed
+(the largest distance of samples of one surface from the other, through bvh.rs), for tests and for choosing the
+distance at which a level may show.
+```
+
+- **`struct Options`**
+  How a mesh is simplified: [`Options::new`] with the target, then the fields.
+  - `target: usize` -- stop when the mesh has this many triangles or fewer
+  - `max_error: f64` -- never make a collapse whose error is above this (metres); `f64::INFINITY`: the target alone decides
+  - `drop_below: f64` -- drop connected pieces whose box has a smaller diagonal than this (metres) before anything else; 0 keeps every piece
+  - `lock_border: bool` -- points on a border never move (true for meshes that meet another along their border); false: they slide along it
+  - `lock_seams: bool` -- points on a seam (UV, hard edge) never move; false: they slide along it
+
+**`impl Options`**
+
+- **`const fn new(target: usize) -> Options`**
+  down to `target` triangles, any error, every piece kept, borders and seams sliding along themselves
+
+- **`struct Simplified`**
+  What [`simplify`] made.
+  - `mesh: Mesh` -- the mesh: the vertices that stay, renumbered in the order the triangles first use them; points as they were
+  - `error: f64` -- the largest error of a collapse made (metres; 0 when none was made)
+  - `dropped: usize` -- pieces dropped for their size, and their triangles
+  - `dropped_triangles: usize`
+  - `collapses: usize` -- collapses made, passes over the mesh
+  - `passes: usize`
+
+- **`fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error>`**
+  `m` with fewer triangles (see the module header).  Err for a mesh whose arrays do not fit together.
+
+- **`fn deviation(a: &Mesh, b: &Mesh) -> f64`**
+  The largest distance (metres) from samples of `a`'s surface (its vertices, the middles of its edges and triangles) to
+  `b`'s surface; `deviation(a, b).max(deviation(b, a))` is the two-sided distance a simplification moved the surface
+  (sampled).  0 for an empty `a`, infinity for an empty `b`.
+
+- **`fn lod_chain(m: &Mesh, ratios: &[f64], o: &Options) -> Result<Vec<Simplified>, Error>`**
+  A chain of levels of detail of `m`: for each ratio in `ratios` (falling, each in (0, 1]: the share of `m`'s triangles a
+  level keeps) a simplification of the level before, with the options' other fields (`target` is set per level, the
+  errors add up: each level's error is the sum of the errors so far).  A level that could not get below the one before
+  ends the chain.
+
 ## netchan
 
 *Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network* -- crate root [`lib/netchan/src/lib.rs`](../../../lib/netchan/src/lib.rs)
@@ -84757,6 +88455,8 @@ netchan -- message channels for games (G7d, docs/TRANSPORT.md)
            poll() -> ServerEvent, send(id, payload) -> seq, send_reliable(id, message),
            disconnect(id), stats(id)
            (Windows, Linux, Apple: it needs netio's HTTP server)
+  Host::bind(addr, HostConfig): one UDP socket that accepts and connects; with a Server as
+           rendezvous (introduce) two players meet directly through their NATs, or relayed
   WebSocket::connect(url): one non-blocking client type for the browser and the desktop
   packet / conn / endpoint / seal / reliable / frag: the wire format, the sequence numbers and
            acks, the handshake, its keys, the reliable channel, the pieces of large unreliable
@@ -84769,10 +88469,13 @@ ordered over a WebSocket (the browser's only way, docs/GAME.md E8; wss:// encryp
 sequence number per packet and acks of the newest 33 received, so the netcode (G7e) learns
 which packets arrived over either.  Beside the packets, a reliable, ordered channel on both
 (send_reliable, reliable.rs): messages up to max_message (1 MiB), over UDP in chunks of a
-packet, resent until acknowledged, sent at a fixed pace.  Unreliable messages over one payload go
+packet, resent until acknowledged, paced by the congestion control below over UDP (at most
+reliable_bytes_per_s; a fixed pace with ServerConfig/ClientConfig::congestion off), over a
+WebSocket at that fixed pace.  Unreliable messages over one payload go
 in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 packets and bytes a second per connection, connections per server and per address, handshake
-answers a second, the reliable channel's message size, queue and pace.
+answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)
+counts what is in flight and paces the reliable channel to the network; send it only advises.
 
 Why a crate of its own and not netio: netio is not built for the browser and Android (plat had
 no sockets there), and the client side must run in the browser; the WebSocket client type
@@ -84811,6 +88514,99 @@ it at the same time; the transport has no game in it).
   - `Size` -- an empty payload, or one over the limit of the connection
   - `Backlog` -- more waits to be sent than the WebSocket's queue takes (WsOptions::max_unsent)
   - `NotConnected` -- not connected (yet, or any more)
+  - `Congested` -- the message would go past the congestion window (only with congestion_limits_send)
+
+### `netchan/src/cc.rs`
+
+Source: [`lib/netchan/src/cc.rs`](../../../lib/netchan/src/cc.rs)
+
+```text
+cc -- congestion control of a UDP connection (docs/TRANSPORT.md "Staukontrolle"), without I/O:
+NewReno as QUIC has it (RFC 9002 §7, Appendix B), with pacing (§7.7)
+
+  NewReno::new(mds, now)                 mds: the largest datagram (header, payload, tag)
+  cc.on_sent(bytes, paced, now, srtt_us) -> limited   a packet counted in flight (paced: the
+                                         reliable channel's, which takes the pacer's tokens); whether the window was what
+                                         limited the sender then (only such packets grow it)
+  cc.on_acked(bytes, full, limited)      an ack of a packet in flight (`full`: its full packet
+                                         number, seal::full_pn's, not a time)
+  cc.on_lost(bytes) / congestion(full, next) / persistent()   a packet declared lost, the window's
+                                         answer once per recovery period (by full numbers: `next`
+                                         the number the next packet gets), persistent congestion
+  cc.can_send(now, srtt_us, own)         the window has room (or `own`, the reliable channel's
+                                         bytes in flight, is under half of it) and the pacer a token
+  cc.state(srtt_us, min_rtt_us) -> Congestion   what the app may read (Conn::congestion)
+
+The window starts at min(10 x mds, max(14720, 2 x mds)) bytes and grows by every byte acked in slow
+start, by one datagram per window acked after it (congestion avoidance).  A loss ends slow start:
+the window halves, once per recovery period (only a packet sent after the period began halves it
+again), never below 2 x mds; persistent congestion (every packet over three probe timeouts lost)
+takes it to that minimum, and slow start begins again up to the threshold, which it keeps (none
+when the threshold is the minimum too).  The window grows only while it is what limits the
+sender (§7.8): a game's 60 packets a second leave it as it is.  The pacer spreads the window over
+the round trip at 1.25 x window / srtt (QUIC's N), bursts up to 10 x mds plus 25 ms of the rate
+(and one packet over: a sender with tokens left may send): a caller that polls 60 times a second
+still reaches the rate; only the reliable channel's packets take its tokens (send goes at once).  Bytes in flight are those of packets with
+a payload (DATA, RELIABLE, FRAGMENT); empty DATA (keep-alives and acks) do not count, as QUIC's
+ack-only packets do not.  Unreliable packets take room from the reliable channel, but never more
+than half the window: an app that sends more than the window allows (it only advises send) does
+not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (a packet behind
+the newest acknowledged one, three numbers or more behind it or sent more than 9/8 of the round trip
+ago; without a newer ack none is) and reports them here; the reliable channel sends what the
+window and the pacer allow, under its own reliable_bytes_per_s as before.
+```
+
+- **`struct Congestion`**
+  what the congestion control of a UDP connection says (Conn::congestion, Client::congestion)
+  - `window: u64` -- the congestion window: bytes that may be in flight
+  - `in_flight: u64` -- bytes in flight now (packets with a payload, neither acknowledged nor declared lost)
+  - `rate_bytes_per_s: u64` -- the pacing rate, 1.25 x window / smoothed round trip (0 before the first round trip)
+  - `srtt_ms: f32` -- the smoothed round-trip time (0 before the first)
+  - `min_rtt_ms: f32` -- the smallest round-trip time seen
+  - `slow_start: bool` -- whether the connection is in slow start (window below the threshold)
+  - `events: u64` -- losses the window answered (at most one per round trip)
+  - `lost: u64` -- packets declared lost (behind the newest acknowledged one, and three numbers or more behind
+    it or sent more than 9/8 of the round trip ago)
+
+- **`struct NewReno`**
+  NewReno with pacing (see the top of this file)
+
+**`impl NewReno`**
+
+- **`fn new(mds: usize, now: u64) -> NewReno`**
+  the control of a connection whose largest datagram has `mds` bytes
+- **`fn window(&self) -> u64`**
+  the window in bytes
+- **`fn in_flight(&self) -> u64`**
+  bytes in flight
+- **`fn full(&self, bytes: u64) -> bool`**
+  whether `bytes` more would go past the window (with nothing in flight never: a message larger
+  than the window still goes, alone)
+- **`fn can_send(&mut self, now: u64, srtt_us: f64, own: u64) -> bool`**
+  whether a reliable packet may go now: the window has room (it may go past it by this one
+  packet), or `own` (the reliable channel's bytes in flight) is under half of it; and the pacer
+  has a token
+- **`fn window_open(&self, own: u64) -> bool`**
+  whether the window has room for the reliable channel (its own bytes in flight `own`), the
+  pacer aside
+- **`fn on_sent(&mut self, bytes: u64, paced: bool, now: u64, srtt_us: f64) -> bool`**
+  a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the
+  pacer's tokens) -> whether the window was what limited the sender (slow start: half of it in
+  flight; after it: within a datagram of it)
+- **`fn on_acked(&mut self, bytes: u64, full: u64, limited: bool)`**
+  a packet in flight was acknowledged: `full` its full number, `limited` what on_sent said
+- **`fn on_lost(&mut self, bytes: u64)`**
+  a packet in flight was declared lost (its bytes leave the flight; congestion() answers)
+- **`fn congestion(&mut self, full: u64, next: u64) -> bool`**
+  a loss of the packet with full number `full` (`next`: the full number the next packet gets) ->
+  whether a recovery period began: the window halves, unless that packet went before the current
+  period began
+- **`fn persistent(&mut self)`**
+  persistent congestion: the smallest window, slow start up to the threshold again (RFC 9002
+  B.8 keeps the threshold: when it is the smallest window too, the window grows by congestion
+  avoidance from there)
+- **`fn state(&self, srtt_us: f64, min_rtt_us: f64) -> Congestion`**
+  what the app may read
 
 ### `netchan/src/client.rs`
 
@@ -84824,7 +88620,8 @@ client -- a game client's channel to its server (G7d)
   client.send(payload) -> Result<u16, Error>    the message's sequence number
   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
                                           on the other side); poll() sends what is due
-  client.state() / reliable() / max_payload() / max_unreliable() / stats() / rtt_ms() / disconnect()
+  client.state() / reliable() / max_payload() / max_unreliable() / congestion() / stats() / rtt_ms()
+  / disconnect()
 
 Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -84875,6 +88672,10 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   ClientConfig::max_unreliable (0 before Connected)
 - **`fn stats(&self) -> Stats`**
   the connection's counts
+- **`fn congestion(&self) -> Option<crate::Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before
+  Connected, over a WebSocket, or with ClientConfig::congestion off).  A game can size what it
+  sends by it; send refuses only with ClientConfig::congestion_limits_send (Error::Congested)
 - **`fn rtt_ms(&self) -> f32`**
   the smoothed round-trip time in ms (0 before the first ack)
 - **`fn disconnect(&mut self)`**
@@ -84904,6 +88705,9 @@ conn -- one connection's sequence numbers and acks, without I/O (docs/TRANSPORT.
   conn.on_fragment(seq, ack, bits, payload, now)     FRAGMENT packets (frag.rs) -> the first's
                                                      seq; what came (Event::Message once whole);
                                                      with_fragments(max), expire_fragments(now)
+  Conn::new(..).with_congestion(mds)                 UDP: NewReno (cc.rs) over the packets with a
+  conn.congestion() / window_full(bytes) / tick(now)   payload; the reliable channel sends within
+                                                     its window and pacing; tick: losses by time
 
 Every DATA packet has its own sequence number (u16, wrapping) and acknowledges the newest
 number received plus the 32 before it as bits.  Unreliable (UDP): packets may come late, twice
@@ -84934,6 +88738,19 @@ Delivered and Lost are this side's decision from the acks, not a receipt: a pack
 its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
 reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
 Lost can name a packet that arrived but whose acks were lost.
+Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
+until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
+channel only, is a packet behind the newest acknowledged one that is three numbers or more behind
+it, or that went more than 9/8 of the round trip before the look (an ack or a tick; the packet's
+age, not its distance in time to the acknowledged one; RFC 9002 §6.1); its reliable chunks go again
+at once (fast retransmit), a full window letting one packet with them past (§7.3.2).  With
+the window full and a chunk's ack overdue, at most PROBES packets go past it per probe timeout,
+which doubles while no ack comes (RFC 9002 §6.2.4).  Persistent congestion (§7.6): two losses three
+probe timeouts apart, sent after the first round trip was measured, with no acknowledged packet
+between them (persistent_congestion).  The app's Lost stays as it was (the acks 32 past): what the
+netcode sees does not change.  The round
+trip's smallest sample and the newest one join the smoothed one; the peer's ack delay stays in
+them (DATA has no field for it).
 ```
 
 ```rust
@@ -84946,6 +88763,11 @@ ACK_EVERY: u32 = 16
 ACK_EVERY_RELIABLE: u32 = 2
 /// (unreliable) the longest a RELIABLE packet waits for its ack (keepalive_due then holds)
 ACK_DELAY_US: u64 = 10_000
+/// (congestion control) a packet this many numbers behind the newest acknowledged one is lost
+LOSS_PACKETS: u16 = 3
+/// (congestion control) packets the reliable channel may send past a full window when a chunk's ack
+/// is overdue, per probe timeout (RFC 9002 §6.2.4: one or two)
+PROBES: u8 = 2
 ```
 
 - **`struct Settings`**
@@ -84985,6 +88807,7 @@ ACK_DELAY_US: u64 = 10_000
   what a connection reports
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the peer with its sequence number
   - `Reliable(Vec<u8>)` -- a message of the peer's reliable channel, whole and in order
+  - `Control(Vec<u8>)` -- a control message of the peer's netchan on the reliable channel (rendezvous.rs)
   - `Delivered(u16)` -- this side counts a packet delivered: an ack named it (over a reliable transport also: a
     whole window went without an answer)
   - `Lost(u16)` -- this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went
@@ -85002,6 +88825,17 @@ MAX_UNRELIABLE: usize = 64 * 1024
 
 - **`fn new(token: u32, reliable: bool, set: Settings, now_us: u64) -> Conn`**
   a connection with the token both sides put into DATA (0 over a WebSocket)
+- **`fn with_congestion(mut self, mds: usize) -> Conn`**
+  congestion control (UDP): NewReno for datagrams of at most `mds` bytes (header, payload and
+  tag); the reliable channel then sends within its window and pacing (cc.rs)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  what the congestion control says (None: a WebSocket, or without with_congestion)
+- **`fn window_full(&self, bytes: usize) -> bool`**
+  whether `bytes` more in flight would go past the congestion window (false without one, and
+  with nothing in flight)
+- **`fn tick(&mut self, now: u64)`**
+  what the clock does to a connection: messages under way that waited too long for a piece,
+  packets lost by time (congestion control)
 - **`fn with_fragments(mut self, max: usize) -> Conn`**
   unreliable messages of the peer up to `max` bytes put together from pieces (instead of
   MAX_UNRELIABLE; 0: none, every piece is dropped)
@@ -85043,6 +88877,14 @@ MAX_UNRELIABLE: usize = 64 * 1024
   queue a message on the reliable channel, cut into chunks of at most `chunk_max` bytes
   (the room of a packet less reliable::CHUNK_HEAD); Size: empty or over Limits::max_message,
   Backlog: more than Limits::max_queued would wait
+- **`fn send_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
+  queue a control message of netchan itself on the reliable channel (rendezvous.rs): in order
+  with the app's messages, taken by the peer's netchan (Event::Control)
+- **`fn reliable_fits(&self, len: usize) -> bool`**
+  whether the reliable channel would queue a message of `len` bytes now
+- **`fn control_fits(&self, len: usize) -> bool`**
+  whether the reliable channel would queue a control message of `len` bytes now
+  (reliable::CONTROL_MAX, not max_message)
 - **`fn write_reliable(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Option<u16>`**
   append a RELIABLE packet with the chunks that are due (new ones, and over UDP those whose
   packet was lost or went unacknowledged past the timeout), at most `room` bytes of
@@ -85054,6 +88896,12 @@ MAX_UNRELIABLE: usize = 64 * 1024
 - **`fn on_reliable(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
   a RELIABLE packet of the peer (its token checked, opened) -> false when its chunks break
   the protocol (malformed, a message over max_message): the caller ends the connection
+- **`fn write_relayed(&mut self, payload: &[u8], now: u64, out: &mut Vec<u8>) -> u16`**
+  append a RELAYED packet (rendezvous.rs: intro u64, then a packet between two peers), sealed
+  if the connection is -> its sequence number (Delivered / Lost name it as a keep-alive's)
+- **`fn on_relayed(&mut self, seq: u16, ack: u16, bits: u32, payload_len: usize, now: u64) -> bool`**
+  a RELAYED packet of the peer (its token checked, opened) into the receive window -> whether
+  it was new (the caller then forwards or takes its payload)
 - **`fn on_fragment(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
   a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the
   protocol (malformed, a count that differs from the message's other pieces, also in a copy
@@ -85096,13 +88944,19 @@ endpoint -- the server's and the client's protocol without I/O (docs/TRANSPORT.m
     .tick(now)                         keep-alives, timeouts, streams that never said CONNECT
     .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
                                        max_unreliable) in pieces, whole or not at all (frag.rs)
+    .congestion(conn)                  UDP: NewReno's window, flight and rate (cc.rs)
+    .introduce(host, guest, now) -> id the rendezvous (rendezvous.rs): two UDP clients get each
+                                       other's addresses and punch; RELAYED packets between them
+                                       are forwarded under relay_bytes_per_s; WHOAMI answered
     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
                                        order, resent until it arrives (reliable.rs)
     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
     .set_static_key(secret) / .public_key()   a long-lived X25519 key clients may pin
   ClientCore::new(ClientConfig, random [32], stream)
     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
-    .send_reliable(message, now) / .max_unreliable()
+    .send_reliable(message, now) / .max_unreliable() / .congestion()
+    .whoami(now) / .register(locals, key, now) / .send_control(control, now)   the rendezvous
+    .send_relayed(intro, packet, now)  (rendezvous.rs; ClientEvent::Seen, Introduced, Relayed)
     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 
 Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -85147,8 +89001,9 @@ CONTROL_ROOM: usize = 64 * 1024
     sides must agree, there is no negotiation.  Every piece counts against the receiver's
     packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
     (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
-    67 KB, so about four a second is the most; over a WebSocket a message over the receiver's
-    bursts (2 x bytes_per_s, or more pieces than 2 x packets_per_s) ends the connection
+    67 KB, so about four a second is the most; over a WebSocket pieces that come faster than the
+    receiver's budget has room for (bursts of 2 x bytes_per_s and 2 x packets_per_s, refilled at
+    those rates; the number of pieces alone does not decide it) end the connection
     (RateLimit)
   - `timeout_ms: u32` -- nothing received for this long ends a connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
@@ -85163,6 +89018,23 @@ CONTROL_ROOM: usize = 64 * 1024
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued for one client before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to one client (below what its bytes_per_s takes)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
+  - `relay_bytes_per_s: u32` -- the rendezvous: bytes a second it forwards between two clients it introduced (RELAYED, per
+    intro, beside the clients' own rate limits); 0: it forwards nothing
+  - `intro_grace_ms: u32` -- the rendezvous: how long an intro cannot be idle after it was made, also when it relays nothing
+    (ms): the guest may still fall back to it (punch_ms, then a direct handshake that fails within
+    connect_ms).  It counts from the intro, the guest's window from the INTRO's arrival: keep it
+    above the guests' punch_ms plus HostConfig::peer's connect_ms and the INTRO's way (the
+    defaults: 3 s + 5 s against 10 s); past it a new intro may take the slot, and a later fallback
+    names an intro the rendezvous no longer knows.  Idle is an intro older than this and, if it ever forwarded a packet, quiet for
+    RELAY_IDLE_US; a client's ninth intro pushes out its oldest idle one, and the intro limit says
+    Backlog only when none of its eight is idle (introduce is Backlog too when the other client's
+    eight are not, or a reliable queue has no room now).  An idle intro stays until a new one needs
+    its place (or a client leaves); 0: one that relays nothing is idle at once, not gone at once
 
 - **`enum Route`**
   where a packet goes
@@ -85193,10 +89065,24 @@ CONTROL_ROOM: usize = 64 * 1024
   - `bad: u64` -- packets that were no packet, a wrong kind, a wrong cookie or token, or a handshake with a
     key that gives no shared secret (forged DATA of a connection: its Stats::forged)
   - `throttled: u64` -- handshakes over challenges_per_s, left without an answer
+  - `relayed: u64` -- RELAYED packets forwarded between introduced clients
+  - `relay_dropped: u64` -- RELAYED packets not forwarded: an intro that is not the sender's, over relay_bytes_per_s,
+    too large for the other's connection
+  - `intros: u64` -- intros made (ServerCore::introduce)
   - `kept: u64` -- RESPONSEs with another nonce or key from an address whose connection is still alive, left
     without an answer (a client that starts again gets in once its old connection was quiet for
     a second; someone on the path who saw a CHALLENGE ended the connection before)
   - `unknown: u64` -- DATA from addresses without a connection
+  - `unanswered: u64` -- WHOAMI that could never be answered: the client takes no payload past a chunk's head, or the
+    answer is larger than reliable::CONTROL_MAX or max_reliable_queued (a control message:
+    max_message does not bound it)
+
+```rust
+/// an intro that has forwarded a packet is idle once it forwarded nothing for this long, and older
+/// than ServerConfig::intro_grace_ms: it may go for a new one (µs).  One that never forwarded is idle
+/// once intro_grace_ms has passed
+RELAY_IDLE_US: u64 = 5_000_000
+```
 
 - **`struct ServerCore`**
   the server's protocol (see the top of this file)
@@ -85214,6 +89100,21 @@ CONTROL_ROOM: usize = 64 * 1024
   bytes, made once); clients without the key still connect with ephemeral keys only
 - **`fn public_key(&self) -> Option<[u8; 32]>`**
   the public key of set_static_key (for the clients' ClientConfig::server_key)
+- **`fn introduce(&mut self, host: u32, guest: u32, now: u64) -> Result<u64, Error>`**
+  the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
+  `guest` to make it (rendezvous.rs) -> the intro's id.  Both get an INTRO with the other's
+  address as this server sees it, its LAN addresses (REGISTER), a fresh punch key and the payload
+  a relayed connection has room for; the guest also the host's static public key.  RELAYED
+  packets of the intro are forwarded between them from now on (relay_bytes_per_s).  A client
+  is in at most 8 intros: a new one makes room by its oldest idle one: older than
+  intro_grace_ms, and, if it ever forwarded a packet, nothing forwarded for RELAY_IDLE_US (one
+  that never forwarded anything is idle once intro_grace_ms has passed).  NotConnected: no such client;
+  Unsupported: one is a WebSocket (it cannot punch), or the payloads (the server's, theirs)
+  cannot carry a relayed handshake (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or
+  the INTRO could never be queued (larger than reliable::CONTROL_MAX or max_reliable_queued; an
+  INTRO is a control message, max_message does not bound it); Backlog: one of them is in 8
+  intros none of which is idle, or its reliable queue has no room for the INTRO now (nothing
+  was sent to either; try again later)
 - **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
   a UDP datagram from `from`
 - **`fn stream_open(&mut self, stream: u32, addr: Option<SocketAddr>, now: u64)`**
@@ -85250,6 +89151,8 @@ CONTROL_ROOM: usize = 64 * 1024
   connections now
 - **`fn ids(&self) -> Vec<u32>`**
   the ids of the connections
+- **`fn intros(&self) -> usize`**
+  the intros this server keeps (each forwards RELAYED between its two clients)
 - **`fn stats(&self, id: u32) -> Option<Stats>`**
   a connection's counts and round-trip time
 - **`fn max_payload(&self, id: u32) -> Option<usize>`**
@@ -85258,6 +89161,9 @@ CONTROL_ROOM: usize = 64 * 1024
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a connection (one payload, more in pieces up
   to max_unreliable)
+- **`fn congestion(&self, id: u32) -> Option<Congestion>`**
+  a UDP connection's congestion control: window, bytes in flight, pacing rate (None: no such
+  connection, a WebSocket, or ServerConfig::congestion off)
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
 - **`fn route(&self, id: u32) -> Option<Route>`**
@@ -85292,6 +89198,11 @@ CONTROL_ROOM: usize = 64 * 1024
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to the server (below its bytes_per_s)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
 
 - **`enum State`**
   where a client stands
@@ -85309,6 +89220,9 @@ CONTROL_ROOM: usize = 64 * 1024
   - `Lost(u16)` -- this side counts a packet it sent lost (UDP): the server's acks passed it by, or a whole
     window went without an answer (it may still have arrived)
   - `Disconnected(Reason)` -- the connection ended
+  - `Seen(SocketAddr)` -- the rendezvous: the address the server sees this client at (the answer to whoami)
+  - `Introduced(Intro)` -- the rendezvous introduced a peer (ServerCore::introduce; HostCore punches with it)
+  - `Relayed { intro: u64, data: Vec<u8> }` -- the rendezvous forwarded a packet of the intro's peer (HostCore takes it)
 
 - **`struct ClientCore`**
   the client's protocol (see the top of this file)
@@ -85339,6 +89253,18 @@ CONTROL_ROOM: usize = 64 * 1024
   a packet each, in order, over UDP sent again until the server has it; it goes out at
   reliable_bytes_per_s (Size: empty or over max_message; Backlog: more than
   max_reliable_queued would wait; NotConnected before Connected and after the end)
+- **`fn send_control(&mut self, c: &Control, now: u64) -> Result<(), Error>`**
+  the rendezvous: a control message to the server (rendezvous.rs), on the reliable channel in
+  order with the app's messages (NotConnected before Connected; Unsupported: the server takes
+  no payload past a chunk's head, so no chunk could go)
+- **`fn whoami(&mut self, now: u64) -> Result<(), Error>`**
+  ask the server which address it sees this client at (ClientEvent::Seen; like STUN)
+- **`fn register(&mut self, locals: &[SocketAddr], key: Option<[u8; 32]>, now: u64) -> Result<(), Error>`**
+  tell the rendezvous this client's LAN addresses (at most rendezvous::MAX_LOCALS) and the static
+  public key of the server it hosts peers with (the guests it is introduced to pin it)
+- **`fn send_relayed(&mut self, intro: u64, packet: &[u8], now: u64) -> Result<(), Error>`**
+  a packet for the peer of intro `intro` through the server (RELAYED; Size: it does not fit
+  a packet to the server with the intro's 8 bytes; NotConnected)
 - **`fn disconnect(&mut self)`**
   end the connection (DISCONNECT goes out; UDP several times)
 - **`fn transport_closed(&mut self, code: u16)`**
@@ -85351,6 +89277,9 @@ CONTROL_ROOM: usize = 64 * 1024
   where it stands
 - **`fn max_payload(&self) -> usize`**
   the largest payload the server takes (0 before Connected)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before Connected,
+  over a WebSocket, or with ClientConfig::congestion off)
 - **`fn max_unreliable(&self) -> usize`**
   the largest unreliable message send takes (one payload, more in pieces up to
   max_unreliable; 0 before Connected)
@@ -85490,6 +89419,10 @@ packet -- the channel's wire format, version 2 (docs/TRANSPORT.md "Paketformat")
                                 (reliable.rs: id u16, flags u8, len u16, bytes)
   FRAGMENT    both              as DATA; the payload: index u8, count u8, a piece of an
                                 unreliable message over one payload (frag.rs)
+  PUNCH       peer -> peer      intro u64, flags u8, mac [16]          26 bytes (UDP only, not
+                                sealed: rendezvous.rs, the MAC under the intro's punch key)
+  RELAYED     client <-> server as DATA; the payload: intro u64, a packet of a connection between
+                                two peers the server forwards (rendezvous.rs)
   DISCONNECT  both              token u32, seq u16, reason u8          8 bytes (UDP: + 16)
 
 Over UDP the handshake agrees on keys (RESPONSE: the client's ephemeral X25519 key; ACCEPT: the
@@ -85537,6 +89470,17 @@ KIND_RELIABLE: u8 = 8
 /// server ends a WebSocket connection, a 0.2.2 client drops it over a WebSocket too (a later ack may
 /// count it delivered), so both sides need this version before messages over a payload go
 KIND_FRAGMENT: u8 = 9
+/// a peer opens its NAT towards another one the rendezvous introduced (rendezvous.rs)
+KIND_PUNCH: u8 = 10
+/// a packet between two peers that the rendezvous server forwards, with sequence number and acks
+/// as DATA on the connection to the server
+KIND_RELAYED: u8 = 11
+/// the bytes of a PUNCH
+PUNCH_SIZE: usize = 26
+/// PUNCH flags: the sender is the intro's host
+PUNCH_HOST: u8 = 1
+/// PUNCH flags: an answer to a punch that came (not answered again)
+PUNCH_ANSWER: u8 = 2
 /// the bytes of a DATA packet before its payload
 DATA_HEADER: usize = 13
 /// the bytes of a DISCONNECT packet before its tag
@@ -85596,6 +89540,10 @@ BYE_SHUTDOWN: u8 = 5
     `payload` is the ciphertext and its tag
   - `Fragment { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] }` -- a piece of an unreliable message over one payload (frag.rs: index u8, count u8, bytes),
     numbered and acknowledged as DATA; over UDP `payload` is the ciphertext and its tag
+  - `Punch { intro: u64, flags: u8, mac: [u8; 16] }` -- a peer's punch towards another one (rendezvous.rs): the intro's id, PUNCH_\* flags and the
+    MAC under the intro's punch key
+  - `Relayed { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] }` -- a packet between two peers that the server forwards (rendezvous.rs: intro u64, the packet),
+    numbered and acknowledged as DATA; over UDP `payload` is the ciphertext and its tag
   - `Disconnect { token: u32, seq: u16, reason: u8, tag: &'a [u8] }` -- one side ends the connection (BYE_\*) under the sequence number it took; over UDP `tag`
     holds the 16 bytes of the seal, over a WebSocket nothing
 
@@ -85624,14 +89572,19 @@ reliable -- the reliable, ordered channel beside the packets (docs/TRANSPORT.md 
 Nachrichten"), without I/O
 
   Sender::push(message, chunk_max) -> Size / Backlog     a message cut into chunks
+  Sender::push_control(message, chunk_max)               one of the channel itself (rendezvous.rs)
   Sender::fill(now, rto, resend, room, bucket, out) -> ids   the chunks a RELIABLE packet carries
   Sender::sent(seq, ids) / delivered(seq) / lost(seq)     the fate of the packets that carried them
   Receiver::take(payload) -> Err(protocol) / Ok             the chunks of a packet that came
-  Receiver::message() -> Option<Vec<u8>>                  the next whole message, in order
+  Receiver::message() -> Option<(bool, Vec<u8>)>          the next whole message, in order (true:
+                                                          a control message)
 
 A message is cut into chunks of at most `chunk_max` bytes, each with a number of its own (u16,
 wrapping) and a flag "more chunks of this message follow".  A RELIABLE packet carries one or
-more chunk records:  id u16 | flags u8 (1: more) | len u16 | len bytes.  The packet is
+more chunk records:  id u16 | flags u8 (1: more, 2: control) | len u16 | len bytes.  A control
+message (U28c: the rendezvous of rendezvous.rs) goes in the same order with flag 2 on every chunk;
+the receiver hands it to netchan, not to the app, and a message whose chunks disagree on the flag
+breaks the protocol.  The packet is
 acknowledged as every packet (conn.rs); a chunk is done when a packet that carried it is
 Delivered.  Over UDP a chunk goes again when a packet that carried it is Lost, or when no ack
 came within the retransmission timeout (the round-trip time, four times its variation and the
@@ -85656,6 +89609,10 @@ CHUNK_HEAD: usize = 5
 /// the bytes of chunks a receiver keeps before their turn (a sender within the window over UDP
 /// has at most WINDOW * MAX_UDP_PAYLOAD in flight; over a WebSocket chunks come in order)
 EARLY_MAX: usize = 512 * 1024
+/// the largest control message of the channel itself (the rendezvous's INTRO, SEEN, REGISTER):
+/// its own bound on both sides, not the app's max_message (a client with a small max_message ended
+/// the link at an INTRO, Protocol; CodeRabbit on #74)
+CONTROL_MAX: usize = 1024
 ```
 
 - **`struct Limits`**
@@ -85679,20 +89636,39 @@ EARLY_MAX: usize = 512 * 1024
 - **`fn push(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
   queue a message, cut into chunks of at most `chunk_max` bytes (Size: empty or over
   max_message; Backlog: more than max_queued would wait)
+- **`fn fits(&self, len: usize) -> bool`**
+  whether a message of `len` bytes would be queued now (not Size, not Backlog)
+- **`fn push_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
+  queue a control message of the channel itself (the receiver's netchan takes it, not its app)
+- **`fn fits_control(&self, len: usize) -> bool`**
+  whether a control message of `len` bytes would be queued now
 - **`fn queued(&self) -> usize`**
   bytes queued that the peer does not have yet
 - **`fn pending(&self) -> bool`**
   whether a chunk is waiting to go out (now or after a timeout)
+- **`fn probe_due(&self, now: u64, rto: u64) -> bool`**
+  whether a chunk in the window went `rto` µs ago (doubled per retry, as fill counts it) without
+  an ack: it may go as a probe even when the congestion window is full (QUIC's probe timeout)
 - **`fn fill(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
   append the records of the chunks that are due to `out`, at most `room` bytes of them ->
   their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
   went unacknowledged for `rto` µs go again (UDP; a WebSocket loses nothing)
+- **`fn lost_due(&self) -> bool`**
+  whether a chunk declared lost early (mark_lost) waits to go again
+- **`fn fill_lost(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
+  as fill, only the chunks declared lost early: the packet that may go past a full window when a
+  loss starts a recovery period (RFC 9002 7.3.2); new chunks wait for the window
 - **`fn sent(&mut self, seq: u16, ids: Vec<u16>)`**
   the packet `seq` carried these chunks
 - **`fn delivered(&mut self, seq: u16)`**
   the peer has packet `seq`: its chunks are done
+- **`fn mark_lost(&mut self, seq: u16)`**
+  packet `seq` is declared lost early (congestion control: behind the newest acknowledged packet,
+  three numbers or more, or sent over 9/8 of the round trip ago): its chunks are due again, but the packet stays remembered, so an ack that
+  comes after all still marks them done (a review of #72: they went again, and again after it)
 - **`fn lost(&mut self, seq: u16)`**
-  packet `seq` did not reach the peer: its chunks are due again (UDP)
+  packet `seq` did not reach the peer: its chunks are due again (UDP), those whose latest
+  attempt it was
 
 - **`struct Receiver`**
   what a connection takes in reliably
@@ -85703,8 +89679,193 @@ EARLY_MAX: usize = 512 * 1024
 - **`fn take(&mut self, mut b: &[u8]) -> Result<(), ()>`**
   the chunk records of a RELIABLE packet that came (authentic, not a duplicate) -> Err when
   they are malformed or a message grows past max_message (the peer breaks the protocol)
-- **`fn message(&mut self) -> Option<Vec<u8>>`**
-  the next whole message, in the order they were sent
+- **`fn message(&mut self) -> Option<(bool, Vec<u8>)>`**
+  the next whole message, in the order they were sent, and whether it is a control message
+
+### `netchan/src/rendezvous.rs`
+
+Source: [`lib/netchan/src/rendezvous.rs`](../../../lib/netchan/src/rendezvous.rs)
+
+```text
+rendezvous -- NAT traversal (docs/TRANSPORT.md "NAT-Traversal"), without I/O: a netchan server as
+rendezvous, hole punching between two of its clients, and its relaying when that fails
+
+  Control::{WhoAmI, Seen, Register, Intro}, encode() / decode()   the control messages between a
+                                   client and its server, on the reliable channel (FLAG_CONTROL)
+  punch_mac(key, intro, flags), relay_addr(intro) / relay_intro(addr)
+  HostCore::new(HostConfig, secret, now)   one UDP socket's protocol: a ServerCore for the peers
+                                   (and clients) that come, ClientCores for links that go out (to
+                                   a rendezvous, to a peer)
+    .connect(addr, cfg, now) -> link   .register(via, locals, now)   .whoami(via, now)
+    .datagram(from, bytes, now)   .tick(now)   .take_out() -> (addr, bytes)   .poll_event()
+    .link(id) / .server()          the cores, to send and read; .pump(now) moves what they queued
+                                   to take_out
+
+The way (as ICE without its SDP, through netchan's own server):
+1. Both peers have a connection to the same netchan server over UDP, from the socket they will
+   use for each other (HostCore).  WHOAMI asks the server for the address it sees (SEEN, like
+   STUN): the NAT's mapping towards the server, which a NAT with endpoint-independent mapping
+   also gives the peer; a symmetric one maps each destination apart, and the peer then sees
+   another address: the punches below find it when the other side's NAT lets the first punch in
+   (against a port-restricted or symmetric NAT it does not, and the guest goes through the
+   rendezvous).  REGISTER tells it the peer's addresses on its LAN and
+   the public key of the host's static key.
+2. The server's app decides who meets whom (a lobby) and calls ServerCore::introduce(host,
+   guest): both get an INTRO with an id, a random punch key, the other's public and local
+   addresses and the payload a relayed connection has room for; the guest also the host's static
+   key, which it pins.
+3. Both send PUNCH (26 bytes, its MAC under the punch key) every PUNCH_EVERY_US to every address
+   of the other; a punch that comes is answered once to where it came from (an address the
+   server could not see: a symmetric NAT's mapping for this peer).  Each side's NAT opens for the
+   other with its own punches.  The guest takes the first address a valid punch came from and
+   connects there with an ordinary netchan handshake; the host's ServerCore takes it as any
+   client, the keys pinned to the host's static key.
+4. No punch within punch_ms, or the direct link ended before it connected (a replayed punch led
+   the guest elsewhere, the pinned key did not check, the NAT's mapping changed): the guest
+   connects through the server, once.  Its packets go in RELAYED
+   packets on its own connection to the server (sealed with those keys), the server checks that
+   the intro is the sender's and forwards them on the other's connection, under relay_bytes_per_s
+   per intro and the clients' rate limits.  A peer takes RELAYED packets of an intro only from the
+   rendezvous that made it, and the guest sends within the intro's room, whatever the host's
+   server takes.  Inside is the peers' own connection, sealed end to end under keys the server
+   does not have, as long as the guest pins the host's key: that key itself comes in the
+   rendezvous's INTRO, so against a rendezvous that lies the relay protects nothing, and a guest
+   without the key (no REGISTER) trusts the rendezvous outright.  The host's ServerCore sees the
+   guest at relay_addr(intro) (an address of 100::/64, the discard prefix: never a real one).
+   An intro too small for the relayed handshake (MIN_RELAY_PAYLOAD) is refused (Unsupported), so
+   is one whose INTRO no chunk could carry.
+
+What a NAT does to this (tested in apps/nettest --test nat): endpoint-independent mappings (full
+cone, restricted, port-restricted) always meet directly; a symmetric NAT meets a full cone or a
+restricted one through the answered punch; symmetric against port-restricted or symmetric is
+relayed.  Behind the same NAT the LAN addresses meet.  A punch proves that its sender has the
+intro's key; a replayed one can only lead the guest to the wrong address, where the pinned key
+fails (Reason::ServerKey).  A guest without the host's key (it did not REGISTER) therefore never
+connects directly, only through the rendezvous.  The host's socket sends punches to addresses
+that never wrote to it: with a PERMISSIONS file that needs net.connect for them (plat::policy;
+docs/TRANSPORT.md).
+
+One socket, many connections: a datagram goes to a link that has not ended, by its kind and token
+(CHALLENGE, ACCEPT and DENY to the link whose handshake nonce they answer, else the newest link of
+the address; a packet with a token to the link with that token); CONNECT, RESPONSE and tokens of no
+link go to the host's server.  So two links to one address may start at once, a link made again to
+the same address works, and a peer that connects from the address of a link out reaches the
+server.
+```
+
+```rust
+/// what a RELAYED packet adds to the packet it carries: the intro's id, and the header and tag of
+/// the connection to the server
+RELAY_OVERHEAD: usize = 8 + DATA_HEADER + TAG
+/// the most LAN addresses a client registers
+MAX_LOCALS: usize = 4
+/// the smallest payload a rendezvous (and the links to it) may have for an intro: a RELAYED packet
+/// must carry the peers' largest handshake packet and the intro's id
+MIN_RELAY_PAYLOAD: usize = 8 + packet::HANDSHAKE_SIZE
+/// how often a peer punches while it has not met the other (µs)
+PUNCH_EVERY_US: u64 = 50_000
+```
+
+- **`struct Intro`**
+  an introduction of two peers by their server (ClientEvent::Introduced)
+  - `id: u64` -- the intro's id: the PUNCH and RELAYED packets name it
+  - `host: bool` -- whether this side hosts (accepts the other's connection) or is the guest (connects)
+  - `key: [u8; 32]` -- the key of the punches' MAC
+  - `room: u16` -- the largest payload the peers' connection may have if it is relayed
+  - `peer_key: Option<[u8; 32]>` -- (the guest) the host's static public key to pin, if it registered one
+  - `public: SocketAddr` -- the other's address as the server sees it
+  - `locals: Vec<SocketAddr>` -- the other's addresses on its LAN
+
+- **`enum Control`**
+  a control message between a client and its server (on the reliable channel, FLAG_CONTROL)
+  - `WhoAmI` -- the client asks which address the server sees
+  - `Seen(SocketAddr)` -- the server's answer
+  - `Register { locals: Vec<SocketAddr>, key: Option<[u8; 32]> }` -- the client's LAN addresses and its static public key (for the guests it will host)
+  - `Intro(Intro)` -- the server introduces a peer
+
+**`impl Control`**
+
+- **`fn encode(&self) -> Vec<u8>`**
+  the message's bytes
+- **`fn decode(b: &[u8]) -> Option<Control>`**
+  read a message: None for anything that is not exactly one (an unknown kind too: a later
+  version's message is ignored)
+
+- **`fn punch_mac(key: &[u8; 32], intro: u64, flags: u8) -> [u8; 16]`**
+  the MAC of a PUNCH: the first 16 bytes of HMAC-SHA256 under the intro's key over the intro's id
+  and the flags
+
+- **`fn relay_addr(intro: u64) -> SocketAddr`**
+  the address a host's ServerCore sees a relayed guest at: 100::/64 (RFC 6666, discard-only) with
+  the intro's id, port 0
+
+- **`fn relay_intro(a: &SocketAddr) -> Option<u64>`**
+  the intro of a relay_addr (None: a real address)
+
+- **`struct HostConfig`**
+  a host's settings
+  - `server: Option<ServerConfig>` -- take connections on the socket (peers the rendezvous introduces, and any client): the
+    server's settings; None: links that go out only
+  - `peer: ClientConfig` -- the links to peers (protocol, limits); its server_key is not used: a peer's pinned key is
+    the one in the intro (the host's REGISTER), and a guest without one connects only through
+    the rendezvous
+  - `punch_ms: u32` -- how long the guest punches before it connects through the rendezvous (ms); with the peer's
+    connect_ms it should stay under the rendezvous's ServerConfig::intro_grace_ms, or the intro may
+    be gone when the guest falls back
+  - `relay: bool` -- connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it); such
+    a link keeps to the payload the intro names, direct links and the server keep theirs
+
+- **`enum HostEvent`**
+  what happened on a host
+  - `Server(ServerEvent)` -- an event of the server on the socket: peers (and clients) that connected here
+  - `Link { link: u32, event: ClientEvent }` -- an event of a link that goes out (to a rendezvous, to a peer)
+  - `Introduced { via: u32, intro: u64, host: bool }` -- the rendezvous on link `via` introduced a peer: this side hosts it, or connects to it
+  - `Punched { intro: u64, addr: SocketAddr }` -- a valid punch of the intro's peer came from `addr` (the host: its guest may connect from there)
+  - `Peer { intro: u64, link: u32, addr: Option<SocketAddr> }` -- (the guest) the link to the introduced peer began: straight to `addr`, or relayed (None)
+
+- **`struct HostStats`**
+  what a host counted
+  - `punches: u64` -- punches sent (answers included)
+  - `bad_punches: u64` -- punches that came for no intro, with a wrong MAC or from the wrong side
+  - `relayed_out: u64` -- packets that went through the rendezvous, out and in
+  - `relayed_in: u64`
+  - `relay_dropped: u64` -- relayed packets that did not fit or had nowhere to go
+
+- **`struct HostCore`**
+  one UDP socket's protocol (see the top of this file)
+
+**`impl HostCore`**
+
+- **`fn new(cfg: HostConfig, secret: [u8; 32], now: u64) -> HostCore`**
+  a host; `secret`: 32 random bytes (the server's secret, its static key, the links' random
+  bytes come from them; fixed in tests)
+- **`fn public_key(&self) -> Option<[u8; 32]>`**
+  the public half of the server's static key (the guests pin it; REGISTER tells the rendezvous)
+- **`fn server(&mut self) -> Option<&mut ServerCore>`**
+  the server on the socket (None without HostConfig::server)
+- **`fn link(&mut self, id: u32) -> Option<&mut ClientCore>`**
+  a link that goes out (None once it ended and its Disconnected was passed on)
+- **`fn links(&self) -> Vec<u32>`**
+  the ids of the links
+- **`fn stats(&self) -> HostStats`**
+  what the host counted
+- **`fn connect(&mut self, addr: SocketAddr, cfg: ClientConfig, now: u64) -> u32`**
+  a link to `addr` (a rendezvous, or any netchan server) -> its id; the handshake starts now
+- **`fn whoami(&mut self, via: u32, now: u64) -> Result<(), crate::Error>`**
+  ask the server of link `via` which address it sees (ClientEvent::Seen on that link)
+- **`fn register(&mut self, via: u32, locals: &[SocketAddr], now: u64) -> Result<(), crate::Error>`**
+  tell the rendezvous of link `via` this socket's LAN addresses and the server's public key
+- **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
+  a datagram that came to the socket
+- **`fn pump(&mut self, now: u64)`**
+  move what the links and the server queued (sends through link() and server()) to take_out,
+  without ticking them
+- **`fn tick(&mut self, now: u64)`**
+  keep-alives, timeouts, resends, punches, the fall back to relaying
+- **`fn take_out(&mut self) -> Option<(SocketAddr, Vec<u8>)>`**
+  the next datagram to send and where
+- **`fn poll_event(&mut self) -> Option<HostEvent>`**
+  the next event
 
 ### `netchan/src/seal.rs`
 
@@ -85787,6 +89948,63 @@ by the receive window of conn.rs.
 - **`fn next_secret(&mut self) -> [u8; 32]`**
   the next 32 secret bytes
 
+### `netchan/src/host.rs`
+
+Source: [`lib/netchan/src/host.rs`](../../../lib/netchan/src/host.rs)
+
+```text
+host -- one UDP socket that accepts and connects (U28c, docs/TRANSPORT.md "NAT-Traversal"):
+rendezvous::HostCore on a socket
+
+  Host::bind(&addr, HostConfig) -> Result<Host, Error>     the socket and its reading thread
+  host.connect(addr, ClientConfig) -> link                 a link out (a rendezvous, a server)
+  host.register(link) / host.whoami(link)                  the rendezvous: LAN address and key,
+                                                           the address the server sees
+  host.poll() -> Option<HostEvent>                         every frame until None
+  host.send(link, payload) / host.send_to_peer(id, payload) / host.core() + host.flush() (flush
+                                                           sends what went to the cores too)
+  host.local_addr()
+
+A game that lets its players meet without a server of its own between them: both run a Host,
+connect it to the same rendezvous (a netchan Server, which introduces them), and once
+HostEvent::Introduced came, punching and the connection go by themselves (rendezvous.rs): the
+host sees its guest as HostEvent::Server(ServerEvent::Connected), the guest gets
+HostEvent::Peer and then its link's Connected.  Nothing blocks; the reading thread keeps at
+most UDP_QUEUE datagrams of up to a packet's size (each core keeps to its own limit) and wakes the
+UI (plat::wake), as the client's does.
+```
+
+- **`struct Host`**
+  one UDP socket that accepts and connects (see the top of this file).  Dropping it stops it
+
+**`impl Host`**
+
+- **`fn bind(addr: &SocketAddr, cfg: HostConfig) -> Result<Host, Error>`**
+  a socket on `addr` (port 0: a free one) with its reading thread
+- **`fn local_addr(&self) -> Option<SocketAddr>`**
+  the socket's address
+- **`fn core(&mut self) -> &mut HostCore`**
+  the protocol under it, to send and read (call flush() after what sends)
+- **`fn flush(&mut self)`**
+  send what the protocol has queued, also what went to a link or the server through core()
+- **`fn connect(&mut self, addr: SocketAddr, cfg: ClientConfig) -> u32`**
+  a link to `addr`: a rendezvous, or any netchan server over UDP -> its id
+- **`fn lan_addrs(&self) -> Vec<SocketAddr>`**
+  this socket's addresses on the LAN: its own, or bound to 0.0.0.0 / :: the addresses of the
+  interfaces that are up (not loopback, not IPv6 link-local), of its family, at its port; at
+  most rendezvous::MAX_LOCALS
+- **`fn register(&mut self, link: u32) -> Result<(), Error>`**
+  tell the rendezvous of `link` this socket's LAN addresses (lan_addrs) and the static key of
+  the host's server
+- **`fn whoami(&mut self, link: u32) -> Result<(), Error>`**
+  ask the server of `link` which address it sees (HostEvent::Link with ClientEvent::Seen)
+- **`fn send(&mut self, link: u32, payload: &[u8]) -> Result<u16, Error>`**
+  send a message on a link -> its sequence number
+- **`fn send_to_peer(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error>`**
+  send a message to a peer that connected to this host's server -> its sequence number
+- **`fn poll(&mut self) -> Option<HostEvent>`**
+  the next event; call it until None every frame (it reads, punches, sends keep-alives)
+
 ### `netchan/src/server.rs`
 
 Source: [`lib/netchan/src/server.rs`](../../../lib/netchan/src/server.rs)
@@ -85803,8 +90021,10 @@ server -- a game server's channels (G7d): UDP and WebSocket clients in one table
   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / server_stats() / stop()
+  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / congestion(id) /
+  server_stats() / stop()
   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
+  introduce(host, guest)                 the rendezvous: two UDP clients (Hosts) meet (rendezvous.rs)
 
 Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
 upgrade) and a writing one, so neither a full socket buffer nor a slow client holds the
@@ -85880,9 +90100,17 @@ LINK_UNSENT: usize = 1 << 20
   a connection's counts and round-trip time
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
+- **`fn introduce(&mut self, host: u32, guest: u32) -> Result<u64, Error>`**
+  the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
+  `guest` to make it -> the intro's id (endpoint::ServerCore::introduce, rendezvous.rs).  Ok
+  says both INTROs are queued, not that they arrived; an INTRO is a control message, bounded by
+  reliable::CONTROL_MAX on both sides, not by the clients' max_message
 - **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
   the largest unreliable message send takes for a client: one payload, more in pieces up to
   ServerConfig::max_unreliable
+- **`fn congestion(&self, id: u32) -> Option<crate::Congestion>`**
+  a UDP client's congestion control: window, bytes in flight, pacing rate (None over a
+  WebSocket or with ServerConfig::congestion off)
 - **`fn server_stats(&self) -> ServerStats`**
   what the server counted beyond its connections
 - **`fn stop(self)`**

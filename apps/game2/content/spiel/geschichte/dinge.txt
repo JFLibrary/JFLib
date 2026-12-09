@@ -1,0 +1,4 @@
+# Die Dinge der Geschichte (Spiel 2, Welle 4a): lib/game, story/items.rs.  item NAME "TEXT" [stack N] [weight GRAMM]
+item schluessel "Werkstattschlüssel" weight 40
+item taschenuhr "Taschenuhr des Kutschers" weight 90
+item zugfeder "Zugfeder" stack 10 weight 2

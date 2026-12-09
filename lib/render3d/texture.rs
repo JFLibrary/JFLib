@@ -19,6 +19,14 @@
 // list of free layers and the next texture of that class and colour space takes it (the barrier from Sampled above is
 // what makes that safe against frames in flight).  Refused while a material names it: each texture counts the material
 // rows that do.
+//
+// (GAME2 wave 3a) Compressed textures: a renderer made with RendererDesc::compressed_textures on a device with BC
+// textures keeps every array in BC7 (Bc7Srgb, Bc7Unorm: a byte a texel instead of four); the shaders and the binding
+// model stay as they are (an array's format is not the shader's business, and WebGPU allows 16 sampled textures a stage:
+// a second set of ten arrays would not fit).  add_texture_levels takes a texture with its levels given (a KTX2 file's,
+// ktx2.rs): BC7 blocks go up as they are, or are decoded on the CPU into RGBA8 where the arrays are RGBA8 (no BC on the
+// device, the browser without it, iOS, Android); RGBA8 levels go up as they are, or are encoded (img_dds, the fast mode)
+// into BC7 arrays, as add_texture's texels are there.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -49,6 +57,80 @@ pub struct TextureData<'a> {
     pub srgb: bool,
     /// it is drawn with a nearest filter: a resampling to its class keeps the texels (else bilinear)
     pub nearest: bool,
+}
+
+/// (GAME2 wave 3a) how the texels of TextureLevels are stored
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexelFormat {
+    /// 4 bytes a texel: r g b a, straight alpha
+    Rgba8,
+    /// BC7 blocks: 16 bytes for 4 x 4 texels (a level under 4 texels a side: one block)
+    Bc7,
+}
+
+/// (GAME2 wave 3a) a texture with every mip level given (Renderer::add_texture_levels; a KTX2 file's levels): a square of a
+/// class's size (128, 256, 512, 1024 or 2048), level k (size >> k) texels a side down to 1 x 1, rows from the top (BC7:
+/// rows of blocks)
+#[derive(Clone, Copy, Debug)]
+pub struct TextureLevels<'a> {
+    pub size: u32,
+    pub format: TexelFormat,
+    /// colour (sRGB) or data (linear), as TextureData::srgb
+    pub srgb: bool,
+    pub levels: &'a [&'a [u8]],
+}
+
+impl TextureLevels<'_> {
+    /// the bytes level k of a texture of `size` texels takes in `format`
+    pub fn level_bytes(size: u32, k: u32, format: TexelFormat) -> usize {
+        let n = (size >> k).max(1) as usize;
+        match format {
+            TexelFormat::Rgba8 => n * n * 4,
+            TexelFormat::Bc7 => n.div_ceil(4) * n.div_ceil(4) * 16,
+        }
+    }
+
+    /// the levels a texture of `size` has (1 x 1 the last)
+    pub fn level_count(size: u32) -> u32 {
+        32 - size.max(1).leading_zeros()
+    }
+}
+
+/// (GAME2 wave 3a) BC7 blocks of an n x n level as RGBA8 texels (img_dds's decoder; BC7 decodes exactly as the GPU's);
+/// None when the blocks are too few
+pub fn bc7_to_rgba(blocks: &[u8], n: u32) -> Option<Vec<u8>> {
+    let n = n.max(1);
+    let mut px = vec![0u8; n as usize * n as usize * 4];
+    if img_dds::decode_to(blocks, img_dds::BCF_BC7, &mut px, n as usize * 4, n, n, None) != 0 {
+        return None;
+    }
+    // (img_dds gives b g r a)
+    for p in px.chunks_exact_mut(4) {
+        p.swap(0, 2);
+    }
+    Some(px)
+}
+
+/// (GAME2 wave 3a) RGBA8 texels of an n x n level as BC7 blocks (img_dds's encoder at `quality`: img_dds::BCQ_FAST, BCQ_NORMAL
+/// or BCQ_SLOW; block rows on plat's thread pool), None when the texels are too few
+pub fn rgba_to_bc7(rgba: &[u8], n: u32, quality: u32) -> Option<Vec<u8>> {
+    let n = n.max(1);
+    if (rgba.len() as u64) < n as u64 * n as u64 * 4 {
+        return None;
+    }
+    let mut sf = gfx::Surface::new(n as i32, n as i32, gfx::FMT_ARGB);
+    if sf.px.is_empty() {
+        return None;
+    }
+    let stride = sf.stride as usize;
+    for y in 0..n as usize {
+        let src = &rgba[y * n as usize * 4..(y + 1) * n as usize * 4];
+        let dst = &mut sf.px[y * stride..y * stride + n as usize * 4];
+        for (d, s) in dst.chunks_exact_mut(4).zip(src.chunks_exact(4)) {
+            d.copy_from_slice(&[s[2], s[1], s[0], s[3]]);
+        }
+    }
+    img_dds::bc_encode(&sf, img_dds::BCF_BC7, quality).ok()
 }
 
 /// a texture of a Renderer.  (G7f) As MeshId: a place and how often it was used before (Renderer::remove_texture)
@@ -364,10 +446,21 @@ pub(crate) struct Textures {
     ids: Ids,
     pub srgb: Srgb,
     max_layers: u32,
+    /// (GAME2 wave 3a) the arrays are BC7
+    compressed: bool,
 }
 
 fn format_of(srgb: bool) -> Format {
     if srgb { Format::Rgba8Srgb } else { Format::Rgba8Unorm }
+}
+
+/// (GAME2 wave 3a) an array's format: BC7 for a renderer with compressed textures
+fn array_format(srgb: bool, compressed: bool) -> Format {
+    match (compressed, srgb) {
+        (false, _) => format_of(srgb),
+        (true, true) => Format::Bc7Srgb,
+        (true, false) => Format::Bc7Unorm,
+    }
 }
 
 fn array_view(t: &Texture) -> Result<TextureView> {
@@ -383,7 +476,8 @@ fn placeholder(dev: &Device, srgb: bool) -> Result<ClassArray> {
 }
 
 impl Textures {
-    pub fn new(dev: &Device) -> Result<Textures> {
+    /// the arrays in RGBA8, or (GAME2 wave 3a) BC7 with `compressed` (the device must have BC textures)
+    pub fn new(dev: &Device, compressed: bool) -> Result<Textures> {
         let mut bindings = Vec::new();
         for b in 0..(2 * CLASSES as u32) {
             bindings.push(Binding { binding: b, kind: BindingKind::Texture, stages: Stages::FRAGMENT });
@@ -401,7 +495,12 @@ impl Textures {
         dev.queue().write_buffer(&dfg, 0, &crate::DFG)?;
         let group = Textures::make_group(dev, &layout, &arrays, &sampler, &dfg)?;
         Ok(Textures { arrays, layout, sampler, dfg, group, info: Vec::new(), users: Vec::new(), ids: Ids::new(), srgb: Srgb::new(),
-                      max_layers: dev.limits().max_texture_layers.clamp(1, 1 << 16) })
+                      max_layers: dev.limits().max_texture_layers.clamp(1, 1 << 16), compressed })
+    }
+
+    /// (GAME2 wave 3a) the arrays are BC7
+    pub fn compressed(&self) -> bool {
+        self.compressed
     }
 
     fn make_group(dev: &Device, layout: &BindGroupLayout, arrays: &[[ClassArray; CLASSES]; 2], sampler: &Sampler, dfg: &Buffer) -> Result<BindGroup> {
@@ -442,7 +541,13 @@ impl Textures {
         for (mip, level) in levels(d, &self.srgb).iter().enumerate() {
             let n = (size >> mip).max(1);
             let region = TextureRegion { texture: &tex, mip: mip as u32, origin: [0; 3], size: [n, n, 1], base_layer: layer, layers: 1 };
-            dev.queue().write_texture(&region, level, DataLayout::default(), Layout::Sampled, Layout::Sampled)?;
+            if self.compressed {
+                // (GAME2 wave 3a) the arrays are BC7: encoded here, img_dds's fast mode
+                let Some(blocks) = rgba_to_bc7(level, n, img_dds::BCQ_FAST) else { return Err(GpuError::Invalid("add_texture: BC7 encoding failed")) };
+                dev.queue().write_texture(&region, &blocks, DataLayout::default(), Layout::Sampled, Layout::Sampled)?;
+            } else {
+                dev.queue().write_texture(&region, level, DataLayout::default(), Layout::Sampled, Layout::Sampled)?;
+            }
         }
         let Some((t, id)) = self.ids.make() else { return Err(GpuError::Unsupported("add_texture: no place left for a texture (2^24)")) };
         if reuse.is_some() {
@@ -451,6 +556,71 @@ impl Textures {
             self.arrays[s][c].used += 1;
         }
         let info = TextureInfo { class, size, layer, srgb: d.srgb, width: d.width, height: d.height, resampled: (d.width, d.height) != (size, size) };
+        if t == self.info.len() {
+            self.info.push(info);
+            self.users.push(0);
+        } else {
+            self.info[t] = info;
+            self.users[t] = 0;
+        }
+        Ok(TextureId(id))
+    }
+
+    /// (GAME2 wave 3a) a texture with its levels given (see TextureLevels): into its class's array as it is, decoded into
+    /// RGBA8 or encoded into BC7 when the arrays are the other format
+    pub fn add_levels(&mut self, dev: &Device, d: &TextureLevels) -> Result<TextureId> {
+        let size = d.size;
+        if !size.is_power_of_two() || !(CLASS_MIN..=CLASS_MAX).contains(&size) {
+            return Err(GpuError::Invalid("add_texture_levels: a square of 128, 256, 512, 1024 or 2048 texels"));
+        }
+        let class = class_of(size, size);
+        let mips = class + 8;
+        if d.levels.len() != mips as usize {
+            return Err(GpuError::Invalid("add_texture_levels: every level down to 1 x 1"));
+        }
+        for (k, l) in d.levels.iter().enumerate() {
+            if l.len() != TextureLevels::level_bytes(size, k as u32, d.format) {
+                return Err(GpuError::Invalid("add_texture_levels: a level of the wrong length"));
+            }
+        }
+        let (s, c) = (d.srgb as usize, class as usize);
+        let reuse = self.arrays[s][c].free.last().copied();
+        if reuse.is_none() && self.arrays[s][c].used >= self.max_layers {
+            return Err(GpuError::Unsupported("add_texture_levels: more textures of one size class than the device's array layers"));
+        }
+        // the levels in the arrays' format (checked before the array grows)
+        let mut conv: Vec<Vec<u8>> = Vec::new();
+        match (d.format, self.compressed) {
+            (TexelFormat::Bc7, false) => {
+                for (k, l) in d.levels.iter().enumerate() {
+                    conv.push(bc7_to_rgba(l, (size >> k).max(1)).ok_or(GpuError::Invalid("add_texture_levels: BC7 decoding failed"))?);
+                }
+            }
+            (TexelFormat::Rgba8, true) => {
+                for (k, l) in d.levels.iter().enumerate() {
+                    conv.push(rgba_to_bc7(l, (size >> k).max(1), img_dds::BCQ_FAST).ok_or(GpuError::Invalid("add_texture_levels: BC7 encoding failed"))?);
+                }
+            }
+            _ => {}
+        }
+        if reuse.is_none() && self.arrays[s][c].used == self.arrays[s][c].cap {
+            self.grow(dev, s, c, size, mips)?;
+        }
+        let layer = reuse.unwrap_or(self.arrays[s][c].used);
+        let Some(tex) = self.arrays[s][c].tex.clone() else { return Err(GpuError::Invalid("add_texture_levels: no array")) };
+        for mip in 0..mips as usize {
+            let n = (size >> mip).max(1);
+            let region = TextureRegion { texture: &tex, mip: mip as u32, origin: [0; 3], size: [n, n, 1], base_layer: layer, layers: 1 };
+            let data: &[u8] = if conv.is_empty() { d.levels[mip] } else { &conv[mip] };
+            dev.queue().write_texture(&region, data, DataLayout::default(), Layout::Sampled, Layout::Sampled)?;
+        }
+        let Some((t, id)) = self.ids.make() else { return Err(GpuError::Unsupported("add_texture_levels: no place left for a texture (2^24)")) };
+        if reuse.is_some() {
+            self.arrays[s][c].free.pop();
+        } else {
+            self.arrays[s][c].used += 1;
+        }
+        let info = TextureInfo { class, size, layer, srgb: d.srgb, width: size, height: size, resampled: false };
         if t == self.info.len() {
             self.info.push(info);
             self.users.push(0);
@@ -494,16 +664,40 @@ impl Textures {
         }
     }
 
+    /// (GAME2 wave 4b) room for `layers` textures of a class and colour space at once (one growth now instead of several while
+    /// textures stream in: each copies every layer there is); nothing when the array has the room
+    pub fn reserve(&mut self, dev: &Device, size: u32, srgb: bool, layers: u32) -> Result<()> {
+        if !size.is_power_of_two() || !(CLASS_MIN..=CLASS_MAX).contains(&size) {
+            return Err(GpuError::Invalid("reserve_textures: a square of 128, 256, 512, 1024 or 2048 texels"));
+        }
+        let class = class_of(size, size);
+        let (s, c) = (srgb as usize, class as usize);
+        let want = layers.min(self.max_layers);
+        if self.arrays[s][c].cap >= want {
+            return Ok(());
+        }
+        self.grow_to(dev, s, c, size, class + 8, want)
+    }
+
     /// twice the layers (4 at first): a new array, the old layers copied across through a buffer
     fn grow(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32) -> Result<()> {
+        self.grow_to(dev, s, c, size, mips, 0)
+    }
+
+    /// (GAME2 wave 4b) grow: twice the layers or `want`, whichever is more
+    fn grow_to(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32, want: u32) -> Result<()> {
         let (used, old_cap) = (self.arrays[s][c].used, self.arrays[s][c].cap);
-        let cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.min(self.max_layers);
-        let t = dev.create_texture(&TextureDesc { width: size, height: size, depth: 1, layers: cap, mips, format: format_of(s == 1),
+        let cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.max(want).min(self.max_layers);
+        let format = array_format(s == 1, self.compressed);
+        let t = dev.create_texture(&TextureDesc { width: size, height: size, depth: 1, layers: cap, mips, format,
                                                   usage: TextureUsage::SAMPLED | TextureUsage::COPY_DST | TextureUsage::COPY_SRC, cube: false })?;
         let old = if used > 0 { self.arrays[s][c].tex.clone() } else { None };
-        // rows of 256 bytes at least (WebGPU's copies want them), every level's place aligned to 256
-        let row = |l: u32| ((size >> l).max(1) * 4).div_ceil(256) * 256;
-        let place: Vec<u64> = (0..mips).scan(0u64, |at, l| { let p = *at; *at += row(l) as u64 * (size >> l).max(1) as u64; Some(p) }).collect();
+        // rows of 256 bytes at least (WebGPU's copies want them), every level's place aligned to 256; (GAME2 wave 3a) rows
+        // of blocks for BC7 (RGBA8: a block is a texel of 4 bytes)
+        let (bw, bb) = (format.block_dim(), format.block_bytes());
+        let blocks = |l: u32| (size >> l).max(1).div_ceil(bw);
+        let row = |l: u32| (blocks(l) * bb).div_ceil(256) * 256;
+        let place: Vec<u64> = (0..mips).scan(0u64, |at, l| { let p = *at; *at += row(l) as u64 * blocks(l) as u64; Some(p) }).collect();
         let per_layer = place[mips as usize - 1] + row(mips - 1) as u64;
         let chunk = (GROW_CHUNK / per_layer).clamp(1, used.max(1) as u64) as u32;
         let buf = match old {
@@ -519,7 +713,7 @@ impl Textures {
             while first < used {
                 let n = chunk.min(used - first);
                 let side = |l: u32| (size >> l).max(1);
-                let lay = |l: u32| DataLayout { offset: place[l as usize] * chunk as u64, bytes_per_row: row(l), rows_per_image: side(l) };
+                let lay = |l: u32| DataLayout { offset: place[l as usize] * chunk as u64, bytes_per_row: row(l), rows_per_image: blocks(l) };
                 let region = |tex, l: u32| TextureRegion { texture: tex, mip: l, origin: [0; 3], size: [side(l), side(l), 1], base_layer: first, layers: n };
                 for l in 0..mips {
                     e.copy_texture_to_buffer(region(old, l), buf, lay(l));
@@ -548,13 +742,14 @@ impl Textures {
         Ok(i.layer | i.class << 16 | r.sampling.bits() << 20 | (!i.srgb as u32) << 28)
     }
 
-    /// bytes of GPU memory the arrays take (placeholders not counted)
+    /// bytes of GPU memory the arrays take (placeholders not counted); (GAME2 wave 3a) a byte a texel in BC7
     pub fn bytes(&self) -> u64 {
+        let texel = if self.compressed { 1 } else { 4 };
         let mut total = 0;
         for side in &self.arrays {
             for (c, a) in side.iter().enumerate() {
                 let size = (CLASS_MIN << c) as u64;
-                total += a.cap as u64 * size * size * 4 * 4 / 3;
+                total += a.cap as u64 * size * size * texel * 4 / 3;
             }
         }
         total

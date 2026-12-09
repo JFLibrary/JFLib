@@ -9,8 +9,10 @@
 //   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
 //   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
 //   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-//   connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / server_stats() / stop()
+//   connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / congestion(id) /
+//   server_stats() / stop()
 //   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
+//   introduce(host, guest)                 the rendezvous: two UDP clients (Hosts) meet (rendezvous.rs)
 //
 // Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
 // upgrade) and a writing one, so neither a full socket buffer nor a slow client holds the
@@ -447,6 +449,16 @@ impl Server {
         self.core.peer(id)
     }
 
+    /// the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
+    /// `guest` to make it -> the intro's id (endpoint::ServerCore::introduce, rendezvous.rs).  Ok
+    /// says both INTROs are queued, not that they arrived; an INTRO is a control message, bounded by
+    /// reliable::CONTROL_MAX on both sides, not by the clients' max_message
+    pub fn introduce(&mut self, host: u32, guest: u32) -> Result<u64, Error> {
+        let id = self.core.introduce(host, guest, plat::time_us())?;
+        self.flush();
+        Ok(id)
+    }
+
     /// the largest unreliable message send takes for a client: one payload, more in pieces up to
     /// ServerConfig::max_unreliable
     pub fn max_unreliable(&self, id: u32) -> Option<usize> {
@@ -456,6 +468,12 @@ impl Server {
             Some(Route::Stream(_)) => most.min(crate::frag::largest_within(crate::endpoint::stream_send_budget(LINK_UNSENT), self.core.max_payload(id).unwrap_or(0))),
             _ => most,
         })
+    }
+
+    /// a UDP client's congestion control: window, bytes in flight, pacing rate (None over a
+    /// WebSocket or with ServerConfig::congestion off)
+    pub fn congestion(&self, id: u32) -> Option<crate::Congestion> {
+        self.core.congestion(id)
     }
 
     /// what the server counted beyond its connections

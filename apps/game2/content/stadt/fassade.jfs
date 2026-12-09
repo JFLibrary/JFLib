@@ -1,0 +1,367 @@
+// Bauteile der Fassaden der Stadt (Spiel 2, Welle 3b), auf denen der Stilprobe (../stilprobe/haus_teile.jfs): Fenster
+// in Mauern mit Gewänden, Haustüren, Läden mit Schaufenstern und Schild, Werkstatttore, Hofeinfahrten, Hausnummern,
+// Giebelfelder.  Alles im Bezug einer Fassade wie in haus_teile.jfs: x entlang der Wand (von außen gesehen nach rechts),
+// y nach oben (y = 0 der Gehweg vor ihr), die Außenseite der Wand bei z = 0, vorn +z.  Ein Bauteil gibt
+// {teile: [{m, mat, name}], schnitt: [Meshes]}: die Teile und was es aus der Wand dahinter schneidet (die Öffnung, die
+// Nische eines Fensters, den Flur hinter einer Tür).  Die Wände selbst (Körper der Geschosse) baut haus.jfs.
+//
+// Regeln (wie in haus_teile.jfs): jedes Stück zwischen seinen Ecken (ht.kiste, ht.latte); was „keins" heißen kann, hat
+// keine Vorgabe; assert prüft beim Bau, was ein Mensch braucht (Türen) und dass Teile ihren Platz haben.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let schild_arten = import("schild.jfs")
+
+let TUER_BREIT = 0.9     // lichte Breite einer Tür mindestens (die Stilprobe verlangt 0,8; die Stadt 0,9)
+let GEW = 0.17           // Breite der Gewände
+let NISCHE = 0.5         // so tief reicht die Öffnung eines Fensters in die Mauer (dahinter das Dunkel des Raums)
+
+// ---- die Regeln der Passung der neuen Teile (die der Stilprobe gelten mit ihren Namen weiter; die Schilder selbst
+// baut schild.jfs: Buchstaben und Rahmen liegen bündig auf ihrer Tafel, ohne Regel):
+// Hausnummern und Straßenschilder: Emaille auf einer Platte, die 1 cm in der Wand steckt (sie ist angeschraubt)
+model.allow("nummer", ["erdgeschoss", "geschoss", "gewaende", "sockel", "gefach", "ladenfront"], 0.011)
+// Waren der Auslage stehen auf ihrem Brett und ineinander (gestapelt)
+model.allow("ware", ["ware", "auslage"], 0.01)
+// Verdachungen über Fenstern: auf dem Sturz der Gewände und in der Mauer
+model.allow("verdachung", ["gewaende", "geschoss", "erdgeschoss", "verdachung", "gesims"])
+// Lisenen (Eckquader, Pilaster): in der Mauer, unter Gesimsen
+model.allow("lisene", ["geschoss", "erdgeschoss", "gesims", "sockel", "lisene", "gewaende", "dachraum"])
+// die Prellsteine an der Einfahrt stehen 2 cm im Gehweg und an der Mauer
+model.allow("prellstein", ["gehweg", "hof", "erdgeschoss", "sockel", "gewaende"], 0.03)
+
+/// Teile an ihren Platz (jedes Mesh durch f) und zu t
+fn _dazu(t, teile, f) {
+  for p in teile { t.push(ht.teil(f(p.m), p.mat, p.name)) }
+}
+
+/// ein leeres Bauteil
+fn leer() { return {teile: [], schnitt: []} }
+
+/// Ein Fenster w x h in einer Mauer, die Öffnung links unten bei (x, y): Gewände aus Stein (o.stein; nil: keine) mit
+/// einer Sohlbank, die vorsteht, und einem Sturz; im Bauteil das Fenster der Stilprobe mit Läden (o.laden, nil: keine;
+/// o.platz [links, rechts] ihr Platz neben den Gewänden), Rahmen (o.rahmen).  o.verdachung: ein Gesims über dem Sturz.
+fn fenster(x, y, w, h, o = {}) {
+  let t = []
+  let g = GEW
+  if o.stein != nil {
+    let gs = [
+      ht.kiste(x - g - 0.04, y - 0.1, -0.04, x + w + g + 0.04, y, 0.09),
+      ht.kiste(x - g, y, -0.04, x, y + h, 0.035),
+      ht.kiste(x + w, y, -0.04, x + w + g, y + h, 0.035),
+      ht.kiste(x - g, y + h, -0.04, x + w + g, y + h + g, 0.035),
+    ]
+    t.push(ht.teil(geom.merge([s.bevel(0.008, 1) for s in gs]).uv(1), o.stein, "gewaende"))
+    if o.verdachung ?? false {
+      t.push(ht.teil(ht.kiste(x - g - 0.07, y + h + g, -0.04, x + w + g + 0.07, y + h + g + 0.09, 0.1).bevel(0.015, 1).uv(1), o.stein, "verdachung"))
+    }
+  }
+  // die Läden liegen vor den Gewänden (oder 5 mm vor der Wand)
+  let vor = o.stein != nil ? 0.04 : 0.005
+  let fo = {rahmen: o.rahmen ?? "rahmen", laden: o.laden, platz: o.platz, vor: vor, raum: NISCHE - 0.006}
+  if o.stein == nil { fo.bank = o.bank ?? "sandstein" }
+  for p in ht.fenster(w, h, fo) {
+    t.push(ht.teil(p.m.move(x, y, 0), p.mat, p.name))
+  }
+  return {teile: t, schnitt: [ht.kiste(x, y, -NISCHE, x + w, y + h, 0.3)]}
+}
+
+/// die Oberkante eines Fensters mit Gewänden über der Öffnung (Sturz, Verdachung)
+fn fenster_oben(o) {
+  if o.stein == nil { return 0.0 }
+  return GEW + ((o.verdachung ?? false) ? 0.09 : 0.0)
+}
+
+/// Eine Haustür w x h (die Öffnung links unten bei (x, s), s die Schwelle über dem Gehweg): ein Gewände aus Stein
+/// (o.stein; nil: keins), ein Schlussstein, wenn o.schluss; die Tür der Stilprobe (ht.tuer) mit Stufen aus o.stufe bis
+/// zum Gehweg, nach innen in einen Flur (o.flur Meter tief).  o.holz, o.zarge, o.fluegel, o.glas wie ht.tuer.
+/// Geprüft: lichte Breite mindestens TUER_BREIT (ht.tuer prüft die lichte Höhe von 2,10 m, die Stufen, den Griff).
+fn tuer(x, s, w, h, o = {}) {
+  let t = []
+  // der Flur so tief, dass jedes Blatt ganz aufgeht (ht.tuer prüft es)
+  let flur = math.max(o.flur ?? 1.1, 0.095 + (w - 0.14) / (o.fluegel ?? 1) + 0.06)
+  assert(w - 0.14 >= TUER_BREIT - 1e-9, "Tür ${w} m breit: lichte Breite ${w - 0.14} m, verlangt ${TUER_BREIT} m")
+  if o.stein != nil {
+    let g = GEW
+    let gs = [ht.kiste(x - g, s, -0.04, x, s + h, 0.04), ht.kiste(x + w, s, -0.04, x + w + g, s + h, 0.04), ht.kiste(x - g, s + h, -0.04, x + w + g, s + h + g, 0.04)]
+    t.push(ht.teil(geom.merge([q.bevel(0.01, 1) for q in gs]).uv(1), o.stein, "gewaende"))
+    if o.schluss ?? false {
+      let ys = s + h + g / 2
+      t.push(ht.teil(ht.kiste(x + w / 2 - 0.14, ys - 0.15, -0.03, x + w / 2 + 0.14, ys + 0.15, 0.07).bevel(0.015, 1).uv(1), o.stein, "schlussstein"))
+    }
+  }
+  let opts = {holz: o.holz ?? "tuer", zarge: o.zarge ?? "rahmen_gruen", fluegel: o.fluegel ?? 1, glas: o.glas ?? false, raum: flur}
+  if s > 0.05 {
+    opts.stufe = o.stufe ?? "sandstein"
+    opts.sockel = s
+  }
+  for p in ht.tuer(w, h, opts) {
+    t.push(ht.teil(p.m.move(x, s, 0), p.mat, p.name))
+  }
+  return {teile: t, schnitt: [ht.kiste(x, s, -flur - 0.006, x + w, s + h, 0.3)], tuer: {x: x, y: s, w: w, h: h, licht_h: h - 0.07, licht_b: w - 0.14, flur: flur}}
+}
+
+/// die Oberkante einer Tür mit Gewände über der Öffnung
+fn tuer_oben(o) {
+  if o.stein == nil { return 0.0 }
+  return (o.schluss ?? false) ? GEW / 2 + 0.15 : GEW
+}
+
+/// Waren in einem Schaufenster: je Art eine Reihe einfacher Formen auf dem Brett (y = 0 dessen Oberseite, x von 0 bis w,
+/// die Mitte der Tiefe bei z = 0)
+fn _waren(art, w) {
+  let t = []
+  let n = int(math.max(2, math.floor(w / 0.42)))
+  for k in 0..n {
+    let x = w * (k + 0.5) / n
+    if art == "brot" {
+      t.push(ht.teil(geom.sphere(0.09, 14).scale(1.4, 0.75, 1).move(x, 0, 0), "brot", "ware"))
+    } else if art == "tuch" {
+      let mat = k % 2 == 0 ? "tuch_blau" : "tuch_rot"
+      t.push(ht.teil(ht.kiste(x - 0.14, 0, -0.1, x + 0.14, 0.06, 0.1).bevel(0.01, 1), mat, "ware"))
+      t.push(ht.teil(ht.kiste(x - 0.12, 0.06, -0.09, x + 0.12, 0.11, 0.09).bevel(0.01, 1), k % 2 == 0 ? "tuch_rot" : "tuch_blau", "ware"))
+    } else if art == "dose" {
+      t.push(ht.teil(geom.cylinder(0.05, 0.14, 14).move(x - 0.06, 0, 0), "dose", "ware"))
+      t.push(ht.teil(geom.cylinder(0.05, 0.14, 14).move(x + 0.06, 0, 0), "dose", "ware"))
+      t.push(ht.teil(geom.cylinder(0.05, 0.14, 14).move(x, 0.14, 0), "dose", "ware"))
+    } else if art == "flasche" {
+      for dx in [-0.07, 0.0, 0.07] {
+        t.push(ht.teil(geom.merge(geom.cylinder(0.03, 0.2, 12), geom.cone(0.03, 0.06, 12, 0.012).move(0, 0.2, 0), geom.cylinder(0.012, 0.06, 8).move(0, 0.26, 0)).move(x + dx, 0, 0), "flasche", "ware"))
+      }
+    } else if art == "hut" {
+      t.push(ht.teil(geom.merge(geom.cylinder(0.15, 0.015, 20), geom.cylinder(0.09, 0.12, 20).move(0, 0.015, 0)).move(x, 0, 0), k % 2 == 0 ? "weste" : "hose", "ware"))
+    } else if art == "schuh" {
+      t.push(ht.teil(geom.merge(ht.kiste(-0.12, 0, -0.045, 0.12, 0.05, 0.045).bevel(0.02, 2), ht.kiste(-0.12, 0.05, -0.04, -0.02, 0.13, 0.04).bevel(0.02, 2)).move(x, 0, 0), "stiefel", "ware"))
+    } else if art == "werkzeug" {
+      t.push(ht.teil(geom.merge(ht.kiste(-0.015, 0, -0.015, 0.015, 0.3, 0.015), ht.kiste(-0.07, 0.3, -0.02, 0.07, 0.34, 0.02)).move(x, 0, 0), "eisen", "ware"))
+    } else {
+      // Kisten und Gläser
+      t.push(ht.teil(ht.kiste(x - 0.12, 0, -0.08, x + 0.12, 0.16, 0.08).bevel(0.01, 1).uv(1), "eiche_hell", "ware"))
+    }
+  }
+  return t
+}
+
+/// Ein Schild der Art art (schild.jfs: "laden", "werkstatt") mit Text: eine Tafel von x0 bis x1, y0 bis y0 + sh, die
+/// Rückseite bei z0, vorn 6 cm davor; o.tafel ein anderes Holz der Tafel.  Teile
+fn schild(art, x0, x1, y0, sh, text, z0, o = {}) {
+  let r = schild_arten.bauen(art, text, {w: x1 - x0, h: sh, tafel: o.tafel})
+  return ht.platz(r.teile, fn(m) { return m.move(x0, y0, z0) })
+}
+
+/// Ein Laden: von x0 bis x1 eine Front aus Holz (o.holz) mit Pfeilern, Schaufenstern und der Ladentür (oe: die Felder
+/// von links nach rechts, je {art: "fenster" | "tuer", w}), darüber ein Architrav, das Schild mit o.name, ein Gesims; s
+/// die Schwelle der Tür über dem Gehweg, y_sturz die Oberkante der Öffnungen, y_max: darüber darf nichts mehr liegen
+/// (die Balkenköpfe einer Auskragung, ein Gesims).  o.waren: die Art der Waren in den Schaufenstern; o.flur: wie tief
+/// der Raum hinter der Tür ist (der Laden, dahinter dunkel); o.fluegel der Tür (1 oder 2).  {teile, schnitt, tuer}
+fn laden(x0, x1, s, y_sturz, y_max, oe, o = {}) {
+  let t = []
+  let cuts = []
+  let holz = o.holz ?? "rahmen_gruen"
+  let pb = 0.26                            // Breite der Pfeiler
+  let y_bank = o.bank ?? 0.62              // Unterkante der Schaufenster
+  let flur = o.flur ?? 1.2
+  // die Felder zwischen den Pfeilern: ihre Kanten
+  let summe = 0.0
+  for f in oe { summe += f.w }
+  assert(math.abs(summe + (len(oe) + 1) * pb - (x1 - x0)) < 1e-6, "Laden: Felder ${summe} und Pfeiler passen nicht in ${x1 - x0} m")
+  let xs = []
+  let x = x0 + pb
+  for f in oe {
+    xs.push({a: x, b: x + f.w, art: f.art})
+    x += f.w + pb
+  }
+  // die Pfeiler mit Sockel und Kapitell, darüber der Architrav (an den Enden nur nach innen breiter)
+  let ladenholz = []
+  let pf = [x0]
+  for f in xs { pf.push(f.b) }
+  for px in pf {
+    let a = px == x0 ? px : px - 0.04
+    let b = px + pb >= x1 - 1e-6 ? x1 : px + pb + 0.04
+    ladenholz.push(ht.kiste(px, 0.25, -0.02, px + pb, y_sturz, 0.1).bevel(0.01, 1))
+    ladenholz.push(ht.kiste(a, 0.25, -0.03, b, 0.39, 0.15).bevel(0.012, 1))
+    ladenholz.push(ht.kiste(a, y_sturz - 0.12, -0.03, b, y_sturz, 0.15).bevel(0.012, 1))
+  }
+  let ya = y_sturz + 0.14
+  ladenholz.push(ht.kiste(x0, y_sturz, -0.02, x1, ya, 0.14).bevel(0.012, 1))
+  t.push(ht.teil(geom.merge(ladenholz).uv(1), holz, "ladenfront"))
+  // das Schild und das Gesims darüber, unter y_max
+  let sh = math.min(0.5, y_max - 0.1 - ya)
+  assert(sh >= 0.26, "Laden: kein Platz für das Schild (${sh} m)")
+  let yt = ya + sh
+  // (ohne Namen keine Tafel: lieber keine als eine leere; die Wand bleibt zwischen Architrav und Gesims)
+  if o.name != nil && o.name != "" {
+    for p in schild("laden", x0 + 0.12, x1 - 0.12, ya, sh, o.name, 0.03, {tafel: o.tafel}) { t.push(p) }
+  }
+  let ge0 = o.ende_links ?? false ? x0 - 0.15 : x0
+  let ge1 = o.ende_rechts ?? false ? x1 + 0.15 : x1
+  t.push(ht.teil(ht.kiste(ge0, yt, -0.02, ge1, yt + 0.1, 0.24).bevel(0.025, 2).uv(1), holz, "gesims"))
+  // die Felder
+  let tuer_info = nil
+  for f in xs {
+    let w = f.b - f.a
+    if f.art == "fenster" {
+      let h = y_sturz - y_bank
+      let yk = y_bank + h * 0.74
+      cuts.push(ht.kiste(f.a, y_bank, -0.5, f.b, y_sturz, 0.5))
+      t.push(ht.teil(ht.kiste(f.a - 0.05, 0.25, -0.04, f.b + 0.05, y_bank, 0.1).bevel(0.012, 1).uv(1), o.bruestung ?? "granit", "bruestung"))
+      let r = [ht.kiste(f.a, y_bank, -0.06, f.b, y_bank + 0.06, 0.02), ht.kiste(f.a, yk, -0.06, f.b, yk + 0.07, 0.02)]
+      let nq = int(math.max(2, math.round(w / 0.5)))
+      for q in 1..nq {
+        r.push(ht.kiste(f.a + w * q / nq - 0.0175, yk + 0.07, -0.045, f.a + w * q / nq + 0.0175, y_sturz, 0.005))
+      }
+      if w > 1.4 {
+        r.push(ht.kiste(f.a + w / 2 - 0.025, y_bank + 0.06, -0.055, f.a + w / 2 + 0.025, yk, 0.015))
+      }
+      t.push(ht.teil(geom.merge(r).uv(1), holz, "schaufensterrahmen"))
+      t.push(ht.teil(ht.kiste(f.a, y_bank, -0.075, f.b, y_sturz, -0.065), "glas", "schaufenster"))
+      t.push(ht.teil(ht.kiste(f.a, y_bank, -0.5, f.b, y_sturz, -0.494), "raum", "raum"))
+      t.push(ht.teil(ht.latte(f.a + 0.05, y_bank, -0.494, f.b - 0.05, y_bank + 0.05, -0.12), "eiche_hell", "auslage"))
+      for p in _waren(o.waren ?? "kiste", w - 0.2) {
+        t.push(ht.teil(p.m.move(f.a + 0.1, y_bank + 0.05, -0.3), p.mat, p.name))
+      }
+    } else {
+      let r = tuer(f.a, s, w, y_sturz - s, {holz: o.tuer ?? holz, zarge: holz, stufe: o.stufe ?? "granit", fluegel: o.fluegel ?? (w > 1.5 ? 2 : 1), glas: true, flur: flur})
+      for p in r.teile { t.push(p) }
+      for c in r.schnitt { cuts.push(c) }
+      tuer_info = r.tuer
+    }
+  }
+  return {teile: t, schnitt: cuts, tuer: tuer_info, oben: yt + 0.1}
+}
+
+/// Ein Werkstatttor w x h ab dem Gehweg (zwei Flügel ohne Glas, ht.tuer), die Öffnung bei x; ein Rahmen aus Holz
+/// (o.holz) und ein Schild darüber, wenn Platz ist (o.name, bis y_max).  {teile, schnitt, tuer}
+fn werkstatt(x, w, h, y_max, o = {}) {
+  let t = []
+  let r = tuer(x, 0.0, w, h, {holz: o.tor ?? "tor", zarge: o.holz ?? "rahmen_braun", fluegel: 2, flur: o.flur ?? 1.6, stein: o.stein})
+  for p in r.teile { t.push(p) }
+  let oben = h + tuer_oben({stein: o.stein})
+  if o.name != nil && o.name != "" && y_max - oben - 0.08 >= 0.3 {
+    let sh = math.min(0.42, y_max - oben - 0.08)
+    for p in schild("werkstatt", x - 0.1, x + w + 0.1, oben + 0.04, sh, o.name, 0.0, {tafel: o.tafel}) { t.push(p) }
+  }
+  return {teile: t, schnitt: r.schnitt, tuer: r.tuer}
+}
+
+/// Eine Hofeinfahrt w x h ab dem Gehweg: ein Tor aus zwei Flügeln (ht.tuer, ohne Stufen) in einem Gewände aus Stein mit
+/// einem breiten Sturz, Prellsteine an den Ecken; dahinter die Durchfahrt (o.flur tief, dunkel).  {teile, schnitt, tuer}
+fn einfahrt(x, w, h, o = {}) {
+  let t = []
+  let r = tuer(x, 0.0, w, h, {holz: o.tor ?? "tor", zarge: o.zarge ?? "rahmen_braun", fluegel: 2, flur: o.flur ?? 1.7, stein: o.stein ?? "sandstein", schluss: false})
+  for p in r.teile { t.push(p) }
+  // Prellsteine: abgerundete Steine vor den Gewänden, an der Mauer
+  for px in [x - GEW / 2, x + w + GEW / 2] {
+    t.push(ht.teil(geom.cylinder(0.13, 0.55, 12).move(px, -0.02, 0.17).bevel(0.04, 2), o.stein ?? "sandstein", "prellstein"))
+  }
+  return {teile: t, schnitt: r.schnitt, tuer: r.tuer}
+}
+
+/// Eine Hausnummer (schild.jfs, Art "nummer"): ein Schild aus blauer Emaille mit weißem Rahmen und weißen Ziffern, die
+/// Mitte bei (cx, cy), seine Rückseite 1 cm in der Wand bei z0.  Teile
+fn nummer(n, cx, cy, z0) {
+  let r = schild_arten.bauen("nummer", str(n))
+  return ht.platz(r.teile, fn(m) { return m.move(cx - r.w / 2, cy - r.h / 2, z0) })
+}
+
+/// die Breite des Schilds einer Hausnummer
+fn nummer_breite(n) {
+  return schild_arten.breite("nummer", str(n))
+}
+
+/// Ein Straßenschild (schild.jfs, Art "strasse"): blaue Emaille mit weißem Rahmen und dem Namen in weiß, die Mitte bei
+/// (cx, cy), die Rückseite 1 cm in der Wand bei z0.  {teile, w}
+fn strassenschild(name, cx, cy, z0) {
+  let r = schild_arten.bauen("strasse", name)
+  return {teile: ht.platz(r.teile, fn(m) { return m.move(cx - r.w / 2, cy - r.h / 2, z0) }), w: r.w}
+}
+
+/// die Breite eines Straßenschilds für den Namen (ohne es zu bauen)
+fn strassenschild_breite(name) {
+  return schild_arten.breite("strasse", name)
+}
+
+/// Ein Giebelfeld über der Breite B, hg hoch (ein Dreieck; mit kruppel eine Höhe darunter: ein Trapez bis dort): die
+/// Putzschicht mit den Öffnungen, Fachwerk (o.balken; nil: keins) mit Schwelle, Sparren, Kehlriegel, Mittelständer und
+/// Streben, Fenster (o.fenster: Zahl der Fenster unten, 0 bis 3) zwischen Sparren und Ständern, ohne Läden.  Im Bezug
+/// der Fassade (x von 0 bis B, y ab der Unterkante).  {teile, oeffnungen}
+fn giebelfeld(B, hg, o = {}) {
+  let t = []
+  let hk = o.kruppel
+  let top = hk ?? hg
+  let xr = fn(y) { return B / 2 * y / hg }                 // so weit ist die Schräge bei der Höhe y von der Ecke entfernt
+  let poly = hk == nil ? [[0, 0], [B, 0], [B / 2, hg]] : [[0, 0], [B, 0], [B - xr(hk), hk], [xr(hk), hk]]
+  let mitte = o.balken != nil && (o.fenster ?? 2) != 1
+  // die Fenster: unten über der Schwelle, frei von Sparren (deren Innenkante) und Mittelständer
+  let n = o.fenster ?? 2
+  let fw = o.fw ?? 0.6
+  let fh = o.fh ?? 0.8
+  let yf = 0.45
+  let off = []
+  let innen = fn(y) { return xr(y) + ht.B / 2 / math.sin_deg(math.atan2(hg, B / 2) * 180 / math.pi) + 0.06 }
+  if n > 0 && top > yf + fh + 0.35 {
+    let x_l = innen(yf + fh)                                  // so weit links beginnt der freie Platz in der Höhe des Sturzes
+    let x_r = B - x_l
+    // (Welle 4c) in einem schmalen Giebel passen links und rechts des Mittelständers keine zwei Fenster: dann eines in
+    // der Mitte ohne Ständer, oder keines
+    let schmal = mitte && 2 * (fw + 0.25) > x_r - x_l - ht.B - 0.12
+    if schmal { mitte = false }
+    let frei = x_r - x_l - (mitte ? ht.B + 0.12 : 0)
+    let k = schmal ? math.min(n, 1) : n
+    while k > 0 && k * (fw + 0.25) > frei { k -= 1 }
+    if k > 0 {
+      if mitte {
+        // je Hälfte gleich viele, mittig in ihr
+        let kh = int(math.max(1, k / 2))
+        let hb = (frei) / 2
+        for side in [0, 1] {
+          let a0 = side == 0 ? x_l : B / 2 + ht.B / 2 + 0.06
+          for q in 0..kh {
+            let cx = a0 + hb * (q + 0.5) / kh
+            off.push({x: cx - fw / 2, y: yf, w: fw, h: fh})
+          }
+        }
+      } else {
+        for q in 0..k {
+          let cx = x_l + frei * (q + 0.5) / k
+          off.push({x: cx - fw / 2, y: yf, w: fw, h: fh})
+        }
+      }
+    }
+  }
+  // eine Luke oben, wenn Platz ist (über dem Kehlriegel)
+  let yr = math.min(top * 0.55, yf + fh + 0.45)
+  // (Welle 4c) in niedrigen Giebeln nicht über die Fenster: dann höher oder keiner
+  if len(off) > 0 { yr = math.max(yr, yf + fh + 0.1 + ht.B * 0.5) }
+  let schicht = [geom.extrude(poly, ht.PUTZ).move(0, 0, -ht.PUTZ / 2)]
+  for c in ht.loecher(off, -ht.PUTZ - 0.05, 0.05) { schicht.push(c) }
+  t.push(ht.teil(geom.difference(schicht), o.putz, "giebel"))
+  if o.balken != nil {
+    let gb = [ht.balken(0, ht.B / 2, B, ht.B / 2)]
+    if hk == nil {
+      gb.push(ht.balken(0.1, 0.1, B / 2, hg - 0.1))
+      gb.push(ht.balken(B - 0.1, 0.1, B / 2, hg - 0.1))
+    } else {
+      gb.push(ht.balken(0.1, 0.1, xr(hk) + 0.02, hk - 0.1))
+      gb.push(ht.balken(B - 0.1, 0.1, B - xr(hk) - 0.02, hk - 0.1))
+      gb.push(ht.balken(xr(hk - ht.B / 2) + 0.05, hk - ht.B / 2, B - xr(hk - ht.B / 2) - 0.05, hk - ht.B / 2))
+    }
+    if top > yr + 0.6 {
+      gb.push(ht.balken(xr(yr) + 0.1, yr, B - xr(yr) - 0.1, yr, ht.B * 0.9))
+    }
+    if mitte {
+      gb.push(ht.balken(B / 2, ht.B, B / 2, top - (hk == nil ? 0.3 : ht.B)))
+    }
+    // Streben im unteren Feld, wenn keine Fenster dort sind
+    if len(off) == 0 && top > 1.2 {
+      let ys = math.min(yr, top) - ht.B * 0.5
+      gb.push(ht.balken(xr(0.2) + 0.45, ht.B, B / 2 - 0.15, ys, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
+      gb.push(ht.balken(B - xr(0.2) - 0.45, ht.B, B / 2 + 0.15, ys, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
+    }
+    for b in gb { t.push(ht.teil(b, o.balken, "giebelfachwerk")) }
+  }
+  for f in off {
+    for p in ht.fenster(f.w, f.h, {bank: "eiche", rahmen: o.rahmen ?? "rahmen"}) {
+      t.push(ht.teil(p.m.move(f.x, f.y, 0), p.mat, p.name))
+    }
+  }
+  return {teile: t, oeffnungen: off}
+}

@@ -1,0 +1,5 @@
+#!args --test ao
+#!timeout 1200
+# (GAME2 wave 2b) GTAO against ambient occlusion ray-traced on the CPU and against the depth buffer's occlusion marched on
+# the CPU: a corner, a box on a plane, a row of columns, the means of 16 x 16 cells, full and half resolution; an open
+# floor keeps its light (most of the time is the CPU's references)

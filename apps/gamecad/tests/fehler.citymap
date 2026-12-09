@@ -1,0 +1,45 @@
+citymap 1
+name "Fehlerprobe"
+world -1536.00 -1536.00 1536.00 1536.00
+next 6
+
+street 1
+  name "Probestraße"
+  class side
+  width 6.00
+  sidewalk 2.00
+  surface cobble
+  open both
+  at -50.00 0.00
+  at 50.00 0.00
+
+lane 2
+  name "Sackgasse"
+  width 3.50
+  surface cobble
+  at 0.00 0.00
+  at 0.00 -60.00
+
+parcel 3
+  use residential
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at 10.00 5.00
+  at 30.00 5.00
+  at 30.00 25.00
+  at 10.00 25.00
+
+parcel 4
+  use shop
+  floors 2 3
+  build timber 60 plaster 40
+  roof gable
+  at 25.00 5.00
+  at 45.00 5.00
+  at 45.00 25.00
+  at 25.00 25.00
+
+point 5
+  kind start
+  at -20.00 20.00

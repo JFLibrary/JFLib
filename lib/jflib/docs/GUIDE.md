@@ -2174,7 +2174,10 @@ if (desc.render)(&args, &mut dst) == 0 {
   GPU.md "Ausgabe der UI"; `jfgui_GPU_VERIFY=1` reads every presented image back and compares it,
   `jfgui_GPU_TRACE=1` prints its stages, `jfgui_GPU_LAYERS=0` keeps one texture per window,
   `jfgui_GPU_IMAGES=0` keeps images on the CPU, `jfgui_GPU_IMAGE_MB=n` their budget), `jfgui_TEST_NOACTIVATE=1` (a test's window appears without
-  taking the keyboard and without DWM's fade-in),
+  taking the keyboard and without DWM's fade-in; `build_rs.py test` sets it), `jfgui_TEST_MONITOR=N`
+  (Windows: a test's real windows open on `\\.\DISPLAYN` instead of the primary monitor; elsewhere a
+  monitor's name; `plat::screen::test_monitor`, `test_place`; `build_rs.py test --test-monitor N` or
+  `jfgui_SUITE_MONITOR=N` set it for the suite's programs only),
   `jfgui_INSPECT=1` (the inspector's hot keys Ctrl+Shift+I / F12 work), `jfgui_RENDER_PAR=0`
   (every render on one thread), `=1` (row bands for every render, whatever its size), `=2`
   (every render both ways, a `UIWARN` when a byte differs: run the scripts with it after a
@@ -2924,10 +2927,11 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   let reg = r.register(&mdns::Service::new("Lab server", "_http._tcp", 8080).txt("path", Some(b"/")))?;
   let name = reg.wait(5000)?;   // "Lab server._http._tcp.local", or "Lab server (2)..." when taken
   ```
-* `datastore::Store` -- JSON collections in a crash-safe journal database with transactions;
-  `Journal` for append-only logs. Secondary indexes in memory (`add_index` with `Index::field`
-  or `Index::by`, `unique()` refusing what breaks it with `StoreError::Conflict`; `find`,
-  `find_one`, `range`), and encryption at rest (`Store::open_encrypted`,
+* `datastore::Store` -- JSON collections in a crash-safe page file on the disk (larger than
+  memory if need be, opened without reading every record) with a write-ahead log and
+  transactions; `Journal` for append-only logs. Secondary indexes stored with the records
+  (`add_index` with `Index::field` or `Index::by`, `unique()` refusing what breaks it with
+  `StoreError::Conflict`; `find`, `find_one`, `range`), and encryption at rest (`Store::open_encrypted`,
   `Journal::open_encrypted` with a 32-byte key, for example from `plat::secret::secret_get`;
   `rekey` encrypts, changes the key or decrypts).
 * `cas::Repo` -- content-addressed, deduplicated, encrypted repositories with signed snapshots:

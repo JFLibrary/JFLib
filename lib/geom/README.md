@@ -12,8 +12,9 @@ point outward, whether it has degenerate triangles and where the first problem l
 its area and volume. For flat shapes it has Boolean operations on plane regions with holes (union,
 intersection, difference, exclusive or, and the decomposition of overlapping areas into their pieces;
 open lines as cutters), decided by snap rounding on an integer grid, where every output edge names
-the input edge it lies on. It is plain Rust, without the standard library and without a line of
-`unsafe` code.
+the input edge it lies on, and on top of them the geometry of plans: street areas from centre lines,
+the blocks between them, parcels and bridges. It is plain Rust, without the standard library and
+without a line of `unsafe` code.
 
 ## How it is used
 
@@ -48,6 +49,40 @@ outside, as in render3d and glTF) and the topology: each vertex belongs to a poi
 two vertices of one point and does not open the surface, while two parts that only touch stay two
 closed parts. `Mesh::weld` joins the points of vertices at the same place. Angles are degrees, exact
 at every multiple of 90. Meshes convert to `f32` arrays for render3d and lib/gltf.
+
+## Plans: streets, blocks, parcels
+
+`geom::plan` is the plane geometry of maps and town plans, for a CAD or a game alike: a network of
+centre lines with a width (or one per point) and a corner radius becomes a planar graph, its
+crossings, T-junctions and near misses found and decided exactly on region's integer grid. From the
+graph come the street areas as pieces that do not overlap, each owned by an edge or a junction (so a
+renderer can pave a crossing differently and a game can tell which street a point is on), junction
+corners rounded by the radius; the blocks between the streets, every boundary edge knowing which
+street side or corner it faces; parcels along a block's fronts with widths from a range and a seed,
+corner parcels on two streets, backs in the middle between opposite fronts; and bridges where a
+street runs over water, with their span. Queries cover what plan checks need: point location
+(exact), the nearest point of the network, distances and touching, overlap areas, connected parts,
+dead ends. Bad input (lines without length, duplicate points, overlapping lines, ends just short of
+or past another line, far coordinates, tiny widths, values that are not numbers) is repaired or left
+out with an issue saying why, never a panic.
+
+```rust
+use jflib::geom::plan::{self, Line, Network, Options, ParcelOptions};
+
+let lines = [
+    Line::new(vec![[-50.0, 0.0], [50.0, 0.0]], 8.0).with_radius(4.0),
+    Line::new(vec![[0.0, -50.0], [0.0, 50.0]], 6.0).with_radius(4.0),
+];
+let net = Network::build(&lines, &Options::default())?;       // nodes, edges, faces, issues
+let streets = net.streets()?;                                   // pieces: Owner::Edge / Owner::Node
+let region = vec![vec![[-50.0, -50.0], [50.0, -50.0], [50.0, 50.0], [-50.0, 50.0]]];
+let blocks = streets.blocks(&net, Some(&region))?;              // the land between the streets
+for b in &blocks.blocks {
+    let p = plan::parcels(b, &ParcelOptions { min_width: 6.0, max_width: 14.0, ..ParcelOptions::default() })?;
+    println!("{} m², {} parcels", b.area, p.parcels.len());
+}
+assert_eq!(streets.locate([0.0, 0.0]).map(|i| streets.pieces[i].owner), Some(plan::Owner::Node(2)));
+```
 
 ## Made for scripts
 

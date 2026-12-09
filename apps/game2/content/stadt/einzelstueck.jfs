@@ -1,0 +1,53 @@
+// Ein Einzelstück der Stadt allein (Spiel 2, Welle 4c): ein Sonderbau des Plans an seinem Platz in der Stadt, auf einem
+// Boden um ihn, zum Ansehen (nah und fern) und für die Prüfung der Passung und seiner Regeln (Türen, Stufen, nichts
+// schwebt).
+//   modeltool einzelstueck.jfs --param art=town_hall --pruefen
+//   modeltool --szene einzelstueck.jfs --param art=church --out DIR
+//   Arten: town_hall, church, station, mill, bridge (die Alte Brücke), footbridge (ein Steg über den Mühlgraben)
+
+let F = import("farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let sp = import("stadtplan.jfs")
+let einzel = import("einzel.jfs")
+let boden = import("boden.jfs")
+
+model.name("Ein Einzelstück der Stadt")
+F.all()
+let art = str(params.get("art", "town_hall"))
+let s = einzel.finden(art)
+assert(s != nil, "kein Sonderbau der Art ${art} im Plan")
+let r = einzel.bauen(s)
+assert(r != nil, "für ${art} gibt es kein Einzelstück")
+ht.add(r.teile, fn(m) { return m })
+// der Boden: die Flächen der Zelle unter seiner Mitte (wie in der Stadt), sonst eine Platte
+let zl = boden.nach_zellen(sp.plan)
+let c = sp.zelle(r.mitte[0], r.mitte[1])
+let e = zl["${c[0]},${c[1]}"]
+if e != nil {
+  ht.add(boden.flaechen(e), fn(m) { return m })
+  ht.add(boden.kanten(e, sp.plan.bridges), fn(m) { return m })
+}
+for a in r.anker {
+  print("Anker ${a.name}: ${math.round(a.at[0] * 100) / 100} ${math.round(a.at[1] * 100) / 100} ${math.round(a.at[2] * 100) / 100} Gier ${math.round(a.gier * 10) / 10}")
+}
+model.budget(2500000)
+model.expect_fit()
+// nah und fern: von vorn, schräg, die Tür; von weit oben
+let v = einzel.rahmen(s)
+let o = v.ort
+let W = v.W
+let D = v.D
+let k = r.kameras ?? {}
+// (eine Brücke bringt ihre eigenen: von der Seite über dem Wasser, schräg vom Ufer, über die Fahrbahn)
+let vorn = o(W / 2, 1.7, 22.0 + W * 0.3)
+if k["vorn"] == nil && k["seite"] == nil { model.camera("vorn", vorn, o(W / 2, 8.0, -D / 2), 55, 1920, 1080) }
+if k["schraeg"] == nil { model.camera("schraeg", o(W + 12.0, 1.7, 16.0), o(W / 2, 7.0, -D / 2), 55, 1920, 1080) }
+if k["seite"] == nil { model.camera("fern", o(-W * 1.2, 45.0, 70.0 + W), o(W / 2, 4.0, -D / 2), 45, 1920, 1080) }
+if r.anker[0] != nil {
+  let t = r.anker[0].at
+  model.camera("tuer", [t[0] + v.l.nx * 5.0 + v.l.dx * 1.0, 1.7, t[2] + v.l.nz * 5.0 + v.l.dz * 1.0], [t[0], 1.8, t[2]], 40, 1920, 1080)
+}
+for name in k.keys() {
+  model.camera(name, k[name][0], k[name][1], k[name][2], 1920, 1080)
+}
+model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)

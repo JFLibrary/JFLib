@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Weg, 32 px</title>
+  <path class="body" fill="#DCDEE1" d="M3 23H7V27H3ZM11 18H15V22H11ZM19 12H23V16H19ZM25 5H29V9H25Z"/>
+  <path class="ink" stroke="#1D2228" d="M2.5 22.5H7.5V27.5H2.5Z"/>
+  <path class="tint" stroke="#1F5FA8" d="M10.5 17.5H15.5V22.5H10.5ZM18.5 11.5H23.5V16.5H18.5ZM24.5 4.5H29.5V9.5H24.5Z"/>
+</svg>

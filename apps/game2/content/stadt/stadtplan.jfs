@@ -1,0 +1,224 @@
+// Der Plan der Stadt (Spiel 2, Welle 4c, GameCAD GC6): GameCADs Export des Entwurfs 2 (citymap.jfs, nicht von Hand
+// ändern: in GameCAD zeichnen und neu exportieren, apps/gamecad/README.md) und was die Stadt aus ihm liest.  Der Plan ist
+// die eine Wahrheit für die Lage der Stadt: Wege, Plätze, Parzellen mit Nutzung, Geschossen, Bauweise, Dach und Namen,
+// Sonderbauten, Punkte; GameCAD leitet dazu ab, was die Grammatik braucht (die Bauplätze der Häuser, Hausnummern, den
+// Boden je Zelle, Bordsteine, Ufer, Masten, Bäume).  Hier wird daraus der Plan eines Hauses für die Grammatik (haus.jfs).
+//
+// Bezug wie der Export: x nach Osten, z nach Süden (z = -y des Plans), Meter; der Gehweg auf y = 0, Fahrbahn und Platz
+// 15 cm tiefer.  Ein Bauplatz (lot) hat seine Front von a nach b: von der Straße gesehen a links, b rechts; das Haus
+// steht hinter ihr (im Bezug des Hauses: x von a nach b, vorn +z zur Straße).
+
+let plan = import("citymap.jfs")
+let zf = import("zufall.jfs")
+
+let ZELLE = plan.town.cell
+
+/// die Zelle eines Orts [i, k] (die Zellen von Spiel 2: Ecken auf Vielfachen von ZELLE)
+fn zelle(x, z) {
+  return [int(math.floor(x / ZELLE)), int(math.floor(z / ZELLE))]
+}
+
+/// ob (x, z) in einem Bereich {x0, z0, x1, z1} liegt
+fn im(b, x, z) {
+  return x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1
+}
+
+/// ob die Zelle [i, k] einen Bereich berührt
+fn zelle_im(b, c) {
+  return c[0] * ZELLE < b.x1 && (c[0] + 1) * ZELLE > b.x0 && c[1] * ZELLE < b.z1 && (c[1] + 1) * ZELLE > b.z0
+}
+
+/// der Bereich der Zellen [i0, k0] bis [i1, k1] (beide eingeschlossen)
+fn zellen_bereich(i0, k0, i1, k1) {
+  return {x0: i0 * ZELLE, z0: k0 * ZELLE, x1: (i1 + 1) * ZELLE, z1: (k1 + 1) * ZELLE}
+}
+
+// die Wege und Plätze nach ihrer Nummer
+let _wege = {}
+for w in plan.streets { _wege["${w.id}"] = w }
+for w in plan.lanes { _wege["${w.id}"] = w }
+for w in plan.paths { _wege["${w.id}"] = w }
+for w in plan.squares { _wege["${w.id}"] = w }
+
+/// ein Weg oder Platz nach seiner Nummer (nil: keiner)
+fn weg(id) {
+  return _wege["${id}"]
+}
+
+/// die Mitte und Richtung eines Bauplatzes: {mx, mz, dx, dz (entlang der Front, von a nach b), nx, nz (nach vorn, zur
+/// Straße), w (die Breite), grad (die Drehung um y, die x des Hauses auf die Richtung legt)}
+fn lage(lot) {
+  let dx = lot.b[0] - lot.a[0]
+  let dz = lot.b[1] - lot.a[1]
+  let w = math.sqrt(dx * dx + dz * dz)
+  dx = dx / w
+  dz = dz / w
+  return {mx: (lot.a[0] + lot.b[0]) / 2, mz: (lot.a[1] + lot.b[1]) / 2, dx: dx, dz: dz, nx: -dz, nz: dx, w: w, grad: math.atan2(-dz, dx) * 180 / math.pi}
+}
+
+/// ein Teil eines Hauses aus seinem Bezug (x entlang der Front ab a, vorn +z) an seinen Platz in der Stadt
+fn welt(lot) {
+  let l = lage(lot)
+  return fn(m) { return m.rotate_y(l.grad).move(lot.a[0], 0, lot.a[1]) }
+}
+
+// ---- was die Parzelle sagt, in die Vorgaben der Grammatik
+
+/// die Waren eines Ladens nach seinem Namen (die Grammatik würfelt sie sonst)
+fn waren(name) {
+  if name == nil { return nil }
+  let regeln = [["Bäcker", "brot"], ["Konditor", "brot"], ["Kolonial", "dose"], ["Metzger", "kiste"], ["Apotheke", "flasche"], ["Drogerie", "flasche"],
+                ["Gasthaus", "flasche"], ["Hotel", "flasche"], ["Wein", "flasche"], ["Milch", "flasche"], ["Tuch", "tuch"], ["Mode", "tuch"],
+                ["Manufaktur", "tuch"], ["Hut", "hut"], ["Schuh", "schuh"], ["Eisen", "werkzeug"], ["Buch", "kiste"], ["Papier", "kiste"],
+                ["Uhren", "kiste"]]
+  for r in regeln {
+    if name.contains(r[0]) { return r[1] }
+  }
+  return nil
+}
+
+/// Die Bauart nach den Anteilen des Plans (Fachwerk, Putz, Backstein, Sandstein in Prozent), gewürfelt; nil: der Plan
+/// sagt nichts
+fn _art(r, b) {
+  let paare = [[b.timber, "fachwerk"], [b.plaster, "putz"], [b.brick, "backstein"], [b.sandstone, "stein"]].filter(fn(x) { return x[0] > 0 })
+  if len(paare) == 0 { return nil }
+  return zf.gewichtet(r, paare)
+}
+
+// ---- die Fugen zwischen Nachbarn: wo zwei Bauplätze an einer Biegung aneinanderstoßen, laufen ihre Fronten unter einem
+// Winkel zusammen (die Straße krümmt sich zu ihnen hin: die Fronten sehen einander an) oder auseinander.  Laufen sie
+// zusammen, stießen die Traufen und Auskragungen vor der Front aneinander: dann kragt keines der beiden Häuser vor, und
+// jedes rückt an dieser Seite so weit ein, dass seine Traufe frei bleibt (der Zwickel schließt die Fuge dahinter)
+
+let TRAUFE_VOR = 0.6       // so weit reicht vorn höchstens etwas über die Front (Traufe mit Rinne), ohne Auskragung
+let _fugen = nil
+
+/// je Bauplatz ("Parzelle_i") {l, r}: der Winkel zum Nachbarn an der Seite in Grad (positiv: die Fronten laufen
+/// zusammen; 0: kein Nachbar oder gerade)
+fn fugen() {
+  if _fugen != nil { return _fugen }
+  let alle = []
+  let netz = {}
+  for p in plan.parcels {
+    for i in 0..len(p.lots) {
+      let lot = p.lots[i]
+      let e = {key: "${p.id}_${i}", lot: lot, l: lage(lot)}
+      alle.push(e)
+      for q in [lot.a, lot.b] {
+        let k = "${int(math.floor(q[0] / 8))},${int(math.floor(q[1] / 8))}"
+        let liste = netz[k] ?? []
+        liste.push(e)
+        netz[k] = liste
+      }
+    }
+  }
+  let f = {}
+  for e in alle {
+    f[e.key] = {l: 0.0, r: 0.0}
+  }
+  for e in alle {
+    if e.lot.right != "house" { continue }
+    let q = e.lot.b
+    let cx = int(math.floor(q[0] / 8))
+    let cz = int(math.floor(q[1] / 8))
+    for x in (cx - 1)..(cx + 2) {
+      for z in (cz - 1)..(cz + 2) {
+        for o in netz["${x},${z}"] ?? [] {
+          let dx = o.lot.a[0] - q[0]
+          let dz = o.lot.a[1] - q[1]
+          if o.key != e.key && o.lot.left == "house" && dx * dx + dz * dz <= 2.5 * 2.5 && e.l.dx * o.l.dx + e.l.dz * o.l.dz > 0.3 {
+            // zusammen, wenn die Richtung des rechten Nachbarn zur Straße des linken dreht
+            let s = o.l.dx * e.l.nx + o.l.dz * e.l.nz
+            let w = math.asin(math.max(-1, math.min(1, s))) * 180 / math.pi
+            f[e.key].r = w
+            f[o.key].l = w
+          }
+        }
+      }
+    }
+  }
+  _fugen = f
+  return f
+}
+
+/// Der Plan eines Hauses auf dem Bauplatz i einer Parzelle: die Eingabe von haus.plan(), dazu {x0: wo das Haus an der
+/// Front beginnt (ab a)}.  Was der Plan sagt (Nutzung, Geschosse, Bauweise, Dach, Name, Hausnummer, die Nachbarn und
+/// Ecken des Bauplatzes) wird gesetzt, der Rest gewürfelt; der Samen aus der Nummer der Parzelle (sie bleibt in GameCAD
+/// fest).  vergeben: die Namen, die das Viertel schon trägt
+fn haus(p, i, vergeben) {
+  let lot = p.lots[i]
+  let l = lage(lot)
+  let fu = fugen()["${p.id}_${i}"]
+  // an einer Fuge unter einem Winkel: einrücken, bis die Traufen frei sind (vorn, wo die Fronten zusammenlaufen; hinten,
+  // wo sie auseinanderlaufen und die Rückseiten zusammen)
+  let ein_l = math.abs(fu.l) > 0.05 ? TRAUFE_VOR * math.tan_deg(math.abs(fu.l)) + 0.03 : 0.0
+  let ein_r = math.abs(fu.r) > 0.05 ? TRAUFE_VOR * math.tan_deg(math.abs(fu.r)) + 0.03 : 0.0
+  let samen = p.id * 16 + i + 1
+  let r = zf.neu(samen * 7 + 3)
+  let v = {}
+  let art = _art(r, p.build)
+  if art != nil { v.art = art }
+  // die Geschosse von bis (mit dem Erdgeschoss): 1 bis 3 Obergeschosse
+  let g = p.floors[0] + zf.ganz(r, 0, math.max(0, p.floors[1] - p.floors[0]))
+  v.og = int(math.max(1, math.min(3, g - 1)))
+  // das Dach: Satteldach (die Grammatik wählt Traufe oder Giebel zur Straße; an Mauerhäusern keine Mansarde), Walm,
+  // Krüppelwalm (der Giebel zur Straße: nur an schmalen Häusern), Mansarde (nur an Mauerhäusern)
+  let fw = art == "fachwerk"
+  if fu.l > 0.05 || fu.r > 0.05 { v.auskragung = false }
+  if p.roof == "gable" && !fw && art != nil { v.dach = "trauf" }
+  if p.roof == "hip" || p.roof == "flat" { v.dach = "trauf" }
+  if p.roof == "hip" && !fw { v.walm = true }
+  if p.roof == "half_hip" { v.dach = l.w <= 9.6 ? "kruppel" : "trauf" }
+  if p.roof == "mansard" { v.dach = fw ? "trauf" : "mansarde" }
+  // das Erdgeschoss nach der Nutzung (der Laden, das Gasthaus, die Werkstatt nur auf dem ersten Bauplatz)
+  let erster = i == 0
+  if p.use == "shop" && erster {
+    v.eg = "laden"
+  } else if p.use == "inn" && erster {
+    v.eg = "laden"
+    v.waren = "flasche"
+  } else if p.use == "workshop" && erster {
+    // (ein Tor und eine Tür brauchen 5,6 m: schmaler ist die Werkstatt ein Laden mit ihrem Schild)
+    v.eg = l.w - ein_l - ein_r >= 5.6 ? "werkstatt" : "laden"
+  } else {
+    v.eg = l.w >= 6.6 && zf.ja(r, 0.22) ? "einfahrt" : "wohnen"
+  }
+  if erster && p.name != "" && p.use != "residential" {
+    v.name = p.name
+    v.waren = v.waren ?? waren(p.name)
+  }
+  // die Tiefe: so tief, wie die Grammatik würfelt, höchstens bis 30 cm vor das Ende des Bauplatzes
+  let tiefe = math.max(5.8, math.min(lot.depth - 0.8, zf.raster(zf.zw(r, 9.0, 11.5))))
+  let ecke = lot.left == "corner" ? "links" : (lot.right == "corner" ? "rechts" : nil)
+  // ein Straßenschild an der Ecke eines Mauerhauses: der Name des Wegs vor ihm
+  let w = weg(p.front.way)
+  if ecke != nil && !fw && art != nil && w != nil && w.name != "" {
+    v.schilder = [{text: w.name, seite: "vorn", ende: ecke}]
+  }
+  let bw = l.w - ein_l - ein_r
+  return {
+    breite: math.max(4.5, math.min(14.5, zf.raster(bw - 0.02, 0.01))), tiefe: tiefe, samen: samen,
+    links: lot.left == "house", rechts: lot.right == "house" && ecke != "rechts", ecke: ecke,
+    nummer: lot.number, vorgaben: v, vergeben: vergeben, x0: ein_l,
+  }
+}
+
+/// die Parzellen mit Bauplätzen, deren Front (die Mitte des ersten Bauplatzes) im Bereich liegt
+fn parzellen(b) {
+  let out = []
+  for p in plan.parcels {
+    if len(p.lots) > 0 {
+      let l = lage(p.lots[0])
+      if im(b, l.mx, l.mz) { out.push(p) }
+    }
+  }
+  return out
+}
+
+/// ein Sonderbau nach seiner Art (der erste)
+fn sonderbau(art) {
+  for s in plan.specials {
+    if s.kind == art { return s }
+  }
+  return nil
+}

@@ -13,7 +13,9 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen"];
+/// (follow-up of wave 4b) groups that run only when named: minutes long
+pub const EXTRA: &[&str] = &["pflanzen_samen", "stufen"];
 
 /// xorshift64*: the same numbers on every target
 pub struct Rng(pub u64);
@@ -74,8 +76,8 @@ impl Ctx {
 pub fn run(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
     for &name in names {
-        let Some(&group) = ALL.iter().find(|g| **g == name) else {
-            out(&format!("modeltool: unbekannte Gruppe {} (Gruppen: {})\n", name, ALL.join(" ")));
+        let Some(&group) = ALL.iter().chain(EXTRA.iter()).find(|g| **g == name) else {
+            out(&format!("modeltool: unbekannte Gruppe {} (Gruppen: {}; nur mit Namen: {})\n", name, ALL.join(" "), EXTRA.join(" ")));
             return 2;
         };
         let mut c = Ctx { group, checks: 0, failed: 0, quick, shown: 0 };
@@ -92,6 +94,26 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "gltf" => gltf_tests(&mut c),
             "script" => script(&mut c),
             "watch" => watch_tests(&mut c),
+            "subdiv" => crate::selftest_subdiv::subdiv(&mut c),
+            "skin" => crate::selftest_subdiv::skin_tests(&mut c),
+            "textures" => crate::selftest_subdiv::textures(&mut c),
+            "stilprobe" => crate::selftest_subdiv::stilprobe(&mut c),
+            // (GAME2 quality round) the fit check
+            "fit" => crate::selftest_fit::fit_tests(&mut c),
+            // (GAME2 quality round 2) the motion check
+            "motion" => crate::selftest_motion::motion_tests(&mut c),
+            // (GAME2 wave 3a) the baker of a streamed world's cells (not in the browser: BC7 on threads, no GPU there)
+            #[cfg(not(target_arch = "wasm32"))]
+            "zellen" => crate::cellbake::tests(&mut c),
+            // (GAME2 wave 3b) the first quarter of the town
+            "stadt" => crate::selftest_stadt::stadt(&mut c),
+            // (GAME2 lettering) text from font outlines, regions with holes, the sign kinds
+            "schrift" => crate::selftest_schrift::schrift(&mut c),
+            // (GAME2 wave 4b) the plants
+            "pflanzen" => crate::selftest_pflanzen::pflanzen(&mut c),
+            "pflanzen_samen" => crate::selftest_pflanzen::pflanzen_samen(&mut c),
+            #[cfg(not(target_arch = "wasm32"))]
+            "stufen" => crate::selftest_stufen::stufen(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -727,7 +749,8 @@ fn host_objects(c: &mut Ctx) {
     let got: Vec<&str> = r.output.trim_end().split('|').collect();
     let want = [
         "mesh.tris ist nur lesbar: ein mesh ändert sich nie; jede Methode gibt ein neues",
-        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check)",
+        // (GAME2 wave 2c: soft_move, jitter, bend, uv added)
+        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check, soft_move, jitter, bend, uv, normals_from, closest)",
         "tris ist eine Eigenschaft von mesh, keine Methode – ohne Klammern: .tris",
         "move ist eine Methode von mesh, keine Eigenschaft – mit Klammern: move(..)",
         "mesh hat keine Eigenschaft mesh (es gibt: tris)",
@@ -993,7 +1016,11 @@ fn script(c: &mut Ctx) {
         }
     }
     let forms: usize = sigs.iter().map(|x| x.1.len()).sum();
-    c.check(sigs.len() == 65 && forms == 82, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    // (S3: 65 with 82 forms; GAME2 wave 2c: 50 more with 54 forms, the cage, the skeleton, model.skin/pose/camera/sun/surface,
+    // geom.along, profile.ellipse, four methods of a mesh; GAME2 quality round: model.allow, exempt, expect_fit; round 2:
+    // model.expect_motion, motion_pose, joint_range, motion_allow; GAME2 lettering: geom.text, text_size, region; GAME2 wave
+    // 4b: m.normals_from, m.closest)
+    c.check(sigs.len() == 127 && forms == 148, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
@@ -1100,6 +1127,37 @@ fn script(c: &mut Ctx) {
     };
     let r = run::run_script("sub/test.jfs", "let a = import(\"teil.jfs\")\nlet b = import(\"../daneben.jfs\")\n", &[], &mut loader);
     c.check(r.problems.first().is_some_and(|p| p.message.contains("außerhalb")) && seen == ["sub/teil.jfs"], || format!("sub folder: {:?} loaded {:?}", r.problems.first().map(|p| &p.message), seen));
+    // (GAME2 wave 3b) a folder that names a folder beside it in importe.txt imports its modules (and their modules
+    // import beside themselves), nothing above or elsewhere; without the file nothing changes
+    let d = run::shared_dirs("apps/game2/content/stadt/", "# geteilt\n../stilprobe\n\n..\n../../../..\n../stadt\n../x/../../y  # weg\n/abs\n");
+    c.check(d == ["apps/game2/content/stilprobe/", "apps/game2/y/"], || format!("shared_dirs: {d:?}"));
+    c.check(run::in_shared(&d, "apps/game2/content/stilprobe/haus_teile.jfs") && !run::in_shared(&d, "apps/game2/content/stilprobe/../geheim.jfs") && !run::in_shared(&d, "apps/game2/content/stilprobeX/a.jfs"),
+            || "in_shared".into());
+    for (decl, ok) in [(Some("../teile\n"), true), (Some("# nichts\n"), false), (None, false)] {
+        let mut seen = Vec::new();
+        let mut loader = |p: &str| -> Result<String, String> {
+            seen.push(String::from(p));
+            match p {
+                "c/stadt/importe.txt" => decl.map(String::from).ok_or_else(|| String::from("die Datei gibt es nicht")),
+                "c/teile/a.jfs" => Ok(String::from("let b = import(\"b.jfs\")\nfn f() { return b.g() + 1 }\n")),
+                "c/teile/b.jfs" => Ok(String::from("fn g() { return 41 }\n")),
+                _ => Err(String::from("die Datei gibt es nicht")),
+            }
+        };
+        let src = "let a = import(\"../teile/a.jfs\")\nprint(a.f())\nmodel.add(geom.box(1, 1, 1))\n";
+        let r = run::run_script("c/stadt/haus.jfs", src, &[], &mut loader);
+        let want: &[&str] = if ok { &["c/stadt/importe.txt", "c/teile/a.jfs", "c/teile/b.jfs"] } else { &["c/stadt/importe.txt"] };
+        c.check(r.ok() == ok && (!ok || r.output.trim() == "42") && seen == want && (ok || r.problems.first().is_some_and(|p| p.message.contains("außerhalb"))),
+                || format!("importe.txt {decl:?}: ok {} output {:?} loaded {seen:?} {:?}", r.ok(), r.output, r.problems.first().map(|p| &p.message)));
+    }
+    // a module above the folder is refused without asking for importe.txt
+    let mut seen = Vec::new();
+    let mut loader = |p: &str| -> Result<String, String> {
+        seen.push(String::from(p));
+        Ok(String::from("../\n"))
+    };
+    let r = run::run_script("c/stadt/haus.jfs", "let a = import(\"../oben.jfs\")\n", &[], &mut loader);
+    c.check(!r.ok() && seen.is_empty(), || format!("above the folder: loaded {seen:?}"));
     // the cache key: the same for CRLF and LF, another for another parameter
     let k1 = run::cache_key("a\nb\n", &[], &[]);
     c.check(k1 == run::cache_key("a\r\nb\r\n", &[], &[]) && k1 != run::cache_key("a\nb\n", &[(String::from("x"), String::from("1"))], &[]) && k1.len() == 32, || "cache key".into());

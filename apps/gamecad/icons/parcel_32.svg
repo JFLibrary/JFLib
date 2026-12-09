@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Parzelle, 32 px</title>
+  <rect class="body" fill="#DCDEE1" x="4.5" y="4.5" width="23" height="23" stroke="#1D2228"/>
+  <path class="ink" stroke="#1D2228" d="M10.5 15.5L16 10.5L21.5 15.5V22.5H10.5Z"/>
+  <path class="ink" stroke="#1D2228" d="M14.5 22.5V18.5H17.5V22.5"/>
+  <path class="tint" stroke="#1F5FA8" d="M4 27.5H28M4 26.5H28"/>
+</svg>

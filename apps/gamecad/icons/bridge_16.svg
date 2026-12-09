@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Brücke, 16 px</title>
+  <rect class="hi" fill="#C2D2E5" x="1" y="12" width="14" height="3"/>
+  <rect class="body" fill="#DCDEE1" x="1" y="4" width="14" height="3"/>
+  <path class="ink" stroke="#1D2228" d="M1 3.5H15M1 7.5H15M3.5 8V15M12.5 8V15"/>
+  <path class="tint" stroke="#1F5FA8" d="M4 11.5C6 9.5 10 9.5 12 11.5"/>
+</svg>

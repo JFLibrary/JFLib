@@ -1,0 +1,71 @@
+// Das Marktviertel (Spiel 2, Welle 4c): der Markt der Stadt aus dem Plan (GameCAD, Entwurf 2: stadtplan.jfs), mit den
+// Häusern an ihm und eine Zeile dahinter, die kleine Szene der Prüfungen (modeltool --test stadt, die dritte Zeile von
+// modeltool --checksum).  Gebaut wird wie die ganze Stadt (stadt.jfs) von stadt_bau.jfs: der Boden der vier Zellen, die
+// den Bereich berühren, die Häuser der Parzellen mit ihrer Front in ihm, die Stilprobe an der Ecke zur Hafnergasse (die
+// Werkstatt des Großonkels mit dem leeren Raum hinter der Tür, eingerichtet in Welle 4a), das Rathaus am Markt, die
+// Straßenbahn mit der Haltestelle „Markt", Brunnen, Denkmal, Laternen, Bänke.
+//
+//   modeltool markt.jfs --no-images                    bauen und prüfen (Passung: model.expect_fit)
+//   modeltool --szene markt.jfs --out DIR              die Bilder im Bild von Spiel 2 (sample_look.rs)
+
+let F = import("farben.jfs")
+let sb = import("stadt_bau.jfs")
+let sp = import("stadtplan.jfs")
+
+model.name("Stadt 2: der Markt aus dem Plan")
+F.all()
+
+// der Bereich: der Markt (x -320 bis -190, z -47 bis 19) und ein Rand um ihn; Häuser nur an ihm (die Parzellen mit ihrer
+// Front am Markt und die, deren Front höchstens 9 m vom Markt entfernt ist: die Ecken der Gassen), damit die Prüfungen
+// schnell bleiben; die ganze Stadt baut stadt.jfs
+let B = {x0: -342.0, z0: -72.0, x1: -170.0, z1: 46.0}
+let markt = sp.plan.squares.filter(fn(q) { return q.kind == "market" })[0]
+let s = sb.bauen(B, {wege: [markt.id], nah: {ring: markt.ring, d: 9.0}})
+
+print("Markt: ${s.haeuser} Häuser (davon 4 der Stilprobe), ${s.zwickel} Zwickel, ${s.moebel} Möbel, ${s.baeume} Bäume")
+for z in sb.zellen_zeilen() { print(z) }
+for a in s.anker {
+  print("Anker ${a.name}: ${math.round(a.at[0] * 100) / 100} ${math.round(a.at[1] * 100) / 100} ${math.round(a.at[2] * 100) / 100} Gier ${math.round(a.gier * 10) / 10}")
+}
+for h in s.info {
+  let nm = h.name ?? "-"
+  print("  ${h.id} Nr. ${h.nummer}: ${h.art}, ${h.dach}, ${h.eg}, ${nm}, ${h.W} x ${h.D} m, First ${math.round(h.hoehe * 100) / 100} m")
+}
+
+model.budget(4000000)
+model.expect_fit()
+
+// Ansichten: der Markt aus drei Höhen, die Werkstatt, ihre Tür, der Brunnen, die Haltestelle; je Haus die Fassade und ein
+// Nahbild
+let st = s.stilprobe
+let tu = st.tuer
+let l = st.l
+model.camera("markt_hoch", [-300, 70, 75], [-255, 0, -14], 50, 1920, 1080)
+model.camera("markt_mittel", [-205, 16, 8], [-262, 4, -12], 58, 1920, 1080)
+model.camera("markt_auge", [-212, 1.7, 7], [-285, 5, 10], 60, 1920, 1080)
+model.camera("markt_nord", [-282, 1.7, 8], [-222, 6, -44], 60, 1920, 1080)
+model.camera("werkstatt", [tu[0] + l.nx * 9 + l.dx * 3, 1.7, tu[2] + l.nz * 9 + l.dz * 3], [tu[0] - l.dx * 2, 3.2, tu[2] - l.dz * 2], 50, 1920, 1080)
+model.camera("werkstatt_tuer", [tu[0] + l.nx * 3.6 + l.dx * 0.8, 1.7, tu[2] + l.nz * 3.6 + l.dz * 0.8], [tu[0], 1.6, tu[2]], 26, 1920, 1080)
+model.camera("brunnen", [-256, 1.7, -36], [-262, 1.4, -30], 50, 1920, 1080)
+model.camera("haltestelle", [-251, 1.7, -14], [-255.2, 2.2, -19], 50, 1920, 1080)
+// die Hafnergasse an der Seite des Eckhauses: aus der Gasse zum Markt
+let ecke = sp.sonderbau("clock_workshop").front.b
+model.camera("hafnergasse", [ecke[0] + l.dx * 2.0 - l.nx * 16.0, 1.7, ecke[1] + l.dz * 2.0 - l.nz * 16.0], [ecke[0] + l.dx * 1.0 + l.nx * 4.0, 4.0, ecke[1] + l.dz * 1.0 + l.nz * 4.0], 55, 1920, 1080)
+// die Räume hinter den Türen: aus der Tür hinein (die Tür steht für das Bild offen: die Kamera steht hinter ihr)
+let anker = {}
+for a in s.anker { anker[a.name] = a }
+for raum in ["gaststube", "offizin", "rathaus_halle"] {
+  let r = anker[raum == "rathaus_halle" ? "rathaus_halle" : "${raum}_raum"]
+  let t = anker[raum == "rathaus_halle" ? "rathaus_portal" : "${raum}_tuer"]
+  if r != nil && t != nil {
+    let dx = r.at[0] - t.at[0]
+    let dz = r.at[2] - t.at[2]
+    let d = math.sqrt(dx * dx + dz * dz)
+    // 1,2 m hinter der Tür im Raum, zur Rückwand
+    model.camera("innen_${raum}", [t.at[0] + dx / d * 1.3, r.at[1] + 1.6, t.at[2] + dz / d * 1.3], [r.at[0] + dx / d * 2.0, r.at[1] + 1.1, r.at[2] + dz / d * 2.0], 70, 1920, 1080)
+  }
+}
+for c in s.kameras {
+  model.camera(c.name, c.eye, c.target, c.fov, 1920, 1080)
+}
+model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)

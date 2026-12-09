@@ -1,0 +1,4 @@
+#!args --test skin --validate
+#!timeout 1800
+# (GAME2 wave 2a) a part of the validation (validate.uis): skinning under VK_LAYER_KHRONOS_validation and synchronization
+# validation; a validation error fails

@@ -76,6 +76,14 @@ camera.look(input.motion_of(look_x), 0.0);
 - **Spatial audio** (`game::audio`): a listener (the camera), sounds on entities and at points, the
   volume by distance (near, far, a rolloff) and the pan by direction, over the shared mixer of
   JFLib's sound output.
+- **Large worlds in cells** (`game::cells`, `game::cellfile`): square cells (128 m unless set) loaded
+  around one or more focus points and dropped behind them, with a larger radius for dropping than for
+  loading, the nearest first and a budget per frame; decoded in the background on the assets, the
+  collision trees built there too; a shown cell's static colliders go into a physics world or
+  simulation and leave it again without changing anything else. A drawing origin follows the camera
+  in whole steps: positions stay `f64`, what the GPU gets is relative to it. The cell files and the
+  world's pack (materials, textures, the list of cells) are versioned, checked and hashed; a broken
+  file is refused, never a panic.
 
 The bridge that draws entities through JFLib's 3D renderer is the crate
 [jflib-game-render3d](https://crates.io/crates/jflib-game-render3d): a server never links a renderer.

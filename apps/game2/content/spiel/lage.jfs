@@ -1,0 +1,133 @@
+// Die Lage der Werkstatt in der Stadt aus dem Plan (Spiel 2, Welle 4a auf Stadt 2): baut mit ../stadt/stadt_bau.jfs im
+// Bereich des Spiels (orte.jfs: grenze) nur die Stilprobe und die Sonderbauten (das Rathaus), wie die Stadt sie baut, nimmt
+// ihre Anker ungerundet (die Tür der Werkstatt: ihre Mitte auf der Schwelle und der Blick aus ihr; der Raum; das Portal des
+// Rathauses; die Haltestellen) und rechnet aus der Tür den Bezug des Hauses der Werkstatt.  orte.jfs ist nur Daten (das
+// Spiel liest sie ohne Interpreter): hat es den Bezug nicht (auf 1e-5), nicht die Anker, die es nennt (auf ihre Rundung:
+// 1 cm, 0,1 Grad), stehen Start, Lindner und der Wagen nicht mehr bei Haltestelle, Brunnen und Gasse, bricht dieser Lauf
+// mit den Zeilen ab, die in orte.jfs gehören.  welt.py lässt ihn vor dem Backen laufen und schreibt seine Anker in welt.txt
+// (game2 --check, Gruppe welt, vergleicht sie mit orte.jfs).
+//
+//   modeltool lage.jfs --no-images
+//
+// Der Bezug des Ladens des Uhrmachers (../stilprobe/ladenhaus_bau.jfs): x entlang der Front von seiner linken Kante, vorn +z,
+// y = 0 auf dem Gehweg; die Mitte seiner Tür bei x = 4,15 (stadt_bau.jfs, stilprobe: tuer_x).
+
+let sp = import("../stadt/stadtplan.jfs")
+let sb = import("../stadt/stadt_bau.jfs")
+let F = import("../stadt/farben.jfs")
+let O = import("orte.jfs")
+
+model.name("Die Lage der Werkstatt in der Stadt")
+F.all()
+
+fn r6(x) {
+  return math.round(x * 1000000) / 1000000
+}
+
+let B = {x0: O.grenze[0], z0: O.grenze[1], x1: O.grenze[2], z1: O.grenze[3]}
+let s = sb.bauen(B, {boden: false, haeuser: false, bahn: false, moebel: false, baeume: false, bruecken: false})
+assert(s.stilprobe != nil, "im Bereich des Spiels steht keine Stilprobe")
+let anker = {}
+for a in s.anker {
+  anker[a.name] = a
+  print("Anker ${a.name}: ${r6(a.at[0])} ${r6(a.at[1])} ${r6(a.at[2])} Gier ${r6(a.gier)}")
+}
+let tuer = anker["werkstatt_tuer"]
+assert(tuer != nil, "die Stadt nennt keinen Anker werkstatt_tuer")
+let l = s.stilprobe.l
+// der Bezug des Hauses: die Tür bei x = 4,15 auf der Front
+let u = [tuer.at[0] - l.dx * 4.15, 0.0, tuer.at[2] - l.dz * 4.15]
+let ort = fn(x, y, z) { return [u[0] + l.dx * x + l.nx * z, y, u[2] + l.dz * x + l.nz * z] }
+let haus = fn(p) {
+  let qx = p[0] - u[0]
+  let qz = p[2] - u[2]
+  return [qx * l.dx + qz * l.dz, qx * l.nx + qz * l.nz]
+}
+// die Ecke des Eckhauses (das Ende b der Front des Sonderbaus) im Bezug des Hauses: dort beginnt die Gasse an seiner Seite
+let f = sp.sonderbau("clock_workshop").front
+let ecke = haus([f.b[0], 0, f.b[1]])[0]
+print("werkstatt ursprung [${r6(u[0])}, 0.0, ${r6(u[2])}] dreh ${r6(l.grad)}")
+print("werkstatt ecke ${r6(ecke)}")
+
+// die Gasse an der Seite des Eckhauses: der Weg, der 2 m neben der Ecke beginnt
+let gasse = nil
+for w in sp.plan.lanes {
+  let p = w.points[0]
+  let dx = p[0] - (f.b[0] + l.dx * 2.0)
+  let dz = p[1] - (f.b[1] + l.dz * 2.0)
+  if math.sqrt(dx * dx + dz * dz) < 2.0 { gasse = w }
+}
+assert(gasse != nil, "neben der Ecke der Stilprobe beginnt keine Gasse")
+print("Gasse: ${gasse.name}, ${gasse.width} m breit, von ${gasse.points[0]} nach ${gasse.points[1]}")
+
+// orte.jfs: der Bezug (auf 1e-5), die Ecke und die Gasse
+let w = O.werkstatt
+let fehler = []
+if math.abs(w.ursprung[0] - u[0]) > 1e-5 || math.abs(w.ursprung[2] - u[2]) > 1e-5 || math.abs(w.ursprung[1]) > 1e-9 {
+  fehler.push("werkstatt.ursprung ist ${w.ursprung}, die Stadt sagt [${r6(u[0])}, 0.0, ${r6(u[2])}]")
+}
+if math.abs(w.dreh - l.grad) > 1e-5 {
+  fehler.push("werkstatt.dreh ist ${w.dreh}, die Stadt sagt ${r6(l.grad)}")
+}
+if math.abs(O.gasse.ecke - ecke) > 1e-5 || math.abs(O.gasse.breite - gasse.width) > 1e-9 || O.gasse.name != gasse.name {
+  fehler.push("gasse ist ${O.gasse}, die Stadt sagt {name: \"${gasse.name}\", ecke: ${r6(ecke)}, breite: ${gasse.width}}")
+}
+// die Anker, die orte.jfs nennt, auf ihre Rundung (die README der Stadt: 1 cm, 0,1 Grad); der Raum aus dem Bezug
+let nah = fn(p, q, d) { return math.abs(p[0] - q[0]) <= d && math.abs(p[2] - q[2]) <= d }
+for name in O.anker.keys() {
+  let v = O.anker[name]
+  if name == "werkstatt_tuer_gier" {
+    if math.abs(v - tuer.gier) > 0.051 { fehler.push("anker.${name} ist ${v}, die Stadt sagt ${r6(tuer.gier)}") }
+  } else if name == "marktbrunnen" {
+    // (ein Punkt des Plans, kein Anker der Stadt)
+  } else if anker[name] == nil {
+    fehler.push("anker.${name}: die Stadt nennt ihn im Bereich des Spiels nicht")
+  } else if !nah(v, anker[name].at, 0.006) {
+    fehler.push("anker.${name} ist ${v}, die Stadt sagt ${anker[name].at}")
+  }
+}
+let raum = ort(0.5 * (w.raum[0] + w.raum[3]), w.raum[1], 0.5 * (w.raum[2] + w.raum[5]))
+if anker["werkstatt_raum"] == nil || !nah(raum, anker["werkstatt_raum"].at, 1e-4) {
+  fehler.push("der Raum aus werkstatt.raum liegt bei ${raum}, die Stadt sagt ${anker["werkstatt_raum"]}")
+}
+// die Haltestelle „Markt" und der Marktbrunnen im Plan; Start, Lindner und der Wagen bei ihnen
+let halt = nil
+for line in sp.plan.trams {
+  for st in line.stops {
+    if st.name == "Markt" && st.sign != nil { halt = st }
+  }
+}
+assert(halt != nil, "der Plan hat keine Haltestelle Markt")
+let brunnen = sp.plan.points.filter(fn(p) { return p.name == "Marktbrunnen" })
+assert(len(brunnen) == 1, "der Plan hat keinen Marktbrunnen")
+let br = brunnen[0].at
+print("Marktbrunnen bei ${br}")
+if !nah(O.anker.marktbrunnen, [br[0], 0, br[1]], 0.006) {
+  fehler.push("anker.marktbrunnen ist ${O.anker.marktbrunnen}, der Plan sagt ${br}")
+}
+let abstand = fn(p, x, z) { return math.sqrt((p[0] - x) * (p[0] - x) + (p[2] - z) * (p[2] - z)) }
+if abstand(O.start.ort, halt.sign[0], halt.sign[1]) > 3.0 {
+  fehler.push("start steht ${abstand(O.start.ort, halt.sign[0], halt.sign[1])} m vom Schild der Haltestelle (höchstens 3)")
+}
+for p in O.leute {
+  if p.name == "lindner" {
+    let d = abstand(p.ort, br[0], br[1])
+    if d < 3.6 || d > 5.0 { fehler.push("Lindner steht ${d} m von der Mitte des Brunnens (3,6 bis 5)") }
+  }
+}
+// der Wagen in der Gasse, Hagedorn auf dem Gehweg vor den Häusern (im Bezug des Hauses)
+let wa = haus(O.auto.ort)
+print("der Wagen im Bezug des Hauses: x ${r6(wa[0])}, z ${r6(wa[1])}")
+if wa[0] < ecke + 0.9 || wa[0] > ecke + gasse.width - 0.9 || wa[1] > -2.2 || wa[1] < -10.0 {
+  fehler.push("der Wagen steht nicht in der Gasse neben dem Eckhaus (x ${ecke + 0.9} bis ${ecke + gasse.width - 0.9}, z -10 bis -2,2)")
+}
+for p in O.leute {
+  if p.name == "hagedorn" {
+    let h = haus(p.ort)
+    print("Hagedorn im Bezug des Hauses: x ${r6(h[0])}, z ${r6(h[1])}")
+    if h[1] < 0.6 || h[1] > 2.2 { fehler.push("Hagedorn steht nicht auf dem Gehweg vor den Häusern (z 0,6 bis 2,2)") }
+  }
+}
+for e in fehler { print("orte.jfs: ${e}") }
+assert(len(fehler) == 0, "orte.jfs passt nicht zur Stadt (die Zeilen oben)")
+print("orte.jfs passt zur Stadt")

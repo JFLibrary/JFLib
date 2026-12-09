@@ -71,6 +71,39 @@
 //        terrain     (GAME2 wave 1c) render3d's terrain against a reference clipmap on the CPU: colours (the layers' weights) and
 //                    depth from three views and over rough ground, no cracks, the heights held and drawn, a flight's popping,
 //                    10 km and 1e7 away, the sun's shadows, strips and invalidated regions, Voll = Basis, refusals (terraintest.rs)
+//        skin        (GAME2 wave 2a) skinning on the GPU against linear blend skinning in f64 and the ray caster: five poses of a
+//                    limb of four joints, the pass's vertices read back, shadows against exact rays, the joints' bounds over a
+//                    swing (and a sphere too small cutting the limb), 300 posed meshes, 1e7, the occlusion test, frames in
+//                    flight, refusals; JOINTS_n and WEIGHTS_n of glTF files made here, broken ones, drawn (skintest.rs,
+//                    skingltf.rs, skinlimb.rs)
+//        ao          (GAME2 wave 2b) GTAO against ambient occlusion ray-traced on the CPU: a corner, a box on a plane, a row of
+//                    columns, the means of 16 x 16 cells, full and half resolution (looktest.rs)
+//        soft        (GAME2 wave 2b) the soft shadow's penumbra against a Monte-Carlo sun disc: profiles and 10-90 widths at two heights
+//        cascades    (GAME2 wave 2b) a shadow edge over the cascades' borders: no jump with the blend band, one without it
+//        bloom       (GAME2 wave 2b) the light's sum kept, nothing changed below the threshold, the light spread
+//        grading     (GAME2 wave 2b) a table of the identity changes nothing; a known table against the CPU's lookup
+//        exposure    (GAME2 wave 2b) the histogram's mean and goal against the CPU, the first frame, the approach frame by frame
+//        detail      (GAME2 wave 2b) detail albedo by distance against its fade
+//        sky         (GAME2 wave 2b) the sky light on a white ball against its hemispheres
+//        look        (GAME2 wave 2b) features off again = the old picture; refusals
+//        cells       (GAME2 wave 3a) a world of cells streamed around a flying camera (lib/game's Streamer, game_render3d's
+//                    CellScene) against the same boxes in one scene, the origin rebased and set far away, the terrain at three
+//                    origins: the same pixels; hiding every cell leaves nothing on the renderer (celltest.rs)
+//        compressed  (GAME2 wave 3a) KTX2 written, read, cut, flipped and forged; BC7 on the GPU against BC7 decoded on the
+//                    CPU (the same pixels), RGBA8 levels against add_texture, texture_bytes, refusals (celltest.rs)
+//        fade        (GAME2 wave 4b) the detail levels' cross-fade: two plates (finer, coarser) at the same place against the
+//                    8 x 8 pattern on the CPU pixel for pixel, above, in and below the band, the visible lists' entries, both
+//                    phases of the occlusion test and the plain culling, mirrored, MASK, the cascades unfaded, a flight's share
+//                    (fadetest.rs)
+//        casters     (GAME2 wave 4b) the cascades leave out casters whose shadow cannot reach the view: a town of boxes from five
+//                    cameras (one orthographic) under four suns, plain and soft shadows, near the origin and at 1e6: every
+//                    picture byte for byte the one without, fewer casters drawn (castertest.rs)
+//        impostor    (GAME2 wave 4b) impostors against the object drawn as meshes: along frames (coverage, colour), between them
+//                    (coverage, light), turned and scaled, the sun's shadow, the cross-fade into the impostor, the look path,
+//                    the bake's bytes and conventions, refusals (imptest.rs)
+//        celllods    (GAME2 wave 4b) a streamed world's levels of detail (CellLods, CellScene::set_lods) against set_lods
+//                    directly, their file's refusals; texture uploads by a byte budget, the arrays' room made first
+//                    (celllodtest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -94,6 +127,10 @@
 //                                            as PNGs (outlines of crease C: files NAME_outline.png)
 //   render3dtest --bench-terrain [--res 1080p] [--frames F] [--basis] [--block M] [--scene N]   (GAME2 wave 1c) GPU time of the
 //                                            terrain alone and with a scene of N boxes like game 1's (terraintest.rs)
+//   render3dtest --look-shots DIR [--res WxH] [--views 0,1]   (GAME2 wave 2b) the test street in the morning and the evening, without the
+//                                            picture's parts, with each alone, with all: DIR/{morning,evening}_{view}_{name}.png
+//   render3dtest --bench-look [--res 1080p] [--frames F] [--warmup W] [--basis]   (GAME2 wave 2b) the GPU time per frame of the test
+//                                            street with each part of the picture (lookscene.rs)
 //   render3dtest --shadow-shots DIR [--res WxH]   (G5e3) the shadow gallery on Basis, 4 x 2048 and the Basis default
 //                                            2 x 1024 (Shadows::for_level), as DIR/basis_4x2048.rgba and basis_2x1024.rgba
 //   In the browser: the same gallery, step by step as the browser answers (web.rs; tests/engine_web.mjs).
@@ -117,6 +154,20 @@ mod gltfgen;
 mod alphatest;
 #[cfg(not(target_arch = "wasm32"))]
 mod bench;
+// (GAME2 wave 3a) a streamed world against one big scene, the origin, BC7 and KTX2 (celltest.rs)
+#[cfg(not(target_arch = "wasm32"))]
+mod celltest;
+// (GAME2 wave 4b) the detail levels' cross-fade, the shadow casters' test against the swept view
+#[cfg(not(target_arch = "wasm32"))]
+mod castertest;
+#[cfg(not(target_arch = "wasm32"))]
+mod fadetest;
+// (GAME2 wave 4b) impostors
+#[cfg(not(target_arch = "wasm32"))]
+mod imptest;
+// (GAME2 wave 4b) a streamed world's levels of detail and texture uploads
+#[cfg(not(target_arch = "wasm32"))]
+mod celllodtest;
 #[cfg(not(target_arch = "wasm32"))]
 mod g7ftest;
 #[cfg(not(target_arch = "wasm32"))]
@@ -134,6 +185,12 @@ mod lighttest;
 mod occl;
 #[cfg(not(target_arch = "wasm32"))]
 mod lodtest;
+// (GAME2 wave 2b) the picture of style 1; its gallery image is the browser's too
+#[cfg(not(target_arch = "wasm32"))]
+mod looktest;
+mod lookgallery;
+#[cfg(not(target_arch = "wasm32"))]
+mod lookscene;
 #[cfg(not(target_arch = "wasm32"))]
 mod shadowtest;
 #[cfg(not(target_arch = "wasm32"))]
@@ -145,6 +202,13 @@ mod tex;
 // (GAME2 wave 1c) the browser draws the gallery's terrain and Node runs the landscape's checksum
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod terraintest;
+// (GAME2 wave 2a) skinning: the limb and the gallery's image (also in the browser), the tests, the glTF files
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+mod skinlimb;
+#[cfg(not(target_arch = "wasm32"))]
+mod skintest;
+#[cfg(not(target_arch = "wasm32"))]
+mod skingltf;
 #[cfg(target_arch = "wasm32")]
 mod web;
 

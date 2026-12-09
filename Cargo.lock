@@ -555,6 +555,56 @@ dependencies = [
 ]
 
 [[package]]
+name = "game2"
+version = "0.1.0"
+dependencies = [
+ "game2_core",
+ "jflib-anim",
+ "jflib-base",
+ "jflib-build",
+ "jflib-game",
+ "jflib-game-render3d",
+ "jflib-gltf",
+ "jflib-gpu",
+ "jflib-img-png",
+ "jflib-physics",
+ "jflib-plat",
+ "jflib-render3d",
+ "jflib-rt",
+ "jflib-style-winui",
+ "jflib-text",
+ "jflib-ui",
+]
+
+[[package]]
+name = "game2_core"
+version = "0.1.0"
+dependencies = [
+ "jflib-anim",
+ "jflib-game",
+ "jflib-physics",
+ "jflib-rt",
+]
+
+[[package]]
+name = "gamecad"
+version = "0.1.0"
+dependencies = [
+ "jflib-build",
+ "jflib-geom",
+ "jflib-gfx",
+ "jflib-gpu",
+ "jflib-img-png",
+ "jflib-plat",
+ "jflib-render2d",
+ "jflib-rt",
+ "jflib-style-netlab",
+ "jflib-text",
+ "jflib-ui",
+ "jfscript",
+]
+
+[[package]]
 name = "gamedemo"
 version = "0.1.0"
 dependencies = [
@@ -581,6 +631,7 @@ dependencies = [
  "jflib-build",
  "jflib-game",
  "jflib-game-render3d",
+ "jflib-geom",
  "jflib-gltf",
  "jflib-gpu",
  "jflib-img-png",
@@ -852,6 +903,7 @@ version = "0.2.2"
 name = "jflib-datastore"
 version = "0.2.2"
 dependencies = [
+ "jflib-compress",
  "jflib-crypto",
  "jflib-formats",
  "jflib-plat",
@@ -995,6 +1047,8 @@ dependencies = [
 name = "jflib-geom"
 version = "0.2.2"
 dependencies = [
+ "jflib-gfx",
+ "jflib-img-png",
  "jflib-rt",
 ]
 
@@ -1404,8 +1458,10 @@ dependencies = [
 name = "jflib-render3d"
 version = "0.2.2"
 dependencies = [
+ "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
+ "jflib-img-dds",
  "jflib-rt",
 ]
 
@@ -1631,16 +1687,24 @@ name = "modeltool"
 version = "0.1.0"
 dependencies = [
  "jflib-agent-core",
+ "jflib-anim",
  "jflib-build",
  "jflib-crypto",
+ "jflib-game",
+ "jflib-game-render3d",
  "jflib-geom",
+ "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
+ "jflib-img-dds",
  "jflib-img-png",
+ "jflib-physics",
  "jflib-plat",
  "jflib-render3d",
  "jflib-rt",
  "jflib-style-winui",
+ "jflib-text",
+ "jflib-text-shape",
  "jflib-ui",
  "jfscript",
 ]
@@ -1866,6 +1930,8 @@ name = "render3dtest"
 version = "0.1.0"
 dependencies = [
  "jflib-build",
+ "jflib-game",
+ "jflib-game-render3d",
  "jflib-geom",
  "jflib-gfx",
  "jflib-gltf",
@@ -1873,6 +1939,7 @@ dependencies = [
  "jflib-img-core",
  "jflib-img-jpeg",
  "jflib-img-png",
+ "jflib-physics",
  "jflib-plat",
  "jflib-render3d",
  "jflib-rt",

@@ -1,0 +1,252 @@
+// Die Einzelstücke der Stadt (Spiel 2, Welle 4c): die Sonderbauten des Plans (Kirche, Rathaus, Bahnhof, Mühle, Schule,
+// Post, Schloß; die Werkstatt des Großonkels ist die Stilprobe, stadt_bau.jfs) und Denkmäler, im Stil 1 der Stilprobe
+// (stilisiert-detailliert, S10) und aus ihren Bauteilen.  Jeder Sonderbau steht auf dem Umriss, den der Plan für ihn
+// reserviert, mit seiner Vorderseite (front) zum Weg oder Platz davor.
+//
+//   bauen(s)    ein Sonderbau des Plans (citymap.jfs: specials): {teile, mitte [x, z], anker} in der Stadt; nil: für
+//               diese Art gibt es noch kein Einzelstück (der Platz bleibt frei)
+//   denkmal(n)  ein Denkmal auf einem Platz (Punkte des Plans: monument), im Bezug des Möbels (Fuß bei 0, vorn +z)
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let sp = import("stadtplan.jfs")
+let rh = import("rathaus.jfs")
+let kirche = import("kirche.jfs")
+let bahnhof = import("bahnhof.jfs")
+let bruecke = import("bruecke.jfs")
+let boden = import("boden.jfs")
+let innen = import("innen.jfs")
+let muehle = import("muehle.jfs")
+
+model.allow(["denkmal *"], ["denkmal *"])
+model.allow("denkmal stufe", ["platz", "gehweg", "hof", "gruen"], 0.021)
+// (die Figur: der Arm am Körper hängt frei, die Rolle in der Hand endet frei)
+model.exempt("denkmal figur", "free_end")
+
+/// Ein Denkmal: drei Stufen aus Sandstein, ein Sockel mit Gesims und einer Tafel, darauf auf einer Plinthe eine stehende
+/// Figur aus Bronze, stilisiert (Mantel, Kopf, ein Arm, der eine Rolle hält)
+fn denkmal(name) {
+  let t = []
+  let st = []
+  for k in 0..3 {
+    let a = 1.6 - 0.25 * k
+    st.push(ht.kiste(-a, -0.02 + 0.18 * k, -a, a, 0.18 * (k + 1), a))
+  }
+  t.push(ht.teil(geom.merge(st).uv(1), "sandstein", "denkmal stufe"))
+  let y0 = 0.54
+  t.push(ht.teil(ht.kiste(-0.8, y0, -0.8, 0.8, y0 + 0.25, 0.8).bevel(0.03, 1).uv(1), "sandstein", "denkmal sockel"))
+  t.push(ht.teil(ht.kiste(-0.62, y0 + 0.25, -0.62, 0.62, y0 + 1.75, 0.62).uv(1), "sandstein", "denkmal sockel"))
+  t.push(ht.teil(ht.kiste(-0.74, y0 + 1.75, -0.74, 0.74, y0 + 1.95, 0.74).bevel(0.03, 1).uv(1), "sandstein", "denkmal sockel"))
+  // die Tafel vorn, aus Bronze, 2 cm vor dem Sockel
+  t.push(ht.teil(ht.kiste(-0.4, y0 + 0.7, 0.62, 0.4, y0 + 1.3, 0.64), "messing", "denkmal tafel"))
+  // die Figur aus Bronze: Plinthe, Beine und Stiefel unter dem langen Rock, Rumpf mit Weste, Schultern, der linke Arm am
+  // Körper, der rechte nach vorn mit einer Urkunde, Kopf mit Bart und Hut
+  let yf = y0 + 1.95
+  let fig = [geom.cylinder(0.45, 0.12, 24).move(0, yf, 0)]
+  for sx in [-1, 1] {
+    fig.push(geom.cone(0.11, 0.95, 12, 0.09).move(sx * 0.13, yf + 0.1, 0.02))
+    fig.push(geom.sphere(0.1, 12, 8).scale(1.0, 0.6, 1.6).move(sx * 0.13, yf + 0.1, 0.06))
+  }
+  fig.push(geom.cone(0.36, 0.95, 20, 0.26).move(0, yf + 0.55, 0))
+  fig.push(geom.cylinder(0.25, 0.55, 18).scale(1.0, 1.0, 0.75).move(0, yf + 1.4, 0))
+  fig.push(geom.sphere(0.27, 18, 10).scale(1.25, 0.55, 0.8).move(0, yf + 1.82, 0))
+  fig.push(geom.cylinder(0.065, 0.12, 12).move(0, yf + 2.05, 0))
+  fig.push(geom.sphere(0.13, 16, 10).scale(0.9, 1.1, 1.0).move(0, yf + 2.13, 0))
+  fig.push(geom.sphere(0.1, 12, 8).scale(1.0, 0.8, 0.9).move(0, yf + 2.1, 0.06))
+  fig.push(geom.cylinder(0.2, 0.03, 20).move(0, yf + 2.38, 0))
+  fig.push(geom.cylinder(0.12, 0.14, 16).move(0, yf + 2.4, 0))
+  fig.push(geom.cylinder(0.065, 0.62, 10).rotate_z(8).move(-0.33, yf + 1.32, 0.0))
+  // der rechte Arm: der Oberarm von der Schulter nach vorn unten, der Unterarm waagrecht nach vorn, in der Hand die Urkunde
+  fig.push(geom.cylinder(0.06, 0.47, 10).rotate_x(110).move(0.3, yf + 1.88, 0.05))
+  fig.push(geom.cylinder(0.055, 0.44, 10).rotate_x(90).move(0.3, yf + 1.726, 0.45))
+  fig.push(geom.cylinder(0.04, 0.34, 10).rotate_z(90).move(0.47, yf + 1.726, 0.86))
+  t.push(ht.teil(geom.merge(fig).uv(0.5), "bronze", "denkmal figur"))
+  return t
+}
+
+/// der Sonderbau einer Art im Plan (die Brücken: "bridge" die erste von Hand, "footbridge" der erste abgeleitete Steg
+/// aus Holz), als Sonderbau {kind, ring, front}
+fn finden(art) {
+  for s in sp.plan.specials {
+    if s.kind == art { return s }
+  }
+  for b in sp.plan.bridges {
+    if (art == "bridge" && !b.derived) || (art == "footbridge" && b.derived && b.kind == "wood") { return brueckenbau(b) }
+  }
+  return nil
+}
+
+/// eine Brücke des Plans als Sonderbau: ihre Front entlang des Wegs von a nach b
+fn brueckenbau(b) {
+  return {id: b.id, kind: "bridge", name: b.name, bruecke: b, front: {a: b.a, b: b.b}, ring: [b.a, b.b]}
+}
+
+/// der Bezug eines Sonderbaus: x entlang seiner Front von a nach b, vorn z = 0 (+z zum Weg), hinten bis z = -D (der
+/// fernste Punkt seines Umrisses); {W, D, l (stadtplan.lage), welt (mesh -> mesh in die Stadt), ort (x, y, z -> [x, y, z]
+/// der Stadt), gier (der Blick aus der Front hinaus, Grad um y wie Spiel 2: 0 nach -z)}
+fn rahmen(s) {
+  let f = s.front
+  let l = sp.lage({a: f.a, b: f.b})
+  let D = 0.0
+  for q in s.ring {
+    D = math.max(D, -((q[0] - f.a[0]) * l.nx + (q[1] - f.a[1]) * l.nz))
+  }
+  return {
+    W: l.w, D: D, l: l,
+    welt: fn(m) { return m.rotate_y(l.grad).move(f.a[0], 0, f.a[1]) },
+    ort: fn(x, y, z) { return [f.a[0] + l.dx * x + l.nx * z, y, f.a[1] + l.dz * x + l.nz * z] },
+    gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi,
+  }
+}
+
+/// Ein Sonderbau des Plans in der Stadt: {teile (an ihrem Platz), mitte [x, z], anker [{name, at, gier}], innen}; nil:
+/// (noch) kein Einzelstück dieser Art
+fn bauen(s) {
+  let r = rahmen(s)
+  let m = r.ort(r.W / 2, 0, -r.D / 2)
+  if s.kind == "town_hall" {
+    let b = rh.bauen(r.W, r.D - 0.05)
+    let h = b.halle
+    // die Halle hinter dem Portal, eingerichtet (innen.jfs)
+    for q in innen.halle(h) { b.teile.push(q) }
+    return {
+      teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]], innen: {art: "rathaushalle", raum: h, welt: r.welt},
+      anker: [
+        {name: "rathaus_portal", at: r.ort(b.tuer.x + b.tuer.w / 2, b.tuer.y, b.tuer.z), gier: r.gier},
+        {name: "rathaus_halle", at: r.ort((h.x0 + h.x1) / 2, h.y0, (h.z0 + h.z1) / 2), gier: r.gier},
+      ],
+    }
+  }
+  if s.kind == "church" {
+    let b = kirche.bauen(r.W, r.D)
+    return {
+      teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]],
+      anker: [
+        {name: "kirche_suedportal", at: r.ort(b.tuer.x, b.tuer.y, b.tuer.z), gier: r.gier},
+        {name: "kirche_westportal", at: r.ort(b.westtuer.x, 0.6, b.westtuer.z), gier: r.gier + 90},
+      ],
+    }
+  }
+  if s.kind == "mill" {
+    let b = muehle.bauen(r.W, r.D)
+    return {teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]], anker: [{name: "muehle_tuer", at: r.ort(b.tuer.x, b.tuer.y, 0.0), gier: r.gier}]}
+  }
+  if s.kind == "bridge" {
+    return bruecke_bauen(s.bruecke)
+  }
+  if s.kind == "station" {
+    let b = bahnhof.bauen(r.W, r.D, 6.0)
+    let teile = ht.platz(b.teile, r.welt)
+    // die Gleise entlang der Bahn des Plans, 110 m vor und hinter der Mitte des Bahnhofs: das nahe 1,7 m vor der Kante
+    // des Bahnsteigs, das zweite 4,5 m weiter
+    for bahnl in sp.plan.railways {
+      let linie = []
+      for q in bahnl.points {
+        if math.abs(q[1] - m[2]) < 400 { linie.push(q) }
+      }
+      let stueck = _schneide(linie, m[2] - 110, m[2] + 110)
+      if len(stueck) >= 2 {
+        // die Seite: links der Richtung der Linie liegt der Bahnhof, wenn das Kreuzprodukt negativ ist
+        let a = stueck[0]
+        let e = stueck[len(stueck) - 1]
+        let lx = e[1] - a[1]
+        let lz = -(e[0] - a[0])
+        let sg = (m[0] - a[0]) * lx + (m[2] - a[1]) * lz > 0 ? 1 : -1
+        let kante = r.ort(0, 0, -r.D - 6.0)
+        // der Abstand der Mitte der Linie zur Kante (entlang der Normalen der Front)
+        let off0 = math.abs((kante[0] - a[0]) * r.l.nx + (kante[2] - a[1]) * r.l.nz)
+        for q in bahnhof.gleise(stueck, [sg * (off0 - 1.7), sg * (off0 - 6.2)]) { teile.push(q) }
+      }
+    }
+    let ta = []
+    for x in b.tueren { ta.push(r.ort(x, 0.5, 0.0)) }
+    return {
+      teile: teile, mitte: [m[0], m[2]],
+      anker: [
+        {name: "bahnhof_eingang", at: ta[1], gier: r.gier},
+        {name: "bahnhof_bahnsteig", at: r.ort(r.W / 2, 0.35, -r.D - 3.0), gier: r.gier + 180},
+      ],
+    }
+  }
+  return nil
+}
+
+/// ein Linienzug [[x, z], ..], der in z fortschreitet, auf z0 bis z1 beschnitten
+fn _schneide(linie, z0, z1) {
+  let out = []
+  for k in 0..(len(linie) - 1) {
+    let a = linie[k]
+    let b = linie[k + 1]
+    let lo = math.min(a[1], b[1])
+    let hi = math.max(a[1], b[1])
+    if hi < z0 || lo > z1 || hi - lo < 1e-9 { continue }
+    let t0 = math.max(0, math.min(1, (z0 - a[1]) / (b[1] - a[1])))
+    let t1 = math.max(0, math.min(1, (z1 - a[1]) / (b[1] - a[1])))
+    let ta = math.min(t0, t1)
+    let tb = math.max(t0, t1)
+    let p = [a[0] + (b[0] - a[0]) * ta, a[1] + (b[1] - a[1]) * ta]
+    let q = [a[0] + (b[0] - a[0]) * tb, a[1] + (b[1] - a[1]) * tb]
+    if len(out) == 0 { out.push(p) }
+    out.push(q)
+  }
+  return out
+}
+
+/// ob (x, z) im Wasser liegt (die Flächen der Art water des Plans in der Zelle des Punkts)
+fn _nass(x, z) {
+  let c = sp.zelle(x, z)
+  for q in sp.plan.ground {
+    if q.kind == "water" && q.cell[0] == c[0] && q.cell[1] == c[1] {
+      let innen = false
+      for r in q.rings {
+        if boden.im_ring(r, x, z) { innen = !innen }
+      }
+      if innen { return true }
+    }
+  }
+  return false
+}
+
+/// Eine Brücke des Plans über ihr Wasser: aus Stein (die Fahrbahn so breit wie die Straße auf ihr, an Gassen und Wegen
+/// ein Steg) oder aus Holz.  {teile, mitte, anker}; nil: unter ihr kein Wasser
+/// Kameras für eine Brücke b (aus dem Plan): von der Seite über dem Wasser (die Bögen), schräg vom Ufer, auf der Fahrbahn
+/// über sie hin; Name -> [Auge, Ziel, Blickwinkel]
+fn bruecken_kameras(b) {
+  let l = sp.lage({a: b.a, b: b.b})
+  let mx = (b.a[0] + b.b[0]) / 2
+  let mz = (b.a[1] + b.b[1]) / 2
+  let d = math.max(22.0, l.w * 0.75)
+  let p = fn(along, quer, y) { return [mx + l.dx * along + l.nx * quer, y, mz + l.dz * along + l.nz * quer] }
+  return {
+    seite: [p(0.0, d, -0.6), p(0.0, 0.0, -1.2), 50],
+    schraeg: [p(l.w * 0.45, d * 0.8, 1.7), p(0.0, 0.0, -0.5), 55],
+    fahrbahn: [p(-l.w / 2 - 6.0, 1.2, 1.7), p(l.w / 2, 0.0, 1.0), 55],
+  }
+}
+
+fn bruecke_bauen(b) {
+  let l = sp.lage({a: b.a, b: b.b})
+  let L = l.w
+  let xw0 = nil
+  let xw1 = nil
+  let x = 0.0
+  while x <= L {
+    if _nass(b.a[0] + l.dx * x, b.a[1] + l.dz * x) {
+      if xw0 == nil { xw0 = x }
+      xw1 = x
+    }
+    x += 0.25
+  }
+  if xw0 == nil { return nil }
+  let w = sp.weg(b.way)
+  let fb = w != nil && w.class != nil ? w.width : 0.0
+  let breite = w != nil && w.full_width != nil ? w.full_width : b.width
+  let x0 = xw0 - 0.85
+  let x1 = xw1 + 0.85
+  let teile = b.kind == "wood" ? bruecke.holz(x0, x1, b.width) : bruecke.stein(x0, x1, breite + 0.9, xw0 - 0.25, xw1 + 0.25, fb)
+  // der Bezug: x entlang von a nach b, z quer (die Normale der Lage), die Mitte bei z = 0
+  let welt = fn(m) { return m.rotate_y(l.grad).move(b.a[0], 0, b.a[1]) }
+  let mx = b.a[0] + l.dx * (x0 + x1) / 2
+  let mz = b.a[1] + l.dz * (x0 + x1) / 2
+  return {teile: ht.platz(teile, welt), mitte: [mx, mz], anker: [{name: "bruecke_${b.id}", at: [mx, 0.0, mz], gier: -l.grad}],
+          kameras: bruecken_kameras(b)}
+}

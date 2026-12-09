@@ -89,6 +89,96 @@ fn param_value(vm: &mut Vm, s: &str) -> Value {
     }
 }
 
+/// (GAME2 quality round 2) The box UV of a part of a figure in the frame where its skeleton stands unturned (`place`:
+/// the skeleton's placement in the world), as geom's Mesh::uv_box projects but there: in the world the projection's
+/// axis follows each face's normal, so a turned figure got other seams and its parts other vertices (a pupil 120
+/// vertices at 0 degrees, 106 at 28).  A face whose normal lies as near one axis as another (a sphere's, by its
+/// symmetry) takes y, then x, then z, whatever the rounding of the turn says.  Corners of one point with the same
+/// normal and UV are one vertex, points numbered again in the order of their first corner, as uv_box does; the
+/// positions and normals stay the world's, bit for bit.
+fn uv_box_in(m: &Mesh, s: f64, place: &geom::Affine) -> Mesh {
+    const TIE: f64 = 1e-9;
+    let back = crate::skinning::rigid_inverse(place);
+    let inv = if s > 0.0 && s.is_finite() { 1.0 / s } else { 1.0 };
+    let local: Vec<Vec3> = m.positions.iter().map(|&p| back.apply(p)).collect();
+    let n = m.indices.len();
+    let mut uvs: Vec<[f64; 2]> = Vec::with_capacity(n);
+    let mut keys: Vec<([u64; 6], u32)> = Vec::with_capacity(n);
+    for c in 0..n {
+        let t = c / 3 * 3;
+        let (a, b, d) = (local[m.indices[t] as usize], local[m.indices[t + 1] as usize], local[m.indices[t + 2] as usize]);
+        let f = (b - a).cross(d - a).try_normalize().unwrap_or(Vec3::new(0.0, 1.0, 0.0));
+        let q = local[m.indices[c] as usize];
+        let (ax, ay, az) = (geom::math::abs(f.x), geom::math::abs(f.y), geom::math::abs(f.z));
+        let (u, v) = if ay + TIE >= ax && ay + TIE >= az {
+            if f.y > 0.0 { (q.x, -q.z) } else { (q.x, q.z) }
+        } else if ax + TIE >= az {
+            if f.x > 0.0 { (-q.z, q.y) } else { (q.z, q.y) }
+        } else if f.z > 0.0 {
+            (q.x, q.y)
+        } else {
+            (-q.x, q.y)
+        };
+        let uv = [u * inv + 0.0, v * inv + 0.0];
+        let nk = m.normals[m.indices[c] as usize].key();
+        keys.push(([m.points[m.indices[c] as usize] as u64, nk[0], nk[1], nk[2], uv[0].to_bits(), uv[1].to_bits()], c as u32));
+        uvs.push(uv);
+    }
+    // the vertices: one per distinct key, in the order of their first corner
+    keys.sort_unstable();
+    let mut firsts: Vec<(u32, usize)> = Vec::new();
+    let mut group_of = alloc::vec![0usize; n];
+    let mut k = 0;
+    while k < keys.len() {
+        let mut e = k;
+        while e < keys.len() && keys[e].0 == keys[k].0 {
+            e += 1;
+        }
+        let g = firsts.len();
+        firsts.push((keys[k].1, g));
+        for x in &keys[k..e] {
+            group_of[x.1 as usize] = g;
+        }
+        k = e;
+    }
+    firsts.sort_unstable();
+    let mut id = alloc::vec![0u32; firsts.len()];
+    for (new, &(_, g)) in firsts.iter().enumerate() {
+        id[g] = new as u32;
+    }
+    let corner = |x: &(u32, usize)| x.0 as usize;
+    // the points again in the order of their first vertex
+    let mut point_id: Vec<u32> = alloc::vec![u32::MAX; m.point_count()];
+    let mut points = Vec::with_capacity(firsts.len());
+    let mut next = 0u32;
+    for x in &firsts {
+        let old = m.points[m.indices[corner(x)] as usize] as usize;
+        if point_id[old] == u32::MAX {
+            point_id[old] = next;
+            next += 1;
+        }
+        points.push(point_id[old]);
+    }
+    Mesh {
+        positions: firsts.iter().map(|x| m.positions[m.indices[corner(x)] as usize].unsigned_zeros()).collect(),
+        normals: firsts.iter().map(|x| m.normals[m.indices[corner(x)] as usize].unsigned_zeros()).collect(),
+        uvs: firsts.iter().map(|x| uvs[corner(x)]).collect(),
+        points,
+        indices: (0..n).map(|c| id[group_of[c]]).collect(),
+    }
+}
+
+/// (GAME2 wave 2c) a mesh's UV divided by a tile (metres per unit in u and v)
+fn scale_uv(m: &Mesh, t: [f64; 2]) -> Mesh {
+    let mut out = m.clone();
+    if t != [1.0, 1.0] {
+        for uv in out.uvs.iter_mut() {
+            *uv = [uv[0] / t[0], uv[1] / t[1]];
+        }
+    }
+    out
+}
+
 /// the text with CR LF line ends as LF
 pub fn lf(s: &str) -> String {
     s.replace("\r\n", "\n")
@@ -178,15 +268,83 @@ pub fn import_allowed(dir: &str, path: &str) -> Result<(), String> {
     }
 }
 
+/// (GAME2 wave 3b) The file in a script's folder that names folders beside it whose modules its scripts may import
+/// too (a content folder that builds on a shared one: the town on the style sample's parts): one folder per line,
+/// relative to the script's folder (`../stilprobe`), `#` starts a comment.  A folder that holds the script's folder
+/// (one above it) is ignored: it would open everything beside the script.
+pub const SHARED_FILE: &str = "importe.txt";
+
+/// the root of a normalised path ("/", "C:/" or "")
+fn root_of(p: &str) -> &str {
+    let b = p.as_bytes();
+    if p.starts_with('/') {
+        "/"
+    } else if b.len() >= 3 && b[1] == b':' && b[2] == b'/' {
+        &p[..3]
+    } else if b.len() >= 2 && b[1] == b':' {
+        &p[..2]
+    } else {
+        ""
+    }
+}
+
+/// (GAME2 wave 3b) the folders that SHARED_FILE's text `text` names for a script in folder `dir` (script_dir):
+/// normalised, each ending in "/"; an absolute line, and one that leads above the working directory, to the script's
+/// folder itself or to one above it, is left out
+pub fn shared_dirs(dir: &str, text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let l = line.split('#').next().unwrap_or("").trim();
+        // (relative to the script's folder: an absolute path is no line of the file)
+        if l.is_empty() || !root_of(&l.replace('\\', "/")).is_empty() {
+            continue;
+        }
+        let p = normalize(&format!("{dir}{l}"));
+        let d = format!("{}/", p.trim_end_matches('/'));
+        let ok = !p.is_empty() && root_of(&p) == root_of(dir) && !p.split('/').any(|c| c == "..") && !dir.starts_with(&d) && d.len() > root_of(&p).len() + 1;
+        if ok && !out.contains(&d) {
+            out.push(d);
+        }
+    }
+    out
+}
+
+/// (GAME2 wave 3b) whether a module `path` (normalised) that import_allowed refuses for a script in `dir` lies
+/// beside the script's folder (not above it: no "..", the same root, its folder holds not the script's folder), so a
+/// shared folder (SHARED_FILE) may hold it
+fn beside(dir: &str, path: &str) -> bool {
+    let p = normalize(path);
+    let folder = match p.rfind('/') {
+        Some(i) => &p[..i + 1],
+        None => "",
+    };
+    root_of(&p) == root_of(dir) && !p.split('/').any(|c| c == "..") && !dir.starts_with(folder)
+}
+
+/// (GAME2 wave 3b) whether `path` (normalised) lies in one of the folders `shared` (shared_dirs)
+pub fn in_shared(shared: &[String], path: &str) -> bool {
+    let p = normalize(path);
+    !p.split('/').any(|c| c == "..") && shared.iter().any(|s| p.len() > s.len() && p.starts_with(s.as_str()))
+}
+
 /// A module in the script's folder or below (paths come normalised and relative to the working directory;
 /// import_allowed has refused any outside the folder): no link on the way from the folder to the file, so a link
-/// inside it cannot lead out.
+/// inside it cannot lead out.  (GAME2 wave 3b) A module of a shared folder (SHARED_FILE) beside the script's: no
+/// link on the way from the folder both lie in.
 pub fn file_loader(dir: &str, path: &str) -> Result<String, String> {
     // (the browser has no file system and no links)
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let rest = path.strip_prefix(dir).unwrap_or(path);
-        let mut at = String::from(dir);
+        // the folder the script's folder and the module share (the script's folder itself for its own modules)
+        let mut base = dir;
+        while !path.starts_with(base) {
+            base = match base.trim_end_matches('/').rfind('/') {
+                Some(i) => &base[..i + 1],
+                None => "",
+            };
+        }
+        let rest = path.strip_prefix(base).unwrap_or(path);
+        let mut at = String::from(base);
         for part in rest.split('/') {
             at.push_str(part);
             if plat::fs::lstat(&at).is_some_and(|m| m.is_symlink()) {
@@ -208,6 +366,29 @@ pub fn file_loader(dir: &str, path: &str) -> Result<String, String> {
 /// before the loader sees it (import_allowed).
 pub fn run_script(file: &str, src: &str, params: &[(String, String)], loader: &mut dyn FnMut(&str) -> Result<String, String>) -> Run {
     run_script_with(file, src, params, loader, false)
+}
+
+/// the problem of a script that added no part
+pub const NOTHING_ADDED: &str = "Das Skript hat dem Modell nichts hinzugefügt: model.add(mesh, material) fehlt";
+
+/// (GAME2 quality round) A file of fit rules (--regeln): a script that states model.allow, model.exempt and
+/// model.expect_fit (and may build parts of its own, which are not used): its rules, or its problems with the
+/// sources they point into.
+pub fn run_rules(file: &str, src: &str, loader: &mut dyn FnMut(&str) -> Result<String, String>) -> Result<crate::fit::Rules, String> {
+    run_rules_all(file, src, loader).map(|r| r.0)
+}
+
+/// (GAME2 quality round 2) run_rules with the motion check's rules too (model.motion_allow, joint_range,
+/// expect_motion)
+pub fn run_rules_all(file: &str, src: &str, loader: &mut dyn FnMut(&str) -> Result<String, String>) -> Result<(crate::fit::Rules, crate::motion::Rules), String> {
+    let mut r = run_script(file, src, &[], loader);
+    r.problems.retain(|p| p.message != NOTHING_ADDED);
+    if r.problems.is_empty() {
+        return Ok((core::mem::take(&mut r.model.fit), core::mem::take(&mut r.model.motion)));
+    }
+    let mut sources = alloc::vec![(String::from(file), String::from(src))];
+    sources.extend(r.imports.iter().cloned());
+    Err(r.problems.iter().map(|p| format_problem(p, &sources)).collect())
 }
 
 /// run_script; `prof`: the host counts its calls by name (Run::prof, for --bench)
@@ -260,8 +441,19 @@ pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loade
         vm.set_global("params", m);
     }
     let dir = script_dir(file);
+    // (GAME2 wave 3b) the folders the script's folder shares (SHARED_FILE), read when a module beside the folder
+    // is imported, which import_allowed alone refuses
+    let mut shared: Option<Vec<String>> = None;
     let mut guarded = |path: &str| -> Result<String, String> {
-        import_allowed(&dir, path)?;
+        if let Err(e) = import_allowed(&dir, path) {
+            if !beside(&dir, path) {
+                return Err(e);
+            }
+            let list = shared.get_or_insert_with(|| loader(&format!("{dir}{SHARED_FILE}")).map(|t| shared_dirs(&dir, &t)).unwrap_or_default());
+            if !in_shared(list, path) {
+                return Err(e);
+            }
+        }
         loader(path)
     };
     let mut host = ModelHost::new(&api, &mut guarded);
@@ -310,23 +502,46 @@ pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loade
         w.file = String::from(file);
     }
     let rules = run.model.expects.iter_mut().map(|e| &mut e.at).chain(core::iter::once(&mut run.model.budget_at));
-    for at in rules.filter(|at| at.file.is_empty() && at.line > 0) {
+    // (GAME2 quality round) and the fit rules' places
+    let fit = &mut run.model.fit;
+    let fit_rules = fit.allows.iter_mut().map(|a| &mut a.at).chain(fit.exempts.iter_mut().map(|e| &mut e.at)).chain(fit.expect.iter_mut().map(|e| &mut e.at));
+    for at in rules.chain(fit_rules).filter(|at| at.file.is_empty() && at.line > 0) {
         at.file = String::from(file);
     }
     if run.problems.is_empty() && run.model.parts.is_empty() {
-        run.problems.push(Problem {
-            file: String::from(file),
-            line: 0,
-            col: 0,
-            message: String::from("Das Skript hat dem Modell nichts hinzugefügt: model.add(mesh, material) fehlt"),
-            trace: Vec::new(),
-        });
+        run.problems.push(Problem { file: String::from(file), line: 0, col: 0, message: String::from(NOTHING_ADDED), trace: Vec::new() });
     }
-    // the parts' UV in metres where they ended up
+    // the parts' UV in metres where they ended up; (GAME2 wave 2c) a part with its own UV keeps it, a textured
+    // material's tile divides it
     let tf = plat::time_us();
     let s = run.model.uv_scale;
-    for p in run.model.parts.iter_mut() {
-        p.mesh = p.mesh.uv_box(s);
+    let tiles: Vec<Option<[f64; 2]>> = run.model.materials.iter().map(|m| m.texture.as_ref().map(|t| t.tile)).collect();
+    // (GAME2 quality round 2) a part of a figure (named by a model.skin) projects in the frame of its skeleton
+    let mut frames: Vec<Option<geom::Affine>> = alloc::vec![None; run.model.parts.len()];
+    for r in &run.model.skins {
+        let place = run.model.skeletons[r.skel].place;
+        for i in host::parts_named(&run.model.parts, &r.parts).unwrap_or_default() {
+            frames[i].get_or_insert(place);
+        }
+    }
+    for (i, p) in run.model.parts.iter_mut().enumerate() {
+        let uv_box = |m: &Mesh, s: f64| match &frames[i] {
+            Some(place) => uv_box_in(m, s, place),
+            None => m.uv_box(s),
+        };
+        p.mesh = match (tiles[p.material], p.own_uv) {
+            (None, false) => uv_box(&p.mesh, s),
+            (None, true) => scale_uv(&p.mesh, [s, s]),
+            (Some(t), false) => scale_uv(&uv_box(&p.mesh, 1.0), t),
+            (Some(t), true) => scale_uv(&p.mesh, t),
+        };
+    }
+    // (GAME2 wave 2c) the skins, on the final meshes
+    if run.problems.is_empty() {
+        if let Err((at, msg)) = crate::skinning::apply(&mut run.model) {
+            let f = if at.file.is_empty() { String::from(file) } else { at.file.clone() };
+            run.problems.push(Problem { file: f, line: at.line, col: at.col, message: msg, trace: Vec::new() });
+        }
     }
     run.key = cache_key(src, params, &run.imports);
     let end = plat::time_us();
@@ -402,9 +617,40 @@ impl Analysis {
 /// measure a model
 pub fn analyse(model: &Model) -> Analysis {
     let t0 = plat::time_us();
-    let parts: Vec<Report> = model.parts.iter().map(|p| p.mesh.check()).collect();
-    let refs: Vec<&Mesh> = model.parts.iter().map(|p| &p.mesh).collect();
-    let whole = Mesh::merge(&refs).unwrap_or_default().check();
+    let mut parts: Vec<Report> = model.parts.iter().map(|p| p.mesh.check()).collect();
+    let whole = if model.surfaces.is_empty() {
+        let refs: Vec<&Mesh> = model.parts.iter().map(|p| &p.mesh).collect();
+        Mesh::merge(&refs).unwrap_or_default().check()
+    } else {
+        // (GAME2 wave 2c) the parts of one surface welded into one; each of them reported with the whole surface's
+        // closedness (its own open edges are the seams to the others)
+        let mut grouped = alloc::vec![usize::MAX; model.parts.len()];
+        let mut joined: Vec<Mesh> = Vec::new();
+        for (g, names) in model.surfaces.iter().enumerate() {
+            let ids: Vec<usize> = (0..model.parts.len()).filter(|&i| names.contains(&model.parts[i].name) && grouped[i] == usize::MAX).collect();
+            for &i in &ids {
+                grouped[i] = g;
+            }
+            let refs: Vec<&Mesh> = ids.iter().map(|&i| &model.parts[i].mesh).collect();
+            joined.push(Mesh::merge(&refs).unwrap_or_default().weld(0.0));
+        }
+        let reports: Vec<Report> = joined.iter().map(|m| m.check()).collect();
+        for (i, r) in parts.iter_mut().enumerate() {
+            if let Some(g) = reports.get(grouped[i]) {
+                r.open_edges = g.open_edges;
+                r.nonmanifold_edges = g.nonmanifold_edges;
+                r.flipped_edges = g.flipped_edges;
+                r.nonmanifold_points = g.nonmanifold_points;
+                r.inverted_components = g.inverted_components;
+                r.components = g.components;
+                r.euler = g.euler;
+                r.volume = g.volume;
+            }
+        }
+        let mut refs: Vec<&Mesh> = joined.iter().collect();
+        refs.extend((0..model.parts.len()).filter(|&i| grouped[i] == usize::MAX).map(|i| &model.parts[i].mesh));
+        Mesh::merge(&refs).unwrap_or_default().check()
+    };
     let size = whole.size();
     let expects = model
         .expects
@@ -594,7 +840,7 @@ pub fn report(run: &Run, a: Option<&Analysis>, outputs: Option<&Outputs>, timing
             .zip(&a.parts)
             .map(|(p, r)| {
                 let b = r.bounds.unwrap_or(geom::Aabb::point(Vec3::ZERO));
-                J::obj(alloc::vec![
+                let mut fields = alloc::vec![
                     ("name", J::str(&p.name)),
                     ("material", J::str(&m.materials[p.material].name)),
                     ("ok", J::Bool(r.ok())),
@@ -607,8 +853,13 @@ pub fn report(run: &Run, a: Option<&Analysis>, outputs: Option<&Outputs>, timing
                     ("area", J::Num(r.area)),
                     ("volume", J::Num(r.volume)),
                     ("degenerate", J::Int(r.degenerate as i64)),
-                ])
-                .compact()
+                ];
+                // (GAME2 wave 2c) a skinned part: its skeleton, the most joints of a vertex, a fingerprint of its weights
+                if let Some(s) = &p.skin {
+                    let most = s.weights.weights.iter().map(|w| w.iter().filter(|x| **x > 0.0).count()).max().unwrap_or(0);
+                    fields.push(("skin", J::obj(alloc::vec![("skeleton", J::Int(s.skel as i64)), ("influences", J::Int(most as i64)), ("weights", J::Str(format!("{:016x}", s.weights.fingerprint())))])));
+                }
+                J::obj(fields).compact()
             })
             .collect();
         f.push(("parts", J::Arr(parts)));
@@ -648,13 +899,21 @@ pub fn report(run: &Run, a: Option<&Analysis>, outputs: Option<&Outputs>, timing
             .materials
             .iter()
             .map(|x| {
-                J::obj(alloc::vec![
+                let mut fields = alloc::vec![
                     ("name", J::str(&x.name)),
                     ("color", J::Str(hex(x.color))),
                     ("roughness", J::Num(x.roughness)),
                     ("metallic", J::Num(x.metallic)),
-                ])
-                .compact()
+                ];
+                // (GAME2 wave 2c) a generated texture, an opacity
+                if let Some(t) = &x.texture {
+                    fields.push(("texture", J::str(&t.kind)));
+                    fields.push(("tile", J::nums(&t.tile)));
+                }
+                if x.alpha < 1.0 {
+                    fields.push(("alpha", J::Num(x.alpha)));
+                }
+                J::obj(fields).compact()
             })
             .collect();
         f.push(("materials", J::Arr(mats)));

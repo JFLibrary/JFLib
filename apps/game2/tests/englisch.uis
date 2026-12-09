@@ -1,0 +1,27 @@
+#!args --lang en
+#!timeout 600
+# game2's window headless in English (--lang en: the second language of the catalogue, locales/ui.tsv): the start menu, the
+# HUD's money as "12.00 M", the hint and the coachman's dialog with English quotation marks, the quest in the HUD.
+expect text:"A small town in the summer of 1912" exists
+click "New game"
+wait 3000
+expect text:"12.00 M" exists
+expect text:"Workshop key" exists
+cmd 10
+wait 600
+expect text:"[E]  Talk to Lindner the coachman" exists
+key e
+wait 300
+expect text:"Lindner the coachman" exists
+expect text:"“You are the new clockmaker, aren't you? My pocket watch has stopped since yesterday.”" exists
+key e
+wait 300
+click "1. Give it here, I will repair it."
+wait 300
+expect text:"“Good. I will wait here by the fountain.”" exists
+shot build/game2_englisch.png
+key e
+wait 600
+expect text:"The Coachman's Pocket Watch" exists
+expect text:"Open the pocket watch at the workbench." exists
+expect_nowarn

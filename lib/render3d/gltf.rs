@@ -7,6 +7,10 @@
 //   let doc = ::gltf::load(&bytes, &mut |uri| read(dir, uri), &::gltf::Limits::DEFAULT)?;
 //   let imported = render3d::gltf::upload(&mut renderer, &doc, None)?;
 //   for i in &imported.instances { scene.add(*i)?; }
+//
+// (GAME2 wave 2a) upload_skins: the primitives with joints and weights as skinned meshes (Renderer::add_skinned_mesh), the
+// scene's nodes with a skin as figures (SkinnedNode); a figure's posed meshes and joints are the caller's (lib/game_render3d's
+// SkinnedFigure: from an anim pose).  upload draws such a node as any other, in its bind pose, at its world matrix.
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -16,8 +20,8 @@ use alloc::vec::Vec;
 use ::gltf as g;
 use gpu::*;
 
-use crate::{Instance, Light, LightKind, Material, MaterialDesc, MaterialId, MeshData, MeshId, Mip, Renderer, Sampling, Sun, TextureData, TextureId, TextureRef, Transform,
-            Wrap};
+use crate::{Instance, Light, LightKind, Material, MaterialDesc, MaterialId, MeshData, MeshId, Mip, Renderer, SKIN_JOINTS_MAX, Sampling, SkinData, Sun, TextureData, TextureId,
+            TextureRef, Transform, Wrap};
 
 /// what upload made of a Document
 #[derive(Clone, Debug, Default)]
@@ -183,6 +187,111 @@ pub fn upload(r: &mut Renderer, doc: &g::Document, scene: Option<usize>) -> Resu
     if out.suns.len() > 1 {
         let s = format!("{} directional lights: a scene has one sun (Imported::suns)", out.suns.len());
         note(&mut out, s);
+    }
+    Ok(out)
+}
+
+/// (GAME2 wave 2a) a node of the scene with a skin and a mesh: a figure
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct SkinnedNode {
+    pub node: usize,
+    /// the document's skin (its joints, inverse bind matrices; anim::Rig::from_skin makes its skeleton)
+    pub skin: usize,
+    /// per primitive of the node's mesh with joints and weights: its skinned mesh (the bind pose; Renderer::add_posed_mesh
+    /// makes a figure's own) and its material
+    pub parts: Vec<(MeshId, MaterialId)>,
+}
+
+/// (GAME2 wave 2a) what upload_skins made of a Document
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct ImportedSkins {
+    /// the skinned mesh of each primitive with joints and weights: meshes[mesh][primitive] (None: none)
+    pub meshes: Vec<Vec<Option<MeshId>>>,
+    /// the scene's nodes with a skin, in the scene's order
+    pub nodes: Vec<SkinnedNode>,
+    /// what was left out (once each)
+    pub notes: Vec<String>,
+}
+
+/// (GAME2 wave 2a) the primitives of a Document with joints and weights (Document::vertex_skins) as skinned meshes: per vertex
+/// the four strongest joints (gltf::VertexSkin::strongest), as many joints as the largest skin of a node that draws the mesh
+/// (or its largest joint + 1), the materials those of `imported` (upload of the same document; glTF's default material where
+/// a primitive has none).  The nodes of `scene` (None: the file's) with a skin come back as figures.  Left out with a note: a
+/// primitive whose skin has more than SKIN_JOINTS_MAX joints.  Errors as add_skinned_mesh's
+pub fn upload_skins(r: &mut Renderer, doc: &g::Document, imported: &Imported, scene: Option<usize>) -> Result<ImportedSkins> {
+    let mut out = ImportedSkins { meshes: doc.meshes.iter().map(|m| alloc::vec![None; m.primitives.len()]).collect(), ..ImportedSkins::default() };
+    let note = |o: &mut ImportedSkins, s: String| {
+        if !o.notes.contains(&s) {
+            o.notes.push(s);
+        }
+    };
+    // per mesh the joints of the largest skin that draws it
+    let mut joints: BTreeMap<usize, usize> = BTreeMap::new();
+    for rig in &doc.rigs {
+        if let (Some(sk), Some(m)) = (rig.skin.and_then(|k| doc.skins.get(k)), doc.nodes.get(rig.node).and_then(|n| n.mesh)) {
+            let e = joints.entry(m).or_insert(0);
+            *e = (*e).max(sk.joints.len());
+        }
+    }
+    let mut default_material = imported.default_material;
+    for vs in &doc.vertex_skins {
+        let Some(prim) = doc.meshes.get(vs.mesh).and_then(|m| m.primitives.get(vs.primitive)) else {
+            return Err(GpuError::Invalid("gltf::upload_skins: joints and weights of a primitive the document lacks"));
+        };
+        let n = prim.positions.len();
+        if vs.vertices() != n || vs.sets == 0 {
+            return Err(GpuError::Invalid("gltf::upload_skins: joints and weights not one per vertex"));
+        }
+        let (mut js, mut ws) = (Vec::with_capacity(n), Vec::with_capacity(n));
+        let mut top = 0usize;
+        for v in 0..n {
+            let (j, w) = vs.strongest(v);
+            top = top.max(j.iter().map(|&x| x as usize + 1).max().unwrap_or(1));
+            js.push(j);
+            ws.push(w);
+        }
+        let count = joints.get(&vs.mesh).copied().unwrap_or(0).max(top);
+        if count > SKIN_JOINTS_MAX as usize {
+            let s = format!("skinned primitives of skins with more than {SKIN_JOINTS_MAX} joints are left out");
+            note(&mut out, s);
+            continue;
+        }
+        let data = MeshData { positions: &prim.positions, normals: &prim.normals, uvs: &prim.uvs, indices: &prim.indices };
+        let id = r.add_skinned_mesh(&data, &SkinData { joints: &js, weights: &ws, joint_count: count as u32 })?;
+        out.meshes[vs.mesh][vs.primitive] = Some(id);
+        if vs.sets > 1 {
+            note(&mut out, String::from("more than four joints per vertex: the four strongest are drawn"));
+        }
+    }
+    let mut seen: Vec<usize> = Vec::new();
+    for i in doc.instances(scene) {
+        let Some(skin) = doc.skin_of(i.node) else { continue };
+        if seen.contains(&i.node) {
+            continue;
+        }
+        seen.push(i.node);
+        let mut parts = Vec::new();
+        let Some(m) = doc.nodes.get(i.node).and_then(|n| n.mesh).and_then(|m| doc.meshes.get(m).map(|x| (m, x))) else { continue };
+        for (k, prim) in m.1.primitives.iter().enumerate() {
+            let Some(mesh) = out.meshes[m.0][k] else { continue };
+            let material = match prim.material {
+                Some(x) => *imported.materials.get(x).ok_or(GpuError::Invalid("gltf::upload_skins: a primitive's material the import lacks"))?,
+                None => match default_material {
+                    Some(d) => d,
+                    None => {
+                        let d = r.add_material(&Material { metallic: 1.0, ..Material::color(1.0, 1.0, 1.0) })?;
+                        default_material = Some(d);
+                        d
+                    }
+                },
+            };
+            parts.push((mesh, material));
+        }
+        if !parts.is_empty() {
+            out.nodes.push(SkinnedNode { node: i.node, skin, parts });
+        }
     }
     Ok(out)
 }

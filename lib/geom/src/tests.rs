@@ -11,6 +11,12 @@ use alloc::vec::Vec;
 
 use crate::region::*;
 
+// plan (GameCAD GC3): networks, street areas, blocks, parcels, bridges; the pictures for review
+mod plan;
+mod plan_pictures;
+// (GAME2 wave 4b) simplify: levels of detail
+mod simplify;
+
 type Pt = [f64; 2];
 
 fn sq(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<Pt> {
@@ -464,3 +470,54 @@ fn random_overlapping_circles() {
         assert!(no_crossings(&u));
     }
 }
+
+// ---------------------------------------------------------------- fill (GAME2 lettering)
+
+fn fill_area(f: &crate::fill::Fill) -> f64 {
+    f.triangles.iter().fold(0.0, |s, t| {
+        let (a, b, c) = (f.points[t[0] as usize], f.points[t[1] as usize], f.points[t[2] as usize]);
+        s + 0.5 * ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+    })
+}
+
+#[test]
+fn fill_holes_and_solid() {
+    use crate::fill::Fill;
+    // random rings of circles with holes: the triangles cover exactly the region, the solid is closed with genus = holes
+    let mut r = Rng(7);
+    for round in 0..30 {
+        let cx = r.range(-1.0, 1.0);
+        let n = 8 + (r.next() % 40) as usize;
+        let outer = ngon(cx, 0.0, 2.0, n, r.range(0.0, 1.0));
+        let holes = 1 + (r.next() % 3) as usize;
+        let mut cs = vec![outer];
+        for k in 0..holes {
+            cs.push(rev(ngon(cx - 1.0 + k as f64 * 0.9, r.range(-0.3, 0.3), 0.35, 6 + (r.next() % 20) as usize, r.range(0.0, 1.0))));
+        }
+        let f = Fill::new(&cs, FillRule::NonZero).unwrap();
+        let want = area(&union(&[Operand::closed(cs.clone())], FillRule::NonZero).unwrap());
+        assert!(close(fill_area(&f), want, 1e-9), "round {round}: {} {} pieces {} holes {}", fill_area(&f), want, f.pieces.len(), holes);
+        for bevel in [0.0, 0.01] {
+            let m = f.extrude(0.2, bevel, 30.0).unwrap();
+            let rep = m.check();
+            assert!(rep.ok(), "round {round} bevel {bevel}: {rep:?}");
+            assert_eq!(rep.euler, 2 - 2 * holes as i64, "round {round} bevel {bevel}");
+        }
+    }
+}
+
+#[test]
+fn fill_inset_exact_and_too_wide() {
+    use crate::fill::Fill;
+    let f = Fill::new(&[sq(0.0, 0.0, 2.0, 1.0)], FillRule::NonZero).unwrap();
+    let mut p = f.inset(0.25).unwrap();
+    p.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+    assert_eq!(p, vec![[0.25, 0.25], [0.25, 0.75], [1.75, 0.25], [1.75, 0.75]]);
+    assert!(f.inset(0.6).is_err());
+    assert!(f.extrude(1.0, 0.6, 0.0).is_err());
+    // a hole widens by the inset
+    let ring = Fill::new(&[sq(0.0, 0.0, 4.0, 4.0), rev(sq(1.0, 1.0, 3.0, 3.0))], FillRule::NonZero).unwrap();
+    let q = ring.inset(0.1).unwrap();
+    assert!(q.iter().any(|p| *p == [0.9, 0.9]) && q.iter().any(|p| *p == [0.1, 0.1]) && q.iter().any(|p| *p == [2.0, 0.1]), "{:?}", q);
+}
+
