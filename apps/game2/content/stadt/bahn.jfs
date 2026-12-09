@@ -90,10 +90,9 @@ fn schienen_zug(linie, spur) {
 }
 
 /// Ein Auslegermast bei (x, z) auf dem Gehweg, der Ausleger reicht zur Gleisachse bei z_gleis (über die Fahrbahn); der
-/// Fahrdraht hängt in der Höhe h über der Schiene.  Teile
-fn mast(x, z, z_gleis, h) {
+/// Fahrdraht hängt in der Höhe h über der Schiene; der Mast ist H hoch (kürzer dicht vor Häusern).  Teile
+fn mast(x, z, z_gleis, h, H = 8.2) {
   let t = []
-  let H = 8.2
   let sg = z_gleis > z ? 1 : -1
   let aus = math.abs(z_gleis - z)
   let fuss = [[0, -0.02], [0.3, -0.02], [0.3, 0.1], [0.26, 0.15], [0.24, 0.45], [0.2, 0.52], [0.19, 1.15], [0.22, 1.2], [0.22, 1.28], [0.15, 1.34], [0, 1.34]]

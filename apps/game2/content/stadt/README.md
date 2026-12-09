@@ -71,11 +71,14 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   Bordsteine aus Granit mit Rinne und Gullys, wo die tiefe Fahrbahn an anderes grenzt; Ufermauern aus Quadern mit einer Kante
   aus Sandstein am Wasser. Die Flächen einer Zelle füllen sie genau einmal.
 - **Straßenbahn**: Rillenschienen entlang der Linie des Plans (auch über die Alte Brücke), Fahrdraht, Auslegermasten aus dem
-  Export (`tram_poles`: alle 30 m auf dem Gehweg, auf Plätzen auf dem Pflaster), die Schilder der Haltestellen.
+  Export (`tram_poles`: alle 30 m auf dem Gehweg, auf Plätzen auf dem Pflaster; näher als 1,5 m vor Häusern ein kürzerer
+  Mast unter den Traufen), die Schilder der Haltestellen. Unter den Brücken keine Ufermauer: dort ihre Widerlager.
 - **Möbel und Bäume** aus den Punkten des Plans (Brunnen, Denkmal, Gas- und Bogenlampen, Bänke, Litfaßsäulen) und aus dem
   Export (`trees`: die Bäume der Punkte und in Parks, Gärten und dem Kirchhof verstreut). **Die Bäume gehen durch eine
   Funktion** (`stadt_bau.baum`), heute ein Platzhalter (Stamm und Krone); Welle 4b baut die echten in
-  `apps/game2/content/pflanzen`, beim Zusammenführen wird nur sie getauscht.
+  `apps/game2/content/pflanzen`, beim Zusammenführen wird nur sie getauscht. Bäume des Plans, die näher als 2,2 m vor
+  der Front eines Hauses stehen (auf schmalen Gehwegen), baut die Stadt nicht und nennt sie im Lauf; im Plan zu
+  verschieben.
 - **Sonderbauten** (`einzel.jfs`): Rathaus am Markt, Stadtkirche St. Martin am Kirchplatz, Bahnhof mit Bahnsteig und zwei
   Gleisen, Kalmemühle am Mühlgraben, Brücken (die Alte Brücke über die Kalme, der Steg des Mühlwegs aus Stein, zwei Stege
   aus Holz über den Mühlgraben). Noch nicht gebaut: das Schloß (sein Platz bleibt frei, der Hügel kommt mit GC5), die

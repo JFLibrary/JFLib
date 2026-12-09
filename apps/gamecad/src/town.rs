@@ -115,6 +115,8 @@ pub struct Pole {
     pub at: P,
     pub to: P,
     pub line: u32,
+    /// how far the houses are (the yards' edge, at most 3 m): nearer than 1.5 m the town builds a shorter pole
+    pub house: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -955,12 +957,20 @@ fn cut(gr: &Grounds, t: &mut Town) {
 
 /// a place on a pavement beside a line's point q (direction d): the nearest at least POLE_BACK m behind the kerb on
 /// the given side (1: left, -1: right)
-fn beside(gr: &Grounds, q: P, d: P, side: f64, spots: &[P]) -> Option<P> {
+/// the distance from the houses (the yards they stand on), at most 3 m
+fn house_dist(gr: &Grounds, c: P) -> f64 {
+    let yard = gr.kinds.iter().find(|(k, _)| *k == "yard").map(|(_, w)| w);
+    yard.map_or(3.0, |y| if y.has(c) { 0.0 } else { y.edge_dist(c, 3.0).min(3.0) })
+}
+
+/// a place on the pavement beside the track at q (direction d) on one side, `clear` m from the houses (their jetties,
+/// eaves and gutters), apart from the plan's points
+fn beside(gr: &Grounds, q: P, d: P, side: f64, spots: &[P], clear: f64) -> Option<P> {
     let l = mul(left(d), side);
     let mut o = 1.5;
     while o <= 10.0 {
         let c = add(q, mul(l, o));
-        let free = spots.iter().all(|s| geo::dist(*s, c) >= 1.5);
+        let free = spots.iter().all(|s| geo::dist(*s, c) >= 1.5) && house_dist(gr, c) >= clear;
         if free && gr.walk.has(c) && gr.walk.has(add(q, mul(l, o - POLE_BACK))) && !gr.low_w.has(c) && gr.walk.edge_dist(c, 2.0) >= 0.3 {
             return Some(c);
         }
@@ -983,6 +993,7 @@ fn poles(p: &Plan, gr: &Grounds, t: &mut Town) {
         let mut s = 0.5 * POLE_STEP;
         let mut prefer = 1.0;
         while s < len - 5.0 {
+            let s0 = s;
             let q = geo::at_length(&line.pts, s);
             let d = sub(geo::at_length(&line.pts, s + 0.5), geo::at_length(&line.pts, s - 0.5));
             s += POLE_STEP;
@@ -990,17 +1001,27 @@ fn poles(p: &Plan, gr: &Grounds, t: &mut Town) {
             if !inside(q) || water.edge_dist(q, 12.0) < 10.0 || water.has(q) {
                 continue;
             }
-            let at = beside(gr, q, d, prefer, &spots).map(|c| (c, prefer)).or_else(|| beside(gr, q, d, -prefer, &spots).map(|c| (c, -prefer)));
+            // 1.5 m from the houses, where the pavement is narrow a few metres on or back along the track; else 1.2 m
+            // (the town builds a shorter pole there, below the eaves)
+            let mut at = None;
+            for (shift, clear) in [(0.0, 1.5), (2.0, 1.5), (-2.0, 1.5), (4.0, 1.5), (-4.0, 1.5), (6.0, 1.5), (-6.0, 1.5), (0.0, 1.2)] {
+                let q = geo::at_length(&line.pts, s0 + shift);
+                let d = sub(geo::at_length(&line.pts, s0 + shift + 0.5), geo::at_length(&line.pts, s0 + shift - 0.5));
+                at = beside(gr, q, d, prefer, &spots, clear).map(|c| (c, prefer, q)).or_else(|| beside(gr, q, d, -prefer, &spots, clear).map(|c| (c, -prefer, q)));
+                if at.is_some() {
+                    break;
+                }
+            }
             match at {
-                Some((c, side)) => {
+                Some((c, side, q)) => {
                     prefer = side;
-                    t.poles.push(Pole { at: c, to: q, line: line.id });
+                    t.poles.push(Pole { at: c, to: q, line: line.id, house: house_dist(gr, c) });
                 }
                 None => {
                     // on a square: the pole on its paving, 3.6 m from the track
                     let c = add(q, mul(left(d), 3.6 * prefer));
                     if gr.low_w.has(c) && !gr.kinds[0].1.has(c) && spots.iter().all(|s| geo::dist(*s, c) >= 1.5) {
-                        t.poles.push(Pole { at: c, to: q, line: line.id });
+                        t.poles.push(Pole { at: c, to: q, line: line.id, house: house_dist(gr, c) });
                     }
                 }
             }
@@ -1014,7 +1035,7 @@ fn poles(p: &Plan, gr: &Grounds, t: &mut Town) {
         }
         let (_, q, _, along) = geo::closest_on_line(st.pts[0], &line.pts, false);
         let d = sub(geo::at_length(&line.pts, along + 0.5), geo::at_length(&line.pts, along - 0.5));
-        let at = beside(gr, q, d, 1.0, &spots).or_else(|| beside(gr, q, d, -1.0, &spots));
+        let at = beside(gr, q, d, 1.0, &spots, 1.2).or_else(|| beside(gr, q, d, -1.0, &spots, 1.2));
         if let Some(c) = at {
             t.signs.insert(st.id, c);
         } else {

@@ -200,7 +200,9 @@ an dem die Stadt geändert wird, und die Module der Stadt (`apps/game2/content/s
   Stücke, die sich nur an einer Ecke berühren, liegen 1 mm auseinander;
 - `ground_lines`: je Zelle die Bordsteine (`kerb`: die tiefe Fahrbahn links der Richtung) und Ufer (`bank`: das Wasser links);
 - `tram_poles`: die Masten der Straßenbahn alle 30 m auf dem Gehweg neben dem Gleis (auf einem Platz auf seinem Pflaster),
-  je mit dem Punkt des Gleises, über dem ihr Ausleger endet;
+  1,5 m vor den Häusern (wo der Gehweg schmal ist, bis 6 m weiter oder zurück; sonst 1,2 m), je mit dem Punkt des Gleises,
+  über dem ihr Ausleger endet, und wie weit die Häuser sind (`house`, höchstens 3 m: näher als 1,5 m baut die Stadt einen
+  kürzeren Mast unter ihren Traufen);
 - `trees`: die Bäume der Punkte und, verstreut, die der Parks, Gärten und Friedhöfe in der Stadt.
 
 Die Gruppe `town` von `--check` prüft das an Entwurf 2 (jeder Bauplatz in seiner Parzelle, keiner über einem anderen, die

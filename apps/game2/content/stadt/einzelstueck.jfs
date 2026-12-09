@@ -25,7 +25,7 @@ let c = sp.zelle(r.mitte[0], r.mitte[1])
 let e = zl["${c[0]},${c[1]}"]
 if e != nil {
   ht.add(boden.flaechen(e), fn(m) { return m })
-  ht.add(boden.kanten(e), fn(m) { return m })
+  ht.add(boden.kanten(e, sp.plan.bridges), fn(m) { return m })
 }
 for a in r.anker {
   print("Anker ${a.name}: ${math.round(a.at[0] * 100) / 100} ${math.round(a.at[1] * 100) / 100} ${math.round(a.at[2] * 100) / 100} Gier ${math.round(a.gier * 10) / 10}")

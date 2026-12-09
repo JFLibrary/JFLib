@@ -214,7 +214,7 @@ pub fn jfs(p: &Plan, rep: &Report, source: &str) -> String {
         format!("{{cell: [{}, {}], kind: {}, surface: {}, area: {}, rings: [{}]}}", a.cell[0], a.cell[1], s(a.kind), s(a.surface), num(geom::plan::area(&a.rings)), ring_list(&a.rings))
     }).collect());
     section(&mut o, "ground_lines", town.lines.iter().map(|l| format!("{{cell: [{}, {}], kind: {}, closed: {}, points: {}}}", l.cell[0], l.cell[1], s(l.kind), l.closed, list(&l.pts))).collect());
-    section(&mut o, "tram_poles", town.poles.iter().map(|q| format!("{{at: {}, to: {}, line: {}}}", xz(q.at), xz(q.to), q.line)).collect());
+    section(&mut o, "tram_poles", town.poles.iter().map(|q| format!("{{at: {}, to: {}, line: {}, house: {}}}", xz(q.at), xz(q.to), q.line, num(q.house))).collect());
     section(&mut o, "trees", town.trees.iter().map(|t| format!("{{at: {}, kind: {}, seed: {}}}", xz(t.at), s(t.kind), t.seed)).collect());
     match p.of(Kind::Point).find(|i| i.sub == POINT_START) {
         Some(st) => o.push_str(&format!("\nlet start = {{id: {}, at: {}, bearing: {}}}\n", st.id, xz(st.pts[0]), num(st.angle))),

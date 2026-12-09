@@ -159,7 +159,39 @@ fn flaechen(cell) {
 
 /// Die Kanten einer Zelle: Bordsteine mit Rinne und Gullys (kerb, die Fahrbahn links der Linie), Ufermauern mit einer
 /// Kante aus Sandstein (bank, das Wasser links).  Teile
-fn kanten(cell) {
+/// die Stücke des Zugs p, die nicht unter einer der Brücken liegen (ihre Achse a b, ihre Breite): dort stehen ihre
+/// Widerlager, die Fahrbahn läuft über das Ufer
+fn _ohne_bruecken(p, bruecken) {
+  let out = []
+  let cur = []
+  for i in 0..(len(p) - 1) {
+    let mx = (p[i][0] + p[i + 1][0]) / 2
+    let mz = (p[i][1] + p[i + 1][1]) / 2
+    let unter = false
+    for br in bruecken {
+      let dx = br.b[0] - br.a[0]
+      let dz = br.b[1] - br.a[1]
+      let l2 = dx * dx + dz * dz
+      let t = ((mx - br.a[0]) * dx + (mz - br.a[1]) * dz) / l2
+      let qx = br.a[0] + dx * t - mx
+      let qz = br.a[1] + dz * t - mz
+      let hb = br.width / 2 + 0.3
+      if t > 0 && t < 1 && qx * qx + qz * qz < hb * hb { unter = true }
+    }
+    if unter {
+      if len(cur) > 1 { out.push(cur) }
+      cur = []
+    } else {
+      if len(cur) == 0 { cur.push(p[i]) }
+      cur.push(p[i + 1])
+    }
+  }
+  if len(cur) > 1 { out.push(cur) }
+  return out
+}
+
+/// Bordsteine, Rinnen, Gullys und Ufermauern einer Zelle (unter den Brücken der Liste keine Ufermauer)
+fn kanten(cell, bruecken = []) {
   let bord = []
   let rinne = []
   let gullys = []
@@ -184,9 +216,11 @@ fn kanten(cell) {
     } else if l.kind == "bank" {
       // das Wasser liegt links der Linie, umgekehrt rechts: die Mauer links des umgekehrten Zugs (-x), von der Sohle bis
       // 2 cm unter den Boden, darauf eine Kante aus Sandstein, 6 cm über dem Wasser vorstehend
-      let pf = _pfad(p, 0)
-      mauern.push(geom.sweep([[-MAUER, BETT - 0.25], [0, BETT - 0.25], [0, -0.02], [-MAUER, -0.02]], pf, false, 25))
-      kronen.push(geom.sweep([[-0.45, -0.02], [0.06, -0.02], [0.06, 0.09], [0.03, 0.12], [-0.45, 0.12]], pf, false, 25))
+      for z in _ohne_bruecken(p, bruecken) {
+        let pf = _pfad(z, 0)
+        mauern.push(geom.sweep([[-MAUER, BETT - 0.25], [0, BETT - 0.25], [0, -0.02], [-MAUER, -0.02]], pf, false, 25))
+        kronen.push(geom.sweep([[-0.45, -0.02], [0.06, -0.02], [0.06, 0.09], [0.03, 0.12], [-0.45, 0.12]], pf, false, 25))
+      }
     }
   }
   let t = []

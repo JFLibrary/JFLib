@@ -140,6 +140,22 @@ pub fn town(c: &mut Ctx) {
     let kinds = |k: &str| t.ground.iter().filter(|a| a.kind == k).count();
     c.ok(kinds("road") >= 10 && kinds("plaza") >= 2 && kinds("walk") >= 10 && kinds("lane") >= 6 && kinds("yard") >= 10 && kinds("water") >= 3,
          &format!("the kinds of ground: road {}, plaza {}, walk {}, lane {}, yard {}, water {}", kinds("road"), kinds("plaza"), kinds("walk"), kinds("lane"), kinds("yard"), kinds("water")));
+    // no house on a street, a square, a pavement, a lane, the tracks or water: each plot (30 cm in from its edges) on
+    // yards, green or land
+    let mut on_way = Vec::new();
+    for l in &lots {
+        let r = shrunk(&corners(l), 0.3);
+        let mid = geo::lerp(geo::lerp(r[0], r[1], 0.5), geo::lerp(r[2], r[3], 0.5), 0.5);
+        for q in r.iter().copied().chain([mid]) {
+            let cell = [town::fl(q[0] / CELL) as i64, town::fl(-q[1] / CELL) as i64];
+            let hit = t.ground.iter().find(|a| a.cell == cell && !matches!(a.kind, "yard" | "green" | "land") && geom::plan::locate(&a.rings, q) == geom::plan::Location::Inside);
+            if let Some(a) = hit {
+                on_way.push(format!("{} on {} at ({:.1}, {:.1})", l.parcel, a.kind, q[0], -q[1]));
+                break;
+            }
+        }
+    }
+    c.ok(on_way.is_empty(), &format!("no plot on a way, a square, the tracks or water: {:?}", &on_way[..on_way.len().min(5)]));
     // the kerbs: the low ground on their left, not on their right; the banks: water on the left
     let low = |q: P, cell: [i64; 2]| t.ground.iter().any(|a| a.cell == cell && matches!(a.kind, "road" | "plaza") && geom::plan::locate(&a.rings, q) == geom::plan::Location::Inside);
     let wet = |q: P, cell: [i64; 2]| t.ground.iter().any(|a| a.cell == cell && a.kind == "water" && geom::plan::locate(&a.rings, q) == geom::plan::Location::Inside);

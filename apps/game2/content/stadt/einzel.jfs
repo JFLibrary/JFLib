@@ -19,6 +19,8 @@ let muehle = import("muehle.jfs")
 
 model.allow(["denkmal *"], ["denkmal *"])
 model.allow("denkmal stufe", ["platz", "gehweg", "hof", "gruen"], 0.021)
+// (die Figur: der Arm am Körper hängt frei, die Rolle in der Hand endet frei)
+model.exempt("denkmal figur", "free_end")
 
 /// Ein Denkmal: drei Stufen aus Sandstein, ein Sockel mit Gesims und einer Tafel, darauf auf einer Plinthe eine stehende
 /// Figur aus Bronze, stilisiert (Mantel, Kopf, ein Arm, der eine Rolle hält)

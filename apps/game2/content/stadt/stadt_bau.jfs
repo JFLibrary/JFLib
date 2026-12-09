@@ -28,6 +28,8 @@ let plan = sp.plan
 // die Zwickel zwischen zwei Häusern: verputzt, oben eine Abdeckung aus Sandstein; sie stehen an den Brandwänden der
 // Häuser (Berührung) und auf dem Hof
 model.allow(["zwickel", "zwickel kante"], ["zwickel", "zwickel kante", "hof", "gehweg", "gasse", "platz", "sockel"])
+// (das Gesims eines Hauses, das um eine Ecke läuft, endet im Putz des Zwickels daneben)
+model.allow("zwickel", ["gesims", "traufgesims"], 0.03)
 // die Fahne der Haltestelle und die Bäume (Platzhalter) stehen 2 cm im Boden
 model.allow(["baum stamm"], ["hof", "gehweg", "gasse", "pfad", "gruen", "land", "platz"], 0.021)
 model.allow("baum krone", "baum krone")
@@ -327,8 +329,11 @@ fn bahn_bauen(b) {
       // der Mast im Bezug von bahn.mast: am Ursprung, das Gleis bei z = -aus; gedreht, so dass -z zum Gleis zeigt
       let g = math.atan2(-dx, -dz) * 180 / math.pi
       let y = hoehe(_grund_bei(m.at))
-      // (der Fahrdraht hängt 5,6 m über der Fahrbahn, auch wenn der Mast tiefer auf dem Platz steht)
-      setze(bahn.mast(0.0, 0.0, -aus, 5.6 - y), fn(q) { return q.rotate_y(g).move(m.at[0], y, m.at[1]) }, m.at[0], m.at[1], "mast")
+      // (der Fahrdraht hängt 5,6 m über der Fahrbahn, auch wenn der Mast tiefer auf dem Platz steht; näher als 1,5 m an
+      // den Häusern endet der Mast knapp über dem Ausleger, unter ihren Traufen)
+      let kurz = (m.house ?? 3.0) < 1.5
+      let H = kurz ? bahn.FAHRBAHN + 5.6 - y + 0.55 + 0.95 : 8.2
+      setze(bahn.mast(0.0, 0.0, -aus, 5.6 - y, H), fn(q) { return q.rotate_y(g).move(m.at[0], y, m.at[1]) }, m.at[0], m.at[1], "mast")
     }
   }
 }
@@ -390,10 +395,10 @@ fn _in_ringen(ringe, x, z) {
 /// "cemetery": in seinem Grün verstreut), seed}.  Teile im Bezug des Baums (der Fuß bei 0, 0, 0)
 fn baum(t) {
   let r = zf.neu(t.seed)
-  // die Bäume an Straßen (Punkte des Plans) schmaler: sie stehen auf dem Gehweg 3 m vor den Häusern
+  // die Bäume an Straßen (Punkte des Plans) schlank: sie stehen auf Gehwegen bis 1,5 m vor den Häusern
   let strasse = t.kind == "tree"
-  let h = strasse ? zf.zw(r, 6.0, 7.5) : zf.zw(r, 7.0, 11.0)
-  let k = strasse ? zf.zw(r, 1.3, 1.6) : zf.zw(r, 2.2, 3.4)
+  let h = strasse ? zf.zw(r, 6.5, 7.5) : zf.zw(r, 7.0, 11.0)
+  let k = strasse ? zf.zw(r, 0.85, 1.0) : zf.zw(r, 2.2, 3.4)
   let teile = [ht.teil(geom.cone(0.22, h * 0.55, 10, 0.14).move(0, -0.02, 0).uv(0.5), "eiche_dunkel", "baum stamm")]
   // die Krone sitzt auf dem Stamm (er reicht 0,5 m in sie), eine zweite Kugel steckt in der ersten
   let kr = [geom.sphere(k, 12, 8).scale(1.0, 0.85, 1.0).move(0, h * 0.55 - 0.5, 0)]
@@ -430,11 +435,27 @@ fn moebel_bauen(b) {
 }
 
 /// die Bäume im Bereich, jeder durch baum()
+/// steht ein Baum näher als 2,2 m vor der Front eines Hauses? (seine Krone träfe Gesimse und Vorsprünge der Geschosse)
+fn _vor_haus(x, z) {
+  for p in plan.parcels {
+    for lot in p.lots {
+      if math.abs(lot.a[0] - x) > 30 || math.abs(lot.a[1] - z) > 30 { continue }
+      if _abstand_ring([lot.a, lot.b], x, z) < 2.2 { return true }
+    }
+  }
+  return false
+}
+
 fn baeume(b) {
   let n = 0
   for t in plan.trees {
     if sp.im(b, t.at[0], t.at[1]) {
-      let y = 0.0
+      // (Bäume des Plans auf schmalen Gehwegen dicht vor Häusern fallen weg; im Plan zu verschieben)
+      if _vor_haus(t.at[0], t.at[1]) {
+        print("Baum bei ${t.at[0]} ${t.at[1]}: zu nah vor einem Haus, nicht gebaut")
+        continue
+      }
+      let y = hoehe(_grund_bei(t.at))
       setze(baum(t), fn(m) { return m.move(t.at[0], y, t.at[1]) }, t.at[0], t.at[1], "baum")
       n += 1
     }
@@ -460,7 +481,7 @@ fn bauen(b, o = {}) {
         let cz = (c.zelle[1] + 0.5) * sp.ZELLE
         let fl = boden.flaechen(c)
         if len(fl) > 0 { setze(fl, fn(m) { return m }, cx, cz, "boden") }
-        let ka = boden.kanten(c)
+        let ka = boden.kanten(c, plan.bridges)
         if len(ka) > 0 { setze(ka, fn(m) { return m }, cx, cz, "kanten") }
       }
     }

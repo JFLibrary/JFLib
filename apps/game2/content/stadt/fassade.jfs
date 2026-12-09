@@ -326,6 +326,8 @@ fn giebelfeld(B, hg, o = {}) {
   }
   // eine Luke oben, wenn Platz ist (über dem Kehlriegel)
   let yr = math.min(top * 0.55, yf + fh + 0.45)
+  // (Welle 4c) in niedrigen Giebeln nicht über die Fenster: dann höher oder keiner
+  if len(off) > 0 { yr = math.max(yr, yf + fh + 0.1 + ht.B * 0.5) }
   let schicht = [geom.extrude(poly, ht.PUTZ).move(0, 0, -ht.PUTZ / 2)]
   for c in ht.loecher(off, -ht.PUTZ - 0.05, 0.05) { schicht.push(c) }
   t.push(ht.teil(geom.difference(schicht), o.putz, "giebel"))
