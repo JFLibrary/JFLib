@@ -21,25 +21,28 @@
 
 let clips = {
   stehen: {dauer: 4.0, keys: [
-    {t: 0.0, pose: {spine_02: [0, 0, 0], upperarm_l: [3, 0, -15], upperarm_r: [3, 0, 15], forearm_l: [-6.96, -3.96, 0.24], forearm_r: [-6.96, 3.96, -0.24], head: [0, 0, 0]}},
-    {t: 2.0, pose: {spine_02: [-1.5, 0, 0], spine_03: [-1, 0, 0], upperarm_l: [4, 0, -14], upperarm_r: [4, 0, 14], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-8.7, 4.94, -0.38], head: [2, 4, 0]}},
+    // die Arme hängen locker neben dem Körper (der Oberarm aus den 32 Grad der A-Pose bis auf 6 bis 7 Grad an die Senkrechte,
+    // ein wenig vor, der Ellbogen 10 und 14 Grad gebeugt); beim Atmen hebt sich die Brust ein wenig
+    {t: 0.0, pose: {spine_02: [0, 0, 0], upperarm_l: [-2, 0, -26], upperarm_r: [-2, 0, 26], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-8.7, 4.94, -0.38], head: [0, 0, 0]}},
+    {t: 2.0, pose: {spine_02: [-1.5, 0, 0], spine_03: [-1, 0, 0], upperarm_l: [-1, 0, -25], upperarm_r: [-1, 0, 25], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-12.21, 6.89, -0.74], head: [2, 4, 0]}},
   ]},
   gehen: {dauer: 1.1, schritt: 1.45, keys: [
+    // (die Oberarme wie beim Stehen nah am Körper: 11 Grad von der Senkrechten, beim Laufen 18)
     // der linke Fuß setzt mit der Ferse auf, der rechte stößt ab; der rechte Arm vorn
     {t: 0.0, pose: {pelvis: [0, -4, 0], spine_01: [2, 3, 0], spine_02: [1, 3, 0], neck: [0, -2, 0],
       thigh_l: [-24, 0, 0], calf_l: [6, 0, 0], foot_l: [6, 0, 0], thigh_r: [16, 0, 0], calf_r: [18, 0, 0], foot_r: [4, 0, 0], toe_r: [-20, 0, 0],
-      upperarm_l: [12, 0, -15], upperarm_r: [-14, 0, 15], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-21.13, 11.64, -2.18]}},
+      upperarm_l: [12, 0, -21], upperarm_r: [-14, 0, 21], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-21.13, 11.64, -2.18]}},
     // der linke trägt, der rechte schwingt mit gebeugtem Knie vorbei
     {t: 0.275, pose: {spine_01: [2, 0, 0], spine_02: [1, 0, 0],
       thigh_l: [-4, 0, 0], calf_l: [4, 0, 0], foot_l: [0, 0, 0], thigh_r: [-12, 0, 0], calf_r: [46, 0, 0], foot_r: [-24, 0, 0],
-      upperarm_l: [2, 0, -15], upperarm_r: [-2, 0, 15], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-12.21, 6.89, -0.74]}},
+      upperarm_l: [2, 0, -21], upperarm_r: [-2, 0, 21], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-12.21, 6.89, -0.74]}},
     // gespiegelt: der rechte setzt auf
     {t: 0.55, pose: {pelvis: [0, 4, 0], spine_01: [2, -3, 0], spine_02: [1, -3, 0], neck: [0, 2, 0],
       thigh_r: [-24, 0, 0], calf_r: [6, 0, 0], foot_r: [6, 0, 0], thigh_l: [16, 0, 0], calf_l: [18, 0, 0], foot_l: [4, 0, 0], toe_l: [-20, 0, 0],
-      upperarm_r: [12, 0, 15], upperarm_l: [-14, 0, -15], forearm_r: [-8.7, 4.94, -0.38], forearm_l: [-21.13, -11.64, 2.18]}},
+      upperarm_r: [12, 0, 21], upperarm_l: [-14, 0, -21], forearm_r: [-8.7, 4.94, -0.38], forearm_l: [-21.13, -11.64, 2.18]}},
     {t: 0.825, pose: {spine_01: [2, 0, 0], spine_02: [1, 0, 0],
       thigh_r: [-4, 0, 0], calf_r: [4, 0, 0], foot_r: [0, 0, 0], thigh_l: [-12, 0, 0], calf_l: [46, 0, 0], foot_l: [-24, 0, 0],
-      upperarm_r: [2, 0, 15], upperarm_l: [-2, 0, -15], forearm_r: [-12.21, 6.89, -0.74], forearm_l: [-12.21, -6.89, 0.74]}},
+      upperarm_r: [2, 0, 21], upperarm_l: [-2, 0, -21], forearm_r: [-12.21, 6.89, -0.74], forearm_l: [-12.21, -6.89, 0.74]}},
   ]},
   laufen: {dauer: 0.72, schritt: 2.9, keys: [
     // der linke Fuß landet, der rechte ist hinten abgestoßen; der Rumpf vorgeneigt, die Ellbogen gebeugt
