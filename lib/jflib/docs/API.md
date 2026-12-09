@@ -49474,6 +49474,7 @@ datagram or timer.
   - `retry: bool` -- a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
   - `max_conns: usize` -- a server: the connections it keeps at once (more are refused)
   - `new_tokens: bool` -- a server: NEW_TOKEN tokens to its clients, for their next connections
+  - `test_after_start_ms: u32` -- (tests) a client waits this long after its thread started, before it looks at connect_by the last time
 
 - **`fn to_addr(a: &SocketAddr) -> Addr`**
   an address as QUIC has it, a link-local IPv6 one with its zone (the interface)

@@ -87,11 +87,14 @@ pub struct Options {
     pub max_conns: usize,
     /// a server: NEW_TOKEN tokens to its clients, for their next connections
     pub new_tokens: bool,
+    /// (tests) a client waits this long after its thread started, before it looks at connect_by the last time
+    #[doc(hidden)]
+    pub test_after_start_ms: u32,
 }
 
 impl Default for Options {
     fn default() -> Options {
-        Options { quic: Config::default(), timeout_ms: 30_000, connect_ms: 0, connect_by: None, early: false, retry: false, max_conns: 1024, new_tokens: true }
+        Options { quic: Config::default(), timeout_ms: 30_000, connect_ms: 0, connect_by: None, early: false, retry: false, max_conns: 1024, new_tokens: true, test_after_start_ms: 0 }
     }
 }
 
@@ -726,9 +729,15 @@ pub(crate) fn connect_with<P: Proto>(addr: &SocketAddr, tls: tls::ClientConfig, 
     }
     let i2 = inner.clone();
     let driver = plat::thread_spawn(256 * 1024, Box::new(move || client_loop(i2))).ok_or(QuicError::Net(NetError::new(NetErrorKind::Other, 0)))?;
+    if options.test_after_start_ms > 0 {
+        plat::sleep_ms(options.test_after_start_ms);
+    }
     if late() {
+        // (an end the thread found by then is the answer, as in wait_until: a certificate this side refused is
+        // no silence of the server's)
+        let end = inner.st.lock().closed.clone();
         stop_client(&inner, &Mutex::new(Some(driver)));
-        return Err(QuicError::TimedOut);
+        return Err(end.unwrap_or(QuicError::TimedOut));
     }
     Ok((inner, driver, early))
 }

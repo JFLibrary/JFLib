@@ -3799,6 +3799,16 @@ pub fn netio_part(t: &mut T) {
     // a success at once
     let by = |us: i64| { let mut o = Options::default(); o.early = true; o.connect_by = Some(plat::time_us().saturating_add_signed(us)); Connection::connect(&addr, tls.clone(), o).map(|c| { let e = c.early(); c.close(0, ""); e }) };
     let (late, in_time) = (by(-1), by(5_000_000));
+    // a certificate this side refused while its thread ran, found as connect_by passed: that refusal, not
+    // TimedOut (h3_for would take that for a silent server and fall back to TCP)
+    let refused = {
+        let strict = netio::tls::ClientConfig { alpn: alloc::vec![String::from("hq-interop")], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![crate::tlst::pki(99).ca]), "localhost") };
+        let mut o = Options::default();
+        o.connect_by = Some(plat::time_us() + 100_000);
+        o.test_after_start_ms = 400;
+        Connection::connect(&addr, strict, o).map(|_| ())
+    };
+    t.check(&format!("quic netio: a refused certificate found as connect_by passed is that refusal ({refused:?})"), matches!(&refused, Err(netio::quic::QuicError::Closed { by_peer: false, app: false, code, .. }) if (0x100..0x200).contains(code)));
     t.check(&format!("quic netio: connect_by holds with 0-RTT too ({:?} past it, {:?} before)", late.as_ref().map_err(|e| format!("{e}")), in_time.as_ref().map_err(|e| format!("{e}"))), late == Err(netio::quic::QuicError::TimedOut) && matches!(in_time, Ok(Early::Offered | Early::Accepted)));
     // one socket serves one address: a preferred one is refused, not offered to nobody's answer
     let opts = { let mut o = Options::default(); o.quic.preferred_address = Some((Some(([127, 0, 0, 1], 4434)), None)); o };
