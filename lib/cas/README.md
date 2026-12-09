@@ -110,7 +110,7 @@ on); on a server without posix-rename a file that is there is replaced as on Web
 the old version aside first and back on a failure. SFTP has no sync of a folder (OpenSSH syncs
 file handles alone), so the rename that publishes an object, and the removal of a delete, are as
 durable as the server's file system makes them: one that journals its folders keeps them within
-its commit interval. Its lock
+its commit interval (an index that comes back without its pack is neither loaded nor kept). Its lock
 is made of lock objects, their age measured by the server's clock (the time of a file written
 for that).
 

@@ -17,6 +17,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Changed
 
 - `Repo::create_in` looks for repo.json again once it holds the lock (NotEmpty): another create that found the place empty at the same moment no longer has its repository overwritten by one of a new key. A change of repo.json (`set_immutable_days`, `add_passphrase`, `trust_signer`, ...) is made to the stored one, read with its MAC checked: a write that reported an error but went through (a store on a server, its answer lost) is no longer undone by the next change, and a snapshot's retention after such an error is read from what is stored before a deletion goes by it; a deletion holds the lock of repo.json from its look at the retention to the delete, so a raise under way (its answer lost or not) comes first and counts, or waits
+- An index file whose pack is gone (a gc's delete of the index undone by a crash of a server that cannot sync its folders, SFTP or WebDAV) is no longer loaded when a repository opens -- it served reads and deduplication of chunks that are not there -- and `gc` and `repair_index` remove it. Opening lists the packs for that
 
 ## [0.2.2] - 2026-12-02
 

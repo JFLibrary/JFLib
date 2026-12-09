@@ -3234,12 +3234,14 @@ Crates, die einer JF-App folgen:
   ab. Begründet nicht geändert: Prüfung und Senden unter einer Sperre (das wäre Fencing). Danach: Lesen von
   `repo.json` und Snapshots wartet auf die Ersetzungen des Speichers (auch `DavStore`); ein exklusives Schreiben
   folgt vor dem OPEN dem Retry. Begründet nicht geändert: ein fsync des Ordners nach dem Umbenennen (SFTP hat
-  keines; OpenSSH synct nur Datei-Handles). Behoben
+  keines; OpenSSH synct nur Datei-Handles). Daraus in `cas`: ein Index, dessen Pack fehlt (ein Löschen von gc,
+  das ein Absturz des Servers zurücknahm), wird beim Öffnen nicht geladen und von `gc`/`repair_index`
+  entfernt. Behoben
   noch vor dem Merge:
   ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
   die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
   ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
-  große Pakete schickt; mit U26a und U26b 269) und `--only cas` (569; die Schutzmechanismen fielen entfernt
+  große Pakete schickt; mit U26a und U26b 269) und `--only cas` (583; die Schutzmechanismen fielen entfernt
   durch), mit
   `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
   und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Die Bibliothek nimmt jeden

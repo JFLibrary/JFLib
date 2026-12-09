@@ -523,6 +523,24 @@ pub(crate) fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
     let g = repo.gc(&mut |_, _| true);
     t.check(&c("gc after a lost index keeps the snapshot's packs"), g.is_ok_and(|g| g.packs_deleted == 0) && packed > 0 && repo.stored_bytes() == packed);
     t.check(&c("and the snapshot readable"), repo.chunk_count() > 0 && repo.load_snapshot("s4").is_ok_and(|s| repo.read_tree(&s.roots[0].tree.unwrap_or([0; 32])).is_ok()));
+    // an index whose pack is gone (a gc's delete of the index undone by a crash of a server
+    // that cannot sync its folders): not loaded -- it serves neither reads nor deduplication --
+    // and removed by the next repair
+    let packs_of = || mk().list(Kind::Pack).unwrap_or_default().into_iter().map(|(n, _)| n).collect::<alloc::collections::BTreeSet<String>>();
+    let before = packs_of();
+    let mut w = repo.writer();
+    let extra = put(&mut w, &Rng(91).bytes(300_000));
+    let wrote = w.finish().is_ok();
+    let gone: Vec<String> = packs_of().difference(&before).cloned().collect();
+    drop(repo);
+    for n in &gone {
+        let _ = mk().delete(Kind::Pack, n);
+    }
+    let Ok(repo) = Repo::open_in(mk(), Unlock::Master(&master)) else { return };
+    t.check(&c("an index whose pack is gone is not loaded"), wrote && !gone.is_empty() && !extra.is_empty() && extra.iter().all(|id| !repo.has_chunk(id)));
+    let fixed = repo.repair_index();
+    let left = mk().list(Kind::Index).unwrap_or_default();
+    t.check(&format!("{} ({:?})", c("... and removed by the repair"), fixed.as_ref().err()), fixed.is_ok() && gone.iter().all(|n| !left.iter().any(|(m, _)| m == n)) && repo.load_snapshot("s4").is_ok());
     if tag == "folder" {
         // what a crash leaves in the folder (a temporary sibling, a pack below another
         // prefix) is no object

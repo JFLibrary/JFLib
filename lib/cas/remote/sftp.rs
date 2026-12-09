@@ -30,8 +30,9 @@
 // there and the lock still held (asked before every try).  SFTP has no fsync of a folder
 // (fsync@openssh.com takes file handles alone): a rename and a REMOVE survive a crash of the
 // server as far as its file system keeps them, so after one an object whose put returned may be
-// missing and one whose delete returned may be back -- the durability the Store asks of puts and
-// deletes that no SFTP server can be asked for, and so no reason to refuse every server
+// missing and one whose delete returned may be back (a gc's index of a deleted pack among them:
+// Repo neither loads nor keeps an index whose pack is gone) -- the durability the Store asks of
+// puts and deletes that no SFTP server can be asked for, and so no reason to refuse every server
 // (allow_unsynced is for the file's own sync).  Nor can the store settle a request of a session
 // that broke: the server may still carry it out later (a RENAME moving aside what a later try
 // put in place, say); SFTP has no rename bound to the file it found.
