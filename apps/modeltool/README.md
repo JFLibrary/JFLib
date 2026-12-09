@@ -500,3 +500,26 @@ modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind
   version 2), what the streamer's load takes, memory, the vertices on the GPU and what a quantized vertex format would take.
 - **Plants** (apps/game2/content/pflanzen, README there): crowns of leaf masses with gaps on visible limbs, each kind by its
   outline and leaves (`texgen_pflanzen.rs`: `count` from 100 gives the leaf's outline in the hundreds), bushes to the ground.
+
+## Bare walls (game 2 after wave 4, S16)
+
+- **The wall check** (`src/walls.rs`): `modeltool FILE.jfs --waende [--out DIR] [--param ...] [--waende-bereich X0,Z0,X1,Z1]
+  [--waende-regeln R.txt]` builds the script without pictures, runs the build's checks and the fit check, then finds every
+  wall area that is seen from public ground and holds a plain square of `seite` metres (2.5 m in the town) without an
+  opening or a detail in front of it. The rules are a text file beside the script (`waende.txt`, or `--waende-regeln`):
+  `wand` the plain wall parts, `oeffentlich` and `privat` the ground, `durchsichtig` what one sees through (trees, masts,
+  wires), `seite`, `raster`, `weit`, and `ausnahme PART reason` (the reason is required). A wall is rastered in cells of
+  `raster` m; a cell is plain when five rays from 70 cm in front of it (its middle and four points around it, so that
+  nothing 9 cm wide slips between them) meet only the wall's own outward face; a plain square asks whether it is seen:
+  eleven level rays (the normal and 15 to 75 degrees to either side) that cross public ground before anything opaque,
+  within `weit` m. `--waende-bereich` counts only findings in that area (a cell built with a margin of houses around it).
+  `DIR/waende.txt` lists each finding with its part, square, wall and a camera (`--eye`, `--target`) to look at it; the
+  exit code is 3 on a finding of any check. Deterministic like the fit check. `--test stadt` checks it (the town's rules
+  read, broken rules refused, a bare house found on its four sides, one with frames all round not, an exception, an area);
+  `tests/waende.uis` runs it on a cell of game 2's hamlet; `apps/game2/content/stadt/stadt_zellen.py` on the whole town.
+- **Views from a file** (`--szene FILE --kameras K.txt`): a line per view, `NAME X,Y,Z X,Y,Z [FOV]` (eye, target; `#` a
+  comment), all drawn from one build: pictures before and after, close-ups of findings.
+
+| File | What it is |
+|---|---|
+| `src/walls.rs`, `tests/waende.uis` | (game 2 after wave 4) `--waende`: bare walls seen from public ground; its run on a cell of the town |

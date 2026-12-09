@@ -268,6 +268,16 @@ fn item_props(e: &mut Editor, ui: &mut Ui, id: u32) {
             if let Some(a) = metres(ui, base + 10, t("Richtung (Grad, von Norden im Uhrzeigersinn)"), it.angle, &R_ANGLE) {
                 set(&mut |i| i.angle = a);
             }
+            if it.sub == POINT_MARKER {
+                // (S17) what a marker is, and whether its name is free
+                ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, t("Eine Markierung ist ein Punkt mit Namen und Richtung, den das Spiel selbst deutet: es findet sie an ihrem Namen."));
+                let name = it.name.trim();
+                if name.is_empty() {
+                    ui.text(TS_CAPTION | TX_WRAP, t("Die Markierung braucht einen Namen."));
+                } else if let Some(o) = e.plan.of(Kind::Point).find(|o| o.sub == POINT_MARKER && o.id != id && o.name.trim() == name) {
+                    ui.text(TS_CAPTION | TX_WRAP, &tf("Den Namen trägt schon {}.", &[&checks::label(o)]));
+                }
+            }
             if it.sub == POINT_STOP {
                 let lines: Vec<(u32, String)> = e.plan.of(Kind::Tram).map(|l| (l.id, checks::label(l))).collect();
                 let mut names: Vec<&str> = alloc::vec![t("Linie: die nächste")];

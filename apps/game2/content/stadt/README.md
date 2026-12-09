@@ -1,4 +1,4 @@
-# Die Stadt von Spiel 2: die Stadt aus dem Plan (Welle 3b, 4c)
+# Die Stadt von Spiel 2: die Stadt aus dem Plan (Welle 3b, 4c, nach Welle 4)
 
 Die Stadt aus [GAME2.md](../../../../docs/GAME2.md) („Die Stadt (G7n)"): eine erfundene Kleinstadt im Sommer 1912, gebaut aus
 dem Plan, den [GameCAD](../../../gamecad/README.md) zeichnet (Entwurf 2, `apps/gamecad/plans/entwurf_2.citymap`; Stufe GC6 in
@@ -28,7 +28,11 @@ Stadt flach auf y = 0, der Fluss 2 m tief in sie eingeschnitten.
 | `stadt_bau.jfs` | baut einen Bereich der Stadt: den Boden seiner Zellen, die Häuser auf ihren Bauplätzen, Zwickel zwischen Häusern an Biegungen, die Stilprobe an ihrer Ecke, Straßenbahn (Schienen, Draht, Masten, Haltestellen), Straßenmöbel und Bäume der Punkte, Sonderbauten, Brücken, die Räume hinter Türen; zählt je Zelle Instanzen und Dreiecke; nennt die Anker |
 | `boden.jfs` | der Boden je Zelle aus dem Export: Platten nach Art auf ihren Höhen, Bordsteine mit Rinne und Gullys, Ufermauern mit Kante, Wasser und Sohle |
 | `markt.jfs` | **die kleine Szene**: das Marktviertel aus dem Plan (der Boden von vier Zellen, die Häuser am Markt), die Szene der Prüfungen und der dritten Prüfsumme |
-| `stadt.jfs` | **die ganze Stadt**, ein Block von Zellen je Lauf (`--param i0 k0 i1 k1`), mit Budgets je Zelle; gebacken mit `--zellen` |
+| `stadt.jfs` | **die ganze Stadt**, ein Block von Zellen je Lauf (`--param i0 k0 i1 k1`; die Zellen der Stadt und der Weiler), mit Budgets je Zelle; gebacken mit `--zellen`; `--param rand=M` baut die Häuser bis M Meter um den Block als Hüllen dazu (die Umgebung der Prüfung der Wände) |
+| `stadt_zellen.py` | (nach Welle 4) die ganze Stadt, eine Zelle je Lauf, mit der Passung und der Prüfung der kahlen Wände; eine Tabelle je Zelle (Häuser, Dreiecke, Instanzen, Befunde) |
+| `waende.txt` | (nach Welle 4) die Regeln der Prüfung der kahlen Wände (`modeltool --waende`): was Wand ist, welcher Boden öffentlich, wodurch man sieht, die Ausnahmen mit Grund |
+| `hof.jfs` | (nach Welle 4) die Höfe hinter den Häusern: Pflaster am Haus, ein Weg zur Hintertür, Beete, Obstbäume, Schuppen, Holz, Wäsche, Fässer, Wagen, Zaun oder Mauer zum Nachbarn und hinten |
+| `weiler.jfs` | (nach Welle 4) der Weiler Erlenried: Bauernhöfe mit Wohnhaus, Stall und Scheune, Misthaufen, Brunnen; Obstwiesen und Gärten |
 | `einzel.jfs`, `einzelstueck.jfs` | die Sonderbauten des Plans und ein Einzelstück allein zum Ansehen und Prüfen (`--param art=town_hall`, `church`, `station`, `mill`, `bridge`, `footbridge`) |
 | `rathaus.jfs`, `kirche.jfs`, `bahnhof.jfs`, `muehle.jfs`, `bruecke.jfs` | die Einzelstücke: Rathaus, Stadtkirche, Bahnhof mit Bahnsteig und Gleisen, Kalmemühle mit Wasserrad, Brücken aus Stein und Holz |
 | `innen.jfs` | Innenräume aus Modulen: Dielen, Decken mit Balken, Täfelung, Putz, Tische, Stühle, Bänke, Theke, Regale, Fässer, Kachelofen, Schrank, Lampen, Treppe; die Halle des Rathauses, die Gaststube des „Goldenen Hirsch", die Offizin der Apotheke |
@@ -40,7 +44,7 @@ Stadt flach auf y = 0, der Fluss 2 m tief in sie eingeschnitten.
 | `moebel.jfs` | Gaslaterne (die der Stilprobe), Bogenlampe, Brunnen, Bank, Litfaßsäule, Schwengelpumpe, Schild der Haltestelle |
 | `schild.jfs` | **die Schilder**: ein System für alle Beschriftungen (`ARTEN`), die Buchstaben aus echten Schriften (modeltool `geom.text`) |
 | `schilder.jfs` | jede Art von Schild an einer Wand zum Ansehen und Prüfen |
-| `farben.jfs` | die Palette: die der Stilprobe und was die Stadt dazu braucht (Putz, Ziegel, Holz, Emaille, Kies, Masten, Wasser, Waren, Rasen, Erde, Schotter, Flussbett, Dielen) |
+| `farben.jfs` | die Palette: die der Stilprobe und was die Stadt dazu braucht (Putz, Ziegel, Holz, Emaille, Kies, Masten, Wasser, Waren, Rasen, Erde, Schotter, Flussbett, Dielen, Reklamen, Höfe, Mist) |
 | `zufall.jfs` | ein Zufallsstrom aus einem Samen, nur ganze Zahlen: bitgleich auf allen Zielen |
 | `haus_einzeln.jfs` | ein Haus der Grammatik allein, aus Parametern |
 | `reihe.jfs` | eine Reihe von Häusern Wand an Wand mit zufälligen Breiten |
@@ -63,12 +67,44 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   Rest wird aus der Nummer der Parzelle gewürfelt. Zwei Bauplätze, die an einer Biegung unter einem Winkel aneinanderstoßen,
   rücken ein, bis ihre Traufen frei sind; der Spalt dazwischen ist ein **Zwickel** (verputzt, bis unter die niedrigere
   Traufe). An einer Ecke trägt ein Mauerhaus das Straßenschild seines Wegs.
+- **Alle Seiten** (nach Welle 4, S16): ein Haus ist auf jeder Seite ausgearbeitet, die man sieht. Was eine Seite deckt,
+  rechnet die Stadt aus den Grundrissen der Nachbarn, der Zwickel und Sonderbauten (`deckung`, `haus._seiten`): eine Seite an
+  einer Straße (`ecke`) oder frei (`frei`) bekommt Fenster mit Gewänden und Läden wie vorn, Gesimse, Rinnen und, wo es
+  passt, eine Tür; eine Seite, die ein Nachbar nur zum Teil deckt (`teil`), Fenster in ihren freien Stücken; nur eine
+  ganz gedeckte Seite (`wand`) bleibt Brandwand. Was von einer Brandwand über dem niedrigeren Nachbarn frei steht, ist
+  verputzt, hat eine Abdeckung auf den Kanten des Giebels und, wo ein Feld von 2 x 2 m frei bleibt, eine gemalte Reklame
+  (erfundene Waren und Namen, `haus.REKLAMEN`; keine echten Marken). Die Rückseiten haben Fenster in gleichem Abstand,
+  Giebel aus Putz Reihen von Luken, Zwickel an einer Straße ein Hoftor und je Geschoss ein Fenster, das Rathaus Fenster
+  auch unten an den Seiten und hinten und Tafeln für Bekanntmachungen in der Laube, die Kalmemühle Fenster unten ringsum
+  (rechts nicht hinter dem Rad); hohe Giebel aus Fachwerk weitere Kehlriegel alle 2,2 m. Fenster an Rückseiten, zwischen
+  Nachbarn, in den oberen Reihen der Giebel, in Zwickeln und an Ställen sind schlichter (`fassade.fenster_leicht`: ein
+  Kreuzstock ohne Flügel, Sprossen und Läden, ein Fünftel der Dreiecke), damit eine dichte Zelle in einem Lauf von
+  modeltool bleibt (24 Millionen Dreiecke mit Zwischenständen); die Fenster zur Straße und an Ecken sind die der Stilprobe.
+- **Höfe** (`hof.jfs`, nach Welle 4): hinter jedem Haus ein Hof bis an das Ende seiner Parzelle (höchstens 25 m hinter der
+  Front, nicht in einen anderen Bauplatz, am Ufer 0,6 m vor der Ufermauer mit ihrer Kante), nach der Nutzung und dem
+  Samen der Parzelle: am Haus Pflaster, ein Weg aus Kies
+  von der Hintertür nach hinten (frei, wie der Platz vor der Tür), daneben Erde oder Rasen mit Beeten, einem Obstbaum
+  (durch `baum`), Schuppen, Holz, Wäsche, Fässern, beim Gasthaus ein Wagen und ein Tor nach hinten; zum Nachbarn ein Zaun
+  oder eine Mauer 20 cm innen (frei von Gewänden und Läden eines Nachbarn mit Fenstern auf der Grenze), hinten ein Zaun.
+- **Häuser an schmalen Gassen** (bis 4,5 m, nach Welle 4) stehen 70 cm hinter der Grenze ihres Bauplatzes (auf einem
+  flachen Bauplatz nur so weit, wie das Haus mit 5,8 m Tiefe darauf bleibt): ihre Stufen (bis 65 cm vor der Wand),
+  Schaufenster und Prellsteine bleiben auf dem eigenen Grund. In der Hafnergasse (4 m) ragte unter 15 cm Höhe vorher bis
+  0,63 m in die Gasse, jetzt höchstens 0,22 m (die Stufen eines 6 m flachen Hauses 64 m südlich des Wagens: dort 3,78 m
+  frei); am Wagen des Onkels nichts.
+- **Der Weiler Erlenried** (`weiler.jfs`, nach Welle 4) im Südosten, in den Zellen 3,5 bis 5,6 (GameCAD: `town.hamlets`): die
+  acht Parzellen mit Bauplätzen sind Bauernhöfe, je vorn das Wohnhaus aus Fachwerk mit dem Giebel zur Straße (die Grammatik
+  ohne Nachbarn), daneben längs der Grenze der Stall aus Quadern (Stalltüren und kleine Fenster zum Hof, der Heuboden im Dach),
+  hinten quer die Scheune (verputzter Bruchstein mit Lüftungsschlitzen, das Tor zum Hof, Giebel aus Fachwerk), dazwischen der
+  Hof aus Erde mit Misthaufen, Ziehbrunnen, Leiterwagen und Holz, vorn ein Hoftor, wo Platz ist; die Parzellen ohne Bauplätze
+  sind Obstwiesen oder Gärten mit Zaun und Pforte. Die Dorfstraße hat statt Bordsteinen ein Bankett aus Erde, die Ränder Kies.
+  Bäume des Plans auf einer Parzelle bleiben frei; ihr Platz rechnet mit den Bauten des Hofs.
 - **Die Stilprobe** steht auf dem Sonderbau der Werkstatt (`clock_workshop`, 27,4 x 10 m an der Ecke der Südseite des Markts
   zur Hafnergasse): Eckhaus an der Gasse, Giebelhaus, die Werkstatt des Großonkels (hinter der Tür der leere Raum von 7,2 x
   6,5 x 2,75 m für Welle 4a), zweites Giebelhaus; das Straßenschild „Hafnergasse" am Eckhaus.
 - **Der Boden** je Zelle von 128 m (Export `ground`, `ground_lines`): Fahrbahn (Pflaster), Platz (Kopfsteinpflaster), Gehweg
   (Platten), Gasse, Weg (Kies, Erde), Hof, Grün (Rasen, Wiese, Erde), Gleisbett, Land, Wasser über einer Sohle aus Steinen;
-  Bordsteine aus Granit mit Rinne und Gullys, wo die tiefe Fahrbahn an anderes grenzt; Ufermauern aus Quadern mit einer Kante
+  Bordsteine aus Granit mit Rinne und Gullys, wo die tiefe Fahrbahn an anderes grenzt (ihre Oberkante 8 mm über dem Gehweg:
+  bündig gewannen Gehweg und Bordstein abwechselnd die Tiefe); Ufermauern aus Quadern mit einer Kante
   aus Sandstein am Wasser. Die Flächen einer Zelle füllen sie genau einmal.
 - **Straßenbahn**: Rillenschienen entlang der Linie des Plans (auch über die Alte Brücke), Fahrdraht, Auslegermasten aus dem
   Export (`tram_poles`: alle 30 m auf dem Gehweg, auf Plätzen auf dem Pflaster; näher als 1,5 m vor Häusern ein kürzerer
@@ -103,12 +139,21 @@ blickt nach -z, Norden). Die Namen bleiben fest; die Werte folgen dem Plan.
 | `rathaus_portal`, `rathaus_halle` | das Portal des Rathauses in der Laube und die Mitte seiner Halle |
 | `gaststube_tuer`, `gaststube_raum` | die Tür des Gasthauses „Zum Goldenen Hirsch" und seine Gaststube |
 | `offizin_tuer`, `offizin_raum` | die Ladentür der Apotheke am Markt und ihre Offizin |
-| `haltestelle_244` | das Schild der Haltestelle „Markt" (je Haltestelle `haltestelle_ID` mit ihrem Namen) |
+| `haltestelle_244` | das Schild der Haltestelle „Markt" (je Haltestelle `haltestelle_ID` mit ihrem Namen), y die Höhe des Bodens dort |
+| `auto_onkel` | (S17) der Platz des Wagens des Großonkels in der Hafnergasse: die Markierung `auto_onkel` des Plans (GameCAD, Zeichnen › Punkte › Markierung); jede Markierung des Plans ist ein Anker unter ihrem Namen, die Gier aus ihrer Richtung |
 | `kirche_suedportal`, `kirche_westportal`, `bahnhof_eingang`, `bahnhof_bahnsteig`, `muehle_tuer`, `bruecke_ID` | die Türen der Sonderbauten, der Bahnsteig, die Mitte jeder Brücke |
 | (Plan) `start` | der Startpunkt der Figur am Bahnhof steht im Export (`start`) |
 
-Parkplätze hat der Plan noch nicht (GameCAD kennt keine Punkte dieser Art); bis dahin nimmt das Spiel den Markt vor der
-Werkstatt.
+Parkplätze und andere Plätze, die nur das Spiel deutet, sind Markierungen des Plans (S17): ein Punkt mit Name und Richtung.
+
+**Geänderte Anker** (nach Welle 4; die Werte vorher aus Welle 4c, Entwurf 2):
+
+| Anker | vorher | nachher | warum |
+| --- | --- | --- | --- |
+| `haltestelle_244` | -255,23 0,0 -19,01 | -255,23 -0,15 -19,01 | y ist die Höhe des Bodens am Schild (der Markt liegt dort 15 cm tief); bis Welle 4 stand dort immer 0,0 |
+| `auto_onkel` | – | -302,99 0,0 14,51, Gier -11,9 | neu: die Markierung des Plans (S17) |
+
+Alle anderen Anker sind gleich geblieben (`stadt_zellen.py` druckt sie je Zelle).
 
 ## Die Grammatik der Häuser
 
@@ -185,7 +230,21 @@ build/win/modeltool.exe --test stadt                                            
 build/win/modeltool.exe apps/game2/content/stadt/schilder.jfs --pruefen           # jede Art von Schild, streng geprüft
 build/win/modeltool.exe --test schrift                                             # Schrift, Flächen, die Arten der Schilder
 build/win/modeltool.exe --checksum                                                 # die dritte Zeile: modeltool stadt
+# (nach Welle 4) eine Zelle mit den Häusern bis 25 m um sie (als Hüllen), der Passung und der Prüfung der kahlen Wände
+build/release/win/modeltool.exe apps/game2/content/stadt/stadt.jfs --param i0=-3 --param k0=-1 --param rand=25 --waende --waende-bereich -384,-128,-256,0 --out DIR
+python apps/game2/content/stadt/stadt_zellen.py build/release/win/modeltool.exe OUT   # die ganze Stadt, eine Zelle je Lauf
 ```
+
+**Die Prüfung der kahlen Wände** (nach Welle 4, S16; `modeltool --waende`, `walls.rs`, die Regeln in `waende.txt`): jede Wand,
+die man von öffentlichem Raum aus sieht (Straße, Platz, Gasse, Weg, Grün, Ufer), trägt kein kahles Quadrat von 2,5 m: dort
+ist eine Öffnung oder ein Teil vor ihr (Fenster, Rahmen, Laden, Balken, Gesims, Schild, Rohr, Malerei). Eine Wand ist kahl,
+wo Strahlen aus 70 cm vor ihr (fünf je Feld von 25 cm) nichts vor ihr treffen (eine Wand, vor der näher ein Nachbar
+steht, sieht man nicht: die Stadt deckt sie bis 0,65 m); gesehen, wo ein waagrechter Strahl von ihr
+(gerade und bis 75 Grad zur Seite) über öffentlichen Boden geht, bevor er auf etwas trifft (Bäume, Masten, Laternen und
+Draht verdecken nichts), bis 20 m weit. Ein Lauf einer Zelle baut die Häuser bis 25 m um sie als Hüllen dazu (`--param
+rand=25`), damit die Häuser am Rand nicht frei stehen; Befunde zählen nur in der Zelle (`--waende-bereich`). Ausnahmen
+stehen mit ihrem Grund in `waende.txt`: die Stadtkirche und der Bahnhof (Einzelstücke von Welle 4c, ihre Gliederung kommt
+mit ihrer Überarbeitung). `stadt_zellen.py` fährt die Prüfung über alle Zellen; das Ziel ist 0 Befunde je Zelle.
 
 **Die Bilder** im Bild von Spiel 2 (das Licht, die Belichtung, die Farbkorrektur und die Verdeckung der Stilprobe,
 `sample_look.rs`):

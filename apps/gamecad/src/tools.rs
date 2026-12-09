@@ -482,6 +482,15 @@ impl Editor {
         }
         let mut it = Item::new(Kind::Point, sub);
         it.pts = alloc::vec![at];
+        // (S17) a marker is found by its name: a new one gets the first free "markierung_N" (renamed in the pane)
+        if sub == POINT_MARKER {
+            let taken: Vec<&str> = self.plan.of(Kind::Point).filter(|i| i.sub == POINT_MARKER).map(|i| i.name.as_str()).collect();
+            let mut k = 1;
+            while taken.contains(&format!("markierung_{k}").as_str()) {
+                k += 1;
+            }
+            it.name = format!("markierung_{k}");
+        }
         self.push_undo();
         let id = self.plan.add(it);
         self.changed(&[id]);

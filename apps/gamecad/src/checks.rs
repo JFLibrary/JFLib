@@ -69,6 +69,8 @@ pub enum Rule {
     Tram,
     Start,
     Mill,
+    /// (S17) a marker without a name, or two with the same
+    Marker,
 }
 
 impl Rule {
@@ -84,6 +86,7 @@ impl Rule {
             Rule::Tram => "tram",
             Rule::Start => "start",
             Rule::Mill => "mill",
+            Rule::Marker => "marker",
         }
     }
 
@@ -100,6 +103,7 @@ impl Rule {
             Rule::Tram => t("Straßenbahn"),
             Rule::Start => t("Startpunkt"),
             Rule::Mill => t("Mühle ohne Wasser"),
+            Rule::Marker => t("Markierung"),
         }
     }
 }
@@ -174,6 +178,7 @@ pub fn check(p: &Plan) -> Report {
     bridges(p, &by_id, &mut r);
     start(p, &mut r);
     mills(p, &mut r);
+    markers(p, &mut r);
     r.findings.sort_by(|x, y| {
         (x.rule, x.a, x.b).cmp(&(y.rule, y.a, y.b)).then(x.at[0].partial_cmp(&y.at[0]).unwrap_or(core::cmp::Ordering::Equal))
                                                    .then(x.at[1].partial_cmp(&y.at[1]).unwrap_or(core::cmp::Ordering::Equal))
@@ -1217,6 +1222,27 @@ fn start(p: &Plan, r: &mut Report) {
     }
     for s in starts.iter().skip(1) {
         r.findings.push(find(Rule::Start, s.id, starts[0].id, s.pts[0], 20.0, tf("Mehr als ein Startpunkt: {} und {}", &[&label(starts[0]), &label(s)])));
+    }
+}
+
+// ---------------------------------------------------------------- markers (S17)
+
+/// A marker is found by its name (a game reads "auto_onkel", not an id): every marker has one, and no two have the
+/// same (the names compared as they are; leading or trailing spaces count as a mistake too)
+fn markers(p: &Plan, r: &mut Report) {
+    let ms: Vec<&Item> = p.of(Kind::Point).filter(|i| i.sub == POINT_MARKER).collect();
+    for (k, m) in ms.iter().enumerate() {
+        let name = m.name.trim();
+        if name.is_empty() {
+            r.findings.push(find(Rule::Marker, m.id, 0, m.pts[0], 15.0, tf("{} hat keinen Namen: ein Spiel findet eine Markierung an ihrem Namen", &[&label(m)])));
+            continue;
+        }
+        if name.len() != m.name.len() {
+            r.findings.push(find(Rule::Marker, m.id, 0, m.pts[0], 15.0, tf("Der Name von {} beginnt oder endet mit Leerzeichen", &[&label(m)])));
+        }
+        if let Some(first) = ms[..k].iter().find(|o| o.name.trim() == name) {
+            r.findings.push(find(Rule::Marker, m.id, first.id, m.pts[0], 15.0, tf("{} heißt wie {}: der Name einer Markierung kommt nur einmal vor", &[&label(m), &label(first)])));
+        }
     }
 }
 

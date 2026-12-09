@@ -15,6 +15,7 @@ let st = import("strassen.jfs")
 
 let TIEF = 0.15           // die Fahrbahn unter dem Gehweg
 let BS = 0.2              // Bordstein
+let KANTE = 0.008         // (nach Welle 4) so weit steht seine Oberkante über dem Gehweg
 let RI = 0.42             // Rinne
 let GULLY = 18.0          // Abstand der Gullys
 let WASSER = -2.0         // der Wasserspiegel
@@ -24,7 +25,7 @@ let MAUER = 0.6           // die Ufermauer
 // die Regeln der Passung: alle Böden liegen an- und ineinander wie die Platten von strassen.jfs; die Ufermauer steht im
 // Boden an ihrer Seite, das Wasser an ihr, die Sohle unter ihr
 let BOEDEN = ["gehweg", "bordstein", "fahrbahn", "platz", "rinne", "gully", "hof", "gasse", "pfad", "gruen", "land", "gleisbett", "ufermauer",
-              "uferkante", "flussbett", "wasser fluss"]
+              "uferkante", "flussbett", "wasser fluss", "bankett"]
 model.allow(BOEDEN, BOEDEN)
 // eine Platte des Bodens, die schmal ausläuft (eine Gasse zwischen zwei Höfen), ist kein Stab, der frei endet
 model.exempt(BOEDEN, "free_end")
@@ -32,19 +33,23 @@ model.exempt(BOEDEN, "free_end")
 // Bäume), auf jeder Art von Boden
 model.allow(["stufe", "prellstein", "mast fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen stufe", "litfass fuss",
              "pumpe sockel", "bank gestell", "denkmal stufe", "sockel", "laterne *"], BOEDEN, 0.021)
+// (auf dem Bordstein, der 8 mm höher liegt, 2,8 cm)
+model.allow(["stufe", "prellstein", "mast fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen stufe", "litfass fuss",
+             "pumpe sockel", "bank gestell", "denkmal stufe", "sockel", "laterne *"], "bordstein", 0.03)
 
-/// Material und Name des Teils einer Fläche nach Art und Belag
-fn _wie(a) {
+/// Material und Name des Teils einer Fläche nach Art und Belag (weiler: die Zelle liegt in einem Weiler: die Höfe aus
+/// gestampfter Erde, der Rand der Dorfstraße aus Kies)
+fn _wie(a, weiler = false) {
   let k = a.kind
   let s = a.surface
   let belag = fn(cobble, sonst) { return s == "cobble" ? cobble : (s == "gravel" ? "kies" : (s == "earth" ? "erde" : sonst)) }
   if k == "road" { return {mat: belag("pflaster", "pflaster"), name: "fahrbahn", oben: -TIEF, dicke: 0.2} }
   if k == "plaza" { return {mat: belag("marktpflaster", "pflaster"), name: "platz", oben: -TIEF, dicke: 0.2} }
-  if k == "walk" { return {mat: "gehweg", name: "gehweg", oben: 0.0, dicke: TIEF} }
+  if k == "walk" { return {mat: weiler ? "kies" : "gehweg", name: "gehweg", oben: 0.0, dicke: TIEF} }
   if k == "lane" { return {mat: belag("katzenkopf", "pflaster"), name: "gasse", oben: 0.0, dicke: TIEF} }
   if k == "path" { return {mat: belag("katzenkopf", "kies"), name: "pfad", oben: 0.0, dicke: TIEF} }
   if k == "square" { return {mat: belag("marktpflaster", "pflaster"), name: "platz", oben: 0.0, dicke: TIEF} }
-  if k == "yard" { return {mat: "hofpflaster", name: "hof", oben: 0.0, dicke: TIEF} }
+  if k == "yard" { return {mat: weiler ? "erde" : "hofpflaster", name: "hof", oben: 0.0, dicke: TIEF} }
   if k == "green" {
     let m = s == "park" || s == "garden" || s == "cemetery" ? "rasen" : (s == "field" ? "erde" : (s == "farmyard" ? "kies" : "wiese"))
     return {mat: m, name: "gruen", oben: 0.0, dicke: TIEF}
@@ -137,11 +142,11 @@ fn _pfad(p, y) {
   return q
 }
 
-/// Die Flächen einer Zelle als Platten: Teile [{m, mat, name}]
-fn flaechen(cell) {
+/// Die Flächen einer Zelle als Platten: Teile [{m, mat, name}]; weiler: die Zelle liegt in einem Weiler
+fn flaechen(cell, weiler = false) {
   let t = []
   for a in cell.flaechen {
-    let w = _wie(a)
+    let w = _wie(a, weiler)
     if len(a.rings) == 0 {
       // (nichts)
     } else if w != nil {
@@ -190,8 +195,10 @@ fn _ohne_bruecken(p, bruecken) {
   return out
 }
 
-/// Bordsteine, Rinnen, Gullys und Ufermauern einer Zelle (unter den Brücken der Liste keine Ufermauer)
-fn kanten(cell, bruecken = []) {
+/// Bordsteine, Rinnen, Gullys und Ufermauern einer Zelle (unter den Brücken der Liste keine Ufermauer); weiler: statt der
+/// Bordsteine ein Bankett aus Erde, das schräg von der Fahrbahn zum Rand hinaufführt (eine Dorfstraße aus Kies hat keine
+/// Bordsteine, Rinnen und Gullys)
+fn kanten(cell, bruecken = [], weiler = false) {
   let bord = []
   let rinne = []
   let gullys = []
@@ -201,10 +208,13 @@ fn kanten(cell, bruecken = []) {
     if len(l.points) < 2 { continue }
     let p = l.closed ? [q for q in l.points] : l.points
     if l.closed { p.push(l.points[0]) }
-    if l.kind == "kerb" {
+    if l.kind == "kerb" && weiler {
+      bord.push(geom.sweep([[-0.02, -TIEF - 0.02], [0.62, -TIEF - 0.02], [0.62, -TIEF + 0.005], [-0.02, 0.005]], _pfad(p, 0), false, 20))
+    } else if l.kind == "kerb" {
       // umgekehrt: die Fahrbahn rechts (+x des Profils); der Bordstein im Gehweg, oben gefast zur Fahrbahn, die Rinne davor
       let pf = _pfad(p, 0)
-      bord.push(geom.sweep([[-BS, -TIEF - 0.12], [0, -TIEF - 0.12], [0, -0.03], [-0.03, 0.0], [-BS, 0.0]], pf, false, 20))
+      // (nach Welle 4: die Oberkante 8 mm über dem Gehweg; bündig mit ihm gewannen beide Flächen abwechselnd die Tiefe)
+      bord.push(geom.sweep([[-BS, -TIEF - 0.12], [0, -TIEF - 0.12], [0, -0.03 + KANTE], [-0.03, KANTE], [-BS, KANTE]], pf, false, 20))
       rinne.push(geom.sweep([[0, -TIEF - 0.1], [RI, -TIEF - 0.1], [RI, -TIEF + 0.004], [0, -TIEF + 0.004]], pf, false, 30))
       // die Gullys auf der Rinne: ihre Mitte RI / 2 rechts des umgekehrten Zugs (links der Linie)
       for q in entlang(p, GULLY, GULLY / 2) {
@@ -224,7 +234,9 @@ fn kanten(cell, bruecken = []) {
     }
   }
   let t = []
-  if len(bord) > 0 {
+  if len(bord) > 0 && weiler {
+    t.push(ht.teil(geom.merge(bord).uv(1), "erde", "bankett"))
+  } else if len(bord) > 0 {
     t.push(ht.teil(geom.merge(bord).uv(1), "granit", "bordstein"))
     t.push(ht.teil(geom.merge(rinne).uv(1), "katzenkopf", "rinne"))
   }

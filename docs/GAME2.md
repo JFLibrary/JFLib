@@ -1738,3 +1738,90 @@ ms beim Flug über die Zelle −4,−1: auf mehrere Bilder verteilen); das Dekod
 langsamer als das der Version 1 und könnte mit `f32` und ohne Zwischenvektoren schneller werden; ein quantisiertes Format auf der
 GPU (16 statt 32 Byte je Ecke: auf dem Markt 8,0 statt 14,5 MB je Zelle); die ganze Stadt in einer Welt (66 Läufe mit
 `--anhaengen`) und die Zellen des Spiels aus ihr (das Spiel backt heute nur den Markt).
+
+## Nach Welle 4: Stadt (Stand 09.12.2026)
+
+Zweig `claude/g2w5-stadt` (von af1548c4b), noch nicht gemergt. Was S16 und S17 für die Stadt verlangen: Häuser auf allen
+sichtbaren Seiten ausgearbeitet und eine Prüfung dafür, gefüllte Höfe, der Weiler im Südosten, die Bäume des Plans, die
+Markierung in GameCAD, kleine Fehler. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w5-stadt\`.
+
+- **Alle Seiten ausgearbeitet.** Was eine Seite eines Hauses deckt, rechnet `stadt_bau` aus den Grundrissen der Nachbarn,
+  Zwickel und Sonderbauten (`deckung`: ein Haus bis 0,65 m vor der Wand deckt sie, ein Nachbar in derselben Richtung mit
+  seiner Traufe 0,6 m weiter); `haus._seiten` macht daraus je Seite `ecke` (an einer Straße), `frei` (nichts deckt sie),
+  `teil` (ein Nachbar deckt sie zum Teil) oder `wand` (ganz gedeckt). Ecken und freie Seiten bekommen Fenster mit Gewänden
+  und Läden auf Achsen wie vorn (an einer Ecke vielleicht eine Seitentür auf den Gehweg der Seitenstraße), Gesimse und
+  Rinnen; zum Teil gedeckte Seiten Fenster in ihren freien Stücken (ab 1,05 m, so dicht, dass auch über ein gedecktes
+  Stück hinweg kein kahles Feld bleibt); freie Giebel Fenster und Reihen von Luken (auch Mansardgiebel), hohe Giebel aus
+  Fachwerk weitere Kehlriegel; die Rückseiten Fenster auf Achsen von 2,2 statt 2,8 m, der hintere Giebel zwei. Was von
+  einer Brandwand über dem niedrigeren Nachbarn frei steht, ist verputzt, hat eine Abdeckung auf den Kanten und, wo ein
+  Feld von 2 x 2 m frei bleibt, eine gemalte Reklame (14 erfundene Waren mit erfundenen Namen, vier Farbpaare,
+  `schild.jfs` Art `reklame`; keine echten Marken). Zwickel an einer Straße (ab 1,8 m) haben ein Hoftor und je Geschoss ein
+  Fenster; das Rathaus Fenster auch unten an den Seiten und hinten und in der Laube Tafeln mit Bekanntmachungen; die
+  Kalmemühle Fenster unten ringsum (nicht hinter dem Rad). Fenster an Rückseiten, zwischen Nachbarn, in den oberen
+  Reihen der Giebel, in Zwickeln und an Ställen sind schlicht (`fassade.fenster_leicht`, ein Kreuzstock: ein Fünftel der
+  Dreiecke): mit den Fenstern der Stilprobe überall überschritt die dichteste Zelle (-4,-1) die Grenze eines Laufs von
+  modeltool (24 Millionen Dreiecke mit Zwischenständen; sie hatte 2,75 statt 1,99 Millionen Dreiecke).
+- **Die Prüfung der kahlen Wände** (`modeltool DATEI --waende`, `walls.rs`, Regeln in `stadt/waende.txt`): jede Wand, die man
+  von öffentlichem Boden aus sieht, trägt kein kahles Quadrat von 2,5 m (Raster 25 cm, fünf Strahlen je Feld aus 70 cm vor
+  der Wand; gesehen, wenn ein waagrechter Strahl gerade oder bis 75 Grad zur Seite über öffentlichen Boden geht, bis 20 m;
+  Bäume, Masten, Laternen, Draht verdecken nichts). Ein Lauf einer Zelle baut die Häuser bis 25 m um sie als Hüllen dazu
+  (`--param rand=25`), Befunde zählen nur in der Zelle (`--waende-bereich`). Ausnahmen mit Grund: die Stadtkirche und der
+  Bahnhof (Einzelstücke von Welle 4c; ihre Gliederung kommt mit ihrer Überarbeitung). Vorher: Zelle -3,-1 mit den Häusern
+  von Welle 4c 180 Befunde (mit demselben Rand, gemessen mit der ersten Fassung der Prüfung, ein Strahl je Feld; ohne Rand
+  216); nachher in jeder Zelle 0 (unten).
+- **Höfe** (`hof.jfs`): hinter jedem Haus bis an das Ende seiner Parzelle (höchstens 25 m hinter der Front, nicht in einen
+  anderen Bauplatz, am Ufer 0,6 m vor der Ufermauer), nach Nutzung und Samen: Pflaster am Haus, ein Weg aus Kies von der
+  Hintertür, Erde oder Rasen mit Beeten, ein Obstbaum (durch `stadt_bau.baum`), Schuppen, Holzstapel, Wäscheleine, Fässer,
+  beim Gasthaus ein Wagen und ein Tor; zum Nachbarn ein Zaun oder eine Mauer, hinten ein Zaun (20 cm innen: frei von den
+  Gewänden und Läden eines Nachbarn mit Fenstern auf der Grenze). Tür, Platz vor ihr und der Weg bleiben frei (`hof`
+  prüft jedes Ding mit `assert`). Budgets: 478 Höfe mit 0,90 Millionen Dreiecken in der ganzen
+  Stadt (mit den 22 des Weilers), je Zelle höchstens 39 Höfe (-2,0) und 76 000 Dreiecke (Weiler 4,6; in der Stadt -4,-1
+  64 000), unter 2 % der Dreiecke einer dichten Zelle; die Budgets je Zelle (3,5 Millionen Dreiecke, 400 Instanzen) halten.
+- **Der Weiler Erlenried** (`weiler.jfs`, Zellen 3,5 bis 5,6): acht Bauernhöfe auf den Parzellen mit Bauplätzen (vorn das
+  Wohnhaus aus Fachwerk, Giebel zur Straße; längs der Grenze der Stall aus Quadern, Stalltüren und kleine Fenster zum Hof;
+  hinten quer die Scheune aus verputztem Bruchstein mit Lüftungsschlitzen, Tor zum Hof, Giebel aus Fachwerk; im Hof
+  Misthaufen in seiner Einfassung, Ziehbrunnen, Leiterwagen, Holz; vorn ein Hoftor, wo Platz ist), auf den übrigen
+  Parzellen Obstwiesen und Gärten mit Zaun und Pforte; die Dorfstraße ohne Bordsteine (ein Bankett aus Erde), die Ränder
+  Kies, die Höfe Erde. Bäume des Plans auf einer Parzelle bleiben frei, ihr Platz rechnet mit den Bauten des Hofs (sonst
+  stünden vier Bäume am Dorfplatz „zu eng“).
+- **Die Bäume des Plans**: die Allee an der Rosenstraße (227 bis 239) steht jetzt 3 m südlich des Gehwegs der
+  Lindenstraße, der Parkbaum am Schloss fällt mit dem neuen Abstand weg (GameCAD); in jeder Zelle 0 nicht gebaut.
+- **GameCAD**: die Markierung (S17; [GAMECAD.md](GAMECAD.md#nach-welle-4-die-markierung-die-weiler-09122026)), `auto_onkel`
+  am Wagen in der Hafnergasse; die Stadt macht aus jeder Markierung einen Anker (`Anker auto_onkel: -302.99 0.0 14.51 Gier
+  -11.9`, wie `content/spiel/orte.jfs`).
+- **Kleine Fehler**: die Anker der Haltestellen haben die Höhe des Bodens am Schild (`haltestelle_244` am Markt -0,15 statt
+  0,0; die anderen stehen auf Gehwegen); Häuser an Gassen bis 4,5 m stehen bis 70 cm hinter ihrer Grenze: in der
+  Hafnergasse ragte unter 15 cm vorher bis 0,63 m in die Gasse (Stufen), jetzt höchstens 0,22 m (ein 6 m flaches Haus 64 m
+  südlich des Wagens, dort 3,78 m frei), am Wagen nichts; `stadt_zellen.py`, das der Kopf von `stadt.jfs` nennt, gibt es
+  jetzt. Die Oberkante der Bordsteine liegt 8 mm über dem Gehweg (bündig gewannen beide abwechselnd die Tiefe: die Kante
+  des Markts in den Bildern der kompakten Zellen). Die geänderten Anker in der README.
+- **Gemessen** (09.12.2026, Release-Build, Windows, `stadt_zellen.py`: je Zelle ein Lauf mit der Passung und der Prüfung der
+  Wände, 25 m Rand): 72 Zellen (die 66 der Stadt und 6 des Weilers), 905 Häuser der Stadt und 8 Höfe im Weiler,
+  **0 Befunde der Passung und 0 der Wände in jeder Zelle** (21 Wände der Kirche und des Bahnhofs ausgenommen), alle Bäume
+  des Plans gebaut; 40,1 Millionen Dreiecke (Welle 4b: 32,0), 2 701 Instanzen (1 999); die 25 dichten Zellen im Mittel
+  1,49 Millionen (Welle 4c ohne Bäume 1,27), die dichteste -2,0 mit 2,43 Millionen (Budget 3,5) und 192 Instanzen (Budget
+  400), -4,-1 2,40 Millionen (vorher 1,99); ein Lauf je dichter Zelle im Mittel 67 s, alle nacheinander 31 min. Die Tabelle
+  je Zelle (Häuser, Dreiecke, Instanzen, Höfe, Dreiecke je Art) in `JFLib-wip-archiv\g2w5-stadt\zellen.txt`.
+- **Prüfsummen** (`modeltool --checksum`): Zeilen 1, 2 und 4 unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`, `pflanzen
+  b73aff3fcc49c53f`), die dritte vorher `modeltool stadt checksum=16240daf95fca299 results=16091300`, jetzt
+  `checksum=0a80b7453c7e9722 results=19735887` (das Marktviertel mit Seiten, Höfen, Reklamen und den neuen Ankern),
+  unter Linux (WSL, Ubuntu 24.04) dieselben vier Zeilen. `modeltool --test stadt` 87 von 87 (neu: die Prüfung der Wände an einer kleinen Szene, die Höfe des
+  Marktviertels, die Anker `auto_onkel` und `haltestelle_244`).
+- **Bilder** (`JFLib-wip-archiv\g2w5-stadt\`, morgens, mit denselben Kameras vorher und nachher): `vorher\` und
+  `nachher\` je `zelle_m3_m1\` (der Markt West: von oben, schräg, drei Ecken der Hohen Straße und des Markts in Augenhöhe
+  und von oben), `zelle_m2_m1\` (der Kirchplatz von oben, von Süden, Westen, vom Markt, die Ecken an der Lateinschule und
+  der Kirchgasse), `markt\` (das Marktviertel), `zelle_m4_m1\` (die Gassen westlich des Markts von oben und schräg),
+  `hafnergasse\` (am Wagen nach Süden und Norden, von oben: der Rücksprung); `vorher\seiten_m3_m1\befund_N` und
+  `nachher\zelle_m3_m1\befund_N` (acht kahle Seiten der ersten Prüfung in Augenhöhe und von oben, nachher dazu
+  `befund_N_dritte_a/b` aus zwei weiteren Richtungen); `nachher\zelle_m2_m1\rathaus_laube`, `rathaus_seite`;
+  `nachher\weiler\` (von oben, die Dorfstraße, ein Hof von der Straße, die Scheune vom Hof, von Westen); `gamecad\`
+  (die Markierung im Editor: Entwurf 2 offen, gewählt mit der Seitenleiste, eine zweite gesetzt, ihr Name doppelt, der
+  Befund); `zellen.txt` (die Tabelle je Zelle).
+- **Offen**: die Stadtkirche und der Bahnhof sind von der Prüfung der Wände ausgenommen (ihre Gliederung: Gesimse,
+  Schlitze und Blenden am Turm, Fenster in den Flanken der Halle); Rückseiten und Seiten zwischen Nachbarn haben schlichte
+  Fenster (die Grenze von 24 Millionen Dreiecken je Lauf; mit einer Transformation in einem Schritt statt Drehen und
+  Verschieben, einer Funktion von modeltool, ginge wieder das Fenster der Stilprobe); die Reklamen sind gemalt ohne
+  Verwitterung; im Weiler kein Vieh, keine Wohnstallhäuser (das Wohnhaus ist die Grammatik der Stadt), die Scheunen ohne
+  Innenraum; ein Haus auf einem 6 m flachen Bauplatz in der Hafnergasse rückt nur 15 cm zurück (seine Stufen 0,22 m in der
+  Gasse, 64 m vom Wagen); die Höfe sind nicht begehbar geprüft (der Weg zur Hintertür und vor ihr bleibt frei, `assert`),
+  nicht mit einer Figur.

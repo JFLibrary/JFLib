@@ -1,0 +1,7 @@
+#!args apps/game2/content/stadt/stadt.jfs --param i0=4 --param k0=6 --param rand=25 --waende --waende-bereich 512,768,640,896 --out build/modeltool-waende
+#!timeout 1200
+# (game 2 after wave 4, S16) the check for bare walls (walls.rs) on a cell of game 2's town from its files: the hamlet
+# Erlenried's middle cell (4,6: three farmsteads with house, stable and barn, orchards, the village square) with the houses
+# of 25 m around it as hulls; the build's checks, the fit check and the walls (the rules of
+# apps/game2/content/stadt/waende.txt): every wall seen from public ground carries windows, beams, vents or paint, exit 3
+# on a finding.  The whole town: python apps/game2/content/stadt/stadt_zellen.py MODELTOOL OUT.

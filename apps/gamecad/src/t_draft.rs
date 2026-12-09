@@ -320,6 +320,15 @@ pub fn draft2(c: &mut Ctx) {
     let stops = p.of(Kind::Point).filter(|s| s.sub == POINT_STOP).count();
     c.ok(n(Kind::Tram) == 1 && stops >= 6 && rep.tram_streets.len() >= 4, &format!("the tram line, {stops} stops, along {} streets", rep.tram_streets.len()));
     c.ok(p.of(Kind::Point).filter(|s| s.sub == POINT_START).count() == 1, "one start point");
+    // (S17) the marker auto_onkel at the place of the uncle's car in the Hafnergasse (content/spiel/orte.jfs: auto, game 2's
+    // [-302.986, 14.511] looking along [0.206, -0.979]: plan y = -z, 11.88 degrees clockwise from north)
+    let markers: Vec<&Item> = p.of(Kind::Point).filter(|s| s.sub == POINT_MARKER).collect();
+    let car = markers.iter().find(|m| m.name == "auto_onkel");
+    c.ok(markers.len() == 1 && car.is_some_and(|m| (m.pts[0][0] + 302.986).abs() < 0.01 && (m.pts[0][1] + 14.511).abs() < 0.01 && (m.angle - 11.88).abs() < 0.006),
+         &format!("draft 2 has the marker auto_onkel at the uncle's car: {:?}", markers.iter().map(|m| (m.name.clone(), m.pts[0], m.angle)).collect::<Vec<_>>()));
+    let hafner = p.of(Kind::Lane).find(|l| l.name == "Hafnergasse");
+    c.ok(car.zip(hafner).is_some_and(|(m, l)| crate::geo::closest_on_line(m.pts[0], &l.pts, false).0 < 0.5 * l.width), "the marker stands in the Hafnergasse");
+    c.ok(file::write(&p).starts_with("citymap 2\n"), "with a marker draft 2 is a file of version 2");
     let lots = p.of(Kind::Parcel).count() + p.of(Kind::Special).count();
     c.ok(rep.fronts.len() == lots, &format!("every parcel and special building has its front ({} of {lots})", rep.fronts.len()));
     // its export, read by JFScript

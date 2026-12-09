@@ -80,6 +80,16 @@ let ARTEN = {
     tief: 0.0008, fase: 0.0, farbe: "emaille_blau", platte: "emaille_weiss", linie: "emaille_blau",
     h: 0.29, radius: 0.025, rand: 0.01, linie_breite: 0.008, hinten: -0.006, vorn: 0.006, beidseitig: true,
   },
+  // (nach Welle 4, S16) die Reklame auf einer Brandwand: auf den Putz gemalt (eine Schicht Farbe, 2 mm, davon 1 mm im Putz),
+  // ein Feld mit einem Rahmen als Linie, oben die Ware in Versalien, darunter der Name des Hauses kleiner; erfundene Namen,
+  // keine Marken.  Größen als Anteil der Höhe des Felds
+  reklame: {
+    schrift: GROTESK, versal: false, schrift_name: SERIF,
+    // (gemalt und hoch an der Wand: gröber gerundet als die Tafeln, 1/120 der Versalhöhe)
+    anteil: 0.3, anteil_min: 0.06, zeilen: 1, abstand: 0.5, luft: 0.01, sperrung: 40, sperrung_min: 0, toleranz: 1.0 / 120,
+    name_anteil: 0.17, zeilen_luft: 0.55,
+    tief: 0.0008, fase: 0.0, hinten: -0.001, vorn: 0.002, rand: 0.06, linie_breite: 0.05,
+  },
 }
 
 /// die Map basis mit den Feldern von mehr
@@ -351,6 +361,60 @@ fn _haltestelle(name, o) {
   return {teile: teile, w: w, h: h, vorn: a.vorn, zeilen: [kopf, name], cap: n_cap, sperrung: a.sperrung, stufe: 1}
 }
 
+/// (nach Welle 4, S16) Eine Reklame auf einer Wand, w x h (o.w, o.h): das gemalte Feld (o.grund), ein Rahmen als Linie
+/// und zwei Zeilen in o.farbe: oben die Ware in Versalien, so groß, wie die Breite es zulässt (höchstens 30 % der Höhe),
+/// darunter der Name (höchstens 17 %).  text: "WARE | Name".  {teile, w, h, vorn, zeilen, cap, sperrung, stufe}
+fn _reklame(text, o) {
+  let a = art("reklame")
+  let w = o.w
+  let h = o.h
+  assert(w != nil && h != nil && w >= 1.0 && h >= 0.8, "Schild reklame: braucht o.w und o.h (mindestens 1 x 0,8 m)")
+  let zeilen = type(text) == "list" ? text : text.split(" | ")
+  assert(len(zeilen) == 2, "Schild reklame: zwei Zeilen (Ware | Name), nicht ${zeilen}")
+  let farbe = o.farbe ?? "reklame_rot"
+  let t = []
+  t.push(ht.teil(ht.kiste(0, 0, o.hinten ?? a.hinten, w, h, a.vorn), o.grund ?? "reklame_creme", "reklame"))
+  // der Rahmen: eine gemalte Linie rundum, rand vom Rand des Felds
+  let r = a.rand * math.min(1.0, h / 1.5)
+  let lb = a.linie_breite * math.min(1.0, h / 1.5)
+  let ring = geom.region([_rund(r, r, w - 2 * r, h - 2 * r, 0.001), _rund(r + lb, r + lb, w - 2 * (r + lb), h - 2 * (r + lb), 0.001)], a.tief)
+  t.push(ht.teil(ring.move(0, 0, a.vorn), farbe, "reklame rand"))
+  let innen = r + lb
+  let fw = w - 2 * innen - 2 * a.abstand * a.anteil * h * 0.5
+  let fh = h - 2 * innen
+  let ware = _schreibung(_mit(a, {versal: true}), zeilen[0])
+  let name = zeilen[1]
+  // die Größe: so groß, wie Breite und Anteil es zulassen (Breite wächst linear mit der Versalhöhe)
+  let c1 = a.anteil * h
+  let b1 = _breite(a, ware, c1, a.sperrung)
+  if b1 > fw { c1 = c1 * fw / b1 * 0.999 }
+  let an = _mit(a, {schrift: a.schrift_name})
+  let c2 = a.name_anteil * h
+  let b2 = _breite(an, name, c2, 0)
+  if b2 > fw { c2 = c2 * fw / b2 * 0.999 }
+  // senkrecht: das Band von den Unterlängen des Namens bis über die Umlaute der Ware mittig im Feld (zu hoch: beide kleiner)
+  let g = a.zeilen_luft * c1
+  let band = 0.24 * c2 + c2 + g + 1.3 * c1
+  if band > fh - 2 * a.luft {
+    let k = (fh - 2 * a.luft) / band * 0.999
+    c1 = c1 * k
+    c2 = c2 * k
+    g = g * k
+    band = band * k
+  }
+  let base2 = innen + (fh - band) / 2 + 0.24 * c2
+  let base1 = base2 + c2 + g
+  let x_mitte = w / 2
+  for z in [{t: ware, cap: c1, s: a.sperrung, y: base1, f: a.schrift}, {t: name, cap: c2, s: 0, y: base2, f: a.schrift_name}] {
+    let q = geom.text(z.t, z.f, z.cap, a.tief, {tracking: z.s, tolerance: z.cap * a.toleranz})
+    let m = q.m.move(x_mitte - (q.ink.x0 + q.ink.x1) / 2, z.y, a.vorn)
+    let b = m.bounds()
+    assert(b.min.x >= innen - 1e-9 && b.max.x <= w - innen + 1e-9 && b.min.y >= innen - 1e-9 && b.max.y <= h - innen + 1e-9, "Schild reklame: „${z.t}“ reicht über sein Feld")
+    t.push(ht.teil(m, farbe, "reklame schrift"))
+  }
+  return {teile: t, w: w, h: h, vorn: a.vorn + a.tief, zeilen: [ware, name], cap: c1, sperrung: a.sperrung, stufe: 1}
+}
+
 /// Ein Schild der Art art_name ("laden", "werkstatt", "uhrmacher", "strasse", "nummer", "haltestelle") mit dem Text im
 /// Bezug des Schilds (oben): {teile, w, h, vorn, zeilen, cap, sperrung, stufe}.  o: w, h (die Größe einer Tafel), max_w
 /// (die Breite einer Platte höchstens), stufe (0 nah, 1 fern), tafel, rahmen, farbe (andere Materialien als die der Art).
@@ -362,6 +426,7 @@ fn bauen(art_name, text, o = {}) {
   if art_name == "uhrmacher" { return _uhrmacher(text, o) }
   if art_name == "strasse" || art_name == "nummer" { return _emaille(art_name, text, o) }
   if art_name == "haltestelle" { return _haltestelle(text, o) }
+  if art_name == "reklame" { return _reklame(text, o) }
   assert(false, "Schild: eine Art \"${art_name}\" gibt es nicht (es gibt: ${ARTEN.keys()})")
 }
 

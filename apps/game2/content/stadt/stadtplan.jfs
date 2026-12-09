@@ -91,10 +91,11 @@ fn _art(r, b) {
 // jedes rückt an dieser Seite so weit ein, dass seine Traufe frei bleibt (der Zwickel schließt die Fuge dahinter)
 
 let TRAUFE_VOR = 0.6       // so weit reicht vorn höchstens etwas über die Front (Traufe mit Rinne), ohne Auskragung
+let RUECK_GASSE = 0.7      // (nach Welle 4) so weit stehen die Häuser an schmalen Gassen hinter der Grenze
 let _fugen = nil
 
 /// je Bauplatz ("Parzelle_i") {l, r}: der Winkel zum Nachbarn an der Seite in Grad (positiv: die Fronten laufen
-/// zusammen; 0: kein Nachbar oder gerade)
+/// zusammen; 0: kein Nachbar oder gerade); {l_nb, r_nb}: der Nachbar dort [Parzelle, i] (nil: keiner)
 fn fugen() {
   if _fugen != nil { return _fugen }
   let alle = []
@@ -102,7 +103,7 @@ fn fugen() {
   for p in plan.parcels {
     for i in 0..len(p.lots) {
       let lot = p.lots[i]
-      let e = {key: "${p.id}_${i}", lot: lot, l: lage(lot)}
+      let e = {key: "${p.id}_${i}", lot: lot, l: lage(lot), p: p, i: i}
       alle.push(e)
       for q in [lot.a, lot.b] {
         let k = "${int(math.floor(q[0] / 8))},${int(math.floor(q[1] / 8))}"
@@ -114,7 +115,7 @@ fn fugen() {
   }
   let f = {}
   for e in alle {
-    f[e.key] = {l: 0.0, r: 0.0}
+    f[e.key] = {l: 0.0, r: 0.0, l_nb: nil, r_nb: nil}
   }
   for e in alle {
     if e.lot.right != "house" { continue }
@@ -132,6 +133,8 @@ fn fugen() {
             let w = math.asin(math.max(-1, math.min(1, s))) * 180 / math.pi
             f[e.key].r = w
             f[o.key].l = w
+            f[e.key].r_nb = [o.p, o.i]
+            f[o.key].l_nb = [e.p, e.i]
           }
         }
       }
@@ -155,6 +158,12 @@ fn haus(p, i, vergeben) {
   let ein_r = math.abs(fu.r) > 0.05 ? TRAUFE_VOR * math.tan_deg(math.abs(fu.r)) + 0.03 : 0.0
   let samen = p.id * 16 + i + 1
   let r = zf.neu(samen * 7 + 3)
+  // (nach Welle 4) an einer schmalen Gasse (bis 4,5 m) steht das Haus 70 cm hinter der Grenze seines Bauplatzes: seine
+  // Stufen (bis 65 cm vor der Wand), Schaufenster und Prellsteine bleiben auf dem eigenen Grund (in der Hafnergasse ragten
+  // sie bis 0,63 m in die 4 m breite Gasse, wo der Wagen des Onkels 3,6 m frei in 15 cm Höhe braucht)
+  let gasse = weg(p.front.way)
+  // (auf einem flachen Bauplatz nur so weit, wie das Haus mit seinen 5,8 m Tiefe darauf bleibt)
+  let rueck = p.front.way_kind == "lane" && gasse != nil && gasse.width <= 4.5 ? math.max(0.0, math.min(RUECK_GASSE, lot.depth - 5.85)) : 0.0
   let v = {}
   let art = _art(r, p.build)
   if art != nil { v.art = art }
@@ -188,7 +197,7 @@ fn haus(p, i, vergeben) {
     v.waren = v.waren ?? waren(p.name)
   }
   // die Tiefe: so tief, wie die Grammatik würfelt, höchstens bis 30 cm vor das Ende des Bauplatzes
-  let tiefe = math.max(5.8, math.min(lot.depth - 0.8, zf.raster(zf.zw(r, 9.0, 11.5))))
+  let tiefe = math.max(5.8, math.min(lot.depth - 0.8 - rueck, zf.raster(zf.zw(r, 9.0, 11.5))))
   let ecke = lot.left == "corner" ? "links" : (lot.right == "corner" ? "rechts" : nil)
   // ein Straßenschild an der Ecke eines Mauerhauses: der Name des Wegs vor ihm
   let w = weg(p.front.way)
@@ -199,8 +208,15 @@ fn haus(p, i, vergeben) {
   return {
     breite: math.max(4.5, math.min(14.5, zf.raster(bw - 0.02, 0.01))), tiefe: tiefe, samen: samen,
     links: lot.left == "house", rechts: lot.right == "house" && ecke != "rechts", ecke: ecke,
-    nummer: lot.number, vorgaben: v, vergeben: vergeben, x0: ein_l,
+    nummer: lot.number, vorgaben: v, vergeben: vergeben, x0: ein_l, rueck: rueck,
   }
+}
+
+/// der Bauplatz, um r Meter hinter seine Front versetzt (das Haus an einer schmalen Gasse: haus().rueck)
+fn versetzt(lot, r) {
+  if r <= 0 { return lot }
+  let l = lage(lot)
+  return {a: [lot.a[0] - l.nx * r, lot.a[1] - l.nz * r], b: [lot.b[0] - l.nx * r, lot.b[1] - l.nz * r], depth: lot.depth - r, left: lot.left, right: lot.right, number: lot.number}
 }
 
 /// die Parzellen mit Bauplätzen, deren Front (die Mitte des ersten Bauplatzes) im Bereich liegt

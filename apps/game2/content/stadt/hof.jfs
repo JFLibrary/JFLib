@@ -1,0 +1,438 @@
+// Die Höfe hinter den Häusern (Spiel 2 nach Welle 4, S16): bis Welle 4 lag hinter jedem Haus nur das Pflaster des Hofs,
+// von oben wirkten die Blöcke leer.  Jetzt ist jeder Hof nach der Nutzung seiner Parzelle und seinem Samen gefüllt, wie in
+// einer deutschen Kleinstadt um 1912: ein gepflasterter Streifen am Haus und ein Weg von der Hintertür nach hinten,
+// Gemüsebeete und gestampfte Erde, Schuppen mit Pultdach, ein Anbau für eine Werkstatt, der Hof des Gasthauses mit Fässern
+// und einem Wagen, Holzstapel, eine Wäscheleine, eine Schwengelpumpe, eine Regentonne, Zäune und Mauern zu den Nachbarn und
+// nach hinten, ein Tor, hier und da ein Obstbaum (gebaut von stadt_bau.baum: die Pflanzen von ../pflanzen).
+//
+// Bezug wie das Haus (haus.jfs): x entlang der Front von 0 bis W, vorn z = 0, das Haus reicht bis z = -D; der Hof liegt
+// dahinter bis z = -tiefe (die Tiefe des Bauplatzes, GameCAD: lots), auf y = 0.
+//
+// Was jeder Hof prüft (assert beim Bau): vor der Hintertür bleibt ein Platz frei (ihre Breite und 40 cm daneben, 2 m tief),
+// von dort ein Weg von 1,2 m nach hinten, eine Einfahrt bleibt frei; nichts steht außerhalb des Hofs (die Grenzen des
+// Bauplatzes), nichts auf einem Baum des Plans, kein Ding auf einem anderen.  Die Passung prüft modeltool.
+//
+//   let hof = import("hof.jfs")
+//   hof.bauen({W, D, tiefe, samen, nutzung, tuer: {x0, x1}, rechts: bool, rechts_tief, hinten: bool, baeume: [[x, z]]})
+//     -> {teile, baeume: [{x, z, art, s}], frei: [[x0, z0, x1, z1], ..]}
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let zf = import("zufall.jfs")
+let st = import("strassen.jfs")
+let moebel = import("moebel.jfs")
+
+// ---- die Regeln der Passung: was auf dem Hof steht, steht 2 cm in ihm (auf dem Pflaster, der Erde, dem Rasen); die Teile
+// eines Dings stecken ineinander (Pfosten in Riegeln, Bretter auf Pfosten, Reifen auf Fässern, Stämme im Stapel)
+let _BODEN = ["hof", "gruen", "land", "gehweg", "hof belag", "hof erde", "hof beet", "hof weg", "hof wiese", "weg", "pfad"]
+model.allow(["hof *", "weiler *"], _BODEN, 0.045)
+model.allow(["hof belag", "hof erde", "hof beet", "hof weg", "hof wiese"], ["hof belag", "hof erde", "hof beet", "hof weg", "hof wiese", "hof", "gruen", "land"])
+model.allow("hof schuppen*", "hof schuppen*")
+model.allow("hof zaun*", "hof zaun*")
+// die Böden der Höfe (Platten von 3 cm) unter Mauern, Pumpen, Stämmen
+model.allow(["hofmauer", "mauerkrone", "pumpe *", "* stamm"], ["hof belag", "hof erde", "hof beet", "hof weg", "hof wiese"], 0.045)
+model.allow("hof leine*", "hof leine*")
+model.allow("hof stapel", "hof stapel")
+model.allow("hof fass*", "hof fass*")
+model.allow("hof wagen*", "hof wagen*")
+model.allow("hof tor*", ["hof tor*", "hof zaun*", "hofmauer", "mauerkrone"])
+model.allow("hof pflanze", "hof beet", 0.03)
+// die Stufen einer Hintertür stehen auf dem Boden des Hofs dahinter (auch dem eines Nachbarn)
+model.allow("stufe", ["hof belag", "hof erde", "hof beet", "hof weg", "hof wiese"], 0.04)
+model.allow("hof tonne*", "hof tonne*")
+// Zäune und Mauern stoßen an die Rückwände und den Sockel der Häuser (sie stehen bis an die Grenze)
+model.allow(["hof zaun*", "hofmauer", "mauerkrone"], ["sockel", "erdgeschoss", "geschoss", "gefach", "fachwerk", "hof zaun*", "hofmauer", "mauerkrone"], 0.12)
+// eine Pumpe, ein Fass, ein Stapel steht auf dem Pflaster oder der Erde
+model.allow(["pumpe *"], _BODEN, 0.045)
+// die Latten eines Zauns enden frei oben (sie sind keine Stäbe, die etwas tragen)
+model.exempt(["hof zaun latten", "hof zaun pfosten", "hof leine pfosten", "hof wagen deichsel", "hof tor pfosten"], "free_end")
+// die Reifen der Fässer sind Ringe: ihre Öffnung ist das Fass
+model.exempt(["hof fass reif", "hof tonne reif"], "open")
+
+let RAND = 0.08            // so weit bleibt jedes Ding von der Grenze des Bauplatzes
+let TUER_FREI = 2.0        // vor der Hintertür bleibt so viel frei
+let WEG = 1.2              // der Weg von der Tür nach hinten
+
+/// ein Rechteck [x0, z0, x1, z1] (x0 < x1, z0 < z1)
+fn _r(x0, z0, x1, z1) { return [math.min(x0, x1), math.min(z0, z1), math.max(x0, x1), math.max(z0, z1)] }
+
+fn _schneiden(a, b) {
+  return a[0] < b[2] - 1e-6 && b[0] < a[2] - 1e-6 && a[1] < b[3] - 1e-6 && b[1] < a[3] - 1e-6
+}
+
+// ---------------------------------------------------------------- die Dinge (je Teile im eigenen Bezug, auf y = 0)
+
+/// ein Beet w x l (entlang z): Erde, 12 cm hoch, mit Reihen von Kohl und Salat
+fn beet(w, l, samen) {
+  let r = zf.neu(samen)
+  let t = [ht.teil(ht.kiste(0, -0.02, 0, w, 0.12, l).uv(1), "beet_erde", "hof beet")]
+  let reihen = int(math.max(1, math.floor((w - 0.2) / 0.4)))
+  let pflanzen = []
+  for q in 0..reihen {
+    let x = 0.1 + (w - 0.2) * (q + 0.5) / reihen
+    let n = int(math.max(2, math.floor((l - 0.2) / 0.38)))
+    let gross = zf.ja(r, 0.5)
+    for k in 0..n {
+      let z = 0.1 + (l - 0.2) * (k + 0.5) / n
+      let rr = gross ? zf.zw(r, 0.13, 0.17) : zf.zw(r, 0.08, 0.11)
+      // (eine Kugel steht auf y = 0: der Kopf 15 % seiner Größe in der Erde)
+      pflanzen.push(geom.sphere(rr, 6).scale(1.0, 0.75, 1.0).move(x, 0.12 - 0.15 * rr, z))
+    }
+  }
+  t.push(ht.teil(geom.merge(pflanzen).uv(0.5), zf.ja(r, 0.5) ? "gemuese" : "gemuese_hell", "hof pflanze"))
+  return t
+}
+
+/// eine Fläche w x l aus einem Belag (y von 0 bis 2 cm über dem Hof)
+fn flaeche(w, l, mat, name) {
+  return [ht.teil(ht.kiste(0, -0.01, 0, w, 0.02, l).uv(1), mat, name)]
+}
+
+/// ein Schuppen w x d (entlang x, z), vorn (+z) 2,3 m hoch, hinten 1,9 m: Wände aus Brettern auf einem Sockel, ein Pultdach
+/// aus Pappe, das 15 cm übersteht, vorn eine Brettertür; groß: ein Tor statt der Tür (ein Anbau einer Werkstatt)
+fn schuppen(w, d, samen, gross = false) {
+  let r = zf.neu(samen)
+  let t = []
+  let hv = gross ? 2.8 : 2.3
+  let hh = gross ? 2.3 : 1.9
+  let holz = zf.wahl(r, ["schuppen_holz", "schuppen_grau", "laden_braun"])
+  t.push(ht.teil(ht.kiste(0, -0.02, 0, w, 0.15, d).uv(1), "sandstein", "hof schuppen sockel"))
+  // die Wände: ein Körper unter der Schräge (vorn hv, hinten hh)
+  let wand = geom.extrude([[0, 0.15], [d, 0.15], [d, hv], [0, hh]], w).rotate_y(90).move(w / 2, 0, 0)
+  // (die Schräge um z: x des Profils läuft nach -z nach der Drehung; gespiegelt zurück)
+  t.push(ht.teil(wand.mirror("z").move(0, 0, 0).uv(1), holz, "hof schuppen"))
+  // das Pultdach: eine Platte, die vorn und an den Seiten 15 cm übersteht
+  let neig = math.atan2(hv - hh, d) * 180 / math.pi
+  let lang = math.sqrt((hv - hh) * (hv - hh) + d * d) + 0.3
+  let platte = ht.kiste(-0.15, 0, -0.15, w + 0.15, 0.05, lang - 0.15)
+  t.push(ht.teil(platte.rotate_x(-neig).move(0, hh - 0.02, 0).uv(1), "dachpappe", "hof schuppen dach"))
+  // vorn eine Tür (oder ein Tor): Bretter 2 cm vor der Wand
+  let tw = gross ? math.min(2.4, w - 0.8) : 0.9
+  let tx = gross ? (w - tw) / 2 : zf.zw(r, 0.3, math.max(0.3, w - tw - 0.3))
+  t.push(ht.teil(ht.kiste(tx, 0.15, d, tx + tw, math.min(hv - 0.25, 2.1), d + 0.03).uv(1), gross ? "tor" : "tuer", "hof schuppen tuer"))
+  return t
+}
+
+/// ein Holzstapel l lang (entlang x), 1,0 bis 1,4 m hoch, 0,5 m tief: Scheite in Reihen auf zwei Kanthölzern, oben ein
+/// Brett als Dach
+fn stapel(l, samen) {
+  let r = zf.neu(samen)
+  let t = []
+  let reihen = zf.ganz(r, 3, 5)
+  let d = 0.25
+  let n = int(math.max(2, math.floor(l / (d * 1.02))))
+  let sp = d * 1.02
+  let scheite = []
+  scheite.push(ht.kiste(0, -0.02, 0.02, l, 0.08, 0.1))
+  scheite.push(ht.kiste(0, -0.02, 0.4, l, 0.08, 0.48))
+  // (die Scheite einer Reihe liegen auf den Lücken der Reihe darunter und berühren sie; die unterste auf den Kanthölzern)
+  let rs = d / 2 * 0.98
+  for k in 0..reihen {
+    let off = k % 2 == 0 ? 0.0 : d / 2
+    let m = k % 2 == 0 ? n : n - 1
+    for q in 0..m {
+      let x = off + d / 2 + q * sp
+      scheite.push(geom.cylinder(rs, 0.5, 6).rotate_x(90).move(x, 0.08 + rs * 0.97 + k * d * 0.75, 0.0))
+    }
+  }
+  // (hinten ein Brett an der Wand, an das die Scheite stoßen: so hält der Stapel zusammen)
+  scheite.push(ht.kiste(-0.02, 0.0, 0.495, l + 0.02, 0.08 + reihen * d * 0.75 + d * 0.3, 0.52))
+  t.push(ht.teil(geom.merge(scheite).uv(0.5), "brennholz", "hof stapel"))
+  let oben = 0.08 + rs * 0.97 + (reihen - 1) * d * 0.75 + rs - 0.01
+  t.push(ht.teil(ht.kiste(-0.05, oben, -0.03, l + 0.05, oben + 0.03, 0.56).uv(1), "schuppen_grau", "hof stapel"))
+  return t
+}
+
+/// eine Wäscheleine l lang entlang z: zwei Pfosten mit Querholz, zwei Leinen in 2,0 m, Wäsche daran (Laken, Hemden)
+fn leine(l, samen) {
+  let r = zf.neu(samen)
+  let t = []
+  for z in [0.0, l] {
+    t.push(ht.teil(ht.kiste(-0.04, -0.02, z - 0.04, 0.04, 2.2, z + 0.04).uv(1), "schuppen_grau", "hof leine pfosten"))
+    t.push(ht.teil(ht.kiste(-0.3, 2.06, z - 0.03, 0.3, 2.12, z + 0.03).uv(1), "schuppen_grau", "hof leine pfosten"))
+  }
+  let leinen = []
+  for x in [-0.22, 0.22] {
+    leinen.push(geom.cylinder(0.006, l, 5).rotate_x(90).move(x, 2.09, 0.0))
+  }
+  t.push(ht.teil(geom.merge(leinen), "leine", "hof leine"))
+  // die Wäsche: an der Leine bei x = -0.22 oder 0.22, je ein Stück alle 0,9 m
+  let z = 0.4
+  while z + 0.7 < l - 0.3 {
+    let w = zf.zw(r, 0.5, 0.9)
+    let h = zf.zw(r, 0.5, 0.9)
+    let x = zf.ja(r, 0.5) ? -0.22 : 0.22
+    t.push(ht.teil(ht.kiste(x - 0.01, 2.09 - h, z, x + 0.01, 2.095, z + w).uv(1), zf.wahl(r, ["waesche_weiss", "waesche_weiss", "waesche_blau", "waesche_rot"]), "hof leine waesche"))
+    z += w + zf.zw(r, 0.15, 0.4)
+  }
+  return t
+}
+
+/// ein Fass, stehend, Höhe 0,9 m: Dauben (ein Körper mit Bauch), drei eiserne Reifen
+fn fass(samen, h = 0.9) {
+  let rr = 0.3 * h / 0.9
+  let prof = [[0, 0], [rr * 0.85, 0], [rr, h * 0.5], [rr * 0.85, h], [0, h]]
+  let t = [ht.teil(geom.lathe(prof, 12, 0).move(0, -0.01, 0).uv(0.5), "fass", "hof fass")]
+  for y in [0.12, 0.5, 0.88] {
+    let ry = y == 0.5 ? rr : rr * 0.9
+    t.push(ht.teil(geom.lathe([[ry - 0.004, 0], [ry + 0.008, 0], [ry + 0.008, 0.035], [ry - 0.004, 0.035]], 12, 0).move(0, y * h - 0.0175 - 0.01, 0), "eisen", "hof fass reif"))
+  }
+  return t
+}
+
+/// eine Regentonne: ein Fass ohne Deckel, mit Wasser bis 10 cm unter dem Rand
+fn tonne(samen) {
+  let t = fass(samen, 0.85)
+  return [ht.teil(p.m, p.mat, p.name == "hof fass" ? "hof tonne" : "hof tonne reif") for p in t]
+}
+
+/// ein Handwagen (Leiterwagen), 2,2 m lang entlang x: vier Speichenräder, ein Kasten aus Brettern, die Deichsel vorn
+fn wagen(samen) {
+  let r = zf.neu(samen)
+  let t = []
+  let rad = 0.38
+  let raeder = []
+  for x in [0.35, 1.85] {
+    for z in [-0.55, 0.49] {
+      raeder.push(geom.cylinder(rad, 0.06, 16).rotate_x(90).move(x, rad - 0.01, z))
+    }
+  }
+  t.push(ht.teil(geom.merge(raeder).uv(0.5), "wagenrad", "hof wagen rad"))
+  t.push(ht.teil(geom.merge([geom.cylinder(0.03, 1.08, 8).rotate_x(90).move(x, rad - 0.01, -0.54) for x in [0.35, 1.85]]), "eisen", "hof wagen achse"))
+  let boden = ht.kiste(0.0, rad + 0.02, -0.42, 2.2, rad + 0.08, 0.42)
+  let seiten = [ht.kiste(0.0, rad + 0.08, -0.45, 2.2, rad + 0.48, -0.42), ht.kiste(0.0, rad + 0.08, 0.42, 2.2, rad + 0.48, 0.45)]
+  t.push(ht.teil(geom.merge([boden] + seiten).uv(1), zf.wahl(r, ["schuppen_holz", "laden_braun"]), "hof wagen kasten"))
+  // die Deichsel vorn (+x), auf den Boden gestützt
+  t.push(ht.teil(geom.sweep(profile.circle(0.035, 8), [[2.15, rad + 0.04, 0], [2.9, 0.08, 0], [3.0, 0.035, 0]], false, 40).uv(0.5), "schuppen_holz", "hof wagen deichsel"))
+  return t
+}
+
+/// ein Bretterzaun von (x0, z0) nach (x1, z1) entlang x oder z, h hoch: Pfosten alle 2 m, zwei Riegel, Bretter dicht
+fn zaun(x0, z0, x1, z1, h = 1.6) {
+  let t = []
+  let entlang_x = math.abs(z1 - z0) < 1e-9
+  let L = entlang_x ? math.abs(x1 - x0) : math.abs(z1 - z0)
+  let a = entlang_x ? math.min(x0, x1) : math.min(z0, z1)
+  let n = int(math.max(1, math.ceil(L / 2.0)))
+  let pfosten = []
+  for q in 0..(n + 1) {
+    let s = a + L * q / n
+    let p = entlang_x ? ht.kiste(s - 0.05, -0.02, z0 - 0.05, s + 0.05, h + 0.05, z0 + 0.05) : ht.kiste(x0 - 0.05, -0.02, s - 0.05, x0 + 0.05, h + 0.05, s + 0.05)
+    pfosten.push(p)
+  }
+  t.push(ht.teil(geom.merge(pfosten).uv(1), "schuppen_grau", "hof zaun pfosten"))
+  // die Bretter: eine Wand aus Brettern (die Textur zeichnet sie), 2 cm, auf der einen Seite der Pfosten
+  let b = entlang_x ? ht.kiste(a, 0.05, z0 + 0.05, a + L, h, z0 + 0.075) : ht.kiste(x0 + 0.05, 0.05, a, x0 + 0.075, h, a + L)
+  t.push(ht.teil(b.uv(1), "zaun_holz", "hof zaun latten"))
+  return t
+}
+
+/// ein Hoftor b breit entlang x in einer Mauer oder einem Zaun (bei z = 0): zwei Pfosten aus Sandstein, zwei Flügel aus
+/// Brettern, geschlossen
+fn tor(b, h = 2.0) {
+  let t = []
+  t.push(ht.teil(geom.merge([ht.kiste(-0.3, -0.02, -0.15, 0.0, h + 0.2, 0.15).bevel(0.01, 1), ht.kiste(b, -0.02, -0.15, b + 0.3, h + 0.2, 0.15).bevel(0.01, 1)]).uv(1), "sandstein", "hof tor pfosten"))
+  // (die Flügel hängen an den Pfosten: sie berühren sie, 5 cm über dem Boden, 1 cm Fuge in der Mitte)
+  t.push(ht.teil(geom.merge([ht.kiste(0.0, 0.05, -0.04, b / 2 - 0.005, h, 0.04), ht.kiste(b / 2 + 0.005, 0.05, -0.04, b, h, 0.04)]).uv(1), "tor", "hof tor"))
+  return t
+}
+
+// ---------------------------------------------------------------- der Hof
+
+/// Den Hof hinter einem Haus füllen (Bezug des Hauses, siehe oben).  h: {W, D, tiefe, samen, nutzung ("residential", "shop",
+/// "workshop", "inn"), tuer: {x0, x1} (die Hintertür, x im Bezug des Hauses), rechts (ein Nachbar rechts: ein Zaun oder eine
+/// Mauer auf der Grenze), rechts_tief (so tief reicht sein Haus), hinten (eine Grenze hinten: Zaun oder Mauer), baeume:
+/// [[x, z], ..] (Bäume des Plans im Hof: frei lassen)}.  Gibt {teile, baeume: [{x, z, art, s}], frei, dinge}
+fn bauen(h) {
+  let r = zf.neu(h.samen * 37 + 11)
+  let t = []
+  let W = h.W
+  let z_haus = -h.D
+  // (der Zaun hinten steht an der Grenze; die Dinge 15 cm davor, rechts 4 cm vor dem Zaun oder der Mauer zum Nachbarn: sie
+  // stehen 20 cm innen, frei von den Gewänden und Läden eines Nachbarn, dessen Wand auf der Grenze Fenster hat)
+  // (hinten 20 cm innen wie rechts: an der Grenze hinten kann die Seite eines Hauses mit Fenstern stehen)
+  let z_grenze = -h.tiefe + 0.2
+  let z_ende = z_grenze + 0.15
+  let x_max = W - 0.4
+  let tief = z_haus - z_ende
+  let out = {teile: t, baeume: [], frei: [], dinge: []}
+  if tief < 2.6 || W < 3.0 { return out }
+  // die freien Plätze: vor der Hintertür, der Weg nach hinten
+  let tu = h.tuer
+  let vor_tuer = _r(tu.x0 - 0.4, z_haus - TUER_FREI, tu.x1 + 0.4, z_haus)
+  let wm = (tu.x0 + tu.x1) / 2
+  let weg = _r(wm - WEG / 2, z_ende, wm + WEG / 2, z_haus - TUER_FREI)
+  out.frei = [vor_tuer, weg]
+  let belegt = [vor_tuer, weg]
+  // die Bäume des Plans: 1,2 m um den Stamm
+  for b in h.baeume ?? [] { belegt.push(_r(b[0] - 1.2, b[1] - 1.2, b[0] + 1.2, b[1] + 1.2)) }
+  let dazu = fn(teile, x, z, rr, name) {
+    // ein Ding an seinen Platz (x, z: seine Ecke links vorn im Bezug des Hauses), rr sein Rechteck
+    assert(rr[0] >= RAND - 1e-6 && rr[2] <= x_max + 1e-6 && rr[1] >= z_ende - 1e-6 && rr[3] <= z_haus + 1e-6, "Hof: ${name} steht außerhalb des Hofs (${rr})")
+    for b in belegt { assert(!_schneiden(rr, b), "Hof: ${name} steht auf einem anderen Ding oder vor der Tür (${rr} und ${b})") }
+    belegt.push(rr)
+    out.dinge.push({name: name, r: rr})
+    for p in teile { t.push(ht.teil(p.m.move(x, 0, z), p.mat, p.name)) }
+  }
+  // (unter der Krone eines Obstbaums steht nur, was niedrig ist: ein Beet)
+  let kronen = []
+  let passt = fn(rr, niedrig = false) {
+    if rr[0] < RAND || rr[2] > x_max || rr[1] < z_ende || rr[3] > z_haus { return false }
+    for b in belegt { if _schneiden(rr, b) { return false } }
+    if !niedrig {
+      for b in kronen { if _schneiden(rr, b) { return false } }
+    }
+    return true
+  }
+  // der Boden: ein Streifen Pflaster am Haus (er ist schon da: der Hof), der Weg aus Kies, dahinter Erde oder Rasen
+  let z_mitte = z_haus - TUER_FREI
+  for p in flaeche(WEG, z_mitte - z_ende, "kies", "hof weg") { t.push(ht.teil(p.m.move(wm - WEG / 2, 0, z_ende), p.mat, p.name)) }
+  // (das Tor des Gasthauses hinten: der Weg führt zu ihm, frei bis an den Zaun)
+  let hinten_mat = zf.ja(r, 0.6) ? "erde" : "rasen"
+  for seite in [[RAND, wm - WEG / 2], [wm + WEG / 2, W - RAND]] {
+    if seite[1] - seite[0] > 0.3 && z_mitte - z_ende > 0.5 {
+      for p in flaeche(seite[1] - seite[0], z_mitte - 0.3 - z_ende, hinten_mat, hinten_mat == "erde" ? "hof erde" : "hof wiese") {
+        t.push(ht.teil(p.m.move(seite[0], 0, z_ende), p.mat, p.name))
+      }
+    }
+  }
+  // die zwei Felder links und rechts des Wegs
+  let felder = [{x0: RAND + 0.05, x1: math.min(x_max, wm - WEG / 2 - 0.15)}, {x0: wm + WEG / 2 + 0.15, x1: x_max}]
+  felder = [f for f in felder if f.x1 - f.x0 >= 0.8]
+  // (das breitere zuerst)
+  if len(felder) == 2 && felder[1].x1 - felder[1].x0 > felder[0].x1 - felder[0].x0 { felder.reverse() }
+  let nutz = h.nutzung
+  // ein Obstbaum im breiteren Feld, wenn Platz ist (die Krone bleibt im Hof und 0,6 m vom Haus)
+  if len(felder) > 0 && tief >= 7.0 && zf.ja(r, nutz == "residential" ? 0.55 : 0.3) {
+    let f = felder[0]
+    let x = (f.x0 + f.x1) / 2
+    let z = z_ende + math.min(3.5, tief * 0.35)
+    let rk = math.min(math.min(x - RAND, x_max - x), math.min(z - z_ende, z_haus - 0.6 - z))
+    if rk >= 2.0 {
+      out.baeume.push({x: x, z: z, r: rk, art: zf.ja(r, 0.6) ? "apfel" : "birne"})
+      belegt.push(_r(x - 0.8, z - 0.8, x + 0.8, z + 0.8))
+      kronen.push(_r(x - rk, z - rk, x + rk, z + rk))
+    }
+  }
+  // die Dinge nach der Nutzung: was zuerst kommt, bekommt den besten Platz
+  let wahl = []
+  if nutz == "workshop" { wahl = ["anbau", "stapel", "wagen", "fass"] }
+  if nutz == "inn" { wahl = ["faesser", "wagen", "schuppen", "tonne"] }
+  if nutz == "shop" { wahl = ["schuppen", "fass", "stapel", "beet", "tonne"] }
+  if nutz == "residential" { wahl = ["beet", "stapel", "leine", "schuppen", "pumpe", "beet", "tonne"] }
+  for was in wahl {
+    if !zf.ja(r, was == "anbau" || was == "faesser" ? 1.0 : 0.7) { continue }
+    let ok = false
+    for f in felder {
+      if ok { continue }
+      let fw = f.x1 - f.x0
+      if was == "anbau" || was == "schuppen" {
+        let w = math.min(fw, was == "anbau" ? zf.zw(r, 3.5, 5.0) : zf.zw(r, 1.8, 2.8))
+        let d = was == "anbau" ? zf.zw(r, 2.8, 3.6) : zf.zw(r, 1.4, 2.0)
+        if w >= 1.5 {
+          // hinten an der Grenze, die Tür zum Haus
+          // (das Dach steht 15 cm über: der Körper 15 cm innen im Rechteck, 20 cm vor dem Zaun hinten)
+          let rr = _r(f.x0, z_ende, f.x0 + w, z_ende + d + 0.55)
+          if passt(rr) {
+            dazu(schuppen(w - 0.3, d, h.samen * 7 + len(out.dinge), was == "anbau"), f.x0 + 0.15, z_ende + 0.2, rr, was)
+            ok = true
+          }
+        }
+      } else if was == "beet" {
+        let w = math.min(fw, 2.6)
+        let l = zf.zw(r, 2.0, 3.5)
+        // hinter den anderen Dingen: von hinten nach vorn die erste freie Stelle
+        let z = z_ende + 0.3
+        while !ok && z + l < z_haus - TUER_FREI {
+          let rr = _r(f.x0, z, f.x0 + w, z + l)
+          if passt(rr, true) {
+            let n = int(math.max(1, math.floor((w + 0.3) / 1.3)))
+            let bw = (w - 0.3 * (n - 1)) / n
+            let bt = []
+            for q in 0..n {
+              for p in beet(bw, l, h.samen * 13 + q) { bt.push(ht.teil(p.m.move(q * (bw + 0.3), 0, 0), p.mat, p.name)) }
+            }
+            dazu(bt, f.x0, z, rr, "beet")
+            ok = true
+          }
+          z += 0.5
+        }
+      } else if was == "stapel" {
+        let l = math.min(fw, zf.zw(r, 1.6, 2.6))
+        // an der Grenze (x0 = RAND) oder am Ende des Felds, längs z gedreht nicht nötig: entlang x am Haus
+        let z = z_haus - TUER_FREI - 0.65
+        let rr = _r(f.x0, z, f.x0 + l, z + 0.6)
+        if l >= 1.0 && passt(rr) {
+          dazu(stapel(l, h.samen * 5 + 1), f.x0, z, rr, "stapel")
+          ok = true
+        }
+      } else if was == "leine" {
+        let l = math.min(4.5, tief - TUER_FREI - 1.0)
+        let x = (f.x0 + f.x1) / 2
+        let rr = _r(x - 0.35, z_haus - TUER_FREI - l - 0.1, x + 0.35, z_haus - TUER_FREI - 0.05)
+        if l >= 2.5 && fw >= 0.9 && passt(rr) {
+          dazu(leine(l, h.samen * 3 + 2), x, rr[1] + 0.05, rr, "leine")
+          ok = true
+        }
+      } else if was == "pumpe" {
+        let x = f.x1 - 0.4
+        let z = z_haus - TUER_FREI - 0.9
+        let rr = _r(x - 0.35, z - 0.4, x + 0.35, z + 0.8)
+        if passt(rr) {
+          dazu([ht.teil(p.m.rotate_y(180), p.mat, p.name) for p in moebel.pumpe()], x, z, rr, "pumpe")
+          ok = true
+        }
+      } else if was == "tonne" {
+        let x = f.x1 - 0.4
+        let z = z_ende + 0.45
+        let rr = _r(x - 0.35, z - 0.35, x + 0.35, z + 0.35)
+        if passt(rr) {
+          dazu(tonne(h.samen * 11 + 3), x, z, rr, "tonne")
+          ok = true
+        }
+      } else if was == "fass" || was == "faesser" {
+        let n = was == "fass" ? zf.ganz(r, 1, 3) : zf.ganz(r, 4, 7)
+        let pro = int(math.max(1, math.floor((fw - 0.1) / 0.68)))
+        let reihen = int(math.ceil(n / pro))
+        let rr = _r(f.x0, z_haus - TUER_FREI - 0.1 - reihen * 0.68, f.x0 + math.min(n, pro) * 0.68, z_haus - TUER_FREI - 0.1)
+        if pro >= 1 && passt(rr) {
+          let ft = []
+          for q in 0..n {
+            let x = 0.34 + (q % pro) * 0.68
+            let z = 0.34 + int(q / pro) * 0.68
+            for p in fass(h.samen * 17 + q) { ft.push(ht.teil(p.m.move(x, 0, z), p.mat, p.name)) }
+          }
+          dazu(ft, rr[0], rr[1], rr, was)
+          ok = true
+        }
+      } else if was == "wagen" {
+        // längs z, die Deichsel nach vorn zum Haus
+        let rr = _r(f.x0, z_ende + 0.2, f.x0 + 1.15, z_ende + 0.2 + 3.05)
+        if fw >= 1.2 && passt(rr) {
+          dazu([ht.teil(p.m.rotate_y(-90), p.mat, p.name) for p in wagen(h.samen * 19)], f.x0 + 0.575, z_ende + 0.2, rr, "wagen")
+          ok = true
+        }
+      }
+    }
+  }
+  // die Grenzen: rechts zum Nachbarn ein Zaun oder eine Mauer (hinter seinem Haus und dem eigenen), hinten ein Zaun; das
+  // Gasthaus hat hinten ein Tor für Wagen
+  // (hinter dem eigenen Haus erst 40 cm hinter der Wand: dort läuft das Fallrohr hinunter)
+  let z_von = math.min(z_haus - 0.4, -(h.rechts_tief ?? 0.0) - 0.02)
+  let mauer = zf.ja(r, 0.35)
+  if (h.rechts ?? false) && z_von - z_grenze > 0.6 {
+    let teile = mauer ? st.hofmauer(W - 0.22, z_grenze, W - 0.22, z_von, true) : zaun(W - 0.2, z_grenze, W - 0.2, z_von)
+    for p in teile { t.push(p) }
+  }
+  if h.hinten ?? true {
+    if nutz == "inn" && W >= 4.2 {
+      let tb = 2.8
+      let tx = (W - tb) / 2
+      for p in zaun(RAND, z_grenze, tx - 0.32, z_grenze) { t.push(p) }
+      for p in zaun(tx + tb + 0.32, z_grenze, W - 0.26, z_grenze) { t.push(p) }
+      for p in tor(tb) { t.push(ht.teil(p.m.move(tx, 0, z_grenze + 0.02), p.mat, p.name)) }
+    } else {
+      for p in zaun(RAND, z_grenze, W - 0.26, z_grenze) { t.push(p) }
+    }
+  }
+  return out
+}
