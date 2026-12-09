@@ -32,7 +32,7 @@
 //        differ by more than 8: red over the darkened picture); the pixels that differ at all, by more than 8 and 24, the
 //        largest and the mean difference on the console.  Without --sicht the market's views (markt.jfs's cameras).
 //   modeltool --zellen WELT --zeigen DIR --flug X,Y,Z:X,Y,Z [--flugbilder N] [--no-pictures]
-//        the flight from the first point to the second and back instead of the style sample's street (the cells within 1.5
+//        the flight from the first point to the second and back, looking ahead and down, instead of the style sample's street (the cells within 1.5
 //        cells of the camera loaded, beyond 2.5 dropped, as in a game); with --flugbilder N pictures DIR/flug_K.png on the way
 //        out, each with the cells it shows (a world of several runs streaming as one: modeltool --zellen --anhaengen)
 
@@ -315,7 +315,7 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
                 let p = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
                 let dir = if t < 0.5 { [b[0] - a[0], b[2] - a[2]] } else { [a[0] - b[0], a[2] - b[2]] };
                 let l = geom::math::sqrt(dir[0] * dir[0] + dir[1] * dir[1]).max(1e-9);
-                return (p, [p[0] + dir[0] / l * 30.0, p[1] - 1.0, p[2] + dir[1] / l * 30.0]);
+                return (p, [p[0] + dir[0] / l * 30.0, p[1] - 0.45 * p[1].max(2.0), p[2] + dir[1] / l * 30.0]);
             }
             // from 3 cells east of the corner along the street to 3 cells west and back, 2 m above the pavement
             let x = 3.0 * size - u * 6.0 * size;

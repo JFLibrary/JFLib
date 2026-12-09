@@ -1151,3 +1151,137 @@ das Nahpaar `nah_balken_ausschnitt_ohne_kompression.png` / `nah_balken_ausschnit
   also RGBA8 im Speicher), Zstandard.
 - **Die Felder der Texturen wachsen durch Kopieren** (eine Verdopplung kopiert alle Schichten): Ein Spiel, das weiß, wie viele
   Texturen sein Paket hat, könnte sie vorab anlegen; heute fängt die Grenze von 4 Texturen je Bild die Spitze ab.
+
+## Kompakte Zellen (Spiel 2, Runde nach Welle 4)
+
+Die Antwort S15 des Nutzers: Zellen dürfen 100–160 MB groß sein, die Modelle darin werden trotzdem kompakt gespeichert. Bis
+Welle 4 standen Meshes als rohe `f32` in der Datei (Position, Normale, uv: 32 Byte je Ecke), Indizes als u16/u32, die Kollision
+als zweite Kopie der Geometrie, deren Baum und Kanten beim Laden gebaut wurden (eine Zelle des Markts 125–580 ms auf dem Thread
+des Laders); nur die Texturen waren komprimiert. Gebaut:
+
+| Teil | Wo |
+| --- | --- |
+| Version 2 der Zelldatei (`CellData::encode_compact`, `decode`, `decode_with_trees`, `cell_version`, `CompactOptions`, `CellCodec`, `grid_exponent`) | [`lib/game/src/cellfile/compact.rs`](../lib/game/src/cellfile/compact.rs), [`cellfile.rs`](../lib/game/src/cellfile.rs) |
+| Die Kollision aus ihrem gespeicherten Baum (`Cell::build_with_trees`; der Streamer nimmt ihn von selbst) | [`lib/game/src/cells.rs`](../lib/game/src/cells.rs) |
+| Ein Netz aus dem Baum eines früheren Baus (`TriMesh::with_tree`, `tree_order`) | [`lib/physics/src/mesh.rs`](../lib/physics/src/mesh.rs) |
+| Der Bäcker schreibt Version 2, hängt an eine Welt an; Messung und Vergleich zweier Welten | [`apps/modeltool/src/cellbake.rs`](../apps/modeltool/src/cellbake.rs), [`cellshow.rs`](../apps/modeltool/src/cellshow.rs) |
+| Tests | [`apps/gametest/src/cells2_t.rs`](../apps/gametest/src/cells2_t.rs) (Gruppe `cells2`, `--cells2sum`), `modeltool --test zellen` |
+
+### Das Format
+
+Der Kopf ist der von Version 1 (128 Byte, dieselben Felder, die Version 2), dazu in den Bytes 120..128 die Länge der Abschnitte
+ausgepackt (nie 0: ein Kopf, der 2 sagt und dort Nullen hat, ist einer der Version 1 mit anderer Zahl, eine unbekannte Version;
+so bleibt auch der Test der Version 1 „eine andere Version wird abgelehnt“ wie er war). Der Körper: Abschnitte wie in Version 1,
+jeder mit seinem Codec (1 LZ4, 2 Zstandard, die Kennungen von `lib/compress`) und seiner ausgepackten Länge vorn.
+
+- **`QMSH`, die Meshes, verlustbehaftet.** Positionen in Schritten eines Rasters je Mesh (`position_grid`): in 16 Bit mit dem
+  Schritt 2^k, k das kleinste, mit dem die größte Ausdehnung des Meshes in 65 534 Schritte passt und seine größte Koordinate in
+  2^24 − 2^16; wäre dieser Schritt gröber als 2^-12 m (ein Viertelmillimeter, Meshes über 16 m), in 24 Bit mit dem Schritt
+  2^-12 (oder dem, den Koordinate und Ausdehnung in 2^24 − 2 Schritten brauchen); der Ursprung ganzzahlig in Schritten. Dekodiert
+  ist (q + o) · 2^k in `f32` **genau**, der Fehler je Achse **höchstens ein halber Schritt**: höchstens 0,12 mm bis 2 km von der
+  Ecke der Zelle, bei kleinen Meshes weniger (ein Mesh von 2 m: 8 µm). Geprüft in `cells2` und `modeltool --test zellen`. Weil
+  der Schritt eine Zweierpotenz ist, liegen gleiche Punkte zweier Meshes desselben Schritts wieder gleich (keine Risse zwischen
+  ihnen). Zuerst nur 16 Bit: Der Boden einer Zelle (128 m) bekam Schritte von 2 mm, und an der Kante des Markts lag das Pflaster
+  dann über der Oberkante der Bordsteine, die einen Millimeter darüber liegen (`kante_v1_v2.png`); mit 24 Bit für große Meshes
+  bleibt sie oben, die Dateien wurden dafür um weniger als 1 % größer. Normalen oktaedrisch, 2 × 16 Bit (die nächste von vier Zellen;
+  höchstens 0,0025 Grad gemessen) oder 2 × 8 Bit (0,63 Grad). uv je Achse in 16-Bit-Schritten wie die Positionen, wenn ein Schritt
+  höchstens 2^-11 ist (ein Viertel Texel bei 1024 Texeln je Meter), sonst `f32` verlustfrei. Indizes als Zickzack-Differenz zum
+  vorigen in LEB128; jeder Strom als Differenzen zur vorigen Ecke, in Byte-Ebenen.
+- **`INST`, die Instanzen**, wie Version 1.
+- **`QCOL`, die Kollision, verlustfrei**: Positionen als `f32`-Bits (Differenzen in Byte-Ebenen), Indizes wie oben, die Kanten,
+  und der **Baum** des beim Backen gebauten Netzes: je Knoten erstes und Anzahl, die Reihenfolge der Dreiecke, die Nullen der
+  Boxen, die −0 sind (die Boxen selbst nicht: sie sind die Boxen der Dreiecke in ihnen). `TriMesh::with_tree` prüft Reihenfolge,
+  Baum (von Knoten 0, Kinder nach dem Vater, jeder Knoten einmal, nicht tiefer als der Stapel der Abfragen, die Blätter über jedes
+  Dreieck einmal) und jede Box in linearer Zeit; dann ist es das gebaute Netz Bit für Bit.
+
+`decode` wirft nie eine Panik: jede Zahl gegen das, was übrig ist, jede ausgepackte Länge genau, jeder Index im Bereich, der Baum
+durch `with_tree` (Gruppe `cells2`: jede Kürzung, jedes gekippte Bit, Wörter in ausgepackten Abschnitten gefälscht und wieder
+gepackt hinter richtigem Hash, gefälschte Bäume, die Versionen).
+
+### Entscheidungen
+
+- **Die Kollision verlustfrei und für sich**, nicht aus der gröbsten passenden Stufe des Bildes: Die Stufen weichen 1 bis 40 cm ab
+  (Türen würden enger, Stufen verschwänden, Wände wanderten), und auch die volle Stufe ist quantisiert (bis 1 mm) und in einem
+  anderen Rahmen (geteilte Meshes mit Platzierung, die Kollision geschweißt im Rahmen der Zelle). Verlustfrei sieht die Physik
+  dieselben Bits wie mit Version 1: der gestreamte Lauf der Gruppe `cells` gibt über Version 2 dieselbe `cellsum`
+  (`438b7aa7a1bfaeda`), und die Prüfsummen eines Spiels auf diesen Zellen ändern sich nicht.
+- **Der Baum gespeichert statt gebaut**: ein Bau nach SAH kostet auf dem Thread des Laders das Zehnfache des Prüfens; die Boxen
+  werden aus den Dreiecken neu gerechnet (sie kosten nichts in der Datei), nur das Vorzeichen einer Null, das der Bau von der
+  Reihenfolge seiner Partitionen hat, steht in der Datei.
+- **Zstandard Stufe 3** als Vorgabe (`CompactOptions::default`), LZ4 wählbar (`--lz4`): siehe Messung.
+- **render3d bekommt weiter `f32`-Ecken** (dekodiert auf dem Thread des Laders). Ein quantisiertes Format auf der GPU (Positionen
+  3 × 16 Bit und ein Füllwort mit Maßstab und Verschiebung je Mesh in der Instanz, die Normale 2 × 16 Bit oktaedrisch, uv
+  2 × 16 Bit) hätte 16 statt 32 Byte je Ecke: auf dem Markt 8,0 statt 14,5 MB Ecken und Indizes je Zelle, in der dichten Zelle
+  70 statt 128 MB; dafür brauchten die Shader von render3d eine zweite Eingabe der Ecken (ein späterer Schritt).
+- **Mehrere Läufe in einer Welt**: `--anhaengen` liest das Paket der Welt, findet Texturen gleichen Farbraums mit denselben Bytes
+  und Materialien, die nach der Abbildung der Texturen gleich sind, wieder; neue Texturen bekommen einen eigenen Namen, wenn der
+  Name besetzt ist; eine Zelle derselben Kennung wird ersetzt. `--nur-zellen` schreibt nur den Block eines Laufs (die Stadt baut
+  den Boden der Nachbarn 8 m weit mit, den deren eigene Läufe ganz bauen).
+
+### Messungen
+
+Ryzen 5 3600 mit RTX 2070 SUPER, Release, unter der Last der anderen Sitzungen (die Zeiten streuen stark: der ruhigste von
+drei Läufen; im lautesten lud der Markt in Version 2 im Mittel 148 ms, die Zelle −4,−1 1 427 ms, in Version 1 396 und 3 355 ms);
+`modeltool --zellen WELT --zeigen DIR [--gegen ANDERE]`. Gebacken wie das Spiel (`welt.py`: Texturen 1024, BC7 `normal`): die
+vier Zellen des Markts (`markt.jfs`) und die dichteste Zelle der Stadt, −4,−1 (`stadt.jfs`, die Gassen westlich des Markts).
+„Laden“ ist, was der Streamer auf dem Thread des Laders tut (dekodieren und die Kollision: in Version 1 gebaut, in Version 2
+aus dem Baum geprüft), „Speicher“ `Cell::memory_bytes`, „GPU“ Ecken und Indizes (render3d: 32 Byte je Ecke), „GPU q“ dasselbe
+in einem quantisierten Format von 16 Byte je Ecke (nicht gebaut).
+
+| Welt | Datei | dekodieren | Kollision | Laden | Speicher | GPU | GPU q |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Markt, 4 Zellen, Version 1 | 76,9 MB | 16 ms | 314 ms | 334 ms | 29,1 MB | 14,5 MB | 8,0 MB |
+| Markt, Version 2, Zstandard 3 | **9,87 MB** | 63 ms | 26 ms | **89 ms** | 28,8 MB | 14,5 MB | 8,0 MB |
+| Markt, Version 2, LZ4 | 16,5 MB | 48 ms | 26 ms | 73 ms | 28,8 MB | 14,5 MB | 8,0 MB |
+| Zelle −4,−1, Version 1 | 168,1 MB | 181 ms | 3 205 ms | 3 320 ms | 251 MB | 128,5 MB | 70,2 MB |
+| Zelle −4,−1, Version 2, Zstandard 3 | **18,3 MB** | 567 ms | 286 ms | **854 ms** | 249 MB | 128,5 MB | 70,2 MB |
+| Zelle −4,−1, Version 2, LZ4 | 31,8 MB | 836 ms | – | 759 ms | 249 MB | 128,5 MB | 70,2 MB |
+
+(Je Zelle und Zeile Mittel über die Zellen der Welt; die Werte der Märkte sind Mittel je Zelle, die Dateien zusammen.) Die
+Dateien werden 7,8- bis 9,2-mal kleiner, das Laden 3,8- bis 3,9-mal schneller: Der Baum der Kollision kostet zu prüfen ein
+Zehntel seines Baus. Das Dekodieren selbst ist langsamer als in Version 1 (Auspacken, die Schritte, die oktaedrischen Normalen:
+eine Wurzel je Ecke); LZ4 packt kaum schneller aus als Zstandard bei 1,7-mal größeren Dateien, darum Zstandard als Vorgabe.
+Speicher und GPU bleiben, wie sie waren (dieselben `f32`-Ecken). Mit den vier Texturen je Bild des Streamers bleibt die Spitze
+beim Nachladen, wenn eine dichte Zelle in einem Bild auf die GPU geht (Flug über die Welt aus drei Läufen: das schlechteste Bild
+123 ms, davon 107 ms die Meshes der Zelle −4,−1; ihre Meshes auf mehrere Bilder zu verteilen ist weiter offen).
+
+**Das Bild** (dieselben Ansichten aus Version 1 und Version 2, Morgen, 1920 × 1080, je mit frischer Belichtung; Pixel, die
+überhaupt, um mehr als 8 und um mehr als 24 Stufen anders sind, die mittlere Abweichung):
+
+| Ansicht | anders | > 8 | > 24 | Mittel |
+| --- | ---: | ---: | ---: | ---: |
+| `markt_hoch` | 6,4 % | 5 001 (0,24 %) | 2 789 | 0,09 |
+| `markt_mittel` | 7,5 % | 9 007 (0,43 %) | 5 331 | 0,15 |
+| `markt_auge` | 14,5 % | 16 772 (0,81 %) | 11 209 | 0,27 |
+| `markt_nord` | 14,5 % | 2 985 (0,14 %) | 1 507 | 0,14 |
+| `brunnen` | 20,3 % | 7 144 (0,34 %) | 771 | 0,20 |
+| `haltestelle` | 19,2 % | 5 651 (0,27 %) | 1 477 | 0,19 |
+| `apotheke` (Schaufenster aus 5 m) | 8,4 % | 9 265 (0,45 %) | 2 437 | 0,12 |
+| `werkstatt` (die Tür aus 4 m) | 5,8 % | 7 736 (0,37 %) | 3 889 | 0,10 |
+| Zelle −4,−1 `oben` | 0,8 % | 659 | 205 | 0,01 |
+| Zelle −4,−1 `schraeg` | 2,3 % | 5 083 | 2 327 | 0,06 |
+| Zelle −4,−1 `gasse` | 7,9 % | 2 776 | 996 | 0,05 |
+
+Die vielen um eine oder zwei Stufen anderen Pixel sind Texturen, die um Bruchteile eines Texels wandern (uv auf 2^-12), und
+Schattierung; um mehr als 8 anders sind Kanten dünner Dinge (der Fahrdraht, Sprossen), die um Bruchteile eines Pixels wandern,
+Glas (die Spiegelung im Schaufenster der Apotheke wechselt aus der Ferne; aus 5 m sind beide Bilder gleich,
+`apotheke_seite.png`) und Flächen, die fast in einer Ebene liegen: Am Rand des Markts liegen Pflaster und Oberkante der
+Bordsteine fast gleich hoch; Version 1 zeigt die Oberkante zur Hälfte, Version 2 ganz (`kante_v1_v2.png`: Version 1, Version 2
+mit nur 16 Bit, in der das Pflaster sie ganz deckte, Version 2). Ein Riss oder ein Loch ist in keinem der Bilder zu sehen.
+
+**Normalen in 8 Bit** (`--normalen 8`, gegen 16 Bit, dieselben sechs Ansichten des Markts): 15 bis 56 % der Pixel um eine oder
+zwei Stufen anders (Bänder auf glatten Flächen), um mehr als 8 nur 590 bis 1 799 (0,03 bis 0,09 %), höchstens 87, im Mittel
+0,08 bis 0,34; die Dateien 4 % kleiner (9,46 statt 9,87 MB). Darum 16 Bit als Vorgabe.
+
+**Eine Welt aus drei Läufen**: die vier Zellen von `markt.jfs` und die Zellen −4,−1 und −4,0 aus zwei Läufen von `stadt.jfs`
+mit `--anhaengen --nur-zellen`: der erste Lauf fand 66 seiner 74 Materialien und 178 seiner 202 Texturen in der Welt wieder,
+der zweite 76 von 77 und 205 von 208; die Welt hat 6 Zellen, 89 Materialien und 238 Texturen in einem `world.pack` (41,8 MB
+Zellen). Ein Flug vom Markt nach Westen (`--flug -230,45,20:-480,45,-60`) streamt alle sechs (`flug_0.png` bis `flug_5.png`).
+
+### Was nicht gebaut ist, offen
+
+- **Ein quantisiertes Format auf der GPU** (oben): halbiert den Speicher der Ecken, braucht eine zweite Eingabe in den Shadern.
+- **Das Dekodieren** ist langsamer als das der Version 1 (die Normalen über `f64` und eine Wurzel, Zwischenvektoren je Strom);
+  in `f32` und in einem Durchgang schneller. Es läuft auf dem Thread des Laders, das Bild merkt es nicht.
+- **Die Meshes einer dichten Zelle** gehen in einem Bild auf die GPU (107 ms für die Zelle −4,−1): verteilen.
+- **Die ganze Stadt in einer Welt**: 66 Läufe von `stadt.jfs` mit `--anhaengen`; das Spiel backt heute nur den Markt.
