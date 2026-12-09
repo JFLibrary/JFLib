@@ -38,6 +38,8 @@ pub fn ordner() -> Option<String> {
 /// the baked world
 pub struct Welt {
     pub dir: String,
+    /// the textures' size the bake made (welt.txt: "tex=N", 1024 when it does not say)
+    pub tex: u32,
     pub pack: Pack,
     pub werkstatt: gltf::Document,
     pub figur: gltf::Document,
@@ -54,7 +56,9 @@ impl Welt {
         let p = format!("{dir}/welt/world.pack");
         let b = plat::read_file(&p).ok_or_else(|| format!("{p} fehlt"))?;
         let pack = Pack::decode(&b).map_err(|e| format!("{p}: {e:?}"))?;
-        Ok(Welt { dir: String::from(dir), pack, werkstatt: glb(&format!("{dir}/werkstatt/model.glb"))?, figur: glb(&format!("{dir}/figur/model.glb"))?, auto: glb(&format!("{dir}/auto/model.glb"))? })
+        let txt = plat::read_file(&format!("{dir}/welt.txt")).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+        let tex = txt.split_whitespace().find_map(|w| w.trim_end_matches(')').strip_prefix("tex=").and_then(|n| n.parse().ok())).unwrap_or(1024);
+        Ok(Welt { dir: String::from(dir), tex, pack, werkstatt: glb(&format!("{dir}/werkstatt/model.glb"))?, figur: glb(&format!("{dir}/figur/model.glb"))?, auto: glb(&format!("{dir}/auto/model.glb"))? })
     }
 
     /// the cells' folder for lib/game's Streamer

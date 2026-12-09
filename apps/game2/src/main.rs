@@ -12,7 +12,9 @@
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
 //                                  inside, the car; morning and evening) (src/bilder.rs)
-//   game2 --bench                  the frame's time offscreen at 1920 x 1080 in the views of the pictures (src/bilder.rs)
+//   game2 --bench                  the frame's time offscreen at 1920 x 1080 (src/messung.rs): the quarter loading as in the
+//                                  window (with and without the textures' budget), three views, the scripted play; CPU and
+//                                  the GPU's passes per frame, the slowest frames
 //
 // The parts: game2_core (crates/game2_core: places, gait, story, the state and its tick, saves, the scripted play), the
 // baked world on disk (welt.rs), the scene (szene.rs: render3d in a ui.gpu_view or offscreen), the window (app.rs), the
@@ -25,6 +27,7 @@ extern crate alloc;
 
 mod app;
 mod bilder;
+mod messung;
 mod szene;
 mod t_daten;
 mod t_kamera;
@@ -137,7 +140,7 @@ fn run() -> i32 {
         return bilder::run(&dir);
     }
     if flag("--bench") {
-        return bilder::bench();
+        return messung::bench();
     }
     if let Some(name) = arg("--test") {
         let names: Vec<&str> = name.split(',').collect();
