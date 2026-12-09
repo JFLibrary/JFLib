@@ -28,9 +28,13 @@
 // and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
 // rename is not idempotent, so netfs does not try it again: the store does, while its source is
 // there and the lock still held (asked before every try).  SFTP has no fsync of a folder
-// (fsync@openssh.com takes file handles alone): a rename survives a crash of the server as far
-// as its file system keeps it -- the one rule of the Store a server cannot be asked for, and so
-// no reason to refuse every server (allow_unsynced is for the file's own sync).
+// (fsync@openssh.com takes file handles alone): a rename and a REMOVE survive a crash of the
+// server as far as its file system keeps them, so after one an object whose put returned may be
+// missing and one whose delete returned may be back -- the durability the Store asks of puts and
+// deletes that no SFTP server can be asked for, and so no reason to refuse every server
+// (allow_unsynced is for the file's own sync).  Nor can the store settle a request of a session
+// that broke: the server may still carry it out later (a RENAME moving aside what a later try
+// put in place, say); SFTP has no rename bound to the file it found.
 //
 // The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
 // tells no time of the server's: its clock is the modification time of a small file written to

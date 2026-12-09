@@ -108,8 +108,9 @@ synced (`fsync@openssh.com`), its size checked, and renamed onto its name with
 `fsync@openssh.com` gets no puts, as none would be durable, unless `allow_unsynced` takes that
 on); on a server without posix-rename a file that is there is replaced as on WebDAV, by moving
 the old version aside first and back on a failure. SFTP has no sync of a folder (OpenSSH syncs
-file handles alone), so the rename that publishes an object is as durable as the server's file
-system makes it: one that journals its folders keeps it within its commit interval. Its lock
+file handles alone), so the rename that publishes an object, and the removal of a delete, are as
+durable as the server's file system makes them: one that journals its folders keeps them within
+its commit interval. Its lock
 is made of lock objects, their age measured by the server's clock (the time of a file written
 for that).
 
