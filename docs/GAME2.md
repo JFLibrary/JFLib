@@ -1577,3 +1577,77 @@ Einsetzen der Pflanzen fand, und die leeren Tafeln in Stadt 2. Bilder in `Docume
   `vorher_ART_SAMEN\pruefbogen_1.png` (der Prüfbogen des Befunds vorher), `nachher_ART_SAMEN.txt` (0 Befunde),
   `zelle_-3_-1\` (`--szene`, gruppiert mit Stufen: schräg und von oben, morgens und abends), `zelle_-2_-1\markt_kirchplatz_morgen.png`
   (die Kirchgasse am Markt: die vorher leeren Tafeln mit Namen), `markt\` (Marktviertel, `--szene`).
+
+## Nach Welle 4: Grün und Zellen (Stand 09.12.2026)
+
+Zweig `claude/g2w5-gruen` (Basis af1548c4b), noch nicht gemergt: die Antworten S15 (kompakte Zellen) und S16 (Kronen und Arten
+nach Stil 1, Büsche mit Laub bis zum Boden). Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w5-gruen\`.
+
+- **Kronen nach Stil 1** (`content/pflanzen/baum.jfs`, `arten.jfs`, [README](../apps/game2/content/pflanzen/README.md)): keine
+  Traube glatter Kugeln mehr, sondern Laubmassen auf Hauptästen. Je Art eine Hülle (`ei`, `kuppel`, `offen`, `schirm`, `hoch`),
+  darauf Massen im goldenen Winkel, dazwischen Lücken, durch die man Äste und Himmel sieht; jede Masse ein Kern und Klumpen
+  ringsum (Kissen: unten flach, weich verbeult), ihre Normalen von der Mitte der Masse weg (Licht oben, Schatten unten); Hauptäste
+  vom Leittrieb oder vom Kopf des Stamms, beim Apfel knorrig, Zweige in die Klumpen am Rand; Blattkarten auf der Oberfläche der
+  Klumpen, außen dichter, mit den Normalen ihrer Masse. Das Laub (`texgen_pflanzen.rs`): Blattformen je Art (Linde kleine
+  Herzblätter, Kastanie lange Fiederblättchen, die Karte ein gefingertes Blatt, Platane breite gelappte, Obst ovale), die Masse in
+  gemalten Lichtflecken mit dunklen Lücken. **Linde** hoch, dicht, eiförmig, feines Laub; **Rosskastanie** breite, schwere, dunkle
+  Kuppel ohne Lücken; **Platane** hoher heller Stamm in Platten, offene Krone mit großen Lücken; **Apfel** klein, breit, niedrig;
+  **Birne** schmal und aufrecht. Sommer: keine Blüten, die Früchte grün bis halbrot.
+- **Büsche bis zum Boden** (`busch.jfs`): ein Hügel aus Klumpen in drei Lagen, die unterste 5 mm über dem Boden, die Stämme aus
+  einem Fuß zu jedem Klumpen (kein Ball auf Stöcken mehr); die **Hecke** bis auf den Boden dicht, oben etwas schmaler geschnitten,
+  mit kleinen Blattkarten auf der Fläche.
+- **Die Schnittstelle bleibt**: `pf.baum(art, samen, groesse)`, `pf.masse(art, groesse)`; `masse()` gibt jetzt die gemessenen Maße
+  des gebauten Baums (Mittel der Samen 1 bis 16, `masse_messen.jfs`): Linde 16,5 / 5,8 m (vorher 17,6 / 6,2), Kastanie 13,5 / 9,2
+  (16,9 / 8,9), Platane 16,9 / 9,3 (20,0 / 9,0), Apfel 5,7 / 4,2 (6,6 / 4,0), Birne 8,4 / 3,0 (9,3 / 3,5), Höhe / Kronenradius.
+  Die Stadt setzt ihre Bäume damit von selbst neu (die Größe nach dem Platz).
+- **Dreiecke je Baum** (Samen 1; vorher): Linde 38 900 (35 272), Kastanie 27 348 (28 716), Platane 27 360 (23 224), Apfel 25 576
+  (19 900), Birne 27 908 (20 060), Strauch, Hecke und Gras 13 728 (7 680); Budget je Modell 48 000. Die Stufen und Impostoren des
+  Parks (`--park`) arbeiten wie vorher (`chain_ok`, fallende Schwellen).
+- **Die Passung**: jedes Modell 0 Befunde; `modeltool --test pflanzen` 531 von 531 Prüfungen; `--test pflanzen_samen` (64 kleine
+  und 16 große Samen je Art und die alten Fehlerfälle) 487 Pflanzen, 3 249 Prüfungen, 0 fehlgeschlagen. Gefunden und behoben
+  unterwegs: die Birne knickte steile Äste am Fuß ein (der Bogen hob sie, obwohl sie schon steil stiegen), beim Apfel faltete die
+  dünne Kuppe am Ende eines Asts die Röhre (umgekehrte Normalen bei 8 von 80 Samen): jetzt enden Hauptäste mit 0,42 statt 0,3
+  ihres Radius, ein knorriger Pfad mit einem Knick über 45 Grad wird der glatte Bogen.
+- **Kompakte Zellen** ([GAMECORE.md, Kompakte Zellen](GAMECORE.md#kompakte-zellen-spiel-2-runde-nach-welle-4); Version 2 der
+  Zelldatei in `lib/game`, Version 1 wird weiter gelesen und mit `--zellformat 1` geschrieben, ihre Tests und Prüfsummen
+  unverändert): Positionen in 16 oder 24 Bit auf einem Raster je Mesh (höchstens 0,12 mm daneben), Normalen oktaedrisch in 16 Bit
+  (0,0025 Grad), uv in 16-Bit-Schritten, Indizes als Differenzen, alles mit Zstandard; die Kollision verlustfrei **mit ihrem
+  Baum** (`physics::TriMesh::with_tree`, neu: prüft statt zu bauen). Die Physik sieht dieselben Bits (der gestreamte Lauf über
+  Version 2: `cellsum 438b7aa7a1bfaeda` wie über Version 1). Gemessen: die vier Zellen des Markts 76,9 → 9,87 MB, das Laden einer
+  Zelle im Mittel 334 → 89 ms (die Kollision 314 → 26 ms); die dichteste Zelle −4,−1 168,1 → 18,3 MB, das Laden 3,3 → 0,85 s (die
+  Kollision 3,2 → 0,29 s); Speicher und GPU wie vorher (249 MB, 128,5 MB Ecken und Indizes; ein quantisiertes Format auf der GPU
+  nähme 70 MB). Die Zeiten unter der Last der anderen Sitzungen, der ruhigste von drei Läufen. Das Bild aus Version 1 und 2: im
+  Mittel 0,01 bis 0,27 Stufen anders, um mehr als 8 Stufen 0,03 bis 0,8 % der Pixel (dünne Kanten, Glas); zuerst lag an der Kante
+  des Markts das Pflaster über den Bordsteinen (16 Bit gaben dem Boden einer Zelle Schritte von 2 mm): seitdem 24 Bit für große
+  Meshes (`zellen_markt\kante_v1_v2.png`). Normalen in 8 Bit: um mehr als 8 Stufen nur 0,03 bis 0,09 % der Pixel, aber leichte
+  Bänder auf glatten Flächen bei 4 % kleineren Dateien: 16 Bit bleibt die Vorgabe. Bilder: `zellen_markt\`, `zellen_dicht\`,
+  `zellen_markt_nah\` (je Ansicht `NAME_v1.png`, `NAME_v2.png`, `NAME_seite.png`, `NAME_unterschied.png`), `zellen_normalen8\`.
+- **Eine Welt aus mehreren Läufen**: `modeltool --zellen OUT --anhaengen` fügt die Zellen eines Laufs einer bestehenden Welt hinzu
+  (Materialien und Texturen nach ihrem Inhalt wiedergefunden, neue unter eigenem Namen, gleiche Zellen ersetzt), `--nur-zellen`
+  schreibt nur den Block des Laufs. Gezeigt: die vier Zellen des Markts (`markt.jfs`) und die Zellen −4,−1 und −4,0 (zwei Läufe
+  von `stadt.jfs`) in einem `world.pack` (6 Zellen, 89 Materialien, 238 Texturen; der erste angehängte Lauf fand 66 seiner 74
+  Materialien und 178 seiner 202 Texturen in der Welt wieder, der zweite 76 von 77 und 205 von 208), im Flug vom Markt nach Westen
+  gestreamt (`zellen_flug\flug_K.png`, je Bild die gezeigten Zellen auf der Konsole). `--zellen` druckt jetzt die Ausgabe des
+  Skripts (die Zeilen „Anker ...“).
+- **Bilder** der Pflanzen: `arten\ART_{front,side,34,nah,fern,rinde,rand,close}.png` (jede Art allein aus drei Richtungen, die
+  Rinde und der Rand der Krone aus der Nähe), `arten_alt\` (dieselben Arten vorher), `reihe\` und `reihe_alt\` (alle Arten
+  nebeneinander in Straßenentfernung, in Augenhöhe, von oben und schräg; vorher), `park\` und `park_alt\` (Allee und Park im
+  Spiel: Stufen, Impostoren, Überblenden; `vergleich_*.png`, `uebergang.png`), `stadt\` und `stadt_alt\` (der Kirchplatz am Markt
+  von oben und die Obstwiese in Augenhöhe in der Stadt, neu und vorher).
+
+**Prüfsummen** (unter Windows und Linux (WSL) gleich): `modeltool --checksum` Zeilen 1 und 2 unverändert (`ff9e060c8233c600`,
+`a374e8c1599a5e30`), Zeile 3 `stadt` `69fe8a5315128c83 results=16091300` (vorher `16240daf95fca299`: das Marktviertel nimmt
+`pf.masse` und die Materialien der Pflanzen), Zeile 4 `pflanzen` `0c0398cc7a7dbcfd results=2420774` (vorher `b73aff3fcc49c53f
+results=1800701`); gametest `checksum`, `storysum`, `cellsum` unverändert, neu `gametest cells2sum=d8ad5a6543da00be
+values=4862153`; die Zellen des Markts in Version 2 `zellen checksum=cbe55c8554afbd71` (vorher, Version 1, `ca453d552fede374`: mit
+`--zellformat 1` weiter genau diese Bytes); physicstest alle fünf unverändert (`0c7267a7636aaf7b`, `13dd288c669c6eaa`,
+`aa7dc55444fa40ef`, `9608532cd3913bf2`, `41df1324afb92fa0`); `game2 --sums` unverändert auf der Welt in Version 2
+(`nachbau=57b7e7a1155260b0`, `welt=c5e12138af19fd34`, Windows; `welt.py` backt jetzt Version 2).
+
+**Offen**: Wind und junge Bäume (spätere Welle, S16); eine senkrechte Naht im Muster der Rinde (die UV des Käfigs des Stamms,
+schon vorher; aus der Nähe in `arten\platane_rinde.png` zu sehen); die Karten der Blätter wirken aus 1 bis 2 m wie
+ausgeschnittenes Papier (gemalte Blätter auf dünnen Platten); die Netze einer dichten Zelle gehen in einem Bild auf die GPU (107
+ms beim Flug über die Zelle −4,−1: auf mehrere Bilder verteilen); das Dekodieren der Version 2 (Auspacken, Schritte, Normalen) ist
+langsamer als das der Version 1 und könnte mit `f32` und ohne Zwischenvektoren schneller werden; ein quantisiertes Format auf der
+GPU (16 statt 32 Byte je Ecke: auf dem Markt 8,0 statt 14,5 MB je Zelle); die ganze Stadt in einer Welt (66 Läufe mit
+`--anhaengen`) und die Zellen des Spiels aus ihr (das Spiel backt heute nur den Markt).
