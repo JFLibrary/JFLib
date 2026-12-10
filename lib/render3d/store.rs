@@ -290,7 +290,19 @@ impl Pool {
         if need <= self.cap {
             return Ok(());
         }
-        let cap = need.max(self.cap.saturating_mul(2));
+        self.grow_to(dev, need.max(self.cap.saturating_mul(2)))
+    }
+
+    /// (GAME2 before wave 5) room for n elements in all: the pool grows once, to n, when it is smaller (Renderer::reserve_meshes)
+    pub(crate) fn reserve_total(&mut self, dev: &Device, n: u32) -> Result<()> {
+        if n <= self.cap {
+            return Ok(());
+        }
+        self.grow_to(dev, n)
+    }
+
+    /// a new buffer of cap elements (cap above the end), what is there copied across
+    fn grow_to(&mut self, dev: &Device, cap: u32) -> Result<()> {
         let buf = dev.create_buffer(&BufferDesc { size: self.size * cap as u64, usage: self.usage, memory: MemoryKind::Device })?;
         if self.used > 0 {
             let mut e = dev.encoder()?;

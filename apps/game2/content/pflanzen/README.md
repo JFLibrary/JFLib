@@ -1,11 +1,13 @@
-# Die Pflanzen der Stadt (Spiel 2, Welle 4b; Kronen nach Stil 1 seit der Runde nach Welle 4)
+# Die Pflanzen der Stadt (Spiel 2, Welle 4b; Kronen nach Stil 1 seit der Runde nach Welle 4; dichtere Linde und Kastanie vor Welle 5)
 
 Bäume, Büsche, Hecken und Gras einer Flussstadt im Sommer 1912, im Stil der abgenommenen Stilprobe (S10: stilisiert-detailliert):
 ausmodellierte Formen statt Kugeln auf Stöcken, gemalt wirkende Texturen (Rinde, Laub, Blätter, Gras aus dem Erzeuger von
 modeltool: `texgen_pflanzen.rs`). Seit der Runde nach Welle 4 (S16: „Baumkronen und Arten nach Stil 1, Büsche mit Laub bis zum
 Boden") ist eine Krone keine Traube glatter Kugeln mehr, sondern Laubmassen mit Lücken auf sichtbaren Ästen, jede Art an ihrem
-Umriss und ihrem Laub zu erkennen. Jedes Modell entsteht aus einer Art und einem Samen, dieselben Zahlen geben dieselbe Pflanze
-auf jedem Ziel.
+Umriss und ihrem Laub zu erkennen. Vor Welle 5 (S21: „die Linde dichter, eiförmig, kaum Lücken; die Kastanie etwas
+dichter") hat die Linde 17 statt 12 Massen, die einander überlappen, und eine Hülle, die nach oben stärker schmaler wird; die
+Kastanie 9 statt 8 etwas größere, höhere Massen. Platane und Obstbäume sind Bit für Bit, wie sie waren. Jedes Modell entsteht
+aus einer Art und einem Samen, dieselben Zahlen geben dieselbe Pflanze auf jedem Ziel.
 
 ## Für die Stadt
 
@@ -23,8 +25,8 @@ Die Schnittstelle ist dieselbe wie in Welle 4b. `masse()` gibt die Maße des geb
 
 | Art | Form | Höhe | Kronenradius | woran man sie erkennt |
 | --- | --- | ---: | ---: | --- |
-| `linde` (Winterlinde) | `ei`, Leittrieb | 16,5 m | 5,8 m | hohe, dichte, eiförmige Krone aus vielen kleinen Massen, feines Laub (kleine Herzblätter), graue längsrissige Rinde |
-| `kastanie` (Rosskastanie) | `kuppel` | 13,5 m | 9,2 m | breite, schwere, dunkle Kuppel aus großen Massen ohne Lücken, lange gefingerte Blätter, kurzer dicker Stamm |
+| `linde` (Winterlinde) | `ei`, Leittrieb | 16,9 m | 5,6 m | hohe, dichte, eiförmige Krone aus vielen Massen, die sich überlappen (nur am Rand kleine Lücken), feines Laub (kleine Herzblätter), graue längsrissige Rinde |
+| `kastanie` (Rosskastanie) | `kuppel` | 13,6 m | 9,1 m | breite, schwere, dunkle Kuppel aus großen Massen mit wenigen kleinen Lücken, lange gefingerte Blätter, kurzer dicker Stamm |
 | `platane` | `offen` | 16,9 m | 9,3 m | hoher heller Stamm in Platten (Oliv, Creme, Grau), krumme Äste, offene Krone mit großen Lücken, helles gelapptes Laub |
 | `apfel` | `schirm`, knorrig | 5,7 m | 4,2 m | klein, breit und niedrig, Äste fast waagrecht, grüne bis halbrote Äpfel |
 | `birne` | `hoch`, Leittrieb | 8,4 m | 3,0 m | schmal und aufrecht, steile Äste, grüne Birnen |
@@ -71,14 +73,14 @@ Passung**. Was gewollt ineinander steckt, steht oben in `baum.jfs` und `busch.jf
 ist unsichtbar, kein Fehler einer Konstruktion (`exempt hidden`), ebenso die Stämme eines Strauchs, der bis zum Boden dicht ist.
 Nichts schwebt: Die Passung findet jede Gruppe, die nichts berührt, das zum Boden reicht; der Stamm steht auf y = 0.
 
-| Modell (Samen 1) | Dreiecke (Welle 4b) | Maße (B x H x T) |
+| Modell (Samen 1) | Dreiecke (Runde nach Welle 4; Welle 4b) | Maße (B x H x T) |
 | --- | ---: | --- |
-| Linde | 38 900 (35 272) | 11,5 x 16,5 x 11,3 m |
-| Rosskastanie | 27 348 (28 716) | 17,5 x 12,8 x 17,1 m |
-| Platane | 27 360 (23 224) | 17,9 x 17,7 x 17,3 m |
-| Apfel | 25 576 (19 900) | 8,0 x 6,2 x 7,8 m |
-| Birne | 27 908 (20 060) | 4,9 x 7,9 x 5,3 m |
-| Strauch, Hecke (4 m), 6 Büschel Gras | 13 728 (7 680) | |
+| Linde | 44 608 (38 900; 35 272) | 11,0 x 17,0 x 11,0 m |
+| Rosskastanie | 30 460 (27 348; 28 716) | 17,7 x 13,3 x 17,1 m |
+| Platane | 27 360 (gleich; 23 224) | 17,9 x 17,7 x 17,3 m |
+| Apfel | 25 576 (gleich; 19 900) | 8,0 x 6,2 x 7,8 m |
+| Birne | 27 908 (gleich; 20 060) | 4,9 x 7,9 x 5,3 m |
+| Strauch, Hecke (4 m), 6 Büschel Gras | 13 728 (gleich; 7 680) | |
 
 ## Im Spiel und in Bildern
 

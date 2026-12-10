@@ -151,7 +151,13 @@ pub fn kiste(sim: &mut Simulation, lo: Vec3, hi: Vec3) -> Option<BodyId> {
 
 /// walls at the quarter's bounds, 4 m high from 2 m under the pavement
 pub fn grenzen(sim: &mut Simulation, o: &Orte) {
-    let [x0, z0, x1, z1] = o.grenze;
+    grenzen_bei(sim, o.grenze);
+}
+
+/// (before wave 5, S22) the same walls around other bounds [x0, z0, x1, z1] (the whole town's: the window's game in a world
+/// of every cell)
+pub fn grenzen_bei(sim: &mut Simulation, grenze: [f64; 4]) {
+    let [x0, z0, x1, z1] = grenze;
     let d = 1.0;
     let (y0, y1) = (-2.0, 4.0);
     kiste(sim, Vec3::new(x0 - d, y0, z0 - d), Vec3::new(x0, y1, z1 + d));

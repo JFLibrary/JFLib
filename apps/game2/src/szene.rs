@@ -44,11 +44,12 @@ use render3d::{Antialias, AutoExposure, Grade, Instance, InstanceId, Light, Lut,
 use crate::welt::{Innen, Welt};
 
 /// every cell of the world's pack read, decoded and its collision put into the simulation without the door's leaves ->
-/// the triangles taken out
+/// the triangles taken out.  (Before wave 5, S22: in a world of the whole town the cells around the quarter, where the
+/// play goes: Welt::zellen_im_viertel; in the quarter's world that is each of its cells)
 pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, String> {
     let ohne = [o.werkstatt.tuer_kasten()];
     let mut zk = Zellkoerper::neu();
-    for pc in &w.pack.cells {
+    for pc in w.zellen_im_viertel(o) {
         let p = format!("{}/{}", w.zellen(), cell_path(pc.id));
         let t0 = plat::time_us();
         let b = plat::read_file(&p).ok_or_else(|| format!("{p} fehlt"))?;
@@ -93,6 +94,16 @@ pub const TEXTUR_BUDGET: u64 = 1_500_000;
 pub fn ao_halb() -> bool {
     !crate::flag("--ao-voll")
 }
+
+/// (before wave 5, S22) at most about this many bytes of meshes go up a frame (CellScene::set_mesh_bytes_per_update; one mesh
+/// always goes): a dense cell of the town is up to 160 MB of vertices and indices, which took 107 to 770 ms in one frame; a
+/// MB costs 0.6 to 0.8 ms, so 4 MB about 3 ms, and such a cell is up in 40 frames (flights over the town, before wave 5);
+/// with the textures' budget (Szene::budget)
+pub const MESH_BUDGET: u64 = 4_000_000;
+
+/// (before wave 5, S22) the renderer's mesh pools get room for this many of the world's largest cells first (the streamer
+/// held up to 28 cells of the whole town at once, loading within 260 m and dropping beyond 380 m; the quarter has 4)
+pub const ZELLEN_RESERVIERT: usize = 28;
 
 /// the time of day
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -348,6 +359,9 @@ struct Gpu {
     /// the door's leaves among the cell's instances: instance, leaf, its placement shut
     tuer: Vec<(InstanceId, usize, Transform)>,
     tuer_zelle: CellId,
+    /// ((before wave 5, S22) the first instance of the door's cell when the leaves were found: another one, the cell went
+    /// and came again)
+    tuer_von: Option<InstanceId>,
     figuren: Option<Figuren>,
     /// the replica: boxes for the figure and the people
     platzhalter: Option<(InstanceId, Vec<InstanceId>)>,
@@ -374,7 +388,8 @@ pub struct Szene {
     takt: Gang,
     /// how cells and textures load (laden(): threads in the window, in frames offscreen and in scripts)
     laden: Loading,
-    /// the cells' textures go up within TEXTUR_BUDGET a frame and the renderer's arrays are reserved for all of them first
+    /// the cells' textures go up within TEXTUR_BUDGET a frame ((before wave 5) their meshes within MESH_BUDGET) and the
+    /// renderer's arrays are reserved for all of them first
     /// (false: as in wave 4a, every texture that is ready at once, the arrays growing as they come; game2 --bench compares)
     pub budget: bool,
     gpu: Option<Gpu>,
@@ -487,7 +502,10 @@ impl Szene {
         let (innen, streamer) = match &welt {
             Some(w) => {
                 let params = StreamParams { load_radius: 260.0, unload_radius: 380.0, ..StreamParams::default() };
-                (Some(Innen::aus(&w.werkstatt, &orte)?), Some(Streamer::new(&w.pack, &w.zellen(), params, laden)))
+                let mut st = Streamer::new(&w.pack, &w.zellen(), params, laden);
+                // ((before wave 5, S22) a dense cell's data freed on a worker, not in the frame that drops it: 35 ms)
+                st.set_drop_off_thread(true);
+                (Some(Innen::aus(&w.werkstatt, &orte)?), Some(st))
             }
             None => (None, None),
         };
@@ -534,6 +552,20 @@ impl Szene {
         self.streamer.as_ref().is_none_or(|s| s.ready_around(fokus, r))
     }
 
+    /// (before wave 5, S22) the cells the streamer holds around the focus (in the quarter's world its four, in the whole town
+    /// those within the load radius)
+    pub fn zellen_geladen(&self) -> u32 {
+        self.streamer.as_ref().map_or(0, |s| s.live().len() as u32)
+    }
+
+    /// (S22) everything the streamer wants around the focus is in the scene: nothing loading or waiting, the cells within
+    /// 200 m shown, every live cell in the scene (the pictures, the tests, the measurement wait for it)
+    pub fn alles_da(&self, fokus: Vec3) -> bool {
+        let Some(st) = self.streamer.as_ref() else { return true };
+        let s = st.stats();
+        s.loading == 0 && s.ready == 0 && s.live > 0 && self.stats.waiting == 0 && self.stats.cells >= s.live && st.ready_around(fokus, 200.0)
+    }
+
     /// the door's cell (where the leaves' instances are)
     fn tuer_zelle(&self) -> CellId {
         let (lo, hi) = self.orte.werkstatt.kasten_welt(&self.orte.werkstatt.tuer.kasten);
@@ -549,11 +581,18 @@ impl Szene {
         let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
         let q = Quality::of(dev);
         let w = &self.orte.werkstatt;
-        // the ground beyond the quarter: a plate 30 cm under the pavement, 1.2 km around the quarter's middle
-        let boden = [[-600.0f32, -0.3, -600.0], [600.0, -0.3, -600.0], [600.0, -0.3, 600.0], [-600.0, -0.3, 600.0]];
+        // the ground beyond the quarter: a plate 30 cm under the pavement, 1.2 km around the quarter's middle ((before wave 5,
+        // S22) in a world of the whole town 600 m beyond what its cells hold)
+        let (gr, hx, hz) = match self.welt.as_ref().filter(|w| w.ganze_stadt(&self.orte)) {
+            Some(w) => {
+                let a = w.ausdehnung();
+                (a, (0.5 * (a[2] - a[0]) + 600.0) as f32, (0.5 * (a[3] - a[1]) + 600.0) as f32)
+            }
+            None => (self.orte.grenze, 600.0f32, 600.0f32),
+        };
+        let boden = [[-hx, -0.3, -hz], [hx, -0.3, -hz], [hx, -0.3, hz], [-hx, -0.3, hz]];
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
-        let gr = self.orte.grenze;
         s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
         let Some(welt) = self.welt.clone() else {
             // the replica: its boxes, the figure, the people and the car as boxes
@@ -573,14 +612,21 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None });
+            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None });
         };
         // the cells: every live one again (a new device)
         let mut cells = CellScene::new(&welt.pack, &welt.zellen(), self.laden, &r);
+        // ((before wave 5, S22) the textures' files no cell needs freed on a worker)
+        cells.set_drop_off_thread(true);
         if self.budget {
             // (the arrays at their full size at once instead of doubled and copied while the cells come; the bake's size)
             cells.set_bytes_per_update(TEXTUR_BUDGET);
+            cells.set_mesh_bytes_per_update(MESH_BUDGET);
+            // ((before wave 5, S22) the whole town has 361 textures, 505 MB in BC7: room for all of them too)
             cells.reserve_textures(&mut r, welt.tex).map_err(|x| e("Texturen", x))?;
+            // ((S22) and room in the mesh pools for as many cells as the streamer holds at most (a doubling of a pool copies
+            // all of it: 0.7 s at 1 GB); a device that refuses that much grows its pools as before)
+            let _ = cells.reserve_meshes(&mut r, ZELLEN_RESERVIERT);
         }
         if let Some(st) = &self.streamer {
             for id in st.live() {
@@ -669,7 +715,7 @@ impl Szene {
             s.set_lights(&lights).map_err(|x| e("Licht", x))?;
         }
         let origin = Origin::default();
-        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), figuren: Some(figuren), platzhalter: None, auto, zeit: None })
+        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None })
     }
 
     /// everything into the scene for a frame of w x h
@@ -702,8 +748,14 @@ impl Szene {
             einstellen(&mut g.s, &g.q, &licht(self.bild.zeit))?;
             g.zeit = Some(self.bild.zeit);
         }
-        // the door's leaves: found once their cell is in the scene
+        // the door's leaves: found once their cell is in the scene ((before wave 5, S22) in the whole town the cell goes when
+        // the figure is far away, and its instances with it: then they are found again when it comes back)
         let gezeigt = g.cells.as_ref().is_some_and(|c| c.is_shown(g.tuer_zelle));
+        let erste = g.cells.as_ref().and_then(|c| c.instances(g.tuer_zelle).first().copied());
+        if !g.tuer.is_empty() && (!gezeigt || erste != g.tuer_von) {
+            g.tuer.clear();
+            self.stats.tuer_teile = 0;
+        }
         if g.tuer.is_empty() && gezeigt {
             if let (Some(c), Some(cells)) = (self.streamer.as_ref().and_then(|st| st.cell(g.tuer_zelle)), g.cells.as_ref()) {
                 let ws = &self.orte.werkstatt;
@@ -739,6 +791,7 @@ impl Szene {
                     }
                 }
                 self.stats.tuer_teile = g.tuer.len() as u32;
+                g.tuer_von = erste;
             }
         }
         for (id, fl, t0) in &g.tuer {

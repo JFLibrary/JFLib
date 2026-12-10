@@ -23246,6 +23246,11 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   prepared before the removal does not record (Invalid): it prepares again
 - **`fn mesh_count(&self) -> u32`**
   (G7f) live meshes
+- **`fn reserve_meshes(&mut self, vertices: u32, indices16: u32, indices32: u32) -> Result<()>`**
+  (GAME2 before wave 5) room for this many vertices, 16-bit and 32-bit indices in all in the meshes' pools, made now: a
+  pool grows by doubling and copying everything it holds, and when a streamed world holds 2 GB of meshes the copy of
+  the last doubling stalled its frame for 0.7 s.  A pool that has the room stays as it is; the pools never shrink.  Err
+  when the device refuses a buffer that large (the pools are as before then)
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
   (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
@@ -81059,6 +81064,12 @@ the same frames on every target loads with Loading::Frames.
 - **`fn set_linger(&mut self, updates: u32)`**
   an asset nobody holds stays this many updates before it is unloaded (0, the default: the next update
   unloads it; a load of its path before then takes it again, without reading it anew)
+- **`fn set_drop_off_thread(&mut self, on: bool)`**
+  (GAME2 before wave 5) with Background loading, the value of an entry update unloads is dropped on a worker thread
+  (plat::task::spawn_blocking) instead of in update: a dense cell of game 2's town holds about 300 MB, and freeing it
+  took 35 ms of the frame that dropped it.  The entry itself goes as before (Change::Unloaded, its id and path free
+  again); only the memory comes back a little later.  false, the default: dropped in update; Frames always drops it
+  there
 - **`fn load(&mut self, path: &str) -> Handle<T>`**
   the asset of `path`: another handle of its entry while it lives, else a new entry that starts loading
 - **`fn insert(&mut self, name: &str, value: T) -> Handle<T>`**
@@ -81848,6 +81859,10 @@ ORIGIN_STEP: f64 = 512.0
 - **`fn params(&self) -> &StreamParams`**
 - **`fn set_params(&mut self, p: StreamParams)`**
   change the radii and budgets (they act from the next update)
+- **`fn set_drop_off_thread(&mut self, on: bool)`**
+  (GAME2 before wave 5) with Background loading, a dropped cell's data (its meshes and colliders, up to 300 MB for a
+  dense cell of game 2's town) is freed on a worker thread, not in the update that drops it (Assets::set_drop_off_thread;
+  false, the default: in update)
 - **`fn is_listed(&self, id: CellId) -> bool`**
   whether the pack lists a cell
 - **`fn update(&mut self, foci: &[Vec3]) -> Vec<CellEvent>`**
@@ -85754,7 +85769,9 @@ origin from lib/game's Origin (docs/GAMECORE.md "Zellen und Nachladen")
   cs.update(&streamer, &mut renderer, &mut scene)   once a frame: textures that finished go up (Renderer::add_texture_levels:
                       BC7 as it is on a renderer with compressed textures, else RGBA8 decoded on the loader's thread);
                       waiting cells whose textures are all up go into the scene: meshes (Renderer::add_mesh), the
-                      materials they need, one instance per instance of the cell at its cell's origin plus its place
+                      materials they need, one instance per instance of the cell at its cell's origin plus its place.
+                      (GAME2 before wave 5) With set_mesh_bytes_per_update the meshes go up over several updates, and
+                      the cell goes into the scene whole with the update of its last mesh
   follow(&origin, &mut scene)   the scene's origin where lib/game's Origin is (Scene::set_origin uploads every instance
                       once): the GPU's f32 positions relative to it, a cell's are exact (its origin and the drawing origin
                       are whole multiples of the cell's size and the step)
@@ -85814,6 +85831,14 @@ TEXTURES_PER_UPDATE: u32 = 4
   - `cells_up: u32`
   - `triangles_up: u64`
   - `failed: u32` -- textures that failed to load (their cells stay waiting)
+  - `meshes_up: u32` -- (GAME2 before wave 5) the last update: meshes put up and their bytes (vertices and indices as the renderer takes them);
+    cells whose meshes are partly up (they count as waiting)
+  - `mesh_bytes_up: u64`
+  - `uploading: u32`
+
+- **`fn mesh_bytes(m: &game::cellfile::CellMesh) -> u64`**
+  (GAME2 before wave 5) the bytes a cell's mesh takes on the renderer: 32 per vertex (render3d's vertex), its indices in 16
+  bits up to 65 536 vertices (an odd count padded), else 32 (Renderer::add_mesh)
 
 - **`struct CellScene`**
   the cells of a streamed world in a render3d scene (see the module header)
@@ -85829,6 +85854,22 @@ TEXTURES_PER_UPDATE: u32 = 4
   default: no limit but the count of set_textures_per_update).  A texture always goes when none has this update, so a
   large one is not held back: 4 textures of 1024 texels in one frame took 36 ms (docs/GAME2.md, wave 3a); a budget of
   one such texture spreads them over frames
+- **`fn set_mesh_bytes_per_update(&mut self, bytes: u64)`**
+  (GAME2 before wave 5) at most about this many bytes of meshes go up per update (mesh_bytes: vertices and indices as the
+  renderer takes them; 0, the default: a cell's meshes all in the update its textures are up).  A dense cell of the town
+  is 128 MB of vertices and indices, which took 107 ms in one frame (docs/GAMECORE.md "Kompakte Zellen"); with a budget
+  its meshes go up over several updates (cells partly up first, then the others in their ids' order), and the cell goes
+  into the scene whole (its materials, levels and instances) with the update that puts its last mesh up.  A mesh always
+  goes when none has this update, so a large one is not held back
+- **`fn reserve_meshes(&self, r: &mut Renderer, cells: usize) -> Result<()>`**
+  (GAME2 before wave 5) room in the renderer's mesh pools now for the `cells` largest cells of the pack at once (their
+  vertices; their indices in the 16-bit pool, where all but meshes over 65 536 vertices go: Renderer::reserve_meshes),
+  the pools then grow no more while those cells stream in (a doubling copies everything: 0.7 s at 1 GB).  A world of the
+  whole town of game 2 holds up to 28 cells around the figure, its 28 largest are 2.4 GB of vertices and indices
+- **`fn set_drop_off_thread(&mut self, on: bool)`**
+  (GAME2 before wave 5) with Background loading, the files of textures (and levels) no cell needs any more are freed on a
+  worker thread, not in the update that lets them go (lib/game's Assets::set_drop_off_thread; false, the default: in
+  the update): when the last cells of a part of the town go, hundreds of textures of 1.4 MB go at once
 - **`fn reserve_textures(&self, r: &mut Renderer, size: u32) -> Result<()>`**
   (GAME2 wave 4b) room for every texture of the pack in the renderer's arrays now, if they are all `size` texels square
   (the bake's --tex): the arrays grow once here instead of several times while cells stream in (Renderer::reserve_textures)
@@ -85843,6 +85884,8 @@ TEXTURES_PER_UPDATE: u32 = 4
 - **`fn cell_meshes(&self, id: CellId) -> &[MeshId]`**
   (GAME2 wave 4b) the meshes a shown cell put on the renderer, in the order of its file (its levels of detail among
   them); empty for a cell that is not shown
+- **`fn meshes_up(&self, id: CellId) -> usize`**
+  (GAME2 before wave 5) how many of a waiting cell's meshes are up (with a mesh budget; a shown cell: all of them)
 - **`fn instances(&self, id: CellId) -> &[InstanceId]`**
   the instances of a shown cell
 - **`fn texture(&self, t: u32) -> Option<TextureId>`**

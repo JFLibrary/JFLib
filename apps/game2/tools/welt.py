@@ -9,6 +9,11 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
   python apps/game2/tools/welt.py --neu           bake again even when nothing changed
   python apps/game2/tools/welt.py --link          only the link build/<target>/game2-welt to the bake (python3 in WSL
                                                   for the Linux build's: build/linux/game2-welt)
+  python apps/game2/tools/welt.py --stadt         (before wave 5, S22) the whole town and the hamlet as one world instead of
+                                                  the market quarter, into build/game2-stadt (the game: game2 --welt
+                                                  build/game2-stadt); --nur "I,K;I,K" only these cells, --stufen with the
+                                                  cells' levels of detail (modeltool --zellen --stufen)
+  python apps/game2/tools/welt.py --modeltool EXE another modeltool (a copy: the town bakes for hours)
 
 First it runs apps/game2/content/spiel/lage.jfs: the style sample and the town hall built as the town builds them
 (content/stadt/stadt_bau.jfs on GameCAD's plan, content/stadt/citymap.jfs), their anchors unrounded, the workshop's frame
@@ -31,7 +36,18 @@ or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a juncti
 The bake is deterministic (modeltool runs JFScript with software floats; the cells' bytes are the same on every run and
 system: "zellen checksum=" in welt.txt).  It takes about 5 minutes with a development build of modeltool (the market's
 script 3 of them, the textures' BC7 1), 2 with a release build (town 2's market, 09.12.2026: 6 minutes with a release build).  Nothing changed since the last bake (the content's files,
-modeltool's program, the options): it says so and stops."""
+modeltool's program, the options): it says so and stops.
+
+--stadt (before wave 5, S22): welt/ holds every cell of the town and of the hamlet Erlenried (the 72 cells of
+content/stadt/stadt_zellen.py's list, rows from north to south, west to east), one run of modeltool per cell into one
+world.pack: content/welt/zelle.jfs builds what the cell owns as stadt.jfs builds it (a house by the middle of its front,
+its ground, its courtyards, trees, furniture, rails), --eine-zelle puts all of it into that cell (cut by the parts' centres,
+the courtyards and rear walls that reach into the next cell were lost: no other run builds them), --umgebung
+content/welt/umgebung.jfs gives the neighbours' ground for the collision's edges at the borders, --anhaengen adds the cell
+to the world (materials and textures found by their content; a texture the world has by its source is not encoded again:
+quellen.txt).  "zellen checksum=" is then BLAKE2b (64 bits) over every file of welt/ (paths sorted).  The workshop, the figure, the car
+and the anchors (lage.jfs) are the quarter's.  The market's four cells are the town's then (all of their houses, not only
+those on the market)."""
 import hashlib
 import re
 import shutil
@@ -54,7 +70,7 @@ def arg(name, default=None):
     return default
 
 
-def run(args, log):
+def run(args, log, quiet=False):
     t0 = time.time()
     r = subprocess.run([str(a) for a in args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     out = r.stdout + (r.stderr if r.returncode != 0 else "")
@@ -62,8 +78,65 @@ def run(args, log):
     if r.returncode != 0:
         sys.stdout.write(out)
         raise SystemExit(f"failed ({r.returncode}): {' '.join(str(a) for a in args)}")
-    print(f"  {Path(str(args[1])).name}: {time.time() - t0:.0f} s")
+    if not quiet:
+        print(f"  {Path(str(args[1])).name}: {time.time() - t0:.0f} s", flush=True)
     return out
+
+
+def town_cells():
+    """the cells of the town and its hamlets as content/stadt/stadt_zellen.py lists them: (name, i, k), rows from north to
+    south, west to east"""
+    sys.path.insert(0, str(CONTENT / "stadt"))
+    import stadt_zellen  # noqa: E402 (the town's own list)
+    cells = []
+    for name, (i0, k0, i1, k1) in stadt_zellen.blocks():
+        for k in range(k0, k1 + 1):
+            for i in range(i0, i1 + 1):
+                cells.append((name, i, k))
+    return cells
+
+
+def hash_dir(folder):
+    """BLAKE2b (64 bits) over every file of a folder: its path (relative, '/', with its length) and bytes, paths sorted ->
+    (hex, files, bytes)"""
+    h = hashlib.blake2b(digest_size=8)
+    n = size = 0
+    for f in sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()):
+        b = (folder / f).read_bytes()
+        h.update(len(f).to_bytes(4, "little") + f.encode() + len(b).to_bytes(8, "little"))
+        h.update(b)
+        n += 1
+        size += len(b)
+    return h.hexdigest(), n, size
+
+
+def bake_town(modeltool, out, tex, bc7, log, only=None, stufen=False):
+    """the whole town into out/welt, a run of modeltool per cell (see the module's text) -> the "zellen checksum=" line"""
+    welt = out / "welt"
+    cells = [c for c in town_cells() if only is None or (c[1], c[2]) in only]
+    t_all = time.time()
+    rows = []
+    for n, (name, i, k) in enumerate(cells):
+        t0 = time.time()
+        args = [modeltool, CONTENT / "welt" / "zelle.jfs", "--param", f"i={i}", "--param", f"k={k}", "--zellen", welt, "--anhaengen",
+                "--eine-zelle", f"{i},{k}", "--umgebung", CONTENT / "welt" / "umgebung.jfs", "--tex", tex, "--bc7", bc7] + (["--stufen"] if stufen else [])
+        o = run(args, log, quiet=True)
+        m = re.search(rf"Zelle +{i} +{k}: +(\d+) Instanzen, +(\d+) Dreiecke, Kollision +\d+, +([\d.]+) MB", o)
+        a = re.search(r"angehängt: .*?Texturen \((\d+) gleich, (\d+) neu\)", o)
+        kn = re.search(r"(\d+) Texturen hatte die Welt schon", o)
+        row = (name, i, k, int(m.group(1)) if m else 0, int(m.group(2)) if m else 0, float(m.group(3)) if m else 0.0,
+               int(a.group(2)) if a else -1, int(kn.group(1)) if kn else 0, time.time() - t0)
+        rows.append(row)
+        print(f"  {n + 1}/{len(cells)} {name} {i},{k}: {row[3]} Instanzen, {row[4]} Dreiecke, {row[5]:.2f} MB, Texturen neu {row[6]}, "
+              f"nach der Quelle {row[7]}; {row[8]:.0f} s", flush=True)
+    summe, files, size = hash_dir(welt)
+    tex_mb = sum(p.stat().st_size for p in (welt / "tex").glob("*.ktx2")) / 1e6
+    cell_mb = sum(p.stat().st_size for p in (welt / "cells").glob("*")) / 1e6
+    print(f"  die Stadt: {len(rows)} Zellen, {sum(r[3] for r in rows)} Instanzen, {sum(r[4] for r in rows)} Dreiecke; Zellen {cell_mb:.1f} MB, "
+          f"Texturen {tex_mb:.1f} MB ({len(list((welt / 'tex').glob('*.ktx2')))}), {files} Dateien, {size / 1e6:.1f} MB; {time.time() - t_all:.0f} s", flush=True)
+    (out / "stadt_zellen.txt").write_text("Zelle\tInstanzen\tDreiecke\tMB\tTexturen neu\tnach der Quelle\tSekunden\n" +
+                                          "".join(f"{r[0]} {r[1]},{r[2]}\t{r[3]}\t{r[4]}\t{r[5]:.2f}\t{r[6]}\t{r[7]}\t{r[8]:.0f}\n" for r in rows), encoding="utf-8")
+    return f"zellen checksum={summe}"
 
 
 def stamp(modeltool, options):
@@ -114,24 +187,35 @@ def main():
         return
     release = "--release" in sys.argv
     modeltool = (ROOT / "build" / "release" / TARGET if release else ROOT / "build" / TARGET) / ("modeltool" + EXE)
+    # ((before wave 5) --modeltool EXE: another program, e.g. a copy, so that modeltool can be built while the town bakes)
+    if arg("--modeltool"):
+        modeltool = Path(arg("--modeltool")).resolve()
     if not modeltool.exists():
         cmd = [sys.executable, "-u", "build_rs.py", "app", "modeltool", "--target", TARGET] + (["--release"] if release else [])
         subprocess.run(cmd, cwd=ROOT, check=True)
-    out = Path(arg("--out", ROOT / "build" / "game2-welt"))
+    stadt = "--stadt" in sys.argv
+    out = Path(arg("--out", ROOT / "build" / ("game2-stadt" if stadt else "game2-welt")))
     tex = arg("--tex", "1024")
     bc7 = arg("--bc7", "normal")
     options = [f"tex={tex}", f"bc7={bc7}"]
+    only = None
+    if stadt:
+        # (before wave 5) the whole town; --nur "I,K;I,K": only these cells (a trial), --stufen: with levels of detail
+        if arg("--nur"):
+            only = [tuple(int(x) for x in z.split(",")) for z in arg("--nur").split(";") if z]
+        options += ["stadt"] + ([f"nur={arg('--nur')}"] if only else []) + (["stufen"] if "--stufen" in sys.argv else [])
     st = stamp(modeltool, options)
     manifest = out / "welt.txt"
     if manifest.exists() and "--neu" not in sys.argv:
         for line in manifest.read_text(encoding="utf-8").splitlines():
             if line == f"stempel {st}":
                 print(f"{out}: nichts geändert (python apps/game2/tools/welt.py --neu backt neu)")
-                link(out)
+                if not stadt:
+                    link(out)
                 return
     out.mkdir(parents=True, exist_ok=True)
     log = []
-    print(f"die Welt von Spiel 2 nach {out} (modeltool: {modeltool.relative_to(ROOT)})")
+    print(f"die Welt von Spiel 2 nach {out} (modeltool: {modeltool})", flush=True)
     # the workshop's frame in the town: orte.jfs must have it (lage.jfs stops with the lines that belong there)
     lage = run([modeltool, CONTENT / "spiel" / "lage.jfs", "--no-images", "--force", "--out", ROOT / "build" / "game2-lage"], log)
     for l in lage.splitlines():
@@ -140,8 +224,11 @@ def main():
     # (the cells of an earlier bake go: a moved town has other cells)
     if (out / "welt").exists():
         shutil.rmtree(out / "welt")
-    zellen = run([modeltool, CONTENT / "stadt" / "markt.jfs", "--zellen", out / "welt", "--tex", tex, "--bc7", bc7], log)
-    summe = next((l.strip() for l in zellen.splitlines() if "zellen checksum=" in l), "zellen checksum=?")
+    if stadt:
+        summe = bake_town(modeltool, out, tex, bc7, log, only, "--stufen" in sys.argv)
+    else:
+        zellen = run([modeltool, CONTENT / "stadt" / "markt.jfs", "--zellen", out / "welt", "--tex", tex, "--bc7", bc7], log)
+        summe = next((l.strip() for l in zellen.splitlines() if "zellen checksum=" in l), "zellen checksum=?")
     # the anchors of the town as lage.jfs printed them ("Anker NAME: x y z Gier g", unrounded)
     anker = []
     for l in lage.splitlines():
@@ -162,7 +249,9 @@ def main():
     manifest.write_text("\n".join(lines) + "\n", encoding="utf-8")
     (out / "welt.log").write_text("\n".join(log), encoding="utf-8")
     print("\n".join(lines[1:]))
-    link(out)
+    # (the whole town is not the game's world unless asked for: game2 --welt build/game2-stadt)
+    if not stadt:
+        link(out)
 
 
 if __name__ == "__main__":

@@ -466,6 +466,13 @@ impl Streamer {
         }
     }
 
+    /// (GAME2 before wave 5) with Background loading, a dropped cell's data (its meshes and colliders, up to 300 MB for a
+    /// dense cell of game 2's town) is freed on a worker thread, not in the update that drops it (Assets::set_drop_off_thread;
+    /// false, the default: in update)
+    pub fn set_drop_off_thread(&mut self, on: bool) {
+        self.assets.set_drop_off_thread(on);
+    }
+
     /// whether the pack lists a cell
     pub fn is_listed(&self, id: CellId) -> bool {
         self.listed.contains_key(&id)

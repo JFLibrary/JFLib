@@ -544,3 +544,34 @@ modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind
 | File | What it is |
 |---|---|
 | `src/host.rs` (`steps_map`), `src/selftest_stadt.rs` (`transform_steps`) | (game 2 before wave 5) `m.transform`: several maps in one step; its checks |
+
+## The whole town as one world (game 2 before wave 5, S22)
+
+```sh
+modeltool apps/game2/content/welt/zelle.jfs --param i=-4 --param k=-1 --zellen OUT --anhaengen \
+          --eine-zelle -4,-1 --umgebung apps/game2/content/welt/umgebung.jfs     # one cell of the town into a world
+python apps/game2/tools/welt.py --stadt --release        # all 72 cells of the town and the hamlet (build/game2-stadt)
+modeltool --zellen OUT --zeigen DIR --flug X,Y,Z:X,Y,Z --laden 260,380 --bilder 4200 --meshes-je-bild 8000000 --no-pictures
+```
+
+- **One cell per run** (`--eine-zelle X,Z`): every primitive of the run goes into that cell, wherever its centre lies. A
+  cell's run builds what the cell owns (a house by the middle of its front); its courtyard and rear walls can reach 25 m
+  into the next square. Cut by centres with `--nur-zellen`, those parts were dropped and no other run built them (the run
+  of -4,-1 lost 155 000 triangles in -5,-1 that way).
+- **Context for the edges** (`--umgebung FILE.jfs`): a second script with the same parameters whose triangles count for the
+  collision's active edges only and are not written (the neighbours' ground, bridges and rails): an edge on a cell's
+  border stays flat as inside one mesh. The bake prints the collision's edges on the cells' borders and how many are active.
+- **Textures by their source** (`quellen.txt` beside `world.pack`, not one of the world's files): per texture the hash of
+  its file and of its levels with the encoder's level; appending, a texture whose source the world has is not encoded
+  again and a world texture with another file hash is not read to compare. The world's bytes are the same with and without.
+- **Streaming** (`--zeigen`): `--meshes-je-bild N` puts at most N bytes of meshes up per frame
+  (`CellScene::set_mesh_bytes_per_update`), `--nebenher-freigeben` frees dropped cells and textures on a worker thread
+  (`set_drop_off_thread`), `--meshes-reservieren N` makes room in the mesh pools for the N largest cells first
+  (`CellScene::reserve_meshes`), `--laden R,V` loads within R metres and drops beyond V, `--bilder N` sets the flight's frames;
+  the flight prints the streaming's own time per frame (median, 95 and 99 %, the most, ms per MB of meshes), the most bytes of
+  meshes in a frame, the parts of the worst frame and of the worst frame that dropped a cell, the frames over 16.7 and 33.3 ms,
+  the most memory the live cells held and the most textures up.
+
+| File | What it is |
+|---|---|
+| `apps/game2/content/welt/zelle.jfs`, `umgebung.jfs` | (game 2 before wave 5) a cell of the town to bake, its neighbours' ground for the edges |
