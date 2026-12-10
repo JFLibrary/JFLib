@@ -24,7 +24,7 @@ Stadt flach auf y = 0, der Fluss 2 m tief in sie eingeschnitten.
 | Datei | Was |
 | --- | --- |
 | `citymap.jfs` | **der Plan**: GameCADs Export des Entwurfs 2 (erzeugt, nicht ändern) |
-| `stadtplan.jfs` | liest den Plan: Zellen, Bereiche, Wege nach Nummer, die Lage eines Bauplatzes, aus einer Parzelle die Eingabe der Grammatik (Nutzung, Geschosse, Bauweise, Dach, Name, Waren, Hausnummer, Nachbarn, Ecken, Straßenschilder; an Biegungen rücken Häuser ein, damit Traufen frei bleiben) |
+| `stadtplan.jfs` | der Name der Stadt (`NAME`, „Gerbersheim", S30); liest den Plan: Zellen, Bereiche, Wege nach Nummer, die Lage eines Bauplatzes, aus einer Parzelle die Eingabe der Grammatik (Nutzung, Geschosse, Bauweise, Dach, Name, Waren, Hausnummer, Nachbarn, Ecken, Straßenschilder; an Biegungen rücken Häuser ein, damit Traufen frei bleiben) |
 | `stadt_bau.jfs` | baut einen Bereich der Stadt: den Boden seiner Zellen, die Häuser auf ihren Bauplätzen, Zwickel zwischen Häusern an Biegungen, die Stilprobe an ihrer Ecke, Straßenbahn (Schienen, Draht, Masten, Haltestellen), Straßenmöbel und Bäume der Punkte, Sonderbauten, Brücken, die Räume hinter Türen; zählt je Zelle Instanzen und Dreiecke; nennt die Anker |
 | `boden.jfs` | der Boden je Zelle aus dem Export: Platten nach Art auf ihren Höhen, Bordsteine mit Rinne und Gullys, Ufermauern mit Kante, Wasser und Sohle |
 | `markt.jfs` | **die kleine Szene**: das Marktviertel aus dem Plan (der Boden von vier Zellen, die Häuser am Markt), die Szene der Prüfungen und der dritten Prüfsumme |
@@ -48,6 +48,7 @@ Stadt flach auf y = 0, der Fluss 2 m tief in sie eingeschnitten.
 | `zufall.jfs` | ein Zufallsstrom aus einem Samen, nur ganze Zahlen: bitgleich auf allen Zielen |
 | `haus_einzeln.jfs` | ein Haus der Grammatik allein, aus Parametern |
 | `reihe.jfs` | eine Reihe von Häusern Wand an Wand mit zufälligen Breiten |
+| `maueranker.jfs` | (vor Welle 5, S29) die drei Formen der Maueranker an Beispielen: je Form ein hohes Haus zwischen zwei niedrigen Nachbarn (Putz, Fachwerk, Backstein), die Passung, Nahbilder jeder Form aus drei Richtungen |
 | `importe.txt` | erlaubt den Skripten dieses Ordners, Module aus `../stilprobe` und `../pflanzen` zu laden (modeltool, `run.rs`: `SHARED_FILE`) |
 
 **Die Stilprobe bleibt, wie sie ist.** Die Stadt lädt ihre Module (`haus_teile.jfs`, `material.jfs`, `eckhaus_bau.jfs`,
@@ -75,7 +76,13 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   verputzt, hat eine Abdeckung auf den Kanten des Giebels und, wo ein Feld von 2 x 2 m frei bleibt, auf etwa jeder zweiten
   Brandwand (aus dem Samen des Hauses) eine gemalte Reklame, höchstens eine je Wand (vor Welle 5, S24: sie bleiben etwas
   Besonderes; erfundene Waren und Namen, `haus.REKLAMEN`; keine echten Marken); die übrige freie Wand trägt Maueranker an
-  den Balkenlagen (Splinte aus Flacheisen alle 1,8 m an den Böden der Geschosse, der Traufe und im Giebel alle 2,2 m). Die
+  den Balkenlagen (alle 1,8 m an den Böden der Geschosse, der Traufe und im Giebel alle 2,2 m). Vor Welle 5 (S29) nimmt jedes
+  Haus nach seinem Samen eine von drei geschmiedeten Formen (`haus.anker_form`, `plan().anker`, die Vorgabe `anker`), auf
+  beiden Seiten dieselbe: den Splint aus Flacheisen (80 cm), den S-Anker (ein S aus Flacheisen, 57 cm hoch, in der Mitte
+  das Auge des Zugankers mit seinem Ende) oder den X-Anker (zwei gekreuzte Flacheisen von 62 cm auf einer Platte über Eck,
+  darauf die Mutter); jede Form sucht so viel freie Wand, wie sie braucht, und liegt mit dem Rücken 5 mm im Putz (im
+  Giebel, wo der Körper unter dem Dach 1 cm hinter der Grenze steht, 3 mm in ihm). Die Brandwand ist auch bei Fachwerkhäusern
+  verputzt: kein Anker liegt auf einem Balken. `bauen()` meldet jeden Anker in `info.anker` (Form, Mitte, Richtung). Die
   Rückseiten haben Fenster in gleichem Abstand, Giebel aus Putz Reihen von Luken, Zwickel an einer Straße ein Hoftor und je
   Geschoss ein Fenster, das Rathaus Fenster auch unten an den Seiten und hinten und Tafeln für Bekanntmachungen in der
   Laube, die Kalmemühle Fenster unten ringsum (rechts nicht hinter dem Rad); hohe Giebel aus Fachwerk weitere Kehlriegel
@@ -215,7 +222,19 @@ Farben, ob die Art Versalien will und ob ein Text auf zwei Zeilen gehen darf. Di
 Werkstätten: gemalt, dunkel auf hell; der Uhrmacher: zwei Felder links und rechts der Uhr), **Inter SemiBold** auf Emaille
 (Straßenschilder und Hausnummern weiß auf dunkelblau mit weißem Rahmen und runden Ecken, die Fahne der Haltestelle blau
 auf weiß, beidseitig, „HALTESTELLE“ in Versalien). Die Schreibung bleibt, wie sie im Plan steht (echtes ß, Umlaute, „“,
-& . - und Ziffern); nur der Kopf der Haltestelle ist in Versalien (dann ß als SS, wie 1912).
+& . - und Ziffern); nur der Kopf der Haltestelle und der Name am Bahnhof sind in Versalien (dann ß als SS, wie 1912).
+
+**Der Name der Stadt am Bahnhof** (vor Welle 5, S30; `stadtplan.NAME`, „Gerbersheim"), wo Empfangsgebäude um 1910 ihn
+trugen: zum Platz ein Fries aus gelbem Sandstein über den drei Türen der Halle (Art `bahnhof`: 11,5 x 0,84 m, von der
+äußeren Kante des Gewändes der linken bis zu der der rechten Tür, unten 15 cm über den Schlusssteinen, oben trägt er die
+Sohlbänke der Bogenfenster), darauf erhabene Versalien aus Gusseisen in DejaVu Serif Bold, 43 cm hoch, 2,5 cm tief und
+gefast, weit gesperrt wie eine Inschrift (320 Tausendstel); dunkel auf dem hellen Stein ist er vom Platz aus auch im
+Schatten des Morgens zu lesen. Am Bahnsteig zwei Tafeln aus weißer Emaille (Art `bahnsteig`: 0,6 m hoch, so breit wie der
+Name, schwarz und beidseitig beschriftet, Inter SemiBold in Versalien, ein schwarzer Rahmen), an zwei Flacheisen unter dem
+Träger des Bahnsteigdachs in den Feldern links und rechts der mittleren Säule, die Unterkante 3,25 m über dem Bahnsteig: aus
+dem Zug und vom Bahnsteig zu lesen (die Wand der Halle über dem Dach sieht man von unter ihm nicht). Dabei gefunden: das Dach
+des Bahnsteigs lag seit Welle 4c gespiegelt im Gebäude (über dem Bahnsteig standen nur Säulen und Träger); jetzt deckt es
+ihn. Sonst nennt kein Inhalt die Stadt beim Namen; wer es tut, nimmt `stadtplan.NAME`.
 
 Ein Text, der zu lang ist, wird eingepasst: (1) enger gesperrt bis zum kleinsten Wert der Art, (2) kleiner gesetzt bis zu
 ihrem kleinsten Anteil, (3) auf zwei Zeilen, wo die Art es erlaubt (Läden), sonst (4) bricht der Bau mit einer Meldung ab.
@@ -241,6 +260,8 @@ build/win/modeltool.exe apps/game2/content/stadt/einzelstueck.jfs --param art=ch
 build/win/modeltool.exe apps/game2/content/stadt/markt.jfs --pruefen --no-images  # dazu die Liste und der Prüfbogen
 build/win/modeltool.exe apps/game2/content/stadt/haus_einzeln.jfs --param samen=17 --param breite=9.5 --param ecke=rechts --cameras
 build/win/modeltool.exe apps/game2/content/stadt/reihe.jfs --param samen=3 --no-images   # acht Häuser Wand an Wand
+build/release/win/modeltool.exe apps/game2/content/stadt/maueranker.jfs --pruefen --cameras --out OUT   # die Maueranker nah
+build/release/win/modeltool.exe --szene apps/game2/content/stadt/einzelstueck.jfs --param art=station --out OUT --light morgen,abend   # der Name am Bahnhof
 build/win/modeltool.exe --test stadt                                               # die Gruppe stadt (eingebaut, auch im Browser)
 build/win/modeltool.exe apps/game2/content/stadt/schilder.jfs --pruefen           # jede Art von Schild, streng geprüft
 build/win/modeltool.exe --test schrift                                             # Schrift, Flächen, die Arten der Schilder

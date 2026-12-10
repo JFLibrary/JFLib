@@ -408,7 +408,9 @@ houses, streets, the tram, street furniture and the market quarter as a scene sc
 - **Checks.** The group `stadt` of `--check` (`src/selftest_stadt.rs`, the scripts built in by `src/stadt.rs`, so they run
   on every target): the quarter builds with what its plan says, closed, outward, within its budget, the reserved parcels
   empty, and the fit check finds nothing; eight houses of the grammar over its kinds and two rows of eight wall to wall
-  build and fit. `--checksum` prints a third line, `modeltool stadt checksum=... results=...` (the quarter's parts), the
+  build and fit; (before wave 5, S29, S30) the wall anchors in each of their three forms (`maueranker.jfs`) are placed and fit,
+  the station carries the town's name on its frieze and on two boards, its platform roof over the platform. `--checksum`
+  prints a third line, `modeltool stadt checksum=... results=...` (the quarter's parts), the
   first two unchanged. In the suite: `tests/stadt.uis` (the group) and `tests/stadt_passung.uis` (the quarter from its
   file with `model.expect_fit`).
 - **Limits.** A run may make 24 million triangles in all its meshes, intermediate ones included (4 million before wave

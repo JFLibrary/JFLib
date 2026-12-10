@@ -11,6 +11,8 @@
 // two houses on a pavement a bare one found on each of its four sides, one with frames all round not; an exception and the
 // area of --waende-bereich leave the bare one out.  The market quarter has yards behind its houses, the anchor auto_onkel
 // (the plan's marker at the uncle's car) and the stop's anchor on the market's paving.
+// (before wave 5, S29, S30) The wall anchors in each of their three forms (maueranker.jfs) are placed and fit; the station
+// carries the town's name on its frieze and on two boards under the platform's roof, and the roof covers the platform.
 
 use alloc::format;
 use alloc::string::String;
@@ -248,6 +250,18 @@ pub fn stadt(c: &mut Ctx) {
     if c.quick {
         return;
     }
+    // (before wave 5, S29) the wall anchors: every form placed on the free fire walls of its tall house, and they fit (on
+    // the wall, not floating, not in a window or on a beam)
+    let (mn, ms) = crate::stadt::MAUERANKER;
+    let r = bauen(mn, ms, &[]);
+    if c.check(r.ok(), || format!("maueranker.jfs: {}", erster(&r))) {
+        for (form, art) in [("splint", "putz"), ("s", "fachwerk"), ("x", "backstein")] {
+            let k = zahl(&r.output, &format!("Maueranker {form} am Haus aus {art}:"));
+            c.check(k.is_some_and(|k| k >= 4), || format!("maueranker.jfs: {k:?} anchors of the form {form}"));
+        }
+        let o = crate::fitrun::check(&r.model, &crate::fit::Rules::default());
+        c.check(o.findings.is_empty(), || format!("maueranker.jfs: fit: {}", crate::fitrun::console(&r.model, &o, 5)));
+    }
     let (en, es) = crate::stadt::EINZEL;
     for (art, anker) in [("town_hall", "rathaus_portal"), ("church", "kirche_suedportal"), ("station", "bahnhof_eingang"), ("bridge", "bruecke_63"), ("footbridge", "bruecke_1155"), ("mill", "muehle_tuer")] {
         let r = bauen(en, es, &[(String::from("art"), String::from(art))]);
@@ -259,6 +273,16 @@ pub fn stadt(c: &mut Ctx) {
         c.check(a.ok(), || format!("einzelstueck.jfs {art}: {:?}", crate::run::findings(&r.model, &a)));
         let o = crate::fitrun::check(&r.model, &crate::fit::Rules::default());
         c.check(o.findings.is_empty(), || format!("einzelstueck.jfs {art}: fit: {}", crate::fitrun::console(&r.model, &o, 5)));
+        // (before wave 5, S30) the station's name: the frieze (its line in the output), two boards on the platform, the
+        // platform's roof over the platform's anchor (until then it lay mirrored inside the building)
+        if art == "station" {
+            c.check(r.output.contains("Bahnhof: der Fries „GERBERSHEIM“"), || String::from("einzelstueck.jfs station: no frieze with the town's name"));
+            let n = |s: &str| r.model.parts.iter().filter(|p| p.name == s).count();
+            c.check(n("bahnhof fries") == 1 && n("bahnhof schild") == 2 && n("bahnhof halter") == 2, || format!("einzelstueck.jfs station: frieze {}, boards {}, hangers {}", n("bahnhof fries"), n("bahnhof schild"), n("bahnhof halter")));
+            let anker = r.output.lines().find_map(|l| l.trim().strip_prefix("Anker bahnhof_bahnsteig: ")).map(|t| t.split(' ').filter_map(|v| v.parse::<f64>().ok()).collect::<Vec<f64>>());
+            let dach = r.model.parts.iter().find(|p| p.name == "bahnhof bahnsteigdach").and_then(|p| p.mesh.bounds());
+            c.check(matches!((&anker, &dach), (Some(a), Some(d)) if a.len() >= 3 && d.min.x <= a[0] && a[0] <= d.max.x && d.min.z <= a[2] && a[2] <= d.max.z && d.min.y > 3.5), || format!("einzelstueck.jfs station: the platform's roof {dach:?} is not over the platform's anchor {anker:?}"));
+        }
         // (before wave 5, S25) the church and the station alone, seen from all around on their ground: no bare wall
         if art == "church" || art == "station" {
             if let Ok(rules) = crate::walls::parse(crate::stadt::WAENDE.1) {
