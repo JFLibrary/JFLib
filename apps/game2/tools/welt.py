@@ -141,12 +141,12 @@ def bake_town(modeltool, out, tex, bc7, log, only=None, stufen=False):
 
 def stamp(modeltool, options):
     """the inputs of the bake: the town's and the style sample's scripts, the workshop with the places it reads, the
-    folder's imports (not the gait, the story, the motion check's script or the driver's probe: the bake does not read
-    them)"""
+    folder's imports (not the gait, the story, the motion check's script, the driver's probe or the driver's pose
+    (fahrer.jfs, the game reads it): the bake does not read them)"""
     h = hashlib.sha256()
     spiel = CONTENT / "spiel"
     for f in sorted(CONTENT.rglob("*")):
-        if f.parent == spiel / "geschichte" or f.name in ("gang.jfs", "figur_gang.jfs", "fahrer_probe.jfs"):
+        if f.parent == spiel / "geschichte" or f.name in ("gang.jfs", "figur_gang.jfs", "fahrer_probe.jfs", "fahrer.jfs"):
             continue
         if f.is_file() and f.suffix in (".jfs", ".txt"):
             h.update(f.relative_to(ROOT).as_posix().encode())
