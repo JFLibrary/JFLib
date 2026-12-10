@@ -133,8 +133,12 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   55 % (Obstbäume 60 %); der Stamm mit seinem Wurzelanlauf frei von Bordsteinen und Ufern. Bäume, die so keinen Platz
   haben oder auf Fahrbahn, Gleis oder Wasser stünden, baut die Stadt nicht und nennt sie im Lauf (Nummer, Ort, was
   fehlt); im Plan zu verschieben.
-- **Sonderbauten** (`einzel.jfs`): Rathaus am Markt, Stadtkirche St. Martin am Kirchplatz, Bahnhof mit Bahnsteig und zwei
-  Gleisen, Kalmemühle am Mühlgraben, Brücken (die Alte Brücke über die Kalme, der Steg des Mühlwegs aus Stein, zwei Stege
+- **Sonderbauten** (`einzel.jfs`): Rathaus am Markt, Stadtkirche St. Martin am Kirchplatz (vor Welle 5, S25: Kaff- und
+  Traufgesimse, Wimperge über den Portalen, Fenster an den Enden des Schiffs, im Norden und im Schluss des Chors; am Turm
+  Fenster in die Halle, ein Gurtgesims, Blendnischen mit Lichtschlitzen, Nischen neben den Uhren; im Ostgiebel eine
+  gestaffelte Blendarkade und ein Okulus), Bahnhof mit Bahnsteig und zwei Gleisen (vor Welle 5, S25: die Flügel mit sechs
+  Achsen ringsum, Fenster in den Flanken der Halle über den Flügeln, zum Bahnsteig Fenster neben den Türen und Bogenfenster
+  über seinem Dach), Kalmemühle am Mühlgraben, Brücken (die Alte Brücke über die Kalme, der Steg des Mühlwegs aus Stein, zwei Stege
   aus Holz über den Mühlgraben). Noch nicht gebaut: das Schloß (sein Platz bleibt frei, der Hügel kommt mit GC5), die
   Lateinschule, die Post, die Tore.
 
@@ -254,8 +258,9 @@ steht, sieht man nicht: die Stadt deckt sie bis 0,65 m); gesehen, wo ein waagrec
 (gerade und bis 75 Grad zur Seite) über öffentlichen Boden geht, bevor er auf etwas trifft (Bäume, Masten, Laternen und
 Draht verdecken nichts), bis 20 m weit. Ein Lauf einer Zelle baut die Häuser bis 25 m um sie als Hüllen dazu (`--param
 rand=25`), damit die Häuser am Rand nicht frei stehen; Befunde zählen nur in der Zelle (`--waende-bereich`). Ausnahmen
-stehen mit ihrem Grund in `waende.txt`: die Stadtkirche und der Bahnhof (Einzelstücke von Welle 4c, ihre Gliederung kommt
-mit ihrer Überarbeitung). `stadt_zellen.py` fährt die Prüfung über alle Zellen; das Ziel ist 0 Befunde je Zelle.
+stünden mit ihrem Grund in `waende.txt`; seit vor Welle 5 (S25) gibt es keine mehr (bis dahin die Stadtkirche und der
+Bahnhof). `stadt_zellen.py` fährt die Prüfung über alle Zellen; das Ziel ist 0 Befunde je Zelle; seine Tabelle nennt je
+Zelle auch die Dreiecke mit Zwischenständen (die Grenze eines Laufs).
 
 **Die Bilder** im Bild von Spiel 2 (das Licht, die Belichtung, die Farbkorrektur und die Verdeckung der Stilprobe,
 `sample_look.rs`):

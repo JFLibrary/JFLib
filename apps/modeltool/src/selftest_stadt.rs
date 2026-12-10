@@ -40,7 +40,8 @@ fn zahl(out: &str, what: &str) -> Option<u64> {
 fn waende(c: &mut Ctx) {
     let (_, text) = crate::stadt::WAENDE;
     let town = crate::walls::parse(text);
-    c.check(town.as_ref().is_ok_and(|r| r.side == 2.5 && r.wall.iter().any(|w| w == "zwickel") && r.except.len() == 2), || format!("waende.txt: {:?}", town.as_ref().err()));
+    // (before wave 5, S25: the church and the station are articulated and checked like every house: no exceptions left)
+    c.check(town.as_ref().is_ok_and(|r| r.side == 2.5 && r.wall.iter().any(|w| w == "zwickel") && r.wall.iter().any(|w| w == "kirche dachraum") && r.except.is_empty()), || format!("waende.txt: {:?}", town.as_ref().err()));
     for bad in ["seite zwei\nwand a\noeffentlich b", "wand a\noeffentlich b\nausnahme a", "wand a", "wand a\noeffentlich b\nfenster c", "seite 0.5\nraster 0.25\nwand a\noeffentlich b"] {
         c.check(crate::walls::parse(bad).is_err(), || format!("walls: the rules {bad:?} were taken"));
     }
@@ -258,5 +259,12 @@ pub fn stadt(c: &mut Ctx) {
         c.check(a.ok(), || format!("einzelstueck.jfs {art}: {:?}", crate::run::findings(&r.model, &a)));
         let o = crate::fitrun::check(&r.model, &crate::fit::Rules::default());
         c.check(o.findings.is_empty(), || format!("einzelstueck.jfs {art}: fit: {}", crate::fitrun::console(&r.model, &o, 5)));
+        // (before wave 5, S25) the church and the station alone, seen from all around on their ground: no bare wall
+        if art == "church" || art == "station" {
+            if let Ok(rules) = crate::walls::parse(crate::stadt::WAENDE.1) {
+                let w = crate::walls::check(&r.model, &rules);
+                c.check(w.findings.is_empty(), || format!("einzelstueck.jfs {art}: bare walls: {}", crate::walls::console(&w, &rules, 5)));
+            }
+        }
     }
 }
