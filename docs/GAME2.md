@@ -37,6 +37,10 @@ Vom Nutzer am 05.12.2026:
 | S25 | (10.12.2026) Stadtkirche und Bahnhof bleiben vorerst von der Prüfung der kahlen Wände ausgenommen; ihre **Gliederung** (Gesimse, Blenden und Schlitze am Turm, Fenster in den Flanken der Halle) kommt in Welle 5, danach fällt die Ausnahme. |
 | S26 | (10.12.2026) Die **schwebende Linie** über dem Markt (rechts in den Bildern vom Rathaus, seit Welle 4; vermutlich ein Stück Oberleitung ohne Masten am Rand des gebackenen Viertels) wird zu Beginn von Welle 5 geklärt und behoben. |
 | S27 | (10.12.2026, zum Fahrer der Vorrunde) Das Lenkrad bleibt 55 Grad geneigt; die vordere Lehne über der Karosserie ist in Ordnung; 40 Grad Einschlag am Lenkrad reichen. **Ein- und Aussteigen** mit sich öffnenden Türen wird eine eigene Runde. |
+| S28 | (10.12.2026, nach der Vorrunde) Die Kamera des Bilds `markt_rathaus` dreht sich, bis der Mast am rechten Rand ganz im Bild oder ganz draußen steht; der innere Daumen des Fahrers liegt auf dem Kranz des Lenkrads. |
+| S29 | (10.12.2026) **Maueranker** gemischt: jedes Haus bekommt nach seinem Samen Splinte, S- oder X-Anker, ein Haus bleibt bei einer Form. |
+| S30 | (10.12.2026) Die Stadt heißt **Gerbersheim** (erfunden; eine Websuche fand keinen Ort dieses Namens); der Bahnhof trägt den Schriftzug. |
+| S31 | (10.12.2026) Eine **eigene Runde vor Welle 5** macht die ganze Stadt flüssig und zur Welt des Spiels: Teile eines Materials beim Backen zusammenfassen, Detailstufen, die CPU-Kopie der Meshes freigeben, ein Boden ohne Seitenflächen an den Zellgrenzen, der Flug mit nur 32 von 91 Zellen geklärt. Welle 5 (Verkehr, Straßenbahn) baut darauf. |
 
 ## Inhalt
 
