@@ -3,7 +3,9 @@
 //   start menu    a new game, the saved game, quit; the controls in a line
 //   playing       the game ticks at 60 Hz from the clock (game2_core); W A S D walk along the camera's ground direction, Shift
 //                 runs, the arrow keys or the right mouse button held turn the camera over the shoulder (game2_core's
-//                 kamera.rs; never a pointer lock: the pointer stays free in every run), the wheel zooms, E uses (the hint
+//                 kamera.rs; never a pointer lock: the pointer stays free in every run; S20: while the right button turns
+//                 the view, the window's own cursor over the game is hidden, never captured, clipped or locked: shown
+//                 again on release, when the window loses the focus and outside the window), the wheel zooms, E uses (the hint
 //                 at the bottom says what), Esc pauses; in the car W throttle, S brake and reverse, A D steer, Space the
 //                 handbrake, E out.  A pad (ui.gamepads, the first one): the left stick walks or steers, the right stick
 //                 turns the camera, A uses or goes on in a dialog, B the handbrake, the right trigger throttle and the
@@ -143,6 +145,8 @@ pub struct App2 {
     zoom: f64,
     /// the right button's last pointer place while it is held
     maus: Option<(i32, i32)>,
+    /// the pointer over the view (the last place the view reported; a script's line asks the cursor shown there)
+    zeiger: (i32, i32),
     /// the first pad this frame
     pad: PadEingabe,
     akku: f64,
@@ -197,6 +201,7 @@ impl App2 {
             blick: (0.0, 0.0),
             zoom: 0.0,
             maus: None,
+            zeiger: (0, 0),
             pad: PadEingabe::default(),
             akku: 0.0,
             last_us: 0,
@@ -529,9 +534,11 @@ impl App2 {
         if !self.szene.borrow().bereit(s.fokus(), 40.0) {
             App2::block(ui, w / 2, h / 2, 1, &[t("Die Stadt wird geladen …")], true);
         }
-        // (a script's run only: where the camera looks, for tests/kamera.uis; not a text of the game, not translated)
+        // (a script's run only: where the camera looks and whether the pointer is hidden there, for tests/kamera.uis; not a
+        // text of the game, not translated)
         if self.scripted {
-            App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s))], false);
+            let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
+            App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s)), String::from(zeiger)], false);
         }
     }
 
@@ -664,7 +671,16 @@ impl App for App2 {
         ui.next_rect_px(0, 0, w, h);
         ui.next_flags(HB_KEYS);
         ui.canvas_label("Spiel");
+        // (S20) the right button held turns the view: the pointer is hidden, as this window's own cursor over the game
+        // (the view's hit box shows CUR_NONE; outside the window and over other windows the system's cursor is theirs), only
+        // while the game plays and the window is the active one; on release (and when the window loses the focus, which
+        // releases the buttons) it shows again.  Never captured, clipped or locked
+        let aktiv = ui.headless() || plat::window_state() & plat::WST_ACTIVE != 0;
+        if self.maus.is_some() && aktiv && self.zustand == Zustand::Spielen {
+            ui.cursor_next(CUR_NONE);
+        }
         let inp = ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone();
+        self.zeiger = (inp.x, inp.y);
         // the keys while the view has the focus
         if inp.ev & EV_FOCUS != 0 {
             while let Some(k) = ui.key_event_take() {

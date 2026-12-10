@@ -4,20 +4,30 @@
 # script's run shows a line "Kamera: ..." (src/app.rs, kamera_lage): behind the figure, turned right or left, near; in the car
 # behind it or free.  The right button held and dragged turns the view, the figure does not turn while it stands; let go, the
 # view stays (turned 150 degrees from the coachman to the open square); W turns the figure into the view; the pad's right stick turns it too; in the car the view held stays, let go it
-# swings back behind the car.
+# swings back behind the car.  (S20) While the right button is held the pointer is hidden as the window's own cursor over the
+# game (the line "Zeiger: ..." asks ui.cursor_at where the pointer is), shown again outside the window and on release; never captured or locked.
 click "Neues Spiel"
 wait 3000
 cmd 10
 wait 300
 expect text:"Kamera: hinter der Figur" exists
 move 400,360
+expect text:"Zeiger: sichtbar" exists
 down 400,360 r
 move 600,360
 move 800,360
+wait 100
+expect text:"Zeiger: verborgen" exists
+move 1400,360
+wait 100
+expect text:"Zeiger: sichtbar" exists
 move 920,360
+wait 100
+expect text:"Zeiger: verborgen" exists
 up 920,360 r
 wait 300
 expect text:"Kamera: rechts" exists
+expect text:"Zeiger: sichtbar" exists
 wait 2000
 expect text:"Kamera: rechts" exists
 keydown w code 26
@@ -42,7 +52,10 @@ down 640,360 r
 move 760,360
 wait 2000
 expect text:"Kamera: frei" exists
+expect text:"Zeiger: verborgen" exists
 up 760,360 r
+wait 100
+expect text:"Zeiger: sichtbar" exists
 wait 3500
 expect text:"Kamera: hinter dem Wagen" exists
 expect_nowarn
