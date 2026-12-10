@@ -15,6 +15,9 @@
 //                      file's meshes from their stored trees, not built)
 //   CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
 //                      the rest of the world are not touched (World::add / remove change no other body's results)
+//   (GAME2 before wave 5, S31) Streamer::set_retry_failed(n): a cell that failed is read again n updates later while it
+//                      stays in reach (a file that was not readable for a moment); Streamer::cell_mut and
+//                      Cell::release_meshes: the CPU copy of a shown cell's meshes freed once a scene has them on the GPU
 //
 // Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
 // f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
@@ -327,6 +330,23 @@ impl Cell {
         }
         n
     }
+
+    /// (GAME2 before wave 5, S31) the CPU copy of its meshes freed (once a scene has put them on the GPU: game_render3d's
+    /// CellScene::release_meshes): data.meshes becomes empty, the instances, the colliders (bodies) and the file's size stay
+    /// -> the bytes the meshes' vectors held.  A dense cell of game 2's town held about half of its memory in them (the other
+    /// half is its collision).  After this the cell cannot be put into a scene again from its data: a scene that needs its
+    /// meshes again (a new device) reads its file anew (CellScene does).  Its data's bounds() and counts() no longer see the
+    /// meshes; the pack's PackCell has both as the bake wrote them
+    pub fn release_meshes(&mut self) -> usize {
+        let n = self.data.meshes.iter().map(|m| m.positions.capacity() * 12 + m.normals.capacity() * 12 + m.uvs.capacity() * 8 + m.indices.capacity() * 4).sum();
+        self.data.meshes = Vec::new();
+        n
+    }
+
+    /// (S31) its meshes were freed (release_meshes): it has instances, but no meshes for them
+    pub fn meshes_released(&self) -> bool {
+        self.data.meshes.is_empty() && !self.data.instances.is_empty()
+    }
 }
 
 impl Asset for Cell {
@@ -409,6 +429,8 @@ struct Slot {
     state: CellState,
     /// the squared distance to the nearest focus point at the last update
     near: f64,
+    /// (GAME2 before wave 5, S31) the update in which it failed last (set_retry_failed)
+    failed_at: u64,
 }
 
 /// the cells of a world around focus points (see the module header)
@@ -424,6 +446,9 @@ pub struct Streamer {
     stats: StreamStats,
     /// what wait_loaded took from the store, for the next update
     pending: Vec<Change>,
+    /// (GAME2 before wave 5, S31) updates so far; a failed cell in reach is read again after this many updates (0: never)
+    updates: u64,
+    retry_after: u32,
 }
 
 impl Streamer {
@@ -447,7 +472,19 @@ impl Streamer {
             slots: BTreeMap::new(),
             stats: StreamStats::default(),
             pending: Vec::new(),
+            updates: 0,
+            retry_after: 0,
         }
+    }
+
+    /// (GAME2 before wave 5, S31) a cell that failed (its file not readable now, its decode refused) is read again `updates`
+    /// updates after its failure while it stays within reach, and reports Failed again when that fails too; 0, the default:
+    /// as before, it stays failed until it is dropped.  A failure can pass: plat::read_file gives None when the memory for
+    /// the file is not there at the moment (a probe reservation; a dense cell of game 2's town is a file of 20 MB), or the
+    /// file is held by another program; a flight over the town then lost every dense cell for the whole of its pass
+    /// (docs/GAME2.md, "Vor Welle 5: die ganze Stadt")
+    pub fn set_retry_failed(&mut self, updates: u32) {
+        self.retry_after = updates;
     }
 
     pub fn grid(&self) -> &Grid {
@@ -487,6 +524,7 @@ impl Streamer {
     /// take decodes that finished, hand over what is ready within the budget -> what the caller must do, in this order
     pub fn update(&mut self, foci: &[Vec3]) -> Vec<CellEvent> {
         let mut out = Vec::new();
+        self.updates += 1;
         let (load2, unload2) = (self.params.load_radius * self.params.load_radius, self.params.unload_radius * self.params.unload_radius);
         // ---- drop: beyond unload_radius of every focus point (a live one is hidden)
         let ids: Vec<CellId> = self.slots.keys().copied().collect();
@@ -501,6 +539,19 @@ impl Streamer {
                 }
             } else if let Some(s) = self.slots.get_mut(&id) {
                 s.near = near;
+            }
+        }
+        // ---- (S31) read a failed cell again, retry_after updates after its failure (set_retry_failed)
+        if self.retry_after > 0 {
+            let (n, after) = (self.updates, self.retry_after as u64);
+            for s in self.slots.values_mut() {
+                if s.state == CellState::Failed && n.saturating_sub(s.failed_at) >= after {
+                    self.assets.reload(&s.handle);
+                    if self.assets.state(&s.handle) == State::Loading {
+                        s.state = CellState::Loading;
+                        self.stats.requested += 1;
+                    }
+                }
             }
         }
         // ---- load: the listed cells within load_radius without a slot, nearest first
@@ -524,7 +575,7 @@ impl Streamer {
                 State::Failed => CellState::Failed,
                 State::Loading => CellState::Loading,
             };
-            self.slots.insert(id, Slot { handle, state, near });
+            self.slots.insert(id, Slot { handle, state, near, failed_at: self.updates });
             self.stats.requested += 1;
         }
         // ---- decodes that finished
@@ -547,6 +598,7 @@ impl Streamer {
                 }
             } else {
                 s.state = CellState::Failed;
+                s.failed_at = self.updates;
                 self.stats.failures += 1;
                 out.push(CellEvent::Failed(id, String::from(self.assets.error(&s.handle).unwrap_or("failed"))));
             }
@@ -574,6 +626,12 @@ impl Streamer {
     /// a decoded cell (Ready or Live)
     pub fn cell(&self, id: CellId) -> Option<&Cell> {
         self.slots.get(&id).and_then(|s| self.assets.get(&s.handle))
+    }
+
+    /// (GAME2 before wave 5, S31) a decoded cell to change in place (Cell::release_meshes once a scene has its meshes)
+    pub fn cell_mut(&mut self, id: CellId) -> Option<&mut Cell> {
+        let s = self.slots.get(&id)?;
+        self.assets.get_mut(&s.handle)
     }
 
     /// where a cell is (None: not held)

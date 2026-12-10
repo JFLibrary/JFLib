@@ -369,6 +369,17 @@ impl<T: Asset> Assets<T> {
         }
     }
 
+    /// (GAME2 before wave 5, S31) the value once Ready, to change in place (while it is read again by reload: the one so far,
+    /// which the new one replaces when it comes).  A game frees what it no longer needs of a decoded asset this way: the
+    /// CPU copy of a streamed cell's meshes once they are on the GPU (cells::Cell::release_meshes)
+    pub fn get_mut(&mut self, h: &Handle<T>) -> Option<&mut T> {
+        let id = h.id();
+        match self.entries.get_mut(id.index as usize) {
+            Some(Some(Entry { generation, slot: Slot::Ready(v) | Slot::Reloading(v, _), .. })) if *generation == id.generation => Some(v),
+            _ => None,
+        }
+    }
+
     /// why it failed
     pub fn error(&self, h: &Handle<T>) -> Option<&str> {
         match self.entry(h.id()) {
