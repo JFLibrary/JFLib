@@ -15,6 +15,7 @@
 //   game2 --bench                  the frame's time offscreen at 1920 x 1080 (src/messung.rs): the quarter loading as in the
 //                                  window (with and without the textures' budget), three views, the scripted play; CPU and
 //                                  the GPU's passes per frame, the slowest frames
+//   game2 --ao-voll                (with --bilder, --bench) the ambient occlusion at full resolution as until S19
 //
 // The parts: game2_core (crates/game2_core: places, gait, story, the state and its tick, saves, the scripted play), the
 // baked world on disk (welt.rs), the scene (szene.rs: render3d in a ui.gpu_view or offscreen), the window (app.rs), the

@@ -20,7 +20,8 @@
 //                third tick, replayed) with the picture's settings of szene.rs and variants of them, the variants taking
 //                turns in blocks of 30 frames over the same pictures (the machine's other load hits them alike): the cascades'
 //                casters test off (as in wave 4a) and on (exact: the same picture), and, to weigh what costs, ambient
-//                occlusion at half resolution and three cascades instead of four (both change the picture); with
+//                occlusion at full resolution (S19: szene.rs takes the half since before wave 5) and three cascades
+//                instead of four (both change the picture); with
 //                --bench-bilder DIR the same three pictures under each variant (the coachman's job on the market, the
 //                workshop, the car in the lane) to see what they change
 
@@ -312,12 +313,12 @@ fn v_ohne_werfer(s: &mut render3d::Scene, q: &render3d::Quality) {
     s.set_shadow_casters(false);
 }
 
-fn v_ao_halb(s: &mut render3d::Scene, q: &render3d::Quality) {
+fn v_ao_voll(s: &mut render3d::Scene, q: &render3d::Quality) {
     v_einstellungen(s, q);
     let ao = q.ao.map(|mut a| {
         a.radius = 1.2;
         a.strength = 1.3;
-        a.half = true;
+        a.half = !crate::szene::ao_halb();
         a
     });
     let _ = s.set_ao(ao.as_ref());
@@ -331,7 +332,7 @@ fn v_drei_kaskaden(s: &mut render3d::Scene, q: &render3d::Quality) {
 
 /// the scripted play's pictures replayed under the variants (see the module header)
 fn vergleich(st: &mut Studio) {
-    let varianten: [Variante; 4] = [("wie Welle 4a: ohne Werfer-Test", v_ohne_werfer), ("szene.rs: mit Werfer-Test", v_einstellungen), ("AO in halber Auflösung", v_ao_halb), ("drei Kaskaden statt vier", v_drei_kaskaden)];
+    let varianten: [Variante; 4] = [("wie Welle 4a: ohne Werfer-Test", v_ohne_werfer), ("szene.rs: mit Werfer-Test", v_einstellungen), (if crate::szene::ao_halb() { "AO in voller Auflösung (bis S19)" } else { "AO in halber Auflösung" }, v_ao_voll), ("drei Kaskaden statt vier", v_drei_kaskaden)];
     // the pictures: every third tick of the play
     let schritte = ablauf::geschichte(&st.s.orte);
     let mut p = Spieler::neu(schritte);

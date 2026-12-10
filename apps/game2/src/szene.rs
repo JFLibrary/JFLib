@@ -9,12 +9,14 @@
 //                 found among the cell's instances (by orte.jfs' box of the leaves) and turned about their hinges, the
 //                 workshop's furniture and its lamps, the figure and the people skinned on the GPU (lib/anim's pose of
 //                 gang.rs; the people's vests in their own colour), the car (its body with the chassis, each wheel by the
-//                 vehicle's wheel placement), a ground plate beyond the quarter
+//                 vehicle's wheel placement, the steering wheel turned about its axis), while driving the figure seated at
+//                 the wheel (S18: game2_core fahrer.rs, its hands following the rim), a ground plate beyond the quarter
 //   zellen_laden  every cell's collision at once into a Simulation (the tests, the pictures)
 //
 // The model's frames: the car's glTF looks along +z with its origin on the ground between the axles, the chassis of
 // lib/physics along -z with its centre AUTO_HOCH above the ground: the body is chassis * T(0, -AUTO_HOCH, 0) * R_y(180);
-// a wheel's mesh (its hub at h in the model, the axle along x) is wheel * R_y(180) * T(-h).
+// a wheel's mesh (its hub at h in the model, the axle along x) is wheel * R_y(180) * T(-h); the steering wheel is body *
+// T(c) * R(axis, turn) * T(-c) about its centre c (fahrer.jfs), the seated figure body * T(the root's place in the car).
 
 use alloc::format;
 use alloc::string::String;
@@ -27,6 +29,7 @@ use game::camera::View;
 use game::cellfile::{cell_path, CellData};
 use game::cells::{Cell, CellEvent, CellId, Grid, Origin, StreamParams, Streamer};
 use game::Loading;
+use game2_core::fahrer::{Fahrer, FahrerDaten};
 use game2_core::gang::{Gang, GangDaten, Gangwerk};
 use game2_core::orte::Orte;
 use game2_core::spiel::{AUTO_HOCH, RAD_ACHSE, RAD_RADIUS, RAD_SPUR};
@@ -85,6 +88,12 @@ pub fn laden() -> Loading {
 /// without, 5.8 to 15.6 ms with it and the arrays reserved (game2 --bench, "Laden", measures it here)
 pub const TEXTUR_BUDGET: u64 = 1_500_000;
 
+/// (S19) the ambient occlusion at half resolution; `--ao-voll` draws it at full resolution as until S19 (game2 --bench and
+/// --bilder before and after; --bench-teil vergleich compares both in one run)
+pub fn ao_halb() -> bool {
+    !crate::flag("--ao-voll")
+}
+
 /// the time of day
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tageszeit {
@@ -140,7 +149,9 @@ fn norm(v: [f64; 3]) -> [f64; 3] {
 /// the picture of style 1 at the GPU's Quality: sun with soft shadows over the cascades, sky light, ambient occlusion,
 /// HDR with automatic exposure, bloom, a gentle grade, FXAA.  (After wave 4, the frame times) the cascades test their casters
 /// against the view swept toward the sun (wave 4b, Scene::set_shadow_casters: exact, the same picture; game2 --bench
-/// --bench-teil vergleich measures it on the scripted play)
+/// --bench-teil vergleich measures it on the scripted play).  (S19, before wave 5) the ambient occlusion at half resolution
+/// (AoSettings::half: the scripted play's GPU 5.24 -> 4.36 ms in the median, 6.71 -> 5.78 in the 95th percentile on the RTX
+/// 2070 SUPER; in the pictures a little softer only along thin bars, window sashes); the four cascades stay
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     s.set_sun(&Sun { direction: norm(l.sonne), color: l.farbe, ambient: [0.0; 3] });
     let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
@@ -153,6 +164,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     let ao = q.ao.map(|mut a| {
         a.radius = 1.2;
         a.strength = 1.3;
+        a.half = ao_halb();
         a
     });
     s.set_ao(ao.as_ref())?;
@@ -198,6 +210,10 @@ pub struct Bild {
     pub leute: Vec<Figurbild>,
     pub auto: Iso,
     pub raeder: [Iso; 4],
+    /// (S18) the figure sits at the wheel (it drives)
+    pub faehrt: bool,
+    /// the steering wheel's turn: -1 full right .. 1 full left (game2_core spiel.rs: Wagen::lenkrad)
+    pub lenkrad: f64,
     pub tuer: f64,
     pub zeit: Tageszeit,
 }
@@ -213,6 +229,8 @@ impl Bild {
             leute: o.leute.iter().map(|p| Figurbild { ort: p.ort.ort, gier: p.ort.gier, gang: Gangwerk::default() }).collect(),
             auto: a,
             raeder: [a; 4],
+            faehrt: false,
+            lenkrad: 0.0,
             tuer: 0.0,
             zeit: Tageszeit::Morgen,
         }
@@ -229,6 +247,7 @@ pub struct Moment {
     pub hoch: Vec3,
     pub auto: Iso,
     pub raeder: [Iso; 4],
+    pub lenkrad: f64,
     pub tuer: f64,
 }
 
@@ -244,7 +263,7 @@ impl Moment {
                 }
             }
         }
-        Moment { figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, tuer: s.tuer.auf }
+        Moment { figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf }
     }
 }
 
@@ -260,6 +279,8 @@ impl Bild {
         self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: b.hoch };
         let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
         self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
+        self.faehrt = s.modus == game2_core::spiel::Modus::ImAuto;
+        self.lenkrad = a.lenkrad + (b.lenkrad - a.lenkrad) * k;
         for (i, p) in s.leute.iter().enumerate() {
             if let (Some(g), Some(fb)) = (leute.get(i), self.leute.get_mut(i)) {
                 *fb = Figurbild { ort: p.ort, gier: p.gier, gang: *g };
@@ -299,6 +320,9 @@ struct Figur3 {
 struct AutoTeil {
     inst: InstanceId,
     rad: Option<usize>,
+    /// (S18) the steering wheel: turned about its centre by the wheel's turn (lokal is then its node's placement in the
+    /// model)
+    lenkrad: bool,
     lokal: Iso,
     /// its scale in the model
     skala: [f32; 3],
@@ -308,6 +332,8 @@ struct AutoTeil {
 struct Figuren {
     rig: Rig,
     gang: Gang,
+    /// (S18) the seated poses at the wheel
+    fahrer: Fahrer,
     spieler: Figur3,
     leute: Vec<Figur3>,
 }
@@ -342,6 +368,8 @@ pub struct Szene {
     pub stats: Stats,
     innen: Option<Innen>,
     gd: GangDaten,
+    /// (S18) the figure at the wheel: fahrer.jfs
+    fd: FahrerDaten,
     /// the gait's clips without a skeleton: their lengths, speeds and strides (what a Gangwerk steps by)
     takt: Gang,
     /// how cells and textures load (laden(): threads in the window, in frames offscreen and in scripts)
@@ -352,6 +380,12 @@ pub struct Szene {
     gpu: Option<Gpu>,
     /// the last error of the GPU's side (the window shows it)
     pub fehler: Option<String>,
+}
+
+/// the car model's frame in the chassis' (front +z, the origin on the ground between the axles; the chassis looks along -z
+/// with its centre AUTO_HOCH above the ground)
+pub fn auto_koerper() -> Iso {
+    Iso::new(Vec3::new(0.0, -AUTO_HOCH, 0.0), Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI))
 }
 
 /// an Iso as render3d's Transform with a scale
@@ -449,6 +483,7 @@ impl Szene {
     /// the same with a way of loading of its own (game2 --bench: the window's threads offscreen)
     pub fn mit_laden(welt: Option<Arc<Welt>>, orte: Arc<Orte>, nachbau: Option<&Simulation>, laden: Loading) -> Result<Szene, String> {
         let gd = GangDaten::eingebaut()?;
+        let fd = FahrerDaten::eingebaut()?;
         let (innen, streamer) = match &welt {
             Some(w) => {
                 let params = StreamParams { load_radius: 260.0, unload_radius: 380.0, ..StreamParams::default() };
@@ -467,7 +502,7 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), bild, stats: Stats::default(), innen, gd, takt, laden, budget: true, gpu: None, fehler: None })
+        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, gpu: None, fehler: None })
     }
 
     /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
@@ -537,7 +572,7 @@ impl Szene {
             for _ in &self.orte.leute {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
-            let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
+            let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
             return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None });
         };
         // the cells: every live one again (a new device)
@@ -569,6 +604,7 @@ impl Szene {
         let skins = render3d::gltf::upload_skins(&mut r, fdoc, &fimp, None).map_err(|x| e("Figur", x))?;
         let rig = Rig::from_skin(fdoc, 0).map_err(|x| format!("Figur: {x:?}"))?;
         let gang = Gang::neu(&self.gd, &rig.skeleton)?;
+        let fahrer = Fahrer::neu(&self.fd, &rig.skeleton)?;
         let bones = skin_bones(&rig, &fdoc.skins[0]);
         let ib = fdoc.skins[0].inverse_bind.clone();
         let mut parts: Vec<(usize, SkinnedPart)> = Vec::new();
@@ -604,26 +640,28 @@ impl Szene {
             }
             leute.push(neu_figur(&mut r, &mut s, ps)?);
         }
-        let figuren = Figuren { rig, gang, spieler, leute };
+        let figuren = Figuren { rig, gang, fahrer, spieler, leute };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
         let adoc = &welt.auto;
         let aimp = render3d::gltf::upload(&mut r, adoc, None).map_err(|x| e("Auto", x))?;
         let dreh = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
-        let koerper = Iso::new(Vec3::new(0.0, -AUTO_HOCH, 0.0), dreh);
+        let koerper = auto_koerper();
         let mut auto = Vec::new();
         for (i, inst) in adoc.instances(None).iter().zip(&aimp.instances) {
             let name = &adoc.nodes[i.node].name;
             let rad = ["vl", "vr", "hl", "hr"].iter().position(|k| name.ends_with(&format!(" {k}")) && ["reifen", "reifenband", "felge", "speichen", "nabe"].iter().any(|p| name.starts_with(p)));
             let (m, skala) = zerlegen(&i.world);
+            let lenkrad = name == "lenkrad";
             let lokal = match rad {
                 Some(k) => {
                     let (x, z) = ([RAD_SPUR, -RAD_SPUR, RAD_SPUR, -RAD_SPUR][k], [RAD_ACHSE, RAD_ACHSE, -RAD_ACHSE, -RAD_ACHSE][k]);
                     Iso::new(Vec3::ZERO, dreh).mul(&Iso::at(Vec3::new(-x, -RAD_RADIUS, -z))).mul(&m)
                 }
+                None if lenkrad => m,
                 None => koerper.mul(&m),
             };
             let id = s.add(Instance { mesh: inst.mesh, material: inst.material, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?;
-            auto.push(AutoTeil { inst: id, rad, lokal, skala });
+            auto.push(AutoTeil { inst: id, rad, lenkrad, lokal, skala });
         }
         // the lamps of the workshop
         if let Some(innen) = &self.innen {
@@ -723,8 +761,17 @@ impl Szene {
             };
             match &self.bild.figur {
                 Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
+                None if self.bild.faehrt => {
+                    // (S18) driving: the figure sits at the wheel, its hands where the steering wheel's turn puts them
+                    let f = &mut fg.spieler;
+                    fg.fahrer.pose(sk, self.bild.lenkrad * self.fd.bereich().1, &mut f.pose);
+                    sk.model(&f.pose, &mut f.model);
+                    let place = self.bild.auto.mul(&auto_koerper()).mul(&Iso::at(self.fd.wurzel));
+                    let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
+                    f.fig.update(&mut g.s, &place, &f.model)?;
+                }
                 None => {
-                    // (driving: the figure is put away under the ground)
+                    // (the camera's eye too near: the figure is put away under the ground)
                     let fb = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
                     setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
                 }
@@ -743,10 +790,14 @@ impl Szene {
                 kiste(&mut g.s, *id, Some(fb))?;
             }
         }
-        // the car
+        // the car (the steering wheel turned about its centre by the wheel's turn)
+        let koerper = auto_koerper();
+        let c = self.fd.lenkrad_mitte;
+        let lenk = Iso::at(c).mul(&Iso::new(Vec3::ZERO, self.fd.lenkrad_drehung(self.bild.lenkrad * self.fd.bereich().1))).mul(&Iso::at(-c));
         for t in &g.auto {
             let welt = match t.rad {
                 Some(k) => self.bild.raeder[k].mul(&t.lokal),
+                None if t.lenkrad => self.bild.auto.mul(&koerper).mul(&lenk).mul(&t.lokal),
                 None => self.bild.auto.mul(&t.lokal),
             };
             g.s.set_transform(t.inst, &transform(&welt, t.skala))?;
