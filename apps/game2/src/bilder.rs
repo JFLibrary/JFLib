@@ -227,6 +227,10 @@ pub fn run(dir: &str) -> i32 {
                     aufnahmen.push(("tuer_offen", None));
                     // the open door from the market: 9 m in front of the house, a little to the left
                     aufnahmen.push(("werkstatt_tuer_vom_markt", Some((ws.welt(Vec3::new(2.4, 1.7, 9.0)), ws.welt(Vec3::new(4.15, 1.9, 0.0))))));
+                    // (S19, the ambient occlusion) near: up under the eaves of the house, and the steps and the plinth where
+                    // they meet the pavement
+                    aufnahmen.push(("werkstatt_traufe", Some((ws.welt(Vec3::new(6.0, 1.7, 2.6)), ws.welt(Vec3::new(5.2, 8.0, 0.0))))));
+                    aufnahmen.push(("werkstatt_sockel", Some((ws.welt(Vec3::new(6.4, 1.1, 2.2)), ws.welt(Vec3::new(4.6, 0.2, 0.0))))));
                 }
                 "drinnen" => aufnahmen.push(("werkstatt_hinter_der_figur", None)),
                 "repariert" => {

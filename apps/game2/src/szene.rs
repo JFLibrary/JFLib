@@ -85,6 +85,12 @@ pub fn laden() -> Loading {
 /// without, 5.8 to 15.6 ms with it and the arrays reserved (game2 --bench, "Laden", measures it here)
 pub const TEXTUR_BUDGET: u64 = 1_500_000;
 
+/// (S19) the ambient occlusion at half resolution; `--ao-voll` draws it at full resolution as until S19 (game2 --bench and
+/// --bilder before and after; --bench-teil vergleich compares both in one run)
+pub fn ao_halb() -> bool {
+    !crate::flag("--ao-voll")
+}
+
 /// the time of day
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tageszeit {
@@ -140,7 +146,9 @@ fn norm(v: [f64; 3]) -> [f64; 3] {
 /// the picture of style 1 at the GPU's Quality: sun with soft shadows over the cascades, sky light, ambient occlusion,
 /// HDR with automatic exposure, bloom, a gentle grade, FXAA.  (After wave 4, the frame times) the cascades test their casters
 /// against the view swept toward the sun (wave 4b, Scene::set_shadow_casters: exact, the same picture; game2 --bench
-/// --bench-teil vergleich measures it on the scripted play)
+/// --bench-teil vergleich measures it on the scripted play).  (S19, before wave 5) the ambient occlusion at half resolution
+/// (AoSettings::half: the scripted play's GPU 5.24 -> 4.36 ms in the median, 6.71 -> 5.78 in the 95th percentile on the RTX
+/// 2070 SUPER; in the pictures a little softer only along thin bars, window sashes); the four cascades stay
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     s.set_sun(&Sun { direction: norm(l.sonne), color: l.farbe, ambient: [0.0; 3] });
     let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
@@ -153,6 +161,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     let ao = q.ao.map(|mut a| {
         a.radius = 1.2;
         a.strength = 1.3;
+        a.half = ao_halb();
         a
     });
     s.set_ao(ao.as_ref())?;
