@@ -36,6 +36,7 @@ Vom Nutzer am 05.12.2026:
 | S24 | (10.12.2026) **Reklamen**: höchstens eine je Brandwand und nur auf etwa jeder zweiten freien Brandwand. |
 | S25 | (10.12.2026) Stadtkirche und Bahnhof bleiben vorerst von der Prüfung der kahlen Wände ausgenommen; ihre **Gliederung** (Gesimse, Blenden und Schlitze am Turm, Fenster in den Flanken der Halle) kommt in Welle 5, danach fällt die Ausnahme. |
 | S26 | (10.12.2026) Die **schwebende Linie** über dem Markt (rechts in den Bildern vom Rathaus, seit Welle 4; vermutlich ein Stück Oberleitung ohne Masten am Rand des gebackenen Viertels) wird zu Beginn von Welle 5 geklärt und behoben. |
+| S27 | (10.12.2026, zum Fahrer der Vorrunde) Das Lenkrad bleibt 55 Grad geneigt; die vordere Lehne über der Karosserie ist in Ordnung; 40 Grad Einschlag am Lenkrad reichen. **Ein- und Aussteigen** mit sich öffnenden Türen wird eine eigene Runde. |
 
 ## Inhalt
 
@@ -156,7 +157,7 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
 | 3 Welt | **gebaut** (08.12.2026): Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | **gebaut**: Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | **gebaut**: Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
 | 4 Spielbar | **gebaut** (09.12.2026, mit der Runde danach): `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren; danach die Kamera über der Schulter, Haberland, die Zeit jedes Bildes (der Fahrer am Steuer offen: der Platz im Wagen ist zu eng) | **gebaut**: Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten; danach Kronen in Stil 1, Büsche bis zum Boden, kompakte Zellen (Version 2), eine Welt aus mehreren Läufen | **gebaut**: Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft; danach jede sichtbare Seite ausgearbeitet, Höfe, der Weiler Erlenried, die Markierung `auto_onkel` |
-| 5 Leben | Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
+| 5 Leben | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen. Offen: Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. Offen: die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast. Offen: Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
 | 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
 
 Danach, je mit einem eigenen Ja: der Browser (S7), Mehrspieler (S5; dafür braucht `game::net` je
@@ -2130,3 +2131,40 @@ Spiel in der ganzen Stadt, `game2 --bilder`).
 sie die Vorgabe wird; die CPU-Kopie der Meshes freigeben (die Hälfte der 4,3 GB); ein Boden ohne Seitenflächen an den Zellgrenzen
 (Stadt); ein Lauf des Flugs zeigte einmal nur 32 von 91 Zellen (Ursache nicht gefunden); die ganze Stadt backt 60 min, das Viertel
 4 min: für die Tests bleibt das Viertel.
+
+## Vor Welle 5: zusammengeführt (Stand 10.12.2026)
+
+Zweig `claude/g2-welle5` (Basis 45eb6d100; origin/main stand still): die Zweige `claude/g2v5-spiel` (a), `claude/g2v5-stadt` (c)
+und `claude/g2v5-gruen` (b) gemergt. Konflikte gab es in den Abschnitten am Ende dieser Datei und im README von modeltool (beide
+Seiten behalten) und in `apps/game2/src/szene.rs`: a's `ao_halb()` steht neben b's Budgets der Meshes, der Wagen als Platzhalter
+hat kein Lenkrad, die Tür dort keine Flügel. Dazu vom Koordinator:
+
+- **Die Pools der Meshes an der Grenze des Geräts** (render3d, `store.rs`): Unter Linux (WSL) schlug `game2 --check` (bild) mit
+  „bind group: buffer range" fehl. b reserviert vorab Platz für die größten Zellen (`reserve_meshes`); mit c's dichteren Zellen
+  des Markts wuchs der Pool der 16-Bit-Indizes über das, was das Gerät als einen Storage-Puffer bindet
+  (`Limits::max_storage_binding`), und jede Szene bindet jeden Pool ganz. Jetzt wächst ein Pool höchstens bis zu dieser Grenze:
+  `reserve` meldet darüber hinaus einen Fehler, `reserve_total` hält an ihr an. Danach unter Linux 1757 von 1757. Einen eigenen
+  Test in render3dtest gibt es nicht (er bräuchte auf Karten mit großer Grenze Puffer von mehreren GB); abgedeckt ist der Fall durch
+  `game2 --check` auf einem Gerät mit kleiner Grenze wie WSL.
+- **`welt.py`**: `fahrer.jfs` gehört nicht mehr in den Stempel (a's offener Punkt); eine andere Pose des Fahrers backt die Welt
+  nicht neu.
+- **Die ganze Stadt mit allen drei Zweigen** (`welt.py --stadt --release`, Windows): 72 Zellen, 235 812 Instanzen, 46,8 Millionen
+  Dreiecke (b allein 45,5: dazu c's Fenster, Anker, Reklamen und der Draht), Zellen 512,0 MB, Texturen 504,9 MB (361), zusammen
+  1017 MB, 62 min; `zellen checksum=3c79ba8500108207` (b allein `a9c3443ee41152da`). Darin `game2 --welt build/game2-stadt
+  --check` 1757 von 1757, `--sums` `welt=159302bf98d63ce2` wie bei b, `--bilder` 42 Bilder ohne Befund; `markt_rathaus` zeigt
+  dort keine Linie am Rand. Die Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-merge\stadt_spiel\`.
+
+Prüfsummen auf diesem Stand, gleich unter Windows und Linux (WSL):
+
+- modeltool: Zeile 1 `ff9e060c8233c600 results=234941` (unverändert), Zeile 2 (Stilprobe) `e21b7241aec343c3 results=6593754`
+  (a: der Wagen), Zeile 3 `stadt checksum=cc601bf09818ff7a results=23662990` (c), Zeile 4 `pflanzen checksum=cbe7e95df6e52b02
+  results=2489828` (b).
+- `game2 --sums` im Viertel: `nachbau=006df978590d9e47`, `welt=c882b89c23aef972` (values=2649, unverändert). Die Zellen des
+  Marktviertels: `zellen checksum=23a3fb6563d7e9d4` (wie bei c).
+- `game2 --check`: 1757 von 1757 im Viertel unter Windows und Linux.
+
+Offene Fragen an den Nutzer aus dieser Runde: die Kamera von `markt_rathaus` im Viertel (der Ausleger des Masts am Rand); die Form
+der Maueranker (Splinte, S- oder X-Anker); der Schriftzug am Bahnhof (wartet auf den Namen der Stadt); was die ganze Stadt flüssiger
+macht (Teile eines Materials zusammenfassen und Detailstufen beim Backen, die CPU-Kopie der Meshes freigeben); ein Boden ohne
+Seitenflächen an den Zellgrenzen. Ein Lauf des Flugs mit nur 32 von 91 Zellen ist nicht erklärt. In der Ansicht `haende` steht
+der Daumen innen etwas neben dem Kranz.

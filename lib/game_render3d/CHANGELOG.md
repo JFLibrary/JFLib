@@ -14,6 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `SkinnedFigure` (G7i, game 2 wave 2a): lib/anim's skeleton drives render3d's GPU skinning; the parts of a skinned figure (`SkinnedPart`), their joints from a pose each frame (inverse binds as render3d takes them)
 - (game 2 wave 3a) `cells::CellScene` (a streamed cell's meshes, instances and KTX2 textures in a render3d scene, at most `TEXTURES_PER_UPDATE` textures per update), `follow` (the scene origin after the cells' Origin), `KtxTexture`, `KtxTextureRgba`, `material_desc`, `sampling`
 - (game 2 wave 4b) a streamed cell's levels of detail: `cells::CellLods` (beside each cell file: `path`, `encode`, `decode`, checked when read) and `CellLodsAsset`, `CellScene::set_lods(on)` (off by default), `cell_meshes(id)`; `CellScene::set_bytes_per_update(bytes)` (texture uploads spread over frames by size) and `reserve_textures(renderer, size)`
+- (game 2 before wave 5, S22) `CellScene::set_mesh_bytes_per_update(bytes)`: a cell's meshes go up over several updates within a byte budget (one mesh always goes), the cell goes into the scene whole with its last mesh; `mesh_bytes(&CellMesh)`, `CellScene::meshes_up(id)`, `CellScene::reserve_meshes(&mut Renderer, cells)` (room in the mesh pools for the largest cells first), `CellScene::set_drop_off_thread(on)` (textures and levels no cell needs freed on a worker); `CellSceneStats::meshes_up`, `mesh_bytes_up`, `uploading`; `cell_meshes` stays empty for a cell that is not shown
 
 ## [0.2.2] - 2026-12-02
 

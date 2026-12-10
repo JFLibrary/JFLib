@@ -20,11 +20,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 wave 4b) `Scene::set_shadow_casters(on)` / `shadow_casters()`: the shadow cascades leave out casters whose shadow cannot fall on anything the camera sees (the view swept toward the sun as up to 12 planes, each caster grown by its cascade's filter reach); the picture stays the same, the cascades draw less; off by default
 - (game 2 wave 4b) `impostor`: a model's pictures from a hemi-octahedron of directions baked on the CPU (`bake(parts, frames, size)` -> `ImpostorBake`, `ImpostorPart`, `hemi_oct_dir`, `frame_axes`, `frame_dir`, `IMPOSTOR_ATLAS_MAX`) and drawn as one quad that blends the nearest frames, with its shadow (`Renderer::add_impostor`, `is_impostor`; an impostor can be the last level of a mesh's levels of detail); the SPIR-V constants `VS_IMPOSTOR_SPV`, `FS_IMPOSTOR_SPV`, `VS_IMPOSTOR_SHADOW_SPV`, `FS_IMPOSTOR_SHADOW_SPV`, `FS_LOOK_IMPOSTOR_SPV`, `FS_LOOK_SPLIT_IMPOSTOR_SPV`
 - (game 2 wave 4b) `Renderer::reserve_textures(size, srgb, layers)`: room for that many textures made now, so that streamed textures do not grow (and copy) a texture array several times while playing
+- (game 2 before wave 5, S22) `Renderer::reserve_meshes(vertices, indices16, indices32)`: room in the mesh pools made at once (a doubling copies the whole pool: 0.7 s at 1 GB)
 
 ### Fixed
 
 - Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
 - A growing buffer pool waits for compute writes as well as for draws before it copies (skinning writes posed meshes from a compute pass)
+- (game 2 before wave 5) the mesh pools grow at most to `Limits::max_storage_binding` (the scenes bind each pool whole as a storage buffer): a pool past it failed the scene's bind group ("bind group: buffer range", game 2's market with the reservation on WSL's device); a need beyond it is "the mesh pool is full"
 
 ## [0.2.2] - 2026-12-02
 
