@@ -64,6 +64,9 @@ pub struct Run {
     /// how many meshes the run made, and the most the script held at once (the others were freed)
     pub meshes: u64,
     pub meshes_peak: usize,
+    /// (GAME2 before wave 5) the triangles of every mesh the run made, intermediate ones included (the limit of a run,
+    /// host::ARENA_TRIANGLES)
+    pub arena: usize,
 }
 
 impl Run {
@@ -413,6 +416,7 @@ pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loade
         prof: None,
         meshes: 0,
         meshes_peak: 0,
+        arena: 0,
     };
     let api = host::api();
     // the program and the language services' warnings of one parse; its errors stop the run before it starts (an
@@ -488,6 +492,7 @@ pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loade
     run.imports = core::mem::take(&mut host.imports);
     run.model = core::mem::take(&mut host.model);
     (run.meshes, run.meshes_peak) = (host.made, host.peak);
+    run.arena = host.arena;
     drop(host);
     // the script's warnings, then the run's up to the end or the error (each module's at its import, the host's),
     // at most script::MAX_WARNINGS together; the places of the rules; each with the file named as errors name it

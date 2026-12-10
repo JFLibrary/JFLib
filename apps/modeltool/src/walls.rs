@@ -830,6 +830,8 @@ pub fn run(args: &[String]) -> i32 {
     let tris: usize = r.model.parts.iter().map(|p| p.mesh.triangle_count()).sum();
     crate::out(&format!("{}: {} - {} Teile, {} Dreiecke ({} s)\n", file, if fnd.is_empty() { "ok" } else { "PRÜFUNG FEHLGESCHLAGEN" }, r.model.parts.len(), tris,
                         (plat::time_us() - t0) / 1_000_000));
+    // (game 2 before wave 5, S23) how near the run came to its limit (all meshes made, intermediate ones included)
+    crate::out(&format!("  Dreiecke mit Zwischenständen: {} (die Grenze eines Laufs: {})\n", r.arena, crate::host::ARENA_TRIANGLES));
     for f in &fnd {
         crate::out(&format!("  FEHLER: {}\n", f));
     }

@@ -81,7 +81,83 @@ fn waende(c: &mut Ctx) {
     c.check(o.findings.is_empty() && o.exempted.first().is_some_and(|e| e.2 == 4), || format!("walls: exception: {} findings, {:?}", o.findings.len(), o.exempted));
 }
 
+/// (before wave 5, S23) m.transform: several steps in one map, one mesh.  The reference is worked out by hand: a box
+/// 2 x 1 x 1 (x -1..1, y 0..1, z -0.5..0.5) moved 1 in x (x 0..2), turned 90 degrees about y ((x, z) -> (z, -x): x
+/// -0.5..0.5, z -2..0) and moved -3 in z lies at x -0.5..0.5, y 0..1, z -5..-3, its 8 corners exactly there; mirrored in
+/// z after that its faces still point out (volume +2).  At 30 degrees each corner is (x cos + z sin, y, -x sin + z cos)
+/// plus the move, with cos 30 = sqrt(3) / 2 and sin 30 = 1 / 2 written out (not geom's sin_cos_deg), to 1e-12; and the
+/// points are those of the chain m.rotate_y(30).move(..) bit for bit, made with one mesh instead of two (the run's limit
+/// counts 12 triangles fewer).  Wrong steps are refused with their number.
+fn transform_steps(c: &mut Ctx) {
+    let src = concat!(
+        "let m = geom.box(2, 1, 1)\n",
+        "model.add(m.transform([[\"move\", 1, 0, 0], [\"rotate_y\", 90], [\"move\", [0, 0, -3]]]), \"grau\", \"a\")\n",
+        "model.add(m.transform([[\"move\", vec(1, 0, 0)], [\"rotate_y\", 90], [\"move\", 0, 0, -3], [\"mirror\", \"z\"]]), \"grau\", \"b\")\n",
+        "model.add(m.transform([[\"rotate_y\", 30], [\"move\", 0.25, 2, -7.5]]), \"grau\", \"c\")\n",
+        "model.add(m.rotate_y(30).move(0.25, 2, -7.5), \"grau\", \"d\")\n",
+        "model.add(m.transform([[\"scale\", 2], [\"rotate\", 90, [0, 0, 1]], [\"scale\", 1, 0.5, 1]]), \"grau\", \"e\")\n",
+        "let e = []\n",
+        "for s in [[[\"drehen\", 90]], [[\"move\", 1, 2]], [[\"rotate_y\", 90, 1]], [[\"scale\", 0]], [\"move\"], 5] {\n",
+        "  try { m.transform(s) } catch x { e.push(x) }\n",
+        "}\n",
+        "print(e.join(\"|\"))\n",
+    );
+    let r = bauen("transform.jfs", src, &[]);
+    if !c.check(r.ok() && r.model.parts.len() == 5, || format!("transform: {}", erster(&r))) {
+        return;
+    }
+    let part = |n: &str| r.model.parts.iter().find(|p| p.name == n).map(|p| &p.mesh);
+    let (Some(a), Some(b), Some(cc), Some(d), Some(e)) = (part("a"), part("b"), part("c"), part("d"), part("e")) else {
+        c.check(false, || String::from("transform: a part is missing"));
+        return;
+    };
+    // 90 degrees and moves: every corner exactly on the box worked out by hand
+    let on = |m: &geom::Mesh, lo: [f64; 3], hi: [f64; 3]| {
+        m.positions.iter().all(|p| (p.x == lo[0] || p.x == hi[0]) && (p.y == lo[1] || p.y == hi[1]) && (p.z == lo[2] || p.z == hi[2]))
+    };
+    c.check(on(a, [-0.5, 0.0, -5.0], [0.5, 1.0, -3.0]), || format!("transform: 90 degrees: {:?}", a.bounds()));
+    c.check(a.check().closed() && rel_eq(a.volume(), 2.0), || format!("transform: closed, volume {}", a.volume()));
+    // mirrored in z: z 3..5, the faces turned so they still point out
+    c.check(on(b, [-0.5, 0.0, 3.0], [0.5, 1.0, 5.0]) && rel_eq(b.volume(), 2.0), || format!("transform: mirror: {:?} volume {}", b.bounds(), b.volume()));
+    // 30 degrees: the corners against cos and sin written out, and the chain of two methods bit for bit
+    let (co, si) = (0.866_025_403_784_438_6_f64, 0.5_f64);
+    let mut want: Vec<[f64; 3]> = Vec::new();
+    for x in [-1.0, 1.0] {
+        for y in [0.0, 1.0] {
+            for z in [-0.5, 0.5] {
+                want.push([x * co + z * si + 0.25, y + 2.0, -x * si + z * co - 7.5]);
+            }
+        }
+    }
+    let near = cc.positions.iter().all(|p| want.iter().any(|w| (p.x - w[0]).abs() < 1e-12 && (p.y - w[1]).abs() < 1e-12 && (p.z - w[2]).abs() < 1e-12));
+    let every = want.iter().all(|w| cc.positions.iter().any(|p| (p.x - w[0]).abs() < 1e-12 && (p.y - w[1]).abs() < 1e-12 && (p.z - w[2]).abs() < 1e-12));
+    c.check(near && every, || format!("transform: 30 degrees: {:?}", cc.positions));
+    c.check(cc.positions == d.positions && cc.indices == d.indices, || String::from("transform: not the points of rotate_y(30).move(..)"));
+    c.check(cc.normals.iter().zip(&d.normals).all(|(p, q)| (*p - *q).length() < 1e-15), || String::from("transform: the normals"));
+    // scale 2 (x -2..2, y 0..2, z -1..1), a quarter turn about z ((x, y) -> (-y, x): x -2..0, y -2..2), then y halved
+    c.check(on(e, [-2.0, -1.0, -1.0], [0.0, 1.0, 1.0]) && rel_eq(e.volume(), 8.0), || format!("transform: scale and rotate: {:?}", e.bounds()));
+    // one mesh per transform: 4 boxes' worth of meshes for the 4 transforms and the chain's 2, the box itself; the limit
+    // counts 12 triangles a mesh
+    c.check(r.meshes == 1 + 4 + 2 && r.arena == 12 * 7, || format!("transform: {} meshes, {} triangles made", r.meshes, r.arena));
+    let got: Vec<&str> = r.output.trim_end().split('|').collect();
+    let want = [
+        "transform(): Schritt 1: str \"drehen\" ist kein Schritt (es gibt: move, rotate_x, rotate_y, rotate_z, rotate, scale, mirror)",
+        "transform(): Schritt 1 (move) muss eine Zahl sein, nicht nil",
+        "transform(): Schritt 1 (rotate_y): 2 Werte, der Schritt nimmt 1",
+        "transform(): Schritt 1 (scale): ein Faktor 0 macht das Mesh flach",
+        "transform(): Schritt 1 muss eine Liste [Name, Werte..] sein, nicht str \"move\"",
+        "transform(): steps muss eine Liste von Schritten [Name, Werte..] sein, nicht int 5",
+    ];
+    c.check(got == want, || format!("transform: messages {:?}", got));
+}
+
+fn rel_eq(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 1e-9 * b.abs().max(1.0)
+}
+
 pub fn stadt(c: &mut Ctx) {
+    // (before wave 5, S23) a turn and a move in one step
+    transform_steps(c);
     // (after wave 4) the check for bare walls
     waende(c);
     // the market quarter of the plan

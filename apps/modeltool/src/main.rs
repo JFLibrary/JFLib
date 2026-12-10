@@ -252,6 +252,8 @@ fn timing(r: &run::Run, a: Option<&run::Analysis>, render_us: u64, export_us: u6
         // (the meshes the script made, and the most it held at once: the others were freed during the run)
         ("meshes", J::Int(r.meshes as i64)),
         ("meshes_peak", J::Int(r.meshes_peak as i64)),
+        // (GAME2 before wave 5) the triangles of all meshes made, intermediate ones included (the limit of a run)
+        ("arena_triangles", J::Int(r.arena as i64)),
     ])
 }
 
