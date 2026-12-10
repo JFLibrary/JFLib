@@ -512,12 +512,15 @@ modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind
   `wand` the plain wall parts, `oeffentlich` and `privat` the ground, `durchsichtig` what one sees through (trees, masts,
   wires), `seite`, `raster`, `weit`, and `ausnahme PART reason` (the reason is required). A wall is rastered in cells of
   `raster` m; a cell is plain when five rays from 70 cm in front of it (its middle and four points around it, so that
-  nothing 9 cm wide slips between them) meet only the wall's own outward face; a plain square asks whether it is seen:
+  nothing 9 cm wide slips between them) meet only the wall's own outward face; (before wave 5, S29) on a wall that has a
+  plain square, each plain cell is asked again with 36 rays (6 x 6, 4.2 cm apart), so that the flat irons of forged wall
+  anchors (4 to 5 cm, an X's bars at 45 degrees) count, and only then the square is measured; a plain square asks whether it is seen:
   eleven level rays (the normal and 15 to 75 degrees to either side) that cross public ground before anything opaque,
   within `weit` m. `--waende-bereich` counts only findings in that area (a cell built with a margin of houses around it).
   `DIR/waende.txt` lists each finding with its part, square, wall and a camera (`--eye`, `--target`) to look at it; the
   exit code is 3 on a finding of any check. Deterministic like the fit check. `--test stadt` checks it (the town's rules
-  read, broken rules refused, a bare house found on its four sides, one with frames all round not, an exception, an area);
+  read, broken rules refused, a bare house found on its four sides, one with frames all round not, an exception, an area,
+  a flat iron of 5 cm along a diagonal that the five rays miss);
   `tests/waende.uis` runs it on a cell of game 2's hamlet; `apps/game2/content/stadt/stadt_zellen.py` on the whole town.
 - **Views from a file** (`--szene FILE --kameras K.txt`): a line per view, `NAME X,Y,Z X,Y,Z [FOV]` (eye, target; `#` a
   comment), all drawn from one build: pictures before and after, close-ups of findings.

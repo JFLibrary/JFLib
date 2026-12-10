@@ -9,7 +9,8 @@
 // and the pharmacy are furnished.  The logical checks of a house are asserts in the grammar (haus.jfs: pruefe), a broken one fails the run.
 // (after wave 4, S16) The check for bare walls (walls.rs): the town's rules (waende.txt) read, broken rules refused, and on
 // two houses on a pavement a bare one found on each of its four sides, one with frames all round not; an exception and the
-// area of --waende-bereich leave the bare one out.  The market quarter has yards behind its houses, the anchor auto_onkel
+// area of --waende-bereich leave the bare one out; (before wave 5, S29) a flat iron of 5 cm along a diagonal of a bare
+// wall, which the five rays of a cell miss, takes that wall's square away.  The market quarter has yards behind its houses, the anchor auto_onkel
 // (the plan's marker at the uncle's car) and the stop's anchor on the market's paving.
 // (before wave 5, S29, S30) The wall anchors in each of their three forms (maueranker.jfs) are placed and fit; the station
 // carries the town's name on its frieze and on two boards under the platform's roof, and the roof covers the platform.
@@ -84,6 +85,22 @@ fn waende(c: &mut Ctx) {
     rules.except.push((String::from("gesch*"), String::from("ein Grund")));
     let o = crate::walls::check(&r.model, &rules);
     c.check(o.findings.is_empty() && o.exempted.first().is_some_and(|e| e.2 == 4), || format!("walls: exception: {} findings, {:?}", o.findings.len(), o.exempted));
+    // (before wave 5, S29) thin details count: a bare box of 3 m with one flat iron 5 cm wide along the diagonal of its front,
+    // half a cell off the raster's points, which none of the five rays of a cell meets (they keep 3.5 cm from its middle);
+    // the 36 rays of a wall with a bare square find it: the front has no square of 2.5 m left, the other three sides do
+    let src = [
+        "model.add(geom.box(80, 0.1, 80).move(0, -0.1, 0), \"grau\", \"gehweg\")",
+        "model.add(geom.box(3, 3, 3), \"grau\", \"geschoss\")",
+        "model.add(geom.extrude(profile.rotate(profile.rect(0.05, 4.2), -45), 0.02).move(0, 1.375, 1.51), \"grau\", \"maueranker\")",
+    ]
+    .join("\n");
+    let r = bauen("waende_stab.jfs", &src, &[]);
+    if c.check(r.ok(), || format!("walls: the scene with the bar does not run: {}", erster(&r))) {
+        if let Ok(rules) = crate::walls::parse("wand geschoss\noeffentlich gehweg\n") {
+            let o = crate::walls::check(&r.model, &rules);
+            c.check(o.findings.len() == 3 && o.findings.iter().all(|f| f.at.z < 1.0), || format!("walls: a thin bar: {} findings: {}", o.findings.len(), crate::walls::console(&o, &rules, 4)));
+        }
+    }
 }
 
 /// (before wave 5, S23) m.transform: several steps in one map, one mesh.  The reference is worked out by hand: a box

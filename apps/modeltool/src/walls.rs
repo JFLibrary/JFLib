@@ -18,6 +18,8 @@
 //   - a cell is plain when a ray from 0.7 m in front of it straight at it meets nothing before the wall and the wall
 //     there is a wall part's face looking out (a neighbour's wall on the same plane, met from inside, covers it; any
 //     other part in front of it or on it is a detail: a window, a frame, a beam, a shutter, a sign, a pipe, paint);
+//   - (game 2 before wave 5) on a wall with a square of plain cells, each plain cell is asked again with 36 rays, so that
+//     details of 4 to 5 cm (the flat irons of forged wall anchors) count too;
 //   - the largest square of plain cells; only when it reaches `side` is visibility asked: a cell is seen when one of
 //     eleven level rays (the normal and 15 to 75 degrees to either side) passes over public ground before it meets
 //     anything one cannot see through, within `reach` m;
@@ -632,9 +634,26 @@ pub fn check(model: &Model, rules: &Rules) -> Outcome {
             }
         }
         o.area += covered_n as f64 * g * g;
+        let (s0, _, _) = largest_square(&plain, nu, nv);
+        // (game 2 before wave 5, S29) thin details slip between the five rays: a forged wall anchor of flat iron 4 to 5 cm
+        // wide (an S, the two bars of an X at 45 degrees) passes 12 cm between the rays of the diagonal.  On a wall that
+        // has a square of plain cells, each plain cell is asked again with 36 rays (6 x 6, 4.2 cm apart, the outer 2 cm from
+        // the cell's edge) before it counts; walls without such a square keep the five rays (the time stays)
+        if s0 >= need {
+            let fine: Vec<f64> = (0..6).map(|j| (j as f64 + 0.5) / 6.0 * g - 0.5 * g).collect();
+            for k in 0..nv {
+                for ii in 0..nu {
+                    if !plain[k * nu + ii] {
+                        continue;
+                    }
+                    let p = point(ii, k);
+                    plain[k * nu + ii] = fine.iter().all(|&du| fine.iter().all(|&dv| clear(Vec3::new(p.x + u.x * du, p.y + dv, p.z + u.z * du))));
+                }
+            }
+        }
         let plain_n = plain.iter().filter(|x| **x).count();
         o.plain += plain_n as f64 * g * g;
-        let (s0, _, _) = largest_square(&plain, nu, nv);
+        let (s0, _, _) = if s0 >= need { largest_square(&plain, nu, nv) } else { (s0, 0, 0) };
         if s0 < need {
             continue;
         }
