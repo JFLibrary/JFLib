@@ -75,6 +75,9 @@ pub const TUER_ZEIT: f64 = 0.9;
 pub const TUER_WINKEL: f64 = 88.0 * core::f64::consts::PI / 180.0;
 /// a message stays this many ticks
 pub const MELDUNG_TAKTE: u64 = 5 * TAKTE as u64;
+/// (S18) how fast the steering wheel follows the steering (its whole turn per second): the keys steer at once, the
+/// driver's hands take a fifth of a second from straight to full lock
+pub const LENKRAD_TEMPO: f64 = 5.0;
 
 /// the car (the test car of lib/physics' docs with the style sample's wheels: radius 0.43, axles at ±1.45 m, track 1.38)
 pub const AUTO_HALB: Vec3 = Vec3::new(0.8, 0.45, 2.1);
@@ -179,6 +182,9 @@ pub struct Wagen {
     pub gang: i32,
     /// the camera's own turn away from behind the car decays after this many ticks without one
     pub frei: u32,
+    /// (S18) the steering wheel's turn as the driver's hands move it: -1 full right .. 1 full left, following the
+    /// vehicle's steering at LENKRAD_TEMPO (what the window shows; nothing in the simulation reads it)
+    pub lenkrad: f64,
 }
 
 /// a person standing on the market
@@ -367,7 +373,7 @@ impl Spiel {
             kamera_nah: false,
             modus: Modus::ZuFuss,
             tuer: Tuer { offen: false, auf: 0.0, aufgeschlossen: false, koerper },
-            wagen: Wagen { koerper: kw, fahrzeug, gang: 1, frei: 0 },
+            wagen: Wagen { koerper: kw, fahrzeug, gang: 1, frei: 0, lenkrad: 0.0 },
             leute,
             dinge,
             e_tuer,
@@ -458,8 +464,11 @@ impl Spiel {
             let iso = fluegel_iso(&self.orte, k, auf);
             self.sim.move_kinematic(self.tuer.koerper[k], iso, DT);
         }
-        // (5) the physics
+        // (5) the physics; the steering wheel follows the vehicle's steering
         self.sim.step(DT);
+        let lenkung = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
+        let dreh = LENKRAD_TEMPO * DT;
+        self.wagen.lenkrad += clamp(lenkung - self.wagen.lenkrad, -dreh, dreh);
         // the car's usable follows it
         let lage = self.auto_lage();
         if let Some(mut p) = self.dinge.get_mut::<Pose>(self.e_auto) {

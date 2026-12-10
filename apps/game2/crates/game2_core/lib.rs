@@ -4,6 +4,7 @@
 // could run it later); it never names render3d or gpu.
 //
 //   daten      the subset of JFScript the game reads itself (orte.jfs, gang.jfs: `let NAME = VALUE`, data only)
+//   fahrer     the figure at the wheel (S18): the seated poses of fahrer.jfs per turn of the steering wheel as a clip
 //   orte       the places in the market quarter: start, the workshop's frame, room, corridor and door, the car's place,
 //              the people, the bounds
 //   gang       standing, walking and running as lib/anim clips from gang.jfs, blended by speed, the feet on the ground
@@ -25,6 +26,8 @@ extern crate alloc;
 pub mod ablauf;
 /// the data files' subset of JFScript
 pub mod daten;
+/// the figure at the wheel
+pub mod fahrer;
 /// the figure's gait
 pub mod gang;
 /// the story's content

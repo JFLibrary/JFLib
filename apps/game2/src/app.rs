@@ -765,7 +765,9 @@ impl App for App2 {
             let (sn, cs) = physics::math::sincos(a);
             let eye = o.ort + Vec3::new(18.0 * sn, 9.0, 18.0 * cs);
             let fwd = (o.ort + Vec3::new(0.0, 3.0, 6.0) - eye).normalize_or_zero();
-            sz.bild.ansicht = game::View { eye, forward: fwd, up: Vec3::Y };
+            // (up at right angles to the view, as render3d's camera wants it; the world's up drew the view down as level)
+            let up = fwd.cross(Vec3::Y).normalize_or_zero().cross(fwd);
+            sz.bild.ansicht = game::View { eye, forward: fwd, up };
             sz.bild.zeit = self.zeit;
             drop(sz);
             self.szene.borrow_mut().streamen(o.ort);

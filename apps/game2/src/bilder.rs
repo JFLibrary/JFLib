@@ -3,10 +3,13 @@
 // without the HUD (the window's scripts take those shots: tests/*.uis)
 //
 //   --bilder DIR   at the play's marks: the market over the figure's shoulder (the start), the same with the town hall behind
-//                  (orte.jfs: anchor rathaus_portal), the open door (behind the figure, and from the market), the workshop
+//                  (orte.jfs: anchor rathaus_portal), the open door (behind the figure, and from the market; before wave 5
+//                  near under the eaves and at the steps and plinth, for the ambient occlusion), the workshop
 //                  inside (behind the figure, and from the corridor), the figure at the bench, the figure walking into the
 //                  Hafnergasse to the car (the camera between the lane's walls), the car on the square (behind it while it
-//                  drives), each morning and evening, 1920 x 1080 (--res WxH)
+//                  drives), (S18) the driver at the wheel from outside (from his door, through the windscreen, from the back
+//                  seat, his hands on the wheel; once straight ahead, once while the play steers), each morning and
+//                  evening, 1920 x 1080 (--res WxH)
 //   --bench        (messung.rs) the frame's time: the quarter loading, three views, the scripted play
 //   bild           the scene offscreen at 480 x 270 (SKIP without a GPU or the baked world): every cell shown, the door's leaves
 //                  found in their cell; the camera over the shoulder: the figure's chest left of the picture's middle (kamera.rs:
@@ -181,10 +184,47 @@ pub fn aufloesung() -> (u32, u32) {
     }).unwrap_or((1920, 1080))
 }
 
-/// a fixed camera (eye, target in the market) for a picture
+/// (S18) the driver's pictures: name, eye and target in the car's model frame (front +z, the driver on the right at x =
+/// -0.32), the vertical field of view (degrees)
+const FAHRER_KAMERAS: [(&str, [f64; 3], [f64; 3], f64); 4] = [
+    ("seite", [-2.0, 1.75, 0.55], [-0.32, 1.32, 0.05], 40.0),
+    ("vorn", [-0.75, 2.0, 2.7], [-0.32, 1.38, 0.1], 34.0),
+    ("hinten", [0.35, 2.35, -1.7], [-0.32, 1.32, 0.3], 40.0),
+    ("haende", [-0.95, 1.9, 0.95], [-0.32, 1.45, 0.22], 30.0),
+];
+
+/// the driver from fixed cameras around the car (morning and evening) -> the pictures that failed
+fn fahrer_bilder(st: &mut Studio, dir: &str, w: u32, h: u32, name: &str, kameras: &[(&str, [f64; 3], [f64; 3], f64)]) -> u32 {
+    let mut fehler = 0;
+    for &(k, eye, ziel, fov) in kameras {
+        for zeit in [Tageszeit::Morgen, Tageszeit::Abend] {
+            st.bild(zeit);
+            let m = st.sz.bild.auto.mul(&crate::szene::auto_koerper());
+            kamera(st, m.transform_point(Vec3::new(eye[0], eye[1], eye[2])), m.transform_point(Vec3::new(ziel[0], ziel[1], ziel[2])));
+            let alt = st.sz.bild.fov;
+            st.sz.bild.fov = fov * core::f64::consts::PI / 180.0;
+            match st.schuss(12) {
+                Ok(img) => {
+                    if !speichern(dir, &format!("{name}_{k}_{}", if zeit == Tageszeit::Morgen { "morgen" } else { "abend" }), &img, w, h) {
+                        fehler += 1;
+                    }
+                }
+                Err(_) => fehler += 1,
+            }
+            st.sz.bild.fov = alt;
+        }
+    }
+    fehler
+}
+
+/// a fixed camera (eye, target in the market) for a picture.  (Before wave 5) up at right angles to the view, as render3d's
+/// Camera wants it: with the world's up, a view down or up was drawn as if it looked nearly level (the pictures of S18
+/// showed it, 26 degrees down drawn level; the workshop from the corridor looked 11 degrees down)
 fn kamera(st: &mut Studio, eye: Vec3, ziel: Vec3) {
     let f = (ziel - eye).normalize_or_zero();
-    st.sz.bild.ansicht = game::View { eye, forward: f, up: Vec3::Y };
+    let rechts = f.cross(Vec3::Y).normalize_or_zero();
+    let up = if rechts == Vec3::ZERO { Vec3::Y } else { rechts.cross(f) };
+    st.sz.bild.ansicht = game::View { eye, forward: f, up };
 }
 
 pub fn run(dir: &str) -> i32 {
@@ -298,6 +338,12 @@ pub fn run(dir: &str) -> i32 {
                     Err(_) => fehler += 1,
                 }
             }
+            fehler += fahrer_bilder(&mut st, &dir, w, h, "fahrer", &FAHRER_KAMERAS);
+        }
+        // (S18) while the play steers to the right (game2_core ablauf.rs: half throttle, 0.4 to the right, 120 ticks after
+        // 240 straight): the hands on the turned wheel
+        if nach_auto.is_some_and(|t| st.s.takt == t + 180) {
+            fehler += fahrer_bilder(&mut st, &dir, w, h, "fahrer_lenkt", &FAHRER_KAMERAS[1..4]);
         }
     }
     if let Some(f) = &p.fehler {

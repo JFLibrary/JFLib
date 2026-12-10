@@ -13,7 +13,12 @@
 //           modeltool's Euler order (against matrices by hand), the loop closes (the end = the start), the weights of the
 //           blend sum to 1 and follow the speed, the lower foot on the ground at every phase (1 mm), the stride's phase
 //           advances by speed / stride, both feet touch the ground in turn when walking; with the baked figure (the 56
-//           bones of its glTF skin) the same and no bone of the file missing
+//           bones of its glTF skin) the same and no bone of the file missing.  (S18) The seated poses at the wheel
+//           (fahrer.jfs, game2_core fahrer.rs): the file reads, its keys rise from -40 to 40 degrees, their Euler angles
+//           as above; on the baked figure no bone missing, and at every key and between them each wrist where the
+//           probe put it beside the turned rim (8 cm along the hand and 4 cm out from the tube's middle at 9 and 3 o'clock,
+//           turned with the wheel), turning left lowers the left hand and raises the right, the heels on the car's floor and
+//           the balls of the feet above them on the pedals
 
 use alloc::format;
 use alloc::string::String;
@@ -22,6 +27,7 @@ use alloc::vec::Vec;
 
 use anim::{Bone, Pose, Skeleton, Transform};
 use game2_core::daten::{Daten, Wert};
+use game2_core::fahrer::{Fahrer, FahrerDaten};
 use game2_core::gang::{euler, Gang, GangDaten, Gangwerk};
 use game2_core::inhalt::Inhalt;
 use game2_core::orte::Orte;
@@ -248,6 +254,58 @@ fn gang_auf(c: &mut Ctx, wo: &str, gd: &GangDaten, sk: &Skeleton) {
     c.check((gw.phase - 0.15 / g.schritt[0]).abs() < 1e-12, || format!("{wo}: the phase {} after 0.1 s at 1.5 m/s, stride {}", gw.phase, g.schritt[0]));
 }
 
+/// (S18) the seated poses on the baked figure: the wrists beside the turned rim, the turn's sense, heels and balls of the feet
+fn fahrer_auf(c: &mut Ctx, fd: &FahrerDaten, gd: &GangDaten, sk: &Skeleton) {
+    let f = match Fahrer::neu(fd, sk) {
+        Ok(f) => f,
+        Err(e) => {
+            c.check(false, || e);
+            return;
+        }
+    };
+    c.check(f.fehlt.is_empty(), || format!("the figure lacks bones of fahrer.jfs: {:?}", f.fehlt));
+    let (Some(hl), Some(hr)) = (sk.find("hand_l"), sk.find("hand_r")) else {
+        c.check(false, || String::from("no hands"));
+        return;
+    };
+    // the wrist's place beside the tube's middle, as fahrer_probe.jfs puts it (GRIFF along the hand, HANDDICK and the tube out)
+    let soll = physics::math::sqrt(0.08 * 0.08 + (0.022 + 0.018) * (0.022 + 0.018));
+    let mut pose = Pose::rest(sk);
+    let mut m: Vec<Transform> = Vec::new();
+    let mut schlimm = [0.0f64; 2];
+    let mut handy = [[0.0f64; 2]; 3];
+    for i in 0..=16 {
+        let grad = -40.0 + 5.0 * i as f64;
+        let an_key = i % 4 == 0;
+        f.pose(sk, grad, &mut pose);
+        sk.model(&pose, &mut m);
+        for (k, (b, s)) in [(hl, 1.0), (hr, -1.0)].iter().enumerate() {
+            let w = m[*b].pos + fd.wurzel;
+            let g = fd.lenkrad_mitte + fd.lenkrad_drehung(grad).rotate(Vec3::new(s * 0.2, 0.0, 0.0));
+            let d = ((w - g).length() - soll).abs();
+            let e = &mut schlimm[if an_key { 0 } else { 1 }];
+            *e = e.max(d);
+            if grad == -40.0 || grad == 0.0 || grad == 40.0 {
+                handy[(grad / 40.0 + 1.0) as usize][k] = w.y;
+            }
+        }
+    }
+    c.check(schlimm[0] < 0.002, || format!("fahrer: at a key a wrist lies {:.4} m off its place beside the rim", schlimm[0]));
+    c.check(schlimm[1] < 0.02, || format!("fahrer: between the keys a wrist lies {:.4} m off its place beside the turned rim", schlimm[1]));
+    c.check(handy[2][0] < handy[1][0] && handy[2][1] > handy[1][1] && handy[0][0] > handy[1][0] && handy[0][1] < handy[1][1], || format!("fahrer: the hands' heights at -40, 0, 40 degrees {handy:?} (left turn: the left hand down, the right up)"));
+    // the soles: the heels on the floor of the car (its top 0.635 m over the ground), the balls of the feet on the pedals above
+    let g = match Gang::neu(gd, sk) {
+        Ok(g) => g,
+        Err(_) => return,
+    };
+    f.pose(sk, 0.0, &mut pose);
+    let pts: Vec<Vec3> = g.sohlen(sk, &pose).iter().map(|p| *p + fd.wurzel).collect();
+    // (gang.jfs: sohle ferse, ballen, spitze links, then rechts)
+    let ok = pts.len() == 6 && [0usize, 3].iter().all(|&k| (pts[k].y - 0.635).abs() < 0.01 && pts[k + 1].y > pts[k].y + 0.04);
+    c.check(ok, || format!("fahrer: the soles {pts:?}"));
+    c.note(&format!("fahrer: die Handgelenke an den Stellungen {:.4} m, dazwischen {:.4} m neben ihrem Platz am Kranz; die Fersen {:.3} / {:.3} m hoch", schlimm[0], schlimm[1], pts.first().map_or(0.0, |p| p.y), pts.get(3).map_or(0.0, |p| p.y)));
+}
+
 pub fn gang(c: &mut Ctx) {
     let gd = match GangDaten::eingebaut() {
         Ok(g) => g,
@@ -274,6 +332,32 @@ pub fn gang(c: &mut Ctx) {
     }
     c.check(schlimm < 1e-14, || format!("Euler against matrices: {schlimm:e}"));
     c.check(euler([0.0, 0.0, 0.0]) == Quat::IDENTITY, || String::from("no turn"));
+    // (S18) the seated poses: the file, and the same Euler check for its keys
+    let fd = match FahrerDaten::eingebaut() {
+        Ok(f) => Some(f),
+        Err(e) => {
+            c.check(false, || e);
+            None
+        }
+    };
+    if let Some(fd) = &fd {
+        c.check(fd.bereich() == (-40.0, 40.0) && fd.stellungen.len() == 5, || format!("fahrer.jfs: {} keys over {:?}", fd.stellungen.len(), fd.bereich()));
+        c.check((fd.lenkrad_achse.length() - 1.0).abs() < 1e-12 && fd.lenkrad_achse.y > 0.0 && fd.lenkrad_achse.z < 0.0, || format!("fahrer.jfs: the wheel's axis {:?} (up and back to the driver)", fd.lenkrad_achse));
+        let mut schlimm = 0.0f64;
+        for st in &fd.stellungen {
+            for (_, e) in &st.knochen {
+                let q = euler(*e);
+                let m = euler_matrix(*e);
+                for (i, axis) in [Vec3::X, Vec3::Y, Vec3::Z].iter().enumerate() {
+                    let r = q.rotate(*axis);
+                    for (j, rj) in [r.x, r.y, r.z].iter().enumerate() {
+                        schlimm = schlimm.max((rj - m[j][i]).abs());
+                    }
+                }
+            }
+        }
+        c.check(schlimm < 1e-14, || format!("fahrer.jfs: Euler against matrices: {schlimm:e}"));
+    }
     gang_auf(c, "Beine", &gd, &beine());
     // the baked figure: all its bones
     if let Some(dir) = crate::welt::ordner() {
@@ -284,6 +368,9 @@ pub fn gang(c: &mut Ctx) {
                     c.check(g.as_ref().is_ok_and(|g| g.fehlt.is_empty()), || format!("the figure lacks bones of gang.jfs: {:?}", g.map(|g| g.fehlt)));
                     c.check(rig.skeleton.len() == 56, || format!("the figure has {} bones", rig.skeleton.len()));
                     gang_auf(c, "Figur", &gd, &rig.skeleton);
+                    if let Some(fd) = &fd {
+                        fahrer_auf(c, fd, &gd, &rig.skeleton);
+                    }
                 }
                 Err(e) => {
                     c.check(false, || format!("the figure's rig: {e:?}"));
