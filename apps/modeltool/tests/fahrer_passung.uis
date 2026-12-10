@@ -1,0 +1,8 @@
+#!args apps/game2/content/spiel/fahrer_probe.jfs --out build/modeltool-fahrer --pruefen --no-images --force
+#!timeout 900
+# (GAME2 before wave 5, S18) the style sample's figure at the wheel of the style sample's car
+# (apps/game2/content/spiel/fahrer_probe.jfs): its pose computed from the car's measures and compared with the game's data file
+# fahrer.jfs (the build stops with the lines that belong there when they differ), then the figure in each of the five
+# positions of the steering wheel beside its car with the wheel turned, through the fit check (model.expect_fit: back in the
+# backrest, heels on the floor, balls of the feet on the pedals, hands round the rim) and the motion check
+# (model.expect_motion); exit 3 on a finding, the inspection sheet then in build/modeltool-fahrer/pruefbogen_N.png.
