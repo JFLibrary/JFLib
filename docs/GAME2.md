@@ -1881,3 +1881,93 @@ Linie über dem Markt hat er am 10.12.2026 beantwortet: [S18 bis S26](#entscheid
 (086bd1d86).  Die volle Testreihe (auf 7ebd08c5e) fand außer den bekannten Fehlern (jfWord `rich_fields`,
 `rich_field_remove`, fonttest `selftest`) nur den Zaun im Weiler (oben); nach dem Fix bestanden die Skripte von modeltool
 und game2 auf Windows und Linux.
+
+## Vor Welle 5: Stadt (Stand 10.12.2026)
+
+Zweig `claude/g2v5-stadt` (von 45eb6d100), noch nicht gemergt: die Antworten S23 bis S26 für die Stadt. Bilder in
+`C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-stadt\` (`s26\`, `s23_s24\`, `s25_kirche\`, `s25_bahnhof\`).
+
+- **Die schwebende Linie (S26).** Es war der Fahrdraht der Linie 240: `markt.jfs` baut die Stücke der Linie, deren Mitte im
+  Bereich des Viertels liegt (x -342 bis -170), aber nur die Masten in ihm. So lief der Draht im Osten 12 m (Zelle -2,-1, bis
+  -165,67/-27,75) und im Westen 19 m (Zelle -3,-1, ab -345,53/-9,22) über die Klemme des letzten Masts hinaus bis an das Ende
+  der Schienen und endete in der Luft; die gepunktete Linie in den Bildern vom Rathaus ist dieser Draht (7 mm dick, darum
+  gepunktet), die dunkle Linie darüber der Ausleger des Masts bei (-176,0, -19,6), dessen Mast knapp rechts außerhalb des
+  Bildes steht (in einem Bild mit 62 statt 55 Grad ist er da: `s26\rathaus_spiel_weit_nachher.png`). Nicht render3d, nicht
+  die Detailstufen: der Inhalt. Behoben in `stadt_bau.bahn_bauen(b, gehalten)`: ein Bereich, der allein eine Welt ist
+  (`markt.jfs`: `draht_gehalten`), spannt den Draht nur von der Klemme seines ersten bis zu der seines letzten Masts; die Läufe
+  der Zellen der Stadt enden mit ihm weiter am Rand der Zelle (die Masten dahinter baut die Zelle daneben; in der ganzen Welt
+  aus allen Zellen ist er gehalten). `--test stadt` prüft, dass jedes Ende des Drahts im Viertel in einer Klemme oder am
+  nächsten Stück liegt. Der Ausleger am Bildrand bleibt (er ist gehalten): wenn er stört, ist es die Kamera des Bilds
+  (`game2/src/bilder.rs`), nicht die Stadt. Bilder: `s26\rathaus_spiel_vorher/nachher.png` (dieselbe Kamera wie im Spiel in
+  modeltool), `rand_vorher_nachher.png` (der rechte Rand, dreifach), `ost_nah_vorher/nachher.png` (das Ende des Drahts von
+  der Straße), `zoom_vorher/nachher.png`; im Spiel `s26\spiel\markt_rathaus_*.png` (game2 --bilder, neu gebacken).
+- **Drehen und Verschieben in einem Schritt (S23).** modeltool hat `m.transform(schritte)`: `[["move", x, y, z],
+  ["rotate_y", Grad], ...]` (auch `rotate_x`, `rotate_z`, `rotate`, `scale`, `mirror`) als eine Abbildung, ein Mesh statt eines
+  je Schritt; Drehen und dann Verschieben setzt die Punkte bitgleich wie `rotate_y(..).move(..)`. Die Stadt bringt damit jedes
+  Teil an seinen Platz: die Bezüge der Fassaden (`haus._links_s`, `_rechts_s`, `_hinten_s`), die Fenster
+  (`fassade.fenster(.., {lege})`: vom Bezug des Fensters bis an die Seite des Hauses in einem Schritt), Giebel, Reklamen, die
+  Häuser in die Stadt, Stilprobe, Sonderbauten, Masten. Der Bericht von modeltool nennt die Dreiecke mit Zwischenständen
+  (`arena_triangles`, bei `--waende` eine Zeile), `stadt_zellen.py` je Zelle.
+- **Das Fenster der Stilprobe an jeder Seite, die man sieht (S23).** Die freien Stücke zwischen Nachbarn (`teil`), freie
+  Giebel und ihre Luken (Satteldach, Mansarde, der Giebel zur Straße) und Zwickel an der Straße haben jetzt das Fenster der
+  Stilprobe (Flügel, Sprossen, Oberlicht, Gardinen), an Seiten mit Läden, wo sie neben dem Fenster Platz haben (bis 10 cm vor
+  das Ende des freien Stücks, hinten das Fallrohr frei: `haus._teil_platz`); Ecken und freie Seiten hatten es schon. Zum Hof
+  bleibt das schlichte (`fenster_leicht`): Rückseiten, der hintere Giebel, Ställe im Weiler.
+- **Reklamen (S24).** Höchstens eine je Brandwand, und nur auf etwa jeder zweiten freien (aus dem Samen des Hauses und der
+  Seite). Die übrige freie Brandwand trägt **Maueranker** an ihren Balkenlagen (den Böden der Geschosse, der Traufe, im Giebel
+  alle 2,2 m), alle 1,8 m ein Splint aus Flacheisen, 80 cm hoch, mit dem Kopf des Ankers; wo das Dach oder die Abdeckung des
+  Nachbarn die Lage deckt, bis 50 cm tiefer oder einen Meter höher. So bleibt auch eine Brandwand ohne Reklame ohne kahles
+  Feld von 2,5 m (die Prüfung der Wände findet keins), und die Reklamen sind wieder etwas Besonderes (vorher bis drei auf
+  jeder freien Brandwand). Bilder: `s23_s24\ecke_hohe_strasse_vorher/nachher.png` (die Seite des grünen Hauses: schlichte
+  Fenster | Fenster der Stilprobe mit Läden; sein Giebel: die Reklame „Möbel" | Maueranker), `nah_seite_og_vorher_nachher.png`,
+  `nah_seite_eg_*`, `nah_anker_*` (aus der Nähe, 3 cm über 15 Pixel), `schraeg_m3_m1_*`, `ecke_markt_west_*`, `befund_*`
+  (die Kameras der Seiten der Runde nach Welle 4).
+- **Zwickel, die eine Seite nicht kannte.** Was eine Seite deckt (`stadt_bau.deckung`), suchte den Nachbarn eines Zwickels
+  über `sp.fugen` auf den unversetzten Bauplätzen; `haeuser()` baut Zwickel aber nach den versetzten (an schmalen Gassen 70 cm
+  zurück). In Zelle -3,0 stand so ein Zwickel vor einer Seite, deren Fenster hinter ihm lagen (die Regel, die Bänke und Rahmen
+  von Fenstern in Zwickeln erlaubt, verbarg das bisher); erst die neuen Läden steckten sichtbar in ihm (192 Befunde). Jetzt
+  sucht `deckung` den Nachbarn wie `haeuser()`, und an einer Biegung rechnet sie, wie weit die schräge Rückseite des Zwickels
+  12 cm vor der Wand nach hinten reicht.
+- **Kirche und Bahnhof (S25).** Die Stadtkirche: Kaff- und Traufgesims um Schiff und Chor, Wimperge über Süd- und Westportal,
+  hohe Fenster an den Enden des Schiffs neben Turm und Chor, die Nordseite und der Schluss des Chors mit Fenstern; am Turm ein
+  Fenster in die Halle nach Süden und Norden, Blendnischen neben Fenster und Portal, ein Gurtgesims, darüber drei Blendnischen
+  (in der mittleren ein Lichtschlitz), neben den Uhren Nischen, unter ihnen ein Schlitz, im Norden drei Nischen, ein Gesims über
+  den Schallöffnungen; im Ostgiebel eine gestaffelte Blendarkade über dem Dach des Chors und ein Okulus, im Westgiebel neben dem
+  Turm je eine Nische. Die Nischen hell verputzt wie in der Backsteingotik (ohne Putz sah man sie im Licht von vorn kaum). Der
+  Körper unter dem Dach des Schiffs endet im Osten hinter dem Giebel (sonst füllte er dessen Nischen). Der Bahnhof: die Flügel
+  mit sechs Achsen ringsum (vorher fünf, an den Enden zwei), in den Flanken der Halle über den Walmen der Flügel je vier
+  Fenster, zum Platz zwei schmalere Bogenfenster neben dem großen und zwei Fenster neben den Türen, im Giebel Lisenen und ein
+  Ochsenauge, zum Bahnsteig Fenster neben den Türen, über seinem Dach ein Bogenfenster mit zwei kleineren daneben, Lisenen an
+  den Ecken der Halle. `waende.txt` hat keine Ausnahme mehr und prüft auch die Räume unter den Dächern der Kirche; beide allein
+  (`einzelstueck.jfs`, `--test stadt`) und in ihren Zellen (-2,-1, -6,0): 0 Befunde der Passung und der Wände. Ein Schriftzug
+  am Bahnhof fehlt noch (der Name der Stadt ist offen).
+- **Gemessen** (Release-Build, Windows, `stadt_zellen.py`, je Zelle ein Lauf mit Passung und Prüfung der Wände, 25 m Rand):
+  72 Zellen (die 66 der Stadt und 6 des Weilers), 905 Häuser, 478 Höfe, **0 Befunde der Passung und 0 der Wände in jeder Zelle**
+  (ohne Ausnahme), 43,6 Millionen Dreiecke (nach Welle 4 zusammengeführt 42,5), 2 701 Instanzen, alle nacheinander 31 min. Die
+  dichten Zellen vorher (der Stand 45eb6d100, gemessen mit demselben modeltool) und nachher, Dreiecke der Zelle und Dreiecke mit
+  Zwischenständen eines Laufs (die Grenze: 24 Millionen):
+
+  | Zelle | Dreiecke vorher | nachher | Zwischenstände vorher | nachher |
+  | --- | --- | --- | --- | --- |
+  | -2,0 | 2 476 172 | 2 645 918 | 22 144 654 | 19 808 180 |
+  | -4,-1 | 2 401 996 | 2 563 140 | 21 693 638 | 19 408 252 |
+  | -2,-2 | 2 519 546 | 2 498 640 | 19 837 000 | 17 490 268 |
+  | -1,-1 | 2 251 728 | 2 404 066 | 19 191 336 | 17 269 060 |
+  | -3,-1 | 1 945 068 | 2 059 926 | 17 477 180 | 15 562 720 |
+  | -3,0 | 1 898 918 | 1 974 754 | 17 558 968 | 15 339 520 |
+
+  Die Budgets halten: die dichteste Zelle -2,0 mit 2,65 Millionen Dreiecken (Budget 3,5) und 193 Instanzen (400); ein Lauf
+  bleibt mit den Fenstern der Stilprobe an jeder sichtbaren Seite bei höchstens 19,8 statt 22,1 Millionen (in -2,-2 weniger
+  Dreiecke als vorher: dort fielen große Reklamen weg). Die Tabelle je Zelle: `JFLib-wip-archiv\g2v5-stadt\zellen.txt`.
+- **Prüfsummen**: `modeltool --checksum` Zeilen 1, 2 und 4 unverändert (`ff9e060c8233c600 results=234941`,
+  `a374e8c1599a5e30 results=6593730`, `pflanzen 0c0398cc7a7dbcfd results=2420774`), Zeile 3 `stadt` vorher
+  `cf0ebaee5f34a01e results=19734663`, jetzt `cc601bf09818ff7a results=23662990` (die Fenster, Anker, Reklamen, Zwickel und der
+  Draht des Marktviertels), unter Linux (WSL, Ubuntu 24.04) dieselben vier Zeilen. Die Zellen des Marktviertels (welt.txt)
+  `zellen checksum=23a3fb6563d7e9d4` (vorher `e6d6f6877dbc3721`; Windows); `game2 --sums` unverändert (`nachbau=006df978590d9e47`,
+  `welt=c882b89c23aef972 values=2649`: die Fahrt geht nicht an den geänderten Wänden entlang); `game2 --check` 1749 von 1749.
+- **Tests**: `modeltool --test stadt` 100 von 100, Windows und Linux (vorher 87; neu: `m.transform` gegen von Hand gerechnete
+  Ecken, bitgleich mit der Kette zweier Methoden, ein Mesh statt zweier, seine Meldungen; die Enden des Drahts; Kirche und
+  Bahnhof allein ohne kahle Wand); `waende.uis` (Erlenried, Zelle 4,6) und `stadt_passung.uis` (das Marktviertel) mit Exit 0,
+  Linux ebenso `waende`; `python build_rs.py check` (Lint, Clippy) grün.
+- **Offen**: ein Schriftzug am Bahnhof (der Name der Stadt); die Maueranker sind Splinte einer Form (S- und X-Anker wären
+  möglich); die Kamera des Bilds `markt_rathaus` schneidet den Mast am Rand ab (die Linie dort ist sein Ausleger).
