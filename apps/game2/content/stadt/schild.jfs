@@ -6,6 +6,9 @@
 // Emaille (Straßenschilder, Hausnummern, die Haltestelle).  Die Schreibung bleibt, wie sie im Plan steht: echtes ß,
 // Umlaute, „“, & . - und Ziffern; nur eine Art, die Versalien will, schreibt groß (dann wird ß zu SS, wie 1912).
 //
+// (vor Welle 5, S30) Der Bahnhof trägt den Namen der Stadt (Gerbersheim) zum Platz als Fries mit erhabenen Versalien aus
+// Gusseisen (Art bahnhof) und am Bahnsteig auf Tafeln aus Emaille unter dem Dach (Art bahnsteig).
+//
 // Ein Text, der zu lang ist, wird in dieser Reihenfolge eingepasst: (1) die Sperrung bis zu ihrem kleinsten Wert,
 // (2) die Schrift kleiner bis zum kleinsten Anteil, (3) zwei Zeilen, wo die Art es erlaubt (Bruch an dem Leerzeichen,
 // das die Zeilen am gleichsten macht), sonst (4) bricht der Bau mit einer Meldung ab.
@@ -89,6 +92,26 @@ let ARTEN = {
     anteil: 0.3, anteil_min: 0.06, zeilen: 1, abstand: 0.5, luft: 0.01, sperrung: 40, sperrung_min: 0, toleranz: 1.0 / 120,
     name_anteil: 0.17, zeilen_luft: 0.55,
     tief: 0.0008, fase: 0.0, hinten: -0.001, vorn: 0.002, rand: 0.06, linie_breite: 0.05,
+  },
+  // (vor Welle 5, S30) der Name der Stadt am Bahnhof zum Platz: ein Fries aus gelbem Sandstein über den Türen der Halle (das
+  // Band trägt die Sohlbänke der Bogenfenster; hell auf dem roten Backstein wie die Bänder der Gründerzeit), darauf erhabene
+  // Versalien aus Gusseisen wie an Empfangsgebäuden um 1900: Antiqua, weit gesperrt wie eine Inschrift (320 Tausendstel: die
+  // Lücken etwa eine halbe Versalhöhe; mit 200 stand der Name als kurzes Wort in der Mitte des langen Bands),
+  // dunkel auf dem hellen Stein (Kontrast etwa 8 : 1; auf dem roten Sandstein der Gewände wären es 4 : 1, im Schatten des
+  // Morgens kaum zu lesen), 2,5 cm tief mit einer Fase, die das Licht fängt.  Der Fries steht 6 cm vor der Mauer
+  bahnhof: {
+    schrift: SERIF, versal: true,
+    anteil: 0.52, anteil_min: 0.4, zeilen: 1, abstand: 1.2, luft: 0.02, sperrung: 320, sperrung_min: 60, toleranz: 1.0 / 300,
+    tief: 0.025, fase: 0.012, farbe: "gusseisen", platte: "sandstein_gelb", fries_tief: 0.06,
+  },
+  // (vor Welle 5, S30) das Schild mit dem Namen am Bahnsteig: eine Tafel aus weißer Emaille, unter das Dach des Bahnsteigs
+  // gehängt, beidseitig schwarz beschriftet (aus dem Zug und vom Bahnsteig zu lesen), Grotesk in Versalien wie die Schilder
+  // der Bahnen um 1910, ein schwarzer Rahmen als Linie
+  bahnsteig: {
+    schrift: GROTESK, versal: true,
+    anteil: 0.5, anteil_min: 0.42, zeilen: 1, abstand: 0.7, luft: 0.01, sperrung: 80, sperrung_min: 20, toleranz: 1.0 / 300,
+    tief: 0.0008, fase: 0.0, farbe: "schrift_dunkel", platte: "emaille_weiss", linie: "schrift_dunkel",
+    h: 0.6, radius: 0.03, rand: 0.03, linie_breite: 0.018, hinten: -0.012, vorn: 0.012, beidseitig: true,
   },
 }
 
@@ -415,10 +438,47 @@ fn _reklame(text, o) {
   return {teile: t, w: w, h: h, vorn: a.vorn + a.tief, zeilen: [ware, name], cap: c1, sperrung: a.sperrung, stufe: 1}
 }
 
-/// Ein Schild der Art art_name ("laden", "werkstatt", "uhrmacher", "strasse", "nummer", "haltestelle") mit dem Text im
-/// Bezug des Schilds (oben): {teile, w, h, vorn, zeilen, cap, sperrung, stufe}.  o: w, h (die Größe einer Tafel), max_w
-/// (die Breite einer Platte höchstens), stufe (0 nah, 1 fern), tafel, rahmen, farbe (andere Materialien als die der Art).
-/// Der Uhrmacher nimmt zwei Texte (eine Liste oder „links | rechts“).
+/// (vor Welle 5, S30) Der Fries mit dem Namen am Bahnhof, w x h (o.w, o.h): das Band aus Sandstein von z = 0 (die Mauer)
+/// bis fries_tief, die Kanten gefast; darauf die Versalien mittig, bündig auf seiner Vorderseite.  {teile, w, h, vorn,
+/// zeilen, cap, sperrung, stufe}
+fn _fries(text, o) {
+  let a = art("bahnhof")
+  let w = o.w
+  let h = o.h
+  assert(w != nil && h != nil, "Schild bahnhof: braucht o.w und o.h (die Größe des Frieses)")
+  let zt = a.fries_tief
+  let t = [ht.teil(ht.kiste(0, 0, 0, w, h, zt).bevel(0.012, 1).uv(1), o.platte ?? a.platte, o.name ?? "bahnhof fries")]
+  let seite = a.abstand * a.anteil * h
+  let satz = setzen("bahnhof", text, w - 2 * seite, h, h)
+  for p in _buchstaben(a, satz, seite, 0.0, w - 2 * seite, h, zt, o) { t.push(p) }
+  return {teile: t, w: w, h: h, vorn: zt, zeilen: satz.zeilen, cap: satz.cap, sperrung: satz.sperrung, stufe: satz.stufe}
+}
+
+/// (vor Welle 5, S30) Das Schild mit dem Namen am Bahnsteig: eine Platte aus Emaille, so breit, wie der Name braucht,
+/// beidseitig beschriftet und gerahmt, mittig auf z = 0.  {teile, w, h, vorn, zeilen, cap, sperrung, stufe}
+fn _bahnsteig(text, o) {
+  let a = art("bahnsteig")
+  let h = a.h
+  let innen = a.rand + a.linie_breite
+  let seite = innen + a.abstand * a.anteil * h
+  let fh = h - 2 * innen
+  let w = _emaille_w(a, text, o)
+  let satz = setzen("bahnsteig", text, w - 2 * seite, fh, h)
+  let nm = o.name ?? "bahnhof schild"
+  let teile = _platte(a, w, h, a.hinten, a.vorn, [nm, "${nm} rand"])
+  for p in _buchstaben(a, satz, seite, innen, w - 2 * seite, fh, a.vorn, o) {
+    teile.push(p)
+    // die Rückseite: gespiegelt um die Mitte der Platte, bündig auf ihrer Rückseite
+    teile.push(ht.teil(p.m.move(-w / 2, 0, -a.vorn).rotate_y(180).move(w / 2, 0, a.hinten), p.mat, p.name))
+  }
+  return {teile: teile, w: w, h: h, vorn: a.vorn, zeilen: satz.zeilen, cap: satz.cap, sperrung: satz.sperrung, stufe: satz.stufe}
+}
+
+/// Ein Schild der Art art_name ("laden", "werkstatt", "uhrmacher", "strasse", "nummer", "haltestelle", "reklame",
+/// "bahnhof", "bahnsteig") mit dem Text im Bezug des Schilds (oben): {teile, w, h, vorn, zeilen, cap, sperrung, stufe}.
+/// o: w, h (die Größe einer Tafel, einer Reklame, des Frieses am Bahnhof), max_w (die Breite einer Platte höchstens),
+/// stufe (0 nah, 1 fern), tafel, rahmen, farbe, platte (andere Materialien als die der Art), name (der Name des Frieses
+/// oder der Platte am Bahnhof).  Der Uhrmacher nimmt zwei Texte (eine Liste oder „links | rechts“).
 fn bauen(art_name, text, o = {}) {
   // (ein Schild ohne Text ist ein Fehler des Aufrufers: eine leere Tafel sieht wie ein vergessener Name aus)
   assert(text != nil && text != "", "Schild ${art_name}: ohne Text")
@@ -427,6 +487,8 @@ fn bauen(art_name, text, o = {}) {
   if art_name == "strasse" || art_name == "nummer" { return _emaille(art_name, text, o) }
   if art_name == "haltestelle" { return _haltestelle(text, o) }
   if art_name == "reklame" { return _reklame(text, o) }
+  if art_name == "bahnhof" { return _fries(text, o) }
+  if art_name == "bahnsteig" { return _bahnsteig(text, o) }
   assert(false, "Schild: eine Art \"${art_name}\" gibt es nicht (es gibt: ${ARTEN.keys()})")
 }
 

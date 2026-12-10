@@ -6,6 +6,13 @@
 // (vor Welle 5, S25) Gegliedert wie ein Haus der Stadt: die Flügel mit sechs Achsen ringsum, in den Flanken der Halle über
 // den Dächern der Flügel je vier Fenster, zum Bahnsteig neben den Türen zwei Fenster und über seinem Dach ein großes
 // Bogenfenster wie vorn und zwei kleinere daneben.  Die Prüfung der kahlen Wände (waende.txt) nimmt ihn nicht mehr aus.
+
+// (vor Welle 5, S30) Der Name der Stadt wie an Empfangsgebäuden um 1910 an zwei Stellen: zum Platz ein Fries aus Sandstein
+// über den drei Türen der Halle mit erhabenen Versalien aus Gusseisen (dort, wo der Reisende vom Platz her auf den Eingang
+// zugeht; das Band trägt die Sohlbänke der Bogenfenster), am Bahnsteig zwei Tafeln aus Emaille, beidseitig beschriftet,
+// unter dem Träger des Dachs in den Feldern links und rechts der mittleren Säule (aus dem Zug und vom Bahnsteig zu lesen;
+// die Wand der Halle über dem Dach des Bahnsteigs sieht man von unter ihm nicht).  Schrift und Farben: schild.jfs, Arten
+// bahnhof und bahnsteig.
 //
 // Bezug wie die Sonderbauten (einzel.jfs): x entlang der Front (von a nach b), vorn z = 0 (+z der Platz), das Gebäude
 // bis z = -D; dahinter (z < -D) der Bahnsteig und die Gleise.  Der Boden auf y = 0.
@@ -14,6 +21,7 @@ let ht = import("../stilprobe/haus_teile.jfs")
 let fs = import("fassade.jfs")
 let dach = import("dach.jfs")
 let laden = import("../stilprobe/ladenhaus_bau.jfs")
+let schild = import("schild.jfs")
 
 let ZIEGEL = "ziegel"
 let BAHNSTEIG = 0.35      // der Bahnsteig über dem Boden (die Schienen oben bei 0,33)
@@ -28,6 +36,9 @@ model.allow(["gewaende", "verdachung", "stufe", "schlussstein"], ["bahnhof *"])
 model.allow(["uhr *"], ["bahnhof *", "dachraum"])
 model.allow(["dachseite", "grat", "first", "dachraum"], ["bahnhof *"])
 model.allow("dachraum", "dachraum")
+// (vor Welle 5, S30) die Tafeln mit dem Namen am Bahnsteig hängen an zwei Flacheisen unter dem Träger: ihre Enden links und
+// rechts berühren nichts (für die Prüfung ist eine Tafel von 3,7 x 0,6 m ein Stab, dessen Enden frei vor ihrem Rahmen enden)
+model.exempt("bahnhof schild", ["free_end"])
 
 /// ein Geschoss aus Backstein von x0 bis x1, y bis y + h, z von z0 (hinten) bis 0 (vorn), mit Fenstern vorn und
 /// hinten (je n, Breite fw, Höhe fh über der Brüstung br) und an den freien Seiten; Teile und Körper
@@ -146,8 +157,10 @@ fn gleise(linie, offs) {
   return [ht.teil(geom.merge(schw).uv(1), "eiche_dunkel", "gleis schwelle"), ht.teil(geom.merge(sch).uv(1), "schiene", "gleis schiene")]
 }
 
-/// Das Empfangsgebäude über W x D, der Bahnsteig dahinter bis z = -D - bs.  {teile, tuer, tuer_bahnsteig, hoehe}
-fn bauen(W, D, bs) {
+/// Das Empfangsgebäude über W x D, der Bahnsteig dahinter bis z = -D - bs; name: der Name der Stadt am Fries und auf den
+/// Tafeln (nil: keiner).  {teile, tuer, tuer_bahnsteig, hoehe, schrift: {fries: [x0, y0, x1, y1] vorn, tafeln: [[x0, y0,
+/// x1, y1, z] ..]}}
+fn bauen(W, D, bs, name = nil) {
   let t = []
   let xm0 = W / 2 - 9.0
   let xm1 = W / 2 + 9.0
@@ -217,6 +230,20 @@ fn bauen(W, D, bs) {
   spr.push(ht.kiste(W / 2 - bw / 2, by + 1.4, -0.36, W / 2 + bw / 2, by + 1.5, -0.26))
   t.push(ht.teil(geom.merge(spr).uv(1), "gusseisen", "bahnhof sprosse"))
   t.push(ht.teil(ht.kiste(W / 2 - bw / 2 - 0.2, by - 0.18, -0.6, W / 2 + bw / 2 + 0.2, by, 0.12).uv(1), STEIN, "bahnhof sohlbank"))
+  // (vor Welle 5, S30) der Fries mit dem Namen: von der äußeren Kante des Gewändes der linken Tür bis zu der der rechten,
+  // unten 15 cm über den Schlusssteinen, oben unter den Sohlbänken des großen und der schmalen Bogenfenster (sie liegen
+  // auf ihm)
+  let schrift = {fries: nil, tafeln: []}
+  if name != nil {
+    let fx0 = W / 2 - 4.6 - tw / 2 - fs.GEW
+    let fx1 = W / 2 + 4.6 + tw / 2 + fs.GEW
+    let fy0 = 0.5 + 2.7 + fs.tuer_oben({stein: STEIN, schluss: true}) + 0.15
+    let fy1 = by - 0.18
+    let fr = schild.bauen("bahnhof", name, {w: fx1 - fx0, h: fy1 - fy0})
+    for p in fr.teile { t.push(ht.teil(p.m.move(fx0, fy0, 0), p.mat, p.name)) }
+    schrift.fries = [fx0, fy0, fx1, fy1, fr.vorn]
+    print("Bahnhof: der Fries „${fr.zeilen[0]}“ ${math.round((fx1 - fx0) * 100) / 100} x ${math.round((fy1 - fy0) * 100) / 100} m, Versalhöhe ${math.round(fr.cap * 1000)} mm, Sperrung ${fr.sperrung}")
+  }
   // (vor Welle 5, S25) neben ihm zwei schmalere Bogenfenster über den äußeren Türen, unten neben diesen je ein Fenster wie in
   // den Flügeln (zum Platz war die Halle neben den Fenstern und Türen kahl)
   for xo in [-5.9, 5.9] {
@@ -300,14 +327,38 @@ fn bauen(W, D, bs) {
   // (auf dem Boden des Platzes: über seinen Bordsteinen und Rinnen, die darunter bleiben)
   t.push(ht.teil(ht.kiste(1.0, 0.0, zb + 0.3, W - 1.0, BAHNSTEIG, z0).uv(1), "sandstein_gelb", "bahnhof bahnsteig"))
   t.push(ht.teil(ht.kiste(1.0, 0.0, zb, W - 1.0, BAHNSTEIG + 0.02, zb + 0.3).uv(1), "granit", "bahnhof kante"))
-  // das Dach: von der Wand (über dem Erdgeschoss) zu den Säulen und 1,2 m darüber hinaus fallend, Zink
+  // das Dach: von der Wand (über dem Erdgeschoss) zu den Säulen und 1,2 m darüber hinaus fallend, Zink.  (vor Welle 5, S30:
+  // das Profil läuft mit x < 0 zur Bahn; rotate_y(90) legte es in das Gebäude, über dem Bahnsteig standen nur Säulen und
+  // Träger, und an der Rückwand schimmerte das Zink in 5 m Höhe durch die Mauer; rotate_y(-90) legt es über den Bahnsteig)
   let y_w = 0.5 + HF + 0.2
   let y_s = 4.05
   let dz_ = (y_w - y_s) / 3.8
   let pf = [[0, y_w], [-3.8 - 1.2, y_s - 1.2 * dz_], [-3.8 - 1.2, y_s - 1.2 * dz_ + 0.12], [0, y_w + 0.12]]
-  let bd = geom.extrude([[q[0], q[1]] for q in pf], W - 9.0).rotate_y(90).move(4.5 + (W - 9.0) / 2, 0, z0)
+  let bd = geom.extrude([[q[0], q[1]] for q in pf], W - 9.0).rotate_y(-90).move(4.5 + (W - 9.0) / 2, 0, z0)
   t.push(ht.teil(bd.uv(1), "zink", "bahnhof bahnsteigdach"))
   // der Träger über den Säulen
   t.push(ht.teil(ht.kiste(6.0, 4.05, z0 - 3.95, W - 6.0, 4.2, z0 - 3.65).uv(1), "gusseisen", "bahnhof saeule"))
-  return {teile: t, tueren: tueren, tueren_b: tueren_b, hoehe: HM + 5.0}
+  // (vor Welle 5, S30) die Tafeln mit dem Namen: in den Feldern links und rechts der mittleren Säule mitten unter dem Träger,
+  // an zwei Flacheisen 20 cm unter ihm (die Unterkante 3,25 m über dem Bahnsteig, 2,9 m über ihm frei), die Tafel mitten
+  // in ihrem Feld
+  if name != nil {
+    // (die Felder zwischen den Säulen 3 und 4 und zwischen 4 und 5 von 0 bis 8: Säule 4 steht in der Mitte)
+    assert(n == 9, "Bahnhof: die Tafeln rechnen mit neun Säulen")
+    for k in [3, 4] {
+      let xa = 6.0 + (W - 12.0) * k / (n - 1)
+      let xb = 6.0 + (W - 12.0) * (k + 1) / (n - 1)
+      let ts = schild.bauen("bahnsteig", name, {max_w: xb - xa - 2 * 0.18 - 1.0})
+      let tx = (xa + xb) / 2 - ts.w / 2
+      let ty = 4.05 - 0.2 - ts.h
+      let tz = z0 - 3.8
+      for p in ts.teile { t.push(ht.teil(p.m.move(tx, ty, tz), p.mat, p.name)) }
+      let halter = []
+      for xh in [tx + ts.w * 0.18, tx + ts.w * 0.82] {
+        halter.push(ht.kiste(xh - 0.02, ty + ts.h - 0.04, tz - 0.005, xh + 0.02, 4.06, tz + 0.005))
+      }
+      t.push(ht.teil(geom.merge(halter).uv(1), "gusseisen", "bahnhof halter"))
+      schrift.tafeln.push([tx, ty, tx + ts.w, ty + ts.h, tz])
+    }
+  }
+  return {teile: t, tueren: tueren, tueren_b: tueren_b, hoehe: HM + 5.0, schrift: schrift}
 }

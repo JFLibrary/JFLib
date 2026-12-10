@@ -135,7 +135,8 @@ fn bauen(s) {
     return bruecke_bauen(s.bruecke)
   }
   if s.kind == "station" {
-    let b = bahnhof.bauen(r.W, r.D, 6.0)
+    // (vor Welle 5, S30) mit dem Namen der Stadt am Fries und auf den Tafeln am Bahnsteig
+    let b = bahnhof.bauen(r.W, r.D, 6.0, sp.NAME)
     let teile = ht.platz(b.teile, r.welt)
     // die Gleise entlang der Bahn des Plans, 110 m vor und hinter der Mitte des Bahnhofs: das nahe 1,7 m vor der Kante
     // des Bahnsteigs, das zweite 4,5 m weiter
@@ -160,8 +161,29 @@ fn bauen(s) {
     }
     let ta = []
     for x in b.tueren { ta.push(r.ort(x, 0.5, 0.0)) }
+    // (vor Welle 5, S30) Kameras für den Namen (einzelstueck.jfs zeigt sie): vom Platz, der Fries nah von vorn, schräg und
+    // streifend; am Bahnsteig von der Kante, unter dem Dach, die Tafel nah und streifend (die Flacheisen), von jenseits der
+    // Gleise
+    let fr = b.schrift.fries
+    let fx = (fr[0] + fr[2]) / 2
+    let fy = (fr[1] + fr[3]) / 2
+    let tf = b.schrift.tafeln[0]
+    let tx = (tf[0] + tf[2]) / 2
+    let ty = (tf[1] + tf[3]) / 2
+    let o = r.ort
+    let kameras = {
+      platz_schrift: [o(fx - 6.0, 1.7, 28.0), o(fx, 4.5, 0.0), 40],
+      fries_nah: [o(fx - 1.5, fy, 3.8), o(fx - 1.5, fy, 0.0), 30],
+      fries_schraeg: [o(fx - 5.0, 2.6, 3.4), o(fx - 2.0, fy, fr[4]), 30],
+      fries_streifend: [o(fx + 7.0, fy + 0.25, 0.9), o(fx + 2.5, fy, fr[4]), 30],
+      bahnsteig_kante: [o(tx - 3.0, 1.7, -r.D - 5.6), o(tx, ty, tf[4]), 45],
+      bahnsteig_unter: [o(tx + 2.5, 1.7, -r.D - 1.2), o(tx, ty, tf[4]), 45],
+      tafel_nah: [o(tx - 0.9, 3.0, tf[4] - 2.0), o(tx - 0.9, ty, tf[4]), 35],
+      tafel_streifend: [o(tf[0] - 1.1, 3.5, tf[4] - 0.7), o(tf[0] + (tf[2] - tf[0]) * 0.18, 3.9, tf[4]), 35],
+      bahnsteig_gleise: [o(r.W / 2 - 16.0, 2.2, -r.D - 15.0), o(r.W / 2, 3.6, -r.D - 2.0), 45],
+    }
     return {
-      teile: teile, mitte: [m[0], m[2]],
+      teile: teile, mitte: [m[0], m[2]], kameras: kameras,
       anker: [
         {name: "bahnhof_eingang", at: ta[1], gier: r.gier},
         {name: "bahnhof_bahnsteig", at: r.ort(r.W / 2, 0.35, -r.D - 3.0), gier: r.gier + 180},

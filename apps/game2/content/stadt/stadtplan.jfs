@@ -12,6 +12,9 @@ let plan = import("citymap.jfs")
 let zf = import("zufall.jfs")
 
 let ZELLE = plan.town.cell
+// (vor Welle 5, S30) der Name der Stadt (erfunden): der Bahnhof trägt ihn (einzel.jfs, bahnhof.jfs); jede Stelle, die die
+// Stadt nennt, nimmt ihn von hier
+let NAME = "Gerbersheim"
 
 /// die Zelle eines Orts [i, k] (die Zellen von Spiel 2: Ecken auf Vielfachen von ZELLE)
 fn zelle(x, z) {
