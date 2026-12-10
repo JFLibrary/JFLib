@@ -223,12 +223,16 @@ pub(crate) struct Pool {
     pub(crate) cap: u32,
     /// free ranges (first, count) below `used`, by first, none touching another
     free: Vec<(u32, u32)>,
+    /// (GAME2 before wave 5) the most elements the pool grows to: the scenes bind it whole as a storage buffer, and a device
+    /// binds no more than Limits::max_storage_binding bytes (a larger buffer failed the scene's bind group)
+    max: u32,
 }
 
 impl Pool {
     pub(crate) fn new(dev: &Device, usage: BufferUsage, size: u64, cap: u32) -> Result<Pool> {
         let buf = dev.create_buffer(&BufferDesc { size: size * cap as u64, usage, memory: MemoryKind::Device })?;
-        Ok(Pool { buf, usage, size, used: 0, cap, free: Vec::new() })
+        let max = (dev.limits().max_storage_binding as u64 / size).clamp(cap as u64, u32::MAX as u64) as u32;
+        Ok(Pool { buf, usage, size, used: 0, cap, free: Vec::new(), max })
     }
 
     /// n elements fit without growing
@@ -290,11 +294,17 @@ impl Pool {
         if need <= self.cap {
             return Ok(());
         }
-        self.grow_to(dev, need.max(self.cap.saturating_mul(2)))
+        // ((GAME2 before wave 5) the doubling stops at what the device binds; a need beyond it does not fit)
+        if need > self.max {
+            return Err(GpuError::Invalid("the mesh pool is full (the device binds no larger storage buffer)"));
+        }
+        self.grow_to(dev, need.max(self.cap.saturating_mul(2)).min(self.max))
     }
 
-    /// (GAME2 before wave 5) room for n elements in all: the pool grows once, to n, when it is smaller (Renderer::reserve_meshes)
+    /// (GAME2 before wave 5) room for n elements in all: the pool grows once, to n (at most to what the device binds), when it
+    /// is smaller (Renderer::reserve_meshes)
     pub(crate) fn reserve_total(&mut self, dev: &Device, n: u32) -> Result<()> {
+        let n = n.min(self.max);
         if n <= self.cap {
             return Ok(());
         }

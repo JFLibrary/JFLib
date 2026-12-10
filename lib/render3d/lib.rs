@@ -1380,8 +1380,10 @@ impl Renderer {
 
     /// (GAME2 before wave 5) room for this many vertices, 16-bit and 32-bit indices in all in the meshes' pools, made now: a
     /// pool grows by doubling and copying everything it holds, and when a streamed world holds 2 GB of meshes the copy of
-    /// the last doubling stalled its frame for 0.7 s.  A pool that has the room stays as it is; the pools never shrink.  Err
-    /// when the device refuses a buffer that large (the pools are as before then)
+    /// the last doubling stalled its frame for 0.7 s.  A pool that has the room stays as it is; the pools never shrink.  A pool
+    /// grows at most to what the device binds as one storage buffer (Limits::max_storage_binding; the scenes bind each pool
+    /// whole): a request beyond it reserves that much.  Err when the device refuses a buffer that large (the pools before it
+    /// in the order vertices, 16-bit, 32-bit indices keep what they grew to)
     pub fn reserve_meshes(&mut self, vertices: u32, indices16: u32, indices32: u32) -> Result<()> {
         let dev = self.dev.clone();
         let caps = (self.vertices.cap, self.indices16.cap, self.indices32.cap);
