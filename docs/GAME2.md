@@ -2151,8 +2151,8 @@ hat kein Lenkrad, die Tür dort keine Flügel. Dazu vom Koordinator:
 - **Die ganze Stadt mit allen drei Zweigen** (`welt.py --stadt --release`, Windows): 72 Zellen, 235 812 Instanzen, 46,8 Millionen
   Dreiecke (b allein 45,5: dazu c's Fenster, Anker, Reklamen und der Draht), Zellen 512,0 MB, Texturen 504,9 MB (361), zusammen
   1017 MB, 62 min; `zellen checksum=3c79ba8500108207` (b allein `a9c3443ee41152da`). Darin `game2 --welt build/game2-stadt
-  --check` 1757 von 1757, `--sums` `welt=159302bf98d63ce2` wie bei b, `--bilder` 42 Bilder ohne Befund; `markt_rathaus` zeigt
-  dort keine Linie am Rand. Die Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-merge\stadt_spiel\`.
+  --check` 1757 von 1757, `--sums` `welt=159302bf98d63ce2` wie bei b, `--bilder` 42 Bilder ohne Befund; in `markt_rathaus` stehen
+  dort die Häuser der Nachbarzellen hinter dem Ausleger des Masts am rechten Rand, er schwebt nicht mehr vor dem Himmel. Die Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-merge\stadt_spiel\`.
 
 Prüfsummen auf diesem Stand, gleich unter Windows und Linux (WSL):
 
@@ -2162,6 +2162,11 @@ Prüfsummen auf diesem Stand, gleich unter Windows und Linux (WSL):
 - `game2 --sums` im Viertel: `nachbau=006df978590d9e47`, `welt=c882b89c23aef972` (values=2649, unverändert). Die Zellen des
   Marktviertels: `zellen checksum=23a3fb6563d7e9d4` (wie bei c).
 - `game2 --check`: 1757 von 1757 im Viertel unter Windows und Linux.
+
+`python build_rs.py check` (Regeln, Clippy) grün, `gendoc --check` aktuell, `cargo check -p jflib` für Windows, Linux, wasm32 und
+Android mit und ohne `std` grün. Die volle Testreihe auf 1805e4859 (Windows und Linux, 106 min): 1640 von 1647 Skripten, nur die
+bekannten Fehler (jfWord `rich_fields` und `rich_field_remove` je zweimal, fonttest `selftest` zweimal, audiotest `play` unter
+Windows: der Ton erreicht das Gerät über die Rückschleife); game2, modeltool, render3dtest und gametest bestanden auf beiden.
 
 Offene Fragen an den Nutzer aus dieser Runde: die Kamera von `markt_rathaus` im Viertel (der Ausleger des Masts am Rand); die Form
 der Maueranker (Splinte, S- oder X-Anker); der Schriftzug am Bahnhof (wartet auf den Namen der Stadt); was die ganze Stadt flüssiger
