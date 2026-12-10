@@ -1881,3 +1881,69 @@ Linie über dem Markt hat er am 10.12.2026 beantwortet: [S18 bis S26](#entscheid
 (086bd1d86).  Die volle Testreihe (auf 7ebd08c5e) fand außer den bekannten Fehlern (jfWord `rich_fields`,
 `rich_field_remove`, fonttest `selftest`) nur den Zaun im Weiler (oben); nach dem Fix bestanden die Skripte von modeltool
 und game2 auf Windows und Linux.
+
+## Vor Welle 5: Welt und Grün (Stand 10.12.2026)
+
+Zweig `claude/g2v5-gruen` (Basis 45eb6d100), noch nicht gemergt: S21 (dichtere Kronen) und S22 (die ganze Stadt als eine Welt,
+das Hochladen einer dichten Zelle verteilt). Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-gruen\`. In
+`apps/game2/src` angefasst, nur für das Laden der größeren Welt: `welt.rs`, `szene.rs` (`zellen_laden`, die Platte des Bodens,
+Budgets, Reserve und Freigeben der Zellen, die Flügel der Tür, wenn ihre Zelle geht, `alles_da`; nicht Licht, Einstellungen des
+Bildes und Kamera), `app.rs` (die Grenzen und ein Boden zwischen den Zellen), `bilder.rs` und `messung.rs` (warten auf die Zellen
+des Streamers statt auf alle des Pakets; der neue Teil `stadt`); dazu `crates/game2_core/welt.rs` (`grenzen_bei`).
+
+- **Kronen (S21)** (`content/pflanzen/arten.jfs`, `baum.jfs`, README dort). Die **Linde** hat 16 Massen und die des Leittriebs
+  statt 11 und 1, etwas größer (0,36 statt 0,34 des Kronenradius), höher (Kissen 0,95 statt 0,8) und ganz nach innen gerückt
+  (Lücke 0 statt 0,12), zwischen 6 und 80 % der Kronenhöhe, je 6 Klumpen mit 8 Blattkarten; die Hülle `ei` wird nach oben doppelt
+  so stark schmaler, der Kronenradius 4,5 statt 4,3 m. Die Massen überlappen einander, durch die Krone sieht man keinen Himmel mehr,
+  nur am Rand bleiben kleine Lücken; jede Masse ist oben hell und unten dunkel. Die **Kastanie** hat 9 statt 8 Massen, etwas
+  größer und höher (0,43, Kissen 0,76): dichter, ihre Massen bleiben zu sehen. Platane und Obstbäume sind Bit für Bit wie vorher.
+  `masse()`: Linde 16,9 / 5,6 m (vorher 16,5 / 5,8), Kastanie 13,6 / 9,1 m (13,5 / 9,2); die Stämme unverändert. Dreiecke (Samen
+  1): Linde 44 608 (38 900), Kastanie 30 460 (27 348), Budget 48 000. Die Passung jedes Modells 0 Befunde; `modeltool --test
+  pflanzen` 531 von 531, `--test pflanzen_samen` 3 249 von 3 249 (487 Pflanzen). Das Marktviertel hat keine Linde und keine
+  Kastanie: seine Zellen (`zellen checksum=e6d6f6877dbc3721`) und die dritte Zeile von modeltool bleiben. Weil die Stadt ihre
+  Bäume nach `masse()` in den Platz einpasst, lief die Prüfung der ganzen Stadt (`stadt_zellen.py`, je Zelle Passung und Wände):
+  72 Zellen, 905 Häuser, 43,3 Millionen Dreiecke (vorher 42,5), **0 Zellen mit Befund** (21 min).
+- **Eine Zelle je Lauf, was sie besitzt** (modeltool `--eine-zelle`, `--umgebung`): Die Runde nach Welle 4 hängte Läufe von
+  `stadt.jfs` mit `--nur-zellen` an; dabei fiel weg, was ein Haus über seine Zelle hinaus baut (Hof, Rückwand, Schuppen: der Lauf
+  von −4,−1 verlor so 155 000 Dreiecke in −5,−1, der von −3,−1 1 278 Instanzen), denn kein anderer Lauf baut es. Jetzt baut
+  `content/welt/zelle.jfs` eine Zelle wie `stadt.jfs`, aber ohne den Boden der Nachbarn, und alles des Laufs kommt in seine Zelle;
+  `content/welt/umgebung.jfs` gibt den Boden, die Brücken und Gleise der acht Nachbarn nur für die Kanten der Kollision. Gemessen
+  sind an den Grenzen rund 80 % der Kanten aktiv, im alten Weg ebenso (der Boden der Stadt sind Platten, deren Seiten sich dort
+  treffen). Texturen, die die Welt nach ihrer Quelle schon hat (`quellen.txt`), werden nicht noch einmal kodiert.
+- **`welt.py --stadt`** backt die 72 Zellen von `stadt_zellen.py` in `build/game2-stadt` (60 min, 1,02 GB: 517,5 MB Zellen, 361
+  Texturen mit 504,9 MB; 45,5 Millionen Dreiecke; `zellen checksum=a9c3443ee41152da`), dazu Werkstatt, Figur, Wagen und Anker des
+  Viertels. `game2 --welt build/game2-stadt` spielt in ihr: Der Streamer lädt bis 260 m und verwirft ab 380 m, der Ursprung folgt
+  der Kamera, die Grenzen sind die der Welt, wo zwischen Stadt und Weiler keine Zelle liegt, trägt ein Boden auf der Höhe der Platte.
+  Die Vorgabe bleibt das Viertel.
+- **Das Hochladen verteilt** (`CellScene::set_mesh_bytes_per_update`, das Spiel nimmt 4 MB je Bild): Eine dichte Zelle (bis 160 MB
+  Ecken und Indizes) geht in 40 Bildern hoch und erst mit dem letzten ganz ins Bild; dazu gibt der Streamer verworfene Zellen und
+  CellScene die Dateien der Texturen auf einem Arbeitsthread frei (`set_drop_off_thread`: vorher 35 bis 53 ms im Bild des
+  Verwerfens), und die Pools der Meshes bekommen vorab Platz für die 28 größten Zellen (`reserve_meshes`: eine Verdopplung kostete
+  0,7 s). Im Flug über die Stadt das Nachladen je Bild vorher bis 225 bis 771 ms (99 %: 29 bis 40 ms), mit den Einstellungen des
+  Spiels höchstens 9,9 bis 12,3 ms (99 %: 4,9 bis 6,9 ms) ([GAMECORE.md, Die ganze Stadt als eine Welt](GAMECORE.md#die-ganze-stadt-als-eine-welt-spiel-2-vor-welle-5)).
+- **Im Spiel** (`game2 --bench --bench-teil stadt`, die Strecke der Straßenbahn): gehen 15,9 ms im Median (GPU 9,5), fahren 14,5
+  (GPU 8,6), fliegen 13,8 (GPU 7,1); keine Zelle bis 40 m fehlte je (das Dekodieren hält mit, ein schnelleres ist nicht gebaut).
+  Bis zu 31 Zellen gleichzeitig: 4,3 GB Speicher, 2,1 GB Meshes und 505 MB Texturen auf der GPU. Was bremst, sind jetzt die
+  Instanzen (bis 20 000 je Zelle, 300 000 bis 400 000 im Bild: die Szene vorbereiten 5,6 ms, Spitzen bis 128 ms, wenn Zellen kommen
+  und gehen) und die Dreiecke (GPU 7 bis 11 ms statt 4 bis 5 im Viertel).
+
+**Prüfungen** (Windows): `game2 --check` 1749 von 1749 im Viertel und in der ganzen Stadt; `render3dtest --test
+cellmeshes,cells,celllods` grün (neu `cellmeshes`, Voll und Basis); `gametest --test assets,cells,cells2` 383 759 von 383 759 (neu
+in `assets`: das Freigeben nebenher); `modeltool --test zellen` 2419 von 2419. **Prüfsummen**: modeltool Zeile 1
+`ff9e060c8233c600`, 2 `a374e8c1599a5e30`, 3 `cf0ebaee5f34a01e results=19734663` (alle unverändert), Zeile 4 `pflanzen
+checksum=cbe7e95df6e52b02 results=2489828` (vorher `0c0398cc7a7dbcfd results=2420774`); `game2 --sums` `nachbau=006df978590d9e47`,
+`welt=c882b89c23aef972` (unverändert), in der ganzen Stadt `welt=159302bf98d63ce2` (die Zellen am Markt tragen dort alle Häuser);
+gametest `checksum=8edfe993e4ffcb65`, `storysum=cceb36ebd708b800`, `cellsum=438b7aa7a1bfaeda`, `cells2sum=d8ad5a6543da00be`
+(unverändert). Die vier Zeilen von modeltool und beide Summen von game2 (Viertel und ganze Stadt) unter Linux (WSL) dieselben.
+`python build_rs.py check` (Regeln, Clippy) grün, `gendoc --check` aktuell, `cargo check -p jflib` für Windows, Linux, wasm32 und
+Android mit und ohne `std` grün.
+
+**Bilder**: `vorher\linde\`, `nachher\linde\` (und `kastanie`): `beauty_front`, `_side`, `_34`, `_close`, `_nah`, `_rand`,
+`_rinde`, `_fern`, `beauty_sheet`; `vorher\reihe\`, `nachher\reihe\` (alle Arten nebeneinander, `reihe_auge_morgen` in Augenhöhe);
+`vorher\kirchplatz\`, `nachher\kirchplatz\` (die Zelle −2,−1 mit dem Kirchplatz: von oben, schräg, vom Markt); `stadt\spiel\` (das
+Spiel in der ganzen Stadt, `game2 --bilder`).
+
+**Offen / Vorschläge**: Teile eines Materials in den Zellen zusammenfassen und Detailstufen (`--stufen`) für die ganze Stadt, bevor
+sie die Vorgabe wird; die CPU-Kopie der Meshes freigeben (die Hälfte der 4,3 GB); ein Boden ohne Seitenflächen an den Zellgrenzen
+(Stadt); ein Lauf des Flugs zeigte einmal nur 32 von 91 Zellen (Ursache nicht gefunden); die ganze Stadt backt 60 min, das Viertel
+4 min: für die Tests bleibt das Viertel.

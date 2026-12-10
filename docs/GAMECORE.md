@@ -1285,3 +1285,105 @@ Zellen). Ein Flug vom Markt nach Westen (`--flug -230,45,20:-480,45,-60`) stream
   in `f32` und in einem Durchgang schneller. Es läuft auf dem Thread des Laders, das Bild merkt es nicht.
 - **Die Meshes einer dichten Zelle** gehen in einem Bild auf die GPU (107 ms für die Zelle −4,−1): verteilen.
 - **Die ganze Stadt in einer Welt**: 66 Läufe von `stadt.jfs` mit `--anhaengen`; das Spiel backt heute nur den Markt.
+
+## Die ganze Stadt als eine Welt (Spiel 2, vor Welle 5)
+
+Die Antwort S22 des Nutzers: die ganze Stadt als eine Welt, als Option von `welt.py`, und das Hochladen einer dichten Zelle auf
+mehrere Bilder verteilt (nach Welle 4 gingen die 160 MB Ecken und Indizes der Zelle −4,−1 in einem Bild hoch: 107 bis 110 ms).
+Gebaut:
+
+| Teil | Wo |
+| --- | --- |
+| Meshes je Bild nach einem Budget in Bytes (`CellScene::set_mesh_bytes_per_update`, `mesh_bytes`, `meshes_up`; `CellSceneStats::meshes_up`, `mesh_bytes_up`, `uploading`) | [`lib/game_render3d/src/cells.rs`](../lib/game_render3d/src/cells.rs) |
+| Freigeben auf einem Arbeitsthread (`Assets::set_drop_off_thread`, `Streamer::set_drop_off_thread`, `CellScene::set_drop_off_thread`) | [`lib/game/src/assets.rs`](../lib/game/src/assets.rs), [`cells.rs`](../lib/game/src/cells.rs), [`lib/game_render3d/src/cells.rs`](../lib/game_render3d/src/cells.rs) |
+| Platz in den Pools der Meshes vorab (`Renderer::reserve_meshes`, `CellScene::reserve_meshes`) | [`lib/render3d/lib.rs`](../lib/render3d/lib.rs), [`store.rs`](../lib/render3d/store.rs), [`lib/game_render3d/src/cells.rs`](../lib/game_render3d/src/cells.rs) |
+| Eine Zelle je Lauf (`--eine-zelle`), die Umgebung für die Kanten (`--umgebung`), Texturen nach ihrer Quelle (`quellen.txt`) | [`apps/modeltool/src/cellbake.rs`](../apps/modeltool/src/cellbake.rs) |
+| Die Zelle der Stadt und ihre Umgebung als Skripte; `welt.py --stadt` | [`apps/game2/content/welt`](../apps/game2/content/welt), [`apps/game2/tools/welt.py`](../apps/game2/tools/welt.py) |
+| Messung: der Flug mit Budget, Freigeben, Reserve, Radien des Spiels (`--meshes-je-bild`, `--nebenher-freigeben`, `--meshes-reservieren`, `--laden`, `--bilder`); `game2 --bench --bench-teil stadt` | [`apps/modeltool/src/cellshow.rs`](../apps/modeltool/src/cellshow.rs), [`apps/game2/src/messung.rs`](../apps/game2/src/messung.rs) |
+| Tests | [`apps/render3dtest/cellmeshtest.rs`](../apps/render3dtest/cellmeshtest.rs) (`cellmeshes`), [`apps/gametest/src/asset_t.rs`](../apps/gametest/src/asset_t.rs) (`assets`: `drop_off_thread`), `modeltool --test zellen` |
+
+### Entscheidungen
+
+- **Ein Budget in Bytes je Bild**, wie bei den Texturen (`set_bytes_per_update`), nicht in Meshes oder Dreiecken: Was ein Bild
+  kostet, ist das Kopieren der Ecken (32 Byte) und Indizes in die Pools von render3d. Ein Mesh geht immer, wenn in diesem Bild
+  noch keins ging (ein großes wartet nicht für immer). Ohne Budget (0, die Vorgabe) bleibt alles wie vorher.
+- **Eine Zelle kommt ganz ins Bild**: Ihre Meshes gehen über mehrere Bilder hoch, ihre Materialien, Stufen und Instanzen erst mit
+  dem letzten. Halbe Häuser am Horizont gibt es so nicht; die Zelle kommt ein paar Bilder später (bei 8 MB je Bild eine dichte
+  Zelle in 20 Bildern, ein Drittel einer Sekunde, 260 m entfernt). Zellen, die schon halb oben sind, zuerst; danach in der
+  Reihenfolge ihrer Kennung. Eine Zelle, die halb oben verworfen wird, nimmt ihre Meshes mit.
+- **Eine Zelle je Lauf, was sie besitzt** (`--eine-zelle`): Die Stadt baut ein Haus in der Zelle der Mitte seiner Front, seinen
+  Hof bis 25 m dahinter, einen Baum, ein Möbel, eine Brücke nach ihrem Punkt; jedes Ding baut genau ein Lauf. Nach den Mitten der
+  Teile geschnitten (`--nur-zellen`, die Runde nach Welle 4) fehlten die Stücke, die in die nächste Zelle reichen. Darum kommt
+  alles eines Laufs in seine Zelle; ihr Inhalt reicht dann über ihr Quadrat hinaus (der Streamer misst weiter bis zum Quadrat,
+  das Paket nennt die wirklichen Grenzen).
+- **Die Umgebung nur für die Kanten**: Der Boden der Nachbarn (ihre Läufe bauen ihn ganz) gehört nicht in die Zelle, aber in die
+  Rechnung der aktiven Kanten. Gemessen ändert er wenig: Der Boden der Stadt sind Platten, deren Seitenflächen sich an der Grenze
+  treffen; dort sind rund 80 % der Kanten aktiv, mit Umgebung wie im alten Weg (Nachbarboden im selben Lauf).
+- **Texturen nach ihrer Quelle**: BC7 kostet je Lauf 40 s für 286 Texturen, die meisten hat die Welt schon. Der Schlüssel ist
+  ein Hash der Stufen, wie sie hochgingen, mit dem Farbraum, dem Filter und der Stufe des Kodierers; der Kodierer ist
+  deterministisch, also ist eine Textur mit demselben Schlüssel dieselbe Datei. `quellen.txt` ist kein Teil der Welt (das Spiel
+  liest es nicht, die Prüfsumme der Zellen zählt es nicht).
+- **Freigeben auf einem Arbeitsthread** (wählbar): Eine dichte Zelle hält rund 300 MB in Tausenden Vektoren; sie freizugeben
+  kostete das Bild, das sie verwirft, 35 ms. `Assets::set_drop_off_thread` übergibt den Wert eines entladenen Eintrags einem Job
+  von `plat::task` (dessen Abschluss niemand abwartet; auch ein abgebrochener Job gibt ihn auf seinem Thread frei). Mit `Frames`
+  (Skripte, Tests) bleibt alles, wie es war.
+- **Platz in den Pools vorab** (`reserve_meshes`): Die Pools der Ecken und Indizes wachsen durch Verdoppeln und Kopieren; bei 1 bis
+  2 GB Meshes kostete eine Verdopplung im Flug ein Bild von 0,7 s. `CellScene::reserve_meshes(r, n)` macht Platz für die `n` größten
+  Zellen des Pakets (ihre Ecken; ihre Indizes im 16-Bit-Pool, wo alle Meshes bis 65 536 Ecken hingehören); `game2` nimmt 28 (so
+  viele Zellen hielt der Streamer der ganzen Stadt höchstens): 2,4 GB. Lehnt das Gerät das ab, wachsen die Pools wie vorher.
+
+### Messungen
+
+Ryzen 5 3600, RTX 2070 SUPER, Release, unter der Last zweier anderer Agenten (die Bildzeiten des Zeichnens streuen darum stark,
+zwischen zwei Läufen um das Doppelte; verlässlich sind die Zeiten des Nachladens selbst, die die CPU misst).
+
+**Das Backen** (`welt.py --stadt --release`): 72 Läufe von modeltool in 3 595 s (60 min), die 21 dichten Zellen (über eine Million
+Dreiecke) je rund 120 s (höchstens 177 s); 45,5 Millionen Dreiecke in 225 824 Instanzen, 133 Materialien, 361 Texturen; Zellen
+517,5 MB, Texturen 504,9 MB (BC7, 1024 Texel), zusammen 1,02 GB. Die Quelle der Texturen spart je Lauf das Kodieren von meist
+200 bis 300 Texturen (BC7 einer dichten Zelle sonst 40 s); neu sind über alle Läufe 343.
+
+**Je Zelle** (`--zeigen`, die Tabelle der Zellen; Mittel der 21 dichten): Datei 20,1 MB, dekodieren 454 ms, die Kollision aus ihrem
+Baum 159 ms, Laden 613 ms, Speicher 211 MB, Ecken und Indizes auf der GPU 101 MB; am größten −4,−1 und −2,0 (2,6 Millionen
+Dreiecke): Laden 920 bis 934 ms, Speicher 317 MB, GPU 160 MB. Die ganze Stadt auf einmal hielte 5,2 GB Speicher und 2,4 GB GPU;
+der Streamer hält mit 260 / 380 m bis zu 31 Zellen: 4,3 GB Speicher, 2,1 GB Meshes und 355 Texturen (505 MB) auf der GPU.
+
+**Der Flug** über die Stadt (`--flug -760,45,-20:480,45,-120 --laden 260,380 --bilder 5000`, 45 m hoch, 30 m/s, Texturen mit 1,5 MB je
+Bild und vorab reserviert; ms):
+
+| Lauf | Nachladen je Bild: 95 % | 99 % | höchstens | schlechtestes Bild | Bilder über 33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ohne Budget (wie vorher), 5 Läufe | 0,26 bis 0,33 | 29 bis 40 | 225 bis 771 | 237 bis 894 | 90 bis 144 |
+| 8 MB je Bild, Freigeben im Update | | | 76,5 | 105 (Verwerfen: 53 ms im Streamer) | 196 |
+| 8 MB, Freigeben nebenher, 2 Läufe | 3,8 | 8,5 | 15 bis 36 | 84 bis 108 | 349 bis 399 |
+| 4 MB, Freigeben nebenher, 3 Läufe | 2,4 bis 4,7 | 5,4 bis 16 | 11 bis 686 | 85 bis 1 225 | 51 bis 2 627 |
+| 2 MB, Freigeben nebenher, 2 Läufe | 1,7 bis 2,2 | 3,0 bis 5,2 | 12 bis 22 | 86 bis 157 | 328 bis 993 |
+| **wie das Spiel**: 4 MB, nebenher, Pools für 28 Zellen, 2 Läufe | **2,3 bis 2,6** | **4,9 bis 6,9** | **9,9 bis 12,3** | 62 bis 68 | 55 bis 120 |
+
+Ohne Budget gingen bis zu vier dichte Zellen (318 bis 388 MB) in einem Bild hoch; ein MB kostet 0,54 bis 0,76 ms. Mit Budget und
+Freigeben nebenher sind Bilder mit verworfenen Zellen im Nachladen unter 2 ms (vorher 35 bis 53 ms im Streamer, das Freigeben der
+Zelle, und 4 bis 9 ms in der Kollision). Die Spitzen von 686 ms (4 MB, ohne Reserve) waren Verdopplungen eines Pools; mit Reserve
+blieben die Läufe darunter. Die schlechtesten Bilder des Spiels (62 bis 68 ms) sind Zeichnen unter fremder Last, ihr Nachladen
+unter 2 ms. Ein Lauf mit 8 MB und Freigeben nebenher zeigte nur 32 statt 91 Zellen (die dichten kamen nicht; in sieben anderen
+Läufen mit Freigeben nebenher kamen alle): Ursache nicht gefunden.
+
+**Im Spiel** (`game2 --bench --bench-teil stadt --welt build/game2-stadt`, die Strecke der Straßenbahn vom Bahnhof über den Markt,
+1920 × 1080, ms Median / 95. / 99. Perzentil / höchstens): gehen (135 m, 1,5 m/s) 15,9 / 18,0 / 20,1 / 49,9, die GPU 9,5 / 10,5;
+fahren (1 117 m, 12 m/s) 14,5 / 18,4 / 38,7 / 83,2, GPU 8,6 / 10,8; fliegen (60 m hoch, 30 m/s) 13,8 / 36,6 / 55,7 / 145, GPU 7,1 /
+8,8. In keinem Bild fehlte eine Zelle bis 40 m um den Fokus (das Fenster hält dann den Takt an): Das Dekodieren der Version 2
+hält auch bei 30 m/s mit, ein schnelleres (`f32`, ohne Zwischenvektoren) ist darum nicht gebaut. Die langsamen Bilder sind das
+Vorbereiten der Szene auf der CPU (Median 5,6 bis 5,9 ms, 99 % bis 46 ms, höchstens 128 ms): Rund 30 Zellen mit je 10 000 bis 20 000
+Instanzen sind 300 000 bis 400 000 Instanzen, deren Listen render3d neu ordnet, wenn Zellen kommen und gehen. Das Marktviertel
+allein lädt wie vorher (alles da nach 1,1 s, 315 Bilder).
+
+### Was nicht gebaut ist, offen
+
+- **Teile eines Materials zusammenfassen** in den Zellen der Stadt (wie `--szene` mit `gruppen.rs`: Quadrate von 16 m) und
+  **Detailstufen** (`--zellen --stufen`): Die Instanzen (heute bis 20 000 je Zelle) bestimmen jetzt die Bildzeit auf der CPU, die
+  Dreiecke (45 Millionen) die der GPU (7 bis 11 ms statt 4 bis 5 im Viertel). Dabei bleiben bewegliche Teile (die Flügel der Tür
+  der Werkstatt, die das Spiel an ihren Instanzen findet) für sich.
+- **Die CPU-Kopie der Meshes** einer gezeigten Zelle freigeben: von 4,3 GB Speicher rund die Hälfte.
+- Ein quantisiertes Format auf der GPU (16 statt 32 Byte je Ecke) halbierte die 2,1 GB.
+- Das Herausnehmen der Kollision einer verworfenen Zelle (`CellColliders`) gibt ihr Netz frei, wenn der Streamer es nicht mehr
+  hält; mit Freigeben nebenher fiel es unter 0,1 ms.
+- Der Boden der Stadt sind Platten mit Seitenflächen an den Zellgrenzen: Dort sind rund 80 % der Kanten der Kollision aktiv (auch
+  im alten Weg); eine Fläche ohne Seiten an der Grenze machte sie flach.
