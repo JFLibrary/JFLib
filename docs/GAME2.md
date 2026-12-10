@@ -1929,7 +1929,8 @@ des Streamers statt auf alle des Pakets; der neue Teil `stadt`); dazu `crates/ga
 
 **Prüfungen** (Windows): `game2 --check` 1749 von 1749 im Viertel und in der ganzen Stadt; `render3dtest --test
 cellmeshes,cells,celllods` grün (neu `cellmeshes`, Voll und Basis); `gametest --test assets,cells,cells2` 383 759 von 383 759 (neu
-in `assets`: das Freigeben nebenher); `modeltool --test zellen` 2419 von 2419. **Prüfsummen**: modeltool Zeile 1
+in `assets`: das Freigeben nebenher); `modeltool --test zellen` 2419 von 2419; `build_rs.py test game2` unter Windows und Linux je
+7 von 7, `test modeltool` (Windows) 20 von 20, `test render3dtest` (Windows, mit der Validierung) 54 von 54. **Prüfsummen**: modeltool Zeile 1
 `ff9e060c8233c600`, 2 `a374e8c1599a5e30`, 3 `cf0ebaee5f34a01e results=19734663` (alle unverändert), Zeile 4 `pflanzen
 checksum=cbe7e95df6e52b02 results=2489828` (vorher `0c0398cc7a7dbcfd results=2420774`); `game2 --sums` `nachbau=006df978590d9e47`,
 `welt=c882b89c23aef972` (unverändert), in der ganzen Stadt `welt=159302bf98d63ce2` (die Zellen am Markt tragen dort alle Häuser);
