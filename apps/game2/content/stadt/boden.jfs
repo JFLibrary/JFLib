@@ -142,18 +142,23 @@ fn _pfad(p, y) {
   return q
 }
 
-/// Die Flächen einer Zelle als Platten: Teile [{m, mat, name}]; weiler: die Zelle liegt in einem Weiler
-fn flaechen(cell, weiler = false) {
+/// Die Flächen einer Zelle als Platten: Teile [{m, mat, name}]; weiler: die Zelle liegt in einem Weiler; einrasten (vor Welle
+/// 5, S31): die Punkte der Ringe auf den Grenzen der Zellen so, wie die Nachbarzelle sie hat (einrasten): die Oberseiten
+/// zweier Zellen treffen sich an der Grenze Punkt für Punkt.  Die Seitenflächen dort nimmt der Bäcker aus der Kollision
+/// (modeltool --zellen --grenzen-offen): dann ist eine Kante an der Grenze eine Kante zweier Dreiecke, die die Kollision flach
+/// nennt (mit den Seitenflächen waren es vier, rund 80 % der Kanten an den Grenzen waren aktiv)
+fn flaechen(cell, weiler = false, einrasten_an = false) {
   let t = []
   for a in cell.flaechen {
     let w = _wie(a, weiler)
-    if len(a.rings) == 0 {
+    let ringe = einrasten_an ? [r for r in [einrasten(q, cell.grenzpunkte) for q in a.rings] if len(r) >= 3] : a.rings
+    if len(ringe) == 0 {
       // (nichts)
     } else if w != nil {
-      for g in gruppen(a.rings) { t.push(ht.teil(platte(g, w.oben, w.dicke).uv(1), w.mat, w.name)) }
+      for g in gruppen(ringe) { t.push(ht.teil(platte(g, w.oben, w.dicke).uv(1), w.mat, w.name)) }
     } else {
       // das Wasser: der Spiegel und die Sohle (aus Steinen)
-      for g in gruppen(a.rings) {
+      for g in gruppen(ringe) {
         t.push(ht.teil(platte(g, WASSER, 0.04).uv(3), "flusswasser", "wasser fluss"))
         t.push(ht.teil(platte(g, BETT, 0.25).uv(1.5), "flussbett", "flussbett"))
       }
@@ -251,16 +256,76 @@ fn kanten(cell, bruecken = [], weiler = false) {
   return t
 }
 
-/// die Flächen und Linien des Plans nach Zellen: {"i,k": {zelle: [i, k], flaechen: [..], linien: [..]}}
+/// die Flächen und Linien des Plans nach Zellen: {"i,k": {zelle: [i, k], flaechen: [..], linien: [..], grenzpunkte: ..}}
+/// ((vor Welle 5, S31) grenzpunkte: die Punkte auf den Grenzen der Zellen, _grenzpunkte, für alle Zellen dieselben)
 fn nach_zellen(plan) {
   let z = {}
+  let gp = _grenzpunkte(plan)
   let hol = fn(c) {
     let k = "${c[0]},${c[1]}"
-    let e = z[k] ?? {zelle: c, flaechen: [], linien: []}
+    let e = z[k] ?? {zelle: c, flaechen: [], linien: [], grenzpunkte: gp}
     z[k] = e
     return e
   }
   for a in plan.ground { hol(a.cell).flaechen.push(a) }
   for l in plan.ground_lines { hol(l.cell).linien.push(l) }
   return z
+}
+
+/// (vor Welle 5, S31) die Punkte der Flächen auf den Grenzen der Zellen, je Grenzlinie in Gruppen: Punkte, die höchstens
+/// 3 mm nach dem vorigen liegen, sind einer, der kleinste der Gruppe (der Export rundet einen Schnittpunkt mit der Grenze in
+/// jeder Zelle für sich auf Millimeter: 2,863 in der einen, 2,864 in der anderen; die Oberseiten der Platten träfen sich dort
+/// nicht in einer Kante, ein Splitter von 1 mm bliebe für die Kollision aktiv): {zelle, linien: {"x:-384": {"2.864": 2.863, ..}}}
+fn _grenzpunkte(plan) {
+  let zelle = plan.town.cell
+  let auf = fn(v) { return math.floor(v / zelle) * zelle == v }
+  let werte = {}
+  let dazu = fn(k, v) {
+    let l = werte[k] ?? []
+    l.push(v)
+    werte[k] = l
+  }
+  for a in plan.ground {
+    for r in a.rings {
+      for p in r {
+        if auf(p[0]) { dazu("x:${p[0]}", p[1]) }
+        if auf(p[1]) { dazu("z:${p[1]}", p[0]) }
+      }
+    }
+  }
+  let linien = {}
+  for k in werte.keys() {
+    let l = werte[k]
+    l.sort()
+    let m = {}
+    let start = l[0]
+    let vor = l[0]
+    for v in l {
+      if v - vor > 0.003 { start = v }
+      m["${v}"] = start
+      vor = v
+    }
+    linien[k] = m
+  }
+  return {zelle: zelle, linien: linien}
+}
+
+/// (vor Welle 5, S31) ein Ring [[x, z], ..] mit seinen Punkten auf den Grenzen der Zellen eingerastet (_grenzpunkte), doppelte
+/// Punkte hintereinander entfernt
+fn einrasten(r, gp) {
+  let auf = fn(v) { return math.floor(v / gp.zelle) * gp.zelle == v }
+  let out = []
+  for p in r {
+    let q = p
+    if auf(p[0]) && !auf(p[1]) {
+      let m = gp.linien["x:${p[0]}"]
+      if m != nil && m["${p[1]}"] != nil { q = [p[0], m["${p[1]}"]] }
+    } else if auf(p[1]) && !auf(p[0]) {
+      let m = gp.linien["z:${p[1]}"]
+      if m != nil && m["${p[0]}"] != nil { q = [m["${p[0]}"], p[1]] }
+    }
+    if len(out) == 0 || out[len(out) - 1][0] != q[0] || out[len(out) - 1][1] != q[1] { out.push(q) }
+  }
+  while len(out) > 1 && out[0][0] == out[len(out) - 1][0] && out[0][1] == out[len(out) - 1][1] { out.pop() }
+  return out
 }

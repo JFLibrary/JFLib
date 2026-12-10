@@ -1099,7 +1099,8 @@ fn bauen(b, o = {}) {
       if sp.zelle_im(bb, c.zelle) {
         let cx = (c.zelle[0] + 0.5) * sp.ZELLE
         let cz = (c.zelle[1] + 0.5) * sp.ZELLE
-        let fl = boden.flaechen(c, im_weiler(cx, cz))
+        // ((vor Welle 5, S31) die Punkte auf den Grenzen der Zellen wie in der Nachbarzelle: die Kollision dort flach)
+        let fl = boden.flaechen(c, im_weiler(cx, cz), true)
         if len(fl) > 0 { setze(fl, fn(m) { return m }, cx, cz, "boden") }
         let ka = boden.kanten(c, plan.bridges, im_weiler(cx, cz))
         if len(ka) > 0 { setze(ka, fn(m) { return m }, cx, cz, "kanten") }
