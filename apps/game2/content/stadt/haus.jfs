@@ -106,8 +106,10 @@ model.allow("stufe", "hof", 0.021)
 // Wand und über den Rändern der Deckung, der Rinne und des Fallrohrs
 model.allow(["reklame", "reklame rand", "reklame schrift"], ["geschoss", "gefach", "erdgeschoss", "dachraum", "fachwerk", "giebel", "dachseite"], 0.016)
 // (vor Welle 5, S24) die Maueranker einer Brandwand: Splinte aus Flacheisen, 3 cm in der Mauer (der Anker dahinter); unten
-// reichen sie bis unter den Rand der Deckung des Nachbarn, und wo ein Zwickel vor der Brandwand steht, stecken sie in ihm
-model.allow("maueranker", ["geschoss", "gefach", "erdgeschoss", "dachraum", "fachwerk", "giebel", "dachseite", "first", "grat", "zwickel", "zwickel kante"], 0.035)
+// reichen sie bis unter den Rand der Deckung des Nachbarn, und wo ein Zwickel vor der Brandwand steht, stecken sie in ihm.
+// (S29) Die Brandwand ist verputzt, auch an Fachwerkhäusern: Fachwerk und Gefach sind nicht erlaubt (ein Anker auf einem
+// Balken wäre ein Befund)
+model.allow("maueranker", ["geschoss", "erdgeschoss", "dachraum", "giebel", "dachseite", "first", "grat", "zwickel", "zwickel kante"], 0.035)
 // (die Abdeckung auf dem Giebel eines Nachbarn, der an einer Biegung oder mit dem Giebel zur Straße steht, kennt die Deckung
 // der Seite nicht: dort endet ein Splint unter ihrem Rand)
 model.allow("maueranker", "brandwand abdeckung", 0.02)
@@ -194,6 +196,9 @@ fn plan(p) {
     // deckt die Seite ganz, ohne Nachbarn ist sie frei)
     deckung: p.deckung,
     flur: v.flur,
+    // (vor Welle 5, S29) die Form der Maueranker auf den Brandwänden: "splint", "s" oder "x" (aus dem Samen, ein eigener
+    // Strom: die Würfe aus r bleiben, wie sie waren)
+    anker: v.anker ?? anker_form(p.samen ?? 0),
     r: r,
   }
   // ein Name aus Gewerbe und Familie nach der Nummer des Bauplatzes (p.vergeben: die Namen, die der Plan vergibt; sie gehen
@@ -396,12 +401,94 @@ fn _giebel_hoehe(d, DT, q) {
   return 0.0
 }
 
+// ---- (vor Welle 5, S29) die Maueranker: wo ein Zuganker an einer Balkenlage durch die Mauer kommt, hält ihn außen ein
+// geschmiedetes Eisen.  Jedes Haus nimmt eine Form (aus seinem Samen, ANKER_FORMEN): den Splint aus Flacheisen (wie in der
+// ersten Vorrunde, S24), den S-Anker (ein S aus Flacheisen, das durch das Auge des Zugankers gesteckt ist) oder den X-Anker
+// (zwei gekreuzte Flacheisen auf einer Platte, darauf die Mutter des Zugankers).  Maße wie an Häusern um 1900: die Eisen
+// 4,5 bis 10 cm breit und 2,2 cm dick, der S-Anker 57 cm hoch, der X-Anker 49 cm breit und hoch.  Im Bezug der Seite: x
+// entlang der Wand, y nach oben, die Wand bei z = 0, außen +z; die Eisen liegen mit dem Rücken 5 mm im Putz.
+let ANKER_FORMEN = [[1, "splint"], [1, "s"], [1, "x"]]
+// die halbe Breite und Höhe jeder Form (der Platz, den _brandwand frei sucht)
+let ANKER_MASS = {splint: [0.05, 0.4], s: [0.125, 0.285], x: [0.245, 0.245]}
+
+/// die Form der Maueranker eines Hauses aus seinem Samen (ein eigener Strom: die anderen Würfe des Hauses bleiben)
+fn anker_form(samen) {
+  return zf.gewichtet(zf.zweig(zf.neu(samen), "maueranker"), ANKER_FORMEN)
+}
+
+/// die linke Kante eines Flacheisens, dessen Mitte entlang pts läuft (Punkte [x, y], genug, dass ein Knick klein bleibt),
+/// um d nach links versetzt: [[x, y], ..]
+fn _versetzt2(pts, d) {
+  let n = len(pts)
+  let out = []
+  for i in 0..n {
+    let a = pts[math.max(0, i - 1)]
+    let b = pts[math.min(n - 1, i + 1)]
+    let tx = b[0] - a[0]
+    let ty = b[1] - a[1]
+    let l = math.sqrt(tx * tx + ty * ty)
+    out.push([pts[i][0] - ty / l * d, pts[i][1] + tx / l * d])
+  }
+  return out
+}
+
+/// der Umriss eines Flacheisens der Breite w entlang der Mitte pts, die Enden rund: [[x, y], ..]
+fn _flacheisen(pts, w) {
+  let links = _versetzt2(pts, w / 2)
+  let rechts = _versetzt2(pts, -w / 2)
+  let n = len(pts)
+  let out = [p for p in links]
+  // die Enden: ein Halbkreis um den letzten Punkt von der linken zur rechten Kante (vorn herum), die rechte Kante zurück,
+  // ein Halbkreis um den ersten Punkt zur linken Kante (hinten herum)
+  let ge = math.atan2(pts[n - 1][1] - pts[n - 2][1], pts[n - 1][0] - pts[n - 2][0]) * 180 / math.pi
+  for q in 1..8 { out.push([pts[n - 1][0] + math.cos_deg(ge + 90 - 22.5 * q) * w / 2, pts[n - 1][1] + math.sin_deg(ge + 90 - 22.5 * q) * w / 2]) }
+  for q in 0..n { out.push(rechts[n - 1 - q]) }
+  let ga = math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) * 180 / math.pi
+  for q in 1..8 { out.push([pts[0][0] + math.cos_deg(ga - 90 - 22.5 * q) * w / 2, pts[0][1] + math.sin_deg(ga - 90 - 22.5 * q) * w / 2]) }
+  return out
+}
+
+/// Ein Maueranker der Form f mit der Mitte (der Achse des Zugankers) bei (x, y), im Bezug der Seite: [mesh].  giebel: er
+/// reicht in den Giebel (dort steht der Körper unter dem Dach 1 cm hinter der Grenze: der Anker 3 mm in ihm, sonst 5 mm im
+/// Putz)
+fn maueranker(f, x, y, giebel = false) {
+  if f == "splint" {
+    // ein Splint aus Flacheisen, 80 cm hoch, 3 cm in der Mauer, mit dem Kopf des Ankers (wie S24)
+    return [geom.extrude(profile.rounded(0.1, 0.8, 0.045, 3), 0.045).move(x, y, -0.0075), ht.kiste(x - 0.06, y - 0.06, -0.03, x + 0.06, y + 0.06, 0.035)]
+  }
+  let z0 = giebel ? -0.013 : -0.005
+  let dick = 0.022
+  if f == "s" {
+    // die Mitte des S: oben ein Bogen von 285 Grad um (0, ry), gegen den Uhrzeiger von rechts (15 Grad unter der Mitte des
+    // Bogens) über oben nach links und in die Mitte, unten derselbe um (0, -ry) im Uhrzeiger: die Enden biegen zur Mitte
+    // zurück und lassen 7 cm frei (bei 300 Grad las es sich wie eine 8)
+    let rx = 0.1
+    let ry = 0.13
+    let pts = []
+    for q in 0..37 { pts.push([rx * math.cos_deg(-15 + 285.0 * q / 36), ry + ry * math.sin_deg(-15 + 285.0 * q / 36)]) }
+    for q in 1..37 { pts.push([rx * math.cos_deg(90 - 285.0 * q / 36), -ry + ry * math.sin_deg(90 - 285.0 * q / 36)]) }
+    let s = geom.region([profile.move(_flacheisen(pts, 0.045), x, y)], dick, {bevel: 0.004}).move(0, 0, z0)
+    // das Auge des Zugankers um die Mitte des S, davor das Ende des Ankers mit dem Keil
+    let auge = geom.cylinder(0.034, dick + 0.015, 20).rotate_x(90).move(x, y, z0)
+    let ende = geom.cylinder(0.016, dick + 0.027, 12).rotate_x(90).move(x, y, z0)
+    return [s, auge, ende]
+  }
+  assert(f == "x", "Maueranker: eine Form \"${f}\" gibt es nicht")
+  // zwei Flacheisen von 62 cm, über Kreuz (je 45 Grad), auf ihnen eine Platte von 11 cm über Eck und die Mutter
+  let a = profile.rotate(profile.rounded(0.05, 0.62, 0.025, 4), 45)
+  let b = profile.rotate(profile.rounded(0.05, 0.62, 0.025, 4), -45)
+  let kreuz = geom.region([profile.move(a, x, y), profile.move(b, x, y)], dick, {rule: "nonzero", bevel: 0.004}).move(0, 0, z0)
+  let platte = geom.region([profile.move(profile.rotate(profile.rounded(0.11, 0.11, 0.012, 3), 45), x, y)], 0.012, {bevel: 0.003}).move(0, 0, z0 + dick - 0.002)
+  let mutter = geom.cylinder(0.026, 0.02, 6).rotate_x(90).move(x, y, z0 + dick + 0.008)
+  return [kreuz, platte, mutter]
+}
+
 /// (nach Welle 4, S16) Was von einer Seite, die ein Nachbar ganz oder zum Teil deckt (sd: "teil", "wand"), über ihm frei
 /// steht: die Fläche der Seite (Geschosse, Giebel) ohne das, was die Nachbarn decken (sd.decken), und ohne die freien
 /// Stücke mit Fenstern, in einem Raster von 0,5 m.  Steht darin ein Feld von mindestens 2 x 2 m frei, auf etwa jeder
 /// zweiten Brandwand eine gemalte Reklame (vor Welle 5, S24: höchstens eine); auf der übrigen freien Wand Maueranker an den
 /// Balkenlagen; steht der Giebel über dem Nachbarn frei, eine Abdeckung auf seinen Kanten.  Teile im Bezug des Hauses
-fn _brandwand(pl, sd, W, D, Y, H, J, T, Jt, DT, zc, d, f, r) {
+fn _brandwand(pl, sd, W, D, Y, H, J, T, Jt, DT, zc, d, f, r, info) {
   let t = []
   let G = 0.5
   let links = sd.seite == "links"
@@ -515,21 +602,25 @@ fn _brandwand(pl, sd, W, D, Y, H, J, T, Jt, DT, zc, d, f, r) {
     return i >= 0 && i < nu && k >= 0 && k < nv && frei[k * nu + i]
   }
   let anker = []
-  // (der ganze Splint auf freier Wand: seine Ecken und Mitte, 5 cm Rand, unten 35; wo das Dach des Nachbarn oder die Kante des
+  // (vor Welle 5, S29) die Form des Hauses (plan: auf beiden Seiten dieselbe) und ihr Platz: halbe Breite hw, halbe Höhe hh
+  let form = pl.anker
+  let hw = ANKER_MASS[form][0]
+  let hh = ANKER_MASS[form][1]
+  // (der ganze Anker auf freier Wand: seine Ecken und Mitte, 5 cm Rand, unten 35; wo das Dach des Nachbarn oder die Kante des
   // Giebels die Lage deckt, bis 50 cm darunter oder einen Meter darüber)
   let passt = fn(u, y) {
-    for du in [-0.1, 0.1] {
+    for du in [-hw - 0.05, 0.0, hw + 0.05] {
       // (unten 35 cm Luft: auf der Kante des Giebels eines niedrigeren Nachbarn liegt seine Abdeckung, 30 cm hoch)
-      for dv in [-0.75, -0.45, 0.0, 0.45] {
+      for dv in [-hh - 0.35, -hh - 0.05, 0.0, hh + 0.05] {
         if !frei_bei(u + du, y + dv) { return false }
       }
       // (im Giebel 40 cm unter seiner Kante: dort liegt die Abdeckung)
-      if y + 0.45 > T && y + 0.45 > T + _giebel_hoehe(d, DT, math.abs(-(u + du) - zc)) - 0.4 { return false }
+      if y + hh + 0.05 > T && y + hh + 0.05 > T + _giebel_hoehe(d, DT, math.abs(-(u + du) - zc)) - 0.4 { return false }
     }
-    // (vor einem Geschoss, das weniger weit vorkragt als das darüber, schwebte er: 20 cm hinter der Vorderseite jedes
+    // (vor einem Geschoss, das weniger weit vorkragt als das darüber, schwebte er: 10 cm hinter der Vorderseite jedes
     // Geschosses, an dem er liegt)
     for q in 0..n {
-      if Y[q] < y + 0.5 && Y[q] + H[q] > y - 0.5 && u - 0.2 < -J[q] { return false }
+      if Y[q] < y + hh + 0.1 && Y[q] + H[q] > y - hh - 0.1 && u - hw - 0.15 < -J[q] { return false }
     }
     return true
   }
@@ -541,9 +632,9 @@ fn _brandwand(pl, sd, W, D, Y, H, J, T, Jt, DT, zc, d, f, r) {
         if y == nil && passt(u, yl + dv) { y = yl + dv }
       }
       if y != nil {
-        let x = links ? D - u : u
-        anker.push(geom.extrude(profile.rounded(0.1, 0.8, 0.045, 3), 0.045).move(x, y, -0.0075))
-        anker.push(ht.kiste(x - 0.06, y - 0.06, -0.03, x + 0.06, y + 0.06, 0.035))
+        for m in maueranker(form, links ? D - u : u, y, y + hh > T) { anker.push(m) }
+        // (info.anker: die Mitte jedes Ankers im Bezug des Hauses und die Richtung aus der Wand, für Bilder und Prüfungen)
+        info.anker.push({form: form, at: links ? [0.0, y, -u] : [W, y, -u], aus: links ? [-1, 0, 0] : [1, 0, 0]})
       }
       u += 1.8
     }
@@ -657,7 +748,7 @@ fn bauen(pl) {
   let nl = pl.links
   let nr = pl.rechts
   let r = zf.zweig(pl.r, "bau")
-  let info = {W: W, D: D, tueren: [], fenster: [], geschosse: []}
+  let info = {W: W, D: D, tueren: [], fenster: [], geschosse: [], anker: []}
   // die Geschosse: Unterkante, Höhe, Vorderseite
   let Y = [0.0]
   let H = [pl.h0]
@@ -1078,7 +1169,7 @@ fn bauen(pl) {
   // (nach Welle 4) was über einem Nachbarn frei steht: Reklamen, die Abdeckung des Giebels
   for sd in seiten {
     if sd.art == "teil" || sd.art == "wand" {
-      for p in _brandwand(pl, sd, W, D, Y, H, J, T, Jt, DT, zc, d, f, r) { t.push(p) }
+      for p in _brandwand(pl, sd, W, D, Y, H, J, T, Jt, DT, zc, d, f, r, info) { t.push(p) }
     }
   }
   // Schornsteine
