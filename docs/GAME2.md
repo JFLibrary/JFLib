@@ -2177,3 +2177,83 @@ der Maueranker (Splinte, S- oder X-Anker); der Schriftzug am Bahnhof (wartet auf
 macht (Teile eines Materials zusammenfassen und Detailstufen beim Backen, die CPU-Kopie der Meshes freigeben); ein Boden ohne
 Seitenflächen an den Zellgrenzen. Ein Lauf des Flugs mit nur 32 von 91 Zellen ist nicht erklärt. In der Ansicht `haende` steht
 der Daumen innen etwas neben dem Kranz.
+
+## Vor Welle 5: Kleinigkeiten (Stand 10.12.2026)
+
+Zweig `claude/g2v5b-klein` (Basis 0670257be), noch nicht gemergt: S28 (Kamera und Daumen), S29 (Maueranker gemischt), S30
+(Gerbersheim am Bahnhof). Kein Rust in `lib/`. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5b-klein\` (`s28_kamera\`,
+`s28_daumen\probe\`, `s28_daumen\spiel\`, `s29_anker\`, `s30_bahnhof\`).
+
+- **Die Kamera von `markt_rathaus` (S28)** (`game2/src/bilder.rs`). Der Ausleger des Masts bei (-176,0, -19,6) ragte am rechten
+  Rand 76 Pixel ins Bild (dort ist ein Grad rund 34 Pixel), der Mast knapp außerhalb. Die Kamera dreht sich jetzt um 4 Grad
+  nach links um ihr Auge (`RATHAUS_DREHUNG`): Mast, Ausleger und Draht sind mit Abstand draußen; Rathaus, das Fachwerkhaus
+  links (jetzt mehr davon) und die beiden Figuren bleiben, links schneidet der Rand die Säule des Brunnens an. Die übrigen
+  Ansichten von `--bilder` im Viertel zeigen am Rand des gebackenen Bereichs nichts Schwebendes; `hafnergasse`, `fahrer_vorn`
+  und `fahrer_lenkt_vorn` blicken eine Gasse hinunter auf den leeren Boden hinter dem Viertel (sein Ende, kein schwebendes
+  Stück; in der ganzen Stadt stehen dort Häuser).
+- **Der Daumen am Kranz (S28)** (`content/spiel/fahrer_probe.jfs`, Daten in `fahrer.jfs`). Beide Daumen standen 17 mm über dem
+  Kranz: `daumen_auf` spreizte sie 25 Grad vom Zeigefinger und suchte die Drehung zur Handfläche zwischen -50 und 0 Grad,
+  fand dort keine Berührung und blieb am Ende des Bereichs stehen. Jetzt legt das Skript den Daumen in drei Halbierungen auf:
+  aus der freien Spreizung zum Zeigefinger hin, bis die Kuppe auf dem Rohr liegt (-9,5 Grad), das Grundgelenk zum Kranz
+  gebeugt, bis das Endgelenk 4 mm über ihm steht (7 Grad), das Endglied zurück, bis sein Ballen auf dem Rohr liegt und nicht
+  in ihm (16 Grad, leicht überstreckt wie ein Daumen, der auf etwas drückt). Der Daumen liegt oben auf dem Kranz zu 12 Uhr hin,
+  der Ballen des Endglieds 60 % seiner Länge vor dem Gelenk auf, die Spitze 1,3 mm darüber; in allen fünf Stellungen gleich
+  zur Hand. In `fahrer.jfs` ändern sich nur `thumb_01` bis `thumb_03`. **Passung 0 Befunde** (1630 Stücke), **Bewegung 0
+  Befunde** (5 Figuren, 135 Posen). Die Kameras der Hände drehen mit `--param stellung=N` mit dem Rad, neu ist je Hand eine
+  entlang des Kranzes von 12 Uhr her (`hand_*_kranz`). Der Wagen der Stilprobe bleibt (Zeile 2 von `--checksum` unverändert).
+- **Maueranker gemischt (S29)** (`content/stadt/haus.jfs`, `maueranker.jfs`). Jedes Haus nimmt nach seinem Samen eine von drei
+  Formen (`anker_form`, ein eigener Strom; `plan().anker`, Vorgabe `anker`), auf beiden Seiten dieselbe: den Splint wie in der
+  ersten Vorrunde (Flacheisen 10 x 80 cm mit dem Kopf des Ankers), den **S-Anker** (Flacheisen 4,5 cm breit, 2,2 cm dick, 57
+  cm hoch, zwei Bögen von 285 Grad, die Enden 7 cm vor der Mitte; mit 300 Grad las er sich wie eine 8; in der Mitte das Auge
+  des Zugankers mit seinem Ende) oder den **X-Anker** (zwei gekreuzte Flacheisen von 62 cm, darauf eine Platte über Eck und die
+  Mutter; 49 cm breit und hoch). Jede Form sucht so viel freie Wand, wie sie braucht, an denselben Balkenlagen alle 1,8 m; S und
+  X liegen mit dem Rücken 5 mm im Putz, im Giebel (dort steht der Körper unter dem Dach 1 cm hinter der Grenze) 3 mm in ihm
+  (der erste Bau schwebte dort 5 mm: 19 Befunde). Brandwände sind auch an Fachwerkhäusern verputzt; die Regel der Passung
+  erlaubt Anker nicht mehr in `fachwerk` und `gefach`: ein Anker auf einem Balken wäre ein Befund (es gibt keinen). Im
+  Marktviertel tragen 19 Wände Anker aller drei Formen, ihre Dreiecke 37 940 (der S-Anker hat mit seinen Bögen rund 1 080 je
+  Stück, der X-Anker 350, der Splint 72). `maueranker.jfs` zeigt je Form ein hohes Haus zwischen zwei niedrigen (Putz,
+  Fachwerk, Backstein): Passung 0 Befunde.
+- **Die Prüfung der kahlen Wände sieht dünne Eisen** (modeltool `walls.rs`). Mit S- und X-Ankern fand die ganze Stadt auf drei
+  Brandwänden mit Ankern kahle Quadrate von 2,5 m (Zellen -1,-2, -2,0, -2,1): eine Zelle war kahl, wenn keiner ihrer fünf
+  Strahlen (die Mitte und vier Punkte 8,75 cm schräg daneben, gemacht für Teile ab 9 cm) etwas traf; die Flacheisen sind 4 bis
+  5 cm breit, die Stäbe des X laufen entlang der Diagonalen dieses Musters, 12 cm zwischen seinen Strahlen. Auf einer Wand mit
+  einem kahlen Quadrat fragt die Prüfung jetzt jede kahle Zelle noch einmal mit 36 Strahlen (6 x 6, 4,2 cm auseinander);
+  Wände ohne ein solches Quadrat behalten die fünf, die Zeit bleibt. Sie kann nur weniger finden als vorher. Mehr Stellen,
+  kleinere Anker oder eine höhere Suche in der Grammatik halfen nicht (versucht und verworfen). `--test stadt` prüft es an
+  einem Eisen von 5 cm entlang der Diagonalen einer kahlen Wand, das die fünf Strahlen nie treffen.
+- **Gerbersheim am Bahnhof (S30)** (`stadtplan.NAME`, `bahnhof.jfs`, `schild.jfs`: Arten `bahnhof` und `bahnsteig`). Bisher
+  nannte kein Inhalt die Stadt; der Name steht jetzt an einer Stelle, die jeder nimmt. Zum Platz ein **Fries aus gelbem
+  Sandstein** über den drei Türen der Halle (11,54 x 0,84 m, von Gewände zu Gewände der äußeren Türen, er trägt die Sohlbänke
+  der Bogenfenster), darauf erhabene Versalien aus Gusseisen in DejaVu Serif Bold, 434 mm hoch, 2,5 cm tief und gefast, weit
+  gesperrt wie eine Inschrift (320 Tausendstel): dort, wo der Reisende vom Platz auf den Eingang zugeht, wie an
+  Empfangsgebäuden um 1910; dunkel auf hellem Stein (Kontrast etwa 8 : 1) auch im Schatten des Morgens zu lesen, auf dem roten
+  Sandstein der Gewände (4 : 1) kaum. Am Bahnsteig **zwei Tafeln aus weißer Emaille** (3,73 x 0,6 m, Inter SemiBold in
+  Versalien, schwarz, beidseitig, schwarzer Rahmen), an zwei Flacheisen unter dem Träger des Dachs in den Feldern neben der
+  mittleren Säule, die Unterkante 3,25 m über dem Bahnsteig: aus dem Zug und vom Bahnsteig zu lesen (die Wand der Halle über
+  dem Dach sieht man unter ihm nicht). **Gefunden**: das Dach des Bahnsteigs lag seit Welle 4c gespiegelt im Gebäude
+  (`rotate_y(90)` statt `-90`); über dem Bahnsteig standen nur Säulen und Träger, und an der Rückwand schimmerte das Zink in 5
+  m Höhe durch die Mauer (in den Bildern von S25 die grauen Flecken). Die Passung sah es nicht, weil alle Teile `bahnhof *`
+  ineinander stecken dürfen. Der Bahnhof allein: Passung 0 Befunde (4339 Stücke, 151 020 Dreiecke, davon 9 362 für den Namen).
+  Er steht nicht im Marktviertel: seine Bilder kommen von `einzelstueck.jfs --param art=station` (neue Kameras).
+
+**Prüfungen.** Die ganze Stadt (`stadt_zellen.py`, Release, Windows, je Zelle Passung und Wände, 25 m Rand): 72 Zellen, 905
+Häuser, 46,0 Millionen Dreiecke, 2 701 Instanzen, **0 Zellen mit Befund**, 35 min; die dichteste Zelle -2,0 hat 2 835 194
+Dreiecke (vorher 2 645 918: die Bögen der S-Anker; Budget 3,5 Millionen) und 21,1 Millionen mit Zwischenständen (vorher 19,8;
+die Grenze 24). Die Tabelle: `JFLib-wip-archiv\g2v5b-klein\zellen.txt`. `modeltool --test stadt` 110 von 110 unter Windows
+und Linux (vorher 100; neu: die drei Formen der Anker, der Name am Bahnhof, das Dach über dem Bahnsteig, das dünne Eisen der
+Prüfung der Wände); `fahrer_passung.uis`,
+`stadt_passung.uis` (das Marktviertel: Passung 0 Befunde, 35 107 Stücke) und `waende.uis` (Erlenried 4,6: 0 Befunde) mit
+Exit 0 (unter Linux ebenso `waende` und `fahrer_passung`); `game2 --check` 1757 von 1757 unter Windows und Linux (WSL,
+llvmpipe); `python build_rs.py check` (Regeln, Clippy für Windows, Linux und Linux glibc) grün.
+
+**Prüfsummen** (Windows und Linux (WSL) gleich): `modeltool --checksum` Zeile 1 `ff9e060c8233c600 results=234941`, Zeile 2
+`e21b7241aec343c3 results=6593754` und Zeile 4 `pflanzen cbe7e95df6e52b02 results=2489828` unverändert, **Zeile 3 `stadt`
+`cc601bf09818ff7a results=23662990` → `e7361058420e6a97 results=24023788`** (die Anker des Marktviertels); `game2 --sums`
+unverändert (`nachbau=006df978590d9e47`, `welt=c882b89c23aef972`, values=2649); **die Zellen des Marktviertels (welt.txt)
+`zellen checksum=23a3fb6563d7e9d4` → `7734daac9eb25adb`** (die Anker; Windows). Die ganze Stadt ist nicht neu gebacken (das
+macht die Runde der ganzen Stadt).
+
+**Offen / Vorschläge**: den Namen auch in `PACKAGE` (Beschreibung: „eine erfundene Kleinstadt“) und im Abschnitt „Inhalt“
+dieser Datei („Name der Stadt: offen“) nennen; Schilder des Bahnhofs an den Enden des Bahnsteigs und ein „Bahnhof“ über dem
+Namen, wenn gewünscht; der S-Anker könnte mit weniger Stücken je Bogen auskommen (heute 36). Ein- und Aussteigen bleibt eine
+eigene Runde (S27).
