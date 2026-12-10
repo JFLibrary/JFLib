@@ -6,8 +6,9 @@ own (the whole town is more triangles than one run of modeltool may make), with 
 model.expect_fit) and the check for bare walls (modeltool --waende, the rules of waende.txt), the houses of a margin of
 M metres around the cell as their surroundings (stadt.jfs --param rand=M, default 25; their findings belong to their own
 cells).  One run after the other.  Writes OUT/zelle_I_K/ (waende.txt, pruefung.txt and a log per cell) and OUT/zellen.txt:
-per cell the houses, the triangles and instances of the cell itself, the findings of the fit check and of the wall check
-and the time; the sums at the end.  Exit code 0 when every cell built without a finding, 1 otherwise.
+per cell the houses, the triangles and instances of the cell itself, the findings of the fit check and of the wall check,
+the time and (before wave 5) the triangles of all meshes the run made, intermediate ones included (modeltool's limit of a
+run, 24 million); the sums at the end.  Exit code 0 when every cell built without a finding, 1 otherwise.
 
     python apps/game2/content/stadt/stadt_zellen.py build/release/win/modeltool.exe build/stadt_zellen
 """
@@ -78,30 +79,34 @@ def main():
         hs = re.search(r'Stadt: Zellen .*?: (\d+) Häuser', log)
         fit = re.search(r'Passung: .*?; (\d+) Befunde', log)
         wa = re.search(r'Kahle Wände .*?; (\d+) Befunde', log)
+        ar = re.search(r'Dreiecke mit Zwischenständen: (\d+)', log)
         row = {
             'name': name, 'i': i, 'k': k, 'exit': p.returncode, 'haeuser': int(hs.group(1)) if hs else 0,
             'instanzen': int(zl.group(1)) if zl else 0, 'arten': zl.group(2) if zl else '', 'dreiecke': int(zl.group(3)) if zl else 0,
             'passung': int(fit.group(1)) if fit else -1, 'waende': int(wa.group(1)) if wa else -1, 's': dt,
             'hoefe': int(hof_i.group(1)) if hof_i else 0, 'hof_dreiecke': int(hof_d.group(1)) if hof_d else 0,
             'je_art': ja.group(1) if ja else '',
+            'arena': int(ar.group(1)) if ar else 0,
         }
         if p.returncode == 1:
             err = [l for l in log.splitlines() if 'Fehler' in l][:1]
             row['fehler'] = err[0] if err else 'Fehler'
         rows.append(row)
         print(f"{name} {i},{k}: exit {row['exit']}, {row['haeuser']} Häuser, {row['dreiecke']} Dreiecke, {row['instanzen']} Instanzen, "
-              f"Passung {row['passung']}, Wände {row['waende']}, {dt:.0f} s{(' ' + row['fehler']) if 'fehler' in row else ''}", flush=True)
-    lines = ['Zelle\tExit\tHäuser\tDreiecke\tInstanzen\tHöfe\tDreiecke der Höfe\tPassung\tWände\tSekunden\tInstanzen je Art\tDreiecke je Art']
+              f"Passung {row['passung']}, Wände {row['waende']}, Zwischenstände {row['arena']}, {dt:.0f} s{(' ' + row['fehler']) if 'fehler' in row else ''}", flush=True)
+    lines = ['Zelle\tExit\tHäuser\tDreiecke\tInstanzen\tHöfe\tDreiecke der Höfe\tPassung\tWände\tSekunden\tZwischenstände\tInstanzen je Art\tDreiecke je Art']
     for r in rows:
-        lines.append(f"{r['name']} {r['i']},{r['k']}\t{r['exit']}\t{r['haeuser']}\t{r['dreiecke']}\t{r['instanzen']}\t{r['hoefe']}\t{r['hof_dreiecke']}\t{r['passung']}\t{r['waende']}\t{r['s']:.0f}\t{r['arten']}\t{r['je_art']}")
+        lines.append(f"{r['name']} {r['i']},{r['k']}\t{r['exit']}\t{r['haeuser']}\t{r['dreiecke']}\t{r['instanzen']}\t{r['hoefe']}\t{r['hof_dreiecke']}\t{r['passung']}\t{r['waende']}\t{r['s']:.0f}\t{r['arena']}\t{r['arten']}\t{r['je_art']}")
     tri = sum(r['dreiecke'] for r in rows)
     ins = sum(r['instanzen'] for r in rows)
     bad = [r for r in rows if r['exit'] != 0 or r['passung'] != 0 or r['waende'] != 0]
     dense = max(rows, key=lambda r: r['dreiecke']) if rows else None
     most = max(rows, key=lambda r: r['instanzen']) if rows else None
+    near = max(rows, key=lambda r: r['arena']) if rows else None
     lines.append(f"Summe: {len(rows)} Zellen, {sum(r['haeuser'] for r in rows)} Häuser, {tri} Dreiecke, {ins} Instanzen, "
                  f"{sum(r['hoefe'] for r in rows)} Höfe mit {sum(r['hof_dreiecke'] for r in rows)} Dreiecken; "
-                 f"am dichtesten {dense['i']},{dense['k']} ({dense['dreiecke']} Dreiecke), die meisten Instanzen {most['i']},{most['k']} ({most['instanzen']}); "
+                 f"am dichtesten {dense['i']},{dense['k']} ({dense['dreiecke']} Dreiecke), die meisten Instanzen {most['i']},{most['k']} ({most['instanzen']}), "
+                 f"die meisten Zwischenstände {near['i']},{near['k']} ({near['arena']} Dreiecke); "
                  f"{len(bad)} Zellen mit Befund oder Fehler; {time.time() - t_all:.0f} s")
     open(os.path.join(out, 'zellen.txt'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     print(lines[-1])

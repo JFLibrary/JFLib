@@ -92,7 +92,8 @@ fn rahmen(s) {
   }
   return {
     W: l.w, D: D, l: l,
-    welt: fn(m) { return m.rotate_y(l.grad).move(f.a[0], 0, f.a[1]) },
+    // (vor Welle 5, S23: in einem Schritt, m.transform; die Punkte wie mit rotate_y(..).move(..))
+    welt: fn(m) { return m.transform([["rotate_y", l.grad], ["move", f.a[0], 0, f.a[1]]]) },
     ort: fn(x, y, z) { return [f.a[0] + l.dx * x + l.nx * z, y, f.a[1] + l.dz * x + l.nz * z] },
     gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi,
   }
@@ -244,7 +245,7 @@ fn bruecke_bauen(b) {
   let x1 = xw1 + 0.85
   let teile = b.kind == "wood" ? bruecke.holz(x0, x1, b.width) : bruecke.stein(x0, x1, breite + 0.9, xw0 - 0.25, xw1 + 0.25, fb)
   // der Bezug: x entlang von a nach b, z quer (die Normale der Lage), die Mitte bei z = 0
-  let welt = fn(m) { return m.rotate_y(l.grad).move(b.a[0], 0, b.a[1]) }
+  let welt = fn(m) { return m.transform([["rotate_y", l.grad], ["move", b.a[0], 0, b.a[1]]]) }
   let mx = b.a[0] + l.dx * (x0 + x1) / 2
   let mz = b.a[1] + l.dz * (x0 + x1) / 2
   return {teile: ht.platz(teile, welt), mitte: [mx, mz], anker: [{name: "bruecke_${b.id}", at: [mx, 0.0, mz], gier: -l.grad}],

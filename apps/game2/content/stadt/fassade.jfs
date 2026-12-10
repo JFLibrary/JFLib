@@ -36,12 +36,29 @@ fn _dazu(t, teile, f) {
 /// ein leeres Bauteil
 fn leer() { return {teile: [], schnitt: []} }
 
+/// (vor Welle 5, S23) Ein Bauteil an seinen Platz: die Schritte lege (m.transform, ein Mesh statt eines je Schritt; leer
+/// oder nil: wo es ist)
+fn an(m, lege) {
+  return lege == nil || len(lege) == 0 ? m : m.transform(lege)
+}
+
+/// (vor Welle 5, S23) erst um (x, y, z) verschoben, dann die Schritte lege: [["move", x, y, z], ..lege]
+fn nach(x, y, z, lege) {
+  let s = [["move", x, y, z]]
+  for q in lege ?? [] { s.push(q) }
+  return s
+}
+
 /// Ein Fenster w x h in einer Mauer, die Öffnung links unten bei (x, y): Gewände aus Stein (o.stein; nil: keine) mit
 /// einer Sohlbank, die vorsteht, und einem Sturz; im Bauteil das Fenster der Stilprobe mit Läden (o.laden, nil: keine;
 /// o.platz [links, rechts] ihr Platz neben den Gewänden), Rahmen (o.rahmen).  o.verdachung: ein Gesims über dem Sturz.
+/// (vor Welle 5, S23) o.lege: die Schritte (m.transform), die den Bezug der Fassade an seinen Platz bringen (eine Seite
+/// des Hauses): Teile und Schnitt kommen in einem Schritt dorthin, ohne Zwischenstände; o.raum: wie tief das Dunkel
+/// des Raums hinter der Außenseite liegt (ohne: in der Nische, NISCHE)
 fn fenster(x, y, w, h, o = {}) {
   let t = []
   let g = GEW
+  let lege = o.lege
   if o.stein != nil {
     let gs = [
       ht.kiste(x - g - 0.04, y - 0.1, -0.04, x + w + g + 0.04, y, 0.09),
@@ -49,28 +66,30 @@ fn fenster(x, y, w, h, o = {}) {
       ht.kiste(x + w, y, -0.04, x + w + g, y + h, 0.035),
       ht.kiste(x - g, y + h, -0.04, x + w + g, y + h + g, 0.035),
     ]
-    t.push(ht.teil(geom.merge([s.bevel(0.008, 1) for s in gs]).uv(1), o.stein, "gewaende"))
+    t.push(ht.teil(an(geom.merge([s.bevel(0.008, 1) for s in gs]).uv(1), lege), o.stein, "gewaende"))
     if o.verdachung ?? false {
-      t.push(ht.teil(ht.kiste(x - g - 0.07, y + h + g, -0.04, x + w + g + 0.07, y + h + g + 0.09, 0.1).bevel(0.015, 1).uv(1), o.stein, "verdachung"))
+      t.push(ht.teil(an(ht.kiste(x - g - 0.07, y + h + g, -0.04, x + w + g + 0.07, y + h + g + 0.09, 0.1).bevel(0.015, 1).uv(1), lege), o.stein, "verdachung"))
     }
   }
   // die Läden liegen vor den Gewänden (oder 5 mm vor der Wand)
   let vor = o.stein != nil ? 0.04 : 0.005
-  let fo = {rahmen: o.rahmen ?? "rahmen", laden: o.laden, platz: o.platz, vor: vor, raum: NISCHE - 0.006}
+  let fo = {rahmen: o.rahmen ?? "rahmen", laden: o.laden, platz: o.platz, vor: vor, raum: o.raum ?? (NISCHE - 0.006)}
   if o.stein == nil { fo.bank = o.bank ?? "sandstein" }
+  let hin = nach(x, y, 0, lege)
   for p in ht.fenster(w, h, fo) {
-    t.push(ht.teil(p.m.move(x, y, 0), p.mat, p.name))
+    t.push(ht.teil(p.m.transform(hin), p.mat, p.name))
   }
-  return {teile: t, schnitt: [ht.kiste(x, y, -NISCHE, x + w, y + h, 0.3)]}
+  return {teile: t, schnitt: [an(ht.kiste(x, y, -NISCHE, x + w, y + h, 0.3), lege)]}
 }
 
-/// (nach Welle 4) Ein schlichtes Fenster w x h für Rückseiten, Seiten zwischen Nachbarn, Luken und Nebengebäude: wie
-/// fenster(), aber der Rahmen ein Blendrahmen mit Kämpfer und Pfosten (der Kreuzstock) ohne Flügel und Sprossen, keine
-/// Läden, die Gewände ohne Fase.  Etwa ein Fünftel der Dreiecke (fenster() mit Läden: 1 164, dieses: 150): eine dichte
-/// Zelle mit Fenstern auf allen sichtbaren Seiten bleibt so unter der Grenze eines Laufs von modeltool
+/// (nach Welle 4) Ein schlichtes Fenster w x h für Rückseiten, Luken zum Hof und Nebengebäude: wie fenster(), aber der
+/// Rahmen ein Blendrahmen mit Kämpfer und Pfosten (der Kreuzstock) ohne Flügel und Sprossen, keine Läden, die Gewände
+/// ohne Fase.  Etwa ein Fünftel der Dreiecke (fenster() mit Läden: 1 164, dieses: 150).  (vor Welle 5, S23: die Seiten,
+/// die man von öffentlichem Boden sieht, haben wieder das Fenster der Stilprobe; o.lege wie bei fenster())
 fn fenster_leicht(x, y, w, h, o = {}) {
   let t = []
   let g = GEW
+  let lege = o.lege
   if o.stein != nil {
     let gs = [
       ht.kiste(x - g - 0.04, y - 0.1, -0.04, x + w + g + 0.04, y, 0.09),
@@ -78,9 +97,9 @@ fn fenster_leicht(x, y, w, h, o = {}) {
       ht.kiste(x + w, y, -0.04, x + w + g, y + h, 0.035),
       ht.kiste(x - g, y + h, -0.04, x + w + g, y + h + g, 0.035),
     ]
-    t.push(ht.teil(geom.merge(gs).uv(1), o.stein, "gewaende"))
+    t.push(ht.teil(an(geom.merge(gs).uv(1), lege), o.stein, "gewaende"))
   } else {
-    t.push(ht.teil(ht.kiste(x - 0.04, y - 0.05, -0.1, x + w + 0.04, y, 0.1).uv(1), o.bank ?? "sandstein", "fensterbank"))
+    t.push(ht.teil(an(ht.kiste(x - 0.04, y - 0.05, -0.1, x + w + 0.04, y, 0.1).uv(1), lege), o.bank ?? "sandstein", "fensterbank"))
   }
   let r = 0.055
   let z0 = -0.085
@@ -92,10 +111,10 @@ fn fenster_leicht(x, y, w, h, o = {}) {
     holz.push(ht.kiste(x + r, y_k - 0.06, z0 + 0.004, x + w - r, y_k, z1 - 0.003))
   }
   if w >= 0.7 { holz.push(ht.kiste(x + w / 2 - 0.025, y + r, z0 + 0.004, x + w / 2 + 0.025, y_k - (h >= 1.0 ? 0.06 : 0.0), z1 - 0.003)) }
-  t.push(ht.teil(geom.merge(holz).uv(1), o.rahmen ?? "rahmen", "fensterrahmen"))
-  t.push(ht.teil(ht.kiste(x + r - 0.01, y + r - 0.01, -0.064, x + w - r + 0.01, y + h - r + 0.01, -0.056), "glas", "glas"))
-  t.push(ht.teil(ht.kiste(x, y, -NISCHE, x + w, y + h, -NISCHE + 0.006), "raum", "raum"))
-  return {teile: t, schnitt: [ht.kiste(x, y, -NISCHE, x + w, y + h, 0.3)]}
+  t.push(ht.teil(an(geom.merge(holz).uv(1), lege), o.rahmen ?? "rahmen", "fensterrahmen"))
+  t.push(ht.teil(an(ht.kiste(x + r - 0.01, y + r - 0.01, -0.064, x + w - r + 0.01, y + h - r + 0.01, -0.056), lege), "glas", "glas"))
+  t.push(ht.teil(an(ht.kiste(x, y, -NISCHE, x + w, y + h, -NISCHE + 0.006), lege), "raum", "raum"))
+  return {teile: t, schnitt: [an(ht.kiste(x, y, -NISCHE, x + w, y + h, 0.3), lege)]}
 }
 
 /// die Oberkante eines Fensters mit Gewänden über der Öffnung (Sturz, Verdachung)
@@ -316,7 +335,8 @@ fn strassenschild_breite(name) {
 /// (nach Welle 4, S16) Der Giebel eines Mansarddachs an einer freien Seite über der Breite B: die Putzschicht im Umriss
 /// des Dachs (profil [[z, y], ..] von dach.mansarde, die Mitte bei z = 0), darin unten zwei Fenster (in der steilen Fläche,
 /// wo sie zwischen die Schrägen passen) und oben, wo Platz ist, eine Luke.  Im Bezug der Fassade (x von 0 bis B, y ab der
-/// Unterkante).  {teile, oeffnungen}
+/// Unterkante).  (vor Welle 5, S23) Die Luken sind Fenster der Stilprobe (o.schlicht: das schlichte); o.lege wie bei
+/// fenster().  {teile, oeffnungen}
 fn mansardgiebel(B, profil, o = {}) {
   let t = []
   let poly = [[B / 2 + p[0], p[1]] for p in profil]
@@ -348,28 +368,39 @@ fn mansardgiebel(B, profil, o = {}) {
       off.push({x: x_l + frei * (q + 0.5) / k - 0.3, y: yl, w: 0.6, h: 0.6, leicht: true})
     }
   }
+  _giebel_teile(t, poly, off, o)
+  return {teile: t, oeffnungen: off}
+}
+
+/// (vor Welle 5, S23) die Putzschicht eines Giebels mit ihren Öffnungen off und die Fenster darin: Luken (f.leicht) als
+/// schlichte Fenster nur mit o.schlicht (ein Giebel zum Hof), sonst wie die übrigen das Fenster der Stilprobe ohne Läden;
+/// alles in einem Schritt an seinen Platz (o.lege)
+fn _giebel_teile(t, poly, off, o) {
+  let lege = o.lege
   let schicht = [geom.extrude(poly, ht.PUTZ).move(0, 0, -ht.PUTZ / 2)]
   for c in ht.loecher(off, -ht.PUTZ - 0.05, 0.05) { schicht.push(c) }
-  t.push(ht.teil(len(schicht) > 1 ? geom.difference(schicht) : schicht[0], o.putz, "giebel"))
+  t.push(ht.teil(an(len(schicht) > 1 ? geom.difference(schicht) : schicht[0], lege), o.putz, "giebel"))
   for f in off {
-    if f.leicht ?? false {
-      for p in fenster_leicht(f.x, f.y, f.w, f.h, {bank: "eiche", rahmen: o.rahmen ?? "rahmen"}).teile {
+    if (f.leicht ?? false) && (o.schlicht ?? false) {
+      for p in fenster_leicht(f.x, f.y, f.w, f.h, {bank: "eiche", rahmen: o.rahmen ?? "rahmen", lege: lege}).teile {
         if p.name != "raum" { t.push(p) }
       }
-      t.push(ht.teil(ht.kiste(f.x, f.y, -ht.PUTZ, f.x + f.w, f.y + f.h, -ht.PUTZ + 0.006), "raum", "raum"))
+      t.push(ht.teil(an(ht.kiste(f.x, f.y, -ht.PUTZ, f.x + f.w, f.y + f.h, -ht.PUTZ + 0.006), lege), "raum", "raum"))
     } else {
+      let hin = nach(f.x, f.y, 0, lege)
       for p in ht.fenster(f.w, f.h, {bank: "eiche", rahmen: o.rahmen ?? "rahmen"}) {
-        t.push(ht.teil(p.m.move(f.x, f.y, 0), p.mat, p.name))
+        t.push(ht.teil(p.m.transform(hin), p.mat, p.name))
       }
     }
   }
-  return {teile: t, oeffnungen: off}
 }
 
 /// Ein Giebelfeld über der Breite B, hg hoch (ein Dreieck; mit kruppel eine Höhe darunter: ein Trapez bis dort): die
 /// Putzschicht mit den Öffnungen, Fachwerk (o.balken; nil: keins) mit Schwelle, Sparren, Kehlriegel, Mittelständer und
 /// Streben, Fenster (o.fenster: Zahl der Fenster unten, 0 bis 3) zwischen Sparren und Ständern, ohne Läden.  Im Bezug
-/// der Fassade (x von 0 bis B, y ab der Unterkante).  {teile, oeffnungen}
+/// der Fassade (x von 0 bis B, y ab der Unterkante).  (vor Welle 5, S23) Die Luken eines Giebels aus Putz sind Fenster der
+/// Stilprobe, nur o.schlicht (der hintere Giebel, zum Hof) behält die schlichten; o.lege wie bei fenster().  {teile,
+/// oeffnungen}
 fn giebelfeld(B, hg, o = {}) {
   let t = []
   let hk = o.kruppel
@@ -437,9 +468,7 @@ fn giebelfeld(B, hg, o = {}) {
       yl += lh + 1.3
     }
   }
-  let schicht = [geom.extrude(poly, ht.PUTZ).move(0, 0, -ht.PUTZ / 2)]
-  for c in ht.loecher(off, -ht.PUTZ - 0.05, 0.05) { schicht.push(c) }
-  t.push(ht.teil(len(schicht) > 1 ? geom.difference(schicht) : schicht[0], o.putz, "giebel"))
+  _giebel_teile(t, poly, off, o)
   if o.balken != nil {
     let gb = [ht.balken(0, ht.B / 2, B, ht.B / 2)]
     if hk == nil {
@@ -469,19 +498,7 @@ fn giebelfeld(B, hg, o = {}) {
       gb.push(ht.balken(xr(0.2) + 0.45, ht.B, B / 2 - 0.15, ys, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
       gb.push(ht.balken(B - xr(0.2) - 0.45, ht.B, B / 2 + 0.15, ys, ht.B * 0.8, ht.T * 0.9, ht.VOR - 0.006))
     }
-    for b in gb { t.push(ht.teil(b, o.balken, "giebelfachwerk")) }
-  }
-  for f in off {
-    if f.leicht ?? false {
-      for p in fenster_leicht(f.x, f.y, f.w, f.h, {bank: "eiche", rahmen: o.rahmen ?? "rahmen"}).teile {
-        if p.name != "raum" { t.push(p) }
-      }
-      t.push(ht.teil(ht.kiste(f.x, f.y, -ht.PUTZ, f.x + f.w, f.y + f.h, -ht.PUTZ + 0.006), "raum", "raum"))
-    } else {
-      for p in ht.fenster(f.w, f.h, {bank: "eiche", rahmen: o.rahmen ?? "rahmen"}) {
-        t.push(ht.teil(p.m.move(f.x, f.y, 0), p.mat, p.name))
-      }
-    }
+    for b in gb { t.push(ht.teil(an(b, o.lege), o.balken, "giebelfachwerk")) }
   }
   return {teile: t, oeffnungen: off}
 }

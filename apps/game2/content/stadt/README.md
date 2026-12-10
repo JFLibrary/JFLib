@@ -72,14 +72,20 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   einer Straße (`ecke`) oder frei (`frei`) bekommt Fenster mit Gewänden und Läden wie vorn, Gesimse, Rinnen und, wo es
   passt, eine Tür; eine Seite, die ein Nachbar nur zum Teil deckt (`teil`), Fenster in ihren freien Stücken; nur eine
   ganz gedeckte Seite (`wand`) bleibt Brandwand. Was von einer Brandwand über dem niedrigeren Nachbarn frei steht, ist
-  verputzt, hat eine Abdeckung auf den Kanten des Giebels und, wo ein Feld von 2 x 2 m frei bleibt, eine gemalte Reklame
-  (erfundene Waren und Namen, `haus.REKLAMEN`; keine echten Marken). Die Rückseiten haben Fenster in gleichem Abstand,
-  Giebel aus Putz Reihen von Luken, Zwickel an einer Straße ein Hoftor und je Geschoss ein Fenster, das Rathaus Fenster
-  auch unten an den Seiten und hinten und Tafeln für Bekanntmachungen in der Laube, die Kalmemühle Fenster unten ringsum
-  (rechts nicht hinter dem Rad); hohe Giebel aus Fachwerk weitere Kehlriegel alle 2,2 m. Fenster an Rückseiten, zwischen
-  Nachbarn, in den oberen Reihen der Giebel, in Zwickeln und an Ställen sind schlichter (`fassade.fenster_leicht`: ein
-  Kreuzstock ohne Flügel, Sprossen und Läden, ein Fünftel der Dreiecke), damit eine dichte Zelle in einem Lauf von
-  modeltool bleibt (24 Millionen Dreiecke mit Zwischenständen); die Fenster zur Straße und an Ecken sind die der Stilprobe.
+  verputzt, hat eine Abdeckung auf den Kanten des Giebels und, wo ein Feld von 2 x 2 m frei bleibt, auf etwa jeder zweiten
+  Brandwand (aus dem Samen des Hauses) eine gemalte Reklame, höchstens eine je Wand (vor Welle 5, S24: sie bleiben etwas
+  Besonderes; erfundene Waren und Namen, `haus.REKLAMEN`; keine echten Marken); die übrige freie Wand trägt Maueranker an
+  den Balkenlagen (Splinte aus Flacheisen alle 1,8 m an den Böden der Geschosse, der Traufe und im Giebel alle 2,2 m). Die
+  Rückseiten haben Fenster in gleichem Abstand, Giebel aus Putz Reihen von Luken, Zwickel an einer Straße ein Hoftor und je
+  Geschoss ein Fenster, das Rathaus Fenster auch unten an den Seiten und hinten und Tafeln für Bekanntmachungen in der
+  Laube, die Kalmemühle Fenster unten ringsum (rechts nicht hinter dem Rad); hohe Giebel aus Fachwerk weitere Kehlriegel
+  alle 2,2 m. **Jede Seite, die man von öffentlichem Boden sieht** (vor Welle 5, S23: vorn, an Ecken, freie Seiten, die
+  freien Stücke zwischen Nachbarn, freie Giebel und ihre Luken, Zwickel an der Straße), hat das Fenster der Stilprobe, mit
+  Läden, wo sie Platz haben; nur zum Hof (Rückseiten, der hintere Giebel, Ställe) sind sie schlichter
+  (`fassade.fenster_leicht`: ein Kreuzstock ohne Flügel, Sprossen und Läden, ein Fünftel der Dreiecke). Das geht, weil die
+  Stadt jedes Teil in einem Schritt an seinen Platz bringt (`m.transform` von modeltool, `fassade.fenster(.., {lege})`,
+  `haus._links_s` ...): ein Mesh statt eines je Drehen und Verschieben, und ein Lauf einer dichten Zelle bleibt unter seiner
+  Grenze von 24 Millionen Dreiecken mit Zwischenständen.
 - **Höfe** (`hof.jfs`, nach Welle 4): hinter jedem Haus ein Hof bis an das Ende seiner Parzelle (höchstens 25 m hinter der
   Front, nicht in einen anderen Bauplatz, am Ufer 0,6 m vor der Ufermauer mit ihrer Kante), nach der Nutzung und dem
   Samen der Parzelle: am Haus Pflaster, ein Weg aus Kies
