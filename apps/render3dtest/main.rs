@@ -106,7 +106,8 @@
 //                    (celllodtest.rs)
 //        cellmeshes  (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
 //                    (CellScene::set_mesh_bytes_per_update): no update over it but for a mesh larger alone, cells in the scene
-//                    only whole, the same picture as without, partly uploaded cells hidden leave nothing (cellmeshtest.rs)
+//                    only whole, the same picture as without, partly uploaded cells hidden leave nothing; the mesh pools'
+//                    room made first (CellScene::reserve_meshes, Renderer::reserve_meshes) (cellmeshtest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format

@@ -2,4 +2,5 @@
 # (GAME2 before wave 5, S22) a streamed world's meshes within a byte budget per update (CellScene::set_mesh_bytes_per_update):
 # 3 x 3 cells of 16 m, the middle one with a mesh larger than the budget; no update over the budget but for that mesh alone,
 # the meshes' bytes as the cells', a cell in the scene only with all its meshes up, the same picture as without a budget,
-# cells hidden while partly up leave nothing on the renderer; Voll and Basis
+# cells hidden while partly up leave nothing on the renderer; the mesh pools' room made first (CellScene::reserve_meshes) is
+# not outgrown by those cells; Voll and Basis

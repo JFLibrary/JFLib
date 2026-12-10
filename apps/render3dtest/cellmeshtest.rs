@@ -9,7 +9,9 @@
 //     meshes' bytes add up to the cells' (mesh_bytes); a cell is in the scene only with every mesh of it up and all of its
 //     instances at once (the scene's instances are always whole cells'); the cells partly up count as waiting and uploading;
 //     once all are in, the picture is the one without a budget, pixel for pixel;
-//   - cells hidden while their meshes are partly up take those meshes along: nothing left on the renderer or in the scene.
+//   - cells hidden while their meshes are partly up take those meshes along: nothing left on the renderer or in the scene;
+//   - CellScene::reserve_meshes for the nine cells (Renderer::reserve_meshes): streaming them in grows no pool, a smaller
+//     reserve shrinks none.
 //   Voll and Basis
 
 use alloc::format;
@@ -211,6 +213,29 @@ fn budget(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
     }
     let (n, m) = diff(&pictures[0], &pictures[1]);
     t.ok(n == 0, &format!("{level}: with and without a mesh budget: {n} pixels differ (by up to {m})"));
+    // (reserve_meshes) room for the world's cells first: streaming them in grows no pool; a smaller reserve shrinks nothing
+    {
+        let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "renderer")?;
+        let mut s = t.res(Scene::new(&r), "scene")?;
+        let p = StreamParams { load_radius: 100.0, unload_radius: 150.0, requests_per_update: 9, shows_per_update: 9, show_triangles: u64::MAX };
+        let mut st = Streamer::new(pack, DIR, p, Loading::Frames { budget_us: u64::MAX });
+        let mut cs = CellScene::new(pack, DIR, Loading::Frames { budget_us: u64::MAX }, &r);
+        t.res(cs.reserve_meshes(&mut r, 9), "reserve_meshes")?;
+        let before = r.pool_use();
+        for _ in 0..8 {
+            for e in st.update(&[game::Vec3::new(8.0, 0.0, 8.0)]) {
+                t.res(cs.apply(&e, &st, &mut r, &mut s), "CellScene::apply")?;
+            }
+            t.res(cs.update(&st, &mut r, &mut s), "CellScene::update")?;
+        }
+        let after = r.pool_use();
+        t.res(r.reserve_meshes(16, 16, 16), "reserve_meshes small")?;
+        let caps = |u: [(u32, u32, u32); 3]| [u[0].1, u[1].1, u[2].1];
+        let vertices: u64 = pack.cells.iter().map(|c| c.counts.vertices).sum();
+        t.ok(pack.cells.iter().all(|c| cs.is_shown(c.id)) && caps(before) == caps(after) && caps(r.pool_use()) == caps(before) && before[0].1 as u64 >= vertices && after[0].0 as u64 == vertices,
+             &format!("{level}: reserve_meshes for the 9 cells: pools {:?} before, {:?} after streaming them in ({vertices} vertices), a smaller reserve leaves them",
+                      caps(before), caps(after)));
+    }
     // hidden while partly up: the meshes that went up go again
     let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "renderer")?;
     let mut s = t.res(Scene::new(&r), "scene")?;

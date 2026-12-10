@@ -281,6 +281,8 @@ pub struct CellScene {
     /// (GAME2 before wave 5) bytes of meshes put up per update at most (0: no limit, a cell's meshes at once; one mesh always
     /// goes)
     mesh_bytes_per_update: u64,
+    /// (GAME2 before wave 5) the stores drop what they let go on a worker thread
+    drop_off_thread: bool,
     /// (GAME2 wave 4b) the cells' levels of detail, read when set_lods says so
     lods: Option<Assets<CellLodsAsset>>,
     loading: Loading,
@@ -310,6 +312,7 @@ impl CellScene {
             textures_per_update: TEXTURES_PER_UPDATE,
             bytes_per_update: 0,
             mesh_bytes_per_update: 0,
+            drop_off_thread: false,
             lods: None,
             loading,
             last: CellSceneStats::default(),
@@ -339,6 +342,32 @@ impl CellScene {
         self.mesh_bytes_per_update = bytes;
     }
 
+    /// (GAME2 before wave 5) room in the renderer's mesh pools now for the `cells` largest cells of the pack at once (their
+    /// vertices; their indices in the 16-bit pool, where all but meshes over 65 536 vertices go: Renderer::reserve_meshes),
+    /// the pools then grow no more while those cells stream in (a doubling copies everything: 0.7 s at 1 GB).  A world of the
+    /// whole town of game 2 holds up to 28 cells around the figure, its 28 largest are 2.4 GB of vertices and indices
+    pub fn reserve_meshes(&self, r: &mut Renderer, cells: usize) -> Result<()> {
+        let mut by: Vec<(u64, u64)> = self.pack.cells.iter().map(|c| (c.counts.vertices, c.counts.triangles * 3)).collect();
+        by.sort_by(|a, b| b.cmp(a));
+        let (v, i) = by.iter().take(cells).fold((0u64, 0u64), |s, c| (s.0 + c.0, s.1 + c.1));
+        let clamp = |x: u64| x.min(u32::MAX as u64) as u32;
+        r.reserve_meshes(clamp(v), clamp(i), 0)
+    }
+
+    /// (GAME2 before wave 5) with Background loading, the files of textures (and levels) no cell needs any more are freed on a
+    /// worker thread, not in the update that lets them go (lib/game's Assets::set_drop_off_thread; false, the default: in
+    /// the update): when the last cells of a part of the town go, hundreds of textures of 1.4 MB go at once
+    pub fn set_drop_off_thread(&mut self, on: bool) {
+        self.drop_off_thread = on;
+        match &mut self.store {
+            Store::Raw(a, _) => a.set_drop_off_thread(on),
+            Store::Rgba(a, _) => a.set_drop_off_thread(on),
+        }
+        if let Some(a) = &mut self.lods {
+            a.set_drop_off_thread(on);
+        }
+    }
+
     /// (GAME2 wave 4b) room for every texture of the pack in the renderer's arrays now, if they are all `size` texels square
     /// (the bake's --tex): the arrays grow once here instead of several times while cells stream in (Renderer::reserve_textures)
     pub fn reserve_textures(&self, r: &mut Renderer, size: u32) -> Result<()> {
@@ -358,7 +387,9 @@ impl CellScene {
     /// cannot be read leaves the cell without levels.  false (the default): no levels are read
     pub fn set_lods(&mut self, on: bool) {
         if on && self.lods.is_none() {
-            self.lods = Some(Assets::new(self.loading));
+            let mut a = Assets::new(self.loading);
+            a.set_drop_off_thread(self.drop_off_thread);
+            self.lods = Some(a);
         } else if !on {
             self.lods = None;
         }
