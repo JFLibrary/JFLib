@@ -109,7 +109,11 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   aus Sandstein am Wasser. Die Flächen einer Zelle füllen sie genau einmal.
 - **Straßenbahn**: Rillenschienen entlang der Linie des Plans (auch über die Alte Brücke), Fahrdraht, Auslegermasten aus dem
   Export (`tram_poles`: alle 30 m auf dem Gehweg, auf Plätzen auf dem Pflaster; näher als 1,5 m vor Häusern ein kürzerer
-  Mast unter den Traufen), die Schilder der Haltestellen. Unter den Brücken keine Ufermauer: dort ihre Widerlager.
+  Mast unter den Traufen), die Schilder der Haltestellen. Unter den Brücken keine Ufermauer: dort ihre Widerlager. Ein
+  Bereich, der allein eine Welt ist (das Marktviertel des Spiels, `markt.jfs`: `draht_gehalten`), spannt den Draht nur von
+  der Klemme seines ersten bis zu der seines letzten Masts (vor Welle 5, S26: vorher lief er 12 und 19 m darüber hinaus bis
+  an das Ende der Schienen und hing in der Luft); die Läufe der Zellen der Stadt enden mit ihm am Rand der Zelle, die Masten
+  dahinter baut die Zelle daneben.
 - **Möbel und Bäume** aus den Punkten des Plans (Brunnen, Denkmal, Gas- und Bogenlampen, Bänke, Litfaßsäulen) und aus dem
   Export (`trees`: die Bäume der Punkte und, verstreut, die der Parks, Gärten und des Friedhofs). **Die Bäume gehen durch
   eine Funktion** (`stadt_bau.baum`): die Pflanzen von Welle 4b (`../pflanzen`, `importe.txt`). Die Art nach dem Platz

@@ -20,7 +20,10 @@ F.all()
 // schnell bleiben; die ganze Stadt baut stadt.jfs
 let B = {x0: -342.0, z0: -72.0, x1: -170.0, z1: 46.0}
 let markt = sp.plan.squares.filter(fn(q) { return q.kind == "market" })[0]
-let s = sb.bauen(B, {wege: [markt.id], nah: {ring: markt.ring, d: 9.0}})
+// (vor Welle 5, S26) das Viertel ist im Spiel die ganze Welt: der Fahrdraht nur zwischen seinen Masten (vorher lief er im
+// Osten 12 m, im Westen 19 m über die Klemme des letzten Masts hinaus bis an das Ende der Schienen und endete in der Luft:
+// die gepunktete Linie rechts in den Bildern vom Rathaus, unter dem Ausleger des Masts, dessen Mast knapp außerhalb steht)
+let s = sb.bauen(B, {wege: [markt.id], nah: {ring: markt.ring, d: 9.0}, draht_gehalten: true})
 
 print("Markt: ${s.haeuser} Häuser (davon 4 der Stilprobe), ${s.zwickel} Zwickel, ${s.moebel} Möbel, ${s.baeume} Bäume")
 for z in sb.zellen_zeilen() { print(z) }

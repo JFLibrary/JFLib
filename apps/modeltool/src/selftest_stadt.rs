@@ -16,6 +16,8 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use geom::Vec3;
+
 use crate::selftest::Ctx;
 
 fn bauen(file: &str, src: &str, params: &[(String, String)]) -> crate::run::Run {
@@ -180,6 +182,23 @@ pub fn stadt(c: &mut Ctx) {
     // (wave 4c) the rooms behind three doors: the town hall's hall, the inn's tap room, the pharmacy
     c.check(n("innen theke") >= 4 && n("innen ofen") >= 8 && n("innen taefelung") >= 2 && n("innen regal") >= 1, || String::from("markt.jfs: the interiors"));
     c.check(n("mast") >= 4 && n("haltestelle tafel") >= 1 && n("schiene") >= 1 && n("fahrdraht") >= 1, || String::from("markt.jfs: the tram"));
+    // (before wave 5, S26) the quarter is the game's whole world: each end of the contact wire (its points farthest
+    // along the line, which runs west to east here) is in a clamp under a pole's arm or at the end of the next piece
+    // of wire (it hung up to 19 m beyond the last poles, floating over the market's east side)
+    let klemmen: Vec<geom::Aabb> = r.model.parts.iter().filter(|p| p.name == "klemme").filter_map(|p| p.mesh.bounds()).collect();
+    let draehte: Vec<&geom::Mesh> = r.model.parts.iter().filter(|p| p.name == "fahrdraht").map(|p| &p.mesh).collect();
+    let mut enden: Vec<Vec3> = Vec::new();
+    for d in &draehte {
+        let lo = d.positions.iter().copied().fold(None, |m: Option<Vec3>, p| if m.is_none_or(|q| p.x < q.x) { Some(p) } else { m });
+        let hi = d.positions.iter().copied().fold(None, |m: Option<Vec3>, p| if m.is_none_or(|q| p.x > q.x) { Some(p) } else { m });
+        enden.extend(lo.into_iter().chain(hi));
+    }
+    let gehalten = |p: &Vec3| {
+        klemmen.iter().any(|k| p.x >= k.min.x - 0.02 && p.x <= k.max.x + 0.02 && p.y >= k.min.y - 0.02 && p.y <= k.max.y + 0.02 && p.z >= k.min.z - 0.02 && p.z <= k.max.z + 0.02)
+            || enden.iter().filter(|q| (**q - *p).length() < 0.05).count() >= 2
+    };
+    let frei: Vec<&Vec3> = enden.iter().filter(|p| !gehalten(p)).collect();
+    c.check(!enden.is_empty() && frei.is_empty(), || format!("markt.jfs: {} of {} ends of the contact wire hang free: {:?}", frei.len(), enden.len(), frei));
     c.check(n("fahrbahn") >= 1 && n("platz") >= 1 && n("gehweg") >= 1 && n("bordstein") >= 1 && n("hof") >= 1, || String::from("markt.jfs: the ground"));
     // (after wave 4) the yards behind the houses, the plan's marker at the uncle's car as an anchor, the stop's anchor on the
     // market's paving (15 cm below the pavements)
