@@ -1,0 +1,4 @@
+#!args --test lodbias
+# (GAME2 before wave 5, S31) Scene::set_lod_bias: a cube with a ball as its level below a threshold, four cubes at sizes of 1.25,
+# 1.8, 3 and 0.7 times it; bias 1, 0.5 and 2 each draw the picture of the CPU's pick for the size times the bias placed
+# directly, pixel for pixel; a bias not finite or not above 0 is 1; Voll and Basis

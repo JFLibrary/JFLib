@@ -111,6 +111,8 @@
 //        cellfree    (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU (CellScene::
 //                    set_free_uploaded, release_meshes): the same picture as kept, the cells without meshes, a new scene of
 //                    the live cells reads their files again and draws the same (cellfreetest.rs)
+//        lodbias     (GAME2 before wave 5, S31) Scene::set_lod_bias: the levels by the projected size times a bias, against
+//                    the CPU's pick placed directly (lodbiastest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -181,6 +183,9 @@ mod cellmeshtest;
 // (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU
 #[cfg(not(target_arch = "wasm32"))]
 mod cellfreetest;
+// (GAME2 before wave 5, S31) the detail levels' bias
+#[cfg(not(target_arch = "wasm32"))]
+mod lodbiastest;
 #[cfg(not(target_arch = "wasm32"))]
 mod g7ftest;
 #[cfg(not(target_arch = "wasm32"))]
