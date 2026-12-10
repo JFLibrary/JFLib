@@ -218,6 +218,19 @@ fn fahrer_bilder(st: &mut Studio, dir: &str, w: u32, h: u32, name: &str, kameras
     fehler
 }
 
+/// (S28, before wave 5) the view markt_rathaus turned by this much to the left about its eye (degrees): in the baked quarter
+/// the arm of the contact-wire pole at (-176.0, -19.6) stood at the right edge against the sky, its mast just outside the
+/// picture (beyond the quarter nothing is built); turned, pole and arm are out of the picture, and the town hall, the
+/// half-timbered house to its left and the two figures stay in it
+const RATHAUS_DREHUNG: f64 = 4.0;
+
+/// the target `ziel` turned about the vertical through `eye` by `grad` degrees (positive: to the left as the eye sees it)
+fn gedreht(eye: Vec3, ziel: Vec3, grad: f64) -> Vec3 {
+    let v = ziel - eye;
+    let (s, c) = physics::math::sincos(grad * core::f64::consts::PI / 180.0);
+    eye + Vec3::new(v.x * c + v.z * s, v.y, v.z * c - v.x * s)
+}
+
 /// a fixed camera (eye, target in the market) for a picture.  (Before wave 5) up at right angles to the view, as render3d's
 /// Camera wants it: with the world's up, a view down or up was drawn as if it looked nearly level (the pictures of S18
 /// showed it, 26 degrees down drawn level; the workshop from the corridor looked 11 degrees down)
@@ -261,7 +274,9 @@ pub fn run(dir: &str) -> i32 {
                     if let Some(r) = orte.anker("rathaus_portal") {
                         let f = st.s.ort();
                         let d = Vec3::new(r.x - f.x, 0.0, r.z - f.z).normalize_or_zero();
-                        aufnahmen.push(("markt_rathaus", Some((f - d * 5.0 + Vec3::new(0.0, 2.0, 0.0), r + Vec3::new(0.0, 8.0, 0.0)))));
+                        // ((S28) turned RATHAUS_DREHUNG to the left: the pole at the quarter's edge out of the picture)
+                        let eye = f - d * 5.0 + Vec3::new(0.0, 2.0, 0.0);
+                        aufnahmen.push(("markt_rathaus", Some((eye, gedreht(eye, r + Vec3::new(0.0, 8.0, 0.0), RATHAUS_DREHUNG)))));
                     }
                 }
                 "tuer" => {
