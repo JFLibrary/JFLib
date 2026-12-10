@@ -19,7 +19,10 @@
 // Ergebnis am 09.12.2026 mit dem alten Wagen (docs/GAME2.md, „Nach Welle 4: Spiel"): Die Knie standen im Kranz, die Hände
 // erreichten ihn nicht, Hüfte und Knie beugten sich über 90 Grad.  Mit dem neu gebauten Platz (S18, docs/GAME2.md „Vor
 // Welle 5: Spiel"): Hüfte 83 Grad, Knie 82, Ellbogen 36 bis 63, die Fersen 1 mm über dem Boden; in allen fünf Stellungen
-// 0 Befunde der Passung und der Bewegung.
+// 0 Befunde der Passung und der Bewegung.  (vor Welle 5, S28) Die Daumen standen bis dahin 17 mm über dem Kranz (daumen_auf
+// fand keine Berührung und blieb am Ende seines Bereichs stehen); jetzt liegt jeder mit dem Ballen des Endglieds auf dem
+// Kranz: gespreizt -9,5 Grad, Grundgelenk 7 Grad zum Kranz, Endgelenk 16 Grad zurück, das Endgelenk 4 mm, die Spitze 1,3
+// mm über ihm; wieder 0 Befunde.
 let mat = import("../stilprobe/material.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
 let fig = import("../stilprobe/figur_bau.jfs")
@@ -37,9 +40,14 @@ let GRIFF = 0.08        // vom Handgelenk entlang der Hand bis zur Mitte des Roh
 let HANDDICK = 0.022    // von der Achse der Hand bis zur Handfläche
 let SCHRAEG = 22        // das Rohr liegt so schräg über der Hand (zum kleinen Finger hin), wie beim Griff um einen Stab
 let STELLUNGEN = [-40, -20, 0, 20, 40]   // die Stellungen des Rads (Grad), für die fahrer.jfs eine Pose hat
-// der Daumen: vom Zeigefinger weg gespreizt (Grad im Sattelgelenk), Grund- und Endgelenk leicht gebeugt; dann so weit zur
-// Handfläche gedreht, bis er oben auf dem Kranz entlang liegt (daumen_auf); die Finger legen sich um das Rohr (finger_um)
-let DAUMEN = [-25, 12, 10]
+// der Daumen (daumen_auf): [die Spreizung vom Zeigefinger weg im Sattelgelenk, bei der er frei über dem Kranz steht; die
+// Beugung von Grund- und Endgelenk] in Grad; dann zum Zeigefinger hin gelegt, bis er oben auf dem Kranz entlang liegt.  Die
+// Finger legen sich um das Rohr (finger_um).  DAUMEN_LUFT: so weit bleibt er über den Ecken des Kranzes (das Rohr ist ein
+// Achteck: über seinen Flächen 1,4 mm mehr)
+let DAUMEN = [-25, 20, 10]
+let DAUMEN_LUFT = 0.0
+// das Endgelenk so weit über dem Kranz (die Achse; der Ballen des Endglieds liegt dann 60 % seiner Länge vor dem Gelenk auf)
+let DAUMEN_GELENK = 0.004
 
 let wagen0 = auto.bauen()
 let platz = auto.fahrerplatz()
@@ -231,41 +239,83 @@ fn finger_um(sk, kn, pose, W, s, G, T, r) {
   }
   return out
 }
-// der Daumen der Seite s auf dem Rohr (Mitte G, Richtung T, Halbmesser r): an die Hand gelegt (an), Grund- und Endgelenk
-// leicht gebeugt, und im Sattelgelenk von der Handfläche weg gedreht, bis er oben auf dem Rohr liegt (Halbierung über ein,
-// der Daumen 1,1 cm dick und 2 mm Luft); -> ein
-fn daumen_auf(sk, kn, pose, W, s, G, T, r, an, beuge) {
+// der Daumen der Seite s auf dem Rohr (Mitte G, Richtung T, Halbmesser r), oben auf dem Kranz entlang zu 12 Uhr (vor Welle
+// 5, S28: bis dahin wurde er bei 25 Grad Spreizung zur Handfläche gedreht und blieb überall 17 mm über dem Kranz stehen):
+//   1. Grund- und Endgelenk leicht gebeugt (beuge), im Sattelgelenk vom Zeigefinger weg gespreizt (frei: dort steht er frei
+//      über dem Kranz) und zum Zeigefinger hin gelegt, bis seine Kuppe auf dem Rohr liegt (Halbierung über die Spreizung
+//      zwischen frei und 0; bei 0 läge er im Rohr);
+//   2. das Grundglied im Grundgelenk zum Rohr gebeugt, bis das Endgelenk DAUMEN_GELENK über ihm steht (Halbierung, die Achse
+//      quer zum Grundglied und zur Richtung zum Rohr: die Beugung zur Handfläche);
+//   3. das Endglied im Endgelenk so weit zurück, dass es mit seinem Ballen auf dem Rohr liegt und nicht in ihm (das
+//      Endgelenk dabei leicht überstreckt, wie wenn der Daumen auf etwas drückt).
+// „Auf dem Rohr“: die Achse des Daumens 1,1 cm (seine halbe Dicke) und DAUMEN_LUFT über den Ecken des Kranzes.
+// -> {an, grund, end (Grad), abstand: die Haut über dem Kranz in mm vom halben Grundglied bis zur Spitze}
+fn daumen_auf(sk, kn, pose, W, s, G, T, r, frei, beuge) {
   let n = s > 0 ? "_l" : "_r"
-  let R = r + 0.011 + 0.002
-  let abstand = fn(ein) {
-    fig.beuge_daumen(pose, s, an, ein, beuge)
+  let b2 = "thumb_02${n}"
+  let b3 = "thumb_03${n}"
+  let R = r + 0.011 + DAUMEN_LUFT
+  let ab = fn(p) {
+    let q = p + W - G
+    return (q - T * q.dot(T)).length()
+  }
+  // die Punkte vom halben Grundglied bis zur Spitze: [Grundglied 9, Endglied 9]
+  let punkte = fn() {
     let w = lage(kn, pose)
-    let pts = [w["thumb_02${n}"].kopf, w["thumb_03${n}"].kopf, punkt(w, "thumb_03${n}", sk.tail("thumb_03${n}"))]
-    let best = 9.0
-    // (vom halben Grundglied bis zur Spitze: seine Wurzel liegt im Ballen am Rohr)
+    let pts = [w[b2].kopf, w[b3].kopf, punkt(w, b3, sk.tail(b3))]
+    let out = []
     for i in 0..2 {
-      for k in 0..9 {
-        let p = pts[i] + (pts[i + 1] - pts[i]) * (i == 0 ? 0.5 + k / 16.0 : k / 8.0) + W
-        let q = p - G
-        best = math.min(best, (q - T * q.dot(T)).length())
-      }
+      for k in 0..9 { out.push(pts[i] + (pts[i + 1] - pts[i]) * (i == 0 ? 0.5 + k / 16.0 : k / 8.0)) }
     }
+    return out
+  }
+  let tiefst = fn(von, bis) {
+    let ps = punkte()
+    let best = 9.0
+    for i in von..bis { best = math.min(best, ab(ps[i])) }
     return best
   }
-  // (zwischen -50 und 0 Grad: weiter zur Handfläche ginge er durch das Rohr hindurch)
-  let lo = -50.0
-  let hi = 0.0
-  assert(abstand(lo) >= R, "fahrer: der Daumen ${n} liegt im Rohr")
-  if abstand(hi) >= R {
-    lo = hi
-  } else {
+  // eine Halbierung über x zwischen lo (frei: der Abstand mindestens grenze) und hi (darunter): setze(x) stellt die Pose
+  let halbiere = fn(lo0, hi0, setze, abstand, grenze) {
+    let lo = lo0 * 1.0
+    let hi = hi0 * 1.0
+    setze(lo)
+    assert(abstand() >= grenze, "fahrer: der Daumen ${n} liegt schon zu Beginn im Rohr")
+    setze(hi)
+    assert(abstand() < grenze, "fahrer: der Daumen ${n} erreicht das Rohr nicht")
     for it in 0..30 {
       let mid = (lo + hi) / 2
-      if abstand(mid) >= R { lo = mid } else { hi = mid }
+      setze(mid)
+      if abstand() >= grenze { lo = mid } else { hi = mid }
     }
+    setze(lo)
+    return lo
   }
-  fig.beuge_daumen(pose, s, an, lo, beuge)
-  return lo
+  // ein Knochen um seinen Kopf gedreht, um die Achse a in der Welt (Grad), auf seine Drehung L relativ zum Elternknochen
+  let dreh = fn(b, L, a, grad) {
+    let P = lage(kn, pose)[eltern(b)].rot
+    pose[b] = euler_von(mm(rot(mv(mt(P), a), grad), L))
+  }
+  // die Richtung zum Rohr von einem Punkt aus (quer zu T) und die Achse, um die ein Knochen von kopf nach p dorthin beugt
+  let zum_rohr = fn(kopf, p) {
+    let q = p + W - G
+    let radial = (q - T * q.dot(T)).normalized() * -1
+    return (p - kopf).normalized().cross(radial).normalized()
+  }
+  // 1. die Spreizung
+  let an = halbiere(frei, 0, fn(x) { fig.beuge_daumen(pose, s, x, 0, beuge) }, fn() { return tiefst(0, 18) }, R)
+  // 2. das Grundglied, bis das Endgelenk DAUMEN_GELENK über dem Rohr steht
+  let w = lage(kn, pose)
+  let a2 = zum_rohr(w[b2].kopf, w[b3].kopf)
+  let L2 = euler(pose[b2])
+  let grund = halbiere(0, 45, fn(x) { dreh(b2, L2, a2, x) }, fn() { return ab(lage(kn, pose)[b3].kopf) }, R + DAUMEN_GELENK)
+  // 3. das Endglied zurück, bis es nicht mehr im Rohr liegt
+  w = lage(kn, pose)
+  let a3 = zum_rohr(w[b3].kopf, punkt(w, b3, sk.tail(b3)))
+  let L3 = euler(pose[b3])
+  let end = halbiere(-45, 0, fn(x) { dreh(b3, L3, a3, x) }, fn() { return tiefst(9, 18) }, R)
+  let ps = punkte()
+  return {an: an, grund: grund, end: end, abstand: [math.round((ab(p) - r - 0.011) * 10000) / 10 for p in ps]}
 }
 fn punkt(welt, k, p) {
   let w = welt[k]
@@ -515,12 +565,20 @@ model.camera("beifahrerseite", [1.3, 1.7, 0.2], [-0.32, 1.25, 0.1], 42, 1600, 11
 model.camera("vorn", [-0.25, 1.95, 2.0], [-0.32, 1.35, 0.0], 38, 1600, 1100)
 model.camera("hinten_oben", [-0.05, 2.45, -1.4], [-0.32, 1.3, 0.25], 40, 1600, 1100)
 model.camera("beine", [-1.0, 1.55, 0.9], [-0.32, 1.1, 0.3], 40, 1600, 1100)
-// die Hände nah (3 cm über 100 Pixel), je aus drei Richtungen: von außen, von oben, von vorn
+// die Hände nah (3 cm über 100 Pixel), je aus drei Richtungen: von außen, von oben, von vorn; (vor Welle 5, S28) dazu entlang
+// des Kranzes von 12 Uhr her (der Daumen liegt oben auf dem Kranz zu 12 Uhr hin: von dort sieht man, ob er aufliegt).
+// Mit --param stellung=N mit dem Rad gedreht, so dass jede Kamera die Hand wie in der Mitte sieht
+let gedreht = nur >= 0 ? D.sitz.keys[nur].lenkung : 0
+let Dk = rot(RAD.achse, gedreht)
+let am_rad = fn(p) { return RAD.mitte + mv(Dk, vec(p) - RAD.mitte) }
 for s in [1, -1] {
   let lr = s > 0 ? "links" : "rechts"
   let gx = RAD.mitte.x + s * RAD.r
-  let ziel = [gx, RAD.mitte.y + 0.01, RAD.mitte.z]
-  model.camera("hand_${lr}_aussen", [gx + s * 0.43, RAD.mitte.y + 0.11, RAD.mitte.z + 0.08], ziel, 32, 1200, 900)
-  model.camera("hand_${lr}_oben", [gx + s * 0.03, RAD.mitte.y + 0.41, RAD.mitte.z - 0.17], ziel, 32, 1200, 900)
-  model.camera("hand_${lr}_vorn", [gx - s * 0.08, RAD.mitte.y + 0.16, RAD.mitte.z + 0.53], ziel, 32, 1200, 900)
+  let ziel = am_rad([gx, RAD.mitte.y + 0.01, RAD.mitte.z])
+  model.camera("hand_${lr}_aussen", am_rad([gx + s * 0.43, RAD.mitte.y + 0.11, RAD.mitte.z + 0.08]), ziel, 32, 1200, 900)
+  model.camera("hand_${lr}_oben", am_rad([gx + s * 0.03, RAD.mitte.y + 0.41, RAD.mitte.z - 0.17]), ziel, 32, 1200, 900)
+  model.camera("hand_${lr}_vorn", am_rad([gx - s * 0.08, RAD.mitte.y + 0.16, RAD.mitte.z + 0.53]), ziel, 32, 1200, 900)
+  let G = am_rad([gx, RAD.mitte.y, RAD.mitte.z])
+  let Tk = mv(Dk, RAD.oben)
+  model.camera("hand_${lr}_kranz", G + Tk * 0.26 + RAD.achse * 0.05, G + RAD.achse * 0.012 + Tk * 0.04, 34, 1200, 900)
 }
