@@ -570,7 +570,24 @@ modeltool --zellen OUT --zeigen DIR --flug X,Y,Z:X,Y,Z --laden 260,380 --bilder 
   (`CellScene::reserve_meshes`), `--laden R,V` loads within R metres and drops beyond V, `--bilder N` sets the flight's frames;
   the flight prints the streaming's own time per frame (median, 95 and 99 %, the most, ms per MB of meshes), the most bytes of
   meshes in a frame, the parts of the worst frame and of the worst frame that dropped a cell, the frames over 16.7 and 33.3 ms,
-  the most memory the live cells held and the most textures up.
+  the most memory the live cells held and the most textures up. (S31) `--wiederholen N` reads a failed cell again N frames
+  later (`Streamer::set_retry_failed`), `--freigeben` lets the CPU's copies of textures and meshes go once they are on the
+  GPU (`CellScene::set_free_uploaded`, `release_meshes`); the cells that failed are counted in the summary, and a flight
+  with failures exits with 3.
+- **Merged parts** (S31, `--zusammen B [--einzeln X0,Y0,Z0,X1,Y1,Z1 ...]`): a cell's static parts (each with its own mesh in
+  the cell's frame) become one mesh per material and square of B metres of the world (the square of a part's box's centre),
+  split at 65 536 vertices (16-bit indices on the GPU), with an instance at the cell's corner; parts of shared meshes and
+  parts wholly inside a kept box (`--einzeln`, up to 8: game 2's shop door's leaves, which the game finds and turns) keep
+  their own instances. The collision is built from the parts as before (the same bytes). With `--stufen` the merged meshes
+  get the levels; a level's threshold is set for a pixel of error at the mesh's nearest point, not at its centre (r + e H fy
+  / 2 from the centre, fy for 55 degrees: a merged square's near side would otherwise show a level of 1 cm at arm's length).
+  The bake prints the parts merged and the instances the cells have then.
+- **Open borders** (S31, `--grenzen-offen`): triangles that lie wholly in a vertical plane of the grid (x or z a multiple of
+  the cell's side) stay out of the collision and out of the active edges, the context's too: the side faces of the town's
+  ground plates where two cells meet (the plates stay closed in the model and in the picture). The tops of two cells' plates
+  then meet at edges of two triangles, flat for the character controller. The bake prints the triangles left out and the
+  collision's edges on the borders, all and those of ground (a triangle facing up), with the active ones; `--grenzkanten`
+  lists the active ones with their triangle's normal.
 
 | File | What it is |
 |---|---|

@@ -4,7 +4,7 @@
 //   modeltool --zellen OUT --zeigen DIR [--vergleich OUT_RGBA] [--views markt,ecke,...] [--res WxH] [--no-pictures] [--no-flight]
 //                                          [--texturen-je-bild N] [--bytes-je-bild N] [--reservieren SIZE] [--stufen [--fade B]]
 //                                          [--meshes-je-bild N] [--meshes-reservieren N] [--nebenher-freigeben] [--laden R,V]
-//                                          [--bilder N]
+//                                          [--bilder N] [--wiederholen N] [--freigeben]
 //        (GAME2 wave 4b: at most N bytes of textures per frame, CellScene::set_bytes_per_update; the arrays' room for every
 //        texture of SIZE texels made first, CellScene::reserve_textures; the levels of a world baked with --stufen,
 //        CellScene::set_lods, and their cross-fade, Scene::set_lod_fade.  GAME2 before wave 5: at most N bytes of meshes per
@@ -12,7 +12,10 @@
 //        (Streamer and CellScene::set_drop_off_thread); --meshes-reservieren N: room in the mesh pools for the N largest cells
 //        first (CellScene::reserve_meshes); --laden R,V: load within R metres, drop beyond V (as the game: 260,380;
 //        1.5 and 2.5 cells unless set); --bilder N: the flight's frames, 720 unless set; the memory the live cells hold at
-//        most, Cell::memory_bytes)
+//        most, Cell::memory_bytes.  GAME2 before wave 5, S31: --wiederholen N: a cell that failed is read again N frames
+//        later (Streamer::set_retry_failed); --freigeben: the CPU copies of textures and meshes go once they are on the GPU
+//        (CellScene::set_free_uploaded, release_meshes); the cells that failed are counted in the summary, and a flight with
+//        failures fails)
 //
 // Measured (the console): per cell its file, the time to read it, to decode it (CellData::decode) and to build its collision
 // (Cell::build: the meshes' trees), the memory it then holds (Cell::memory_bytes) and its vertices and indices on the GPU;
@@ -37,7 +40,9 @@
 //        two worlds of the same scene (version 2 and version 1) streamed and drawn from the same views: DIR/NAME_v1.png (the
 //        other world), NAME_v2.png, NAME_seite.png (both side by side, the other left), NAME_unterschied.png (where they
 //        differ by more than 8: red over the darkened picture); the pixels that differ at all, by more than 8 and 24, the
-//        largest and the mean difference on the console.  Without --sicht the market's views (markt.jfs's cameras).
+//        largest and the mean difference on the console.  Without --sicht the market's views (markt.jfs's cameras).  (GAME2
+//        before wave 5, S31) --laden R,V: only the cells within R of the first view (two worlds of the whole town are more
+//        than a GPU holds); a world baked with --stufen draws its levels (without the cross-fade)
 //   modeltool --zellen WELT --zeigen DIR --flug X,Y,Z:X,Y,Z [--flugbilder N] [--no-pictures]
 //        the flight from the first point to the second and back, looking ahead and down, instead of the style sample's street (the cells within 1.5
 //        cells of the camera loaded, beyond 2.5 dropped, as in a game); with --flugbilder N pictures DIR/flug_K.png on the way
@@ -78,6 +83,17 @@ struct Streamed {
     /// ((GAME2 before wave 5) the last frame's parts (ms): the streamer's update, the colliders, CellScene's apply (shows and
     /// hides), its update
     parts: [f64; 4],
+    /// ((GAME2 before wave 5, S31) cells that failed to load (Failed events), and those that did so for the first time; the
+    /// CPU copies freed once on the GPU (--freigeben: CellScene::set_free_uploaded, release_meshes)
+    failed: u32,
+    failed_cells: Vec<game::cells::CellId>,
+    free: bool,
+    /// ((S31) since when (µs) each cell has been loading, the longest a load took that came to an end, the loads dropped before
+    /// they finished)
+    loading_since: alloc::collections::BTreeMap<game::cells::CellId, u64>,
+    longest_load: u64,
+    loads_dropped: u32,
+    listed: Vec<game::cells::CellId>,
 }
 
 impl Streamed {
@@ -89,7 +105,41 @@ impl Streamed {
             col: CellColliders::new(),
             origin: Origin::default(),
             parts: [0.0; 4],
+            failed: 0,
+            failed_cells: Vec::new(),
+            free: false,
+            loading_since: alloc::collections::BTreeMap::new(),
+            longest_load: 0,
+            loads_dropped: 0,
+            listed: pack.cells.iter().map(|c| c.id).collect(),
         }
+    }
+
+    /// (S31) the cells' loads after an update: a cell that began loading is timed, one that ended is counted (dropped while
+    /// loading: the streamer holds it no more) -> the longest load still running (µs)
+    fn watch_loads(&mut self, now: u64) -> u64 {
+        let mut running = 0;
+        for k in 0..self.listed.len() {
+            let id = self.listed[k];
+            if self.st.state(id) == Some(game::cells::CellState::Loading) {
+                self.loading_since.entry(id).or_insert(now);
+            }
+        }
+        let ids: Vec<game::cells::CellId> = self.loading_since.keys().copied().collect();
+        for id in ids {
+            match self.st.state(id) {
+                Some(game::cells::CellState::Loading) => running = running.max(now - self.loading_since[&id]),
+                st => {
+                    let t0 = self.loading_since.remove(&id).unwrap_or(now);
+                    if st.is_none() {
+                        self.loads_dropped += 1;
+                    } else {
+                        self.longest_load = self.longest_load.max(now - t0);
+                    }
+                }
+            }
+        }
+        running
     }
 
     /// one frame's streaming around `eye`: the events applied, the textures and cells up, the origin -> (shown, hidden,
@@ -105,7 +155,13 @@ impl Streamed {
             match &ev {
                 CellEvent::Show(_) => shown += 1,
                 CellEvent::Hide(_) => hidden += 1,
-                CellEvent::Failed(id, why) => out(&format!("  Zelle {id:?}: {why}\n")),
+                CellEvent::Failed(id, why) => {
+                    out(&format!("  Zelle {id:?}: {why}\n"));
+                    self.failed += 1;
+                    if !self.failed_cells.contains(id) {
+                        self.failed_cells.push(*id);
+                    }
+                }
             }
             let a = plat::time_us();
             self.col.apply(&ev, &self.st, &mut self.phys);
@@ -116,6 +172,12 @@ impl Streamed {
         }
         let t2 = plat::time_us();
         let st = self.cs.update(&self.st, r, s)?;
+        // ((S31) the loads: how long each takes, which are dropped before they finish)
+        let _ = self.watch_loads(plat::time_us());
+        // ((S31) --freigeben: the meshes of the cells just put up leave the CPU)
+        if self.free {
+            self.cs.release_meshes(&mut self.st);
+        }
         self.parts = [(t1 - t0) as f64 / 1e3, tc as f64 / 1e3, ta as f64 / 1e3, (plat::time_us() - t2) as f64 / 1e3];
         self.origin.update(e);
         follow(&self.origin, s);
@@ -336,6 +398,15 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
             st.st.set_drop_off_thread(true);
             st.cs.set_drop_off_thread(true);
         }
+        // ((GAME2 before wave 5, S31) --wiederholen N: a failed cell is read again N frames later; --freigeben: the CPU copies
+        // of textures and meshes go once they are on the GPU)
+        if let Some(n) = arg(args, "--wiederholen").and_then(|v| v.parse::<u32>().ok()) {
+            st.st.set_retry_failed(n);
+        }
+        if args.iter().any(|a| a == "--freigeben") {
+            st.cs.set_free_uploaded(true);
+            st.free = true;
+        }
         // (GAME2 wave 4b) the cells' levels of detail (a world baked with --stufen), and their cross-fade
         if args.iter().any(|a| a == "--stufen") {
             st.cs.set_lods(true);
@@ -425,8 +496,20 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
         };
         let shows: u32 = times.iter().map(|t| t.2).sum();
         let hides: u32 = times.iter().map(|t| t.3).sum();
+        // ((GAME2 before wave 5, S31) cells that failed belong into the summary: a flight that showed 32 of 91 cells did not
+        // say why, its lines of failures were filtered out of the measurement's log)
+        out(&format!("  Zellen fehlgeschlagen: {} Mal, {} Zellen{}\n", st.failed, st.failed_cells.len(),
+            if st.failed_cells.is_empty() { String::new() } else { format!(" ({})", st.failed_cells.iter().map(|c| format!("{},{}", c.x, c.z)).collect::<Vec<_>>().join(" ")) }));
+        // ((S31) and loads that took long or were dropped before they ended: a load that never ends looks the same as one
+        // that failed silently)
+        let running = st.watch_loads(plat::time_us());
+        out(&format!("  Laden: das längste {:.2} s, noch laufend höchstens {:.2} s, {} Zellen vor dem Ende ihres Ladens verworfen\n",
+            st.longest_load as f64 / 1e6, running as f64 / 1e6, st.loads_dropped));
+        if st.failed > 0 {
+            check(false, "jede Zelle des Flugs geladen");
+        }
         out(&format!(
-            "  Nachladen im Flug ({frames} Bilder, {w} x {h}, jedes Bild bis die GPU fertig ist): Median {:.2} ms, 95 % {:.2} ms, Bilder ohne Nachladen Median {:.2} ms; schlechtestes Bild {:.2} ms (Bild {}: {} gezeigt, {} versteckt, {} Dreiecke und {} Texturen hoch, davon Nachladen {:.2} ms); das Nachladen allein höchstens {:.2} ms; {shows} Zellen gezeigt, {hides} versteckt, {} Ursprungswechsel\n",
+            "  Nachladen im Flug ({frames} Bilder, {w} x {h}, jedes Bild bis die GPU fertig ist): Median {:.2} ms, 95 % {:.2} ms, Bilder ohne Nachladen Median {:.2} ms; schlechtestes Bild {:.2} ms (Bild {}: {} gezeigt, {} versteckt, {} Dreiecke und {} Texturen hoch, davon Nachladen {:.2} ms); das Nachladen allein höchstens {:.2} ms; {shows} Zellen gezeigt, {hides} versteckt, {} fehlgeschlagen, {} Ursprungswechsel\n",
             sorted[sorted.len() / 2],
             sorted[sorted.len() * 95 / 100],
             quiet_med,
@@ -438,6 +521,7 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
             worst.1 .5,
             worst.1 .0,
             worst_stream,
+            st.failed,
             st.origin.rebases()
         ));
         out(&format!("  nach dem ersten Bild höchstens {worst_later:.2} ms, Bilder mit Texturen höchstens {worst_tex:.2} ms\n"));
@@ -709,12 +793,25 @@ fn compare_worlds(dev: &Device, world: &str, other: &str, dir: &str, pack: &Pack
         None => alloc::vec![Daylight::Morning],
     };
     let mut off = Off::new(dev, w, h).map_err(e)?;
-    let p = StreamParams { load_radius: 10_000.0, unload_radius: 10_000.0, requests_per_update: 64, shows_per_update: 64, show_triangles: u64::MAX };
+    let mut p = StreamParams { load_radius: 10_000.0, unload_radius: 10_000.0, requests_per_update: 64, shows_per_update: 64, show_triangles: u64::MAX };
+    // ((GAME2 before wave 5, S31) --laden R,V: only the cells around the first view (the whole town twice is more than a GPU
+    // holds); a world baked with levels (cells/X_Z.lod) draws them, without the cross-fade (the same picture every time)
+    if let Some(v) = arg(args, "--laden") {
+        let v: Vec<f64> = v.split(',').filter_map(|x| x.trim().parse::<f64>().ok()).collect();
+        if v.len() == 2 && v[0] > 0.0 && v[1] >= v[0] {
+            p.load_radius = v[0];
+            p.unload_radius = v[1];
+        }
+    }
     let mut worlds: Vec<(Renderer, Scene, Streamed)> = Vec::new();
     for (pk, base) in [(&op, other), (pack, world)] {
         let mut r = renderer(dev, true).map_err(e)?;
         let mut s = Scene::new(&r).map_err(e)?;
         let mut st = Streamed::new(pk, base, &r, p);
+        if pk.cells.first().is_some_and(|c| plat::file_exists(&format!("{base}/{}", game_render3d::cells::CellLods::path(c.id))) == 1) {
+            st.cs.set_lods(true);
+            out(&format!("  {base}: mit Stufen\n"));
+        }
         let first = views.first().map_or([0.0, 2.0, 0.0], |v| v.1);
         st.fill(first, &mut r, &mut s).map_err(e)?;
         out(&format!("  {base}: {} Zellen gezeigt, Texturen {:.1} MB auf der GPU\n", st.st.live().len(), r.texture_bytes() as f64 / 1e6));
