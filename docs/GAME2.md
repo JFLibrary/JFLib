@@ -27,6 +27,15 @@ Vom Nutzer am 05.12.2026:
 | S15 | (09.12.2026) Das 95. Perzentil der Bildzeit unter 144 Bildern/s ist vorerst in Ordnung, Optimieren bleibt eine Aufgabe jeder Welle. Gebackene Zellen dürfen 100–160 MB groß sein; die Modelle in den Zellen werden trotzdem kompakt gespeichert (bis Welle 4 waren nur die Texturen komprimiert). Das Punktmuster beim Überblenden der Detailstufen bleibt, bis TAA kommt (Welle 6). |
 | S16 | (09.12.2026) Grün und Stadt: Baumkronen und Arten nach Stil 1, Büsche mit Laub bis zum Boden; Wind und junge Bäume in einer späteren Welle. Die Hinterhöfe werden gefüllt. **Ein Haus, das man von zwei oder drei Seiten sieht** (an Plätzen, Ecken, Lücken), ist auf diesen Seiten ausgearbeitet: keine kahle Wand zum Platz. Der Weiler im Südosten wird gebaut, die 14 nicht gebauten Bäume des Plans werden verschoben; `citymap.jfs` (1,05 MB erzeugt) bleibt im Repository. |
 | S17 | (09.12.2026) **GameCAD wird allgemein** für jedes Spiel mit JFLib (bis Welle 4 auf die Teile von Spiel 2 gebaut); umgebaut wird später, zusammen mit der Engine-IDE. Bis dahin keine Punktarten nur für Spiel 2, sondern eine allgemeine **Markierung mit Namen**, die jedes Spiel selbst deutet ([GAMECAD.md](GAMECAD.md#weitere-entscheidungen-08122026)). |
+| S18 | (10.12.2026, nach der Runde nach Welle 4) Der **Platz des Fahrers** im Wagen der Stilprobe wird mit der Figur neu gebaut: der Sitz höher, das Lenkrad höher und steiler, die Pedale tiefer, Hüfte und Knie höchstens 90 Grad gebeugt. Die zweite Prüfsumme von modeltool (die Stilprobe) darf sich dafür ändern. |
+| S19 | (10.12.2026) **AO in halber Auflösung** (im Vergleich 7,1 → 5,4 ms je Bild, im Bild kein sichtbarer Unterschied); die vier Kaskaden der Schatten bleiben. |
+| S20 | (10.12.2026) Die **Kamera** behält ihre Werte (Schulter 0,45 m, Abstand 2,1 m, zu Fuß kein Zurückschwenken). Bei gehaltener rechter Maustaste wird der Zeiger **verborgen, nie gefangen**. Das Gefühl prüft der Nutzer von Hand. |
+| S21 | (10.12.2026) **Kronen**: die Linde dichter (eiförmig, kaum Lücken), die Kastanie etwas dichter; Platane und Obstbäume bleiben, wie sie sind. |
+| S22 | (10.12.2026) **Die ganze Stadt als eine Welt** in Welle 5, als Option von `welt.py`, zusammen mit dem Verteilen des Hochladens einer dichten Zelle auf mehrere Bilder (heute 107 ms in einem Bild). |
+| S23 | (10.12.2026) **Die Fenster der Stilprobe** an allen Seiten, die man von öffentlichem Boden sieht, in Welle 5; dafür bekommt modeltool Drehen und Verschieben in einem Schritt. Zu den Höfen bleiben die schlichten Fenster. |
+| S24 | (10.12.2026) **Reklamen**: höchstens eine je Brandwand und nur auf etwa jeder zweiten freien Brandwand. |
+| S25 | (10.12.2026) Stadtkirche und Bahnhof bleiben vorerst von der Prüfung der kahlen Wände ausgenommen; ihre **Gliederung** (Gesimse, Blenden und Schlitze am Turm, Fenster in den Flanken der Halle) kommt in Welle 5, danach fällt die Ausnahme. |
+| S26 | (10.12.2026) Die **schwebende Linie** über dem Markt (rechts in den Bildern vom Rathaus, seit Welle 4; vermutlich ein Stück Oberleitung ohne Masten am Rand des gebackenen Viertels) wird zu Beginn von Welle 5 geklärt und behoben. |
 
 ## Inhalt
 
@@ -1866,7 +1875,9 @@ Eine Falle beim Prüfen: `welt.py` baut modeltool nur, wenn es fehlt.  Ein `mode
 backt richtig (es liest die Skripte von der Platte), rechnet aber die dritte Zeile von `--checksum` mit dem Inhalt, den es
 beim Bauen eingebettet hat.  So sah es kurz nach einem Unterschied zwischen Windows und Linux aus; neu gebaut stimmten beide.
 
-Offene Fragen an den Nutzer aus dieser Runde: der Platz des Fahrers im Wagen (Sitz, Pedale, Lenkrad; ändert Zeile 2);
-AO in halber Auflösung und/oder drei Kaskaden; die Werte der Kamera und der verborgene Zeiger beim Umsehen; die Kronen
-(dichter?); die ganze Stadt als eine Welt (jetzt oder in Welle 5); die Fenster der Stilprobe überall (braucht in modeltool
-Drehen und Verschieben in einem Schritt); bis zu drei Reklamen je Brandwand; Kirche und Bahnhof vorerst ausgenommen.
+Die Fragen an den Nutzer aus dieser Runde (der Platz des Fahrers, AO und Kaskaden, die Kamera und der Zeiger, die Kronen,
+die ganze Stadt als eine Welt, die Fenster der Stilprobe überall, die Reklamen, Kirche und Bahnhof) und die schwebende
+Linie über dem Markt hat er am 10.12.2026 beantwortet: [S18 bis S26](#entscheidungen).  Gepusht am 09.12.2026
+(086bd1d86).  Die volle Testreihe (auf 7ebd08c5e) fand außer den bekannten Fehlern (jfWord `rich_fields`,
+`rich_field_remove`, fonttest `selftest`) nur den Zaun im Weiler (oben); nach dem Fix bestanden die Skripte von modeltool
+und game2 auf Windows und Linux.
