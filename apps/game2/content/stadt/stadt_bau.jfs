@@ -140,7 +140,8 @@ fn stilprobe(s) {
       teile.push(ht.teil(q.m.rotate_y(90), q.mat, q.name))
     }
   }
-  let welt = fn(m) { return m.rotate_y(l.grad).move(f.b[0], 0, f.b[1]) }
+  // (vor Welle 5, S23: in einem Schritt, m.transform)
+  let welt = fn(m) { return m.transform([["rotate_y", l.grad], ["move", f.b[0], 0, f.b[1]]]) }
   // die Anker: die Tür der Werkstatt (ihre Mitte auf der Schwelle, der Blick aus ihr zum Markt), der Raum dahinter
   let ort = fn(x, y, z) {
     return [f.b[0] + l.dx * x + l.nx * z, y, f.b[1] + l.dz * x + l.nz * z]
@@ -195,10 +196,9 @@ fn zwickel(r, l) {
     // auf (nx, nz) liegt (eine Spiegelung, wenn die beiden andersherum stehen)
     let spiegel = ux * nz - uz * nx < 0
     let grad = math.atan2(-uz, ux) * 180 / math.pi
-    let an = fn(m) {
-      let q = spiegel ? m.mirror("z") : m
-      return q.rotate_y(grad).move(r.ecke[0], 0, r.ecke[1])
-    }
+    // (vor Welle 5, S23: in einem Schritt, m.transform)
+    let an_s = spiegel ? [["mirror", "z"], ["rotate_y", grad], ["move", r.ecke[0], 0, r.ecke[1]]] : [["rotate_y", grad], ["move", r.ecke[0], 0, r.ecke[1]]]
+    let an = fn(m) { return m.transform(an_s) }
     let schnitt = [koerper]
     let tb = math.min(1.3, spalt - 0.5)
     let tx = (spalt - tb) / 2
@@ -206,13 +206,11 @@ fn zwickel(r, l) {
     schnitt.push(an(ht.kiste(tx, 0.0, -0.5, tx + tb, 2.2, 0.3)))
     let y = 3.1
     while y + 1.0 <= h - 0.45 {
-      // (eine flache Nische, 12 cm: der Zwickel ist ein Keil, dahinter liegen die Häuser; das Dunkel des Raums darin)
+      // (eine flache Nische, 12 cm: der Zwickel ist ein Keil, dahinter liegen die Häuser; das Dunkel des Raums darin; vor
+      // Welle 5, S23: man sieht ihn von der Straße, das Fenster der Stilprobe ohne Läden)
       let fx = spalt / 2 - 0.35
-      let b = fs.fenster_leicht(fx, y, 0.7, 1.0, {rahmen: "rahmen"})
-      for p in b.teile {
-        if p.name != "raum" { t.push(ht.teil(an(p.m), p.mat, p.name)) }
-      }
-      t.push(ht.teil(an(ht.kiste(fx, y, -0.12, fx + 0.7, y + 1.0, -0.114)), "raum", "raum"))
+      let b = fs.fenster(fx, y, 0.7, 1.0, {rahmen: "rahmen", raum: 0.114, lege: an_s})
+      for p in b.teile { t.push(p) }
       schnitt.push(an(ht.kiste(fx, y, -0.12, fx + 0.7, y + 1.0, 0.3)))
       y += 3.0
     }
@@ -252,7 +250,8 @@ fn _grundriss(p, i, vergeben) {
   let a = [lot.a[0] + l.dx * hp.x0, lot.a[1] + l.dz * hp.x0]
   let b = [a[0] + l.dx * pl.W, a[1] + l.dz * pl.W]
   let D = pl.D
-  g = {ecken: [a, b, [b[0] - l.nx * D, b[1] - l.nz * D], [a[0] - l.nx * D, a[1] - l.nz * D]], l: l, ms: ms, W: pl.W, D: D, dach: pl.dach}
+  // (vor Welle 5: auch der versetzte Bauplatz, für die Suche nach dem Nachbarn eines Zwickels wie in haeuser())
+  g = {ecken: [a, b, [b[0] - l.nx * D, b[1] - l.nz * D], [a[0] - l.nx * D, a[1] - l.nz * D]], l: l, ms: ms, W: pl.W, D: D, dach: pl.dach, lot: lot}
   _grund[key] = g
   return g
 }
@@ -323,6 +322,28 @@ fn _streifen(poly, w0, w1) {
 /// Zwickel zwischen beiden deckt.  Häuser, die dicht (0,45 m) vor der Wand stehen, decken sie.
 fn deckung(g, seite, eigen, vergeben, fuge) {
   let l = g.l
+  // (vor Welle 5, S23) der Nachbar eines Zwickels wie in haeuser(): die Enden der versetzten Bauplätze höchstens 2,5 m
+  // auseinander; sp.fugen nimmt die Bauplätze unversetzt und fand an schmalen Gassen manchen nicht, dann stand ein Zwickel
+  // vor Fenstern dieser Seite
+  if fuge == nil && ((seite == "rechts" && g.lot.right == "house") || (seite == "links" && g.lot.left == "house")) {
+    let q = seite == "rechts" ? g.lot.b : g.lot.a
+    for e in _bauplaetze_bei(q[0], q[1]) {
+      let key = "${e[0].id}_${e[1]}"
+      if key == eigen || fuge != nil { continue }
+      let lo = e[0].lots[e[1]]
+      if (seite == "rechts" && lo.left != "house") || (seite == "links" && lo.right != "house") { continue }
+      let o = _grundriss(e[0], e[1], vergeben)
+      let qo = seite == "rechts" ? o.lot.a : o.lot.b
+      let dx = qo[0] - q[0]
+      let dz = qo[1] - q[1]
+      if dx * dx + dz * dz <= 2.5 * 2.5 && l.dx * o.l.dx + l.dz * o.l.dz > 0.3 {
+        // (der Winkel wie in sp.fugen: wie die Richtung des rechten zur Straße des linken dreht)
+        let rl = seite == "rechts" ? [l, o.l] : [o.l, l]
+        let sw = rl[1].dx * rl[0].nx + rl[1].dz * rl[0].nz
+        fuge = {p: e[0], i: e[1], winkel: math.asin(math.max(-1, math.min(1, sw))) * 180 / math.pi}
+      }
+    }
+  }
   let F = seite == "links" ? g.ecken[0] : g.ecken[1]
   // u nach hinten, w nach außen
   let bx = -l.nx
@@ -339,8 +360,17 @@ fn deckung(g, seite, eigen, vergeben, fuge) {
     let ec = seite == "links" ? o.ecken[1] : o.ecken[0]
     let spalt = math.sqrt((ec[0] - F[0]) * (ec[0] - F[0]) + (ec[1] - F[1]) * (ec[1] - F[1]))
     biegung = math.abs(fuge.winkel) > 2.0
-    if (biegung || spalt >= 0.06) && math.min(g.D, o.D) - 0.4 >= 1.0 && math.min(g.ms.T, o.ms.T) - 0.35 >= 2.5 {
-      decken.push({u0: 0.0, u1: math.min(g.D, o.D) - 0.4, h: math.min(g.ms.T, o.ms.T) - 0.35, giebel: nil})
+    // (vor Welle 5, S23: wie zwickel() auch, wenn die Häuser vorn aneinanderstoßen und erst hinten auseinanderlaufen; vorher
+    // fehlte dieser Zwickel hier, und Fenster und Läden standen hinter ihm)
+    let d = math.min(g.D, o.D) - 0.4
+    let a2 = uw([ec[0] - o.l.nx * d, ec[1] - o.l.nz * d])
+    let hinten = math.sqrt((a2[0] - d) * (a2[0] - d) + a2[1] * a2[1])
+    if (biegung || spalt >= 0.06 || hinten >= 0.06) && d >= 1.0 && math.min(g.ms.T, o.ms.T) - 0.35 >= 2.5 {
+      // (vor Welle 5, S23) seine Rückseite läuft vom Ende an dieser Wand schräg zur Wand des Nachbarn: 12 cm vor der Wand (wo
+      // die Läden der Fenster liegen) reicht er an einer Biegung weiter nach hinten als an ihr
+      let u1 = d
+      if a2[0] > d { u1 = a2[1] > 0.12 ? d + (a2[0] - d) * 0.12 / a2[1] : a2[0] }
+      decken.push({u0: 0.0, u1: u1, h: math.min(g.ms.T, o.ms.T) - 0.35, giebel: nil})
     }
   }
   for e in _bauplaetze_bei(F[0], F[1]) {
@@ -582,8 +612,10 @@ fn haeuser(b, vergeben, wege = nil, nah = nil, kern = nil) {
         innen_anker.push({name: "${raumart}_tuer", text: p.name, at: ort(tu.x + tu.w / 2, pl.s, 0.0), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
         innen_anker.push({name: "${raumart}_raum", text: p.name, at: ort((r.x0 + r.x1) / 2, r.y0 + 0.03, (r.z0 + r.z1) / 2), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
       }
-      // (gedreht und an den Bauplatz geschoben, x0 in der Verschiebung: zwei Kopien je Teil statt drei)
-      let wh = fn(m) { return m.rotate_y(l.grad).move(lot.a[0] + l.dx * x0, 0, lot.a[1] + l.dz * x0) }
+      // (gedreht und an den Bauplatz geschoben, x0 in der Verschiebung; vor Welle 5, S23: in einem Schritt, m.transform, eine
+      // Kopie je Teil statt zweier, die Punkte wie mit rotate_y(..).move(..))
+      let whs = [["rotate_y", l.grad], ["move", lot.a[0] + l.dx * x0, 0, lot.a[1] + l.dz * x0]]
+      let wh = fn(m) { return m.transform(whs) }
       setze(teile, wh, l.mx, l.mz, am_rand ? "huelle" : "haus")
       if !am_rand { n += 1 }
       // (nach Welle 4, S16) der Hof dahinter, nach der Nutzung der Parzelle (der erste Bauplatz trägt sie), mit seinen
@@ -636,11 +668,30 @@ fn hoehe(grund) {
 }
 
 /// die Schienen, der Fahrdraht, die Masten und die Haltestellen der Linien im Bereich (die Stücke der Linie, deren Mitte
-/// im Bereich liegt; über Wasser keine: dort liegt die Brücke)
-fn bahn_bauen(b) {
+/// im Bereich liegt; über Wasser keine: dort liegt die Brücke).  (vor Welle 5, S26) gehalten: der Draht nur zwischen den
+/// äußeren Masten der Linie im Bereich (ein Bereich, der allein eine Welt ist: das Marktviertel des Spiels; sonst endet
+/// er wie die Schienen am Rand, und die Masten dahinter baut der Lauf der Zellen daneben)
+fn bahn_bauen(b, gehalten = false) {
   let FAHRDRAHT = 5.6
   for line in plan.trams {
     let p = line.points
+    // (S26) die Länge entlang der Linie bis zu jedem ihrer Punkte, und der Draht von der Klemme des ersten bis zu der des
+    // letzten Masts im Bereich
+    let S = [0.0]
+    for i in 0..(len(p) - 1) {
+      let dx = p[i + 1][0] - p[i][0]
+      let dz = p[i + 1][1] - p[i][1]
+      S.push(S[i] + math.sqrt(dx * dx + dz * dz))
+    }
+    let s_draht = [1e18, -1e18]
+    if gehalten {
+      for m in plan.tram_poles {
+        if m.line == line.id && sp.im(b, m.at[0], m.at[1]) {
+          let s = _entlang(p, S, m.to[0], m.to[1])
+          s_draht = [math.min(s_draht[0], s), math.max(s_draht[1], s)]
+        }
+      }
+    }
     let stuecke = []
     let cur = []
     for i in 0..(len(p) - 1) {
@@ -656,31 +707,38 @@ fn bahn_bauen(b) {
         let qz = br.a[1] + dz * t - mz
         if t > -0.02 && t < 1.02 && qx * qx + qz * qz < br.width * br.width / 4 { auf_bruecke = true }
       }
+      // (die Stücke als Nummern der Punkte der Linie)
       if sp.im(b, mx, mz) {
-        if len(cur) == 0 { cur.push(p[i]) }
-        cur.push(p[i + 1])
+        if len(cur) == 0 { cur.push(i) }
+        cur.push(i + 1)
       } else if len(cur) > 0 {
         stuecke.push(cur)
         cur = []
       }
     }
     if len(cur) > 0 { stuecke.push(cur) }
+    // die Schienen eines Stücks, der Draht darüber (gehalten: nur zwischen den Masten)
+    let gleis = fn(teil) {
+      let pts = [p[i] for i in teil]
+      let draht = gehalten ? _zug_zwischen(p, S, teil[0], teil[len(teil) - 1], s_draht[0], s_draht[1]) : pts
+      _gleis(pts, FAHRDRAHT, draht)
+    }
     for s in stuecke {
       // je Zelle eine Instanz: die Stücke nach Zellen geteilt
       let teil = []
       let zc = nil
-      for i in 0..len(s) {
-        let c = sp.zelle(s[i][0], s[i][1])
+      for i in s {
+        let c = sp.zelle(p[i][0], p[i][1])
         if zc != nil && (c[0] != zc[0] || c[1] != zc[1]) && len(teil) > 1 {
-          teil.push(s[i])
-          _gleis(teil, FAHRDRAHT)
-          teil = [s[i]]
+          teil.push(i)
+          gleis(teil)
+          teil = [i]
         } else {
-          teil.push(s[i])
+          teil.push(i)
         }
         zc = c
       }
-      if len(teil) > 1 { _gleis(teil, FAHRDRAHT) }
+      if len(teil) > 1 { gleis(teil) }
     }
     for st in line.stops {
       if st.sign != nil && sp.im(b, st.sign[0], st.sign[1]) {
@@ -705,16 +763,60 @@ fn bahn_bauen(b) {
       // den Häusern endet der Mast knapp über dem Ausleger, unter ihren Traufen)
       let kurz = (m.house ?? 3.0) < 1.5
       let H = kurz ? bahn.FAHRBAHN + 5.6 - y + 0.55 + 0.95 : 8.2
-      setze(bahn.mast(0.0, 0.0, -aus, 5.6 - y, H), fn(q) { return q.rotate_y(g).move(m.at[0], y, m.at[1]) }, m.at[0], m.at[1], "mast")
+      setze(bahn.mast(0.0, 0.0, -aus, 5.6 - y, H), fn(q) { return q.transform([["rotate_y", g], ["move", m.at[0], y, m.at[1]]]) }, m.at[0], m.at[1], "mast")
     }
   }
 }
 
-fn _gleis(linie, h) {
+fn _gleis(linie, h, draht) {
   let mx = (linie[0][0] + linie[len(linie) - 1][0]) / 2
   let mz = (linie[0][1] + linie[len(linie) - 1][1]) / 2
   setze(bahn.schienen_zug(linie, 1.0), fn(m) { return m }, mx, mz, "schienen")
-  setze(bahn.draht(linie, h), fn(m) { return m }, mx, mz, "fahrdraht")
+  if len(draht) > 1 { setze(bahn.draht(draht, h), fn(m) { return m }, mx, mz, "fahrdraht") }
+}
+
+/// (vor Welle 5, S26) die Länge entlang des Linienzugs p (S: die Längen bis zu seinen Punkten) bis zu seinem nächsten Punkt
+/// zu (x, z)
+fn _entlang(p, S, x, z) {
+  let best = 1e18
+  let s_best = 0.0
+  for i in 0..(len(p) - 1) {
+    let a = p[i]
+    let e = p[i + 1]
+    let dx = e[0] - a[0]
+    let dz = e[1] - a[1]
+    let l2 = dx * dx + dz * dz
+    let t = l2 > 0 ? math.max(0, math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)) : 0
+    let qx = a[0] + dx * t - x
+    let qz = a[1] + dz * t - z
+    if qx * qx + qz * qz < best {
+      best = qx * qx + qz * qz
+      s_best = S[i] + (S[i + 1] - S[i]) * t
+    }
+  }
+  return s_best
+}
+
+/// (vor Welle 5, S26) das Stück des Linienzugs p von seinem Punkt i0 bis i1, das zwischen den Längen s0 und s1 entlang
+/// liegt (S wie bei _entlang; die Enden dazwischen auf ihm, die Punkte innen genau die von p); [] wenn nichts bleibt
+fn _zug_zwischen(p, S, i0, i1, s0, s1) {
+  let out = []
+  for i in i0..i1 {
+    let L = S[i + 1] - S[i]
+    let u0 = math.max(S[i], s0)
+    let u1 = math.min(S[i + 1], s1)
+    if L > 0 && u1 > u0 + 1e-6 {
+      let auf = fn(u) {
+        if u == S[i] { return p[i] }
+        if u == S[i + 1] { return p[i + 1] }
+        let t = (u - S[i]) / L
+        return [p[i][0] + (p[i + 1][0] - p[i][0]) * t, p[i][1] + (p[i + 1][1] - p[i][1]) * t]
+      }
+      if len(out) == 0 { out.push(auf(u0)) }
+      out.push(auf(u1))
+    }
+  }
+  return out
 }
 
 // der Boden unter einem Punkt, wo der Plan keinen Punkt hat (die Masten): auf dem Platz oder dem Gehweg
@@ -972,7 +1074,8 @@ fn baeume(b, nur_zaehlen = false) {
 // ---------------------------------------------------------------- der Bereich
 
 /// Baut den Bereich b {x0, z0, x1, z1}: o {boden (die Zellen, die ihn berühren; boden_rand: auch die bis so viele Meter
-/// daneben), haeuser, stilprobe, bahn, moebel, baeume, sonderbauten, bruecken: true/false; wege, nah: nur diese Häuser;
+/// daneben), haeuser, stilprobe, bahn, moebel, baeume, sonderbauten, bruecken: true/false; draht_gehalten: der Fahrdraht
+/// nur zwischen den Masten des Bereichs (vor Welle 5, S26); wege, nah: nur diese Häuser;
 /// rand: auch die Häuser und Sonderbauten mit ihrer Front bis so viele Meter um b (die Umgebung der Häuser in b für die
 /// Prüfung der Wände, modeltool --waende: was ihre Wände verdeckt; sie zählen nicht als Häuser des Bereichs)}.  Gibt
 /// {haeuser, zwickel, moebel, baeume, anker, info, kameras}
@@ -1070,7 +1173,9 @@ fn bauen(b, o = {}) {
       }
     }
   }
-  if o.bahn ?? true { bahn_bauen(b) }
+  // (vor Welle 5, S26) draht_gehalten: der Fahrdraht nur zwischen den Masten im Bereich (ein Bereich, der allein eine Welt
+  // ist: das Marktviertel des Spiels)
+  if o.bahn ?? true { bahn_bauen(b, o.draht_gehalten ?? false) }
   if o.moebel ?? true { ergebnis.moebel = moebel_bauen(b) }
   if o.baeume ?? true {
     if !_pflanzen_farben.da {

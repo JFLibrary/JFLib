@@ -72,14 +72,20 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   einer Straße (`ecke`) oder frei (`frei`) bekommt Fenster mit Gewänden und Läden wie vorn, Gesimse, Rinnen und, wo es
   passt, eine Tür; eine Seite, die ein Nachbar nur zum Teil deckt (`teil`), Fenster in ihren freien Stücken; nur eine
   ganz gedeckte Seite (`wand`) bleibt Brandwand. Was von einer Brandwand über dem niedrigeren Nachbarn frei steht, ist
-  verputzt, hat eine Abdeckung auf den Kanten des Giebels und, wo ein Feld von 2 x 2 m frei bleibt, eine gemalte Reklame
-  (erfundene Waren und Namen, `haus.REKLAMEN`; keine echten Marken). Die Rückseiten haben Fenster in gleichem Abstand,
-  Giebel aus Putz Reihen von Luken, Zwickel an einer Straße ein Hoftor und je Geschoss ein Fenster, das Rathaus Fenster
-  auch unten an den Seiten und hinten und Tafeln für Bekanntmachungen in der Laube, die Kalmemühle Fenster unten ringsum
-  (rechts nicht hinter dem Rad); hohe Giebel aus Fachwerk weitere Kehlriegel alle 2,2 m. Fenster an Rückseiten, zwischen
-  Nachbarn, in den oberen Reihen der Giebel, in Zwickeln und an Ställen sind schlichter (`fassade.fenster_leicht`: ein
-  Kreuzstock ohne Flügel, Sprossen und Läden, ein Fünftel der Dreiecke), damit eine dichte Zelle in einem Lauf von
-  modeltool bleibt (24 Millionen Dreiecke mit Zwischenständen); die Fenster zur Straße und an Ecken sind die der Stilprobe.
+  verputzt, hat eine Abdeckung auf den Kanten des Giebels und, wo ein Feld von 2 x 2 m frei bleibt, auf etwa jeder zweiten
+  Brandwand (aus dem Samen des Hauses) eine gemalte Reklame, höchstens eine je Wand (vor Welle 5, S24: sie bleiben etwas
+  Besonderes; erfundene Waren und Namen, `haus.REKLAMEN`; keine echten Marken); die übrige freie Wand trägt Maueranker an
+  den Balkenlagen (Splinte aus Flacheisen alle 1,8 m an den Böden der Geschosse, der Traufe und im Giebel alle 2,2 m). Die
+  Rückseiten haben Fenster in gleichem Abstand, Giebel aus Putz Reihen von Luken, Zwickel an einer Straße ein Hoftor und je
+  Geschoss ein Fenster, das Rathaus Fenster auch unten an den Seiten und hinten und Tafeln für Bekanntmachungen in der
+  Laube, die Kalmemühle Fenster unten ringsum (rechts nicht hinter dem Rad); hohe Giebel aus Fachwerk weitere Kehlriegel
+  alle 2,2 m. **Jede Seite, die man von öffentlichem Boden sieht** (vor Welle 5, S23: vorn, an Ecken, freie Seiten, die
+  freien Stücke zwischen Nachbarn, freie Giebel und ihre Luken, Zwickel an der Straße), hat das Fenster der Stilprobe, mit
+  Läden, wo sie Platz haben; nur zum Hof (Rückseiten, der hintere Giebel, Ställe) sind sie schlichter
+  (`fassade.fenster_leicht`: ein Kreuzstock ohne Flügel, Sprossen und Läden, ein Fünftel der Dreiecke). Das geht, weil die
+  Stadt jedes Teil in einem Schritt an seinen Platz bringt (`m.transform` von modeltool, `fassade.fenster(.., {lege})`,
+  `haus._links_s` ...): ein Mesh statt eines je Drehen und Verschieben, und ein Lauf einer dichten Zelle bleibt unter seiner
+  Grenze von 24 Millionen Dreiecken mit Zwischenständen.
 - **Höfe** (`hof.jfs`, nach Welle 4): hinter jedem Haus ein Hof bis an das Ende seiner Parzelle (höchstens 25 m hinter der
   Front, nicht in einen anderen Bauplatz, am Ufer 0,6 m vor der Ufermauer mit ihrer Kante), nach der Nutzung und dem
   Samen der Parzelle: am Haus Pflaster, ein Weg aus Kies
@@ -109,7 +115,11 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   aus Sandstein am Wasser. Die Flächen einer Zelle füllen sie genau einmal.
 - **Straßenbahn**: Rillenschienen entlang der Linie des Plans (auch über die Alte Brücke), Fahrdraht, Auslegermasten aus dem
   Export (`tram_poles`: alle 30 m auf dem Gehweg, auf Plätzen auf dem Pflaster; näher als 1,5 m vor Häusern ein kürzerer
-  Mast unter den Traufen), die Schilder der Haltestellen. Unter den Brücken keine Ufermauer: dort ihre Widerlager.
+  Mast unter den Traufen), die Schilder der Haltestellen. Unter den Brücken keine Ufermauer: dort ihre Widerlager. Ein
+  Bereich, der allein eine Welt ist (das Marktviertel des Spiels, `markt.jfs`: `draht_gehalten`), spannt den Draht nur von
+  der Klemme seines ersten bis zu der seines letzten Masts (vor Welle 5, S26: vorher lief er 12 und 19 m darüber hinaus bis
+  an das Ende der Schienen und hing in der Luft); die Läufe der Zellen der Stadt enden mit ihm am Rand der Zelle, die Masten
+  dahinter baut die Zelle daneben.
 - **Möbel und Bäume** aus den Punkten des Plans (Brunnen, Denkmal, Gas- und Bogenlampen, Bänke, Litfaßsäulen) und aus dem
   Export (`trees`: die Bäume der Punkte und, verstreut, die der Parks, Gärten und des Friedhofs). **Die Bäume gehen durch
   eine Funktion** (`stadt_bau.baum`): die Pflanzen von Welle 4b (`../pflanzen`, `importe.txt`). Die Art nach dem Platz
@@ -123,8 +133,12 @@ auf y = 0, Fahrbahnen und die Mitte der Plätze, auf die eine Straße mündet, 1
   55 % (Obstbäume 60 %); der Stamm mit seinem Wurzelanlauf frei von Bordsteinen und Ufern. Bäume, die so keinen Platz
   haben oder auf Fahrbahn, Gleis oder Wasser stünden, baut die Stadt nicht und nennt sie im Lauf (Nummer, Ort, was
   fehlt); im Plan zu verschieben.
-- **Sonderbauten** (`einzel.jfs`): Rathaus am Markt, Stadtkirche St. Martin am Kirchplatz, Bahnhof mit Bahnsteig und zwei
-  Gleisen, Kalmemühle am Mühlgraben, Brücken (die Alte Brücke über die Kalme, der Steg des Mühlwegs aus Stein, zwei Stege
+- **Sonderbauten** (`einzel.jfs`): Rathaus am Markt, Stadtkirche St. Martin am Kirchplatz (vor Welle 5, S25: Kaff- und
+  Traufgesimse, Wimperge über den Portalen, Fenster an den Enden des Schiffs, im Norden und im Schluss des Chors; am Turm
+  Fenster in die Halle, ein Gurtgesims, Blendnischen mit Lichtschlitzen, Nischen neben den Uhren; im Ostgiebel eine
+  gestaffelte Blendarkade und ein Okulus), Bahnhof mit Bahnsteig und zwei Gleisen (vor Welle 5, S25: die Flügel mit sechs
+  Achsen ringsum, Fenster in den Flanken der Halle über den Flügeln, zum Bahnsteig Fenster neben den Türen und Bogenfenster
+  über seinem Dach), Kalmemühle am Mühlgraben, Brücken (die Alte Brücke über die Kalme, der Steg des Mühlwegs aus Stein, zwei Stege
   aus Holz über den Mühlgraben). Noch nicht gebaut: das Schloß (sein Platz bleibt frei, der Hügel kommt mit GC5), die
   Lateinschule, die Post, die Tore.
 
@@ -244,8 +258,9 @@ steht, sieht man nicht: die Stadt deckt sie bis 0,65 m); gesehen, wo ein waagrec
 (gerade und bis 75 Grad zur Seite) über öffentlichen Boden geht, bevor er auf etwas trifft (Bäume, Masten, Laternen und
 Draht verdecken nichts), bis 20 m weit. Ein Lauf einer Zelle baut die Häuser bis 25 m um sie als Hüllen dazu (`--param
 rand=25`), damit die Häuser am Rand nicht frei stehen; Befunde zählen nur in der Zelle (`--waende-bereich`). Ausnahmen
-stehen mit ihrem Grund in `waende.txt`: die Stadtkirche und der Bahnhof (Einzelstücke von Welle 4c, ihre Gliederung kommt
-mit ihrer Überarbeitung). `stadt_zellen.py` fährt die Prüfung über alle Zellen; das Ziel ist 0 Befunde je Zelle.
+stünden mit ihrem Grund in `waende.txt`; seit vor Welle 5 (S25) gibt es keine mehr (bis dahin die Stadtkirche und der
+Bahnhof). `stadt_zellen.py` fährt die Prüfung über alle Zellen; das Ziel ist 0 Befunde je Zelle; seine Tabelle nennt je
+Zelle auch die Dreiecke mit Zwischenständen (die Grenze eines Laufs).
 
 **Die Bilder** im Bild von Spiel 2 (das Licht, die Belichtung, die Farbkorrektur und die Verdeckung der Stilprobe,
 `sample_look.rs`):

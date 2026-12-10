@@ -4,6 +4,11 @@
 // Schiefer mit Knauf und Kreuz; das Schiff mit fünf Jochen, Strebepfeilern und hohen Spitzbogenfenstern mit Maßwerk
 // (Pfosten, Kämpfer, Bleiglas), einem steilen Dach aus Schiefer; im Osten der schmalere Chor mit seinem Dach; das
 // Südportal zum Platz.
+// (vor Welle 5, S25) Die Gliederung jeder Wand, die man sieht: Kaff- und Traufgesimse um Schiff und Chor, Wimperge über den
+// Portalen, Fenster in den Enden des Schiffs neben Turm und Chor, in der Nordseite und im Schluss des Chors; am Turm ein
+// Fenster in die Halle, ein Gurtgesims, Blendnischen mit Lichtschlitzen, Nischen neben den Uhren, ein Gesims über den
+// Schallöffnungen; im Ostgiebel eine gestaffelte Blendarkade und ein Okulus, Nischen im Westgiebel neben dem Turm.  Die
+// Prüfung der kahlen Wände (waende.txt) nimmt die Kirche nicht mehr aus.
 //
 // Bezug wie die Sonderbauten (einzel.jfs): x entlang der Front (die Südseite, von Westen nach Osten), vorn z = 0 (+z der
 // Kirchplatz), die Kirche bis z = -D; der Boden auf y = 0.
@@ -64,6 +69,60 @@ fn masswerk(w, hk, x0, y0, d) {
   return t
 }
 
+/// (vor Welle 5, S25) eine Blendnische: ein Spitzbogen w breit (der Kämpfer hk über y0), tief in die Wand (für
+/// geom.difference; im Bezug der Fassade)
+fn _nische(w, hk, x0, y0, tief = 0.15) {
+  return _loch(w, hk, x0, y0, -tief, 0.1)
+}
+
+/// (vor Welle 5, S25) der helle Putz im Grund einer Blendnische (wie in der Backsteingotik: ohne ihn sähe man die Nische im
+/// Licht von vorn kaum), 2 cm kleiner als sie, 2 mm im Grund; die Nische wie bei _nische (z0: wo ihr Grund liegt)
+fn _blende(w, hk, x0, y0, z0) {
+  return geom.extrude(spitzbogen(w - 0.04, hk - 0.02, x0 + 0.02, y0 + 0.02), 0.01).move(0, 0, z0 + 0.003)
+}
+
+/// (vor Welle 5, S25) ein Lichtschlitz: eine schmale Öffnung w x h bei (x0, y0), tief in die Mauer, hinten das Dunkel.
+/// {schnitt, teil} im Bezug der Fassade
+fn _schlitz(x0, y0, w, h, tief) {
+  return {schnitt: ht.kiste(x0, y0, -tief, x0 + w, y0 + h, 0.1), teil: ht.teil(ht.kiste(x0, y0, -tief, x0 + w, y0 + h, -tief + 0.006), "raum", "raum")}
+}
+
+/// (vor Welle 5, S25) ein Gesims entlang der Strecke p -> q ([x, z]) von y0 bis y1, aus vor der Wand (auf der Seite weg von
+/// innen [x, z]), ue über die Enden hinaus: unten eben, oben eine Schräge (der Wasserschlag), 4 cm in der Wand.  (An einer
+/// Ecke liegt so das Ende des einen auf der Unterseite des anderen, wenn ue höchstens aus ist)
+fn _band(p, q, y0, y1, aus, innen, ue = 0.0) {
+  let dx = q[0] - p[0]
+  let dz = q[1] - p[1]
+  let L = math.sqrt(dx * dx + dz * dz)
+  let ux = dx / L
+  let uz = dz / L
+  let mx = (p[0] + q[0]) / 2
+  let mz = (p[1] + q[1]) / 2
+  // um th gedreht liegt +z auf (ux, uz) und +x auf (uz, -ux); liegt innen dort, wird das Profil gespiegelt
+  let th = math.atan2(ux, uz) * 180 / math.pi
+  let h = y1 - y0
+  let prof = [[-0.04, 0], [aus, 0], [aus, h * 0.5], [-0.04, h]]
+  if (innen[0] - mx) * uz + (innen[1] - mz) * (-ux) > 0 { prof = [[0.04, h], [-aus, h * 0.5], [-aus, 0], [0.04, 0]] }
+  return geom.extrude(prof, L + 2 * ue).transform([["rotate_y", th], ["move", mx, y0, mz]])
+}
+
+/// (vor Welle 5, S25) ein Wimperg über einem Portal: ein Dreieck aus Stein von x0 bis x1 bei y0, h hoch, ein Rahmen von
+/// 22 cm um ein vertieftes Feld, auf der Spitze eine Kreuzblume; im Bezug der Fassade (1 cm in der Wand).  Teile
+fn _wimperg(x0, x1, y0, h) {
+  let xm = (x0 + x1) / 2
+  let b = (x1 - x0) / 2
+  let sl = math.sqrt(b * b + h * h)
+  // das innere Dreieck: um den Mittelpunkt des Inkreises auf den Abstand 22 cm verkleinert
+  let r = b * h / (b + sl)
+  let f = (r - 0.22) / r
+  let aussen = [[x0, y0], [x1, y0], [xm, y0 + h]]
+  let innen = [[p[0] * f + xm * (1 - f), p[1] * f + (y0 + r) * (1 - f)] for p in aussen]
+  let t = [ht.teil(geom.region([aussen, innen], 0.16).move(0, 0, -0.01).uv(1), SANDSTEIN, "kirche wimperg")]
+  let kb = [geom.cone(0.1, 0.42, 8, 0.0).move(xm, y0 + h - 0.06, 0.07), geom.sphere(0.07, 10).move(xm, y0 + h + 0.3, 0.07)]
+  t.push(ht.teil(geom.merge(kb).uv(1), SANDSTEIN, "kirche wimperg"))
+  return t
+}
+
 /// eine Wand mit Fenstern: lege bringt den Bezug der Fassade (x entlang, außen +z, unten y = 0) an ihren Platz.  Gibt
 /// {teile, schnitt}
 fn _fenster_reihe(xs, w, hk, y0, d, lege) {
@@ -94,7 +153,13 @@ fn bauen(W, D) {
   t.push(ht.teil(geom.union(so).uv(1), "granit", "kirche sockel"))
   // ---- das Schiff: ein Körper mit fünf Fenstern je Seite, das Südportal im mittleren Joch
   let joch = (xs1 - xs0) / 5
-  let schiff = [ht.kiste(xs0, 0.6, zn, xs1, HS, zs)]
+  // (die Seiten des Chors, schon hier: die Enden des Schiffs neben ihm)
+  let cz0_ = zn + 5.0
+  let cz1_ = zs - 5.0
+  // (vor Welle 5, S25: die Mauern der Seiten mit dem Raum zuerst, dann trifft jede Öffnung nur ihre Mauer; die Mauern an
+  // den Enden, nach Osten und Westen, je ein Körper: das hält die Booleschen Operationen klein)
+  let schiff = [ht.kiste(xs0 + d, 0.6, zn, xs1 - d, HS, zs), ht.kiste(xs0 + d, 0.6, zn + d, xs1 - d, HS - 1.0, zs - d)]
+  let enden = [[ht.kiste(xs1 - d, 0.6, zn, xs1, HS, zs)], [ht.kiste(xs0, 0.6, zn, xs0 + d, HS, zs)]]
   let fx = [xs0 + joch * (k + 0.5) - 1.1 for k in 0..5]
   let fs_sued = [fx[0], fx[1], fx[3], fx[4]]
   let rs = _fenster_reihe(fs_sued, 2.2, 6.0, 3.2, d, fn(m) { return m.move(0, 0, zs) })
@@ -116,9 +181,20 @@ fn bauen(W, D) {
     if q.name != "raum" { t.push(ht.teil(q.m.move(0, 0, zs), q.mat, q.name)) }
   }
   for c in portal.schnitt { schiff.push(c.move(0, 0, zs)) }
-  // der Raum der Kirche hinter dem Portal: hoch und dunkel, vom Portal bis zur Nordwand
-  schiff.push(ht.kiste(xs0 + d, 0.6, zn + d, xs1 - d, HS - 1.0, zs - d))
+  // (vor Welle 5, S25) über dem Portal ein Wimperg bis unter das Fenster darüber
+  for q in _wimperg(px - 0.45, px + pw + 0.45, 3.62, 2.9) { t.push(ht.teil(q.m.move(0, 0, zs), q.mat, q.name)) }
+  // (vor Welle 5, S25) die Enden des Schiffs neben dem Turm und neben dem Chor: je ein hohes Fenster (im Bezug der Ostwand
+  // läuft x von Süden nach Norden, in dem der Westwand von Norden nach Süden)
+  let ost = fn(m) { return m.transform([["rotate_y", 90], ["move", xs1, 0, zs]]) }
+  let westwand = fn(m) { return m.transform([["rotate_y", -90], ["move", xs0, 0, zn]]) }
+  let re = [_fenster_reihe([1.8, zs - zn - 3.2], 1.4, 6.0, 3.2, d, ost), _fenster_reihe([1.8, zs - zn - 3.2], 1.4, 6.0, 3.2, d, westwand)]
+  for e in 0..2 {
+    for q in re[e].teile { t.push(q) }
+    for c in re[e].schnitt { enden[e].push(c) }
+  }
+  // (der Raum der Kirche hinter dem Portal, hoch und dunkel, vom Portal bis zur Nordwand: oben als zweiter Abzug)
   t.push(ht.teil(geom.difference(schiff).uv(1), SANDSTEIN, "kirche schiff"))
+  for e in enden { t.push(ht.teil(geom.difference(e).uv(1), SANDSTEIN, "kirche schiff")) }
   t.push(ht.teil(ht.kiste(xs0 + d, 0.45, zn + d, xs1 - d, 0.6, zs - d).uv(1), "sandstein_gelb", "kirche boden"))
   // die Strebepfeiler zwischen den Jochen, gestuft, mit Wasserschlägen
   let sp = []
@@ -138,14 +214,72 @@ fn bauen(W, D) {
     }
   }
   t.push(ht.teil(geom.merge(sp).uv(1), SANDSTEIN, "kirche strebe"))
+  // (vor Welle 5, S25) das Kaffgesims unter den Fenstern (am Portal unterbrochen) und das Traufgesims, um das Schiff und
+  // an seinen Enden neben Turm und Chor
+  let innen_s = [(xs0 + xs1) / 2, (zs + zn) / 2]
+  let bs = []
+  for st in [[[xs0, zs], [px - 0.45, zs]], [[px + pw + 0.45, zs], [xs1, zs]], [[xs0, zn], [xs1, zn]]] {
+    bs.push(_band(st[0], st[1], 2.86, 3.06, 0.14, innen_s, 0.1))
+  }
+  bs.push(_band([xs0, zs], [xs1, zs], 12.55, 12.8, 0.16, innen_s, 0.1))
+  bs.push(_band([xs0, zn], [xs1, zn], 12.55, 12.8, 0.16, innen_s, 0.1))
+  for st in [[[xs1, zs], [xs1, cz1_]], [[xs1, cz0_], [xs1, zn]], [[xs0, zs], [xs0, tz1]], [[xs0, tz0], [xs0, zn]]] {
+    bs.push(_band(st[0], st[1], 2.86, 3.06, 0.14, innen_s, 0.1))
+    bs.push(_band(st[0], st[1], 12.55, 12.8, 0.16, innen_s, 0.1))
+  }
+  // (jedes Stück ein Teil: an einer Ecke liegt das Ende des einen auf dem anderen)
+  for b in bs { t.push(ht.teil(b.uv(1), SANDSTEIN, "kirche gesims")) }
   // das Dach des Schiffs (Schiefer), am Turm ein Giebel ohne Überstand, zum Chor ein Giebel
-  let ds = dach.dach(xs1 - xs0, zs - zn + 0.4, 56, 0.35, [{art: "giebel", ue: 0.0}, {art: "giebel", ue: 0.0}], "schiefer", [0.01, 0.01])
+  // (vor Welle 5, S25: der Körper unter dem Dach endet im Osten hinter dem Giebel, 79 cm vor dem Ende; sonst füllte er die
+  // Nischen des Giebels, 1 cm hinter ihm)
+  let ds = dach.dach(xs1 - xs0, zs - zn + 0.4, 56, 0.35, [{art: "giebel", ue: 0.0}, {art: "giebel", ue: 0.0}], "schiefer", [0.01, 0.79])
   for q in ds.teile { t.push(ht.teil(q.m.move((xs0 + xs1) / 2, HS, (zs + zn) / 2), q.mat, q.name)) }
-  t.push(ht.teil(ds.raum.move((xs0 + xs1) / 2, HS, (zs + zn) / 2).uv(1), SANDSTEIN, "kirche dachraum"))
-  // der Giebel im Osten über dem Chor (der im Westen steht am Turm)
+  // (vor Welle 5, S25) im Westgiebel des Dachs neben dem Turm je eine Blendnische (im Bezug der Westwand, x von Norden)
+  let dr = [ds.raum.move((xs0 + xs1) / 2, HS, (zs + zn) / 2)]
+  // (die hellen Gründe aller Blendnischen der Kirche, am Ende ein Teil)
+  let bl = []
   let gh = ds.first
   let bz = zs - zn + 0.4
-  t.push(ht.teil(geom.extrude([[-bz / 2, 0], [bz / 2, 0], [0, gh]], 0.8).rotate_y(90).move(xs1 - 0.4, HS, (zs + zn) / 2).uv(1), SANDSTEIN, "kirche giebel"))
+  for xm in [(tz0 - zn) / 2 + 0.4, zs - zn - (zs - tz1) / 2 - 0.4] {
+    dr.push(westwand(_nische(0.8, 1.4, xm - 0.4, HS + 0.7, 0.16)))
+    bl.push(westwand(_blende(0.8, 1.4, xm - 0.4, HS + 0.7, -0.16)))
+  }
+  t.push(ht.teil(geom.difference(dr).uv(1), SANDSTEIN, "kirche dachraum"))
+  // der Giebel im Osten über dem Chor (der im Westen steht am Turm); (vor Welle 5, S25) eine Blendarkade, deren Nischen
+  // der Schräge folgen, neben dem Dach des Chors und über seinem First, oben ein Okulus (im Bezug des Giebels: x quer, y
+  // ab der Traufe, außen +z)
+  let tn = gh / (bz / 2)
+  let gn = [geom.extrude([[-bz / 2, 0], [bz / 2, 0], [0, gh]], 0.8)]
+  let gnischen = []
+  // unten neben dem Dach des Chors: Nischen von 1,1 m, so hoch, wie die Schräge über ihnen 70 cm Rand lässt
+  for xc in [4.6, 6.2, 7.8] {
+    let oben = (bz / 2 - xc - 0.55) * tn - 0.7
+    let hk = oben - 0.6 - 1.1 * 0.866
+    if hk >= 0.8 {
+      gnischen.push([-xc - 0.55, 0.6, 1.1, hk])
+      gnischen.push([xc - 0.55, 0.6, 1.1, hk])
+    }
+  }
+  // über dem First des Chors: in der Mitte eine hohe, daneben zwei niedrigere
+  let y_f = 6.4
+  gnischen.push([-0.7, y_f, 1.4, 4.4])
+  // (die beiden daneben beginnen knapp über dem Dach des Chors)
+  for xc in [-2.2, 2.2] {
+    let oben = (bz / 2 - math.abs(xc) - 0.55) * tn - 0.7
+    gnischen.push([xc - 0.55, 3.6, 1.1, oben - 3.6 - 1.1 * 0.866])
+  }
+  let gbl = []
+  for n in gnischen {
+    gn.push(_loch(n[2], n[3], n[0], n[1], 0.25, 0.5))
+    gbl.push(_blende(n[2], n[3], n[0], n[1], 0.25))
+  }
+  // der Okulus: eine runde Nische mit einem Ring aus Stein
+  let yo = y_f + 4.4 + 1.4 * 0.866 + 0.95
+  gn.push(geom.cylinder(0.5, 0.3, 24).rotate_x(90).move(0, yo, 0.25))
+  let giebel_hin = [["rotate_y", 90], ["move", xs1 - 0.4, HS, (zs + zn) / 2]]
+  t.push(ht.teil(geom.difference(gn).uv(1).transform(giebel_hin), SANDSTEIN, "kirche giebel"))
+  bl.push(geom.merge(gbl).transform(giebel_hin))
+  t.push(ht.teil(geom.torus(0.5, 0.07, 24, 8).rotate_x(90).move(0, yo, 0.4).uv(1).transform(giebel_hin), SANDSTEIN, "kirche masswerk"))
   // ---- der Chor: schmaler, ein Polygon im Osten
   let cz0 = zn + 5.0
   let cz1 = zs - 5.0
@@ -163,10 +297,38 @@ fn bauen(W, D) {
   chor.push(geom.prism(acht_p, HC - 0.6).move(0, 0.6, 0))
   let cf = _fenster_reihe([xs1 + 1.4, xs1 + 4.6], 1.8, 4.6, 3.4, d, fn(m) { return m.move(0, 0, cz1) })
   for q in cf.teile { t.push(q) }
-  let cmesh = geom.union(chor)
-  let cs = [cmesh]
+  // (vor Welle 5, S25: der Kasten und der Schluss je ein Körper, jeder mit seinen Fenstern: das hält die Booleschen
+  // Operationen klein)
+  let cs = [chor[0]]
+  let cs_schluss = [chor[1]]
   for c in cf.schnitt { cs.push(c) }
+  // (vor Welle 5, S25) die Nordseite wie die Südseite, im Schluss je Seite ein schmaleres Fenster (der Bezug einer Seite: x
+  // vom südlichen Ende zum nördlichen, außen +z)
+  let cn = _fenster_reihe([W - x - 1.8 for x in [xs1 + 1.4, xs1 + 4.6]], 1.8, 4.6, 3.4, d, fn(m) { return m.rotate_y(180).move(W, 0, cz0) })
+  for q in cn.teile { t.push(q) }
+  for c in cn.schnitt { cs.push(c) }
+  let bc = []
+  let innen_c = [ox - 2.0, oz]
+  for k in 0..4 {
+    let P = acht_p[k]
+    let Q = acht_p[k + 1]
+    let ux = (P[0] - Q[0]) / math.sqrt((P[0] - Q[0]) * (P[0] - Q[0]) + (P[1] - Q[1]) * (P[1] - Q[1]))
+    let uz = (P[1] - Q[1]) / math.sqrt((P[0] - Q[0]) * (P[0] - Q[0]) + (P[1] - Q[1]) * (P[1] - Q[1]))
+    let Lf = math.sqrt((P[0] - Q[0]) * (P[0] - Q[0]) + (P[1] - Q[1]) * (P[1] - Q[1]))
+    let fa = [["rotate_y", math.atan2(-uz, ux) * 180 / math.pi], ["move", Q[0], 0, Q[1]]]
+    let rf = _fenster_reihe([(Lf - 1.4) / 2], 1.4, 4.6, 3.4, d, fn(m) { return m.transform(fa) })
+    for q in rf.teile { t.push(q) }
+    for c in rf.schnitt { cs_schluss.push(c) }
+    bc.push(_band(P, Q, 2.86, 3.06, 0.14, innen_c, 0.08))
+    bc.push(_band(P, Q, 10.5, 10.75, 0.16, innen_c, 0.08))
+  }
+  for st in [[[xs1, cz1], [ox, cz1]], [[ox, cz0], [xs1, cz0]]] {
+    bc.push(_band(st[0], st[1], 2.86, 3.06, 0.14, innen_c, 0.08))
+    bc.push(_band(st[0], st[1], 10.5, 10.75, 0.16, innen_c, 0.08))
+  }
+  for b in bc { t.push(ht.teil(b.uv(1), SANDSTEIN, "kirche gesims")) }
   t.push(ht.teil(geom.difference(cs).uv(1), SANDSTEIN, "kirche chor"))
+  t.push(ht.teil(geom.difference(cs_schluss).uv(1), SANDSTEIN, "kirche chor"))
   // das Dach des Chors: Satteldach mit einem Walm über dem Schluss
   // (über den Schluss: der Walm reicht bis zu seinem Scheitel; der Körper darunter folgt dem Grundriss des Chors)
   let xc0 = xs1 - 0.5
@@ -178,7 +340,11 @@ fn bauen(W, D) {
   // ---- der Turm: vier Geschosse mit Strebepfeilern an den Ecken, das Westportal, Uhren, die Glockenstube, der Helm
   let HT = 30.0
   // unten (mit Portal und Halle) und oben (die Glockenstube) je ein Körper: das hält die Boolesche Operation klein
-  let turm = [ht.kiste(0.5, 0.6, tz0, tb, 14.0, tz1)]
+  // (vor Welle 5, S25: unter und über der Decke der Halle je ein Körper, die Halle zuerst)
+  let turm = [ht.kiste(0.5, 0.6, tz0, tb, 7.0, tz1), ht.kiste(0.5 + 1.4, 0.6, tz0 + 1.4, tb - 1.4, 7.0, tz1 - 1.4)]
+  // (darüber je Seite eine Mauer mit ihren Nischen, innen ein Kern: Süden, Norden, Westen, Osten wie lege unten)
+  let turm_o = [[ht.kiste(0.5, 7.0, tz1 - 1.2, tb, 14.0, tz1)], [ht.kiste(0.5, 7.0, tz0, tb, 14.0, tz0 + 1.2)], [ht.kiste(0.5, 7.0, tz0, 1.7, 14.0, tz1)],
+                [ht.kiste(tb - 1.2, 7.0, tz0, tb, 14.0, tz1)], [ht.kiste(1.7, 7.0, tz0 + 1.2, tb - 1.2, 14.0, tz1 - 1.2)]]
   // oben vier Mauern (je mit ihren Schallöffnungen ein Körper) und ein Boden unter dem Helm
   let mauern_oben = [[ht.kiste(0.5, 14.0, tz1 - 1.2, tb, HT - 0.3, tz1)], [ht.kiste(tb - 1.2, 14.0, tz0, tb, HT - 0.3, tz1)],
                      [ht.kiste(0.5, 14.0, tz0, tb, HT - 0.3, tz0 + 1.2)], [ht.kiste(0.5, 14.0, tz0, 1.7, HT - 0.3, tz1)]]
@@ -190,8 +356,38 @@ fn bauen(W, D) {
     if q.name != "raum" { t.push(ht.teil(west(q.m), q.mat, q.name)) }
   }
   for c in wportal.schnitt { turm.push(west(c)) }
-  // die Halle im Turm hinter dem Portal
-  turm.push(ht.kiste(0.5 + 1.4, 0.6, tz0 + 1.4, tb - 1.4, 7.0, tz1 - 1.4))
+  // (die Halle im Turm hinter dem Portal: oben als zweiter Abzug)
+  // (vor Welle 5, S25) die Seiten des Turms (S, N, W; der Bezug: x 0 bis 10 von links, außen +z): unten nach Süden und Norden
+  // je ein Fenster in die Halle, im Westen ein Wimperg über dem Portal; darüber drei Blendnischen, in der mittleren ein
+  // Lichtschlitz
+  let t_sued = fn(m) { return m.transform([["move", 0.5, 0, tz1]]) }
+  let t_nord = fn(m) { return m.transform([["rotate_y", 180], ["move", tb, 0, tz0]]) }
+  let t_west = fn(m) { return m.transform([["rotate_y", -90], ["move", 0.5, 0, tz0]]) }
+  for lege in [t_sued, t_nord] {
+    let rw = _fenster_reihe([(tb - 0.5) / 2 - 0.7], 1.4, 2.6, 2.4, 1.4, lege)
+    for q in rw.teile { t.push(q) }
+    for c in rw.schnitt { turm.push(c) }
+  }
+  for q in _wimperg((tz1 - tz0) / 2 - wp / 2 - 0.45, (tz1 - tz0) / 2 + wp / 2 + 0.45, 3.62, 2.8) { t.push(ht.teil(t_west(q.m), q.mat, q.name)) }
+  // (unten neben dem Fenster und dem Portal je zwei schmale Blendnischen)
+  for lege in [t_sued, t_nord, t_west] {
+    for xn in [1.6, 7.5] {
+      turm.push(lege(_nische(0.9, 3.2, xn, 1.6)))
+      bl.push(lege(_blende(0.9, 3.2, xn, 1.6, -0.15)))
+    }
+  }
+  let seiten_t = [t_sued, t_nord, t_west]
+  for i in 0..3 {
+    let lege = seiten_t[i]
+    for xn in [1.6, 4.2, 6.8] {
+      turm_o[i].push(lege(_nische(1.6, 3.4, xn, 8.0)))
+      // (die mittlere ohne Putz: in ihr der Lichtschlitz)
+      if xn != 4.2 { bl.push(lege(_blende(1.6, 3.4, xn, 8.0, -0.15))) }
+    }
+    let sl = _schlitz(4.88, 9.4, 0.24, 1.8, 0.6)
+    turm_o[i].push(lege(sl.schnitt))
+    t.push(ht.teil(lege(sl.teil.m), sl.teil.mat, sl.teil.name))
+  }
   // die Schallöffnungen der Glockenstube: je Seite zwei Spitzbögen
   let sch = []
   for seite in 0..4 {
@@ -204,8 +400,25 @@ fn bauen(W, D) {
         sch.push(lege(ht.kiste(x - 0.04, 22.7 + q * 0.42, -0.9, x + 1.94, 22.76 + q * 0.42, -0.5)))
       }
     }
+    // (vor Welle 5, S25) unter der Glockenstube Nischen neben der Uhr (Süden, Westen) und unter ihr ein Lichtschlitz; im Norden
+    // drei Nischen; nach Osten steht das Dach des Schiffs davor
+    if seite == 0 || seite == 3 {
+      for xn in [1.5, 7.1] {
+        mauern_oben[seite].push(lege(_nische(1.4, 3.2, xn, 15.0)))
+        bl.push(lege(_blende(1.4, 3.2, xn, 15.0, -0.15)))
+      }
+      let sl = _schlitz(4.88, 14.5, 0.24, 1.6, 0.5)
+      mauern_oben[seite].push(lege(sl.schnitt))
+      t.push(ht.teil(lege(sl.teil.m), sl.teil.mat, sl.teil.name))
+    } else if seite == 2 {
+      for xn in [1.5, 4.3, 7.1] {
+        mauern_oben[seite].push(lege(_nische(1.4, 3.2, xn, 15.0)))
+        bl.push(lege(_blende(1.4, 3.2, xn, 15.0, -0.15)))
+      }
+    }
   }
   t.push(ht.teil(geom.difference(turm).uv(1), SANDSTEIN, "kirche turm"))
+  for to in turm_o { t.push(ht.teil((len(to) > 1 ? geom.difference(to) : to[0]).uv(1), SANDSTEIN, "kirche turm")) }
   for mo in mauern_oben { t.push(ht.teil(geom.difference(mo).uv(1), SANDSTEIN, "kirche glockenstube")) }
   t.push(ht.teil(ht.kiste(0.5, HT - 0.3, tz0, tb, HT, tz1).uv(1), SANDSTEIN, "kirche turm"))
   t.push(ht.teil(ht.kiste(0.5 + 1.4, 0.45, tz0 + 1.4, tb - 1.4, 0.6, tz1 - 1.4).uv(1), "sandstein_gelb", "kirche boden"))
@@ -221,10 +434,15 @@ fn bauen(W, D) {
   for y in [14.0, 21.6, HT] {
     gs.push(ht.kiste(0.3, y - 0.25, tz0 - 0.2, tb + 0.2, y, tz1 + 0.2).bevel(0.03, 1))
   }
+  // (vor Welle 5, S25) ein Gurtgesims über der Halle und eins über den Schallöffnungen
+  let innen_t = [(0.5 + tb) / 2, (tz0 + tz1) / 2]
   t.push(ht.teil(geom.merge(gs).uv(1), SANDSTEIN, "kirche gesims"))
+  for st in [[[0.5, tz1], [tb, tz1]], [[tb, tz0], [0.5, tz0]], [[0.5, tz0], [0.5, tz1]]] { t.push(ht.teil(_band(st[0], st[1], 7.0, 7.25, 0.16, innen_t, 0.0).uv(1), SANDSTEIN, "kirche gesims")) }
+  for st in [[[0.5, tz1], [tb, tz1]], [[tb, tz1], [tb, tz0]], [[tb, tz0], [0.5, tz0]], [[0.5, tz0], [0.5, tz1]]] { t.push(ht.teil(_band(st[0], st[1], 27.6, 27.85, 0.16, innen_t, 0.12).uv(1), SANDSTEIN, "kirche gesims")) }
   // Uhren nach Süden (zum Platz) und nach Westen
   for q in laden.uhr(2.4, "gold", false) { t.push(ht.teil(q.m.move((0.5 + tb) / 2, 18.0, tz1), q.mat, q.name)) }
   for q in laden.uhr(2.4, "gold", false) { t.push(ht.teil(q.m.rotate_y(-90).move(0.5, 18.0, (tz0 + tz1) / 2), q.mat, q.name)) }
+  t.push(ht.teil(geom.merge(bl).uv(1), "putz_hell", "kirche blende"))
   // der Helm: achteckig, steil, aus Schiefer; vier Wichhäuschen an den Ecken; Knauf, Kreuz und Hahn
   let hx = (0.5 + tb) / 2
   let hz = (tz0 + tz1) / 2

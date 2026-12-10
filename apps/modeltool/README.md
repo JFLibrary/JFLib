@@ -523,3 +523,24 @@ modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind
 | File | What it is |
 |---|---|
 | `src/walls.rs`, `tests/waende.uis` | (game 2 after wave 4) `--waende`: bare walls seen from public ground; its run on a cell of the town |
+
+## A turn and a move in one step (game 2 before wave 5, S23)
+
+- **`m.transform(steps)`** (`src/host.rs`, `steps_map`): the steps in order, `[["move", x, y, z] | ["move", v], ["rotate_x" |
+  "rotate_y" | "rotate_z", deg], ["rotate", deg, axis], ["scale", s] | ["scale", sx, sy, sz], ["mirror", "x" | "y" | "z"]]`,
+  composed into one map and applied once: one new mesh where `m.rotate_y(a).move(..)` made two. A turn followed by a move
+  puts the points where the two methods put them, bit for bit (the normals are normalized once instead of twice); longer
+  chains round once per point instead of once per step. A step with more values than it takes, an unknown step or a factor
+  0 is an error with the step's number. Game 2's town places its windows, the sides and gables of its houses and the
+  houses themselves this way (`fassade.fenster(.., {lege: steps})`, `haus._links_s` ...): the run's limit (`ARENA_TRIANGLES`,
+  24 million triangles of all meshes made, intermediate ones included) then holds the style sample's window on every side
+  seen from public ground.
+- **The run's triangles** (`Run::arena`): the report's timing has `arena_triangles`, and `--waende` prints the line
+  "Dreiecke mit Zwischenständen: N (die Grenze eines Laufs: 24000000)"; `stadt_zellen.py` puts it into its table per cell.
+  `--test stadt` checks `m.transform` against corners worked out by hand (90 degrees exact, 30 degrees with cos and sin written
+  out, a mirror keeps the faces out, scale and an axis) and the chain of two methods bit for bit, with one mesh made instead
+  of two, and its messages.
+
+| File | What it is |
+|---|---|
+| `src/host.rs` (`steps_map`), `src/selftest_stadt.rs` (`transform_steps`) | (game 2 before wave 5) `m.transform`: several maps in one step; its checks |
