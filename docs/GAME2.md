@@ -1881,3 +1881,95 @@ Linie über dem Markt hat er am 10.12.2026 beantwortet: [S18 bis S26](#entscheid
 (086bd1d86).  Die volle Testreihe (auf 7ebd08c5e) fand außer den bekannten Fehlern (jfWord `rich_fields`,
 `rich_field_remove`, fonttest `selftest`) nur den Zaun im Weiler (oben); nach dem Fix bestanden die Skripte von modeltool
 und game2 auf Windows und Linux.
+
+## Vor Welle 5: Spiel (Stand 10.12.2026)
+
+Zweig `claude/g2v5-spiel` (Basis 45eb6d100), noch nicht gemergt: S18 (der Fahrer am Steuer), S19 (AO in halber
+Auflösung), S20 (der Zeiger). Kein Rust in `lib/`, die Figur (`figur_bau.jfs`) unverändert. Bilder in
+`C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-spiel\` (`fahrer\`: die Figur im Wagen aus der Probe, gerade und 40 Grad
+je Seite, je fünf Ansichten und jede Hand aus drei Richtungen; `auto\`: der Wagen vorher und nachher, die Ansichten der
+Stilprobe, das Cockpit aus drei Richtungen, der ganze Wagen von zwei Seiten; `spiel\`: der Fahrer im Spiel; `ao\`: volle
+und halbe Auflösung mit Ausschnitten).
+
+- **Der Platz des Fahrers (S18)** (`stilprobe/auto_bau.jfs`, die Maße oben in der Datei). Der Fahrer sitzt jetzt hoch
+  und aufrecht wie in Wagen der Zeit: die Bank vorn 15 cm höher (das Polster 41 cm über dem Boden, vorher 26; die Lehne
+  ragt über die Wanne), das Lenkrad höher und näher (die Mitte 1,44 m über der Straße über der Vorderkante der Bank,
+  vorher 1,24 m und 17 cm weiter vorn), seine vier Speichen über Kreuz (bei 9 und 3 Uhr lagen zwei Speichen genau unter
+  den Händen), die Pedale flache Messingplatten unter den Ballen, 20 Grad vorn hoch, die Fersen auf dem Boden (vorher
+  Platten auf 16 cm hohen Stielen), die Hebel 15 cm länger mit den Knäufen dort, wo sie waren (sonst lägen sie auf der
+  Höhe des Polsters), das Rohr der Hupe an der Säule ein eigenes Stück (in einem Stück mit dem Rohr außen lag seine Box
+  im Schwenkbereich der Tür vorn rechts, die Prüfung der Türen brach ab). **Entschieden**: Das Lenkrad bleibt 55 Grad
+  geneigt. Steiler (der Kranz näher an der Senkrechten) ginge die Säule in dieser Höhe über die Spritzwand in die
+  Windschutzscheibe; flacher auf einer steileren Säule (wie an manchen Wagen der Zeit) läge das Rohr bei 9 und 3 Uhr
+  fast entlang der Unterarme, und die Hände könnten es nicht umfassen. Die übrigen Teile und das Aussehen bleiben: Wagen
+  39 284 Dreiecke (gleich viele), 124 Teile, 1,766 x 1,725 x 4,162 m, Passung allein 0 Befunde, die Straßenecke mit
+  Passung und Bewegung 0 Befunde. In den Ansichten der Stilprobe ändern sich 0,5 bis 0,7 % der Pixel von `auto` (die
+  Lehne vorn, das Lenkrad hinter der Scheibe), 0,04 bzw. 0,14 % von `markt` und `ecke`, nichts in `figur` und `erker`.
+- **Die Figur am Steuer** (`content/spiel/fahrer_probe.jfs`, Daten in `fahrer.jfs`). Das Skript rechnet die Pose aus den
+  Maßen des Wagens (`auto.fahrerplatz()`): die ganze Figur um ihre Wurzel 12 Grad nach hinten an die Lehne (so beugt
+  sich die Hüfte gegen das Becken um so viel weniger), die Hüften 7,5 cm über dem Polster, der Rücken an den Pfeifen;
+  die Beine mit dem Kosinussatz von der Hüfte zum Knöchel über Ferse (auf dem Boden) und Ballen (auf dem Pedal); die
+  Arme als Scharnier wie `figur_bau.jfs` zur Hand um das Rohr des Kranzes bei 9 und 3 Uhr, das Rohr 22 Grad schräg über
+  den Grundgliedern (wie beim Griff um einen Stab), 60 % des Dralls der Hand im Unterarm; jeder Finger in der Ebene, in
+  der die Prüfung der Bewegung beugt, Glied für Glied gebeugt, bis er das Rohr berührt (Halbierung, 2 mm Luft); der
+  Daumen oben auf dem Kranz entlang. Fünf Stellungen des Rads (-40, -20, 0, 20, 40 Grad), die Hände drehen mit ihm.
+  Werte (gerade): Hüfte 83 Grad, Knie 82, Ellbogen 60 (36 bis 63 in den Stellungen), die Hand 11 bis 33 Grad gegen den
+  Unterarm, die Fersen 1 mm über dem Boden. Das Skript vergleicht die Pose mit `fahrer.jfs` (Euler-Winkel je Knochen wie
+  `gang.jfs`, auf 0,01 Grad und 0,1 mm) und bricht mit den Zeilen ab, die dorthin gehören; gebaut und geprüft wird die
+  Pose aus der Datei, wie das Spiel sie spielt: alle fünf Stellungen nebeneinander, je ein Wagen mit gedrehtem Rad und
+  eine Figur. **Passung 0 Befunde** (1630 Stücke, 469 340 Dreiecke), **Bewegung 0 Befunde** (5 Figuren, je 26 Testposen
+  und ihre Pose am Steuer). Erlaubt (oben im Skript, je mit Grund): die Hose 3 cm im Leder von Polster und Lehne, Weste
+  und Hemd 12 mm in den Pfeifen, Sohle und Stiefel 4 mm in Pedal und Boden, Haut und Nägel 4 mm im Kranz; in der
+  Bewegung „folgt nicht" an Schulterblatt und Brust mit den Beträgen, die `figur_bau.jfs` dort als „verrutscht" erlaubt
+  (die gedrehte Wurzel bewegt jeden Bereich). Gefunden und behoben auf dem Weg: `beuge_finger` beugt zum Handteller des
+  Käfigs, die Prüfung der Bewegung misst gegen ihre Handfläche (vom Daumen weg gekippt, 19 Grad daneben), Mittel- und
+  Endglieder standen 13 bis 18 Grad zur Seite; bei 40 Grad drehte die Hand 33 Grad gegen den Unterarm (höchstens 30),
+  mit 60 % im Unterarm nicht mehr. In der Suite: `apps/modeltool/tests/fahrer_passung.uis`.
+- **Im Spiel** (`game2_core/fahrer.rs`, `szene.rs`). Im Wagen sitzt die Figur jetzt am Steuer: die Stellungen aus
+  `fahrer.jfs` als ein Clip von `lib/anim`, dessen Zeit die Drehung des Lenkrads ist (slerp je Knochen zwischen den
+  beiden nächsten), an die Wurzel im Bezug des Wagens gesetzt; das Lenkrad dreht sich um seine Achse, bei vollem
+  Einschlag 40 Grad, und die Hände gehen mit dem Kranz. `Wagen::lenkrad` folgt der Lenkung des Fahrzeugs mit 5 je
+  Sekunde (die Tasten lenken sofort; nur für das Bild, nicht in Prüfsumme und Spielstand). Die Gruppe `gang` prüft die
+  Datei und an der gebackenen Figur jedes Handgelenk an seinem Platz neben dem gedrehten Kranz (an den Stellungen 0,0000
+  m, dazwischen höchstens 0,0055 m daneben), den Sinn der Drehung (links lenken senkt die linke Hand) und die Fersen auf
+  dem Boden des Wagens (0,636 m). `game2 --bilder` zeichnet den Fahrer von seiner Tür, durch die Scheibe, von der
+  Rückbank und seine Hände am Rad, geradeaus und während das Skript lenkt (`fahrer_*`, `fahrer_lenkt_*`). **Nicht
+  gebaut**: Ein- und Aussteigen mit Übergang. Die Türen des Wagens sind Fugen auf der Wanne, keine Blätter, die
+  aufgehen; ein Übergang ohne offene Tür ginge mit den Beinen durch die Wand. Dafür brauchte es Türblätter mit Angeln im
+  Modell (und ihre Passung offen) und eine Bewegung über das Trittbrett mit Prüfung je Schlüsselpose: ein Lauf für sich.
+- **Die Kameras der Bilder** (gefunden an den Bildern des Fahrers): `bilder.rs` (`kamera`) und das Startmenü gaben
+  render3d die Senkrechte der Welt als „oben"; render3d will sie rechtwinklig zum Blick, und ein Blick 26 Grad nach
+  unten wurde fast waagerecht gezeichnet. Jetzt rechtwinklig; damit ändern sich auch `werkstatt_vom_flur` (11 Grad nach
+  unten) und `markt_rathaus` ein wenig.
+- **AO in halber Auflösung (S19)** (`szene.rs`, `einstellen`; `--ao-voll` zeichnet sie voll wie bisher, damit dasselbe
+  Programm beide misst). `game2 --bench` (Release, 1920 x 1080, RTX 2070 SUPER, die CPU von anderen Sitzungen zu 68 bis
+  71 % belegt), Median / 95. / 99. Perzentil in ms, vorher → nachher: das gespielte Skript (6294 Bilder) die GPU 5,24 /
+  6,71 / 8,70 → 4,36 / 5,78 / 6,12, das ganze Bild 6,03 / 7,75 / 11,24 → 5,21 / 6,57 / 7,28, der Durchgang mit AO, HDR
+  und FXAA 2,05 → 1,15, Bilder über 6,94 ms (144/s) 1336 → 104; die Ansichten (GPU) Markt 4,64 / 4,95 / 5,00 → 3,85 /
+  4,09 / 4,17, Werkstatt 5,03 / 5,46 / 5,83 → 4,10 / 4,47 / 4,70, hinter dem Wagen 4,52 / 4,83 / 4,87 → 3,73 / 3,98 /
+  4,07; beim Laden mit Budget die GPU 1,91 / 6,49 / 7,43 → 1,38 / 3,67 / 3,70. Die Bilder (`--bilder`, dazu neu nah
+  unter der Traufe und an Stufen und Sockel der Werkstatt): im Mittel 0,07 bis 0,64 Stufen Unterschied, höchstens 0,97 %
+  der Pixel um mehr als 8; was sich unterscheidet, sind die dünnen Linien der Verdeckung an Fensterflügeln und Sprossen,
+  mit halber Auflösung etwas weicher; Ecken, Sockel, Stufen und Traufe sehe ich gleich. Die vier Kaskaden bleiben.
+- **Der Zeiger (S20)** (`app.rs`). Bei gehaltener rechter Maustaste verlangt die Ansicht des Spiels keinen Zeiger
+  (`ui.cursor_next(CUR_NONE)` vor der `gpu_view`): verborgen ist nur der eigene Zeiger des Fensters über dem Spiel,
+  solange gespielt wird und das Fenster aktiv ist; beim Loslassen, außerhalb des Fensters (dort endet die Fläche der
+  Ansicht) und wenn das Fenster den Fokus verliert (das lässt die Tasten los), ist er wieder da. Nichts wird gefangen,
+  begrenzt oder gesperrt; `lib/` brauchte nichts Neues (`CUR_NONE` gibt es auf jedem Ziel mit Zeiger). Ein Lauf mit
+  Skript zeigt „Zeiger: verborgen/sichtbar" (`ui.cursor_at` am Zeiger); `tests/kamera.uis` prüft es mit der rechten
+  Taste des Skripts: sichtbar, gehalten verborgen, außerhalb des Fensters sichtbar, wieder drinnen verborgen,
+  losgelassen sichtbar, ebenso im Wagen. Das Gefühl prüft der Nutzer von Hand.
+
+**Prüfungen.** `game2 --check` 1757 von 1757 (8 neu in `gang`) unter Windows und Linux (WSL, llvmpipe); `build_rs.py
+test game2`: Windows 7 von 7 (die gebackene Welt, 82 s), Linux 7 von 7 (177 s); `build_rs.py test modeltool`: Windows 21
+von 21 (598 s), Linux 21 von 21 (644 s), darin neu `fahrer_passung.uis` (38 / 39 s); `build_rs.py check` (Lint und
+Clippy) bestanden. Prüfsummen: `game2 --sums` unverändert unter Windows und Linux (`nachbau=006df978590d9e47`,
+`welt=c882b89c23aef972`, values=2649), die Zellen unverändert (`zellen checksum=e6d6f6877dbc3721`); `modeltool
+--checksum`: Zeile 1 `ff9e060c8233c600`, Zeile 3 `cf0ebaee5f34a01e` und Zeile 4 `0c0398cc7a7dbcfd` unverändert, **Zeile
+2 (die Stilprobe) `a374e8c1599a5e30 results=6593730` → `e21b7241aec343c3 results=6593754`** (der Wagen), gleich unter
+Windows und Linux (WSL).
+
+**Offen**: Ein- und Aussteigen mit Übergang (oben); das Lenkrad dreht bei vollem Einschlag nur 40 Grad (die Vorderräder
+35; weiter hielten die Handgelenke nicht, ein Umgreifen gibt es nicht); `welt.py` nimmt `fahrer.jfs` in seinen Stempel
+und backt neu, wenn sich die Pose ändert (das Backen liest sie nicht; die Liste der Ausnahmen gehört zu den Optionen von
+`welt.py`, die ich nicht anfasse).

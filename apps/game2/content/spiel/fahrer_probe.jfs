@@ -356,7 +356,7 @@ fn fahrpose(grad) {
   }
   // die Arme: die Hand um das Rohr des Kranzes bei 9 (links) und 3 Uhr (rechts), mit dem Rad gedreht; das Rohr liegt quer
   // über den Grundgliedern, SCHRAEG zum kleinen Finger hin; die Hand in der Richtung des Unterarms, so weit das Rohr es
-  // zulässt; drei Runden (die Lage des Unterarms ändert die der Hand)
+  // zulässt; vier Runden (die Lage des Unterarms ändert die der Hand)
   let A = RAD.achse
   let Dr = rot(A, grad)
   let xr = vec(1, 0, 0)
@@ -515,7 +515,7 @@ model.camera("beifahrerseite", [1.3, 1.7, 0.2], [-0.32, 1.25, 0.1], 42, 1600, 11
 model.camera("vorn", [-0.25, 1.95, 2.0], [-0.32, 1.35, 0.0], 38, 1600, 1100)
 model.camera("hinten_oben", [-0.05, 2.45, -1.4], [-0.32, 1.3, 0.25], 40, 1600, 1100)
 model.camera("beine", [-1.0, 1.55, 0.9], [-0.32, 1.1, 0.3], 40, 1600, 1100)
-// die Hände nah (3 cm über 200 Pixel), je aus drei Richtungen: von außen, von oben, von vorn
+// die Hände nah (3 cm über 100 Pixel), je aus drei Richtungen: von außen, von oben, von vorn
 for s in [1, -1] {
   let lr = s > 0 ? "links" : "rechts"
   let gx = RAD.mitte.x + s * RAD.r
