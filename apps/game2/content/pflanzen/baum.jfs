@@ -144,7 +144,7 @@ fn huelle(form, u) {
   let r = math.sqrt(math.max(0.0, 1.0 - d * d))
   // (hoch: nach oben schmaler; ei: eine stumpfe Spitze)
   if form == "hoch" { r = r * (1.0 - 0.35 * u) }
-  if form == "ei" { r = r * (1.0 - 0.15 * u) }
+  if form == "ei" { r = r * (1.0 - 0.3 * u) }
   return math.max(0.25, r)
 }
 

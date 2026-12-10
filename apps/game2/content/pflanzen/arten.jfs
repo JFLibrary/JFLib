@@ -22,13 +22,13 @@ let NAMEN = ["linde", "kastanie", "platane", "apfel", "birne"]
 let _ARTEN = {
   // Winterlinde: hohe, dichte, eiförmige bis herzförmige Krone mit Leittrieb und vielen kleinen Massen (feines Laub), glatte
   // bis längsrissige graue Rinde, kleine herzförmige Blätter
-  linde: {name: "linde", m_hoehe: 16.5, m_krone: 5.8, hoehe: 17.0, stamm_h: 3.6, stamm_r: 0.42, krone_r: 4.3, form: "ei", leit: true, massen: 11, masse_r: 0.34,
-          klumpen: 7, klumpen_r: 0.5, kern_r: 0.72, kissen: 0.8, luecke: 0.12, steil: 0.75, knorrig: 0.0, ast_r: 0.48,
-          u_unten: 0.08, u_oben: 0.74, lappen: 5, karten: 12, karte: 1.2, fruechte: 0, frucht_r: 0.0},
+  linde: {name: "linde", m_hoehe: 16.9, m_krone: 5.6, hoehe: 17.0, stamm_h: 3.6, stamm_r: 0.42, krone_r: 4.5, form: "ei", leit: true, massen: 16, masse_r: 0.36,
+          klumpen: 6, klumpen_r: 0.5, kern_r: 0.72, kissen: 0.95, luecke: 0.0, steil: 0.75, knorrig: 0.0, ast_r: 0.48,
+          u_unten: 0.06, u_oben: 0.80, lappen: 5, karten: 8, karte: 1.2, fruechte: 0, frucht_r: 0.0},
   // Rosskastanie: breite, schwere Kuppel aus großen Laubmassen auf wenigen starken Ästen, dunkelgrün, große gefingerte
   // Blätter, dunkle, schuppige Rinde
-  kastanie: {name: "kastanie", m_hoehe: 13.5, m_krone: 9.2, hoehe: 15.0, stamm_h: 3.0, stamm_r: 0.5, krone_r: 6.6, form: "kuppel", leit: false, massen: 8, masse_r: 0.42,
-             klumpen: 7, klumpen_r: 0.52, kern_r: 0.76, kissen: 0.72, luecke: 0.0, steil: 0.45, knorrig: 0.03, ast_r: 0.8,
+  kastanie: {name: "kastanie", m_hoehe: 13.6, m_krone: 9.1, hoehe: 15.0, stamm_h: 3.0, stamm_r: 0.5, krone_r: 6.6, form: "kuppel", leit: false, massen: 9, masse_r: 0.43,
+             klumpen: 7, klumpen_r: 0.52, kern_r: 0.76, kissen: 0.76, luecke: 0.0, steil: 0.45, knorrig: 0.03, ast_r: 0.8,
              u_unten: 0.04, u_oben: 0.58, lappen: 6, karten: 14, karte: 1.6, fruechte: 0, frucht_r: 0.0},
   // Platane: hohe, offene, unregelmäßige Krone, wenige Massen weit auseinander (große Lücken), krumme Äste, Rinde in Platten
   // (Oliv, Creme, Grau), gelappte Blätter
