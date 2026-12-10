@@ -108,6 +108,9 @@
 //                    (CellScene::set_mesh_bytes_per_update): no update over it but for a mesh larger alone, cells in the scene
 //                    only whole, the same picture as without, partly uploaded cells hidden leave nothing; the mesh pools'
 //                    room made first (CellScene::reserve_meshes, Renderer::reserve_meshes) (cellmeshtest.rs)
+//        cellfree    (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU (CellScene::
+//                    set_free_uploaded, release_meshes): the same picture as kept, the cells without meshes, a new scene of
+//                    the live cells reads their files again and draws the same (cellfreetest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -175,6 +178,9 @@ mod celllodtest;
 // (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
 #[cfg(not(target_arch = "wasm32"))]
 mod cellmeshtest;
+// (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU
+#[cfg(not(target_arch = "wasm32"))]
+mod cellfreetest;
 #[cfg(not(target_arch = "wasm32"))]
 mod g7ftest;
 #[cfg(not(target_arch = "wasm32"))]

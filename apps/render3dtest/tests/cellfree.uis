@@ -1,0 +1,5 @@
+#!args --test cellfree
+# (GAME2 before wave 5, S31) a streamed world's CPU copies freed once they are on the GPU (CellScene::set_free_uploaded,
+# release_meshes): 3 x 3 cells of 16 m with a textured ground; kept and freed draw the same picture, pixel for pixel; freed,
+# every cell in the scene has given up its meshes (its colliders stay), the textures' files are let go; a new scene of the
+# live cells (a lost device) reads their files again and draws the same picture; hidden, nothing is left; Voll and Basis
