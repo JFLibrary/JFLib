@@ -544,9 +544,12 @@ modeltool --zellen OUT --zeigen DIR --flug X,Y,Z:X,Y,Z --laden 260,380 --bilder 
   its file and of its levels with the encoder's level; appending, a texture whose source the world has is not encoded
   again and a world texture with another file hash is not read to compare. The world's bytes are the same with and without.
 - **Streaming** (`--zeigen`): `--meshes-je-bild N` puts at most N bytes of meshes up per frame
-  (`CellScene::set_mesh_bytes_per_update`), `--laden R,V` loads within R metres and drops beyond V, `--bilder N` sets the
-  flight's frames; the flight prints the most bytes of meshes in a frame, the frames over 16.7 and 33.3 ms and the most
-  memory the live cells held.
+  (`CellScene::set_mesh_bytes_per_update`), `--nebenher-freigeben` frees dropped cells and textures on a worker thread
+  (`set_drop_off_thread`), `--meshes-reservieren N` makes room in the mesh pools for the N largest cells first
+  (`CellScene::reserve_meshes`), `--laden R,V` loads within R metres and drops beyond V, `--bilder N` sets the flight's frames;
+  the flight prints the streaming's own time per frame (median, 95 and 99 %, the most, ms per MB of meshes), the most bytes of
+  meshes in a frame, the parts of the worst frame and of the worst frame that dropped a cell, the frames over 16.7 and 33.3 ms,
+  the most memory the live cells held and the most textures up.
 
 | File | What it is |
 |---|---|

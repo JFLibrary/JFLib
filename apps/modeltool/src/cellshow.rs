@@ -3,9 +3,16 @@
 //
 //   modeltool --zellen OUT --zeigen DIR [--vergleich OUT_RGBA] [--views markt,ecke,...] [--res WxH] [--no-pictures] [--no-flight]
 //                                          [--texturen-je-bild N] [--bytes-je-bild N] [--reservieren SIZE] [--stufen [--fade B]]
+//                                          [--meshes-je-bild N] [--meshes-reservieren N] [--nebenher-freigeben] [--laden R,V]
+//                                          [--bilder N]
 //        (GAME2 wave 4b: at most N bytes of textures per frame, CellScene::set_bytes_per_update; the arrays' room for every
 //        texture of SIZE texels made first, CellScene::reserve_textures; the levels of a world baked with --stufen,
-//        CellScene::set_lods, and their cross-fade, Scene::set_lod_fade)
+//        CellScene::set_lods, and their cross-fade, Scene::set_lod_fade.  GAME2 before wave 5: at most N bytes of meshes per
+//        frame, CellScene::set_mesh_bytes_per_update; --nebenher-freigeben: dropped cells and textures freed on a worker thread
+//        (Streamer and CellScene::set_drop_off_thread); --meshes-reservieren N: room in the mesh pools for the N largest cells
+//        first (CellScene::reserve_meshes); --laden R,V: load within R metres, drop beyond V (as the game: 260,380;
+//        1.5 and 2.5 cells unless set); --bilder N: the flight's frames, 720 unless set; the memory the live cells hold at
+//        most, Cell::memory_bytes)
 //
 // Measured (the console): per cell its file, the time to read it, to decode it (CellData::decode) and to build its collision
 // (Cell::build: the meshes' trees), the memory it then holds (Cell::memory_bytes) and its vertices and indices on the GPU;
@@ -68,6 +75,9 @@ struct Streamed {
     phys: physics::World,
     col: CellColliders,
     origin: Origin,
+    /// ((GAME2 before wave 5) the last frame's parts (ms): the streamer's update, the colliders, CellScene's apply (shows and
+    /// hides), its update
+    parts: [f64; 4],
 }
 
 impl Streamed {
@@ -78,27 +88,38 @@ impl Streamed {
             phys: physics::World::new(),
             col: CellColliders::new(),
             origin: Origin::default(),
+            parts: [0.0; 4],
         }
     }
 
     /// one frame's streaming around `eye`: the events applied, the textures and cells up, the origin -> (shown, hidden,
-    /// triangles put up, textures put up)
-    fn frame(&mut self, eye: [f64; 3], r: &mut Renderer, s: &mut Scene) -> Result<(u32, u32, u64, u32)> {
+    /// triangles put up, textures put up, (GAME2 before wave 5) bytes of meshes put up)
+    fn frame(&mut self, eye: [f64; 3], r: &mut Renderer, s: &mut Scene) -> Result<(u32, u32, u64, u32, u64)> {
         let e = game::Vec3::from(eye);
         let (mut shown, mut hidden) = (0, 0);
-        for ev in self.st.update(&[e]) {
+        let t0 = plat::time_us();
+        let evs = self.st.update(&[e]);
+        let t1 = plat::time_us();
+        let (mut tc, mut ta) = (0u64, 0u64);
+        for ev in evs {
             match &ev {
                 CellEvent::Show(_) => shown += 1,
                 CellEvent::Hide(_) => hidden += 1,
                 CellEvent::Failed(id, why) => out(&format!("  Zelle {id:?}: {why}\n")),
             }
+            let a = plat::time_us();
             self.col.apply(&ev, &self.st, &mut self.phys);
+            let b = plat::time_us();
             self.cs.apply(&ev, &self.st, r, s)?;
+            tc += b - a;
+            ta += plat::time_us() - b;
         }
+        let t2 = plat::time_us();
         let st = self.cs.update(&self.st, r, s)?;
+        self.parts = [(t1 - t0) as f64 / 1e3, tc as f64 / 1e3, ta as f64 / 1e3, (plat::time_us() - t2) as f64 / 1e3];
         self.origin.update(e);
         follow(&self.origin, s);
-        Ok((shown, hidden, st.triangles_up, st.textures_up))
+        Ok((shown, hidden, st.triangles_up, st.textures_up, st.mesh_bytes_up))
     }
 
     /// every cell around `eye` in the scene (waits for the threads)
@@ -282,8 +303,16 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
         let mut s = Scene::new(&r).map_err(e)?;
         configure(&mut s, &q, &light(Daylight::Morning), ALL).map_err(e)?;
         let size = pack.cell_size;
-        // load within 1.5 cells, drop beyond 2.5 (at 128 m: the style sample comes as the camera nears it)
-        let p = StreamParams { load_radius: 1.5 * size, unload_radius: 2.5 * size, requests_per_update: 2, shows_per_update: 1, show_triangles: 400_000 };
+        // load within 1.5 cells, drop beyond 2.5 (at 128 m: the style sample comes as the camera nears it); (GAME2 before
+        // wave 5) --laden R,V as a game does
+        let mut p = StreamParams { load_radius: 1.5 * size, unload_radius: 2.5 * size, requests_per_update: 2, shows_per_update: 1, show_triangles: 400_000 };
+        if let Some(v) = arg(args, "--laden") {
+            let v: Vec<f64> = v.split(',').filter_map(|x| x.trim().parse::<f64>().ok()).collect();
+            if v.len() == 2 && v[0] > 0.0 && v[1] > v[0] {
+                p.load_radius = v[0];
+                p.unload_radius = v[1];
+            }
+        }
         let mut st = Streamed::new(pack, world, &r, p);
         if let Some(n) = arg(args, "--texturen-je-bild").and_then(|v| v.parse::<u32>().ok()) {
             st.cs.set_textures_per_update(n);
@@ -295,14 +324,31 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
         if let Some(n) = arg(args, "--reservieren").and_then(|v| v.parse::<u32>().ok()) {
             st.cs.reserve_textures(&mut r, n).map_err(e)?;
         }
+        // (GAME2 before wave 5) at most N bytes of meshes per frame; what goes freed on a worker
+        if let Some(n) = arg(args, "--meshes-je-bild").and_then(|v| v.parse::<u64>().ok()) {
+            st.cs.set_mesh_bytes_per_update(n);
+        }
+        // (room in the mesh pools for the N largest cells first: Renderer::reserve_meshes)
+        if let Some(n) = arg(args, "--meshes-reservieren").and_then(|v| v.parse::<usize>().ok()) {
+            st.cs.reserve_meshes(&mut r, n).map_err(e)?;
+        }
+        if args.iter().any(|a| a == "--nebenher-freigeben") {
+            st.st.set_drop_off_thread(true);
+            st.cs.set_drop_off_thread(true);
+        }
         // (GAME2 wave 4b) the cells' levels of detail (a world baked with --stufen), and their cross-fade
         if args.iter().any(|a| a == "--stufen") {
             st.cs.set_lods(true);
             s.set_lod_fade(arg(args, "--fade").and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0));
         }
         let mut target = Target::new(dev, w, h).map_err(e)?;
-        let frames = 720;
+        let frames = arg(args, "--bilder").and_then(|v| v.parse::<usize>().ok()).unwrap_or(720).clamp(2, 100_000);
         let mut times: Vec<(f64, f64, u32, u32, u64, u32)> = Vec::with_capacity(frames);
+        let mut parts: Vec<[f64; 4]> = Vec::with_capacity(frames);
+        // ((GAME2 before wave 5) each frame's bytes of meshes put up)
+        let mut mesh_mb: Vec<f64> = Vec::with_capacity(frames);
+        // ((GAME2 before wave 5) the most bytes of meshes in a frame, the most memory the live cells held)
+        let (mut most_mesh, mut most_mem, mut most_live, mut most_tex) = (0u64, 0u64, 0usize, 0u32);
         // (GAME2 round after wave 4) --flug A:B: from A to B and back, looking ahead
         let flight: Option<([f64; 3], [f64; 3])> = arg(args, "--flug").and_then(|f| {
             let pts: Vec<Vec<f64>> = f.split(':').map(|q| q.split(',').filter_map(|x| x.trim().parse::<f64>().ok()).collect()).collect();
@@ -327,11 +373,20 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
             let (eye, look) = path(k);
             s.set_camera(&render3d::Camera::look_at(eye, look, [0.0, 1.0, 0.0], 50.0 * core::f64::consts::PI / 180.0, aspect, 0.05, f64::INFINITY));
             let t0 = plat::time_us();
-            let (sh, hi, tris, texs) = st.frame(eye, &mut r, &mut s).map_err(e)?;
+            let (sh, hi, tris, texs, mb) = st.frame(eye, &mut r, &mut s).map_err(e)?;
             let t1 = plat::time_us();
             target.frame(&mut r, &mut s).map_err(e)?;
             let t2 = plat::time_us();
             times.push(((t1 - t0) as f64 / 1e3, (t2 - t0) as f64 / 1e3, sh, hi, tris, texs));
+            parts.push(st.parts);
+            most_mesh = most_mesh.max(mb);
+            mesh_mb.push(mb as f64 / 1e6);
+            most_tex = most_tex.max(r.texture_count());
+            if sh > 0 || k % 30 == 0 {
+                let live = st.st.live();
+                most_live = most_live.max(live.len());
+                most_mem = most_mem.max(live.iter().filter_map(|id| st.st.cell(*id)).map(|c| c.memory_bytes() as u64).sum());
+            }
             // (pictures on the way out: the cells shown then, their textures all up)
             if let Some(off) = flight_off.as_mut() {
                 let every = (frames / 2) / shots.max(1);
@@ -339,7 +394,7 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
                     st.st.wait_loaded(30_000_000);
                     st.cs.wait_loaded(30_000_000);
                     for _ in 0..40 {
-                        st.frame(eye, &mut r, &mut s).map_err(e)?;
+                        let _ = st.frame(eye, &mut r, &mut s).map_err(e)?;
                     }
                     s.set_auto_exposure(None).map_err(e)?;
                     configure(&mut s, &q, &light(Daylight::Morning), ALL).map_err(e)?;
@@ -386,6 +441,23 @@ fn show(dev: &Device, world: &str, dir: &str, pack: &Pack, w: u32, h: u32, args:
             st.origin.rebases()
         ));
         out(&format!("  nach dem ersten Bild höchstens {worst_later:.2} ms, Bilder mit Texturen höchstens {worst_tex:.2} ms\n"));
+        // ((GAME2 before wave 5) the worst frame's parts, the meshes in a frame, the cells' memory)
+        if let Some(p) = parts.get(worst.0) {
+            out(&format!("  das schlechteste Bild: Streamer {:.2} ms, Kollision {:.2} ms, CellScene::apply {:.2} ms, CellScene::update {:.2} ms\n", p[0], p[1], p[2], p[3]));
+        }
+        let hide_worst = times.iter().zip(&parts).filter(|(t, _)| t.3 > 0).map(|(t, p)| (t.1, *p)).fold((0.0, [0.0; 4]), |a, b| if b.0 > a.0 { b } else { a });
+        out(&format!("  Bilder mit verworfenen Zellen höchstens {:.2} ms (Streamer {:.2}, Kollision {:.2}, apply {:.2}, update {:.2})\n", hide_worst.0, hide_worst.1[0], hide_worst.1[1], hide_worst.1[2], hide_worst.1[3]));
+        let over = |ms: f64| times.iter().skip(1).filter(|t| t.1 > ms).count();
+        // (the streaming's own time per frame: what the machine's other load touches least)
+        let mut strom: Vec<f64> = times.iter().skip(1).map(|t| t.0).collect();
+        strom.sort_by(|a, b| a.total_cmp(b));
+        let q = |v: &[f64], f: f64| v.get(((v.len() as f64 * f) as usize).min(v.len().saturating_sub(1))).copied().unwrap_or(0.0);
+        let with: Vec<(f64, f64)> = times.iter().zip(&mesh_mb).skip(1).filter(|(_, m)| **m > 0.0).map(|(t, m)| (t.0, *m)).collect();
+        let (ws, wm) = with.iter().fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
+        out(&format!("  das Nachladen je Bild: Median {:.2} ms, 95 % {:.2}, 99 % {:.2}, höchstens {:.2}; {} Bilder mit Meshes, im Mittel {:.2} ms bei {:.2} MB ({:.2} ms je MB)\n",
+            q(&strom, 0.5), q(&strom, 0.95), q(&strom, 0.99), q(&strom, 1.0), with.len(), ws / with.len().max(1) as f64, wm / with.len().max(1) as f64, if wm > 0.0 { ws / wm } else { 0.0 }));
+        out(&format!("  Meshes höchstens {:.1} MB in einem Bild; Bilder über 16,7 ms: {}, über 33,3 ms: {}; höchstens {most_live} Zellen geladen, ihr Speicher höchstens {:.0} MB, höchstens {most_tex} Texturen oben\n",
+            most_mesh as f64 / 1e6, over(16.667), over(33.333), most_mem as f64 / 1e6));
         out(&format!("  Texturen auf der GPU (BC7): {:.1} MB\n", r.texture_bytes() as f64 / 1e6));
     }
     if args.iter().any(|a| a == "--no-pictures") {
