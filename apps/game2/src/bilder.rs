@@ -120,12 +120,13 @@ impl Studio {
         let mut off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
         // every cell around the market, their textures up (in frames: laden() gives Frames offscreen)
         let fokus = s.orte.start.ort;
-        let n = welt.pack.cells.len() as u32;
         let t0 = plat::time_us();
         for k in 0..4000 {
             sz.streamen(fokus);
             off.frame(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
-            if sz.stats.cells >= n && sz.stats.waiting == 0 && sz.bereit(fokus, 200.0) {
+            // ((before wave 5, S22) every cell the streamer holds: in the quarter's world its four, in the whole town those
+            // around the start)
+            if sz.alles_da(fokus) {
                 out(&format!("  die Welt: {} Zellen gezeigt nach {} Bildern, {:.1} s\n", sz.stats.cells, k + 1, (plat::time_us() - t0) as f64 / 1e6));
                 break;
             }
@@ -320,8 +321,9 @@ pub fn test(c: &mut Ctx) {
             return;
         }
     };
-    let n = st.sz.welt.as_ref().map_or(0, |w| w.pack.cells.len() as u32);
-    c.check(st.sz.stats.cells == n && st.sz.stats.waiting == 0, || format!("{} von {n} Zellen gezeigt, {} warten", st.sz.stats.cells, st.sz.stats.waiting));
+    // ((before wave 5, S22) the cells the streamer holds: the quarter's four, or those of the whole town around the start)
+    let n = st.sz.zellen_geladen();
+    c.check(n > 0 && st.sz.stats.cells == n && st.sz.stats.waiting == 0, || format!("{} von {n} Zellen gezeigt, {} warten", st.sz.stats.cells, st.sz.stats.waiting));
     st.bild(Tageszeit::Morgen);
     let img = st.schuss(6);
     c.check(st.sz.stats.tuer_teile >= 5, || format!("{} Teile der Türflügel in ihrer Zelle gefunden", st.sz.stats.tuer_teile));

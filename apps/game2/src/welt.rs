@@ -5,6 +5,8 @@
 //   ordner()     where it is: --welt DIR, else game2-welt in the program's folder (welt.py links build/win/game2-welt and
 //                build/linux/game2-welt to the bake in build/game2-welt)
 //   Welt::laden  the pack and the three documents read and checked
+//   (before wave 5, S22) a world of the whole town (welt.py --stadt): its extent, where one walks and drives (grenze), the
+//                cells around the quarter a game without streaming takes (zellen_im_viertel)
 //   Innen        what the game takes from the workshop's model: its triangles in the market (the furniture's collision),
 //                the things to use by their parts' names (the bench, the drawer cabinet, the ledger) and the lamps' bulbs
 
@@ -13,7 +15,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game::cellfile::Pack;
+use game::cellfile::{Pack, PackCell};
 use game2_core::orte::Orte;
 use game2_core::welt::Nutzding;
 use physics::Vec3;
@@ -64,6 +66,82 @@ impl Welt {
     /// the cells' folder for lib/game's Streamer
     pub fn zellen(&self) -> String {
         format!("{}/welt", self.dir)
+    }
+
+    /// (before wave 5, S22) what the cells hold on the ground, [x0, z0, x1, z1]: every cell's square and its content (a cell
+    /// of the whole town holds what it owns, a courtyard may reach into the next square)
+    pub fn ausdehnung(&self) -> [f64; 4] {
+        let s = self.pack.cell_size;
+        let mut a = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+        for c in &self.pack.cells {
+            let (ox, oz) = (c.id.x as f64 * s, c.id.z as f64 * s);
+            let (lo, hi) = c.bounds;
+            a = [a[0].min(ox), a[1].min(oz), a[2].max(ox + s), a[3].max(oz + s)];
+            if lo[0] <= hi[0] && lo[2] <= hi[2] {
+                a = [a[0].min(ox + lo[0] as f64), a[1].min(oz + lo[2] as f64), a[2].max(ox + hi[0] as f64), a[3].max(oz + hi[2] as f64)];
+            }
+        }
+        a
+    }
+
+    /// (S22) the world is more than the market quarter (welt.py --stadt): one of its cells' squares lies outside the quarter's
+    /// bounds (orte.jfs: grenze)
+    pub fn ganze_stadt(&self, o: &Orte) -> bool {
+        let s = self.pack.cell_size;
+        let [x0, z0, x1, z1] = o.grenze;
+        self.pack.cells.iter().any(|c| {
+            let (ox, oz) = (c.id.x as f64 * s, c.id.z as f64 * s);
+            ox >= x1 || oz >= z1 || ox + s <= x0 || oz + s <= z0
+        })
+    }
+
+    /// (S22) where one walks and drives: in the quarter's world its bounds (orte.jfs: grenze), in the whole town what the cells
+    /// hold
+    pub fn grenze(&self, o: &Orte) -> [f64; 4] {
+        if self.ganze_stadt(o) { self.ausdehnung() } else { o.grenze }
+    }
+
+    /// (S22) the squares inside the world's extent that have no cell (between the town and its hamlet, around its edge):
+    /// [x0, z0, x1, z1] each.  The window puts a floor under them at the height of the ground plate (szene.rs: 30 cm under
+    /// the pavement), so a figure that walks off the town stands on what it sees there
+    pub fn luecken(&self) -> Vec<[f64; 4]> {
+        let s = self.pack.cell_size;
+        let a = self.ausdehnung();
+        // (the cells that touch the extent: floor of its lower ends, ceiling of its upper ones)
+        let unten = |x: f64| {
+            let q = (x / s) as i64;
+            if (q as f64) * s > x { q - 1 } else { q }
+        };
+        let (i0, k0, i1, k1) = (unten(a[0]), unten(a[1]), -unten(-a[2]), -unten(-a[3]));
+        let mut v = Vec::new();
+        for k in k0..k1 {
+            for i in i0..i1 {
+                if self.pack.cell(game::cells::CellId::new(i as i32, k as i32)).is_none() {
+                    v.push([i as f64 * s, k as f64 * s, (i + 1) as f64 * s, (k + 1) as f64 * s]);
+                }
+            }
+        }
+        v
+    }
+
+    /// (S22) the cells a game without streaming takes at once (the tests' play, the pictures, the measurement: szene.rs
+    /// zellen_laden): those whose content reaches within 8 m of the quarter's bounds, in the pack's order; in the quarter's
+    /// world each of its four
+    pub fn zellen_im_viertel(&self, o: &Orte) -> Vec<&PackCell> {
+        let s = self.pack.cell_size;
+        let r = 8.0;
+        let [x0, z0, x1, z1] = o.grenze;
+        self.pack
+            .cells
+            .iter()
+            .filter(|c| {
+                let (ox, oz) = (c.id.x as f64 * s, c.id.z as f64 * s);
+                let (lo, hi) = c.bounds;
+                // (an empty cell: its square)
+                let (a0, b0, a1, b1) = if lo[0] <= hi[0] && lo[2] <= hi[2] { (ox + lo[0] as f64, oz + lo[2] as f64, ox + hi[0] as f64, oz + hi[2] as f64) } else { (ox, oz, ox + s, oz + s) };
+                a0 < x1 + r && a1 > x0 - r && b0 < z1 + r && b1 > z0 - r
+            })
+            .collect()
     }
 }
 
