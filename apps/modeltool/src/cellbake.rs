@@ -16,6 +16,13 @@
 //   stay): several runs of a scene in parts (the town, block by block) make one world.  --nur-zellen X0,Z0,X1,Z1: only these
 //   cells are written (a block of the town also builds the ground of its neighbours' first metres, which those cells' own
 //   runs build whole).  The script's printed lines go to the console (the "Anker ..." lines of the town).
+//   (GAME2 before wave 5, S22: the whole town as one world) --eine-zelle X,Z: every primitive of the run goes into that cell,
+//   wherever its centre lies (a cell's run builds what the cell owns: a house by the middle of its front, its courtyard up
+//   to 25 m behind it reaches into the next cell; cut by centres, those parts were lost, as no other run builds them).
+//   --umgebung DATEI.jfs: a second script with the same parameters whose triangles count for the collision's active edges
+//   only and are not written (the neighbours' ground and rails: an edge on a cell's border stays flat, as in one mesh).
+//   Appending, the world's textures are found by their source too (quellen.txt beside the pack: per texture the hash of its
+//   levels and options and of its file): a texture whose source the world has is not encoded again.
 //
 // What goes where: every primitive of the scene's glTF except the skinned ones (figures are entities of the game, not
 // the world's) is an instance in the cell of its bounding box's centre, never cut (a house stays whole in one cell).  A
@@ -54,11 +61,13 @@ pub struct BakeOptions {
     pub compact: Option<CompactOptions>,
     /// (GAME2 round after wave 4) only the cells x0, z0 ..= x1, z1 are written; None: all
     pub only: Option<[i32; 4]>,
+    /// (GAME2 before wave 5) every primitive into this cell, wherever its centre lies; None: the cell of its centre
+    pub one_cell: Option<CellId>,
 }
 
 impl Default for BakeOptions {
     fn default() -> BakeOptions {
-        BakeOptions { cell: 128.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None }
+        BakeOptions { cell: 128.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None, one_cell: None }
     }
 }
 
@@ -66,6 +75,80 @@ impl Default for BakeOptions {
 pub struct Base<'a> {
     pub pack: Pack,
     pub texture: &'a mut dyn FnMut(&str) -> Option<Vec<u8>>,
+    /// (GAME2 before wave 5) what the world knows of its textures' sources (quellen.txt; empty: nothing)
+    pub sources: Sources,
+}
+
+/// (GAME2 before wave 5) a world's textures by their source: per texture name the hash of its file and, when known, the key of
+/// its source (its levels and the encoder's options, source_key).  A run's texture whose key the world has is that texture
+/// (the encoder is deterministic): it is not encoded again; a texture's file hash spares reading the world's files to
+/// compare
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Sources {
+    /// name -> (hash of the file, the source's key)
+    pub by_name: BTreeMap<String, (u64, Option<u128>)>,
+}
+
+/// the file of a world's sources beside its pack
+pub const SOURCES_FILE: &str = "quellen.txt";
+
+impl Sources {
+    /// the lines of quellen.txt: "NAME FILEHASH KEY" (hex; KEY "-" when unknown)
+    pub fn encode(&self) -> Vec<u8> {
+        let mut t = String::from("# modeltool --zellen: die Texturen der Welt nach ihrer Quelle (Name, Hash der Datei, Schlüssel der Stufen)\n");
+        for (n, (h, k)) in &self.by_name {
+            match k {
+                Some(k) => t.push_str(&format!("{n} {h:016x} {k:032x}\n")),
+                None => t.push_str(&format!("{n} {h:016x} -\n")),
+            }
+        }
+        t.into_bytes()
+    }
+
+    /// quellen.txt read (lines it does not understand are left out: the world's files are compared as before)
+    pub fn decode(b: &[u8]) -> Sources {
+        let mut s = Sources::default();
+        for l in String::from_utf8_lossy(b).lines() {
+            let w: Vec<&str> = l.split_whitespace().collect();
+            if w.len() != 3 || l.starts_with('#') || !name_ok(w[0]) {
+                continue;
+            }
+            let Ok(h) = u64::from_str_radix(w[1], 16) else { continue };
+            let k = u128::from_str_radix(w[2], 16).ok();
+            s.by_name.insert(String::from(w[0]), (h, k));
+        }
+        s
+    }
+
+    /// the world's texture of this source
+    fn name_of(&self, key: u128) -> Option<&str> {
+        self.by_name.iter().find(|(_, v)| v.1 == Some(key)).map(|(n, _)| n.as_str())
+    }
+}
+
+/// (GAME2 before wave 5) the key of a texture's source: its levels as add_texture would upload them, its colour space, its
+/// filter, the encoder's level (two FNV-1a hashes of 64 bits)
+fn source_key(levels: &[Vec<u8>], srgb: bool, nearest: bool, bc7: Option<u32>) -> u128 {
+    let mut a: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut b: u64 = 0x6c62_272e_07bb_0142;
+    let mut eat = |x: u8| {
+        a = (a ^ x as u64).wrapping_mul(0x0000_0100_0000_01b3);
+        b = (b ^ x as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(29);
+    };
+    eat(srgb as u8);
+    eat(nearest as u8);
+    for x in bc7.map_or(u32::MAX, |q| q).to_le_bytes() {
+        eat(x);
+    }
+    for l in levels {
+        for x in (l.len() as u64).to_le_bytes() {
+            eat(x);
+        }
+        for &x in l {
+            eat(x);
+        }
+    }
+    ((a as u128) << 64) | b as u128
 }
 
 /// what an appending bake did with the world it added to
@@ -97,6 +180,14 @@ pub struct BakeReport {
     pub total_us: u64,
     /// (GAME2 round after wave 4) cells left out by BakeOptions::only
     pub dropped: usize,
+    /// (GAME2 before wave 5) textures the world had by their source (not encoded again); the context's triangles (--umgebung:
+    /// for the active edges only)
+    pub textures_known: usize,
+    pub context_triangles: u64,
+    /// (GAME2 before wave 5) the collision's edges on the written cells' borders (both ends on a side of the square) and how
+    /// many of them are active (a figure can catch on them; with the neighbours' ground as context only real edges stay)
+    pub border_edges: u64,
+    pub border_active: u64,
 }
 
 /// a baked world: its pack, its cells' files and its textures' files (names without the folder)
@@ -110,6 +201,9 @@ pub struct Baked {
     /// (GAME2 round after wave 4) an appending bake: what it did with the world (the pack is the whole world's, the cells
     /// and textures the run's new files)
     pub appended: Option<Appended>,
+    /// (GAME2 before wave 5) the world's textures by their source after the bake (written as quellen.txt beside the pack, not
+    /// one of files(): the checksum is the world's files' alone)
+    pub sources: Sources,
 }
 
 impl Baked {
@@ -151,6 +245,10 @@ impl Baked {
             if !plat::write_file(&format!("{dir}/{p}"), &b) {
                 return Err(format!("kann {dir}/{p} nicht schreiben"));
             }
+        }
+        // ((GAME2 before wave 5) the textures' sources, for the next run appended to this world)
+        if !self.sources.by_name.is_empty() && !plat::write_file(&format!("{dir}/{SOURCES_FILE}"), &self.sources.encode()) {
+            return Err(format!("kann {dir}/{SOURCES_FILE} nicht schreiben"));
         }
         Ok(())
     }
@@ -264,8 +362,11 @@ fn fnv(b: &[u8]) -> u64 {
 /// (GAME2 round after wave 4) the run's textures and materials onto a world's: a texture with the same colour space and
 /// bytes as one of the world's is that one, else it is added (under a name of its own if the world has the name); a
 /// material equal to one of the world's after its textures are mapped is that one, else it is added -> the world's pack
-/// (without the run's cells yet), the map of the run's materials, the run's texture files that are new, the counts
-fn merge_into(base: &mut Base, pack: &Pack, textures: &[(String, Vec<u8>)]) -> Result<(Pack, Vec<u32>, Vec<(String, Vec<u8>)>, Appended), String> {
+/// (without the run's cells yet), the map of the run's materials, the run's texture files that are new, the counts, the map
+/// of the run's textures.
+/// ((GAME2 before wave 5) hint[k]: the world's texture the run's texture k is by its source (Base::sources; its bytes need
+/// not be there); a world texture whose file hash the sources name is read only when the hash is the run texture's)
+fn merge_into(base: &mut Base, pack: &Pack, textures: &[(String, Vec<u8>)], hint: &[Option<u32>]) -> Result<(Pack, Vec<u32>, Vec<(String, Vec<u8>)>, Appended, Vec<u32>), String> {
     let mut world = base.pack.clone();
     if world.cell_size != pack.cell_size {
         return Err(format!("die Welt hat Zellen zu {} m, dieser Lauf zu {} m", world.cell_size, pack.cell_size));
@@ -276,6 +377,11 @@ fn merge_into(base: &mut Base, pack: &Pack, textures: &[(String, Vec<u8>)]) -> R
     let mut tex_map = Vec::with_capacity(pack.textures.len());
     let mut files = Vec::new();
     for (k, t) in pack.textures.iter().enumerate() {
+        if let Some(j) = hint.get(k).copied().flatten().filter(|&j| world.textures.get(j as usize).is_some_and(|w| w.srgb == t.srgb)) {
+            tex_map.push(j);
+            ap.textures_same += 1;
+            continue;
+        }
         let bytes = &textures[k].1;
         let h = fnv(bytes);
         let mut found = None;
@@ -284,6 +390,10 @@ fn merge_into(base: &mut Base, pack: &Pack, textures: &[(String, Vec<u8>)]) -> R
                 continue;
             }
             if j < known.len() && known[j].is_none() {
+                // ((GAME2 before wave 5) another file hash: another texture, not read)
+                if base.sources.by_name.get(&wt.name).is_some_and(|&(wh, _)| wh != h) {
+                    continue;
+                }
                 let b = (base.texture)(&wt.name).ok_or_else(|| format!("die Textur {} der Welt fehlt", wt.name))?;
                 known[j] = Some((fnv(&b), b));
             }
@@ -339,11 +449,17 @@ fn merge_into(base: &mut Base, pack: &Pack, textures: &[(String, Vec<u8>)]) -> R
             }
         }
     }
-    Ok((world, mat_map, files, ap))
+    Ok((world, mat_map, files, ap, tex_map))
 }
 
 /// a glTF document's scene as a baked world, or (GAME2 round after wave 4) its cells added to the world `base`
-pub fn bake_doc_into(doc: &gltf::Document, o: &BakeOptions, mut base: Option<Base>) -> Result<Baked, String> {
+pub fn bake_doc_into(doc: &gltf::Document, o: &BakeOptions, base: Option<Base>) -> Result<Baked, String> {
+    bake_doc_with(doc, &[], o, base)
+}
+
+/// (GAME2 before wave 5) bake_doc_into with a context: triangles (positions in the scene's frame, indices) that count for the
+/// collision's active edges and are not written (the neighbours' ground of a cell baked on its own: modeltool --umgebung)
+pub fn bake_doc_with(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)], o: &BakeOptions, mut base: Option<Base>) -> Result<Baked, String> {
     let t0 = plat::time_us();
     let grid = Grid::new(o.cell).ok_or("die Größe der Zellen")?;
     let mut report = BakeReport::default();
@@ -393,8 +509,11 @@ pub fn bake_doc_into(doc: &gltf::Document, o: &BakeOptions, mut base: Option<Bas
     // glTF's default material for primitives without one (render3d::gltf::upload's: white, metallic)
     let default_material = pack.materials.len() as u32;
     let mut need_default = false;
-    // ---- the textures: render3d's levels, then BC7 or RGBA8 in KTX2
+    // ---- the textures: render3d's levels, then BC7 or RGBA8 in KTX2 ((GAME2 before wave 5) appending: one the world has by
+    // its source is that one, not encoded again: hint)
     let mut textures = Vec::with_capacity(keys.len());
+    let mut source_keys = Vec::with_capacity(keys.len());
+    let mut hint: Vec<Option<u32>> = Vec::with_capacity(keys.len());
     for (k, &(image, srgb, nearest)) in keys.iter().enumerate() {
         let im = &doc.images[image];
         let tm = plat::time_us();
@@ -406,6 +525,15 @@ pub fn bake_doc_into(doc: &gltf::Document, o: &BakeOptions, mut base: Option<Bas
         let size = 1u32 << size;
         let te = plat::time_us();
         report.mip_us += te - tm;
+        let key = source_key(&levels, srgb, nearest, o.bc7);
+        source_keys.push(key);
+        let known = base.as_ref().and_then(|b| b.sources.name_of(key).and_then(|n| b.pack.textures.iter().position(|t| t.name == n && t.srgb == srgb)));
+        hint.push(known.map(|j| j as u32));
+        if known.is_some() {
+            report.textures_known += 1;
+            textures.push((pack.textures[k].name.clone(), Vec::new()));
+            continue;
+        }
         let ktx = match o.bc7 {
             Some(q) => {
                 let mut blocks = Vec::with_capacity(levels.len());
@@ -455,7 +583,8 @@ pub fn bake_doc_into(doc: &gltf::Document, o: &BakeOptions, mut base: Option<Bas
             }
         }
         let centre = game::Vec3::new(0.5 * (lo[0] + hi[0]), 0.5 * (lo[1] + hi[1]), 0.5 * (lo[2] + hi[2]));
-        let id = grid.cell_of(centre);
+        // ((GAME2 before wave 5) --eine-zelle: what the run builds belongs to its cell)
+        let id = o.one_cell.unwrap_or_else(|| grid.cell_of(centre));
         let o3 = grid.origin(id).to_array();
         let b = cells.entry(id).or_insert_with(|| Building { data: CellData::new(id, o.cell), shared: BTreeMap::new(), coll_pos: Vec::new(), coll_idx: Vec::new(), coll_tri: Vec::new() });
         let material = match prim.material {
@@ -508,15 +637,33 @@ pub fn bake_doc_into(doc: &gltf::Document, o: &BakeOptions, mut base: Option<Bas
         d.metallic = 1.0;
         pack.materials.push(d);
     }
+    // ((GAME2 before wave 5) the run's textures' file hashes, before an appending bake keeps only the new files)
+    let file_hashes: Vec<Option<u64>> = textures.iter().zip(&hint).map(|((_, b), h)| h.is_none().then(|| fnv(b))).collect();
     // (GAME2 round after wave 4) into a world: its materials and textures, the run's mapped onto them
     let mut appended = None;
     let mut mat_map: Option<Vec<u32>> = None;
+    let mut tex_map: Vec<u32> = (0..textures.len() as u32).collect();
     if let Some(b) = base.as_mut() {
-        let (world, map, files, ap) = merge_into(b, &pack, &textures)?;
+        let (world, map, files, ap, tmap) = merge_into(b, &pack, &textures, &hint)?;
         pack = world;
         textures = files;
         mat_map = Some(map);
         appended = Some(ap);
+        tex_map = tmap;
+    }
+    // ((GAME2 before wave 5) the world's textures by their source: the world's, and each of the run's under its name there)
+    let mut sources = base.as_ref().map(|b| b.sources.clone()).unwrap_or_default();
+    for (k, &j) in tex_map.iter().enumerate() {
+        if let (Some(h), Some(t)) = (file_hashes[k], pack.textures.get(j as usize)) {
+            sources.by_name.insert(t.name.clone(), (h, Some(source_keys[k])));
+        }
+    }
+    // ((GAME2 before wave 5) the context's triangles after the scene's: they count for the edges, nothing of them is written)
+    for (p, ix) in context {
+        let wb = world_pos.len() as u32;
+        world_pos.extend_from_slice(p);
+        world_idx.extend(ix.iter().map(|&v| wb + v));
+        report.context_triangles += (ix.len() / 3) as u64;
     }
     // ---- the active edges over the whole scene, then each cell's collision mesh welded
     let flags = physics::active_edge_flags(&world_pos, &world_idx, physics::ACTIVE_EDGE_COS).map_err(|e| format!("die Kollision: {e:?}"))?;
@@ -536,6 +683,22 @@ pub fn bake_doc_into(doc: &gltf::Document, o: &BakeOptions, mut base: Option<Bas
             let (positions, indices) = weld(&b.coll_pos, &b.coll_idx);
             let f: Vec<u8> = b.coll_tri.iter().map(|&t| flags[t as usize]).collect();
             report.collision_triangles += (indices.len() / 3) as u64;
+            // ((GAME2 before wave 5) the edges on the square's border, and the active ones among them)
+            let side = o.cell as f32;
+            let on = |a: [f32; 3], b: [f32; 3]| {
+                let at = |v: f32, w: f32| (v - w).abs() < 1e-3;
+                (at(a[0], 0.0) && at(b[0], 0.0)) || (at(a[0], side) && at(b[0], side)) || (at(a[2], 0.0) && at(b[2], 0.0)) || (at(a[2], side) && at(b[2], side))
+            };
+            for (t, tri) in indices.chunks_exact(3).enumerate() {
+                for e in 0..3 {
+                    if on(positions[tri[e] as usize], positions[tri[(e + 1) % 3] as usize]) {
+                        report.border_edges += 1;
+                        if f[t] & ((1u8 << e) | (8u8 << e)) != 0 {
+                            report.border_active += 1;
+                        }
+                    }
+                }
+            }
             b.data.colliders.push(CellCollider { pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], layers: 1, shape: ColliderShape::Mesh { positions, indices, flags: f } });
         }
         if let Some(map) = &mat_map {
@@ -562,7 +725,7 @@ pub fn bake_doc_into(doc: &gltf::Document, o: &BakeOptions, mut base: Option<Bas
         out_cells.push((id, bytes));
     }
     report.total_us = plat::time_us() - t0;
-    Ok(Baked { pack, cells: out_cells, lods: out_lods, textures, report, appended })
+    Ok(Baked { pack, cells: out_cells, lods: out_lods, textures, report, appended, sources })
 }
 
 /// (GAME2 wave 4b) a cell's meshes with levels of detail (gruppen::levels_of: geom::simplify to errors of 1 to 40 cm, measured,
@@ -713,7 +876,7 @@ pub fn bake_terrain_as(hf: &geom::height::Heightfield, region: [i32; 4], cell: f
     pack.cells.sort_by_key(|c| c.id);
     cells.sort_by_key(|c| c.0);
     report.total_us = plat::time_us() - t0;
-    Ok(Baked { pack, cells, lods: Vec::new(), textures: Vec::new(), report, appended: None })
+    Ok(Baked { pack, cells, lods: Vec::new(), textures: Vec::new(), report, appended: None, sources: Sources::default() })
 }
 
 /// the style sample's scene (built in) as a glTF document, with textures of `tex` texels
@@ -832,6 +995,16 @@ fn summary(b: &Baked, dir: &str) -> String {
     if r.dropped > 0 {
         t.push_str(&format!("  {} Zellen außerhalb von --nur-zellen nicht geschrieben\n", r.dropped));
     }
+    // ((GAME2 before wave 5) the context and the textures the world had by their source)
+    if r.context_triangles > 0 {
+        t.push_str(&format!("  Umgebung: {} Dreiecke nur für die Kanten der Kollision\n", r.context_triangles));
+    }
+    if r.textures_known > 0 {
+        t.push_str(&format!("  {} Texturen hatte die Welt schon nach ihrer Quelle (nicht kodiert)\n", r.textures_known));
+    }
+    if r.border_edges > 0 {
+        t.push_str(&format!("  Kanten der Kollision auf den Grenzen der Zellen: {} aktiv von {}\n", r.border_active, r.border_edges));
+    }
     if let Some(a) = &b.appended {
         t.push_str(&format!(
             "  angehängt: {} Zellen neu, {} ersetzt; die Welt hat jetzt {} Zellen, {} Materialien ({} gleich, {} neu), {} Texturen ({} gleich, {} neu)\n",
@@ -885,11 +1058,24 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
         }
         None => None,
     };
+    // ((GAME2 before wave 5) --eine-zelle X,Z: every primitive into that cell)
+    let one_cell = match arg(args, "--eine-zelle") {
+        Some(r) => {
+            let v: Vec<i32> = r.split(',').filter_map(|x| x.trim().parse::<i32>().ok()).collect();
+            if v.len() != 2 {
+                out("modeltool: --eine-zelle X,Z (die Zelle, in die alles des Laufs kommt)\n");
+                return 2;
+            }
+            Some(CellId::new(v[0], v[1]))
+        }
+        None => None,
+    };
     let dir_t = String::from(dir.trim_end_matches(['/', '\\']));
     let mut read_tex = |n: &str| plat::read_file(&format!("{dir_t}/{}", texture_path(n)));
+    let sources = plat::read_file(&format!("{dir_t}/{SOURCES_FILE}")).map(|b| Sources::decode(&b)).unwrap_or_default();
     let base = if append {
         match plat::read_file(&format!("{dir_t}/world.pack")).map(|b| Pack::decode(&b)) {
-            Some(Ok(p)) => Some(Base { pack: p, texture: &mut read_tex }),
+            Some(Ok(p)) => Some(Base { pack: p, texture: &mut read_tex, sources }),
             Some(Err(e)) => {
                 out(&format!("modeltool: {dir_t}/world.pack: {e}\n"));
                 return 2;
@@ -939,7 +1125,7 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
                 i += 2;
                 continue;
             }
-            if matches!(a.as_str(), "--zellen" | "--zelle" | "--tex" | "--bc7" | "--region" | "--bc7-messen" | "--zellformat" | "--normalen" | "--zstd" | "--nur-zellen") {
+            if matches!(a.as_str(), "--zellen" | "--zelle" | "--tex" | "--bc7" | "--region" | "--bc7-messen" | "--zellformat" | "--normalen" | "--zstd" | "--nur-zellen" | "--eine-zelle" | "--umgebung") {
                 i += 2;
                 continue;
             }
@@ -993,7 +1179,29 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
             out(&measure_bc7(&doc, step.parse::<usize>().unwrap_or(1)));
             return 0;
         }
-        bake_doc_into(&doc, &BakeOptions { cell, bc7, lods: args.iter().any(|a| a == "--stufen"), compact, only }, base)
+        // ((GAME2 before wave 5) --umgebung DATEI.jfs: its triangles with the same parameters, for the edges only)
+        let mut context: Vec<(Vec<[f32; 3]>, Vec<u32>)> = Vec::new();
+        if let Some(u) = arg(args, "--umgebung") {
+            let u = u.replace('\\', "/");
+            let Some(src) = plat::read_file(&u).and_then(|b| String::from_utf8(b).ok()) else {
+                out(&format!("modeltool: kann {u} nicht lesen\n"));
+                return 2;
+            };
+            let udir = crate::run::script_dir(&u);
+            let mut uloader = |p: &str| crate::run::file_loader(&udir, p);
+            let tu = plat::time_us();
+            let run = crate::run::run_script(&u, &src, &params, &mut uloader);
+            if !run.ok() {
+                let p = run.problems.first().map(|p| format!("{}:{}: {}", p.file, p.line, p.message)).unwrap_or_default();
+                out(&format!("modeltool: {u}: {p}\n"));
+                return 1;
+            }
+            for p in &run.model.parts {
+                context.push((p.mesh.positions_f32(), p.mesh.indices.clone()));
+            }
+            out(&format!("{u}: die Umgebung ({} Teile) in {:.1} s\n", context.len(), (plat::time_us() - tu) as f64 / 1e6));
+        }
+        bake_doc_with(&doc, &context, &BakeOptions { cell, bc7, lods: args.iter().any(|a| a == "--stufen"), compact, only, one_cell }, base)
     };
     let baked = match baked {
         Ok(b) => b,
@@ -1022,7 +1230,7 @@ pub fn tests(c: &mut crate::selftest::Ctx) {
             return;
         }
     };
-    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: None, only: None };
+    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: None, only: None, one_cell: None };
     let (a, b) = match (bake_doc(&doc, &o), bake_doc(&doc, &o)) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(e), _) | (_, Err(e)) => {
@@ -1153,7 +1361,7 @@ pub fn tests(c: &mut crate::selftest::Ctx) {
 /// same scene again into its world changes nothing but the cells' files (every texture and material found by its content);
 /// the scene with textures of another size beside it adds every texture under a name of its own and every material
 fn tests_v2(c: &mut crate::selftest::Ctx, doc: &gltf::Document, v1: &Baked) {
-    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None };
+    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None, one_cell: None };
     let (a, b) = match (bake_doc(doc, &o), bake_doc(doc, &o)) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(e), _) | (_, Err(e)) => {
@@ -1208,7 +1416,7 @@ fn tests_v2(c: &mut crate::selftest::Ctx, doc: &gltf::Document, v1: &Baked) {
     // appending: the same scene into its own world
     let texs: Vec<(String, Vec<u8>)> = a.textures.clone();
     let mut read = |n: &str| texs.iter().find(|t| t.0 == n).map(|t| t.1.clone());
-    match bake_doc_into(doc, &o, Some(Base { pack: a.pack.clone(), texture: &mut read })) {
+    match bake_doc_into(doc, &o, Some(Base { pack: a.pack.clone(), texture: &mut read, sources: Sources::default() })) {
         Ok(r) => {
             let ap = r.appended.clone().unwrap_or_default();
             c.check(ap.new_cells == 0 && ap.replaced == a.cells.len() && ap.textures_new == 0 && ap.materials_new == 0 && r.textures.is_empty(),
@@ -1217,6 +1425,35 @@ fn tests_v2(c: &mut crate::selftest::Ctx, doc: &gltf::Document, v1: &Baked) {
         }
         Err(e) => {
             c.check(false, || format!("append: {e}"));
+        }
+    }
+    // (GAME2 before wave 5) the textures' sources: written and read back; the same scene into its world with them encodes
+    // nothing and gives the same world
+    c.check(Sources::decode(&a.sources.encode()) == a.sources && a.sources.by_name.len() == a.pack.textures.len() && a.sources.by_name.values().all(|v| v.1.is_some()),
+            || format!("the sources of a bake: {} of {} textures", a.sources.by_name.len(), a.pack.textures.len()));
+    let mut read = |n: &str| texs.iter().find(|t| t.0 == n).map(|t| t.1.clone());
+    match bake_doc_into(doc, &o, Some(Base { pack: a.pack.clone(), texture: &mut read, sources: a.sources.clone() })) {
+        Ok(r) => {
+            c.check(r.report.textures_known == a.pack.textures.len() && r.pack == a.pack && r.cells == a.cells && r.textures.is_empty() && r.sources == a.sources,
+                    || format!("the scene into its world by the textures' sources: {} known of {}", r.report.textures_known, a.pack.textures.len()));
+        }
+        Err(e) => {
+            c.check(false, || format!("append with sources: {e}"));
+        }
+    }
+    // (GAME2 before wave 5) --eine-zelle: every primitive in that cell; a context far away changes no edge
+    let one = BakeOptions { one_cell: Some(CellId::new(0, 0)), ..o };
+    let far = [(vec![[1.0e4f32, 0.0, 1.0e4], [1.0e4 + 1.0, 0.0, 1.0e4], [1.0e4, 0.0, 1.0e4 + 1.0]], vec![0u32, 2, 1])];
+    match (bake_doc(doc, &one), bake_doc_with(doc, &far, &one, None)) {
+        (Ok(r), Ok(rc)) => {
+            let counts = r.pack.cells.first().map(|p| p.counts);
+            c.check(r.cells.len() == 1 && r.cells[0].0 == CellId::new(0, 0) && r.report.instances == a.report.instances && r.report.triangles == a.report.triangles
+                        && counts.is_some_and(|k| k.instances as usize == a.report.instances),
+                    || format!("one cell: {} cells, {} of {} instances", r.cells.len(), r.report.instances, a.report.instances));
+            c.check(rc.cells == r.cells && rc.report.context_triangles == 1, || String::from("a context far away changed the cell"));
+        }
+        (Err(e), _) | (_, Err(e)) => {
+            c.check(false, || format!("one cell: {e}"));
         }
     }
     // the scene with textures of 32 texels beside it (another run, other texels under the same names)
@@ -1228,7 +1465,7 @@ fn tests_v2(c: &mut crate::selftest::Ctx, doc: &gltf::Document, v1: &Baked) {
         }
     };
     let mut read = |n: &str| texs.iter().find(|t| t.0 == n).map(|t| t.1.clone());
-    match bake_doc_into(&doc32, &o, Some(Base { pack: a.pack.clone(), texture: &mut read })) {
+    match bake_doc_into(&doc32, &o, Some(Base { pack: a.pack.clone(), texture: &mut read, sources: Sources::default() })) {
         Ok(r) => {
             let ap = r.appended.clone().unwrap_or_default();
             let nt = a.pack.textures.len();
