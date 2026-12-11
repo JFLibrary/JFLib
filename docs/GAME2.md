@@ -2374,3 +2374,10 @@ das: mehrere Pools je Art oder Pools, die nur zum Teil gebunden werden. Die 42 B
 schneller und 1,7 GB weniger auf der GPU, ein Sockel fehlt mit ihnen in 50 bis 60 m); die Bretter in der Webergasse (zwei
 Flächen fast in einer Ebene, für eine Runde der Häuser); weitere Schilder am Bahnhof; die ganze Stadt auf Geräten mit kleinen
 Speicherpuffern (oben).
+
+**Volle Testreihe** auf f6a340f8e (Windows und Linux, 83 min): 1644 von 1651 Skripten, 702 Unit-Tests; `build_rs.py check`
+(Regeln und Clippy für win, linux, linux glibc), `tools/gendoc.py --check` und `cargo check -p jflib` für Windows, Linux,
+wasm32 und Android mit und ohne `std` grün; `api-diff` mit denselben 115 Brüchen wie vorher (keiner aus game, game_render3d
+oder render3d). Die Fehler: jfWord `rich_fields` und `rich_field_remove` (Windows und Linux) und fonttest `selftest` (beide),
+bekannt; neu `render2dtest/window.uis` unter Linux (1904 Pixel anders zwischen Fenster und Offscreen), auch allein und genauso
+auf origin/main 318dc7681: die Umgebung in WSL (seit gestern libc6 und libxi6 erneuert), nicht diese Runde.
