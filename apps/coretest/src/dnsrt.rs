@@ -513,6 +513,89 @@ fn encrypted(t: &mut T, p: &crate::tlst::Pki, plain: SocketAddr) {
     t.check("DoH: an answer other than 200 does not count", lost.lookup("count7.test", wire::TYPE_TXT).is_err());
     t.eq("DoH: no fallback to the plain server", seen("count7.test") - l0, 0);
     t.check("Server::https: only https URLs", Server::https("http://dns.example/dns-query").is_none() && Server::https("https://dns.example/dns-query").is_some());
+    // an HTTP/2 server that refuses every stream of the first connection (REFUSED_STREAM, the
+    // connection left usable) and answers on another: the query asked again goes on a new
+    // connection, not the refusing one the pool would give
+    let refuser = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0));
+    if refuser.is_err() {
+        t.check("DoH: the refusing server's listener", false);
+    }
+    if let Ok(l) = refuser {
+        let h2_port = l.local_addr().map(|a| a.port).unwrap_or(0);
+        let conns = Arc::new(AtomicU32::new(0));
+        let c2 = conns.clone();
+        // the first connection's worker wrote its REFUSED_STREAM out
+        let refused = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let r2 = refused.clone();
+        let mut scfg = netio::tls::ServerConfig::new(p.server.clone());
+        scfg.alpn = vec![String::from("h2")];
+        let acceptor = plat::thread_spawn(64 * 1024, Box::new(move || {
+            let mut workers = Vec::new();
+            while let Ok(Some((tcp, _))) = l.accept_timeout(3000) {
+                let k = c2.fetch_add(1, Ordering::SeqCst);
+                let scfg = scfg.clone();
+                let r3 = r2.clone();
+                workers.push(plat::thread_spawn(256 * 1024, Box::new(move || {
+                    let Ok(s) = netio::tls::accept(Box::new(tcp), scfg) else { return };
+                    let mut core = netpkt::h2::Conn::server(netpkt::h2::Config::default());
+                    let mut bodies: alloc::collections::BTreeMap<u32, Vec<u8>> = alloc::collections::BTreeMap::new();
+                    let mut buf = vec![0u8; 16 * 1024];
+                    let t0 = plat::time_us();
+                    let mut owed = false;
+                    while plat::time_us() - t0 < 3_000_000 {
+                        if netio::Stream::write_all(&s, &core.take_out()).is_err() {
+                            break;
+                        }
+                        if owed {
+                            r3.store(true, Ordering::SeqCst);
+                        }
+                        netio::Stream::set_timeouts(&s, Some(50), None);
+                        match netio::Stream::read(&s, &mut buf) {
+                            Ok(0) => break,
+                            Ok(n) => core.push(&buf[..n]),
+                            Err(e) if e.kind == NetErrorKind::TimedOut => continue,
+                            Err(_) => break,
+                        }
+                        for e in core.take_events() {
+                            match e {
+                                netpkt::h2::Event::Headers { stream, .. } if k == 0 => {
+                                    core.reset(stream, netpkt::h2::REFUSED_STREAM);
+                                    owed = true;
+                                }
+                                netpkt::h2::Event::Data { stream, data, end } => {
+                                    bodies.entry(stream).or_default().extend_from_slice(&data);
+                                    if end {
+                                        let a = reply(&bodies.remove(&stream).unwrap_or_default(), Via::Https, false).unwrap_or_default();
+                                        let len = format!("{}", a.len());
+                                        core.respond(stream, &[netpkt::hpack::Field::new(b":status", b"200"), netpkt::hpack::Field::new(b"content-type", b"application/dns-message"), netpkt::hpack::Field::new(b"content-length", len.as_bytes())], false);
+                                        core.send(stream, &a);
+                                        core.end(stream);
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                })));
+                // the second connection is the last this test makes
+                if k >= 1 {
+                    break;
+                }
+            }
+            for w in workers.into_iter().flatten() {
+                w.join();
+            }
+        }));
+        let tls = ClientConfig { alpn: vec![String::from("h2")], ..ClientConfig::new(anchors(), "localhost") };
+        let url = Url { scheme: String::from("https"), host: String::from("localhost"), port: h2_port, target: String::from("/dns-query") };
+        let r = Resolver::new(Config { secure: vec![Server::Https { url, addrs: Vec::new(), tls }], timeout_ms: 2000, attempts: 1, ..Config::default() }).with_cache(0);
+        let got = texts(&r.lookup("mx.test", wire::TYPE_MX));
+        drop(r);
+        if let Some(a) = acceptor {
+            a.join();
+        }
+        t.check(&format!("DoH: a stream refused on a pooled HTTP/2 connection: asked again on a new one ({got:?}, {} connections, refused {})", conns.load(Ordering::SeqCst), refused.load(Ordering::SeqCst)), got == Ok(vec![String::from("10 mail.test")]) && conns.load(Ordering::SeqCst) == 2 && refused.load(Ordering::SeqCst));
+    }
     // Server::Https built by hand with an http URL: refused before anything is sent
     if let Ok(l) = TcpListener::bind(&SocketAddr::new(IpAddr::LOCALHOST_V4, 0)) {
         let plain_port = l.local_addr().map(|a| a.port).unwrap_or(0);

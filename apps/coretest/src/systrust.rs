@@ -290,11 +290,16 @@ fn android_bundle(t: &mut T) {
 /// Sectigo's): the first one reached whose system's path ends in such a root counts
 const PUBLIC: [&str; 3] = ["badssl.com", "www.google.com", "github.com"];
 
-/// the chain a public server sends (leaf first), through a handshake with this trust; three
+/// the chain a public server sends (leaf first), through a handshake with this trust; four
 /// tries (a network that drops a connection now and then)
 fn sent_chain(host: &str, trust: &Trust) -> Result<Vec<Cert>, String> {
     let mut last = String::new();
-    for _ in 0..3 {
+    for attempt in 0..4u32 {
+        // a public server resets a burst of connections from CI runners now and then
+        // (badssl.com): the next attempt after a pause, longer each time (1, 2, 3 s)
+        if attempt > 0 {
+            plat::sleep_ms(1000 * attempt);
+        }
         let tcp = netio::dns::resolve(host, 443).and_then(|a| plat::net::TcpStream::connect_any(&a, 5000));
         let tcp = match tcp {
             Ok(s) => s,

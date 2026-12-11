@@ -1,5 +1,6 @@
-// server -- a blocking HTTP/1.1 server: one accept thread, a pool of worker threads, each
-// worker serves one connection at a time (keep-alive, pipelined requests in order)
+// server -- a blocking HTTP/1.1 and HTTP/2 server: one accept thread, a pool of worker threads,
+// each worker serves one connection at a time (keep-alive, pipelined requests in order; HTTP/2
+// when TLS agreed on h2 or a plain connection begins with its preface: crate::h2::serve)
 //
 //   Server::start(&addr, ServerConfig, handler) -> NetResult<Server>
 //   Server::start_with(.., Some(wrap))   wrap turns an accepted TcpStream into the Stream HTTP
@@ -161,6 +162,7 @@ fn worker(rx: Queue, cfg: ServerConfig, handler: Handler, wrap: Option<Wrap>, st
         let next = rx.lock().recv();
         let Some((tcp, peer)) = next else { return };
         let _ = tcp.set_nodelay(true);
+        let plain = wrap.is_none();
         let (stream, id): (Box<dyn Stream>, Option<String>) = match &wrap {
             Some(w) => {
                 tcp.set_read_timeout(Some(cfg.read_ms));
@@ -172,7 +174,12 @@ fn worker(rx: Queue, cfg: ServerConfig, handler: Handler, wrap: Option<Wrap>, st
             }
             None => (Box::new(tcp), None),
         };
-        if let Some((up, buffered)) = serve(&*stream, peer, id, &cfg, &handler, &stop) {
+        // HTTP/2 when TLS agreed on it (RFC 9113 3.2)
+        if stream.alpn().as_deref() == Some("h2") {
+            crate::h2::serve(&*stream, peer, id, &cfg, &handler, &stop, &[]);
+            continue;
+        }
+        if let Some((up, buffered)) = serve(&*stream, peer, id, &cfg, &handler, &stop, plain) {
             stream.set_timeouts(None, None);
             spawn_upgrade(&upgrades, up, Upgraded { stream, buffered, peer: Some(peer), stop: stop.clone() });
         }
@@ -214,7 +221,7 @@ fn linger(s: &dyn Stream, stop: &AtomicBool) {
 
 /// serve the requests of one connection -> an upgrade that takes it over (101 + Body::Upgrade),
 /// with the bytes read after its request
-fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool) -> Option<(Upgrade, Vec<u8>)> {
+fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool, plain: bool) -> Option<(Upgrade, Vec<u8>)> {
     let mut rd = Reader::new(s);
     for n in 0..cfg.max_requests {
         if n > 0 && !rd.has_buffered() {
@@ -249,6 +256,14 @@ fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfi
             Err(ReadError::HeadTooLarge) => return error(s, 431, stop),
             Err(_) => return error(s, 400, stop),
         };
+        // a plain connection that begins with HTTP/2's preface: HTTP/2 with prior knowledge
+        // (RFC 9113 3.3); its "SM" and frames are in the reader's buffer
+        if plain && n == 0 && start == "PRI * HTTP/2.0" && headers.0.is_empty() {
+            let mut first = b"PRI * HTTP/2.0\r\n\r\n".to_vec();
+            first.extend(rd.take_buffered());
+            crate::h2::serve(s, peer, id, cfg, handler, stop, &first);
+            return None;
+        }
         let mut parts = start.split(' ');
         let (Some(method), Some(target), Some(version), None) = (parts.next(), parts.next(), parts.next(), parts.next()) else {
             return error(s, 400, stop);

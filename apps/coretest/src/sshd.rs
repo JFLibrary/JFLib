@@ -376,7 +376,7 @@ pub fn run(t: &mut T) {
     };
     let rsa = ssh::KeyPair::rsa(2048, &mut rnd).expect("rsa");
     let logins = Arc::new(Logins { keys: alloc::vec![blob_of(KEY_PUB).unwrap_or_default(), e256.blob(), rsa.blob()] });
-    let port = spawn(22, logins);
+    let port = spawn(24, logins);
     t.check("test server", port != 0);
     let host_fp = ssh::fingerprint(&W::default().str("ssh-ed25519").bytes(&host_key().public).0);
 
@@ -684,6 +684,51 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         },
         Err(e) => t.check(&format!("a slow socket: {}", e), false),
     }
+    // write_now on a channel: taken at once and echoed, nothing past the write deadline, an error after eof
+    match flaky().map(|(c, _)| c).and_then(|mut c| c.auth_password(USER, PASSWORD).and_then(|_| c.session(None, Run::Shell)).map(|ch| (c, ch))) {
+        Ok((_c, ch)) => {
+            let _ = read_until(&ch, b"sshd> ");
+            let st: &dyn Stream = &ch;
+            let first = st.write_now(b"jetzt\n");
+            let back = read_until(&ch, b"jetzt\n");
+            st.set_write_deadline(Some(plat::time_us()));
+            let late = st.write_now(b"x");
+            st.set_write_deadline(None);
+            ch.eof();
+            let after = st.write_now(b"x");
+            t.check(&format!("a channel's write_now: {first:?}, past the deadline {late:?}, after eof {:?}", after.as_ref().map(|r| r.is_err())), first == Some(Ok(6)) && back == b"jetzt\n" && late == Some(Ok(0)) && matches!(after, Some(Err(_))));
+        }
+        Err(e) => t.check(&format!("a channel's write_now: {}", e), false),
+    }
+    // ... to a program that reads nothing: no more than 256 KiB wait for its window, whatever one call brings,
+    // and what it said it took beside another thread's eof is what the program got
+    write_now_bounds(t, &flaky);
+    // the same socket under a write deadline: the write ends by it whatever the write time is, one
+    // that begins after it takes nothing, and without it writes go on as before
+    match flaky() {
+        Ok((mut c, k)) => match c.auth_password(USER, PASSWORD).and_then(|_| c.session(None, Run::Shell)) {
+            Ok(ch) => {
+                let _ = read_until(&ch, b"sshd> ");
+                let st: &dyn Stream = &ch;
+                st.set_timeouts(Some(5000), Some(5000));
+                k.trickle.store(true, Ordering::Relaxed);
+                let t0 = plat::time_us();
+                st.set_write_deadline(Some(t0 + 200_000));
+                let r = st.write_all(&alloc::vec![b'a'; 200_000]);
+                let took = (plat::time_us() - t0) / 1000;
+                let late = st.write_all(b"zu spaet");
+                k.trickle.store(false, Ordering::Relaxed);
+                st.set_write_deadline(None);
+                let ok = st.write_all(b"\nweiter\n").is_ok();
+                let mut want = alloc::vec![b'a'; 200_000];
+                want.extend_from_slice(b"\nweiter\n");
+                let back = read_until(&ch, b"weiter\n");
+                t.check(&format!("a write deadline of 200 ms on that socket (a write time of 5 s): TimedOut after {took} ms, a write after it takes nothing, without it the next goes on ({} of {} bytes back)", back.len(), want.len()), is_timeout(&r) && (150..1500).contains(&took) && is_timeout(&late) && ok && back == want);
+            }
+            Err(e) => t.check(&format!("a write deadline: {}", e), false),
+        },
+        Err(e) => t.check(&format!("a write deadline: {}", e), false),
+    }
     // shutdown on a channel whose write waits (the socket takes nothing): the write gives up at
     // once (an SSH connection through the channel ends its writer so)
     match flaky() {
@@ -730,6 +775,116 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         }
         Err(e) => t.check(&format!("a stuck write: {}", e), false),
     }
+}
+
+/// a channel's write_now takes no more than fits (a window of 2 MiB, then 256 KiB that wait for it), however much a
+/// call brings, then nothing; and all it said it took reaches the program, also where another thread ends the
+/// input meanwhile
+fn write_now_bounds(t: &mut T, flaky: &dyn Fn() -> Result<(Client, Arc<Knobs>), SshError>) {
+    use ssh::Run;
+    // (the program says how many bytes came)
+    let exec = |c: &Client| c.session(None, Run::Exec(String::from("sha256")));
+    match flaky() {
+        Ok((mut c, k)) => match c.auth_password(USER, PASSWORD).and_then(|_| exec(&c)) {
+            Ok(ch) => {
+                let st: &dyn Stream = &ch;
+                k.stall.store(true, Ordering::Relaxed);
+                let part = alloc::vec![b'a'; 3 << 20];
+                // (100 calls at most: one that always takes something ends with the last count, no Ok(0))
+                let (mut taken, mut last) = (Vec::new(), None);
+                while taken.len() < 100 {
+                    last = st.write_now(&part);
+                    match last {
+                        Some(Ok(n @ 1..)) => taken.push(n),
+                        _ => break,
+                    }
+                }
+                let (all, most) = (taken.iter().sum::<usize>(), taken.iter().max().copied().unwrap_or(0));
+                t.check(&format!("a channel's write_now with a socket that stalls: {all} bytes in {} calls of {most} at most, then {last:?}", taken.len()), last == Some(Ok(0)) && all == (2 << 20) + (256 << 10) && most == 256 << 10);
+            }
+            Err(e) => t.check(&format!("write_now with a socket that stalls: {}", e), false),
+        },
+        Err(e) => t.check(&format!("write_now with a socket that stalls: {}", e), false),
+    }
+    let Ok((mut c, _)) = flaky() else { return t.check("write_now beside an eof: connect", false) };
+    let login = c.auth_password(USER, PASSWORD).is_ok();
+    // Each round: the writer has had a first call succeed and waits; both go on together, the writer call after
+    // call until one is refused, the eof a little later each round.  A round counts as one of both at once when
+    // the eof's call and one of the writer's last two (the last that took bytes, the refused one) overlap, from
+    // its beginning to its end; rounds until 150 did (the system may run one after the other)
+    let (mut runs, mut at_once, mut bad) = (0u32, 0, None);
+    while runs < 500 && at_once < 150 && bad.is_none() {
+        let Ok(ch) = exec(&c) else {
+            bad = Some((false, None, None));
+            break;
+        };
+        let ch = Arc::new(ch);
+        let (ready, go) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        // (the bytes taken, when the last call that took some and the refused one began and ended)
+        let seen = Arc::new(plat::sync::Mutex::new(None));
+        let (c2, r2, g2, s2) = (ch.clone(), ready.clone(), go.clone(), seen.clone());
+        let w = plat::thread_spawn(0, Box::new(move || {
+            let mut taken = match Stream::write_now(&*c2, &[b'x'; 10]) {
+                Some(Ok(n @ 1..)) => n,
+                _ => return,
+            };
+            r2.store(true, Ordering::SeqCst);
+            let t0 = plat::time_us();
+            while !g2.load(Ordering::SeqCst) && plat::time_us() - t0 < 5_000_000 {
+                core::hint::spin_loop();
+            }
+            let mut last = (0, 0);
+            while plat::time_us() - t0 < 5_000_000 {
+                let from = plat::time_us();
+                let r = Stream::write_now(&*c2, &[b'x'; 10]);
+                let to = plat::time_us();
+                match r {
+                    // (a call that took nothing is no call that took bytes)
+                    Some(Ok(0)) => {}
+                    Some(Ok(n)) => (taken, last) = (taken + n, (from, to)),
+                    _ => {
+                        *s2.lock() = Some((taken, last, (from, to)));
+                        return;
+                    }
+                }
+            }
+        }));
+        // (no thread: nothing to wait for)
+        let Some(w) = w else {
+            bad = Some((false, None, None));
+            break;
+        };
+        let t0 = plat::time_us();
+        while !ready.load(Ordering::SeqCst) && plat::time_us() - t0 < 5_000_000 {
+            core::hint::spin_loop();
+        }
+        let first = ready.load(Ordering::SeqCst);
+        go.store(true, Ordering::SeqCst);
+        let t0 = plat::time_us();
+        while plat::time_us() - t0 < (runs % 40) as u64 * 3 {
+            core::hint::spin_loop();
+        }
+        let from = plat::time_us();
+        ch.eof();
+        let to = plat::time_us();
+        w.join();
+        let got = String::from_utf8_lossy(&read_until(&ch, b"\n")).trim().rsplit(' ').next().and_then(|n| n.parse::<usize>().ok());
+        runs += 1;
+        let seen = *seen.lock();
+        match seen {
+            Some((taken, last, refused)) if first && got == Some(taken) => {
+                let meets = |(a, b): (u64, u64)| a <= to && b >= from;
+                at_once += (meets(last) || meets(refused)) as u32;
+            }
+            _ => bad = Some((first, seen.map(|s| s.0), got)),
+        }
+    }
+    t.check(&format!("what a channel's write_now took beside another thread's eof is what the program got ({runs} rounds, {at_once} of both at once; another (first call, taken, got): {bad:?})"), login && at_once == 150 && bad.is_none());
+    // a channel kept past the connection's close takes nothing more
+    let Ok(ch) = exec(&c) else { return t.check("write_now after the connection's close: a channel", false) };
+    c.close();
+    let (now, write) = (Stream::write_now(&ch, b"x"), ch.write(b"x"));
+    t.check(&format!("a channel after its connection's close: write_now {now:?}, write {:?}", write.as_ref().map_err(|e| format!("{e}"))), matches!(now, Some(Err(_))) && write.is_err());
 }
 
 /// a socket that misbehaves when told (Knobs)

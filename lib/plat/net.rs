@@ -15,8 +15,10 @@
 //             (netd keeps them, names go through getaddrinfo)
 //   TcpListener::bind(&addr) / accept() / accept_timeout(ms) / local_addr()
 //   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
-//             set_read_timeout / set_write_timeout (ms, None = block), set_nodelay,
-//             shutdown_write, peer_addr / local_addr, wait_readable(ms)
+//             set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
+//             of all writes), set_nodelay,
+//             shutdown_write, peer_addr / local_addr, wait_readable(ms), write_now(buf)
+//             (what the send buffer takes at once, perhaps nothing)
 //   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
 //             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
 //             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
@@ -72,7 +74,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 // ------------------------------------------------------------------ addresses
 
@@ -948,9 +950,10 @@ mod sys {
         // SAFETY: plain call.
         st(unsafe { shutdown(s, how) })
     }
-    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<usize> {
+    /// -> the sockets ready (Some: no signal interrupts it here)
+    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<Option<usize>> {
         // SAFETY: fds is a valid array.
-        cnt(unsafe { WSAPoll(fds.as_mut_ptr(), fds.len() as u32, ms) })
+        cnt(unsafe { WSAPoll(fds.as_mut_ptr(), fds.len() as u32, ms) }).map(Some)
     }
 
     /// the system resolver: the addresses of a host name (port 0; a link-local IPv6 address with
@@ -1367,10 +1370,15 @@ mod sys {
         // SAFETY: plain call.
         call(|| unsafe { syscall3(SYS_SHUTDOWN, s, how as usize, 0) }).map(|_| ())
     }
-    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<usize> {
+    /// -> the sockets ready; None: a signal interrupted it (not repeated here: the caller knows how
+    /// much of its time is left)
+    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<Option<usize>> {
         let (p, n) = (fds.as_mut_ptr() as usize, fds.len());
         // SAFETY: fds is a valid array.
-        call(|| unsafe { rt::os::poll(p, n, ms) })
+        match unsafe { rt::os::poll(p, n, ms) } {
+            v if v == -EINTR => Ok(None),
+            v => call(|| v).map(Some),
+        }
     }
 
     // Bionic's struct addrinfo: the BSD order (the canonical name before the address)
@@ -1819,9 +1827,15 @@ mod sys {
         // SAFETY: plain call.
         call(|| unsafe { shutdown(s, how) } as isize).map(|_| ())
     }
-    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<usize> {
+    /// -> the sockets ready; None: a signal interrupted it (not repeated here: the caller knows how
+    /// much of its time is left)
+    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<Option<usize>> {
         // SAFETY: fds is a valid array of its length.
-        call(|| unsafe { c_poll(fds.as_mut_ptr(), fds.len() as c_uint, ms) } as isize)
+        let v = unsafe { c_poll(fds.as_mut_ptr(), fds.len() as c_uint, ms) } as isize;
+        if v < 0 && errno() == EINTR {
+            return Ok(None);
+        }
+        call(|| v).map(Some)
     }
 
     /// the system resolver: the addresses of a host name (getaddrinfo; port 0, a link-local IPv6
@@ -1965,24 +1979,37 @@ impl Drop for Sock {
 
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 impl Sock {
-    /// wait until readable (or closed) -> false on timeout; ms None: no wait at all
+    /// wait until readable (or closed) -> false on timeout (0: what is there now); ms None: no wait at
+    /// all
     fn wait(&self, events: i16, ms: Option<u32>) -> NetResult<bool> {
-        let Some(ms) = ms else { return Ok(true) };
-        let mut fds = [sys::PollFd { fd: self.0 as _, events, revents: 0 }];
-        Ok(sys::poll(&mut fds, ms.min(i32::MAX as u32) as i32)? > 0)
+        match ms {
+            Some(ms) => self.poll_until(events, Some(crate::time_us() + u64::from(ms) * 1000)),
+            None => Ok(true),
+        }
     }
 
-    /// wait for `events` until `end` (now_ms; None: no end) -> false once it passed
+    /// wait for `events` until `end` (time_us; None: no end) -> false once it passed
     fn wait_until(&self, events: i16, end: Option<u64>) -> NetResult<bool> {
-        let ms = match end {
-            Some(end) => match end.saturating_sub(now_ms()) {
-                0 => return Ok(false),
-                left => left.min(i32::MAX as u64) as i32,
-            },
-            None => -1,
-        };
+        if passed(end) {
+            return Ok(false);
+        }
+        self.poll_until(events, end)
+    }
+
+    /// polls, at least once, until `end` (time_us): the milliseconds the system waits are rounded up (a
+    /// rest of less than one is a wait too), and a poll a signal interrupted goes on with what is left
+    fn poll_until(&self, events: i16, end: Option<u64>) -> NetResult<bool> {
         let mut fds = [sys::PollFd { fd: self.0 as _, events, revents: 0 }];
-        Ok(sys::poll(&mut fds, ms)? > 0)
+        loop {
+            let ms = end.map_or(-1, |end| end.saturating_sub(crate::time_us()).div_ceil(1000).min(i32::MAX as u64) as i32);
+            if let Some(n) = sys::poll(&mut fds, ms)? {
+                return Ok(n > 0);
+            }
+            // (interrupted with the time over: what is there now came too late, and no more signals are waited out)
+            if passed(end) {
+                return Ok(false);
+            }
+        }
     }
 
     fn name(&self, peer: bool) -> NetResult<SocketAddr> {
@@ -2049,6 +2076,8 @@ pub struct TcpStream {
     s: Sock,
     read_ms: AtomicU32,
     write_ms: AtomicU32,
+    /// set_write_deadline (time_us; 0: none)
+    write_by: AtomicU64,
     #[cfg(any(windows, target_vendor = "apple"))]
     sends: SendGate,
 }
@@ -2070,16 +2099,16 @@ struct SendGate {
 
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 impl SendGate {
-    /// f with the gate held, waited for until `end` at most (now_ms; None: as long as it takes)
+    /// f with the gate held, waited for until `end` at most (time_us; None: as long as it takes)
     /// -> None when `end` passed first
     fn hold<R>(&self, end: Option<u64>, f: impl FnOnce() -> R) -> Option<R> {
         let mut st = self.state.lock();
         while st.0 {
             let left = match end {
                 None => None,
-                Some(end) => match end.saturating_sub(now_ms()) {
+                Some(end) => match end.saturating_sub(crate::time_us()) {
                     0 => return None,
-                    left => Some(left.min(u64::from(u32::MAX)) as u32),
+                    left => Some(left.div_ceil(1000).min(u64::from(u32::MAX)) as u32),
                 },
             };
             st.1 += 1;
@@ -2087,7 +2116,7 @@ impl SendGate {
             st.1 -= 1;
             // the end passed while it waited: TimedOut, even when the gate came free meanwhile (as a
             // poll that timed out); the wake-up it may have taken goes on to another waiting send
-            if end.is_some_and(|end| now_ms() >= end) {
+            if passed(end) {
                 let pass = !st.0 && st.1 > 0;
                 drop(st);
                 if pass {
@@ -2123,7 +2152,7 @@ pub fn send_gate_check() -> Option<(bool, bool)> {
     let gate = Arc::new(SendGate::default());
     gate.state.lock().0 = true;
     let ran = Arc::new(AtomicU32::new(0));
-    let end = now_ms() + 300;
+    let end = crate::time_us() + 300_000;
     let (g, r) = (gate.clone(), ran.clone());
     let timed = crate::thread_spawn(0, Box::new(move || {
         let _ = g.hold(Some(end), || r.fetch_or(1, Ordering::Relaxed));
@@ -2141,7 +2170,7 @@ pub fn send_gate_check() -> Option<(bool, bool)> {
         crate::sleep_ms(1);
     }
     let mut st = gate.state.lock();
-    while both && now_ms() < end + 50 {
+    while both && crate::time_us() < end + 50_000 {
         crate::sleep_ms(5);
     }
     st.0 = false;
@@ -2164,6 +2193,7 @@ impl TcpStream {
             s: Sock(s),
             read_ms: AtomicU32::new(0),
             write_ms: AtomicU32::new(0),
+            write_by: AtomicU64::new(0),
             #[cfg(any(windows, target_vendor = "apple"))]
             sends: SendGate::default(),
         }
@@ -2238,6 +2268,19 @@ impl TcpStream {
         self.write_ms.store(ms.unwrap_or(0), Ordering::Relaxed);
     }
 
+    /// when every write has ended (time_us; None: no such end), beside the write timeout: a write that
+    /// waits for room ends there with TimedOut, and past it none begins -- so write_all keeps to it as
+    /// a whole, however steadily a slow peer reads.  write, write_all and write_now keep to it;
+    /// write_all_by has a deadline of its own in its place (None: none, whatever this one is)
+    pub fn set_write_deadline(&self, by: Option<u64>) {
+        self.write_by.store(by.map_or(0, |b| b.max(1)), Ordering::Relaxed);
+    }
+
+    /// set_write_deadline's as it is now
+    pub fn write_deadline(&self) -> Option<u64> {
+        Some(self.write_by.load(Ordering::Relaxed)).filter(|&by| by != 0)
+    }
+
     pub fn set_nodelay(&self, on: bool) -> NetResult<()> {
         sys::set_opt(self.s.0, 6, 1, on as i32)
     }
@@ -2256,7 +2299,7 @@ impl TcpStream {
     /// up to buf.len() bytes; Ok(0) = the peer closed its side
     pub fn read(&self, buf: &mut [u8]) -> NetResult<usize> {
         let ms = self.read_ms.load(Ordering::Relaxed);
-        let end = (ms != 0).then(|| now_ms() + u64::from(ms));
+        let end = (ms != 0).then(|| crate::time_us() + u64::from(ms) * 1000);
         // with a timeout wait first; without one the recv blocks
         let mut ready = ms == 0 || self.s.wait_until(sys::POLLIN, end)?;
         loop {
@@ -2286,23 +2329,32 @@ impl TcpStream {
     }
 
     /// up to buf.len() bytes.  Without a write timeout the send blocks until the socket took all of
-    /// buf; with one (set_write_timeout) it takes what fits once there is room within the timeout
-    /// -- perhaps a part -- and never waits longer (TimedOut when no room came), also beside other
-    /// threads' writes on the same stream
+    /// buf; with one (set_write_timeout), or a deadline (set_write_deadline), it takes what fits once
+    /// there is room within them -- perhaps a part -- and never waits longer (TimedOut when no room
+    /// came), also beside other threads' writes on the same stream
     pub fn write(&self, buf: &[u8]) -> NetResult<usize> {
+        self.write_until(buf, self.write_deadline())
+    }
+
+    /// write with the end `by` (None: none)
+    fn write_until(&self, buf: &[u8], by: Option<u64>) -> NetResult<usize> {
         let ms = self.write_ms.load(Ordering::Relaxed);
-        if ms == 0 {
+        if passed(by) {
+            return Err(timed_out());
+        }
+        if ms == 0 && by.is_none() {
             return self.sending(None, || sys::send_from(self.s.0, buf)).unwrap_or_else(|| Err(timed_out()));
         }
         // a blocking send of more than the free room would wait until the peer took the rest,
         // however long: only what the socket takes now, and back to the poll when that is nothing
-        let end = Some(now_ms() + u64::from(ms));
+        let end = [(ms != 0).then(|| crate::time_us() + u64::from(ms) * 1000), by].into_iter().flatten().min();
         let mut missed = 0u32;
         loop {
             if !self.s.wait_until(sys::POLLOUT, end)? {
                 return Err(timed_out());
             }
-            let Some(r) = self.sending(end, || sys::send_now(self.s.0, buf)) else {
+            // (the deadline once more with the socket this write's: it may have passed since the poll)
+            let Some(r) = self.sending(end, || if passed(by) { Err(timed_out()) } else { sys::send_now(self.s.0, buf) }) else {
                 return Err(timed_out());
             };
             match r {
@@ -2318,9 +2370,15 @@ impl TcpStream {
         }
     }
 
-    pub fn write_all(&self, mut buf: &[u8]) -> NetResult<()> {
+    pub fn write_all(&self, buf: &[u8]) -> NetResult<()> {
+        self.write_all_by(buf, self.write_deadline())
+    }
+
+    /// write_all with a deadline of its own (time_us; None: none) in place of set_write_deadline's: another
+    /// thread that sets or takes off that one meanwhile changes the writes after this one alone
+    pub fn write_all_by(&self, mut buf: &[u8], by: Option<u64>) -> NetResult<()> {
         while !buf.is_empty() {
-            let n = self.write(buf)?;
+            let n = self.write_until(buf, by)?;
             if n == 0 {
                 return Err(NetError::new(NetErrorKind::Reset, 0));
             }
@@ -2332,6 +2390,20 @@ impl TcpStream {
     /// whether data (or the end) is waiting, within `ms`
     pub fn wait_readable(&self, ms: u32) -> NetResult<bool> {
         self.s.wait(sys::POLLIN, Some(ms))
+    }
+
+    /// as much of buf as the send buffer takes at once -> how much that is, 0 for nothing: it never waits,
+    /// whatever the write timeout is (0 as well while another thread's blocking write holds the socket,
+    /// and past set_write_deadline's end)
+    pub fn write_now(&self, buf: &[u8]) -> NetResult<usize> {
+        if passed(self.write_deadline()) {
+            return Ok(0);
+        }
+        match self.sending(Some(crate::time_us()), || sys::send_now(self.s.0, buf)) {
+            Some(Err(e)) if sys::would_block(&e) => Ok(0),
+            Some(r) => r,
+            None => Ok(0),
+        }
     }
 
     /// no more writes from this side (the peer reads the end)
@@ -2442,6 +2514,12 @@ pub struct UdpSocket {
     listen: bool,
 }
 
+/// `end` (time_us; None: none) is over
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+fn passed(end: Option<u64>) -> bool {
+    end.is_some_and(|end| crate::time_us() >= end)
+}
+
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 fn now_ms() -> u64 {
     crate::time_us() / 1000
@@ -2489,7 +2567,9 @@ fn pktinfo_index(ctl: &[u8]) -> Option<u32> {
 impl UdpSocket {
     /// a socket on addr; a fixed port needs net.listen, port 0 (a client's) does not.  A socket whose address
     /// net.listen allows (a fixed port through the check, port 0 when a rule covers it: checked quietly) may answer
-    /// the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket)
+    /// the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket).  A
+    /// client's IPv6 socket (the unspecified address, port 0) is dual-stack on every target, as Linux and Apple
+    /// make it by default: it reaches IPv4 addresses too (IPv4-mapped), Windows' too
     pub fn bind(addr: &SocketAddr) -> NetResult<UdpSocket> {
         let listen = if addr.port != 0 {
             if !crate::policy::net_listen_allowed(addr) {
@@ -2500,6 +2580,10 @@ impl UdpSocket {
             crate::policy::net_listen_granted(addr)
         };
         let s = Sock(sys::socket(family(addr), 2, 17)?);
+        // a socket that cannot be made dual-stack is an error, not an IPv6-only one in its place
+        if addr.port == 0 && addr.ip == IpAddr::V6([0; 16]) {
+            sys::set_opt(s.0, sys::IPPROTO_IPV6, sys::IPV6_V6ONLY, 0)?;
+        }
         sys::bind_to(s.0, &encode_sockaddr(addr))?;
         let answers = (listen && crate::policy::net_restricted()).then(|| crate::sync::Mutex::new(AnswerSet::new(now_ms())));
         Ok(UdpSocket { s, bound: *addr, answers, listen })
