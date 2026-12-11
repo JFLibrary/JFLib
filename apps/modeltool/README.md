@@ -585,9 +585,12 @@ modeltool --zellen OUT --zeigen DIR --flug X,Y,Z:X,Y,Z --laden 260,380 --bilder 
 - **Open borders** (S31, `--grenzen-offen`): triangles that lie wholly in a vertical plane of the grid (x or z a multiple of
   the cell's side) stay out of the collision and out of the active edges, the context's too: the side faces of the town's
   ground plates where two cells meet (the plates stay closed in the model and in the picture). The tops of two cells' plates
-  then meet at edges of two triangles, flat for the character controller. The bake prints the triangles left out and the
-  collision's edges on the borders, all and those of ground (a triangle facing up), with the active ones; `--grenzkanten`
-  lists the active ones with their triangle's normal.
+  then meet at edges of two triangles, flat for the character controller. Where their corners on the border differ (a
+  T-junction: one side's edge from 0 to 33.7 m, the other's split at 0.66 and 2.86 m) an edge of a triangle facing up that
+  the floor beyond the border covers in the same plane is made flat too; a real step (a kerb, another height) stays
+  active. The bake prints the triangles left out, the T-junctions made flat and the collision's edges on the borders, all
+  and those of ground (a triangle facing up), with the active ones; `--grenzkanten` lists the active ones in the world's
+  coordinates with their triangle's normal.
 
 | File | What it is |
 |---|---|

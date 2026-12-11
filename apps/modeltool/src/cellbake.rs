@@ -241,10 +241,13 @@ pub struct BakeReport {
     pub border_floor_active: u64,
     /// ((S31) the triangles left out of the collision in the grid's planes: BakeOptions::open_borders)
     pub border_faces_dropped: u64,
+    /// (S31) --grenzen-offen: edges of the floor on a border line that the floor beyond the border covers in the same plane, but
+    /// with other corners (a T-junction: one side's edge from 0 to 33.7 m, the other's split at 0.66 and 2.86 m), made flat
+    pub border_t_flat: u64,
     /// (GAME2 before wave 5, S31) with BakeOptions::merge: the parts merged, the instances the written cells have then
     pub merged_parts: usize,
     pub instances_written: usize,
-    /// ((S31) the active edges on the borders, up to 4000: their ends relative to the cell's corner and their triangle's
+    /// ((S31) the active edges on the borders, up to 4000: their ends in the world (the cell's origin added) and their triangle's
     /// normal (modeltool --grenzkanten prints them: what keeps an edge active))
     pub border_samples: Vec<([f32; 3], [f32; 3], [f32; 3])>,
 }
@@ -743,7 +746,11 @@ pub fn bake_doc_with(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
         }
     }
     // ---- the active edges over the whole scene, then each cell's collision mesh welded
-    let flags = physics::active_edge_flags(&world_pos, &world_idx, physics::ACTIVE_EDGE_COS).map_err(|e| format!("die Kollision: {e:?}"))?;
+    let mut flags = physics::active_edge_flags(&world_pos, &world_idx, physics::ACTIVE_EDGE_COS).map_err(|e| format!("die Kollision: {e:?}"))?;
+    // ((S31) with open borders the T-junctions of the floor on the borders flat as well)
+    if o.open_borders {
+        report.border_t_flat += flatten_t_junctions(&world_pos, &world_idx, &mut flags, o.cell);
+    }
     let mut out_cells = Vec::with_capacity(cells.len());
     let mut out_lods = Vec::new();
     for (id, mut b) in cells {
@@ -787,7 +794,9 @@ pub fn bake_doc_with(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
                             report.border_active += 1;
                             report.border_floor_active += floor as u64;
                             if report.border_samples.len() < 4000 {
-                                report.border_samples.push((positions[tri[e] as usize], positions[tri[(e + 1) % 3] as usize], n));
+                                let og = b.data.origin();
+                                let w = |p: [f32; 3]| [(p[0] as f64 + og[0]) as f32, (p[1] as f64 + og[1]) as f32, (p[2] as f64 + og[2]) as f32];
+                                report.border_samples.push((w(positions[tri[e] as usize]), w(positions[tri[(e + 1) % 3] as usize]), n));
                             }
                         }
                     }
@@ -824,6 +833,72 @@ pub fn bake_doc_with(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
 
 /// (GAME2 before wave 5, S31) a triangle lies wholly in a vertical plane of the grid of cells of `cell` metres: its three corners
 /// have the same x (or the same z), a whole multiple of the side (BakeOptions::open_borders)
+/// (GAME2 before wave 5, S31) the T-junctions of the floor on the cells' borders made flat: an active edge of a triangle facing
+/// up (its normal's y at least 0.99999 of its length: within a quarter of a degree) whose ends lie on one border line (x or z a multiple of
+/// `cell`) at one height is flat when the triangles facing up on the other side of the line, at the same height, cover it with
+/// their edges on the line (each the length of the line they hold, joined).  Two cells' floors whose corners on the border
+/// differ (an area that ends at the border on one side only, a point one side has and the other not) leave such edges with one
+/// triangle each, so physics::active_edge_flags calls them active; a body sliding over the border caught on them.  A real step
+/// (another height, a kerb) or a gap is not covered and stays active -> the edges made flat
+fn flatten_t_junctions(pos: &[[f32; 3]], idx: &[u32], flags: &mut [u8], cell: f64) -> u64 {
+    // (the line (axis, its coordinate's bits), the height's bits) -> per side the edges on it: (from, to, triangle, edge)
+    let on_line = |v: f32| v.is_finite() && geom::math::floor(v as f64 / cell) * cell == v as f64;
+    let mut lines: BTreeMap<(u8, u32, u32), [Vec<(f32, f32, usize, usize)>; 2]> = BTreeMap::new();
+    for (t, tri) in idx.chunks_exact(3).enumerate() {
+        let (a, b, c) = (pos[tri[0] as usize], pos[tri[1] as usize], pos[tri[2] as usize]);
+        let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        let l = geom::math::sqrt((n[0] as f64) * (n[0] as f64) + (n[1] as f64) * (n[1] as f64) + (n[2] as f64) * (n[2] as f64));
+        if !(l > 0.0) || (n[1] as f64) / l < 0.99999 {
+            continue;
+        }
+        let p = [a, b, c];
+        for e in 0..3 {
+            let (q, r, w) = (p[e], p[(e + 1) % 3], p[(e + 2) % 3]);
+            if q[1] != r[1] {
+                continue;
+            }
+            for axis in [0usize, 2] {
+                if q[axis] == r[axis] && on_line(q[axis]) && w[axis] != q[axis] {
+                    let along = 2 - axis;
+                    let (lo, hi) = if q[along] < r[along] { (q[along], r[along]) } else { (r[along], q[along]) };
+                    let side = (w[axis] > q[axis]) as usize;
+                    lines.entry((axis as u8, (q[axis] + 0.0).to_bits(), (q[1] + 0.0).to_bits())).or_insert_with(|| [Vec::new(), Vec::new()])[side].push((lo, hi, t, e));
+                }
+            }
+        }
+    }
+    let mut n = 0u64;
+    for sides in lines.values() {
+        for s in 0..2 {
+            // the other side's intervals joined
+            let mut other: Vec<(f32, f32)> = sides[1 - s].iter().map(|x| (x.0, x.1)).collect();
+            if other.is_empty() {
+                continue;
+            }
+            other.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+            let mut joined: Vec<(f32, f32)> = Vec::new();
+            for (lo, hi) in other {
+                match joined.last_mut() {
+                    Some(j) if lo <= j.1 => j.1 = j.1.max(hi),
+                    _ => joined.push((lo, hi)),
+                }
+            }
+            for &(lo, hi, t, e) in &sides[s] {
+                let bits = (1u8 << e) | (8u8 << e);
+                if flags[t] & bits == 0 {
+                    continue;
+                }
+                if joined.iter().any(|j| j.0 <= lo && hi <= j.1) {
+                    flags[t] &= !bits;
+                    n += 1;
+                }
+            }
+        }
+    }
+    n
+}
+
 fn in_grid_plane(t: [[f64; 3]; 3], cell: f64) -> bool {
     [0usize, 2].iter().any(|&a| {
         let v = t[0][a];
@@ -1201,7 +1276,7 @@ fn summary(b: &Baked, dir: &str) -> String {
         t.push_str(&format!("  Kanten der Kollision auf den Grenzen der Zellen: {} aktiv von {}; Kanten des Bodens darunter: {} aktiv von {}\n", r.border_active, r.border_edges, r.border_floor_active, r.border_floor));
     }
     if r.border_faces_dropped > 0 {
-        t.push_str(&format!("  Seitenflächen in den Ebenen des Rasters aus der Kollision genommen: {} Dreiecke\n", r.border_faces_dropped));
+        t.push_str(&format!("  Seitenflächen in den Ebenen des Rasters aus der Kollision genommen: {} Dreiecke; T-Stöße des Bodens an den Grenzen flach: {} Kanten\n", r.border_faces_dropped, r.border_t_flat));
     }
     // ((GAME2 before wave 5, S31) the parts merged by material and square)
     if r.merged_parts > 0 {
@@ -1721,6 +1796,42 @@ fn tests_merge(c: &mut crate::selftest::Ctx, doc: &gltf::Document, unmerged: &Ba
                  ([[128.0, 0.0, 0.0], [130.0, 0.0, 0.0], [129.0, 0.0, 1.0]], false)];
     for (t, want) in cases {
         c.check(in_grid_plane(t, 128.0) == want, || format!("in_grid_plane {t:?}: want {want}"));
+    }
+    // the T-junctions on a border: left of x = 128 a floor at y 0 whose edge on the line runs from z 0 to 10 in one; right of
+    // it the same floor split at z 4 (a T-junction: four edges, each with one triangle, active), and further on (z 10 to 20)
+    // the left floor at y 0 against a right one at y -0.15 (a step: stays active).  flatten_t_junctions makes the left
+    // edge 0..10 and the right edges 0..4 and 4..10 flat, and leaves the step's edges and the edges off the line
+    let pos: Vec<[f32; 3]> = alloc::vec![
+        [120.0, 0.0, 0.0], [128.0, 0.0, 0.0], [128.0, 0.0, 10.0], [120.0, 0.0, 10.0],
+        [128.0, 0.0, 0.0], [136.0, 0.0, 0.0], [128.0, 0.0, 4.0], [136.0, 0.0, 4.0], [128.0, 0.0, 10.0], [136.0, 0.0, 10.0],
+        [120.0, 0.0, 10.0], [128.0, 0.0, 10.0], [128.0, 0.0, 20.0], [120.0, 0.0, 20.0],
+        [128.0, -0.15, 10.0], [136.0, -0.15, 10.0], [128.0, -0.15, 20.0], [136.0, -0.15, 20.0],
+    ];
+    // (counter-clockwise from above: normals up)
+    let idx: Vec<u32> = alloc::vec![0, 2, 1, 0, 3, 2, 4, 6, 5, 6, 7, 5, 6, 8, 7, 8, 9, 7, 10, 12, 11, 10, 13, 12, 14, 16, 15, 16, 17, 15];
+    match physics::active_edge_flags(&pos, &idx, physics::ACTIVE_EDGE_COS) {
+        Ok(mut flags) => {
+            let active_on_line = |flags: &[u8], idx: &[u32]| -> (u32, u32) {
+                let (mut flat_y0, mut step) = (0u32, 0u32);
+                for (t, tri) in idx.chunks_exact(3).enumerate() {
+                    for e in 0..3 {
+                        let (a, b) = (pos[tri[e] as usize], pos[tri[(e + 1) % 3] as usize]);
+                        if a[0] == 128.0 && b[0] == 128.0 && flags[t] & ((1u8 << e) | (8u8 << e)) != 0 {
+                            if a[2].max(b[2]) <= 10.0 && a[1] == 0.0 { flat_y0 += 1 } else { step += 1 }
+                        }
+                    }
+                }
+                (flat_y0, step)
+            };
+            let before = active_on_line(&flags, &idx);
+            let n = flatten_t_junctions(&pos, &idx, &mut flags, 128.0);
+            let after = active_on_line(&flags, &idx);
+            c.check(before.0 == 3 && n == 3 && after == (0, before.1) && before.1 == 2,
+                    || format!("flatten_t_junctions: the T-junction's edges active {} -> {}, {n} made flat, the step's {} -> {}", before.0, after.0, before.1, after.1));
+        }
+        Err(e) => {
+            c.check(false, || format!("active_edge_flags: {e:?}"));
+        }
     }
 }
 
