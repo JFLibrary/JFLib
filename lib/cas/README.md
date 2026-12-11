@@ -87,7 +87,8 @@ the old version is moved aside into `tmp/` first, the new one onto the free name
 removed; a failure on the way moves the old one back. Where even that fails, the store reads the
 old version from `tmp/` and the next holder of the lock puts it back. A new version that never
 got into place is never read; a reader that finds neither looks at the place again (the
-replacement may have just finished), a delete removes the old versions aside first, and every
+replacement may have just finished), reads of `repo.json` and snapshots wait for the store's own
+replacements, a delete removes the old versions aside first, and every
 removal asks the lock before it is sent. Tidying `tmp/` is best effort: what cannot be listed
 or removed waits for the next holder, and the lock is handed out all the same. What the store
 does not make in `tmp/` (another name
@@ -98,6 +99,20 @@ objects, which the store uses everywhere else (`DavLock::Auto`, the default). Th
 and lock objects do not see each other: every holder of a repository must take it the same way,
 so a program that forces `DavLock::Objects` on a server with class 2 must do so for all of
 them.
+
+`cas::remote::SftpStore` keeps a repository in a folder of an SFTP server, through
+`jflib-netfs`'s `Sftp` over an SSH channel (for now one that runs sftp-server as a command:
+`netio::ssh` has no `subsystem` request yet). A file is made in `tmp/` exclusively, written,
+synced (`fsync@openssh.com`), its size checked, and renamed onto its name with
+`posix-rename@openssh.com`, which replaces a file atomically (a server without
+`fsync@openssh.com` gets no puts, as none would be durable, unless `allow_unsynced` takes that
+on); on a server without posix-rename a file that is there is replaced as on WebDAV, by moving
+the old version aside first and back on a failure. SFTP has no sync of a folder (OpenSSH syncs
+file handles alone), so the rename that publishes an object, and the removal of a delete, are as
+durable as the server's file system makes them: one that journals its folders keeps them within
+its commit interval (an index that comes back without its pack is neither loaded nor kept). Its lock
+is made of lock objects, their age measured by the server's clock (the time of a file written
+for that).
 
 A store keeps four rules. A `put` is atomic and durable: once it returns, the whole object is
 there, also after a crash, and a failed one leaves the old object or none, never a part of one.

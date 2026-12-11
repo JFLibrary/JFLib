@@ -68,7 +68,7 @@ use netfs::dav::Dav;
 use plat::sync::Mutex;
 
 use super::lock::{self, LockKeeper, LockRoom, LockState, LockTimes, Ticket};
-use super::{io_err, name_at, object_path};
+use super::{aside_of, io_err, name_at, object_path, tmp_name, Own, ASIDE};
 use crate::store::{Kind, Store, StoreLock};
 use crate::{CasError, CasResult};
 
@@ -86,40 +86,9 @@ pub enum DavLock {
 /// files of tmp/ this old are what a crash left
 const TMP_STALE_S: i64 = 86_400;
 
-/// what follows the file's name in tmp/ for an old version moved aside ("repo.json.old.<time>")
-const ASIDE: &str = ".old.";
-
-/// A file of tmp/ this store makes, as (the object's file name, whether an old version moved
-/// aside): an upload `<leaf>.<suffix>`, `leaf` an object's file name (repo.json, <pack>.pack,
-/// <pack>.idx, <id>.snap), or an old version `<leaf>.old.<suffix>` of repo.json or a snapshot,
-/// the suffix tmp_suffix's (24 hex digits).
-/// Anything else in tmp/ is not this store's: never removed, and a place that holds it is no
-/// place for a new repository.
-fn tmp_name(name: &str) -> Option<(&str, bool)> {
-    let (head, suffix) = name.rsplit_once('.')?;
-    if suffix.len() != 24 || !suffix.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
-        return None;
-    }
-    let (leaf, aside) = match head.strip_suffix(ASIDE.trim_end_matches('.')) {
-        Some(l) => (l, true),
-        None => (head, false),
-    };
-    // (old versions are set aside of repo.json and snapshots only: a pack or index aside is
-    // nothing this store makes)
-    let object = [(Kind::Config, ".json"), (Kind::Pack, ".pack"), (Kind::Index, ".idx"), (Kind::Snapshot, ".snap")]
-        .iter()
-        .filter(|(k, _)| !aside || matches!(k, Kind::Config | Kind::Snapshot))
-        .any(|(k, end)| leaf.strip_suffix(end).is_some_and(|stem| object_path(*k, stem).is_ok_and(|p| p.rsplit('/').next() == Some(leaf))));
-    object.then_some((leaf, aside))
-}
-
-/// the object (kind, name) whose old version lies in tmp/ as `leaf` + ASIDE + ...
-fn aside_of(leaf: &str) -> Option<(Kind, String)> {
-    if let Some(n) = name_at(Kind::Config, leaf) {
-        return Some((Kind::Config, n));
-    }
-    name_at(Kind::Snapshot, &format!("snapshots/{}", leaf)).map(|n| (Kind::Snapshot, n))
-}
+/// what this store makes in tmp/ besides uploads (remote::tmp_name): old versions of repo.json
+/// and snapshots, no probes of the clock
+const OWN: Own = Own { asides: &[Kind::Config, Kind::Snapshot], clock: false };
 
 /// a repository in a folder of a WebDAV server
 pub struct DavStore {
@@ -256,23 +225,6 @@ impl LockKeeper for ServerLock {
     }
 }
 
-/// The end of a file name in tmp/: the local time (in nanoseconds, never the same twice in this
-/// process) before a random part, so of two left behind in the same second of the server's clock
-/// the later one sorts last.
-fn tmp_suffix() -> String {
-    static LAST: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
-    let now = u64::try_from(plat::unix_time_ns()).unwrap_or(0);
-    let mut prev = LAST.load(core::sync::atomic::Ordering::SeqCst);
-    let t = loop {
-        let t = now.max(prev + 1);
-        match LAST.compare_exchange(prev, t, core::sync::atomic::Ordering::SeqCst, core::sync::atomic::Ordering::SeqCst) {
-            Ok(_) => break t,
-            Err(p) => prev = p,
-        }
-    };
-    format!("{:016x}{}", t, crypto::hex(&plat::random_bytes::<4>()))
-}
-
 /// whether a server lock granted for `granted_s` outlasts `lost_ms`
 fn outlasts(granted_s: Option<u32>, lost_ms: u32) -> bool {
     granted_s.is_some_and(|g| u64::from(g) * 1000 > u64::from(lost_ms))
@@ -340,7 +292,7 @@ impl DavStore {
 
     // the old versions of `leaf` moved aside in tmp/, newest first
     fn aside(&self, leaf: &str) -> CasResult<Vec<netfs::dav::Entry>> {
-        Ok(self.tmp_files()?.0.into_iter().filter(|e| tmp_name(e.name()) == Some((leaf, true))).collect())
+        Ok(self.tmp_files()?.0.into_iter().filter(|e| tmp_name(e.name(), &OWN) == Some((leaf, true))).collect())
     }
 
     // MOVE `from` onto `to` (a file of `size` bytes), the write's lock (`ticket`) asked before
@@ -386,7 +338,7 @@ impl DavStore {
         // leaf -> whether its other old versions may go
         let mut done: BTreeMap<String, bool> = BTreeMap::new();
         for e in &files {
-            let leaf = match tmp_name(e.name()) {
+            let leaf = match tmp_name(e.name(), &OWN) {
                 None => continue,
                 Some((_, false)) => {
                     if now.is_some_and(|n| n.saturating_sub(e.modified) >= TMP_STALE_S) && !remove(&e.path) {
@@ -424,6 +376,8 @@ impl DavStore {
     // place again by the second listing (a reader without the lock never misses one that is
     // being replaced; one replaced twice within a listing remains possible).
     fn listed_aside(&self, kind: Kind, dir: &str) -> CasResult<Vec<(String, u64)>> {
+        // (under the lock of this store's replacements, as get)
+        let _one = self.inner.replacing.lock();
         let mut out = self.listed(kind, dir)?;
         let (files, _) = self.tmp_files()?;
         for (n, size) in self.listed(kind, dir)? {
@@ -432,7 +386,7 @@ impl DavStore {
             }
         }
         for e in files {
-            let Some((leaf, true)) = tmp_name(e.name()) else { continue };
+            let Some((leaf, true)) = tmp_name(e.name(), &OWN) else { continue };
             if let Some((k, id)) = aside_of(leaf) {
                 if k == kind && !out.iter().any(|(n, _)| *n == id) {
                     out.push((id, e.size));
@@ -485,7 +439,7 @@ impl Store for DavStore {
                     let ours: Option<fn(&netfs::dav::Entry) -> bool> = match n {
                         "data" | "index" | "snapshots" => Some(|_| false),
                         "locks" => Some(|f| !f.dir && f.name().strip_suffix(".lock").is_some_and(lock::lock_name_ok)),
-                        "tmp" => Some(|f| !f.dir && tmp_name(f.name()).is_some()),
+                        "tmp" => Some(|f| !f.dir && tmp_name(f.name(), &OWN).is_some()),
                         _ => None,
                     };
                     if let (true, Some(ours)) = (e.dir, ours) {
@@ -562,7 +516,13 @@ impl Store for DavStore {
             return Ok(None);
         }
         // a replacement that left its old version in tmp/ -- or one under way, whose new
-        // version is in place by the time its old one has gone from tmp/: the place again
+        // version is in place by the time its old one has gone from tmp/: the place again.
+        // (Under the lock of this store's replacements: two of them one after the other could
+        // else hide the object from each of the reads in turn.)
+        let _one = i.replacing.lock();
+        if let Some(b) = read(&key)? {
+            return Ok(Some(b));
+        }
         if let Some(e) = self.aside(key.rsplit('/').next().unwrap_or(""))?.first() {
             if let Some(b) = read(&e.path)? {
                 return Ok(Some(b));
@@ -599,7 +559,7 @@ impl Store for DavStore {
         let (dir, leaf) = key.rsplit_once('/').unwrap_or(("", key.as_str()));
         i.folder(dir)?;
         i.folder(&i.at("tmp"))?;
-        let tmp = i.at(&format!("tmp/{}.{}", leaf, tmp_suffix()));
+        let tmp = i.at(&format!("tmp/{}.{}", leaf, super::tmp_suffix()));
         // (the file in tmp/ goes under the write's lock only: else the next holder's tidy_tmp)
         let undo = |e: CasError| {
             let _ = self.remove_under(&tmp, ticket);
@@ -634,7 +594,7 @@ impl Store for DavStore {
         }
         // a replacement: the old one aside, the new one onto the free name, the old one gone; a
         // failure puts the old one back (never over another: Overwrite F), or leaves it in tmp/
-        let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, tmp_suffix()));
+        let aside = i.at(&format!("tmp/{}{}{}", leaf, ASIDE, super::tmp_suffix()));
         self.shift(&key, &aside, old_size, false, ticket).map_err(|e| self.lost_or(ticket, undo(e)))?;
         if let Err(e) = self.shift(&tmp, &key, size, false, ticket) {
             // (back only while the lock is held: else it stays in tmp/ for the next holder,

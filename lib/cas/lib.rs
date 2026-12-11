@@ -10,6 +10,8 @@
 //                                         layout of a folder, lock objects (remote/lock.rs)
 //   remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
 //                                         and moved into place, the server's LOCK or lock objects
+//   remote::SftpStore::new(sftp, root)    in an SFTP folder (netfs::sftp): written to tmp/,
+//                                         fsync@openssh.com, posix-rename onto the name
 //   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
 //                                         finish() (packs and indexes are durable);
 //                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -414,8 +416,16 @@ impl Repo {
 
     fn load_index(&self) -> CasResult<()> {
         let mut map = BTreeMap::new();
+        // (an index whose pack is gone -- a gc's delete of the index undone by a crash of a
+        // server that cannot sync its folders, SFTP or WebDAV -- names chunks that are not
+        // there: not loaded, so it serves neither reads nor deduplication; gc and repair_index
+        // remove it)
+        let packs: BTreeSet<PackId> = self.pack_files()?.into_iter().map(|(p, _)| p).collect();
         for (name, _) in self.store.list(Kind::Index)? {
             let Some(pid) = pack::parse_pack(&name) else { continue };
+            if !packs.contains(&pid) {
+                continue;
+            }
             // (gone since the listing: nothing to load)
             let Some(b) = self.store.get(Kind::Index, &name)? else { continue };
             for (id, loc) in pack::open_index(&self.keys, &pid, &b)? {
@@ -900,13 +910,19 @@ impl Repo {
     }
 
     // the index files of packs that have none, from their trailers -> (rebuilt, packs left
-    // without one: no readable trailer, an interrupted write); the caller holds gc_lock
-    // exclusively
+    // without one: no readable trailer, an interrupted write); index files whose pack is gone
+    // removed (and their entries, where loaded); the caller holds gc_lock exclusively
     fn repair_missing(&self) -> CasResult<(u64, u64)> {
         let mut fixed = 0;
         let mut left = 0;
         let have: BTreeSet<PackId> = self.store.list(Kind::Index)?.iter().filter_map(|(n, _)| pack::parse_pack(n)).collect();
-        for (pid, size) in self.pack_files()? {
+        let packs = self.pack_files()?;
+        let present: BTreeSet<PackId> = packs.iter().map(|(p, _)| *p).collect();
+        for pid in have.iter().filter(|p| !present.contains(*p)) {
+            self.store.delete(Kind::Index, &pack::pack_hex(pid))?;
+            self.index.lock().retain(|_, l| l.pack != *pid);
+        }
+        for (pid, size) in packs {
             if have.contains(&pid) {
                 continue;
             }

@@ -313,6 +313,33 @@ pub(crate) fn dir_of(tid: cas::ChunkId) -> Node {
     Node { name: String::from("/x"), kind: NodeKind::Dir, tree: Some(tid), ..Node::default() }
 }
 
+// a store whose every call fails (where the store under test could not be made)
+pub(crate) struct Refusing;
+
+impl Store for Refusing {
+    fn location(&self) -> String {
+        String::from("sftp: no session")
+    }
+    fn init(&self) -> CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn lock(&self) -> CasResult<StoreLock> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn get(&self, _: Kind, _: &str) -> CasResult<Option<Vec<u8>>> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn put(&self, _: Kind, _: &str, _: &[u8]) -> CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn delete(&self, _: Kind, _: &str) -> CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn list(&self, _: Kind) -> CasResult<Vec<(String, u64)>> {
+        Err(CasError::Io(String::from("no session")))
+    }
+}
+
 /// a repository's life in the store mk() hands out (each call: a new handle on the same place)
 pub(crate) fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
     let c = |s: &str| format!("{tag}: {s}");
@@ -496,6 +523,30 @@ pub(crate) fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
     let g = repo.gc(&mut |_, _| true);
     t.check(&c("gc after a lost index keeps the snapshot's packs"), g.is_ok_and(|g| g.packs_deleted == 0) && packed > 0 && repo.stored_bytes() == packed);
     t.check(&c("and the snapshot readable"), repo.chunk_count() > 0 && repo.load_snapshot("s4").is_ok_and(|s| repo.read_tree(&s.roots[0].tree.unwrap_or([0; 32])).is_ok()));
+    // an index whose pack is gone (a gc's delete of the index undone by a crash of a server
+    // that cannot sync its folders): not loaded -- it serves neither reads nor deduplication --
+    // and removed by the next repair
+    let packs_of = || mk().list(Kind::Pack).unwrap_or_default().into_iter().map(|(n, _)| n).collect::<alloc::collections::BTreeSet<String>>();
+    let before = packs_of();
+    let mut w = repo.writer();
+    let extra = put(&mut w, &Rng(91).bytes(300_000));
+    let wrote = w.finish().is_ok();
+    let gone: Vec<String> = packs_of().difference(&before).cloned().collect();
+    drop(repo);
+    for n in &gone {
+        let _ = mk().delete(Kind::Pack, n);
+    }
+    let repo = match Repo::open_in(mk(), Unlock::Master(&master)) {
+        Ok(r) => r,
+        Err(e) => {
+            t.check(&format!("{} ({:?})", c("a repository with an index whose pack is gone opens"), e), false);
+            return;
+        }
+    };
+    t.check(&c("an index whose pack is gone is not loaded"), wrote && !gone.is_empty() && !extra.is_empty() && extra.iter().all(|id| !repo.has_chunk(id)));
+    let fixed = repo.repair_index();
+    let left = mk().list(Kind::Index).unwrap_or_default();
+    t.check(&format!("{} ({:?})", c("... and removed by the repair"), fixed.as_ref().err()), fixed.is_ok() && gone.iter().all(|n| !left.iter().any(|(m, _)| m == n)) && repo.load_snapshot("s4").is_ok());
     if tag == "folder" {
         // what a crash leaves in the folder (a temporary sibling, a pack below another
         // prefix) is no object

@@ -60,8 +60,9 @@ pub fn run(t: &mut T) {
     deep_stack_check(t);
     faults(t, &srv);
     drop(srv);
-    // the WebDAV store
+    // the WebDAV and SFTP stores
     crate::casdavt::run(t);
+    crate::cassftpt::run(t);
 }
 
 // the clocks of lock_clock, moved by hand: the holder's monotonic clock, its clock since boot
