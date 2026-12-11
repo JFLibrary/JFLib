@@ -9,5 +9,6 @@
 # free look, walls, the figure hidden near the eye, steps, the car), speichern (a save at every mark laid over a new game and
 # played on: the same state as without saving; damaged saves refused), welt (the same play in the baked market: its collision
 # without the door's leaves, the workshop's furniture), menu (every text in German and English, their characters in the fonts)
-# and bild (the baked world offscreen).  welt and bild need the baked world (python apps/game2/tools/welt.py: SKIP without it);
+# bild (the baked world offscreen) and grenzen (before wave 5, S31: the figure and the car across the cells' borders without
+# catching on them).  welt, bild and grenzen need the baked world (python apps/game2/tools/welt.py: SKIP without it);
 # exit code 1 when a check fails.  The checksums of --sums are compared across the targets by hand (docs/GAME2.md).

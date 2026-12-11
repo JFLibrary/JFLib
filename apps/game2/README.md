@@ -32,6 +32,32 @@ python build_rs.py test game2                    # tests/*.uis
 Without a baked world the window plays the replica of the market around the workshop (game2_core's `welt::nachbau`, drawn as
 boxes) with a note in the start menu; the groups `welt` and `bild` are skipped.
 
+**The whole town** (before wave 5, S22 and S31): the 72 cells of the town and the hamlet Erlenried as one world, the game's
+world in its window once it is baked (the quarter stays the world of the tests, the pictures and the measurement; the town
+bakes for about an hour with a release build of modeltool, the quarter in minutes):
+
+```sh
+python build_rs.py app modeltool --target win --release
+python apps/game2/tools/welt.py --stadt --release   # into build/game2-stadt, linked as build/win/game2-stadt (and build/release/win/game2-stadt)
+python build_rs.py app game2 --target win --release
+build/release/win/game2.exe                        # the window plays in the whole town (game2-stadt beside the program), else in the quarter
+build/release/win/game2.exe --welt build/game2-welt   # the quarter in the window
+build/release/win/game2.exe --welt build/game2-stadt --check            # the test groups in the town (the cells around the quarter)
+build/release/win/game2.exe --bench --bench-teil stadt                  # walking, driving and flying along the tram line through the town
+python apps/game2/tools/welt.py --stadt --link     # only the link (e.g. after a new build folder; python3 in WSL for the Linux build's)
+```
+
+The cells are baked with their static parts merged by material in squares of 16 m (modeltool `--zusammen 16`; the
+shop door's leaves keep their own instances, `--einzeln` with their box from `content/spiel/orte.jfs`, as the game finds and
+turns them) and with levels of detail (`--stufen`, the thresholds for a pixel at the mesh's nearest point); the game reads the
+levels and cross-fades them (`Scene::set_lod_fade`), frees the CPU's copies of the meshes and textures once they are on the GPU
+(`CellScene::set_free_uploaded`, `release_meshes`; `--behalten` keeps them), and reads a cell again a second after its file
+could not be read (`Streamer::set_retry_failed`). The quarter is baked the same way (the tests play what the game plays);
+`welt.py [--stadt] --zusammen 0 --ohne-stufen` bakes as before S31. For the measurement: `game2 --ohne-stufen` draws a world
+with levels without them, `--stufen-band B` sets the cross-fade's band (0.15; 0: the levels switch at once), `--stufen-faktor K`
+the levels' bias (`Scene::set_lod_bias`, 1: a pixel's error), `--bench --bench-teil stufen [--bench-bilder DIR]` walks the
+route with and without the levels and counts what they change (docs/GAME2.md, "Vor Welle 5: die ganze Stadt").
+
 **Controls.** The camera looks over the figure's right shoulder (S14; `game2_core/kamera.rs`): the figure a little left of the
 picture's middle, the eye 0.45 m right of and 0.3 m above the head, 2.1 m behind (the wheel: 1 to 4.5 m). W A S D walk along
 the camera's ground direction, Shift runs; the figure turns towards where it walks, so starting to walk forward turns it into
@@ -88,7 +114,12 @@ wall, the figure hidden rather than cut; the arm pulled in at once and eased out
 steps; the car's view held and swinging back; a save while the arm eases out), `speichern` (a save at every mark laid over a
 new game and played on: the same state; save, load, save the same bytes; every cut and flipped bits refused; an old save in
 the middle of a dialog shows the texts of now), `welt` (the same play in the baked market),
-`menu` (every text in German and English, the characters in the fonts), `bild` (the baked world offscreen). The window's
+`menu` (every text in German and English, the characters in the fonts), `bild` (the baked world offscreen), `grenzen` (S31: the
+figure walks and runs, the car drives and a crate slides across the cells' borders on flat, free stretches the group finds
+itself: the figure on the ground, the feet on the floor, the ground's normal up, no loss of speed, not pushed aside; the car
+loses no speed and its chassis neither rises nor tilts; the crate (a dynamic box without friction, which touches the edges
+the figure and the wheels do not) keeps its speed and does not jump: in the world baked before S31 it stopped and tipped at
+every border). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
 `auto.uis` (in, drive, handbrake, out), `kamera.uis` (the right button dragged and the pad's right stick turn the view, the

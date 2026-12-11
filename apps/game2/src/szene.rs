@@ -105,6 +105,39 @@ pub const MESH_BUDGET: u64 = 4_000_000;
 /// held up to 28 cells of the whole town at once, loading within 260 m and dropping beyond 380 m; the quarter has 4)
 pub const ZELLEN_RESERVIERT: usize = 28;
 
+/// (before wave 5, S31) a cell that failed to load (its file not readable at the moment: plat::read_file gives None when the
+/// memory for it is not there) is read again this many updates (frames) later, about a second
+pub const WIEDERHOLEN: u32 = 60;
+
+/// (S31) the band of the levels' cross-fade (Scene::set_lod_fade; modeltool's comparisons took 0.15): a world with levels
+/// (welt.py --stadt) changes them in the dither of wave 4b, not at once
+pub const STUFEN_BAND: f32 = 0.15;
+
+/// (S31) the detail levels' bias (Scene::set_lod_bias): the levels are baked for an error of a pixel at a mesh's nearest point
+/// (modeltool --stufen); `--stufen-faktor K` takes K instead (0.5: two pixels, the measurement compares)
+pub const STUFEN_FAKTOR: f32 = 1.0;
+
+/// (S31) the cross-fade's band: `--stufen-band B` instead of STUFEN_BAND (0: the levels switch at once; the measurement
+/// compares)
+pub fn stufen_band() -> f32 {
+    crate::arg("--stufen-band").and_then(|v| v.parse::<f32>().ok()).filter(|k| k.is_finite() && *k >= 0.0).unwrap_or(STUFEN_BAND)
+}
+
+/// (S31) `--ohne-stufen`: a world with levels of detail drawn without them (the measurement compares)
+pub fn stufen_an(welt: &Welt) -> bool {
+    welt.stufen && !crate::flag("--ohne-stufen")
+}
+
+pub fn stufen_faktor() -> f32 {
+    crate::arg("--stufen-faktor").and_then(|v| v.parse::<f32>().ok()).filter(|k| k.is_finite() && *k > 0.0).unwrap_or(STUFEN_FAKTOR)
+}
+
+/// (S31) the CPU's copies of the cells' textures and meshes go once they are on the GPU (CellScene::set_free_uploaded,
+/// release_meshes); `--behalten` keeps them as until S31 (the measurement compares)
+pub fn freigeben() -> bool {
+    !crate::flag("--behalten")
+}
+
 /// the time of day
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tageszeit {
@@ -317,6 +350,8 @@ pub struct Stats {
     pub textures_up: u32,
     pub cells_up: u32,
     pub triangles_up: u64,
+    /// (before wave 5, S31) the bytes of meshes the CPU let go so far (CellScene::release_meshes)
+    pub freigegeben: u64,
 }
 
 /// one skinned figure on the GPU with its pose
@@ -505,6 +540,9 @@ impl Szene {
                 let mut st = Streamer::new(&w.pack, &w.zellen(), params, laden);
                 // ((before wave 5, S22) a dense cell's data freed on a worker, not in the frame that drops it: 35 ms)
                 st.set_drop_off_thread(true);
+                // ((S31) a cell whose file could not be read for a moment comes a second later, not only once it was out of
+                // reach: a flight over the town lost every dense cell of its pass so)
+                st.set_retry_failed(WIEDERHOLEN);
                 (Some(Innen::aus(&w.werkstatt, &orte)?), Some(st))
             }
             None => (None, None),
@@ -618,6 +656,13 @@ impl Szene {
         let mut cells = CellScene::new(&welt.pack, &welt.zellen(), self.laden, &r);
         // ((before wave 5, S22) the textures' files no cell needs freed on a worker)
         cells.set_drop_off_thread(true);
+        // ((S31) the CPU's copies go once on the GPU; a world with levels of detail draws them, cross-faded)
+        cells.set_free_uploaded(freigeben());
+        if stufen_an(&welt) {
+            cells.set_lods(true);
+            s.set_lod_fade(stufen_band());
+            s.set_lod_bias(stufen_faktor());
+        }
         if self.budget {
             // (the arrays at their full size at once instead of doubled and copied while the cells come; the bake's size)
             cells.set_bytes_per_update(TEXTUR_BUDGET);
@@ -756,7 +801,8 @@ impl Szene {
             g.tuer.clear();
             self.stats.tuer_teile = 0;
         }
-        if g.tuer.is_empty() && gezeigt {
+        // ((S31) once per showing of the cell, found or not: the search may read the cell's file)
+        if g.tuer.is_empty() && gezeigt && erste != g.tuer_von {
             if let (Some(c), Some(cells)) = (self.streamer.as_ref().and_then(|st| st.cell(g.tuer_zelle)), g.cells.as_ref()) {
                 let ws = &self.orte.werkstatt;
                 let kasten = ws.tuer_kasten();
@@ -764,8 +810,16 @@ impl Szene {
                 let o = Vec3::from(c.data.origin());
                 let ids = cells.instances(g.tuer_zelle);
                 let mitte = 0.5 * (ws.tuer.fluegel[0].angel[0] + ws.tuer.fluegel[1].angel[0]);
+                // ((S31) the streamer's copy of the meshes went (release_meshes) and the cell came into a new scene (a new
+                // device): its file once more for the leaves)
+                let kopie = if c.meshes_released() {
+                    self.welt.as_ref().and_then(|w| plat::read_file(&format!("{}/{}", w.zellen(), cell_path(g.tuer_zelle)))).and_then(|b| CellData::decode(&b).ok()).map(|d| d.meshes)
+                } else {
+                    None
+                };
+                let meshes = kopie.as_deref().unwrap_or(&c.data.meshes[..]);
                 for (k, inst) in c.data.instances.iter().enumerate() {
-                    let Some(m) = c.data.meshes.get(inst.mesh as usize) else { continue };
+                    let Some(m) = meshes.get(inst.mesh as usize) else { continue };
                     // a part of the leaves: every corner of its mesh, placed, in the box of the house's frame (first the
                     // boxes around both in the town, to pass most of the cell's instances by quickly)
                     let rot = Quat::new(inst.rot[0] as f64, inst.rot[1] as f64, inst.rot[2] as f64, inst.rot[3] as f64);
@@ -793,6 +847,10 @@ impl Szene {
                 self.stats.tuer_teile = g.tuer.len() as u32;
                 g.tuer_von = erste;
             }
+        }
+        // ((S31) the meshes of the cells just put up leave the CPU, now that the door's leaves are found among them)
+        if let (Some(cells), Some(st)) = (g.cells.as_mut(), self.streamer.as_mut()) {
+            self.stats.freigegeben += cells.release_meshes(st);
         }
         for (id, fl, t0) in &g.tuer {
             let (angel, q) = game2_core::spiel::fluegel_drehung(&self.orte, *fl, self.bild.tuer);
@@ -894,6 +952,21 @@ impl Szene {
     /// instances, triangles drawn (for the HUD of the measurement)
     pub fn instanzen(&self) -> u32 {
         self.gpu.as_ref().map_or(0, |g| g.s.len())
+    }
+
+    /// (S31, the measurement) a cell is in the scene
+    pub fn gezeigt(&self, id: CellId) -> bool {
+        self.gpu.as_ref().and_then(|g| g.cells.as_ref()).is_some_and(|c| c.is_shown(id))
+    }
+
+    /// (S31, the measurement) bytes on the GPU: the textures' arrays, the meshes' pools in use (vertices 32 bytes, indices 2 or
+    /// 4) and their room
+    pub fn gpu_speicher(&self) -> (u64, u64, u64) {
+        let Some(g) = &self.gpu else { return (0, 0, 0) };
+        let p = g.r.pool_use();
+        let b = |k: usize, e: u64| (p[k].0 as u64 * e, p[k].1 as u64 * e);
+        let (v, i16, i32) = (b(0, 32), b(1, 2), b(2, 4));
+        (g.r.texture_bytes(), v.0 + i16.0 + i32.0, v.1 + i16.1 + i32.1)
     }
 }
 

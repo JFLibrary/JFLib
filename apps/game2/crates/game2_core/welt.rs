@@ -50,6 +50,13 @@ pub fn betroffen(cell: &Cell, ohne: &[Kasten]) -> bool {
     beruehrt(o + Vec3::from(a), o + Vec3::from(b), ohne)
 }
 
+/// (before wave 5, S31) the same from the box the pack lists for the cell (PackCell::bounds, relative to its origin): a cell
+/// whose meshes left the CPU (Cell::release_meshes) has no box of its own any more
+pub fn betroffen_kasten(origin: [f64; 3], lo: [f32; 3], hi: [f32; 3], ohne: &[Kasten]) -> bool {
+    let o = Vec3::from(origin);
+    lo[0] <= hi[0] && beruehrt(o + Vec3::from(lo), o + Vec3::from(hi), ohne)
+}
+
 /// a cell's static bodies from its file's data (CellData::decode, before Cell::build drops the colliders' raw data) without
 /// the triangles whose three corners lie in one of the boxes (each in its own frame), the active edges as the baker computed them over
 /// the whole scene -> the bodies and how many triangles went
