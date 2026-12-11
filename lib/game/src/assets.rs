@@ -271,6 +271,11 @@ impl<T: Asset> Assets<T> {
         self.drop_off_thread = on;
     }
 
+    /// (S31) whether values are dropped on a worker thread (set_drop_off_thread with Background loading)
+    pub(crate) fn drops_off_thread(&self) -> bool {
+        self.drop_off_thread && matches!(self.mode, Loading::Background)
+    }
+
     fn entry(&self, id: AssetId) -> Option<&Entry<T>> {
         match self.entries.get(id.index as usize) {
             Some(Some(e)) if e.generation == id.generation => Some(e),

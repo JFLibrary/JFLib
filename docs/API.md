@@ -81834,6 +81834,9 @@ ORIGIN_STEP: f64 = 512.0
   half is its collision).  After this the cell cannot be put into a scene again from its data: a scene that needs its
   meshes again (a new device) reads its file anew (CellScene does).  Its data's bounds() and counts() no longer see the
   meshes; the pack's PackCell has both as the bake wrote them
+- **`fn take_meshes(&mut self) -> (Vec<CellMesh>, usize)`**
+  (S31) release_meshes without the freeing: the meshes taken out of the cell, for the caller to drop where it likes
+  (Streamer::release_meshes on a worker thread) -> them and the bytes their vectors hold
 - **`fn meshes_released(&self) -> bool`**
   (S31) its meshes were freed (release_meshes): it has instances, but no meshes for them
 
@@ -81904,6 +81907,10 @@ ORIGIN_STEP: f64 = 512.0
   a decoded cell (Ready or Live)
 - **`fn cell_mut(&mut self, id: CellId) -> Option<&mut Cell>`**
   (GAME2 before wave 5, S31) a decoded cell to change in place (Cell::release_meshes once a scene has its meshes)
+- **`fn release_meshes(&mut self, id: CellId) -> usize`**
+  (S31) Cell::release_meshes of a held cell, its vectors freed on a worker thread when set_drop_off_thread is on (with
+  Background loading), else here -> the bytes freed (0: not held).  A dense cell of game 2's town with its levels of
+  detail has some 200 MB of meshes: freeing them in the frame that put it into the scene took 50 to 100 ms
 - **`fn state(&self, id: CellId) -> Option<CellState>`**
   where a cell is (None: not held)
 - **`fn live(&self) -> Vec<CellId>`**
@@ -85892,7 +85899,8 @@ TEXTURES_PER_UPDATE: u32 = 4
   half of 4.3 GB
 - **`fn release_meshes(&mut self, streamer: &mut Streamer) -> u64`**
   (S31) with set_free_uploaded: the CPU copy of the meshes of every cell in the scene that still has it is freed in the
-  streamer (Cell::release_meshes; the collision stays) -> the bytes freed.  Call it once a frame after update, when
+  streamer (Streamer::release_meshes: on its worker when it drops off its thread; the collision stays) -> the bytes
+  freed.  Call it once a frame after update, when
   nothing else needs the meshes of the cells just put up (game 2 finds its door's leaves among them first).  A cell
   shown again after that (a new scene after a lost device, or this one after clear) reads its file again for its
   meshes (on the scene's loading, as its textures); without set_free_uploaded it frees nothing

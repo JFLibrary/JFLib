@@ -8,6 +8,9 @@
 //              while the focus flies to and fro over it: in the end every cell in reach is live
 //   release    Streamer::cell_mut, Cell::release_meshes: the meshes leave, instances and colliders stay, the memory drops by
 //              what they held; a cell dropped and loaded again has its meshes; Assets::get_mut on a ready value
+//   release_threads  Streamer::release_meshes with threads (Background), freed on a worker (set_drop_off_thread) and in the
+//              call: the same bytes as Cell::release_meshes counts, the cell without meshes, its instances and colliders
+//              kept, a second call and a cell not held 0; the streamer goes on loading and dropping as before
 //
 // The files lie in mem:// (plat's VFS).
 
@@ -29,6 +32,7 @@ pub fn run(c: &mut Ctx) {
     retry(c);
     retry_threads(c);
     release(c);
+    release_threads(c);
     get_mut(c);
 }
 
@@ -202,6 +206,55 @@ fn release(c: &mut Ctx) {
     let back = s.live().iter().filter(|id| s.cell(**id).is_some_and(|x| !x.meshes_released() && !x.data.meshes.is_empty())).count();
     c.check(back == s.live().len() && back > 0, || format!("release: {back} of {} cells with meshes after loading again", s.live().len()));
     out(&format!("  cells3: release_meshes: {released} cells, {freed} bytes of meshes freed; loaded again with their meshes\n"));
+}
+
+/// Streamer::release_meshes with threads, the vectors dropped on a worker and in the call
+fn release_threads(c: &mut Ctx) {
+    let (pack, _) = world("rlt", 34);
+    for off in [true, false] {
+        let mut s = Streamer::new(&pack, &format!("{DIR}rlt"), params(), Loading::Background);
+        s.set_drop_off_thread(off);
+        let spot = [Vec3::new(80.0, 0.0, 80.0)];
+        for _ in 0..40 {
+            s.update(&spot);
+            s.wait_loaded(10_000_000);
+        }
+        let live = s.live();
+        c.check(!live.is_empty(), || format!("release_threads ({off}): nothing live"));
+        let (mut freed, mut n_cells) = (0usize, 0usize);
+        for id in &live {
+            let Some((before, insts, bodies, want)) = s.cell(*id).map(|x| {
+                let want = x.data.meshes.iter().map(|m| m.positions.capacity() * 12 + m.normals.capacity() * 12 + m.uvs.capacity() * 8 + m.indices.capacity() * 4).sum::<usize>();
+                (x.memory_bytes(), x.data.instances.len(), x.bodies.len(), want)
+            }) else {
+                continue;
+            };
+            let n = s.release_meshes(*id);
+            let Some(x) = s.cell(*id) else {
+                c.check(false, || format!("release_threads ({off}) {id:?}: the cell went"));
+                continue;
+            };
+            c.check(n == want, || format!("release_threads ({off}) {id:?}: {n} bytes freed, the meshes held {want}"));
+            c.check(x.data.meshes.is_empty() && x.data.instances.len() == insts && x.bodies.len() == bodies,
+                    || format!("release_threads ({off}) {id:?}: meshes {}, instances {}, bodies {}", x.data.meshes.len(), x.data.instances.len(), x.bodies.len()));
+            c.check(x.memory_bytes() + n == before, || format!("release_threads ({off}) {id:?}: memory {before} -> {}, {n} freed", x.memory_bytes()));
+            c.check(s.release_meshes(*id) == 0, || format!("release_threads ({off}) {id:?}: twice"));
+            freed += n;
+            n_cells += 1;
+        }
+        c.check(s.release_meshes(CellId::new(99, 99)) == 0, || format!("release_threads ({off}): a cell not held"));
+        // away and back: dropped (on the worker too), loaded again with their meshes
+        for _ in 0..3 {
+            s.update(&[Vec3::new(1000.0, 0.0, 1000.0)]);
+        }
+        for _ in 0..40 {
+            s.update(&spot);
+            s.wait_loaded(10_000_000);
+        }
+        let back = s.live().iter().filter(|id| s.cell(**id).is_some_and(|x| !x.data.meshes.is_empty())).count();
+        c.check(back == s.live().len() && back > 0, || format!("release_threads ({off}): {back} of {} cells with meshes after loading again", s.live().len()));
+        out(&format!("  cells3: release_meshes with threads, off the thread {off}: {n_cells} cells, {freed} bytes; loaded again with their meshes\n"));
+    }
 }
 
 /// an asset to change in place

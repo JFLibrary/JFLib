@@ -33,7 +33,7 @@ use physics::math::sqrt;
 use physics::{BodyId, Iso, Quat, Shape, TriMesh, Vec3};
 
 use crate::assets::{Asset, AssetId, Assets, Change, Handle, Loading, State};
-use crate::cellfile::{CellData, ColliderShape, FormatError, Pack, PackCell, cell_path};
+use crate::cellfile::{CellData, CellMesh, ColliderShape, FormatError, Pack, PackCell, cell_path};
 
 /// a cell's side unless set (metres; docs/GAMECORE.md: why 128)
 pub const CELL_SIZE: f64 = 128.0;
@@ -338,9 +338,16 @@ impl Cell {
     /// meshes again (a new device) reads its file anew (CellScene does).  Its data's bounds() and counts() no longer see the
     /// meshes; the pack's PackCell has both as the bake wrote them
     pub fn release_meshes(&mut self) -> usize {
-        let n = self.data.meshes.iter().map(|m| m.positions.capacity() * 12 + m.normals.capacity() * 12 + m.uvs.capacity() * 8 + m.indices.capacity() * 4).sum();
-        self.data.meshes = Vec::new();
+        let (meshes, n) = self.take_meshes();
+        drop(meshes);
         n
+    }
+
+    /// (S31) release_meshes without the freeing: the meshes taken out of the cell, for the caller to drop where it likes
+    /// (Streamer::release_meshes on a worker thread) -> them and the bytes their vectors hold
+    pub fn take_meshes(&mut self) -> (Vec<CellMesh>, usize) {
+        let n = self.data.meshes.iter().map(|m| m.positions.capacity() * 12 + m.normals.capacity() * 12 + m.uvs.capacity() * 8 + m.indices.capacity() * 4).sum();
+        (core::mem::take(&mut self.data.meshes), n)
     }
 
     /// (S31) its meshes were freed (release_meshes): it has instances, but no meshes for them
@@ -632,6 +639,21 @@ impl Streamer {
     pub fn cell_mut(&mut self, id: CellId) -> Option<&mut Cell> {
         let s = self.slots.get(&id)?;
         self.assets.get_mut(&s.handle)
+    }
+
+    /// (S31) Cell::release_meshes of a held cell, its vectors freed on a worker thread when set_drop_off_thread is on (with
+    /// Background loading), else here -> the bytes freed (0: not held).  A dense cell of game 2's town with its levels of
+    /// detail has some 200 MB of meshes: freeing them in the frame that put it into the scene took 50 to 100 ms
+    pub fn release_meshes(&mut self, id: CellId) -> usize {
+        let off = self.assets.drops_off_thread();
+        let Some(c) = self.cell_mut(id) else { return 0 };
+        let (meshes, n) = c.take_meshes();
+        if off && !meshes.is_empty() {
+            drop(plat::task::spawn_blocking(move || drop(meshes)));
+        } else {
+            drop(meshes);
+        }
+        n
     }
 
     /// where a cell is (None: not held)

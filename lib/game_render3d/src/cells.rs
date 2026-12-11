@@ -353,7 +353,8 @@ impl CellScene {
     }
 
     /// (S31) with set_free_uploaded: the CPU copy of the meshes of every cell in the scene that still has it is freed in the
-    /// streamer (Cell::release_meshes; the collision stays) -> the bytes freed.  Call it once a frame after update, when
+    /// streamer (Streamer::release_meshes: on its worker when it drops off its thread; the collision stays) -> the bytes
+    /// freed.  Call it once a frame after update, when
     /// nothing else needs the meshes of the cells just put up (game 2 finds its door's leaves among them first).  A cell
     /// shown again after that (a new scene after a lost device, or this one after clear) reads its file again for its
     /// meshes (on the scene's loading, as its textures); without set_free_uploaded it frees nothing
@@ -364,9 +365,8 @@ impl CellScene {
         let mut n = 0u64;
         for (id, c) in self.cells.iter_mut() {
             if c.shown && !c.released {
-                if let Some(cell) = streamer.cell_mut(*id) {
-                    n += cell.release_meshes() as u64;
-                }
+                // ((S31) freed on the streamer's worker when it drops off its thread: in the frame it cost 50 to 100 ms)
+                n += streamer.release_meshes(*id) as u64;
                 c.released = true;
             }
         }
