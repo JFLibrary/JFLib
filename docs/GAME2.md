@@ -45,7 +45,7 @@ Vom Nutzer am 05.12.2026:
 ## Inhalt
 
 **Ort und Zeit.** Eine erfundene Kleinstadt im Sommer 1912, in einem Flusstal. Es gibt frühe Autos, eine elektrische
-Straßenbahn, Gaslaternen und schon elektrische. Name der Stadt: offen (Fragen).
+Straßenbahn, Gaslaternen und schon elektrische. Die Stadt heißt Gerbersheim (S30).
 
 **Geschichte.** Man kommt mit dem Zug an. Der Großonkel, Uhrmacher und Tüftler, ist verschwunden und hat einem seine
 Werkstatt am Markt hinterlassen, samt Schulden. Um die Werkstatt zu halten, verdient man Geld; dabei findet man nach und
@@ -161,7 +161,7 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
 | 3 Welt | **gebaut** (08.12.2026): Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | **gebaut**: Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | **gebaut**: Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
 | 4 Spielbar | **gebaut** (09.12.2026, mit der Runde danach): `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren; danach die Kamera über der Schulter, Haberland, die Zeit jedes Bildes (der Fahrer am Steuer offen: der Platz im Wagen ist zu eng) | **gebaut**: Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten; danach Kronen in Stil 1, Büsche bis zum Boden, kompakte Zellen (Version 2), eine Welt aus mehreren Läufen | **gebaut**: Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft; danach jede sichtbare Seite ausgearbeitet, Höfe, der Weiler Erlenried, die Markierung `auto_onkel` |
-| 5 Leben | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen. Offen: Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. Offen: die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast. Offen: Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
+| 5 Leben | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen; **zweite Vorrunde gebaut** (11.12.2026, S28, S31): die Kamera von `markt_rathaus` und der Daumen am Kranz, die ganze Stadt als Welt des Spiels (Teile je Material zusammengefasst, Detailstufen, die CPU-Kopien freigegeben, offene Zellgrenzen). Offen: Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. Offen: die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast; zweite Vorrunde (S29, S30): Maueranker gemischt je Haus, „Gerbersheim“ am Bahnhof. Offen: Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
 | 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
 
 Danach, je mit einem eigenen Ja: der Browser (S7), Mehrspieler (S5; dafür braucht `game::net` je
@@ -2343,3 +2343,34 @@ anderen Maschinen in dieser Runde). (2) Wenn die Stufen bleiben: der Fehler zwei
 in render3d billiger machen (1,4 ms je Bild, die Spitzen von 34 bis 38 ms). (3) Die Bretter in der Webergasse (die Häuser).
 (4) Was im Speicher bleibt, ist die Kollision; nur die nahen Zellen bräuchten sie. (5) Die Ecke von vier Zellen für eine rutschende
 Kiste.
+
+## Vor Welle 5: zweite Vorrunde zusammengeführt (Stand 11.12.2026)
+
+Die Zweige `claude/g2v5b-klein` (S28 bis S30) und `claude/g2v5b-welt` (S31) auf `claude/g2-vorrunde2` (Basis 0670257be, die
+Zeilen S28 bis S31): die Kleinigkeiten vorgespult (b953d208d), die ganze Stadt gemergt (be0967b0b); ein Konflikt nur in dieser
+Datei (beide Abschnitte angehängt). Der Name der Stadt steht jetzt auch unter „Inhalt“ und in `apps/game2/PACKAGE`.
+
+**Prüfsummen** (Windows = Linux): modeltool Zeile 1 `ff9e060c8233c600 results=234941`, Zeile 2 `e21b7241aec343c3
+results=6593754` und Zeile 4 `cbe7e95df6e52b02 results=2489828` unverändert; Zeile 3 (stadt) `55b0fb50d8149653
+results=24023556` (die Anker der Kleinigkeiten +360 798 Ergebnisse, die eingerasteten Bodenpunkte der ganzen Stadt −232).
+`game2 --sums` unverändert: `nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649`, in der Stadt
+`welt=159302bf98d63ce2`. Die Zellen des Viertels (Teile zusammengefasst, offene Grenzen, ohne Stufen, mit den gemischten Ankern)
+`zellen checksum=f912421de96106f3`, die der ganzen Stadt `zellen checksum=85804515257a7593`.
+
+**Die ganze Stadt gebacken** (`welt.py --stadt --release`, 62 min): 72 Zellen, 25 745 Instanzen (vorher 235 812), 48 537 428
+Dreiecke mit allen Stufen; Zellen 730,7 MB, Texturen 504,9 MB (361); von den Kanten der Kollision an den Zellgrenzen 2836 von
+5794 aktiv (48,9 %), die des Bodens 218 von 1266.
+
+**Prüfungen**: `game2 --check` im Viertel 1855 von 1855 auf Windows und Linux; in der Stadt 1855 von 1855 auf Windows. Unter
+Linux (WSL, llvmpipe) in der Stadt 1851 von 1852: `bild` scheitert mit „the mesh pool is full (the device binds no larger
+storage buffer)“, auch mit `--ohne-stufen`. Die nahen Zellen der ganzen Stadt passen nicht in einen Speicherpuffer, wie
+llvmpipe ihn bindet; das Viertel passt. Wahrscheinlich war das schon vor dieser Runde so (die Meshes ohne Stufen sind so groß
+wie vorher, 2,2 GB), nachgeprüft ist es nicht: die Stadt lief bisher nur unter Windows. Für Welle 6 (schwächere Geräte) heißt
+das: mehrere Pools je Art oder Pools, die nur zum Teil gebunden werden. Die 42 Bilder des Spiels in der Stadt:
+`C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5b-merge\stadt_spiel\` (angesehen: der Mast ist auch in der Stadt aus
+`markt_rathaus` heraus).
+
+**Offen / Fragen an den Nutzer**: die Detailstufen der Stadt an lassen (S31) oder ausschalten (auf der RTX 2070 SUPER ohne sie
+schneller und 1,7 GB weniger auf der GPU, ein Sockel fehlt mit ihnen in 50 bis 60 m); die Bretter in der Webergasse (zwei
+Flächen fast in einer Ebene, für eine Runde der Häuser); weitere Schilder am Bahnhof; die ganze Stadt auf Geräten mit kleinen
+Speicherpuffern (oben).

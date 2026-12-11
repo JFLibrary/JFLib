@@ -21,6 +21,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 wave 4b) `impostor`: a model's pictures from a hemi-octahedron of directions baked on the CPU (`bake(parts, frames, size)` -> `ImpostorBake`, `ImpostorPart`, `hemi_oct_dir`, `frame_axes`, `frame_dir`, `IMPOSTOR_ATLAS_MAX`) and drawn as one quad that blends the nearest frames, with its shadow (`Renderer::add_impostor`, `is_impostor`; an impostor can be the last level of a mesh's levels of detail); the SPIR-V constants `VS_IMPOSTOR_SPV`, `FS_IMPOSTOR_SPV`, `VS_IMPOSTOR_SHADOW_SPV`, `FS_IMPOSTOR_SHADOW_SPV`, `FS_LOOK_IMPOSTOR_SPV`, `FS_LOOK_SPLIT_IMPOSTOR_SPV`
 - (game 2 wave 4b) `Renderer::reserve_textures(size, srgb, layers)`: room for that many textures made now, so that streamed textures do not grow (and copy) a texture array several times while playing
 - (game 2 before wave 5, S22) `Renderer::reserve_meshes(vertices, indices16, indices32)`: room in the mesh pools made at once (a doubling copies the whole pool: 0.7 s at 1 GB)
+- (game 2 before wave 5, S31) `Scene::set_lod_bias(k)` / `lod_bias()`: the detail levels take an instance's projected size times `k` (1, the default: every picture as before)
 
 ### Fixed
 
