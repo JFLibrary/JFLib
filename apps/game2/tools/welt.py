@@ -17,10 +17,12 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
                                                   (modeltool --zusammen 16; the shop door's leaves, which the game turns,
                                                   kept: --einzeln with their box from content/spiel/orte.jfs) and with
                                                   levels of detail (modeltool --stufen), the side faces of the ground
-                                                  where cells meet out of the collision (--grenzen-offen), the quarter
-                                                  too; --zusammen B
-                                                  another square, --zusammen 0 and --ohne-stufen the parts and meshes as
-                                                  before S31
+                                                  where cells meet out of the collision (--grenzen-offen); the quarter
+                                                  merged and with open borders too, but without levels unless --stufen
+                                                  (with them its meshes outgrow what WSL's device binds as one storage
+                                                  buffer: game2 --check failed in bild there); --zusammen B another
+                                                  square, --zusammen 0 and --ohne-stufen the parts and meshes as before
+                                                  S31
   python apps/game2/tools/welt.py --modeltool EXE another modeltool (a copy: the town bakes for hours)
 
 First it runs apps/game2/content/spiel/lage.jfs: the style sample and the town hall built as the town builds them
@@ -248,10 +250,11 @@ def main():
     bc7 = arg("--bc7", "normal")
     options = [f"tex={tex}", f"bc7={bc7}"]
     only = None
-    # ((S31) merged parts and levels of detail, the town's and the quarter's (the tests play in the quarter as the game in the
-    # town); --zusammen 0 and --ohne-stufen bake as before S31)
+    # ((S31) merged parts, the town's and the quarter's (the tests play in the quarter as the game in the town), and the
+    # town's levels of detail; the quarter's only with --stufen: with them its meshes outgrew the mesh pool WSL's device binds
+    # (game2 --check, bild).  --zusammen 0 and --ohne-stufen bake as before S31)
     zusammen = int(arg("--zusammen", "16"))
-    stufen = "--ohne-stufen" not in sys.argv
+    stufen = ("--ohne-stufen" not in sys.argv) if stadt else ("--stufen" in sys.argv)
     if zusammen:
         options += [f"zusammen={zusammen}"]
     if stufen:

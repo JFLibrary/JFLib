@@ -52,7 +52,8 @@ shop door's leaves keep their own instances, `--einzeln` with their box from `co
 turns them) and with levels of detail (`--stufen`, the thresholds for a pixel at the mesh's nearest point); the game reads the
 levels and cross-fades them (`Scene::set_lod_fade`), frees the CPU's copies of the meshes and textures once they are on the GPU
 (`CellScene::set_free_uploaded`, `release_meshes`; `--behalten` keeps them), and reads a cell again a second after its file
-could not be read (`Streamer::set_retry_failed`). The quarter is baked the same way (the tests play what the game plays);
+could not be read (`Streamer::set_retry_failed`). The quarter is merged and has open borders too (the tests play what the
+game plays), but no levels unless `welt.py --stufen` (with them its meshes outgrow what WSL's device binds as one storage buffer);
 `welt.py [--stadt] --zusammen 0 --ohne-stufen` bakes as before S31. For the measurement: `game2 --ohne-stufen` draws a world
 with levels without them, `--stufen-band B` sets the cross-fade's band (0.15; 0: the levels switch at once), `--stufen-faktor K`
 the levels' bias (`Scene::set_lod_bias`, 1: a pixel's error), `--bench --bench-teil stufen [--bench-bilder DIR]` walks the
