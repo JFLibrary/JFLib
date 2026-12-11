@@ -15,6 +15,9 @@
 //   follow(&origin, &mut scene)   the scene's origin where lib/game's Origin is (Scene::set_origin uploads every instance
 //                       once): the GPU's f32 positions relative to it, a cell's are exact (its origin and the drawing origin
 //                       are whole multiples of the cell's size and the step)
+//   (GAME2 before wave 5, S31) cs.set_free_uploaded(true): a texture's file goes once it is up; cs.release_meshes(&mut
+//                       streamer) once a frame after update: the CPU copy of the meshes of the cells in the scene goes
+//                       (Cell::release_meshes, the collision stays); a cell shown again whose meshes went reads its file anew
 //
 // A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
 // pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
@@ -25,7 +28,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use game::assets::{Asset, Assets, Change, Handle, Loading, State};
-use game::cellfile::{AlphaMode, NONE, Pack, PackMaterial, TexSlot, texture_path};
+use game::cellfile::{AlphaMode, CellMesh, NONE, Pack, PackMaterial, TexSlot, cell_path, texture_path};
 use game::cells::{Cell, CellEvent, CellId, Origin, Streamer};
 use gpu::{GpuError, Result};
 use render3d::ktx2::Ktx2;
@@ -150,6 +153,16 @@ impl Asset for CellLodsAsset {
     }
 }
 
+/// (GAME2 before wave 5, S31) the meshes of a cell's file, read again for a cell whose streamer copy freed them
+/// (Cell::release_meshes) when a scene must put it up anew (a new device)
+struct CellMeshCopy(Vec<CellMesh>);
+
+impl Asset for CellMeshCopy {
+    fn decode(bytes: &[u8], _files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> core::result::Result<Self, String> {
+        game::cellfile::CellData::decode(bytes).map(|d| CellMeshCopy(d.meshes)).map_err(|e| format!("{e}"))
+    }
+}
+
 /// the two ways the textures are read
 enum Store {
     Raw(Assets<KtxTexture>, Vec<Option<Handle<KtxTexture>>>),
@@ -234,6 +247,11 @@ struct CellSlot {
     textures: Vec<u32>,
     /// (GAME2 wave 4b) its levels' file, when the scene reads them
     lods: Option<Handle<CellLodsAsset>>,
+    /// (GAME2 before wave 5, S31) its file read again for its meshes (the streamer's copy freed them: Cell::meshes_released);
+    /// gone once the cell is in the scene
+    copy: Option<Handle<CellMeshCopy>>,
+    /// (S31) release_meshes freed the streamer's copy of its meshes
+    released: bool,
 }
 
 /// what a CellScene holds now and did in its last update
@@ -285,6 +303,10 @@ pub struct CellScene {
     drop_off_thread: bool,
     /// (GAME2 wave 4b) the cells' levels of detail, read when set_lods says so
     lods: Option<Assets<CellLodsAsset>>,
+    /// (GAME2 before wave 5, S31) the files of cells whose meshes the streamer freed, read again (made at the first one)
+    copies: Option<Assets<CellMeshCopy>>,
+    /// (S31) a texture's file goes once it is up (set_free_uploaded)
+    free_uploaded: bool,
     loading: Loading,
     last: CellSceneStats,
 }
@@ -314,9 +336,41 @@ impl CellScene {
             mesh_bytes_per_update: 0,
             drop_off_thread: false,
             lods: None,
+            copies: None,
+            free_uploaded: false,
             loading,
             last: CellSceneStats::default(),
         }
+    }
+
+    /// (GAME2 before wave 5, S31) the CPU's copies go once they are on the GPU: a texture's file (its KTX2 levels) right after
+    /// it went up (should a cell need it again after it went from the renderer, it is read again), and with release_meshes
+    /// the meshes of the cells in the scene.  false, the default: both stay in memory as long as a cell needs them (wave
+    /// 3a's way: a new device puts everything up again from memory).  In game 2's whole town the files and meshes were about
+    /// half of 4.3 GB
+    pub fn set_free_uploaded(&mut self, on: bool) {
+        self.free_uploaded = on;
+    }
+
+    /// (S31) with set_free_uploaded: the CPU copy of the meshes of every cell in the scene that still has it is freed in the
+    /// streamer (Streamer::release_meshes: on its worker when it drops off its thread; the collision stays) -> the bytes
+    /// freed.  Call it once a frame after update, when
+    /// nothing else needs the meshes of the cells just put up (game 2 finds its door's leaves among them first).  A cell
+    /// shown again after that (a new scene after a lost device, or this one after clear) reads its file again for its
+    /// meshes (on the scene's loading, as its textures); without set_free_uploaded it frees nothing
+    pub fn release_meshes(&mut self, streamer: &mut Streamer) -> u64 {
+        if !self.free_uploaded {
+            return 0;
+        }
+        let mut n = 0u64;
+        for (id, c) in self.cells.iter_mut() {
+            if c.shown && !c.released {
+                // ((S31) freed on the streamer's worker when it drops off its thread: in the frame it cost 50 to 100 ms)
+                n += streamer.release_meshes(*id) as u64;
+                c.released = true;
+            }
+        }
+        n
     }
 
     /// at most this many textures go up per update (TEXTURES_PER_UPDATE unless set; 0: all that are ready)
@@ -364,6 +418,9 @@ impl CellScene {
             Store::Rgba(a, _) => a.set_drop_off_thread(on),
         }
         if let Some(a) = &mut self.lods {
+            a.set_drop_off_thread(on);
+        }
+        if let Some(a) = &mut self.copies {
             a.set_drop_off_thread(on);
         }
     }
@@ -481,7 +538,19 @@ impl CellScene {
             }
         }
         let lods = self.lods.as_mut().map(|a| a.load(&format!("{}{}", self.base, CellLods::path(id))));
-        self.cells.insert(id, CellSlot { shown: false, meshes: Vec::new(), instances: Vec::new(), materials, textures, lods });
+        // ((S31) the streamer freed its meshes: its file again)
+        let copy = if cell.meshes_released() {
+            let (loading, off) = (self.loading, self.drop_off_thread);
+            let a = self.copies.get_or_insert_with(|| {
+                let mut a = Assets::new(loading);
+                a.set_drop_off_thread(off);
+                a
+            });
+            Some(a.load(&format!("{}{}", self.base, cell_path(id))))
+        } else {
+            None
+        };
+        self.cells.insert(id, CellSlot { shown: false, meshes: Vec::new(), instances: Vec::new(), materials, textures, lods, copy, released: false });
         Ok(())
     }
 
@@ -558,12 +627,23 @@ impl CellScene {
             }
             let id = k.with_levels(|l| r.add_texture_levels(l))?;
             self.textures[t].id = Some(id);
+            // ((S31) set_free_uploaded: its file goes; the store unloads it at its next update)
+            if self.free_uploaded {
+                match &mut self.store {
+                    Store::Raw(_, h) => h[t] = None,
+                    Store::Rgba(_, h) => h[t] = None,
+                }
+            }
             up += 1;
             bytes += size;
         }
         st.textures_up = up;
-        // ---- cells whose textures are up (and, GAME2 wave 4b, whose levels are read or cannot be)
+        // ---- cells whose textures are up (and, GAME2 wave 4b, whose levels are read or cannot be; (S31) whose file is read
+        // again when the streamer freed its meshes)
         if let Some(a) = &mut self.lods {
+            a.update();
+        }
+        if let Some(a) = &mut self.copies {
             a.update();
         }
         // ((GAME2 before wave 5) with a mesh budget the cells whose meshes are partly up first: they finish before others begin)
@@ -575,7 +655,12 @@ impl CellScene {
                 (Some(a), Some(h)) => a.state(h) != State::Loading,
                 _ => true,
             };
-            let ready = lods_ready && self.cells[&id].textures.iter().all(|&t| self.textures[t as usize].id.is_some());
+            let copy_ready = match (&self.copies, &self.cells[&id].copy) {
+                (Some(a), Some(h)) => a.state(h) == State::Ready,
+                (None, Some(_)) => false,
+                _ => true,
+            };
+            let ready = lods_ready && copy_ready && self.cells[&id].textures.iter().all(|&t| self.textures[t as usize].id.is_some());
             if !ready {
                 continue;
             }
@@ -634,7 +719,9 @@ impl CellScene {
     fn put_meshes(&mut self, id: CellId, cell: &Cell, r: &mut Renderer, left: &mut u64, first: &mut bool, st: &mut CellSceneStats) -> Result<bool> {
         loop {
             let have = self.cells.get(&id).map_or(0, |c| c.meshes.len());
-            let Some(m) = cell.data.meshes.get(have) else { return Ok(true) };
+            // ((S31) from the cell's file read again when the streamer freed its meshes)
+            let src = mesh_source(&self.copies, self.cells.get(&id), cell);
+            let Some(m) = src.get(have) else { return Ok(true) };
             let b = mesh_bytes(m);
             if !*first && b > *left {
                 return Ok(false);
@@ -662,13 +749,16 @@ impl CellScene {
             self.materials[m as usize].users += 1;
         }
         // its meshes that are not up yet (without a mesh budget all of them), each in the cell as it goes up (a hide takes
-        // them along should the renderer refuse one)
+        // them along should the renderer refuse one); ((S31) from its file read again when the streamer freed them)
         let have = self.cells.get(&id).map_or(0, |c| c.meshes.len());
-        for m in cell.data.meshes.iter().skip(have) {
+        let n = mesh_source(&self.copies, self.cells.get(&id), cell).len();
+        for k in have..n {
+            let src = mesh_source(&self.copies, self.cells.get(&id), cell);
+            let m = &src[k];
             let mid = r.add_mesh(&MeshData { positions: &m.positions, normals: &m.normals, uvs: &m.uvs, indices: &m.indices })?;
+            st.mesh_bytes_up += mesh_bytes(m);
             self.cells.get_mut(&id).ok_or(GpuError::Invalid("CellScene: no such cell"))?.meshes.push(mid);
             st.meshes_up += 1;
-            st.mesh_bytes_up += mesh_bytes(m);
         }
         let meshes = self.cells.get(&id).map_or_else(Vec::new, |c| c.meshes.clone());
         // (GAME2 wave 4b) its levels of detail, when read
@@ -693,17 +783,22 @@ impl CellScene {
         let o = cell.data.origin();
         let mut instances = Vec::with_capacity(cell.data.instances.len());
         let mut tris = 0u64;
+        let src = mesh_source(&self.copies, self.cells.get(&id), cell);
         for i in &cell.data.instances {
             let (Some(&mesh), Some(material)) = (meshes.get(i.mesh as usize), self.materials.get(i.material as usize).and_then(|m| m.id)) else {
                 return Err(GpuError::Invalid("CellScene: an instance's mesh or material"));
             };
             let transform = Transform { pos: [o[0] + i.pos[0], o[1] + i.pos[1], o[2] + i.pos[2]], rot: i.rot, scale: i.scale };
             instances.push(s.add(Instance { mesh, material, transform })?);
-            tris += cell.data.meshes[i.mesh as usize].triangles();
+            tris += src.get(i.mesh as usize).map_or(0, |m| m.triangles());
         }
         let slot = self.cells.get_mut(&id).ok_or(GpuError::Invalid("CellScene: no such cell"))?;
         slot.instances = instances;
         slot.shown = true;
+        // ((S31) the file read again has done its work; a cell whose streamer copy is already freed needs no release)
+        if slot.copy.take().is_some() {
+            slot.released = true;
+        }
         Ok(tris)
     }
 
@@ -727,6 +822,15 @@ impl CellScene {
         };
         self.mark_failed(&changes);
         ok
+    }
+}
+
+/// (S31) where a cell's meshes come from: its file read again when the streamer freed them (the slot names that copy), else
+/// the streamer's cell; empty while the copy is not read
+fn mesh_source<'a>(copies: &'a Option<Assets<CellMeshCopy>>, slot: Option<&CellSlot>, cell: &'a Cell) -> &'a [CellMesh] {
+    match (copies, slot.and_then(|s| s.copy.as_ref())) {
+        (Some(a), Some(h)) => a.get(h).map_or(&[][..], |c| &c.0[..]),
+        _ => &cell.data.meshes[..],
     }
 }
 

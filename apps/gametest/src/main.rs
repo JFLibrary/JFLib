@@ -40,6 +40,7 @@ mod camera_t;
 mod cells_t;
 // (GAME2 round after wave 4) version 2 of the cell file: quantized, compressed, the colliders' trees stored
 mod cells2_t;
+mod cells3_t;
 mod checksum;
 // (game 2 wave 3c) the game systems: use, conditions and effects, dialogs, money and quests, saves, cutscenes, a story
 mod cond_t;
@@ -139,7 +140,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio", "use", "cond", "dialog", "money", "quest", "save", "cutscene", "story", "cells", "cells2"];
+pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio", "use", "cond", "dialog", "money", "quest", "save", "cutscene", "story", "cells", "cells2", "cells3"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -176,6 +177,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "story" => story_t::run_group(&mut c),
             "cells" => cells_t::run(&mut c),
             "cells2" => cells2_t::run(&mut c),
+            // ((GAME2 before wave 5, S31) retry of failed cells, the meshes freed)
+            "cells3" => cells3_t::run(&mut c),
             _ => bridge::run(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

@@ -1387,3 +1387,135 @@ allein lädt wie vorher (alles da nach 1,1 s, 315 Bilder).
   hält; mit Freigeben nebenher fiel es unter 0,1 ms.
 - Der Boden der Stadt sind Platten mit Seitenflächen an den Zellgrenzen: Dort sind rund 80 % der Kanten der Kollision aktiv (auch
   im alten Weg); eine Fläche ohne Seiten an der Grenze machte sie flach.
+
+## Die ganze Stadt flüssig (Spiel 2, vor Welle 5, S31)
+
+Die Antwort S31 des Nutzers: eine eigene Runde vor Welle 5 macht die ganze Stadt flüssig und zur Welt des Spiels. Gebaut:
+
+| Teil | Wo |
+| --- | --- |
+| Eine Zelle, die nicht lesbar war, wird wieder gelesen (`Streamer::set_retry_failed`) | [`lib/game/src/cells.rs`](../lib/game/src/cells.rs) |
+| Die CPU-Kopie der Meshes einer gezeigten Zelle frei, auf dem Arbeitsthread des Streamers (`Streamer::release_meshes`, `Cell::release_meshes`, `take_meshes`, `meshes_released`, `Streamer::cell_mut`, `Assets::get_mut`) | [`lib/game/src/cells.rs`](../lib/game/src/cells.rs), [`assets.rs`](../lib/game/src/assets.rs) |
+| Die Kopien der CPU gehen, sobald sie auf der GPU sind (`CellScene::set_free_uploaded`, `release_meshes`; eine Zelle ohne Meshes liest ihre Datei neu, wenn sie wieder gezeigt wird) | [`lib/game_render3d/src/cells.rs`](../lib/game_render3d/src/cells.rs) |
+| Die Wahl der Detailstufen mit einem Faktor (`Scene::set_lod_bias`) | [`lib/render3d/scene.rs`](../lib/render3d/scene.rs) |
+| Teile eines Materials je Quadrat zusammengefasst (`--zusammen`, `--einzeln`), Schwellen der Stufen für den nächsten Punkt, die Seitenflächen des Bodens an den Grenzen aus der Kollision (`--grenzen-offen`) | [`apps/modeltool/src/cellbake.rs`](../apps/modeltool/src/cellbake.rs) |
+| Fehlgeschlagene Zellen und lange Ladezeiten im Flug (`--zeigen`, `--wiederholen`, `--freigeben`) | [`apps/modeltool/src/cellshow.rs`](../apps/modeltool/src/cellshow.rs) |
+| Tests | `gametest --test cells3`, `render3dtest --test cellfree,lodbias`, `modeltool --test zellen` (`zusammen`), `game2 --test grenzen` |
+
+### Entscheidungen
+
+- **Zusammenfassen beim Backen, nicht zur Laufzeit**: Was in einer Zelle steht und sich nie bewegt, wird je Material und je
+  Quadrat von 16 m zu einem Mesh (bis 65 536 Ecken, dann ein zweites: der 16-Bit-Pool), die Ecken in den Rahmen der Zelle
+  gerechnet. Zusammengefasst werden nur Teile mit einem Mesh für sich (die schon in den Rahmen der Zelle gerechnet sind); ein
+  Mesh, das mehrere Instanzen teilen, behält seine Instanzen. Was das Spiel an seinen Instanzen findet, bleibt für sich: die
+  Flügel der Tür der Werkstatt (`--einzeln` mit ihrem Kasten aus `orte.jfs`, `welt.py` rechnet ihn aus). Das Format der Zelle
+  bleibt Version 2.
+- **16 m statt 32 m**: In vier dichten Zellen (−4,−1 bis −3,0, mit Stufen) 6 651 Instanzen bei 16 m, 3 659 bei 32 m (vorher
+  68 000 Teile). Die CPU wird mit 32 m kaum schneller (Szene vorbereiten 1,0 statt 1,3 ms), die GPU aber langsamer (zwei Läufe:
+  10,3 bis 11,3 statt 9,2 bis 10,8 ms): Ein größeres Quadrat ist eine größere Kugel, die seltener verdeckt ist, seltener außerhalb
+  des Bilds liegt und später in eine gröbere Stufe kommt.
+- **Die Schwellen für den nächsten Punkt** (`near_threshold`): gruppen.rs legt die Schwelle einer Stufe für einen Fehler von
+  einem Pixel bei der Mitte des Meshes fest. Ein Quadrat von 16 m reicht aber bis 11 m näher an die Kamera; dort wären es mehrere
+  Pixel. Die Schwelle wird darum auf den nächsten Punkt der Kugel gerechnet (`fy · b / (b + fy)`, fy der Linse des Spiels, 55°):
+  ein Pixel Fehler auch dort. Kommt eine Stufe dabei zu nahe an die vorige, entfällt sie.
+- **Freigeben nach dem Hochladen** (wählbar, das Spiel schaltet es ein): die Dateien der Texturen sofort, die Meshes einer Zelle,
+  sobald sie in der Szene ist und das Spiel die Flügel der Tür darin gefunden hat. Die Kollision bleibt (sie braucht der Streamer).
+  Eine Szene auf einem neuen Gerät liest die Datei einer solchen Zelle neu. Das Freigeben selbst geht auf den Arbeitsthread des
+  Streamers: Eine dichte Zelle mit Stufen hat rund 200 MB Meshes; sie im Bild freizugeben kostete 90 bis 116 ms.
+- **Wieder lesen statt aufgeben**: Eine Zelle, deren Datei nicht lesbar war, blieb bis zum Verwerfen `Failed`. Mit
+  `set_retry_failed(n)` wird sie `n` Updates später neu angefordert, solange sie in Reichweite ist (das Spiel: 60, eine Sekunde).
+- **Die Seiten des Bodens aus der Kollision, nicht aus dem Bild**: Die Platten des Bodens bleiben geschlossene Körper (die
+  Passung verlangt das), ihre Ränder an den Zellgrenzen liegen jetzt auf denselben Punkten wie beim Nachbarn (`boden.jfs`:
+  `einrasten` an `grenzpunkte`). `--grenzen-offen` lässt Dreiecke, die ganz in einer senkrechten Ebene des Rasters liegen, aus
+  der Kollision und aus der Rechnung der aktiven Kanten (auch die der Umgebung). Eine offene Fläche im Modell (geom `open`)
+  wurde verworfen: die Passung meldete jede Platte als nicht geschlossen.
+- **Ein Faktor für die Stufen** (`set_lod_bias`) statt neuer Schwellen in der Datei: Eine Welt, für einen Pixel gebacken, lässt sich
+  so gröber (0,5: zwei Pixel) oder feiner zeichnen, ohne neu zu backen. Gemessen bringt 0,5 in der Stadt nichts (die GPU 8,0 statt
+  7,9 ms beim Gehen); das Spiel nimmt 1.
+
+### Messungen
+
+Ryzen 5 3600, RTX 2070 SUPER, Release, `game2 --bench --bench-teil stadt --welt build/game2-stadt` (die Strecke der
+Straßenbahn, 1920 × 1080 offscreen: CPU und GPU addieren sich, im Fenster überlappen sie), die Kamera jetzt mit einem `up`
+senkrecht zur Blickrichtung (vorher sah der Flug fast waagrecht). Vorher: die Welt von S22 (`build/game2-stadt-vorher`, ohne
+Zusammenfassen und Stufen) mit dem Spiel dieses Stands und `--behalten`. Je ein Lauf auf der ruhigen Maschine (ein erster Lauf
+vorher unter der Last anderer Agenten maß 23,9 / 23,0 / 22,8 ms im Median, die GPU 13,9 ms: Vergleiche nur bei gleicher Last), ms
+Median / 99 % / höchstens (die GPU und das Vorbereiten im Median):
+
+| Welt, Einstellung | gehen | fahren | fliegen | GPU gehen / fahren / fliegen | Szene vorbereiten (Median) | Bilder mit Zellen in die Szene, höchstens |
+| --- | --- | --- | --- | --- | --- | --- |
+| vorher (S22, ohne Zusammenfassen und Stufen) | 15,6 / 18,8 / 48,6 | 14,1 / 38,6 / 143,7 | 14,4 / 44,7 / 60,4 | 8,9 / 8,0 / 8,4 | 6,0 / 5,8 / 5,8 | 49 / 56 / 54 (verworfene: 59 und 60) |
+| neu, Meshes im Bild freigegeben | 11,5 / 21,8 / 110,0 | 10,1 / 23,8 / 116,4 | 10,7 / 28,6 / 106,7 | 8,1 / 6,5 / 7,1 | 3,0 / 3,2 / 2,8 | 104 / 116 / 107 (das Freigeben: 90 bis 107 ms) |
+| neu, Kopien behalten (`--behalten`) | 11,5 / 16,9 / 33,8 | 10,0 / 24,2 / 37,5 | 10,3 / 29,3 / 38,5 | 8,1 / 6,5 / 7,0 | 3,0 / 3,2 / 3,1 | 33 / 33 / 35 |
+| **neu, wie das Spiel** (freigegeben auf dem Arbeitsthread, Stufen, Band 0,15) | **11,2 / 17,9 / 34,3** | **9,6 / 22,0 / 37,7** | **9,8 / 28,2 / 68,3** | 7,9 / 6,3 / 6,9 | 3,0 / 3,1 / 2,7 | 34 / 38 / 37 |
+| neu, Faktor der Stufen 0,5 | 11,5 / 14,7 / 36,0 | 9,9 / 24,1 / 41,5 | 9,8 / 27,7 / 37,7 | 8,0 / 6,3 / 6,6 | 3,0 / 3,4 / 3,1 | 36 / 42 / 38 |
+| neu, Stufen ohne Überblenden (`--stufen-band 0`) | 9,2 / 11,6 / 21,7 | 7,8 / 13,4 / 23,7 | 8,4 / 17,0 / 22,8 | 7,1 / 5,6 / 6,0 | 1,7 / 1,8 / 2,1 | 22 / 24 / 23 |
+| neu, ohne Stufen (`--ohne-stufen`) | 8,1 / 12,1 / 68,8 | 6,9 / 12,1 / 36,8 | 7,5 / 12,9 / 16,2 | 6,8 / 5,6 / 5,9 | 0,8 / 0,8 / 1,0 | 15 / 17 / 16 |
+
+Die einzelnen Spitzen über 60 ms ohne Zellen (fliegen wie das Spiel 68 ms, gehen ohne Stufen 69 ms) waren Warten auf das System
+(„Aufzeichnen und Warten" 22 bis 68 ms bei einer GPU von unter 10 ms), in den anderen Läufen an derselben Stelle nicht. Die
+Instanzen in der Szene beim Gehen im Median 19 962 statt 203 142 (höchstens 24 088 statt 228 826), sichtbar nach der Verdeckung
+3 034 statt 8 234; die Dreiecke im Blick (geschätzt aus den Kugeln der Meshes, mit Stufen) 9,1 statt 11,8 Millionen.
+
+**Speicher**: Der Speicher der Zellen (`Cell::memory_bytes`, höchstens beim Gehen / Fahren / Fliegen) 2 455 / 2 496 / 2 985 MB statt
+4 525 MB; mit den Stufen, aber ohne Freigeben wären es 6 561 MB (die Stufen liegen in den Meshes jeder Zelle). Was bleibt, ist
+vor allem die Kollision (die Bäume der Dreiecke). Der Prozess im Arbeitsspeicher 4 079 / 4 408 / 5 092 MB statt 6 830 / 6 965 /
+6 941 MB; „privat" zählt unter Windows auch, was der Treiber für die GPU belegt (10,1 bis 11,4 GB vorher wie nachher). Auf der GPU
+die Texturen 1 009 MB wie vorher, die Meshes 4 100 MB statt 2 226 MB (Platz in den Pools 4 479 statt 2 474 MB, `reserve_meshes`
+für die 28 größten Zellen): die Stufen (1,73 Mal die Dreiecke; ohne sie geschätzt 2 380 MB).
+
+**Die Stufen beim Gehen** (`--bench-teil stufen`, 2 700 Orte, jeder einmal mit und einmal ohne Stufen bei fester Belichtung):
+Die Stufen ändern im Median 0,09 % der Pixel um mehr als 8 (von 255), höchstens 0,27 %; von einem Bild zum nächsten (5 cm) ändern
+sie im Median 8 Pixel mehr als ohne, höchstens 1 245 (0,06 % des Bilds). Mit Überblenden (Band 0,15) 0,10 / 0,28 % und höchstens
+1 455 Pixel: Das Überblenden verteilt den Wechsel über 15 % des Abstands, das Dithern ändert selbst Pixel. Mit dem Faktor 4
+höchstens 0,037 % und 146 Pixel. Die drei schlimmsten Orte liegen alle bei 273 bis 279 m der Strecke: Der Sockel eines Hauses in
+50 bis 60 m (granitgrau, 4 cm vor der Wand) fehlt in der Stufe, die Wand reicht dort bis zum Boden. Vermutete Ursache, nicht
+nachgewiesen: Der Fehler, mit dem gruppen.rs die Schwelle setzt, misst den Abstand der vereinfachten Fläche zur alten
+(`deviation(vereinfacht, alt)`), nicht den umgekehrten; wo Fläche verschwindet, sieht er es nicht. Nicht behoben (offen).
+
+**Der Flug** (modeltool `--zeigen`, die Welt von S22, 8 MB je Bild, Freigeben nebenher, je ein Lauf): ohne Störung alter und neuer
+Flug 91 von 91 Zellen, 0 fehlgeschlagen. Mit Störung (die Dateien der Zellen −4,−1 bis −1,0 30 s nach dem Start des Flugs für eine
+Weile weg): der alte Flug 88 von 91 (drei Zellen kamen nie), der neue mit `--wiederholen 60` 91 von 91, „Zellen fehlgeschlagen:
+56 Mal, 3 Zellen (−2,−1 −2,0 −1,0)", Code 3.
+
+**Das Backen** (`welt.py --stadt --release`): 72 Zellen in 4 230 s (vorher 3 582 s; die Stufen kosten eine dichte Zelle rund 80 s),
+25 743 Instanzen statt 235 812 (je Zelle höchstens 1 959 statt 21 409), 46,8 Millionen Dreiecke wie vorher, mit den Stufen 1,73
+Mal so viele Dreiecke in den Meshes (die erste Stufe allein 0,47); Zellen 714,5 MB statt 512,0 MB, Texturen 504,9 MB wie vorher.
+`zellen checksum=5fde0ae801302260` (vorher `3c79ba8500108207`). Das Viertel (die Welt der Tests) zusammengefasst und mit offenen
+Grenzen, aber ohne Stufen: Mit ihnen wuchsen seine Meshes über das, was das Gerät unter WSL als einen Storage-Puffer bindet (`game2
+--check`, `bild`: „the mesh pool is full"); `welt.py --stufen` backt sie dazu. `zellen checksum=cc86fe801603c165` (vorher
+`23a3fb6563d7e9d4`), 949 Instanzen statt 9 878.
+
+**Die Kanten an den Zellgrenzen** (die Zählung des Bäckers: Kanten der Kollision, deren Ecken beide auf einer Grenzlinie liegen,
+mit dem Boden der Nachbarn): vorher 10 474 von 13 090 aktiv (80,0 %), jetzt 2 832 von 5 780 (49,0 %); die des Bodens 224 von
+1 262 (17,7 %). Was aktiv bleibt, sind Dächer, Gesimse und Mauern, die über eine Grenze reichen, und die schrägen Enden von
+Bordstein und Rinne, wo sie eine Grenze schräg schneiden.
+
+**Die Kanten an den Zellgrenzen** (die Zählung des Bäckers: Kanten der Kollision, deren Ecken beide auf einer Grenzlinie liegen,
+mit dem Boden der Nachbarn als Umgebung): vorher 10 474 von 13 090 aktiv (80,0 %), jetzt 2 822 von 5 780 (48,8 %; die
+Seitenflächen sind nicht mehr dabei), die Kanten des Bodens (Dreieck nach oben) 214 von 1 262 (17,0 %); 52 T-Stöße flach gemacht.
+Was aktiv bleibt: echte Stufen (Bordsteine und Rinnen, die eine Grenze schräg schneiden, ihre senkrechten Enden), Dächer und
+Gesimse über einer Grenze, die Kanten am äußeren Rand der Stadt. Im Viertel (ohne Nachbarn außen) sind auf den beiden inneren
+Grenzlinien keine Kanten des Bodens mehr aktiv.
+
+**Über die Grenzen** (`game2 --test grenzen`, im Viertel 8 Strecken für die Figur, 3 für den Wagen): Die Figur (Charakter-Controller)
+und der Wagen (Räder als Strahlen) merkten schon in der alten Welt nichts von den aktiven Kanten (Füße 0,00 mm anders, Tempo 100 %,
+Fahrgestell 0,00 mm und höchstens 0,005°). Eine Kiste (60 × 30 × 60 cm, ohne Reibung, 3 m/s) blieb in der alten Welt an allen 8
+Grenzen hängen: 0,80 bis 0,88 m/s nach oben, 7,6 rad/s, das Tempo auf −15 bis +8 %. Jetzt an 4 Grenzen 0,0002 m/s, an den
+anderen 4 ein Hüpfer von 0,042 bis 0,049 m/s und 0,44 bis 0,50 rad/s ohne Verlust an Tempo (wo zwei Körper der Zellen sich treffen;
+vor dem Flachmachen der T-Stöße stieß sie an einer davon noch an, 0,81 m/s). Über die Ecke von vier Zellen, genau auf einer
+Grenzlinie, springt sie noch (1,29 m/s); solche Strecken lässt die Gruppe aus.
+
+### Was nicht gebaut ist, offen
+
+- **Ob die Stufen bleiben**: Auf der RTX 2070 SUPER bringen sie keine GPU-Zeit (ohne sie 6,8 statt 7,9 ms beim Gehen) und kosten
+  rund 1,7 GB auf der GPU, 200 MB auf der Platte, 11 min Backen und mit dem Überblenden 1,4 ms CPU je Bild. Für schwächere GPUs (die
+  Grafik eines Notebooks) fehlt die Messung; dort teilen sich GPU und CPU auch den Speicher.
+- **Der Fehler der Stufen zweiseitig messen** (`deviation` in beide Richtungen in gruppen.rs), damit Flächen, die eine Stufe
+  verliert (der Sockel), die Schwelle weiter hinausschieben.
+- **Das Überblenden in render3d billiger**: `fit_lists` geht jedes Bild über alle Listen, `upload_lists` baut sie neu, wenn eine Zelle
+  kommt; mit dem Überblenden hat jedes Mesh einer Zelle Listen für jede Stufe und deren MASK-Listen (bis 15 ms mehr, wenn Zellen kommen).
+- **Die Kollision der fernen Zellen**: Was im Speicher der Zellen bleibt, ist vor allem die Kollision; die Figur braucht sie nur in
+  der Nähe.
+- Ein quantisiertes Format der Ecken auf der GPU (16 statt 32 Byte) halbierte die 4,1 GB.
+- Die Ecke von vier Zellen für eine rutschende Kiste; der kleine Hüpfer, wo zwei Körper sich treffen.

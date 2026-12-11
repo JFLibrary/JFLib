@@ -2257,3 +2257,89 @@ macht die Runde der ganzen Stadt).
 dieser Datei („Name der Stadt: offen“) nennen; Schilder des Bahnhofs an den Enden des Bahnsteigs und ein „Bahnhof“ über dem
 Namen, wenn gewünscht; der S-Anker könnte mit weniger Stücken je Bogen auskommen (heute 36). Ein- und Aussteigen bleibt eine
 eigene Runde (S27).
+
+## Vor Welle 5: die ganze Stadt (Stand 11.12.2026)
+
+Zweig `claude/g2v5b-welt` (Basis 0670257be), noch nicht gemergt: S31, die ganze Stadt flüssig und die Welt des Spiels. Bilder und
+Messungen in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5b-welt\`. In `apps/game2/content/stadt` nur der Boden angefasst
+(`boden.jfs`, eine Zeile in `stadt_bau.jfs`); Häuser, Anker und Bahnhof sind Sache der anderen Runde. Was die Bibliothek dazu
+bekam und alle Messungen: [GAMECORE.md, Die ganze Stadt flüssig](GAMECORE.md#die-ganze-stadt-flüssig-spiel-2-vor-welle-5-s31).
+
+- **Die Welt des Spiels**: Das Fenster nimmt `game2-stadt` neben dem Programm, wenn `welt.py --stadt` sie gebacken und verlinkt
+  hat, sonst das Viertel. `--check`, `--test`, `--sums`, `--bilder`, Skripte und die Messung bleiben im Viertel, außer mit
+  `--welt` (und der Teil `stadt` der Messung). Das README von game2 sagt, wie man die Stadt backt und startet. Das Viertel wird
+  zusammengefasst und mit offenen Grenzen gebacken, aber ohne Stufen (`welt.py --stufen`): Mit ihnen passten seine Meshes unter WSL
+  nicht mehr in einen Storage-Puffer (`game2 --check`, `bild`).
+- **Teile zusammengefasst** (modeltool `--zusammen 16`): je Material und Quadrat von 16 m ein Mesh; die Flügel der Tür der
+  Werkstatt bleiben für sich (`--einzeln` mit ihrem Kasten aus `orte.jfs`). Die Stadt hat 25 743 Instanzen statt 235 812 (je
+  Zelle höchstens 1 959 statt 21 409), in der Szene 20 000 statt 203 000; das Vorbereiten der Szene 3,0 statt 6,0 ms. 16 m statt 32 m: In vier dichten Zellen war die GPU mit 32 m
+  langsamer (größere Kugeln sind seltener verdeckt), die CPU kaum schneller.
+- **Detailstufen** für die ganze Stadt (`--stufen`, die Schwellen für einen Pixel am nächsten Punkt eines Meshes, nicht an
+  seiner Mitte); das Spiel blendet sie über (Band 0,15). Sie kosten: 1,73 Mal so viele Dreiecke in den Meshes, 714 statt 512 MB
+  Zellen, 4,1 statt 2,2 GB Meshes auf der GPU, 11 min mehr Backen, rund 1,4 ms CPU je Bild für das Überblenden. Gemessen bringen
+  sie auf der RTX 2070 SUPER nichts: ohne sie (`game2 --ohne-stufen`) ist die GPU gleich schnell oder schneller (gehen 6,8 statt
+  7,9 ms) und jedes Bild unter 17 ms, wenn Zellen kommen. Dazu zeigt die Messung der Stufen beim Gehen eine sichtbare Stelle: Der
+  Sockel eines Hauses in 50 bis 60 m Entfernung verschwindet in der Stufe (die Wand steht bis zum Boden), der geometrische
+  Fehler ist ein Pixel, der sichtbare ein Band von 10 Pixeln (`stufen_band0\ausschnitt_haus_mit_oben_ohne_unten.png`). Die Stufen
+  bleiben an, wie S31 sie wollte; Vorschlag an den Nutzer: siehe die offenen Fragen.
+- **Die CPU-Kopien frei**: Texturen sofort nach dem Hochladen, die Meshes einer Zelle, sobald sie in der Szene ist, auf dem
+  Arbeitsthread des Streamers (im Bild freigegeben kosteten sie 90 bis 116 ms). Der Speicher der Zellen höchstens 2,5 bis 3,0 GB
+  statt 4,5 GB (mit den Stufen und ohne Freigeben wären es 6,6 GB), der Prozess im Arbeitsspeicher 4,1 bis 5,1 GB statt 6,8 bis
+  7,0 GB.
+- **Der Boden an den Zellgrenzen**: Die Punkte der Platten auf den Grenzen rasten auf die des Nachbarn ein (`boden.jfs`), der
+  Bäcker nimmt die Seitenflächen in den Ebenen des Rasters aus der Kollision (`--grenzen-offen`) und macht T-Stöße des Bodens
+  flach. Aktive Kanten an den Grenzen: vorher 10 474 von 13 090 (80,0 %), jetzt 2 822 von 5 780 (48,8 %; die Seitenflächen
+  zählen nicht mehr), die des Bodens 214 von 1 262 (17,0 %). Die Figur und der Wagen merkten von
+  den aktiven Kanten schon vorher nichts (der Charakter-Controller und die Räder als Strahlen berühren sie nicht); eine Kiste, die
+  ohne Reibung über die Grenze rutscht, blieb vorher an jeder Grenze hängen und kippte (0,8 m/s nach oben, 7,6 rad/s), jetzt
+  rutscht sie durch (höchstens ein Hüpfer von 5 cm/s). Die neue Gruppe `game2 --test grenzen` prüft Figur, Wagen und Kiste.
+- **Der Flug mit nur 32 von 91 Zellen** (die Runde davor): nachgestellt. Ohne Störung zeigten alter und neuer Flug alle 91
+  Zellen. Mit Dateien, die für eine Weile nicht lesbar sind, blieb eine Zelle bis zum Verwerfen `Failed` und kam auf dem ganzen
+  Durchgang nicht (alter Flug: 88 von 91, die drei Ausfälle nur als einzelne Zeilen, die die Messung nicht zählte). `plat::read_file`
+  gibt `None`, wenn der Speicher für die Datei gerade nicht da ist (eine dichte Zelle sind 20 MB), vermutlich weil damals
+  nebenher andere große Läufe den Speicher füllten. Bewiesen ist die Ursache nicht (kein Eintrag im Ereignisprotokoll), das
+  Verhalten aber: Jetzt wird eine solche Zelle nach 60 Bildern neu gelesen (`Streamer::set_retry_failed`), und der Flug zählt
+  fehlgeschlagene Zellen und endet mit Code 3 (`--zeigen`); mit derselben Störung kamen alle 91.
+- **Die Ziele** (gemessen offscreen, CPU und GPU addiert; im Fenster überlappen sie): gehen im Median 11,2 ms (Ziel um 10;
+  vorher 15,6), fahren 9,6 (14,1), fliegen 9,8 (14,4); die Bilder, in denen Zellen kommen, höchstens 34 bis 38 ms (vorher 49 bis
+  60), davon 1 bis 3 je Teil über 33,3 ms; der Speicher der Zellen 2,5 bis 3,0 GB (Ziel deutlich unter 4,3). Ohne das Überblenden
+  der Stufen (`--stufen-band 0`) 9,2 / 7,8 / 8,4 ms und höchstens 24 ms, ohne Stufen 8,1 / 6,9 / 7,5 ms und höchstens 17 ms.
+
+**Prüfungen**: `game2 --check` im Viertel 1855 von 1855 unter Windows und Linux (WSL), in der ganzen Stadt 1855 von 1855 (Windows;
+neu die Gruppe `grenzen` mit 98 Prüfungen); in der Welt von S22 scheitert `grenzen` an allen 8 Kisten. `gametest --test
+cells3,assets,cells` 383 100 von 383 100 (Windows), `cells3` unter Linux 172 von 172 (die Zahl hängt bei Threads davon ab, wie
+oft eine Zelle scheitert); `render3dtest --test cellfree,lodbias,levels,lods,cells,compressed,fade,celllods,cellmeshes` mit
+Validierung grün (Voll und Basis, 0 Meldungen der Validierung); `modeltool --test zellen` 2628 von 2628; die Passung und die
+Wände der ganzen Stadt (`stadt_zellen.py`, 24 min): 72 Zellen, 905 Häuser, 0 Zellen mit Befund. `build_rs.py test` unter
+Windows: game2 7 von 7, modeltool 21 von 21, render3dtest 56 von 56, gametest 4 von 4; unter Linux ebenso (7, 21, 56, 4).
+`python build_rs.py check` (Regeln, Clippy) grün, `gendoc --check` aktuell, `cargo check -p jflib` für Windows, Linux, wasm32 und
+Android mit und ohne `std` grün.
+
+**Prüfsummen**: modeltool Zeile 1 `ff9e060c8233c600 results=234941`, 2 `e21b7241aec343c3 results=6593754` und 4
+`pflanzen checksum=cbe7e95df6e52b02 results=2489828` unverändert; Zeile 3 `stadt checksum=3a4d2845c249f6fe results=23662758`
+(vorher `cc601bf09818ff7a results=23662990`: die Punkte des Bodens auf den Grenzen eingerastet). `game2 --sums` im Viertel
+`nachbau=006df978590d9e47`, `welt=c882b89c23aef972` (values=2649), in der ganzen Stadt `welt=159302bf98d63ce2`, alle unverändert.
+Die Zellen des Viertels `zellen checksum=cc86fe801603c165` (vorher `23a3fb6563d7e9d4`), der ganzen Stadt `5fde0ae801302260`
+(vorher `3c79ba8500108207`). gametest `checksum=8edfe993e4ffcb65`, `storysum=cceb36ebd708b800`, `cellsum=438b7aa7a1bfaeda`,
+`cells2sum=d8ad5a6543da00be` unverändert. Unter Linux (WSL) alle dieselben (modeltool, game2 im Viertel und in der Stadt, gametest).
+
+**Bilder** (`C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5b-welt\`): `vorher\spiel\` und `nachher\spiel\` (`game2 --bilder` in der Welt von S22
+und in der neuen Stadt, je 42): höchstens 0,62 % der Pixel um mehr als 8 anders (`werkstatt_traufe`, Kanten), nichts zu sehen.
+`vergleich\markt\`, `vergleich\bahnhof\`, `vergleich\gasse\` (modeltool `--zeigen --gegen`, `_v1` vorher, `_v2` nachher,
+`_unterschied` rot über 8): der Markt 0,29 bis 0,97 %, der Bahnhof 0,02 bis 0,16 %, die Gassen 0,29 bis 0,65 % der Pixel um mehr
+als 8 anders, fast alles Kanten. Eine Stelle ist zu sehen: In der Webergasse stehen jetzt graue Bretter des Nachbarhauses vor der
+Seitenwand des rosa Hauses (`vergleich\gasse\ausschnitt_webergasse_ecke_v1_oben_v2_unten.png`). Gesucht: Die Zelle −4,−1 für sich
+gebacken, mit und ohne Zusammenfassen, mit dem alten und dem neuen Boden, mit dem alten modeltool und mit feineren Ecken
+(`vergleich\gasse_*`), zeigt, dass beide Flächen bis auf einen Bruchteil eines Millimeters in einer Ebene liegen: Welche vorne ist,
+entscheidet das Runden der Ecken in der Datei (das alte modeltool ohne Zusammenfassen: die Wand, jede andere Rundung: die
+Bretter). Das ist eine Sache der Häuser (der anderen Runde). `stufen_band0\`, `stufen_band015\`, `stufen_faktor4\` (die drei
+Orte, an denen die Stufen beim Gehen am meisten ändern: `stufen_K_mit`, `_ohne`, `_unterschied`), dazu
+`stufen_band0\ausschnitt_haus_mit_oben_ohne_unten.png` (der Sockel) und `ausschnitt_ferne_mit_oben_ohne_unten.png`.
+
+**Offen / Fragen an den Nutzer**: (1) Die Stufen: Standard lassen, wie S31 es sagte, oder ausschalten (`welt.py --stadt
+--ohne-stufen`)? Auf dieser Grafikkarte ist die Stadt ohne sie schneller (gehen 8,1 statt 11,2 ms, Bilder mit neuen Zellen 15 statt
+34 bis 38 ms), braucht 1,7 GB weniger auf der GPU, und der Sockel fehlt nirgends; ob sie auf schwächeren GPUs tragen, ist nicht gemessen (keine
+anderen Maschinen in dieser Runde). (2) Wenn die Stufen bleiben: der Fehler zweiseitig messen (der Sockel), und das Überblenden
+in render3d billiger machen (1,4 ms je Bild, die Spitzen von 34 bis 38 ms). (3) Die Bretter in der Webergasse (die Häuser).
+(4) Was im Speicher bleibt, ist die Kollision; nur die nahen Zellen bräuchten sie. (5) Die Ecke von vier Zellen für eine rutschende
+Kiste.

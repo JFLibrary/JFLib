@@ -24254,6 +24254,13 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (they switch at the threshold)
 - **`fn lod_fade(&self) -> f32`**
   (GAME2 wave 4b) the band of the detail levels' cross-fade (0: none)
+- **`fn set_lod_bias(&mut self, k: f32)`**
+  (GAME2 before wave 5, S31) the detail levels take an instance's projected size times `k` (finite, above 0; else 1):
+  below 1 every level comes nearer by 1 / k, as if its error were 1 / k pixels where it was baked for one (a world baked
+  for an error of a pixel, modeltool --stufen, at 0.5: two pixels, fewer triangles); above 1 farther.  The cascades take
+  the camera's levels as before, the cross-fade its band of the biased size.  1 (the default): every picture as before
+- **`fn lod_bias(&self) -> f32`**
+  (S31) the detail levels' bias (1: none)
 - **`fn set_shadow_casters(&mut self, on: bool)`**
   (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see
   (docs/RENDER3D.md "Werfer der Schatten"): the camera's view swept toward the sun as up to 12 planes, each caster's
@@ -81084,6 +81091,10 @@ the same frames on every target loads with Loading::Frames.
   the value once Ready (while it is read again by reload: the one so far)
 - **`fn get_id(&self, id: AssetId) -> Option<&T>`**
   the value of an entry by its id (None: not ready, failed or gone)
+- **`fn get_mut(&mut self, h: &Handle<T>) -> Option<&mut T>`**
+  (GAME2 before wave 5, S31) the value once Ready, to change in place (while it is read again by reload: the one so far,
+  which the new one replaces when it comes).  A game frees what it no longer needs of a decoded asset this way: the
+  CPU copy of a streamed cell's meshes once they are on the GPU (cells::Cell::release_meshes)
 - **`fn error(&self, h: &Handle<T>) -> Option<&str>`**
   why it failed
 - **`fn path(&self, h: &Handle<T>) -> &str`**
@@ -81711,6 +81722,9 @@ him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und 
                      file's meshes from their stored trees, not built)
   CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
                      the rest of the world are not touched (World::add / remove change no other body's results)
+  (GAME2 before wave 5, S31) Streamer::set_retry_failed(n): a cell that failed is read again n updates later while it
+                     stays in reach (a file that was not readable for a moment); Streamer::cell_mut and
+                     Cell::release_meshes: the CPU copy of a shown cell's meshes freed once a scene has them on the GPU
 
 Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
 f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
@@ -81813,6 +81827,18 @@ ORIGIN_STEP: f64 = 512.0
   linear time)
 - **`fn memory_bytes(&self) -> usize`**
   the bytes it holds in memory: its meshes' vectors and its colliders (a mesh's vertices, triangles and tree)
+- **`fn release_meshes(&mut self) -> usize`**
+  (GAME2 before wave 5, S31) the CPU copy of its meshes freed (once a scene has put them on the GPU: game_render3d's
+  CellScene::release_meshes): data.meshes becomes empty, the instances, the colliders (bodies) and the file's size stay
+  -> the bytes the meshes' vectors held.  A dense cell of game 2's town held about half of its memory in them (the other
+  half is its collision).  After this the cell cannot be put into a scene again from its data: a scene that needs its
+  meshes again (a new device) reads its file anew (CellScene does).  Its data's bounds() and counts() no longer see the
+  meshes; the pack's PackCell has both as the bake wrote them
+- **`fn take_meshes(&mut self) -> (Vec<CellMesh>, usize)`**
+  (S31) release_meshes without the freeing: the meshes taken out of the cell, for the caller to drop where it likes
+  (Streamer::release_meshes on a worker thread) -> them and the bytes their vectors hold
+- **`fn meshes_released(&self) -> bool`**
+  (S31) its meshes were freed (release_meshes): it has instances, but no meshes for them
 
 - **`struct StreamParams`**
   how far around the focus points cells are kept and how fast they come (metres, per update)
@@ -81857,6 +81883,13 @@ ORIGIN_STEP: f64 = 512.0
 - **`fn new(pack: &Pack, base: &str, params: StreamParams, mode: Loading) -> Streamer`**
   the cells of `pack`, whose files lie in `base` (a folder of the VFS: app://, data://, mem://, a path; cells/X_Z.cell
   beside the pack), decoded as `mode` says
+- **`fn set_retry_failed(&mut self, updates: u32)`**
+  (GAME2 before wave 5, S31) a cell that failed (its file not readable now, its decode refused) is read again `updates`
+  updates after its failure while it stays within reach, and reports Failed again when that fails too; 0, the default:
+  as before, it stays failed until it is dropped.  A failure can pass: plat::read_file gives None when the memory for
+  the file is not there at the moment (a probe reservation; a dense cell of game 2's town is a file of 20 MB), or the
+  file is held by another program; a flight over the town then lost every dense cell for the whole of its pass
+  (docs/GAME2.md, "Vor Welle 5: die ganze Stadt")
 - **`fn grid(&self) -> &Grid`**
 - **`fn params(&self) -> &StreamParams`**
 - **`fn set_params(&mut self, p: StreamParams)`**
@@ -81872,6 +81905,12 @@ ORIGIN_STEP: f64 = 512.0
   take decodes that finished, hand over what is ready within the budget -> what the caller must do, in this order
 - **`fn cell(&self, id: CellId) -> Option<&Cell>`**
   a decoded cell (Ready or Live)
+- **`fn cell_mut(&mut self, id: CellId) -> Option<&mut Cell>`**
+  (GAME2 before wave 5, S31) a decoded cell to change in place (Cell::release_meshes once a scene has its meshes)
+- **`fn release_meshes(&mut self, id: CellId) -> usize`**
+  (S31) Cell::release_meshes of a held cell, its vectors freed on a worker thread when set_drop_off_thread is on (with
+  Background loading), else here -> the bytes freed (0: not held).  A dense cell of game 2's town with its levels of
+  detail has some 200 MB of meshes: freeing them in the frame that put it into the scene took 50 to 100 ms
 - **`fn state(&self, id: CellId) -> Option<CellState>`**
   where a cell is (None: not held)
 - **`fn live(&self) -> Vec<CellId>`**
@@ -85777,6 +85816,9 @@ origin from lib/game's Origin (docs/GAMECORE.md "Zellen und Nachladen")
   follow(&origin, &mut scene)   the scene's origin where lib/game's Origin is (Scene::set_origin uploads every instance
                       once): the GPU's f32 positions relative to it, a cell's are exact (its origin and the drawing origin
                       are whole multiples of the cell's size and the step)
+  (GAME2 before wave 5, S31) cs.set_free_uploaded(true): a texture's file goes once it is up; cs.release_meshes(&mut
+                      streamer) once a frame after update: the CPU copy of the meshes of the cells in the scene goes
+                      (Cell::release_meshes, the collision stays); a cell shown again whose meshes went reads its file anew
 
 A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
 pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
@@ -85849,6 +85891,19 @@ TEXTURES_PER_UPDATE: u32 = 4
 
 - **`fn new(pack: &Pack, base: &str, loading: Loading, renderer: &Renderer) -> CellScene`**
   the pack's materials and textures for `renderer` (its textures read as `loading` says, beside the pack in `base`)
+- **`fn set_free_uploaded(&mut self, on: bool)`**
+  (GAME2 before wave 5, S31) the CPU's copies go once they are on the GPU: a texture's file (its KTX2 levels) right after
+  it went up (should a cell need it again after it went from the renderer, it is read again), and with release_meshes
+  the meshes of the cells in the scene.  false, the default: both stay in memory as long as a cell needs them (wave
+  3a's way: a new device puts everything up again from memory).  In game 2's whole town the files and meshes were about
+  half of 4.3 GB
+- **`fn release_meshes(&mut self, streamer: &mut Streamer) -> u64`**
+  (S31) with set_free_uploaded: the CPU copy of the meshes of every cell in the scene that still has it is freed in the
+  streamer (Streamer::release_meshes: on its worker when it drops off its thread; the collision stays) -> the bytes
+  freed.  Call it once a frame after update, when
+  nothing else needs the meshes of the cells just put up (game 2 finds its door's leaves among them first).  A cell
+  shown again after that (a new scene after a lost device, or this one after clear) reads its file again for its
+  meshes (on the scene's loading, as its textures); without set_free_uploaded it frees nothing
 - **`fn set_textures_per_update(&mut self, n: u32)`**
   at most this many textures go up per update (TEXTURES_PER_UPDATE unless set; 0: all that are ready)
 - **`fn set_bytes_per_update(&mut self, bytes: u64)`**

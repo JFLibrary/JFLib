@@ -621,7 +621,12 @@ fn kamera_lage(s: &Spiel) -> &'static str {
 /// a cell's collision into the game (the door's cell built again from its file without the leaves)
 fn zeige_zelle(zk: &mut Zellkoerper, welt: &Option<Arc<Welt>>, o: &Orte, id: game::cells::CellId, c: &game::cells::Cell, sim: &mut physics::Simulation) {
     let ohne = [o.werkstatt.tuer_kasten()];
-    if welt::betroffen(c, &ohne) {
+    // ((S31) the pack's box of the cell: its meshes may have left the CPU, a second game takes the cells that are in)
+    let betroffen = match welt.as_ref().and_then(|w| w.pack.cell(id)) {
+        Some(pc) => welt::betroffen_kasten(c.data.origin(), pc.bounds.0, pc.bounds.1, &ohne),
+        None => welt::betroffen(c, &ohne),
+    };
+    if betroffen {
         if let Some(w) = welt {
             let p = format!("{}/{}", w.zellen(), game::cellfile::cell_path(id));
             if let Some(d) = plat::read_file(&p).and_then(|b| game::cellfile::CellData::decode(&b).ok()) {

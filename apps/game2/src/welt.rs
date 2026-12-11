@@ -22,7 +22,10 @@ use physics::Vec3;
 
 /// the folder of the baked world, if there is one with a pack: --welt DIR (a folder of the command line, granted as the
 /// user's), else game2-welt in the program's folder (always readable; welt.py links build/<target>/game2-welt to the bake
-/// in build/game2-welt)
+/// in build/game2-welt).  (Before wave 5, S31) The game in its window takes the whole town first, game2-stadt in the
+/// program's folder (welt.py --stadt links it to build/game2-stadt), when it was baked; the tests (--check, --test, --sums,
+/// a script's run), the pictures and the measurement keep the quarter unless --welt says otherwise (the town bakes for an
+/// hour, the quarter in minutes), but for the measurement's part stadt
 pub fn ordner() -> Option<String> {
     let mut kandidaten: Vec<String> = Vec::new();
     if let Some(d) = crate::arg("--welt") {
@@ -31,6 +34,10 @@ pub fn ordner() -> Option<String> {
     if let Some(exe) = plat::current_exe() {
         let exe = exe.replace(['\\'], "/");
         if let Some(k) = exe.rfind('/') {
+            let viertel = ["--check", "--test", "--sums", "--bilder", "--script", "--bench"].iter().any(|f| crate::flag(f));
+            if !viertel || crate::arg("--bench-teil").as_deref() == Some("stadt") {
+                kandidaten.push(format!("{}/game2-stadt", &exe[..k]));
+            }
             kandidaten.push(format!("{}/game2-welt", &exe[..k]));
         }
     }
@@ -46,6 +53,8 @@ pub struct Welt {
     pub werkstatt: gltf::Document,
     pub figur: gltf::Document,
     pub auto: gltf::Document,
+    /// (before wave 5, S31) the cells have levels of detail (welt.py --stadt bakes them: cells/X_Z.lod beside each cell)
+    pub stufen: bool,
 }
 
 fn glb(path: &str) -> Result<gltf::Document, String> {
@@ -60,7 +69,9 @@ impl Welt {
         let pack = Pack::decode(&b).map_err(|e| format!("{p}: {e:?}"))?;
         let txt = plat::read_file(&format!("{dir}/welt.txt")).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
         let tex = txt.split_whitespace().find_map(|w| w.trim_end_matches(')').strip_prefix("tex=").and_then(|n| n.parse().ok())).unwrap_or(1024);
-        Ok(Welt { dir: String::from(dir), tex, pack, werkstatt: glb(&format!("{dir}/werkstatt/model.glb"))?, figur: glb(&format!("{dir}/figur/model.glb"))?, auto: glb(&format!("{dir}/auto/model.glb"))? })
+        // ((S31) levels of detail: the first cell's .lod beside it)
+        let stufen = pack.cells.first().is_some_and(|c| plat::file_exists(&format!("{dir}/welt/{}", game_render3d::cells::CellLods::path(c.id))) == 1);
+        Ok(Welt { dir: String::from(dir), tex, pack, werkstatt: glb(&format!("{dir}/werkstatt/model.glb"))?, figur: glb(&format!("{dir}/figur/model.glb"))?, auto: glb(&format!("{dir}/auto/model.glb"))?, stufen })
     }
 
     /// the cells' folder for lib/game's Streamer
