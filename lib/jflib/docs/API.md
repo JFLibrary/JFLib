@@ -23261,8 +23261,9 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   (G5d) a mesh's detail levels: other meshes (or none) for its instances below a projected size, thresholds
   falling, at most LODS_MAX; empty: none.  The visibility picks per instance from the camera's distance (the shadow
   cascades take the camera's pick, so a shadow matches its caster); the sphere culling takes for the mesh's instances
-  grows to hold every level (cull_sphere).  Scenes send all their instances again with their next frame.  Invalid
-  for meshes the renderer does not have and thresholds not finite, not above 0 or not falling
+  grows to hold every level (cull_sphere).  Scenes send the mesh's instances again with their next frame ((GAME2 before
+  wave 5, S32) until then every instance they had).  Invalid for meshes the renderer does not have and thresholds not
+  finite, not above 0 or not falling
 - **`fn lods(&self, mesh: MeshId) -> &[Lod]`**
   (G5d) a mesh's detail levels (empty: none)
 - **`fn cull_sphere(&self, mesh: MeshId) -> Option<([f64; 3], f64)>`**
@@ -88182,6 +88183,12 @@ neighbour, so positions, normals and UV of what stays are the original's (no new
                    surface, a closed one closed), no triangle turned by more than about 75 degrees or to nothing.
   Pieces           connected pieces smaller than a size (the diagonal of their box) may go first, whole: at a distance
                    a screw is nothing, and no collapse makes a box smaller.
+  Distance         (GAME2 before wave 5, S32) the error above is a mean over the planes around a point, and what a collapse
+                   costs in the plane of a small triangle vanishes in the sum: the twigs of a tree went back along
+                   themselves, up to 20 cm at an estimate of 1 cm (the planes of a pointed twig's sides hold a shorter one
+                   too).  With max_distance every point a collapse took is kept on the triangle nearest to
+                   it and followed through every later collapse: one that would leave a point farther than that from the
+                   triangles that take its place is not made, the next best neighbour is tried instead.
 
 Deterministic: + - * / and the correctly rounded square root in f64, every sort with a unique key, no hashing; the
 same mesh and options give the same bits on every target.  deviation() measures what a simplification changed
@@ -88196,6 +88203,10 @@ distance at which a level may show.
   - `drop_below: f64` -- drop connected pieces whose box has a smaller diagonal than this (metres) before anything else; 0 keeps every piece
   - `lock_border: bool` -- points on a border never move (true for meshes that meet another along their border); false: they slide along it
   - `lock_seams: bool` -- points on a seam (UV, hard edge) never move; false: they slide along it
+  - `max_distance: f64` -- (GAME2 before wave 5, S32) no point of the surface that a collapse takes away ends up farther than this (metres) from
+    the surface that stays: what the level may lose, where max_error is only a mean over the triangles around a point.
+    `f64::INFINITY` (the default): not looked at, the same bits as before.  (Pieces dropped whole are not counted: pieces()
+    tells them)
 
 **`impl Options`**
 
@@ -88213,6 +88224,22 @@ distance at which a level may show.
 
 - **`fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error>`**
   `m` with fewer triangles (see the module header).  Err for a mesh whose arrays do not fit together.
+
+- **`struct Piece`**
+  (GAME2 before wave 5, S32) a connected piece of a mesh: [`pieces`]
+  - `triangles: Vec<u32>` -- its triangles, rising
+  - `min: Vec3` -- its box
+  - `max: Vec3`
+
+**`impl Piece`**
+
+- **`fn size(&self) -> f64`**
+  the diagonal of its box (metres): what [`Options::drop_below`] is compared with
+
+- **`fn pieces(m: &Mesh) -> Vec<Piece>`**
+  (GAME2 before wave 5, S32) the pieces of a mesh connected through its points, as [`simplify`] drops them (the triangles on
+  fewer than three points belong to none), in the order of their first triangle: for a caller that takes the small ones
+  away itself and measures the rest against what a simplification made of it
 
 - **`fn deviation(a: &Mesh, b: &Mesh) -> f64`**
   The largest distance (metres) from samples of `a`'s surface (its vertices, the middles of its edges and triangles) to

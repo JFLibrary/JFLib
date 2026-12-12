@@ -3,14 +3,14 @@
 // surface then goes behind another one or comes before it.  The town is full of surfaces that lie close before others: a
 // plinth 4 cm before the wall, beams, frames, boards and letters 1 to 2 cm.
 //
-//   trennen(&mut cell)        surfaces of two materials in one plane, facing the same way, a step apart: which one was seen
+//   trennen(&mut cell, &u)    surfaces of two materials in one plane, facing the same way, a step apart: which one was seen
 //                             was decided by how the corners' positions round (the plinth of a house whose side is flush with
 //                             its neighbour's lies in the plane of the wall; a level's mesh is rounded in its own box, so the
 //                             plinth came through without the levels and was gone with them).  The one with the smaller area
 //                             in the plane goes HUB out of it (the plinth before its wall, a board before the wall behind);
 //                             only where something can be seen of them (nothing within FREI before the plane); the collision is
 //                             not touched
-//   Umgebung::new(&cell)      the cell's triangles with their materials
+//   Umgebung::new(&cell)      the cell's triangles with their materials; nachziehen(&cell) after trennen moved some
 //   u.kippt(p, n, q, own)     a point p of a face with the normal n lies at q in a level: does another material's surface that
 //                             faces the same way lie between them, or near beyond q (twice as far: the other surface has
 //                             levels too)?
