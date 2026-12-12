@@ -1447,6 +1447,9 @@ pub fn run() -> i32 {
     if args.iter().any(|a| a == "--bench-blend") {
         return crate::bench::bench_blend();
     }
+    if args.iter().any(|a| a == "--bench-lists") {
+        return crate::bench::bench_lists();
+    }
     if args.iter().any(|a| a == "--bench-gltf") {
         return crate::bench::bench_gltf();
     }
