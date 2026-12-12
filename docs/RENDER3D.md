@@ -193,6 +193,14 @@ je Stufe eine und je Stufe eine für das Überblenden, zusammen über hunderttau
   Schatten, Kamera), nach jedem das Bild Byte für Byte, die Listen mit ihrem Platz und die Einträge der sichtbaren Listen gegen
   eine Szene, die neu gebaut ist; eine zweite Szene des Renderers, die nur jeden neunten Schritt vorbereitet wird; was nicht
   noch einmal hochgehen darf, geht nicht. Voll und Basis.
+- **Gemessen** (`render3dtest --bench-lists`, 20 000 Meshes mit je einer Instanz, Ryzen 5 3600, Release, nur die Zeit von
+  `prepare` auf der CPU, Median; *vorher* mit dem `lib/render3d` davor):
+
+| Szene | Listen | acht Instanzen bewegt | 1000 neue Meshes | 1000 weniger |
+| --- | --- | --- | --- | --- |
+| ohne Stufen | 21 000 | 0,01 ms (*0,21*) | 0,5 ms (*0,9*) | 0,05 ms (*1,5*) |
+| drei Stufen | 84 000 | 0,02 ms (*3,3*) | 2,0 ms (*12,2*) | 0,08 ms (*11,7*) |
+| drei Stufen, überblendet | 168 000 | 0,02 ms (*4,7*) | 3,8 ms (*30,3*) | 0,11 ms (*32,7*) |
 
 ## Entfernen (G7f)
 
