@@ -348,6 +348,7 @@ builds by hand, Ctrl+Q ends.
 | `src/stilprobe.rs`, `src/selftest_subdiv.rs` | (game 2) the style sample built in; the checks of subdivision, skins, textures and the assets |
 | `src/fit.rs`, `src/fitgeom.rs` | (game 2) the fit check: pieces, rules, contacts, depths, hidden and floating pieces, free ends, openings, the report; the trees, distances and samples under it |
 | `src/fitrun.rs`, `src/fitsheet.rs` | (game 2) `--pruefen` and `--regeln`; the inspection sheet |
+| `src/gruppen.rs`, `src/umgebung.rs`, `src/stufenmass.rs`, `src/selftest_stufen.rs` | (game 2) levels of detail: making and measuring them; what stands around a mesh in its cell (surfaces in one plane, who is in front); a baked world's levels measured and made again; their checks (group `stufen`) |
 | `src/json.rs` | the report's JSON |
 | `src/selftest.rs`, `src/selftest_csg.rs`, `src/refs.rs` | the checks of `--check` (the Boolean operations and bevels in their own file) and their independent references |
 | `src/checksum.rs` | the determinism harness |
@@ -461,7 +462,19 @@ boxes along strokes:
 - **Cells with levels** (`--zellen OUT --stufen`): every mesh of a cell gets its levels as more meshes of the cell and a file
   `cells/X_Z.lod` (`game_render3d::cells::CellLods`) that links them; `CellScene::set_lods(true)` reads them. The console
   shows each cell's triangles at full detail and at each level (the budgets). Without `--stufen` the bake is byte for byte
-  what it was.
+  what it was. (S32, `src/gruppen.rs`, `src/umgebung.rs`) A level is made piece by piece; its error, which sets the distance it
+  shows from, is the largest of what its surface moved, what the mesh's surface lost (both measured) and the largest piece left
+  out whole, and no surface ends farther from where it was than the level may err. A level does not change which of two surfaces
+  is in front: a piece whose faces would go behind another material's surface near it, or come before one, over more than 3
+  square pixels is simplified with more care. Where two materials lie in one plane and can be seen (the plinth of a house whose
+  side is flush with its neighbour's lies in the plane of the wall), rounding decided which one showed, for the mesh and each of
+  its levels anew: the face with the smaller area goes 2 mm out of the plane, in the mesh and so in its levels (not in the
+  collision); the console tells the pairs and the faces. The meshes are worked on every core; the bytes do not depend on it.
+- **A world's levels measured** (S32, `src/stufenmass.rs`): `--zellen WORLD --stufen-messen [--nur-zellen X0,Z0,X1,Z1]
+  [--ort X,Z,R] [--material NAME] [--schlimmste N] [--grenze P]` measures every level of a baked world against its mesh, both
+  ways, in metres and in pixels from where it shows first, and the area of the faces that step back or come forward by more than
+  a centimetre; `--grenze P` exits with 3 above P pixels. `--stufen-neu OUT` makes the levels of a baked world again from its
+  cells into another folder, without running the scripts and encoding the textures.
 - **Plants** (`apps/game2/content/pflanzen`, README there): trees, bushes, hedges and grass in JFScript; the texture kinds
   `bark`, `leaves`, `foliage`, `grass` (`src/texgen_pflanzen.rs`, beside texgen's kinds: the style sample's checksum stays);
   `m.normals_from(center, amount)` turns normals away from a centre (a crown of clumps shades as one body). The files are

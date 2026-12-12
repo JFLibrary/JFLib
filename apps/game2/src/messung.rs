@@ -31,7 +31,11 @@
 //   stufen       (S31; --bench-teil stufen, not in the default run) the walk of stadt in a world with levels of detail, every
 //                second frame drawn with the levels and without (the levels' bias 1e6) in one scene at a fixed exposure: how
 //                many pixels the levels change per place, and how much more the picture changes from one frame to the next
-//                with the levels than without (a level that pops); --bench-bilder DIR: the three worst places
+//                with the levels than without (a level that pops); --bench-bilder DIR: the three worst places.  (S32) Also the
+//                places where a surface goes: edges that move change thin lines, a surface that vanishes a patch, so the
+//                picture is looked at in squares of 12 x 12 pixels and the patches of squares at least half changed next to
+//                each other are counted; the eight largest (one per 3 m of the way and place of the picture) with
+//                --bench-bilder as flecken_K.png: with the levels above, without below, four times enlarged
 //
 //   vergleich    (--bench-teil vergleich, not in the default run) the GPU's time of the scripted play's pictures (every
 //                third tick, replayed) with the picture's settings of szene.rs and variants of them, the variants taking
@@ -648,6 +652,82 @@ fn bericht_stadt(name: &str, bilder: &[Bild]) {
     }
 }
 
+/// (S32) the side of the squares the pop check looks at (pixels)
+const FLECK: usize = 12;
+
+/// (S32) the largest patch of squares (FLECK x FLECK pixels) that differ by more than 24 in at least half of their pixels,
+/// squares side by side together -> (its squares, its box in pixels x0, y0, x1, y1)
+fn fleck(a: &[u8], b: &[u8], w: usize, h: usize) -> (usize, [usize; 4]) {
+    let (bw, bh) = (w / FLECK, h / FLECK);
+    let mut zahl = alloc::vec![0u16; bw * bh];
+    for (i, (p, q)) in a.chunks_exact(4).zip(b.chunks_exact(4)).enumerate() {
+        let (x, y) = ((i % w) / FLECK, (i / w) / FLECK);
+        if x < bw && y < bh && (0..3).any(|c| (p[c] as i32 - q[c] as i32).abs() > 24) {
+            zahl[y * bw + x] += 1;
+        }
+    }
+    let voll = (FLECK * FLECK / 2) as u16;
+    let mut best = (0usize, [0usize; 4]);
+    let mut stapel: Vec<usize> = Vec::new();
+    for k in 0..bw * bh {
+        if zahl[k] < voll {
+            continue;
+        }
+        let (mut n, mut box4) = (0usize, [usize::MAX, usize::MAX, 0, 0]);
+        zahl[k] = 0;
+        stapel.push(k);
+        while let Some(j) = stapel.pop() {
+            let (x, y) = (j % bw, j / bw);
+            n += 1;
+            box4 = [box4[0].min(x * FLECK), box4[1].min(y * FLECK), box4[2].max((x + 1) * FLECK), box4[3].max((y + 1) * FLECK)];
+            let mut dazu = |m: usize, s: &mut Vec<usize>| {
+                if zahl[m] >= voll {
+                    zahl[m] = 0;
+                    s.push(m);
+                }
+            };
+            if x > 0 {
+                dazu(j - 1, &mut stapel);
+            }
+            if x + 1 < bw {
+                dazu(j + 1, &mut stapel);
+            }
+            if y > 0 {
+                dazu(j - bw, &mut stapel);
+            }
+            if y + 1 < bh {
+                dazu(j + bw, &mut stapel);
+            }
+        }
+        if n > best.0 {
+            best = (n, box4);
+        }
+    }
+    best
+}
+
+/// (S32) a patch of two pictures: 240 x 120 pixels about the box, four times enlarged, `a` above `b`, a white line between
+fn ausschnitt(a: &[u8], b: &[u8], w: usize, h: usize, kasten: [usize; 4]) -> (Vec<u8>, usize, usize) {
+    let (cw, ch, f) = (240usize.min(w), 120usize.min(h), 4usize);
+    let x0 = ((kasten[0] + kasten[2]) / 2).saturating_sub(cw / 2).min(w - cw);
+    let y0 = ((kasten[1] + kasten[3]) / 2).saturating_sub(ch / 2).min(h - ch);
+    let (ow, oh) = (cw * f, ch * f * 2 + 4);
+    let mut o = alloc::vec![255u8; ow * oh * 4];
+    for (k, img) in [a, b].iter().enumerate() {
+        for y in 0..ch * f {
+            for x in 0..ow {
+                let s = ((y0 + y / f) * w + x0 + x / f) * 4;
+                let d = ((k * (ch * f + 4) + y) * ow + x) * 4;
+                o[d..d + 4].copy_from_slice(&img[s..s + 4]);
+            }
+        }
+    }
+    (o, ow, oh)
+}
+
+/// (S32) a patch found on the way: squares, metres along the way, its box, the two pictures (--bench-bilder)
+type Fund = (usize, f64, [usize; 4], Option<(Vec<u8>, usize, usize)>);
+
 /// (S31) the walk of the part stadt with the levels of detail and without them, frame by frame, in one scene (the levels'
 /// bias set to 1 and to 1e6 in turn: then no level ever shows; a fixed exposure, so the two pictures of a place differ only
 /// by the levels): per place how many pixels the levels change (by more than 8 and 24 of 255), and per step how much more the
@@ -702,6 +782,8 @@ fn stufen(w: u32, h: u32) -> Result<(), String> {
     let mut orte_diff: Vec<(f64, usize, usize, f64)> = Vec::new();
     let mut spruenge: Vec<(f64, i64)> = Vec::new();
     let mut schlimmste: Vec<(usize, f64, Vec<u8>, Vec<u8>)> = Vec::new();
+    let mut funde: Vec<Fund> = Vec::new();
+    let mut mit_fleck = 0usize;
     for k in 0..n {
         let s = s0 + 1.5 * (k * schritt) as f64 / 60.0;
         let p = auf_weg(WEG, s).0;
@@ -721,6 +803,18 @@ fn stufen(w: u32, h: u32) -> Result<(), String> {
         orte_diff.push((s, d8, d24, 0.0));
         if let (Some(a), Some(b)) = (&vorher_mit, &vorher_ohne) {
             spruenge.push((s, zaehle(a, &mit, 24) as i64 - zaehle(b, &ohne, 24) as i64));
+        }
+        // ((S32) the place's largest patch; of those that overlap within 3 m of the way the largest stays)
+        let (n24, kasten) = fleck(&mit, &ohne, w as usize, h as usize);
+        if n24 > 0 {
+            mit_fleck += 1;
+            let nah = |f: &Fund| (f.1 - s).abs() < 3.0 && f.2[0] < kasten[2] + 60 && kasten[0] < f.2[2] + 60 && f.2[1] < kasten[3] + 60 && kasten[1] < f.2[3] + 60;
+            if !funde.iter().any(|f| nah(f) && f.0 >= n24) && (funde.len() < 8 || funde.iter().any(|f| f.0 < n24)) {
+                funde.retain(|f| !nah(f));
+                funde.push((n24, s, kasten, bilder_dir.is_some().then(|| ausschnitt(&mit, &ohne, w as usize, h as usize, kasten))));
+                funde.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.total_cmp(&b.1)));
+                funde.truncate(8);
+            }
         }
         if bilder_dir.is_some() {
             schlimmste.push((d24, s, mit.clone(), ohne.clone()));
@@ -742,8 +836,16 @@ fn stufen(w: u32, h: u32) -> Result<(), String> {
     let most = spruenge.iter().max_by_key(|x| x.1).copied().unwrap_or((0.0, 0));
     out(&format!("  stufen: von einem Bild zum nächsten ({} cm) ändern mit Stufen mehr Pixel um mehr als 24 als ohne: Median {}, 99 % {}, höchstens {} ({:.3} % des Bilds, bei {:.0} m)\n",
         (1.5 * schritt as f64 / 60.0 * 100.0) as i64, sp.get(sp.len() / 2).copied().unwrap_or(0), sp.get(sp.len() * 99 / 100).copied().unwrap_or(0), most.1, most.1 as f64 / px * 100.0, most.0));
+    out(&format!("  stufen: Flecken (Quadrate von {FLECK} x {FLECK} Pixeln, mindestens zur Hälfte um mehr als 24 anders) an {mit_fleck} von {} Orten; die größten: {}\n", orte_diff.len(),
+        if funde.is_empty() { String::from("keine") } else { funde.iter().map(|f| format!("{} Quadrate bei {:.0} m ({},{} bis {},{})", f.0, f.1, f.2[0], f.2[1], f.2[2], f.2[3])).collect::<Vec<_>>().join(", ") }));
     if let Some(d) = bilder_dir {
         let d = String::from(d.trim_end_matches(['/', '\\']));
+        for (k, (n, s, _, bild)) in funde.iter().enumerate() {
+            let Some((px, bw, bh)) = bild else { continue };
+            let path = format!("{d}/flecken_{}.png", k + 1);
+            let ok = plat::write_file(&path, &img_png::encode(px, *bw, *bh, bw * 4, false));
+            out(&format!("  {} {path} ({s:.0} m, {n} Quadrate; oben mit Stufen, unten ohne)\n", if ok { "ok  " } else { "FEHLER" }));
+        }
         for (k, (n24, s, mit, ohne)) in schlimmste.iter().enumerate() {
             let mut vis = ohne.clone();
             for (pv, (a, b)) in vis.chunks_exact_mut(4).zip(mit.chunks_exact(4).zip(ohne.chunks_exact(4))) {

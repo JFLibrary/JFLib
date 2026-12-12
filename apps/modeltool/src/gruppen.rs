@@ -5,6 +5,18 @@
 // both ways) and turned into the projected size below which it may show (render3d::Lod::below): an error of e metres on a
 // mesh of radius r is p pixels of an image H pixels high at the size 2 p r / (e H).
 //
+// (GAME2 before wave 5, S32) A level is made piece by piece (pieces_of, level_of), and its error is the largest of three: how
+// far its surface moved from the mesh's, how far the mesh's surface lies from the level's (what it lost), the largest piece
+// left out whole (it vanishes, and its own size is what shows of that, however far the next surface is).  Until then only the
+// first was measured, and the twigs of a pear tree ended up to 20 cm short where the level claimed 2.5 cm: what is left of a
+// twig lies in the old surface.  The simplification may not take a surface farther than the level's error from where it was
+// (simplify's max_distance), so a level keeps what can be seen instead of showing much later.
+//
+// And a level does not change which of two surfaces is in front (umgebung.rs): in a cell a piece that would go behind another
+// material's surface near it, or come before one, is simplified with more care.  The plinth of a house that vanished 26 m
+// away on the walk through the town had lost nothing: it lies in the plane of its wall, and the rounding of the level's
+// corners decided; two materials in one plane are a step apart before the levels are made (umgebung::trennen).
+//
 //   groups(doc, &opts)                  the merged meshes (skinned primitives left out: figures are not the world's)
 //   upload(&mut r, &mut s, doc, &imported, &groups)   into a renderer and scene: a mesh per group and level, set_lods, an
 //                                       instance per group at its centre; the meshes of gltf::upload removed
@@ -20,6 +32,8 @@ use alloc::vec::Vec;
 use geom::simplify::{Options, deviation, simplify};
 use geom::{Mesh, Vec3};
 use render3d::{Instance, Lod, MeshData, Renderer, Scene, Transform};
+
+use crate::umgebung::Nachbarn;
 
 /// how a scene is grouped
 #[derive(Clone, Copy, Debug)]
@@ -39,8 +53,11 @@ impl Default for Opts {
     }
 }
 
-/// the errors (metres) the levels are simplified to, in turn
+/// the errors (metres) the levels are simplified to, in turn: the mean error of a collapse (simplify's max_error)
 pub const LEVEL_ERRORS: [f64; 5] = [0.01, 0.025, 0.06, 0.15, 0.4];
+/// what a level may lose for a mean error: pieces smaller than this many times it go whole, and no surface ends up farther
+/// than this many times it from where it was
+const LOSS: f64 = 2.5;
 
 /// a level of a group: its mesh, the error measured against the group's mesh (metres), the size below which it shows
 pub struct Level {
@@ -182,28 +199,19 @@ pub fn groups(doc: &gltf::Document, o: &Opts) -> (Vec<Group>, Stats) {
         let mut levels: Vec<Level> = Vec::new();
         if o.lod {
             let radius = mesh.positions.iter().map(|p| p.length()).fold(0.0, f64::max);
-            let mut prev = mesh.clone();
+            let parts = pieces_of(&mesh);
+            let mut before = mesh.triangle_count();
             for &e in &LEVEL_ERRORS {
-                let mut opt = Options::new(0);
-                opt.max_error = e;
-                opt.drop_below = 2.5 * e;
-                opt.lock_border = true;
-                let Ok(s) = simplify(&prev, &opt) else { break };
-                // a level that keeps more than 85 % of the one before is not worth a list
-                if s.mesh.triangle_count() * 100 > prev.triangle_count() * 85 {
-                    continue;
-                }
-                // the error that shows: pieces dropped are at most drop_below across (they vanish, that is their error; how far
-                // they lay from what stays is not), the surface that stays measured against the group's; a level that
-                // dropped everything is off by the whole mesh, its diameter
-                let err = if s.mesh.triangle_count() == 0 { 2.0 * radius } else { deviation(&s.mesh, &mesh).max(s.error).max(opt.drop_below) };
+                let Some((level, err)) = level_of(&parts, e, before, None) else { continue };
+                // (a level that dropped everything is off by the whole mesh, its diameter)
+                let empty = level.triangle_count() == 0;
+                let err = if empty { 2.0 * radius } else { err };
                 let below = 2.0 * o.pixel * radius / (err * o.height);
-                let empty = s.mesh.triangle_count() == 0;
-                let m = s.mesh.clone();
-                if !push_level(&mut levels, Level { mesh: s.mesh, error: err, below }) {
+                let n = level.triangle_count();
+                if !push_level(&mut levels, Level { mesh: level, error: err, below }) {
                     continue;
                 }
-                prev = m;
+                before = n;
                 if empty {
                     break;
                 }
@@ -285,12 +293,159 @@ pub fn line(st: &Stats) -> String {
     s
 }
 
+/// (GAME2 before wave 5, S32) a connected piece of a mesh on its own, the diagonal of its box (metres)
+pub struct Stueck {
+    pub mesh: Mesh,
+    pub size: f64,
+}
+
+/// (S32) the pieces of a mesh: a level is made piece by piece (no collapse goes from one to another), so each is measured
+/// against itself and one that needs more care gets it alone
+pub fn pieces_of(mesh: &Mesh) -> Vec<Stueck> {
+    let mut vert = alloc::vec![u32::MAX; mesh.vertex_count()];
+    let mut point: BTreeMap<u32, u32> = BTreeMap::new();
+    let mut out = Vec::new();
+    for p in geom::simplify::pieces(mesh) {
+        let mut m = Mesh::new();
+        point.clear();
+        for &t in &p.triangles {
+            for v in mesh.triangle(t as usize) {
+                let v = v as usize;
+                if vert[v] == u32::MAX {
+                    vert[v] = m.positions.len() as u32;
+                    m.positions.push(mesh.positions[v]);
+                    m.normals.push(mesh.normals[v]);
+                    m.uvs.push(mesh.uvs[v]);
+                    let n = point.len() as u32;
+                    m.points.push(*point.entry(mesh.points[v]).or_insert(n));
+                }
+                m.indices.push(vert[v]);
+            }
+        }
+        // (a vertex belongs to one piece: pieces are joined through its point)
+        out.push(Stueck { mesh: m, size: p.size() });
+    }
+    out
+}
+
+/// (S32) the area in square pixels (of a level's error across) over which a piece may change places with a surface of
+/// another material: a beam's edge, not its face
+const KIPPT: f64 = 3.0;
+
+/// (S32) how far the surface of `m` lies from its level's (geom::simplify::deviation's points), and the triangles of `m` of
+/// which a point lies half a millimetre or more from it
+fn verloren(m: &Mesh, level: &Mesh) -> (f64, Vec<u32>) {
+    let mut pts = Vec::with_capacity(7 * m.triangle_count());
+    for t in 0..m.triangle_count() {
+        let [a, b, c] = m.corners(t);
+        pts.extend_from_slice(&[a, b, c, (a + b) * 0.5, (b + c) * 0.5, (c + a) * 0.5, (a + b + c) / 3.0]);
+    }
+    let (mut most, mut changed) = (0.0f64, Vec::new());
+    for (t, q) in level.closest_points(&pts).chunks_exact(7).enumerate() {
+        let d = q.iter().map(|x| x.2).fold(0.0, f64::max);
+        most = most.max(d);
+        if d >= 0.0005 {
+            changed.push(t as u32);
+        }
+    }
+    (most, changed)
+}
+
+/// (GAME2 before wave 5, S32) a level of a mesh for a mean error of `e` from its pieces (see the module header): the pieces
+/// smaller than LOSS times e gone whole, the others simplified without a loss beyond that -> the level and its error
+/// (metres); None when it would keep more than 85 % of the `before` triangles of the level before it (not worth a list).
+/// `nb`, what stands around the mesh: a piece whose faces would go behind another material's surface, or come before one, over
+/// more than KIPPT square pixels is simplified again with a tenth of the loss, and so on; at last it stays as it is
+pub fn level_of(parts: &[Stueck], e: f64, before: usize, nb: Option<&Nachbarn>) -> Option<(Mesh, f64)> {
+    let loss = LOSS * e;
+    let mut out = Mesh::new();
+    let mut points = 0u32;
+    // (Mesh::append counts the points anew for every piece)
+    let mut add = |m: &Mesh| {
+        let base = out.positions.len() as u32;
+        out.points.extend(m.points.iter().map(|&p| p + points));
+        points += m.points.iter().map(|&p| p + 1).max().unwrap_or(0);
+        out.positions.extend_from_slice(&m.positions);
+        out.normals.extend_from_slice(&m.normals);
+        out.uvs.extend_from_slice(&m.uvs);
+        out.indices.extend(m.indices.iter().map(|&i| i + base));
+    };
+    let mut err = 0.0f64;
+    for p in parts {
+        if p.size < loss {
+            err = err.max(p.size);
+            continue;
+        }
+        let mut opt = Options::new(0);
+        opt.lock_border = true;
+        let mut part = loss;
+        let mut made: Option<(Mesh, f64)> = None;
+        for _ in 0..4 {
+            opt.max_error = e.min(part);
+            opt.max_distance = part;
+            let s = simplify(&p.mesh, &opt).ok()?;
+            if s.collapses == 0 {
+                break;
+            }
+            let (lost, changed) = verloren(&p.mesh, &s.mesh);
+            let off = deviation(&s.mesh, &p.mesh).max(lost).max(s.error);
+            let kippt = match nb {
+                Some(n) if off >= 0.0005 => n.kippt(&p.mesh, &changed, &s.mesh, (6.0 * loss).clamp(0.15, 1.5), KIPPT * loss * loss),
+                _ => Some(0.0),
+            };
+            if let Some(area) = kippt {
+                // (what changes places shows as KIPPT square pixels at most where the level shows first)
+                made = Some((s.mesh, off.max(geom::math::sqrt(area / KIPPT))));
+                break;
+            }
+            part *= 0.1;
+        }
+        match made {
+            Some((m, off)) => {
+                err = err.max(off);
+                add(&m);
+            }
+            None => add(&p.mesh),
+        }
+    }
+    if out.triangle_count() * 100 > before * 85 {
+        return None;
+    }
+    Some((out, err))
+}
+
+/// (S32) points found again within a distance: a grid of cells that wide
+pub struct Nearest {
+    cells: BTreeMap<[i64; 3], Vec<Vec3>>,
+    near: f64,
+}
+
+impl Nearest {
+    pub fn new(points: &[Vec3], near: f64) -> Nearest {
+        let mut cells: BTreeMap<[i64; 3], Vec<Vec3>> = BTreeMap::new();
+        for &p in points {
+            cells.entry(Self::at(p, near)).or_default().push(p);
+        }
+        Nearest { cells, near }
+    }
+
+    fn at(p: Vec3, near: f64) -> [i64; 3] {
+        [geom::math::floor(p.x / near) as i64, geom::math::floor(p.y / near) as i64, geom::math::floor(p.z / near) as i64]
+    }
+
+    /// whether one of the points lies within the distance of p
+    pub fn has(&self, p: Vec3) -> bool {
+        let k = Self::at(p, self.near);
+        (-1..=1).any(|x| (-1..=1).any(|y| (-1..=1).any(|z| self.cells.get(&[k[0] + x, k[1] + y, k[2] + z]).is_some_and(|v| v.iter().any(|q| (*q - p).length() <= self.near)))))
+    }
+}
+
 /// (GAME2 wave 4b) the levels of one mesh in its own frame: geom::simplify to the errors of LEVEL_ERRORS (borders locked,
-/// pieces below 2.5 times the error dropped), each kept only when it saves 15 % of the one before, its error measured (the
-/// surface that stays against the mesh, at least the pieces dropped), and last no mesh at all below the size at which the
-/// whole mesh is `none_pixels` pixels high
-pub fn levels_of(mesh: &Mesh, radius: f64, o: &Opts, none_pixels: f64) -> Vec<Level> {
-    let mut levels = levels_above(mesh, radius, o, 0.0);
+/// pieces below 2.5 times the error dropped), each kept only when it saves 15 % of the one before, its error measured
+/// (level_of: what moved, what was lost, the pieces dropped), and last no mesh at all below the size at which the whole mesh
+/// is `none_pixels` pixels high
+pub fn levels_of(mesh: &Mesh, radius: f64, o: &Opts, none_pixels: f64, nb: Option<&Nachbarn>) -> Vec<Level> {
+    let mut levels = levels_above(mesh, radius, o, 0.0, nb);
     // the whole mesh gone below none_pixels: its diameter is that many pixels
     let none = none_pixels / o.height;
     push_level(&mut levels, Level { mesh: Mesh::new(), error: 2.0 * radius, below: none });
@@ -298,31 +453,24 @@ pub fn levels_of(mesh: &Mesh, radius: f64, o: &Opts, none_pixels: f64) -> Vec<Le
 }
 
 /// (GAME2 wave 4b) the simplified levels of levels_of whose thresholds lie above `floor` (no level of nothing: the caller
-/// ends the chain, with an impostor or none)
-pub fn levels_above(mesh: &Mesh, radius: f64, o: &Opts, floor: f64) -> Vec<Level> {
+/// ends the chain, with an impostor or none).  (S32) nb: what stands around the mesh in its cell (level_of)
+pub fn levels_above(mesh: &Mesh, radius: f64, o: &Opts, floor: f64, nb: Option<&Nachbarn>) -> Vec<Level> {
     let mut levels: Vec<Level> = Vec::new();
-    let mut prev = mesh.clone();
     if mesh.triangle_count() >= 64 {
+        let parts = pieces_of(mesh);
+        let mut before = mesh.triangle_count();
         for &e in &LEVEL_ERRORS {
-            let mut opt = Options::new(0);
-            opt.max_error = e;
-            opt.drop_below = 2.5 * e;
-            opt.lock_border = true;
-            let Ok(s) = simplify(&prev, &opt) else { break };
-            if s.mesh.triangle_count() * 100 > prev.triangle_count() * 85 {
-                continue;
-            }
-            if s.mesh.triangle_count() == 0 {
+            let Some((level, err)) = level_of(&parts, e, before, nb) else { continue };
+            let n = level.triangle_count();
+            if n == 0 {
                 break;
             }
-            let err = deviation(&s.mesh, mesh).max(s.error).max(opt.drop_below);
             let below = 2.0 * o.pixel * radius / (err * o.height);
             if below <= floor {
                 break;
             }
-            let m = s.mesh.clone();
-            if push_level(&mut levels, Level { mesh: s.mesh, error: err, below }) {
-                prev = m;
+            if push_level(&mut levels, Level { mesh: level, error: err, below }) {
+                before = n;
             }
         }
     }
@@ -365,7 +513,7 @@ pub fn part_levels(r: &mut Renderer, doc: &gltf::Document, imported: &render3d::
             };
             st.parts += 1;
             st.triangles += part.triangle_count();
-            let levels = levels_of(&part, info.radius, o, 1.5);
+            let levels = levels_of(&part, info.radius, o, 1.5, None);
             let mut lods = Vec::with_capacity(levels.len());
             for (k, l) in levels.iter().enumerate() {
                 if st.level_triangles.len() <= k {

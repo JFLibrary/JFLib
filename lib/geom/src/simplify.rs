@@ -18,6 +18,12 @@
 //                    surface, a closed one closed), no triangle turned by more than about 75 degrees or to nothing.
 //   Pieces           connected pieces smaller than a size (the diagonal of their box) may go first, whole: at a distance
 //                    a screw is nothing, and no collapse makes a box smaller.
+//   Distance         (GAME2 before wave 5, S32) the error above is a mean over the planes around a point, and what a collapse
+//                    costs in the plane of a small triangle vanishes in the sum: the twigs of a tree went back along
+//                    themselves, up to 20 cm at an estimate of 1 cm (the planes of a pointed twig's sides hold a shorter one
+//                    too).  With max_distance every point a collapse took is kept on the triangle nearest to
+//                    it and followed through every later collapse: one that would leave a point farther than that from the
+//                    triangles that take its place is not made, the next best neighbour is tried instead.
 //
 // Deterministic: + - * / and the correctly rounded square root in f64, every sort with a unique key, no hashing; the
 // same mesh and options give the same bits on every target.  deviation() measures what a simplification changed
@@ -27,7 +33,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::bvh::Bvh;
+use crate::bvh::{Bvh, closest_on_triangle};
 use crate::math::{Vec3, sqrt};
 use crate::mesh::{Groups, dedupe};
 use crate::{Error, Mesh};
@@ -46,12 +52,17 @@ pub struct Options {
     pub lock_border: bool,
     /// points on a seam (UV, hard edge) never move; false: they slide along it
     pub lock_seams: bool,
+    /// (GAME2 before wave 5, S32) no point of the surface that a collapse takes away ends up farther than this (metres) from
+    /// the surface that stays: what the level may lose, where max_error is only a mean over the triangles around a point.
+    /// `f64::INFINITY` (the default): not looked at, the same bits as before.  (Pieces dropped whole are not counted: pieces()
+    /// tells them)
+    pub max_distance: f64,
 }
 
 impl Options {
     /// down to `target` triangles, any error, every piece kept, borders and seams sliding along themselves
     pub const fn new(target: usize) -> Options {
-        Options { target, max_error: f64::INFINITY, drop_below: 0.0, lock_border: false, lock_seams: false }
+        Options { target, max_error: f64::INFINITY, drop_below: 0.0, lock_border: false, lock_seams: false, max_distance: f64::INFINITY }
     }
 }
 
@@ -250,6 +261,11 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
         }
     }
     // ---- passes of collapses
+    // ((S32) with a largest distance: per triangle the points collapses took away that lie nearest to it)
+    let keep_near = o.max_distance < f64::INFINITY;
+    let far = o.max_distance * o.max_distance;
+    let mut carried: Vec<Vec<u32>> = if keep_near { vec![Vec::new(); nt] } else { Vec::new() };
+    let mut homes: Vec<(u32, u32)> = Vec::new();
     let mut removed = vec![false; np];
     let (mut error, mut collapses, mut passes) = (0.0f64, 0usize, 0usize);
     while count > o.target {
@@ -345,9 +361,14 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
                 cand.push((e, u, v));
             }
         }
-        cand.sort_by(|x, y| x.1.cmp(&y.1).then(x.0.total_cmp(&y.0)).then(x.2.cmp(&y.2)));
-        cand.dedup_by(|x, y| x.1 == y.1);
-        cand.sort_by(|x, y| x.0.total_cmp(&y.0).then(x.1.cmp(&y.1)));
+        if keep_near {
+            // ((S32) every neighbour of a point: where the cheapest would lose too much the next one may do)
+            cand.sort_by(|x, y| x.0.total_cmp(&y.0).then(x.1.cmp(&y.1)).then(x.2.cmp(&y.2)));
+        } else {
+            cand.sort_by(|x, y| x.1.cmp(&y.1).then(x.0.total_cmp(&y.0)).then(x.2.cmp(&y.2)));
+            cand.dedup_by(|x, y| x.1 == y.1);
+            cand.sort_by(|x, y| x.0.total_cmp(&y.0).then(x.1.cmp(&y.1)));
+        }
         let mut touched = vec![false; np];
         let mut made = 0usize;
         for &(e, u, v) in &cand {
@@ -444,6 +465,44 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
             }
             if !valid {
                 continue;
+            }
+            // ((S32) the point and those its triangles carry: each within max_distance of the triangles that stay around v)
+            if keep_near {
+                homes.clear();
+                let moved = |t: u32| -> [Vec3; 3] {
+                    let p = pt(&tri, t as usize);
+                    let at = |x: u32| if x == u { pv } else { ppos[x as usize] };
+                    [at(p[0]), at(p[1]), at(p[2])]
+                };
+                let around: Vec<(u32, [Vec3; 3])> = tris_at(u).iter().chain(tris_at(v)).filter(|t| !shared.contains(t)).map(|&t| (t, moved(t))).collect();
+                let own = [u];
+                for &x in own.iter().chain(tris_at(u).iter().flat_map(|&t| carried[t as usize].iter())) {
+                    let p = ppos[x as usize];
+                    let mut best = (f64::INFINITY, u32::MAX);
+                    for (t, c) in &around {
+                        let (_, d2) = closest_on_triangle(p, c);
+                        if d2 < best.0 {
+                            best = (d2, *t);
+                            if d2 == 0.0 {
+                                break;
+                            }
+                        }
+                    }
+                    if !(best.0 <= far) {
+                        valid = false;
+                        break;
+                    }
+                    homes.push((x, best.1));
+                }
+                if !valid {
+                    continue;
+                }
+                for &t in tris_at(u) {
+                    carried[t as usize].clear();
+                }
+                for &(x, t) in &homes {
+                    carried[t as usize].push(x);
+                }
             }
             // collapse: the edge's triangles go, the others take v's vertices
             for &t in tris_at(u) {
@@ -553,6 +612,62 @@ fn edges(tri: &[[u32; 3]], live: &[bool], point_of: &[u32]) -> (Vec<Use>, Vec<Ed
         i = j;
     }
     (uses, kinds)
+}
+
+/// (GAME2 before wave 5, S32) a connected piece of a mesh: [`pieces`]
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct Piece {
+    /// its triangles, rising
+    pub triangles: Vec<u32>,
+    /// its box
+    pub min: Vec3,
+    pub max: Vec3,
+}
+
+impl Piece {
+    /// the diagonal of its box (metres): what [`Options::drop_below`] is compared with
+    pub fn size(&self) -> f64 {
+        (self.max - self.min).length()
+    }
+}
+
+/// (GAME2 before wave 5, S32) the pieces of a mesh connected through its points, as [`simplify`] drops them (the triangles on
+/// fewer than three points belong to none), in the order of their first triangle: for a caller that takes the small ones
+/// away itself and measures the rest against what a simplification made of it
+pub fn pieces(m: &Mesh) -> Vec<Piece> {
+    let nt = m.triangle_count();
+    let pt = |t: usize| m.triangle(t).map(|v| m.points[v as usize]);
+    let whole = |p: [u32; 3]| p[0] != p[1] && p[1] != p[2] && p[0] != p[2];
+    let mut g = Groups::new(m.points.iter().map(|&p| p as usize + 1).max().unwrap_or(0));
+    for t in 0..nt {
+        let p = pt(t);
+        if whole(p) {
+            g.unite(p[0], p[1]);
+            g.unite(p[0], p[2]);
+        }
+    }
+    let mut of: Vec<u32> = vec![u32::MAX; m.points.iter().map(|&p| p as usize + 1).max().unwrap_or(0)];
+    let mut out: Vec<Piece> = Vec::new();
+    for t in 0..nt {
+        let p = pt(t);
+        if !whole(p) {
+            continue;
+        }
+        let r = g.find(p[0]) as usize;
+        if of[r] == u32::MAX {
+            of[r] = out.len() as u32;
+            let c = m.corners(t)[0];
+            out.push(Piece { triangles: Vec::new(), min: c, max: c });
+        }
+        let x = &mut out[of[r] as usize];
+        x.triangles.push(t as u32);
+        for c in m.corners(t) {
+            x.min = x.min.min(c);
+            x.max = x.max.max(c);
+        }
+    }
+    out
 }
 
 /// The largest distance (metres) from samples of `a`'s surface (its vertices, the middles of its edges and triangles) to

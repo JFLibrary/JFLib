@@ -111,6 +111,12 @@ mod selftest_schrift;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;
+// (GAME2 before wave 5, S32) the levels of a baked world measured both ways (--zellen WELT --stufen-messen)
+#[cfg(not(target_arch = "wasm32"))]
+mod stufenmass;
+// (GAME2 before wave 5, S32) what stands around a mesh of a cell: surfaces in one plane, levels that change who is in front
+#[cfg(not(target_arch = "wasm32"))]
+mod umgebung;
 mod texgen;
 // (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
 mod texgen_pflanzen;

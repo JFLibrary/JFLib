@@ -9,6 +9,7 @@
 //        the test landscape of wave 1c (lib/geom, seed 3, 3 x 3 km at 1 m): the collision of each cell of the region (cell
 //        ids, both ends included; 4 x 4 cells around the town unless set); its picture is render3d's clipmap, not cells
 //   modeltool --zellen OUT --zeigen DIR [...]   a baked world streamed into render3d: pictures, measurements (cellshow.rs)
+//   modeltool --zellen OUT --stufen-messen [...]   a baked world's levels of detail against their meshes (stufenmass.rs)
 //   (GAME2 round after wave 4) the cells in version 2 of the format (cellfile's compact cells: quantized meshes, compressed
 //   sections, the colliders' trees) unless --zellformat 1; --normalen 8 (16 unless set), --lz4 or --zstd N (Zstandard 3 unless
 //   set).  --anhaengen: into the world already in OUT (its pack read, the new cells added or put in place of the same ids,
@@ -37,6 +38,7 @@
 use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -244,6 +246,8 @@ pub struct BakeReport {
     /// (S31) --grenzen-offen: edges of the floor on a border line that the floor beyond the border covers in the same plane, but
     /// with other corners (a T-junction: one side's edge from 0 to 33.7 m, the other's split at 0.66 and 2.86 m), made flat
     pub border_t_flat: u64,
+    /// (GAME2 before wave 5, S32) with levels: surfaces of two materials in one plane, a step apart (umgebung.rs)
+    pub ebenen: crate::umgebung::Getrennt,
     /// (GAME2 before wave 5, S31) with BakeOptions::merge: the parts merged, the instances the written cells have then
     pub merged_parts: usize,
     pub instances_written: usize,
@@ -765,8 +769,11 @@ pub fn bake_doc_with(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
         report.instances_written += b.data.instances.len();
         // (GAME2 wave 4b) every mesh's levels as more meshes of the cell, their links in the cell's .lod
         if o.lods {
-            let (file, per) = cell_lods(&mut b.data);
+            let (file, per, getrennt) = cell_lods(&mut b.data);
             out_lods.push((id, file, per));
+            report.ebenen.paare += getrennt.paare;
+            report.ebenen.flaeche += getrennt.flaeche;
+            report.ebenen.gehoben += getrennt.gehoben;
         }
         if !b.coll_idx.is_empty() {
             let (positions, indices) = weld(&b.coll_pos, &b.coll_idx);
@@ -995,48 +1002,64 @@ fn merge_cell(data: &mut CellData, parts: &[(bool, f64, f64)], block: f64) -> us
     merged
 }
 
+/// a mesh's triangles and its levels: each a mesh (None: nothing) and the size below which it shows
+type Gemacht = (u64, Vec<(Option<CellMesh>, f32)>);
+
+/// (GAME2 before wave 5, S32) the levels of mesh k of a cell among what stands around it
+fn mesh_lods(m: &CellMesh, k: u32, instances: &[CellInstance], umgebung: &crate::umgebung::Umgebung) -> Option<Gemacht> {
+    let g = crate::stufenmass::cell_mesh(m)?;
+    let c = g.bounds()?.center();
+    let radius = g.positions.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
+    let nachbarn = instances.iter().find(|i| i.mesh == k).map(|i| crate::umgebung::Nachbarn { u: umgebung, material: i.material, platz: crate::umgebung::Platz::von(i) });
+    let o = crate::gruppen::Opts::default();
+    let levels = levels_near(crate::gruppen::levels_of(&g, radius, &o, 1.5, nachbarn.as_ref()), LEVEL_FY);
+    // ((S31) a chain render3d's set_lods would refuse leaves the mesh without levels: a refused chain would keep the whole
+    // cell out of the scene)
+    let levels = if crate::gruppen::chain_ok(&levels).is_ok() { levels } else { Vec::new() };
+    let mesh = |m: &geom::Mesh| (m.triangle_count() > 0).then(|| CellMesh { positions: m.positions_f32(), normals: m.normals_f32(), uvs: m.uvs_f32(), indices: m.indices.clone() });
+    Some((g.triangle_count() as u64, levels.iter().map(|l| (mesh(&l.mesh), l.below as f32)).collect()))
+}
+
 /// (GAME2 wave 4b) a cell's meshes with levels of detail (gruppen::levels_of: geom::simplify to errors of 1 to 40 cm, measured,
 /// thresholds for a pixel of 1080 rows, none below 1.5 pixels): the levels appended to the cell's meshes, the links as a
 /// CellLods file; the triangles of the cell's instances at full detail and at each level (where a mesh has fewer levels, its
 /// last).  ((GAME2 before wave 5, S31) the thresholds for the mesh's nearest point: near_threshold)
-fn cell_lods(data: &mut CellData) -> (Vec<u8>, Vec<u64>) {
-    let o = crate::gruppen::Opts::default();
+pub fn cell_lods(data: &mut CellData) -> (Vec<u8>, Vec<u64>, crate::umgebung::Getrennt) {
+    // ((GAME2 before wave 5, S32) two materials' surfaces in one plane apart first: which one shows must not depend on how a
+    // level's mesh rounds; then the levels among what stands around them)
+    let mut umgebung = Arc::new(crate::umgebung::Umgebung::new(data));
+    let getrennt = crate::umgebung::trennen(data, &umgebung);
+    if let Some(u) = Arc::get_mut(&mut umgebung) {
+        u.nachziehen(data);
+    }
     let mut links = game_render3d::cells::CellLods::default();
     let n = data.meshes.len();
     let mut chains: Vec<Vec<u64>> = vec![Vec::new(); n];
-    for k in 0..n {
-        let m = &data.meshes[k];
-        let nv = m.positions.len();
-        let raw = geom::Mesh {
-            positions: m.positions.iter().map(|p| geom::Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
-            normals: m.normals.iter().map(|p| geom::Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
-            uvs: m.uvs.iter().map(|u| [u[0] as f64, u[1] as f64]).collect(),
-            points: (0..nv as u32).collect(),
-            indices: m.indices.clone(),
-        };
-        if raw.validate().is_err() {
-            continue;
-        }
-        let g = raw.weld(0.0);
-        let Some(b) = g.bounds() else { continue };
-        let c = b.center();
-        let radius = g.positions.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
-        let levels = levels_near(crate::gruppen::levels_of(&g, radius, &o, 1.5), LEVEL_FY);
-        // ((S31) a chain render3d's set_lods would refuse leaves the mesh without levels: a refused chain would keep the whole
-        // cell out of the scene)
-        let levels = if crate::gruppen::chain_ok(&levels).is_ok() { levels } else { Vec::new() };
+    // (the meshes on every core, the largest first; the levels are put together in the meshes' order: the same bytes)
+    let meshes = Arc::new(core::mem::take(&mut data.meshes));
+    let mut order: Vec<u32> = (0..n as u32).collect();
+    order.sort_by_key(|&k| (core::cmp::Reverse(meshes[k as usize].indices.len()), k));
+    let mut made: BTreeMap<u32, Gemacht> = {
+        let (meshes, instances) = (meshes.clone(), data.instances.clone());
+        crate::umgebung::auf_allen_kernen(n, move |i| mesh_lods(&meshes[order[i] as usize], order[i], &instances, &umgebung).map(|g| (order[i], g))).into_iter().flatten().collect()
+    };
+    data.meshes = Arc::try_unwrap(meshes).unwrap_or_else(|m| m.to_vec());
+    for (k, chain) in chains.iter_mut().enumerate() {
+        let Some((triangles, levels)) = made.remove(&(k as u32)) else { continue };
         let mut list = Vec::with_capacity(levels.len());
-        chains[k].push((g.triangle_count()) as u64);
-        for l in levels {
-            if l.mesh.triangle_count() == 0 {
-                list.push((None, l.below as f32));
-                chains[k].push(0);
-                continue;
+        chain.push(triangles);
+        for (mesh, below) in levels {
+            match mesh {
+                None => {
+                    list.push((None, below));
+                    chain.push(0);
+                }
+                Some(m) => {
+                    list.push((Some(data.meshes.len() as u32), below));
+                    chain.push((m.indices.len() / 3) as u64);
+                    data.meshes.push(m);
+                }
             }
-            let idx = data.meshes.len() as u32;
-            data.meshes.push(game::cellfile::CellMesh { positions: l.mesh.positions_f32(), normals: l.mesh.normals_f32(), uvs: l.mesh.uvs_f32(), indices: l.mesh.indices.clone() });
-            list.push((Some(idx), l.below as f32));
-            chains[k].push(l.mesh.triangle_count() as u64);
         }
         if !list.is_empty() {
             links.meshes.push((k as u32, list));
@@ -1051,7 +1074,7 @@ fn cell_lods(data: &mut CellData) -> (Vec<u8>, Vec<u64>) {
             *t += c.get(lvl).or(c.last()).copied().unwrap_or(0);
         }
     }
-    (links.encode(), per)
+    (links.encode(), per, getrennt)
 }
 
 /// positions welded by their bits (-0 = +0), the triangles on the welded ones; the first of equal positions stays
@@ -1262,6 +1285,10 @@ fn summary(b: &Baked, dir: &str) -> String {
     for (id, file, per) in &b.lods {
         t.push_str(&format!("  Stufen der Zelle {:>3} {:>3}: {} Dreiecke je Stufe ({} Bytes)\n", id.x, id.z, per.iter().map(|x| format!("{x}")).collect::<Vec<_>>().join(", "), file.len()));
     }
+    // ((GAME2 before wave 5, S32) surfaces of two materials in one plane, a step apart for the levels)
+    if r.ebenen.paare > 0 {
+        t.push_str(&format!("  Flächen zweier Materialien in einer Ebene: {} Paare, {:.1} m²; {} Flächen {:.0} mm davor gesetzt\n", r.ebenen.paare, r.ebenen.flaeche, r.ebenen.gehoben, crate::umgebung::HUB * 1000.0));
+    }
     if r.dropped > 0 {
         t.push_str(&format!("  {} Zellen außerhalb von --nur-zellen nicht geschrieben\n", r.dropped));
     }
@@ -1296,6 +1323,13 @@ fn summary(b: &Baked, dir: &str) -> String {
 pub fn run(dir: &str, args: &[String]) -> i32 {
     if let Some(show) = arg(args, "--zeigen") {
         return crate::cellshow::run(dir, show, args);
+    }
+    // ((GAME2 before wave 5, S32) a baked world's levels measured against their meshes)
+    if args.iter().any(|a| a == "--stufen-messen") {
+        return crate::stufenmass::run(dir, args);
+    }
+    if let Some(ziel) = arg(args, "--stufen-neu") {
+        return crate::stufenmass::neu(dir, ziel, args);
     }
     let cell = arg(args, "--zelle").and_then(|v| v.parse::<f64>().ok()).unwrap_or(128.0);
     if !(cell.is_finite() && cell >= 1.0) {
