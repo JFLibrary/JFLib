@@ -293,10 +293,12 @@ pub fn line(st: &Stats) -> String {
     s
 }
 
-/// (GAME2 before wave 5, S32) a connected piece of a mesh on its own, the diagonal of its box (metres)
+/// (GAME2 before wave 5, S32) a connected piece of a mesh on its own, the diagonal of its box (metres), how thick it is (four
+/// times its volume over its surface: a pole's diameter, twice a board's thickness)
 pub struct Stueck {
     pub mesh: Mesh,
     pub size: f64,
+    pub dick: f64,
 }
 
 /// (S32) the pieces of a mesh: a level is made piece by piece (no collapse goes from one to another), so each is measured
@@ -323,7 +325,8 @@ pub fn pieces_of(mesh: &Mesh) -> Vec<Stueck> {
             }
         }
         // (a vertex belongs to one piece: pieces are joined through its point)
-        out.push(Stueck { mesh: m, size: p.size() });
+        let dick = 4.0 * geom::math::abs(m.volume()) / m.area().max(1e-12);
+        out.push(Stueck { mesh: m, size: p.size(), dick });
     }
     out
 }
@@ -352,9 +355,10 @@ fn verloren(m: &Mesh, level: &Mesh) -> (f64, Vec<u32>) {
 }
 
 /// (GAME2 before wave 5, S32) a level of a mesh for a mean error of `e` from its pieces (see the module header): the pieces
-/// smaller than LOSS times e gone whole, the others simplified without a loss beyond that -> the level and its error
-/// (metres); None when it would keep more than 85 % of the `before` triangles of the level before it (not worth a list).
-/// `nb`, what stands around the mesh: a piece whose faces would go behind another material's surface, or come before one, over
+/// smaller than LOSS times e gone whole, the others simplified without a loss beyond that, and where a piece is a few pixels
+/// thick beyond an eighth of its thickness (a pole three pixels wide kept one of them: a pixel of error on each side; a quarter
+/// of a pixel it may always lose) -> the level and its error (metres; LOSS times e at least: what it shows from); None when it
+/// would keep more than 85 % of the `before` triangles of the level before it (not worth a list).  `nb`, what stands around the mesh: a piece whose faces would go behind another material's surface, or come before one, over
 /// more than KIPPT square pixels is simplified again with a tenth of the loss, and so on; at last it stays as it is
 pub fn level_of(parts: &[Stueck], e: f64, before: usize, nb: Option<&Nachbarn>) -> Option<(Mesh, f64)> {
     let loss = LOSS * e;
@@ -370,15 +374,14 @@ pub fn level_of(parts: &[Stueck], e: f64, before: usize, nb: Option<&Nachbarn>) 
         out.uvs.extend_from_slice(&m.uvs);
         out.indices.extend(m.indices.iter().map(|&i| i + base));
     };
-    let mut err = 0.0f64;
+    let mut err = loss;
     for p in parts {
         if p.size < loss {
-            err = err.max(p.size);
             continue;
         }
         let mut opt = Options::new(0);
         opt.lock_border = true;
-        let mut part = loss;
+        let mut part = if p.dick > loss { loss.min((p.dick / 8.0).max(loss / 4.0)) } else { loss };
         let mut made: Option<(Mesh, f64)> = None;
         for _ in 0..4 {
             opt.max_error = e.min(part);

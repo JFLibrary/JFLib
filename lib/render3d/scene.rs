@@ -1949,17 +1949,42 @@ impl Scene {
             return;
         }
         let Some(rb) = &self.frames[slot].readback else { return };
-        let mut draws = vec![0u32; rb.size() as usize / 4];
-        if rb.read(0, &mut draws).is_err() {
-            return;
-        }
-        // phase 1's records, phase 2's in the second half, (G7f) the blended instances' draw last (drawn with phase 2)
-        let words = draws.len() - (BLEND_HEAD / 4) as usize;
+        // phase 1's records, phase 2's in the second half, (G7f) the blended instances' draw last (drawn with phase 2).
+        // ((GAME2 before wave 5, S32) read in lots of 2048 records: the town has 10 MB of them, and a buffer that large made
+        // anew for every frame cost more than the sum; the browser answers for a buffer once, whole)
+        let words = rb.size() as usize / 4 - (BLEND_HEAD / 4) as usize;
         let half = words / 2;
         let n = self.lists.len().min(half / 5);
-        let blended = draws[words + 1] as u64;
-        let early: u64 = (0..n).map(|i| draws[i * 5 + 1] as u64).sum();
-        let late: u64 = (0..n).map(|i| draws[half + i * 5 + 1] as u64).sum::<u64>() + blended;
+        let mut whole = Vec::new();
+        if cfg!(target_arch = "wasm32") {
+            whole.resize(rb.size() as usize / 4, 0u32);
+            if rb.read(0, &mut whole).is_err() {
+                return;
+            }
+        }
+        let read = |at: usize, out: &mut [u32]| -> bool {
+            if whole.is_empty() {
+                return rb.read(at as u64 * 4, out).is_ok();
+            }
+            out.copy_from_slice(&whole[at..at + out.len()]);
+            true
+        };
+        const LOT: usize = 2048;
+        let mut part = [0u32; LOT * 5];
+        let mut sum = |from: usize| -> Option<u64> {
+            let mut sum = 0u64;
+            for at in (0..n).step_by(LOT) {
+                let m = LOT.min(n - at) * 5;
+                if !read(from + at * 5, &mut part[..m]) {
+                    return None;
+                }
+                sum += part[..m].chunks_exact(5).map(|r| r[1] as u64).sum::<u64>();
+            }
+            Some(sum)
+        };
+        let mut head = [0u32; BLEND_HEAD as usize / 4];
+        let (Some(early), Some(late), true) = (sum(0), sum(half), read(words, &mut head)) else { return };
+        let late = late + head[1] as u64;
         let v = self.ts.as_ref().and_then(|ts| ts.read_ms(slot as u32 * STAMPS, STAMPS).ok());
         let mut cascades = [[0.0; 2]; CASCADES_MAX];
         let (mut draw, mut occlusion) = (0.0, [0.0; 3]);

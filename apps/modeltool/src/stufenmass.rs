@@ -19,6 +19,7 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game::cellfile::{CellData, CellMesh, Pack, cell_path};
@@ -211,40 +212,47 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
             out(&format!("  Zelle {},{}: keine Stufen\n", c.id.x, c.id.z));
             continue;
         };
-        let o = cell.origin();
         meshes += cell.instances.len();
-        for (mi, levels) in &lods.meshes {
-            let Some(inst) = cell.instances.iter().find(|i| i.mesh == *mi) else { continue };
-            if material.is_some_and(|m| pack.materials.get(inst.material as usize).is_none_or(|x| x.name != m)) {
-                continue;
+        // (the meshes on every core, their rows in the meshes' order)
+        let (cell, lods) = (Arc::new(cell), Arc::new(lods));
+        let names: Vec<String> = pack.materials.iter().map(|m| m.name.clone()).collect();
+        let (ort, material) = (ort.clone(), material.map(String::from));
+        let per = crate::umgebung::auf_allen_kernen(lods.meshes.len(), move |i| {
+            let (mi, levels) = &lods.meshes[i];
+            let mut rows: Vec<Zeile> = Vec::new();
+            let inst = cell.instances.iter().find(|i| i.mesh == *mi)?;
+            let name = names.get(inst.material as usize).cloned().unwrap_or_default();
+            if material.as_ref().is_some_and(|m| *m != name) {
+                return None;
             }
-            let Some(mesh) = cell.meshes.get(*mi as usize).and_then(cell_mesh) else { continue };
-            let Some(b) = mesh.bounds() else { continue };
-            let k = b.center();
+            let mesh = cell.meshes.get(*mi as usize).and_then(cell_mesh)?;
+            let k = mesh.bounds()?.center();
+            let o = cell.origin();
             let radius = mesh.positions.iter().map(|p| (*p - k).length()).fold(0.0, f64::max);
             let mitte = [k.x + o[0] + inst.pos[0], k.y + o[1] + inst.pos[1], k.z + o[2] + inst.pos[2]];
             if let Some(v) = &ort {
                 let (dx, dz) = (mitte[0] - v[0], mitte[2] - v[1]);
                 if geom::math::sqrt(dx * dx + dz * dz) > v[2] + radius {
-                    continue;
+                    return None;
                 }
             }
-            chains += 1;
-            full += mesh.triangle_count() as u64;
             for (s, (lm, below)) in levels.iter().enumerate() {
-                let Some(lm) = lm else { continue };
-                let Some(level) = cell.meshes.get(*lm as usize).and_then(cell_mesh) else { continue };
+                let Some(level) = lm.and_then(|lm| cell.meshes.get(lm as usize)).and_then(cell_mesh) else { continue };
                 // (the distance of its nearest point where it first shows; a pixel there)
                 let ab = (radius * fy / *below as f64 - radius).max(1e-6);
                 let pixel = 2.0 * ab / (fy * 1080.0);
                 let m = messen(&mesh, &level, 0.002);
-                if s == 0 {
-                    first += level.triangle_count() as u64;
-                }
-                all += level.triangle_count() as u64;
-                rows.push(Zeile { zelle: (c.id.x, c.id.z), material: pack.materials.get(inst.material as usize).map(|m| m.name.clone()).unwrap_or_default(), mitte, radius, stufe: s + 1,
-                                  dreiecke: (mesh.triangle_count(), level.triangle_count()), ab, m, px: [m.hin / pixel, m.zurueck / pixel, m.stueck / pixel, m.flaeche / (pixel * pixel), m.vorn / (pixel * pixel)] });
+                rows.push(Zeile { zelle: (cell.id.x, cell.id.z), material: name.clone(), mitte, radius, stufe: s + 1, dreiecke: (mesh.triangle_count(), level.triangle_count()), ab, m,
+                                  px: [m.hin / pixel, m.zurueck / pixel, m.stueck / pixel, m.flaeche / (pixel * pixel), m.vorn / (pixel * pixel)] });
             }
+            Some((mesh.triangle_count() as u64, rows))
+        });
+        for (triangles, r) in per.into_iter().flatten() {
+            chains += 1;
+            full += triangles;
+            first += r.iter().filter(|r| r.stufe == 1).map(|r| r.dreiecke.1 as u64).sum::<u64>();
+            all += r.iter().map(|r| r.dreiecke.1 as u64).sum::<u64>();
+            rows.extend(r);
         }
     }
     rows.sort_by(|a, b| b.schlimm().total_cmp(&a.schlimm()).then(a.zelle.cmp(&b.zelle)).then(a.stufe.cmp(&b.stufe)));
