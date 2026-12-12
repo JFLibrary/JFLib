@@ -210,12 +210,13 @@ fn verlust(c: &mut Ctx) {
     let levels = levels_of(&all, radius, &Opts::default(), 1.5, None);
     let without = levels.iter().find(|l| l.mesh.triangle_count() > 0 && l.mesh.positions.iter().all(|p| p.z < 5.0));
     c.check(without.is_some_and(|l| l.error < 0.2), || format!("die Steine (5 cm) fehlen in keiner Stufe mit einem Fehler unter 20 cm: {:?}", levels.iter().map(|l| (l.mesh.triangle_count(), l.error)).collect::<Vec<_>>()));
-    // a closed box: nothing to take away, every level it might get keeps its eight corners
+    // a closed box: nothing to take away, every level it might get keeps its eight corners (its error: what a level of that
+    // coarseness may lose)
     if let Ok(q) = geom::cuboid(2.0, 1.0, 0.5) {
         let kasten = q.weld(0.0);
         let parts = crate::gruppen::pieces_of(&kasten);
         let l = crate::gruppen::level_of(&parts, 0.15, usize::MAX / 200, None);
-        c.check(parts.len() == 1 && l.as_ref().is_some_and(|(m, e)| m.triangle_count() == 12 && *e == 0.0), || format!("ein Kasten: {} Stücke, {:?}", parts.len(), l.map(|(m, e)| (m.triangle_count(), e))));
+        c.check(parts.len() == 1 && l.as_ref().is_some_and(|(m, e)| m.triangle_count() == 12 && *e == 2.5 * 0.15), || format!("ein Kasten: {} Stücke, {:?}", parts.len(), l.map(|(m, e)| (m.triangle_count(), e))));
     }
 }
 
@@ -294,6 +295,29 @@ fn vorn(c: &mut Ctx) {
         data.meshes.push(in_cell(m, deg, at));
         data.instances.push(CellInstance { mesh: k as u32, material: k as u32, pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], scale: [1.0; 3] });
     }
+    // what stands around the meshes, moved along with the faces that went apart, as made anew: the same rays hit
+    let vorher = CellData { id: data.id, size: data.size, meshes: data.meshes.clone(), instances: data.instances.clone(), colliders: Vec::new() };
+    let mut cell = CellData { id: data.id, size: data.size, meshes: data.meshes.clone(), instances: data.instances.clone(), colliders: Vec::new() };
+    let mut u = alloc::sync::Arc::new(crate::umgebung::Umgebung::new(&cell));
+    crate::umgebung::trennen(&mut cell, &u);
+    if let Some(u) = alloc::sync::Arc::get_mut(&mut u) {
+        u.nachziehen(&cell);
+    }
+    let neu = crate::umgebung::Umgebung::new(&cell);
+    let alt = crate::umgebung::Umgebung::new(&vorher);
+    let (mut same, mut moved, mut rays) = (true, 0, 0);
+    let (o, n) = (turn(Vec3::new(0.0, 0.0, -9.35)) + at, turn(Vec3::new(-1.0, 0.0, 0.0)));
+    for i in 0..60 {
+        for j in 0..40 {
+            let p = o + turn(Vec3::new(0.0, 0.011 + 0.0117 * j as f64, 0.153 * i as f64)) + n * 0.0025;
+            // (1.5 mm deep: the plinth's face 2 mm before the wall, not the wall)
+            let hit = |u: &crate::umgebung::Umgebung| u.trifft(p, n * -1.0, 0.0015, &|_| true);
+            same &= hit(&u) == hit(&neu);
+            moved += (hit(&neu) && !hit(&alt)) as usize;
+            rays += 1;
+        }
+    }
+    c.check(same && moved > rays / 2, || format!("die Umgebung nach dem Trennen: wie neu gebaut: {same}, {moved} von {rays} Strahlen treffen den Sockel vor der Wand"));
     let (file, _, getrennt) = crate::cellbake::cell_lods(&mut data);
     // (as the game reads it: the cell's file quantizes every mesh in its own box)
     let data = match CellData::decode(&data.encode_compact(&game::cellfile::CompactOptions::default())) {
