@@ -41,6 +41,7 @@ Vom Nutzer am 05.12.2026:
 | S29 | (10.12.2026) **Maueranker** gemischt: jedes Haus bekommt nach seinem Samen Splinte, S- oder X-Anker, ein Haus bleibt bei einer Form. |
 | S30 | (10.12.2026) Die Stadt heißt **Gerbersheim** (erfunden; eine Websuche fand keinen Ort dieses Namens); der Bahnhof trägt den Schriftzug. |
 | S31 | (10.12.2026) Eine **eigene Runde vor Welle 5** macht die ganze Stadt flüssig und zur Welt des Spiels: Teile eines Materials beim Backen zusammenfassen, Detailstufen, die CPU-Kopie der Meshes freigeben, ein Boden ohne Seitenflächen an den Zellgrenzen, der Flug mit nur 32 von 91 Zellen geklärt. Welle 5 (Verkehr, Straßenbahn) baut darauf. |
+| S32 | (12.12.2026, nach der zweiten Vorrunde) Die **Detailstufen der Stadt bleiben an**, auch wenn sie auf der RTX 2070 SUPER keine Zeit bringen. Vor Welle 5 behebt eine kleine Runde ihre zwei Schwächen: Flächen, die in einer Stufe verschwinden (der Sockel in 50 bis 60 m), und das teure Überblenden. |
 
 ## Inhalt
 
