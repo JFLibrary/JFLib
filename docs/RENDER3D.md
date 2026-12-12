@@ -169,7 +169,7 @@ Eine Transformation mit negativer Determinante (eine ungerade Zahl negativer Ska
 `prepare` rechnete bis zum 12.12.2026 jedes Bild über alle Listen: ihren Platz mit den Detailstufen und den MASK-Listen des
 Überblendens (`fit_lists`), die Summen für die Puffer, die Läufe mit Platz; änderte sich der Aufbau, sortierte es alle
 Zeichenbefehle und legte alles in einen neuen Puffer. In der Stadt von Spiel 2 hat jedes Mesh einer Zelle seine eigenen Listen,
-je Stufe eine und je Stufe eine für das Überblenden, zusammen über hunderttausend. Seitdem merkt sich die Szene, was sich ändert:
+je Stufe eine und je Stufe eine für das Überblenden, zusammen 77 000 bis 94 000. Seitdem merkt sich die Szene, was sich ändert:
 
 - **`touched`**: Eine Liste, deren Instanzen sich ändern (`settle_lists`), und jede Liste eines Meshes, das andere Stufen oder
   einen neuen Inhalt seines Platzes bekam. Was der Renderer an Meshes ändert, schreibt er in ein Protokoll (`mesh_log`:

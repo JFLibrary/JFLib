@@ -1468,10 +1468,10 @@ für die 28 größten Zellen): die Stufen (1,73 Mal die Dreiecke; ohne sie gesch
 Die Stufen ändern im Median 0,09 % der Pixel um mehr als 8 (von 255), höchstens 0,27 %; von einem Bild zum nächsten (5 cm) ändern
 sie im Median 8 Pixel mehr als ohne, höchstens 1 245 (0,06 % des Bilds). Mit Überblenden (Band 0,15) 0,10 / 0,28 % und höchstens
 1 455 Pixel: Das Überblenden verteilt den Wechsel über 15 % des Abstands, das Dithern ändert selbst Pixel. Mit dem Faktor 4
-höchstens 0,037 % und 146 Pixel. Die drei schlimmsten Orte liegen alle bei 273 bis 279 m der Strecke: Der Sockel eines Hauses in
-50 bis 60 m (granitgrau, 4 cm vor der Wand) fehlt in der Stufe, die Wand reicht dort bis zum Boden. Vermutete Ursache, nicht
-nachgewiesen: Der Fehler, mit dem gruppen.rs die Schwelle setzt, misst den Abstand der vereinfachten Fläche zur alten
-(`deviation(vereinfacht, alt)`), nicht den umgekehrten; wo Fläche verschwindet, sieht er es nicht. Nicht behoben (offen).
+höchstens 0,037 % und 146 Pixel. Die drei schlimmsten Orte liegen alle bei 273 bis 279 m der Strecke: Der Sockel eines Hauses
+(granitgrau) fehlt in der Stufe, die Wand reicht dort bis zum Boden. Die hier zuerst vermutete Ursache (gruppen.rs misst den
+Fehler nur in einer Richtung) war es nicht: Sockel und Wand liegen in einer Ebene. Geklärt und behoben mit S32, siehe
+[Die Detailstufen nachgebessert](#die-detailstufen-nachgebessert-s32).
 
 **Der Flug** (modeltool `--zeigen`, die Welt von S22, 8 MB je Bild, Freigeben nebenher, je ein Lauf): ohne Störung alter und neuer
 Flug 91 von 91 Zellen, 0 fehlgeschlagen. Mit Störung (die Dateien der Zellen −4,−1 bis −1,0 30 s nach dem Start des Flugs für eine
@@ -1506,15 +1506,102 @@ anderen 4 ein Hüpfer von 0,042 bis 0,049 m/s und 0,44 bis 0,50 rad/s ohne Verlu
 vor dem Flachmachen der T-Stöße stieß sie an einer davon noch an, 0,81 m/s). Über die Ecke von vier Zellen, genau auf einer
 Grenzlinie, springt sie noch (1,29 m/s); solche Strecken lässt die Gruppe aus.
 
+### Die Detailstufen nachgebessert (S32)
+
+Der Nutzer behielt die Stufen und wollte ihre zwei Schwächen behoben: den Sockel, der in einer Stufe verschwindet, und das
+teure Überblenden.
+
+**Warum der Sockel verschwand**: nicht, weil ihm die Stufe Fläche nahm. Seine Stufe und die der Wand sind genau (0 m in beiden
+Richtungen). `haus.jfs` setzt den Sockel an Seiten mit einem Nachbarn bündig, also in die Ebene der Wand. Springt der Nachbar
+zurück, ist die Seite zu sehen, und welche der beiden Flächen vorn ist, entscheidet das Runden der Ecken (f32, in der Datei 16
+Bit in der Box des Meshes). Jede Stufe ist ein Mesh mit eigener Box und rundet anders. Auch ganz gezeichnet flimmerte der Sockel
+(die hellen Streifen im Bild ohne Stufen). Das Haus steht 26 m vor der Kamera, nicht 50 bis 60. Solche Flächen gibt es überall:
+in einer dichten Zelle rund 6 000 Paare mit zusammen 1 500 m², die man sehen kann, die meisten in den Laibungen der Fenster
+(Gewände und Putz). Ob die Bretter in der Webergasse (S31) dazugehören, ist nicht nachgesehen.
+
+**Was dagegen gebaut ist** (nur mit `--stufen`: das Viertel bleibt Byte für Byte, der Inhalt ist nicht angefasst):
+
+- [`umgebung.rs`](../apps/modeltool/src/umgebung.rs), `trennen`: Vor den Stufen gehen sichtbare Flächen zweier Materialien in
+  einer Ebene 2 mm auseinander, die kleinere nach vorn (der Sockel vor die Wand). Die Kollision bleibt, wie sie war.
+- `kippt`: Eine Stufe wechselt nicht, was vorn ist. Ein Stück, dessen Flächen hinter eine nahe Fläche eines anderen Materials
+  gerieten (oder vor eine), wird vorsichtiger vereinfacht, bis es weniger als 3 Pixel Fläche betrifft.
+- [`gruppen.rs`](../apps/modeltool/src/gruppen.rs): Eine Stufe entsteht Stück für Stück. In ihren Fehler geht jetzt auch ein, was
+  sie verliert, nicht nur, was sie bewegt. Wo das fehlte, waren es die Bäume: Die Zweige der Birnen endeten bis zu 20 cm zu früh,
+  wo die Stufe 2,5 cm versprach (8 Pixel). `geom::simplify` hält die Grenze selbst ein (`max_distance`); so bleiben die Schwellen,
+  wo sie waren, statt weiter hinaus zu wandern und Dreiecke zu kosten.
+- Ein Stück, das nur wenige Pixel dick ist, verliert höchstens ein Achtel seiner Dicke: Ein ferner Mast von drei Pixeln behielt
+  sonst einen.
+- Die Stufen einer Zelle entstehen auf allen Kernen (dieselben Bytes, gleich wie viele).
+- `modeltool --zellen WELT --stufen-messen` misst die Stufen einer gebackenen Welt in beiden Richtungen, `--stufen-neu` macht sie
+  neu, ohne die Skripte; die Messung `stufen` des Spiels sucht Flecken: zusammenhängende Quadrate von 12 × 12 Pixeln, die sich
+  zur Hälfte ändern (eine Fläche, die geht, im Unterschied zu Kanten, die sich bewegen).
+
+**Das Überblenden**: `fit_lists` und `upload_lists` gingen über alle Listen, in der Stadt mit dem Überblenden 77 000 bis 94 000.
+Seitdem rechnet die Szene nur, was sich geändert hat ([RENDER3D.md, Listen von Bild zu
+Bild](RENDER3D.md#listen-von-bild-zu-bild-game2-s32)), und liest die Zähler der GPU in kleinen Stücken statt jedes Bild in einen
+neuen Puffer von 10 MB. Die 42 Bilder des Spiels (`--bilder`, in derselben Welt) sind vorher und nachher Byte für Byte gleich.
+
+**Was die Stufen im Bild ändern** (`--bench-teil stufen`, beim Gehen, 2 700 Orte, jeder mit und ohne Stufen, ohne Überblenden;
+*vorher* die Welt von S31):
+
+| | vorher | jetzt |
+| --- | --- | --- |
+| Orte mit einem Flecken (ein Quadrat von 12 × 12 Pixeln, mindestens zur Hälfte anders) | 458 | 2 |
+| der größte Flecken | 15 Quadrate (der Sockel bei 274 m) | 1 Quadrat (ferne Masten, ein Pixel schmaler) |
+| Pixel um mehr als 8 anders: Median / höchstens | 0,090 / 0,267 % | 0,055 / 0,151 % |
+| von einem Bild zum nächsten mehr Pixel um mehr als 24 anders als ohne Stufen: 99 % / höchstens | 437 / 1 250 | 161 / 299 |
+
+Die schlimmsten Orte und alle Flecken sind angesehen (vierfach vergrößert): Kanten und Masten, die sich um Bruchteile eines Pixels
+bewegen, keine Fläche, die fehlt.
+
+**Die Stufen**: alle 72 Zellen, Dreiecke je Stufe:
+
+| Stufe | vorher | jetzt | |
+| --- | --- | --- | --- |
+| ganz | 48 537 428 | 48 537 428 | |
+| 1 | 22 301 738 | 24 510 216 | +9,9 % |
+| 2 | 9 513 676 | 9 597 984 | +0,9 % |
+| 3 | 2 652 878 | 2 722 932 | +2,6 % |
+| 4 | 460 596 | 430 412 | −6,6 % |
+| 5 | 19 674 | 71 304 | (3,6 Mal) |
+| alle | 83 485 990 | 85 870 276 | +2,9 % |
+
+Zellen 721,1 MB statt 730,7 MB, Texturen 504,9 MB wie vorher; auf der GPU die Meshes höchstens 4 286 MB statt 4 221 MB (Platz in
+den Pools 4 668 statt 4 598 MB), die Texturen 1 009 MB wie vorher. `zellen checksum=adce05264c86c7d2` (vorher `85804515257a7593`),
+das Viertel `f912421de96106f3` wie vorher (ohne Stufen gebacken). Das Backen dauerte 6 911 s (auf acht logischen Kernen neben
+anderer Arbeit, zweimal angehalten; die alte Welt am selben Tag, auch unter Last, 5 731 s); die Stufen einer dichten Zelle kosten rund 160 s CPU, verteilt auf die Kerne.
+
+**Gemessen** (wie oben, `--bench-teil stadt`, RTX 2070 SUPER, Ryzen 5 3600; *vorher* das Spiel und die Welt von S31, *jetzt* das
+neue Spiel in der neu gebackenen Welt; je ein Lauf, alle direkt nacheinander am 13.12.2026 kurz nach Mitternacht, daneben der
+Schreibtisch des Nutzers und zeitweise andere Programme: die einzelnen Spitzen schwanken von Lauf zu Lauf um 10 ms), ms
+Median / 99 % / höchstens:
+
+| Einstellung | gehen | fahren | fliegen | GPU gehen / fahren / fliegen | Szene vorbereiten (Median) | Bilder mit Zellen in die Szene, höchstens (davon vorbereiten) |
+| --- | --- | --- | --- | --- | --- | --- |
+| vorher, wie das Spiel (Band 0,15) | 12,0 / 16,4 / 37,9 | 10,4 / 24,5 / 43,4 | 10,3 / 29,2 / 39,4 | 8,0 / 6,5 / 6,8 | 3,40 / 3,62 / 3,10 | 38 / 43 / 39 (26 / 29 / 30) |
+| **jetzt, wie das Spiel** | **8,9 / 11,3 / 18,9** | **8,1 / 12,7 / 27,5** | **8,8 / 18,9 / 32,2** | 7,9 / 6,8 / 7,1 | **0,43 / 0,46 / 0,63** | 19 / 27 / 30 (7 / 11 / 20) |
+| vorher, ohne Überblenden (`--stufen-band 0`) | 10,4 / 14,5 / 32,9 | 9,3 / 17,6 / 51,2 | 8,3 / 20,6 / 30,9 | 7,8 / 6,2 / 5,9 | 1,83 / 2,18 / 2,18 | 33 / 38 / 24 (21 / 28 / 15) |
+| jetzt, ohne Überblenden | 7,9 / 10,2 / 28,8 | 6,8 / 12,1 / 35,6 | 7,4 / 12,6 / 24,4 | 7,0 / 5,8 / 6,0 | 0,31 / 0,33 / 0,39 | 29 / 36 / 24 (10 / 13 / 9) |
+| jetzt, ohne Stufen (`--ohne-stufen`) | 8,1 / 10,8 / 16,4 | 6,7 / 12,0 / 20,9 | 7,2 / 12,5 / 21,9 | 7,3 / 5,9 / 5,9 | 0,24 / 0,27 / 0,31 | 16 / 21 / 22 (3 / 9 / 9) |
+
+Das Überblenden kostet auf der CPU im Median 0,12 / 0,13 / 0,24 ms je Bild statt 1,57 / 1,44 / 0,92 ms. Auf der GPU kostet es
+weiter rund 1 ms (zwei Stufen zugleich mit dem Punktmuster). Ein Bild, in dem eine Zelle in die Szene kommt, rechnet 7 bis 11 ms
+vor (in einem Lauf beim Fliegen einmal 20) statt 26 bis 30: Was bleibt, ist vor allem das Hochladen aller Listen, wenn neue dazukommen
+(beim Gehen rund 2,5 ms), und die Meshes und Instanzen der Zelle selbst. Das neue Spiel in der alten Welt, am Abend davor gemessen:
+10,2 / 8,7 / 8,9 ms im Median, vorbereiten 0,46 / 0,51 / 0,56 ms.
+
 ### Was nicht gebaut ist, offen
 
-- **Ob die Stufen bleiben**: Auf der RTX 2070 SUPER bringen sie keine GPU-Zeit (ohne sie 6,8 statt 7,9 ms beim Gehen) und kosten
-  rund 1,7 GB auf der GPU, 200 MB auf der Platte, 11 min Backen und mit dem Überblenden 1,4 ms CPU je Bild. Für schwächere GPUs (die
-  Grafik eines Notebooks) fehlt die Messung; dort teilen sich GPU und CPU auch den Speicher.
-- **Der Fehler der Stufen zweiseitig messen** (`deviation` in beide Richtungen in gruppen.rs), damit Flächen, die eine Stufe
-  verliert (der Sockel), die Schwelle weiter hinausschieben.
-- **Das Überblenden in render3d billiger**: `fit_lists` geht jedes Bild über alle Listen, `upload_lists` baut sie neu, wenn eine Zelle
-  kommt; mit dem Überblenden hat jedes Mesh einer Zelle Listen für jede Stufe und deren MASK-Listen (bis 15 ms mehr, wenn Zellen kommen).
+- **Die Stufen auf schwächeren GPUs**: Sie bleiben an (S32). Auf der RTX 2070 SUPER bringen sie keine GPU-Zeit und kosten rund
+  1,7 GB auf der GPU, 200 MB auf der Platte und 11 min Backen. Für schwächere GPUs (die Grafik eines Notebooks) fehlt die
+  Messung; dort teilen sich GPU und CPU auch den Speicher.
+- **Der Sockel im Inhalt**: `haus.jfs` setzt ihn an Seiten mit einem Nachbarn bündig mit der Wand. Beim Backen mit Stufen trennt
+  modeltool die beiden Flächen; ohne Stufen (das Viertel, die Bilder von modeltool) flimmern sie weiter. Ein paar Millimeter vor
+  der Wand auch dort, nur der eigentliche Anschluss an den Nachbarn bündig, behöbe es an der Quelle.
+- **Der Speicher der GPU ist knapp**: Mit der ganzen Stadt und anderen Programmen (Browser, Discord: 2 GB) sind auf einer Karte
+  mit 8 GB rund 7,5 GB belegt. `reserve_meshes` hält den Platz für die 28 größten Zellen frei; reicht er nicht, verdoppelt der Pool
+  seinen Puffer, und das passt nicht mehr („out of GPU or host memory", gesehen in einer Probewelt nur aus den 30 Zellen um die
+  Strecke, deren 28 größte gerade so viel sind, wie das Spiel braucht).
 - **Die Kollision der fernen Zellen**: Was im Speicher der Zellen bleibt, ist vor allem die Kollision; die Figur braucht sie nur in
   der Nähe.
 - Ein quantisiertes Format der Ecken auf der GPU (16 statt 32 Byte) halbierte die 4,1 GB.

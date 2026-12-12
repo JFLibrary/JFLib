@@ -2382,3 +2382,47 @@ wasm32 und Android mit und ohne `std` grün; `api-diff` mit denselben 115 Brüch
 oder render3d). Die Fehler: jfWord `rich_fields` und `rich_field_remove` (Windows und Linux) und fonttest `selftest` (beide),
 bekannt; neu `render2dtest/window.uis` unter Linux (1904 Pixel anders zwischen Fenster und Offscreen), auch allein und genauso
 auf origin/main 318dc7681: die Umgebung in WSL (seit gestern libc6 und libxi6 erneuert), nicht diese Runde.
+
+## Vor Welle 5: die Detailstufen (Stand 13.12.2026)
+
+Zweig `claude/g2-stufen` (Basis 8c8dd78ac), noch nicht gemergt: S32, die zwei Schwächen der Detailstufen der Stadt. Bilder und
+Messungen in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2-stufen\`. Der Inhalt ist nicht angefasst. Was modeltool und die
+Bibliothek dazu bekamen und alle Messungen: [GAMECORE.md, Die Detailstufen
+nachgebessert](GAMECORE.md#die-detailstufen-nachgebessert-s32).
+
+- **Der Sockel, der verschwand**, hatte in seiner Stufe nichts verloren; die Vermutung, der Fehler werde nur in einer Richtung
+  gemessen, stimmt für ihn nicht. Er liegt in der Ebene der Wand: `haus.jfs` setzt ihn an Seiten, die an einen Nachbarn stoßen,
+  bündig, und steht der Nachbar zurück, sieht man beide Flächen. Welche vorn ist, entschied das Runden der Ecken, für das ganze
+  Mesh und für jede Stufe neu. Das Haus steht 26 m vor der Kamera. Solche Stellen gibt es in jeder dichten Zelle zu Tausenden
+  (die meisten: Gewände und Putz in den Laibungen der Fenster).
+- **Beim Backen mit Stufen** gehen sichtbare Flächen zweier Materialien in einer Ebene jetzt 2 mm auseinander, die kleinere nach
+  vorn, und eine Stufe wechselt nicht, welche von zwei nahen Flächen vorn ist. Der Sockel steht in jeder Stufe, und auch ganz
+  gezeichnet flimmert er nicht mehr.
+- **Verloren haben die Bäume**: Die Zweige der Birnen endeten in der ersten Stufe bis zu 20 cm zu früh (8 Pixel). Der Fehler
+  einer Stufe zählt jetzt auch, was sie verliert, und das Vereinfachen lässt nicht mehr verloren gehen. Ferne Masten behalten
+  ihre Breite.
+- **Das Überblenden** kostet auf der CPU im Median noch 0,1 bis 0,2 ms je Bild statt 0,9 bis 1,6 ms: render3d rechnet von Bild zu
+  Bild nur noch die Listen, die sich änderten, statt aller 94 000. Ein Bild, in dem eine Zelle in die Szene kommt, bereitet 7 bis 11 ms
+  vor statt 26 bis 30; das langsamste Bild beim Gehen dauert 19 statt 38 ms, das mittlere 8,9 statt 12,0 ms.
+
+**Die Prüfung der Stufen** (`game2 --bench --bench-teil stufen`, 2 700 Orte beim Gehen, mit und ohne Stufen) sucht jetzt auch
+Flecken: Quadrate von 12 × 12 Pixeln, die sich mindestens zur Hälfte ändern. Vorher an 458 Orten, der größte der Sockel (15
+Quadrate); jetzt an 2 Orten je ein Quadrat, ferne Masten, die einen Pixel schmaler sind. Alle Flecken und die schlimmsten Orte sind
+vierfach vergrößert angesehen: nirgends fehlt eine Fläche.
+
+**Die ganze Stadt neu gebacken** (`welt.py --stadt --release`, 115 min auf acht logischen Kernen neben anderer Arbeit, zweimal für
+Messungen angehalten): 72 Zellen, 25 745 Instanzen, mit allen Stufen 85,9 statt 83,5 Millionen Dreiecke; Zellen 721,1 MB (vorher 730,7 MB), Texturen 504,9 MB (361); auf der GPU die Meshes
+höchstens 4 286 MB (vorher 4 221 MB).
+
+**Prüfsummen**: die der ganzen Stadt ist neu: `zellen checksum=adce05264c86c7d2` (vorher `85804515257a7593`). Alle anderen sind
+wie vorher: `modeltool --checksum` (alle vier Zeilen, Windows und Linux), das Viertel `zellen checksum=f912421de96106f3`, `game2 --sums`
+(`nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649`, in der Stadt `welt=159302bf98d63ce2`).
+
+**Prüfungen**: `game2 --check` 1855 von 1855 im Viertel auf Windows und in der ganzen Stadt auf Windows; die Skripte von
+render3dtest (57), modeltool (21), gametest (4) und game2 (7) auf Windows und Linux grün; render3dtest ganz mit Validierung: 1721
+Prüfungen, kein Fehler; die 42 Bilder des Spiels mit dem alten und dem neuen Programm in derselben Welt Byte für Byte gleich;
+`build_rs.py check`, `tools/gendoc.py --check`, `cargo check -p jflib` für Windows, Linux, wasm32 und Android mit und ohne `std`.
+Die volle Testreihe lief nicht (dieser Zweig ist noch nicht gemergt).
+
+**Offen**: der Sockel in `haus.jfs` an der Quelle (bündig nur, wo der Nachbar wirklich anschließt): ohne Stufen, also auch im
+Viertel, flimmert er weiter; der knappe Speicher der GPU mit der ganzen Stadt (rund 7,5 von 8 GB, mit Browser und Discord daneben).

@@ -49,7 +49,8 @@ python apps/game2/tools/welt.py --stadt --link     # only the link (e.g. after a
 
 The cells are baked with their static parts merged by material in squares of 16 m (modeltool `--zusammen 16`; the
 shop door's leaves keep their own instances, `--einzeln` with their box from `content/spiel/orte.jfs`, as the game finds and
-turns them) and with levels of detail (`--stufen`, the thresholds for a pixel at the mesh's nearest point); the game reads the
+turns them) and with levels of detail (`--stufen`, the thresholds for a pixel at the mesh's nearest point; (S32) with them two
+materials' surfaces in one plane go 2 mm apart, so that no level's rounding decides which one shows); the game reads the
 levels and cross-fades them (`Scene::set_lod_fade`), frees the CPU's copies of the meshes and textures once they are on the GPU
 (`CellScene::set_free_uploaded`, `release_meshes`; `--behalten` keeps them), and reads a cell again a second after its file
 could not be read (`Streamer::set_retry_failed`). The quarter is merged and has open borders too (the tests play what the
@@ -57,7 +58,8 @@ game plays), but no levels unless `welt.py --stufen` (with them its meshes outgr
 `welt.py [--stadt] --zusammen 0 --ohne-stufen` bakes as before S31. For the measurement: `game2 --ohne-stufen` draws a world
 with levels without them, `--stufen-band B` sets the cross-fade's band (0.15; 0: the levels switch at once), `--stufen-faktor K`
 the levels' bias (`Scene::set_lod_bias`, 1: a pixel's error), `--bench --bench-teil stufen [--bench-bilder DIR]` walks the
-route with and without the levels and counts what they change (docs/GAME2.md, "Vor Welle 5: die ganze Stadt").
+route with and without the levels, counts what they change and looks for patches of the picture that do, where a surface goes
+(docs/GAME2.md, "Vor Welle 5: die ganze Stadt" and "die Detailstufen").
 
 **Controls.** The camera looks over the figure's right shoulder (S14; `game2_core/kamera.rs`): the figure a little left of the
 picture's middle, the eye 0.45 m right of and 0.3 m above the head, 2.1 m behind (the wheel: 1 to 4.5 m). W A S D walk along
