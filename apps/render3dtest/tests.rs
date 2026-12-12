@@ -1458,7 +1458,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 51] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 52] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1483,7 +1483,9 @@ pub fn run() -> i32 {
                                           // (GAME2 before wave 5, S31) the CPU's copies freed once on the GPU (cellfreetest.rs)
                                           ("cellfree", crate::cellfreetest::cellfree),
                                           // (GAME2 before wave 5, S31) the detail levels' bias (lodbiastest.rs)
-                                          ("lodbias", crate::lodbiastest::lodbias)];
+                                          ("lodbias", crate::lodbiastest::lodbias),
+                                          // (GAME2 before wave 5, S32) the lists kept from prepare to prepare (liststest.rs)
+                                          ("lists", crate::liststest::lists)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();

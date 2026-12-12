@@ -706,15 +706,15 @@ pub struct Renderer {
     stamp: Option<(SubmitId, u64, u64)>,
     records: Cell<u64>,
     uploads: u64,
-    /// (G7f) counts removals of meshes, materials and textures (a scene prepared before one may not record), and
-    /// removals and new meshes in old slots (scenes write their lists' draw records again)
+    /// (G7f) counts removals of meshes, materials and textures (a scene prepared before one may not record)
     pub(crate) removals: u32,
-    pub(crate) mesh_gen: u32,
-    /// (G5d) per mesh: its detail levels, the sphere culling takes (its own, grown to hold its levels), and a count of
-    /// set_lods (scenes send their instances again)
+    /// (G5d) per mesh: its detail levels, the sphere culling takes (its own, grown to hold its levels)
     pub(crate) lods: Vec<Vec<Lod>>,
     pub(crate) bounds: Vec<([f64; 3], f64)>,
-    pub(crate) lod_gen: u32,
+    /// (GAME2 before wave 5, S32) the slots of meshes whose draw records or detail levels changed (a new mesh in an old slot,
+    /// set_lods), in order; those before mesh_log_at are forgotten (a scene that has not seen them works out every list anew)
+    pub(crate) mesh_log: Vec<u32>,
+    pub(crate) mesh_log_at: u64,
     /// per slot of a material: its row, (G7f) its id, the textures it names
     materials: Vec<[u32; MATERIAL_WORDS]>,
     material_ids: Ids,
@@ -964,10 +964,10 @@ impl Renderer {
             records: Cell::new(0),
             uploads: 0,
             removals: 0,
-            mesh_gen: 0,
             lods: Vec::new(),
             bounds: Vec::new(),
-            lod_gen: 0,
+            mesh_log: Vec::new(),
+            mesh_log_at: 0,
             materials: Vec::new(),
             material_ids: Ids::new(),
             material_tex: Vec::new(),
@@ -1257,9 +1257,19 @@ impl Renderer {
             self.index_room[slot] = room;
             self.imp[slot] = false;
             self.imp_tex[slot] = None;
-            self.mesh_gen = self.mesh_gen.wrapping_add(1);
+            self.log_mesh(slot);
         }
         self.counts.reg.lock().set(Kind::Mesh, slot, id);
+    }
+
+    /// (GAME2 before wave 5, S32) a mesh's draw records or detail levels changed: the scenes' next prepare looks at its lists
+    fn log_mesh(&mut self, slot: usize) {
+        const MOST: usize = 1 << 16;
+        if self.mesh_log.len() >= MOST {
+            self.mesh_log.drain(..MOST / 2);
+            self.mesh_log_at += MOST as u64 / 2;
+        }
+        self.mesh_log.push(slot as u32);
     }
 
     fn pool(&self, p: PoolOf) -> &Pool {
@@ -1369,7 +1379,6 @@ impl Renderer {
             self.remove_texture(b)?;
         }
         self.removals = self.removals.wrapping_add(1);
-        self.mesh_gen = self.mesh_gen.wrapping_add(1);
         Ok(())
     }
 
@@ -1419,8 +1428,9 @@ impl Renderer {
     /// (G5d) a mesh's detail levels: other meshes (or none) for its instances below a projected size, thresholds
     /// falling, at most LODS_MAX; empty: none.  The visibility picks per instance from the camera's distance (the shadow
     /// cascades take the camera's pick, so a shadow matches its caster); the sphere culling takes for the mesh's instances
-    /// grows to hold every level (cull_sphere).  Scenes send all their instances again with their next frame.  Invalid
-    /// for meshes the renderer does not have and thresholds not finite, not above 0 or not falling
+    /// grows to hold every level (cull_sphere).  Scenes send the mesh's instances again with their next frame ((GAME2 before
+    /// wave 5, S32) until then every instance they had).  Invalid for meshes the renderer does not have and thresholds not
+    /// finite, not above 0 or not falling
     pub fn set_lods(&mut self, mesh: MeshId, lods: &[Lod]) -> Result<()> {
         let Some(m) = self.mesh_ids.get(mesh.0) else { return Err(GpuError::Invalid("set_lods: a mesh the renderer does not have")) };
         if lods.iter().any(|l| l.mesh.is_some_and(|x| self.mesh_ids.get(x.0).is_none())) {
@@ -1444,7 +1454,7 @@ impl Renderer {
         self.bounds[m] = (base.center, radius);
         self.lods[m] = lods.to_vec();
         self.set_lod_users(m, true);
-        self.lod_gen += 1;
+        self.log_mesh(m);
         Ok(())
     }
 

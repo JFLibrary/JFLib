@@ -113,6 +113,9 @@
 //                    the live cells reads their files again and draws the same (cellfreetest.rs)
 //        lodbias     (GAME2 before wave 5, S31) Scene::set_lod_bias: the levels by the projected size times a bias, against
 //                    the CPU's pick placed directly (lodbiastest.rs)
+//        lists       (GAME2 before wave 5, S32) a scene's lists kept from one prepare to the next: cells, levels, the
+//                    cross-fade's band, materials, sides and meshes change in a random sequence, every state against a
+//                    scene built anew: picture, lists, entries (liststest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -186,6 +189,9 @@ mod cellfreetest;
 // (GAME2 before wave 5, S31) the detail levels' bias
 #[cfg(not(target_arch = "wasm32"))]
 mod lodbiastest;
+// (GAME2 before wave 5, S32) a scene's lists kept from one prepare to the next
+#[cfg(not(target_arch = "wasm32"))]
+mod liststest;
 #[cfg(not(target_arch = "wasm32"))]
 mod g7ftest;
 #[cfg(not(target_arch = "wasm32"))]
