@@ -1,0 +1,66 @@
+// Die Maueranker der Stadt (Spiel 2, vor Welle 5, S29) an Beispielen: je Form (Splint, S-Anker, X-Anker) ein hohes Haus
+// zwischen zwei niedrigen Nachbarn, so dass über den Nachbarn auf beiden Seiten Brandwand und Giebel frei stehen und die
+// Grammatik (haus.jfs, _brandwand) dort die Anker setzt, wie in der Stadt: an den Balkenlagen alle 1,8 m, im Giebel alle
+// 2,2 m.  Das hohe Haus ist je Form eine andere Bauart (Putz, Fachwerk, Backstein): die Anker sitzen auf der Mauer der
+// Brandwand, nie auf Balken.  Für die Prüfung der Passung (model.expect_fit) und für Nahbilder jeder Form aus drei Richtungen
+// (die Kameras rechnen sich aus den Ankern, die das Haus in info.anker meldet).
+//   modeltool maueranker.jfs --pruefen --no-images
+//   modeltool maueranker.jfs --cameras --out DIR
+
+let F = import("farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let haus = import("haus.jfs")
+
+model.name("Die Maueranker der Stadt")
+F.all()
+
+// was ein Nachbar mit Satteldach (die Traufe zur Straße, die Fronten bündig) von einer Seite deckt: seine Wände, vorn und
+// hinten 0,6 m mehr (die Traufe), darüber sein Giebel (wie stadt_bau.deckung)
+fn deckt(pl) {
+  let ms = haus.masse(pl)
+  return [{u0: -0.6, u1: pl.D + 0.6, h: ms.T, giebel: {mitte: -ms.Jt + ms.DT / 2, halb: ms.DT / 2, first: ms.first}}]
+}
+
+let BEISPIELE = [{form: "splint", art: "putz", samen: 101}, {form: "s", art: "fachwerk", samen: 202}, {form: "x", art: "backstein", samen: 303}]
+let x = 0.0
+let anker = []
+let tiefe = 0.0
+for b in BEISPIELE {
+  let niedrig = {og: 1, art: "putz", dach: "trauf", eg: "wohnen"}
+  let pc = haus.plan({breite: 7.0, samen: b.samen + 1, links: false, rechts: true, ecke: "links", nummer: 1, vorgaben: niedrig})
+  let pb = haus.plan({breite: 7.0, samen: b.samen + 2, links: true, rechts: false, ecke: "rechts", nummer: 5, vorgaben: niedrig})
+  let pa = haus.plan({breite: 8.0, samen: b.samen, links: true, rechts: true, nummer: 3, vorgaben: {og: 3, art: b.art, dach: "trauf", eg: "wohnen", anker: b.form}})
+  pa.deckung = {links: deckt(pc), rechts: deckt(pb)}
+  for q in [[pc, 0.0], [pa, pc.W], [pb, pc.W + pa.W]] {
+    let pl = q[0]
+    let h = haus.bauen(pl)
+    let x0 = x + q[1]
+    ht.add(h.teile, fn(m) { return m.move(x0, 0, 0) })
+    for a in h.info.anker { anker.push({form: a.form, at: [a.at[0] + x0, a.at[1], a.at[2]], aus: a.aus}) }
+    tiefe = math.max(tiefe, pl.D)
+  }
+  print("Maueranker ${b.form} am Haus aus ${b.art}: ${len([a for a in anker if a.form == b.form])}")
+  x += pc.W + pa.W + pb.W + 6.0
+}
+assert(len([a for a in anker if a.form == "splint"]) > 0 && len([a for a in anker if a.form == "s"]) > 0 && len([a for a in anker if a.form == "x"]) > 0, "Maueranker: nicht jede Form gesetzt")
+model.add(ht.kiste(-3.0, -0.15, -tiefe - 4.0, x - 3.0, 0.0, 3.0).uv(1), "gehweg", "gehweg")
+// die unterste Stufe und die Prellsteine stehen 2 cm im Boden (wie in der Stadt im Gehweg)
+model.allow(["stufe", "prellstein"], "gehweg", 0.021)
+model.expect_fit()
+
+// je Form der höchste Anker auf der rechten Brandwand (im Giebel über dem rechten Nachbarn), nah aus drei Richtungen:
+// gerade davor, schräg von vorn oben (unten steht das Dach des Nachbarn), streifend entlang der Wand von hinten (ob er
+// aufliegt); dazu die ganze Brandwand über dem Dach des Nachbarn
+for f in ["splint", "s", "x"] {
+  let a = nil
+  for q in anker {
+    if q.form == f && q.aus[0] > 0 && (a == nil || q.at[1] > a.at[1]) { a = q }
+  }
+  let p = vec(a.at)
+  let o = vec(a.aus)
+  model.camera("${f}_gerade", p + o * 2.2, p, 30, 1200, 900)
+  model.camera("${f}_schraeg", p + o * 1.6 + vec(0, 0.6, 1.6), p, 30, 1200, 900)
+  model.camera("${f}_streifend", p + o * 0.55 + vec(0, 0.15, -1.6), p + o * 0.02, 30, 1200, 900)
+  model.camera("${f}_wand", p + o * 13.0 + vec(0, 2.0, 4.0), p + vec(0, 0.5, -3.5), 45, 1600, 1000)
+}
+model.sun([0.62, 0.62, 0.48], 1.0, 1.0)

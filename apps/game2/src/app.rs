@@ -2,9 +2,14 @@
 //
 //   start menu    a new game, the saved game, quit; the controls in a line
 //   playing       the game ticks at 60 Hz from the clock (game2_core); W A S D walk along the camera's ground direction, Shift
-//                 runs, the arrow keys or the right mouse button held turn the camera (never a pointer lock: the pointer
-//                 stays free in every run), the wheel zooms, E uses (the hint at the bottom says what), Esc pauses; in the
-//                 car W throttle, S brake and reverse, A D steer, Space the handbrake, E out
+//                 runs, the arrow keys or the right mouse button held turn the camera over the shoulder (game2_core's
+//                 kamera.rs; never a pointer lock: the pointer stays free in every run; S20: while the right button turns
+//                 the view, the window's own cursor over the game is hidden, never captured, clipped or locked: shown
+//                 again on release, when the window loses the focus and outside the window), the wheel zooms, E uses (the hint
+//                 at the bottom says what), Esc pauses; in the car W throttle, S brake and reverse, A D steer, Space the
+//                 handbrake, E out.  A pad (ui.gamepads, the first one): the left stick walks or steers, the right stick
+//                 turns the camera, A uses or goes on in a dialog, B the handbrake, the right trigger throttle and the
+//                 left brake in the car, Start pauses
 //   HUD           the money ("12,00 M"), what is in the pockets, the quest of the moment and its step, the hint, a message;
 //                 in the car the speed and the gear
 //   dialog        the line at the bottom with the speaker's name (E, Enter or Space goes on), the answers as buttons (the
@@ -68,6 +73,47 @@ const DESC: AppDesc = AppDesc { title: NAME, flags: AF_RESIZABLE | AF_GPU_3D | A
 /// the camera's turn with the arrow keys (rad/s) and the mouse (rad per pixel)
 const DREH_TASTEN: f64 = 1.8;
 const DREH_MAUS: f64 = 0.005;
+/// the pad: the right stick's turn at full deflection (rad/s; the deflection squared, so small moves aim finely), the
+/// sticks' dead zone
+const DREH_PAD: f64 = 2.8;
+const PAD_TOT: f64 = 0.18;
+
+/// a stick's axis without its dead zone, scaled back to -1 ..= 1
+fn stick(v: f32) -> f64 {
+    let v = v as f64;
+    if v.abs() <= PAD_TOT {
+        0.0
+    } else {
+        v.signum() * ((v.abs() - PAD_TOT) / (1.0 - PAD_TOT)).min(1.0)
+    }
+}
+
+/// what the first pad does this frame: its sticks (dead zone off) and triggers, the buttons held and pressed
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct PadEingabe {
+    links: (f64, f64),
+    rechts: (f64, f64),
+    gas: f64,
+    bremse: f64,
+    handbremse: bool,
+    benutzen: bool,
+    pause: bool,
+}
+
+fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
+    let Some(p) = pads.iter().find(|p| p.connected && p.mapped) else { return PadEingabe::default() };
+    let held = |b: usize| p.pressed & (1 << b) != 0;
+    let down = |b: usize| p.down & (1 << b) != 0;
+    PadEingabe {
+        links: (stick(p.axes[plat::PAD_LX]), stick(p.axes[plat::PAD_LY])),
+        rechts: (stick(p.axes[plat::PAD_RX]), stick(p.axes[plat::PAD_RY])),
+        gas: p.buttons[plat::PAD_RT] as f64,
+        bremse: p.buttons[plat::PAD_LT] as f64,
+        handbremse: held(plat::PAD_B),
+        benutzen: down(plat::PAD_A),
+        pause: down(plat::PAD_START),
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Zustand {
@@ -99,6 +145,10 @@ pub struct App2 {
     zoom: f64,
     /// the right button's last pointer place while it is held
     maus: Option<(i32, i32)>,
+    /// the pointer over the view (the last place the view reported; a script's line asks the cursor shown there)
+    zeiger: (i32, i32),
+    /// the first pad this frame
+    pad: PadEingabe,
     akku: f64,
     last_us: u64,
     vorher: Option<Moment>,
@@ -151,6 +201,8 @@ impl App2 {
             blick: (0.0, 0.0),
             zoom: 0.0,
             maus: None,
+            zeiger: (0, 0),
+            pad: PadEingabe::default(),
             akku: 0.0,
             last_us: 0,
             vorher: None,
@@ -189,7 +241,19 @@ impl App2 {
             if let Some((p, i)) = &self.innen {
                 welt::statisch(&mut s.sim, p, i);
             }
-            welt::grenzen(&mut s.sim, &self.orte);
+            // ((before wave 5, S22) in a world of the whole town its edge, else the quarter's bounds)
+            match &self.welt {
+                Some(w) => {
+                    welt::grenzen_bei(&mut s.sim, w.grenze(&self.orte));
+                    // (and a floor where the extent has no cell, at the ground plate's height: szene.rs)
+                    if w.ganze_stadt(&self.orte) {
+                        for [x0, z0, x1, z1] in w.luecken() {
+                            welt::kiste(&mut s.sim, Vec3::new(x0, -1.3, z0), Vec3::new(x1, -0.3, z1));
+                        }
+                    }
+                }
+                None => welt::grenzen(&mut s.sim, &self.orte),
+            }
         } else {
             let n = welt::nutzdinge_nachbau();
             s = Spiel::neu(self.orte.clone(), self.inhalt.clone(), &n);
@@ -254,12 +318,27 @@ impl App2 {
     /// the input of the next tick from the keys held and the presses since the last
     fn eingabe(&mut self, dt: f64) -> Eingabe {
         let ax = |a: bool, b: bool| (a as i32 - b as i32) as f64;
-        let vor = ax(self.halt(plat::KC_W), self.halt(plat::KC_S));
-        let seite = ax(self.halt(plat::KC_D), self.halt(plat::KC_A));
-        let dx = ax(self.halt(plat::KC_RIGHT), self.halt(plat::KC_LEFT)) * DREH_TASTEN * dt + self.blick.0;
-        let dy = ax(self.halt(plat::KC_DOWN), self.halt(plat::KC_UP)) * DREH_TASTEN * dt + self.blick.1;
-        let laufen = self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_SHIFT_RIGHT);
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse: self.halt(plat::KC_SPACE) };
+        let p = self.pad;
+        let im_auto = self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ImAuto);
+        // the keys and the pad's left stick (forward is the stick up: its axis is down positive); in the car the triggers
+        let mut vor = ax(self.halt(plat::KC_W), self.halt(plat::KC_S));
+        let pad_vor = if im_auto { p.gas - p.bremse - p.links.1.max(0.0) } else { -p.links.1 };
+        if pad_vor.abs() > vor.abs() {
+            vor = pad_vor.clamp(-1.0, 1.0);
+        }
+        let mut seite = ax(self.halt(plat::KC_D), self.halt(plat::KC_A));
+        if p.links.0.abs() > seite.abs() {
+            seite = p.links.0;
+        }
+        let rx = p.rechts.0 * p.rechts.0.abs();
+        let ry = p.rechts.1 * p.rechts.1.abs();
+        let dx = ax(self.halt(plat::KC_RIGHT), self.halt(plat::KC_LEFT)) * DREH_TASTEN * dt + rx * DREH_PAD * dt + self.blick.0;
+        let dy = ax(self.halt(plat::KC_DOWN), self.halt(plat::KC_UP)) * DREH_TASTEN * dt + ry * DREH_PAD * dt + self.blick.1;
+        let laufen = self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_SHIFT_RIGHT) || (!im_auto && (p.links.0 * p.links.0 + p.links.1 * p.links.1) > 0.9);
+        // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
+        let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
+        let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -318,14 +397,12 @@ impl App2 {
             s.aussteigen();
         }
         s.figur = physics::CharacterState::new(ort);
-        for _ in 0..3 {
-            let d = ziel - game2_core::spiel::schulter(ort, s.kamera.yaw);
-            let h = physics::math::sqrt(d.x * d.x + d.z * d.z);
-            s.kamera.yaw = physics::math::atan2(-d.x, -d.z);
-            s.kamera.pitch = physics::math::atan2(d.y, h);
-        }
-        s.gier = s.kamera.yaw;
-        s.kamera.target = game2_core::spiel::schulter(ort, s.kamera.yaw);
+        s.kamera_setzen();
+        let (gier, nick) = s.blick_auf(ziel);
+        s.kamera.yaw = gier;
+        s.kamera.pitch = nick;
+        s.gier = gier;
+        s.kamera_setzen();
         s.gespraech = None;
         self.vorher = Some(Moment::von(s));
         self.jetzt = self.vorher;
@@ -469,6 +546,12 @@ impl App2 {
         if !self.szene.borrow().bereit(s.fokus(), 40.0) {
             App2::block(ui, w / 2, h / 2, 1, &[t("Die Stadt wird geladen …")], true);
         }
+        // (a script's run only: where the camera looks and whether the pointer is hidden there, for tests/kamera.uis; not a
+        // text of the game, not translated)
+        if self.scripted {
+            let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
+            App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s)), String::from(zeiger)], false);
+        }
     }
 
     /// the dialog: the line or the answers in a box at the bottom
@@ -513,10 +596,37 @@ impl App2 {
     }
 }
 
+/// (scripts) where the camera looks: on foot behind the figure (within 15 degrees of its facing), turned to its right or
+/// left, or so near that the figure is hidden; in the car behind it or turned away
+fn kamera_lage(s: &Spiel) -> &'static str {
+    match s.modus {
+        Modus::ZuFuss if s.kamera_nah => "Kamera: nah",
+        Modus::ZuFuss => {
+            let d = game::camera::wrap_angle(s.kamera.yaw - s.gier);
+            if d.abs() < 0.26 {
+                "Kamera: hinter der Figur"
+            } else if d < 0.0 {
+                "Kamera: rechts"
+            } else {
+                "Kamera: links"
+            }
+        }
+        Modus::ImAuto => {
+            let d = game::camera::wrap_angle(s.kamera.yaw - game2_core::spiel::gier_von_iso(&s.auto_lage()));
+            if d.abs() < 0.05 { "Kamera: hinter dem Wagen" } else { "Kamera: frei" }
+        }
+    }
+}
+
 /// a cell's collision into the game (the door's cell built again from its file without the leaves)
 fn zeige_zelle(zk: &mut Zellkoerper, welt: &Option<Arc<Welt>>, o: &Orte, id: game::cells::CellId, c: &game::cells::Cell, sim: &mut physics::Simulation) {
     let ohne = [o.werkstatt.tuer_kasten()];
-    if welt::betroffen(c, &ohne) {
+    // ((S31) the pack's box of the cell: its meshes may have left the CPU, a second game takes the cells that are in)
+    let betroffen = match welt.as_ref().and_then(|w| w.pack.cell(id)) {
+        Some(pc) => welt::betroffen_kasten(c.data.origin(), pc.bounds.0, pc.bounds.1, &ohne),
+        None => welt::betroffen(c, &ohne),
+    };
+    if betroffen {
         if let Some(w) = welt {
             let p = format!("{}/{}", w.zellen(), game::cellfile::cell_path(id));
             if let Some(d) = plat::read_file(&p).and_then(|b| game::cellfile::CellData::decode(&b).ok()) {
@@ -578,7 +688,16 @@ impl App for App2 {
         ui.next_rect_px(0, 0, w, h);
         ui.next_flags(HB_KEYS);
         ui.canvas_label("Spiel");
+        // (S20) the right button held turns the view: the pointer is hidden, as this window's own cursor over the game
+        // (the view's hit box shows CUR_NONE; outside the window and over other windows the system's cursor is theirs), only
+        // while the game plays and the window is the active one; on release (and when the window loses the focus, which
+        // releases the buttons) it shows again.  Never captured, clipped or locked
+        let aktiv = ui.headless() || plat::window_state() & plat::WST_ACTIVE != 0;
+        if self.maus.is_some() && aktiv && self.zustand == Zustand::Spielen {
+            ui.cursor_next(CUR_NONE);
+        }
         let inp = ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone();
+        self.zeiger = (inp.x, inp.y);
         // the keys while the view has the focus
         if inp.ev & EV_FOCUS != 0 {
             while let Some(k) = ui.key_event_take() {
@@ -622,6 +741,15 @@ impl App for App2 {
         if inp.wheel_y != 0 {
             self.zoom += inp.wheel_y as f64 / 120.0;
         }
+        // the first pad (synthetic in a script's run: `pad ...`): A uses or goes on, Start pauses, the rest in eingabe()
+        self.pad = pad_lesen(ui.gamepads());
+        if self.zustand == Zustand::Spielen && self.pad.benutzen {
+            let zeile = self.spiel.as_ref().and_then(|s| s.gespraech.as_ref()).is_some_and(|g| matches!(g.anzeige, Anzeige::Zeile { .. }));
+            if zeile { self.weiter = true } else { self.benutzen = true }
+        }
+        if self.pad.pause && self.zustand != Zustand::Start {
+            self.pause_umschalten();
+        }
         // the game: cells around it, then its ticks from the clock (none while the cells around it are not in)
         if self.spiel.is_some() {
             self.streamen();
@@ -654,7 +782,9 @@ impl App for App2 {
             let (sn, cs) = physics::math::sincos(a);
             let eye = o.ort + Vec3::new(18.0 * sn, 9.0, 18.0 * cs);
             let fwd = (o.ort + Vec3::new(0.0, 3.0, 6.0) - eye).normalize_or_zero();
-            sz.bild.ansicht = game::View { eye, forward: fwd, up: Vec3::Y };
+            // (up at right angles to the view, as render3d's camera wants it; the world's up drew the view down as level)
+            let up = fwd.cross(Vec3::Y).normalize_or_zero().cross(fwd);
+            sz.bild.ansicht = game::View { eye, forward: fwd, up };
             sz.bild.zeit = self.zeit;
             drop(sz);
             self.szene.borrow_mut().streamen(o.ort);

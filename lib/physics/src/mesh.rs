@@ -59,7 +59,7 @@ impl Default for MeshOptions {
 
 /// A static triangle mesh with its tree.  Triangles have two sides.  Triangles without area (all three
 /// corners on a line) are left out: they cannot be hit and their edges belong to their neighbours.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TriMesh {
     vertices: Vec<[f32; 3]>,
     /// the triangles in the order of the tree's leaves
@@ -251,6 +251,132 @@ impl TriMesh {
             return Err(MeshError::IndexCount);
         }
         TriMesh::build(positions, indices, opt, Some(flags))
+    }
+
+    /// (GAME2 round after wave 4) the tree's order of the triangles: per stored triangle its index in the caller's list.  With
+    /// [`TriMesh::nodes`] what [`TriMesh::with_tree`] takes to make the mesh again without building its tree
+    pub fn tree_order(&self) -> &[u32] {
+        &self.ids
+    }
+
+    /// (GAME2 round after wave 4) the mesh a build made, from its tree instead of building one: the same positions, indices
+    /// and flags (empty: its own active edges at `opt.active_edge_cos`, as [`TriMesh::with_options`]; else one byte per
+    /// triangle as [`TriMesh::with_edge_flags`]), the tree's order ([`TriMesh::tree_order`]) and nodes ([`TriMesh::nodes`])
+    /// of a mesh built from them.  Checked, not trusted (a file may hold them): the order names each triangle with an area
+    /// once; the nodes are one tree from node 0 (an inner node's children after it, every node reached once, no deeper than
+    /// the traversals' stack), its leaves hold every stored triangle once, every box is the box of what lies in it (equal as
+    /// numbers: the sign of a zero is the caller's, as the build left it).  Then the mesh is the built one, bit for bit, in
+    /// linear time.  IndexCount for counts that do not fit, IndexRange for an order or a tree that is not one, NotFinite.
+    /// `opt.max_leaf` is not used
+    pub fn with_tree(positions: &[[f32; 3]], indices: &[u32], flags: &[u8], opt: &MeshOptions, order: &[u32], nodes: &[BvhNode]) -> Result<TriMesh, MeshError> {
+        let (kept, kept_ids, n_in) = kept_triangles(positions, indices)?;
+        if !flags.is_empty() && flags.len() != n_in {
+            return Err(MeshError::IndexCount);
+        }
+        if order.len() != kept.len() {
+            return Err(MeshError::IndexCount);
+        }
+        // the order: each triangle with an area once
+        let mut state = vec![0u8; n_in];
+        for &i in &kept_ids {
+            state[i as usize] = 1;
+        }
+        for &o in order {
+            match state.get_mut(o as usize) {
+                Some(s) if *s == 1 => *s = 2,
+                _ => return Err(MeshError::IndexRange),
+            }
+        }
+        let tris: Vec<[u32; 3]> = order.iter().map(|&o| [indices[3 * o as usize], indices[3 * o as usize + 1], indices[3 * o as usize + 2]]).collect();
+        // the tree: from node 0, children after their parent, each node once, its leaves over the triangles once
+        if tris.is_empty() != nodes.is_empty() {
+            return Err(MeshError::IndexRange);
+        }
+        let n = nodes.len();
+        let mut seen = vec![false; n];
+        let mut covered = 0usize;
+        let mut next_tri = vec![false; tris.len()];
+        let mut work: Vec<(usize, usize)> = if n > 0 { vec![(0, 1)] } else { Vec::new() };
+        while let Some((i, depth)) = work.pop() {
+            if seen[i] || depth + 2 > STACK {
+                return Err(MeshError::IndexRange);
+            }
+            seen[i] = true;
+            let nd = &nodes[i];
+            if nd.count == 0 {
+                let f = nd.first as usize;
+                if f <= i || f + 1 >= n {
+                    return Err(MeshError::IndexRange);
+                }
+                work.push((f + 1, depth + 1));
+                work.push((f, depth + 1));
+            } else {
+                let (f, c) = (nd.first as usize, nd.count as usize);
+                if f.checked_add(c).is_none_or(|e| e > tris.len()) {
+                    return Err(MeshError::IndexRange);
+                }
+                for t in &mut next_tri[f..f + c] {
+                    if *t {
+                        return Err(MeshError::IndexRange);
+                    }
+                    *t = true;
+                }
+                covered += c;
+            }
+        }
+        if covered != tris.len() || seen.iter().any(|s| !s) {
+            return Err(MeshError::IndexRange);
+        }
+        // every box the box of what lies in it, from the leaves up (children lie after their parent): as the build makes it,
+        // each triangle's box from its corners in order, grown in the leaf's order
+        let mut boxes: Vec<([f32; 3], [f32; 3])> = vec![([0.0; 3], [0.0; 3]); n];
+        for i in (0..n).rev() {
+            let nd = &nodes[i];
+            let (mut lo, mut hi) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
+            let mut grow = |a: &[f32; 3], b: &[f32; 3]| {
+                for k in 0..3 {
+                    if a[k] < lo[k] {
+                        lo[k] = a[k];
+                    }
+                    if b[k] > hi[k] {
+                        hi[k] = b[k];
+                    }
+                }
+            };
+            if nd.count == 0 {
+                let f = nd.first as usize;
+                grow(&boxes[f].0, &boxes[f].1);
+                grow(&boxes[f + 1].0, &boxes[f + 1].1);
+            } else {
+                for v in &tris[nd.first as usize..(nd.first + nd.count) as usize] {
+                    let mut a = positions[v[0] as usize];
+                    let mut b = a;
+                    for &j in &v[1..] {
+                        let p = positions[j as usize];
+                        for k in 0..3 {
+                            if p[k] < a[k] {
+                                a[k] = p[k];
+                            }
+                            if p[k] > b[k] {
+                                b[k] = p[k];
+                            }
+                        }
+                    }
+                    grow(&a, &b);
+                }
+            }
+            if lo != nd.min || hi != nd.max {
+                return Err(MeshError::IndexRange);
+            }
+            boxes[i] = (nd.min, nd.max);
+        }
+        let ids = order.to_vec();
+        let flags = if flags.is_empty() { edge_flags(positions, &tris, opt.active_edge_cos) } else { ids.iter().map(|&i| flags[i as usize] & 0x3f).collect() };
+        let aabb = match nodes.first() {
+            Some(nd) => nd.aabb(),
+            None => Aabb::EMPTY,
+        };
+        Ok(TriMesh { vertices: positions.to_vec(), tris, ids, flags, nodes: nodes.to_vec(), aabb, input_triangles: n_in as u32 })
     }
 
     /// the mesh with the caller's flags, or the flags of its own active edges

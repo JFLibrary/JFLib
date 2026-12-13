@@ -36,6 +36,8 @@ gltf.workspace = true
 img_png.workspace = true
 # (GAME2 wave 3a) the cells' walker on lib/geom's test landscape (src/cells_t.rs)
 geom.workspace = true
+# (GAME2 round after wave 4) the compact cells' sections forged and compressed again (src/cells2_t.rs)
+compress.workspace = true
 style = { package = "jflib-style-winui", path = "../../styles/winui" }
 
 [build-dependencies]

@@ -7,6 +7,9 @@
 //               split in equal plots), how deep each may go, what lies at its sides (another house, a street: a corner,
 //               or nothing), and its house number at its way (odd on the left of the way's direction, even on the
 //               right; around a square one after the other)
+//   hamlets     (wave 5 of game 2) the other places with plots: each group of parcels with plots outside the town's
+//               cells (their boxes within HAMLET_GAP m of each other), TOWN_MARGIN m around it, cut to whole cells; their
+//               cells get ground, lines and trees like the town's
 //   ground      the ground of the town's cells of CELL m (game 2's cells), each a list of areas by kind: "road" (the
 //               carriageways of the streets, 15 cm below the pavements), "plaza" (a square a street opens onto, inside
 //               its pavement of SQUARE_WALK m along its edge; as low as the roads), "walk" (pavements of streets and
@@ -61,6 +64,8 @@ pub const POLE_STEP: f64 = 30.0;
 pub const POLE_BACK: f64 = 0.5;
 /// the town reaches this far beyond its parcels and special buildings (metres) before it is cut to whole cells
 pub const TOWN_MARGIN: f64 = 24.0;
+/// parcels with plots outside the town whose boxes come this near belong to one hamlet (metres)
+pub const HAMLET_GAP: f64 = 100.0;
 
 /// what lies at a side of a plot
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -134,6 +139,8 @@ pub struct Town {
     pub narrow: Vec<u32>,
     /// the town's cells, game 2's ids (x / CELL, z / CELL, z = -y): i0, k0, i1, k1, both ends included
     pub cells: [i64; 4],
+    /// (game 2, wave 5) the hamlets' cells, each like `cells` (none of them overlaps the town's)
+    pub hamlets: Vec<[i64; 4]>,
     pub ground: Vec<Area>,
     pub lines: Vec<Edge>,
     pub poles: Vec<Pole>,
@@ -243,6 +250,7 @@ pub fn town(p: &Plan) -> Option<Town> {
     lots(p, &f, &mut t);
     let gr = grounds(p, &g);
     t.cells = town_cells(p);
+    t.hamlets = hamlet_cells(p, &t);
     cut(&gr, &mut t);
     for it in p.of(Kind::Point) {
         t.grounds.insert(it.id, gr.kind_at(it.pts[0]));
@@ -277,6 +285,62 @@ fn town_cells(p: &Plan) -> [i64; 4] {
     let m = TOWN_MARGIN;
     // game z = -y: the cell rows from the north edge (k0) to the south edge
     [fl(b[0] - m), fl(-(b[3] + m)), fl(b[2] + m), fl(-(b[1] - m))]
+}
+
+/// the cell of a coordinate (game 2's ids: floor(v / CELL))
+fn cell_of(v: f64) -> i64 {
+    let q = v / CELL;
+    let i = q as i64;
+    if (i as f64) > q { i - 1 } else { i }
+}
+
+/// (game 2, wave 5) the hamlets: the parcels with plots whose box lies outside the town's cells, grouped (boxes within
+/// HAMLET_GAP of each other, in the order of the plan), each group's box TOWN_MARGIN m around cut to whole cells; a
+/// group whose cells would overlap the town's (or an earlier group's) is left out
+fn hamlet_cells(p: &Plan, t: &Town) -> Vec<[i64; 4]> {
+    let [i0, k0, i1, k1] = t.cells;
+    let in_town = |b: [f64; 4]| {
+        let (x, z) = (0.5 * (b[0] + b[2]), -0.5 * (b[1] + b[3]));
+        x >= i0 as f64 * CELL && x < (i1 + 1) as f64 * CELL && z >= k0 as f64 * CELL && z < (k1 + 1) as f64 * CELL
+    };
+    let mut groups: Vec<[f64; 4]> = Vec::new();
+    for it in p.of(Kind::Parcel) {
+        if t.lots.get(&it.id).is_none_or(|v| v.is_empty()) || it.pts.len() < 3 {
+            continue;
+        }
+        let b = bbox(&it.pts);
+        if in_town(b) {
+            continue;
+        }
+        let g = HAMLET_GAP;
+        match groups.iter_mut().find(|q| b[0] <= q[2] + g && q[0] <= b[2] + g && b[1] <= q[3] + g && q[1] <= b[3] + g) {
+            Some(q) => *q = [q[0].min(b[0]), q[1].min(b[1]), q[2].max(b[2]), q[3].max(b[3])],
+            None => groups.push(b),
+        }
+    }
+    let mut out: Vec<[i64; 4]> = Vec::new();
+    let m = TOWN_MARGIN;
+    for b in groups {
+        let c = [cell_of(b[0] - m), cell_of(-(b[3] + m)), cell_of(b[2] + m), cell_of(-(b[1] - m))];
+        let meets = |o: [i64; 4]| c[0] <= o[2] && o[0] <= c[2] && c[1] <= o[3] && o[1] <= c[3];
+        if !meets(t.cells) && out.iter().all(|o| !meets(*o)) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// the blocks of cells that get ground: the town's, then the hamlets'
+pub fn cell_blocks(t: &Town) -> Vec<[i64; 4]> {
+    let mut v = alloc::vec![t.cells];
+    v.extend(t.hamlets.iter().copied());
+    v
+}
+
+/// whether a plan point (x, y) lies in one of the cells that get ground
+fn in_cells(t: &Town, q: P) -> bool {
+    let (x, z) = (q[0], -q[1]);
+    cell_blocks(t).iter().any(|c| x >= c[0] as f64 * CELL && x < (c[2] + 1) as f64 * CELL && z >= c[1] as f64 * CELL && z < (c[3] + 1) as f64 * CELL)
 }
 
 // ---------------------------------------------------------------- plots
@@ -874,78 +938,79 @@ fn chains(cs: &[Contour], flag: &dyn Fn(&Contour, usize) -> bool) -> Vec<(Vec<P>
 }
 
 fn cut(gr: &Grounds, t: &mut Town) {
-    let [i0, k0, i1, k1] = t.cells;
-    for k in k0..=k1 {
-        for i in i0..=i1 {
-            let cell = cell_ring(i, k);
-            let cb = bbox(&cell);
-            let mut used: Rings = Vec::new();
-            let mut here: Vec<(&'static str, &'static str, Rings)> = Vec::new();
-            for (kind, surface, r) in &gr.areas {
-                let r = near(r, cb);
-                if r.is_empty() {
-                    continue;
+    for [i0, k0, i1, k1] in cell_blocks(t) {
+        for k in k0..=k1 {
+            for i in i0..=i1 {
+                let cell = cell_ring(i, k);
+                let cb = bbox(&cell);
+                let mut used: Rings = Vec::new();
+                let mut here: Vec<(&'static str, &'static str, Rings)> = Vec::new();
+                for (kind, surface, r) in &gr.areas {
+                    let r = near(r, cb);
+                    if r.is_empty() {
+                        continue;
+                    }
+                    let a = rings(region::intersection(&[Operand::closed(r), Operand::closed(vec![cell.clone()])], FillRule::NonZero));
+                    if a.is_empty() || geom::plan::area(&a) < 0.01 {
+                        continue;
+                    }
+                    used.extend(a.iter().cloned());
+                    here.push((kind, surface, a));
                 }
-                let a = rings(region::intersection(&[Operand::closed(r), Operand::closed(vec![cell.clone()])], FillRule::NonZero));
-                if a.is_empty() || geom::plan::area(&a) < 0.01 {
-                    continue;
+                // the land: what is left; its slivers (where the pieces of the others do not quite meet, narrower than 20 cm)
+                // go to the yards (or the largest piece of the cell at the height of the pavements), so that no crack opens
+                let land = minus(vec![cell.clone()], &union(used));
+                let (mut thin, mut thick): (Rings, Rings) = (Vec::new(), Vec::new());
+                for r in land {
+                    let a = geo::area(&r);
+                    if 2.0 * a < 0.2 * geo::length(&r, true) && a < 50.0 { thin.push(r) } else { thick.push(r) }
                 }
-                used.extend(a.iter().cloned());
-                here.push((kind, surface, a));
-            }
-            // the land: what is left; its slivers (where the pieces of the others do not quite meet, narrower than 20 cm)
-            // go to the yards (or the largest piece of the cell at the height of the pavements), so that no crack opens
-            let land = minus(vec![cell.clone()], &union(used));
-            let (mut thin, mut thick): (Rings, Rings) = (Vec::new(), Vec::new());
-            for r in land {
-                let a = geo::area(&r);
-                if 2.0 * a < 0.2 * geo::length(&r, true) && a < 50.0 { thin.push(r) } else { thick.push(r) }
-            }
-            if !thin.is_empty() {
-                let to = here.iter().position(|h| h.0 == "yard").or_else(|| {
-                    let mut best: Option<(usize, f64)> = None;
-                    for (n, h) in here.iter().enumerate() {
-                        let a = geom::plan::area(&h.2);
-                        if !matches!(h.0, "road" | "plaza" | "water") && best.is_none_or(|b| a > b.1) {
-                            best = Some((n, a));
+                if !thin.is_empty() {
+                    let to = here.iter().position(|h| h.0 == "yard").or_else(|| {
+                        let mut best: Option<(usize, f64)> = None;
+                        for (n, h) in here.iter().enumerate() {
+                            let a = geom::plan::area(&h.2);
+                            if !matches!(h.0, "road" | "plaza" | "water") && best.is_none_or(|b| a > b.1) {
+                                best = Some((n, a));
+                            }
+                        }
+                        best.map(|b| b.0)
+                    });
+                    match to {
+                        Some(n) => here[n].2 = union(here[n].2.iter().chain(thin.iter()).cloned().collect()),
+                        None => thick.extend(thin),
+                    }
+                }
+                for (kind, surface, a) in here {
+                    let rings = clean(a);
+                    if !rings.is_empty() {
+                        t.ground.push(Area { cell: [i, k], kind, surface, rings });
+                    }
+                }
+                let land = clean(thick);
+                if !land.is_empty() && geom::plan::area(&land) >= 0.01 {
+                    t.ground.push(Area { cell: [i, k], kind: "land", surface: "meadow", rings: land });
+                }
+                // kerbs: the low ground's edges that are not water's; banks: the water's edges
+                let idx: Vec<usize> = (0..gr.low.len()).filter(|&c| meet(bbox(&gr.low[c].points), cb)).collect();
+                if !idx.is_empty() {
+                    let near_low: Rings = idx.iter().map(|&c| gr.low[c].points.clone()).collect();
+                    if let Ok(cs) = region::intersection(&[Operand::closed(near_low), Operand::closed(vec![cell.clone()])], FillRule::NonZero) {
+                        let flag = |c: &Contour, e: usize| {
+                            let m = c.marks[e];
+                            m.operand == 0 && gr.low.get(idx[m.contour as usize]).is_some_and(|o| o.marks.get(m.edge as usize).is_some_and(|x| x.operand == 0))
+                        };
+                        for (pts, closed) in chains(&cs, &flag) {
+                            t.lines.push(Edge { cell: [i, k], kind: "kerb", pts, closed });
                         }
                     }
-                    best.map(|b| b.0)
-                });
-                match to {
-                    Some(n) => here[n].2 = union(here[n].2.iter().chain(thin.iter()).cloned().collect()),
-                    None => thick.extend(thin),
                 }
-            }
-            for (kind, surface, a) in here {
-                let rings = clean(a);
-                if !rings.is_empty() {
-                    t.ground.push(Area { cell: [i, k], kind, surface, rings });
-                }
-            }
-            let land = clean(thick);
-            if !land.is_empty() && geom::plan::area(&land) >= 0.01 {
-                t.ground.push(Area { cell: [i, k], kind: "land", surface: "meadow", rings: land });
-            }
-            // kerbs: the low ground's edges that are not water's; banks: the water's edges
-            let idx: Vec<usize> = (0..gr.low.len()).filter(|&c| meet(bbox(&gr.low[c].points), cb)).collect();
-            if !idx.is_empty() {
-                let near_low: Rings = idx.iter().map(|&c| gr.low[c].points.clone()).collect();
-                if let Ok(cs) = region::intersection(&[Operand::closed(near_low), Operand::closed(vec![cell.clone()])], FillRule::NonZero) {
-                    let flag = |c: &Contour, e: usize| {
-                        let m = c.marks[e];
-                        m.operand == 0 && gr.low.get(idx[m.contour as usize]).is_some_and(|o| o.marks.get(m.edge as usize).is_some_and(|x| x.operand == 0))
-                    };
-                    for (pts, closed) in chains(&cs, &flag) {
-                        t.lines.push(Edge { cell: [i, k], kind: "kerb", pts, closed });
-                    }
-                }
-            }
-            let wn = near(&gr.water, cb);
-            if !wn.is_empty() {
-                if let Ok(cs) = region::intersection(&[Operand::closed(wn), Operand::closed(vec![cell.clone()])], FillRule::NonZero) {
-                    for (pts, closed) in chains(&cs, &|c: &Contour, e: usize| c.marks[e].operand == 0) {
-                        t.lines.push(Edge { cell: [i, k], kind: "bank", pts, closed });
+                let wn = near(&gr.water, cb);
+                if !wn.is_empty() {
+                    if let Ok(cs) = region::intersection(&[Operand::closed(wn), Operand::closed(vec![cell.clone()])], FillRule::NonZero) {
+                        for (pts, closed) in chains(&cs, &|c: &Contour, e: usize| c.marks[e].operand == 0) {
+                            t.lines.push(Edge { cell: [i, k], kind: "bank", pts, closed });
+                        }
                     }
                 }
             }
@@ -980,14 +1045,14 @@ fn beside(gr: &Grounds, q: P, d: P, side: f64, spots: &[P], clear: f64) -> Optio
 }
 
 fn poles(p: &Plan, gr: &Grounds, t: &mut Town) {
-    let [i0, k0, i1, k1] = t.cells;
+    let blocks = cell_blocks(t);
     let inside = |q: P| {
         let (x, z) = (q[0], -q[1]);
-        x >= i0 as f64 * CELL && x < (i1 + 1) as f64 * CELL && z >= k0 as f64 * CELL && z < (k1 + 1) as f64 * CELL
+        blocks.iter().any(|c| x >= c[0] as f64 * CELL && x < (c[2] + 1) as f64 * CELL && z >= c[1] as f64 * CELL && z < (c[3] + 1) as f64 * CELL)
     };
     let water = Where::new(&gr.water);
-    // the plan's points: no pole on a lamp, a bench, a tree
-    let spots: Vec<P> = p.of(Kind::Point).filter(|x| x.sub != POINT_STOP && x.sub != POINT_START).map(|x| x.pts[0]).collect();
+    // the plan's points: no pole on a lamp, a bench, a tree (a marker is no thing: S17)
+    let spots: Vec<P> = p.of(Kind::Point).filter(|x| x.sub != POINT_STOP && x.sub != POINT_START && x.sub != POINT_MARKER).map(|x| x.pts[0]).collect();
     for line in p.of(Kind::Tram).filter(|l| l.pts.len() >= 2) {
         let len = geo::length(&line.pts, false);
         let mut s = 0.5 * POLE_STEP;
@@ -1072,12 +1137,15 @@ fn hash(xs: &[i64]) -> u32 {
 }
 
 fn trees(p: &Plan, gr: &Grounds, t: &mut Town) {
-    let [i0, k0, i1, k1] = t.cells;
-    let (x0, x1) = (i0 as f64 * CELL, (i1 + 1) as f64 * CELL);
-    let (y0, y1) = (-((k1 + 1) as f64) * CELL, -(k0 as f64) * CELL);
+    // (the cells that get ground: the town's and the hamlets'; the box of all of them first)
+    let blocks = cell_blocks(t);
+    let x0 = blocks.iter().map(|c| c[0]).min().unwrap_or(0) as f64 * CELL;
+    let x1 = (blocks.iter().map(|c| c[2]).max().unwrap_or(-1) + 1) as f64 * CELL;
+    let y0 = -((blocks.iter().map(|c| c[3]).max().unwrap_or(-1) + 1) as f64) * CELL;
+    let y1 = -(blocks.iter().map(|c| c[1]).min().unwrap_or(0) as f64) * CELL;
     for it in p.of(Kind::Point).filter(|x| x.sub == POINT_TREE) {
         let q = it.pts[0];
-        if q[0] >= x0 && q[0] < x1 && q[1] > y0 && q[1] <= y1 {
+        if in_cells(t, q) {
             t.trees.push(Tree { at: q, kind: "tree", seed: it.id });
         }
     }
@@ -1094,6 +1162,13 @@ fn trees(p: &Plan, gr: &Grounds, t: &mut Town) {
             "garden" => 9.0,
             _ => continue,
         };
+        // (game 2 after wave 4) how far a scattered tree keeps from a special building: about the radius of its crown
+        // grown to half size and a metre (a park tree 4.6 m beside the castle's place had no room for its crown)
+        let clear = match g.sub_token() {
+            "park" => 7.0,
+            "cemetery" => 5.0,
+            _ => 4.0,
+        };
         let b = bbox(&g.pts);
         if b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1 {
             continue;
@@ -1107,14 +1182,14 @@ fn trees(p: &Plan, gr: &Grounds, t: &mut Town) {
                 let jy = (((h >> 16) & 0xffff) as f64 / 65535.0 - 0.5) * 0.6 * step;
                 let q = [x + 0.5 * step + jx, y + 0.5 * step + jy];
                 x += step;
-                if q[0] < x0 || q[0] >= x1 || q[1] <= y0 || q[1] > y1 || !geo::inside(q, &g.pts) || paved.has(q) {
+                if q[0] < x0 || q[0] >= x1 || q[1] <= y0 || q[1] > y1 || !in_cells(t, q) || !geo::inside(q, &g.pts) || paved.has(q) {
                     continue;
                 }
                 let edge = (0..g.pts.len()).map(|i| geo::dist_seg(q, g.pts[i], g.pts[(i + 1) % g.pts.len()])).fold(f64::MAX, f64::min);
                 if edge < 3.0 || paved.edge_dist(q, 4.0) < 2.5 {
                     continue;
                 }
-                let near_special = specials.iter().any(|r| geo::inside(q, r) || (0..r.len()).any(|i| geo::dist_seg(q, r[i], r[(i + 1) % r.len()]) < 4.0));
+                let near_special = specials.iter().any(|r| geo::inside(q, r) || (0..r.len()).any(|i| geo::dist_seg(q, r[i], r[(i + 1) % r.len()]) < clear));
                 if near_special || planned.iter().any(|w| geo::dist(*w, q) < 0.6 * step) {
                     continue;
                 }

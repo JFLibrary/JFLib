@@ -13,7 +13,7 @@ S10 bis S12 in [GAME2.md](../../../../docs/GAME2.md)), gebaut in Welle 2c. Hier 
 | `ladenhaus.jfs` (`ladenhaus_bau.jfs`) | der Laden des Uhrmachers: Ladenfront aus grünem Holz mit zwei Schaufenstern (Uhren darin), Schild mit goldenem Zifferblatt, eine Taschenuhr am schmiedeeisernen Ausleger, ein Fachwerkgeschoss, eine Gaube | 24 548 (40 000) | 8,6 x 12,78 x 11,06 |
 | `strasse.jfs` (`strasse_bau.jfs`) | Gehweg aus Sandsteinplatten, Bordstein aus Granit mit gerundeter Ecke, eine Rinne mit Gully, Kleinpflaster | 620 (12 000) | 14 x 0,27 x 14 (das Stück der Blätter) |
 | `laterne.jfs` (`laterne_bau.jfs`) | die Gaslaterne: gedrehter Fuß, kannelierter Schaft, Ringe, Leiterbügel, Ranken, sechseckiger Kopf mit Glas, Glühstrümpfen, Helm und Krone | 5 204 (8 000) | 0,97 x 5,17 x 0,62 |
-| `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe an der Lenksäule, vorn und hinten je zwei Türen, Hebel innen links neben dem Fahrer, Ledersitze auf Sitzkästen, Pedale, Verdeck zusammengelegt, Ersatzrad hinten auf einem Träger am Rahmen | 39 284 (40 000) | 1,77 x 1,73 x 4,16 |
+| `auto.jfs` (`auto_bau.jfs`) | ein offener Tourenwagen der erfundenen Marke „Eider" (kein Schriftzug; am Kühler ein Flügelrad): Holzspeichenräder, Kotflügel in die Trittbretter, Messingkühler, Karbidscheinwerfer, Laternen, Ballhupe an der Lenksäule, vorn und hinten je zwei Türen, Hebel innen links neben dem Fahrer, Ledersitze auf Sitzkästen, Pedale, Verdeck zusammengelegt, Ersatzrad hinten auf einem Träger am Rahmen; der Platz des Fahrers mit der Figur gebaut (S18, unten) | 39 284 (40 000) | 1,77 x 1,73 x 4,16 |
 | `figur.jfs` (`figur_bau.jfs`) | ein Mann um 1912: ein Körper aus einem Unterteilungskäfig (Hemd mit Stehbund und bis auf den halben Unterarm hochgekrempelten Ärmeln, Weste mit Knöpfen und Uhrkette, Hose, Haut; Hände mit vier Fingern, Daumen und Nägeln), ein Kopf mit Augen und Lidern, Brauen, Nase, Ohren, Mund und Schnurrbart, Haar, Schiebermütze, Stiefel; ein Skelett aus 56 Knochen; die Pose: er grüßt, Zeige- und Mittelfinger aneinander an der Vorderkante des Schirms; 26 Bewegungen, an denen er geprüft wird | 54 584 (60 000) | Höhe 1,79 |
 | `strassenecke.jfs` | die Szene: vier Häuser (das Giebelhaus noch einmal in anderen Farben), die Straße, die Laterne, der Wagen, die Figur | 198 550 (220 000) | 40,4 x 16,14 x 30 |
 | `haeuser.jfs` | die drei Häuser Wand an Wand, ohne Straße | | |
@@ -42,6 +42,17 @@ des Flurs dahinter erreicht. Der Wagen prüft je Tür: auf der ebenen Wand, hint
 Kotflügel, über keinem Radkasten, mindestens 0,4 m breit, sie führt zu einer Bank, und sie schwenkt um ihre Bänder auf,
 ohne ein anderes Teil zu treffen; die Hebel halten Abstand zu Bank, Pedalen und Lenkrad, der Ball der Hupe sitzt an der
 Lenksäule.
+
+**Der Platz des Fahrers** (S18, vor Welle 5): Mit dem Wagen der Welle 2 konnte die Figur nicht am Steuer sitzen (die Knie
+im Kranz, Hüfte und Knie über 90 Grad gebeugt; [GAME2.md, „Nach Welle 4: Spiel"](../../../../docs/GAME2.md#nach-welle-4-spiel-stand-09122026)).
+Jetzt ist er mit der Figur gebaut, und die Figur sitzt in jeder Stellung des Lenkrads mit Passung und Bewegung ohne Befund
+darin (`../spiel/fahrer_probe.jfs`, in der Suite `apps/modeltool/tests/fahrer_passung.uis`): die Bank vorn 15 cm höher
+(`BANK_HOCH`; der Fahrer sitzt hoch und aufrecht wie in Wagen der Zeit, die Hebel um ebenso viel länger), das Lenkrad höher
+und näher (`RAD`: die Mitte 1,44 m über der Straße über der Vorderkante der Bank, vorher 1,24 m und 17 cm weiter vorn;
+`RAD_NEIGUNG` 55 Grad wie vorher, die Säule über die Wanne in die Spritzwand), seine vier Speichen über Kreuz (die Hände bei 9 und 3 Uhr liegen zwischen ihnen), die Pedale
+flache Platten unter den Ballen, 20 Grad vorn hoch (`PEDAL_Z`, `PEDAL_NEIGUNG`), die Fersen auf dem Boden; das Rohr der Hupe
+an der Säule ist ein eigenes Stück (sonst lag seine Box im Schwenkbereich der Tür). `fahrerplatz()` gibt nach `bauen()` die
+Maße, aus denen das Skript die Pose rechnet.
 
 ## Bauen und ansehen
 

@@ -37,6 +37,10 @@
 //                                                cameras or a view of one's own; --bench the GPU's time per frame
 //   modeltool --bench FILE.jfs [--runs N] [--param ...]   JFScript's speed target (G6, S5): the run split into
 //                                                compiling, VM, host functions, checks; small loops (bench.rs)
+//   modeltool FILE.jfs --waende [--out DIR] [--param ...] [--waende-bereich X0,Z0,X1,Z1] [--waende-regeln R.txt]
+//                                                (game 2 after wave 4, S16) the build's checks, the fit check, then the
+//                                                bare walls seen from public space (walls.rs); DIR/waende.txt; exit 3 on
+//                                                a finding
 //   modeltool --version | --help
 #![no_std]
 #![no_main]
@@ -110,6 +114,8 @@ mod stilprobe;
 mod texgen;
 // (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
 mod texgen_pflanzen;
+// (game 2 after wave 4, S16) bare walls seen from public space (--waende)
+mod walls;
 // (GAME2 wave 4b) several ways to draw a scene measured in turns (--szene --bench --vergleich)
 #[cfg(not(target_arch = "wasm32"))]
 mod vergleich;
@@ -246,6 +252,8 @@ fn timing(r: &run::Run, a: Option<&run::Analysis>, render_us: u64, export_us: u6
         // (the meshes the script made, and the most it held at once: the others were freed during the run)
         ("meshes", J::Int(r.meshes as i64)),
         ("meshes_peak", J::Int(r.meshes_peak as i64)),
+        // (GAME2 before wave 5) the triangles of all meshes made, intermediate ones included (the limit of a run)
+        ("arena_triangles", J::Int(r.arena as i64)),
     ])
 }
 
@@ -511,6 +519,11 @@ fn run_main() -> i32 {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = value("--zellen") {
         return cellbake::run(&dir, &args);
+    }
+    // (game 2 after wave 4, S16) a build with the check for bare walls (walls.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--waende") {
+        return walls::run(&args);
     }
     // (GAME2 wave 2) the style sample in game 2's picture
     #[cfg(not(target_arch = "wasm32"))]

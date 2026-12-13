@@ -7,6 +7,12 @@
 // A leaf is an ellipse pointed at both ends (its half width (1 - x^2) times the width over its length) at a jittered point
 // of a periodic grid, turned by a random unit vector (no angle, no sine), with a midrib, lighter toward its tip and on one
 // side (the painted highlight); layers of leaves lie over each other, the highest one wins.
+//
+// (GAME2 round after wave 4, S16) The kinds' outline by species: count >= 100 gives it in the hundreds (1 a lime's heart,
+// broad at the stem and pointed; 2 a chestnut's long leaflets, widest toward the tip, the card's spray one fingered leaf;
+// 3 a plane's lobed leaf, broad with teeth; 4 an apple's or pear's oval), the rest of count as before.  The foliage lies in
+// painted tufts: cells of leaves, each lit like a little dome (light in its middle, dark at its rim), the gaps between them
+// deep shadow, so a crown's mass reads as leaves in clumps from a distance and as leaves up close.
 
 use geom::math::{floor, sqrt};
 
@@ -16,14 +22,42 @@ use crate::texgen::{Px, Rgb, TexSpec, fbm, h2, mix, rnd, rnd_id, scale, smoothst
 /// style sample's checksum folds)
 pub const KINDS: &[(&str, &str)] = &[
     ("bark", "Rinde: Leisten entlang v zwischen wandernden Furchen, Moos (wear); count 1: Platane, Platten in Oliv, Creme und Grau"),
-    ("leaves", "Blätter, ausgeschnitten (Alpha): Karten um eine Krone; count: Blätter je Seite der Kachel (6)"),
-    ("foliage", "Laub als Masse: Blätter über dunklerem Laub im Schatten, deckend; color2: das Dunkel"),
+    ("leaves", "Blätter, ausgeschnitten (Alpha): Karten um eine Krone; count: Blätter je Seite der Kachel (6), ab 100 die Hunderter die Form (1 Linde, 2 Kastanie, 3 Platane, 4 Obst)"),
+    ("foliage", "Laub als Masse: Büschel aus Blättern über dunklerem Laub im Schatten, deckend; color2: das Dunkel; count ab 100 wie leaves"),
     ("grass", "Grashalme von unten (v = 1) nach oben, ausgeschnitten; count: Halme je Kachel (28)"),
 ];
 
+/// the half width of a leaf of outline `shape` at `a` (-1 the stem, 1 the tip), at most about 1
+fn half_width(shape: u32, a: f64) -> f64 {
+    match shape {
+        // a lime's heart: broadest a third from the stem, a pointed tip, a small notch at the stem
+        1 => {
+            let t = 1.0 - a * a;
+            sqrt(t.max(0.0)) * (0.9 - 0.3 * a) * (0.55 + 0.45 * smoothstep(-1.0, -0.7, a))
+        }
+        // a chestnut's leaflet: narrow at the stem, widest toward the tip, pointed
+        2 => (1.0 - a * a) * (0.55 + 0.6 * smoothstep(-0.9, 0.5, a)),
+        // a plane's lobed leaf: broad, with three teeth on each side
+        3 => {
+            let f = (a + 1.0) * 1.5;
+            let saw = (f - floor(f) - 0.5).abs() * 2.0;
+            (1.0 - a * a) * (0.8 + 0.4 * saw)
+        }
+        // an oval
+        4 => sqrt((1.0 - a * a).max(0.0)),
+        _ => 1.0 - a * a,
+    }
+}
+
+/// the outline and the count of a kind's `count` (see the module header)
+fn shape_count(count: u32) -> (u32, u32) {
+    if count >= 100 { (count / 100, count % 100) } else { (0, count) }
+}
+
 /// a leaf at texel (u, v): (inside 0 ..= 1 with a soft edge, height, the leaf's id, along 0 ..= 1 from stem to tip, across
-/// -1 ..= 1) of the topmost leaf of `layers` layers on a g x g grid; None where no leaf is
-fn leaf_at(u: f64, v: f64, g: i64, layers: u32, len: f64, wid: f64, seed: u64) -> Option<(f64, f64, u64, f64, f64)> {
+/// -1 ..= 1) of the topmost leaf of `layers` layers on a g x g grid, of the outline `shape`; None where no leaf is
+#[allow(clippy::too_many_arguments)]
+fn leaf_at_shaped(u: f64, v: f64, g: i64, layers: u32, len: f64, wid: f64, seed: u64, shape: u32) -> Option<(f64, f64, u64, f64, f64)> {
     let mut best: Option<(f64, f64, u64, f64, f64)> = None;
     for layer in 0..layers {
         let ls = seed ^ (layer as u64).wrapping_mul(0x51_7cc1);
@@ -51,7 +85,7 @@ fn leaf_at(u: f64, v: f64, g: i64, layers: u32, len: f64, wid: f64, seed: u64) -
                 if !(-1.0..=1.0).contains(&a) {
                     continue;
                 }
-                let half = 1.0 - a * a;
+                let half = half_width(shape, a);
                 let rel = c / half.max(1e-6);
                 if rel.abs() >= 1.0 {
                     continue;
@@ -92,7 +126,16 @@ fn dir12(k: u64) -> (f64, f64) {
 /// clear (one tile is one card around a crown; it tiles trivially)
 pub fn leaves(s: &TexSpec, u: f64, v: f64) -> Px {
     let base = s.color.unwrap_or([0.27, 0.42, 0.16]);
-    let k = if s.count == 0 { 7 } else { s.count as u64 }.clamp(3, 12);
+    let (shape, count) = shape_count(s.count);
+    let k = if count == 0 { 7 } else { count as u64 }.clamp(3, 16);
+    // (the outline's proportions: a lime's leaves small and many, a chestnut's leaflets long, a plane's broad)
+    let (lf, wf) = match shape {
+        1 => (0.72, 1.1),
+        2 => (1.25, 0.95),
+        3 => (0.9, 1.6),
+        4 => (0.8, 1.15),
+        _ => (1.0, 1.0),
+    };
     let (x, y) = (u - 0.5, v - 0.5);
     let mut best: Option<(f64, f64, u64, f64, f64)> = None;
     for i in 0..k {
@@ -104,9 +147,10 @@ pub fn leaves(s: &TexSpec, u: f64, v: f64) -> Px {
         let (dx, dy) = (a0.0 + (a1.0 - a0.0) * t, a0.1 + (a1.1 - a0.1) * t);
         let n = sqrt(dx * dx + dy * dy).max(1e-9);
         let (dx, dy) = (dx / n, dy / n);
-        let len = 0.3 + 0.12 * rnd_id(id, 3);
-        let wid = 0.13 + 0.05 * rnd_id(id, 4);
-        let start = 0.05 + 0.04 * rnd_id(id, 5);
+        let len = (0.3 + 0.12 * rnd_id(id, 3)) * lf;
+        let wid = (0.13 + 0.05 * rnd_id(id, 4)) * wf;
+        // (small leaves sit apart on the twig: their stems out from the middle)
+        let start = 0.05 + 0.04 * rnd_id(id, 5) + if shape == 1 || shape == 4 { 0.05 } else { 0.0 };
         let (cx, cy) = (dx * (start + len * 0.5), dy * (start + len * 0.5));
         let (qx, qy) = (x - cx, y - cy);
         let a = (qx * dx + qy * dy) / (0.5 * len);
@@ -114,7 +158,7 @@ pub fn leaves(s: &TexSpec, u: f64, v: f64) -> Px {
         if !(-1.0..=1.0).contains(&a) {
             continue;
         }
-        let half = 1.0 - a * a;
+        let half = half_width(shape, a);
         let rel = c / half.max(1e-6);
         if rel.abs() >= 1.0 {
             continue;
@@ -137,26 +181,44 @@ pub fn leaves(s: &TexSpec, u: f64, v: f64) -> Px {
     }
 }
 
-/// the mass of a crown: leaves over a ground of darker leaves in shadow (opaque)
+/// the mass of a crown: leaves over a ground of darker leaves in shadow (opaque); with an outline (count >= 100) the leaves
+/// lie in painted tufts (see the module header)
 pub fn foliage(s: &TexSpec, u: f64, v: f64) -> Px {
     let base = s.color.unwrap_or([0.27, 0.42, 0.16]);
-    let g = if s.count == 0 { 8 } else { s.count as i64 };
+    let (shape, count) = shape_count(s.count);
+    let g = if count == 0 { 8 } else { count as i64 };
     let deep = s.color2.unwrap_or(tint(base, 0.42, 0.85, -0.01));
     // the ground: leaves too, darker and smaller, in soft clouds of shade
     let cloud = fbm(u, v, 3, 3, 3, s.seed ^ 5);
-    let under = match leaf_at(u, v, g * 2, 2, 1.2, 0.6, s.seed ^ 0x99) {
+    let under = match leaf_at_shaped(u, v, g * 2, 2, 1.2, 0.6, s.seed ^ 0x99, shape) {
         Some((inside, _, id, along, across)) => mix(scale(deep, 0.7), leaf_color(deep, id, along, across, u, v, s.seed), inside),
         None => scale(deep, 0.7),
     };
     let ground = scale(under, 0.8 + 0.35 * cloud);
-    match leaf_at(u, v, g, 3, 1.3, 0.62, s.seed) {
-        Some((inside, h, id, along, across)) if inside > 0.0 => {
+    // the tufts: soft patches of light over the mass (a cloud of a few per tile) and gaps of deep shadow where it is thin
+    let (dome, rim) = if shape > 0 {
+        let cov = fbm(u, v, 4, 4, 3, s.seed ^ 0x7a);
+        let near = fbm(u, v, 9, 9, 2, s.seed ^ 0x3b);
+        (0.66 + 0.52 * smoothstep(0.32, 0.78, cov) + 0.1 * (near - 0.5), smoothstep(0.2, 0.42, cov * 0.7 + near * 0.3))
+    } else {
+        (1.0, 1.0)
+    };
+    let (len, wid) = match shape {
+        1 => (1.05, 0.78),
+        2 => (1.6, 0.6),
+        3 => (1.3, 0.85),
+        4 => (1.1, 0.62),
+        _ => (1.3, 0.62),
+    };
+    match leaf_at_shaped(u, v, g, 3, len, wid, s.seed, shape) {
+        Some((inside, h, id, along, across)) if inside > 0.0 && rim > 0.0 => {
             let lit = leaf_color(base, id, along, across, u, v, s.seed);
-            // leaves deeper in the mass catch less light
-            let c = scale(lit, 0.8 + 0.25 * h.min(1.0));
-            Px { c: mix(ground, c, inside), h: 0.25 + 0.55 * h * inside, r: 0.7, m: 0.0, a: 1.0 }
+            // leaves deeper in the mass catch less light; a patch of light more than a gap
+            let c = scale(lit, (0.8 + 0.25 * h.min(1.0)) * dome);
+            let k = inside * rim;
+            Px { c: mix(ground, c, k), h: 0.25 + 0.55 * h * k * dome, r: 0.7, m: 0.0, a: 1.0 }
         }
-        _ => Px { c: ground, h: 0.15 * cloud, r: 0.85, m: 0.0, a: 1.0 },
+        _ => Px { c: scale(ground, 0.75 + 0.25 * rim), h: 0.15 * cloud * rim, r: 0.85, m: 0.0, a: 1.0 },
     }
 }
 

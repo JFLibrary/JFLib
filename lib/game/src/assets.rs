@@ -193,6 +193,8 @@ pub struct Assets<T: Asset> {
     linger: u32,
     decoded: u64,
     unloaded: u64,
+    /// (GAME2 before wave 5) Background: an unloaded value is dropped on a worker thread
+    drop_off_thread: bool,
 }
 
 impl<T: Asset> Default for Assets<T> {
@@ -245,6 +247,7 @@ impl<T: Asset> Assets<T> {
             linger: 0,
             decoded: 0,
             unloaded: 0,
+            drop_off_thread: false,
         }
     }
 
@@ -257,6 +260,20 @@ impl<T: Asset> Assets<T> {
     /// unloads it; a load of its path before then takes it again, without reading it anew)
     pub fn set_linger(&mut self, updates: u32) {
         self.linger = updates;
+    }
+
+    /// (GAME2 before wave 5) with Background loading, the value of an entry update unloads is dropped on a worker thread
+    /// (plat::task::spawn_blocking) instead of in update: a dense cell of game 2's town holds about 300 MB, and freeing it
+    /// took 35 ms of the frame that dropped it.  The entry itself goes as before (Change::Unloaded, its id and path free
+    /// again); only the memory comes back a little later.  false, the default: dropped in update; Frames always drops it
+    /// there
+    pub fn set_drop_off_thread(&mut self, on: bool) {
+        self.drop_off_thread = on;
+    }
+
+    /// (S31) whether values are dropped on a worker thread (set_drop_off_thread with Background loading)
+    pub(crate) fn drops_off_thread(&self) -> bool {
+        self.drop_off_thread && matches!(self.mode, Loading::Background)
     }
 
     fn entry(&self, id: AssetId) -> Option<&Entry<T>> {
@@ -353,6 +370,17 @@ impl<T: Asset> Assets<T> {
     pub fn get_id(&self, id: AssetId) -> Option<&T> {
         match self.entry(id) {
             Some(Entry { slot: Slot::Ready(v) | Slot::Reloading(v, _), .. }) => Some(v),
+            _ => None,
+        }
+    }
+
+    /// (GAME2 before wave 5, S31) the value once Ready, to change in place (while it is read again by reload: the one so far,
+    /// which the new one replaces when it comes).  A game frees what it no longer needs of a decoded asset this way: the
+    /// CPU copy of a streamed cell's meshes once they are on the GPU (cells::Cell::release_meshes)
+    pub fn get_mut(&mut self, h: &Handle<T>) -> Option<&mut T> {
+        let id = h.id();
+        match self.entries.get_mut(id.index as usize) {
+            Some(Some(Entry { generation, slot: Slot::Ready(v) | Slot::Reloading(v, _), .. })) if *generation == id.generation => Some(v),
             _ => None,
         }
     }
@@ -487,7 +515,16 @@ impl<T: Asset> Assets<T> {
                 self.paths.remove(&e.path);
             }
             // (a job still running is cancelled: its Blocking goes, a job not started never starts)
-            self.entries[i] = None;
+            let old = self.entries[i].take();
+            // ((GAME2 before wave 5) the value to a worker to drop: a job's closure is dropped on the worker even when it is
+            // cancelled, which dropping its Blocking here does)
+            if self.drop_off_thread && matches!(self.mode, Loading::Background) {
+                if let Some(Entry { slot: Slot::Ready(v) | Slot::Reloading(v, _), .. }) = old {
+                    drop(plat::task::spawn_blocking(move || drop(v)));
+                }
+            } else {
+                drop(old);
+            }
             self.free.push(i as u32);
             self.unloaded += 1;
             out.push(Change::Unloaded(id));

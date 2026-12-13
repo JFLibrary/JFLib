@@ -1,0 +1,26 @@
+// Die Umgebung einer Zelle der Stadt beim Backen der Welt (Spiel 2, vor Welle 5, S22): der Boden, die Brücken und die Gleise
+// der acht Nachbarn der Zelle i, k, gebaut von ../stadt/stadt_bau.jfs wie in ihren eigenen Läufen.  modeltool --umgebung nimmt
+// ihre Dreiecke nur für die aktiven Kanten der Kollision (eine Kante auf der Grenze zweier Zellen bleibt flach wie im Inneren
+// eines Netzes, die Figur bleibt an ihr nicht hängen) und schreibt nichts davon.  Der Boden der Zelle selbst gehört nicht
+// hinein (zelle.jfs baut ihn; doppelt wären seine Kanten an drei Dreiecken): darum vier Blöcke um sie.
+//
+//   modeltool zelle.jfs --param i=-4 --param k=-1 --zellen OUT --anhaengen --eine-zelle -4,-1 --umgebung umgebung.jfs
+
+let sp = import("../stadt/stadtplan.jfs")
+let sb = import("../stadt/stadt_bau.jfs")
+let F = import("../stadt/farben.jfs")
+
+model.name("Spiel 2: die Umgebung einer Zelle der Stadt")
+F.all()
+
+let i = int(params.get("i", -3))
+let k = int(params.get("k", -1))
+let nur = {boden: true, boden_rand: 0.0, bruecken: true, bahn: true, haeuser: false, stilprobe: false, moebel: false, baeume: false,
+           sonderbauten: false, weiler: false, hoefe: false}
+// die Reihe darüber, links, rechts, die Reihe darunter
+for b in [sp.zellen_bereich(i - 1, k - 1, i + 1, k - 1), sp.zellen_bereich(i - 1, k, i - 1, k), sp.zellen_bereich(i + 1, k, i + 1, k),
+          sp.zellen_bereich(i - 1, k + 1, i + 1, k + 1)] {
+  sb.bauen(b, nur)
+}
+// (ein Modell braucht einen Teil: ganz am Rand der Stadt hat kein Nachbar Boden)
+model.add(geom.box(0.1, 0.1, 0.1).move(i * sp.ZELLE + 64.0, -50.0, k * sp.ZELLE + 64.0), "grau", "umgebung marke")

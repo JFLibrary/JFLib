@@ -75,6 +75,32 @@ let _defs = [
   ["bronze", {texture: "brass", color: "#5d5434", tile: 0.3, wear: 0.6, roughness: 0.55, seed: 28}],
   // die Innenräume: Dielen
   ["dielen", {texture: "boards", color: "#8a6a48", color2: "#76583a", tile: 1.2, wear: 0.5, count: 6, seed: 27}],
+  // (nach Welle 4, S16) Reklamen auf Brandwänden: auf den Putz gemalt, verblasst (Grund und Schrift)
+  ["reklame_creme", {texture: "paint", color: "#e3d6b0", tile: 2.0, wear: 0.55, seed: 31}],
+  ["reklame_gruen", {texture: "paint", color: "#3f5a40", tile: 2.0, wear: 0.55, seed: 32}],
+  ["reklame_ocker", {texture: "paint", color: "#c99a4a", tile: 2.0, wear: 0.55, seed: 33}],
+  ["reklame_weiss", {texture: "paint", color: "#ece6d6", tile: 2.0, wear: 0.5, seed: 34}],
+  ["reklame_rot", {texture: "paint", color: "#8a2a22", tile: 1.0, wear: 0.4, seed: 35}],
+  ["reklame_hell", {texture: "paint", color: "#efe5c8", tile: 1.0, wear: 0.4, seed: 36}],
+  ["reklame_braun", {texture: "paint", color: "#4a2e1c", tile: 1.0, wear: 0.4, seed: 37}],
+  ["reklame_blau", {texture: "paint", color: "#24406a", tile: 1.0, wear: 0.4, seed: 38}],
+  // (nach Welle 4, S16) die Höfe: Beete und Gemüse, Schuppen aus Brettern, Dachpappe, Brennholz, Wäsche, Fässer, Wagen, Zäune
+  ["beet_erde", {texture: "granite", color: "#5b4634", tile: 0.8, seed: 41}],
+  ["gemuese", {texture: "wool", color: "#4f7a34", color2: "#3e6328", tile: 0.4, wear: 0.5, seed: 42}],
+  ["gemuese_hell", {texture: "wool", color: "#7c9a46", color2: "#5f7a36", tile: 0.4, wear: 0.5, seed: 43}],
+  ["schuppen_holz", {texture: "boards", color: "#6e5438", color2: "#5a442e", tile: 1.0, wear: 0.6, count: 7, seed: 44}],
+  ["schuppen_grau", {texture: "boards", color: "#77705f", color2: "#5f594c", tile: 1.0, wear: 0.65, count: 7, seed: 45}],
+  ["zaun_holz", {texture: "boards", color: "#7a6a52", color2: "#5e5242", tile: 1.0, wear: 0.6, count: 10, seed: 46}],
+  ["dachpappe", {texture: "slate", color: "#3a3936", tile: 1.5, seed: 47}],
+  ["brennholz", {texture: "oak", color: "#a07a52", tile: 0.6, wear: 0.4, seed: 48}],
+  ["leine", {color: "#d8d2c0", roughness: 0.8}],
+  ["waesche_weiss", {texture: "wool", color: "#ece8de", tile: 0.6, wear: 0.2, seed: 49}],
+  ["waesche_blau", {texture: "wool", color: "#7d94b0", tile: 0.6, wear: 0.2, seed: 50}],
+  ["waesche_rot", {texture: "wool", color: "#b0645a", tile: 0.6, wear: 0.2, seed: 51}],
+  ["fass", {texture: "oak", color: "#7a5532", tile: 0.6, wear: 0.4, seed: 52}],
+  ["wagenrad", {texture: "oak", color: "#5a3f28", tile: 0.6, wear: 0.5, seed: 53}],
+  // (nach Welle 4) der Weiler: Mist mit Stroh
+  ["mist", {texture: "wool", color: "#5a4630", color2: "#8a7448", tile: 0.8, wear: 0.7, seed: 54}],
 ]
 
 /// alle Materialien der Stilprobe und der Stadt festlegen

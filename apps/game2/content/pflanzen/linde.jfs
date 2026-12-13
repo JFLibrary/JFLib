@@ -7,7 +7,11 @@ let samen = params.get("samen", 1)
 for t in baum.bauen("linde", samen) {
   model.add(t.m, t.mat, t.name)
 }
-model.budget(36000)
+model.budget(48000)
 model.expect_fit()
 model.camera("nah", [7.5, 2.0, 9.0], [0, 6.0, 0], 50)
 model.camera("fern", [24.0, 4.0, 30.0], [0, 7.0, 0], 40)
+// (Runde nach Welle 4) die Rinde aus der Nähe und der Rand der Krone
+let mm = arten.art("linde")
+model.camera("rinde", [mm.stamm_r * 4.5, 1.1, mm.stamm_r * 3.0], [0, 1.0, 0], 45)
+model.camera("rand", [mm.m_krone + 5.0, mm.m_hoehe * 0.62, 3.0], [mm.m_krone * 0.55, mm.m_hoehe * 0.6, 0], 40)

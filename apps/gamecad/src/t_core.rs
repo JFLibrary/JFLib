@@ -129,10 +129,12 @@ pub fn file(c: &mut Ctx) {
     }
     // (a comment after a value is not allowed: the last line fails)
     // errors with their line
-    let cases: [(&str, usize, &str); 22] = [
+    let cases: [(&str, usize, &str); 23] = [
         ("", 0, "leer"),
         ("hallo\n", 1, "citymap-Datei"),
-        ("citymap 2\n", 1, "Version 2"),
+        ("citymap 3\n", 1, "Version 3"),
+        // (S17) a marker in a file of version 1
+        ("citymap 1\npoint 1\n  name \"m\"\n  kind marker\n  at 0 0\n", 0, "Version 2"),
         ("citymap 1\nstreet 1\n  width 8\n  at 0 0\n", 2, "zwei Punkte"),
         ("citymap 1\nstreet 1\n  width 8\n  at 0 0\n  at 1 x\n", 5, "keine Zahl"),
         ("citymap 1\nstreet 1\n  width 8\n  at 0 0\n  at 1e3 0\n", 5, "keine Zahl"),
@@ -167,6 +169,18 @@ pub fn file(c: &mut Ctx) {
     c.ok(file::read(&bad).err().is_some_and(|e| e.line == 2), "a byte that is no UTF-8 is refused at its line");
     let long = format!("citymap 1\nname \"{}\"\n", "x".repeat(5000));
     c.ok(file::read(long.as_bytes()).err().is_some_and(|e| e.line == 2), "a line longer than the reader takes is refused");
+    // (S17) a marker: the file says version 2 and the marker comes back with its name and direction; a plan without one
+    // stays version 1 (the sample above), an old file of version 1 still reads
+    let mut pm = sample();
+    let mut m = item(Kind::Point, POINT_MARKER, "auto_onkel", &[[-30.0, 20.0]]);
+    m.angle = 11.88;
+    pm.add(m);
+    let am = file::write(&pm);
+    c.ok(am.starts_with("citymap 2\n") && am.contains("\n  name \"auto_onkel\"\n  kind marker\n  angle 11.88\n  at -30.00 20.00\n"),
+         "a plan with a marker is written as version 2, the marker with its name, kind, direction and place");
+    let back = file::read(am.as_bytes());
+    c.ok(back.as_ref().is_ok_and(|b| *b == pm) && back.is_ok_and(|b| file::write(&b) == am), "and comes back from its file as the same bytes");
+    c.ok(file::read(crate::DRAFT).is_ok_and(|d| file::write(&d).starts_with("citymap 1\n")), "the first draft (no marker) is still version 1");
 }
 
 /// a small linear congruential generator: the same damage on every target
@@ -397,6 +411,26 @@ pub fn checks(c: &mut Ctx) {
     one(c, "a tree outside the world", &[Rule::World], &|p| {
         p.add(item(Kind::Point, POINT_TREE, "", &[[2000.0, 0.0]]));
     });
+    // (S17) markers: one with a name is fine, one without a name, two with the same name, a name with a space at its end
+    one(c, "a marker with a name", &[], &|p| {
+        p.add(item(Kind::Point, POINT_MARKER, "auto_onkel", &[[-30.0, 20.0]]));
+    });
+    one(c, "a marker without a name", &[Rule::Marker], &|p| {
+        p.add(item(Kind::Point, POINT_MARKER, "", &[[-30.0, 20.0]]));
+    });
+    one(c, "two markers with the same name", &[Rule::Marker], &|p| {
+        p.add(item(Kind::Point, POINT_MARKER, "auto_onkel", &[[-30.0, 20.0]]));
+        p.add(item(Kind::Point, POINT_MARKER, "auto_onkel", &[[-35.0, 20.0]]));
+    });
+    one(c, "a marker's name ending in a space", &[Rule::Marker], &|p| {
+        p.add(item(Kind::Point, POINT_MARKER, "auto_onkel ", &[[-30.0, 20.0]]));
+    });
+    let mut pd = sample();
+    let first = pd.add(item(Kind::Point, POINT_MARKER, "tor", &[[-30.0, 20.0]]));
+    let second = pd.add(item(Kind::Point, POINT_MARKER, "tor", &[[-35.0, 20.0]]));
+    let rd = checks::check(&pd);
+    c.ok(rd.findings.len() == 1 && rd.findings[0].a == second && rd.findings[0].b == first && rd.findings[0].text.contains("tor"),
+         &format!("the second of two markers named alike is the finding, the first the other one: {:?}", rd.findings));
     // a finding names the two things and the place
     let mut p = sample();
     p.add(item(Kind::Parcel, 0, "Zuviel", &[[20.0, 6.0], [40.0, 6.0], [40.0, 20.0], [20.0, 20.0]]));
@@ -454,6 +488,23 @@ pub fn export(c: &mut Ctx) {
     c.ok(a.contains("stops: [{id: 12, name: \"West\", at: [-90.00, 0.00], along: 0.00, sign: ") && a.contains("{id: 13, name: \"Ost\", at: [90.00, 0.00], along: 180.00, sign: "),
          "the tram's stops along it");
     c.ok(a.contains("let start = {id: 17, at: [-20.00, -90.00], bearing: 90.00}"), "the start point");
+    // (S17) the markers in their own list, not among the points
+    c.ok(a.contains("\nlet markers = [\n]\n"), "a plan without markers: an empty list");
+    let mut qm = sample();
+    let mut m = item(Kind::Point, POINT_MARKER, "auto_onkel", &[[-30.0, 20.0]]);
+    m.angle = 11.88;
+    let mid = qm.add(m);
+    let em = export::jfs(&qm, &checks::check(&qm), "probe.citymap");
+    c.ok(em.contains(&format!("let markers = [\n  {{id: {mid}, name: \"auto_onkel\", at: [-30.00, -20.00], bearing: 11.88, ground: ")) && !em.contains("kind: \"marker\""),
+         "a marker in the list of markers with its name, place (game 2's z = -y) and direction, not in the points");
+    match run_jfs("citymap.jfs", &(em + "\nprint(\"${len(markers)} ${markers[0].name} ${markers[0].bearing}\")\n")) {
+        Ok(out) => {
+            c.ok(out.trim() == "1 auto_onkel 11.88", &format!("JFScript reads the markers: {}", out.trim()));
+        }
+        Err(e) => {
+            c.ok(false, &format!("JFScript reads the markers: {e}"));
+        }
+    }
     let mut q3 = sample();
     q3.name = String::from("A \"$x\" \\ b");
     let e = export::jfs(&q3, &checks::check(&q3), "x");

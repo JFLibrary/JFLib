@@ -157,7 +157,7 @@ fn origin(c: &mut Ctx) {
 // ---------------------------------------------------------------- format
 
 /// a random cell: meshes (one past 65536 vertices with large), instances, mesh and box colliders
-fn random_cell(rng: &mut Rng, id: CellId, size: f64, large: bool) -> CellData {
+pub(crate) fn random_cell(rng: &mut Rng, id: CellId, size: f64, large: bool) -> CellData {
     let mut cell = CellData::new(id, size);
     let nm = 1 + rng.below(3);
     for m in 0..nm {
@@ -370,7 +370,7 @@ fn tiny_cell(id: CellId, size: f64) -> CellData {
 }
 
 /// the cells of a world into mem://DIR/NAME/cells/ and its pack -> the pack
-fn write_world(name: &str, cells: &[CellData], size: f64) -> Pack {
+pub(crate) fn write_world(name: &str, cells: &[CellData], size: f64) -> Pack {
     let mut pack = Pack::new(size);
     pack.materials.push(PackMaterial::color("grau", [0.5, 0.5, 0.5, 1.0]));
     let mut sorted: Vec<&CellData> = cells.iter().collect();
@@ -551,13 +551,13 @@ fn streamer(c: &mut Ctx) {
 
 /// the test landscape in cells of `size` metres: each a mesh collider with the active edges of the whole surface, and
 /// crates (boxes) at fixed places, each in the cell of its centre; and the same as one mesh with the crates
-struct Land {
-    cells: Vec<CellData>,
+pub(crate) struct Land {
+    pub(crate) cells: Vec<CellData>,
     whole: TriMesh,
     crates: Vec<(Vec3, Vec3, f64)>,
 }
 
-fn land(n: usize, size: usize) -> Land {
+pub(crate) fn land(n: usize, size: usize) -> Land {
     let mut l = geom::height::Landscape::new(5);
     l.size = (n * size) as f64;
     let hf = l.generate().unwrap();
@@ -609,7 +609,7 @@ fn land(n: usize, size: usize) -> Land {
 }
 
 /// the walk's input at tick k: a heading that turns, running, a jump now and then
-fn walk_input(k: usize) -> CharacterInput {
+pub(crate) fn walk_input(k: usize) -> CharacterInput {
     let yaw = 0.3 + 0.9 * physics::math::sin(k as f64 * 0.004) + 0.25 * physics::math::sin(k as f64 * 0.031);
     let (s, co) = physics::math::sincos(yaw);
     CharacterInput { wish: Vec3::new(s, 0.0, co), run: k % 700 < 600, jump: k % 173 == 0, crouch: k % 900 > 860 }

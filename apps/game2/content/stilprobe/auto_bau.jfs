@@ -34,10 +34,28 @@ let YB = YR - 0.02    // Unterseite der Wanne (sie liegt auf den Trägern)
 let TH = 0.52         // Höhe der Wanne
 let KF = 0.14         // halbe Breite der Kotflügel
 let XK = BW + 0.003 + KF   // Mitte der Kotflügel und Trittbretter: ihre Innenkante 3 mm neben der Karosserie
+// ---- (vor Welle 5, S18) der Platz des Fahrers, mit der Figur der Stilprobe gebaut (../spiel/fahrer_probe.jfs prüft sie am
+// Steuer mit Passung und Bewegung).  Vorher saß das Polster 26 cm über dem Boden, das Lenkrad tief und weit vorn, die Pedale
+// 16 cm hoch: mit den Füßen auf ihnen standen die Knie im Kranz, und Hüfte und Knie beugten sich über 90 Grad.  Jetzt sitzt
+// der Fahrer hoch und aufrecht wie in Wagen der Zeit: die Bank vorn 15 cm höher (das Polster 41 cm über dem Boden), das
+// Lenkrad höher, näher und flacher auf einer steileren Säule, die Pedale flach über dem Boden unter den Ballen der Füße,
+// die Fersen auf dem Boden
+let BANK_HOCH = 0.15             // die Bank vorn so viel höher als die hintere
+let LX = -0.32                   // die Mitte des Fahrers (rechts gelenkt)
+let RAD = [LX, 1.44, 0.22]       // die Mitte des Lenkrads (vorher 1,24 hoch bei z = 0,39)
+let RAD_NEIGUNG = 55             // der Kranz gegen die Waagerechte, die Säule 35 Grad steil (wie vorher)
+let RAD_R = 0.2                  // der Halbmesser des Kranzes bis zur Mitte seines Rohrs
+let RAD_ROHR = 0.018             // die halbe Stärke des Rohrs
+let PEDAL_Z = 0.5                // die Mitte der Platten der Pedale (vorher 0,46 und 16 cm über dem Boden)
+let PEDAL_NEIGUNG = 20           // die Platten vorn hoch, wie die Füße mit den Fersen auf dem Boden
 
 fn masse() {
   return {l: 4.16, w: 1.77, h: 1.725}
 }
+
+/// die Achse des Lenkrads zum Fahrer (nach oben hinten) und die Richtung zu 12 Uhr in seiner Ebene
+fn rad_achse() { return vec(0, math.cos_deg(RAD_NEIGUNG), -math.sin_deg(RAD_NEIGUNG)) }
+fn rad_oben() { return vec(0, math.sin_deg(RAD_NEIGUNG), math.cos_deg(RAD_NEIGUNG)) }
 
 // ---- Die Regeln der Passung (modeltool --pruefen, model.expect_fit): was am Wagen gewollt ineinander steckt, mit der
 // Tiefe, die die Konstruktion festlegt.  Ein Rad: Speichen in Nabe und Felge, die Felge im Eisenband, das Band unter dem
@@ -194,13 +212,14 @@ fn _lampe_an(t, teile, f, name) {
 
 /// eine Sitzbank in rotem Leder: Kasten vom Boden bis unter das Polster, das Polster, die Lehne mit Pfeifen (Wülsten),
 /// nach hinten geneigt.  boden: die Oberseite des Bodens, iw: die halbe Breite zwischen den Innenwänden, vorn: die
-/// Vorderkante des Polsters.  {teile, lehne_hinten} (lehne_hinten: das Kleinste z der Lehne)
-fn sitzbank(boden, iw, vorn, name) {
+/// Vorderkante des Polsters, hoch: so viel höher als die Bank hinten (der Kasten darunter wächst mit).  {teile,
+/// lehne_hinten, lehne_oben, polster, oben} (lehne_hinten: das Kleinste z der Lehne, oben: die Oberseite des Polsters)
+fn sitzbank(boden, iw, vorn, name, hoch = 0) {
   let t = []
   let bw = 2 * (iw - 0.012)     // 12 mm Luft zu den Innenwänden
   let tief = 0.52
   let ph = 0.16
-  let y0 = YR + 0.12            // Unterkante des Polsterkäfigs
+  let y0 = YR + 0.12 + hoch     // Unterkante des Polsterkäfigs
   let hinten = vorn - tief
   // das Polster: die Kanten oben scharf
   let kissen = cage.box(bw, ph, tief, 4, 1, 2).move(0, y0, vorn - tief / 2)
@@ -240,7 +259,21 @@ fn sitzbank(boden, iw, vorn, name) {
   let kz0 = lz - ld * math.cos_deg(12) - 0.005
   let kasten = geom.box(bw, kasten_oben - (boden - 0.01), vorn - 0.02 - kz0).move(0, boden - 0.01, (vorn - 0.02 + kz0) / 2)
   t.push(ht.teil(kasten.uv(1), "lack", "${name} sitzkasten"))
-  return {teile: t, lehne_hinten: lb.min.z, lehne_oben: lb.max.y, polster: kissen.mesh(1)}
+  let oben = _flaeche(k3, [-0.1, y0 + ph / 2, vorn - tief / 2 - 0.05], [0.1, y0 + ph + 0.01, vorn - tief / 2 + 0.05], 1)
+  // (die Vorderseite der Pfeifen: im Bezug der Lehne bei z = lv - 0,012 + pr, um ihre Unterkante 12 Grad geneigt, nach (ly, lz))
+  return {teile: t, lehne_hinten: lb.min.z, lehne_oben: lb.max.y, polster: kissen.mesh(1), oben: oben, lehne: {y: ly, z: lz, vorn: lv - 0.012 + pr, neigung: 12}}
+}
+
+// die Maße des Platzes des Fahrers, die bauen() abfragt (der Boden auf der Fläche der Wanne, die Oberseite des Polsters):
+// fahrerplatz() nach bauen()
+let _platz = {}
+
+/// der Platz des Fahrers nach bauen(): {boden, sitz (die Oberseite des Polsters vorn), lehne {y, z, vorn, neigung} (die
+/// Vorderseite ihrer Pfeifen), rad {mitte, achse, oben, r, rohr}, pedale {z, oben (die Oberseite der Platten in ihrer Mitte),
+/// neigung, x: [die drei Mitten]}}
+fn fahrerplatz() {
+  assert(_platz.get("boden", nil) != nil, "auto: fahrerplatz() erst nach bauen()")
+  return _platz
 }
 
 fn bauen() {
@@ -403,40 +436,51 @@ fn bauen() {
     }
   }
   // ---- die Sitze: Bänke in rotem Leder auf Kästen; hinten bleibt hinter der Lehne Platz für das Verdeck
-  let vorn = sitzbank(boden, iw, 0.21, "vorn")
+  let vorn = sitzbank(boden, iw, 0.21, "vorn", BANK_HOCH)
   for p in vorn.teile { t.push(p) }
   let fond = sitzbank(boden, iw, -0.92, "fond")
   for p in fond.teile { t.push(p) }
   assert(vorn.lehne_hinten > dz0 - 0.15, "auto: die Lehne vorn reicht zu weit in die Tür")
   assert(fond.lehne_hinten > ihinten + 0.03, "auto: die Lehne hinten steckt in der Rückwand")
-  // ---- Lenkrad (rechts) und Säule: die Säule auf der Achse des Rads bis in die Spritzwand
-  let lz = hz0 - 0.33
-  let lx = -0.32
-  let ly = YR + 0.62
-  let lenk = [geom.torus(0.2, 0.018, 32, 8).move(0, -0.018, 0), geom.cylinder(0.03, 0.05, 12)]
+  // ---- Lenkrad (rechts) und Säule: die Säule auf der Achse des Rads bis in die Spritzwand.  (S18) Das Rad sitzt höher und
+  // näher am Fahrer, flacher auf einer steileren Säule (RAD, RAD_NEIGUNG); die vier Speichen über Kreuz zwischen den
+  // Händen bei 9 und 3 Uhr (vorher lagen zwei Speichen genau dort)
+  let lx = RAD[0]
+  let ly = RAD[1]
+  let lz = RAD[2]
+  let lenk = [geom.torus(RAD_R, RAD_ROHR, 32, 8).move(0, -RAD_ROHR, 0), geom.cylinder(0.03, 0.05, 12)]
   // die Speichen von der Nabe bis 8 mm in den Kranz (bis 0.18 endeten sie 2 mm vor ihm)
-  for a in [0, 90, 180, 270] {
-    lenk.push(geom.box(0.19, 0.015, 0.02).move(0.095, -0.0075, 0).rotate_y(a))
+  for a in [45, 135, 225, 315] {
+    lenk.push(geom.box(RAD_R - 0.01, 0.015, 0.02).move((RAD_R - 0.01) / 2, -0.0075, 0).rotate_y(a))
   }
-  let lrad = geom.merge(lenk).rotate_x(-55).move(lx, ly, lz)
+  let lrad = geom.merge(lenk).rotate_x(-RAD_NEIGUNG).move(lx, ly, lz)
   t.push(ht.teil(lrad, "speichen", "lenkrad"))
-  // die Achse des Rads zeigt nach rotate_x(-55) von der Nabe nach oben hinten: (0, cos 55, -sin 55); die Säule läuft
-  // die Gegenrichtung von der Nabe bis 4 cm in die Spritzwand
-  let ad = vec(0, -math.cos_deg(55), math.sin_deg(55))
+  // die Achse des Rads zeigt nach rotate_x(-RAD_NEIGUNG) von der Nabe nach oben hinten (rad_achse); die Säule läuft die
+  // Gegenrichtung von der Nabe bis 4 cm in die Spritzwand
+  let ad = rad_achse() * -1
   let lang = (hz0 - 0.06 - lz) / ad.z
   let saeule = geom.sweep(profile.circle(0.022, 10), [vec(lx, ly, lz), vec(lx, ly, lz) + ad * lang], false, 40)
   t.push(ht.teil(saeule, "lack_schwarz", "lenksaeule"))
   _beruehrt(saeule, sw, "die Lenksäule")
-  // die Pedale vor dem Fahrer: Stiele aus dem Boden, Platten aus Messing
+  // die Pedale vor dem Fahrer: (S18) flache Platten aus Messing unter den Ballen der Füße, vorn hoch (PEDAL_NEIGUNG), auf
+  // kurzen Stielen aus dem Boden (vorher 16 cm hohe Stiele: die Knie kamen in den Kranz)
   let ped = []
   for x in [lx - 0.1, lx, lx + 0.1] {
-    let st = geom.cylinder(0.01, 0.16, 8).rotate_x(25).move(x, boden - 0.01, wz0 - 0.2)
+    let platte = _an(geom.box(0.06, 0.012, 0.09).rotate_x(-PEDAL_NEIGUNG), [0.5, 0, 0.5], [x, boden + 0.042, PEDAL_Z])
+    let pb = platte.bounds()
+    // der Stiel vom Boden (1 cm in ihm) bis 4 mm in die Platte, unter ihrer Mitte
+    let st = geom.cylinder(0.01, pb.min.y + 0.004 + 0.015 - (boden - 0.01), 8).move(x, boden - 0.01, PEDAL_Z)
     ped.push(st)
-    let sb = st.bounds()
-    ped.push(_an(geom.box(0.06, 0.012, 0.08).rotate_x(25), [0.5, 0.5, 0.5], [x, sb.max.y, sb.max.z - 0.01]))
+    ped.push(platte)
   }
   let pm = geom.merge(ped)
   t.push(ht.teil(pm, "messing", "pedale"))
+  let pob = ped[1].bounds()
+  _platz["boden"] = boden
+  _platz["sitz"] = vorn.oben
+  _platz["lehne"] = vorn.lehne
+  _platz["rad"] = {mitte: vec(lx, ly, lz), achse: rad_achse(), oben: rad_oben(), r: RAD_R, rohr: RAD_ROHR}
+  _platz["pedale"] = {z: PEDAL_Z, oben: (pob.min.y + pob.max.y) / 2 + 0.006 / math.cos_deg(PEDAL_NEIGUNG), neigung: PEDAL_NEIGUNG, x: [lx - 0.1, lx, lx + 0.1]}
   // ---- Kotflügel und Trittbretter: ein Profil (flach mit umgebogener Kante) entlang eines Bogens über dem Rad
   // (die äußersten Punkte bei ±KF: die Innenkante liegt so 3 mm neben der Karosserie)
   let kprofil = [[-KF + 0.01, -0.035], [-KF + 0.02, 0.0], [KF - 0.02, 0.0], [KF - 0.01, -0.035], [KF, -0.03], [KF - 0.01, 0.015], [KF - 0.03, 0.03], [-KF + 0.03, 0.03], [-KF + 0.01, 0.015], [-KF, -0.03]]
@@ -503,8 +547,12 @@ fn bauen() {
   let bock = _an(geom.box(0.06, 0.1, 0.2).bevel(0.008, 1), [0.5, 0, 0.5], [bx, boden - 0.01, 0.4])
   hebel.push(bock)
   let bt = bock.bounds().max.y
-  let knauf_y = rand - 0.06
-  for h in [{zp: 0.44, w: 8}, {zp: 0.36, w: 14}] {
+  // (S18: mit der Bank 15 cm höher, sonst lägen die Knäufe auf der Höhe des Polsters statt der Hand)
+  let knauf_y = rand - 0.06 + BANK_HOCH
+  for h0 in [{zp: 0.44, w: 8}, {zp: 0.36, w: 14}] {
+    // (die Neigung so, dass die Knäufe vor der Bank bleiben, wo sie vor S18 waren: die Hebel sind 15 cm länger)
+    let kz = h0.zp - (rand - 0.06 - (bt - 0.03)) * math.tan_deg(h0.w)
+    let h = {zp: h0.zp, w: math.atan((h0.zp - kz) / (knauf_y - (bt - 0.03))) * 180 / math.pi}
     let hl = (knauf_y - (bt - 0.03)) / math.cos_deg(h.w)
     hebel.push(geom.cylinder(0.012, hl, 8).rotate_x(-h.w).move(bx, bt - 0.03, h.zp))
     hebel.push(_an(geom.sphere(0.026, 12), [0.5, 0.5, 0.5], [bx, knauf_y, h.zp - hl * math.sin_deg(h.w)]))
@@ -572,7 +620,10 @@ fn bauen() {
   let tz = kz - 0.06 - 0.14                   // der schmale Anfang des Trichters: er endet vorn an der Rückseite des Kühlers
   let rx = -(hb + 0.014)
   let horn = [[-(swb - 0.015), hy, hz0 - 0.05], [-(swb + 0.045), hy, hz0 - 0.05], [-(swb + 0.045), hy, hz0 + 0.06], [-(swb - 0.1), hy, hz0 + 0.14], [rx, hy, hz0 + 0.26], [rx, hy, tz - 0.06], [-(hb + 0.07), hy, tz + 0.01]]
-  t.push(ht.teil(geom.merge(geom.sweep(profile.circle(0.014, 10), innen, false, 50), geom.sweep(profile.circle(0.014, 10), horn, false, 50)), "messing", "hupe rohr"))
+  // (zwei Stücke desselben Namens: das Rohr an der Säule und das außen an der Haube; in einem lag ihre Box, seit das Rad
+  // näher am Fahrer sitzt, im Schwenkbereich der Tür vorn rechts)
+  t.push(ht.teil(geom.sweep(profile.circle(0.014, 10), innen, false, 50), "messing", "hupe rohr"))
+  t.push(ht.teil(geom.sweep(profile.circle(0.014, 10), horn, false, 50), "messing", "hupe rohr"))
   let trichter = _an(geom.cone(0.07, 0.14, 20, 0.016).rotate_x(-90), [1, 0.5, 0], [-hb, hy, tz])
   t.push(ht.teil(trichter, "messing", "hupe trichter"))
   // ---- das Verdeck, hinten zusammengelegt: das Tuch als weicher Wulst auf dem Rand der Wanne hinter der Lehne, die

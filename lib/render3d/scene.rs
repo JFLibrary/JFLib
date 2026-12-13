@@ -620,6 +620,8 @@ pub struct Scene {
     /// (GAME2 wave 4b) the detail levels' cross-fade: the band above a threshold over which an instance fades from the finer
     /// level into the coarser one (a share of the threshold; 0: none, the levels switch at their thresholds)
     lod_fade: f32,
+    /// (GAME2 before wave 5, S31) the detail levels see every instance this much its size (set_lod_bias; 1: as it is)
+    lod_bias: f32,
     /// (GAME2 wave 4b) the cascades leave out casters whose shadow cannot fall into the camera's view (set_shadow_casters)
     casters: bool,
     /// (G5c) one per cascade of the sun, made when shadows want them
@@ -914,6 +916,7 @@ impl Scene {
             hidden_fresh: true,
             occlusion: true,
             lod_fade: 0.0,
+            lod_bias: 1.0,
             casters: false,
             cascades: Vec::new(),
             frames,
@@ -1339,6 +1342,19 @@ impl Scene {
     /// (GAME2 wave 4b) the band of the detail levels' cross-fade (0: none)
     pub fn lod_fade(&self) -> f32 {
         self.lod_fade
+    }
+
+    /// (GAME2 before wave 5, S31) the detail levels take an instance's projected size times `k` (finite, above 0; else 1):
+    /// below 1 every level comes nearer by 1 / k, as if its error were 1 / k pixels where it was baked for one (a world baked
+    /// for an error of a pixel, modeltool --stufen, at 0.5: two pixels, fewer triangles); above 1 farther.  The cascades take
+    /// the camera's levels as before, the cross-fade its band of the biased size.  1 (the default): every picture as before
+    pub fn set_lod_bias(&mut self, k: f32) {
+        self.lod_bias = if k.is_finite() && k > 0.0 { k } else { 1.0 };
+    }
+
+    /// (S31) the detail levels' bias (1: none)
+    pub fn lod_bias(&self) -> f32 {
+        self.lod_bias
     }
 
     /// (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see
@@ -2242,6 +2258,10 @@ impl Scene {
         // (GAME2 wave 4b) the cross-fade's band (the camera's views only: the cascades take the levels without it)
         if self.fading() {
             view[57] = self.lod_fade;
+        }
+        // ((S31) the levels' bias: the size every view's levels compute (view.lod.w, fy or the orthographic scale) scaled)
+        if self.lod_bias != 1.0 {
+            view[51] *= self.lod_bias;
         }
         let lod = [view[48], view[49], view[50], view[51]];
         // (GAME2 wave 4b) the casters' test: the swept view's planes, per cascade the reach of its filters (in its texels: the

@@ -9,12 +9,14 @@
 //                 found among the cell's instances (by orte.jfs' box of the leaves) and turned about their hinges, the
 //                 workshop's furniture and its lamps, the figure and the people skinned on the GPU (lib/anim's pose of
 //                 gang.rs; the people's vests in their own colour), the car (its body with the chassis, each wheel by the
-//                 vehicle's wheel placement), a ground plate beyond the quarter
+//                 vehicle's wheel placement, the steering wheel turned about its axis), while driving the figure seated at
+//                 the wheel (S18: game2_core fahrer.rs, its hands following the rim), a ground plate beyond the quarter
 //   zellen_laden  every cell's collision at once into a Simulation (the tests, the pictures)
 //
 // The model's frames: the car's glTF looks along +z with its origin on the ground between the axles, the chassis of
 // lib/physics along -z with its centre AUTO_HOCH above the ground: the body is chassis * T(0, -AUTO_HOCH, 0) * R_y(180);
-// a wheel's mesh (its hub at h in the model, the axle along x) is wheel * R_y(180) * T(-h).
+// a wheel's mesh (its hub at h in the model, the axle along x) is wheel * R_y(180) * T(-h); the steering wheel is body *
+// T(c) * R(axis, turn) * T(-c) about its centre c (fahrer.jfs), the seated figure body * T(the root's place in the car).
 
 use alloc::format;
 use alloc::string::String;
@@ -27,6 +29,7 @@ use game::camera::View;
 use game::cellfile::{cell_path, CellData};
 use game::cells::{Cell, CellEvent, CellId, Grid, Origin, StreamParams, Streamer};
 use game::Loading;
+use game2_core::fahrer::{Fahrer, FahrerDaten};
 use game2_core::gang::{Gang, GangDaten, Gangwerk};
 use game2_core::orte::Orte;
 use game2_core::spiel::{AUTO_HOCH, RAD_ACHSE, RAD_RADIUS, RAD_SPUR};
@@ -41,11 +44,12 @@ use render3d::{Antialias, AutoExposure, Grade, Instance, InstanceId, Light, Lut,
 use crate::welt::{Innen, Welt};
 
 /// every cell of the world's pack read, decoded and its collision put into the simulation without the door's leaves ->
-/// the triangles taken out
+/// the triangles taken out.  (Before wave 5, S22: in a world of the whole town the cells around the quarter, where the
+/// play goes: Welt::zellen_im_viertel; in the quarter's world that is each of its cells)
 pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, String> {
     let ohne = [o.werkstatt.tuer_kasten()];
     let mut zk = Zellkoerper::neu();
-    for pc in &w.pack.cells {
+    for pc in w.zellen_im_viertel(o) {
         let p = format!("{}/{}", w.zellen(), cell_path(pc.id));
         let t0 = plat::time_us();
         let b = plat::read_file(&p).ok_or_else(|| format!("{p} fehlt"))?;
@@ -79,9 +83,59 @@ pub fn laden() -> Loading {
     }
 }
 
-/// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
-fn sofort() -> bool {
-    !matches!(laden(), Loading::Background)
+/// (after wave 4, the frame times) at most about this many bytes of textures go up a frame while cells stream in (CellScene's
+/// budget of wave 4b; one texture always goes): the window's frames while the quarter loads around the figure.  1.5 MB is
+/// about one texture of 1024 texels in BC7 with its levels; wave 4b measured its worst frame over the style sample 51.2 ms
+/// without, 5.8 to 15.6 ms with it and the arrays reserved (game2 --bench, "Laden", measures it here)
+pub const TEXTUR_BUDGET: u64 = 1_500_000;
+
+/// (S19) the ambient occlusion at half resolution; `--ao-voll` draws it at full resolution as until S19 (game2 --bench and
+/// --bilder before and after; --bench-teil vergleich compares both in one run)
+pub fn ao_halb() -> bool {
+    !crate::flag("--ao-voll")
+}
+
+/// (before wave 5, S22) at most about this many bytes of meshes go up a frame (CellScene::set_mesh_bytes_per_update; one mesh
+/// always goes): a dense cell of the town is up to 160 MB of vertices and indices, which took 107 to 770 ms in one frame; a
+/// MB costs 0.6 to 0.8 ms, so 4 MB about 3 ms, and such a cell is up in 40 frames (flights over the town, before wave 5);
+/// with the textures' budget (Szene::budget)
+pub const MESH_BUDGET: u64 = 4_000_000;
+
+/// (before wave 5, S22) the renderer's mesh pools get room for this many of the world's largest cells first (the streamer
+/// held up to 28 cells of the whole town at once, loading within 260 m and dropping beyond 380 m; the quarter has 4)
+pub const ZELLEN_RESERVIERT: usize = 28;
+
+/// (before wave 5, S31) a cell that failed to load (its file not readable at the moment: plat::read_file gives None when the
+/// memory for it is not there) is read again this many updates (frames) later, about a second
+pub const WIEDERHOLEN: u32 = 60;
+
+/// (S31) the band of the levels' cross-fade (Scene::set_lod_fade; modeltool's comparisons took 0.15): a world with levels
+/// (welt.py --stadt) changes them in the dither of wave 4b, not at once
+pub const STUFEN_BAND: f32 = 0.15;
+
+/// (S31) the detail levels' bias (Scene::set_lod_bias): the levels are baked for an error of a pixel at a mesh's nearest point
+/// (modeltool --stufen); `--stufen-faktor K` takes K instead (0.5: two pixels, the measurement compares)
+pub const STUFEN_FAKTOR: f32 = 1.0;
+
+/// (S31) the cross-fade's band: `--stufen-band B` instead of STUFEN_BAND (0: the levels switch at once; the measurement
+/// compares)
+pub fn stufen_band() -> f32 {
+    crate::arg("--stufen-band").and_then(|v| v.parse::<f32>().ok()).filter(|k| k.is_finite() && *k >= 0.0).unwrap_or(STUFEN_BAND)
+}
+
+/// (S31) `--ohne-stufen`: a world with levels of detail drawn without them (the measurement compares)
+pub fn stufen_an(welt: &Welt) -> bool {
+    welt.stufen && !crate::flag("--ohne-stufen")
+}
+
+pub fn stufen_faktor() -> f32 {
+    crate::arg("--stufen-faktor").and_then(|v| v.parse::<f32>().ok()).filter(|k| k.is_finite() && *k > 0.0).unwrap_or(STUFEN_FAKTOR)
+}
+
+/// (S31) the CPU's copies of the cells' textures and meshes go once they are on the GPU (CellScene::set_free_uploaded,
+/// release_meshes); `--behalten` keeps them as until S31 (the measurement compares)
+pub fn freigeben() -> bool {
+    !crate::flag("--behalten")
 }
 
 /// the time of day
@@ -137,11 +191,16 @@ fn norm(v: [f64; 3]) -> [f64; 3] {
 }
 
 /// the picture of style 1 at the GPU's Quality: sun with soft shadows over the cascades, sky light, ambient occlusion,
-/// HDR with automatic exposure, bloom, a gentle grade, FXAA
+/// HDR with automatic exposure, bloom, a gentle grade, FXAA.  (After wave 4, the frame times) the cascades test their casters
+/// against the view swept toward the sun (wave 4b, Scene::set_shadow_casters: exact, the same picture; game2 --bench
+/// --bench-teil vergleich measures it on the scripted play).  (S19, before wave 5) the ambient occlusion at half resolution
+/// (AoSettings::half: the scripted play's GPU 5.24 -> 4.36 ms in the median, 6.71 -> 5.78 in the 95th percentile on the RTX
+/// 2070 SUPER; in the pictures a little softer only along thin bars, window sashes); the four cascades stay
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     s.set_sun(&Sun { direction: norm(l.sonne), color: l.farbe, ambient: [0.0; 3] });
     let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
     s.set_shadows(Some(&Shadows { distance: 60.0, split: 0.75, reach: 120.0, ..base }))?;
+    s.set_shadow_casters(true);
     let mut sl = SkyLight::new(l.himmel, l.boden);
     sl.glow = l.glanz;
     s.set_sky_light(Some(&sl))?;
@@ -149,6 +208,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     let ao = q.ao.map(|mut a| {
         a.radius = 1.2;
         a.strength = 1.3;
+        a.half = ao_halb();
         a
     });
     s.set_ao(ao.as_ref())?;
@@ -189,11 +249,15 @@ pub struct Bild {
     pub ansicht: View,
     /// the vertical field of view (radians)
     pub fov: f64,
-    /// the figure (None while it drives)
+    /// the figure (None while it drives, and while the camera's eye is so near it that it would look into it)
     pub figur: Option<Figurbild>,
     pub leute: Vec<Figurbild>,
     pub auto: Iso,
     pub raeder: [Iso; 4],
+    /// (S18) the figure sits at the wheel (it drives)
+    pub faehrt: bool,
+    /// the steering wheel's turn: -1 full right .. 1 full left (game2_core spiel.rs: Wagen::lenkrad)
+    pub lenkrad: f64,
     pub tuer: f64,
     pub zeit: Tageszeit,
 }
@@ -209,6 +273,8 @@ impl Bild {
             leute: o.leute.iter().map(|p| Figurbild { ort: p.ort.ort, gier: p.ort.gier, gang: Gangwerk::default() }).collect(),
             auto: a,
             raeder: [a; 4],
+            faehrt: false,
+            lenkrad: 0.0,
             tuer: 0.0,
             zeit: Tageszeit::Morgen,
         }
@@ -225,6 +291,7 @@ pub struct Moment {
     pub hoch: Vec3,
     pub auto: Iso,
     pub raeder: [Iso; 4],
+    pub lenkrad: f64,
     pub tuer: f64,
 }
 
@@ -240,7 +307,7 @@ impl Moment {
                 }
             }
         }
-        Moment { figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, tuer: s.tuer.auf }
+        Moment { figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf }
     }
 }
 
@@ -255,7 +322,9 @@ impl Bild {
         let fwd = a.blick.lerp(b.blick, k).normalize_or_zero();
         self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: b.hoch };
         let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
-        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
+        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
+        self.faehrt = s.modus == game2_core::spiel::Modus::ImAuto;
+        self.lenkrad = a.lenkrad + (b.lenkrad - a.lenkrad) * k;
         for (i, p) in s.leute.iter().enumerate() {
             if let (Some(g), Some(fb)) = (leute.get(i), self.leute.get_mut(i)) {
                 *fb = Figurbild { ort: p.ort, gier: p.gier, gang: *g };
@@ -277,6 +346,12 @@ pub struct Stats {
     pub waiting: u32,
     /// the door's leaves found in its cell
     pub tuer_teile: u32,
+    /// the last frame: textures and cells put up, their triangles (CellScene's updates of that frame added up)
+    pub textures_up: u32,
+    pub cells_up: u32,
+    pub triangles_up: u64,
+    /// (before wave 5, S31) the bytes of meshes the CPU let go so far (CellScene::release_meshes)
+    pub freigegeben: u64,
 }
 
 /// one skinned figure on the GPU with its pose
@@ -291,6 +366,9 @@ struct Figur3 {
 struct AutoTeil {
     inst: InstanceId,
     rad: Option<usize>,
+    /// (S18) the steering wheel: turned about its centre by the wheel's turn (lokal is then its node's placement in the
+    /// model)
+    lenkrad: bool,
     lokal: Iso,
     /// its scale in the model
     skala: [f32; 3],
@@ -300,6 +378,8 @@ struct AutoTeil {
 struct Figuren {
     rig: Rig,
     gang: Gang,
+    /// (S18) the seated poses at the wheel
+    fahrer: Fahrer,
     spieler: Figur3,
     leute: Vec<Figur3>,
 }
@@ -314,6 +394,9 @@ struct Gpu {
     /// the door's leaves among the cell's instances: instance, leaf, its placement shut
     tuer: Vec<(InstanceId, usize, Transform)>,
     tuer_zelle: CellId,
+    /// ((before wave 5, S22) the first instance of the door's cell when the leaves were found: another one, the cell went
+    /// and came again)
+    tuer_von: Option<InstanceId>,
     figuren: Option<Figuren>,
     /// the replica: boxes for the figure and the people
     platzhalter: Option<(InstanceId, Vec<InstanceId>)>,
@@ -334,11 +417,25 @@ pub struct Szene {
     pub stats: Stats,
     innen: Option<Innen>,
     gd: GangDaten,
+    /// (S18) the figure at the wheel: fahrer.jfs
+    fd: FahrerDaten,
     /// the gait's clips without a skeleton: their lengths, speeds and strides (what a Gangwerk steps by)
     takt: Gang,
+    /// how cells and textures load (laden(): threads in the window, in frames offscreen and in scripts)
+    laden: Loading,
+    /// the cells' textures go up within TEXTUR_BUDGET a frame ((before wave 5) their meshes within MESH_BUDGET) and the
+    /// renderer's arrays are reserved for all of them first
+    /// (false: as in wave 4a, every texture that is ready at once, the arrays growing as they come; game2 --bench compares)
+    pub budget: bool,
     gpu: Option<Gpu>,
     /// the last error of the GPU's side (the window shows it)
     pub fehler: Option<String>,
+}
+
+/// the car model's frame in the chassis' (front +z, the origin on the ground between the axles; the chassis looks along -z
+/// with its centre AUTO_HOCH above the ground)
+pub fn auto_koerper() -> Iso {
+    Iso::new(Vec3::new(0.0, -AUTO_HOCH, 0.0), Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI))
 }
 
 /// an Iso as render3d's Transform with a scale
@@ -430,11 +527,23 @@ impl Szene {
     /// the scene of the baked world, or (None) of the replica with its boxes (static bodies of a Simulation in the layer
     /// EBENE_WELT: welt::nachbau)
     pub fn neu(welt: Option<Arc<Welt>>, orte: Arc<Orte>, nachbau: Option<&Simulation>) -> Result<Szene, String> {
+        Szene::mit_laden(welt, orte, nachbau, laden())
+    }
+
+    /// the same with a way of loading of its own (game2 --bench: the window's threads offscreen)
+    pub fn mit_laden(welt: Option<Arc<Welt>>, orte: Arc<Orte>, nachbau: Option<&Simulation>, laden: Loading) -> Result<Szene, String> {
         let gd = GangDaten::eingebaut()?;
+        let fd = FahrerDaten::eingebaut()?;
         let (innen, streamer) = match &welt {
             Some(w) => {
                 let params = StreamParams { load_radius: 260.0, unload_radius: 380.0, ..StreamParams::default() };
-                (Some(Innen::aus(&w.werkstatt, &orte)?), Some(Streamer::new(&w.pack, &w.zellen(), params, laden())))
+                let mut st = Streamer::new(&w.pack, &w.zellen(), params, laden);
+                // ((before wave 5, S22) a dense cell's data freed on a worker, not in the frame that drops it: 35 ms)
+                st.set_drop_off_thread(true);
+                // ((S31) a cell whose file could not be read for a moment comes a second later, not only once it was out of
+                // reach: a flight over the town lost every dense cell of its pass so)
+                st.set_retry_failed(WIEDERHOLEN);
+                (Some(Innen::aus(&w.werkstatt, &orte)?), Some(st))
             }
             None => (None, None),
         };
@@ -449,7 +558,12 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), bild, stats: Stats::default(), innen, gd, takt, gpu: None, fehler: None })
+        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, gpu: None, fehler: None })
+    }
+
+    /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
+    fn sofort(&self) -> bool {
+        !matches!(self.laden, Loading::Background)
     }
 
     /// the gait for stepping a Gangwerk
@@ -476,6 +590,20 @@ impl Szene {
         self.streamer.as_ref().is_none_or(|s| s.ready_around(fokus, r))
     }
 
+    /// (before wave 5, S22) the cells the streamer holds around the focus (in the quarter's world its four, in the whole town
+    /// those within the load radius)
+    pub fn zellen_geladen(&self) -> u32 {
+        self.streamer.as_ref().map_or(0, |s| s.live().len() as u32)
+    }
+
+    /// (S22) everything the streamer wants around the focus is in the scene: nothing loading or waiting, the cells within
+    /// 200 m shown, every live cell in the scene (the pictures, the tests, the measurement wait for it)
+    pub fn alles_da(&self, fokus: Vec3) -> bool {
+        let Some(st) = self.streamer.as_ref() else { return true };
+        let s = st.stats();
+        s.loading == 0 && s.ready == 0 && s.live > 0 && self.stats.waiting == 0 && self.stats.cells >= s.live && st.ready_around(fokus, 200.0)
+    }
+
     /// the door's cell (where the leaves' instances are)
     fn tuer_zelle(&self) -> CellId {
         let (lo, hi) = self.orte.werkstatt.kasten_welt(&self.orte.werkstatt.tuer.kasten);
@@ -491,11 +619,18 @@ impl Szene {
         let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
         let q = Quality::of(dev);
         let w = &self.orte.werkstatt;
-        // the ground beyond the quarter: a plate 30 cm under the pavement, 1.2 km around the quarter's middle
-        let boden = [[-600.0f32, -0.3, -600.0], [600.0, -0.3, -600.0], [600.0, -0.3, 600.0], [-600.0, -0.3, 600.0]];
+        // the ground beyond the quarter: a plate 30 cm under the pavement, 1.2 km around the quarter's middle ((before wave 5,
+        // S22) in a world of the whole town 600 m beyond what its cells hold)
+        let (gr, hx, hz) = match self.welt.as_ref().filter(|w| w.ganze_stadt(&self.orte)) {
+            Some(w) => {
+                let a = w.ausdehnung();
+                (a, (0.5 * (a[2] - a[0]) + 600.0) as f32, (0.5 * (a[3] - a[1]) + 600.0) as f32)
+            }
+            None => (self.orte.grenze, 600.0f32, 600.0f32),
+        };
+        let boden = [[-hx, -0.3, -hz], [hx, -0.3, -hz], [hx, -0.3, hz], [-hx, -0.3, hz]];
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
-        let gr = self.orte.grenze;
         s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
         let Some(welt) = self.welt.clone() else {
             // the replica: its boxes, the figure, the people and the car as boxes
@@ -514,11 +649,30 @@ impl Szene {
             for _ in &self.orte.leute {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
-            let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None });
+            let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
+            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None });
         };
         // the cells: every live one again (a new device)
-        let mut cells = CellScene::new(&welt.pack, &welt.zellen(), laden(), &r);
+        let mut cells = CellScene::new(&welt.pack, &welt.zellen(), self.laden, &r);
+        // ((before wave 5, S22) the textures' files no cell needs freed on a worker)
+        cells.set_drop_off_thread(true);
+        // ((S31) the CPU's copies go once on the GPU; a world with levels of detail draws them, cross-faded)
+        cells.set_free_uploaded(freigeben());
+        if stufen_an(&welt) {
+            cells.set_lods(true);
+            s.set_lod_fade(stufen_band());
+            s.set_lod_bias(stufen_faktor());
+        }
+        if self.budget {
+            // (the arrays at their full size at once instead of doubled and copied while the cells come; the bake's size)
+            cells.set_bytes_per_update(TEXTUR_BUDGET);
+            cells.set_mesh_bytes_per_update(MESH_BUDGET);
+            // ((before wave 5, S22) the whole town has 361 textures, 505 MB in BC7: room for all of them too)
+            cells.reserve_textures(&mut r, welt.tex).map_err(|x| e("Texturen", x))?;
+            // ((S22) and room in the mesh pools for as many cells as the streamer holds at most (a doubling of a pool copies
+            // all of it: 0.7 s at 1 GB); a device that refuses that much grows its pools as before)
+            let _ = cells.reserve_meshes(&mut r, ZELLEN_RESERVIERT);
+        }
         if let Some(st) = &self.streamer {
             for id in st.live() {
                 if let Some(c) = st.cell(id) {
@@ -541,6 +695,7 @@ impl Szene {
         let skins = render3d::gltf::upload_skins(&mut r, fdoc, &fimp, None).map_err(|x| e("Figur", x))?;
         let rig = Rig::from_skin(fdoc, 0).map_err(|x| format!("Figur: {x:?}"))?;
         let gang = Gang::neu(&self.gd, &rig.skeleton)?;
+        let fahrer = Fahrer::neu(&self.fd, &rig.skeleton)?;
         let bones = skin_bones(&rig, &fdoc.skins[0]);
         let ib = fdoc.skins[0].inverse_bind.clone();
         let mut parts: Vec<(usize, SkinnedPart)> = Vec::new();
@@ -576,26 +731,28 @@ impl Szene {
             }
             leute.push(neu_figur(&mut r, &mut s, ps)?);
         }
-        let figuren = Figuren { rig, gang, spieler, leute };
+        let figuren = Figuren { rig, gang, fahrer, spieler, leute };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
         let adoc = &welt.auto;
         let aimp = render3d::gltf::upload(&mut r, adoc, None).map_err(|x| e("Auto", x))?;
         let dreh = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
-        let koerper = Iso::new(Vec3::new(0.0, -AUTO_HOCH, 0.0), dreh);
+        let koerper = auto_koerper();
         let mut auto = Vec::new();
         for (i, inst) in adoc.instances(None).iter().zip(&aimp.instances) {
             let name = &adoc.nodes[i.node].name;
             let rad = ["vl", "vr", "hl", "hr"].iter().position(|k| name.ends_with(&format!(" {k}")) && ["reifen", "reifenband", "felge", "speichen", "nabe"].iter().any(|p| name.starts_with(p)));
             let (m, skala) = zerlegen(&i.world);
+            let lenkrad = name == "lenkrad";
             let lokal = match rad {
                 Some(k) => {
                     let (x, z) = ([RAD_SPUR, -RAD_SPUR, RAD_SPUR, -RAD_SPUR][k], [RAD_ACHSE, RAD_ACHSE, -RAD_ACHSE, -RAD_ACHSE][k]);
                     Iso::new(Vec3::ZERO, dreh).mul(&Iso::at(Vec3::new(-x, -RAD_RADIUS, -z))).mul(&m)
                 }
+                None if lenkrad => m,
                 None => koerper.mul(&m),
             };
             let id = s.add(Instance { mesh: inst.mesh, material: inst.material, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?;
-            auto.push(AutoTeil { inst: id, rad, lokal, skala });
+            auto.push(AutoTeil { inst: id, rad, lenkrad, lokal, skala });
         }
         // the lamps of the workshop
         if let Some(innen) = &self.innen {
@@ -603,11 +760,12 @@ impl Szene {
             s.set_lights(&lights).map_err(|x| e("Licht", x))?;
         }
         let origin = Origin::default();
-        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), figuren: Some(figuren), platzhalter: None, auto, zeit: None })
+        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None })
     }
 
     /// everything into the scene for a frame of w x h
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
+        let sofort = self.sofort();
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
         // the cells
         if let (Some(cells), Some(st)) = (g.cells.as_mut(), self.streamer.as_ref()) {
@@ -615,24 +773,36 @@ impl Szene {
                 cells.apply(&ev, st, &mut g.r, &mut g.s)?;
             }
             let mut cs = cells.update(st, &mut g.r, &mut g.s)?;
+            let (mut tex, mut zellen, mut dreiecke) = (cs.textures_up, cs.cells_up, cs.triangles_up);
             // (a script's headless run draws only for its shots, offscreen pictures want everything: there the cells that
             // wait for textures come in at once)
             let mut n = 0;
-            while cs.waiting > 0 && sofort() && n < 400 {
+            while cs.waiting > 0 && sofort && n < 400 {
                 cs = cells.update(st, &mut g.r, &mut g.s)?;
+                tex += cs.textures_up;
+                zellen += cs.cells_up;
+                dreiecke += cs.triangles_up;
                 n += 1;
             }
             self.stats.cells = cs.shown;
             self.stats.waiting = cs.waiting;
+            (self.stats.textures_up, self.stats.cells_up, self.stats.triangles_up) = (tex, zellen, dreiecke);
         }
         // the light of the time of day
         if g.zeit != Some(self.bild.zeit) {
             einstellen(&mut g.s, &g.q, &licht(self.bild.zeit))?;
             g.zeit = Some(self.bild.zeit);
         }
-        // the door's leaves: found once their cell is in the scene
+        // the door's leaves: found once their cell is in the scene ((before wave 5, S22) in the whole town the cell goes when
+        // the figure is far away, and its instances with it: then they are found again when it comes back)
         let gezeigt = g.cells.as_ref().is_some_and(|c| c.is_shown(g.tuer_zelle));
-        if g.tuer.is_empty() && gezeigt {
+        let erste = g.cells.as_ref().and_then(|c| c.instances(g.tuer_zelle).first().copied());
+        if !g.tuer.is_empty() && (!gezeigt || erste != g.tuer_von) {
+            g.tuer.clear();
+            self.stats.tuer_teile = 0;
+        }
+        // ((S31) once per showing of the cell, found or not: the search may read the cell's file)
+        if g.tuer.is_empty() && gezeigt && erste != g.tuer_von {
             if let (Some(c), Some(cells)) = (self.streamer.as_ref().and_then(|st| st.cell(g.tuer_zelle)), g.cells.as_ref()) {
                 let ws = &self.orte.werkstatt;
                 let kasten = ws.tuer_kasten();
@@ -640,8 +810,16 @@ impl Szene {
                 let o = Vec3::from(c.data.origin());
                 let ids = cells.instances(g.tuer_zelle);
                 let mitte = 0.5 * (ws.tuer.fluegel[0].angel[0] + ws.tuer.fluegel[1].angel[0]);
+                // ((S31) the streamer's copy of the meshes went (release_meshes) and the cell came into a new scene (a new
+                // device): its file once more for the leaves)
+                let kopie = if c.meshes_released() {
+                    self.welt.as_ref().and_then(|w| plat::read_file(&format!("{}/{}", w.zellen(), cell_path(g.tuer_zelle)))).and_then(|b| CellData::decode(&b).ok()).map(|d| d.meshes)
+                } else {
+                    None
+                };
+                let meshes = kopie.as_deref().unwrap_or(&c.data.meshes[..]);
                 for (k, inst) in c.data.instances.iter().enumerate() {
-                    let Some(m) = c.data.meshes.get(inst.mesh as usize) else { continue };
+                    let Some(m) = meshes.get(inst.mesh as usize) else { continue };
                     // a part of the leaves: every corner of its mesh, placed, in the box of the house's frame (first the
                     // boxes around both in the town, to pass most of the cell's instances by quickly)
                     let rot = Quat::new(inst.rot[0] as f64, inst.rot[1] as f64, inst.rot[2] as f64, inst.rot[3] as f64);
@@ -667,7 +845,12 @@ impl Szene {
                     }
                 }
                 self.stats.tuer_teile = g.tuer.len() as u32;
+                g.tuer_von = erste;
             }
+        }
+        // ((S31) the meshes of the cells just put up leave the CPU, now that the door's leaves are found among them)
+        if let (Some(cells), Some(st)) = (g.cells.as_mut(), self.streamer.as_mut()) {
+            self.stats.freigegeben += cells.release_meshes(st);
         }
         for (id, fl, t0) in &g.tuer {
             let (angel, q) = game2_core::spiel::fluegel_drehung(&self.orte, *fl, self.bild.tuer);
@@ -689,8 +872,17 @@ impl Szene {
             };
             match &self.bild.figur {
                 Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
+                None if self.bild.faehrt => {
+                    // (S18) driving: the figure sits at the wheel, its hands where the steering wheel's turn puts them
+                    let f = &mut fg.spieler;
+                    fg.fahrer.pose(sk, self.bild.lenkrad * self.fd.bereich().1, &mut f.pose);
+                    sk.model(&f.pose, &mut f.model);
+                    let place = self.bild.auto.mul(&auto_koerper()).mul(&Iso::at(self.fd.wurzel));
+                    let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
+                    f.fig.update(&mut g.s, &place, &f.model)?;
+                }
                 None => {
-                    // (driving: the figure is put away under the ground)
+                    // (the camera's eye too near: the figure is put away under the ground)
                     let fb = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
                     setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
                 }
@@ -709,10 +901,14 @@ impl Szene {
                 kiste(&mut g.s, *id, Some(fb))?;
             }
         }
-        // the car
+        // the car (the steering wheel turned about its centre by the wheel's turn)
+        let koerper = auto_koerper();
+        let c = self.fd.lenkrad_mitte;
+        let lenk = Iso::at(c).mul(&Iso::new(Vec3::ZERO, self.fd.lenkrad_drehung(self.bild.lenkrad * self.fd.bereich().1))).mul(&Iso::at(-c));
         for t in &g.auto {
             let welt = match t.rad {
                 Some(k) => self.bild.raeder[k].mul(&t.lokal),
+                None if t.lenkrad => self.bild.auto.mul(&koerper).mul(&lenk).mul(&t.lokal),
                 None => self.bild.auto.mul(&t.lokal),
             };
             g.s.set_transform(t.inst, &transform(&welt, t.skala))?;
@@ -756,6 +952,21 @@ impl Szene {
     /// instances, triangles drawn (for the HUD of the measurement)
     pub fn instanzen(&self) -> u32 {
         self.gpu.as_ref().map_or(0, |g| g.s.len())
+    }
+
+    /// (S31, the measurement) a cell is in the scene
+    pub fn gezeigt(&self, id: CellId) -> bool {
+        self.gpu.as_ref().and_then(|g| g.cells.as_ref()).is_some_and(|c| c.is_shown(id))
+    }
+
+    /// (S31, the measurement) bytes on the GPU: the textures' arrays, the meshes' pools in use (vertices 32 bytes, indices 2 or
+    /// 4) and their room
+    pub fn gpu_speicher(&self) -> (u64, u64, u64) {
+        let Some(g) = &self.gpu else { return (0, 0, 0) };
+        let p = g.r.pool_use();
+        let b = |k: usize, e: u64| (p[k].0 as u64 * e, p[k].1 as u64 * e);
+        let (v, i16, i32) = (b(0, 32), b(1, 2), b(2, 4));
+        (g.r.texture_bytes(), v.0 + i16.0 + i32.0, v.1 + i16.1 + i32.1)
     }
 }
 

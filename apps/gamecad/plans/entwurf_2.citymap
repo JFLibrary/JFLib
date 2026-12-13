@@ -1,7 +1,7 @@
-citymap 1
+citymap 2
 name "Entwurf 2"
 world -1536.00 -1536.00 1536.00 1536.00
-next 1456
+next 1458
 
 street 2
   name "Westwall"
@@ -18785,6 +18785,14 @@ green 134
   at -419.86 205.36
   at -439.08 183.35
 
+green 1457
+  name "Obstgarten Erlenried"
+  kind garden
+  at 488.00 -753.00
+  at 584.00 -753.00
+  at 584.00 -716.00
+  at 488.00 -716.00
+
 wall 135
   name "Stadtmauer"
   kind town_wall
@@ -19184,55 +19192,55 @@ point 226
 
 point 227
   kind tree
-  at -715.00 70.00
+  at -715.00 -119.00
 
 point 228
   kind tree
-  at -695.00 70.00
+  at -695.00 -119.00
 
 point 229
   kind tree
-  at -675.00 70.00
+  at -675.00 -119.00
 
 point 230
   kind tree
-  at -655.00 70.00
+  at -655.00 -119.00
 
 point 231
   kind tree
-  at -635.00 70.00
+  at -635.00 -119.00
 
 point 232
   kind tree
-  at -615.00 70.00
+  at -615.00 -119.00
 
 point 233
   kind tree
-  at -595.00 70.00
+  at -595.00 -119.00
 
 point 234
   kind tree
-  at -575.00 70.00
+  at -575.00 -119.00
 
 point 235
   kind tree
-  at -555.00 70.00
+  at -555.00 -119.00
 
 point 236
   kind tree
-  at -535.00 70.00
+  at -535.00 -119.00
 
 point 237
   kind tree
-  at -515.00 70.00
+  at -515.00 -119.00
 
 point 238
   kind tree
-  at -495.00 70.00
+  at -495.00 -119.00
 
 point 239
   kind tree
-  at -475.00 70.00
+  at -475.00 -119.00
 
 point 241
   name "Bahnhof"
@@ -19286,6 +19294,12 @@ point 249
   kind start
   angle 90.00
   at -720.00 10.00
+
+point 1456
+  name "auto_onkel"
+  kind marker
+  angle 11.88
+  at -302.99 -14.51
 
 bridge 63
   name "Alte Brücke"

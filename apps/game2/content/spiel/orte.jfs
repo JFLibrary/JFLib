@@ -23,8 +23,11 @@ let anker = {
   werkstatt_tuer: [-282.35, 0.25, 14.77],
   werkstatt_tuer_gier: -11.9,
   werkstatt_raum: [-283.07, 0.25, 18.96],
-  haltestelle_244: [-255.23, 0.0, -19.01],
+  haltestelle_244: [-255.23, -0.15, -19.01],
   rathaus_portal: [-232.55, 0.15, -49.28],
+  // (nach Welle 4, S17) die Markierung auto_onkel des Plans (GameCAD): der Platz des Wagens unten
+  auto_onkel: [-302.99, 0.0, 14.51],
+  auto_onkel_gier: -11.9,
   // (kein Anker der Stadt: der Punkt 139 des Plans, auf dem Pflaster des Markts)
   marktbrunnen: [-262.0, -0.15, -30.0],
 }
@@ -71,11 +74,12 @@ let werkstatt = {
 let gasse = {name: "Hafnergasse", ecke: 22.2, breite: 4.0}
 
 // der alte Wagen des Onkels (der Tourenwagen der Stilprobe): in der Hafnergasse neben dem Eckhaus, die Haube zum Markt.
-// Der Plan kennt noch keine Parkplätze; die Gasse ist die Straße gleich neben der Werkstatt, ohne Straßenbahn, und der
-// Wagen fährt aus ihr geradeaus auf den Markt.  Im Bezug des Hauses x = 24,4 (0,2 m westlich der Mitte der Gasse: rechts,
-// auf der Seite des Fahrers, bleiben 1,3 m bis zur Wand des Eckhauses zum Aussteigen, links 0,85 m bis zu den Läden
-// gegenüber, deren Stufen und Schaufenster in die Gasse ragen), z = -4 (die Haube 1,8 m hinter der Front).  Der Ort ist
-// die Mitte zwischen den Achsen auf dem Pflaster
+// Sein Platz ist die Markierung auto_onkel des Plans (S17, GameCAD: ein Punkt mit Name und Richtung; die Stadt nennt sie als
+// Anker auto_onkel, oben): lage.jfs und game2 --check prüfen, dass der Wagen auf ihr steht (1 cm, 0,1 Grad).  Die Gasse ist
+// die Straße gleich neben der Werkstatt, ohne Straßenbahn, und der Wagen fährt aus ihr geradeaus auf den Markt.  Im Bezug
+// des Hauses x = 24,4 (0,2 m westlich der Mitte der Gasse: rechts, auf der Seite des Fahrers, bleiben 1,3 m bis zur Wand
+// des Eckhauses zum Aussteigen, links bis zu den Läden gegenüber, die nach Welle 4 hinter ihrer Grenze stehen), z = -4 (die
+// Haube 1,8 m hinter der Front).  Der Ort ist die Mitte zwischen den Achsen auf dem Pflaster
 let auto = {ort: [-302.986, 0.0, 14.511], blick: [0.205863, -0.978581]}
 
 // Leute auf dem Markt (Welle 4a: sie stehen; Wege und Tagesablauf kommen in Welle 5)

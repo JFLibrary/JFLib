@@ -18,5 +18,5 @@ model.name("Pflanze ${art} ${samen}")
 for t in teile {
   model.add(t.m, t.mat, t.name)
 }
-model.budget(40000)
+model.budget(48000)
 model.expect_fit()

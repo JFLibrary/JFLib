@@ -7,7 +7,7 @@ node start
   if done(taschenuhr) -> danke
   if at(taschenuhr, zurueck) -> abgeben
   if active(taschenuhr) -> wartet
-  lindner: "Sie sind doch der neue Uhrmacher? Meine Taschenuhr steht seit gestern still."
+  lindner: "Sie sind doch der neue Uhrmacher in Haberlands Werkstatt? Meine Taschenuhr steht seit gestern still."
   -> frage
 
 node frage

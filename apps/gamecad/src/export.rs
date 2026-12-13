@@ -10,7 +10,8 @@
 // derives it from the ways.  (GC6, town.rs) what game 2's town takes besides: per parcel its house number and the plots
 // of its houses (`lots`), per point the ground it stands on, per stop the place of its sign, the town's cells
 // (`town`), their ground by kind (`ground`), the kerbs and banks (`ground_lines`), the tram's poles, the trees.
-// Heights come with GC5.
+// (S17) `markers`: the plan's markers (points of the kind "marker", not in `points`): a name, a place and a direction
+// that the game interprets itself (game 2: "auto_onkel", the place of the uncle's car).  Heights come with GC5.
 
 use alloc::format;
 use alloc::string::String;
@@ -179,10 +180,16 @@ pub fn jfs(p: &Plan, rep: &Report, source: &str) -> String {
     }));
     section(&mut o, "greens", rows(Kind::Green, &|it| format!("kind: {}, ring: {}", s(it.sub_token()), list(&ccw(&it.pts).0))));
     section(&mut o, "walls", rows(Kind::Wall, &|it| format!("kind: {}, height: {}, closed: {}, points: {}", s(it.sub_token()), num(it.width), it.closed, list(&it.pts))));
-    section(&mut o, "points", rows(Kind::Point, &|it| {
+    let points: Vec<String> = p.of(Kind::Point).filter(|it| it.sub != POINT_MARKER).map(|it| format!("{{{}, {}}}", head(it), {
         let line = if it.sub == POINT_STOP { format!("{}", if it.line != 0 { it.line } else { nearest_tram(p, it) }) } else { String::from("nil") };
         format!("kind: {}, at: {}, bearing: {}, line: {}, ground: {}", s(it.sub_token()), xz(it.pts[0]), num(it.angle), line, s(town.grounds.get(&it.id).copied().unwrap_or("land")))
-    }));
+    })).collect();
+    section(&mut o, "points", points);
+    // (S17) the markers: a name, where (game 2's [x, z]), the direction (degrees clockwise from north; game 2's yaw is
+    // minus this), the ground there
+    section(&mut o, "markers", p.of(Kind::Point).filter(|it| it.sub == POINT_MARKER).map(|it| {
+        format!("{{{}, at: {}, bearing: {}, ground: {}}}", head(it), xz(it.pts[0]), num(it.angle), s(town.grounds.get(&it.id).copied().unwrap_or("land")))
+    }).collect());
     section(&mut o, "bridges", rows(Kind::Bridge, &|it| {
         let way = if it.way != 0 { it.way } else { found_way(p, it) };
         format!("kind: {}, derived: {}, width: {}, a: {}, b: {}, way: {}, water: {}", s(it.sub_token()), it.derived, num(it.width), xz(it.pts[0]), xz(it.pts[1]), way,
@@ -206,8 +213,10 @@ pub fn jfs(p: &Plan, rep: &Report, source: &str) -> String {
     section(&mut o, "street_areas", areas);
     // (GC6) the town's cells, their ground and its edges, the tram's poles, the trees
     let c = town.cells;
-    o.push_str(&format!("\nlet town = {{cell: {}, cells: {{i0: {}, k0: {}, i1: {}, k1: {}}}, lots: {}, narrow: {}}}\n", num(crate::town::CELL), c[0], c[1], c[2], c[3],
-                        crate::town::lot_count(&town), town.narrow.len()));
+    // (game 2, wave 5) the hamlets' cells beside the town's: each a block like `cells`, with ground, lines and trees
+    let hamlets: Vec<String> = town.hamlets.iter().map(|h| format!("{{i0: {}, k0: {}, i1: {}, k1: {}}}", h[0], h[1], h[2], h[3])).collect();
+    o.push_str(&format!("\nlet town = {{cell: {}, cells: {{i0: {}, k0: {}, i1: {}, k1: {}}}, hamlets: [{}], lots: {}, narrow: {}}}\n", num(crate::town::CELL), c[0], c[1], c[2], c[3],
+                        hamlets.join(", "), crate::town::lot_count(&town), town.narrow.len()));
     // the ground's rings to the millimetre (town.rs keeps pieces that touch 1 mm apart)
     let ring_list = |rs: &[Vec<crate::geo::P>]| -> String { rs.iter().map(|r| list_mm(r)).collect::<Vec<_>>().join(", ") };
     section(&mut o, "ground", town.ground.iter().map(|a| {

@@ -3,16 +3,26 @@
 // Linux and macOS (S7: the desktop first).
 //
 //   game2                          the window: start menu, the game, pause (save, load, quit) (src/app.rs)
-//   game2 --welt DIR               the baked world from DIR (default: build/game2-welt beside the program's folder;
-//                                  python apps/game2/tools/welt.py bakes it)
+//   game2 --welt DIR               the baked world from DIR (default: game2-welt beside the program;
+//                                  python apps/game2/tools/welt.py bakes it; (S31) the window takes game2-stadt there
+//                                  first, the whole town, when welt.py --stadt baked it: src/welt.rs)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
-//   game2 --test NAME[,NAME]       groups: daten gang spiel speichern welt menu bild
+//   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
 //                                  inside, the car; morning and evening) (src/bilder.rs)
-//   game2 --bench                  the frame's time offscreen at 1920 x 1080 in the views of the pictures (src/bilder.rs)
+//   game2 --bench                  the frame's time offscreen at 1920 x 1080 (src/messung.rs): the quarter loading as in the
+//                                  window (with and without the textures' budget), three views, the scripted play; CPU and
+//                                  the GPU's passes per frame, the slowest frames
+//   game2 --ao-voll                (with --bilder, --bench) the ambient occlusion at full resolution as until S19
+//   game2 --bench --bench-teil stadt  (before wave 5) walking, driving and flying along the tram line through the town
+//   game2 --bench --bench-teil stufen [--bench-bilder DIR]  (S31) the walk with and without the levels of detail
+//   game2 --behalten               (S31) the CPU's copies of the cells' meshes and textures stay (as until S31)
+//   game2 --stufen-faktor K        (S31) the levels' bias (Scene::set_lod_bias; 1: a pixel's error)
+//   game2 --stufen-band B          (S31) the levels' cross-fade band (0.15; 0: they switch at once)
+//   game2 --ohne-stufen            (S31) a world with levels of detail drawn without them
 //
 // The parts: game2_core (crates/game2_core: places, gait, story, the state and its tick, saves, the scripted play), the
 // baked world on disk (welt.rs), the scene (szene.rs: render3d in a ui.gpu_view or offscreen), the window (app.rs), the
@@ -25,8 +35,11 @@ extern crate alloc;
 
 mod app;
 mod bilder;
+mod messung;
 mod szene;
 mod t_daten;
+mod t_grenzen;
+mod t_kamera;
 mod t_menu;
 mod t_spiel;
 mod texte;
@@ -93,7 +106,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "speichern", "welt", "menu", "bild"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -108,9 +121,12 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "daten" => t_daten::run(&mut c),
             "gang" => t_daten::gang(&mut c),
             "spiel" => t_spiel::spiel(&mut c),
+            "kamera" => t_kamera::run(&mut c),
             "speichern" => t_spiel::speichern(&mut c),
             "welt" => t_spiel::welt(&mut c),
             "menu" => t_menu::run(&mut c),
+            // ((before wave 5, S31) the figure and the car across the cells' borders)
+            "grenzen" => t_grenzen::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -135,7 +151,7 @@ fn run() -> i32 {
         return bilder::run(&dir);
     }
     if flag("--bench") {
-        return bilder::bench();
+        return messung::bench();
     }
     if let Some(name) = arg("--test") {
         let names: Vec<&str> = name.split(',').collect();

@@ -10,8 +10,9 @@
 // kept to the centimetre (q): the same plan is the same bytes.
 //
 // GC3 (derived geometry, lib/geom) is not here: blocks and parcels are areas the user draws; `derived` marks those
-// GC3 will make (it may replace them, never the hand-drawn ones).  GC5 (terrain) will add kinds of its own (height
-// points, contour lines) and the file's version 2.
+// GC3 will make (it may replace them, never the hand-drawn ones).  A marker (a point of the kind "marker": a name and a
+// direction a game interprets itself, S17) needs the file's version 2; GC5 (terrain) will add kinds of its own (height
+// points, contour lines) and version 3.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -129,7 +130,7 @@ pub const WALL_KIND: [Sub; 5] = [
     Sub { token: "hedge", label: "Hecke" },
 ];
 // i18n: label
-pub const POINT_KIND: [Sub; 10] = [
+pub const POINT_KIND: [Sub; 11] = [
     Sub { token: "fountain", label: "Brunnen" },
     Sub { token: "monument", label: "Denkmal" },
     Sub { token: "tree", label: "Baum" },
@@ -140,6 +141,9 @@ pub const POINT_KIND: [Sub; 10] = [
     Sub { token: "gate", label: "Tor" },
     Sub { token: "stop", label: "Haltestelle" },
     Sub { token: "start", label: "Startpunkt" },
+    // (S17, 09.12.2026) a general marker: a point with a name and a direction that a game reads as it likes (game 2:
+    // "auto_onkel", the place of the uncle's car); no kinds of points for one game only
+    Sub { token: "marker", label: "Markierung" },
 ];
 // i18n: label
 pub const BRIDGE_KIND: [Sub; 3] = [
@@ -174,6 +178,7 @@ pub const BUILDS: [Sub; 4] = [
 /// the indexes of the sorts the checks and the drawing ask for
 pub const POINT_STOP: u8 = 8;
 pub const POINT_START: u8 = 9;
+pub const POINT_MARKER: u8 = 10;
 pub const POINT_TREE: u8 = 2;
 pub const STREET_MAIN: u8 = 0;
 

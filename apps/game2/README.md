@@ -24,31 +24,70 @@ build/win/game2.exe --abend --lang en            # the evening light, the Englis
 build/win/game2.exe --check                      # every test group without a window
 build/win/game2.exe --sums                       # the checksums of the scripted play
 build/win/game2.exe --bilder DIR [--res WxH]     # pictures of the scripted play offscreen, morning and evening
-build/release/win/game2.exe --bench              # the GPU's time per frame in three views at 1920 x 1080
+build/release/win/game2.exe --bench              # every frame's time at 1920 x 1080: the quarter loading, three views, the play
+build/release/win/game2.exe --bench --bench-teil vergleich --bench-bilder DIR   # the picture's settings compared on the play
 python build_rs.py test game2                    # tests/*.uis
 ```
 
 Without a baked world the window plays the replica of the market around the workshop (game2_core's `welt::nachbau`, drawn as
 boxes) with a note in the start menu; the groups `welt` and `bild` are skipped.
 
-**Controls.** W A S D walk along the camera's ground direction, Shift runs, the arrow keys or the right mouse button held turn
-the camera (no pointer lock, ever: the pointer stays free), the wheel zooms, E uses what the hint at the bottom names (a door,
-a person, the car, the workbench, the drawers, the ledger), in a dialog E, Enter or Space goes on and the keys 1 to 9 (or a
-click) answer, Esc pauses. In the car: W throttle, S brake (standing: reverse), A D steer, Space the handbrake, E out.
+**The whole town** (before wave 5, S22 and S31): the 72 cells of the town and the hamlet Erlenried as one world, the game's
+world in its window once it is baked (the quarter stays the world of the tests, the pictures and the measurement; the town
+bakes for about an hour with a release build of modeltool, the quarter in minutes):
+
+```sh
+python build_rs.py app modeltool --target win --release
+python apps/game2/tools/welt.py --stadt --release   # into build/game2-stadt, linked as build/win/game2-stadt (and build/release/win/game2-stadt)
+python build_rs.py app game2 --target win --release
+build/release/win/game2.exe                        # the window plays in the whole town (game2-stadt beside the program), else in the quarter
+build/release/win/game2.exe --welt build/game2-welt   # the quarter in the window
+build/release/win/game2.exe --welt build/game2-stadt --check            # the test groups in the town (the cells around the quarter)
+build/release/win/game2.exe --bench --bench-teil stadt                  # walking, driving and flying along the tram line through the town
+python apps/game2/tools/welt.py --stadt --link     # only the link (e.g. after a new build folder; python3 in WSL for the Linux build's)
+```
+
+The cells are baked with their static parts merged by material in squares of 16 m (modeltool `--zusammen 16`; the
+shop door's leaves keep their own instances, `--einzeln` with their box from `content/spiel/orte.jfs`, as the game finds and
+turns them) and with levels of detail (`--stufen`, the thresholds for a pixel at the mesh's nearest point); the game reads the
+levels and cross-fades them (`Scene::set_lod_fade`), frees the CPU's copies of the meshes and textures once they are on the GPU
+(`CellScene::set_free_uploaded`, `release_meshes`; `--behalten` keeps them), and reads a cell again a second after its file
+could not be read (`Streamer::set_retry_failed`). The quarter is merged and has open borders too (the tests play what the
+game plays), but no levels unless `welt.py --stufen` (with them its meshes outgrow what WSL's device binds as one storage buffer);
+`welt.py [--stadt] --zusammen 0 --ohne-stufen` bakes as before S31. For the measurement: `game2 --ohne-stufen` draws a world
+with levels without them, `--stufen-band B` sets the cross-fade's band (0.15; 0: the levels switch at once), `--stufen-faktor K`
+the levels' bias (`Scene::set_lod_bias`, 1: a pixel's error), `--bench --bench-teil stufen [--bench-bilder DIR]` walks the
+route with and without the levels and counts what they change (docs/GAME2.md, "Vor Welle 5: die ganze Stadt").
+
+**Controls.** The camera looks over the figure's right shoulder (S14; `game2_core/kamera.rs`): the figure a little left of the
+picture's middle, the eye 0.45 m right of and 0.3 m above the head, 2.1 m behind (the wheel: 1 to 4.5 m). W A S D walk along
+the camera's ground direction, Shift runs; the figure turns towards where it walks, so starting to walk forward turns it into
+the view. The right mouse button held (no pointer lock, ever: the pointer stays free; while held, the window's own cursor over the
+game is hidden, S20) or the arrow keys turn the view around the figure; standing, the figure does not turn with it, and the view stays where it is left when the button is released. Walls
+pull the camera in at once and let it out again slowly (a sphere cast from the head to the shoulder and on to the eye); when
+the eye comes too near the figure, the figure is hidden. E uses what the hint at the bottom names (a door, a person, the car, the
+workbench, the drawers, the ledger), in a dialog E, Enter or Space goes on and the keys 1 to 9 (or a click) answer, Esc pauses.
+In the car: W throttle, S brake (standing: reverse), A D steer, Space the handbrake, E out; the camera behind the car, the
+right button held turns it there too and it swings back a second after it is released. A pad (the first one): the left stick
+walks or steers, the right stick turns the camera, A uses or goes on, B the handbrake, the right trigger throttle and the left
+brake in the car, Start pauses. While it drives the figure sits at the wheel (S18: the style sample's car rebuilt around it,
+the pose from `content/spiel/fahrer.jfs`), its hands following the steering wheel, which turns up to 40 degrees; getting in
+and out has no transition yet. The ambient occlusion is drawn at half resolution (S19; `--ao-voll` draws it full).
 
 ## The parts
 
 | Where | What |
 | --- | --- |
-| `crates/game2_core` | the logic without a GPU, a tick a pure function of state and input at 60 Hz (S5): `orte.rs` (the places of the market, from `content/spiel/orte.jfs`), `gang.rs` (standing, walking, running as lib/anim clips from `content/spiel/gang.jfs`, blended by speed, the feet on the ground), `inhalt.rs` (items, quest, dialogs, use rules from `content/spiel/geschichte/`), `welt.rs` (the static world: the cells' collision without the door's leaves, the furniture, the bounds; the replica), `spiel.rs` (the figure with lib/physics' character controller, the camera over the shoulder, the door's two leaves as kinematic boxes, the car with a lib/physics vehicle and an automatic gearbox, the people, lib/game's Usable and story, dialogs, messages), `speicher.rs` (lib/game's save), `ablauf.rs` (a scripted play and its checksum), `daten.rs` (the subset of JFScript the game reads itself) |
+| `crates/game2_core` | the logic without a GPU, a tick a pure function of state and input at 60 Hz (S5): `orte.rs` (the places of the market, from `content/spiel/orte.jfs`), `gang.rs` (standing, walking, running as lib/anim clips from `content/spiel/gang.jfs`, blended by speed, the feet on the ground), `fahrer.rs` (the seated poses at the wheel from `content/spiel/fahrer.jfs` as one clip over the steering wheel's turn), `inhalt.rs` (items, quest, dialogs, use rules from `content/spiel/geschichte/`), `welt.rs` (the static world: the cells' collision without the door's leaves, the furniture, the bounds; the replica), `kamera.rs` (the camera over the shoulder: the pivot right of the head, free look, the spring arm against walls, the figure hidden near the eye, the swing back behind the car), `spiel.rs` (the figure with lib/physics' character controller, the door's two leaves as kinematic boxes, the car with a lib/physics vehicle and an automatic gearbox, the people, lib/game's Usable and story, dialogs, messages), `speicher.rs` (lib/game's save), `ablauf.rs` (a scripted play and its checksum), `daten.rs` (the subset of JFScript the game reads itself) |
 | `src/welt.rs` | the baked world on disk: where it is, the pack and the three glTF documents, what the game takes from the workshop's model (its triangles, the things to use by their parts' names, the lamps) |
-| `src/szene.rs` | render3d in a ui.gpu_view or offscreen: the cells (lib/game's Streamer, game_render3d's CellScene), the door's leaves found among the cell's instances and turned about their hinges, the workshop's furniture and lamps, the figure and the people skinned on the GPU (their vests in their own colours), the car (body and wheels from the vehicle), the light of the style sample at the GPU's Quality, morning or evening; the replica's boxes |
+| `src/szene.rs` | render3d in a ui.gpu_view or offscreen: the cells (lib/game's Streamer, game_render3d's CellScene), the door's leaves found among the cell's instances and turned about their hinges, the workshop's furniture and lamps, the figure and the people skinned on the GPU (their vests in their own colours), the car (body and wheels from the vehicle, the steering wheel turned), the figure seated at the wheel while driving, the light of the style sample at the GPU's Quality, morning or evening; the replica's boxes |
 | `src/app.rs` | the window: start menu, ticks from the clock (none until the cells around the focus are in), the HUD (text widgets on dark plates), the dialog box, the pause menu with save and load, scripted commands for the tests |
-| `src/bilder.rs` | `--bilder`, `--bench`, the group `bild` |
+| `src/bilder.rs` | `--bilder`, the group `bild` |
+| `src/messung.rs` | `--bench`: per frame the CPU's parts (tick, streamer, the scene's prepare, the wait) and the GPU's passes (render3d's timestamps), the textures and cells put up; the quarter streamed in as in the window (with and without the textures' budget), three views, the scripted play; the slowest frames; `--bench-teil vergleich`: variants of the picture's settings taking turns over the play's pictures |
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
 | `src/locales/ui.tsv` | the texts in German and English (the window's and the story's) |
 | `tools/welt.py` | bakes the world: first `lage.jfs` (orte.jfs against the plan), then the market's cells (`content/stadt/markt.jfs`), the workshop's furniture, the figure in its rest pose, the car; the town's anchors as the bake printed them into `welt.txt` |
-| `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `geschichte/` (items, quest, dialogs, use rules) |
+| `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `fahrer.jfs` (the seated poses at the wheel per turn of the steering wheel, data the game reads), `fahrer_probe.jfs` (computes them from the car's measures, compares them with fahrer.jfs and checks the figure in the car in every position by fit and motion), `geschichte/` (items, quest, dialogs, use rules) |
 
 The places in the town come from one data file (`content/spiel/orte.jfs`): the start, the workshop's frame in the town (the
 room, the corridor, the door with its leaves' hinges and box), the lane beside it, the car's parking place, the people, the
@@ -67,12 +106,26 @@ house's frame): their triangles leave the collision (built again from the cell's
 the places; the story's content without findings of lib/game's validations), `gang` (the clips: Euler as modeltool's against
 matrices, the loops close, the lower foot on the ground at every phase and speed, both feet touch the ground in turn when
 walking, the weights by speed, the phase by speed / stride; on the legs of the figure and, with the baked world, on its 56
-bones), `spiel` (the scripted play in the replica: the coachman's watch from the job to the pay, the workshop's door, bench,
+bones; the seated poses of fahrer.jfs: the wrists beside the turned rim, the turn's sense, the heels on the car's floor), `spiel` (the scripted play in the replica: the coachman's watch from the job to the pay, the workshop's door, bench,
 drawers and ledger, the creditor, the car; the closed door stops the figure, the door does not shut on one in it, no getting out
-of a moving car; twice the same checksum), `speichern` (a save at every mark laid over a new game and played on: the same
-state; save, load, save the same bytes; every cut and flipped bits refused), `welt` (the same play in the baked market),
-`menu` (every text in German and English, the characters in the fonts), `bild` (the baked world offscreen). The window's
+of a moving car; twice the same checksum), `kamera` (the camera over the shoulder with synthetic input: the framing, free look
+without turning the figure, the view left where it was, walking turns the figure into it; through the workshop, along the
+lane with the view across, in a corner and in the car at every tick nothing between the head and the eye and the eye in no
+wall, the figure hidden rather than cut; the arm pulled in at once and eased out, few reversals; the pivot smooth over the
+steps; the car's view held and swinging back; a save while the arm eases out), `speichern` (a save at every mark laid over a
+new game and played on: the same state; save, load, save the same bytes; every cut and flipped bits refused; an old save in
+the middle of a dialog shows the texts of now), `welt` (the same play in the baked market),
+`menu` (every text in German and English, the characters in the fonts), `bild` (the baked world offscreen), `grenzen` (S31: the
+figure walks and runs, the car drives and a crate slides across the cells' borders on flat, free stretches the group finds
+itself: the figure on the ground, the feet on the floor, the ground's normal up, no loss of speed, not pushed aside; the car
+loses no speed and its chassis neither rises nor tilts; the crate (a dynamic box without friction, which touches the edges
+the figure and the wheels do not) keeps its speed and does not jump: in the world baked before S31 it stopped and tipped at
+every border). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
-`auto.uis` (in, drive, handbrake, out), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
-workshop's fit, with the inspection sheet), `figur_gang.uis` (the gait's key poses through the motion check).
+`auto.uis` (in, drive, handbrake, out), `kamera.uis` (the right button dragged and the pad's right stick turn the view, the
+view stays, W turns the figure into it, in the car the view held and its swing back; a script's run shows where the camera
+looks in a line of its own, and whether the pointer is hidden there: hidden while the button is held, shown outside the
+window and after release), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
+workshop's fit, with the inspection sheet), `figur_gang.uis` (the gait's key poses through the motion check), `fahrer_passung.uis` (the figure at the wheel in five
+positions of the steering wheel, fit and motion).

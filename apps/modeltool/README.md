@@ -408,7 +408,9 @@ houses, streets, the tram, street furniture and the market quarter as a scene sc
 - **Checks.** The group `stadt` of `--check` (`src/selftest_stadt.rs`, the scripts built in by `src/stadt.rs`, so they run
   on every target): the quarter builds with what its plan says, closed, outward, within its budget, the reserved parcels
   empty, and the fit check finds nothing; eight houses of the grammar over its kinds and two rows of eight wall to wall
-  build and fit. `--checksum` prints a third line, `modeltool stadt checksum=... results=...` (the quarter's parts), the
+  build and fit; (before wave 5, S29, S30) the wall anchors in each of their three forms (`maueranker.jfs`) are placed and fit,
+  the station carries the town's name on its frieze and on two boards, its platform roof over the platform. `--checksum`
+  prints a third line, `modeltool stadt checksum=... results=...` (the quarter's parts), the
   first two unchanged. In the suite: `tests/stadt.uis` (the group) and `tests/stadt_passung.uis` (the quarter from its
   file with `model.expect_fit`).
 - **Limits.** A run may make 24 million triangles in all its meshes, intermediate ones included (4 million before wave
@@ -475,3 +477,126 @@ boxes along strokes:
 - **Streaming** (`--zellen OUT --zeigen DIR`): `--bytes-je-bild N` puts at most N bytes of textures up per frame
   (`CellScene::set_bytes_per_update`), `--reservieren SIZE` makes the arrays' room for every texture first
   (`CellScene::reserve_textures`), `--stufen [--fade B]` reads the levels of a world baked with `--stufen`.
+
+## Compact cells, one world from several runs, greenery in style 1 (game 2, round after wave 4)
+
+```sh
+modeltool SCENE.jfs --zellen OUT                          # the cells in version 2 (compact) unless --zellformat 1
+modeltool SCENE.jfs --zellen OUT --normalen 8 --lz4       # 8-bit normals, LZ4 instead of Zstandard 3 (--zstd N)
+modeltool stadt.jfs --param i0=-4 --param k0=-1 --zellen OUT --anhaengen --nur-zellen -4,-1,-4,-1   # a block into a world
+modeltool --zellen OUT --zeigen DIR --gegen OTHER [--sicht NAME:X,Y,Z:X,Y,Z[:FOV] ...]  # two worlds from the same views
+modeltool --zellen OUT --zeigen DIR --flug X,Y,Z:X,Y,Z --flugbilder 6 --no-pictures     # a flight anywhere, pictures on the way
+modeltool --park DIR --pflanzen OLD_FOLDER                # the park with the plants of another folder (an older state)
+modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind of plant side by side
+```
+
+- **Version 2 of the cell file** (lib/game `cellfile/compact.rs`, docs/GAMECORE.md "Kompakte Zellen"): positions in 16 or 24
+  bits on a power-of-two grid per mesh (at most 0.12 mm off), octahedral normals, uv in 16-bit steps or f32, indices as
+  differences, the colliders lossless with their trees (physics `TriMesh::with_tree`), every section Zstandard 3 (or LZ4).
+  The market's cells: 76.9 MB -> 9.8 MB, loading 3.8 times faster. `--zellformat 1` writes version 1 byte for byte as before.
+- **Appending** (`--anhaengen`): the world in OUT is read; the run's textures with the same bytes and colour space and its
+  materials equal after that are taken, the others added (a texture under a name of its own if the name is taken); cells of
+  the same id are replaced; `--nur-zellen` writes only the block a run is for. The script's printed lines (the town's
+  "Anker ...") go to the console.
+- **The cells' table** (`--zeigen`): the file's version, decoding, the collision (built in version 1, checked from its tree in
+  version 2), what the streamer's load takes, memory, the vertices on the GPU and what a quantized vertex format would take.
+- **Plants** (apps/game2/content/pflanzen, README there): crowns of leaf masses with gaps on visible limbs, each kind by its
+  outline and leaves (`texgen_pflanzen.rs`: `count` from 100 gives the leaf's outline in the hundreds), bushes to the ground.
+
+## Bare walls (game 2 after wave 4, S16)
+
+- **The wall check** (`src/walls.rs`): `modeltool FILE.jfs --waende [--out DIR] [--param ...] [--waende-bereich X0,Z0,X1,Z1]
+  [--waende-regeln R.txt]` builds the script without pictures, runs the build's checks and the fit check, then finds every
+  wall area that is seen from public ground and holds a plain square of `seite` metres (2.5 m in the town) without an
+  opening or a detail in front of it. The rules are a text file beside the script (`waende.txt`, or `--waende-regeln`):
+  `wand` the plain wall parts, `oeffentlich` and `privat` the ground, `durchsichtig` what one sees through (trees, masts,
+  wires), `seite`, `raster`, `weit`, and `ausnahme PART reason` (the reason is required). A wall is rastered in cells of
+  `raster` m; a cell is plain when five rays from 70 cm in front of it (its middle and four points around it, so that
+  nothing 9 cm wide slips between them) meet only the wall's own outward face; (before wave 5, S29) on a wall that has a
+  plain square, each plain cell is asked again with 36 rays (6 x 6, 4.2 cm apart), so that the flat irons of forged wall
+  anchors (4 to 5 cm, an X's bars at 45 degrees) count, and only then the square is measured; a plain square asks whether it is seen:
+  eleven level rays (the normal and 15 to 75 degrees to either side) that cross public ground before anything opaque,
+  within `weit` m. `--waende-bereich` counts only findings in that area (a cell built with a margin of houses around it).
+  `DIR/waende.txt` lists each finding with its part, square, wall and a camera (`--eye`, `--target`) to look at it; the
+  exit code is 3 on a finding of any check. Deterministic like the fit check. `--test stadt` checks it (the town's rules
+  read, broken rules refused, a bare house found on its four sides, one with frames all round not, an exception, an area,
+  a flat iron of 5 cm along a diagonal that the five rays miss);
+  `tests/waende.uis` runs it on a cell of game 2's hamlet; `apps/game2/content/stadt/stadt_zellen.py` on the whole town.
+- **Views from a file** (`--szene FILE --kameras K.txt`): a line per view, `NAME X,Y,Z X,Y,Z [FOV]` (eye, target; `#` a
+  comment), all drawn from one build: pictures before and after, close-ups of findings.
+
+| File | What it is |
+|---|---|
+| `src/walls.rs`, `tests/waende.uis` | (game 2 after wave 4) `--waende`: bare walls seen from public ground; its run on a cell of the town |
+
+## A turn and a move in one step (game 2 before wave 5, S23)
+
+- **`m.transform(steps)`** (`src/host.rs`, `steps_map`): the steps in order, `[["move", x, y, z] | ["move", v], ["rotate_x" |
+  "rotate_y" | "rotate_z", deg], ["rotate", deg, axis], ["scale", s] | ["scale", sx, sy, sz], ["mirror", "x" | "y" | "z"]]`,
+  composed into one map and applied once: one new mesh where `m.rotate_y(a).move(..)` made two. A turn followed by a move
+  puts the points where the two methods put them, bit for bit (the normals are normalized once instead of twice); longer
+  chains round once per point instead of once per step. A step with more values than it takes, an unknown step or a factor
+  0 is an error with the step's number. Game 2's town places its windows, the sides and gables of its houses and the
+  houses themselves this way (`fassade.fenster(.., {lege: steps})`, `haus._links_s` ...): the run's limit (`ARENA_TRIANGLES`,
+  24 million triangles of all meshes made, intermediate ones included) then holds the style sample's window on every side
+  seen from public ground.
+- **The run's triangles** (`Run::arena`): the report's timing has `arena_triangles`, and `--waende` prints the line
+  "Dreiecke mit Zwischenständen: N (die Grenze eines Laufs: 24000000)"; `stadt_zellen.py` puts it into its table per cell.
+  `--test stadt` checks `m.transform` against corners worked out by hand (90 degrees exact, 30 degrees with cos and sin written
+  out, a mirror keeps the faces out, scale and an axis) and the chain of two methods bit for bit, with one mesh made instead
+  of two, and its messages.
+
+| File | What it is |
+|---|---|
+| `src/host.rs` (`steps_map`), `src/selftest_stadt.rs` (`transform_steps`) | (game 2 before wave 5) `m.transform`: several maps in one step; its checks |
+
+## The whole town as one world (game 2 before wave 5, S22)
+
+```sh
+modeltool apps/game2/content/welt/zelle.jfs --param i=-4 --param k=-1 --zellen OUT --anhaengen \
+          --eine-zelle -4,-1 --umgebung apps/game2/content/welt/umgebung.jfs     # one cell of the town into a world
+python apps/game2/tools/welt.py --stadt --release        # all 72 cells of the town and the hamlet (build/game2-stadt)
+modeltool --zellen OUT --zeigen DIR --flug X,Y,Z:X,Y,Z --laden 260,380 --bilder 4200 --meshes-je-bild 8000000 --no-pictures
+```
+
+- **One cell per run** (`--eine-zelle X,Z`): every primitive of the run goes into that cell, wherever its centre lies. A
+  cell's run builds what the cell owns (a house by the middle of its front); its courtyard and rear walls can reach 25 m
+  into the next square. Cut by centres with `--nur-zellen`, those parts were dropped and no other run built them (the run
+  of -4,-1 lost 155 000 triangles in -5,-1 that way).
+- **Context for the edges** (`--umgebung FILE.jfs`): a second script with the same parameters whose triangles count for the
+  collision's active edges only and are not written (the neighbours' ground, bridges and rails): an edge on a cell's
+  border stays flat as inside one mesh. The bake prints the collision's edges on the cells' borders and how many are active.
+- **Textures by their source** (`quellen.txt` beside `world.pack`, not one of the world's files): per texture the hash of
+  its file and of its levels with the encoder's level; appending, a texture whose source the world has is not encoded
+  again and a world texture with another file hash is not read to compare. The world's bytes are the same with and without.
+- **Streaming** (`--zeigen`): `--meshes-je-bild N` puts at most N bytes of meshes up per frame
+  (`CellScene::set_mesh_bytes_per_update`), `--nebenher-freigeben` frees dropped cells and textures on a worker thread
+  (`set_drop_off_thread`), `--meshes-reservieren N` makes room in the mesh pools for the N largest cells first
+  (`CellScene::reserve_meshes`), `--laden R,V` loads within R metres and drops beyond V, `--bilder N` sets the flight's frames;
+  the flight prints the streaming's own time per frame (median, 95 and 99 %, the most, ms per MB of meshes), the most bytes of
+  meshes in a frame, the parts of the worst frame and of the worst frame that dropped a cell, the frames over 16.7 and 33.3 ms,
+  the most memory the live cells held and the most textures up. (S31) `--wiederholen N` reads a failed cell again N frames
+  later (`Streamer::set_retry_failed`), `--freigeben` lets the CPU's copies of textures and meshes go once they are on the
+  GPU (`CellScene::set_free_uploaded`, `release_meshes`); the cells that failed are counted in the summary, and a flight
+  with failures exits with 3.
+- **Merged parts** (S31, `--zusammen B [--einzeln X0,Y0,Z0,X1,Y1,Z1 ...]`): a cell's static parts (each with its own mesh in
+  the cell's frame) become one mesh per material and square of B metres of the world (the square of a part's box's centre),
+  split at 65 536 vertices (16-bit indices on the GPU), with an instance at the cell's corner; parts of shared meshes and
+  parts wholly inside a kept box (`--einzeln`, up to 8: game 2's shop door's leaves, which the game finds and turns) keep
+  their own instances. The collision is built from the parts as before (the same bytes). With `--stufen` the merged meshes
+  get the levels; a level's threshold is set for a pixel of error at the mesh's nearest point, not at its centre (r + e H fy
+  / 2 from the centre, fy for 55 degrees: a merged square's near side would otherwise show a level of 1 cm at arm's length).
+  The bake prints the parts merged and the instances the cells have then.
+- **Open borders** (S31, `--grenzen-offen`): triangles that lie wholly in a vertical plane of the grid (x or z a multiple of
+  the cell's side) stay out of the collision and out of the active edges, the context's too: the side faces of the town's
+  ground plates where two cells meet (the plates stay closed in the model and in the picture). The tops of two cells' plates
+  then meet at edges of two triangles, flat for the character controller. Where their corners on the border differ (a
+  T-junction: one side's edge from 0 to 33.7 m, the other's split at 0.66 and 2.86 m) an edge of a triangle facing up that
+  the floor beyond the border covers in the same plane is made flat too; a real step (a kerb, another height) stays
+  active. The bake prints the triangles left out, the T-junctions made flat and the collision's edges on the borders, all
+  and those of ground (a triangle facing up), with the active ones; `--grenzkanten` lists the active ones in the world's
+  coordinates with their triangle's normal.
+
+| File | What it is |
+|---|---|
+| `apps/game2/content/welt/zelle.jfs`, `umgebung.jfs` | (game 2 before wave 5) a cell of the town to bake, its neighbours' ground for the edges |

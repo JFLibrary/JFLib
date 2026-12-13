@@ -40,16 +40,27 @@ fn bauen(W, D) {
   let tor = fs.einfahrt(W / 2 - 1.5, 3.0, 2.9, {flur: 1.6})
   for q in tor.teile { t.push(q) }
   for c in tor.schnitt { eg.push(c) }
-  for x in [6.0, W - 6.0, W - 3.2] {
-    let f = fs.fenster(x, 1.4, 1.0, 1.3, {stein: "sandstein", rahmen: "rahmen", laden: "laden_gruen"})
+  // (nach Welle 4, S16: auch vor der Tür und neben dem Tor ein Fenster, diese ohne Läden: neben ihnen ist kein Platz)
+  for x in [0.9, 6.0, W / 2 + 2.15, W - 6.0, W - 3.2] {
+    let eng = x < 2.0 || (x > W / 2 && x < W / 2 + 2.5)
+    let f = fs.fenster(x, 1.4, 1.0, 1.3, {stein: "sandstein", rahmen: "rahmen", laden: eng ? nil : "laden_gruen"})
     for q in f.teile { t.push(q) }
     for c in f.schnitt { eg.push(c) }
   }
   let hinten = fn(m) { return m.rotate_y(180).move(W, 0, -D) }
-  for x in [3.0, 8.0, 13.0, 18.0] {
-    let f = fs.fenster(x, 1.4, 1.0, 1.3, {stein: "sandstein", rahmen: "rahmen"})
-    for q in f.teile { t.push(ht.teil(hinten(q.m), q.mat, q.name)) }
-    for c in f.schnitt { eg.push(hinten(c)) }
+  // hinten und an den Seiten (nach Welle 4) Fenster alle 2,6 m; rechts nicht hinter dem Rad
+  let wl = fn(m) { return m.rotate_y(-90).move(0, 0, -D) }
+  let wr = fn(m) { return m.rotate_y(90).move(W, 0, 0) }
+  for w in [[hinten, W, false], [wl, D, false], [wr, D, true]] {
+    let n = int(math.floor((w[1] - 1.0) / 2.6))
+    for k in 0..n {
+      let x = 0.5 + (w[1] - 1.0) * (k + 0.5) / n - 0.5
+      // (rechts läuft x von vorn nach hinten: das Rad steht in der Mitte, D / 2, bis 3,2 m daneben)
+      if w[2] && math.abs(x + 0.5 - D / 2) < 3.4 { continue }
+      let f = fs.fenster(x, 1.4, 1.0, 1.3, {stein: "sandstein", rahmen: "rahmen"})
+      for q in f.teile { t.push(ht.teil(w[0](q.m), q.mat, q.name)) }
+      for c in f.schnitt { eg.push(w[0](c)) }
+    }
   }
   t.push(ht.teil(geom.difference(eg).uv(1), "quader", "erdgeschoss"))
   // die Obergeschosse: Putz mit Fenstern, Balken davor (Schwelle, Rähm, Ständer zwischen den Fenstern)
@@ -85,7 +96,7 @@ fn bauen(W, D) {
   for q in d.teile { t.push(ht.teil(q.m.move(W / 2, y3, -D / 2), q.mat, q.name)) }
   t.push(ht.teil(d.raum.move(W / 2, y3, -D / 2).uv(1), "putz_creme", "dachraum"))
   for sg in [-1, 1] {
-    let gf = fs.giebelfeld(D, d.first, {balken: "eiche_dunkel", putz: "putz_creme", fenster: 2, rahmen: "rahmen"})
+    let gf = fs.giebelfeld(D, d.first, {balken: "eiche_dunkel", putz: "putz_creme", fenster: 4, rahmen: "rahmen"})
     let lege = sg < 0 ? fn(m) { return m.rotate_y(-90).move(0, y3, -D) } : fn(m) { return m.rotate_y(90).move(W, y3, 0) }
     for q in gf.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
   }
