@@ -105,9 +105,13 @@ fn heading(b: &[u8]) -> bool {
     blanks <= 3 && (1..=6).contains(&hashes) && matches!(b.get(blanks + hashes), None | Some(b' ' | b'\t'))
 }
 
-/// the length of an optional title with the blanks around it: ` "title"`, ` 'title'`, ` (title)`
+/// the length of an optional title with the blanks around it: ` "title"`, ` 'title'`, ` (title)`; a
+/// title needs a blank before it (TITLE in tools/crates_accept.py)
 fn title(b: &[u8]) -> usize {
     let blanks = b.iter().take_while(|&&c| c == b' ' || c == b'\t').count();
+    if blanks == 0 {
+        return 0;
+    }
     let close = match b.get(blanks) {
         Some(b'"') => b'"',
         Some(b'\'') => b'\'',

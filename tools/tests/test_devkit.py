@@ -690,7 +690,6 @@ class CrateDocsTest(Temp):
             changelog.crate_of("x", self.dir)
 
 
-# ---------------------------------------------------------------- build_rs.py i18n
 # ---------------------------------------------------------------- the facade's doc copies
 SAME = None     # a text that rebase_links leaves as it is
 FACADE_LINKS = [
@@ -716,6 +715,10 @@ FACADE_LINKS = [
     # the root, a folder, CRLF, no newline at the end
     ("[r](../) [d](../apps/a/) [s](./GUIDE.md)\r\n[c](VFS.md)\r\n[e](../lib/e.rs)",
      "[r](../../../) [d](../../../apps/a/) [s](GUIDE.md)\r\n[c](../../../docs/VFS.md)\r\n[e](../../../lib/e.rs)", True),
+    # no blank before a "title": no title, so no link (review of #88)
+    ('[a](<../lib/x.rs>"t")\n', SAME, True),
+    ("\n[r]: <../lib/x.rs>'t'\n", SAME, True),
+    ("[b](../lib/a(b))\n", SAME, True),
     # above the root: rebased with its level; build.rs leaves it as it is (no GitHub address)
     ("[u](../../x)\n", "[u](../../../../x)\n", False),
 ]
@@ -766,6 +769,7 @@ class FacadeDocsTest(Temp):
         self.assertEqual(out(f"c{len(FACADE_LINKS) - 1}.out"), "[u](../../../../x)\n")
 
 
+# ---------------------------------------------------------------- build_rs.py i18n
 class I18nTest(Temp):
     """tools/i18n_check.py on a small app: what counts as a text, the report, --update"""
     MAIN = """use ui::i18n::{self, Catalog};
