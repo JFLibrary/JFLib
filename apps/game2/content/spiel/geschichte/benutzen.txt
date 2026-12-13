@@ -7,4 +7,4 @@ use werkbank if at(taschenuhr, einsetzen) and has(zugfeder) do take zugfeder; se
 use werkbank say "An der Werkbank gibt es gerade nichts zu tun."
 use schubladen if active(taschenuhr) and not has(zugfeder) and not flag(uhr.repariert) do give zugfeder say "Eine Zugfeder aus der Schublade „Federn“."
 use schubladen say "Schrauben, Federn, Räder und Zeiger, alles fein sortiert."
-use kassenbuch say "Das Kassenbuch des Onkels. Schulden bei der Darlehenskasse: {geld:schulden}."
+use kassenbuch say "Onkel Haberlands Kassenbuch. Schulden bei der Darlehenskasse: {geld:schulden}."

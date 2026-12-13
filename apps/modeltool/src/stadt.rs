@@ -29,6 +29,10 @@ pub const REIHE: (&str, &str) = st!("reihe.jfs");
 pub const SCHILDER: (&str, &str) = st!("schilder.jfs");
 /// (GAME2 wave 4c) one special building of the plan alone (--param art=town_hall, church, ...)
 pub const EINZEL: (&str, &str) = st!("einzelstueck.jfs");
+/// (game 2 after wave 4, S16) the rules of the check for bare walls (walls.rs)
+pub const WAENDE: (&str, &str) = st!("waende.txt");
+/// (game 2 before wave 5, S29) the three forms of wall anchors on fire walls (splint, S, X), one tall house each
+pub const MAUERANKER: (&str, &str) = st!("maueranker.jfs");
 
 /// the modules they import, the declaration of the shared folder among them
 pub const MODULES: &[(&str, &str)] = &[
@@ -53,6 +57,10 @@ pub const MODULES: &[(&str, &str)] = &[
     st!("bruecke.jfs"),
     st!("innen.jfs"),
     st!("muehle.jfs"),
+    // (game 2 after wave 4, S16) the yards behind the houses and the hamlet Erlenried; the rules of the wall check
+    st!("hof.jfs"),
+    st!("weiler.jfs"),
+    st!("waende.txt"),
     sp!("material.jfs"),
     sp!("haus_teile.jfs"),
     sp!("eckhaus_bau.jfs"),

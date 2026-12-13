@@ -3,7 +3,7 @@
 // the items in the order of the plan (kind, then id), every property in a fixed order, numbers in metres with two
 // decimals, nothing that depends on the machine.
 //
-//   citymap 1                      the kind of file and its version
+//   citymap 1                      the kind of file and its version (2 when it holds a marker)
 //   name "Entwurf 1"               the header: the plan's name, the world (x0 y0 x1 y1), the next id to give
 //   world -1536.00 -1536.00 1536.00 1536.00
 //   next 613
@@ -21,6 +21,8 @@
 // indentation, properties in any order, more decimals: rounded to the centimetre), and refuses everything else with
 // the line and a reason, never by panicking: bounded numbers, at most MAX_ITEMS objects and MAX_POINTS points each,
 // lines of at most MAX_LINE bytes.  A newer version is refused (an older GameCAD would lose what it does not know).
+// A file says the lowest version that holds what is in it: 1, or 2 when it has a marker (a point of the kind "marker",
+// S17), so a plan without markers stays byte for byte what it was and an older GameCAD still reads it.
 
 use alloc::format;
 use alloc::string::String;
@@ -30,8 +32,15 @@ use ui::i18n::{t, tf};
 
 use crate::model::*;
 
-/// the version this GameCAD writes and reads (GC5's terrain will be version 2)
-pub const VERSION: u32 = 1;
+/// the newest version this GameCAD reads and writes: 2 has markers (S17); GC5's terrain will be version 3
+pub const VERSION: u32 = 2;
+/// the version that brought markers
+pub const VERSION_MARKER: u32 = 2;
+
+/// the lowest version that holds everything in the plan (written in the file's first line)
+pub fn version_of(p: &Plan) -> u32 {
+    if p.items.iter().any(|i| i.kind == Kind::Point && i.sub == POINT_MARKER) { VERSION_MARKER } else { 1 }
+}
 /// the file's extension
 pub const EXT: &str = "citymap";
 /// the longest line the reader takes (bytes)
@@ -91,7 +100,7 @@ pub fn quote(s: &str) -> String {
 /// the file of a plan
 pub fn write(p: &Plan) -> String {
     let mut o = String::with_capacity(64 + p.items.len() * 160);
-    o.push_str(&format!("citymap {VERSION}\n"));
+    o.push_str(&format!("citymap {}\n", version_of(p)));
     if !p.name.is_empty() {
         o.push_str(&format!("name {}\n", quote(&p.name)));
     }
@@ -348,6 +357,7 @@ pub fn read(bytes: &[u8]) -> Result<Plan, ReadError> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut plan = Plan::new();
     let mut version_seen = false;
+    let mut version = 1u64;
     let mut cur: Option<Building> = None;
     let mut header_seen: Vec<&'static str> = Vec::new();
     let mut next_given: Option<u32> = None;
@@ -383,6 +393,7 @@ pub fn read(bytes: &[u8]) -> Result<Plan, ReadError> {
             if args.len() > 1 {
                 return Err(err(ln, String::from(t("nach der Version steht noch etwas"))));
             }
+            version = v;
             version_seen = true;
             continue;
         }
@@ -466,6 +477,12 @@ pub fn read(bytes: &[u8]) -> Result<Plan, ReadError> {
     }
     if let Some(b) = cur.take() {
         items.push(finish(b).map_err(|(l, m)| err(l, m))?);
+    }
+    // (S17) a marker needs version 2: a file of version 1 with one was not written by GameCAD
+    if version < VERSION_MARKER as u64 {
+        if let Some(m) = items.iter().find(|i| i.kind == Kind::Point && i.sub == POINT_MARKER) {
+            return Err(err(0, tf("die Markierung {} braucht Version {} der Datei, die Datei hat Version {}", &[&format!("{}", m.id), &format!("{VERSION_MARKER}"), &format!("{version}")])));
+        }
     }
     let max_id = ids.iter().copied().max().unwrap_or(0);
     plan.next = next_given.unwrap_or(0).max(max_id + 1);

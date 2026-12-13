@@ -392,3 +392,11 @@ Klicks: Ecken; Doppelklick schließt	Clicks: corners; double click closes
 Klick auf einen Weg über Wasser	Click a way over water
 Klicks messen; Doppelklick beendet	Clicks measure; double click ends
 Klicks: Punkte; Doppelklick beendet	Clicks: points; double click ends
+Markierung	Marker
+{} hat keinen Namen: ein Spiel findet eine Markierung an ihrem Namen	{} has no name: a game finds a marker by its name
+Der Name von {} beginnt oder endet mit Leerzeichen	The name of {} begins or ends with spaces
+{} heißt wie {}: der Name einer Markierung kommt nur einmal vor	{} has the same name as {}: a marker's name occurs only once
+Eine Markierung ist ein Punkt mit Namen und Richtung, den das Spiel selbst deutet: es findet sie an ihrem Namen.	A marker is a point with a name and a direction that the game interprets itself: it finds it by its name.
+Die Markierung braucht einen Namen.	The marker needs a name.
+Den Namen trägt schon {}.	{} already has this name.
+die Markierung {} braucht Version {} der Datei, die Datei hat Version {}	the marker {} needs version {} of the file, the file has version {}

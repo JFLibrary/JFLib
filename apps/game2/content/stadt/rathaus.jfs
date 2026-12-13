@@ -23,6 +23,8 @@ let LAUBE = 3.8     // so tief reicht die Laube hinter die Front
 let MAUER = 0.6
 
 model.allow(["rathaus *"], ["rathaus *"])
+// die Tafeln der Laube hängen an ihren Wänden
+model.allow("rathaus tafel", "erdgeschoss")
 model.allow(["rathaus sockel", "rathaus pfeiler", "rathaus laube"], ["hof", "gehweg", "platz"], 0.021)
 model.allow(["rathaus eckquader", "rathaus gesims"], ["geschoss", "erdgeschoss"])
 model.allow(["gewaende", "verdachung"], ["rathaus *"])
@@ -87,6 +89,42 @@ fn bauen(W, D) {
     for q in f.teile { t.push(ht.teil(q.m.move(0, 0, -LAUBE), q.mat, q.name)) }
     for c in f.schnitt { eg.push(c.move(0, 0, -LAUBE)) }
   }
+  // (nach Welle 4, S16) Fenster im Erdgeschoss auch hinten (sieben Achsen wie oben) und an den Seiten (vier): bis Welle 4
+  // waren diese Wände aus Quadern ohne Öffnung, man sah sie von der Kirchgasse und vom Platz an der Seite
+  for k in 0..7 {
+    let x = (W / 7) * (k + 0.5) - 0.6
+    let f = fs.fenster(x, 1.1, 1.2, 1.7, {stein: "sandstein", rahmen: "rahmen"})
+    let lege = fn(m) { return m.rotate_y(180).move(W, 0, -D) }
+    for q in f.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
+    for c in f.schnitt { eg.push(lege(c)) }
+  }
+  let ns = int(math.max(4, math.floor(D / 2.6)))
+  for seite in [-1, 1] {
+    for k in 0..ns {
+      let x = (D / ns) * (k + 0.5) - 0.6
+      let f = fs.fenster(x, 1.1, 1.2, 1.7, {stein: "sandstein", rahmen: "rahmen"})
+      let lege = seite == -1 ? fn(m) { return m.rotate_y(-90).move(0, 0, -D) } : fn(m) { return m.rotate_y(90).move(W, 0, 0) }
+      for q in f.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
+      for c in f.schnitt { eg.push(lege(c)) }
+    }
+  }
+  // (nach Welle 4) in der Laube zwei Tafeln für Bekanntmachungen zwischen den Fenstern und dem Portal, je eine an den
+  // Wänden an ihren Enden: Rahmen aus Holz, darin Anschläge
+  let tafeln = []
+  for x in [(1.2 + (w + p) + w / 2 + 0.6 + tx) / 2, W - (1.2 + (w + p) + w / 2 + 0.6 + tx) / 2] {
+    tafeln.push(ht.kiste(x - 0.65, 1.25, -LAUBE, x + 0.65, 2.3, -LAUBE + 0.05))
+  }
+  let tafel_ende = fn(x, s) { return ht.kiste(math.min(x, x + s * 0.05), 1.25, -(LAUBE + MAUER) / 2 - 0.6, math.max(x, x + s * 0.05), 2.3, -(LAUBE + MAUER) / 2 + 0.6) }
+  tafeln.push(tafel_ende(1.0, 1))
+  tafeln.push(tafel_ende(W - 1.0, -1))
+  t.push(ht.teil(geom.merge(tafeln).uv(1), "rahmen_braun", "rathaus tafel"))
+  let zettel = []
+  for k in 0..2 {
+    let x = k == 0 ? (1.2 + (w + p) + w / 2 + 0.6 + tx) / 2 : W - (1.2 + (w + p) + w / 2 + 0.6 + tx) / 2
+    zettel.push(ht.kiste(x - 0.55, 1.6, -LAUBE + 0.05, x - 0.05, 2.2, -LAUBE + 0.053))
+    zettel.push(ht.kiste(x + 0.05, 1.35, -LAUBE + 0.05, x + 0.55, 2.05, -LAUBE + 0.053))
+  }
+  t.push(ht.teil(geom.merge(zettel).uv(1), "plakat_weiss", "rathaus anschlag"))
   let egm = geom.difference(eg)
   t.push(ht.teil(egm.uv(1), "quader", "erdgeschoss"))
   // die Pfeiler der Laube: vorn Vorlagen aus Sandstein mit Kämpfern
@@ -115,7 +153,8 @@ fn bauen(W, D) {
       }
     }
     for seite in [-1, 1] {
-      let sa = 4
+      // (nach Welle 4: alle 2,6 m, vorher vier je Seite)
+      let sa = int(math.max(4, math.floor(D / 2.6)))
       for k in 0..sa {
         let x = (D / sa) * (k + 0.5) - g.fw / 2
         let f = fs.fenster(x, g.y + g.bruest, g.fw, g.fh, {stein: "sandstein", rahmen: "rahmen", verdachung: g.verd})

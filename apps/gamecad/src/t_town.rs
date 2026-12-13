@@ -137,6 +137,30 @@ pub fn town(c: &mut Ctx) {
         }
     }
     c.ok(wrong.is_empty(), &format!("the ground fills each cell once: {:?}", &wrong[..wrong.len().min(4)]));
+    // (game 2 after wave 4) the hamlet in the south-east (Erlenried: 8 parcels, 18 plots outside the town's cells) has
+    // cells of its own, with ground filling each, beside the town's
+    c.ok(t.hamlets.len() == 1, &format!("one hamlet beside the town: {:?}", t.hamlets));
+    let hamlet_lots = lots.iter().filter(|l| {
+        let m = geo::lerp(l.a, l.b, 0.5);
+        let (x, z) = (m[0], -m[1]);
+        !(x >= i0 as f64 * CELL && x < (i1 + 1) as f64 * CELL && z >= k0 as f64 * CELL && z < (k1 + 1) as f64 * CELL)
+    }).count();
+    let in_hamlet = |q: P| t.hamlets.iter().any(|h| q[0] >= h[0] as f64 * CELL && q[0] < (h[2] + 1) as f64 * CELL && -q[1] >= h[1] as f64 * CELL && -q[1] < (h[3] + 1) as f64 * CELL);
+    let covered = lots.iter().filter(|l| in_hamlet(geo::lerp(l.a, l.b, 0.5))).count();
+    c.ok(hamlet_lots == 18 && covered == 18, &format!("the hamlet's {covered} of {hamlet_lots} plots in its cells (18 expected)"));
+    let mut hwrong = Vec::new();
+    for h in &t.hamlets {
+        for k in h[1]..=h[3] {
+            for i in h[0]..=h[2] {
+                let sum: f64 = t.ground.iter().filter(|a| a.cell == [i, k]).map(|a| geom::plan::area(&a.rings)).sum();
+                if (sum - CELL * CELL).abs() > 10.0 {
+                    hwrong.push(format!("{i},{k}: {sum} m²"));
+                }
+            }
+        }
+    }
+    c.ok(hwrong.is_empty() && t.hamlets.iter().all(|h| h[0] > i1 || h[1] > k1), &format!("the ground fills each of the hamlet's cells once, apart from the town's: {hwrong:?}"));
+    c.ok(t.trees.iter().filter(|q| q.kind == "garden" && in_hamlet(q.at)).count() >= 20, "the hamlet's orchard has its trees");
     let kinds = |k: &str| t.ground.iter().filter(|a| a.kind == k).count();
     c.ok(kinds("road") >= 10 && kinds("plaza") >= 2 && kinds("walk") >= 10 && kinds("lane") >= 6 && kinds("yard") >= 10 && kinds("water") >= 3,
          &format!("the kinds of ground: road {}, plaza {}, walk {}, lane {}, yard {}, water {}", kinds("road"), kinds("plaza"), kinds("walk"), kinds("lane"), kinds("yard"), kinds("water")));
@@ -206,12 +230,12 @@ pub fn town(c: &mut Ctx) {
                                                  TOWN_EXPORT.len(), src.len()));
     let again = export::jfs(&p, &rep, "entwurf_2.citymap");
     c.ok(again == src, "the export, the same twice");
-    let probe = "\nprint(\"${town.cells.i0} ${len(ground)} ${len(ground_lines)} ${len(tram_poles)} ${len(trees)} ${len(parcels[0].lots)} ${trams[0].stops[3].sign[0]} ${len([p for p in parcels if len(p.lots) > 0])}\")\n";
+    let probe = "\nprint(\"${town.cells.i0} ${len(ground)} ${len(ground_lines)} ${len(tram_poles)} ${len(trees)} ${len(parcels[0].lots)} ${trams[0].stops[3].sign[0]} ${len(town.hamlets)} ${markers[0].name} ${len([p for p in parcels if len(p.lots) > 0])}\")\n";
     let with = lots.iter().map(|l| l.parcel).collect::<alloc::collections::BTreeSet<u32>>().len();
     let want = format!("{} {} {} {} {} ", i0, t.ground.len(), t.lines.len(), t.poles.len(), t.trees.len());
     match t_core::run_jfs("citymap.jfs", &(src + probe)) {
         Ok(out) => {
-            c.ok(out.starts_with(&want) && out.trim().ends_with(&format!(" {with}")), &format!("JFScript reads the town's sections: {} (wanted {want}... {with})", out.trim()));
+            c.ok(out.starts_with(&want) && out.trim().ends_with(&format!(" 1 auto_onkel {with}")), &format!("JFScript reads the town's sections, the hamlet and the marker: {} (wanted {want}... 1 auto_onkel {with})", out.trim()));
         }
         Err(e) => {
             c.ok(false, &format!("JFScript reads the town's sections: {e}"));

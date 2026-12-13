@@ -22,11 +22,30 @@ Vom Nutzer am 05.12.2026:
 | S10 | (06.12.2026, nach den Bildern von Welle 1) Der Stil ist noch viel zu nah an Spiel 1. Die Mechaniken passen, der Detailgrad muss deutlich hinauf, auch wenn das Modellieren länger dauert. Stil 1 heißt darum **stilisiert-detailliert**: ausmodellierte Formen statt Quader, Figuren mit Gesichtern, Kleidung und Händen, Häuser mit echtem Fachwerk, Fenstern, Läden und Ziegeln, gemalt wirkende Texturen, weiches Licht mit Umgebungsverdeckung, keine harten Umrisse; etwa der Detailgrad großer stilisierter Abenteuerspiele (ohne eines nachzubauen). |
 | S11 | (06.12.2026) Figuren sind glatte Modelle mit Haut, die sich an den Gelenken biegen: Skinning auf der GPU kommt schon in Spiel 2. |
 | S12 | (06.12.2026) Vor dem Bau der Stadt eine **Stilprobe**: eine Straßenecke am Markt im Ziel-Detail, die der Nutzer an Bildern abnimmt. (08.12.2026) **Das Aussehen ist abgenommen**; die Mängel der Modelle (Überlappungen, verschobene und fehlende Teile) behebt die Qualitätsrunde vor Welle 3. |
+| S13 | (09.12.2026, nach Welle 4) Namen: Der Großonkel heißt **Haberland** wie die Uhrmacherei im Plan; der Kutscher bleibt **Lindner** (die Läden der Stadt tragen den Namen nicht mehr). |
+| S14 | (09.12.2026) Eine **Schulterkamera** mit Umsehen bei gedrückter rechter Maustaste; im fahrenden Wagen **sitzt die Figur am Steuer**. |
+| S15 | (09.12.2026) Das 95. Perzentil der Bildzeit unter 144 Bildern/s ist vorerst in Ordnung, Optimieren bleibt eine Aufgabe jeder Welle. Gebackene Zellen dürfen 100–160 MB groß sein; die Modelle in den Zellen werden trotzdem kompakt gespeichert (bis Welle 4 waren nur die Texturen komprimiert). Das Punktmuster beim Überblenden der Detailstufen bleibt, bis TAA kommt (Welle 6). |
+| S16 | (09.12.2026) Grün und Stadt: Baumkronen und Arten nach Stil 1, Büsche mit Laub bis zum Boden; Wind und junge Bäume in einer späteren Welle. Die Hinterhöfe werden gefüllt. **Ein Haus, das man von zwei oder drei Seiten sieht** (an Plätzen, Ecken, Lücken), ist auf diesen Seiten ausgearbeitet: keine kahle Wand zum Platz. Der Weiler im Südosten wird gebaut, die 14 nicht gebauten Bäume des Plans werden verschoben; `citymap.jfs` (1,05 MB erzeugt) bleibt im Repository. |
+| S17 | (09.12.2026) **GameCAD wird allgemein** für jedes Spiel mit JFLib (bis Welle 4 auf die Teile von Spiel 2 gebaut); umgebaut wird später, zusammen mit der Engine-IDE. Bis dahin keine Punktarten nur für Spiel 2, sondern eine allgemeine **Markierung mit Namen**, die jedes Spiel selbst deutet ([GAMECAD.md](GAMECAD.md#weitere-entscheidungen-08122026)). |
+| S18 | (10.12.2026, nach der Runde nach Welle 4) Der **Platz des Fahrers** im Wagen der Stilprobe wird mit der Figur neu gebaut: der Sitz höher, das Lenkrad höher und steiler, die Pedale tiefer, Hüfte und Knie höchstens 90 Grad gebeugt. Die zweite Prüfsumme von modeltool (die Stilprobe) darf sich dafür ändern. |
+| S19 | (10.12.2026) **AO in halber Auflösung** (im Vergleich 7,1 → 5,4 ms je Bild, im Bild kein sichtbarer Unterschied); die vier Kaskaden der Schatten bleiben. |
+| S20 | (10.12.2026) Die **Kamera** behält ihre Werte (Schulter 0,45 m, Abstand 2,1 m, zu Fuß kein Zurückschwenken). Bei gehaltener rechter Maustaste wird der Zeiger **verborgen, nie gefangen**. Das Gefühl prüft der Nutzer von Hand. |
+| S21 | (10.12.2026) **Kronen**: die Linde dichter (eiförmig, kaum Lücken), die Kastanie etwas dichter; Platane und Obstbäume bleiben, wie sie sind. |
+| S22 | (10.12.2026) **Die ganze Stadt als eine Welt** in Welle 5, als Option von `welt.py`, zusammen mit dem Verteilen des Hochladens einer dichten Zelle auf mehrere Bilder (heute 107 ms in einem Bild). |
+| S23 | (10.12.2026) **Die Fenster der Stilprobe** an allen Seiten, die man von öffentlichem Boden sieht, in Welle 5; dafür bekommt modeltool Drehen und Verschieben in einem Schritt. Zu den Höfen bleiben die schlichten Fenster. |
+| S24 | (10.12.2026) **Reklamen**: höchstens eine je Brandwand und nur auf etwa jeder zweiten freien Brandwand. |
+| S25 | (10.12.2026) Stadtkirche und Bahnhof bleiben vorerst von der Prüfung der kahlen Wände ausgenommen; ihre **Gliederung** (Gesimse, Blenden und Schlitze am Turm, Fenster in den Flanken der Halle) kommt in Welle 5, danach fällt die Ausnahme. |
+| S26 | (10.12.2026) Die **schwebende Linie** über dem Markt (rechts in den Bildern vom Rathaus, seit Welle 4; vermutlich ein Stück Oberleitung ohne Masten am Rand des gebackenen Viertels) wird zu Beginn von Welle 5 geklärt und behoben. |
+| S27 | (10.12.2026, zum Fahrer der Vorrunde) Das Lenkrad bleibt 55 Grad geneigt; die vordere Lehne über der Karosserie ist in Ordnung; 40 Grad Einschlag am Lenkrad reichen. **Ein- und Aussteigen** mit sich öffnenden Türen wird eine eigene Runde. |
+| S28 | (10.12.2026, nach der Vorrunde) Die Kamera des Bilds `markt_rathaus` dreht sich, bis der Mast am rechten Rand ganz im Bild oder ganz draußen steht; der innere Daumen des Fahrers liegt auf dem Kranz des Lenkrads. |
+| S29 | (10.12.2026) **Maueranker** gemischt: jedes Haus bekommt nach seinem Samen Splinte, S- oder X-Anker, ein Haus bleibt bei einer Form. |
+| S30 | (10.12.2026) Die Stadt heißt **Gerbersheim** (erfunden; eine Websuche fand keinen Ort dieses Namens); der Bahnhof trägt den Schriftzug. |
+| S31 | (10.12.2026) Eine **eigene Runde vor Welle 5** macht die ganze Stadt flüssig und zur Welt des Spiels: Teile eines Materials beim Backen zusammenfassen, Detailstufen, die CPU-Kopie der Meshes freigeben, ein Boden ohne Seitenflächen an den Zellgrenzen, der Flug mit nur 32 von 91 Zellen geklärt. Welle 5 (Verkehr, Straßenbahn) baut darauf. |
 
 ## Inhalt
 
 **Ort und Zeit.** Eine erfundene Kleinstadt im Sommer 1912, in einem Flusstal. Es gibt frühe Autos, eine elektrische
-Straßenbahn, Gaslaternen und schon elektrische. Name der Stadt: offen (Fragen).
+Straßenbahn, Gaslaternen und schon elektrische. Die Stadt heißt Gerbersheim (S30).
 
 **Geschichte.** Man kommt mit dem Zug an. Der Großonkel, Uhrmacher und Tüftler, ist verschwunden und hat einem seine
 Werkstatt am Markt hinterlassen, samt Schulden. Um die Werkstatt zu halten, verdient man Geld; dabei findet man nach und
@@ -141,8 +160,8 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | 1 Grundlagen | **gebaut** (06.12.2026): `lib/anim`, Figuren aus starren Teilen (eine Demo der Technik, nicht der Stil); `lib/gltf` liest Skins und Animationen | **gebaut**: Fahrzeuge in `lib/physics` | **gebaut**: Gelände in `render3d` (Höhenfeld, Clipmaps, gemischte Materialien) |
 | 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
 | 3 Welt | **gebaut** (08.12.2026): Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | **gebaut**: Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | **gebaut**: Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
-| 4 Spielbar | `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren | Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten | Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft |
-| 5 Leben | Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
+| 4 Spielbar | **gebaut** (09.12.2026, mit der Runde danach): `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren; danach die Kamera über der Schulter, Haberland, die Zeit jedes Bildes (der Fahrer am Steuer offen: der Platz im Wagen ist zu eng) | **gebaut**: Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten; danach Kronen in Stil 1, Büsche bis zum Boden, kompakte Zellen (Version 2), eine Welt aus mehreren Läufen | **gebaut**: Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft; danach jede sichtbare Seite ausgearbeitet, Höfe, der Weiler Erlenried, die Markierung `auto_onkel` |
+| 5 Leben | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen; **zweite Vorrunde gebaut** (11.12.2026, S28, S31): die Kamera von `markt_rathaus` und der Daumen am Kranz, die ganze Stadt als Welt des Spiels (Teile je Material zusammengefasst, Detailstufen, die CPU-Kopien freigegeben, offene Zellgrenzen). Offen: Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. Offen: die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast; zweite Vorrunde (S29, S30): Maueranker gemischt je Haus, „Gerbersheim“ am Bahnhof. Offen: Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
 | 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
 
 Danach, je mit einem eigenen Ja: der Browser (S7), Mehrspieler (S5; dafür braucht `game::net` je
@@ -1572,3 +1591,793 @@ Einsetzen der Pflanzen fand, und die leeren Tafeln in Stadt 2. Bilder in `Docume
   `vorher_ART_SAMEN\pruefbogen_1.png` (der Prüfbogen des Befunds vorher), `nachher_ART_SAMEN.txt` (0 Befunde),
   `zelle_-3_-1\` (`--szene`, gruppiert mit Stufen: schräg und von oben, morgens und abends), `zelle_-2_-1\markt_kirchplatz_morgen.png`
   (die Kirchgasse am Markt: die vorher leeren Tafeln mit Namen), `markt\` (Marktviertel, `--szene`).
+
+## Nach Welle 4: Spiel (Stand 09.12.2026)
+
+Zweig `claude/g2w5-spiel` (Basis af1548c4b), noch nicht gemergt. Die Antworten S13 bis S15 für das Spiel: Namen, Schulterkamera,
+die Figur am Steuer, die Bildzeit. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w5-spiel\` (`kamera\`, `fahrer\`,
+`bildrate\`). Kein Rust in `lib/`, kein Skript der Stilprobe, der Stadt oder der Pflanzen geändert.
+
+- **Namen (S13).** Der Großonkel heißt Haberland: Hagedorn begrüßt einen als „Großneffe des alten Haberland“, das Kassenbuch
+  ist „Onkel Haberlands Kassenbuch“, Kutscher Lindner fragt nach dem neuen Uhrmacher „in Haberlands Werkstatt“ (Deutsch und
+  Englisch); der Kutscher bleibt Lindner. Ein Spielstand speichert im Gespräch nur dessen Stelle; beim Laden kommen Zeile und
+  Antworten jetzt aus dem Dialog, wie das Spiel ihn hat, nicht aus dem Spielstand: ein alter Spielstand zeigt die neuen Namen.
+- **Schulterkamera (S14)** (`game2_core/kamera.rs`). Der Blick geht durch einen Drehpunkt 0,45 m rechts vom Kopf und 8 cm
+  über ihm, das Auge 2,1 m dahinter (das Mausrad: 1 bis 4,5 m), leicht von oben (−0,1 rad): die Figur steht rund 12 Grad
+  links der Bildmitte. Rechte Maustaste gehalten (nie ein Pointer-Lock, der Zeiger bleibt frei), Pfeiltasten oder der rechte
+  Stick eines Pads drehen den Blick um die Figur. **Entschieden**: Im Stehen dreht sich die Figur nicht mit; losgelassen
+  bleibt der Blick, wo er ist (er schwenkt zu Fuß nicht von selbst zurück); W A S D gehen entlang des Blicks, und die Figur
+  dreht sich dorthin, wohin sie geht: beim Losgehen nach vorn dreht sie sich in den Blick (in rund 0,3 s). Im Wagen bleibt die
+  Kamera hinter ihm; gehalten bleibt der Blick, eine Sekunde nach dem Loslassen schwenkt er zurück. Gegen Wände ein Federarm:
+  eine Kugel von 0,18 m vom Kopf zur Schulter und vom Drehpunkt zum Auge; sie zieht sofort herein (das Auge liegt nie hinter
+  einer Wand) und erst nach 12 Takten wieder hinaus, höchstens 2,5 m/s (oder 8 % je Takt), so springt sie an einem Pfosten
+  nicht. Die Höhe des Drehpunkts folgt den Füßen mit einer Feder (Stufen, Bordsteine: höchstens 14 statt 39 mm je Takt).
+  Kommt das Auge dem Kopf näher als 0,33 m oder dem Körper als 0,3 m (eine Ecke mit Wänden hinten und rechts), wird die Figur
+  ausgeblendet (render3d kennt kein Überblenden je Instanz), 5 cm weiter wieder gezeigt; der Drehpunkt steigt über den Kopf, je
+  enger Arm und Schulter werden. Ein Pad (`PERMISSIONS`: `gamepad`): linker Stick gehen oder lenken, rechter Stick schauen, A
+  benutzen oder weiter, B Handbremse, die Trigger Gas und Bremse im Wagen, Start Pause. Spielstände: Abschnitt `SPIE` Version 2
+  mit Schulter, Höhe und Federn (Version 1 wird gelesen).
+- **Die Figur am Steuer (S14): mit diesem Wagen nicht möglich, nicht gebaut.** Die Probe `content/spiel/fahrer_probe.jfs`
+  setzt die Figur der Stilprobe in den Tourenwagen der Stilprobe (beide unverändert), rechnet die Beine vom Hüftgelenk zu einem
+  Knöchel über den Pedalen und die Arme an den Kranz bei 9 und 3 Uhr und lässt Passung und Bewegung prüfen. Maße des Wagens: das
+  Polster bei y = 0,90 (26 cm über dem Boden des Fußraums), die Platten der Pedale bei y = 0,80, z = 0,46, 25 Grad nach vorn
+  geneigt, die Stirnwand bei z = 0,60, das Lenkrad mit der Mitte bei y = 1,24, z = 0,39, 55 Grad geneigt, Kranz 0,2 m: sein
+  tiefster Punkt bei y = 1,06, 16 cm über dem Polster, bei z = 0,26 bis 0,29. Befunde (Prüfbogen in `fahrer\`):
+  - Füße auf den Pedalen, Rücken an der Lehne: die Knie stehen bei y = 1,23 bis 1,29 (86 bis 101 Grad gebeugt), die Schienbeine
+    kreuzen die untere Hälfte des Kranzes: „lenkrad steckt 58 mm tief in figur hose“; die Zehen 31 mm in der Stirnwand;
+  - die Füße flach auf dem Boden vor den Pedalen: der Kranz 39 mm in den Knien, die Stiefel in den Stielen der Pedale;
+  - die Hände erreichen den Kranz von der Lehne aus nicht (Schulter bis Handgelenk 0,57 m, der Arm 0,52 m); wer vorrückt, um
+    ihn zu greifen, schiebt die Knie tiefer hinein (59 mm); mit gespreizten Knien (50 Grad) kämen die Schienbeine am Kranz
+    vorbei, das rechte Knie stünde aber 6 cm außen über der Tür;
+  - selbst mit einem höheren, steileren Lenkrad (die Probe kann es: `--param rad=neu rad_y=1.42 rad_z=0.38`, 65 Grad) und 6 cm
+    zurückgesetzten Pedalen, wo die Passung an der Figur nichts mehr findet, beugen sich Hüfte und Knie über 91 Grad (100 und
+    94): mehr, als Linear Blend Skinning an dieser Figur hält (die Prüfung der Bewegung: 64 und 67 % des Querschnitts,
+    „Gewichte helfen nicht“), und ein gekipptes Becken lässt die Taille einknicken (27 %).
+  Der Platz des Fahrers muss mit der Figur neu gebaut werden: Sitz höher oder weiter hinten, Pedale tiefer und weiter vorn,
+  das Lenkrad höher und steiler; das ändert die Stilprobe (zweite Prüfsumme von modeltool) und braucht das Ja des Nutzers. Bis
+  dahin bleibt die Figur im Wagen verborgen; Ein- und Aussteigen wie in Welle 4a (aussteigen an der Tür des Fahrers).
+- **Bildzeit (S15).** `game2 --bench` misst jetzt jedes Bild einzeln (`src/messung.rs`): die CPU (Takt, Streamer, die Szene
+  vorbereiten, Aufzeichnen und Warten) und die Durchgänge der GPU aus den Zeitstempeln von render3d (Hochladen, Sichtbarkeit,
+  Kaskaden, Phase 1, Pyramide und Sicht von Phase 2, Phase 2 mit AO, HDR und FXAA), dazu die hochgeladenen Texturen und
+  Zellen; drei Teile: das Viertel lädt wie im Fenster (Threads), mit und ohne Budget der Texturen; die drei Ansichten; das
+  gespielte Skript, ein Bild je Takt; je Teil Median, 95. und 99. Perzentil, das langsamste Bild, die GPU nach den Marken
+  des Spiels und die langsamsten Bilder mit dem, was sie taten. `--bench-teil vergleich` spielt die Bilder des Skripts unter
+  Varianten der Einstellungen ab, abwechselnd in Blöcken von 30 Bildern (die übrige Last des Rechners trifft alle gleich),
+  `--bench-bilder DIR` dieselben drei Bilder je Variante. Gefunden (RTX 2070 SUPER; der Rechner war während aller Messungen
+  von zwei anderen Agenten und einem weiteren Nutzer der GPU belegt, 25 bis 60 %):
+  - Im Spiel bestimmt die GPU die Bildzeit, die CPU bleibt im 95. Perzentil unter 0,7 ms (der Takt 0,05 bis 0,08 ms im
+    Median, die Szene vorbereiten 0,3 bis 0,4 ms). Die GPU im gespielten Skript: 5,5 ms im Median, 7,1 ms (141 Bilder/s) im
+    95. Perzentil, am meisten auf dem Weg von Hagedorn in die Hafnergasse (6,1 / 7,5 ms); die drei Ansichten 4,5 / 4,6 ms
+    (der Markt), 5,0 / 5,4 (die Werkstatt), 4,5 / 5,3 (hinter dem Wagen); ihre langsamen Bilder sind Ansichten mit vielen
+    Werfern in den Kaskaden (die Schatten im 95. Perzentil 2,1 ms gegen 1,2 im Median, unter mehr Last bis 4), dazu AO und
+    die Durchgänge danach (2,1 ms im Median).
+  - Einzelne Bilder von 15 bis 36 ms fallen in jedem Lauf auf andere Bilder (die Last der anderen Prozesse), nicht auf das
+    Spiel; Streamer und Zellen sind nach dem Laden still (die vier Zellen des Viertels liegen immer im Radius).
+  - Laden (zum Vergleich nach den kompakten Zellen von Agent b): das erste Bild 59 ms (47 ms die Szene vorbereiten); jede
+    Zelle, die in die Szene kommt, 9 bis 11 ms im Vorbereiten ihres Bildes (`game_render3d` CellScene); die Bilder, in denen
+    die ersten Texturen hochgehen, 15 bis 25 ms im Warten (einmal je Lauf), mit wie ohne Budget; alles da nach 1,1 s (mit
+    Budget, 310 Bilder) und 0,7 s (ohne, 138 Bilder).
+  Geändert in `szene.rs`: der Werfer-Test der Kaskaden (Welle 4b, `Scene::set_shadow_casters`) ist an: dieselben Bilder Byte
+  für Byte, unter Last der Median 7,14 → 6,97 ms, Bilder über 6,94 ms 1094 → 1053 von 2098; beim Laden gehen die Texturen
+  mit höchstens 1,5 MB je Bild hoch, die Arrays vorher in voller Größe (Welle 4b, `set_bytes_per_update`,
+  `reserve_textures`): beim Laden (zwei Läufe) Median 3,96 → 3,09 und 3,69 → 2,58 ms, 95. Perzentil 6,57 → 5,46 und 13,41 →
+  4,88 ms. **Gemessen, nicht geändert** (es ändert das Bild, die Entscheidung des Nutzers, Bilder in `bildrate\`,
+  `vergleich_ORT_N.png`: 0 wie 4a, 1 jetzt, 2 AO halb, 3 drei Kaskaden): AO in halber Auflösung 7,14 → 5,36 ms im Median
+  (Bilder über 6,94 ms 584 von 2098), drei statt vier Kaskaden 6,23 ms. Detailstufen in den Zellen (`--zellen --stufen`)
+  nicht versucht: die Zellen baut in dieser Runde Agent b neu (kompakt); nach dem Zusammenführen messen. Zellen und Laden
+  (`lib/game`, `game_render3d/src/cells.rs`, das Backen) nicht angefasst.
+
+**Prüfungen.** `game2 --check`: `daten` 53, `gang` 1100, `spiel` 20, `kamera` 21 (neu), `speichern` 55, `welt` 27, `menu`
+466, `bild` 4 (1746), alle bestanden, unter Windows und Linux (WSL). `build_rs.py test game2`: Windows 7 von 7 (neu
+`kamera.uis`: die rechte Maustaste und der Stick des Pads als Eingaben des Skripts, nie die echte Maus; 90 s), Linux 7 von 7
+(202 s, llvmpipe, die gebackene Welt über den Link von `welt.py --link`). Prüfsummen `game2 --sums`:
+`nachbau=006df978590d9e47 values=2649`, `welt=868298f554fb85f2 values=2649`, gleich unter Windows und Linux (vorher
+`57b7e7a1155260b0` / `c5e12138af19fd34`; geändert durch die Texte mit Haberland und die Kamera); die Zellen unverändert
+(`zellen checksum=ca453d552fede374`), modeltool nicht geändert.
+
+**Offen**: der Platz des Fahrers im Wagen (oben); Einsteigen an der Tür des Fahrers mit kurzem Übergang (hängt am Sitzen);
+der Zeiger könnte bei gehaltener rechter Taste verborgen werden (nicht gebaut: verbergen, nie fangen); Antworten im Dialog mit
+dem Pad; das Gefühl der Kamera prüft der Nutzer von Hand.
+
+## Nach Welle 4: Grün und Zellen (Stand 09.12.2026)
+
+Zweig `claude/g2w5-gruen` (Basis af1548c4b), noch nicht gemergt: die Antworten S15 (kompakte Zellen) und S16 (Kronen und Arten
+nach Stil 1, Büsche mit Laub bis zum Boden). Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w5-gruen\`.
+
+- **Kronen nach Stil 1** (`content/pflanzen/baum.jfs`, `arten.jfs`, [README](../apps/game2/content/pflanzen/README.md)): keine
+  Traube glatter Kugeln mehr, sondern Laubmassen auf Hauptästen. Je Art eine Hülle (`ei`, `kuppel`, `offen`, `schirm`, `hoch`),
+  darauf Massen im goldenen Winkel, dazwischen Lücken, durch die man Äste und Himmel sieht; jede Masse ein Kern und Klumpen
+  ringsum (Kissen: unten flach, weich verbeult), ihre Normalen von der Mitte der Masse weg (Licht oben, Schatten unten); Hauptäste
+  vom Leittrieb oder vom Kopf des Stamms, beim Apfel knorrig, Zweige in die Klumpen am Rand; Blattkarten auf der Oberfläche der
+  Klumpen, außen dichter, mit den Normalen ihrer Masse. Das Laub (`texgen_pflanzen.rs`): Blattformen je Art (Linde kleine
+  Herzblätter, Kastanie lange Fiederblättchen, die Karte ein gefingertes Blatt, Platane breite gelappte, Obst ovale), die Masse in
+  gemalten Lichtflecken mit dunklen Lücken. **Linde** hoch, dicht, eiförmig, feines Laub; **Rosskastanie** breite, schwere, dunkle
+  Kuppel ohne Lücken; **Platane** hoher heller Stamm in Platten, offene Krone mit großen Lücken; **Apfel** klein, breit, niedrig;
+  **Birne** schmal und aufrecht. Sommer: keine Blüten, die Früchte grün bis halbrot.
+- **Büsche bis zum Boden** (`busch.jfs`): ein Hügel aus Klumpen in drei Lagen, die unterste 5 mm über dem Boden, die Stämme aus
+  einem Fuß zu jedem Klumpen (kein Ball auf Stöcken mehr); die **Hecke** bis auf den Boden dicht, oben etwas schmaler geschnitten,
+  mit kleinen Blattkarten auf der Fläche.
+- **Die Schnittstelle bleibt**: `pf.baum(art, samen, groesse)`, `pf.masse(art, groesse)`; `masse()` gibt jetzt die gemessenen Maße
+  des gebauten Baums (Mittel der Samen 1 bis 16, `masse_messen.jfs`): Linde 16,5 / 5,8 m (vorher 17,6 / 6,2), Kastanie 13,5 / 9,2
+  (16,9 / 8,9), Platane 16,9 / 9,3 (20,0 / 9,0), Apfel 5,7 / 4,2 (6,6 / 4,0), Birne 8,4 / 3,0 (9,3 / 3,5), Höhe / Kronenradius.
+  Die Stadt setzt ihre Bäume damit von selbst neu (die Größe nach dem Platz).
+- **Dreiecke je Baum** (Samen 1; vorher): Linde 38 900 (35 272), Kastanie 27 348 (28 716), Platane 27 360 (23 224), Apfel 25 576
+  (19 900), Birne 27 908 (20 060), Strauch, Hecke und Gras 13 728 (7 680); Budget je Modell 48 000. Die Stufen und Impostoren des
+  Parks (`--park`) arbeiten wie vorher (`chain_ok`, fallende Schwellen).
+- **Die Passung**: jedes Modell 0 Befunde; `modeltool --test pflanzen` 531 von 531 Prüfungen; `--test pflanzen_samen` (64 kleine
+  und 16 große Samen je Art und die alten Fehlerfälle) 487 Pflanzen, 3 249 Prüfungen, 0 fehlgeschlagen. Gefunden und behoben
+  unterwegs: die Birne knickte steile Äste am Fuß ein (der Bogen hob sie, obwohl sie schon steil stiegen), beim Apfel faltete die
+  dünne Kuppe am Ende eines Asts die Röhre (umgekehrte Normalen bei 8 von 80 Samen): jetzt enden Hauptäste mit 0,42 statt 0,3
+  ihres Radius, ein knorriger Pfad mit einem Knick über 45 Grad wird der glatte Bogen.
+- **Kompakte Zellen** ([GAMECORE.md, Kompakte Zellen](GAMECORE.md#kompakte-zellen-spiel-2-runde-nach-welle-4); Version 2 der
+  Zelldatei in `lib/game`, Version 1 wird weiter gelesen und mit `--zellformat 1` geschrieben, ihre Tests und Prüfsummen
+  unverändert): Positionen in 16 oder 24 Bit auf einem Raster je Mesh (höchstens 0,12 mm daneben), Normalen oktaedrisch in 16 Bit
+  (0,0025 Grad), uv in 16-Bit-Schritten, Indizes als Differenzen, alles mit Zstandard; die Kollision verlustfrei **mit ihrem
+  Baum** (`physics::TriMesh::with_tree`, neu: prüft statt zu bauen). Die Physik sieht dieselben Bits (der gestreamte Lauf über
+  Version 2: `cellsum 438b7aa7a1bfaeda` wie über Version 1). Gemessen: die vier Zellen des Markts 76,9 → 9,87 MB, das Laden einer
+  Zelle im Mittel 334 → 89 ms (die Kollision 314 → 26 ms); die dichteste Zelle −4,−1 168,1 → 18,3 MB, das Laden 3,3 → 0,85 s (die
+  Kollision 3,2 → 0,29 s); Speicher und GPU wie vorher (249 MB, 128,5 MB Ecken und Indizes; ein quantisiertes Format auf der GPU
+  nähme 70 MB). Die Zeiten unter der Last der anderen Sitzungen, der ruhigste von drei Läufen. Das Bild aus Version 1 und 2: im
+  Mittel 0,01 bis 0,27 Stufen anders, um mehr als 8 Stufen 0,03 bis 0,8 % der Pixel (dünne Kanten, Glas); zuerst lag an der Kante
+  des Markts das Pflaster über den Bordsteinen (16 Bit gaben dem Boden einer Zelle Schritte von 2 mm): seitdem 24 Bit für große
+  Meshes (`zellen_markt\kante_v1_v2.png`). Normalen in 8 Bit: um mehr als 8 Stufen nur 0,03 bis 0,09 % der Pixel, aber leichte
+  Bänder auf glatten Flächen bei 4 % kleineren Dateien: 16 Bit bleibt die Vorgabe. Bilder: `zellen_markt\`, `zellen_dicht\`,
+  `zellen_markt_nah\` (je Ansicht `NAME_v1.png`, `NAME_v2.png`, `NAME_seite.png`, `NAME_unterschied.png`), `zellen_normalen8\`.
+- **Eine Welt aus mehreren Läufen**: `modeltool --zellen OUT --anhaengen` fügt die Zellen eines Laufs einer bestehenden Welt hinzu
+  (Materialien und Texturen nach ihrem Inhalt wiedergefunden, neue unter eigenem Namen, gleiche Zellen ersetzt), `--nur-zellen`
+  schreibt nur den Block des Laufs. Gezeigt: die vier Zellen des Markts (`markt.jfs`) und die Zellen −4,−1 und −4,0 (zwei Läufe
+  von `stadt.jfs`) in einem `world.pack` (6 Zellen, 89 Materialien, 238 Texturen; der erste angehängte Lauf fand 66 seiner 74
+  Materialien und 178 seiner 202 Texturen in der Welt wieder, der zweite 76 von 77 und 205 von 208), im Flug vom Markt nach Westen
+  gestreamt (`zellen_flug\flug_K.png`, je Bild die gezeigten Zellen auf der Konsole). `--zellen` druckt jetzt die Ausgabe des
+  Skripts (die Zeilen „Anker ...“).
+- **Bilder** der Pflanzen: `arten\ART_{front,side,34,nah,fern,rinde,rand,close}.png` (jede Art allein aus drei Richtungen, die
+  Rinde und der Rand der Krone aus der Nähe), `arten_alt\` (dieselben Arten vorher), `reihe\` und `reihe_alt\` (alle Arten
+  nebeneinander in Straßenentfernung, in Augenhöhe, von oben und schräg; vorher), `park\` und `park_alt\` (Allee und Park im
+  Spiel: Stufen, Impostoren, Überblenden; `vergleich_*.png`, `uebergang.png`), `stadt\` und `stadt_alt\` (der Kirchplatz am Markt
+  von oben und die Obstwiese in Augenhöhe in der Stadt, neu und vorher).
+
+**Prüfsummen** (unter Windows und Linux (WSL) gleich): `modeltool --checksum` Zeilen 1 und 2 unverändert (`ff9e060c8233c600`,
+`a374e8c1599a5e30`), Zeile 3 `stadt` `69fe8a5315128c83 results=16091300` (vorher `16240daf95fca299`: das Marktviertel nimmt
+`pf.masse` und die Materialien der Pflanzen), Zeile 4 `pflanzen` `0c0398cc7a7dbcfd results=2420774` (vorher `b73aff3fcc49c53f
+results=1800701`); gametest `checksum`, `storysum`, `cellsum` unverändert, neu `gametest cells2sum=d8ad5a6543da00be
+values=4862153`; die Zellen des Markts in Version 2 `zellen checksum=cbe55c8554afbd71` (vorher, Version 1, `ca453d552fede374`: mit
+`--zellformat 1` weiter genau diese Bytes); physicstest alle fünf unverändert (`0c7267a7636aaf7b`, `13dd288c669c6eaa`,
+`aa7dc55444fa40ef`, `9608532cd3913bf2`, `41df1324afb92fa0`); `game2 --sums` unverändert auf der Welt in Version 2
+(`nachbau=57b7e7a1155260b0`, `welt=c5e12138af19fd34`, Windows; `welt.py` backt jetzt Version 2).
+
+**Offen**: Wind und junge Bäume (spätere Welle, S16); eine senkrechte Naht im Muster der Rinde (die UV des Käfigs des Stamms,
+schon vorher; aus der Nähe in `arten\platane_rinde.png` zu sehen); die Karten der Blätter wirken aus 1 bis 2 m wie
+ausgeschnittenes Papier (gemalte Blätter auf dünnen Platten); die Netze einer dichten Zelle gehen in einem Bild auf die GPU (107
+ms beim Flug über die Zelle −4,−1: auf mehrere Bilder verteilen); das Dekodieren der Version 2 (Auspacken, Schritte, Normalen) ist
+langsamer als das der Version 1 und könnte mit `f32` und ohne Zwischenvektoren schneller werden; ein quantisiertes Format auf der
+GPU (16 statt 32 Byte je Ecke: auf dem Markt 8,0 statt 14,5 MB je Zelle); die ganze Stadt in einer Welt (66 Läufe mit
+`--anhaengen`) und die Zellen des Spiels aus ihr (das Spiel backt heute nur den Markt).
+
+## Nach Welle 4: Stadt (Stand 09.12.2026)
+
+Zweig `claude/g2w5-stadt` (von af1548c4b), noch nicht gemergt. Was S16 und S17 für die Stadt verlangen: Häuser auf allen
+sichtbaren Seiten ausgearbeitet und eine Prüfung dafür, gefüllte Höfe, der Weiler im Südosten, die Bäume des Plans, die
+Markierung in GameCAD, kleine Fehler. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w5-stadt\`.
+
+- **Alle Seiten ausgearbeitet.** Was eine Seite eines Hauses deckt, rechnet `stadt_bau` aus den Grundrissen der Nachbarn,
+  Zwickel und Sonderbauten (`deckung`: ein Haus bis 0,65 m vor der Wand deckt sie, ein Nachbar in derselben Richtung mit
+  seiner Traufe 0,6 m weiter); `haus._seiten` macht daraus je Seite `ecke` (an einer Straße), `frei` (nichts deckt sie),
+  `teil` (ein Nachbar deckt sie zum Teil) oder `wand` (ganz gedeckt). Ecken und freie Seiten bekommen Fenster mit Gewänden
+  und Läden auf Achsen wie vorn (an einer Ecke vielleicht eine Seitentür auf den Gehweg der Seitenstraße), Gesimse und
+  Rinnen; zum Teil gedeckte Seiten Fenster in ihren freien Stücken (ab 1,05 m, so dicht, dass auch über ein gedecktes
+  Stück hinweg kein kahles Feld bleibt); freie Giebel Fenster und Reihen von Luken (auch Mansardgiebel), hohe Giebel aus
+  Fachwerk weitere Kehlriegel; die Rückseiten Fenster auf Achsen von 2,2 statt 2,8 m, der hintere Giebel zwei. Was von
+  einer Brandwand über dem niedrigeren Nachbarn frei steht, ist verputzt, hat eine Abdeckung auf den Kanten und, wo ein
+  Feld von 2 x 2 m frei bleibt, eine gemalte Reklame (14 erfundene Waren mit erfundenen Namen, vier Farbpaare,
+  `schild.jfs` Art `reklame`; keine echten Marken). Zwickel an einer Straße (ab 1,8 m) haben ein Hoftor und je Geschoss ein
+  Fenster; das Rathaus Fenster auch unten an den Seiten und hinten und in der Laube Tafeln mit Bekanntmachungen; die
+  Kalmemühle Fenster unten ringsum (nicht hinter dem Rad). Fenster an Rückseiten, zwischen Nachbarn, in den oberen
+  Reihen der Giebel, in Zwickeln und an Ställen sind schlicht (`fassade.fenster_leicht`, ein Kreuzstock: ein Fünftel der
+  Dreiecke): mit den Fenstern der Stilprobe überall überschritt die dichteste Zelle (-4,-1) die Grenze eines Laufs von
+  modeltool (24 Millionen Dreiecke mit Zwischenständen; sie hatte 2,75 statt 1,99 Millionen Dreiecke).
+- **Die Prüfung der kahlen Wände** (`modeltool DATEI --waende`, `walls.rs`, Regeln in `stadt/waende.txt`): jede Wand, die man
+  von öffentlichem Boden aus sieht, trägt kein kahles Quadrat von 2,5 m (Raster 25 cm, fünf Strahlen je Feld aus 70 cm vor
+  der Wand; gesehen, wenn ein waagrechter Strahl gerade oder bis 75 Grad zur Seite über öffentlichen Boden geht, bis 20 m;
+  Bäume, Masten, Laternen, Draht verdecken nichts). Ein Lauf einer Zelle baut die Häuser bis 25 m um sie als Hüllen dazu
+  (`--param rand=25`), Befunde zählen nur in der Zelle (`--waende-bereich`). Ausnahmen mit Grund: die Stadtkirche und der
+  Bahnhof (Einzelstücke von Welle 4c; ihre Gliederung kommt mit ihrer Überarbeitung). Vorher: Zelle -3,-1 mit den Häusern
+  von Welle 4c 180 Befunde (mit demselben Rand, gemessen mit der ersten Fassung der Prüfung, ein Strahl je Feld; ohne Rand
+  216); nachher in jeder Zelle 0 (unten).
+- **Höfe** (`hof.jfs`): hinter jedem Haus bis an das Ende seiner Parzelle (höchstens 25 m hinter der Front, nicht in einen
+  anderen Bauplatz, am Ufer 0,6 m vor der Ufermauer), nach Nutzung und Samen: Pflaster am Haus, ein Weg aus Kies von der
+  Hintertür, Erde oder Rasen mit Beeten, ein Obstbaum (durch `stadt_bau.baum`), Schuppen, Holzstapel, Wäscheleine, Fässer,
+  beim Gasthaus ein Wagen und ein Tor; zum Nachbarn ein Zaun oder eine Mauer, hinten ein Zaun (20 cm innen: frei von den
+  Gewänden und Läden eines Nachbarn mit Fenstern auf der Grenze). Tür, Platz vor ihr und der Weg bleiben frei (`hof`
+  prüft jedes Ding mit `assert`). Budgets: 478 Höfe mit 0,90 Millionen Dreiecken in der ganzen
+  Stadt (mit den 22 des Weilers), je Zelle höchstens 39 Höfe (-2,0) und 76 000 Dreiecke (Weiler 4,6; in der Stadt -4,-1
+  64 000), unter 2 % der Dreiecke einer dichten Zelle; die Budgets je Zelle (3,5 Millionen Dreiecke, 400 Instanzen) halten.
+- **Der Weiler Erlenried** (`weiler.jfs`, Zellen 3,5 bis 5,6): acht Bauernhöfe auf den Parzellen mit Bauplätzen (vorn das
+  Wohnhaus aus Fachwerk, Giebel zur Straße; längs der Grenze der Stall aus Quadern, Stalltüren und kleine Fenster zum Hof;
+  hinten quer die Scheune aus verputztem Bruchstein mit Lüftungsschlitzen, Tor zum Hof, Giebel aus Fachwerk; im Hof
+  Misthaufen in seiner Einfassung, Ziehbrunnen, Leiterwagen, Holz; vorn ein Hoftor, wo Platz ist), auf den übrigen
+  Parzellen Obstwiesen und Gärten mit Zaun und Pforte; die Dorfstraße ohne Bordsteine (ein Bankett aus Erde), die Ränder
+  Kies, die Höfe Erde. Bäume des Plans auf einer Parzelle bleiben frei, ihr Platz rechnet mit den Bauten des Hofs (sonst
+  stünden vier Bäume am Dorfplatz „zu eng“).
+- **Die Bäume des Plans**: die Allee an der Rosenstraße (227 bis 239) steht jetzt 3 m südlich des Gehwegs der
+  Lindenstraße, der Parkbaum am Schloss fällt mit dem neuen Abstand weg (GameCAD); in jeder Zelle 0 nicht gebaut.
+- **GameCAD**: die Markierung (S17; [GAMECAD.md](GAMECAD.md#nach-welle-4-die-markierung-die-weiler-09122026)), `auto_onkel`
+  am Wagen in der Hafnergasse; die Stadt macht aus jeder Markierung einen Anker (`Anker auto_onkel: -302.99 0.0 14.51 Gier
+  -11.9`, wie `content/spiel/orte.jfs`).
+- **Kleine Fehler**: die Anker der Haltestellen haben die Höhe des Bodens am Schild (`haltestelle_244` am Markt -0,15 statt
+  0,0; die anderen stehen auf Gehwegen); Häuser an Gassen bis 4,5 m stehen bis 70 cm hinter ihrer Grenze: in der
+  Hafnergasse ragte unter 15 cm vorher bis 0,63 m in die Gasse (Stufen), jetzt höchstens 0,22 m (ein 6 m flaches Haus 64 m
+  südlich des Wagens, dort 3,78 m frei), am Wagen nichts; `stadt_zellen.py`, das der Kopf von `stadt.jfs` nennt, gibt es
+  jetzt. Die Oberkante der Bordsteine liegt 8 mm über dem Gehweg (bündig gewannen beide abwechselnd die Tiefe: die Kante
+  des Markts in den Bildern der kompakten Zellen). Die geänderten Anker in der README.
+- **Gemessen** (09.12.2026, Release-Build, Windows, `stadt_zellen.py`: je Zelle ein Lauf mit der Passung und der Prüfung der
+  Wände, 25 m Rand): 72 Zellen (die 66 der Stadt und 6 des Weilers), 905 Häuser der Stadt und 8 Höfe im Weiler,
+  **0 Befunde der Passung und 0 der Wände in jeder Zelle** (21 Wände der Kirche und des Bahnhofs ausgenommen), alle Bäume
+  des Plans gebaut; 40,1 Millionen Dreiecke (Welle 4b: 32,0), 2 701 Instanzen (1 999); die 25 dichten Zellen im Mittel
+  1,49 Millionen (Welle 4c ohne Bäume 1,27), die dichteste -2,0 mit 2,43 Millionen (Budget 3,5) und 192 Instanzen (Budget
+  400), -4,-1 2,40 Millionen (vorher 1,99); ein Lauf je dichter Zelle im Mittel 67 s, alle nacheinander 31 min. Die Tabelle
+  je Zelle (Häuser, Dreiecke, Instanzen, Höfe, Dreiecke je Art) in `JFLib-wip-archiv\g2w5-stadt\zellen.txt`.
+- **Prüfsummen** (`modeltool --checksum`): Zeilen 1, 2 und 4 unverändert (`ff9e060c8233c600`, `a374e8c1599a5e30`, `pflanzen
+  b73aff3fcc49c53f`), die dritte vorher `modeltool stadt checksum=16240daf95fca299 results=16091300`, jetzt
+  `checksum=0a80b7453c7e9722 results=19735887` (das Marktviertel mit Seiten, Höfen, Reklamen und den neuen Ankern),
+  unter Linux (WSL, Ubuntu 24.04) dieselben vier Zeilen. `modeltool --test stadt` 87 von 87 (neu: die Prüfung der Wände an einer kleinen Szene, die Höfe des
+  Marktviertels, die Anker `auto_onkel` und `haltestelle_244`).
+- **Bilder** (`JFLib-wip-archiv\g2w5-stadt\`, morgens, mit denselben Kameras vorher und nachher): `vorher\` und
+  `nachher\` je `zelle_m3_m1\` (der Markt West: von oben, schräg, drei Ecken der Hohen Straße und des Markts in Augenhöhe
+  und von oben), `zelle_m2_m1\` (der Kirchplatz von oben, von Süden, Westen, vom Markt, die Ecken an der Lateinschule und
+  der Kirchgasse), `markt\` (das Marktviertel), `zelle_m4_m1\` (die Gassen westlich des Markts von oben und schräg),
+  `hafnergasse\` (am Wagen nach Süden und Norden, von oben: der Rücksprung); `vorher\seiten_m3_m1\befund_N` und
+  `nachher\zelle_m3_m1\befund_N` (acht kahle Seiten der ersten Prüfung in Augenhöhe und von oben, nachher dazu
+  `befund_N_dritte_a/b` aus zwei weiteren Richtungen); `nachher\zelle_m2_m1\rathaus_laube`, `rathaus_seite`;
+  `nachher\weiler\` (von oben, die Dorfstraße, ein Hof von der Straße, die Scheune vom Hof, von Westen); `gamecad\`
+  (die Markierung im Editor: Entwurf 2 offen, gewählt mit der Seitenleiste, eine zweite gesetzt, ihr Name doppelt, der
+  Befund); `zellen.txt` (die Tabelle je Zelle).
+- **Offen**: die Stadtkirche und der Bahnhof sind von der Prüfung der Wände ausgenommen (ihre Gliederung: Gesimse,
+  Schlitze und Blenden am Turm, Fenster in den Flanken der Halle); Rückseiten und Seiten zwischen Nachbarn haben schlichte
+  Fenster (die Grenze von 24 Millionen Dreiecken je Lauf; mit einer Transformation in einem Schritt statt Drehen und
+  Verschieben, einer Funktion von modeltool, ginge wieder das Fenster der Stilprobe); die Reklamen sind gemalt ohne
+  Verwitterung; im Weiler kein Vieh, keine Wohnstallhäuser (das Wohnhaus ist die Grammatik der Stadt), die Scheunen ohne
+  Innenraum; ein Haus auf einem 6 m flachen Bauplatz in der Hafnergasse rückt nur 15 cm zurück (seine Stufen 0,22 m in der
+  Gasse, 64 m vom Wagen); die Höfe sind nicht begehbar geprüft (der Weg zur Hintertür und vor ihr bleibt frei, `assert`),
+  nicht mit einer Figur.
+
+## Nach Welle 4: zusammengeführt (Stand 09.12.2026)
+
+Zweig `claude/g2w5` (Basis af1548c4b): die Zweige `claude/g2w5-spiel`, `claude/g2w5-gruen` und `claude/g2w5-stadt` gemergt
+(nur die Abschnitte am Ende dieser Datei und der README von modeltool trafen sich; beide Seiten behalten), dazu origin/main
+(U27, PR 76).  Dazu vom Koordinator:
+
+- **Der Wagen auf der Markierung** (S17): `content/spiel/orte.jfs` nennt den Anker `auto_onkel` mit seiner Gier;
+  `lage.jfs` prüft, dass der Wagen auf ihm steht (1 cm, 0,1 Grad), und jede Gier `NAME_gier` gegen ihren Anker;
+  `game2 --check` (daten) ebenso.  Der Platz selbst blieb, er lag schon auf wenige Millimeter auf der Markierung.  Der
+  Anker der Haltestelle in `orte.jfs` auf der Höhe des Pflasters (-0,15), wie die Stadt ihn jetzt druckt.
+- **Der Bordstein**: Agent c hob seine Oberkante 8 mm über den Gehweg (gegen das Flimmern, das Agent b sah).  Damit kam die
+  Figur im Spiel vom Markt nicht mehr auf den Gehweg vor der Werkstatt (`game2 --check`, welt: 1,19 m vor dem Ziel).  Der
+  Grund: beim Steigen sucht der Charakter von lib/physics 2 cm hinter der Kante begehbaren Boden; dort lag die Fase von
+  45 Grad, steiler als die 40 Grad von Spiel 2.  Vorher trug ihn der Rand des Gehwegs, der bündig über die Fase ragte (eben
+  die Fläche, die flimmerte).  Jetzt ist die Fase flach (6 mm auf 3 cm, 11 Grad) und die Stirn reicht 2 mm über den Gehweg;
+  die Oberkante bleibt 8 mm darüber.  Eine Probe mit bündiger Kante bestand, die flache Fase besteht ebenso.
+- **Die Zäune im Weiler**: die volle Testreihe fand in `modeltool/waende.uis` (Erlenried, Zelle 4,6) einen Befund der
+  Passung: der Stamm einer Kastanie des Plans auf dem Dorfplatz (580, 770) steckte 53 mm tief im Vorderzaun eines Hofs.
+  Erst die beiden Zweige zusammen: b machte den Stamm der Kastanie dicker (0,36 -> 0,5 m, mit dem Wurzelanlauf unten
+  0,73 m), c zog die Zäune vorn ohne Blick auf die Bäume vor der Front.  Jetzt lassen die Zäune vorn (`weiler.jfs`:
+  `_zaun_frei`, in `hof_bauen` und `wiese_bauen`) 1 m um jeden Baum des Plans an der Parzelle frei.  Die ganze Stadt
+  danach (`stadt_zellen.py`, Release-Build, Windows): 72 Zellen, 905 Häuser, 478 Höfe, 42,5 Millionen Dreiecke,
+  2 701 Instanzen, **0 Zellen mit Befund** (20 min).
+
+Prüfsummen auf diesem Stand, gleich unter Windows und Linux (WSL):
+
+- modeltool: Zeile 1 `ff9e060c8233c600`, Zeile 2 (Stilprobe) `a374e8c1599a5e30` (beide unverändert), Zeile 3 `stadt
+  checksum=cf0ebaee5f34a01e results=19734663` (die Seiten, Höfe und Reklamen von c, die Maße der Pflanzen von b, der flache
+  Bordstein; vor den Zäunen des Weilers `0736222e8314984d` mit ebenso vielen Werten: der Markt baut sich gleich, die Zeile
+  zählt den Brennstoff des Skripts mit, und den kosten die neuen Zeilen von `weiler.jfs` beim Import), Zeile 4 `pflanzen
+  checksum=0c0398cc7a7dbcfd results=2420774` (b).
+- `game2 --sums`: `nachbau=006df978590d9e47` (a), `welt=c882b89c23aef972` (values=2649; mit bündiger Kante war es a's
+  `868298f554fb85f2`, die Figur steigt jetzt über die flache Fase).  Die Zellen des Marktviertels in Version 2:
+  `zellen checksum=e6d6f6877dbc3721` (welt.txt).
+- `game2 --check`: 1749 von 1749.
+
+Eine Falle beim Prüfen: `welt.py` baut modeltool nur, wenn es fehlt.  Ein `modeltool.exe` von vor einer Änderung am Inhalt
+backt richtig (es liest die Skripte von der Platte), rechnet aber die dritte Zeile von `--checksum` mit dem Inhalt, den es
+beim Bauen eingebettet hat.  So sah es kurz nach einem Unterschied zwischen Windows und Linux aus; neu gebaut stimmten beide.
+
+Die Fragen an den Nutzer aus dieser Runde (der Platz des Fahrers, AO und Kaskaden, die Kamera und der Zeiger, die Kronen,
+die ganze Stadt als eine Welt, die Fenster der Stilprobe überall, die Reklamen, Kirche und Bahnhof) und die schwebende
+Linie über dem Markt hat er am 10.12.2026 beantwortet: [S18 bis S26](#entscheidungen).  Gepusht am 09.12.2026
+(086bd1d86).  Die volle Testreihe (auf 7ebd08c5e) fand außer den bekannten Fehlern (jfWord `rich_fields`,
+`rich_field_remove`, fonttest `selftest`) nur den Zaun im Weiler (oben); nach dem Fix bestanden die Skripte von modeltool
+und game2 auf Windows und Linux.
+
+## Vor Welle 5: Spiel (Stand 10.12.2026)
+
+Zweig `claude/g2v5-spiel` (Basis 45eb6d100), noch nicht gemergt: S18 (der Fahrer am Steuer), S19 (AO in halber
+Auflösung), S20 (der Zeiger). Kein Rust in `lib/`, die Figur (`figur_bau.jfs`) unverändert. Bilder in
+`C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-spiel\` (`fahrer\`: die Figur im Wagen aus der Probe, gerade und 40 Grad
+je Seite, je fünf Ansichten und jede Hand aus drei Richtungen; `auto\`: der Wagen vorher und nachher, die Ansichten der
+Stilprobe, das Cockpit aus drei Richtungen, der ganze Wagen von zwei Seiten; `spiel\`: der Fahrer im Spiel; `ao\`: volle
+und halbe Auflösung mit Ausschnitten).
+
+- **Der Platz des Fahrers (S18)** (`stilprobe/auto_bau.jfs`, die Maße oben in der Datei). Der Fahrer sitzt jetzt hoch
+  und aufrecht wie in Wagen der Zeit: die Bank vorn 15 cm höher (das Polster 41 cm über dem Boden, vorher 26; die Lehne
+  ragt über die Wanne), das Lenkrad höher und näher (die Mitte 1,44 m über der Straße über der Vorderkante der Bank,
+  vorher 1,24 m und 17 cm weiter vorn), seine vier Speichen über Kreuz (bei 9 und 3 Uhr lagen zwei Speichen genau unter
+  den Händen), die Pedale flache Messingplatten unter den Ballen, 20 Grad vorn hoch, die Fersen auf dem Boden (vorher
+  Platten auf 16 cm hohen Stielen), die Hebel 15 cm länger mit den Knäufen dort, wo sie waren (sonst lägen sie auf der
+  Höhe des Polsters), das Rohr der Hupe an der Säule ein eigenes Stück (in einem Stück mit dem Rohr außen lag seine Box
+  im Schwenkbereich der Tür vorn rechts, die Prüfung der Türen brach ab). **Entschieden**: Das Lenkrad bleibt 55 Grad
+  geneigt. Steiler (der Kranz näher an der Senkrechten) ginge die Säule in dieser Höhe über die Spritzwand in die
+  Windschutzscheibe; flacher auf einer steileren Säule (wie an manchen Wagen der Zeit) läge das Rohr bei 9 und 3 Uhr
+  fast entlang der Unterarme, und die Hände könnten es nicht umfassen. Die übrigen Teile und das Aussehen bleiben: Wagen
+  39 284 Dreiecke (gleich viele), 124 Teile, 1,766 x 1,725 x 4,162 m, Passung allein 0 Befunde, die Straßenecke mit
+  Passung und Bewegung 0 Befunde. In den Ansichten der Stilprobe ändern sich 0,5 bis 0,7 % der Pixel von `auto` (die
+  Lehne vorn, das Lenkrad hinter der Scheibe), 0,04 bzw. 0,14 % von `markt` und `ecke`, nichts in `figur` und `erker`.
+- **Die Figur am Steuer** (`content/spiel/fahrer_probe.jfs`, Daten in `fahrer.jfs`). Das Skript rechnet die Pose aus den
+  Maßen des Wagens (`auto.fahrerplatz()`): die ganze Figur um ihre Wurzel 12 Grad nach hinten an die Lehne (so beugt
+  sich die Hüfte gegen das Becken um so viel weniger), die Hüften 7,5 cm über dem Polster, der Rücken an den Pfeifen;
+  die Beine mit dem Kosinussatz von der Hüfte zum Knöchel über Ferse (auf dem Boden) und Ballen (auf dem Pedal); die
+  Arme als Scharnier wie `figur_bau.jfs` zur Hand um das Rohr des Kranzes bei 9 und 3 Uhr, das Rohr 22 Grad schräg über
+  den Grundgliedern (wie beim Griff um einen Stab), 60 % des Dralls der Hand im Unterarm; jeder Finger in der Ebene, in
+  der die Prüfung der Bewegung beugt, Glied für Glied gebeugt, bis er das Rohr berührt (Halbierung, 2 mm Luft); der
+  Daumen oben auf dem Kranz entlang. Fünf Stellungen des Rads (-40, -20, 0, 20, 40 Grad), die Hände drehen mit ihm.
+  Werte (gerade): Hüfte 83 Grad, Knie 82, Ellbogen 60 (36 bis 63 in den Stellungen), die Hand 11 bis 33 Grad gegen den
+  Unterarm, die Fersen 1 mm über dem Boden. Das Skript vergleicht die Pose mit `fahrer.jfs` (Euler-Winkel je Knochen wie
+  `gang.jfs`, auf 0,01 Grad und 0,1 mm) und bricht mit den Zeilen ab, die dorthin gehören; gebaut und geprüft wird die
+  Pose aus der Datei, wie das Spiel sie spielt: alle fünf Stellungen nebeneinander, je ein Wagen mit gedrehtem Rad und
+  eine Figur. **Passung 0 Befunde** (1630 Stücke, 469 340 Dreiecke), **Bewegung 0 Befunde** (5 Figuren, je 26 Testposen
+  und ihre Pose am Steuer). Erlaubt (oben im Skript, je mit Grund): die Hose 3 cm im Leder von Polster und Lehne, Weste
+  und Hemd 12 mm in den Pfeifen, Sohle und Stiefel 4 mm in Pedal und Boden, Haut und Nägel 4 mm im Kranz; in der
+  Bewegung „folgt nicht" an Schulterblatt und Brust mit den Beträgen, die `figur_bau.jfs` dort als „verrutscht" erlaubt
+  (die gedrehte Wurzel bewegt jeden Bereich). Gefunden und behoben auf dem Weg: `beuge_finger` beugt zum Handteller des
+  Käfigs, die Prüfung der Bewegung misst gegen ihre Handfläche (vom Daumen weg gekippt, 19 Grad daneben), Mittel- und
+  Endglieder standen 13 bis 18 Grad zur Seite; bei 40 Grad drehte die Hand 33 Grad gegen den Unterarm (höchstens 30),
+  mit 60 % im Unterarm nicht mehr. In der Suite: `apps/modeltool/tests/fahrer_passung.uis`.
+- **Im Spiel** (`game2_core/fahrer.rs`, `szene.rs`). Im Wagen sitzt die Figur jetzt am Steuer: die Stellungen aus
+  `fahrer.jfs` als ein Clip von `lib/anim`, dessen Zeit die Drehung des Lenkrads ist (slerp je Knochen zwischen den
+  beiden nächsten), an die Wurzel im Bezug des Wagens gesetzt; das Lenkrad dreht sich um seine Achse, bei vollem
+  Einschlag 40 Grad, und die Hände gehen mit dem Kranz. `Wagen::lenkrad` folgt der Lenkung des Fahrzeugs mit 5 je
+  Sekunde (die Tasten lenken sofort; nur für das Bild, nicht in Prüfsumme und Spielstand). Die Gruppe `gang` prüft die
+  Datei und an der gebackenen Figur jedes Handgelenk an seinem Platz neben dem gedrehten Kranz (an den Stellungen 0,0000
+  m, dazwischen höchstens 0,0055 m daneben), den Sinn der Drehung (links lenken senkt die linke Hand) und die Fersen auf
+  dem Boden des Wagens (0,636 m). `game2 --bilder` zeichnet den Fahrer von seiner Tür, durch die Scheibe, von der
+  Rückbank und seine Hände am Rad, geradeaus und während das Skript lenkt (`fahrer_*`, `fahrer_lenkt_*`). **Nicht
+  gebaut**: Ein- und Aussteigen mit Übergang. Die Türen des Wagens sind Fugen auf der Wanne, keine Blätter, die
+  aufgehen; ein Übergang ohne offene Tür ginge mit den Beinen durch die Wand. Dafür brauchte es Türblätter mit Angeln im
+  Modell (und ihre Passung offen) und eine Bewegung über das Trittbrett mit Prüfung je Schlüsselpose: ein Lauf für sich.
+- **Die Kameras der Bilder** (gefunden an den Bildern des Fahrers): `bilder.rs` (`kamera`) und das Startmenü gaben
+  render3d die Senkrechte der Welt als „oben"; render3d will sie rechtwinklig zum Blick, und ein Blick 26 Grad nach
+  unten wurde fast waagerecht gezeichnet. Jetzt rechtwinklig; damit ändern sich auch `werkstatt_vom_flur` (11 Grad nach
+  unten) und `markt_rathaus` ein wenig.
+- **AO in halber Auflösung (S19)** (`szene.rs`, `einstellen`; `--ao-voll` zeichnet sie voll wie bisher, damit dasselbe
+  Programm beide misst). `game2 --bench` (Release, 1920 x 1080, RTX 2070 SUPER, die CPU von anderen Sitzungen zu 68 bis
+  71 % belegt), Median / 95. / 99. Perzentil in ms, vorher → nachher: das gespielte Skript (6294 Bilder) die GPU 5,24 /
+  6,71 / 8,70 → 4,36 / 5,78 / 6,12, das ganze Bild 6,03 / 7,75 / 11,24 → 5,21 / 6,57 / 7,28, der Durchgang mit AO, HDR
+  und FXAA 2,05 → 1,15, Bilder über 6,94 ms (144/s) 1336 → 104; die Ansichten (GPU) Markt 4,64 / 4,95 / 5,00 → 3,85 /
+  4,09 / 4,17, Werkstatt 5,03 / 5,46 / 5,83 → 4,10 / 4,47 / 4,70, hinter dem Wagen 4,52 / 4,83 / 4,87 → 3,73 / 3,98 /
+  4,07; beim Laden mit Budget die GPU 1,91 / 6,49 / 7,43 → 1,38 / 3,67 / 3,70. Die Bilder (`--bilder`, dazu neu nah
+  unter der Traufe und an Stufen und Sockel der Werkstatt): im Mittel 0,07 bis 0,64 Stufen Unterschied, höchstens 0,97 %
+  der Pixel um mehr als 8; was sich unterscheidet, sind die dünnen Linien der Verdeckung an Fensterflügeln und Sprossen,
+  mit halber Auflösung etwas weicher; Ecken, Sockel, Stufen und Traufe sehe ich gleich. Die vier Kaskaden bleiben.
+- **Der Zeiger (S20)** (`app.rs`). Bei gehaltener rechter Maustaste verlangt die Ansicht des Spiels keinen Zeiger
+  (`ui.cursor_next(CUR_NONE)` vor der `gpu_view`): verborgen ist nur der eigene Zeiger des Fensters über dem Spiel,
+  solange gespielt wird und das Fenster aktiv ist; beim Loslassen, außerhalb des Fensters (dort endet die Fläche der
+  Ansicht) und wenn das Fenster den Fokus verliert (das lässt die Tasten los), ist er wieder da. Nichts wird gefangen,
+  begrenzt oder gesperrt; `lib/` brauchte nichts Neues (`CUR_NONE` gibt es auf jedem Ziel mit Zeiger). Ein Lauf mit
+  Skript zeigt „Zeiger: verborgen/sichtbar" (`ui.cursor_at` am Zeiger); `tests/kamera.uis` prüft es mit der rechten
+  Taste des Skripts: sichtbar, gehalten verborgen, außerhalb des Fensters sichtbar, wieder drinnen verborgen,
+  losgelassen sichtbar, ebenso im Wagen. Das Gefühl prüft der Nutzer von Hand.
+
+**Prüfungen.** `game2 --check` 1757 von 1757 (8 neu in `gang`) unter Windows und Linux (WSL, llvmpipe); `build_rs.py
+test game2`: Windows 7 von 7 (die gebackene Welt, 82 s), Linux 7 von 7 (177 s); `build_rs.py test modeltool`: Windows 21
+von 21 (598 s), Linux 21 von 21 (644 s), darin neu `fahrer_passung.uis` (38 / 39 s); `build_rs.py check` (Lint und
+Clippy) bestanden. Prüfsummen: `game2 --sums` unverändert unter Windows und Linux (`nachbau=006df978590d9e47`,
+`welt=c882b89c23aef972`, values=2649), die Zellen unverändert (`zellen checksum=e6d6f6877dbc3721`); `modeltool
+--checksum`: Zeile 1 `ff9e060c8233c600`, Zeile 3 `cf0ebaee5f34a01e` und Zeile 4 `0c0398cc7a7dbcfd` unverändert, **Zeile
+2 (die Stilprobe) `a374e8c1599a5e30 results=6593730` → `e21b7241aec343c3 results=6593754`** (der Wagen), gleich unter
+Windows und Linux (WSL).
+
+**Offen**: Ein- und Aussteigen mit Übergang (oben); das Lenkrad dreht bei vollem Einschlag nur 40 Grad (die Vorderräder
+35; weiter hielten die Handgelenke nicht, ein Umgreifen gibt es nicht); `welt.py` nimmt `fahrer.jfs` in seinen Stempel
+und backt neu, wenn sich die Pose ändert (das Backen liest sie nicht; die Liste der Ausnahmen gehört zu den Optionen von
+`welt.py`, die ich nicht anfasse).
+
+## Vor Welle 5: Stadt (Stand 10.12.2026)
+
+Zweig `claude/g2v5-stadt` (von 45eb6d100), noch nicht gemergt: die Antworten S23 bis S26 für die Stadt. Bilder in
+`C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-stadt\` (`s26\`, `s23_s24\`, `s25_kirche\`, `s25_bahnhof\`).
+
+- **Die schwebende Linie (S26).** Es war der Fahrdraht der Linie 240: `markt.jfs` baut die Stücke der Linie, deren Mitte im
+  Bereich des Viertels liegt (x -342 bis -170), aber nur die Masten in ihm. So lief der Draht im Osten 12 m (Zelle -2,-1, bis
+  -165,67/-27,75) und im Westen 19 m (Zelle -3,-1, ab -345,53/-9,22) über die Klemme des letzten Masts hinaus bis an das Ende
+  der Schienen und endete in der Luft; die gepunktete Linie in den Bildern vom Rathaus ist dieser Draht (7 mm dick, darum
+  gepunktet), die dunkle Linie darüber der Ausleger des Masts bei (-176,0, -19,6), dessen Mast knapp rechts außerhalb des
+  Bildes steht (in einem Bild mit 62 statt 55 Grad ist er da: `s26\rathaus_spiel_weit_nachher.png`). Nicht render3d, nicht
+  die Detailstufen: der Inhalt. Behoben in `stadt_bau.bahn_bauen(b, gehalten)`: ein Bereich, der allein eine Welt ist
+  (`markt.jfs`: `draht_gehalten`), spannt den Draht nur von der Klemme seines ersten bis zu der seines letzten Masts; die Läufe
+  der Zellen der Stadt enden mit ihm weiter am Rand der Zelle (die Masten dahinter baut die Zelle daneben; in der ganzen Welt
+  aus allen Zellen ist er gehalten). `--test stadt` prüft, dass jedes Ende des Drahts im Viertel in einer Klemme oder am
+  nächsten Stück liegt. Der Ausleger am Bildrand bleibt (er ist gehalten): wenn er stört, ist es die Kamera des Bilds
+  (`game2/src/bilder.rs`), nicht die Stadt. Bilder: `s26\rathaus_spiel_vorher/nachher.png` (dieselbe Kamera wie im Spiel in
+  modeltool), `rand_vorher_nachher.png` (der rechte Rand, dreifach), `ost_nah_vorher/nachher.png` (das Ende des Drahts von
+  der Straße), `zoom_vorher/nachher.png`; im Spiel `s26\spiel\markt_rathaus_*.png` (game2 --bilder, neu gebacken).
+- **Drehen und Verschieben in einem Schritt (S23).** modeltool hat `m.transform(schritte)`: `[["move", x, y, z],
+  ["rotate_y", Grad], ...]` (auch `rotate_x`, `rotate_z`, `rotate`, `scale`, `mirror`) als eine Abbildung, ein Mesh statt eines
+  je Schritt; Drehen und dann Verschieben setzt die Punkte bitgleich wie `rotate_y(..).move(..)`. Die Stadt bringt damit jedes
+  Teil an seinen Platz: die Bezüge der Fassaden (`haus._links_s`, `_rechts_s`, `_hinten_s`), die Fenster
+  (`fassade.fenster(.., {lege})`: vom Bezug des Fensters bis an die Seite des Hauses in einem Schritt), Giebel, Reklamen, die
+  Häuser in die Stadt, Stilprobe, Sonderbauten, Masten. Der Bericht von modeltool nennt die Dreiecke mit Zwischenständen
+  (`arena_triangles`, bei `--waende` eine Zeile), `stadt_zellen.py` je Zelle.
+- **Das Fenster der Stilprobe an jeder Seite, die man sieht (S23).** Die freien Stücke zwischen Nachbarn (`teil`), freie
+  Giebel und ihre Luken (Satteldach, Mansarde, der Giebel zur Straße) und Zwickel an der Straße haben jetzt das Fenster der
+  Stilprobe (Flügel, Sprossen, Oberlicht, Gardinen), an Seiten mit Läden, wo sie neben dem Fenster Platz haben (bis 10 cm vor
+  das Ende des freien Stücks, hinten das Fallrohr frei: `haus._teil_platz`); Ecken und freie Seiten hatten es schon. Zum Hof
+  bleibt das schlichte (`fenster_leicht`): Rückseiten, der hintere Giebel, Ställe im Weiler.
+- **Reklamen (S24).** Höchstens eine je Brandwand, und nur auf etwa jeder zweiten freien (aus dem Samen des Hauses und der
+  Seite). Die übrige freie Brandwand trägt **Maueranker** an ihren Balkenlagen (den Böden der Geschosse, der Traufe, im Giebel
+  alle 2,2 m), alle 1,8 m ein Splint aus Flacheisen, 80 cm hoch, mit dem Kopf des Ankers; wo das Dach oder die Abdeckung des
+  Nachbarn die Lage deckt, bis 50 cm tiefer oder einen Meter höher. So bleibt auch eine Brandwand ohne Reklame ohne kahles
+  Feld von 2,5 m (die Prüfung der Wände findet keins), und die Reklamen sind wieder etwas Besonderes (vorher bis drei auf
+  jeder freien Brandwand). Bilder: `s23_s24\ecke_hohe_strasse_vorher/nachher.png` (die Seite des grünen Hauses: schlichte
+  Fenster | Fenster der Stilprobe mit Läden; sein Giebel: die Reklame „Möbel" | Maueranker), `nah_seite_og_vorher_nachher.png`,
+  `nah_seite_eg_*`, `nah_anker_*` (aus der Nähe, 3 cm über 15 Pixel), `schraeg_m3_m1_*`, `ecke_markt_west_*`, `befund_*`
+  (die Kameras der Seiten der Runde nach Welle 4).
+- **Zwickel, die eine Seite nicht kannte.** Was eine Seite deckt (`stadt_bau.deckung`), suchte den Nachbarn eines Zwickels
+  über `sp.fugen` auf den unversetzten Bauplätzen; `haeuser()` baut Zwickel aber nach den versetzten (an schmalen Gassen 70 cm
+  zurück). In Zelle -3,0 stand so ein Zwickel vor einer Seite, deren Fenster hinter ihm lagen (die Regel, die Bänke und Rahmen
+  von Fenstern in Zwickeln erlaubt, verbarg das bisher); erst die neuen Läden steckten sichtbar in ihm (192 Befunde). Jetzt
+  sucht `deckung` den Nachbarn wie `haeuser()`, und an einer Biegung rechnet sie, wie weit die schräge Rückseite des Zwickels
+  12 cm vor der Wand nach hinten reicht.
+- **Kirche und Bahnhof (S25).** Die Stadtkirche: Kaff- und Traufgesims um Schiff und Chor, Wimperge über Süd- und Westportal,
+  hohe Fenster an den Enden des Schiffs neben Turm und Chor, die Nordseite und der Schluss des Chors mit Fenstern; am Turm ein
+  Fenster in die Halle nach Süden und Norden, Blendnischen neben Fenster und Portal, ein Gurtgesims, darüber drei Blendnischen
+  (in der mittleren ein Lichtschlitz), neben den Uhren Nischen, unter ihnen ein Schlitz, im Norden drei Nischen, ein Gesims über
+  den Schallöffnungen; im Ostgiebel eine gestaffelte Blendarkade über dem Dach des Chors und ein Okulus, im Westgiebel neben dem
+  Turm je eine Nische. Die Nischen hell verputzt wie in der Backsteingotik (ohne Putz sah man sie im Licht von vorn kaum). Der
+  Körper unter dem Dach des Schiffs endet im Osten hinter dem Giebel (sonst füllte er dessen Nischen). Der Bahnhof: die Flügel
+  mit sechs Achsen ringsum (vorher fünf, an den Enden zwei), in den Flanken der Halle über den Walmen der Flügel je vier
+  Fenster, zum Platz zwei schmalere Bogenfenster neben dem großen und zwei Fenster neben den Türen, im Giebel Lisenen und ein
+  Ochsenauge, zum Bahnsteig Fenster neben den Türen, über seinem Dach ein Bogenfenster mit zwei kleineren daneben, Lisenen an
+  den Ecken der Halle. `waende.txt` hat keine Ausnahme mehr und prüft auch die Räume unter den Dächern der Kirche; beide allein
+  (`einzelstueck.jfs`, `--test stadt`) und in ihren Zellen (-2,-1, -6,0): 0 Befunde der Passung und der Wände. Ein Schriftzug
+  am Bahnhof fehlt noch (der Name der Stadt ist offen).
+- **Gemessen** (Release-Build, Windows, `stadt_zellen.py`, je Zelle ein Lauf mit Passung und Prüfung der Wände, 25 m Rand):
+  72 Zellen (die 66 der Stadt und 6 des Weilers), 905 Häuser, 478 Höfe, **0 Befunde der Passung und 0 der Wände in jeder Zelle**
+  (ohne Ausnahme), 43,6 Millionen Dreiecke (nach Welle 4 zusammengeführt 42,5), 2 701 Instanzen, alle nacheinander 31 min. Die
+  dichten Zellen vorher (der Stand 45eb6d100, gemessen mit demselben modeltool) und nachher, Dreiecke der Zelle und Dreiecke mit
+  Zwischenständen eines Laufs (die Grenze: 24 Millionen):
+
+  | Zelle | Dreiecke vorher | nachher | Zwischenstände vorher | nachher |
+  | --- | --- | --- | --- | --- |
+  | -2,0 | 2 476 172 | 2 645 918 | 22 144 654 | 19 808 180 |
+  | -4,-1 | 2 401 996 | 2 563 140 | 21 693 638 | 19 408 252 |
+  | -2,-2 | 2 519 546 | 2 498 640 | 19 837 000 | 17 490 268 |
+  | -1,-1 | 2 251 728 | 2 404 066 | 19 191 336 | 17 269 060 |
+  | -3,-1 | 1 945 068 | 2 059 926 | 17 477 180 | 15 562 720 |
+  | -3,0 | 1 898 918 | 1 974 754 | 17 558 968 | 15 339 520 |
+
+  Die Budgets halten: die dichteste Zelle -2,0 mit 2,65 Millionen Dreiecken (Budget 3,5) und 193 Instanzen (400); ein Lauf
+  bleibt mit den Fenstern der Stilprobe an jeder sichtbaren Seite bei höchstens 19,8 statt 22,1 Millionen (in -2,-2 weniger
+  Dreiecke als vorher: dort fielen große Reklamen weg). Die Tabelle je Zelle: `JFLib-wip-archiv\g2v5-stadt\zellen.txt`.
+- **Prüfsummen**: `modeltool --checksum` Zeilen 1, 2 und 4 unverändert (`ff9e060c8233c600 results=234941`,
+  `a374e8c1599a5e30 results=6593730`, `pflanzen 0c0398cc7a7dbcfd results=2420774`), Zeile 3 `stadt` vorher
+  `cf0ebaee5f34a01e results=19734663`, jetzt `cc601bf09818ff7a results=23662990` (die Fenster, Anker, Reklamen, Zwickel und der
+  Draht des Marktviertels), unter Linux (WSL, Ubuntu 24.04) dieselben vier Zeilen. Die Zellen des Marktviertels (welt.txt)
+  `zellen checksum=23a3fb6563d7e9d4` (vorher `e6d6f6877dbc3721`; Windows); `game2 --sums` unverändert (`nachbau=006df978590d9e47`,
+  `welt=c882b89c23aef972 values=2649`: die Fahrt geht nicht an den geänderten Wänden entlang); `game2 --check` 1749 von 1749.
+- **Tests**: `modeltool --test stadt` 100 von 100, Windows und Linux (vorher 87; neu: `m.transform` gegen von Hand gerechnete
+  Ecken, bitgleich mit der Kette zweier Methoden, ein Mesh statt zweier, seine Meldungen; die Enden des Drahts; Kirche und
+  Bahnhof allein ohne kahle Wand); `waende.uis` (Erlenried, Zelle 4,6) und `stadt_passung.uis` (das Marktviertel) mit Exit 0,
+  Linux ebenso `waende`; `python build_rs.py check` (Lint, Clippy) grün.
+- **Offen**: ein Schriftzug am Bahnhof (der Name der Stadt); die Maueranker sind Splinte einer Form (S- und X-Anker wären
+  möglich); die Kamera des Bilds `markt_rathaus` schneidet den Mast am Rand ab (die Linie dort ist sein Ausleger).
+
+## Vor Welle 5: Welt und Grün (Stand 10.12.2026)
+
+Zweig `claude/g2v5-gruen` (Basis 45eb6d100), noch nicht gemergt: S21 (dichtere Kronen) und S22 (die ganze Stadt als eine Welt,
+das Hochladen einer dichten Zelle verteilt). Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-gruen\`. In
+`apps/game2/src` angefasst, nur für das Laden der größeren Welt: `welt.rs`, `szene.rs` (`zellen_laden`, die Platte des Bodens,
+Budgets, Reserve und Freigeben der Zellen, die Flügel der Tür, wenn ihre Zelle geht, `alles_da`; nicht Licht, Einstellungen des
+Bildes und Kamera), `app.rs` (die Grenzen und ein Boden zwischen den Zellen), `bilder.rs` und `messung.rs` (warten auf die Zellen
+des Streamers statt auf alle des Pakets; der neue Teil `stadt`); dazu `crates/game2_core/welt.rs` (`grenzen_bei`).
+
+- **Kronen (S21)** (`content/pflanzen/arten.jfs`, `baum.jfs`, README dort). Die **Linde** hat 16 Massen und die des Leittriebs
+  statt 11 und 1, etwas größer (0,36 statt 0,34 des Kronenradius), höher (Kissen 0,95 statt 0,8) und ganz nach innen gerückt
+  (Lücke 0 statt 0,12), zwischen 6 und 80 % der Kronenhöhe, je 6 Klumpen mit 8 Blattkarten; die Hülle `ei` wird nach oben doppelt
+  so stark schmaler, der Kronenradius 4,5 statt 4,3 m. Die Massen überlappen einander, durch die Krone sieht man keinen Himmel mehr,
+  nur am Rand bleiben kleine Lücken; jede Masse ist oben hell und unten dunkel. Die **Kastanie** hat 9 statt 8 Massen, etwas
+  größer und höher (0,43, Kissen 0,76): dichter, ihre Massen bleiben zu sehen. Platane und Obstbäume sind Bit für Bit wie vorher.
+  `masse()`: Linde 16,9 / 5,6 m (vorher 16,5 / 5,8), Kastanie 13,6 / 9,1 m (13,5 / 9,2); die Stämme unverändert. Dreiecke (Samen
+  1): Linde 44 608 (38 900), Kastanie 30 460 (27 348), Budget 48 000. Die Passung jedes Modells 0 Befunde; `modeltool --test
+  pflanzen` 531 von 531, `--test pflanzen_samen` 3 249 von 3 249 (487 Pflanzen). Das Marktviertel hat keine Linde und keine
+  Kastanie: seine Zellen (`zellen checksum=e6d6f6877dbc3721`) und die dritte Zeile von modeltool bleiben. Weil die Stadt ihre
+  Bäume nach `masse()` in den Platz einpasst, lief die Prüfung der ganzen Stadt (`stadt_zellen.py`, je Zelle Passung und Wände):
+  72 Zellen, 905 Häuser, 43,3 Millionen Dreiecke (vorher 42,5), **0 Zellen mit Befund** (21 min).
+- **Eine Zelle je Lauf, was sie besitzt** (modeltool `--eine-zelle`, `--umgebung`): Die Runde nach Welle 4 hängte Läufe von
+  `stadt.jfs` mit `--nur-zellen` an; dabei fiel weg, was ein Haus über seine Zelle hinaus baut (Hof, Rückwand, Schuppen: der Lauf
+  von −4,−1 verlor so 155 000 Dreiecke in −5,−1, der von −3,−1 1 278 Instanzen), denn kein anderer Lauf baut es. Jetzt baut
+  `content/welt/zelle.jfs` eine Zelle wie `stadt.jfs`, aber ohne den Boden der Nachbarn, und alles des Laufs kommt in seine Zelle;
+  `content/welt/umgebung.jfs` gibt den Boden, die Brücken und Gleise der acht Nachbarn nur für die Kanten der Kollision. Gemessen
+  sind an den Grenzen rund 80 % der Kanten aktiv, im alten Weg ebenso (der Boden der Stadt sind Platten, deren Seiten sich dort
+  treffen). Texturen, die die Welt nach ihrer Quelle schon hat (`quellen.txt`), werden nicht noch einmal kodiert.
+- **`welt.py --stadt`** backt die 72 Zellen von `stadt_zellen.py` in `build/game2-stadt` (60 min, 1,02 GB: 517,5 MB Zellen, 361
+  Texturen mit 504,9 MB; 45,5 Millionen Dreiecke; `zellen checksum=a9c3443ee41152da`), dazu Werkstatt, Figur, Wagen und Anker des
+  Viertels. `game2 --welt build/game2-stadt` spielt in ihr: Der Streamer lädt bis 260 m und verwirft ab 380 m, der Ursprung folgt
+  der Kamera, die Grenzen sind die der Welt, wo zwischen Stadt und Weiler keine Zelle liegt, trägt ein Boden auf der Höhe der Platte.
+  Die Vorgabe bleibt das Viertel.
+- **Das Hochladen verteilt** (`CellScene::set_mesh_bytes_per_update`, das Spiel nimmt 4 MB je Bild): Eine dichte Zelle (bis 160 MB
+  Ecken und Indizes) geht in 40 Bildern hoch und erst mit dem letzten ganz ins Bild; dazu gibt der Streamer verworfene Zellen und
+  CellScene die Dateien der Texturen auf einem Arbeitsthread frei (`set_drop_off_thread`: vorher 35 bis 53 ms im Bild des
+  Verwerfens), und die Pools der Meshes bekommen vorab Platz für die 28 größten Zellen (`reserve_meshes`: eine Verdopplung kostete
+  0,7 s). Im Flug über die Stadt das Nachladen je Bild vorher bis 225 bis 771 ms (99 %: 29 bis 40 ms), mit den Einstellungen des
+  Spiels höchstens 9,9 bis 12,3 ms (99 %: 4,9 bis 6,9 ms) ([GAMECORE.md, Die ganze Stadt als eine Welt](GAMECORE.md#die-ganze-stadt-als-eine-welt-spiel-2-vor-welle-5)).
+- **Im Spiel** (`game2 --bench --bench-teil stadt`, die Strecke der Straßenbahn): gehen 15,9 ms im Median (GPU 9,5), fahren 14,5
+  (GPU 8,6), fliegen 13,8 (GPU 7,1); keine Zelle bis 40 m fehlte je (das Dekodieren hält mit, ein schnelleres ist nicht gebaut).
+  Bis zu 31 Zellen gleichzeitig: 4,3 GB Speicher, 2,1 GB Meshes und 505 MB Texturen auf der GPU. Was bremst, sind jetzt die
+  Instanzen (bis 20 000 je Zelle, 300 000 bis 400 000 im Bild: die Szene vorbereiten 5,6 ms, Spitzen bis 128 ms, wenn Zellen kommen
+  und gehen) und die Dreiecke (GPU 7 bis 11 ms statt 4 bis 5 im Viertel).
+
+**Prüfungen** (Windows): `game2 --check` 1749 von 1749 im Viertel und in der ganzen Stadt; `render3dtest --test
+cellmeshes,cells,celllods` grün (neu `cellmeshes`, Voll und Basis); `gametest --test assets,cells,cells2` 383 759 von 383 759 (neu
+in `assets`: das Freigeben nebenher); `modeltool --test zellen` 2419 von 2419; `build_rs.py test game2` unter Windows und Linux je
+7 von 7, `test modeltool` (Windows) 20 von 20, `test render3dtest` (Windows, mit der Validierung) 54 von 54. **Prüfsummen**: modeltool Zeile 1
+`ff9e060c8233c600`, 2 `a374e8c1599a5e30`, 3 `cf0ebaee5f34a01e results=19734663` (alle unverändert), Zeile 4 `pflanzen
+checksum=cbe7e95df6e52b02 results=2489828` (vorher `0c0398cc7a7dbcfd results=2420774`); `game2 --sums` `nachbau=006df978590d9e47`,
+`welt=c882b89c23aef972` (unverändert), in der ganzen Stadt `welt=159302bf98d63ce2` (die Zellen am Markt tragen dort alle Häuser);
+gametest `checksum=8edfe993e4ffcb65`, `storysum=cceb36ebd708b800`, `cellsum=438b7aa7a1bfaeda`, `cells2sum=d8ad5a6543da00be`
+(unverändert). Die vier Zeilen von modeltool und beide Summen von game2 (Viertel und ganze Stadt) unter Linux (WSL) dieselben.
+`python build_rs.py check` (Regeln, Clippy) grün, `gendoc --check` aktuell, `cargo check -p jflib` für Windows, Linux, wasm32 und
+Android mit und ohne `std` grün.
+
+**Bilder**: `vorher\linde\`, `nachher\linde\` (und `kastanie`): `beauty_front`, `_side`, `_34`, `_close`, `_nah`, `_rand`,
+`_rinde`, `_fern`, `beauty_sheet`; `vorher\reihe\`, `nachher\reihe\` (alle Arten nebeneinander, `reihe_auge_morgen` in Augenhöhe);
+`vorher\kirchplatz\`, `nachher\kirchplatz\` (die Zelle −2,−1 mit dem Kirchplatz: von oben, schräg, vom Markt); `stadt\spiel\` (das
+Spiel in der ganzen Stadt, `game2 --bilder`).
+
+**Offen / Vorschläge**: Teile eines Materials in den Zellen zusammenfassen und Detailstufen (`--stufen`) für die ganze Stadt, bevor
+sie die Vorgabe wird; die CPU-Kopie der Meshes freigeben (die Hälfte der 4,3 GB); ein Boden ohne Seitenflächen an den Zellgrenzen
+(Stadt); ein Lauf des Flugs zeigte einmal nur 32 von 91 Zellen (Ursache nicht gefunden); die ganze Stadt backt 60 min, das Viertel
+4 min: für die Tests bleibt das Viertel.
+
+## Vor Welle 5: zusammengeführt (Stand 10.12.2026)
+
+Zweig `claude/g2-welle5` (Basis 45eb6d100; origin/main stand still): die Zweige `claude/g2v5-spiel` (a), `claude/g2v5-stadt` (c)
+und `claude/g2v5-gruen` (b) gemergt. Konflikte gab es in den Abschnitten am Ende dieser Datei und im README von modeltool (beide
+Seiten behalten) und in `apps/game2/src/szene.rs`: a's `ao_halb()` steht neben b's Budgets der Meshes, der Wagen als Platzhalter
+hat kein Lenkrad, die Tür dort keine Flügel. Dazu vom Koordinator:
+
+- **Die Pools der Meshes an der Grenze des Geräts** (render3d, `store.rs`): Unter Linux (WSL) schlug `game2 --check` (bild) mit
+  „bind group: buffer range" fehl. b reserviert vorab Platz für die größten Zellen (`reserve_meshes`); mit c's dichteren Zellen
+  des Markts wuchs der Pool der 16-Bit-Indizes über das, was das Gerät als einen Storage-Puffer bindet
+  (`Limits::max_storage_binding`), und jede Szene bindet jeden Pool ganz. Jetzt wächst ein Pool höchstens bis zu dieser Grenze:
+  `reserve` meldet darüber hinaus einen Fehler, `reserve_total` hält an ihr an. Danach unter Linux 1757 von 1757. Einen eigenen
+  Test in render3dtest gibt es nicht (er bräuchte auf Karten mit großer Grenze Puffer von mehreren GB); abgedeckt ist der Fall durch
+  `game2 --check` auf einem Gerät mit kleiner Grenze wie WSL.
+- **`welt.py`**: `fahrer.jfs` gehört nicht mehr in den Stempel (a's offener Punkt); eine andere Pose des Fahrers backt die Welt
+  nicht neu.
+- **Die ganze Stadt mit allen drei Zweigen** (`welt.py --stadt --release`, Windows): 72 Zellen, 235 812 Instanzen, 46,8 Millionen
+  Dreiecke (b allein 45,5: dazu c's Fenster, Anker, Reklamen und der Draht), Zellen 512,0 MB, Texturen 504,9 MB (361), zusammen
+  1017 MB, 62 min; `zellen checksum=3c79ba8500108207` (b allein `a9c3443ee41152da`). Darin `game2 --welt build/game2-stadt
+  --check` 1757 von 1757, `--sums` `welt=159302bf98d63ce2` wie bei b, `--bilder` 42 Bilder ohne Befund; in `markt_rathaus` stehen
+  dort die Häuser der Nachbarzellen hinter dem Ausleger des Masts am rechten Rand, er schwebt nicht mehr vor dem Himmel. Die Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5-merge\stadt_spiel\`.
+
+Prüfsummen auf diesem Stand, gleich unter Windows und Linux (WSL):
+
+- modeltool: Zeile 1 `ff9e060c8233c600 results=234941` (unverändert), Zeile 2 (Stilprobe) `e21b7241aec343c3 results=6593754`
+  (a: der Wagen), Zeile 3 `stadt checksum=cc601bf09818ff7a results=23662990` (c), Zeile 4 `pflanzen checksum=cbe7e95df6e52b02
+  results=2489828` (b).
+- `game2 --sums` im Viertel: `nachbau=006df978590d9e47`, `welt=c882b89c23aef972` (values=2649, unverändert). Die Zellen des
+  Marktviertels: `zellen checksum=23a3fb6563d7e9d4` (wie bei c).
+- `game2 --check`: 1757 von 1757 im Viertel unter Windows und Linux.
+
+`python build_rs.py check` (Regeln, Clippy) grün, `gendoc --check` aktuell, `cargo check -p jflib` für Windows, Linux, wasm32 und
+Android mit und ohne `std` grün. Die volle Testreihe auf 1805e4859 (Windows und Linux, 106 min): 1640 von 1647 Skripten, nur die
+bekannten Fehler (jfWord `rich_fields` und `rich_field_remove` je zweimal, fonttest `selftest` zweimal, audiotest `play` unter
+Windows: der Ton erreicht das Gerät über die Rückschleife); game2, modeltool, render3dtest und gametest bestanden auf beiden.
+
+Offene Fragen an den Nutzer aus dieser Runde: die Kamera von `markt_rathaus` im Viertel (der Ausleger des Masts am Rand); die Form
+der Maueranker (Splinte, S- oder X-Anker); der Schriftzug am Bahnhof (wartet auf den Namen der Stadt); was die ganze Stadt flüssiger
+macht (Teile eines Materials zusammenfassen und Detailstufen beim Backen, die CPU-Kopie der Meshes freigeben); ein Boden ohne
+Seitenflächen an den Zellgrenzen. Ein Lauf des Flugs mit nur 32 von 91 Zellen ist nicht erklärt. In der Ansicht `haende` steht
+der Daumen innen etwas neben dem Kranz.
+
+## Vor Welle 5: Kleinigkeiten (Stand 10.12.2026)
+
+Zweig `claude/g2v5b-klein` (Basis 0670257be), noch nicht gemergt: S28 (Kamera und Daumen), S29 (Maueranker gemischt), S30
+(Gerbersheim am Bahnhof). Kein Rust in `lib/`. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5b-klein\` (`s28_kamera\`,
+`s28_daumen\probe\`, `s28_daumen\spiel\`, `s29_anker\`, `s30_bahnhof\`).
+
+- **Die Kamera von `markt_rathaus` (S28)** (`game2/src/bilder.rs`). Der Ausleger des Masts bei (-176,0, -19,6) ragte am rechten
+  Rand 76 Pixel ins Bild (dort ist ein Grad rund 34 Pixel), der Mast knapp außerhalb. Die Kamera dreht sich jetzt um 4 Grad
+  nach links um ihr Auge (`RATHAUS_DREHUNG`): Mast, Ausleger und Draht sind mit Abstand draußen; Rathaus, das Fachwerkhaus
+  links (jetzt mehr davon) und die beiden Figuren bleiben, links schneidet der Rand die Säule des Brunnens an. Die übrigen
+  Ansichten von `--bilder` im Viertel zeigen am Rand des gebackenen Bereichs nichts Schwebendes; `hafnergasse`, `fahrer_vorn`
+  und `fahrer_lenkt_vorn` blicken eine Gasse hinunter auf den leeren Boden hinter dem Viertel (sein Ende, kein schwebendes
+  Stück; in der ganzen Stadt stehen dort Häuser).
+- **Der Daumen am Kranz (S28)** (`content/spiel/fahrer_probe.jfs`, Daten in `fahrer.jfs`). Beide Daumen standen 17 mm über dem
+  Kranz: `daumen_auf` spreizte sie 25 Grad vom Zeigefinger und suchte die Drehung zur Handfläche zwischen -50 und 0 Grad,
+  fand dort keine Berührung und blieb am Ende des Bereichs stehen. Jetzt legt das Skript den Daumen in drei Halbierungen auf:
+  aus der freien Spreizung zum Zeigefinger hin, bis die Kuppe auf dem Rohr liegt (-9,5 Grad), das Grundgelenk zum Kranz
+  gebeugt, bis das Endgelenk 4 mm über ihm steht (7 Grad), das Endglied zurück, bis sein Ballen auf dem Rohr liegt und nicht
+  in ihm (16 Grad, leicht überstreckt wie ein Daumen, der auf etwas drückt). Der Daumen liegt oben auf dem Kranz zu 12 Uhr hin,
+  der Ballen des Endglieds 60 % seiner Länge vor dem Gelenk auf, die Spitze 1,3 mm darüber; in allen fünf Stellungen gleich
+  zur Hand. In `fahrer.jfs` ändern sich nur `thumb_01` bis `thumb_03`. **Passung 0 Befunde** (1630 Stücke), **Bewegung 0
+  Befunde** (5 Figuren, 135 Posen). Die Kameras der Hände drehen mit `--param stellung=N` mit dem Rad, neu ist je Hand eine
+  entlang des Kranzes von 12 Uhr her (`hand_*_kranz`). Der Wagen der Stilprobe bleibt (Zeile 2 von `--checksum` unverändert).
+- **Maueranker gemischt (S29)** (`content/stadt/haus.jfs`, `maueranker.jfs`). Jedes Haus nimmt nach seinem Samen eine von drei
+  Formen (`anker_form`, ein eigener Strom; `plan().anker`, Vorgabe `anker`), auf beiden Seiten dieselbe: den Splint wie in der
+  ersten Vorrunde (Flacheisen 10 x 80 cm mit dem Kopf des Ankers), den **S-Anker** (Flacheisen 4,5 cm breit, 2,2 cm dick, 57
+  cm hoch, zwei Bögen von 285 Grad, die Enden 7 cm vor der Mitte; mit 300 Grad las er sich wie eine 8; in der Mitte das Auge
+  des Zugankers mit seinem Ende) oder den **X-Anker** (zwei gekreuzte Flacheisen von 62 cm, darauf eine Platte über Eck und die
+  Mutter; 49 cm breit und hoch). Jede Form sucht so viel freie Wand, wie sie braucht, an denselben Balkenlagen alle 1,8 m; S und
+  X liegen mit dem Rücken 5 mm im Putz, im Giebel (dort steht der Körper unter dem Dach 1 cm hinter der Grenze) 3 mm in ihm
+  (der erste Bau schwebte dort 5 mm: 19 Befunde). Brandwände sind auch an Fachwerkhäusern verputzt; die Regel der Passung
+  erlaubt Anker nicht mehr in `fachwerk` und `gefach`: ein Anker auf einem Balken wäre ein Befund (es gibt keinen). Im
+  Marktviertel tragen 19 Wände Anker aller drei Formen, ihre Dreiecke 37 940 (der S-Anker hat mit seinen Bögen rund 1 080 je
+  Stück, der X-Anker 350, der Splint 72). `maueranker.jfs` zeigt je Form ein hohes Haus zwischen zwei niedrigen (Putz,
+  Fachwerk, Backstein): Passung 0 Befunde.
+- **Die Prüfung der kahlen Wände sieht dünne Eisen** (modeltool `walls.rs`). Mit S- und X-Ankern fand die ganze Stadt auf drei
+  Brandwänden mit Ankern kahle Quadrate von 2,5 m (Zellen -1,-2, -2,0, -2,1): eine Zelle war kahl, wenn keiner ihrer fünf
+  Strahlen (die Mitte und vier Punkte 8,75 cm schräg daneben, gemacht für Teile ab 9 cm) etwas traf; die Flacheisen sind 4 bis
+  5 cm breit, die Stäbe des X laufen entlang der Diagonalen dieses Musters, 12 cm zwischen seinen Strahlen. Auf einer Wand mit
+  einem kahlen Quadrat fragt die Prüfung jetzt jede kahle Zelle noch einmal mit 36 Strahlen (6 x 6, 4,2 cm auseinander);
+  Wände ohne ein solches Quadrat behalten die fünf, die Zeit bleibt. Sie kann nur weniger finden als vorher. Mehr Stellen,
+  kleinere Anker oder eine höhere Suche in der Grammatik halfen nicht (versucht und verworfen). `--test stadt` prüft es an
+  einem Eisen von 5 cm entlang der Diagonalen einer kahlen Wand, das die fünf Strahlen nie treffen.
+- **Gerbersheim am Bahnhof (S30)** (`stadtplan.NAME`, `bahnhof.jfs`, `schild.jfs`: Arten `bahnhof` und `bahnsteig`). Bisher
+  nannte kein Inhalt die Stadt; der Name steht jetzt an einer Stelle, die jeder nimmt. Zum Platz ein **Fries aus gelbem
+  Sandstein** über den drei Türen der Halle (11,54 x 0,84 m, von Gewände zu Gewände der äußeren Türen, er trägt die Sohlbänke
+  der Bogenfenster), darauf erhabene Versalien aus Gusseisen in DejaVu Serif Bold, 434 mm hoch, 2,5 cm tief und gefast, weit
+  gesperrt wie eine Inschrift (320 Tausendstel): dort, wo der Reisende vom Platz auf den Eingang zugeht, wie an
+  Empfangsgebäuden um 1910; dunkel auf hellem Stein (Kontrast etwa 8 : 1) auch im Schatten des Morgens zu lesen, auf dem roten
+  Sandstein der Gewände (4 : 1) kaum. Am Bahnsteig **zwei Tafeln aus weißer Emaille** (3,73 x 0,6 m, Inter SemiBold in
+  Versalien, schwarz, beidseitig, schwarzer Rahmen), an zwei Flacheisen unter dem Träger des Dachs in den Feldern neben der
+  mittleren Säule, die Unterkante 3,25 m über dem Bahnsteig: aus dem Zug und vom Bahnsteig zu lesen (die Wand der Halle über
+  dem Dach sieht man unter ihm nicht). **Gefunden**: das Dach des Bahnsteigs lag seit Welle 4c gespiegelt im Gebäude
+  (`rotate_y(90)` statt `-90`); über dem Bahnsteig standen nur Säulen und Träger, und an der Rückwand schimmerte das Zink in 5
+  m Höhe durch die Mauer (in den Bildern von S25 die grauen Flecken). Die Passung sah es nicht, weil alle Teile `bahnhof *`
+  ineinander stecken dürfen. Der Bahnhof allein: Passung 0 Befunde (4339 Stücke, 151 020 Dreiecke, davon 9 362 für den Namen).
+  Er steht nicht im Marktviertel: seine Bilder kommen von `einzelstueck.jfs --param art=station` (neue Kameras).
+
+**Prüfungen.** Die ganze Stadt (`stadt_zellen.py`, Release, Windows, je Zelle Passung und Wände, 25 m Rand): 72 Zellen, 905
+Häuser, 46,0 Millionen Dreiecke, 2 701 Instanzen, **0 Zellen mit Befund**, 35 min; die dichteste Zelle -2,0 hat 2 835 194
+Dreiecke (vorher 2 645 918: die Bögen der S-Anker; Budget 3,5 Millionen) und 21,1 Millionen mit Zwischenständen (vorher 19,8;
+die Grenze 24). Die Tabelle: `JFLib-wip-archiv\g2v5b-klein\zellen.txt`. `modeltool --test stadt` 110 von 110 unter Windows
+und Linux (vorher 100; neu: die drei Formen der Anker, der Name am Bahnhof, das Dach über dem Bahnsteig, das dünne Eisen der
+Prüfung der Wände); `fahrer_passung.uis`,
+`stadt_passung.uis` (das Marktviertel: Passung 0 Befunde, 35 107 Stücke) und `waende.uis` (Erlenried 4,6: 0 Befunde) mit
+Exit 0 (unter Linux ebenso `waende` und `fahrer_passung`); `game2 --check` 1757 von 1757 unter Windows und Linux (WSL,
+llvmpipe); `python build_rs.py check` (Regeln, Clippy für Windows, Linux und Linux glibc) grün.
+
+**Prüfsummen** (Windows und Linux (WSL) gleich): `modeltool --checksum` Zeile 1 `ff9e060c8233c600 results=234941`, Zeile 2
+`e21b7241aec343c3 results=6593754` und Zeile 4 `pflanzen cbe7e95df6e52b02 results=2489828` unverändert, **Zeile 3 `stadt`
+`cc601bf09818ff7a results=23662990` → `e7361058420e6a97 results=24023788`** (die Anker des Marktviertels); `game2 --sums`
+unverändert (`nachbau=006df978590d9e47`, `welt=c882b89c23aef972`, values=2649); **die Zellen des Marktviertels (welt.txt)
+`zellen checksum=23a3fb6563d7e9d4` → `7734daac9eb25adb`** (die Anker; Windows). Die ganze Stadt ist nicht neu gebacken (das
+macht die Runde der ganzen Stadt).
+
+**Offen / Vorschläge**: den Namen auch in `PACKAGE` (Beschreibung: „eine erfundene Kleinstadt“) und im Abschnitt „Inhalt“
+dieser Datei („Name der Stadt: offen“) nennen; Schilder des Bahnhofs an den Enden des Bahnsteigs und ein „Bahnhof“ über dem
+Namen, wenn gewünscht; der S-Anker könnte mit weniger Stücken je Bogen auskommen (heute 36). Ein- und Aussteigen bleibt eine
+eigene Runde (S27).
+
+## Vor Welle 5: die ganze Stadt (Stand 11.12.2026)
+
+Zweig `claude/g2v5b-welt` (Basis 0670257be), noch nicht gemergt: S31, die ganze Stadt flüssig und die Welt des Spiels. Bilder und
+Messungen in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5b-welt\`. In `apps/game2/content/stadt` nur der Boden angefasst
+(`boden.jfs`, eine Zeile in `stadt_bau.jfs`); Häuser, Anker und Bahnhof sind Sache der anderen Runde. Was die Bibliothek dazu
+bekam und alle Messungen: [GAMECORE.md, Die ganze Stadt flüssig](GAMECORE.md#die-ganze-stadt-flüssig-spiel-2-vor-welle-5-s31).
+
+- **Die Welt des Spiels**: Das Fenster nimmt `game2-stadt` neben dem Programm, wenn `welt.py --stadt` sie gebacken und verlinkt
+  hat, sonst das Viertel. `--check`, `--test`, `--sums`, `--bilder`, Skripte und die Messung bleiben im Viertel, außer mit
+  `--welt` (und der Teil `stadt` der Messung). Das README von game2 sagt, wie man die Stadt backt und startet. Das Viertel wird
+  zusammengefasst und mit offenen Grenzen gebacken, aber ohne Stufen (`welt.py --stufen`): Mit ihnen passten seine Meshes unter WSL
+  nicht mehr in einen Storage-Puffer (`game2 --check`, `bild`).
+- **Teile zusammengefasst** (modeltool `--zusammen 16`): je Material und Quadrat von 16 m ein Mesh; die Flügel der Tür der
+  Werkstatt bleiben für sich (`--einzeln` mit ihrem Kasten aus `orte.jfs`). Die Stadt hat 25 743 Instanzen statt 235 812 (je
+  Zelle höchstens 1 959 statt 21 409), in der Szene 20 000 statt 203 000; das Vorbereiten der Szene 3,0 statt 6,0 ms. 16 m statt 32 m: In vier dichten Zellen war die GPU mit 32 m
+  langsamer (größere Kugeln sind seltener verdeckt), die CPU kaum schneller.
+- **Detailstufen** für die ganze Stadt (`--stufen`, die Schwellen für einen Pixel am nächsten Punkt eines Meshes, nicht an
+  seiner Mitte); das Spiel blendet sie über (Band 0,15). Sie kosten: 1,73 Mal so viele Dreiecke in den Meshes, 714 statt 512 MB
+  Zellen, 4,1 statt 2,2 GB Meshes auf der GPU, 11 min mehr Backen, rund 1,4 ms CPU je Bild für das Überblenden. Gemessen bringen
+  sie auf der RTX 2070 SUPER nichts: ohne sie (`game2 --ohne-stufen`) ist die GPU gleich schnell oder schneller (gehen 6,8 statt
+  7,9 ms) und jedes Bild unter 17 ms, wenn Zellen kommen. Dazu zeigt die Messung der Stufen beim Gehen eine sichtbare Stelle: Der
+  Sockel eines Hauses in 50 bis 60 m Entfernung verschwindet in der Stufe (die Wand steht bis zum Boden), der geometrische
+  Fehler ist ein Pixel, der sichtbare ein Band von 10 Pixeln (`stufen_band0\ausschnitt_haus_mit_oben_ohne_unten.png`). Die Stufen
+  bleiben an, wie S31 sie wollte; Vorschlag an den Nutzer: siehe die offenen Fragen.
+- **Die CPU-Kopien frei**: Texturen sofort nach dem Hochladen, die Meshes einer Zelle, sobald sie in der Szene ist, auf dem
+  Arbeitsthread des Streamers (im Bild freigegeben kosteten sie 90 bis 116 ms). Der Speicher der Zellen höchstens 2,5 bis 3,0 GB
+  statt 4,5 GB (mit den Stufen und ohne Freigeben wären es 6,6 GB), der Prozess im Arbeitsspeicher 4,1 bis 5,1 GB statt 6,8 bis
+  7,0 GB.
+- **Der Boden an den Zellgrenzen**: Die Punkte der Platten auf den Grenzen rasten auf die des Nachbarn ein (`boden.jfs`), der
+  Bäcker nimmt die Seitenflächen in den Ebenen des Rasters aus der Kollision (`--grenzen-offen`) und macht T-Stöße des Bodens
+  flach. Aktive Kanten an den Grenzen: vorher 10 474 von 13 090 (80,0 %), jetzt 2 822 von 5 780 (48,8 %; die Seitenflächen
+  zählen nicht mehr), die des Bodens 214 von 1 262 (17,0 %). Die Figur und der Wagen merkten von
+  den aktiven Kanten schon vorher nichts (der Charakter-Controller und die Räder als Strahlen berühren sie nicht); eine Kiste, die
+  ohne Reibung über die Grenze rutscht, blieb vorher an jeder Grenze hängen und kippte (0,8 m/s nach oben, 7,6 rad/s), jetzt
+  rutscht sie durch (höchstens ein Hüpfer von 5 cm/s). Die neue Gruppe `game2 --test grenzen` prüft Figur, Wagen und Kiste.
+- **Der Flug mit nur 32 von 91 Zellen** (die Runde davor): nachgestellt. Ohne Störung zeigten alter und neuer Flug alle 91
+  Zellen. Mit Dateien, die für eine Weile nicht lesbar sind, blieb eine Zelle bis zum Verwerfen `Failed` und kam auf dem ganzen
+  Durchgang nicht (alter Flug: 88 von 91, die drei Ausfälle nur als einzelne Zeilen, die die Messung nicht zählte). `plat::read_file`
+  gibt `None`, wenn der Speicher für die Datei gerade nicht da ist (eine dichte Zelle sind 20 MB), vermutlich weil damals
+  nebenher andere große Läufe den Speicher füllten. Bewiesen ist die Ursache nicht (kein Eintrag im Ereignisprotokoll), das
+  Verhalten aber: Jetzt wird eine solche Zelle nach 60 Bildern neu gelesen (`Streamer::set_retry_failed`), und der Flug zählt
+  fehlgeschlagene Zellen und endet mit Code 3 (`--zeigen`); mit derselben Störung kamen alle 91.
+- **Die Ziele** (gemessen offscreen, CPU und GPU addiert; im Fenster überlappen sie): gehen im Median 11,2 ms (Ziel um 10;
+  vorher 15,6), fahren 9,6 (14,1), fliegen 9,8 (14,4); die Bilder, in denen Zellen kommen, höchstens 34 bis 38 ms (vorher 49 bis
+  60), davon 1 bis 3 je Teil über 33,3 ms; der Speicher der Zellen 2,5 bis 3,0 GB (Ziel deutlich unter 4,3). Ohne das Überblenden
+  der Stufen (`--stufen-band 0`) 9,2 / 7,8 / 8,4 ms und höchstens 24 ms, ohne Stufen 8,1 / 6,9 / 7,5 ms und höchstens 17 ms.
+
+**Prüfungen**: `game2 --check` im Viertel 1855 von 1855 unter Windows und Linux (WSL), in der ganzen Stadt 1855 von 1855 (Windows;
+neu die Gruppe `grenzen` mit 98 Prüfungen); in der Welt von S22 scheitert `grenzen` an allen 8 Kisten. `gametest --test
+cells3,assets,cells` 383 100 von 383 100 (Windows), `cells3` unter Linux 172 von 172 (die Zahl hängt bei Threads davon ab, wie
+oft eine Zelle scheitert); `render3dtest --test cellfree,lodbias,levels,lods,cells,compressed,fade,celllods,cellmeshes` mit
+Validierung grün (Voll und Basis, 0 Meldungen der Validierung); `modeltool --test zellen` 2628 von 2628; die Passung und die
+Wände der ganzen Stadt (`stadt_zellen.py`, 24 min): 72 Zellen, 905 Häuser, 0 Zellen mit Befund. `build_rs.py test` unter
+Windows: game2 7 von 7, modeltool 21 von 21, render3dtest 56 von 56, gametest 4 von 4; unter Linux ebenso (7, 21, 56, 4).
+`python build_rs.py check` (Regeln, Clippy) grün, `gendoc --check` aktuell, `cargo check -p jflib` für Windows, Linux, wasm32 und
+Android mit und ohne `std` grün.
+
+**Prüfsummen**: modeltool Zeile 1 `ff9e060c8233c600 results=234941`, 2 `e21b7241aec343c3 results=6593754` und 4
+`pflanzen checksum=cbe7e95df6e52b02 results=2489828` unverändert; Zeile 3 `stadt checksum=3a4d2845c249f6fe results=23662758`
+(vorher `cc601bf09818ff7a results=23662990`: die Punkte des Bodens auf den Grenzen eingerastet). `game2 --sums` im Viertel
+`nachbau=006df978590d9e47`, `welt=c882b89c23aef972` (values=2649), in der ganzen Stadt `welt=159302bf98d63ce2`, alle unverändert.
+Die Zellen des Viertels `zellen checksum=cc86fe801603c165` (vorher `23a3fb6563d7e9d4`), der ganzen Stadt `5fde0ae801302260`
+(vorher `3c79ba8500108207`). gametest `checksum=8edfe993e4ffcb65`, `storysum=cceb36ebd708b800`, `cellsum=438b7aa7a1bfaeda`,
+`cells2sum=d8ad5a6543da00be` unverändert. Unter Linux (WSL) alle dieselben (modeltool, game2 im Viertel und in der Stadt, gametest).
+
+**Bilder** (`C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5b-welt\`): `vorher\spiel\` und `nachher\spiel\` (`game2 --bilder` in der Welt von S22
+und in der neuen Stadt, je 42): höchstens 0,62 % der Pixel um mehr als 8 anders (`werkstatt_traufe`, Kanten), nichts zu sehen.
+`vergleich\markt\`, `vergleich\bahnhof\`, `vergleich\gasse\` (modeltool `--zeigen --gegen`, `_v1` vorher, `_v2` nachher,
+`_unterschied` rot über 8): der Markt 0,29 bis 0,97 %, der Bahnhof 0,02 bis 0,16 %, die Gassen 0,29 bis 0,65 % der Pixel um mehr
+als 8 anders, fast alles Kanten. Eine Stelle ist zu sehen: In der Webergasse stehen jetzt graue Bretter des Nachbarhauses vor der
+Seitenwand des rosa Hauses (`vergleich\gasse\ausschnitt_webergasse_ecke_v1_oben_v2_unten.png`). Gesucht: Die Zelle −4,−1 für sich
+gebacken, mit und ohne Zusammenfassen, mit dem alten und dem neuen Boden, mit dem alten modeltool und mit feineren Ecken
+(`vergleich\gasse_*`), zeigt, dass beide Flächen bis auf einen Bruchteil eines Millimeters in einer Ebene liegen: Welche vorne ist,
+entscheidet das Runden der Ecken in der Datei (das alte modeltool ohne Zusammenfassen: die Wand, jede andere Rundung: die
+Bretter). Das ist eine Sache der Häuser (der anderen Runde). `stufen_band0\`, `stufen_band015\`, `stufen_faktor4\` (die drei
+Orte, an denen die Stufen beim Gehen am meisten ändern: `stufen_K_mit`, `_ohne`, `_unterschied`), dazu
+`stufen_band0\ausschnitt_haus_mit_oben_ohne_unten.png` (der Sockel) und `ausschnitt_ferne_mit_oben_ohne_unten.png`.
+
+**Offen / Fragen an den Nutzer**: (1) Die Stufen: Standard lassen, wie S31 es sagte, oder ausschalten (`welt.py --stadt
+--ohne-stufen`)? Auf dieser Grafikkarte ist die Stadt ohne sie schneller (gehen 8,1 statt 11,2 ms, Bilder mit neuen Zellen 15 statt
+34 bis 38 ms), braucht 1,7 GB weniger auf der GPU, und der Sockel fehlt nirgends; ob sie auf schwächeren GPUs tragen, ist nicht gemessen (keine
+anderen Maschinen in dieser Runde). (2) Wenn die Stufen bleiben: der Fehler zweiseitig messen (der Sockel), und das Überblenden
+in render3d billiger machen (1,4 ms je Bild, die Spitzen von 34 bis 38 ms). (3) Die Bretter in der Webergasse (die Häuser).
+(4) Was im Speicher bleibt, ist die Kollision; nur die nahen Zellen bräuchten sie. (5) Die Ecke von vier Zellen für eine rutschende
+Kiste.
+
+## Vor Welle 5: zweite Vorrunde zusammengeführt (Stand 11.12.2026)
+
+Die Zweige `claude/g2v5b-klein` (S28 bis S30) und `claude/g2v5b-welt` (S31) auf `claude/g2-vorrunde2` (Basis 0670257be, die
+Zeilen S28 bis S31): die Kleinigkeiten vorgespult (b953d208d), die ganze Stadt gemergt (be0967b0b); ein Konflikt nur in dieser
+Datei (beide Abschnitte angehängt). Der Name der Stadt steht jetzt auch unter „Inhalt“ und in `apps/game2/PACKAGE`.
+
+**Prüfsummen** (Windows = Linux): modeltool Zeile 1 `ff9e060c8233c600 results=234941`, Zeile 2 `e21b7241aec343c3
+results=6593754` und Zeile 4 `cbe7e95df6e52b02 results=2489828` unverändert; Zeile 3 (stadt) `55b0fb50d8149653
+results=24023556` (die Anker der Kleinigkeiten +360 798 Ergebnisse, die eingerasteten Bodenpunkte der ganzen Stadt −232).
+`game2 --sums` unverändert: `nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649`, in der Stadt
+`welt=159302bf98d63ce2`. Die Zellen des Viertels (Teile zusammengefasst, offene Grenzen, ohne Stufen, mit den gemischten Ankern)
+`zellen checksum=f912421de96106f3`, die der ganzen Stadt `zellen checksum=85804515257a7593`.
+
+**Die ganze Stadt gebacken** (`welt.py --stadt --release`, 62 min): 72 Zellen, 25 745 Instanzen (vorher 235 812), 48 537 428
+Dreiecke mit allen Stufen; Zellen 730,7 MB, Texturen 504,9 MB (361); von den Kanten der Kollision an den Zellgrenzen 2836 von
+5794 aktiv (48,9 %), die des Bodens 218 von 1266.
+
+**Prüfungen**: `game2 --check` im Viertel 1855 von 1855 auf Windows und Linux; in der Stadt 1855 von 1855 auf Windows. Unter
+Linux (WSL, llvmpipe) in der Stadt 1851 von 1852: `bild` scheitert mit „the mesh pool is full (the device binds no larger
+storage buffer)“, auch mit `--ohne-stufen`. Die nahen Zellen der ganzen Stadt passen nicht in einen Speicherpuffer, wie
+llvmpipe ihn bindet; das Viertel passt. Wahrscheinlich war das schon vor dieser Runde so (die Meshes ohne Stufen sind so groß
+wie vorher, 2,2 GB), nachgeprüft ist es nicht: die Stadt lief bisher nur unter Windows. Für Welle 6 (schwächere Geräte) heißt
+das: mehrere Pools je Art oder Pools, die nur zum Teil gebunden werden. Die 42 Bilder des Spiels in der Stadt:
+`C:\Users\jakob\Documents\JFLib-wip-archiv\g2v5b-merge\stadt_spiel\` (angesehen: der Mast ist auch in der Stadt aus
+`markt_rathaus` heraus).
+
+**Offen / Fragen an den Nutzer**: die Detailstufen der Stadt an lassen (S31) oder ausschalten (auf der RTX 2070 SUPER ohne sie
+schneller und 1,7 GB weniger auf der GPU, ein Sockel fehlt mit ihnen in 50 bis 60 m); die Bretter in der Webergasse (zwei
+Flächen fast in einer Ebene, für eine Runde der Häuser); weitere Schilder am Bahnhof; die ganze Stadt auf Geräten mit kleinen
+Speicherpuffern (oben).
+
+**Volle Testreihe** auf f6a340f8e (Windows und Linux, 83 min): 1644 von 1651 Skripten, 702 Unit-Tests; `build_rs.py check`
+(Regeln und Clippy für win, linux, linux glibc), `tools/gendoc.py --check` und `cargo check -p jflib` für Windows, Linux,
+wasm32 und Android mit und ohne `std` grün; `api-diff` mit denselben 115 Brüchen wie vorher (keiner aus game, game_render3d
+oder render3d). Die Fehler: jfWord `rich_fields` und `rich_field_remove` (Windows und Linux) und fonttest `selftest` (beide),
+bekannt; neu `render2dtest/window.uis` unter Linux (1904 Pixel anders zwischen Fenster und Offscreen), auch allein und genauso
+auf origin/main 318dc7681: die Umgebung in WSL (seit gestern libc6 und libxi6 erneuert), nicht diese Runde.

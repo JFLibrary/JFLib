@@ -40,7 +40,7 @@ Werkzeuge und Befehle sind geblieben.
   `render2d`, sonst auf der GPU, beides gleich.
 - **Werkzeuge** (Tasten in Klammern): Auswahl (V), Straße (S), Gasse (G), Weg (W), Fluss (F), Linie (L: Straßenbahn,
   Eisenbahn, Mauern, Zäune, Hecken, Landstraße), Fläche (A: Parzelle je Nutzung, Sonderbau, Platz, Baublock, Grün und
-  Land, Wasser), Punkt (P: Brunnen, Denkmal, Baum, Laternen, Bank, Litfaßsäule, Tor, Haltestelle, Startpunkt), Brücke
+  Land, Wasser), Punkt (P: Brunnen, Denkmal, Baum, Laternen, Bank, Litfaßsäule, Tor, Haltestelle, Startpunkt, Markierung), Brücke
   (B), Messen (M); die Art wählt das Register Zeichnen (die Menüs der Flächen, Gebäude, Wasser, Punkte und Mauern).
 - **Zeichnen:** Klicks setzen die Punkte einer Mittellinie oder die Ecken einer Fläche; ein Doppelklick oder die
   Eingabetaste beendet, die Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab. Der Fang (Zeichnen › Fang)
@@ -107,6 +107,13 @@ GC3 (mit ihren Kreuzungen und runden Ecken; verweigert `lib/geom` das Wegenetz, 
 | Straßenbahn | sie fährt nur auf Fahrbahnen von Straßen und auf Plätzen; Haltestellen liegen höchstens 3 m neben ihr, höchstens 400 m auseinander, eine an jedem Ende (50 m) |
 | Startpunkt | genau einer |
 | Mühle | eine Mühle steht an ihrem Wasser: höchstens 1 m von einem Mühlgraben, Fluss oder Teich |
+| Markierung | jede Markierung hat einen Namen, ohne Leerzeichen an seinen Enden, und keine zwei haben denselben |
+
+**Die Markierung** (S17, 09.12.2026): ein Punkt mit einem Namen und einer Richtung, den das Spiel selbst deutet; GameCAD
+kennt keine Punktarten nur für ein Spiel. Spiel 2 nimmt `auto_onkel` als den Platz des Wagens des Großonkels. Gesetzt wie
+jeder Punkt (Zeichnen › Punkte › Markierung): eine neue heißt `markierung_1`, `markierung_2` ...; Name und Richtung in der
+Seitenleiste Eigenschaften, die sagt, wenn der Name fehlt oder schon vergeben ist; gezeichnet als violette Raute mit
+einem Strich in ihrer Richtung und ihrem Namen.
 
 ## Das Dateiformat (`.citymap`)
 
@@ -151,7 +158,7 @@ breite`, in Fließrichtung).
 | `special` | `kind` church, town_hall, station, castle, clock_workshop, school, post, mill, estate, chapel, other; `derived` |
 | `green` | `kind` park, garden, cemetery, meadow, field, forest, farmyard |
 | `wall` | `kind` town_wall, park_wall, yard_wall, fence, hedge; `height`, `closed` |
-| `point` | `kind` fountain, monument, tree, lamp, lamp_electric, bench, column, gate, stop, start; `angle` (Grad im Uhrzeigersinn von Norden), `line` (die Straßenbahn einer Haltestelle) |
+| `point` | `kind` fountain, monument, tree, lamp, lamp_electric, bench, column, gate, stop, start, marker; `angle` (Grad im Uhrzeigersinn von Norden), `line` (die Straßenbahn einer Haltestelle) |
 | `bridge` | `kind` stone, wood, iron; `width`, `way`, `water` (Nummern; ohne: aus der Lage); `derived`; genau zwei `at` |
 
 Der Leser nimmt auch, was ein Mensch dazuschreibt (Kommentare mit `#` auf eigener Zeile, Leerzeilen, CRLF, eine BOM,
@@ -160,13 +167,17 @@ verweigert alles andere mit Zeile und Grund (`Zeile 6: „sidewalk“ gibt es be
 Zahlen bis 1 000 000 m, höchstens 200 000 Objekte, 100 000 Punkte je Objekt, Zeilen bis 4096 Bytes. Eine Datei
 einer neueren Version verweigert er (ein älteres GameCAD würde verlieren, was es nicht kennt).
 
+**Versionen:** Eine Datei sagt die kleinste Version, die alles in ihr fasst: 1, mit einer Markierung (`kind marker`, S17)
+2. Ein Plan ohne Markierung bleibt so Byte für Byte, wie er war, und ein älteres GameCAD liest ihn weiter; eine Datei der
+Version 1 mit einer Markierung verweigert der Leser (GameCAD schreibt keine solche).
+
 **Koordinaten:** Meter, x nach Osten, y nach Norden. Spiel 2 bildet einen Punkt (x, y) des Plans auf seinen Boden
 (x, z) mit z = −y ab (seine z-Achse zeigt nach Süden: das Tal der Testlandschaft fällt nach +z, ein Gieren von 0
 blickt nach −z, nach Norden); die Höhe kommt mit GC5.
 
 **Gelände (GC5, später):** Höhenpunkte und Höhenlinien kommen als eigene Arten in denselben Plan (etwa `height` mit
-`at x y z` und `contour` mit einer Höhe und ihren Punkten) und mit ihnen die Version 2 des Formats. Ein GameCAD, das
-nur Version 1 liest, verweigert solche Dateien mit einem klaren Grund, statt die Höhen beim Speichern zu verlieren.
+`at x y z` und `contour` mit einer Höhe und ihren Punkten) und mit ihnen die Version 3 des Formats. Ein GameCAD, das
+nur Version 2 liest, verweigert solche Dateien mit einem klaren Grund, statt die Höhen beim Speichern zu verlieren.
 
 ## Der Export (`citymap.jfs`)
 
@@ -175,7 +186,8 @@ wie es ist. Alles in den Koordinaten des Bodens von Spiel 2: `[x, z]` in Metern;
 oben gesehen (in den Zahlen von x und z ist ihre Fläche also negativ). Je Art eine Liste, nach Nummer, ein Objekt je
 Zeile: `streets`, `lanes`, `paths`, `trams` (mit ihren Haltestellen und deren Lage entlang der Linie), `railways`,
 `rivers` (mit den Breiten), `waters`, `squares`, `blocks`, `parcels`, `specials`, `greens`, `walls`, `points`,
-`bridges`, dazu `version`, `name`, `world` und `start`. Eine Parzelle (und ein Sonderbau) hat ihre Vorderseite:
+`bridges`, dazu `version`, `name`, `world` und `start`; `markers` (S17) die Markierungen, nicht unter `points`: je
+`{id, name, at, bearing, ground}`. Eine Parzelle (und ein Sonderbau) hat ihre Vorderseite:
 `front: {edge, a, b, way, way_kind, length}`, die längste Kante ihres Zugs entlang des Wegs von `a` nach `b` entlang
 des Rings, die Parzelle links davon, der Weg oder Platz `way` rechts, `length` der ganze Zug. Straßen sagen, ob die
 Straßenbahn auf ihnen fährt (`tram`), Wege ihren Eckradius (`radius`); Blöcke, Parzellen und Brücken, ob sie
@@ -194,7 +206,9 @@ an dem die Stadt geändert wird, und die Module der Stadt (`apps/game2/content/s
   Reihe nach);
 - je Punkt der Boden, auf dem er steht (`ground`), je Haltestelle der Platz ihres Schilds (`sign`);
 - `town`: die Zellen der Stadt (128 m, wie die Zellen von Spiel 2; um die Parzellen und Sonderbauten mit 24 m Rand), die
-  Zahl der Bauplätze und der Parzellen ohne Haus;
+  Zellen der Weiler (`hamlets`: die Parzellen mit Bauplätzen außerhalb der Stadt, je Gruppe, 24 m Rand; Entwurf 2: Erlenried
+  im Südosten, Zellen 3,5 bis 5,6), die Zahl der Bauplätze und der Parzellen ohne Haus; Boden, Bordsteine, Ufer und
+  Bäume gibt es für die Zellen der Stadt und der Weiler;
 - `ground`: je Zelle ihre Flächen nach Art (`road` und `plaza` 15 cm unter den Gehwegen, `walk`, `lane`, `path`, `square`,
   `yard`, `green`, `rail`, `water`, `land`) mit Belag und Ringen auf den Millimeter; sie füllen jede Zelle genau einmal,
   Stücke, die sich nur an einer Ecke berühren, liegen 1 mm auseinander;
@@ -205,7 +219,7 @@ an dem die Stadt geändert wird, und die Module der Stadt (`apps/game2/content/s
   über dem ihr Ausleger endet, und wie weit die Häuser sind (`house`, höchstens 3 m: näher als 1,5 m baut die Stadt einen
   kürzeren Mast unter ihren Traufen);
 - `trees`: die Bäume der Punkte und, verstreut, die der Parks (alle 16 m), Friedhöfe (11 m) und Gärten (9 m) in der Stadt,
-  nicht auf Sonderbauten und nicht neben den Bäumen des Plans.
+  nicht auf Sonderbauten (im Park 7 m, auf dem Friedhof 5 m, im Garten 4 m Abstand) und nicht neben den Bäumen des Plans.
 
 Die Gruppe `town` von `--check` prüft das an Entwurf 2 (jeder Bauplatz in seiner Parzelle, keiner über einem anderen, die
 Flächen füllen jede Zelle, Bordsteine und Ufer an der richtigen Seite, Masten neben dem Gleis, JFScript liest es) und dass

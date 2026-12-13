@@ -104,6 +104,15 @@
 //        celllods    (GAME2 wave 4b) a streamed world's levels of detail (CellLods, CellScene::set_lods) against set_lods
 //                    directly, their file's refusals; texture uploads by a byte budget, the arrays' room made first
 //                    (celllodtest.rs)
+//        cellmeshes  (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
+//                    (CellScene::set_mesh_bytes_per_update): no update over it but for a mesh larger alone, cells in the scene
+//                    only whole, the same picture as without, partly uploaded cells hidden leave nothing; the mesh pools'
+//                    room made first (CellScene::reserve_meshes, Renderer::reserve_meshes) (cellmeshtest.rs)
+//        cellfree    (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU (CellScene::
+//                    set_free_uploaded, release_meshes): the same picture as kept, the cells without meshes, a new scene of
+//                    the live cells reads their files again and draws the same (cellfreetest.rs)
+//        lodbias     (GAME2 before wave 5, S31) Scene::set_lod_bias: the levels by the projected size times a bias, against
+//                    the CPU's pick placed directly (lodbiastest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -168,6 +177,15 @@ mod imptest;
 // (GAME2 wave 4b) a streamed world's levels of detail and texture uploads
 #[cfg(not(target_arch = "wasm32"))]
 mod celllodtest;
+// (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
+#[cfg(not(target_arch = "wasm32"))]
+mod cellmeshtest;
+// (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU
+#[cfg(not(target_arch = "wasm32"))]
+mod cellfreetest;
+// (GAME2 before wave 5, S31) the detail levels' bias
+#[cfg(not(target_arch = "wasm32"))]
+mod lodbiastest;
 #[cfg(not(target_arch = "wasm32"))]
 mod g7ftest;
 #[cfg(not(target_arch = "wasm32"))]

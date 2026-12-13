@@ -94,12 +94,14 @@ pub fn api() -> Api {
         .method("uv(meters: float = 1): mesh", "UV jetzt per Box-Projektion an dieser Stelle (meters je Einheit) und behalten: die Maserung folgt dem Teil, wenn es danach gedreht wird")
         // (GAME2 wave 4b)
         .method("normals_from(center: vec | list, amount: float = 1): mesh", "die Normalen zur Richtung von center weg gedreht (amount 0: wie sie sind, 1: ganz): eine Krone aus Laubballen schattiert wie ein Körper statt wie einzelne Kugeln")
-        .method("closest(points: list): list", "je Punkt der Liste der nächste Punkt der Oberfläche: {point, normal (des Dreiecks, nach außen), distance}; so sitzt etwas sicher auf einer verbeulten Fläche (eine Blattkarte auf ihrem Laubballen)");
+        .method("closest(points: list): list", "je Punkt der Liste der nächste Punkt der Oberfläche: {point, normal (des Dreiecks, nach außen), distance}; so sitzt etwas sicher auf einer verbeulten Fläche (eine Blattkarte auf ihrem Laubballen)")
+        // (GAME2 before wave 5, S23)
+        .method("transform(steps: list): mesh", "die Schritte der Reihe nach in einem Schritt, ohne Zwischenstände (die Grenze eines Laufs zählt ein Mesh statt eines je Schritt): [[\"move\", x, y, z] oder [\"move\", v], [\"rotate_x\" | \"rotate_y\" | \"rotate_z\", Grad], [\"rotate\", Grad, Achse], [\"scale\", s] oder [\"scale\", sx, sy, sz], [\"mirror\", \"x\" | \"y\" | \"z\"]]; m.transform([[\"rotate_y\", 90], [\"move\", 2, 0, 0]]) ist m.rotate_y(90).move(2, 0, 0)");
     // (S2) a mesh's methods no longer go as functions geom.NAME(m, ..) (undocumented until then): what to take
     let mut gone: Vec<String> = Vec::new();
     for m in &mesh.methods {
         // (GAME2 wave 2c: methods added since never were functions)
-        if ["soft_move", "jitter", "bend", "uv", "normals_from", "closest"].contains(&m.name.as_str()) {
+        if ["soft_move", "jitter", "bend", "uv", "normals_from", "closest", "transform"].contains(&m.name.as_str()) {
             continue;
         }
         if !gone.contains(&m.name) {
@@ -379,8 +381,8 @@ pub struct ModelHost<'a> {
     solids: Vec<Option<Rc<Solid>>>,
     /// the ids Host::drop gave back, used again last in, first out
     free: Vec<usize>,
-    /// the triangles of every mesh made so far (ARENA_TRIANGLES)
-    arena: usize,
+    /// the triangles of every mesh made so far (ARENA_TRIANGLES); (GAME2 before wave 5) read by the run's report
+    pub arena: usize,
     /// how many meshes the run made, and the most that lived at once
     pub made: u64,
     pub peak: usize,
@@ -796,6 +798,83 @@ fn vec3(cx: &mut Cx, f: &str, args: &[Value], i: usize, what: &str) -> Result<Ve
         return Err(throw(cx, f, &format!("{} muss ein vec oder eine Liste aus 3 Zahlen sein, nicht {}", what, s)));
     }
     Ok(Vec3::new(num(cx, f, args, i, what)?, num(cx, f, args, i + 1, what)?, num(cx, f, args, i + 2, what)?))
+}
+
+/// (GAME2 before wave 5, S23) The steps of m.transform([[name, values..], ..]) as one map, the first step first: move,
+/// rotate_x / rotate_y / rotate_z, rotate (degrees and an axis), scale, mirror, with the values their methods take.
+/// Each map is the method's own (Affine::translation, rotation, ...), so a turn and a move put the points where
+/// m.rotate_y(..).move(..) puts them, bit for bit, without the mesh between them (the normals are normalized once
+/// instead of once per step); a step with more values than it takes is an error.
+fn steps_map(cx: &mut Cx, f: &str, v: Value) -> Result<Affine, Fail> {
+    let Some(steps) = cx.list(v).map(|l| l.to_vec()) else {
+        let s = shown(cx, v);
+        return Err(throw(cx, f, &format!("steps muss eine Liste von Schritten [Name, Werte..] sein, nicht {}", s)));
+    };
+    let mut a = Affine::IDENTITY;
+    for (k, &st) in steps.iter().enumerate() {
+        let Some(p) = cx.list(st).map(|l| l.to_vec()) else {
+            let s = shown(cx, st);
+            return Err(throw(cx, f, &format!("Schritt {} muss eine Liste [Name, Werte..] sein, nicht {}", k + 1, s)));
+        };
+        let op = cx.str(arg(&p, 0)).map(String::from).unwrap_or_default();
+        let vals = if p.is_empty() { &p[..] } else { &p[1..] };
+        let what = format!("Schritt {} ({})", k + 1, op);
+        // the values the step takes: a vector as one value (vec or list) or as three numbers
+        let one_or_three = |cx: &Cx| if point_of(cx, arg(vals, 0)).is_some() { 1 } else { 3 };
+        let (m, takes) = match op.as_str() {
+            "move" => (Affine::translation(vec3(cx, f, vals, 0, &what)?), one_or_three(cx)),
+            "rotate_x" | "rotate_y" | "rotate_z" => {
+                let axis = match op.as_str() {
+                    "rotate_x" => Axis::X,
+                    "rotate_y" => Axis::Y,
+                    _ => Axis::Z,
+                };
+                (Affine::rotation(axis, num(cx, f, vals, 0, &what)?), 1)
+            }
+            "rotate" => {
+                let deg = num(cx, f, vals, 0, &what)?;
+                let axis = vec3(cx, f, vals, 1, &what)?;
+                let n = if point_of(cx, arg(vals, 1)).is_some() { 2 } else { 4 };
+                match Affine::rotation_about(axis, deg) {
+                    Some(r) => (r, n),
+                    None => return Err(throw(cx, f, &format!("{}: die Achse darf nicht (0, 0, 0) sein", what))),
+                }
+            }
+            "scale" => {
+                let (s, n) = if vals.len() == 1 && number_of(arg(vals, 0)).is_some() {
+                    let s = num(cx, f, vals, 0, &what)?;
+                    (Vec3::new(s, s, s), 1)
+                } else {
+                    (vec3(cx, f, vals, 0, &what)?, one_or_three(cx))
+                };
+                if s.x == 0.0 || s.y == 0.0 || s.z == 0.0 {
+                    return Err(throw(cx, f, &format!("{}: ein Faktor 0 macht das Mesh flach", what)));
+                }
+                (Affine::scale(s), n)
+            }
+            "mirror" => {
+                let axis = match cx.str(arg(vals, 0)) {
+                    Some("x") | Some("X") => Axis::X,
+                    Some("y") | Some("Y") => Axis::Y,
+                    Some("z") | Some("Z") => Axis::Z,
+                    _ => {
+                        let s = shown(cx, arg(vals, 0));
+                        return Err(throw(cx, f, &format!("{}: die Achse muss \"x\", \"y\" oder \"z\" sein, nicht {}", what, s)));
+                    }
+                };
+                (Affine::mirror(axis), 1)
+            }
+            _ => {
+                let s = shown(cx, arg(&p, 0));
+                return Err(throw(cx, f, &format!("Schritt {}: {} ist kein Schritt (es gibt: move, rotate_x, rotate_y, rotate_z, rotate, scale, mirror)", k + 1, s)));
+            }
+        };
+        if vals.len() > takes {
+            return Err(throw(cx, f, &format!("{}: {} Werte, der Schritt nimmt {}", what, vals.len(), takes)));
+        }
+        a = m.then_after(&a);
+    }
+    Ok(a)
 }
 
 /// a list of 2D points [[x, y], ...]
@@ -1259,6 +1338,8 @@ impl ModelHost<'_> {
                 };
                 Some(Affine::mirror(axis))
             }
+            // (GAME2 before wave 5, S23) the steps as one map: one mesh instead of one per step
+            "transform" => Some(steps_map(cx, name, arg(rest, 0))?),
             _ => None,
         };
         if let Some(a) = map {

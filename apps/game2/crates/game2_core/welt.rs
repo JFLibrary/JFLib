@@ -50,6 +50,13 @@ pub fn betroffen(cell: &Cell, ohne: &[Kasten]) -> bool {
     beruehrt(o + Vec3::from(a), o + Vec3::from(b), ohne)
 }
 
+/// (before wave 5, S31) the same from the box the pack lists for the cell (PackCell::bounds, relative to its origin): a cell
+/// whose meshes left the CPU (Cell::release_meshes) has no box of its own any more
+pub fn betroffen_kasten(origin: [f64; 3], lo: [f32; 3], hi: [f32; 3], ohne: &[Kasten]) -> bool {
+    let o = Vec3::from(origin);
+    lo[0] <= hi[0] && beruehrt(o + Vec3::from(lo), o + Vec3::from(hi), ohne)
+}
+
 /// a cell's static bodies from its file's data (CellData::decode, before Cell::build drops the colliders' raw data) without
 /// the triangles whose three corners lie in one of the boxes (each in its own frame), the active edges as the baker computed them over
 /// the whole scene -> the bodies and how many triangles went
@@ -151,7 +158,13 @@ pub fn kiste(sim: &mut Simulation, lo: Vec3, hi: Vec3) -> Option<BodyId> {
 
 /// walls at the quarter's bounds, 4 m high from 2 m under the pavement
 pub fn grenzen(sim: &mut Simulation, o: &Orte) {
-    let [x0, z0, x1, z1] = o.grenze;
+    grenzen_bei(sim, o.grenze);
+}
+
+/// (before wave 5, S22) the same walls around other bounds [x0, z0, x1, z1] (the whole town's: the window's game in a world
+/// of every cell)
+pub fn grenzen_bei(sim: &mut Simulation, grenze: [f64; 4]) {
+    let [x0, z0, x1, z1] = grenze;
     let d = 1.0;
     let (y0, y1) = (-2.0, 4.0);
     kiste(sim, Vec3::new(x0 - d, y0, z0 - d), Vec3::new(x0, y1, z1 + d));

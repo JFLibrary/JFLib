@@ -94,10 +94,10 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
   <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs) · [hpack.rs](#netpkthpackrs) · [h2.rs](#netpkth2rs) · [qpack.rs](#netpktqpackrs) · [h3.rs](#netpkth3rs) · [quic/mod.rs](#netpktquicmodrs) · [quic/crypto.rs](#netpktquiccryptors) · [quic/endpoint.rs](#netpktquicendpointrs) · [quic/frame.rs](#netpktquicframers) · [quic/packet.rs](#netpktquicpacketrs) · [quic/params.rs](#netpktquicparamsrs) · [quic/recovery.rs](#netpktquicrecoveryrs) · [quic/stream.rs](#netpktquicstreamrs) · [quic/conn.rs](#netpktquicconnrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
-- [netfs](#netfs) -- files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings
-  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sigv4.rs](#netfssrcsigv4rs)
+- [netfs](#netfs) -- files on servers: S3 (SigV4), WebDAV and SFTP clients on netio, ranges, checked listings
+  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sftp/mod.rs](#netfssrcsftpmodrs) · [src/sftp/proto.rs](#netfssrcsftpprotors) · [src/sigv4.rs](#netfssrcsigv4rs)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
-  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
+  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [remote/sftp.rs](#casremotesftprs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
 - [update](#update) -- signed app updates: check, download, apply at the next start, health marker, rollback
   <br>[lib.rs](#update-crate-root) · [appimage.rs](#updateappimagers) · [apply.rs](#updateapplyrs) · [fetch.rs](#updatefetchrs) · [manifest.rs](#updatemanifestrs)
 - [archive](#archive) -- bounded ZIP32 containers (stored and DEFLATE)
@@ -127,7 +127,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
   <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
-  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
+  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
@@ -23246,6 +23246,13 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   prepared before the removal does not record (Invalid): it prepares again
 - **`fn mesh_count(&self) -> u32`**
   (G7f) live meshes
+- **`fn reserve_meshes(&mut self, vertices: u32, indices16: u32, indices32: u32) -> Result<()>`**
+  (GAME2 before wave 5) room for this many vertices, 16-bit and 32-bit indices in all in the meshes' pools, made now: a
+  pool grows by doubling and copying everything it holds, and when a streamed world holds 2 GB of meshes the copy of
+  the last doubling stalled its frame for 0.7 s.  A pool that has the room stays as it is; the pools never shrink.  A pool
+  grows at most to what the device binds as one storage buffer (Limits::max_storage_binding; the scenes bind each pool
+  whole): a request beyond it reserves that much.  Err when the device refuses a buffer that large (the pools before it
+  in the order vertices, 16-bit, 32-bit indices keep what they grew to)
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
   (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
@@ -24247,6 +24254,13 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (they switch at the threshold)
 - **`fn lod_fade(&self) -> f32`**
   (GAME2 wave 4b) the band of the detail levels' cross-fade (0: none)
+- **`fn set_lod_bias(&mut self, k: f32)`**
+  (GAME2 before wave 5, S31) the detail levels take an instance's projected size times `k` (finite, above 0; else 1):
+  below 1 every level comes nearer by 1 / k, as if its error were 1 / k pixels where it was baked for one (a world baked
+  for an error of a pixel, modeltool --stufen, at 0.5: two pixels, fewer triangles); above 1 farther.  The cascades take
+  the camera's levels as before, the cross-fade its band of the biased size.  1 (the default): every picture as before
+- **`fn lod_bias(&self) -> f32`**
+  (S31) the detail levels' bias (1: none)
 - **`fn set_shadow_casters(&mut self, on: bool)`**
   (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see
   (docs/RENDER3D.md "Werfer der Schatten"): the camera's view swept toward the sun as up to 12 planes, each caster's
@@ -61433,16 +61447,20 @@ goes on to the one a Nak names if it has it; with none left, it answers with Fai
 
 ## netfs
 
-*files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../lib/netfs/src/lib.rs)
+*files on servers: S3 (SigV4), WebDAV and SFTP clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../lib/netfs/src/lib.rs)
 
 ```text
 netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4)
-and for WebDAV, on netio's HTTP client
+and for WebDAV, on netio's HTTP client, and for SFTP over any netio::Stream (an SSH channel)
 
   dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
              delete (delete_if), list (PROPFIND Depth 1, checked like S3's listings), stat,
              lock / refresh / unlock, options (its classes); Basic authentication (over https
              or to this machine, never in the clear to another)
+  sftp       Sftp::new(stream) / Sftp::connect(connector): stat, read_file, read_range,
+             write_file (in flight, fsync, its size checked), list, mkdir, remove (remove_if),
+             rmdir, rename (posix-rename: atomic replace), realpath; new sessions after a
+             broken connection; sftp::proto, the protocol without I/O for both sides
   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
              (put_if / delete_if), list (ListObjectsV2, every page; a listing found broken
              is an error, never a part of one -- one whose server counts less in KeyCount
@@ -61451,7 +61469,7 @@ and for WebDAV, on netio's HTTP client
              for MinIO, Ceph, Garage, R2 ...
   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
-             Protocol, Http, Stopped)
+             Protocol, Http, Connection, Stopped)
   Retry      how often an idempotent request is tried again after a transient failure (the
              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
              the _if calls ask the caller before every try, the first too (a write it may no
@@ -61491,6 +61509,7 @@ page without KeyCount, or one counting the keys alone, can leave entries out uns
   - `Protocol(String)` -- an answer that breaks the protocol: a listing cut short, a range that is not the one
     asked for, a length that does not match, XML that does not parse
   - `Http(HttpError)` -- the connection, TLS, the HTTP layer (netio's error)
+  - `Connection(String)` -- a connection that is not HTTP broke (SFTP: the channel ended, a read timed out)
   - `Stopped` -- the caller's `go` said no before the first try: nothing was sent
 
 - **`type Result<T> = core::result::Result<T, Error>`**
@@ -61854,6 +61873,365 @@ GET, HEAD, PUT of the same bytes, DELETE).
   compared with the one asked with: a caller that goes through the pages itself keeps the
   tokens before and stops at one that comes again (list does).
 
+### `netfs/src/sftp/mod.rs`
+
+Source: [`lib/netfs/src/sftp/mod.rs`](../lib/netfs/src/sftp/mod.rs)
+
+```text
+sftp -- an SFTP client (version 3, what OpenSSH's sftp-server speaks) over any netio::Stream:
+the channel of an SSH session (netio::ssh::Client::session) or a test's socket
+
+  Sftp::new(stream) / Sftp::connect(connector)   one session; or sessions from a connector,
+                                   made again when a connection breaks (Retry)
+  .with_retry(Retry) / .with_timeout(ms) / .with_window(n)
+  sftp.extensions() / has(name)    what the server named in VERSION
+  sftp.stat(path) -> Option<Attrs>
+  sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
+  sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
+  sftp.write_file_if(.., go)       tried again after a broken connection only while go() says so
+                                   -- an exclusive write not once its OPEN is sent (it may
+                                   have made the file: the connection's error, the caller
+                                   takes a new name); new sessions before that follow Retry
+  sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
+  sftp.mkdir(path) -> bool         false: a folder is there already
+  sftp.remove(path) / rmdir(path)  one that is not there is fine
+  sftp.remove_if(path, go)         tried again after a broken connection only while go() says so
+  sftp.rename(from, to, replace)   replace: posix-rename@openssh.com (rename(2), atomic);
+                                   without: the protocol's RENAME, which refuses a target;
+                                   not tried again after a broken connection (sftp.retry())
+  sftp.realpath(path)
+  proto                            the protocol without I/O (both sides)
+
+Reads and writes keep `window` requests in flight (16 of up to 64 KiB, less where the server
+names smaller limits with limits@openssh.com).  A READ may answer fewer bytes than asked
+without being at the end: the rest is asked for again; data after an EOF, more data than
+asked, an answer to no request, a packet over proto::MAX_PACKET are protocol errors.  A
+write is checked: the file's size afterwards must be the bytes written, and CLOSE must
+succeed (a server reports a failed write there too).  Statuses: NO_SUCH_FILE is NotFound,
+PERMISSION_DENIED Denied, the others Server { status: the code, code: its name, message }.
+
+One operation at a time per Sftp (a Mutex; threads wait for each other).  A connection that
+breaks (the stream ends or a read waits longer than the timeout) is Error::Connection; with a
+connector the operation is tried again on a new session, as Retry says -- every operation but
+rename, which is not idempotent: tried again after one the server did carry out (its answer
+lost), it would find its source gone (NotFound), so it is the caller's to try again
+(Sftp::retry); and an exclusive write once its OPEN is sent (that OPEN may have made the file,
+and a second one with EXCL would be refused by it: the caller takes a new name).  New sessions
+that could not be made before an operation went out follow Retry for every one.  A protocol error ends the session too, without a second try.
+```
+
+- **`type Connector = Box<dyn Fn() -> Result<Box<dyn Stream>> + Send + Sync>`**
+  makes the stream of a new session (an SSH channel with sftp-server on it)
+
+- **`struct Write`**
+  how write_file writes
+  - `exclusive: bool` -- refuse a file that is there (OPEN with EXCL)
+  - `fsync: bool` -- fsync@openssh.com before CLOSE, where the server has it
+
+- **`struct Sftp`**
+  an SFTP client: one session, or sessions from a connector
+
+**`impl Sftp`**
+
+- **`fn new(stream: Box<dyn Stream>) -> Result<Sftp>`**
+  a session over `stream` (its INIT and VERSION now); no second session when it breaks
+- **`fn connect(connect: Connector) -> Result<Sftp>`**
+  sessions from `connect`: the first now, another one whenever a connection broke
+- **`fn retry(&self) -> Retry`**
+  the tries of this client (for a caller that tries a rename again itself)
+- **`fn with_retry(mut self, r: Retry) -> Sftp`**
+  tries of an operation whose connection broke (with a connector)
+- **`fn with_timeout(mut self, ms: u32) -> Sftp`**
+  the longest a read or write of the stream waits (30 s); for the sessions made from here on
+  and the one there is
+- **`fn with_window(mut self, n: usize) -> Sftp`**
+  READs and WRITEs in flight (16)
+- **`fn extensions(&self) -> Result<Vec<String>>`**
+  the extensions the server named
+- **`fn has(&self, name: &str) -> Result<bool>`**
+- **`fn stat(&self, path: &str) -> Result<Option<Attrs>>`**
+  a file's or folder's attributes (following a link); None when it is not there
+- **`fn read_file(&self, path: &str) -> Result<Option<Vec<u8>>>`**
+  a whole file; None when it is not there
+- **`fn read_range(&self, path: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off`, fewer only where the file ends; NotFound when it is not there
+- **`fn write_file(&self, path: &str, data: &[u8], how: Write) -> Result<bool>`**
+  Write a file (made or emptied first; `exclusive`: refused when it is there) -> whether it
+  was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
+  bytes written, and CLOSE must succeed.  An exclusive write is not tried again after a
+  connection that broke once its OPEN was sent, whatever Retry allows: the OPEN may have made
+  the file (also where the answer was lost), and whose file the name holds then cannot be
+  told -- the connection's error is the answer, and a caller that tries again takes a new
+  name.  New sessions that could not be made before the OPEN follow Retry as for any call.
+- **`fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool>`**
+  write_file, asking `go` before every try, the first too (Stopped before the first), and
+  before it is tried again after a broken connection (the connection's error then; a renewal
+  of a lock object: not after lost_ms)
+- **`fn list(&self, dir: &str) -> Result<Vec<Name>>`**
+  the entries of a folder, without "." and ".."; NotFound when it is not there
+- **`fn mkdir(&self, path: &str) -> Result<bool>`**
+  make a folder (only the owner's) -> false when a folder is there already
+- **`fn remove(&self, path: &str) -> Result<()>`**
+  remove a file; one that is not there is fine
+- **`fn remove_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  remove, asking `go` before every try, the first too: a removal the caller may no longer
+  make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again after a
+  broken connection (the failure is the answer)
+- **`fn rmdir(&self, path: &str) -> Result<()>`**
+  remove an empty folder; one that is not there is fine
+- **`fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()>`**
+  Rename a file.  `replace`: posix-rename@openssh.com, which replaces a target atomically
+  (Server { SSH_FX_OP_UNSUPPORTED } where the server has not got it); without: RENAME,
+  which the server refuses when the target is there.  Not tried again after a broken
+  connection: a rename the server carried out whose answer was lost would find its source
+  gone (NotFound); Sftp::retry for a caller's own tries.
+- **`fn rename_if(&self, from: &str, to: &str, replace: bool, go: &dyn Fn() -> bool) -> Result<()>`**
+  rename, asking `go` once the session is there, right before it is sent (Stopped: not
+  sent) -- a caller that may lose its right to rename meanwhile (cas: its lock, while a new
+  session is made) sends nothing then.  Not tried again, as rename.
+- **`fn realpath(&self, path: &str) -> Result<String>`**
+  the server's absolute form of a path ("." : the folder the session starts in)
+
+- **`fn connector(f: impl Fn() -> Result<Box<dyn Stream>> + Send + Sync + 'static) -> Connector`**
+  the box of a connector (for Sftp::connect)
+
+### `netfs/src/sftp/proto.rs`
+
+Source: [`lib/netfs/src/sftp/proto.rs`](../lib/netfs/src/sftp/proto.rs)
+
+```text
+proto -- the SFTP protocol, version 3 (draft-ietf-secsh-filexfer-02, what OpenSSH speaks), as
+bytes and back, without I/O, for both sides
+
+  init(version) / version_packet(version, extensions)   the first packet of each side
+  request(id, &Request) / reply(id, &Reply)              packets, with their length
+  parse_init / parse_version / parse_request / parse_reply   a packet's body (after its
+                                                        length) -> what it says
+  Framer          bytes from the stream -> whole packets (MAX_PACKET at most)
+  Attrs           size, uid / gid, permissions, access and modification time, extensions
+  codes::*           status codes; open::*  flags of OPEN; EXT_*  the OpenSSH extensions used
+
+Everything a peer sends is bounded: a packet's length (MAX_PACKET), every string by what is
+left of its packet, the entries of a NAME and the extensions by the bytes they need at least;
+a packet with bytes left over or too few is an error.  Names are bytes on the wire; paths and
+file names are UTF-8, and one that is not is refused, never changed (U+FFFD for a byte that is
+no letter could stand for another file); other text (messages, long names) is read leniently.
+```
+
+```rust
+/// the version this speaks
+VERSION: u32 = 3
+/// a packet longer than this is refused (OpenSSH's sftp-server takes 256 KiB)
+MAX_PACKET: usize = 1 << 20
+/// the packet type SSH_FXP_INIT
+INIT: u8 = 1
+/// the packet type SSH_FXP_VERSION
+VERSION_PACKET: u8 = 2
+/// the packet type SSH_FXP_OPEN
+OPEN: u8 = 3
+/// the packet type SSH_FXP_CLOSE
+CLOSE: u8 = 4
+/// the packet type SSH_FXP_READ
+READ: u8 = 5
+/// the packet type SSH_FXP_WRITE
+WRITE: u8 = 6
+/// the packet type SSH_FXP_LSTAT
+LSTAT: u8 = 7
+/// the packet type SSH_FXP_FSTAT
+FSTAT: u8 = 8
+/// the packet type SSH_FXP_SETSTAT
+SETSTAT: u8 = 9
+/// the packet type SSH_FXP_FSETSTAT
+FSETSTAT: u8 = 10
+/// the packet type SSH_FXP_OPENDIR
+OPENDIR: u8 = 11
+/// the packet type SSH_FXP_READDIR
+READDIR: u8 = 12
+/// the packet type SSH_FXP_REMOVE
+REMOVE: u8 = 13
+/// the packet type SSH_FXP_MKDIR
+MKDIR: u8 = 14
+/// the packet type SSH_FXP_RMDIR
+RMDIR: u8 = 15
+/// the packet type SSH_FXP_REALPATH
+REALPATH: u8 = 16
+/// the packet type SSH_FXP_STAT
+STAT: u8 = 17
+/// the packet type SSH_FXP_RENAME
+RENAME: u8 = 18
+/// the packet type SSH_FXP_STATUS
+STATUS: u8 = 101
+/// the packet type SSH_FXP_HANDLE
+HANDLE: u8 = 102
+/// the packet type SSH_FXP_DATA
+DATA: u8 = 103
+/// the packet type SSH_FXP_NAME
+NAME: u8 = 104
+/// the packet type SSH_FXP_ATTRS
+ATTRS: u8 = 105
+/// the packet type SSH_FXP_EXTENDED
+EXTENDED: u8 = 200
+/// the packet type SSH_FXP_EXTENDED_REPLY
+EXTENDED_REPLY: u8 = 201
+/// rename that replaces the target atomically (rename(2))
+EXT_POSIX_RENAME: &str = "posix-rename@openssh.com"
+/// fsync of an open file
+EXT_FSYNC: &str = "fsync@openssh.com"
+/// the server's limits: packet, read and write lengths, open handles
+EXT_LIMITS: &str = "limits@openssh.com"
+```
+
+- **`struct Attrs`**
+  the attributes of a file
+  - `size: Option<u64>`
+  - `uid_gid: Option<(u32, u32)>`
+  - `perm: Option<u32>` -- the mode with the file type (0o040000: a folder)
+  - `times: Option<(u32, u32)>` -- (access, modification) in seconds since 1970
+  - `ext: Vec<(String, Vec<u8>)>`
+
+**`impl Attrs`**
+
+- **`fn is_dir(&self) -> bool`**
+  whether the mode says folder
+- **`fn is_file(&self) -> bool`**
+  whether the mode says regular file (no mode: taken for one)
+- **`fn mtime(&self) -> Option<i64>`**
+  the modification time, seconds since 1970
+
+- **`enum Request`**
+  what a client asks
+  - `Open { path: String, flags: u32, attrs: Attrs }`
+  - `Close { handle: Vec<u8> }`
+  - `Read { handle: Vec<u8>, off: u64, len: u32 }`
+  - `Write { handle: Vec<u8>, off: u64, data: Vec<u8> }`
+  - `Lstat(String)`
+  - `Fstat(Vec<u8>)`
+  - `Setstat { path: String, attrs: Attrs }`
+  - `Fsetstat { handle: Vec<u8>, attrs: Attrs }`
+  - `Opendir(String)`
+  - `Readdir(Vec<u8>)`
+  - `Remove(String)`
+  - `Mkdir { path: String, attrs: Attrs }`
+  - `Rmdir(String)`
+  - `Realpath(String)`
+  - `Stat(String)`
+  - `Rename { from: String, to: String }`
+  - `Extended { name: String, data: Vec<u8> }` -- an extension by its name and its own bytes
+
+- **`struct Name`**
+  an entry of a NAME answer
+  - `name: String`
+  - `long: String` -- as `ls -l` would show it
+  - `attrs: Attrs`
+
+- **`enum Reply`**
+  what a server answers
+  - `Status { code: u32, message: String }`
+  - `Handle(Vec<u8>)`
+  - `Data(Vec<u8>)`
+  - `Name(Vec<Name>)`
+  - `Attrs(Attrs)`
+  - `Extended(Vec<u8>)` -- an extension's answer, its own bytes
+
+- **`fn init(version: u32) -> Vec<u8>`**
+  a client's INIT
+
+- **`fn version_packet(version: u32, ext: &[(String, Vec<u8>)]) -> Vec<u8>`**
+  a server's VERSION with its extensions
+
+- **`fn request(id: u32, r: &Request) -> Vec<u8>`**
+  a request as a packet (with its length)
+
+- **`fn reply(id: u32, r: &Reply) -> Vec<u8>`**
+  an answer as a packet (with its length)
+
+- **`fn ext_paths(a: &str, b: &str) -> Vec<u8>`**
+  the bytes of the OpenSSH extensions' requests: two paths (posix-rename), a handle (fsync)
+
+- **`fn ext_handle(h: &[u8]) -> Vec<u8>`**
+
+- **`fn ext_limits(v: (u64, u64, u64, u64)) -> Vec<u8>`**
+  limits@openssh.com's answer: (max packet, max read, max write, max open handles)
+
+- **`fn parse_limits(d: &[u8]) -> Result<(u64, u64, u64, u64)>`**
+
+- **`fn parse_ext_paths(d: &[u8]) -> Result<(String, String)>`**
+  (the two paths of posix-rename) or (the handle of fsync) from an extension's bytes
+
+- **`fn parse_ext_handle(d: &[u8]) -> Result<Vec<u8>>`**
+
+- **`fn parse_init(body: &[u8]) -> Result<u32>`**
+  INIT's version (a server's side)
+
+- **`fn parse_version(body: &[u8]) -> Result<(u32, Vec<(String, Vec<u8>)>)>`**
+  VERSION's version and extensions
+
+- **`fn parse_request(body: &[u8]) -> Result<(u32, Request)>`**
+  a request (a server's side)
+
+- **`fn parse_reply(body: &[u8]) -> Result<(u32, Reply)>`**
+  an answer (a client's side)
+
+- **`struct Framer`**
+  Bytes from a stream into whole packets: push what came, take packets (their bodies, after
+  the length) while there are; a length over `max` is an error.
+
+**`impl Framer`**
+
+- **`fn new(max: usize) -> Framer`**
+- **`fn push(&mut self, bytes: &[u8])`**
+- **`fn next(&mut self) -> Result<Option<Vec<u8>>>`**
+  the next whole packet's body, if one is there
+- **`fn pending(&self) -> usize`**
+  bytes that came and are no whole packet yet
+
+**`mod codes`**
+
+status codes
+
+```rust
+/// the status SSH_FX_OK
+OK: u32 = 0
+/// the status SSH_FX_EOF
+EOF: u32 = 1
+/// the status SSH_FX_NO_SUCH_FILE
+NO_SUCH_FILE: u32 = 2
+/// the status SSH_FX_PERMISSION_DENIED
+PERMISSION_DENIED: u32 = 3
+/// the status SSH_FX_FAILURE
+FAILURE: u32 = 4
+/// the status SSH_FX_BAD_MESSAGE
+BAD_MESSAGE: u32 = 5
+/// the status SSH_FX_NO_CONNECTION
+NO_CONNECTION: u32 = 6
+/// the status SSH_FX_CONNECTION_LOST
+CONNECTION_LOST: u32 = 7
+/// the status SSH_FX_OP_UNSUPPORTED
+OP_UNSUPPORTED: u32 = 8
+```
+
+- **`fn name(code: u32) -> &'static str`**
+  "SSH_FX_FAILURE" for messages
+
+**`mod open`**
+
+flags of OPEN
+
+```rust
+/// OPEN: SSH_FXF_READ
+READ: u32 = 0x01
+/// OPEN: SSH_FXF_WRITE
+WRITE: u32 = 0x02
+/// OPEN: SSH_FXF_APPEND
+APPEND: u32 = 0x04
+/// OPEN: SSH_FXF_CREAT
+CREAT: u32 = 0x08
+/// OPEN: SSH_FXF_TRUNC
+TRUNC: u32 = 0x10
+/// OPEN: SSH_FXF_EXCL
+EXCL: u32 = 0x20
+```
+
 ### `netfs/src/sigv4.rs`
 
 Source: [`lib/netfs/src/sigv4.rs`](../lib/netfs/src/sigv4.rs)
@@ -61940,6 +62318,8 @@ format "bcrepo-1")
                                         layout of a folder, lock objects (remote/lock.rs)
   remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
                                         and moved into place, the server's LOCK or lock objects
+  remote::SftpStore::new(sftp, root)    in an SFTP folder (netfs::sftp): written to tmp/,
+                                        fsync@openssh.com, posix-rename onto the name
   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
                                         finish() (packs and indexes are durable);
                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -62285,12 +62665,13 @@ BLOB_OVERHEAD: usize = 2 + 24 + 16
 Source: [`lib/cas/remote/mod.rs`](../lib/cas/remote/mod.rs)
 
 ```text
-remote -- stores for repositories on servers: S3 (and services with its API) and WebDAV, on
-netfs's clients
+remote -- stores for repositories on servers: S3 (and services with its API), WebDAV and SFTP,
+on netfs's clients
 
   S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
                                   (netfs::s3::Bucket over the caller's netio client)
   DavStore::new(dav, prefix)      a repository in a folder of a WebDAV server (netfs::dav)
+  SftpStore::new(sftp, root)      a repository in a folder of an SFTP server (netfs::sftp)
   lock                            the lock of a repository in such a store: lock objects
                                   under locks/, written and listed (LockRoom, acquire), or
                                   a lock the server keeps (LockKeeper, hold); LockState,
@@ -62300,6 +62681,11 @@ netfs's clients
                                   "snapshots/<id>.snap" -- the layout of Folder
   name_at(kind, path)             the name of the object of a kind at such a path (None for
                                   anything else)
+  tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
+                                  an old version moved aside while repo.json or a snapshot is
+                                  replaced ("<file>.old.<suffix>") and whose object it is;
+  tmp_name, Own, CLOCK            what in tmp/ is a store's own (uploads, old versions aside,
+                                  SFTP's clock probes): anything else there is left alone
 
 One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
 sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
@@ -62662,6 +63048,86 @@ those -- a stale one of a create that crashed is passed over); S3 has no folders
 - **`fn with_lock_times(mut self, t: LockTimes) -> S3Store`**
   the times of the lock (LockTimes::default: 30 minutes until a lock is stale)
 - **`fn bucket(&self) -> &Bucket`**
+
+### `cas/remote/sftp.rs`
+
+Source: [`lib/cas/remote/sftp.rs`](../lib/cas/remote/sftp.rs)
+
+```text
+sftp -- SftpStore: a repository in a folder of an SFTP server (OpenSSH's sftp-server, a NAS,
+a hosting account), through netfs::sftp::Sftp
+
+  SftpStore::new(sftp, "backups/office")   relative to the folder the session starts in, or
+                                           absolute ("/srv/backup/office")
+  .with_lock_times(LockTimes)
+  .allow_unsynced()                        a server without fsync@openssh.com: puts that are
+                                           not durable (else refused)
+  store.sftp()
+
+Objects as Folder lays them out (remote::object_path) below the folder; tmp/ for files on
+their way, locks/ for lock objects.
+
+A put: the file in tmp/ made exclusively (OPEN with CREAT and EXCL, only the owner's), written,
+synced with fsync@openssh.com, its size checked, then renamed onto the object's name with
+posix-rename@openssh.com -- rename(2) on the server, which replaces a file atomically.  A
+server without fsync@openssh.com cannot make a put durable (the Store rule), so its puts are
+refused unless the caller takes that on (allow_unsynced).  A server without posix-rename gets
+the protocol's RENAME, which only takes a free name: a file that is there (repo.json and a snapshot saved again, the files a repository
+replaces) is then replaced as DavStore replaces those two -- the old version moved aside
+(tmp/<file>.old.<time><random>), the new one renamed onto the free name, the old one removed; a
+failure moves the old one back (only while the lock is held: an attempt -- a rename of the new
+one carried out whose answer was lost and could not be confirmed leaves the new version in
+place while the put fails, which the Store rule allows: the write may have gone through), and
+where it stays, get and list
+read repo.json and snapshots from tmp/ while they are missing and the next holder of the lock
+puts any of them back.  As in DavStore, a reader that finds neither looks at the place again,
+and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
+rename is not idempotent, so netfs does not try it again: the store does, while its source is
+there and the lock still held (asked before every try).  SFTP has no fsync of a folder
+(fsync@openssh.com takes file handles alone): a rename and a REMOVE survive a crash of the
+server as far as its file system keeps them, so after one an object whose put returned may be
+missing and one whose delete returned may be back (a gc's index of a deleted pack among them:
+Repo neither loads nor keeps an index whose pack is gone) -- the durability the Store asks of
+puts and deletes that no SFTP server can be asked for, and so no reason to refuse every server
+(allow_unsynced is for the file's own sync).  Nor can the store settle a request of a session
+that broke: the server may still carry it out later (a RENAME moving aside what a later try
+put in place, say); SFTP has no rename bound to the file it found.
+
+The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
+tells no time of the server's: its clock is the modification time of a small file written to
+tmp/ for each listing of the locks (tmp/clock.<suffix>, removed again), so the times compared are the server's
+file system's on both sides; it is asked before the lock objects are listed (a slow listing
+makes nothing older).  Taking the lock, the store puts back what was moved aside and is
+missing, removes what was moved aside of an object that is there, and removes uploads and
+probes of the clock in tmp/ older than a day (the store knows its files by name alone,
+remote::tmp_name: tmp/ is the store's, and a file of another's there that has one of its
+names -- <object file>.<24 hex digits>, <object file>.old.<24 hex digits>,
+clock.<24 hex digits> -- is taken for its own; any other name is never removed) -- each removal asking the lock first, stopping once it
+is lost (and then no lock is handed out).  As in DavStore, tidying is best effort: a lock
+taken says nothing of a tidy tmp/.  As in DavStore, every removal asks the write's lock before its
+first try, a replacement removes older versions aside first, get_range of repo.json and
+snapshots sees what get sees, and init takes a crashed create's leftovers for no repository
+(anything else in locks/ or tmp/ is somebody's: NotEmpty);
+the upload to tmp/ goes, and is tried again, only under the write's lock, and puts and deletes
+of repo.json and snapshots through one store never interleave.  Deletes are tried again only while the lock is held.  Listings are
+READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
+there has no objects, as in Folder.
+```
+
+- **`struct SftpStore`**
+  a repository in a folder of an SFTP server
+
+**`impl SftpStore`**
+
+- **`fn new(sftp: Sftp, root: &str) -> SftpStore`**
+  the repository in the folder `root` of `sftp` ("" for the session's folder)
+- **`fn allow_unsynced(mut self) -> SftpStore`**
+  Puts on a server without fsync@openssh.com, where none is durable: a crash of the server
+  may lose an object whose put returned (the Store rule asks otherwise).  Without this such
+  a server's puts are refused.
+- **`fn with_lock_times(mut self, t: LockTimes) -> SftpStore`**
+  the times of the lock (LockTimes::default: 30 minutes)
+- **`fn sftp(&self) -> &Sftp`**
 
 ### `cas/snapshot.rs`
 
@@ -81831,6 +82297,19 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
   used.  A piece of a larger surface (a cell of a streamed world) built with the flags [`active_edge_flags`]
   computed over the whole surface meets a shape at its open border as the whole mesh would: the edge it shares with
   the next piece stays flat.  IndexCount also when `flags` does not have one byte per triangle
+- **`fn tree_order(&self) -> &[u32]`**
+  (GAME2 round after wave 4) the tree's order of the triangles: per stored triangle its index in the caller's list.  With
+  [`TriMesh::nodes`] what [`TriMesh::with_tree`] takes to make the mesh again without building its tree
+- **`fn with_tree(positions: &[[f32; 3]], indices: &[u32], flags: &[u8], opt: &MeshOptions, order: &[u32], nodes: &[BvhNode]) -> Result<TriMesh, MeshError>`**
+  (GAME2 round after wave 4) the mesh a build made, from its tree instead of building one: the same positions, indices
+  and flags (empty: its own active edges at `opt.active_edge_cos`, as [`TriMesh::with_options`]; else one byte per
+  triangle as [`TriMesh::with_edge_flags`]), the tree's order ([`TriMesh::tree_order`]) and nodes ([`TriMesh::nodes`])
+  of a mesh built from them.  Checked, not trusted (a file may hold them): the order names each triangle with an area
+  once; the nodes are one tree from node 0 (an inner node's children after it, every node reached once, no deeper than
+  the traversals' stack), its leaves hold every stored triangle once, every box is the box of what lies in it (equal as
+  numbers: the sign of a zero is the caller's, as the build left it).  Then the mesh is the built one, bit for bit, in
+  linear time.  IndexCount for counts that do not fit, IndexRange for an order or a tree that is not one, NotFinite.
+  `opt.max_leaf` is not used
 - **`fn triangle_count(&self) -> usize`**
   the number of triangles in the caller's list (with the ones left out for having no area)
 - **`fn stored_triangle_count(&self) -> usize`**
@@ -83409,6 +83888,12 @@ the same frames on every target loads with Loading::Frames.
 - **`fn set_linger(&mut self, updates: u32)`**
   an asset nobody holds stays this many updates before it is unloaded (0, the default: the next update
   unloads it; a load of its path before then takes it again, without reading it anew)
+- **`fn set_drop_off_thread(&mut self, on: bool)`**
+  (GAME2 before wave 5) with Background loading, the value of an entry update unloads is dropped on a worker thread
+  (plat::task::spawn_blocking) instead of in update: a dense cell of game 2's town holds about 300 MB, and freeing it
+  took 35 ms of the frame that dropped it.  The entry itself goes as before (Change::Unloaded, its id and path free
+  again); only the memory comes back a little later.  false, the default: dropped in update; Frames always drops it
+  there
 - **`fn load(&mut self, path: &str) -> Handle<T>`**
   the asset of `path`: another handle of its entry while it lives, else a new entry that starts loading
 - **`fn insert(&mut self, name: &str, value: T) -> Handle<T>`**
@@ -83421,6 +83906,10 @@ the same frames on every target loads with Loading::Frames.
   the value once Ready (while it is read again by reload: the one so far)
 - **`fn get_id(&self, id: AssetId) -> Option<&T>`**
   the value of an entry by its id (None: not ready, failed or gone)
+- **`fn get_mut(&mut self, h: &Handle<T>) -> Option<&mut T>`**
+  (GAME2 before wave 5, S31) the value once Ready, to change in place (while it is read again by reload: the one so far,
+  which the new one replaces when it comes).  A game frees what it no longer needs of a decoded asset this way: the
+  CPU copy of a streamed cell's meshes once they are on the GPU (cells::Cell::release_meshes)
 - **`fn error(&self, h: &Handle<T>) -> Option<&str>`**
   why it failed
 - **`fn path(&self, h: &Handle<T>) -> &str`**
@@ -83724,6 +84213,13 @@ cases: every truncation, bit flips, forged counts).  The hash catches a flipped 
 
 The files hold no paths: a cell of id (x, z) is cells/X_Z.cell beside the pack, a texture tex/NAME.ktx2, NAME of
 a-z 0-9 _ - only (a pack cannot name a file outside its folder).
+
+(GAME2 round after wave 4, S15) Version 2 of the cell file (cellfile/compact.rs): the same cell with its meshes
+quantized (positions in 16- or 24-bit steps of the mesh's grid, normals octahedral, uv in 16-bit steps or f32, indices as
+differences), its colliders lossless with their trees, every section compressed (Zstandard or LZ4).
+CellData::encode_compact writes it, CellData::decode reads both versions, CellData::decode_with_trees also gives the
+colliders' meshes made from their stored trees (cells::Cell takes them: loading builds no tree).  The pack is the same
+for both.
 ```
 
 ```rust
@@ -83762,6 +84258,9 @@ PACK_HASH_AT: usize = 32
 - **`fn file_hash(b: &[u8], at: usize) -> u64`**
   a file's hash: FNV-1a over its bytes in words of 8 (the last one padded with zeros), the hash's own 8 bytes at `at`
   taken as zeros, then the length
+
+- **`fn cell_version(b: &[u8]) -> Result<u32, FormatError>`**
+  (GAME2 round after wave 4) the version of a cell file (1 or 2), from its header (the body is not looked at)
 
 - **`struct CellMesh`**
   a mesh of a cell: one normal and one uv per position, three indices per triangle (counter-clockwise from outside),
@@ -83837,8 +84336,17 @@ PACK_HASH_AT: usize = 32
   meshes through their placement's corners, a collider by its points or corners)
 - **`fn encode(&self) -> Vec<u8>`**
   the cell file's bytes
+- **`fn encode_compact(&self, o: &CompactOptions) -> Vec<u8>`**
+  (GAME2 round after wave 4) the cell file's bytes in version 2 (cellfile/compact.rs): the meshes quantized, the
+  colliders lossless with their trees, the sections compressed as `o` says.  decode() gives the cell back with every
+  position within half a step of its mesh's grid (position_grid), unit normals within the octahedral map's cell, uv
+  within half a step or exact, everything else exact
+- **`fn decode_with_trees(b: &[u8]) -> Result<(CellData, Vec<Option<physics::TriMesh>>), FormatError>`**
+  (GAME2 round after wave 4) a cell file of either version -> the cell and, per collider, its mesh made from the tree
+  the file stores (physics::TriMesh::with_tree: checked in linear time, the same mesh as Cell::build makes; None for
+  a box, a version-1 file, a mesh stored without its tree)
 - **`fn decode(b: &[u8]) -> Result<CellData, FormatError>`**
-  a cell file's bytes -> the cell (never panics; refuses what is wrong)
+  a cell file's bytes -> the cell (never panics; refuses what is wrong); either version
 
 - **`struct CellHeader`**
   a cell file's header: what a streamer reads without the body
@@ -83852,7 +84360,7 @@ PACK_HASH_AT: usize = 32
 **`impl CellHeader`**
 
 - **`fn read(b: &[u8]) -> Result<CellHeader, FormatError>`**
-  the header of a cell file (the body is not looked at)
+  the header of a cell file of either version (the body is not looked at)
 
 - **`enum AlphaMode`**
   how a material's alpha works (glTF's alphaMode)
@@ -83940,6 +84448,73 @@ PACK_HASH_AT: usize = 32
 - **`fn decode(b: &[u8]) -> Result<Pack, FormatError>`**
   a pack's bytes -> the pack (never panics; refuses what is wrong)
 
+### `game/src/cellfile/compact.rs`
+
+Source: [`lib/game/src/cellfile/compact.rs`](../lib/game/src/cellfile/compact.rs)
+
+```text
+compact -- (GAME2 round after wave 4, decision S15) version 2 of the cell file: the same cell as version 1, its meshes
+quantized and every section compressed (docs/GAMECORE.md "Kompakte Zellen")
+
+The header is version 1's (128 bytes, the same fields, the version 2) with the sections' decompressed length in bytes
+120..128 (never 0: a header that says 2 with zeros there is a version-1 header with another number, an unknown
+version).  The body: sections as in version 1 (a tag, a length, the bytes, padded to 4), each section's bytes a codec
+(1 LZ4, 2 Zstandard: lib/compress's ids), three zero bytes, its decompressed length and the compressed bytes.
+
+  QMSH   the meshes.  Per mesh its counts, a mode (positions in 16 or 24 bits, normals in 16 or 8 bits, uv quantized
+         or as f32), the grid of its positions and of its uv, then the streams: positions as steps of 2^k from the grid's
+         origin (position_grid: 16 bits with k the smallest that holds the mesh's extent in 65534 steps and its largest
+         coordinate in 2^24 - 2^16; where that step would be coarser than 2^-12 m, 24 bits with the step 2^-12 or the
+         smallest that holds the mesh in 2^24 - 2 steps: the decoded value (q + o) * 2^k is exact in f32, the error at most
+         half a step on each axis: 0.12 mm up to 2 km from the cell's corner, a surface 1 mm over another stays over it),
+         normals in the octahedral map (the
+         nearest of four cells), uv as 16-bit steps like the positions or as f32 where a step would be coarser than
+         2^-11, indices as the zigzag difference to the one before in LEB128.  Each 16-bit stream as differences to the
+         vertex before, its low bytes then its high bytes (the compressor sees runs of small numbers).
+  INST   the instances as version 1 writes them.
+  QCOL   the colliders: placements as in version 1; a mesh's positions lossless (f32: the physics' bits do not change;
+         each axis as differences of the bits, in byte planes), its indices like the meshes', its flags; and its tree
+         (physics::TriMesh::nodes and tree_order of the mesh built at bake time: each node's first and count, the
+         order, the zeros of the boxes that are -0) so loading checks it in linear time instead of building it
+         (TriMesh::with_tree).  The boxes are not stored: they are the boxes of the triangles in each node.
+
+decode never panics and refuses what is wrong (every count against what is left, every decompressed length exact, every
+index in range, the tree by TriMesh::with_tree); gametest's group cells2 cuts, flips and forges it.
+```
+
+```rust
+/// the compact format's version
+VERSION: u32 = 2
+/// the most a cell's sections may hold decompressed (1 GiB)
+MAX_RAW: u64 = 1 << 30
+```
+
+- **`enum CellCodec`**
+  how sections are compressed
+  - `Lz4` -- LZ4 blocks: the fastest decoding, larger files
+  - `Zstd(i32)` -- Zstandard at this level (1 ..= 19)
+
+- **`struct CompactOptions`**
+  how a cell is written in version 2 (CellData::encode_compact)
+  - `normal_bits: u8` -- the normals' bits per value in the octahedral map: 16 or 8
+  - `uv_step_log2: i32` -- uv in 16-bit steps when a step is at most 2^uv_step_log2 (else f32, lossless)
+  - `codec: CellCodec`
+  - `trees: bool` -- the colliders' trees stored, so loading checks them instead of building them
+
+- **`fn grid_exponent(lo: f64, hi: f64) -> i32`**
+  the grid's exponent for values lo ..= hi: the smallest k with (hi - lo) / 2^k &lt;= 65534 and max(|lo|, |hi|) / 2^k &lt;=
+  2^24 - 2^16 (an origin and its 16-bit steps within 2^24: every value exact in f32)
+
+```rust
+/// the coarsest step of positions in 16 bits (2^-12 m: a quarter of a millimetre); a mesh that would need a coarser one is
+/// written in 24 bits
+POSITION_STEP_LOG2: i32 = -12
+```
+
+- **`fn position_grid(lo: [f64; 3], hi: [f64; 3]) -> (i32, u8)`**
+  the grid of a mesh's positions, from the box of its positions (min, max per axis) -> (k, bits): the step 2^k and 16 or 24
+  bits per value (see the module header); the error of every decoded coordinate is at most 2^(k - 1)
+
 ### `game/src/cells.rs`
 
 Source: [`lib/game/src/cells.rs`](../lib/game/src/cells.rs)
@@ -83958,9 +84533,13 @@ him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und 
                      first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
                      Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
                      within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
-  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes
+  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes (a version-2
+                     file's meshes from their stored trees, not built)
   CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
                      the rest of the world are not touched (World::add / remove change no other body's results)
+  (GAME2 before wave 5, S31) Streamer::set_retry_failed(n): a cell that failed is read again n updates later while it
+                     stays in reach (a file that was not readable for a moment); Streamer::cell_mut and
+                     Cell::release_meshes: the CPU copy of a shown cell's meshes freed once a scene has them on the GPU
 
 Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
 f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
@@ -84054,10 +84633,27 @@ ORIGIN_STEP: f64 = 512.0
 
 **`impl Cell`**
 
-- **`fn build(mut data: CellData, file_bytes: usize) -> Result<Cell, FormatError>`**
+- **`fn build(data: CellData, file_bytes: usize) -> Result<Cell, FormatError>`**
   a cell's data -> its bodies built (a mesh's tree, its edges as the file gives them), the raw collider data dropped
+- **`fn build_with_trees(mut data: CellData, trees: Vec<Option<TriMesh>>, file_bytes: usize) -> Result<Cell, FormatError>`**
+  (GAME2 round after wave 4) a cell's data and the meshes CellData::decode_with_trees made from the trees its file
+  stores (per collider; None or missing: built here as Cell::build does) -> its bodies, the raw collider data dropped.
+  A mesh from its tree is the one Cell::build makes, bit for bit, without building it (a compact cell's collision in
+  linear time)
 - **`fn memory_bytes(&self) -> usize`**
   the bytes it holds in memory: its meshes' vectors and its colliders (a mesh's vertices, triangles and tree)
+- **`fn release_meshes(&mut self) -> usize`**
+  (GAME2 before wave 5, S31) the CPU copy of its meshes freed (once a scene has put them on the GPU: game_render3d's
+  CellScene::release_meshes): data.meshes becomes empty, the instances, the colliders (bodies) and the file's size stay
+  -> the bytes the meshes' vectors held.  A dense cell of game 2's town held about half of its memory in them (the other
+  half is its collision).  After this the cell cannot be put into a scene again from its data: a scene that needs its
+  meshes again (a new device) reads its file anew (CellScene does).  Its data's bounds() and counts() no longer see the
+  meshes; the pack's PackCell has both as the bake wrote them
+- **`fn take_meshes(&mut self) -> (Vec<CellMesh>, usize)`**
+  (S31) release_meshes without the freeing: the meshes taken out of the cell, for the caller to drop where it likes
+  (Streamer::release_meshes on a worker thread) -> them and the bytes their vectors hold
+- **`fn meshes_released(&self) -> bool`**
+  (S31) its meshes were freed (release_meshes): it has instances, but no meshes for them
 
 - **`struct StreamParams`**
   how far around the focus points cells are kept and how fast they come (metres, per update)
@@ -84102,10 +84698,21 @@ ORIGIN_STEP: f64 = 512.0
 - **`fn new(pack: &Pack, base: &str, params: StreamParams, mode: Loading) -> Streamer`**
   the cells of `pack`, whose files lie in `base` (a folder of the VFS: app://, data://, mem://, a path; cells/X_Z.cell
   beside the pack), decoded as `mode` says
+- **`fn set_retry_failed(&mut self, updates: u32)`**
+  (GAME2 before wave 5, S31) a cell that failed (its file not readable now, its decode refused) is read again `updates`
+  updates after its failure while it stays within reach, and reports Failed again when that fails too; 0, the default:
+  as before, it stays failed until it is dropped.  A failure can pass: plat::read_file gives None when the memory for
+  the file is not there at the moment (a probe reservation; a dense cell of game 2's town is a file of 20 MB), or the
+  file is held by another program; a flight over the town then lost every dense cell for the whole of its pass
+  (docs/GAME2.md, "Vor Welle 5: die ganze Stadt")
 - **`fn grid(&self) -> &Grid`**
 - **`fn params(&self) -> &StreamParams`**
 - **`fn set_params(&mut self, p: StreamParams)`**
   change the radii and budgets (they act from the next update)
+- **`fn set_drop_off_thread(&mut self, on: bool)`**
+  (GAME2 before wave 5) with Background loading, a dropped cell's data (its meshes and colliders, up to 300 MB for a
+  dense cell of game 2's town) is freed on a worker thread, not in the update that drops it (Assets::set_drop_off_thread;
+  false, the default: in update)
 - **`fn is_listed(&self, id: CellId) -> bool`**
   whether the pack lists a cell
 - **`fn update(&mut self, foci: &[Vec3]) -> Vec<CellEvent>`**
@@ -84113,6 +84720,12 @@ ORIGIN_STEP: f64 = 512.0
   take decodes that finished, hand over what is ready within the budget -> what the caller must do, in this order
 - **`fn cell(&self, id: CellId) -> Option<&Cell>`**
   a decoded cell (Ready or Live)
+- **`fn cell_mut(&mut self, id: CellId) -> Option<&mut Cell>`**
+  (GAME2 before wave 5, S31) a decoded cell to change in place (Cell::release_meshes once a scene has its meshes)
+- **`fn release_meshes(&mut self, id: CellId) -> usize`**
+  (S31) Cell::release_meshes of a held cell, its vectors freed on a worker thread when set_drop_off_thread is on (with
+  Background loading), else here -> the bytes freed (0: not held).  A dense cell of game 2's town with its levels of
+  detail has some 200 MB of meshes: freeing them in the frame that put it into the scene took 50 to 100 ms
 - **`fn state(&self, id: CellId) -> Option<CellState>`**
   where a cell is (None: not held)
 - **`fn live(&self) -> Vec<CellId>`**
@@ -88012,10 +88625,15 @@ origin from lib/game's Origin (docs/GAMECORE.md "Zellen und Nachladen")
   cs.update(&streamer, &mut renderer, &mut scene)   once a frame: textures that finished go up (Renderer::add_texture_levels:
                       BC7 as it is on a renderer with compressed textures, else RGBA8 decoded on the loader's thread);
                       waiting cells whose textures are all up go into the scene: meshes (Renderer::add_mesh), the
-                      materials they need, one instance per instance of the cell at its cell's origin plus its place
+                      materials they need, one instance per instance of the cell at its cell's origin plus its place.
+                      (GAME2 before wave 5) With set_mesh_bytes_per_update the meshes go up over several updates, and
+                      the cell goes into the scene whole with the update of its last mesh
   follow(&origin, &mut scene)   the scene's origin where lib/game's Origin is (Scene::set_origin uploads every instance
                       once): the GPU's f32 positions relative to it, a cell's are exact (its origin and the drawing origin
                       are whole multiples of the cell's size and the step)
+  (GAME2 before wave 5, S31) cs.set_free_uploaded(true): a texture's file goes once it is up; cs.release_meshes(&mut
+                      streamer) once a frame after update: the CPU copy of the meshes of the cells in the scene goes
+                      (Cell::release_meshes, the collision stays); a cell shown again whose meshes went reads its file anew
 
 A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
 pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
@@ -88072,6 +88690,14 @@ TEXTURES_PER_UPDATE: u32 = 4
   - `cells_up: u32`
   - `triangles_up: u64`
   - `failed: u32` -- textures that failed to load (their cells stay waiting)
+  - `meshes_up: u32` -- (GAME2 before wave 5) the last update: meshes put up and their bytes (vertices and indices as the renderer takes them);
+    cells whose meshes are partly up (they count as waiting)
+  - `mesh_bytes_up: u64`
+  - `uploading: u32`
+
+- **`fn mesh_bytes(m: &game::cellfile::CellMesh) -> u64`**
+  (GAME2 before wave 5) the bytes a cell's mesh takes on the renderer: 32 per vertex (render3d's vertex), its indices in 16
+  bits up to 65 536 vertices (an odd count padded), else 32 (Renderer::add_mesh)
 
 - **`struct CellScene`**
   the cells of a streamed world in a render3d scene (see the module header)
@@ -88080,6 +88706,19 @@ TEXTURES_PER_UPDATE: u32 = 4
 
 - **`fn new(pack: &Pack, base: &str, loading: Loading, renderer: &Renderer) -> CellScene`**
   the pack's materials and textures for `renderer` (its textures read as `loading` says, beside the pack in `base`)
+- **`fn set_free_uploaded(&mut self, on: bool)`**
+  (GAME2 before wave 5, S31) the CPU's copies go once they are on the GPU: a texture's file (its KTX2 levels) right after
+  it went up (should a cell need it again after it went from the renderer, it is read again), and with release_meshes
+  the meshes of the cells in the scene.  false, the default: both stay in memory as long as a cell needs them (wave
+  3a's way: a new device puts everything up again from memory).  In game 2's whole town the files and meshes were about
+  half of 4.3 GB
+- **`fn release_meshes(&mut self, streamer: &mut Streamer) -> u64`**
+  (S31) with set_free_uploaded: the CPU copy of the meshes of every cell in the scene that still has it is freed in the
+  streamer (Streamer::release_meshes: on its worker when it drops off its thread; the collision stays) -> the bytes
+  freed.  Call it once a frame after update, when
+  nothing else needs the meshes of the cells just put up (game 2 finds its door's leaves among them first).  A cell
+  shown again after that (a new scene after a lost device, or this one after clear) reads its file again for its
+  meshes (on the scene's loading, as its textures); without set_free_uploaded it frees nothing
 - **`fn set_textures_per_update(&mut self, n: u32)`**
   at most this many textures go up per update (TEXTURES_PER_UPDATE unless set; 0: all that are ready)
 - **`fn set_bytes_per_update(&mut self, bytes: u64)`**
@@ -88087,6 +88726,22 @@ TEXTURES_PER_UPDATE: u32 = 4
   default: no limit but the count of set_textures_per_update).  A texture always goes when none has this update, so a
   large one is not held back: 4 textures of 1024 texels in one frame took 36 ms (docs/GAME2.md, wave 3a); a budget of
   one such texture spreads them over frames
+- **`fn set_mesh_bytes_per_update(&mut self, bytes: u64)`**
+  (GAME2 before wave 5) at most about this many bytes of meshes go up per update (mesh_bytes: vertices and indices as the
+  renderer takes them; 0, the default: a cell's meshes all in the update its textures are up).  A dense cell of the town
+  is 128 MB of vertices and indices, which took 107 ms in one frame (docs/GAMECORE.md "Kompakte Zellen"); with a budget
+  its meshes go up over several updates (cells partly up first, then the others in their ids' order), and the cell goes
+  into the scene whole (its materials, levels and instances) with the update that puts its last mesh up.  A mesh always
+  goes when none has this update, so a large one is not held back
+- **`fn reserve_meshes(&self, r: &mut Renderer, cells: usize) -> Result<()>`**
+  (GAME2 before wave 5) room in the renderer's mesh pools now for the `cells` largest cells of the pack at once (their
+  vertices; their indices in the 16-bit pool, where all but meshes over 65 536 vertices go: Renderer::reserve_meshes),
+  the pools then grow no more while those cells stream in (a doubling copies everything: 0.7 s at 1 GB).  A world of the
+  whole town of game 2 holds up to 28 cells around the figure, its 28 largest are 2.4 GB of vertices and indices
+- **`fn set_drop_off_thread(&mut self, on: bool)`**
+  (GAME2 before wave 5) with Background loading, the files of textures (and levels) no cell needs any more are freed on a
+  worker thread, not in the update that lets them go (lib/game's Assets::set_drop_off_thread; false, the default: in
+  the update): when the last cells of a part of the town go, hundreds of textures of 1.4 MB go at once
 - **`fn reserve_textures(&self, r: &mut Renderer, size: u32) -> Result<()>`**
   (GAME2 wave 4b) room for every texture of the pack in the renderer's arrays now, if they are all `size` texels square
   (the bake's --tex): the arrays grow once here instead of several times while cells stream in (Renderer::reserve_textures)
@@ -88101,6 +88756,8 @@ TEXTURES_PER_UPDATE: u32 = 4
 - **`fn cell_meshes(&self, id: CellId) -> &[MeshId]`**
   (GAME2 wave 4b) the meshes a shown cell put on the renderer, in the order of its file (its levels of detail among
   them); empty for a cell that is not shown
+- **`fn meshes_up(&self, id: CellId) -> usize`**
+  (GAME2 before wave 5) how many of a waiting cell's meshes are up (with a mesh budget; a shown cell: all of them)
 - **`fn instances(&self, id: CellId) -> &[InstanceId]`**
   the instances of a shown cell
 - **`fn texture(&self, t: u32) -> Option<TextureId>`**

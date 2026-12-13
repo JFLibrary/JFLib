@@ -1,12 +1,12 @@
-# Herr Hagedorn von der Darlehenskasse, der Gläubiger des Onkels (Spiel 2, Welle 4a): die Schulden der Werkstatt.  Die
-# Schulden stehen im Zähler "schulden" in Pfennig (der Anfang setzt 120000: 1200 Mark).
+# Herr Hagedorn von der Darlehenskasse, der Gläubiger des Großonkels Haberland (Spiel 2, Welle 4a; der Name: S13): die
+# Schulden der Werkstatt.  Die Schulden stehen im Zähler "schulden" in Pfennig (der Anfang setzt 120000: 1200 Mark).
 dialog hagedorn
 speaker hagedorn "Herr Hagedorn"
 speaker du "Sie"
 
 node start
   if flag(hagedorn.kennt) -> wieder
-  hagedorn: "Ah, Sie sind gewiss der Großneffe des alten Brenner. Hagedorn, von der Darlehenskasse."
+  hagedorn: "Ah, Sie sind gewiss der Großneffe des alten Haberland. Hagedorn, von der Darlehenskasse."
   hagedorn: "Ihr Onkel schuldet uns zwölfhundert Mark. Die Werkstatt haftet dafür."
   do set hagedorn.kennt
   -> frage

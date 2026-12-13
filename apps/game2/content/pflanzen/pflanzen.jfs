@@ -33,10 +33,9 @@ fn hecke(laenge, samen, hoehe = 1.4, tiefe = 0.8) { return busch_m.hecke(laenge,
 
 fn gras(samen, hoehe = 0.4) { return busch_m.gras(samen, hoehe) }
 
-// (die Ballen sitzen auf der Schale der Krone, deren Scheitel a.hoehe ist, und ragen um ihren Radius darüber hinaus: die
-// Maße sind die des Baums, im Mittel über die Samen)
+// (die Maße des gebauten Baums im Mittel über die Samen 1 bis 10, gemessen und in arten.jfs eingetragen: m_hoehe der Scheitel
+// mit den Blattkarten, m_krone der weiteste Punkt der Krone waagrecht vom Fuß)
 fn masse(art, groesse = 1.0) {
   let a = arten.art(art)
-  let ballen = a.krone_r * a.ballen_r
-  return {hoehe: (a.hoehe + ballen * a.ballen_h) * groesse, krone_r: (a.krone_r + ballen) * groesse, stamm_r: a.stamm_r * groesse}
+  return {hoehe: a.m_hoehe * groesse, krone_r: a.m_krone * groesse, stamm_r: a.stamm_r * groesse}
 }
