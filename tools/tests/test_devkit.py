@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT))
 import apidiff  # noqa: E402
 import changelog  # noqa: E402
+import crates_accept  # noqa: E402
 import gendoc  # noqa: E402
 import i18n_check  # noqa: E402
 import manifests  # noqa: E402
@@ -690,6 +691,81 @@ class CrateDocsTest(Temp):
 
 
 # ---------------------------------------------------------------- build_rs.py i18n
+# ---------------------------------------------------------------- the facade's doc copies
+SAME = None     # a text that rebase_links leaves as it is
+FACADE_LINKS = [
+    # (docs/X, its copy in lib/jflib/docs; whether build.rs gives both the same GitHub links)
+    ("[a](../lib/x.rs) [b](API.md#top) [c](VFS.md) [d](#x) [e](https://e.org) [f](/abs) [g](mailto:a@b)\n",
+     "[a](../../../lib/x.rs) [b](API.md#top) [c](../../../docs/VFS.md) [d](#x) [e](https://e.org) [f](/abs) [g](mailto:a@b)\n", True),
+    # a span of three backticks on one line opens no block (review of #79)
+    ("```text``` then [a](../lib/x.rs)\nnext [b](VFS.md)\n",
+     "```text``` then [a](../../../lib/x.rs)\nnext [b](../../../docs/VFS.md)\n", True),
+    # titles, <paths>, blanks after the parenthesis
+    ('[a](../lib/x.rs "t") [b](<../lib/x y.rs>) [c]( VFS.md) [d](../lib/x.rs (p))\n',
+     '[a](../../../lib/x.rs "t") [b](<../../../lib/x y.rs>) [c]( ../../../docs/VFS.md) [d](../../../lib/x.rs (p))\n', True),
+    # definitions: after a blank line, a heading or a definition, with a title or <path>
+    ("[r]: ../lib/x.rs 'title'\n[s]: <VFS.md>\n\n# H\n[t]: GUIDE.md#a\n",
+     "[r]: ../../../lib/x.rs 'title'\n[s]: <../../../docs/VFS.md>\n\n# H\n[t]: GUIDE.md#a\n", True),
+    # not links: a definition inside a paragraph, more than a title after the path, four blanks;
+    # more than a title in the parentheses, a path with parentheses
+    ("text\n[r]: ../lib/x.rs\n\n[window]: x / y (px)\n    [r]: ../lib/y.rs\n[a](../lib/x.rs \"t\" x) [b](../lib/a(b).rs)\n",
+     SAME, True),
+    # code stays: spans, fences at any indent (nested lists), ~~~ in ```, a longer closing fence
+    ("`[a](../x)` ``[b](../y)`` ``` [c](../z) ```\n    ```rust\n    a[i](../z)\n    ```\n```\n~~~\n[c](../w)\n```` \n[d](../lib/d.rs)\n",
+     "`[a](../x)` ``[b](../y)`` ``` [c](../z) ```\n    ```rust\n    a[i](../z)\n    ```\n```\n~~~\n[c](../w)\n```` \n[d](../../../lib/d.rs)\n", True),
+    # the root, a folder, CRLF, no newline at the end
+    ("[r](../) [d](../apps/a/) [s](./GUIDE.md)\r\n[c](VFS.md)\r\n[e](../lib/e.rs)",
+     "[r](../../../) [d](../../../apps/a/) [s](GUIDE.md)\r\n[c](../../../docs/VFS.md)\r\n[e](../../../lib/e.rs)", True),
+    # above the root: rebased with its level; build.rs leaves it as it is (no GitHub address)
+    ("[u](../../x)\n", "[u](../../../../x)\n", False),
+]
+
+
+class FacadeDocsTest(Temp):
+    """lib/jflib/docs: rebase_links (tools/crates_accept.py) writes the copies, lib/jflib/build.rs reads
+    the guide's copy for docs.rs (absolute_links); both must take the same text for a link"""
+
+    def rebase(self, text):
+        return crates_accept.rebase_links(text, "docs", "lib/jflib/docs", crates_accept.FACADE_DOC_NAMES)
+
+    def test_rebase_links(self):
+        for text, copy, _ in FACADE_LINKS:
+            self.assertEqual(self.rebase(text), text if copy is SAME else copy, text)
+
+    def test_build_rs_reads_links_alike(self):
+        """build.rs's link functions, compiled on their own: docs/X (from docs) and its copy (from
+        lib/jflib/docs) give the same GitHub links, for the cases above and the guide"""
+        rustc = shutil.which("rustc")
+        if not rustc:
+            self.skipTest("no rustc")
+        src = (ROOT / "lib" / "jflib" / "build.rs").read_text(encoding="utf-8")
+        repo = re.search(r"^const REPO: &str = .*$", src, re.M).group(0)
+        main = ("fn main() {\n    let a: Vec<String> = std::env::args().collect();\n    for i in (1..a.len()).step_by(3) {\n"
+                "        let text = std::fs::read_to_string(&a[i]).unwrap();\n"
+                "        std::fs::write(&a[i + 2], absolute_links(&text, &a[i + 1])).unwrap();\n    }\n}\n")
+        self.write("links.rs", repo + "\n" + src[src.index("// tools/tests/test_devkit.py (FacadeDocsTest)"):] + main)
+        exe = self.dir / ("links.exe" if os.name == "nt" else "links")
+        r = subprocess.run([rustc, "--edition", "2024", "-o", str(exe), str(self.dir / "links.rs")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        texts = [(t, c, alike) for t, c, alike in FACADE_LINKS]
+        texts.append(((ROOT / "docs" / "GUIDE.md").read_text(encoding="utf-8"), None, True))
+        args = []
+        for k, (text, _, _) in enumerate(texts):
+            self.write(f"o{k}.md", text)
+            self.write(f"c{k}.md", self.rebase(text))
+            args += [self.dir / f"o{k}.md", "docs", self.dir / f"o{k}.out", self.dir / f"c{k}.md", "lib/jflib/docs", self.dir / f"c{k}.out"]
+        subprocess.run([str(exe), *map(str, args)], check=True)
+        out = lambda name: (self.dir / name).read_text(encoding="utf-8")  # noqa: E731
+        for k, (text, _, alike) in enumerate(texts):
+            if alike:
+                self.assertEqual(out(f"o{k}.out"), out(f"c{k}.out"), text[:200])
+        self.assertEqual(out("c0.out"), "".join([
+            "[a](https://github.com/JFLibrary/JFLib/blob/main/lib/x.rs) ",
+            "[b](https://github.com/JFLibrary/JFLib/blob/main/docs/API.md#top) ",
+            "[c](https://github.com/JFLibrary/JFLib/blob/main/docs/VFS.md) [d](#x) [e](https://e.org) [f](/abs) [g](mailto:a@b)\n"]))
+        self.assertEqual(out(f"c{len(FACADE_LINKS) - 1}.out"), "[u](../../../../x)\n")
+
+
 class I18nTest(Temp):
     """tools/i18n_check.py on a small app: what counts as a text, the report, --update"""
     MAIN = """use ui::i18n::{self, Catalog};

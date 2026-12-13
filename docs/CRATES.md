@@ -651,7 +651,9 @@ damit `cargo publish --workspace` sie aus jeder Kopie mitnimmt. Seit 2026-12-05 
 eigenen Ordner umgerechnet (`../lib/x.rs` wird `../../../lib/x.rs`, `VFS.md` wird `../../../docs/VFS.md`, ein Link
 auf die jeweils andere Kopie bleibt; `rebase_links` in `tools/crates_accept.py`), vorher führten sie ins Leere.
 `tools/gendoc.py` schreibt beide API.md, `python tools/crates_accept.py --template` die Anleitung, `build_rs.py check`
-vergleicht. `lib/jflib/build.rs` macht für `jflib::guide` auf docs.rs aus den Links der Kopie GitHub-Adressen. Die Zeile `/lib/jflib/docs` in `.gitignore` ist damit überholt, sie stört aber nicht (die beiden
+vergleicht. `lib/jflib/build.rs` macht für `jflib::guide` auf docs.rs aus den Links der Kopie GitHub-Adressen; es liest
+Markdown wie `rebase_links` (seit 2026-12-13 auch Titel, `<Pfade>` und Definitionen `[name]: pfad`, nie in Code), und
+`FacadeDocsTest` in `tools/tests/test_devkit.py` prüft, dass beide dieselben Links finden. Die Zeile `/lib/jflib/docs` in `.gitignore` ist damit überholt, sie stört aber nicht (die beiden
 Dateien sind mit `git add -f` aufgenommen); sie fällt weg, sobald `.gitignore` ohnehin geändert wird.
 
 Die Namen `jflib`, `jflib-rt` und `jflib-ui` waren am 2026-11-04 noch frei. Reserviert ist damit nichts.

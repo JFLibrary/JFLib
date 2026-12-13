@@ -118,7 +118,7 @@ def template_problems():
     for name in FACADE_DOC_NAMES:
         copy = FACADE_DOCS / name
         if not copy.is_file() or copy.read_bytes().decode("utf-8").replace("\r\n", "\n") != facade_doc(name).replace("\r\n", "\n"):
-            bad.append(f"lib/jflib/docs/{name}: differs from docs/{name}: python tools/crates_accept.py --template")
+            bad.append(f"lib/jflib/docs/{name}: not the rebased copy of docs/{name}: python tools/crates_accept.py --template")
     return bad
 
 
@@ -148,16 +148,29 @@ def facade_doc(name, text=None):
     return rebase_links(text, "docs", FACADE_DOCS.relative_to(ROOT).as_posix(), FACADE_DOC_NAMES)
 
 
-FENCE = re.compile(r"\s*(`{3,}|~{3,})")
-CODE_OR_LINK = re.compile(r"(`+).+?(?<!`)\1(?!`)|\]\(([^()\s]+)\)")
+# Markdown as rebase_links and lib/jflib/build.rs (absolute_links) read it, line by line: a fence opens a
+# code block at any indent (GUIDE.md has them at four blanks in nested lists), a backtick fence only
+# when no backtick follows it on its line (```text``` is a span); a code span is a run of backticks up
+# to the next run of the same length; a link `](path)` may have blanks after its parenthesis and a title
+# after its path; a definition `[name]: path` starts a line after a blank line, a heading, a fence or
+# another definition, and nothing but a title may follow its path.  Not read as links: a path with
+# parentheses, a link across lines, a definition whose path is on the next line.  tools/tests/
+# test_devkit.py (FacadeDocsTest) checks that build.rs takes the same text for a link
+FENCE = re.compile(r"[ \t]*(`{3,}(?=[^`]*$)|~{3,})")
+FENCE_END = re.compile(r"[ \t]*(`{3,}|~{3,})[ \t]*")
+HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")
+TITLE = r"""(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?[ \t]*"""
+DEFINITION = re.compile(r" {0,3}\[[^\]]+\]:[ \t]*" + r"(?:<([^<>]*)>|([^< \t\r][^ \t\r]*))(" + TITLE + r")")
+CODE_OR_LINK = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)"
+                          r"|\]\(([ \t]*)(?:<([^<>]*)>|([^()<> \t\r]+))(" + TITLE + r")\)")
 
 
 def rebase_links(text, src, dst, beside=()):
     """Markdown `text` of a file in the folder `src` (relative to the repository) for a file in `dst`:
-    every relative link `](path)` rebased through the repository's root, so `../lib/x.rs` from docs/
-    becomes `../../../lib/x.rs` from lib/jflib/docs.  A link to a file of `beside` in `src` (copied into
-    `dst` as well) stays; anchors, URLs, absolute paths and whatever stands in code (fenced blocks,
-    `spans`) stay as they are."""
+    every relative link rebased through the repository's root, so `../lib/x.rs` from docs/ becomes
+    `../../../lib/x.rs` from lib/jflib/docs.  Links are `](path)`, `](<path>)`, `](path "title")` and
+    definitions `[name]: path`, outside code (fenced blocks, `spans`).  A link to a file of `beside` in
+    `src` (copied into `dst` as well) stays; anchors, URLs and absolute paths stay as they are."""
     up = "../" * len(dst.split("/"))
 
     def target(t):
@@ -167,24 +180,36 @@ def rebase_links(text, src, dst, beside=()):
         full = posixpath.normpath(posixpath.join(src, path))
         if posixpath.dirname(full) == src and posixpath.basename(full) in beside:
             new = posixpath.basename(full)
+        elif full == ".":
+            new = up
         else:
             new = up + full + ("/" if path.endswith("/") else "")
         return new + hash_ + frag
 
-    def link(m):
-        return m.group(0) if m.group(2) is None else f"]({target(m.group(2))})"
+    def dest(angle, plain):
+        return f"<{target(angle)}>" if angle is not None else target(plain)
 
-    out, fence = [], None
-    for ln in text.splitlines(keepends=True):
-        f = FENCE.match(ln)
-        if fence is None:
-            if f:
-                fence = f.group(1)
-            else:
-                ln = CODE_OR_LINK.sub(link, ln)
-        elif f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) and not ln[f.end():].strip():
-            fence = None
-        out.append(ln)
+    def link(m):
+        return m.group(0) if m.group(1) is not None else f"]({m.group(2)}{dest(m.group(3), m.group(4))}{m.group(5)})"
+
+    parts = text.split("\n")
+    out, fence, may_define = [], None, True
+    for i, part in enumerate(parts):
+        body = part.rstrip("\r")
+        cr = part[len(body):]
+        if fence is not None:
+            f = FENCE_END.fullmatch(body)
+            if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence):
+                fence, may_define = None, True
+        elif f := FENCE.match(body):
+            fence = f.group(1)
+        elif may_define and (d := DEFINITION.fullmatch(body)):
+            start = d.start(1) - 1 if d.group(1) is not None else d.start(2)
+            body = body[:start] + dest(d.group(1), d.group(2)) + d.group(3)
+        else:
+            body = CODE_OR_LINK.sub(link, body)
+            may_define = not body.strip(" \t") or bool(HEADING.match(body))
+        out.append(body + cr + ("\n" if i < len(parts) - 1 else ""))
     return "".join(out)
 
 
