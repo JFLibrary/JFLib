@@ -719,6 +719,12 @@ FACADE_LINKS = [
     ('[a](<../lib/x.rs>"t")\n', SAME, True),
     ("\n[r]: <../lib/x.rs>'t'\n", SAME, True),
     ("[b](../lib/a(b))\n", SAME, True),
+    # backslash escapes: \` opens no span, \]( is no link, \\ before ` lets it open one; in a span a
+    # backslash is text and stands before the closing run (review of #88)
+    ("\\` [a](../lib/a.rs) \\`\n", "\\` [a](../../../lib/a.rs) \\`\n", True),
+    ("\\``[a](../lib/in-span.rs)` [b](../lib/b.rs)\n", "\\``[a](../lib/in-span.rs)` [b](../../../lib/b.rs)\n", True),
+    ("`foo\\`[b](../lib/b.rs)`\n", "`foo\\`[b](../../../lib/b.rs)`\n", True),
+    ("\\\\`[c](../lib/in-span.rs)` [a\\](../lib/a.rs)\n", SAME, True),
     # above the root: rebased with its level; build.rs leaves it as it is (no GitHub address)
     ("[u](../../x)\n", "[u](../../../../x)\n", False),
 ]

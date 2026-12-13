@@ -159,12 +159,15 @@ fn definition(body: &str, base: &str) -> Option<String> {
     Some(format!("{}{}{}", &body[..from], absolute(path, base).as_deref().unwrap_or(path), &body[to..]))
 }
 
-/// the line's links `](path)` made absolute into `out`; code spans stay as they are
+/// the line's links `](path)` made absolute into `out`; code spans and escapes (`\``, `\]`) stay as
+/// they are
 fn inline_links(body: &str, base: &str, out: &mut String) {
     let b = body.as_bytes();
     let (mut i, mut copied) = (0, 0);
     while i < b.len() {
-        if b[i] == b'`' {
+        if b[i] == b'\\' && b.get(i + 1).is_some_and(u8::is_ascii_punctuation) {
+            i += 2;
+        } else if b[i] == b'`' {
             let n = run(b, i, b'`');
             let mut k = i + n;
             i += n;

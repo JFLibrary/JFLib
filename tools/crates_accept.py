@@ -150,8 +150,10 @@ def facade_doc(name, text=None):
 
 # Markdown as rebase_links and lib/jflib/build.rs (absolute_links) read it, line by line: a fence opens a
 # code block at any indent (GUIDE.md has them at four blanks in nested lists), a backtick fence only
-# when no backtick follows it on its line (```text``` is a span); a code span is a run of backticks up
-# to the next run of the same length; a link `](path)` may have blanks after its parenthesis and a title
+# when no backtick follows it on its line (```text``` is a span); outside code a backslash before an
+# ASCII punctuation character makes both text (\` opens no span, \]( is no link); a code span is a run
+# of backticks up to the next run of the same length (a backslash in it is text, it can stand before
+# the closing run); a link `](path)` may have blanks after its parenthesis and a title
 # after its path; a definition `[name]: path` starts a line after a blank line, a heading, a fence or
 # another definition, and nothing but a title may follow its path.  Not read as links: a path with
 # parentheses, a link across lines, a definition whose path is on the next line.  tools/tests/
@@ -161,7 +163,9 @@ FENCE_END = re.compile(r"[ \t]*(`{3,}|~{3,})[ \t]*")
 HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")
 TITLE = r"""(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?[ \t]*"""
 DEFINITION = re.compile(r" {0,3}\[[^\]]+\]:[ \t]*" + r"(?:<([^<>]*)>|([^< \t\r][^ \t\r]*))(" + TITLE + r")")
-CODE_OR_LINK = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)"
+# an escape | a code span, or a run of backticks that opens none | a link (groups 2-5)
+CODE_OR_LINK = re.compile(r"\\[!-/:-@\[-`{-~]"
+                          r"|(`+)(?!`)(?:.+?(?<!`)\1(?!`))?"
                           r"|\]\(([ \t]*)(?:<([^<>]*)>|([^()<> \t\r]+))(" + TITLE + r")\)")
 
 
@@ -190,7 +194,7 @@ def rebase_links(text, src, dst, beside=()):
         return f"<{target(angle)}>" if angle is not None else target(plain)
 
     def link(m):
-        return m.group(0) if m.group(1) is not None else f"]({m.group(2)}{dest(m.group(3), m.group(4))}{m.group(5)})"
+        return m.group(0) if m.group(2) is None else f"]({m.group(2)}{dest(m.group(3), m.group(4))}{m.group(5)})"
 
     parts = text.split("\n")
     out, fence, may_define = [], None, True
