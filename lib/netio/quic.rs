@@ -733,10 +733,13 @@ pub(crate) fn connect_with<P: Proto>(addr: &SocketAddr, tls: tls::ClientConfig, 
         plat::sleep_ms(options.test_after_start_ms);
     }
     if late() {
-        // (an end the thread found by then is the answer, as in wait_until: a certificate this side refused is
-        // no silence of the server's)
+        // An end the thread found is the answer, as in wait_until: a certificate this side refused is no silence
+        // of the server's.  The thread stops first, so nothing it records comes after the look; this side's
+        // own close comes only after it, so it is not taken for such an end
+        inner.stop.store(true, Ordering::Relaxed);
+        driver.join();
         let end = inner.st.lock().closed.clone();
-        stop_client(&inner, &Mutex::new(Some(driver)));
+        stop_client(&inner, &Mutex::new(None));
         return Err(end.unwrap_or(QuicError::TimedOut));
     }
     Ok((inner, driver, early))
