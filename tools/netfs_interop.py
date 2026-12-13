@@ -1,6 +1,6 @@
-"""netfs_interop.py -- lib/netfs and cas's stores on servers (S3, WebDAV) against other programs (Linux).
+"""netfs_interop.py -- lib/netfs and cas's stores on servers (S3, WebDAV, SFTP) against other programs (Linux).
 
-    python tools/netfs_interop.py [--rclone FILE] [--minio FILE] [--only curl|rclone-s3|rclone-dav|minio]
+    python tools/netfs_interop.py [--rclone FILE] [--minio FILE] [--only curl|rclone-s3|rclone-dav|openssh-sftp|minio]
 
 Needs build/linux/coretest (python build_rs.py app coretest --target linux) and curl 7.75 or newer
 (--aws-sigv4).  Nothing is installed and no setting changes: each server runs as this user on a
@@ -20,6 +20,12 @@ free port of 127.0.0.1 with its data in a temporary folder.  A server that is no
              without overwriting, DELETE, a wrong password refused, locks; a repository's whole
              life in a DavStore with the server's lock and with lock objects; a lock object
              removed behind the holder's back
+  openssh-sftp  OpenSSH's sshd (as this user, a free port, its own host and user keys, as
+             tools/ssh_check.py runs it) with sftp-server, which netio::ssh starts per session:
+             coretest --netfs-against sftp -- extensions, files in pieces in flight (synced),
+             ranges, stat, listings, rename with and without replacing, remove, a repository's
+             whole life in an SftpStore, the lock.  Other clients alongside: OpenSSH's sftp writes
+             a file netfs reads, curl's sftp:// (libssh2) reads the one netfs wrote
   minio      the same against MinIO (`minio server`); MinIO no longer publishes binaries of its
              community edition, so it runs only where one is at hand
 
@@ -182,6 +188,81 @@ def check_rclone_dav(t, exe):
             log.close()
 
 
+def rng_bytes(seed, n):
+    """coretest's Rng (xorshift64): the same bytes on both sides"""
+    x, m, out = seed, (1 << 64) - 1, bytearray(n)
+    for i in range(n):
+        x ^= (x << 13) & m
+        x ^= x >> 7
+        x ^= (x << 17) & m
+        out[i] = x & 0xFF
+    return bytes(out)
+
+
+def wait_sshd(proc, log, port, secs=10):
+    end = time.time() + secs
+    while time.time() < end and proc.poll() is None:
+        if f"Server listening on 127.0.0.1 port {port}." in log.read_text(errors="replace"):
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def check_openssh_sftp(t):
+    print("openssh-sftp: OpenSSH's sshd and sftp-server against netfs and cas")
+    sshd = shutil.which("sshd") or ("/usr/sbin/sshd" if Path("/usr/sbin/sshd").exists() else None)
+    server = next((p for p in ("/usr/lib/openssh/sftp-server", "/usr/libexec/openssh/sftp-server", "/usr/lib/ssh/sftp-server") if Path(p).exists()), None)
+    if not sshd or not server or not shutil.which("ssh-keygen"):
+        return t.skip("openssh-sftp", "no sshd, sftp-server or ssh-keygen")
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        for name in ("host", "user"):
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", str(d / name)], check=True, stdin=subprocess.DEVNULL)
+        (d / "authorized_keys").write_text((d / "user.pub").read_text())
+        data = d / "data"
+        (data / "interop").mkdir(parents=True)
+        port = free_port()
+        cfg = d / "sshd_config"
+        cfg.write_text("\n".join([f"Port {port}", "ListenAddress 127.0.0.1", f"HostKey {d / 'host'}", f"AuthorizedKeysFile {d / 'authorized_keys'}",
+                                 "PasswordAuthentication no", "KbdInteractiveAuthentication no", "PubkeyAuthentication yes", "UsePAM no", "StrictModes no",
+                                 f"PidFile {d / 'sshd.pid'}", f"Subsystem sftp {server}", ""]))
+        log = d / "sshd.log"
+        out = open(log, "w")
+        p = subprocess.Popen([sshd, "-D", "-e", "-f", str(cfg)], stdout=out, stderr=out)
+        try:
+            if not t.check(wait_sshd(p, log, port), "openssh-sftp: sshd up", log.read_text()[-400:]):
+                return
+            fp = subprocess.run(["ssh-keygen", "-lf", str(d / "host.pub")], capture_output=True, text=True).stdout.split()[1]
+            user = os.environ.get("USER") or subprocess.run(["id", "-un"], capture_output=True, text=True).stdout.strip()
+            known = d / "known_hosts"
+            known.write_text(f"[127.0.0.1]:{port} " + (d / "host.pub").read_text())
+            # OpenSSH's sftp writes a file for netfs to read
+            (d / "from-openssh.bin").write_bytes(rng_bytes(80, 200_000))
+            (d / "batch").write_text(f"put {d / 'from-openssh.bin'} {data / 'interop' / 'from-openssh.bin'}\n")
+            r = subprocess.run(["sftp", "-q", "-b", str(d / "batch"), "-i", str(d / "user"), "-P", str(port), "-o", f"UserKnownHostsFile={known}",
+                                "-o", "StrictHostKeyChecking=yes", "-o", "IdentityAgent=none", "-F", "none", f"{user}@127.0.0.1"],
+                               capture_output=True, text=True, timeout=60)
+            t.check(r.returncode == 0, "openssh-sftp: OpenSSH's sftp writes a file", r.stderr[-300:])
+            r = subprocess.run([str(CORETEST), "--netfs-against", "sftp", "--host", "127.0.0.1", "--port", str(port), "--user", user,
+                                "--key", str(d / "user"), "--fingerprint", fp, "--command", server, "--dir", str(data)],
+                               capture_output=True, text=True, timeout=900)
+            for line in r.stdout.splitlines():
+                if line.startswith(("FAIL", "interop", "SKIP")):
+                    print("  " + line)
+            t.check(r.returncode == 0, "openssh-sftp: coretest --netfs-against sftp", r.stdout[-400:] + r.stderr[-400:])
+            # curl's sftp:// (libssh2) reads the file netfs wrote
+            want = rng_bytes(79, 300_000)
+            host_sha = fp.split(":", 1)[1]
+            r = subprocess.run(["curl", "-sS", "--key", str(d / "user"), "--pubkey", str(d / "user.pub"), "--hostpubsha256", host_sha, "-u", f"{user}:",
+                                f"sftp://127.0.0.1:{port}{data / 'interop' / 'from-netfs.bin'}"], capture_output=True, timeout=60)
+            t.check(r.returncode == 0 and r.stdout == want, "openssh-sftp: curl sftp:// reads what netfs wrote", r.stderr[-300:])
+            t.check((data / "interop" / "from-netfs.bin").read_bytes() == want, "openssh-sftp: ... and it is on the disk as written")
+        finally:
+            p.terminate()
+            p.wait()
+            out.close()
+
+
 def check_minio(t, exe):
     print("minio: MinIO against netfs and cas")
     if not exe:
@@ -206,7 +287,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--rclone", help="the rclone program (else rclone on the PATH)")
     ap.add_argument("--minio", help="the minio program (else minio on the PATH)")
-    ap.add_argument("--only", choices=["curl", "rclone-s3", "rclone-dav", "minio"])
+    ap.add_argument("--only", choices=["curl", "rclone-s3", "rclone-dav", "openssh-sftp", "minio"])
     a = ap.parse_args()
     if not CORETEST.exists():
         sys.exit(f"{CORETEST} is missing: python build_rs.py app coretest --target linux")
@@ -217,6 +298,8 @@ def main():
         check_rclone(t, find(a.rclone, "rclone"))
     if a.only in (None, "rclone-dav"):
         check_rclone_dav(t, find(a.rclone, "rclone"))
+    if a.only in (None, "openssh-sftp"):
+        check_openssh_sftp(t)
     if a.only in (None, "minio"):
         check_minio(t, find(a.minio, "minio"))
     skipped = f", skipped: {', '.join(t.skipped)}" if t.skipped else ""
