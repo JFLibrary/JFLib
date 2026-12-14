@@ -14,6 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Fixed
 
+- `cargo jflib web` refuses an app that resolves a newer jflib than this cargo-jflib: the bundle's browser host is this binary's, and the requests a newer app sends that it does not know were dropped silently (with cargo-jflib 0.2.1 and a 0.2.2 app, `REQUEST_WEBSOCKET` 32 never opened a socket and the app waited forever); the error names both versions and the update. A newer host with an older app stays allowed (the host skips the exports the older app does not have)
 - The browser host: a press of a mouse button reaches the app while the pointer is locked (ui.pointer_lock); until now setPointerCapture threw there (InvalidStateError) and only the release came through, so a game could not shoot
 - The browser host: a press in the canvas reaches the app while a pointer lock it asked for is on its way (the page asks again from the press; Chrome's setPointerCapture threw InvalidStateError until the request was answered, and the press was lost); tools/tests/web_input.mjs checks it in Chromium and Firefox
 
