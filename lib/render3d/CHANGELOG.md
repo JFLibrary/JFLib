@@ -22,12 +22,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 wave 4b) `Renderer::reserve_textures(size, srgb, layers)`: room for that many textures made now, so that streamed textures do not grow (and copy) a texture array several times while playing
 - (game 2 before wave 5, S22) `Renderer::reserve_meshes(vertices, indices16, indices32)`: room in the mesh pools made at once (a doubling copies the whole pool: 0.7 s at 1 GB)
 - (game 2 before wave 5, S31) `Scene::set_lod_bias(k)` / `lod_bias()`: the detail levels take an instance's projected size times `k` (1, the default: every picture as before)
+- (game 2 before wave 5, S32) a scene works out only the lists that changed since its last `prepare` (their instances, their meshes' detail levels, the cross-fade switched), and `Renderer::set_lods` makes scenes send only that mesh's instances again: with 168 000 lists `prepare` takes 0.02 ms instead of 4.7 ms, 3.8 ms instead of 30 ms when 1 000 meshes come in; game 2's whole town with the cross-fade 0.1 to 0.2 ms of CPU per frame instead of 0.9 to 1.6 ms; every picture as before
 
 ### Fixed
 
 - Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
 - A growing buffer pool waits for compute writes as well as for draws before it copies (skinning writes posed meshes from a compute pass)
 - (game 2 before wave 5) the mesh pools grow at most to `Limits::max_storage_binding` (the scenes bind each pool whole as a storage buffer): a pool past it failed the scene's bind group ("bind group: buffer range", game 2's market with the reservation on WSL's device); a need beyond it is "the mesh pool is full"
+- (game 2 before wave 5, S32) the scene's statistics read the GPU's draw records in small lots instead of a new buffer per frame (10 MB in game 2's town)
 
 ## [0.2.2] - 2026-12-02
 
