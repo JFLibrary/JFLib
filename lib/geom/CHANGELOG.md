@@ -18,6 +18,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 wave 4b) `Mesh::closest_points(points)`: for each point the closest point of the surface, the outward normal of its triangle and the distance (one bounding volume hierarchy for all points; ties go to the lower triangle, the same answers on every target)
 - (game 2 before wave 5, S32) `simplify::Options::max_distance`: no point of the surface a collapse takes away ends up farther than this from the surface that stays (default: no limit, the same results as before); `simplify::pieces(mesh)` and `Piece`: a mesh's connected pieces as simplify drops them
 
+### Changed
+
+- (game 2 before wave 5, S33) Boolean operations and `Mesh::bevel` take about a fifth less time, with the same bits: a corner's coordinates come from pairs of f64 where these decide the nearest f64 (else from the exact quotient, as before), and a face that a plane does not cut is moved, not copied
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.
