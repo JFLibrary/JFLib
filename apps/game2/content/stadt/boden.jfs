@@ -234,7 +234,7 @@ fn kanten(cell, bruecken = [], weiler = false) {
     } else if l.kind == "bank" {
       // das Wasser liegt links der Linie, umgekehrt rechts: die Mauer links des umgekehrten Zugs (-x), von der Sohle bis
       // 2 cm unter den Boden, darauf eine Kante aus Sandstein, 6 cm über dem Wasser vorstehend
-      for z in _ohne_bruecken(p, bruecken) {
+      for z in l.stuecke ?? _ohne_bruecken(p, bruecken) {
         let pf = _pfad(z, 0)
         mauern.push(geom.sweep([[-MAUER, BETT - 0.25], [0, BETT - 0.25], [0, -0.02], [-MAUER, -0.02]], pf, false, 25))
         kronen.push(geom.sweep([[-0.45, -0.02], [0.06, -0.02], [0.06, 0.09], [0.03, 0.12], [-0.45, 0.12]], pf, false, 25))
@@ -328,4 +328,21 @@ fn einrasten(r, gp) {
   }
   while len(out) > 1 && out[0][0] == out[len(out) - 1][0] && out[0][1] == out[len(out) - 1][1] { out.pop() }
   return out
+}
+
+/// (vor Welle 5, S33) eine Zelle aus nach_zellen() als Auftrag, der für flaechen() und kanten() alles sagt: die Ringe schon eingerastet,
+/// die Ufer schon in Stücken ohne die Brücken
+fn geplant(cell, bruecken) {
+  let fl = [{kind: a.kind, surface: a.surface, rings: [r for r in [einrasten(q, cell.grenzpunkte) for q in a.rings] if len(r) >= 3]} for a in cell.flaechen]
+  let li = []
+  for l in cell.linien {
+    let e = {kind: l.kind, closed: l.closed, points: l.points}
+    if l.kind == "bank" && len(l.points) >= 2 {
+      let p = [q for q in l.points]
+      if l.closed { p.push(l.points[0]) }
+      e.stuecke = _ohne_bruecken(p, bruecken)
+    }
+    li.push(e)
+  }
+  return {zelle: cell.zelle, flaechen: fl, linien: li}
 }

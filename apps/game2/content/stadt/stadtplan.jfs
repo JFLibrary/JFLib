@@ -11,30 +11,18 @@
 let plan = import("citymap.jfs")
 let zf = import("zufall.jfs")
 
-let ZELLE = plan.town.cell
-// (vor Welle 5, S30) der Name der Stadt (erfunden): der Bahnhof trägt ihn (einzel.jfs, bahnhof.jfs); jede Stelle, die die
-// Stadt nennt, nimmt ihn von hier
-let NAME = "Gerbersheim"
-
-/// die Zelle eines Orts [i, k] (die Zellen von Spiel 2: Ecken auf Vielfachen von ZELLE)
-fn zelle(x, z) {
-  return [int(math.floor(x / ZELLE)), int(math.floor(z / ZELLE))]
-}
-
-/// ob (x, z) in einem Bereich {x0, z0, x1, z1} liegt
-fn im(b, x, z) {
-  return x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1
-}
-
-/// ob die Zelle [i, k] einen Bereich berührt
-fn zelle_im(b, c) {
-  return c[0] * ZELLE < b.x1 && (c[0] + 1) * ZELLE > b.x0 && c[1] * ZELLE < b.z1 && (c[1] + 1) * ZELLE > b.z0
-}
-
-/// der Bereich der Zellen [i0, k0] bis [i1, k1] (beide eingeschlossen)
-fn zellen_bereich(i0, k0, i1, k1) {
-  return {x0: i0 * ZELLE, z0: k0 * ZELLE, x1: (i1 + 1) * ZELLE, z1: (k1 + 1) * ZELLE}
-}
+// was ohne den Plan auskommt (bezug.jfs): die Zellen, die Lage eines Bauplatzes; hier unter denselben Namen
+let bz = import("bezug.jfs")
+let ZELLE = bz.ZELLE
+assert(plan.town.cell == ZELLE, "der Plan hat Zellen zu ${plan.town.cell} m, die Stadt zu ${ZELLE} m (bezug.jfs)")
+let NAME = bz.NAME
+let zelle = bz.zelle
+let im = bz.im
+let zelle_im = bz.zelle_im
+let zellen_bereich = bz.zellen_bereich
+let lage = bz.lage
+let welt = bz.welt
+let versetzt = bz.versetzt
 
 // die Wege und Plätze nach ihrer Nummer
 let _wege = {}
@@ -46,23 +34,6 @@ for w in plan.squares { _wege["${w.id}"] = w }
 /// ein Weg oder Platz nach seiner Nummer (nil: keiner)
 fn weg(id) {
   return _wege["${id}"]
-}
-
-/// die Mitte und Richtung eines Bauplatzes: {mx, mz, dx, dz (entlang der Front, von a nach b), nx, nz (nach vorn, zur
-/// Straße), w (die Breite), grad (die Drehung um y, die x des Hauses auf die Richtung legt)}
-fn lage(lot) {
-  let dx = lot.b[0] - lot.a[0]
-  let dz = lot.b[1] - lot.a[1]
-  let w = math.sqrt(dx * dx + dz * dz)
-  dx = dx / w
-  dz = dz / w
-  return {mx: (lot.a[0] + lot.b[0]) / 2, mz: (lot.a[1] + lot.b[1]) / 2, dx: dx, dz: dz, nx: -dz, nz: dx, w: w, grad: math.atan2(-dz, dx) * 180 / math.pi}
-}
-
-/// ein Teil eines Hauses aus seinem Bezug (x entlang der Front ab a, vorn +z) an seinen Platz in der Stadt
-fn welt(lot) {
-  let l = lage(lot)
-  return fn(m) { return m.rotate_y(l.grad).move(lot.a[0], 0, lot.a[1]) }
 }
 
 // ---- was die Parzelle sagt, in die Vorgaben der Grammatik
@@ -213,13 +184,6 @@ fn haus(p, i, vergeben) {
     links: lot.left == "house", rechts: lot.right == "house" && ecke != "rechts", ecke: ecke,
     nummer: lot.number, vorgaben: v, vergeben: vergeben, x0: ein_l, rueck: rueck,
   }
-}
-
-/// der Bauplatz, um r Meter hinter seine Front versetzt (das Haus an einer schmalen Gasse: haus().rueck)
-fn versetzt(lot, r) {
-  if r <= 0 { return lot }
-  let l = lage(lot)
-  return {a: [lot.a[0] - l.nx * r, lot.a[1] - l.nz * r], b: [lot.b[0] - l.nx * r, lot.b[1] - l.nz * r], depth: lot.depth - r, left: lot.left, right: lot.right, number: lot.number}
 }
 
 /// die Parzellen mit Bauplätzen, deren Front (die Mitte des ersten Bauplatzes) im Bereich liegt
