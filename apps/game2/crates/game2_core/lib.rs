@@ -17,6 +17,7 @@
 //              dialog, the HUD's texts; tick(&Eingabe)
 //   umfeld     (wave 5) what the parts of the town's life see of each other, and their sounds
 //   leben      (wave 5) the town's life: verkehr (the roads), bahn (the tram), passanten (the people)
+//   wege       (wave 5) the people's ways: pavements, crossings, lanes, squares as a graph, the places to go to
 //   reparatur  (wave 5) repairs at the workshop's bench
 //   speicher   a saved game as bytes (lib/game's save)
 //   ablauf     a scripted play (steps -> each tick's input), the checksum
@@ -55,6 +56,8 @@ pub mod spiel;
 pub mod umfeld;
 /// the traffic on the roads
 pub mod verkehr;
+/// the people's ways
+pub mod wege;
 /// the static world
 pub mod welt;
 

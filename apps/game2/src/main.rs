@@ -57,6 +57,7 @@ mod t_spiel;
 mod t_tausch;
 mod t_verkehr;
 mod texte;
+mod wegebau;
 mod welt;
 
 use alloc::format;
@@ -170,6 +171,10 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--bilder") {
         return bilder::run(&dir);
+    }
+    // (wave 5) the people's ways from the plan and the baked town (tools/wege.py)
+    if let Some(datei) = arg("--wegebau") {
+        return wegebau::run(&datei);
     }
     // ((before wave 5, S33) a picture, a real bake, the picture after the swap)
     if let Some(dir) = arg("--tausch-bilder") {

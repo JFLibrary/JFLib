@@ -1,12 +1,608 @@
-// t_passanten -- the group passanten: (wave 5) the people of the town
+// t_passanten -- the group passanten: (wave 5) the people of the town (game2_core's wege.rs and passanten.rs)
 //
-// (the seam only: wave 5's agent fills it in)
+//   wege        the file of the ways: they hang together, a way to a place costs what a search over everything finds; broken
+//               files refused
+//   kollision   the ways against the baked collision: every half metre the ground 2 cm exact, a person's capsule free in the
+//               middle and at eight points as far out as the way says there is room; the straight lines to the places (with the
+//               baked quarter; `--welt build/game2-stadt` for the whole town)
+//   lauf        the people for some minutes (--ganz: 20) around the market: nobody in another, nobody stuck, everybody
+//               arrives; the sounds; the same end after a save in the middle
+//   spieler     a player who walks and runs through them, stands among them, is ringed in: gets out every time, is never moved
+//   wagen       cars and a tram made here, across the market and along lanes: nobody who can step aside is hit
+//   stand       a save of a game with the town's life in one without it and the other way round; a greeting
 
+use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use game::cellfile::{cell_path, CellData};
+use game::cells::Cell;
+use game2_core::ablauf::Summe;
+use game2_core::leben::{Hand, Teil};
+use game2_core::passanten::{Haltung, Passanten, Phase, Tun, GEDRAENGE, ZAHL};
+use game2_core::spiel::{figur_params, Eingabe, DT};
+use game2_core::umfeld::{Art, Dauerlaut, Hindernis, Laut, Umfeld};
+use game2_core::wege::{Netz, Schritt, Suche, Wegart, Ziel, Zielart, AUF_FAHRBAHN, LEIB, STUFE, WEGE_BIN};
+use game2_core::welt::{EBENE_LEUTE, EBENE_WELT};
+use physics::math::{sincos, sqrt};
+use physics::{CharacterController, CharacterInput, CharacterState, Filter, Iso, RigidBody, Shape, Simulation, Vec3};
 
 use crate::Ctx;
 
+/// the people alone: their ticks with obstacles made here
+pub struct Bude {
+    pub p: Passanten,
+    pub sim: Simulation,
+    pub dinge: game::World,
+    pub laute: Vec<Laut>,
+    pub takt: u64,
+    pub fokus: Vec3,
+    /// the figure: its feet, its velocity
+    pub figur: Option<(Vec3, Vec3)>,
+    alt: Vec<Hindernis>,
+}
+
+impl Bude {
+    pub fn neu(netz: &Arc<Netz>, zahl: usize, fokus: Vec3, phase: Phase) -> Bude {
+        Bude { p: Passanten::mit_netz(netz.clone(), zahl, fokus, phase), sim: Simulation::new(), dinge: game::World::new(), laute: Vec::new(), takt: 0, fokus, figur: None, alt: Vec::new() }
+    }
+
+    pub fn tick(&mut self, andere: &[Hindernis]) {
+        let mut h: Vec<Hindernis> = Vec::new();
+        if let Some((ort, tempo)) = self.figur {
+            h.push(Hindernis { art: Art::Figur, nr: 0, ort, gier: 0.0, halb: [0.28, 0.28], tempo });
+        }
+        h.extend_from_slice(andere);
+        h.extend_from_slice(&self.alt);
+        self.laute.clear();
+        let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: self.figur.map(|f| f.0), hindernisse: &h };
+        self.p.tick(&u, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
+        self.alt.clear();
+        self.p.hindernisse(&mut self.alt);
+        self.takt += 1;
+    }
+
+    fn summe(&self) -> u64 {
+        let mut s = Summe::default();
+        self.p.summe(&mut s);
+        s.h
+    }
+}
+
+/// in the open air near the focus
+fn draussen(m: &game2_core::passanten::Passant) -> bool {
+    m.nah && !matches!(m.tun, Tun::Drin { .. } | Tun::Heraus { .. } | Tun::Hinein { .. })
+}
+
+/// the market's middle (beside the fountain)
+pub const MARKT: Vec3 = Vec3::new(-252.0, 0.0, -16.0);
+
 pub fn run(c: &mut Ctx) {
+    let netz = match Netz::eingebaut() {
+        Ok(n) => Arc::new(n),
+        Err(e) => {
+            c.check(false, || e);
+            return;
+        }
+    };
+    wege(c, &netz);
+    kollision(c, &netz);
+    lauf(c, &netz);
+    spieler(c, &netz);
+    wagen(c, &netz);
+    stand(c);
+}
+
+fn wege(c: &mut Ctx, n: &Netz) {
+    c.note(&format!("{} Knoten, {} Wege, {} Ziele, {:.1} km", n.knoten.len(), n.kanten.len(), n.ziele.len(), n.kanten.iter().map(|k| k.laenge).sum::<f64>() / 1000.0));
+    // the parts that hang together: the town and the hamlet
+    let mut teil: Vec<usize> = vec![usize::MAX; n.knoten.len()];
+    let mut teile = 0;
+    for a in 0..n.knoten.len() {
+        if teil[a] != usize::MAX {
+            continue;
+        }
+        let mut stapel = vec![a];
+        teil[a] = teile;
+        while let Some(k) = stapel.pop() {
+            for &(_, j) in n.von(k as u16) {
+                if teil[j as usize] == usize::MAX {
+                    teil[j as usize] = teile;
+                    stapel.push(j as usize);
+                }
+            }
+        }
+        teile += 1;
+    }
+    c.check(teile == 2, || format!("die Wege zerfallen in {teile} Teile statt in Stadt und Weiler"));
+    for (i, k) in n.kanten.iter().enumerate() {
+        let (p, q) = (n.punkte[k.von as usize], n.punkte[k.bis as usize - 1]);
+        c.check(p.ort == n.knoten[k.a as usize].ort && q.ort == n.knoten[k.b as usize].ort, || format!("Weg {i} beginnt oder endet nicht an seinen Knoten"));
+        for w in k.von as usize..k.bis as usize - 1 {
+            let (a, b) = (&n.punkte[w], &n.punkte[w + 1]);
+            let eben = (a.ort.y - b.ort.y).abs() < 0.035 || k.art == Wegart::Bruecke;
+            c.check(eben || a.marken & STUFE != 0, || format!("Weg {i}, Punkt {w}: {:.2} auf {:.2} ohne Bordstein bei {:.1} {:.1}", a.ort.y, b.ort.y, a.ort.x, a.ort.z));
+            if a.marken & AUF_FAHRBAHN != 0 {
+                c.check(k.art == Wegart::Uebergang || n.strecke[w + 1] - n.strecke[w] < 1.5, || format!("Weg {i} ({:?}) auf der Fahrbahn bei {:.1} {:.1}", k.art, a.ort.x, a.ort.z));
+            }
+        }
+    }
+    // the shortest way against a search over everything (Bellman's rounds until nothing changes) from some places
+    let mut q = Suche::default();
+    let m = n.ziele.len();
+    for k in 0..if c.quick { 2 } else { 6 } {
+        let z = &n.ziele[(k * 7919 + 13) % m];
+        let mut d = vec![f64::INFINITY; n.knoten.len()];
+        let e = &n.kanten[z.kante as usize];
+        let je = e.kosten / e.laenge;
+        d[e.a as usize] = z.s * je;
+        d[e.b as usize] = d[e.b as usize].min((e.laenge - z.s) * je);
+        loop {
+            let mut neu = false;
+            for x in &n.kanten {
+                for (a, b) in [(x.a, x.b), (x.b, x.a)] {
+                    if d[a as usize] + x.kosten < d[b as usize] - 1e-9 {
+                        d[b as usize] = d[a as usize] + x.kosten;
+                        neu = true;
+                    }
+                }
+            }
+            if !neu {
+                break;
+            }
+        }
+        for (j, w) in n.ziele.iter().enumerate().skip(k).step_by(7) {
+            let f = &n.kanten[w.kante as usize];
+            let jf = f.kosten / f.laenge;
+            let mut soll = (d[f.a as usize] + w.s * jf).min(d[f.b as usize] + (f.laenge - w.s) * jf);
+            if w.kante == z.kante {
+                soll = soll.min((w.s - z.s).abs() * jf);
+            }
+            match n.weg((z.kante, z.s), (w.kante, w.s), &mut q) {
+                Some(r) => {
+                    let ist = kosten(n, &r, z, w);
+                    c.check(ist.is_some_and(|i| (i - soll).abs() < 1e-6 * soll.max(1.0)), || format!("der Weg zu Ziel {j} kostet {ist:?} statt {soll:.3}"));
+                }
+                None => {
+                    c.check(soll == f64::INFINITY, || format!("kein Weg zu Ziel {j}, dabei kostet er {soll:.1}"));
+                }
+            }
+        }
+    }
+    // broken files: cut off; a flipped byte never panics
+    for k in 0..WEGE_BIN.len().min(400) {
+        c.check(Netz::lesen(&WEGE_BIN[..k]).is_err(), || format!("{k} Bytes von wege.bin gelten"));
+    }
+    let mut b = WEGE_BIN.to_vec();
+    for k in (0..b.len()).step_by(if c.quick { 2977 } else { 611 }) {
+        b[k] ^= 0x91;
+        if let Ok(n) = Netz::lesen(&b) {
+            let z = n.ziele[k % n.ziele.len()];
+            let _ = n.weg((z.kante, z.s), (n.ziele[0].kante, n.ziele[0].s), &mut Suche::default());
+        }
+        b[k] ^= 0x91;
+    }
+}
+
+/// what a way costs from place z to place w: None when its pieces do not hang together
+fn kosten(n: &Netz, r: &[Schritt], z: &Ziel, w: &Ziel) -> Option<f64> {
+    let je = |k: u16| n.kanten[k as usize].kosten / n.kanten[k as usize].laenge;
+    if r.first()?.kante != z.kante || r.last()?.kante != w.kante {
+        return None;
+    }
+    if r.len() == 1 {
+        return (r[0].vor == (w.s >= z.s)).then(|| (w.s - z.s).abs() * je(z.kante));
+    }
+    let mut summe = 0.0;
+    let mut am: Option<u16> = None;
+    for (i, s) in r.iter().enumerate() {
+        let k = &n.kanten[s.kante as usize];
+        let (a, b) = if s.vor { (k.a, k.b) } else { (k.b, k.a) };
+        if am.is_some_and(|x| x != a) {
+            return None;
+        }
+        am = Some(b);
+        summe += if i == 0 {
+            (if s.vor { k.laenge - z.s } else { z.s }) * je(s.kante)
+        } else if i + 1 == r.len() {
+            (if s.vor { w.s } else { k.laenge - w.s }) * je(s.kante)
+        } else {
+            k.kosten
+        };
+    }
+    Some(summe)
+}
+
+fn kollision(c: &mut Ctx, n: &Netz) {
+    let Some(dir) = crate::welt::ordner() else {
+        c.note("ohne gebackene Welt: die Wege nicht gegen die Kollision geprüft (python apps/game2/tools/welt.py)");
+        return;
+    };
+    let w = match crate::welt::Welt::laden(&dir) {
+        Ok(w) => w,
+        Err(e) => {
+            c.check(false, || e);
+            return;
+        }
+    };
+    // the cells' collision, one after the other with what reaches into it from its neighbours
+    let mut zellen: Vec<(i32, i32)> = w.pack.cells.iter().map(|z| (z.id.x, z.id.z)).collect();
+    zellen.sort_unstable_by_key(|z| (z.1, z.0));
+    let s = w.pack.cell_size;
+    let welt = Filter::mask(EBENE_WELT);
+    let koerper = Shape::capsule(0.62, LEIB - 0.01);
+    let mut im: Vec<physics::BodyId> = Vec::new();
+    let (mut proben, mut meter) = (0u64, 0.0);
+    let schritt = if c.quick { 2.0 } else { 0.5 };
+    let mut geladen: Vec<((i32, i32), Vec<physics::BodyId>)> = Vec::new();
+    let mut sim = Simulation::new();
+    for &(zx, zz) in &zellen {
+        let nah = |q: &(i32, i32)| (q.0 - zx).abs() <= 1 && (q.1 - zz).abs() <= 1;
+        geladen.retain(|g| {
+            if nah(&g.0) {
+                return true;
+            }
+            for b in &g.1 {
+                sim.remove(*b);
+            }
+            false
+        });
+        for q in zellen.iter().filter(|q| nah(q)) {
+            if geladen.iter().any(|g| g.0 == *q) {
+                continue;
+            }
+            let p = format!("{}/{}", w.zellen(), cell_path(game::cells::CellId::new(q.0, q.1)));
+            let zelle = plat::read_file(&p).and_then(|b| {
+                let l = b.len();
+                let mut d = CellData::decode(&b).ok()?;
+                d.meshes.clear();
+                d.instances.clear();
+                Cell::build(d, l).ok()
+            });
+            let Some(zelle) = zelle else {
+                c.check(false, || format!("{p} lässt sich nicht lesen"));
+                return;
+            };
+            let ids = zelle.bodies.iter().filter_map(|b| sim.add(RigidBody::fixed(b.shape.clone(), b.iso).with_layers(EBENE_WELT, u32::MAX)).ok()).collect();
+            geladen.push((*q, ids));
+        }
+        let innen = |p: Vec3| anim::floor(p.x / s) as i32 == zx && anim::floor(p.z / s) as i32 == zz;
+        let mut frei = |c: &mut Ctx, p: Vec3, was: &dyn Fn() -> String| {
+            im.clear();
+            sim.world().overlap(&koerper, &Iso::at(p + Vec3::new(0.0, 0.94, 0.0)), &welt, &mut im);
+            c.check(im.is_empty(), || format!("{} bei {:.2} {:.2}: da steht etwas", was(), p.x, p.z));
+        };
+        let grund = |p: Vec3| sim.world().ray_cast(p + Vec3::new(0.0, 0.5, 0.0), Vec3::new(0.0, -1.0, 0.0), 2.0, &welt).map(|h| h.1.point.y);
+        for (i, k) in n.kanten.iter().enumerate() {
+            let mut q = 0.0;
+            while q <= k.laenge {
+                let l = n.lage(i as u16, q);
+                if innen(l.ort) {
+                    proben += 1;
+                    meter += schritt;
+                    // the ground, not just at a kerb
+                    if !(k.von..k.bis).any(|j| n.punkte[j as usize].marken & STUFE != 0 && (n.strecke[j as usize] - q).abs() < 0.2) {
+                        let b = grund(l.ort);
+                        c.check(b.is_some_and(|b| (b - l.ort.y).abs() <= 0.02), || format!("Weg {i}, {q:.1} m ({:.2} {:.2}): der Boden auf {b:?} statt {:.2}", l.ort.x, l.ort.z, l.ort.y));
+                    }
+                    frei(c, l.ort, &|| format!("Weg {i}, {q:.1} m"));
+                    if l.frei > 0.05 {
+                        for r in 0..8 {
+                            let (a, b) = sincos(core::f64::consts::FRAC_PI_4 * r as f64);
+                            frei(c, l.ort + Vec3::new(a * l.frei, 0.0, b * l.frei), &|| format!("Weg {i}, {q:.1} m, {:.2} m daneben", l.frei));
+                        }
+                    }
+                }
+                q += schritt;
+            }
+        }
+        for (i, z) in n.ziele.iter().enumerate() {
+            if !innen(z.ort) {
+                continue;
+            }
+            let d = n.lage(z.kante, z.s).ort - z.ort;
+            let m = (sqrt(d.x * d.x + d.z * d.z) / 0.25) as usize + 1;
+            for t in 0..=m {
+                frei(c, z.ort + d * (t as f64 / m as f64), &|| format!("Ziel {i} ({:?} {})", z.art, n.name(z)));
+            }
+            let b = grund(z.ort);
+            c.check(b.is_some_and(|b| (b - z.ort.y).abs() <= 0.02), || format!("Ziel {i} ({:?}, {:.2} {:.2}): der Boden auf {b:?} statt {:.2}", z.art, z.ort.x, z.ort.z, z.ort.y));
+        }
+    }
+    c.note(&format!("{} Zellen: {proben} Stellen der Wege ({:.1} km) frei und auf dem Boden", zellen.len(), meter / 1000.0));
+}
+
+/// what is wrong with the people now: too near to each other, off their ground -> how near the nearest two are
+fn pruefen(c: &mut Ctx, b: &Bude, wann: &str) -> f64 {
+    let nah: Vec<(usize, Vec3)> = b.p.leute.iter().enumerate().filter(|(_, m)| draussen(m)).map(|(i, m)| (i, m.ort)).collect();
+    let mut eng = f64::INFINITY;
+    for (a, (i, p)) in nah.iter().enumerate() {
+        for (j, q) in &nah[a + 1..] {
+            let (dx, dz) = (q.x - p.x, q.z - p.z);
+            let d2 = dx * dx + dz * dz;
+            if d2 < eng * eng {
+                eng = sqrt(d2);
+            }
+            c.check(d2 > (GEDRAENGE - 0.06) * (GEDRAENGE - 0.06), || format!("{wann}: {i} und {j} {:.2} m voneinander bei {:.1} {:.1} ({:?}, {:?})", sqrt(d2), p.x, p.z, b.p.leute[*i].tun, b.p.leute[*j].tun));
+        }
+    }
+    for (i, m) in b.p.leute.iter().enumerate() {
+        c.check(m.ort.is_finite() && m.ort.y > -0.2 && m.ort.y < 0.7, || format!("{wann}: {i} bei {:?}", m.ort));
+    }
+    eng
+}
+
+fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
+    let ganz = crate::flag("--ganz");
+    let takte = if ganz { 20 * 3600 } else if c.quick { 1800 } else { 2 * 3600 };
+    for (phase, name) in [(Phase::Morgen, "Morgen"), (Phase::Abend, "Abend")] {
+        if phase == Phase::Abend && c.quick {
+            break;
+        }
+        let mut b = Bude::neu(netz, ZAHL, MARKT, phase);
+        let (mut zeit, mut schlimm, mut eng) = (0u64, 0u64, f64::INFINITY);
+        let mut an = vec![0u32; ZAHL];
+        let mut war: Vec<Tun> = b.p.leute.iter().map(|m| m.tun).collect();
+        let mut seit = vec![0u64; ZAHL];
+        let mut lange = (0u64, 0usize);
+        let mut stand: Option<Vec<u8>> = None;
+        let mut mitte = 0;
+        for t in 0..takte {
+            let t0 = plat::time_us();
+            b.tick(&[]);
+            let d = plat::time_us() - t0;
+            zeit += d;
+            if t > 120 {
+                schlimm = schlimm.max(d);
+            }
+            for (i, m) in b.p.leute.iter().enumerate() {
+                if matches!((war[i], m.tun), (Tun::Geht | Tun::An, Tun::Steht { .. } | Tun::Hinein { .. } | Tun::Drin { .. })) {
+                    an[i] += 1;
+                }
+                if m.tun != war[i] {
+                    seit[i] = t;
+                    war[i] = m.tun;
+                } else if matches!(m.tun, Tun::Geht | Tun::An | Tun::Los) && t - seit[i] > lange.0 {
+                    lange = (t - seit[i], i);
+                }
+            }
+            if t % 30 == 0 {
+                eng = eng.min(pruefen(c, &b, &format!("{name}, Takt {t}")));
+            }
+            if t == takte / 2 {
+                let mut w = game::save::SaveBuilder::new(*b"TEST", 1);
+                w.section(Passanten::TAG, Passanten::VERSION, |w| b.p.schreiben(w));
+                stand = Some(w.finish());
+                mitte = t + 1;
+            }
+        }
+        let zahl = |f: &dyn Fn(&game2_core::passanten::Passant) -> bool| b.p.leute.iter().filter(|m| f(m)).count();
+        let markt = zahl(&|m| !matches!(m.tun, Tun::Drin { .. }) && (m.ort - MARKT).length() < 62.0);
+        let (nah, stehen) = (zahl(&|m| draussen(m)), zahl(&|m| matches!(m.tun, Tun::Steht { .. })));
+        let reden = zahl(&|m| matches!(m.tun, Tun::Steht { haltung: Haltung::Redet, .. }));
+        let drin = zahl(&|m| matches!(m.tun, Tun::Drin { .. }));
+        let angekommen: u32 = an.iter().sum();
+        c.note(&format!("{name}, {} s: auf dem Markt {markt}, nah {nah}, stehen {stehen} (reden {reden}), in Häusern {drin}, {angekommen} Ankünfte, am längsten unterwegs {:.0} s ({:?}), am nächsten {eng:.2} m; je Takt {:.0} µs, höchstens {schlimm} µs",
+            takte / 60, lange.0 as f64 / 60.0, b.p.leute[lange.1].tun, zeit as f64 / takte as f64));
+        // (the longest way through the town is 1.7 km: half an hour for nobody)
+        c.check(lange.0 < 45 * 3600 / 2, || format!("{name}: {} ist seit {} s unterwegs", lange.1, lange.0 / 60));
+        if ganz {
+            let ohne = an.iter().filter(|a| **a == 0).count();
+            c.check(ohne <= 2, || format!("{name}: {ohne} Leute kamen in 20 Minuten nirgends an"));
+        }
+        c.check(markt >= if phase == Phase::Morgen { 45 } else { 15 }, || format!("{name}: nur {markt} Leute auf dem Markt"));
+        c.check(markt <= 150, || format!("{name}: {markt} Leute auf dem Markt"));
+        let mut laute: Vec<Dauerlaut> = Vec::new();
+        b.p.dauerlaute(&mut laute);
+        c.check(!laute.is_empty() && laute.iter().all(|l| l.ort.is_finite()), || format!("{name}: niemand murmelt"));
+        let mut ids: Vec<u64> = laute.iter().map(|l| l.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        c.check(ids.len() == laute.len(), || format!("{name}: zwei Laute mit einer Nummer"));
+        let summe = b.summe();
+        c.note(&format!("passanten {name} checksum={summe:016x}"));
+        // the save of the middle laid over a game that began otherwise and played on: the same end
+        let Some(st) = stand else { continue };
+        let mut d = Bude::neu(netz, ZAHL, MARKT, if phase == Phase::Morgen { Phase::Abend } else { Phase::Morgen });
+        for _ in 0..100 {
+            d.tick(&[]);
+        }
+        let gelesen = game::save::SaveFile::parse(&st, *b"TEST").ok().and_then(|f| {
+            let s = f.section(Passanten::TAG)?;
+            let mut r = s.reader();
+            let g = Passanten::lesen(&mut r, s.version).ok()?;
+            r.end().ok()?;
+            Some(g)
+        });
+        c.check(gelesen.is_some(), || format!("{name}: der Stand lässt sich nicht lesen"));
+        if let Some(g) = gelesen {
+            d.p.uebernehmen(g, &mut Hand { sim: &mut d.sim, dinge: &mut d.dinge, laute: &mut d.laute });
+            d.takt = mitte;
+            while d.takt < takte {
+                d.tick(&[]);
+            }
+            c.check(d.summe() == summe, || format!("{name}: aus dem Stand der Mitte weiter: {:016x} statt {summe:016x}", d.summe()));
+        }
+    }
+}
+
+/// the player's capsule in the people's world, walked by lib/physics' controller as the game does
+struct Laeufer {
+    ctl: CharacterController,
+    st: CharacterState,
+}
+
+impl Laeufer {
+    fn neu(p: Vec3) -> Laeufer {
+        Laeufer { ctl: CharacterController::new(figur_params()), st: CharacterState::new(p) }
+    }
+    fn tick(&mut self, b: &mut Bude, wish: Vec3, run: bool) {
+        let (st, _) = self.ctl.step(&self.st, b.sim.world(), &Filter::mask(EBENE_WELT | EBENE_LEUTE), &CharacterInput { wish, run, jump: false, crouch: false }, DT);
+        self.st = st;
+        b.figur = Some((st.position, st.velocity));
+        b.fokus = st.position;
+        b.tick(&[]);
+        b.sim.step(DT);
+    }
+}
+
+/// a flat floor at a height
+fn boden(b: &mut Bude, y: f64) {
+    let _ = b.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(600.0, 0.5, 600.0)), Iso::at(Vec3::new(MARKT.x, y - 0.5, MARKT.z))).with_layers(EBENE_WELT, u32::MAX));
+}
+
+fn spieler(c: &mut Ctx, netz: &Arc<Netz>) {
+    // across the market and back, walking and running, through everybody
+    for (run, soll) in [(false, 1.5), (true, 4.5)] {
+        let mut b = Bude::neu(netz, ZAHL, MARKT, Phase::Morgen);
+        boden(&mut b, -0.15);
+        let mut l = Laeufer::neu(Vec3::new(-300.0, -0.15, -10.0));
+        for _ in 0..600 {
+            l.tick(&mut b, Vec3::ZERO, false);
+        }
+        let mut weg = 0.0;
+        let (mut steht, mut laengst) = (0u32, 0u32);
+        let takte = if run { 1800 } else { 4800 };
+        for t in 0..takte {
+            let hin = (t / (if run { 900 } else { 2400 })) % 2 == 0;
+            // (a slalom, so that it meets many; the fountain and the monument are not there: only people can hold it)
+            let z = -16.0 + 14.0 * sincos(t as f64 * 0.004).0;
+            let w = Vec3::new(if hin { 1.0 } else { -1.0 }, 0.0, ((z - l.st.position.z) * 0.3).clamp(-1.0, 1.0)).normalize_or_zero();
+            let vorher = l.st.position;
+            l.tick(&mut b, w, run);
+            let d = (l.st.position - vorher).length();
+            weg += d;
+            if d < 0.2 * soll * DT {
+                steht += 1;
+                laengst = laengst.max(steht);
+            } else {
+                steht = 0;
+            }
+        }
+        let schnitt = weg / (takte as f64 * DT);
+        c.note(&format!("der Spieler {} durch den Markt: {schnitt:.2} m/s im Mittel, am längsten {laengst} Takte aufgehalten", if run { "läuft" } else { "geht" }));
+        c.check(schnitt > 0.8 * soll, || format!("der Spieler kommt nur mit {schnitt:.2} m/s durch die Leute"));
+        c.check(laengst < 60, || format!("der Spieler steckte {laengst} Takte lang fest"));
+    }
+    // standing still: nobody moves the player, nobody stands in him
+    let mut b = Bude::neu(netz, ZAHL, MARKT, Phase::Morgen);
+    boden(&mut b, -0.15);
+    let mut l = Laeufer::neu(Vec3::new(-255.0, -0.15, -22.0));
+    for _ in 0..120 {
+        l.tick(&mut b, Vec3::ZERO, false);
+    }
+    let (da, mut nah) = (l.st.position, f64::INFINITY);
+    for _ in 0..if c.quick { 900 } else { 3600 } {
+        l.tick(&mut b, Vec3::ZERO, false);
+        for m in b.p.leute.iter().filter(|m| draussen(m)) {
+            nah = nah.min((m.ort - l.st.position).length());
+        }
+    }
+    c.check((l.st.position - da).length() < 0.02, || format!("die Leute schoben den Spieler um {:.3} m", (l.st.position - da).length()));
+    c.check(nah > 0.5, || format!("jemand stand {nah:.2} m vom Spieler"));
+    c.note(&format!("der Spieler steht eine Minute auf dem Markt: niemand näher als {nah:.2} m"));
+    // a ring of people around the player, on a square, on a narrow pavement, in front of a shop door: out in eight directions
+    // (nothing but people there: the ground is the ways' alone, so whom the ways leave no room cannot give way)
+    for art in ["Platz", "Gehweg", "Tür"] {
+        let mitte = match art {
+            "Platz" => Some(Vec3::new(MARKT.x, -0.15, MARKT.z)),
+            "Gehweg" => netz.kanten.iter().find(|k| k.art == Wegart::Gehweg && k.laenge > 5.0 && netz.punkte[k.von as usize].frei > 0.2 && netz.punkte[k.von as usize].frei < 0.6).map(|k| netz.punkte[k.von as usize].ort),
+            _ => netz.ziele.iter().find(|z| z.art == Zielart::Ladentuer && (z.ort - MARKT).length() < 80.0).map(|z| z.ort),
+        };
+        let Some(mitte) = mitte else {
+            c.check(false, || format!("kein Ort für den Ring: {art}"));
+            continue;
+        };
+        for r in 0..8 {
+            let mut b = Bude::neu(netz, 8, mitte, Phase::Morgen);
+            boden(&mut b, mitte.y);
+            let (k, s) = naechster_weg(netz, mitte);
+            for (i, m) in b.p.leute.iter_mut().enumerate() {
+                let (a, q) = sincos(core::f64::consts::FRAC_PI_4 * (i as f64 + 0.5));
+                m.ort = mitte + Vec3::new(a * 0.75, 0.0, q * 0.75);
+                m.tun = Tun::Geht;
+                m.route = vec![Schritt { kante: k, vor: true }];
+                (m.k, m.s) = (0, s);
+                m.ziel = netz.ziele.iter().position(|z| z.kante == k).unwrap_or(0) as u16;
+            }
+            let mut l = Laeufer::neu(mitte);
+            let (a, q) = sincos(core::f64::consts::FRAC_PI_4 * r as f64);
+            let mut raus = None;
+            for t in 0..600 {
+                l.tick(&mut b, Vec3::new(a, 0.0, q), false);
+                if (l.st.position - mitte).length() > 2.5 {
+                    raus = Some(t);
+                    break;
+                }
+            }
+            c.check(raus.is_some(), || format!("der Ring von Leuten hält den Spieler ({art}, Richtung {r}): nach 10 s {:.2} m weit", (l.st.position - mitte).length()));
+        }
+    }
+}
+
+/// the way nearest to a point (its middle line) and how far along it
+fn naechster_weg(n: &Netz, p: Vec3) -> (u16, f64) {
+    let mut best = (f64::INFINITY, 0u16, 0.0);
+    for (i, k) in n.kanten.iter().enumerate() {
+        let (s, d, _, _) = n.naechste(i as u16, p, k.von, k.bis);
+        if d < best.0 {
+            best = (d, i as u16, s);
+        }
+    }
+    (best.1, best.2)
+}
+
+fn wagen(c: &mut Ctx, netz: &Arc<Netz>) {
+    // cars on straight lines across the market and through lanes, a tram on the rails: one after the other, none brakes (the
+    // traffic's own cars do; here the people have to do it)
+    let linien: [(&str, Vec3, Vec3, f64, [f64; 2]); 5] = [
+        ("Markt längs", Vec3::new(-316.0, -0.15, -8.0), Vec3::new(-194.0, -0.15, -18.0), 6.0, [0.85, 2.1]),
+        ("Markt quer", Vec3::new(-243.0, -0.15, 12.0), Vec3::new(-271.0, -0.15, -41.0), 5.0, [0.85, 2.1]),
+        ("Bahn", Vec3::new(-319.0, -0.15, -11.0), Vec3::new(-191.5, -0.15, -21.0), 5.0, [1.1, 4.5]),
+        ("Hafnergasse", Vec3::new(-302.0, 0.0, 11.0), Vec3::new(-311.0, 0.0, 43.0), 3.0, [0.8, 2.1]),
+        ("Kirchgasse", Vec3::new(-203.5, 0.0, -38.0), Vec3::new(-195.0, 0.0, -78.0), 3.0, [0.8, 2.1]),
+    ];
+    for (name, von, nach, tempo, halb) in linien {
+        let mut b = Bude::neu(netz, ZAHL, (von + nach) * 0.5, Phase::Morgen);
+        for _ in 0..300 {
+            b.tick(&[]);
+        }
+        let l = (nach - von).length();
+        let e = (nach - von) * (1.0 / l);
+        let gier = physics::math::atan2(-e.x, -e.z);
+        let (mut treffer, mut nah, mut knapp) = (0u32, f64::INFINITY, 0u32);
+        for _ in 0..if c.quick { 2 } else { 6 } {
+            let mut s = -12.0;
+            while s < l + 10.0 {
+                s += tempo * DT;
+                let h = Hindernis { art: if halb[1] > 3.0 { Art::Bahn } else { Art::Verkehr }, nr: 0, ort: von + e * s, gier, halb, tempo: e * tempo };
+                b.tick(&[h]);
+                for m in b.p.leute.iter().filter(|m| draussen(m)) {
+                    let a = h.abstand(m.ort);
+                    nah = nah.min(a);
+                    if a < LEIB - 0.1 {
+                        if treffer % 10 == 0 {
+                            c.note(&format!("{name}: s {s:.1}, {:?} bei {:.1} {:.1}, {:.2} m/s, lokal {:?}", m.tun, m.ort.x, m.ort.z, sqrt(m.v[0] * m.v[0] + m.v[1] * m.v[1]), h.lokal(m.ort)));
+                        }
+                        treffer += 1;
+                    }
+                    if a < 0.5 {
+                        knapp += 1;
+                    }
+                }
+            }
+            for _ in 0..240 {
+                b.tick(&[]);
+            }
+        }
+        c.note(&format!("{name}: {tempo} m/s, am nächsten {nah:.2} m, {knapp} Takte näher als 0,5 m, {treffer} Berührungen"));
+        c.check(treffer == 0, || format!("{name}: der Wagen berührt Leute ({treffer} Takte, {nah:.2} m)"));
+    }
+}
+
+fn stand(c: &mut Ctx) {
     // a save of a game with the town's life is read by one with it and by one without it
     let spiele = (crate::t_spiel::nachbau_spiel(), crate::t_spiel::nachbau_spiel());
     let (Ok(mut a), Ok(mut b)) = spiele else {
@@ -14,12 +610,28 @@ pub fn run(c: &mut Ctx) {
         return;
     };
     a.beleben();
-    for _ in 0..60 {
-        a.tick(&game2_core::spiel::Eingabe::default());
+    for _ in 0..200 {
+        a.tick(&Eingabe::default());
     }
     let bytes = game2_core::speicher::speichern(&a);
     c.check(game2_core::speicher::laden(&mut b, &bytes).is_ok(), || String::from("ein Spiel ohne Leben liest den Stand nicht"));
     b.beleben();
     c.check(game2_core::speicher::laden(&mut b, &bytes).is_ok(), || String::from("ein Spiel mit Leben liest den Stand nicht"));
     c.check(game2_core::speicher::speichern(&b) == bytes, || String::from("speichern, laden, speichern: andere Bytes"));
+    // played on: the same state
+    for _ in 0..200 {
+        a.tick(&Eingabe::default());
+        b.tick(&Eingabe::default());
+    }
+    c.check(game2_core::speicher::speichern(&a) == game2_core::speicher::speichern(&b), || String::from("aus dem Stand weiter: ein anderes Spiel"));
+    c.note(&format!("ein Stand mit Leuten: {} Bytes", bytes.len()));
+    // a press of "use" on a passer-by: it turns, greets, says a line
+    let Some(l) = a.leben.as_ref() else { return };
+    let i = l.passanten.leute.iter().position(|m| m.nah && matches!(m.tun, Tun::Geht)).unwrap_or(0);
+    a.benutzen(&format!("passant:{i}"));
+    c.check(a.meldung.as_ref().is_some_and(|m| m.text.starts_with('„')), || format!("ein Gruß gibt {:?}", a.meldung));
+    a.tick(&Eingabe::default());
+    c.check(a.laute.iter().any(|l| l.art == game2_core::umfeld::LautArt::Gruss), || String::from("ein Gruß ist nicht zu hören"));
+    // the two of the story stand where they stood
+    c.check(a.leute.len() == 2 && a.leute.iter().zip(&a.orte.leute).all(|(l, o)| l.ort == o.ort.ort), || String::from("Lindner und Hagedorn sind nicht an ihrem Platz"));
 }
