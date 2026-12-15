@@ -8,7 +8,6 @@
 // behind the floor it stands on.
 
 use alloc::string::String;
-use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use anim::Pose;
@@ -22,7 +21,7 @@ use physics::math::{atan2, clamp};
 use physics::{Iso, Quat, Vec3};
 use render3d::{Instance, InstanceId, MaterialId, MeshData, MeshId, Renderer, Scene};
 
-use crate::fuhrpark::{transform, um, Gefaehrt, Haut, Modell, Vorrat};
+use crate::fuhrpark::{transform, um, Gefaehrt, Haut, Lader, Modell, Vorrat};
 use crate::welt::Welt;
 
 /// the horse's gaits (content/fahrzeuge/pferd_gang.jfs, the format of the figure's)
@@ -195,9 +194,13 @@ const LEINENRING: Vec3 = Vec3::new(0.098, 1.545, 0.145);
 /// and the one at the side of its collar (else the rein would go through the neck)
 const KUMMETRING: Vec3 = Vec3::new(0.221, 1.450, 0.525);
 
+/// the traffic's models by their names in content/modelle.txt, in the order they are read
+const VERKEHR: [&str; 8] = ["tourer", "lieferwagen", "droschke", "karren_faesser", "karren_saecke", "autofahrer", "kutscher", "pferd"];
+
 /// what the traffic is drawn with: the models of each kind (a cart has two loads), their drivers, the horse
 struct VerkehrTeile {
-    docs: Vec<Arc<gltf::Document>>,
+    /// the materials of each model's document (the document itself is gone: it held its textures)
+    docs: Vec<Vec<gltf::Material>>,
     /// per kind its models (index into `docs` and the model)
     arten: [Vec<(usize, Modell)>; 4],
     fahrer: Option<(usize, Modell)>,
@@ -250,19 +253,25 @@ impl Teile {
         let e = |x: gpu::GpuError| alloc::format!("Verkehr: {x}");
         let t0 = plat::time_us();
         let mut v = Vorrat::default();
+        // (the files beside each other on threads, taken in this order)
+        let mann: crate::fuhrpark::Gruppierung = |_| Some("mann");
+        let mut l = Lader::neu(
+            [("bahn", Some(bahn_gruppe as crate::fuhrpark::Gruppierung)), ("wagenfuehrer", Some(mann))].into_iter().chain(VERKEHR.iter().map(|n| (*n, if *n == "pferd" { None } else if matches!(*n, "autofahrer" | "kutscher") { Some(mann) } else { Some(wagen_gruppe as crate::fuhrpark::Gruppierung) }))).map(|(n, g)| (welt.modell_pfad(n), g)).collect(),
+        );
+        let (b, w) = (l.naechstes()?, l.naechstes()?);
         let mut bahn = None;
-        if let Some(doc) = welt.modell("bahn")? {
-            let modell = Modell::neu(r, &mut v, &doc, &bahn_gruppe)?;
-            let wagen = Gefaehrt::neu(s, &modell, &mut |k| v.stoff(r, &doc, k, [1.0; 3])).map_err(e)?;
+        if let Some(f) = b {
+            let modell = Modell::neu(r, &mut v, &f)?;
+            let wagen = Gefaehrt::neu(s, &modell, &mut |k| v.stoff(r, &f.doc.materials[k], [1.0; 3])).map_err(e)?;
             let mut fahrer = None;
-            if let Some(d) = welt.modell("wagenfuehrer")? {
-                let m = Modell::neu(r, &mut v, &d, &|_| Some("mann"))?;
-                let g = Gefaehrt::neu(s, &m, &mut |k| v.stoff(r, &d, k, [1.0; 3])).map_err(e)?;
+            if let Some(f) = w {
+                let m = Modell::neu(r, &mut v, &f)?;
+                let g = Gefaehrt::neu(s, &m, &mut |k| v.stoff(r, &f.doc.materials[k], [1.0; 3])).map_err(e)?;
                 fahrer = Some((m, g));
             }
             bahn = Some(BahnTeile { modell, wagen, fahrer });
         }
-        let verkehr = VerkehrTeile::neu(r, &mut v, welt)?;
+        let verkehr = VerkehrTeile::neu(r, &mut v, &mut l)?;
         // (the measurement and the pictures say what the models take)
         if crate::flag("--bench") || crate::flag("--verkehr-bilder") {
             crate::out(&alloc::format!("  Verkehr: {:.1} MB Texturen, {} Dreiecke in voller Feinheit, in {:.1} s geladen\n", v.texel as f64 / 1e6, v.dreiecke, (plat::time_us() - t0) as f64 / 1e6));
@@ -332,31 +341,26 @@ fn bahn_setzen(s: &mut Scene, t: &mut BahnTeile, b: &BahnBild, m: &game2_core::b
 }
 
 impl VerkehrTeile {
-    fn neu(r: &mut Renderer, v: &mut Vorrat, welt: &Welt) -> Result<VerkehrTeile, String> {
+    /// from the files in the order of VERKEHR
+    fn neu(r: &mut Renderer, v: &mut Vorrat, l: &mut Lader) -> Result<VerkehrTeile, String> {
         let mut t = VerkehrTeile { docs: Vec::new(), arten: [Vec::new(), Vec::new(), Vec::new(), Vec::new()], fahrer: None, kutscher: None, pferd: None, leine: None, wagen: Vec::new() };
-        let lade = |t: &mut VerkehrTeile, name: &str| -> Result<Option<usize>, String> {
-            Ok(welt.modell(name)?.map(|d| {
-                t.docs.push(d);
-                t.docs.len() - 1
-            }))
-        };
-        for (i, namen) in [&["tourer"][..], &["lieferwagen"], &["droschke"], &["karren_faesser", "karren_saecke"]].into_iter().enumerate() {
-            for name in namen {
-                if let Some(k) = lade(&mut t, name)? {
-                    let m = Modell::neu(r, v, &t.docs[k], &wagen_gruppe)?;
-                    t.arten[i].push((k, m));
+        for name in VERKEHR {
+            let Some(f) = l.naechstes()? else { continue };
+            t.docs.push(f.doc.materials.clone());
+            let k = t.docs.len() - 1;
+            if name != "pferd" {
+                let m = Modell::neu(r, v, &f)?;
+                match name {
+                    "tourer" => t.arten[0].push((k, m)),
+                    "lieferwagen" => t.arten[1].push((k, m)),
+                    "droschke" => t.arten[2].push((k, m)),
+                    "autofahrer" => t.fahrer = Some((k, m)),
+                    "kutscher" => t.kutscher = Some((k, m)),
+                    _ => t.arten[3].push((k, m)),
                 }
+                continue;
             }
-        }
-        if let Some(k) = lade(&mut t, "autofahrer")? {
-            t.fahrer = Some((k, Modell::neu(r, v, &t.docs[k], &|_| Some("mann"))?));
-        }
-        if let Some(k) = lade(&mut t, "kutscher")? {
-            t.kutscher = Some((k, Modell::neu(r, v, &t.docs[k], &|_| Some("mann"))?));
-        }
-        if let Some(k) = lade(&mut t, "pferd")? {
-            let doc = t.docs[k].clone();
-            let haut = Haut::neu(r, v, &doc)?;
+            let haut = Haut::neu(r, v, &f.doc)?;
             let gd = GangDaten::lesen(PFERD_GANG)?;
             let gang = Gang::neu(&gd, &haut.rig.skeleton)?;
             // how high the ground lies in the horse's frame at each key of the walk and the trot
@@ -367,8 +371,8 @@ impl VerkehrTeile {
             let e = |x: gpu::GpuError| alloc::format!("Leinen: {x}");
             let c = geom::cylinder(0.0055, 1.0, 5).map_err(|e| alloc::format!("{e:?}"))?;
             let mesh = r.add_mesh(&MeshData { positions: &c.positions_f32(), normals: &c.normals_f32(), uvs: &c.uvs_f32(), indices: &c.indices }).map_err(e)?;
-            if let Some(m) = doc.materials.iter().position(|m| m.name == "leder_schwarz") {
-                t.leine = Some((mesh, v.stoff(r, &doc, m, [1.0; 3]).map_err(e)?));
+            if let Some(m) = f.doc.materials.iter().find(|m| m.name == "leder_schwarz") {
+                t.leine = Some((mesh, v.stoff(r, m, [1.0; 3]).map_err(e)?));
             }
         }
         Ok(t)
@@ -399,12 +403,12 @@ impl VerkehrTeile {
         };
         let (dk, m) = &self.arten[art][modell];
         let doc = &self.docs[*dk];
-        let teile = Gefaehrt::neu(s, m, &mut |k| v.stoff(r, doc, k, if doc.materials[k].name == "lack_farbe" { lack } else { [1.0; 3] }))?;
+        let teile = Gefaehrt::neu(s, m, &mut |k| v.stoff(r, &doc[k], if doc[k].name == "lack_farbe" { lack } else { [1.0; 3] }))?;
         let wer = if w.sorte.pferd() { &self.kutscher } else { &self.fahrer };
         let fahrer = match wer {
             Some((dk, m)) => {
                 let doc = &self.docs[*dk];
-                Some(Gefaehrt::neu(s, m, &mut |k| v.stoff(r, doc, k, [1.0; 3]))?)
+                Some(Gefaehrt::neu(s, m, &mut |k| v.stoff(r, &doc[k], [1.0; 3]))?)
             }
             None => None,
         };
@@ -412,7 +416,7 @@ impl VerkehrTeile {
             (Some((dk, haut, _, _)), Some((mesh, stoff))) if w.sorte.pferd() => {
                 let doc = &self.docs[*dk];
                 let fell = FELLE[(w.nr as usize * 7 + 3 * f) % 4];
-                let fig = haut.tier(r, s, &mut |r, k| v.stoff(r, doc, k, if doc.materials[k].name == "fell" { fell } else { [1.0; 3] }))?;
+                let fig = haut.tier(r, s, &mut |r, k| v.stoff(r, &doc[k], if doc[k].name == "fell" { fell } else { [1.0; 3] }))?;
                 let sk = &haut.rig.skeleton;
                 let mut leinen = Vec::new();
                 for _ in 0..6 {

@@ -64,6 +64,15 @@ fn glb(path: &str) -> Result<Arc<gltf::Document>, String> {
     gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).map(Arc::new).map_err(|e| format!("{path}: {e:?}"))
 }
 
+/// (wave 5) a model's file, None when there is none
+pub fn glb_wenn_da(path: &str) -> Result<Option<gltf::Document>, String> {
+    if plat::file_exists(path) != 1 {
+        return Ok(None);
+    }
+    let b = plat::read_file(path).ok_or_else(|| format!("{path} fehlt"))?;
+    gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).map(Some).map_err(|e| format!("{path}: {e:?}"))
+}
+
 impl Welt {
     pub fn laden(dir: &str) -> Result<Welt, String> {
         let p = format!("{dir}/welt/world.pack");
@@ -77,6 +86,7 @@ impl Welt {
     }
 
     /// (wave 5) a further model of the game by its name in content/modelle.txt; None: this world was baked without it
+    #[allow(dead_code)] // (the tram and the traffic read theirs on threads: fuhrpark.rs, Lader)
     pub fn modell(&self, name: &str) -> Result<Option<Arc<gltf::Document>>, String> {
         let p = format!("{}/modelle/{name}/model.glb", self.dir);
         if plat::file_exists(&p) != 1 {
@@ -85,9 +95,13 @@ impl Welt {
         glb(&p).map(Some)
     }
 
-    /// (wave 5) does this world have such a model (one baked before wave 5 has none)
+    /// (wave 5) does this world have such a model (one baked before wave 5 has none), and where its file is
     pub fn hat_modell(&self, name: &str) -> bool {
-        plat::file_exists(&format!("{}/modelle/{name}/model.glb", self.dir)) == 1
+        plat::file_exists(&self.modell_pfad(name)) == 1
+    }
+
+    pub fn modell_pfad(&self, name: &str) -> String {
+        format!("{}/modelle/{name}/model.glb", self.dir)
     }
 
     /// the cells' folder for lib/game's Streamer

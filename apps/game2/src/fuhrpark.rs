@@ -6,16 +6,21 @@
 //   Modell     a document's groups: what moves together (a wheel set, a gate, the body) by the names of its parts, each group one mesh
 //              per material in the model's frame, with levels of detail (lib/geom's simplify) and not drawn at all when it is a few
 //              pixels.  A skinned figure is bent into its file's pose on the CPU once (a driver: he sits as he sits)
+//   Lader      reads the models' files beside each other on threads: a file holds its textures as PNGs, a figure's a good hundred MB once
+//              they are decoded, so no more than a few are held at once and each one's pictures go as soon as they are on the GPU
 //   Haut       a skinned document that moves (the horse): its parts merged by material, its skeleton; tier() makes one of it
 //   Gefaehrt   a model's instances in the scene; setzen puts each group where it is, weg() takes them out of sight
 
+use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
 use game_render3d::{skin_bones, SkinnedFigure, SkinnedPart};
 use physics::{Iso, Quat, Vec3};
+use rt::sync::SpinLock;
 use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Scene, SkinData, TextureData, TextureRef, Transform};
 
 /// the textures' edge: materials that cover much of a vehicle, and the rest
@@ -76,28 +81,32 @@ impl Vorrat {
         Ok(Some(TextureRef { texture: id, sampling: render3d::Sampling::LINEAR }))
     }
 
-    /// the material `mi` of a document, its colour times `tint`
-    pub fn stoff(&mut self, r: &mut Renderer, doc: &gltf::Document, mi: usize, tint: [f32; 3]) -> gpu::Result<MaterialId> {
-        let m = &doc.materials[mi];
+    /// the textures of a document's materials, those that are not there yet
+    pub fn texturen(&mut self, r: &mut Renderer, doc: &gltf::Document) -> gpu::Result<()> {
+        for m in &doc.materials {
+            if self.texturen.iter().any(|t| t.0 == m.name) {
+                continue;
+            }
+            let n = if GROSS.contains(&m.name.as_str()) { TEXEL } else { TEXEL_KLEIN };
+            let t = [
+                self.textur(r, doc, &m.base_color_texture, n, true)?,
+                self.textur(r, doc, &m.normal_texture, n, false)?,
+                self.textur(r, doc, &m.metallic_roughness_texture, n / 2, false)?,
+                None,
+            ];
+            // (modeltool packs occlusion, roughness and metal into one picture)
+            let t = [t[0], t[1], t[2], if m.occlusion_texture.is_some() { t[2] } else { None }];
+            self.texturen.push((m.name.clone(), t));
+        }
+        Ok(())
+    }
+
+    /// a material, its colour times `tint` (its textures are up: texturen)
+    pub fn stoff(&mut self, r: &mut Renderer, m: &gltf::Material, tint: [f32; 3]) -> gpu::Result<MaterialId> {
         if let Some(s) = self.stoffe.iter().find(|s| s.name == m.name && s.tint == tint) {
             return Ok(s.id);
         }
-        let tex = match self.texturen.iter().find(|t| t.0 == m.name) {
-            Some(t) => t.1,
-            None => {
-                let n = if GROSS.contains(&m.name.as_str()) { TEXEL } else { TEXEL_KLEIN };
-                let t = [
-                    self.textur(r, doc, &m.base_color_texture, n, true)?,
-                    self.textur(r, doc, &m.normal_texture, n, false)?,
-                    self.textur(r, doc, &m.metallic_roughness_texture, n / 2, false)?,
-                    None,
-                ];
-                // (modeltool packs occlusion, roughness and metal into one picture)
-                let t = [t[0], t[1], t[2], if m.occlusion_texture.is_some() { t[2] } else { None }];
-                self.texturen.push((m.name.clone(), t));
-                t
-            }
-        };
+        let tex = self.texturen.iter().find(|t| t.0 == m.name).map_or([None; 4], |t| t.1);
         let mut mat = Material::color(1.0, 1.0, 1.0);
         let c = m.base_color_factor;
         mat.base_color = [c[0] * tint[0], c[1] * tint[1], c[2] * tint[2], c[3]];
@@ -119,7 +128,7 @@ impl Vorrat {
 }
 
 /// a group's triangles of one material
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Roh {
     stoff: usize,
     p: Vec<[f32; 3]>,
@@ -163,10 +172,78 @@ fn punkte(p: &[[f32; 3]]) -> Vec<u32> {
     out
 }
 
+/// which group a part belongs to, by its name (None: the part is left out)
+pub type Gruppierung = fn(&str) -> Option<&'static str>;
+
+/// a group's triangles of one material with their levels of detail (shown below which share of the view)
+struct FertigTeil {
+    voll: Roh,
+    stufen: Vec<(Roh, f32)>,
+}
+
+/// a model's file read and its groups made, without the GPU: what a thread does
+pub struct Fertig {
+    pub doc: gltf::Document,
+    gruppen: Vec<(&'static str, Vec<FertigTeil>)>,
+}
+
+type Fach = Arc<SpinLock<Option<Result<Option<Fertig>, String>>>>;
+
+/// how many files are read at once, at most
+const NEBENEINANDER: usize = 3;
+
+/// the models' files read beside each other, taken one after the other in their order
+pub struct Lader {
+    auftraege: Vec<(String, Option<Gruppierung>)>,
+    laufend: Vec<Fach>,
+    weiter: usize,
+}
+
+impl Lader {
+    /// the files and how their parts are grouped (None: the document alone)
+    pub fn neu(auftraege: Vec<(String, Option<Gruppierung>)>) -> Lader {
+        let mut l = Lader { auftraege, laufend: Vec::new(), weiter: 0 };
+        l.anstossen();
+        l
+    }
+
+    fn anstossen(&mut self) {
+        while self.laufend.len() < NEBENEINANDER && self.weiter < self.auftraege.len() {
+            let (pfad, gruppe) = self.auftraege[self.weiter].clone();
+            self.weiter += 1;
+            let fach: Fach = Arc::new(SpinLock::new(None));
+            let f = fach.clone();
+            let arbeit = move || {
+                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.map_or(Vec::new(), |g| Modell::rechnen(&doc, g)), doc }));
+                *f.lock() = Some(d);
+            };
+            // (without threads it is done here)
+            if plat::thread_spawn(2 << 20, Box::new(arbeit.clone())).is_none() {
+                arbeit();
+            }
+            self.laufend.push(fach);
+        }
+    }
+
+    /// the next one, once it is read (None: this world has no such file)
+    pub fn naechstes(&mut self) -> Result<Option<Fertig>, String> {
+        if self.laufend.is_empty() {
+            return Ok(None);
+        }
+        let fach = self.laufend.remove(0);
+        loop {
+            if let Some(d) = fach.lock().take() {
+                self.anstossen();
+                return d;
+            }
+            plat::sleep_ms(1);
+        }
+    }
+}
+
 impl Modell {
-    /// a document's parts grouped by `gruppe` (a part's name -> its group; None: the part is left out)
-    pub fn neu(r: &mut Renderer, v: &mut Vorrat, doc: &gltf::Document, gruppe: &dyn Fn(&str) -> Option<&'static str>) -> Result<Modell, String> {
-        let e = |x: gpu::GpuError| format!("{x}");
+    /// a document's parts grouped by `gruppe`, with their levels of detail
+    fn rechnen(doc: &gltf::Document, gruppe: Gruppierung) -> Vec<(&'static str, Vec<FertigTeil>)> {
         let mut roh: Vec<(&'static str, Vec<Roh>)> = Vec::new();
         for i in doc.instances(None) {
             let Some(g) = gruppe(&doc.nodes[i.node].name) else { continue };
@@ -221,9 +298,7 @@ impl Modell {
         for (name, liste) in roh {
             let mut teile = Vec::new();
             for z in liste {
-                v.dreiecke += z.ix.len() as u64 / 3;
-                let voll = r.add_mesh(&MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: &z.ix }).map_err(e)?;
-                let mut lods: Vec<Lod> = Vec::new();
+                let mut stufen = Vec::new();
                 let dreiecke = z.ix.len() / 3;
                 let g = geom::Mesh {
                     positions: z.p.iter().map(|p| geom::Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
@@ -245,15 +320,36 @@ impl Modell {
                     if n == 0 || n * 5 > vor * 4 {
                         continue;
                     }
-                    let m = r.add_mesh(&MeshData { positions: &s.mesh.positions_f32(), normals: &s.mesh.normals_f32(), uvs: &s.mesh.uvs_f32(), indices: &s.mesh.indices }).map_err(e)?;
-                    lods.push(Lod { mesh: Some(m), below: unter });
+                    stufen.push((Roh { stoff: z.stoff, p: s.mesh.positions_f32(), n: s.mesh.normals_f32(), uv: s.mesh.uvs_f32(), ix: s.mesh.indices.clone() }, unter));
                     vor = n;
+                }
+                teile.push(FertigTeil { voll: z, stufen });
+            }
+            gruppen.push((name, teile));
+        }
+        gruppen
+    }
+
+    /// what a Lader read, its textures and meshes onto the GPU -> the model and its materials
+    pub fn neu(r: &mut Renderer, v: &mut Vorrat, f: &Fertig) -> Result<Modell, String> {
+        let e = |x: gpu::GpuError| format!("{x}");
+        v.texturen(r, &f.doc).map_err(e)?;
+        let mut gruppen = Vec::new();
+        for (name, liste) in &f.gruppen {
+            let mut teile = Vec::new();
+            for t in liste {
+                v.dreiecke += t.voll.ix.len() as u64 / 3;
+                let mut netz = |z: &Roh| r.add_mesh(&MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: &z.ix }).map_err(e);
+                let voll = netz(&t.voll)?;
+                let mut lods: Vec<Lod> = Vec::new();
+                for (z, unter) in &t.stufen {
+                    lods.push(Lod { mesh: Some(netz(z)?), below: *unter });
                 }
                 lods.push(Lod { mesh: None, below: WEG });
                 r.set_lods(voll, &lods).map_err(e)?;
-                teile.push((voll, z.stoff));
+                teile.push((voll, t.voll.stoff));
             }
-            gruppen.push(Gruppe { name: String::from(name), teile });
+            gruppen.push(Gruppe { name: String::from(*name), teile });
         }
         Ok(Modell { gruppen })
     }
@@ -269,6 +365,7 @@ pub struct Haut {
 
 impl Haut {
     pub fn neu(r: &mut Renderer, v: &mut Vorrat, doc: &gltf::Document) -> Result<Haut, String> {
+        v.texturen(r, doc).map_err(|e| format!("{e}"))?;
         let rig = anim::Rig::from_skin(doc, 0).map_err(|e| format!("{e:?}"))?;
         // per material: the triangles, the joints and weights
         let mut roh: Vec<(Roh, Vec<[u16; 4]>, Vec<[f32; 4]>)> = Vec::new();
