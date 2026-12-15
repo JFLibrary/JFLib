@@ -12,7 +12,7 @@
 // A tick: (1) a dialog that runs takes the input (go on, an answer) and nothing moves; (2) the camera turns and zooms;
 // (3) on foot the controller moves the figure along the camera's ground direction, the figure turns towards where it
 // goes; in the car the input is throttle, brake and steering with an automatic gearbox; (4) the door's leaves swing
-// towards open or shut; (5) the Simulation steps (the car and the leaves); (6) on foot: the hint under the gaze
+// towards open or shut; (4b, wave 5) the town's life (leben.rs), when it is on; (5) the Simulation steps (the car and the leaves); (6) on foot: the hint under the gaze
 // (lib/game's pick from the camera, reach from the figure's head) and a press of "use" (the door, a person: a dialog,
 // the car: in, a thing of the workshop: the rules of benutzen.txt); in the car "use" gets out; (7) the story's quests
 // (Story::update) and its events as messages; (8) the camera follows (kamera.rs: the pivot, the spring arm).
@@ -32,7 +32,9 @@ use physics::{BodyId, CharacterController, CharacterInput, CharacterParams, Char
 
 use crate::inhalt::Inhalt;
 use crate::kamera;
+use crate::leben::{Hand, Leben};
 use crate::orte::Orte;
+use crate::umfeld::{Art, Dauerlaut, Hindernis, Laut, Umfeld};
 use crate::welt::{Nutzding, EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
 
 /// ticks per second
@@ -232,6 +234,11 @@ pub struct Spiel {
     pub meldung: Option<Meldung>,
     pub hinweis: Option<Hinweis>,
     pub ereignisse: Vec<Ereignis>,
+    /// (wave 5) the town's life (None: as before wave 5; beleben turns it on), the obstacles it sees (gathered anew each
+    /// tick), the sounds of this tick that happen once
+    pub leben: Option<Leben>,
+    hindernisse: Vec<Hindernis>,
+    pub laute: Vec<Laut>,
 }
 
 /// the leaves' boxes (half size) and their centres closed, in the house's frame
@@ -383,11 +390,57 @@ impl Spiel {
             meldung: None,
             hinweis: None,
             ereignisse: Vec::new(),
+            leben: None,
+            hindernisse: Vec::new(),
+            laute: Vec::new(),
             orte,
             inhalt,
         };
         spiel.kamera_setzen();
         spiel
+    }
+
+    /// (wave 5) the town's life from now on: the traffic, the tram, the people
+    pub fn beleben(&mut self) {
+        if self.leben.is_none() {
+            let orte = self.orte.clone();
+            self.leben = Some(Leben::neu(&orte, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute }));
+        }
+    }
+
+    /// (wave 5) what sounds as long as it is there
+    pub fn dauerlaute(&self, out: &mut Vec<Dauerlaut>) {
+        if let Some(l) = &self.leben {
+            l.dauerlaute(out);
+        }
+    }
+
+    /// (4b) the town's life: it sees the figure, the uncle's car and its own parts as the last tick left them
+    fn leben_tick(&mut self) {
+        let Some(mut l) = self.leben.take() else { return };
+        let (fokus, lage) = (self.fokus(), self.auto_lage());
+        let figur = (self.modus == Modus::ZuFuss).then_some(self.figur.position);
+        let mut hs = core::mem::take(&mut self.hindernisse);
+        hs.clear();
+        if let Some(p) = figur {
+            hs.push(Hindernis { art: Art::Figur, nr: 0, ort: p, gier: self.gier, halb: [0.28, 0.28], tempo: self.figur.velocity });
+        }
+        let tempo = self.sim.velocity(self.wagen.koerper).map_or(Vec3::ZERO, |v| v.0);
+        let boden = Vec3::new(lage.pos.x, lage.pos.y - AUTO_HOCH, lage.pos.z);
+        hs.push(Hindernis { art: Art::Wagen, nr: 0, ort: boden, gier: gier_von_iso(&lage), halb: [AUTO_HALB.x, AUTO_HALB.z], tempo });
+        hs.extend_from_slice(&l.sammlung.hindernisse);
+        let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs };
+        l.tick(&u, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
+        self.hindernisse = hs;
+        self.leben = Some(l);
+    }
+
+    /// (wave 5) a save's parts of the town's life laid over it (speicher.rs)
+    pub(crate) fn leben_uebernehmen(&mut self, g: crate::leben::Gelesen) {
+        if let Some(l) = self.leben.as_mut() {
+            l.uebernehmen(g, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
+        }
+        self.laute.clear();
     }
 
     /// the figure's feet
@@ -433,6 +486,7 @@ impl Spiel {
     /// one tick
     pub fn tick(&mut self, e: &Eingabe) {
         self.ereignisse.clear();
+        self.laute.clear();
         if self.meldung.as_ref().is_some_and(|m| m.bis <= self.takt) {
             self.meldung = None;
         }
@@ -464,6 +518,8 @@ impl Spiel {
             let iso = fluegel_iso(&self.orte, k, auf);
             self.sim.move_kinematic(self.tuer.koerper[k], iso, DT);
         }
+        // (4b) the town's life
+        self.leben_tick();
         // (5) the physics; the steering wheel follows the vehicle's steering
         self.sim.step(DT);
         let lenkung = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
@@ -573,6 +629,10 @@ impl Spiel {
             self.einsteigen();
         } else if let Some(name) = aktion.strip_prefix("rede:") {
             self.reden(name);
+        } else if let Some(m) = self.leben.as_mut().and_then(|l| l.benutzen(aktion, &mut self.story)) {
+            if let Some(t) = m {
+                self.melde(&t, Vec::new());
+            }
         } else {
             self.regel(aktion);
         }

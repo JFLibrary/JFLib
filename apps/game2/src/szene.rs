@@ -263,6 +263,32 @@ pub struct Bild {
     pub lenkrad: f64,
     pub tuer: f64,
     pub zeit: Tageszeit,
+    /// (wave 5) the traffic, the tram, the people
+    pub leben: LebenBild,
+}
+
+/// (wave 5) the town's life as a tick shows it
+#[derive(Clone, Debug, Default)]
+pub struct LebenBild {
+    /// the game's time in ticks (between two ticks a fraction)
+    pub takt: f64,
+    pub verkehr: crate::bild_verkehr::Stand,
+    pub leute: crate::bild_leute::Stand,
+}
+
+impl LebenBild {
+    pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s) }
+    }
+
+    /// between two ticks (k: 0 the first, 1 the second)
+    pub fn zwischen(a: &LebenBild, b: &LebenBild, k: f64) -> LebenBild {
+        LebenBild {
+            takt: a.takt + (b.takt - a.takt) * k,
+            verkehr: crate::bild_verkehr::Stand::zwischen(&a.verkehr, &b.verkehr, k),
+            leute: crate::bild_leute::Stand::zwischen(&a.leute, &b.leute, k),
+        }
+    }
 }
 
 impl Bild {
@@ -280,6 +306,7 @@ impl Bild {
             lenkrad: 0.0,
             tuer: 0.0,
             zeit: Tageszeit::Morgen,
+            leben: LebenBild::default(),
         }
     }
 }
@@ -405,6 +432,9 @@ struct Gpu {
     platzhalter: Option<(InstanceId, Vec<InstanceId>)>,
     auto: Vec<AutoTeil>,
     zeit: Option<Tageszeit>,
+    /// (wave 5; None in the replica)
+    verkehr: Option<crate::bild_verkehr::Teile>,
+    stadtleute: Option<crate::bild_leute::Teile>,
 }
 
 /// what the next frame has to do with the cells
@@ -826,7 +856,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None });
+            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None });
         };
         // the cells: every live one again (a new device)
         let mut cells = CellScene::new(&welt.pack, &welt.zellen(), self.laden, &r);
@@ -940,8 +970,11 @@ impl Szene {
             let lights: Vec<Light> = innen.lampen.iter().map(|p| Light::point((*p - Vec3::new(0.0, 0.06, 0.0)).to_array(), w.licht_farbe, w.licht_staerke, Some(w.licht_reichweite))).collect();
             s.set_lights(&lights).map_err(|x| e("Licht", x))?;
         }
+        // (wave 5) the town's life
+        let verkehr = Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?);
+        let stadtleute = Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?);
         let origin = Origin::default();
-        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None })
+        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute })
     }
 
     /// everything into the scene for a frame of w x h
@@ -1106,6 +1139,14 @@ impl Szene {
                 None => self.bild.auto.mul(&t.lokal),
             };
             g.s.set_transform(t.inst, &transform(&welt, t.skala))?;
+        }
+        // (wave 5) the town's life
+        let leben = &self.bild.leben;
+        if let Some(v) = g.verkehr.as_mut() {
+            v.setzen(&mut g.r, &mut g.s, &leben.verkehr, leben.takt)?;
+        }
+        if let Some(l) = g.stadtleute.as_mut() {
+            l.setzen(&mut g.r, &mut g.s, &leben.leute, leben.takt)?;
         }
         // the camera and the origin of the picture
         let aspect = w as f64 / h.max(1) as f64;

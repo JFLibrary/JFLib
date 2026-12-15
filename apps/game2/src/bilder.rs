@@ -151,6 +151,7 @@ impl Studio {
         let leute = self.leute.clone();
         self.sz.bild.setzen(&self.s, &vorher, &jetzt, 1.0, gang, &leute);
         self.sz.bild.zeit = zeit;
+        self.sz.bild.leben = crate::szene::LebenBild::von(&self.s);
         self.vorher = jetzt;
     }
 

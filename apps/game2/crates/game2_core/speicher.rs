@@ -2,6 +2,9 @@
 // section "STRY") and the game's own (section "SPIE": the tick, on foot or in the car, the figure, the camera, the door, the
 // car, the dialog that runs, the message).  The window writes the bytes to data://spielstand.sav (a script's run to mem://).
 //
+// (wave 5) The town's life adds a section for each of its parts (leben.rs) when it is on; a save without them leaves those
+// parts as they run, a game without it leaves them unread.
+//
 // Loading lays the save over the running game: its static world stays (the window's cells, the furniture), the door's
 // leaves and the car are put where the save has them.  A car is saved with its placement and velocities; its wheels'
 // inner state (spin, springs) starts again from rest, so a car loaded in motion settles for a moment.  Everything else
@@ -16,6 +19,7 @@ use game::story::dialog::Stmt;
 use game::story::{DialogRunner, DialogStep, STATE_TAG, STATE_VERSION};
 use physics::{CharacterState, Iso, Quat, Vec3, VehicleInput};
 
+use crate::leben::Leben;
 use crate::spiel::{fluegel_iso, Anzeige, Gespraech, Meldung, Modus, Spiel};
 
 /// the app's tag in its saves and the version of its data
@@ -110,6 +114,9 @@ pub fn speichern(s: &Spiel) -> Vec<u8> {
     let mut b = SaveBuilder::new(APP, VERSION);
     b.section(STATE_TAG, STATE_VERSION, |w| s.story.write_state(w));
     b.section(TAG, TAG_VERSION, |w| schreiben(s, w));
+    if let Some(l) = &s.leben {
+        l.schreiben(&mut b);
+    }
     b.finish()
 }
 
@@ -210,6 +217,7 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
         return Err(format!("ein Spielstand einer neueren Version (Abschnitt {})", eigen.version));
     }
     let g = lesen(&mut eigen.reader(), eigen.version, s.inhalt.dialoge.len()).map_err(|e| format!("{e}"))?;
+    let leben = if s.leben.is_some() { Some(Leben::lesen(&f)?) } else { None };
     // the story first: a refused read leaves it as it was
     let st = f.need(STATE_TAG).map_err(|e| format!("{e}"))?;
     let mut story = s.story.clone();
@@ -244,6 +252,9 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     s.wagen.gang = gang;
     s.wagen.frei = frei;
     s.sim.set_vehicle_input(s.wagen.fahrzeug, VehicleInput { throttle: 0.0, brake: 0.0, steer: 0.0, gear: gang, handbrake: if g.modus == Modus::ZuFuss { 1.0 } else { 0.0 } });
+    if let Some(l) = leben {
+        s.leben_uebernehmen(l);
+    }
     s.meldung = g.meldung;
     s.gespraech = g.gespraech.map(|mut gs| {
         gs.anzeige = anzeige_jetzt(s, &gs).unwrap_or(gs.anzeige);

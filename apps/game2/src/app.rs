@@ -20,7 +20,8 @@
 // collision into the game's Simulation as they come, the door's cell without its leaves); without it the replica of
 // game2_core (boxes) with a note, so the window and its tests run anywhere.  Until the cells around the focus are in, the
 // game does not tick ("Die Stadt wird geladen").  Saved games: data://spielstand.sav, a script's run mem:// (the person's
-// own are never touched).  No sound (wave 5).
+// own are never touched).  (Wave 5) The town's life (traffic, tram, people) runs where the whole town is baked; the sound is
+// klang.rs's, silent in a script's run.
 //
 // Scripted commands (tests/*.uis: `cmd N`, only in a run with --script): 10 in front of the coachman, 11 in front of the
 // workshop's door, 12 beside the car, 13 in the workshop at the bench (the door open), 14 morning / evening.
@@ -42,7 +43,8 @@ use game2_core::{speicher, NAME};
 use physics::Vec3;
 use ui::*;
 
-use crate::szene::{Bild, Moment, Szene, Tageszeit};
+use crate::klang::{Gehoert, Klang};
+use crate::szene::{Bild, LebenBild, Moment, Szene, Tageszeit};
 use crate::texte::{geld, meldung, t};
 use crate::welt::Welt;
 
@@ -153,6 +155,10 @@ pub struct App2 {
     last_us: u64,
     vorher: Option<Moment>,
     jetzt: Option<Moment>,
+    /// (wave 5) the town's life after the last two ticks; the sounds since the last frame and who plays them
+    leben: [LebenBild; 2],
+    gehoert: Gehoert,
+    klang: Klang,
     gang: Gangwerk,
     leute_gang: Vec<Gangwerk>,
     zeit: Tageszeit,
@@ -215,6 +221,10 @@ impl App2 {
             last_us: 0,
             vorher: None,
             jetzt: None,
+            leben: [LebenBild::default(), LebenBild::default()],
+            gehoert: Gehoert::default(),
+            // (a script's run and --stumm: no device is ever opened)
+            klang: Klang::neu(scripted || crate::flag("--stumm")),
             gang: Gangwerk::default(),
             leute_gang: alloc::vec![Gangwerk::default(); n],
             zeit,
@@ -276,6 +286,10 @@ impl App2 {
             s = Spiel::neu(self.orte.clone(), self.inhalt.clone(), &n);
             welt::nachbau(&mut s.sim, &self.orte);
         }
+        // (wave 5) the town's life where the whole town is
+        if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte)) && !crate::flag("--ohne-leben") {
+            s.beleben();
+        }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();
         let mut sz = self.szene.borrow_mut();
@@ -291,6 +305,7 @@ impl App2 {
         drop(sz);
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
+        self.leben = [LebenBild::von(&s), LebenBild::von(&s)];
         self.spiel = Some(s);
         self.akku = 0.0;
         self.zustand = Zustand::Spielen;
@@ -316,6 +331,7 @@ impl App2 {
             Ok(()) => {
                 self.vorher = Some(Moment::von(s));
                 self.jetzt = self.vorher;
+                self.leben = [LebenBild::von(s), LebenBild::von(s)];
                 self.hinweis_menu = t("Geladen.");
                 self.zustand = Zustand::Spielen;
             }
@@ -421,6 +437,7 @@ impl App2 {
         let bild: &mut Bild = &mut sz.bild;
         bild.setzen(s, &a, &b, k, self.gang, &self.leute_gang);
         bild.zeit = self.zeit;
+        bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
     }
 
     /// (scripts) the figure at a place, the camera at a point
@@ -822,6 +839,9 @@ impl App for App2 {
                         s.tick(&e);
                         self.vorher = self.jetzt;
                         self.jetzt = Some(Moment::von(s));
+                        self.leben.swap(0, 1);
+                        self.leben[1] = LebenBild::von(s);
+                        self.gehoert.nimm(s);
                     }
                     self.akku -= DT;
                     n += 1;
@@ -849,6 +869,9 @@ impl App for App2 {
             sz.spielt = false;
             sz.streamen(o.ort);
         }
+        // (wave 5) what there is to hear, from where the picture is seen
+        let ohr = self.szene.borrow().bild.ansicht;
+        self.klang.bild(self.spiel.as_ref(), self.zustand == Zustand::Spielen, &ohr, dt, &mut self.gehoert);
         ui.timer(TIMER_FRAME, 1);
         // ((S33) what --beobachten says; not a text of the game, not translated)
         if !self.zeile.0.is_empty() && now_us < self.zeile.1 {

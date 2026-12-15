@@ -33,6 +33,8 @@ or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a juncti
   werkstatt/     the workshop's furniture (apps/game2/content/spiel/werkstatt.jfs) as model.glb with its textures
   figur/         the style sample's figure in its rest pose with its skin (figur.jfs --param pose=ruhe)
   auto/          the style sample's car (auto.jfs)
+  modelle/NAME/  (wave 5) every further model of the game, one line each in apps/game2/content/modelle.txt: vehicles, people,
+                 the devices on the workshop's bench
   welt.txt       what was baked: the cells' checksum, the size and SHA-256 of each glb, the town's anchors as lage.jfs
                  printed them ("anker NAME x y z gier G": game2 --check welt compares them with orte.jfs), the stamp of
                  the inputs
@@ -541,6 +543,23 @@ def main():
     return 0 if geaendert is not None else 1
 
 
+def modelle():
+    """(wave 5) content/modelle.txt: "NAME SCRIPT [PARAM=VALUE ...]" a line, # a comment -> [(name, script, params)]"""
+    out = []
+    for nr, z in enumerate((CONTENT / "modelle.txt").read_text(encoding="utf-8").splitlines(), 1):
+        w = z.split("#", 1)[0].split()
+        if not w:
+            continue
+        if len(w) < 2 or not re.fullmatch(r"[a-z0-9_]+", w[0]) or any("=" not in p for p in w[2:]):
+            raise Abbruch(f"modelle.txt:{nr}: NAME SKRIPT [PARAM=WERT ...] erwartet")
+        if not (CONTENT / w[1]).is_file():
+            raise Abbruch(f"modelle.txt:{nr}: {w[1]} fehlt")
+        if any(w[0] == n for n, _, _ in out):
+            raise Abbruch(f"modelle.txt:{nr}: {w[0]} steht zweimal da")
+        out.append((w[0], CONTENT / w[1], tuple(w[2:])))
+    return out
+
+
 def backen(b, out, stadt, zellen, opt, namen, t0):
     """the whole bake into out -> whether the world changed"""
     v, l = b.v, b.l
@@ -554,8 +573,10 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
                 lief = [f"{s} {sek:.0f} s" for s in ("skript", "zelle") for n, sek, _ in b.gelaufen.get(s, []) if n == f"{s} {c[1]},{c[2]}"]
                 print(f"  {len(fertig)}/{len(zellen)} {c[0]} {c[1]},{c[2]}: {r[3]} Instanzen, {r[4]} Dreiecke, {r[5]:.2f} MB; {', '.join(lief) or 'aus dem Vorrat'}", flush=True)
         return f
-    aufgaben = [b.lage] + [lambda a=a: b.glb(*a) for a in (("werkstatt", CONTENT / "spiel" / "werkstatt.jfs"), ("figur", CONTENT / "stilprobe" / "figur.jfs", ("pose=ruhe",)),
-                                                           ("auto", CONTENT / "stilprobe" / "auto.jfs"))]
+    # the glTF models: the folder in the world, the script, its parameters
+    glb = [("werkstatt", CONTENT / "spiel" / "werkstatt.jfs", ()), ("figur", CONTENT / "stilprobe" / "figur.jfs", ("pose=ruhe",)), ("auto", CONTENT / "stilprobe" / "auto.jfs", ())]
+    glb += [(f"modelle/{n}", skript, params) for n, skript, params in modelle()]
+    aufgaben = [b.lage] + [lambda a=a: b.glb(*a) for a in glb]
     if stadt:
         auftraege = nebeneinander(l, [b.auftraege])[0]
         fehlt = [f"{i},{k}" for _, i, k in zellen if f"zelle_{i}_{k}" not in auftraege or f"umgebung_{i}_{k}" not in auftraege]
@@ -565,7 +586,7 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
     else:
         aufgaben.append(lambda: b.zelle("zelle markt", b.skript(CONTENT / "stadt" / "markt.jfs", "skript markt"), None, opt))
     ergebnis = nebeneinander(l, aufgaben)
-    lage, glbs, teile = ergebnis[0], ergebnis[1:4], ergebnis[4:]
+    lage, glbs, teile = ergebnis[0], ergebnis[1:1 + len(glb)], ergebnis[1 + len(glb):]
     for z in lage:
         if "werkstatt ursprung" in z or "passt" in z:
             print("  " + z.strip())
@@ -602,7 +623,13 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
     else:
         summe = next((z.strip() for z in s.splitlines() if "zellen checksum=" in z), "zellen checksum=?")
     zeile = []
-    for n, g in zip(("werkstatt", "figur", "auto"), glbs):
+    for p in (out / "modelle").glob("*"):
+        if f"modelle/{p.name}" not in [n for n, _, _ in glb]:
+            dieselbe = False
+            shutil.rmtree(p)
+    if (out / "modelle").is_dir() and not any((out / "modelle").iterdir()):
+        (out / "modelle").rmdir()
+    for (n, _, _), g in zip(glb, glbs):
         data = (g / "model.glb").read_bytes()
         ziel = out / n / "model.glb"
         if not ziel.exists() or ziel.read_bytes() != data:

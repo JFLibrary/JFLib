@@ -1,0 +1,4 @@
+# Die Modelle des Spiels, die nicht in den Zellen der Stadt stehen (Spiel 2, Welle 5): Fahrzeuge, Leute, die Geräte auf der
+# Werkbank.  Eine Zeile je Modell: NAME SKRIPT [PARAM=WERT ...], das Skript unter apps/game2/content.  tools/welt.py backt
+# jedes als glTF nach modelle/NAME/model.glb in der gebackenen Welt (aus dem Vorrat, wenn sich nichts geändert hat); das Spiel
+# liest es mit Welt::modell(NAME).  Werkstatt, Figur und Wagen stehen fest in welt.py.

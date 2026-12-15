@@ -15,6 +15,9 @@
 //              the bounds; a replica of the market around the workshop for tests without the baked world
 //   spiel      Spiel: the figure, the camera, the door, the car, the people, the things to use, the story, the
 //              dialog, the HUD's texts; tick(&Eingabe)
+//   umfeld     (wave 5) what the parts of the town's life see of each other, and their sounds
+//   leben      (wave 5) the town's life: verkehr (the roads), bahn (the tram), passanten (the people)
+//   reparatur  (wave 5) repairs at the workshop's bench
 //   speicher   a saved game as bytes (lib/game's save)
 //   ablauf     a scripted play (steps -> each tick's input), the checksum
 #![no_std]
@@ -24,6 +27,8 @@ extern crate alloc;
 
 /// a scripted play and its checksum
 pub mod ablauf;
+/// the tram
+pub mod bahn;
 /// the data files' subset of JFScript
 pub mod daten;
 /// the figure at the wheel
@@ -34,12 +39,22 @@ pub mod gang;
 pub mod inhalt;
 /// the camera over the shoulder
 pub mod kamera;
+/// the town's life
+pub mod leben;
 /// the places in the town
 pub mod orte;
+/// the people of the town
+pub mod passanten;
+/// repairs at the bench
+pub mod reparatur;
 /// saved games
 pub mod speicher;
 /// the game's state and tick
 pub mod spiel;
+/// what the parts of the town's life see of each other
+pub mod umfeld;
+/// the traffic on the roads
+pub mod verkehr;
 /// the static world
 pub mod welt;
 

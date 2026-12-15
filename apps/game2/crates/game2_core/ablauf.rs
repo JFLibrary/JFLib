@@ -125,6 +125,10 @@ impl Summe {
         if let Some(h) = &s.hinweis {
             self.s(&h.text);
         }
+        // (wave 5; nothing while the town's life is off)
+        if let Some(l) = &s.leben {
+            l.summe(self);
+        }
     }
 }
 

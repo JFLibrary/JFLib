@@ -9,9 +9,11 @@
 //   game2 --beobachten             (before wave 5, S33) the world on the disk is watched: when welt.py baked it anew, the cells
 //                                  that changed take the place of the old ones in the running game (src/frisch.rs)
 //   game2 --welt WELT --tausch-bilder DIR   (S33) the same offscreen: a picture, a wait for a new bake of WELT, the picture after it
+//   game2 --ohne-leben             (wave 5) the whole town without its traffic, tram and people; --stumm: without sound
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
+//                                  (wave 5) verkehr passanten reparatur klang
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
@@ -37,16 +39,23 @@
 extern crate alloc;
 
 mod app;
+mod bild_leute;
+mod bild_verkehr;
 mod bilder;
 mod frisch;
+mod klang;
 mod messung;
 mod szene;
 mod t_daten;
 mod t_grenzen;
 mod t_kamera;
+mod t_klang;
 mod t_menu;
+mod t_passanten;
+mod t_reparatur;
 mod t_spiel;
 mod t_tausch;
+mod t_verkehr;
 mod texte;
 mod welt;
 
@@ -111,7 +120,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -134,6 +143,11 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "grenzen" => t_grenzen::run(&mut c),
             // ((before wave 5, S33) a freshly baked cell in the running game)
             "tausch" => t_tausch::run(&mut c),
+            // (wave 5)
+            "verkehr" => t_verkehr::run(&mut c),
+            "passanten" => t_passanten::run(&mut c),
+            "reparatur" => t_reparatur::run(&mut c),
+            "klang" => t_klang::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
