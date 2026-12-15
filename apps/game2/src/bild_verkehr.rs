@@ -186,9 +186,9 @@ fn tint(farbe: u32) -> [f32; 3] {
 }
 
 /// where a driver sits or stands in his vehicle's frame, a coachman's hands on the reins in his own (fahrer_bau.jfs, gespann_bau.jfs)
-const BOCK: Vec3 = Vec3::new(0.0, 0.86, 0.70);
-const BRETT: Vec3 = Vec3::new(0.0, 0.80, 0.30);
-const HAND: Vec3 = Vec3::new(0.085, 0.69, 0.345);
+const BOCK: Vec3 = Vec3::new(0.0, 0.86, 0.62);
+const BRETT: Vec3 = Vec3::new(0.0, 0.80, 0.07);
+const HAND: Vec3 = Vec3::new(0.085, 0.723, 0.345);
 /// on the horse: the ring of the bit (moves with its head), the ring on the harness' saddle the reins run through (pferd_bau.jfs)
 const TRENSE: Vec3 = Vec3::new(0.0715, 1.385, 1.262);
 const LEINENRING: Vec3 = Vec3::new(0.098, 1.545, 0.145);

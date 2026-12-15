@@ -271,7 +271,22 @@ fn bahn(st: &mut Studio) {
     }
 }
 
-/// each vehicle near, under way into the old town
+/// one vehicle alone, on its way over the market (in the sun there, no mast in front of it)
+fn am_markt(st: &mut Studio, sorte: Sorte, farbe: u8, weit: f64) -> bool {
+    let netz = st.verkehr().netz.clone();
+    let Some(spur) = netz.spuren.iter().position(|s| s.strasse == "Hohe Straße" && s.weg.bei(0.0).1[0] > 0.0) else { return false };
+    let von = netz.spuren[spur].weg.laenge() - 24.0;
+    st.verkehr().nur_einer(sorte, spur as u16, von);
+    st.verkehr().wagen[0].farbe = farbe;
+    st.fokus(Vec3::new(-262.0, 0.0, 4.0));
+    let b = st.bahn();
+    (b.s, b.s_vor, b.v, b.ziel, b.phase) = (900.0, 900.0, 0.0, 6, Phase::Fahrt);
+    st.bis(60 * 90, &|s| {
+        s.leben.as_ref().is_some_and(|l| l.verkehr.wagen.first().is_none_or(|w| matches!(w.route[w.i], game2_core::netz::Stueck::Weg(_)) && w.s > weit))
+    })
+}
+
+/// each vehicle near, under way over the market
 fn wagen(st: &mut Studio) {
     // [name, kind, colour, the views: name, eye and target in the vehicle's frame (+z ahead, +x to its left), field of view]
     type Sicht = (&'static str, [f64; 3], [f64; 3], f64);
@@ -291,17 +306,7 @@ fn wagen(st: &mut Studio) {
         if !st.will(name) {
             continue;
         }
-        let netz = st.verkehr().netz.clone();
-        // the lane of the Hohe Straße that leads to the market
-        let Some(spur) = netz.spuren.iter().position(|s| s.strasse == "Hohe Straße" && s.weg.bei(0.0).1[0] > 0.0) else { continue };
-        let von = if sorte.pferd() { 30.0 } else { 12.0 };
-        st.verkehr().nur_einer(sorte, spur as u16, von);
-        st.verkehr().wagen[0].farbe = farbe;
-        let (p, _) = netz.spuren[spur].weg.bei(60.0);
-        st.fokus(Vec3::new(p[0], 0.0, p[1] + 5.5));
-        let b = st.bahn();
-        (b.s, b.s_vor, b.v, b.ziel, b.phase) = (900.0, 900.0, 0.0, 6, Phase::Fahrt);
-        st.bis(3600, &|s| s.leben.as_ref().is_some_and(|l| l.verkehr.wagen.first().is_none_or(|w| w.weg > 26.0)));
+        am_markt(st, sorte, farbe, 14.0);
         let Some(l) = st.verkehr().wagen.first().map(|w| w.lage_vor().wagen) else { continue };
         for (sn, eye, ziel, fov) in sichten {
             st.schuss(&format!("{name}_{sn}"), l.transform_point(Vec3::new(eye[0], eye[1], eye[2])), l.transform_point(Vec3::new(ziel[0], ziel[1], ziel[2])), *fov);
@@ -312,10 +317,7 @@ fn wagen(st: &mut Studio) {
         if !st.will(name) {
             continue;
         }
-        let netz = st.verkehr().netz.clone();
-        let Some(spur) = netz.spuren.iter().position(|s| s.strasse == "Hohe Straße" && s.weg.bei(0.0).1[0] > 0.0) else { continue };
-        st.verkehr().nur_einer(sorte, spur as u16, 12.0);
-        st.bis(3600, &|s| s.leben.as_ref().is_some_and(|l| l.verkehr.wagen.first().is_none_or(|w| w.weg > 24.0)));
+        am_markt(st, sorte, 0, 12.0);
         for k in 0..8 {
             let Some(l) = st.verkehr().wagen.first().map(|w| w.lage_vor().pferd) else { break };
             st.schuss(&format!("{name}_{k}"), l.transform_point(Vec3::new(-6.0, 1.35, 0.1)), l.transform_point(Vec3::new(0.0, 0.95, 0.1)), 26.0);

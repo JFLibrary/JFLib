@@ -19,8 +19,8 @@ let RV = 0.40                 // die Räder der Droschke vorn und hinten, des Ka
 let RH = 0.50
 let RK = 0.62
 let SPUR = 0.66               // die halbe Spur
-let BOCK = [0.86, 0.70]       // die Droschke: wo die Füße des Kutschers stehen (y), die Mitte seines Sitzes (z)
-let BRETT = [0.80, 0.30]      // der Karren: dasselbe
+let BOCK = [0.86, 0.62]       // die Droschke: wo die Füße des Kutschers stehen (y), die Mitte seines Sitzes (z)
+let BRETT = [0.80, 0.07]      // der Karren: dasselbe
 let SITZ = 0.44               // der Sitz über den Füßen (fahrer_bau.jfs)
 let SCHERE = [0.385, 1.045]   // die Scheren am Pferd: x, y
 
@@ -175,13 +175,13 @@ fn droschke() {
   let bz = BOCK[1]
   let bo = []
   for s in [1, -1] {
-    bo.push(geom.region([[[-(bz - 0.24), 0.72], [-(ACHSE + 0.13), 0.72], [-(ACHSE + 0.42), by - 0.03], [-(ACHSE + 0.42), by], [-(ACHSE + 0.10), by], [-(bz + 0.17), by + SITZ - 0.09], [-(bz - 0.20), by + SITZ - 0.09]]], 0.028).rotate_y(90).move(s > 0 ? 0.36 : -0.388, 0, 0))
+    bo.push(geom.region([[[-(bz - 0.24), 0.72], [-(ACHSE + 0.13), 0.72], [-(ACHSE + 0.62), by - 0.03], [-(ACHSE + 0.62), by], [-(bz + 0.28), by], [-(bz + 0.17), by + SITZ - 0.09], [-(bz - 0.20), by + SITZ - 0.09]]], 0.028).rotate_y(90).move(s > 0 ? 0.36 : -0.388, 0, 0))
   }
   bo.push(kiste(-0.40, by + SITZ - 0.115, bz - 0.21, 0.40, by + SITZ - 0.085, bz + 0.18))
   bo.push(kiste(-0.36, 0.735, bz - 0.22, 0.36, by + SITZ - 0.10, bz - 0.195))
   t.push(teil(geom.merge(bo).uv(1), "lack_farbe", "bock wangen"))
-  t.push(teil(kiste(-0.42, by - 0.030, ACHSE + 0.06, 0.42, by, ACHSE + 0.44).uv(0.8), "eiche", "bock fussbrett"))
-  let sb = geom.sweep(profile.rounded(0.84, 0.022, 0.008, 2), [[0, by - 0.012, ACHSE + 0.40], [0, by + 0.03, ACHSE + 0.50], [0, by + 0.24, ACHSE + 0.56], [0, by + 0.36, ACHSE + 0.54]], false, 60)
+  t.push(teil(kiste(-0.42, by - 0.030, ACHSE + 0.06, 0.42, by, ACHSE + 0.64).uv(0.8), "eiche", "bock fussbrett"))
+  let sb = geom.sweep(profile.rounded(0.84, 0.022, 0.008, 2), [[0, by - 0.012, ACHSE + 0.60], [0, by + 0.03, ACHSE + 0.70], [0, by + 0.24, ACHSE + 0.76], [0, by + 0.36, ACHSE + 0.74]], false, 60)
   t.push(teil(sb.uv(0.6), "leder_schwarz", "bock spritzblech"))
   let ki = cage.box(0.78, 0.115, 0.42, 4, 1, 2).move(0, by + SITZ - 0.095, bz - 0.005)
   t.push(teil(ki.mesh(2), "leder_schwarz", "bock polster"))
@@ -238,8 +238,8 @@ fn karren(ladung) {
     qu.push(kiste(-W, y, Z1 - 0.046, W, y + 0.172, Z1 - 0.02).bevel(0.005, 1))
   }
   // das Sitzbrett quer über den Borden
-  qu.push(kiste(-W - 0.05, Y + 0.405, BRETT[1] - 0.15, W + 0.05, Y + SITZ, BRETT[1] + 0.15).bevel(0.008, 2))
-  for s in [1, -1] { qu.push(kiste(s > 0 ? W - 0.03 : -W - 0.03, Y + 0.34, BRETT[1] - 0.13, s > 0 ? W + 0.03 : -W + 0.03, Y + 0.41, BRETT[1] + 0.13).bevel(0.006, 1)) }
+  qu.push(kiste(-W - 0.05, Y + 0.385, BRETT[1] - 0.15, W + 0.05, Y + SITZ - 0.020, BRETT[1] + 0.15).bevel(0.008, 2))
+  for s in [1, -1] { qu.push(kiste(s > 0 ? W - 0.03 : -W - 0.03, Y + 0.34, BRETT[1] - 0.13, s > 0 ? W + 0.03 : -W + 0.03, Y + 0.39, BRETT[1] + 0.13).bevel(0.006, 1)) }
   t.push(teil(geom.merge(qu).uv(0.9), "wagenbrett", "bett schotten"))
   let ru = []
   for s in [1, -1] {
@@ -261,7 +261,7 @@ fn karren(ladung) {
     for y in [[0.035, 0.228], [0.155, 0.247], [h - 0.195, 0.247], [h - 0.075, 0.228]] { reif.push(geom.lathe([[y[1] - 0.004, y[0]], [y[1] + 0.008, y[0] + 0.004], [y[1] + 0.008, y[0] + 0.036], [y[1] - 0.004, y[0] + 0.040]], 24, 35)) }
     let fa = []
     let re = []
-    for q in [[-0.285, -0.98], [0.290, -0.96], [-0.270, -0.42], [0.275, -0.40]] {
+    for q in [[-0.285, -0.968], [0.290, -0.965], [-0.270, -0.436], [0.275, -0.434]] {
       let g = q[0] * 190 + q[1] * 70
       fa.push(fass.rotate_y(g).move(q[0], Y - 0.002, q[1]))
       re.push(geom.merge(reif).rotate_y(g).move(q[0], Y - 0.002, q[1]))

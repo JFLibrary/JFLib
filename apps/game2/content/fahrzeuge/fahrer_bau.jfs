@@ -132,7 +132,8 @@ fn pose_kutscher(sk) {
   return p
 }
 
-fn bauen(rolle) {
+/// der Mann; ort: wohin sein Bezug kommt (für die Prüfung auf seinem Wagen)
+fn bauen(rolle, ort = [0, 0, 0]) {
   let f = fig.bauen()
   let k = KLEIDUNG[rolle]
   // (die Ellbogen stark gebeugt, die Finger um einen Griff: an der Innenseite des Oberarms und im Handteller bleibt die Haut bis 7 mm
@@ -145,8 +146,8 @@ fn bauen(rolle) {
   if rolle == "wagenfuehrer" {
     model.pose(f.skelett, pose_wagenfuehrer(f.skelett), [0, 0, 0])
   } else if rolle == "kutscher" {
-    // (die Hüfte bei 0,94: auf den Sitz gesetzt, die Hose 1 cm in ihm)
-    model.pose(f.skelett, pose_kutscher(f.skelett), [0, SITZ + 0.075 - fig.HUE[1], 0])
+    // (die Hüfte bei 0,94: auf den Sitz gesetzt, die Sohlen auf das Brett; ../fahrzeuge/gespann.jfs prüft es mit --param probe=ja)
+    model.pose(f.skelett, pose_kutscher(f.skelett), [ort[0], ort[1] + SITZ + 0.108 - fig.HUE[1], ort[2]])
   } else if rolle == "autofahrer" {
     let gerade = [k for k in steuer.sitz.keys if k.lenkung == 0][0]
     model.pose(f.skelett, gerade.pose, steuer.sitz.wurzel)

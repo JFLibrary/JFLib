@@ -1,5 +1,6 @@
 // Droschke und Karren als Modelle des Spiels (gespann_bau.jfs; modelle.txt: art=droschke, art=karren ladung=...)
-//   --param probe=ja: mit Pferd und Kutscher an ihrem Platz (nur zum Ansehen: --cameras)
+//   --param probe=ja: mit dem Kutscher auf seinem Platz, durch die Prüfung der Passung; --param probe=pferd: auch das Pferd davor
+//   (nur zum Ansehen: --cameras)
 let mat = import("../stilprobe/material.jfs")
 let fm = import("material_fahrzeuge.jfs")
 let bau = import("gespann_bau.jfs")
@@ -10,7 +11,18 @@ model.name(art == "droschke" ? "Droschke um 1912" : "Karren um 1912")
 let teile = art == "droschke" ? bau.droschke() : bau.karren(params.get("ladung", "faesser"))
 for t in teile { model.add(t.m, t.mat, t.name) }
 model.budget(50000)
-if params.get("probe", "") == "" {
+if params.get("probe", "") != "" {
+  // er sitzt auf dem Polster oder dem Brett, die Füße stehen auf dem Fußbrett oder dem Boden des Karrens
+  model.budget(110000)
+  let fahrer = import("fahrer_bau.jfs")
+  let p = art == "droschke" ? bau.BOCK : bau.BRETT
+  fahrer.bauen("kutscher", [0, p[0], p[1]])
+  model.allow("figur *", "figur *")
+  // (das Polster gibt 4 cm nach, auf dem Brett drückt sich die Hose um 1 cm flach)
+  model.allow(["figur hose", "figur weste"], ["bock polster", "bett schotten"], 0.045)
+  model.allow(["figur schuhe*", "figur stiefel*", "figur hose", "figur sohle*"], ["bock fussbrett", "bett boden"], 0.012)
+}
+if params.get("probe", "") != "pferd" {
   model.expect_fit()
 } else {
   let pf = import("pferd_bau.jfs")
