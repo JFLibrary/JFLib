@@ -43,6 +43,7 @@ Vom Nutzer am 05.12.2026:
 | S31 | (10.12.2026) Eine **eigene Runde vor Welle 5** macht die ganze Stadt flüssig und zur Welt des Spiels: Teile eines Materials beim Backen zusammenfassen, Detailstufen, die CPU-Kopie der Meshes freigeben, ein Boden ohne Seitenflächen an den Zellgrenzen, der Flug mit nur 32 von 91 Zellen geklärt. Welle 5 (Verkehr, Straßenbahn) baut darauf. |
 | S32 | (12.12.2026, nach der zweiten Vorrunde) Die **Detailstufen der Stadt bleiben an**, auch wenn sie auf der RTX 2070 SUPER keine Zeit bringen. Vor Welle 5 behebt eine kleine Runde ihre zwei Schwächen: Flächen, die in einer Stufe verschwinden (der Sockel in 50 bis 60 m), und das teure Überblenden. |
 | S33 | (15.12.2026, nach der Runde der Detailstufen) **Vor Welle 5 wird das Backen der Stadt schneller**: nur geänderte Zellen werden neu gebacken, mehrere zugleich, und das laufende Spiel tauscht eine neu gebackene Zelle ohne Neustart aus. Die gebackenen Bytes bleiben dabei dieselben. |
+| S34 | (15.12.2026, vor Welle 5, Teil 2) **Der Umriss der Geschichte** in sechs Kapiteln, wie unter [Geschichte](#die-geschichte-in-kapiteln-s34) beschrieben; zwei bis drei Stunden Spielzeit; keine Musik, nur die Klänge der Stadt. |
 
 ## Inhalt
 
@@ -52,6 +53,20 @@ Straßenbahn, Gaslaternen und schon elektrische. Die Stadt heißt Gerbersheim (S
 **Geschichte.** Man kommt mit dem Zug an. Der Großonkel, Uhrmacher und Tüftler, ist verschwunden und hat einem seine
 Werkstatt am Markt hinterlassen, samt Schulden. Um die Werkstatt zu halten, verdient man Geld; dabei findet man nach und
 nach Hinweise, die zum Schloss führen. Der Schluss ist das Stadtfest.
+
+### Die Geschichte in Kapiteln (S34)
+
+1. **Ankunft.** Man kommt mit dem Zug an (Zwischensequenz 1) und übernimmt die Werkstatt samt 1200 Mark Schulden bei Hagedorns
+   Darlehenskasse. Die erste Reparatur ist die Taschenuhr des Kutschers Lindner.
+2. **Der Name Haberland.** In den Uhren, die man repariert, finden sich eingeritzte Zeichen des Großonkels; sein Kassenbuch nennt
+   Lieferungen zum Schloss.
+3. **Über Land.** Auf Botenfahrten nach Erlenried und zum Gut Lindenhof erzählen Leute von Kisten, die er nachts abgeholt hat.
+4. **Linie 1.** Als Fahrer der Straßenbahn kommt man täglich zum Schloss. Der Verwalter lässt einen hinein, wenn man die Turmuhr
+   repariert.
+5. **Das Schloss.** Im Turm liegt die geheime Werkstatt des Großonkels, und er selbst mit gebrochenem Bein (Zwischensequenz 2). Er baut
+   dort heimlich eine große Figurenuhr für das Rathaus.
+6. **Das Stadtfest.** Man baut die Uhr mit ihm fertig; sie läuft zum ersten Mal vor der ganzen Stadt, die Schulden sind bezahlt, es
+   gibt ein Feuerwerk (Zwischensequenz 3).
 
 **Geld verdienen.**
 
@@ -195,8 +210,8 @@ Keine davon hält Welle 2 auf.
 - **Bremsen vorn**: Das Testauto von 1912 bremst wie die meisten Autos dieses Jahres nur hinten. Sollen die Autos des
   Spiels auch vorn bremsen (fährt sich leichter)?
 - **Größe der Welt**: rund 3 × 3 km wie vorgeschlagen, oder größer?
-- **Länge**: wie lange soll die Geschichte tragen (Vorschlag: zwei bis drei Stunden)?
-- **Musik**: keine, oder im Programm berechnete Musik wie die Klänge?
+- **Länge**: beantwortet (S34): zwei bis drei Stunden.
+- **Musik**: beantwortet (S34): keine.
 
 ## Welle 1a: Animation und Figuren aus starren Teilen (Stand 06.12.2026)
 
@@ -2542,7 +2557,7 @@ leichter durchzusehen. Der Inhalt ist der der Tabelle oben, nur anders verteilt.
 | Teil | a | b | c |
 | --- | --- | --- | --- |
 | 1 | **Straßenbahn und Verkehr**: Linie 1 mit ihren acht Haltestellen, Mitfahren; die Fahrspuren der Straßen, Autos, Kutschen und Karren, die Abstand halten und für Menschen bremsen | **Die Leute der Stadt**: Männer, Frauen, Kinder; Wege über Gehwege und Plätze, ein Tagesablauf, sie weichen einander, dem Spieler und den Wagen aus | **Klang und Werkbank**: Schritte, Motor, Bahn, Glocken, Markt, Vögel, alles im Programm berechnet; die Reparaturen an der Werkbank |
-| 2 | **Fahrten und Schichten**: Botengänge und Taxi mit dem Wagen, die Schicht auf der Straßenbahn | **Das Schützenfest**: die Festwiese und die Schießbude in der Ich-Sicht | **Die Geschichte in Kapiteln**, die drei Zwischensequenzen; ihr Umriss vorher vom Nutzer gelesen |
+| 2 | **Fahrten und Schichten**: Botengänge und Taxi mit dem Wagen, die Schicht auf der Straßenbahn | **Das Schützenfest**: die Festwiese und die Schießbude in der Ich-Sicht | **Die Geschichte in Kapiteln**, die drei Zwischensequenzen; ihr Umriss ist S34 |
 
 **Die Basis** (damit drei Agenten nebeneinander arbeiten, ohne dieselben Dateien anzufassen): `game2_core` bekommt das Leben der
 Stadt als drei Teile mit einer gemeinsamen Schnittstelle (`leben.rs`: Takt, Hindernisse, Laute, Benutzen, Speichern, Prüfsumme):
