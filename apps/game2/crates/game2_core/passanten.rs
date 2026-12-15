@@ -151,6 +151,10 @@ pub enum Tun {
     Geht,
     /// from the way to the place
     An,
+    /// from its place at a stop to the tram that stands there
+    Ein,
+    /// out of the tram to a place at the stop
+    Aus,
     Steht { haltung: Haltung, bis: u64 },
 }
 
@@ -188,6 +192,8 @@ pub struct Passant {
     fest: u16,
     /// ticks it waits for the traffic
     wartet: u16,
+    /// in the tram (in no house while Drin)
+    faehrt: bool,
     /// the player goes through it
     durch: bool,
     /// the player pushes and it cannot give way
@@ -263,13 +269,13 @@ fn lust(art: Art, phase: Phase) -> [f64; 19] {
     let abend = phase == Abend;
     // Haustür Laden Werkstatt Gasthaus Schaufenster Kirche Rathaus Bahnhof Schule Haltestelle Bank Brunnen Denkmal Säule Treff Aussicht Mühle Post Schloß
     match art {
-        Art::Arbeiter if abend => [4.0, 0.5, 0.5, 5.0, 0.5, 0.3, 0.0, 0.3, 0.0, 1.0, 0.6, 0.5, 0.2, 0.5, 1.0, 1.0, 0.0, 0.0, 0.0],
+        Art::Arbeiter if abend => [7.0, 0.5, 0.5, 5.0, 0.5, 0.3, 0.0, 0.3, 0.0, 1.0, 0.6, 0.5, 0.2, 0.5, 1.8, 1.0, 0.0, 0.0, 0.0],
         Art::Arbeiter => [1.5, 1.5, 4.0, if phase == Mittag { 2.0 } else { 0.3 }, 0.4, 0.2, 0.2, 0.8, 0.0, 1.0, 0.3, 0.6, 0.2, 0.8, 0.7, 0.4, 0.8, 0.0, 0.0],
-        Art::Buerger if abend => [4.0, 1.0, 0.0, 4.0, 1.5, 0.4, 0.0, 0.5, 0.0, 1.2, 0.8, 0.3, 0.8, 0.8, 1.0, 2.0, 0.0, 0.0, 0.0],
+        Art::Buerger if abend => [7.0, 1.0, 0.0, 4.0, 1.5, 0.4, 0.0, 0.5, 0.0, 1.2, 0.8, 0.3, 0.8, 0.8, 1.8, 2.0, 0.0, 0.0, 0.0],
         Art::Buerger => [1.2, 2.5, 0.2, if phase == Mittag { 1.5 } else { 0.2 }, 2.0, 0.4, 1.5, 1.5, 0.0, 1.5, 0.6, 0.3, 0.8, 1.2, 0.9, 0.8, 0.0, 0.0, 0.0],
-        Art::Dame if abend => [4.0, 1.0, 0.0, 0.8, 1.5, 1.0, 0.0, 0.5, 0.0, 1.0, 0.8, 0.4, 0.8, 0.4, 1.0, 2.5, 0.0, 0.0, 0.0],
+        Art::Dame if abend => [7.0, 1.0, 0.0, 0.8, 1.5, 1.0, 0.0, 0.5, 0.0, 1.0, 0.8, 0.4, 0.8, 0.4, 1.8, 2.5, 0.0, 0.0, 0.0],
         Art::Dame => [1.0, 5.0, 0.0, 0.0, 3.5, 0.8, 0.2, 0.6, 0.0, 1.0, 0.6, 0.6, 0.6, 0.6, 1.0, 1.0, 0.0, 0.0, 0.0],
-        Art::Magd if abend => [5.0, 1.0, 0.0, 0.5, 0.6, 1.0, 0.0, 0.2, 0.0, 0.5, 0.5, 1.5, 0.2, 0.2, 0.9, 1.0, 0.0, 0.0, 0.0],
+        Art::Magd if abend => [9.0, 1.0, 0.0, 0.5, 0.6, 1.0, 0.0, 0.2, 0.0, 0.5, 0.5, 1.5, 0.2, 0.2, 1.6, 1.0, 0.0, 0.0, 0.0],
         Art::Magd => [2.5, 5.0, 0.2, 0.0, 1.0, 0.5, 0.1, 0.2, 0.0, 0.5, 0.2, 2.5, 0.2, 0.2, 0.9, 0.3, 0.3, 0.0, 0.0],
         Art::Alter | Art::Alte => [1.5, 1.2, 0.0, if art == Art::Alter { 1.0 } else { 0.0 }, 1.0, 1.5, 0.2, 0.0, 0.0, 0.5, 4.0, 1.5, 0.8, 0.8, 1.0, 1.5, 0.0, 0.0, 0.0],
         Art::Junge | Art::Maedchen => [1.5, 1.0, 0.2, 0.0, 2.0, 0.2, 0.0, 0.5, 0.0, 0.3, 0.3, 2.5, 2.0, 0.8, 1.0, 1.5, 0.5, 0.0, 0.0],
@@ -421,6 +427,7 @@ impl Passanten {
                 punkt: 0,
                 fest: 0,
                 wartet: 0,
+                faehrt: false,
                 durch: false,
                 bedraengt: 0,
                 zufall: 0,
@@ -619,9 +626,23 @@ impl Passanten {
                     }
                 }
             }
+            Tun::Ein | Tun::Aus => {
+                // (over the roadway between the stop and the rails, straight)
+                let z = &self.netz.ziele[m.ziel as usize];
+                nimm(z.ort, z.frei.max(0.1));
+                let d = z.tuer - z.ort;
+                let q = d.x * d.x + d.z * d.z;
+                let t = if q > 1e-9 { (((p.x - z.ort.x) * d.x + (p.z - z.ort.z) * d.z) / q).clamp(0.0, 1.0) } else { 0.0 };
+                nimm(Vec3::new(z.ort.x + d.x * t, z.ort.y, z.ort.z + d.z * t), 0.35);
+            }
             _ => platz(&mut nimm, m.ziel),
         }
         best
+    }
+
+    /// how far m's middle is inside the ground it may be on (less than 0: outside, in a wall or on a roadway; for the tests)
+    pub fn luft(&self, m: &Passant) -> f64 {
+        self.raum(m, m.ort).luft
     }
 
     /// p, or the nearest point of the free ground
@@ -782,12 +803,33 @@ impl Passanten {
             let drueben = breit + quer.abs();
             let vz = if platz(hin, noetig) < -0.1 && platz(-hin, drueben) > platz(hin, noetig) && drueben / 3.6 < t { -hin } else { hin };
             // (aside, and a little away with it)
-            let (dx, dz) = (rx * vz + ex * 0.25, rz * vz + ez * 0.25);
-            let l = sqrt(dx * dx + dz * dz);
-            let eile = if t < 1.0 { 3.8 } else { 2.6 };
-            if best.is_none_or(|b| t < b.0) {
-                best = Some((t, [dx / l * eile, dz / l * eile]));
+            let (mut dx, mut dz) = (rx * vz + ex * 0.25, rz * vz + ez * 0.25);
+            if best.is_some_and(|b| t >= b.0) {
+                continue;
             }
+            // no room to either side (before a shop window, in a doorway): toward the free ground around that is farthest from its
+            // lane, a step away from its path at least
+            if platz(vz, noetig) < -0.1 {
+                let mut weiteste = 0.0;
+                for (a, b) in [(1.0, 0.0), (0.7, 0.7), (0.0, 1.0), (-0.7, 0.7), (-1.0, 0.0), (-0.7, -0.7), (0.0, -1.0), (0.7, -0.7)] {
+                    for weit in [0.8, 2.2] {
+                        let p = self.hinein(m, Vec3::new(m.ort.x + (ex * a + rx * b) * weit, m.ort.y, m.ort.z + (ez * a + rz * b) * weit));
+                        let (px, pz) = (p.x - m.ort.x, p.z - m.ort.z);
+                        let neu = quer + px * rx + pz * rz;
+                        // (over to the far side only while there is time)
+                        if neu * quer < 0.0 && drueben / 3.6 >= t {
+                            continue;
+                        }
+                        let gewinn = neu.abs().min(breit) - quer.abs() - 0.05 * sqrt(px * px + pz * pz);
+                        if gewinn > weiteste + 1e-6 {
+                            (weiteste, dx, dz) = (gewinn, px, pz);
+                        }
+                    }
+                }
+            }
+            let l = sqrt(dx * dx + dz * dz).max(1e-6);
+            let eile = if t < 1.0 { 3.8 } else { 2.6 };
+            best = Some((t, [dx / l * eile, dz / l * eile]));
         }
         best.map(|b| b.1)
     }
@@ -816,7 +858,7 @@ impl Passanten {
                 continue;
             }
             let r = if m.fest > 150 { GEDRAENGE + 0.02 } else { ABSTAND + 0.06 };
-            nahe[n] = (dx, dz, o.v[0], o.v[1], r, matches!(o.tun, Tun::Geht | Tun::An | Tun::Ab) && o.v[0] * o.v[0] + o.v[1] * o.v[1] > 0.02);
+            nahe[n] = (dx, dz, o.v[0], o.v[1], r, matches!(o.tun, Tun::Geht | Tun::An | Tun::Ab | Tun::Ein | Tun::Aus) && o.v[0] * o.v[0] + o.v[1] * o.v[1] > 0.02);
             n += 1;
         }
         if let Some((p, v)) = figur {
@@ -908,8 +950,14 @@ impl Passanten {
             if ende > 0.3 && d2 >= d - 0.03 {
                 return false;
             }
+            // (never off the ground of the way before: short ways around a wide place's node)
+            let alt = (m.k, m.s, m.punkt);
             m.k += 1;
             (m.s, m.punkt) = (s2, i2);
+            if self.raum(m, m.ort).luft < -0.002 {
+                (m.k, m.s, m.punkt) = alt;
+                return false;
+            }
         }
         false
     }
@@ -922,6 +970,12 @@ impl Passanten {
                 let l = self.netz.lage(st.kante, m.s);
                 let (dx, dz) = (m.ort.x - l.ort.x, m.ort.z - l.ort.z);
                 self.netz.hoehe(st.kante, m.s, -dx * l.dz + dz * l.dx)
+            }
+            // (between a stop on the pavement and the rails: the kerb about a person's width before its place)
+            Tun::Ein | Tun::Aus => {
+                let z = &self.netz.ziele[m.ziel as usize];
+                let (dx, dz) = (m.ort.x - z.ort.x, m.ort.z - z.ort.z);
+                if z.ort.y > -0.1 && dx * dx + dz * dz > (z.frei + 0.5) * (z.frei + 0.5) { z.ort.y - 0.15 } else { z.ort.y }
             }
             _ => self.netz.ziele[m.ziel as usize].ort.y,
         }
@@ -997,16 +1051,69 @@ impl Passanten {
                 (m.ort, m.gier) = self.am_platz(m);
                 m.v = [0.0; 2];
             }
-            Tun::Heraus { .. } => m.tun = Tun::Los,
+            Tun::Heraus { .. } | Tun::Aus => m.tun = Tun::Los,
+            Tun::Ein => m.tun = Tun::Los,
             Tun::Hinein { .. } => self.drin(m, takt),
             Tun::Drin { .. } => {}
         }
     }
 
+    /// does a tram stand at a stop's place: how far from the place, toward the rails, one gets to it
+    fn bahn_da(&self, ziel: u16, g: &[Gefahr<'_>]) -> Option<f64> {
+        let z = &self.netz.ziele[ziel as usize];
+        if z.art != Zielart::Haltestelle {
+            return None;
+        }
+        let x = g.iter().find(|x| x.h.art == umfeld::Art::Bahn && x.tempo < 0.1 && x.h.abstand(z.tuer) < 0.6)?;
+        // (along the line to the rails until an arm's length is left to its side)
+        let d = z.tuer - z.ort;
+        let l = sqrt(d.x * d.x + d.z * d.z);
+        (1..200).map(|k| k as f64 * 0.05).find(|&s| s >= l || x.h.abstand(z.ort + d * (s / l)) <= LEIB + 0.14)
+    }
+
+    /// the point that far from a stop's place toward the rails
+    fn am_gleis(&self, ziel: u16, weit: f64) -> Vec3 {
+        let z = &self.netz.ziele[ziel as usize];
+        let d = z.tuer - z.ort;
+        let l = sqrt(d.x * d.x + d.z * d.z).max(1e-6);
+        Vec3::new(z.ort.x + d.x / l * weit, z.ort.y, z.ort.z + d.z / l * weit)
+    }
+
+    /// somebody who rides gets out where a tram stands, at another stop than the one near it; false: none does now
+    fn aussteigen(&mut self, m: &mut Passant, takt: u64, g: &[Gefahr<'_>]) -> bool {
+        let n = self.nach_art[Zielart::Haltestelle.nummer() as usize].len();
+        if n == 0 {
+            return false;
+        }
+        let ab = wuerfel(&mut m.zufall) as usize % n;
+        for k in 0..n {
+            let z = self.nach_art[Zielart::Haltestelle.nummer() as usize][(ab + k) % n];
+            let ort = self.netz.ziele[z as usize].ort;
+            let Some(platz) = self.frei_bei(z).filter(|_| (ort - m.ort).length_sq() >= 80.0 * 80.0) else { continue };
+            let Some(weit) = self.bahn_da(z, g) else { continue };
+            (m.ziel, m.platz, m.faehrt, m.fest) = (z, platz, false, 0);
+            self.belegt[z as usize] |= 1 << platz;
+            m.ort = self.am_gleis(z, weit);
+            m.gier = wickeln(self.netz.ziele[z as usize].gier + core::f64::consts::PI);
+            m.s = self.netz.ziele[z as usize].s;
+            m.tun = Tun::Heraus { seit: takt };
+            return true;
+        }
+        false
+    }
+
     /// in the house: how long
-    fn drin(&self, m: &mut Passant, takt: u64) {
+    fn drin(&mut self, m: &mut Passant, takt: u64) {
+        // (into the tram: a ride of some minutes, then out where one stands, else home)
+        if self.netz.ziele[m.ziel as usize].art == Zielart::Haltestelle {
+            self.verlassen(m);
+            (m.ziel, m.platz, m.faehrt, m.fest) = (m.wer.heim, 0, true, 0);
+            m.tun = Tun::Drin { bis: takt + takte(zwischen(&mut m.zufall, 40.0, 150.0)) };
+            m.v = [0.0; 2];
+            return;
+        }
         let (a, b) = match self.netz.ziele[m.ziel as usize].art {
-            Zielart::Haustuer if m.ziel == m.wer.heim => (60.0, 300.0),
+            Zielart::Haustuer if m.ziel == m.wer.heim => (60.0, if self.phase == Phase::Abend { 900.0 } else { 300.0 }),
             Zielart::Gasthaus => (120.0, 400.0),
             Zielart::Kirche => (90.0, 300.0),
             _ => (25.0, 160.0),
@@ -1162,29 +1269,43 @@ impl Passanten {
         }
     }
 
+    /// the middle of m's capsule
+    fn kapsel(m: &Passant) -> Iso {
+        Iso::at(m.ort + Vec3::new(0.0, if m.wer.art.kind() { 0.65 } else { 0.9 }, 0.0))
+    }
+
+    fn koerper_dazu(&mut self, i: u32, h: &mut Hand<'_>) {
+        let m = &self.leute[i as usize];
+        let halb = if m.wer.art.kind() { 0.4 } else { 0.62 };
+        if let Ok(k) = h.sim.add(RigidBody::fixed(Shape::capsule(halb, LEIB), Passanten::kapsel(m)).with_layers(EBENE_LEUTE, u32::MAX)) {
+            self.koerper.push((i, k));
+        }
+    }
+
+    fn ding_dazu(&mut self, i: u32, k: BodyId, h: &mut Hand<'_>) {
+        let m = &self.leute[i as usize];
+        let hoch = if m.wer.art.kind() { 1.05 } else { 1.42 };
+        let e = h.dinge.spawn_with((Pose::at(m.ort), Usable::sphere(Vec3::new(0.0, hoch, 0.0), 0.35, HINWEIS, &format!("{}{i}", Passanten::PREFIX)).with_reach(crate::spiel::REICHWEITE).with_priority(-1).with_body(k)));
+        self.dinge.push((i, e));
+    }
+
     /// the capsules and the things to use near the player
     fn koerper_setzen(&mut self, u: &Umfeld<'_>, h: &mut Hand<'_>) {
-        let iso = |m: &Passant| Iso::at(m.ort + Vec3::new(0.0, if m.wer.art.kind() { 0.65 } else { 0.9 }, 0.0));
         let da = |m: &Passant| m.nah && !matches!(m.tun, Tun::Drin { .. } | Tun::Heraus { .. } | Tun::Hinein { .. }) && !m.durch && (m.ort - u.fokus).length_sq() < KAPSEL * KAPSEL;
         let leute = &self.leute;
         self.koerper.retain(|&(i, k)| {
             let m = &leute[i as usize];
             if da(m) {
-                h.sim.set_iso(k, iso(m));
+                h.sim.set_iso(k, Passanten::kapsel(m));
                 true
             } else {
                 h.sim.remove(k);
                 false
             }
         });
-        for &(_, i) in &self.reihe {
-            let m = &self.leute[i as usize];
-            if da(m) && !self.koerper.iter().any(|k| k.0 == i) {
-                let halb = if m.wer.art.kind() { 0.4 } else { 0.62 };
-                if let Ok(k) = h.sim.add(RigidBody::fixed(Shape::capsule(halb, LEIB), iso(m)).with_layers(EBENE_LEUTE, u32::MAX)) {
-                    self.koerper.push((i, k));
-                }
-            }
+        let neu: Vec<u32> = self.reihe.iter().map(|r| r.1).filter(|&i| da(&self.leute[i as usize]) && !self.koerper.iter().any(|k| k.0 == i)).collect();
+        for i in neu {
+            self.koerper_dazu(i, h);
         }
         // to speak to: who is within a few steps of the figure on foot
         let nah = |m: &Passant| u.figur.is_some_and(|f| (m.ort - f).length_sq() < ANSPRECHBAR * ANSPRECHBAR) && da(m);
@@ -1202,13 +1323,9 @@ impl Passanten {
             }
             bleibt
         });
-        for &(i, k) in &self.koerper {
-            let m = &self.leute[i as usize];
-            if nah(m) && !self.dinge.iter().any(|d| d.0 == i) {
-                let hoch = if m.wer.art.kind() { 1.05 } else { 1.42 };
-                let e = h.dinge.spawn_with((Pose::at(m.ort), Usable::sphere(Vec3::new(0.0, hoch, 0.0), 0.35, HINWEIS, &format!("{}{i}", Passanten::PREFIX)).with_reach(crate::spiel::REICHWEITE).with_priority(-1).with_body(k)));
-                self.dinge.push((i, e));
-            }
+        let neu: Vec<(u32, BodyId)> = self.koerper.iter().copied().filter(|&(i, _)| nah(&self.leute[i as usize]) && !self.dinge.iter().any(|d| d.0 == i)).collect();
+        for (i, k) in neu {
+            self.ding_dazu(i, k, h);
         }
     }
 
@@ -1250,7 +1367,9 @@ impl Teil for Passanten {
             if matches!(m.tun, Tun::Drin { bis } if m.nah && u.takt >= bis) {
                 let z = self.netz.ziele[m.ziel as usize].ort;
                 let da = |p: Vec3| (p.x - z.x) * (p.x - z.x) + (p.z - z.z) * (p.z - z.z) < 0.8;
-                if self.reihe.iter().any(|r| (r.0 - z.x).abs() < 1.5 && da(leute[r.1 as usize].ort)) || leute[..i].iter().any(|o| o.ziel == m.ziel && matches!(o.tun, Tun::Heraus { .. } | Tun::Hinein { .. })) {
+                let draussen = |o: &Passant| o.nah && !matches!(o.tun, Tun::Drin { .. } | Tun::Heraus { .. } | Tun::Hinein { .. });
+                let einer = |o: &Passant| o.ziel == m.ziel && matches!(o.tun, Tun::Heraus { .. } | Tun::Hinein { .. });
+                if !m.faehrt && (leute.iter().any(|o| draussen(o) && da(o.ort)) || leute[..i].iter().any(einer)) {
                     zu.push(i);
                 }
             }
@@ -1269,8 +1388,27 @@ impl Teil for Passanten {
                 (m.nah, m.v, m.soll, m.durch, m.bedraengt, m.wartet) = (nah, [0.0; 2], [0.0; 2], false, 0, 0);
             }
             match m.tun {
+                Tun::Drin { bis } if u.takt >= bis && m.faehrt => {
+                    if !self.aussteigen(m, u.takt, &g) {
+                        m.tun = Tun::Drin { bis: u.takt + 30 };
+                        m.fest += 1;
+                        // (no tram for three minutes: it got home some other way)
+                        if m.fest > 360 {
+                            (m.faehrt, m.fest) = (false, 0);
+                            m.ort = self.netz.ziele[m.ziel as usize].ort;
+                        }
+                    }
+                }
                 Tun::Drin { bis } if u.takt >= bis => m.tun = Tun::Heraus { seit: u.takt },
-                Tun::Heraus { seit } if u.takt >= seit + TUER_TAKTE => m.tun = Tun::Los,
+                Tun::Heraus { seit } if u.takt >= seit + TUER_TAKTE => m.tun = if self.netz.ziele[m.ziel as usize].art == Zielart::Haltestelle { Tun::Aus } else { Tun::Los },
+                // (a tram stands at the stop: one after the other gets in)
+                Tun::Steht { haltung: Haltung::Wartet, .. } if nah && !g.is_empty() && (u.takt + i as u64) % 8 == 0 && self.bahn_da(m.ziel, &g).is_some() => {
+                    let faehrt_etwas = g.iter().any(|x| x.tempo > 0.5 && x.h.abstand(m.ort) < 14.0);
+                    if !faehrt_etwas && bruch(&mut m.zufall) < 0.12 {
+                        m.tun = Tun::Ein;
+                        m.seit = u.takt;
+                    }
+                }
                 Tun::Hinein { seit } if u.takt >= seit + TUER_TAKTE => self.drin(m, u.takt),
                 Tun::Steht { haltung, bis } if u.takt >= bis && u.takt >= m.gruss => {
                     let _ = haltung;
@@ -1317,6 +1455,8 @@ impl Teil for Passanten {
                         let z = &self.netz.ziele[m.her as usize];
                         self.netz.lage(z.kante, z.s).ort
                     }
+                    // (the tram left without it: back to its place)
+                    Tun::Ein => self.bahn_da(m.ziel, &g).map_or(self.netz.ziele[m.ziel as usize].ort, |w| self.am_gleis(m.ziel, w)),
                     _ => self.am_platz(m).0,
                 };
                 let (dx, dz) = (ziel.x - m.ort.x, ziel.z - m.ort.z);
@@ -1331,7 +1471,7 @@ impl Teil for Passanten {
                     [0.0; 2]
                 } else {
                     let v = if m.tun == Tun::Geht { m.wer.tempo } else { m.wer.tempo.min(0.35 + 1.6 * d) };
-                    self.waehlen(m, i, [dx / d * v, dz / d * v], &leute, figur, &g)
+                    self.waehlen(m, i, [dx / d * v, dz / d * v], &leute, figur, if matches!(m.tun, Tun::Ein | Tun::Aus) { &[] } else { &g })
                 }
             };
             let m = &mut leute[i as usize];
@@ -1384,6 +1524,27 @@ impl Teil for Passanten {
                         self.weiter(m);
                     }
                 }
+                Tun::Ein => match self.bahn_da(m.ziel, &g) {
+                    Some(w) => {
+                        let p = self.am_gleis(m.ziel, w);
+                        let (ax, az) = (p.x - m.ort.x, p.z - m.ort.z);
+                        if ax * ax + az * az < 0.3 * 0.3 {
+                            m.tun = Tun::Hinein { seit: u.takt };
+                        }
+                    }
+                    None => {
+                        let (p, _) = self.am_platz(m);
+                        if (p - m.ort).length_sq() < 0.2 * 0.2 {
+                            m.tun = self.verweilen(m, u.takt);
+                        }
+                    }
+                },
+                Tun::Aus => {
+                    let (p, _) = self.am_platz(m);
+                    if (p.x - m.ort.x) * (p.x - m.ort.x) + (p.z - m.ort.z) * (p.z - m.ort.z) < 0.2 * 0.2 {
+                        m.tun = Tun::Los;
+                    }
+                }
                 Tun::An => {
                     let (p, _) = self.am_platz(m);
                     let (ax, az) = (p.x - m.ort.x, p.z - m.ort.z);
@@ -1394,7 +1555,7 @@ impl Teil for Passanten {
                 _ => {}
             }
             // getting nowhere: closer past each other, after a while somewhere else
-            if matches!(m.tun, Tun::Geht | Tun::An | Tun::Ab) && m.gruss <= u.takt {
+            if matches!(m.tun, Tun::Geht | Tun::An | Tun::Ab | Tun::Aus) && m.gruss <= u.takt {
                 if d < 0.25 * m.wer.tempo * DT && m.wartet == 0 {
                     m.fest = m.fest.saturating_add(1);
                 } else {
@@ -1469,6 +1630,8 @@ impl Teil for Passanten {
                 Tun::Hinein { seit } => (2, seit, 0),
                 Tun::Los => (3, 0, 0),
                 Tun::Ab => (7, 0, 0),
+                Tun::Ein => (8, 0, 0),
+                Tun::Aus => (9, 0, 0),
                 Tun::Geht => (4, 0, 0),
                 Tun::An => (5, 0, 0),
                 Tun::Steht { haltung, bis } => (6, bis, HALTUNGEN.iter().position(|h| *h == haltung).unwrap_or(0) as u8),
@@ -1484,18 +1647,28 @@ impl Teil for Passanten {
             w.u16(m.her);
             w.u8(m.platz);
             w.u16(m.k);
+            w.u32(m.punkt);
             w.u64(m.gruss);
             w.u64(m.seit);
             w.u64(m.zufall);
             w.u16(m.fest);
             w.u16(m.wartet);
-            w.u8(m.nah as u8 | (m.durch as u8) << 1);
+            w.u8(m.nah as u8 | (m.durch as u8) << 1 | (m.faehrt as u8) << 2);
             w.u8(m.bedraengt);
             w.u32(m.route.len() as u32);
             for s in &m.route {
                 w.u16(s.kante);
                 w.bool(s.vor);
             }
+        }
+        // (who has a capsule and who can be spoken to, in their order: the first tick after a load finds them)
+        w.u32(self.koerper.len() as u32);
+        for k in &self.koerper {
+            w.u16(k.0 as u16);
+        }
+        w.u32(self.dinge.len() as u32);
+        for k in &self.dinge {
+            w.u16(k.0 as u16);
         }
     }
 
@@ -1512,6 +1685,8 @@ impl Teil for Passanten {
                 2 => Tun::Hinein { seit: a },
                 3 => Tun::Los,
                 7 => Tun::Ab,
+                8 => Tun::Ein,
+                9 => Tun::Aus,
                 4 => Tun::Geht,
                 5 => Tun::An,
                 6 => Tun::Steht { haltung: *HALTUNGEN.get(b as usize).ok_or_else(|| r.malformed("die Haltung"))?, bis: a },
@@ -1522,7 +1697,7 @@ impl Teil for Passanten {
             for v in f.iter_mut() {
                 *v = r.finite()?;
             }
-            let (ziel, her, platz, k) = (r.u16()?, r.u16()?, r.u8()?, r.u16()?);
+            let (ziel, her, platz, k, punkt) = (r.u16()?, r.u16()?, r.u8()?, r.u16()?, r.u32()?);
             let (gruss, seit, zufall) = (r.u64()?, r.u64()?, r.u64()?);
             let (fest, wartet) = (r.u16()?, r.u16()?);
             let (bits, bedraengt) = (r.u8()?, r.u8()?);
@@ -1535,12 +1710,23 @@ impl Teil for Passanten {
                 }
                 route.push(s);
             }
-            if ziel as u32 >= ziele || her as u32 >= ziele || platz >= GRUPPE || bits > 3 || zufall == 0 || (matches!(tun, Tun::Geht | Tun::Ab) && k as usize >= l) {
+            if ziel as u32 >= ziele || her as u32 >= ziele || platz >= GRUPPE || bits > 7 || zufall == 0 || (matches!(tun, Tun::Geht | Tun::Ab) && k as usize >= l) {
                 return Err(r.malformed("ein Mensch der Stadt"));
             }
-            leute.push(Gelesen { tun, ort, f, ziel, her, platz, k, gruss, seit, zufall, fest, wartet, bits, bedraengt, route });
+            leute.push(Gelesen { tun, ort, f, ziel, her, platz, k, punkt, gruss, seit, zufall, fest, wartet, bits, bedraengt, route });
         }
-        Ok(Stand { phase, kanten, ziele, leute })
+        let mut listen = [Vec::new(), Vec::new()];
+        for l in listen.iter_mut() {
+            for _ in 0..r.count(2)? {
+                let i = r.u16()?;
+                if i as usize >= n || l.contains(&i) {
+                    return Err(r.malformed("wer in der Nähe ist"));
+                }
+                l.push(i);
+            }
+        }
+        let [koerper, dinge] = listen;
+        Ok(Stand { phase, kanten, ziele, leute, koerper, dinge })
     }
 
     fn uebernehmen(&mut self, st: Stand, h: &mut Hand<'_>) {
@@ -1577,17 +1763,23 @@ impl Teil for Passanten {
                 seit: g.seit,
                 nah: g.bits & 1 != 0,
                 soll: [sx, sz],
-                punkt: 0,
+                punkt: g.punkt,
                 fest: g.fest,
                 wartet: g.wartet,
                 durch: g.bits & 2 != 0,
+                faehrt: g.bits & 4 != 0,
                 bedraengt: g.bedraengt,
                 zufall: g.zufall,
             };
             if let Some(st) = m.route.get(m.k as usize) {
-                let l = self.netz.kanten[st.kante as usize].laenge;
-                m.s = m.s.clamp(0.0, l);
-                m.punkt = self.netz.lage(st.kante, m.s).punkt;
+                let e = &self.netz.kanten[st.kante as usize];
+                m.s = m.s.clamp(0.0, e.laenge);
+                // (kept as it was: where a way bends it may be the piece before or after)
+                if m.punkt < e.von || m.punkt >= e.bis - 1 {
+                    m.punkt = self.netz.lage(st.kante, m.s).punkt;
+                }
+            } else {
+                m.punkt = 0;
             }
             if !self.netz.ziele[m.ziel as usize].art.tuer() {
                 self.belegt[m.ziel as usize] |= 1 << m.platz;
@@ -1599,6 +1791,14 @@ impl Teil for Passanten {
         }
         self.reihe.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         self.leute = leute;
+        for i in st.koerper {
+            self.koerper_dazu(i as u32, h);
+        }
+        for i in st.dinge {
+            if let Some(&(i, k)) = self.koerper.iter().find(|k| k.0 == i as u32) {
+                self.ding_dazu(i, k, h);
+            }
+        }
     }
 
     fn summe(&self, s: &mut Summe) {
@@ -1615,6 +1815,8 @@ impl Teil for Passanten {
                 Tun::Hinein { seit } => 2 << 40 | seit,
                 Tun::Los => 3 << 40,
                 Tun::Ab => 7 << 40,
+                Tun::Ein => 8 << 40,
+                Tun::Aus => 9 << 40,
                 Tun::Geht => 4 << 40,
                 Tun::An => 5 << 40,
                 Tun::Steht { bis, .. } => 6 << 40 | bis,
@@ -1665,6 +1867,7 @@ pub struct Gelesen {
     her: u16,
     platz: u8,
     k: u16,
+    punkt: u32,
     gruss: u64,
     seit: u64,
     zufall: u64,
@@ -1682,4 +1885,6 @@ pub struct Stand {
     kanten: u32,
     ziele: u32,
     leute: Vec<Gelesen>,
+    koerper: Vec<u16>,
+    dinge: Vec<u16>,
 }

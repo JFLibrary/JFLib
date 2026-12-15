@@ -428,11 +428,9 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
                     for r in r0..=r1 {
                         for c in c0..=c1 {
                             let i = r * f.w + c;
-                            if f.zu[i] || f.art[i] == NICHTS {
-                                // (squares of other ground count as well when they stand at its edge: a wall on a yard)
-                                if f.zu[i] {
-                                    continue;
-                                }
+                            // (squares of other ground count as well: a wall on a yard stands at a pavement's edge)
+                            if f.zu[i] {
+                                continue;
                             }
                             let b = if f.boden[i].is_finite() { f.boden[i] as f64 } else { 0.0 };
                             if hi[1] <= b + 0.04 || lo[1] >= b + 1.9 {
@@ -440,7 +438,7 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
                             }
                             let (x, z) = (f.x0 + c as f64 * M, f.z0 + r as f64 * M);
                             // (a kerb between two heights is no wall: what is no higher than the pavement does not block the roadway)
-                            let unten = if b < -0.05 && f.art[i] != PLAZA { 0.02 } else if b < -0.05 { 0.02 } else { b + 0.04 };
+                            let unten = if b < -0.05 { 0.02 } else { b + 0.04 };
                             if let Some((y0, y1)) = schnitt(t, x, z) {
                                 if y1 > unten && y0 < b + 1.9 {
                                     f.zu[i] = true;
@@ -510,9 +508,6 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
                 let (a, s) = abstand(p, w[k]);
                 if ende && a < 0.5 * voll + 1.0 {
                     stellen.push((s, 0.5 * wb));
-                }
-                if k > 0 && !ende {
-                    continue;
                 }
             }
             // (two that cross)
@@ -876,7 +871,7 @@ fn kante(f: &Feld, pfad: &[usize], tief: &[[[f64; 2]; 2]], marken: &dyn Fn(&Feld
         let mut best = b;
         while b < n {
             enge = enge.min(f.frei[pfad[b]] as f64);
-            let soll = (enge * 0.8).min(1.2).min(enge - 0.0) - 0.02;
+            let soll = (enge * 0.8).min(1.2) - 0.02;
             if f.linie(orte[a], orte[b]) >= soll.max(0.0) {
                 best = b;
             } else if b > best + 12 {
@@ -1223,12 +1218,10 @@ fn ziele(bau: &mut Bau, f: &Feld, plan: &Daten, zeilen: &str, kanten0: usize, sc
         }
     }
     for s in pl("specials") {
-        let (art, name) = match text(s, "kind") {
-            // (not built yet: the school and the post stand as their plots; people go as far as their front)
-            "castle" => (Zielart::Schloss, text(s, "name")),
-            "chapel" => (Zielart::Kirche, text(s, "name")),
-            _ => continue,
-        };
+        // (not built yet, nor are the school and the post: a view of the place, not a door)
+        if !matches!(text(s, "kind"), "castle" | "chapel") {
+            continue;
+        }
         let Some(fr) = s.get("front") else { continue };
         let (a, b) = (fr.get("a").and_then(|v| v.zahlen::<2>()).unwrap_or_default(), fr.get("b").and_then(|v| v.zahlen::<2>()).unwrap_or_default());
         let d = [b[0] - a[0], b[1] - a[1]];
@@ -1238,8 +1231,7 @@ fn ziele(bau: &mut Bau, f: &Feld, plan: &Daten, zeilen: &str, kanten0: usize, sc
             let (x, z) = (a[0] + d[0] * t, a[1] + d[1] * t);
             if f.bei(x, z).is_some() {
                 if let Some((px, pz)) = hinaus(x, z, n[0], n[1], 0.5, 12.0) {
-                    // (nothing stands there yet: a view, not a door)
-                    dazu(bau, if art == Zielart::Schloss { Zielart::Aussicht } else { Zielart::Aussicht }, px, pz, Vec3::new(x, 1.6, z), name);
+                    dazu(bau, Zielart::Aussicht, px, pz, Vec3::new(x, 1.6, z), text(s, "name"));
                 }
             }
         }

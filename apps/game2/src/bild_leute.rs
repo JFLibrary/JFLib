@@ -204,6 +204,13 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
     let haltung = if let Tun::Steht { haltung, .. } = m.tun { Some(haltung) } else { None };
     let (mut sitzt, mut redet) = (0.0, 0.0);
     match m.tun {
+        // (into the tram, out of it: a step at its side)
+        Tun::Heraus { .. } | Tun::Hinein { .. } if z.art == Zielart::Haltestelle => {
+            let d = (z.tuer - z.ort).normalize_or_zero();
+            ort += Vec3::new(d.x, 0.0, d.z) * (0.45 * (1.0 - sicht));
+            tempo = 0.6;
+            weg += 0.45 * if matches!(m.tun, Tun::Hinein { .. }) { 1.0 - sicht } else { sicht };
+        }
         Tun::Heraus { .. } | Tun::Hinein { .. } => {
             // up the steps into the door, or out of it
             let k = 1.0 - sicht;
@@ -233,6 +240,8 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
                 redet = glatt(t / 0.08).min(glatt((1.0 - t) / 0.08));
             }
         }
+        // (far from the focus it has a place on its way, no velocity)
+        Tun::Geht | Tun::Ab if !m.nah => tempo = m.wer.tempo,
         _ => {}
     }
     // a glance at the player who comes by: some look, whoever greets does

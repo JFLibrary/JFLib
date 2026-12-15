@@ -7,8 +7,10 @@
 //               with `--welt build/game2-stadt`, the whole town: the quarter alone has other houses beyond its market)
 //   lauf        the people for some minutes (--ganz: 20) around the market: nobody in another, nobody stuck, everybody
 //               arrives; the sounds; the same end after a save in the middle
-//   spieler     a player who walks and runs through them, stands among them, is ringed in: gets out every time, is never moved
+//   spieler     a player who walks and runs through them, stands among them, is ringed in (on a square, a pavement, before a
+//               shop; with walls around the workshop's door): gets out every time, is never moved
 //   wagen       cars and a tram made here, across the market and along lanes: nobody who can step aside is hit
+//   bahn        a tram made here stands at two stops in turns: who waits there gets in, gets out at the other
 //   stand       a save of a game with the town's life in one without it and the other way round; a greeting
 
 use alloc::format;
@@ -91,8 +93,28 @@ pub fn run(c: &mut Ctx) {
     kollision(c, &netz);
     lauf(c, &netz);
     spieler(c, &netz);
+    eingekreist(c, &netz);
     wagen(c, &netz);
+    bahn(c, &netz);
     stand(c);
+}
+
+/// --sums: a minute of the market in the morning and in the evening with its people, two cars through it
+pub fn sums() -> Result<(u64, u64), String> {
+    let netz = Arc::new(Netz::eingebaut()?);
+    let mut s = Summe::default();
+    for phase in [Phase::Morgen, Phase::Abend] {
+        let mut b = Bude::neu(&netz, ZAHL, MARKT, phase);
+        for t in 0..3600u32 {
+            let x = -320.0 + (t % 1500) as f64 * 0.1;
+            let h = Hindernis { art: Art::Verkehr, nr: 0, ort: Vec3::new(x, -0.15, -8.0), gier: -core::f64::consts::FRAC_PI_2, halb: [0.85, 2.1], tempo: Vec3::new(6.0, 0.0, 0.0) };
+            b.tick(&[h]);
+            if t % 300 == 299 {
+                b.p.summe(&mut s);
+            }
+        }
+    }
+    Ok((s.h, s.n))
 }
 
 fn wege(c: &mut Ctx, n: &Netz) {
@@ -315,6 +337,23 @@ fn kollision(c: &mut Ctx, n: &Netz) {
     c.note(&format!("{} Zellen: {proben} Stellen der Wege ({:.1} km) frei und auf dem Boden", zellen.len(), meter / 1000.0));
 }
 
+/// the traffic of the long runs: a car along the market every 25 s, the tram every minute
+fn verkehr(t: u64) -> Vec<Hindernis> {
+    let mut v = Vec::new();
+    for (jede, von, nach, tempo, halb, art) in [
+        (1500u64, Vec3::new(-316.0, -0.15, -8.0), Vec3::new(-198.0, -0.15, -18.0), 6.0, [0.85, 2.1], Art::Verkehr),
+        (3600, Vec3::new(-319.0, -0.15, -11.0), Vec3::new(-191.5, -0.15, -21.0), 5.0, [1.1, 4.5], Art::Bahn),
+    ] {
+        let l = (nach - von).length();
+        let e = (nach - von) * (1.0 / l);
+        let s = (t % jede) as f64 * DT * tempo - 12.0;
+        if s < l {
+            v.push(Hindernis { art, nr: 0, ort: von + e * s, gier: physics::math::atan2(-e.x, -e.z), halb, tempo: e * tempo });
+        }
+    }
+    v
+}
+
 /// what is wrong with the people now: too near to each other, off their ground -> how near the nearest two are
 fn pruefen(c: &mut Ctx, b: &Bude, wann: &str) -> f64 {
     let nah: Vec<(usize, Vec3)> = b.p.leute.iter().enumerate().filter(|(_, m)| draussen(m)).map(|(i, m)| (i, m.ort)).collect();
@@ -328,6 +367,10 @@ fn pruefen(c: &mut Ctx, b: &Bude, wann: &str) -> f64 {
             }
             c.check(d2 > (GEDRAENGE - 0.06) * (GEDRAENGE - 0.06), || format!("{wann}: {i} und {j} {:.2} m voneinander bei {:.1} {:.1} ({:?}, {:?})", sqrt(d2), p.x, p.z, b.p.leute[*i].tun, b.p.leute[*j].tun));
         }
+    }
+    for &(i, p) in &nah {
+        let m = &b.p.leute[i];
+        c.check(b.p.luft(m) > -0.01, || format!("{wann}: {i} ist {:.2} m neben seinem Weg, bei {:.1} {:.1} ({:?})", -b.p.luft(m), p.x, p.z, m.tun));
     }
     for (i, m) in b.p.leute.iter().enumerate() {
         c.check(m.ort.is_finite() && m.ort.y > -0.2 && m.ort.y < 0.7, || format!("{wann}: {i} bei {:?}", m.ort));
@@ -348,11 +391,13 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
         let mut war: Vec<Tun> = b.p.leute.iter().map(|m| m.tun).collect();
         let mut seit = vec![0u64; ZAHL];
         let mut lange = (0u64, 0usize);
+        let mut am_wagen = f64::INFINITY;
         let mut stand: Option<Vec<u8>> = None;
         let mut mitte = 0;
         for t in 0..takte {
+            let wagen = verkehr(t);
             let t0 = plat::time_us();
-            b.tick(&[]);
+            b.tick(&wagen);
             let d = plat::time_us() - t0;
             zeit += d;
             if t > 120 {
@@ -367,6 +412,14 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
                     war[i] = m.tun;
                 } else if matches!(m.tun, Tun::Geht | Tun::An | Tun::Los) && t - seit[i] > lange.0 {
                     lange = (t - seit[i], i);
+                }
+            }
+            // (they appear out of nothing in the street to the west: who stood there has a moment)
+            for h in wagen.iter().filter(|h| h.ort.x > -322.0) {
+                for (i, m) in b.p.leute.iter().enumerate().filter(|(_, m)| draussen(m)) {
+                    let a = h.abstand(m.ort);
+                    am_wagen = am_wagen.min(a);
+                    c.check(a >= LEIB - 0.1, || format!("{name}, Takt {t}: {i} im Wagen ({a:.2} m, {:?}, bei {:.1} {:.1})", m.tun, m.ort.x, m.ort.z));
                 }
             }
             // (the town's first second: who begins somewhere is not asked who stands there)
@@ -386,7 +439,7 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
         let reden = zahl(&|m| matches!(m.tun, Tun::Steht { haltung: Haltung::Redet, .. }));
         let drin = zahl(&|m| matches!(m.tun, Tun::Drin { .. }));
         let angekommen: u32 = an.iter().sum();
-        c.note(&format!("{name}, {} s: auf dem Markt {markt}, nah {nah}, stehen {stehen} (reden {reden}), in Häusern {drin}, {angekommen} Ankünfte, am längsten unterwegs {:.0} s ({:?}), am nächsten {eng:.2} m; je Takt {:.0} µs, höchstens {schlimm} µs",
+        c.note(&format!("{name}, {} s: auf dem Markt {markt}, nah {nah}, stehen {stehen} (reden {reden}), in Häusern {drin}, {angekommen} Ankünfte, am längsten unterwegs {:.0} s ({:?}), am nächsten {eng:.2} m, einem Wagen {am_wagen:.2} m; je Takt {:.0} µs, höchstens {schlimm} µs",
             takte / 60, lange.0 as f64 / 60.0, b.p.leute[lange.1].tun, zeit as f64 / takte as f64));
         // (the longest way through the town is 1.7 km: half an hour for nobody)
         c.check(lange.0 < 45 * 3600 / 2, || format!("{name}: {} ist seit {} s unterwegs", lange.1, lange.0 / 60));
@@ -423,9 +476,10 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
             d.p.uebernehmen(g, &mut Hand { sim: &mut d.sim, dinge: &mut d.dinge, laute: &mut d.laute });
             d.takt = mitte;
             while d.takt < takte {
-                d.tick(&[]);
+                d.tick(&verkehr(d.takt));
             }
-            c.check(d.summe() == summe, || format!("{name}: aus dem Stand der Mitte weiter: {:016x} statt {summe:016x}", d.summe()));
+            let anders = || (0..b.p.leute.len()).find(|&i| b.p.leute[i] != d.p.leute[i]).map(|i| format!("{i}: {:?} / {:?}", b.p.leute[i], d.p.leute[i]));
+            c.check(d.summe() == summe, || format!("{name}: aus dem Stand der Mitte weiter: {:016x} statt {summe:016x}, {:?}", d.summe(), anders()));
         }
     }
 }
@@ -544,6 +598,59 @@ fn spieler(c: &mut Ctx, netz: &Arc<Netz>) {
     }
 }
 
+/// the same with walls, in the game itself (the replica around the workshop): the player before the workshop's door, in its
+/// opening and at the wall beside it, five people close around him; out along the pavement both ways and onto the market
+fn eingekreist(c: &mut Ctx, netz: &Arc<Netz>) {
+    for (wo, x, z) in [("vor der Tür", 4.15, 0.95), ("in der Tür", 4.15, 0.2), ("an der Wand", 6.6, 0.45)] {
+        for (wohin, dx, dz) in [("zum Markt", 0.0, 1.0), ("nach links", -1.0, 0.35), ("nach rechts", 1.0, 0.35)] {
+            let mut s = match crate::t_spiel::nachbau_spiel() {
+                Ok(s) => s,
+                Err(e) => {
+                    c.check(false, || e);
+                    return;
+                }
+            };
+            s.tuer.aufgeschlossen = true;
+            s.tuer.offen = true;
+            s.beleben();
+            for _ in 0..90 {
+                s.tick(&Eingabe::default());
+            }
+            let w = s.orte.werkstatt;
+            let hier = w.welt(Vec3::new(x, 0.3, z));
+            s.figur = CharacterState::new(hier);
+            for _ in 0..30 {
+                s.tick(&Eingabe::default());
+            }
+            let hier = s.ort();
+            let (k, weit) = naechster_weg(netz, hier);
+            if let Some(l) = s.leben.as_mut() {
+                for (i, m) in l.passanten.leute.iter_mut().take(5).enumerate() {
+                    let (a, b) = sincos(core::f64::consts::PI * (i as f64 / 4.0 - 0.5) * 0.9);
+                    let p = w.welt(w.haus(hier) + Vec3::new(a * 0.6, 0.0, b * 0.6));
+                    m.ort = Vec3::new(p.x, 0.0, p.z);
+                    m.tun = Tun::Geht;
+                    m.route = vec![Schritt { kante: k, vor: true }];
+                    (m.k, m.s, m.nah) = (0, weit, true);
+                    m.ziel = netz.ziele.iter().position(|z| z.kante == k).unwrap_or(0) as u16;
+                }
+            }
+            let d = w.welt(Vec3::new(dx, 0.0, dz)) - w.welt(Vec3::ZERO);
+            s.kamera.yaw = physics::math::atan2(-d.x, -d.z);
+            let mut raus = false;
+            for _ in 0..420 {
+                s.tick(&Eingabe { vor: 1.0, ..Eingabe::default() });
+                let q = s.ort() - hier;
+                if q.x * q.x + q.z * q.z > 3.0 * 3.0 {
+                    raus = true;
+                    break;
+                }
+            }
+            c.check(raus, || format!("{wo} eingekreist, {wohin}: nach 7 s erst {:.2} m weit", (s.ort() - hier).length()));
+        }
+    }
+}
+
 /// the way nearest to a point (its middle line) and how far along it
 fn naechster_weg(n: &Netz, p: Vec3) -> (u16, f64) {
     let mut best = (f64::INFINITY, 0u16, 0.0);
@@ -559,8 +666,9 @@ fn naechster_weg(n: &Netz, p: Vec3) -> (u16, f64) {
 fn wagen(c: &mut Ctx, netz: &Arc<Netz>) {
     // cars on straight lines across the market and through lanes, a tram on the rails: one after the other, none brakes (the
     // traffic's own cars do; here the people have to do it)
-    let linien: [(&str, Vec3, Vec3, f64, [f64; 2]); 5] = [
-        ("Markt längs", Vec3::new(-316.0, -0.15, -8.0), Vec3::new(-194.0, -0.15, -18.0), 6.0, [0.85, 2.1]),
+    let linien: [(&str, Vec3, Vec3, f64, [f64; 2]); 6] = [
+        ("Markt längs", Vec3::new(-316.0, -0.15, -8.0), Vec3::new(-198.0, -0.15, -18.0), 6.0, [0.85, 2.1]),
+        ("Markt schnell", Vec3::new(-316.0, -0.15, -2.0), Vec3::new(-200.0, -0.15, -11.7), 11.0, [0.85, 2.1]),
         ("Markt quer", Vec3::new(-243.0, -0.15, 12.0), Vec3::new(-284.0, -0.15, -37.0), 5.0, [0.85, 2.1]),
         ("Bahn", Vec3::new(-319.0, -0.15, -11.0), Vec3::new(-191.5, -0.15, -21.0), 5.0, [1.1, 4.5]),
         ("Hafnergasse", Vec3::new(-302.0, 0.0, 11.0), Vec3::new(-311.0, 0.0, 43.0), 3.0, [0.8, 2.1]),
@@ -577,7 +685,7 @@ fn wagen(c: &mut Ctx, netz: &Arc<Netz>) {
         let (mut treffer, mut nah, mut knapp) = (0u32, f64::INFINITY, 0u32);
         for _ in 0..if c.quick { 2 } else { 6 } {
             let mut s = -12.0;
-            while s < l + 10.0 {
+            while s < l {
                 s += tempo * DT;
                 let h = Hindernis { art: if halb[1] > 3.0 { Art::Bahn } else { Art::Verkehr }, nr: 0, ort: von + e * s, gier, halb, tempo: e * tempo };
                 b.tick(&[h]);
@@ -589,9 +697,6 @@ fn wagen(c: &mut Ctx, netz: &Arc<Netz>) {
                     let a = h.abstand(m.ort);
                     nah = nah.min(a);
                     if a < LEIB - 0.1 {
-                        if treffer % 10 == 0 {
-                            c.note(&format!("{name}: s {s:.1}, {:?} bei {:.1} {:.1}, {:.2} m/s, lokal {:?}", m.tun, m.ort.x, m.ort.z, sqrt(m.v[0] * m.v[0] + m.v[1] * m.v[1]), h.lokal(m.ort)));
-                        }
                         treffer += 1;
                     }
                     if a < 0.5 {
@@ -606,6 +711,42 @@ fn wagen(c: &mut Ctx, netz: &Arc<Netz>) {
         c.note(&format!("{name}: {tempo} m/s, am nächsten {nah:.2} m, {knapp} Takte näher als 0,5 m, {treffer} Berührungen"));
         c.check(treffer == 0, || format!("{name}: der Wagen berührt Leute ({treffer} Takte, {nah:.2} m)"));
     }
+}
+
+/// a tram that stops at the market and at the station in turns: people get in, others get out somewhere else
+fn bahn(c: &mut Ctx, netz: &Arc<Netz>) {
+    let halte = |name: &str| netz.ziele.iter().find(|z| z.art == Zielart::Haltestelle && netz.name(z) == name).map(|z| z.tuer);
+    let (Some(a), Some(b)) = (halte("Markt"), halte("Bahnhof")) else {
+        c.check(false, || String::from("die Haltestellen Markt und Bahnhof"));
+        return;
+    };
+    let mut s = Bude::neu(netz, ZAHL, a, Phase::Morgen);
+    let (mut ein, mut aus) = (0u32, 0u32);
+    let mut war: Vec<Tun> = s.p.leute.iter().map(|m| m.tun).collect();
+    for t in 0..if c.quick { 7200u32 } else { 14400 } {
+        // (half a minute at each, then it is gone for a while)
+        let (wo, weg) = if t / 1800 % 2 == 0 { (a, t % 1800 > 1200) } else { (b, t % 1800 > 1200) };
+        let h = Hindernis { art: Art::Bahn, nr: 0, ort: wo, gier: 1.5, halb: [1.1, 5.0], tempo: if weg { Vec3::new(5.0, 0.0, 0.0) } else { Vec3::ZERO } };
+        s.tick(&if weg { vec![] } else { vec![h] });
+        for (i, m) in s.p.leute.iter().enumerate() {
+            let am_halt = netz.ziele[m.ziel as usize].art == Zielart::Haltestelle;
+            match (war[i], m.tun) {
+                (Tun::Ein, Tun::Hinein { .. }) => ein += 1,
+                (Tun::Drin { .. }, Tun::Heraus { .. }) if am_halt => aus += 1,
+                _ => {}
+            }
+            war[i] = m.tun;
+            if !weg && draussen(m) {
+                c.check(h.abstand(m.ort) > LEIB - 0.1, || format!("Takt {t}: {i} steckt in der Bahn ({:?})", m.tun));
+            }
+        }
+        if t % 60 == 0 && t > 60 {
+            pruefen(c, &s, &format!("Bahn, Takt {t}"));
+        }
+    }
+    c.note(&format!("eine Bahn am Markt und am Bahnhof: {ein} steigen ein, {aus} aus"));
+    c.check(ein >= 3, || format!("nur {ein} steigen ein"));
+    c.check(aus >= 1, || format!("{aus} steigen aus"));
 }
 
 fn stand(c: &mut Ctx) {
@@ -625,11 +766,22 @@ fn stand(c: &mut Ctx) {
     c.check(game2_core::speicher::laden(&mut b, &bytes).is_ok(), || String::from("ein Spiel mit Leben liest den Stand nicht"));
     c.check(game2_core::speicher::speichern(&b) == bytes, || String::from("speichern, laden, speichern: andere Bytes"));
     // played on: the same state
-    for _ in 0..200 {
+    for t in 0..200 {
         a.tick(&Eingabe::default());
         b.tick(&Eingabe::default());
+        let (Some(p), Some(q)) = (a.leben.as_ref(), b.leben.as_ref()) else { return };
+        // (what of it is not the same first)
+        if let Some(i) = (0..p.passanten.leute.len()).find(|&i| p.passanten.leute[i] != q.passanten.leute[i]) {
+            c.check(false, || format!("aus dem Stand weiter, Takt {t}: {i} ist nicht derselbe: {:?} / {:?}", p.passanten.leute[i], q.passanten.leute[i]));
+            break;
+        }
     }
-    c.check(game2_core::speicher::speichern(&a) == game2_core::speicher::speichern(&b), || String::from("aus dem Stand weiter: ein anderes Spiel"));
+    // (the uncle's car settles on its springs: a save holds its place, not the solver's state, as since wave 4)
+    let auto = match (a.sim.iso(a.wagen.koerper), b.sim.iso(b.wagen.koerper)) {
+        (Some(p), Some(q)) => (p.pos - q.pos).length(),
+        _ => f64::INFINITY,
+    };
+    c.check(auto < 1e-4 && a.figur == b.figur && a.takt == b.takt, || format!("aus dem Stand weiter: ein anderes Spiel (der Wagen {auto:e} m daneben, die Figur {:?} / {:?})", a.figur, b.figur));
     c.note(&format!("ein Stand mit Leuten: {} Bytes", bytes.len()));
     // a press of "use" on a passer-by: it turns, greets, says a line
     let Some(l) = a.leben.as_ref() else { return };

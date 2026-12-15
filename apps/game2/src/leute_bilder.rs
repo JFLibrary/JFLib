@@ -123,7 +123,7 @@ fn bilder(dir: &str) -> Result<(), String> {
         hin(&mut st, mitte)?;
         for (name, gier) in [("leute_vorn", pi), ("leute_seite", pi * 0.5), ("leute_hinten", 0.0)] {
             let l = ARTEN.iter().enumerate().map(|(i, a)| reihe(*a, i, i as f64 * 0.95 - 3.3, 0.0, gier, ruhig(0.0), 1000 + i as u32 * 77)).collect();
-            schuss(&mut st, dir, name, mitte + Vec3::new(0.0, 1.25, 7.2), mitte + Vec3::new(0.0, 0.92, 0.0), 30.0, Tageszeit::Morgen, Some(l))?;
+            schuss(&mut st, dir, name, mitte + Vec3::new(0.0, 1.25, 8.3), mitte + Vec3::new(0.0, 0.92, 0.0), 30.0, Tageszeit::Morgen, Some(l))?;
         }
         for (i, a) in ARTEN.iter().enumerate() {
             let k = if a.kind() { 1.18 } else if a.frau() { 1.53 } else { 1.64 };
@@ -132,15 +132,15 @@ fn bilder(dir: &str) -> Result<(), String> {
         }
         // twenty looks: no two neighbours the same
         let l = (0..24).map(|i| reihe(ARTEN[i % 8], i, (i % 12) as f64 * 0.85 - 4.7, if i < 12 { 0.0 } else { 1.3 }, pi, ruhig(i as f64), 4000 + i as u32 * 131)).collect();
-        schuss(&mut st, dir, "leute_farben", mitte + Vec3::new(0.0, 2.6, 8.6), mitte + Vec3::new(0.0, 0.75, 0.5), 34.0, Tageszeit::Morgen, Some(l))?;
+        schuss(&mut st, dir, "leute_farben", mitte + Vec3::new(0.0, 2.6, 10.4), mitte + Vec3::new(0.0, 0.75, 0.5), 34.0, Tageszeit::Morgen, Some(l))?;
     }
     if will("gang") {
         hin(&mut st, mitte)?;
         for (art, name, runde, tempo) in [(Art::Arbeiter, "gang_mann", 1.45, 1.3), (Art::Dame, "gang_rock", 1.12 * 0.931, 1.15), (Art::Junge, "gang_kind", 1.45 * 0.702, 1.3), (Art::Alter, "gang_alt", 0.92 * 0.957, 0.8)] {
             let l = (0..8).map(|i| reihe(art, i, i as f64 * 0.95 - 3.3, 0.0, pi * 0.5, Geste { tempo, weg: runde * i as f64 / 8.0, ..ruhig(0.0) }, 1077)).collect();
-            schuss(&mut st, dir, name, mitte + Vec3::new(0.0, 1.0, 7.2), mitte + Vec3::new(0.0, 0.82, 0.0), 30.0, Tageszeit::Morgen, Some(l))?;
+            schuss(&mut st, dir, name, mitte + Vec3::new(0.0, 1.0, 8.3), mitte + Vec3::new(0.0, 0.82, 0.0), 30.0, Tageszeit::Morgen, Some(l))?;
             let l = (0..8).map(|i| reihe(art, i, i as f64 * 0.95 - 3.3, 0.0, pi, Geste { tempo, weg: runde * i as f64 / 8.0, ..ruhig(0.0) }, 1077)).collect();
-            schuss(&mut st, dir, &format!("{name}_vorn"), mitte + Vec3::new(0.0, 1.0, 7.2), mitte + Vec3::new(0.0, 0.82, 0.0), 30.0, Tageszeit::Morgen, Some(l))?;
+            schuss(&mut st, dir, &format!("{name}_vorn"), mitte + Vec3::new(0.0, 1.0, 8.3), mitte + Vec3::new(0.0, 0.82, 0.0), 30.0, Tageszeit::Morgen, Some(l))?;
         }
     }
     if will("gesten") {
@@ -157,7 +157,7 @@ fn bilder(dir: &str) -> Result<(), String> {
         ];
         for (name, gier) in [("gesten_vorn", pi), ("gesten_seite", pi * 0.5)] {
             let l = g.iter().enumerate().map(|(i, (a, g))| reihe(*a, i, i as f64 * 0.95 - 3.3, 0.0, gier, *g, 1000 + i as u32 * 77)).collect();
-            schuss(&mut st, dir, name, mitte + Vec3::new(0.0, 1.25, 7.2), mitte + Vec3::new(0.0, 0.92, 0.0), 30.0, Tageszeit::Morgen, Some(l))?;
+            schuss(&mut st, dir, name, mitte + Vec3::new(0.0, 1.25, 8.3), mitte + Vec3::new(0.0, 0.92, 0.0), 30.0, Tageszeit::Morgen, Some(l))?;
         }
         // on the bench of the market (its places to go to say where one sits)
         let netz = st.s.leben.as_ref().map(|l| l.passanten.netz.clone()).ok_or("kein Leben")?;
