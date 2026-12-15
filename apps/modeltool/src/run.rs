@@ -396,6 +396,11 @@ pub fn run_rules_all(file: &str, src: &str, loader: &mut dyn FnMut(&str) -> Resu
 
 /// run_script; `prof`: the host counts its calls by name (Run::prof, for --bench)
 pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loader: &mut dyn FnMut(&str) -> Result<String, String>, prof: bool) -> Run {
+    run_script_given(file, src, params, loader, prof, &[])
+}
+
+/// (GAME2 before wave 5, S33) run_script_with the data model.read_data gives: (name, JSON)
+pub fn run_script_given(file: &str, src: &str, params: &[(String, String)], loader: &mut dyn FnMut(&str) -> Result<String, String>, prof: bool, given: &[(String, String)]) -> Run {
     let t0 = plat::time_us();
     let mut run = Run {
         file: String::from(file),
@@ -461,6 +466,7 @@ pub fn run_script_with(file: &str, src: &str, params: &[(String, String)], loade
         loader(path)
     };
     let mut host = ModelHost::new(&api, &mut guarded);
+    host.given = given;
     if prof {
         host.prof = Some(host::Prof::default());
     }

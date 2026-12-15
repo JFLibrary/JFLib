@@ -187,7 +187,8 @@ pub fn pflanzen() -> (u64, u64) {
 }
 
 /// (GAME2 wave 3b) the third line: the market quarter of the town built from its scripts (every part's bits and material,
-/// the checks of the whole model; the fit check is the group stadt's), the same on every target
+/// the checks of the whole model; the fit check is the group stadt's), the same on every target.  Like the other lines it holds
+/// what the script's run cost (fuel): scripts written differently that build the same model give another number
 pub fn stadt() -> (u64, u64) {
     let mut h = Hash { h: Fnv::new(), n: 0 };
     let (name, src) = crate::stadt::SCENE;

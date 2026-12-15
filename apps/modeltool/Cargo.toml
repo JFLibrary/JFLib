@@ -40,6 +40,8 @@ text.workspace = true
 text_shape.workspace = true
 gfx.workspace = true
 crypto.workspace = true
+# (GAME2 before wave 5, S33) the files between the stages of a bake (geodatei.rs)
+compress.workspace = true
 agent_core.workspace = true
 # JFScript lives in its own repository and comes by git, as for editortest (docs/GAME.md, E7); the root
 # Cargo.toml takes its jflib-agent-core from this workspace ([patch.crates-io])

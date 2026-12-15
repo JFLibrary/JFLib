@@ -23,6 +23,7 @@ build/win/modeltool.exe --checksum                                     # the det
 build/win/modeltool.exe --checksum-parts                               # its style sample line step by step
 build/win/modeltool.exe --examples apps/modeltool/examples/out         # the examples' pictures and reports
 build/release/win/modeltool.exe --bench apps/modeltool/examples/siedlung.jfs --runs 7   # JFScript's speed target
+build/win/modeltool.exe SCRIPT.jfs --lauf --profil                     # (game 2) where a script's time goes, by function
 ```
 
 `--bench` is the measurement of JFScript's speed target for modeltool (G6 of JFScript's direction paper, stage
@@ -349,6 +350,12 @@ builds by hand, Ctrl+Q ends.
 | `src/fit.rs`, `src/fitgeom.rs` | (game 2) the fit check: pieces, rules, contacts, depths, hidden and floating pieces, free ends, openings, the report; the trees, distances and samples under it |
 | `src/fitrun.rs`, `src/fitsheet.rs` | (game 2) `--pruefen` and `--regeln`; the inspection sheet |
 | `src/gruppen.rs`, `src/umgebung.rs`, `src/stufenmass.rs`, `src/selftest_stufen.rs` | (game 2) levels of detail: making and measuring them; what stands around a mesh in its cell (surfaces in one plane, who is in front); a baked world's levels measured and made again; their checks (group `stufen`) |
+| `src/again.rs` | (game 2 before wave 5) the bevels and Boolean operations of a run by what they were made of: the same one again is a copy |
+| `src/geo.rs`, `src/geotex.rs`, `src/zellstufe.rs`, `src/weltbau.rs` | (game 2 before wave 5) the stages of a bake, each a command of its own: `--lauf`, `--texturen`, `--zellteil`, `--fuegen` |
+| `src/geodatei.rs`, `src/texkern.rs`, `src/texquelle.rs`, `src/farbe.rs`, `src/bild.rs` | (game 2 before wave 5) the files between the stages (a run's geometry `.geo`, a texture's levels), where a bake's textures come from, colours and PNGs without a renderer |
+| `src/zellkern.rs`, `src/stufenkern.rs` | (game 2 before wave 5) the bake of a scene into cells and the levels of one mesh, without scripts, renderer and encoder (until then in cellbake.rs and gruppen.rs) |
+| `src/kennung.rs`, `build.rs` | (game 2 before wave 5) the marks of the stages (`--stufen-kennung`): a hash over every source a stage's code can reach |
+| `tests/vorrat.uis`, `src/selftest_vorrat.rs` | (game 2 before wave 5) the stages' tests (group `vorrat`) |
 | `src/json.rs` | the report's JSON |
 | `src/selftest.rs`, `src/selftest_csg.rs`, `src/refs.rs` | the checks of `--check` (the Boolean operations and bevels in their own file) and their independent references |
 | `src/checksum.rs` | the determinism harness |
@@ -563,6 +570,44 @@ modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind
 |---|---|
 | `src/host.rs` (`steps_map`), `src/selftest_stadt.rs` (`transform_steps`) | (game 2 before wave 5) `m.transform`: several maps in one step; its checks |
 
+## Der Vorrat (game 2 before wave 5, S33)
+
+```sh
+modeltool SCRIPT.jfs --lauf --geo F.geo [--param N=W] [--daten NAME=FILE.json] [--daten-nach DIR] [--gelesen FILE] [--profil]
+modeltool --texturen --tex 1024 --bc7 normal --textur DIR/t=KEY [--textur ...]          # generated textures, once each
+modeltool --zellteil PIECE --geo F.geo [--geo-umgebung U.geo] --texturliste FILE --eine-zelle X,Z [--stufen ...]   # a cell
+modeltool --zellen WORLD --fuegen LIST [--stand STATE] [--summe]                          # the world from its pieces
+modeltool --stufen-kennung [--mit-quellen]                                                # what each stage's results hang on
+```
+
+A bake in one run (`--zellen OUT [--anhaengen]`, below) runs the script, makes its textures, bakes the cell and adds it to the
+world. The stages do the same one by one with files between them, so that a tool can keep each result and make again only what
+changed (apps/game2/tools/welt.py; the world's files are the same bytes either way, which the group `vorrat` checks):
+
+- **The script's run** (`--lauf`): what it built as one file (`.geo`: parts with their meshes, materials with the generator's key
+  of their texture, not its texels; LZ4). A run has no clock, no random numbers of the system and no other way to a file than
+  `import` and `model.read_data`; `--gelesen` writes down every file it read with its SHA-256 (line ends as LF). So a run
+  whose script, modules, data and parameters are the same, with a program of the same mark, would give the same file.
+- **Data between runs**: `model.write_data(name, value)` gives numbers, texts, lists and maps to another run as JSON,
+  `model.read_data(name)` takes them (`--daten NAME=FILE`). Game 2's town uses it to read its plan in one run for all cells
+  (`content/welt/planen.jfs`), so that a cell's run depends on its own order alone and not on the whole plan.
+- **A texture** (`--texturen`) by the generator's key, made once for the world: before, each cell's run generated its textures anew
+  (the town: 10 000 times a texture for 121 different ones, four fifths of the time its scripts took).
+- **A piece** (`--zellteil`): the cell's files, its materials and textures numbered as if it were alone.
+- **The world** (`--fuegen`): the pieces of the list in its order. Materials and textures get the numbers they would have got had
+  the cells been appended one run after the other (`game::cellfile::renumber_materials` writes them into the finished cell files).
+  Files are written beside and renamed, only where they differ; files no piece has are removed; `--stand` writes the world's state
+  for a running game last (`game::worldstate`).
+- **The mark of a stage** (`--stufen-kennung`, build.rs): a hash over every source file its code can reach, over the crates
+  these name with all their files, JFScript and the other foreign crates by their entry in Cargo.lock, and the compiler's version. A
+  change of the cells' baking code gives the stage of the cells another mark and leaves the scripts' alone. What is left out of a
+  mark is listed in build.rs with its reason; a name of main.rs that a stage uses and the list does not know stops the build.
+
+**Where a script's time goes** (`--profil`): in a dense cell of the town 22 of 46 s were 30 000 `mesh.bevel`, 7 s 5 200
+`geom.difference`, and most of them made the same body again (a window's frame, sill, moulding). A run now keeps them by what they
+were made of (`src/again.rs`; found by the whole input, not its hash alone), and a bevel itself takes less (lib/geom: a corner's
+coordinates in pairs of f64 where that decides the last bit, faces that are not cut moved instead of copied). The same bits.
+
 ## The whole town as one world (game 2 before wave 5, S22)
 
 ```sh
@@ -612,4 +657,5 @@ modeltool --zellen OUT --zeigen DIR --flug X,Y,Z:X,Y,Z --laden 260,380 --bilder 
 
 | File | What it is |
 |---|---|
-| `apps/game2/content/welt/zelle.jfs`, `umgebung.jfs` | (game 2 before wave 5) a cell of the town to bake, its neighbours' ground for the edges |
+| `apps/game2/content/welt/zelle.jfs`, `umgebung.jfs` | (game 2 before wave 5) a cell of the town to bake, its neighbours' ground for the edges; (S33) from their orders, or read from the plan when run by hand |
+| `apps/game2/content/welt/planen.jfs` | (game 2 before wave 5, S33) the orders of all cells, the only one that reads the plan |

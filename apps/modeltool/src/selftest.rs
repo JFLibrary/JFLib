@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen", "vorrat"];
 /// (follow-up of wave 4b) groups that run only when named: minutes long
 pub const EXTRA: &[&str] = &["pflanzen_samen", "stufen"];
 
@@ -114,6 +114,9 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "pflanzen_samen" => crate::selftest_pflanzen::pflanzen_samen(&mut c),
             #[cfg(not(target_arch = "wasm32"))]
             "stufen" => crate::selftest_stufen::stufen(&mut c),
+            // (GAME2 before wave 5, S33) the stages of a bake against the bake in one run (not in the browser, as zellen)
+            #[cfg(not(target_arch = "wasm32"))]
+            "vorrat" => crate::selftest_vorrat::vorrat(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -1019,8 +1022,8 @@ fn script(c: &mut Ctx) {
     // (S3: 65 with 82 forms; GAME2 wave 2c: 50 more with 54 forms, the cage, the skeleton, model.skin/pose/camera/sun/surface,
     // geom.along, profile.ellipse, four methods of a mesh; GAME2 quality round: model.allow, exempt, expect_fit; round 2:
     // model.expect_motion, motion_pose, joint_range, motion_allow; GAME2 lettering: geom.text, text_size, region; GAME2 wave
-    // 4b: m.normals_from, m.closest; before wave 5: m.transform)
-    c.check(sigs.len() == 128 && forms == 149, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    // 4b: m.normals_from, m.closest; before wave 5: m.transform, S33: model.write_data, read_data)
+    c.check(sigs.len() == 130 && forms == 151, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");

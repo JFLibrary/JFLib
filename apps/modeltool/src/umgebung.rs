@@ -134,7 +134,7 @@ pub fn trennen(data: &mut CellData, u: &Arc<Umgebung>) -> Getrennt {
     let mut gross: Vec<Gross> = Vec::new();
     let mut erste = 0u32;
     for i in data.instances.iter().filter(|i| steht(i)) {
-        let Some(m) = data.meshes.get(i.mesh as usize).and_then(crate::stufenmass::cell_mesh) else { continue };
+        let Some(m) = data.meshes.get(i.mesh as usize).and_then(crate::stufenkern::cell_mesh) else { continue };
         let teile = geom::simplify::pieces(&m);
         for (k, p) in teile.iter().enumerate() {
             for &t in &p.triangles {

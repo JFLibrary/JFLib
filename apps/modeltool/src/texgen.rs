@@ -90,6 +90,38 @@ impl TexSpec {
             self.count
         )
     }
+
+    /// (GAME2 before wave 5, S33) the texture of a key (None: not one key() writes)
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn parse(key: &str) -> Option<TexSpec> {
+        let w: Vec<&str> = key.split(' ').collect();
+        if w.len() != 10 || w[0] != "tex1" {
+            return None;
+        }
+        let f = |s: &str| u64::from_str_radix(s, 16).ok().map(f64::from_bits);
+        let c = |s: &str| -> Option<Option<[f64; 3]>> {
+            match s {
+                "-" => Some(None),
+                _ if s.len() == 48 && s.is_ascii() => Some(Some([f(&s[..16])?, f(&s[16..32])?, f(&s[32..])?])),
+                _ => None,
+            }
+        };
+        if w[6].len() != 32 || !w[6].is_ascii() {
+            return None;
+        }
+        let spec = TexSpec {
+            kind: String::from(w[1]),
+            color: c(w[2])?,
+            color2: c(w[3])?,
+            seed: w[4].parse().ok()?,
+            wear: f(w[5])?,
+            tile: [f(&w[6][..16])?, f(&w[6][16..])?],
+            relief: f(w[7])?,
+            roughness: if w[8] == "-" { None } else { Some(f(w[8])?) },
+            count: w[9].parse().ok()?,
+        };
+        (spec.key() == key).then_some(spec)
+    }
 }
 
 /// the metres a kind's texture covers by default

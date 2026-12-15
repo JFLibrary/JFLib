@@ -36,6 +36,7 @@ use alloc::vec::Vec;
 
 use geom::{Affine, Axis, Mesh, Solid, Vec3};
 use script::api::{Api, GlobalKind, Sig, Type};
+use crate::again::{Again, Key, Made};
 use script::{Cx, Fail, Host, Object, Operator, Position, Value, Vm};
 
 /// (GAME2 wave 2c) cages, skeletons, skins, poses, cameras, textured materials
@@ -173,6 +174,8 @@ pub fn api() -> Api {
         .func("model.pose(skeleton: skeleton, rotations: map, root?: vec | list): nil", "eine Pose für die Bilder: {knochen: [x, y, z]} Grad um die Achsen der Figur relativ zum Elternknochen (erst x, dann y, dann z), oder {knochen: {aim: Richtung, twist: Grad}}: der Knochen zeigt in diese Richtung der Figur; root verschiebt die Wurzel")
         .func("model.camera(name: str, eye: vec | list, target: vec | list, fov: float = 40, width: int = 1600, height: int = 1000): nil", "eine Kamera der Schaubilder (--beauty): von eye auf target, fov Grad senkrecht")
         .func("model.sun(direction: vec | list, strength: float = 1, sky: float = 1): nil", "die Sonne der Schaubilder (zur Sonne hin), ihre Stärke und die des Himmelslichts")
+        .func("model.write_data(name: str, value: any): nil", "Daten des Laufs für einen anderen: value (Zahlen, Texte, Listen, Maps) als JSON unter name (a-z, 0-9, _, -); modeltool --lauf --daten-nach ORDNER schreibt sie als ORDNER/name.json")
+        .func("model.read_data(name: str): any", "die Daten, die der Lauf mit --daten name=DATEI bekam (JSON, wie model.write_data sie schreibt)")
         .func("model.surface(parts: list<str>): nil", "diese Teile sind zusammen eine geschlossene Fläche (ein Körper, nach Kleidung geteilt): die Prüfungen nehmen sie verschweißt als ein Teil")
         // (GAME2 quality round) the fit check (fit.rs): what is meant, and the check as a rule of the model
         .func("model.allow(a: str | list<str>, b: str | list<str>, depth?: float): nil", "Passung: Stücke der Teile a und b dürfen ineinander stecken, bis depth Meter tief (ohne depth beliebig tief: Balken im Putz, Ziegel aufeinander); Namen mit * als Platzhalter, @name für ein Material; a und b dürfen gleich sein (die Stücke eines Teils untereinander)")
@@ -344,6 +347,8 @@ pub struct Model {
     pub light: Option<LightDef>,
     /// (GAME2 wave 2c) parts that are one closed surface together (a body split by garments): checked welded
     pub surfaces: Vec<Vec<String>>,
+    /// (GAME2 before wave 5, S33) model.write_data: (name, JSON)
+    pub data: Vec<(String, String)>,
 }
 
 /// (--bench, bench.rs) what the host did in a run: its functions and the methods of a mesh or a vec by name with
@@ -379,6 +384,8 @@ pub struct ModelHost<'a> {
     live: Vec<bool>,
     /// the convex cells of a mesh made by a Boolean operation (moved with it), by mesh id
     solids: Vec<Option<Rc<Solid>>>,
+    /// (GAME2 before wave 5, S33) the bevels and Boolean operations made so far, by what they were made of
+    again: Again,
     /// the ids Host::drop gave back, used again last in, first out
     free: Vec<usize>,
     /// the triangles of every mesh made so far (ARENA_TRIANGLES); (GAME2 before wave 5) read by the run's report
@@ -412,6 +419,8 @@ pub struct ModelHost<'a> {
     tags: Vec<String>,
     /// (GAME2 lettering) the fonts of geom.text, opened when first used
     fonts: lettering::Fonts,
+    /// (GAME2 before wave 5, S33) what model.read_data gives: (name, JSON)
+    pub given: &'a [(String, String)],
 }
 
 impl<'a> ModelHost<'a> {
@@ -421,6 +430,7 @@ impl<'a> ModelHost<'a> {
             meshes: Vec::new(),
             live: Vec::new(),
             solids: Vec::new(),
+            again: Again::default(),
             free: Vec::new(),
             arena: 0,
             made: 0,
@@ -443,6 +453,7 @@ impl<'a> ModelHost<'a> {
             skels: Vec::new(),
             tags: Vec::new(),
             fonts: lettering::Fonts::default(),
+            given: &[],
         }
     }
 
@@ -636,6 +647,11 @@ pub fn api_text() -> String {
     s.push_str(&PALETTE.iter().map(|p| p.0).collect::<Vec<_>>().join(", "));
     s.push('\n');
     s
+}
+
+/// (S33) a name of model.write_data: it becomes a file's
+pub fn data_name_ok(n: &str) -> bool {
+    !n.is_empty() && n.len() <= 60 && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
 /// "haus.jfs:71" (the line alone when the file is not known)
@@ -1253,6 +1269,19 @@ impl ModelHost<'_> {
             return Err(throw(cx, name, &format!("braucht mindestens {} Meshes", least)));
         }
         let ids = self.mesh_items(cx, name, args)?;
+        // ((GAME2 before wave 5, S33) the same bodies the same way again: what they gave the first time)
+        let op = match f {
+            "union" => 1,
+            "difference" => 2,
+            _ => 3,
+        };
+        let key = ids.iter().all(|&i| self.solids[i].is_none()).then(|| Key::of(&[op], ids.iter().map(|&i| &self.meshes[i])));
+        if let Some(b) = key.as_ref().and_then(|q| self.again.get(q)) {
+            cx.spend(b.cost)?;
+            return self.handle_with(cx, name, (*b.mesh).clone(), Some(b.solid.clone()));
+        }
+        // (what solid_of takes for each)
+        let mut cost: u64 = ids.iter().map(|&i| 1 + self.meshes[i].triangle_count() as u64 / 16).sum();
         let mut acc = (*self.solid_of(cx, name, ids[0], "Teil 1")?).clone();
         for (k, &id) in ids.iter().enumerate().skip(1) {
             let o = self.solid_of(cx, name, id, &format!("Teil {}", k + 1))?;
@@ -1265,13 +1294,21 @@ impl ModelHost<'_> {
                 Ok(s) => s,
                 Err(e) => return Err(throw(cx, name, e.message())),
             };
-            cx.spend(1 + acc.cell_count() as u64 * 4)?;
+            let c = 1 + acc.cell_count() as u64 * 4;
+            cx.spend(c)?;
+            cost += c;
         }
         if acc.is_empty() {
             return Err(throw(cx, name, "das Ergebnis ist leer (nichts übrig)"));
         }
         match acc.to_mesh(geom::DEFAULT_SMOOTH_DEG) {
-            Ok(m) => self.handle_with(cx, name, m, Some(Rc::new(acc))),
+            Ok(m) => {
+                let s = Rc::new(acc);
+                if let Some(q) = key {
+                    self.again.put(q, Made { cost, solid: s.clone(), mesh: Rc::new(m.clone()) });
+                }
+                self.handle_with(cx, name, m, Some(s))
+            }
             Err(e) => Err(throw(cx, name, e.message())),
         }
     }
@@ -1399,10 +1436,24 @@ impl ModelHost<'_> {
                         }
                     },
                 };
+                // ((GAME2 before wave 5, S33) the same body bevelled the same way again: what it gave the first time)
+                let how = [0, r.to_bits(), k as u64, only.map_or(0, |a| 1 + a as u64)];
+                let key = self.solids[id].is_none().then(|| Key::of(&how, core::iter::once(&self.meshes[id])));
+                if let Some(b) = key.as_ref().and_then(|q| self.again.get(q)) {
+                    cx.spend(b.cost)?;
+                    return self.handle_with(cx, name, (*b.mesh).clone(), Some(b.solid.clone()));
+                }
                 let solid = self.solid_of(cx, name, id, "das Mesh")?;
-                cx.spend(1 + (k * k) as u64 * solid.plane_count() as u64 / 4)?;
+                let cost = 1 + (k * k) as u64 * solid.plane_count() as u64 / 4;
+                cx.spend(cost)?;
                 return match solid.bevel(r, k, only) {
-                    Ok((s, m)) => self.handle_with(cx, name, m, Some(Rc::new(s))),
+                    Ok((s, m)) => {
+                        let s = Rc::new(s);
+                        if let Some(q) = key {
+                            self.again.put(q, Made { cost: 1 + self.meshes[id].triangle_count() as u64 / 16 + cost, solid: s.clone(), mesh: Rc::new(m.clone()) });
+                        }
+                        self.handle_with(cx, name, m, Some(s))
+                    }
                     Err(e) => Err(throw(cx, name, e.message())),
                 };
             }
@@ -1631,6 +1682,26 @@ impl ModelHost<'_> {
                 self.defined.retain(|(m, _)| m.name != n);
                 self.defined.push((def, here));
                 cx.new_str(&n)
+            }
+            // (S33) data from one run to another (the town's plan read once, its cells built from what it says: stadt_planen.jfs)
+            "write_data" => {
+                let Some(n) = cx.str(arg(args, 0)).map(String::from).filter(|n| data_name_ok(n)) else {
+                    return Err(throw(cx, name, "name: 1 bis 60 Zeichen a-z, 0-9, _ und -"));
+                };
+                if self.model.data.iter().any(|d| d.0 == n) {
+                    return Err(throw(cx, name, &format!("\"{n}\" ist schon geschrieben")));
+                }
+                let text = cx.json_encode(arg(args, 1), 0)?;
+                self.model.data.push((n, text));
+                Ok(Value::Nil)
+            }
+            "read_data" => {
+                let given = self.given;
+                let n = cx.str(arg(args, 0)).map(String::from).unwrap_or_default();
+                match given.iter().find(|d| d.0 == n) {
+                    Some(d) => cx.json_decode(&d.1),
+                    None => Err(throw(cx, name, &format!("der Lauf hat keine Daten \"{n}\" (modeltool --lauf --daten {n}=DATEI)"))),
+                }
             }
             "name" => {
                 let n = cx.display_with(arg(args, 0), &*self);

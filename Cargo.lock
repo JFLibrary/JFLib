@@ -1691,6 +1691,7 @@ dependencies = [
  "jflib-agent-core",
  "jflib-anim",
  "jflib-build",
+ "jflib-compress",
  "jflib-crypto",
  "jflib-game",
  "jflib-game-render3d",

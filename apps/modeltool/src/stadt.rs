@@ -50,6 +50,11 @@ pub const MODULES: &[(&str, &str)] = &[
     st!("stadtplan.jfs"),
     st!("boden.jfs"),
     st!("stadt_bau.jfs"),
+    // (game 2 before wave 5, S33) the two halves of building the town: what the plan says, what is built; the places without the plan
+    st!("stadt_planen.jfs"),
+    st!("stadt_auftrag.jfs"),
+    st!("bezug.jfs"),
+    st!("einzel_plan.jfs"),
     st!("einzel.jfs"),
     st!("rathaus.jfs"),
     st!("kirche.jfs"),

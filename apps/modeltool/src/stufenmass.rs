@@ -22,26 +22,13 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use game::cellfile::{CellData, CellMesh, Pack, cell_path};
+use game::cellfile::{CellData, Pack, cell_path};
 use game_render3d::cells::CellLods;
 use geom::simplify::deviation;
 use geom::{Mesh, Vec3};
 
 use crate::out;
-
-/// a cell's mesh in geom (positions at the same place one point); None: not a valid mesh
-pub fn cell_mesh(m: &CellMesh) -> Option<Mesh> {
-    let n = m.positions.len();
-    let raw = Mesh {
-        positions: m.positions.iter().map(|p| Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
-        normals: m.normals.iter().map(|p| Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
-        uvs: m.uvs.iter().map(|u| [u[0] as f64, u[1] as f64]).collect(),
-        points: (0..n as u32).collect(),
-        indices: m.indices.clone(),
-    };
-    raw.validate().ok()?;
-    Some(raw.weld(0.0))
-}
+pub use crate::stufenkern::cell_mesh;
 
 /// a level against its mesh (metres)
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

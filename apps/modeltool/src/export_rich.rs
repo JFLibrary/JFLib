@@ -138,7 +138,7 @@ pub fn glb(model: &Model, cache: &mut TexCache, tex: usize) -> Result<Vec<u8>, S
             let cut = maps.cutout;
             let mut tex_of = |rgba: &[u8], bin: &mut Bin| -> i64 {
                 // ((GAME2 wave 4b) a texture that cuts out keeps its alpha: the material is MASK; the others as before, RGB)
-                let png = if cut && core::ptr::eq(rgba.as_ptr(), maps.albedo.as_ptr()) { crate::render::png_rgba(rgba, n, n) } else { crate::render::png(rgba, n, n) };
+                let png = if cut && core::ptr::eq(rgba.as_ptr(), maps.albedo.as_ptr()) { crate::bild::png_rgba(rgba, n, n) } else { crate::bild::png(rgba, n, n) };
                 let view = bin.view(&png, None);
                 images.push(J::obj(vec![("bufferView", J::Int(view as i64)), ("mimeType", J::str("image/png"))]));
                 textures.push(J::obj(vec![("sampler", J::Int(0)), ("source", J::Int(images.len() as i64 - 1))]));
