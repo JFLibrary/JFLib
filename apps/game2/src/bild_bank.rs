@@ -11,7 +11,7 @@
 // nothing is drawn, the repair works all the same (its tests run there).
 //
 // Memory: the model's textures (wood, brass, felt, paper) are put up at 512 texels, two of them with their normals, about
-// 10 MB in all; the meshes are 8 MB.  Parts that do not show lie under the ground, as the hidden figure does.
+// 13 MB in all; the meshes are 8 MB.  Parts that do not show lie under the ground, as the hidden figure does.
 
 use alloc::format;
 use alloc::string::String;
