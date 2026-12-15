@@ -1,4 +1,4 @@
-// client -- a blocking HTTP/1.1 client
+// client -- a blocking HTTP/1.1 and HTTP/2 client
 //
 //   Client::new().request("GET", &url, &headers, body) -> Result<Response, HttpError>
 //   client.fetch(method, &url, &headers, body) -> Fetched { url: the last one, response }
@@ -14,6 +14,24 @@
 //   plat::task's blocking pool: ui.spawn / block_on await it without blocking)
 //   client.download(&url, &headers, path, &ctl) -> future of the status: the body into the file
 //   (plat::AtomicFile: replaced only by a whole 2xx body), progress and cancel in ctl
+//
+// HTTP/2 (crate::h2) when the connector's TLS agreed on h2 (ALPN), or for http:// with h2c (prior
+// knowledge, not through a proxy): with a pool, one connection an origin's requests share from
+// any number of threads (the server's stream limit waits); a request the server refused or left
+// out by GOAWAY, or one on a shared connection that ended before any answer, goes again on a new
+// connection when its method is idempotent.  request_on stays HTTP/1.1.
+//
+// HTTP/3 (crate::h3, over QUIC) with Client::quic (the TLS settings of a QUIC connection to a URL,
+// trust::system_quic for public servers): https:// goes over HTTP/3 when the QUIC handshake is
+// done in connect_ms (and before the request's deadline), else over TCP as before; not through a
+// proxy.  The fall back is the handshake's alone: once QUIC is up, a server that then does not
+// answer the request is a timeout (timeout_ms, the deadline), not TCP -- except a request it
+// refused or a connection that ended before any answer, which goes again over TCP when its
+// method is idempotent.  A handshake this side's TLS refused (the server's certificate) is an
+// error, never TCP under another trust.  An origin silent over QUIC for all of connect_ms goes
+// over TCP for QUIC_RETRY_MS before QUIC is tried again (the client and its clones remember it, a
+// clone with a longer connect_ms tries again sooner; an error at once is not remembered).  With a
+// pool, one connection an origin's requests share, as HTTP/2's.
 //
 // The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 // its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -43,7 +61,13 @@
 // every read waits for bytes only until the deadline (a TLS record that arrives in pieces too);
 // a request is written in pieces of 16 KiB, each with the time left as its timeout -- a server
 // that takes a piece byte by byte can still keep that piece's write going past the deadline; a
-// write that runs out of time is TimedOut. Outside the deadline: the name lookup (the resolver's
+// write that runs out of time is TimedOut (over HTTP/2 each wait of a piece's socket write gets
+// the connection's timeout_ms, since a piece cut short would break the shared connection for its
+// other requests: the writing request stops between pieces at its deadline, a server that keeps
+// taking bytes can hold it past that, and a waiting request is never held by another's write --
+// but one that takes over the bytes another left in the queue writes them itself, under the same
+// rule, and may so pass its own deadline or timeout_ms). Outside
+// the deadline: the name lookup (the resolver's
 // own timeouts) and the TLS handshake (the connector's: the socket's timeouts are set once, to
 // the time left when it begins, and each of its reads and writes may take that long; a handshake
 // that ends past the deadline, done or failed, is TimedOut).
@@ -59,10 +83,13 @@ use core::future::Future;
 use compress::stream::{Decode, Status};
 use netpkt::cookie::{Asks, Jar, Origin};
 use plat::aio::Ctl;
-use plat::net::{NetError, NetErrorKind, TcpStream};
+use plat::net::{NetError, NetErrorKind, SocketAddr, TcpStream};
 use plat::sync::Mutex;
 use plat::task::CancelToken;
 
+use crate::h2::{self, H2Client};
+use crate::h3::H3Client;
+use netpkt::hpack::Field;
 use crate::http::{self, Body, Headers, ReadError, Reader, Response};
 use crate::proxy::{Endpoint, Proxy};
 use crate::url::Url;
@@ -117,6 +144,10 @@ impl From<NetError> for HttpError {
     }
 }
 
+/// the TLS layer over a TCP connection to the URL's origin (Client::with_connector): the pool
+/// keeps connections per origin and connector, so the layer it makes may depend on the origin
+/// alone, not on the rest of the URL.  A stream of one's own passes set_write_deadline on to the
+/// connection, or writes may go on past deadline_ms (Stream::set_write_deadline)
 pub type Connector = Arc<dyn Fn(&Url, TcpStream) -> Result<Box<dyn Stream>, HttpError> + Send + Sync>;
 
 /// asked before a redirect is followed: (from, to) -> false: the 3xx answer is the result
@@ -137,8 +168,8 @@ pub struct Fetched {
     pub response: Response,
 }
 
-/// interim answers (1xx) read before the final one at most
-const MAX_INTERIM: usize = 16;
+/// interim answers (1xx) read before the final one at most (HTTP/2's too)
+pub(crate) const MAX_INTERIM: usize = 16;
 /// the body of a redirect that is followed: read (so the connection can go on) up to this
 const REDIRECT_BODY: u64 = 64 << 10;
 /// what a request offers when it decodes
@@ -161,6 +192,19 @@ pub struct Client {
     pub redirects: u8,
     /// offer gzip and br and decode the body (see the module header)
     pub decode: bool,
+    /// http:// over HTTP/2 with prior knowledge (RFC 9113 3.3), for servers known to speak it;
+    /// https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
+    pub h2c: bool,
+    /// https over HTTP/3 (QUIC) first: the TLS settings of a connection to an origin (host,
+    /// port: its trust, server name, sessions; the ALPN becomes "h3").  The pool shares one
+    /// connection among all of the origin's requests through the same settings callback, so
+    /// what it gives depends on the origin alone (a client of other settings makes connections
+    /// of its own).  A server that does not answer over QUIC within connect_ms gets the request
+    /// over TCP, and so do its next ones for QUIC_RETRY_MS (one that would give it more time than
+    /// it had, through a clone with a longer connect_ms, tries QUIC again).  None: TCP only
+    pub quic: Option<QuicTls>,
+    /// origins that did not answer over QUIC lately, shared by clones
+    quic_failed: Arc<Mutex<Vec<QuicFailed>>>,
     connector: Option<Connector>,
     proxy: Option<Proxy>,
     pool: Option<Arc<Pool>>,
@@ -247,9 +291,23 @@ fn within(ms: u32, deadline: Option<u64>) -> Result<u32, HttpError> {
 /// Writes go out in pieces of this size, the deadline checked before each
 const WRITE_PIECE: usize = 16 << 10;
 
+/// how long an origin that did not answer over QUIC (Client::quic) goes over TCP before QUIC is
+/// tried again
+pub const QUIC_RETRY_MS: u64 = 300_000;
+
+/// an origin ("host:port") silent over QUIC for `us` (a client's whole connect_ms): until `until`, no
+/// attempt that gives it no more time than that
+struct QuicFailed {
+    origin: String,
+    us: u64,
+    until: u64,
+}
+
 /// A stream whose reads and writes keep to a deadline: before each read and each piece of a
 /// write, its timeouts become the time left (at most `ms`), and past the deadline they fail with
-/// TimedOut.  Without a deadline it passes everything on as it is
+/// TimedOut; a write in many parts keeps to it as a whole (Stream::set_write_deadline, taken off
+/// again at the end: the next request on a kept connection has its own).  Without a deadline it
+/// passes everything on as it is
 struct Bounded<'a> {
     s: &'a dyn Stream,
     ms: u32,
@@ -261,6 +319,9 @@ struct Bounded<'a> {
 
 impl<'a> Bounded<'a> {
     fn new(s: &'a dyn Stream, ms: u32, deadline: Option<u64>) -> Self {
+        if deadline.is_some() {
+            s.set_write_deadline(deadline);
+        }
         Bounded { s, ms, deadline, late: core::sync::atomic::AtomicBool::new(false) }
     }
 
@@ -294,6 +355,14 @@ impl<'a> Bounded<'a> {
     }
 }
 
+impl Drop for Bounded<'_> {
+    fn drop(&mut self) {
+        if self.deadline.is_some() {
+            self.s.set_write_deadline(None);
+        }
+    }
+}
+
 impl Stream for Bounded<'_> {
     fn read(&self, buf: &mut [u8]) -> plat::net::NetResult<usize> {
         self.limit()?;
@@ -309,11 +378,23 @@ impl Stream for Bounded<'_> {
     fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>) {
         self.s.set_timeouts(read_ms, write_ms);
     }
+    fn set_write_deadline(&self, by: Option<u64>) {
+        self.s.set_write_deadline(by);
+    }
+    fn write_deadline(&self) -> Option<u64> {
+        self.s.write_deadline()
+    }
     fn shutdown(&self) {
         self.s.shutdown();
     }
     fn wait_readable(&self, ms: u32) -> bool {
         self.s.wait_readable(ms)
+    }
+    fn write_now(&self, buf: &[u8]) -> Option<plat::net::NetResult<usize>> {
+        self.s.write_now(buf)
+    }
+    fn write_all_by(&self, buf: &[u8], by: Option<u64>) -> plat::net::NetResult<()> {
+        self.s.write_all_by(buf, by)
     }
     fn end_is_clean(&self) -> bool {
         self.s.end_is_clean()
@@ -399,11 +480,16 @@ impl Decoding {
 
 /// the body of an answer as a reader of it takes it: framed (chunked, Content-Length, to the
 /// end), decoded where the client asked for it, at most `max` bytes either way
+/// where a body's bytes come from: an HTTP/1.1 reader (its framing), or an HTTP/2 stream
+enum Src<'r, 's> {
+    H1 { rd: &'r mut Reader<'s>, until_close: bool },
+    H2(&'r mut dyn FnMut(u64, &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>),
+}
+
 struct Incoming<'r, 's> {
-    rd: &'r mut Reader<'s>,
+    src: Src<'r, 's>,
     /// the headers as they came (the framing)
     raw: &'r Headers,
-    until_close: bool,
     dec: Option<(Box<dyn Decode>, bool)>,
     /// no body at all (HEAD, 204, 304)
     none: bool,
@@ -412,6 +498,14 @@ struct Incoming<'r, 's> {
 }
 
 impl Incoming<'_, '_> {
+    /// the body as it came, piece by piece -> its length
+    fn raw_to(&mut self, max: u64, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
+        match &mut self.src {
+            Src::H1 { rd, until_close } => rd.body_to(self.raw, max, *until_close, sink).map_err(read_err),
+            Src::H2(f) => f(max, sink),
+        }
+    }
+
     /// the body piece by piece to `sink` (false from it: stop, Err(Bad)) -> its length (decoded)
     fn to(&mut self, max: u64, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
         if self.none {
@@ -419,13 +513,13 @@ impl Incoming<'_, '_> {
             return Ok(0);
         }
         let Some((dec, multi)) = self.dec.take() else {
-            let n = self.rd.body_to(self.raw, max, self.until_close, sink).map_err(read_err)?;
+            let n = self.raw_to(max, sink)?;
             self.done = true;
             return Ok(n);
         };
         let mut d = Decoding { dec, multi, buf: vec![0u8; 16 << 10], total: 0, max, ended: false, fail: None };
         let mut raw = 0u64;
-        let r = self.rd.body_to(self.raw, max, self.until_close, &mut |piece| match {
+        let r = self.raw_to(max, &mut |piece| match {
             raw += piece.len() as u64;
             d.feed(piece, sink)
         } {
@@ -438,7 +532,7 @@ impl Incoming<'_, '_> {
         if let Some(e) = d.fail.take() {
             return Err(e);
         }
-        r.map_err(read_err)?;
+        r?;
         // the body ended: the stream must have ended with it (all its output is written); an
         // empty body is empty, whatever its Content-Encoding says (servers send that for nothing)
         if raw > 0 && !d.ended && d.dec.finish().is_err() {
@@ -477,12 +571,37 @@ struct Idle {
 }
 
 /// connections kept open between requests (Client::with_pool): per origin, proxy and TLS
-/// layer, at most `per_host` of them and `idle_ms` long
+/// layer, at most `per_host` HTTP/1.1 sockets and one HTTP/2 and one HTTP/3 connection (none
+/// with per_host 0: nothing is kept), each `idle_ms` long (an HTTP/2 or HTTP/3 connection
+/// idle_ms after its last request ended); `max_idle` of every kind together without a request
+/// on them -- an HTTP/2 or HTTP/3 connection that carries requests stays and does not count.
+/// With max_idle 0 nothing is kept either: requests at the same time share no connection then.
+/// No timer runs: what is past idle_ms goes when a request next looks for a connection of its
+/// kind (an HTTP/2 one past idle_ms waits for the next HTTP/2 take, HTTP/1.1 sockets for the
+/// next HTTP/1.1 take), what is over max_idle at the next take or put of any kind; until then it
+/// holds its socket
 pub struct Pool {
-    idle: Mutex<Vec<Idle>>,
+    /// the three kinds under one lock: a place under max_idle is counted and taken at once
+    lists: Mutex<Lists>,
     pub per_host: usize,
     pub max_idle: usize,
     pub idle_ms: u32,
+}
+
+#[derive(Default)]
+struct Lists {
+    idle: Vec<Idle>,
+    /// HTTP/2 connections, one an origin's requests share (with the TLS layer they were made
+    /// with, as Idle holds it)
+    shared: Vec<(String, Arc<H2Client>, Option<Connector>)>,
+    /// HTTP/3 connections, likewise
+    shared3: Vec<(String, Arc<H3Client>, Option<QuicTls>)>,
+}
+
+impl Lists {
+    fn len(&self) -> usize {
+        self.idle.len() + self.shared.len() + self.shared3.len()
+    }
 }
 
 impl Pool {
@@ -492,47 +611,254 @@ impl Pool {
     }
 
     pub fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool> {
-        Arc::new(Pool { idle: Mutex::new(Vec::new()), per_host, max_idle, idle_ms })
+        Arc::new(Pool { lists: Mutex::new(Lists::default()), per_host, max_idle, idle_ms })
     }
 
-    /// the connections waiting now
+    /// the connections waiting for a request now: HTTP/1.1 sockets, and HTTP/2 and HTTP/3
+    /// connections without one
     pub fn idle(&self) -> usize {
-        self.idle.lock().len()
+        let l = self.lists.lock();
+        l.idle.len() + l.shared.iter().filter(|(_, c, _)| c.idle_since().is_some()).count() + l.shared3.iter().filter(|(_, c, _)| c.idle_since().is_some()).count()
     }
 
-    /// close them all
+    /// the connections it holds now, those that carry requests too
+    pub fn connections(&self) -> usize {
+        self.lists.lock().len()
+    }
+
+    /// lets go of them all: each closes now, but for an HTTP/2 or HTTP/3 one that still carries requests
+    /// -- those go on, and it closes with the last of them
     pub fn clear(&self) {
-        self.idle.lock().clear();
+        // the connections go after the lock (an HTTP/2 one writes its GOAWAY as it goes)
+        let gone = core::mem::take(&mut *self.lists.lock());
+        drop(gone);
+    }
+
+    /// an HTTP/2 or HTTP/3 connection that has been without requests for idle_ms goes
+    fn stale(&self, idle_since: Option<u64>, now: u64) -> bool {
+        idle_since.is_some_and(|t| now.saturating_sub(t) >= self.idle_ms as u64 * 1000)
+    }
+
+    /// entries go until there is a place under max_idle for one more without a request:
+    /// HTTP/1.1 sockets first, oldest first (each carries one request at a time), then HTTP/2
+    /// and HTTP/3 connections without a request, the longest idle first; one that carries
+    /// requests stays (its callers hold it anyway, the pool only shares it) and does not count
+    /// -> their connections, to be dropped after the lock
+    fn make_room(&self, l: &mut Lists) -> Vec<Gone> {
+        self.trim(l, true)
+    }
+
+    /// entries go until those without a request are under max_idle (`reserve`: with a place for
+    /// one more, as a put needs; a take only trims what is over) -> their connections
+    fn trim(&self, l: &mut Lists, reserve: bool) -> Vec<Gone> {
+        let cap = if reserve { self.max_idle } else { self.max_idle.saturating_add(1) };
+        let mut gone = Vec::new();
+        let mut since2: Vec<Option<u64>> = l.shared.iter().map(|(_, c, _)| c.idle_since()).collect();
+        let mut since3: Vec<Option<u64>> = l.shared3.iter().map(|(_, c, _)| c.idle_since()).collect();
+        loop {
+            let waiting = l.idle.len() + since2.iter().flatten().count() + since3.iter().flatten().count();
+            if waiting == 0 || waiting < cap {
+                break;
+            }
+            if !l.idle.is_empty() {
+                gone.push(Gone::H1(l.idle.remove(0)));
+                continue;
+            }
+            let o2 = since2.iter().enumerate().filter_map(|(i, t)| t.map(|t| (t, i))).min();
+            let o3 = since3.iter().enumerate().filter_map(|(i, t)| t.map(|t| (t, i))).min();
+            match (o2, o3) {
+                (Some((t2, i)), o3) if o3.is_none_or(|(t3, _)| t2 <= t3) => {
+                    since2.remove(i);
+                    gone.push(Gone::H2(l.shared.remove(i).1));
+                }
+                (_, Some((_, i))) => {
+                    since3.remove(i);
+                    gone.push(Gone::H3(l.shared3.remove(i).1));
+                }
+                _ => break,
+            }
+        }
+        gone
+    }
+
+    /// the HTTP/3 connection to share for the key, leased (the pool keeps it while the lease
+    /// lives); dead ones and those idle for idle_ms go, and what is over max_idle
+    fn take_h3(&self, key: &str) -> Option<Leased<H3Client>> {
+        let now = plat::time_us();
+        let mut gone = Vec::new();
+        let found = {
+            let mut l = self.lists.lock();
+            let (keep, drop_): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared3).into_iter().partition(|(_, c, _)| c.usable() && !self.stale(c.idle_since(), now));
+            l.shared3 = keep;
+            gone.extend(drop_.into_iter().map(|e| Gone::H3(e.1)));
+            let found = l.shared3.iter().find(|(k, _, _)| k == key).map(|(_, c, _)| Leased::new(c.clone()));
+            gone.extend(self.trim(&mut l, false));
+            found
+        };
+        drop(gone);
+        found
+    }
+
+    fn put_h3(&self, key: String, c: Arc<H3Client>, tls: Option<QuicTls>) {
+        if self.per_host == 0 || self.max_idle == 0 {
+            return;
+        }
+        let gone = {
+            let mut l = self.lists.lock();
+            let (keep, gone): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared3).into_iter().partition(|(_, c, _)| c.usable());
+            l.shared3 = keep;
+            let mut gone: Vec<Gone> = gone.into_iter().map(|e| Gone::H3(e.1)).collect();
+            // a usable one of the key stays (another request made it at the same time, or this
+            // one's retry needs a new one): the new one serves its own request unshared
+            if !l.shared3.iter().any(|(k, _, _)| k == &key) {
+                l.shared3.push((key, c, tls));
+            }
+            // leased (its request opens on it): it takes no place for an idle one
+            gone.extend(self.trim(&mut l, false));
+            gone
+        };
+        drop(gone);
+    }
+
+    /// the HTTP/2 connection to share for the key, if one lives (one at the server's limit of
+    /// streams too: its open waits for a stream to end); dead ones, those a GOAWAY closed and
+    /// those idle for idle_ms go
+    fn take_h2(&self, key: &str) -> Option<Leased<H2Client>> {
+        let now = plat::time_us();
+        let mut gone = Vec::new();
+        let found = {
+            let mut l = self.lists.lock();
+            let (keep, drop_): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared).into_iter().partition(|(_, c, _)| c.usable() && !self.stale(c.idle_since(), now));
+            l.shared = keep;
+            gone.extend(drop_.into_iter().map(|e| Gone::H2(e.1)));
+            let found = l.shared.iter().find(|(k, _, _)| k == key).map(|(_, c, _)| Leased::new(c.clone()));
+            gone.extend(self.trim(&mut l, false));
+            found
+        };
+        drop(gone);
+        found
+    }
+
+    fn put_h2(&self, key: String, c: Arc<H2Client>, tls: Option<Connector>) {
+        if self.per_host == 0 || self.max_idle == 0 {
+            return;
+        }
+        let gone = {
+            let mut l = self.lists.lock();
+            let (keep, gone): (Vec<_>, Vec<_>) = core::mem::take(&mut l.shared).into_iter().partition(|(_, c, _)| c.usable());
+            l.shared = keep;
+            let mut gone: Vec<Gone> = gone.into_iter().map(|e| Gone::H2(e.1)).collect();
+            // a usable one of the key stays (another request made it at the same time, or this
+            // one's retry needs a new one): the new one serves its own request unshared
+            if !l.shared.iter().any(|(k, _, _)| k == &key) {
+                l.shared.push((key, c, tls));
+            }
+            // leased (its request opens on it): it takes no place for an idle one
+            gone.extend(self.trim(&mut l, false));
+            gone
+        };
+        drop(gone);
     }
 
     fn take(&self, key: &str) -> Option<(Box<dyn Stream>, Option<Endpoint>)> {
         let now = plat::time_us();
-        let mut v = self.idle.lock();
-        v.retain(|c| now.saturating_sub(c.since_us) < self.idle_ms as u64 * 1000);
-        while let Some(i) = v.iter().rposition(|c| c.key == key) {
-            let c = v.remove(i);
-            // bytes or an end while idle: the server closed it, or sent what nobody asked for
-            if !c.conn.wait_readable(0) {
-                return Some((c.conn, c.via));
+        let (found, gone) = {
+            let mut l = self.lists.lock();
+            // (what goes is dropped after the lock, which every kind's requests need: a stream of a program's
+            // own connector may take its time to end)
+            let (keep, old): (Vec<_>, Vec<_>) = core::mem::take(&mut l.idle).into_iter().partition(|c| now.saturating_sub(c.since_us) < self.idle_ms as u64 * 1000);
+            l.idle = keep;
+            let mut gone: Vec<Gone> = old.into_iter().map(Gone::H1).collect();
+            let mut found = None;
+            while let Some(i) = l.idle.iter().rposition(|c| c.key == key) {
+                let c = l.idle.remove(i);
+                // bytes or an end while idle: the server closed it, or sent what nobody asked for
+                if !c.conn.wait_readable(0) {
+                    found = Some((c.conn, c.via));
+                    break;
+                }
+                gone.push(Gone::H1(c));
             }
-        }
-        None
+            gone.extend(self.trim(&mut l, false));
+            (found, gone)
+        };
+        drop(gone);
+        found
     }
 
     fn put(&self, key: String, conn: Box<dyn Stream>, via: Option<Endpoint>, tls: Option<Connector>) {
         if self.per_host == 0 || self.max_idle == 0 {
             return;
         }
-        let mut v = self.idle.lock();
-        if v.iter().filter(|c| c.key == key).count() >= self.per_host {
-            if let Some(i) = v.iter().position(|c| c.key == key) {
-                v.remove(i);
+        let gone = {
+            let mut l = self.lists.lock();
+            let mut gone = Vec::new();
+            if l.idle.iter().filter(|c| c.key == key).count() >= self.per_host {
+                if let Some(i) = l.idle.iter().position(|c| c.key == key) {
+                    gone.push(Gone::H1(l.idle.remove(i)));
+                }
             }
-        }
-        if v.len() >= self.max_idle {
-            v.remove(0);
-        }
-        v.push(Idle { key, conn, via, _tls: tls, since_us: plat::time_us() });
+            gone.extend(self.make_room(&mut l));
+            l.idle.push(Idle { key, conn, via, _tls: tls, since_us: plat::time_us() });
+            gone
+        };
+        drop(gone);
+    }
+}
+
+/// a connection the pool let go (dropped after its lock)
+#[allow(dead_code)]
+enum Gone {
+    H1(Idle),
+    H2(Arc<H2Client>),
+    H3(Arc<H3Client>),
+}
+
+/// a multiplexed connection that lends itself out
+trait Lease {
+    fn lease(&self);
+    fn unlease(&self);
+}
+
+impl Lease for H2Client {
+    fn lease(&self) {
+        H2Client::lease(self)
+    }
+    fn unlease(&self) {
+        H2Client::unlease(self)
+    }
+}
+
+impl Lease for H3Client {
+    fn lease(&self) {
+        H3Client::lease(self)
+    }
+    fn unlease(&self) {
+        H3Client::unlease(self)
+    }
+}
+
+/// a connection a caller holds to open a request on: not idle while it lives (the pool, which
+/// counts and lets go only connections without a request, keeps it from the take to the open)
+struct Leased<C: Lease>(Arc<C>);
+
+impl<C: Lease> Leased<C> {
+    fn new(c: Arc<C>) -> Leased<C> {
+        c.lease();
+        Leased(c)
+    }
+}
+
+impl<C: Lease> core::ops::Deref for Leased<C> {
+    type Target = C;
+    fn deref(&self) -> &C {
+        &self.0
+    }
+}
+
+impl<C: Lease> Drop for Leased<C> {
+    fn drop(&mut self) {
+        self.0.unlease();
     }
 }
 
@@ -546,6 +872,9 @@ impl Client {
             user_agent: String::from("JFLib-netio"),
             redirects: 0,
             decode: true,
+            h2c: false,
+            quic: None,
+            quic_failed: Arc::new(Mutex::new(Vec::new())),
             connector: None,
             proxy: None,
             pool: None,
@@ -705,7 +1034,10 @@ impl Client {
             None => String::new(),
         };
         let tls = self.connector.as_ref().map_or(0, |c| Arc::as_ptr(c) as *const () as usize);
-        format!("{}|{}|{}|{:x}", url.scheme, url.authority(), via, tls)
+        // a plain connection of h2c (HTTP/2 from its first byte) is no HTTP/1.1 connection: the
+        // two never share an entry of the pool
+        let mode = if self.h2c && !url.is_https() { "|h2c" } else { "" };
+        format!("{}|{}|{}|{:x}{}", url.scheme, url.authority(), via, tls, mode)
     }
 
     // the cookies of the jar for a request (None: no jar, the caller's own header, or none)
@@ -734,9 +1066,9 @@ impl Client {
     /// the proxy that gets it in absolute form; `keep`: ask for keep-alive.  -> the answer and
     /// whether the connection may carry another request, or the error and whether the
     /// connection ended before any answer (a kept one the server had closed: worth a retry)
-    fn on_stream(&self, s: &dyn Stream, req: &Hop, via: Option<&Endpoint>, keep: bool, deadline: Option<u64>, read: ReadFn) -> Result<(Response, bool), (HttpError, bool)> {
-        let b = Bounded::new(s, self.timeout_ms, deadline);
-        let s: &dyn Stream = &b;
+    // a request's headers as they go, whether its body is decoded, its target; `keep`: HTTP/1.1's
+    // Connection (None: HTTP/2, which has none)
+    fn prepare(&self, req: &Hop, via: Option<&Endpoint>, keep: Option<bool>) -> (Headers, bool, String) {
         let mut h = req.headers.clone();
         if h.get("host").is_none() {
             h.set("Host", &req.url.host_header());
@@ -744,7 +1076,9 @@ impl Client {
         if h.get("user-agent").is_none() {
             h.set("User-Agent", &self.user_agent);
         }
-        h.set("Connection", if keep { "keep-alive" } else { "close" });
+        if let Some(keep) = keep {
+            h.set("Connection", if keep { "keep-alive" } else { "close" });
+        }
         let decode = self.decode && req.method != "HEAD" && h.get("accept-encoding").is_none() && h.get("range").is_none();
         if decode {
             h.set("Accept-Encoding", ACCEPT_ENCODING);
@@ -765,6 +1099,52 @@ impl Client {
                 req.url.target.clone()
             }
         };
+        (h, decode, target)
+    }
+
+    // One request over an HTTP/2 connection and its answer: the head to `read`, which reads the
+    // body.  -> the answer, or the error and whether nothing of it reached the server (the
+    // stream refused, the GOAWAY: worth a retry on a new connection)
+    fn on_h2(&self, c: &dyn Mux, req: &Hop, deadline: Option<u64>, read: ReadFn) -> Result<Response, (HttpError, bool)> {
+        let (mut h, decode, target) = self.prepare(req, None, None);
+        // Content-Length as HTTP/1.1's writer sets it: the body's own length (a caller's other
+        // value would make the server reset the stream, an empty body's too); a GET without
+        // one and without a body goes without it
+        if !req.body.is_empty() || matches!(req.method, "POST" | "PUT" | "PATCH") || h.get("content-length").is_some() {
+            h.set("content-length", &format!("{}", req.body.len()));
+        }
+        // (a caller's Host without the blanks around it, which are no part of the field's value:
+        // RFC 9110 5.5)
+        let authority = String::from(h.get("host").unwrap_or("").trim_matches([' ', '\t']));
+        let fields = h2::request_fields(req.method, &req.url.scheme, &authority, &target, &h);
+        let id = c.open(&fields, req.body, deadline, self.timeout_ms)?;
+        let r = (|| {
+            let (status, raw) = c.head(id, deadline)?;
+            // a final status from 200 to 599 (the cores check 100-599 and pass 1xx by): another is
+            // no answer, as over HTTP/1.1
+            if !(200..600).contains(&status) {
+                return Err((HttpError::Bad, false));
+            }
+            self.store_cookies(req.url, &raw);
+            let none = req.method == "HEAD" || status == 204 || status == 304;
+            let mut shown = raw.clone();
+            let dec = if decode && !none { decoder_of(&raw) } else { None };
+            if dec.is_some() {
+                shown.remove("content-encoding");
+                shown.remove("content-length");
+            }
+            let mut src = |max: u64, sink: &mut dyn FnMut(&[u8]) -> bool| c.body(id, max, deadline, sink);
+            let mut body = Incoming { src: Src::H2(&mut src), raw: &raw, dec, none, done: false };
+            read(status, &shown, &mut body).map_err(|e| (e, false))
+        })();
+        c.finish(id);
+        r
+    }
+
+    fn on_stream(&self, s: &dyn Stream, req: &Hop, via: Option<&Endpoint>, keep: bool, deadline: Option<u64>, read: ReadFn) -> Result<(Response, bool), (HttpError, bool)> {
+        let b = Bounded::new(s, self.timeout_ms, deadline);
+        let s: &dyn Stream = &b;
+        let (h, decode, target) = self.prepare(req, via, Some(keep));
         if !http::write_request(s, req.method, &target, &h, req.body) {
             return Err(b.write_failed());
         }
@@ -786,7 +1166,7 @@ impl Client {
             shown.remove("content-encoding");
             shown.remove("content-length");
         }
-        let mut body = Incoming { rd: &mut rd, raw: &head.headers, until_close, dec, none, done: false };
+        let mut body = Incoming { src: Src::H1 { rd: &mut rd, until_close }, raw: &head.headers, dec, none, done: false };
         let r = read(head.status, &shown, &mut body).map_err(|e| (e, false))?;
         let done = body.done;
         let alive = !head.headers.has_token("connection", "close") && (head.minor >= 1 || head.headers.has_token("connection", "keep-alive"));
@@ -795,10 +1175,143 @@ impl Client {
         Ok((r, again))
     }
 
+    // An HTTP/3 connection to the URL's origin: the pool's, or a new one (None: QUIC is not
+    // asked for, goes through a proxy, the origin failed over QUIC lately, or the server did
+    // not answer over it in connect_ms or before the deadline).  The handshake gets connect_ms
+    // for the first two addresses together, no more than the deadline leaves; an origin that
+    // had that whole time and did not answer goes over TCP for QUIC_RETRY_MS, except for a
+    // request that would give it more (a clone's longer connect_ms)
+    fn h3_for(&self, url: &Url, key: &Option<String>, deadline: Option<u64>) -> Result<Option<Leased<H3Client>>, HttpError> {
+        let Some(make) = self.quic.as_ref() else { return Ok(None) };
+        if !url.is_https() || self.proxy.as_ref().and_then(|p| p.for_url(url)).is_some() {
+            return Ok(None);
+        }
+        // a pooled connection only for the same QUIC trust settings (the key names them): a
+        // client of stricter ones never takes one made under looser ones
+        let key = key.as_ref().map(|k| format!("{}|quic:{:x}", k, Arc::as_ptr(make) as *const () as usize));
+        if let (Some(p), Some(k)) = (&self.pool, &key) {
+            if let Some(c) = p.take_h3(k) {
+                return Ok(Some(c));
+            }
+        }
+        let origin = format!("{}:{}", url.host, url.port);
+        let now = plat::time_us();
+        let full = now + self.connect_ms as u64 * 1000;
+        let until = deadline.map_or(full, |d| d.min(full));
+        {
+            let mut failed = self.quic_failed.lock();
+            failed.retain(|f| f.until > now);
+            if failed.iter().any(|f| f.origin == origin && until.saturating_sub(now) <= f.us) {
+                return Ok(None);
+            }
+        }
+        // no lookup for a request whose time is over (as TCP's open)
+        if deadline.is_some_and(|d| plat::time_us() >= d) {
+            return Err(HttpError::Net(timed_out()));
+        }
+        // the crate's resolver, as TCP's (plat's alone knows only literals and loopback names
+        // on Linux)
+        let Ok(addrs) = crate::dns::resolve(&url.host, url.port) else { return Ok(None) };
+        let mut options = crate::quic::Options::default();
+        options.timeout_ms = self.timeout_ms.max(1);
+        let mut got = None;
+        // every attempt silent until its time ran out (not an error at once, not cut short), and
+        // the time they had together (the name lookup may have taken some of connect_ms)
+        let (mut silent, mut granted) = (true, 0u64);
+        let tries: Vec<&SocketAddr> = addrs.iter().take(2).collect();
+        for (i, a) in tries.iter().enumerate() {
+            // the first of two addresses gets half the time left, so a silent one leaves the
+            // second its chance before the deadline; each attempt's end is fixed before its TLS
+            // settings are made, so the wait keeps to it
+            // (one reading of the clock for the time left and the attempt's end: a pause between
+            // two would move the end past `until`)
+            let t = plat::time_us();
+            let left = until.saturating_sub(t) / 1000;
+            let share = if i + 1 < tries.len() { left / 2 } else { left };
+            if share == 0 {
+                break;
+            }
+            let end = t + share * 1000;
+            let tls = make(&url.host, url.port);
+            let ms = end.saturating_sub(plat::time_us()) / 1000;
+            // this address's share is used up by its settings: the next one has what is left
+            if ms == 0 {
+                continue;
+            }
+            options.connect_ms = ms.min(u32::MAX as u64) as u32;
+            // the end itself, down to the handshake's wait: setting up the socket and its thread
+            // takes from it, not adds to it
+            options.connect_by = Some(end);
+            let mut sent = None;
+            match H3Client::connect_told(a, tls, options.clone(), &mut sent, &|| {}) {
+                Ok(c) => {
+                    got = Some(c);
+                    break;
+                }
+                // this side's TLS refused the server (its certificate, its name): a refusal, not
+                // QUIC missing -- no fall back to TCP, whose trust may differ
+                Err(crate::quic::QuicError::Closed { app: false, code, by_peer: false, reason }) if (0x100..0x200).contains(&code) => {
+                    return Err(HttpError::Tls(format!("QUIC handshake refused: {}", reason)));
+                }
+                // (the time the server had: from the first datagram on, none when this side's
+                // setup took it all)
+                Err(crate::quic::QuicError::TimedOut) => granted += sent.map_or(0, |s| end.saturating_sub(s) / 1000),
+                // this side could send nothing there: that says nothing of the server (nor does it have the
+                // time another address was silent for)
+                Err(crate::quic::QuicError::Net(_)) if sent.is_none() => {}
+                Err(_) => silent = false,
+            }
+        }
+        let Some(c) = got else {
+            // remembered only when the addresses something was sent to had the whole connect_ms to answer, but
+            // for a little setup (50 ms, a quarter of a short one at most: a half that went to an address
+            // nothing can be sent to is no setup), and stayed silent (not cut by the deadline or the
+            // lookup).  An address this side cannot reach does not keep it from that: with a silent one
+            // beside it every request would wait for all of connect_ms again
+            let connect = self.connect_ms as u64;
+            if granted > 0 && silent && until == full && granted + (connect / 4).min(50) >= connect {
+                let us = self.connect_ms as u64 * 1000;
+                let mut failed = self.quic_failed.lock();
+                // (it covers the ones of less time before it; one of more time stays beside it)
+                failed.retain(|f| f.origin != origin || f.us > us);
+                failed.push(QuicFailed { origin, us, until: plat::time_us() + QUIC_RETRY_MS * 1000 });
+            }
+            return Ok(None);
+        };
+        // a handshake done after the request's time for it is no connection to share
+        if plat::time_us() >= until {
+            return Ok(None);
+        }
+        let c = Leased::new(c);
+        if let (Some(p), Some(k)) = (&self.pool, &key) {
+            p.put_h3(k.clone(), c.0.clone(), self.quic.clone());
+        }
+        Ok(Some(c))
+    }
+
     // one request on a kept or a new connection (a kept one that turns out closed: once more)
     fn hop(&self, req: &Hop, deadline: Option<u64>, read: ReadFn) -> Result<Response, HttpError> {
         let key = self.pool.as_ref().map(|_| self.pool_key(req.url));
+        // HTTP/3 when asked for and the server answers over QUIC; a request it did not take goes
+        // again over TCP
+        if let Some(c) = self.h3_for(req.url, &key, deadline)? {
+            match self.on_h2(&*c, req, deadline, read) {
+                Ok(r) => return Ok(r),
+                Err((e, unanswered)) if !(unanswered && idempotent(req.method)) => return Err(e),
+                Err(_) => {}
+            }
+        }
         for attempt in 0..2 {
+            // an HTTP/2 connection to the origin that the pool shares
+            if let (Some(p), Some(k), 0) = (&self.pool, &key, attempt) {
+                if let Some(c) = p.take_h2(k) {
+                    match self.on_h2(&*c, req, deadline, read) {
+                        Ok(r) => return Ok(r),
+                        Err((e, unanswered)) if !(unanswered && idempotent(req.method)) => return Err(e),
+                        Err(_) => continue,
+                    }
+                }
+            }
             let kept = match (&self.pool, &key) {
                 (Some(p), Some(k)) if attempt == 0 => p.take(k),
                 _ => None,
@@ -808,6 +1321,19 @@ impl Client {
                 Some(c) => c,
                 None => self.open(req.url, deadline)?,
             };
+            // HTTP/2: TLS agreed on h2, or h2c for http:// (not through a proxy)
+            if via.is_none() && (s.alpn().as_deref() == Some("h2") || (self.h2c && !req.url.is_https())) {
+                // leased before the pool shares it: kept there until the request is open
+                let c = Leased::new(H2Client::new_by(s, self.timeout_ms, deadline)?);
+                if let (Some(p), Some(k)) = (&self.pool, &key) {
+                    p.put_h2(k.clone(), c.0.clone(), self.connector.clone());
+                }
+                match self.on_h2(&*c, req, deadline, read) {
+                    Ok(r) => return Ok(r),
+                    Err((e, unanswered)) if attempt == 1 || !(unanswered && idempotent(req.method)) => return Err(e),
+                    Err(_) => continue,
+                }
+            }
             self.bound(&*s, deadline)?;
             match self.on_stream(&*s, req, via.as_ref(), key.is_some(), deadline, read) {
                 Ok((r, again)) => {
@@ -896,8 +1422,12 @@ impl Client {
     /// One request over a connection the caller opened (a socket of its own, a test's stream):
     /// the client's headers, cookies and decoding, no proxy, pool or redirects; the request asks
     /// to close the connection, and the stream stays open (with deadline_ms, its timeouts are
-    /// the time left as the request goes)
+    /// the time left as the request goes).  HTTP/1.1 only: a stream that agreed on h2 (ALPN) is an
+    /// error, nothing written
     pub fn request_on(&self, s: &dyn Stream, method: &str, url: &Url, headers: &Headers, body: &[u8]) -> Result<Response, HttpError> {
+        if s.alpn().as_deref() == Some("h2") {
+            return Err(HttpError::Tls(String::from("the stream agreed on h2 (ALPN); request_on speaks HTTP/1.1 only")));
+        }
         let max = self.max_body;
         let req = Hop { method, url, headers, body };
         self.on_stream(s, &req, None, false, self.deadline(), &mut |status, headers, inc| {
@@ -991,7 +1521,10 @@ impl Client {
 }
 
 /// requests over one kept-alive connection (reconnected when the server closed it); the
-/// client's proxy, cookies and decoding apply, its pool and redirects do not
+/// client's proxy, cookies and decoding apply, its pool and redirects do not.  HTTP/1.1 only:
+/// its client's connector must offer http/1.1 alone (trust::system_connector, not
+/// system_connector_h2) -- a connection on which TLS agreed on h2 is refused before anything is
+/// written to it
 pub struct Session {
     client: Client,
     url: Url,
@@ -1013,6 +1546,11 @@ impl Session {
             self.conn = Some(self.client.open(&self.url, deadline).map_err(|e| (e, false))?);
         }
         let (s, via) = self.conn.as_ref().ok_or((HttpError::Bad, false))?;
+        // HTTP/1.1 on a connection that agreed on HTTP/2 would be garbage to the server
+        if s.alpn().as_deref() == Some("h2") {
+            self.conn = None;
+            return Err((HttpError::Tls(String::from("the connection agreed on h2 (ALPN); a Session speaks HTTP/1.1 only")), false));
+        }
         self.client.bound(&**s, deadline).map_err(|e| (e, false))?;
         let url = self.url.with_target(target);
         let req = Hop { method, url: &url, headers, body };
@@ -1062,4 +1600,47 @@ pub fn json_headers(token: &str) -> Headers {
         h.set("Authorization", &format!("Bearer {}", token));
     }
     h
+}
+
+/// the TLS settings of a QUIC connection to an origin, its host and port (Client::quic): the
+/// pool shares a connection among the origin's requests through the same callback
+pub type QuicTls = Arc<dyn Fn(&str, u16) -> crate::tls::ClientConfig + Send + Sync>;
+
+/// a connection many requests share at once: HTTP/2's or HTTP/3's
+pub(crate) trait Mux {
+    /// a request whose waits keep to `timeout_ms` (the client's own on a shared connection)
+    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)>;
+    fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>;
+    fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>;
+    fn finish(&self, id: u64);
+}
+
+impl Mux for H2Client {
+    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)> {
+        H2Client::open_timed(self, fields, body, deadline, timeout_ms).map(|id| id as u64)
+    }
+    fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
+        H2Client::head(self, id as u32, deadline)
+    }
+    fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
+        H2Client::body(self, id as u32, max, deadline, sink)
+    }
+    fn finish(&self, id: u64) {
+        H2Client::finish(self, id as u32)
+    }
+}
+
+impl Mux for H3Client {
+    fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)> {
+        H3Client::open_timed(self, fields, body, deadline, timeout_ms)
+    }
+    fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)> {
+        H3Client::head(self, id, deadline)
+    }
+    fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError> {
+        H3Client::body(self, id, max, deadline, sink)
+    }
+    fn finish(&self, id: u64) {
+        H3Client::finish(self, id)
+    }
 }

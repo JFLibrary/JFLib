@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SSH against OpenSSH and ssh-audit, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SSH against OpenSSH and ssh-audit, HTTP/2 against curl, Node, Python's hpack and h2spec, QUIC and HTTP/3 against aioquic, OpenSSL and pylsqpack, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -24,6 +24,8 @@ python tools/dns_check.py             # netio::dns against dig: systemd-resolved
 python tools/dnssec_check.py          # DNSSEC against delv (zones of the internet; zones signed by BIND and ldns, also against Unbound), DANE against openssl s_client
 python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
 python tools/ssh_check.py             # netio::ssh's client against OpenSSH's sshd, OpenSSH's ssh against netpkt::ssh's core, ssh-audit 3.9 (PyPI, 0.3 MB)
+python tools/h2_check.py              # netio's HTTP/2 against curl, Node's http2 (both ways), Python's hpack (PyPI, 0.1 MB), h2spec (Docker, 32 MB)
+python tools/quic_check.py            # netio's QUIC and HTTP/3 against aioquic 1.9.2 (both ways; PyPI with pylsqpack 1.1.3, pinned, into build/py-aioquic-VERSIONS-PLATFORM-PYTHON: delete that folder for a fresh install; 14 MB), OpenSSL 3.5's s_client -quic (without it, or built without -trace, left out and named as known: --only openssl asks for it), pylsqpack (QPACK both ways)
 python tools/ws_check.py --autobahn   # netio::ws (permessage-deflate on) against Node's ws, Python's websockets, the Autobahn|Testsuite 25.10.1 (Docker, 390 MB)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
@@ -51,6 +53,8 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
 | mDNS against Avahi (2026-12-03) | 16 | 16 | 0 | 0 | 40 s |
 | SSH against OpenSSH 10.2 and ssh-audit (2026-12-03) | 181 | 181 | 0 | 0 | 5 min |
+| HTTP/2 against curl 8.18, Node 22, Python's hpack and h2spec (2026-12-05) | 25, h2spec 146 + 146 | 25, h2spec 146 + 145 | 0 | 1 known | 40 s |
+| QUIC and HTTP/3 against aioquic 1.9.2, OpenSSL 3.5 and pylsqpack (2026-12-05) | 35 (QPACK: 1 600 lists) | 35 | 0 | 0 | 2 min |
 | WebSocket against Node's ws and Python's websockets (2026-12-03) | 34 pairs of settings, 68 checks | 68 | 0 | 0 | 3 s |
 | Autobahn\|Testsuite (2026-12-03): netio's server, netio's client | 517 + 517 | 510 + 510 (4 + 4 non-strict, 3 + 3 informational) | 0 | 0 | 13 + 8 min |
 
@@ -539,8 +543,9 @@ CDN's answers change between two queries).
 Every case gave the same records and the same RCODE. What the runs found:
 
 - **Quad9's DNS over HTTPS speaks HTTP/2 only:** it answers HTTP/1.1 with 505. Unbound's DoH is
-  HTTP/2 only too (nghttp2). netio's client speaks HTTP/1.1; HTTP/2 is phase 3 of the security
-  plan. Such a server's answer that does not count is a failure of the server (`Other`), not a
+  HTTP/2 only too (nghttp2). At the time of this run netio's client spoke HTTP/1.1 alone; since
+  phase 3 of the security plan its DNS over HTTPS offers h2 first, so these servers answer it (see
+  HTTP/2 below). A server's answer that does not count is a failure of the server (`Other`), not a
   timeout.
 - **Unbound under AppArmor:** Ubuntu's profile of `/usr/sbin/unbound` reads only `/etc/unbound`
   and `/var/lib/unbound`. The tool writes its configuration, key and certificates to
@@ -721,6 +726,75 @@ Found with it and on the way:
 - **netio's own transport.** netio::ssh was a second SSH implementation beside netpkt's core,
   with Ed25519 and curve25519 only. It now runs on the core, so there is one protocol to harden,
   fuzz (ssh_server, ssh_client, ssh_files) and check.
+
+## HTTP/2 against curl, Node, Python's hpack and h2spec
+
+`python tools/h2_check.py` runs netio's HTTP/2 (netpkt::h2 and netpkt::hpack under netio's client
+and server) against other implementations, without installing anything on the system: the
+servers are `coretest --h2-serve` on free ports of 127.0.0.1, plain and with TLS (a test CA).
+
+| Part | Cases |
+| --- | --- |
+| curl | curl 8.18 (nghttp2) against netio's server, h2c with prior knowledge and TLS with ALPN h2: the protocol curl used, 2 MB down, 1.5 MB up and back, a streamed answer of 1 MiB, HEAD with the length, and HTTP/1.1 on the same ports |
+| node | Node 22's http2 client against netio's server (the protocol, 2 MB down, 700 kB up and back, 50 streamed answers at once, 204), h2c and TLS; Node's http2 server against netio's client (`coretest --h2-client`: 3 MB down, 1 MB up and back), h2c and TLS (an Ed25519 certificate) |
+| hpack | 300 random header lists (values of printable ASCII 0x20-0x7e and bytes 0x80-0xff -- no control bytes: HTTP/2 refuses them in values, but for HTAB (0x09) inside a value, which this part leaves out --, long ones that evict, repeats the dynamic table takes): Python's hpack 4.2 encodes, netpkt::hpack decodes (`coretest --hpack-tool`), and the other way round, each through one table |
+| h2spec | h2spec (`summerwind/h2spec` in Docker) against netio's server over TLS with `-P /big` (so 6.9.2's negative window has a body to run on) and over h2c |
+
+Results (2026-12-06): 25 of 25 the same; h2spec 146 of 146 over TLS, 145 of 146 over h2c. The one
+h2c case is known: 3.5's invalid preface (h2spec 2.6.0 sends "INVALID CONNECTION PREFACE\r\n\r\n")
+reaches a plain port that speaks HTTP/1.1 as well, to which it is a whole HTTP/1.1 head of the
+version "PREFACE": the server answers 505 at once, where h2spec waits for a GOAWAY; over TLS,
+where ALPN made the connection HTTP/2, the same case gets PROTOCOL_ERROR at once.
+
+Found with it and on the way:
+
+- **The encoder's two size updates.** When the peer's table went down and up again before the
+  next block, the encoder sent both updates (the smaller first, as RFC 7541 4.2 asks) but evicted
+  only down to the larger one, so its table and the peer's parted. coretest's 200-block round
+  trip found it; the encoder now evicts to each size it announces.
+- **PRIORITY that depends on itself.** Priorities are not acted on (RFC 9113 5.3.2), and the
+  core only checked the frame's length; h2spec 5.3.1 wants the stream error RFC 9113 still asks
+  for. On an open stream it is a stream error now; on an idle stream the core sends GOAWAY with
+  PROTOCOL_ERROR (a connection error: an idle stream takes no RST_STREAM).
+- **curl sends no Connection header** over HTTP/1.1, so the check of which protocol curl used
+  asks curl itself (`%{http_version}`) instead of the test server's guess from that header.
+- **Quad9's and Unbound's DNS over HTTPS** (found in 2f) answer only HTTP/2; netio's DNS over
+  HTTPS now offers h2 first.
+
+## QUIC and HTTP/3 against aioquic, OpenSSL and pylsqpack
+
+`python tools/quic_check.py` runs netio's QUIC (netpkt::quic with netio's TLS in QUIC's mode) and
+HTTP/3 (netpkt::h3, netpkt::qpack) against other implementations. aioquic 1.9.2 and pylsqpack 1.1.3
+come from PyPI into `build/py-aioquic-aioquic-1.9.2-pylsqpack-1.1.3-` and the platform and Python they
+are for (wheels only; another version or another Python has a folder of its own) and run with
+`python -I`; the servers are
+`coretest --quic-serve` (HTTP/0.9 over QUIC, the interop runner's "hq-interop") and
+`coretest --h3-serve` on free UDP ports of 127.0.0.1, aioquic's on others.
+
+| Part | Cases |
+| --- | --- |
+| aioquic | aioquic's client against netio's server: 5 MB, 1 byte and 100 KB; 20 streams at once; a resumption; 0-RTT (taken, the request seen to come in 0-RTT packets); a key update after the first answer (its packets seen to go out under the next key phase), then 2 MB under the new keys; a new connection ID after the first answer (checked that it changed), then 500 KB on it; ChaCha20-Poly1305 only; through a server that sends a Retry first (aioquic's count of those it took is checked: one, and none without it) only the plain transfer (5 MB, 1 byte, 100 KB). aioquic's server against netio's client (`coretest --quic-client`): 5 MB, a resumption, 0-RTT (taken, the request seen to come before the handshake's end), a key update, a migration to a new local port; through aioquic's Retry only a plain transfer (100 KB, 1 KB) -- resumption, 0-RTT, key updates and migration run without Retry |
+| openssl | OpenSSL 3.5's `s_client -quic -adv -trace` against netio's server: QUICv1 with ALPN hq-interop, the certificate checked, `GET /1000` with the stream's FIN (`{fin}`) and exactly its 1000 bytes back up to the answer's FIN (seen in `-trace`, read through a pseudo-terminal while the session runs; stdin stays open until then), then `{quit}`: `s_client` must end by itself with status 0 -- one the script has to kill after 5 s fails (`--only openssl` without OpenSSL, or without `-trace`, fails) |
+| h3 | aioquic's HTTP/3 client against netio's HTTP/3 server (3 MB, an empty body, 100 B, 50 KB; headers of 300 bytes that QPACK's dynamic table takes); aioquic's HTTP/3 server against netio's client (2 MB, an empty body, 777 B); both times aioquic's encoder uses the dynamic table netio offers (netio's decoder acknowledges on its decoder stream) -- the other way cannot show with aioquic 1.9.2, which offers no table of its own (capacity 0, no blocked streams): netio's encoder is checked against pylsqpack (qpack) and against netio over HTTP/3 (coretest) |
+| qpack | pylsqpack and netpkt::qpack through each other (`coretest --qpack-tool`, line by line), a table of 4096 bytes and 16 blocked streams, 400 random header lists each way and seed: repeats, long values that evict, sections that come before their inserts, the decoder's acknowledgments back to the encoder; from pylsqpack to netpkt also in shuffled order, every section that names the table acknowledged (the other way they come in the order they were made) |
+
+Results (2026-12-09): 45 of 45. Found with it and on the way:
+
+- **The QPACK encoder evicted an entry it had just referred to.** A field of a section was
+  sent as a reference to an entry, and inserting a later field of the same section evicted that
+  entry, because the encoder counted a section's references only when the section was done;
+  pylsqpack refused the section. References count at once now.
+- **psk_key_exchange_modes only with a ticket.** netio's client listed psk_dhe_ke only when it
+  offered a session, so aioquic's server, which follows RFC 8446 4.2.9, never sent it a ticket
+  and resumption with aioquic never happened. A client that keeps sessions lists it in every
+  ClientHello now, and netio's server sends tickets only to a client that lists it.
+- **In memory first.** Before any of this ran, coretest's `quic` group took the core through
+  itself without a clock or sockets; it found that a stream's credit of unlimited size (the CRYPTO
+  stream's) overflowed, that a server whose Handshake keys went when the handshake was confirmed
+  still wanted to acknowledge the packet that confirmed it (its ACK timer fired with nothing to
+  send), and that netio sent nothing after a write the stream took only part of.
+- **The interop runner** (quic-interop-runner with its network simulator) has not run yet: it
+  needs Docker Compose and tshark, which this machine does not have.
 
 ## WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite
 

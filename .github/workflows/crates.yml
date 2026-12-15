@@ -108,6 +108,8 @@ jobs:
           rustc +nightly --version
       - name: Every published crate names its docs.rs targets
         run: python -m unittest tools.tests.test_devkit -k manifests_docs_rs
+      - name: The facade's doc copies and lib/jflib/build.rs read links alike
+        run: python -m unittest tools.tests.test_devkit -k FacadeDocs
       - name: The crates from outside
         run: cargo fetch --locked
       - name: Pack every crate, document it as docs.rs does
