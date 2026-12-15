@@ -42,7 +42,7 @@ const ORTE: [(&str, [f64; 3], [f64; 3], f64, bool); 11] = [
 ];
 
 fn ruhig(zeit: f64) -> Geste {
-    Geste { tempo: 0.0, weg: 0.0, zeit, haltung: None, redet: 0.0, sitzt: 0.0, gruss: None, blick: 0.0 }
+    Geste { tempo: 0.0, weg: 0.0, zeit, haltung: None, halt: 1.0, redet: 0.0, sitzt: 0.0, gruss: None, blick: 0.0 }
 }
 
 fn v(p: [f64; 3]) -> Vec3 {
@@ -199,7 +199,7 @@ fn messen(st: &mut Studio) -> Result<(), String> {
     let p = Vec3::new(eye.x, -0.15, eye.z);
     hin(st, p)?;
     leben(st, p, 1800, false);
-    out(&format!("  je Bild {} x {}; Speicher der GPU (Texturen, Netze belegt, Platz der Netze): {:?}\n", st.off.w, st.off.h, st.sz.gpu_speicher()));
+    out(&format!("  je Bild {} x {}; Speicher der GPU (Texturen, Netze belegt, Platz der Netze): {:?}, davon die Leute (Texturen, Netze): {:?}\n", st.off.w, st.off.h, st.sz.gpu_speicher(), st.sz.leute_speicher()));
     for runde in 0..2 {
         for mit in [true, false] {
             let (mut takt, mut vor, mut gpu, mut skin) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());

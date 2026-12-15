@@ -1189,6 +1189,11 @@ impl Szene {
         self.gpu.as_ref().and_then(|g| g.stadtleute.as_ref()).map(|l| (l.gezeigt, l.posen))
     }
 
+    /// (wave 5) the GPU memory of the town's people: textures, meshes
+    pub fn leute_speicher(&self) -> (u64, u64) {
+        self.gpu.as_ref().and_then(|g| g.stadtleute.as_ref()).map_or((0, 0), |l| l.speicher)
+    }
+
     /// instances, triangles drawn (for the HUD of the measurement)
     pub fn instanzen(&self) -> u32 {
         self.gpu.as_ref().map_or(0, |g| g.s.len())

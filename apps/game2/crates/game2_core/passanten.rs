@@ -244,6 +244,8 @@ pub struct Passanten {
     pub phase: Phase,
     /// the middle of the market
     markt: Vec3,
+    /// how many are there or on their way there (counted at the start of each tick)
+    am_markt: u32,
     /// the places by their kind
     nach_art: Vec<Vec<u16>>,
     /// per place who holds it: a bit per place in a group
@@ -269,16 +271,16 @@ fn lust(art: Art, phase: Phase) -> [f64; 19] {
     let abend = phase == Abend;
     // Haustür Laden Werkstatt Gasthaus Schaufenster Kirche Rathaus Bahnhof Schule Haltestelle Bank Brunnen Denkmal Säule Treff Aussicht Mühle Post Schloß
     match art {
-        Art::Arbeiter if abend => [7.0, 0.5, 0.5, 5.0, 0.5, 0.3, 0.0, 0.3, 0.0, 1.0, 0.6, 0.5, 0.2, 0.5, 1.8, 1.0, 0.0, 0.0, 0.0],
-        Art::Arbeiter => [1.5, 1.5, 4.0, if phase == Mittag { 2.0 } else { 0.3 }, 0.4, 0.2, 0.2, 0.8, 0.0, 1.0, 0.3, 0.6, 0.2, 0.8, 0.7, 0.4, 0.8, 0.0, 0.0],
-        Art::Buerger if abend => [7.0, 1.0, 0.0, 4.0, 1.5, 0.4, 0.0, 0.5, 0.0, 1.2, 0.8, 0.3, 0.8, 0.8, 1.8, 2.0, 0.0, 0.0, 0.0],
-        Art::Buerger => [1.2, 2.5, 0.2, if phase == Mittag { 1.5 } else { 0.2 }, 2.0, 0.4, 1.5, 1.5, 0.0, 1.5, 0.6, 0.3, 0.8, 1.2, 0.9, 0.8, 0.0, 0.0, 0.0],
-        Art::Dame if abend => [7.0, 1.0, 0.0, 0.8, 1.5, 1.0, 0.0, 0.5, 0.0, 1.0, 0.8, 0.4, 0.8, 0.4, 1.8, 2.5, 0.0, 0.0, 0.0],
-        Art::Dame => [1.0, 5.0, 0.0, 0.0, 3.5, 0.8, 0.2, 0.6, 0.0, 1.0, 0.6, 0.6, 0.6, 0.6, 1.0, 1.0, 0.0, 0.0, 0.0],
-        Art::Magd if abend => [9.0, 1.0, 0.0, 0.5, 0.6, 1.0, 0.0, 0.2, 0.0, 0.5, 0.5, 1.5, 0.2, 0.2, 1.6, 1.0, 0.0, 0.0, 0.0],
-        Art::Magd => [2.5, 5.0, 0.2, 0.0, 1.0, 0.5, 0.1, 0.2, 0.0, 0.5, 0.2, 2.5, 0.2, 0.2, 0.9, 0.3, 0.3, 0.0, 0.0],
-        Art::Alter | Art::Alte => [1.5, 1.2, 0.0, if art == Art::Alter { 1.0 } else { 0.0 }, 1.0, 1.5, 0.2, 0.0, 0.0, 0.5, 4.0, 1.5, 0.8, 0.8, 1.0, 1.5, 0.0, 0.0, 0.0],
-        Art::Junge | Art::Maedchen => [1.5, 1.0, 0.2, 0.0, 2.0, 0.2, 0.0, 0.5, 0.0, 0.3, 0.3, 2.5, 2.0, 0.8, 1.0, 1.5, 0.5, 0.0, 0.0],
+        Art::Arbeiter if abend => [7.0, 0.5, 0.5, 5.0, 0.5, 0.3, 0.0, 0.3, 0.0, 1.6, 0.6, 0.5, 0.2, 0.5, 1.8, 1.0, 0.0, 0.0, 0.0],
+        Art::Arbeiter => [1.5, 1.5, 4.0, if phase == Mittag { 2.0 } else { 0.3 }, 0.4, 0.2, 0.2, 0.8, 0.0, 1.6, 0.3, 0.6, 0.2, 0.8, 1.2, 0.4, 0.8, 0.0, 0.0],
+        Art::Buerger if abend => [7.0, 1.0, 0.0, 4.0, 1.5, 0.4, 0.0, 0.5, 0.0, 1.9, 0.8, 0.3, 0.8, 0.8, 1.8, 2.0, 0.0, 0.0, 0.0],
+        Art::Buerger => [1.2, 2.5, 0.2, if phase == Mittag { 1.5 } else { 0.2 }, 2.0, 0.4, 1.5, 1.5, 0.0, 2.4, 0.6, 0.3, 0.8, 1.2, 1.5, 0.8, 0.0, 0.0, 0.0],
+        Art::Dame if abend => [7.0, 1.0, 0.0, 0.8, 1.5, 1.0, 0.0, 0.5, 0.0, 1.6, 0.8, 0.4, 0.8, 0.4, 1.8, 2.5, 0.0, 0.0, 0.0],
+        Art::Dame => [1.0, 5.0, 0.0, 0.0, 3.5, 0.8, 0.2, 0.6, 0.0, 1.6, 0.6, 0.6, 0.6, 0.6, 1.7, 1.0, 0.0, 0.0, 0.0],
+        Art::Magd if abend => [9.0, 1.0, 0.0, 0.5, 0.6, 1.0, 0.0, 0.2, 0.0, 0.8, 0.5, 1.5, 0.2, 0.2, 1.6, 1.0, 0.0, 0.0, 0.0],
+        Art::Magd => [2.5, 5.0, 0.2, 0.0, 1.0, 0.5, 0.1, 0.2, 0.0, 0.8, 0.2, 2.5, 0.2, 0.2, 1.5, 0.3, 0.3, 0.0, 0.0],
+        Art::Alter | Art::Alte => [1.5, 1.2, 0.0, if art == Art::Alter { 1.0 } else { 0.0 }, 1.0, 1.5, 0.2, 0.0, 0.0, 0.8, 4.0, 1.5, 0.8, 0.8, 1.7, 1.5, 0.0, 0.0, 0.0],
+        Art::Junge | Art::Maedchen => [1.5, 1.0, 0.2, 0.0, 2.0, 0.2, 0.0, 0.5, 0.0, 0.5, 0.3, 2.5, 2.0, 0.8, 1.7, 1.5, 0.5, 0.0, 0.0],
     }
 }
 
@@ -461,9 +463,15 @@ impl Passanten {
                 }
             }
             m.zufall = z;
+            p.am_markt += p.zum_markt(&m) as u32;
             p.leute.push(m);
         }
         p
+    }
+
+    /// is m on the market's places or on its way there
+    fn zum_markt(&self, m: &Passant) -> bool {
+        !matches!(m.tun, Tun::Drin { .. }) && (self.netz.ziele[m.ziel as usize].ort - self.markt).length_sq() < MARKT_WEIT * MARKT_WEIT
     }
 
     /// where one stands at one's place, and where one looks
@@ -492,6 +500,9 @@ impl Passanten {
     /// a place to go to, taken for m (`von`: where it is; None: anywhere)
     fn aufsuchen(&mut self, m: &mut Passant, von: Option<Vec3>) {
         let g = lust(m.wer.art, self.phase);
+        // (the market fills to what the phase asks for: the fuller, the less it draws)
+        let soll = match self.phase { Phase::Morgen => 105.0, Phase::Mittag => 70.0, Phase::Nachmittag => 90.0, Phase::Abend => 60.0 };
+        let voll = (1.5 - self.am_markt as f64 / soll).clamp(0.06, 1.0);
         let summe: f64 = g.iter().zip(&self.nach_art).filter(|(_, v)| !v.is_empty()).map(|(g, _)| g).sum();
         let mut best: Option<(f64, u16, u8)> = None;
         for _ in 0..10 {
@@ -521,9 +532,16 @@ impl Passanten {
             let d = von.map_or(0.0, |p| (z.ort - p).length());
             let vom_markt = (z.ort - self.markt).length();
             // near by is better, the market draws, company draws more
-            let mut gut = 1.0 / (60.0 + d) + if vom_markt < 85.0 { MARKT_ZUG } else { 0.0 } * (if self.phase == Phase::Abend { 0.45 } else { 1.0 });
+            let mut gut = 1.0 / (60.0 + d) + if vom_markt < MARKT_WEIT { MARKT_ZUG } else { 0.0 } * (if self.phase == Phase::Abend { 0.45 } else { 1.0 });
             if z.art == Zielart::Treff && self.belegt[n as usize] != 0 {
-                gut *= 2.2;
+                gut *= 5.0;
+            }
+            if vom_markt < MARKT_WEIT {
+                gut *= voll;
+            }
+            // (the old and the children do not go across the whole town)
+            if m.wer.art.alt() || m.wer.art.kind() {
+                gut *= 120.0 / (120.0 + d);
             }
             gut *= zwischen(&mut m.zufall, 0.3, 1.0);
             if best.is_none_or(|b| gut > b.0) {
@@ -640,9 +658,36 @@ impl Passanten {
         best
     }
 
-    /// how far m's middle is inside the ground it may be on (less than 0: outside, in a wall or on a roadway; for the tests)
+    /// how far m's middle is inside the ground it may be on (less than 0: outside, in a wall or on a roadway; for the tests):
+    /// the discs of all points around, not only of the nearest one
     pub fn luft(&self, m: &Passant) -> f64 {
-        self.raum(m, m.ort).luft
+        let n = &self.netz;
+        let mut best = self.raum(m, m.ort).luft;
+        let mut weg = |kante: u16, punkt: u32| {
+            let e = &n.kanten[kante as usize];
+            for i in punkt.saturating_sub(4).max(e.von)..(punkt + 5).min(e.bis - 1) {
+                let (a, b) = (&n.punkte[i as usize], &n.punkte[i as usize + 1]);
+                for k in 0..9 {
+                    let t = k as f64 / 8.0;
+                    let c = a.ort + (b.ort - a.ort) * t;
+                    let (dx, dz) = (m.ort.x - c.x, m.ort.z - c.z);
+                    best = best.max(a.frei + (b.frei - a.frei) * t - sqrt(dx * dx + dz * dz));
+                }
+            }
+        };
+        if matches!(m.tun, Tun::Geht | Tun::Ab) {
+            let k = m.k as usize;
+            for q in [k.wrapping_sub(1), k, k + 1] {
+                if let Some(st) = m.route.get(q) {
+                    let e = &n.kanten[st.kante as usize];
+                    weg(st.kante, if q == k { m.punkt } else if (q > k) == st.vor { e.von } else { e.bis - 2 });
+                }
+            }
+        } else {
+            let z = &n.ziele[m.ziel as usize];
+            weg(z.kante, n.lage(z.kante, z.s).punkt);
+        }
+        best
     }
 
     /// p, or the nearest point of the free ground
@@ -654,6 +699,16 @@ impl Passanten {
         let (dx, dz) = (p.x - r.mitte.x, p.z - r.mitte.z);
         let d = sqrt(dx * dx + dz * dz).max(1e-9);
         Vec3::new(r.mitte.x + dx / d * r.r, p.y, r.mitte.z + dz / d * r.r)
+    }
+
+    /// the same for a push from `von` to p: never much farther than the push (the free ground shrinks quickly at some places)
+    fn schub(&self, m: &Passant, von: Vec3, p: Vec3) -> Vec3 {
+        let q = self.hinein(m, p);
+        let (dx, dz) = (q.x - von.x, q.z - von.z);
+        let d = sqrt(dx * dx + dz * dz);
+        let (ex, ez) = (p.x - von.x, p.z - von.z);
+        let max = sqrt(ex * ex + ez * ez) + 0.04;
+        if d <= max { q } else { Vec3::new(von.x + dx / d * max, q.y, von.z + dz / d * max) }
     }
 
     /// the point some metres ahead on m's way, beside its middle where m keeps
@@ -767,6 +822,9 @@ impl Passanten {
     /// a car or the tram comes at m: where to, and how fast (None: nothing does)
     fn ausweichen(&self, m: &Passant, g: &[Gefahr<'_>]) -> Option<[f64; 2]> {
         let mut best: Option<(f64, [f64; 2])> = None;
+        // (the lanes that matter now: to their right, how far m is to the right of the middle, half their width, when they are here)
+        let mut spuren: [(f64, f64, f64, f64, f64); 4] = [(0.0, 0.0, 0.0, 0.0, 0.0); 4];
+        let mut zahl = 0;
         for x in g {
             if x.tempo < 0.4 {
                 continue;
@@ -793,6 +851,10 @@ impl Passanten {
             }
             // (it may steer: the farther away, the wider its lane)
             let breit = halb_b + 0.6 + 0.05 * vor.max(0.0).min(8.0);
+            if quer.abs() < breit + 2.5 && zahl < 4 {
+                spuren[zahl] = (rx, rz, quer, halb_b, t);
+                zahl += 1;
+            }
             if quer.abs() >= breit {
                 continue;
             }
@@ -831,7 +893,29 @@ impl Passanten {
             let eile = if t < 1.0 { 3.8 } else { 2.6 };
             best = Some((t, [dx / l * eile, dz / l * eile]));
         }
-        best.map(|b| b.1)
+        let (t, v) = best?;
+        if zahl < 2 {
+            return Some(v);
+        }
+        // between two of them (a car beside the tram): where the nearer one is farthest, standing still if that is here
+        let mut wahl = (f64::NEG_INFINITY, [0.0; 2]);
+        for (a, b) in [(0.0, 0.0), (1.0, 0.0), (0.7, 0.7), (0.0, 1.0), (-0.7, 0.7), (-1.0, 0.0), (-0.7, -0.7), (0.0, -1.0), (0.7, -0.7)] {
+            for weit in [0.35, 0.9, 2.2] {
+                let p = self.hinein(m, Vec3::new(m.ort.x + a * weit, m.ort.y, m.ort.z + b * weit));
+                let (px, pz) = (p.x - m.ort.x, p.z - m.ort.z);
+                let l = sqrt(px * px + pz * pz);
+                let mut luft = 0.5f64;
+                for &(rx, rz, quer, halb_b, t) in &spuren[..zahl] {
+                    let neu = quer + px * rx + pz * rz;
+                    luft = luft.min(if neu * quer < 0.0 && l / 3.4 >= t { -1.0 } else { neu.abs() - halb_b - LEIB });
+                }
+                let gut = luft - 0.03 * l;
+                if gut > wahl.0 + 1e-6 {
+                    wahl = (gut, if l > 0.02 { let f = (if t < 1.0 { 3.8 } else { 2.6f64 }).min(l * 8.0); [px / l * f, pz / l * f] } else { [0.0; 2] });
+                }
+            }
+        }
+        Some(wahl.1)
     }
 
     /// the velocity m takes to get on without running into anybody: of some turned and slowed ones the best
@@ -990,6 +1074,10 @@ impl Passanten {
         m.v = [m.v[0] + dx * f, m.v[1] + dz * f];
         let p = Vec3::new(m.ort.x + m.v[0] * DT, m.ort.y, m.ort.z + m.v[1] * DT);
         let q = self.hinein(m, p);
+        // (the free ground shrinks quickly at some places: onto it at a run, not at once)
+        let (qx, qz) = (q.x - m.ort.x, q.z - m.ort.z);
+        let weit = sqrt(qx * qx + qz * qz);
+        let q = if weit > 0.08 { Vec3::new(m.ort.x + qx / weit * 0.08, q.y, m.ort.z + qz / weit * 0.08) } else { q };
         // (at the edge of the free ground it goes along it, not against it)
         if q != p {
             m.v = [(q.x - m.ort.x) / DT, (q.z - m.ort.z) / DT];
@@ -1164,7 +1252,7 @@ impl Passanten {
     /// everybody makes room for the player (and for each other, for what stands in the way)
     fn platz_machen(&self, leute: &mut [Passant], figur: Option<(Vec3, Vec3)>, g: &[Gefahr<'_>]) {
         // each other: pairs in the order of x, each gives half (who stands gives less)
-        for _ in 0..2 {
+        for _ in 0..3 {
             for a in 0..self.reihe.len() {
                 let (x, i) = self.reihe[a];
                 for &(x2, j) in &self.reihe[a + 1..] {
@@ -1185,9 +1273,9 @@ impl Passanten {
                     let gewicht = |m: &Passant| if matches!(m.tun, Tun::Steht { .. }) { 0.15 } else { 1.0 };
                     let (wi, wj) = (gewicht(&leute[i as usize]), gewicht(&leute[j as usize]));
                     let (ai, aj) = (fehlt * wi / (wi + wj), fehlt * wj / (wi + wj));
-                    let pi = self.hinein(&leute[i as usize], Vec3::new(p.x - ux * ai, p.y, p.z - uz * ai));
+                    let pi = self.schub(&leute[i as usize], p, Vec3::new(p.x - ux * ai, p.y, p.z - uz * ai));
                     leute[i as usize].ort = pi;
-                    let pj = self.hinein(&leute[j as usize], Vec3::new(q.x + ux * aj, q.y, q.z + uz * aj));
+                    let pj = self.schub(&leute[j as usize], q, Vec3::new(q.x + ux * aj, q.y, q.z + uz * aj));
                     leute[j as usize].ort = pj;
                 }
             }
@@ -1208,7 +1296,7 @@ impl Passanten {
                     // (not farther in a tick than one jumps)
                     let l = sqrt(dx * dx + dz * dz);
                     let k = if l > 0.09 { 0.09 / l } else { 1.0 };
-                    p = self.hinein(m, Vec3::new(p.x + dx * k, p.y, p.z + dz * k));
+                    p = self.schub(m, p, Vec3::new(p.x + dx * k, p.y, p.z + dz * k));
                     geschoben = true;
                 }
             }
@@ -1235,7 +1323,7 @@ impl Passanten {
                         }
                     }
                     let fehlt = soll - d + if tempo > 0.3 { 0.03 } else { 0.0 };
-                    let versuch = |x: f64, z: f64| self.hinein(m, Vec3::new(p.x + x * fehlt, p.y, p.z + z * fehlt));
+                    let versuch = |x: f64, z: f64| self.schub(m, p, Vec3::new(p.x + x * fehlt, p.y, p.z + z * fehlt));
                     let weit = |q: Vec3| { let (a, b) = (q.x - f.x, q.z - f.z); sqrt(a * a + b * b) };
                     // the first side that gives room, else the one that gives the most
                     let mut best = versuch(qx, qz);
@@ -1340,8 +1428,13 @@ impl Passanten {
     }
 }
 
+/// the farthest anybody gets in a tick (m)
+const SPRUNG: f64 = 0.14;
+
 /// what the market adds to a place's worth when one chooses where to go (beside 1 / (60 + metres))
 const MARKT_ZUG: f64 = 0.0004;
+/// how far from the fountain the market's places reach
+const MARKT_WEIT: f64 = 85.0;
 
 impl Teil for Passanten {
     const PREFIX: &'static str = "passant:";
@@ -1359,6 +1452,7 @@ impl Teil for Passanten {
         self.takt = u.takt;
         self.figur = u.figur;
         let mut leute = core::mem::take(&mut self.leute);
+        self.am_markt = leute.iter().filter(|m| self.zum_markt(m)).count() as u32;
         let g = gefahren(u);
         let figur = u.hindernisse.iter().find(|x| x.art == umfeld::Art::Figur).map(|x| (x.ort, x.tempo));
         // ---- nobody comes out of a door somebody stands at (the near ones as the last tick left them)
@@ -1489,7 +1583,12 @@ impl Teil for Passanten {
             let i = self.reihe[r].1;
             let m = &mut leute[i as usize];
             let (dx, dz) = (m.ort.x - alt.x, m.ort.z - alt.z);
-            let d = sqrt(dx * dx + dz * dz);
+            let mut d = sqrt(dx * dx + dz * dz);
+            // (pushed from several sides at once: not farther in a tick than a leap)
+            if d > SPRUNG {
+                (m.ort.x, m.ort.z) = (alt.x + dx / d * SPRUNG, alt.z + dz / d * SPRUNG);
+                d = SPRUNG;
+            }
             m.weg += d;
             // where it looks: where it goes; standing, what it stands for; to the player it greets
             let stand = matches!(m.tun, Tun::Steht { .. });
@@ -1511,8 +1610,13 @@ impl Teil for Passanten {
             match m.tun {
                 Tun::Geht => {
                     if self.weiter(m) {
+                        // (at the place's own ground, not still on that of the way before the last)
                         m.tun = Tun::An;
-                        m.fest = 0;
+                        if self.raum(m, m.ort).luft < -0.002 {
+                            m.tun = Tun::Geht;
+                        } else {
+                            m.fest = 0;
+                        }
                     }
                 }
                 Tun::Ab => {
@@ -1840,7 +1944,20 @@ impl Passanten {
     /// stuck for long: somewhere else, from where it is now (the way back the way it came is as good as any)
     fn umkehren(&mut self, m: &mut Passant) {
         let von = match m.tun {
-            Tun::Geht | Tun::Ab => m.route.get(m.k as usize).map(|s| (s.kante, m.s)),
+            // (from the way whose ground it stands on: at a node that may be the one before or after)
+            Tun::Geht | Tun::Ab => {
+                let k = m.k as usize;
+                let mut best: Option<(f64, (u16, f64))> = None;
+                for q in [k, k.wrapping_sub(1), k + 1] {
+                    let Some(st) = m.route.get(q) else { continue };
+                    let e = &self.netz.kanten[st.kante as usize];
+                    let (s, d, r, _) = self.netz.naechste(st.kante, m.ort, if q == k { m.punkt } else if (q > k) == st.vor { e.von } else { e.bis - 2 }, 2);
+                    if best.is_none_or(|b| b.0 < 0.0 && r - d > b.0) {
+                        best = Some((r - d, (st.kante, s)));
+                    }
+                }
+                best.map(|b| b.1)
+            }
             _ => Some((self.netz.ziele[m.ziel as usize].kante, self.netz.ziele[m.ziel as usize].s)),
         };
         let Some(von) = von else { return };

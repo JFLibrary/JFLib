@@ -154,11 +154,21 @@ impl Stand {
         let fokus = s.fokus();
         let takt = s.takt as f64;
         let figur = (s.modus == game2_core::spiel::Modus::ZuFuss).then_some(s.figur.position);
+        // (who talks, where, how long already and still: nobody talks to himself)
+        let redner: Vec<(usize, Vec3, Vec3, f64)> = p.leute.iter().enumerate().filter_map(|(i, m)| match m.tun {
+            Tun::Steht { haltung: Haltung::Redet, bis } if (m.ort - fokus).length_sq() < SICHT * SICHT => Some((i, p.netz.ziele[m.ziel as usize].tuer, m.ort, ((takt - m.seit as f64) / 40.0).min((bis as f64 - takt) / 40.0).clamp(0.0, 1.0))),
+            _ => None,
+        }).collect();
         for (nr, m) in p.leute.iter().enumerate() {
             if matches!(m.tun, Tun::Drin { .. }) || (m.ort - fokus).length_sq() > SICHT * SICHT {
                 continue;
             }
-            st.leute.push(eins(p, nr, m, takt, figur));
+            let mut e = eins(p, nr, m, takt, figur);
+            if e.geste.haltung == Some(Haltung::Redet) {
+                let um = p.netz.ziele[m.ziel as usize].tuer;
+                e.geste.halt *= redner.iter().filter(|r| r.0 != nr && r.1 == um && (r.2 - m.ort).length_sq() < 2.2 * 2.2).fold(0.0, |a: f64, r| a.max(r.3));
+            }
+            st.leute.push(e);
         }
         st
     }
@@ -183,6 +193,7 @@ impl Stand {
             h.tempo = lerp(g.tempo, h.tempo);
             h.weg = lerp(g.weg, h.weg);
             h.zeit = lerp(g.zeit, h.zeit);
+            h.halt = lerp(g.halt, h.halt);
             h.redet = lerp(g.redet, h.redet);
             h.sitzt = lerp(g.sitzt, h.sitzt);
             h.blick = lerp(g.blick, h.blick);
@@ -202,6 +213,8 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
     let mut weg = m.weg;
     let (mut ort, mut gier) = (m.ort, m.gier);
     let haltung = if let Tun::Steht { haltung, .. } = m.tun { Some(haltung) } else { None };
+    // (half a second into a posture, and out of it)
+    let halt = if let Tun::Steht { bis, .. } = m.tun { glatt(((takt - m.seit as f64) / 30.0).min((bis as f64 - takt) / 30.0)) } else { 0.0 };
     let (mut sitzt, mut redet) = (0.0, 0.0);
     match m.tun {
         // (into the tram, out of it: a step at its side)
@@ -258,7 +271,7 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
         }
     }
     let zeit = takt / 60.0 + nr as f64 * 1.37;
-    Eins { nr: nr as u32, art: m.wer.art, aussehen: m.wer.aussehen, ort, gier, geste: Geste { tempo, weg, zeit, haltung, redet, sitzt, gruss, blick }, sicht }
+    Eins { nr: nr as u32, art: m.wer.art, aussehen: m.wer.aussehen, ort, gier, geste: Geste { tempo, weg, zeit, haltung, halt, redet, sitzt, gruss, blick }, sicht }
 }
 
 /// a part of a model: the parts of one cloth (and of one of the things only some wear) merged
@@ -309,6 +322,14 @@ pub struct Teile {
     /// the last frame: figures shown per level, poses made
     pub gezeigt: [u32; 3],
     pub posen: u32,
+    /// the GPU memory of its textures and of its meshes' vertices and indices (bytes)
+    pub speicher: (u64, u64),
+}
+
+/// the renderer's textures and the used part of its meshes (bytes)
+fn belegt(r: &Renderer) -> (u64, u64) {
+    let p = r.pool_use();
+    (r.texture_bytes(), p[0].0 as u64 * 32 + p[1].0 as u64 * 2 + p[2].0 as u64 * 4)
 }
 
 fn fehler(x: GpuError) -> String {
@@ -381,7 +402,9 @@ impl Teile {
             palette: Vec::new(),
             gezeigt: [0; 3],
             posen: 0,
+            speicher: (0, 0),
         };
+        let vorher = belegt(r);
         let mut docs = Vec::new();
         for n in MODELLE {
             let Some(d) = welt.modell(n)? else {
@@ -446,6 +469,8 @@ impl Teile {
             t.modelle.push(Modell { rig, gesten, stufen });
             t.plaetze.push(p);
         }
+        let jetzt = belegt(r);
+        t.speicher = (jetzt.0.saturating_sub(vorher.0), jetzt.1.saturating_sub(vorher.1));
         Ok(t)
     }
 

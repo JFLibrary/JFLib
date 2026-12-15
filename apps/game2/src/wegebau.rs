@@ -1205,7 +1205,9 @@ fn ziele(bau: &mut Bau, f: &Feld, plan: &Daten, zeilen: &str, kanten0: usize, sc
                         while t < 9.0 {
                             let (x, z) = (at[0] + d[0] * q + n[0] * t * vz, at[1] + d[1] * q + n[1] * t * vz);
                             let gut = f.bei(x, z).is_some_and(|i| matches!(f.art[i], GEHWEG | PLAZA | BRUECKE) && f.frei[i] >= 0.1);
-                            if gut {
+                            // (a step back from the kerb: the raster knows it to a quarter of a metre)
+                            let eben = [(0.3, 0.0), (-0.3, 0.0), (0.0, 0.3), (0.0, -0.3)].iter().all(|(a, b)| f.bei(x + a, z + b).is_some() && (boden(x + a, z + b) - boden(x, z)).abs() < 0.03);
+                            if gut && eben {
                                 dazu(bau, Zielart::Haltestelle, x, z, Vec3::new(x - n[0] * t * vz, 0.0, z - n[1] * t * vz), name);
                                 break;
                             }

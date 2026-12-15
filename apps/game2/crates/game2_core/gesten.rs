@@ -54,6 +54,8 @@ pub struct Geste {
     /// seconds (its own: people do not breathe together)
     pub zeit: f64,
     pub haltung: Option<Haltung>,
+    /// 0 it just stands .. 1 wholly in that posture
+    pub halt: f64,
     /// 0 it listens .. 1 it speaks
     pub redet: f64,
     /// 0 stands .. 1 sits
@@ -161,15 +163,18 @@ impl Gesten {
             Some(Haltung::Fegt) => 9,
             _ => self.stehen,
         };
-        self.clips[steht].sample(sk, t, Wrap::Loop, out);
+        self.clips[self.stehen].sample(sk, t, Wrap::Loop, out);
         let mut mische = |c: usize, t: f64, w: f64, out: &mut Pose| {
             if w > 0.001 {
                 self.clips[c].sample(sk, t, Wrap::Loop, &mut tmp[0]);
                 blend::blend_into(out, &tmp[0], w.min(1.0));
             }
         };
+        if steht != self.stehen {
+            mische(steht, t, g.halt, out);
+        }
         if steht == 4 {
-            mische(3, t, g.redet, out);
+            mische(3, t, g.redet * g.halt, out);
         }
         // the old keep their back bent whatever they do
         if self.stehen == 2 && steht != 2 && steht != 9 {
