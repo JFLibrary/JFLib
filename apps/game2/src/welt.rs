@@ -12,6 +12,7 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -44,22 +45,23 @@ pub fn ordner() -> Option<String> {
     kandidaten.into_iter().find(|d| plat::file_exists(&format!("{d}/welt/world.pack")) == 1)
 }
 
-/// the baked world
+/// the baked world ((before wave 5, S33) clonable: a game that watches it takes a new pack beside the same models)
+#[derive(Clone)]
 pub struct Welt {
     pub dir: String,
     /// the textures' size the bake made (welt.txt: "tex=N", 1024 when it does not say)
     pub tex: u32,
     pub pack: Pack,
-    pub werkstatt: gltf::Document,
-    pub figur: gltf::Document,
-    pub auto: gltf::Document,
+    pub werkstatt: Arc<gltf::Document>,
+    pub figur: Arc<gltf::Document>,
+    pub auto: Arc<gltf::Document>,
     /// (before wave 5, S31) the cells have levels of detail (welt.py --stadt bakes them: cells/X_Z.lod beside each cell)
     pub stufen: bool,
 }
 
-fn glb(path: &str) -> Result<gltf::Document, String> {
+fn glb(path: &str) -> Result<Arc<gltf::Document>, String> {
     let b = plat::read_file(path).ok_or_else(|| format!("{path} fehlt"))?;
-    gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).map_err(|e| format!("{path}: {e:?}"))
+    gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).map(Arc::new).map_err(|e| format!("{path}: {e:?}"))
 }
 
 impl Welt {

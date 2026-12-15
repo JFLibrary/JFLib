@@ -171,7 +171,7 @@ impl Studio {
     }
 }
 
-fn speichern(dir: &str, name: &str, img: &[u8], w: u32, h: u32) -> bool {
+pub fn speichern(dir: &str, name: &str, img: &[u8], w: u32, h: u32) -> bool {
     let path = format!("{dir}/{name}.png");
     let ok = plat::write_file(&path, &img_png::encode(img, w as usize, h as usize, w as usize * 4, false));
     out(&format!("  {} {path}\n", if ok { "ok  " } else { "FEHLER" }));
@@ -235,10 +235,15 @@ fn gedreht(eye: Vec3, ziel: Vec3, grad: f64) -> Vec3 {
 /// Camera wants it: with the world's up, a view down or up was drawn as if it looked nearly level (the pictures of S18
 /// showed it, 26 degrees down drawn level; the workshop from the corridor looked 11 degrees down)
 fn kamera(st: &mut Studio, eye: Vec3, ziel: Vec3) {
+    st.sz.bild.ansicht = ansicht(eye, ziel);
+}
+
+/// the view of kamera
+pub fn ansicht(eye: Vec3, ziel: Vec3) -> game::View {
     let f = (ziel - eye).normalize_or_zero();
     let rechts = f.cross(Vec3::Y).normalize_or_zero();
     let up = if rechts == Vec3::ZERO { Vec3::Y } else { rechts.cross(f) };
-    st.sz.bild.ansicht = game::View { eye, forward: f, up };
+    game::View { eye, forward: f, up }
 }
 
 pub fn run(dir: &str) -> i32 {

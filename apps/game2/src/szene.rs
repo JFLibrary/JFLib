@@ -11,6 +11,7 @@
 //                 gang.rs; the people's vests in their own colour), the car (its body with the chassis, each wheel by the
 //                 vehicle's wheel placement, the steering wheel turned about its axis), while driving the figure seated at
 //                 the wheel (S18: game2_core fahrer.rs, its hands following the rim), a ground plate beyond the quarter
+//   (before wave 5, S33) beobachten, nachsehen, uebernehmen: a world baked anew while the game plays in it (frisch.rs)
 //   zellen_laden  every cell's collision at once into a Simulation (the tests, the pictures)
 //
 // The model's frames: the car's glTF looks along +z with its origin on the ground between the axles, the chassis of
@@ -28,6 +29,7 @@ use anim::{Pose, Rig};
 use game::camera::View;
 use game::cellfile::{cell_path, CellData};
 use game::cells::{Cell, CellEvent, CellId, Grid, Origin, StreamParams, Streamer};
+use game::worldstate::WorldChange;
 use game::Loading;
 use game2_core::fahrer::{Fahrer, FahrerDaten};
 use game2_core::gang::{Gang, GangDaten, Gangwerk};
@@ -41,6 +43,7 @@ use physics::{Iso, Quat, Simulation, Vec3};
 use render3d::{Antialias, AutoExposure, Grade, Instance, InstanceId, Light, Lut, Material, MaterialDesc, MaterialId, MeshData, Quality, Renderer, RendererDesc, Scene, Shadows, SkyLight,
                Sun, TextureData, TextureRef, Tonemap, Transform};
 
+use crate::frisch::{Beobachter, TuerBau};
 use crate::welt::{Innen, Welt};
 
 /// every cell of the world's pack read, decoded and its collision put into the simulation without the door's leaves ->
@@ -404,6 +407,14 @@ struct Gpu {
     zeit: Option<Tageszeit>,
 }
 
+/// what the next frame has to do with the cells
+enum Posten {
+    /// the streamer's
+    Ereignis(CellEvent),
+    /// (S33) a live cell's new data came: it takes the old one's place once it is on the GPU
+    Tausch(CellId),
+}
+
 /// the scene (see the module header)
 pub struct Szene {
     /// the baked world (None: the replica of game2_core's welt.rs, drawn as its boxes)
@@ -412,7 +423,16 @@ pub struct Szene {
     pub streamer: Option<Streamer>,
     /// the replica's static boxes: centre, half size, rotation
     kisten: Vec<(Vec3, Vec3, Quat)>,
-    pending: Vec<CellEvent>,
+    pending: Vec<Posten>,
+    /// (S33) looks for a new bake (`--beobachten`), the changes the scene has to take before anything pending, lines about them
+    beobachter: Option<Beobachter>,
+    neu: Vec<WorldChange>,
+    zeilen: Vec<String>,
+    /// (S33) the swapped cell with the shop door: its collision being built, when to try again (updates), then what came out, for
+    /// the game to take with the cell's Show
+    bau: Option<TuerBau>,
+    bau_wieder: Option<(CellId, u32)>,
+    tuer_koerper: Option<(CellId, Vec<game::cells::CellBody>, usize)>,
     pub bild: Bild,
     pub stats: Stats,
     innen: Option<Innen>,
@@ -558,7 +578,7 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, gpu: None, fehler: None })
+        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), bau: None, bau_wieder: None, tuer_koerper: None, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, gpu: None, fehler: None })
     }
 
     /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
@@ -580,9 +600,118 @@ impl Szene {
     /// shows them with the next frame)
     pub fn streamen(&mut self, fokus: Vec3) -> Vec<CellEvent> {
         let Some(st) = self.streamer.as_mut() else { return Vec::new() };
-        let ev = st.update(&[fokus]);
-        self.pending.extend(ev.iter().cloned());
+        let mut ev = st.update(&[fokus]);
+        self.pending.extend(ev.iter().cloned().map(Posten::Ereignis));
+        let mut neu = st.take_swapped();
+        for (id, warum) in st.take_swap_failures() {
+            self.zeilen.push(format!("Zelle {},{}: die neue Datei lässt sich nicht nehmen, die alte bleibt ({warum})", id.x, id.z));
+        }
+        // ((S33) the cell with the shop door waits for its collision without the leaves; one that went meanwhile, or whose next bake
+        // is on its way already, has nothing to wait for)
+        let weg = |id: CellId| ev.contains(&CellEvent::Hide(id)) || st.is_swapping(id);
+        self.bau = self.bau.take().filter(|b| !weg(b.id));
+        self.bau_wieder = self.bau_wieder.take().filter(|b| !weg(b.0));
+        if let Some((id, n)) = self.bau_wieder.take() {
+            if n == 0 { neu.push(id) } else { self.bau_wieder = Some((id, n - 1)) }
+        }
+        if let Some(k) = neu.iter().position(|&id| self.hat_tuer(id)) {
+            let id = neu.remove(k);
+            if let (Some(w), Some(b)) = (&self.welt, &self.beobachter) {
+                let datei = b.stand.cells.get(&id).map_or(0, |c| c.file);
+                self.bau = Some(TuerBau::neu(&w.zellen(), id, datei, [self.orte.werkstatt.tuer_kasten()], !self.sofort()));
+            }
+        }
+        if let Some((id, g)) = self.bau.as_ref().and_then(|b| b.nehmen().map(|g| (b.id, g))) {
+            self.bau = None;
+            match g {
+                Some((bodies, weg)) => {
+                    self.tuer_koerper = Some((id, bodies, weg));
+                    neu.push(id);
+                }
+                // (the file is of the next bake already: its state comes within a look)
+                None => self.bau_wieder = Some((id, WIEDERHOLEN)),
+            }
+        }
+        // ((S33) cells whose new data came: for the game's collision the old one goes and the new one comes, in one call (no tick
+        // in between, so no hole under the figure or the car); the scene keeps the old picture until the new is ready)
+        for id in neu {
+            self.zeilen.push(format!("Zelle {},{}: frisch gebacken, getauscht", id.x, id.z));
+            ev.push(CellEvent::Hide(id));
+            ev.push(CellEvent::Show(id));
+            self.pending.push(Posten::Tausch(id));
+        }
         ev
+    }
+
+    /// (S33) whether the cell's collision has the shop door's leaves in it (App2's zeige_zelle asks the same)
+    fn hat_tuer(&self, id: CellId) -> bool {
+        self.welt.as_ref().and_then(|w| w.pack.cell(id).map(|pc| (w.pack.cell_size, pc))).is_some_and(|(size, pc)| {
+            let o = Grid::new(size).map_or([0.0; 3], |g| g.origin(id).to_array());
+            game2_core::welt::betroffen_kasten(o, pc.bounds.0, pc.bounds.1, &[self.orte.werkstatt.tuer_kasten()])
+        })
+    }
+
+    /// (S33) the collision that was built for the swap of this cell, once
+    pub fn tuer_koerper(&mut self, id: CellId) -> Option<(Vec<game::cells::CellBody>, usize)> {
+        self.tuer_koerper.take_if(|t| t.0 == id).map(|t| (t.1, t.2))
+    }
+
+    /// (S33) whether a swapped cell still waits for its collision
+    pub fn baut(&self) -> bool {
+        self.bau.is_some() || self.bau_wieder.is_some()
+    }
+
+    /// (S33) from now on the world on the disk is watched (nachsehen), and no file of another bake is taken; Err: it cannot be
+    pub fn beobachten(&mut self) -> Result<(), String> {
+        let b = Beobachter::neu(self.welt.as_ref().ok_or("ohne gebackene Welt gibt es nichts zu beobachten")?)?;
+        if let Some(st) = &mut self.streamer {
+            st.set_state(&b.stand);
+        }
+        if let Some(c) = self.gpu.as_mut().and_then(|g| g.cells.as_mut()) {
+            c.set_state(&b.stand);
+        }
+        self.beobachter = Some(b);
+        Ok(())
+    }
+
+    /// (S33) a look at the disk: a new bake is taken over -> whether one was (`welt` is another one then)
+    pub fn nachsehen(&mut self) -> bool {
+        let (Some(b), Some(w)) = (self.beobachter.as_mut(), self.welt.as_ref()) else { return false };
+        match b.nachsehen(&w.pack) {
+            None => false,
+            Some(Err(e)) => {
+                self.zeilen.push(format!("die neu gebackene Welt lässt sich nicht nehmen, die alte bleibt: {e}"));
+                false
+            }
+            Some(Ok(c)) => {
+                self.zeilen.push(format!("die Welt ist neu gebacken: {} Zellen anders, {} neu, {} weg", c.changed.len(), c.added.len(), c.removed.len()));
+                self.uebernehmen(c);
+                true
+            }
+        }
+    }
+
+    /// (S33) the change of a new bake into the streamer, the scene (with its next frame) and `welt`
+    pub fn uebernehmen(&mut self, c: WorldChange) {
+        if let Some(st) = &mut self.streamer {
+            st.replace_world(&c);
+        }
+        if let Some(w) = &self.welt {
+            self.welt = Some(Arc::new(Welt { pack: c.pack.clone(), ..(**w).clone() }));
+        }
+        if self.gpu.is_some() {
+            self.neu.push(c);
+        }
+    }
+
+    /// (S33) the lines about new bakes since the last call
+    pub fn zeilen(&mut self) -> Vec<String> {
+        core::mem::take(&mut self.zeilen)
+    }
+
+    /// (S33) what the cells hold on the GPU: textures, materials, meshes (the tests count them over many swaps)
+    pub fn gehalten(&self) -> (usize, usize, usize) {
+        self.gpu.as_ref().and_then(|g| g.cells.as_ref()).map_or((0, 0, 0), |c| c.held())
     }
 
     /// is everything around the focus shown (the replica always is)
@@ -656,6 +785,10 @@ impl Szene {
         let mut cells = CellScene::new(&welt.pack, &welt.zellen(), self.laden, &r);
         // ((before wave 5, S22) the textures' files no cell needs freed on a worker)
         cells.set_drop_off_thread(true);
+        // ((S33) no file of another bake)
+        if let Some(b) = &self.beobachter {
+            cells.set_state(&b.stand);
+        }
         // ((S31) the CPU's copies go once on the GPU; a world with levels of detail draws them, cross-faded)
         cells.set_free_uploaded(freigeben());
         if stufen_an(&welt) {
@@ -674,7 +807,8 @@ impl Szene {
             let _ = cells.reserve_meshes(&mut r, ZELLEN_RESERVIERT);
         }
         if let Some(st) = &self.streamer {
-            for id in st.live() {
+            // ((S33) one whose new data is on its way comes with it: what the streamer holds is of the pack before)
+            for id in st.live().into_iter().filter(|&id| !st.is_swapping(id)) {
                 if let Some(c) = st.cell(id) {
                     cells.show(id, c).map_err(|x| e("Zelle", x))?;
                 }
@@ -769,8 +903,21 @@ impl Szene {
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
         // the cells
         if let (Some(cells), Some(st)) = (g.cells.as_mut(), self.streamer.as_ref()) {
-            for ev in self.pending.drain(..) {
-                cells.apply(&ev, st, &mut g.r, &mut g.s)?;
+            // ((S33) a new pack first: the streamer's cells have its numbers already.  A cell whose new data is on its way waits
+            // for it)
+            for c in self.neu.drain(..) {
+                cells.replace_world(&c, &mut g.r, &mut g.s)?;
+            }
+            for p in self.pending.drain(..) {
+                match p {
+                    Posten::Ereignis(CellEvent::Show(id)) if st.is_swapping(id) => {}
+                    Posten::Ereignis(ev) => cells.apply(&ev, st, &mut g.r, &mut g.s)?,
+                    Posten::Tausch(id) => {
+                        if let Some(c) = st.cell(id).filter(|_| !st.is_swapping(id)) {
+                            cells.swap(id, c, &mut g.r, &mut g.s)?;
+                        }
+                    }
+                }
             }
             let mut cs = cells.update(st, &mut g.r, &mut g.s)?;
             let (mut tex, mut zellen, mut dreiecke) = (cs.textures_up, cs.cells_up, cs.triangles_up);
@@ -977,7 +1124,8 @@ impl ui::GpuContent for Szene {
             Ok(g) => {
                 self.gpu = Some(g);
                 // (the cells that are live go in again: none is pending)
-                self.pending.retain(|e| !matches!(e, CellEvent::Show(_)));
+                self.pending.retain(|p| matches!(p, Posten::Ereignis(CellEvent::Hide(_))));
+                self.neu.clear();
                 self.fehler = None;
                 Ok(())
             }

@@ -164,7 +164,15 @@ pub struct App2 {
     esc: u32,
     /// the frames drawn a second (measured twice a second)
     rate: (u64, u64, f64),
+    /// (before wave 5, S33) `--beobachten`: when to look at the world on the disk next (us), the line about the last new bake
+    /// and until when it is shown
+    schau: Option<u64>,
+    zeile: (String, u64),
 }
+
+/// (S33) how often `--beobachten` looks at the disk, how long its line stays (us)
+const SCHAU_US: u64 = 500_000;
+const ZEILE_US: u64 = 10_000_000;
 
 impl App2 {
     pub fn new() -> App2 {
@@ -216,7 +224,16 @@ impl App2 {
             shown: Zustand::Spielen,
             esc: u32::MAX,
             rate: (0, 0, 0.0),
+            schau: None,
+            zeile: (String::new(), 0),
         };
+        let mut a = a;
+        if crate::flag("--beobachten") {
+            match a.szene.borrow_mut().beobachten() {
+                Ok(()) => a.schau = Some(0),
+                Err(e) => a.zeile = (format!("--beobachten: {e}"), u64::MAX),
+            }
+        }
         a.szene.borrow_mut().bild.zeit = zeit;
         a
     }
@@ -347,6 +364,28 @@ impl App2 {
         e
     }
 
+    /// (before wave 5, S33) a look at the world on the disk (`--beobachten`): a new bake is taken over, its line shown and
+    /// written to the console
+    fn schauen(&mut self, now: u64) {
+        if self.schau.is_none_or(|t| now < t) {
+            return;
+        }
+        self.schau = Some(now + SCHAU_US);
+        let mut sz = self.szene.borrow_mut();
+        if sz.nachsehen() {
+            let alt = self.welt.as_ref().map(|w| w.ausdehnung());
+            self.welt = sz.welt.clone();
+            if self.welt.as_ref().map(|w| w.ausdehnung()) != alt {
+                // (the walls around the world and the floor in its gaps are put up with the game)
+                crate::out("die Welt reicht jetzt anders weit: ihr Rand gilt ab dem nächsten neuen Spiel\n");
+            }
+        }
+        for z in sz.zeilen() {
+            crate::out(&format!("{z}\n"));
+            self.zeile = (z, now + ZEILE_US);
+        }
+    }
+
     /// the cells' events into the game's collision
     fn streamen(&mut self) {
         let Some(s) = self.spiel.as_mut() else { return };
@@ -355,21 +394,7 @@ impl App2 {
         if ev.is_empty() {
             return;
         }
-        let sz = self.szene.borrow();
-        let Some(st) = sz.streamer.as_ref() else { return };
-        for e in &ev {
-            match e {
-                CellEvent::Show(id) => {
-                    if let Some(c) = st.cell(*id) {
-                        zeige_zelle(&mut self.zk, &self.welt, &self.orte, *id, c, &mut s.sim);
-                    }
-                }
-                CellEvent::Hide(id) => {
-                    self.zk.verbergen(*id, &mut s.sim);
-                }
-                CellEvent::Failed(..) => {}
-            }
-        }
+        ereignisse(&ev, &mut self.szene.borrow_mut(), &mut self.zk, &mut s.sim);
     }
 
     /// the frame's picture from the last two ticks
@@ -618,6 +643,30 @@ fn kamera_lage(s: &Spiel) -> &'static str {
     }
 }
 
+/// the streamer's events into the game's collision, in their order (a swapped cell is a Hide and a Show: between two ticks)
+pub fn ereignisse(ev: &[CellEvent], sz: &mut Szene, zk: &mut Zellkoerper, sim: &mut physics::Simulation) {
+    for e in ev {
+        match e {
+            CellEvent::Show(id) => {
+                // ((S33) the door's cell swapped: built already, on its thread)
+                if let Some((bodies, weg)) = sz.tuer_koerper(*id) {
+                    zk.weg += weg;
+                    zk.zeigen(*id, &bodies, sim);
+                    continue;
+                }
+                let Some(st) = sz.streamer.as_ref() else { return };
+                if let Some(c) = st.cell(*id) {
+                    zeige_zelle(zk, &sz.welt, &sz.orte, *id, c, sim);
+                }
+            }
+            CellEvent::Hide(id) => {
+                zk.verbergen(*id, sim);
+            }
+            CellEvent::Failed(..) => {}
+        }
+    }
+}
+
 /// a cell's collision into the game (the door's cell built again from its file without the leaves)
 fn zeige_zelle(zk: &mut Zellkoerper, welt: &Option<Arc<Welt>>, o: &Orte, id: game::cells::CellId, c: &game::cells::Cell, sim: &mut physics::Simulation) {
     let ohne = [o.werkstatt.tuer_kasten()];
@@ -750,6 +799,7 @@ impl App for App2 {
         if self.pad.pause && self.zustand != Zustand::Start {
             self.pause_umschalten();
         }
+        self.schauen(now_us);
         // the game: cells around it, then its ticks from the clock (none while the cells around it are not in)
         if self.spiel.is_some() {
             self.streamen();
@@ -790,6 +840,10 @@ impl App for App2 {
             self.szene.borrow_mut().streamen(o.ort);
         }
         ui.timer(TIMER_FRAME, 1);
+        // ((S33) what --beobachten says; not a text of the game, not translated)
+        if !self.zeile.0.is_empty() && now_us < self.zeile.1 {
+            App2::block(ui, w / 2, ui.dp(16), 1, &[self.zeile.0.clone()], false);
+        }
         match self.zustand {
             Zustand::Start => self.menu_start(ui, w, h),
             Zustand::Spielen => {
