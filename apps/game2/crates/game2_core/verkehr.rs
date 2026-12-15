@@ -16,8 +16,9 @@
 // one with the right of way comes near; who has waited for GEDULD takes his turn all the same.  So nobody waits for one that waits
 // for him: a permission is only held by who can go through.
 //
-// Something that stands in the lane (the parked car, a person who does not move) is passed on the left after a moment, when the road is
-// wide enough, nothing comes the other way and no tram is near.
+// Something that stands in the lane is passed on the left in an even curve that begins at the vehicle's front, when the road is wide
+// enough, nothing comes the other way and no tram is near: a parked car at once, a person who does not move after a moment.  Until it
+// can, the vehicle stands so far before it that the curve still has its length; a person who steps in close before it has to go himself.
 //
 // A tick is a pure function of the state and Umfeld; the wandering comes from a seeded generator in the state.
 
@@ -128,8 +129,9 @@ const VORAUS: f64 = 60.0;
 const LUECKE: f64 = 1.3;
 /// beside a vehicle there is this much air to what it passes (m)
 const SEITLICH: f64 = 0.28;
-/// how steeply it swings out (m to the side per metre ahead)
-const AUSSCHEREN: f64 = 0.20;
+/// the swing to the side: metres ahead per metre aside, and at least so many
+const AUSSCHEREN: f64 = 5.0;
+const SCHWUNG_MIN: f64 = 4.0;
 
 /// a vehicle (see the module header)
 #[derive(Clone, Debug, PartialEq)]
@@ -145,10 +147,11 @@ pub struct Fahrzeug {
     pub s: f64,
     pub v: f64,
     pub a: f64,
-    /// to the left of its lane: now, where the swing began, where it ends
+    /// to the left of its lane: its middle now; the swing from one offset to another, where it begins (on the way `weg`)
     pub quer: f64,
     pub quer_von: f64,
     pub quer_ziel: f64,
+    pub quer_ab: f64,
     /// the way onto which it may drive (its index on the route): given and not yet behind it
     pub darf: Option<usize>,
     /// ticks it has stood; ticks before it sounds its horn again
@@ -173,6 +176,11 @@ fn gier_iso(p: [f64; 2], gier: f64) -> Iso {
     Iso::new(Vec3::new(p[0], FAHRBAHN, p[1]), Quat::from_axis_angle(Vec3::Y, gier + core::f64::consts::PI))
 }
 
+/// how long a swing is that goes so far aside
+fn schwung(quer: f64) -> f64 {
+    (AUSSCHEREN * quer.abs()).max(SCHWUNG_MIN)
+}
+
 fn gier_von(a: [f64; 2], b: [f64; 2]) -> f64 {
     atan2(-(b[0] - a[0]), -(b[1] - a[1]))
 }
@@ -194,11 +202,23 @@ impl Fahrzeug {
 
     /// how far to the left it is `ds` ahead of its middle
     fn quer_bei(&self, ds: f64) -> f64 {
-        if self.quer == self.quer_ziel && self.quer_von == self.quer_ziel {
-            return self.quer;
+        if self.quer_von == self.quer_ziel {
+            return self.quer_ziel;
         }
-        let r = if self.quer_ziel > self.quer_von { AUSSCHEREN } else { -AUSSCHEREN };
-        clamp(self.quer + r * ds, self.quer_von.min(self.quer_ziel), self.quer_von.max(self.quer_ziel))
+        let u = clamp((self.weg + ds - self.quer_ab) / schwung(self.quer_ziel - self.quer_von), 0.0, 1.0);
+        self.quer_von + (self.quer_ziel - self.quer_von) * u * u * (3.0 - 2.0 * u)
+    }
+
+    /// the swing begins at its front
+    fn schwenken(&mut self, ziel: f64) {
+        self.quer_von = self.quer_ziel;
+        self.quer_ziel = ziel;
+        self.quer_ab = self.weg + self.sorte.werte().vorn;
+    }
+
+    /// is a part of it out of its lane
+    fn aus(&self) -> bool {
+        self.quer > 0.3 || self.quer_bei(self.sorte.werte().vorn) > 0.3
     }
 
     /// the place `ds` ahead of its middle
@@ -382,6 +402,7 @@ impl Verkehr {
             quer: 0.0,
             quer_von: 0.0,
             quer_ziel: 0.0,
+            quer_ab: 0.0,
             darf: None,
             gewartet: 0,
             pause: 0,
@@ -420,6 +441,14 @@ impl Verkehr {
         let n = if self.abend { ABENDS } else { MORGENS };
         // (without horses only as many cars as there would be: a town of 1912 has few)
         if self.sorten[2] || self.sorten[3] { n } else { n / 3 }
+    }
+
+    /// the evening (fewer drive) or the day, from the start of a game: as many as then are out.  Later only `abend` is to be set: the
+    /// ones too many drive out of the town
+    pub fn tageszeit(&mut self, abend: bool) {
+        self.abend = abend;
+        let n = self.soll();
+        self.wagen.truncate(n);
     }
 
     /// nobody on the roads, and nobody comes (the tests of the tram)
@@ -663,7 +692,7 @@ impl Verkehr {
         for (i, h) in u.hindernisse.iter().enumerate() {
             let verkehr = h.art == Art::Verkehr;
             // (the other vehicles: the one ahead and the junctions do it; only one that has swung out into this lane counts here)
-            if verkehr && (h.nr == f.nr || !self.wagen.iter().any(|g| g.nr == h.nr && g.quer > 0.3)) {
+            if verkehr && (h.nr == f.nr || !self.wagen.iter().any(|g| g.nr == h.nr && g.aus())) {
                 continue;
             }
             let d = h.ort - mitte;
@@ -678,10 +707,18 @@ impl Verkehr {
                 let g = Hindernis { ort: h.ort + h.tempo * *t, ..*h };
                 let mut s = w.vorn - 0.4;
                 while s < w.vorn + weit {
-                    let p = f.punkt(n, s);
-                    // (a vehicle with a horse is narrow in front)
-                    if g.abstand(Vec3::new(p[0], h.ort.y, p[1])) < w.halb + SEITLICH {
-                        let luecke = s - w.vorn;
+                    let nah = |s: f64| {
+                        let p = f.punkt(n, s);
+                        g.abstand(Vec3::new(p[0], h.ort.y, p[1])) < w.halb + SEITLICH
+                    };
+                    if nah(s) {
+                        // (where exactly between this step and the last one)
+                        let (mut a, mut b) = (s - 0.6, s);
+                        for _ in 0..5 {
+                            let m = 0.5 * (a + b);
+                            if nah(m) { b = m } else { a = m }
+                        }
+                        let luecke = b - w.vorn;
                         // (what will be there in a moment: it need not stand before it already, only go slowly)
                         let luecke = if *t > 0.0 { luecke.max(1.2) } else { luecke };
                         if best.is_none_or(|b| luecke < b.0) {
@@ -710,16 +747,14 @@ impl Verkehr {
         best
     }
 
-    /// swing out to the left round something that stands: how far, if the road has the room and nothing comes
-    fn vorbei(&self, k: usize, h: &Hindernis, luecke: f64, bahn: Option<BahnOrt>) -> Option<f64> {
+    /// round something that stands, on the left: how far aside and how long the swing is, if the road has the room (else it cannot be
+    /// passed), and whether nothing comes the other way now
+    fn vorbei(&self, k: usize, h: &Hindernis, bahn: Option<BahnOrt>) -> Option<(f64, f64, bool)> {
         let n = &*self.netz;
         let f = &self.wagen[k];
         let w = f.sorte.werte();
         let Stueck::Spur(si) = f.route[f.i] else { return None };
         let sp = &n.spuren[si as usize];
-        if luecke < 1.2 {
-            return None;
-        }
         // how far it reaches to the left of the lane's middle, and where it ends along it
         let (sg, cg) = sincos(h.gier);
         let (mut links, mut ende) = (f64::NEG_INFINITY, 0.0f64);
@@ -734,12 +769,13 @@ impl Verkehr {
         if quer <= 0.1 {
             return None;
         }
-        // the road's left edge (0.35 m from the kerb), the end of the lane (back in it before the junction)
-        if quer + w.halb > sp.quer + 0.5 * sp.breite - 0.35 || ende + w.hinten + quer / AUSSCHEREN + 4.0 > sp.weg.laenge() {
+        // the road's left edge (0.35 m from the kerb), the end of the lane (its front back in it before the junction)
+        let lang = schwung(quer);
+        if quer + w.halb > sp.quer + 0.5 * sp.breite - 0.35 || ende + w.hinten + w.vorn + lang + 0.8 > sp.weg.laenge() {
             return None;
         }
         // nothing comes: every other vehicle whose way meets the corridor beside this lane within the time it takes
-        let strecke = ende - f.s + w.hinten + quer / AUSSCHEREN;
+        let strecke = ende - f.s + w.hinten + lang;
         let zeit = strecke / (0.6 * w.tempo.min(3.5));
         for (j, g) in self.wagen.iter().enumerate() {
             if j == k {
@@ -748,18 +784,18 @@ impl Verkehr {
             let e = sp.weg.naechster([g.vor.wagen.pos.x, g.vor.wagen.pos.z]);
             let dort = e.s - f.s;
             if e.abstand < 0.5 * sp.breite + 1.0 && dort > -2.0 && dort < strecke + 6.0 + g.v.max(1.5) * zeit && -e.rechts > 0.8 {
-                return None;
+                return Some((quer, lang, false));
             }
         }
         if sp.bahn && quer + w.halb > sp.quer - 1.35 {
             if let Some(b) = bahn {
                 let l = self.linie.weg.naechster([h.ort.x, h.ort.z]);
                 if (b.s - l.s).abs() < 25.0 + 7.0 * zeit {
-                    return None;
+                    return Some((quer, lang, false));
                 }
             }
         }
-        Some(quer)
+        Some((quer, lang, true))
     }
 
     /// vehicle k drives for a tick
@@ -839,46 +875,73 @@ impl Verkehr {
         }
         // what is in the way
         let mut steht_vor = None;
-        if let Some((luecke, i)) = self.im_weg(k, u, weit) {
+        // (standing too it sees as far as the longest swing begins before something)
+        if let Some((luecke, i)) = self.im_weg(k, u, weit.max(15.0)) {
             let h = u.hindernisse[i];
-            halten(luecke - 1.0, 0.0, &mut soll);
-            if luecke < 1.1 {
-                soll = 0.0;
-            }
+            let mut platz = 1.0;
             if h.tempo.length() < 0.1 {
                 steht_vor = Some((h, luecke));
-            }
-        }
-        // round something that stands there for a while
-        {
-            let warte = self.wagen[k].gewartet;
-            let f = &self.wagen[k];
-            if f.quer_ziel == 0.0 {
-                if let Some((h, luecke)) = steht_vor {
-                    if matches!(h.art, Art::Wagen | Art::Figur | Art::Passant) && warte > 3 * TAKTE {
-                        if let Some(q) = self.vorbei(k, &h, luecke, bahn) {
-                            let f = &mut self.wagen[k];
-                            f.quer_von = f.quer;
-                            f.quer_ziel = q;
+                // round something that stands there: from where the swing has its length up to it
+                let f = &self.wagen[k];
+                if f.quer_ziel == 0.0 && f.quer_bei(-w.hinten) == 0.0 && matches!(h.art, Art::Wagen | Art::Figur | Art::Passant) {
+                    if let Some((quer, lang, frei)) = self.vorbei(k, &h, bahn) {
+                        let braucht = lang - 0.9;
+                        if luecke > braucht {
+                            platz = braucht + 1.2;
+                            if frei && luecke < braucht + 4.0 && (h.art == Art::Wagen || f.gewartet > 3 * TAKTE) {
+                                self.wagen[k].schwenken(quer);
+                            }
                         }
                     }
                 }
-            } else if f.quer == f.quer_ziel || matches!(f.route[f.i], Stueck::Weg(_)) {
+            }
+            halten(luecke - platz, 0.0, &mut soll);
+            if luecke < platz + 0.1 {
+                soll = 0.0;
+            }
+        }
+        // in the swing as slowly as its bend wants it, beside what it passes not fast either
+        {
+            let f = &self.wagen[k];
+            let (dq, lang) = (f.quer_ziel - f.quer_von, schwung(f.quer_ziel - f.quer_von));
+            if dq != 0.0 && f.weg - w.hinten < f.quer_ab + lang {
+                soll = soll.min(sqrt(w.quer * lang * lang / (6.0 * dq.abs())).max(1.2));
+            } else if f.quer_ziel != 0.0 {
+                soll = soll.min(4.0);
+            }
+        }
+        // back into its lane
+        {
+            let f = &self.wagen[k];
+            if f.quer_ziel != 0.0 && f.quer_bei(w.vorn) == f.quer_ziel {
                 // back when nothing is beside it any more
-                let l = f.vor.wagen;
+                let spur = match f.route[f.i] {
+                    Stueck::Spur(i) => Some(&n.spuren[i as usize].weg),
+                    Stueck::Weg(_) => None,
+                };
                 let frei = u.hindernisse.iter().all(|h| {
                     if h.art == Art::Verkehr || h.art == Art::Bahn {
                         return true;
                     }
-                    let q = l.inverse_transform_point(h.ort);
-                    // (its frame: +z ahead, -x to the right)
-                    let hl = h.halb[0].max(h.halb[1]);
-                    !(q.x < 0.0 && q.x > -w.halb - f.quer - 2.0 && q.z < w.vorn + hl + 3.0 && q.z > -w.hinten - hl - 0.4)
+                    let Some(spur) = spur else { return true };
+                    if (h.ort - f.vor.wagen.pos).length() > 30.0 {
+                        return true;
+                    }
+                    // (its corners along the lane from the vehicle's middle, and to the left of the lane's)
+                    let (sg, cg) = sincos(h.gier);
+                    let (mut x, mut z) = ((f64::INFINITY, f64::NEG_INFINITY), (f64::INFINITY, f64::NEG_INFINITY));
+                    for (a, b) in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+                        let (u, v) = (a * h.halb[0], b * h.halb[1]);
+                        let e = spur.naechster([h.ort.x + u * cg - v * sg, h.ort.z - u * sg - v * cg]);
+                        x = (x.0.min(-e.rechts), x.1.max(-e.rechts));
+                        z = (z.0.min(e.s - f.s), z.1.max(e.s - f.s));
+                    }
+                    // (not while it is in the lane beside it, or a little ahead)
+                    let halb = w.halb + SEITLICH;
+                    !(x.1 > -halb && x.0 < halb && z.1 > -w.hinten - 0.4 && z.0 < w.vorn + 12.0)
                 });
                 if frei {
-                    let f = &mut self.wagen[k];
-                    f.quer_von = f.quer;
-                    f.quer_ziel = 0.0;
+                    self.wagen[k].schwenken(0.0);
                 }
             }
         }
@@ -905,13 +968,7 @@ impl Verkehr {
         f.s = s + ds;
         let _ = i;
         // the swing to the side goes with the way
-        if f.quer != f.quer_ziel {
-            let d = AUSSCHEREN * ds;
-            f.quer = if f.quer_ziel > f.quer { (f.quer + d).min(f.quer_ziel) } else { (f.quer - d).max(f.quer_ziel) };
-            if f.quer == f.quer_ziel {
-                f.quer_von = f.quer_ziel;
-            }
-        }
+        f.quer = f.quer_bei(0.0);
         while f.i + 1 < f.route.len() && f.s > n.laenge(f.route[f.i]) {
             f.s -= n.laenge(f.route[f.i]);
             f.i += 1;
@@ -936,7 +993,7 @@ impl Verkehr {
             f.gewartet = 0;
         }
         if let Some((h, luecke)) = steht_vor {
-            if matches!(h.art, Art::Wagen | Art::Figur | Art::Passant) && luecke < 5.0 && f.pause == 0 && f.gewartet > 2 * TAKTE {
+            if matches!(h.art, Art::Wagen | Art::Figur | Art::Passant) && luecke < 12.0 && f.pause == 0 && f.gewartet > 2 * TAKTE {
                 let art = if f.sorte.pferd() { if f.gewartet > 8 * TAKTE { LautArt::Wiehern } else { LautArt::Peitsche } } else { LautArt::Hupe };
                 laute.push(Laut { art, ort: f.vor.wagen.pos + Vec3::new(0.0, 1.0, 0.0) });
                 f.pause = 6 * TAKTE;
@@ -1092,7 +1149,7 @@ impl Teil for Verkehr {
                 schreib_stueck(w, *s);
             }
             w.u32(f.i as u32);
-            for x in [f.s, f.v, f.a, f.quer, f.quer_von, f.quer_ziel, f.weg] {
+            for x in [f.s, f.v, f.a, f.quer, f.quer_von, f.quer_ziel, f.quer_ab, f.weg] {
                 w.f64(x);
             }
             w.bool(f.darf.is_some());
@@ -1135,7 +1192,7 @@ impl Teil for Verkehr {
             if i >= route.len() {
                 return Err(r.malformed("route"));
             }
-            let mut x = [0.0; 7];
+            let mut x = [0.0; 8];
             for y in &mut x {
                 *y = r.finite()?;
             }
@@ -1159,10 +1216,11 @@ impl Teil for Verkehr {
                     quer: x[3],
                     quer_von: x[4],
                     quer_ziel: x[5],
+                    quer_ab: x[6],
                     darf: hat.then_some(d),
                     gewartet,
                     pause,
-                    weg: x[6],
+                    weg: x[7],
                     vor,
                     koerper: [None, None],
                 },

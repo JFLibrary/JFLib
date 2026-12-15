@@ -447,7 +447,11 @@ impl VerkehrTeile {
             let e = &mut self.wagen[k];
             let l = w.lage;
             let (_, m) = &self.arten[art][e.modell];
-            let rollen = |r: f64| Quat::from_axis_angle(Vec3::X, (w.weg / r) % core::f64::consts::TAU);
+            // (no `%` on floats: the library has no fmod)
+            let rollen = |r: f64| {
+                let u = w.weg / (r * core::f64::consts::TAU);
+                Quat::from_axis_angle(Vec3::X, (u - anim::floor(u)) * core::f64::consts::TAU)
+            };
             let lenken = Quat::from_axis_angle(Vec3::Y, l.lenkung);
             e.teile.setzen(s, m, &mut |g| {
                 // (a car's wheel: its hub in the model, the front ones turned by the steering)

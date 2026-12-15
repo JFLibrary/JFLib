@@ -793,20 +793,30 @@ fn halten(c: &mut Ctx) {
         s.v.nur_einer(sorte, spur as u16, 12.0);
         let sp = &n.spuren[spur];
         let (p, d) = sp.weg.bei(62.0);
-        // the person steps into the lane when the vehicle is 14 m away
+        // a person stands in the lane 28 m ahead of it
         let steht = Hindernis { art: Art::Passant, nr: 9, ort: Vec3::new(p[0], -0.15, p[1]), gier: 0.0, halb: [0.28, 0.28], tempo: Vec3::ZERO };
         let w = sorte.werte();
         let (mut nah, mut laute) = (f64::INFINITY, 0);
         for _ in 0..60 * 70 {
-            let da = s.v.wagen[0].s + w.vorn > 48.0;
+            let da = s.v.wagen[0].s + w.vorn > 34.0;
             s.tick(if da { core::slice::from_ref(&steht) } else { &[] });
             nah = nah.min(s.naechste().0);
             laute += s.laute.iter().filter(|l| matches!(l.art, LautArt::Hupe | LautArt::Peitsche | LautArt::Wiehern)).count();
         }
         let f = &s.v.wagen[0];
-        // (a person who does not move at all is gone round after a while, when the road has the room)
-        c.check(nah > 0.1 && laute > 0, || format!("halten: {sorte:?} kommt der Person auf {nah:.2} m nahe, {laute} Mal gehupt"));
-        let vorbei = f.weg > 70.0;
+        // (a person who does not move at all is gone round after a moment: the road has the room)
+        c.check(nah > 0.2 && laute > 0 && f.weg > 70.0, || format!("halten: {sorte:?} kommt der Person auf {nah:.2} m nahe, {laute} Mal gehupt, {:.0} m gefahren", f.weg));
+        // the same person steps in close before it: it stands, and waits
+        let Ok(mut e) = Strasse::neu() else { return };
+        e.v.nur_einer(sorte, spur as u16, 12.0);
+        let bremsweg = w.tempo.min(sp.tempo) * w.tempo.min(sp.tempo) / (2.0 * w.not);
+        let mut nah3 = f64::INFINITY;
+        for _ in 0..60 * 60 {
+            let da = e.v.wagen[0].s + w.vorn > 62.0 - 2.2 - bremsweg;
+            e.tick(if da { core::slice::from_ref(&steht) } else { &[] });
+            nah3 = nah3.min(e.naechste().0);
+        }
+        c.check(nah3 > 0.1 && e.v.wagen[0].weg < 60.0, || format!("halten: {sorte:?} kommt einer Person, die ihm vor den Wagen tritt, auf {nah3:.2} m nahe, {:.0} m gefahren", e.v.wagen[0].weg));
         // the uncle's car parked at the kerb of the lane: it goes round it
         let Ok(mut t) = Strasse::neu() else { return };
         t.v.nur_einer(sorte, spur as u16, 12.0);
@@ -819,7 +829,7 @@ fn halten(c: &mut Ctx) {
         }
         let g = &t.v.wagen[0];
         c.check(nah2 > 0.08 && g.weg > 62.0, || format!("halten: {sorte:?} am parkenden Wagen: {nah2:.2} m nah, {:.0} m gefahren, quer {:.2}", g.weg, g.quer));
-        zeile.push(format!("{sorte:?}: {nah:.2} m vor der Person ({}), {nah2:.2} m neben dem Wagen", if vorbei { "dann vorbei" } else { "wartet" }));
+        zeile.push(format!("{sorte:?}: {nah:.2} m neben der Person, {nah3:.2} m vor der, die ihm vor den Wagen tritt, {nah2:.2} m neben dem Wagen"));
     }
     c.note(&format!("halten: {}", zeile.join(", ")));
 }

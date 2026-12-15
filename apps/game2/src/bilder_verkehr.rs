@@ -1,6 +1,8 @@
 // bilder_verkehr -- (wave 5) pictures of the tram and the traffic offscreen: game2 --verkehr-bilder DIR [--nur NAME,..] [--res WxH]
 // [--welt build/game2-stadt], morning and evening, in the baked town on a bare plate at the road's height (nothing walks here, so
 // the cells' collision is not needed).  The game runs until the tram or a vehicle is where a picture wants it.
+// messen(): game2 --bench --bench-teil verkehr, what the tram and the traffic cost in three places, frames with and without them taking
+// turns in blocks.
 
 use alloc::format;
 use alloc::string::String;
@@ -109,6 +111,93 @@ impl Studio {
         let l = b.lage(b.s_vor);
         self.schuss(name, l.transform_point(Vec3::new(eye[0], eye[1], eye[2])), l.transform_point(Vec3::new(ziel[0], ziel[1], ziel[2])), fov);
     }
+}
+
+/// the middle value and the 95th percentile
+fn mitte(v: &mut [f64]) -> (f64, f64) {
+    v.sort_by(|a, b| a.total_cmp(b));
+    if v.is_empty() { (0.0, 0.0) } else { (v[v.len() / 2], v[v.len() * 95 / 100]) }
+}
+
+/// the measurement: ms of the tick (with the town's life and of a game without it), of the scene's prepare and of the GPU, with and
+/// without the tram and the traffic in the picture
+pub fn messen() -> Result<(), String> {
+    let mut st = bauen("")?;
+    let mut ohne = crate::t_verkehr::platte()?;
+    ohne.leben = None;
+    let (t, m, _) = st.sz.gpu_speicher();
+    out(&format!("  verkehr: vor den Zellen {:.0} MB Texturen, {:.0} MB Meshes auf der GPU (Figur, Werkstatt, Wagen, Bahn und Verkehr)\n", t as f64 / 1e6, m as f64 / 1e6));
+    for (name, eye, ziel) in [
+        ("Markt", Vec3::new(-216.0, 2.6, 2.0), Vec3::new(-262.0, 0.4, -16.5)),
+        ("Bahnhofstraße", Vec3::new(-556.0, 2.0, 14.2), Vec3::new(-620.0, 1.0, 6.0)),
+        ("Hohe Straße", Vec3::new(-330.0, 2.1, -15.2), Vec3::new(-390.0, 0.9, -2.6)),
+    ] {
+        st.fokus(Vec3::new(eye.x, 0.0, eye.z));
+        ohne.figur = st.s.figur.clone();
+        st.laden(eye)?;
+        // (a minute for the traffic to spread, the tram on its way past)
+        st.bis(3600, &|_| false);
+        let b = st.bahn();
+        let s = b.linie.weg.naechster([ziel.x, ziel.z]).s;
+        (b.s, b.s_vor, b.v, b.phase, b.richtung) = (s - 60.0, s - 60.0, 0.0, Phase::Fahrt, 1);
+        b.ziel = b.linie.halte.iter().position(|h| h.s > s - 60.0).unwrap_or(7);
+        st.bis(600, &|_| false);
+        st.sz.bild.ansicht = ansicht(eye, ziel);
+        st.sz.bild.fov = 50.0 * core::f64::consts::PI / 180.0;
+        st.sz.bild.zeit = Tageszeit::Morgen;
+        let mut werte: [[Vec<f64>; 3]; 2] = Default::default();
+        let mut takt = [Vec::new(), Vec::new()];
+        let (mut gezeichnet, mut reihe) = (0, Vec::new());
+        if let Some(sc) = st.sz.scene_mut() {
+            sc.set_stats(true);
+            let _ = sc.take_stats();
+        }
+        for k in 0..800usize {
+            let mit = k / 40 % 2 == 0;
+            let t0 = plat::time_us();
+            st.s.tick(&Eingabe::default());
+            let t1 = plat::time_us();
+            ohne.tick(&Eingabe::default());
+            takt[0].push((t1 - t0) as f64 / 1000.0);
+            takt[1].push((plat::time_us() - t1) as f64 / 1000.0);
+            st.sz.bild.leben = if mit { LebenBild::von(&st.s) } else { LebenBild::default() };
+            let (_, vorb, _) = st.off.frame_zeiten(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
+            // (the first frames of a block move everything in or out)
+            let zaehlt = k % 40 >= 6;
+            reihe.push((zaehlt, mit));
+            if zaehlt {
+                werte[usize::from(!mit)][0].push(vorb as f64 / 1000.0);
+            }
+            if mit {
+                gezeichnet = gezeichnet.max(st.s.leben.as_ref().map_or(0, |l| l.verkehr.wagen.iter().filter(|w| (w.ort() - ziel).length() < 90.0).count()));
+            }
+        }
+        if let Some(sc) = st.sz.scene_mut() {
+            sc.collect_stats();
+            let f = sc.take_stats();
+            sc.set_stats(false);
+            let n = f.len().min(reihe.len());
+            for ((zaehlt, mit), f) in reihe[reihe.len() - n..].iter().zip(&f[f.len() - n..]) {
+                if let (true, Some(s)) = (*zaehlt, f.stamps) {
+                    let k = usize::from(!*mit);
+                    werte[k][1].push(s[3] - s[0]);
+                    werte[k][2].push(f.cascades.iter().map(|c| c[0] + c[1]).sum());
+                }
+            }
+        }
+        out(&format!("  verkehr {name}: {} Wagen unterwegs, bis {gezeichnet} auf 90 m, die Bahn fährt vorbei (ms: Median, 95. Perzentil)\n", st.verkehr().wagen.len()));
+        let [a, b] = &mut werte;
+        for (was, i) in [("Szene vorbereiten (CPU)", 0), ("GPU", 1), ("  davon Schatten", 2)] {
+            let ((x, xs), (y, ys)) = (mitte(&mut a[i]), mitte(&mut b[i]));
+            out(&format!("    {was:<26} mit {x:6.2} {xs:6.2}   ohne {y:6.2} {ys:6.2}   mehr {:5.2}\n", x - y));
+        }
+        let [x, y] = &mut takt;
+        let ((x, xs), (y, ys)) = (mitte(x), mitte(y));
+        out(&format!("    {:<26} mit {x:6.3} {xs:6.3}   ohne {y:6.3} {ys:6.3}\n", "Takt des Spiels"));
+    }
+    let (t, m, _) = st.sz.gpu_speicher();
+    out(&format!("  verkehr: am Ende {:.0} MB Texturen, {:.0} MB Meshes auf der GPU mit den Zellen\n", t as f64 / 1e6, m as f64 / 1e6));
+    Ok(())
 }
 
 pub fn run(dir: &str) -> i32 {

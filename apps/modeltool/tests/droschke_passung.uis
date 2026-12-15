@@ -1,0 +1,6 @@
+#!args apps/game2/content/fahrzeuge/gespann.jfs --param art=droschke --out build/modeltool-droschke --pruefen --no-images --force
+#!timeout 900
+# (GAME2 wave 5) game 2's cab of 1912 (apps/game2/content/fahrzeuge/gespann_bau.jfs: spoked wheels, elliptic springs, the
+# steering fore-carriage with the shafts, the body with its folded hood, the coachman's box, the lanterns), fit-checked with the
+# inspection sheet (--pruefen): exit 3 on a finding, the sheet then in build/modeltool-droschke/pruefbogen_N.png.  The carts, the
+# cars and the drivers are checked the same way whenever they are baked (model.expect_fit, model.expect_motion).

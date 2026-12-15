@@ -1095,6 +1095,28 @@ fn figure_tests(c: &mut Ctx) {
             worst = worst.max((sim.iso(tram).expect("tram").inverse_transform_point(st.position) - rel0).length());
         }
         c.check(carried == 300 && worst < 1e-6 && turn_err < 1e-9, || format!("a tram through a curve: carried {} of 300, {:.2e} m off its place, turn off by {:.2e} rad", carried, worst, turn_err));
+        // saved between two steps and gone on from there in a fresh simulation: with set_moved the figure's next step is the
+        // same to the bit, with set_iso alone it is left standing; a dead body and a place that is not finite are refused
+        let (from, to) = (place(299.0 * DT), place(300.0 * DT));
+        sim.move_kinematic(tram, place(301.0 * DT), DT);
+        sim.step(DT);
+        let (next, _) = ctrl.step(&st, sim.world(), &filter, &STILL, DT);
+        let again = |moved: bool| {
+            let mut s = sim0(false);
+            s.set_world_motion(true);
+            flat(&mut s, 0.8);
+            let t = s.add(RigidBody::kinematic(Shape::cuboid(Vec3::new(1.2, 0.25, 5.0)), from)).expect("tram");
+            // (the step that is gone on from is the one to 301)
+            let ok = if moved { s.set_moved(t, to, place(301.0 * DT)) } else { s.set_iso(t, place(301.0 * DT)) };
+            (ok, ctrl.step(&st, s.world(), &filter, &STILL, DT))
+        };
+        let (a, b) = (again(true), again(false));
+        c.check(a.0 && (a.1 .0.position - next.position).length() < 1e-9 && a.1 .1.carried_by.is_some(), || format!("set_moved: the figure goes on {:.2e} m beside the simulation that was not saved", (a.1 .0.position - next.position).length()));
+        c.check(b.0 && b.1 .1.carried_by.is_none() && (b.1 .0.position - next.position).length() > 0.05, || format!("set_iso alone: the figure is not carried"));
+        let mut s = sim0(false);
+        let t = s.add(RigidBody::kinematic(Shape::cuboid(Vec3::new(1.2, 0.25, 5.0)), from)).expect("tram");
+        let nan = Iso::at(Vec3::new(f64::NAN, 0.0, 0.0));
+        c.check(!s.set_moved(t, nan, to) && !s.set_moved(t, from, nan) && s.set_moved(t, from, to) && s.remove(t) && !s.set_moved(t, from, to), || format!("set_moved: a dead body or a place that is not finite"));
     }
     // reporting the motion changes nothing in the simulation: a scene of the dynamics' checksum both ways
     {

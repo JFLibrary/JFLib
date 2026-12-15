@@ -289,6 +289,9 @@ impl App2 {
         // (wave 5) the town's life where the whole town is
         if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte)) && !crate::flag("--ohne-leben") {
             s.beleben();
+            if let Some(l) = s.leben.as_mut() {
+                l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);
+            }
         }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();

@@ -27,6 +27,8 @@ build/win/game2.exe --sums                       # the checksums of the scripted
 build/win/game2.exe --bilder DIR [--res WxH]     # pictures of the scripted play offscreen, morning and evening
 build/release/win/game2.exe --bench              # every frame's time at 1920 x 1080: the quarter loading, three views, the play
 build/release/win/game2.exe --bench --bench-teil vergleich --bench-bilder DIR   # the picture's settings compared on the play
+build/release/win/game2.exe --welt build/game2-stadt --verkehr-bilder DIR [--nur bahn,wagen_droschke]   # (wave 5) the tram, the vehicles, the streets
+build/release/win/game2.exe --welt build/game2-stadt --bench --bench-teil verkehr   # (wave 5) what they cost
 python build_rs.py test game2                    # tests/*.uis
 ```
 
@@ -110,11 +112,16 @@ and out has no transition yet. The ambient occlusion is drawn at half resolution
 | `src/frisch.rs` | (before wave 5, S33) `--beobachten`: looks at the world's state (`stand.txt`) twice a second and hands a new bake to the scene |
 | `src/app.rs` | the window: start menu, ticks from the clock (none until the cells around the focus are in), the HUD (text widgets on dark plates), the dialog box, the pause menu with save and load, scripted commands for the tests |
 | `src/bilder.rs` | `--bilder`, the group `bild` |
+| `crates/game2_core/weg.rs`, `netz.rs`, `bahn.rs`, `verkehr.rs` | (wave 5) lines by their length; the lanes and the ways over the junctions (`content/fahrzeuge/netz.jfs`); the tram on line 1 with a driver's interface and the timetable's driver who uses it; the traffic: vehicles on their routes that keep their distance, give way at the junctions, brake for people and go round what is parked |
+| `src/fuhrpark.rs`, `src/bild_verkehr.rs`, `src/bilder_verkehr.rs` | (wave 5) the vehicles' models merged by what moves, materials shared by name, levels of detail; the tram, the traffic, the horses (skinned, their steps by the way they go) and the reins in the scene; `--verkehr-bilder` and `--bench-teil verkehr` |
 | `src/messung.rs` | `--bench`: per frame the CPU's parts (tick, streamer, the scene's prepare, the wait) and the GPU's passes (render3d's timestamps), the textures and cells put up; the quarter streamed in as in the window (with and without the textures' budget), three views, the scripted play; the slowest frames; `--bench-teil vergleich`: variants of the picture's settings taking turns over the play's pictures |
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
 | `src/locales/ui.tsv` | the texts in German and English (the window's and the story's) |
+| `tools/netz.py` | (wave 5) the tram's line and the lanes of the streets from the plan, into `content/fahrzeuge/linie.jfs` and `netz.jfs` (`--pruefen`: are they the plan's; `--bild F.svg`: a drawing) |
+| `tools/pferdegang.py` | (wave 5) the horse's gaits from where its hoofs stand, into `content/fahrzeuge/pferd_gang.jfs` (`--pruefen`) |
 | `tools/vorrat.py` | (before wave 5, S33) what `welt.py` bakes with: the cache, the runs side by side |
 | `tools/welt.py` | bakes the world: first `lage.jfs` (orte.jfs against the plan), then the market's cells (`content/stadt/markt.jfs`), the workshop's furniture, the figure in its rest pose, the car; the town's anchors as the bake printed them into `welt.txt` |
+| `content/fahrzeuge/` | (wave 5) the vehicles: the tram (`bahn_bau.jfs`, its measures for the model and the collision in `bahn_masse.jfs`), the open tourer, the delivery van, the cab and the cart (`gespann_bau.jfs`), the horse in its harness (`pferd_bau.jfs`) and its gaits (`pferd_gang.jfs`, computed; `pferd_gang_probe.jfs`: their fit and motion check), the drivers (`fahrer_bau.jfs`); `linie.jfs` and `netz.jfs` from `tools/netz.py` |
 | `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `fahrer.jfs` (the seated poses at the wheel per turn of the steering wheel, data the game reads), `fahrer_probe.jfs` (computes them from the car's measures, compares them with fahrer.jfs and checks the figure in the car in every position by fit and motion), `geschichte/` (items, quest, dialogs, use rules) |
 
 The places in the town come from one data file (`content/spiel/orte.jfs`): the start, the workshop's frame in the town (the
@@ -151,7 +158,10 @@ the figure and the wheels do not) keeps its speed and does not jump: in the worl
 every border), `tausch` (S33: a small copy of the quarter in memory baked anew while the game runs: the cell the figure and the car
 stand on swapped without a tick without ground and without moving them, the shop door still the game's, other numbers of the
 materials swap nothing, a broken file and a half-written world change nothing, ten bakes leave the GPU and the simulation what they
-held, a new device in the middle of a swap). The window's
+held, a new device in the middle of a swap), `verkehr` (wave 5: with the baked town the rails under the line; the tram's whole run
+with its stops and times, its braking, the figure carried over the whole line, in the gate, on the rails; the roads' net; half an
+hour of traffic (`--quick`: ten minutes) in which no two vehicles come near each other and nobody stands for minutes; a person and
+a parked car in the way; both saved in the middle and continued, the same checksum). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
 `auto.uis` (in, drive, handbrake, out), `kamera.uis` (the right button dragged and the pad's right stick turn the view, the
