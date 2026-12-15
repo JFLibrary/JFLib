@@ -216,10 +216,60 @@ pub fn run(dir: &str) -> i32 {
     }
 }
 
+/// (the group verkehr) the tram and each kind of vehicle drawn offscreen before the camera without the town's cells: the picture with
+/// them is another one than without.  None: no baked world with the models, or no GPU
+pub fn gezeichnet() -> Option<Result<Vec<(String, f64)>, String>> {
+    let welt = Welt::laden(&crate::welt::ordner()?).ok()?;
+    if !welt.hat_modell("bahn") || !welt.hat_modell("pferd") || device().is_err() {
+        return None;
+    }
+    let lauf = || -> Result<Vec<(String, f64)>, String> {
+        let e = |x: gpu::GpuError| format!("{x}");
+        let mut st = bauen("")?;
+        st.off = Off::new(&st.dev, 480, 270).map_err(e)?;
+        let mut out = Vec::new();
+        for art in [None, Some(Sorte::Tourer), Some(Sorte::Lieferwagen), Some(Sorte::Droschke), Some(Sorte::Karren)] {
+            let l = match art {
+                None => {
+                    st.bis(400, &|_| false);
+                    let b = st.bahn();
+                    b.lage(b.s_vor)
+                }
+                Some(a) => {
+                    st.verkehr().nur_einer(a, 0, 8.0);
+                    st.bis(120, &|_| false);
+                    let Some(w) = st.verkehr().wagen.first() else { return Err(format!("{a:?} ist nicht da")) };
+                    w.lage_vor().wagen
+                }
+            };
+            let m = Moment::von(&st.s);
+            st.sz.bild.setzen(&st.s, &m, &m, 1.0, Default::default(), &[]);
+            st.sz.bild.figur = None;
+            st.sz.bild.zeit = Tageszeit::Morgen;
+            st.sz.bild.ansicht = ansicht(l.transform_point(Vec3::new(-6.0, 1.8, 6.0)), l.transform_point(Vec3::new(0.0, 1.0, 0.8)));
+            st.sz.bild.fov = 0.8;
+            let mut bilder = Vec::new();
+            for mit in [true, false] {
+                st.sz.bild.leben = if mit { LebenBild::von(&st.s) } else { LebenBild::default() };
+                for k in 0..3 {
+                    if let Some(i) = st.off.frame(&st.dev, &mut st.sz, k == 2).map_err(e)? {
+                        bilder.push(i);
+                    }
+                }
+            }
+            let anders = bilder[0].chunks_exact(4).zip(bilder[1].chunks_exact(4)).filter(|(a, b)| (0..3).any(|i| a[i].abs_diff(b[i]) > 12)).count();
+            out.push((art.map_or(String::from("die Bahn"), |a| format!("{a:?}")), anders as f64 / (480.0 * 270.0)));
+        }
+        Ok(out)
+    };
+    Some(lauf())
+}
+
 fn bauen(dir: &str) -> Result<Studio, String> {
     let welt = Arc::new(Welt::laden(&crate::welt::ordner().ok_or("keine gebackene Welt")?)?);
     let s = crate::t_verkehr::platte()?;
     let mut sz = Szene::neu(Some(welt), s.orte.clone(), None)?;
+    sz.fuhrpark = true;
     let dev = device()?;
     sz.attach_to(&dev).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
     let (w, h) = aufloesung();

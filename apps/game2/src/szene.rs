@@ -481,6 +481,8 @@ pub struct Szene {
     /// renderer's arrays are reserved for all of them first
     /// (false: as in wave 4a, every texture that is ready at once, the arrays growing as they come; game2 --bench compares)
     pub budget: bool,
+    /// (wave 5) the tram and the vehicles loaded in any baked world, not only where the town's life is (their pictures and their test)
+    pub fuhrpark: bool,
     gpu: Option<Gpu>,
     /// the last error of the GPU's side (the window shows it)
     pub fehler: Option<String>,
@@ -612,7 +614,7 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), spielt: false, bau: None, bau_wieder: None, tuer_koerper: None, tuer_fehlt: None, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, gpu: None, fehler: None })
+        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), spielt: false, bau: None, bau_wieder: None, tuer_koerper: None, tuer_fehlt: None, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gpu: None, fehler: None })
     }
 
     /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
@@ -971,7 +973,8 @@ impl Szene {
             s.set_lights(&lights).map_err(|x| e("Licht", x))?;
         }
         // (wave 5) the town's life
-        let verkehr = Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?);
+        // (only where the town's life is: the quarter of the tests starts without loading them)
+        let verkehr = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let stadtleute = Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?);
         let origin = Origin::default();
         Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute })

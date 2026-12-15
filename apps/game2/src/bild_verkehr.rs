@@ -248,6 +248,7 @@ impl Teile {
     /// listed in modelle.txt has none of them: they are not drawn then
     pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt) -> Result<Teile, String> {
         let e = |x: gpu::GpuError| alloc::format!("Verkehr: {x}");
+        let t0 = plat::time_us();
         let mut v = Vorrat::default();
         let mut bahn = None;
         if let Some(doc) = welt.modell("bahn")? {
@@ -264,7 +265,7 @@ impl Teile {
         let verkehr = VerkehrTeile::neu(r, &mut v, welt)?;
         // (the measurement and the pictures say what the models take)
         if crate::flag("--bench") || crate::flag("--verkehr-bilder") {
-            crate::out(&alloc::format!("  Verkehr: {:.1} MB Texturen, {} Dreiecke in voller Feinheit\n", v.texel as f64 / 1e6, v.dreiecke));
+            crate::out(&alloc::format!("  Verkehr: {:.1} MB Texturen, {} Dreiecke in voller Feinheit, in {:.1} s geladen\n", v.texel as f64 / 1e6, v.dreiecke, (plat::time_us() - t0) as f64 / 1e6));
         }
         Ok(Teile { vorrat: v, bahn, verkehr, masse: game2_core::bahn::Masse::eingebaut()? })
     }

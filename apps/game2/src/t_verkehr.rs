@@ -18,6 +18,7 @@
 //   halten     a person in a vehicle's way, the parked car in its lane: it stands before the person and sounds its horn, it goes round
 //              the car when the road has the room, and never touches either
 //   verkehr gespeichert: saved in the middle and continued, the same checksum
+//   gezeichnet with a baked world and a GPU the tram and each kind of vehicle offscreen: the picture is another one with it
 
 use alloc::format;
 use alloc::string::String;
@@ -587,6 +588,20 @@ pub fn run(c: &mut Ctx) {
     zeit("verkehr");
     halten(c);
     zeit("halten");
+    match crate::bilder_verkehr::gezeichnet() {
+        Some(Ok(v)) => {
+            let zeile: Vec<String> = v.iter().map(|(n, a)| format!("{n} {:.0} %", a * 100.0)).collect();
+            for (name, anteil) in &v {
+                c.check((0.04..0.9).contains(anteil), || format!("gezeichnet: {name} ändert {:.1} % des Bilds", anteil * 100.0));
+            }
+            c.note(&format!("gezeichnet: so viel vom Bild nimmt jedes ein: {}", zeile.join(", ")));
+        }
+        Some(Err(e)) => {
+            c.check(false, || format!("gezeichnet: {e}"));
+        }
+        None => c.note("gezeichnet: keine gebackene Welt mit den Fahrzeugen oder keine GPU, übergangen"),
+    }
+    zeit("gezeichnet");
     c.note(&format!("Zeiten:{zeiten}"));
     out(&format!("game2 verkehr bahn={:016x} mitfahren={:016x} verkehr={:016x} values={}\n", a.h, b.h, v.h, a.n + b.n + v.n));
 }
