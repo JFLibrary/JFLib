@@ -529,6 +529,39 @@ fn cookies(t: &mut T) {
 
 // ------------------------------------------------------------------ the pool and Session
 
+/// a stream that does not end at once: its drop waits while `hold` (10 s at most) and says so in `ending`
+struct SlowEnd {
+    tcp: TcpStream,
+    hold: Arc<AtomicBool>,
+    ending: Arc<AtomicBool>,
+}
+
+impl netio::Stream for SlowEnd {
+    fn read(&self, b: &mut [u8]) -> plat::net::NetResult<usize> {
+        self.tcp.read(b)
+    }
+    fn write_all(&self, b: &[u8]) -> plat::net::NetResult<()> {
+        self.tcp.write_all(b)
+    }
+    fn set_timeouts(&self, r: Option<u32>, w: Option<u32>) {
+        self.tcp.set_read_timeout(r);
+        self.tcp.set_write_timeout(w);
+    }
+    fn wait_readable(&self, ms: u32) -> bool {
+        self.tcp.wait_readable(ms).unwrap_or(true)
+    }
+}
+
+impl Drop for SlowEnd {
+    fn drop(&mut self) {
+        self.ending.store(true, SeqCst);
+        let t0 = plat::time_us();
+        while self.hold.load(SeqCst) && plat::time_us() - t0 < 10_000_000 {
+            plat::sleep_ms(2);
+        }
+    }
+}
+
 fn pool(t: &mut T) {
     let ok = |s: &TcpStream, body: &str, extra: &str| w(s, format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n{}\r\n{}", body.len(), extra, body).as_bytes());
     // /once: the requests of each connection (by the client's port), and the POSTs it got
@@ -604,6 +637,47 @@ fn pool(t: &mut T) {
         let a = get(c, "/a");
         t.check(&format!("pool: {what} ({:?}, {} new)", got, srv.conns() - n), got.as_deref() == Some(want) && a.as_deref() == Some("a") && srv.conns() - n == new);
     };
+    // a kept connection past its time goes after the pool's lock (a stream of a program's own connector may take
+    // its time to end): the pool serves others meanwhile
+    {
+        let (hold, ending) = (Arc::new(AtomicBool::new(true)), Arc::new(AtomicBool::new(false)));
+        let (h2, e2) = (hold.clone(), ending.clone());
+        let short = Pool::with_limits(4, 64, 50);
+        let c = Client::new().with_pool(short.clone()).with_connector(Arc::new(move |_: &Url, tcp: TcpStream| Ok(Box::new(SlowEnd { tcp, hold: h2.clone(), ending: e2.clone() }) as Box<dyn netio::Stream>)));
+        let url = u(&format!("https://127.0.0.1:{}/a", srv.port));
+        let first = c.get(&url, &Headers::new()).is_ok() && short.idle() == 1;
+        plat::sleep_ms(120);
+        let (c2, url2, second) = (c.clone(), url.clone(), Arc::new(Mutex::new(None)));
+        let s2 = second.clone();
+        let th = plat::thread_spawn(0, Box::new(move || *s2.lock() = Some(c2.get(&url2, &Headers::new()).is_ok())));
+        let t0 = plat::time_us();
+        while !ending.load(SeqCst) && plat::time_us() - t0 < 3_000_000 {
+            plat::sleep_ms(2);
+        }
+        // (in another thread: a pool that is locked would hold this one)
+        let (p2, seen) = (short.clone(), Arc::new(Mutex::new(None)));
+        let n2 = seen.clone();
+        let look = plat::thread_spawn(0, Box::new(move || *n2.lock() = Some(p2.connections())));
+        let t0 = plat::time_us();
+        while seen.lock().is_none() && plat::time_us() - t0 < 2_000_000 {
+            plat::sleep_ms(2);
+        }
+        let free = *seen.lock();
+        let still = hold.swap(false, SeqCst) && ending.load(SeqCst);
+        for th in [th, look].into_iter().flatten() {
+            th.join();
+        }
+        t.check(&format!("pool: a connection past its time ends outside the pool's lock ({first}, ending {still}, the pool said {free:?} meanwhile, then {:?})", *second.lock()), first && still && free == Some(0) && *second.lock() == Some(true));
+    }
+    // a request with a deadline leaves none on the connection it goes back to the pool with: the next one,
+    // without a deadline and after that time, uses it as before
+    let mut hurried = Client::new().with_pool(p.clone());
+    hurried.deadline_ms = 300;
+    let n = srv.conns();
+    let quick = get(&hurried, "/a");
+    plat::sleep_ms(400);
+    let late = get(&c, "/a");
+    t.check(&format!("pool: a deadline goes with its request ({quick:?}, after it {late:?}, {} new)", srv.conns() - n), quick.as_deref() == Some("a") && late.as_deref() == Some("a") && srv.conns() == n);
     step(&c, "/close", "c", 1, "Connection: close ends it", t);
     step(&c, "/noclen", "xyz", 1, "a body to the end of the connection ends it", t);
     step(&c, "/tecl", "q", 1, "Transfer-Encoding with Content-Length ends it", t);
