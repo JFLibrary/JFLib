@@ -131,9 +131,11 @@ fn skelett(m) {
 fn _fein(d, n = 12) { return d == 0 ? [n, 1] : (d == 1 ? [n, 0] : [6, 0]) }
 
 /// ein Rumpf oder Rock: Ringe [{y, rx, rz, x, z, eck}] von unten nach oben, geschlossen.  Gibt den Käfig
-fn huelle(ringe, n, unten = {pole: 0.0}, oben = {pole: 0.01}) {
+fn huelle(ringe, n, unten = {pole: 0.0}, oben = {pole: 0.01}, saum = true) {
   let r = [cage.ring([q.get("x", 0), q.y, q.get("z", 0)], q.rx, q.rz, n, [0, 1, 0], q.get("eck", 0.12), 180.0 / n) for q in ringe]
-  return cage.loft(r, true, unten, oben)
+  let k = cage.loft(r, true, unten, oben)
+  // (der Saum eine Kante, kein Wulst)
+  return saum ? k.crease([-9, ringe[0].y - 0.002, -9], [9, ringe[0].y + 0.002, 9], 10) : k
 }
 
 /// ein Schlauch durch Punkte mit Halbmessern [quer, tief] (Ärmel, Hosenbein, Hals)
@@ -260,7 +262,7 @@ fn _faust(d) {
 // ================================================================== ein Mensch
 
 /// ein neuer Mensch: {m: Maße, d: Stufe, teile, regeln: was womit bewegt wird}
-fn neu(m, d) { return {m: m, d: d, teile: [], haut: [], l: d == 0 ? 1 : 0} }
+fn neu(m, d) { return {m: m, d: d, teile: [], l: d == 0 ? 1 : 0, rumpf: nil, rock: nil} }
 
 /// ein Teil dazu: Stoff, Stück, das Mesh; `art` sagt, welche Knochen es bewegen (binden), `spiel` die Spielart
 fn dazu(g, stoff, stueck, mesh, art, spiel = nil) {
@@ -347,8 +349,8 @@ fn aermel(g, stoff, w = 1.0, bis = 0.97, puff = 1.0, spiel = nil) {
   let lerp = fn(a, b, t) { return a + (b - a) * t }
   // (die Schulter: eine Kuppe um das Gelenk; hängt der Arm herab, schließt sie oben mit dem Rumpf ab)
   let u = (E - S).normalized()
-  let pts = [S - u * 0.026, S + u * 0.014, lerp(S, E, 0.3), lerp(S, E, 0.68), E, lerp(E, H, 0.35), lerp(E, H, 0.75 * bis + 0.02), lerp(E, H, bis)]
-  let rad = [[0.05, 0.054], [0.068 * puff, 0.072 * puff], [0.06 * puff, 0.064 * puff], [0.052, 0.056], [0.049, 0.053], [0.046, 0.05], [0.042, 0.046], [0.042, 0.047]]
+  let pts = [S - u * 0.024 - vec(0.016, 0, 0), S + u * 0.014 - vec(0.01, 0, 0), lerp(S, E, 0.3), lerp(S, E, 0.68), E, lerp(E, H, 0.35), lerp(E, H, 0.75 * bis + 0.02), lerp(E, H, bis)]
+  let rad = [[0.046, 0.052], [0.062 * puff, 0.068 * puff], [0.06 * puff, 0.064 * puff], [0.052, 0.056], [0.049, 0.053], [0.046, 0.05], [0.042, 0.046], [0.042, 0.047]]
   if g.d == 2 {
     pts = [pts[0], pts[1], pts[4], pts[7]]
     rad = [rad[0], rad[1], rad[4], rad[7]]
@@ -371,7 +373,8 @@ fn hosenbeine(g, stoff, w = 1.0, bis = 0.07) {
   z.push([letzte[0], bis, letzte[2], z[len(z) - 1][3] * 1.03, z[len(z) - 1][4] * 1.03])
   if g.d == 2 { z = [z[0], z[int(len(z) / 2)], z[len(z) - 1]] }
   let k = schlauch([[a[0] * q, hoch(m, a[1]), a[2]] for a in z], [[a[3] * w * m.dick, a[4] * w * m.dick] for a in z], n)
-  let mesh = k.mesh(g.l)
+  let ye = hoch(m, z[len(z) - 1][1])
+  let mesh = k.crease([-9, ye - 0.006, -9], [9, ye + 0.006, 9], 10).mesh(g.l)
   beide(g, stoff, "bein", fn(s) { return _seite(mesh, s) }, "bein")
 }
 
@@ -419,8 +422,11 @@ fn rumpf(g, stoff, stueck, ringe, breit = 1.0, tief = 1.0, art = "rumpf") {
   let m = g.m
   let f = _fein(g.d)
   let r = [{y: hoch(m, q.y), rx: q.rx * breit, rz: q.rz * tief, z: q.get("z", 0) * tief, eck: q.get("eck", 0.12)} for q in (g.d == 2 ? _jeder_zweite(ringe) : ringe)]
-  let k = huelle(r, f[0])
-  dazu(g, stoff, stueck, k.mesh(f[1]), art)
+  // (der Bund einer Hose geht in die Beine über: ohne Kante)
+  let k = huelle(r, f[0], {pole: 0.0}, {pole: 0.01}, art != "becken")
+  let name = dazu(g, stoff, stueck, k.mesh(f[1]), art)
+  // (was auf dem Rumpf liegt, nimmt dessen Gewichte: "rumpfblatt")
+  if art != "becken" { g.rumpf = name }
   return g.d == 2 ? nil : k.subdivide(2)
 }
 fn _jeder_zweite(r) {
@@ -464,7 +470,8 @@ fn haar(g, form, voll, dick, o = {}) {
       }
     }
     for i in 0..zeilen {
-      let t = float(i) / zeilen
+      // (unter einem Hut endet es an dessen Rand)
+      let t = voll ? float(i) / zeilen : 0.42 * i / (zeilen - 1)
       // (nach oben immer enger zum Scheitel hin)
       let yy = y + (1.783 - y) * math.sin_deg(t * 90)
       let r = 0.13 * math.cos_deg(t * 82)
@@ -478,7 +485,7 @@ fn haar(g, form, voll, dick, o = {}) {
     ringe.push([p.point + p.normal * dicke for p in haut.closest(r)])
     n += 1
   }
-  let k = cage.loft(ringe, true, "none", {pole: 0.004}).solidify(dick * 0.6 + 0.005, 0.5)
+  let k = cage.loft(ringe, true, "none", voll ? {pole: 0.004} : "none").solidify(dick * 0.6 + 0.005, 0.5)
   dazu(g, "haar", "haar", ans(m, k.mesh(g.l)), "kopf", o.get("spiel", nil))
 }
 
@@ -499,7 +506,7 @@ fn rock(g, stoff, ringe, stueck = "rock") {
   let f = g.d == 0 ? [16, 1] : (g.d == 1 ? [12, 0] : [8, 0])
   let r = [{y: hoch(m, q.y), rx: q.rx, rz: q.rz, z: q.get("z", 0), eck: 0.0} for q in (g.d == 2 ? _jeder_zweite(ringe) : ringe)]
   let k = huelle(r, f[0], {pole: -0.02}, {pole: 0.0})
-  dazu(g, stoff, stueck, k.mesh(f[1]), "rock")
+  g.rock = dazu(g, stoff, stueck, k.mesh(f[1]), "rock")
   return k
 }
 
@@ -529,10 +536,10 @@ fn binden(sk, g) {
     let k = g.m.arm
     return fest(sk.head("forearm" + s), h, 0.6, 0.88, 0.045 * k, "forearm" + s) + [{center: h + u * 0.04 * k, radius: 0.034 * k, bone: "hand" + s}]
   }
-  // (unter dem ersten Wirbel zieht die Brust nichts mehr)
-  let unten = [{min: [-9, -9, -9], max: [9, g.m.h[4] + 0.02, 9], only: ["pelvis", "spine_01"]}]
+  // (unter dem ersten Wirbel zieht die Brust nichts mehr, über dem zweiten das Becken nichts)
+  let unten = [{min: [-9, -9, -9], max: [9, g.m.h[4] + 0.02, 9], only: ["pelvis", "spine_01"]}, {min: [-9, hoch(g.m, 1.2), -9], max: [9, 9, 9], only: ["spine_01", "spine_02", "spine_03"]}]
   // (ein langer Rock folgt den Beinen nur unter der Hüfte)
-  let oben = [{min: [-9, g.m.h[3] + 0.04, -9], max: [9, 9, 9], only: ["pelvis", "spine_01", "spine_02", "spine_03"]}]
+  let oben = [{min: [-9, g.m.h[3] + 0.04, -9], max: [9, 9, 9], only: ["pelvis", "spine_01", "spine_02", "spine_03"]}, {min: [-9, g.m.h[3] + 0.04, -9], max: [9, g.m.h[4] + 0.03, 9], only: ["pelvis", "spine_01"]}]
   for a in arten.keys() {
     let teile = arten[a]
     let s = a.ends_with("_l") ? "_l" : (a.ends_with("_r") ? "_r" : "")
@@ -546,6 +553,9 @@ fn binden(sk, g) {
       else if art == "becken" { model.skin(sk, [n], {bone: "pelvis"}) }
       else if art == "mantel" { model.skin(sk, [n], nur(["pelvis", "spine_01", "spine_02", "spine_03", "thigh_l", "thigh_r"], oben)) }
       else if art == "brust" { model.skin(sk, [n], {bone: "spine_03"}) }
+      // ein Blatt auf dem Rumpf oder dem Rock geht genau mit der Fläche unter ihm (eigene Wärme ließ den Rock durch die Schürze)
+      else if art == "rumpfblatt" { model.skin(sk, [n], {from: [g.rumpf]}) }
+      else if art == "rockblatt" { model.skin(sk, [n], {from: [g.rock]}) }
       else if art == "arm" { model.skin(sk, [n], nur(["upperarm" + s, "forearm" + s], arm(s))) }
       else if art == "faust" { model.skin(sk, [n], nur(["forearm" + s, "hand" + s])) }
       else if art == "hand" {
@@ -585,8 +595,11 @@ fn passung() {
   let kleid = ["s* jacke *", "s* weste *", "s* hemd *", "s* bluse *", "s* hose *", "s* rock *", "s* schuerze *", "s* tuch *", "s* haut hals", "s* metall *", "s* haut wade_*", "s* strumpf *", "s* schuh *", "s* sohle *", "s* haut hand_*", "s* haut unterarm_*", "s* band *"]
   model.allow(kleid, kleid)
   model.allow("s* haar *", ["s* hemd *", "s* rock *", "s* band *", "s* jacke *", "s* bluse *", "s* tuch *", "s* haut hals", "s* schuerze *"])
-  // (der Korb drückt in den Rock, der Stock an den Mantel)
-  model.allow(["s* korb *", "s* band tasche_*", "s* papier *"], ["s* rock *", "s* schuerze *", "s* jacke *", "s* hose *"], 0.07)
+  // (der Korb drückt in den Rock, auf der Bank steht er halb im Schoß; der Stock am Mantel)
+  model.allow(["s* korb *", "s* band tasche_*", "s* papier *"], ["s* rock *", "s* schuerze *", "s* jacke *", "s* hose *", "s* hemd manschette_*"], 0.09)
+  // (der Besen ist nur beim Fegen zu sehen: in der Ruhe der Figur steckt er in ihr)
+  model.allow(["s* holz besenstiel_l ?besen", "s* korb reisig_l ?besen", "s* holz besenstiel ?besen", "s* korb reisig ?besen"], "*")
+  model.exempt("s* holz *", ["free_end"])
   model.allow(["s* holz *", "s* korb *", "s* papier *"], ["s* haut hand_*", "s* holz *", "s* korb *", "s* papier *"])
 }
 
@@ -599,6 +612,8 @@ fn beweglichkeit(hand = true) {
   model.motion_allow("hand_*", "self", 0.03)
   model.motion_allow("hand_*", "stretch", 1.3)
   model.motion_allow("hand_*", "drift", 0.01)
+  // (am groben Käfig der Hand hängen am Grund des kleinen Fingers zwei Ecken halb an der Hand: 9 mm)
+  model.motion_allow(["hand_*", "pinky_01_*"], "lag", 0.01)
   model.motion_allow(["hand_*", "thumb_*", "index_*", "middle_*", "ring_*", "pinky_*", "forearm_*"], "leak", 0.24)
   model.motion_allow(["index_*", "middle_*", "ring_*", "pinky_*", "thumb_*", "hand_*"], "joint", 0.02)
   // Ellbogen und Handgelenk knicken wie bei halben Gewichten, der Unterarm dreht sich als Bonbon
@@ -608,6 +623,10 @@ fn beweglichkeit(hand = true) {
   model.motion_allow(["upperarm_*", "forearm_*"], "self", 0.08)
   // der Schuh sitzt starr am Fuß, das Hosenbein hängt über ihm: im Schritt knickt der Saum am Knöchel
   model.motion_allow("foot_*", "collapse", 0.4)
+  // der Rumpf: das Gewicht wechselt bis 3 cm neben den Wirbeln; die Ringe um ihn laufen über mehrere Hüllen (Bund, Band, Bluse), die
+  // sich gebeugt übereinander schieben
+  model.motion_allow("spine_*", "joint", 0.03)
+  model.motion_allow(["spine_*", "pelvis"], "collapse", 0.46)
   // die Schöße einer Jacke hängen über beiden Beinen
   model.motion_allow("thigh_*", "leak", 0.13)
 }

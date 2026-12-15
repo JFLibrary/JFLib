@@ -4,7 +4,8 @@ let W = import("bewegungen.jfs")
 /// die Clips eines Menschen: [{name, keys}]; gang: die Clips von ../spiel/gang.jfs
 fn fuer(art, gang) {
   let aus = []
-  let nimm = fn(von, namen) { for n in namen { aus.push({name: n, keys: von[n].keys}) } }
+  // (die Hände locker, wie das Spiel sie hält: gesten.rs)
+  let nimm = fn(von, namen) { for n in namen { aus.push({name: n, keys: [{t: k.t, pose: W.hand.merge(k.pose)} for k in von[n].keys]}) } }
   if art == "alter" {
     nimm(W.clips, ["gehen_alt", "stehen_alt"])
   } else if art == "dame" || art == "magd" || art == "maedchen" {
@@ -14,6 +15,7 @@ fn fuer(art, gang) {
     nimm(gang, ["stehen", "gehen", "laufen"])
   }
   nimm(W.clips, ["reden", "hoeren", "schauen", "warten", "sitzen", "gruss"])
+  if art == "arbeiter" || art == "magd" { nimm(W.clips, ["fegen"]) }
   return aus
 }
 

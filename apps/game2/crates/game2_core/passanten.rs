@@ -176,6 +176,8 @@ pub struct Passant {
     pub s: f64,
     /// greets the player until this tick
     pub gruss: u64,
+    /// since when it stands where it stands
+    pub seit: u64,
     /// near the focus: it looks, makes room, has a body
     pub nah: bool,
     /// what it decided last
@@ -413,6 +415,7 @@ impl Passanten {
                 k: 0,
                 s: heim.s,
                 gruss: 0,
+                seit: 0,
                 nah: false,
                 soll: [0.0; 2],
                 punkt: 0,
@@ -442,6 +445,12 @@ impl Passanten {
                     // (on its way from there to somewhere else, anywhere along it: the way is found in the first ticks, geht_los)
                     m.tun = Tun::Los;
                     m.fest = 1 + (wuerfel(&mut z) % 1000) as u16;
+                    // (who begins in sight: at once, or many would stand at one door for a moment)
+                    if (m.ort - start).length_sq() < (VOLL + 30.0) * (VOLL + 30.0) {
+                        m.zufall = z;
+                        p.geht_los(&mut m);
+                        z = m.zufall;
+                    }
                 }
             }
             m.zufall = z;
@@ -457,8 +466,9 @@ impl Passanten {
             let (s, c) = sincos(core::f64::consts::TAU * (m.platz as f64 / GRUPPE as f64 + m.ziel as f64 * 0.137));
             return (z.ort + Vec3::new(s * GRUPPE_R, 0.0, c * GRUPPE_R), atan2(s, c));
         }
-        // (on a bench one looks away from it)
-        (z.ort, if z.art == Zielart::Bank { wickeln(z.gier + core::f64::consts::PI) } else { z.gier })
+        // (on a bench one looks away from it, sweeping along the street)
+        let dreh = if z.art == Zielart::Bank { core::f64::consts::PI } else if matches!(m.tun, Tun::Steht { haltung: Haltung::Fegt, .. }) { if m.wer.seite < 0.5 { 2.0 } else { -2.0 } } else { 0.0 };
+        (z.ort, wickeln(z.gier + dreh))
     }
 
     /// is a place free for one more: its number there
@@ -1007,6 +1017,14 @@ impl Passanten {
 
     /// at the place: into the door, or what one does there
     fn angekommen(&self, m: &mut Passant, takt: u64) {
+        m.seit = takt;
+        m.fest = 0;
+        // (now and then somebody takes a broom first)
+        let z = self.netz.ziele[m.ziel as usize].art;
+        if matches!(m.wer.art, Art::Magd | Art::Arbeiter) && matches!(z, Zielart::Haustuer | Zielart::Ladentuer | Zielart::Werkstatt) && self.phase != Phase::Abend && bruch(&mut m.zufall) < 0.07 {
+            m.tun = Tun::Steht { haltung: Haltung::Fegt, bis: takt + takte(zwischen(&mut m.zufall, 25.0, 80.0)) };
+            return;
+        }
         m.tun = if self.netz.ziele[m.ziel as usize].art.tuer() { Tun::Hinein { seit: takt } } else { self.verweilen(m, takt) };
         m.fest = 0;
     }
@@ -1467,6 +1485,7 @@ impl Teil for Passanten {
             w.u8(m.platz);
             w.u16(m.k);
             w.u64(m.gruss);
+            w.u64(m.seit);
             w.u64(m.zufall);
             w.u16(m.fest);
             w.u16(m.wartet);
@@ -1504,7 +1523,7 @@ impl Teil for Passanten {
                 *v = r.finite()?;
             }
             let (ziel, her, platz, k) = (r.u16()?, r.u16()?, r.u8()?, r.u16()?);
-            let (gruss, zufall) = (r.u64()?, r.u64()?);
+            let (gruss, seit, zufall) = (r.u64()?, r.u64()?, r.u64()?);
             let (fest, wartet) = (r.u16()?, r.u16()?);
             let (bits, bedraengt) = (r.u8()?, r.u8()?);
             let l = r.count(3)?;
@@ -1519,7 +1538,7 @@ impl Teil for Passanten {
             if ziel as u32 >= ziele || her as u32 >= ziele || platz >= GRUPPE || bits > 3 || zufall == 0 || (matches!(tun, Tun::Geht | Tun::Ab) && k as usize >= l) {
                 return Err(r.malformed("ein Mensch der Stadt"));
             }
-            leute.push(Gelesen { tun, ort, f, ziel, her, platz, k, gruss, zufall, fest, wartet, bits, bedraengt, route });
+            leute.push(Gelesen { tun, ort, f, ziel, her, platz, k, gruss, seit, zufall, fest, wartet, bits, bedraengt, route });
         }
         Ok(Stand { phase, kanten, ziele, leute })
     }
@@ -1555,6 +1574,7 @@ impl Teil for Passanten {
                 k: g.k,
                 s,
                 gruss: g.gruss,
+                seit: g.seit,
                 nah: g.bits & 1 != 0,
                 soll: [sx, sz],
                 punkt: 0,
@@ -1646,6 +1666,7 @@ pub struct Gelesen {
     platz: u8,
     k: u16,
     gruss: u64,
+    seit: u64,
     zufall: u64,
     fest: u16,
     wartet: u16,

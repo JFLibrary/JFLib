@@ -1,41 +1,668 @@
 // bild_leute -- (wave 5) the people of the town in the scene (szene.rs)
 //
-//   Stand    what a tick shows of them: taken from the game after each tick (von), between two ticks for a frame (zwischen)
-//   Teile    their meshes, materials and instances on the GPU; setzen puts them where a Stand says, once a frame
+//   Stand    what a tick shows of them: everybody out of doors within SICHT of the focus (von), between two ticks for a frame
+//            (zwischen)
+//   Teile    their models (content/leute/leute.jfs, one per kind of person in three levels of detail), the cloths' colours, and
+//            per kind and level a few figures with posed meshes of their own (Platz).  setzen gives each person in sight one of
+//            them, near ones first: a person keeps its place as long as it keeps its level.  A place not in use stands under the
+//            ground in its bind pose (no palette goes up for it)
 //
-// (the seam only: wave 5's agent fills it in)
+// What a person looks like follows from its number (Wer::aussehen): which of the parts only some wear (SPIEL: a name after "?"
+// in the model), the colour of each cloth (FARBEN), how tall it is.  The cloths are the textures of the style sample's figure
+// (linen, wool, leather, hair, skin), made grey and small, tinted by the material: no texture per person.
+//
+// How a person moves follows from its state alone (game2_core's gesten.rs).  Far away its pose is made anew less often: every
+// second frame beyond NAH, every fourth beyond MITTE (its place every frame).  In a door it fades (three steps of alpha).
 
+use alloc::format;
 use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
 
+use anim::{Pose, Rig, Transform as Lage};
+use game2_core::gesten::{Geste, Gesten};
+use game2_core::passanten::{Art, Haltung, Passant, Tun, ARTEN, TUER_TAKTE};
 use game2_core::spiel::Spiel;
-use render3d::{Renderer, Scene};
+use game2_core::wege::Zielart;
+use game_render3d::{joint_palette, skin_bones};
+use gpu::GpuError;
+use physics::{Quat, Vec3};
+use render3d::{Instance, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Sampling, Scene, SkinData, TextureData, TextureRef, Transform};
 
 use crate::welt::Welt;
 
-#[derive(Clone, Debug, Default)]
-pub struct Stand {}
+/// people within this distance of the focus are drawn (m)
+const SICHT: f64 = 130.0;
+/// the levels' distances from the eye
+const NAH: f64 = 9.0;
+const MITTE: f64 = 28.0;
+/// figures per kind of person in each level (the crowd on the market in the morning: about 100 within sight)
+const PLAETZE: [usize; 3] = [4, 9, 26];
+/// the same for the sheets of leute_bilder.rs (eight of one kind side by side)
+const PLAETZE_BILDER: [usize; 3] = [8, 9, 26];
+/// the models' names in content/modelle.txt, per Art; an old woman is a maid in other colours, bent
+const MODELLE: [&str; 7] = ["leute_arbeiter", "leute_buerger", "leute_dame", "leute_magd", "leute_alter", "leute_junge", "leute_maedchen"];
 
-impl Stand {
-    pub fn von(_s: &Spiel) -> Stand {
-        Stand {}
-    }
-
-    /// between two ticks (k: 0 the first, 1 the second)
-    pub fn zwischen(_a: &Stand, b: &Stand, _k: f64) -> Stand {
-        b.clone()
+fn modell(a: Art) -> usize {
+    match a {
+        Art::Arbeiter => 0,
+        Art::Buerger => 1,
+        Art::Dame => 2,
+        Art::Magd | Art::Alte => 3,
+        Art::Alter => 4,
+        Art::Junge => 5,
+        Art::Maedchen => 6,
     }
 }
 
-pub struct Teile {}
+/// the parts only some wear, in groups of which each person has one (leute.jfs: SPIEL; a name without parts is "none of them"),
+/// each with its share
+const SPIEL: [&[&[(&str, u32)]]; 7] = [
+    &[&[("muetze", 4), ("kahl", 1)], &[("schnurrbart", 3), ("glatt", 2)]],
+    &[&[("melone", 3), ("strohhut", 2)], &[("schnurrbart", 3), ("vollbart", 2), ("glatt", 2)], &[("stock", 2), ("zeitung", 1), ("leer", 4)]],
+    &[&[("grosser_hut", 3), ("kleiner_hut", 2)], &[("tasche", 3), ("leer", 2)]],
+    &[&[("kopftuch", 1), ("dutt", 1)], &[("korb", 3), ("leer", 2)]],
+    &[&[("hut", 3), ("kahl", 1)], &[("vollbart", 3), ("schnurrbart", 1)], &[("stock", 3), ("leer", 1)]],
+    &[&[("muetze", 3), ("kahl", 2)]],
+    &[&[("strohhut", 2), ("schleife", 3)]],
+];
+
+/// the cloths: name in the models, the texture (an index of STOFFE, 9: none), roughness, the colours people wear (sRGB)
+const FARBEN: [(&str, usize, f32, &[u32]); 22] = [
+    ("haut", 0, 0.62, &[0xe6b594, 0xdba583, 0xefc4a6, 0xcf9775, 0xe2ad8d]),
+    ("haar", 1, 0.7, &[0x3a2518, 0x5a3a22, 0x7a5230, 0xa8824e, 0x2a1d18, 0x8a4c2a]),
+    ("jacke", 2, 0.92, &[0x54565c, 0x414349, 0x645b4e, 0x735f4c, 0x56625c, 0x837b6b, 0x5c6373]),
+    ("weste", 2, 0.92, &[0x77664f, 0x57514a, 0x857d6c, 0x566159, 0x6e5c52, 0x5f677c]),
+    ("hose", 2, 0.92, &[0x6b5b4c, 0x524e49, 0x606063, 0x7a6b55, 0x565d69, 0x827664]),
+    ("rock", 2, 0.92, &[0x5a6880, 0x77575c, 0x62715f, 0x86755f, 0x515561, 0x967a7a, 0x6d6680, 0x587377]),
+    ("hemd", 3, 0.88, &[0xe9e3d4, 0xdfe3e4, 0xd9cfb8, 0xc3cfd8, 0xe4dccb, 0xbcc4b4]),
+    ("bluse", 3, 0.88, &[0xece6da, 0xe3d6cf, 0xd6dde0, 0xe9dcc0, 0xc9b9c2, 0xb9c6b2]),
+    ("schuerze", 3, 0.88, &[0xebe6db, 0xdcdccf, 0xc9d0d6, 0xb9b2a0]),
+    ("tuch", 2, 0.92, &[0x8c3b34, 0x3c5a78, 0x6a6a3e, 0x7a4a66, 0xb08a4a, 0x46605a, 0x9a5a3a]),
+    ("hut", 2, 0.85, &[0x383636, 0x5c4a3a, 0x6a6862, 0x414b55, 0x806c50, 0x50453f]),
+    ("band", 3, 0.7, &[0x7a2b2b, 0x23262e, 0x33506a, 0x5c5a2c, 0x7a5a7a, 0x2e4a38]),
+    ("schuh", 4, 0.5, &[0x2b1d15, 0x1c1715, 0x4a3020]),
+    ("strumpf", 2, 0.92, &[0x2f2c2c, 0xd8d2c4, 0x4a3a34]),
+    ("stroh", 3, 0.85, &[0xd9bd78, 0xcfae66, 0xe2cc94]),
+    ("iris", 9, 0.3, &[0x4b3a2a, 0x3f5570, 0x4d5a38, 0x35281e]),
+    ("lippe", 9, 0.5, &[0xb9715f, 0xa8604f, 0xc27f6c]),
+    ("blume", 9, 0.8, &[0xc9606a, 0xe0c060, 0xd8d8e8, 0x7a6ab0]),
+    ("holz", 9, 0.55, &[0x6b4627, 0x3a2618, 0x8a6238]),
+    ("korb", 3, 0.85, &[0xa67c46, 0x8a6538, 0xb8935c]),
+    ("papier", 9, 0.9, &[0xddd8c8]),
+    ("metall", 9, 0.35, &[0xb89040, 0x8a8a8e]),
+];
+/// what has one colour on everybody: the eyes' white, the soles
+const FEST: [(&str, u32, f32); 2] = [("auge", 0xf1ede4, 0.25), ("sohle", 0x1a1411, 0.8)];
+/// the hair of the old
+const GRAU: [u32; 3] = [0xb9b5ac, 0x8e8a84, 0xd8d4ca];
+/// the textures taken from the style sample's figure: its material, metres a repetition
+const STOFFE: [(&str, f32); 5] = [("haut", 0.3), ("haar", 0.2), ("hose", 0.25), ("hemd", 0.25), ("stiefel", 0.25)];
+/// the steps of a fade in a door
+const BLENDEN: [f32; 3] = [0.75, 0.5, 0.25];
+
+/// a person as a tick shows it
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Eins {
+    pub nr: u32,
+    pub art: Art,
+    pub aussehen: u32,
+    pub ort: Vec3,
+    pub gier: f64,
+    pub geste: Geste,
+    /// 0 in the house .. 1 outside
+    pub sicht: f64,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Stand {
+    /// in the order of their numbers
+    pub leute: Vec<Eins>,
+    auge: Vec3,
+    blick: Vec3,
+}
+
+fn glatt(x: f64) -> f64 {
+    let x = x.clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
+/// a number of a person's looks for something (splitmix64)
+fn wahl(aussehen: u32, wofuer: u32) -> u32 {
+    let mut x = (aussehen as u64) << 32 | (wofuer as u64 + 1).wrapping_mul(0x9E37_79B9);
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    (x ^ (x >> 31)) as u32 >> 4
+}
+
+impl Stand {
+    /// these people (pictures), seen from `auge` along `blick`
+    pub fn neu(leute: Vec<Eins>, auge: Vec3, blick: Vec3) -> Stand {
+        Stand { leute, auge, blick }
+    }
+
+    /// seen from somewhere else than the game's camera
+    pub fn sehen(&mut self, auge: Vec3, blick: Vec3) {
+        (self.auge, self.blick) = (auge, blick);
+    }
+
+    pub fn von(s: &Spiel) -> Stand {
+        let v = s.ansicht();
+        let mut st = Stand { leute: Vec::new(), auge: v.eye, blick: v.forward };
+        let Some(l) = &s.leben else { return st };
+        let p = &l.passanten;
+        let fokus = s.fokus();
+        let takt = s.takt as f64;
+        let figur = (s.modus == game2_core::spiel::Modus::ZuFuss).then_some(s.figur.position);
+        for (nr, m) in p.leute.iter().enumerate() {
+            if matches!(m.tun, Tun::Drin { .. }) || (m.ort - fokus).length_sq() > SICHT * SICHT {
+                continue;
+            }
+            st.leute.push(eins(p, nr, m, takt, figur));
+        }
+        st
+    }
+
+    /// between two ticks (k: 0 the first, 1 the second)
+    pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
+        let mut st = b.clone();
+        let mut i = 0;
+        for q in st.leute.iter_mut() {
+            while i < a.leute.len() && a.leute[i].nr < q.nr {
+                i += 1;
+            }
+            let Some(p) = a.leute.get(i).filter(|p| p.nr == q.nr) else { continue };
+            let lerp = |x: f64, y: f64| x + (y - x) * k;
+            // (one that came into sight or was put elsewhere does not fly there)
+            if (p.ort - q.ort).length_sq() < 1.0 {
+                q.ort = p.ort.lerp(q.ort, k);
+            }
+            q.gier = p.gier + game::camera::wrap_angle(q.gier - p.gier) * k;
+            q.sicht = lerp(p.sicht, q.sicht);
+            let (g, h) = (&p.geste, &mut q.geste);
+            h.tempo = lerp(g.tempo, h.tempo);
+            h.weg = lerp(g.weg, h.weg);
+            h.zeit = lerp(g.zeit, h.zeit);
+            h.redet = lerp(g.redet, h.redet);
+            h.sitzt = lerp(g.sitzt, h.sitzt);
+            h.blick = lerp(g.blick, h.blick);
+            if let (Some(x), Some(y)) = (g.gruss, h.gruss) {
+                h.gruss = Some(lerp(x, y));
+            }
+        }
+        st
+    }
+}
+
+/// what a person shows at a tick
+fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64, figur: Option<Vec3>) -> Eins {
+    let z = &p.netz.ziele[m.ziel as usize];
+    let sicht = p.sichtbar(m, takt);
+    let mut tempo = physics::math::sqrt(m.v[0] * m.v[0] + m.v[1] * m.v[1]);
+    let mut weg = m.weg;
+    let (mut ort, mut gier) = (m.ort, m.gier);
+    let haltung = if let Tun::Steht { haltung, .. } = m.tun { Some(haltung) } else { None };
+    let (mut sitzt, mut redet) = (0.0, 0.0);
+    match m.tun {
+        Tun::Heraus { .. } | Tun::Hinein { .. } => {
+            // up the steps into the door, or out of it
+            let k = 1.0 - sicht;
+            ort = z.ort.lerp(z.tuer, k);
+            // (the steps begin half a metre before the door)
+            let d = z.ort - z.tuer;
+            let weit = physics::math::sqrt(d.x * d.x + d.z * d.z).max(0.01);
+            ort.y = z.ort.y + (z.tuer.y - z.ort.y) * glatt((weit * k - (weit - 0.6)) / 0.35);
+            gier = if matches!(m.tun, Tun::Hinein { .. }) { z.gier } else { game::camera::wrap_angle(z.gier + core::f64::consts::PI) };
+            tempo = weit / (TUER_TAKTE as f64 / 60.0);
+            weg += weit * if matches!(m.tun, Tun::Hinein { .. }) { k } else { sicht };
+        }
+        Tun::Steht { haltung: Haltung::Sitzt, bis } => {
+            // down onto the bench within a second, up again at the end
+            sitzt = glatt(((takt - m.seit as f64) / 60.0).min((bis as f64 - takt) / 50.0));
+            let sitz = Vec3::new(z.tuer.x, z.ort.y, z.tuer.z);
+            ort = m.ort.lerp(sitz, sitzt);
+        }
+        Tun::Steht { haltung: Haltung::Redet, .. } => {
+            // one after the other speaks, five seconds each
+            let runde = takt / 300.0 + m.ziel as f64 * 0.37;
+            let n = anim::floor(runde);
+            let t = runde - n;
+            let wer = wahl(n as u32, if z.art == Zielart::Treff { m.ziel as u32 } else { 7 }) % 4;
+            let ich = if z.art == Zielart::Treff { m.platz as u32 } else { nr as u32 % 4 };
+            if wer == ich {
+                redet = glatt(t / 0.08).min(glatt((1.0 - t) / 0.08));
+            }
+        }
+        _ => {}
+    }
+    // a glance at the player who comes by: some look, whoever greets does
+    let gruss = (m.gruss as f64 > takt).then(|| 2.5 - (m.gruss as f64 - takt) / 60.0);
+    let mut blick = 0.0;
+    if let Some(f) = figur {
+        let d = f - m.ort;
+        let weit = physics::math::sqrt(d.x * d.x + d.z * d.z);
+        if weit < 4.5 && weit > 0.2 && (m.wer.aussehen % 3 == 0 || gruss.is_some()) {
+            let w = game::camera::wrap_angle(physics::math::atan2(-d.x, -d.z) - gier);
+            if w.abs() < 1.5 {
+                blick = w.clamp(-0.85, 0.85) * glatt((4.5 - weit) / 2.0) * glatt((1.5 - w.abs()) / 0.4);
+            }
+        }
+    }
+    let zeit = takt / 60.0 + nr as f64 * 1.37;
+    Eins { nr: nr as u32, art: m.wer.art, aussehen: m.wer.aussehen, ort, gier, geste: Geste { tempo, weg, zeit, haltung, redet, sitzt, gruss, blick }, sicht }
+}
+
+/// a part of a model: the parts of one cloth (and of one of the things only some wear) merged
+struct Stueck {
+    mesh: MeshId,
+    /// FARBEN's line, or beyond it FEST's
+    stoff: usize,
+    /// the group and the choice in SPIEL (None: everybody's)
+    spiel: Option<(usize, usize)>,
+    bones: Vec<usize>,
+    inverse: Vec<[f64; 16]>,
+}
+
+struct Modell {
+    rig: Rig,
+    gesten: Gesten,
+    stufen: [Vec<Stueck>; 3],
+}
+
+/// in place of a group of SPIEL: the broom, only while somebody sweeps
+const BESEN: usize = usize::MAX;
+
+/// a figure one person at a time uses
+struct Platz {
+    inst: Vec<InstanceId>,
+    wer: Option<u32>,
+    /// the parts this person wears
+    an: Vec<bool>,
+    /// it sweeps: the broom, nothing else in the hands
+    fegt: bool,
+    hoch: f64,
+    blende: usize,
+    /// frames until its pose is made anew
+    warten: u32,
+}
+
+pub struct Teile {
+    modelle: Vec<Modell>,
+    /// per model and level
+    plaetze: Vec<[Vec<Platz>; 3]>,
+    /// per cloth per colour the material, then its three for the fade; the hair's own for the old
+    farben: Vec<Vec<[MaterialId; 4]>>,
+    grau: Vec<[MaterialId; 4]>,
+    pose: Pose,
+    tmp: [Pose; 2],
+    modell: Vec<Lage>,
+    palette: Vec<[f32; 12]>,
+    /// the last frame: figures shown per level, poses made
+    pub gezeigt: [u32; 3],
+    pub posen: u32,
+}
+
+fn fehler(x: GpuError) -> String {
+    format!("Leute: {x}")
+}
+
+/// sRGB as 0xrrggbb to linear
+fn linear(c: u32) -> [f32; 3] {
+    [16, 8, 0].map(|s| crate::szene::linear(((c >> s) & 255) as f32 / 255.0))
+}
+
+/// a texture of the style sample's figure at 256 texels, its colour taken out (the material's colour goes in its place)
+fn stoff(r: &mut Renderer, doc: &gltf::Document, name: &str, normal: bool) -> Result<Option<TextureRef>, String> {
+    let Some(m) = doc.materials.iter().find(|m| m.name == name) else { return Ok(None) };
+    let t = if normal { &m.normal_texture } else { &m.base_color_texture };
+    let Some(img) = t.as_ref().and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i)) else { return Ok(None) };
+    const N: usize = 256;
+    let (w, h) = (img.width as usize, img.height as usize);
+    if w < N || h < N || w % N != 0 || h % N != 0 {
+        return Ok(None);
+    }
+    let (kx, ky) = (w / N, h / N);
+    let mut px = vec![0u8; N * N * 4];
+    let mut summe = [0u64; 3];
+    for y in 0..N {
+        for x in 0..N {
+            let mut s = [0u32; 3];
+            for b in 0..ky {
+                for a in 0..kx {
+                    let i = ((y * ky + b) * w + x * kx + a) * 4;
+                    for c in 0..3 {
+                        s[c] += img.rgba[i + c] as u32;
+                    }
+                }
+            }
+            for c in 0..3 {
+                let v = s[c] / (kx * ky) as u32;
+                px[(y * N + x) * 4 + c] = v as u8;
+                summe[c] += v as u64;
+            }
+            px[(y * N + x) * 4 + 3] = 255;
+        }
+    }
+    if !normal {
+        // (its mean to HELL: what is left is the weave's light and dark)
+        for q in px.chunks_exact_mut(4) {
+            for c in 0..3 {
+                let mitte = (summe[c] / (N * N) as u64).max(1) as u32;
+                q[c] = (q[c] as u32 * HELL / mitte).min(255) as u8;
+            }
+        }
+    }
+    let id = r.add_texture(&TextureData { width: N as u32, height: N as u32, rgba: &px, srgb: !normal, nearest: false }).map_err(fehler)?;
+    Ok(Some(TextureRef { texture: id, sampling: Sampling::LINEAR }))
+}
+/// the mean of a cloth's texture (sRGB, of 255)
+const HELL: u32 = 205;
 
 impl Teile {
-    /// the figures of the people (the baked world only: the replica draws none)
-    pub fn neu(_r: &mut Renderer, _s: &mut Scene, _welt: &Welt) -> Result<Teile, String> {
-        Ok(Teile {})
+    /// the figures of the people (the baked world only: the replica draws none; a world baked without their models neither)
+    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt) -> Result<Teile, String> {
+        let mut t = Teile {
+            modelle: Vec::new(),
+            plaetze: Vec::new(),
+            farben: Vec::new(),
+            grau: Vec::new(),
+            pose: Pose { local: Vec::new() },
+            tmp: [Pose { local: Vec::new() }, Pose { local: Vec::new() }],
+            modell: Vec::new(),
+            palette: Vec::new(),
+            gezeigt: [0; 3],
+            posen: 0,
+        };
+        let mut docs = Vec::new();
+        for n in MODELLE {
+            let Some(d) = welt.modell(n)? else {
+                return Ok(t);
+            };
+            docs.push(d);
+        }
+        // the cloths
+        let mut tex = Vec::new();
+        for (n, _) in STOFFE {
+            tex.push((stoff(r, &welt.figur, n, false)?, stoff(r, &welt.figur, n, true)?));
+        }
+        let hell = crate::szene::linear(HELL as f32 / 255.0);
+        let mut faerben = |c: u32, k: usize, rau: f32| -> Result<[MaterialId; 4], String> {
+            let l = linear(c);
+            let mut m = Material::color(l[0], l[1], l[2]);
+            m.roughness = rau;
+            if let Some((a, n)) = tex.get(k) {
+                if a.is_some() {
+                    m.base_color = [l[0] / hell, l[1] / hell, l[2] / hell, 1.0];
+                }
+                m.base_color_texture = *a;
+                m.normal_texture = *n;
+                m.normal_scale = 0.8;
+            }
+            let voll = r.add_material(&m).map_err(fehler)?;
+            let mut alle = [voll; 4];
+            for (i, b) in BLENDEN.iter().enumerate() {
+                let mut d = MaterialDesc::new(m);
+                d.material.base_color[3] = *b;
+                d.blend = true;
+                alle[i + 1] = r.add_material_desc(&d).map_err(fehler)?;
+            }
+            Ok(alle)
+        };
+        for (_, k, rau, farben) in FARBEN {
+            t.farben.push(farben.iter().map(|c| faerben(*c, k, rau)).collect::<Result<_, _>>()?);
+        }
+        for (_, c, rau) in FEST {
+            t.farben.push(vec![faerben(c, 9, rau)?]);
+        }
+        t.grau = GRAU.iter().map(|c| faerben(*c, 1, 0.75)).collect::<Result<_, _>>()?;
+        // the models
+        for (mi, doc) in docs.iter().enumerate() {
+            let rig = Rig::from_skin(doc, 0).map_err(|e| format!("{}: {e:?}", MODELLE[mi]))?;
+            let art = ARTEN.into_iter().find(|a| modell(*a) == mi).unwrap_or(Art::Arbeiter);
+            let gesten = Gesten::neu(&rig.skeleton, art).map_err(|e| format!("{}: {e}", MODELLE[mi]))?;
+            let stufen = stuecke(r, doc, &rig, mi).map_err(|e| format!("{}: {e}", MODELLE[mi]))?;
+            let mut p: [Vec<Platz>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+            for (d, teile) in stufen.iter().enumerate() {
+                for _ in 0..if crate::flag("--leute-bilder") && !crate::flag("--messen") { PLAETZE_BILDER[d] } else { PLAETZE[d] } {
+                    let mut inst = Vec::new();
+                    for q in teile {
+                        let m = r.add_posed_mesh(q.mesh).map_err(fehler)?;
+                        inst.push(s.add(Instance { mesh: m, material: t.farben[q.stoff][0][0], transform: Transform::at(UNTEN) }).map_err(fehler)?);
+                    }
+                    p[d].push(Platz { an: vec![false; inst.len()], fegt: false, inst, wer: None, hoch: 0.0, blende: 0, warten: 0 });
+                }
+            }
+            t.pose = rig.skeleton.rest_pose();
+            t.tmp = [rig.skeleton.rest_pose(), rig.skeleton.rest_pose()];
+            t.modelle.push(Modell { rig, gesten, stufen });
+            t.plaetze.push(p);
+        }
+        Ok(t)
     }
 
-    /// `takt`: the game's time in ticks, between two ticks a fraction (what moves by itself follows it: wheels, gaits)
-    pub fn setzen(&mut self, _r: &mut Renderer, _s: &mut Scene, _st: &Stand, _takt: f64) -> gpu::Result<()> {
+    /// everybody of `st` on a place, posed; `_takt` is in their gestures already
+    pub fn setzen(&mut self, _r: &mut Renderer, s: &mut Scene, st: &Stand, _takt: f64) -> gpu::Result<()> {
+        if self.modelle.is_empty() {
+            return Ok(());
+        }
+        self.gezeigt = [0; 3];
+        self.posen = 0;
+        // how far from the eye everybody is, the nearest first
+        let mut weit: Vec<(f64, usize)> = st.leute.iter().enumerate().filter(|(_, e)| e.sicht > 0.12).map(|(i, e)| ((e.ort + Vec3::new(0.0, 1.0, 0.0) - st.auge).length(), i)).collect();
+        weit.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        // who holds a place already: (model, level, place) by person
+        let mut hat: Vec<Option<(usize, usize)>> = vec![None; st.leute.len()];
+        for (mi, stufen) in self.plaetze.iter_mut().enumerate() {
+            for (d, plaetze) in stufen.iter_mut().enumerate() {
+                for (k, p) in plaetze.iter_mut().enumerate() {
+                    let Some(nr) = p.wer else { continue };
+                    let i = st.leute.binary_search_by(|e| e.nr.cmp(&nr)).ok().filter(|&i| modell(st.leute[i].art) == mi && st.leute[i].sicht > 0.12);
+                    // (it keeps its level a little beyond the border, so nobody flickers between two)
+                    let bleibt = i.is_some_and(|i| {
+                        let e = (st.leute[i].ort + Vec3::new(0.0, 1.0, 0.0) - st.auge).length();
+                        let (lo, hi) = ([0.0, NAH, MITTE][d], [NAH, MITTE, f64::INFINITY][d]);
+                        e > lo * 0.92 && e < hi * 1.08
+                    });
+                    match i {
+                        Some(i) if bleibt && hat[i].is_none() => hat[i] = Some((d, k)),
+                        _ => {
+                            p.wer = None;
+                            for id in &p.inst {
+                                s.set_transform(*id, &Transform::at(UNTEN))?;
+                                s.set_joints(*id, &[])?;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for &(d, i) in &weit {
+            let e = &st.leute[i];
+            let mi = modell(e.art);
+            let soll: usize = if d < NAH { 0 } else if d < MITTE { 1 } else { 2 };
+            let (stufe, k) = match hat[i] {
+                Some(x) => x,
+                None => {
+                    // the level it should have, else the next coarser, else a finer one
+                    let frei = [soll, (soll + 1).min(2), 2, soll.saturating_sub(1)].into_iter().find_map(|d| self.plaetze[mi][d].iter().position(|p| p.wer.is_none()).map(|k| (d, k)));
+                    let Some((d, k)) = frei else { continue };
+                    let m = &self.modelle[mi];
+                    let p = &mut self.plaetze[mi][d][k];
+                    p.wer = Some(e.nr);
+                    p.warten = 0;
+                    p.blende = usize::MAX;
+                    p.fegt = e.geste.haltung == Some(Haltung::Fegt);
+                    anziehen(m, mi, d, e.aussehen, p);
+                    (d, k)
+                }
+            };
+            self.gezeigt[stufe] += 1;
+            let m = &self.modelle[mi];
+            let p = &mut self.plaetze[mi][stufe][k];
+            let fegt = e.geste.haltung == Some(Haltung::Fegt);
+            if fegt != p.fegt {
+                p.fegt = fegt;
+                p.warten = 0;
+                anziehen(m, mi, stufe, e.aussehen, p);
+                for (id, an) in p.inst.iter().zip(&p.an) {
+                    if !an {
+                        s.set_transform(*id, &Transform::at(UNTEN))?;
+                        s.set_joints(*id, &[])?;
+                    }
+                }
+            }
+            // the cloths' colours, the fade
+            let blende = if e.sicht > 0.8 { 0 } else if e.sicht > 0.55 { 1 } else if e.sicht > 0.3 { 2 } else { 3 };
+            if blende != p.blende {
+                p.blende = blende;
+                for (q, id) in m.stufen[stufe].iter().zip(&p.inst) {
+                    let n = self.farben[q.stoff].len() as u32;
+                    let f = if q.stoff == 1 && e.art.alt() { &self.grau[(wahl(e.aussehen, 50) % GRAU.len() as u32) as usize] } else { &self.farben[q.stoff][(wahl(e.aussehen, q.stoff as u32) % n) as usize] };
+                    s.set_material(*id, f[blende])?;
+                }
+            }
+            // the pose: near every frame, far less often; not behind the eye
+            let hinten = (e.ort - st.auge).dot(st.blick) < -3.0 - 0.3 * d;
+            let neu = p.warten == 0 && !(hinten && p.hoch != 0.0);
+            if neu {
+                p.hoch = m.gesten.pose(&e.geste, &m.rig.skeleton, &mut self.pose, &mut self.tmp, &mut self.modell);
+                p.warten = [0, 1, 3][stufe];
+                self.posen += 1;
+            } else {
+                p.warten = p.warten.saturating_sub(1);
+            }
+            // how tall: 4 % more or less, children 8 (an old woman smaller than a maid)
+            let w = (wahl(e.aussehen, 60) % 1000) as f64 / 999.0 * 2.0 - 1.0;
+            let gross = (1.0 + w * if e.art.kind() { 0.08 } else { 0.04 } - if e.art == Art::Alte { 0.05 } else { 0.0 }) as f32;
+            let q = Quat::from_axis_angle(Vec3::Y, e.gier + core::f64::consts::PI).mul(m.rig.base.rot);
+            let o = e.ort + Vec3::new(0.0, p.hoch * gross as f64, 0.0);
+            let lage = Transform { pos: o.to_array(), rot: [q.x as f32, q.y as f32, q.z as f32, q.w as f32], scale: [gross; 3] };
+            for ((t, id), an) in m.stufen[stufe].iter().zip(&p.inst).zip(&p.an) {
+                if !an {
+                    continue;
+                }
+                s.set_transform(*id, &lage)?;
+                if neu {
+                    self.palette.resize(t.bones.len(), [0.0; 12]);
+                    joint_palette(&self.modell, &t.bones, &t.inverse, &mut self.palette);
+                    s.set_joints(*id, &self.palette)?;
+                }
+            }
+        }
         Ok(())
     }
+}
+
+/// which parts a person wears (a basket goes out of the hand that takes a broom)
+fn anziehen(m: &Modell, mi: usize, stufe: usize, aussehen: u32, p: &mut Platz) {
+    for (q, an) in m.stufen[stufe].iter().zip(p.an.iter_mut()) {
+        *an = match q.spiel {
+            None => true,
+            Some((BESEN, _)) => p.fegt,
+            Some((g, w)) => gewaehlt(SPIEL[mi][g], aussehen, g) == w && !(p.fegt && SPIEL[mi][g][w].0 == "korb"),
+        };
+    }
+}
+
+/// where places not in use stand
+const UNTEN: [f64; 3] = [0.0, -60.0, 0.0];
+
+/// which of a group's things a person has
+fn gewaehlt(gruppe: &[(&str, u32)], aussehen: u32, g: usize) -> usize {
+    let summe: u32 = gruppe.iter().map(|x| x.1).sum();
+    let mut w = wahl(aussehen, 70 + g as u32) % summe;
+    for (i, x) in gruppe.iter().enumerate() {
+        if w < x.1 {
+            return i;
+        }
+        w -= x.1;
+    }
+    0
+}
+
+/// a model's parts by level, cloth and what only some wear, each as one skinned mesh with the joints it uses
+fn stuecke(r: &mut Renderer, doc: &gltf::Document, rig: &Rig, mi: usize) -> Result<[Vec<Stueck>; 3], String> {
+    let haut = doc.skins.first().ok_or("ohne Skin")?;
+    let bones = skin_bones(rig, haut);
+    struct Roh {
+        d: usize,
+        stoff: usize,
+        spiel: Option<(usize, usize)>,
+        pos: Vec<[f32; 3]>,
+        nor: Vec<[f32; 3]>,
+        uv: Vec<[f32; 2]>,
+        idx: Vec<u32>,
+        joints: Vec<[u16; 4]>,
+        weights: Vec<[f32; 4]>,
+    }
+    let mut roh: Vec<Roh> = Vec::new();
+    for n in &doc.nodes {
+        let Some(mesh) = n.mesh else { continue };
+        // "s0 jacke aermel_l", "s1 hut krone ?melone"
+        let mut w = n.name.split(' ');
+        let d = match w.next() {
+            Some("s0") => 0,
+            Some("s1") => 1,
+            Some("s2") => 2,
+            _ => return Err(format!("das Teil „{}“", n.name)),
+        };
+        let name = w.next().unwrap_or("");
+        let stoff = FARBEN.iter().position(|f| f.0 == name).or_else(|| FEST.iter().position(|f| f.0 == name).map(|i| FARBEN.len() + i)).ok_or_else(|| format!("der Stoff „{name}“"))?;
+        let spiel = match n.name.split_once('?') {
+            None => None,
+            Some((_, "besen")) => Some((BESEN, 0)),
+            Some((_, s)) => Some(SPIEL[mi].iter().enumerate().find_map(|(g, v)| v.iter().position(|x| x.0 == s).map(|w| (g, w))).ok_or_else(|| format!("die Spielart „{s}“"))?),
+        };
+        let k = match roh.iter().position(|q| q.d == d && q.stoff == stoff && q.spiel == spiel) {
+            Some(k) => k,
+            None => {
+                roh.push(Roh { d, stoff, spiel, pos: Vec::new(), nor: Vec::new(), uv: Vec::new(), idx: Vec::new(), joints: Vec::new(), weights: Vec::new() });
+                roh.len() - 1
+            }
+        };
+        let kachel = FARBEN.get(stoff).and_then(|f| STOFFE.get(f.1)).map_or(1.0, |s| s.1);
+        let q = &mut roh[k];
+        for vs in doc.vertex_skins.iter().filter(|v| v.mesh == mesh) {
+            let Some(pr) = doc.meshes.get(mesh).and_then(|m| m.primitives.get(vs.primitive)) else { continue };
+            let base = q.pos.len() as u32;
+            q.pos.extend_from_slice(&pr.positions);
+            q.nor.extend_from_slice(&pr.normals);
+            q.uv.extend(pr.uvs.iter().map(|u| [u[0] / kachel, u[1] / kachel]));
+            q.idx.extend(pr.indices.iter().map(|i| base + i));
+            for v in 0..pr.positions.len() {
+                let (j, w) = vs.strongest(v);
+                q.joints.push(j);
+                q.weights.push(w);
+            }
+        }
+    }
+    let mut aus = [Vec::new(), Vec::new(), Vec::new()];
+    for q in roh {
+        // only the joints it uses: a small palette per figure and part
+        let mut benutzt: Vec<u16> = Vec::new();
+        let mut joints = q.joints.clone();
+        for (j, w) in joints.iter_mut().zip(&q.weights) {
+            for (a, g) in j.iter_mut().zip(w) {
+                if *g <= 0.0 {
+                    *a = 0;
+                    continue;
+                }
+                let k = benutzt.iter().position(|x| x == a).unwrap_or_else(|| {
+                    benutzt.push(*a);
+                    benutzt.len() - 1
+                });
+                *a = k as u16;
+            }
+        }
+        let mesh = r
+            .add_skinned_mesh(&MeshData { positions: &q.pos, normals: &q.nor, uvs: &q.uv, indices: &q.idx }, &SkinData { joints: &joints, weights: &q.weights, joint_count: benutzt.len().max(1) as u32 })
+            .map_err(fehler)?;
+        let b: Vec<usize> = benutzt.iter().map(|&j| bones.get(j as usize).copied().unwrap_or(usize::MAX)).collect();
+        let inverse = benutzt.iter().map(|&j| haut.inverse_bind.get(j as usize).copied().unwrap_or([1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0])).collect();
+        aus[q.d].push(Stueck { mesh, stoff: q.stoff, spiel: q.spiel, bones: b, inverse });
+    }
+    if aus.iter().any(|a| a.is_empty()) {
+        return Err(String::from("eine Stufe ohne Teile"));
+    }
+    Ok(aus)
 }

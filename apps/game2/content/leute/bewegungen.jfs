@@ -75,9 +75,16 @@ let clips = {
   // auf der Bank: die Hände auf den Schenkeln
   sitzen: {dauer: 6.0, keys: [
     {t: 0.0, pose: {pelvis: [-4, 0, 0], spine_01: [2, 0, 0], head: [0, 6, 0], thigh_l: [-82, -4, 0], thigh_r: [-82, 4, 0], calf_l: [84, 0, 0], calf_r: [84, 0, 0], foot_l: [2, 0, 0], foot_r: [2, 0, 0],
-      upperarm_l: [-16, -8, -22], upperarm_r: [-16, 8, 22], forearm_l: [-56.38, -25.45, 13.8], forearm_r: [-56.38, 25.45, -13.8]}},
+      upperarm_l: [-13, -26, -21], upperarm_r: [-13, 26, 21], forearm_l: [-45.98, -22.34, 9.58], forearm_r: [-45.98, 22.34, -9.58]}},
     {t: 3.0, pose: {pelvis: [-4, 0, 0], spine_01: [1, 0, 0], spine_02: [-1, 0, 0], head: [3, -14, 0], thigh_l: [-82, -4, 0], thigh_r: [-82, 4, 0], calf_l: [84, 0, 0], calf_r: [84, 0, 0], foot_l: [2, 0, 0], foot_r: [2, 0, 0],
-      upperarm_l: [-16, -8, -22], upperarm_r: [-16, 8, 22], forearm_l: [-56.38, -25.45, 13.8], forearm_r: [-56.38, 25.45, -13.8]}},
+      upperarm_l: [-13, -26, -21], upperarm_r: [-13, 26, 21], forearm_l: [-45.98, -22.34, 9.58], forearm_r: [-45.98, 22.34, -9.58]}},
+  ]},
+  // vor der Tür fegen: die Arme halten den Besen (in beiden Händen am Rumpf fest), der Rumpf dreht sich hin und her
+  fegen: {dauer: 1.8, keys: [
+    {t: 0.0, pose: {pelvis: [4, 10, 0], spine_01: [8, 5, 0], spine_02: [7, 6, 0], spine_03: [4, 4, 0], neck: [2, -8, 0], head: [8, -10, 0], thigh_l: [-12, -6, 0], calf_l: [9, 0, 0], foot_l: [-2, 0, 0], thigh_r: [2, -10, 0], calf_r: [8, 0, 0], foot_r: [-12, 0, 0],
+      upperarm_l: [-50, -20, -40], upperarm_r: [-5, 40, 24], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-101.48, 29.25, -35.41]}},
+    {t: 0.9, pose: {pelvis: [4, -8, 0], spine_01: [8, -5, 0], spine_02: [7, -6, 0], spine_03: [4, -4, 0], neck: [2, 8, 0], head: [8, 10, 0], thigh_l: [-12, 6, 0], calf_l: [9, 0, 0], foot_l: [-2, 0, 0], thigh_r: [2, 8, 0], calf_r: [8, 0, 0], foot_r: [-12, 0, 0],
+      upperarm_l: [-50, -20, -40], upperarm_r: [-5, 40, 24], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-101.48, 29.25, -35.41]}},
   ]},
   // ein Gruß: die rechte Hand hebt sich, der Kopf neigt sich
   gruss: {dauer: 2.5, keys: [
@@ -86,4 +93,15 @@ let clips = {
     {t: 1.5, pose: {spine_02: [1, 0, 0], head: [2, 0, 0], upperarm_l: [-2, 0, -25], upperarm_r: [-36, 10, 12], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-90.0, 29.74, -29.74]}},
     {t: 2.2, pose: {upperarm_l: [-2, 0, -25], upperarm_r: [-4, 0, 25], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-21.13, 11.64, -2.18]}},
   ]},
+}
+
+// die Hände in jeder dieser Posen und im Gehen: locker gebeugte Finger, der Daumen an der Hand (beuge_finger und beuge_daumen der
+// Figur der Stilprobe mit 16 bis 34 Grad je Gelenk)
+let hand = {
+  index_01_l: [3.19, -0.89, -15.81], index_02_l: [2.61, -3.05, -21.7], index_03_l: [1.28, -1.79, -11.82], middle_01_l: [1.56, -1.89, -19.88], middle_02_l: [2.15, -2.33, -25.85], middle_03_l: [1.03, -1.38, -13.91],
+  ring_01_l: [-0.06, -2.87, -23.91], ring_02_l: [1.48, -1.5, -29.95], ring_03_l: [0.69, -0.9, -15.97], pinky_01_l: [-2.65, -4.25, -27.9], pinky_02_l: [0.03, -0.03, -34.0], pinky_03_l: [0.01, -0.02, -18.0],
+  thumb_01_l: [16.45, 2.96, 6.07], thumb_02_l: [10.69, -2.33, -5.17], thumb_03_l: [8.89, -2.01, -4.28],
+  index_01_r: [3.19, 0.89, 15.81], index_02_r: [2.61, 3.05, 21.7], index_03_r: [1.28, 1.79, 11.82], middle_01_r: [1.56, 1.89, 19.88], middle_02_r: [2.15, 2.33, 25.85], middle_03_r: [1.03, 1.38, 13.91],
+  ring_01_r: [-0.06, 2.87, 23.91], ring_02_r: [1.48, 1.5, 29.95], ring_03_r: [0.69, 0.9, 15.97], pinky_01_r: [-2.65, 4.25, 27.9], pinky_02_r: [0.03, 0.03, 34.0], pinky_03_r: [0.01, 0.02, 18.0],
+  thumb_01_r: [16.45, -2.96, -6.07], thumb_02_r: [10.69, 2.33, 5.17], thumb_03_r: [8.89, 2.01, 4.28],
 }

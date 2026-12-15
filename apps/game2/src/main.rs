@@ -10,6 +10,9 @@
 //                                  that changed take the place of the old ones in the running game (src/frisch.rs)
 //   game2 --welt WELT --tausch-bilder DIR   (S33) the same offscreen: a picture, a wait for a new bake of WELT, the picture after it
 //   game2 --ohne-leben             (wave 5) the whole town without its traffic, tram and people; --stumm: without sound
+//   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
+//                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
+//   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
@@ -44,6 +47,7 @@ mod bild_verkehr;
 mod bilder;
 mod frisch;
 mod klang;
+mod leute_bilder;
 mod messung;
 mod szene;
 mod t_daten;
@@ -171,6 +175,10 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--bilder") {
         return bilder::run(&dir);
+    }
+    // (wave 5) pictures of the town's people, their measurement
+    if let Some(dir) = arg("--leute-bilder") {
+        return leute_bilder::run(&dir);
     }
     // (wave 5) the people's ways from the plan and the baked town (tools/wege.py)
     if let Some(datei) = arg("--wegebau") {

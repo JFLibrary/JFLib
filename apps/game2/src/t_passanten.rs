@@ -3,8 +3,8 @@
 //   wege        the file of the ways: they hang together, a way to a place costs what a search over everything finds; broken
 //               files refused
 //   kollision   the ways against the baked collision: every half metre the ground 2 cm exact, a person's capsule free in the
-//               middle and at eight points as far out as the way says there is room; the straight lines to the places (with the
-//               baked quarter; `--welt build/game2-stadt` for the whole town)
+//               middle and at eight points as far out as the way says there is room; the straight lines to the places (only
+//               with `--welt build/game2-stadt`, the whole town: the quarter alone has other houses beyond its market)
 //   lauf        the people for some minutes (--ganz: 20) around the market: nobody in another, nobody stuck, everybody
 //               arrives; the sounds; the same end after a save in the middle
 //   spieler     a player who walks and runs through them, stands among them, is ringed in: gets out every time, is never moved
@@ -216,8 +216,8 @@ fn kosten(n: &Netz, r: &[Schritt], z: &Ziel, w: &Ziel) -> Option<f64> {
 }
 
 fn kollision(c: &mut Ctx, n: &Netz) {
-    let Some(dir) = crate::welt::ordner() else {
-        c.note("ohne gebackene Welt: die Wege nicht gegen die Kollision geprüft (python apps/game2/tools/welt.py)");
+    let Some(dir) = crate::welt::ordner().filter(|d| plat::file_exists(&format!("{d}/stadt_zellen.txt")) == 1 || d.contains("stadt")) else {
+        c.note("ohne die gebackene Stadt (--welt build/game2-stadt): die Wege nicht gegen ihre Kollision geprüft");
         return;
     };
     let w = match crate::welt::Welt::laden(&dir) {
@@ -232,7 +232,8 @@ fn kollision(c: &mut Ctx, n: &Netz) {
     zellen.sort_unstable_by_key(|z| (z.1, z.0));
     let s = w.pack.cell_size;
     let welt = Filter::mask(EBENE_WELT);
-    let koerper = Shape::capsule(0.62, LEIB - 0.01);
+    // (from over a kerb's height to the head: beside a kerb the feet stand next to it)
+    let koerper = Shape::capsule(0.53, LEIB - 0.01);
     let mut im: Vec<physics::BodyId> = Vec::new();
     let (mut proben, mut meter) = (0u64, 0.0);
     let schritt = if c.quick { 2.0 } else { 0.5 };
@@ -271,7 +272,7 @@ fn kollision(c: &mut Ctx, n: &Netz) {
         let innen = |p: Vec3| anim::floor(p.x / s) as i32 == zx && anim::floor(p.z / s) as i32 == zz;
         let mut frei = |c: &mut Ctx, p: Vec3, was: &dyn Fn() -> String| {
             im.clear();
-            sim.world().overlap(&koerper, &Iso::at(p + Vec3::new(0.0, 0.94, 0.0)), &welt, &mut im);
+            sim.world().overlap(&koerper, &Iso::at(p + Vec3::new(0.0, 0.97, 0.0)), &welt, &mut im);
             c.check(im.is_empty(), || format!("{} bei {:.2} {:.2}: da steht etwas", was(), p.x, p.z));
         };
         let grund = |p: Vec3| sim.world().ray_cast(p + Vec3::new(0.0, 0.5, 0.0), Vec3::new(0.0, -1.0, 0.0), 2.0, &welt).map(|h| h.1.point.y);
@@ -368,7 +369,8 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
                     lange = (t - seit[i], i);
                 }
             }
-            if t % 30 == 0 {
+            // (the town's first second: who begins somewhere is not asked who stands there)
+            if t % 30 == 0 && t >= 60 {
                 eng = eng.min(pruefen(c, &b, &format!("{name}, Takt {t}")));
             }
             if t == takte / 2 {
@@ -559,7 +561,7 @@ fn wagen(c: &mut Ctx, netz: &Arc<Netz>) {
     // traffic's own cars do; here the people have to do it)
     let linien: [(&str, Vec3, Vec3, f64, [f64; 2]); 5] = [
         ("Markt längs", Vec3::new(-316.0, -0.15, -8.0), Vec3::new(-194.0, -0.15, -18.0), 6.0, [0.85, 2.1]),
-        ("Markt quer", Vec3::new(-243.0, -0.15, 12.0), Vec3::new(-271.0, -0.15, -41.0), 5.0, [0.85, 2.1]),
+        ("Markt quer", Vec3::new(-243.0, -0.15, 12.0), Vec3::new(-284.0, -0.15, -37.0), 5.0, [0.85, 2.1]),
         ("Bahn", Vec3::new(-319.0, -0.15, -11.0), Vec3::new(-191.5, -0.15, -21.0), 5.0, [1.1, 4.5]),
         ("Hafnergasse", Vec3::new(-302.0, 0.0, 11.0), Vec3::new(-311.0, 0.0, 43.0), 3.0, [0.8, 2.1]),
         ("Kirchgasse", Vec3::new(-203.5, 0.0, -38.0), Vec3::new(-195.0, 0.0, -78.0), 3.0, [0.8, 2.1]),
@@ -579,6 +581,10 @@ fn wagen(c: &mut Ctx, netz: &Arc<Netz>) {
                 s += tempo * DT;
                 let h = Hindernis { art: if halb[1] > 3.0 { Art::Bahn } else { Art::Verkehr }, nr: 0, ort: von + e * s, gier, halb, tempo: e * tempo };
                 b.tick(&[h]);
+                // (it appears out of nothing: who stood there has a moment)
+                if s < -6.0 {
+                    continue;
+                }
                 for m in b.p.leute.iter().filter(|m| draussen(m)) {
                     let a = h.abstand(m.ort);
                     nah = nah.min(a);
