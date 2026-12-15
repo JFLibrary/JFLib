@@ -37,8 +37,8 @@ ZIEL = CONTENT / "fahrzeuge"
 RUNDEN = 0.015        # a corner of the rails' middle rounded: the curve at most this far from the corner
 RADSTAND = 2.2        # the car's wheel base (bahn_masse.jfs: radstand)
 V_STADT = 25 / 3.6    # in the streets
-V_MARKT = 12 / 3.6    # over the market, among people
-QUER = 0.55           # sideways acceleration in a curve (m/s2)
+V_MARKT = 15 / 3.6    # over the market, among people
+QUER = 0.75           # sideways acceleration in a curve (m/s2)
 BAHN_HALB = 1.02      # half the car's width
 ENDE = 5.2            # the middle of the car this far from the ends of the rails
 # the roads
@@ -169,7 +169,7 @@ def runden(p, r, r_max=None):
             rr = min(rr, r_max)
         t = min(rr * t2, 0.49 * l0, 0.49 * l1)
         rr = t / t2
-        m = max(1, math.ceil(abs(w) / 0.12), math.ceil(abs(w) * rr / 2.5))
+        m = max(4, math.ceil(abs(w) / 0.12), math.ceil(abs(w) * rr / 2.5))
         sg = 1.0 if w > 0 else -1.0
         p0 = (b[0] - u[0] * t, b[1] - u[1] * t)
         # the centre on the side it turns to: the normal of u turned by 90 degrees towards v
@@ -682,7 +682,7 @@ def linie_text(b):
          f"let laenge = {z3(b['laenge'])}",
          "// die Oberkante der Schienen (bahn.jfs: FAHRBAHN + 3 mm) [Meter entlang der Linie, Höhe]; die Stadt ist flach, bis das Gelände kommt",
          f"let hoehe = [[0, -0.147], [{z3(b['laenge'])}, -0.147]]",
-         "// so schnell darf der Wagen ab hier [Meter, m/s]: 25 km/h in den Straßen, 12 über den Markt, in Bögen langsamer",
+         "// so schnell darf der Wagen ab hier [Meter, m/s]: 25 km/h in den Straßen, 15 über den Markt, in Bögen langsamer",
          "let tempo = [" + ", ".join(f"[{z3(a)}, {z3(v)}]" for a, v in b["tempo"]) + "]",
          "// die Haltestellen: die Mitte des Wagens, ihr Schild und auf welcher Seite der Linie es steht (1: links auf dem Weg zum Schloß)",
          "let halte = ["]

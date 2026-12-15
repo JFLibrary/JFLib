@@ -16,6 +16,8 @@
 //   spiel      Spiel: the figure, the camera, the door, the car, the people, the things to use, the story, the
 //              dialog, the HUD's texts; tick(&Eingabe)
 //   umfeld     (wave 5) what the parts of the town's life see of each other, and their sounds
+//   weg        (wave 5) a line on the ground by its length: the tram's rails, the lanes
+//   netz       (wave 5) the roads: lanes, junctions, the ways through them
 //   leben      (wave 5) the town's life: verkehr (the roads), bahn (the tram), passanten (the people)
 //   reparatur  (wave 5) repairs at the workshop's bench
 //   speicher   a saved game as bytes (lib/game's save)
@@ -43,6 +45,8 @@ pub mod kamera;
 pub mod leben;
 /// the places in the town
 pub mod orte;
+/// the roads the traffic drives on
+pub mod netz;
 /// the people of the town
 pub mod passanten;
 /// repairs at the bench
@@ -55,6 +59,8 @@ pub mod spiel;
 pub mod umfeld;
 /// the traffic on the roads
 pub mod verkehr;
+/// lines on the ground by their length
+pub mod weg;
 /// the static world
 pub mod welt;
 

@@ -1,0 +1,28 @@
+// Die Materialien der Fahrzeuge (Spiel 2, Welle 5) neben denen der Stilprobe (../stilprobe/material.jfs), in derselben Art.
+
+let _defs = [
+  // die Straßenbahn: unten weinrot, oben elfenbein, das Dach aus gestrichenem Segeltuch, die Tafeln der Ziele
+  ["bahn_rot", {texture: "lacquer", color: "#6d1e1b", tile: 1.0, wear: 0.25, seed: 11}],
+  ["bahn_hell", {texture: "lacquer", color: "#e6d9b4", tile: 1.0, wear: 0.25, seed: 12}],
+  ["bahn_dach", {texture: "linen", color: "#8d8f88", tile: 0.5, wear: 0.45, count: 64, seed: 13}],
+  ["bahn_tafel", {texture: "paint", color: "#efe8d2", tile: 0.5, wear: 0.15, seed: 14}],
+  ["bahn_spiegel", {texture: "zinc", color: "#d8dcdc", tile: 0.5, wear: 0.1, roughness: 0.2, seed: 15}],
+  // die Wagen des Verkehrs: ein heller, neutraler Lack, den das Spiel färbt, schwarzes Leder
+  ["lack_farbe", {texture: "lacquer", color: "#c9c8c4", tile: 1.0, wear: 0.2, seed: 16}],
+  ["leder_schwarz", {texture: "leather", color: "#2a2420", tile: 0.3, wear: 0.4, seed: 17}],
+  // das Pferd: braunes Fell, schwarzes Haar, Hufe
+  ["fell", {texture: "skin", color: "#6e4327", tile: 0.7, wear: 0.3, roughness: 0.5, seed: 31}],
+  ["fell_dunkel", {texture: "skin", color: "#2a1c15", tile: 0.7, wear: 0.3, roughness: 0.55, seed: 34}],
+  ["maehne", {texture: "hair", color: "#1d1714", tile: 0.25, seed: 32}],
+  ["huf", {texture: "leather", color: "#3a3129", tile: 0.2, wear: 0.3, seed: 33}],
+  ["pferdeauge", {color: "#16100c", roughness: 0.12}],
+  // die Kleidung: die Uniform des Wagenführers, Rock und Hose des Kutschers
+  ["uniform", {texture: "wool", color: "#232c40", tile: 0.25, wear: 0.25, seed: 21}],
+  ["uniform_muetze", {texture: "wool", color: "#1b2130", color2: "#2a3346", tile: 0.2, wear: 0.2, count: 64, seed: 22}],
+  ["kutschrock", {texture: "wool", color: "#4b3626", tile: 0.25, wear: 0.4, seed: 23}],
+  ["kutschhose", {texture: "wool", color: "#3a3630", tile: 0.25, wear: 0.4, seed: 24}],
+]
+
+fn all() {
+  for d in _defs { model.material(d[0], d[1]) }
+}

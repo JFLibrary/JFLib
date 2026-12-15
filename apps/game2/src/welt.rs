@@ -35,7 +35,7 @@ pub fn ordner() -> Option<String> {
     if let Some(exe) = plat::current_exe() {
         let exe = exe.replace(['\\'], "/");
         if let Some(k) = exe.rfind('/') {
-            let viertel = ["--check", "--test", "--sums", "--bilder", "--script", "--bench"].iter().any(|f| crate::flag(f));
+            let viertel = ["--check", "--test", "--sums", "--bilder", "--verkehr-bilder", "--script", "--bench"].iter().any(|f| crate::flag(f));
             if !viertel || crate::arg("--bench-teil").as_deref() == Some("stadt") {
                 kandidaten.push(format!("{}/game2-stadt", &exe[..k]));
             }

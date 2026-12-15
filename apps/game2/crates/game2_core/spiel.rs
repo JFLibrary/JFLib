@@ -578,8 +578,13 @@ impl Spiel {
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
         let input = CharacterInput { wish, run: e.laufen, jump: false, crouch: false };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO);
-        let (st, _ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
+        let (st, ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
         self.figur = st;
+        // (wave 5) what carried the figure turned it: the tram in a curve; its view turns with it
+        if ev.turned != 0.0 {
+            self.gier = wrap_angle(self.gier + ev.turned);
+            self.kamera.yaw = wrap_angle(self.kamera.yaw + ev.turned);
+        }
         // the body turns towards where it walks (not when it barely moves)
         let v = self.figur.velocity;
         if v.x * v.x + v.z * v.z > 0.04 {
