@@ -10,5 +10,7 @@
 # played on: the same state as without saving; damaged saves refused), welt (the same play in the baked market: its collision
 # without the door's leaves, the workshop's furniture), menu (every text in German and English, their characters in the fonts)
 # bild (the baked world offscreen) and grenzen (before wave 5, S31: the figure and the car across the cells' borders without
-# catching on them).  welt, bild and grenzen need the baked world (python apps/game2/tools/welt.py: SKIP without it);
+# catching on them), klang (wave 5: every sound's level, length and checksum, no clicks, the desk's limits and ceiling, silence; no
+# device is opened) and reparatur (wave 5: the workshop's bench: every fault with the keys and with the pointer, wrong parts, saves in
+# the middle, the customers).  welt, bild and grenzen need the baked world (python apps/game2/tools/welt.py: SKIP without it);
 # exit code 1 when a check fails.  The checksums of --sums are compared across the targets by hand (docs/GAME2.md).

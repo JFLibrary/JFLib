@@ -2553,3 +2553,87 @@ der ganzen Stadt, die eigenen Tests der Teile); ohne es ist ein Spiel Bit für B
 stehen je mit einer Zeile in `apps/game2/content/modelle.txt`; `welt.py` backt sie neben die Stadt, das Spiel liest sie mit
 `Welt::modell`. Die Bausteine sind bis zu den Agenten leer; `game2 --sums` ist unverändert (`nachbau=006df978590d9e47`,
 `welt=c882b89c23aef972 values=2649`), `game2 --check` im Viertel 1902 von 1902.
+
+## Welle 5: Klang und Werkbank (Stand 15.12.2026)
+
+Zweig `claude/g2w5-klang` (Basis 516df5086). Man hört die Stadt, und die Werkstatt verdient Geld.
+
+### Klang
+
+**Alles ist berechnet**, keine Aufnahme (wie in Spiel 1 beschlossen). Ein Thread rechnet beim Start 61 Klänge in 204 Varianten (166 s,
+32 MB) in 0,2 bis 0,4 s; das Spiel wartet nicht darauf. Was dauert (Motoren, Räder, Wind, Wasser, Uhren, Vögel, Gemurmel), entsteht laufend.
+
+| Teil | Was er tut |
+| --- | --- |
+| `klang/synth.rs` | die Klänge: Schritte und Landungen auf fünf Böden, Ladentür und Glocke, Wagen, Hupe, Geld, Werkbank, Kirchenglocke, Vögel, Schmied, Lok … |
+| `klang/quellen.rs` | die Dauerklänge: Wagen, Autos, Gespanne, Bahn, Brunnen, Fluss, Wehr, Wind, Uhren, Grillen, Spieluhr |
+| `klang/misch.rs` | das Pult: Stimmen nach Wichtigkeit (40 höchstens), gleitende Pegel, Raumhall, die Decke bei 0,95 mit Vorausschau |
+| `klang/karte.rs` | was unter dem Fuß liegt (ein Feld je Quadratmeter, aus dem Plan) und wo Bäume, Wasser und Glocken sind |
+| `klang/regie.rs` | was jetzt zu hören ist: der Spieler, die Umgebung nach Ort und Tageszeit, `Spiel::dauerlaute` und `Spiel::laute` |
+
+Schritte folgen dem Gang der Figur, links und rechts, und dem Boden (`tools/klangkarte.py` liest ihn aus dem Plan; `--check` sagt, ob
+die Karte noch stimmt). Sprung und Landung erkennt die Regie an `Spiel::figur` (am Boden oder nicht, wie schnell): je höher der Fall,
+desto härter; eine Stufe hinab ist ein Schritt. In der Werkstatt wird der Markt dumpf, und zehn Uhren ticken, jede in ihrem Takt. Die
+Turmuhr schlägt nur ab und zu eine volle Stunde, abends läutet es. Kein Klang wiederholt sich genau.
+
+**Lautstärken** (gesamt, Umgebung, Geräusche) im Pausenmenü, sie bleiben in den Einstellungen. Still ist das Spiel in der Pause, ohne den
+Fokus, in jedem Skript und Test und ohne Tongerät (es versucht es alle zehn Sekunden auf einem anderen Thread wieder). H oder Y am Pad hupt.
+
+**Gemessen**: Im größten Gedränge (24 s) ist die lauteste Probe 0,86, die Decke greift nicht; bis 17 Stimmen und 24 Quellen. Regie und Pult
+kosten 1,2 bis 2,5 ms je 16,7 ms Klang (Entwicklungsbau, Maschine beschäftigt), das Pult davon auf dem Thread des Tongeräts. Ohne
+Gerät 0,01 ms je Bild. Schwerpunkt der Schritte: Dielen 202 Hz, Platten 1 382, Pflaster 1 735, Kies 4 474.
+
+`game2 --klang DIR` schreibt jeden Klang, sieben Szenen und die Dauerklänge als WAV mit einer `liste.txt`: Ob es gut klingt, entscheidet
+das Ohr des Nutzers; prüfen ließen sich nur Pegel, Spektren, Knackser und Prüfsummen.
+
+### Werkbank
+
+E an der Werkbank setzt die Figur hin, die Kamera fährt über die Bank, das Gerät liegt groß da. **Fünf Geräte** mit laufenden Werken:
+Taschenuhr, Kaminuhr, Kuckucksuhr, Spieluhr, Blechkarussell, je drei oder vier mögliche Fehler (Bruch, abgenutzt, verbogen, fehlende
+Schraube, Schmutz).
+
+- **So geht eine Reparatur**: Teile kommen von außen nach innen heraus, jedes mit seinem Werkzeug (Hand, Schraubenzieher, Pinzette, Zange,
+  Pinsel), und liegen in der Schale. Ein Fehler nennt sich, sobald sein Teil offen liegt. Vier Ersatzteile liegen mit ihren Maßen auf
+  Zetteln da, eines passt; ein falsches kostet anderthalb Sekunden. Alles wieder hinein, dreimal aufziehen: es läuft, man hört es, es zeigt
+  sein Blatt (die Taschenuhr dreht sich dafür um), die Kaminuhr schlägt, der Kuckuck kommt heraus.
+- **Bedienung** mit Zeiger, Tasten oder Pad allein (`apps/game2/README.md`). Der Zeiger bleibt frei. Esc steht auf, alles bleibt liegen.
+- **Daten**: `content/spiel/geraete/geraete.jfs` (Teile, was darüber liegt, Räder mit Zähnen, Fehler, Zettel), gelesen vom Spiel und von den
+  Modellskripten. Die Drehzahlen rechnen beide aus den Zähnen. Ein weiteres Gerät ist ein Eintrag dort, ein `NAME_bau.jfs` und eine Zeile
+  in `alle.jfs`.
+- **Kunden** (`kunden.jfs`, Briefe in `geschichte/theke.txt`): Nach Lindners Uhr liegt ein Zettel mit dem Gerät auf der Theke, wenn niemand
+  da war. Repariert steht es im Regal, bis es geholt wird. Sechs benannte Kunden zahlen zusammen 31,05 M (zwei später, Liesel legt Honig
+  dazu), danach kommt Laufkundschaft zu 4 M mit Gerät und Fehlern aus dem Samen. Hagedorns 20 Mark sind nach Lindner und dem ersten
+  Kunden beisammen.
+- **Das alte Spiel bleibt**: Erst `Spiel::einrichten` (das Fenster und die eigenen Tests) schaltet die neue Werkbank ein. Ohne sie gelten die
+  Regeln aus `benutzen.txt`, `game2 --sums` ist darum unverändert. Im Spielstand ein eigener Abschnitt `BANK`; alte Stände laden, eine
+  Uhr mitten in der Reparatur fängt dann von vorn an.
+
+**Passung und Bewegung** (modeltool, acht Stellungen eines Zahns, abwechselnd heil und kaputt; `apps/modeltool/tests/geraet_*.uis`): 0 Befunde.
+
+| Gerät | Dreiecke (8 Stück) | Räder |
+| --- | --- | --- |
+| Taschenuhr | 263 616 | 5, Anker und Unruh |
+| Kaminuhr | 211 744 | 4, Anker und Pendel |
+| Kuckucksuhr | 419 072 | 3 am Kettenzug, Anker und Pendel, zwei Bälge |
+| Spieluhr | 131 904 | Walze, Zwischenrad, Schnecke mit Windfang |
+| Karussell | 126 272 | 4 im Sockel bis zur Drehung der Figuren |
+
+Im Spiel ist alles ein Modell (rund 160 000 Dreiecke, eine Zeile in `modelle.txt`); seine Texturen gehen mit 512 Texeln auf die Grafikkarte.
+
+**Geprüft** (Gruppe `reparatur`, 210 Prüfungen): jeder Fehler und jedes Paar von Fehlern mit den Tasten allein und mit dem Zeiger allein,
+das falsche Teil zuerst, Aufstehen alle fünf Sekunden, Spielstände mittendrin und beschädigte, eine Stunde Kundschaft. Das Pad und alles
+zusammen im Fenster: `tests/werkbank.uis`. Ein Takt kostet mit der Werkbank 21 bis 24 us statt 20.
+
+**Prüfsummen**, unter Windows und Linux gleich: `klang toene=3ca83d968fbe6a9b`, `quellen=413a9132a3dcb9f7`, `szenen=6734c2ad59c15281`;
+`werkbank=31282f8762b1e70c values=6414` (auch in `game2 --sums`), dasselbe Spiel im gebackenen Viertel `f9eeb111c65c9236`. Unverändert sind
+`nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649` und die Zellen von Viertel und Stadt (`f912421de96106f3`,
+`adce05264c86c7d2`).
+
+### Offen
+
+- Wie es klingt, hat noch niemand gehört. Pegel und Mischung stehen gesammelt in `regie.rs` (`angaben`, `PEGEL`).
+- Ohne nachzudenken dauert eine Reparatur 4 bis 19 s; wie lange ein Mensch braucht, ist nicht gemessen. Eine fehlende Schraube außen am
+  Karussell ist sehr schnell behoben.
+- Auf der Theke und im Regal sieht man nur das Gerät, keinen Kunden: Personen dafür kommen mit den Leuten und der Geschichte (Teil 2).
+- Im Nachbau ohne gebackene Welt ist die Werkbank nicht zu sehen; reparieren lässt sich trotzdem.
+- Die Minuten- und Stundenzeiger der Geräte stehen; nur der kleine Sekundenzeiger der Taschenuhr läuft.
