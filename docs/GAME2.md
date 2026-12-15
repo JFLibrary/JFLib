@@ -2422,7 +2422,7 @@ wie vorher: `modeltool --checksum` (alle vier Zeilen, Windows und Linux), das Vi
 render3dtest (57), modeltool (21), gametest (4) und game2 (7) auf Windows und Linux grün; render3dtest ganz mit Validierung: 1721
 Prüfungen, kein Fehler; die 42 Bilder des Spiels mit dem alten und dem neuen Programm in derselben Welt Byte für Byte gleich;
 `build_rs.py check`, `tools/gendoc.py --check`, `cargo check -p jflib` für Windows, Linux, wasm32 und Android mit und ohne `std`.
-Die volle Testreihe lief nicht (dieser Zweig ist noch nicht gemergt).
+Die volle Testreihe lief erst auf dem gemergten Stand (unten).
 
 **Offen**: der Sockel in `haus.jfs` an der Quelle (bündig nur, wo der Nachbar wirklich anschließt): ohne Stufen, also auch im
 Viertel, flimmert er weiter; der knappe Speicher der GPU mit der ganzen Stadt (rund 7,5 von 8 GB, mit Browser und Discord daneben).
@@ -2434,3 +2434,11 @@ vorher; `game2 --check` 1855 von 1855 im Viertel (Windows und Linux) und in der 
 (`C:\Users\jakob\Documents\JFLib-wip-archiv\g2-stufen\stadt_spiel\`). Nicht geprüft: die Bretter in der Webergasse
 (`modeltool --zeigen` der ganzen Stadt braucht mit seinem großen Vergleichsbild mehr als die 8 GB der Grafikkarte; das Spiel selbst
 streamt und passt) – sie bleiben für eine Runde der Häuser, zusammen mit dem Sockel in `haus.jfs` an der Quelle.
+
+**Volle Testreihe** (15.12.2026, auf 642f3196d, Windows und Linux, Monitor 3): 1645 von 1653 Skripten grün (2 übersprungen),
+704 Einheitentests grün, die Crates grün. Rot, aber nicht aus dieser Runde: `jfWord/rich_fields` und `jfWord/rich_field_remove`
+sowie `fonttest/selftest` (je auf beiden Systemen, wie bekannt); `audiotest/silent` unter Linux (345 ms Latenz in WSL bei sechs
+Skripten zugleich); `coretest/all` unter Windows mit dem SFTP-Fehlerfall „a failed WRITE whose connection breaks while the
+pipeline drains“ (`Ok(false)` statt des Fehlers des WRITE). Der kommt mit PR #78 (origin/main 2a307c05c), fällt auch allein
+gelaufen, und diese Runde ändert nichts an netfs oder coretest. Danach origin/main e10246235 hereingemischt (nur
+`cargo-jflib web`); `cargo test -p cargo-jflib` 38 von 38.
