@@ -59,6 +59,8 @@ fn bauen(G, kaputt = true, schritt = 0.0) {
   // der Boden des Giebels: darauf steht der Vogel; das obere Feld der Rückseite ist zu
   T(B(-0.105, 0.546, -0.093, 0.105, 0.554, 0.03), "holz_hell", "gehaeuse giebelboden")
   T(platte([[[-0.1, 0.581], [0.1, 0.581], [0.0, 0.6724]]], 0.01, 0.084).uv(0.4), "nussbaum", "gehaeuse giebelfeld")
+  // die Rückseite der Kammer des Vogels, mit einem Schlitz für seinen Arm: durch das offene Türchen sieht man in sie hinein
+  T(platte([[[-0.095, 0.5535], [-0.006, 0.5535], [-0.006, 0.5635], [0.006, 0.5635], [0.006, 0.5535], [0.095, 0.5535], [0.095, 0.578], [0.0, 0.662], [-0.095, 0.578]]], 0.006, 0.017).uv(0.4), "holz_dunkel", "gehaeuse kammer")
   // das Dach: zwei Flächen, je fünf Reihen Schindeln, ein Firstbrett
   let fl = []
   let sh = []

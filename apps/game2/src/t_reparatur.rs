@@ -14,6 +14,7 @@
 //                customer's letter, mantel clock, shelf, pay; twice the same checksum, a fixed one
 //   kundschaft   the shop for an hour of play: every customer served and paid (later, in kind), enough for the creditor's
 //                instalments, the passing trade goes on
+//   dauer        what the bench costs: a tick of the game with and without it, the bench's own tick while the hands work
 //   welt         the same play in the baked world (SKIP without it), every part of the data in the baked model
 
 use alloc::format;
@@ -58,6 +59,7 @@ pub fn run(c: &mut Ctx) {
     speichern(c, &d);
     play(c, &d);
     kundschaft(c, &d);
+    dauer(c, &d);
     welt(c, &d);
 }
 
@@ -450,6 +452,24 @@ fn kundschaft(c: &mut Ctx, d: &Arc<Daten>) {
         s.tick(&bank(e));
     }
     c.check(nein == 0, || format!("{nein} Mal stand mit den Tasten etwas zur Wahl, das gerade nicht geht"));
+}
+
+fn dauer(c: &mut Ctx, d: &Arc<Daten>) {
+    let (Ok(mut ohne), Ok(mut mit), Ok(mut sitzt)) = (crate::t_spiel::nachbau_spiel(), bank_spiel(d), am_tisch(d, 2, &[0, 1])) else { return };
+    let hand = Handwerker { zeiger: true, erst_falsch: false };
+    let n = 900u64;
+    let us = |s: &mut Spiel, arbeitet: bool| {
+        let t0 = plat::time_us();
+        for _ in 0..n {
+            let e = if arbeitet { s.werkbank.as_ref().map_or(Bankeingabe::default(), |b| hand.eingabe(b)) } else { Bankeingabe::default() };
+            s.tick(&bank(e));
+        }
+        (plat::time_us() - t0) as f64 / n as f64
+    };
+    let (a, b, w) = (us(&mut ohne, false), us(&mut mit, false), us(&mut sitzt, true));
+    // (a millisecond is the share of a part of wave 5; a busy machine may take several times as long)
+    c.check(w - a < 1000.0, || format!("ein Takt an der Werkbank dauert {w:.0} us, ohne sie {a:.0}"));
+    c.note(&format!("ein Takt: ohne Werkbank {a:.1} us, mit ihr {b:.1}, während die Hände arbeiten {w:.1}"));
 }
 
 fn welt(c: &mut Ctx, d: &Arc<Daten>) {
