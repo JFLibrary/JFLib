@@ -42,6 +42,7 @@ Vom Nutzer am 05.12.2026:
 | S30 | (10.12.2026) Die Stadt heißt **Gerbersheim** (erfunden; eine Websuche fand keinen Ort dieses Namens); der Bahnhof trägt den Schriftzug. |
 | S31 | (10.12.2026) Eine **eigene Runde vor Welle 5** macht die ganze Stadt flüssig und zur Welt des Spiels: Teile eines Materials beim Backen zusammenfassen, Detailstufen, die CPU-Kopie der Meshes freigeben, ein Boden ohne Seitenflächen an den Zellgrenzen, der Flug mit nur 32 von 91 Zellen geklärt. Welle 5 (Verkehr, Straßenbahn) baut darauf. |
 | S32 | (12.12.2026, nach der zweiten Vorrunde) Die **Detailstufen der Stadt bleiben an**, auch wenn sie auf der RTX 2070 SUPER keine Zeit bringen. Vor Welle 5 behebt eine kleine Runde ihre zwei Schwächen: Flächen, die in einer Stufe verschwinden (der Sockel in 50 bis 60 m), und das teure Überblenden. |
+| S33 | (15.12.2026, nach der Runde der Detailstufen) **Vor Welle 5 wird das Backen der Stadt schneller**: nur geänderte Zellen werden neu gebacken, mehrere zugleich, und das laufende Spiel tauscht eine neu gebackene Zelle ohne Neustart aus. Die gebackenen Bytes bleiben dabei dieselben. |
 
 ## Inhalt
 
