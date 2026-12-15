@@ -1,0 +1,177 @@
+#!timeout 600
+# game2's window headless (wave 5): one whole repair at the workshop's bench, the coachman's watch with its broken mainspring.
+# `cmd 13` stands at the bench, `cmd 15` gives the coachman's job and his watch; E sits down, the camera goes over the bench.
+# With the keys: D chooses the next thing, E acts, 1 to 5 the tools, Q the drawers; a wrong tool is refused with its name.
+# With the pointer: a wrong spare part from its field (it does not fit and goes back), then the right one.  With the pad: the
+# screws and the lid back in, winding.  Esc in the middle gets up and everything stays.  Shots: the bench closed, the
+# screwdriver at work, the spare parts laid out, the watch running.
+click "Neues Spiel"
+wait 3000
+cmd 13
+cmd 15
+wait 600
+expect text:"[E]  Werkbank benutzen" exists
+key e
+wait 1200
+expect text:"Werkbank: 9 Teile drin, bereit" exists
+expect "1 Hand" exists
+expect "Q Schubladen" exists
+# the lid by hand
+key d
+wait 100
+expect text:"Rückdeckel: herausnehmen" exists
+shot build/game2_bank_zu.png
+key e
+wait 1000
+expect text:"Werkbank: 8 Teile drin, bereit" exists
+# a screw: the hand is the wrong tool, the screwdriver the right one
+key d
+wait 100
+expect text:"Schraube: herausnehmen" exists
+key e
+wait 100
+expect text:"Dafür braucht es: Schraubenzieher" exists
+key 2
+wait 50
+key e
+wait 400
+shot build/game2_bank_schraube.png
+wait 900
+key d
+wait 50
+key e
+wait 1300
+expect text:"Werkbank: 6 Teile drin, bereit" exists
+# getting up and sitting down again: everything as it was
+key esc
+wait 1200
+expect "1 Hand" missing
+expect text:"[E]  Werkbank benutzen" exists
+key e
+wait 1200
+expect text:"Werkbank: 6 Teile drin, bereit" exists
+# the barrel's bridge with the tweezers: the two screws in the tray come first (they would go back in), the third, the bridge
+key 3
+key d
+wait 50
+expect text:"Schraube: einsetzen" exists
+key d
+wait 50
+key d
+wait 50
+expect text:"Schraube: herausnehmen" exists
+key d
+wait 50
+expect text:"Federhausbrücke: herausnehmen" exists
+key e
+wait 1000
+expect text:"Die Zugfeder ist gebrochen." exists
+expect text:"Gesucht: Zugfeder" exists
+key d
+wait 50
+expect text:"Federhaus: herausnehmen" exists
+key e
+wait 1000
+expect text:"Hier gehört ein neues Teil hin" missing
+key e
+wait 100
+expect text:"Hier gehört ein neues Teil hin. Es liegt in den Schubladen." exists
+# the spare parts
+click "Q Schubladen"
+wait 200
+expect text:"1,6 · 300" exists
+expect text:"1,8 · 300" exists
+expect text:"1,4 · 300" exists
+expect text:"1,6 · 260" exists
+expect text:"Werkbank: 4 Teile drin, bereit" exists
+shot build/game2_bank_teile.png
+# the pointer takes the 1.8 mm spring from the second field and clicks where it belongs: it does not fit and goes back
+click 172,325
+wait 700
+click 525,430
+wait 1700
+expect text:"Dieses Teil passt nicht. Die Maße stehen auf den Zetteln." exists
+expect text:"Werkbank: 4 Teile drin, bereit" exists
+# the right one, 1.6 mm by 300
+click 205,205
+wait 700
+click 525,430
+wait 1000
+expect text:"Werkbank: 5 Teile drin, bereit" exists
+expect text:"1,8 · 300" missing
+# the pad: back to the bridge and the screws (left), the screwdriver with the left shoulder button, at last the lid by hand
+pad connect 0 xbox Testpad
+wait 50
+pad press 0 left
+wait 50
+pad release 0 left
+wait 50
+expect text:"Federhausbrücke: einsetzen" exists
+pad press 0 a
+wait 50
+pad release 0 a
+wait 1000
+expect text:"Werkbank: 6 Teile drin, bereit" exists
+pad press 0 lb
+wait 50
+pad release 0 lb
+pad press 0 left
+wait 50
+pad release 0 left
+wait 50
+pad press 0 left
+wait 50
+pad release 0 left
+wait 50
+expect text:"Schraube: einsetzen" exists
+pad press 0 a
+wait 50
+pad release 0 a
+wait 1300
+expect text:"Werkbank: 7 Teile drin, bereit" exists
+pad axis 0 lx -1
+wait 50
+pad axis 0 lx 0
+wait 50
+pad press 0 a
+wait 50
+pad release 0 a
+wait 1300
+expect text:"Werkbank: 8 Teile drin, bereit" exists
+pad press 0 lb
+wait 50
+pad release 0 lb
+pad press 0 left
+wait 50
+pad release 0 left
+wait 50
+expect text:"Rückdeckel: einsetzen" exists
+pad press 0 a
+wait 50
+pad release 0 a
+wait 1000
+expect text:"Alles ist heil und an seinem Platz. Jetzt aufziehen!" exists
+# three turns of the crown: it runs, the view goes to the dial
+pad press 0 y
+wait 50
+pad release 0 y
+wait 800
+pad press 0 y
+wait 50
+pad release 0 y
+wait 800
+pad press 0 y
+wait 50
+pad release 0 y
+wait 1500
+expect text:"Es läuft wieder!" exists
+expect text:"Werkbank: 9 Teile drin, läuft" exists
+wait 1000
+shot build/game2_bank_laeuft.png
+pad press 0 b
+wait 50
+pad release 0 b
+wait 1500
+expect "1 Hand" missing
+expect text:"Bring Kutscher Lindner seine Uhr zurück." exists
+expect_nowarn

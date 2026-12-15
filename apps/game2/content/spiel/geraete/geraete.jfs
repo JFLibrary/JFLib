@@ -4,7 +4,9 @@
 //
 // Ein Gerät hat einen eigenen Bezug: x nach rechts, y nach oben, z zum Spieler, der am Hocker sitzt; die Unterkante steht auf
 // y = 0.  Beim Arbeiten schaut die Kamera auf werk (nah Meter davor, werkhoch Grad von oben), wenn es läuft auf mitte (abstand,
-// hoch); dann steht es um zeigt Grad gedreht (Uhren zeigen ihr Blatt).  Ein Meter im Modell ist "mass" Meter auf der Werkbank: die Geräte liegen dort groß, damit man sieht, was man tut.
+// hoch); dann steht es um zeigt Grad gedreht (Uhren zeigen ihr Blatt).  Ein Meter im Modell ist "mass" Meter auf der Werkbank: die Geräte liegen dort groß, damit man sieht, was man tut
+// (echt: so groß gegen dort liegt es vom Raum aus gesehen; kippt: es dreht sich dann auf den Rücken, die Taschenuhr zeigt ihr
+// Blatt unten).
 //
 //   teile     was man anfasst, von außen nach innen.  werkzeug: 0 die Hand, 1 der Schraubenzieher, 2 die Pinzette, 3 die Zange,
 //             4 der Pinsel; ort: seine Mitte (dorthin zeigt man), r: so weit um sie trifft man es; ueber: diese Teile liegen
@@ -21,8 +23,8 @@
 
 let geraete = [
   {
-    id: "taschenuhr", name: "Taschenuhr", platz: [0.0, 0.0], mass: 0.24, mitte: [0.0, 0.07, -0.01], abstand: 0.3, hoch: 60.0, werk: [0.0, 0.07, 0.0], nah: 0.235, werkhoch: 62.0, zeigt: 0.0,
-    klang: "uhr_klein", takt: 0.2, stetig: false, bezug: "steigrad", grad: 12.0,
+    id: "taschenuhr", name: "Taschenuhr", platz: [0.0, 0.0], mass: 0.3, echt: 0.34, mitte: [0.0, 0.07, -0.01], abstand: 0.34, hoch: 60.0, werk: [0.0, 0.07, 0.0], nah: 0.345, werkhoch: 62.0, zeigt: 0.0, kippt: true,
+    klang: "uhr_klein", takt: 0.2, stetig: false, bezug: "steigrad", grad: -12.0,
     teile: [
       {id: "deckel", name: "Rückdeckel", werkzeug: 0, ort: [0.0, 0.13, 0.0], r: 0.22, ueber: [], weg: [0.0, 0.3, 0.12]},
       {id: "schraube_1", name: "Schraube", werkzeug: 1, ort: [-0.195, 0.094, 0.002], r: 0.032, ueber: ["deckel"], weg: [0.0, 0.2, 0.0]},
@@ -53,7 +55,7 @@ let geraete = [
     ],
   },
   {
-    id: "kaminuhr", name: "Kaminuhr", platz: [1.2, 0.0], mass: 0.4, mitte: [0.0, 0.28, 0.0], abstand: 0.46, hoch: 12.0, werk: [0.0, 0.25, 0.07], nah: 0.27, werkhoch: 16.0, zeigt: 180.0,
+    id: "kaminuhr", name: "Kaminuhr", platz: [1.2, 0.0], mass: 0.4, mitte: [0.0, 0.28, 0.0], abstand: 0.46, hoch: 12.0, werk: [0.0, 0.25, 0.07], nah: 0.37, werkhoch: 24.0, zeigt: 180.0,
     klang: "uhr_mittel", takt: 0.4, stetig: false, bezug: "steigrad", grad: 6.0,
     teile: [
       {id: "rueckwand", name: "Rückwand", werkzeug: 0, ort: [0.0, 0.25, 0.116], r: 0.18, ueber: [], weg: [0.0, 0.05, 0.3]},
@@ -77,12 +79,12 @@ let geraete = [
       {id: "rad", teil: "zwischenrad", art: "abgenutzt", befund: "Am Zwischenrad sind drei Zähne ausgebrochen.", ersatz: "Zwischenrad", form: "{} Zähne, {} mm",
         zettel: [[48, 21.1], [46, 20.2], [48, 23.0], [50, 22.0]]},
       {id: "schraube", teil: "hammerschraube", art: "fehlt", befund: "Dem Hammer fehlt seine Schraube: darum schlägt sie nicht.", ersatz: "Schraube", form: "Gewinde {} mm, {} mm lang",
-        zettel: [[2.0, 5.0], [1.6, 5.0], [2.0, 8.0], [2.5, 5.0]]},
+        zettel: [[2.0, 5.0], [1.6, 5.0], [2.0, 6.5], [2.5, 5.0]]},
       {id: "schmutz", teil: "steigrad", art: "schmutz", befund: "Das Steigrad ist voll Staub und altem Öl.", ersatz: "", form: "", zettel: []},
     ],
   },
   {
-    id: "kuckucksuhr", name: "Kuckucksuhr", platz: [2.4, 0.0], mass: 0.32, mitte: [0.0, 0.39, 0.0], abstand: 0.5, hoch: 8.0, werk: [0.0, 0.42, 0.05], nah: 0.27, werkhoch: 14.0, zeigt: 180.0,
+    id: "kuckucksuhr", name: "Kuckucksuhr", platz: [2.4, 0.0], mass: 0.32, mitte: [0.0, 0.39, 0.0], abstand: 0.5, hoch: 8.0, werk: [0.0, 0.4, 0.05], nah: 0.37, werkhoch: 22.0, zeigt: 180.0,
     klang: "uhr_mittel", takt: 0.35, stetig: false, bezug: "steigrad", grad: 6.0,
     teile: [
       {id: "rueckwand", name: "Rückwand", werkzeug: 0, ort: [0.0, 0.38, 0.106], r: 0.15, ueber: [], weg: [0.0, 0.05, 0.3]},
@@ -108,7 +110,7 @@ let geraete = [
     ],
   },
   {
-    id: "spieluhr", name: "Spieluhr", platz: [3.6, 0.0], mass: 0.4, mitte: [0.0, 0.12, 0.0], abstand: 0.44, hoch: 42.0, werk: [0.0, 0.08, 0.03], nah: 0.28, werkhoch: 56.0, zeigt: 0.0,
+    id: "spieluhr", name: "Spieluhr", platz: [3.6, 0.0], mass: 0.4, mitte: [0.0, 0.12, 0.0], abstand: 0.44, hoch: 42.0, werk: [0.0, 0.08, 0.02], nah: 0.38, werkhoch: 54.0, zeigt: 0.0,
     klang: "spieluhr", takt: 1.0, stetig: true, bezug: "walze", grad: 25.974,
     teile: [
       {id: "glasdeckel", name: "Glasdeckel", werkzeug: 0, ort: [0.0, 0.141, 0.0], r: 0.2, ueber: [], weg: [0.0, 0.25, 0.1]},
@@ -133,7 +135,7 @@ let geraete = [
     ],
   },
   {
-    id: "karussell", name: "Blechkarussell", platz: [4.8, 0.0], mass: 0.42, mitte: [0.0, 0.24, 0.0], abstand: 0.5, hoch: 14.0, werk: [-0.01, 0.08, 0.15], nah: 0.2, werkhoch: 12.0, zeigt: 0.0,
+    id: "karussell", name: "Blechkarussell", platz: [4.8, 0.0], mass: 0.42, mitte: [0.0, 0.24, 0.0], abstand: 0.5, hoch: 14.0, werk: [0.0, 0.09, 0.1], nah: 0.33, werkhoch: 24.0, zeigt: 0.0,
     klang: "spielwerk", takt: 1.0, stetig: true, bezug: "welle", grad: 70.0,
     teile: [
       {id: "schraube_1", name: "Schraube", werkzeug: 1, ort: [-0.112, 0.1, 0.178], r: 0.026, ueber: [], weg: [0.0, 0.0, 0.2]},
@@ -156,7 +158,7 @@ let geraete = [
       {id: "rad", teil: "zwischenrad", art: "abgenutzt", befund: "Dem Zwischenrad fehlen Zähne: das Karussell ruckt.", ersatz: "Zwischenrad", form: "{} Zähne, {} mm",
         zettel: [[40, 25], [38, 25], [40, 22], [42, 26]]},
       {id: "schraube", teil: "schraube_2", art: "fehlt", befund: "Am Seitenblech fehlt eine Schraube: es scheppert.", ersatz: "Schraube", form: "Gewinde {} mm, {} mm lang",
-        zettel: [[2.0, 4.0], [1.6, 4.0], [2.0, 7.0], [2.5, 4.0]]},
+        zettel: [[2.0, 4.0], [1.6, 4.0], [2.0, 5.0], [2.5, 4.0]]},
     ],
   },
 ]

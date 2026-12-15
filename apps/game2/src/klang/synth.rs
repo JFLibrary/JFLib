@@ -101,10 +101,15 @@ pub enum Ton {
     Aufziehen,
     Pinsel,
     Deckel,
+    // ---- the figure off the ground
+    /// pushes off for a jump
+    Absprung,
+    /// lands on both feet
+    Landung(Grund),
 }
 
 impl Ton {
-    pub const ALLE: [Ton; 55] = [
+    pub const ALLE: [Ton; 61] = [
         Ton::Schritt(Grund::Pflaster),
         Ton::Schritt(Grund::Platten),
         Ton::Schritt(Grund::Kies),
@@ -160,6 +165,13 @@ impl Ton {
         Ton::Aufziehen,
         Ton::Pinsel,
         Ton::Deckel,
+        // (new ones at the end: a tone's chance goes by its place, so the others stay as they are)
+        Ton::Absprung,
+        Ton::Landung(Grund::Pflaster),
+        Ton::Landung(Grund::Platten),
+        Ton::Landung(Grund::Kies),
+        Ton::Landung(Grund::Gras),
+        Ton::Landung(Grund::Holz),
     ];
 
     /// its place in ALLE
@@ -225,6 +237,12 @@ impl Ton {
             Ton::Aufziehen => ("aufziehen", "die Feder wird aufgezogen: die Klinke klickt über das Sperrrad", 560, 4),
             Ton::Pinsel => ("pinsel", "ein Pinsel wischt den Schmutz ab", 420, 3),
             Ton::Deckel => ("deckel", "der Deckel eines Gehäuses springt auf oder schnappt zu", 240, 3),
+            Ton::Absprung => ("absprung", "die Figur stößt sich zum Sprung ab: die Sohlen scharren, die Weste fliegt auf", 260, 4),
+            Ton::Landung(Grund::Pflaster) => ("landung_pflaster", "beide Füße landen auf Pflaster: zwei Absätze kurz nacheinander, das Gewicht dumpf darunter", 420, 4),
+            Ton::Landung(Grund::Platten) => ("landung_platten", "beide Füße landen auf Gehwegplatten", 420, 4),
+            Ton::Landung(Grund::Kies) => ("landung_kies", "beide Füße landen im Kies: er spritzt weg", 480, 4),
+            Ton::Landung(Grund::Gras) => ("landung_gras", "beide Füße landen im Gras: weich und dumpf", 420, 4),
+            Ton::Landung(Grund::Holz) => ("landung_holz", "beide Füße landen auf Dielen: der ganze Boden dröhnt", 620, 4),
         }
     }
 
@@ -661,6 +679,32 @@ fn bau(t: Ton, variante: u32) -> Vec<f32> {
     let v = variante as f64;
     match t {
         Ton::Schritt(g) => schritt(b, g),
+        Ton::Absprung => {
+            // (the soles scrape off, the cloth follows)
+            let f = b.zw(1100.0, 1500.0);
+            b.rausch(Rausch { at: 0.0, len: 90.0, was: Was::Band, f0: f, f1: f * 1.9, q: 0.8, an: 18.0, ab: 2.2, g: 0.8 });
+            b.moden(0.0, 0.4, 1.0, &[(104.0, 20.0, 0.5), (210.0, 12.0, 0.3)]);
+            b.rausch(Rausch { at: 50.0, len: 190.0, was: Was::Band, f0: 620.0, f1: 980.0, q: 0.6, an: 60.0, ab: 1.8, g: 0.35 });
+        }
+        Ton::Landung(g) => {
+            // both feet, the second a little later, the weight under them, the cloth falls back
+            schritt(b, g);
+            let spaet = b.zw(12.0, 34.0);
+            let k = b.zw(0.9, 1.08);
+            let (tief, hart, f) = match g {
+                Grund::Pflaster => (1.0, 1.2, 1900.0),
+                Grund::Platten => (1.1, 0.8, 1100.0),
+                Grund::Kies => (0.9, 1.1, 2600.0),
+                Grund::Gras => (1.2, 0.45, 700.0),
+                Grund::Holz => (1.7, 0.7, 900.0),
+            };
+            b.moden(spaet * 0.5, 0.5, k, &[(58.0, 62.0, 1.1 * tief), (88.0, 48.0, 1.2 * tief), (143.0, 30.0, 0.7 * tief)]);
+            b.rausch(Rausch { at: spaet, len: 60.0, was: Was::Band, f0: f * k, f1: f * 0.6, q: 0.9, an: 0.8, ab: 4.0, g: hart });
+            if g == Grund::Holz {
+                b.moden(spaet, 0.5, k, &[(74.0, 120.0, 1.2), (121.0, 90.0, 0.8), (205.0, 55.0, 0.5)]);
+            }
+            b.rausch(Rausch { at: 60.0, len: 200.0, was: Was::Band, f0: 900.0, f1: 520.0, q: 0.6, an: 40.0, ab: 2.0, g: 0.16 });
+        }
         Ton::Schloss => {
             let mut at = 10.0;
             for _ in 0..4 {

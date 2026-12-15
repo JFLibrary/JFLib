@@ -17,7 +17,7 @@
 //              dialog, the HUD's texts; tick(&Eingabe)
 //   umfeld     (wave 5) what the parts of the town's life see of each other, and their sounds
 //   leben      (wave 5) the town's life: verkehr (the roads), bahn (the tram), passanten (the people)
-//   reparatur  (wave 5) repairs at the workshop's bench
+//   reparatur  (wave 5) repairs at the workshop's bench, the customers; geraete their devices and data
 //   speicher   a saved game as bytes (lib/game's save)
 //   ablauf     a scripted play (steps -> each tick's input), the checksum
 #![no_std]
@@ -35,6 +35,8 @@ pub mod daten;
 pub mod fahrer;
 /// the figure's gait
 pub mod gang;
+/// the devices on the bench, the customers
+pub mod geraete;
 /// the story's content
 pub mod inhalt;
 /// the camera over the shoulder

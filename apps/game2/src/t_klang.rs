@@ -14,6 +14,8 @@
 //   still        silent in the pause and without the focus within an eighth of a second, going on afterwards; the volumes at
 //                0; the start menu but for its clicks; a script's run opens nothing
 //   geraet       without a device: a few tries, no frame waits (the opener of the test has none)
+//   sprung       the figure jumps and falls: one push, one landing by the ground there, louder from higher up, no step in the
+//                air, nothing for a step down; a fall in the game itself
 //   schritte     a walk of the scripted play: a step for each 0.73 m, left and right by turns, by the ground there
 //   szenen       the scenes of `game2 --klang`: they play to their end, their level, their loudest sample, the ceiling does
 //                not act, a fixed checksum
@@ -36,15 +38,15 @@ use crate::klang::dateien::{quelle, Buehne, Vorstellung, BILDER, DAUER, DT, PROB
 use crate::klang::karte::Karte;
 use crate::klang::misch::{Post, Pult, Schiene, Stand, Start, Ziel, DECKE, STIMMEN_MAX};
 use crate::klang::quellen::Art;
-use crate::klang::regie::{Hoerbild, Lautstaerken, Wagenklang, QUELLEN_MAX};
+use crate::klang::regie::{Hoerbild, Lautstaerken, Wagenklang, Zahlen, QUELLEN_MAX};
 use crate::klang::synth::{Bank, Grund, Ton, RATE};
 use crate::klang::{Gehoert, Klang, Rahmen};
 use crate::Ctx;
 
 /// the samples of every sound, of the lasting sources, of the scenes, as bits: the same on every target
-const SUMME_TOENE: u64 = 0x8833_a945_6e4e_23b2;
+const SUMME_TOENE: u64 = 0x3ca8_3d96_8fbe_6a9b;
 const SUMME_QUELLEN: u64 = 0x413a_9132_a3dc_b9f7;
-const SUMME_SZENEN: u64 = 0x4a33_f550_b141_ea42;
+const SUMME_SZENEN: u64 = 0x6734_c2ad_59c1_5281;
 
 fn fnv(h: u64, v: &[f32]) -> u64 {
     v.iter().fold(h, |h, x| x.to_bits().to_le_bytes().iter().fold(h, |h, b| (h ^ *b as u64).wrapping_mul(0x0000_0100_0000_01b3)))
@@ -98,6 +100,7 @@ pub fn run(c: &mut Ctx) {
     still(c, &bank);
     geraet(c);
     schritte(c, &bank);
+    sprung(c, &bank);
     if !c.quick {
         szenen(c, &bank);
     }
@@ -295,7 +298,7 @@ fn decke(c: &mut Ctx, bank: &Arc<Bank>) {
 
 /// a frame's picture around an ear, with nothing in it
 fn leer<'a>(o: &'a Orte, ohr: Vec3, vorn: Vec3) -> Hoerbild<'a> {
-    Hoerbild { ohr: View { eye: ohr, forward: vorn, up: Vec3::Y }, abend: false, laeuft: true, figur: None, wagen: None, werkstatt: &o.werkstatt, tuer: 0.0, ereignisse: &[], laute: &[], dauer: &[], meldung: false, bank: None, bankort: Vec3::ZERO }
+    Hoerbild { ohr: View { eye: ohr, forward: vorn, up: Vec3::Y }, abend: false, laeuft: true, figur: None, luft: None, wagen: None, werkstatt: &o.werkstatt, tuer: 0.0, ereignisse: &[], laute: &[], dauer: &[], meldung: false, bank: None, bankort: Vec3::ZERO }
 }
 
 fn gedraenge(c: &mut Ctx, bank: &Arc<Bank>) {
@@ -529,6 +532,56 @@ fn schritte(c: &mut Ctx, bank: &Arc<Bank>) {
     let vorher = b.regie.zahl.schritte;
     v.spiele(vec![Schritt::Warte(1)], 2.0, &mut b, &mut out);
     c.check(b.regie.zahl.schritte == vorher, || String::from("im Stehen Schritte"));
+}
+
+/// a jump as the window will have it (made up here: up with 3.4 m/s, down by gravity), falls from some heights, a step down
+fn sprung(c: &mut Ctx, bank: &Arc<Bank>) {
+    let Ok(o) = Orte::eingebaut() else { return };
+    let ort = o.start.ort;
+    // (the energy of the landing, what was counted, the loudest sample)
+    let fall = |hoch: f64, v0: f64| -> Option<(f64, Zahlen, f32)> {
+        let mut b = Buehne::neu(bank, 21)?;
+        let mut out = Vec::new();
+        let (mut y, mut v) = (hoch, v0);
+        let mut phase = 0.0;
+        let mut unten = 0usize;
+        for k in 0..200 {
+            let t = k as f64 / 60.0;
+            let mut luft = None;
+            if t > 0.5 && (y > 0.0 || v > 0.0) {
+                luft = Some(v);
+                v -= 9.81 / 60.0;
+                y = (y + v / 60.0).max(0.0);
+                unten = out.len();
+            }
+            // (running all the while)
+            phase += 4.0 / 2.9 / 60.0;
+            if phase >= 1.0 {
+                phase -= 1.0;
+            }
+            let p = ort + Vec3::new(0.0, y, 0.0);
+            let tempo = if luft.is_some() { 4.0 } else { 0.0 };
+            let h = Hoerbild { figur: Some((p, phase, tempo)), luft, ..leer(&o, p + Vec3::new(0.0, 1.7, 2.0), Vec3::new(0.0, 0.0, -1.0)) };
+            b.bild(&h, &mut out);
+        }
+        let teil = &out[unten.min(out.len())..(unten + RATE as usize).min(out.len())];
+        Some((stark(teil), b.regie.zahl, spitze(&out)))
+    };
+    let (Some(s), Some(tief), Some(hoch), Some(stufe)) = (fall(0.0, 3.4), fall(0.6, 0.0), fall(3.0, 0.0), fall(0.1, 0.0)) else { return };
+    c.check(s.1.spruenge == 1 && s.1.landungen == 1 && s.1.schritte <= 1, || format!("ein Sprung: {:?}", s.1));
+    c.check(tief.1.spruenge == 0 && tief.1.landungen == 1 && hoch.1.landungen == 1, || format!("Stürze: {:?}, {:?}", tief.1, hoch.1));
+    c.check(hoch.0 > 1.25 * tief.0 && hoch.2 < DECKE, || format!("ein Sturz aus 3 m klingt mit {:.4}, aus 0,6 m mit {:.4}, die lauteste Probe {:.2}", hoch.0, tief.0, hoch.2));
+    c.check(stufe.1.landungen == 0 && stufe.1.spruenge == 0, || format!("eine Stufe hinab: {:?}", stufe.1));
+    c.note(&format!("Sprung und Landung: aus 0,6 m {:.1} dB, aus 3 m {:.1} dB; ein Sprung {} Absprung, {} Landung", db(tief.0), db(hoch.0), s.1.spruenge, s.1.landungen));
+    // in the game: the figure let go 1.2 m above the market lands once
+    let (Some(mut v), Some(mut b)) = (Vorstellung::neu(), Buehne::neu(bank, 22)) else { return };
+    let mut out = Vec::new();
+    v.spiele(vec![Schritt::Warte(1)], 0.5, &mut b, &mut out);
+    let vorher = b.regie.zahl.landungen;
+    v.s.figur.position.y += 1.2;
+    v.s.figur.grounded = false;
+    v.spiele(vec![Schritt::Warte(1)], 1.5, &mut b, &mut out);
+    c.check(b.regie.zahl.landungen == vorher + 1 && b.regie.zahl.spruenge == 0, || format!("im Spiel aus 1,2 m gefallen: {:?}", b.regie.zahl));
 }
 
 fn szenen(c: &mut Ctx, bank: &Arc<Bank>) {

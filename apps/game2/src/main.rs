@@ -10,6 +10,7 @@
 //                                  that changed take the place of the old ones in the running game (src/frisch.rs)
 //   game2 --welt WELT --tausch-bilder DIR   (S33) the same offscreen: a picture, a wait for a new bake of WELT, the picture after it
 //   game2 --ohne-leben             (wave 5) the whole town without its traffic, tram and people; --stumm: without sound
+//   game2 --bankbilder DIR [--nur taschenuhr,laden]   (wave 5) the workshop's bench offscreen: every device closed, opened, running
 //   game2 --klang DIR              (wave 5) every sound, the lasting sources and seven scenes as WAV files with liste.txt:
 //                                  nothing is played (src/klang/dateien.rs)
 //   game2 --abend                  the evening light instead of the morning's
@@ -41,6 +42,7 @@
 extern crate alloc;
 
 mod app;
+mod bild_bank;
 mod bild_leute;
 mod bild_verkehr;
 mod bilder;
@@ -176,6 +178,9 @@ fn run() -> i32 {
     // ((before wave 5, S33) a picture, a real bake, the picture after the swap)
     if let Some(dir) = arg("--tausch-bilder") {
         return t_tausch::bilder(&dir);
+    }
+    if let Some(dir) = arg("--bankbilder") {
+        return bilder::bank(&dir);
     }
     if let Some(dir) = arg("--klang") {
         return klang::dateien::schreiben(&dir);

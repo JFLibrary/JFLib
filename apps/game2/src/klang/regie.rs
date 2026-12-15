@@ -139,6 +139,9 @@ pub fn angaben(t: Ton) -> Angaben {
         Ton::Einsetzen | Ton::Deckel => (0.24, lin(2.0, 10.0), K::Eigen, G),
         Ton::Falsch | Ton::Aufziehen => (0.2, lin(2.0, 10.0), K::Eigen, G),
         Ton::Pinsel => (0.13, lin(2.0, 10.0), K::Eigen, G),
+        Ton::Absprung => (0.13, inv(2.5, 30.0), K::Eigen, G),
+        Ton::Landung(Grund::Gras) => (0.24, inv(2.5, 30.0), K::Eigen, G),
+        Ton::Landung(_) => (0.3, inv(2.5, 30.0), K::Eigen, G),
     };
     Angaben { pegel, weit, klasse, schiene }
 }
@@ -163,6 +166,8 @@ pub struct Hoerbild<'a> {
     pub laeuft: bool,
     /// the figure on foot: its feet, the phase of its gait (0 the left foot lands, 1/2 the right), its speed
     pub figur: Option<(Vec3, f64, f64)>,
+    /// it is off the ground: how fast it rises (m/s; None: it stands or walks)
+    pub luft: Option<f64>,
     /// the car while it is driven
     pub wagen: Option<Wagenklang>,
     pub werkstatt: &'a Werkstatt,
@@ -289,7 +294,21 @@ pub struct Zahlen {
     pub stimmen: usize,
     pub quellen: usize,
     pub schritte: u64,
+    pub spruenge: u64,
+    pub landungen: u64,
 }
+
+/// the figure in the air: since when (seconds), the highest point of its feet
+#[derive(Clone, Copy, Debug)]
+struct Flug {
+    t: f64,
+    oben: f64,
+}
+
+/// it rises faster than this: a jump, not a step up (m/s)
+const SPRUNG: f64 = 1.0;
+/// a fall lower than this is a step (m), shorter than this too (s)
+const FALL: (f64, f64) = (0.16, 0.12);
 
 const F_VOGEL: usize = 0;
 const F_SEGLER: usize = 1;
@@ -312,6 +331,7 @@ pub struct Regie {
     zuletzt: [u32; Ton::ALLE.len()],
     /// the gait's phase at the last frame
     phase: Option<f64>,
+    flug: Option<Flug>,
     /// how far the ear is inside the workshop (eased)
     drin: f64,
     /// the motor: seconds since it caught (None: it stands), the gear it was in, the pause between two squeals
@@ -347,6 +367,7 @@ impl Regie {
             weg: Vec::new(),
             zuletzt: [u32::MAX; Ton::ALLE.len()],
             phase: None,
+            flug: None,
             drin: 0.0,
             motor: None,
             gang: 1,
@@ -533,12 +554,13 @@ impl Regie {
     /// the player: steps, the door, the car, money, messages, the bench
     fn spieler(&mut self, h: &Hoerbild<'_>, post: &mut Post, dt: f64) {
         let w = h.werkstatt;
+        self.sprung(h, post, dt);
         // steps: the gait's phase passes 0 (the left foot lands) or a half (the right)
         if let Some((ort, phase, tempo)) = h.figur {
             if let Some(alt) = self.phase {
                 let links = phase < alt;
                 let rechts = if links { alt < 0.5 || phase >= 0.5 } else { alt < 0.5 && phase >= 0.5 };
-                if tempo > 0.45 && (links || rechts) {
+                if tempo > 0.45 && (links || rechts) && self.flug.is_none_or(|f| f.t < FALL.1) {
                     self.schritt(h, post, ort, tempo, links);
                 }
             }
@@ -627,20 +649,62 @@ impl Regie {
         }
     }
 
-    /// a foot lands
-    fn schritt(&mut self, h: &Hoerbild<'_>, post: &mut Post, ort: Vec3, tempo: f64, links: bool) {
+    /// the figure jumps, falls, lands: by the ground there and the height it fell from
+    fn sprung(&mut self, h: &Hoerbild<'_>, post: &mut Post, dt: f64) {
+        let Some((ort, _, _)) = h.figur else {
+            self.flug = None;
+            return;
+        };
+        let innen = h.werkstatt.im_raum(ort);
+        match (self.flug, h.luft) {
+            (None, Some(steigt)) => {
+                self.flug = Some(Flug { t: 0.0, oben: ort.y });
+                if steigt > SPRUNG {
+                    let k = self.zw(0.95, 1.05);
+                    self.wirf(h, post, Wurf::neu(Ton::Absprung, ort).innen(innen).hoehe(k));
+                    self.zahl.spruenge += 1;
+                }
+            }
+            (Some(f), Some(_)) => self.flug = Some(Flug { t: f.t + dt, oben: f.oben.max(ort.y) }),
+            (Some(f), None) => {
+                self.flug = None;
+                let tief = f.oben - ort.y;
+                if f.t >= FALL.1 && tief >= FALL.0 {
+                    // (the speed it lands with goes by the root of the height; from high up deeper, and a step after it)
+                    let wucht = physics::math::sqrt(tief).min(2.2);
+                    let g = (0.35 + 0.75 * wucht) * self.zw(0.9, 1.05);
+                    let k = self.zw(0.97, 1.04) * (1.06 - 0.07 * wucht);
+                    let grund = self.grund(h, ort);
+                    self.wirf(h, post, Wurf::neu(Ton::Landung(grund), ort).innen(innen).g(g).hoehe(k));
+                    if tief > 1.4 {
+                        self.wirf(h, post, Wurf::neu(Ton::Schritt(grund), ort).innen(innen).g(0.8).nach(0.26));
+                    }
+                    self.zahl.landungen += 1;
+                }
+            }
+            (None, None) => {}
+        }
+    }
+
+    /// what is under the feet at a place
+    fn grund(&self, h: &Hoerbild<'_>, ort: Vec3) -> Grund {
         let w = h.werkstatt;
-        let innen = w.im_raum(ort);
         let hp = w.haus(ort);
         let f = &w.flur;
-        let grund = if innen {
+        if w.im_raum(ort) {
             Grund::Holz
         } else if hp.x > f[0] - 0.1 && hp.x < f[3] + 0.1 && hp.z > f[2] && hp.z < 0.6 {
             // (the shop's corridor and steps)
             Grund::Platten
         } else {
             self.karte.grund(ort.x, ort.z)
-        };
+        }
+    }
+
+    /// a foot lands
+    fn schritt(&mut self, h: &Hoerbild<'_>, post: &mut Post, ort: Vec3, tempo: f64, links: bool) {
+        let innen = h.werkstatt.im_raum(ort);
+        let grund = self.grund(h, ort);
         // (a run lands harder and a little higher)
         let lauf = ((tempo - 1.5) / 3.0).clamp(0.0, 1.0);
         let g = (0.62 + 0.2 * (tempo / 1.5).min(1.0) + 0.55 * lauf) * self.zw(0.8, 1.05);

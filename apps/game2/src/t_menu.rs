@@ -45,6 +45,10 @@ pub fn alle_texte() -> Vec<String> {
             }
         }
     }
+    // (wave 5) the devices on the bench, their parts, faults and spare parts, the customers
+    if let Ok(d) = game2_core::geraete::Daten::eingebaut() {
+        v.extend(d.texte());
+    }
     v.sort();
     v.dedup();
     v

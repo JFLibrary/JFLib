@@ -1,0 +1,16 @@
+// Unterlage, Felder, Werkzeuge und Zettel der Werkbank (Spiel 2, Welle 5), zum Ansehen und Prüfen: die Passung und Nahbilder.
+//   modeltool werkzeug_probe.jfs --pruefen --cameras --out DIR
+
+let stoffe = import("stoffe.jfs")
+let S = import("sachen.jfs")
+model.name("Die Sachen der Werkbank")
+stoffe.alle()
+for t in S.bauen() { model.add(t.m.move(t.x, 0, 0), t.mat, t.name) }
+S.regeln()
+// (jede Sache steht für sich auf dem Boden: nichts schwebt; die Haare des Pinsels und die Schenkel enden frei)
+model.exempt(["sache pinsel haare", "sache pinzette schenkel", "sache zange *", "sache schraubenzieher klinge"], "free_end")
+model.expect_fit(gap: 0.0005, depth: 0.0004)
+model.camera("werkzeuge", [0.75, 0.16, 0.34], [0.75, 0.06, 0.0], 40, 1400, 900)
+model.camera("unterlage", [0.0, 0.45, 0.4], [0.0, 0.0, 0.01], 40, 1400, 900)
+model.camera("zettel", [1.2, 0.2, 0.25], [1.2, 0.0, 0.0], 40, 1400, 900)
+model.sun([0.35, 0.8, 0.5], 1.0, 1.1)

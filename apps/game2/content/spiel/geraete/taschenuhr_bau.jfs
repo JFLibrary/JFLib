@@ -1,8 +1,10 @@
 // Die Taschenuhr auf der Werkbank (Spiel 2, Welle 5): mit dem Rücken nach oben, die Krone vom Spieler weg.  Gehäuse aus
 // Silber, die Platine und die Brücken aus Messing, gestreift, die Räder eins in das andere: Federhaus, Minutenrad,
-// Kleinbodenrad, Sekundenrad, Steigrad, der Anker und die Unruh mit ihrer Spirale.  Maße und Zähne aus geraete.jfs.
+// Kleinbodenrad, Sekundenrad, Steigrad, der Anker und die Unruh mit ihrer Spirale.  Maße und Zähne aus geraete.jfs.  Unten,
+// auf der anderen Seite, das Zifferblatt aus Emaille: läuft die Uhr, liegt sie umgedreht und zeigt es (geraete.jfs: kippt); der
+// kleine Sekundenzeiger sitzt auf der Welle des Sekundenrads und geht mit ihm.
 //
-// Ebenen (y): 0 bis 0,012 das Zifferblatt unter der Platine, bis 0,024 die Platine, dann die Räder in vier Ebenen bis 0,072,
+// Ebenen (y): 0 bis 0,0065 die Zeiger in der Lünette, bis 0,012 das Zifferblatt im Boden, bis 0,024 die Platine, dann die Räder in vier Ebenen bis 0,072,
 // 0,080 bis 0,090 die Brücken, 0,090 bis 0,102 die Schraubenköpfe und der Kloben der Unruh, ab 0,122 der Deckel.
 
 let W = import("uhrwerk.jfs")
@@ -22,6 +24,8 @@ fn regeln(p = "taschenuhr") {
   // das Gehäuse: die Krone in ihrem Hals, der Bügel in ihm, die Platine im Reif
   model.allow("${p} gehaeuse *", "${p} gehaeuse *")
   model.allow("${p} platine", "${p} gehaeuse *", 0.003)
+  // der kleine Sekundenzeiger auf seiner Welle im Blatt
+  model.allow("${p} sekundenrad zeiger", "${p} gehaeuse *")
   // die Spirale klemmt an der Unruhwelle und im Klötzchen des Klobens, die Gabel des Ankers am Hebelstein
   model.allow("${p} unruh spirale", ["${p} unruhkloben *", "${p} unruh *"])
 }
@@ -36,8 +40,27 @@ fn bauen(G, kaputt = true, schritt = 0.0) {
   let RG = 0.262
 
   // ---- das Gehäuse: Boden (die Seite des Zifferblatts), Reif mit gekehltem Rand, Hals, Krone, Bügel
-  let reif = geom.lathe([[0.0, 0.0], [0.236, 0.0], [0.25, 0.006], [0.2595, 0.03], [RG, 0.06], [0.2595, 0.09], [0.251, 0.114], [0.244, 0.12], [0.236, 0.12], [0.236, 0.024], [0.2285, 0.02], [0.2285, 0.012], [0.0, 0.012]], 96, 35)
+  let reif = geom.lathe([[0.0, 0.0075], [0.224, 0.0075], [0.2275, 0.0], [0.238, 0.0], [0.25, 0.006], [0.2595, 0.03], [RG, 0.06], [0.2595, 0.09], [0.251, 0.114], [0.244, 0.12], [0.236, 0.12], [0.236, 0.024], [0.2285, 0.02], [0.2285, 0.012], [0.0, 0.012]], 96, 35)
   T(reif, "silber", "gehaeuse reif")
+  // das Zifferblatt: von unten gesehen die Krone oben, also rechts und links getauscht; d: so weit steht etwas vor dem Blatt
+  let unten = fn(m) { return m.rotate_x(90).rotate_y(180).move(0, 0.0065, 0) }
+  T(unten(W.stehend(W.zylinder(0.2225, 0.0015, -0.0015, 72))), "emaille_weiss", "gehaeuse blatt")
+  let zi = []
+  let zahlen = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
+  for i in 0..12 {
+    let s = geom.text(zahlen[i], "DejaVu Serif Bold", 0.03, 0.0008)
+    zi.push(s.m.move(-s.w / 2, 0.157, -0.0003).rotate_z(-30 * i))
+  }
+  for i in 0..60 { zi.push(geom.box(i % 5 == 0 ? 0.0045 : 0.0018, 0.009, 0.0008).move(0, 0.206, -0.0003).rotate_z(-6 * i)) }
+  // das kleine Blatt der Sekunden, über der Welle des Sekundenrads
+  let so = W.finde(G, "sekundenrad").ort
+  for i in 0..12 { zi.push(geom.box(0.0016, 0.006, 0.0008).move(0, 0.032, -0.0003).rotate_z(-30 * i).move(-so[0], -so[2], 0)) }
+  T(unten(geom.merge(zi)), "schwarz", "gehaeuse zahlen")
+  let zeiger = fn(l, b, grad, d) {
+    let u = [[-b * 0.4, -0.03], [b * 0.4, -0.03], [b * 0.5, 0.0], [b * 0.35, 0.5 * l], [b * 0.9, 0.62 * l], [b * 0.3, 0.78 * l], [0.0, l], [-b * 0.3, 0.78 * l], [-b * 0.9, 0.62 * l], [-b * 0.35, 0.5 * l], [-b * 0.5, 0.0]]
+    return geom.region([u], 0.001).rotate_z(-grad).move(0, 0, d)
+  }
+  T(unten(geom.merge(zeiger(0.115, 0.02, 138.0, 0.0018), zeiger(0.18, 0.014, 216.0, 0.0036), W.stehend(W.zylinder(0.009, 0.006, -0.0008, 20)))), "stahl_blau", "gehaeuse zeiger")
   let hals = geom.lathe([[0.0, 0.0], [0.03, 0.0], [0.026, 0.02], [0.022, 0.03], [0.022, 0.042], [0.0, 0.042]], 32, 35).rotate_x(-90).move(0, 0.06, -0.252)
   T(hals, "silber", "gehaeuse hals")
   // die Krone, gerändelt
@@ -85,9 +108,14 @@ fn bauen(G, kaputt = true, schritt = 0.0) {
     T(setze(W.trieb(r.trieb, v.m, (v.id == "federhaus" ? 0.008 : 0.005) + 0.004, w[id].trieb).move(0, y0, 0), r), "stahl", "${id} trieb")
     T(setze(geom.merge(W.zylinder(0.0045, 0.068, 0.016, 12), W.zylinder(0.0085, 0.0035, r.ort[1] + 0.005, 16)), r), "stahl", "${id} welle")
   }
+  // der Sekundenzeiger unten auf der Welle des Sekundenrads
+  let SR = W.finde(G, "sekundenrad")
+  let sz = geom.merge(geom.region([[[-0.0016, -0.012], [0.0016, -0.012], [0.0011, 0.031], [-0.0011, 0.031]]], 0.0008).move(0, 0, 0.0016), W.stehend(W.zylinder(0.0036, 0.0034, -0.0008, 14)))
+  T(setze(unten(sz), SR), "stahl_blau", "sekundenrad zeiger")
   let S = W.finde(G, "steigrad")
   let vs = W.finde(G, S.an)
-  T(setze(W.steigrad(S.z, 0.034, 0.004, 6.0).move(0, S.ort[1], 0), S), "stahl", "steigrad rad")
+  // (umgedreht: es läuft von oben gesehen im Uhrzeigersinn, seine Zähne zeigen dorthin)
+  T(setze(W.steigrad(S.z, 0.034, 0.004, -6.0).rotate_x(180).move(0, S.ort[1] + 0.004, 0), S), "stahl", "steigrad rad")
   T(setze(W.trieb(S.trieb, vs.m, 0.009, w.steigrad.trieb).move(0, vs.ort[1] - 0.002, 0), S), "stahl", "steigrad trieb")
   T(setze(W.zylinder(0.004, 0.068, 0.016, 12), S), "stahl", "steigrad welle")
 

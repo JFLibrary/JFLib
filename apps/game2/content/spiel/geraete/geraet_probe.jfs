@@ -3,7 +3,8 @@
 // sich, kein Rad bleibt vor dem anderen stehen).
 //   modeltool geraet_probe.jfs --param geraet=taschenuhr --pruefen
 //   modeltool geraet_probe.jfs --param geraet=taschenuhr --param stellungen=1 --param ohne=deckel,federbruecke --cameras
-// ohne: diese Teile fehlen (der Blick ins Offene); kaputt=true: die kaputten Teile statt der heilen, der Schmutz dazu
+// ohne: diese Teile fehlen (der Blick ins Offene); kaputt=true: die kaputten Teile statt der heilen, der Schmutz dazu;
+// beide=true: abwechselnd heil und kaputt (die Skripte der Testsuite, apps/modeltool/tests/geraet_*.uis)
 
 let D = import("geraete.jfs")
 let W = import("uhrwerk.jfs")
@@ -18,7 +19,8 @@ let bau = {
 
 let id = params.get("geraet", "taschenuhr")
 let n = params.get("stellungen", 8)
-let kaputt = params.get("kaputt", false)
+let alle_kaputt = params.get("kaputt", false)
+let beide = params.get("beide", false)
 let ohne = []
 for s in params.get("ohne", "").split(",") { if s != "" { ohne.push(s) } }
 
@@ -37,6 +39,7 @@ for r in G.raeder { if math.abs(dz[r.id]) > schnell && r.trieb >= 10 { schnell =
 let zahn = 360 / rad.trieb / schnell
 let abstand = 0.0
 for k in 0..n {
+  let kaputt = alle_kaputt || beide && k % 2 == 1
   let teile = bau[id].bauen(G, kaputt, zahn * k / n)
   if k == 0 {
     let lo = vec(1e9, 0, 0)

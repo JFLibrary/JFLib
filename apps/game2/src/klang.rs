@@ -26,6 +26,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game::View;
+use game2_core::geraete::Klangart;
 use game2_core::spiel::{Ereignis, Modus, Spiel};
 use game2_core::umfeld::{Dauerlaut, Laut};
 use physics::Vec3;
@@ -42,6 +43,7 @@ pub mod synth;
 use karte::Karte;
 use misch::{Post, Pult, Stand};
 pub use regie::Lautstaerken;
+use quellen::Art;
 use regie::{Hoerbild, Regie, Wagenklang};
 use synth::{Bank, RATE};
 
@@ -323,7 +325,8 @@ pub fn hoerbild<'a>(s: &'a Spiel, r: &Rahmen, dauer: &'a [Dauerlaut], neu: &'a G
         ohr: r.ohr,
         abend: r.abend,
         laeuft: r.laeuft,
-        figur: (!faehrt).then_some((s.figur.position, r.gang.0, r.gang.1)),
+        figur: (!faehrt && !s.am_werk()).then_some((s.figur.position, r.gang.0, r.gang.1)),
+        luft: (!s.figur.grounded).then_some(s.figur.velocity.y),
         wagen,
         werkstatt: &s.orte.werkstatt,
         tuer: s.tuer.auf,
@@ -331,7 +334,11 @@ pub fn hoerbild<'a>(s: &'a Spiel, r: &Rahmen, dauer: &'a [Dauerlaut], neu: &'a G
         laute: &neu.laute,
         dauer,
         meldung: gemeldet,
-        bank: None,
+        bank: s.werkbank.as_ref().and_then(|b| b.klang()).map(|(k, takt, tempo)| match k {
+            Klangart::Uhr(groesse) => Art::Uhr { groesse, periode: takt },
+            Klangart::Spieluhr => Art::Spieluhr { tempo },
+            Klangart::Spielwerk => Art::Spielwerk { tempo },
+        }),
         bankort: bank + Vec3::new(0.0, 0.05, 0.0),
     }
 }

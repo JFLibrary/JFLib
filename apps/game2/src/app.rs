@@ -12,6 +12,12 @@
 //                 left brake in the car, Y the horn, Start pauses
 //   HUD           the money ("12,00 M"), what is in the pockets, the quest of the moment and its step, the hint, a message;
 //                 in the car the speed and the gear
+//   the bench     (wave 5) E at the workbench sits down at it when a device waits (game2_core's reparatur.rs): the pointer on
+//                 a part chooses it, a click acts; A D or the arrows choose the next thing, E acts, 1 to 5 the tools, Q the
+//                 drawers with the spare parts, F winds it up, W S and the right mouse button turn the device, Esc gets up; a pad: left and
+//                 right (the cross or the left stick) choose, A acts, the shoulder buttons the tools, X the drawers, Y winds, the
+//                 right stick turns, B gets up.  The tools and the drawers are buttons at the bottom too; a line at the chosen part
+//                 says what it is and what one does with it
 //   dialog        the line at the bottom with the speaker's name (E, Enter or Space goes on), the answers as buttons (the
 //                 keys 1 to 9 as well)
 //   pause         go on, save, load, the volumes (wave 5: all, the town around, the noises; kept in config://klang.ini), the
@@ -25,12 +31,14 @@
 // klang.rs's, silent in a script's run.
 //
 // Scripted commands (tests/*.uis: `cmd N`, only in a run with --script): 10 in front of the coachman, 11 in front of the
-// workshop's door, 12 beside the car, 13 in the workshop at the bench (the door open), 14 morning / evening.
+// workshop's door, 12 beside the car, 13 in the workshop at the bench (the door open), 14 morning / evening, 15
+// (wave 5) the coachman's job taken on: his watch in the pocket.
 
 use alloc::format;
 use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::sync::Arc;
+use alloc::vec;
 use alloc::vec::Vec;
 use core::cell::RefCell;
 
@@ -38,6 +46,8 @@ use game::cells::CellEvent;
 use game2_core::gang::Gangwerk;
 use game2_core::inhalt::Inhalt;
 use game2_core::orte::Orte;
+use game2_core::reparatur::{Anweisung, Bankeingabe, Wahl};
+use game2_core::geraete::{self, Schaden, WERKZEUGE};
 use game2_core::spiel::{Anzeige, Eingabe, Modus, Spiel, DT};
 use game2_core::welt::{self, Zellkoerper};
 use game2_core::{speicher, NAME};
@@ -60,6 +70,8 @@ const ID_MENU: u32 = 116;
 const ID_ENDE2: u32 = 117;
 // (wave 5, klang) the volumes' sliders
 const ID_LAUT: u32 = 120;
+// (wave 5, klang) the bench: the tools, the drawers, getting up
+const ID_BANK: u32 = 160;
 const ID_ANTWORT: u32 = 130;
 const ID_PANEL: u32 = 150;
 const ID_ROLL: u32 = 151;
@@ -70,6 +82,7 @@ pub const CMD_TUER: u32 = 11;
 pub const CMD_AUTO: u32 = 12;
 pub const CMD_WERKBANK: u32 = 13;
 pub const CMD_ZEIT: u32 = 14;
+pub const CMD_AUFTRAG: u32 = 15;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -104,6 +117,12 @@ struct PadEingabe {
     benutzen: bool,
     pause: bool,
     hupe: bool,
+    /// (the bench) the next thing or the one before, the next tool or the one before, the drawers, getting up
+    weiter: i8,
+    werkzeug: i8,
+    schublade: bool,
+    auf: bool,
+    aufziehen: bool,
 }
 
 fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
@@ -119,6 +138,11 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         benutzen: down(plat::PAD_A),
         pause: down(plat::PAD_START),
         hupe: down(plat::PAD_Y),
+        weiter: down(plat::PAD_RIGHT) as i8 + down(plat::PAD_DOWN) as i8 - down(plat::PAD_LEFT) as i8 - down(plat::PAD_UP) as i8,
+        werkzeug: down(plat::PAD_RB) as i8 - down(plat::PAD_LB) as i8,
+        schublade: down(plat::PAD_X),
+        auf: down(plat::PAD_B),
+        aufziehen: down(plat::PAD_Y),
     }
 }
 
@@ -148,6 +172,13 @@ pub struct App2 {
     benutzen: bool,
     weiter: bool,
     hupe: bool,
+    /// (wave 5, klang) the bench: what was pressed since the last tick; the pointer's last place; the stick was pushed
+    bank: Bankeingabe,
+    bank_zeiger: (i32, i32),
+    /// the bar of the bench's buttons in the last frame (px): a click there is the button's, not the picture's
+    bank_leiste: [i32; 4],
+    links: bool,
+    knueppel: bool,
     antwort: Option<u8>,
     blick: (f64, f64),
     zoom: f64,
@@ -220,6 +251,11 @@ impl App2 {
             benutzen: false,
             weiter: false,
             hupe: false,
+            bank: Bankeingabe::default(),
+            bank_zeiger: (-1, -1),
+            bank_leiste: [0; 4],
+            links: false,
+            knueppel: false,
             antwort: None,
             blick: (0.0, 0.0),
             zoom: 0.0,
@@ -299,6 +335,11 @@ impl App2 {
             s = Spiel::neu(self.orte.clone(), self.inhalt.clone(), &n);
             welt::nachbau(&mut s.sim, &self.orte);
         }
+        // (wave 5) the workshop's bench with its customers
+        match geraete::Daten::eingebaut() {
+            Ok(d) => s.einrichten(Arc::new(d)),
+            Err(e) => panic!("{e}"),
+        }
         // (wave 5) the town's life where the whole town is
         if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte)) && !crate::flag("--ohne-leben") {
             s.beleben();
@@ -367,6 +408,11 @@ impl App2 {
 
     /// the input of the next tick from the keys held and the presses since the last
     fn eingabe(&mut self, dt: f64) -> Eingabe {
+        // (wave 5) at the bench the same keys work with the hands
+        if self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
+            return self.bankeingabe(dt);
+        }
+        self.bank = Bankeingabe::default();
         let ax = |a: bool, b: bool| (a as i32 - b as i32) as f64;
         let p = self.pad;
         let im_auto = self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ImAuto);
@@ -388,7 +434,7 @@ impl App2 {
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, hupe: self.hupe };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, hupe: self.hupe, bank: Bankeingabe::default() };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -396,6 +442,74 @@ impl App2 {
         self.hupe = false;
         self.antwort = None;
         e
+    }
+
+    /// (wave 5, klang) the input of the next tick at the bench
+    fn bankeingabe(&mut self, dt: f64) -> Eingabe {
+        let mut b = core::mem::take(&mut self.bank);
+        let ax = |a: bool, b: bool| (a as i32 - b as i32) as f64;
+        // W and S, the right stick, the right mouse button turn the device
+        let tempo = 1.3 * dt;
+        let x = ax(self.halt(plat::KC_RIGHT) && self.halt(plat::KC_SHIFT_LEFT), self.halt(plat::KC_LEFT) && self.halt(plat::KC_SHIFT_LEFT)) + self.pad.rechts.0;
+        let y = ax(self.halt(plat::KC_S), self.halt(plat::KC_W)) + self.pad.rechts.1;
+        b.drehen = [x * tempo + self.blick.0, y * tempo + self.blick.1];
+        self.blick = (0.0, 0.0);
+        self.zoom = 0.0;
+        (self.benutzen, self.weiter, self.hupe, self.antwort) = (false, false, false, None);
+        Eingabe { bank: b, ..Eingabe::default() }
+    }
+
+    /// (wave 5, klang) a key pressed at the bench -> it was one of the bench's
+    fn banktaste(&mut self, code: u32) -> bool {
+        match code {
+            plat::KC_E | plat::KC_ENTER | plat::KC_SPACE => self.bank.tun = true,
+            plat::KC_D | plat::KC_RIGHT | plat::KC_DOWN => self.bank.weiter = 1,
+            plat::KC_A | plat::KC_LEFT | plat::KC_UP => self.bank.weiter = -1,
+            plat::KC_Q => self.bank.schublade = true,
+            plat::KC_F => self.bank.aufziehen = true,
+            c if (plat::KC_1..plat::KC_1 + 5).contains(&c) => self.bank.werkzeug = Some((c - plat::KC_1) as u8),
+            _ => return false,
+        }
+        true
+    }
+
+    /// (wave 5, klang) the pointer and the pad at the bench, once a frame
+    fn bank_bild(&mut self, inp: &UiInput, h: i32, w: i32) {
+        let links = inp.btn & (1 << BTN_LEFT) != 0;
+        let neu = links && !self.links;
+        self.links = links;
+        let Some(s) = self.spiel.as_ref().filter(|s| s.am_werk()) else { return };
+        // the pointer over the picture: where it points as tangents (the vertical half is the view's)
+        let moved = (inp.x, inp.y) != self.bank_zeiger;
+        self.bank_zeiger = (inp.x, inp.y);
+        let l = self.bank_leiste;
+        let leiste = inp.x >= l[0] && inp.y >= l[1] && inp.x < l[0] + l[2] && inp.y < l[1] + l[3];
+        let drin = inp.x >= 0 && inp.y >= 0 && inp.x < w && inp.y < h && !leiste;
+        if drin && (neu || moved && self.maus.is_none() && !links) {
+            let t = physics::math::sin(0.5 * game2_core::reparatur::BLICKFELD) / physics::math::cos(0.5 * game2_core::reparatur::BLICKFELD);
+            let k = 2.0 * t / h.max(1) as f64;
+            self.bank.zeiger = Some([(inp.x as f64 - 0.5 * w as f64) * k, (0.5 * h as f64 - inp.y as f64) * k]);
+            self.bank.tun |= neu;
+        }
+        // the pad: the cross or the left stick pushed once
+        let p = self.pad;
+        let jetzt = s.werkbank.as_ref().map_or(0, |b| b.werkzeug);
+        if p.weiter != 0 {
+            self.bank.weiter = p.weiter.signum();
+        }
+        let gedrueckt = p.links.0.abs() > 0.5;
+        if gedrueckt && !self.knueppel {
+            self.bank.weiter = if p.links.0 > 0.0 { 1 } else { -1 };
+        }
+        self.knueppel = gedrueckt;
+        if p.werkzeug != 0 {
+            let n = WERKZEUGE.len() as i32;
+            self.bank.werkzeug = Some((jetzt as i32 + p.werkzeug as i32).rem_euclid(n) as u8);
+        }
+        self.bank.schublade |= p.schublade;
+        self.bank.verlassen |= p.auf;
+        self.bank.aufziehen |= p.aufziehen;
+        self.bank.tun |= p.benutzen;
     }
 
     /// (before wave 5, S33) a look at the world on the disk (`--beobachten`): a new bake is taken over, its line shown and
@@ -607,6 +721,10 @@ impl App2 {
     fn hud(&mut self, ui: &mut Ui, w: i32, h: i32) {
         let Some(s) = &self.spiel else { return };
         let m = ui.dp(16);
+        // (at the bench its own: bank_hud)
+        if s.am_werk() {
+            return;
+        }
         // the money and the pockets
         let mut links = alloc::vec![geld(s.geld())];
         for (name, n) in s.inventar() {
@@ -647,6 +765,117 @@ impl App2 {
         if self.scripted {
             let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
             App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s)), String::from(zeiger)], false);
+        }
+    }
+
+    /// (wave 5, klang) the bench: the tools and the drawers at the bottom, what is wanted, a line at the chosen part, the spare
+    /// parts' notes at their fields
+    fn bank_hud(&mut self, ui: &mut Ui, w: i32, h: i32) {
+        let Some(s) = self.spiel.as_ref() else { return };
+        let Some(b) = s.werkbank.as_ref().filter(|b| b.an) else { return };
+        let (Some(a), Some(g)) = (&b.arbeit, b.geraet()) else { return };
+        let sicht = self.szene.borrow();
+        let bank = game2_core::reparatur::bank_iso(&s.orte);
+        // a point of the bench in the picture (px)
+        let (v, fov) = (sicht.bild.ansicht, sicht.bild.fov);
+        let punkt = |p: Vec3| -> Option<(i32, i32)> {
+            let d = bank.transform_point(p) - v.eye;
+            let z = d.dot(v.forward);
+            let (sn, cs) = physics::math::sincos(0.5 * fov);
+            let k = 0.5 * h as f64 * cs / sn / z;
+            (z > 0.05).then(|| ((0.5 * w as f64 + d.dot(v.right()) * k) as i32, (0.5 * h as f64 - d.dot(v.up) * k) as i32))
+        };
+        let m = ui.dp(16);
+        let komma = |x: f64| {
+            let n = (x * 10.0 + 0.5) as i64;
+            if n % 10 == 0 { format!("{}", n / 10) } else { format!("{}{}{}", n / 10, if ui::i18n::language_code() == "de" { "," } else { "." }, n % 10) }
+        };
+        // what is wanted
+        if let Some(f) = b.gesucht().map(|f| &g.fehler[f as usize]) {
+            let z = f.zettel[0];
+            let gesucht = crate::texte::fuell(&t("Gesucht: {}"), &[t(&f.ersatz)]);
+            App2::block(ui, m, m, 0, &[gesucht, crate::texte::fuell(&t(&f.form), &[komma(z[0]), komma(z[1])])], true);
+        } else {
+            let offen: Vec<String> = a.fehler.iter().enumerate().filter(|(k, f)| a.gefunden & (1 << k) != 0 && g.fehler[**f as usize].art == Schaden::Schmutz && a.teile[g.fehler[**f as usize].teil as usize].schmutz > 0).map(|(_, f)| t(&g.fehler[*f as usize].befund)).collect();
+            App2::block(ui, m, m, 0, &[&[t(&g.name)][..], &offen[..]].concat(), true);
+        }
+        // the notes at the fields of the spare parts
+        if let Some(f) = a.faecher {
+            let x = &g.fehler[f.fehler as usize];
+            for k in 0..geraete::FAECHER {
+                let z = x.zettel[f.lage[k] as usize];
+                // (right of the part that lies there)
+                let r = (g.teile[x.teil as usize].r * g.mass).max(0.026);
+                if let Some((px, py)) = punkt(game2_core::reparatur::fach(k as u8) + Vec3::new(r + 0.005, 0.0, 0.0)) {
+                    App2::block(ui, px, py - ui.dp(19), 0, &[format!("{} · {}", komma(z[0]), komma(z[1]))], b.wahl == Wahl::Fach(k as u8));
+                }
+            }
+        }
+        // the chosen thing: its name, what one does with it, the tool
+        let teil = |i: u8| t(&g.teile[i as usize].name);
+        let mit = |i: u8| format!("[E]  {}", t(["mit der Hand", "mit dem Schraubenzieher", "mit der Pinzette", "mit der Zange", "mit dem Pinsel"][g.teile[i as usize].werkzeug as usize % 5]));
+        let zeilen: Vec<String> = match b.anweisung() {
+            Anweisung::Nichts => Vec::new(),
+            Anweisung::Heraus(i) => vec![format!("{}: {}", teil(i), t("herausnehmen")), mit(i)],
+            Anweisung::Hinein(i) => vec![format!("{}: {}", teil(i), t("einsetzen")), mit(i)],
+            Anweisung::Buersten(i) => vec![format!("{}: {}", teil(i), t("abbürsten")), format!("[E]  {}", t("mit dem Pinsel"))],
+            Anweisung::Verdeckt(k) => vec![crate::texte::fuell(&t("Darüber liegt noch: {}"), &[teil(k)])],
+            Anweisung::Fehlt(k) => vec![crate::texte::fuell(&t("Erst gehört an seinen Platz: {}"), &[teil(k)])],
+            Anweisung::Ersatz(i) => vec![teil(i), format!("[Q]  {}", t("Neues Teil aus den Schubladen"))],
+            Anweisung::Nehmen(_) => vec![format!("[E]  {}", t("Dieses Teil nehmen"))],
+            Anweisung::Aufziehen => vec![format!("[E]  {}", t("Aufziehen"))],
+        };
+        if !zeilen.is_empty() && b.tut.is_none() {
+            let wo = match b.wahl {
+                Wahl::Teil(i) => b.teil_lage(i).map(|l| l.ort),
+                Wahl::Fach(k) => Some(game2_core::reparatur::fach(k) + Vec3::new(0.02, 0.0, 0.0)),
+                _ => None,
+            };
+            match wo.and_then(punkt) {
+                // (beside it, towards the middle of the picture's width, never outside)
+                Some((x, y)) => App2::block(ui, (x + ui.dp(34)).clamp(m, w - ui.dp(330)), (y - ui.dp(26)).clamp(ui.dp(90), h - ui.dp(190)), 0, &zeilen, true),
+                None => App2::block(ui, w / 2, h - ui.dp(150), 1, &zeilen, true),
+            }
+        }
+        // the message over the buttons
+        let unten = h - m - ui.dp(40);
+        if let Some(me) = &s.meldung {
+            App2::block(ui, w / 2, unten - ui.dp(56), 1, &[meldung(&me.text, &me.werte)], false);
+        }
+        let hand = b.werkzeug;
+        drop(sicht);
+        // the tools, the drawers, getting up
+        let namen: Vec<String> = WERKZEUGE.iter().enumerate().map(|(i, n)| format!("{} {}", i + 1, t(n))).chain([format!("Q {}", t("Schubladen")), format!("F {}", t("Aufziehen")), format!("Esc {}", t("Aufstehen"))]).collect();
+        let breit: Vec<i32> = namen.iter().map(|n| text_w(n, ui.dp(15)) + ui.dp(30)).collect();
+        let ganz = breit.iter().sum::<i32>() + ui.dp(6) * (breit.len() as i32 - 1);
+        let mut x = ((w - ganz) / 2).max(ui.dp(4));
+        ui.draw_color(0xC01A_1E28);
+        self.bank_leiste = [x - ui.dp(8), unten - ui.dp(6), ganz + ui.dp(16), ui.dp(44)];
+        ui.draw_rrect(x - ui.dp(8), unten - ui.dp(6), ganz + ui.dp(16), ui.dp(44), ui.dp(8));
+        for (i, n) in namen.iter().enumerate() {
+            ui.next_rect_px(x, unten, breit[i], ui.dp(32));
+            if i == hand as usize {
+                // (the one in the hand)
+                ui.draw_color(0xFF4C_C2FF);
+                ui.draw_rrect(x, unten + ui.dp(34), breit[i], ui.dp(3), ui.dp(1));
+            }
+            if ui.button(ID_BANK + i as u32, n) & EV_ACT != 0 {
+                match i {
+                    0..=4 => self.bank.werkzeug = Some(i as u8),
+                    5 => self.bank.schublade = true,
+                    6 => self.bank.aufziehen = true,
+                    _ => self.bank.verlassen = true,
+                }
+                ui.focus(ID_VIEW);
+            }
+            x += breit[i] + ui.dp(6);
+        }
+        // (a script's run only: the bench's state, for tests/werkbank.uis; not a text of the game, not translated)
+        if self.scripted {
+            if let Some(b) = self.spiel.as_ref().and_then(|s| s.werkbank.as_ref()) {
+                let drin = b.arbeit.as_ref().map_or(0, |a| a.teile.iter().filter(|t| t.wo == game2_core::reparatur::Wo::Drin).count());
+                App2::block(ui, w - m, m, 2, &[format!("Werkbank: {} Teile drin, {}", drin, if b.lauf.is_some() { "läuft" } else if b.tut.is_some() { "beschäftigt" } else { "bereit" })], false);
+            }
         }
     }
 
@@ -826,6 +1055,16 @@ impl App for App2 {
                     if !self.tasten.contains(&code) {
                         self.tasten.push(code);
                     }
+                    // (wave 5) at the bench: its keys, Esc gets up
+                    if self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
+                        if code == plat::KC_ESCAPE && !k.repeat {
+                            self.bank.verlassen = true;
+                            self.esc = self.ver;
+                        } else {
+                            self.banktaste(code);
+                        }
+                        continue;
+                    }
                     if !k.repeat {
                         match code {
                             plat::KC_ESCAPE => {
@@ -869,6 +1108,9 @@ impl App for App2 {
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
         self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
+        if self.zustand == Zustand::Spielen {
+            self.bank_bild(&inp, h, w);
+        }
         if self.pad.pause && self.zustand != Zustand::Start {
             self.pause_umschalten();
         }
@@ -930,6 +1172,7 @@ impl App for App2 {
             Zustand::Start => self.menu_start(ui, w, h),
             Zustand::Spielen => {
                 self.hud(ui, w, h);
+                self.bank_hud(ui, w, h);
                 self.gespraech(ui, w, h);
             }
             Zustand::Pause => {
@@ -984,13 +1227,24 @@ impl App for App2 {
                 self.zustand = Zustand::Spielen;
                 ui.focus(ID_VIEW);
             }
+            CMD_AUFTRAG if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Ok(fx) = game::story::Effects::parse("start taschenuhr; give taschenuhr") {
+                        let _ = s.story.apply(&fx);
+                    }
+                }
+            }
             CMD_ZEIT if self.scripted => {
                 self.zeit = if self.zeit == Tageszeit::Morgen { Tageszeit::Abend } else { Tageszeit::Morgen };
             }
             UIC_ESCAPE => {
                 // (Esc: the pause, and back; not twice for one press)
                 if self.esc != self.ver {
-                    self.pause_umschalten();
+                    if self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
+                        self.bank.verlassen = true;
+                    } else {
+                        self.pause_umschalten();
+                    }
                     self.esc = self.ver;
                 }
             }

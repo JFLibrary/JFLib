@@ -35,7 +35,7 @@ pub fn ordner() -> Option<String> {
     if let Some(exe) = plat::current_exe() {
         let exe = exe.replace(['\\'], "/");
         if let Some(k) = exe.rfind('/') {
-            let viertel = ["--check", "--test", "--sums", "--bilder", "--script", "--bench"].iter().any(|f| crate::flag(f));
+            let viertel = ["--check", "--test", "--sums", "--bilder", "--bankbilder", "--script", "--bench"].iter().any(|f| crate::flag(f));
             if !viertel || crate::arg("--bench-teil").as_deref() == Some("stadt") {
                 kandidaten.push(format!("{}/game2-stadt", &exe[..k]));
             }
@@ -77,7 +77,6 @@ impl Welt {
     }
 
     /// (wave 5) a further model of the game by its name in content/modelle.txt; None: this world was baked without it
-    #[allow(dead_code)] // (the first model of wave 5 uses it)
     pub fn modell(&self, name: &str) -> Result<Option<Arc<gltf::Document>>, String> {
         let p = format!("{}/modelle/{name}/model.glb", self.dir);
         if plat::file_exists(&p) != 1 {

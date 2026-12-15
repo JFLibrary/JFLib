@@ -90,3 +90,136 @@ Lautstärke	Volume
 Umgebung	Surroundings
 Geräusche	Sounds
 stumm	silent
+Den Zettel lesen	Read the note
+Hand	Hand
+Schraubenzieher	Screwdriver
+Pinzette	Tweezers
+Zange	Pliers
+Pinsel	Brush
+Schubladen	Drawers
+Aufziehen	Wind
+Aufstehen	Get up
+mit der Hand	by hand
+mit dem Schraubenzieher	with the screwdriver
+mit der Pinzette	with the tweezers
+mit der Zange	with the pliers
+mit dem Pinsel	with the brush
+herausnehmen	take out
+einsetzen	put in
+abbürsten	brush off
+Neues Teil aus den Schubladen	A new part from the drawers
+Dieses Teil nehmen	Take this part
+Gesucht: {}	Wanted: {}
+Dafür braucht es: {}	This needs: {}
+Darüber liegt noch: {}	Still on top of it: {}
+Erst gehört an seinen Platz: {}	This has to go in first: {}
+Hier gehört ein neues Teil hin. Es liegt in den Schubladen.	A new part belongs here. It is in the drawers.
+Es fehlt kein neues Teil.	No new part is needed.
+So läuft es nicht an: Es ist noch nicht alles heil und an seinem Platz.	It will not run like this: not everything is whole and in its place yet.
+Alles ist heil und an seinem Platz. Jetzt aufziehen!	Everything is whole and in its place. Now wind it up!
+Dieses Teil passt nicht. Die Maße stehen auf den Zetteln.	This part does not fit. The sizes are on the notes.
+Sauber: {}	Clean: {}
+Es läuft wieder!	It runs again!
+Das Stück steht im Regal, bis es geholt wird.	The piece stands on the shelf until it is fetched.
+{} zahlt die alte Rechnung: {}.	{} pays the old bill: {}.
+Ein Kunde war da: Auf der Ladentheke liegt ein Zettel.	A customer was here: there is a note on the counter.
+{} hat das Stück geholt und zahlt beim nächsten Mal {}.	{} fetched the piece and will pay next time: {}.
+{} hat das Stück geholt und zahlt {}.	{} fetched the piece and pays {}.
+Taschenuhr	Pocket watch
+Kaminuhr	Mantel clock
+Kuckucksuhr	Cuckoo clock
+Spieluhr	Musical box
+Blechkarussell	Tin carousel
+Rückdeckel	Case back
+Schraube	Screw
+Federhausbrücke	Barrel bridge
+Räderbrücke	Train bridge
+Federhaus	Mainspring barrel
+Kleinbodenrad	Third wheel
+Unruh	Balance wheel
+Rückwand	Back panel
+Pendel	Pendulum
+Schraube am Hammer	Hammer screw
+Hintere Platine	Back plate
+Zwischenrad	Intermediate wheel
+Steigrad	Escape wheel
+Linker Blasebalg	Left bellows
+Rechter Blasebalg	Right bellows
+Draht des Vogels	Bird's wire
+Glasdeckel	Glass lid
+Kamm	Comb
+Walze	Cylinder
+Windfang	Air brake
+Seitenblech	Side panel
+Brücke	Bridge
+Blasebalg	Bellows
+Draht	Wire
+Die Zugfeder ist gebrochen.	The mainspring is broken.
+Am Kleinbodenrad sind die Zähne abgenutzt.	The teeth of the third wheel are worn.
+Öl und Staub kleben an der Unruh.	Oil and dust stick to the balance wheel.
+Der Räderbrücke fehlt eine Schraube.	The train bridge lacks a screw.
+Am Zwischenrad sind drei Zähne ausgebrochen.	Three teeth of the intermediate wheel are broken off.
+Dem Hammer fehlt seine Schraube: darum schlägt sie nicht.	The hammer lacks its screw: that is why it does not strike.
+Das Steigrad ist voll Staub und altem Öl.	The escape wheel is full of dust and old oil.
+Das Leder des rechten Blasebalgs ist gerissen: der Kuckuck ruft nur halb.	The leather of the right bellows is torn: the cuckoo calls only half.
+Der Draht, der den Vogel hebt, ist verbogen.	The wire that lifts the bird is bent.
+Am linken Blasebalg fehlt eine Schraube: er klappert.	The left bellows lacks a screw: it rattles.
+Im Kamm sind zwei Zungen gebrochen: der Melodie fehlen Töne.	Two teeth of the comb are broken: the tune lacks notes.
+Der Windfang ist verharzt: die Spieluhr schleicht.	The air brake is gummed up: the musical box crawls.
+Dem Kamm fehlt eine Schraube: er schnarrt.	The comb lacks a screw: it buzzes.
+Die Feder des Karussells ist gebrochen.	The carousel's spring is broken.
+Dem Zwischenrad fehlen Zähne: das Karussell ruckt.	The intermediate wheel lacks teeth: the carousel jerks.
+Am Seitenblech fehlt eine Schraube: es scheppert.	The side panel lacks a screw: it clatters.
+Höhe {} mm, Länge {} mm	height {} mm, length {} mm
+{} Zähne, {} mm	{} teeth, {} mm
+Gewinde {} mm, {} mm lang	thread {} mm, {} mm long
+Pfeife {} mm, Balg {} mm	pipe {} mm, bellows {} mm
+{} mm lang, {} mm stark	{} mm long, {} mm thick
+{} Zungen, {} mm	{} comb teeth, {} mm
+Frau Wendt	Mrs Wendt
+Lehrer Sommer	Mr Sommer the teacher
+Liesel	Liesel
+Der Hirschwirt	The landlord of the Stag
+Der Stationsvorsteher	The stationmaster
+Der Ratsdiener	The town hall usher
+Laufkundschaft	A passing customer
+Frau Wendt, Drogerie am Markt	Mrs Wendt, chemist's on the market
+Lehrer Sommer, Lateinschule	Mr Sommer, grammar school
+Liesel aus der Webergasse	Liesel from Webergasse
+Der Wirt vom Goldenen Hirsch	The landlord of the Golden Stag
+Ein Zettel ohne Namen	A note without a name
+Geehrter Herr Nachbar! Meine Kaminuhr bleibt alle paar Minuten stehen und ruckt dann weiter, als fehlten ihr die Zähne.	Dear neighbour! My mantel clock stops every few minutes and then jerks on, as if its teeth were missing.
+Ihr Onkel nahm immer vier Mark achtzig. Ich lasse sie holen, sobald sie wieder geht.	Your uncle always charged four marks eighty. I shall have it fetched as soon as it runs again.
+Den Auftrag annehmen.	Take the job.
+Später.	Later.
+Sehr geehrter Herr! Die Spieluhr gehörte meiner Mutter. Sie schleicht nur noch, und der Kamm schnarrt.	Dear Sir! The musical box belonged to my mother. It only crawls now, and the comb buzzes.
+Ich biete vier Mark zwanzig, bitte aber um etwas Geduld: Das Gehalt kommt am Ersten.	I offer four marks twenty, but must ask for a little patience: my salary comes on the first.
+Lieber Herr Uhrmacher! Mein Karussell dreht sich nicht mehr. Es hat laut geknackt.	Dear Mr Watchmaker! My carousel does not turn any more. There was a loud crack.
+Ich habe zwei Mark fünfzehn gespart, und Mutter gibt ein Glas Honig dazu. Reicht das?	I have saved two marks fifteen, and Mother adds a jar of honey. Is that enough?
+Das reicht. Annehmen.	That is enough. Take it.
+Werter Meister! Der Kuckuck in meiner Gaststube ruft nur noch halb, und aus dem Türchen kommt er gar nicht mehr.	Good master! The cuckoo in my taproom only half calls, and it does not come out of its little door at all.
+Die Gäste lachen schon. Sechs Mark fünfzig, wenn er wieder ordentlich ruft!	The guests are laughing already. Six marks fifty if it calls properly again!
+Dienstliche Anfrage. Meine Taschenuhr geht am Tag elf Minuten nach. Das ist für die Bahn untragbar.	Official enquiry. My pocket watch loses eleven minutes a day. For the railway that is intolerable.
+Die Kasse zahlt fünf Mark sechzig, nach Prüfung der Rechnung.	The cash office pays five marks sixty, once the bill has been checked.
+Aus dem Sitzungssaal des Rathauses: Die Uhr schlägt nicht mehr, und keiner weiß, wann die Sitzung zu Ende ist.	From the council chamber of the town hall: the clock no longer strikes, and nobody knows when the session is over.
+Der Herr Bürgermeister bewilligt sieben Mark achtzig.	The mayor grants seven marks eighty.
+Bitte nachsehen, was ihm fehlt. Ich komme wieder vorbei und zahle vier Mark.	Please see what is wrong with it. I shall come by again and pay four marks.
+Die Kaminuhr der Frau Wendt	Mrs Wendt's mantel clock
+Repariere die Kaminuhr an der Werkbank.	Repair the mantel clock at the workbench.
+Die Kaminuhr steht im Regal, bis Frau Wendt sie holen lässt.	The mantel clock stands on the shelf until Mrs Wendt has it fetched.
+Die Spieluhr des Lehrers	The teacher's musical box
+Repariere die Spieluhr an der Werkbank.	Repair the musical box at the workbench.
+Die Spieluhr steht im Regal, bis Lehrer Sommer sie holt.	The musical box stands on the shelf until Mr Sommer fetches it.
+Liesels Karussell	Liesel's carousel
+Repariere das Karussell an der Werkbank.	Repair the carousel at the workbench.
+Das Karussell steht im Regal, bis Liesel es holt.	The carousel stands on the shelf until Liesel fetches it.
+Der Kuckuck aus dem Goldenen Hirsch	The cuckoo from the Golden Stag
+Repariere die Kuckucksuhr an der Werkbank.	Repair the cuckoo clock at the workbench.
+Die Kuckucksuhr steht im Regal, bis der Wirt sie holt.	The cuckoo clock stands on the shelf until the landlord fetches it.
+Die Uhr des Stationsvorstehers	The stationmaster's watch
+Repariere die Taschenuhr an der Werkbank.	Repair the pocket watch at the workbench.
+Die Taschenuhr liegt bereit, bis der Stationsvorsteher sie holt.	The pocket watch lies ready until the stationmaster fetches it.
+Die Uhr aus dem Rathaus	The clock from the town hall
+Repariere die Uhr des Rathauses an der Werkbank.	Repair the town hall's clock at the workbench.
+Die Uhr steht im Regal, bis der Ratsdiener sie holt.	The clock stands on the shelf until the usher fetches it.
+Ein Glas Honig	A jar of honey
