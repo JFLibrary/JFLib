@@ -68,8 +68,8 @@ pub enum Fault {
     DupEntry,
     /// a WRITE: nothing stored, the connection closes instead of the answer
     CutWrite,
-    /// a WRITE: SSH_FX_FAILURE, nothing stored, and the connection closes after that answer (the
-    /// rest of a pipeline is never answered)
+    /// a WRITE: SSH_FX_FAILURE, nothing stored, and the connection ends after that answer (the
+    /// rest of a pipeline is read and never answered)
     WriteFailCut,
     /// a CLOSE: the connection closes instead of the answer
     CutClose,
@@ -374,10 +374,25 @@ fn serve(st: &Shared, s: TcpStream) {
             Some(Fault::BigPacket) => out[..4].copy_from_slice(&((proto::MAX_PACKET + 1) as u32).to_be_bytes()),
             _ => {}
         }
-        if s.write_all(&out).is_err() || st.close_after.swap(false, Ordering::SeqCst) {
+        let last = st.close_after.swap(false, Ordering::SeqCst);
+        if s.write_all(&out).is_err() {
+            return;
+        }
+        if last {
+            hang_up(&s, &mut buf);
             return;
         }
     }
+}
+
+// the connection ended behind an answer that must arrive: no more is sent, and what the client
+// still sends (the rest of its pipeline) is read and thrown away until it closes too, or sends
+// nothing for 2 s.  A socket closed with bytes unread resets the connection, and on Windows the
+// client then loses what it received and has not read yet -- the answer
+fn hang_up(s: &TcpStream, buf: &mut [u8]) {
+    let _ = s.shutdown_write();
+    s.set_timeouts(Some(2_000), Some(2_000));
+    while s.read(buf).is_ok_and(|n| n > 0) {}
 }
 
 // the answer to a request; None: the connection closes
