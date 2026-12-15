@@ -20,7 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Changed
 
-- (game 2 before wave 5, S33) Boolean operations and `Mesh::bevel` take about a fifth less time, with the same bits: a corner's coordinates come from pairs of f64 where these decide the nearest f64 (else from the exact quotient, as before), and a face that a plane does not cut is moved, not copied
+- (game 2 before wave 5, S33) Boolean operations and `geom::bevel` take about a fifth less time, with the same bits: a corner's coordinates come from pairs of f64 where these decide the nearest f64 (else from the exact quotient, as before), and a face that a plane does not cut is moved, not copied
 
 ## [0.2.2] - 2026-12-02
 

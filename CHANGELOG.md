@@ -219,7 +219,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **build:** `build_rs.py test` shows the scripts' real windows (`#!lock desktop`) without activation (`jfgui_TEST_NOACTIVATE=1`, now set for every program of the suite, the Linux ones through WSLENV) and, with `--test-monitor N` or `jfgui_SUITE_MONITOR=N` (a standing choice only the tool reads, also from the user's environment as `setx` writes it, without a new shell; the programs get it as `jfgui_TEST_MONITOR`), on `\\.\DISPLAYN` instead of the primary monitor; WSLg still places and activates the Linux windows itself
 - **modeltool:** (game 2 after wave 4) `--zellen` writes version 2 of the cell file (compact) unless `--zellformat 1`; game 2's `tools/welt.py` therefore bakes compact cells
 - **GameCAD:** (game 2 after wave 4) park trees keep their distance to special buildings
-- **geom:** (game 2 before wave 5, S33) Boolean operations and `Mesh::bevel` take about a fifth less time, with the same bits: a corner's coordinates come from pairs of f64 where these decide the nearest f64 (else from the exact quotient, as before), and a face that a plane does not cut is moved, not copied
+- **geom:** (game 2 before wave 5, S33) Boolean operations and `geom::bevel` take about a fifth less time, with the same bits: a corner's coordinates come from pairs of f64 where these decide the nearest f64 (else from the exact quotient, as before), and a face that a plane does not cut is moved, not copied
 
 ### Removed
 
