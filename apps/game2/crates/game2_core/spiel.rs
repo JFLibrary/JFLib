@@ -113,6 +113,8 @@ pub struct Eingabe {
     pub weiter: bool,
     /// the car's handbrake
     pub bremse: bool,
+    /// (wave 5, klang) the car's bulb horn pressed this tick
+    pub hupe: bool,
 }
 
 /// on foot or in the car
@@ -149,14 +151,23 @@ pub struct Meldung {
     pub bis: u64,
 }
 
-/// what the window can hear or show of a tick (sounds come with wave 5)
+/// what the window can hear or show of a tick (apps/game2/src/klang)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ereignis {
+    /// (wave 5, klang) the key turns in the shop door's lock (TuerAuf comes in the same tick)
+    Aufgeschlossen,
     TuerAuf,
     TuerZu,
     Eingestiegen,
     Ausgestiegen,
     Geld,
+    /// (wave 5, klang) the bulb horn; a quest begins, is done; a drawer of the parts, the ledger; the bench
+    Hupe,
+    AuftragNeu,
+    AuftragFertig,
+    Schublade,
+    Buch,
+    Bank(crate::reparatur::Banklaut),
 }
 
 /// the hint under the gaze
@@ -558,6 +569,9 @@ impl Spiel {
                     }
                 }
                 Modus::ImAuto => {
+                    if e.hupe {
+                        self.ereignisse.push(Ereignis::Hupe);
+                    }
                     if e.benutzen {
                         self.aussteigen();
                     } else {
@@ -643,6 +657,7 @@ impl Spiel {
             if self.story.state.inventory.count("schluessel") > 0 {
                 self.tuer.aufgeschlossen = true;
                 self.tuer.offen = true;
+                self.ereignisse.push(Ereignis::Aufgeschlossen);
                 self.ereignisse.push(Ereignis::TuerAuf);
                 self.melde("Sie schließen die Werkstatt auf.", Vec::new());
             } else {
@@ -777,6 +792,11 @@ impl Spiel {
 
     /// the first rule of benutzen.txt for this thing whose condition holds
     fn regel(&mut self, ding: &str) {
+        match ding {
+            "schubladen" => self.ereignisse.push(Ereignis::Schublade),
+            "kassenbuch" => self.ereignisse.push(Ereignis::Buch),
+            _ => {}
+        }
         let inhalt = self.inhalt.clone();
         for r in inhalt.regeln.iter().filter(|r| r.ding == ding) {
             if r.wenn.as_ref().is_some_and(|c| !c.eval(&self.story)) {
@@ -814,10 +834,12 @@ impl Spiel {
         for e in ev {
             match e {
                 StoryEvent::QuestStarted(q) => {
+                    self.ereignisse.push(Ereignis::AuftragNeu);
                     let t = self.inhalt.auftraege.get(&q).map(|d| d.title.text.clone()).unwrap_or(q);
                     self.melde("Neuer Auftrag: {}", alloc::vec![t]);
                 }
                 StoryEvent::QuestDone(q) => {
+                    self.ereignisse.push(Ereignis::AuftragFertig);
                     let t = self.inhalt.auftraege.get(&q).map(|d| d.title.text.clone()).unwrap_or(q);
                     self.melde("Auftrag erledigt: {}", alloc::vec![t]);
                 }

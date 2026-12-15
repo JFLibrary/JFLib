@@ -17,7 +17,7 @@ Der Spielstand lässt sich nicht lesen.	The saved game cannot be read.
 Die Stadt wird geladen …	Loading the town …
 Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)	No baked world: the replica of boxes (python apps/game2/tools/welt.py)
 W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause	W A S D walk, Shift run, arrows or the right mouse button: camera, E use, Esc pause
-Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen	In the car: W throttle, S brake and reverse, A D steer, Space handbrake, E get out
+Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen	In the car: W throttle, S brake and reverse, A D steer, Space handbrake, H horn, E get out
 Weiter	Go on
 {} km/h	{} km/h
 Gang {}	Gear {}
@@ -86,3 +86,7 @@ An der Werkbank gibt es gerade nichts zu tun.	There is nothing to do at the work
 Eine Zugfeder aus der Schublade „Federn“.	A mainspring from the drawer marked “Springs”.
 Schrauben, Federn, Räder und Zeiger, alles fein sortiert.	Screws, springs, wheels and hands, all neatly sorted.
 Onkel Haberlands Kassenbuch. Schulden bei der Darlehenskasse: {}.	Uncle Haberland's ledger. Debts to the loan bank: {}.
+Lautstärke	Volume
+Umgebung	Surroundings
+Geräusche	Sounds
+stumm	silent

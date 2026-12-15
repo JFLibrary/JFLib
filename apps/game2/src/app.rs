@@ -7,14 +7,15 @@
 //                 the view, the window's own cursor over the game is hidden, never captured, clipped or locked: shown
 //                 again on release, when the window loses the focus and outside the window), the wheel zooms, E uses (the hint
 //                 at the bottom says what), Esc pauses; in the car W throttle, S brake and reverse, A D steer, Space the
-//                 handbrake, E out.  A pad (ui.gamepads, the first one): the left stick walks or steers, the right stick
+//                 handbrake, H the bulb horn, E out.  A pad (ui.gamepads, the first one): the left stick walks or steers, the right stick
 //                 turns the camera, A uses or goes on in a dialog, B the handbrake, the right trigger throttle and the
-//                 left brake in the car, Start pauses
+//                 left brake in the car, Y the horn, Start pauses
 //   HUD           the money ("12,00 M"), what is in the pockets, the quest of the moment and its step, the hint, a message;
 //                 in the car the speed and the gear
 //   dialog        the line at the bottom with the speaker's name (E, Enter or Space goes on), the answers as buttons (the
 //                 keys 1 to 9 as well)
-//   pause         go on, save, load, the start menu, quit
+//   pause         go on, save, load, the volumes (wave 5: all, the town around, the noises; kept in config://klang.ini), the
+//                 start menu, quit
 //
 // The world: the baked one (welt.rs; python apps/game2/tools/welt.py) streamed around the figure or the car (the cells'
 // collision into the game's Simulation as they come, the door's cell without its leaves); without it the replica of
@@ -43,7 +44,7 @@ use game2_core::{speicher, NAME};
 use physics::Vec3;
 use ui::*;
 
-use crate::klang::{Gehoert, Klang};
+use crate::klang::{Gehoert, Klang, Rahmen};
 use crate::szene::{Bild, LebenBild, Moment, Szene, Tageszeit};
 use crate::texte::{geld, meldung, t};
 use crate::welt::Welt;
@@ -57,6 +58,8 @@ const ID_SPEICHERN: u32 = 114;
 const ID_LADEN2: u32 = 115;
 const ID_MENU: u32 = 116;
 const ID_ENDE2: u32 = 117;
+// (wave 5, klang) the volumes' sliders
+const ID_LAUT: u32 = 120;
 const ID_ANTWORT: u32 = 130;
 const ID_PANEL: u32 = 150;
 const ID_ROLL: u32 = 151;
@@ -100,6 +103,7 @@ struct PadEingabe {
     handbremse: bool,
     benutzen: bool,
     pause: bool,
+    hupe: bool,
 }
 
 fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
@@ -114,6 +118,7 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         handbremse: held(plat::PAD_B),
         benutzen: down(plat::PAD_A),
         pause: down(plat::PAD_START),
+        hupe: down(plat::PAD_Y),
     }
 }
 
@@ -142,6 +147,7 @@ pub struct App2 {
     /// presses since the last tick
     benutzen: bool,
     weiter: bool,
+    hupe: bool,
     antwort: Option<u8>,
     blick: (f64, f64),
     zoom: f64,
@@ -164,6 +170,8 @@ pub struct App2 {
     zeit: Tageszeit,
     scripted: bool,
     datei: &'static str,
+    /// (wave 5, klang) where the volumes are kept
+    klangdatei: &'static str,
     hinweis_menu: String,
     shown: Zustand,
     /// the frame in which a key Esc toggled the pause (the same Esc may come again as UIC_ESCAPE)
@@ -211,6 +219,7 @@ impl App2 {
             tasten: Vec::new(),
             benutzen: false,
             weiter: false,
+            hupe: false,
             antwort: None,
             blick: (0.0, 0.0),
             zoom: 0.0,
@@ -230,6 +239,7 @@ impl App2 {
             zeit,
             scripted,
             datei: if scripted { "mem://game2/spielstand.sav" } else { "data://spielstand.sav" },
+            klangdatei: if scripted { "mem://game2/klang.ini" } else { "config://klang.ini" },
             hinweis_menu,
             shown: Zustand::Spielen,
             esc: u32::MAX,
@@ -245,6 +255,9 @@ impl App2 {
             }
         }
         a.szene.borrow_mut().bild.zeit = zeit;
+        if let Some(b) = plat::read_file(a.klangdatei) {
+            a.klang.einstellen(&String::from_utf8_lossy(&b));
+        }
         a
     }
 
@@ -375,11 +388,12 @@ impl App2 {
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, hupe: self.hupe };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
         self.weiter = false;
+        self.hupe = false;
         self.antwort = None;
         e
     }
@@ -480,25 +494,54 @@ impl App2 {
         ui.button(id, label) & EV_ACT != 0
     }
 
+    /// (wave 5, klang) a button of a menu, heard when it is pressed
+    fn menueknopf(&mut self, ui: &mut Ui, id: u32, label: &str) -> bool {
+        let j = App2::knopf(ui, id, label);
+        if j {
+            self.klang.klick();
+        }
+        j
+    }
+
+    /// (wave 5, klang) the volumes: all, the town around, the noises; heard at once, kept when let go
+    fn lautstaerken(&mut self, ui: &mut Ui) {
+        let mut v = self.klang.vol;
+        let mut fest = false;
+        for (k, (name, x)) in [("Lautstärke", &mut v.gesamt), ("Umgebung", &mut v.umgebung), ("Geräusche", &mut v.geraeusche)].into_iter().enumerate() {
+            let wert = if *x == 0 { t("stumm") } else { format!("{} %", *x) };
+            ui.text(TS_CAPTION, &format!("{}: {}", t(name), wert));
+            ui.next_size(-1, 0);
+            fest |= ui.slider(ID_LAUT + k as u32, x, &Range::new(0, 100, 5, 0)) & EV_COMMIT != 0;
+        }
+        if v != self.klang.vol {
+            self.klang.vol = v;
+            fest = true;
+        }
+        if fest {
+            self.klang.klick();
+            plat::write_file(self.klangdatei, self.klang.einstellungen().as_bytes());
+        }
+    }
+
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
         App2::panel(ui, w, h, 440, 370);
         ui.heading(1, TS_TITLE, &t(NAME));
         ui.text(TS_BODY | TX_WRAP, &t("Eine Kleinstadt im Sommer 1912"));
         ui.spacer(8);
-        if App2::knopf(ui, ID_NEU, &t("Neues Spiel")) {
+        if self.menueknopf(ui, ID_NEU, &t("Neues Spiel")) {
             self.neues_spiel();
             ui.focus(ID_VIEW);
         }
-        if App2::knopf(ui, ID_LADEN, &t("Spiel laden")) {
+        if self.menueknopf(ui, ID_LADEN, &t("Spiel laden")) {
             self.laden();
             ui.focus(ID_VIEW);
         }
-        if App2::knopf(ui, ID_ENDE, &t("Beenden")) {
+        if self.menueknopf(ui, ID_ENDE, &t("Beenden")) {
             ui.quit();
         }
         ui.spacer(6);
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause"));
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen"));
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen"));
         if !self.hinweis_menu.is_empty() {
             ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
         }
@@ -506,27 +549,30 @@ impl App2 {
     }
 
     fn menu_pause(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        App2::panel(ui, w, h, 360, 380);
+        App2::panel(ui, w, h, 360, 520);
         ui.heading(1, TS_TITLE, &t("Pause"));
         ui.spacer(6);
-        if App2::knopf(ui, ID_WEITER, &t("Weiterspielen")) {
+        if self.menueknopf(ui, ID_WEITER, &t("Weiterspielen")) {
             self.zustand = Zustand::Spielen;
             ui.focus(ID_VIEW);
         }
-        if App2::knopf(ui, ID_SPEICHERN, &t("Speichern")) {
+        if self.menueknopf(ui, ID_SPEICHERN, &t("Speichern")) {
             self.speichern();
         }
-        if App2::knopf(ui, ID_LADEN2, &t("Laden")) {
+        if self.menueknopf(ui, ID_LADEN2, &t("Laden")) {
             self.laden();
             if self.zustand == Zustand::Spielen {
                 ui.focus(ID_VIEW);
             }
         }
-        if App2::knopf(ui, ID_MENU, &t("Hauptmenü")) {
+        ui.spacer(4);
+        self.lautstaerken(ui);
+        ui.spacer(4);
+        if self.menueknopf(ui, ID_MENU, &t("Hauptmenü")) {
             self.spiel = None;
             self.zustand = Zustand::Start;
         }
-        if App2::knopf(ui, ID_ENDE2, &t("Beenden")) {
+        if self.menueknopf(ui, ID_ENDE2, &t("Beenden")) {
             ui.quit();
         }
         if !self.hinweis_menu.is_empty() {
@@ -791,6 +837,7 @@ impl App for App2 {
                                 if zeile { self.weiter = true } else { self.benutzen = true }
                             }
                             plat::KC_ENTER | plat::KC_SPACE => self.weiter = true,
+                            plat::KC_H => self.hupe = true,
                             c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => self.antwort = Some((c - plat::KC_1) as u8),
                             _ => {}
                         }
@@ -821,6 +868,7 @@ impl App for App2 {
             let zeile = self.spiel.as_ref().and_then(|s| s.gespraech.as_ref()).is_some_and(|g| matches!(g.anzeige, Anzeige::Zeile { .. }));
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
+        self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
         if self.pad.pause && self.zustand != Zustand::Start {
             self.pause_umschalten();
         }
@@ -871,7 +919,8 @@ impl App for App2 {
         }
         // (wave 5) what there is to hear, from where the picture is seen
         let ohr = self.szene.borrow().bild.ansicht;
-        self.klang.bild(self.spiel.as_ref(), self.zustand == Zustand::Spielen, &ohr, dt, &mut self.gehoert);
+        let r = Rahmen { laeuft: self.zustand == Zustand::Spielen && aktiv, abend: self.zeit == Tageszeit::Abend, ohr, gang: (self.gang.phase, self.gang.tempo) };
+        self.klang.bild(self.spiel.as_ref(), &r, dt, &mut self.gehoert);
         ui.timer(TIMER_FRAME, 1);
         // ((S33) what --beobachten says; not a text of the game, not translated)
         if !self.zeile.0.is_empty() && now_us < self.zeile.1 {
