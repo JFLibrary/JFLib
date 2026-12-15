@@ -45,6 +45,7 @@ Vom Nutzer am 05.12.2026:
 | S33 | (15.12.2026, nach der Runde der Detailstufen) **Vor Welle 5 wird das Backen der Stadt schneller**: nur geänderte Zellen werden neu gebacken, mehrere zugleich, und das laufende Spiel tauscht eine neu gebackene Zelle ohne Neustart aus. Die gebackenen Bytes bleiben dabei dieselben. |
 | S34 | (15.12.2026, vor Welle 5, Teil 2) **Der Umriss der Geschichte** in sechs Kapiteln, wie unter [Geschichte](#die-geschichte-in-kapiteln-s34) beschrieben; zwei bis drei Stunden Spielzeit; keine Musik, nur die Klänge der Stadt. |
 | S35 | (15.12.2026, nach dem ersten Spielen der ganzen Stadt) Die Stadt wird **erst beim Start eines Spiels geladen**, hinter einem Ladebildschirm; die Figur **springt**. Speicher und GPU-Last sind für dieses Bild viel zu hoch: **Das Laden und Zeichnen der Welt wird grundlegend neu gebaut**, nicht nachgebessert, zusammen mit einem ruhigen Bild (kein Flimmern) und Straßen, deren Pflaster der Richtung der Straße folgt. Diese Grundlagenrunde kommt vor Teil 2 von Welle 5. |
+| S36 | (15.12.2026, ändert S20) **Die Sicht folgt der Maus.** Das Spiel fängt den Zeiger, solange gespielt wird; in jedem Menü, im Gespräch und an der Werkbank ist er frei. Esc und ein Wechsel des Fensters geben ihn sofort frei, das Spiel macht dann Pause. Wie schnell die Sicht folgt, steht im Pausenmenü. Läufe der Tests fangen nie den echten Zeiger. |
 
 ## Inhalt
 
@@ -2584,7 +2585,7 @@ Der Nutzer ist durch die ganze Stadt gelaufen und gefahren. Seine zehn Punkte, w
 | 5 | Pflaster nicht in Richtung der Straße | Alle Böden sind auf die Achsen der Welt gelegt | Grundlagenrunde (die Stadt wird dafür neu gebacken) |
 | 6 | Das Auto kippt, Lenken bremst zu stark | Nicht die Kurve, sondern Bordsteine: 8 cm Federweg übrig, der Schwerpunkt 77 cm hoch. Und voller Einschlag bei jedem Tempo: die Vorderräder stellten sich quer | **behoben**: 25 cm Federweg, Schwerpunkt 52 cm, Einschlag nach Tempo (`--test auto`) |
 | 7 | Ladebildschirm, zu früh gestartet fällt man | wie 1 | **gebaut** (neues Spiel, Spiel laden) |
-| 8 | Die Sicht soll der Maus folgen | S20 hat das Einfangen des Zeigers ausgeschlossen | eine Frage an den Nutzer |
+| 8 | Die Sicht soll der Maus folgen | S20 hat das Einfangen des Zeigers ausgeschlossen | **gebaut** (S36, vom Nutzer erlaubt); das Bild dreht sich sofort mit, nicht erst mit dem nächsten Takt |
 | 9 | Die Welt lädt schon im Menü | das Bild hinter dem Menü | **behoben**: das Menü lädt nichts |
 | 10 | Springen | fehlte | **gebaut**: Leertaste, 55 cm hoch, eine eigene Pose (Prüfung der Bewegung ohne Befund) |
 

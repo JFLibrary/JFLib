@@ -335,6 +335,9 @@ pub struct Moment {
     pub raeder: [Iso; 4],
     pub lenkrad: f64,
     pub tuer: f64,
+    /// (S36) what the camera turns about and its arm: the window turns the view with the mouse between two ticks
+    pub ziel: Vec3,
+    pub arm: f64,
     /// (wave 5) the field of view: the bench has its own
     pub feld: f64,
     /// (wave 5) the camera is over the bench: the figure behind it is not in the picture
@@ -356,7 +359,7 @@ impl Moment {
                 }
             }
         }
-        Moment { figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf, feld: s.blickfeld(FELD), am_werk: s.werkbank.as_ref().is_some_and(|b| b.blende > 0.25) }
+        Moment { ziel: s.kamera.target, arm: s.kamera_abstand, figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf, feld: s.blickfeld(FELD), am_werk: s.werkbank.as_ref().is_some_and(|b| b.blende > 0.25) }
     }
 }
 

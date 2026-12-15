@@ -4,10 +4,11 @@
 //   loading       after a click on either: the town around the figure is read and put on the GPU behind a screen with a bar;
 //                 the game begins when all of it is there
 //   playing       the game ticks at 60 Hz from the clock (game2_core); W A S D walk along the camera's ground direction, Shift
-//                 runs, the arrow keys or the right mouse button held turn the camera over the shoulder (game2_core's
-//                 kamera.rs; never a pointer lock: the pointer stays free in every run; S20: while the right button turns
-//                 the view, the window's own cursor over the game is hidden, never captured, clipped or locked: shown
-//                 again on release, when the window loses the focus and outside the window), the wheel zooms, E uses (the hint
+//                 runs, the mouse or the arrow keys turn the camera over the shoulder (game2_core's kamera.rs; S36: the
+//                 pointer is the game's while it plays (ui.pointer_lock) and free in every menu, in a dialog, at the bench;
+//                 Esc and the window losing the focus let it go and pause the game; a script's run only plays the lock, the
+//                 system's pointer is never touched; where the platform cannot lock it the right button held turns the
+//                 view), the wheel zooms, E uses (the hint
 //                 at the bottom says what), Esc pauses; in the car W throttle, S brake and reverse, A D steer, Space the
 //                 handbrake, H the bulb horn, E out.  A pad (ui.gamepads, the first one): the left stick walks or steers, the right stick
 //                 turns the camera, A uses or goes on in a dialog, B the handbrake, the right trigger throttle and the
@@ -73,6 +74,7 @@ const ID_ENDE2: u32 = 117;
 const ID_BALKEN: u32 = 118;
 // (wave 5, klang) the volumes' sliders
 const ID_LAUT: u32 = 120;
+const ID_MAUS: u32 = 124;
 // (wave 5, klang) the bench: the tools, the drawers, getting up
 const ID_BANK: u32 = 160;
 const ID_ANTWORT: u32 = 130;
@@ -94,6 +96,8 @@ const DESC: AppDesc = AppDesc { title: NAME, flags: AF_RESIZABLE | AF_GPU_3D | A
 /// the camera's turn with the arrow keys (rad/s) and the mouse (rad per pixel)
 const DREH_TASTEN: f64 = 1.8;
 const DREH_MAUS: f64 = 0.005;
+/// (S36) the caught mouse: rad per count of its own (800 counts an inch: 100 degrees), times the player's setting in percent
+const DREH_ZAEHLER: f64 = 0.0022;
 /// the pad: the right stick's turn at full deflection (rad/s; the deflection squared, so small moves aim finely), the
 /// sticks' dead zone
 const DREH_PAD: f64 = 2.8;
@@ -198,6 +202,14 @@ pub struct App2 {
     zoom: f64,
     /// the right button's last pointer place while it is held
     maus: Option<(i32, i32)>,
+    /// (S36) the game holds the pointer (it asked for it and did not let it go); the platform has no such thing; the mouse's
+    /// speed in percent and where it is kept
+    gefangen: bool,
+    ohne_fang: bool,
+    /// what else turned the view in the last tick (yaw, pitch)
+    kam_rest: [f64; 2],
+    maus_tempo: i32,
+    mausdatei: &'static str,
     /// the pointer over the view (the last place the view reported; a script's line asks the cursor shown there)
     zeiger: (i32, i32),
     /// the first pad this frame
@@ -279,6 +291,11 @@ impl App2 {
             blick: (0.0, 0.0),
             zoom: 0.0,
             maus: None,
+            gefangen: false,
+            ohne_fang: false,
+            kam_rest: [0.0; 2],
+            maus_tempo: 100,
+            mausdatei: if scripted { "mem://game2/maus.ini" } else { "config://maus.ini" },
             zeiger: (0, 0),
             pad: PadEingabe::default(),
             akku: 0.0,
@@ -313,6 +330,9 @@ impl App2 {
             }
         }
         a.szene.borrow_mut().bild.zeit = zeit;
+        if let Some(n) = plat::read_file(a.mausdatei).and_then(|b| String::from_utf8_lossy(&b).trim().strip_prefix("tempo=").and_then(|n| n.parse::<i32>().ok())) {
+            a.maus_tempo = n.clamp(10, 400);
+        }
         if let Some(b) = plat::read_file(a.klangdatei) {
             a.klang.einstellen(&String::from_utf8_lossy(&b));
         }
@@ -665,6 +685,59 @@ impl App2 {
         bild.setzen(s, &a, &b, k, self.gang, &self.leute_gang);
         bild.zeit = self.zeit;
         bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
+        // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
+        // already; not at the bench and on the way there, its camera is its own)
+        if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() {
+            let mut kam = s.kamera;
+            kam.yaw -= self.kam_rest[0] * (1.0 - k);
+            kam.pitch -= self.kam_rest[1] * (1.0 - k);
+            kam.look(self.blick.0, self.blick.1);
+            let (forward, _, up) = game::camera::basis(kam.yaw, kam.pitch);
+            bild.ansicht = game::View { eye: a.ziel.lerp(b.ziel, k) - forward * (a.arm + (b.arm - a.arm) * k), forward, up };
+        }
+    }
+
+    /// (S36) the pointer is the game's while it plays, so that the view follows the mouse: caught when the game runs in the
+    /// window in front, free in every menu, in a dialog, at the bench.  The platform lets it go by itself with Esc and with the
+    /// window losing the focus: then the game pauses.  A script's run plays the lock (lib/ui, headless) and never touches the
+    /// system's pointer; one with a real window catches nothing
+    fn fangen(&mut self, ui: &mut Ui, aktiv: bool) {
+        let frei = self.ohne_fang || self.scripted && !ui.headless();
+        let will = !frei && aktiv && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
+        if !will {
+            if self.gefangen {
+                self.gefangen = false;
+                ui.pointer_lock(false);
+                // (the window is no longer in front: the game waits)
+                if !aktiv && self.zustand == Zustand::Spielen {
+                    self.zustand = Zustand::Pause;
+                }
+            }
+            return;
+        }
+        if !self.gefangen {
+            match ui.pointer_lock(true) {
+                PointerLock::Unsupported | PointerLock::Refused => self.ohne_fang = true,
+                _ => self.gefangen = true,
+            }
+            return;
+        }
+        match ui.pointer_lock_state() {
+            PointerLock::Locked => {
+                let (dx, dy) = ui.pointer_motion();
+                let k = DREH_ZAEHLER * self.maus_tempo as f64 / 100.0;
+                self.blick.0 += dx * k;
+                self.blick.1 += dy * k;
+            }
+            PointerLock::Pending => {}
+            // (Esc, or the window went away from the front)
+            _ => {
+                self.gefangen = false;
+                self.esc = self.ver;
+                self.zustand = Zustand::Pause;
+                self.hinweis_menu.clear();
+            }
+        }
     }
 
     /// (scripts) the figure at a place, the camera at a point
@@ -716,6 +789,18 @@ impl App2 {
         j
     }
 
+    /// (S36) how fast the view follows the mouse, kept when it changes
+    fn maustempo(&mut self, ui: &mut Ui) {
+        ui.text(TS_CAPTION, &format!("{}: {} %", t("Maus"), self.maus_tempo));
+        ui.next_size(-1, 0);
+        let mut v = self.maus_tempo;
+        ui.slider(ID_MAUS, &mut v, &Range::new(10, 400, 10, 0));
+        if v != self.maus_tempo {
+            self.maus_tempo = v;
+            plat::write_file(self.mausdatei, format!("tempo={v}\n").as_bytes());
+        }
+    }
+
     /// (wave 5, klang) the volumes: all, the town around, the noises; heard at once, kept when let go
     fn lautstaerken(&mut self, ui: &mut Ui) {
         let mut v = self.klang.vol;
@@ -751,7 +836,7 @@ impl App2 {
             ui.quit();
         }
         ui.spacer(6);
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Leertaste springen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause"));
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Leertaste springen, Maus oder Pfeile: umsehen, E benutzen, Esc Pause"));
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen"));
         if !self.hinweis_menu.is_empty() {
             ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
@@ -760,7 +845,7 @@ impl App2 {
     }
 
     fn menu_pause(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        App2::panel(ui, w, h, 360, 520);
+        App2::panel(ui, w, h, 360, 580);
         ui.heading(1, TS_TITLE, &t("Pause"));
         ui.spacer(6);
         if self.menueknopf(ui, ID_WEITER, &t("Weiterspielen")) {
@@ -774,6 +859,7 @@ impl App2 {
             self.laden();
         }
         ui.spacer(4);
+        self.maustempo(ui);
         self.lautstaerken(ui);
         ui.spacer(4);
         if self.menueknopf(ui, ID_MENU, &t("Hauptmenü")) {
@@ -857,7 +943,7 @@ impl App2 {
         // (a script's run only: where the camera looks and whether the pointer is hidden there, for tests/kamera.uis; not a
         // text of the game, not translated)
         if self.scripted {
-            let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
+            let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE || self.gefangen { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
             App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s)), String::from(zeiger)], false);
         }
     }
@@ -1149,7 +1235,7 @@ impl App for App2 {
         // while the game plays and the window is the active one; on release (and when the window loses the focus, which
         // releases the buttons) it shows again.  Never captured, clipped or locked
         let aktiv = ui.headless() || plat::window_state() & plat::WST_ACTIVE != 0;
-        if self.maus.is_some() && aktiv && self.zustand == Zustand::Spielen {
+        if (self.maus.is_some() || self.gefangen) && aktiv && self.zustand == Zustand::Spielen {
             ui.cursor_next(CUR_NONE);
         }
         // ((2026-12-15) the start menu shows no town: nothing of it is loaded before a game begins)
@@ -1204,8 +1290,13 @@ impl App for App2 {
         } else {
             self.tasten.clear();
         }
-        // the mouse: the right button held turns the camera (no pointer lock), the wheel zooms
-        if inp.btn & (1 << BTN_RIGHT) != 0 {
+        // the mouse: caught, it turns the view (S36); where the platform cannot catch it and at the bench the right button held
+        // turns it; the wheel zooms
+        // (once a frame, not in the further passes of its layout)
+        if dt > 0.0 {
+            self.fangen(ui, aktiv);
+        }
+        if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen {
             if let Some((x0, y0)) = self.maus {
                 self.blick.0 += (inp.x - x0) as f64 * DREH_MAUS;
                 self.blick.1 += (inp.y - y0) as f64 * DREH_MAUS;
@@ -1232,7 +1323,7 @@ impl App for App2 {
         }
         self.springen |= self.zustand == Zustand::Spielen && self.pad.springen;
         self.schauen(now_us);
-        if self.zustand == Zustand::Laden {
+        if self.zustand == Zustand::Laden && dt > 0.0 {
             self.laden_bild(now_us);
         }
         // the game: cells around it, then its ticks from the clock (none while the cells around it are not in)
@@ -1246,9 +1337,15 @@ impl App for App2 {
                 self.akku += dt;
                 let mut n = 0;
                 while self.akku >= DT && n < 8 {
+                    let maus = self.blick;
                     let e = self.eingabe(DT);
                     if let Some(s) = self.spiel.as_mut() {
+                        // ((S36) what turns the view besides the mouse (the keys, the pad, the swing back behind the car, the tram in
+                        // a curve) comes with the tick: the picture takes it between two ticks like every movement)
+                        let mut soll = s.kamera;
                         s.tick(&e);
+                        soll.look(maus.0, maus.1);
+                        self.kam_rest = [game::camera::wrap_angle(s.kamera.yaw - soll.yaw), s.kamera.pitch - soll.pitch];
                         self.vorher = self.jetzt;
                         self.jetzt = Some(Moment::von(s));
                         self.leben.swap(0, 1);

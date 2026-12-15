@@ -1,33 +1,21 @@
 #!timeout 600
-# game2's window headless: the camera over the shoulder (S14; game2_core kamera.rs).  Only synthetic input of the script (the
-# right button and the pad's stick as the script's own events), never the system's mouse or a pad, never a pointer lock.  A
-# script's run shows a line "Kamera: ..." (src/app.rs, kamera_lage): behind the figure, turned right or left, near; in the car
-# behind it or free.  The right button held and dragged turns the view, the figure does not turn while it stands; let go, the
-# view stays (turned 150 degrees from the coachman to the open square); W turns the figure into the view; the pad's right stick turns it too; in the car the view held stays, let go it
-# swings back behind the car.  (S20) While the right button is held the pointer is hidden as the window's own cursor over the
-# game (the line "Zeiger: ..." asks ui.cursor_at where the pointer is), shown again outside the window and on release; never captured or locked.
+# game2's window headless: the camera over the shoulder (S14; game2_core kamera.rs) and the mouse that turns it (S36).  Only
+# synthetic input of the script, never the system's mouse or a pad: a headless run only plays the pointer lock (lib/ui; `motion DX
+# DY` is the locked pointer's own movement), the system's pointer is never caught.  A script's run shows a line "Kamera: ..."
+# (src/app.rs, kamera_lage): behind the figure, turned right or left; in the car behind it or free; and "Zeiger: ..." (hidden
+# while the game holds it).  The mouse turns the view, the figure does not turn while it stands, the view stays where it was
+# left; W turns the figure into the view; the pad's right stick turns it too; Esc lets the pointer go and pauses, going on takes
+# it again; in a dialog it is free; in the car the view swings back behind it some time after the last movement.
 click "Neues Spiel"
 wait 3000
 cmd 10
 wait 300
 expect text:"Kamera: hinter der Figur" exists
-move 400,360
-expect text:"Zeiger: sichtbar" exists
-down 400,360 r
-move 600,360
-move 800,360
-wait 100
 expect text:"Zeiger: verborgen" exists
-move 1400,360
-wait 100
-expect text:"Zeiger: sichtbar" exists
-move 920,360
-wait 100
-expect text:"Zeiger: verborgen" exists
-up 920,360 r
-wait 300
+motion 600 0
+motion 580 0
+wait 200
 expect text:"Kamera: rechts" exists
-expect text:"Zeiger: sichtbar" exists
 wait 2000
 expect text:"Kamera: rechts" exists
 keydown w code 26
@@ -36,26 +24,47 @@ keyup w code 26
 wait 300
 expect text:"Kamera: hinter der Figur" exists
 shot build/game2_kamera_schulter.png
+# Esc: the pointer free, the game pauses; the mouse's speed is a slider there; going on takes the pointer again
+key esc
+wait 100
+expect "Weiterspielen" exists
+expect text:"Maus: 100 %" exists
+motion 900 0
+click "Weiterspielen"
+wait 300
+expect "Weiterspielen" missing
+expect text:"Zeiger: verborgen" exists
+expect text:"Kamera: hinter der Figur" exists
+# the pad's stick
 pad connect 0 xbox
 pad axis 0 rx -1.0
 wait 500
 pad axis 0 rx 0
 wait 300
 expect text:"Kamera: links" exists
+# a dialog: free for its answers
+cmd 10
+wait 600
+key e
+wait 300
+expect text:"Kutscher Lindner" exists
+move 400,300
+wait 100
+expect text:"Zeiger: sichtbar" exists
+key e
+wait 300
+click "3. Heute nicht."
+wait 300
+expect text:"Zeiger: verborgen" exists
+# the car
 cmd 12
 wait 600
 key e
 wait 2500
 expect text:"Kamera: hinter dem Wagen" exists
-move 640,360
-down 640,360 r
-move 760,360
-wait 2000
-expect text:"Kamera: frei" exists
-expect text:"Zeiger: verborgen" exists
-up 760,360 r
+motion 280 0
 wait 100
-expect text:"Zeiger: sichtbar" exists
+expect text:"Kamera: frei" exists
 wait 3500
 expect text:"Kamera: hinter dem Wagen" exists
 expect_nowarn
