@@ -176,6 +176,14 @@ fn gier_iso(p: [f64; 2], gier: f64) -> Iso {
     Iso::new(Vec3::new(p[0], FAHRBAHN, p[1]), Quat::from_axis_angle(Vec3::Y, gier + core::f64::consts::PI))
 }
 
+/// how soon a tram at v can have gone so far: it pulls up to its highest speed (and stops nowhere)
+fn bahn_zeit(weg: f64, v: f64) -> f64 {
+    let (a, hoch) = (0.85, 7.0);
+    let v = v.min(hoch);
+    let bis_hoch = (hoch * hoch - v * v) / (2.0 * a);
+    if weg < bis_hoch { (sqrt(v * v + 2.0 * a * weg) - v) / a } else { (hoch - v) / a + (weg - bis_hoch) / hoch }
+}
+
 /// how long a swing is that goes so far aside
 fn schwung(quer: f64) -> f64 {
     (AUSSCHEREN * quer.abs()).max(SCHWUNG_MIN)
@@ -630,9 +638,8 @@ impl Verkehr {
                 }
                 let bis = if b.r > 0.0 { a - b.s } else { b.s - e };
                 if bis > 0.0 {
-                    // (one that stands may set off: it takes a moment)
-                    let zeit = if b.v < 0.2 { 2.5 + sqrt(2.0 * bis / 0.5) } else { bis / b.v.max(2.5) };
-                    if zeit < self.dauer(k, weit, g[1]) + 3.5 {
+                    // (it may speed up all the way: one that has just left its stop comes much sooner than its speed says now)
+                    if bahn_zeit(bis, b.v) < self.dauer(k, weit, g[1]) + 3.0 {
                         return false;
                     }
                 }
@@ -732,6 +739,9 @@ impl Verkehr {
                 continue;
             }
             let person = matches!(h.art, Art::Figur | Art::Passant);
+            // (a tram that stands close at its side while it is on the junction: it has the permission, and after a while it goes on
+            // past it with less air, else both would wait for each other)
+            let breit = if h.art == Art::Bahn && f.gewartet > 8 * TAKTE && matches!(f.route[f.i], Stueck::Weg(_)) { 0.5 * w.halb } else { w.halb + SEITLICH };
             // along its way ahead, from its nose on; a person also where it will be in a moment
             // (not the tram: who has the permission over the rails goes on over them)
             for t in if person { &[0.0, 0.7, 1.4][..] } else if h.art == Art::Bahn { &[0.0][..] } else { &[0.0, 0.8][..] } {
@@ -740,7 +750,7 @@ impl Verkehr {
                 while s < w.vorn + weit {
                     let nah = |s: f64| {
                         let p = f.punkt(n, s);
-                        g.abstand(Vec3::new(p[0], h.ort.y, p[1])) < w.halb + SEITLICH
+                        g.abstand(Vec3::new(p[0], h.ort.y, p[1])) < breit
                     };
                     if nah(s) {
                         // (where exactly between this step and the last one)
