@@ -591,7 +591,8 @@ fn beweglichkeit() {
   // in der Achsel und der Flanke schiebt sich das Fell des Beins beim Zurückschwingen unter das des Rumpfs, wie eine Hautfalte
   model.motion_allow(["schulter_*", "unterarm_*", "keule_*", "schenkel_*", "rumpf", "brust", "becken"], "self", 0.30)
   model.motion_allow(["roehre_*", "fessel_*", "hroehre_*", "hfessel_*"], "self", 0.02)
-  // die Flanke geht ein wenig mit der Keule; einzelne Kanten an der Achsel und über der Vorderfußwurzel dehnen sich um die Hälfte
+  // die Flanke geht ein wenig mit der Keule; einzelne Kanten über der Vorderfußwurzel dehnen sich um die Hälfte, eine in der
+  // Achsel auf gut das Doppelte (gemessen 215 %)
   model.motion_allow("rumpf", "drift", 0.026)
   model.motion_allow(["unterarm_*", "schulter_*", "rumpf", "keule_*"], "stretch", 1.2)
   // die Brust ist ein kurzer dicker Teil des Rumpfs: sie nickt um Bruchteile eines Grads
