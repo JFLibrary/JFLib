@@ -127,6 +127,8 @@ fn skelett(m) {
 
 // ================================================================== Hüllen aus Ringen
 
+let _merk = {}
+
 /// wie fein eine Hülle wird: [Punkte je Ring, Stufen der Unterteilung] in der Stufe d
 fn _fein(d, n = 12) { return d == 0 ? [n, 1] : (d == 1 ? [n, 0] : [6, 0]) }
 
@@ -167,6 +169,8 @@ fn vorn(c3, x, y, r = 0.012) {
 
 /// ein Blatt Stoff auf der Vorderseite: Reihen [{y, x0, x1}] von unten nach oben, nk + 1 Punkte je Reihe, `vor` Meter davor
 fn blatt(c3, reihen, vor, dick, nk = 4) {
+  // (in den groben Stufen liegen die gezeichneten Flächen bis 8 mm vor der glatten: so viel mehr Abstand)
+  if _merk.get("grob", false) { vor += 0.008 }
   let rows = []
   for q in reihen {
     let row = []
@@ -181,7 +185,6 @@ fn blatt(c3, reihen, vor, dick, nk = 4) {
 
 // ================================================================== der Kopf und die Hände der Stilprobe
 
-let _merk = {}
 fn _einmal(n, f) {
   if _merk.get(n, nil) == nil { _merk[n] = f() }
   return _merk[n]
@@ -262,7 +265,10 @@ fn _faust(d) {
 // ================================================================== ein Mensch
 
 /// ein neuer Mensch: {m: Maße, d: Stufe, teile, regeln: was womit bewegt wird}
-fn neu(m, d) { return {m: m, d: d, teile: [], l: d == 0 ? 1 : 0, rumpf: nil, rock: nil} }
+fn neu(m, d) {
+  _merk["grob"] = d > 0
+  return {m: m, d: d, teile: [], l: d == 0 ? 1 : 0, rumpf: nil, rock: nil}
+}
 
 /// ein Teil dazu: Stoff, Stück, das Mesh; `art` sagt, welche Knochen es bewegen (binden), `spiel` die Spielart
 fn dazu(g, stoff, stueck, mesh, art, spiel = nil) {
@@ -456,7 +462,8 @@ fn haar(g, form, voll, dick, o = {}) {
   let zeilen = g.d == 0 ? 6 : 3
   let nacken = o.get("unten", 1.612)
   // die Haarlinie: Winkel von vorn (0 das Gesicht, 180 der Nacken) und Höhe
-  let linie = [[0, o.get("stirn", 1.738)], [35, 1.737], [58, 1.715], [72, 1.688], [80, 1.655], [90, 1.658], [98, 1.684], [108, 1.668], [122, nacken + 0.022], [150, nacken], [180, nacken]]
+  let stirn = o.get("stirn", 1.738)
+  let linie = [[0, stirn], [35, stirn - 0.002], [58, 1.715 + (stirn - 1.738) * 0.6], [72, 1.688], [80, 1.655], [90, 1.658], [98, 1.684], [108, 1.668], [122, nacken + 0.022], [150, nacken], [180, nacken]]
   let reihen = [[] for i in 0..zeilen]
   for k in 0..spalten {
     let w = 360.0 * k / spalten
