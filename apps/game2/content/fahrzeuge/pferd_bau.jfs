@@ -370,10 +370,10 @@ fn _ring_z(z, y, rx, ry, n, kipp = 0.0) {
 let ORTE = {trense: [0.066, 1.415, 1.262], kummetring: [0.221, 1.450, 0.525], strang: [0.335, 1.02, -0.95]}
 
 // das Kummet: seine Mitte (y, z), seine halbe Höhe, so weit liegt es oben hinter der Mitte
-let KY = 1.270
-let KH = 0.335
-let KZ = 0.640
-let KK = 0.215
+let KY = 1.285
+let KH = 0.322
+let KZ = 0.622
+let KK = 0.165
 
 /// das Kummetgeschirr: Kummet mit Hörnern, Kammdeckel mit Bauchgurt, Hintergeschirr, Stränge, Zaum mit Scheuklappen
 fn geschirr() {

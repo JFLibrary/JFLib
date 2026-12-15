@@ -161,7 +161,7 @@ const FARBEN_TOURER: [u32; 4] = [0x2b3f5c, 0x5e211c, 0x55583a, 0x8c7a55];
 const FARBEN_LIEFER: [u32; 4] = [0xd8cda8, 0x2f5a48, 0x7c3022, 0xc29a44];
 const FARBEN_DROSCHKE: [u32; 4] = [0x20242c, 0x431d1a, 0x21382b, 0x2a2420];
 /// the horses: bay, dark brown, chestnut, brown (times their coat)
-const FELLE: [[f32; 3]; 4] = [[1.0, 1.0, 1.0], [0.36, 0.34, 0.36], [1.5, 1.05, 0.75], [0.66, 0.60, 0.58]];
+const FELLE: [[f32; 3]; 4] = [[1.0, 1.0, 1.0], [0.36, 0.34, 0.36], [1.25, 0.95, 0.72], [0.66, 0.60, 0.58]];
 
 fn linear(c: u32) -> f32 {
     // (the sRGB curve: x^2.4 as a product of square roots and powers near enough for a colour)
