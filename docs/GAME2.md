@@ -2509,7 +2509,12 @@ Materialien und Prüfungen des Viertels sind dieselben.
 check`, `tools/gendoc.py --check`, `cargo check -p jflib` für Windows, Linux, wasm32 und Android mit und ohne `std`. Strg+C, ein hart
 beendeter Lauf und eine Zelle, deren Skript scheitert: kein Prozess bleibt, die fertige Welt bleibt, der nächste Lauf macht weiter; eine
 gelöschte Zelle, eine verfälschte Textur und eine Datei zu viel in der Welt werden beim nächsten Lauf gerichtet. `game2 --beobachten`
-selbst lief als Skript ohne Fenster im Viertel, nicht mit einem echten Fenster. Die volle Testreihe lief nicht.
+selbst lief als Skript ohne Fenster im Viertel, nicht mit einem echten Fenster.
+
+**Volle Testreihe** (15.12.2026, auf dem gemergten Stand 25fe9e311, Windows und Linux, Monitor 3, 93 min): 1650 von 1657 Skripten
+grün (2 übersprungen), 705 Einheitentests grün, die Crates grün. Rot nur die bekannten: `jfWord/rich_fields`,
+`jfWord/rich_field_remove` und `fonttest/selftest` (je auf beiden Systemen) und `audiotest/silent` unter Linux (374 ms Latenz in
+WSL bei sechs Skripten zugleich). `coretest/all` ist unter Windows wieder grün (der SFTP-Testserver aus 7e0476c23).
 
 **Nach der Durchsicht** (drei Fehler im Tausch, jeder zuerst mit einem Test gezeigt): Eine Zelle, die gelesen, aber noch nicht übergeben
 war, blieb für immer aus, wenn ihre neue Datei in dem Moment nicht lesbar war; eine Zelle, die ein Stand wegnahm und der nächste vor
