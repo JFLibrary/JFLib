@@ -82707,6 +82707,12 @@ target as the queries (checked by physicstest's checksums).
 - **`fn set_iso(&mut self, id: BodyId, iso: Iso) -> bool`**
   put the body somewhere else (teleport) -> false when the id is dead.  It wakes, and so does what touched
   it.
+- **`fn set_moved(&mut self, id: BodyId, from: Iso, to: Iso) -> bool`**
+  Put the body where a step left it, `to`, with the motion that step gave it, from `from`: with
+  [`Simulation::set_world_motion`] on, the World knows the body as moving until the next step, as after the step
+  itself, so a [`crate::CharacterController`] that stood on it is carried on.  For a game that saves between two
+  steps and goes on from there; without set_world_motion it is [`Simulation::set_iso`] with `to`.  -> false when
+  the id is dead
 - **`fn set_velocity(&mut self, id: BodyId, linear: Vec3, angular: Vec3) -> bool`**
   set the velocities (m/s, rad/s) -> false when the id is dead; a static body has none
 - **`fn apply_impulse(&mut self, id: BodyId, impulse: Vec3, point: Vec3) -> bool`**

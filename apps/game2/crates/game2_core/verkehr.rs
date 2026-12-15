@@ -117,8 +117,8 @@ impl Zufall {
 }
 
 /// the vehicles at once in the morning and in the evening
-pub const MORGENS: usize = 15;
-pub const ABENDS: usize = 7;
+pub const MORGENS: usize = 18;
+pub const ABENDS: usize = 8;
 /// nobody comes or goes nearer to the focus than this (m)
 pub const SICHT: f64 = 130.0;
 /// so long does one wait at a junction for those with the right of way (ticks)
@@ -324,13 +324,13 @@ impl Verkehr {
             let k = &n.wege[w as usize];
             let z = &n.spuren[k.nach as usize];
             let ende = n.knoten[z.nach].art;
-            let mut g = if z.haupt { 6 } else if z.land { 3 } else { 3 };
+            let mut g = if z.haupt { 10 } else { 3 };
             if ende == KnotenArt::Ende {
                 g = 1;
             }
             // (out of the town a little more often than its one road of three or four: they come and go)
             if ende == KnotenArt::Rand {
-                g = 5;
+                g = 4;
             }
             if k.art == Richtung::Gerade { g * 3 / 2 } else if k.art == Richtung::Wende { 1 } else { g }
         };
@@ -588,23 +588,71 @@ impl Verkehr {
         None
     }
 
+    /// how long until vehicle k, its front `weit` before the line, has its rear `lang` behind it (s)
+    fn dauer(&self, k: usize, weit: f64, lang: f64) -> f64 {
+        let f = &self.wagen[k];
+        let w = f.sorte.werte();
+        (weit.max(0.0) + lang + w.vorn + w.hinten) / (0.7 * w.tempo.min(4.0)).max(0.8) + (1.0 - f.v / w.tempo).max(0.0) * 1.2
+    }
+
+    /// is there room for vehicle k behind the way `wi`, and no tram on its rails nor about to come before it is over them
+    fn bereit(&self, k: usize, wi: u16, weit: f64, bahn: Option<BahnOrt>) -> bool {
+        let n = &*self.netz;
+        let w = self.wagen[k].sorte.werte();
+        let weg = &n.wege[wi as usize];
+        let fahrt = self.dauer(k, weit, weg.weg.laenge());
+        let mut platz = n.spuren[weg.nach as usize].weg.laenge();
+        for (j, g) in self.wagen.iter().enumerate() {
+            if j == k {
+                continue;
+            }
+            let gw = g.sorte.werte();
+            let dorthin = g.darf.is_some_and(|d| g.route.get(d + 1) == Some(&Stueck::Spur(weg.nach)) && g.i <= d);
+            if dorthin {
+                platz -= gw.vorn + gw.hinten + LUECKE;
+                continue;
+            }
+            let (gk, gs) = g.stelle(n, -gw.hinten);
+            if g.route[g.i] == Stueck::Spur(weg.nach) {
+                let hinten = if g.route[gk] == Stueck::Spur(weg.nach) { gs } else { 0.0 };
+                // (one that drives on makes room meanwhile)
+                platz = platz.min(hinten + (g.v * 0.5 * fahrt).min(8.0));
+            }
+        }
+        if platz < w.vorn + w.hinten + LUECKE {
+            return false;
+        }
+        if let Some(b) = bahn {
+            for g in &weg.gleis {
+                let (a, e) = (g[2] - b.halb - 1.2, g[3] + b.halb + 1.2);
+                if b.s > a && b.s < e {
+                    return false;
+                }
+                let bis = if b.r > 0.0 { a - b.s } else { b.s - e };
+                if bis > 0.0 {
+                    // (one that stands may set off: it takes a moment)
+                    let zeit = if b.v < 0.2 { 2.5 + sqrt(2.0 * bis / 0.5) } else { bis / b.v.max(2.5) };
+                    if zeit < self.dauer(k, weit, g[1]) + 3.5 {
+                        return false;
+                    }
+                }
+            }
+        }
+        true
+    }
+
     /// may vehicle k drive onto the way `q` of its route, its front `weit` before the line
     fn darf(&self, k: usize, q: usize, weit: f64, bahn: Option<BahnOrt>) -> bool {
         let n = &*self.netz;
         let f = &self.wagen[k];
-        let w = f.sorte.werte();
         let Stueck::Weg(wi) = f.route[q] else { return true };
         let weg = &n.wege[wi as usize];
         // (one junction after the other; and nobody between it and the line: he goes first)
         if f.darf.is_some() || self.wagen.iter().enumerate().any(|(j, g)| j != k && g.route[g.i] == Stueck::Spur(weg.von) && (g.s > f.s || f.route[f.i] != Stueck::Spur(weg.von))) {
             return false;
         }
-        let lang = weg.weg.laenge();
         let ungeduldig = f.gewartet > GEDULD;
-        // how long until its rear has left the junction
-        let fahrt = (weit.max(0.0) + lang + w.vorn + w.hinten) / (0.7 * w.tempo.min(4.0)).max(0.8) + (1.0 - f.v / w.tempo).max(0.0) * 1.2;
-        // room behind it
-        let mut platz = n.spuren[weg.nach as usize].weg.laenge();
+        let fahrt = self.dauer(k, weit, weg.weg.laenge());
         for (j, g) in self.wagen.iter().enumerate() {
             if j == k {
                 continue;
@@ -623,37 +671,20 @@ impl Verkehr {
                     }
                 }
             }
-            let dorthin = g.darf.is_some_and(|d| g.route.get(d + 1) == Some(&Stueck::Spur(weg.nach)) && g.i <= d);
-            if dorthin {
-                platz -= gw.vorn + gw.hinten + LUECKE;
-                continue;
-            }
-            let (gk, gs) = g.stelle(n, -gw.hinten);
-            let (mk, _) = (g.i, 0);
-            if g.route[mk] == Stueck::Spur(weg.nach) {
-                let hinten = if g.route[gk] == Stueck::Spur(weg.nach) { gs } else { 0.0 };
-                // (one that drives on makes room meanwhile)
-                platz = platz.min(hinten + (g.v * 0.5 * fahrt).min(8.0));
-            }
         }
-        if platz < w.vorn + w.hinten + LUECKE {
+        if !self.bereit(k, wi, weit, bahn) {
             return false;
         }
-        // the rails: no tram on them there, none about to come
-        if let Some(b) = bahn {
-            for g in &weg.gleis {
-                let (a, e) = (g[2] - b.halb - 1.2, g[3] + b.halb + 1.2);
-                if b.s > a && b.s < e {
-                    return false;
-                }
-                let bis = if b.r > 0.0 { a - b.s } else { b.s - e };
-                if bis > 0.0 {
-                    // (one that stands may set off: it takes a moment)
-                    let zeit = if b.v < 0.2 { 2.5 + sqrt(2.0 * bis / 0.5) } else { bis / b.v.max(2.5) };
-                    if zeit < fahrt + 2.5 {
-                        return false;
-                    }
-                }
+        // one that has waited long and longer than this one goes first, if only the others on the junction keep it (its room and
+        // the rails are free): the ways given away come to an end, so it gets its turn, and nobody waits for one that cannot go
+        for (j, g) in self.wagen.iter().enumerate() {
+            if j == k || g.gewartet <= 2 * GEDULD || g.gewartet <= f.gewartet {
+                continue;
+            }
+            let Some((gq, gweit)) = self.naechste_kreuzung(j) else { continue };
+            let Stueck::Weg(gi) = g.route[gq] else { continue };
+            if gweit < 1.0 && n.wege[gi as usize].von != weg.von && weg.kreuzt.iter().any(|x| x.0 == gi) && self.bereit(j, gi, gweit, bahn) {
+                return false;
             }
         }
         if ungeduldig {

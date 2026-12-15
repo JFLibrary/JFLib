@@ -144,9 +144,9 @@ fn _roehre(r, n, start, ende) {
 /// der Hals: aus der Brust hinauf zum Genick, unten hoch und dick, oben schlanker
 fn hals() {
   let c = _roehre([
-    [1.185, 0.40, 0.150, 0.330, 0.0],
-    [1.290, 0.56, 0.150, 0.315, 0.0],
-    [1.430, 0.685, 0.118, 0.262, 0.0],
+    [1.185, 0.40, 0.232, 0.372, 0.0],
+    [1.290, 0.56, 0.192, 0.345, 0.0],
+    [1.430, 0.685, 0.124, 0.265, 0.0],
     [1.570, 0.790, 0.096, 0.215, 0.0],
     [1.700, 0.885, 0.084, 0.182, 0.0],
     [1.800, 0.965, 0.078, 0.158, 0.0],
@@ -366,14 +366,14 @@ fn _ring_z(z, y, rx, ry, n, kipp = 0.0) {
 }
 
 /// die Orte, an denen das Spiel Leinen und Stränge festmacht (im Bezug des Pferds, in Ruhe): die Ringe der Trense am Maul (am
-/// Knochen kopf), die Ringe für die Leinen auf dem Kammdeckel, das Ende der Stränge und Scheren
-let ORTE = {trense: [0.066, 1.415, 1.262], leinenring: [0.070, 1.590, 0.165], strang: [0.335, 1.02, -0.95]}
+/// Knochen kopf), die Ringe für die Leinen am Kummet (die auf dem Kammdeckel stehen bei geschirr()), das Ende der Stränge und Scheren
+let ORTE = {trense: [0.066, 1.415, 1.262], kummetring: [0.221, 1.450, 0.525], strang: [0.335, 1.02, -0.95]}
 
 // das Kummet: seine Mitte (y, z), seine halbe Höhe, so weit liegt es oben hinter der Mitte
 let KY = 1.270
-let KH = 0.345
-let KZ = 0.590
-let KK = 0.165
+let KH = 0.335
+let KZ = 0.640
+let KK = 0.215
 
 /// das Kummetgeschirr: Kummet mit Hörnern, Kammdeckel mit Bauchgurt, Hintergeschirr, Stränge, Zaum mit Scheuklappen
 fn geschirr() {
@@ -402,6 +402,7 @@ fn geschirr() {
     }
     p.push([s * 0.056, KY + KH + 0.090, KZ + 0.030 - KK])
     metall.push(geom.sweep(profile.circle(0.011, 8), p, false, 60))
+    metall.push(geom.torus(0.018, 0.0045, 16, 6).rotate_x(90).move(s * ORTE.kummetring[0], ORTE.kummetring[1], ORTE.kummetring[2]))
     metall.push(geom.sphere(0.019, 12).move(s * 0.056, KY + KH + 0.080, KZ + 0.030 - KK))
     metall.push(geom.torus(0.026, 0.006, 16, 6).rotate_z(90).move(s * 0.262 + 0.006, 1.145, KZ + 0.085))
   }
@@ -424,7 +425,7 @@ fn geschirr() {
   }
   leder.push(_band(k, um(1.085), um(1.145), 0.008, false))
   for z in [-0.36, -0.54] {
-    let bogen = [[0.50 * math.cos_deg(w), 1.12 + 0.50 * math.sin_deg(w), 0] for w in list.linspace(4, 176, 19)]
+    let bogen = [[0.50 * math.cos_deg(w), 1.12 + 0.50 * math.sin_deg(w), 0] for w in list.linspace(-2, 182, 19)]
     leder.push(_band(k, [[p[0], p[1], z - 0.014] for p in bogen], [[p[0], p[1], z + 0.014] for p in bogen], 0.006, false))
   }
   let ru = list.linspace(zg - 0.02, -0.66, 12)
@@ -433,6 +434,8 @@ fn geschirr() {
   // die Stränge: vom Ring am Kummet an den Seiten nach hinten zum Ortscheit, durch eine Schlaufe am Bauchgurt
   for s in [1, -1] {
     leder.push(geom.sweep(profile.rect(0.010, 0.036), [[s * 0.262, 1.145, KZ + 0.070], [s * 0.320, 1.115, 0.30], [s * 0.330, 1.080, -0.20], [s * ORTE.strang[0], ORTE.strang[1], ORTE.strang[2]]], false, 60))
+    // (das Hintergeschirr hält vorn an derselben Schlaufe)
+    leder.push(geom.sweep(profile.rect(0.008, 0.036), [[s * 0.284, 1.117, -0.10], [s * 0.306, 1.104, -0.01], [s * 0.317, 1.084, 0.08], [s * 0.320, 1.072, zg]], false, 60))
     leder.push(geom.box(0.030, 0.075, 0.05).bevel(0.008, 1).move(s * 0.318, 1.070, zg))
   }
   t.push(teil(geom.merge(leder).uv(0.4), "leder_schwarz", "geschirr riemen"))

@@ -189,9 +189,11 @@ fn tint(farbe: u32) -> [f32; 3] {
 const BOCK: Vec3 = Vec3::new(0.0, 0.86, 0.62);
 const BRETT: Vec3 = Vec3::new(0.0, 0.80, 0.07);
 const HAND: Vec3 = Vec3::new(0.085, 0.723, 0.345);
-/// on the horse: the ring of the bit (moves with its head), the ring on the harness' saddle the reins run through (pferd_bau.jfs)
+/// on the horse: the ring of the bit (moves with its head), the ring on the harness' saddle the reins run through (pferd_bau.jfs ORTE)
 const TRENSE: Vec3 = Vec3::new(0.0715, 1.385, 1.262);
 const LEINENRING: Vec3 = Vec3::new(0.098, 1.545, 0.145);
+/// and the one at the side of its collar (else the rein would go through the neck)
+const KUMMETRING: Vec3 = Vec3::new(0.221, 1.450, 0.525);
 
 /// what the traffic is drawn with: the models of each kind (a cart has two loads), their drivers, the horse
 struct VerkehrTeile {
@@ -412,7 +414,7 @@ impl VerkehrTeile {
                 let fig = haut.tier(r, s, &mut |r, k| v.stoff(r, doc, k, if doc.materials[k].name == "fell" { fell } else { [1.0; 3] }))?;
                 let sk = &haut.rig.skeleton;
                 let mut leinen = Vec::new();
-                for _ in 0..4 {
+                for _ in 0..6 {
                     leinen.push(s.add(Instance { mesh: *mesh, material: *stoff, transform: transform(&Iso::at(Vec3::new(0.0, -60.0, 0.0)), [1.0; 3]) })?);
                 }
                 Some(Pferd { fig, gang: Gangwerk::default(), weg: w.weg, pose: sk.rest_pose(), tmp: [sk.rest_pose(), sk.rest_pose()], model: Vec::new(), leinen })
@@ -524,15 +526,16 @@ impl VerkehrTeile {
                     let seite = |q: Vec3| Vec3::new(q.x * sx, q.y, q.z);
                     let hand = sitz.transform_point(seite(HAND));
                     let ring = ort.transform_point(seite(LEINENRING));
+                    let kummet = ort.transform_point(seite(KUMMETRING));
                     let maul = match kopf {
                         Some(k) => ort.transform_point(k.transform_point(seite(TRENSE) - ruhe)),
                         None => ring,
                     };
-                    for (j, (von, nach)) in [(hand, ring), (ring, maul)].into_iter().enumerate() {
+                    for (j, (von, nach)) in [(hand, ring), (ring, kummet), (kummet, maul)].into_iter().enumerate() {
                         let d = nach - von;
                         let lang = d.length().max(1e-3);
                         let q = Quat::from_rotation_arc(Vec3::Y, d * (1.0 / lang));
-                        s.set_transform(p.leinen[2 * i + j], &transform(&Iso::new(von, q), [1.0, lang as f32, 1.0]))?;
+                        s.set_transform(p.leinen[3 * i + j], &transform(&Iso::new(von, q), [1.0, lang as f32, 1.0]))?;
                     }
                 }
             }

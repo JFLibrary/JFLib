@@ -560,18 +560,34 @@ pub fn run(c: &mut Ctx) {
             c.check(false, || e.clone());
         }
     }
+    let mut zeiten = String::new();
+    let mut t0 = plat::time_us();
+    let mut zeit = |name: &str| {
+        let t = plat::time_us();
+        zeiten.push_str(&format!(" {name} {:.1} s", (t - t0) as f64 / 1e6));
+        t0 = t;
+    };
     if !crate::flag("--ohne-gleis") {
         gleis(c);
+        zeit("gleis");
     }
     let a = fahrt(c);
+    zeit("fahrt");
     bremsen(c);
+    zeit("bremsen");
     let b = mitfahren(c);
+    zeit("mitfahren");
     einstieg(c);
     schienen(c);
+    zeit("schienen");
     gespeichert(c);
+    zeit("gespeichert");
     netz(c);
     let v = verkehr(c);
+    zeit("verkehr");
     halten(c);
+    zeit("halten");
+    c.note(&format!("Zeiten:{zeiten}"));
     out(&format!("game2 verkehr bahn={:016x} mitfahren={:016x} verkehr={:016x} values={}\n", a.h, b.h, v.h, a.n + b.n + v.n));
 }
 

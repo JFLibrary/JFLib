@@ -330,26 +330,38 @@ fn wagen(st: &mut Studio) {
 
 /// the streets with their traffic: the market, the Bahnhofstraße, the Hohe Straße
 fn strassen(st: &mut Studio) {
-    let orte: [(&str, Vec3, f64, usize, Vec3, Vec3, f64); 3] = [
-        // [name, the middle and radius in which so many have to be, eye, target, field of view]
-        ("strasse_markt", Vec3::new(-258.0, 0.0, -14.0), 36.0, 3, Vec3::new(-216.0, 2.6, 2.0), Vec3::new(-262.0, 0.4, -16.5), 46.0),
-        ("strasse_bahnhofstrasse", Vec3::new(-610.0, 0.0, 7.7), 48.0, 3, Vec3::new(-556.0, 2.0, 14.2), Vec3::new(-620.0, 1.0, 6.0), 40.0),
-        ("strasse_hohe_strasse", Vec3::new(-375.0, 0.0, -4.0), 42.0, 3, Vec3::new(-330.0, 2.1, -15.2), Vec3::new(-390.0, 0.9, -2.6), 42.0),
+    // [name, eye, target, field of view]
+    let orte: [(&str, Vec3, Vec3, f64); 4] = [
+        ("strasse_markt", Vec3::new(-236.0, 2.3, 4.5), Vec3::new(-268.0, 0.9, -14.0), 48.0),
+        ("strasse_markt_ost", Vec3::new(-276.0, 2.2, 2.0), Vec3::new(-238.0, 0.9, -16.0), 48.0),
+        ("strasse_bahnhofstrasse", Vec3::new(-556.0, 2.0, 14.2), Vec3::new(-620.0, 1.0, 6.0), 40.0),
+        ("strasse_hohe_strasse", Vec3::new(-330.0, 2.1, -13.6), Vec3::new(-390.0, 0.9, -2.6), 42.0),
     ];
-    for (name, mitte, r, n, eye, ziel, fov) in orte {
+    for (name, eye, ziel, fov) in orte {
         if !st.will(name) {
             continue;
         }
-        // (the town's whole traffic anew, and time until enough of it is there, the tram among it)
+        // (the town's whole traffic anew, and time until enough of it is in the picture, the tram counts as one)
         match crate::t_verkehr::platte() {
             Ok(s) => st.s = s,
             Err(_) => continue,
         }
         st.fokus(Vec3::new(eye.x, 0.0, eye.z));
-        st.bis(60 * 60 * 25, &|s| {
-            let nah = |p: Vec3| (p.x - mitte.x) * (p.x - mitte.x) + (p.z - mitte.z) * (p.z - mitte.z) < r * r;
-            s.takt > 600 && s.leben.as_ref().is_some_and(|l| l.verkehr.wagen.iter().filter(|w| nah(w.ort())).count() + 2 * usize::from(nah(l.bahn.lage(l.bahn.s).pos)) >= n + 1)
-        });
+        let vorn = (ziel - eye).normalize_or_zero();
+        let im_bild = move |p: Vec3| {
+            let d = p + Vec3::new(0.0, 1.0, 0.0) - eye;
+            let l = d.length();
+            (7.0..42.0).contains(&l) && d.dot(vorn) > 0.955 * l
+        };
+        for n in [4, 3, 2, 1] {
+            let da = st.bis(60 * 60 * 10, &|s| {
+                s.takt > 600 && s.leben.as_ref().is_some_and(|l| l.verkehr.wagen.iter().filter(|w| im_bild(w.ort())).count() + usize::from(im_bild(l.bahn.lage(l.bahn.s).pos)) >= n)
+            });
+            if da {
+                out(&format!("  {name}: {n} Fahrzeuge im Bild nach {:.0} s\n", st.s.takt as f64 / 60.0));
+                break;
+            }
+        }
         st.schuss(name, eye, ziel, fov);
     }
 }
