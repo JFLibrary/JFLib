@@ -23,7 +23,7 @@ use game::cellfile::{cell_path, CellData};
 use game::cells::Cell;
 use game2_core::ablauf::Summe;
 use game2_core::leben::{Hand, Teil};
-use game2_core::passanten::{Haltung, Passanten, Phase, Tun, GEDRAENGE, ZAHL};
+use game2_core::passanten::{Haltung, Passanten, Phase, Tun, QUETSCHE, ZAHL};
 use game2_core::spiel::{figur_params, Eingabe, DT};
 use game2_core::umfeld::{Art, Dauerlaut, Hindernis, Laut, Umfeld};
 use game2_core::wege::{Netz, Schritt, Suche, Wegart, Ziel, Zielart, AUF_FAHRBAHN, LEIB, STUFE, WEGE_BIN};
@@ -365,14 +365,13 @@ fn pruefen(c: &mut Ctx, b: &Bude, wann: &str) -> f64 {
             if d2 < eng * eng {
                 eng = sqrt(d2);
             }
-            // (in a crush at a door or a corner two get shoulder to shoulder for a moment: 0.42 m is what they keep there, seldom a
-            // little less; `eng` says how near)
-            c.check(d2 > (GEDRAENGE - 0.12) * (GEDRAENGE - 0.12), || format!("{wann}: {i} und {j} {:.2} m voneinander bei {:.1} {:.1} ({:?}, {:?})", sqrt(d2), p.x, p.z, b.p.leute[*i].tun, b.p.leute[*j].tun));
+            // (who got nowhere for four seconds turns sideways past the other: QUETSCHE; `eng` says how near the nearest were)
+            c.check(d2 > (QUETSCHE - 0.06) * (QUETSCHE - 0.06), || format!("{wann}: {i} und {j} {:.2} m voneinander bei {:.1} {:.1} ({:?}, {:?})", sqrt(d2), p.x, p.z, b.p.leute[*i].tun, b.p.leute[*j].tun));
         }
     }
     for &(i, p) in &nah {
         let m = &b.p.leute[i];
-        c.check(b.p.luft(m) > -0.02, || format!("{wann}: {i} ist {:.2} m neben seinem Weg, bei {:.1} {:.1} ({:?})", -b.p.luft(m), p.x, p.z, m.tun));
+        c.check(b.p.luft(m) > -0.12, || format!("{wann}: {i} ist {:.2} m neben seinem Weg, bei {:.1} {:.1} ({:?})", -b.p.luft(m), p.x, p.z, m.tun));
     }
     for (i, m) in b.p.leute.iter().enumerate() {
         c.check(m.ort.is_finite() && m.ort.y > -0.2 && m.ort.y < 0.7, || format!("{wann}: {i} bei {:?}", m.ort));
@@ -398,6 +397,8 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
         let (mut murmelt, mut gehoert) = (0u32, 0u32);
         let (mut ziel, mut los, mut soll) = (vec![u16::MAX; ZAHL], vec![0u64; ZAHL], vec![0.0f64; ZAHL]);
         let (mut anders, mut spaet) = (0u32, 0.0f64);
+        // (where they turned around, in squares of three metres)
+        let mut stellen: Vec<((i32, i32), u32)> = Vec::new();
         let mut stand: Option<Vec<u8>> = None;
         let mut mitte = 0;
         for t in 0..takte {
@@ -419,7 +420,14 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
                 }
                 // (how long its way takes at its own pace; with another place in mind it begins anew)
                 if matches!(m.tun, Tun::Geht) && (!matches!(war[i], Tun::Geht) || ziel[i] != m.ziel) {
-                    anders += (matches!(war[i], Tun::Geht) && ziel[i] != u16::MAX) as u32;
+                    if matches!(war[i], Tun::Geht) && ziel[i] != u16::MAX {
+                        anders += 1;
+                        let q = (anim::floor(m.ort.x / 3.0) as i32, anim::floor(m.ort.z / 3.0) as i32);
+                        match stellen.iter_mut().find(|s| s.0 == q) {
+                            Some(s) => s.1 += 1,
+                            None => stellen.push((q, 1)),
+                        }
+                    }
                     ziel[i] = m.ziel;
                     los[i] = t;
                     soll[i] = m.route.iter().map(|s| netz.kanten[s.kante as usize].laenge).sum::<f64>() / m.wer.tempo;
@@ -427,7 +435,7 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
                 if matches!(m.tun, Tun::Geht) && t % 60 == 0 {
                     let s = (t - los[i]) as f64 / 60.0;
                     spaet = spaet.max(s - soll[i]);
-                    c.check(s < soll[i] * 1.4 + 60.0, || format!("{name}, Takt {t}: {i} geht seit {s:.0} s einen Weg von {:.0} s, bei {:.1} {:.1}", soll[i], m.ort.x, m.ort.z));
+                    c.check(s < soll[i] * 1.4 + 60.0, || format!("{name}, Takt {t}: {i} geht seit {s:.0} s einen Weg von {:.0} s, bei {:.1} {:.1} (Weg {} von {}, {:?} bei {:.1} m, Luft {:.2}, fest {}, wartet {})", soll[i], m.ort.x, m.ort.z, m.k, m.route.len(), m.route.get(m.k as usize), m.s, b.p.luft(m), m.fest, m.wartet));
                 }
                 if m.tun != war[i] {
                     seit[i] = t;
@@ -475,6 +483,8 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
         let angekommen: u32 = an.iter().sum();
         c.note(&format!("{name}, {} s: auf dem Markt {markt}, nah {nah}, stehen {stehen} (reden {reden}), in Häusern {drin}, {angekommen} Ankünfte, am längsten unterwegs {:.0} s, höchstens {spaet:.0} s später als ihr Weg lang ist, {anders} Mal umgekehrt, am nächsten {eng:.2} m, einem Wagen {am_wagen:.2} m, in einem Takt höchstens {:.0} cm weit; je Takt {} µs (Median; 99 von 100 unter {} µs)",
             takte / 60, lange.0 as f64 / 60.0, sprung * 100.0, zeiten[zeiten.len() / 2], zeiten[zeiten.len() * 99 / 100]));
+        stellen.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        c.note(&format!("{name}: umgekehrt am häufigsten bei {}", stellen.iter().take(8).map(|s| format!("{} {} ({})", s.0.0 * 3 + 1, s.0.1 * 3 + 1, s.1)).collect::<Vec<_>>().join(", ")));
         // (the longest way through the town is 1.7 km: half an hour for nobody)
         c.check(lange.0 < 45 * 3600 / 2, || format!("{name}: {} ist seit {} s unterwegs", lange.1, lange.0 / 60));
         if ganz {

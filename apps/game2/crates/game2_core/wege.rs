@@ -32,6 +32,8 @@ pub const WURZEL: [f64; 2] = [-960.0, -576.0];
 const RASTER: f64 = 32.0;
 /// half a person across: the radius of its capsule, what `frei` leaves to walls
 pub const LEIB: f64 = 0.25;
+/// less room than this beside a way's middle: one person at a time
+pub const ENG: f64 = 0.18;
 
 /// what a way is
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -362,6 +364,9 @@ impl Netz {
                 Wegart::Gasse => s * 1.1,
                 _ => s,
             };
+            // (where two do not get past each other, steps on a pavement: rather another way)
+            let eng: f64 = (von..bis - 1).filter(|&i| n.punkte[i as usize].frei.min(n.punkte[i as usize + 1].frei) < ENG).map(|i| n.strecke[i as usize + 1] - n.strecke[i as usize]).sum();
+            let kosten = kosten + if eng > 0.0 { 10.0 + 4.0 * eng } else { 0.0 };
             n.kanten.push(Kante { a, b, art, von, bis, laenge: s, kosten });
         }
         for i in 0..nz {

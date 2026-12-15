@@ -35,7 +35,7 @@ use crate::leben::{Hand, Teil};
 use crate::orte::Orte;
 use crate::spiel::DT;
 use crate::umfeld::{self, Dauerlaut, DauerArt, Hindernis, Laut, LautArt, Umfeld, VOLL};
-use crate::wege::{Netz, Schritt, Suche, Zielart, AUF_FAHRBAHN, AUF_FAHRWEG, LEIB};
+use crate::wege::{ENG, Netz, Schritt, Suche, Zielart, AUF_FAHRBAHN, AUF_FAHRWEG, LEIB};
 use crate::welt::EBENE_LEUTE;
 
 /// how many live in the town
@@ -43,6 +43,7 @@ pub const ZAHL: usize = 900;
 /// two people's middles are at least this far apart (closer only for a moment in a crush: GEDRAENGE)
 pub const ABSTAND: f64 = 0.52;
 pub const GEDRAENGE: f64 = 0.42;
+pub const QUETSCHE: f64 = 0.34;
 /// a person near the focus decides every so many ticks, one far away moves every so many
 const DENKEN: u64 = 4;
 const FERN: u64 = 8;
@@ -189,9 +190,9 @@ pub struct Passant {
     /// the segment of its way (Netz::naechste searches from there)
     punkt: u32,
     /// ticks without getting on
-    fest: u16,
+    pub fest: u16,
     /// ticks it waits for the traffic
-    wartet: u16,
+    pub wartet: u16,
     /// in the tram (in no house while Drin)
     faehrt: bool,
     /// the player goes through it
@@ -348,6 +349,15 @@ struct Raum {
     r: f64,
     /// how much room is left there (negative: outside)
     luft: f64,
+}
+
+/// how near two middles come: the longer one gets nowhere the nearer (after four seconds sideways past each other)
+fn abstand_von(fest: u16) -> f64 {
+    match fest {
+        0..=150 => ABSTAND,
+        151..=240 => GEDRAENGE,
+        _ => QUETSCHE,
+    }
 }
 
 impl Passanten {
@@ -713,7 +723,12 @@ impl Passanten {
 
     /// the point some metres ahead on m's way, beside its middle where m keeps
     fn voraus(&self, m: &Passant) -> Vec3 {
-        let Some(st) = m.route.get(m.k as usize) else { return m.ort };
+        self.voraus_auf(m).0
+    }
+
+    /// ... and which of m's ways it lies on
+    fn voraus_auf(&self, m: &Passant) -> (Vec3, usize) {
+        let Some(st) = m.route.get(m.k as usize) else { return (m.ort, 0) };
         let n = &self.netz;
         let platz = n.kanten[st.kante as usize].art == crate::wege::Wegart::Platz;
         let mut rest = if platz { 4.5 } else { 1.2 + 0.9 * m.wer.tempo };
@@ -748,7 +763,44 @@ impl Passanten {
         } else {
             (0.15 + m.wer.seite * 0.9).min(l.frei * 0.85)
         };
-        l.ort + Vec3::new(rx * quer, 0.0, rz * quer)
+        (l.ort + Vec3::new(rx * quer, 0.0, rz * quer), k)
+    }
+
+    /// does a narrow piece of pavement begin just ahead with somebody in it who comes toward m (or about to enter it from the
+    /// other end before m)
+    fn engstelle(&self, m: &Passant, i: u32, leute: &[Passant]) -> bool {
+        let Some(st) = m.route.get(m.k as usize) else { return false };
+        let n = &self.netz;
+        let l = n.kanten[st.kante as usize].laenge;
+        let vz = if st.vor { 1.0 } else { -1.0 };
+        let frei = |s: f64| n.lage(st.kante, s).frei;
+        let mut a = m.s + vz * 1.3;
+        if a <= 0.0 || a >= l || frei(m.s) < ENG {
+            return false;
+        }
+        if frei(a) >= ENG {
+            a -= vz * 0.6;
+            if frei(a) >= ENG {
+                return false;
+            }
+        }
+        let mut b = a;
+        while b > 0.0 && b < l && frei(b) < ENG {
+            b += vz * 0.4;
+        }
+        let x = m.ort.x;
+        let von = self.reihe.partition_point(|r| r.0 < x - 16.0);
+        self.reihe[von..].iter().take_while(|r| r.0 < x + 16.0).any(|&(_, j)| {
+            let o = &leute[j as usize];
+            let Some(os) = o.route.get(o.k as usize).filter(|_| j != i && o.tun == Tun::Geht) else { return false };
+            if os.kante != st.kante || os.vor == st.vor {
+                return false;
+            }
+            // (how far it is behind the narrow piece's far end, seen from m)
+            let hinter = (o.s - b) * vz;
+            let davor = (o.s - a) * vz;
+            davor > -0.2 && (hinter < 0.0 || hinter < 1.5 && j < i)
+        })
     }
 
     /// does something come across the next stretch of roadway on m's way, so that it must wait at its edge
@@ -941,7 +993,7 @@ impl Passanten {
             if dx * dx + dz * dz > 3.2 * 3.2 {
                 continue;
             }
-            let r = if m.fest > 150 { GEDRAENGE + 0.02 } else { ABSTAND + 0.06 };
+            let r = match abstand_von(m.fest) { a if a < ABSTAND => a + 0.02, a => a + 0.06 };
             nahe[n] = (dx, dz, o.v[0], o.v[1], r, matches!(o.tun, Tun::Geht | Tun::An | Tun::Ab | Tun::Ein | Tun::Aus) && o.v[0] * o.v[0] + o.v[1] * o.v[1] > 0.02);
             n += 1;
         }
@@ -1031,14 +1083,20 @@ impl Passanten {
             let n = m.route[m.k as usize + 1];
             let en = self.netz.kanten[n.kante as usize];
             let (s2, d2, _, i2) = self.netz.naechste(n.kante, m.ort, if n.vor { en.von } else { en.bis - 2 }, 2);
-            if ende > 0.3 && d2 >= d - 0.03 {
+            // (beside a wide square's node the point it goes to may lie nearer to this way than to the next: there it is as well)
+            let da = || {
+                let (p, k) = self.voraus_auf(m);
+                let (x, z) = (p.x - m.ort.x, p.z - m.ort.z);
+                k > m.k as usize && x * x + z * z < 0.7 * 0.7
+            };
+            if ende > 0.3 && d2 >= d - 0.03 && !(ende < 5.0 && da()) {
                 return false;
             }
             // (never off the ground of the way before: short ways around a wide place's node)
             let alt = (m.k, m.s, m.punkt);
             m.k += 1;
             (m.s, m.punkt) = (s2, i2);
-            if self.raum(m, m.ort).luft < -0.002 {
+            if self.luft(m) < NEBEN {
                 (m.k, m.s, m.punkt) = alt;
                 return false;
             }
@@ -1262,8 +1320,7 @@ impl Passanten {
                     let (p, q) = (leute[i as usize].ort, leute[j as usize].ort);
                     let (dx, dz) = (q.x - p.x, q.z - p.z);
                     let d2 = dx * dx + dz * dz;
-                    let eng = leute[i as usize].fest > 150 || leute[j as usize].fest > 150;
-                    let soll = if eng { GEDRAENGE } else { ABSTAND };
+                    let soll = abstand_von(leute[i as usize].fest.max(leute[j as usize].fest));
                     if d2 >= soll * soll {
                         continue;
                     }
@@ -1428,6 +1485,10 @@ impl Passanten {
     }
 }
 
+/// how far outside the next way's ground one may be when changing to it (a step in: a person's quarter of a metre to the wall
+/// stays more than half)
+const NEBEN: f64 = -0.1;
+
 /// the farthest anybody gets in a tick (m)
 const SPRUNG: f64 = 0.14;
 
@@ -1558,6 +1619,10 @@ impl Teil for Passanten {
                 if m.tun == Tun::Geht && self.kommt_etwas(m, &g) {
                     wartet = m.wartet.saturating_add(DENKEN as u16);
                     [0.0; 2]
+                } else if m.tun == Tun::Geht && m.wartet < 1200 && self.engstelle(m, i, &leute) {
+                    // (one after the other past the steps on a narrow pavement)
+                    wartet = m.wartet.saturating_add(DENKEN as u16);
+                    [0.0; 2]
                 } else if m.tun == Tun::An && self.tuer_besetzt(m, i, &leute) {
                     // (somebody is at that door: one after the other)
                     [0.0; 2]
@@ -1612,7 +1677,7 @@ impl Teil for Passanten {
                     if self.weiter(m) {
                         // (at the place's own ground, not still on that of the way before the last)
                         m.tun = Tun::An;
-                        if self.raum(m, m.ort).luft < -0.002 {
+                        if self.luft(m) < NEBEN {
                             m.tun = Tun::Geht;
                         } else {
                             m.fest = 0;
