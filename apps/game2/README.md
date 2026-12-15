@@ -11,7 +11,8 @@ dialog with the creditor about the debts, a coachman's pocket watch to repair as
 bench, a mainspring from the drawers, fit it, return it: 3,50 Mark), money in Pfennig shown as Mark ("12,00 M"), a small
 inventory, saving and loading, the uncle's old car (parked in the Hafnergasse beside the workshop) to drive onto the square, a
 HUD and a pause menu. The game starts at the tram stop "Markt", the coachman waits by the market fountain, the creditor in
-front of the house next to the workshop. German, English as the second language (`--lang en`). No sound yet (wave 5).
+front of the house next to the workshop. German, English as the second language (`--lang en`). Since wave 5 the town can be heard (every sound computed, no recordings), and the workshop earns
+money: devices are repaired by hand at its bench, part by part, and customers bring new ones.
 
 ## Run
 
@@ -25,6 +26,9 @@ build/win/game2.exe --abend --lang en            # the evening light, the Englis
 build/win/game2.exe --check                      # every test group without a window
 build/win/game2.exe --sums                       # the checksums of the scripted play
 build/win/game2.exe --bilder DIR [--res WxH]     # pictures of the scripted play offscreen, morning and evening
+build/win/game2.exe --bankbilder DIR [--nur taschenuhr,laden]   # (wave 5) the bench offscreen: every device closed, opened, running
+build/win/game2.exe --klang DIR                  # (wave 5) every sound and scenes of the town as WAV files, with a list (liste.txt)
+build/win/game2.exe --stumm                      # the window without sound
 build/release/win/game2.exe --bench              # every frame's time at 1920 x 1080: the quarter loading, three views, the play
 build/release/win/game2.exe --bench --bench-teil vergleich --bench-bilder DIR   # the picture's settings compared on the play
 python build_rs.py test game2                    # tests/*.uis
@@ -98,7 +102,21 @@ right button held turns it there too and it swings back a second after it is rel
 walks or steers, the right stick turns the camera, A uses or goes on, B the handbrake, the right trigger throttle and the left
 brake in the car, Start pauses. While it drives the figure sits at the wheel (S18: the style sample's car rebuilt around it,
 the pose from `content/spiel/fahrer.jfs`), its hands following the steering wheel, which turns up to 40 degrees; getting in
-and out has no transition yet. The ambient occlusion is drawn at half resolution (S19; `--ao-voll` draws it full).
+and out has no transition yet. H (a pad's Y) sounds the car's horn. The ambient occlusion is drawn at half resolution (S19; `--ao-voll` draws it full).
+
+**The bench** (wave 5). E at the workbench sits down at it when a device waits: the camera goes over the bench, the device lies there
+larger than in life. Parts are taken out from the outside in and lie in the tray; a fault names itself as soon as its part is
+uncovered; a broken or missing part wants a new one from the drawers (four lie there with their sizes on little notes, one fits; a
+wrong one costs a second or two, never the job); dirt wants the brush; everything back in, three turns of the key, and it runs,
+is heard and shows its face. With the pointer: a click on a part, the tools and the drawers as buttons at the bottom, the right
+button held turns the device. With the keys: A D or the arrows choose, E acts, 1 to 5 the tools, Q the drawers, F winds, W S tilt,
+Esc gets up and everything stays as it is. With a pad: the cross or the left stick choose, A acts, the shoulder buttons the tools,
+X the drawers, Y winds, the right stick turns, B gets up. After the coachman's watch customers leave a note and their device on the
+counter while nobody is in the shop; repaired, it stands on the shelf until it is fetched and paid (some pay later, one in honey);
+after the last named customer the passing trade goes on with devices and faults the game's seed picks.
+
+**Sound** (wave 5). The pause menu has three volumes (all, the surroundings, the sounds), kept in the settings. The game is silent in
+the pause, without the window's focus, in every script and test, and where there is no sound device.
 
 ## The parts
 
@@ -109,13 +127,17 @@ and out has no transition yet. The ambient occlusion is drawn at half resolution
 | `src/szene.rs` | render3d in a ui.gpu_view or offscreen: the cells (lib/game's Streamer, game_render3d's CellScene), the door's leaves found among the cell's instances and turned about their hinges, the workshop's furniture and lamps, the figure and the people skinned on the GPU (their vests in their own colours), the car (body and wheels from the vehicle, the steering wheel turned), the figure seated at the wheel while driving, the light of the style sample at the GPU's Quality, morning or evening; the replica's boxes |
 | `src/frisch.rs` | (before wave 5, S33) `--beobachten`: looks at the world's state (`stand.txt`) twice a second and hands a new bake to the scene |
 | `src/app.rs` | the window: start menu, ticks from the clock (none until the cells around the focus are in), the HUD (text widgets on dark plates), the dialog box, the pause menu with save and load, scripted commands for the tests |
-| `src/bilder.rs` | `--bilder`, the group `bild` |
+| `game2_core`: `reparatur.rs`, `geraete.rs` | (wave 5) the bench's state and hands, the customers; the devices' data (`content/spiel/geraete/geraete.jfs`: parts with what lies over them and their tool, wheels with their teeth, faults with their spare parts' notes) and the customers' (`kunden.jfs`) |
+| `src/klang.rs`, `src/klang/` | (wave 5) the sound: `synth.rs` (the bank of computed sounds), `quellen.rs` (what sounds on: motors, wheels, wind, water, clocks, birds, murmur), `misch.rs` (the desk: voices by importance, the room, the ceiling), `karte.rs` (what is under the foot, from `content/klang/boden.karte`; the town's places from `orte.txt`), `regie.rs` (what is to be heard now), `dateien.rs` (`--klang`) |
+| `src/bild_bank.rs` | (wave 5) the bench in the scene: the devices' parts from one baked model (`modelle/geraete`), tools, spare parts, the counter and the shelf |
+| `src/bilder.rs` | `--bilder`, `--bankbilder`, the group `bild` |
 | `src/messung.rs` | `--bench`: per frame the CPU's parts (tick, streamer, the scene's prepare, the wait) and the GPU's passes (render3d's timestamps), the textures and cells put up; the quarter streamed in as in the window (with and without the textures' budget), three views, the scripted play; the slowest frames; `--bench-teil vergleich`: variants of the picture's settings taking turns over the play's pictures |
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
 | `src/locales/ui.tsv` | the texts in German and English (the window's and the story's) |
 | `tools/vorrat.py` | (before wave 5, S33) what `welt.py` bakes with: the cache, the runs side by side |
+| `tools/klangkarte.py` | (wave 5) the ground's map for the steps and the town's places for the sound from the plan (`--check`: are they up to date) |
 | `tools/welt.py` | bakes the world: first `lage.jfs` (orte.jfs against the plan), then the market's cells (`content/stadt/markt.jfs`), the workshop's furniture, the figure in its rest pose, the car; the town's anchors as the bake printed them into `welt.txt` |
-| `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `fahrer.jfs` (the seated poses at the wheel per turn of the steering wheel, data the game reads), `fahrer_probe.jfs` (computes them from the car's measures, compares them with fahrer.jfs and checks the figure in the car in every position by fit and motion), `geschichte/` (items, quest, dialogs, use rules) |
+| `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `fahrer.jfs` (the seated poses at the wheel per turn of the steering wheel, data the game reads), `fahrer_probe.jfs` (computes them from the car's measures, compares them with fahrer.jfs and checks the figure in the car in every position by fit and motion), `geschichte/` (items, quest, dialogs, use rules), `geraete/` (wave 5: the bench's five devices, their data, the tools, the customers) |
 
 The places in the town come from one data file (`content/spiel/orte.jfs`): the start, the workshop's frame in the town (the
 room, the corridor, the door with its leaves' hinges and box), the lane beside it, the car's parking place, the people, the
@@ -151,12 +173,18 @@ the figure and the wheels do not) keeps its speed and does not jump: in the worl
 every border), `tausch` (S33: a small copy of the quarter in memory baked anew while the game runs: the cell the figure and the car
 stand on swapped without a tick without ground and without moving them, the shop door still the game's, other numbers of the
 materials swap nothing, a broken file and a half-written world change nothing, ten bakes leave the GPU and the simulation what they
-held, a new device in the middle of a swap). The window's
+held, a new device in the middle of a swap). `klang` (wave 5: every sound's level, length and
+checksum, no click at its start, end or loop; the spectra in their order; the desk's limits and ceiling; the scenes; silence in the
+pause and without focus; no device: no error, no wait), `reparatur` (wave 5: every device with every fault and pair of faults mended
+with the keys alone and with the pointer alone, a wrong part first; getting up and sitting down; saves in the middle, damaged ones
+refused, saves from before; a play of the bench with its fixed checksum, in the replica and the baked market; an hour of customers).
+The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
 `auto.uis` (in, drive, handbrake, out), `kamera.uis` (the right button dragged and the pad's right stick turn the view, the
 view stays, W turns the figure into it, in the car the view held and its swing back; a script's run shows where the camera
 looks in a line of its own, and whether the pointer is hidden there: hidden while the button is held, shown outside the
-window and after release), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
+window and after release), `werkbank.uis` (wave 5: one whole repair with the keys, the pointer and the pad by turns), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
 workshop's fit, with the inspection sheet), `figur_gang.uis` (the gait's key poses through the motion check), `fahrer_passung.uis` (the figure at the wheel in five
-positions of the steering wheel, fit and motion).
+positions of the steering wheel, fit and motion), (wave 5) `geraet_*.uis` (each device of the bench in eight tooth positions, whole and broken
+by turns, and the tools: their fit).

@@ -1,0 +1,36 @@
+// Die Materialien der Geräte auf der Werkbank (Spiel 2, Welle 5).  Nussbaum, Messing, Filz und Papier heißen wie die der
+// Werkstatt und der Stilprobe: das Spiel nimmt für sie deren Texturen, die schon auf der Grafikkarte liegen (src/bild_bank.rs),
+// und lädt keine zweiten.  Alles andere ist eine Farbe ohne Textur: polierte kleine Teile brauchen keine.
+
+/// alle Materialien festlegen (die mit Textur wie in ../werkstatt.jfs und ../../stilprobe/material.jfs)
+fn alle() {
+  model.material("nussbaum", {texture: "oak", color: "#5c3b25", tile: 0.8, wear: 0.25, roughness: 0.45, seed: 14})
+  model.material("messing", {texture: "brass", color: "#d6a648", tile: 0.25, wear: 0.35, seed: 1})
+  model.material("filz", {texture: "wool", color: "#2f5240", tile: 0.3, wear: 0.3, seed: 16})
+  model.material("papier", {texture: "linen", color: "#efe5c9", tile: 0.2, wear: 0.2, count: 80, seed: 17})
+  model.material("eiche_hell", {texture: "oak", color: "#8a6440", tile: 1.0, wear: 0.3, seed: 3})
+  model.material("messing_hell", {color: "#e2bb62", roughness: 0.34, metallic: 0.35})
+  model.material("messing_glanz", {color: "#f2d48a", roughness: 0.22, metallic: 0.35})
+  model.material("gold", {color: "#e9bd57", roughness: 0.26, metallic: 0.35})
+  model.material("silber", {color: "#cfd2d1", roughness: 0.24, metallic: 0.35})
+  model.material("silber_dunkel", {color: "#8f9496", roughness: 0.4, metallic: 0.35})
+  model.material("stahl", {color: "#a9b0b6", roughness: 0.28, metallic: 0.35})
+  model.material("stahl_blau", {color: "#2c4a7e", roughness: 0.22, metallic: 0.3})
+  model.material("eisen_matt", {color: "#3a3c3f", roughness: 0.55, metallic: 0.2})
+  model.material("rubin", {color: "#b81e3c", roughness: 0.12})
+  model.material("schmutz", {color: "#4a3a22", roughness: 0.95})
+  model.material("emaille_weiss", {color: "#f4efe0", roughness: 0.18})
+  model.material("schwarz", {color: "#17171a", roughness: 0.4})
+  model.material("leder", {color: "#8a5a38", roughness: 0.75})
+  model.material("leder_hell", {color: "#c99a6a", roughness: 0.8})
+  model.material("holz_hell", {color: "#b98a56", roughness: 0.6})
+  model.material("holz_mittel", {color: "#8a5c38", roughness: 0.55})
+  model.material("holz_dunkel", {color: "#4b2f1d", roughness: 0.55})
+  model.material("rot", {color: "#a8322a", roughness: 0.35})
+  model.material("blau", {color: "#2f5f86", roughness: 0.35})
+  model.material("gelb", {color: "#e8bd48", roughness: 0.35})
+  model.material("creme", {color: "#efe2bd", roughness: 0.4})
+  model.material("gruen", {color: "#3f6b3c", roughness: 0.5})
+  model.material("laub", {color: "#57713a", roughness: 0.7})
+  model.material("glas", {color: "#dfe8ea", roughness: 0.05, alpha: 0.28})
+}

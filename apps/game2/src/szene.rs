@@ -79,7 +79,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--ruhe") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--ruhe") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -283,11 +283,13 @@ pub struct LebenBild {
     pub takt: f64,
     pub verkehr: crate::bild_verkehr::Stand,
     pub leute: crate::bild_leute::Stand,
+    /// the workshop's bench
+    pub bank: crate::bild_bank::Stand,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -296,6 +298,7 @@ impl LebenBild {
             takt: a.takt + (b.takt - a.takt) * k,
             verkehr: crate::bild_verkehr::Stand::zwischen(&a.verkehr, &b.verkehr, k),
             leute: crate::bild_leute::Stand::zwischen(&a.leute, &b.leute, k),
+            bank: crate::bild_bank::Stand::zwischen(&a.bank, &b.bank, k),
         }
     }
 }
@@ -306,7 +309,7 @@ impl Bild {
         let a = game2_core::spiel::auto_iso(o.auto.ort, o.auto.gier);
         Bild {
             ansicht: View { eye: s.ort + Vec3::new(0.0, 2.5, 3.0), forward: Vec3::new(0.0, 0.0, -1.0), up: Vec3::Y },
-            fov: 55.0 * core::f64::consts::PI / 180.0,
+            fov: FELD,
             figur: Some(Figurbild { ort: s.ort, gier: s.gier, gang: Gangwerk::default() }),
             leute: o.leute.iter().map(|p| Figurbild { ort: p.ort.ort, gier: p.ort.gier, gang: Gangwerk::default() }).collect(),
             auto: a,
@@ -332,7 +335,14 @@ pub struct Moment {
     pub raeder: [Iso; 4],
     pub lenkrad: f64,
     pub tuer: f64,
+    /// (wave 5) the field of view: the bench has its own
+    pub feld: f64,
+    /// (wave 5) the camera is over the bench: the figure behind it is not in the picture
+    pub am_werk: bool,
 }
+
+/// the vertical field of view of the game (radians)
+pub const FELD: f64 = 55.0 * core::f64::consts::PI / 180.0;
 
 impl Moment {
     pub fn von(s: &game2_core::spiel::Spiel) -> Moment {
@@ -346,7 +356,7 @@ impl Moment {
                 }
             }
         }
-        Moment { figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf }
+        Moment { figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf, feld: s.blickfeld(FELD), am_werk: s.werkbank.as_ref().is_some_and(|b| b.blende > 0.25) }
     }
 }
 
@@ -361,7 +371,8 @@ impl Bild {
         let fwd = a.blick.lerp(b.blick, k).normalize_or_zero();
         self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: b.hoch };
         let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
-        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
+        self.fov = a.feld + (b.feld - a.feld) * k;
+        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah && !b.am_werk).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
         self.faehrt = s.modus == game2_core::spiel::Modus::ImAuto;
         self.lenkrad = a.lenkrad + (b.lenkrad - a.lenkrad) * k;
         for (i, p) in s.leute.iter().enumerate() {
@@ -444,6 +455,8 @@ struct Gpu {
     /// (wave 5; None in the replica)
     verkehr: Option<crate::bild_verkehr::Teile>,
     stadtleute: Option<crate::bild_leute::Teile>,
+    /// (None in the replica, and in a world baked without the devices)
+    bank: Option<crate::bild_bank::Teile>,
 }
 
 /// what the next frame has to do with the cells
@@ -915,7 +928,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None });
+            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None });
         };
         // the cells: every live one again (a new device)
         let mut cells = CellScene::new(&welt.pack, &welt.zellen(), self.laden, &r);
@@ -1044,8 +1057,9 @@ impl Szene {
         // (wave 5) the town's life
         let verkehr = Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?);
         let stadtleute = Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?);
+        let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
         let origin = Origin::default();
-        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute })
+        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank })
     }
 
     /// everything into the scene for a frame of w x h
@@ -1218,6 +1232,9 @@ impl Szene {
         }
         if let Some(l) = g.stadtleute.as_mut() {
             l.setzen(&mut g.r, &mut g.s, &leben.leute, leben.takt)?;
+        }
+        if let Some(b) = g.bank.as_mut() {
+            b.setzen(&mut g.r, &mut g.s, &leben.bank)?;
         }
         // the camera and the origin of the picture
         let aspect = w as f64 / h.max(1) as f64;

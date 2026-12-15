@@ -430,5 +430,9 @@ pub fn sums() -> i32 {
             }
         }
     }
+    // (wave 5) the play of the workshop's bench, in the replica
+    if let Some(z) = crate::t_reparatur::summe() {
+        out(&z);
+    }
     0
 }

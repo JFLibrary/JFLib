@@ -10,6 +10,9 @@
 //                                  that changed take the place of the old ones in the running game (src/frisch.rs)
 //   game2 --welt WELT --tausch-bilder DIR   (S33) the same offscreen: a picture, a wait for a new bake of WELT, the picture after it
 //   game2 --ohne-leben             (wave 5) the whole town without its traffic, tram and people; --stumm: without sound
+//   game2 --bankbilder DIR [--nur taschenuhr,laden]   (wave 5) the workshop's bench offscreen: every device closed, opened, running
+//   game2 --klang DIR              (wave 5) every sound, the lasting sources and seven scenes as WAV files with liste.txt:
+//                                  nothing is played (src/klang/dateien.rs)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
@@ -40,6 +43,7 @@
 extern crate alloc;
 
 mod app;
+mod bild_bank;
 mod bild_leute;
 mod bild_verkehr;
 mod bilder;
@@ -124,6 +128,12 @@ impl Ctx {
     }
 }
 
+/// the options of a run with the window (the others are handled before it)
+const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--ohne-stufen", "--stufen-faktor", "--stufen-band", "--zeiten",
+    // the UI library's own (lib/ui)
+    "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
+    "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
+
 pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
@@ -185,6 +195,12 @@ fn run() -> i32 {
     if let Some(dir) = arg("--ruhe") {
         return ruhe::run(&dir);
     }
+    if let Some(dir) = arg("--bankbilder") {
+        return bilder::bank(&dir);
+    }
+    if let Some(dir) = arg("--klang") {
+        return klang::dateien::schreiben(&dir);
+    }
     if flag("--bench") {
         return messung::bench();
     }
@@ -194,6 +210,11 @@ fn run() -> i32 {
     }
     if flag("--check") {
         return run_groups(ALL, quick);
+    }
+    // (a misspelt option opens no window: what is left here starts the game, with its sound)
+    if let Some(x) = plat::args().iter().skip(1).filter(|_| !flag("--script")).find(|a| a.starts_with("--") && !FENSTER.contains(&a.as_str())) {
+        out(&format!("game2: unknown option {x}\n"));
+        return 2;
     }
     app::launch()
 }

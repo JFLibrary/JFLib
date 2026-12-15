@@ -10,6 +10,8 @@
 //                  drives), (S18) the driver at the wheel from outside (from his door, through the windscreen, from the back
 //                  seat, his hands on the wheel; once straight ahead, once while the play steers), each morning and
 //                  evening, 1920 x 1080 (--res WxH)
+//   --bankbilder DIR   (wave 5) the workshop's bench from the player's seat: every device closed, a part on its way out, opened
+//                  with its spare parts laid out, running, morning and evening; the counter with a letter, the shelf
 //   --bench        (messung.rs) the frame's time: the quarter loading, three views, the scripted play
 //   bild           the scene offscreen at 480 x 270 (SKIP without a GPU or the baked world): every cell shown, the door's leaves
 //                  found in their cell; the camera over the shoulder: the figure's chest left of the picture's middle (kamera.rs:
@@ -377,6 +379,138 @@ pub fn run(dir: &str) -> i32 {
         return 1;
     }
     if fehler == 0 { 0 } else { 1 }
+}
+
+/// (wave 5) the player sits at the bench with this device and these faults: the camera is over it
+fn an_die_bank(st: &mut Studio, d: &Arc<game2_core::geraete::Daten>, geraet: usize, fehler: &[u8]) {
+    use game2_core::reparatur::{Laden, Werkbank};
+    let w = st.s.orte.werkstatt;
+    st.s.figur = physics::CharacterState::new(w.welt(Vec3::new(6.2, 0.28, -3.95)));
+    let (gier, nick) = st.s.blick_auf(w.welt(Vec3::new(7.0, 1.35, -3.95)));
+    (st.s.kamera.yaw, st.s.kamera.pitch) = (gier, nick);
+    st.s.kamera_setzen();
+    let e = st.s.werkbank.as_ref().map(|b| b.letter());
+    let mut b = Werkbank::neu(d.clone());
+    b.set_letter(e.flatten());
+    b.auflegen(1, geraet as u8, fehler);
+    (b.laden, b.an, b.blende) = (Laden::Bank, true, 1.0);
+    st.s.werkbank = Some(b);
+}
+
+/// `game2 --bankbilder DIR` -> exit code
+pub fn bank(dir: &str) -> i32 {
+    use game2_core::ablauf::Handwerker;
+    use game2_core::reparatur::{Laden, Tat, Werkbank};
+    use game2_core::spiel::Eingabe;
+    let dir = String::from(dir.trim_end_matches(['/', '\\']));
+    let (w, h) = aufloesung();
+    let d = match game2_core::geraete::Daten::eingebaut() {
+        Ok(d) => Arc::new(d),
+        Err(e) => {
+            out(&format!("game2 --bankbilder: {e}\n"));
+            return 1;
+        }
+    };
+    let mut st = match Studio::neu(w, h) {
+        Ok(s) => s,
+        Err(e) => {
+            out(&format!("game2 --bankbilder: {e}\n"));
+            return 1;
+        }
+    };
+    st.s.einrichten(d.clone());
+    let nur = crate::arg("--nur").unwrap_or_default();
+    let fehler = core::cell::Cell::new(0);
+    let foto = |st: &mut Studio, name: &str, zeiten: &[Tageszeit]| {
+        for &zeit in zeiten {
+            st.bild(zeit);
+            st.vorher = Moment::von(&st.s);
+            st.bild(zeit);
+            match st.schuss(14) {
+                Ok(img) => fehler.set(fehler.get() + !speichern(&dir, &format!("{name}_{}", if zeit == Tageszeit::Morgen { "morgen" } else { "abend" }), &img, w, h) as i32),
+                Err(x) => {
+                    out(&format!("  {name}: {x}\n"));
+                    fehler.set(fehler.get() + 1);
+                }
+            }
+        }
+    };
+    const BEIDE: [Tageszeit; 2] = [Tageszeit::Morgen, Tageszeit::Abend];
+    const FRUEH: [Tageszeit; 1] = [Tageszeit::Morgen];
+    for (g, x) in d.geraete.iter().enumerate() {
+        if !nur.is_empty() && !nur.split(',').any(|n| n == x.id) {
+            continue;
+        }
+        // (the first fault, and the dirt where there is some)
+        let mut f: Vec<u8> = vec![0];
+        if let Some(k) = x.fehler.iter().position(|f| f.art == game2_core::geraete::Schaden::Schmutz) {
+            f.push(k as u8);
+        }
+        an_die_bank(&mut st, &d, g, &f);
+        foto(&mut st, &format!("{}_1_zu", x.id), &BEIDE);
+        let hand = Handwerker { zeiger: false, erst_falsch: false };
+        let (mut heraus, mut offen, mut hinein, mut takte) = (0, false, false, 0);
+        while takte < 60 * 240 {
+            takte += 1;
+            let Some(b) = st.s.werkbank.as_ref() else { break };
+            // (once it runs the hands rest: winding again would start it anew)
+            let e = Eingabe { bank: if b.lauf.is_some() { Default::default() } else { hand.eingabe(b) }, ..Eingabe::default() };
+            st.s.tick(&e);
+            let Some(b) = st.s.werkbank.as_ref() else { break };
+            let (tut, laeuft) = (b.tut, b.lauf.is_some_and(|l| l > 3.35));
+            let ausgelegt = b.arbeit.as_ref().is_some_and(|a| a.faecher.is_some() && a.hand.is_none()) && b.wahl != game2_core::reparatur::Wahl::Nichts;
+            match tut {
+                // the second part on its way out, in the middle of it
+                Some(t) if matches!(t.tat, Tat::Heraus(_)) && t.t == t.dauer * 3 / 5 => {
+                    heraus += 1;
+                    if heraus == 2 {
+                        foto(&mut st, &format!("{}_2_heraus", x.id), &FRUEH);
+                    }
+                }
+                Some(t) if matches!(t.tat, Tat::Hinein(_)) && t.t == t.dauer * 2 / 5 && !hinein => {
+                    hinein = true;
+                    foto(&mut st, &format!("{}_4_hinein", x.id), &FRUEH);
+                }
+                None if !offen && ausgelegt => {
+                    offen = true;
+                    foto(&mut st, &format!("{}_3_offen", x.id), &BEIDE);
+                }
+                _ => {}
+            }
+            if laeuft {
+                foto(&mut st, &format!("{}_5_laeuft", x.id), &BEIDE);
+                break;
+            }
+        }
+        if takte >= 60 * 240 {
+            out(&format!("  {}: nicht repariert\n", x.id));
+            fehler.set(fehler.get() + 1);
+        }
+    }
+    // the counter with a letter, the shelf, the bench seen from the room
+    if nur.is_empty() || nur.contains("laden") {
+        let ws = st.s.orte.werkstatt;
+        let mut b = Werkbank::neu(d.clone());
+        (b.kunde, b.stueck, b.laden) = (1, 1, Laden::Theke);
+        st.s.werkbank = Some(b);
+        st.bild(Tageszeit::Morgen);
+        for (name, laden, eye, ziel) in [("theke", Laden::Theke, [3.3, 1.75, -1.6], [2.1, 1.3, -2.5]), ("regal", Laden::Regal(u64::MAX), [4.0, 1.7, -5.2], [3.9, 1.65, -7.2])] {
+            if let Some(b) = st.s.werkbank.as_mut() {
+                b.laden = laden;
+            }
+            for zeit in BEIDE {
+                st.bild(zeit);
+                st.vorher = Moment::von(&st.s);
+                st.bild(zeit);
+                kamera(&mut st, ws.welt(Vec3::from(eye)), ws.welt(Vec3::from(ziel)));
+                match st.schuss(14) {
+                    Ok(img) => fehler.set(fehler.get() + !speichern(&dir, &format!("{name}_{}", if zeit == Tageszeit::Morgen { "morgen" } else { "abend" }), &img, w, h) as i32),
+                    Err(_) => fehler.set(fehler.get() + 1),
+                }
+            }
+        }
+    }
+    if fehler.get() == 0 { 0 } else { 1 }
 }
 
 /// the group bild

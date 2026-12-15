@@ -6,3 +6,5 @@
 fs.user
 # game pads (src/app.rs: ui.gamepads, the sticks walk and turn the camera; the Flatpak gets --device=input, docs/PACKAGING.md)
 gamepad
+# the town's sound (src/klang: computed, through plat::audio's stream; silent in scripts and tests)
+audio.output

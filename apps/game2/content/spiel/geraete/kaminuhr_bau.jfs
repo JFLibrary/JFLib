@@ -1,0 +1,181 @@
+// Die Kaminuhr auf der Werkbank (Spiel 2, Welle 5): ein Gehäuse aus Nussbaum mit Giebel und Säulen, hinten offen; sie steht
+// mit dem Rücken zum Spieler.  Darin ein Werk zwischen zwei Platinen: Federhaus, Minutenrad, Zwischenrad, Steigrad, der Anker,
+// das Pendel vor der hinteren Platine, der Hammer vor der Tonfeder.  Vorn Emailleblatt, römische Zahlen und Zeiger: läuft sie,
+// dreht sie sich zum Spieler um.  Maße und Zähne aus geraete.jfs.
+//
+// Ebenen (z): die vordere Platine 0 bis 0,008, die Räder bis 0,057, die hintere Platine 0,066 bis 0,074, Hammer 0,076 bis
+// 0,086, Pendel 0,084 bis 0,1, die Rückwand ab 0,105.
+
+let W = import("uhrwerk.jfs")
+
+fn regeln(p = "kaminuhr") {
+  for r in ["federhaus", "minutenrad", "zwischenrad", "steigrad", "anker", "pendel"] {
+    model.allow("${p} ${r} *", "${p} ${r} *")
+    model.allow("${p} ${r} welle", ["${p} vorplatine", "${p} platine *"])
+  }
+  // das Pendel hängt an der Welle des Ankers, die Schrauben in den Pfeilern, die Pfeiler in den Platinen und der Front
+  model.allow("${p} pendel *", "${p} anker *")
+  model.allow("${p} pfeiler", ["${p} vorplatine", "${p} platine *", "${p} gehaeuse *"])
+  model.allow("${p} *schraube* *", ["${p} platine *", "${p} pfeiler"])
+  model.allow("${p} platine *", "${p} platine *")
+  // die Tischlerarbeit ist verleimt und verzapft, die Tonfeder klemmt in ihrem Stock, der Stock im Boden
+  model.allow("${p} gehaeuse *", "${p} gehaeuse *")
+  model.allow("${p} tonfeder *", ["${p} tonfeder *", "${p} gehaeuse *"])
+  model.allow("${p} rueckwand *", "${p} rueckwand *")
+  // das Blatt liegt auf der Front, Zahlen und Zeiger auf ihm
+  model.allow("${p} blatt *", "${p} blatt *")
+  model.allow("${p} blatt *", "${p} gehaeuse *", 0.004)
+  // die Welle des Ankers endet im Auge des Pendels
+  model.exempt("${p} anker welle", "free_end")
+}
+
+fn bauen(G, kaputt = true, schritt = 0.0) {
+  let w = W.werk(G, fn(p) { return [p[0], p[1]] })
+  let dz = W.drehzahlen(G, w)
+  let t = []
+  let T = fn(m, mt, name) { t.push({m: m, mat: mt, name: "kaminuhr ${name}"}) }
+  let B = fn(x0, y0, z0, x1, y1, z1, f = 0.003) {
+    return geom.box(x1 - x0, y1 - y0, z1 - z0).bevel(f, 1).move((x0 + x1) / 2, y0, (z0 + z1) / 2).uv(0.5)
+  }
+  // ein Rad, aufgestellt, um seine Stellung und den Schritt gedreht, auf seinem Platz
+  let setze = fn(m, r) { return W.stehend(m).rotate_z(dz[r.id] * schritt).move(r.ort[0], r.ort[1], 0) }
+
+  // ---- das Gehäuse: Sockel mit zwei Stufen, Wände, Front, Gesims, Giebel, ein Knauf; Säulen an der Front
+  let wood = []
+  wood.push(B(-0.25, 0.012, -0.145, 0.25, 0.034, 0.13, 0.005))
+  wood.push(B(-0.235, 0.034, -0.132, 0.235, 0.052, 0.12, 0.005))
+  // (die Seitenwände und die Rückwand: die Maserung läuft nach oben)
+  for x in [-0.199, 0.199] { wood.push(geom.box(0.375, 0.022, 0.205).bevel(0.003, 1).uv(0.5).rotate_z(90).move(x + 0.011, 0.2375, 0.0025)) }
+  wood.push(B(-0.21, 0.418, -0.11, 0.21, 0.44, 0.105))
+  wood.push(B(-0.21, 0.05, -0.112, 0.21, 0.43, -0.094))
+  wood.push(B(-0.235, 0.438, -0.132, 0.235, 0.456, 0.12, 0.005))
+  wood.push(B(-0.25, 0.456, -0.145, 0.25, 0.47, 0.13, 0.004))
+  T(geom.merge(wood), "nussbaum", "gehaeuse kasten")
+  let gi = geom.extrude([[-0.235, 0.0], [0.235, 0.0], [0.225, 0.014], [0.1, 0.06], [0.0, 0.078], [-0.1, 0.06], [-0.225, 0.014]], 0.24).move(0, 0.469, -0.008)
+  T(gi.uv(0.5), "nussbaum", "gehaeuse giebel")
+  let fu = []
+  for x in [-0.215, 0.215] { for z in [-0.112, 0.098] { fu.push(geom.lathe([[0.0, 0.0], [0.014, 0.0], [0.02, 0.005], [0.018, 0.011], [0.012, 0.014], [0.0, 0.014]], 20, 40).move(x, 0, z)) } }
+  fu.push(geom.lathe([[0.0, 0.0], [0.016, 0.0], [0.012, 0.006], [0.007, 0.012], [0.013, 0.022], [0.013, 0.03], [0.007, 0.039], [0.0, 0.042]], 24, 40).move(0, 0.543, -0.008))
+  T(geom.merge(fu), "gold", "gehaeuse beschlaege")
+  let sa = []
+  let ka = []
+  for x in [-0.186, 0.186] {
+    sa.push(geom.lathe([[0.0, 0.0], [0.0125, 0.0], [0.0118, 0.15], [0.0105, 0.345], [0.0, 0.345]], 20, 40).move(x, 0.072, -0.1265))
+    ka.push(geom.lathe([[0.0, 0.0], [0.019, 0.0], [0.019, 0.008], [0.014, 0.013], [0.0165, 0.019], [0.013, 0.025], [0.0, 0.025]], 20, 30).move(x, 0.052, -0.1265))
+    ka.push(geom.lathe([[0.0, 0.0], [0.013, 0.0], [0.015, 0.012], [0.02, 0.02], [0.02, 0.026], [0.0, 0.026]], 20, 30).move(x, 0.412, -0.1265))
+  }
+  T(geom.merge(sa), "schwarz", "gehaeuse saeulen")
+  T(geom.merge(ka), "gold", "gehaeuse kapitelle")
+
+  // ---- die Front: das Blatt, der Reif, die Zahlen, die Minuterie, die Zeiger auf zehn nach zehn
+  let vorn = fn(m) { return m.rotate_y(180).move(0, 0.25, -0.112) }
+  T(vorn(W.stehend(W.zylinder(0.118, 0.004, 0.0, 64))), "emaille_weiss", "blatt scheibe")
+  T(vorn(W.stehend(geom.lathe([[0.112, 0.0], [0.134, 0.0], [0.136, 0.006], [0.13, 0.012], [0.122, 0.012], [0.113, 0.006]], 72, 40))), "gold", "blatt reif")
+  let zi = []
+  let zahlen = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
+  for i in 0..12 {
+    let s = geom.text(zahlen[i], "DejaVu Serif Bold", 0.018, 0.0012)
+    zi.push(s.m.move(-s.w / 2, 0.075, 0.0035).rotate_z(-30 * i))
+  }
+  for i in 0..60 { zi.push(geom.box(i % 5 == 0 ? 0.003 : 0.0012, 0.006, 0.0012).move(0, 0.102, 0.0041).rotate_z(-6 * i)) }
+  T(vorn(geom.merge(zi)), "schwarz", "blatt zahlen")
+  let zeiger = fn(l, b, grad, z) {
+    let u = [[-b * 0.4, -0.018], [b * 0.4, -0.018], [b * 0.5, 0.0], [b * 0.35, 0.5 * l], [b * 0.9, 0.62 * l], [b * 0.3, 0.78 * l], [0.0, l], [-b * 0.3, 0.78 * l], [-b * 0.9, 0.62 * l], [-b * 0.35, 0.5 * l], [-b * 0.5, 0.0]]
+    return geom.region([u], 0.0015).rotate_z(-grad).move(0, 0, z)
+  }
+  T(vorn(geom.merge(zeiger(0.062, 0.011, 305.0, 0.0065), zeiger(0.093, 0.008, 60.0, 0.0085), W.stehend(W.zylinder(0.0065, 0.0085, 0.0035, 20)))), "stahl_blau", "blatt zeiger")
+
+  // ---- das Werk: die vordere Platine auf vier Pfeilern an der Front, vier Pfeiler zur hinteren
+  let platte = fn(u, h, z, opt = {}) { return W.stehend(W.platte(u, h, opt)).move(0, 0, z) }
+  // (stehend: der Umriss [x, y] ist die Ansicht vom Spieler aus)
+  T(platte([W.rund([[-0.155, 0.095], [0.155, 0.095], [0.155, 0.405], [-0.155, 0.405]], 0.02)], 0.008, 0.0, {bevel: 0.0012}), "messing_hell", "vorplatine")
+  let pf = []
+  let ecken = [[-0.135, 0.115], [0.135, 0.115], [0.135, 0.385], [-0.135, 0.385]]
+  for e in ecken {
+    pf.push(W.stehend(W.zylinder(0.0075, 0.0975, 0.0, 16)).move(e[0], e[1], -0.0965))
+    pf.push(W.stehend(geom.lathe([[0.0, 0.0], [0.011, 0.0], [0.009, 0.012], [0.0078, 0.029], [0.009, 0.046], [0.011, 0.0582], [0.0, 0.0582]], 20, 40)).move(e[0], e[1], 0.0079))
+  }
+  T(geom.merge(pf), "messing", "pfeiler")
+
+  // ---- die Räder
+  let F = W.finde(G, "federhaus")
+  T(setze(geom.merge(W.platte([W.zahnkranz(F.z, F.m, w.federhaus.rad), W.kreis(0.02, 20)], 0.007).move(0, 0.012, 0), W.platte([W.kreis(0.07, 56), W.kreis(0.02, 20)], 0.0052).move(0, 0.019, 0)), F), "messing", "federhaus trommel")
+  T(setze(geom.merge(W.platte([W.kreis(0.061, 48), W.kreis(0.019, 20)], 0.0008).move(0, 0.0241, 0), W.zylinder(0.019, 0.005, 0.0195, 24), W.zylinder(0.0065, 0.068, 0.003, 16)), F), "stahl", "federhaus welle")
+  for id in ["minutenrad", "zwischenrad"] {
+    let r = W.finde(G, id)
+    let v = W.finde(G, r.an)
+    let m = fn(stumpf) { return setze(W.rad(r.z, r.m, 0.005, w[id].rad, 5, 0.0, stumpf).move(0, r.ort[2], 0), r) }
+    if id == "zwischenrad" {
+      T(m([]), "messing", "zwischenrad heil rad")
+      T(m([5, 6, 7, 22]), "messing", "zwischenrad kaputt rad")
+    } else { T(m([]), "messing", "minutenrad rad") }
+    T(setze(W.trieb(r.trieb, v.m, 0.011, w[id].trieb).move(0, v.ort[2] - 0.002, 0), r), "stahl", "${id} trieb")
+    T(setze(geom.merge(W.zylinder(0.0045, 0.068, 0.003, 12), W.zylinder(0.009, 0.004, r.ort[2] + 0.005, 16)), r), "stahl", "${id} welle")
+  }
+  let S = W.finde(G, "steigrad")
+  let vs = W.finde(G, S.an)
+  T(setze(W.steigrad(S.z, 0.036, 0.004, 3.0, 5).move(0, S.ort[2], 0), S), "messing", "steigrad rad")
+  T(setze(W.trieb(S.trieb, vs.m, 0.009, w.steigrad.trieb).move(0, vs.ort[2] - 0.002, 0), S), "stahl", "steigrad trieb")
+  T(setze(W.zylinder(0.004, 0.068, 0.003, 12), S), "stahl", "steigrad welle")
+  // der Staub auf dem Steigrad
+  let sm = []
+  for i in 0..18 { let q = W.auf(0.0275 + 0.004 * ((i * 7) % 5) / 5, i * 47.0)
+    sm.push(geom.sphere(0.0024 + 0.0014 * ((i * 5) % 7) / 7, 8).move(q[0], 0.0545, -q[1])) }
+  for i in 0..5 { let q = W.auf(0.028, 20.0 + i * 72)
+    sm.push(geom.cylinder(0.0062, 0.0013, 12).move(q[0], 0.0557, -q[1])) }
+  T(setze(geom.merge(sm), S), "schmutz", "steigrad schmutz kruemel")
+
+  // ---- der Anker über dem Steigrad, seine Welle bis vor die hintere Platine; das Pendel an ihr
+  let A = G.schwingt[1]
+  let an = [W.stehend(W.zylinder(0.009, 0.004, 0.0, 20))]
+  for s in [-1, 1] {
+    an.push(geom.box(0.0425, 0.0075, 0.004).move(0.02, -0.00375, 0.002).rotate_z(s > 0 ? -24 : 204))
+    an.push(geom.box(0.0052, 0.015, 0.004).move(s * 0.0372, -0.0285, 0.002))
+  }
+  T(geom.merge(an).move(A.ort[0], A.ort[1], A.ort[2]), "stahl", "anker koerper")
+  T(W.stehend(W.zylinder(0.004, 0.092, 0.003, 12)).move(A.ort[0], A.ort[1], 0), "stahl", "anker welle")
+  let P = G.schwingt[0]
+  T(geom.merge(geom.box(0.0055, 0.15, 0.0028).move(0, -0.147, 0.0005), W.stehend(W.zylinder(0.0085, 0.005, -0.002, 20))).move(P.ort[0], P.ort[1], P.ort[2]), "stahl", "pendel stange")
+  T(W.stehend(geom.lathe([[0.0, -0.0055], [0.02, -0.0045], [0.034, -0.0008], [0.035, 0.0], [0.034, 0.0008], [0.02, 0.0045], [0.0, 0.0055]], 48, 50)).move(P.ort[0], P.ort[1] - 0.155, P.ort[2] + 0.002), "gold", "pendel linse")
+
+  // ---- die hintere Platine: ein Rahmen mit Stegen, die die Zapfen tragen, damit man die Räder sieht
+  let steg = fn(a, b, d) {
+    let l = vec.dist(a, b)
+    let n = [-(b[1] - a[1]) / l * d / 2, (b[0] - a[0]) / l * d / 2]
+    return [[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]]
+  }
+  let o = fn(id) { let r = W.finde(G, id)
+    return [r.ort[0], r.ort[1]] }
+  let M = o("minutenrad")
+  let zw = o("zwischenrad")
+  let st = o("steigrad")
+  let u = [W.rund([[-0.154, 0.096], [0.154, 0.096], [0.154, 0.404], [-0.154, 0.404]], 0.022), W.loch(W.rund([[-0.117, 0.134], [0.117, 0.134], [0.117, 0.364], [-0.117, 0.364]], 0.014))]
+  for s in [[[-0.13, 0.12], o("federhaus")], [o("federhaus"), M], [M, zw], [zw, [0.13, 0.3]], [zw, st], [st, [A.ort[0], 0.37]], [[-0.135, 0.25], M]] { u.push(steg(s[0], s[1], 0.017)) }
+  for c in [o("federhaus"), M, zw, st, [A.ort[0], A.ort[1]]] { u.push(W.kreis(0.0155, 24, c[0], c[1])) }
+  T(platte(u, 0.008, 0.066, {rule: "nonzero", bevel: 0.001}), "messing_hell", "platine platte")
+  // der Hammer vor der Platine: ein Arm auf seinem Bolzen, der Kopf mit Leder an der Tonfeder
+  let hs = [-0.135, 0.25]
+  T(geom.merge(W.stehend(W.zylinder(0.0095, 0.0125, 0.0735, 20)).move(hs[0], hs[1], 0), geom.box(0.006, 0.047, 0.0035).move(0, 0, 0.0815).rotate_z(-8).move(hs[0], hs[1], 0)), "stahl", "platine hammer arm")
+  T(W.stehend(W.zylinder(0.0068, 0.02, -0.01, 20)).rotate_x(90).move(hs[0] + 0.0065, hs[1] + 0.0535, 0.083), "messing", "platine hammer kopf")
+  // ---- die Tonfeder: eine Spirale aus Stahldraht an einem Klotz, der auf einem Stock im Boden steht
+  T(geom.merge(W.stehend(W.spirale(0.012, 0.041, 3.5, 0.0028, 0.0028, 0.0, 24)).move(-0.132, 0.349, 0.0845)), "stahl_blau", "tonfeder draht")
+  T(geom.merge(geom.box(0.012, 0.295, 0.01).move(-0.171, 0.05, 0.085), geom.box(0.026, 0.02, 0.016).move(-0.172, 0.339, 0.0855)), "eisen_matt", "tonfeder stock")
+
+  // ---- die Schrauben
+  for s in [["schraube_1", 20.0], ["schraube_2", 65.0]] {
+    for x in G.teile { if x.id == s[0] { T(W.stehend(W.schraube(0.012, 0.007, 0.028, 0.0055, s[1])).move(x.ort[0], x.ort[1], 0.074), "stahl_blau", "${s[0]} kopf") } }
+  }
+  let blind = []
+  for e in [[0.135, 0.115, 40.0], [-0.135, 0.385, -10.0]] { blind.push(W.stehend(W.schraube(0.0085, 0.005, 0.02, 0.0045, e[2])).move(e[0], e[1], 0.074)) }
+  T(geom.merge(blind), "stahl", "platine stifte")
+  T(W.stehend(W.schraube(0.0095, 0.006, 0.03, 0.0045, 30.0)).move(hs[0], hs[1], 0.086), "stahl_blau", "hammerschraube kopf")
+
+  // ---- die Rückwand: ein Brett mit Rahmen, Schallöchern in einer Rosette und einem Knopf
+  let rw = [W.rund([[-0.2, 0.062], [0.2, 0.062], [0.2, 0.428], [-0.2, 0.428]], 0.01)]
+  rw.push(W.kreis(0.012, 20, 0.0, 0.29))
+  for i in 0..8 { let q = W.auf(0.045, 22.5 + i * 45)
+    rw.push(W.kreis(0.0125, 18, q[0], 0.29 + q[1])) }
+  T(platte(rw, 0.011, 0.1052, {bevel: 0.002}).uv(0.5), "nussbaum", "rueckwand brett")
+  T(geom.merge(W.stehend(geom.lathe([[0.0, 0.0], [0.0085, 0.0], [0.006, 0.006], [0.011, 0.013], [0.009, 0.02], [0.0, 0.023]], 20, 40)).move(0.165, 0.25, 0.1155), W.stehend(W.platte([W.kreis(0.0125, 20), W.kreis(0.006, 16)], 0.0015)).move(0.0, 0.13, 0.1158)), "gold", "rueckwand knopf")
+  return t
+}

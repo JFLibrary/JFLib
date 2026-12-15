@@ -34,6 +34,7 @@ use crate::inhalt::Inhalt;
 use crate::kamera;
 use crate::leben::{Hand, Leben};
 use crate::orte::Orte;
+use crate::reparatur::{Laden, Werkbank};
 use crate::umfeld::{Art, Dauerlaut, Hindernis, Laut, Umfeld};
 use crate::welt::{Nutzding, EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
 
@@ -140,6 +141,10 @@ pub struct Eingabe {
     pub bremse: bool,
     /// jump (on foot; a press, not the key held)
     pub springen: bool,
+    /// (wave 5, klang) the car's bulb horn pressed this tick
+    pub hupe: bool,
+    /// (wave 5, klang) what the player does at the bench
+    pub bank: crate::reparatur::Bankeingabe,
 }
 
 /// on foot or in the car
@@ -176,14 +181,23 @@ pub struct Meldung {
     pub bis: u64,
 }
 
-/// what the window can hear or show of a tick (sounds come with wave 5)
+/// what the window can hear or show of a tick (apps/game2/src/klang)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ereignis {
+    /// (wave 5, klang) the key turns in the shop door's lock (TuerAuf comes in the same tick)
+    Aufgeschlossen,
     TuerAuf,
     TuerZu,
     Eingestiegen,
     Ausgestiegen,
     Geld,
+    /// (wave 5, klang) the bulb horn; a quest begins, is done; a drawer of the parts, the ledger; the bench
+    Hupe,
+    AuftragNeu,
+    AuftragFertig,
+    Schublade,
+    Buch,
+    Bank(crate::reparatur::Banklaut),
 }
 
 /// the hint under the gaze
@@ -268,6 +282,9 @@ pub struct Spiel {
     pub leben: Option<Leben>,
     hindernisse: Vec<Hindernis>,
     pub laute: Vec<Laut>,
+    /// (wave 5, klang) the workshop's bench and its customers (reparatur.rs; None: the bench acts by benutzen.txt as before;
+    /// einrichten turns it on)
+    pub werkbank: Option<Werkbank>,
 }
 
 /// the leaves' boxes (half size) and their centres closed, in the house's frame
@@ -427,6 +444,7 @@ impl Spiel {
             leben: None,
             hindernisse: Vec::new(),
             laute: Vec::new(),
+            werkbank: None,
             orte,
             inhalt,
         };
@@ -440,6 +458,50 @@ impl Spiel {
             let orte = self.orte.clone();
             self.leben = Some(Leben::neu(&orte, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute }));
         }
+    }
+
+    // ---- (wave 5, klang) the bench
+
+    /// the workshop's bench from now on: repairs by hand, customers with their devices
+    pub fn einrichten(&mut self, daten: Arc<crate::geraete::Daten>) {
+        if self.werkbank.is_some() {
+            return;
+        }
+        let mut b = Werkbank::neu(daten);
+        // the letter on the counter (there when a customer left one)
+        let w = &self.orte.werkstatt;
+        let mitte = w.welt(Vec3::new(2.1, 1.4, -2.48));
+        let mut u = Usable::boxed(Vec3::ZERO, Vec3::new(0.36, 0.3, 0.3), "Den Zettel lesen", "theke").with_reach(REICHWEITE);
+        u.enabled = false;
+        b.e_theke = Some(self.dinge.spawn_with((Pose::new(Transform::new(mitte, w.drehung())), u)));
+        self.werkbank = Some(b);
+    }
+
+    /// the player sits at the bench
+    pub fn am_werk(&self) -> bool {
+        self.werkbank.as_ref().is_some_and(|b| b.an)
+    }
+
+    /// (3b) the bench's tick: the hands, the customers; its messages come after the game's own (7b)
+    fn werkbank_tick(&mut self, e: &Eingabe) {
+        let Some(mut b) = self.werkbank.take() else { return };
+        b.tick(&e.bank, &mut self.story, &mut self.ereignisse);
+        // (customers come while nobody talks; the shop's bell is heard in the workshop and in front of its door)
+        if self.gespraech.is_none() {
+            let h = self.orte.werkstatt.haus(self.figur.position);
+            let r = &self.orte.werkstatt.raum;
+            let nah = self.modus == Modus::ZuFuss && h.x > r[0] - 4.0 && h.x < r[3] + 4.0 && h.z > r[2] && h.z < 6.0;
+            b.laden_tick(self.takt, nah, &mut self.story, &mut self.ereignisse);
+        }
+        if let Some(mut u) = b.e_theke.and_then(|e| self.dinge.get_mut::<Usable>(e)) {
+            u.enabled = b.laden == Laden::Theke;
+        }
+        self.werkbank = Some(b);
+    }
+
+    /// the camera's field of view (radians) when the window's own is `feld`: the bench has another
+    pub fn blickfeld(&self, feld: f64) -> f64 {
+        self.werkbank.as_ref().map_or(feld, |b| b.ansicht(&self.orte, self.ansicht_raum(), feld).1)
     }
 
     /// (wave 5) what sounds as long as it is there
@@ -498,8 +560,13 @@ impl Spiel {
         self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.speed())
     }
 
-    /// where the camera looks from (after the pull in front of walls)
+    /// where the camera looks from (after the pull in front of walls; at the bench, or on the way there, from over it)
     pub fn ansicht(&self) -> View {
+        let raum = self.ansicht_raum();
+        self.werkbank.as_ref().map_or(raum, |b| b.ansicht(&self.orte, raum, 1.0).0)
+    }
+
+    fn ansicht_raum(&self) -> View {
         let (forward, _, up) = game::camera::basis(self.kamera.yaw, self.kamera.pitch);
         View { eye: self.kamera.target - forward * self.kamera_abstand, forward, up }
     }
@@ -528,7 +595,9 @@ impl Spiel {
         if self.gespraech.is_some() {
             self.gespraech_tick(e);
         }
-        let reden = self.gespraech.is_some();
+        // (3b, wave 5) the bench: its hands, the customers; the figure stands while the player sits there
+        self.werkbank_tick(e);
+        let reden = self.gespraech.is_some() || self.werkbank.as_ref().is_some_and(|b| b.an || b.blende > 0.0);
         // (2) the camera
         if !reden {
             self.kamera.look(e.blick_x, e.blick_y);
@@ -592,6 +661,9 @@ impl Spiel {
                     }
                 }
                 Modus::ImAuto => {
+                    if e.hupe {
+                        self.ereignisse.push(Ereignis::Hupe);
+                    }
                     if e.benutzen {
                         self.aussteigen();
                     } else {
@@ -603,6 +675,9 @@ impl Spiel {
         // (7) the story
         self.story.update();
         self.geschichte();
+        if let Some((t, w)) = self.werkbank.as_mut().and_then(|b| b.meldung.take()) {
+            self.melde(&t, w);
+        }
         // (8) the camera's pivot and its spring arm
         self.kamera_folgen(!reden && (e.umsehen || e.blick_x != 0.0 || e.blick_y != 0.0));
         self.takt += 1;
@@ -683,6 +758,7 @@ impl Spiel {
             if self.story.state.inventory.count("schluessel") > 0 {
                 self.tuer.aufgeschlossen = true;
                 self.tuer.offen = true;
+                self.ereignisse.push(Ereignis::Aufgeschlossen);
                 self.ereignisse.push(Ereignis::TuerAuf);
                 self.melde("Sie schließen die Werkstatt auf.", Vec::new());
             } else {
@@ -817,6 +893,34 @@ impl Spiel {
 
     /// the first rule of benutzen.txt for this thing whose condition holds
     fn regel(&mut self, ding: &str) {
+        // (wave 5) the new bench takes the old one's place: one sits down at it, the spare parts come with it
+        if let Some(b) = self.werkbank.as_mut() {
+            match ding {
+                "werkbank" => {
+                    self.figur.velocity = Vec3::ZERO;
+                    if let Some(t) = b.hinsetzen(&self.story) {
+                        self.melde(t, Vec::new());
+                    }
+                    return;
+                }
+                "theke" => {
+                    self.ereignisse.push(Ereignis::Buch);
+                    self.reden("theke");
+                    return;
+                }
+                "schubladen" => {
+                    self.ereignisse.push(Ereignis::Schublade);
+                    self.melde("Schrauben, Federn, Räder und Zeiger, alles fein sortiert.", Vec::new());
+                    return;
+                }
+                _ => {}
+            }
+        }
+        match ding {
+            "schubladen" => self.ereignisse.push(Ereignis::Schublade),
+            "kassenbuch" => self.ereignisse.push(Ereignis::Buch),
+            _ => {}
+        }
         let inhalt = self.inhalt.clone();
         for r in inhalt.regeln.iter().filter(|r| r.ding == ding) {
             if r.wenn.as_ref().is_some_and(|c| !c.eval(&self.story)) {
@@ -854,10 +958,12 @@ impl Spiel {
         for e in ev {
             match e {
                 StoryEvent::QuestStarted(q) => {
+                    self.ereignisse.push(Ereignis::AuftragNeu);
                     let t = self.inhalt.auftraege.get(&q).map(|d| d.title.text.clone()).unwrap_or(q);
                     self.melde("Neuer Auftrag: {}", alloc::vec![t]);
                 }
                 StoryEvent::QuestDone(q) => {
+                    self.ereignisse.push(Ereignis::AuftragFertig);
                     let t = self.inhalt.auftraege.get(&q).map(|d| d.title.text.clone()).unwrap_or(q);
                     self.melde("Auftrag erledigt: {}", alloc::vec![t]);
                 }

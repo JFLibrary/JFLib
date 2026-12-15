@@ -1,0 +1,5 @@
+#!args apps/game2/content/spiel/geraete/werkzeug_probe.jfs --out build/modeltool-geraet-werkzeug --pruefen --no-images --force
+#!timeout 600
+# (GAME2 wave 5) what lies on the workshop's bench beside the devices (apps/game2/content/spiel/geraete/sachen.jfs: the felt with
+# its tray, screwdriver, tweezers, pliers, brush, a customer's letter, the field of a spare part): fit-checked with the inspection
+# sheet (--pruefen), exit 3 on a finding.

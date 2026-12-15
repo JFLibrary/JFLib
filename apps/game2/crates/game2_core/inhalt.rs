@@ -19,8 +19,12 @@ pub const DINGE: &str = include_str!("../../content/spiel/geschichte/dinge.txt")
 pub const AUFTRAEGE: &str = include_str!("../../content/spiel/geschichte/auftraege.txt");
 pub const BENUTZEN: &str = include_str!("../../content/spiel/geschichte/benutzen.txt");
 /// the dialogs: (name, text)
-pub const DIALOGE: [(&str, &str); 2] =
-    [("hagedorn", include_str!("../../content/spiel/geschichte/hagedorn.txt")), ("lindner", include_str!("../../content/spiel/geschichte/lindner.txt"))];
+/// (wave 5: the letters on the workshop's counter last: a save keeps a dialog's number)
+pub const DIALOGE: [(&str, &str); 3] = [
+    ("hagedorn", include_str!("../../content/spiel/geschichte/hagedorn.txt")),
+    ("lindner", include_str!("../../content/spiel/geschichte/lindner.txt")),
+    ("theke", include_str!("../../content/spiel/geschichte/theke.txt")),
+];
 
 /// the story at the start: 12 Mark in the pocket, the key of the workshop, 1200 Mark of the uncle's debts
 pub const ANFANG: &str = "earn 1200; give schluessel; counter schulden = 120000";

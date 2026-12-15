@@ -1,0 +1,72 @@
+// Ein Gerät der Werkbank allein (Spiel 2, Welle 5), zum Ansehen und Prüfen: so oft nebeneinander, wie es Stellungen gibt, in
+// jeder um den gleichen Teil eines Zahns weiter gedreht, damit die Passung die Räder in Bewegung sieht (nichts durchdringt
+// sich, kein Rad bleibt vor dem anderen stehen).
+//   modeltool geraet_probe.jfs --param geraet=taschenuhr --pruefen
+//   modeltool geraet_probe.jfs --param geraet=taschenuhr --param stellungen=1 --param ohne=deckel,federbruecke --cameras
+// ohne: diese Teile fehlen (der Blick ins Offene); kaputt=true: die kaputten Teile statt der heilen, der Schmutz dazu;
+// beide=true: abwechselnd heil und kaputt (die Skripte der Testsuite, apps/modeltool/tests/geraet_*.uis)
+
+let D = import("geraete.jfs")
+let W = import("uhrwerk.jfs")
+let stoffe = import("stoffe.jfs")
+let bau = {
+  taschenuhr: import("taschenuhr_bau.jfs"),
+  kaminuhr: import("kaminuhr_bau.jfs"),
+  kuckucksuhr: import("kuckucksuhr_bau.jfs"),
+  spieluhr: import("spieluhr_bau.jfs"),
+  karussell: import("karussell_bau.jfs"),
+}
+
+let id = params.get("geraet", "taschenuhr")
+let n = params.get("stellungen", 8)
+let alle_kaputt = params.get("kaputt", false)
+let beide = params.get("beide", false)
+let ohne = []
+for s in params.get("ohne", "").split(",") { if s != "" { ohne.push(s) } }
+
+let G = nil
+for g in D.geraete { if g.id == id { G = g } }
+assert(G != nil, "kein Gerät ${id}")
+model.name(G.name)
+stoffe.alle()
+// ein Zahn des langsamsten Triebs, in Schlägen: das Rad, das sich am schnellsten dreht, geht dabei ganze Zähne weiter
+let w = W.werk(G, fn(p) { return G.raeder[0].um[1] == 1 ? [p[0], -p[2]] : (G.raeder[0].um[2] == 1 ? [p[0], p[1]] : [-p[1], -p[2]]) })
+let dz = W.drehzahlen(G, w)
+let schnell = 0.0
+let rad = nil
+for r in G.raeder { if math.abs(dz[r.id]) > schnell && r.trieb >= 10 { schnell = math.abs(dz[r.id])
+    rad = r } }
+let zahn = 360 / rad.trieb / schnell
+let abstand = 0.0
+for k in 0..n {
+  let kaputt = alle_kaputt || beide && k % 2 == 1
+  let teile = bau[id].bauen(G, kaputt, zahn * k / n)
+  if k == 0 {
+    let lo = vec(1e9, 0, 0)
+    let hi = vec(-1e9, 0, 0)
+    for t in teile { let b = t.m.bounds()
+      lo = vec(math.min(lo.x, b.min.x), 0, 0)
+      hi = vec(math.max(hi.x, b.max.x), 0, 0) }
+    abstand = hi.x - lo.x + 0.1
+  }
+  for t in teile {
+    let name = t.name
+    let weg = false
+    for o in ohne { if name.starts_with("${id} ${o}") { weg = true } }
+    if kaputt && name.contains(" heil ") || !kaputt && (name.contains(" kaputt ") || name.contains(" schmutz ")) { weg = true }
+    if !weg { model.add(t.m.move(abstand * k, 0, 0), t.mat, name) }
+  }
+}
+bau[id].regeln(id)
+model.expect_fit(gap: 0.0016, depth: 0.0009)
+model.budget(600000)
+let richtung = fn(h, s) { return vec(math.sin_deg(s) * math.cos_deg(h), math.sin_deg(h), math.cos_deg(s) * math.cos_deg(h)) }
+// die Blicke des Spiels: beim Arbeiten, und wenn es läuft; dazu von links, von rechts nah, und die andere Seite
+let m = vec(G.werk)
+let a = G.nah / G.mass
+let M = vec(G.mitte)
+model.camera("${id}", m + richtung(G.werkhoch, 0) * a, m, 40, 1400, 1000)
+model.camera("${id}_links", m + richtung(G.werkhoch, -35) * a, m, 40, 1400, 1000)
+model.camera("${id}_nah", m + richtung(G.werkhoch + 8, 28) * (a * 0.6), m, 40, 1400, 1000)
+model.camera("${id}_laeuft", M + richtung(G.hoch, G.zeigt) * (G.abstand / G.mass), M, 40, 1400, 1000)
+model.sun([0.35, 0.8, 0.5], 1.0, 1.1)
