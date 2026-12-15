@@ -286,8 +286,8 @@ impl App2 {
             s = Spiel::neu(self.orte.clone(), self.inhalt.clone(), &n);
             welt::nachbau(&mut s.sim, &self.orte);
         }
-        // (wave 5) the town's life where the whole town is
-        if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte)) && !crate::flag("--ohne-leben") {
+        // (wave 5) the town's life where the whole town is, with its models (a world baked before them would have a tram nobody sees)
+        if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell("bahn")) && !crate::flag("--ohne-leben") {
             s.beleben();
             if let Some(l) = s.leben.as_mut() {
                 l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);

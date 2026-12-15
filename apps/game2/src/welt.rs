@@ -77,13 +77,17 @@ impl Welt {
     }
 
     /// (wave 5) a further model of the game by its name in content/modelle.txt; None: this world was baked without it
-    #[allow(dead_code)] // (the first model of wave 5 uses it)
     pub fn modell(&self, name: &str) -> Result<Option<Arc<gltf::Document>>, String> {
         let p = format!("{}/modelle/{name}/model.glb", self.dir);
         if plat::file_exists(&p) != 1 {
             return Ok(None);
         }
         glb(&p).map(Some)
+    }
+
+    /// (wave 5) does this world have such a model (one baked before wave 5 has none)
+    pub fn hat_modell(&self, name: &str) -> bool {
+        plat::file_exists(&format!("{}/modelle/{name}/model.glb", self.dir)) == 1
     }
 
     /// the cells' folder for lib/game's Streamer
