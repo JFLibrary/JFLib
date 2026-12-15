@@ -6,6 +6,7 @@
 //   Modell     a document's groups: what moves together (a wheel set, a gate, the body) by the names of its parts, each group one mesh
 //              per material in the model's frame, with levels of detail (lib/geom's simplify) and not drawn at all when it is a few
 //              pixels.  A skinned figure is bent into its file's pose on the CPU once (a driver: he sits as he sits)
+//   Haut       a skinned document that moves (the horse): its parts merged by material, its skeleton; tier() makes one of it
 //   Gefaehrt   a model's instances in the scene; setzen puts each group where it is, weg() takes them out of sight
 
 use alloc::format;
@@ -13,13 +14,14 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use game_render3d::{skin_bones, SkinnedFigure, SkinnedPart};
 use physics::{Iso, Quat, Vec3};
-use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Scene, TextureData, TextureRef, Transform};
+use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Scene, SkinData, TextureData, TextureRef, Transform};
 
 /// the textures' edge: materials that cover much of a vehicle, and the rest
 const TEXEL: u32 = 512;
 const TEXEL_KLEIN: u32 = 256;
-const GROSS: [&str; 8] = ["bahn_rot", "bahn_hell", "eiche_hell", "lack", "plane", "fell", "lack_schwarz", "eiche"];
+const GROSS: [&str; 8] = ["bahn_rot", "bahn_hell", "eiche_hell", "lack_farbe", "fell", "wagenholz", "wagenbrett", "eiche"];
 
 /// the levels of detail: the share of a group's triangles, the largest error (m), shown below this share of the view's height
 const STUFEN: [(f64, f64, f32); 2] = [(0.30, 0.006, 0.28), (0.07, 0.03, 0.085)];
@@ -254,6 +256,65 @@ impl Modell {
             gruppen.push(Gruppe { name: String::from(name), teile });
         }
         Ok(Modell { gruppen })
+    }
+}
+
+/// a skinned model that moves: its meshes per material of the document, its skeleton
+pub struct Haut {
+    pub rig: anim::Rig,
+    teile: Vec<(MeshId, usize)>,
+    bones: Vec<usize>,
+    inverse_bind: Vec<[f64; 16]>,
+}
+
+impl Haut {
+    pub fn neu(r: &mut Renderer, v: &mut Vorrat, doc: &gltf::Document) -> Result<Haut, String> {
+        let rig = anim::Rig::from_skin(doc, 0).map_err(|e| format!("{e:?}"))?;
+        // per material: the triangles, the joints and weights
+        let mut roh: Vec<(Roh, Vec<[u16; 4]>, Vec<[f32; 4]>)> = Vec::new();
+        for i in doc.instances(None) {
+            let Some(pr) = doc.meshes.get(i.mesh).and_then(|m| m.primitives.get(i.primitive)) else { continue };
+            let Some(vs) = doc.vertex_skins.iter().find(|s| s.mesh == i.mesh && s.primitive == i.primitive) else { return Err(format!("{}: ein Teil ohne Gewichte", doc.nodes[i.node].name)) };
+            let stoff = pr.material.unwrap_or(0);
+            let t = match roh.iter().position(|x| x.0.stoff == stoff) {
+                Some(t) => t,
+                None => {
+                    roh.push((Roh { stoff, ..Roh::default() }, Vec::new(), Vec::new()));
+                    roh.len() - 1
+                }
+            };
+            let z = &mut roh[t];
+            let base = z.0.p.len() as u32;
+            z.0.p.extend_from_slice(&pr.positions);
+            z.0.n.extend_from_slice(&pr.normals);
+            z.0.uv.extend_from_slice(&pr.uvs);
+            z.0.ix.extend(pr.indices.iter().map(|k| base + k));
+            for q in 0..pr.positions.len() {
+                let (j, w) = vs.strongest(q);
+                z.1.push(j);
+                z.2.push(w);
+            }
+        }
+        let joints = doc.skins[0].joints.len() as u32;
+        let mut teile = Vec::new();
+        for (z, j, w) in &roh {
+            v.dreiecke += z.ix.len() as u64 / 3;
+            let m = r.add_skinned_mesh(&MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: &z.ix }, &SkinData { joints: j, weights: w, joint_count: joints }).map_err(|e| format!("{e}"))?;
+            teile.push((m, z.stoff));
+        }
+        let bones = skin_bones(&rig, &doc.skins[0]);
+        Ok(Haut { rig, teile, bones, inverse_bind: doc.skins[0].inverse_bind.clone() })
+    }
+
+    /// one of them in the scene, at rest under the ground
+    pub fn tier(&self, r: &mut Renderer, s: &mut Scene, stoff: &mut dyn FnMut(&mut Renderer, usize) -> gpu::Result<MaterialId>) -> gpu::Result<SkinnedFigure> {
+        let mut parts = Vec::new();
+        for &(mesh, k) in &self.teile {
+            parts.push(SkinnedPart { mesh, material: stoff(r, k)? });
+        }
+        let mut model = Vec::new();
+        self.rig.skeleton.model(&self.rig.skeleton.rest_pose(), &mut model);
+        SkinnedFigure::add(r, s, parts, self.bones.clone(), self.inverse_bind.clone(), &game::Transform::at(Vec3::new(0.0, -60.0, 0.0)), &model)
     }
 }
 

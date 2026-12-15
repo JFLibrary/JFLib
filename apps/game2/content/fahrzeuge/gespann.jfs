@@ -1,0 +1,24 @@
+// Droschke und Karren als Modelle des Spiels (gespann_bau.jfs; modelle.txt: art=droschke, art=karren ladung=...)
+//   --param probe=ja: mit Pferd und Kutscher an ihrem Platz (nur zum Ansehen: --cameras)
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let bau = import("gespann_bau.jfs")
+let art = params.get("art", "droschke")
+mat.all()
+fm.all()
+model.name(art == "droschke" ? "Droschke um 1912" : "Karren um 1912")
+let teile = art == "droschke" ? bau.droschke() : bau.karren(params.get("ladung", "faesser"))
+for t in teile { model.add(t.m, t.mat, t.name) }
+model.budget(50000)
+if params.get("probe", "") == "" {
+  model.expect_fit()
+} else {
+  let pf = import("pferd_bau.jfs")
+  let z = art == "droschke" ? bau.PFERD_D : bau.PFERD_K
+  for t in pf.bauen() { model.add(t.m.move(0, 0, z), t.mat, t.name) }
+  for t in pf.geschirr() { model.add(t.m.move(0, 0, z), t.mat, t.name) }
+}
+model.camera("schraeg", [4.4, 2.2, 5.2], [0.0, 0.9, 1.0], 40)
+model.camera("seite", [8.5, 1.5, 0.9], [0.0, 1.0, 0.9], 34, 2000, 1000)
+model.camera("hinten", [-3.0, 2.1, -3.6], [0.0, 0.9, 0.0], 40)
+model.camera("bock", [1.9, 2.0, 2.2], [0.0, 1.0, 0.7], 40)

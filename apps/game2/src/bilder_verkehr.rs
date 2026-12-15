@@ -9,6 +9,7 @@ use alloc::vec::Vec;
 
 use game2_core::bahn::{Bahn, Phase};
 use game2_core::spiel::{Eingabe, Spiel};
+use game2_core::verkehr::{Sorte, Verkehr};
 use physics::Vec3;
 
 use crate::bilder::{ansicht, aufloesung, device, speichern, Off};
@@ -29,6 +30,10 @@ struct Studio {
 impl Studio {
     fn bahn(&mut self) -> &mut Bahn {
         &mut self.s.leben.as_mut().unwrap_or_else(|| unreachable!()).bahn
+    }
+
+    fn verkehr(&mut self) -> &mut Verkehr {
+        &mut self.s.leben.as_mut().unwrap_or_else(|| unreachable!()).verkehr
     }
 
     fn will(&self, name: &str) -> bool {
@@ -110,6 +115,8 @@ pub fn run(dir: &str) -> i32 {
     match bauen(dir) {
         Ok(mut st) => {
             bahn(&mut st);
+            wagen(&mut st);
+            strassen(&mut st);
             out(&format!("game2 --verkehr-bilder: {} Fehler\n", st.fehler));
             i32::from(st.fehler > 0)
         }
@@ -172,5 +179,86 @@ fn bahn(st: &mut Studio) {
         st.am_wagen("bahn_bogen_oben", [10.0, 9.0, -12.0], [0.0, 1.0, 0.5], 46.0);
         st.bis(3600, &|s| s.leben.as_ref().is_some_and(|l| l.bahn.s > 1120.0));
         st.am_wagen("bahn_schlossstrasse", [-4.6, 1.7, -13.0], [0.4, 2.3, 4.0], 46.0);
+    }
+}
+
+/// each vehicle near, under way into the old town
+fn wagen(st: &mut Studio) {
+    // [name, kind, colour, the views: name, eye and target in the vehicle's frame (+z ahead, +x to its left), field of view]
+    type Sicht = (&'static str, [f64; 3], [f64; 3], f64);
+    const AUTO: [Sicht; 3] = [("vorn", [-3.4, 1.75, 4.2], [0.0, 0.9, 0.0], 40.0), ("seite", [-5.4, 1.5, -0.6], [0.0, 1.0, 0.0], 42.0), ("fahrer", [-1.9, 1.95, 1.7], [-0.2, 1.35, 0.1], 38.0)];
+    const GESPANN: [Sicht; 4] = [("vorn", [-4.6, 1.8, 6.6], [0.0, 1.0, 1.5], 40.0), ("seite", [-7.0, 1.6, 1.2], [0.0, 1.05, 1.2], 42.0), ("kutscher", [-2.3, 2.1, 2.6], [0.0, 1.5, 0.6], 40.0), ("hinten", [-3.6, 2.2, -4.4], [0.0, 1.0, 0.6], 42.0)];
+    let liste: [(&str, Sorte, u8, &[Sicht]); 8] = [
+        ("wagen_tourer_blau", Sorte::Tourer, 0, &AUTO),
+        ("wagen_tourer_rot", Sorte::Tourer, 1, &AUTO[..1]),
+        ("wagen_lieferwagen", Sorte::Lieferwagen, 0, &AUTO),
+        ("wagen_lieferwagen_gruen", Sorte::Lieferwagen, 1, &AUTO[..1]),
+        ("wagen_droschke", Sorte::Droschke, 0, &GESPANN),
+        ("wagen_droschke_rot", Sorte::Droschke, 1, &GESPANN[..1]),
+        ("wagen_karren_faesser", Sorte::Karren, 0, &GESPANN),
+        ("wagen_karren_saecke", Sorte::Karren, 1, &GESPANN[1..3]),
+    ];
+    for (name, sorte, farbe, sichten) in liste {
+        if !st.will(name) {
+            continue;
+        }
+        let netz = st.verkehr().netz.clone();
+        // the lane of the Hohe Straße that leads to the market
+        let Some(spur) = netz.spuren.iter().position(|s| s.strasse == "Hohe Straße" && s.weg.bei(0.0).1[0] > 0.0) else { continue };
+        let von = if sorte.pferd() { 30.0 } else { 12.0 };
+        st.verkehr().nur_einer(sorte, spur as u16, von);
+        st.verkehr().wagen[0].farbe = farbe;
+        let (p, _) = netz.spuren[spur].weg.bei(60.0);
+        st.fokus(Vec3::new(p[0], 0.0, p[1] + 5.5));
+        let b = st.bahn();
+        (b.s, b.s_vor, b.v, b.ziel, b.phase) = (900.0, 900.0, 0.0, 6, Phase::Fahrt);
+        st.bis(3600, &|s| s.leben.as_ref().is_some_and(|l| l.verkehr.wagen.first().is_none_or(|w| w.weg > 26.0)));
+        let Some(l) = st.verkehr().wagen.first().map(|w| w.lage_vor().wagen) else { continue };
+        for (sn, eye, ziel, fov) in sichten {
+            st.schuss(&format!("{name}_{sn}"), l.transform_point(Vec3::new(eye[0], eye[1], eye[2])), l.transform_point(Vec3::new(ziel[0], ziel[1], ziel[2])), *fov);
+        }
+    }
+    // the gaits: eight pictures of a round, the walk and the trot
+    for (name, sorte) in [("gang_schritt", Sorte::Karren), ("gang_trab", Sorte::Droschke)] {
+        if !st.will(name) {
+            continue;
+        }
+        let netz = st.verkehr().netz.clone();
+        let Some(spur) = netz.spuren.iter().position(|s| s.strasse == "Hohe Straße" && s.weg.bei(0.0).1[0] > 0.0) else { continue };
+        st.verkehr().nur_einer(sorte, spur as u16, 12.0);
+        st.bis(3600, &|s| s.leben.as_ref().is_some_and(|l| l.verkehr.wagen.first().is_none_or(|w| w.weg > 24.0)));
+        for k in 0..8 {
+            let Some(l) = st.verkehr().wagen.first().map(|w| w.lage_vor().pferd) else { break };
+            st.schuss(&format!("{name}_{k}"), l.transform_point(Vec3::new(-6.0, 1.35, 0.1)), l.transform_point(Vec3::new(0.0, 0.95, 0.1)), 26.0);
+            for _ in 0..7 {
+                st.s.tick(&Eingabe::default());
+            }
+        }
+    }
+}
+
+/// the streets with their traffic: the market, the Bahnhofstraße, the Hohe Straße
+fn strassen(st: &mut Studio) {
+    let orte: [(&str, Vec3, f64, usize, Vec3, Vec3, f64); 3] = [
+        // [name, the middle and radius in which so many have to be, eye, target, field of view]
+        ("strasse_markt", Vec3::new(-258.0, 0.0, -14.0), 36.0, 3, Vec3::new(-216.0, 2.6, 2.0), Vec3::new(-262.0, 0.4, -16.5), 46.0),
+        ("strasse_bahnhofstrasse", Vec3::new(-610.0, 0.0, 7.7), 48.0, 3, Vec3::new(-556.0, 2.0, 14.2), Vec3::new(-620.0, 1.0, 6.0), 40.0),
+        ("strasse_hohe_strasse", Vec3::new(-375.0, 0.0, -4.0), 42.0, 3, Vec3::new(-330.0, 2.1, -15.2), Vec3::new(-390.0, 0.9, -2.6), 42.0),
+    ];
+    for (name, mitte, r, n, eye, ziel, fov) in orte {
+        if !st.will(name) {
+            continue;
+        }
+        // (the town's whole traffic anew, and time until enough of it is there, the tram among it)
+        match crate::t_verkehr::platte() {
+            Ok(s) => st.s = s,
+            Err(_) => continue,
+        }
+        st.fokus(Vec3::new(eye.x, 0.0, eye.z));
+        st.bis(60 * 60 * 25, &|s| {
+            let nah = |p: Vec3| (p.x - mitte.x) * (p.x - mitte.x) + (p.z - mitte.z) * (p.z - mitte.z) < r * r;
+            s.takt > 600 && s.leben.as_ref().is_some_and(|l| l.verkehr.wagen.iter().filter(|w| nah(w.ort())).count() + 2 * usize::from(nah(l.bahn.lage(l.bahn.s).pos)) >= n + 1)
+        });
+        st.schuss(name, eye, ziel, fov);
     }
 }

@@ -12,6 +12,12 @@
 //              stood within 2 cm, and steps off; it walks through the saloon under way; on the steps and in a gate it holds the car
 //   schienen   the figure stands on the rails: the car stops before it, rings, waits and goes on when it is gone
 //   speichern  saved in the middle of a run with the figure on board and continued: the same checksum
+//   netz       the net of the roads: every way leads from lane to lane without a jump, the crossings are mutual, every lane leads on
+//   verkehr    the town's traffic and the tram for half an hour (--quick: ten minutes): no two vehicles ever touch, the tram neither, nobody
+//              stands for longer than a few minutes, they come and go out of sight; the time a tick takes; the checksum
+//   halten     a person in a vehicle's way, the parked car in its lane: it stands before the person and sounds its horn, it goes round
+//              the car when the road has the room, and never touches either
+//   verkehr gespeichert: saved in the middle and continued, the same checksum
 
 use alloc::format;
 use alloc::string::String;
@@ -19,7 +25,10 @@ use alloc::vec::Vec;
 
 use game2_core::ablauf::Summe;
 use game2_core::bahn::{Bahn, Phase, BREMSE_MAX};
+use game2_core::leben::{Hand, Teil};
+use game2_core::netz::Netz;
 use game2_core::spiel::{Eingabe, Spiel, DT};
+use game2_core::verkehr::{Sorte, Verkehr};
 use game2_core::umfeld::{Art, Hindernis, LautArt, Umfeld};
 use game2_core::{speicher, welt};
 use physics::{CharacterState, Filter, Simulation, Vec3};
@@ -36,12 +45,17 @@ pub fn platte() -> Result<Spiel, String> {
     Ok(s)
 }
 
-fn bahn(s: &Spiel) -> &Bahn {
-    &s.leben.as_ref().unwrap_or_else(|| unreachable!()).bahn
+/// the same without the traffic and the people: the tram alone has the streets
+fn nur_bahn() -> Result<Spiel, String> {
+    let mut s = platte()?;
+    if let Some(l) = s.leben.as_mut() {
+        l.verkehr.keiner();
+    }
+    Ok(s)
 }
 
-fn bahn_mut(s: &mut Spiel) -> &mut Bahn {
-    &mut s.leben.as_mut().unwrap_or_else(|| unreachable!()).bahn
+fn bahn(s: &Spiel) -> &Bahn {
+    &s.leben.as_ref().unwrap_or_else(|| unreachable!()).bahn
 }
 
 /// the figure put somewhere at rest
@@ -337,7 +351,7 @@ fn im_wagen_gehen(s: &mut Spiel, punkte: &[[f64; 2]]) -> bool {
 
 fn mitfahren(c: &mut Ctx) -> Summe {
     let mut sum = Summe::default();
-    let mut s = match platte() {
+    let mut s = match nur_bahn() {
         Ok(s) => s,
         Err(e) => {
             c.check(false, || e);
@@ -405,7 +419,7 @@ fn mitfahren(c: &mut Ctx) -> Summe {
 
 /// the figure in a gate holds the car; on the step too
 fn einstieg(c: &mut Ctx) {
-    let Ok(mut s) = platte() else { return };
+    let Ok(mut s) = nur_bahn() else { return };
     let m = bahn(&s).masse.clone();
     let wagen = bahn(&s).lage(bahn(&s).linie.halte[3].s);
     stelle(&mut s, wagen.transform_point(Vec3::new(-2.6, 0.0, 2.8)) - Vec3::new(0.0, 0.003, 0.0));
@@ -429,7 +443,7 @@ fn einstieg(c: &mut Ctx) {
 
 /// the figure on the rails
 fn schienen(c: &mut Ctx) {
-    let Ok(mut s) = platte() else { return };
+    let Ok(mut s) = nur_bahn() else { return };
     let halt = bahn(&s).linie.halte[3].s;
     // between the car and the stop, in the middle of the track
     let (p, _) = bahn(&s).linie.weg.bei(halt - 60.0);
@@ -457,7 +471,7 @@ fn schienen(c: &mut Ctx) {
     // it walks under the nose of the moving car: the car brakes, the figure is never in it
     // (from 34 m it stands before it; from 12 m the figure comes to its side or before its nose: never into it)
     for vorher in [34.0, 12.0] {
-    let Ok(mut s) = platte() else { return };
+    let Ok(mut s) = nur_bahn() else { return };
     let (p, d) = bahn(&s).linie.weg.bei(halt - 100.0);
     let neben = Vec3::new(p[0] - d[1] * 4.0, -0.15, p[1] + d[0] * 4.0);
     stelle(&mut s, neben);
@@ -492,7 +506,7 @@ fn gespeichert(c: &mut Ctx) {
             l.summe(sum);
         }
     };
-    let Ok(mut s) = platte() else { return };
+    let Ok(mut s) = nur_bahn() else { return };
     let m = bahn(&s).masse.clone();
     // on board from the start: in the saloon of the standing car
     let ort = bahn(&s).lage(bahn(&s).s).transform_point(Vec3::new(0.1, m.boden + 0.005, 0.8));
@@ -509,12 +523,12 @@ fn gespeichert(c: &mut Ctx) {
     };
     // in full speed, braking for the stop, with the gates half open, standing, and in a curve after the market
     for t in [700u64, 1500, 2360, 2400, 2700, 4200, 5200] {
-        let Ok(mut s) = platte() else { return };
+        let Ok(mut s) = nur_bahn() else { return };
         stelle(&mut s, ort);
         ende(&mut s, t);
         let wo = (bahn(&s).phase, bahn(&s).v, bahn(&s).gitter);
         let b = speicher::speichern(&s);
-        let Ok(mut n) = platte() else { return };
+        let Ok(mut n) = nur_bahn() else { return };
         let geladen = speicher::laden(&mut n, &b);
         c.check(geladen.is_ok(), || format!("speichern: Takt {t}: {geladen:?}"));
         c.check(speicher::speichern(&n) == b, || format!("speichern: Takt {t}: noch einmal gespeichert sind es andere Bytes"));
@@ -524,7 +538,7 @@ fn gespeichert(c: &mut Ctx) {
     // a save without the tram's section (from before wave 5) leaves it as it runs
     if let Ok(alt) = crate::t_spiel::nachbau_spiel() {
         let b = speicher::speichern(&alt);
-        let Ok(mut n) = platte() else { return };
+        let Ok(mut n) = nur_bahn() else { return };
         for _ in 0..300 {
             n.tick(&Eingabe::default());
         }
@@ -555,6 +569,257 @@ pub fn run(c: &mut Ctx) {
     einstieg(c);
     schienen(c);
     gespeichert(c);
-    out(&format!("game2 verkehr bahn={:016x} mitfahren={:016x} values={}\n", a.h, b.h, a.n + b.n));
-    let _ = bahn_mut;
+    netz(c);
+    let v = verkehr(c);
+    halten(c);
+    out(&format!("game2 verkehr bahn={:016x} mitfahren={:016x} verkehr={:016x} values={}\n", a.h, b.h, v.h, a.n + b.n + v.n));
+}
+
+// ---------------------------------------------------------------- the traffic
+
+/// the gap between two rectangles on the ground (negative: how deep they lie in each other), by the separating axes
+fn luecke(a: &Hindernis, b: &Hindernis) -> f64 {
+    let achsen = |h: &Hindernis| {
+        let (s, c) = physics::math::sincos(h.gier);
+        [[c, -s], [-s, -c]]
+    };
+    let (aa, bb) = (achsen(a), achsen(b));
+    let d = [b.ort.x - a.ort.x, b.ort.z - a.ort.z];
+    let mut best = f64::NEG_INFINITY;
+    for e in aa.iter().chain(&bb) {
+        let r = |m: &[[f64; 2]; 2], h: &Hindernis| (m[0][0] * e[0] + m[0][1] * e[1]).abs() * h.halb[0] + (m[1][0] * e[0] + m[1][1] * e[1]).abs() * h.halb[1];
+        best = best.max((d[0] * e[0] + d[1] * e[1]).abs() - r(&aa, a) - r(&bb, b));
+    }
+    best
+}
+
+/// the tram and the traffic in an empty Simulation
+struct Strasse {
+    bahn: Bahn,
+    v: Verkehr,
+    sim: Simulation,
+    dinge: ::game::World,
+    laute: Vec<game2_core::umfeld::Laut>,
+    hs: Vec<Hindernis>,
+    takt: u64,
+    fokus: Vec3,
+}
+
+impl Strasse {
+    fn neu() -> Result<Strasse, String> {
+        let orte = game2_core::orte::Orte::eingebaut()?;
+        let (mut sim, mut dinge, mut laute) = (Simulation::new(), ::game::World::new(), Vec::new());
+        let mut h = Hand { sim: &mut sim, dinge: &mut dinge, laute: &mut laute };
+        let bahn = <Bahn as Teil>::neu(&orte, &mut h);
+        let v = <Verkehr as Teil>::neu(&orte, &mut h);
+        Ok(Strasse { bahn, v, sim, dinge, laute, hs: Vec::new(), takt: 0, fokus: orte.start.ort })
+    }
+
+    fn tick(&mut self, dazu: &[Hindernis]) {
+        self.hs.clear();
+        self.hs.extend_from_slice(dazu);
+        self.v.hindernisse(&mut self.hs);
+        self.bahn.hindernisse(&mut self.hs);
+        self.laute.clear();
+        let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: None, hindernisse: &self.hs };
+        let mut h = Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute };
+        self.v.tick(&u, &mut h);
+        self.bahn.tick(&u, &mut h);
+        self.sim.step(DT);
+        self.takt += 1;
+    }
+
+    /// the nearest two of them, the test's obstacles too
+    fn naechste(&self) -> (f64, String) {
+        let mut best = (f64::INFINITY, String::new());
+        for (i, a) in self.hs.iter().enumerate() {
+            for b in &self.hs[i + 1..] {
+                let d = a.ort - b.ort;
+                if a.art == b.art && a.nr == b.nr || d.x * d.x + d.z * d.z > 12.0 * 12.0 {
+                    continue;
+                }
+                let l = luecke(a, b);
+                if l < best.0 {
+                    best = (l, format!("{:?} {} und {:?} {} bei ({:.1}, {:.1})", a.art, a.nr, b.art, b.nr, a.ort.x, a.ort.z));
+                }
+            }
+        }
+        best
+    }
+}
+
+fn netz(c: &mut Ctx) {
+    let n = match Netz::eingebaut() {
+        Ok(n) => n,
+        Err(e) => {
+            c.check(false, || e);
+            return;
+        }
+    };
+    for (i, w) in n.wege.iter().enumerate() {
+        let (von, nach) = (&n.spuren[w.von as usize].weg, &n.spuren[w.nach as usize].weg);
+        let (a, ra) = von.bei(von.laenge());
+        let (b, rb) = w.weg.bei(0.0);
+        let (e, re) = w.weg.bei(w.weg.laenge());
+        let (f, rf) = nach.bei(0.0);
+        let d = |p: [f64; 2], q: [f64; 2]| physics::math::sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));
+        c.check(d(a, b) < 0.01 && d(e, f) < 0.01, || format!("netz: Weg {i} beginnt {:.2} m neben seiner Spur und endet {:.2} m neben der nächsten", d(a, b), d(e, f)));
+        c.check(ra[0] * rb[0] + ra[1] * rb[1] > 0.5 && re[0] * rf[0] + re[1] * rf[1] > 0.5, || format!("netz: Weg {i} knickt an einem Ende"));
+        for (k, frei) in &w.kreuzt {
+            let o = &n.wege[*k as usize];
+            c.check(o.knoten_gleich(w, &n) && o.kreuzt.iter().any(|x| x.0 as usize == i) && *frei <= o.weg.laenge() + 1.0, || format!("netz: die Wege {i} und {k} kreuzen sich nicht gegenseitig"));
+        }
+    }
+    for (i, s) in n.spuren.iter().enumerate() {
+        let art = n.knoten[s.nach].art;
+        c.check(!s.weiter.is_empty() || art == game2_core::netz::KnotenArt::Rand, || format!("netz: die Spur {i} ({}) führt nirgends hin", s.strasse));
+        c.check(s.weg.laenge() > 9.0, || format!("netz: die Spur {i} ist nur {:.1} m lang", s.weg.laenge()));
+    }
+    c.note(&format!("netz: {} Spuren, {} Wege über {} Kreuzungen", n.spuren.len(), n.wege.len(), n.knoten.len()));
+}
+
+fn verkehr(c: &mut Ctx) -> Summe {
+    let mut sum = Summe::default();
+    let Ok(mut s) = Strasse::neu() else {
+        c.check(false, || String::from("verkehr: die Daten"));
+        return sum;
+    };
+    let minuten = if c.quick { 10 } else { 30 };
+    // (the uncle's car stands where it is parked: in the Hafnergasse, beside the traffic)
+    let orte = game2_core::orte::Orte::eingebaut().ok();
+    let wagen: Vec<Hindernis> = orte.iter().map(|o| Hindernis { art: Art::Wagen, nr: 0, ort: o.auto.ort, gier: o.auto.gier, halb: [0.8, 2.1], tempo: Vec3::ZERO }).collect();
+    let (mut nah, mut wer) = (f64::INFINITY, String::new());
+    let (mut am_rand, mut dauer, mut fahren, mut gesamt) = (f64::INFINITY, 0u64, 0u64, 0u64);
+    let mut bekannt: Vec<u32> = s.v.wagen.iter().map(|f| f.nr).collect();
+    let mut weg: Vec<(u32, f64)> = Vec::new();
+    while s.takt < minuten * 3600 {
+        let t0 = plat::time_us();
+        s.tick(&wagen);
+        dauer += plat::time_us() - t0;
+        if s.takt % 4 == 0 {
+            let (l, w) = s.naechste();
+            if l < nah {
+                (nah, wer) = (l, w);
+            }
+        }
+        // a new one: how far from the focus it comes; one that is gone: where it was
+        for f in &s.v.wagen {
+            if !bekannt.contains(&f.nr) {
+                bekannt.push(f.nr);
+                am_rand = am_rand.min((f.ort() - s.fokus).length());
+            }
+            match weg.iter_mut().find(|w| w.0 == f.nr) {
+                Some(w) => w.1 = f.weg,
+                None => weg.push((f.nr, f.weg)),
+            }
+            gesamt += 1;
+            fahren += u64::from(f.v > 0.3);
+        }
+        if s.takt % 60 == 0 {
+            s.v.summe(&mut sum);
+            s.bahn.summe(&mut sum);
+        }
+    }
+    c.check(nah > 0.05, || format!("verkehr: {wer} kommen sich auf {nah:.2} m nahe"));
+    c.check(s.v.laengstes_warten < 4 * 3600, || format!("verkehr: einer steht {} s", s.v.laengstes_warten / 60));
+    c.check(am_rand > game2_core::verkehr::SICHT - 1.0, || format!("verkehr: einer kommt {am_rand:.0} m vor der Figur"));
+    c.check(fahren * 10 > gesamt * 6, || format!("verkehr: nur {:.0} % der Zeit wird gefahren", 100.0 * fahren as f64 / gesamt as f64));
+    let km: f64 = weg.iter().map(|w| w.1).sum::<f64>() / 1000.0;
+    let arten: Vec<String> = Sorte::ALLE.iter().map(|a| format!("{} {a:?}", s.v.wagen.iter().filter(|f| f.sorte == *a).count())).collect();
+    c.note(&format!(
+        "verkehr: {minuten} min, {} Wagen unterwegs ({}), {} gekommen, {} gegangen, {km:.1} km gefahren, {:.0} % der Zeit in Fahrt, längstes Warten {} s, am nächsten {nah:.2} m, {:.0} µs je Takt mit Bahn und Simulation",
+        s.v.wagen.len(), arten.join(", "), s.v.gekommen, s.v.gegangen, 100.0 * fahren as f64 / gesamt as f64, s.v.laengstes_warten / 60, dauer as f64 / s.takt as f64
+    ));
+    // saved in the middle and continued
+    let Ok(mut a) = Strasse::neu() else { return sum };
+    for _ in 0..7000 {
+        a.tick(&wagen);
+    }
+    let mut w = ::game::save::Writer::new();
+    a.v.schreiben(&mut w);
+    let mut wb = ::game::save::Writer::new();
+    a.bahn.schreiben(&mut wb);
+    let Ok(mut b) = Strasse::neu() else { return sum };
+    b.takt = a.takt;
+    {
+        let (mut r, mut rb) = (::game::save::Reader::new(&w.buf, *b"VERK"), ::game::save::Reader::new(&wb.buf, *b"BAHN"));
+        match (<Verkehr as Teil>::lesen(&mut r, 1), <Bahn as Teil>::lesen(&mut rb, 1)) {
+            (Ok(v), Ok(x)) => {
+                let mut h = Hand { sim: &mut b.sim, dinge: &mut b.dinge, laute: &mut b.laute };
+                b.v.uebernehmen(v, &mut h);
+                b.bahn.uebernehmen(x, &mut h);
+            }
+            (v, x) => {
+                c.check(false, || format!("verkehr: der Stand lässt sich nicht lesen: {:?} {:?}", v.err(), x.err()));
+            }
+        }
+        // (cut anywhere it is refused)
+        for k in [1, w.buf.len() / 3, w.buf.len() - 1] {
+            let mut r = ::game::save::Reader::new(&w.buf[..k], *b"VERK");
+            c.check(<Verkehr as Teil>::lesen(&mut r, 1).is_err(), || format!("verkehr: ein bei {k} abgeschnittener Stand wird gelesen"));
+        }
+    }
+    let (mut x, mut y) = (Summe::default(), Summe::default());
+    for _ in 0..5000 {
+        a.tick(&wagen);
+        b.tick(&wagen);
+        if a.takt % 50 == 0 {
+            a.v.summe(&mut x);
+            a.bahn.summe(&mut x);
+            b.v.summe(&mut y);
+            b.bahn.summe(&mut y);
+        }
+    }
+    c.check(x == y, || format!("verkehr: weitergefahren {:016x}, gespeichert, geladen und weitergefahren {:016x}", x.h, y.h));
+    c.note(&format!("verkehr: ein Stand hat {} Byte", w.buf.len()));
+    // fewer in the evening
+    let Ok(mut e) = Strasse::neu() else { return sum };
+    e.v.abend = true;
+    for _ in 0..60 * 60 * 12 {
+        e.tick(&wagen);
+    }
+    c.check(e.v.wagen.len() <= game2_core::verkehr::MORGENS - 4, || format!("verkehr: am Abend noch {} Wagen nach zwölf Minuten", e.v.wagen.len()));
+    sum
+}
+
+/// a person and a parked car in the way of a vehicle
+fn halten(c: &mut Ctx) {
+    let mut zeile = Vec::new();
+    for sorte in Sorte::ALLE {
+        // one vehicle alone on a long straight lane without rails
+        let Ok(mut s) = Strasse::neu() else { return };
+        let n = s.v.netz.clone();
+        let spur = (0..n.spuren.len()).filter(|&i| !n.spuren[i].bahn && !n.spuren[i].land && n.spuren[i].breite >= 7.0).max_by(|&a, &b| n.spuren[a].weg.laenge().total_cmp(&n.spuren[b].weg.laenge())).unwrap_or(0);
+        s.v.nur_einer(sorte, spur as u16, 12.0);
+        let sp = &n.spuren[spur];
+        let (p, d) = sp.weg.bei(62.0);
+        // the person steps into the lane when the vehicle is 14 m away
+        let steht = Hindernis { art: Art::Passant, nr: 9, ort: Vec3::new(p[0], -0.15, p[1]), gier: 0.0, halb: [0.28, 0.28], tempo: Vec3::ZERO };
+        let w = sorte.werte();
+        let (mut nah, mut laute) = (f64::INFINITY, 0);
+        for _ in 0..60 * 70 {
+            let da = s.v.wagen[0].s + w.vorn > 48.0;
+            s.tick(if da { core::slice::from_ref(&steht) } else { &[] });
+            nah = nah.min(s.naechste().0);
+            laute += s.laute.iter().filter(|l| matches!(l.art, LautArt::Hupe | LautArt::Peitsche | LautArt::Wiehern)).count();
+        }
+        let f = &s.v.wagen[0];
+        // (a person who does not move at all is gone round after a while, when the road has the room)
+        c.check(nah > 0.1 && laute > 0, || format!("halten: {sorte:?} kommt der Person auf {nah:.2} m nahe, {laute} Mal gehupt"));
+        let vorbei = f.weg > 70.0;
+        // the uncle's car parked at the kerb of the lane: it goes round it
+        let Ok(mut t) = Strasse::neu() else { return };
+        t.v.nur_einer(sorte, spur as u16, 12.0);
+        let q = [p[0] - d[1] * 0.9, p[1] + d[0] * 0.9];
+        let auto = Hindernis { art: Art::Wagen, nr: 0, ort: Vec3::new(q[0], -0.15, q[1]), gier: physics::math::atan2(-d[0], -d[1]), halb: [0.8, 2.1], tempo: Vec3::ZERO };
+        let mut nah2 = f64::INFINITY;
+        for _ in 0..60 * 80 {
+            t.tick(core::slice::from_ref(&auto));
+            nah2 = nah2.min(t.naechste().0);
+        }
+        let g = &t.v.wagen[0];
+        c.check(nah2 > 0.08 && g.weg > 62.0, || format!("halten: {sorte:?} am parkenden Wagen: {nah2:.2} m nah, {:.0} m gefahren, quer {:.2}", g.weg, g.quer));
+        zeile.push(format!("{sorte:?}: {nah:.2} m vor der Person ({}), {nah2:.2} m neben dem Wagen", if vorbei { "dann vorbei" } else { "wartet" }));
+    }
+    c.note(&format!("halten: {}", zeile.join(", ")));
 }

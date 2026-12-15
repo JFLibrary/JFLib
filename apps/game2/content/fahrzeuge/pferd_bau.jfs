@@ -63,8 +63,8 @@ fn koerper() {
       [0.215, 0.448, VX, 0.037, 0.047],
       [0.170, 0.456, VX, 0.041, 0.048],
       [0.120, 0.478, VX, 0.034, 0.040],
-      [0.082, 0.497, VX, 0.047, 0.051],
-      [0.040, 0.505, VX, 0.047, 0.050],
+      [0.085, 0.497, VX, 0.050, 0.054],
+      [0.035, 0.505, VX, 0.054, 0.056],
     ], s)
     let b2 = box(0.03, 0.80, -0.66, 0.30, 1.10, -0.33)
     c = _bein(c, c.faces_in(b2[0], b2[1]), [
@@ -78,8 +78,8 @@ fn koerper() {
       [0.225, -0.600, HX, 0.039, 0.049],
       [0.178, -0.592, HX, 0.043, 0.050],
       [0.125, -0.570, HX, 0.035, 0.041],
-      [0.082, -0.552, HX, 0.048, 0.052],
-      [0.040, -0.545, HX, 0.048, 0.051],
+      [0.085, -0.552, HX, 0.051, 0.055],
+      [0.035, -0.545, HX, 0.055, 0.057],
     ], s)
   }
   // die Formen: der Widerrist, die Kruppe mit ihrer Rinne, die Schultern, die Keulen, die eingefallenen Flanken
@@ -200,7 +200,7 @@ fn huf(x, z) {
   let p = fn(rx, rz, n) { return [[rx * math.cos_deg(360.0 * k / n), rz * math.sin_deg(360.0 * k / n) * (math.sin_deg(360.0 * k / n) > 0 ? 1.12 : 0.92)] for k in 0..n] }
   let n = 20
   let ringe = []
-  for q in [[0.0, 0.066, 0.068, 0.030], [0.012, 0.067, 0.069, 0.027], [0.075, 0.054, 0.058, 0.002], [0.092, 0.049, 0.052, -0.004]] {
+  for q in [[0.0, 0.068, 0.071, 0.030], [0.012, 0.069, 0.072, 0.027], [0.078, 0.058, 0.061, 0.002], [0.096, 0.054, 0.056, -0.004]] {
     ringe.push([[x + a[0], q[0], z + q[3] + a[1]] for a in p(q[1], q[2], n)])
   }
   // (die Ringe von unten nach oben; gegen den Uhrzeigersinn von oben gesehen läuft z rückwärts)
@@ -223,7 +223,7 @@ fn _straehne(pfad, b, d, spitz = 0.25) {
     let k = 1.0 - (1.0 - spitz) * math.pow(i / (n - 1.0), 1.6)
     ringe.push(cage.ring(pfad[i], d * k, b * k, 6, (e - a).normalized()))
   }
-  return _aussen(cage.loft(ringe, true, "ngon", {pole: 0.01}).mesh(1))
+  return _aussen(cage.loft(ringe, true, "ngon", {pole: 0.01}).mesh(1)).smooth(50)
 }
 
 /// der Punkt der Fläche m, der q am nächsten liegt, um h über ihr
@@ -235,10 +235,11 @@ fn _auf(m, q, h) {
 fn bauen() {
   let t = []
   let k = koerper()
-  t.push(teil(k.mesh(2, "fell"), "fell", "pferd rumpf"))
-  t.push(teil(k.mesh(2, "bein"), "fell", "pferd beine"))
-  t.push(teil(k.mesh(2, "dunkel"), "fell_dunkel", "pferd stiefel"))
-  let hm = _aussen(hals().mesh(2))
+  // (eine Stufe Unterteilung: 32 Punkte um den Rumpf; das Pferd wird je Gespann auf der GPU gebogen und hat keine Detailstufen)
+  t.push(teil(k.mesh(1, "fell"), "fell", "pferd rumpf"))
+  t.push(teil(k.mesh(1, "bein"), "fell", "pferd beine"))
+  t.push(teil(k.mesh(1, "dunkel"), "fell_dunkel", "pferd stiefel"))
+  let hm = _aussen(hals().mesh(1))
   let km = _aussen(kopf().mesh(2))
   t.push(teil(hm, "fell", "pferd hals"))
   t.push(teil(km, "fell", "pferd kopf"))
@@ -368,11 +369,16 @@ fn _ring_z(z, y, rx, ry, n, kipp = 0.0) {
 /// Knochen kopf), die Ringe für die Leinen auf dem Kammdeckel, das Ende der Stränge und Scheren
 let ORTE = {trense: [0.066, 1.415, 1.262], leinenring: [0.070, 1.590, 0.165], strang: [0.335, 1.02, -0.95]}
 
+// das Kummet: seine Mitte (y, z), seine halbe Höhe, so weit liegt es oben hinter der Mitte
+let KY = 1.270
+let KH = 0.345
+let KZ = 0.590
+let KK = 0.165
+
 /// das Kummetgeschirr: Kummet mit Hörnern, Kammdeckel mit Bauchgurt, Hintergeschirr, Stränge, Zaum mit Scheuklappen
 fn geschirr() {
   let t = []
-  let k = _aussen(geom.merge(koerper().mesh(2)))
-  let hm = _aussen(hals().mesh(2))
+  let k = koerper().mesh(1)
   let km = _aussen(kopf().mesh(2))
   let leder = []
   let metall = []
@@ -381,9 +387,9 @@ fn geschirr() {
   let n = 20
   for i in 0..n {
     let w = 360.0 * i / n
-    let y = 1.285 + 0.385 * math.sin_deg(w)
-    let x = (0.205 - 0.055 * math.sin_deg(w)) * math.cos_deg(w)
-    let z = 0.625 - 0.205 * math.sin_deg(w)
+    let y = KY + KH * math.sin_deg(w)
+    let x = (0.208 - 0.050 * math.sin_deg(w)) * math.cos_deg(w)
+    let z = KZ - KK * math.sin_deg(w)
     ku.push([x, y, z])
   }
   t.push(teil(geom.sweep(profile.ellipse(0.052, 0.060, 12), ku, true, 60).uv(0.4), "leder_schwarz", "geschirr kummet"))
@@ -391,13 +397,13 @@ fn geschirr() {
   for s in [1, -1] {
     let p = []
     for w in [-72, -50, -25, 0, 25, 50, 74] {
-      let y = 1.285 + 0.400 * math.sin_deg(w)
-      p.push([s * (0.222 - 0.055 * math.sin_deg(w)) * math.cos_deg(w), y, 0.675 - 0.205 * math.sin_deg(w)])
+      let y = KY + (KH + 0.010) * math.sin_deg(w)
+      p.push([s * (0.222 - 0.050 * math.sin_deg(w)) * math.cos_deg(w), y, KZ + 0.048 - KK * math.sin_deg(w)])
     }
-    p.push([s * 0.052, 1.735, 0.452])
+    p.push([s * 0.056, KY + KH + 0.090, KZ + 0.030 - KK])
     metall.push(geom.sweep(profile.circle(0.011, 8), p, false, 60))
-    metall.push(geom.sphere(0.019, 12).move(s * 0.052, 1.725, 0.452))
-    metall.push(geom.torus(0.026, 0.006, 16, 6).rotate_z(90).move(s * 0.247, 1.145, 0.690))
+    metall.push(geom.sphere(0.019, 12).move(s * 0.056, KY + KH + 0.080, KZ + 0.030 - KK))
+    metall.push(geom.torus(0.026, 0.006, 16, 6).rotate_z(90).move(s * 0.262 + 0.006, 1.145, KZ + 0.085))
   }
   // der Kammdeckel: ein gepolsterter Sattel hinter dem Widerrist, darauf zwei Ringe für die Leinen; der Bauchgurt
   let zg = 0.150
@@ -422,10 +428,11 @@ fn geschirr() {
     leder.push(_band(k, [[p[0], p[1], z - 0.014] for p in bogen], [[p[0], p[1], z + 0.014] for p in bogen], 0.006, false))
   }
   let ru = list.linspace(zg - 0.02, -0.66, 12)
-  leder.push(_band(k, [[-0.014, 1.9, z] for z in ru], [[0.014, 1.9, z] for z in ru], 0.006, false))
+  let grat = [_auf(k, [0.0, 1.9, z], 0.005) for z in ru]
+  leder.push(geom.sweep(profile.rect(0.030, 0.007), [[0.0, q.y, q.z] for q in grat], false, 60))
   // die Stränge: vom Ring am Kummet an den Seiten nach hinten zum Ortscheit, durch eine Schlaufe am Bauchgurt
   for s in [1, -1] {
-    leder.push(geom.sweep(profile.rect(0.010, 0.036), [[s * 0.250, 1.145, 0.680], [s * 0.320, 1.115, 0.30], [s * 0.330, 1.080, -0.20], [s * ORTE.strang[0], ORTE.strang[1], ORTE.strang[2]]], false, 60))
+    leder.push(geom.sweep(profile.rect(0.010, 0.036), [[s * 0.262, 1.145, KZ + 0.070], [s * 0.320, 1.115, 0.30], [s * 0.330, 1.080, -0.20], [s * ORTE.strang[0], ORTE.strang[1], ORTE.strang[2]]], false, 60))
     leder.push(geom.box(0.030, 0.075, 0.05).bevel(0.008, 1).move(s * 0.318, 1.070, zg))
   }
   t.push(teil(geom.merge(leder).uv(0.4), "leder_schwarz", "geschirr riemen"))
@@ -455,7 +462,8 @@ fn geschirr() {
     let a = _auf(km, [s * 0.25, 1.755, 1.085], 0.0)
     let kl = geom.region([profile.rounded(0.115, 0.105, 0.035, 5)], 0.007).rotate_y(90).rotate_x(38).rotate_y(s * -20).move(a.x + s * 0.020, 1.762, 1.112)
     za.push(kl)
-    zm.push(geom.torus(0.030, 0.0055, 18, 6).rotate_z(90).move(s * ORTE.trense[0] + s * 0.004, ORTE.trense[1], ORTE.trense[2]))
+    za.push(geom.cylinder(0.008, 0.05, 8).rotate_z(s * -90).move(a.x - s * 0.012, 1.768, 1.085))
+    zm.push(geom.torus(0.030, 0.0055, 18, 6).rotate_z(90).move(s * ORTE.trense[0] + 0.0055, ORTE.trense[1] - 0.030, ORTE.trense[2]))
     let r = _auf(km, [s * 0.25, 1.848, 1.005], 0.004)
     zm.push(geom.cylinder(0.015, 0.006, 14).rotate_z(s * -90).move(r.x, r.y, r.z))
   }
@@ -497,19 +505,92 @@ fn skelett() {
   return rig.skeleton(b)
 }
 
-fn skin(sk) {
-  model.skin(sk, ["pferd rumpf", "pferd beine", "pferd stiefel"], {rules: []})
-  model.skin(sk, ["pferd hals"], {rules: [{min: [-1, 0, -1], max: [1, 3, 2], only: ["brust", "hals_01", "hals_02"]}]})
-  model.skin(sk, ["pferd kopf", "pferd ohren", "pferd augen", "pferd schopf"], {bone: "kopf"})
-  model.skin(sk, ["pferd maehne"], {from: ["pferd hals"]})
-  model.skin(sk, ["pferd schweif"], {rules: [{min: [-1, 0, -2], max: [1, 3, 2], only: ["becken", "schweif_01", "schweif_02", "schweif_03"]}]})
-  model.skin(sk, ["geschirr kummet"], {bone: "brust"})
-  model.skin(sk, ["geschirr kammdeckel"], {bone: "rumpf"})
-  // (Riemen und Beschlag gehen mit dem Fell unter ihnen: es sind Rumpf, Brust und Becken, die Beine bewegen sie nicht)
-  model.skin(sk, ["geschirr riemen", "geschirr beschlag"], {rules: [{min: [-2, 0, -2], max: [2, 3, 2], only: ["rumpf", "brust", "becken"]}]})
-  model.skin(sk, ["geschirr zaum", "geschirr trense", "pferd maul"], {bone: "kopf"})
-  for s in ["l", "r"] {
-    model.skin(sk, ["pferd huf v${s}"], {bone: "toe_${s}"})
-    model.skin(sk, ["pferd huf h${s}"], {bone: "foot_${s}"})
+/// die Gewichte; vor: was vor den Namen der Teile steht
+fn skin(sk, vor = "") {
+  let n = fn(l) { return ["${vor}${x}" for x in l] }
+  // der Rumpf geht nicht mit den Beinen (dort liegt das Geschirr auf); jedes Bein nimmt nur seine eigenen Knochen, jeder Abschnitt die
+  // zwei, zwischen denen er liegt: die Wärme der Knochen allein floss vom Unterarm in die Brust und von einem Bein ins andere
+  let regeln = [
+    {min: [-1, 0.70, -0.05], max: [1, 3, 0.21], bone: "rumpf"},
+    {min: [-1, 1.16, 0.21], max: [1, 3, 2], only: ["rumpf", "brust"]},
+    {min: [-1, 1.16, -2], max: [1, 3, -0.05], only: ["rumpf", "becken"]},
+    {min: [-0.075, 0.70, 0.21], max: [0.075, 1.16, 0.335], only: ["rumpf", "brust"]},
+    {min: [-0.02, 0.70, 0.335], max: [0.02, 1.16, 2], only: ["rumpf", "brust"]},
+    {min: [-0.02, 0.70, -2], max: [0.02, 1.16, -0.05], only: ["rumpf", "becken"]},
+  ]
+  for sd in [["_l", 0.0201, 1.0], ["_r", -1.0, -0.0201]] {
+    let k = fn(l) { return ["${x}${sd[0]}" for x in l] }
+    let box = fn(y0, y1, z0, z1, knochen) { regeln.push({min: [sd[1], y0, z0], max: [sd[2], y1, z1], only: knochen}) }
+    let v = fn(y0, y1, l) { box(y0, y1, 0.265, 2, l) }
+    let h = fn(y0, y1, l) { box(y0, y1, -2, -0.16, l) }
+    let dazu = fn(a, l) {
+      let o = [a]
+      for x in k(l) { o.push(x) }
+      return o
+    }
+    // (die Achsel und die Flanke: das Fell dort geht halb mit der Schulter, der Keule, halb mit dem Rumpf)
+    regeln.push({min: [sd[1] < 0 ? -1 : 0.0751, 0.78, 0.21], max: [sd[1] < 0 ? -0.0751 : 1, 1.16, 0.335], only: ["rumpf", "brust", "schulter${sd[0]}"]})
+    box(0.78, 1.16, -0.29, -0.05, ["rumpf", "becken", "keule${sd[0]}"])
+    box(0.98, 1.16, 0.335, 2, dazu("brust", ["schulter"]))
+    box(0.80, 0.98, 0.58, 2, dazu("brust", ["schulter"]))
+    box(0.80, 0.98, 0.335, 0.58, dazu("brust", ["schulter", "unterarm"]))
+    v(0.60, 0.80, k(["unterarm"]))
+    v(0.40, 0.60, k(["unterarm", "roehre"]))
+    v(0.265, 0.40, k(["roehre"]))
+    v(0.125, 0.265, k(["roehre", "fessel"]))
+    v(-1, 0.125, k(["fessel", "toe"]))
+    box(0.98, 1.16, -2, -0.29, dazu("becken", ["keule"]))
+    regeln.push({min: [sd[1] < 0 ? -0.125 : 0.0201, 0.84, -2], max: [sd[1] < 0 ? -0.0201 : 0.125, 0.99, -0.29], only: dazu("becken", ["keule"])})
+    regeln.push({min: [sd[1] < 0 ? -1 : 0.1251, 0.84, -2], max: [sd[1] < 0 ? -0.1251 : 1, 0.98, -0.29], only: k(["keule", "schenkel"])})
+    h(0.68, 0.84, k(["schenkel"]))
+    h(0.45, 0.68, k(["schenkel", "hroehre"]))
+    h(0.28, 0.45, k(["hroehre"]))
+    h(0.13, 0.28, k(["hroehre", "hfessel"]))
+    h(-1, 0.13, k(["hfessel", "foot"]))
   }
+  model.skin(sk, n(["pferd rumpf", "pferd beine", "pferd stiefel"]), {rules: regeln})
+  model.skin(sk, n(["pferd hals"]), {rules: [
+    {min: [-1, 0, -1], max: [1, 1.34, 2], only: ["brust", "hals_01"]},
+    {min: [-1, 1.34, -1], max: [1, 3, 0.62], only: ["brust", "hals_01"]},
+    {min: [-1, 1.34, 0.62], max: [1, 3, 2], only: ["hals_01", "hals_02"]},
+  ]})
+  model.skin(sk, n(["pferd kopf", "pferd ohren", "pferd augen", "pferd schopf"]), {bone: "kopf"})
+  model.skin(sk, n(["pferd maehne"]), {from: n(["pferd hals"])})
+  model.skin(sk, n(["pferd schweif"]), {rules: [
+    {min: [-1, 1.39, -2], max: [1, 3, 2], only: ["becken", "schweif_01"]},
+    {min: [-1, 1.02, -2], max: [1, 1.39, 2], only: ["schweif_01", "schweif_02"]},
+    {min: [-1, 0, -2], max: [1, 1.02, 2], only: ["schweif_02", "schweif_03"]},
+  ]})
+  model.skin(sk, n(["geschirr kummet"]), {bone: "brust"})
+  model.skin(sk, n(["geschirr kammdeckel"]), {bone: "rumpf"})
+  // (Riemen und Beschlag gehen mit dem Fell unter ihnen: es sind Rumpf, Brust und Becken, die Beine bewegen sie nicht)
+  model.skin(sk, n(["geschirr riemen", "geschirr beschlag"]), {rules: [
+    {min: [-2, 0, 0.30], max: [2, 3, 2], only: ["brust"]},
+    {min: [-2, 0, -0.16], max: [2, 3, 0.30], only: ["rumpf"]},
+    {min: [-2, 0, -2], max: [2, 3, -0.16], only: ["becken", "rumpf"]},
+  ]})
+  model.skin(sk, n(["geschirr zaum", "geschirr trense", "pferd maul"]), {bone: "kopf"})
+  for s in ["l", "r"] {
+    model.skin(sk, n(["pferd huf v${s}"]), {bone: "toe_${s}"})
+    model.skin(sk, n(["pferd huf h${s}"]), {bone: "foot_${s}"})
+  }
+}
+
+/// was die Prüfung der Bewegung am Pferd gelten lässt, je Regel ihr Grund
+fn beweglichkeit() {
+  // Mähne und Schweif sind Bündel von Strähnen, die aneinander liegen und sich beim Schwingen kreuzen; am Ansatz gehen sie in das Fell
+  model.motion_allow(["schweif_*", "hals_*", "kopf"], "self", 0.4)
+  model.motion_allow("schweif_*", "leak")
+  // Vorderfußwurzel, Sprunggelenk und Fessel falten sich im Trab bis 100 Grad: mehr als die Hälfte des Querschnitts hält lineares
+  // Skinning dort nicht; unter der Krone (toe, foot) liegt das Bein im Huf, man sieht es nicht
+  model.motion_allow(["unterarm_*", "roehre_*", "fessel_*", "schenkel_*", "hroehre_*", "hfessel_*"], "collapse", 0.50)
+  model.motion_allow(["toe_*", "foot_*"], "collapse", 0.60)
+  // in der Achsel und der Flanke schiebt sich das Fell des Beins beim Zurückschwingen unter das des Rumpfs, wie eine Hautfalte
+  model.motion_allow(["schulter_*", "unterarm_*", "keule_*", "schenkel_*", "rumpf", "brust", "becken"], "self", 0.30)
+  model.motion_allow(["roehre_*", "fessel_*", "hroehre_*", "hfessel_*"], "self", 0.02)
+  // die Flanke geht ein wenig mit der Keule; einzelne Kanten an der Achsel und über der Vorderfußwurzel dehnen sich um die Hälfte
+  model.motion_allow("rumpf", "drift", 0.026)
+  model.motion_allow(["unterarm_*", "schulter_*", "rumpf", "keule_*"], "stretch", 1.2)
+  // die Brust ist ein kurzer dicker Teil des Rumpfs: sie nickt um Bruchteile eines Grads
+  model.motion_allow(["brust", "rumpf"], "joint", 0.25)
 }

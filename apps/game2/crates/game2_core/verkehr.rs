@@ -422,6 +422,18 @@ impl Verkehr {
         if self.sorten[2] || self.sorten[3] { n } else { n / 3 }
     }
 
+    /// nobody on the roads, and nobody comes (the tests of the tram)
+    pub fn keiner(&mut self) {
+        self.wagen.clear();
+        self.sorten = [false; 4];
+    }
+
+    /// one vehicle alone on a lane, nobody else comes (the tests)
+    pub fn nur_einer(&mut self, sorte: Sorte, spur: u16, s: f64) {
+        self.keiner();
+        self.neues(sorte, spur, s);
+    }
+
     /// is a stretch of a lane free of vehicles
     fn frei(&self, spur: u16, von: f64, bis: f64) -> bool {
         self.wagen.iter().all(|f| {

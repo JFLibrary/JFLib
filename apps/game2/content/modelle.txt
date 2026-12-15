@@ -5,3 +5,12 @@
 # die Straßenbahn (fahrzeuge/bahn_bau.jfs) und ihr Wagenführer
 bahn fahrzeuge/bahn.jfs
 wagenfuehrer fahrzeuge/fahrer.jfs rolle=wagenfuehrer
+# der Verkehr: zwei Autos und ihr Fahrer, Droschke, Karren mit Fässern oder Säcken, ihr Kutscher, das Pferd (fahrzeuge/*_bau.jfs)
+tourer fahrzeuge/tourer.jfs
+lieferwagen fahrzeuge/lieferwagen.jfs
+autofahrer fahrzeuge/fahrer.jfs rolle=autofahrer
+droschke fahrzeuge/gespann.jfs art=droschke
+karren_faesser fahrzeuge/gespann.jfs art=karren ladung=faesser
+karren_saecke fahrzeuge/gespann.jfs art=karren ladung=saecke
+kutscher fahrzeuge/fahrer.jfs rolle=kutscher
+pferd fahrzeuge/pferd.jfs

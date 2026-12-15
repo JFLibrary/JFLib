@@ -10,6 +10,10 @@ let _defs = [
   // die Wagen des Verkehrs: ein heller, neutraler Lack, den das Spiel färbt, schwarzes Leder
   ["lack_farbe", {texture: "lacquer", color: "#c9c8c4", tile: 1.0, wear: 0.2, seed: 16}],
   ["leder_schwarz", {texture: "leather", color: "#2a2420", tile: 0.3, wear: 0.4, seed: 17}],
+  // die Wagen hinter dem Pferd: gestrichenes Holz, rohe Bretter, Säcke
+  ["wagenholz", {texture: "oak", color: "#7a3f24", tile: 0.6, wear: 0.4, seed: 41}],
+  ["wagenbrett", {texture: "oak", color: "#8f7756", tile: 1.0, wear: 0.6, seed: 42}],
+  ["sack", {texture: "linen", color: "#b09a70", tile: 0.4, wear: 0.4, count: 40, seed: 43}],
   // das Pferd: braunes Fell, schwarzes Haar, Hufe
   ["fell", {texture: "skin", color: "#6e4327", tile: 0.7, wear: 0.3, roughness: 0.5, seed: 31}],
   ["fell_dunkel", {texture: "skin", color: "#2a1c15", tile: 0.7, wear: 0.3, roughness: 0.55, seed: 34}],

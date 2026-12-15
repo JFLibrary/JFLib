@@ -86,6 +86,13 @@ pub struct Kreuzweg {
     pub bogen: Vec<f64>,
 }
 
+impl Kreuzweg {
+    /// do two ways lead over the same junction
+    pub fn knoten_gleich(&self, o: &Kreuzweg, n: &Netz) -> bool {
+        n.spuren[self.von as usize].nach == n.spuren[o.von as usize].nach
+    }
+}
+
 /// the spacing of the bends' values (m)
 pub const BOGEN: f64 = 2.0;
 /// two ways nearer than this are in each other's way (two vehicles and a little air), looked at every PAAR metres
