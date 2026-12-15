@@ -127,7 +127,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
   <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
-  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
+  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cellgrid.rs](#gamesrccellgridrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs) · [src/worldstate.rs](#gamesrcworldstaters)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
@@ -81412,6 +81412,8 @@ tick, input actions, camera controllers; without a GPU, so a game's server runs 
                  letterbox bars, effects at ticks; sampled per tick, skippable (TimelinePlayer)
   save           (game 2 wave 3c) a saved game as bytes: header, sections, CRC-32, migration; SaveId and
                  Persist for the World's components the app chooses
+  worldstate     (GAME2 before wave 5, S33) what the files of such a world are, what a new bake of it changed: a running game
+                 takes it over without loading all again
   cells          (GAME2 wave 3a) a large world in square cells (Grid, CellId) loaded around focus points and dropped
                  behind them (Streamer: radii with hysteresis, nearest first, a budget per update, decoded on Assets),
                  their static colliders in a physics::World (CellColliders), the drawing origin that follows the
@@ -81451,6 +81453,10 @@ counts and unloading (docs/GAMECORE.md "Assets")
   assets.update() -> Vec<Change> finished decodes become Ready or Failed; assets nobody holds a handle of (for
                                  `linger` updates) are unloaded: their value goes, their path is forgotten;
                                  what happened, for those who keep something per asset (the GPU's copies)
+  (GAME2 before wave 5, S33) files that are made anew while a game runs: assets.expect(path, stamp) refuses a file that is not
+                                 the one meant (Asset::stamp), assets.restart(&h) reads an entry again whatever it is doing,
+                                 assets.forget(path) lets the next load of a path read it anew beside the old entry,
+                                 assets.reload_error(&h) says why a reload kept the old value
   Handle<T>                      a reference: Clone counts one more, Drop one less; AssetId (index, generation)
                                  names the entry, also after it is gone (a stale id finds nothing)
 
@@ -81463,6 +81469,9 @@ the same frames on every target loads with Loading::Frames.
   a kind of asset: how a file's bytes become its value (on a worker thread)
   - `fn decode(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> Result<Self, String>`
     decode `bytes` (the file at the handle's path); `files` reads a file beside it by a relative name (None: none)
+  - `fn stamp(bytes: &[u8]) -> u64`
+    (GAME2 before wave 5, S33) which file this is, for Assets::expect: a number that another content of the file changes.
+    FNV-1a over the bytes unless a kind has a cheaper one (a cell file: the hash in its header, which its decode checks)
 
 - **`struct Bytes(pub Vec<u8>)`**
   the raw bytes of a file (an Asset for anything a game decodes itself)
@@ -81521,6 +81530,20 @@ the same frames on every target loads with Loading::Frames.
 
 - **`fn new(mode: Loading) -> Assets<T>`**
   an empty store that decodes as `mode` says
+- **`fn expect(&mut self, path: &str, stamp: Option<u64>)`**
+  (GAME2 before wave 5, S33) the file of `path` has to have this stamp (Asset::stamp; None: any file again): one that has
+  another is refused as one that does not decode, by every read that begins after this.  For files that are made anew
+  while a game reads them: a game that knows which ones belong together (worldstate::WorldState) takes no other
+- **`fn expect_any(&mut self)`**
+  (S33) no path is expected to be a certain file any more
+- **`fn forget(&mut self, path: &str)`**
+  (S33) the next load of `path` reads its file anew, as another entry; who holds the one so far keeps it (its value, its
+  id), and it is unloaded as any other once nobody does
+- **`fn reload_error(&self, h: &Handle<T>) -> Option<&str>`**
+  (S33) why the last reload of an asset kept its old value (None: it took the new one, or is still running)
+- **`fn restart(&mut self, h: &Handle<T>)`**
+  (S33) as reload, but for an asset that is being read as well: that read is given up (its file may be the old one, or have
+  changed meanwhile) and begins again; a value so far stays until the new one has come
 - **`fn mode(&self) -> Loading`**
   how it decodes
 - **`fn set_linger(&mut self, updates: u32)`**
@@ -82066,6 +82089,14 @@ PACK_HASH_AT: usize = 32
   - `materials: Vec<PackMaterial>`
   - `textures: Vec<PackTexture>`
 
+- **`fn renumber_materials(b: &[u8], map: &[u32], codec: Option<CellCodec>) -> Result<Vec<u8>, FormatError>`**
+  (GAME2 before wave 5, S33) A cell file with the materials of its instances numbered anew: material m becomes map[m]; every
+  other byte of the cell stays (nothing is decoded and written again but the instances and the header's counts and hash), so
+  the result is the file CellData::encode or encode_compact gives for the same cell with those materials.  For a world put
+  together from cells baked apart, whose packs number their materials each for itself (modeltool --fuegen).  `codec`: what a
+  version-2 file's sections were compressed with (CompactOptions::codec; not looked at for version 1).  Err: not a cell file,
+  a material beyond the map, no codec for a version-2 file
+
 - **`fn name_ok(n: &str) -> bool`**
   whether a texture's name is one a pack may hold
 
@@ -82153,44 +82184,19 @@ POSITION_STEP_LOG2: i32 = -12
   the grid of a mesh's positions, from the box of its positions (min, max per axis) -> (k, bits): the step 2^k and 16 or 24
   bits per value (see the module header); the error of every decoded coordinate is at most 2^(k - 1)
 
-### `game/src/cells.rs`
+### `game/src/cellgrid.rs`
 
-Source: [`lib/game/src/cells.rs`](../../../lib/game/src/cells.rs)
+Source: [`lib/game/src/cellgrid.rs`](../../../lib/game/src/cellgrid.rs)
 
 ```text
-cells -- (GAME2 wave 3a, G7j) a large world in square cells that are loaded around the player and dropped behind
-him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und Nachladen")
-
-  CellId, Grid       cell (x, z) covers x * size <= X < (x + 1) * size and the same along Z (128 m unless set; any
-                     height); cell_of, origin, distance (horizontal, to the cell's square), cells_within
-  Origin             where the GPU's coordinates start: world positions stay f64 (Pose), the drawing origin moves in
-                     whole steps (512 m unless set) once the eye is more than a step away on an axis, and update()
-                     says so with a Rebase (from, to); what the GPU sees is relative to it (relative() -> f32)
-  Streamer           the cells of a Pack (cellfile.rs) around one or more focus points: within load_radius they are
-                     loaded, beyond unload_radius (larger: hysteresis) dropped, in between kept; loads start nearest
-                     first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
-                     Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
-                     within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
-  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes (a version-2
-                     file's meshes from their stored trees, not built)
-  CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
-                     the rest of the world are not touched (World::add / remove change no other body's results)
-  (GAME2 before wave 5, S31) Streamer::set_retry_failed(n): a cell that failed is read again n updates later while it
-                     stays in reach (a file that was not readable for a moment); Streamer::cell_mut and
-                     Cell::release_meshes: the CPU copy of a shown cell's meshes freed once a scene has them on the GPU
-
-Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
-f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
-So a figure walks the same bits across cell borders and rebases as in one world that holds every cell at once
-(gametest's group cells).  Deterministic as the rest of lib/game; with Loading::Background only the update a cell
-becomes Ready in depends on the machine: a game keeps its simulation waiting while ready_around(p, r) is false.
+cellgrid -- (GAME2 wave 3a; a file of its own before wave 5, S33) the numbers of a streamed world's cells and where they lie:
+CellId and Grid of cells.rs (game::cells::CellId, game::cells::Grid).  The cells' files (cellfile.rs) need nothing else of the
+streamer, so what bakes them depends on no more (modeltool's build.rs).
 ```
 
 ```rust
 /// a cell's side unless set (metres; docs/GAMECORE.md: why 128)
 CELL_SIZE: f64 = 128.0
-/// the drawing origin's step unless set (metres): the same as game_render3d's ORIGIN_STEP
-ORIGIN_STEP: f64 = 512.0
 ```
 
 - **`struct CellId`**
@@ -82225,6 +82231,50 @@ ORIGIN_STEP: f64 = 512.0
   the horizontal distance from p to the cell's square (0 inside it)
 - **`fn cells_within(&self, p: Vec3, r: f64) -> Vec<CellId>`**
   the cells whose square comes within r of p (horizontally), by id
+
+### `game/src/cells.rs`
+
+Source: [`lib/game/src/cells.rs`](../../../lib/game/src/cells.rs)
+
+```text
+cells -- (GAME2 wave 3a, G7j) a large world in square cells that are loaded around the player and dropped behind
+him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und Nachladen")
+
+  CellId, Grid       cell (x, z) covers x * size <= X < (x + 1) * size and the same along Z (128 m unless set; any
+                     height); cell_of, origin, distance (horizontal, to the cell's square), cells_within
+  Origin             where the GPU's coordinates start: world positions stay f64 (Pose), the drawing origin moves in
+                     whole steps (512 m unless set) once the eye is more than a step away on an axis, and update()
+                     says so with a Rebase (from, to); what the GPU sees is relative to it (relative() -> f32)
+  Streamer           the cells of a Pack (cellfile.rs) around one or more focus points: within load_radius they are
+                     loaded, beyond unload_radius (larger: hysteresis) dropped, in between kept; loads start nearest
+                     first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
+                     Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
+                     within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
+  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes (a version-2
+                     file's meshes from their stored trees, not built)
+  CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
+                     the rest of the world are not touched (World::add / remove change no other body's results)
+  (GAME2 before wave 5, S31) Streamer::set_retry_failed(n): a cell that failed is read again n updates later while it
+                     stays in reach (a file that was not readable for a moment); Streamer::cell_mut and
+                     Cell::release_meshes: the CPU copy of a shown cell's meshes freed once a scene has them on the GPU
+
+  (GAME2 before wave 5, S33) a world baked anew while the game plays in it (worldstate.rs): Streamer::set_state (no file but the
+                     ones of the pack is taken), Streamer::replace_world(&change): the cells whose content changed are read
+                     again while the old ones stay; take_swapped() gives the ones whose new data has come, for the caller to
+                     put in the place of the old (CellColliders::swap, CellScene::swap), take_swap_failures() the ones whose
+                     new file could not be read: the old cell stays
+
+Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
+f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
+So a figure walks the same bits across cell borders and rebases as in one world that holds every cell at once
+(gametest's group cells).  Deterministic as the rest of lib/game; with Loading::Background only the update a cell
+becomes Ready in depends on the machine: a game keeps its simulation waiting while ready_around(p, r) is false.
+```
+
+```rust
+/// the drawing origin's step unless set (metres): the same as game_render3d's ORIGIN_STEP
+ORIGIN_STEP: f64 = 512.0
+```
 
 - **`struct Rebase`**
   the drawing origin moved (Origin::update): what was relative to `from` is relative to `to` now (to - from is a
@@ -82336,6 +82386,31 @@ ORIGIN_STEP: f64 = 512.0
 - **`fn new(pack: &Pack, base: &str, params: StreamParams, mode: Loading) -> Streamer`**
   the cells of `pack`, whose files lie in `base` (a folder of the VFS: app://, data://, mem://, a path; cells/X_Z.cell
   beside the pack), decoded as `mode` says
+- **`fn set_state(&mut self, state: &WorldState)`**
+  (GAME2 before wave 5, S33) the files this pack's cells have: a file that is another one (a bake is writing the world anew)
+  is refused as one that cannot be read, so no cell with the numbers of another pack comes in (with set_retry_failed it
+  is tried again)
+- **`fn replace_world(&mut self, change: &WorldChange)`**
+  (GAME2 before wave 5, S33) The world was baked anew (worldstate::WorldChange): its new pack from now on.
+  ```text
+  * a cell whose content changed is read again: one that is live stays as it is until its new data has come
+    (take_swapped), one that is not live yet comes in with the new data only
+  * a cell the new pack has no more goes with the next update (Hide)
+  * every other cell stays: its instances' materials take the new pack's numbers (CellData::instances; its file is
+    read again only if it was being read just now)
+  ```
+  The caller puts CellScene::replace_world beside it
+- **`fn take_swapped(&mut self) -> Vec<CellId>`**
+  (S33) the live cells whose new data has come since the last call (replace_world), nearest first and at most
+  shows_per_update of them: cell() gives the new data now; the caller takes the old one out of its physics and puts the new
+  one in at once (CellColliders::swap), so nothing stands over a hole, and tells its scene (CellScene::swap).  Call it
+  after every update
+- **`fn take_swap_failures(&mut self) -> Vec<(CellId, String)>`**
+  (S33) the live cells whose new file could not be read or decoded since the last call, and why: the old cell stays
+  (with set_retry_failed the file is tried again)
+- **`fn is_swapping(&self, id: CellId) -> bool`**
+  (S33) a live cell waits for its new data (read, or given by a coming take_swapped): what cell() gives may be either, so
+  a scene that starts anew now leaves it out until it is swapped
 - **`fn set_retry_failed(&mut self, updates: u32)`**
   (GAME2 before wave 5, S31) a cell that failed (its file not readable now, its decode refused) is read again `updates`
   updates after its failure while it stays within reach, and reports Failed again when that fails too; 0, the default:
@@ -82400,6 +82475,9 @@ ORIGIN_STEP: f64 = 512.0
   value) -> how many; a cell already in is left as it is (0)
 - **`fn remove(&mut self, id: CellId, world: &mut dyn StaticBodies) -> usize`**
   a cell's colliders out of the world -> how many went
+- **`fn swap(&mut self, id: CellId, cell: &Cell, world: &mut dyn StaticBodies) -> usize`**
+  (GAME2 before wave 5, S33) a cell whose data was read anew (Streamer::take_swapped): its old colliders out and its new ones in,
+  in one step, so nothing on them is without ground in between -> how many are in.  A cell that was not in stays out (0)
 - **`fn bodies(&self, id: CellId) -> &[BodyId]`**
   the bodies of a cell in the world
 - **`fn cells(&self) -> Vec<CellId>`**
@@ -86121,6 +86199,72 @@ nothing iterates in that order), entities and values iterate in index and column
   the Pose column's version when the systems of the latest tick began: poses with a newer version
   moved in that tick and are between two states (the bridge to render3d writes them every frame)
 
+### `game/src/worldstate.rs`
+
+Source: [`lib/game/src/worldstate.rs`](../../../lib/game/src/worldstate.rs)
+
+```text
+worldstate -- (GAME2 before wave 5, S33) what the files of a streamed world are, and what changed between two bakes of it, so that
+a running game takes a world baked anew without loading it all again (docs/GAMECORE.md "Eine frische Zelle im laufenden Spiel")
+
+  WorldState      per cell a hash of what it shows and stands for (content), of its file and of its levels' file; per texture
+                  the hash of its file; the hash of the pack.  Beside the world as a text (the baker writes it last, after
+                  every file it names); encode, decode
+  WorldChange     between(the pack and state played so far, the new pack and state): which cells are to be read again, which
+                  went; where the old pack's materials and textures are in the new one.  A pack numbers its materials and
+                  textures in the order its cells brought them, so one changed house can number all of them differently: a
+                  cell whose content did not change is not read again, its materials take their new numbers
+                  (cells::Streamer::replace_world, game_render3d's CellScene::replace_world)
+
+A state file: lines "world 1", "cell X Z CONTENT FILE LEVELS", "texture NAME FILE", "pack FILE"; hashes in hex, 64 bits: FNV-1a
+over the file's bytes (stamp), a cell file's the one in its header; LEVELS 0 for a cell without levels.  What a line starts
+with that this version does not know is skipped.
+```
+
+- **`fn stamp(b: &[u8]) -> u64`**
+  the hash of a file's bytes as a state names it: FNV-1a, 64 bits
+
+- **`struct CellStamp`**
+  a cell as a state names it
+  - `content: u64` -- what it is whatever its pack numbers: its geometry, its collision, its levels, its materials with their textures' files
+  - `file: u64` -- its file (the hash in its header), its levels' file (stamp; 0: none)
+  - `levels: u64`
+
+- **`struct WorldState`**
+  what the files of a world are (see the module header)
+  - `cells: BTreeMap<CellId, CellStamp>`
+  - `textures: BTreeMap<String, u64>` -- by name
+  - `pack: u64`
+
+**`impl WorldState`**
+
+- **`fn encode(&self) -> String`**
+  the text of the state file
+- **`fn decode(t: &str) -> Result<WorldState, String>`**
+  a state file's text -> the state (never panics).  Err: not a state, another version, a line cut short, no pack (the
+  file's last line: one read while it was written)
+
+- **`struct WorldChange`**
+  what a new bake of a world changed (see the module header)
+  - `pack: Pack` -- the new pack and state
+  - `state: WorldState`
+  - `changed: Vec<CellId>` -- cells of both whose content changed, cells only the new pack has, cells only the old one had
+  - `added: Vec<CellId>`
+  - `removed: Vec<CellId>`
+  - `materials: Vec<Option<u32>>` -- per material and texture of the old pack its number in the new one (None: it is not there any more)
+  - `textures: Vec<Option<u32>>`
+
+**`impl WorldChange`**
+
+- **`fn between(old: &Pack, old_state: &WorldState, new: &Pack, new_state: &WorldState) -> Result<WorldChange, String>`**
+  from one pack and state to another.  A cell one of the states does not name counts as changed.  Err: cells of another
+  size (no change of this world: load the new one as a new world)
+- **`fn is_empty(&self) -> bool`**
+  whether nothing of it is to be read or numbered anew
+
+- **`fn renumbered(m: &PackMaterial, textures: &[Option<u32>]) -> Option<PackMaterial>`**
+  a material with its textures' numbers mapped (None: one of them has none)
+
 ## game_render3d
 
 *The bridge from the game core to render3d: entities with a mesh as scene instances* -- crate root [`lib/game_render3d/src/lib.rs`](../../../lib/game_render3d/src/lib.rs)
@@ -86273,6 +86417,12 @@ origin from lib/game's Origin (docs/GAMECORE.md "Zellen und Nachladen")
                       streamer) once a frame after update: the CPU copy of the meshes of the cells in the scene goes
                       (Cell::release_meshes, the collision stays); a cell shown again whose meshes went reads its file anew
 
+  (GAME2 before wave 5, S33) a world baked anew while it is drawn (lib/game's worldstate): cs.set_state(&state) takes no
+                      file but the pack's; cs.replace_world(&change, ..) beside Streamer::replace_world: the new pack from now
+                      on, the textures and materials it still has stay on the renderer under their new numbers; cs.swap(id,
+                      &cell) for each of Streamer::take_swapped(): the old cell stays in the scene until the new one's
+                      textures, levels and meshes are up, then one takes the other's place in one update
+
 A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
 pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
 ```
@@ -86402,6 +86552,23 @@ TEXTURES_PER_UPDATE: u32 = 4
   a texture of the pack, once it is up
 - **`fn material(&self, m: u32) -> Option<MaterialId>`**
   a material of the pack, once a shown cell uses it
+- **`fn set_state(&mut self, state: &WorldState)`**
+  (GAME2 before wave 5, S33) the files this pack has (the state its baker left beside it): textures, levels and cells read
+  after this are taken only if they are these (Assets::expect), so a world that is being written anew gives no file of
+  another bake
+- **`fn replace_world(&mut self, change: &WorldChange, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  (GAME2 before wave 5, S33) The world was baked anew: its new pack from now on (after Streamer::replace_world, with the same
+  change).  What is in the scene stays there; the textures and materials the new pack still has stay on the renderer under
+  their new numbers, the others go with the last cell that uses them.  Cells that waited for their textures are asked for
+  again (by the next update)
+- **`fn swap(&mut self, id: CellId, cell: &Cell, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  (GAME2 before wave 5, S33) a cell whose data the streamer read anew (Streamer::take_swapped): asked for as show does, while
+  the old one stays in the scene; with the update that has everything of it up the new one is in the scene and the old
+  one out.  A cell that is not in the scene is shown
+- **`fn swapping(&self) -> usize`**
+  (S33) cells whose new data waits for its textures and meshes while the old one is in the scene
+- **`fn held(&self) -> (usize, usize, usize)`**
+  (S33) what is on the renderer for the cells: textures, materials, meshes (a test counts them over many swaps)
 - **`fn apply(&mut self, ev: &CellEvent, streamer: &Streamer, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
   a Show or Hide of the streamer (Failed: nothing)
 - **`fn show(&mut self, id: CellId, cell: &Cell) -> Result<()>`**
@@ -87047,7 +87214,9 @@ result is farther from 0 than its error bound; only near 0 (and exactly at 0) it
   The sign of p . x~ (det[p1; p2; p3; s]): with w_sign, the side of plane s at the point (exact).
 - **`fn point(&mut self, p: &Pl, q: &Pl, r: &Pl) -> [f64; 3]`**
   the point's coordinates, each the f64 nearest to the exact quotient (ties to even): equal points give
-  equal bits however their planes were chosen
+  equal bits however their planes were chosen.  (GAME2 before wave 5, S33) Computed in pairs of f64 first, which nearly
+  always tells the nearest one for certain (near_quotient); where it does not (a coordinate that is exactly 0, one
+  near the middle between two f64) the exact quotient decides, as it did for every one before: the same bits
 
 - **`fn div_round(n: &Exp, d: &Exp) -> f64`**
   The f64 nearest to n / d (ties to even), d not 0: an estimate, moved by ulps until n / d lies between two

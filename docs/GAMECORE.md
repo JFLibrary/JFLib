@@ -1606,3 +1606,74 @@ vor (in einem Lauf beim Fliegen einmal 20) statt 26 bis 30: Was bleibt, ist vor 
   der Nähe.
 - Ein quantisiertes Format der Ecken auf der GPU (16 statt 32 Byte) halbierte die 4,1 GB.
 - Die Ecke von vier Zellen für eine rutschende Kiste; der kleine Hüpfer, wo zwei Körper sich treffen.
+
+## Eine frische Zelle im laufenden Spiel (Spiel 2, vor Welle 5, S33)
+
+Die Antwort S33 des Nutzers: Vor Welle 5 geht das Backen der Stadt schneller, und das laufende Spiel nimmt eine neu gebackene
+Zelle, ohne neu zu starten. Das Backen steht in [modeltools README, „Der Vorrat"](../apps/modeltool/README.md#der-vorrat-game-2-before-wave-5-s33)
+und in [`apps/game2/tools/welt.py`](../apps/game2/tools/welt.py); hier steht, was die Bibliothek dazu bekam (alles Zusätze).
+
+| Teil | Wo |
+| --- | --- |
+| Der Stand einer Welt: was jede ihrer Dateien ist, als kleine Textdatei; der Unterschied zweier Stände (`WorldState`, `CellStamp`, `WorldChange::between`, `stamp`) | [`lib/game/src/worldstate.rs`](../lib/game/src/worldstate.rs) |
+| Die Materialnummern einer fertigen Zelldatei umschreiben, ohne ihren Inhalt zu kennen (`cellfile::renumber_materials`, Version 1 und 2) | [`lib/game/src/cellfile.rs`](../lib/game/src/cellfile.rs), [`cellfile/compact.rs`](../lib/game/src/cellfile/compact.rs) |
+| Das Raster der Zellen für sich (`cellgrid.rs`: `CellId`, `Grid`; die Namen in `cells` bleiben) | [`lib/game/src/cellgrid.rs`](../lib/game/src/cellgrid.rs) |
+| Eine Datei nur nehmen, wenn sie die erwartete ist; neu lesen, während die alte bleibt (`Asset::stamp`, `Assets::expect`, `expect_any`, `restart`, `reload_error`, `forget`) | [`lib/game/src/assets.rs`](../lib/game/src/assets.rs) |
+| Der Streamer mit einer neuen Welt (`Streamer::set_state`, `replace_world`, `is_swapping`, `take_swapped`, `take_swap_failures`), die Kollision einer getauschten Zelle (`CellColliders::swap`) | [`lib/game/src/cells.rs`](../lib/game/src/cells.rs) |
+| Das Bild dazu (`CellScene::set_state`, `replace_world`, `swap`, `swapping`, `held`) | [`lib/game_render3d/src/cells.rs`](../lib/game_render3d/src/cells.rs) |
+| Das Spiel: `game2 --beobachten` | [`apps/game2/src/frisch.rs`](../apps/game2/src/frisch.rs), [`szene.rs`](../apps/game2/src/szene.rs) |
+| Tests | `gametest --test swap`, `render3dtest --test cellswap`, `game2 --test tausch` |
+
+### Wie ein Spiel es nutzt
+
+```rust
+// am Anfang: der Stand neben der Welt (stand.txt); von jetzt an nimmt niemand eine Datei einer anderen Welt
+let stand = WorldState::decode(&text)?;
+streamer.set_state(&stand);
+zellen.set_state(&stand);
+
+// später, wenn stand.txt anders ist und world.pack zu ihm gehört (stamp(&bytes) == neu.pack)
+let c = WorldChange::between(&pack, &stand, &neues_pack, &neu)?;
+streamer.replace_world(&c);
+zellen.replace_world(&c, &mut renderer, &mut scene)?;
+
+// in jedem Bild nach streamer.update: die Zellen, deren neue Daten da sind
+for id in streamer.take_swapped() {
+    kollision.swap(id, streamer.cell(id).unwrap(), &mut welt);              // zwischen zwei Takten
+    zellen.swap(id, streamer.cell(id).unwrap(), &mut renderer, &mut scene)?; // zeigt die neue, sobald sie auf der GPU ist
+}
+```
+
+### Entscheidungen
+
+- **Ein Stand statt Zeitstempeln**: Der Bäcker schreibt neben die Welt eine Textdatei mit den Hashes des Pakets, jeder Zelle (Inhalt,
+  Datei, Detailstufen) und jeder Textur, als Letztes und in einem Schritt (daneben geschrieben, dann umbenannt). Ein neuer Stand
+  heißt: eine ganze neue Welt. Bis dahin werden die Dateien unter dem laufenden Spiel einzeln ausgetauscht, und das Spiel darf
+  davon nichts nehmen: Der Streamer vergleicht den Hash im Kopf jeder Zelldatei mit seinem Stand, die Szene den der Texturen und
+  Stufen. Passt er nicht, gilt die Datei als nicht lesbar und wird später wieder gelesen.
+- **Der Inhalt einer Zelle hat einen eigenen Hash, ohne ihre Nummern**: Eine Zelle nennt ihre Materialien mit Nummern des Pakets. Bringt
+  ein Haus in der ersten Zelle ein neues Material mit, verschieben sich die Nummern aller folgenden Zellen, und alle Dateien sind
+  andere, obwohl nichts anders aussieht. `WorldChange` ordnet darum Materialien und Texturen nach dem, was sie sind (der Hash ihrer
+  Datei, die Werte des Materials), nicht nach Nummer oder Namen: `replace_world` schreibt die Nummern der gehaltenen Zellen im Speicher
+  um, und nur Zellen mit anderem Inhalt werden neu gelesen. Auf der GPU bleibt, was gleich ist; hochgeladen wird nur, was neu ist.
+- **Die alte Zelle bleibt, bis die neue ganz da ist**: Die neuen Daten werden neben den alten gelesen und dekodiert (auf dem Thread des
+  Laders). Dann wechselt die Kollision in einem Schritt zwischen zwei Takten: kein Takt ohne Boden unter der Figur oder dem Wagen. Das
+  Bild wechselt, sobald Texturen und Meshes der neuen auf der GPU sind, wieder in einem Schritt: Nie fehlt die Zelle, nie stehen
+  beide da. Beide Schritte liegen ein paar Bilder auseinander (das Budget der Uploads je Bild gilt auch hier).
+- **Was beim Laden nicht auffällt, hält beim Tauschen das Bild an**: Die Zelle mit der Ladentür bekommt in game2 ihre Kollision ohne
+  die Türflügel, aus ihrer Datei neu gebaut (2,2 Millionen Dreiecke). Beim Start verschwindet das hinter „Die Stadt wird geladen";
+  beim ersten Tausch in der echten Stadt stand das Bild 4,8 s. Jetzt baut sie ein eigener Thread (`TuerBau` in `frisch.rs`), und
+  die alte Zelle bleibt so lange: das langsamste Bild eines Tauschs dauert 53 ms, das mittlere 7,6 ms (offscreen mit dem Warten auf
+  die GPU, 1920 × 1080, RTX 2070 SUPER; vom Bemerken bis zum fertigen Bild 8 s). Kommt man zu Fuß zu dieser Zelle zurück, nachdem sie
+  verworfen war, baut das Spiel sie weiter im Bild, wie vor dieser Runde.
+- **Eine kaputte Datei ändert nichts**: Die alte Zelle bleibt, `take_swap_failures` sagt warum, und mit `set_retry_failed` wird die
+  Datei wieder gelesen, bis sie passt.
+- **Kein eigener Weg im Takt**: Ohne `set_state` und `replace_world` läuft alles wie vorher, Bit für Bit; die Prüfsummen von gametest und
+  game2 sind dieselben. Mit `Loading::Frames` ist auch der Tausch deterministisch.
+
+### Was nicht gebaut ist, offen
+
+- Die Anker und Möbel des Spiels (die Werkstatt, die Figur, der Wagen, `orte.jfs`) nimmt game2 nur am Anfang. Wächst die Welt um
+  Zellen außerhalb des alten Rands, gilt ihr neuer Rand ab dem nächsten neuen Spiel (eine Zeile auf der Konsole sagt es).
+- Steht die Figur dort, wo die neue Zelle eine Wand hat, steckt sie in ihr; der Charakter-Controller schiebt sie heraus, soweit er
+  kann. Ein Suchen nach einem freien Platz gibt es nicht.

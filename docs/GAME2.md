@@ -2443,3 +2443,77 @@ Skripten zugleich); `coretest/all` unter Windows mit dem SFTP-Fehlerfall „a fa
 pipeline drains“ (`Ok(false)` statt des Fehlers des WRITE). Der kommt mit PR #78 (origin/main 2a307c05c), fällt auch allein
 gelaufen, und diese Runde ändert nichts an netfs oder coretest. Danach origin/main e10246235 hereingemischt (nur
 `cargo-jflib web`); `cargo test -p cargo-jflib` 38 von 38.
+
+## Vor Welle 5: das Backen (Stand 15.12.2026)
+
+Zweig `claude/g2-backen` (Basis 895fadd3b), noch nicht gemergt: S33, die Stadt backt schneller, und das laufende Spiel nimmt eine
+frische Zelle. Messungen und Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2-backen\`. Die Stadt ist dieselbe, Byte für
+Byte. Wie das Backen in Stufen geht: [modeltools README, „Der Vorrat"](../apps/modeltool/README.md#der-vorrat-game-2-before-wave-5-s33);
+wie das Spiel eine Zelle tauscht: [GAMECORE.md, „Eine frische Zelle im laufenden
+Spiel"](GAMECORE.md#eine-frische-zelle-im-laufenden-spiel-spiel-2-vor-welle-5-s33).
+
+**Wohin die Zeit ging.** Vom Lauf der letzten Runde (115 min) waren die Skripte 72 min, und davon rund 60 min Texturen: Jede Zelle
+erzeugte ihre Texturen neu, in der ganzen Stadt 10 000-mal eine von 121 verschiedenen, jedes Mal als PNG geschrieben und wieder
+gelesen. Der Ausreißer −5,−1 (532 s) und die 1 168 s für die Stufen von −3,−3 waren keine Eigenheit dieser Zellen: Die Maschine stand
+in der Zeit (dieselben Zellen brauchen allein 22 s und 27 s).
+
+**Was jetzt anders ist**
+
+- **Nur backen, was anders ist**: `welt.py` hebt das Ergebnis jeder Stufe auf (Auftrag, Skript, Textur, Zelle; `build/game2-vorrat`)
+  und kennt genau, wovon es abhängt: welche Dateien der Lauf wirklich gelesen hat, seine Parameter und Daten, und den Teil des
+  Programms, der es rechnet (eine Kennung je Stufe aus allen Quellen, die ihr Code erreicht). Im Zweifel wird gebacken.
+- **Den Plan liest nur noch ein Lauf**: `content/welt/planen.jfs` sagt für alle Zellen, was dort zu bauen ist (die Aufträge, 3 s). Ein
+  geändertes Haus im Plan ändert den Auftrag seiner Zelle und der Zellen, deren Wände es deckt, sonst keinen. Dafür ist
+  `stadt_bau.jfs` in zwei Hälften geteilt (`stadt_planen.jfs`, `stadt_auftrag.jfs`).
+- **Mehrere Läufe nebeneinander** mit niedriger Priorität, so viele, wie Kerne und freier Speicher hergeben, die langen zuerst.
+  Strg+C oder ein Fehler beendet alle; die Welt bleibt, wie sie war, und der nächste Lauf macht weiter, wo dieser aufhörte.
+- **Die Welt wird zum Schluss zusammengesetzt**, aus fertigen Stücken in fester Reihenfolge: dieselben Bytes wie von Grund auf, egal
+  was vorher gebacken war; Dateien einer Zelle oder Textur, die es nicht mehr gibt, gehen.
+- **Die Skripte selbst** sind rund dreimal so schnell: Fast die ganze Zeit waren abgeschrägte Kanten und Boolesche Operationen, und die
+  meisten davon machten denselben Körper noch einmal.
+- **`game2 --beobachten`**: Das Spiel merkt, dass die Welt neu gebacken ist, und tauscht die geänderten Zellen.
+
+**Zeiten** (ganze Stadt, 72 Zellen, modeltool im Release-Bau, bis sechs Läufe nebeneinander auf zwölf logischen Kernen, daneben
+die Arbeit anderer Sitzungen; CPU: die Summe über alle Läufe)
+
+| Was sich ändert | vorher | jetzt | CPU jetzt | was läuft |
+| --- | --- | --- | --- | --- |
+| alles, aus dem Nichts | rund 87 min | **9 min 39 s** | 69 min | 144 Skripte, 121 Texturen, 72 Zellen |
+| nichts | sofort | **8 s** | 4 s | nichts; jede Datei der Welt wird verglichen (vorher nur ein Stempel: eine verlorene oder beschädigte Datei fiel nicht auf) |
+| ein Haus im Plan (Hutmacher Engel: zwei statt vier Geschosse) | alles | **50 s** | 2,8 min | eine Zelle (−3,0) |
+| dieselbe Änderung zurück | alles | **9 s** | 4 s | nichts |
+| `haus.jfs`, ohne dass ein Haus anders wird (ein Kommentar) | alles | **76 s** | 6 min | alle Skripte, keine Zelle |
+| `haus.jfs`, viele Häuser anders (der Rand an der Rinne) | alles | **6 min 11 s** | 49 min | alle Skripte, 27 Zellen |
+| nur der Code, der Zellen backt | alles | **6 min 27 s** | 53 min | 72 Zellen, kein Skript |
+| das Marktviertel, aus dem Nichts mit den Texturen der Stadt | | 19 s | 17 s | ein Skript, ein Stück |
+
+„Vorher" hieß jede Änderung: alles noch einmal, eine Zelle nach der anderen. Der Lauf vom 12.12. dauerte 115 min; darin stand die
+Maschine rund 28 min (die Zellen −3,−3 und −5,−1), ohne sie sind es rund 87. Aus dem Nichts mit den Stufen und dem Vorrat allein,
+noch ohne die schnelleren Skripte, waren es 15 min 23 s. Der Vorrat belegt nach einem Lauf 2,2 GB, nach allen Änderungen dieser Tabelle 5,3 GB; über 20 GB geht das am längsten nicht
+Gebrauchte (`--vorrat-grenze`).
+
+**Im laufenden Spiel** (offscreen, 1920 × 1080, die ganze Stadt, das Haus vom Plan oben; `tausch_stadt/vorher.png`, `nachher.png`): Eine
+Zelle wird getauscht, 8 s vom Bemerken bis zum fertigen Bild, das langsamste Bild dazwischen 53 ms, das mittlere 7,6 ms. Die Figur
+und der Wagen, die auf dieser Zelle stehen, bewegen sich nicht. Beim ersten Versuch stand das Bild 4,8 s: die Kollision der Zelle mit
+der Ladentür wurde im Bild gebaut; jetzt baut sie ein eigener Thread.
+
+**Prüfsummen**: die ganze Stadt von Grund auf mit sechs Läufen nebeneinander `zellen checksum=adce05264c86c7d2` und das Viertel
+`f912421de96106f3`, jede Datei wie in der Welt der letzten Runde. `game2 --sums`, gametest und drei Zeilen von `modeltool
+--checksum` wie vorher. **Die dritte Zeile ist neu**: `modeltool stadt checksum=461202c178feaaeb results=24023556` (vorher
+`55b0fb50d8149653`). In ihr steckt, was der Lauf des Skripts kostete (die Befehle der virtuellen Maschine), und das geteilte
+`stadt_bau.jfs` braucht 20 595 992 statt 20 621 427. Mit der alten Zahl an dieser Stelle kommt die alte Prüfsumme heraus: Körper,
+Materialien und Prüfungen des Viertels sind dieselben.
+
+**Prüfungen**: die Skripte von gametest (4), game2 (7), modeltool (22) und render3dtest (58) auf Windows und Linux grün; `game2
+--check` 1890 von 1890 im Viertel (1855 wie vorher, 35 neue in `tausch`); die Prüfsummen auf beiden Systemen gleich; `build_rs.py
+check`, `tools/gendoc.py --check`, `cargo check -p jflib` für Windows, Linux, wasm32 und Android mit und ohne `std`. Strg+C, ein hart
+beendeter Lauf und eine Zelle, deren Skript scheitert: kein Prozess bleibt, die fertige Welt bleibt, der nächste Lauf macht weiter; eine
+gelöschte Zelle, eine verfälschte Textur und eine Datei zu viel in der Welt werden beim nächsten Lauf gerichtet. `game2 --beobachten`
+selbst lief als Skript ohne Fenster im Viertel, nicht mit einem echten Fenster. Die volle Testreihe lief nicht.
+
+**Offen**: Kommt man zu Fuß zur Zelle mit der Ladentür zurück, nachdem sie verworfen war, baut das Spiel ihre Kollision weiter im
+Bild (Sekunden, wie schon vor dieser Runde); nur der Tausch tut es auf einem Thread. Das Viertel ist ein einziges Stück aus vier
+Zellen: Ändert sich ein Haus, tauscht das Spiel dort alle vier (in der Stadt genau eine). Drei Viertel der Rechenzeit des Backens sind
+jetzt die Detailstufen und die Kollision der Zellen (3 100 von 4 100 s CPU). Die Möbel der Werkstatt, die Figur, der Wagen und die
+Orte (`orte.jfs`) nimmt das Spiel nur beim Start. Ändert sich lib/geom oder ein anderes Crate unter den Skripten, gilt der ganze Vorrat
+als alt; `--uebernehmen` behält ihn, wenn drei Zellen gleich herauskommen.
