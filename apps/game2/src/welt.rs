@@ -35,7 +35,7 @@ pub fn ordner() -> Option<String> {
     if let Some(exe) = plat::current_exe() {
         let exe = exe.replace(['\\'], "/");
         if let Some(k) = exe.rfind('/') {
-            let viertel = ["--check", "--test", "--sums", "--bilder", "--bankbilder", "--script", "--bench"].iter().any(|f| crate::flag(f));
+            let viertel = ["--check", "--test", "--sums", "--bilder", "--bankbilder", "--verkehr-bilder", "--script", "--bench"].iter().any(|f| crate::flag(f));
             if !viertel || crate::arg("--bench-teil").as_deref() == Some("stadt") {
                 kandidaten.push(format!("{}/game2-stadt", &exe[..k]));
             }
@@ -64,6 +64,15 @@ fn glb(path: &str) -> Result<Arc<gltf::Document>, String> {
     gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).map(Arc::new).map_err(|e| format!("{path}: {e:?}"))
 }
 
+/// (wave 5) a model's file, None when there is none
+pub fn glb_wenn_da(path: &str) -> Result<Option<gltf::Document>, String> {
+    if plat::file_exists(path) != 1 {
+        return Ok(None);
+    }
+    let b = plat::read_file(path).ok_or_else(|| format!("{path} fehlt"))?;
+    gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).map(Some).map_err(|e| format!("{path}: {e:?}"))
+}
+
 impl Welt {
     pub fn laden(dir: &str) -> Result<Welt, String> {
         let p = format!("{dir}/welt/world.pack");
@@ -83,6 +92,15 @@ impl Welt {
             return Ok(None);
         }
         glb(&p).map(Some)
+    }
+
+    /// (wave 5) does this world have such a model (one baked before wave 5 has none), and where its file is
+    pub fn hat_modell(&self, name: &str) -> bool {
+        plat::file_exists(&self.modell_pfad(name)) == 1
+    }
+
+    pub fn modell_pfad(&self, name: &str) -> String {
+        format!("{}/modelle/{name}/model.glb", self.dir)
     }
 
     /// the cells' folder for lib/game's Streamer

@@ -1,0 +1,146 @@
+// Ein Lieferwagen um 1912 (Spiel 2, Welle 5): das Fahrgestell, die Räder, der Kühler, die Haube, die Spritzwand und der Platz des Fahrers
+// vom Wagen der Stilprobe (../stilprobe/auto_bau.jfs, dieselben Teile: der Fahrer sitzt genauso), dahinter ein Kasten aus Holz mit
+// gefüllten Wänden auf zwei Schwellen über den Hinterrädern, ein Dach bis über die Spritzwand auf zwei Säulen, hinten zwei Türen.
+// An den Seiten steht die Bäckerei am Markt, die es im Plan der Stadt gibt (erfunden wie alles hier).  Der Bezug wie dort: vorn +z, die
+// Räder auf y = 0.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let auto = import("../stilprobe/auto_bau.jfs")
+
+// was vom Tourenwagen bleibt: alles bis auf die Wanne mit ihren Türen, die Bank hinten, das Verdeck, das Ersatzrad, die hinteren
+// Kotflügel und die Schlussleuchte
+let WEG = ["karosserie", "tuerfugen *", "tuergriff *", "tuerband *", "fond *", "verdeck", "verdeckhalter", "spriegel", "ersatz*", "kotfluegel h*", "schlussleuchte*"]
+
+let K0 = -0.48          // die Vorderwand des Kastens
+let K1 = -2.16          // seine Rückwand
+let KX = 0.84           // seine halbe Breite
+let KU = 0.93           // seine Unterkante: 7 cm über den Hinterrädern
+let KO = 2.18           // die Oberkante der Wände
+let DV = 0.86           // so weit reicht das Dach nach vorn
+
+model.allow(["aufbau *"], ["aufbau *"])
+model.allow("aufbau schwellen", "rahmen", 0.021)
+model.allow(["vorn sitzkasten", "pedale", "hebel"], "aufbau boden", 0.02)
+model.allow(["lenksaeule", "hupe rohr"], "aufbau boden")
+model.allow("aufbau boden", ["rahmen", "spritzwand"], 0.021)
+model.allow("aufbau saeulen", ["spritzwand", "scheibenrahmen"], 0.09)
+model.allow(["armaturenbrett"], ["aufbau boden", "spritzwand"], 0.03)
+model.allow("aufbau schrift", "aufbau *", 0.006)
+model.allow("schlusslicht *", ["schlusslicht *", "aufbau *"])
+model.exempt(["aufbau *", "armaturenbrett", "trittbrettkante"], ["free_end"])
+// (die Instrumente hingen an der Wanne: das Brett sitzt jetzt auf zwei Winkeln an der Spritzwand)
+model.allow("brettwinkel", ["armaturenbrett", "spritzwand", "aufbau boden"])
+
+let teil = ht.teil
+let kiste = ht.kiste
+
+fn _weg(name) {
+  for w in WEG {
+    if w.ends_with("*") ? name.starts_with(w.slice(0, len(w) - 1)) : name == w { return true }
+  }
+  return false
+}
+
+/// eine gerundete Platte in der Ebene der Seitenwand (x außen), von z0 bis z1, y0 bis y1
+fn _wand(s, x0, x1, y0, z0, y1, z1) { return s > 0 ? kiste(x0, y0, z0, x1, y1, z1) : kiste(-x1, y0, z0, -x0, y1, z1) }
+
+fn bauen() {
+  let t = []
+  let boden = 0.0
+  let TAUSCH = {lack: "lack_farbe", leder_rot: "leder_schwarz"}
+  for p in auto.bauen() {
+    if !_weg(p.name) { t.push(teil(p.m, TAUSCH.get(p.mat, p.mat), p.name)) }
+  }
+  boden = auto.fahrerplatz().boden
+  // ---- der Boden des Fahrers: auf dem Rahmen, seine Oberseite wo die der Wanne war, an den Seiten niedrige Wangen
+  let vorn = 0.64
+  t.push(teil(kiste(-0.585, auto.YR - 0.004, K0 + 0.004, 0.585, boden, vorn).uv(1), "eiche_hell", "aufbau boden"))
+  let wangen = []
+  for s in [1, -1] {
+    wangen.push(_wand(s, 0.555, 0.60, auto.YR + 0.002, -0.43, 0.96, 0.05).bevel(0.01, 2))
+    wangen.push(_wand(s, 0.555, 0.60, auto.YR + 0.002, 0.04, 0.80, 0.30).bevel(0.01, 2))
+  }
+  t.push(teil(geom.merge(wangen).uv(1), "lack_farbe", "aufbau wangen"))
+  // ---- der Kasten: zwei Schwellen auf dem Rahmen, der Boden, vier Wände aus Rahmen mit Füllungen
+  let sw = []
+  for s in [1, -1] { sw.push(_wand(s, auto.RX - 0.035, auto.RX + 0.035, auto.YR - 0.01, K1 + 0.35, KU + 0.01, K0 - 0.02)) }
+  for z in [-0.62, -1.80] { sw.push(kiste(-KX + 0.04, KU - 0.06, z - 0.04, KX - 0.04, KU + 0.005, z + 0.04)) }
+  t.push(teil(geom.merge(sw).uv(1), "lack_schwarz", "aufbau schwellen"))
+  let koerper = geom.box(2 * KX - 0.03, KO - KU, K0 - K1 - 0.03).bevel(0.03, 3, "y").move(0, KU, (K0 + K1) / 2)
+  t.push(teil(koerper.uv(1), "lack_farbe", "aufbau kasten"))
+  let leisten = []
+  let gold = []
+  for s in [1, -1] {
+    for y in [[KU, KU + 0.09], [1.50, 1.56], [KO - 0.08, KO]] { leisten.push(_wand(s, KX - 0.03, KX + 0.006, y[0], K1 + 0.02, y[1], K0 - 0.02).bevel(0.006, 1)) }
+    for z in [K1 + 0.02, (K0 + K1) / 2 - 0.035, K0 - 0.09] { // (die Mitte nur unten: oben steht die Schrift)
+      let oben = z > K1 + 0.1 && z < K0 - 0.2 ? 1.53 : KO - 0.01
+      leisten.push(_wand(s, KX - 0.03, KX + 0.004, KU + 0.01, z, oben, z + 0.07).bevel(0.006, 1))
+    }
+    for q in [[KU + 0.12, 1.47], [1.59, KO - 0.11]] {
+      for z in [[K1 + 0.12, (K0 + K1) / 2 - 0.065], [(K0 + K1) / 2 + 0.065, K0 - 0.12]] {
+        if q[0] < 1.2 {
+          let d = 0.006
+          for e in [[q[0], z[0], q[0] + d, z[1]], [q[1] - d, z[0], q[1], z[1]], [q[0], z[0], q[1], z[0] + d], [q[0], z[1] - d, q[1], z[1]]] {
+            gold.push(_wand(s, KX - 0.017, KX - 0.0125, e[0], e[1], e[2], e[3]))
+          }
+        }
+      }
+    }
+  }
+  // vorn eine Füllung hinter dem Fahrer mit einem kleinen Fenster, hinten die zwei Türen
+  for q in [[KU, KU + 0.09], [KO - 0.08, KO]] { leisten.push(kiste(-KX + 0.02, q[0], K0 - 0.03, KX - 0.02, q[1], K0 + 0.004).bevel(0.006, 1)) }
+  for q in [[KU, KU + 0.08], [1.52, 1.58], [KO - 0.08, KO]] { leisten.push(kiste(-KX + 0.02, q[0], K1 - 0.004, KX - 0.02, q[1], K1 + 0.03).bevel(0.006, 1)) }
+  for x in [-KX + 0.02, -0.075, 0.005, KX - 0.09] { leisten.push(kiste(x, KU + 0.01, K1 - 0.006, x + 0.07, KO - 0.01, K1 + 0.03).bevel(0.006, 1)) }
+  t.push(teil(geom.merge(leisten).uv(1), "lack_farbe", "aufbau leisten"))
+  t.push(teil(geom.merge(gold), "gold", "aufbau linien"))
+  // Bänder und Griff der Türen hinten
+  let be = []
+  for s in [1, -1] {
+    for y in [1.12, 1.98] {
+      be.push(_wand(s, KX - 0.28, KX - 0.03, y, K1 - 0.014, y + 0.035, K1 - 0.004))
+      be.push(geom.cylinder(0.012, 0.07, 10).move(s * (KX - 0.03), y - 0.018, K1 - 0.012))
+    }
+  }
+  be.push(kiste(-0.02, 1.40, K1 - 0.03, 0.02, 1.62, K1 - 0.004).bevel(0.006, 1))
+  be.push(geom.sweep(profile.circle(0.010, 8), [[0.0, 1.50, K1 - 0.02], [0.0, 1.50, K1 - 0.055], [0.11, 1.50, K1 - 0.055]], false, 40))
+  t.push(teil(geom.merge(be), "messing", "aufbau beschlag"))
+  // ---- das Dach: gewölbt, vom Heck bis über die Spritzwand, mit Segeltuch bespannt; die Säulen vorn
+  let sp = []
+  for z in [K1 - 0.05, K1 + 0.2, K0, DV - 0.12, DV] {
+    let p = []
+    let ein = z > DV - 0.06 ? 0.05 : 0.0
+    for k in 0..11 {
+      let u = -1.0 + k / 5.0
+      p.push([(KX + 0.035 - ein) * u, KO - 0.004 + (0.085 - ein) * (1.0 - u * u * u * u), z])
+    }
+    sp.push(p)
+  }
+  sp.reverse()
+  let haut = cage.loft(sp, false).solidify(0.03, 8).mesh(0)
+  t.push(teil(haut.uv(1), "bahn_dach", "aufbau dach"))
+  t.push(teil(geom.merge(kiste(-KX - 0.02, KO - 0.045, DV - 0.05, KX + 0.02, KO + 0.005, DV - 0.005).bevel(0.01, 2), kiste(-KX - 0.02, KO - 0.04, K0 - 0.01, -KX + 0.03, KO + 0.002, DV - 0.01), kiste(KX - 0.03, KO - 0.04, K0 - 0.01, KX + 0.02, KO + 0.002, DV - 0.01)).uv(1), "lack_farbe", "aufbau dachrand"))
+  let sa = []
+  for s in [1, -1] {
+    let x = s * 0.555
+    sa.push(geom.sweep(profile.circle(0.016, 10), [[x, auto.YR + 0.50, 0.70], [x, 1.62, 0.70], [s * (KX - 0.03), KO - 0.03, DV - 0.04]], false, 40))
+  }
+  t.push(teil(geom.merge(sa), "messing", "aufbau saeulen"))
+  // ---- der Winkel, der das Armaturenbrett trägt
+  let wi = []
+  for x in [-0.40, 0.40] { wi.push(kiste(x - 0.015, 1.00, 0.55, x + 0.015, 1.03, 0.68)) }
+  t.push(teil(geom.merge(wi), "lack_schwarz", "brettwinkel"))
+  // ---- die Schrift: die Bäckerei am Markt, auf beiden Seiten im oberen Feld
+  let schrift = []
+  for q in [["KRANZ", 0.15, 1.71, 90], ["BÄCKEREI AM MARKT", 0.062, 1.615, 90]] {
+    let r = geom.text(q[0], "DejaVu Serif Bold", q[1], 0.004, {tracking: 60})
+    let b = r.m.bounds()
+    let z = r.m.move(-(b.min.x + b.max.x) / 2, 0, 0)
+    for s in [1, -1] { schrift.push(z.rotate_y(s * 90).move(s * (KX - 0.0165), q[2], (K0 + K1) / 2)) }
+  }
+  t.push(teil(geom.merge(schrift), "gold", "aufbau schrift"))
+  // ---- ein Schlusslicht an der Rückwand
+  let lx = -0.62
+  t.push(teil(geom.merge(kiste(lx - 0.012, 1.03, K1 - 0.05, lx + 0.012, 1.05, K1 + 0.022), geom.cylinder(0.04, 0.10, 14).move(lx, 1.045, K1 - 0.075)), "messing", "schlusslicht halter"))
+  t.push(teil(geom.sphere(0.026, 12).scale(1, 1, 0.6).move(lx, 1.068, K1 - 0.113), "leder_rot", "schlusslicht glas"))
+  return t
+}

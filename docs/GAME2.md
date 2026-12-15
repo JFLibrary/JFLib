@@ -2685,3 +2685,116 @@ zusammen im Fenster: `tests/werkbank.uis`. Ein Takt kostet mit der Werkbank 21 b
 - Auf der Theke und im Regal sieht man nur das Gerät, keinen Kunden: Personen dafür kommen mit den Leuten und der Geschichte (Teil 2).
 - Im Nachbau ohne gebackene Welt ist die Werkbank nicht zu sehen; reparieren lässt sich trotzdem.
 - Die Minuten- und Stundenzeiger der Geräte stehen; nur der kleine Sekundenzeiger der Taschenuhr läuft.
+
+## Welle 5: Straßenbahn und Verkehr (Stand 15.12.2026)
+
+Zweig `claude/g2w5-verkehr` (Basis 516df5086). Linie 1 fährt vom Bahnhof über den Markt zum Schloß, der Spieler steigt ein und fährt mit;
+Autos, Droschken und Karren fahren durch die Straßen, halten Abstand und bremsen für jeden, der im Weg steht. Alles läuft nur mit dem
+Leben der Stadt (`Spiel::leben`, im Fenster in der ganzen Stadt); ohne es ist ein Spiel Bit für Bit wie vorher.
+
+**Die Daten aus dem Plan** (`apps/game2/tools/netz.py`, schreibt `content/fahrzeuge/linie.jfs` und `netz.jfs`; der Plan selbst bleibt, wie
+er ist). Die Linie ist 1 185 m lang und hat ein Gleis ohne Ausweiche: Es kann nur **ein** Wagen fahren. Ihre Mitte liegt auf den
+gebackenen Schienen, höchstens 16 mm daneben (386 Stellen); die Ecken des Plans sind zu Bögen gemacht, die ein zweiachsiger Wagen nimmt.
+Die Straßen: 96 Spuren (11 km) und 215 Wege über 33 Kreuzungen, rechts gefahren, mit Vorfahrt der größeren Straße; Gassen unter 4 m und
+die Fußwege haben keine.
+
+**Die Bahn** (`game2_core/bahn.rs`). Höchstens 25 km/h, im Bogen so langsam, dass nichts umfällt, 15 km/h über den Markt. Ein Fahrplan
+fährt sie: Er hält an den acht Haltestellen 9 s, klingelt vor dem Anfahren und wenn jemand im Weg ist, bremst für alles auf den Schienen;
+an den Enden legt der Wagenführer die Stange um und geht auf die andere Plattform. Er benutzt dieselbe Bedienung, die in Teil 2 der
+Spieler bekommt (`Fuehrung`: Fahrstufe, Bremse, Gitter, Glocke, Richtungswechsel; `Bahn::setze_fahrer`). Bis 90 m um die Figur hat der
+Wagen eine Kollision innen und außen: Trittstufen, Plattformen, Bänke, Gitter. Die Figur geht hinein, geht darin herum und wird getragen,
+ihr Blick dreht sich mit. Hinsetzen kann sie sich nicht (offen).
+
+| Bahn | |
+| --- | --- |
+| Bahnhof bis Schloß | 387 s (Markt nach 2:41, Kalmeufer 4:29, Schloßberg 5:18), eine Runde rund 13 Minuten |
+| Anfahren, Bremsen | 0,8 m/s² und 0,9 m/s²; im Bogen höchstens 0,81 m/s² zur Seite |
+| Gefahrbremsung aus 24,8 km/h | 12 bis 13 m; steht jemand 18, 25 oder 40 m davor, hält sie 1,7 m vor ihm |
+| Die Figur fährt die ganze Linie mit | 622 s, 0,00 mm verrutscht, 0,00 Grad verdreht |
+
+Wer näher als 12 m vor die fahrende Bahn tritt, ist näher als ihr Bremsweg; dann hält sie, so schnell sie kann, und schiebt die Figur vor
+sich her (überfahren wird niemand).
+
+**Der Verkehr** (`game2_core/netz.rs`, `verkehr.rs`). Am Tag 18 Fahrzeuge in der ganzen Stadt, am Abend 8 (im Schnitt anderthalb im
+Umkreis von 90 m um den Markt); von zehn sind zwei Tourer, einer ein Lieferwagen, drei Droschken, vier Karren. Sie kommen an den Rändern
+des Plans und gehen dort, nie näher als 130 m an der Figur. Jedes fährt auf einer Route über Spuren und Kreuzungswege: so schnell wie
+seine Art, die Straße und der Bogen erlauben, mit Abstand zum Vordermann, hinter der haltenden Bahn wartend. Auf eine Kreuzung fährt nur,
+wer die Erlaubnis für seinen Weg hat: wenn kein kreuzender Weg vergeben ist, dahinter Platz für das ganze Fahrzeug ist und keine Bahn
+kommt. Wer lange wartet, kommt vor denen dran, die kürzer warten. Darum wartet nie einer auf einen, der auf ihn wartet. Was in der Spur
+steht, wird links umfahren, wenn die Straße breit genug und frei ist: der geparkte Wagen gleich, jemand, der stehen bleibt, nach drei
+Sekunden. Der Bogen dafür beginnt an der Spitze des Fahrzeugs und ist 4 bis 10 m lang; bis es losgehen kann, hält es so weit davor. Wer
+dem Wagen knapp vor die Nase tritt, vor dem bleibt er stehen, bis er weggeht. Die Fahrzeuge folgen ihrem Weg (kinematische Körper, keine
+Fahrphysik): Das ist für 18 Wagen billig und läuft immer gleich.
+
+| 30 Minuten Verkehr mit der Bahn | |
+| --- | --- |
+| Fahrzeuge | 18 zugleich, 34 gekommen, 16 gegangen, zusammen 67 km |
+| in Fahrt | 96 % der Zeit, das längste Warten 77 s |
+| am nächsten kamen sich zwei | 0,61 m, keine Berührung |
+| drei Läufe von sieben Stunden, andere Anfänge | keine Berührung, niemand bleibt stecken; das längste Warten 127, 129 und 136 s (meist ein Karren, der die Bahn vorbeilässt) |
+| Rechenzeit | rund 0,05 ms je Takt mit Bahn und Simulation |
+| im Spielstand | 4,0 KB |
+
+**Die Modelle** (`content/fahrzeuge`, alle mit der Prüfung der Passung ohne Befund, Figuren und Pferd auch mit der der Bewegung):
+
+| Modell | Dreiecke | |
+| --- | --- | --- |
+| Straßenbahnwagen | 53 284 | zwei Achsen, offene Plattformen mit Gittern, Bänke, Zielschild „Schloß“/„Bahnhof“, Stange am Draht |
+| Tourer, Lieferwagen | 39 284, 29 268 | die Karosserien auf dem Fahrgestell des Onkels; vier Lackfarben je Art als Tönung |
+| Droschke, Karren mit Fässern, mit Säcken | 17 968, 10 640, 15 824 | Droschke mit gelenktem Vorderwagen und zurückgelegtem Verdeck |
+| Pferd mit Geschirr | 31 744 | 30 Knochen, Kummetgeschirr, Zaum mit Scheuklappen; vier Fellfarben |
+| Wagenführer, Autofahrer, Kutscher | je rund 55 000 | aus den Teilen der Figur der Stilprobe |
+
+Die Gänge des Pferds rechnet `apps/game2/tools/pferdegang.py` aus den Hufen: Ein Huf steht und geht so schnell nach hinten, wie das Pferd
+vorangeht (er rutscht nicht), rollt über die Spitze ab und schwingt vor. Schritt im Viertakt, Trab in diagonalen Paaren; 36
+Schlüsselposen, jede durch beide Prüfungen (`pferd_gang_probe.jfs`). Im Spiel folgen die Schritte dem gefahrenen Weg. Die Leinen gehen von
+den Händen des Kutschers durch die Ringe an Kammdeckel und Kummet zur Trense. Der Kutscher ist auf der Droschke und auf dem Karren geprüft
+(`gespann.jfs --param probe=ja`): auf dem Polster, die Füße auf dem Brett, vor dem Spritzblech.
+
+**Was die Prüfung der Bewegung am Pferd gelten lässt**: Sie endet ohne Befund, weil 226 Stellen von Regeln erlaubt sind
+(`pferd_bau.jfs`, `beweglichkeit()`), und die Regeln entstanden aus den Befunden. Die Strähnen von Mähne und Schweif dürfen sich bis 40 cm
+weit durchdringen, das Fell an Schulter und Flanke bis 30 cm, Knie, Sprunggelenk und Fessel bis auf die Hälfte ihres Querschnitts
+einknicken (dort hält lineares Skinning nicht mehr), einzelne Kanten in der Achsel sich auf gut das Doppelte dehnen. Auf den Bildern fällt es
+nicht auf; wer es genauer will, braucht dort mehr Knochen oder ein anderes Skinning.
+
+**Im Bild** (`src/fuhrpark.rs`, `src/bild_verkehr.rs`). Die Teile eines Modells werden nach dem zusammengefasst, was sich bewegt, gleiche
+Materialien aller Fahrzeuge gibt es nur einmal auf der GPU, Detailstufen rechnet lib/geom beim Start. Bahn und Verkehr werden einen Takt
+später gezeichnet, als sie fahren: so, wie die Figur im Wagen steht (sie wird vor der Bahn bewegt).
+
+**Gemessen** (`game2 --bench --bench-teil verkehr`, RTX 2070 SUPER, 1920 x 1080, Bilder mit und ohne Bahn und Verkehr abwechselnd; die
+Maschine hatte nebenbei zu tun, Median in ms):
+
+| | Markt (nur die Bahn nah) | Bahnhofstraße (Bahn, bis 7 Wagen nah) | Hohe Straße (Bahn, bis 3 nah) |
+| --- | --- | --- | --- |
+| GPU je Bild, mit / ohne | 6,87 / 6,73 | 7,30 / 7,09 | 8,71 / 8,64 |
+| Szene vorbereiten (CPU), mit / ohne | 1,14 / 0,61 | 1,06 / 0,57 | 1,20 / 0,71 |
+| Takt des ganzen Spiels, mit / ohne Leben | 0,133 / 0,017 | 0,154 / 0,017 | 0,133 / 0,017 |
+
+Auf der GPU liegen 49,5 MB Texturen und 362 000 Dreiecke in voller Feinheit samt ihren Stufen. Die zehn Modelle liest das Spiel beim Start
+auf Threads in 3,5 bis 6,8 s (vier Läufe, die Maschine hatte zu tun; hintereinander einmal 7,9 s); ihre Bilder (276 zu 1024², entpackt gerechnet 1,1 GB) bleiben nicht im Speicher.
+
+**lib**: `physics::Simulation::set_moved` (neu): setzt einen Körper dorthin, wo ihn der letzte Schritt ließ, samt seiner Bewegung; ohne
+das stünde eine Figur, die im Wagen mitfährt, nach dem Laden einen Takt lang still.
+
+**Tests**: Gruppe `verkehr` (`src/t_verkehr.rs`): die Linie gegen die gebackenen Schienen; die ganze Fahrt mit Zeiten; Bremswege; die Figur
+fährt die Linie ab, steigt ein und aus, gerät ins Gitter, steht auf den Schienen; das Straßennetz; eine halbe Stunde Verkehr; jemand
+und ein geparkter Wagen im Weg jeder Art; mitten im Lauf gespeichert, geladen und mit derselben Prüfsumme weitergefahren; jedes Modell
+einmal gezeichnet. In der Stadt 2 224, im Viertel 1 874 Prüfungen, alle bestanden. **Prüfsumme** (Windows und Linux gleich): `game2
+verkehr bahn=3a087bc459007ac9 mitfahren=25e24f8216c0901e verkehr=069b5458f7de584c values=317853`. Ohne das Leben unverändert:
+`nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649`; keine Zelle geändert (`adce05264c86c7d2`, `f912421de96106f3`). In der
+Suite prüft modeltool dazu `bahn_passung`, `droschke_passung`, `karren_passung` und `pferd_gang`.
+
+**Werkzeuge**: `python apps/game2/tools/netz.py [--pruefen] [--bild F.svg]`, `pferdegang.py [--pruefen]`, `game2 --verkehr-bilder DIR
+[--nur NAME,..]`, `game2 --bench --bench-teil verkehr`.
+
+**Offen**
+
+- Eine Runde der Bahn dauert 13 Minuten: Am Markt kommt sie abwechselnd nach 5 und nach 8 Minuten vorbei, in dieselbe Richtung alle 13.
+  Eine Ausweiche am Markt (im Plan) erlaubte zwei Wagen.
+- Der Plan hat Ecken im Gleis, die es nicht gäbe: 16 Grad am Kalmeufer (100, -45), 10 Grad bei (-454, 8) und (-192, -21). Die Linie
+  rundet sie, die Schienen liegen eckig (bis 16 mm daneben). Eine Laterne steht einen halben Meter in der Ulmenstraße (-565, 0,8).
+- In der Bahn sitzen, Fahrgäste, ein Schaffner; die Laternen der Fahrzeuge leuchten am Abend noch nicht; niemand steigt in die Droschken.
+- Die Fahrzeuge folgen ihrem Weg ohne Fahrphysik: Wer sie mit dem Auto rammt, prallt ab. Sie hupen und warten; wer ihnen dicht vor die
+  Nase tritt und stehen bleibt, hält sie auf, solange er will.
+- Nach dem Wechsel auf einen Stand mit neuen Modellen muss die Welt einmal neu zusammengestellt werden (`welt.py --stadt --release`, rund
+  eine Minute); eine Welt ohne sie bleibt ohne Leben.

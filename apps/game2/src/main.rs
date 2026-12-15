@@ -21,6 +21,7 @@
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
 //                                  inside, the car; morning and evening) (src/bilder.rs)
+//   game2 --verkehr-bilder DIR [--nur NAME,..]   (wave 5) pictures of the tram and the traffic offscreen (src/bilder_verkehr.rs)
 //   game2 --bench                  the frame's time offscreen at 1920 x 1080 (src/messung.rs): the quarter loading as in the
 //                                  window (with and without the textures' budget), three views, the scripted play; CPU and
 //                                  the GPU's passes per frame, the slowest frames
@@ -47,7 +48,9 @@ mod bild_bank;
 mod bild_leute;
 mod bild_verkehr;
 mod bilder;
+mod bilder_verkehr;
 mod frisch;
+mod fuhrpark;
 mod klang;
 mod messung;
 mod ruhe;
@@ -186,6 +189,10 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--bilder") {
         return bilder::run(&dir);
+    }
+    // (wave 5) the tram and the traffic
+    if let Some(dir) = arg("--verkehr-bilder") {
+        return bilder_verkehr::run(&dir);
     }
     // ((before wave 5, S33) a picture, a real bake, the picture after the swap)
     if let Some(dir) = arg("--tausch-bilder") {

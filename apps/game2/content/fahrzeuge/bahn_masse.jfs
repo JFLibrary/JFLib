@@ -1,0 +1,34 @@
+// Die Maße des Triebwagens der Linie 1 (Spiel 2, Welle 5): das Modell (bahn_bau.jfs) und die Kollision des Spiels
+// (game2_core/bahn.rs) nehmen sie von hier.  Nur Zahlen (das Spiel liest die Datei selbst, daten.rs).
+//
+// Der Bezug des Wagens: er steht mit den Rädern auf y = 0 (der Oberkante der Schienen, 3 mm über dem Pflaster), die Mitte zwischen
+// den Achsen im Ursprung, +z zeigt zum Schloß, +x nach links (zum Schloß gesehen).  Beide Enden sind gleich: das andere ist um
+// 180 Grad um y gedreht.
+
+let radstand = 2.2
+let rad = 0.36              // der Halbmesser der Räder
+let spur = 1.0
+let halb = 1.0              // die halbe Breite des Kastens
+let kasten = 2.3            // die halbe Länge des Innenraums (die Mitte der Stirnwände)
+let ende = 4.1              // so weit reicht die Brüstung des Perrons
+let puffer = 4.32           // so weit der Puffer
+// die Tritte einer Figur von 1,8 m: höchstens 32 cm hoch
+let stufe = 0.27            // das Trittbrett
+let perron = 0.54           // der Boden des Perrons
+let boden = 0.80            // der Boden innen
+let rand = 0.72             // der Rand des Perrons an den Einstiegen (davor das Trittbrett)
+let einstieg = [2.42, 3.20] // der Einstieg von, bis entlang z
+let bruestung = 1.56        // die Oberkante der Brüstung
+let gitter = 1.50           // die Oberkante der Scherengitter
+let bank = [0.50, 1.25, 2.18]   // die Vorderkante der Bänke (x), ihre Sitzhöhe, ihre halbe Länge
+let tuer = [0.39, 2.80]     // die Tür in der Stirnwand: ihre halbe Breite, ihre Oberkante
+let wand = 0.06             // die Stärke der Wände
+let decke = 2.96            // die Decke innen und unter dem Vordach
+let dach = 3.46             // die Oberkante der Laterne des Dachs
+// der Wagenführer steht auf dem vorderen Perron vor Fahrschalter (links) und Handbremse (rechts)
+let fahrer = [0.0, 3.50]
+let schalter = [0.14, 3.80, 0.44, 4.04, 1.50]   // x0, z0, x1, z1, Oberkante
+let bremse = [-0.36, 3.80, -0.20, 4.00, 1.50]
+// die Stange des Stromabnehmers: ihr Fuß auf dem Dach (y), ihre Länge; der Fahrdraht über den Schienen
+let stange = [3.62, 4.30]
+let draht = 5.597

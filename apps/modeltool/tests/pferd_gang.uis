@@ -1,0 +1,5 @@
+#!args apps/game2/content/fahrzeuge/pferd_gang_probe.jfs --out build/modeltool-pferd --bewegung --pruefen --no-images --force
+#!timeout 900
+# (GAME2 wave 5) the horse in front of game 2's cabs and carts (apps/game2/content/fahrzeuge/pferd_bau.jfs) with its harness, in
+# every key pose of standing, walking and trotting (pferd_gang.jfs, computed by apps/game2/tools/pferdegang.py), through the
+# motion check and the fit check with their inspection sheets: exit 3 on a finding, the sheets then in build/modeltool-pferd.
