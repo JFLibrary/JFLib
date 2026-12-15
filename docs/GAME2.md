@@ -2639,7 +2639,7 @@ Maschine hatte nebenbei zu tun, Median in ms):
 | Takt des ganzen Spiels, mit / ohne Leben | 0,133 / 0,017 | 0,154 / 0,017 | 0,133 / 0,017 |
 
 Auf der GPU liegen 49,5 MB Texturen und 362 000 Dreiecke in voller Feinheit samt ihren Stufen. Die zehn Modelle liest das Spiel beim Start
-auf Threads in 3,5 bis 5,2 s (drei Läufe; hintereinander einmal 7,9 s); ihre Bilder (276 zu 1024², entpackt gerechnet 1,1 GB) bleiben nicht im Speicher.
+auf Threads in 3,5 bis 6,8 s (vier Läufe, die Maschine hatte zu tun; hintereinander einmal 7,9 s); ihre Bilder (276 zu 1024², entpackt gerechnet 1,1 GB) bleiben nicht im Speicher.
 
 **lib**: `physics::Simulation::set_moved` (neu): setzt einen Körper dorthin, wo ihn der letzte Schritt ließ, samt seiner Bewegung; ohne
 das stünde eine Figur, die im Wagen mitfährt, nach dem Laden einen Takt lang still.
