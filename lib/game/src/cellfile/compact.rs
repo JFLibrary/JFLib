@@ -378,7 +378,12 @@ fn oct_decode(qu: u16, qv: u16, max: f64) -> [f32; 3] {
 // ---------------------------------------------------------------- sections
 
 fn codec_pack(o: &CompactOptions, raw: &[u8]) -> Vec<u8> {
-    let (id, packed) = match o.codec {
+    pack(o.codec, raw)
+}
+
+/// a section's raw bytes as the file holds them
+pub(super) fn pack(codec: CellCodec, raw: &[u8]) -> Vec<u8> {
+    let (id, packed) = match codec {
         CellCodec::Lz4 => (compress::Codec::Lz4, compress::lz4::compress(raw)),
         CellCodec::Zstd(l) => (compress::Codec::Zstd, compress::zstd::compress(raw, l.clamp(1, 19))),
     };
@@ -388,6 +393,11 @@ fn codec_pack(o: &CompactOptions, raw: &[u8]) -> Vec<u8> {
     w.extend_from_slice(&(raw.len() as u64).to_le_bytes());
     w.extend_from_slice(&packed);
     w
+}
+
+/// a section's raw bytes (at most `most`)
+pub(super) fn unpack(s: &[u8], most: u64) -> Result<Vec<u8>, FormatError> {
+    codec_unpack(s, &mut { most.min(MAX_RAW) })
 }
 
 /// a section's bytes decompressed (at most `left` of the header's decompressed length) -> its raw bytes

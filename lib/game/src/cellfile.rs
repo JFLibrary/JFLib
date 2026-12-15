@@ -29,7 +29,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::cells::CellId;
+use crate::cellgrid::CellId;
 
 mod compact;
 pub use compact::{CellCodec, CompactOptions, MAX_RAW, POSITION_STEP_LOG2, VERSION as COMPACT_VERSION, grid_exponent, position_grid};
@@ -1016,6 +1016,50 @@ pub struct Pack {
     pub materials: Vec<PackMaterial>,
     pub textures: Vec<PackTexture>,
 }
+
+/// (GAME2 before wave 5, S33) A cell file with the materials of its instances numbered anew: material m becomes map[m]; every
+/// other byte of the cell stays (nothing is decoded and written again but the instances and the header's counts and hash), so
+/// the result is the file CellData::encode or encode_compact gives for the same cell with those materials.  For a world put
+/// together from cells baked apart, whose packs number their materials each for itself (modeltool --fuegen).  `codec`: what a
+/// version-2 file's sections were compressed with (CompactOptions::codec; not looked at for version 1).  Err: not a cell file,
+/// a material beyond the map, no codec for a version-2 file
+pub fn renumber_materials(b: &[u8], map: &[u32], codec: Option<CellCodec>) -> Result<Vec<u8>, FormatError> {
+    let head = CellHeader::read(b)?;
+    let v2 = cell_version(b)? == COMPACT_VERSION;
+    let list = sections(body_checked(b, &b[CELL_HEADER..], head.body_len, head.hash, CELL_HASH_AT)?)?;
+    let mut mats: Vec<u32> = Vec::new();
+    let mut body = Writer::default();
+    for (tag, s) in &list {
+        if tag != b"INST" {
+            body.section(tag, s);
+            continue;
+        }
+        let mut raw = if v2 { compact::unpack(s, header_raw_len(b)?)? } else { s.to_vec() };
+        let n = Reader::new(&raw).count(INSTANCE_BYTES, "instances")?;
+        for k in 0..n {
+            let at = 4 + k * INSTANCE_BYTES + 4;
+            let Some(m) = raw.get_mut(at..at + 4) else { return Err(FormatError::Truncated) };
+            let new = *map.get(u32::from_le_bytes([m[0], m[1], m[2], m[3]]) as usize).ok_or_else(|| bad("a material beyond the map"))?;
+            m.copy_from_slice(&new.to_le_bytes());
+            mats.push(new);
+        }
+        if v2 {
+            raw = compact::pack(codec.ok_or_else(|| bad("no codec for a version-2 cell"))?, &raw);
+        }
+        body.section(tag, &raw);
+    }
+    mats.sort_unstable();
+    mats.dedup();
+    let mut out = b[..CELL_HEADER].to_vec();
+    out[32..40].copy_from_slice(&(body.b.len() as u64).to_le_bytes());
+    out[84..88].copy_from_slice(&(mats.len() as u32).to_le_bytes());
+    out.extend_from_slice(&body.b);
+    seal(&mut out, CELL_HASH_AT);
+    Ok(out)
+}
+
+/// an instance in a cell file: its mesh, its material, its placement (f64 position, f32 rotation and scale)
+const INSTANCE_BYTES: usize = 60;
 
 /// whether a texture's name is one a pack may hold
 pub fn name_ok(n: &str) -> bool {

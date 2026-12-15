@@ -31,7 +31,7 @@ const DIR: &str = "mem://render3dtest/cellmeshes/";
 const CELL: f64 = 16.0;
 
 /// a box with its lower corner at `at` (whole and quarter metres: exact in either frame)
-fn boxmesh(at: [f64; 3], size: [f64; 3]) -> CellMesh {
+pub(crate) fn boxmesh(at: [f64; 3], size: [f64; 3]) -> CellMesh {
     let lo = at;
     let hi = [at[0] + size[0], at[1] + size[1], at[2] + size[2]];
     let (mut p, mut n, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());

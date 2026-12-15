@@ -105,6 +105,7 @@
 //                    directly, their file's refusals; texture uploads by a byte budget, the arrays' room made first
 //                    (celllodtest.rs)
 //        cellmeshes  (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
+//        cellswap    (GAME2 before wave 5, S33) a streamed world baked anew while it is drawn: cells swapped, numbers turned
 //                    (CellScene::set_mesh_bytes_per_update): no update over it but for a mesh larger alone, cells in the scene
 //                    only whole, the same picture as without, partly uploaded cells hidden leave nothing; the mesh pools'
 //                    room made first (CellScene::reserve_meshes, Renderer::reserve_meshes) (cellmeshtest.rs)
@@ -184,6 +185,7 @@ mod celllodtest;
 // (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
 #[cfg(not(target_arch = "wasm32"))]
 mod cellmeshtest;
+mod cellswaptest;
 // (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU
 #[cfg(not(target_arch = "wasm32"))]
 mod cellfreetest;

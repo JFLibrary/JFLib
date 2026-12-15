@@ -1,0 +1,5 @@
+#!args --test cellswap
+# (GAME2 before wave 5, S33) a streamed world baked anew while it is drawn (CellScene::replace_world, swap): other numbers of the
+# pack's materials and textures change no pixel and load nothing; a cell baked differently takes the old one's place in one frame
+# once its textures, levels and meshes are up; a texture's file changed under its name; ten swaps leave the renderer what it
+# held; cells that waited for their textures when the new bake came; Voll and Basis

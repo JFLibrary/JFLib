@@ -19,6 +19,12 @@
 //                       streamer) once a frame after update: the CPU copy of the meshes of the cells in the scene goes
 //                       (Cell::release_meshes, the collision stays); a cell shown again whose meshes went reads its file anew
 //
+//   (GAME2 before wave 5, S33) a world baked anew while it is drawn (lib/game's worldstate): cs.set_state(&state) takes no
+//                       file but the pack's; cs.replace_world(&change, ..) beside Streamer::replace_world: the new pack from now
+//                       on, the textures and materials it still has stay on the renderer under their new numbers; cs.swap(id,
+//                       &cell) for each of Streamer::take_swapped(): the old cell stays in the scene until the new one's
+//                       textures, levels and meshes are up, then one takes the other's place in one update
+//
 // A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
 // pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
 
@@ -30,6 +36,7 @@ use alloc::vec::Vec;
 use game::assets::{Asset, Assets, Change, Handle, Loading, State};
 use game::cellfile::{AlphaMode, CellMesh, NONE, Pack, PackMaterial, TexSlot, cell_path, texture_path};
 use game::cells::{Cell, CellEvent, CellId, Origin, Streamer};
+use game::worldstate::{WorldChange, WorldState, renumbered};
 use gpu::{GpuError, Result};
 use render3d::ktx2::Ktx2;
 use render3d::{Instance, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, Mip, Renderer, Sampling, Scene, TexelFormat, TextureId, TextureRef,
@@ -158,6 +165,10 @@ impl Asset for CellLodsAsset {
 struct CellMeshCopy(Vec<CellMesh>);
 
 impl Asset for CellMeshCopy {
+    fn stamp(bytes: &[u8]) -> u64 {
+        <Cell as Asset>::stamp(bytes)
+    }
+
     fn decode(bytes: &[u8], _files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> core::result::Result<Self, String> {
         game::cellfile::CellData::decode(bytes).map(|d| CellMeshCopy(d.meshes)).map_err(|e| format!("{e}"))
     }
@@ -219,19 +230,29 @@ pub fn material_desc(m: &PackMaterial, tex: &dyn Fn(u32) -> Option<TextureId>) -
     d
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+/// a texture of the scene.  (GAME2 before wave 5, S33) The scene numbers its textures and materials itself: a pack's number
+/// leads to the scene's (tex_no, mat_no; the same until a new pack comes), so the cells in the scene keep theirs when a new
+/// pack numbers anew
+#[derive(Clone, Debug, Default)]
 struct TexState {
     id: Option<TextureId>,
     /// cells that name it (waiting or shown)
     users: u32,
     failed: bool,
+    /// its name and colour space in the pack; the pack has it (else it goes with its last user, and its number is used again)
+    name: String,
+    srgb: bool,
+    listed: bool,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug)]
 struct MatState {
     id: Option<MaterialId>,
     /// shown cells whose instances use it
     users: u32,
+    /// the pack's material, its textures by the scene's numbers
+    mat: PackMaterial,
+    listed: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -242,7 +263,7 @@ struct CellSlot {
     /// rest waits for later updates
     meshes: Vec<MeshId>,
     instances: Vec<InstanceId>,
-    /// the pack's materials and textures it names, each once
+    /// the materials and textures it names, each once ((S33) by the scene's numbers)
     materials: Vec<u32>,
     textures: Vec<u32>,
     /// (GAME2 wave 4b) its levels' file, when the scene reads them
@@ -291,7 +312,16 @@ pub struct CellScene {
     store: Store,
     textures: Vec<TexState>,
     materials: Vec<MatState>,
+    /// (GAME2 before wave 5, S33) per texture and material of the pack the scene's number
+    tex_no: Vec<u32>,
+    mat_no: Vec<u32>,
     cells: BTreeMap<CellId, CellSlot>,
+    /// (S33) cells in the scene whose new data waits for its textures and meshes (swap): the old one stays in `cells` meanwhile
+    next: BTreeMap<CellId, CellSlot>,
+    /// (S33) cells that waited when a new pack came: asked for again with the next update, by its numbers
+    again: Vec<CellId>,
+    /// (S33) the files that belong to the pack (set_state)
+    state: Option<WorldState>,
     /// textures put up per update at most (0: no limit)
     textures_per_update: u32,
     /// (GAME2 wave 4b) bytes of textures put up per update at most (0: no limit; one texture always goes)
@@ -328,9 +358,14 @@ impl CellScene {
             base,
             pack: pack.clone(),
             store,
-            textures: alloc::vec![TexState::default(); n],
-            materials: alloc::vec![MatState::default(); pack.materials.len()],
+            textures: pack.textures.iter().map(|t| TexState { name: t.name.clone(), srgb: t.srgb, listed: true, ..TexState::default() }).collect(),
+            materials: pack.materials.iter().map(|m| MatState { id: None, users: 0, mat: m.clone(), listed: true }).collect(),
+            tex_no: (0..n as u32).collect(),
+            mat_no: (0..pack.materials.len() as u32).collect(),
             cells: BTreeMap::new(),
+            next: BTreeMap::new(),
+            again: Vec::new(),
+            state: None,
             textures_per_update: TEXTURES_PER_UPDATE,
             bytes_per_update: 0,
             mesh_bytes_per_update: 0,
@@ -364,7 +399,8 @@ impl CellScene {
         }
         let mut n = 0u64;
         for (id, c) in self.cells.iter_mut() {
-            if c.shown && !c.released {
+            // ((S33) not while the streamer holds its new data, whose meshes are still to go up)
+            if c.shown && !c.released && !self.next.contains_key(id) && !streamer.is_swapping(*id) {
                 // ((S31) freed on the streamer's worker when it drops off its thread: in the frame it cost 50 to 100 ms)
                 n += streamer.release_meshes(*id) as u64;
                 c.released = true;
@@ -447,6 +483,7 @@ impl CellScene {
             let mut a = Assets::new(self.loading);
             a.set_drop_off_thread(self.drop_off_thread);
             self.lods = Some(a);
+            self.expect();
         } else if !on {
             self.lods = None;
         }
@@ -480,12 +517,182 @@ impl CellScene {
 
     /// a texture of the pack, once it is up
     pub fn texture(&self, t: u32) -> Option<TextureId> {
-        self.textures.get(t as usize).and_then(|s| s.id)
+        self.tex_no.get(t as usize).and_then(|&t| self.textures.get(t as usize)).and_then(|s| s.id)
     }
 
     /// a material of the pack, once a shown cell uses it
     pub fn material(&self, m: u32) -> Option<MaterialId> {
-        self.materials.get(m as usize).and_then(|s| s.id)
+        self.mat_no.get(m as usize).and_then(|&m| self.materials.get(m as usize)).and_then(|s| s.id)
+    }
+
+    /// (GAME2 before wave 5, S33) the files this pack has (the state its baker left beside it): textures, levels and cells read
+    /// after this are taken only if they are these (Assets::expect), so a world that is being written anew gives no file of
+    /// another bake
+    pub fn set_state(&mut self, state: &WorldState) {
+        self.state = Some(state.clone());
+        self.expect();
+    }
+
+    /// the stores told which files to take (set_state)
+    fn expect(&mut self) {
+        let Some(st) = &self.state else { return };
+        match &mut self.store {
+            Store::Raw(a, _) => a.expect_any(),
+            Store::Rgba(a, _) => a.expect_any(),
+        }
+        for (n, &h) in &st.textures {
+            let p = format!("{}{}", self.base, texture_path(n));
+            match &mut self.store {
+                Store::Raw(a, _) => a.expect(&p, Some(h)),
+                Store::Rgba(a, _) => a.expect(&p, Some(h)),
+            }
+        }
+        if let Some(a) = &mut self.lods {
+            a.expect_any();
+        }
+        if let Some(a) = &mut self.copies {
+            a.expect_any();
+        }
+        for (id, c) in &st.cells {
+            if let Some(a) = &mut self.lods {
+                a.expect(&format!("{}{}", self.base, CellLods::path(*id)), Some(c.levels));
+            }
+            if let Some(a) = &mut self.copies {
+                a.expect(&format!("{}{}", self.base, cell_path(*id)), Some(c.file));
+            }
+        }
+    }
+
+    /// (GAME2 before wave 5, S33) The world was baked anew: its new pack from now on (after Streamer::replace_world, with the same
+    /// change).  What is in the scene stays there; the textures and materials the new pack still has stay on the renderer under
+    /// their new numbers, the others go with the last cell that uses them.  Cells that waited for their textures are asked for
+    /// again (by the next update)
+    pub fn replace_world(&mut self, change: &WorldChange, r: &mut Renderer, s: &mut Scene) -> Result<()> {
+        // ---- the textures: the old ones the new pack has under its numbers, the others new
+        let mut tex_no = alloc::vec![u32::MAX; change.pack.textures.len()];
+        for t in &mut self.textures {
+            t.listed = false;
+        }
+        for (old, new) in change.textures.iter().enumerate() {
+            if let (Some(n), Some(&own)) = (new, self.tex_no.get(old)) {
+                let t = &mut self.textures[own as usize];
+                tex_no[*n as usize] = own;
+                t.name = change.pack.textures[*n as usize].name.clone();
+                t.listed = true;
+            }
+        }
+        for (n, t) in change.pack.textures.iter().enumerate() {
+            if tex_no[n] != u32::MAX {
+                continue;
+            }
+            let state = TexState { name: t.name.clone(), srgb: t.srgb, listed: true, ..TexState::default() };
+            tex_no[n] = match self.textures.iter().position(|t| !t.listed && t.users == 0) {
+                Some(k) => {
+                    self.textures[k] = state;
+                    self.drop_file(k);
+                    k as u32
+                }
+                None => {
+                    self.textures.push(state);
+                    match &mut self.store {
+                        Store::Raw(_, h) => h.push(None),
+                        Store::Rgba(_, h) => h.push(None),
+                    }
+                    (self.textures.len() - 1) as u32
+                }
+            };
+        }
+        // ---- the materials the same way, their textures by the scene's numbers
+        let mut mat_no = alloc::vec![u32::MAX; change.pack.materials.len()];
+        for m in &mut self.materials {
+            m.listed = false;
+        }
+        for (old, new) in change.materials.iter().enumerate() {
+            if let (Some(n), Some(&own)) = (new, self.mat_no.get(old)) {
+                mat_no[*n as usize] = own;
+                self.materials[own as usize].listed = true;
+            }
+        }
+        let own: Vec<Option<u32>> = tex_no.iter().map(|&t| Some(t)).collect();
+        for (n, m) in change.pack.materials.iter().enumerate() {
+            if mat_no[n] != u32::MAX {
+                continue;
+            }
+            let mat = renumbered(m, &own).ok_or(GpuError::Invalid("CellScene: a material names a texture the pack does not have"))?;
+            let state = MatState { id: None, users: 0, mat, listed: true };
+            mat_no[n] = match self.materials.iter().position(|m| !m.listed && m.users == 0) {
+                Some(k) => {
+                    self.materials[k] = state;
+                    k as u32
+                }
+                None => {
+                    self.materials.push(state);
+                    (self.materials.len() - 1) as u32
+                }
+            };
+        }
+        // ---- cells on their way: given up, asked for again by the new numbers
+        let waiting: Vec<CellId> = self.cells.iter().filter(|(_, c)| !c.shown).map(|(&id, _)| id).collect();
+        for id in waiting {
+            if let Some(c) = self.cells.remove(&id) {
+                self.let_go(c, r, s)?;
+            }
+            self.again.push(id);
+        }
+        for (id, c) in core::mem::take(&mut self.next) {
+            self.let_go(c, r, s)?;
+            self.again.push(id);
+        }
+        // (the files: the new pack's, read anew even where an old cell still holds the one of the same name)
+        for t in &self.textures {
+            let p = format!("{}{}", self.base, texture_path(&t.name));
+            match &mut self.store {
+                Store::Raw(a, _) => a.forget(&p),
+                Store::Rgba(a, _) => a.forget(&p),
+            }
+        }
+        (self.tex_no, self.mat_no) = (tex_no, mat_no);
+        self.pack = change.pack.clone();
+        self.set_state(&change.state);
+        Ok(())
+    }
+
+    /// a texture's file let go (its handle: the store unloads it at its next update)
+    fn drop_file(&mut self, t: usize) {
+        match &mut self.store {
+            Store::Raw(_, h) => h[t] = None,
+            Store::Rgba(_, h) => h[t] = None,
+        }
+    }
+
+    /// (GAME2 before wave 5, S33) a cell whose data the streamer read anew (Streamer::take_swapped): asked for as show does, while
+    /// the old one stays in the scene; with the update that has everything of it up the new one is in the scene and the old
+    /// one out.  A cell that is not in the scene is shown
+    pub fn swap(&mut self, id: CellId, cell: &Cell, r: &mut Renderer, s: &mut Scene) -> Result<()> {
+        if let Some(c) = self.next.remove(&id) {
+            self.let_go(c, r, s)?;
+        }
+        if !self.is_shown(id) {
+            self.hide(id, r, s)?;
+            return self.show(id, cell);
+        }
+        // (its levels' file is another one under the same path)
+        if let Some(a) = &mut self.lods {
+            a.forget(&format!("{}{}", self.base, CellLods::path(id)));
+        }
+        let slot = self.ask(id, cell)?;
+        self.next.insert(id, slot);
+        Ok(())
+    }
+
+    /// (S33) cells whose new data waits for its textures and meshes while the old one is in the scene
+    pub fn swapping(&self) -> usize {
+        self.next.len()
+    }
+
+    /// (S33) what is on the renderer for the cells: textures, materials, meshes (a test counts them over many swaps)
+    pub fn held(&self) -> (usize, usize, usize) {
+        (self.textures.iter().filter(|t| t.id.is_some()).count(), self.materials.iter().filter(|m| m.id.is_some()).count(), self.cells.values().chain(self.next.values()).map(|c| c.meshes.len()).sum())
     }
 
     /// a Show or Hide of the streamer (Failed: nothing)
@@ -505,15 +712,27 @@ impl CellScene {
         if self.cells.contains_key(&id) {
             return Ok(());
         }
+        let slot = self.ask(id, cell)?;
+        self.cells.insert(id, slot);
+        Ok(())
+    }
+
+    /// a cell's textures and levels asked for -> its slot, waiting
+    fn ask(&mut self, id: CellId, cell: &Cell) -> Result<CellSlot> {
         let mut materials: Vec<u32> = cell.data.instances.iter().map(|i| i.material).collect();
         materials.sort_unstable();
         materials.dedup();
-        if materials.iter().any(|&m| m as usize >= self.pack.materials.len()) {
+        if materials.iter().any(|&m| m as usize >= self.mat_no.len()) {
             return Err(GpuError::Invalid("CellScene: a cell names a material the pack does not have"));
         }
+        // ((S33) by the scene's numbers)
+        for m in &mut materials {
+            *m = self.mat_no[*m as usize];
+        }
+        materials.sort_unstable();
         let mut textures: Vec<u32> = Vec::new();
         for &m in &materials {
-            for sl in self.pack.materials[m as usize].slots() {
+            for sl in self.materials[m as usize].mat.slots() {
                 if sl.texture != NONE {
                     textures.push(sl.texture);
                 }
@@ -523,7 +742,7 @@ impl CellScene {
         textures.dedup();
         for &t in &textures {
             self.textures[t as usize].users += 1;
-            let path = format!("{}{}", self.base, texture_path(&self.pack.textures[t as usize].name));
+            let path = format!("{}{}", self.base, texture_path(&self.textures[t as usize].name));
             match &mut self.store {
                 Store::Raw(a, h) => {
                     if h[t as usize].is_none() {
@@ -541,22 +760,31 @@ impl CellScene {
         // ((S31) the streamer freed its meshes: its file again)
         let copy = if cell.meshes_released() {
             let (loading, off) = (self.loading, self.drop_off_thread);
-            let a = self.copies.get_or_insert_with(|| {
+            if self.copies.is_none() {
                 let mut a = Assets::new(loading);
                 a.set_drop_off_thread(off);
-                a
-            });
-            Some(a.load(&format!("{}{}", self.base, cell_path(id))))
+                self.copies = Some(a);
+                self.expect();
+            }
+            self.copies.as_mut().map(|a| a.load(&format!("{}{}", self.base, cell_path(id))))
         } else {
             None
         };
-        self.cells.insert(id, CellSlot { shown: false, meshes: Vec::new(), instances: Vec::new(), materials, textures, lods, copy, released: false });
-        Ok(())
+        Ok(CellSlot { shown: false, meshes: Vec::new(), instances: Vec::new(), materials, textures, lods, copy, released: false })
     }
 
     /// a cell goes: its instances, its meshes, and materials and textures no other cell names
     pub fn hide(&mut self, id: CellId, r: &mut Renderer, s: &mut Scene) -> Result<()> {
+        self.again.retain(|x| *x != id);
+        if let Some(c) = self.next.remove(&id) {
+            self.let_go(c, r, s)?;
+        }
         let Some(c) = self.cells.remove(&id) else { return Ok(()) };
+        self.let_go(c, r, s)
+    }
+
+    /// a slot's instances out of the scene, its meshes off the renderer, its materials and textures with their last user
+    fn let_go(&mut self, c: CellSlot, r: &mut Renderer, s: &mut Scene) -> Result<()> {
         for i in &c.instances {
             s.remove(*i)?;
         }
@@ -596,6 +824,14 @@ impl CellScene {
     /// the scene -> what it holds and did
     pub fn update(&mut self, streamer: &Streamer, r: &mut Renderer, s: &mut Scene) -> Result<CellSceneStats> {
         let mut st = CellSceneStats::default();
+        // ---- (S33) cells that waited when a new pack came (those the streamer reads anew come with their swap)
+        for id in core::mem::take(&mut self.again) {
+            match streamer.cell(id).filter(|_| !streamer.is_swapping(id) && streamer.state(id) == Some(game::cells::CellState::Live)) {
+                Some(c) if self.is_shown(id) => self.swap(id, c, r, s)?,
+                Some(c) => self.show(id, c)?,
+                None => {}
+            }
+        }
         // ---- textures
         let mut up = 0u32;
         let mut bytes = 0u64;
@@ -618,7 +854,7 @@ impl CellScene {
                 Store::Rgba(a, h) => h[t].as_ref().and_then(|h| a.get(h)).map(|k| &k.0),
             };
             let Some(k) = k else { continue };
-            if k.srgb != self.pack.textures[t].srgb {
+            if k.srgb != self.textures[t].srgb {
                 return Err(GpuError::Invalid("CellScene: a texture's file and the pack disagree about its colour space"));
             }
             let size: u64 = k.levels.iter().map(|l| l.len() as u64).sum();
@@ -646,31 +882,43 @@ impl CellScene {
         if let Some(a) = &mut self.copies {
             a.update();
         }
-        // ((GAME2 before wave 5) with a mesh budget the cells whose meshes are partly up first: they finish before others begin)
-        let mut waiting: Vec<CellId> = self.cells.iter().filter(|(_, c)| !c.shown && !c.meshes.is_empty()).map(|(&id, _)| id).collect();
-        waiting.extend(self.cells.iter().filter(|(_, c)| !c.shown && c.meshes.is_empty()).map(|(&id, _)| id));
+        // ((GAME2 before wave 5) with a mesh budget the cells whose meshes are partly up first: they finish before others begin;
+        // (S33) the swaps after the cells that are not in the scene at all)
+        let mut waiting: Vec<(CellId, bool)> = self.cells.iter().filter(|(_, c)| !c.shown && !c.meshes.is_empty()).map(|(&id, _)| (id, false)).collect();
+        waiting.extend(self.next.iter().filter(|(_, c)| !c.meshes.is_empty()).map(|(&id, _)| (id, true)));
+        waiting.extend(self.cells.iter().filter(|(_, c)| !c.shown && c.meshes.is_empty()).map(|(&id, _)| (id, false)));
+        waiting.extend(self.next.iter().filter(|(_, c)| c.meshes.is_empty()).map(|(&id, _)| (id, true)));
         let (mut left, mut first) = (self.mesh_bytes_per_update, true);
-        for id in waiting {
-            let lods_ready = match (&self.lods, &self.cells[&id].lods) {
+        for (id, next) in waiting {
+            let Some(slot) = self.slot(id, next) else { continue };
+            let lods_ready = match (&self.lods, &slot.lods) {
                 (Some(a), Some(h)) => a.state(h) != State::Loading,
                 _ => true,
             };
-            let copy_ready = match (&self.copies, &self.cells[&id].copy) {
+            let copy_ready = match (&self.copies, &slot.copy) {
                 (Some(a), Some(h)) => a.state(h) == State::Ready,
                 (None, Some(_)) => false,
                 _ => true,
             };
-            let ready = lods_ready && copy_ready && self.cells[&id].textures.iter().all(|&t| self.textures[t as usize].id.is_some());
+            let ready = lods_ready && copy_ready && slot.textures.iter().all(|&t| self.textures[t as usize].id.is_some());
             if !ready {
                 continue;
             }
             let Some(cell) = streamer.cell(id) else { continue };
             // ((GAME2 before wave 5) the budget: the cell's next meshes; it goes into the scene once the last is up)
-            if self.mesh_bytes_per_update > 0 && !self.put_meshes(id, cell, r, &mut left, &mut first, &mut st)? {
+            if self.mesh_bytes_per_update > 0 && !self.put_meshes((id, next), cell, r, &mut left, &mut first, &mut st)? {
                 break;
             }
-            st.triangles_up += self.put(id, cell, r, s, &mut st)?;
+            st.triangles_up += self.put((id, next), cell, r, s, &mut st)?;
             st.cells_up += 1;
+            // ((S33) the new one is in: the old one out, in the same update)
+            if next {
+                if let Some(new) = self.next.remove(&id) {
+                    if let Some(old) = self.cells.insert(id, new) {
+                        self.let_go(old, r, s)?;
+                    }
+                }
+            }
         }
         // ---- the state
         for c in self.cells.values() {
@@ -683,6 +931,9 @@ impl CellScene {
                 }
             }
         }
+        // ((S33) a swap on its way waits like a cell; the old one counts as shown)
+        st.waiting += (self.next.len() + self.again.len()) as u32;
+        st.uploading += self.next.values().filter(|c| !c.meshes.is_empty()).count() as u32;
         st.textures = self.textures.iter().filter(|t| t.id.is_some()).count() as u32;
         st.materials = self.materials.iter().filter(|m| m.id.is_some()).count() as u32;
         st.failed = self.textures.iter().filter(|t| t.failed).count() as u32;
@@ -716,18 +967,18 @@ impl CellScene {
 
     /// (GAME2 before wave 5) a waiting cell's next meshes within the update's budget (`left` bytes; `first`: no mesh went up
     /// in this update yet, so the next goes whatever its size) -> all of its meshes are up
-    fn put_meshes(&mut self, id: CellId, cell: &Cell, r: &mut Renderer, left: &mut u64, first: &mut bool, st: &mut CellSceneStats) -> Result<bool> {
+    fn put_meshes(&mut self, at: (CellId, bool), cell: &Cell, r: &mut Renderer, left: &mut u64, first: &mut bool, st: &mut CellSceneStats) -> Result<bool> {
         loop {
-            let have = self.cells.get(&id).map_or(0, |c| c.meshes.len());
+            let have = self.slot(at.0, at.1).map_or(0, |c| c.meshes.len());
             // ((S31) from the cell's file read again when the streamer freed its meshes)
-            let src = mesh_source(&self.copies, self.cells.get(&id), cell);
+            let src = mesh_source(&self.copies, self.slot(at.0, at.1), cell);
             let Some(m) = src.get(have) else { return Ok(true) };
             let b = mesh_bytes(m);
             if !*first && b > *left {
                 return Ok(false);
             }
             let mid = r.add_mesh(&MeshData { positions: &m.positions, normals: &m.normals, uvs: &m.uvs, indices: &m.indices })?;
-            self.cells.get_mut(&id).ok_or(GpuError::Invalid("CellScene: no such cell"))?.meshes.push(mid);
+            self.slot_mut(at)?.meshes.push(mid);
             *left = left.saturating_sub(b);
             *first = false;
             st.meshes_up += 1;
@@ -735,34 +986,44 @@ impl CellScene {
         }
     }
 
+    /// (S33) a cell's slot: the one in the scene or on its way there, or (next) the new one of a swap
+    fn slot(&self, id: CellId, next: bool) -> Option<&CellSlot> {
+        if next { self.next.get(&id) } else { self.cells.get(&id) }
+    }
+
+    fn slot_mut(&mut self, at: (CellId, bool)) -> Result<&mut CellSlot> {
+        let m = if at.1 { &mut self.next } else { &mut self.cells };
+        m.get_mut(&at.0).ok_or(GpuError::Invalid("CellScene: no such cell"))
+    }
+
     /// a cell into the scene (its textures are up; (GAME2 before wave 5) with a mesh budget its meshes too) -> the triangles
     /// of its instances
-    fn put(&mut self, id: CellId, cell: &Cell, r: &mut Renderer, s: &mut Scene, st: &mut CellSceneStats) -> Result<u64> {
+    fn put(&mut self, at: (CellId, bool), cell: &Cell, r: &mut Renderer, s: &mut Scene, st: &mut CellSceneStats) -> Result<u64> {
         // the materials it needs
-        let mats = self.cells[&id].materials.clone();
+        let mats = self.slot_mut(at)?.materials.clone();
         for &m in &mats {
             if self.materials[m as usize].id.is_none() {
                 let textures = &self.textures;
-                let d = material_desc(&self.pack.materials[m as usize], &|t| textures.get(t as usize).and_then(|x| x.id));
+                let d = material_desc(&self.materials[m as usize].mat, &|t| textures.get(t as usize).and_then(|x| x.id));
                 self.materials[m as usize].id = Some(r.add_material_desc(&d)?);
             }
             self.materials[m as usize].users += 1;
         }
         // its meshes that are not up yet (without a mesh budget all of them), each in the cell as it goes up (a hide takes
         // them along should the renderer refuse one); ((S31) from its file read again when the streamer freed them)
-        let have = self.cells.get(&id).map_or(0, |c| c.meshes.len());
-        let n = mesh_source(&self.copies, self.cells.get(&id), cell).len();
+        let have = self.slot(at.0, at.1).map_or(0, |c| c.meshes.len());
+        let n = mesh_source(&self.copies, self.slot(at.0, at.1), cell).len();
         for k in have..n {
-            let src = mesh_source(&self.copies, self.cells.get(&id), cell);
+            let src = mesh_source(&self.copies, self.slot(at.0, at.1), cell);
             let m = &src[k];
             let mid = r.add_mesh(&MeshData { positions: &m.positions, normals: &m.normals, uvs: &m.uvs, indices: &m.indices })?;
             st.mesh_bytes_up += mesh_bytes(m);
-            self.cells.get_mut(&id).ok_or(GpuError::Invalid("CellScene: no such cell"))?.meshes.push(mid);
+            self.slot_mut(at)?.meshes.push(mid);
             st.meshes_up += 1;
         }
-        let meshes = self.cells.get(&id).map_or_else(Vec::new, |c| c.meshes.clone());
+        let meshes = self.slot(at.0, at.1).map_or_else(Vec::new, |c| c.meshes.clone());
         // (GAME2 wave 4b) its levels of detail, when read
-        if let (Some(a), Some(h)) = (&self.lods, self.cells.get(&id).and_then(|c| c.lods.as_ref())) {
+        if let (Some(a), Some(h)) = (&self.lods, self.slot(at.0, at.1).and_then(|c| c.lods.as_ref())) {
             if let Some(l) = a.get(h) {
                 for (m, levels) in &l.0.meshes {
                     // (a mesh or a level the cell does not have: that mesh without levels, as a file that cannot be read)
@@ -783,16 +1044,16 @@ impl CellScene {
         let o = cell.data.origin();
         let mut instances = Vec::with_capacity(cell.data.instances.len());
         let mut tris = 0u64;
-        let src = mesh_source(&self.copies, self.cells.get(&id), cell);
+        let src = mesh_source(&self.copies, self.slot(at.0, at.1), cell);
         for i in &cell.data.instances {
-            let (Some(&mesh), Some(material)) = (meshes.get(i.mesh as usize), self.materials.get(i.material as usize).and_then(|m| m.id)) else {
+            let (Some(&mesh), Some(material)) = (meshes.get(i.mesh as usize), self.material(i.material)) else {
                 return Err(GpuError::Invalid("CellScene: an instance's mesh or material"));
             };
             let transform = Transform { pos: [o[0] + i.pos[0], o[1] + i.pos[1], o[2] + i.pos[2]], rot: i.rot, scale: i.scale };
             instances.push(s.add(Instance { mesh, material, transform })?);
             tris += src.get(i.mesh as usize).map_or(0, |m| m.triangles());
         }
-        let slot = self.cells.get_mut(&id).ok_or(GpuError::Invalid("CellScene: no such cell"))?;
+        let slot = self.slot_mut(at)?;
         slot.instances = instances;
         slot.shown = true;
         // ((S31) the file read again has done its work; a cell whose streamer copy is already freed needs no release)
