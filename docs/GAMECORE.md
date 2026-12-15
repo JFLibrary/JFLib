@@ -1664,8 +1664,12 @@ for id in streamer.take_swapped() {
   die Türflügel, aus ihrer Datei neu gebaut (2,2 Millionen Dreiecke). Beim Start verschwindet das hinter „Die Stadt wird geladen";
   beim ersten Tausch in der echten Stadt stand das Bild 4,8 s. Jetzt baut sie ein eigener Thread (`TuerBau` in `frisch.rs`), und
   die alte Zelle bleibt so lange: das langsamste Bild eines Tauschs dauert 53 ms, das mittlere 7,6 ms (offscreen mit dem Warten auf
-  die GPU, 1920 × 1080, RTX 2070 SUPER; vom Bemerken bis zum fertigen Bild 8 s). Kommt man zu Fuß zu dieser Zelle zurück, nachdem sie
-  verworfen war, baut das Spiel sie weiter im Bild, wie vor dieser Runde.
+  die GPU, 1920 × 1080, RTX 2070 SUPER; vom Bemerken bis zum fertigen Bild 8 s). Denselben Weg nimmt die Zelle, wenn man zu ihr
+  zurückkommt, nachdem sie verworfen war, und wenn ein neues Spiel mit geladenen Zellen beginnt: Das Bild läuft weiter, und steht
+  die Figur schon davor, wartet nur ihr Takt („Die Stadt wird geladen …").
+- **Was noch niemand sieht, wird ohne das Alte gelesen**: Eine Zelle, die beim neuen Stand gelesen, aber noch nicht übergeben war,
+  fängt wie eine ganz neue an. Ist ihre Datei gerade nicht lesbar, meldet sie das und wird wieder versucht. Stufen und Meshes, auf die eine
+  wartende Zelle der Szene schon wartete, werden ebenfalls neu gelesen.
 - **Eine kaputte Datei ändert nichts**: Die alte Zelle bleibt, `take_swap_failures` sagt warum, und mit `set_retry_failed` wird die
   Datei wieder gelesen, bis sie passt.
 - **Kein eigener Weg im Takt**: Ohne `set_state` und `replace_world` läuft alles wie vorher, Bit für Bit; die Prüfsummen von gametest und

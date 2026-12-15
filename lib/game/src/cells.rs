@@ -421,9 +421,17 @@ impl Streamer {
         let ids: Vec<CellId> = self.slots.keys().copied().collect();
         for id in ids {
             let Some(s) = self.slots.get_mut(&id) else { continue };
+            // (one a change before this one took away goes with the next update, also when it is there again)
+            if self.gone.contains(&id) {
+                continue;
+            }
+            let path = alloc::format!("{}{}", self.base, cell_path(id));
             if !self.listed.contains_key(&id) {
+                // (should it come back, its file is read; what is held of it here is the old one)
+                self.assets.forget(&path);
                 if s.state == CellState::Live {
                     self.gone.push(id);
+                    self.swapped.retain(|&x| x != id);
                 } else {
                     self.slots.remove(&id);
                 }
@@ -441,12 +449,16 @@ impl Streamer {
                     continue;
                 }
             }
-            self.assets.restart(&s.handle);
             self.stats.requested += 1;
             if s.state == CellState::Live {
+                self.assets.restart(&s.handle);
                 s.swap = Swap::Reading;
                 self.swapped.retain(|&x| x != id);
             } else {
+                // (nothing shows it yet, so nothing needs the old data: read as one that comes into reach, so a file that cannot be
+                // read fails as there)
+                self.assets.forget(&path);
+                s.handle = self.assets.load(&path);
                 s.state = CellState::Loading;
             }
         }

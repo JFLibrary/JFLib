@@ -16,7 +16,8 @@
 //   ten bakes: textures, materials, meshes and instances on the GPU, the bodies of the simulation as before
 //   a new device in the middle of a swap: the cells come in with the new data
 //   the cells loaded on threads as in the window: the door's cell gets its collision without the leaves on a thread of its own
-//   (TuerBau), the old one stays until it is there, no tick without ground; a file of another bake is not built
+//   (TuerBau), the old one stays until it is there, no tick without ground; a file of another bake is not built; the figure far
+//   away and back: that cell comes in the same way, and until it is in the collision the scene says that it is not ready
 //
 // game2 --welt WELT --tausch-bilder DIR [--res WxH] [--von X,Y,Z --nach X,Y,Z] [--warten S]: the same with a real world and a real
 // bake, offscreen: the figure beside the workshop's door, the cells loaded on threads as in the window; a picture, then it waits
@@ -180,6 +181,7 @@ impl Lauf {
         s.kamera_setzen();
         let mut sz = Szene::mit_laden(Some(welt.clone()), orte, None, laden.unwrap_or_else(crate::szene::laden))?;
         sz.beobachten()?;
+        sz.spielt = true;
         let mut l = Lauf { s, sz, zk: Zellkoerper::neu(), gpu: None, zeilen: Vec::new(), blick };
         if let Some((w, h)) = gpu {
             let dev = crate::bilder::device()?;
@@ -413,7 +415,7 @@ fn tausch(c: &mut Ctx, dir: &str) -> Result<(), String> {
     c.check(l.ruhig() && frei(&l, quer.0, quer.1) && frei(&l, aussen, drin), || String::from("auf Threads geladen: der Platz oder die Tür ist nicht frei"));
     let datei = stand.cells.get(&tuer).map_or(0, |s| s.file);
     let kasten = [orte.werkstatt.tuer_kasten()];
-    let gebaut = |datei: u64| crate::frisch::TuerBau::neu(&welt.zellen(), tuer, datei, kasten, false).nehmen();
+    let gebaut = |datei: u64| crate::frisch::TuerBau::neu(&welt.zellen(), tuer, Some(datei), kasten, false, true).nehmen();
     c.check(gebaut(datei).is_some_and(|g| g.is_some_and(|(b, weg)| !b.is_empty() && weg > 0)), || String::from("die Kollision der Zelle mit der Tür ließ sich nicht bauen"));
     c.check(gebaut(datei ^ 1).is_some_and(|g| g.is_none()), || String::from("die Datei einer anderen Welt wurde gebaut"));
     ofen.zellen.get_mut(&tuer).ok_or("die Zelle der Tür")?.colliders.push(CellCollider { pos: [pfosten.x - o.x, 0.5, pfosten.z - o.z], rot: [0.0, 0.0, 0.0, 1.0], layers: 1, shape: ColliderShape::Box { half: [0.15, 0.8, 0.15] } });
@@ -433,6 +435,39 @@ fn tausch(c: &mut Ctx, dir: &str) -> Result<(), String> {
     }
     c.check(!frei(&l, quer.0, quer.1) && frei(&l, aussen, drin), || format!("auf Threads: der Tausch kam nicht an: {:?}", l.zeilen));
     c.check(gebaut_in > 0 && am_boden && (l.s.ort() - platz).length() < 0.001, || format!("auf Threads: {gebaut_in} Bilder gebaut, am Boden {am_boden}"));
+    // ---- far away until every cell went, and back
+    let fort = l.s.ort() + Vec3::new(5_000.0, 0.0, 0.0);
+    for _ in 0..3 {
+        let ev = l.sz.streamen(fort);
+        ereignisse(&ev, &mut l.sz, &mut l.zk, &mut l.s.sim);
+    }
+    c.check(l.zk.zellen().is_empty(), || format!("weit weg sind noch {:?} in der Kollision", l.zk.zellen()));
+    let (mut gewartet, mut zu_frueh, mut da) = (0, 0, false);
+    let t0 = plat::time_us();
+    while plat::time_us() - t0 < 30_000_000 && !da {
+        l.streamen();
+        let bereit = l.sz.bereit(l.s.fokus(), 40.0);
+        zu_frueh += (bereit && !l.zk.hat(tuer)) as u32;
+        gewartet += (l.sz.baut() && !bereit) as u32;
+        da = bereit;
+        plat::sleep_ms(2);
+    }
+    c.check(da && zu_frueh == 0 && gewartet > 0, || format!("zurück an der Tür: bereit {da}, {zu_frueh} Bilder ohne ihre Kollision, {gewartet} gewartet"));
+    c.check(!frei(&l, quer.0, quer.1) && frei(&l, aussen, drin), || String::from("zurück an der Tür: der Pfosten fehlt, oder die Tür der Zelle steht im Weg"));
+    let platz = l.s.ort();
+    for _ in 0..30 {
+        l.frame(false)?;
+    }
+    c.check(l.s.figur.grounded && (l.s.ort() - platz).length() < 0.001, || format!("zurück an der Tür steht die Figur bei {:?}, davor {platz:?}", l.s.ort()));
+    // (a game that begins with the cells that are in: the same way)
+    l.zk = Zellkoerper::neu();
+    c.check(l.sz.tuer_holen(tuer) && !l.sz.bereit(l.s.fokus(), 40.0), || String::from("ein neues Spiel wartet nicht auf die Kollision der Tür"));
+    let t0 = plat::time_us();
+    while plat::time_us() - t0 < 30_000_000 && !l.sz.bereit(l.s.fokus(), 40.0) {
+        l.streamen();
+        plat::sleep_ms(2);
+    }
+    c.check(l.zk.hat(tuer), || String::from("ein neues Spiel bekam die Kollision der Tür nicht"));
     c.note(&format!("auf Threads: {k} Bilder vom Blick auf die Platte bis zum Tausch, {gebaut_in} davon stand die alte Zelle, während die Kollision der neuen gebaut wurde"));
     Ok(())
 }

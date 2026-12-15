@@ -2505,14 +2505,20 @@ der Ladentür wurde im Bild gebaut; jetzt baut sie ein eigener Thread.
 Materialien und Prüfungen des Viertels sind dieselben.
 
 **Prüfungen**: die Skripte von gametest (4), game2 (7), modeltool (22) und render3dtest (58) auf Windows und Linux grün; `game2
---check` 1890 von 1890 im Viertel (1855 wie vorher, 35 neue in `tausch`); die Prüfsummen auf beiden Systemen gleich; `build_rs.py
+--check` 1890 von 1890 im Viertel (1855 wie vorher, 35 neue in `tausch`; nach der Durchsicht 1896); die Prüfsummen auf beiden Systemen gleich; `build_rs.py
 check`, `tools/gendoc.py --check`, `cargo check -p jflib` für Windows, Linux, wasm32 und Android mit und ohne `std`. Strg+C, ein hart
 beendeter Lauf und eine Zelle, deren Skript scheitert: kein Prozess bleibt, die fertige Welt bleibt, der nächste Lauf macht weiter; eine
 gelöschte Zelle, eine verfälschte Textur und eine Datei zu viel in der Welt werden beim nächsten Lauf gerichtet. `game2 --beobachten`
 selbst lief als Skript ohne Fenster im Viertel, nicht mit einem echten Fenster. Die volle Testreihe lief nicht.
 
-**Offen**: Kommt man zu Fuß zur Zelle mit der Ladentür zurück, nachdem sie verworfen war, baut das Spiel ihre Kollision weiter im
-Bild (Sekunden, wie schon vor dieser Runde); nur der Tausch tut es auf einem Thread. Das Viertel ist ein einziges Stück aus vier
+**Nach der Durchsicht** (drei Fehler im Tausch, jeder zuerst mit einem Test gezeigt): Eine Zelle, die gelesen, aber noch nicht übergeben
+war, blieb für immer aus, wenn ihre neue Datei in dem Moment nicht lesbar war; eine Zelle, die ein Stand wegnahm und der nächste vor
+dem folgenden Update zurückbrachte, kam mit den alten Daten; eine Zelle, die in der Szene noch auf ihre Texturen wartete, konnte die
+alten Detailstufen behalten. Die Detailstufen kamen in `render3dtest --test cellswap` bis dahin nie ins Bild, jetzt in jedes. Dazu die
+Kollision der Zelle mit der Ladentür: Sie entsteht auch dann auf ihrem Thread, wenn man zu ihr zurückkommt oder ein neues Spiel
+beginnt; vorher stand das Bild dafür Sekunden. `gametest --test swap` 2556 Prüfungen, `game2 --test tausch` 41.
+
+**Offen**: Das Viertel ist ein einziges Stück aus vier
 Zellen: Ändert sich ein Haus, tauscht das Spiel dort alle vier (in der Stadt genau eine). Drei Viertel der Rechenzeit des Backens sind
 jetzt die Detailstufen und die Kollision der Zellen (3 100 von 4 100 s CPU). Die Möbel der Werkstatt, die Figur, der Wagen und die
 Orte (`orte.jfs`) nimmt das Spiel nur beim Start. Ändert sich lib/geom oder ein anderes Crate unter den Skripten, gilt der ganze Vorrat

@@ -42,13 +42,14 @@ const CELL: f64 = 16.0;
 const AT: game::Vec3 = game::Vec3::new(8.0, 0.0, 8.0);
 
 /// a world before it is numbered: per cell its boxes' materials; the materials it has; the place of material 0 in the pack; the
-/// shade of a material's texture (another: its file changes)
+/// shade of a material's texture (another: its file changes); how much lower the boxes' levels are (metres)
 #[derive(Clone)]
 struct Plan {
     cells: BTreeMap<CellId, Vec<u32>>,
     materials: u32,
     turn: u32,
     shade: BTreeMap<u32, u8>,
+    lower: f64,
 }
 
 impl Plan {
@@ -59,7 +60,7 @@ impl Plan {
                 cells.insert(CellId::new(x, z), vec![(x + 1) as u32, ((z + 1) as u32 + 1) % 4, 3]);
             }
         }
-        Plan { cells, materials: 4, turn: 0, shade: BTreeMap::new() }
+        Plan { cells, materials: 4, turn: 0, shade: BTreeMap::new(), lower: 0.1 }
     }
 
     fn number(&self, m: u32) -> u32 {
@@ -112,9 +113,9 @@ impl Plan {
                 let at = [1.5 + 3.5 * b as f64, 0.0, 4.0 + (b % 2) as f64 * 4.0];
                 c.meshes.push(boxmesh(at, [2.0, 1.5 + b as f64, 2.0]));
                 c.instances.push(one(self.number(*m), k));
-                // (a level a little lower: which of the two a frame shows follows from the distance alone)
-                c.meshes.push(boxmesh(at, [2.0, 1.4 + b as f64, 2.0]));
-                lods.meshes.push((k, vec![(Some(k + 1), 0.05)]));
+                // (a level a little lower, shown at every distance: below ten times the picture's height)
+                c.meshes.push(boxmesh(at, [2.0, 1.5 + b as f64 - self.lower, 2.0]));
+                lods.meshes.push((k, vec![(Some(k + 1), 10.0)]));
             }
             let b = c.encode();
             put(&cell_path(*id), &b);
@@ -337,11 +338,14 @@ fn swaps(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     t.ok(p.held() == [0; 6], &format!("{level}: cleared: {:?}", p.held()));
     // ---- cells that wait for their textures when the new bake comes
     let mut plan = Plan::new();
+    // (a level can be seen)
+    plan.lower = 1.0;
     let mut q = Play::new(t, dev, plan.write(&[]), &cam, 1)?;
     q.frame(t)?;
     let waiting = q.cs.stats().waiting;
     plan.turn = 1;
-    plan.cells.insert(CellId::new(0, 0), vec![0, 1, 2]);
+    // (a box more: the levels' file it waited with is not the new one's)
+    plan.cells.insert(CellId::new(0, 0), vec![0, 1, 2, 1]);
     let w = plan.write(&[]);
     q.take(t, w)?;
     let n = q.settle(t, 300)?;
@@ -350,6 +354,14 @@ fn swaps(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let mut f = Play::new(t, dev, w, &cam, 0)?;
     f.settle(t, 300)?;
     let fresh = shot(t, dev, &mut off, &mut f.r, &mut f.s, "fresh waited")?;
+    // (that a level of the new cell's that does not come would be seen)
+    let w = plan.write(&[]);
+    let mut g = Play::new(t, dev, w, &cam, 0)?;
+    g.cs.set_lods(false);
+    g.settle(t, 300)?;
+    let without = shot(t, dev, &mut off, &mut g.r, &mut g.s, "waited, no levels")?;
+    let d = diff(&fresh, &without).0;
+    t.ok(d > 200, &format!("{level}: the boxes' levels show ({d} pixels)"));
     let d = diff(&fresh, &now).0;
     t.ok(waiting > 0 && n < 300 && d == 0 && q.held() == f.held(), &format!("{level}: {waiting} cells waited when the new bake came: {d} pixels differ from a fresh scene, {:?} and {:?}", q.held(), f.held()));
     Some(())

@@ -14,6 +14,8 @@
 //   listed     cells the new pack has no more are hidden, new ones in reach come
 //   broken     a file that is not the one the state names, or not readable: the old cell stays, one line why; with
 //              set_retry_failed it is taken once it is right.  Files of a new bake under an old pack are not taken
+//   waiting    a cell that is read but not handed over yet when the new bake comes, its new file broken: it fails as one read for
+//              the first time, is tried again, and the old data never comes in
 //   often      ten bakes with the numbers turned each time, a second one while the first is being read: what the streamer and the
 //              world hold is the same before and after
 //
@@ -46,6 +48,7 @@ pub fn run(c: &mut Ctx) {
     outside(c);
     listed(c);
     broken(c);
+    waiting(c);
     often(c);
 }
 
@@ -383,6 +386,17 @@ fn listed(c: &mut Ctx) {
     s.replace_world(&WorldChange::between(&p1, &s1, &p2, &s2).unwrap());
     let (ev, _) = settle(&mut s, AT);
     c.check(ev == [CellEvent::Show(gone)] && names(&s, &p2, gone) == want(&plan, gone), || format!("a cell more: {ev:?}"));
+    // gone with one bake and there again, another one, with the next, before the streamer looks: its new data, not what was held
+    let kept = plan.cells.remove(&gone);
+    let (p3, s3) = plan.write("listed");
+    s.replace_world(&WorldChange::between(&p2, &s2, &p3, &s3).unwrap());
+    plan.cells.insert(gone, (kept.unwrap().0, 7.0));
+    plan.turn = 2;
+    let (p4, s4) = plan.write("listed");
+    s.replace_world(&WorldChange::between(&p3, &s3, &p4, &s4).unwrap());
+    let (ev, sw) = settle(&mut s, AT);
+    let right = high(&s, gone) == Some(7.0) && names(&s, &p4, gone) == want(&plan, gone);
+    c.check(ev == [CellEvent::Hide(gone), CellEvent::Show(gone)] && sw.is_empty() && right, || format!("gone and there again: {ev:?} {sw:?}, {:?} {:?}", high(&s, gone), names(&s, &p4, gone)));
 }
 
 fn broken(c: &mut Ctx) {
@@ -442,6 +456,52 @@ fn broken(c: &mut Ctx) {
     s.replace_world(&WorldChange::between(&p1, &s1, &pn, &sn).unwrap());
     settle(&mut s, there);
     c.check(s.state(new) == Some(CellState::Live) && names(&s, &pn, new) == want(&plan, new), || format!("with its pack: {:?}", names(&s, &pn, new)));
+}
+
+fn waiting(c: &mut Ctx) {
+    for mode in [FRAMES, Loading::Background] {
+        let mut plan = Plan::new(3);
+        let (mut s, pack, st) = start("waiting", &plan, StreamParams { shows_per_update: 1, ..NEAR }, mode);
+        s.set_retry_failed(5);
+        for _ in 0..2 {
+            s.update(&[AT]);
+            s.wait_loaded(5_000_000);
+        }
+        let Some(id) = plan.cells.keys().copied().find(|&id| s.state(id) == Some(CellState::Ready)) else {
+            c.check(false, || format!("{mode:?}: no cell is read and waits"));
+            continue;
+        };
+        plan.cells.get_mut(&id).unwrap().1 = 4.0;
+        plan.turn = 3;
+        let (pn, sn) = plan.write("waiting");
+        let path = format!("{DIR}waiting/{}", cell_path(id));
+        let right = plat::read_file(&path).unwrap_or_default();
+        plat::write_file(&path, &right[..right.len() / 2]);
+        s.replace_world(&WorldChange::between(&pack, &st, &pn, &sn).unwrap());
+        let mut failed = 0;
+        for k in 0..30 {
+            for e in s.update(&[AT]) {
+                match e {
+                    CellEvent::Failed(x, why) => {
+                        c.check(x == id && !why.is_empty(), || format!("{mode:?}: {x:?} failed: {why}"));
+                        failed += 1;
+                    }
+                    e => {
+                        c.check(e != CellEvent::Show(id), || format!("{mode:?}: the old cell came in at update {k}"));
+                    }
+                }
+            }
+            c.check(s.take_swapped().is_empty() && s.cell(id).is_none(), || format!("{mode:?}: update {k}: the old data is held"));
+            s.wait_loaded(5_000_000);
+        }
+        c.check(failed >= 3, || format!("{mode:?}: a broken file of a waiting cell said {failed} times, the cell is {:?}", s.state(id)));
+        plat::write_file(&path, &right);
+        for _ in 0..12 {
+            s.update(&[AT]);
+            s.wait_loaded(5_000_000);
+        }
+        c.check(s.state(id) == Some(CellState::Live) && high(&s, id) == Some(4.0) && names(&s, &pn, id) == want(&plan, id), || format!("{mode:?}: once the file is right: {:?} {:?}", s.state(id), high(&s, id)));
+    }
 }
 
 fn often(c: &mut Ctx) {

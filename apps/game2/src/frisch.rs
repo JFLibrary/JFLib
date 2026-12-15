@@ -7,7 +7,8 @@
 //                 (Streamer::set_state, CellScene::set_state)
 //
 //   TuerBau       the collision of the cell with the shop door, whose leaves are the game's: built from the cell's file without them
-//                 (2 million triangles: seconds), on a thread of its own while the old cell stays; in frames at once
+//                 (2 million triangles: seconds), on a thread of its own, while the old cell stays or, when the cell comes into
+//                 reach again, while the game runs on elsewhere (its ticks wait when it stands near); in frames at once
 //
 // What happens then is the engine's (docs/GAMECORE.md "Eine frische Zelle im laufenden Spiel"): Szene::uebernehmen gives the change
 // to the Streamer (a cell that changed is read beside the old one) and to the CellScene (the new pack's numbers); Szene::streamen
@@ -93,19 +94,22 @@ impl Beobachter {
 /// a cell's bodies without the door's leaves, and how many triangles went; None: the file was not the one asked for
 type Gebaut = Option<(Vec<CellBody>, usize)>;
 
-/// the collision of a swapped cell that has the shop door in it (see the module header)
+/// the collision of a cell that has the shop door in it (see the module header)
 pub struct TuerBau {
     pub id: CellId,
+    /// it takes an old one's place (else the cell comes in)
+    pub tausch: bool,
     fertig: Arc<rt::sync::SpinLock<Option<Gebaut>>>,
 }
 
 impl TuerBau {
-    /// from the cell's file in `zellen` (the folder welt/), taken only when it is the one of the hash `datei`; `faden`: on a thread
-    pub fn neu(zellen: &str, id: CellId, datei: u64, ohne: [Kasten; 1], faden: bool) -> TuerBau {
+    /// from the cell's file in `zellen` (the folder welt/), taken only when it is the one of the hash `datei` (None: whatever lies
+    /// there); `faden`: on a thread
+    pub fn neu(zellen: &str, id: CellId, datei: Option<u64>, ohne: [Kasten; 1], faden: bool, tausch: bool) -> TuerBau {
         let fertig = Arc::new(rt::sync::SpinLock::new(None));
         let (pfad, f) = (format!("{zellen}/{}", cell_path(id)), fertig.clone());
         let arbeit = move || {
-            let b = plat::read_file(&pfad).filter(|b| CellHeader::read(b).is_ok_and(|h| h.hash == datei));
+            let b = plat::read_file(&pfad).filter(|b| CellHeader::read(b).is_ok_and(|h| datei.is_none_or(|d| h.hash == d)));
             let g = b.and_then(|b| CellData::decode(&b).ok()).map(|d| bodies_ohne(&d, &ohne));
             *f.lock() = Some(g);
         };
@@ -113,7 +117,7 @@ impl TuerBau {
         if !faden || plat::thread_spawn(2 << 20, Box::new(arbeit.clone())).is_none() {
             arbeit();
         }
-        TuerBau { id, fertig }
+        TuerBau { id, tausch, fertig }
     }
 
     /// what came out, once it is there

@@ -278,13 +278,17 @@ impl App2 {
         }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();
-        if let Some(st) = self.szene.borrow().streamer.as_ref() {
-            for id in st.live() {
-                if let Some(c) = st.cell(id) {
-                    zeige_zelle(&mut self.zk, &self.welt, &self.orte, id, c, &mut s.sim);
-                }
+        let mut sz = self.szene.borrow_mut();
+        for id in sz.streamer.as_ref().map_or_else(Vec::new, |st| st.live()) {
+            // ((S33) the shop door's cell comes once its collision is built; the picture does not stand still for it)
+            if sz.tuer_holen(id) {
+                continue;
+            }
+            if let Some(c) = sz.streamer.as_ref().and_then(|st| st.cell(id)) {
+                zeige_zelle(&mut self.zk, &self.welt, &self.orte, id, c, &mut s.sim);
             }
         }
+        drop(sz);
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
         self.spiel = Some(s);
@@ -390,7 +394,11 @@ impl App2 {
     fn streamen(&mut self) {
         let Some(s) = self.spiel.as_mut() else { return };
         let fokus = s.fokus();
-        let ev = self.szene.borrow_mut().streamen(fokus);
+        let ev = {
+            let mut sz = self.szene.borrow_mut();
+            sz.spielt = true;
+            sz.streamen(fokus)
+        };
         if ev.is_empty() {
             return;
         }
@@ -648,7 +656,7 @@ pub fn ereignisse(ev: &[CellEvent], sz: &mut Szene, zk: &mut Zellkoerper, sim: &
     for e in ev {
         match e {
             CellEvent::Show(id) => {
-                // ((S33) the door's cell swapped: built already, on its thread)
+                // ((S33) the door's cell: built already, on its thread)
                 if let Some((bodies, weg)) = sz.tuer_koerper(*id) {
                     zk.weg += weg;
                     zk.zeigen(*id, &bodies, sim);
@@ -837,7 +845,9 @@ impl App for App2 {
             sz.bild.ansicht = game::View { eye, forward: fwd, up };
             sz.bild.zeit = self.zeit;
             drop(sz);
-            self.szene.borrow_mut().streamen(o.ort);
+            let mut sz = self.szene.borrow_mut();
+            sz.spielt = false;
+            sz.streamen(o.ort);
         }
         ui.timer(TIMER_FRAME, 1);
         // ((S33) what --beobachten says; not a text of the game, not translated)

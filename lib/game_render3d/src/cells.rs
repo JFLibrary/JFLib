@@ -651,6 +651,15 @@ impl CellScene {
                 Store::Rgba(a, _) => a.forget(&p),
             }
         }
+        // (the cells' levels and meshes read again too: the stores still hold what the cells given up waited with)
+        for c in &self.pack.cells {
+            if let Some(a) = &mut self.lods {
+                a.forget(&format!("{}{}", self.base, CellLods::path(c.id)));
+            }
+            if let Some(a) = &mut self.copies {
+                a.forget(&format!("{}{}", self.base, cell_path(c.id)));
+            }
+        }
         (self.tex_no, self.mat_no) = (tex_no, mat_no);
         self.pack = change.pack.clone();
         self.set_state(&change.state);

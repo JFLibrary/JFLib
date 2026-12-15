@@ -428,11 +428,15 @@ pub struct Szene {
     beobachter: Option<Beobachter>,
     neu: Vec<WorldChange>,
     zeilen: Vec<String>,
-    /// (S33) the swapped cell with the shop door: its collision being built, when to try again (updates), then what came out, for
-    /// the game to take with the cell's Show
+    /// (S33) a game takes the cells' collision from streamen's events (the menu's picture and the measurements take none)
+    pub spielt: bool,
+    /// (S33) the cell with the shop door: its collision being built, when to try again (updates; whether it is a swap), then what
+    /// came out, for the game to take with the cell's Show
     bau: Option<TuerBau>,
-    bau_wieder: Option<(CellId, u32)>,
+    bau_wieder: Option<(CellId, u32, bool)>,
     tuer_koerper: Option<(CellId, Vec<game::cells::CellBody>, usize)>,
+    /// (S33) that cell while the streamer holds it, but the game's collision does not have it yet
+    tuer_fehlt: Option<CellId>,
     pub bild: Bild,
     pub stats: Stats,
     innen: Option<Innen>,
@@ -578,7 +582,7 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), bau: None, bau_wieder: None, tuer_koerper: None, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, gpu: None, fehler: None })
+        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), spielt: false, bau: None, bau_wieder: None, tuer_koerper: None, tuer_fehlt: None, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, gpu: None, fehler: None })
     }
 
     /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
@@ -611,25 +615,42 @@ impl Szene {
         let weg = |id: CellId| ev.contains(&CellEvent::Hide(id)) || st.is_swapping(id);
         self.bau = self.bau.take().filter(|b| !weg(b.id));
         self.bau_wieder = self.bau_wieder.take().filter(|b| !weg(b.0));
-        if let Some((id, n)) = self.bau_wieder.take() {
-            if n == 0 { neu.push(id) } else { self.bau_wieder = Some((id, n - 1)) }
-        }
-        if let Some(k) = neu.iter().position(|&id| self.hat_tuer(id)) {
-            let id = neu.remove(k);
-            if let (Some(w), Some(b)) = (&self.welt, &self.beobachter) {
-                let datei = b.stand.cells.get(&id).map_or(0, |c| c.file);
-                self.bau = Some(TuerBau::neu(&w.zellen(), id, datei, [self.orte.werkstatt.tuer_kasten()], !self.sofort()));
+        self.tuer_fehlt = self.tuer_fehlt.take().filter(|&id| !ev.contains(&CellEvent::Hide(id)));
+        if let Some((id, n, tausch)) = self.bau_wieder.take() {
+            match (n, tausch) {
+                (0, true) => neu.push(id),
+                (0, false) => self.tuer_bauen(id, false),
+                _ => self.bau_wieder = Some((id, n - 1, tausch)),
             }
         }
-        if let Some((id, g)) = self.bau.as_ref().and_then(|b| b.nehmen().map(|g| (b.id, g))) {
+        if self.spielt {
+            // (that cell comes into reach, again or with a world loaded: the game has its collision once it is built)
+            if !self.sofort() {
+                let kommt = |e: &CellEvent| if let CellEvent::Show(id) = e { self.hat_tuer(*id) } else { false };
+                if let Some(CellEvent::Show(id)) = ev.iter().position(kommt).map(|k| ev.remove(k)) {
+                    self.tuer_bauen(id, false);
+                }
+            }
+            if let Some(k) = neu.iter().position(|&id| self.hat_tuer(id)) {
+                let id = neu.remove(k);
+                self.tuer_bauen(id, true);
+            }
+        }
+        if let Some((id, tausch, g)) = self.bau.as_ref().and_then(|b| b.nehmen().map(|g| (b.id, b.tausch, g))) {
             self.bau = None;
             match g {
-                Some((bodies, weg)) => {
-                    self.tuer_koerper = Some((id, bodies, weg));
-                    neu.push(id);
-                }
                 // (the file is of the next bake already: its state comes within a look)
-                None => self.bau_wieder = Some((id, WIEDERHOLEN)),
+                None if self.beobachter.is_some() => self.bau_wieder = Some((id, WIEDERHOLEN, tausch)),
+                g => {
+                    // (a file that cannot be read: the game takes the collision the cell came with, ereignisse)
+                    self.tuer_koerper = g.map(|(bodies, weg)| (id, bodies, weg));
+                    if tausch {
+                        neu.push(id);
+                    } else {
+                        ev.push(CellEvent::Show(id));
+                        self.tuer_fehlt = None;
+                    }
+                }
             }
         }
         // ((S33) cells whose new data came: for the game's collision the old one goes and the new one comes, in one call (no tick
@@ -639,8 +660,34 @@ impl Szene {
             ev.push(CellEvent::Hide(id));
             ev.push(CellEvent::Show(id));
             self.pending.push(Posten::Tausch(id));
+            self.tuer_fehlt = self.tuer_fehlt.take().filter(|&x| x != id);
         }
         ev
+    }
+
+    /// (S33) the collision of the cell with the shop door begun; `tausch`: an old one stays in the game until it is there
+    fn tuer_bauen(&mut self, id: CellId, tausch: bool) {
+        let Some(w) = &self.welt else { return };
+        let datei = self.beobachter.as_ref().and_then(|b| b.stand.cells.get(&id)).map(|c| c.file);
+        self.bau = Some(TuerBau::neu(&w.zellen(), id, datei, [self.orte.werkstatt.tuer_kasten()], !self.sofort(), tausch));
+        if !tausch {
+            self.tuer_fehlt = Some(id);
+        }
+    }
+
+    /// (S33) a game begins with the cells that are in: whether this one's collision comes with a later Show (the shop door's, built
+    /// on its thread; bereit waits for it)
+    pub fn tuer_holen(&mut self, id: CellId) -> bool {
+        if self.sofort() || !self.hat_tuer(id) {
+            return false;
+        }
+        // (one that is being built for a swap anyway is this game's too)
+        if self.bau.as_ref().is_some_and(|b| b.tausch && b.id == id) || self.bau_wieder.is_some_and(|b| b.2 && b.0 == id) {
+            self.tuer_fehlt = Some(id);
+        } else {
+            self.tuer_bauen(id, false);
+        }
+        true
     }
 
     /// (S33) whether the cell's collision has the shop door's leaves in it (App2's zeige_zelle asks the same)
@@ -656,7 +703,7 @@ impl Szene {
         self.tuer_koerper.take_if(|t| t.0 == id).map(|t| (t.1, t.2))
     }
 
-    /// (S33) whether a swapped cell still waits for its collision
+    /// (S33) whether a cell still waits for its collision
     pub fn baut(&self) -> bool {
         self.bau.is_some() || self.bau_wieder.is_some()
     }
@@ -714,9 +761,9 @@ impl Szene {
         self.gpu.as_ref().and_then(|g| g.cells.as_ref()).map_or((0, 0, 0), |c| c.held())
     }
 
-    /// is everything around the focus shown (the replica always is)
+    /// is everything around the focus shown (the replica always is), ((S33) and in the game's collision)
     pub fn bereit(&self, fokus: Vec3, r: f64) -> bool {
-        self.streamer.as_ref().is_none_or(|s| s.ready_around(fokus, r))
+        self.streamer.as_ref().is_none_or(|s| s.ready_around(fokus, r) && self.tuer_fehlt.is_none_or(|id| s.grid().distance(id, fokus) > r))
     }
 
     /// (before wave 5, S22) the cells the streamer holds around the focus (in the quarter's world its four, in the whole town
