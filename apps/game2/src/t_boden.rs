@@ -1,0 +1,135 @@
+// t_boden -- (2026-12-15, the user fell through the market) game2 --test boden: there is a floor everywhere one can walk.
+//
+//   strahlen    a ray down every half metre over the quarter (orte.jfs: grenze): the first hit from above is never missing and
+//               never lies deeper than the ground plate
+//   stehen      the figure set down every 3 m where it has room: after a second it stands within 40 cm of where it was set (it
+//               fell through a floor that rays from above still hit)
+//   fenster     the same world as the window loads it (on threads, the menu's picture first): begun while nothing is in yet,
+//               while some cells are, when all are: once the game may tick, every cell around the figure has its collision, and
+//               in the end every one that is shown
+
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+use game::cells::CellId;
+use game2_core::inhalt::Inhalt;
+use game2_core::orte::Orte;
+use game2_core::spiel::Spiel;
+use game2_core::welt::{Zellkoerper, EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
+use physics::{CharacterInput, CharacterState, Filter, Vec3};
+
+use crate::szene::Szene;
+use crate::Ctx;
+
+pub fn run(c: &mut Ctx) {
+    let welt = match crate::welt::ordner().and_then(|d| crate::welt::Welt::laden(&d).ok()) {
+        Some(w) => Arc::new(w),
+        None => return c.skip("keine gebackene Welt (python apps/game2/tools/welt.py)"),
+    };
+    let s = match crate::t_spiel::welt_spiel(&welt) {
+        Ok((s, _)) => s,
+        Err(e) => {
+            c.check(false, || e.clone());
+            return;
+        }
+    };
+    let [x0, z0, x1, z1] = s.orte.grenze;
+    let f = Filter::mask(EBENE_WELT);
+    let boden = |x: f64, z: f64| s.sim.world().ray_cast(Vec3::new(x, 60.0, z), Vec3::new(0.0, -1.0, 0.0), 200.0, &f).map(|(_, h)| h.point.y);
+    let (mut n, mut ohne, mut tief) = (0u32, Vec::new(), Vec::new());
+    let mut z = z0 + 0.25;
+    while z < z1 {
+        let mut x = x0 + 0.25;
+        while x < x1 {
+            n += 1;
+            match boden(x, z) {
+                None => ohne.push((x, z)),
+                Some(y) if y < -0.35 => tief.push((x, z, y)),
+                _ => {}
+            }
+            x += 0.5;
+        }
+        z += 0.5;
+    }
+    c.note(&format!("{n} Strahlen über {x0:.0}, {z0:.0} bis {x1:.0}, {z1:.0}: {} ohne Boden, {} zu tief", ohne.len(), tief.len()));
+    c.check(ohne.is_empty(), || format!("kein Boden an {} Stellen, zuerst {:?}", ohne.len(), &ohne[..ohne.len().min(8)]));
+    c.check(tief.is_empty(), || format!("Boden zu tief an {} Stellen, zuerst {:?}", tief.len(), &tief[..tief.len().min(8)]));
+    // the figure set down
+    let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO);
+    let shape = s.ctl.capsule(false);
+    let (mut gestellt, mut gefallen) = (0u32, Vec::new());
+    let mut z = z0 + 1.0;
+    while z < z1 {
+        let mut x = x0 + 1.0;
+        while x < x1 {
+            // (from 2 m over the pavement: streets and squares, not the roofs)
+            let von = Vec3::new(x, 2.0, z);
+            if let Some((_, h)) = s.sim.world().ray_cast(von, Vec3::new(0.0, -1.0, 0.0), 6.0, &f) {
+                let fuss = h.point + Vec3::new(0.0, 0.02, 0.0);
+                let mut st = CharacterState::new(fuss);
+                let mut im = Vec::new();
+                s.sim.world().overlap(&shape, &s.ctl.capsule_iso(&st), &filter, &mut im);
+                if im.is_empty() {
+                    gestellt += 1;
+                    for _ in 0..60 {
+                        st = s.ctl.step(&st, s.sim.world(), &filter, &CharacterInput { wish: Vec3::ZERO, run: false, jump: false, crouch: false }, 1.0 / 60.0).0;
+                    }
+                    if (st.position.y - fuss.y).abs() > 0.4 {
+                        gefallen.push((x, z, st.position.y));
+                    }
+                }
+            }
+            x += 3.0;
+        }
+        z += 3.0;
+    }
+    c.note(&format!("{gestellt} mal hingestellt, {} mal gefallen", gefallen.len()));
+    c.check(gefallen.is_empty(), || format!("gefallen an {} Stellen, zuerst {:?}", gefallen.len(), &gefallen[..gefallen.len().min(8)]));
+    if let Err(e) = fenster(c, &welt) {
+        c.check(false, || e);
+    }
+}
+
+fn fenster(c: &mut Ctx, welt: &Arc<crate::welt::Welt>) -> Result<(), String> {
+    let orte = Arc::new(Orte::eingebaut()?);
+    let inhalt = Arc::new(Inhalt::eingebaut()?);
+    let innen = crate::welt::Innen::aus(&welt.werkstatt, &orte)?;
+    let fokus = orte.start.ort;
+    for (name, erst) in [("sofort", 0usize), ("nach drei Zellen", 3), ("wenn alles da ist", usize::MAX)] {
+        let mut sz = Szene::mit_laden(Some(welt.clone()), orte.clone(), None, game::Loading::Background)?;
+        let lebt = |sz: &Szene| sz.streamer.as_ref().map_or_else(Vec::new, |st| st.live());
+        let voll = |sz: &Szene| sz.streamer.as_ref().is_none_or(|st| st.stats().live > 0 && st.stats().loading == 0 && st.stats().ready == 0);
+        let t0 = plat::time_us();
+        // the menu
+        while lebt(&sz).len() < erst && !voll(&sz) && plat::time_us() - t0 < 120_000_000 {
+            sz.streamen(fokus);
+            plat::sleep_ms(2);
+        }
+        // a new game
+        let mut s = Spiel::neu(orte.clone(), inhalt.clone(), &innen.nutz);
+        let mut zk = Zellkoerper::neu();
+        crate::app::beginnen(&mut sz, &mut zk, &mut s.sim);
+        sz.spielt = true;
+        let nah = |sz: &Szene, r: f64| -> Vec<CellId> { sz.streamer.as_ref().map_or_else(Vec::new, |st| st.live().into_iter().filter(|&id| st.grid().distance(id, fokus) <= r).collect()) };
+        let mut bereit = false;
+        while !bereit && plat::time_us() - t0 < 120_000_000 {
+            let ev = sz.streamen(fokus);
+            crate::app::ereignisse(&ev, &mut sz, &mut zk, &mut s.sim);
+            bereit = sz.bereit(fokus, 40.0);
+            plat::sleep_ms(2);
+        }
+        let fehlt: Vec<CellId> = nah(&sz, 40.0).into_iter().filter(|&id| !zk.hat(id)).collect();
+        c.check(bereit && fehlt.is_empty(), || format!("{name}: das Spiel läuft los ({bereit}), aber den Zellen {fehlt:?} fehlt die Kollision"));
+        while !(voll(&sz) && !sz.baut()) && plat::time_us() - t0 < 120_000_000 {
+            let ev = sz.streamen(fokus);
+            crate::app::ereignisse(&ev, &mut sz, &mut zk, &mut s.sim);
+            plat::sleep_ms(2);
+        }
+        let fehlt: Vec<CellId> = lebt(&sz).into_iter().filter(|&id| !zk.hat(id)).collect();
+        c.check(fehlt.is_empty(), || format!("{name}: am Ende fehlt den Zellen {fehlt:?} die Kollision"));
+        c.note(&format!("{name}: {} Zellen nach {:.1} s", lebt(&sz).len(), (plat::time_us() - t0) as f64 / 1e6));
+    }
+    Ok(())
+}

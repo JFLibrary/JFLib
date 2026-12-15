@@ -292,17 +292,7 @@ impl App2 {
         }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();
-        let mut sz = self.szene.borrow_mut();
-        for id in sz.streamer.as_ref().map_or_else(Vec::new, |st| st.live()) {
-            // ((S33) the shop door's cell comes once its collision is built; the picture does not stand still for it)
-            if sz.tuer_holen(id) {
-                continue;
-            }
-            if let Some(c) = sz.streamer.as_ref().and_then(|st| st.cell(id)) {
-                zeige_zelle(&mut self.zk, &self.welt, &self.orte, id, c, &mut s.sim);
-            }
-        }
-        drop(sz);
+        beginnen(&mut self.szene.borrow_mut(), &mut self.zk, &mut s.sim);
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
         self.leben = [LebenBild::von(&s), LebenBild::von(&s)];
@@ -688,6 +678,19 @@ pub fn ereignisse(ev: &[CellEvent], sz: &mut Szene, zk: &mut Zellkoerper, sim: &
                 zk.verbergen(*id, sim);
             }
             CellEvent::Failed(..) => {}
+        }
+    }
+}
+
+/// a game begins with the cells that are in already (the menu's picture loaded them): their collision into it
+pub fn beginnen(sz: &mut Szene, zk: &mut Zellkoerper, sim: &mut physics::Simulation) {
+    for id in sz.streamer.as_ref().map_or_else(Vec::new, |st| st.live()) {
+        // ((S33) the shop door's cell comes once its collision is built; the picture does not stand still for it)
+        if sz.tuer_holen(id) {
+            continue;
+        }
+        if let Some(c) = sz.streamer.as_ref().and_then(|st| st.cell(id)) {
+            zeige_zelle(zk, &sz.welt, &sz.orte, id, c, sim);
         }
     }
 }

@@ -46,6 +46,7 @@ mod frisch;
 mod klang;
 mod messung;
 mod szene;
+mod t_boden;
 mod t_daten;
 mod t_grenzen;
 mod t_kamera;
@@ -120,7 +121,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -148,6 +149,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "passanten" => t_passanten::run(&mut c),
             "reparatur" => t_reparatur::run(&mut c),
             "klang" => t_klang::run(&mut c),
+            "boden" => t_boden::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
