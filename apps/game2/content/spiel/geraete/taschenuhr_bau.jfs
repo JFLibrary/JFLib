@@ -1,0 +1,185 @@
+// Die Taschenuhr auf der Werkbank (Spiel 2, Welle 5): mit dem Rücken nach oben, die Krone vom Spieler weg.  Gehäuse aus
+// Silber, die Platine und die Brücken aus Messing, gestreift, die Räder eins in das andere: Federhaus, Minutenrad,
+// Kleinbodenrad, Sekundenrad, Steigrad, der Anker und die Unruh mit ihrer Spirale.  Maße und Zähne aus geraete.jfs.
+//
+// Ebenen (y): 0 bis 0,012 das Zifferblatt unter der Platine, bis 0,024 die Platine, dann die Räder in vier Ebenen bis 0,072,
+// 0,080 bis 0,090 die Brücken, 0,090 bis 0,102 die Schraubenköpfe und der Kloben der Unruh, ab 0,122 der Deckel.
+
+let W = import("uhrwerk.jfs")
+
+/// die Regeln der Passung: was in einer Uhr gewollt ineinander steckt
+fn regeln(p = "taschenuhr") {
+  // die Wellen der Räder stehen mit ihren Zapfen in Platine, Brücken und Steinen; die Triebe sitzen auf den Wellen
+  for r in ["federhaus", "minutenrad", "kleinbodenrad", "sekundenrad", "steigrad", "unruh", "anker"] {
+    model.allow("${p} ${r} *", "${p} ${r} *")
+    model.allow("${p} ${r} welle", ["${p} platine", "${p} steine *", "${p} federbruecke *", "${p} raederbruecke *", "${p} unruhkloben *"])
+  }
+  model.allow("${p} steine *", ["${p} platine", "${p} federbruecke *", "${p} raederbruecke *", "${p} unruhkloben *"])
+  // die Schrauben in ihren Löchern, die Pfeiler in der Platine
+  model.allow("${p} schraube_*", ["${p} platine", "${p} federbruecke *", "${p} raederbruecke *", "${p} pfeiler"])
+  model.allow("${p} klobenschraube", ["${p} unruhkloben *", "${p} pfeiler", "${p} platine"])
+  model.allow("${p} pfeiler", ["${p} platine", "${p} federbruecke *", "${p} raederbruecke *", "${p} unruhkloben *"])
+  // das Gehäuse: die Krone in ihrem Hals, der Bügel in ihm, die Platine im Reif
+  model.allow("${p} gehaeuse *", "${p} gehaeuse *")
+  model.allow("${p} platine", "${p} gehaeuse *", 0.003)
+  // die Spirale klemmt an der Unruhwelle und im Klötzchen des Klobens, die Gabel des Ankers am Hebelstein
+  model.allow("${p} unruh spirale", ["${p} unruhkloben *", "${p} unruh *"])
+}
+
+fn bauen(G, kaputt = true, schritt = 0.0) {
+  let w = W.werk(G, fn(p) { return [p[0], -p[2]] })
+  let dz = W.drehzahlen(G, w)
+  let t = []
+  let T = fn(m, mt, name) { t.push({m: m, mat: mt, name: "taschenuhr ${name}"}) }
+  // ein Rad auf seinem Platz: um seine Stellung und den Schritt des Laufs gedreht
+  let setze = fn(m, r) { return m.rotate_y(dz[r.id] * schritt).move(r.ort[0], 0, r.ort[2]) }
+  let RG = 0.262
+
+  // ---- das Gehäuse: Boden (die Seite des Zifferblatts), Reif mit gekehltem Rand, Hals, Krone, Bügel
+  let reif = geom.lathe([[0.0, 0.0], [0.236, 0.0], [0.25, 0.006], [0.2595, 0.03], [RG, 0.06], [0.2595, 0.09], [0.251, 0.114], [0.244, 0.12], [0.236, 0.12], [0.236, 0.024], [0.2285, 0.02], [0.2285, 0.012], [0.0, 0.012]], 96, 35)
+  T(reif, "silber", "gehaeuse reif")
+  let hals = geom.lathe([[0.0, 0.0], [0.03, 0.0], [0.026, 0.02], [0.022, 0.03], [0.022, 0.042], [0.0, 0.042]], 32, 35).rotate_x(-90).move(0, 0.06, -0.252)
+  T(hals, "silber", "gehaeuse hals")
+  // die Krone, gerändelt
+  let kp = []
+  for i in 0..28 { let a = i * 360.0 / 28
+    kp.push(W.auf(0.036, a))
+    kp.push(W.auf(0.0385, a + 4))
+    kp.push(W.auf(0.036, a + 8)) }
+  T(geom.region([kp], 0.032, {bevel: 0.003}).move(0, 0.06, -0.326), "gold", "gehaeuse krone")
+  let bogen = []
+  for i in 0..21 { let q = W.auf(0.066, -52 + i * 14.2)
+    bogen.push([q[0], 0.06, -0.302 - q[1]]) }
+  T(geom.sweep(profile.circle(0.008, 12), bogen, false, 60), "silber", "gehaeuse buegel")
+
+  // ---- die Platine mit den Löchern der Zapfen, der Werkplattenrand, Pfeiler unter den Brücken
+  T(W.zylinder(0.2285, 0.012, 0.012, 96), "messing_hell", "platine")
+  let pf = []
+  for s in [[-0.195, 0.002], [-0.02, 0.16], [0.16, 0.1], [0.185, -0.072], [-0.17, -0.11]] {
+    pf.push(W.zylinder(0.016, 0.0562, 0.024, 20).move(s[0], 0, s[1]))
+  }
+  T(geom.merge(pf), "messing", "pfeiler")
+
+  // ---- die Räder
+  let F = W.finde(G, "federhaus")
+  let wf = w.federhaus
+  // das Federhaus: der Zahnkranz, die Trommel mit eingelassenem Deckel, der Kern mit Vierkant
+  T(setze(geom.merge(W.platte([W.zahnkranz(F.z, F.m, wf.rad), W.kreis(0.03, 24)], 0.008).move(0, 0.03, 0), W.platte([W.kreis(0.079, 64), W.kreis(0.03, 24)], 0.0125).move(0, 0.038, 0)), F), "messing", "federhaus trommel")
+  T(setze(geom.merge(W.platte([W.kreis(0.066, 48), W.kreis(0.02, 20)], 0.0012).move(0, 0.0505, 0), W.platte([W.kreis(0.071, 48), W.kreis(0.0685, 48)], 0.0016).move(0, 0.0505, 0)), F), "stahl_blau", "federhaus heil deckel")
+  T(setze(geom.merge(W.zylinder(0.012, 0.062, 0.02, 20), geom.box(0.013, 0.01, 0.013).move(0, 0.082, 0), W.zylinder(0.029, 0.003, 0.047, 24)), F), "stahl", "federhaus welle")
+  // gebrochen: ein Riss im Deckel, die Feder steht als lose Windung heraus
+  T(setze(geom.merge(W.spirale(0.03, 0.064, 2.6, 0.0016, 0.003, 40.0).move(0, 0.0503, 0), geom.box(0.05, 0.0012, 0.003).rotate_y(-25).move(0.045, 0.0508, 0.02)), F), "stahl_blau", "federhaus kaputt feder")
+  // das Minutenrad, das Kleinbodenrad, das Sekundenrad: Rad, Trieb, Welle
+  for id in ["minutenrad", "kleinbodenrad", "sekundenrad"] {
+    let r = W.finde(G, id)
+    let v = W.finde(G, r.an)
+    let m = W.rad(r.z, r.m, 0.005, w[id].rad, id == "minutenrad" ? 5 : 4).move(0, r.ort[1], 0)
+    if id == "kleinbodenrad" {
+      T(setze(m, r), "messing", "${id} heil rad")
+      T(setze(W.rad(r.z, r.m, 0.005, w[id].rad, 4, 0.0, [3, 4, 5, 6, 17, 18]).move(0, r.ort[1], 0), r), "messing", "${id} kaputt rad")
+    } else {
+      T(setze(m, r), "messing", "${id} rad")
+    }
+    // der Trieb reicht durch die Ebene des Rads, das ihn treibt
+    let y0 = v.ort[1] - 0.002
+    T(setze(W.trieb(r.trieb, v.m, (v.id == "federhaus" ? 0.008 : 0.005) + 0.004, w[id].trieb).move(0, y0, 0), r), "stahl", "${id} trieb")
+    T(setze(geom.merge(W.zylinder(0.0045, 0.068, 0.016, 12), W.zylinder(0.0085, 0.0035, r.ort[1] + 0.005, 16)), r), "stahl", "${id} welle")
+  }
+  let S = W.finde(G, "steigrad")
+  let vs = W.finde(G, S.an)
+  T(setze(W.steigrad(S.z, 0.034, 0.004, 6.0).move(0, S.ort[1], 0), S), "stahl", "steigrad rad")
+  T(setze(W.trieb(S.trieb, vs.m, 0.009, w.steigrad.trieb).move(0, vs.ort[1] - 0.002, 0), S), "stahl", "steigrad trieb")
+  T(setze(W.zylinder(0.004, 0.068, 0.016, 12), S), "stahl", "steigrad welle")
+
+  // ---- die Hemmung: der Anker mit zwei Klauen und der Gabel zur Unruh, die Unruh mit Schenkeln, Schrauben und Spirale
+  let A = G.schwingt[1]
+  let U = G.schwingt[0]
+  let se = [S.ort[0] - A.ort[0], S.ort[2] - A.ort[2]]
+  let ua = [U.ort[0] - A.ort[0], U.ort[2] - A.ort[2]]
+  let ws = math.atan2(-se[1], se[0]) * 180 / math.pi
+  let wu = math.atan2(-ua[1], ua[0]) * 180 / math.pi
+  let an = [geom.box(0.034, 0.004, 0.0075).move(0.013, 0, 0).rotate_y(wu), W.zylinder(0.0085, 0.004, 0.0, 16)]
+  for s in [62, -62] { an.push(geom.box(0.0165, 0.004, 0.006).move(0.0085, 0, 0).rotate_y(ws + s)) }
+  T(geom.merge(an).move(A.ort[0], A.ort[1], A.ort[2]), "stahl", "anker koerper")
+  T(W.zylinder(0.0035, 0.052, 0.018, 12).move(A.ort[0], 0, A.ort[2]), "stahl", "anker welle")
+  let ru = 0.066
+  let reifen = [W.platte([W.kreis(ru, 64), W.kreis(ru - 0.0085, 64)], 0.008)]
+  for i in 0..3 { reifen.push(geom.box(ru - 0.004, 0.0035, 0.0062).move((ru - 0.004) / 2, 0.002, 0).rotate_y(20 + i * 120)) }
+  reifen.push(W.zylinder(0.01, 0.006, 0.001, 20))
+  let uo = fn(m) { return m.move(U.ort[0], U.ort[1], U.ort[2]) }
+  T(uo(geom.merge(reifen)), "gold", "unruh reif")
+  let us = []
+  for i in 0..12 { us.push(geom.cylinder(0.0034, 0.0065, 10).rotate_z(-90).move(ru - 0.002, 0.004, 0).rotate_y(8 + i * 30)) }
+  T(uo(geom.merge(us)), "gold", "unruh schrauben")
+  T(uo(W.zylinder(0.004, 0.0868, -0.064, 12)), "stahl", "unruh welle")
+  T(uo(W.spirale(0.0085, 0.033, 4.5, 0.0009, 0.0026, 20.0, 18).move(0, 0.0088, 0)), "stahl_blau", "unruh spirale")
+  // der Schmutz: Krümel und ein Film aus altem Öl auf dem Reif und der Spirale
+  let sm = []
+  for i in 0..26 {
+    // (auf dem Reif, und auf den drei Schenkeln)
+    let q = i % 3 < 2 ? W.auf(0.0617 + 0.003 * ((i * 7) % 5 - 2) / 5, i * 83.0) : W.auf(0.022 + 0.0016 * i, 20.0 + (int(i / 3) % 3) * 120)
+    sm.push(geom.sphere(0.0022 + 0.0016 * ((i * 11) % 7) / 7, 8).move(q[0], i % 3 < 2 ? 0.0072 : 0.0048, -q[1]))
+  }
+  for i in 0..7 { let q = W.auf(0.061, 15.0 + i * 51)
+    sm.push(geom.cylinder(0.0075, 0.0012, 12).move(q[0], 0.0079, -q[1])) }
+  T(uo(geom.merge(sm)), "schmutz", "unruh schmutz kruemel")
+
+  // ---- die Brücken: Umrisse entlang des Rands der Platine, die Ecken gerundet, die Kanten gebrochen; Streifen darauf
+  let BR = 0.2245
+  let V = {rule: "nonzero", bevel: 0.0012}
+  // die Federhausbrücke: hinten links, mit einer Nase über dem Minutenrad, das Loch über dem Aufzug des Federhauses
+  let fa = W.bogen(BR, -187.0, -76.6)
+  for q in [[0.052, -0.03], [-0.1, -0.03], [-0.112, 0.027]] { fa.push(q) }
+  T(W.platte([W.rund(fa, 0.014), W.kreis(0.03, 36), W.eck(-0.03, 0.0, 0.03, 0.05), W.loch(W.kreis(0.017, 24, F.ort[0], -F.ort[2]))], 0.01, V).move(0, 0.08, 0).uv(0.16), "messing_hell", "federbruecke platte")
+  // die Räderbrücke: rechts, über Kleinboden-, Sekunden- und Steigrad
+  let ra = W.bogen(BR, -33.0, 28.0, 16)
+  for q in [[0.066, 0.1055], [0.066, -0.122]] { ra.push(q) }
+  T(W.platte([W.rund(ra, 0.016), W.kreis(0.026, 32, S.ort[0], -S.ort[2]), W.eck(S.ort[0], S.ort[2] - 0.012, 0.08, S.ort[2] + 0.02)], 0.01, V).move(0, 0.08, 0).uv(0.16), "messing_hell", "raederbruecke platte")
+  // feine Streifen, wie sie der Uhrmacher in die Brücken schleift: schmale, hellere Bänder, um das Loch herum
+  let streifen = fn(zeilen) {
+    let s = []
+    for z in zeilen { s.push(geom.box(0.0026, 0.0007, z[2] - z[1]).move(z[0], 0.09, (z[1] + z[2]) / 2)) }
+    return geom.merge(s)
+  }
+  let sf = []
+  for i in 0..15 {
+    let x = -0.152 + i * 0.0132
+    if math.abs(x - F.ort[0]) < 0.0195 { sf.push([x, 0.092, 0.137])
+      sf.push([x, 0.038, 0.044]) } else { sf.push([x, 0.038, 0.137]) }
+  }
+  T(streifen(sf), "messing_glanz", "federbruecke streifen")
+  let sr = []
+  for i in 0..8 { sr.push([0.077 + i * 0.0146, -0.098, 0.07]) }
+  T(streifen(sr), "messing_glanz", "raederbruecke streifen")
+  // die Steine (Rubine in goldenen Fassungen) über den Zapfen
+  let stein = fn(x, z, y, name) {
+    T(W.platte([W.kreis(0.0125, 20), W.kreis(0.0072, 16)], 0.0016).move(x, y, z), "gold", "steine ${name} fassung")
+    T(W.zylinder(0.0071, 0.0012, y, 16).move(x, 0, z), "rubin", "steine ${name} rubin")
+  }
+  for id in ["minutenrad", "kleinbodenrad", "sekundenrad", "steigrad"] { let r = W.finde(G, id)
+    stein(r.ort[0], r.ort[2], 0.0902, id) }
+  // der Kloben der Unruh: ein Arm vom Pfeiler links hinten zur Mitte der Unruh
+  let px = [-0.17, -0.11]
+  let kw = math.atan2(-(U.ort[2] - px[1]), U.ort[0] - px[0])
+  let kn = [-0.0125 * math.sin(kw), 0.0125 * math.cos(kw)]
+  let arm = [[px[0] - kn[0], -px[1] - kn[1]], [U.ort[0] - kn[0], -U.ort[2] - kn[1]], [U.ort[0] + kn[0], -U.ort[2] + kn[1]], [px[0] + kn[0], -px[1] + kn[1]]]
+  T(W.platte([W.kreis(0.024, 32, px[0], -px[1]), arm, W.kreis(0.02, 32, U.ort[0], -U.ort[2])], 0.009, V).move(0, 0.0935, 0).uv(0.16), "messing_hell", "unruhkloben arm")
+  // das Klötzchen, in dem die Spirale endet
+  T(W.zylinder(0.0035, 0.008, 0.086, 12).move(U.ort[0] - 0.031, 0, U.ort[2] + 0.0113), "stahl", "unruhkloben klotz")
+  T(W.zylinder(0.016, 0.014, 0.08, 20).move(px[0], 0, px[1]), "messing", "unruhkloben sockel")
+  stein(U.ort[0], U.ort[2], 0.1027, "unruh")
+  T(W.schraube(0.0125, 0.007, 0.02, 0.006, 70.0).move(px[0], 0.1025, px[1]), "stahl_blau", "klobenschraube")
+
+  // ---- die Schrauben der Brücken, gebläut
+  let i = 0
+  for s in [["schraube_1", 30.0], ["schraube_2", -15.0], ["schraube_3", 55.0]] {
+    for x in G.teile { if x.id == s[0] { T(W.schraube(0.0145, 0.008, 0.03, 0.007, s[1]).move(x.ort[0], 0.09, x.ort[2]), "stahl_blau", "${s[0]} kopf") } }
+    i += 1
+  }
+
+  // ---- der Rückdeckel: flach gewölbt, innen hohl, mit eingravierten Ringen und einem Monogrammschild
+  let de = geom.lathe([[0.0, 0.139], [0.08, 0.1385], [0.16, 0.1355], [0.21, 0.131], [0.238, 0.1255], [0.247, 0.1205], [0.236, 0.1205], [0.205, 0.1255], [0.15, 0.1295], [0.0, 0.1325]], 96, 40)
+  T(de, "silber", "deckel schale")
+  T(geom.merge(geom.lathe([[0.15, 0.1365], [0.1535, 0.1385], [0.157, 0.1362], [0.1535, 0.135]], 96, 40), geom.lathe([[0.066, 0.1388], [0.068, 0.1402], [0.07, 0.1388], [0.068, 0.138]], 64, 40)), "silber_dunkel", "deckel ringe")
+  return t
+}

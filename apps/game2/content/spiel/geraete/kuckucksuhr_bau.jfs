@@ -1,0 +1,224 @@
+// Die Kuckucksuhr auf der Werkbank (Spiel 2, Welle 5): ein Häuschen mit Schindeldach, geschnitztem Laub und Tannenzapfen an
+// Ketten; sie steht auf einem Gestell, damit Pendel und Gewichte frei hängen, mit dem Rücken zum Spieler.  Hinten offen: zwei
+// Pfeifen mit Blasebälgen aus Leder, dazwischen das schmale Werk (Kettenrad, Zwischenrad, Steigrad, Anker), darüber der Draht,
+// der den Vogel hebt.  Läuft sie, dreht sie sich um: das Türchen geht auf, der Kuckuck kommt heraus und ruft.
+// Maße und Zähne aus geraete.jfs.  Im Spiel bewegen sich für sich: das Türchen und der Vogel (Teile "tuerchen", "vogel").
+
+let W = import("uhrwerk.jfs")
+
+/// die Angel des Türchens [x, z] und seine Mitte; der Vogel kommt so weit heraus
+let TUER = {angel: [-0.032, -0.1085], y: 0.588, b: 0.064, h: 0.07}
+let HERAUS = 0.062
+
+fn regeln(p = "kuckucksuhr") {
+  for r in ["kettenrad", "zwischenrad", "steigrad", "anker", "pendel", "vogel", "draht", "balg_links", "balg_rechts"] {
+    model.allow("${p} ${r} *", "${p} ${r} *")
+    model.allow("${p} ${r} welle", "${p} werkplatten")
+  }
+  model.allow("${p} gehaeuse *", "${p} gehaeuse *")
+  model.allow("${p} werkplatten", ["${p} werkplatten", "${p} gehaeuse *"])
+  model.allow("${p} rueckwand *", "${p} rueckwand *")
+  // das Schnitzwerk ist angeleimt, die Schindeln liegen auf dem Dach, Blatt und Zeiger auf der Front
+  model.allow("${p} zier *", ["${p} zier *", "${p} gehaeuse *"])
+  model.allow("${p} blatt *", ["${p} blatt *", "${p} gehaeuse *"], 0.006)
+  // die Ketten gehen durch den Boden zum Kettenrad, die Zapfen hängen an ihnen
+  model.allow("${p} ketten *", ["${p} ketten *", "${p} gehaeuse *", "${p} kettenrad *"])
+  // die Schrauben gehen durch die Schellen der Pfeifen in die Seitenwand, das Pendel hängt vor der Front an der Ankerwelle
+  model.allow("${p} schraube_* *", ["${p} balg_* *", "${p} gehaeuse *"])
+  model.allow("${p} pendel *", ["${p} anker *", "${p} gehaeuse boden"])
+  model.allow("${p} anker welle", "${p} gehaeuse front")
+  // der Draht hakt im Arm des Vogels und im Hebel des Werks, das Türchen in seinen Angeln
+  model.allow("${p} draht *", ["${p} vogel *", "${p} werkplatten", "${p} hebel"])
+  model.allow("${p} hebel", ["${p} werkplatten", "${p} hebel"])
+  // die Wellen stehen aus den Platten heraus, die Welle des Ankers endet im Auge des Pendels, der Arm des Vogels vorn frei
+  model.exempt(["${p} * welle", "${p} vogel arm"], "free_end")
+  model.allow("${p} tuerchen *", ["${p} tuerchen *", "${p} gehaeuse *", "${p} zier *"])
+  model.allow("${p} vogel *", "${p} gehaeuse *", 0.004)
+}
+
+fn bauen(G, kaputt = true, schritt = 0.0) {
+  let w = W.werk(G, fn(p) { return [p[0], p[1]] })
+  let dz = W.drehzahlen(G, w)
+  let t = []
+  let T = fn(m, mt, name) { t.push({m: m, mat: mt, name: "kuckucksuhr ${name}"}) }
+  let B = fn(x0, y0, z0, x1, y1, z1, f = 0.002) { return geom.box(x1 - x0, y1 - y0, z1 - z0).bevel(f, 1).move((x0 + x1) / 2, y0, (z0 + z1) / 2).uv(0.4) }
+  let H = fn(x0, y0, z0, x1, y1, z1, f = 0.002) { return geom.box(y1 - y0, x1 - x0, z1 - z0).bevel(f, 1).uv(0.4).rotate_z(90).move(x1, (y0 + y1) / 2, (z0 + z1) / 2) }
+  let platte = fn(u, h, z, opt = {}) { return W.stehend(W.platte(u, h, opt)).move(0, 0, z) }
+  let setze = fn(m, r) { return W.stehend(m).rotate_z(dz[r.id] * schritt).move(r.ort[0], r.ort[1], 0) }
+
+  // ---- das Gestell: ein Fußbrett, zwei Wangen, die das Häuschen tragen
+  T(geom.merge(B(-0.235, 0.0, -0.14, 0.235, 0.022, 0.13, 0.004), H(-0.215, 0.02, -0.075, -0.193, 0.222, 0.075), H(0.193, 0.02, -0.075, 0.215, 0.222, 0.075)), "eiche_hell", "gehaeuse gestell")
+  T(geom.merge(B(-0.222, 0.214, -0.075, -0.165, 0.224, 0.075), B(0.165, 0.214, -0.075, 0.222, 0.224, 0.075)), "eiche_hell", "gehaeuse leisten")
+
+  // ---- das Häuschen: Seiten, Boden (mit Löchern für Ketten und Pendel), die Front mit Giebel und Türöffnung
+  T(geom.merge(H(-0.172, 0.222, -0.092, -0.157, 0.5, 0.095), H(0.157, 0.222, -0.092, 0.172, 0.5, 0.095)), "nussbaum", "gehaeuse seiten")
+  let bo = W.platte([W.rund(W.eck(-0.172, -0.094, 0.172, 0.095), 0.004), W.kreis(0.011, 16, -0.05, -0.012), W.kreis(0.011, 16, 0.05, -0.012), W.eck(-0.028, -0.032, 0.028, -0.008)], 0.014).move(0, 0.222, 0)
+  T(bo.uv(0.4), "nussbaum", "gehaeuse boden")
+  let haus = [[-0.175, 0.222], [0.175, 0.222], [0.175, 0.512], [0.0, 0.672], [-0.175, 0.512]]
+  T(platte([haus, [[-TUER.b / 2, TUER.y - TUER.h / 2], [TUER.b / 2, TUER.y - TUER.h / 2], [TUER.b / 2, TUER.y + TUER.h * 0.28], [0.0, TUER.y + TUER.h / 2], [-TUER.b / 2, TUER.y + TUER.h * 0.28]]], 0.014, -0.106, {bevel: 0.0015}).uv(0.4), "nussbaum", "gehaeuse front")
+  // der Boden des Giebels: darauf steht der Vogel; das obere Feld der Rückseite ist zu
+  T(B(-0.105, 0.546, -0.093, 0.105, 0.554, 0.03), "holz_hell", "gehaeuse giebelboden")
+  T(platte([[[-0.1, 0.581], [0.1, 0.581], [0.0, 0.6724]]], 0.01, 0.084).uv(0.4), "nussbaum", "gehaeuse giebelfeld")
+  // das Dach: zwei Flächen, je fünf Reihen Schindeln, ein Firstbrett
+  let fl = []
+  let sh = []
+  for s in [-1, 1] {
+    let wi = math.atan2(0.16, 0.175) * 180 / math.pi
+    let bahn = geom.box(0.262, 0.012, 0.235).uv(0.4)
+    fl.push(bahn.move(0.131, 0, 0).rotate_z(-wi).mirror(s > 0 ? "z" : "x").move(0, 0.674, -0.012))
+    for r in 0..6 {
+      for k in 0..8 {
+        let m = geom.box(0.052, 0.005, 0.0275).bevel(0.0012, 1).rotate_z(-3.5).move(0.034 + r * 0.0435, 0.0125, -0.1035 + k * 0.0293 + (r % 2) * 0.0015)
+        sh.push(m.rotate_z(-wi).mirror(s > 0 ? "z" : "x").move(0, 0.674, -0.012))
+      }
+    }
+  }
+  T(geom.merge(fl), "holz_dunkel", "gehaeuse dach")
+  T(geom.merge(sh), "holz_hell", "zier schindeln")
+  T(B(-0.011, 0.68, -0.132, 0.011, 0.698, 0.108, 0.003), "holz_dunkel", "zier first")
+
+  // ---- das Schnitzwerk der Front: Ranken und Blätter um das Blatt, ein Blatt auf dem First
+  let blatt = fn(l, grad, x, y, z) {
+    let k = cage.box(0.42 * l, l, 0.1 * l, 2, 4, 1).move(0, 0, 0)
+    k = k.soft_scale([0, l, 0], 0.55 * l, [0.25, 1, 0.6])
+    k = k.soft_scale([0, 0, 0], 0.4 * l, [0.35, 1, 0.8])
+    return k.mesh(2).rotate_z(grad).move(x, y, z)
+  }
+  let la = []
+  for e in [[0.06, 60, -0.1, 0.262], [0.07, 35, -0.118, 0.3], [0.07, 10, -0.128, 0.35], [0.065, -12, -0.125, 0.41], [0.06, -38, -0.105, 0.46], [0.05, 95, -0.07, 0.25], [0.05, 120, -0.03, 0.252]] {
+    la.push(blatt(e[0], e[1], e[2], e[3], -0.1095))
+    la.push(blatt(e[0], -e[1], -e[2], e[3], -0.1095))
+  }
+  for e in [[0.055, 130, -0.04, 0.702], [0.055, -130, 0.04, 0.702], [0.07, 55, -0.005, 0.69], [0.07, -55, 0.005, 0.69], [0.066, 0, 0.0, 0.692]] { la.push(blatt(e[0], e[1], e[2], e[3], -0.124)) }
+  T(geom.merge(la), "holz_mittel", "zier laub")
+  let be = []
+  for q in [[-0.072, 0.272], [0.072, 0.272], [-0.124, 0.39], [0.124, 0.39], [-0.1, 0.485], [0.1, 0.485]] { be.push(geom.sphere(0.0085, 14).move(q[0], q[1], -0.1105)) }
+  T(geom.merge(be), "rot", "zier beeren")
+
+  // ---- das Blatt: Holz, weiße Zahlen, weiße Zeiger auf halb vier
+  let vorn = fn(m) { return m.rotate_y(180).move(0, 0.37, -0.106) }
+  T(vorn(W.stehend(geom.lathe([[0.0, 0.0], [0.082, 0.0], [0.084, 0.004], [0.08, 0.009], [0.072, 0.008], [0.07, 0.0055], [0.0, 0.0055]], 56, 35))), "holz_dunkel", "blatt scheibe")
+  let zi = []
+  let zahlen = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
+  for i in 0..12 { let s = geom.text(zahlen[i], "DejaVu Serif Bold", 0.0125, 0.0012)
+    zi.push(s.m.move(-s.w / 2, 0.052, 0.005).rotate_z(-30 * i)) }
+  let z3 = fn(l, b, grad, z) { return geom.region([[[-b / 2, -0.012], [b / 2, -0.012], [b / 2, 0.7 * l], [b * 1.1, 0.74 * l], [0, l], [-b * 1.1, 0.74 * l], [-b / 2, 0.7 * l]]], 0.0015).rotate_z(-grad).move(0, 0, z) }
+  zi.push(z3(0.042, 0.006, 105.0, 0.0075))
+  zi.push(z3(0.062, 0.0045, 180.0, 0.0094))
+  zi.push(W.stehend(W.zylinder(0.005, 0.0075, 0.005, 16)))
+  T(vorn(geom.merge(zi)), "creme", "blatt zahlen")
+
+  // ---- das Türchen und der Vogel (im Spiel bewegt sich beides)
+  let hb = TUER.b / 2 - 0.001
+  let ht2 = TUER.h / 2 - 0.001
+  T(geom.merge(platte([[[-hb, -ht2], [hb, -ht2], [hb, TUER.h * 0.27], [0.0, ht2], [-hb, TUER.h * 0.27]]], 0.006, 0.0, {bevel: 0.001}).uv(0.2).move(0, TUER.y, -0.1065), W.zylinder(0.0025, 0.05, TUER.y - 0.03, 10).move(TUER.angel[0] + 0.001, 0, TUER.angel[1] + 0.0025)), "holz_dunkel", "tuerchen blatt")
+  T(geom.sphere(0.0038, 12).move(0.02, TUER.y - 0.006, -0.1095), "gold", "tuerchen knauf")
+  let vo = cage.box(0.024, 0.026, 0.052, 2, 2, 4)
+  vo = vo.soft_scale([0, 0.013, 0.03], 0.03, [0.45, 0.5, 1.0]).soft_move([0, 0.024, -0.026], 0.022, [0, 0.008, -0.002])
+  T(vo.mesh(2).move(0, 0.569, -0.045), "holz_hell", "vogel leib")
+  T(geom.merge(geom.sphere(0.0105, 18).move(0, 0.5865, -0.0715), geom.box(0.013, 0.004, 0.034).bevel(0.0012, 1).rotate_x(-14).move(0, 0.5775, -0.012)), "holz_hell", "vogel kopf")
+  T(geom.merge(geom.cone(0.004, 0.013, 10).rotate_x(-90).move(0, 0.5965, -0.0805), geom.cone(0.0034, 0.011, 10).rotate_x(-90).rotate_x(-14).move(0, 0.594, -0.08)), "gelb", "vogel schnabel")
+  T(geom.merge(geom.sphere(0.0019, 8).move(-0.0085, 0.599, -0.0765), geom.sphere(0.0019, 8).move(0.0085, 0.599, -0.0765)), "schwarz", "vogel augen")
+  T(geom.merge(geom.box(0.0055, 0.0042, 0.104).move(0, 0.556, 0.003), W.zylinder(0.0022, 0.016, 0.558, 10).move(0, 0, -0.045), geom.box(0.009, 0.014, 0.005).move(0, 0.5535, 0.0535)), "stahl", "vogel arm")
+
+  // ---- das Werk: zwei schmale Platten, drei Räder, der Anker, der Hebel für den Draht
+  let pl = []
+  for z in [0.0, 0.046] { pl.push(platte([W.rund([[-0.03, 0.236], [0.03, 0.236], [0.03, 0.492], [-0.03, 0.492]], 0.008)], 0.005, z, {bevel: 0.0008})) }
+  for q in [[-0.021, 0.2455], [0.021, 0.2455], [-0.021, 0.4825], [0.021, 0.4825]] { pl.push(W.stehend(W.zylinder(0.0045, 0.143, -0.094, 12)).move(q[0], q[1], 0)) }
+  T(geom.merge(pl), "messing_hell", "werkplatten")
+  let K = W.finde(G, "kettenrad")
+  T(setze(W.rad(K.z, K.m, 0.0045, w.kettenrad.rad, 5).move(0, K.ort[2], 0), K), "messing", "kettenrad rad")
+  T(setze(W.platte([W.kreis(0.031, 40), W.kreis(0.012, 20)], 0.003).move(0, 0.028, 0), K), "messing", "kettenrad scheibe")
+  T(setze(geom.merge(W.zylinder(0.0125, 0.0265, 0.0165, 20), W.zylinder(0.0045, 0.052, 0.001, 12), W.platte([W.kreis(0.031, 40), W.kreis(0.012, 20)], 0.003).move(0, 0.0385, 0)), K), "stahl", "kettenrad welle")
+  let Z = W.finde(G, "zwischenrad")
+  T(setze(W.rad(Z.z, Z.m, 0.0045, w.zwischenrad.rad, 4).move(0, Z.ort[2], 0), Z), "messing", "zwischenrad rad")
+  T(setze(W.trieb(Z.trieb, K.m, 0.0085, w.zwischenrad.trieb).move(0, K.ort[2] - 0.002, 0), Z), "stahl", "zwischenrad trieb")
+  T(setze(W.zylinder(0.0035, 0.052, 0.001, 12), Z), "stahl", "zwischenrad welle")
+  let S = W.finde(G, "steigrad")
+  T(setze(W.steigrad(S.z, 0.0285, 0.0035, 3.0, 4).move(0, S.ort[2], 0), S), "messing", "steigrad rad")
+  T(setze(W.trieb(S.trieb, Z.m, 0.0085, w.steigrad.trieb).move(0, Z.ort[2] - 0.002, 0), S), "stahl", "steigrad trieb")
+  T(setze(W.zylinder(0.0032, 0.052, 0.001, 12), S), "stahl", "steigrad welle")
+  let A = G.schwingt[1]
+  let an = [W.stehend(W.zylinder(0.0075, 0.0035, 0.0, 18))]
+  for s in [-1, 1] {
+    an.push(geom.box(0.031, 0.006, 0.0035).move(0.015, -0.003, 0.00175).rotate_z(s > 0 ? -22 : 202))
+    an.push(geom.box(0.0042, 0.013, 0.0035).move(s * 0.0285, -0.0235, 0.00175))
+  }
+  T(geom.merge(an).move(A.ort[0], A.ort[1], A.ort[2]), "stahl", "anker koerper")
+  // die Welle des Ankers geht nach vorn durch: an ihr hängt der Draht des Pendels durch den Boden
+  T(W.stehend(W.zylinder(0.0032, 0.0765, -0.0255, 12)).move(A.ort[0], A.ort[1], 0), "stahl", "anker welle")
+  let P = G.schwingt[0]
+  T(geom.merge(geom.box(0.0035, 0.4, 0.0022).move(0, -0.4, 0.0), W.stehend(W.zylinder(0.0065, 0.004, -0.002, 16))).move(P.ort[0], P.ort[1], P.ort[2]), "stahl", "pendel stange")
+  T(blatt(0.062, 180, 0.0, 0.1, P.ort[2] + 0.003), "holz_dunkel", "pendel blatt")
+  // der Hebel am Werk, der den Draht hebt
+  T(geom.merge(geom.box(0.034, 0.006, 0.004).move(0.013, 0.455, 0.0535), W.stehend(W.zylinder(0.0042, 0.008, 0.0505, 14)).move(0.028, 0.458, 0)), "stahl", "hebel")
+
+  // ---- die Ketten mit den Tannenzapfen
+  let ke = []
+  for x in [-0.05, 0.05] {
+    let oben = x < 0 ? 0.302 : 0.328
+    let n = int(math.floor((oben - 0.115) / 0.0068))
+    for i in 0..n { ke.push(geom.torus(0.0032, 0.0009, 10, 6).rotate_x(90).rotate_y(i % 2 == 0 ? 20 : 110).move(x, 0.1175 + i * 0.0068, 0.012)) }
+  }
+  T(geom.merge(ke), "messing", "ketten glieder")
+  let za = []
+  for x in [-0.05, 0.05] {
+    let k = [geom.lathe([[0.0, 0.0], [0.011, 0.008], [0.0165, 0.026], [0.014, 0.052], [0.006, 0.07], [0.0, 0.072]], 18, 40)]
+    for r in 0..7 { for i in 0..8 {
+      let y = 0.006 + r * 0.0088
+      let rr = 0.0168 * math.sin_deg(28 + r * 19.5)
+      k.push(geom.box(0.0085, 0.0075, 0.004).bevel(0.001, 1).rotate_x(24).move(0, y, rr).rotate_y(i * 45 + (r % 2) * 22.5))
+    } }
+    za.push(geom.merge(k).move(x, x < 0 ? 0.046 : 0.046, 0.012))
+  }
+  T(geom.merge(za), "eisen_matt", "ketten zapfen")
+
+  // ---- die Pfeifen mit ihren Blasebälgen, je mit einer Schelle an die Seitenwand geschraubt
+  for s in [["balg_links", -1, "schraube_1"], ["balg_rechts", 1, "schraube_2"]] {
+    let n = s[0]
+    let m = fn(q) { return s[1] < 0 ? q : q.mirror("x") }
+    // (gebaut wird die linke: die Pfeife außen an der Wand, der Balg oben auf ihr)
+    let pf = geom.merge(B(-0.155, 0.268, 0.004, -0.113, 0.448, 0.042), B(-0.1455, 0.432, 0.041, -0.1225, 0.4395, 0.0455, 0.001))
+    T(m(pf), "holz_hell", "${n} pfeife")
+    T(m(geom.box(0.022, 0.011, 0.003).move(-0.134, 0.4175, 0.0421)), "schwarz", "${n} mund")
+    T(m(geom.merge(geom.box(0.0465, 0.018, 0.0025).move(-0.13325, 0.354, 0.0432), geom.box(0.0025, 0.018, 0.041).move(-0.1105, 0.354, 0.0232))), "messing", "${n} schelle")
+    // der Balg: zwei Brettchen, dazwischen das Leder in drei Falten, oben leicht offen
+    T(m(geom.merge(B(-0.1555, 0.447, 0.0, -0.1085, 0.4525, 0.048, 0.001), B(-0.1555, 0.0, -0.024, -0.1085, 0.0055, 0.024, 0.001).rotate_x(16).move(0, 0.4855, 0.024))), "holz_hell", "${n} brettchen")
+    // (der Keil: hinten, an der Angel, 2,6 cm, vorn 4 cm hoch; jede Falte springt nach innen)
+    let falten = fn(reiss) {
+      let teile = []
+      for i in 0..3 {
+        let u0 = float(i) / 3
+        let u1 = float(i + 1) / 3
+        let y = fn(u, z) { return 0.452 + u * (0.0395 - 0.0069 * z / 0.0235) }
+        let um = (u0 + u1) / 2
+        let ring = fn(u, e) { return [vec(-0.1545 + e, y(u, -0.0235), 0.0005 + e), vec(-0.1095 - e, y(u, -0.0235), 0.0005 + e), vec(-0.1095 - e, y(u, 0.0235), 0.0475 - e), vec(-0.1545 + e, y(u, 0.0235), 0.0475 - e)] }
+        let r = [ring(u0, 0.0), ring(um, 0.0065), ring(u1, 0.0)]
+        teile.push(cage.loft(r, true, "ngon", "ngon").mesh(0))
+      }
+      return geom.merge(teile)
+    }
+    if n == "balg_rechts" {
+      T(m(falten(false)), "leder_hell", "${n} heil leder")
+      T(m(falten(true)), "leder", "${n} kaputt leder")
+      // der Riss: ein dunkler Spalt über die Falten nach hinten, ein Lappen hängt herab
+      T(m(geom.merge(geom.box(0.0045, 0.031, 0.003).rotate_z(14).move(-0.13, 0.455, 0.0475), geom.box(0.003, 0.02, 0.003).rotate_z(-30).move(-0.138, 0.468, 0.0472))), "schwarz", "${n} kaputt riss")
+      T(m(geom.box(0.014, 0.016, 0.0014).rotate_x(38).rotate_z(14).move(-0.1235, 0.46, 0.0465)), "leder_hell", "${n} kaputt lappen")
+    } else { T(m(falten(false)), "leder_hell", "${n} leder") }
+    for x in G.teile { if x.id == s[2] { T(W.stehend(W.schraube(0.008, 0.0055, 0.004, 0.004, 25.0)).move(x.ort[0], x.ort[1], 0.0455), "stahl_blau", "${s[2]} kopf") } }
+  }
+
+  // ---- der Draht zum Vogel: vom Hebel hinauf zum Arm, mit zwei Haken; verbogen macht er einen Bauch
+  let haken = [[0.028, 0.458, 0.0565], [0.028, 0.474, 0.0585], [0.021, 0.486, 0.0585]]
+  let gerade = [[0.028, 0.458, 0.0565], [0.028, 0.476, 0.0585], [0.0155, 0.492, 0.0585], [0.0, 0.508, 0.0585], [0.0, 0.5555, 0.0585], [0.0, 0.5605, 0.0535]]
+  T(geom.sweep(profile.circle(0.0016, 8), gerade, false, 60), "stahl", "draht heil stab")
+  let krumm = [[0.028, 0.458, 0.0565], [0.034, 0.474, 0.06], [0.041, 0.4895, 0.0665], [0.022, 0.498, 0.072], [-0.018, 0.5, 0.0705], [-0.026, 0.512, 0.0655], [-0.008, 0.5235, 0.0605], [0.0, 0.5405, 0.0585], [0.0, 0.5555, 0.0585], [0.0, 0.5605, 0.0535]]
+  T(geom.sweep(profile.circle(0.0016, 8), krumm, false, 60), "stahl", "draht kaputt stab")
+
+  // ---- die Rückwand: ein Brett mit Schalllöchern und einem Wirbel
+  let rw = [W.rund([[-0.17, 0.229], [0.17, 0.229], [0.17, 0.496], [0.112, 0.549], [-0.112, 0.549], [-0.17, 0.496]], 0.006)]
+  for x in [-0.12, 0.12] { for i in 0..4 { rw.push(W.kreis(0.008, 16, x, 0.39 + i * 0.024)) } }
+  T(platte(rw, 0.009, 0.0955, {bevel: 0.0015}).uv(0.4), "eiche_hell", "rueckwand brett")
+  T(W.stehend(geom.lathe([[0.0, 0.0], [0.007, 0.0], [0.005, 0.005], [0.009, 0.011], [0.0, 0.017]], 18, 40)).move(0.15, 0.44, 0.104), "gold", "rueckwand knopf")
+  return t
+}

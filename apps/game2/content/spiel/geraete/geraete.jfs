@@ -1,0 +1,162 @@
+// Die Geräte auf der Werkbank (Spiel 2, Welle 5): was das Spiel von ihnen wissen muss, und die Maße, nach denen ihre Modelle
+// gebaut werden, an einer Stelle.  Nur Daten wie orte.jfs: das Spiel liest die Datei selbst (game2_core, geraete.rs), die
+// Skripte der Modelle mit import("geraete.jfs").
+//
+// Ein Gerät hat einen eigenen Bezug: x nach rechts, y nach oben, z zum Spieler, der am Hocker sitzt; die Unterkante steht auf
+// y = 0.  Beim Arbeiten schaut die Kamera auf werk (nah Meter davor, werkhoch Grad von oben), wenn es läuft auf mitte (abstand,
+// hoch); dann steht es um zeigt Grad gedreht (Uhren zeigen ihr Blatt).  Ein Meter im Modell ist "mass" Meter auf der Werkbank: die Geräte liegen dort groß, damit man sieht, was man tut.
+//
+//   teile     was man anfasst, von außen nach innen.  werkzeug: 0 die Hand, 1 der Schraubenzieher, 2 die Pinzette, 3 die Zange,
+//             4 der Pinsel; ort: seine Mitte (dorthin zeigt man), r: so weit um sie trifft man es; ueber: diese Teile liegen
+//             darüber und müssen erst heraus; mit: es sitzt an diesem Teil und geht mit ihm; weg: wohin es herausgeht.  Im Modell heißen seine Stücke "GERÄT TEIL ..."
+//   raeder    was sich dreht, wenn es läuft: die Achse (ort, um), die Zähne z mit dem Modul m, der Trieb auf derselben Achse
+//             (trieb), in den das Rad "an" greift.  Die Drehzahlen rechnen Spiel und Modell aus den Zähnen; bezug: dieses Rad
+//             dreht sich um "grad" Grad je Schlag (takt Sekunden; stetig: je Sekunde)
+//   fehler    was kaputt sein kann (höchstens zwei zugleich, vom Samen gewählt): teil, art ("bruch", "verbogen", "abgenutzt":
+//             heraus und ein neues hinein; "fehlt": nur hinein; "schmutz": mit dem Pinsel), der Befund, das Ersatzteil mit
+//             seinen Zetteln (der erste passt; gezeigt werden sie gemischt)
+//
+// Im Modell zeigt ein Stück mit "heil" im Namen nur das heile Teil, eines mit "kaputt" nur das kaputte, eines mit "schmutz"
+// nur das schmutzige.
+
+let geraete = [
+  {
+    id: "taschenuhr", name: "Taschenuhr", platz: [0.0, 0.0], mass: 0.24, mitte: [0.0, 0.07, -0.01], abstand: 0.3, hoch: 60.0, werk: [0.0, 0.07, 0.0], nah: 0.235, werkhoch: 62.0, zeigt: 0.0,
+    klang: "uhr_klein", takt: 0.2, stetig: false, bezug: "steigrad", grad: 12.0,
+    teile: [
+      {id: "deckel", name: "Rückdeckel", werkzeug: 0, ort: [0.0, 0.13, 0.0], r: 0.22, ueber: [], weg: [0.0, 0.3, 0.12]},
+      {id: "schraube_1", name: "Schraube", werkzeug: 1, ort: [-0.195, 0.094, 0.002], r: 0.032, ueber: ["deckel"], weg: [0.0, 0.2, 0.0]},
+      {id: "schraube_2", name: "Schraube", werkzeug: 1, ort: [-0.02, 0.094, 0.16], r: 0.032, ueber: ["deckel"], weg: [0.0, 0.2, 0.0]},
+      {id: "schraube_3", name: "Schraube", werkzeug: 1, ort: [0.16, 0.094, 0.1], r: 0.032, ueber: ["deckel"], weg: [0.0, 0.2, 0.0]},
+      {id: "federbruecke", name: "Federhausbrücke", werkzeug: 2, ort: [-0.09, 0.088, 0.075], r: 0.1, ueber: ["deckel", "schraube_1", "schraube_2"], weg: [0.0, 0.22, 0.0]},
+      {id: "raederbruecke", name: "Räderbrücke", werkzeug: 2, ort: [0.125, 0.088, 0.0], r: 0.085, ueber: ["deckel", "schraube_3"], weg: [0.0, 0.22, 0.0]},
+      {id: "federhaus", name: "Federhaus", werkzeug: 2, ort: [-0.0804, 0.04, 0.0675], r: 0.085, ueber: ["deckel", "federbruecke"], weg: [0.0, 0.2, 0.0]},
+      {id: "kleinbodenrad", name: "Kleinbodenrad", werkzeug: 2, ort: [0.0902, 0.045, 0.0328], r: 0.07, ueber: ["deckel", "raederbruecke"], weg: [0.0, 0.2, 0.0]},
+      {id: "unruh", name: "Unruh", werkzeug: 2, ort: [-0.06, 0.083, -0.112], r: 0.07, ueber: ["deckel"], weg: [0.0, 0.2, 0.0]},
+    ],
+    raeder: [
+      {id: "federhaus", ort: [-0.0804, 0.03, 0.0675], um: [0, 1, 0], z: 60, m: 0.003, trieb: 0, an: ""},
+      {id: "minutenrad", ort: [0.0, 0.054, 0.0], um: [0, 1, 0], z: 54, m: 0.003, trieb: 10, an: "federhaus"},
+      {id: "kleinbodenrad", ort: [0.0902, 0.042, 0.0328], um: [0, 1, 0], z: 48, m: 0.003, trieb: 10, an: "minutenrad"},
+      {id: "sekundenrad", ort: [0.1053, 0.03, -0.0529], um: [0, 1, 0], z: 42, m: 0.003, trieb: 10, an: "kleinbodenrad"},
+      {id: "steigrad", ort: [0.0378, 0.066, -0.0919], um: [0, 1, 0], z: 15, m: 0.0, trieb: 10, an: "sekundenrad"},
+    ],
+    schwingt: [{id: "unruh", ort: [-0.06, 0.08, -0.112], um: [0, 1, 0], grad: 130.0}, {id: "anker", ort: [-0.012, 0.066, -0.1035], um: [0, 1, 0], grad: 7.0}],
+    fehler: [
+      {id: "feder", teil: "federhaus", art: "bruch", befund: "Die Zugfeder ist gebrochen.", ersatz: "Zugfeder", form: "Höhe {} mm, Länge {} mm",
+        zettel: [[1.6, 300], [1.4, 300], [1.6, 260], [1.8, 300]]},
+      {id: "rad", teil: "kleinbodenrad", art: "abgenutzt", befund: "Am Kleinbodenrad sind die Zähne abgenutzt.", ersatz: "Kleinbodenrad", form: "{} Zähne, {} mm",
+        zettel: [[48, 7.2], [46, 7.2], [48, 6.6], [50, 7.5]]},
+      {id: "schmutz", teil: "unruh", art: "schmutz", befund: "Öl und Staub kleben an der Unruh.", ersatz: "", form: "", zettel: []},
+      {id: "schraube", teil: "schraube_3", art: "fehlt", befund: "Der Räderbrücke fehlt eine Schraube.", ersatz: "Schraube", form: "Gewinde {} mm, {} mm lang",
+        zettel: [[0.9, 2.0], [0.8, 2.0], [0.9, 1.5], [1.0, 2.5]]},
+    ],
+  },
+  {
+    id: "kaminuhr", name: "Kaminuhr", platz: [1.2, 0.0], mass: 0.4, mitte: [0.0, 0.28, 0.0], abstand: 0.46, hoch: 12.0, werk: [0.0, 0.25, 0.07], nah: 0.27, werkhoch: 16.0, zeigt: 180.0,
+    klang: "uhr_mittel", takt: 0.4, stetig: false, bezug: "steigrad", grad: 6.0,
+    teile: [
+      {id: "rueckwand", name: "Rückwand", werkzeug: 0, ort: [0.0, 0.25, 0.116], r: 0.18, ueber: [], weg: [0.0, 0.05, 0.3]},
+      {id: "pendel", name: "Pendel", werkzeug: 0, ort: [0.0405, 0.2286, 0.094], r: 0.045, ueber: ["rueckwand"], weg: [0.0, 0.02, 0.2]},
+      {id: "schraube_1", name: "Schraube", werkzeug: 1, ort: [-0.135, 0.115, 0.079], r: 0.03, ueber: ["rueckwand"], weg: [0.0, 0.0, 0.2]},
+      {id: "schraube_2", name: "Schraube", werkzeug: 1, ort: [0.135, 0.385, 0.079], r: 0.03, ueber: ["rueckwand"], weg: [0.0, 0.0, 0.2]},
+      {id: "hammerschraube", name: "Schraube am Hammer", werkzeug: 1, ort: [-0.135, 0.25, 0.092], r: 0.028, mit: "platine", ueber: ["rueckwand"], weg: [0.0, 0.0, 0.2]},
+      {id: "platine", name: "Hintere Platine", werkzeug: 2, ort: [0.075, 0.165, 0.07], r: 0.1, ueber: ["rueckwand", "pendel", "schraube_1", "schraube_2"], weg: [0.0, 0.04, 0.25]},
+      {id: "federhaus", name: "Federhaus", werkzeug: 2, ort: [-0.061, 0.177, 0.016], r: 0.075, ueber: ["rueckwand", "platine"], weg: [0.0, 0.0, 0.2]},
+      {id: "zwischenrad", name: "Zwischenrad", werkzeug: 2, ort: [0.0724, 0.2763, 0.042], r: 0.055, ueber: ["rueckwand", "platine"], weg: [0.0, 0.0, 0.2]},
+      {id: "steigrad", name: "Steigrad", werkzeug: 2, ort: [0.0405, 0.3316, 0.054], r: 0.04, ueber: ["rueckwand", "platine"], weg: [0.0, 0.0, 0.2]},
+    ],
+    raeder: [
+      {id: "federhaus", ort: [-0.061, 0.177, 0.012], um: [0, 0, 1], z: 64, m: 0.0025, trieb: 0, an: ""},
+      {id: "minutenrad", ort: [0.0, 0.25, 0.026], um: [0, 0, 1], z: 60, m: 0.0022, trieb: 12, an: "federhaus"},
+      {id: "zwischenrad", ort: [0.0724, 0.2763, 0.04], um: [0, 0, 1], z: 48, m: 0.0022, trieb: 10, an: "minutenrad"},
+      {id: "steigrad", ort: [0.0405, 0.3316, 0.052], um: [0, 0, 1], z: 30, m: 0.0, trieb: 10, an: "zwischenrad"},
+    ],
+    schwingt: [{id: "pendel", ort: [0.0405, 0.3836, 0.09], um: [0, 0, 1], grad: 7.0}, {id: "anker", ort: [0.0405, 0.3836, 0.052], um: [0, 0, 1], grad: 5.0}],
+    fehler: [
+      {id: "rad", teil: "zwischenrad", art: "abgenutzt", befund: "Am Zwischenrad sind drei Zähne ausgebrochen.", ersatz: "Zwischenrad", form: "{} Zähne, {} mm",
+        zettel: [[48, 21.1], [46, 20.2], [48, 23.0], [50, 22.0]]},
+      {id: "schraube", teil: "hammerschraube", art: "fehlt", befund: "Dem Hammer fehlt seine Schraube: darum schlägt sie nicht.", ersatz: "Schraube", form: "Gewinde {} mm, {} mm lang",
+        zettel: [[2.0, 5.0], [1.6, 5.0], [2.0, 8.0], [2.5, 5.0]]},
+      {id: "schmutz", teil: "steigrad", art: "schmutz", befund: "Das Steigrad ist voll Staub und altem Öl.", ersatz: "", form: "", zettel: []},
+    ],
+  },
+  {
+    id: "kuckucksuhr", name: "Kuckucksuhr", platz: [2.4, 0.0], mass: 0.32, mitte: [0.0, 0.39, 0.0], abstand: 0.5, hoch: 8.0, werk: [0.0, 0.42, 0.05], nah: 0.27, werkhoch: 14.0, zeigt: 180.0,
+    klang: "uhr_mittel", takt: 0.35, stetig: false, bezug: "steigrad", grad: 6.0,
+    teile: [
+      {id: "rueckwand", name: "Rückwand", werkzeug: 0, ort: [0.0, 0.38, 0.106], r: 0.15, ueber: [], weg: [0.0, 0.05, 0.3]},
+      {id: "schraube_1", name: "Schraube", werkzeug: 1, ort: [-0.134, 0.363, 0.05], r: 0.026, ueber: ["rueckwand"], weg: [0.0, 0.0, 0.2]},
+      {id: "schraube_2", name: "Schraube", werkzeug: 1, ort: [0.134, 0.363, 0.05], r: 0.026, ueber: ["rueckwand"], weg: [0.0, 0.0, 0.2]},
+      {id: "balg_links", name: "Linker Blasebalg", werkzeug: 0, ort: [-0.133, 0.43, 0.045], r: 0.05, ueber: ["rueckwand", "schraube_1"], weg: [0.0, 0.03, 0.25]},
+      {id: "balg_rechts", name: "Rechter Blasebalg", werkzeug: 0, ort: [0.133, 0.43, 0.045], r: 0.05, ueber: ["rueckwand", "schraube_2"], weg: [0.0, 0.03, 0.25]},
+      {id: "draht", name: "Draht des Vogels", werkzeug: 3, ort: [0.006, 0.51, 0.06], r: 0.045, ueber: ["rueckwand"], weg: [0.0, 0.03, 0.22]},
+    ],
+    raeder: [
+      {id: "kettenrad", ort: [0.0, 0.315, 0.012], um: [0, 0, 1], z: 56, m: 0.0018, trieb: 0, an: ""},
+      {id: "zwischenrad", ort: [0.0, 0.3744, 0.022], um: [0, 0, 1], z: 50, m: 0.0016, trieb: 10, an: "kettenrad"},
+      {id: "steigrad", ort: [0.0, 0.4224, 0.032], um: [0, 0, 1], z: 30, m: 0.0, trieb: 10, an: "zwischenrad"},
+    ],
+    schwingt: [{id: "pendel", ort: [0.0, 0.4624, -0.02], um: [0, 0, 1], grad: 9.0}, {id: "anker", ort: [0.0, 0.4624, 0.032], um: [0, 0, 1], grad: 5.0}],
+    fehler: [
+      {id: "balg", teil: "balg_rechts", art: "bruch", befund: "Das Leder des rechten Blasebalgs ist gerissen: der Kuckuck ruft nur halb.", ersatz: "Blasebalg", form: "Pfeife {} mm, Balg {} mm",
+        zettel: [[96, 38], [96, 34], [104, 38], [90, 38]]},
+      {id: "draht", teil: "draht", art: "verbogen", befund: "Der Draht, der den Vogel hebt, ist verbogen.", ersatz: "Draht", form: "{} mm lang, {} mm stark",
+        zettel: [[62, 1.2], [58, 1.2], [62, 1.6], [66, 1.0]]},
+      {id: "schraube", teil: "schraube_1", art: "fehlt", befund: "Am linken Blasebalg fehlt eine Schraube: er klappert.", ersatz: "Schraube", form: "Gewinde {} mm, {} mm lang",
+        zettel: [[2.5, 12.0], [2.0, 12.0], [2.5, 8.0], [3.0, 14.0]]},
+    ],
+  },
+  {
+    id: "spieluhr", name: "Spieluhr", platz: [3.6, 0.0], mass: 0.4, mitte: [0.0, 0.12, 0.0], abstand: 0.44, hoch: 42.0, werk: [0.0, 0.08, 0.03], nah: 0.28, werkhoch: 56.0, zeigt: 0.0,
+    klang: "spieluhr", takt: 1.0, stetig: true, bezug: "walze", grad: 25.974,
+    teile: [
+      {id: "glasdeckel", name: "Glasdeckel", werkzeug: 0, ort: [0.0, 0.141, 0.0], r: 0.2, ueber: [], weg: [0.0, 0.25, 0.1]},
+      {id: "schraube_1", name: "Schraube", werkzeug: 1, ort: [-0.1, 0.098, 0.084], r: 0.028, ueber: ["glasdeckel"], weg: [0.0, 0.2, 0.0]},
+      {id: "schraube_2", name: "Schraube", werkzeug: 1, ort: [0.06, 0.098, 0.084], r: 0.028, ueber: ["glasdeckel"], weg: [0.0, 0.2, 0.0]},
+      {id: "kamm", name: "Kamm", werkzeug: 2, ort: [-0.02, 0.088, 0.055], r: 0.06, ueber: ["glasdeckel", "schraube_1", "schraube_2"], weg: [0.0, 0.2, 0.05]},
+      {id: "walze", name: "Walze", werkzeug: 0, ort: [-0.02, 0.1, -0.03], r: 0.05, ueber: ["glasdeckel", "kamm"], weg: [0.0, 0.22, 0.0]},
+      {id: "windfang", name: "Windfang", werkzeug: 2, ort: [0.139, 0.125, 0.066], r: 0.035, ueber: ["glasdeckel"], weg: [0.0, 0.2, 0.0]},
+    ],
+    raeder: [
+      {id: "walze", ort: [0.12, 0.085, -0.03], um: [1, 0, 0], z: 48, m: 0.002, trieb: 0, an: ""},
+      {id: "zwischenrad", ort: [0.136, 0.085, 0.028], um: [1, 0, 0], z: 32, m: 0.002, trieb: 10, an: "walze"},
+      {id: "windfang", ort: [0.139, 0.06, 0.066], um: [0, 1, 0], z: 0, m: 0.0, trieb: 4, an: "zwischenrad"},
+    ],
+    schwingt: [],
+    fehler: [
+      {id: "kamm", teil: "kamm", art: "bruch", befund: "Im Kamm sind zwei Zungen gebrochen: der Melodie fehlen Töne.", ersatz: "Kamm", form: "{} Zungen, {} mm",
+        zettel: [[36, 104], [36, 98], [34, 104], [40, 112]]},
+      {id: "schmutz", teil: "windfang", art: "schmutz", befund: "Der Windfang ist verharzt: die Spieluhr schleicht.", ersatz: "", form: "", zettel: []},
+      {id: "schraube", teil: "schraube_2", art: "fehlt", befund: "Dem Kamm fehlt eine Schraube: er schnarrt.", ersatz: "Schraube", form: "Gewinde {} mm, {} mm lang",
+        zettel: [[3.0, 9.0], [2.5, 9.0], [3.0, 6.0], [3.5, 9.0]]},
+    ],
+  },
+  {
+    id: "karussell", name: "Blechkarussell", platz: [4.8, 0.0], mass: 0.42, mitte: [0.0, 0.24, 0.0], abstand: 0.5, hoch: 14.0, werk: [-0.01, 0.08, 0.15], nah: 0.2, werkhoch: 12.0, zeigt: 0.0,
+    klang: "spielwerk", takt: 1.0, stetig: true, bezug: "welle", grad: 70.0,
+    teile: [
+      {id: "schraube_1", name: "Schraube", werkzeug: 1, ort: [-0.112, 0.1, 0.178], r: 0.026, ueber: [], weg: [0.0, 0.0, 0.2]},
+      {id: "schraube_2", name: "Schraube", werkzeug: 1, ort: [0.112, 0.1, 0.178], r: 0.026, ueber: [], weg: [0.0, 0.0, 0.2]},
+      {id: "blech", name: "Seitenblech", werkzeug: 0, ort: [0.0, 0.062, 0.172], r: 0.09, ueber: ["schraube_1", "schraube_2"], weg: [0.0, 0.03, 0.25]},
+      {id: "bruecke", name: "Brücke", werkzeug: 2, ort: [-0.03, 0.085, 0.15], r: 0.05, ueber: ["blech"], weg: [0.0, 0.02, 0.22]},
+      {id: "federhaus", name: "Federhaus", werkzeug: 2, ort: [-0.062, 0.06, 0.13], r: 0.04, ueber: ["blech", "bruecke"], weg: [0.0, 0.0, 0.22]},
+      {id: "zwischenrad", name: "Zwischenrad", werkzeug: 2, ort: [-0.0192, 0.0676, 0.135], r: 0.035, ueber: ["blech", "bruecke"], weg: [0.0, 0.0, 0.22]},
+    ],
+    raeder: [
+      {id: "federhaus", ort: [-0.062, 0.06, 0.13], um: [0, 0, 1], z: 48, m: 0.0015, trieb: 0, an: ""},
+      {id: "zwischenrad", ort: [-0.0192, 0.0676, 0.14], um: [0, 0, 1], z: 40, m: 0.0015, trieb: 10, an: "federhaus"},
+      {id: "welle", ort: [0.0, 0.0998, 0.12], um: [0, 0, 1], z: 16, m: 0.0015, trieb: 10, an: "zwischenrad"},
+      {id: "karussell", ort: [0.0, 0.1, 0.0], um: [0, 1, 0], z: 0, m: 0.0, trieb: 16, an: "welle"},
+    ],
+    schwingt: [],
+    fehler: [
+      {id: "feder", teil: "federhaus", art: "bruch", befund: "Die Feder des Karussells ist gebrochen.", ersatz: "Zugfeder", form: "Höhe {} mm, Länge {} mm",
+        zettel: [[5.0, 900], [4.0, 900], [5.0, 700], [6.0, 900]]},
+      {id: "rad", teil: "zwischenrad", art: "abgenutzt", befund: "Dem Zwischenrad fehlen Zähne: das Karussell ruckt.", ersatz: "Zwischenrad", form: "{} Zähne, {} mm",
+        zettel: [[40, 25], [38, 25], [40, 22], [42, 26]]},
+      {id: "schraube", teil: "schraube_2", art: "fehlt", befund: "Am Seitenblech fehlt eine Schraube: es scheppert.", ersatz: "Schraube", form: "Gewinde {} mm, {} mm lang",
+        zettel: [[2.0, 4.0], [1.6, 4.0], [2.0, 7.0], [2.5, 4.0]]},
+    ],
+  },
+]

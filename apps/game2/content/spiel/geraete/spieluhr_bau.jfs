@@ -1,0 +1,152 @@
+// Die Spieluhr auf der Werkbank (Spiel 2, Welle 5): ein Kästchen aus Nussbaum mit eingelegtem Deckel, er steht offen.  Unter
+// einem Glasdeckel das Werk auf seiner Grundplatte: links das Federhaus, quer die Walze mit ihren Stiften, davor der Kamm aus
+// Stahl mit 36 Zungen, rechts das Zwischenrad und der Windfang, den eine Schnecke dreht.  Maße und Zähne aus geraete.jfs.
+
+let W = import("uhrwerk.jfs")
+
+fn regeln(p = "spieluhr") {
+  for r in ["walze", "zwischenrad", "windfang", "kamm"] { model.allow("${p} ${r} *", "${p} ${r} *") }
+  model.allow("${p} gehaeuse *", "${p} gehaeuse *")
+  model.allow("${p} lager *", ["${p} lager *", "${p} grundplatte", "${p} gehaeuse *"])
+  // die Wellen in ihren Böcken, das Federhaus auf der Welle der Walze, die Schnecke im Zwischenrad (sie greift in seine Zähne)
+  model.allow(["${p} walze *", "${p} zwischenrad *", "${p} windfang *"], ["${p} lager *", "${p} federhaus *"])
+  model.allow("${p} federhaus *", ["${p} federhaus *", "${p} lager *"])
+  model.allow(["${p} windfang schnecke", "${p} windfang schmutz *"], "${p} zwischenrad rad", 0.006)
+  // der Kamm liegt auf seinem Sockel, die Schrauben gehen durch ihn hinein; die Zungen reichen bis an die Stifte der Walze
+  model.allow("${p} schraube_* *", ["${p} kamm *", "${p} sockel"])
+  model.allow("${p} walze stifte", "${p} kamm *", 0.003)
+  model.allow("${p} sockel", "${p} grundplatte")
+  model.allow("${p} glasdeckel *", "${p} glasdeckel *")
+  // die Wellen stehen aus ihren Böcken heraus
+  model.exempt("${p} * welle", "free_end")
+}
+
+fn bauen(G, kaputt = true, schritt = 0.0) {
+  let w = W.werk(G, fn(p) { return [-p[1], -p[2]] })
+  let dz = W.drehzahlen(G, w)
+  let t = []
+  let T = fn(m, mt, name) { t.push({m: m, mat: mt, name: "spieluhr ${name}"}) }
+  let B = fn(x0, y0, z0, x1, y1, z1, f = 0.002) { return geom.box(x1 - x0, y1 - y0, z1 - z0).bevel(f, 1).move((x0 + x1) / 2, y0, (z0 + z1) / 2).uv(0.4) }
+  // ein Rad mit der Achse nach x, gedreht, auf seinem Platz
+  let setze = fn(m, r) { return W.quer(m).rotate_x(dz[r.id] * schritt).move(0, r.ort[1], r.ort[2]) }
+
+  // ---- der Kasten: Boden, vier Wände, vorn ein Schild; der Deckel offen, mit Band und Einlage
+  T(geom.merge(B(-0.25, 0.006, -0.15, 0.25, 0.02, 0.15), B(-0.25, 0.018, 0.132, 0.25, 0.148, 0.15), B(-0.25, 0.018, -0.15, 0.25, 0.148, -0.132), B(-0.25, 0.018, -0.134, -0.232, 0.148, 0.134), B(0.232, 0.018, -0.134, 0.25, 0.148, 0.134)), "nussbaum", "gehaeuse kasten")
+  let fu = []
+  for x in [-0.235, 0.235] { for z in [-0.135, 0.135] { fu.push(W.zylinder(0.013, 0.007, 0.0, 20).move(x, 0, z)) } }
+  T(geom.merge(fu), "schwarz", "gehaeuse fuesse")
+  let offen = fn(m) { return m.rotate_x(-104).move(0, 0.15, -0.147) }
+  T(offen(B(-0.25, 0.0, 0.0, 0.25, 0.016, 0.3)), "nussbaum", "gehaeuse deckel")
+  // (innen im Deckel: ein Bild aus Papier, gerahmt; außen eine Raute aus Messing)
+  T(offen(geom.box(0.4, 0.0012, 0.21).move(0, -0.0009, 0.15).uv(0.2)), "papier", "gehaeuse deckelbild")
+  let no = []
+  for z in [0.105, 0.117, 0.129, 0.141, 0.153] { no.push(geom.box(0.3, 0.0006, 0.0011).move(0, -0.0014, z + 0.02)) }
+  for q in [[-0.12, 0.128], [-0.09, 0.14], [-0.06, 0.152], [-0.03, 0.146], [0.0, 0.134], [0.03, 0.146], [0.06, 0.158], [0.1, 0.134]] {
+    no.push(geom.cylinder(0.0048, 0.0006, 14).scale(1.25, 1, 0.85).move(q[0], -0.0014, q[1] + 0.02))
+    no.push(geom.box(0.0011, 0.0006, 0.03).move(q[0] + 0.0052, -0.0014, q[1] + 0.005))
+  }
+  T(offen(geom.merge(no)), "schwarz", "gehaeuse noten")
+  T(geom.merge(W.quer(W.zylinder(0.0045, 0.05, 0.0, 14)).move(-0.17, 0.1515, -0.1505), W.quer(W.zylinder(0.0045, 0.05, 0.0, 14)).move(0.12, 0.1515, -0.1505)), "messing", "gehaeuse scharniere")
+  T(geom.region([W.rund([[-0.05, 0.0], [0.0, -0.02], [0.05, 0.0], [0.0, 0.02]], 0.006), W.kreis(0.0045, 16)], 0.0022).move(0, 0.08, 0.1495), "gold", "gehaeuse schild")
+
+  // ---- die Grundplatte, der Sockel des Kamms, die Lagerböcke
+  T(platteb(-0.215, -0.115, 0.215, 0.118, 0.0125, 0.0195), "eisen_matt", "grundplatte")
+  T(B(-0.14, 0.031, 0.03, 0.1, 0.0805, 0.105, 0.003), "eisen_matt", "sockel")
+  let lager = []
+  for x in [-0.152, 0.113, 0.1505] {
+    let hoch = x > 0.14 ? [0.028] : [-0.03]
+    for z in hoch { lager.push(geom.box(0.0055, 0.068, 0.034).bevel(0.0015, 1).move(x, 0.031, z))
+      lager.push(W.quer(W.zylinder(0.0125, 0.0055, -0.00275, 20)).move(x, 0.085, z)) }
+  }
+  // der Bock des Windfangs: ein Winkel, oben eine Brücke mit dem Lager der Schnecke
+  lager.push(geom.box(0.034, 0.0045, 0.018).bevel(0.001, 1).move(0.15, 0.105, 0.0695))
+  lager.push(geom.box(0.006, 0.076, 0.018).bevel(0.001, 1).move(0.164, 0.0315, 0.0695))
+  lager.push(geom.box(0.034, 0.005, 0.018).move(0.15, 0.0545, 0.0695))
+  T(geom.merge(lager), "messing_hell", "lager boecke")
+
+  // ---- das Federhaus links, mit dem Sperrrad und dem Schlüssel
+  let F = W.finde(G, "walze")
+  let fy = F.ort[1]
+  let fz = F.ort[2]
+  T(W.quer(geom.lathe([[0.0, 0.0], [0.045, 0.0], [0.047, 0.002], [0.047, 0.034], [0.045, 0.036], [0.0, 0.036]], 56, 35)).move(-0.205, fy, fz), "messing", "federhaus trommel")
+  T(W.quer(W.platte([W.zahnkranz(34, 0.0022, 0.0)], 0.003)).move(-0.209, fy, fz), "stahl", "federhaus sperrrad")
+  T(geom.merge(geom.box(0.0026, 0.03, 0.007).rotate_x(38).move(-0.2075, fy + 0.016, fz + 0.031), W.quer(W.zylinder(0.0045, 0.005, -0.0025, 14)).move(-0.2075, fy + 0.038, fz + 0.048)), "stahl", "federhaus klinke")
+  T(W.quer(W.zylinder(0.0065, 0.054, 0.0, 14)).move(-0.203, fy, fz), "stahl", "federhaus welle")
+
+  // ---- die Walze: Messing mit Reifen, 700 Stifte sitzen nach der Melodie (hier ein Muster), ihr Rad, die Welle
+  T(setze(geom.merge(W.zylinder(0.034, 0.252, -0.145, 64), W.zylinder(0.0355, 0.0035, -0.1485, 64), W.zylinder(0.0355, 0.0035, 0.107, 64)), F), "messing", "walze trommel")
+  let st = []
+  for i in 0..230 {
+    let spur = (i * 17) % 36
+    let grad = i * 360.0 / 230 + 11.0 * ((i * 7) % 3)
+    st.push(geom.box(0.0038, 0.0013, 0.0013).move(0.0348, -0.128 + spur * 0.0063, 0).rotate_y(grad))
+  }
+  T(setze(geom.merge(st), F), "stahl", "walze stifte")
+  T(setze(W.rad(F.z, F.m, 0.007, w.walze.rad, 5).move(0, F.ort[0], 0), F), "messing", "walze rad")
+  T(setze(W.zylinder(0.0048, 0.29, -0.16, 14), F), "stahl", "walze welle")
+
+  // ---- das Zwischenrad mit seinem Trieb, die Schnecke mit den Flügeln
+  let Z = W.finde(G, "zwischenrad")
+  T(setze(W.rad(Z.z, Z.m, 0.006, w.zwischenrad.rad, 4).move(0, Z.ort[0], 0), Z), "messing", "zwischenrad rad")
+  T(setze(W.trieb(Z.trieb, F.m, 0.011, w.zwischenrad.trieb).move(0, F.ort[0] - 0.002, 0), Z), "stahl", "zwischenrad trieb")
+  T(setze(W.zylinder(0.0038, 0.04, 0.1165, 14), Z), "stahl", "zwischenrad welle")
+  let V = W.finde(G, "windfang")
+  let vo = fn(m) { return m.rotate_y(dz.windfang * schritt).move(V.ort[0], 0, V.ort[2]) }
+  let gang = []
+  for i in 0..49 { let q = W.auf(0.0062, i * 30.0)
+    gang.push([q[0], 0.066 + i * 0.00079, -q[1]]) }
+  T(vo(geom.merge(W.zylinder(0.0046, 0.0475, 0.0615, 16), geom.sweep(profile.circle(0.0015, 8), gang, false, 60))), "stahl", "windfang schnecke")
+  T(vo(geom.merge(W.zylinder(0.003, 0.0815, 0.0565, 12), W.zylinder(0.0065, 0.0075, 0.1255, 16))), "stahl", "windfang welle")
+  let fluegel = []
+  for s in [0, 180] { fluegel.push(geom.box(0.024, 0.0155, 0.0012).rotate_x(12).move(0.0155, 0.1212, 0).rotate_y(s)) }
+  T(vo(geom.merge(fluegel)), "messing_glanz", "windfang fluegel")
+  // der Schmutz: Harz und Flusen an Schnecke und Flügeln
+  let sm = []
+  for i in 0..16 { let q = W.auf(0.0063, i * 67.0)
+    sm.push(geom.sphere(0.0022 + 0.0012 * ((i * 5) % 4) / 4, 8).move(q[0], 0.0665 + i * 0.0022, -q[1])) }
+  for i in 0..8 { let q = W.auf(0.008 + 0.0022 * i, (i % 2) * 180.0)
+    sm.push(geom.sphere(0.0023, 8).move(q[0], 0.1225 + 0.0013 * i, 0.0)) }
+  T(vo(geom.merge(sm)), "schmutz", "windfang schmutz harz")
+
+  // ---- der Kamm: die Platte mit zwei Löchern, 36 Zungen, nach links länger
+  let zungen = fn(fehlt) {
+    let u = [[-0.136, -0.102], [0.096, -0.102], [0.096, -0.052]]
+    let k = 36
+    for i in 0..k {
+      let x1 = 0.096 - i * 0.232 / k
+      let x0 = x1 - 0.232 / k * 0.74
+      // (die Spitze der Zunge kurz vor den Stiften)
+      let spitze = -0.0085
+      for f in fehlt { if f == i { spitze = -0.0395 } }
+      // (der Einschnitt: bei den tiefen Tönen links tiefer)
+      let grund = -0.05 - 0.0115 * i / k
+      u.push([x1, grund])
+      u.push([x1, spitze])
+      u.push([x0, spitze])
+      u.push([x0, grund])
+    }
+    u.push([-0.136, -0.063])
+    let loecher = []
+    for x in G.teile { if x.id == "schraube_1" || x.id == "schraube_2" { loecher.push(W.kreis(0.007, 18, x.ort[0], -x.ort[2])) } }
+    return W.platte([u] + loecher, 0.0036)
+  }
+  let ky = 0.0805
+  T(zungen([]).move(0, ky, 0), "stahl", "kamm heil stahl")
+  T(zungen([11, 12]).move(0, ky, 0), "stahl", "kamm kaputt stahl")
+  T(geom.merge(geom.box(0.232, 0.0075, 0.02).bevel(0.0015, 1).move(-0.02, ky + 0.0034, 0.093), geom.box(0.232, 0.005, 0.0135).bevel(0.0012, 1).move(-0.02, ky + 0.0034, 0.068)), "messing_hell", "kamm leiste")
+
+  // ---- die Schrauben des Kamms: sie sitzen zwischen den beiden Leisten
+  for s in [["schraube_1", 15.0], ["schraube_2", -40.0]] {
+    for x in G.teile { if x.id == s[0] { T(W.schraube(0.0105, 0.007, 0.026, 0.0052, s[1]).move(x.ort[0], ky + 0.0036, x.ort[2]), "stahl_blau", "${s[0]} kopf") } }
+  }
+
+  // ---- der Glasdeckel: eine Scheibe im Messingrahmen auf der Kante des Kastens
+  let gr = W.platte([W.rund(W.eck(-0.231, -0.131, 0.231, 0.131), 0.004), W.eck(-0.213, -0.113, 0.213, 0.113)], 0.0055).move(0, 0.1395, 0)
+  T(gr, "messing", "glasdeckel rahmen")
+  T(geom.box(0.428, 0.0025, 0.228).move(0, 0.141, 0), "glas", "glasdeckel scheibe")
+  T(geom.lathe([[0.0, 0.0], [0.0065, 0.0], [0.0048, 0.005], [0.0085, 0.011], [0.0, 0.016]], 18, 40).move(0.0, 0.145, 0.122), "gold", "glasdeckel knopf")
+  return t
+}
+
+/// eine Platte zwischen zwei Orten, ihre Ecken gerundet
+fn platteb(x0, z0, x1, z1, h, y) { return W.platte([W.rund(W.eck(x0, z0, x1, z1), 0.012)], h, {bevel: 0.0015}).move(0, y, 0) }
