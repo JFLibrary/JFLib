@@ -44,6 +44,7 @@ Vom Nutzer am 05.12.2026:
 | S32 | (12.12.2026, nach der zweiten Vorrunde) Die **Detailstufen der Stadt bleiben an**, auch wenn sie auf der RTX 2070 SUPER keine Zeit bringen. Vor Welle 5 behebt eine kleine Runde ihre zwei Schwächen: Flächen, die in einer Stufe verschwinden (der Sockel in 50 bis 60 m), und das teure Überblenden. |
 | S33 | (15.12.2026, nach der Runde der Detailstufen) **Vor Welle 5 wird das Backen der Stadt schneller**: nur geänderte Zellen werden neu gebacken, mehrere zugleich, und das laufende Spiel tauscht eine neu gebackene Zelle ohne Neustart aus. Die gebackenen Bytes bleiben dabei dieselben. |
 | S34 | (15.12.2026, vor Welle 5, Teil 2) **Der Umriss der Geschichte** in sechs Kapiteln, wie unter [Geschichte](#die-geschichte-in-kapiteln-s34) beschrieben; zwei bis drei Stunden Spielzeit; keine Musik, nur die Klänge der Stadt. |
+| S35 | (15.12.2026, nach dem ersten Spielen der ganzen Stadt) Die Stadt wird **erst beim Start eines Spiels geladen**, hinter einem Ladebildschirm; die Figur **springt**. Speicher und GPU-Last sind für dieses Bild viel zu hoch: **Das Laden und Zeichnen der Welt wird grundlegend neu gebaut**, nicht nachgebessert, zusammen mit einem ruhigen Bild (kein Flimmern) und Straßen, deren Pflaster der Richtung der Straße folgt. Diese Grundlagenrunde kommt vor Teil 2 von Welle 5. |
 
 ## Inhalt
 
@@ -2568,3 +2569,33 @@ der ganzen Stadt, die eigenen Tests der Teile); ohne es ist ein Spiel Bit für B
 stehen je mit einer Zeile in `apps/game2/content/modelle.txt`; `welt.py` backt sie neben die Stadt, das Spiel liest sie mit
 `Welt::modell`. Die Bausteine sind bis zu den Agenten leer; `game2 --sums` ist unverändert (`nachbau=006df978590d9e47`,
 `welt=c882b89c23aef972 values=2649`), `game2 --check` im Viertel 1902 von 1902.
+
+## Rückmeldung nach dem ersten Spielen (15.12.2026)
+
+Der Nutzer ist durch die ganze Stadt gelaufen und gefahren. Seine zehn Punkte, was dahinter steckt und wo sie stehen (Zweig
+`claude/g2-leben`):
+
+| Nr. | Befund | Ursache | Stand |
+| --- | --- | --- | --- |
+| 1 | Man fällt durch den Markt | Seit b743b8757 baut das Spiel die Kollision einer Zelle an der Ladentür auf einem Thread, merkte sich aber nur eine; in der ganzen Stadt reichen zwei Zellen an die Tür (-3,0 und -3,-1), und eine bekam nie ihren Boden. Das Viertel der Tests hat diese zweite nicht | **behoben**; `--test boden` lädt die Stadt wie das Fenster, zu drei Zeitpunkten begonnen |
+| 2 | 3 GB RAM, bis 80 % GPU | 22 Zellen im Umkreis von 260 m liegen in vollem Detail im Speicher (Platz für 28 der größten: 2,4 GB Ecken und Indizes), alle 361 Texturen der Stadt sind vorgehalten (505 MB), die Bildrate ist nicht begrenzt; 9,1 GB zugesagter Speicher im Messlauf | Grundlagenrunde |
+| 3 | Flimmern, schwarze Ringe, die mitwandern | Das Überblenden der Detailstufen mit einem Punktmuster (ein Ring je Stufe um die Kamera), dazu nur FXAA: Drähte, Sprossen und Dachkanten zerfallen in Pixel, Texturen ohne anisotrope Filterung. Die Kamera selbst ist ruhig (0,000 mm beim Stehen und Gehen) | gemessen (`game2 --ruhe DIR`), Grundlagenrunde |
+| 4 | Licht geht durch die Lampenschirme | Punktlichter in alle Richtungen | **behoben**: ein Kegel bis zum Rand des Schirms, dazu schwach, was der Boden zurückwirft |
+| 5 | Pflaster nicht in Richtung der Straße | Alle Böden sind auf die Achsen der Welt gelegt | Grundlagenrunde (die Stadt wird dafür neu gebacken) |
+| 6 | Das Auto kippt, Lenken bremst zu stark | Nicht die Kurve, sondern Bordsteine: 8 cm Federweg übrig, der Schwerpunkt 77 cm hoch. Und voller Einschlag bei jedem Tempo: die Vorderräder stellten sich quer | **behoben**: 25 cm Federweg, Schwerpunkt 52 cm, Einschlag nach Tempo (`--test auto`) |
+| 7 | Ladebildschirm, zu früh gestartet fällt man | wie 1 | **gebaut** (neues Spiel, Spiel laden) |
+| 8 | Die Sicht soll der Maus folgen | S20 hat das Einfangen des Zeigers ausgeschlossen | eine Frage an den Nutzer |
+| 9 | Die Welt lädt schon im Menü | das Bild hinter dem Menü | **behoben**: das Menü lädt nichts |
+| 10 | Springen | fehlte | **gebaut**: Leertaste, 55 cm hoch, eine eigene Pose (Prüfung der Bewegung ohne Befund) |
+
+**Zahlen**: vom Klick bis zum Spielen 35 s in der ganzen Stadt, während drei andere Läufe bauten (`--test boden`, offscreen mit GPU;
+auf der freien Maschine nicht gemessen). Das Auto: ein Bordstein von 15 cm mit 29 km/h unter 20 und 45 Grad legte es vorher auf die
+Seite (90 und 75 Grad), jetzt neigt es sich bis 12 Grad; volle Lenkung mit Gas bei 58 km/h vorher auf 36 km/h bei 88 Grad Drehung in
+6 s, jetzt 44 km/h bei 110 Grad. `game2 --sums` ist dadurch neu (das Standardspiel fährt): `nachbau=f20f4499a36535d3`,
+`welt=2e6d556bba808174 values=2674`, in der Stadt `welt=67b1399e351573f7`. `game2 --check` im Viertel 1958 von 1958, die acht Skripte
+unter Windows grün; Linux und ein echtes Fenster nicht geprüft.
+
+**Die Grundlagenrunde** (S35, vor Teil 2): die Welt in zwei Ringen, nah mit vollem Detail in kleineren Stücken, fern je Zelle ein
+gemeinsames einfaches Netz mit einer Textur; Texturen und Geometrie nur für das, was in Reichweite ist; eine Bildrate mit Grenze;
+zeitliche Kantenglättung und anisotrope Filterung statt Punktmuster; die Böden entlang ihrer Straße. Ziele zum Messen: unter 1,5 GB
+RAM, unter 3 GB GPU-Speicher, unter 40 % GPU bei 60 Bildern/s in 1080p auf der RTX 2070 SUPER, Laden unter 10 s.

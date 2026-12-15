@@ -4,6 +4,8 @@
 //               never lies deeper than the ground plate
 //   stehen      the figure set down every 3 m where it has room: after a second it stands within 40 cm of where it was set (it
 //               fell through a floor that rays from above still hit)
+//   ladeschirm  the loading screen's way with a GPU offscreen: from nothing until Szene::geladen says the game may begin; its bar
+//               never goes back, and it ends by itself
 //   fenster     the same world as the window loads it (on threads, the menu's picture first): begun while nothing is in yet,
 //               while some cells are, when all are: once the game may tick, every cell around the figure has its collision, and
 //               in the end every one that is shown
@@ -90,6 +92,13 @@ pub fn run(c: &mut Ctx) {
     if let Err(e) = fenster(c, &welt) {
         c.check(false, || e);
     }
+    if let Err(e) = ladeschirm(c, &welt) {
+        if e.contains("GPU") || e.contains("adapter") || e.contains("Vulkan") {
+            c.note(&format!("ohne GPU kein Ladebildschirm: {e}"));
+        } else {
+            c.check(false, || e);
+        }
+    }
 }
 
 fn fenster(c: &mut Ctx, welt: &Arc<crate::welt::Welt>) -> Result<(), String> {
@@ -131,5 +140,37 @@ fn fenster(c: &mut Ctx, welt: &Arc<crate::welt::Welt>) -> Result<(), String> {
         c.check(fehlt.is_empty(), || format!("{name}: am Ende fehlt den Zellen {fehlt:?} die Kollision"));
         c.note(&format!("{name}: {} Zellen nach {:.1} s", lebt(&sz).len(), (plat::time_us() - t0) as f64 / 1e6));
     }
+    Ok(())
+}
+
+fn ladeschirm(c: &mut Ctx, welt: &Arc<crate::welt::Welt>) -> Result<(), String> {
+    let orte = Arc::new(Orte::eingebaut()?);
+    let inhalt = Arc::new(Inhalt::eingebaut()?);
+    let innen = crate::welt::Innen::aus(&welt.werkstatt, &orte)?;
+    let fokus = orte.start.ort;
+    let dev = crate::bilder::device()?;
+    let mut off = crate::bilder::Off::new(&dev, 320, 180).map_err(|e| format!("GPU: {e}"))?;
+    let mut sz = Szene::mit_laden(Some(welt.clone()), orte.clone(), None, game::Loading::Background)?;
+    let t0 = plat::time_us();
+    sz.attach_to(&dev).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
+    let t1 = plat::time_us();
+    let mut s = Spiel::neu(orte, inhalt, &innen.nutz);
+    let mut zk = Zellkoerper::neu();
+    crate::app::beginnen(&mut sz, &mut zk, &mut s.sim);
+    sz.spielt = true;
+    let (mut p, mut zurueck, mut bilder) = (0.0f64, 0u32, 0u32);
+    while !sz.geladen(fokus) && plat::time_us() - t0 < 240_000_000 {
+        sz.schnell(true);
+        let ev = sz.streamen(fokus);
+        crate::app::ereignisse(&ev, &mut sz, &mut zk, &mut s.sim);
+        off.frame(&dev, &mut sz, false).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
+        let q = sz.fortschritt(fokus);
+        zurueck += (q + 1e-9 < p) as u32;
+        p = q;
+        bilder += 1;
+    }
+    c.note(&format!("der Ladebildschirm: {:.1} s für das Gerät, {:.1} s im Ganzen, {bilder} Bilder, {} Zellen, der Balken bei {:.0} %", (t1 - t0) as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6, sz.stats.cells, p * 100.0));
+    c.check(sz.geladen(fokus), || format!("nach {:.0} s noch nicht geladen: {} Zellen gezeigt, {} warten", (plat::time_us() - t0) as f64 / 1e6, sz.stats.cells, sz.stats.waiting));
+    c.check(zurueck == 0 && p > 0.95, || format!("der Balken ging {zurueck} mal zurück und endet bei {:.0} %", p * 100.0));
     Ok(())
 }

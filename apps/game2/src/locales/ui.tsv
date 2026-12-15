@@ -15,8 +15,9 @@ Geladen.	Loaded.
 Kein Spielstand.	No saved game.
 Der Spielstand lässt sich nicht lesen.	The saved game cannot be read.
 Die Stadt wird geladen …	Loading the town …
+Gerbersheim wird geladen …	Loading Gerbersheim …
 Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)	No baked world: the replica of boxes (python apps/game2/tools/welt.py)
-W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause	W A S D walk, Shift run, arrows or the right mouse button: camera, E use, Esc pause
+W A S D gehen, Umschalt laufen, Leertaste springen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause	W A S D walk, Shift run, Space jump, arrows or the right mouse button: camera, E use, Esc pause
 Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen	In the car: W throttle, S brake and reverse, A D steer, Space handbrake, E get out
 Weiter	Go on
 {} km/h	{} km/h

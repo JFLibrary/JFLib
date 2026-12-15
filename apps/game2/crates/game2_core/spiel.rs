@@ -57,7 +57,8 @@ pub fn figur_params() -> CharacterParams {
         stop_speed: 1.0,
         air_control: 0.1,
         gravity: 9.81,
-        jump_height: 0.4,
+        // (2026-12-15: onto a low wall, a crate, the fountain's step; two thirds of a second in the air)
+        jump_height: 0.55,
         step_height: 0.32,
         max_slope_deg: 40.0,
         skin: 0.005,
@@ -88,7 +89,31 @@ pub const AUTO_HOCH: f64 = 0.97;
 pub const RAD_RADIUS: f64 = 0.43;
 pub const RAD_SPUR: f64 = 0.69;
 pub const RAD_ACHSE: f64 = 1.45;
-pub const RAD_NABE: f64 = -0.46;
+/// the hub at the bump stop.  (2026-12-15, the user: the car tips over) 25 cm of travel on softer springs instead of 15 cm,
+/// the car as high as before at rest: at a kerb of 15 cm the old springs had 8 cm left, hit their stop and threw a side up
+pub const RAD_NABE: f64 = -0.388;
+pub const RAD_WEG: f64 = 0.25;
+pub const FEDER: f64 = 30_000.0;
+/// the centre of mass below the chassis' middle: 52 cm above the ground (77 before: it lay over after a kerb at 30 km/h), the
+/// inertia about the length (kg m²: the body over axles 1.38 m apart)
+pub const AUTO_SCHWERPUNKT: f64 = -0.45;
+pub const AUTO_ROLLEN: f64 = 600.0;
+/// the tyres' grip on cobbles, and what is left of it sliding (solid rubber on stone gives way before the car tips)
+pub const REIFEN: [f64; 2] = [0.8, 0.85];
+/// the steering at speed: no more lock than a turn at this many m/s² takes, and the tyres' own slip on top (rad).  At full lock
+/// at 50 km/h the front wheels stood across and ploughed: the car lost 22 of 58 km/h in a turn it did not make tighter
+pub const KURVE: f64 = 4.2;
+pub const KURVE_SCHLUPF: f64 = 0.07;
+/// how fast the keys turn the front wheels in and back (full locks per second)
+pub const EINLENKEN: f64 = 2.8;
+pub const ZURUECKLENKEN: f64 = 4.5;
+
+/// the share of full lock the car takes at a speed (m/s): all of it at walking pace, less the faster it goes (KURVE)
+pub fn einschlag(tempo: f64) -> f64 {
+    let voll = VehicleParams::default().max_steer;
+    let v2 = tempo * tempo;
+    ((atan2(2.0 * RAD_ACHSE * KURVE, v2) + KURVE_SCHLUPF) / voll).min(1.0)
+}
 
 /// what the player does in one tick
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -113,6 +138,8 @@ pub struct Eingabe {
     pub weiter: bool,
     /// the car's handbrake
     pub bremse: bool,
+    /// jump (on foot; a press, not the key held)
+    pub springen: bool,
 }
 
 /// on foot or in the car
@@ -206,6 +233,8 @@ pub struct Spiel {
     pub sim: Simulation,
     pub ctl: CharacterController,
     pub figur: CharacterState,
+    /// ticks the figure has been in the air (0 on the ground; the picture's, the sound's)
+    pub luft: u32,
     /// the figure's yaw (where its body faces)
     pub gier: f64,
     /// yaw, pitch, the arm's wanted length (the wheel), the pivot as target (kamera.rs)
@@ -281,6 +310,10 @@ pub fn auto_params() -> VehicleParams {
     for (x, z, vorn) in [(-RAD_SPUR, -RAD_ACHSE, true), (RAD_SPUR, -RAD_ACHSE, true), (-RAD_SPUR, RAD_ACHSE, false), (RAD_SPUR, RAD_ACHSE, false)] {
         let mut w = WheelParams::at(Vec3::new(x, RAD_NABE, z));
         w.radius = RAD_RADIUS;
+        w.travel = RAD_WEG;
+        w.stiffness = FEDER;
+        w.tyre.friction = REIFEN[0];
+        w.tyre.slide = REIFEN[1];
         if vorn {
             w.steer = 1.0;
         } else {
@@ -295,7 +328,7 @@ pub fn auto_params() -> VehicleParams {
 
 fn chassis(iso: Iso) -> RigidBody {
     RigidBody::dynamic(Shape::cuboid(AUTO_HALB), iso)
-        .with_mass(MassProps::new(1200.0, Vec3::new(0.0, -0.2, 0.0), Mat3::diagonal(Vec3::new(1845.0, 2020.0, 337.0))))
+        .with_mass(MassProps::new(1200.0, Vec3::new(0.0, AUTO_SCHWERPUNKT, 0.0), Mat3::diagonal(Vec3::new(1845.0, 2020.0, AUTO_ROLLEN))))
         .with_layers(EBENE_AUTO, EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO)
 }
 
@@ -370,6 +403,7 @@ impl Spiel {
             sim,
             ctl: CharacterController::new(figur_params()),
             figur: CharacterState::new(s.ort),
+            luft: 0,
             gier: s.gier,
             kamera,
             kamera_abstand: kamera::ARM,
@@ -576,10 +610,11 @@ impl Spiel {
 
     fn gehen(&mut self, e: &Eingabe) {
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
-        let input = CharacterInput { wish, run: e.laufen, jump: false, crouch: false };
+        let input = CharacterInput { wish, run: e.laufen, jump: e.springen && self.luft == 0, crouch: false };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO);
         let (st, _ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
         self.figur = st;
+        self.luft = if st.grounded { 0 } else { self.luft + 1 };
         // the body turns towards where it walks (not when it barely moves)
         let v = self.figur.velocity;
         if v.x * v.x + v.z * v.z > 0.04 {
@@ -593,7 +628,12 @@ impl Spiel {
     fn fahren(&mut self, e: &Eingabe) {
         let speed = self.auto_tempo();
         let rpm = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.rpm());
-        let mut ein = VehicleInput { throttle: 0.0, brake: 0.0, steer: clamp(-e.seite, -1.0, 1.0), gear: self.wagen.gang, handbrake: if e.bremse { 1.0 } else { 0.0 } };
+        // the front wheels follow the keys at a driver's pace, back faster than in, and no farther than the speed allows
+        let ziel = clamp(-e.seite, -1.0, 1.0) * einschlag(speed);
+        let jetzt = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
+        let tempo = if ziel * jetzt < 0.0 || ziel.abs() < jetzt.abs() { ZURUECKLENKEN } else { EINLENKEN };
+        let steer = jetzt + clamp(ziel - jetzt, -tempo * DT, tempo * DT);
+        let mut ein = VehicleInput { throttle: 0.0, brake: 0.0, steer, gear: self.wagen.gang, handbrake: if e.bremse { 1.0 } else { 0.0 } };
         if e.vor > 0.0 {
             if self.wagen.gang < 1 {
                 if speed > -0.5 { self.wagen.gang = 1 } else { ein.brake = e.vor }

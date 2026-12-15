@@ -40,7 +40,7 @@ use game_render3d::cells::CellScene;
 use game_render3d::{skin_bones, SkinnedFigure, SkinnedPart};
 use gpu::{ColorAttachment, CommandEncoder, Device, GpuError, Level, SubmitId};
 use physics::{Iso, Quat, Simulation, Vec3};
-use render3d::{Antialias, AutoExposure, Grade, Instance, InstanceId, Light, Lut, Material, MaterialDesc, MaterialId, MeshData, Quality, Renderer, RendererDesc, Scene, Shadows, SkyLight,
+use render3d::{Antialias, AutoExposure, Grade, Instance, InstanceId, Light, LightKind, Lut, Material, MaterialDesc, MaterialId, MeshData, Quality, Renderer, RendererDesc, Scene, Shadows, SkyLight,
                Sun, TextureData, TextureRef, Tonemap, Transform};
 
 use crate::frisch::{Beobachter, TuerBau};
@@ -79,7 +79,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--ruhe") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -140,6 +140,15 @@ pub fn stufen_faktor() -> f32 {
 pub fn freigeben() -> bool {
     !crate::flag("--behalten")
 }
+
+/// (2026-12-15) the cone of a workshop lamp's light (rad from straight down): full up to the first, nothing beyond the second
+/// (the shade's rim), and what its white inside throws back down
+const LAMPE_INNEN: f32 = 0.80;
+const LAMPE_AUSSEN: f32 = 1.13;
+const LAMPE_SCHIRM: f32 = 1.5;
+/// the light that comes back from below: how far under the bulb it sits, its share of the lamp's
+const LAMPE_TIEFER: f64 = 0.9;
+const LAMPE_BODEN: f32 = 0.28;
 
 /// the time of day
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -809,6 +818,38 @@ impl Szene {
         self.gpu.as_ref().and_then(|g| g.cells.as_ref()).map_or((0, 0, 0), |c| c.held())
     }
 
+    /// (2026-12-15) the loading screen is up: cells, textures and meshes come as fast as they can, whatever a frame takes;
+    /// false: within the budgets of a frame again
+    pub fn schnell(&mut self, an: bool) {
+        if let Some(st) = &mut self.streamer {
+            let p = *st.params();
+            let d = StreamParams::default();
+            let (n, zeigen, dreiecke) = if an { (64, 64, u64::MAX) } else { (d.requests_per_update, d.shows_per_update, d.show_triangles) };
+            st.set_params(StreamParams { requests_per_update: n, shows_per_update: zeigen, show_triangles: dreiecke, ..p });
+        }
+        if let (true, Some(c)) = (self.budget, self.gpu.as_mut().and_then(|g| g.cells.as_mut())) {
+            c.set_bytes_per_update(if an { 64 * TEXTUR_BUDGET } else { TEXTUR_BUDGET });
+            c.set_mesh_bytes_per_update(if an { 48 * MESH_BUDGET } else { MESH_BUDGET });
+        }
+    }
+
+    /// (2026-12-15) how much of what is wanted around the focus is there: 0 .. 1 (half of it read, half of it in the picture)
+    pub fn fortschritt(&self, fokus: Vec3) -> f64 {
+        let (Some(st), Some(w)) = (self.streamer.as_ref(), self.welt.as_ref()) else { return 1.0 };
+        let soll = st.grid().cells_within(fokus, st.params().load_radius).iter().filter(|&&id| w.pack.cell(id).is_some()).count().max(1) as f64;
+        let da = st.live().len() as f64;
+        if self.sofort() {
+            return (da / soll).min(1.0);
+        }
+        (0.5 * da / soll + 0.5 * self.stats.cells as f64 / soll).min(1.0)
+    }
+
+    /// (2026-12-15) the game may begin: the cells around the focus have their collision and, where a GPU draws, everything in
+    /// reach is in the picture (a script's run draws only for its shots: there the collision is enough)
+    pub fn geladen(&self, fokus: Vec3) -> bool {
+        self.bereit(fokus, 200.0) && (self.sofort() || self.streamer.is_none() || self.alles_da(fokus))
+    }
+
     /// is everything around the focus shown (the replica always is), ((S33) and in the game's collision)
     pub fn bereit(&self, fokus: Vec3, r: f64) -> bool {
         self.streamer.as_ref().is_none_or(|s| s.ready_around(fokus, r) && self.tuer_fehlt.iter().all(|&id| s.grid().distance(id, fokus) > r))
@@ -983,9 +1024,21 @@ impl Szene {
             let id = s.add(Instance { mesh: inst.mesh, material: inst.material, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?;
             auto.push(AutoTeil { inst: id, rad, lenkrad, lokal, skala });
         }
-        // the lamps of the workshop
+        // the lamps of the workshop.  ((2026-12-15, the user: the light goes through their shades) down out of the shade, a cone
+        // from the bulb to its rim (20 cm wide, 9 cm under the bulb: 65 degrees), the part the enamel throws back added;
+        // render3d's lights know no shadow)
         if let Some(innen) = &self.innen {
-            let lights: Vec<Light> = innen.lampen.iter().map(|p| Light::point((*p - Vec3::new(0.0, 0.06, 0.0)).to_array(), w.licht_farbe, w.licht_staerke, Some(w.licht_reichweite))).collect();
+            let unten = [0.0, -1.0, 0.0];
+            let lights: Vec<Light> = innen
+                .lampen
+                .iter()
+                .flat_map(|p| {
+                    let kegel = Light { kind: LightKind::Spot { inner: LAMPE_INNEN, outer: LAMPE_AUSSEN }, direction: unten, ..Light::point((*p - Vec3::new(0.0, 0.02, 0.0)).to_array(), w.licht_farbe, w.licht_staerke * LAMPE_SCHIRM, Some(w.licht_reichweite)) };
+                    // (what the lit floor throws back into the room: a weak light below the lamp)
+                    let boden = Light::point((*p - Vec3::new(0.0, LAMPE_TIEFER, 0.0)).to_array(), w.licht_farbe, w.licht_staerke * LAMPE_BODEN, Some(w.licht_reichweite));
+                    [kegel, boden]
+                })
+                .collect();
             s.set_lights(&lights).map_err(|x| e("Licht", x))?;
         }
         // (wave 5) the town's life
@@ -1194,6 +1247,13 @@ impl Szene {
     }
 
     /// render3d's scene (measurements, the tests)
+    /// the light and the picture's settings once more with the next frame (ruhe.rs changes them)
+    pub fn neu_einstellen(&mut self) {
+        if let Some(g) = &mut self.gpu {
+            g.zeit = None;
+        }
+    }
+
     pub fn scene_mut(&mut self) -> Option<&mut Scene> {
         self.gpu.as_mut().map(|g| &mut g.s)
     }

@@ -61,6 +61,8 @@ pub struct GangDaten {
     pub ablaeufe: Vec<Ablauf>,
     /// the speed at which each of CLIPS plays alone
     pub tempo: [f64; 3],
+    /// (2026-12-15) the pose in the air (clips.sprung, its one key)
+    pub sprung: Option<Schluessel>,
     /// the sole points at rest: (bone, point in the figure's frame)
     pub sohle: Vec<(String, Vec3)>,
 }
@@ -73,13 +75,8 @@ impl GangDaten {
     pub fn lesen(src: &str) -> Result<GangDaten, String> {
         let d = Daten::lesen(src).map_err(|e| format!("gang.jfs: {e}"))?;
         let clips = d.get("clips").and_then(|v| v.felder()).ok_or("gang.jfs: clips fehlt")?;
-        let mut ablaeufe = Vec::new();
-        for name in CLIPS {
-            let c = clips.iter().find(|(k, _)| k == name).map(|(_, v)| v).ok_or_else(|| format!("gang.jfs: der Clip {name} fehlt"))?;
-            let dauer = c.get("dauer").and_then(|v| v.zahl()).ok_or_else(|| format!("gang.jfs: {name}.dauer fehlt"))?;
-            if !(dauer > 0.0) {
-                return Err(format!("gang.jfs: {name}: dauer {dauer}"));
-            }
+        // a clip's keys
+        let schluessel = |c: &crate::daten::Wert, name: &str, dauer: f64| -> Result<Vec<Schluessel>, String> {
             let mut keys = Vec::new();
             for k in c.get("keys").and_then(|v| v.liste()).ok_or_else(|| format!("gang.jfs: {name}.keys fehlt"))? {
                 let t = k.get("t").and_then(|v| v.zahl()).ok_or_else(|| format!("gang.jfs: {name}: ein Schlüssel ohne t"))?;
@@ -93,6 +90,20 @@ impl GangDaten {
                 }
                 keys.push(Schluessel { t, knochen });
             }
+            Ok(keys)
+        };
+        let sprung = match clips.iter().find(|(k, _)| k == "sprung") {
+            Some((_, c)) => schluessel(c, "sprung", 1.0)?.into_iter().next(),
+            None => None,
+        };
+        let mut ablaeufe = Vec::new();
+        for name in CLIPS {
+            let c = clips.iter().find(|(k, _)| k == name).map(|(_, v)| v).ok_or_else(|| format!("gang.jfs: der Clip {name} fehlt"))?;
+            let dauer = c.get("dauer").and_then(|v| v.zahl()).ok_or_else(|| format!("gang.jfs: {name}.dauer fehlt"))?;
+            if !(dauer > 0.0) {
+                return Err(format!("gang.jfs: {name}: dauer {dauer}"));
+            }
+            let keys = schluessel(c, name, dauer)?;
             if keys.is_empty() || keys[0].t != 0.0 {
                 return Err(format!("gang.jfs: {name}: der erste Schlüssel liegt bei 0"));
             }
@@ -114,7 +125,7 @@ impl GangDaten {
             let bone = if k.starts_with("spitze") { format!("toe{seite}") } else { format!("foot{seite}") };
             sohle.push((bone, Vec3::new(p[0], p[1], p[2])));
         }
-        Ok(GangDaten { ablaeufe, tempo, sohle })
+        Ok(GangDaten { ablaeufe, tempo, sprung, sohle })
     }
 }
 
@@ -125,6 +136,8 @@ pub struct Gang {
     pub tempo: [f64; 3],
     /// metres per round of walking and running
     pub schritt: [f64; 2],
+    /// (2026-12-15) the turns of the bones in the air (the others as at rest)
+    sprung: Vec<(usize, Quat)>,
     /// sole points: bone, point in the bone's frame at rest (the point minus the bone's head)
     sohle: Vec<(usize, Vec3)>,
     /// bones of the file the skeleton lacks
@@ -183,7 +196,8 @@ impl Gang {
                 sohle.push((i, *p - heads[i]));
             }
         }
-        let mut g = Gang { clips, tempo: d.tempo, schritt: [1.0, 1.0], sohle, fehlt };
+        let sprung = d.sprung.iter().flat_map(|k| &k.knochen).filter_map(|(b, e)| sk.find(b).map(|i| (i, euler(*e)))).collect();
+        let mut g = Gang { clips, tempo: d.tempo, schritt: [1.0, 1.0], sprung, sohle, fehlt };
         for k in 0..2 {
             g.schritt[k] = match d.ablaeufe[k + 1].schritt {
                 Some(s) => s,
@@ -228,11 +242,13 @@ pub struct Gangwerk {
     pub zeit: f64,
     /// the speed it plays at (m/s), eased towards the figure's
     pub tempo: f64,
+    /// (2026-12-15) 0 on the ground .. 1 in the air
+    pub luft: f64,
 }
 
 impl Default for Gangwerk {
     fn default() -> Self {
-        Gangwerk { phase: 0.0, zeit: 0.0, tempo: 0.0 }
+        Gangwerk { phase: 0.0, zeit: 0.0, tempo: 0.0, luft: 0.0 }
     }
 }
 
@@ -250,6 +266,11 @@ impl Gangwerk {
         if self.zeit >= g.clips[0].duration() {
             self.zeit -= g.clips[0].duration();
         }
+    }
+
+    /// (2026-12-15) in the air or not: into the jump's pose in a tenth of a second, out of it a little faster
+    pub fn fliegt(&mut self, oben: bool, dt: f64) {
+        self.luft = if oben { (self.luft + dt * 9.0).min(1.0) } else { (self.luft - dt * 12.0).max(0.0) };
     }
 
     /// the weights of standing, walking and running at the playback speed
@@ -292,6 +313,17 @@ impl Gangwerk {
                 anim::blend::blend(&tmp[1], &tmp[0], f, out);
                 acc += wi;
             }
+        }
+        if self.luft > 0.0 && !g.sprung.is_empty() {
+            let boden = -g.tiefste(sk, out);
+            tmp[0].copy_from(&sk.rest_pose());
+            for &(b, q) in &g.sprung {
+                tmp[0].local[b].rot = q;
+            }
+            tmp[1].copy_from(out);
+            anim::blend::blend(&tmp[1], &tmp[0], self.luft, out);
+            // (in the air nothing carries: the feet are drawn up under the body, which stays at its height)
+            return boden * (1.0 - self.luft);
         }
         -g.tiefste(sk, out)
     }

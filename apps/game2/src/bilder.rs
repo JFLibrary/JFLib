@@ -164,6 +164,10 @@ impl Studio {
     }
 
     /// `n` frames of the picture now (the exposure settles), the last one read back
+    pub fn bild_lesen(&mut self, n: u32) -> Result<Vec<u8>, String> {
+        self.schuss(n)
+    }
+
     fn schuss(&mut self, n: u32) -> Result<Vec<u8>, String> {
         for _ in 0..n {
             self.off.frame(&self.dev, &mut self.sz, false).map_err(|e| format!("{e}"))?;

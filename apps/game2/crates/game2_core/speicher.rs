@@ -227,6 +227,7 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     s.takt = g.takt;
     s.modus = g.modus;
     s.figur = g.figur;
+    s.luft = 0;
     s.gier = g.gier;
     s.kamera.yaw = g.kamera[0];
     s.kamera.pitch = g.kamera[1];

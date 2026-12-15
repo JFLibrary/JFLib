@@ -24,6 +24,7 @@
 //   game2 --ao-voll                (with --bilder, --bench) the ambient occlusion at full resolution as until S19
 //   game2 --bench --bench-teil stadt  (before wave 5) walking, driving and flying along the tram line through the town
 //   game2 --bench --bench-teil stufen [--bench-bilder DIR]  (S31) the walk with and without the levels of detail
+//   game2 --ruhe DIR               (2026-12-15) how calm the picture is while one walks (src/ruhe.rs)
 //   game2 --behalten               (S31) the CPU's copies of the cells' meshes and textures stay (as until S31)
 //   game2 --stufen-faktor K        (S31) the levels' bias (Scene::set_lod_bias; 1: a pixel's error)
 //   game2 --stufen-band B          (S31) the levels' cross-fade band (0.15; 0: they switch at once)
@@ -45,7 +46,9 @@ mod bilder;
 mod frisch;
 mod klang;
 mod messung;
+mod ruhe;
 mod szene;
+mod t_auto;
 mod t_boden;
 mod t_daten;
 mod t_grenzen;
@@ -121,7 +124,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -150,6 +153,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "reparatur" => t_reparatur::run(&mut c),
             "klang" => t_klang::run(&mut c),
             "boden" => t_boden::run(&mut c),
+            "auto" => t_auto::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -176,6 +180,10 @@ fn run() -> i32 {
     // ((before wave 5, S33) a picture, a real bake, the picture after the swap)
     if let Some(dir) = arg("--tausch-bilder") {
         return t_tausch::bilder(&dir);
+    }
+    // ((2026-12-15) how calm the picture is while one walks)
+    if let Some(dir) = arg("--ruhe") {
+        return ruhe::run(&dir);
     }
     if flag("--bench") {
         return messung::bench();
