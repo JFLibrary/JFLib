@@ -25,10 +25,14 @@
 //                       &cell) for each of Streamer::take_swapped(): the old cell stays in the scene until the new one's
 //                       textures, levels and meshes are up, then one takes the other's place in one update
 //
+//   (GAME2 foundation round, S35) near cells and far stand-ins (horizon.rs): cs.set_hold(true): a cell whose textures and meshes are up
+//                       waits for let_in before it goes into the scene (complete() lists those); cs.set_out(id, k, true, ..): one
+//                       instance of a shown cell out of the scene and back, its mesh stays up
+//
 // A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
 // pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -39,7 +43,7 @@ use game::cells::{Cell, CellEvent, CellId, Origin, Streamer};
 use game::worldstate::{WorldChange, WorldState, renumbered};
 use gpu::{GpuError, Result};
 use render3d::ktx2::Ktx2;
-use render3d::{Instance, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, Mip, Renderer, Sampling, Scene, TexelFormat, TextureId, TextureRef,
+use render3d::{Instance, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, MeshViews, Mip, Renderer, Sampling, Scene, TexelFormat, TextureId, TextureRef,
                Transform, Wrap};
 
 /// textures put up per update unless set (CellScene::set_textures_per_update): 33 textures and a cell of 86 000 triangles in
@@ -273,6 +277,13 @@ struct CellSlot {
     copy: Option<Handle<CellMeshCopy>>,
     /// (S31) release_meshes freed the streamer's copy of its meshes
     released: bool,
+    /// (GAME2 foundation round, S35) everything of it is up, it waits for let_in (set_hold)
+    complete: bool,
+    /// (S35) what each instance is, with set_out; those out of the scene
+    placed: Vec<Instance>,
+    out: BTreeSet<u32>,
+    /// the number of its going into the scene (placing)
+    placing: u64,
 }
 
 /// what a CellScene holds now and did in its last update
@@ -337,6 +348,11 @@ pub struct CellScene {
     copies: Option<Assets<CellMeshCopy>>,
     /// (S31) a texture's file goes once it is up (set_free_uploaded)
     free_uploaded: bool,
+    /// (GAME2 foundation round, S35) cells wait for let_in once they are complete; those that may come
+    hold: bool,
+    allowed: BTreeSet<CellId>,
+    /// (S35) cells that went into the scene so far
+    placings: u64,
     loading: Loading,
     last: CellSceneStats,
 }
@@ -373,6 +389,9 @@ impl CellScene {
             lods: None,
             copies: None,
             free_uploaded: false,
+            hold: false,
+            allowed: BTreeSet::new(),
+            placings: 0,
             loading,
             last: CellSceneStats::default(),
         }
@@ -385,6 +404,67 @@ impl CellScene {
     /// half of 4.3 GB
     pub fn set_free_uploaded(&mut self, on: bool) {
         self.free_uploaded = on;
+    }
+
+    /// (GAME2 foundation round, S35) true: a cell that is not in the scene yet waits, once its textures and meshes are up, until let_in
+    /// names it (a game that shows something else in its place picks the moment: horizon.rs); false, the default: it goes into the
+    /// scene with the update that has all of it up.  A cell that takes an old one's place (swap) never waits
+    pub fn set_hold(&mut self, on: bool) {
+        self.hold = on;
+    }
+
+    /// (S35) the cells that wait for let_in, everything of them up
+    pub fn complete(&self) -> Vec<CellId> {
+        self.cells.iter().filter(|(_, c)| c.complete && !c.shown).map(|(&id, _)| id).collect()
+    }
+
+    /// (S35) a cell may go into the scene: with the next update, or the one that has all of it up
+    pub fn let_in(&mut self, id: CellId) {
+        self.allowed.insert(id);
+    }
+
+    /// (S35) instance `k` (in the order of the cell's file) of a shown cell out of the scene (`out`) or back in; its mesh and
+    /// material stay on the renderer.  instances() keeps the id of one that is out: it is not in the scene until it is back, and has
+    /// another id then.  -> whether something changed
+    pub fn set_out(&mut self, id: CellId, k: u32, out: bool, s: &mut Scene) -> Result<bool> {
+        let Some(c) = self.cells.get_mut(&id).filter(|c| c.shown) else { return Ok(false) };
+        let (Some(i), Some(what)) = (c.instances.get_mut(k as usize), c.placed.get(k as usize)) else { return Ok(false) };
+        if out == c.out.contains(&k) {
+            return Ok(false);
+        }
+        if out {
+            s.remove(*i)?;
+            c.out.insert(k);
+        } else {
+            *i = s.add(*what)?;
+            c.out.remove(&k);
+        }
+        Ok(true)
+    }
+
+    /// (S35) instance `k` of a shown cell moved by `by` metres from its place (0: back to it), and in which views its mesh is drawn (the
+    /// mesh's: every instance of it, Renderer::set_mesh_views): a stand-in that casts the shadow of what it stands for stands a little
+    /// away from the sun and is in no camera's picture.  Nothing for one that is out (set_out)
+    pub fn set_role(&mut self, id: CellId, k: u32, by: [f64; 3], views: MeshViews, r: &mut Renderer, s: &mut Scene) -> Result<()> {
+        let Some(c) = self.cells.get(&id).filter(|c| c.shown && !c.out.contains(&k)) else { return Ok(()) };
+        let (Some(i), Some(p)) = (c.instances.get(k as usize), c.placed.get(k as usize)) else { return Ok(()) };
+        let t = p.transform;
+        s.set_transform(*i, &Transform { pos: [t.pos[0] + by[0], t.pos[1] + by[1], t.pos[2] + by[2]], ..t })?;
+        r.set_mesh_views(p.mesh, views)
+    }
+
+    /// (S35) in which views the meshes of a shown cell are drawn (Renderer::set_mesh_views)
+    pub fn set_views(&self, id: CellId, views: MeshViews, r: &mut Renderer) -> Result<()> {
+        for m in self.cell_meshes(id) {
+            r.set_mesh_views(*m, views)?;
+        }
+        Ok(())
+    }
+
+    /// (S35) a number that is another one each time a cell goes into the scene, also when its new data takes the old one's place
+    /// (swap): whoever keeps something about its instances knows when it is out of date.  None: not in the scene
+    pub fn placing(&self, id: CellId) -> Option<u64> {
+        self.cells.get(&id).filter(|c| c.shown).map(|c| c.placing)
     }
 
     /// (S31) with set_free_uploaded: the CPU copy of the meshes of every cell in the scene that still has it is freed in the
@@ -779,7 +859,7 @@ impl CellScene {
         } else {
             None
         };
-        Ok(CellSlot { shown: false, meshes: Vec::new(), instances: Vec::new(), materials, textures, lods, copy, released: false })
+        Ok(CellSlot { shown: false, meshes: Vec::new(), instances: Vec::new(), materials, textures, lods, copy, released: false, complete: false, placed: Vec::new(), out: BTreeSet::new(), placing: 0 })
     }
 
     /// a cell goes: its instances, its meshes, and materials and textures no other cell names
@@ -788,14 +868,18 @@ impl CellScene {
         if let Some(c) = self.next.remove(&id) {
             self.let_go(c, r, s)?;
         }
+        self.allowed.remove(&id);
         let Some(c) = self.cells.remove(&id) else { return Ok(()) };
         self.let_go(c, r, s)
     }
 
     /// a slot's instances out of the scene, its meshes off the renderer, its materials and textures with their last user
     fn let_go(&mut self, c: CellSlot, r: &mut Renderer, s: &mut Scene) -> Result<()> {
-        for i in &c.instances {
-            s.remove(*i)?;
+        for (k, i) in c.instances.iter().enumerate() {
+            // ((S35) one that is out is out already)
+            if !c.out.contains(&(k as u32)) {
+                s.remove(*i)?;
+            }
         }
         for m in &c.meshes {
             r.remove_mesh(*m)?;
@@ -917,6 +1001,15 @@ impl CellScene {
             // ((GAME2 before wave 5) the budget: the cell's next meshes; it goes into the scene once the last is up)
             if self.mesh_bytes_per_update > 0 && !self.put_meshes((id, next), cell, r, &mut left, &mut first, &mut st)? {
                 break;
+            }
+            // ((S35) everything of it is up: it may have to wait for its moment)
+            if self.hold && !next && !self.allowed.contains(&id) {
+                if self.mesh_bytes_per_update == 0 {
+                    let (mut all, mut any) = (u64::MAX, true);
+                    self.put_meshes((id, next), cell, r, &mut all, &mut any, &mut st)?;
+                }
+                self.slot_mut((id, next))?.complete = true;
+                continue;
             }
             st.triangles_up += self.put((id, next), cell, r, s, &mut st)?;
             st.cells_up += 1;
@@ -1052,6 +1145,7 @@ impl CellScene {
         }
         let o = cell.data.origin();
         let mut instances = Vec::with_capacity(cell.data.instances.len());
+        let mut placed = Vec::with_capacity(cell.data.instances.len());
         let mut tris = 0u64;
         let src = mesh_source(&self.copies, self.slot(at.0, at.1), cell);
         for i in &cell.data.instances {
@@ -1059,11 +1153,17 @@ impl CellScene {
                 return Err(GpuError::Invalid("CellScene: an instance's mesh or material"));
             };
             let transform = Transform { pos: [o[0] + i.pos[0], o[1] + i.pos[1], o[2] + i.pos[2]], rot: i.rot, scale: i.scale };
-            instances.push(s.add(Instance { mesh, material, transform })?);
+            let what = Instance { mesh, material, transform };
+            instances.push(s.add(what)?);
+            placed.push(what);
             tris += src.get(i.mesh as usize).map_or(0, |m| m.triangles());
         }
+        self.placings += 1;
+        let placing = self.placings;
         let slot = self.slot_mut(at)?;
+        slot.placing = placing;
         slot.instances = instances;
+        slot.placed = placed;
         slot.shown = true;
         // ((S31) the file read again has done its work; a cell whose streamer copy is already freed needs no release)
         if slot.copy.take().is_some() {

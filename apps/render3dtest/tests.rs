@@ -1461,7 +1461,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 53] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 54] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1487,6 +1487,8 @@ pub fn run() -> i32 {
                                           ("cellswap", crate::cellswaptest::cellswap),
                                           // (GAME2 before wave 5, S31) the CPU's copies freed once on the GPU (cellfreetest.rs)
                                           ("cellfree", crate::cellfreetest::cellfree),
+                                          // (GAME2 foundation round, S35) near cells and their stand-ins (horizontest.rs)
+                                          ("horizon", crate::horizontest::horizon),
                                           // (GAME2 before wave 5, S31) the detail levels' bias (lodbiastest.rs)
                                           ("lodbias", crate::lodbiastest::lodbias),
                                           // (GAME2 before wave 5, S32) the lists kept from prepare to prepare (liststest.rs)

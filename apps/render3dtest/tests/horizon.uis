@@ -1,0 +1,6 @@
+#!args --test horizon
+# (GAME2 foundation round, S35) a world near and far (game_render3d's Horizon, CellScene::set_hold, set_out, set_role): 4 x 4 near cells of
+# 8 m and stand-ins in 2 x 2 far cells that hold the same boxes; a camera walks and turns through it: every frame is the far world's
+# own picture, pixel for pixel, each place once in the scene; in the view they change places only near by; with three cascades the
+# stand-ins cast for the near cells into the last one; Renderer::set_mesh_views: out of the camera's view a box's shadow stays, out
+# of the cascades it goes; Voll and Basis

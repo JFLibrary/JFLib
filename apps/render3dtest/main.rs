@@ -112,6 +112,8 @@
 //        cellfree    (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU (CellScene::
 //                    set_free_uploaded, release_meshes): the same picture as kept, the cells without meshes, a new scene of
 //                    the live cells reads their files again and draws the same (cellfreetest.rs)
+//        horizon     (GAME2 foundation round, S35) a world near and far: game_render3d's Horizon, the near cells' stand-ins one frame's
+//                    exchange, Renderer::set_mesh_views (horizontest.rs)
 //        lodbias     (GAME2 before wave 5, S31) Scene::set_lod_bias: the levels by the projected size times a bias, against
 //                    the CPU's pick placed directly (lodbiastest.rs)
 //        lists       (GAME2 before wave 5, S32) a scene's lists kept from one prepare to the next: cells, levels, the
@@ -178,6 +180,7 @@ mod castertest;
 mod fadetest;
 // (GAME2 wave 4b) impostors
 #[cfg(not(target_arch = "wasm32"))]
+mod horizontest;
 mod imptest;
 // (GAME2 wave 4b) a streamed world's levels of detail and texture uploads
 #[cfg(not(target_arch = "wasm32"))]

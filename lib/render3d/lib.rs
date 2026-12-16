@@ -375,6 +375,18 @@ pub struct Lod {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MaterialId(pub u32);
 
+/// (GAME2 foundation round, S35) in which views of a scene a mesh's instances are drawn (Renderer::set_mesh_views): the camera's, and
+/// as a caster of the sun's shadow each cascade's, the nearest first
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MeshViews {
+    pub camera: bool,
+    pub cascades: [bool; CASCADES_MAX],
+}
+
+impl MeshViews {
+    pub const ALL: MeshViews = MeshViews { camera: true, cascades: [true; CASCADES_MAX] };
+}
+
 /// how a material's alpha is drawn, and so the lists and pipelines its instances take (docs/RENDER3D.md "Listen je
 /// Alpha-Modus"; Material::alpha_class, MaterialDesc::alpha_class)
 #[non_exhaustive]
@@ -715,6 +727,10 @@ pub struct Renderer {
     /// set_lods), in order; those before mesh_log_at are forgotten (a scene that has not seen them works out every list anew)
     pub(crate) mesh_log: Vec<u32>,
     pub(crate) mesh_log_at: u64,
+    /// (GAME2 foundation round, S35) per slot of a mesh the views it is left out of (bits 0 to 3 the cascades, 4 the camera:
+    /// set_mesh_views); counts the changes
+    pub(crate) views: Vec<u8>,
+    pub(crate) views_gen: u64,
     /// per slot of a material: its row, (G7f) its id, the textures it names
     materials: Vec<[u32; MATERIAL_WORDS]>,
     material_ids: Ids,
@@ -968,6 +984,8 @@ impl Renderer {
             bounds: Vec::new(),
             mesh_log: Vec::new(),
             mesh_log_at: 0,
+            views: Vec::new(),
+            views_gen: 0,
             materials: Vec::new(),
             material_ids: Ids::new(),
             material_tex: Vec::new(),
@@ -1163,6 +1181,10 @@ impl Renderer {
             self.pool_mut(index_pool).release(first, room);
             return Err(GpuError::Unsupported("add_mesh: no place left for a mesh (2^24)"));
         };
+        // (S35) a new mesh is in every view, whatever the last one in its slot was
+        if let Some(v) = self.views.get_mut(slot) {
+            *v = 0;
+        }
         // (G7f) the vertex and index pools are bound (scenes make their groups again when one grew)
         if caps != (self.vertices.cap, self.indices16.cap, self.indices32.cap) {
             self.bindings_gen += 1;
@@ -1458,6 +1480,28 @@ impl Renderer {
         Ok(())
     }
 
+    /// (GAME2 foundation round, S35) in which views of its scenes a mesh's instances are drawn (MeshViews::ALL unless set; a new mesh
+    /// has all).  A scene takes it with its next prepare.  Invalid for a mesh the renderer does not have
+    pub fn set_mesh_views(&mut self, mesh: MeshId, v: MeshViews) -> Result<()> {
+        let Some(m) = self.mesh_ids.get(mesh.0) else { return Err(GpuError::Invalid("set_mesh_views: a mesh the renderer does not have")) };
+        let out = (0..CASCADES_MAX).fold(!v.camera as u8 * 16, |b, k| b | (!v.cascades[k] as u8) << k);
+        if self.views.len() <= m {
+            self.views.resize(m + 1, 0);
+        }
+        if self.views[m] != out {
+            self.views[m] = out;
+            self.views_gen += 1;
+            self.log_mesh(m);
+        }
+        Ok(())
+    }
+
+    /// (S35) in which views a mesh's instances are drawn
+    pub fn mesh_views(&self, mesh: MeshId) -> MeshViews {
+        let out = self.mesh_ids.get(mesh.0).and_then(|m| self.views.get(m)).copied().unwrap_or(0);
+        MeshViews { camera: out & 16 == 0, cascades: [0, 1, 2, 3].map(|k| out >> k & 1 == 0) }
+    }
+
     /// (G5d) a mesh's detail levels (empty: none)
     pub fn lods(&self, mesh: MeshId) -> &[Lod] {
         self.mesh_ids.get(mesh.0).map_or(&[], |m| &self.lods[m][..])
@@ -1521,6 +1565,11 @@ impl Renderer {
     /// bytes of GPU memory the texture arrays take
     pub fn texture_bytes(&self) -> u64 {
         self.textures.bytes()
+    }
+
+    /// (GAME2 foundation round, S35) the texture arrays there are: (texels a side, sRGB, layers in use, layers, bytes)
+    pub fn texture_classes(&self) -> Vec<(u32, bool, u32, u32, u64)> {
+        self.textures.classes()
     }
 
     /// (tests) the array of a size class and colour space (layers: TextureInfo::layer), None without a texture
@@ -1922,7 +1971,7 @@ impl Renderer {
         let all = !s.culling as u32;
         let collect = pyramid.is_none() && s.blend_on;
         let camera = if pyramid.is_some() { &self.cull_early } else if collect { &self.cull_blend } else { &self.cull };
-        self.cull(e, s, &s.view, camera, &[n, all], None);
+        self.cull(e, s, &s.view, camera, &[n, all, 1 << 20], None);
         // (G7f) without the occlusion test: the blended instances sorted (each step waits for the writes before it)
         if collect {
             self.sort(e, s);
@@ -1933,7 +1982,7 @@ impl Renderer {
         // (G5c) each cascade's own visibility: its planes, its counts and lists, nothing shared written
         for k in 0..CASCADES_MAX {
             if k < cascades {
-                self.cull(e, s, &s.cascades[k], &self.cull, &[n, all], None);
+                self.cull(e, s, &s.cascades[k], &self.cull, &[n, all, 1 << (16 + k)], None);
             }
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 3 + k as u32);
@@ -1941,7 +1990,7 @@ impl Renderer {
         }
         // (G7f) the viewmodel's view; the particles' motion into their list, sorted
         if let Some(v) = vm {
-            self.cull(e, s, v, &self.cull_vm, &[n, all], None);
+            self.cull(e, s, v, &self.cull_vm, &[n, all, 0], None);
         }
         if let (Some(p), Some(g), Some(sg)) = (parts, parts.and_then(|p| p.cs_group.as_ref()), parts.and_then(|p| p.list.sort.as_ref())) {
             e.set_compute_pipeline(&self.post.particles_cs);

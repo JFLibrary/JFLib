@@ -24,6 +24,8 @@
 //                      again while the old ones stay; take_swapped() gives the ones whose new data has come, for the caller to
 //                      put in the place of the old (CellColliders::swap, CellScene::swap), take_swap_failures() the ones whose
 //                      new file could not be read: the old cell stays
+//   (GAME2 foundation round, S35) Streamer::set_distance_by_content(true): a cell is as far as what is in it (the pack's bounds), not
+//                      as its square: for cells whose content reaches beyond it, or small ones that hold a long street
 //
 // Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
 // f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
@@ -367,6 +369,8 @@ pub struct Streamer {
     gone: Vec<CellId>,
     swapped: Vec<CellId>,
     swap_failures: Vec<(CellId, String)>,
+    /// (GAME2 foundation round, S35) a cell's distance is its content's (set_distance_by_content)
+    by_content: bool,
 }
 
 impl Streamer {
@@ -395,6 +399,34 @@ impl Streamer {
             gone: Vec::new(),
             swapped: Vec::new(),
             swap_failures: Vec::new(),
+            by_content: false,
+        }
+    }
+
+    /// (GAME2 foundation round, S35) how far a cell is: false, the default, the distance to its square; true, the distance to the box
+    /// around what is in it (PackCell::bounds, horizontally; an empty cell: its square).  A cell that owns whole parts by their
+    /// middles reaches beyond its square (a street of 100 m in a piece of 32): by its square it would come too late
+    pub fn set_distance_by_content(&mut self, on: bool) {
+        self.by_content = on;
+    }
+
+    /// the squared horizontal distance from a point to a cell the pack lists (set_distance_by_content)
+    pub fn distance_sq(&self, id: CellId, p: Vec3) -> f64 {
+        let Some((lo, hi)) = self.listed.get(&id).filter(|_| self.by_content).map(|c| c.bounds).filter(|(lo, hi)| lo[0] <= hi[0] && lo[2] <= hi[2]) else {
+            return self.grid.distance_sq(id, p);
+        };
+        let o = self.grid.origin(id);
+        let aussen = |v: f64, a: f64, b: f64| if v < a { a - v } else if v > b { v - b } else { 0.0 };
+        let (dx, dz) = (aussen(p.x, o.x + lo[0] as f64, o.x + hi[0] as f64), aussen(p.z, o.z + lo[2] as f64, o.z + hi[2] as f64));
+        dx * dx + dz * dz
+    }
+
+    /// the listed cells within r of p
+    fn around(&self, p: Vec3, r: f64) -> Vec<CellId> {
+        if self.by_content {
+            self.listed.keys().copied().filter(|&id| self.distance_sq(id, p) <= r * r).collect()
+        } else {
+            self.grid.cells_within(p, r).into_iter().filter(|id| self.listed.contains_key(id)).collect()
         }
     }
 
@@ -530,7 +562,7 @@ impl Streamer {
 
     /// the squared distance from the nearest focus point (inf without any)
     fn nearest(&self, id: CellId, foci: &[Vec3]) -> f64 {
-        foci.iter().map(|&p| self.grid.distance_sq(id, p)).fold(f64::INFINITY, |a, b| if b < a { b } else { a })
+        foci.iter().map(|&p| self.distance_sq(id, p)).fold(f64::INFINITY, |a, b| if b < a { b } else { a })
     }
 
     /// once a frame (or a tick): drop what is beyond unload_radius of every focus point, start loads within load_radius,
@@ -582,8 +614,8 @@ impl Streamer {
         // ---- load: the listed cells within load_radius without a slot, nearest first
         let mut want: Vec<(f64, CellId)> = Vec::new();
         for &p in foci {
-            for id in self.grid.cells_within(p, self.params.load_radius) {
-                if self.listed.contains_key(&id) && !self.slots.contains_key(&id) && !want.iter().any(|w| w.1 == id) {
+            for id in self.around(p, self.params.load_radius) {
+                if !self.slots.contains_key(&id) && !want.iter().any(|w| w.1 == id) {
                     let near = self.nearest(id, foci);
                     if near <= load2 {
                         want.push((near, id));
@@ -705,7 +737,7 @@ impl Streamer {
     /// every cell the pack lists within r of p is live: the figure at p has its ground and walls (a game holds its
     /// simulation while this is false, a loading screen; a cell that failed keeps it false)
     pub fn ready_around(&self, p: Vec3, r: f64) -> bool {
-        self.grid.cells_within(p, r).iter().filter(|id| self.listed.contains_key(id)).all(|id| self.state(*id) == Some(CellState::Live))
+        self.around(p, r).iter().all(|id| self.state(*id) == Some(CellState::Live))
     }
 
     /// what it holds now and did so far

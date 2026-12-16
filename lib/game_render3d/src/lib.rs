@@ -26,6 +26,8 @@
 //                      instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs); (GAME2 wave
 //                      4b) the cells' levels of detail (CellLods, set_lods), a byte budget for textures per update, the
 //                      texture arrays' room made before streaming (reserve_textures)
+//   (GAME2 foundation round, S35) Horizon   near cells around the eye and the stand-ins of everything else, each taking the other's
+//                      place unseen (horizon.rs)
 //
 // Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 // same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -54,6 +56,8 @@ use render3d::{Camera, Instance, InstanceId, MaterialId, MeshId, Renderer, Scene
 
 /// (GAME2 wave 3a) a streamed world's cells in a render3d scene, the scene's origin from lib/game's Origin
 pub mod cells;
+/// (GAME2 foundation round, S35) a streamed world near and far
+pub mod horizon;
 mod figure;
 mod models;
 mod skinned;

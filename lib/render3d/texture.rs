@@ -755,6 +755,20 @@ impl Textures {
         total
     }
 
+    /// (GAME2 foundation round, S35) per size class and colour space that has an array: (texels a side, sRGB, layers in use, layers,
+    /// bytes)
+    pub fn classes(&self) -> Vec<(u32, bool, u32, u32, u64)> {
+        let texel = if self.compressed { 1 } else { 4 };
+        let mut v = Vec::new();
+        for (s, side) in self.arrays.iter().enumerate() {
+            for (c, a) in side.iter().enumerate().filter(|(_, a)| a.cap > 0) {
+                let size = CLASS_MIN << c;
+                v.push((size, s == 1, a.used - a.free.len() as u32, a.cap, a.cap as u64 * size as u64 * size as u64 * texel * 4 / 3));
+            }
+        }
+        v
+    }
+
     /// (tests) the array of a class and colour space, None while it has no texture
     pub fn array(&self, class: u32, srgb: bool) -> Option<&Texture> {
         let a = self.arrays[srgb as usize].get(class as usize)?;

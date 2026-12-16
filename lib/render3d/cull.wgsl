@@ -26,6 +26,11 @@
 // the coarser level in 128ths, bit 7 set for the finer one; the fragment shaders of the MASK pipelines keep the pixels of
 // their side of a fixed pattern (draw.wgsl faded).  Entries of instances that do not fade keep 0 there, as before.
 //
+// (GAME2 foundation round, S35) A list may be left out of some views (Renderer::set_mesh_views: bits 16 to 20 of lists[l].z, the
+// four cascades and the camera; the list is the instance's own, its detail levels do not matter): pc.w names the view's bit in
+// `main`, `main_blend` and `main_vm` (0: none), `early` and `late` are the camera's.  So a stand-in can cast the shadows of what it
+// stands for into the coarse cascades, where its thousands of triangles do for millions.
+//
 // (G7f) BLEND: a list of blended instances (lists[l].z bit 31) is not drawn list by list.  The camera's culling
 // (`main_blend` without the occlusion test, `late` with it) puts each blended instance in view into one list for all of
 // them, `blend`, with the distance of its sphere's centre from the eye as the key of the sort that follows (sort.wgsl);
@@ -66,7 +71,7 @@ struct DrawCmd {
 struct Push {
     count: u32,
     all: u32,
-    // (G5d) late: the target's size in pixels, the pyramid's levels
+    // (G5d) late: the target's size in pixels, the pyramid's levels ((S35) main, main_blend, main_vm: w the view's bit)
     w: u32,
     h: u32,
     levels: u32,
@@ -98,11 +103,13 @@ struct BlendList {
 @group(1) @binding(0) var pyramid: texture_2d<f32>;
 var<immediate> pc: Push;
 
-// (G7f) lists[l].z: the number of detail levels in the low 16 bits; bit 27 the viewmodel's, 28 32-bit indices, 29
+// (G7f) lists[l].z: the number of detail levels in the low 16 bits; (S35) bits 16 to 19: not in that cascade, 20: not in the
+// camera's views; bit 27 the viewmodel's, 28 32-bit indices, 29
 // double-sided, 30 mirrored, 31 blended
 const LEVELS: u32 = 0xffffu;
 const BLENDED: u32 = 0x80000000u;
 const VIEWMODEL: u32 = 0x08000000u;
+const NO_CAMERA: u32 = 0x00100000u;
 
 // (G5d) the bits of a workgroup's 256 slots, put together before they are written
 var<workgroup> hid: array<atomic<u32>, 8>;
@@ -129,6 +136,11 @@ fn in_view(s: vec4f) -> bool {
 }
 
 const NONE: u32 = 0xffffffffu;
+
+// (GAME2 foundation round, S35) slot i's mesh is not drawn in the view with this bit (Renderer::set_mesh_views)
+fn left_out(i: u32, bit: u32) -> bool {
+    return (lists[list_of[i]].z & bit) != 0u;
+}
 
 // (G5d) the list of slot i with sphere s: its mesh's, or that of the detail level its size picks (NONE: not drawn)
 fn pick(i: u32, s: vec4f) -> u32 {
@@ -254,6 +266,10 @@ fn add_blend(i: u32, s: vec4f, l: u32) {
 
 // the list slot i with sphere s takes in this view (NONE: none): every live instance with pc.all, else what is in view
 fn chosen(i: u32, s: vec4f) -> u32 {
+    // ((S35) a free slot's list may be an old one: its sphere is tested below)
+    if pc.w != 0u && s.w >= 0.0 && left_out(i, pc.w) {
+        return NONE;
+    }
     if pc.all != 0u {
         return select(NONE, list_of[i], s.w >= 0.0);
     }
@@ -331,7 +347,7 @@ fn early(@builtin(global_invocation_id) gid: vec3u) {
         return;
     }
     let s = spheres[i];
-    if in_view(s) {
+    if in_view(s) && !left_out(i, NO_CAMERA) {
         let l = pick(i, s);
         // (G7f) blended instances only in phase 2: they need the whole opaque depth, and draw nothing into it; the
         // viewmodel's in its own view
@@ -421,7 +437,7 @@ fn late(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_ind
     if i < pc.count {
         let s = spheres[i];
         let drawn = ((hidden[i >> 5u] >> (i & 31u)) & 1u) == 0u;
-        if in_view(s) {
+        if in_view(s) && !left_out(i, NO_CAMERA) {
             let l = pick(i, s);
             if l != NONE && !viewmodel(l) {
                 hide = occluded(s);

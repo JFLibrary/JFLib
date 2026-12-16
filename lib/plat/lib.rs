@@ -299,6 +299,9 @@ pub mod audio;
 /// The monitors, a pixel's colour anywhere on the screen, pictures of the screen.
 pub mod screen;
 pub use screen::{Monitor, monitors};
+
+mod fine;
+pub use fine::fine_timers;
 /// Global keyboard shortcuts: chords that reach the app while another program has the keyboard.
 pub mod hotkey;
 pub use hotkey::{Chord, HotkeyError, HotkeyEvent, hotkey_register, hotkey_take, hotkey_unregister};

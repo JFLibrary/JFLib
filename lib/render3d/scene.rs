@@ -599,6 +599,8 @@ pub struct Scene {
     refit: bool,
     fit_fade: bool,
     seen_log: u64,
+    /// (GAME2 foundation round, S35) Renderer::views_gen at the last look
+    seen_views: u64,
     /// the detail levels of the lists with instances (threshold, list, the fade's lists: cull.wgsl), those no list names any
     /// more, every list's indices (number, first, base vertex), the blended lists, the viewmodel's
     levels: Vec<[u32; 4]>,
@@ -925,6 +927,7 @@ impl Scene {
             refit: false,
             fit_fade: false,
             seen_log: r.mesh_log_at + r.mesh_log.len() as u64,
+            seen_views: r.views_gen,
             levels: Vec::new(),
             levels_unused: 0,
             shapes: Vec::new(),
@@ -1168,6 +1171,11 @@ impl Scene {
                 }
             }
             self.seen_log = end;
+            // ((GAME2 foundation round, S35) the views a mesh is left out of are in its lists' words)
+            if self.seen_views != r.views_gen {
+                self.seen_views = r.views_gen;
+                self.lists_dirty = true;
+            }
         }
         if self.refit {
             self.refit = false;
@@ -2240,7 +2248,9 @@ impl Scene {
             // same side and class
             // (G7f) the number of levels and the list's flags (cull.wgsl: 32-bit indices, double-sided, mirrored, blended)
             let flags = (l.vm as u32) << 27 | (l.wide as u32) << 28 | (l.double as u32) << 29 | (l.mirrored as u32) << 30 | ((l.class == AlphaClass::Blend) as u32) << 31;
-            places.push([first, n as u32 + l.levels_at, l.levels_n | flags, l.record]);
+            // ((GAME2 foundation round, S35) bits 16 to 20: the views the mesh is left out of)
+            let views = (r.views.get(l.mesh as usize).copied().unwrap_or(0) as u32) << 16;
+            places.push([first, n as u32 + l.levels_at, l.levels_n | views | flags, l.record]);
             // (Basis: no first instance is sure to work: the list's start is an offset of the vertex buffer)
             let [indices, first_index, base_vertex] = self.shapes[i];
             draws[l.record as usize] = [indices, 0, first_index, base_vertex, if r.multi { first } else { 0 }];
