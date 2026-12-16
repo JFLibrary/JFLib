@@ -2932,8 +2932,9 @@ jetzt, Anzeige 60 Hz). Die Maschine war dabei nie ganz frei:
 | Last 88 % | 162 Bilder je Sekunde, 3,6 ms daneben | 60,0 Bilder, 0,0 ms |
 | Last 9 % | 123 Bilder, 4,3 ms | 58,6 Bilder, 2,3 ms |
 | Last 70 % | 168 Bilder, 4,0 ms | 59,7 Bilder, 1,3 ms |
+| in der Testreihe, neben den anderen Skripten | 160 Bilder, 3,8 ms | 60,0 Bilder, 0,0 ms |
 
-Die letzte Zeile ist der heutige Stand, die beiden davor der Stand vor der letzten Änderung. Das Fenster hat einen Fehler gezeigt, den die
+Die beiden letzten Zeilen sind der heutige Stand, die beiden ersten der Stand vor der letzten Änderung. Das Fenster hat einen Fehler gezeigt, den die
 Rechnung nicht kannte: Die erste Fassung halbierte die Bildrate, sobald vier Bilder ihren Wechsel verpassten, und fiel neben einer laufenden
 Backung auf 29 Bilder je Sekunde (gerechnet bis auf 13). Jetzt bestimmen allein die Kosten, jeder wievielte Wechsel ein Bild bekommt; ein
 verpasster lässt die nächsten Bilder früher beginnen.
