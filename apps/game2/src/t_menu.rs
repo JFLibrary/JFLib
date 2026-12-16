@@ -55,6 +55,8 @@ pub fn alle_texte() -> Vec<String> {
 }
 
 pub fn run(c: &mut Ctx) {
+    // (S35) the window's pictures a second
+    crate::bildtakt::test(c);
     let mut zeilen: Vec<(String, String)> = Vec::new();
     let mut lines = UI_TSV.lines();
     let kopf = lines.next().unwrap_or("");

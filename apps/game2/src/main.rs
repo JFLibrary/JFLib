@@ -26,12 +26,13 @@
 //                                  the GPU's passes per frame, the slowest frames
 //   game2 --ao-voll                (with --bilder, --bench) the ambient occlusion at full resolution as until S19
 //   game2 --bench --bench-teil stadt  (before wave 5) walking, driving and flying along the tram line through the town
-//   game2 --bench --bench-teil stufen [--bench-bilder DIR]  (S31) the walk with and without the levels of detail
 //   game2 --ruhe DIR               (2026-12-15) how calm the picture is while one walks (src/ruhe.rs)
+//   game2 --ansichten DIR [--gegen DIR2]   (foundation round) the town from sixteen places, compared with other pictures of them
+//                                  (src/ansichten.rs)
 //   game2 --behalten               (S31) the CPU's copies of the cells' meshes and textures stay (as until S31)
-//   game2 --stufen-faktor K        (S31) the levels' bias (Scene::set_lod_bias; 1: a pixel's error)
-//   game2 --stufen-band B          (S31) the levels' cross-fade band (0.15; 0: they switch at once)
-//   game2 --ohne-stufen            (S31) a world with levels of detail drawn without them
+//   game2 --nah R                  (S35) full detail up to R metres instead of 80
+//   game2 --rate N                 (S35) N pictures a second in the window instead of what the display needs (bildtakt.rs; 0: no bound)
+//   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
 //
 // The parts: game2_core (crates/game2_core: places, gait, story, the state and its tick, saves, the scripted play), the
 // baked world on disk (welt.rs), the scene (szene.rs: render3d in a ui.gpu_view or offscreen), the window (app.rs), the
@@ -42,13 +43,16 @@
 
 extern crate alloc;
 
+mod ansichten;
 mod app;
 mod bild_bank;
 mod bild_leute;
 mod bild_verkehr;
 mod bilder;
+mod bildtakt;
 mod frisch;
 mod klang;
+mod ledger;
 mod messung;
 mod ruhe;
 mod szene;
@@ -129,7 +133,7 @@ impl Ctx {
 }
 
 /// the options of a run with the window (the others are handled before it)
-const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--ohne-stufen", "--stufen-faktor", "--stufen-band", "--zeiten",
+const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--nah", "--rate",
     // the UI library's own (lib/ui)
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
@@ -194,6 +198,12 @@ fn run() -> i32 {
     // ((2026-12-15) how calm the picture is while one walks)
     if let Some(dir) = arg("--ruhe") {
         return ruhe::run(&dir);
+    }
+    if let Some(dir) = arg("--ansichten") {
+        return ansichten::run(&dir);
+    }
+    if flag("--speicher") {
+        return ledger::run();
     }
     if let Some(dir) = arg("--bankbilder") {
         return bilder::bank(&dir);

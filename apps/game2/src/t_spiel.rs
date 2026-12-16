@@ -10,7 +10,7 @@
 //   speichern   a save at each mark laid over a new game, the play continued from there: the same state at the end as
 //               without saving (the car within a centimetre: its wheels' inner state starts from rest); save, load, save
 //               gives the same bytes; every cut and a flipped bit of a save refused, the game left as it was
-//   welt        the same play in the baked world (its four cells' collision without the door's leaves, the furniture of
+//   welt        the same play in the baked world (its four blocks' collision, in which the door's leaves are not, the furniture of
 //               werkstatt.jfs, the bounds); the anchors the bake printed (welt.txt) as orte.jfs has them (the shop door
 //               and the room from the house's frame, to the print's rounding); the start, the people and the car on the
 //               ground of the baked town (within 2 cm); SKIP without it (python apps/game2/tools/welt.py)
@@ -41,16 +41,16 @@ pub fn nachbau_spiel() -> Result<Spiel, String> {
     Ok(s)
 }
 
-/// a game in the baked world (all its cells' collision at once) -> the game, the door's triangles taken out
+/// a game in the baked world (the collision around the quarter at once) -> the game, the collision's triangles
 pub fn welt_spiel(w: &crate::welt::Welt) -> Result<(Spiel, usize), String> {
     let orte = Arc::new(Orte::eingebaut()?);
     let inhalt = Arc::new(Inhalt::eingebaut()?);
     let innen = crate::welt::Innen::aus(&w.werkstatt, &orte)?;
     let mut s = Spiel::neu(orte.clone(), inhalt, &innen.nutz);
-    let weg = crate::szene::zellen_laden(w, &mut s.sim, &orte)?;
+    let dreiecke = crate::szene::zellen_laden(w, &mut s.sim, &orte)?;
     welt::statisch(&mut s.sim, &innen.pos, &innen.idx).ok_or("die Möbel der Werkstatt: kein gültiges Netz")?;
     welt::grenzen(&mut s.sim, &orte);
-    Ok((s, weg))
+    Ok((s, dreiecke))
 }
 
 /// what holds at a mark of the play
@@ -341,15 +341,19 @@ pub fn welt(c: &mut Ctx) {
         }
     };
     let t0 = plat::time_us();
-    let (mut s, weg) = match welt_spiel(&w) {
+    let (mut s, dreiecke) = match welt_spiel(&w) {
         Ok(x) => x,
         Err(e) => {
             c.check(false, || e);
             return;
         }
     };
-    c.note(&format!("die Welt aus {dir}: {} Körper in {:.1} s, {weg} Dreiecke der Türflügel aus der Kollision genommen", s.sim.len(), (plat::time_us() - t0) as f64 / 1e6));
-    c.check(weg >= 200, || format!("nur {weg} Dreiecke der Türflügel aus der Kollision genommen"));
+    c.note(&format!("die Welt aus {dir}: {} Körper in {:.2} s, {dreiecke} Dreiecke", s.sim.len(), (plat::time_us() - t0) as f64 / 1e6));
+    // (the shop door's leaves are the game's: the bake leaves them out of the collision, the opening is free of the world)
+    let ws = &s.orte.werkstatt;
+    let (a, b) = (ws.welt(Vec3::new(4.15, 1.3, 1.0)), ws.welt(Vec3::new(4.15, 1.3, -1.5)));
+    let frei = s.sim.world().ray_cast(a, (b - a).normalize_or_zero(), (b - a).length(), &physics::Filter::mask(welt::EBENE_WELT)).is_none();
+    c.check(frei, || String::from("die geschlossene Ladentür steht in der Kollision der Welt"));
     anker_und_boden(c, &dir, &s);
     let (sum, p, st) = spielen(&mut s);
     pruefe_ablauf(c, "Welt", &s, &p, &st);

@@ -48,23 +48,25 @@ python build_rs.py app game2 --target win --release
 build/release/win/game2.exe                        # the window plays in the whole town (game2-stadt beside the program), else in the quarter
 build/release/win/game2.exe --welt build/game2-welt   # the quarter in the window
 build/release/win/game2.exe --welt build/game2-stadt --check            # the test groups in the town (the cells around the quarter)
-build/release/win/game2.exe --bench --bench-teil stadt                  # walking, driving and flying along the tram line through the town
+build/release/win/game2.exe --bench --bench-teil stadt                  # standing at the market, walking and driving along the tram line
 python apps/game2/tools/welt.py --stadt --link     # only the link (e.g. after a new build folder; python3 in WSL for the Linux build's)
 ```
 
-The cells are baked with their static parts merged by material in squares of 16 m (modeltool `--zusammen 16`; the
-shop door's leaves keep their own instances, `--einzeln` with their box from `content/spiel/orte.jfs`, as the game finds and
-turns them) and with levels of detail (`--stufen`, the thresholds for a pixel at the mesh's nearest point; (S32) with them two
-materials' surfaces in one plane go 2 mm apart, so that no level's rounding decides which one shows); the game reads the
-levels and cross-fades them (`Scene::set_lod_fade`), frees the CPU's copies of the meshes and textures once they are on the GPU
-(`CellScene::set_free_uploaded`, `release_meshes`; `--behalten` keeps them), and reads a cell again a second after its file
-could not be read (`Streamer::set_retry_failed`). The quarter is merged and has open borders too (the tests play what the
-game plays), but no levels unless `welt.py --stufen` (with them its meshes outgrow what WSL's device binds as one storage buffer);
-`welt.py [--stadt] --zusammen 0 --ohne-stufen` bakes as before S31. For the measurement: `game2 --ohne-stufen` draws a world
-with levels without them, `--stufen-band B` sets the cross-fade's band (0.15; 0: the levels switch at once), `--stufen-faktor K`
-the levels' bias (`Scene::set_lod_bias`, 1: a pixel's error), `--bench --bench-teil stufen [--bench-bilder DIR]` walks the
-route with and without the levels, counts what they change and looks for patches of the picture that do, where a surface goes
-(docs/GAME2.md, "Vor Welle 5: die ganze Stadt" and "die Detailstufen").
+**Near and far** (foundation round, S35; why and how: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.md#nah-und-fern-spiel-2-grundlagenrunde-s35)).
+The bake makes three worlds of the same parts, and `src/szene.rs` streams each with a streamer of its own: `welt/nah` full detail in
+pieces of 32 m, loaded within 80 m of the player and dropped beyond 100 m; `welt/fern` a stand-in for every block of 128 m with one
+baked colour texture, all of them always there; `welt/koll` the collision, all of it always there too. A near piece and its stand-in
+change places within one frame, out of the camera's view or nearer than 60 m (`game_render3d::horizon`). The shop door's leaves keep
+their own instances in their near piece (`--einzeln` with their box from `content/spiel/orte.jfs`): the game finds them there and
+turns them; the collision has none of them.
+
+```sh
+build/release/win/game2.exe --speicher                     # what the game holds: files, memory, the GPU's, one frame at the market
+build/release/win/game2.exe --ansichten DIR [--gegen DIR2] # sixteen places, morning and evening, offscreen; compared with the pictures of another run
+build/release/win/game2.exe --bench --bench-teil horizont --bench-bilder DIR   # what the exchange of near and far changes in the picture
+build/release/win/game2.exe --nah 120                      # full detail farther out (metres)
+build/release/win/game2.exe --rate 60                      # pictures a second in the window (src/bildtakt.rs: as the display needs; 0: no bound)
+```
 
 **Change something in the town and see it in the running game** (before wave 5, S33):
 
@@ -122,7 +124,7 @@ the pause, without the window's focus, in every script and test, and where there
 
 | Where | What |
 | --- | --- |
-| `crates/game2_core` | the logic without a GPU, a tick a pure function of state and input at 60 Hz (S5): `orte.rs` (the places of the market, from `content/spiel/orte.jfs`), `gang.rs` (standing, walking, running as lib/anim clips from `content/spiel/gang.jfs`, blended by speed, the feet on the ground), `fahrer.rs` (the seated poses at the wheel from `content/spiel/fahrer.jfs` as one clip over the steering wheel's turn), `inhalt.rs` (items, quest, dialogs, use rules from `content/spiel/geschichte/`), `welt.rs` (the static world: the cells' collision without the door's leaves, the furniture, the bounds; the replica), `kamera.rs` (the camera over the shoulder: the pivot right of the head, free look, the spring arm against walls, the figure hidden near the eye, the swing back behind the car), `spiel.rs` (the figure with lib/physics' character controller, the door's two leaves as kinematic boxes, the car with a lib/physics vehicle and an automatic gearbox, the people, lib/game's Usable and story, dialogs, messages), `speicher.rs` (lib/game's save), `ablauf.rs` (a scripted play and its checksum), `daten.rs` (the subset of JFScript the game reads itself) |
+| `crates/game2_core` | the logic without a GPU, a tick a pure function of state and input at 60 Hz (S5): `orte.rs` (the places of the market, from `content/spiel/orte.jfs`), `gang.rs` (standing, walking, running as lib/anim clips from `content/spiel/gang.jfs`, blended by speed, the feet on the ground), `fahrer.rs` (the seated poses at the wheel from `content/spiel/fahrer.jfs` as one clip over the steering wheel's turn), `inhalt.rs` (items, quest, dialogs, use rules from `content/spiel/geschichte/`), `welt.rs` (the static world: the blocks' collision, the furniture, the bounds; the replica), `kamera.rs` (the camera over the shoulder: the pivot right of the head, free look, the spring arm against walls, the figure hidden near the eye, the swing back behind the car), `spiel.rs` (the figure with lib/physics' character controller, the door's two leaves as kinematic boxes, the car with a lib/physics vehicle and an automatic gearbox, the people, lib/game's Usable and story, dialogs, messages), `speicher.rs` (lib/game's save), `ablauf.rs` (a scripted play and its checksum), `daten.rs` (the subset of JFScript the game reads itself) |
 | `src/welt.rs` | the baked world on disk: where it is, the pack and the three glTF documents, what the game takes from the workshop's model (its triangles, the things to use by their parts' names, the lamps) |
 | `src/szene.rs` | render3d in a ui.gpu_view or offscreen: the cells (lib/game's Streamer, game_render3d's CellScene), the door's leaves found among the cell's instances and turned about their hinges, the workshop's furniture and lamps, the figure and the people skinned on the GPU (their vests in their own colours), the car (body and wheels from the vehicle, the steering wheel turned), the figure seated at the wheel while driving, the light of the style sample at the GPU's Quality, morning or evening; the replica's boxes |
 | `src/frisch.rs` | (before wave 5, S33) `--beobachten`: looks at the world's state (`stand.txt`) twice a second and hands a new bake to the scene |

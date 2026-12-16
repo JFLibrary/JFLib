@@ -6,9 +6,10 @@
 //               fell through a floor that rays from above still hit)
 //   ladeschirm  the loading screen's way with a GPU offscreen: from nothing until Szene::geladen says the game may begin; its bar
 //               never goes back, and it ends by itself
-//   fenster     the same world as the window loads it (on threads, the menu's picture first): begun while nothing is in yet,
-//               while some cells are, when all are: once the game may tick, every cell around the figure has its collision, and
-//               in the end every one that is shown
+//   ueberall    (foundation round, S35) the whole world, wherever there is a block of it: a ray down every two metres and right
+//               beside the blocks' borders
+//   fenster     the same world as the window loads it (on threads): begun while nothing is in yet, while some blocks are, when all
+//               are: once the game may tick, every block of the town has its collision, and it keeps it wherever one goes
 
 use alloc::format;
 use alloc::string::String;
@@ -89,6 +90,9 @@ pub fn run(c: &mut Ctx) {
     }
     c.note(&format!("{gestellt} mal hingestellt, {} mal gefallen", gefallen.len()));
     c.check(gefallen.is_empty(), || format!("gefallen an {} Stellen, zuerst {:?}", gefallen.len(), &gefallen[..gefallen.len().min(8)]));
+    if let Err(e) = ueberall(c, &welt) {
+        c.check(false, || e);
+    }
     if let Err(e) = fenster(c, &welt) {
         c.check(false, || e);
     }
@@ -106,40 +110,77 @@ fn fenster(c: &mut Ctx, welt: &Arc<crate::welt::Welt>) -> Result<(), String> {
     let inhalt = Arc::new(Inhalt::eingebaut()?);
     let innen = crate::welt::Innen::aus(&welt.werkstatt, &orte)?;
     let fokus = orte.start.ort;
-    for (name, erst) in [("sofort", 0usize), ("nach drei Zellen", 3), ("wenn alles da ist", usize::MAX)] {
+    let alle = welt.koll.cells.len();
+    for (name, erst) in [("sofort", 0usize), ("nach drei Blöcken", 3), ("wenn alles da ist", usize::MAX)] {
         let mut sz = Szene::mit_laden(Some(welt.clone()), orte.clone(), None, game::Loading::Background)?;
-        let lebt = |sz: &Szene| sz.streamer.as_ref().map_or_else(Vec::new, |st| st.live());
-        let voll = |sz: &Szene| sz.streamer.as_ref().is_none_or(|st| st.stats().live > 0 && st.stats().loading == 0 && st.stats().ready == 0);
+        let lebt = |sz: &Szene| sz.strom.as_ref().map_or_else(Vec::new, |st| st.koll.live());
         let t0 = plat::time_us();
         // the menu
-        while lebt(&sz).len() < erst && !voll(&sz) && plat::time_us() - t0 < 120_000_000 {
+        while lebt(&sz).len() < erst.min(alle) && plat::time_us() - t0 < 120_000_000 {
             sz.streamen(fokus);
             plat::sleep_ms(2);
         }
         // a new game
         let mut s = Spiel::neu(orte.clone(), inhalt.clone(), &innen.nutz);
         let mut zk = Zellkoerper::neu();
-        crate::app::beginnen(&mut sz, &mut zk, &mut s.sim);
-        sz.spielt = true;
-        let nah = |sz: &Szene, r: f64| -> Vec<CellId> { sz.streamer.as_ref().map_or_else(Vec::new, |st| st.live().into_iter().filter(|&id| st.grid().distance(id, fokus) <= r).collect()) };
+        crate::app::beginnen(&sz, &mut zk, &mut s.sim);
         let mut bereit = false;
         while !bereit && plat::time_us() - t0 < 120_000_000 {
             let ev = sz.streamen(fokus);
-            crate::app::ereignisse(&ev, &mut sz, &mut zk, &mut s.sim);
-            bereit = sz.bereit(fokus, 40.0);
+            crate::app::ereignisse(&ev, &sz, &mut zk, &mut s.sim);
+            bereit = sz.bereit();
             plat::sleep_ms(2);
         }
-        let fehlt: Vec<CellId> = nah(&sz, 40.0).into_iter().filter(|&id| !zk.hat(id)).collect();
-        c.check(bereit && fehlt.is_empty(), || format!("{name}: das Spiel läuft los ({bereit}), aber den Zellen {fehlt:?} fehlt die Kollision"));
-        while !(voll(&sz) && !sz.baut()) && plat::time_us() - t0 < 120_000_000 {
-            let ev = sz.streamen(fokus);
-            crate::app::ereignisse(&ev, &mut sz, &mut zk, &mut s.sim);
-            plat::sleep_ms(2);
+        let fehlt: Vec<CellId> = welt.koll.cells.iter().map(|c| c.id).filter(|&id| !zk.hat(id)).collect();
+        c.check(bereit && fehlt.is_empty(), || format!("{name}: das Spiel läuft los ({bereit}), aber den Blöcken {fehlt:?} fehlt die Kollision"));
+        // (and wherever one goes: the far end of the town, the hamlet, and back)
+        let a = welt.ausdehnung();
+        for p in [Vec3::new(a[0], 0.0, a[1]), Vec3::new(a[2], 0.0, a[3]), fokus] {
+            for _ in 0..5 {
+                let ev = sz.streamen(p);
+                crate::app::ereignisse(&ev, &sz, &mut zk, &mut s.sim);
+            }
         }
-        let fehlt: Vec<CellId> = lebt(&sz).into_iter().filter(|&id| !zk.hat(id)).collect();
-        c.check(fehlt.is_empty(), || format!("{name}: am Ende fehlt den Zellen {fehlt:?} die Kollision"));
-        c.note(&format!("{name}: {} Zellen nach {:.1} s", lebt(&sz).len(), (plat::time_us() - t0) as f64 / 1e6));
+        c.check(zk.zellen().len() == alle && sz.bereit(), || format!("{name}: nach einem Gang durch die Stadt haben {} von {alle} Blöcken ihre Kollision", zk.zellen().len()));
+        c.note(&format!("{name}: {alle} Blöcke nach {:.2} s", (plat::time_us() - t0) as f64 / 1e6));
     }
+    Ok(())
+}
+
+/// (foundation round, S35) the whole town, not only the quarter: a ray down every two metres over every block finds ground no deeper
+/// than the river's bed, and nothing is missing between two blocks
+fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
+    let mut sim = physics::Simulation::new();
+    let mut zk = Zellkoerper::neu();
+    let (mut bytes, mut dreiecke) = (0usize, 0u64);
+    for pc in &welt.koll.cells {
+        let p = format!("{}/{}", welt.ordner("koll"), game::cellfile::cell_path(pc.id));
+        let b = plat::read_file(&p).ok_or_else(|| format!("{p} fehlt"))?;
+        let x = <game::Cell as game::Asset>::decode(&b, &mut |_| None)?;
+        bytes += x.memory_bytes();
+        dreiecke += pc.counts.collision_triangles;
+        zk.zeigen(pc.id, &x.bodies, &mut sim);
+    }
+    let s = welt.koll.cell_size;
+    let f = Filter::mask(EBENE_WELT);
+    let (mut n, mut fehlt) = (0u32, Vec::new());
+    for pc in &welt.koll.cells {
+        let (ox, oz) = (pc.id.x as f64 * s, pc.id.z as f64 * s);
+        for k in 0..64 {
+            for i in 0..64 {
+                // (off the grid's lines, and right beside them)
+                let bei = |j: i32| match j { 0 => 0.004, 63 => s - 0.004, _ => 2.0 * j as f64 + 0.37 };
+                let (x, z) = (ox + bei(i), oz + bei(k));
+                n += 1;
+                let y = sim.world().ray_cast(Vec3::new(x, 60.0, z), Vec3::new(0.0, -1.0, 0.0), 200.0, &f).map(|(_, h)| h.point.y);
+                if y.is_none_or(|y| y < -4.0) {
+                    fehlt.push((x, z, y));
+                }
+            }
+        }
+    }
+    c.note(&format!("die ganze Welt: {} Blöcke, {dreiecke} Dreiecke, {:.0} MB Kollision; {n} Strahlen, {} ohne Boden", welt.koll.cells.len(), bytes as f64 / 1e6, fehlt.len()));
+    c.check(fehlt.is_empty(), || format!("kein Boden an {} Stellen, zuerst {:?}", fehlt.len(), &fehlt[..fehlt.len().min(8)]));
     Ok(())
 }
 
@@ -156,13 +197,12 @@ fn ladeschirm(c: &mut Ctx, welt: &Arc<crate::welt::Welt>) -> Result<(), String> 
     let t1 = plat::time_us();
     let mut s = Spiel::neu(orte, inhalt, &innen.nutz);
     let mut zk = Zellkoerper::neu();
-    crate::app::beginnen(&mut sz, &mut zk, &mut s.sim);
-    sz.spielt = true;
+    crate::app::beginnen(&sz, &mut zk, &mut s.sim);
     let (mut p, mut zurueck, mut bilder) = (0.0f64, 0u32, 0u32);
     while !sz.geladen(fokus) && plat::time_us() - t0 < 240_000_000 {
         sz.schnell(true);
         let ev = sz.streamen(fokus);
-        crate::app::ereignisse(&ev, &mut sz, &mut zk, &mut s.sim);
+        crate::app::ereignisse(&ev, &sz, &mut zk, &mut s.sim);
         off.frame(&dev, &mut sz, false).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
         let q = sz.fortschritt(fokus);
         zurueck += (q + 1e-9 < p) as u32;

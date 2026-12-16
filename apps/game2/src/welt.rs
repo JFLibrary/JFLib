@@ -1,6 +1,8 @@
 // welt -- the baked world on disk (apps/game2/tools/welt.py makes it; generated, not checked in, docs/GAMECORE.md "Zellen und
-// Nachladen"): the market quarter's cells (welt/world.pack, welt/cells, welt/tex), the workshop's furniture, the figure in
-// its rest pose and the car as glTF (werkstatt/model.glb, figur/model.glb, auto/model.glb)
+// Nachladen"): the town in three worlds of the same parts (foundation round, S35; docs/GAMECORE.md "Nah und fern"), each a
+// world.pack with its cells and textures: welt/nah (full detail, pieces of 32 m), welt/fern (the stand-ins, blocks of 128 m),
+// welt/koll (the collision, blocks of 128 m); the workshop's furniture, the figure in its rest pose and the car as glTF
+// (werkstatt/model.glb, figur/model.glb, auto/model.glb)
 //
 //   ordner()     where it is: --welt DIR, else game2-welt in the program's folder (welt.py links build/win/game2-welt and
 //                build/linux/game2-welt to the bake in build/game2-welt)
@@ -16,7 +18,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game::cellfile::{Pack, PackCell};
+use game::cellfile::Pack;
 use game2_core::orte::Orte;
 use game2_core::welt::Nutzding;
 use physics::Vec3;
@@ -42,21 +44,19 @@ pub fn ordner() -> Option<String> {
             kandidaten.push(format!("{}/game2-welt", &exe[..k]));
         }
     }
-    kandidaten.into_iter().find(|d| plat::file_exists(&format!("{d}/welt/world.pack")) == 1)
+    kandidaten.into_iter().find(|d| plat::file_exists(&format!("{d}/welt/nah/world.pack")) == 1)
 }
 
 /// the baked world ((before wave 5, S33) clonable: a game that watches it takes a new pack beside the same models)
 #[derive(Clone)]
 pub struct Welt {
     pub dir: String,
-    /// the textures' size the bake made (welt.txt: "tex=N", 1024 when it does not say)
-    pub tex: u32,
-    pub pack: Pack,
+    pub nah: Pack,
+    pub fern: Pack,
+    pub koll: Pack,
     pub werkstatt: Arc<gltf::Document>,
     pub figur: Arc<gltf::Document>,
     pub auto: Arc<gltf::Document>,
-    /// (before wave 5, S31) the cells have levels of detail (welt.py --stadt bakes them: cells/X_Z.lod beside each cell)
-    pub stufen: bool,
 }
 
 fn glb(path: &str) -> Result<Arc<gltf::Document>, String> {
@@ -66,14 +66,13 @@ fn glb(path: &str) -> Result<Arc<gltf::Document>, String> {
 
 impl Welt {
     pub fn laden(dir: &str) -> Result<Welt, String> {
-        let p = format!("{dir}/welt/world.pack");
-        let b = plat::read_file(&p).ok_or_else(|| format!("{p} fehlt"))?;
-        let pack = Pack::decode(&b).map_err(|e| format!("{p}: {e:?}"))?;
-        let txt = plat::read_file(&format!("{dir}/welt.txt")).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
-        let tex = txt.split_whitespace().find_map(|w| w.trim_end_matches(')').strip_prefix("tex=").and_then(|n| n.parse().ok())).unwrap_or(1024);
-        // ((S31) levels of detail: the first cell's .lod beside it)
-        let stufen = pack.cells.first().is_some_and(|c| plat::file_exists(&format!("{dir}/welt/{}", game_render3d::cells::CellLods::path(c.id))) == 1);
-        Ok(Welt { dir: String::from(dir), tex, pack, werkstatt: glb(&format!("{dir}/werkstatt/model.glb"))?, figur: glb(&format!("{dir}/figur/model.glb"))?, auto: glb(&format!("{dir}/auto/model.glb"))?, stufen })
+        let pack = |n: &str| {
+            let p = format!("{dir}/welt/{n}/world.pack");
+            let b = plat::read_file(&p).ok_or_else(|| format!("{p} fehlt (python apps/game2/tools/welt.py)"))?;
+            Pack::decode(&b).map_err(|e| format!("{p}: {e:?}"))
+        };
+        let (nah, fern, koll) = (pack("nah")?, pack("fern")?, pack("koll")?);
+        Ok(Welt { dir: String::from(dir), nah, fern, koll, werkstatt: glb(&format!("{dir}/werkstatt/model.glb"))?, figur: glb(&format!("{dir}/figur/model.glb"))?, auto: glb(&format!("{dir}/auto/model.glb"))? })
     }
 
     /// (wave 5) a further model of the game by its name in content/modelle.txt; None: this world was baked without it
@@ -85,23 +84,36 @@ impl Welt {
         glb(&p).map(Some)
     }
 
-    /// the cells' folder for lib/game's Streamer
-    pub fn zellen(&self) -> String {
-        format!("{}/welt", self.dir)
+    /// the folder of one of its worlds for lib/game's Streamer: "nah", "fern", "koll"
+    pub fn ordner(&self, welt: &str) -> String {
+        format!("{}/welt/{welt}", self.dir)
+    }
+
+    /// (S35) what a block holds on the ground, [x0, z0, x1, z1]: the content of its near pieces (a courtyard may reach into the next
+    /// block); an empty one: its square
+    fn inhalt(&self, id: game::cells::CellId) -> [f64; 4] {
+        let (s, t) = (self.koll.cell_size, self.nah.cell_size);
+        let n = (s / t) as i32;
+        let mut a = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+        for c in self.nah.cells.iter().filter(|c| c.id.x.div_euclid(n) == id.x && c.id.z.div_euclid(n) == id.z) {
+            let (ox, oz) = (c.id.x as f64 * t, c.id.z as f64 * t);
+            let (lo, hi) = c.bounds;
+            if lo[0] <= hi[0] && lo[2] <= hi[2] {
+                a = [a[0].min(ox + lo[0] as f64), a[1].min(oz + lo[2] as f64), a[2].max(ox + hi[0] as f64), a[3].max(oz + hi[2] as f64)];
+            }
+        }
+        if a[0] <= a[2] { a } else { [id.x as f64 * s, id.z as f64 * s, (id.x + 1) as f64 * s, (id.z + 1) as f64 * s] }
     }
 
     /// (before wave 5, S22) what the cells hold on the ground, [x0, z0, x1, z1]: every cell's square and its content (a cell
     /// of the whole town holds what it owns, a courtyard may reach into the next square)
     pub fn ausdehnung(&self) -> [f64; 4] {
-        let s = self.pack.cell_size;
+        let s = self.koll.cell_size;
         let mut a = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
-        for c in &self.pack.cells {
+        for c in &self.koll.cells {
             let (ox, oz) = (c.id.x as f64 * s, c.id.z as f64 * s);
-            let (lo, hi) = c.bounds;
-            a = [a[0].min(ox), a[1].min(oz), a[2].max(ox + s), a[3].max(oz + s)];
-            if lo[0] <= hi[0] && lo[2] <= hi[2] {
-                a = [a[0].min(ox + lo[0] as f64), a[1].min(oz + lo[2] as f64), a[2].max(ox + hi[0] as f64), a[3].max(oz + hi[2] as f64)];
-            }
+            let i = self.inhalt(c.id);
+            a = [a[0].min(ox).min(i[0]), a[1].min(oz).min(i[1]), a[2].max(ox + s).max(i[2]), a[3].max(oz + s).max(i[3])];
         }
         a
     }
@@ -109,9 +121,9 @@ impl Welt {
     /// (S22) the world is more than the market quarter (welt.py --stadt): one of its cells' squares lies outside the quarter's
     /// bounds (orte.jfs: grenze)
     pub fn ganze_stadt(&self, o: &Orte) -> bool {
-        let s = self.pack.cell_size;
+        let s = self.koll.cell_size;
         let [x0, z0, x1, z1] = o.grenze;
-        self.pack.cells.iter().any(|c| {
+        self.koll.cells.iter().any(|c| {
             let (ox, oz) = (c.id.x as f64 * s, c.id.z as f64 * s);
             ox >= x1 || oz >= z1 || ox + s <= x0 || oz + s <= z0
         })
@@ -127,7 +139,7 @@ impl Welt {
     /// [x0, z0, x1, z1] each.  The window puts a floor under them at the height of the ground plate (szene.rs: 30 cm under
     /// the pavement), so a figure that walks off the town stands on what it sees there
     pub fn luecken(&self) -> Vec<[f64; 4]> {
-        let s = self.pack.cell_size;
+        let s = self.koll.cell_size;
         let a = self.ausdehnung();
         // (the cells that touch the extent: floor of its lower ends, ceiling of its upper ones)
         let unten = |x: f64| {
@@ -138,7 +150,7 @@ impl Welt {
         let mut v = Vec::new();
         for k in k0..k1 {
             for i in i0..i1 {
-                if self.pack.cell(game::cells::CellId::new(i as i32, k as i32)).is_none() {
+                if self.koll.cell(game::cells::CellId::new(i as i32, k as i32)).is_none() {
                     v.push([i as f64 * s, k as f64 * s, (i + 1) as f64 * s, (k + 1) as f64 * s]);
                 }
             }
@@ -146,21 +158,18 @@ impl Welt {
         v
     }
 
-    /// (S22) the cells a game without streaming takes at once (the tests' play, the pictures, the measurement: szene.rs
+    /// (S22) the blocks whose collision a game without streaming takes at once (the tests' play, the pictures, the measurement: szene.rs
     /// zellen_laden): those whose content reaches within 8 m of the quarter's bounds, in the pack's order; in the quarter's
     /// world each of its four
-    pub fn zellen_im_viertel(&self, o: &Orte) -> Vec<&PackCell> {
-        let s = self.pack.cell_size;
+    pub fn zellen_im_viertel(&self, o: &Orte) -> Vec<game::cells::CellId> {
         let r = 8.0;
         let [x0, z0, x1, z1] = o.grenze;
-        self.pack
+        self.koll
             .cells
             .iter()
-            .filter(|c| {
-                let (ox, oz) = (c.id.x as f64 * s, c.id.z as f64 * s);
-                let (lo, hi) = c.bounds;
-                // (an empty cell: its square)
-                let (a0, b0, a1, b1) = if lo[0] <= hi[0] && lo[2] <= hi[2] { (ox + lo[0] as f64, oz + lo[2] as f64, ox + hi[0] as f64, oz + hi[2] as f64) } else { (ox, oz, ox + s, oz + s) };
+            .map(|c| c.id)
+            .filter(|&id| {
+                let [a0, b0, a1, b1] = self.inhalt(id);
                 a0 < x1 + r && a1 > x0 - r && b0 < z1 + r && b1 > z0 - r
             })
             .collect()

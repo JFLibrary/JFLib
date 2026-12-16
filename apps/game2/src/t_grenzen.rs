@@ -317,7 +317,7 @@ pub fn run(c: &mut Ctx) {
         }
     };
     let bereich = s.orte.grenze;
-    let zelle = w.pack.cell_size;
+    let zelle = w.koll.cell_size;
     // the figure: 24 m, 40 cm either side free at knee, hip and head height
     let zu_fuss = strecken(&s, bereich, zelle, 24.0, 0.4, &[0.3, 1.0, 1.75], 8);
     c.check(zu_fuss.len() >= 2, || format!("nur {} Strecken über eine Grenze für die Figur gefunden", zu_fuss.len()));

@@ -170,6 +170,9 @@ enum Beginn {
 pub struct App2 {
     szene: Rc<RefCell<Szene>>,
     ver: u32,
+    /// (S35) the picture's number: another one draws the town anew (bildtakt.rs)
+    bild_nr: u32,
+    takt: crate::bildtakt::Bildtakt,
     welt: Option<Arc<Welt>>,
     orte: Arc<Orte>,
     inhalt: Arc<Inhalt>,
@@ -257,6 +260,12 @@ impl App2 {
         let a = App2 {
             szene: Rc::new(RefCell::new(szene)),
             ver: 0,
+            bild_nr: 0,
+            takt: {
+                let mut t = crate::bildtakt::Bildtakt::default();
+                t.setzen(crate::arg("--rate").and_then(|v| v.parse().ok()));
+                t
+            },
             welt,
             orte,
             inhalt,
@@ -368,7 +377,7 @@ impl App2 {
         }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();
-        beginnen(&mut self.szene.borrow_mut(), &mut self.zk, &mut s.sim);
+        beginnen(&self.szene.borrow(), &mut self.zk, &mut s.sim);
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
         self.leben = [LebenBild::von(&s), LebenBild::von(&s)];
@@ -416,7 +425,7 @@ impl App2 {
         let fertig = {
             let sz = self.szene.borrow();
             // (a picture that does not come, no GPU or a fault of its own: the ground is enough after a while)
-            sz.geladen(fokus) || sz.bereit(fokus, 200.0) && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
+            sz.geladen(fokus) || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
         };
         if fertig {
             self.szene.borrow_mut().schnell(false);
@@ -635,15 +644,11 @@ impl App2 {
     fn streamen(&mut self) {
         let Some(s) = self.spiel.as_mut() else { return };
         let fokus = s.fokus();
-        let ev = {
-            let mut sz = self.szene.borrow_mut();
-            sz.spielt = true;
-            sz.streamen(fokus)
-        };
+        let ev = self.szene.borrow_mut().streamen(fokus);
         if ev.is_empty() {
             return;
         }
-        ereignisse(&ev, &mut self.szene.borrow_mut(), &mut self.zk, &mut s.sim);
+        ereignisse(&ev, &self.szene.borrow(), &mut self.zk, &mut s.sim);
     }
 
     /// the frame's picture from the last two ticks
@@ -851,7 +856,7 @@ impl App2 {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
             }
         }
-        if !self.szene.borrow().bereit(s.fokus(), 40.0) {
+        if !self.szene.borrow().bereit() {
             App2::block(ui, w / 2, h / 2, 1, &[t("Die Stadt wird geladen …")], true);
         }
         // (a script's run only: where the camera looks and whether the pointer is hidden there, for tests/kamera.uis; not a
@@ -1037,20 +1042,14 @@ fn kamera_lage(s: &Spiel) -> &'static str {
     }
 }
 
-/// the streamer's events into the game's collision, in their order (a swapped cell is a Hide and a Show: between two ticks)
-pub fn ereignisse(ev: &[CellEvent], sz: &mut Szene, zk: &mut Zellkoerper, sim: &mut physics::Simulation) {
+/// the collision's events into the game, in their order (a swapped block is a Hide and a Show: between two ticks)
+pub fn ereignisse(ev: &[CellEvent], sz: &Szene, zk: &mut Zellkoerper, sim: &mut physics::Simulation) {
+    let Some(st) = sz.strom.as_ref() else { return };
     for e in ev {
         match e {
             CellEvent::Show(id) => {
-                // ((S33) the door's cell: built already, on its thread)
-                if let Some((bodies, weg)) = sz.tuer_koerper(*id) {
-                    zk.weg += weg;
-                    zk.zeigen(*id, &bodies, sim);
-                    continue;
-                }
-                let Some(st) = sz.streamer.as_ref() else { return };
-                if let Some(c) = st.cell(*id) {
-                    zeige_zelle(zk, &sz.welt, &sz.orte, *id, c, sim);
+                if let Some(c) = st.koll.cell(*id) {
+                    zk.zeigen(*id, &c.bodies, sim);
                 }
             }
             CellEvent::Hide(id) => {
@@ -1061,39 +1060,14 @@ pub fn ereignisse(ev: &[CellEvent], sz: &mut Szene, zk: &mut Zellkoerper, sim: &
     }
 }
 
-/// a game begins with the cells that are in already (the menu's picture loaded them): their collision into it
-pub fn beginnen(sz: &mut Szene, zk: &mut Zellkoerper, sim: &mut physics::Simulation) {
-    for id in sz.streamer.as_ref().map_or_else(Vec::new, |st| st.live()) {
-        // ((S33) the shop door's cell comes once its collision is built; the picture does not stand still for it)
-        if sz.tuer_holen(id) {
-            continue;
-        }
-        if let Some(c) = sz.streamer.as_ref().and_then(|st| st.cell(id)) {
-            zeige_zelle(zk, &sz.welt, &sz.orte, id, c, sim);
+/// a game begins with the blocks that are in already (a game before it loaded them): their collision into it
+pub fn beginnen(sz: &Szene, zk: &mut Zellkoerper, sim: &mut physics::Simulation) {
+    let Some(st) = sz.strom.as_ref() else { return };
+    for id in st.koll.live() {
+        if let Some(c) = st.koll.cell(id) {
+            zk.zeigen(id, &c.bodies, sim);
         }
     }
-}
-
-/// a cell's collision into the game (the door's cell built again from its file without the leaves)
-fn zeige_zelle(zk: &mut Zellkoerper, welt: &Option<Arc<Welt>>, o: &Orte, id: game::cells::CellId, c: &game::cells::Cell, sim: &mut physics::Simulation) {
-    let ohne = [o.werkstatt.tuer_kasten()];
-    // ((S31) the pack's box of the cell: its meshes may have left the CPU, a second game takes the cells that are in)
-    let betroffen = match welt.as_ref().and_then(|w| w.pack.cell(id)) {
-        Some(pc) => welt::betroffen_kasten(c.data.origin(), pc.bounds.0, pc.bounds.1, &ohne),
-        None => welt::betroffen(c, &ohne),
-    };
-    if betroffen {
-        if let Some(w) = welt {
-            let p = format!("{}/{}", w.zellen(), game::cellfile::cell_path(id));
-            if let Some(d) = plat::read_file(&p).and_then(|b| game::cellfile::CellData::decode(&b).ok()) {
-                let (bodies, weg) = welt::bodies_ohne(&d, &ohne);
-                zk.weg += weg;
-                zk.zeigen(id, &bodies, sim);
-                return;
-            }
-        }
-    }
-    zk.zeigen(id, &c.bodies, sim);
 }
 
 /// a key's place (plat::KC_*): its code, or where the platform or a script gives none, from its virtual key (letters,
@@ -1137,6 +1111,10 @@ impl App for App2 {
         let dt = if self.last_us == 0 { 0.0 } else { (now_us.saturating_sub(self.last_us) as f64 * 1e-6).min(0.25) };
         self.last_us = now_us;
         self.ver = self.ver.wrapping_add(1);
+        // ((S35) a new picture of the town when one is due: bildtakt.rs; a run without a window draws every one)
+        if ui.headless() || self.takt.faellig(now_us, &crate::bildtakt::anzeige) {
+            self.bild_nr = self.bild_nr.wrapping_add(1);
+        }
         let drawn = self.szene.borrow().stats.frames;
         if now_us >= self.rate.0 + 500_000 {
             self.rate = (now_us, drawn, drawn.saturating_sub(self.rate.1) as f64 * 1e6 / now_us.saturating_sub(self.rate.0).max(1) as f64);
@@ -1153,7 +1131,7 @@ impl App for App2 {
             ui.cursor_next(CUR_NONE);
         }
         // ((2026-12-15) the start menu shows no town: nothing of it is loaded before a game begins)
-        let inp = if self.zustand == Zustand::Start { UiInput::default() } else { ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone() };
+        let inp = if self.zustand == Zustand::Start { UiInput::default() } else { ui.gpu_view(ID_VIEW, &self.szene, self.bild_nr).clone() };
         if self.zustand == Zustand::Start {
             App2::hintergrund(ui, w, h);
         }
@@ -1240,8 +1218,7 @@ impl App for App2 {
             self.bild(0.0);
         } else if self.spiel.is_some() && self.zustand != Zustand::Start {
             self.streamen();
-            let fokus = self.spiel.as_ref().map_or(Vec3::ZERO, |s| s.fokus());
-            let bereit = self.szene.borrow().bereit(fokus, 40.0);
+            let bereit = self.szene.borrow().bereit();
             if self.zustand == Zustand::Spielen && bereit {
                 self.akku += dt;
                 let mut n = 0;
@@ -1268,7 +1245,7 @@ impl App for App2 {
         let ohr = self.szene.borrow().bild.ansicht;
         let r = Rahmen { laeuft: self.zustand == Zustand::Spielen && aktiv, abend: self.zeit == Tageszeit::Abend, ohr, gang: (self.gang.phase, self.gang.tempo) };
         self.klang.bild(self.spiel.as_ref(), &r, dt, &mut self.gehoert);
-        ui.timer(TIMER_FRAME, 1);
+        ui.timer(TIMER_FRAME, if ui.headless() { 1 } else { self.takt.warten(now_us) });
         // ((S33) what --beobachten says; not a text of the game, not translated)
         if !self.zeile.0.is_empty() && now_us < self.zeile.1 {
             App2::block(ui, w / 2, ui.dp(16), 1, &[self.zeile.0.clone()], false);

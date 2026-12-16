@@ -103,13 +103,12 @@ fn bilder(st: &mut Studio, dir: &str, w: u32, h: u32) -> Result<(), String> {
         let (eye, ziel) = (Vec3::new(eye[0], eye[1], eye[2]), Vec3::new(ziel[0], ziel[1], ziel[2]));
         st.bild(Tageszeit::Morgen);
         st.sz.bild.figur = None;
-        for was in ["wie im Spiel", "ohne Überblenden der Stufen", "ohne Schatten", "ohne Umgebungsverdeckung", "ohne Kantenglättung"] {
+        for was in ["wie im Spiel", "ohne Schatten", "ohne Umgebungsverdeckung", "ohne Kantenglättung"] {
             // (the light and the settings come with a frame: one first, then the change)
             st.bild_lesen(0)?;
             {
                 let s = st.sz.scene_mut().ok_or("keine Szene")?;
                 match was {
-                    "ohne Überblenden der Stufen" => s.set_lod_fade(0.0),
                     "ohne Schatten" => s.set_shadows(None).map_err(g)?,
                     "ohne Umgebungsverdeckung" => s.set_ao(None).map_err(g)?,
                     "ohne Kantenglättung" => s.set_antialias(render3d::Antialias::None),
@@ -138,9 +137,6 @@ fn bilder(st: &mut Studio, dir: &str, w: u32, h: u32) -> Result<(), String> {
             }
             // (everything as the game has it again)
             st.sz.neu_einstellen();
-            if let Some(s) = st.sz.scene_mut() {
-                s.set_lod_fade(crate::szene::stufen_band());
-            }
         }
     }
     Ok(())

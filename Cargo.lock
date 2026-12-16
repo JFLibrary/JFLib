@@ -562,6 +562,7 @@ dependencies = [
  "jflib-anim",
  "jflib-base",
  "jflib-build",
+ "jflib-crypto",
  "jflib-game",
  "jflib-game-render3d",
  "jflib-gltf",

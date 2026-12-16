@@ -3,10 +3,8 @@
 // for the tests that run without the baked world
 //
 //   EBENE_*        the physics layers: the world, the door's leaves, the people, the car
-//   Zellkoerper    the colliders of the cells the streamer shows: like lib/game's CellColliders, but a cell that reaches
-//                  into one of the exception boxes (the door leaves of orte.jfs, a box in the house's frame turned with it;
-//                  betroffen) goes in with bodies built again from its file's raw data without the triangles inside them
-//                  (bodies_ohne: the baker's active edges kept); a cell without such triangles goes in as it was built
+//   Zellkoerper    the colliders of the town's blocks, like lib/game's CellColliders with the game's layer (the shop door's leaves are
+//                  not in them: the bake leaves the parts in their box out)
 //   innen          the workshop's furniture as one static mesh (its triangles in the market's frame)
 //   grenzen        four walls at the quarter's bounds (beyond them is nothing to stand on)
 //   Nachbau        the replica: the square, the pavement in front of the south row, the shop's house with its door
@@ -19,9 +17,8 @@
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 
-use game::cellfile::{CellData, ColliderShape};
-use game::cells::{Cell, CellBody, CellId};
-use physics::{BodyId, Iso, MeshOptions, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
+use game::cells::{CellBody, CellId};
+use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
 use crate::orte::{Kasten, Orte};
 
@@ -42,66 +39,17 @@ fn beruehrt(lo: Vec3, hi: Vec3, ohne: &[Kasten]) -> bool {
     })
 }
 
-/// does a cell (its meshes' box) reach into one of the exception boxes: then its collision is built again from its file's
-/// raw data without them (bodies_ohne)
-pub fn betroffen(cell: &Cell, ohne: &[Kasten]) -> bool {
-    let (a, b) = cell.data.bounds();
-    let o = Vec3::from(cell.data.origin());
-    beruehrt(o + Vec3::from(a), o + Vec3::from(b), ohne)
-}
-
-/// (before wave 5, S31) the same from the box the pack lists for the cell (PackCell::bounds, relative to its origin): a cell
-/// whose meshes left the CPU (Cell::release_meshes) has no box of its own any more
+/// does a cell reach into one of the exception boxes (the shop door's leaves), by the box its pack lists (PackCell::bounds, relative
+/// to its origin)
 pub fn betroffen_kasten(origin: [f64; 3], lo: [f32; 3], hi: [f32; 3], ohne: &[Kasten]) -> bool {
     let o = Vec3::from(origin);
     lo[0] <= hi[0] && beruehrt(o + Vec3::from(lo), o + Vec3::from(hi), ohne)
-}
-
-/// a cell's static bodies from its file's data (CellData::decode, before Cell::build drops the colliders' raw data) without
-/// the triangles whose three corners lie in one of the boxes (each in its own frame), the active edges as the baker computed them over
-/// the whole scene -> the bodies and how many triangles went
-pub fn bodies_ohne(data: &CellData, ohne: &[Kasten]) -> (Vec<CellBody>, usize) {
-    let o = Vec3::from(data.origin());
-    let mut out = Vec::new();
-    let mut weg = 0usize;
-    for c in &data.colliders {
-        let rot = Quat::new(c.rot[0], c.rot[1], c.rot[2], c.rot[3]);
-        let iso = Iso::new(o + Vec3::from(c.pos), rot);
-        let shape = match &c.shape {
-            ColliderShape::Mesh { positions, indices, flags } => {
-                let welt = |k: u32| iso.transform_point(Vec3::from(positions[k as usize]));
-                let (mut idx, mut fl) = (Vec::with_capacity(indices.len()), Vec::with_capacity(flags.len()));
-                for (t, tri) in indices.chunks_exact(3).enumerate() {
-                    let ecken = [welt(tri[0]), welt(tri[1]), welt(tri[2])];
-                    if ohne.iter().any(|k| ecken.iter().all(|p| k.innen(*p, 0.0))) {
-                        weg += 1;
-                        continue;
-                    }
-                    idx.extend_from_slice(tri);
-                    if let Some(f) = flags.get(t) {
-                        fl.push(*f);
-                    }
-                }
-                let opt = MeshOptions::default();
-                let m = if fl.len() == idx.len() / 3 { TriMesh::with_edge_flags(positions, &idx, &fl, &opt) } else { TriMesh::with_options(positions, &idx, &opt) };
-                match m {
-                    Ok(m) => Shape::mesh(m),
-                    Err(_) => continue,
-                }
-            }
-            ColliderShape::Box { half } => Shape::cuboid(Vec3::from(*half)),
-        };
-        out.push(CellBody { shape, iso, layers: c.layers });
-    }
-    (out, weg)
 }
 
 /// the colliders of the shown cells
 #[derive(Clone, Debug, Default)]
 pub struct Zellkoerper {
     bodies: BTreeMap<CellId, Vec<BodyId>>,
-    /// triangles taken out (the door's leaves), over all cells
-    pub weg: usize,
 }
 
 impl Zellkoerper {
@@ -110,7 +58,7 @@ impl Zellkoerper {
     }
 
     /// a shown cell's colliders into the simulation (static, layer EBENE_WELT) -> how many bodies; a cell already in stays.
-    /// `bodies`: the cell's own (Cell::bodies) or those of bodies_ohne
+    /// `bodies`: the cell's own (Cell::bodies)
     pub fn zeigen(&mut self, id: CellId, bodies: &[CellBody], sim: &mut Simulation) -> usize {
         if self.bodies.contains_key(&id) {
             return 0;

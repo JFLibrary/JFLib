@@ -19,17 +19,19 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
   --link               only the link build/<target>/game2-welt (with --stadt game2-stadt) to the bake (python3 in WSL for the Linux
                        build's: build/linux/game2-welt); --ohne-link bakes without it
   --tex 512            smaller textures (default 1024), --bc7 schnell|normal|aus (default normal)
-  --zusammen B, --ohne-stufen, --stufen   the static parts merged by material in squares of B metres (16; 0: not at all), the
-                       levels of detail (the town has them, the quarter only with --stufen: with them its meshes outgrow what
-                       WSL's device binds as one storage buffer: game2 --check failed in bild there)
+  --zusammen B         the near pieces' static parts merged by material in squares of B metres (16; 0: not at all)
+  --fern-texel W,D,B   metres a texel of the far stand-ins: walls, roofs, ground (0.08,0.1,0.2)
 
 What it makes (the game finds game2-welt in its own folder, apps/game2/src/welt.rs: the tool links build/win/game2-welt,
 or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a junction on Windows, a symbolic link elsewhere):
 
-  welt/          the cells of 128 m: world.pack, cells/X_Z.cell, cells/X_Z.lod, tex/NAME.ktx2, quellen.txt.  The quarter is
-                 apps/game2/content/stadt/markt.jfs (the market of GameCAD's plan with its houses, the town hall, the style
-                 sample at its corner, the ground of the four cells it touches); the town the 72 cells of content/stadt/
-                 stadt_zellen.py's list, rows from north to south, west to east
+  welt/          (foundation round, S35) three worlds of the same parts, each world.pack, cells/X_Z.cell, tex/NAME.ktx2, quellen.txt:
+                   nah/    everything in full detail, in pieces of 32 m: what the game draws around the player
+                   fern/   each block of 128 m as its far stand-in (modeltool --fernteil): what it draws everywhere else
+                   koll/   each block's collision (modeltool --kollteil)
+                 The quarter is apps/game2/content/stadt/markt.jfs (the market of GameCAD's plan with its houses, the town hall,
+                 the style sample at its corner, the ground of the four blocks it touches); the town the 72 blocks of
+                 content/stadt/stadt_zellen.py's list, rows from north to south, west to east
   werkstatt/     the workshop's furniture (apps/game2/content/spiel/werkstatt.jfs) as model.glb with its textures
   figur/         the style sample's figure in its rest pose with its skin (figur.jfs --param pose=ruhe)
   auto/          the style sample's car (auto.jfs)
@@ -38,7 +40,8 @@ or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a juncti
   welt.txt       what was baked: the cells' checksum, the size and SHA-256 of each glb, the town's anchors as lage.jfs
                  printed them ("anker NAME x y z gier G": game2 --check welt compares them with orte.jfs), the stamp of
                  the inputs
-  stand.txt      what each file of welt/ is, for a running game that watches the world (game2 --beobachten)
+  stand.txt      what each file of welt/ is, for a running game that watches the world (game2 --beobachten): the hashes of
+                 stand_nah.txt, stand_fern.txt, stand_koll.txt, which name the files; written last
 
 apps/game2/content/spiel/lage.jfs runs with every bake: the style sample and the town hall built as the town builds them, their
 anchors unrounded, the workshop's frame from the shop door's anchor, checked against content/spiel/orte.jfs; it stops with the
@@ -54,7 +57,7 @@ modeltool's README, "Der Vorrat"); so only what can have changed is made again:
              another.  They import no plan, so a cell whose order did not change is not built again: a changed house is its own
              cell and the ones it covers a wall of
   Texturen   each generated texture once (modeltool --texturen)
-  Zelle      what the script built into a piece of a world (modeltool --zellteil): its levels of detail, its collision
+  Zelle      what the script built into a piece of the near world (modeltool --zellteil), Fern and Koll of the two others
   Welt       the pieces put together in the list's order (modeltool --zellen --fuegen): the same bytes as one appending run per
              cell gave before, and nothing in it that no piece has
 
@@ -79,8 +82,14 @@ TARGET = "win" if sys.platform == "win32" else "linux"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vorrat import Abbruch, Laeufe, Vorrat, kerne, kurz, nebeneinander, speicher, zahlen, zeilen  # noqa: E402 (beside this file)
 
+# (S35) the worlds of a bake, the side of a near piece (metres)
+WELTEN = ("nah", "fern", "koll")
+# the blocks of the quarter (content/stadt/markt.jfs)
+MARKT = ((-3, -1), (-2, -1), (-3, 0), (-2, 0))
+STUECK = 32
+
 # what a run of modeltool takes at most (bytes), by stage, until this machine's own numbers are known (zeiten.txt in the cache)
-BRAUCHT = {"skript": 2.0e9, "zelle": 3.0e9, "textur": 0.5e9, "glb": 1.0e9, "lage": 1.0e9, "auftraege": 0.5e9}
+BRAUCHT = {"skript": 2.0e9, "zelle": 2.5e9, "fern": 3.5e9, "koll": 2.5e9, "textur": 0.5e9, "glb": 1.0e9, "lage": 1.0e9, "auftraege": 0.5e9}
 
 
 def arg(name, default=None):
@@ -147,13 +156,16 @@ def druck(out):
     return "".join(f"druck {l}\n" for l in out.splitlines())
 
 
+STUFEN = ("skript", "textur", "zelle", "fern", "koll", "glb")
+
+
 def kennungen(exe):
     """the marks of the program's stages (modeltool's build.rs): what their results depend on in its sources"""
     r = subprocess.run([str(exe), "--stufen-kennung"], capture_output=True, text=True, encoding="utf-8")
     z = dict(l.split(" ", 1) for l in r.stdout.splitlines() if " " in l)
-    if r.returncode != 0 or not {"skript", "textur", "zelle", "glb"} <= set(z):
-        raise SystemExit(f"{exe}: nennt keine Kennung seiner Stufen (--stufen-kennung): ein modeltool von vor S33?")
-    return {k: z[k] for k in ("skript", "textur", "zelle", "glb")}
+    if r.returncode != 0 or not set(STUFEN) <= set(z):
+        raise SystemExit(f"{exe}: nennt nicht alle Kennungen seiner Stufen (--stufen-kennung): ein modeltool von vor S35?")
+    return {k: z[k] for k in STUFEN}
 
 
 class Backen:
@@ -272,21 +284,24 @@ class Backen:
             f[0].set()
         return f[1]
 
-    def zelle(self, name, geo, umgebung, opt, rang=None):
-        """what a script built as a piece of a world -> its folder, and its textures (paths without an ending)"""
+    def teil(self, welt, name, geo, umgebung, opt, rang=None):
+        """what a script built as a piece of one of the worlds (WELTEN) -> its folder, and its textures (paths without an ending)"""
+        stufe, befehl, maps = {"nah": ("zelle", "--zellteil", ("ausschnitt", "farbe", "normale", "orm")), "fern": ("fern", "--fernteil", ("ausschnitt", "farbe")), "koll": ("koll", "--kollteil", ())}[welt]
         z, ort = geo
-        texturen = [(s, self.textur(s)) for s in z.get("textur", [])]
+        texturen = [(s, self.textur(s)) for s in z.get("textur", [])] if maps else []
         # (a texture counts by its texels and its files, not by how it was made)
-        karten = [l for _, (_, t) in texturen for k in ("ausschnitt", "farbe", "normale", "orm") for l in t[k]]
-        lauf = kurz("zelle", self.kennung["zelle"], z["geo"][0], umgebung[0]["geo"][0] if umgebung else "-", *opt, *[s for s, _ in texturen], *karten)
+        karten = [l for _, (_, t) in texturen for k in maps for l in t[k]]
+        lauf = kurz(stufe, self.kennung[stufe], z["geo"][0], umgebung[0]["geo"][0] if umgebung else "-", *opt, *[s for s, _ in texturen], *karten)
 
         def machen(d):
-            (d / "texturen").write_text("".join(f"{o}\t{s}\n" for s, (o, _) in texturen), encoding="utf-8", newline="\n")
-            a = ["--zellteil", d / "teil", "--geo", f"{ort}.geo", "--texturliste", d / "texturen"] + opt
+            a = [befehl, d / "teil", "--geo", f"{ort}.geo"] + opt
+            if maps:
+                (d / "texturen").write_text("".join(f"{o}\t{s}\n" for s, (o, _) in texturen), encoding="utf-8", newline="\n")
+                a += ["--texturliste", d / "texturen"]
             if umgebung:
                 a += ["--geo-umgebung", f"{umgebung[1]}.geo"]
             return a, lambda out: ("teil 1\n", {".teil": d / "teil"})
-        _, teil = self.stufe("zelle", lauf, name, machen, rang)
+        _, teil = self.stufe(stufe, lauf, name, machen, rang)
         return Path(f"{teil}.teil"), [t for _, t in texturen]
 
     def glb(self, name, script, params=()):
@@ -311,17 +326,21 @@ class Backen:
         return self.stufe("lage", lauf, "lage", machen, rang=1e8)[0]["druck"]
 
 
-def optionen(stufen, zusammen):
-    """what a cell's bake is told besides the cell"""
-    return ["--grenzen-offen"] + (["--stufen"] if stufen else []) + (["--zusammen", str(zusammen), "--einzeln", door_box()] if zusammen else [])
+def optionen(zusammen, texel=None):
+    """what the bake of a block is told besides the block: {world: options}"""
+    tuer = ["--einzeln", door_box()]
+    return {"nah": ["--stueck", str(STUECK), "--ohne-kollision"] + (["--zusammen", str(zusammen)] + tuer if zusammen else []),
+            "fern": ["--stueck", str(STUECK)] + (["--fern-texel", texel] if texel else []),
+            # (the leaves of the shop door are the game's: they are not in its collision)
+            "koll": ["--grenzen-offen", "--zusammen", "16"] + tuer}
 
 
 def zelle_backen(b, auftraege, i, k, opt, melden=None):
-    """one cell of the town through its stages -> its piece and its textures"""
+    """one block of the town through its stages -> {world: (its piece, its textures)}"""
     n, ort = f"{i}_{k}", f"{i},{k}"
     # the long ones first: by their last time, unknown ones by the size of their order
     groesse = auftraege[f"zelle_{n}"][0].stat().st_size / 1e4
-    rang = sum(b.zeiten[f"{s} {ort}"][0] if f"{s} {ort}" in b.zeiten else groesse for s in ("skript", "zelle"))
+    rang = sum(b.zeiten[f"{s} {ort}"][0] if f"{s} {ort}" in b.zeiten else groesse for s in ("skript", "nah", "fern", "koll"))
     w = CONTENT / "welt"
     geo = b.skript(w / "zelle.jfs", f"skript {ort}", (f"i={i}", f"k={k}"), ("zelle",) + auftraege[f"zelle_{n}"], rang + 1000)
     um = b.skript(w / "umgebung.jfs", f"umgebung {ort}", (f"i={i}", f"k={k}"), ("umgebung",) + auftraege[f"umgebung_{n}"], rang + 1000)
@@ -329,10 +348,11 @@ def zelle_backen(b, auftraege, i, k, opt, melden=None):
         # (what makes a cell's key whole: the plan is read by planen.jfs alone)
         if m.rsplit(" ", 1)[0].endswith(("/citymap.jfs", "/stadtplan.jfs", "/stadt_planen.jfs")):
             raise Abbruch(f"{m}: eine Zelle liest den Plan selbst; was sie braucht, gehört in ihren Auftrag (content/stadt/stadt_planen.jfs)")
-    teil = b.zelle(f"zelle {ort}", geo, um, ["--eine-zelle", ort] + opt, rang)
+    # (the far stand-in first: it takes longest)
+    teile = {w: b.teil(w, f"{w} {ort}", geo, um if w == "koll" else None, ["--eine-zelle", ort] + opt[w], rang) for w in ("fern", "koll", "nah")}
     if melden:
-        melden(teil[0])
-    return teil
+        melden(teile)
+    return teile
 
 
 def fuegen(b, teile, welt, stand, summe=False):
@@ -343,7 +363,8 @@ def fuegen(b, teile, welt, stand, summe=False):
         # the piece's list of textures with the files where they lie now (when the piece was baked they may have lain elsewhere)
         wo = {t[karte][0].split(" ")[1]: f"{o}.{karte}.ktx2" for o, t in texturen for karte in ("farbe", "normale", "orm")}
         z = [l.split("\t") for l in (teil / "texturen.txt").read_text(encoding="utf-8").splitlines()]
-        (d / f"{n}.txt").write_text("".join("\t".join(w[:6] + [wo[w[2]]]) + "\n" for w in z), encoding="utf-8", newline="\n")
+        # (a stand-in's own textures lie in its piece)
+        (d / f"{n}.txt").write_text("".join("\t".join(w[:6] + [str(teil / w[6]) if w[6].startswith("tex/") else wo[w[2]]]) + "\n" for w in z), encoding="utf-8", newline="\n")
         liste.append(f"{teil}\t{d / f'{n}.txt'}\n")
     (d / "liste").write_text("".join(liste), encoding="utf-8", newline="\n")
     out = b.l.lauf([b.exe, "--zellen", welt, "--fuegen", d / "liste", "--stand", stand] + (["--summe"] if summe else []), rang=1e9, art="welt")[0]
@@ -351,16 +372,15 @@ def fuegen(b, teile, welt, stand, summe=False):
     return out
 
 
-def bericht(teil, name, i, k):
-    """a cell's numbers from what its bake said: (name, i, k, instances, triangles, MB, parts merged, triangles per level, the
-    collision's edges on the borders)"""
-    o = (teil / "bericht.txt").read_text(encoding="utf-8")
-    m = re.search(rf"Zelle +{i} +{k}: +(\d+) Instanzen, +(\d+) Dreiecke, Kollision +\d+, +([\d.]+) MB", o)
-    zs = zahlen(r"zusammengefasst: (\d+) Teile", o)
-    st = re.search(r"Stufen der Zelle +-?\d+ +-?\d+: ([\d, ]+) Dreiecke je Stufe", o)
-    ka = zahlen(r"Kanten der Kollision auf den Grenzen der Zellen: (\d+) aktiv von (\d+); Kanten des Bodens darunter: (\d+) aktiv von (\d+)", o)
-    return (name, i, k, int(m.group(1)) if m else 0, int(m.group(2)) if m else 0, float(m.group(3)) if m else 0.0, zs[0] if zs else 0,
-            st.group(1).replace(" ", "") if st else "-", ka or [0, 0, 0, 0])
+def bericht(teile, name, i, k):
+    """a block's numbers from what its bakes said: (name, i, k, near pieces, instances, triangles, MB, far triangles, its textures' MB,
+    the collision's triangles)"""
+    nah, fern, koll = ((teile[w][0] / "bericht.txt").read_text(encoding="utf-8") for w in WELTEN)
+    z = re.findall(r"Zelle +-?\d+ +-?\d+: +(\d+) Instanzen, +(\d+) Dreiecke, Kollision +\d+, +([\d.]+) MB", nah)
+    f = re.search(r"Ferne -?\d+ -?\d+: (\d+) Dreiecke", fern)
+    t = re.search(r"Texturen ([\d.]+) MB", fern)
+    c = re.search(r"Kollision -?\d+ -?\d+: (\d+) Dreiecke", koll)
+    return (name, i, k, len(z), sum(int(x[0]) for x in z), sum(int(x[1]) for x in z), sum(float(x[2]) for x in z), int(f.group(1)) if f else 0, float(t.group(1)) if t else 0.0, int(c.group(1)) if c else 0)
 
 
 def link(out, name="game2-welt"):
@@ -422,7 +442,8 @@ def pruefen(b, auftraege, wahl, opt):
 
         def eine(c):
             def lauf():
-                g = gleich(zelle_backen(b, auftraege, c[1], c[2], opt)[0], zelle_backen(f, neue, c[1], c[2], opt)[0])
+                x, y = zelle_backen(b, auftraege, c[1], c[2], opt), zelle_backen(f, neue, c[1], c[2], opt)
+                g = all(gleich(x[w][0], y[w][0]) for w in WELTEN)
                 print(f"  {c[0]} {c[1]},{c[2]}: {'wie frisch gebacken' if g else 'VERSCHIEDEN'}", flush=True)
                 return g
             return lauf
@@ -505,8 +526,8 @@ def main():
             raise SystemExit(r.stdout + r.stderr + "\nmodeltool ließ sich nicht bauen (--ohne-bau nimmt das, das da ist)")
     tex, bc7 = arg("--tex", "1024"), arg("--bc7", "normal")
     zusammen = int(arg("--zusammen", "16"))
-    stufen = ("--ohne-stufen" not in sys.argv) if stadt else ("--stufen" in sys.argv)
-    namen = [f"tex={tex}", f"bc7={bc7}"] + ([f"zusammen={zusammen}"] if zusammen else []) + (["stufen"] if stufen else []) + (["stadt"] if stadt else []) + ([f"nur={arg('--nur')}"] if only else [])
+    texel = arg("--fern-texel")
+    namen = [f"tex={tex}", f"bc7={bc7}", f"stueck={STUECK}"] + ([f"zusammen={zusammen}"] if zusammen else []) + ([f"fern={texel}"] if texel else []) + (["stadt"] if stadt else []) + ([f"nur={arg('--nur')}"] if only else [])
     v = Vorrat(arg("--vorrat", ROOT / "build" / "game2-vorrat"), ROOT)
     v.oeffnen()
     # how many side by side: as many as cores, fewer when the memory is short (Laeufe also counts what each takes)
@@ -515,18 +536,18 @@ def main():
     eigene = kennungen(modeltool)
     b = Backen(modeltool, v, l, tex, bc7, "--neu" in sys.argv, kennung_im_vorrat(v, eigene))
     b.zeiten_lesen()
-    opt = optionen(stufen, zusammen)
+    opt = optionen(zusammen, texel)
     zellen = [c for c in town_cells() if only is None or (c[1], c[2]) in only] if stadt else []
     print(f"die Welt von Spiel 2 nach {out} (modeltool: {v.rel(modeltool)}; bis {l.zugleich} Läufe nebeneinander, {l.platz / 1e9:.0f} GB)", flush=True)
     try:
         if "--uebernehmen" in sys.argv:
             b.kennung = eigene
-            uebernehmen(b, optionen(True, 16))
+            uebernehmen(b, optionen(16))
             b.kennung = kennung_im_vorrat(v, eigene)
         (v.ordner / "kennung.txt").write_text("".join(f"{k} {x}\n" for k, x in b.kennung.items()), encoding="utf-8", newline="\n")
         if "--pruefen" in sys.argv:
             was = arg("--pruefen", "3")
-            k = pruefen(b, b.auftraege(), zellen_wahl(town_cells(), was if re.fullmatch(r"\d+|alle|-?\d+,-?\d+(;-?\d+,-?\d+)*;?", was) else "3"), optionen(True, 16))
+            k = pruefen(b, b.auftraege(), zellen_wahl(town_cells(), was if re.fullmatch(r"\d+|alle|-?\d+,-?\d+(;-?\d+,-?\d+)*;?", was) else "3"), optionen(16))
             print(f"der Vorrat: {k} Zellen anders als frisch gebacken" if k else f"der Vorrat: die geprüften Zellen wie frisch gebacken ({time.time() - t0:.0f} s)")
             return 1 if k else 0
         geaendert = backen(b, out, stadt, zellen, opt, namen, t0)
@@ -570,8 +591,8 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
             with b.schloss:
                 fertig.append(c)
                 r = bericht(teil, *c)
-                lief = [f"{s} {sek:.0f} s" for s in ("skript", "zelle") for n, sek, _ in b.gelaufen.get(s, []) if n == f"{s} {c[1]},{c[2]}"]
-                print(f"  {len(fertig)}/{len(zellen)} {c[0]} {c[1]},{c[2]}: {r[3]} Instanzen, {r[4]} Dreiecke, {r[5]:.2f} MB; {', '.join(lief) or 'aus dem Vorrat'}", flush=True)
+                lief = [f"{w} {sek:.0f} s" for s, w in (("skript", "skript"), ("fern", "fern"), ("koll", "koll"), ("zelle", "nah")) for n, sek, _ in b.gelaufen.get(s, []) if n == f"{w} {c[1]},{c[2]}"]
+                print(f"  {len(fertig)}/{len(zellen)} {c[0]} {c[1]},{c[2]}: nah {r[4]} Instanzen, {r[5]} Dreiecke, {r[6]:.2f} MB, fern {r[7]} Dreiecke, {r[8]:.1f} MB Textur, Kollision {r[9]}; {', '.join(lief) or 'aus dem Vorrat'}", flush=True)
         return f
     # the glTF models: the folder in the world, the script, its parameters
     glb = [("werkstatt", CONTENT / "spiel" / "werkstatt.jfs", ()), ("figur", CONTENT / "stilprobe" / "figur.jfs", ("pose=ruhe",)), ("auto", CONTENT / "stilprobe" / "auto.jfs", ())]
@@ -584,7 +605,10 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
             raise Abbruch(f"content/welt/planen.jfs gab keinen Auftrag für {'; '.join(fehlt)}")
         aufgaben += [lambda c=c: zelle_backen(b, auftraege, c[1], c[2], opt, melden(c)) for c in zellen]
     else:
-        aufgaben.append(lambda: b.zelle("zelle markt", b.skript(CONTENT / "stadt" / "markt.jfs", "skript markt"), None, opt))
+        # (the quarter is one run: its near pieces at once, its blocks' stand-ins and collision each)
+        markt = lambda: b.skript(CONTENT / "stadt" / "markt.jfs", "skript markt")
+        aufgaben.append(lambda: {"nah": b.teil("nah", "nah markt", markt(), None, opt["nah"])})
+        aufgaben += [lambda i=i, k=k, w=w: {w: b.teil(w, f"{w} markt {i},{k}", markt(), None, ["--eine-zelle", f"{i},{k}", "--ausschnitt"] + opt[w])} for i, k in MARKT for w in ("fern", "koll")]
     ergebnis = nebeneinander(l, aufgaben)
     lage, glbs, teile = ergebnis[0], ergebnis[1:1 + len(glb)], ergebnis[1 + len(glb):]
     for z in lage:
@@ -597,31 +621,36 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
     # ---- the world (a welt.txt says that the rest is whole: gone before anything changes, written last).  Always put together, also
     # when the pieces are the ones of last time (the stamp): every file there is compared with what it should be, so one that was
     # changed, lost or left behind since is put right
-    stempel = kurz("welt 1", *namen, *[v.rel(t) for t, _ in teile], *[v.rel(g) for g in glbs], *anker)
+    stempel = kurz("welt 2", *namen, *[v.rel(t[w][0]) for t in teile for w in WELTEN if w in t], *[v.rel(g) for g in glbs], *anker)
     manifest = out / "welt.txt"
     dieselbe = manifest.exists() and f"stempel {stempel}" in manifest.read_text(encoding="utf-8").splitlines()
     out.mkdir(parents=True, exist_ok=True)
     manifest.unlink(missing_ok=True)
-    s = fuegen(b, teile, out / "welt", out / "stand.txt", summe=not stadt)
-    print("  " + s.splitlines()[0])
-    dieselbe = dieselbe and zahlen(r"(\d+) Dateien geschrieben, \d+ unverändert, (\d+) gelöscht", s) == [0, 0]
+    # (a world of before S35 in the same folder: its one pack, its cells and textures go)
+    for p in [x for x in (out / "welt").glob("*") if x.name not in WELTEN] if (out / "welt").is_dir() else []:
+        shutil.rmtree(p) if p.is_dir() else p.unlink()
+    staende = []
+    for w in WELTEN:
+        s = fuegen(b, [t[w] for t in teile if w in t], out / "welt" / w, out / f"stand_{w}.txt")
+        print(f"  {w}: " + s.splitlines()[0])
+        dieselbe = dieselbe and zahlen(r"(\d+) Dateien geschrieben, \d+ unverändert, (\d+) gelöscht", s) == [0, 0]
+        staende.append(f"{w} {hashlib.sha256((out / f'stand_{w}.txt').read_bytes()).hexdigest()}\n")
+    neu = out / "stand.txt.neu"
+    neu.write_text("welten 1\n" + "".join(staende), encoding="utf-8", newline="\n")
+    os.replace(neu, out / "stand.txt")
+    h, files, size = hash_dir(out / "welt")
+    summe = f"zellen checksum={h}"
+    mb = {f"{w} {d}": sum(p.stat().st_size for p in (out / "welt" / w / d).glob("*")) / 1e6 for w in WELTEN for d in ("cells", "tex")}
+    print(f"  {files} Dateien, {size / 1e6:.1f} MB: " + ", ".join(f"{k} {x:.1f}" for k, x in mb.items() if x))
     if stadt:
-        h, files, size = hash_dir(out / "welt")
-        summe = f"zellen checksum={h}"
-        rows = [bericht(t, *c) for (t, _), c in zip(teile, zellen)]
+        rows = [bericht(t, *c) for t, c in zip(teile, zellen)]
         sek = {}
-        for st in ("skript", "zelle"):
+        for st in ("skript", "fern", "koll", "zelle"):
             for n, x, _ in b.gelaufen.get(st, []):
                 sek[n.split(" ", 1)[1]] = sek.get(n.split(" ", 1)[1], 0.0) + x
-        ka = [sum(r[8][j] for r in rows) for j in range(4)]
-        tex_mb, cell_mb = (sum(p.stat().st_size for p in (out / "welt" / d).glob("*")) / 1e6 for d in ("tex", "cells"))
-        print(f"  die Stadt: {len(rows)} Zellen, {sum(r[3] for r in rows)} Instanzen, {sum(r[4] for r in rows)} Dreiecke; Zellen {cell_mb:.1f} MB, Texturen {tex_mb:.1f} MB, {files} Dateien, "
-              f"{size / 1e6:.1f} MB; Kanten der Kollision an den Grenzen der Zellen {ka[0]} aktiv von {ka[1]} ({100.0 * ka[0] / max(ka[1], 1):.1f} %), des Bodens {ka[2]} von {ka[3]} "
-              f"({100.0 * ka[2] / max(ka[3], 1):.1f} %)", flush=True)
-        (out / "stadt_zellen.txt").write_text("Zelle\tInstanzen\tDreiecke\tMB\tSekunden\tzusammengefasst\tStufen\tKanten aktiv\tKanten\tBoden aktiv\tBoden\n" + "".join(
-            f"{r[0]} {r[1]},{r[2]}\t{r[3]}\t{r[4]}\t{r[5]:.2f}\t{sek.get(f'{r[1]},{r[2]}', 0.0):.0f}\t{r[6]}\t{r[7]}\t" + "\t".join(str(x) for x in r[8]) + "\n" for r in rows), encoding="utf-8", newline="\n")
-    else:
-        summe = next((z.strip() for z in s.splitlines() if "zellen checksum=" in z), "zellen checksum=?")
+        print(f"  die Stadt: {len(rows)} Blöcke; nah {sum(r[3] for r in rows)} Stücke, {sum(r[4] for r in rows)} Instanzen, {sum(r[5] for r in rows)} Dreiecke; fern {sum(r[7] for r in rows)} Dreiecke; Kollision {sum(r[9] for r in rows)} Dreiecke", flush=True)
+        (out / "stadt_zellen.txt").write_text("Block\tStücke\tInstanzen\tDreiecke\tMB\tDreiecke fern\tMB Textur fern\tDreiecke Kollision\tSekunden\n" + "".join(
+            f"{r[0]} {r[1]},{r[2]}\t" + "\t".join(f"{x:.2f}" if isinstance(x, float) else str(x) for x in r[3:]) + f"\t{sek.get(f'{r[1]},{r[2]}', 0.0):.0f}\n" for r in rows), encoding="utf-8", newline="\n")
     zeile = []
     for p in (out / "modelle").glob("*"):
         if f"modelle/{p.name}" not in [n for n, _, _ in glb]:
@@ -647,7 +676,7 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
         print(f"{out}: nichts geändert")
     frei = v.aufraeumen(int(float(arg("--vorrat-grenze", "20")) * 1e9))
     was = []
-    for st in ("auftraege", "skript", "textur", "zelle", "glb", "lage"):
+    for st in ("auftraege", "skript", "textur", "fern", "koll", "zelle", "glb", "lage"):
         g = b.gelaufen.get(st, [])
         if g or b.gefunden.get(st):
             was.append(f"{st} {len(g)} gelaufen ({sum(x[1] for x in g):.0f} s, CPU {sum(x[2] for x in g):.0f} s), {b.gefunden.get(st, 0)} aus dem Vorrat")
