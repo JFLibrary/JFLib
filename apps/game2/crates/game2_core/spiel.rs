@@ -525,7 +525,8 @@ impl Spiel {
         let boden = Vec3::new(lage.pos.x, lage.pos.y - AUTO_HOCH, lage.pos.z);
         hs.push(Hindernis { art: Art::Wagen, nr: 0, ort: boden, gier: gier_von_iso(&lage), halb: [AUTO_HALB.x, AUTO_HALB.z], tempo });
         hs.extend_from_slice(&l.sammlung.hindernisse);
-        let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs };
+        let absichten = core::mem::take(&mut l.sammlung.absichten);
+        let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs, absichten: &absichten };
         l.tick(&u, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
         self.hindernisse = hs;
         self.leben = Some(l);

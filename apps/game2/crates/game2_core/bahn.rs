@@ -35,7 +35,7 @@ use crate::daten::Daten;
 use crate::leben::{Hand, Teil};
 use crate::orte::Orte;
 use crate::spiel::{DT, TAKTE};
-use crate::umfeld::{Art, DauerArt, Dauerlaut, Hindernis, Laut, LautArt, Umfeld, VOLL};
+use crate::umfeld::{Absicht, Art, DauerArt, Dauerlaut, Hindernis, Laut, LautArt, Umfeld, VOLL};
 use crate::weg::Weg;
 use crate::welt::EBENE_AUTO;
 
@@ -319,6 +319,8 @@ pub enum Phase {
 /// a car at a stop on the way, at an end of the line before and after the change of ends (ticks)
 pub const HALT: u32 = 9 * TAKTE;
 pub const HALT_ENDE: u32 = 7 * TAKTE;
+/// he rings so long before he goes (ticks)
+const ABFAHRT: u32 = 70;
 /// the gates fold in this time, the driver walks through the car in this time (ticks)
 pub const GITTER_TAKTE: u32 = 54;
 pub const WECHSEL_TAKTE: u32 = 9 * TAKTE;
@@ -428,6 +430,11 @@ impl Bahn {
             let q = lage.inverse_transform_point(h.ort);
             q.y > m.stufe && (q.x - m.fahrer[0] * nach).abs() < 0.62 && (q.z - m.fahrer[1] * nach).abs() < 0.62
         })
+    }
+
+    /// is a point of the ground where the car drives over or past it
+    pub fn auf_der_fahrt(&self, p: Vec3) -> bool {
+        self.linie.weg.naechster([p.x, p.z]).abstand < self.masse.halb + 0.65
     }
 
     /// what stands on the rails ahead: how far the car may go until it, and whether something comes near them -> (gap, close)
@@ -572,7 +579,7 @@ impl Bahn {
                 f.bremse = 1.0;
                 f.klingel = t == 0 || t == 22;
                 self.phase = Phase::Abfahrt(t + 1);
-                if t >= 70 {
+                if t >= ABFAHRT {
                     // the next stop
                     self.ziel = if self.richtung > 0 { (self.ziel + 1).min(letzter) } else { self.ziel.saturating_sub(1) };
                     self.phase = Phase::Fahrt;
@@ -790,6 +797,19 @@ impl Teil for Bahn {
             halb: [self.masse.halb, self.masse.puffer],
             tempo: Vec3::new(-s * self.v, 0.0, -c * self.v),
         });
+    }
+
+    fn absichten(&self, out: &mut Vec<Absicht>) {
+        let l = &self.linie;
+        let (r, m) = (self.richtung as f64, &self.masse);
+        // (as far as the next stop; at a stop it goes nowhere until he rings)
+        let (frei, verzug) = match self.phase {
+            Phase::Fahrt => (((self.halt_s(self.ziel) - self.s) * r).max(0.0), 0.0),
+            Phase::Halt(_) => (0.0, 0.0),
+            Phase::Abfahrt(t) => (f64::INFINITY, ABFAHRT.saturating_sub(t) as f64 * DT),
+        };
+        let von = self.s + r * m.puffer;
+        out.push(Absicht::neu(Art::Bahn, NR, m.halb, 2.0 * m.puffer, self.v, 0.8, l.erlaubt(self.s).max(3.0), frei, verzug, |d| l.weg.bei((von + r * d).clamp(0.0, l.weg.laenge())).0));
     }
 
     fn dauerlaute(&self, out: &mut Vec<Dauerlaut>) {

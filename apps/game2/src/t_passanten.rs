@@ -59,7 +59,7 @@ impl Bude {
         h.extend_from_slice(andere);
         h.extend_from_slice(&self.alt);
         self.laute.clear();
-        let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: self.figur.map(|f| f.0), hindernisse: &h };
+        let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: self.figur.map(|f| f.0), hindernisse: &h, absichten: &[] };
         self.p.tick(&u, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
         self.alt.clear();
         self.p.hindernisse(&mut self.alt);

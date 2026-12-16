@@ -99,7 +99,7 @@ impl Allein {
     fn tick(&mut self, hs: &[Hindernis]) {
         self.laute.clear();
         let fokus = self.b.lage(self.b.s).pos;
-        let u = Umfeld { takt: self.takt, fokus, figur: None, hindernisse: hs };
+        let u = Umfeld { takt: self.takt, fokus, figur: None, hindernisse: hs, absichten: &[] };
         game2_core::leben::Teil::tick(&mut self.b, &u, &mut game2_core::leben::Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
         self.sim.step(DT);
         self.takt += 1;
@@ -652,7 +652,7 @@ impl Strasse {
         self.v.hindernisse(&mut self.hs);
         self.bahn.hindernisse(&mut self.hs);
         self.laute.clear();
-        let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: None, hindernisse: &self.hs };
+        let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: None, hindernisse: &self.hs, absichten: &[] };
         let mut h = Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute };
         self.v.tick(&u, &mut h);
         self.bahn.tick(&u, &mut h);
